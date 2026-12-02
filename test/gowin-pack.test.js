@@ -76,6 +76,25 @@ test('gowin_pack on the gates example\'s routed design: Apicula 0.32\'s .fs, byt
   assert.equal(lines[0], '1'.repeat(160));
 });
 
+// (#6848) the GW2A-18C (Apicula's database of the Tang Nano 20K's GW2AR-18C and the Tang Primer 20K's GW2A-18C): a 4-bit counter
+// routed by nextpnr-himbaechel-gowin 0.11.825 (seed 1) on the GW2AR-LV18QN88C8/I7, its clock on pin 4 through a BUFG; the .fs
+// Apicula 0.32's gowin_pack writes for it (-d GW2A-18C), its SHA-256. Its GSR's and configuration's fuses in the GW2A's tile types
+// (1, 83, 51, not the GW1N's 50), its BUFG passed over (no fuses of its own) as gowin_pack.py does
+test('gowin_pack on the GW2A-18C: a counter with its clock on a BUFG, Apicula 0.32\'s .fs byte for byte', async () => {
+  const routed = fs.readFileSync(new URL('count-gw2a-18c.routed.json', FIX));
+  assert.equal(sha(routed), '943eb4b48781025ebc12cf6fbe213595e46095630bf42304f1f2c3df3a2e687d');
+  const json = JSON.parse(routed), cells = Object.values(Object.values(json.modules)[0].cells);
+  assert.equal(cells.filter(c => c.type === 'BUFG').length, 1);
+  const db = loadChipdb(await apyculaDatabase(i => installedPackageFile(NAME, gowinResourcePart(i)), 'GW2A-18C'));
+  assert.deepEqual([db.rows, db.cols], [55, 56]);
+  const fsText = gowinPack(json, db, 'GW2A-18C');
+  assert.equal(fsText.length, 4618782);
+  assert.equal(sha(fsText), '5783b705ebee732ef5da1ec229a4ecaa37c5c0140a6cb36a2cc8042e3158f0d2');
+  // (the GW1N's tile types on the GW2A's database: none of its tiles has their GSR table)
+  const again = loadChipdb(await apyculaDatabase(i => installedPackageFile(NAME, gowinResourcePart(i)), 'GW2A-18C'));
+  assert.throws(() => gowinPack(JSON.parse(routed), again, 'GW1N-9C'), /no fuse table GSR for the tile type 50/);
+});
+
 test('io.nextpnr.gowin\'s pack: the same .fs from the routed text; a netlist not nextpnr-himbaechel-gowin\'s refused', async () => {
   const io = nextpnrGowinNode();
   const routed = fs.readFileSync(new URL('gates.routed.json', FIX), 'utf8');

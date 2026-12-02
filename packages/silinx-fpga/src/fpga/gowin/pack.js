@@ -121,9 +121,13 @@ function isolateSegments(ctx, top) {
   }
 }
 
-// gsr and dualmode_pins: the configuration's (the GW1N's tile types 50, 83 and 51)
+// the tile types of the GSR's fuses and the configuration's: the GW1N's 50, 83 and 51, the GW2A's 1, 83 and 51
+const GW2A = new Set(['GW2A-18', 'GW2A-18C']);
+const configTypes = device => (GW2A.has(device) ? { gsr: [1, 83], cfg: [1, 51] } : { gsr: [50, 83], cfg: [50, 51] });
+
+// gsr and dualmode_pins: the configuration's
 function configFuses(ctx) {
-  const { db, tilemap } = ctx;
+  const { db, tilemap } = ctx, types = configTypes(ctx.device);
   const gsr = new Set(), cfg = new Set(), set = new Set(), clr = new Set();
   addAttrVal(db, 'GSR', gsr, ATTRIDS.gsr.ids.GSRMODE, ATTRIDS.gsr.vals.ACTIVE_LOW);
   for (const [k, v] of [['GSR', 'USED'], ['GOE', 'F0'], ['GSR', 'F0'], ['DONE', 'F0'], ['GWD', 'F0']]) addAttrVal(db, 'CFG', cfg, ATTRIDS.cfg.ids[k], ATTRIDS.cfg.vals[v]);
@@ -135,12 +139,12 @@ function configFuses(ctx) {
   const each = f => { for (let r = 0; r < db.rows; r++) for (let c = 0; c < db.cols; c++) f(r, c, db.grid[r][c], tilemap.get(`${r},${c}`)); };
   each((r, c, ttyp, tile) => {
     const bits = [];
-    if (ttyp === 50 || ttyp === 83) bits.push(...shortvalFuses(db, ttyp, gsr, 'GSR'));
-    if (ttyp === 50 || ttyp === 51) bits.push(...shortvalFuses(db, ttyp, cfg, 'CFG'));
+    if (types.gsr.includes(ttyp)) bits.push(...shortvalFuses(db, ttyp, gsr, 'GSR'));
+    if (types.cfg.includes(ttyp)) bits.push(...shortvalFuses(db, ttyp, cfg, 'CFG'));
     setBits(tile, bits);
   });
   return () => each((r, c, ttyp, tile) => {
-    if (ttyp !== 50 && ttyp !== 51) return;
+    if (!types.cfg.includes(ttyp)) return;
     const clrBits = shortvalFuses(db, ttyp, clr, 'CFG');
     if (!clrBits.length) return;
     setBits(tile, clrBits, 0);

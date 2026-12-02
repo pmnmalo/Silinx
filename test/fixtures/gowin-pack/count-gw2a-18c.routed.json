@@ -1,0 +1,868 @@
+{
+  "creator": "Next Generation Place and Route (Version nextpnr-0.11.1)",
+  "modules": {
+    "top": {
+      "settings": {
+        "route": "00000000000000000000000000000001",
+        "router/tmg_ripup": "0 ",
+        "router1/useEstimate": "1 ",
+        "router1/fullCleanupReroute": "1 ",
+        "router1/cleanupReroute": "1 ",
+        "router1/maxIterCnt": "200",
+        "place": "00000000000000000000000000000001",
+        "placer1/startTemp": "1.000000",
+        "placer1/minBelsForGridPick": "64",
+        "placer1/netShareWeight": "0.000000",
+        "placer1/constraintWeight": "10.000000",
+        "placerHeap/cellPlacementTimeout": "8",
+        "placerHeap/noCtrlSet": "0 ",
+        "placerHeap/netShareWeight": "0.000000",
+        "placerHeap/parallelRefine": "0 ",
+        "pack": "00000000000000000000000000000001",
+        "synth": "00000000000000000000000000000001",
+        "placerHeap/timingWeight": "10 ",
+        "placerHeap/criticalityExponent": "2",
+        "placerHeap/beta": "0.900000",
+        "placerHeap/alpha": "0.100000",
+        "seed": "0000100000011111110100000010000100001110101100100101111000000000",
+        "arch.type": " ",
+        "arch.name": "himbaechel",
+        "router": "default",
+        "placer": "heap",
+        "auto_freq": "00000000000000000000000000000000",
+        "timing_driven": "00000000000000000000000000000001",
+        "target_freq": "27000000.000000",
+        "cst.filename": "d.cst",
+        "packer.partno": "GW2AR-LV18QN88C8/I7",
+        "packer.chipdb": "GW2A-18C",
+        "packer.arch": "himbaechel/gowin"
+      },
+      "attributes": {
+        "top": "00000000000000000000000000000001",
+        "src": "count.v:1.1-3.10"
+      },
+      "ports": {
+        "sw": {
+          "direction": "input",
+          "bits": [ 9549, 9547 ]
+        },
+        "led": {
+          "direction": "output",
+          "bits": [ 9516, 9513, 9510, 9507 ]
+        },
+        "clk": {
+          "direction": "input",
+          "bits": [ 9497 ]
+        }
+      },
+      "cells": {
+        "led_OBUF_O_I_DFFRE_Q_passthrough_lut$": {
+          "hide_name": 0,
+          "type": "LUT4",
+          "parameters": {
+            "INIT": "00000000000000001111111100000000"
+          },
+          "attributes": {
+            "BEL_STRENGTH": "00000000000000000000000000000101",
+            "NEXTPNR_BEL": "X1Y46/LUT1"
+          },
+          "port_directions": {
+            "F": "output",
+            "I3": "input"
+          },
+          "connections": {
+            "F": [ 9588 ],
+            "I3": [ 9524 ]
+          }
+        },
+        "clk_IBUF_I_O_BUFG": {
+          "hide_name": 0,
+          "type": "BUFG",
+          "parameters": {
+          },
+          "attributes": {
+            "BEL_STRENGTH": "00000000000000000000000000000001",
+            "NEXTPNR_BEL": "X0Y27/BUFG1"
+          },
+          "port_directions": {
+            "O": "output",
+            "I": "input"
+          },
+          "connections": {
+            "O": [  ],
+            "I": [ 9575 ]
+          }
+        },
+        "led_OBUF_O_I_DFFRE_Q_D_ALU_SUM_DUMMY_ALULC": {
+          "hide_name": 0,
+          "type": "ALU",
+          "parameters": {
+            "ALU_MODE": "C2L"
+          },
+          "attributes": {
+            "BEL_STRENGTH": "00000000000000000000000000000001",
+            "NEXTPNR_BEL": "X1Y47/ALU5"
+          },
+          "port_directions": {
+          },
+          "connections": {
+          }
+        },
+        "led_OBUF_O_I_DFFRE_Q_D_ALU_SUM_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_HEAD_ALULC": {
+          "hide_name": 0,
+          "type": "ALU",
+          "parameters": {
+            "ALU_MODE": "C2L"
+          },
+          "attributes": {
+            "BEL_STRENGTH": "00000000000000000000000000000001",
+            "NEXTPNR_BEL": "X1Y47/ALU0"
+          },
+          "port_directions": {
+            "I2": "input",
+            "COUT": "output"
+          },
+          "connections": {
+            "I2": [ 9561 ],
+            "COUT": [ 9566 ]
+          }
+        },
+        "GSR": {
+          "hide_name": 0,
+          "type": "GSR",
+          "parameters": {
+          },
+          "attributes": {
+            "BEL_STRENGTH": "00000000000000000000000000000010",
+            "NEXTPNR_BEL": "X50Y27/GSR"
+          },
+          "port_directions": {
+            "GSRI": "input"
+          },
+          "connections": {
+            "GSRI": [ 9561 ]
+          }
+        },
+        "sw_IBUF_I_O_IBUF_O": {
+          "hide_name": 0,
+          "type": "IBUF",
+          "parameters": {
+            "NET_I": "NET",
+            "NET_O": "NET"
+          },
+          "attributes": {
+            "BEL_STRENGTH": "00000000000000000000000000000101",
+            "NEXTPNR_BEL": "X55Y29/IOBA",
+            "src": "count.v:1.37-1.39",
+            "keep": "00000000000000000000000000000001"
+          },
+          "port_directions": {
+            "O": "output",
+            "I": "input"
+          },
+          "connections": {
+            "O": [ 9526 ],
+            "I": [ 9549 ]
+          }
+        },
+        "sw_IBUF_I": {
+          "hide_name": 0,
+          "type": "IBUF",
+          "parameters": {
+            "NET_I": "NET",
+            "NET_O": "NET"
+          },
+          "attributes": {
+            "BEL_STRENGTH": "00000000000000000000000000000101",
+            "NEXTPNR_BEL": "X55Y29/IOBB",
+            "src": "count.v:1.37-1.39",
+            "keep": "00000000000000000000000000000001"
+          },
+          "port_directions": {
+            "O": "output",
+            "I": "input"
+          },
+          "connections": {
+            "O": [ 9527 ],
+            "I": [ 9547 ]
+          }
+        },
+        "led_OBUF_O_I_DFFRE_Q_RESET_LUT2_F": {
+          "hide_name": 0,
+          "type": "LUT2",
+          "parameters": {
+            "INIT": "0100"
+          },
+          "attributes": {
+            "BEL_STRENGTH": "00000000000000000000000000000001",
+            "NEXTPNR_BEL": "X50Y29/LUT1",
+            "src": "/share/gowin/cells_map.v:139.23-140.26",
+            "module_not_derived": "00000000000000000000000000000001"
+          },
+          "port_directions": {
+            "I1": "input",
+            "I0": "input",
+            "F": "output"
+          },
+          "connections": {
+            "I1": [ 9527 ],
+            "I0": [ 9526 ],
+            "F": [ 9520 ]
+          }
+        },
+        "$PACKER_GND_DRV": {
+          "hide_name": 1,
+          "type": "GOWIN_GND",
+          "parameters": {
+          },
+          "attributes": {
+            "BEL_STRENGTH": "00000000000000000000000000000010",
+            "NEXTPNR_BEL": "X0Y0/GND"
+          },
+          "port_directions": {
+            "G": "output"
+          },
+          "connections": {
+            "G": [ 9562 ]
+          }
+        },
+        "$PACKER_VCC_DRV": {
+          "hide_name": 1,
+          "type": "GOWIN_VCC",
+          "parameters": {
+          },
+          "attributes": {
+            "BEL_STRENGTH": "00000000000000000000000000000010",
+            "NEXTPNR_BEL": "X0Y0/VCC"
+          },
+          "port_directions": {
+            "V": "output"
+          },
+          "connections": {
+            "V": [ 9561 ]
+          }
+        },
+        "led_OBUF_O_I_DFFRE_Q_D_ALU_SUM_CIN_ALU_COUT_SUM_DFFRE_D": {
+          "hide_name": 0,
+          "type": "DFFRE",
+          "parameters": {
+          },
+          "attributes": {
+            "BEL_STRENGTH": "00000000000000000000000000000001",
+            "NEXTPNR_BEL": "X1Y47/DFF3",
+            "src": "count.v:2.3-2.71|/share/gowin/cells_map.v:43.8-43.68",
+            "module_not_derived": "00000000000000000000000000000001"
+          },
+          "port_directions": {
+            "RESET": "input",
+            "Q": "output",
+            "D": "input",
+            "CLK": "input",
+            "CE": "input"
+          },
+          "connections": {
+            "RESET": [ 9520 ],
+            "Q": [ 9509 ],
+            "D": [ 9535 ],
+            "CLK": [ 9503 ],
+            "CE": [ 9518 ]
+          }
+        },
+        "led_OBUF_O_I_DFFRE_Q_D_ALU_SUM_CIN_ALU_COUT_CIN_ALU_COUT_SUM_DFFRE_D": {
+          "hide_name": 0,
+          "type": "DFFRE",
+          "parameters": {
+          },
+          "attributes": {
+            "BEL_STRENGTH": "00000000000000000000000000000001",
+            "NEXTPNR_BEL": "X1Y47/DFF2",
+            "src": "count.v:2.3-2.71|/share/gowin/cells_map.v:43.8-43.68",
+            "module_not_derived": "00000000000000000000000000000001"
+          },
+          "port_directions": {
+            "RESET": "input",
+            "Q": "output",
+            "D": "input",
+            "CLK": "input",
+            "CE": "input"
+          },
+          "connections": {
+            "RESET": [ 9520 ],
+            "Q": [ 9512 ],
+            "D": [ 9538 ],
+            "CLK": [ 9503 ],
+            "CE": [ 9518 ]
+          }
+        },
+        "led_OBUF_O_I_DFFRE_Q_D_ALU_SUM_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT": {
+          "hide_name": 0,
+          "type": "ALU",
+          "parameters": {
+            "RAW_ALU_LUT": "00000000000000000011000000111111",
+            "ALU_MODE": "00000000000000000000000000000010"
+          },
+          "attributes": {
+            "BEL_STRENGTH": "00000000000000000000000000000001",
+            "NEXTPNR_BEL": "X1Y47/ALU1",
+            "src": "count.v:2.40-2.47|/share/gowin/arith_map.v:57.7-63.5",
+            "module_not_derived": "00000000000000000000000000000001"
+          },
+          "port_directions": {
+            "I2": "input",
+            "SUM": "output",
+            "I3": "input",
+            "I1": "input",
+            "I0": "input",
+            "COUT": "output",
+            "CIN": "input"
+          },
+          "connections": {
+            "I2": [ 9561 ],
+            "SUM": [ 9540 ],
+            "I3": [  ],
+            "I1": [ 9515 ],
+            "I0": [  ],
+            "COUT": [ 9537 ],
+            "CIN": [ 9566 ]
+          }
+        },
+        "led_OBUF_O_I_DFFRE_Q_D_ALU_SUM_CIN_ALU_COUT_CIN_ALU_COUT": {
+          "hide_name": 0,
+          "type": "ALU",
+          "parameters": {
+            "RAW_ALU_LUT": "00000000000000001100000011000000",
+            "ALU_MODE": "00000000000000000000000000000010"
+          },
+          "attributes": {
+            "BEL_STRENGTH": "00000000000000000000000000000001",
+            "NEXTPNR_BEL": "X1Y47/ALU2",
+            "src": "count.v:2.40-2.47|/share/gowin/arith_map.v:57.7-63.5",
+            "module_not_derived": "00000000000000000000000000000001"
+          },
+          "port_directions": {
+            "I2": "input",
+            "SUM": "output",
+            "I3": "input",
+            "I1": "input",
+            "I0": "input",
+            "COUT": "output",
+            "CIN": "input"
+          },
+          "connections": {
+            "I2": [ 9561 ],
+            "SUM": [ 9538 ],
+            "I3": [  ],
+            "I1": [ 9512 ],
+            "I0": [  ],
+            "COUT": [ 9534 ],
+            "CIN": [ 9537 ]
+          }
+        },
+        "led_OBUF_O_I_DFFRE_Q_D_ALU_SUM_CIN_ALU_COUT": {
+          "hide_name": 0,
+          "type": "ALU",
+          "parameters": {
+            "RAW_ALU_LUT": "00000000000000001100000011000000",
+            "ALU_MODE": "00000000000000000000000000000010"
+          },
+          "attributes": {
+            "BEL_STRENGTH": "00000000000000000000000000000001",
+            "NEXTPNR_BEL": "X1Y47/ALU3",
+            "src": "count.v:2.40-2.47|/share/gowin/arith_map.v:57.7-63.5",
+            "module_not_derived": "00000000000000000000000000000001"
+          },
+          "port_directions": {
+            "I2": "input",
+            "SUM": "output",
+            "I3": "input",
+            "I1": "input",
+            "I0": "input",
+            "COUT": "output",
+            "CIN": "input"
+          },
+          "connections": {
+            "I2": [ 9561 ],
+            "SUM": [ 9535 ],
+            "I3": [  ],
+            "I1": [ 9509 ],
+            "I0": [  ],
+            "COUT": [ 9529 ],
+            "CIN": [ 9534 ]
+          }
+        },
+        "led_OBUF_O_I_DFFRE_Q_D_ALU_SUM": {
+          "hide_name": 0,
+          "type": "ALU",
+          "parameters": {
+            "RAW_ALU_LUT": "00000000000000001100000011000000",
+            "ALU_MODE": "00000000000000000000000000000010"
+          },
+          "attributes": {
+            "BEL_STRENGTH": "00000000000000000000000000000001",
+            "NEXTPNR_BEL": "X1Y47/ALU4",
+            "src": "count.v:2.40-2.47|/share/gowin/arith_map.v:57.7-63.5",
+            "module_not_derived": "00000000000000000000000000000001"
+          },
+          "port_directions": {
+            "I2": "input",
+            "SUM": "output",
+            "I3": "input",
+            "I1": "input",
+            "I0": "input",
+            "COUT": "output",
+            "CIN": "input"
+          },
+          "connections": {
+            "I2": [ 9561 ],
+            "SUM": [ 9524 ],
+            "I3": [  ],
+            "I1": [ 9506 ],
+            "I0": [  ],
+            "COUT": [ 9530 ],
+            "CIN": [ 9529 ]
+          }
+        },
+        "led_OBUF_O_I_DFFRE_Q_CE_LUT2_F": {
+          "hide_name": 0,
+          "type": "LUT2",
+          "parameters": {
+            "INIT": "1110"
+          },
+          "attributes": {
+            "BEL_STRENGTH": "00000000000000000000000000000001",
+            "NEXTPNR_BEL": "X50Y29/LUT4",
+            "src": "/share/gowin/cells_map.v:139.23-140.26",
+            "module_not_derived": "00000000000000000000000000000001"
+          },
+          "port_directions": {
+            "I1": "input",
+            "I0": "input",
+            "F": "output"
+          },
+          "connections": {
+            "I1": [ 9527 ],
+            "I0": [ 9526 ],
+            "F": [ 9518 ]
+          }
+        },
+        "led_OBUF_O_I_DFFRE_Q": {
+          "hide_name": 0,
+          "type": "DFFRE",
+          "parameters": {
+          },
+          "attributes": {
+            "BEL_STRENGTH": "00000000000000000000000000000001",
+            "NEXTPNR_BEL": "X1Y46/DFF1",
+            "src": "count.v:2.3-2.71|/share/gowin/cells_map.v:43.8-43.68",
+            "module_not_derived": "00000000000000000000000000000001"
+          },
+          "port_directions": {
+            "RESET": "input",
+            "Q": "output",
+            "D": "input",
+            "CLK": "input",
+            "CE": "input"
+          },
+          "connections": {
+            "RESET": [ 9520 ],
+            "Q": [ 9506 ],
+            "D": [ 9588 ],
+            "CLK": [ 9503 ],
+            "CE": [ 9518 ]
+          }
+        },
+        "led_OBUF_O_3_I_DFFRE_Q_D_LUT1_F": {
+          "hide_name": 0,
+          "type": "LUT1",
+          "parameters": {
+            "INIT": "01"
+          },
+          "attributes": {
+            "BEL_STRENGTH": "00000000000000000000000000000001",
+            "NEXTPNR_BEL": "X1Y46/LUT0",
+            "src": "/share/gowin/cells_map.v:135.23-136.15",
+            "module_not_derived": "00000000000000000000000000000001"
+          },
+          "port_directions": {
+            "I0": "input",
+            "F": "output"
+          },
+          "connections": {
+            "I0": [ 9515 ],
+            "F": [ 9519 ]
+          }
+        },
+        "led_OBUF_O_3_I_DFFRE_Q": {
+          "hide_name": 0,
+          "type": "DFFRE",
+          "parameters": {
+          },
+          "attributes": {
+            "BEL_STRENGTH": "00000000000000000000000000000001",
+            "NEXTPNR_BEL": "X1Y46/DFF0",
+            "src": "count.v:2.3-2.71|/share/gowin/cells_map.v:43.8-43.68",
+            "module_not_derived": "00000000000000000000000000000001"
+          },
+          "port_directions": {
+            "RESET": "input",
+            "Q": "output",
+            "D": "input",
+            "CLK": "input",
+            "CE": "input"
+          },
+          "connections": {
+            "RESET": [ 9520 ],
+            "Q": [ 9515 ],
+            "D": [ 9519 ],
+            "CLK": [ 9503 ],
+            "CE": [ 9518 ]
+          }
+        },
+        "led_OBUF_O_3": {
+          "hide_name": 0,
+          "type": "OBUF",
+          "parameters": {
+            "NET_I": "NET",
+            "NET_O": "NET"
+          },
+          "attributes": {
+            "BEL_STRENGTH": "00000000000000000000000000000101",
+            "NEXTPNR_BEL": "X0Y46/IOBA",
+            "src": "count.v:1.58-1.61",
+            "keep": "00000000000000000000000000000001"
+          },
+          "port_directions": {
+            "O": "output",
+            "I": "input"
+          },
+          "connections": {
+            "O": [ 9516 ],
+            "I": [ 9515 ]
+          }
+        },
+        "led_OBUF_O_2": {
+          "hide_name": 0,
+          "type": "OBUF",
+          "parameters": {
+            "NET_I": "NET",
+            "NET_O": "NET"
+          },
+          "attributes": {
+            "BEL_STRENGTH": "00000000000000000000000000000101",
+            "NEXTPNR_BEL": "X0Y46/IOBB",
+            "src": "count.v:1.58-1.61",
+            "keep": "00000000000000000000000000000001"
+          },
+          "port_directions": {
+            "O": "output",
+            "I": "input"
+          },
+          "connections": {
+            "O": [ 9513 ],
+            "I": [ 9512 ]
+          }
+        },
+        "led_OBUF_O_1": {
+          "hide_name": 0,
+          "type": "OBUF",
+          "parameters": {
+            "NET_I": "NET",
+            "NET_O": "NET"
+          },
+          "attributes": {
+            "BEL_STRENGTH": "00000000000000000000000000000101",
+            "NEXTPNR_BEL": "X0Y48/IOBA",
+            "src": "count.v:1.58-1.61",
+            "keep": "00000000000000000000000000000001"
+          },
+          "port_directions": {
+            "O": "output",
+            "I": "input"
+          },
+          "connections": {
+            "O": [ 9510 ],
+            "I": [ 9509 ]
+          }
+        },
+        "led_OBUF_O": {
+          "hide_name": 0,
+          "type": "OBUF",
+          "parameters": {
+            "NET_I": "NET",
+            "NET_O": "NET"
+          },
+          "attributes": {
+            "BEL_STRENGTH": "00000000000000000000000000000101",
+            "NEXTPNR_BEL": "X0Y48/IOBB",
+            "src": "count.v:1.58-1.61",
+            "keep": "00000000000000000000000000000001"
+          },
+          "port_directions": {
+            "O": "output",
+            "I": "input"
+          },
+          "connections": {
+            "O": [ 9507 ],
+            "I": [ 9506 ]
+          }
+        },
+        "clk_IBUF_I": {
+          "hide_name": 0,
+          "type": "IBUF",
+          "parameters": {
+            "NET_I": "NET",
+            "NET_O": "NET"
+          },
+          "attributes": {
+            "BEL_STRENGTH": "00000000000000000000000000000101",
+            "NEXTPNR_BEL": "X0Y6/IOBA",
+            "src": "count.v:1.20-1.23",
+            "keep": "00000000000000000000000000000001"
+          },
+          "port_directions": {
+            "O": "output",
+            "I": "input"
+          },
+          "connections": {
+            "O": [ 9503 ],
+            "I": [ 9497 ]
+          }
+        }
+      },
+      "netnames": {
+        "led_OBUF_O_I_DFFRE_Q$conn$D": {
+          "hide_name": 0,
+          "bits": [ 9588 ] ,
+          "attributes": {
+            "ROUTING": "X1Y46/F1;;1;X1Y46/XD1;X1Y46/XD1/F1;1"
+          }
+        },
+        "clk_IBUF_I_O_BUFG$conn$I": {
+          "hide_name": 0,
+          "bits": [ 9575 ] ,
+          "attributes": {
+            "ROUTING": " "
+          }
+        },
+        "led_OBUF_O_I_DFFRE_Q_D_ALU_SUM_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_HEAD_ALULC": {
+          "hide_name": 0,
+          "bits": [ 9566 ] ,
+          "attributes": {
+            "ROUTING": "X1Y47/COUT0;;1"
+          }
+        },
+        "sw[0]": {
+          "hide_name": 0,
+          "bits": [ 9549 ] ,
+          "attributes": {
+            "ROUTING": " ",
+            "src": "count.v:1.37-1.39"
+          }
+        },
+        "sw[1]": {
+          "hide_name": 0,
+          "bits": [ 9547 ] ,
+          "attributes": {
+            "ROUTING": " ",
+            "src": "count.v:1.37-1.39"
+          }
+        },
+        "led_OBUF_O_I_DFFRE_Q_D_ALU_SUM_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_SUM": {
+          "hide_name": 0,
+          "bits": [ 9540 ] ,
+          "attributes": {
+            "ROUTING": " "
+          }
+        },
+        "led_OBUF_O_I_DFFRE_Q_D_ALU_SUM_CIN_ALU_COUT_CIN_ALU_COUT_SUM": {
+          "hide_name": 0,
+          "bits": [ 9538 ] ,
+          "attributes": {
+            "ROUTING": "X1Y47/F2;;1;X1Y47/XD2;X1Y47/XD2/F2;1"
+          }
+        },
+        "led_OBUF_O_I_DFFRE_Q_D_ALU_SUM_CIN_ALU_COUT_CIN_ALU_COUT_CIN": {
+          "hide_name": 0,
+          "bits": [ 9537 ] ,
+          "attributes": {
+            "ROUTING": "X1Y47/COUT1;;1",
+            "src": "count.v:2.40-2.47|/share/gowin/arith_map.v:57.7-63.5|/share/gowin/cells_sim.v:1033.25-1033.29",
+            "abc9_carry": "00000000000000000000000000000001"
+          }
+        },
+        "led_OBUF_O_I_DFFRE_Q_D_ALU_SUM_CIN_ALU_COUT_SUM": {
+          "hide_name": 0,
+          "bits": [ 9535 ] ,
+          "attributes": {
+            "ROUTING": "X1Y47/F3;;1;X1Y47/XD3;X1Y47/XD3/F3;1"
+          }
+        },
+        "led_OBUF_O_I_DFFRE_Q_D_ALU_SUM_CIN_ALU_COUT_CIN": {
+          "hide_name": 0,
+          "bits": [ 9534 ] ,
+          "attributes": {
+            "ROUTING": "X1Y47/COUT2;;1",
+            "src": "count.v:2.40-2.47|/share/gowin/arith_map.v:57.7-63.5|/share/gowin/cells_sim.v:1033.25-1033.29",
+            "abc9_carry": "00000000000000000000000000000001"
+          }
+        },
+        "$PACKER_GND": {
+          "hide_name": 1,
+          "bits": [ 9562 ] ,
+          "attributes": {
+            "ROUTING": " "
+          }
+        },
+        "$PACKER_VCC": {
+          "hide_name": 1,
+          "bits": [ 9561 ] ,
+          "attributes": {
+            "ROUTING": "X50Y27/C4;X50Y27/C4/E242;1;X48Y27/E240;X48Y27/E240/VCC;1;X48Y27/VCC;;1;X1Y47/C2;X1Y47/C2/W262;1;X3Y47/W260;X3Y47/W260/VCC;1;X3Y47/VCC;;1;X1Y47/C1;X1Y47/C1/S262;1;X1Y45/S260;X1Y45/S260/VCC;1;X1Y45/VCC;;1;X1Y47/C3;X1Y47/C3/W261;1;X2Y47/W260;X2Y47/W260/VCC;1;X2Y47/VCC;;1;X1Y47/C4;X1Y47/C4/S221;1;X1Y46/S220;X1Y46/S220/VCC;1;X1Y46/VCC;;1;X1Y47/C0;X1Y47/C0/X04;1;X1Y47/X04;X1Y47/X04/VCC;1;X1Y47/VCC;;1"
+          }
+        },
+        "led_OBUF_O_I_DFFRE_Q_D_ALU_SUM_COUT": {
+          "hide_name": 0,
+          "bits": [ 9530 ] ,
+          "attributes": {
+            "ROUTING": " ",
+            "src": "count.v:2.40-2.47|/share/gowin/arith_map.v:57.7-63.5|/share/gowin/cells_sim.v:1033.25-1033.29",
+            "abc9_carry": "00000000000000000000000000000001"
+          }
+        },
+        "led_OBUF_O_I_DFFRE_Q_D_ALU_SUM_CIN": {
+          "hide_name": 0,
+          "bits": [ 9529 ] ,
+          "attributes": {
+            "ROUTING": "X1Y47/COUT3;;1",
+            "src": "count.v:2.40-2.47|/share/gowin/arith_map.v:57.7-63.5|/share/gowin/cells_sim.v:1033.25-1033.29",
+            "abc9_carry": "00000000000000000000000000000001"
+          }
+        },
+        "sw_IBUF_I_O[1]": {
+          "hide_name": 0,
+          "bits": [ 9527 ] ,
+          "attributes": {
+            "ROUTING": "X50Y29/W100;X50Y29/W100/W838;1;X50Y29/B4;X50Y29/B4/W100;1;X55Y29/Q6;;1;X55Y29/W260;X55Y29/W260/Q6;1;X53Y29/E830;X53Y29/E830/W262;1;X50Y29/W250;X50Y29/W250/W838;1;X50Y29/B1;X50Y29/B1/W250;1",
+            "src": "/share/gowin/cells_map.v:130.20-130.21",
+            "force_downto": "00000000000000000000000000000001"
+          }
+        },
+        "sw_IBUF_I_O[0]": {
+          "hide_name": 0,
+          "bits": [ 9526 ] ,
+          "attributes": {
+            "ROUTING": "X50Y29/A1;X50Y29/A1/E252;1;X55Y29/F6;;1;X55Y29/E830;X55Y29/E830/F6;1;X48Y29/E250;X48Y29/E250/W838;1;X50Y29/A4;X50Y29/A4/E252;1",
+            "src": "/share/gowin/cells_map.v:130.20-130.21",
+            "force_downto": "00000000000000000000000000000001"
+          }
+        },
+        "led_OBUF_O_I_DFFRE_Q_D": {
+          "hide_name": 0,
+          "bits": [ 9524 ] ,
+          "attributes": {
+            "ROUTING": "X1Y47/F4;;1;X1Y47/N100;X1Y47/N100/F4;1;X1Y46/D1;X1Y46/D1/N101;1"
+          }
+        },
+        "led_OBUF_O_I_DFFRE_Q_RESET": {
+          "hide_name": 0,
+          "bits": [ 9520 ] ,
+          "attributes": {
+            "ROUTING": "X1Y46/X05;X1Y46/X05/S241;1;X1Y46/LSR0;X1Y46/LSR0/X05;1;X50Y29/F1;;1;X50Y29/S810;X50Y29/S810/F1;1;X50Y37/W810;X50Y37/W810/S818;1;X42Y37/W820;X42Y37/W820/W818;1;X34Y37/S820;X34Y37/S820/W828;1;X34Y45/W820;X34Y45/W820/S828;1;X26Y45/W820;X26Y45/W820/W828;1;X18Y45/W830;X18Y45/W830/W828;1;X10Y45/W830;X10Y45/W830/W838;1;X2Y45/W100;X2Y45/W100/W838;1;X1Y45/S240;X1Y45/S240/W101;1;X1Y47/X07;X1Y47/X07/S242;1;X1Y47/LSR1;X1Y47/LSR1/X07;1"
+          }
+        },
+        "led_OBUF_O_3_I_DFFRE_Q_D": {
+          "hide_name": 0,
+          "bits": [ 9519 ] ,
+          "attributes": {
+            "ROUTING": "X1Y46/F0;;1;X1Y46/XD0;X1Y46/XD0/F0;1"
+          }
+        },
+        "led_OBUF_O_I_DFFRE_Q_CE": {
+          "hide_name": 0,
+          "bits": [ 9518 ] ,
+          "attributes": {
+            "ROUTING": "X1Y47/CE1;X1Y47/CE1/S212;1;X50Y29/F4;;1;X50Y29/W820;X50Y29/W820/F4;1;X42Y29/W830;X42Y29/W830/W828;1;X34Y29/W800;X34Y29/W800/W838;1;X26Y29/W800;X26Y29/W800/W808;1;X18Y29/W800;X18Y29/W800/W808;1;X10Y29/S800;X10Y29/S800/W808;1;X10Y37/S800;X10Y37/S800/S808;1;X10Y45/W800;X10Y45/W800/S808;1;X2Y45/W810;X2Y45/W810/W808;1;X1Y45/S210;X1Y45/S210/E814;1;X1Y46/CE0;X1Y46/CE0/S211;1"
+          }
+        },
+        "led[0]": {
+          "hide_name": 0,
+          "bits": [ 9516 ] ,
+          "attributes": {
+            "ROUTING": " ",
+            "src": "count.v:1.58-1.61"
+          }
+        },
+        "led_OBUF_O_3_I": {
+          "hide_name": 0,
+          "bits": [ 9515 ] ,
+          "attributes": {
+            "ROUTING": "X1Y46/W130;X1Y46/W130/Q0;1;X0Y46/A0;X0Y46/A0/W131;1;X1Y46/X01;X1Y46/X01/Q0;1;X1Y46/A0;X1Y46/A0/X01;1;X1Y46/Q0;;1;X1Y46/SN10;X1Y46/SN10/Q0;1;X1Y47/B1;X1Y47/B1/S111;1",
+            "src": "/share/gowin/cells_map.v:130.20-130.21",
+            "single_bit_vector": "00000000000000000000000000000001",
+            "force_downto": "00000000000000000000000000000001"
+          }
+        },
+        "led[1]": {
+          "hide_name": 0,
+          "bits": [ 9513 ] ,
+          "attributes": {
+            "ROUTING": " ",
+            "src": "count.v:1.58-1.61"
+          }
+        },
+        "led_OBUF_O_I_DFFRE_Q_D_ALU_SUM_CIN_ALU_COUT_CIN_ALU_COUT_SUM_DFFRE_D_Q": {
+          "hide_name": 0,
+          "bits": [ 9512 ] ,
+          "attributes": {
+            "ROUTING": "X1Y47/SN20;X1Y47/SN20/Q2;1;X1Y46/W220;X1Y46/W220/N121;1;X0Y46/D1;X0Y46/D1/W221;1;X1Y47/Q2;;1;X1Y47/X01;X1Y47/X01/Q2;1;X1Y47/B2;X1Y47/B2/X01;1"
+          }
+        },
+        "led[2]": {
+          "hide_name": 0,
+          "bits": [ 9510 ] ,
+          "attributes": {
+            "ROUTING": " ",
+            "src": "count.v:1.58-1.61"
+          }
+        },
+        "led_OBUF_O_I_DFFRE_Q_D_ALU_SUM_CIN_ALU_COUT_SUM_DFFRE_D_Q": {
+          "hide_name": 0,
+          "bits": [ 9509 ] ,
+          "attributes": {
+            "ROUTING": "X1Y47/W130;X1Y47/W130/Q3;1;X0Y47/S270;X0Y47/S270/W131;1;X0Y48/A0;X0Y48/A0/S271;1;X1Y47/Q3;;1;X1Y47/B3;X1Y47/B3/Q3;1"
+          }
+        },
+        "led[3]": {
+          "hide_name": 0,
+          "bits": [ 9507 ] ,
+          "attributes": {
+            "ROUTING": " ",
+            "src": "count.v:1.58-1.61"
+          }
+        },
+        "led_OBUF_O_I": {
+          "hide_name": 0,
+          "bits": [ 9506 ] ,
+          "attributes": {
+            "ROUTING": "X1Y47/W220;X1Y47/W220/S121;1;X0Y47/S220;X0Y47/S220/W221;1;X0Y48/D1;X0Y48/D1/S221;1;X1Y46/Q1;;1;X1Y46/SN20;X1Y46/SN20/Q1;1;X1Y47/B4;X1Y47/B4/S121;1"
+          }
+        },
+        "clk_IBUF_I_O": {
+          "hide_name": 0,
+          "bits": [ 9503 ] ,
+          "attributes": {
+            "ROUTING": "X0Y6/S830;X0Y6/S830/F6;5;X0Y14/S800;X0Y14/S800/S838;5;X0Y22/S810;X0Y22/S810/S808;5;X0Y30/N210;X0Y30/N210/S818;5;X0Y28/N240;X0Y28/N240/N212;5;X0Y27/CLK1;X0Y27/CLK1/N241;5;X0Y6/F6;;5;X0Y47/GB20;X1Y47/GBO0/GT00;5;X1Y47/CLK1;X1Y47/CLK1/GB20;5;X1Y46/SPINE18;X27Y27/SPINE18/TLBDCLK3;5;X1Y35/GT00;X1Y46/GT00/SPINE18;5;X1Y46/GB20;X1Y46/GBO0/GT00;5;X1Y46/CLK0;X1Y46/CLK0/GB20;5"
+          }
+        },
+        "clk": {
+          "hide_name": 0,
+          "bits": [ 9497 ] ,
+          "attributes": {
+            "ROUTING": " ",
+            "src": "count.v:1.20-1.23"
+          }
+        }
+      }
+    }
+  }
+}
