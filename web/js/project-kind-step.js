@@ -1,7 +1,7 @@
-// Silinx - New Project's first page, the project's mode since #5754 (roadmap #5753, core/project-mode.js): Circuit (the
-// design and simulation project, #3780, #3891: no FPGA or HDL in its card, #5133), Board (one board: an FPGA's flow, its
-// emulator and its programming) or System (devices linked in a System document, roadmap #4695, #4702), each a card with a
-// small drawing and a few words: what it is for. Each card creates the project kind it always did (its data-kind: design,
+// Silinx - New Project's first page, Start with (#6906's phase 2; the project's mode before, #5754, core/project-mode.js):
+// a Circuit (no device at start: the design and simulation project, #3780, #3891: no FPGA or HDL in its card, #5133), a
+// Single device (one device: an FPGA's flow, its emulator and its programming; a processor board's) or Multi-device
+// (several devices linked, roadmap #4695, #4702), each a card with a small drawing and a few words: what it is for. Each card creates the project kind it always did (its data-kind: design,
 // fpga, system); a System's finer profile (Embedded / SoC, #5440) is Design Properties'.
 import { DESIGN_KIND, newSystemKind } from '/core/project-kind.js';
 import { MODES, modeOn } from '/core/project-mode.js';
@@ -34,7 +34,7 @@ export function kindStep(value = 'fpga', onChange = () => {}) {
   let kind = value;
   // (the Board card's Board Type, shown while it is chosen; the processors' where Systems are on, #5202)
   const typeSel = h('select', { class: 'board-type' }, ...(systemsOn() ? BOARD_TYPES : BOARD_TYPES.slice(0, 1)).map(x => h('option', { value: x.id, ...(x.id === 'fpga' ? {} : { 'data-no-i18n': true }) }, x.label)));
-  const typeRow = h('div', { class: 'board-type-row' }, h('span', {}, 'Board Type:'), typeSel);
+  const typeRow = h('div', { class: 'board-type-row' }, h('span', {}, 'Device Type:'), typeSel);
   // (a release: FPGA alone, no type to choose; else its place kept while another card is chosen: the window keeps its
   // size, #6143)
   const showType = () => {
@@ -52,15 +52,15 @@ export function kindStep(value = 'fpga', onChange = () => {}) {
     return h('label', { class: `kind-card${off ? ' off' : ''}`, 'data-kind': m.kind, 'data-mode': m.id },
       input, art(m.id),
       h('div', { class: 'kind-text' },
-        h('div', { class: 'kind-name' }, m.label),
+        h('div', { class: 'kind-name' }, m.startLabel),
         h('div', { class: 'kind-about' }, m.about),
         off ? h('div', { class: 'kind-not-yet' }, SYSTEMS_OFF) : null,
         m.id === 'board' ? typeRow : null));
   };
   const page = {
-    title: 'Project Mode',
+    title: 'Start with',
     render: () => h('div', {},
-      h('div', { class: 'hint' }, 'Choose the mode of the project.'),
+      h('div', { class: 'hint' }, 'Choose what the project starts with.'),
       h('div', { class: 'kind-cards', role: 'radiogroup' }, ...MODES.map(card))),
   };
   return { page, kind: () => kind, design: () => kind === DESIGN_KIND, system: () => newSystemKind(kind), boardType: () => (kind === 'fpga' ? typeSel.value : 'fpga') };

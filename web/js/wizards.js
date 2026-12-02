@@ -186,7 +186,7 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
   // the project's kind, asked first (#5041, #3780): with no FPGA (a design and simulation project: no board, no device, no
   // HDL), with an FPGA, or a System (not yet); an example's an FPGA project (Start from not shown with no FPGA)
   const kinds = kindStep('fpga', () => syncKind());
-  const tplField = field('Start from:', tplSel);
+  const tplField = field('Example:', tplSel);   // (Start from before #6906: Start with is the first page's)
   const boardSel = select(boardOptions(db), '');
   // (the processor boards, a Board project's alone, #5756: web/js/processor-new.js)
   addProcessorBoards(boardSel);
@@ -292,18 +292,18 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
       if (proc.chosen()) { summary.append(h('pre', { class: 'code-box' }, processorSummary(name.value.trim(), proc.chosen(), proc.runtimeSel.value, tplSel.value))); return; }
       if (kinds.system()) {
         summary.append(h('pre', { class: 'code-box' }, `Project Navigator will create a new project with the following specifications.\n\n` +
-          `Project:\n  Project Name: ${name.value.trim()}\n  Template:     ${tplSel.value}\n  Mode:         System\n\n` +
+          `Project:\n  Project Name: ${name.value.trim()}\n  Template:     ${tplSel.value}\n  Start with:   Multi-device\n\n` +
           `Flow:\n  Top-Level Source: its System (FPGA and microcontroller nodes)\n  Simulator:        Simulate Bench`));
         return;
       }
       if (isDesign()) {
         summary.append(h('pre', { class: 'code-box' }, `Project Navigator will create a new project with the following specifications.\n\n` +
-          `Project:\n  Project Name: ${name.value.trim()}\n  Template:     ${tplSel.value}\n  Mode:         Circuit`));   // (no Simulator: SSim not asked, #6176)
+          `Project:\n  Project Name: ${name.value.trim()}\n  Template:     ${tplSel.value}\n  Start with:   Circuit`));   // (no Simulator: SSim not asked, #6176)
         return;
       }
       summary.append(h('pre', { class: 'code-box' },
         `Project Navigator will create a new project with the following specifications.\n\n` +
-        `Project:\n  Project Name: ${name.value.trim()}\n  Template:     ${tplSel.value}\n  Mode:         Board\n\n` +
+        `Project:\n  Project Name: ${name.value.trim()}\n  Template:     ${tplSel.value}\n  Start with:   Single device\n\n` +
         `Device:\n  Board:        ${b ? b.name : 'None Specified'}\n  Family:       ${dp.familyName()}\n  Device:       ${dp.value().part.toUpperCase()}\n  Package:      ${dp.value().package.toUpperCase()}\n  Speed:        ${dp.value().speed}\n\n` +
         // (no Synthesis Tool nor Simulator: not asked, the device's tool and SSim, Design Properties' to change, #6176)
         `Flow:\n  Preferred Language: ${languageName(langSel.value)}`));

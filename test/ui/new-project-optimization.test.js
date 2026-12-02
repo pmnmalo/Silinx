@@ -26,7 +26,7 @@ uiTest('#4828 New Project: an empty project\'s Optimization Fast (Speed, Normal)
   await page.waitDialog('New Project Wizard');
   // its three pages, each waited for by its heading: Project Mode (#5041, #5754), Create New Project (its settings too, #6143), Project Summary
   const heading = (t) => page.waitFor((x) => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === x, [t], { what: `the page ${t}` });
-  await heading('Project Mode');
+  await heading('Start with');
   await page.dialogButton('Next >');
   await heading('Create New Project');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'NewFast');

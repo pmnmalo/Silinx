@@ -44,11 +44,11 @@ uiTest('#3780 New Project: Design and simulation only, no board, no device, no H
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Create New Project');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Drawn');
   // (its examples, #5757; the settings on the same page, #6143: none, no board nor HDL; no Top-Level Source Type since #5786)
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .form-grid > label')].filter(l => l.style.display !== 'none').map(l => l.textContent)), ['Name:', 'Location:', 'Start from:']);
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .form-grid > label')].filter(l => l.style.display !== 'none').map(l => l.textContent)), ['Name:', 'Location:', 'Example:']);
   await page.dialogButton('Next >');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Project Summary');
   const summary = await page.eval(() => document.querySelector('.dlg-overlay .wiz-main pre').textContent);
-  assert.match(summary, /\n {2}Mode: {9}Circuit$/);   // (its mode, #5754; its last line, no Simulator since #6176)
+  assert.match(summary, /\n {2}Start with: {3}Circuit$/);   // (its mode, #5754; its last line, no Simulator since #6176)
   assert.doesNotMatch(summary, /Device|Board|Language|Synthesis|Simulator/);
   await page.dialogButton('Finish');
   await page.waitNoDialog();
