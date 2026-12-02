@@ -78,7 +78,7 @@ export const CIRCUIT_PT = {
   'HDL module': 'Módulo HDL', 'KiCad symbol': 'Símbolo KiCad', 'Part number': 'Referência', 'Datasheet': 'Folha de dados', 'Footprint': 'Footprint', 'Source': 'Origem', 'Author': 'Autor', 'Licence': 'Licença',
   'Drawn only: not simulated, its pins drive nothing.': 'Só desenhada: não é simulada, os seus pinos não conduzem nada.', 'not simulated': 'não simulado',
   // part packages (#6394)
-  'Project parts': 'Peças do projeto', 'Your library': 'A sua biblioteca', 'Your Library': 'A sua biblioteca', 'Import Part…': 'Importar peça…', 'Import Part': 'Importar peça',
+  'Project parts': 'Peças do projeto', 'Project modules': 'Módulos do projeto', 'Your library': 'A sua biblioteca', 'Your Library': 'A sua biblioteca', 'Import Part…': 'Importar peça…', 'Import Part': 'Importar peça',
   'New Part…': 'Nova peça…', 'New Part': 'Nova peça', 'Edit Part…': 'Editar peça…', 'Edit Part': 'Editar peça', 'Export Part…': 'Exportar peça…',
   'Save to Your Library': 'Guardar na sua biblioteca', 'Remove from Your Library…': 'Remover da sua biblioteca…', 'Remove Part': 'Remover peça', 'Place Part': 'Colocar peça',
   'More actions on this part': 'Mais ações sobre esta peça', 'Into:': 'Para:',
@@ -556,6 +556,12 @@ export const CIRCUIT_PT_PATTERNS = [
   [/^(.+): pinout$/, '$1: pinos'],
   // a KiCad part modelled by a module of the project (#4283)
   [/^(.+), by its module (\w+): click it, then the drawing \(Esc: done\)$/, '$1, pelo seu módulo $2: clique nela e depois no desenho (Esc: terminar)'],
+  // (a module of the project, a part of its own, #6839)
+  [/^The project's module (\w+) \((.+)\): simulated by it, in Try it and in the HDL\.$/, 'O módulo $1 do projeto ($2): simulado por ele, no Experimentar e no HDL.'],
+  [/^The project's module (\w+): simulated by it, in Try it and in the HDL\.$/, 'O módulo $1 do projeto: simulado por ele, no Experimentar e no HDL.'],
+  [/^(\w+) \((\w+)\): a circuit cannot hold its own module$/, '$1 ($2): um circuito não pode conter o seu próprio módulo'],
+  [/^(\w+), the project's module \((.+)\): click it, then the drawing \(Esc: done\)$/, '$1, módulo do projeto ($2): clique nele e depois no desenho (Esc: terminar)'],
+  [/^(\w+), the project's module: click it, then the drawing \(Esc: done\)$/, '$1, o módulo do projeto: clique nele e depois no desenho (Esc: terminar)'],
   [/^Simulated by the project's module (\w+), in Try it and in the HDL\.$/, 'Simulada pelo módulo $1 do projeto, no Experimentar e no HDL.'],
   [/^By its module (\w+)$/, 'Pelo seu módulo $1'],
   // the KiCad exports (#4282): the choice of the ICs, the package's hint

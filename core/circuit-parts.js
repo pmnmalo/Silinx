@@ -152,10 +152,21 @@ const NONE = new Map();
 const theParts = () => { const s = scope(); return s ? s.parts ?? NONE : PROJECT_PARTS; };
 /** The current call's store of the project's parts (a server's: `fn` returns its store, or null outside any call). */
 export function setPartsScope(fn) { scope = fn; }
+// (the project's KiCad parts and packages, and its modules' parts, #6839: each set on its own, the two together its parts)
+let KICAD = [], MODULES = [];
+function setParts(kicad, modules) {
+  const parts = new Map([...kicad, ...modules].map((d) => [d.type, d])), s = scope();
+  if (s) Object.assign(s, { parts, kicad, modules }); else { PROJECT_PARTS = parts; KICAD = kicad; MODULES = modules; }
+}
 /** The project's own parts set, the previous project's dropped: `defs` their descriptions (core/circuit-kicad.js). */
 export function setProjectParts(defs = []) {
-  const parts = new Map(defs.map((d) => [d.type, d])), s = scope();
-  if (s) s.parts = parts; else PROJECT_PARTS = parts;
+  const s = scope();
+  setParts(defs, (s ? s.modules : MODULES) ?? []);
+}
+/** The parts of the project's modules set (#6839, core/circuit-modules.js), the previous ones dropped. */
+export function setModuleParts(defs = []) {
+  const s = scope();
+  setParts((s ? s.kicad : KICAD) ?? [], defs);
 }
 /** The project's own parts set by setProjectParts. */
 export const projectParts = () => [...theParts().values()];
@@ -255,6 +266,7 @@ export function partsList() {
     ...(d.gates ? { gates: d.gates.map((g) => `${g.fn} (${g.ins.join(', ')}) → ${g.out}`) } : {}),
     ...(d.model || d.seq ? { function: d.title } : {}),
     // (a project's KiCad part: its file, its symbol, its source; the library part it behaves as, or none: drawn only)
-    ...(d.kicad ? { kicad: d.kicad, behavesAs: d.behaves ?? null, function: kicadPartFunction(d).text } : {}),
+    // (a module of the project, #6839: its module and its file)
+    ...(d.fromModule ? { module: d.module, ...(typeof d.fromModule === 'string' ? { file: d.fromModule } : {}) } : d.kicad ? { kicad: d.kicad, behavesAs: d.behaves ?? null, function: kicadPartFunction(d).text } : {}),
   }));
 }

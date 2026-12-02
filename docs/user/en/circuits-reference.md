@@ -168,6 +168,19 @@ clock read through the IC's input, a latch, a clock used as data) silenced with 
 at 5 V: 4069 45 ns, 4001, 4011, 4071, 4081 60 ns, 4030 100 ns, 4070 140 ns), one value for both edges. The delays are inertial (a pulse shorter than the delay does not get through),
 as VHDL's `after` and Verilog's `#` on a continuous assignment, so the live simulation and the generated HDL agree.
 
+## The project's modules
+
+Every module of the project is a part of the Circuit editor (#6839, `core/circuit-modules.js`): its Parts panel's first
+group, **Project modules**, has a row for each module (an HDL file's, a state diagram's, an ASM chart's, a Petri net's, a
+truth table's, a schematic's, another circuit's), its tip naming its file. The part is a chip of its own, a DIP: its
+inputs on its bottom row (pin 1 on its left), its outputs on its top row, a pin a bit (a vector port's bits each a pin,
+`seg[6]` … `seg[0]`, its declaration's order), its name on its body. It is made again whenever the project's sources
+change, so that it follows its module's ports; a module with an `inout` port has none. It is modelled by its module, as a
+KiCad part modelled by one (below): the circuit's HDL instantiates it (a vector port's bits one by one in VHDL,
+`seg(6) => …`; joined in Verilog, `.seg({…})`), Try it runs it live, and Check Circuit checks it against the module. A
+circuit cannot hold its own module: Check Circuit says *U2 (lab): a circuit cannot hold its own module*. The MCP's
+`circuit_parts` lists the project's modules (`module:<name>`, its file) and `edit_circuit` places one.
+
 ## KiCad parts
 
 A project's own parts are KiCad's (#4278, #4280): the symbol libraries of its `parts/` folder (a `.kicad_sym`, or a

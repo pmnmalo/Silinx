@@ -337,7 +337,7 @@ export function mountCircuitEditor(container, opts = {}) {
     canCopy: () => !trying() && sel?.kind === 'part', canPaste: () => !readOnly && !trying() && clip.has(), canDelete: () => !readOnly && !trying() && !!sel, deleteSelection: () => deleteSelection(),
     // its HDL file linked (generatedFile, #245): nothing else changes, Undo / Redo keep the link
     setLink(file) { M.generatedFile = file; hist.forEach((x, i) => { hist[i] = JSON.stringify(normalizeCircuit({ ...JSON.parse(x), generatedFile: file })); }); },
-    fit, print, simulating: () => !!tryIt.sim(), toggleSim, sim: tryIt.sim,
+    fit, print, simulating: () => !!tryIt.sim(), toggleSim, sim: tryIt.sim, partsChanged: () => { if (!destroyed) render(); },   // (partsChanged: its Parts panel drawn again, the project's modules' parts changed, #6839)
     select(ref) { if (!ref?.id || !itemOf(ref.id)) return; sel = { kind: ref.kind || 'part', id: ref.id }; render(); },
     destroy() { destroyed = true; tryIt.stopTicks(); ro?.disconnect(); offLayout(); offSymbols(); container.innerHTML = ''; },
   };

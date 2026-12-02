@@ -26,7 +26,8 @@ import { viewHdl } from '/core/view-hdl.js';
 import { inCpuNode } from '/core/drawing-code.js';
 import { isConstraintsFile } from '/core/file-kinds.js';
 import { modulesFromLibrary } from '/core/schdoc.js';
-import { circuitPartModules } from '/core/circuit-modules.js';
+import { circuitPartModules, moduleParts } from '/core/circuit-modules.js';
+import { setModuleParts } from '/core/circuit-parts.js';
 import { isLabFile } from '/core/labs.js';
 import { primitiveTemplates } from '/core/prim-templates.js';
 import { deviceFamily } from '/packages/silinx-fpga/src/parts.js';
@@ -172,6 +173,8 @@ export function compileProject() {
     let mods = {}, lib0 = null;
     try { lib0 = compile(srcs); mods = modulesFromLibrary(lib0, { sources: Object.fromEntries(srcs.map(s => [s.path, s.text])) }); } catch { /* none */ }
     hdlModules = mods;
+    // (every module a part of the circuits, #6839, known before a circuit's HDL is made: not a circuit's ICs' entities)
+    if (lib0) { const ics = circuitPartModules(lib0, srcs); setModuleParts(moduleParts(Object.fromEntries(Object.entries(mods).filter(([n]) => !ics.has(n.toLowerCase())))).defs); }
     // (a drawn source whose module an HDL file of the project already defines: that file, not a second
     // one; the drawing then has no HDL file, said, #230)
     const hdlMods = new Set(Object.keys(mods).map(n => n.toLowerCase()));
@@ -205,9 +208,13 @@ export function compileProject() {
   // (in designState.sources too, so that every compile of the project (simulation, checks, RTL views) has them)
   designState.sources = [...designState.sources.filter(s => !s.view), ...designState.viewSources];
   designState.lib = compile([...srcs, ...designState.viewSources]);
+  // (a project with no drawing, its HDL and its bench alone, #6834: its modules' parts from its HDL, #6839)
+  if (!views.length) { try { const ics = circuitPartModules(designState.lib, srcs); setModuleParts(moduleParts(Object.fromEntries(Object.entries(modulesFromLibrary(designState.lib, { sources: Object.fromEntries(srcs.map(s => [s.path, s.text])) })).filter(([n]) => !ics.has(n.toLowerCase())))).defs); } catch { setModuleParts([]); } }
   // open schematics: their palette (Project modules) and module symbols follow the sources
   // (and their Device Primitives the project's part's, #791)
   if (docsState.docs.some(d => d.schEditor)) schModules().then(mods => { for (const d of docsState.docs) { d.schEditor?.setModules(mods); d.schEditor?.setDevice?.(projectPart()); } }).catch(() => {});
+  // (open circuits: their Parts panel's modules follow the sources, #6839)
+  if (docsState.docs.some(d => d.circuitEditor)) import('./drawings.js').then(m => m.refreshModuleParts()).catch(() => {});
   // module info for editor completion / templates
   const fileOf = new Map();
   for (const p of designState.lib.parsed) for (const u of p.units) if (u.kind === 'module' || u.kind === 'package') fileOf.set(u.name, p);

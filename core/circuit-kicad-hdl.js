@@ -74,11 +74,12 @@ export function checkModels(parts, defOf, modules, { err, warn }, ref, runner = 
     if (!byName) continue;
     const ports = new Map((mod.ports || []).map((x) => [x.name.toLowerCase(), x]));
     for (const q of d.pins.filter((x) => x.port)) {
-      const x = ports.get(q.port);
+      const x = ports.get(q.port.toLowerCase());
       if (!x) err(`${who}: its module ${d.module} has no port ${q.port} (its pin ${q.n})`, ref(p.id));
       else if (x.dir !== q.dir) err(`${who}: its pin ${q.n} (${q.name}) is an ${q.dir === 'in' ? 'input' : 'output'}, its module ${d.module}'s port ${q.port} ${x.dir === 'in' ? 'an input' : x.dir === 'out' ? 'an output' : x.dir}`, ref(p.id));
-      else if ((x.width ?? 1) !== 1) err(`${who}: its module ${d.module}'s port ${q.port} is ${x.width} bits wide, a pin one`, ref(p.id));
+      // (a module part's pin a bit of its port, #6839: port[bit])
+      else if (q.bit == null && (x.width ?? 1) !== 1) err(`${who}: its module ${d.module}'s port ${q.port} is ${x.width} bits wide, a pin one`, ref(p.id));
     }
-    for (const x of ports.values()) if (!d.pins.some((q) => q.port === x.name.toLowerCase())) err(`${who}: its module ${d.module}'s port ${x.name} has no pin`, ref(p.id));
+    for (const x of ports.values()) if (!d.pins.some((q) => q.port?.toLowerCase() === x.name.toLowerCase())) err(`${who}: its module ${d.module}'s port ${x.name} has no pin`, ref(p.id));
   }
 }

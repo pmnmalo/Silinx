@@ -15,6 +15,9 @@ import { partModeRefusal } from '/core/mode-parts.js';
 import { writeSystem, isSystemFile, readSystem } from '/core/system-doc.js';
 import { nodeKindRefusal, systemRuleProfile } from '/core/project-profile.js';
 import { modulesFromLibrary } from '/core/schdoc.js';
+import { setModuleParts } from '/core/circuit-parts.js';
+import { moduleParts } from '/core/circuit-modules.js';
+import { docsState } from './state-docs.js';
 import { modelRunners } from '/core/circuit-live-model.js';
 import { S, activateDoc, closeDocByPath, compileProject, findDoc, flushDoc, hdlInProject, moduleInfo, openDoc,
   openFile, setDirty } from './app.js';
@@ -412,12 +415,22 @@ function circuitModules() {
   if (designState.lib !== circuitHdlLib) {
     circuitHdlLib = designState.lib;
     try { circuitHdl = { modules: modulesFromLibrary(designState.lib, { sources: Object.fromEntries(designState.sources.map((s) => [s.path, s.text])) }), runner: modelRunners(designState.lib) }; } catch { circuitHdl = {}; }
+    // (every module of the project a part of the Circuit editor's, #6839: not a circuit's ICs' entities, #4216)
+    const own = Object.fromEntries(Object.entries(circuitHdl.modules ?? {}).filter(([n]) => !designState.partModules?.has(n.toLowerCase())));
+    setModuleParts(moduleParts(own).defs);
   }
   return circuitHdl;
+}
+/** The project's modules' parts made again (#6839), its open circuits' Parts panels drawn again, once the project's sources are read again. */
+export function refreshModuleParts() {
+  if (!docsState.docs.some((d) => d.circuitEditor)) return;
+  circuitModules();
+  for (const d of docsState.docs) d.circuitEditor?.partsChanged?.();
 }
 export async function openCircuit(path) {
   const id = `circ:${path}`;
   if (findDoc(id)) return activateDoc(findDoc(id));
+  circuitModules();   // (its Parts panel's project modules, #6839)
   let model, tag;
   const pj = S.project.name;
   try { const text = await api.readFile(pj, path); tag = textTag(text); model = JSON.parse(text); }

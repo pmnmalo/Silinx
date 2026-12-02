@@ -14,6 +14,7 @@ import { coreModel, MODEL_TPD } from './circuit-live-model.js';
 import { setupDevice, evaluateDevice, deviceViews } from './circuit-sim-devices.js';
 import { createCircuitAnalog, isAnalogCircuit, analogViews } from './circuit-analog.js';
 import { OUTPUT_SPEC, supplySpec, boardSpec } from './circuit-analog-parts.js';
+import { pinKey } from './circuit-modules.js';
 
 const SETTLE_NS = 1000;   // a circuit still changing after this long is said to oscillate
 
@@ -47,8 +48,8 @@ export function createCircuitSim(m, { nets = circuitNets(m), onLevel = null, onU
     // its delay; none to run: its pins drive nothing)
     const live = d.kind === 'model' && runner?.(d.module)?.make?.();
     if (live && !live.reason) {
-      const ic = { part: p, def: d, live, ins: d.pins.filter((q) => q.dir === 'in').map((q) => ({ port: q.port, net: netOfPin(p.id, q.n) })),
-        outs: d.pins.filter((q) => q.dir === 'out').map((q) => ({ port: q.port, d: addDriver(netOfPin(p.id, q.n), 'X', 's', MODEL_TPD) })) };
+      const ic = { part: p, def: d, live, ins: d.pins.filter((q) => q.dir === 'in').map((q) => ({ port: pinKey(q), net: netOfPin(p.id, q.n) })),   // (a module part's bit its port[bit], #6839)
+        outs: d.pins.filter((q) => q.dir === 'out').map((q) => ({ port: pinKey(q), d: addDriver(netOfPin(p.id, q.n), 'X', 's', MODEL_TPD) })) };
       ics.push(ic);
       for (const x of ic.ins) readers[x.net].add(ic);
     }

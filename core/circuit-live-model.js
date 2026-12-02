@@ -20,6 +20,14 @@ function levelOf(v) {
   return v.v & 1n ? '1' : '0';
 }
 
+// a vector's index i's bit position (0 its rightmost), its type's range (7 downto 0: 7 its leftmost; 0 to 7: 0)
+const posOf = (t, i) => (t.desc ? i - t.right : t.right - i);
+// its indexes, left to right
+const rangeOf = (t) => Array.from({ length: t.w }, (_, k) => (t.desc ? t.left - k : t.left + k));
+// a level's value and unknown bits; a vector's bit's level
+const BITS = { 0: [0n, 0n], 1: [1n, 0n], X: [0n, 1n], Z: [1n, 1n] };
+const bitOf = (v, k) => (!v || typeof v.v !== 'bigint' ? 'X' : levelOf({ v: v.v >> BigInt(k), x: v.x >> BigInt(k) }));
+
 /** A part package's module's budgets (#6394): each run's time (ms: the simulator's deadline, checked in a process
  *  that does not wait) and its events (a clock of its own, a process that never settles). */
 export const PACKAGE_BUDGET = Object.freeze({ ms: 50, steps: 100_000 });
@@ -57,10 +65,24 @@ export function liveModel(lib, name, budget = null) {
   if (failed()) return { reason: failed() };
   return {
     run(inputs) {
-      for (const [port, level] of Object.entries(inputs)) { const p = ports.get(port); if (p?.dir === 'in') sim.force(p.sig, VAL[level] ?? VAL.X); }
+      // (a vector port's bits, port[i] each, a module part's, #6839: its value made of them)
+      const vec = new Map();
+      for (const [key, level] of Object.entries(inputs)) {
+        const b = /^(.+)\[(\d+)\]$/.exec(key), p = ports.get(b ? b[1] : key);
+        if (p?.dir !== 'in') continue;
+        if (!b) { sim.force(p.sig, VAL[level] ?? VAL.X); continue; }
+        if (!vec.has(p)) vec.set(p, { v: 0n, x: 0n });
+        const at = vec.get(p), k = BigInt(posOf(p.sig.t, Number(b[2]))), [v, x] = BITS[level] ?? BITS.X;
+        at.v |= v << k; at.x |= x << k;
+      }
+      for (const [p, at] of vec) sim.force(p.sig, V.mk(p.sig.t.w, at.v, at.x));
       if (!sim.finished) { try { step(sim.now + MODEL_STEP_PS); } catch (e) { over = e.message; sim.finished = 'budget'; } }
       const out = {};
-      for (const [port, p] of ports) if (p.dir === 'out') out[port] = sim.finished ? 'X' : levelOf(p.sig.val);
+      for (const [port, p] of ports) {
+        if (p.dir !== 'out') continue;
+        if (p.sig.t.scalar || p.sig.t.w === 1) { out[port] = sim.finished ? 'X' : levelOf(p.sig.val); continue; }
+        for (const i of rangeOf(p.sig.t)) out[`${port}[${i}]`] = sim.finished ? 'X' : bitOf(p.sig.val, posOf(p.sig.t, i));
+      }
       return out;
     },
     stopped: () => over ?? failed(),

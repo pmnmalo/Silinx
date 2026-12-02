@@ -14,7 +14,7 @@
 // simulated, its pins driving nothing. A symbol with no through-hole footprint is no part: it does not plug into a
 // breadboard. Silinx.Footprint gives a symbol a footprint its file has not (a breakout's). Silinx.Source, Silinx.Author
 // and Silinx.Licence say where it comes from. Isomorphic module.
-import { PARTS, setProjectParts } from './circuit-parts.js';
+import { PARTS, setProjectParts, setModuleParts } from './circuit-parts.js';
 import { dip } from './circuit-ics.js';
 import { readKicadSymLib, readKicadSymDir, pinText, footprintFilters } from './kicad-sym.js';
 import { readKicadFootprint, gridPins, packageOfFootprint, originPad, GRID_MM } from './kicad-mod.js';
@@ -245,7 +245,7 @@ export function kicadPartsOf(files = {}) {
 }
 
 /**
- * A project's KiCad parts and part packages (#6394) read and set (setProjectParts), the project's files read through
+ * A project's KiCad parts and part packages (#6394) read and set (setProjectParts), its modules' parts too (#6839), the project's files read through
  * `P` (the server's projects or the browser's store: fileTree, readFile): kicadPartsOf's result, the packages' parts,
  * notes and errors added.
  */
@@ -263,6 +263,12 @@ export async function useProjectParts(P, name) {
     r.errors.push(...k.errors);
   }
   setProjectParts(r.defs);
+  // (the project's modules, each a part of its own, #6839: core/circuit-modules.js; a circuit's ICs' entities none)
+  // (where its sources can be read, the server's; the interface's are its compile's, web/js/app.js)
+  if (P.readSources) {
+    const mods = await (await import('./drawing-sync.js')).projectModules(P, name).catch(() => ({}));
+    setModuleParts((await import('./circuit-modules.js')).moduleParts(mods).defs);
+  }
   return r;
 }
 const PACKAGE_RE = /^parts\/[a-z][a-z0-9_]*\.silinx-part\.json$/;

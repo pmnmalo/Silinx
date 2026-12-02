@@ -40,6 +40,8 @@ export function checkCircuit(m, nets = circuitNets(m), { modules = null, runner 
     const d = partDef(p.type);
     if (d?.kind === 'ic') checkIc(p, d, nets, driven, say);
     // (a project's KiCad part with no logic, #4280: drawn only)
+    // (a module's part, #6839: never its own circuit's module, a circuit holding itself)
+    else if (d?.fromModule && d.module.toLowerCase() === String(m.name ?? '').toLowerCase()) say.err(`${p.id} (${d.module}): a circuit cannot hold its own module`, part(p.id));
     else if (d?.kind === 'model') continue;   // (checkModels, below)
     // (a part package's bits work, #6394: its switches drive their pins, its LEDs light)
     else if (d?.kind === 'drawn' && !d.pkgBits?.length) say.warn(`${p.id} (${d.kicad.value}) is drawn only: it is not simulated and its pins drive nothing`, part(p.id));
