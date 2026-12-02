@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { openStatus, openSteps, runOpenImplementation } from '../server/open-flow.js';
 import { OWN_TOOLS, ownPackage } from '../server/nextpnr-ice40-fetch.js';
+import { GOWIN_DEVICES } from '../packages/silinx-fpga/src/open-flow-steps.js';
 
 const DEVICE = { family: 'gowin', part: 'gw1nr-9c', package: 'qn88', speed: '-6' };
 const BLINKY = 'module blinky(input clk, output reg led);\n  reg [23:0] c = 0;\n  always @(posedge clk) begin c <= c + 1; led <= c[23]; end\nendmodule\n';
@@ -21,7 +22,9 @@ test('openStatus: the GW1NR-9C in its QN88 is available, nextpnr and gowin_pack;
   assert.deepEqual(st.steps, ['synth', 'postsynth', 'translate', 'par', 'trce', 'postpar', 'bitgen']);   // (the simulation models, #2299, #4362)
   const bad = openStatus({ ...DEVICE, package: 'qn48' });
   assert.equal(bad.available, false);
-  assert.equal(bad.reason, 'gw1nr-9c-qn48-6: not a Gowin device of nextpnr-himbaechel-gowin here (gw1nr-9c/qn88-6)');
+  // (every Gowin device of the flow named, #6911: the GW1NR-9C's first)
+  assert.equal(bad.reason, `gw1nr-9c-qn48-6: not a Gowin device of nextpnr-himbaechel-gowin here (${Object.keys(GOWIN_DEVICES).join(', ')})`);
+  assert.equal(Object.keys(GOWIN_DEVICES)[0], 'gw1nr-9c/qn88-6');
 });
 
 test('openSteps: the Gowin\'s list, as the ECP5\'s', () => {
