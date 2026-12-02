@@ -1,7 +1,7 @@
 // UI (#6748): Cologne Chip's GateMate FPGA Evaluation Board in the circuit, alone (its breadboard kit not drawn), as the
 // Board Emulator draws it: its blue PCB, its Pmods J17A and J17B, its GPIO bank connectors, D1..D8 and SW3 where it puts
 // them (loaded when first drawn), each pin of the part (its Pmods') on a pin of the drawing, the board turned too; Check
-// says it joins nothing; Part info in both languages. No warnings.
+// says nothing of it, a board alone on its bench (#6834); Part info in both languages. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -33,10 +33,10 @@ uiTest('#6748 Circuit editor: the GateMate Evaluation Board drawn alone as the B
   await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-canvas .circ-board-art`).length === 1, [ED], { what: 'the board drawn' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
   await page.screenshot(`${env.shotDir}/circuit-board-look-gatemate.png`);
-  const said = ['WARNING: F1 (Cologne Chip GateMate FPGA Evaluation Board) joins nothing'];
+  // (a board alone on its bench works on its own: its Check says nothing of it, #6834, #6890)
   await page.click(`${ED} .circ-check`);
-  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /F1 \(Cologne Chip GateMate FPGA Evaluation Board\) joins nothing/.test(l.textContent)), [], { what: 'the Check' });
-  assert.deepEqual(await warnings(page), said);
+  await page.waitConsole(/completed successfully/);
+  assert.deepEqual(await warnings(page), []);
   // the emulator's drawing, the board's own parts alone: its silkscreen, D1..D8, SW3, the emulator's power switch; none
   // of its kit's (no digit, no breadboard)
   const look = () => page.eval((ed) => {
@@ -66,6 +66,6 @@ uiTest('#6748 Circuit editor: the GateMate Evaluation Board drawn alone as the B
   // (the board's silkscreen is data: as it is)
   assert.deepEqual(await look(), [[true, true, true, true, true, true, true, true, true, true, false], 8, 1, 1, 0]);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
-  assert.deepEqual((await warnings(page)).map((l) => l.replace('WARNING:Circuit - "bench/bench.circ.json": ', 'WARNING: ')).filter((l) => !said.includes(l)), [], 'no other since');
+  assert.deepEqual(await warnings(page), [], 'none since');
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });
