@@ -1,7 +1,7 @@
 // A whole project as a zip, out and in (out of server/xise-routes.js's export.zip and import-zip routes, #2674, so
 // that the MCP server exports and imports a project as the interface does):
 //   kind 'xilinx': a Xilinx ISE project — <name>.xise, its sources, ISE schematics (.sch); no Silinx-only files
-//     (silinx.json, ASM charts, Silinx schematics); C sources as their HDL (#2320)
+//     (silinx.json, ASM charts, Silinx schematics); C sources as their HDL (#2320); VHDL with no process(all) (#6870)
 //   kind 'silinx': the whole Silinx project as it is — silinx.json and every project file
 // and the entries of a zip (or of a folder read as one) made into a new project: its .xise (an ISE project) or its
 // silinx.json (a Silinx one), every other file kept with its path.
@@ -20,6 +20,7 @@ import { exportCSources, exportIseSchematics, exportXise } from './xise.js';
 import { isCSource } from '../core/view-hdl.js';
 import { ISE_OUTPUT, NODE_CODEC, SILINX_ONLY, importXiseProject } from './impl-routes.js';
 import { parseDescription } from '../core/project-json.js';
+import { explicitSensitivity, hdlOf } from '../core/xst-sensitivity.js';
 
 const xiseName = project => `${project.name}.xise`;
 
@@ -63,12 +64,15 @@ export async function exportProjectZip(P, name, kind = 'xilinx', { copy = false 
   const c = exportCSources(project, cSources, sources);
   for (const f of c.files) sources[f.path] = f.text;
   const xml = exportXise(project, { sources, schematics: sch.schematics, extraFiles: [...sch.extraFiles, ...c.extraFiles], exists: p => tree.includes(p) });
+  // (XST does not parse VHDL-2008's process(all): the VHDL with its sensitivity lists written out, as the ISE build
+  // gives it, #6870)
+  const forXst = explicitSensitivity(hdlOf(sources));
   const entries = [];
-  const generated = [...sch.files, ...c.files], warnings = [...unread, ...sch.warnings, ...c.warnings];
+  const generated = [...sch.files, ...c.files].map(f => (forXst.has(f.path) ? { ...f, text: forXst.get(f.path) } : f)), warnings = [...unread, ...sch.warnings, ...c.warnings];
   const added = new Set(generated.map(f => f.path));
   for (const rel of tree) {
     if (rel === xiseName(project) || added.has(rel) || SILINX_ONLY.test(rel) || isCSource(rel)) continue;
-    entries.push({ path: rel, data: await fs.readFile(P.safeJoin(P.projectDir(name), rel)) });
+    entries.push({ path: rel, data: forXst.has(rel) ? forXst.get(rel) : await fs.readFile(P.safeJoin(P.projectDir(name), rel)) });
   }
   entries.unshift({ path: xiseName(project), data: xml }, ...generated.map(f => ({ path: f.path, data: f.text })));
   return { zip: await createZip(entries, NODE_CODEC), file: `${name}.zip`, warnings };

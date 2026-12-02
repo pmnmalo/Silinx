@@ -591,12 +591,16 @@ export const api = {
     const c = exportCSources(p.json, Object.fromEntries(Object.entries(p.files).filter(([k]) => isCSource(k))), p.files);
     const sources = { ...p.files, ...Object.fromEntries(c.files.map(f => [f.path, f.text])) };
     const xml = exportXise(p.json, { sources, schematics: sch.schematics, extraFiles: [...sch.extraFiles, ...c.extraFiles], exists: f => f in p.files });
+    // (XST does not parse VHDL-2008's process(all): the VHDL with its sensitivity lists written out, #6870)
+    const { explicitSensitivity, hdlOf } = await import('../../core/xst-sensitivity.js');
+    const forXst = explicitSensitivity(hdlOf(sources));
+    const xst = (path, data) => ({ path, data: forXst.has(path) ? forXst.get(path) : data });
     const generated = [...sch.files, ...c.files];
     const added = new Set(generated.map(f => f.path));
     // Xilinx ISE project: no Silinx-only files (silinx.json, ASM charts, Silinx schematics)
     const entries = [{ path: `${name}.xise`, data: xml },
-      ...generated.map(f => ({ path: f.path, data: f.text })),
-      ...Object.entries(p.files).filter(([k]) => k !== `${name}.xise` && !added.has(k) && !isCSource(k) && !/(^|\/)[^/]+\.(asm|sch|tt|bool|fsm|sym|regs)\.json$/i.test(k)).map(([path, data]) => ({ path, data }))];
+      ...generated.map(f => xst(f.path, f.text)),
+      ...Object.entries(p.files).filter(([k]) => k !== `${name}.xise` && !added.has(k) && !isCSource(k) && !/(^|\/)[^/]+\.(asm|sch|tt|bool|fsm|sym|regs)\.json$/i.test(k)).map(([path, data]) => xst(path, data))];
     return { blob: new Blob([await createZip(entries, browserCodec())], { type: 'application/zip' }), filename: `${name}.zip`, warnings: [...sch.warnings, ...c.warnings] };
   },
   // the zip's entries as a project (project-store.js projectFromZip: every path inside the project,

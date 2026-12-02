@@ -14,6 +14,10 @@ const ALL_G = /\b(process\s*)\(\s*all\s*\)/ig;
 const uncommented = text => text.replace(/--[^\n]*/g, '');
 const ARCHITECTURE = /\barchitecture\s+\w+\s+of\s+(\w+)\s+is\b/gi;
 
+/** A project's files { path: text } as explicitSensitivity's sources: its HDL ones, their language by their extension. */
+export const hdlOf = files => Object.entries(files).filter(([p]) => /\.(vhdl?|s?v)$/i.test(p))
+  .map(([p, text]) => ({ path: p, lang: /\.vhdl?$/i.test(p) ? 'vhdl' : 'verilog', text: String(text) }));
+
 /** Whether a VHDL text has a process(all) (its comments aside). */
 export const hasProcessAll = text => ALL.test(uncommented(String(text ?? '')));
 
