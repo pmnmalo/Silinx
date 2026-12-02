@@ -16,6 +16,8 @@
 //   follower of an older version is refused at its join (it would not know the list); a follower's enrol frame (its
 //   key's request to be listed, #4745) goes to the owner only, marked as the follower's, small, at an editor's rate; a room opened by an older owner's page (`editors`, one key) is taken as before;
 // - followers per room, rooms per host, the time to the first message, a follower's awareness's size and rate (#4173);
+//   the joins a room forwards to its owner (#6933: each is answered with the whole document; `joinRate` a second after a
+//   burst of `joinBurst`, a class joining at once within it; past it, the join refused, a follower's reconnect tried again);
 // - an editor's edits (#4736): their rate (a token bucket), the ones waiting for their signature's check, the signatures
 //   that are not the room's (past `editsBad`, or `editsPending` waiting, or faster than the bucket: closed, 1008); a
 //   follower's frames in a room without editors dropped at once (the follower told once); an edit already passed (the
@@ -41,7 +43,7 @@ import { isList, checkList, editorKeys, verifyEdit } from './collab-editors.js';
 // (an editor's edits, #4736: `editRate` a second after a burst of `editBurst`, a typist's or a paste's far below;
 // `editsPending` waiting for their check at most, `editsBad` signatures not the room's at most)
 export const ROOM_LIMITS = Object.freeze({ followers: 64, rooms: 32, helloWait: 10_000, grace: 0, awarenessFrame: 8 << 10, awarenessRate: 10, awarenessBurst: 40,
-  editRate: 50, editBurst: 200, editsPending: 64, editsBad: 8 });
+  editRate: 50, editBurst: 200, editsPending: 64, editsBad: 8, joinRate: 1, joinBurst: 64 });
 /** What a follower whose awareness is over the limits is told, once (its frames dropped). */
 export const AWARENESS_DROPPED = 'this follower\'s cursor and view come too fast or too large: some were not passed on';
 /** A room its owner's connection left (#3835), as its followers are told when it ends. */
@@ -51,6 +53,8 @@ export const READ_ONLY = 'read only: a follower cannot change the shared project
 /** What a participant whose edits come too fast, too many at once, or too often not signed with the room's key is told
  *  (its connection closed, #4736). */
 export const EDITS_REFUSED = 'too many edits too fast, or not signed with the room\'s key: this connection is closed';
+/** A follower joining a room that more joins came to than its rate lets (#6933), as it is told. */
+export const JOINS_REFUSED = 'too many joins of this shared project at once: try again in a moment';
 /** A follower of an older version joining a room whose editors the owner lists (#4745), as it is told. */
 export const NEWER_NEEDED = 'this shared project needs a newer Silinx: load the page again';
 
@@ -78,7 +82,7 @@ export function collabRooms({ limits = ROOM_LIMITS, now = Date.now, newRoom = nu
   const verifierFor = pub => { const v = verifierOf(pub); v.catch(() => {}); return v; };
   // (a room: its editors' one key, or its owner's key and the last list it signed, #4745)
   const newRoomOf = (owner, ownerClient, { editors = null, ownerKey = null, list = null, resume }) => {
-    const r = { owner, ownerClient, followers: new Map(), editors, verify: editors && verifierFor(editors), ownerKey, ownerVerify: ownerKey && verifierFor(ownerKey), list: null, keys: new Map(), listing: Promise.resolve(), seen: editsSeen(), resume, grace: null };
+    const r = { owner, ownerClient, followers: new Map(), joins: { tokens: limits.joinBurst, filled: now() }, editors, verify: editors && verifierFor(editors), ownerKey, ownerVerify: ownerKey && verifierFor(ownerKey), list: null, keys: new Map(), listing: Promise.resolve(), seen: editsSeen(), resume, grace: null };
     if (ownerKey && isList(list)) { r.list = list; r.listing = editorKeys(list).then(k => { r.keys = k; }); }
     return r;
   };
@@ -166,6 +170,12 @@ export function collabRooms({ limits = ROOM_LIMITS, now = Date.now, newRoom = nu
           if (r.ownerKey && msg.v !== PROTOCOL) return fail(ws, NEWER_NEEDED);
           if (r.followers.size >= limits.followers) return fail(ws, `this shared project has ${limits.followers} followers already`);
           if (msg.client === r.ownerClient || [...r.followers.values()].includes(msg.client)) return fail(ws, 'another participant of this shared project has this client id');
+          // (#6933: the joins forwarded to the owner, a token bucket of the room's)
+          const t = now();
+          r.joins.tokens = Math.min(limits.joinBurst, r.joins.tokens + Math.max(0, t - r.joins.filled) * limits.joinRate / 1000);
+          r.joins.filled = t;
+          if (r.joins.tokens < 1) return fail(ws, JOINS_REFUSED);
+          r.joins.tokens--;
           r.followers.set(ws, msg.client);
           me = { role: 'follower', room: msg.room, client: msg.client };
           kept(ws, me);

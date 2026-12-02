@@ -3,11 +3,11 @@
 // signature's check capped, the signatures not the room's counted (past `editsBad`, closed); a follower's frames in a
 // room without editors dropped at once, told once; an editor's frame forwarded once only (a replay, by the same socket
 // or another, dropped; each session's counter in its IV, signed); an older page's random IVs still pass; a rekey keeps
-// the filter. The server relay's cap on the connections waiting for their first message: test/collab.test.js style,
-// over WebSockets.
+// the filter; the joins a room forwards to its owner limited by a token bucket (#6933: past it, refused 1008). The
+// server relay's cap on the connections waiting for their first message: test/collab.test.js style, over WebSockets.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { collabRooms, ROOM_LIMITS, READ_ONLY, EDITS_REFUSED } from '../core/collab-room.js';
+import { collabRooms, ROOM_LIMITS, READ_ONLY, EDITS_REFUSED, JOINS_REFUSED } from '../core/collab-room.js';
 import { KIND, PROTOCOL } from '../core/collab-client.js';
 import { newKey, seal, unseal } from '../core/collab-crypto.js';
 import { newSigner, signFrame, editIvs, editSeq, editsSeen } from '../core/collab-sign.js';
@@ -206,4 +206,24 @@ test('#6924 the server\'s relay: the connections waiting for their first message
     assert.equal(relay.waiting(), 0);
     assert.equal(relay.waitingFrom('127.0.0.1'), 0);
   } finally { relay.close(); srv.closeAllConnections?.(); await new Promise(r => srv.close(r)); }
+});
+
+test('#6933 the joins a room forwards to its owner: a burst, then at the rate; past it refused (1008), the owner told nothing of it', async () => {
+  assert.deepEqual([ROOM_LIMITS.joinRate, ROOM_LIMITS.joinBurst], [1, 64]);
+  let t = 0;
+  const { host, owner, id } = await room({ joinBurst: 3, joinRate: 2 }, () => t);
+  owner.got.length = 0;
+  const join = client => { const s = socket(), p = host.welcome(s, 'follower'); p.message(text({ type: 'join', room: id, client }), false); return [s, p]; };
+  const ss = [10, 11, 12, 13].map(c => join(c)[0]);
+  assert.deepEqual(ss.map(s => s.got[0]?.type), ['joined', 'joined', 'joined', 'error']);
+  assert.deepEqual([errors(ss[3]), ss[3].closed], [[JOINS_REFUSED], [1008, 'refused']]);
+  assert.deepEqual(owner.got.map(m => [m.type, m.client]), [['join', 10], ['join', 11], ['join', 12]]);
+  assert.equal(host.rooms.get(id).followers.size, 3);
+  // (half a second later: one more; a reconnect leaving first is a join as any)
+  t = 500;
+  assert.equal(join(13)[0].got[0].type, 'joined');
+  assert.equal(join(14)[0].got[0].type, 'error');
+  t = 1000;
+  assert.equal(join(14)[0].got[0].type, 'joined');
+  assert.equal(JOINS_REFUSED, 'too many joins of this shared project at once: try again in a moment');
 });

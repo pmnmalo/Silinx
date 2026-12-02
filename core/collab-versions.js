@@ -6,18 +6,26 @@
 //   request  an editor's: Save Version… or a restore it asks for ({ nonce, kind: 'save' | 'restore', by, label?, id?,
 //            path? }), as JSON. An editor's edit, signed (core/collab-room.js): a viewer cannot make one, whatever its
 //            awareness says of its role. The owner does it (its versions, its project: the restore's writes reach
-//            everyone as its own), records the editor's name as the version's author, then clears it.
+//            everyone as its own), records the editor's name as the version's author, then clears it; at most
+//            REQUEST_LIMITS' (#6933: each editor's, by the client that wrote it, and all of them in a window), the
+//            others answered refused; a version saved at an editor's request is marked so (core/versions.js: dropped
+//            first when the store is over its limits).
 // What a follower reads is checked first (untrusted: the owner's page or another editor may have written anything), and
 // the owner's parts are taken only when the owner wrote them (`owner`: its client, the room's: an editor could write
 // a forged list or answer, which the owner then writes again).
 // Isomorphic.
 //   publishVersions(doc, rows)   docVersions(doc) -> rows   putRequest(doc, req)   watchRequests(doc, fn) -> off()
+//   requestLimits({ limits, now }) -> allow(client)
 //   handleRequest(req, { save, restore }) -> done   putDone(doc, done)   doneOf(doc)   watchDone(doc, fn) -> off()
 import { REASONS } from './versions.js';
 import { sharedPath } from './collab-doc.js';
 
 const VERSIONS_ROOT = 'versions';
 const LIST_MAX = 50, NAME_MAX = 40, LABEL_MAX = 80, LINE_MAX = 2000, PATHS_MAX = 200;
+/** The editors' requests the owner does (#6933): `each` of one client's and `all` of every client's in `window` ms. */
+export const REQUEST_LIMITS = Object.freeze({ window: 10 * 60e3, each: 4, all: 20 });
+/** What a request past REQUEST_LIMITS is answered. */
+export const REQUESTS_REFUSED = 'too many requests of the versions: try again in a few minutes';
 const str = (v, max) => (typeof v === 'string' && v.length <= max ? v : null);
 const clean = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, max);
 const parse = t => { try { return typeof t === 'string' ? JSON.parse(t) : null; } catch { return null; } };
@@ -63,9 +71,26 @@ export function putRequest(doc, req) {
   doc.getMap(VERSIONS_ROOT).set('request', JSON.stringify(r));
   return r;
 }
-/** The editors' requests, at the owner's (fn(request), once each; one that is no request ignored): off(). Whatever else
- *  another participant changed of the versions is the owner's again (fix()). */
-export function watchRequests(doc, fn, { fix = () => {} } = {}) {
+/** The requests a window lets through (#6933): allow(client) -> true (counted), false (past `each` of that client's or
+ *  `all` of every one's in the last `window` ms). */
+export function requestLimits({ limits = REQUEST_LIMITS, now = Date.now } = {}) {
+  const all = [], by = new Map();
+  return client => {
+    const t = now(), old = at => t - at >= limits.window;
+    while (all.length && old(all[0])) all.shift();
+    for (const [k, l] of by) { while (l.length && old(l[0])) l.shift(); if (!l.length) by.delete(k); }
+    const mine = by.get(client) || [];
+    if (all.length >= limits.all || mine.length >= limits.each) return false;
+    all.push(t);
+    by.set(client, [...mine, t]);
+    return true;
+  };
+}
+
+/** The editors' requests, at the owner's (fn(request), once each; one that is no request ignored; one past `allow`
+ *  (requestLimits: by the client that wrote it) given `refused`): off(). Whatever else another participant changed of
+ *  the versions is the owner's again (fix()). */
+export function watchRequests(doc, fn, { fix = () => {}, allow = requestLimits() } = {}) {
   const m = doc.getMap(VERSIONS_ROOT);
   const seen = new Set();
   const on = (ev, tr) => {
@@ -74,7 +99,7 @@ export function watchRequests(doc, fn, { fix = () => {} } = {}) {
     if (keys.some(k => k !== 'request')) fix();
     if (!keys.includes('request')) return;
     const r = requestOf(parse(m.get('request')));
-    if (r && !seen.has(r.nonce)) { seen.add(r.nonce); fn(r); }
+    if (r && !seen.has(r.nonce)) { seen.add(r.nonce); fn(allow(m._map.get('request')?.id.client) ? r : { ...r, refused: true }); }
   };
   m.observe(on);
   return () => m.unobserve(on);
@@ -84,6 +109,7 @@ export function watchRequests(doc, fn, { fix = () => {} } = {}) {
  *  restore(id, path, author) -> restoreVersion's result): its answer, { nonce, kind, by, ok, line, result }. */
 export async function handleRequest(r, { save, restore }) {
   const base = { nonce: r.nonce, kind: r.kind, by: r.by };
+  if (r.refused) return { ...base, ok: false, result: null, line: `${r.by}: ${r.kind === 'save' ? 'Save Version' : 'Restore Version'}: ${REQUESTS_REFUSED}` };
   try {
     if (r.kind === 'save') {
       const s = await save(r.label, r.by);

@@ -1,7 +1,7 @@
 // A project's versions' routes (#5740: core/versions.js on server/versions.js, as the MCP's version tools):
 //   GET  /projects/:p/versions                   -> { versions } (newest first: their rows, no texts); ?path=: those
 //                                                   that changed that file, each with its state (#6529)
-//   POST /projects/:p/versions                   (JSON: { label, author, reason }) -> { version, saved }
+//   POST /projects/:p/versions                   (JSON: { label, author, reason, editor }) -> { version, saved }
 //   GET  /projects/:p/versions/:id               -> { version, json, files } (a version's project)
 //   GET  /projects/:p/versions/:id/diff          -> { version, files: [{ path, state }], json } (what differs from now, #5741)
 //   POST /projects/:p/versions/:id/restore       (JSON: { path, author }) -> { written, removed, json, version, before }
@@ -27,7 +27,7 @@ export function mountVersionRoutes({ P, api, wrap, bad }) {
     await P.readProject(req.params.p);
     const reason = str(req.body?.reason, 'reason') || 'manual';
     if (!PAGE_REASONS.test(reason)) throw bad('reason: manual, or before-remove, before-delete, before-convert, before-import, before-merge, before-git, before-mode, before-regenerate');
-    try { return await saveVersion(P, req.params.p, { reason, label: str(req.body?.label, 'label'), author: str(req.body?.author, 'author') }); } catch (e) { return rethrow(e); }
+    try { return await saveVersion(P, req.params.p, { reason, label: str(req.body?.label, 'label'), author: str(req.body?.author, 'author'), editor: req.body?.editor === true }); } catch (e) { return rethrow(e); }
   }));
   api.get('/projects/:p/versions/:id', wrap(async req => {
     await P.readProject(req.params.p);

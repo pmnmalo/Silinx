@@ -1,12 +1,13 @@
 // A shared project's versions through its document (core/collab-versions.js, #5742): the owner's list as a follower reads
 // it (checked: what is not a version's row left out, LIST_MAX at most); an editor's request (a save, a restore) reaching
 // the owner once, what is not a request ignored, a change of the owner's parts by another participant given back to the
-// owner (fix); the owner's answer (its line for everyone, its result for the editor who asked); a failed request said.
+// owner (fix); the owner's answer (its line for everyone, its result for the editor who asked); a failed request said;
+// the requests past REQUEST_LIMITS (#6933: each editor's, all of them, in a window) answered refused, nothing saved.
 // Two documents kept in step as the room keeps them (each one's updates applied to the other, remote).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as Y from 'yjs';
-import { publishVersions, docVersions, putRequest, requestOf, watchRequests, handleRequest, putDone, doneOf, watchDone } from '../core/collab-versions.js';
+import { publishVersions, docVersions, putRequest, requestOf, watchRequests, handleRequest, putDone, doneOf, watchDone, requestLimits, REQUEST_LIMITS, REQUESTS_REFUSED } from '../core/collab-versions.js';
 
 function pair() {
   const owner = new Y.Doc(), editor = new Y.Doc();
@@ -98,4 +99,38 @@ test('the owner\'s answer: its line for everyone, its result for the editor; the
   watchDone(editor, d => none.push(d), { owner: () => null });
   putDone(owner, done);
   assert.deepEqual([none, said.length], [[], 1]);
+});
+
+test('#6933 requestLimits: each client\'s and every client\'s requests in a window, the oldest out of it counted no more', () => {
+  assert.deepEqual(REQUEST_LIMITS, { window: 600e3, each: 4, all: 20 });
+  let t = 0;
+  const allow = requestLimits({ limits: { window: 1000, each: 2, all: 3 }, now: () => t });
+  assert.deepEqual([allow(1), allow(1), allow(1), allow(2), allow(3), allow(4)], [true, true, false, true, false, false]);
+  t = 999;
+  assert.equal(allow(2), false);
+  t = 1000;   // (the first three out of the window)
+  assert.deepEqual([allow(1), allow(1), allow(1), allow(4)], [true, true, false, true]);
+});
+
+test('#6933 an editor\'s many Save Version requests: past the limits answered refused, nothing saved for them; another editor\'s still done', async () => {
+  const { owner, editor } = pair();
+  const other = new Y.Doc();
+  other.on('update', (u, origin) => { if (origin !== 'remote') Y.applyUpdate(owner, u, 'remote'); });
+  const saved = [];
+  const ops = { save: async (label, author) => { saved.push([label, author]); return { saved: true, version: { id: String(saved.length), label } }; }, restore: async () => { throw new Error('none'); } };
+  const answers = [];
+  let chain = Promise.resolve();
+  watchRequests(owner, r => { chain = chain.then(async () => answers.push(await handleRequest(r, ops))); });
+  for (let i = 0; i < 10; i++) putRequest(editor, { nonce: `s${i}`, kind: 'save', by: 'Rui', label: `v${i}` });
+  putRequest(editor, { nonce: 'r1', kind: 'restore', by: 'Rui', id: '1' });
+  Y.applyUpdate(other, Y.encodeStateAsUpdate(owner), 'remote');   // (another editor, in step with the owner)
+  putRequest(other, { nonce: 'o1', kind: 'save', by: 'Eva', label: 'mine' });
+  await chain;
+  assert.deepEqual(saved, [['v0', 'Rui'], ['v1', 'Rui'], ['v2', 'Rui'], ['v3', 'Rui'], ['mine', 'Eva']]);
+  assert.deepEqual(answers.map(d => [d.nonce, d.ok]), [...Array.from({ length: 10 }, (_, i) => [`s${i}`, i < 4]), ['r1', false], ['o1', true]]);
+  assert.equal(answers[4].line, `Rui: Save Version: ${REQUESTS_REFUSED}`);
+  assert.equal(answers[10].line, 'Rui: Restore Version: too many requests of the versions: try again in a few minutes');
+  assert.equal(answers[10].result, null);
+  // (refused is the owner's word, never the request's: a request that says it is taken as any)
+  assert.equal(requestOf({ nonce: 'z', kind: 'save', by: 'R', refused: true }).refused, undefined);
 });

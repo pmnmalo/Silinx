@@ -11,9 +11,11 @@
 //              was put; optionally commit(name, { texts, entries, index, dropTexts, dropEntries }) (one transaction) }
 //   index:   { version: 1, next (the next version's number), versions: [entry] (oldest first), sizes: { hash: bytes } }
 //   entry:   { id, at (ISO), reason, label, author, of (a restore's version), json (silinx.json's hash), files ({ path:
-//              hash }), changed: { added, changed, removed } (paths, against the version before) }
+//              hash }), changed: { added, changed, removed } (paths, against the version before), editor (true: saved at
+//              a shared project's editor's request, #6933) }
 // Bounded (VERSION_LIMITS): the named versions kept; the others all for an hour, then one an hour for a day, one a day
-// for a month, none older; at most `max` versions and `bytes` of texts, the oldest unnamed ones dropped first; the latest
+// for a month, none older; at most `max` versions and `bytes` of texts, the oldest ones an editor asked for dropped first
+// (named or not, #6933: an editor's never keep the store past its limits), then the oldest unnamed ones; the latest
 // always kept. A save (`reason` save) is made at most once every `saveGap`, and none when nothing changed. Versions are
 // not commits: local, automatic and cheap (a git commit is a deliberate one, pushed). The index is checked when read
 // (#5908): an entry that cannot be read is left out, the others kept; a damaged index (not JSON, not an index) is set
@@ -113,9 +115,11 @@ export function pruneVersions(versions, limits = VERSION_LIMITS, now = Date.now(
   }
   let kept = versions.filter(v => keep.has(v));
   const bytes = list => { const hs = new Set(list.flatMap(v => [v.json, ...Object.values(v.files)])); let n = 0; for (const h of hs) n += sizes[h] || 0; return n; };
-  // (over the count or the bytes: the oldest unnamed ones dropped first, never the latest)
+  // (over the count or the bytes: the oldest an editor asked for dropped first (#6933), then the oldest unnamed ones,
+  // never the latest)
   while (kept.length > limits.max || bytes(kept) > limits.bytes) {
-    const i = kept.findIndex(v => !v.label && v !== latest);
+    let i = kept.findIndex(v => v.editor === true && v !== latest);
+    if (i < 0) i = kept.findIndex(v => !v.label && v !== latest);
     if (i < 0) break;
     kept.splice(i, 1);
   }
@@ -146,8 +150,9 @@ export function versionStore(backend, { limits = VERSION_LIMITS, lock = null } =
   const row = v => ({ id: v.id, at: v.at, reason: v.reason, label: v.label || '', author: v.author || '', ...(v.of ? { of: v.of } : {}), files: Object.keys(v.files).length, changed: v.changed });
 
   /** A version of `project` ({ json, files: { path: text } }): { version (its row), saved } (saved false: the latest one
-   *  holds it already, or a save made too soon after the last version). */
-  function save(name, project, { reason = 'manual', label = '', author = '', of = null, at = Date.now() } = {}) {
+   *  holds it already, or a save made too soon after the last version). editor: saved at a shared project's editor's
+   *  request (#6933: dropped first when over the limits). */
+  function save(name, project, { reason = 'manual', label = '', author = '', of = null, editor = false, at = Date.now() } = {}) {
     if (!Object.hasOwn(REASONS, reason)) throw fail(`reason: one of ${Object.keys(REASONS).join(', ')}`);
     return serial(name, async () => {
       const { ix, warning, unrecorded } = await indexForWrite(name);
@@ -168,7 +173,7 @@ export function versionStore(backend, { limits = VERSION_LIMITS, lock = null } =
       const known = new Set(ix.versions.flatMap(v => [v.json, ...Object.values(v.files)]));
       const put = [];
       for (const [h, t] of texts) if (!known.has(h)) { put.push([h, t]); ix.sizes[h] = bytesOf(t); }
-      const entry = { id: String(ix.next++), at: new Date(at).toISOString(), reason, label: name1, author: clean(author, AUTHOR_MAX), ...(of ? { of: String(of) } : {}), json, files, changed: changesOf(latest, files) };
+      const entry = { id: String(ix.next++), at: new Date(at).toISOString(), reason, label: name1, author: clean(author, AUTHOR_MAX), ...(of ? { of: String(of) } : {}), json, files, changed: changesOf(latest, files), ...(editor === true ? { editor: true } : {}) };
       ix.versions.push(entry);
       const { keep, drop } = pruneVersions(ix.versions, limits, at, ix.sizes);
       const used = new Set(keep.flatMap(v => [v.json, ...Object.values(v.files)]));

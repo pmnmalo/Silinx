@@ -331,8 +331,12 @@ the import gate (`core/collab-doc.js` `gateEdit`; a drawing as its normalized JS
 owner's Silinx from it, never taken from the editor) before it is written, what the gate refuses is not written (a
 warning says why), and the project is marked untrusted before the first change is written (`madeBy: "editor"`): Xilinx ISE and
 programming a board or a PROM are refused for it, its messages saying an editor changed it, until the user trusts it
-again with Trust Project; a later change untrusts it again. A project followed is not copied into the follower's
-workspace.
+again with Trust Project; a later change untrusts it again. An editor's Save Version and Restore requests are done by
+the owner at most 4 of each editor's and 20 of all every 10 minutes (#6933, the rest refused); the versions saved at an
+editor's request are marked so and dropped first when the owner's store is over its count or its bytes, named or not,
+so that they never keep it past its limits nor push out the owner's own; where a deletion is for good (the browser
+edition's storage, no .trash), the project is kept as a version before an editor's deletion is written. A project
+followed is not copied into the follower's workspace.
 
 ### A design opened from a link (#2826, #2829)
 
@@ -512,7 +516,9 @@ Share Project… (and the MCP's `share_project`) shares the open project live; a
   when the owner lets editors in, an editor's edits signed with the room's key (`core/collab-sign.js`). A follower's presence (who they are, what they look at) goes through marked with the client id it joined with, so it
   speaks for that follower only, never for the owner nor another (#3360). What a join asks for (the whole document,
   who is in) goes to the follower that joined only (#3529): joining and leaving again multiplies nobody else's
-  download. Its limits: a
+  download. Since a room's id alone makes a join, the owner's answers are paced by the bytes they send (#6933,
+  `core/collab-joins.js`: 32 MB at once, then 256 KB a second, a client 3 times in 10 s) and a room forwards its owner
+  64 joins at once, then one a second (the next refused). Its limits: a
   follower's message 64 KB, the owner's 16 MB, a follower's presence 8 KB and 10 a second after a burst of 40 (the
   rest dropped, the follower told once, #4173), followers per room, rooms per server. An editor's edits (#4736): 50 a
   second after a burst of 200, 64 at most waiting for their signature's check, 8 signatures that are not the room's at
