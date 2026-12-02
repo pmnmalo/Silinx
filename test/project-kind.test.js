@@ -26,7 +26,7 @@ test('#5133 #5754 the design project\'s name: Digital Logic (a profile\'s label,
   assert.equal(DESIGN_ONLY_LABEL, 'Digital Logic');
   const c = modeById('circuit');
   assert.equal(modeOf(design), 'circuit');
-  assert.equal(c.about, 'Elementary components with no board: gates, flip-flops, circuits on a breadboard, schematics, truth tables and state machines, drawn and simulated.');
+  assert.equal(c.about, 'No device at start: a breadboard and its supply on its bench, where gates, flip-flops and chips are wired; schematics, truth tables and state machines, drawn and simulated.');
   assert.doesNotMatch(`${c.label} ${c.about}`, /FPGA|HDL/);
 });
 
