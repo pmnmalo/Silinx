@@ -1,6 +1,7 @@
 // Silinx's GitHub sign-in relay (#3196, relay/github-device-flow/worker.js), its Cloudflare Worker run here with a stand-in
 // for GitHub (test/fake-github.mjs): only the device flow's two POSTs forwarded, with only their own fields; only Silinx's
-// origins (ALLOWED_ORIGINS too); the CORS preflight; CLIENT_ID; GitHub out of reach; nothing logged, nothing kept (no
+// origins (ALLOWED_ORIGINS too); the CORS preflight; only CLIENT_ID's OAuth App, and nothing with no CLIENT_ID (#6925); a
+// body too large refused by its Content-Length before it is read, and its reading bounded whatever that says; GitHub out of reach; nothing logged, nothing kept (no
 // console, no storage in its code); and the browser edition's whole sign-in through it (core/github-api.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,7 +19,7 @@ function github() {
   const gh = fakeGitHub();
   const seen = [];
   const fetcher = async (url, o) => { seen.push({ url, body: o.body, headers: o.headers }); return gh.fetch(url, o); };
-  return { gh, seen, run: (req, env = {}) => worker.fetch(req, env, {}, fetcher) };
+  return { gh, seen, run: (req, env = { CLIENT_ID: gh.clientId }) => worker.fetch(req, env, {}, fetcher) };
 }
 
 test('only the device flow\'s two POSTs, with only their own fields, to github.com; the answer with CORS for the origin', async () => {
@@ -49,17 +50,67 @@ test('only Silinx\'s origins (ALLOWED_ORIGINS too); the preflight; CLIENT_ID; a 
     assert.equal(r.status, 403, origin);
     assert.equal(r.headers.get('access-control-allow-origin'), null);
   }
-  assert.equal((await run(post('/login/device/code', `client_id=${gh.clientId}`, { origin: 'http://127.0.0.1:8642' }), { ALLOWED_ORIGINS: 'http://127.0.0.1:8642, https://x.example' })).status, 200);
-  assert.equal((await run(post('/login/device/code', `client_id=${gh.clientId}`), { ALLOWED_ORIGINS: 'https://x.example' })).status, 403);
+  assert.equal((await run(post('/login/device/code', `client_id=${gh.clientId}`, { origin: 'http://127.0.0.1:8642' }), { CLIENT_ID: gh.clientId, ALLOWED_ORIGINS: 'http://127.0.0.1:8642, https://x.example' })).status, 200);
+  assert.equal((await run(post('/login/device/code', `client_id=${gh.clientId}`), { CLIENT_ID: gh.clientId, ALLOWED_ORIGINS: 'https://x.example' })).status, 403);
   const pre = await run(new Request(`${RELAY}/login/oauth/access_token`, { method: 'OPTIONS', headers: { Origin: SITE, 'Access-Control-Request-Method': 'POST' } }));
   assert.equal(pre.status, 204);
   assert.deepEqual([pre.headers.get('access-control-allow-origin'), pre.headers.get('access-control-allow-methods')], [SITE, 'POST']);
-  assert.equal((await run(post('/login/device/code', 'client_id=Iv1.other'), { CLIENT_ID: gh.clientId })).status, 403);
-  assert.equal((await run(post('/login/device/code', `client_id=${gh.clientId}`), { CLIENT_ID: gh.clientId })).status, 200);
+  const other = await run(post('/login/device/code', 'client_id=Iv1.other'));
+  assert.deepEqual([other.status, await other.json()], [403, { error: 'client_not_allowed' }]);
+  assert.equal((await run(post('/login/device/code', 'scope=repo'))).status, 403, 'no client ID');
+  assert.equal((await run(post('/login/device/code', `client_id=${gh.clientId}`))).status, 200);
   assert.equal((await run(post('/login/device/code', `client_id=${'x'.repeat(5000)}`))).status, 413);
-  const off = await worker.fetch(post('/login/device/code', `client_id=${gh.clientId}`), {}, {}, async () => { throw new TypeError('fetch failed'); });
+  const off = await worker.fetch(post('/login/device/code', `client_id=${gh.clientId}`), { CLIENT_ID: gh.clientId }, {}, async () => { throw new TypeError('fetch failed'); });
   assert.deepEqual([off.status, await off.json()], [502, { error: 'github_unreachable' }]);
   assert.equal(seen.length, 2);
+});
+
+test('#6925 no CLIENT_ID: nothing forwarded, the page told why; its preflight still answered', async () => {
+  const { gh, seen, run } = github();
+  for (const env of [{}, { CLIENT_ID: '' }]) {
+    const r = await run(post('/login/device/code', `client_id=${gh.clientId}&scope=repo`), env);
+    assert.deepEqual([r.status, r.headers.get('access-control-allow-origin'), await r.json()], [503, SITE,
+      { error: 'relay_not_configured', error_description: 'the relay has no CLIENT_ID, the client ID of Silinx\'s OAuth App (its README.md)' }]);
+  }
+  const pre = await run(new Request(`${RELAY}/login/device/code`, { method: 'OPTIONS', headers: { Origin: SITE, 'Access-Control-Request-Method': 'POST' } }), {});
+  assert.equal(pre.status, 204);
+  // (the page's sign-in says it)
+  const page = async (url, o) => run(new Request(url, { ...o, headers: { ...o.headers, Origin: SITE } }), {});
+  await assert.rejects(startDeviceFlow({ clientId: gh.clientId, login: RELAY, fetch: page }),
+    { message: 'GitHub\'s sign-in refused the request (the relay has no CLIENT_ID, the client ID of Silinx\'s OAuth App (its README.md))' });
+  assert.equal(seen.length, 0);
+});
+
+test('#6925 a body too large: refused by its Content-Length before it is read; its reading stopped at the limit whatever that says', async () => {
+  const { gh, seen, run } = github();
+  // (a body whose every read is counted, none before the first)
+  const streamed = (text, headers = {}) => {
+    const bytes = new TextEncoder().encode(text);
+    const pulled = { chunks: 0 };
+    let at = 0;
+    const body = new ReadableStream({ pull(c) { pulled.chunks++; if (at >= bytes.length) { c.close(); return; } c.enqueue(bytes.slice(at, at + 1024)); at += 1024; } }, { highWaterMark: 0 });
+    const req = new Request(`${RELAY}/login/device/code`, { method: 'POST', body, duplex: 'half', headers: { Origin: SITE, 'Content-Type': 'application/x-www-form-urlencoded', ...headers } });
+    return { req, pulled };
+  };
+  const big = `client_id=${gh.clientId}&scope=${'x'.repeat(100000)}`;
+  for (const length of [String(big.length), '4097', '-1', 'x', '1e9']) {
+    const { req, pulled } = streamed(big, { 'Content-Length': length });
+    const r = await run(req);
+    assert.deepEqual([r.status, await r.json(), pulled.chunks], [413, { error: 'too_large' }, 0], length);
+  }
+  // (a Content-Length that says less, or none: the reading stopped once past the limit)
+  for (const headers of [{ 'Content-Length': '40' }, {}]) {
+    const { req, pulled } = streamed(big, headers);
+    const r = await run(req);
+    assert.equal(r.status, 413);
+    assert.ok(pulled.chunks <= 7, String(pulled.chunks));
+  }
+  // (up to the limit: forwarded)
+  const fits = `client_id=${gh.clientId}&scope=repo&pad=${'x'.repeat(4096 - 26 - gh.clientId.length)}`;
+  assert.equal(new TextEncoder().encode(fits).length, 4096);
+  assert.equal((await run(streamed(fits, { 'Content-Length': '4096' }).req)).status, 200);
+  assert.equal((await run(streamed(`${fits}x`).req)).status, 413);
+  assert.equal(seen.length, 1);
 });
 
 test('nothing logged, nothing kept: no console in its code, no storage; nothing written to the console while it runs', async () => {
