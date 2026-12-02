@@ -2,10 +2,10 @@
 
 [User's guide](README.md)
 
-Every Silinx project is in one of three **modes**, each a step on from the one before. A mode is what the project
-shows and lets you use: which parts its circuits may hold (the Circuit editor's Parts panel offers those alone) and
-which views it has. **New Project…** asks the mode first, with three cards, and a project can move to another mode
-later with **Project ▸ Change Mode…**.
+A Silinx project is **what its bench holds**: no device, it is a circuit; one device (an FPGA, an evaluation board, a
+processor board), a single device; two or more, a multi-device project (a System). **New Project…** asks what to start
+with, with three cards; after that, placing a device on the bench or taking one off is what changes the project. There is
+no menu to change it.
 
 | Mode | What it is for | What it shows |
 |---|---|---|
@@ -61,27 +61,23 @@ In every mode, boards, shields and instruments go on the project's bench (`bench
 inside a device, such as an FPGA design's module (breadboard-fpga's), offers none of them in its Parts panel and refuses
 one pasted into it. One already there stays, and its Check Circuit warns of it.
 
-## Changing the mode
+## Changing what the project is
 
-**Project ▸ Change Mode…** shows the three cards with the project's own checked. Choose another and the dialog says
-what the change does before anything is done:
+Open the project's bench (the project's top row in the Design pane) and use its Parts panel:
 
-- **Going up is always possible and loses nothing.** A Circuit project given a board becomes a Board project (its
-  constraints file written from the board's pins). A Board project becomes a System: its board is the System's first
-  board, its files move into the board's folder (`fpga/`, a System builds each board from its own folder). Place the
-  other boards and instruments on its bench from the Parts panel, and cable them.
-- **Going down from a System is refused while its bench holds what the lower mode hides**, each thing said: for a
-  Board, a second board, an instrument (a Terminal, an MQTT broker) or a cable; for a Circuit, any board. Take them off
-  the bench first; nothing is deleted and nothing is changed. A System whose bench holds one board goes down to a Board
-  with that board.
-- **A Board down to a Circuit is allowed, with a warning** listing each thing lost: its board, its constraints file and
-  the HDL sources no drawing makes. Each loss is also a warning in the console.
+- **Place a board or a chip on a circuit's bench** and the project becomes a single device: its board is the one
+  placed (a chip: its device), and its constraints file is written from the board's pins.
+- **Place a second device** and it becomes a multi-device project: its first device's files move into that device's
+  folder (`fpga/`), and the bench is its System. Cable the devices there. (Multi-device projects are in the development
+  build only.)
+- **Take a device off the bench** and Silinx asks first: the device's sources (its folder, or for a single device its
+  HDL, C and constraints files) are deleted with it, to the trash. **Keep It** puts the device back; **Delete** takes it
+  off, and the project goes down a step: a multi-device project with one device left becomes a single device, a single
+  device with none a circuit.
 
-Nothing is ever deleted: what leaves the project stays in its folder on the disk, and a version of the project is kept
-just before the change (**Versions…** in the menu of the project's row restores it). A Board → System → Board round trip gives back the same
-board, top module and constraints.
+Each change is said in the console, line by line, each thing lost a warning.
 
-A processor board's firmware is no drawing, so its project does not go down to Circuit.
+A processor board's firmware is no drawing, so a circuit's first device is an FPGA board or a chip.
 
 ## Projects made before the modes
 
@@ -95,5 +91,6 @@ Properties**.
 The MCP server does the same ([Silinx for an AI assistant](ai-mcp.md)): `new_project` takes `mode` (`circuit`,
 `board`, `system`) and a processor board as its `board`; `new_project_from_example` takes `mode circuit` for a Circuit
 example; `list_examples` gives each example's modes and Board Type (its `mode` and `board_type` list only those),
-and `new_project_from_example` makes a processor board's example on another board of its type (`board`); `set_design_properties` with `mode` changes a project's mode, a change down only with
-`confirm`, the refusal saying what would be lost; `project_info` and `list_projects` give each project's mode.
+and `new_project_from_example` makes a processor board's example on another board of its type (`board`); `edit_circuit` on the bench places or takes off a device as the Parts panel does (a device's sources deleted
+with it only with `delete_folders`, else refused, saying which); `project_info` and `list_projects` give each project's
+mode.

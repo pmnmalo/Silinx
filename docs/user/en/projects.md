@@ -41,7 +41,7 @@ its text files and its settings, at a time.
   in"). A version with a name is never dropped.
 - **On their own**: one as the project is saved, once it is quiet (at most one every ten minutes, and none when
   nothing changed), and one just before each command that replaces or removes files: Remove from Project, Delete, a
-  conversion, an import, Merge Contribution, a git pull or merge, Change Mode. These are kept all for an hour, then
+  conversion, an import, Merge Contribution, a git pull or merge. These are kept all for an hour, then
   one an hour for a day, one a day for a month.
 
 **Versions…**, in the same menu, lists them, the newest first: when each was made, its author, what made it, its name and how

@@ -14,7 +14,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
 - **Projects** made of **VHDL and/or Verilog** modules (mixed language), with *Implementation* /
   *Simulation* roles, implementation and simulation tops, UCF constraints, and ISE project
   import/export (`.zip` with the `.xise` and all files; a Silinx project from its `.zip` or its folder, the one with
-  its `silinx.json`, #3965). Its *Project Mode* (New Project's first page, #5754; Project Properties, #6808, and Project ▸ Change Mode…, #6182) is
+  its `silinx.json`, #3965). Its *Project Mode* (New Project's first page, #5754; since #6906 what its bench holds) is
   **Board** (one board: an FPGA design, or a processor board's firmware), **Circuit** (a design and simulation project,
   #5133: no board, no constraints, no HDL shown, #3891) or **System** (several
   devices linked, not available yet in a release); see [Project modes](modes.md). A new project is empty: its top is added as any module, with Add Source (#5786).

@@ -189,9 +189,8 @@ its package) with its pin 1's dot. A QFP or a QFN (PQ208, TQ144, VQ100, SG48) ha
 its left side's top, numbered counter-clockwise (a Xilinx package's `P1`…, another's `1`…), its metal leads out of its
 body; a BGA (CP132, FT256, FG320, CSG324) has its ball grid, its rows lettered (`A`…, no I, O, Q, S, X, Z) and its
 columns numbered, a CP132's middle 8 by 8 empty, an FG320's corners. Its pins are one step of the grid apart, so that a
-wire reaches each (the package's own pitch is not on the 0.1 inch grid). It is the bench's FPGA as a board is: a Circuit
-project holds none, a Board project one, on its bench alone; Change Mode takes it off going down to Circuit and places it
-going up with a device and no board. Its pins are not simulated yet, and which are supplies is not said (the packages'
+wire reaches each (the package's own pitch is not on the 0.1 inch grid). It is the bench's FPGA as a board is, on the bench alone:
+placed on a circuit's bench it makes the project a single device of its device, taken off it a circuit again (#6906). Its pins are not simulated yet, and which are supplies is not said (the packages'
 pinouts are the makers' tables). The MCP's `circuit_parts` gives one by its type.
 
 ## KiCad parts
