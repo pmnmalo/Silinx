@@ -33,7 +33,7 @@ const iostdAlias = s => IOSTD_ALIAS.find(([k]) => k.includes(s))?.[1] ?? s;
 const REFINE = { SLEW_RATE: 'SLEWRATE', PULL_MODE: 'PULLMODE', OPEN_DRAIN: 'OPENDRAIN' };
 const BSRAM_TYPES = new Set(['DP', 'SDP', 'SP', 'ROM']);
 const DSP_TYPES = new Set(['MULTADDALU18X18', 'MULTALU36X18', 'MULTALU18X18', 'MULT36X36', 'MULT18X18', 'MULT9X9', 'PADD18', 'PADD9', 'ALU54D', 'MULT12X12', 'MULTALU27X18', 'MULTADDALU12X12']);
-const UNSUPPORTED = /^(BANDGAP|EMCU|BUFS|BUFG|OSC|ADC|PLL|DLLDLY)/;
+const UNSUPPORTED = /^(BANDGAP|EMCU|BUFS|OSC|ADC|PLL|DLLDLY)/;
 const OSC_TYPES = new Set(['OSC', 'OSCZ', 'OSCF', 'OSCH', 'OSCW', 'OSCO']);
 // a MIPI input's B pin, in its aux cell
 const MIPI_AUX = { A: { IO_TYPE: 'LVDS25', LPRX_A2: 'ENABLE', ODMUX: 'TRIMUX', OPENDRAIN: 'OFF', DIFFRESISTOR: 'OFF', BANK_VCCIO: '2.5' },
@@ -340,6 +340,7 @@ export function place(ctx, bels) {
       setBits(tile, shortvalFuses(db, t.get('ttyp'), oscAttrs(db, typ, parms), 'OSC'));
       continue;
     }
+    if (typ.startsWith('BUFG')) continue;   // (a global buffer: no fuses of its own, the GW2A's clock)
     if (UNSUPPORTED.test(typ)) throw new Error(`gowin_pack: the primitive ${typ} (${b.name}) is not supported yet`);
     if (typ.startsWith('DFF')) {
       ctx.lastMode = typ.replace(/^E+|E+$/g, '');   // (place's `mode`, which the banks' loop reads after, #2303)
