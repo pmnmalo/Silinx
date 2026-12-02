@@ -1,0 +1,88 @@
+// A device with no board, on its bench as its own chip (#6840, core/circuit-parts.js chipPart): its package's form and
+// pins (a QFP's numbered round its four sides, a BGA's ball grid, a CP132's centre and an FG320's corners empty); a Board
+// project with no board made with it on its bench, checked with no warning; Change Mode taking it off and placing it;
+// the MCP's circuit_parts and check_drawing.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import { chipPart, chipType, packageForm, bgaRow, partDef, partEntry } from '../core/circuit-parts.js';
+import { missingBench, benchWithBoard, benchWithoutBoards, fpgaBenchPart } from '../core/project-bench.js';
+import { partModeRefusal } from '../core/mode-parts.js';
+import { checkCircuit } from '../core/circuit-check.js';
+import { normalizeCircuit } from '../core/circuit.js';
+import { newProjectJson } from '../core/project-defaults.js';
+import { partInfo } from '../core/circuit-part-info.js';
+import { scratchEnv } from './server-helpers.js';
+
+let tmp, P, handle;
+before(async () => { tmp = await scratchEnv('silinx-circuit-chip-'); P = await import('../server/projects.js'); ({ handle } = await import('../server/mcp.js')); });
+after(() => tmp && fs.rm(tmp, { recursive: true, force: true }));
+let rpc = 0;
+const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: ++rpc, method: 'tools/call', params: { name, arguments: args } })).result; return { text: r.content[0].text, data: r.structuredContent, isError: r.isError }; };
+
+const PQ208 = { family: 'spartan3e', part: 'xc3s250e', package: 'pq208', speed: '-4' };
+const at = (d, name) => { const q = d.pins.find((x) => x.name === name); return q ? [q.dx, q.dy] : null; };
+
+test('a package\'s form and pins\' count by its name; a BGA\'s rows lettered without I, O, Q, S, X, Z', () => {
+  assert.deepEqual([packageForm('pq208'), packageForm('TQ144'), packageForm('tqg144'), packageForm('sg48')], [{ form: 'qfp', count: 208 }, { form: 'qfp', count: 144 }, { form: 'qfp', count: 144 }, { form: 'qfp', count: 48 }]);
+  assert.deepEqual([packageForm('cp132'), packageForm('fg320'), packageForm('csg324'), packageForm('ftg256')], [{ form: 'bga', count: 132 }, { form: 'bga', count: 320 }, { form: 'bga', count: 324 }, { form: 'bga', count: 256 }]);
+  assert.deepEqual([packageForm('xyz'), packageForm('pq'), chipPart('xc3s250e', 'zz9')], [null, null, null]);
+  assert.equal(Array.from({ length: 22 }, (_, i) => bgaRow(i)).join(' '), 'A B C D E F G H J K L M N P R T U V W Y AA AB');
+  assert.equal(chipType('XC3S250E', 'PQ208'), 'chip:xc3s250e-pq208');
+});
+
+test('a QFP: its pins round its four sides, pin 1 at its left side\'s top, counter-clockwise; Xilinx\'s P1…, another\'s 1…', () => {
+  const d = chipPart('xc3s250e', 'pq208');
+  assert.deepEqual([d.type, d.title, d.kind, d.maker, d.form, d.count, d.pins.length], ['chip:xc3s250e-pq208', 'XC3S250E PQ208', 'chip', 'XILINX', 'qfp', 208, 208]);
+  // (52 a side: the left side's top P1, its bottom P52; the bottom's left P53; the right's bottom P105; the top's right P157)
+  assert.deepEqual([at(d, 'P1'), at(d, 'P52'), at(d, 'P53'), at(d, 'P104'), at(d, 'P105'), at(d, 'P157'), at(d, 'P208')], [[0, 1], [0, 52], [1, 53], [52, 53], [53, 52], [52, 0], [1, 0]]);
+  assert.equal(new Set(d.pins.map((q) => `${q.dx},${q.dy}`)).size, 208);
+  assert.deepEqual(d.size, { x0: 0, y0: 0, x1: 53, y1: 53 });
+  const ice = chipPart('ice40up5k', 'sg48');
+  assert.deepEqual([ice.maker, ice.pins[0].name, ice.pins.at(-1).name], ['LATTICE', '1', '48']);
+});
+
+test('a BGA: its ball grid from above, a CP132\'s centre empty, an FG320\'s corners, a CSG324 full', () => {
+  const cp = chipPart('xc3s250e', 'cp132');
+  assert.deepEqual([cp.form, cp.grid, cp.count], ['bga', 14, 132]);
+  assert.deepEqual([at(cp, 'A1'), at(cp, 'C3'), at(cp, 'P14')], [[0, 0], [2, 2], [13, 13]]);
+  assert.deepEqual([at(cp, 'D4'), at(cp, 'L11'), at(cp, 'D3')], [null, null, [2, 3]]);   // (its middle 8 by 8 empty)
+  assert.ok(!cp.pins.some((q) => /^[IOQSXZ]/.test(q.name)));
+  const fg = chipPart('xc3s500e', 'fg320');
+  assert.deepEqual([fg.grid, fg.count, at(fg, 'A1'), at(fg, 'A2'), at(fg, 'V18'), at(fg, 'V17')], [18, 320, null, [1, 0], null, [16, 17]]);
+  const csg = chipPart('xc6slx16', 'csg324');
+  assert.deepEqual([csg.grid, csg.count, at(csg, 'A1'), at(csg, 'V18')], [18, 324, [0, 0], [17, 17]]);
+  // (partDef makes it from its type, once)
+  assert.equal(partDef('chip:xc3s250e-cp132'), partDef('chip:xc3s250e-cp132'));
+  assert.deepEqual(partEntry(partDef('chip:xc3s250e-cp132')).pins.slice(0, 2).map((q) => [q.n, q.name, q.dir]), [[1, 'A1', 'nc'], [2, 'A2', 'nc']]);
+  assert.equal(partInfo('chip:xc3s250e-cp132').about, 'The XILINX XC3S250E in its CP132 package (its ball grid seen from above): a device with no board on its bench; its pins are not simulated yet.');
+});
+
+test('a Board project with a device and no board: its bench its chip, checked with no warning; a board\'s project its board', () => {
+  const pj = { ...newProjectJson('d', { device: PQ208 }), board: null };
+  const b = missingBench(pj, []);
+  assert.deepEqual(JSON.parse(b.text).parts, [{ id: 'U1', type: 'chip:xc3s250e-pq208', x: 0, y: 0, label: 'fpga' }]);
+  assert.deepEqual(checkCircuit(normalizeCircuit(JSON.parse(b.text)), undefined, { path: b.path }), []);
+  assert.equal(fpgaBenchPart('basys2', PQ208).type, 'fpga-basys2');
+  assert.equal(fpgaBenchPart(null, { ...PQ208, package: 'zz9' }), null);   // (a package not known: none)
+  // (as a board: none in a Circuit project, one on a Board project's bench, on the bench alone)
+  assert.equal(partModeRefusal('circuit', 'chip:xc3s250e-pq208'), 'XC3S250E PQ208: a Circuit project\'s circuits hold no board, shield nor instrument (a Board or a System project\'s do: Project Properties\' Project Mode)');
+  assert.equal(partModeRefusal('board', 'fpga-basys2', JSON.parse(b.text), 'bench/bench.circ.json'), 'Digilent Basys2: a Board project holds one board (a System project\'s bench holds several: Project Properties\' Project Mode)');
+  assert.match(partModeRefusal('board', 'chip:xc3s250e-pq208', null, 'src/x.circ.json'), /^XC3S250E PQ208: only the project's bench/);
+  // (Change Mode: off the bench going down to Circuit; placed on it going up with a device and no board)
+  assert.deepEqual(benchWithoutBoards(b.text).gone, ['U1']);
+  const up = JSON.parse(benchWithBoard(missingBench(newProjectJson('c', { kind: 'design' }), []).text, null, PQ208)).parts.map((p) => [p.id, p.type]);
+  assert.deepEqual(up.at(-1), ['U1', 'chip:xc3s250e-pq208']);
+});
+
+test('the MCP: circuit_parts gives a chip by its type; a project with no board, its bench\'s chip checked with no warning', async () => {
+  const one = await call('circuit_parts', { type: 'chip:xc3s250e-vq100' });
+  assert.equal(one.isError, false, one.text);
+  assert.match(one.text, /^chip:xc3s250e-vq100: XC3S250E VQ100; pins 1 P1 nc, 2 P2 nc, /);
+  assert.match(one.text, /^The XILINX XC3S250E in its VQ100 package \(its pins on its four sides\): a device with no board on its bench; its pins are not simulated yet\.$/m);
+  await P.createProject({ name: 'NoBoard', device: PQ208, board: null });
+  assert.deepEqual(JSON.parse(await P.readFile('NoBoard', 'bench/bench.circ.json')).parts.map((p) => p.type), ['chip:xc3s250e-pq208']);
+  const c = await call('check_drawing', { project: 'NoBoard', file: 'bench/bench.circ.json' });
+  assert.equal(c.isError, false, c.text);
+  assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
+});

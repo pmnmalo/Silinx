@@ -1,0 +1,54 @@
+// UI: a device with no board, on its bench as its own chip (#6840). A Board project with an XC3S250E PQ208 and no board:
+// the project's row its bench, opened: the chip drawn, its black body, its 208 leads on its four sides and its pins, its
+// marking (XILINX, XC3S250E, PQ208), its tip; its Check with no warning, in Portuguese too. A CP132's ball grid, its rows
+// and columns named, its centre empty. No console warning.
+import { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { setupUi, uiTest, makeProject } from './harness.js';
+
+let env;
+before(async () => { env = await setupUi(); });
+after(async () => { await env?.teardown?.(); });
+const E = () => env;
+const ED = '.doc:not([hidden]) .circuit-editor';
+const problems = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR|AVISO|ERRO)/.test(l)));
+
+async function openBench(page, name, pkg) {
+  await makeProject(env, { name, board: null, device: { family: 'spartan3e', part: 'xc3s250e', package: pkg, speed: '-4' } });
+  await page.openProject(name);
+  await page.leftTab('design');
+  await page.waitFor(() => document.querySelector('#hier .row[data-key="project"] .meta')?.textContent.includes('bench.circ.json'), [], { what: 'the project its bench' });
+  await page.eval(() => document.querySelector('#hier .row[data-key="project"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
+  await page.waitFor((ed) => window.Silinx.active?.path === 'bench/bench.circ.json' && !!document.querySelector(`${ed} [data-id="U1"] .circ-chip-body`), [ED], { what: 'the chip on the bench' });
+}
+const chip = (page) => page.eval((ed) => {
+  const g = document.querySelector(`${ed} [data-id="U1"]`);
+  return { marks: [...g.querySelectorAll('.circ-chip-mark')].map((t) => t.textContent), pins: g.querySelectorAll('.circ-pin').length, leads: g.querySelectorAll('.circ-chip-lead').length,
+    grid: [...g.querySelectorAll('.circ-chip-grid')].map((t) => t.textContent), tip: g.querySelector('title')?.textContent };
+}, ED);
+
+uiTest('#6840 a device with no board: its bench its chip, a PQ208 drawn with its leads, its pins and its marking; its Check with no warning, Portuguese too', E, async (page) => {
+  await openBench(page, 'ChipQfp', 'pq208');
+  assert.deepEqual(await chip(page), { marks: ['XILINX', 'XC3S250E', 'PQ208'], pins: 208, leads: 1, grid: [], tip: 'U1  XC3S250E PQ208' });
+  assert.deepEqual(await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts), [{ id: 'U1', type: 'chip:xc3s250e-pq208', x: 0, y: 0, label: 'fpga' }]);
+  await page.click(`${ED} .circ-check`);
+  await page.waitConsole(/completed successfully/);
+  assert.deepEqual(await problems(page), []);
+  try {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+    await page.click(`${ED} .circ-check`);
+    await page.waitConsole(/concluído com sucesso|completed successfully/);
+    assert.deepEqual(await problems(page), []);
+  } finally {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  }
+});
+
+uiTest('#6840 a CP132: its ball grid from above, its rows lettered and its columns numbered, its centre empty', E, async (page) => {
+  await openBench(page, 'ChipBga', 'cp132');
+  const c = await chip(page);
+  assert.deepEqual([c.marks, c.pins, c.leads, c.tip], [['XILINX', 'XC3S250E', 'CP132'], 132, 0, 'U1  XC3S250E CP132']);
+  assert.deepEqual(c.grid.filter((t) => /^\d+$/.test(t)), Array.from({ length: 14 }, (_, k) => String(k + 1)));
+  assert.deepEqual(c.grid.filter((t) => /^[A-Z]+$/.test(t)), ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'J', 'K', 'L', 'M', 'N', 'P']);
+  assert.deepEqual(await problems(page), []);
+});

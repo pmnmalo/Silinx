@@ -126,7 +126,9 @@ export const CIRCUIT_TOOLS = [
       if (name != null) { await readProject(name); kicad = await (await import('../core/circuit-kicad.js')).useProjectParts(P, name); } else { setProjectParts([]); (await import('../core/circuit-parts.js')).setModuleParts([]); }
       const all = partsList();
       if (type != null && query != null) throw toolError('query: not with type');
-      const list = type != null ? all.filter((p) => p.type === String(type)) : query != null ? await findParts(all, query) : all;
+      // (a device's own chip, #6840: chip:<part>-<package>, made from its package, in no list)
+      const { partDef, partEntry } = await import('../core/circuit-parts.js'), chip = type != null && partDef(String(type))?.kind === 'chip' ? [partEntry(partDef(String(type)))] : [];
+      const list = type != null ? [...all.filter((p) => p.type === String(type)), ...chip] : query != null ? await findParts(all, query) : all;
       if (!list.length && query != null) return { text: `No part matches '${query}'.`, data: { parts: [] } };
       if (!list.length) throw toolError(`no part '${type}' (the parts: ${all.map((p) => p.type).join(', ')})`);
       // (a module of the project, #6839)

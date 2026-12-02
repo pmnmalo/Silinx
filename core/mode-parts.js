@@ -15,7 +15,8 @@ const kindOf = (type) => partDef(type)?.kind ?? null;
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 // the parts that go on a project's bench alone (#6809): a board, a shield on a board, an instrument (a System's node)
-const BENCH_ONLY = ['board', 'node', 'shield'];
+// (a device's own chip, #6840, as a board)
+const BENCH_ONLY = ['board', 'chip', 'node', 'shield'];
 const benchOnlyText = (path) => `only the project's bench (${BENCH_PATH}) holds boards, shields and instruments, not another circuit (${String(path).split('/').pop()})`;
 
 /** Why a part of `type` cannot be placed on a circuit `m` (its model: its parts) of a project in the mode `mode`
@@ -23,10 +24,10 @@ const benchOnlyText = (path) => `only the project's bench (${BENCH_PATH}) holds 
  *  null. */
 export function partModeRefusal(mode, type, m = null, path = null) {
   const k = kindOf(type), title = partDef(type)?.title ?? type;
-  if (mode === 'circuit' && ['board', 'node', 'shield'].includes(k)) return `${title}: a Circuit project's circuits hold no board, shield nor instrument (a Board or a System project's do: Project Properties' Project Mode)`;
+  if (mode === 'circuit' && BENCH_ONLY.includes(k)) return `${title}: a Circuit project's circuits hold no board, shield nor instrument (a Board or a System project's do: Project Properties' Project Mode)`;
   if (path != null && path !== BENCH_PATH && BENCH_ONLY.includes(k)) return `${title}: ${benchOnlyText(path)}`;
   if (mode === 'board' && k === 'node') return `${title}: a Board project has no instrument (a System project's bench has: Project Properties' Project Mode)`;
-  if (mode === 'board' && k === 'board' && (m?.parts ?? []).some((p) => kindOf(p.type) === 'board')) return `${title}: a Board project holds one board (a System project's bench holds several: Project Properties' Project Mode)`;
+  if (mode === 'board' && ['board', 'chip'].includes(k) && (m?.parts ?? []).some((p) => ['board', 'chip'].includes(kindOf(p.type)))) return `${title}: a Board project holds one board (a System project's bench holds several: Project Properties' Project Mode)`;
   return null;
 }
 

@@ -24,6 +24,7 @@ import { drawSd } from './circuit-draw-sd.js';
 import { drawSonar } from './circuit-draw-sonar.js';
 import { drawPir } from './circuit-draw-pir.js';
 import { drawDht } from './circuit-draw-dht.js';
+import { drawChip } from './circuit-draw-chip.js';
 import { drawAnalog } from './circuit-draw-analog.js';
 import { drawScope } from './circuit-draw-scope.js';
 import { drawBench } from './circuit-draw-bench.js';
@@ -212,6 +213,7 @@ function partSvg(turned, selected, { levels, leds, lcds = null, oleds = null, se
   if (drawPart2(g, p, box, { on: inputs ? inputs[p.id] : p.on, lamps: leds?.[p.id], level: levels?.(p.id, 1) })) { /* (phase 2's parts: circuit-draw-parts.js) */ }
   else if (drawAnalog(g, p, box, analog)) { /* (the analog parts, #5382: circuit-draw-analog.js) */ }
   else if (drawBench(g, p, box, analog)) { /* (a generator, the Pmods, #5384: circuit-draw-bench.js) */ }
+  else if (drawChip(g, p, box, pins)) { /* (a device's own chip, #6840: circuit-draw-chip.js) */ }
   else if (d.kind === 'ic' || (d.comparators && !inside)) {   // (an LM393 too, #5384)
     const icBox = { x: box.x0 - P * 0.4, y: box.y0 + P * 0.35, width: box.x1 - box.x0 + P * 0.8, height: box.y1 - box.y0 - P * 0.7 };
     g.append(sv('rect', { ...icBox, rx: 2, class: 'circ-ic-body' }));
