@@ -3,7 +3,7 @@
 // block RAMs it takes, a problem beside the fields, Save into silinx.json; in Portuguese too), Analyze Design Using the
 // Logic Analyzer (the capture on the board, the server's adepttool: scripts/ila-scan.py with stand-ins for it,
 // test/fixtures/adepttool-stub; its lines in the console; the capture's window, each probe a wave, the cursor on the
-// trigger's sample), View the Last Capture; none of them in ISE's tree.
+// trigger's sample), View the Last Capture.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -104,11 +104,7 @@ uiTest('#3176 the logic analyzer: its settings (a problem beside the fields, the
   } finally {
     await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   }
-  // ---- ISE's tree: no logic analyzer (Implement leaves the capture out there)
-  await env.server.api('PUT', '/api/toolchain', { mode: 'local' });
-  await reloadToolchain(page);
-  await page.waitFor(() => document.querySelector('#procs')?.textContent.includes('Configure Target Device'), [], { what: 'ISE\'s processes' });
-  assert.equal(await page.eval(() => document.querySelector('#procs').textContent.includes('Logic Analyzer')), false);
+  // (ISE's tree, which had no logic analyzer, is gone with XST, #6940)
 }, { timeout: 180000, skip: !PY && 'no Python 3 here' });
 
 uiTest('#3340 a capture whose samples are all the same (a slow signal: blinky\'s LEDs in 2048 samples, 41 us): its window shows the probe, a flat wave, no error', E, async (page) => {

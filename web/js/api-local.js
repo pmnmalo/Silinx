@@ -9,8 +9,9 @@
 // project's build/ folder, as the full application does, with build/reports.json and the FPGA
 // view's model: read back from there after a reload) and the bitstream is downloaded. Configure
 // Target Device programs the FPGA of a Digilent board over WebUSB (core/adept.js; Chrome / Edge),
-// and its Platform Flash (core/xcf.js). XST (Xilinx ISE) needs the full application.
+// and its Platform Flash (core/xcf.js).
 import { getDeviceDb, findPart, findBoard } from '../../core/devices.js';
+import { iseOnlyDevice, iseOnlyMessage } from '../../core/family-profile.js';
 import { DESIGN_ONLY_MESSAGES, isDesignOnly, offeredExamples } from '../../core/project-kind.js';
 import { resourcesOf, openOnlyDevice, experimentalDevice, vivadoDevice, openFlowDevice, noFlowMessage, noOpenFlowMessage, MODEL_VERSION } from '../../packages/silinx-fpga/src/parts.js';
 import { exportCSources, exportXise, importXise, importIseSchematics, iseModuleSymbols, exportIseSchematics } from '../../core/xise.js';
@@ -146,7 +147,6 @@ function fakeJob(kind, lines, status = 'error', error) {
   addJob({ id, kind, status, lines, next: lines.length, error });
   return { job: id };
 }
-const FULL_APP = 'the full Silinx application (run `npm start` in the Silinx folder and open http://127.0.0.1:8642; File > Export Project (.zip)… moves a project there)';
 // the board's Digilent USB, or an iCE40 board's FTDI (#2298): the user chooses it once; the browser remembers the permission.
 // Chrome shows its chooser only right after a click (a user activation): the click asks for the board itself, before any
 // await (usbPick, #4593), and the job takes the device it chose; the devices granted before are kept here, since a click
@@ -208,11 +208,6 @@ async function bitOf(project, bitfile) {
   if (!project || !bitfile) return null;
   try { return await store.readBinary(project, bitfile); } catch { return null; }
 }
-const NEED_ISE = [
-  'This project synthesizes with XST, which needs Xilinx ISE 14.7: not available in the browser edition.',
-  'Choose Silinx as the synthesis tool (Project > Design Properties) to implement it here, with no Xilinx tool,',
-  `or open it in ${FULL_APP} with ISE.`,
-];
 // the build of each project (this session only): { files: { 'build/…': text | bytes }, report, view }
 const builds = new Map();
 // none in this session: in a workspace folder, the one of an earlier visit, read back from the
@@ -418,7 +413,7 @@ export const api = {
     platform: 'browser', configPath: '(browser edition)',
     config: { mode: 'docker', local: { settings: '' }, docker: { image: '', settings: '' }, ssh: { host: '', user: '', port: 22, remoteDir: '', settings: '' }, legacy: { toolchain: 'silinx', programmer: { tool: '', cable: '' } } },
     // the Silinx toolchain runs in the browser (Spartan-3E); XST (Xilinx ISE) does not
-    ise: { mode: 'silinx', available: true, reason: 'the Silinx toolchain, in the browser (no Xilinx tool)', help: NEED_ISE.join(' ') },
+    ise: { mode: 'silinx', available: true, reason: 'the Silinx toolchain, in the browser (no Xilinx tool)' },
     programmers: {}, helpers: {},
   }),
   saveToolchain: async () => api.toolchain(),
@@ -432,7 +427,8 @@ export const api = {
     if (experimentalDevice(p.json.device) && !vivadoDevice(p.json.device) && !openFlowDevice(p.json.device)) return fakeJob('implement', [`ERROR: ${noFlowMessage(p.json.device)}`], 'error', noFlowMessage(p.json.device));
     // (the Spartan-7's, the Kintex-7's: AMD Vivado's alone, on the local server, #3895)
     if (vivadoDevice(p.json.device) && !openFlowDevice(p.json.device)) return fakeJob('implement', [`ERROR: ${noOpenFlowMessage(p.json.device)}`], 'error', noOpenFlowMessage(p.json.device));
-    if (p.json.synthTool === 'xst' && !openOnlyDevice(p.json.device)) return fakeJob('implement', NEED_ISE, 'error', 'XST needs Xilinx ISE 14.7 (choose Silinx as the synthesis tool in Design Properties)');
+    // (an ISE family's the Silinx toolchain does not implement, XST's alone before, #6940)
+    if (iseOnlyDevice(p.json.device)) return fakeJob('implement', [`ERROR: ${iseOnlyMessage(p.json.device)}`], 'error', iseOnlyMessage(p.json.device));
     const id = `local-${++jobSeq}`;
     const job = addJob({ id, kind: 'implement', status: 'running', lines: [], next: 0, error: null });
     // Stop (cancelJob): the flow's worker is terminated, nothing of the run is written after it

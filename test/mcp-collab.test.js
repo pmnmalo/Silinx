@@ -411,7 +411,7 @@ test('#4418 an editor adds, removes, renames and deletes sources and sets the pr
   await ok('share_project', { project: 'srcEd', action: 'stop' });
 });
 
-test('#3355 an editor\'s change of a trusted project: through the import gate, the project untrusted before it is written (Xilinx ISE refused); what the gate refuses not written, said in the status; trusted again, the next change untrusts it again', async () => {
+test('#3355 an editor\'s change of a trusted project: through the import gate, the project untrusted before it is written (programming the board refused); what the gate refuses not written, said in the status; trusted again, the next change untrusts it again', async () => {
   // (a project the user made: trusted)
   await P.createProject({ name: 'trustedEd', template: 'traffic-fpga' });
   assert.equal((await P.readProject('trustedEd')).trusted, undefined);
@@ -435,13 +435,13 @@ test('#3355 an editor\'s change of a trusted project: through the import gate, t
   assert.equal(st.data.untrusted.content, 'the followers\' names and views, the warnings, which name the shared project\'s files');
   assert.equal(await P.readFile('trustedEd', 'src/timer.vhd'), timer);
   assert.equal((await P.readProject('trustedEd')).trusted, undefined, 'nothing written: still trusted');
-  // a change it lets through: written, the project untrusted, changed by an editor; Xilinx ISE refused
+  // a change it lets through: written, the project untrusted, changed by an editor; programming the board refused
   await ok('follow_project', { link: editLink, write: { path: 'src/timer.vhd', text: `-- by Bot\n${timer}` } });
   await until(async () => (await P.readFile('trustedEd', 'src/timer.vhd')) === `-- by Bot\n${timer}`, 'the edit on the disk', 8000);
   const pj = await P.readProject('trustedEd');
   assert.deepEqual([pj.trusted, pj.madeBy], [false, 'editor']);
-  await fails('run_process', { project: 'trustedEd', process: 'synthesize', toolchain: 'ise' },
-    "project 'trustedEd' was changed by an editor of its shared link: Xilinx ISE runs only once you trust it (Trust Project, in the console when the project opens)");
+  await fails('program_board', { project: 'trustedEd' },
+    "project 'trustedEd' was changed by an editor of its shared link: programming the board runs only once you trust it (Trust Project, in the console when the project opens)");
   // the user trusts it again (the interface's): the next change untrusts it again
   await P.trustProject('trustedEd');
   await ok('follow_project', { link: editLink, write: { path: 'src/timer.vhd', text: `-- again\n${timer}` } });

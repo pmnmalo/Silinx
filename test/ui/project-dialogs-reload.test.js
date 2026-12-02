@@ -70,7 +70,11 @@ uiTest('#2281 Process Properties: the Optimization kept when a reload ends while
   await settled(page);
   await restore(page);
   await page.waitFor(() => window.Silinx.project.impl?.optLevel === 2 && window.Silinx.project.impl?.optMode === 'Speed', [], { what: 'in the project' });
-  assert.deepEqual([(await saved('DlgReloadImpl')).impl.optMode, (await saved('DlgReloadImpl')).impl.optLevel], ['Speed', 2]);
+  // (its save written after the project in memory changed: read once it is there, a lost save still failing, as on a loaded
+  // CI runner, #6958's run 47044388780, where silinx.json was read before the save had written it)
+  let impl;
+  for (const end = Date.now() + 10000; Date.now() < end; await new Promise((r) => setTimeout(r, 100))) if ((impl = (await saved('DlgReloadImpl')).impl)?.optLevel === 2) break;
+  assert.deepEqual([impl.optMode, impl.optLevel], ['Speed', 2]);
 });
 
 uiTest('#2281 a reload asked after a save reads the project the save wrote', E, async (page) => {

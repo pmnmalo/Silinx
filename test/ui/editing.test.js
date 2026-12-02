@@ -286,8 +286,8 @@ uiTest('processes that need no ISE: RTL schematic, constraints, pin planning, su
   assert.equal(await kids(), 0);
   await page.eval(() => window.SilinxApp.renderProcesses());
   assert.equal(await kids(), 0);
-  // right-click on a process: Run / Rerun / Stop / Process Properties (for the ISE steps)
-  await page.treeRow('#procs', 'Synthesize - XST', { right: true });
+  // right-click on a process: Run / Rerun / Stop / Process Properties (for the Xilinx flow's steps)
+  await page.treeRow('#procs', 'Synthesize - Yosys', { right: true });
   await page.waitForSelector('body > .menu-popup');
   const items = await page.eval(() => [...document.querySelectorAll('body > .menu-popup .mi')].map((r) => `${r.querySelector('.lbl').textContent}${r.classList.contains('disabled') ? ' (disabled)' : ''}`));
   assert.deepEqual(items, ['Run', 'Rerun', 'Stop (disabled)', 'Process Properties…']);

@@ -95,7 +95,7 @@ async function hdlBreakpoints(name, pj, breakpoints, others) {
 const devices = () => import('./devices.js');
 const parts = () => import('../packages/silinx-fpga/src/parts.js');
 
-const SYNTH_TOOLS = ['silinx', 'xst', 'vivado', 'quartus'];   // (vivado: the Artix-7's, #3146; quartus: the Intel families', #5378)
+const SYNTH_TOOLS = ['silinx', 'vivado', 'quartus'];   // (vivado: the Artix-7's, #3146; quartus: the Intel families', #5378; XST no more, #6940)
 const OPTIMIZATIONS = ['fast', 'area', 'speed'];
 const STARTUP_CLOCKS = { jtag: 'JtagClk', cclk: 'CCLK', user: 'UserClk' };
 // the Spartan-6's Map (#3138): nextpnr's packer (the default since its parity, #3139, #3140), or Silinx's
@@ -160,12 +160,12 @@ export const SETTINGS_TOOLS = [
   },
   {
     name: 'set_design_properties', title: 'Design Properties',
-    description: 'Change a project\'s target as Design Properties does: its board (none: no board) or device (part, package, speed), synthesis tool (silinx: the Silinx toolchain; xst: Xilinx ISE; vivado: AMD Vivado, the Artix-7\'s and Zynq-7000\'s default, the Spartan-7\'s and Kintex-7\'s only; quartus: Intel Quartus Prime, the Intel FPGAs\'), Preferred Language (the drawings\' HDL made again in it). A new device is checked against the design (warnings). update_constraints writes a new board\'s pins for the top\'s ports into the constraints file, as Update Constraints does.',
+    description: 'Change a project\'s target as Design Properties does: its board (none: no board) or device (part, package, speed), synthesis tool (silinx: the Silinx toolchain, the Xilinx ISE families\' only; vivado: AMD Vivado, the Artix-7\'s and Zynq-7000\'s default, the Spartan-7\'s and Kintex-7\'s only; quartus: Intel Quartus Prime, the Intel FPGAs\'), Preferred Language (the drawings\' HDL made again in it). A new device is checked against the design (warnings). update_constraints writes a new board\'s pins for the top\'s ports into the constraints file, as Update Constraints does.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT, board: STR('The board (list_devices), or none for no board.'), variant: STR('The board\'s variant (default: the board\'s default).'),
       part: STR('The device, e.g. xc3s500e; with no board. An Intel part\'s ordering code (5CEBA4F23C7: the 5CEBA4, its F23 package, its grade C7) gives its package and speed too.'), package: STR('The package, e.g. fg320.'), speed: STR('The speed grade, e.g. -4.'),
       synth_tool: { type: 'string', enum: SYNTH_TOOLS, description: 'The synthesis tool.' },
-      toolchain: { type: 'string', enum: ['silinx', 'ise', 'vivado', 'quartus'], description: 'The project\'s toolchain, its device\'s (#6800): synth_tool\'s other name (ise: xst).' },
+      toolchain: { type: 'string', enum: SYNTH_TOOLS, description: 'The project\'s toolchain, its device\'s (#6800): synth_tool\'s other name.' },
       preferred_language: { type: 'string', enum: [...LANGUAGE_IDS, 'vhdl'], description: 'vhdl-93 (or vhdl), vhdl-2008 or verilog: the drawings\' HDL made again in its HDL (those with no language of their own); the VHDL standard the project\'s (its badges, Vivado, ISE).' },
       update_constraints: { type: 'boolean', description: 'With a new board: write its pins into the constraints file (default false).' },
       profile: { type: 'string', enum: ['logic', 'fpga'], description: 'logic: a circuit (no board, HDL hidden; refused with HDL or C of its own); fpga: back to its device. (#6906: a System\'s, its bench\'s.)' },
@@ -175,7 +175,7 @@ export const SETTINGS_TOOLS = [
       const { project: name, board, variant, update_constraints: constraints = false } = args;
       let { part, package: pkg, speed } = args;
       // (toolchain: synth_tool's other name, #6800)
-      const chain = args.toolchain === 'ise' ? 'xst' : args.toolchain;
+      const chain = args.toolchain;
       if (chain !== undefined && args.synth_tool !== undefined && chain !== args.synth_tool) throw toolError(`toolchain ${args.toolchain} and synth_tool ${args.synth_tool}: give one`);
       const synthTool = args.synth_tool ?? chain;
       const language = args.preferred_language === undefined ? undefined : parseLanguage(args.preferred_language) ?? args.preferred_language;
@@ -242,9 +242,6 @@ export const SETTINGS_TOOLS = [
       }
       const errs = D.validateDevice(next);
       if (errs.length) throw toolError(`${errs.join('; ')} (list_devices)`);
-      // a family ISE does not implement: the Silinx toolchain's only (as the dialog locks it)
-      const tool = synthTool || pj.synthTool || null;
-      if (R.openOnlyDevice(next) && tool === 'xst') throw toolError(`the ${next.part.toUpperCase()} is the Silinx toolchain's only: no XST`);
       // (an experimental family, #3142: no flow runs it yet, the synthesis tool locked as the dialog locks it)
       const experimental = R.experimentalDevice(next);
       // (the Artix-7: AMD Vivado's on this server, #1649)
@@ -253,21 +250,19 @@ export const SETTINGS_TOOLS = [
       // its synthesis tool Silinx too)
       const quartus = R.quartusDevice(next), openIntel = quartus && R.openFlowDevice(next);
       if (quartus && synthTool === 'silinx' && !openIntel) throw toolError(`${R.noOpenFlowMessage(next)}: no Silinx synthesis tool`);
-      if (quartus && synthTool && !['quartus', ...(openIntel ? ['silinx'] : [])].includes(synthTool)) throw toolError(`the ${next.part.toUpperCase()} is implemented by Intel Quartus Prime: no ${{ xst: 'XST', vivado: 'Vivado', silinx: 'Silinx synthesis tool' }[synthTool]}`);
+      if (quartus && synthTool && !['quartus', ...(openIntel ? ['silinx'] : [])].includes(synthTool)) throw toolError(`the ${next.part.toUpperCase()} is implemented by Intel Quartus Prime: no ${{ vivado: 'Vivado', silinx: 'Silinx synthesis tool' }[synthTool]}`);
       if (synthTool === 'quartus' && !quartus) throw toolError(`Intel Quartus Prime implements the Intel FPGAs (the MAX 10, the Cyclone IV E, the Cyclone V), not the ${next.part.toUpperCase()}`);
-      if (experimental && synthTool === 'xst') throw toolError(vivado ? `the ${next.part.toUpperCase()} is implemented by AMD Vivado: no XST` : `${R.noFlowMessage(next)}: no XST`);
       if (synthTool === 'vivado' && !vivado) throw toolError(`AMD Vivado implements the 7-series devices of Vivado ML Standard (the Artix-7, the Spartan-7, the Kintex-7, the Zynq-7000), not the ${next.part.toUpperCase()}`);
       // (#3895: the Spartan-7, the Kintex-7: AMD Vivado's alone, as the dialog locks it; the Zynq-7000's PL the Silinx toolchain's too, #4680)
       const vivadoOnly = vivado && !R.openFlowDevice(next);
       if (vivadoOnly && synthTool === 'silinx') throw toolError(`${R.noOpenFlowMessage(next)}: no Silinx synthesis tool`);
-      // (#6800: a family of ISE's the Silinx toolchain does not implement, the Spartan-3, the Virtex-5…: XST alone, as the dialog locks it)
-      const { toolchainsFor } = await import('../core/family-profile.js');
-      const xstOnly = toolchainsFor(next).ids.join() === 'xst';
-      if (xstOnly && synthTool === 'silinx') throw toolError(`the Silinx toolchain does not implement the ${next.part.toUpperCase()}: XST (Xilinx ISE) only`);
+      // (#6940: a family of ISE's the Silinx toolchain does not implement, the Spartan-3, the Virtex-5…: XST implemented it alone,
+      // which Silinx no longer runs; the device is taken, for design and simulation, with its warning)
+      const { iseOnlyDevice, iseOnlyMessage } = await import('../core/family-profile.js');
       // (#3146) the Artix-7's synthesis tool: the one given, else the project's when it was one of the Artix-7's, else AMD Vivado;
       // a Vivado-only family's Vivado; another family's never Vivado (the project's, from an Artix-7: Silinx)
       const synthOf = () => (quartus ? { synthTool: openIntel && (synthTool || pj.synthTool) === 'silinx' && (synthTool || R.quartusDevice(pj.device)) ? 'silinx' : 'quartus' } : vivadoOnly ? { synthTool: 'vivado' } : vivado ? { synthTool: synthTool || (R.vivadoDevice(pj.device) && R.openFlowDevice(pj.device) && ['vivado', 'silinx'].includes(pj.synthTool) ? pj.synthTool : 'vivado') }
-        : R.openOnlyDevice(next) || experimental ? { synthTool: 'silinx' } : xstOnly ? { synthTool: 'xst' } : synthTool ? { synthTool } : pj.synthTool === 'vivado' ? { synthTool: 'silinx' } : {});
+        : R.openOnlyDevice(next) || experimental ? { synthTool: 'silinx' } : synthTool ? { synthTool } : ['vivado', 'xst'].includes(pj.synthTool) ? { synthTool: 'silinx' } : {});
       const warnings = [];
       const deviceChanged = next.part !== pj.device?.part || next.package !== pj.device?.package;
       if (deviceChanged) for (const m of await deviceChangeMessages(name, pj, next)) warnings.push(`WARNING: ${next.part.toUpperCase()}: ${m}`);
@@ -306,7 +301,7 @@ export const SETTINGS_TOOLS = [
       else if (changed && !nextBoard && after.constraints && fs.existsSync(path.join(P.projectDir(name), after.constraints))) pins.push(`WARNING: check the pin locations in ${after.constraints} — they must exist on the ${next.package.toUpperCase()} package.`);
       warnings.push(...pins);
       // (after the device, as the dialog's console says it)
-      const noFlow = experimental && !vivado && !quartus ? [`WARNING: ${R.noFlowMessage(next)}.`] : [];
+      const noFlow = experimental && !vivado && !quartus ? [`WARNING: ${R.noFlowMessage(next)}.`] : iseOnlyDevice(next) ? [`WARNING: ${iseOnlyMessage(next)}.`] : [];
       warnings.push(...noFlow);
       const text = [...warnings.filter(w => !pins.includes(w) && !languageLines.includes(w) && !noFlow.includes(w)), ...languageLines, `Device set to ${R.deviceLabel(next)}${nextBoard ? ` (board ${nextBoard})` : ''}; synthesis tool ${after.synthTool || 'of Toolchain Settings'}${constraints ? `; ${after.constraints} written from the ${nextBoard}'s pins` : ''}.`, ...pins, ...noFlow];
       return { text: text.join('\n'), data: { project: name, board: nextBoard, device: next, synthTool: after.synthTool || null, preferredLanguage: hdlLanguageOf(after), language: languageOf(after), constraints: after.constraints || null, constraintsUpdated: constraints, generics: generics ? { file: generics.path, ...generics.values } : null, warnings } };

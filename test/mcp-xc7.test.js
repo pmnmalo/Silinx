@@ -52,7 +52,7 @@ test('set_design_properties: the Basys 3, its pins written as an XDC, the exampl
   assert.match(xdc, /\ncreate_clock -add -name clk -period 10\.000 -waveform \{0\.000 5\.000\} \[get_ports \{clk\}\]\n/);
   assert.match(xdc, /\nset_property CFGBVS VCCO \[current_design\]\n/);
   // no XST on it; its processes AMD Vivado's (#1649), which waits until the user trusts the project an assistant made
-  await fails('set_design_properties', { project: 'b1', synth_tool: 'xst' }, 'the XC7A35T is implemented by AMD Vivado: no XST');
+  await fails('set_design_properties', { project: 'b1', synth_tool: 'xst' }, 'synth_tool: one of silinx, vivado, quartus');   // (XST no more, #6940)
   const untrusted = 'project \'b1\' was made through the MCP server (by an assistant): AMD Vivado runs only once you trust it (Trust Project, in the console when the project opens)';
   await fails('run_process', { project: 'b1', process: 'synthesize' }, untrusted);
   await fails('run_process', { project: 'b1', process: 'bitstream' }, untrusted);
@@ -173,7 +173,7 @@ test('#3895 set_design_properties and run_process on the Spartan-7, the Kintex-7
   assert.deepEqual([r.data.synthTool, (await P.readProject('s7')).device], ['vivado', { family: 'spartan7', part: 'xc7s50', package: 'csga324', speed: '-1' }]);
   assert.equal((await P.readProject('s7')).constraints, 'constraints/top.xdc');
   await fails('set_design_properties', { project: 's7', synth_tool: 'silinx' }, 'the Silinx toolchain has no back end for the XC7S50 (Spartan-7): AMD Vivado implements it (Synthesis Tool: Vivado, on the local server): no Silinx synthesis tool');
-  await fails('set_design_properties', { project: 's7', synth_tool: 'xst' }, 'the XC7S50 is implemented by AMD Vivado: no XST');
+  await fails('set_design_properties', { project: 's7', synth_tool: 'xst' }, 'synth_tool: one of silinx, vivado, quartus');   // (XST no more, #6940)
   assert.equal((await ok('set_design_properties', { project: 's7', synth_tool: 'vivado' })).data.synthTool, 'vivado');
   // run_process: Vivado's (the project made through the MCP server: not trusted, Vivado's refusal), the Silinx toolchain refused
   const untrusted = 'project \'s7\' was made through the MCP server (by an assistant): AMD Vivado runs only once you trust it (Trust Project, in the console when the project opens)';

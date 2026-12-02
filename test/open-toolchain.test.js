@@ -412,7 +412,7 @@ test('deviceGrid: the FPGA view\'s grid from a device description equals the one
   assert.deepEqual(g.tiles.map(key).sort(), x.tiles.map(key).sort());
 });
 
-test('the project\'s synthesis tool chooses the flow, whatever the mode of Toolchain Settings (Silinx or XST)', { timeout: 300000 }, async () => {
+test('the project\'s synthesis tool chooses the flow, whatever the mode of Toolchain Settings; XST\'s the Silinx toolchain\'s (#6940)', { timeout: 300000 }, async () => {
   // Toolchain Settings in an ISE mode, the project's synthesis tool Silinx: the Silinx toolchain
   await writeConfig({ mode: 'local' });
   await app.call('POST', '/projects', { name: 'ToolSilinx', template: 'blinky-fpga' });
@@ -420,22 +420,28 @@ test('the project\'s synthesis tool chooses the flow, whatever the mode of Toolc
   let j = await waitJob(jobs, await implement('ToolSilinx', { steps: ['synth'] }), { timeoutMs: 280000 });
   assert.equal(j.meta.toolchain, 'silinx');
   assert.equal(j.status, 'ok', j.lines.join('\n'));
-  // Toolchain Settings in the Silinx mode, the project's synthesis tool XST: the ISE flow, through the
-  // ISE mode kept for it (open.iseMode: docker, no image here: not available, said so)
-  await writeConfig({ mode: 'silinx', open: { iseMode: 'docker' }, docker: { image: '' } });
+  // (which flow is chosen is known when the job starts: no need to wait for the synthesis)
+  const started = async name => {
+    const id = await implement(name, { steps: ['synth'] });
+    const tc = jobs.getJob(id).meta.toolchain;
+    // (a second run of the same project refused while it runs: one build folder)
+    const dup = await app.call('POST', `/projects/${name}/implement`, { steps: ['synth'] });
+    assert.deepEqual([dup.status, /already running/.test(dup.body.error)], [409, true], JSON.stringify(dup.body));
+    jobs.cancelJob(id);
+    await waitJob(jobs, id);
+    return tc;
+  };
+  // the project's synthesis tool XST, which Silinx no longer runs (#6940): the Silinx toolchain, not ISE (it was ISE's before)
+  await writeConfig({ mode: 'docker', legacy: { toolchain: 'ise' }, docker: { image: '' } });
   await app.call('POST', '/projects', { name: 'ToolXst', template: 'blinky-fpga' });
   await P.updateProject('ToolXst', pj => { pj.synthTool = 'xst'; });
-  j = await waitJob(jobs, await implement('ToolXst', { steps: ['synth'] }));
-  assert.equal(j.meta.toolchain, undefined);
-  assert.equal(j.status, 'error');
-  assert.match(j.error, /^Xilinx ISE not available \(docker mode\)/);
-  // a project without the setting follows Toolchain Settings (here: the Silinx toolchain)
+  assert.equal(await started('ToolXst'), 'silinx');
+  // a project without the setting, the old global mode ISE (legacy ise): the Silinx toolchain too
   await app.call('POST', '/projects', { name: 'ToolNone', template: 'blinky-fpga' });
-  // (which flow is chosen is known when the job starts: no need to wait for the synthesis)
-  const id = await implement('ToolNone', { steps: ['synth'] });
-  assert.equal(jobs.getJob(id).meta.toolchain, 'silinx');
-  jobs.cancelJob(id);
-  await waitJob(jobs, id);
+  assert.equal(await started('ToolNone'), 'silinx');
+  // (ISE asked for: refused, no toolchain of the API's)
+  const r = await app.call('POST', '/projects/ToolNone/implement', { toolchain: 'ise' });
+  assert.deepEqual([r.status, r.body], [400, { error: 'toolchain: one of silinx, open, vivado, quartus' }]);
 });
 
 test('open mode: Generate Post-Synthesis Simulation Model writes the model with the test bench\'s generics, in the reports; a later Implement keeps it there (#120)', { timeout: 300000 }, async () => {

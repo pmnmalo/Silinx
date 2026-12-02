@@ -537,9 +537,9 @@ export async function projectProperties() {
   const dp = devicePicker(db, pj.device);
   dp.disable(!!pj.board);
   const lang = select(LANGUAGES, languageOf(pj));   // (#6147)
-  // a project from before the setting: the toolchain it built with (legacy.toolchain, Toolchain Settings' old mode, #6800)
-  const synth = select(SYNTH_TOOLS, pj.synthTool || projectToolchain(pj, { standalone: api.standalone, legacy: S.toolchain?.config?.legacy?.toolchain || (api.standalone ? 'silinx' : 'ise') }));
-  dp.lockSynth(synth, pj.synthTool);
+  // (the project's toolchain, its device's: a project that chose XST, which Silinx no longer runs, the Silinx toolchain, #6940)
+  const synth = select(SYNTH_TOOLS, projectToolchain(pj, { standalone: api.standalone }));
+  dp.lockSynth(synth, projectToolchain(pj, { standalone: api.standalone }));
   boardSel.addEventListener('change', () => {
     const b = db.boards.find(x => x.id === boardSel.value);
     if (b) dp.set(b.device);

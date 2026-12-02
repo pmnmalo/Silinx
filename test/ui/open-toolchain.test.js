@@ -49,7 +49,7 @@ uiTest('a new installation starts in the Silinx toolchain: Implement Design and 
 });
 
 uiTest('Toolchain Settings: the project\'s device\'s toolchain, the Silinx toolchain\'s status of its device; Portuguese (#6800)', E, async (page) => {
-  // a project from before #6800 (no toolchain of its own) under the old mode local: ISE, the one it built with
+  // a project from before #6800 (no toolchain of its own) under the old mode local: ISE's then, the Silinx toolchain's since #6940
   await env.server.api('PUT', '/api/toolchain', { mode: 'local' });
   await makeProject(env, { name: 'OpenSet', template: 'blinky-fpga' });
   await page.openProject('OpenSet');
@@ -58,8 +58,7 @@ uiTest('Toolchain Settings: the project\'s device\'s toolchain, the Silinx toolc
   await page.waitDialog('Toolchain Settings');
   await page.waitFor(() => !document.querySelector('.dlg-overlay .tc-detecting'), [], { what: 'toolchain detected' });
   assert.deepEqual(await page.eval(() => { const s = [...document.querySelectorAll('.dlg-overlay label')].find((x) => x.textContent === 'Toolchain:').nextElementSibling; return [[...s.options].map((o) => o.textContent), s.value, s.disabled]; }),
-    [['Silinx (VHDL/Verilog; no ISE needed)', 'XST (VHDL/Verilog; Xilinx ISE)'], 'xst', false]);
-  await page.eval(() => { const s = [...document.querySelectorAll('.dlg-overlay label')].find((x) => x.textContent === 'Toolchain:').nextElementSibling; s.value = 'silinx'; s.dispatchEvent(new Event('change')); });
+    [['Silinx (VHDL/Verilog)'], 'silinx', true]);
   const status = await page.eval(() => document.querySelector('.dlg-overlay .msg').innerText);
   assert.match(status, /Silinx toolchain for xc3s250ecp132-4: available/);
   assert.match(status, /xc3s250ecp132-4: device description \(shipped with Silinx\) and bit database/);
@@ -815,42 +814,6 @@ uiTest('#695 #698 open mode: blinky\'s Post-Map Model on the event-driven engine
   assert.deepEqual(page.dialogs, []);
   await env.server.api('PUT', '/api/toolchain', { mode: 'local' });
 }, { timeout: 300000 });
-
-uiTest('#490 a model that needs ISE: the dialog says why, without the button (an ISE mode with no ISE)', E, async (page) => {
-  // (in the Silinx toolchain every model is its own since #122: only an ISE mode with no ISE needs one)
-  await env.server.api('PUT', '/api/toolchain', { mode: 'local' });
-  await makeProject(env, { name: 'NeedsIse', template: 'blinky-fpga' });
-  await page.openProject('NeedsIse');
-  await reloadToolchain(page);
-  assert.equal((await env.server.api('GET', '/api/toolchain')).ise.available, false);
-  const before = (await page.consoleText()).length;
-  const check = async (proc, title, text, button = 'OK') => {
-    await page.treeRow('#procs', proc, { dbl: true, exact: true });
-    await page.waitDialog(title);
-    assert.deepEqual(await modelDialog(page), { title, buttons: [button], text });
-    await page.key('Enter');
-    await page.waitNoDialog();
-  };
-  const setLang = (l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
-  await check('Emulate Post-Place & Route Model', 'Emulate Post-Place & Route Model', ["There is no post-place & route simulation model of 'top' yet.",
-    '"Generate Post-Place & Route Simulation Model" needs the Xilinx ISE toolchain, which is not available (configure it in Toolchain Settings (the gear in the toolbar)).']);
-  await setLang('pt');
-  await check('Emular Modelo Pós-Place & Route', 'Emular Modelo Pós-Place & Route', ["Ainda não há modelo de simulação pós-place & route de 'top'.",
-    '"Gerar Modelo de Simulação Pós-Place & Route" requer a toolchain Xilinx ISE, que não está disponível (configure-a em Definições da Toolchain (a roda dentada da barra de ferramentas)).']);
-  await setLang('en');
-  await page.setView('sim');
-  await page.treeRow('#hier', 'tb_top');
-  await check('Simulate Post-Synthesis Model', 'Simulate Post-Synthesis Model', ["There is no post-synthesis simulation model of 'top' yet.",
-    '"Generate Post-Synthesis Simulation Model" needs the Xilinx ISE toolchain, which is not available (configure it in Toolchain Settings (the gear in the toolbar)).']);
-  await setLang('pt');
-  await check('Simular Modelo Pós-Síntese', 'Simular Modelo Pós-Síntese', ["Ainda não há modelo de simulação pós-síntese de 'top'.",
-    '"Gerar Modelo de Simulação Pós-Síntese" requer a toolchain Xilinx ISE, que não está disponível (configure-a em Definições da Toolchain (a roda dentada da barra de ferramentas)).']);
-  await setLang('en');
-  // nothing ran
-  const log = (await page.consoleText()).slice(before);
-  assert.doesNotMatch(log, /Started : "(?!(Behavioral )?Check Syntax")|WARNING|ERROR/, log);
-  assert.equal(await page.eval(() => !!window.Silinx.docs.find((d) => /^isim:/.test(d.id)) || !!window.SilinxApp.findDoc('emulator')), false);
-}, { timeout: 120000 });
 
 // #280: Implement Design does not synthesize again while the synthesis is up to date (the design sources,
 // the top, the device the same): a change of the pins only starts at Translate, from the saved netlist, the

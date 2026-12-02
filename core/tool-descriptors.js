@@ -361,6 +361,9 @@ export const NO_FLOW = {
 };
 /** The Intel families' (#5376): NO_FLOW's, their constraints QSF. */
 const NO_FLOW_QSF = { ...NO_FLOW, constraints: QSF };
+/** An ISE family's device the Silinx toolchain does not implement (the Spartan-3, the Virtex-5…, #6940): NO_FLOW's, its
+ *  constraints UCF; XST implemented it alone, which Silinx no longer runs. */
+const NO_FLOW_UCF = { ...NO_FLOW, name: 'No implementation flow (Xilinx ISE\'s XST no more)', constraints: UCF };
 
 /** A design and simulation project's (#3780, core/project-kind.js: no FPGA): no flow, no constraints, no board, no programming;
  *  its tree Check Design alone, its tasks Design and Simulate. */
@@ -449,13 +452,15 @@ const OPEN_BY_FAMILY = { ice40: SILINX_ICE40, artix7: SILINX_XC7, ecp5: SILINX_E
 /** The tool of a project device: a 7-series one's AMD Vivado on the local server (#1649), or the Silinx toolchain there when
  *  `open` (the project's synthesis tool Silinx, #3146), and always in the browser edition (`standalone`, #3143), the Artix-7's
  *  only: a Vivado-only family's (the Spartan-7, the Kintex-7, #3895) none there; another experimental family's
- *  none yet; `open`, the Silinx toolchain (its back end by the family), else ISE; a design and simulation project's
+ *  none yet; `iseOnly`, an ISE family's device the Silinx toolchain does not implement (core/family-profile.js iseOnlyDevice,
+ *  #6940), none; `open`, the Silinx toolchain (its back end by the family), else ISE; a design and simulation project's
  *  (`designOnly`, #3780) DESIGN_ONLY whatever its device; an Intel device's Intel Quartus Prime on the local server (#5378), a
  *  Cyclone V part of nextpnr-mistral's the Silinx toolchain when `open` and in the browser edition (#5377). */
-export const toolOf = (device, open, { standalone = false, designOnly = false } = {}) => (designOnly ? DESIGN_ONLY
+export const toolOf = (device, open, { standalone = false, designOnly = false, iseOnly = false } = {}) => (designOnly ? DESIGN_ONLY
   : vivadoDevice(device) ? (!openFlowDevice(device) ? (standalone ? NO_FLOW : VIVADO) : open || standalone ? SILINX_XC7 : VIVADO)
   : quartusDevice(device) ? (openFlowDevice(device) && (open || standalone) ? SILINX_MISTRAL : standalone ? NO_FLOW_QSF : bitstreamExtOf(device) === '.svf' ? QUARTUS_SVF : QUARTUS)
-  : experimentalDevice(device) ? (constraintsFormatOf(device) === 'qsf' ? NO_FLOW_QSF : NO_FLOW) : open ? OPEN_BY_FAMILY[deviceFamily(device)] || SILINX : ISE);
+  : experimentalDevice(device) ? (constraintsFormatOf(device) === 'qsf' ? NO_FLOW_QSF : NO_FLOW)
+  : iseOnly ? NO_FLOW_UCF : open ? OPEN_BY_FAMILY[deviceFamily(device)] || SILINX : ISE);
 
 /** Every tool's tasks, in their order: the kept state's and the switchers'. */
 export const allTasks = (tools = TOOLS) => [...new Map(tools.flatMap(t => t.tasks).map(t => [t.id, t])).values()];

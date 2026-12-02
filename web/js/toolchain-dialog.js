@@ -16,7 +16,7 @@ import { programmersFor, projectToolchain, supportedFamilies } from '/core/famil
 import { toolchainOptions } from './device-picker.js';
 
 /** The toolchains' names, as the dialog and its console line say them. */
-const TOOLCHAIN_NAMES = { silinx: 'Silinx toolchain', xst: 'Xilinx ISE 14.7', vivado: 'AMD Vivado', quartus: 'Intel Quartus Prime' };
+const TOOLCHAIN_NAMES = { silinx: 'Silinx toolchain', vivado: 'AMD Vivado', quartus: 'Intel Quartus Prime' };
 const ISE_OPTS = [['local', 'Local (Xilinx ISE installed locally)'], ['docker', 'Docker image with Xilinx ISE'], ['ssh', 'Remote host with Xilinx ISE via SSH']];
 
 const msg = (ok, title, ...rest) => h('div', { class: `msg ${ok ? '' : 'msg-warn'}`, style: { marginBottom: '10px' } }, h('div', { class: 'msg-icon' }, ok ? '✓' : '!'),
@@ -30,7 +30,7 @@ function statusOf(id, tc, pj) {
     const os = tc.open;
     return { available: !!os?.available, title: `Silinx toolchain for ${os?.part || pj.device.part}: ${os?.available ? 'available' : 'not available'}`, reason: os?.reason || '' };
   }
-  const st = api.standalone ? { available: false, reason: tc.ise?.help || '' } : { xst: tc.iseRun, vivado: tc.vivado, quartus: tc.quartus }[id] || {};
+  const st = { vivado: tc.vivado, quartus: tc.quartus }[id] || {};   // (the browser edition offers the Silinx toolchain alone)
   return { available: !!st.available, title: `${TOOLCHAIN_NAMES[id]}: ${st.available ? 'available' : 'not available'}`, reason: st.reason || '' };
 }
 
@@ -41,8 +41,7 @@ function projectPart(tc) {
   if (!pj.device?.part || designOnly() || isSystemProject(pj)) return { rows: [h('div', { class: 'hint' }, 'This project has no FPGA of its own (a Circuit or System project): no toolchain to choose.')] };
   // (Design Properties' Toolchain list, its labels and its locks: web/js/device-picker.js)
   const t = toolchainOptions(pj.device);
-  const legacy = tc.config?.legacy?.toolchain || (api.standalone ? 'silinx' : 'ise');
-  const tool = select(t.options, projectToolchain(pj, { standalone: api.standalone, legacy }));
+  const tool = select(t.options, projectToolchain(pj, { standalone: api.standalone }));
   tool.disabled = t.locked;
   const status = h('div');
   const showStatus = () => {
@@ -81,7 +80,7 @@ function projectPart(tc) {
 /** The families each toolchain implements (core/family-profile.js supportedFamilies), from the device database. */
 function supportedRows() {
   const s = supportedFamilies(S.devices);
-  const ids = api.standalone ? ['silinx'] : ['silinx', 'xst', 'vivado', 'quartus'];
+  const ids = api.standalone ? ['silinx'] : ['silinx', 'vivado', 'quartus'];
   return ids.filter(id => s[id].length).map(id => h('div', { class: 'tc-supported', style: { color: 'var(--grey-3)' } }, h('b', {}, `${TOOLCHAIN_NAMES[id]}:`), h('span', { 'data-no-i18n': '' }, ` ${s[id].join(', ')}.`)));
 }
 
