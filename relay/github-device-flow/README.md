@@ -13,7 +13,10 @@ What it does, and nothing else:
 - It answers only Silinx's origins: `https://pmnmalo.github.io` unless `ALLOWED_ORIGINS` says otherwise.
 - It keeps nothing and logs nothing. It has no storage, no console output and no analytics. The token GitHub gives
   passes through it once, to the page that asked for it.
-- With `CLIENT_ID` set, it forwards only requests for that OAuth App.
+- It forwards only requests for Silinx's OAuth App, whose client ID is its variable `CLIENT_ID`. Without `CLIENT_ID`
+  it forwards nothing and answers 503 (`relay_not_configured`).
+- It refuses a body over 4 KB (413): by its `Content-Length` before reading it, and by stopping the reading there
+  whatever that header says.
 
 Without a relay, the browser edition asks for a fine-grained personal access token instead.
 
@@ -27,8 +30,9 @@ Without a relay, the browser edition asks for a fine-grained personal access tok
    npx wrangler deploy
    ```
 
-3. Optionally, in the worker's settings (Variables), set `CLIENT_ID` to the OAuth App's client ID, and
-   `ALLOWED_ORIGINS` to a comma-separated list of origins, if Silinx is served from somewhere else too.
+3. Set `CLIENT_ID` to the OAuth App's client ID: in `wrangler.toml`'s `[vars]` (it is public), or in the worker's
+   settings (Variables). The relay forwards nothing until it is set. Optionally, set `ALLOWED_ORIGINS` there too, to a
+   comma-separated list of origins, if Silinx is served from somewhere else too.
 4. In the repository, set `GITHUB_OAUTH_CLIENT_ID` and `GITHUB_DEVICE_RELAY` (the worker's URL, for example
    `https://silinx-github-relay.<account>.workers.dev`) in `web/js/github-app.js`, then build the site again. The
    site's Content-Security-Policy then allows the relay's origin.

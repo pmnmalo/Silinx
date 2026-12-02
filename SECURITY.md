@@ -105,7 +105,8 @@ read that user's files has the server too.
 - Git in the browser edition (#3196, `core/git-rest.js`, `web/js/git-browser.js`): no git, GitHub's REST API only
   (api.github.com, which the page's Content-Security-Policy allows). The sign-in is OAuth's device flow with the public
   client ID of Silinx's GitHub OAuth App and no secret, through Silinx's relay (`relay/github-device-flow`, a Cloudflare
-  Worker: only the device flow's two POSTs, with only their own fields, only Silinx's origins, nothing kept nor
+  Worker: only the device flow's two POSTs, with only their own fields, a body of 4 KB at most, only Silinx's OAuth App
+  (its `CLIENT_ID`, without which it forwards nothing, #6925), only Silinx's origins, nothing kept nor
   logged; the page's policy allows its origin), or, with no relay, a fine-grained personal access token the user pastes
   (checked with GitHub's API before it is kept, never shown again). The device flow asks for the narrowest scope that
   works, `public_repo gist` (the public repositories, the gists of the short links Share Project… makes with Generate, #3995, #4073); the user's private
