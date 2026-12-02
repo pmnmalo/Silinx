@@ -586,3 +586,27 @@ export function getDeviceDb({ all = true } = {}) {
   if (all) return { ...base, family: null, familyName: 'All ISE 14.7 WebPACK families', parts: PARTS, boards: BOARDS };
   return { ...base, parts: DEVICES.parts, boards: BOARDS.filter(b => LEGACY_BOARD_IDS.includes(b.id)) };
 }
+
+// ------------------------------------------------------------------ a board's short name (#6903)
+// As the hierarchy shows it (Pedro: no need to put Digilent Basys2, just Basys2, the same for all others): its name without
+// its maker's at its start. Its maker its vendor, one of a shared one's (Xilinx / Digilent: Xilinx), its first word (Numato
+// Lab: Numato) or its initials (Good Stuff Department: GsD), in any case; a name that does not start with one kept (EDGE
+// Spartan 6, STEP-MXO2 V1.1).
+// a vendor's names a board's name may start with: each maker's, its first word, its initials
+function makers(vendor) {
+  const out = [String(vendor || '').trim()].filter(Boolean);   // (a shared one whole first: Digilent / Xilinx)
+  for (const v of String(vendor || '').split('/').map((x) => x.trim()).filter(Boolean)) {
+    const words = v.split(/\s+/);
+    out.push(v, words[0]);
+    if (words.length > 1) out.push(words.map((w) => w[0]).join(''));
+  }
+  return out.sort((x, y) => y.length - x.length);   // (the longest first)
+}
+
+/** A board's ({ name, vendor }) short name: Digilent Basys2 → Basys2; its name when no maker starts it, its id when it
+ *  has no name. */
+export function boardShortName(b) {
+  const name = String(b?.name ?? b?.id ?? '');
+  const m = makers(b?.vendor).find((v) => name.toLowerCase().startsWith(`${v.toLowerCase()} `));
+  return m ? name.slice(m.length + 1) : name;
+}

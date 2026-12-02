@@ -109,6 +109,6 @@ test('#6537 project_info: a System\'s and a Board project\'s tree, the rows ever
   assert.match(ba.text, /\n {2}tree \(the rows of the Design pane and of Simulate, Emulate and Implement\):\n {4}ba \(bench\.circ\.json\)\n {6}uno\n/);
   const bl = await call('project_info', { project: 'bl' });
   // (an FPGA project's: its bench, its board's node under it, #6834)
-  assert.deepEqual(bl.data.tree, { kind: 'bench', node: 'bench', circuit: 'bench/bench.circ.json', children: [{ kind: 'node', node: 'fpga', label: 'Digilent Basys2 (xc3s250e-4-cp132)', children: [] }] });
-  assert.match(bl.text, /\n {2}tree \(the rows of the Design pane and of Simulate, Emulate and Implement\):\n {4}bl \(bench\.circ\.json\)\n {6}Digilent Basys2 \(xc3s250e-4-cp132\)\n/);
+  assert.deepEqual(bl.data.tree, { kind: 'bench', node: 'bench', circuit: 'bench/bench.circ.json', children: [{ kind: 'node', node: 'fpga', label: 'Basys2 (xc3s250e-4-cp132)', children: [] }] });
+  assert.match(bl.text, /\n {2}tree \(the rows of the Design pane and of Simulate, Emulate and Implement\):\n {4}bl \(bench\.circ\.json\)\n {6}Basys2 \(xc3s250e-4-cp132\)\n/);
 });
