@@ -54,8 +54,10 @@ const chipAt = (cx, cy, w, hgt, lines, size) => ic(X(cx - w / 2), Y(cy - hgt / 2
 // small resistors and capacitors, lying (h) or upright (v)
 const smd = (list) => list.map(([cx, cy, o]) => (o === 'h' ? box(cx, cy, 1, 0.5, '#2a1a0c') + box(cx, cy, 0.5, 0.5, '#8a6a4a') : box(cx, cy, 0.5, 1, '#2a1a0c') + box(cx, cy, 0.5, 0.5, '#8a6a4a'))).join('');
 
-/** Its drawing alone: the PCB, its parts and silkscreen (the board's own coordinates, its top left corner at 0, 0). */
-function orangecrabArt() {
+/** Its drawing alone: the PCB, its parts and silkscreen (the board's own coordinates, its top left corner at 0, 0), its
+ *  breadboards not drawn (the circuit editor's OrangeCrab too, web/js/circuit-draw-board.js, #6893: its headers' pins where
+ *  the circuit's part has them). */
+export function orangecrabArt() {
   const holes = [[137.05, 94.06], [137.05, 111.84], [182.77, 94.06], [182.77, 111.84]];
   return `
     <defs><linearGradient id="ocbpcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PCB}"/><stop offset="1" stop-color="#9c5219"/></linearGradient></defs>
@@ -84,16 +86,23 @@ function orangecrabArt() {
       [168, 106.4, 'h'], [168, 107.8, 'h'], [179.5, 104, 'v'], [180.6, 101.3, 'h'], [139.5, 104, 'v'], [140.6, 104, 'v'], [139.5, 98.6, 'h']])}`;
 }
 
-/** Its parts' places, on the board (y from its top; the breadboards' above it negative): the power switch, the RGB LED D1's
- *  red, green and blue (rgb_n, active low: numbered after the LEDs), the button btn0 (btn_n, active low); the breadboards'
- *  switches, buttons and LEDs over J1's pins and under J2's, each named, its port by it; the 4-digit display (AN3 leftmost). */
-export function orangecrabPlaces(board) {
+/** Its own parts' places, on the board (y from its top): the power switch, the RGB LED D1's red, green and blue (rgb_n,
+ *  active low: numbered after the LEDs), the button btn0 (btn_n, active low; x its middle, #6893). */
+export function orangecrabBoardPlaces(board) {
   const out = [], at = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more });
   // the emulator's power switch (the board has none), upright left of the USB, its LED right of it
   at('power', POWER[0], POWER[1] - 18, { cls: ['emu-power-v', 'ocb-power'] });
   const n = ledNumbers(board);
   ['red', 'green', 'blue'].forEach((colour, k) => at('led', D1[0] - 8 + k * 8, D1[1] - 4, { k, num: (n.rgb_n ?? 0) + k, colour, part: `rgb_n${k}`, cls: 'emu-led ocb-rgb', w: 6, h: 8 }));
-  at('btn', SW1[0] - 13, SW1[1] - 13, { k: 0, res: 'btn_n', part: 'btn_n0', cls: 'emu-btn ocb-usrbtn' });
+  at('btn', SW1[0], SW1[1] - 13, { k: 0, res: 'btn_n', part: 'btn_n0', cls: 'emu-btn ocb-usrbtn', w: 26, h: 26, look: 'dark' });
+  return out;
+}
+
+/** Its parts' places (y from the board's top; the breadboards' above it negative): its own (orangecrabBoardPlaces), the
+ *  button's port; the breadboards' switches, buttons and LEDs over J1's pins and under J2's, each named, its port by it;
+ *  the 4-digit display (AN3 leftmost). */
+export function orangecrabPlaces(board) {
+  const out = orangecrabBoardPlaces(board), at = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more });
   at('port', SW1[0] - 44, SW1[1] + 30, { res: 'btn_n', k: 0 });
   // the switches, buttons and LEDs on the headers: over J1's pins, under J2's
   const cls = { sw: 'emu-sw icb-sw ocb-sw', btn: 'emu-btn ocb-btn', led: 'emu-led b2-led ocb-bbled' }, name = { sw: 'SW', btn: 'BTN', led: 'LD' };
