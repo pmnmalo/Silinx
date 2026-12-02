@@ -26,12 +26,13 @@ import { vhdlPir, verilogPir, pirEntity } from './circuit-hdl-pir.js';
 import { vhdlStepper, verilogStepper, stepperEntity } from './circuit-hdl-stepper.js';
 import { vhdlSd, verilogSd, sdEntity } from './circuit-hdl-sd.js';
 import { vhdlDht, verilogDht, dhtEntity } from './circuit-hdl-dht.js';
+import { joinBits, pinKey } from './circuit-modules.js';
 
 // (a KiCad part modelled by a module of the project, #4283: that module)
 const entityOf = (m, d) => (d.kind === 'model' ? d.module : `${m.name}_${d.chip.toLowerCase()}`);
 // (a part as the header names it: an IC's chip; a project's KiCad part's number, #4280, and its library IC's; a part
 // package's, by its truth table, #6394)
-const partLabel = (d) => (!d.kicad ? d.chip : d.behaves ? `${d.kicad.value}, as the ${d.chip}` : d.kind === 'model' ? `${d.kicad.value}, by its module ${d.module}`
+const partLabel = (d) => (!d.kicad ? d.chip : d.behaves ? `${d.kicad.value}, as the ${d.chip}` : d.fromModule ? `the module ${d.module}` : d.kind === 'model' ? `${d.kicad.value}, by its module ${d.module}`
   : d.kind === 'ic' ? `${d.kicad.value}, by its ${{ fsm: 'state machine', hdl: 'module of HDL' }[d.pkg?.behaviour] ?? 'truth table'}` : `${d.kicad.value}, drawn only`);
 const isSupply = (q) => !!q.supply || q.name === '+' || q.name === '-';   // (a board's 5V and GND too, #5215)
 const WHILE = { level: 'on', momentary: 'pressed', clock: 'high' };
@@ -115,7 +116,7 @@ export function generateCircuit(model, lang, { source } = {}) {
   // (a buzzer, #5454: its + and its −)
   const buzzerMap = (p) => [['pos', plan.pinNet(p.id, 1)], ['neg', plan.pinNet(p.id, 2)]];
   const lm75Map = (p) => { const n = (k) => partDef(p.type).pins.find((q) => q.name === k).n; return [...oledMap(p), ...['A0', 'A1', 'A2'].map((k) => [k.toLowerCase(), plan.pinNet(p.id, n(k))]), ['os', plan.pinNet(p.id, n('OS'), 'oc')]]; };
-  const icMap = (p) => (partDef(p.type).kind === 'lcd' ? lcdMap(p) : partDef(p.type).kind === 'oled' ? oledMap(p) : partDef(p.type).kind === 'sensor' ? lm75Map(p) : partDef(p.type).kind === 'servo' ? servoMap(p) : partDef(p.type).kind === 'buzzer' ? buzzerMap(p) : partDef(p.type).kind === 'sonar' ? sonarMap(p) : partDef(p.type).kind === 'pir' ? pirMap(p) : partDef(p.type).kind === 'dht' ? dhtMap(p) : partDef(p.type).kind === 'stepper' ? stepperMap(p) : partDef(p.type).kind === 'sd' ? sdMap(p) : (partDef(p.type).kind === 'model' ? partDef(p.type).pins.filter((q) => q.port) : icPorts(partDef(p.type))).map((q) => [pinPort(q), plan.pinNet(p.id, q.n, q.dir)]));
+  const icMap = (p) => (partDef(p.type).kind === 'lcd' ? lcdMap(p) : partDef(p.type).kind === 'oled' ? oledMap(p) : partDef(p.type).kind === 'sensor' ? lm75Map(p) : partDef(p.type).kind === 'servo' ? servoMap(p) : partDef(p.type).kind === 'buzzer' ? buzzerMap(p) : partDef(p.type).kind === 'sonar' ? sonarMap(p) : partDef(p.type).kind === 'pir' ? pirMap(p) : partDef(p.type).kind === 'dht' ? dhtMap(p) : partDef(p.type).kind === 'stepper' ? stepperMap(p) : partDef(p.type).kind === 'sd' ? sdMap(p) : (partDef(p.type).kind === 'model' ? partDef(p.type).pins.filter((q) => q.port) : icPorts(partDef(p.type))).map((q) => [q.bit == null ? pinPort(q) : pinKey(q), plan.pinNet(p.id, q.n, q.dir)]));   // (a module part's bit, #6839: joined by joinBits)
   // (an ultrasonic sensor, #5456: its power and its trigger read, its echo driven)
   // (a motion sensor, #5463: its power read, its input someone moving, its OUT driven)
   // (a temperature and humidity sensor, #5470: its DATA read, `data_rd`, and driven open drain, `data`)
@@ -137,7 +138,7 @@ export function generateCircuit(model, lang, { source } = {}) {
     if (plan.watched.length) L.push('  -- silinx: ignore unused-signal (watched by a logic probe)', `  signal ${plan.watched.join(', ')} : std_logic := 'X';`);
     L.push('begin');
     for (const [n, e, why] of plan.assigns) L.push(`  ${n} <= ${e};   -- ${why}`);
-    for (const p of m.parts) if (plan.inst.has(p.id)) L.push(`  ${plan.inst.get(p.id)} : entity work.${lcdOf(m, p) ?? entityOf(m, partDef(p.type))}${lcdOf(m, p) ? ` generic map (${genericsOf(p, true)})` : ''} port map (${icMap(p).map(([a, b]) => `${a} => ${b}`).join(', ')});`);
+    for (const p of m.parts) if (plan.inst.has(p.id)) L.push(`  ${plan.inst.get(p.id)} : entity work.${lcdOf(m, p) ?? entityOf(m, partDef(p.type))}${lcdOf(m, p) ? ` generic map (${genericsOf(p, true)})` : ''} port map (${joinBits(icMap(p), 'vhdl').map(([a, b]) => `${a} => ${b}`).join(', ')});`);
     for (const [o, a, k] of lamps) L.push(`  ${o} <= '1' when to_x01(${a}) = '1' and to_x01(${k}) = '0' else '0';`);
     L.push('end architecture circuit;', ON);
   } else {
@@ -146,7 +147,7 @@ export function generateCircuit(model, lang, { source } = {}) {
     if (plan.signals.length) L.push(`  wire ${plan.signals.join(', ')};`);
     if (plan.watched.length) L.push('  // silinx: ignore unused-signal (watched by a logic probe)', `  wire ${plan.watched.join(', ')};`);
     for (const [n, e, why] of plan.assigns) L.push(`  assign ${n} = ${e};   // ${why}`);
-    for (const p of m.parts) if (plan.inst.has(p.id)) L.push(`  ${lcdOf(m, p) ?? entityOf(m, partDef(p.type))}${lcdOf(m, p) ? ` #(${genericsOf(p, false)})` : ''} ${plan.inst.get(p.id)} (${icMap(p).map(([a, b]) => `.${a}(${b})`).join(', ')});`);
+    for (const p of m.parts) if (plan.inst.has(p.id)) L.push(`  ${lcdOf(m, p) ?? entityOf(m, partDef(p.type))}${lcdOf(m, p) ? ` #(${genericsOf(p, false)})` : ''} ${plan.inst.get(p.id)} (${joinBits(icMap(p), 'verilog', partDef(p.type).vectors).map(([a, b]) => `.${a}(${b})`).join(', ')});`);
     for (const [o, a, k] of lamps) L.push(`  assign ${o} = (${a} === 1'b1) && (${k} === 1'b0);`);
     L.push('`else', ...dig.decl.map((x) => `  ${x}`), ...dig.body.map((x) => `  ${x}`), '`endif', 'endmodule');
   }

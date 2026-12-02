@@ -210,6 +210,8 @@ const PKG_HOW = { table: 'by its truth table', fsm: 'by its state machine', hdl:
 function rowOf(t) {
   const d = partDef(t), k = d.kicad;
   if (!k) return { name: d.chip ? `${t} ${d.title}` : d.title, tip: `${d.title}: click it, then the drawing (Esc: done)`, noI18n: false };
+  // (a module of the project, #6839: its name, its file)
+  if (d.fromModule) return { name: k.value, noI18n: true, tip: `${k.value}, the project's module${typeof d.fromModule === 'string' ? ` (${d.fromModule})` : ''}: click it, then the drawing (Esc: done)` };
   // (a part package, #6394: by its truth table, or drawn only)
   if (d.pkg) return { name: numbered(k.value, kicadFunction(d)), noI18n: true, tip: `${k.value}, ${PKG_HOW[d.pkg.behaviour] ?? 'drawn only (not simulated)'}: click it, then the drawing (Esc: done)` };
   return { name: numbered(k.value, kicadFunction(d)), noI18n: true,
@@ -243,7 +245,7 @@ export function mountCircuitParts({ root, tool, setTool, importKicad = null, bro
   const kicadTools = (imp || browse) && h('div', { class: 'circ-cat-tools' }, imp || null, browse || null);
   const side = h('aside', { class: 'circ-parts-side' }, h('div', { class: 'asm-cap' }, 'Parts'), h('div', { class: 'circ-lefttools' }, search), list);
   mountSideFold({ root, side, key: 'silinx.circuit.parts.folded', titles: { fold: 'Collapse the Parts panel', unfold: 'Expand the Parts panel' }, cls: 'parts-folded', toward: 'left' });
-  const CAT = 'KiCad catalogue', MINE = 'Project parts', LIB = 'Your library';
+  const CAT = 'KiCad catalogue', MINE = 'Project parts', LIB = 'Your library', MODULES = 'Project modules';
   // (part packages, #6394: the project's, with Import Part… and New Part…; your library's, this browser's)
   let library = [];
   // (your library read only when this browser keeps a part, and the panel drawn again only when its list changed, #6526:
@@ -297,8 +299,10 @@ export function mountCircuitParts({ root, tool, setTool, importKicad = null, bro
     const q = foldText(search.value.trim());
     const rows = [];
     hideSymbolTip();
-    const mine = projectParts().filter((d) => !d.pkg).map((d) => d.type), pkgs = projectParts().filter((d) => d.pkg).map((d) => d.type);
-    for (const [title, types] of [...GROUPS, ...(mine.length ? [['KiCad parts (project)', mine]] : []), ...(pkgs.length || pkgTools ? [[MINE, pkgs]] : [])]) {
+    const mine = projectParts().filter((d) => !d.pkg && !d.fromModule).map((d) => d.type), pkgs = projectParts().filter((d) => d.pkg).map((d) => d.type);
+    // (the project's modules, each a part, #6839: first, the parts the project is made of)
+    const mods = projectParts().filter((d) => d.fromModule).map((d) => d.type);
+    for (const [title, types] of [...(mods.length ? [[MODULES, mods]] : []), ...GROUPS, ...(mine.length ? [['KiCad parts (project)', mine]] : []), ...(pkgs.length || pkgTools ? [[MINE, pkgs]] : [])]) {
       // (the boards, #5215: the Systems', not in a release yet, #5202; a System's instruments those its profile allows, #5910,
       // #6477: an Embedded / SoC project's none; the boards, shields and instruments its mode allows, #6590)
       const its = types.filter((t) => !['board', 'node'].includes(partDef(t).kind) || systemsOn()).filter((t) => partDef(t).kind !== 'node' || nodeAllowed(partDef(t).node))

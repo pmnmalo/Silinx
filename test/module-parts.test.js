@@ -1,0 +1,99 @@
+// Every module of a project is a part of the Circuit editor (#6839, core/circuit-modules.js): a DIP of its own, its inputs
+// on its bottom row and its outputs on its top row, a pin a bit; modelled by its module: run live by Try it, instantiated
+// by the circuit's HDL (a vector port's bits one by one in VHDL, joined in Verilog), in VHDL and in Verilog; its Check
+// with no warning.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { modulePart, moduleParts, modulePartType, isModulePart, joinBits, pinKey } from '../core/circuit-modules.js';
+import { setModuleParts, setProjectParts, partDef, projectParts } from '../core/circuit-parts.js';
+import { checkCircuit } from '../core/circuit-check.js';
+import { generateCircuit } from '../core/circuit-hdl.js';
+import { createCircuitSim } from '../core/circuit-sim.js';
+import { newCircuit, normalizeCircuit, circuitPorts } from '../core/circuit.js';
+import { compile, simulate } from '../core/compile.js';
+import { modelRunners } from '../core/circuit-live-model.js';
+import { modulesFromLibrary } from '../core/schdoc-from-hdl.js';
+import { circuitBench } from './circuit-helpers.mjs';
+
+const VH = 'library ieee;\nuse ieee.std_logic_1164.all;\nuse ieee.numeric_std.all;\n';
+// a two-bit increment (y = a + 1), its carry out c when a is 3: vectors in and out, a scalar out
+const MODS = {
+  vhdl: [{ path: 'src/inc2.vhd', lang: 'vhdl', text: `${VH}entity inc2 is port (a : in std_logic_vector(1 downto 0); y : out std_logic_vector(1 downto 0); c : out std_logic); end entity;\narchitecture r of inc2 is\nbegin\n  y <= std_logic_vector(unsigned(a) + 1);\n  c <= a(1) and a(0);\nend architecture;\n` }],
+  verilog: [{ path: 'src/inc2.v', lang: 'verilog', text: 'module inc2 (input [1:0] a, output [1:0] y, output c);\n  assign y = a + 2\'d1;\n  assign c = a[1] & a[0];\nendmodule\n' }],
+};
+const modulesOf = (srcs) => modulesFromLibrary(compile(srcs), { sources: Object.fromEntries(srcs.map((s) => [s.path, s.text])) });
+
+test('a module\'s part: a DIP, its inputs on the bottom row (pin 1 on its left), its outputs on the top row, a pin a bit, msb first', () => {
+  const { def } = modulePart({ name: 'inc2', ports: [{ name: 'a', dir: 'in', width: 2 }, { name: 'y', dir: 'out', width: 2 }, { name: 'c', dir: 'out', width: 1 }] }, 'src/inc2.v');
+  assert.deepEqual([def.type, def.title, def.kind, def.module, def.dip, def.fromModule], ['module:inc2', 'inc2', 'model', 'inc2', 6, 'src/inc2.v']);
+  assert.deepEqual(def.pins.map((q) => [q.n, q.name, q.dir, q.dx, q.dy]), [[1, 'a[1]', 'in', 0, 0], [2, 'a[0]', 'in', 1, 0],
+    [4, 'c', 'out', 2, -3], [5, 'y[0]', 'out', 1, -3], [6, 'y[1]', 'out', 0, -3]]);
+  assert.deepEqual(def.vectors, { a: [1, 0], y: [1, 0] });
+  assert.equal(def.kicad.description, 'The project\'s module inc2 (src/inc2.v)');
+  // (a VHDL range read from its type: 0 to 3 its indexes left to right)
+  assert.deepEqual(modulePart({ name: 'up', ports: [{ name: 'd', dir: 'in', width: 4, type: 'STD_LOGIC_VECTOR (0 to 3)' }] }).def.pins.map((q) => q.name), ['d[0]', 'd[1]', 'd[2]', 'd[3]']);
+  // (one with an inout port or none: no part, said)
+  assert.deepEqual(modulePart({ name: 'bus', ports: [{ name: 'd', dir: 'inout', width: 1 }] }), { error: 'its port d is inout: a module part\'s pins are inputs or outputs' });
+  assert.deepEqual(modulePart({ name: 'none', ports: [] }), { error: 'it has no port' });
+  assert.deepEqual([modulePartType('Inc2'), isModulePart('module:inc2'), isModulePart('7400')], ['module:inc2', true, false]);
+});
+
+test('the project\'s modules\' parts: each module\'s, a circuit\'s own left out, those with no part said; set beside its KiCad parts', () => {
+  const r = moduleParts({ inc2: { name: 'inc2', ports: [{ name: 'a', dir: 'in', width: 1 }, { name: 'y', dir: 'out', width: 1 }] }, top: { name: 'top', ports: [{ name: 'a', dir: 'in', width: 1 }] }, bus: { name: 'bus', ports: [{ name: 'd', dir: 'inout', width: 1 }] } }, { exclude: ['TOP'] });
+  assert.deepEqual(r.defs.map((d) => d.type), ['module:inc2']);
+  assert.deepEqual(r.skipped, [{ module: 'bus', reason: 'its port d is inout: a module part\'s pins are inputs or outputs' }]);
+  setProjectParts([{ type: 'parts/x.kicad_sym#X', title: 'X', kind: 'drawn', pins: [] }]);
+  setModuleParts(r.defs);
+  assert.deepEqual(projectParts().map((d) => d.type), ['parts/x.kicad_sym#X', 'module:inc2']);
+  setProjectParts([]);   // (the KiCad parts set again: the modules' kept)
+  assert.deepEqual(projectParts().map((d) => d.type), ['module:inc2']);
+  setModuleParts([]);
+  assert.equal(partDef('module:inc2'), null);
+});
+
+test('joinBits: VHDL\'s bits one by one, Verilog\'s a vector\'s bits joined in its declaration\'s order', () => {
+  const map = [['c', 'n0'], ['y[0]', 'n1'], ['y[1]', 'n2'], ['a[1]', 'n3'], ['a[0]', 'n4']];
+  assert.deepEqual(joinBits(map, 'vhdl'), [['c', 'n0'], ['y(0)', 'n1'], ['y(1)', 'n2'], ['a(1)', 'n3'], ['a(0)', 'n4']]);
+  assert.deepEqual(joinBits(map, 'verilog', { y: [1, 0], a: [1, 0] }), [['c', 'n0'], ['y', '{n2, n1}'], ['a', '{n3, n4}']]);
+  assert.deepEqual(joinBits(map, 'verilog'), [['c', 'n0'], ['y', '{n2, n1}'], ['a', '{n3, n4}']]);   // (msb first by default)
+  assert.deepEqual([pinKey({ port: 'y', bit: 1 }), pinKey({ port: 'c' })], ['y[1]', 'c']);
+});
+
+// the module's part U1 at (20, 20); switches a1, a0 on its inputs; LEDs y1, y0, c on its outputs, their cathodes on the
+// supply's −
+function circuit(lang) {
+  const m = newCircuit('mc', lang, { breadboard: false });
+  m.parts.push({ id: 'P1', type: 'supply', x: 0, y: 0 }, { id: 'U1', type: 'module:inc2', x: 20, y: 20 },
+    { id: 'S1', type: 'logic-switch', x: 10, y: 30, label: 'a1' }, { id: 'S2', type: 'logic-switch', x: 10, y: 34, label: 'a0' },
+    { id: 'D1', type: 'led', x: 30, y: 5, label: 'y1' }, { id: 'D2', type: 'led', x: 34, y: 5, label: 'y0' }, { id: 'D3', type: 'led', x: 38, y: 5, label: 'c' });
+  m.wires.push({ id: 'w1', points: [[10, 30], [20, 30], [20, 20]] }, { id: 'w2', points: [[10, 34], [21, 34], [21, 20]] },
+    { id: 'w3', points: [[20, 17], [20, 5], [30, 5]] }, { id: 'w4', points: [[21, 17], [21, 8], [34, 8], [34, 5]] }, { id: 'w5', points: [[22, 17], [22, 10], [38, 10], [38, 5]] },
+    { id: 'k1', points: [[31, 5], [31, 1], [0, 1]] }, { id: 'k2', points: [[35, 5], [0, 1]] }, { id: 'k3', points: [[39, 5], [0, 1]] });
+  return normalizeCircuit(m);
+}
+const VECTORS = [{ a1: 0, a0: 0 }, { a1: 0, a0: 1 }, { a1: 1, a0: 0 }, { a1: 1, a0: 1 }];
+const EXPECT = ['010', '100', '110', '001'];   // (y1 y0 c, the LEDs in their circuitPorts' order)
+
+for (const lang of ['vhdl', 'verilog']) {
+  test(`a module's part in a circuit (${lang}): checked with no warning, run live, its circuit's HDL simulated with it`, () => {
+    const srcs = MODS[lang];
+    setModuleParts(moduleParts(modulesOf(srcs)).defs);
+    try {
+      const m = circuit(lang);
+      assert.deepEqual(checkCircuit(m, undefined, { modules: modulesOf(srcs), runner: modelRunners(compile(srcs)) }).map((d) => `${d.severity}: ${d.message}`), []);
+      const { inputs, outputs } = circuitPorts(m);
+      assert.deepEqual([inputs.map((x) => x.name), outputs.map((x) => x.name)], [['a1', 'a0'], ['y1', 'y0', 'c']]);
+      const sim = createCircuitSim(m, { runner: modelRunners(compile(srcs)) });
+      sim.run();
+      assert.deepEqual(VECTORS.map((v) => { for (const i of inputs) sim.set(i.part, v[i.name] === 1); sim.run(); return outputs.map((o) => sim.outputs()[o.name]).join(''); }), EXPECT);
+      // (the circuit's HDL: the module instantiated, its bits one by one in VHDL, joined in Verilog)
+      const g = generateCircuit(m, lang);
+      assert.deepEqual(g.errors ?? [], []);
+      assert.match(g.code, lang === 'vhdl' ? /entity work\.inc2 port map \(.*a\(1\) => .*y\(0\) => / : /inc2 \w+ \([^;]*\.a\(\{[^}]+, [^}]+\}\)/);
+      const file = lang === 'vhdl' ? 'mc.vhd' : 'mc.v';
+      const r = simulate([...srcs, { path: file, text: g.code }, { path: 'tb.v', text: circuitBench(m, VECTORS, { ins: ['a1', 'a0'], outs: ['y1', 'y0', 'c'] }) }], 'tb', { until: 1e9 });
+      assert.deepEqual(r.errors, []);
+      assert.deepEqual(r.sim.log.map((e) => String(e.text).trim()).filter((s) => /^[01xz]+$/.test(s)), EXPECT);
+    } finally { setModuleParts([]); }
+  });
+}

@@ -159,8 +159,10 @@ export function partInfo(type) {
     if (d.oc || d.pins.some((p) => p.dir === 'oc')) info.openCollector = true;   // (a 7447's outputs, its flag not set)
     info.openInput = readInput(d.family, 'Z');
   }
+  // (a module of the project, #6839: simulated by it)
+  if (d.fromModule) info.about = `The project's module ${d.module}${typeof d.fromModule === 'string' ? ` (${d.fromModule})` : ''}: simulated by it, in Try it and in the HDL.`;
   // (a project's KiCad part, #4280: its file, its symbol and its source; the library part it behaves as, or none)
-  if (d.kicad) {
+  else if (d.kicad) {
     info.kicad = d.kicad;
     // (a part package, #6394: its package's id, revision and SHA-256; by its truth table, or drawn only)
     if (d.pkg) info.pkg = { ...d.pkg };

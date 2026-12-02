@@ -12,6 +12,7 @@ import { circuitNets } from './circuit-net.js';
 import { partInputs, partLamps, portRef, portDecls } from './circuit-io.js';
 import { circuitPorts } from './circuit.js';
 import { pinPort, icPorts } from './circuit-hdl-ics.js';
+import { joinBits, pinKey } from './circuit-modules.js';
 
 const isSupply = (q) => !!q.supply || q.name === '+' || q.name === '-';   // (a board's 5V and GND too, #5215)
 // an IC's three-state outputs and their enables [port, level] (all at their levels): a 74595's (one), #4397's (several)
@@ -116,19 +117,23 @@ export function digitalTop(m, V, entityOf) {
   // its port the constant; its supply's + or its net's default, nothing else driving it)
   const high = (i) => (sources.has(i) ? sources.get(i) === lit('1') : i != null && !gatesOut.has(i) && !icOut.has(i) && !contacts.has(i) && pullOf(i) === '1');
   for (const inst of insts) inst.unused = new Set((inst.d.controls || []).filter((c) => high(netOf(inst.p.id, inst.d.pins.find((q) => pinPort(q) === c.port).n))).map((c) => c.port));
-  const instIns = insts.map((inst) => icPorts(inst.d).filter((q) => q.dir === 'in').map((q) => [pinPort(q), inst.unused.has(pinPort(q)) ? lit('1') : ref(netOf(inst.p.id, q.n))]));
+  const instIns = insts.map((inst) => icPorts(inst.d).filter((q) => q.dir === 'in').map((q) => [q.bit == null ? pinPort(q) : pinKey(q), inst.unused.has(pinPort(q)) ? lit('1') : ref(netOf(inst.p.id, q.n))]));
   const supply = (inst) => (inst.d.kind === 'model' ? [] : [[pinPort(inst.d.pins.find((q) => q.dir === 'vcc')), lit('1')], [pinPort(inst.d.pins.find((q) => q.dir === 'gnd')), lit('0')]]);
   const assigns = [];
   while (queue.length) { const i = queue.shift(); assigns.push([name.get(i), exprOf(i)]); }
   const instOut = insts.flatMap((inst) => [...inst.outs.values()]);
   const sigs = [...name.values(), ...instOut];
+  // (a module part's output bit no net reads, #6839: a signal of its own, a vector's bit never open)
+  const spare = [];
+  const outOf = (inst, q) => inst.outs.get(q.n) ?? (q.bit == null ? (V ? 'open' : '') : spare[spare.push(`${inst.name}_${q.port}_${q.bit}`) - 1]);
   const instLines = insts.map((inst, k) => {
-    const map = [...instIns[k], ...inst.d.pins.filter((q) => q.dir === 'out' || q.dir === 'oc').map((q) => [pinPort(q), inst.outs.get(q.n) ?? (V ? 'open' : '')]), ...supply(inst)];
+    const map = joinBits([...instIns[k], ...inst.d.pins.filter((q) => q.dir === 'out' || q.dir === 'oc').map((q) => [q.bit == null ? pinPort(q) : pinKey(q), outOf(inst, q)]), ...supply(inst)], V ? 'vhdl' : 'verilog', inst.d.vectors);
     const gen = (inst.d.controls || []).map((c) => [c.generic, !inst.unused.has(c.port)]);
     const gmap = !gen.length ? '' : V ? `generic map (${gen.map(([g, u]) => `${g} => ${u}`).join(', ')}) ` : `#(${gen.map(([g, u]) => `.${g}(${u ? 1 : 0})`).join(', ')}) `;
     return V ? `${inst.name} : entity work.${entityOf(inst.d)} ${gmap}port map (${map.map(([a, b]) => `${a} => ${b}`).join(', ')});` : `${entityOf(inst.d)} ${gmap}${inst.name} (${map.map(([a, b]) => `.${a}(${b})`).join(', ')});`;
   });
-  const decl = sigs.length ? [V ? `signal ${sigs.join(', ')} : std_logic;` : `wire ${sigs.join(', ')};`] : [];
+  const all = [...sigs, ...spare];
+  const decl = all.length ? [V ? `signal ${all.join(', ')} : std_logic;` : `wire ${all.join(', ')};`] : [];
   const body = [...assigns.map(([n, e]) => (V ? `${n} <= ${e};` : `assign ${n} = ${e};`)), ...instLines, ...lampLines];
   return { decl, body };
 }
