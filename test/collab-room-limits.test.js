@@ -161,3 +161,49 @@ test('#4736 the server\'s relay: the connections waiting for their first message
     assert.equal(relay.waiting(), 0);
   } finally { relay.close(); srv.closeAllConnections?.(); await new Promise(r => srv.close(r)); }
 });
+
+test('#6924 the server\'s relay: the connections waiting for their first message capped per address; another address still gets in', async () => {
+  const http = await import('node:http');
+  const { WebSocket } = await import('ws');
+  const { attachRelay, RELAY_LIMITS, BUSY, SUBPROTOCOL, remoteOf } = await import('../server/collab-relay.js');
+  assert.equal(RELAY_LIMITS.perAddress, 16);
+  assert.equal(remoteOf({ socket: { remoteAddress: '::ffff:192.0.2.7' } }), '192.0.2.7');
+  assert.equal(remoteOf({ socket: { remoteAddress: '::1' } }), '::1');
+  assert.equal(remoteOf({ socket: { remoteAddress: '2001:db8::ffff:1' } }), '2001:db8::ffff:1');
+  assert.equal(remoteOf({ socket: {} }), '');
+  // (listening on every address, IPv4 and IPv6: 127.0.0.1 comes as ::ffff:127.0.0.1, read as 127.0.0.1; ::1 is another)
+  const srv = http.createServer();
+  const relay = attachRelay(srv, { limits: { ...RELAY_LIMITS, perAddress: 2 } });
+  await new Promise(r => srv.listen(0, '::', r));
+  const at = (host, role) => `ws://${host}:${srv.address().port}/api/collab/${role}`;
+  const open = (host, role) => new Promise((res, rej) => { const w = new WebSocket(at(host, role), [SUBPROTOCOL]); w.got = []; w.on('message', d => w.got.push(JSON.parse(String(d)))); w.on('open', () => res(w)); w.on('error', rej); });
+  const closed = w => new Promise(r => (w.readyState === 3 ? r(1008) : w.on('close', c => r(c))));
+  const settled = () => new Promise(r => setTimeout(r, 50));
+  try {
+    const a = await open('127.0.0.1', 'follow'), b = await open('127.0.0.1', 'meet/peer?topic=' + 'A'.repeat(32));
+    await settled();
+    assert.equal(relay.waitingFrom('127.0.0.1'), 2);
+    const c = await open('127.0.0.1', 'follow');
+    assert.equal(await closed(c), 1008);
+    assert.deepEqual(c.got, [{ type: 'error', message: BUSY }]);
+    // (another address: let in, the relay far from its whole cap)
+    const d = await open('[::1]', 'follow');
+    await settled();
+    assert.deepEqual(d.got, []);
+    assert.equal(d.readyState, 1);
+    assert.equal(relay.waitingFrom('::1'), 1);
+    assert.equal(relay.waiting(), 3);
+    // (one that sends its first message no longer waits: its address gets another in)
+    a.send(JSON.stringify({ v: 1, type: 'join', room: 'x', client: 3 }));
+    await closed(a);
+    await settled();
+    assert.equal(relay.waitingFrom('127.0.0.1'), 1);
+    const e = await open('127.0.0.1', 'follow');
+    await settled();
+    assert.deepEqual(e.got, []);
+    for (const w of [b, d, e]) w.close();
+    await settled();
+    assert.equal(relay.waiting(), 0);
+    assert.equal(relay.waitingFrom('127.0.0.1'), 0);
+  } finally { relay.close(); srv.closeAllConnections?.(); await new Promise(r => srv.close(r)); }
+});

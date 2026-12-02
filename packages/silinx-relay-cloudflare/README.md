@@ -24,6 +24,13 @@ fragment, which never reaches it.
   go peer to peer (WebRTC) when a direct path works, and through the relay otherwise. Its key opens a meeting point too.
 - **A quiet room sleeps** (the WebSocket Hibernation API): Cloudflare keeps its connections open and it costs no
   duration until a message comes.
+- **A follow of a room it does not hold is refused at once**: its object accepts no connection and reads or writes
+  nothing of its storage.
+- **Each address's connections can be limited** (optional): with Cloudflare's rate-limiting binding `RATE_LIMITER`
+  (the commented `[[ratelimits]]` example at the end of `wrangler.toml`: uncomment it and deploy again), an address
+  that opens more WebSockets than its `limit` in its `period` is refused (HTTP 429) before any room is reached. Without
+  the binding the relay works as before. The Origin check stops other sites' pages only; this limit applies to any
+  client.
 
 ## Deploying it
 
