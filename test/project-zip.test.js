@@ -58,6 +58,29 @@ test('#6567 exportProjectZip: lock-fpga\'s HLS sources as their HDL; imported ba
   assert.ok(!tree.includes('src/penalty.c') && !tree.includes('src/typed.cpp'), tree.join());
 });
 
+// #6870: XST does not parse VHDL-2008's process(all) (#6869): the ISE project's VHDL with its sensitivity lists written
+// out, on the same lines, as the ISE build gives it to XST; the project's own files and the Silinx zip as they are
+test('#6870 exportProjectZip: a VHDL-2008 project (traffic-fpga) goes to ISE with no process(all), its lists written out', async () => {
+  await P.createProject({ name: 'traffic', template: 'traffic-fpga' });
+  const own = await P.readFile('traffic', 'src/traffic.vhd');
+  assert.match(own, /next_state_logic : process \(all\)/);
+  const x = await exportProjectZip(P, 'traffic');
+  assert.deepEqual(x.warnings, []);
+  const text = f => Buffer.from(f.data).toString('utf8');
+  const entries = await readZip(x.zip, NODE_CODEC);
+  const vhdl = entries.filter(e => /\.vhdl?$/.test(e.path));
+  assert.deepEqual(vhdl.filter(e => /process\s*\(\s*all\s*\)/i.test(text(e))).map(e => e.path), []);
+  const t = text(entries.find(e => e.path === 'src/traffic.vhd'));
+  assert.match(t, /next_state_logic : process \(state_reg, night, req, done\)/);
+  assert.match(t, /output_logic : process \(state_reg\)/);
+  assert.equal(t.split('\n').length, own.split('\n').length);
+  // (the other VHDL files as they are: the project's own)
+  for (const e of vhdl) if (e.path !== 'src/traffic.vhd') assert.equal(text(e), await P.readFile('traffic', e.path), e.path);
+  assert.equal(await P.readFile('traffic', 'src/traffic.vhd'), own);
+  const s = await readZip((await exportProjectZip(P, 'traffic', 'silinx')).zip, NODE_CODEC);
+  assert.equal(text(s.find(e => e.path === 'src/traffic.vhd')), own);
+});
+
 test('importProjectEntries: the two exports back as projects; no project in the entries: bad()', async () => {
   const back = async (from, to, kind) => importProjectEntries(P, to, await gateZip((await exportProjectZip(P, from, kind)).zip, NODE_CODEC), m => new Error(m));
   const x = await back('gates', 'gates_x', 'xilinx');

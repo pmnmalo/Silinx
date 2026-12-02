@@ -41,6 +41,10 @@ test('export_project / import_project: traffic as a Xilinx ISE project and back,
   assert.deepEqual(x.data.warnings, []);
   // the .xise and the sources; no Silinx-only file (silinx.json, the FSM and the truth table)
   assert.deepEqual(await entryNames(out('traffic.zip')), ['constraints/traffic.ucf', 'sim/tb_traffic.vhd', 'src/lamps.vhd', 'src/sevenseg.v', 'src/timer.vhd', 'src/top.vhd', 'src/traffic.vhd', 'traffic.xise']);
+  // (its VHDL-2008 state diagram's HDL with its sensitivity lists written out: XST does not parse process(all), #6870)
+  const fsm = Buffer.from((await readZip(fs.readFileSync(out('traffic.zip')), NODE_CODEC)).find(e => e.path === 'src/traffic.vhd').data).toString('utf8');
+  assert.doesNotMatch(fsm, /process\s*\(\s*all\s*\)/i);
+  assert.match(fsm, /next_state_logic : process \(state_reg, night, req, done\)/);
   const i = await ok('import_project', { name: 'traffic_x', from: out('traffic.zip') });
   assert.equal(i.text, 'Imported the Xilinx ISE project as \'traffic_x\': top top, test bench tb_traffic, no board (xc3s250ecp132-4), 6 source(s).');
   assert.deepEqual([i.data.kind, i.data.missing, i.data.warnings], ['xilinx', [], []]);

@@ -1662,6 +1662,32 @@ uiTest('#4276 browser edition: Export Project (.zip)… to Xilinx ISE with no co
   assert.deepEqual(await page.eval(() => window.Silinx.diskTree), ['src/top.vhd']);
 }, { url: () => 'about:blank' });
 
+// #6870: the browser edition's Export Project (.zip)… to Xilinx ISE of a VHDL-2008 project: its process(all), which
+// XST does not parse, with its sensitivity list written out on the same line; the project's file as it is; no warnings
+uiTest('#6870 browser edition: Export Project (.zip)… to Xilinx ISE of a VHDL-2008 project: no process(all), its list written out', E, async (page) => {
+  const top = 'library ieee;\nuse ieee.std_logic_1164.all;\nentity top is port (a, b : in std_logic; y : out std_logic); end;\narchitecture rtl of top is\nbegin\n  comb : process (all)\n  begin\n    y <= a and b;\n  end process;\nend;\n';
+  const pj = { name: 'Std2008', top: 'top', preferredLanguage: 'vhdl', vhdlStandard: '2008', files: [{ path: 'src/top.vhd', lang: 'vhdl', role: 'design' }] };
+  const codec = { deflate: (d) => zlib.deflateRawSync(d), inflate: (d) => zlib.inflateRawSync(d) };
+  const src = path.join(env.tmp, 'std2008-silinx.zip');
+  await fs.writeFile(src, await createZip([{ path: 'silinx.json', data: JSON.stringify(pj) }, { path: 'src/top.vhd', data: top }], codec));
+  await page.goto(siteUrl);
+  await page.booted({ devices: true, what: 'site boot' });
+  await openImport(page, 'silinx');
+  await page.setFiles(FILE, [src]);
+  await page.fill('.dlg-overlay input[type=text]', 'Std2008');
+  await page.dialogButton('Import');
+  await page.waitFor(() => window.Silinx.project?.name === 'Std2008' && document.querySelector('#hier .row'), [], { what: 'the project open', timeout: 30000 });   // (an import, slow on CI, #4462)
+  await exportZip(page, 'xilinx');
+  const entries = await readZip(new Uint8Array(await fs.readFile(await waitDownload(page, 'Std2008.zip'))), codec);
+  assert.equal(Buffer.from(entries.find((e) => e.path === 'src/top.vhd').data).toString('utf8'), top.replace('process (all)', 'process (a, b)'));
+  assert.match(Buffer.from(entries.find((e) => e.path === 'Std2008.xise').data).toString('utf8'), /VHDL-200X/);
+  // (the project's own file as it was: its Silinx zip's)
+  await exportZip(page, 'silinx');
+  const own = await readZip(new Uint8Array(await fs.readFile(await waitDownload(page, 'Std2008-silinx.zip'))), codec);
+  assert.equal(Buffer.from(own.find((e) => e.path === 'src/top.vhd').data).toString('utf8'), top);
+  assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /^(WARNING|ERROR)/.test(l)), []);
+}, { url: () => 'about:blank' });
+
 // #4206: the browser edition's Merge Contribution… (its back end: web/js/merge-local.js): a project given out, the copy
 // changed (a file changed, one added) and merged back three-way through the ancestor it carries; Undo Merge. No warning.
 uiTest('#4206 browser edition: Merge Contribution… of a copy changed, three-way, then Undo Merge', E, async (page) => {
