@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-11-12T17:00:58.574Z",
-  "silinxVersion": "15.24.0",
-  "commit": "1e4b8bc73e1a8f7e407f603ee3c41a578985cbc0",
+  "generatedAt": "2026-12-02T07:37:50.442Z",
+  "silinxVersion": "15.30.0",
+  "commit": "1ef4edb01281d105e138af84f60a7f3ced8e9150",
   "device": "xc3s1200efg320-4",
   "steps": [
     "synth",
@@ -18,983 +18,6 @@
     "fast"
   ],
   "notBuilt": [],
-  "missing": [
-    {
-      "design": "itc99-b21",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "itc99-b21",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "itc99-b21",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "itc99-b22",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "itc99-b22",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "itc99-b22",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "itc99-b22",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "itc99-b22",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "itc99-b22",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "iwls05-i2c",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "iwls05-i2c",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "iwls05-i2c",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "iwls05-i2c",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "iwls05-i2c",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "iwls05-i2c",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "iwls05-sasc",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "iwls05-sasc",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "iwls05-sasc",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "iwls05-sasc",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "iwls05-sasc",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "iwls05-sasc",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "iwls05-simple-spi",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "iwls05-simple-spi",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "iwls05-simple-spi",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "iwls05-simple-spi",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "iwls05-simple-spi",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "iwls05-simple-spi",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "iwls05-spi",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "iwls05-spi",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "iwls05-spi",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "iwls05-spi",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "iwls05-spi",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "iwls05-spi",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "iwls05-ss-pcm",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "iwls05-ss-pcm",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "iwls05-ss-pcm",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "iwls05-ss-pcm",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "iwls05-ss-pcm",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "iwls05-ss-pcm",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "iwls05-usb-phy",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "iwls05-usb-phy",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "iwls05-usb-phy",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "iwls05-usb-phy",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "iwls05-usb-phy",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "iwls05-usb-phy",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "light8080",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "light8080",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "light8080",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "light8080",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "light8080",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "light8080",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "nandland-spi-verilog",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "nandland-spi-verilog",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "nandland-spi-verilog",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "nandland-spi-verilog",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "nandland-spi-verilog",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "nandland-spi-verilog",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "nandland-spi-vhdl",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "nandland-spi-vhdl",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "nandland-spi-vhdl",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "nandland-spi-vhdl",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "nandland-spi-vhdl",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "nandland-spi-vhdl",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "neorv32",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "neorv32",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "neorv32",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "neorv32",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "neorv32",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "neorv32",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "picorv32",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "picorv32",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "picorv32",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "picorv32",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "picorv32",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "picorv32",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "secworks-aes",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "secworks-aes",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "secworks-aes",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "secworks-aes",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "secworks-aes",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "secworks-aes",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "secworks-sha1",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "secworks-sha1",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "secworks-sha1",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "secworks-sha1",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "secworks-sha1",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "secworks-sha1",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "secworks-sha256",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "secworks-sha256",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "secworks-sha256",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "secworks-sha256",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "secworks-sha256",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "secworks-sha256",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "secworks-siphash",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "secworks-siphash",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "secworks-siphash",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "secworks-siphash",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "secworks-siphash",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "secworks-siphash",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "serv",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "serv",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "serv",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "serv",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "serv",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "serv",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "spi-fpga-master",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "spi-fpga-master",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "spi-fpga-master",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "spi-fpga-master",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "spi-fpga-master",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "spi-fpga-master",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "spi-fpga-slave",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "spi-fpga-slave",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "spi-fpga-slave",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "spi-fpga-slave",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "spi-fpga-slave",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "spi-fpga-slave",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "t80",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "t80",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "t80",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "t80",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "t80",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "t80",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "uart-for-fpga",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "uart-for-fpga",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "uart-for-fpga",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "uart-for-fpga",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "uart-for-fpga",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "uart-for-fpga",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "verilog-axis-fifo",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "verilog-axis-fifo",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "verilog-axis-fifo",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "verilog-axis-fifo",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "verilog-axis-fifo",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "verilog-axis-fifo",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "verilog-i2c-master",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "verilog-i2c-master",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "verilog-i2c-master",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "verilog-i2c-master",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "verilog-i2c-master",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "verilog-i2c-master",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "verilog-lfsr-crc",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "verilog-lfsr-crc",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "verilog-lfsr-crc",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "verilog-lfsr-crc",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "verilog-lfsr-crc",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "verilog-lfsr-crc",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "verilog-lfsr-prbs",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "verilog-lfsr-prbs",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "verilog-lfsr-prbs",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "verilog-lfsr-prbs",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "verilog-lfsr-prbs",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "verilog-lfsr-prbs",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "verilog-uart",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "verilog-uart",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "verilog-uart",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "verilog-uart",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "verilog-uart",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "verilog-uart",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "vtr-ch-intrinsics",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "vtr-ch-intrinsics",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "vtr-ch-intrinsics",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "vtr-ch-intrinsics",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "vtr-ch-intrinsics",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "vtr-ch-intrinsics",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "vtr-diffeq1",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "vtr-diffeq1",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "vtr-diffeq1",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "vtr-diffeq1",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "vtr-diffeq1",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "vtr-diffeq1",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "vtr-diffeq2",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "vtr-diffeq2",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "vtr-diffeq2",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "vtr-diffeq2",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "vtr-diffeq2",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "vtr-diffeq2",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "vtr-mkPktMerge",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "vtr-mkPktMerge",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "vtr-mkPktMerge",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "vtr-mkPktMerge",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "vtr-mkPktMerge",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "vtr-mkPktMerge",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "vtr-sha",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "vtr-sha",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "vtr-sha",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "vtr-sha",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "vtr-sha",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "vtr-sha",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "vtr-stereovision3",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "vtr-stereovision3",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "vtr-stereovision3",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "vtr-stereovision3",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "vtr-stereovision3",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "vtr-stereovision3",
-      "goal": "fast",
-      "side": "ise"
-    }
-  ],
   "designs": [
     {
       "name": "epfl-adder",
@@ -2563,104 +1586,125 @@
       "goals": {
         "area": {
           "silinx": {
-            "slices": 394,
-            "luts": 675,
+            "slices": 416,
+            "luts": 672,
             "ffs": 224,
             "srl16": 0,
             "bram": 2,
             "mult": 0,
-            "estimateNs": 16.011,
-            "seconds": 395.4,
-            "periodNs": 15.392,
+            "estimateNs": 18.212,
+            "seconds": 95.4,
+            "periodNs": 17.544,
             "path": {
-              "levels": 9,
-              "lut": 3.74,
-              "carry": 2.144,
-              "ff": 0.939,
+              "levels": 12,
+              "lut": 6.044,
+              "carry": 2.435,
+              "ff": 0.555,
               "other": 2.812,
-              "logic": 9.635,
-              "route": 5.755
+              "logic": 11.846,
+              "route": 5.598
             }
           },
           "ise": {
-            "slices": null,
-            "luts": null,
-            "ffs": null,
-            "srl16": null,
-            "bram": null,
-            "mult": null,
-            "periodNs": null,
-            "path": null,
-            "seconds": 5.5,
-            "error": "ERROR:HDLCompilers:28 - \"src/src/femtorv32_quark.v\" line 63 'instr' has not been declared"
+            "slices": 405,
+            "luts": 693,
+            "ffs": 219,
+            "srl16": 0,
+            "bram": 2,
+            "mult": 0,
+            "periodNs": 15.823,
+            "path": {
+              "levels": 23,
+              "lut": 6.122,
+              "carry": 3.683,
+              "ff": 0.592,
+              "other": 0,
+              "logic": 10.397,
+              "route": 5.426
+            },
+            "seconds": 163.5
           }
         },
         "speed": {
           "silinx": {
-            "slices": 394,
-            "luts": 675,
+            "slices": 416,
+            "luts": 672,
             "ffs": 224,
             "srl16": 0,
             "bram": 2,
             "mult": 0,
-            "estimateNs": 15.618,
-            "seconds": 2531.8,
-            "periodNs": 15.084,
+            "estimateNs": 17.712,
+            "seconds": 681.1,
+            "periodNs": 17.469,
             "path": {
-              "levels": 12,
-              "lut": 3.63,
-              "carry": 2.534,
-              "ff": 0.939,
-              "other": 2.812,
-              "logic": 9.915,
-              "route": 5.089
+              "levels": 9,
+              "lut": 6.044,
+              "carry": 0,
+              "ff": 0.555,
+              "other": 4.95,
+              "logic": 11.549,
+              "route": 5.841
             }
           },
           "ise": {
-            "slices": null,
-            "luts": null,
-            "ffs": null,
-            "srl16": null,
-            "bram": null,
-            "mult": null,
-            "periodNs": null,
-            "path": null,
-            "seconds": 5,
-            "error": "ERROR:HDLCompilers:28 - \"src/src/femtorv32_quark.v\" line 63 'instr' has not been declared"
+            "slices": 431,
+            "luts": 732,
+            "ffs": 222,
+            "srl16": 0,
+            "bram": 2,
+            "mult": 0,
+            "periodNs": 13.895,
+            "path": {
+              "levels": 21,
+              "lut": 3.059,
+              "carry": 3.578,
+              "ff": 0,
+              "other": 2.812,
+              "logic": 9.449,
+              "route": 4.352
+            },
+            "seconds": 182.6
           }
         },
         "fast": {
           "silinx": {
-            "slices": 419,
-            "luts": 710,
+            "slices": 411,
+            "luts": 756,
             "ffs": 224,
             "srl16": 0,
             "bram": 2,
             "mult": 0,
-            "estimateNs": 20.097,
-            "seconds": 397.8,
-            "periodNs": 19.253,
+            "estimateNs": 17.254,
+            "seconds": 126,
+            "periodNs": 17.668,
             "path": {
-              "levels": 26,
-              "lut": 7.854,
-              "carry": 3.704,
-              "ff": 1.147,
-              "other": 0,
-              "logic": 12.705,
-              "route": 6.516
+              "levels": 7,
+              "lut": 4.279,
+              "carry": 0,
+              "ff": 0,
+              "other": 4.771,
+              "logic": 9.05,
+              "route": 8.614
             }
           },
           "ise": {
-            "slices": null,
-            "luts": null,
-            "ffs": null,
-            "srl16": null,
-            "bram": null,
-            "mult": null,
-            "periodNs": null,
-            "path": null,
-            "seconds": 5.5,
-            "error": "ERROR:HDLCompilers:28 - \"src/src/femtorv32_quark.v\" line 63 'instr' has not been declared"
+            "slices": 431,
+            "luts": 732,
+            "ffs": 222,
+            "srl16": 0,
+            "bram": 2,
+            "mult": 0,
+            "periodNs": 13.199,
+            "path": {
+              "levels": 9,
+              "lut": 4.632,
+              "carry": 2.149,
+              "ff": 0,
+              "other": 2.812,
+              "logic": 9.593,
+              "route": 3.598
+            },
+            "seconds": 196.2
           }
         }
       }
@@ -5059,17 +4103,257 @@
     {
       "name": "nandland-spi-verilog",
       "goals": {
-        "area": {},
-        "speed": {},
-        "fast": {}
+        "area": {
+          "silinx": {
+            "slices": 30,
+            "luts": 42,
+            "ffs": 37,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 5.538,
+            "seconds": 5.5,
+            "periodNs": 5.515,
+            "path": {
+              "levels": 4,
+              "lut": 1.596,
+              "carry": 2.031,
+              "ff": 0.652,
+              "other": 0,
+              "logic": 4.279,
+              "route": 1.236
+            }
+          },
+          "ise": {
+            "slices": 20,
+            "luts": 40,
+            "ffs": 18,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 6.126,
+            "path": {
+              "levels": 3,
+              "lut": 2.155,
+              "carry": 0,
+              "ff": 0,
+              "other": 1.192,
+              "logic": 3.347,
+              "route": 2.679
+            },
+            "seconds": 56.7
+          }
+        },
+        "speed": {
+          "silinx": {
+            "slices": 30,
+            "luts": 42,
+            "ffs": 37,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 5.429,
+            "seconds": 27.6,
+            "periodNs": 5.315,
+            "path": {
+              "levels": 4,
+              "lut": 1.596,
+              "carry": 2.045,
+              "ff": 0.652,
+              "other": 0,
+              "logic": 4.293,
+              "route": 1.007
+            }
+          },
+          "ise": {
+            "slices": 29,
+            "luts": 41,
+            "ffs": 37,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 4.771,
+            "path": {
+              "levels": 2,
+              "lut": 1.518,
+              "carry": 0,
+              "ff": 1.142,
+              "other": 0,
+              "logic": 2.66,
+              "route": 2.111
+            },
+            "seconds": 50.2
+          }
+        },
+        "fast": {
+          "silinx": {
+            "slices": 31,
+            "luts": 44,
+            "ffs": 37,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 5.629,
+            "seconds": 4,
+            "periodNs": 5.566,
+            "path": {
+              "levels": 4,
+              "lut": 1.596,
+              "carry": 2.045,
+              "ff": 0.652,
+              "other": 0,
+              "logic": 4.293,
+              "route": 1.247
+            }
+          },
+          "ise": {
+            "slices": 29,
+            "luts": 41,
+            "ffs": 37,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 4.771,
+            "path": {
+              "levels": 2,
+              "lut": 1.518,
+              "carry": 0,
+              "ff": 1.142,
+              "other": 0,
+              "logic": 2.66,
+              "route": 2.111
+            },
+            "seconds": 48.7
+          }
+        }
       }
     },
     {
       "name": "nandland-spi-vhdl",
       "goals": {
-        "area": {},
-        "speed": {},
-        "fast": {}
+        "area": {
+          "silinx": {
+            "slices": 30,
+            "luts": 42,
+            "ffs": 37,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 5.5,
+            "seconds": 5.5,
+            "periodNs": 5.313,
+            "path": {
+              "levels": 4,
+              "lut": 1.596,
+              "carry": 2.014,
+              "ff": 0.592,
+              "other": 0,
+              "logic": 4.202,
+              "route": 1.111
+            }
+          },
+          "ise": {
+            "slices": 21,
+            "luts": 42,
+            "ffs": 18,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 6.584,
+            "path": {
+              "levels": 3,
+              "lut": 2.112,
+              "carry": 0,
+              "ff": 0,
+              "other": 1.192,
+              "logic": 3.304,
+              "route": 3.18
+            },
+            "seconds": 56.2
+          }
+        },
+        "speed": {
+          "silinx": {
+            "slices": 30,
+            "luts": 42,
+            "ffs": 37,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 5.449,
+            "seconds": 26.6,
+            "periodNs": 5.331,
+            "path": {
+              "levels": 4,
+              "lut": 1.596,
+              "carry": 2.014,
+              "ff": 0.591,
+              "other": 0,
+              "logic": 4.201,
+              "route": 1.119
+            }
+          },
+          "ise": {
+            "slices": 28,
+            "luts": 44,
+            "ffs": 37,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 4.877,
+            "path": {
+              "levels": 2,
+              "lut": 1.463,
+              "carry": 0,
+              "ff": 1.142,
+              "other": 0,
+              "logic": 2.605,
+              "route": 2.272
+            },
+            "seconds": 49.2
+          }
+        },
+        "fast": {
+          "silinx": {
+            "slices": 31,
+            "luts": 44,
+            "ffs": 37,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 5.679,
+            "seconds": 4.5,
+            "periodNs": 5.528,
+            "path": {
+              "levels": 4,
+              "lut": 1.596,
+              "carry": 2.014,
+              "ff": 0.592,
+              "other": 0,
+              "logic": 4.202,
+              "route": 1.326
+            }
+          },
+          "ise": {
+            "slices": 28,
+            "luts": 44,
+            "ffs": 37,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 4.877,
+            "path": {
+              "levels": 2,
+              "lut": 1.463,
+              "carry": 0,
+              "ff": 1.142,
+              "other": 0,
+              "logic": 2.605,
+              "route": 2.272
+            },
+            "seconds": 51.7
+          }
+        }
       }
     },
     {
@@ -5084,36 +4368,516 @@
       "name": "picorv32",
       "wrapper": true,
       "goals": {
-        "area": {},
-        "speed": {},
-        "fast": {}
+        "area": {
+          "silinx": {
+            "slices": 702,
+            "luts": 1256,
+            "ffs": 767,
+            "srl16": 0,
+            "bram": 2,
+            "mult": 0,
+            "estimateNs": 12.367,
+            "seconds": 124,
+            "periodNs": 12.548,
+            "path": {
+              "levels": 13,
+              "lut": 3.74,
+              "carry": 2.203,
+              "ff": 1.501,
+              "other": 0,
+              "logic": 7.444,
+              "route": 5.104
+            }
+          },
+          "ise": {
+            "slices": 856,
+            "luts": 1402,
+            "ffs": 665,
+            "srl16": 0,
+            "bram": 1,
+            "mult": 0,
+            "periodNs": 11.253,
+            "path": {
+              "levels": 7,
+              "lut": 1.518,
+              "carry": 1.516,
+              "ff": 1.562,
+              "other": 0.806,
+              "logic": 5.402,
+              "route": 5.851
+            },
+            "seconds": 380.8
+          }
+        },
+        "speed": {
+          "silinx": {
+            "slices": 702,
+            "luts": 1256,
+            "ffs": 767,
+            "srl16": 0,
+            "bram": 2,
+            "mult": 0,
+            "estimateNs": 10.852,
+            "seconds": 513.9,
+            "periodNs": 11.115,
+            "path": {
+              "levels": 11,
+              "lut": 3.63,
+              "carry": 1.967,
+              "ff": 1.501,
+              "other": 0,
+              "logic": 7.098,
+              "route": 4.013
+            }
+          },
+          "ise": {
+            "slices": 874,
+            "luts": 1419,
+            "ffs": 669,
+            "srl16": 0,
+            "bram": 1,
+            "mult": 0,
+            "periodNs": 10.473,
+            "path": {
+              "levels": 6,
+              "lut": 4.467,
+              "carry": 0,
+              "ff": 0.652,
+              "other": 0,
+              "logic": 5.119,
+              "route": 5.354
+            },
+            "seconds": 205.2
+          }
+        },
+        "fast": {
+          "silinx": {
+            "slices": 702,
+            "luts": 1256,
+            "ffs": 767,
+            "srl16": 0,
+            "bram": 2,
+            "mult": 0,
+            "estimateNs": 12.367,
+            "seconds": 138,
+            "periodNs": 12.548,
+            "path": {
+              "levels": 13,
+              "lut": 3.74,
+              "carry": 2.203,
+              "ff": 1.501,
+              "other": 0,
+              "logic": 7.444,
+              "route": 5.104
+            }
+          },
+          "ise": {
+            "slices": 875,
+            "luts": 1419,
+            "ffs": 669,
+            "srl16": 0,
+            "bram": 1,
+            "mult": 0,
+            "periodNs": 9.907,
+            "path": {
+              "levels": 4,
+              "lut": 2.41,
+              "carry": 0,
+              "ff": 0.592,
+              "other": 1.641,
+              "logic": 4.643,
+              "route": 5.264
+            },
+            "seconds": 344.6
+          }
+        }
       }
     },
     {
       "name": "secworks-aes",
       "wrapper": true,
       "goals": {
-        "area": {},
-        "speed": {},
-        "fast": {}
+        "area": {
+          "silinx": {
+            "slices": 4517,
+            "luts": 9021,
+            "ffs": 2996,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 29.415,
+            "seconds": 519,
+            "periodNs": 29.453,
+            "path": {
+              "levels": 11,
+              "lut": 8.074,
+              "carry": 0,
+              "ff": 0.952,
+              "other": 0,
+              "logic": 9.026,
+              "route": 20.403
+            }
+          },
+          "ise": {
+            "slices": 3742,
+            "luts": 5238,
+            "ffs": 2989,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 24.149,
+            "path": {
+              "levels": 12,
+              "lut": 7.138,
+              "carry": 0,
+              "ff": 0.9,
+              "other": 0.827,
+              "logic": 8.865,
+              "route": 15.284
+            },
+            "seconds": 285.5
+          }
+        },
+        "speed": {
+          "silinx": {
+            "slices": 4517,
+            "luts": 9021,
+            "ffs": 2996,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 29.415,
+            "seconds": 891.9,
+            "periodNs": 29.453,
+            "path": {
+              "levels": 11,
+              "lut": 8.074,
+              "carry": 0,
+              "ff": 0.952,
+              "other": 0,
+              "logic": 9.026,
+              "route": 20.403
+            }
+          },
+          "ise": {
+            "slices": 4053,
+            "luts": 5808,
+            "ffs": 2996,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 20.844,
+            "path": {
+              "levels": 8,
+              "lut": 4.928,
+              "carry": 0,
+              "ff": 0.952,
+              "other": 0.728,
+              "logic": 6.608,
+              "route": 14.236
+            },
+            "seconds": 343.7
+          }
+        },
+        "fast": {
+          "silinx": {
+            "slices": 4517,
+            "luts": 9021,
+            "ffs": 2996,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 29.415,
+            "seconds": 390,
+            "periodNs": 29.453,
+            "path": {
+              "levels": 11,
+              "lut": 8.074,
+              "carry": 0,
+              "ff": 0.952,
+              "other": 0,
+              "logic": 9.026,
+              "route": 20.403
+            }
+          },
+          "ise": {
+            "slices": 4053,
+            "luts": 5808,
+            "ffs": 2996,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 20.907,
+            "path": {
+              "levels": 9,
+              "lut": 4.096,
+              "carry": 0,
+              "ff": 0.947,
+              "other": 1.415,
+              "logic": 6.458,
+              "route": 14.396
+            },
+            "seconds": 307.5
+          }
+        }
       }
     },
     {
       "name": "secworks-sha1",
       "wrapper": true,
       "goals": {
-        "area": {},
-        "speed": {},
-        "fast": {}
+        "area": {
+          "silinx": {
+            "slices": 1016,
+            "luts": 1968,
+            "ffs": 1527,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 18.446,
+            "seconds": 350.2,
+            "periodNs": 18.766,
+            "path": {
+              "levels": 14,
+              "lut": 5.909,
+              "carry": 2.404,
+              "ff": 0.591,
+              "other": 0.364,
+              "logic": 9.268,
+              "route": 9.486
+            }
+          },
+          "ise": {
+            "slices": 1229,
+            "luts": 1738,
+            "ffs": 1525,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 17.976,
+            "path": {
+              "levels": 19,
+              "lut": 5.473,
+              "carry": 4.845,
+              "ff": 0.591,
+              "other": 0.806,
+              "logic": 11.715,
+              "route": 6.261
+            },
+            "seconds": 245.8
+          }
+        },
+        "speed": {
+          "silinx": {
+            "slices": 1016,
+            "luts": 1968,
+            "ffs": 1527,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 17.025,
+            "seconds": 1602.6,
+            "periodNs": 16.629,
+            "path": {
+              "levels": 15,
+              "lut": 5.964,
+              "carry": 1.905,
+              "ff": 0.592,
+              "other": 0.364,
+              "logic": 8.825,
+              "route": 7.804
+            }
+          },
+          "ise": {
+            "slices": 1298,
+            "luts": 1888,
+            "ffs": 1528,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 17.349,
+            "path": {
+              "levels": 18,
+              "lut": 5.226,
+              "carry": 4.13,
+              "ff": 0.591,
+              "other": 0,
+              "logic": 9.947,
+              "route": 7.391
+            },
+            "seconds": 252.8
+          }
+        },
+        "fast": {
+          "silinx": {
+            "slices": 1045,
+            "luts": 2074,
+            "ffs": 1528,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 19.979,
+            "seconds": 447.9,
+            "periodNs": 19.538,
+            "path": {
+              "levels": 18,
+              "lut": 5.985,
+              "carry": 2.975,
+              "ff": 0.592,
+              "other": 0,
+              "logic": 9.552,
+              "route": 9.986
+            }
+          },
+          "ise": {
+            "slices": 1296,
+            "luts": 1883,
+            "ffs": 1529,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 15.576,
+            "path": {
+              "levels": 15,
+              "lut": 3.928,
+              "carry": 4.703,
+              "ff": 0.587,
+              "other": 0,
+              "logic": 9.218,
+              "route": 6.303
+            },
+            "seconds": 272.4
+          }
+        }
       }
     },
     {
       "name": "secworks-sha256",
       "wrapper": true,
       "goals": {
-        "area": {},
-        "speed": {},
-        "fast": {}
+        "area": {
+          "silinx": {
+            "slices": 1339,
+            "luts": 2670,
+            "ffs": 1808,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 23.544,
+            "seconds": 522.7,
+            "periodNs": 23.084,
+            "path": {
+              "levels": 17,
+              "lut": 7.613,
+              "carry": 5.803,
+              "ff": 0.591,
+              "other": 0,
+              "logic": 14.007,
+              "route": 9.077
+            }
+          },
+          "ise": {
+            "slices": 1610,
+            "luts": 2434,
+            "ffs": 1806,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 21.889,
+            "path": {
+              "levels": 22,
+              "lut": 4.522,
+              "carry": 8.093,
+              "ff": 0.592,
+              "other": 0,
+              "logic": 13.207,
+              "route": 8.682
+            },
+            "seconds": 216.2
+          }
+        },
+        "speed": {
+          "silinx": {
+            "slices": 1339,
+            "luts": 2670,
+            "ffs": 1808,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 22.751,
+            "seconds": 1480.1,
+            "periodNs": 22.228,
+            "path": {
+              "levels": 17,
+              "lut": 7.668,
+              "carry": 4.35,
+              "ff": 0.591,
+              "other": 1.288,
+              "logic": 13.897,
+              "route": 8.331
+            }
+          },
+          "ise": {
+            "slices": 1668,
+            "luts": 2561,
+            "ffs": 1808,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 20.902,
+            "path": {
+              "levels": 16,
+              "lut": 3.708,
+              "carry": 8.233,
+              "ff": 0.591,
+              "other": 0,
+              "logic": 12.532,
+              "route": 8.37
+            },
+            "seconds": 234.8
+          }
+        },
+        "fast": {
+          "silinx": {
+            "slices": 1465,
+            "luts": 2924,
+            "ffs": 1809,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 25.464,
+            "seconds": 355.4,
+            "periodNs": 24.677,
+            "path": {
+              "levels": 22,
+              "lut": 8.372,
+              "carry": 4.808,
+              "ff": 0.591,
+              "other": 1.288,
+              "logic": 15.059,
+              "route": 9.615
+            }
+          },
+          "ise": {
+            "slices": 1668,
+            "luts": 2562,
+            "ffs": 1808,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 20.803,
+            "path": {
+              "levels": 22,
+              "lut": 3.763,
+              "carry": 8.797,
+              "ff": 0.591,
+              "other": 0,
+              "logic": 13.151,
+              "route": 7.652
+            },
+            "seconds": 245.8
+          }
+        }
       }
     },
     {
@@ -5129,9 +4893,129 @@
       "name": "serv",
       "wrapper": true,
       "goals": {
-        "area": {},
-        "speed": {},
-        "fast": {}
+        "area": {
+          "silinx": {
+            "slices": 189,
+            "luts": 305,
+            "ffs": 351,
+            "srl16": 1,
+            "bram": 1,
+            "mult": 0,
+            "estimateNs": 13.381,
+            "seconds": 43.2,
+            "periodNs": 13.014,
+            "path": {
+              "levels": 8,
+              "lut": 6.017,
+              "carry": 0,
+              "ff": 0.91,
+              "other": 2.812,
+              "logic": 9.739,
+              "route": 3.197
+            }
+          },
+          "ise": {
+            "slices": 266,
+            "luts": 336,
+            "ffs": 352,
+            "srl16": 1,
+            "bram": 1,
+            "mult": 0,
+            "periodNs": 13.243,
+            "path": {
+              "levels": 10,
+              "lut": 8.067,
+              "carry": 0,
+              "ff": 1.748,
+              "other": 0,
+              "logic": 9.815,
+              "route": 3.423
+            },
+            "seconds": 57.2
+          }
+        },
+        "speed": {
+          "silinx": {
+            "slices": 191,
+            "luts": 319,
+            "ffs": 355,
+            "srl16": 1,
+            "bram": 1,
+            "mult": 0,
+            "estimateNs": 11.389,
+            "seconds": 304.2,
+            "periodNs": 11.213,
+            "path": {
+              "levels": 6,
+              "lut": 4.444,
+              "carry": 0,
+              "ff": 0.91,
+              "other": 2.812,
+              "logic": 8.166,
+              "route": 2.959
+            }
+          },
+          "ise": {
+            "slices": 300,
+            "luts": 395,
+            "ffs": 358,
+            "srl16": 1,
+            "bram": 1,
+            "mult": 0,
+            "periodNs": 10.575,
+            "path": {
+              "levels": 7,
+              "lut": 5.203,
+              "carry": 0,
+              "ff": 1.748,
+              "other": 0,
+              "logic": 6.951,
+              "route": 3.567
+            },
+            "seconds": 61.7
+          }
+        },
+        "fast": {
+          "silinx": {
+            "slices": 190,
+            "luts": 310,
+            "ffs": 351,
+            "srl16": 1,
+            "bram": 1,
+            "mult": 0,
+            "estimateNs": 12.053,
+            "seconds": 36.1,
+            "periodNs": 11.666,
+            "path": {
+              "levels": 8,
+              "lut": 5.985,
+              "carry": 0,
+              "ff": 0,
+              "other": 2.812,
+              "logic": 8.797,
+              "route": 2.807
+            }
+          },
+          "ise": {
+            "slices": 300,
+            "luts": 395,
+            "ffs": 358,
+            "srl16": 1,
+            "bram": 1,
+            "mult": 0,
+            "periodNs": 11.211,
+            "path": {
+              "levels": 5,
+              "lut": 4.188,
+              "carry": 0,
+              "ff": 1.096,
+              "other": 2.812,
+              "logic": 8.096,
+              "route": 3.058
+            },
+            "seconds": 62.2
+          }
+        }
       }
     },
     {
@@ -5169,9 +5053,129 @@
     {
       "name": "verilog-axis-fifo",
       "goals": {
-        "area": {},
-        "speed": {},
-        "fast": {}
+        "area": {
+          "silinx": {
+            "slices": 19,
+            "luts": 16,
+            "ffs": 32,
+            "srl16": 0,
+            "bram": 1,
+            "mult": 0,
+            "estimateNs": 7.145,
+            "seconds": 6,
+            "periodNs": 7.118,
+            "path": {
+              "levels": 3,
+              "lut": 2.167,
+              "carry": 0,
+              "ff": 0.592,
+              "other": 1.253,
+              "logic": 4.012,
+              "route": 3.097
+            }
+          },
+          "ise": {
+            "slices": 20,
+            "luts": 39,
+            "ffs": 16,
+            "srl16": 0,
+            "bram": 1,
+            "mult": 0,
+            "periodNs": 6.627,
+            "path": {
+              "levels": 3,
+              "lut": 2.222,
+              "carry": 0,
+              "ff": 0.591,
+              "other": 1.253,
+              "logic": 4.066,
+              "route": 2.561
+            },
+            "seconds": 56.2
+          }
+        },
+        "speed": {
+          "silinx": {
+            "slices": 19,
+            "luts": 16,
+            "ffs": 32,
+            "srl16": 0,
+            "bram": 1,
+            "mult": 0,
+            "estimateNs": 5.767,
+            "seconds": 59.2,
+            "periodNs": 5.389,
+            "path": {
+              "levels": 2,
+              "lut": 1.911,
+              "carry": 0,
+              "ff": 0.591,
+              "other": 1.253,
+              "logic": 3.755,
+              "route": 1.634
+            }
+          },
+          "ise": {
+            "slices": 23,
+            "luts": 39,
+            "ffs": 39,
+            "srl16": 0,
+            "bram": 1,
+            "mult": 0,
+            "periodNs": 5.48,
+            "path": {
+              "levels": 3,
+              "lut": 2.112,
+              "carry": 0,
+              "ff": 0.587,
+              "other": 1.253,
+              "logic": 3.952,
+              "route": 1.528
+            },
+            "seconds": 54.2
+          }
+        },
+        "fast": {
+          "silinx": {
+            "slices": 19,
+            "luts": 16,
+            "ffs": 32,
+            "srl16": 0,
+            "bram": 1,
+            "mult": 0,
+            "estimateNs": 7.145,
+            "seconds": 4.5,
+            "periodNs": 7.118,
+            "path": {
+              "levels": 3,
+              "lut": 2.167,
+              "carry": 0,
+              "ff": 0.592,
+              "other": 1.253,
+              "logic": 4.012,
+              "route": 3.097
+            }
+          },
+          "ise": {
+            "slices": 23,
+            "luts": 39,
+            "ffs": 39,
+            "srl16": 0,
+            "bram": 1,
+            "mult": 0,
+            "periodNs": 5.48,
+            "path": {
+              "levels": 3,
+              "lut": 2.112,
+              "carry": 0,
+              "ff": 0.587,
+              "other": 1.253,
+              "logic": 3.952,
+              "route": 1.528
+            },
+            "seconds": 53.2
+          }
+        }
       }
     },
     {
@@ -5185,17 +5189,257 @@
     {
       "name": "verilog-lfsr-crc",
       "goals": {
-        "area": {},
-        "speed": {},
-        "fast": {}
+        "area": {
+          "silinx": {
+            "slices": 53,
+            "luts": 101,
+            "ffs": 64,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 3.978,
+            "seconds": 7.5,
+            "periodNs": 4.109,
+            "path": {
+              "levels": 2,
+              "lut": 1.596,
+              "carry": 0,
+              "ff": 0.592,
+              "other": 0,
+              "logic": 2.188,
+              "route": 1.921
+            }
+          },
+          "ise": {
+            "slices": 60,
+            "luts": 120,
+            "ffs": 32,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 7.206,
+            "path": {
+              "levels": 3,
+              "lut": 2.167,
+              "carry": 0,
+              "ff": 0.591,
+              "other": 0.684,
+              "logic": 3.442,
+              "route": 3.764
+            },
+            "seconds": 87.3
+          }
+        },
+        "speed": {
+          "silinx": {
+            "slices": 53,
+            "luts": 101,
+            "ffs": 64,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 3.758,
+            "seconds": 52.7,
+            "periodNs": 3.897,
+            "path": {
+              "levels": 2,
+              "lut": 1.651,
+              "carry": 0,
+              "ff": 0.591,
+              "other": 0,
+              "logic": 2.242,
+              "route": 1.642
+            }
+          },
+          "ise": {
+            "slices": 59,
+            "luts": 117,
+            "ffs": 65,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 4.97,
+            "path": {
+              "levels": 2,
+              "lut": 1.596,
+              "carry": 0,
+              "ff": 0.587,
+              "other": 0,
+              "logic": 2.183,
+              "route": 2.783
+            },
+            "seconds": 82.8
+          }
+        },
+        "fast": {
+          "silinx": {
+            "slices": 53,
+            "luts": 101,
+            "ffs": 64,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 3.978,
+            "seconds": 6.5,
+            "periodNs": 4.109,
+            "path": {
+              "levels": 2,
+              "lut": 1.596,
+              "carry": 0,
+              "ff": 0.592,
+              "other": 0,
+              "logic": 2.188,
+              "route": 1.921
+            }
+          },
+          "ise": {
+            "slices": 59,
+            "luts": 117,
+            "ffs": 65,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 4.97,
+            "path": {
+              "levels": 2,
+              "lut": 1.596,
+              "carry": 0,
+              "ff": 0.587,
+              "other": 0,
+              "logic": 2.183,
+              "route": 2.783
+            },
+            "seconds": 82.3
+          }
+        }
       }
     },
     {
       "name": "verilog-lfsr-prbs",
       "goals": {
-        "area": {},
-        "speed": {},
-        "fast": {}
+        "area": {
+          "silinx": {
+            "slices": 16,
+            "luts": 16,
+            "ffs": 31,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 2.13,
+            "seconds": 6,
+            "periodNs": 2.174,
+            "path": {
+              "levels": 1,
+              "lut": 0.837,
+              "carry": 0,
+              "ff": 0.652,
+              "other": 0,
+              "logic": 1.489,
+              "route": 0.685
+            }
+          },
+          "ise": {
+            "slices": 19,
+            "luts": 16,
+            "ffs": 31,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 2.432,
+            "path": {
+              "levels": 1,
+              "lut": 0.892,
+              "carry": 0,
+              "ff": 0.587,
+              "other": 0,
+              "logic": 1.479,
+              "route": 0.953
+            },
+            "seconds": 72.7
+          }
+        },
+        "speed": {
+          "silinx": {
+            "slices": 16,
+            "luts": 16,
+            "ffs": 31,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 2.07,
+            "seconds": 16.6,
+            "periodNs": 2.132,
+            "path": {
+              "levels": 1,
+              "lut": 0.892,
+              "carry": 0,
+              "ff": 0.587,
+              "other": 0,
+              "logic": 1.479,
+              "route": 0.648
+            }
+          },
+          "ise": {
+            "slices": 19,
+            "luts": 16,
+            "ffs": 31,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 2.432,
+            "path": {
+              "levels": 1,
+              "lut": 0.892,
+              "carry": 0,
+              "ff": 0.587,
+              "other": 0,
+              "logic": 1.479,
+              "route": 0.953
+            },
+            "seconds": 72.7
+          }
+        },
+        "fast": {
+          "silinx": {
+            "slices": 16,
+            "luts": 16,
+            "ffs": 31,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 2.13,
+            "seconds": 5,
+            "periodNs": 2.174,
+            "path": {
+              "levels": 1,
+              "lut": 0.837,
+              "carry": 0,
+              "ff": 0.652,
+              "other": 0,
+              "logic": 1.489,
+              "route": 0.685
+            }
+          },
+          "ise": {
+            "slices": 19,
+            "luts": 16,
+            "ffs": 31,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 2.432,
+            "path": {
+              "levels": 1,
+              "lut": 0.892,
+              "carry": 0,
+              "ff": 0.587,
+              "other": 0,
+              "logic": 1.479,
+              "route": 0.953
+            },
+            "seconds": 71.8
+          }
+        }
       }
     },
     {
@@ -5257,6 +5501,683 @@
         "speed": {},
         "fast": {}
       }
+    }
+  ],
+  "missing": [
+    {
+      "design": "itc99-b21",
+      "goal": "area",
+      "side": "ise"
+    },
+    {
+      "design": "itc99-b21",
+      "goal": "speed",
+      "side": "ise"
+    },
+    {
+      "design": "itc99-b21",
+      "goal": "fast",
+      "side": "ise"
+    },
+    {
+      "design": "itc99-b22",
+      "goal": "area",
+      "side": "silinx"
+    },
+    {
+      "design": "itc99-b22",
+      "goal": "speed",
+      "side": "silinx"
+    },
+    {
+      "design": "itc99-b22",
+      "goal": "fast",
+      "side": "silinx"
+    },
+    {
+      "design": "itc99-b22",
+      "goal": "area",
+      "side": "ise"
+    },
+    {
+      "design": "itc99-b22",
+      "goal": "speed",
+      "side": "ise"
+    },
+    {
+      "design": "itc99-b22",
+      "goal": "fast",
+      "side": "ise"
+    },
+    {
+      "design": "iwls05-i2c",
+      "goal": "area",
+      "side": "silinx"
+    },
+    {
+      "design": "iwls05-i2c",
+      "goal": "speed",
+      "side": "silinx"
+    },
+    {
+      "design": "iwls05-i2c",
+      "goal": "fast",
+      "side": "silinx"
+    },
+    {
+      "design": "iwls05-i2c",
+      "goal": "area",
+      "side": "ise"
+    },
+    {
+      "design": "iwls05-i2c",
+      "goal": "speed",
+      "side": "ise"
+    },
+    {
+      "design": "iwls05-i2c",
+      "goal": "fast",
+      "side": "ise"
+    },
+    {
+      "design": "iwls05-sasc",
+      "goal": "area",
+      "side": "silinx"
+    },
+    {
+      "design": "iwls05-sasc",
+      "goal": "speed",
+      "side": "silinx"
+    },
+    {
+      "design": "iwls05-sasc",
+      "goal": "fast",
+      "side": "silinx"
+    },
+    {
+      "design": "iwls05-sasc",
+      "goal": "area",
+      "side": "ise"
+    },
+    {
+      "design": "iwls05-sasc",
+      "goal": "speed",
+      "side": "ise"
+    },
+    {
+      "design": "iwls05-sasc",
+      "goal": "fast",
+      "side": "ise"
+    },
+    {
+      "design": "iwls05-simple-spi",
+      "goal": "area",
+      "side": "silinx"
+    },
+    {
+      "design": "iwls05-simple-spi",
+      "goal": "speed",
+      "side": "silinx"
+    },
+    {
+      "design": "iwls05-simple-spi",
+      "goal": "fast",
+      "side": "silinx"
+    },
+    {
+      "design": "iwls05-simple-spi",
+      "goal": "area",
+      "side": "ise"
+    },
+    {
+      "design": "iwls05-simple-spi",
+      "goal": "speed",
+      "side": "ise"
+    },
+    {
+      "design": "iwls05-simple-spi",
+      "goal": "fast",
+      "side": "ise"
+    },
+    {
+      "design": "iwls05-spi",
+      "goal": "area",
+      "side": "silinx"
+    },
+    {
+      "design": "iwls05-spi",
+      "goal": "speed",
+      "side": "silinx"
+    },
+    {
+      "design": "iwls05-spi",
+      "goal": "fast",
+      "side": "silinx"
+    },
+    {
+      "design": "iwls05-spi",
+      "goal": "area",
+      "side": "ise"
+    },
+    {
+      "design": "iwls05-spi",
+      "goal": "speed",
+      "side": "ise"
+    },
+    {
+      "design": "iwls05-spi",
+      "goal": "fast",
+      "side": "ise"
+    },
+    {
+      "design": "iwls05-ss-pcm",
+      "goal": "area",
+      "side": "silinx"
+    },
+    {
+      "design": "iwls05-ss-pcm",
+      "goal": "speed",
+      "side": "silinx"
+    },
+    {
+      "design": "iwls05-ss-pcm",
+      "goal": "fast",
+      "side": "silinx"
+    },
+    {
+      "design": "iwls05-ss-pcm",
+      "goal": "area",
+      "side": "ise"
+    },
+    {
+      "design": "iwls05-ss-pcm",
+      "goal": "speed",
+      "side": "ise"
+    },
+    {
+      "design": "iwls05-ss-pcm",
+      "goal": "fast",
+      "side": "ise"
+    },
+    {
+      "design": "iwls05-usb-phy",
+      "goal": "area",
+      "side": "silinx"
+    },
+    {
+      "design": "iwls05-usb-phy",
+      "goal": "speed",
+      "side": "silinx"
+    },
+    {
+      "design": "iwls05-usb-phy",
+      "goal": "fast",
+      "side": "silinx"
+    },
+    {
+      "design": "iwls05-usb-phy",
+      "goal": "area",
+      "side": "ise"
+    },
+    {
+      "design": "iwls05-usb-phy",
+      "goal": "speed",
+      "side": "ise"
+    },
+    {
+      "design": "iwls05-usb-phy",
+      "goal": "fast",
+      "side": "ise"
+    },
+    {
+      "design": "light8080",
+      "goal": "area",
+      "side": "silinx"
+    },
+    {
+      "design": "light8080",
+      "goal": "speed",
+      "side": "silinx"
+    },
+    {
+      "design": "light8080",
+      "goal": "fast",
+      "side": "silinx"
+    },
+    {
+      "design": "light8080",
+      "goal": "area",
+      "side": "ise"
+    },
+    {
+      "design": "light8080",
+      "goal": "speed",
+      "side": "ise"
+    },
+    {
+      "design": "light8080",
+      "goal": "fast",
+      "side": "ise"
+    },
+    {
+      "design": "neorv32",
+      "goal": "area",
+      "side": "silinx"
+    },
+    {
+      "design": "neorv32",
+      "goal": "speed",
+      "side": "silinx"
+    },
+    {
+      "design": "neorv32",
+      "goal": "fast",
+      "side": "silinx"
+    },
+    {
+      "design": "neorv32",
+      "goal": "area",
+      "side": "ise"
+    },
+    {
+      "design": "neorv32",
+      "goal": "speed",
+      "side": "ise"
+    },
+    {
+      "design": "neorv32",
+      "goal": "fast",
+      "side": "ise"
+    },
+    {
+      "design": "secworks-siphash",
+      "goal": "area",
+      "side": "silinx"
+    },
+    {
+      "design": "secworks-siphash",
+      "goal": "speed",
+      "side": "silinx"
+    },
+    {
+      "design": "secworks-siphash",
+      "goal": "fast",
+      "side": "silinx"
+    },
+    {
+      "design": "secworks-siphash",
+      "goal": "area",
+      "side": "ise"
+    },
+    {
+      "design": "secworks-siphash",
+      "goal": "speed",
+      "side": "ise"
+    },
+    {
+      "design": "secworks-siphash",
+      "goal": "fast",
+      "side": "ise"
+    },
+    {
+      "design": "spi-fpga-master",
+      "goal": "area",
+      "side": "silinx"
+    },
+    {
+      "design": "spi-fpga-master",
+      "goal": "speed",
+      "side": "silinx"
+    },
+    {
+      "design": "spi-fpga-master",
+      "goal": "fast",
+      "side": "silinx"
+    },
+    {
+      "design": "spi-fpga-master",
+      "goal": "area",
+      "side": "ise"
+    },
+    {
+      "design": "spi-fpga-master",
+      "goal": "speed",
+      "side": "ise"
+    },
+    {
+      "design": "spi-fpga-master",
+      "goal": "fast",
+      "side": "ise"
+    },
+    {
+      "design": "spi-fpga-slave",
+      "goal": "area",
+      "side": "silinx"
+    },
+    {
+      "design": "spi-fpga-slave",
+      "goal": "speed",
+      "side": "silinx"
+    },
+    {
+      "design": "spi-fpga-slave",
+      "goal": "fast",
+      "side": "silinx"
+    },
+    {
+      "design": "spi-fpga-slave",
+      "goal": "area",
+      "side": "ise"
+    },
+    {
+      "design": "spi-fpga-slave",
+      "goal": "speed",
+      "side": "ise"
+    },
+    {
+      "design": "spi-fpga-slave",
+      "goal": "fast",
+      "side": "ise"
+    },
+    {
+      "design": "t80",
+      "goal": "area",
+      "side": "silinx"
+    },
+    {
+      "design": "t80",
+      "goal": "speed",
+      "side": "silinx"
+    },
+    {
+      "design": "t80",
+      "goal": "fast",
+      "side": "silinx"
+    },
+    {
+      "design": "t80",
+      "goal": "area",
+      "side": "ise"
+    },
+    {
+      "design": "t80",
+      "goal": "speed",
+      "side": "ise"
+    },
+    {
+      "design": "t80",
+      "goal": "fast",
+      "side": "ise"
+    },
+    {
+      "design": "uart-for-fpga",
+      "goal": "area",
+      "side": "silinx"
+    },
+    {
+      "design": "uart-for-fpga",
+      "goal": "speed",
+      "side": "silinx"
+    },
+    {
+      "design": "uart-for-fpga",
+      "goal": "fast",
+      "side": "silinx"
+    },
+    {
+      "design": "uart-for-fpga",
+      "goal": "area",
+      "side": "ise"
+    },
+    {
+      "design": "uart-for-fpga",
+      "goal": "speed",
+      "side": "ise"
+    },
+    {
+      "design": "uart-for-fpga",
+      "goal": "fast",
+      "side": "ise"
+    },
+    {
+      "design": "verilog-i2c-master",
+      "goal": "area",
+      "side": "silinx"
+    },
+    {
+      "design": "verilog-i2c-master",
+      "goal": "speed",
+      "side": "silinx"
+    },
+    {
+      "design": "verilog-i2c-master",
+      "goal": "fast",
+      "side": "silinx"
+    },
+    {
+      "design": "verilog-i2c-master",
+      "goal": "area",
+      "side": "ise"
+    },
+    {
+      "design": "verilog-i2c-master",
+      "goal": "speed",
+      "side": "ise"
+    },
+    {
+      "design": "verilog-i2c-master",
+      "goal": "fast",
+      "side": "ise"
+    },
+    {
+      "design": "verilog-uart",
+      "goal": "area",
+      "side": "silinx"
+    },
+    {
+      "design": "verilog-uart",
+      "goal": "speed",
+      "side": "silinx"
+    },
+    {
+      "design": "verilog-uart",
+      "goal": "fast",
+      "side": "silinx"
+    },
+    {
+      "design": "verilog-uart",
+      "goal": "area",
+      "side": "ise"
+    },
+    {
+      "design": "verilog-uart",
+      "goal": "speed",
+      "side": "ise"
+    },
+    {
+      "design": "verilog-uart",
+      "goal": "fast",
+      "side": "ise"
+    },
+    {
+      "design": "vtr-ch-intrinsics",
+      "goal": "area",
+      "side": "silinx"
+    },
+    {
+      "design": "vtr-ch-intrinsics",
+      "goal": "speed",
+      "side": "silinx"
+    },
+    {
+      "design": "vtr-ch-intrinsics",
+      "goal": "fast",
+      "side": "silinx"
+    },
+    {
+      "design": "vtr-ch-intrinsics",
+      "goal": "area",
+      "side": "ise"
+    },
+    {
+      "design": "vtr-ch-intrinsics",
+      "goal": "speed",
+      "side": "ise"
+    },
+    {
+      "design": "vtr-ch-intrinsics",
+      "goal": "fast",
+      "side": "ise"
+    },
+    {
+      "design": "vtr-diffeq1",
+      "goal": "area",
+      "side": "silinx"
+    },
+    {
+      "design": "vtr-diffeq1",
+      "goal": "speed",
+      "side": "silinx"
+    },
+    {
+      "design": "vtr-diffeq1",
+      "goal": "fast",
+      "side": "silinx"
+    },
+    {
+      "design": "vtr-diffeq1",
+      "goal": "area",
+      "side": "ise"
+    },
+    {
+      "design": "vtr-diffeq1",
+      "goal": "speed",
+      "side": "ise"
+    },
+    {
+      "design": "vtr-diffeq1",
+      "goal": "fast",
+      "side": "ise"
+    },
+    {
+      "design": "vtr-diffeq2",
+      "goal": "area",
+      "side": "silinx"
+    },
+    {
+      "design": "vtr-diffeq2",
+      "goal": "speed",
+      "side": "silinx"
+    },
+    {
+      "design": "vtr-diffeq2",
+      "goal": "fast",
+      "side": "silinx"
+    },
+    {
+      "design": "vtr-diffeq2",
+      "goal": "area",
+      "side": "ise"
+    },
+    {
+      "design": "vtr-diffeq2",
+      "goal": "speed",
+      "side": "ise"
+    },
+    {
+      "design": "vtr-diffeq2",
+      "goal": "fast",
+      "side": "ise"
+    },
+    {
+      "design": "vtr-mkPktMerge",
+      "goal": "area",
+      "side": "silinx"
+    },
+    {
+      "design": "vtr-mkPktMerge",
+      "goal": "speed",
+      "side": "silinx"
+    },
+    {
+      "design": "vtr-mkPktMerge",
+      "goal": "fast",
+      "side": "silinx"
+    },
+    {
+      "design": "vtr-mkPktMerge",
+      "goal": "area",
+      "side": "ise"
+    },
+    {
+      "design": "vtr-mkPktMerge",
+      "goal": "speed",
+      "side": "ise"
+    },
+    {
+      "design": "vtr-mkPktMerge",
+      "goal": "fast",
+      "side": "ise"
+    },
+    {
+      "design": "vtr-sha",
+      "goal": "area",
+      "side": "silinx"
+    },
+    {
+      "design": "vtr-sha",
+      "goal": "speed",
+      "side": "silinx"
+    },
+    {
+      "design": "vtr-sha",
+      "goal": "fast",
+      "side": "silinx"
+    },
+    {
+      "design": "vtr-sha",
+      "goal": "area",
+      "side": "ise"
+    },
+    {
+      "design": "vtr-sha",
+      "goal": "speed",
+      "side": "ise"
+    },
+    {
+      "design": "vtr-sha",
+      "goal": "fast",
+      "side": "ise"
+    },
+    {
+      "design": "vtr-stereovision3",
+      "goal": "area",
+      "side": "silinx"
+    },
+    {
+      "design": "vtr-stereovision3",
+      "goal": "speed",
+      "side": "silinx"
+    },
+    {
+      "design": "vtr-stereovision3",
+      "goal": "fast",
+      "side": "silinx"
+    },
+    {
+      "design": "vtr-stereovision3",
+      "goal": "area",
+      "side": "ise"
+    },
+    {
+      "design": "vtr-stereovision3",
+      "goal": "speed",
+      "side": "ise"
+    },
+    {
+      "design": "vtr-stereovision3",
+      "goal": "fast",
+      "side": "ise"
     }
   ]
 }

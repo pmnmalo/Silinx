@@ -7,7 +7,7 @@ crypto, benchmarks), each built by both flows for the same chip, the XC3S1200E-F
 with the same top (a design with more ports than the package has pins goes through the same I/O
 wrapper in both).
 
-Measured 2026-11-12 (Silinx 15.24.0, ISE 14.7), with
+Measured 2026-12-02 (Silinx 15.30.0, ISE 14.7), with
 `test/designs-corpus/compare-ise.mjs`. Each design is built at each of Silinx's Optimizations (Process Properties
 of *Synthesize*), and by ISE at the same goal:
 
@@ -29,18 +29,18 @@ indication, not a benchmark.
 
 Geometric means of the ratios Silinx / ISE (below 0: Silinx is smaller, faster, quicker).
 
-- **Partial:** 207 of the 402 builds are measured; the other 195 (under *Not measured yet*)
+- **Partial:** 267 of the 402 builds are measured; the other 135 (under *Not measured yet*)
   are made by the next run of the comparison, which resumes this one.
-- **Area:** 25 designs built by both. Logic LUTs −13%, flip-flops +9%, slices
-  −16%; as few LUTs or fewer on 16 of 25. Critical path −20% (20 designs timed
-  by both), as fast or faster on 15 of 20. Run time +37%.
-- **Speed:** 25 designs built by both. Logic LUTs −19%, flip-flops −6%, slices
-  −21%; as few LUTs or fewer on 17 of 25. Critical path −11% (20 designs timed
-  by both), as fast or faster on 15 of 20. Run time +222%.
-- **Fast:** 25 designs built by both. Logic LUTs −18%, flip-flops −8%, slices
-  −21%; as few LUTs or fewer on 16 of 25. Critical path +4% (20 designs timed
-  by both), as fast or faster on 7 of 20. Run time −29%.
-- **Reading the design:** XST (ISE 14.7's synthesis, from 2013) cannot read 4 of the designs (`$clog2`, VHDL-2008
+- **Area:** 36 designs built by both. Logic LUTs −11%, flip-flops +16%, slices
+  −12%; as few LUTs or fewer on 23 of 36. Critical path −15% (31 designs timed
+  by both), as fast or faster on 20 of 31. Run time −11%.
+- **Speed:** 36 designs built by both. Logic LUTs −16%, flip-flops −4%, slices
+  −18%; as few LUTs or fewer on 24 of 36. Critical path −6% (31 designs timed
+  by both), as fast or faster on 19 of 31. Run time +162%.
+- **Fast:** 36 designs built by both. Logic LUTs −14%, flip-flops −6%, slices
+  −18%; as few LUTs or fewer on 22 of 36. Critical path +8% (31 designs timed
+  by both), as fast or faster on 9 of 31. Run time −45%.
+- **Reading the design:** XST (ISE 14.7's synthesis, from 2013) cannot read 3 of the designs (`$clog2`, VHDL-2008
   and other constructs it predates, listed below); Silinx reads them.
 - These numbers are tracked to improve the Silinx toolchain (the GitHub
   [issues](https://github.com/pmnmalo/Silinx/issues) labelled *synthesis* and *place & route*).
@@ -65,7 +65,7 @@ Geometric means of the ratios Silinx / ISE (below 0: Silinx is smaller, faster, 
 | epfl-router | 63 | 89 | 0.71 | 64 | 62 | 32 | 66 | 0.48 | 0 / 0 | 0 / 0 | 0 / 0 |
 | epfl-sin | 2001 | 1855 | 1.08 | 0 | – | 1001 | 928 | 1.08 | 0 / 0 | 0 / 0 | 0 / 0 |
 | epfl-voter | 2323 | 3564 | 0.65 | 1003 | 1001 | 1162 | 2191 | 0.53 | 0 / 0 | 0 / 0 | 0 / 0 |
-| femtorv32-quark | 675 | – | – | 224 | – | 394 | – | – | 0 / – | 2 / – | 0 / – |
+| femtorv32-quark | 672 | 693 | 0.97 | 224 | 219 | 416 | 405 | 1.03 | 0 / 0 | 2 / 2 | 0 / 0 |
 | fpu-adder | 481 | 699 | 0.69 | 389 | 387 | 331 | 445 | 0.74 | 0 / 0 | 0 / 0 | 0 / 0 |
 | fpu-multiplier | 379 | 540 | 0.70 | 404 | 402 | 227 | 397 | 0.57 | 0 / 0 | 0 / 0 | 4 / 4 |
 | itc99-b01 | 9 | 12 | 0.75 | 5 | 8 | 5 | 6 | 0.83 | 0 / 0 | 0 / 0 | 0 / 0 |
@@ -86,6 +86,16 @@ Geometric means of the ratios Silinx / ISE (below 0: Silinx is smaller, faster, 
 | itc99-b17 | 5792 | – | – | 1516 | – | 3787 | – | – | 0 / – | 0 / – | 0 / – |
 | itc99-b20 | 2139 | – | – | 492 | – | 1309 | – | – | 0 / – | 0 / – | 2 / – |
 | itc99-b21 | 2114 | – | – | 492 | – | 1361 | – | – | 0 / – | 0 / – | 2 / – |
+| nandland-spi-verilog | 42 | 40 | 1.05 | 37 | 18 | 30 | 20 | 1.50 | 0 / 0 | 0 / 0 | 0 / 0 |
+| nandland-spi-vhdl | 42 | 42 | 1.00 | 37 | 18 | 30 | 21 | 1.43 | 0 / 0 | 0 / 0 | 0 / 0 |
+| picorv32 | 1256 | 1402 | 0.90 | 767 | 665 | 702 | 856 | 0.82 | 0 / 0 | 2 / 1 | 0 / 0 |
+| secworks-aes | 9021 | 5238 | 1.72 | 2996 | 2989 | 4517 | 3742 | 1.21 | 0 / 0 | 0 / 0 | 0 / 0 |
+| secworks-sha1 | 1968 | 1738 | 1.13 | 1527 | 1525 | 1016 | 1229 | 0.83 | 0 / 0 | 0 / 0 | 0 / 0 |
+| secworks-sha256 | 2670 | 2434 | 1.10 | 1808 | 1806 | 1339 | 1610 | 0.83 | 0 / 0 | 0 / 0 | 0 / 0 |
+| serv | 305 | 336 | 0.91 | 351 | 352 | 189 | 266 | 0.71 | 1 / 1 | 1 / 1 | 0 / 0 |
+| verilog-axis-fifo | 16 | 39 | 0.41 | 32 | 16 | 19 | 20 | 0.95 | 0 / 0 | 1 / 1 | 0 / 0 |
+| verilog-lfsr-crc | 101 | 120 | 0.84 | 64 | 32 | 53 | 60 | 0.88 | 0 / 0 | 0 / 0 | 0 / 0 |
+| verilog-lfsr-prbs | 16 | 16 | 1.00 | 31 | 31 | 16 | 19 | 0.84 | 0 / 0 | 0 / 0 | 0 / 0 |
 
 ### Speed and run time
 
@@ -100,7 +110,7 @@ Geometric means of the ratios Silinx / ISE (below 0: Silinx is smaller, faster, 
 | epfl-priority | 43.50 | 23.68 | 1.84 | 44.49 | 116 | 67 |
 | epfl-router | 10.15 | 11.34 | 0.89 | 10.72 | 55 | 52 |
 | epfl-voter | 27.04 | 32.46 | 0.83 | 27.74 | 993 | 567 |
-| femtorv32-quark | 15.39 | – | – | 16.01 | 395 | – |
+| femtorv32-quark | 17.54 | 15.82 | 1.11 | 18.21 | 95 | 164 |
 | fpu-adder | 10.68 | 12.36 | 0.86 | 11.14 | 209 | 158 |
 | fpu-multiplier | 14.00 | 14.05 | 1.00 | 13.96 | 240 | 68 |
 | itc99-b01 | 2.62 | 4.77 | 0.55 | 2.53 | 32 | 46 |
@@ -121,10 +131,20 @@ Geometric means of the ratios Silinx / ISE (below 0: Silinx is smaller, faster, 
 | itc99-b17 | 21.59 | – | – | 22.58 | 2066 | – |
 | itc99-b20 | 39.97 | – | – | 40.10 | 1723 | – |
 | itc99-b21 | 37.20 | – | – | 37.42 | 1748 | – |
+| nandland-spi-verilog | 5.51 | 6.13 | 0.90 | 5.54 | 6 | 57 |
+| nandland-spi-vhdl | 5.31 | 6.58 | 0.81 | 5.50 | 6 | 56 |
+| picorv32 | 12.55 | 11.25 | 1.12 | 12.37 | 124 | 381 |
+| secworks-aes | 29.45 | 24.15 | 1.22 | 29.41 | 519 | 286 |
+| secworks-sha1 | 18.77 | 17.98 | 1.04 | 18.45 | 350 | 246 |
+| secworks-sha256 | 23.08 | 21.89 | 1.05 | 23.54 | 523 | 216 |
+| serv | 13.01 | 13.24 | 0.98 | 13.38 | 43 | 57 |
+| verilog-axis-fifo | 7.12 | 6.63 | 1.07 | 7.14 | 6 | 56 |
+| verilog-lfsr-crc | 4.11 | 7.21 | 0.57 | 3.98 | 8 | 87 |
+| verilog-lfsr-prbs | 2.17 | 2.43 | 0.89 | 2.13 | 6 | 73 |
 
 ### The critical paths: logic and routing
 
-5 designs slower than ISE; against ISE's critical paths, on average, logic +2.48 ns, routing +3.67 ns.
+11 designs slower than ISE; against ISE's critical paths, on average, logic +1.31 ns, routing +2.46 ns.
 
 | design | levels Silinx | levels ISE | logic Silinx | logic ISE | LUT Silinx | LUT ISE | carry Silinx | carry ISE | route Silinx | route ISE |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -137,7 +157,7 @@ Geometric means of the ratios Silinx / ISE (below 0: Silinx is smaller, faster, 
 | epfl-priority | 45 | 21 | 34.39 | 18.18 | 33.74 | 16.61 | 0.00 | 0.00 | 9.11 | 5.47 |
 | epfl-router | 9 | 8 | 7.56 | 7.86 | 6.91 | 6.30 | 0.00 | 0.00 | 2.59 | 3.45 |
 | epfl-voter | 17 | 25 | 13.30 | 20.57 | 12.71 | 19.07 | 0.00 | 0.00 | 13.74 | 11.89 |
-| femtorv32-quark | 9 | – | 9.63 | – | 3.74 | – | 2.14 | – | 5.75 | – |
+| femtorv32-quark | 12 | 23 | 11.85 | 10.40 | 6.04 | 6.12 | 2.44 | 3.68 | 5.60 | 5.43 |
 | fpu-adder | 6 | 29 | 5.71 | 8.34 | 2.93 | 1.60 | 1.64 | 6.15 | 4.97 | 4.02 |
 | fpu-multiplier | 17 | 15 | 11.21 | 10.93 | 0.00 | 0.00 | 5.75 | 5.47 | 2.79 | 3.09 |
 | itc99-b01 | 1 | 2 | 1.88 | 3.19 | 1.28 | 1.91 | 0.00 | 0.00 | 0.74 | 1.58 |
@@ -158,6 +178,16 @@ Geometric means of the ratios Silinx / ISE (below 0: Silinx is smaller, faster, 
 | itc99-b17 | 12 | – | 9.32 | – | 7.28 | – | 1.45 | – | 12.16 | – |
 | itc99-b20 | 19 | – | 19.72 | – | 9.72 | – | 3.05 | – | 20.21 | – |
 | itc99-b21 | 33 | – | 20.26 | – | 11.78 | – | 5.20 | – | 16.93 | – |
+| nandland-spi-verilog | 4 | 3 | 4.28 | 3.35 | 1.60 | 2.15 | 2.03 | 0.00 | 1.24 | 2.68 |
+| nandland-spi-vhdl | 4 | 3 | 4.20 | 3.30 | 1.60 | 2.11 | 2.01 | 0.00 | 1.11 | 3.18 |
+| picorv32 | 13 | 7 | 7.44 | 5.40 | 3.74 | 1.52 | 2.20 | 1.52 | 5.10 | 5.85 |
+| secworks-aes | 11 | 12 | 9.03 | 8.87 | 8.07 | 7.14 | 0.00 | 0.00 | 20.40 | 15.28 |
+| secworks-sha1 | 14 | 19 | 9.27 | 11.71 | 5.91 | 5.47 | 2.40 | 4.84 | 9.49 | 6.26 |
+| secworks-sha256 | 17 | 22 | 14.01 | 13.21 | 7.61 | 4.52 | 5.80 | 8.09 | 9.08 | 8.68 |
+| serv | 8 | 10 | 9.74 | 9.81 | 6.02 | 8.07 | 0.00 | 0.00 | 3.20 | 3.42 |
+| verilog-axis-fifo | 3 | 3 | 4.01 | 4.07 | 2.17 | 2.22 | 0.00 | 0.00 | 3.10 | 2.56 |
+| verilog-lfsr-crc | 2 | 3 | 2.19 | 3.44 | 1.60 | 2.17 | 0.00 | 0.00 | 1.92 | 3.76 |
+| verilog-lfsr-prbs | 1 | 1 | 1.49 | 1.48 | 0.84 | 0.89 | 0.00 | 0.00 | 0.69 | 0.95 |
 
 ## Speed: Silinx at Optimization Speed against ISE at XST's `-opt_mode Speed -opt_level 2`
 
@@ -179,7 +209,7 @@ Geometric means of the ratios Silinx / ISE (below 0: Silinx is smaller, faster, 
 | epfl-router | 55 | 125 | 0.44 | 64 | 64 | 39 | 87 | 0.45 | 0 / 0 | 0 / 0 | 0 / 0 |
 | epfl-sin | 2128 | 1855 | 1.15 | 0 | – | 1064 | 928 | 1.15 | 0 / 0 | 0 / 0 | 0 / 0 |
 | epfl-voter | 2323 | 4170 | 0.56 | 1003 | 1003 | 1162 | 2526 | 0.46 | 0 / 0 | 0 / 0 | 0 / 0 |
-| femtorv32-quark | 675 | – | – | 224 | – | 394 | – | – | 0 / – | 2 / – | 0 / – |
+| femtorv32-quark | 672 | 732 | 0.92 | 224 | 222 | 416 | 431 | 0.97 | 0 / 0 | 2 / 2 | 0 / 0 |
 | fpu-adder | 481 | 699 | 0.69 | 389 | 389 | 331 | 447 | 0.74 | 0 / 0 | 0 / 0 | 0 / 0 |
 | fpu-multiplier | 379 | 539 | 0.70 | 404 | 406 | 227 | 398 | 0.57 | 0 / 0 | 0 / 0 | 4 / 4 |
 | itc99-b01 | 9 | 12 | 0.75 | 5 | 10 | 5 | 6 | 0.83 | 0 / 0 | 0 / 0 | 0 / 0 |
@@ -200,6 +230,16 @@ Geometric means of the ratios Silinx / ISE (below 0: Silinx is smaller, faster, 
 | itc99-b17 | – | – | – | – | – | – | – | – | – / – | – / – | – / – |
 | itc99-b20 | 2012 | – | – | 492 | – | 1325 | – | – | 0 / – | 0 / – | 2 / – |
 | itc99-b21 | 2114 | – | – | 492 | – | 1361 | – | – | 0 / – | 0 / – | 2 / – |
+| nandland-spi-verilog | 42 | 41 | 1.02 | 37 | 37 | 30 | 29 | 1.03 | 0 / 0 | 0 / 0 | 0 / 0 |
+| nandland-spi-vhdl | 42 | 44 | 0.95 | 37 | 37 | 30 | 28 | 1.07 | 0 / 0 | 0 / 0 | 0 / 0 |
+| picorv32 | 1256 | 1419 | 0.89 | 767 | 669 | 702 | 874 | 0.80 | 0 / 0 | 2 / 1 | 0 / 0 |
+| secworks-aes | 9021 | 5808 | 1.55 | 2996 | 2996 | 4517 | 4053 | 1.11 | 0 / 0 | 0 / 0 | 0 / 0 |
+| secworks-sha1 | 1968 | 1888 | 1.04 | 1527 | 1528 | 1016 | 1298 | 0.78 | 0 / 0 | 0 / 0 | 0 / 0 |
+| secworks-sha256 | 2670 | 2561 | 1.04 | 1808 | 1808 | 1339 | 1668 | 0.80 | 0 / 0 | 0 / 0 | 0 / 0 |
+| serv | 319 | 395 | 0.81 | 355 | 358 | 191 | 300 | 0.64 | 1 / 1 | 1 / 1 | 0 / 0 |
+| verilog-axis-fifo | 16 | 39 | 0.41 | 32 | 39 | 19 | 23 | 0.83 | 0 / 0 | 1 / 1 | 0 / 0 |
+| verilog-lfsr-crc | 101 | 117 | 0.86 | 64 | 65 | 53 | 59 | 0.90 | 0 / 0 | 0 / 0 | 0 / 0 |
+| verilog-lfsr-prbs | 16 | 16 | 1.00 | 31 | 31 | 16 | 19 | 0.84 | 0 / 0 | 0 / 0 | 0 / 0 |
 
 ### Speed and run time
 
@@ -214,7 +254,7 @@ Geometric means of the ratios Silinx / ISE (below 0: Silinx is smaller, faster, 
 | epfl-priority | 8.88 | 21.38 | 0.42 | 9.07 | 543 | 62 |
 | epfl-router | 6.53 | 9.36 | 0.70 | 6.66 | 609 | 53 |
 | epfl-voter | 25.70 | 29.50 | 0.87 | 26.49 | 1457 | 565 |
-| femtorv32-quark | 15.08 | – | – | 15.62 | 2532 | – |
+| femtorv32-quark | 17.47 | 13.89 | 1.26 | 17.71 | 681 | 183 |
 | fpu-adder | 10.68 | 11.95 | 0.89 | 11.14 | 1375 | 200 |
 | fpu-multiplier | 13.90 | 14.01 | 0.99 | 13.96 | 1591 | 65 |
 | itc99-b01 | 2.58 | 3.80 | 0.68 | 2.46 | 47 | 46 |
@@ -234,10 +274,20 @@ Geometric means of the ratios Silinx / ISE (below 0: Silinx is smaller, faster, 
 | itc99-b15 | 19.44 | – | – | 19.80 | 1579 | – |
 | itc99-b20 | 34.69 | – | – | 36.22 | 5585 | – |
 | itc99-b21 | 36.07 | – | – | 36.94 | 6612 | – |
+| nandland-spi-verilog | 5.32 | 4.77 | 1.11 | 5.43 | 28 | 50 |
+| nandland-spi-vhdl | 5.33 | 4.88 | 1.09 | 5.45 | 27 | 49 |
+| picorv32 | 11.12 | 10.47 | 1.06 | 10.85 | 514 | 205 |
+| secworks-aes | 29.45 | 20.84 | 1.41 | 29.41 | 892 | 344 |
+| secworks-sha1 | 16.63 | 17.35 | 0.96 | 17.02 | 1603 | 253 |
+| secworks-sha256 | 22.23 | 20.90 | 1.06 | 22.75 | 1480 | 235 |
+| serv | 11.21 | 10.57 | 1.06 | 11.39 | 304 | 62 |
+| verilog-axis-fifo | 5.39 | 5.48 | 0.98 | 5.77 | 59 | 54 |
+| verilog-lfsr-crc | 3.90 | 4.97 | 0.78 | 3.76 | 53 | 83 |
+| verilog-lfsr-prbs | 2.13 | 2.43 | 0.88 | 2.07 | 17 | 73 |
 
 ### The critical paths: logic and routing
 
-5 designs slower than ISE; against ISE's critical paths, on average, logic +0.19 ns, routing +0.80 ns.
+12 designs slower than ISE; against ISE's critical paths, on average, logic +1.10 ns, routing +0.62 ns.
 
 | design | levels Silinx | levels ISE | logic Silinx | logic ISE | LUT Silinx | LUT ISE | carry Silinx | carry ISE | route Silinx | route ISE |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -250,7 +300,7 @@ Geometric means of the ratios Silinx / ISE (below 0: Silinx is smaller, faster, 
 | epfl-priority | 7 | 18 | 5.86 | 14.61 | 4.66 | 13.11 | 0.00 | 0.00 | 2.94 | 6.75 |
 | epfl-router | 5 | 6 | 4.47 | 6.34 | 3.82 | 4.78 | 0.00 | 0.00 | 2.06 | 3.01 |
 | epfl-voter | 17 | 20 | 13.08 | 17.14 | 12.43 | 14.77 | 0.00 | 0.00 | 12.61 | 12.37 |
-| femtorv32-quark | 12 | – | 9.91 | – | 3.63 | – | 2.53 | – | 5.09 | – |
+| femtorv32-quark | 9 | 21 | 11.55 | 9.45 | 6.04 | 3.06 | 0.00 | 3.58 | 5.84 | 4.35 |
 | fpu-adder | 6 | 27 | 5.71 | 8.38 | 2.93 | 1.65 | 1.64 | 6.08 | 4.97 | 3.57 |
 | fpu-multiplier | 17 | 17 | 11.21 | 10.83 | 0.00 | 0.00 | 5.75 | 5.30 | 2.69 | 3.15 |
 | itc99-b01 | 1 | 3 | 1.88 | 2.90 | 1.28 | 2.25 | 0.00 | 0.00 | 0.70 | 0.91 |
@@ -270,6 +320,16 @@ Geometric means of the ratios Silinx / ISE (below 0: Silinx is smaller, faster, 
 | itc99-b15 | 12 | – | 9.98 | – | 8.10 | – | 0.00 | – | 9.46 | – |
 | itc99-b20 | 29 | – | 19.30 | – | 10.94 | – | 4.84 | – | 15.39 | – |
 | itc99-b21 | 33 | – | 21.00 | – | 12.04 | – | 5.20 | – | 15.07 | – |
+| nandland-spi-verilog | 4 | 2 | 4.29 | 2.66 | 1.60 | 1.52 | 2.04 | 0.00 | 1.01 | 2.11 |
+| nandland-spi-vhdl | 4 | 2 | 4.20 | 2.60 | 1.60 | 1.46 | 2.01 | 0.00 | 1.12 | 2.27 |
+| picorv32 | 11 | 6 | 7.10 | 5.12 | 3.63 | 4.47 | 1.97 | 0.00 | 4.01 | 5.35 |
+| secworks-aes | 11 | 8 | 9.03 | 6.61 | 8.07 | 4.93 | 0.00 | 0.00 | 20.40 | 14.24 |
+| secworks-sha1 | 15 | 18 | 8.82 | 9.95 | 5.96 | 5.23 | 1.91 | 4.13 | 7.80 | 7.39 |
+| secworks-sha256 | 17 | 16 | 13.90 | 12.53 | 7.67 | 3.71 | 4.35 | 8.23 | 8.33 | 8.37 |
+| serv | 6 | 7 | 8.17 | 6.95 | 4.44 | 5.20 | 0.00 | 0.00 | 2.96 | 3.57 |
+| verilog-axis-fifo | 2 | 3 | 3.75 | 3.95 | 1.91 | 2.11 | 0.00 | 0.00 | 1.63 | 1.53 |
+| verilog-lfsr-crc | 2 | 2 | 2.24 | 2.18 | 1.65 | 1.60 | 0.00 | 0.00 | 1.64 | 2.78 |
+| verilog-lfsr-prbs | 1 | 1 | 1.48 | 1.48 | 0.89 | 0.89 | 0.00 | 0.00 | 0.65 | 0.95 |
 
 ## Fast: Silinx at Optimization Fast against ISE at XST's `-opt_mode Speed -opt_level 1`
 
@@ -291,7 +351,7 @@ Geometric means of the ratios Silinx / ISE (below 0: Silinx is smaller, faster, 
 | epfl-router | 63 | 125 | 0.50 | 64 | 64 | 32 | 87 | 0.37 | 0 / 0 | 0 / 0 | 0 / 0 |
 | epfl-sin | 2001 | 1855 | 1.08 | 0 | – | 1001 | 928 | 1.08 | 0 / 0 | 0 / 0 | 0 / 0 |
 | epfl-voter | 2353 | 4170 | 0.56 | 1003 | 1003 | 1177 | 2526 | 0.47 | 0 / 0 | 0 / 0 | 0 / 0 |
-| femtorv32-quark | 710 | – | – | 224 | – | 419 | – | – | 0 / – | 2 / – | 0 / – |
+| femtorv32-quark | 756 | 732 | 1.03 | 224 | 222 | 411 | 431 | 0.95 | 0 / 0 | 2 / 2 | 0 / 0 |
 | fpu-adder | 483 | 699 | 0.69 | 389 | 389 | 332 | 446 | 0.74 | 0 / 0 | 0 / 0 | 0 / 0 |
 | fpu-multiplier | 406 | 539 | 0.75 | 404 | 406 | 240 | 397 | 0.60 | 0 / 0 | 0 / 0 | 4 / 4 |
 | itc99-b01 | 13 | 12 | 1.08 | 5 | 10 | 7 | 6 | 1.17 | 0 / 0 | 0 / 0 | 0 / 0 |
@@ -312,6 +372,16 @@ Geometric means of the ratios Silinx / ISE (below 0: Silinx is smaller, faster, 
 | itc99-b17 | 6408 | – | – | 1464 | – | 4076 | – | – | 0 / – | 0 / – | 0 / – |
 | itc99-b20 | 2139 | – | – | 492 | – | 1309 | – | – | 0 / – | 0 / – | 2 / – |
 | itc99-b21 | 2207 | – | – | 492 | – | 1363 | – | – | 0 / – | 0 / – | 2 / – |
+| nandland-spi-verilog | 44 | 41 | 1.07 | 37 | 37 | 31 | 29 | 1.07 | 0 / 0 | 0 / 0 | 0 / 0 |
+| nandland-spi-vhdl | 44 | 44 | 1.00 | 37 | 37 | 31 | 28 | 1.11 | 0 / 0 | 0 / 0 | 0 / 0 |
+| picorv32 | 1256 | 1419 | 0.89 | 767 | 669 | 702 | 875 | 0.80 | 0 / 0 | 2 / 1 | 0 / 0 |
+| secworks-aes | 9021 | 5808 | 1.55 | 2996 | 2996 | 4517 | 4053 | 1.11 | 0 / 0 | 0 / 0 | 0 / 0 |
+| secworks-sha1 | 2074 | 1883 | 1.10 | 1528 | 1529 | 1045 | 1296 | 0.81 | 0 / 0 | 0 / 0 | 0 / 0 |
+| secworks-sha256 | 2924 | 2562 | 1.14 | 1809 | 1808 | 1465 | 1668 | 0.88 | 0 / 0 | 0 / 0 | 0 / 0 |
+| serv | 310 | 395 | 0.78 | 351 | 358 | 190 | 300 | 0.63 | 1 / 1 | 1 / 1 | 0 / 0 |
+| verilog-axis-fifo | 16 | 39 | 0.41 | 32 | 39 | 19 | 23 | 0.83 | 0 / 0 | 1 / 1 | 0 / 0 |
+| verilog-lfsr-crc | 101 | 117 | 0.86 | 64 | 65 | 53 | 59 | 0.90 | 0 / 0 | 0 / 0 | 0 / 0 |
+| verilog-lfsr-prbs | 16 | 16 | 1.00 | 31 | 31 | 16 | 19 | 0.84 | 0 / 0 | 0 / 0 | 0 / 0 |
 
 ### Speed and run time
 
@@ -326,7 +396,7 @@ Geometric means of the ratios Silinx / ISE (below 0: Silinx is smaller, faster, 
 | epfl-priority | 9.41 | 20.83 | 0.45 | 9.73 | 108 | 67 |
 | epfl-router | 10.15 | 9.36 | 1.08 | 10.72 | 28 | 53 |
 | epfl-voter | 26.73 | 29.59 | 0.90 | 27.68 | 392 | 456 |
-| femtorv32-quark | 19.25 | – | – | 20.10 | 398 | – |
+| femtorv32-quark | 17.67 | 13.20 | 1.34 | 17.25 | 126 | 196 |
 | fpu-adder | 10.79 | 12.07 | 0.89 | 10.71 | 144 | 103 |
 | fpu-multiplier | 14.02 | 14.61 | 0.96 | 14.54 | 202 | 61 |
 | itc99-b01 | 2.99 | 3.80 | 0.79 | 2.92 | 9 | 45 |
@@ -347,10 +417,20 @@ Geometric means of the ratios Silinx / ISE (below 0: Silinx is smaller, faster, 
 | itc99-b17 | 25.80 | – | – | 26.33 | 2584 | – |
 | itc99-b20 | 39.97 | – | – | 40.10 | 1654 | – |
 | itc99-b21 | 36.76 | – | – | 38.27 | 1658 | – |
+| nandland-spi-verilog | 5.57 | 4.77 | 1.17 | 5.63 | 4 | 49 |
+| nandland-spi-vhdl | 5.53 | 4.88 | 1.13 | 5.68 | 5 | 52 |
+| picorv32 | 12.55 | 9.91 | 1.27 | 12.37 | 138 | 345 |
+| secworks-aes | 29.45 | 20.91 | 1.41 | 29.41 | 390 | 308 |
+| secworks-sha1 | 19.54 | 15.58 | 1.25 | 19.98 | 448 | 272 |
+| secworks-sha256 | 24.68 | 20.80 | 1.19 | 25.46 | 355 | 246 |
+| serv | 11.67 | 11.21 | 1.04 | 12.05 | 36 | 62 |
+| verilog-axis-fifo | 7.12 | 5.48 | 1.30 | 7.14 | 5 | 53 |
+| verilog-lfsr-crc | 4.11 | 4.97 | 0.83 | 3.98 | 7 | 82 |
+| verilog-lfsr-prbs | 2.17 | 2.43 | 0.89 | 2.13 | 5 | 72 |
 
 ### The critical paths: logic and routing
 
-13 designs slower than ISE; against ISE's critical paths, on average, logic +4.53 ns, routing +2.50 ns.
+22 designs slower than ISE; against ISE's critical paths, on average, logic +3.18 ns, routing +2.21 ns.
 
 | design | levels Silinx | levels ISE | logic Silinx | logic ISE | LUT Silinx | LUT ISE | carry Silinx | carry ISE | route Silinx | route ISE |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -363,7 +443,7 @@ Geometric means of the ratios Silinx / ISE (below 0: Silinx is smaller, faster, 
 | epfl-priority | 6 | 18 | 5.95 | 14.67 | 5.36 | 13.17 | 0.00 | 0.00 | 3.45 | 6.15 |
 | epfl-router | 9 | 6 | 7.56 | 6.34 | 6.91 | 4.78 | 0.00 | 0.00 | 2.59 | 3.01 |
 | epfl-voter | 18 | 21 | 14.17 | 17.20 | 13.52 | 14.09 | 0.00 | 0.00 | 12.55 | 12.39 |
-| femtorv32-quark | 26 | – | 12.71 | – | 7.85 | – | 3.70 | – | 6.52 | – |
+| femtorv32-quark | 7 | 9 | 9.05 | 9.59 | 4.28 | 4.63 | 0.00 | 2.15 | 8.61 | 3.60 |
 | fpu-adder | 7 | 30 | 5.97 | 8.62 | 2.93 | 1.65 | 1.54 | 6.31 | 4.82 | 3.43 |
 | fpu-multiplier | 17 | 16 | 10.73 | 11.15 | 0.00 | 0.00 | 5.27 | 5.62 | 3.29 | 3.46 |
 | itc99-b01 | 2 | 3 | 2.24 | 2.90 | 1.65 | 2.25 | 0.00 | 0.00 | 0.74 | 0.91 |
@@ -384,10 +464,19 @@ Geometric means of the ratios Silinx / ISE (below 0: Silinx is smaller, faster, 
 | itc99-b17 | 14 | – | 11.25 | – | 8.72 | – | 1.38 | – | 14.55 | – |
 | itc99-b20 | 19 | – | 19.72 | – | 9.72 | – | 3.05 | – | 20.21 | – |
 | itc99-b21 | 26 | – | 19.78 | – | 12.35 | – | 4.00 | – | 16.98 | – |
+| nandland-spi-verilog | 4 | 2 | 4.29 | 2.66 | 1.60 | 1.52 | 2.04 | 0.00 | 1.25 | 2.11 |
+| nandland-spi-vhdl | 4 | 2 | 4.20 | 2.60 | 1.60 | 1.46 | 2.01 | 0.00 | 1.33 | 2.27 |
+| picorv32 | 13 | 4 | 7.44 | 4.64 | 3.74 | 2.41 | 2.20 | 0.00 | 5.10 | 5.26 |
+| secworks-aes | 11 | 9 | 9.03 | 6.46 | 8.07 | 4.10 | 0.00 | 0.00 | 20.40 | 14.40 |
+| secworks-sha1 | 18 | 15 | 9.55 | 9.22 | 5.99 | 3.93 | 2.98 | 4.70 | 9.99 | 6.30 |
+| secworks-sha256 | 22 | 22 | 15.06 | 13.15 | 8.37 | 3.76 | 4.81 | 8.80 | 9.62 | 7.65 |
+| serv | 8 | 5 | 8.80 | 8.10 | 5.99 | 4.19 | 0.00 | 0.00 | 2.81 | 3.06 |
+| verilog-axis-fifo | 3 | 3 | 4.01 | 3.95 | 2.17 | 2.11 | 0.00 | 0.00 | 3.10 | 1.53 |
+| verilog-lfsr-crc | 2 | 2 | 2.19 | 2.18 | 1.60 | 1.60 | 0.00 | 0.00 | 1.92 | 2.78 |
+| verilog-lfsr-prbs | 1 | 1 | 1.49 | 1.48 | 0.84 | 0.89 | 0.00 | 0.00 | 0.69 | 0.95 |
 
 ## Not built by one of the flows
 
-- femtorv32-quark: XST cannot read it (`ERROR:HDLCompilers:28 - "src/src/femtorv32_quark.v" line 63 'instr' has not been declared`); Silinx reads it.
 - itc99-b04, ISE at Area, Speed, Fast: `ERROR:ConstraintSystem:59 - Constraint <NET "data_in<8>" LOC = "C7" ;>`
 - itc99-b07, ISE at Area, Speed, Fast: `ERROR:ConstraintSystem:59 - Constraint <NET "punti_retta<8>" LOC = "B6" ;>`
 - itc99-b11, ISE at Area, Speed, Fast: `ERROR:ConstraintSystem:59 - Constraint <NET "x_in<6>" LOC = "D6" ;>`
@@ -411,23 +500,13 @@ The builds this run did not reach before its deadline, made by the next run:
 - iwls05-ss-pcm (Silinx at Area, Speed, Fast; ISE at Area, Speed, Fast)
 - iwls05-usb-phy (Silinx at Area, Speed, Fast; ISE at Area, Speed, Fast)
 - light8080 (Silinx at Area, Speed, Fast; ISE at Area, Speed, Fast)
-- nandland-spi-verilog (Silinx at Area, Speed, Fast; ISE at Area, Speed, Fast)
-- nandland-spi-vhdl (Silinx at Area, Speed, Fast; ISE at Area, Speed, Fast)
 - neorv32 (Silinx at Area, Speed, Fast; ISE at Area, Speed, Fast)
-- picorv32 (Silinx at Area, Speed, Fast; ISE at Area, Speed, Fast)
-- secworks-aes (Silinx at Area, Speed, Fast; ISE at Area, Speed, Fast)
-- secworks-sha1 (Silinx at Area, Speed, Fast; ISE at Area, Speed, Fast)
-- secworks-sha256 (Silinx at Area, Speed, Fast; ISE at Area, Speed, Fast)
 - secworks-siphash (Silinx at Area, Speed, Fast; ISE at Area, Speed, Fast)
-- serv (Silinx at Area, Speed, Fast; ISE at Area, Speed, Fast)
 - spi-fpga-master (Silinx at Area, Speed, Fast; ISE at Area, Speed, Fast)
 - spi-fpga-slave (Silinx at Area, Speed, Fast; ISE at Area, Speed, Fast)
 - t80 (Silinx at Area, Speed, Fast; ISE at Area, Speed, Fast)
 - uart-for-fpga (Silinx at Area, Speed, Fast; ISE at Area, Speed, Fast)
-- verilog-axis-fifo (Silinx at Area, Speed, Fast; ISE at Area, Speed, Fast)
 - verilog-i2c-master (Silinx at Area, Speed, Fast; ISE at Area, Speed, Fast)
-- verilog-lfsr-crc (Silinx at Area, Speed, Fast; ISE at Area, Speed, Fast)
-- verilog-lfsr-prbs (Silinx at Area, Speed, Fast; ISE at Area, Speed, Fast)
 - verilog-uart (Silinx at Area, Speed, Fast; ISE at Area, Speed, Fast)
 - vtr-ch-intrinsics (Silinx at Area, Speed, Fast; ISE at Area, Speed, Fast)
 - vtr-diffeq1 (Silinx at Area, Speed, Fast; ISE at Area, Speed, Fast)
