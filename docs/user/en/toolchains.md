@@ -119,6 +119,12 @@ its Feather headers' 20 pins (a breadboard): LD0, LD1, SW0..SW3, BTN0, BTN1, the
 (led<2..7>, btn<2..3>, sw<4..7>, and the UART: its USB goes to the FPGA) are warned; vga on the **GsD OrangeCrab + VGA**.
 *Configure Target Device* writes the `.bit` into its SPI flash through its DFU bootloader (hold its button while plugging it in):
 the local server's openFPGALoader -b orangecrab, or the browser over WebUSB (DFU).
+
+It takes **the Colorlight i5** too (#6640: the i5 v7.0 module, an LFE5U-25F in CABGA381, in its usual extension board), the
+same flow; its pins from LiteX's board file. The examples run on it with their LEDs on its extension board's Pmod P5 and
+their display, switches, buttons and VGA on its other Pmods (P2..P6), each pin said in the constraints; the module's own LED
+D2 (active low) is left to your designs. It is loaded into the FPGA by *Configure Target Device* on the local server
+(openFPGALoader -b colorlight-i5, over the extension board's DAPLink), not from the browser.
 It takes **the STEP-MXO2 V1.1** (Lattice MachXO2, LCMXO2-1200HC in csBGA132) and **the MachXO3LF Starter Kit-lf / l** (Lattice
 MachXO3, LCMXO3LF-6900C or, on the MachXO3L kit, LCMXO3L-6900C in caBGA256) too: Yosys's `synth_lattice`, nextpnr-machxo2 and
 ecppack (Project Trellis), to `build/<top>.bit`, their pins written as an LPF (#6184). The examples run on them with their LEDs,

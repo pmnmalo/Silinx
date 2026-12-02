@@ -2,7 +2,9 @@
 // header; vga on the ULX3S with its VGA on the header, ulx3s-vga; the OrangeCrab's, #6639, on its Feather headers, vga on the
 // orangecrab-vga), built by the Silinx toolchain to its .bit through nextpnr-ecp5 and ecppack, the board's clock met; the
 // ports the board has no pin for warned, by Silinx and by nextpnr (the ULX3S: isqrt's and micro80's sw<4..7>; the
-// OrangeCrab: led<2..7>, btn<2..3>, sw<4..7> and the UART), every other example with no warning.
+// OrangeCrab: led<2..7>, btn<2..3>, sw<4..7> and the UART), every other example with no warning. The Colorlight i5 (#6640, its
+// LFE5U-25F): every port of every example (vga's too) on its extension board's Pmods (the LEDs on P5's, the module's D2 not
+// used), no warning.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -26,12 +28,14 @@ const NO_PIN = {
     'uart-fpga': [['rx', 'tx', 'led[2..]'], ['rx', 'tx', ...LED]], 'micro80-fpga': [['sw[4..]', 'led[2..]'], [...SW, ...LED]],
     'lock-fpga': [['btn[2..]', 'led[2..]'], ['btn[2]', ...LED]],
   },
+  'colorlight-i5': {},
 };
 const noPin = (t, name) => NO_PIN[t.board.replace(/-vga$/, '')][name] || [[], []];
 // each board's device, clock and bitstream's size (a block RAM's initial values adding to it)
 const BOARD = {
   ulx3s: { device: 'lfe5u-85f-6cabga381', mhz: 25, bit: 1927725, bitOf: { 'stopwatch-fpga': 1930043, 'micro80-fpga': 1932361 } },
   orangecrab: { device: 'lfe5u-25f-8csfbga285', mhz: '48.000768', bit: 582370, bitOf: { 'stopwatch-fpga': 584688, 'micro80-fpga': 587006 } },
+  'colorlight-i5': { device: 'lfe5u-25f-6cabga381', mhz: 25, bit: 582369, bitOf: { 'stopwatch-fpga': 584687, 'micro80-fpga': 587005 } },
 };
 
 test('the examples\' ports on the ECP5\'s boards: every one with a pin but those the board lacks', () => {
@@ -40,6 +44,23 @@ test('the examples\' ports on the ECP5\'s boards: every one with a pin but those
   }
   assert.deepEqual(exampleBoard('vga-fpga', ECP5_TARGETS[0]), { board: 'ulx3s-vga' });
   assert.deepEqual(exampleBoard('vga-fpga', ECP5_TARGETS[1]), { board: 'orangecrab-vga' });
+});
+
+const I5 = ECP5_TARGETS.find(t => t.board === 'colorlight-i5');
+test('#6640 the examples\' ports on the Colorlight i5: every one with a pin, the LEDs on P5, none on the module\'s D2', () => {
+  for (const name of EXAMPLES) {
+    const t = exampleBoard(name, I5);
+    assert.deepEqual(t, { board: 'colorlight-i5' }, name);
+    const u = exampleUcf(name, t);
+    assert.deepEqual(u.unmatched, [], name);
+    assert.doesNotMatch(u.text, /SITE "U16"/, name);
+    if (/"led\[0\]"/.test(u.text)) assert.match(u.text, /LOCATE COMP "led\[0\]" SITE "D18";/, name);
+  }
+  // (vga's colours and syncs on the Pmods, each pin once)
+  const vga = exampleUcf('vga-fpga', I5).text;
+  const sites = [...vga.matchAll(/SITE "(\w+)"/g)].map(m => m[1]);
+  assert.ok(/LOCATE COMP "vga_hsync"/.test(vga) && /LOCATE COMP "vga_red\[0\]"/.test(vga), vga);
+  assert.equal(new Set(sites).size, sites.length);
 });
 
 describe('the examples on the ECP5\'s boards', { concurrency: 2 }, () => {
