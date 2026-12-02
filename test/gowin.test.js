@@ -72,7 +72,7 @@ test('the Gowin family: its part, its formats, its back end\'s steps and constra
   assert.equal(familyName('gowin'), 'Gowin GW1N');
   assert.deepEqual([openOnlyDevice(d), constraintsFormatOf(d), constraintsExtOf(d), bitstreamExtOf(d)], [true, 'cst', '.cst', '.fs']);
   assert.deepEqual(GOWIN_DEVICES, { 'gw1nr-9c/qn88-6': { device: 'GW1NR-LV9QN88PC6/I5', family: 'GW1N-9C' }, 'gw2ar-18c/qn88-8': { device: 'GW2AR-LV18QN88C8/I7', family: 'GW2A-18C' }, 'gw2a-18c/pg256-8': { device: 'GW2A-LV18PG256C8/I7', family: 'GW2A-18C' },   // (the Tang Nano 20K's, #6641)
-    'gw5a-25a/mg121-1': { device: 'GW5A-LV25MG121NC1/I0', family: 'GW5A-25A', vopts: ['sspi_as_gpio'], pack: { sspi: true, cpu: true } } });
+    'gw5a-25a/mg121-1': { device: 'GW5A-LV25MG121NC1/I0', family: 'GW5A-25A', vopts: ['sspi_as_gpio'], pack: { sspi: true, cpu: true, ready: true, done: true } } });
   assert.deepEqual(gowinDevice({ device: 'gw2ar-18c', pkg: 'qn88', speed: '-8' }), GOWIN_DEVICES['gw2ar-18c/qn88-8']);
   assert.deepEqual(gowinDevice({ device: 'gw1nr-9c', pkg: 'qn88', speed: '-6' }), GOWIN_DEVICES['gw1nr-9c/qn88-6']);
   assert.equal(gowinDevice({ device: 'gw1nr-9c', pkg: 'qn48', speed: '-6' }), null);
@@ -134,7 +134,7 @@ test('a design from HDL to its routed design: synth_gowin, nextpnr-himbaechel-go
 });
 
 // (#6642) the GW5A-25A (the Tang Primer 25K's): synth_gowin's family gw5a with no distributed RAM, nextpnr with the SSPI pins as
-// GPIO, gowin_pack with the SSPI's and CPU's pins as GPIO; its .fs the GW5A-25A's (its IDCODE), no warning
+// GPIO, gowin_pack with the SSPI's, CPU's, READY and DONE pins as GPIO; its .fs the GW5A-25A's (its IDCODE), no warning
 test('a design on the GW5A-25A: synth_gowin -family gw5a, nextpnr\'s --vopt sspi_as_gpio, gowin_pack\'s options; its .fs', async () => {
   const scripts = [], runs = [], packs = [];
   const yosys = (args, ...rest) => { scripts.push(args[args.indexOf('-p') + 1]); return yosysNode(args, ...rest); };
@@ -147,7 +147,7 @@ test('a design on the GW5A-25A: synth_gowin -family gw5a, nextpnr\'s --vopt sspi
   assert.ok(scripts.some(sc => sc.includes('synth_gowin -family gw5a -nolutram -top blinky')), scripts.join('\n'));
   const args = runs[0];
   assert.deepEqual(args.slice(0, 6), ['--device', 'GW5A-LV25MG121NC1/I0', '--vopt', 'family=GW5A-25A', '--vopt', 'sspi_as_gpio']);
-  assert.deepEqual(packs, [['GW5A-25A', { sspi: true, cpu: true }]]);
+  assert.deepEqual(packs, [['GW5A-25A', { sspi: true, cpu: true, ready: true, done: true }]]);
   assert.deepEqual(r.report.par.fmax.map(f => [f.clock, f.constraint]), [['clk', 50]]);
   const fsInfo = gowinFsInfo(new TextDecoder().decode(files['blinky.fs']));
   assert.deepEqual([idHex(fsInfo.idcode), fsInfo.frames, r.report.bit.size], ['0x0001281b', 11090, 5946754]);

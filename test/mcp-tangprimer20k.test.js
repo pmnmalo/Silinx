@@ -22,7 +22,7 @@ const ok = async (name, args) => { const r = await call(name, args); assert.equa
 
 test('#6642 list_devices: the Tang Primer 20K and its + VGA board, their GW2A-18C; the GW2A-18C among the Gowin\'s parts', async () => {
   const all = await ok('list_devices');
-  assert.deepEqual(all.data.boards.filter(b => /^tangprimer/.test(b.id)).map(b => [b.id, b.name, b.device, b.experimental]),
+  assert.deepEqual(all.data.boards.filter(b => /^tangprimer20k/.test(b.id)).map(b => [b.id, b.name, b.device, b.experimental]),
     [['tangprimer20k', 'Sipeed Tang Primer 20K', 'gw2a-18cpg256-8', undefined], ['tangprimer20k-vga', 'Sipeed Tang Primer 20K + VGA', 'gw2a-18cpg256-8', undefined]]);
   assert.match(all.text, /\btangprimer20k: Sipeed Tang Primer 20K\b/);
   assert.match(all.text, /\bgw2a-18c\b/);

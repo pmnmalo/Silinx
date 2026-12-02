@@ -45,8 +45,10 @@ export const ECP5_TARGETS = [{ board: 'ulx3s' }, { board: 'orangecrab' }, { boar
 // none without one); vga on the tangnano9k-vga; to its .fs through gowin_pack (Silinx's port)
 // The Tang Nano 20K (#6641, its GW2AR-18C): every example but vga (the board has HDMI, not VGA), the display's anodes on its
 // LED2..LED5's lines, its LEDs, switches and buttons on its headers J5 and J6 and its S1, S2; not micro80 (nextpnr's hold violations, #6847).
-// The Tang Primer 20K (#6642, its GW2A-18C): every port on its Dock's Pmods; vga on the tangprimer20k-vga
-export const GOWIN_TARGETS = [{ board: 'tangnano9k' }, { board: 'tangnano20k', examples: EXAMPLES.filter(n => n !== 'vga-fpga' && n !== 'micro80-fpga') }, { board: 'tangprimer20k' }];
+// The Tang Primer 20K (#6642, its GW2A-18C): every port on its Dock's Pmods; vga on the tangprimer20k-vga. The Tang Primer 25K
+// (#6642, its GW5A-25A): every port on its Dock's headers, vga on the tangprimer25k-vga; not micro80 (nextpnr's hold violations, #6847)
+export const GOWIN_TARGETS = [{ board: 'tangnano9k' }, { board: 'tangnano20k', examples: EXAMPLES.filter(n => n !== 'vga-fpga' && n !== 'micro80-fpga') }, { board: 'tangprimer20k' },
+  { board: 'tangprimer25k', examples: EXAMPLES.filter(n => n !== 'micro80-fpga') }];
 // the GateMate's board (#2431): the examples on Cologne Chip's evaluation board (its CCGM1A1), the LEDs, switches and buttons on
 // its headers, the display on its Pmods; vga on the gatemate-evb-vga; to its .bit through nextpnr-himbaechel-gatemate and gmpack
 export const GATEMATE_TARGETS = [{ board: 'gatemate-evb' }];
@@ -78,7 +80,7 @@ export const INTEL_TARGETS = [{ board: 'de10-lite' }, { board: 'de0-cv' }, { boa
 // the ones the Silinx toolchain builds too (#5377): the Cyclone V's of Mistral's database, through nextpnr-mistral
 export const MISTRAL_TARGETS = [{ board: 'de0-cv' }, { board: 'de1-soc' }, { board: 'de10-nano' }];
 /** The board an example runs on for a target: vga on the iCEBreaker with its PmodVGA, on the ULX3S with its VGA. */
-const VGA_BOARDS = { icebreaker: 'icebreaker-vga', icestick: 'icestick-vga', ulx3s: 'ulx3s-vga', orangecrab: 'orangecrab-vga', tangnano9k: 'tangnano9k-vga', tangprimer20k: 'tangprimer20k-vga', 'gatemate-evb': 'gatemate-evb-vga', 'machxo3-sk': 'machxo3-sk-vga', 'step-mxo2': 'step-mxo2-vga' };
+const VGA_BOARDS = { icebreaker: 'icebreaker-vga', icestick: 'icestick-vga', ulx3s: 'ulx3s-vga', orangecrab: 'orangecrab-vga', tangnano9k: 'tangnano9k-vga', tangprimer20k: 'tangprimer20k-vga', tangprimer25k: 'tangprimer25k-vga', 'gatemate-evb': 'gatemate-evb-vga', 'machxo3-sk': 'machxo3-sk-vga', 'step-mxo2': 'step-mxo2-vga' };
 export const exampleBoard = (name, t) => (name === 'vga-fpga' && VGA_BOARDS[t.board] ? { ...t, board: VGA_BOARDS[t.board] } : t);
 // the simulated time an example's testbench may take (ps; 5 ms if not here): vga's looks at two whole frames
 const SIM_TIME = { 'vga-fpga': 30e9 };
