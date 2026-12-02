@@ -1,7 +1,7 @@
 // UI (#5488): a System project's Design pane grouped by node (web/js/design-system.js): under the System's row, one
 // branch per node with its folder's rows (the FPGA node's module and its folder's other modules and packages, the
-// Arduino's firmware first and then its folder's sources); the rows in no node's folder under the Bench itself (its top
-// row, #6633). New
+// Arduino's firmware first and then its folder's sources); the rows in no node's folder under the project's row itself, the
+// project its bench (its top row, #6633, #6834). New
 // Source puts a source in the selected node's folder, in its base language (an FPGA node in Verilog), else in the first
 // FPGA node's. A CPU node's drawing: its last badge its node's language (C), in Portuguese too. No warnings. Both interfaces.
 import { before, after } from 'node:test';
@@ -17,14 +17,14 @@ const vhdl = (n) => `library ieee;\nuse ieee.std_logic_1164.all;\nentity ${n} is
 // (a state diagram in the Arduino's folder: a CPU node's drawing, its last badge its node's language, #5488)
 const LOCK = (() => { const d = JSON.parse(fs.readFileSync(new URL('../../examples/lock-fpga/src/lock.fsm.json', import.meta.url), 'utf8')); delete d.generatedFile; return JSON.stringify(d, null, 2); })();
 const PKG = 'package consts is\n  constant WIDTH : integer := 8;\nend package;\n';
-// the System's rows, under its Bench, the top row (#6633): [its own rows' labels, each node's [label, its rows' labels]]
+// the System's rows, under the project's row, its bench, the top row (#6633, #6834): [its own rows' labels, each node's
+// [label, its rows' labels]]
 const groups = (page) => page.eval(() => {
-  const sys = [...document.querySelectorAll('#hier li')].find((li) => li.querySelector(':scope > .row')?.dataset.key?.startsWith('asm:') && li.querySelector(':scope > .row').classList.contains('top-mod'));
+  const sys = [...document.querySelectorAll('#hier li')].find((li) => li.querySelector(':scope > .row')?.dataset.key === 'project');
   const lbl = (li) => li.querySelector(':scope > .row .lbl').textContent.trim();
   const kids = [...sys.querySelectorAll(':scope > ul > li')];
   const isNode = (li) => li.querySelector(':scope > .row').dataset.key.startsWith('node:');
-  const isAsm = (li) => lbl(li) === 'Bench';
-  const row = (li) => (isNode(li) ? [lbl(li), [...li.querySelectorAll(':scope > ul > li')].map(lbl)] : isAsm(li) ? [lbl(li), [...li.querySelectorAll(':scope > ul > li')].map(row)] : lbl(li));
+  const row = (li) => (isNode(li) ? [lbl(li), [...li.querySelectorAll(':scope > ul > li')].map(lbl)] : lbl(li));
   return kids.map(row);
 });
 const fileGrid = (page) => page.eval(() => { const g = document.querySelector('.dlg-overlay .form-grid'); return [g.querySelectorAll('input')[1].value, g.querySelector('select')?.value]; });
@@ -46,7 +46,7 @@ uiTest('#5488 the Design pane grouped by node: each node\'s folder\'s rows under
   await page.openProject('Groups');
   await page.leftTab('design');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'misc'), [], { what: 'the rows' });
-  // (the example on its bench, #6328: its nodes under its Bench, the top row, #6633)
+  // (the example on its bench, #6328: its nodes under the project's row, its bench, the top row, #6633, #6834)
   assert.deepEqual(await groups(page), [['uno', ['lock', 'hello.asm', 'uno.ino', 'hello.hex']], ['fpga', ['uart', 'extra', 'consts']], 'misc']);   // (its constraints file Implement's Files page's, #6316)
   // (the Arduino's drawing: its badge first, then its node's language, C, its generated C (#5486), no schematic of it; the FPGA node's module: its HDL's)
   const badges = (label) => page.eval((l) => [...[...document.querySelectorAll('#hier .row')].find((r) => r.querySelector('.lbl')?.textContent.trim() === l).querySelectorAll('.badge')].map((b) => [b.textContent, b.title]), label);
@@ -56,8 +56,9 @@ uiTest('#5488 the Design pane grouped by node: each node\'s folder\'s rows under
   await page.waitFor(() => [...document.querySelectorAll('#hier .badge')].some((b) => b.title === 'Gerado a partir do diagrama de estados'), [], { what: 'the badge in Portuguese' });
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   // New Source: the first FPGA node's folder by default (nothing of a node selected), then the selected node's in its language
+  // (its language the project's Preferred Language, VHDL, the choice '' since the four choices, #6801)
   await page.treeRow('#hier', 'misc', { exact: true });
-  assert.deepEqual(await newSourcePlace(page), ['fpga', 'vhdl']);
+  assert.deepEqual(await newSourcePlace(page), ['fpga', '']);
   // (the FPGA node's language its board part's on the bench, #6477)
   const bench = JSON.parse(await env.server.api('GET', `/api/projects/Groups/file?path=${encodeURIComponent('bench/bench.circ.json')}`, undefined, { text: true }));
   bench.parts.find((x) => x.label === 'fpga').lang = 'verilog';

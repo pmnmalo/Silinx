@@ -90,7 +90,8 @@ uiTest('Block Memory on the Basys2: the block RAMs it takes, a memory too large 
   await page.waitConsole(/Block Memory: created src\/bram\.vhd, the module bram: 4096 x 9, 2 RAMB16_S9_S9\./);
   // the Design pane and the process
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .badge')].some((b) => b.textContent === 'Block Memory'), [], { what: 'the wizard badge' });
-  assert.deepEqual(await hierRows(page), ['bram [Block Memory*] [VHDL-93]']);
+  // the project's row (its bench, #6834) first, then the module
+  assert.deepEqual(await hierRows(page), ['BwPj [Circuit*]', 'bram [Block Memory*] [VHDL-93]']);
   await page.treeRow('#hier', 'bram');
   await page.treeRow('#procs', 'View/Edit Block Memory', { dbl: true });
   await page.waitDialog('Block Memory');
@@ -135,7 +136,7 @@ uiTest('Block Memory on the Nexys3 (Spartan-6): its 9 Kbit halves, a Verilog mod
   assert.equal(code, memoryModule(readWizardSpec(code), []).code);
   assert.equal([...code.matchAll(/^ {2}RAMB8BWER #\(/gm)].length, 9);
   assert.deepEqual(diagnostics('src/bram.v', code, 'bram'), []);
-  assert.deepEqual(await hierRows(page), ['bram [Block Memory*] [Verilog]']);
+  assert.deepEqual(await hierRows(page), ['BwS6 [Circuit*]', 'bram [Block Memory*] [Verilog]']);
   // the inferable HDL: written again as an array
   await page.treeRow('#hier', 'bram', { dbl: true });
   await page.waitDialog('Block Memory');
@@ -187,7 +188,7 @@ uiTest('Portuguese: the Block Memory wizard\'s pages, its messages, the Design p
   await both('Processes', '#procs');
   await setLang('pt');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#hier .row .badge')].map((b) => `${b.textContent} (${b.title})`)),
-    ['Memória de Bloco (Base: o HDL é gerado pelo assistente)', 'VHDL-93 (Gerado pela Memória de Bloco)']);
+    ['Circuito (Abrir)', 'Memória de Bloco (Base: o HDL é gerado pelo assistente)', 'VHDL-93 (Gerado pela Memória de Bloco)']);
   await setLang('en');
   assert.deepEqual(missing, []);
 });

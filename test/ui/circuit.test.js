@@ -82,18 +82,20 @@ uiTest('Circuit editor: the half adder opened, a part placed and undone, a wire 
   await page.waitFor(async () => !window.Silinx.active?.dirty, [], { what: 'saved' });
   assert.match(await readWs(env, 'CircPj', 'src/half_adder.vhd'), /^entity half_adder is$/m);
   // the Parts panel's groups (#6496: Project parts, the project's part packages, before the KiCad catalogue; no Instruments
-  // in a Circuit project, a System's nodes, #6590)
+  // in a Circuit project, a System's nodes, #6590; Project modules first, the project's modules each a part, #6839; no
+  // Boards nor Shields: the half adder is not the project's bench, bench/bench.circ.json since #6834, and they are the
+  // bench's alone, #6809)
   assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-parts-side .asm-cap, ${ed} .circ-lib-title > span:first-child`)].map((e) => e.textContent), ED),
-    ['Parts', 'Breadboards', 'Power', 'Boards', 'Shields', 'Inputs', 'Outputs', 'Analog', 'Gates (74LS)', 'Gates (4000)', 'MSI (74LS, 4000)', 'Sequential (74LS, 4000)', 'Project parts', 'KiCad catalogue']);
+    ['Parts', 'Project modules', 'Breadboards', 'Power', 'Inputs', 'Outputs', 'Analog', 'Gates (74LS)', 'Gates (4000)', 'MSI (74LS, 4000)', 'Sequential (74LS, 4000)', 'Project parts', 'KiCad catalogue']);
   // in Portuguese
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-tool`)].some((b) => b.textContent.trim() === 'Fio'), [ED], { what: 'the toolbar in Portuguese' });
   assert.deepEqual(await status(page), ['2 CI(s) · 2 entrada(s) · 2 mostrador(es) · 16 fio(s)']);
   assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-parts-side .asm-cap, ${ed} .circ-lib-title > span:first-child`)].map((e) => e.textContent), ED),
-    // (Placas: the boards, #5215, listed in the development build where Systems are on; none in a release: system-release.test.js;
-    // Instrumentos, a System's Terminal and MQTT broker, #6433, #6453: only in a System project, #6590; Shields: the shields on a board, #6321, #6370; Peças do
+    // (Módulos do projeto: the project's modules, #6839; Placas, the boards, #5215, and Shields, #6321, on the bench alone, #6809:
+    // not here; Instrumentos, a System's Terminal and MQTT broker, #6433, #6453: only in a System project, #6590; Peças do
     // projeto: the project's part packages, always there for their Import Part… and New Part…, #6394, #6496)
-    ['Peças', 'Placas de ensaio', 'Alimentação', 'Placas', 'Shields', 'Entradas', 'Saídas', 'Analógico', 'Portas (74LS)', 'Portas (4000)', 'MSI (74LS, 4000)', 'Sequenciais (74LS, 4000)', 'Peças do projeto', 'Catálogo KiCad']);
+    ['Peças', 'Módulos do projeto', 'Placas de ensaio', 'Alimentação', 'Entradas', 'Saídas', 'Analógico', 'Portas (74LS)', 'Portas (4000)', 'MSI (74LS, 4000)', 'Sequenciais (74LS, 4000)', 'Peças do projeto', 'Catálogo KiCad']);
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-search`).placeholder, ED), 'Procurar peças…');
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-sim-btn`).textContent.trim(), ED), 'Experimentar');
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-sim-btn`).title, ED), 'Experimentar: clique num interruptor para o mudar, carregue num botão para o manter premido; os LEDs e o nível de cada pino mostram o circuito a funcionar');
