@@ -39,6 +39,7 @@ test('set_design_properties: the ULX3S, its pins written as an LPF, the example\
   await ok('new_project_from_example', { name: 'b1', example: 'blinky-fpga' });
   const r = await ok('set_design_properties', { project: 'b1', board: 'ulx3s', update_constraints: true });
   assert.equal(r.text, 'WARNING: this device\'s constraints are LPF: constraints/top.lpf is the project\'s now, constraints/top.ucf was not converted.\n'
+    + 'its bench bench/bench.circ.json: its Digilent Basys2 the Radiona ULX3S now, where it was\n'
     // (its 25 MHz clock as the top's CLK_HZ, #3710)
     + 'src/top.vhd: CLK_HZ = 25_000_000, the Radiona ULX3S\'s clock and inputs (the defaults of its generics).\n'
     + 'Device set to lfe5u-85f-6-cabga381 (board ulx3s); synthesis tool silinx; constraints/top.lpf written from the ulx3s\'s pins.');
@@ -51,7 +52,7 @@ test('set_design_properties: the ULX3S, its pins written as an LPF, the example\
   await fails('set_design_properties', { project: 'b1', synth_tool: 'xst' }, 'the LFE5U-85F is the Silinx toolchain\'s only: no XST');
   // a smaller ULX3S: its variant
   const small = await ok('set_design_properties', { project: 'b1', board: 'ulx3s', variant: '25f' });
-  assert.equal(small.text, 'Device set to lfe5u-25f-6-cabga381 (board ulx3s); synthesis tool silinx.');
+  assert.equal(small.text, 'its bench bench/bench.circ.json: its Radiona ULX3S the 25f variant now\nDevice set to lfe5u-25f-6-cabga381 (board ulx3s); synthesis tool silinx.');
 });
 
 test('new_source constraints: the LPF template; the Xilinx primitives\' wizards refuse the ECP5', async () => {

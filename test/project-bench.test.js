@@ -172,3 +172,45 @@ test('the browser edition: a new project made with its bench; one of before give
   await ops.project('BF');
   assert.equal(calls.length, 1);   // (opened again: nothing more)
 });
+
+test('#6838 the bench\'s board follows the project\'s: the new one\'s part where the old one was, its label and id kept; the wires\' ends left off its pins said; none to change; a board with no part its device\'s chip, a package not known the old one taken off', async () => {
+  const { benchForTarget } = await import('../core/project-bench.js');
+  const NEXYS2 = { family: 'spartan3e', part: 'xc3s500e', package: 'fg320', speed: '-4' };
+  const m = JSON.parse(missingBench(FPGA, []).text);
+  m.parts[0] = { ...m.parts[0], x: 5, y: 2, rot: 1 };
+  m.parts.push({ id: 'D1', type: 'led', x: 60, y: 5 });
+  const r = benchForTarget(JSON.stringify(m), { ...FPGA, board: 'nexys2', device: NEXYS2 });
+  assert.equal(r.line, `its bench ${BENCH_PATH}: its Digilent Basys2 the Digilent Nexys2 now, where it was`);
+  assert.deepEqual(JSON.parse(r.text).parts.map((p) => [p.id, p.type, p.label ?? null, p.x, p.y, p.rot ?? 0]), [['F1', 'fpga-nexys2', 'fpga', 5, 2, 1], ['D1', 'led', null, 60, 5, 0]]);
+  // (a wire's end on a Basys2's pin that is no Nexys2's: said)
+  const { partPins } = await import('../core/circuit-parts.js');
+  const theirs = new Set(partPins({ id: 'F1', type: 'fpga-nexys2', x: 0, y: 0 }).map((x) => `${x.x},${x.y}`));
+  const [q] = partPins({ id: 'F1', type: 'fpga-basys2', x: 0, y: 0 }).filter((p) => !theirs.has(`${p.x},${p.y}`));
+  const wired = { ...JSON.parse(missingBench(FPGA, []).text), wires: [{ id: 'w1', points: [[q.x, q.y], [q.x, q.y + 3]] }] };
+  assert.equal(benchForTarget(JSON.stringify(wired), { ...FPGA, board: 'nexys2', device: NEXYS2 }).line, `WARNING: its bench ${BENCH_PATH}: its Digilent Basys2 the Digilent Nexys2 now, where it was; 1 wire end(s) no longer on one of its pins`);
+  // (nothing to change: the same board; a bench that does not read)
+  assert.equal(benchForTarget(missingBench(FPGA, []).text, FPGA), null);
+  assert.equal(benchForTarget('x', FPGA), null);
+  // (a board with no part: its device's chip in its place, #6840; a package not known either: the old one taken off, said)
+  const chip = benchForTarget(missingBench(FPGA, []).text, { ...FPGA, board: 'no-such-board' });
+  assert.equal(chip.line, `its bench ${BENCH_PATH}: its Digilent Basys2 the XC3S250E CP132 now, where it was`);
+  assert.deepEqual(JSON.parse(chip.text).parts.map((p) => [p.id, p.type, p.label]), [['U1', 'chip:xc3s250e-cp132', 'fpga']]);
+  const off = benchForTarget(missingBench(FPGA, []).text, { ...FPGA, board: null, device: { ...FPGA.device, package: 'zz9' } });
+  assert.equal(off.line, `its bench ${BENCH_PATH}: its Digilent Basys2 taken off, the device XC3S250E having no part of its own`);
+  assert.deepEqual(JSON.parse(off.text).parts, []);
+  const bare = { format: 'silinx-circuit', version: 1, name: 'bench', parts: [{ id: 'D1', type: 'led', x: 60, y: 5 }], wires: [] };
+  const placed = benchForTarget(JSON.stringify(bare), FPGA);
+  assert.equal(placed.line, `its bench ${BENCH_PATH}: the Digilent Basys2 placed on it`);
+  assert.deepEqual(JSON.parse(placed.text).parts.map((p) => p.id), ['D1', 'F1']);
+});
+
+test('#6838 the MCP\'s set_design_properties on another board: the bench\'s board the new one, said', async () => {
+  await P.createProject({ name: 'ToNexys', board: 'basys2' });
+  const r = await call('set_design_properties', { project: 'ToNexys', board: 'nexys2' });
+  assert.equal(r.isError, false, r.text);
+  assert.ok(r.text.split('\n').includes(`its bench ${BENCH_PATH}: its Digilent Basys2 the Digilent Nexys2 now, where it was`), r.text);
+  assert.deepEqual(parts(await P.readFile('ToNexys', BENCH_PATH)), ['F1 fpga-nexys2 fpga']);
+  // (the same board again: nothing said, nothing written)
+  const again = await call('set_design_properties', { project: 'ToNexys', board: 'nexys2' });
+  assert.doesNotMatch(again.text, /its bench/);
+});

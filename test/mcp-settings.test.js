@@ -45,7 +45,7 @@ test('list_devices: the boards with their variants, the devices by family', asyn
 test('set_design_properties: another board and its variant, its pins written into the constraints', async () => {
   await ok('new_project_from_example', { name: 'b1', example: 'blinky-fpga' });
   const r = await ok('set_design_properties', { project: 'b1', board: 'nexys2', variant: '1200', update_constraints: true });
-  assert.equal(r.text, 'Device set to xc3s1200e-4-fg320 (board nexys2); synthesis tool of Toolchain Settings; constraints/top.ucf written from the nexys2\'s pins.');
+  assert.equal(r.text, 'its bench bench/bench.circ.json: its Digilent Basys2 the Digilent Nexys2 now, where it was\nDevice set to xc3s1200e-4-fg320 (board nexys2); synthesis tool of Toolchain Settings; constraints/top.ucf written from the nexys2\'s pins.');
   assert.deepEqual(r.data.warnings, []);
   const pj = await P.readProject('b1');
   assert.equal(pj.board, 'nexys2');
@@ -54,14 +54,14 @@ test('set_design_properties: another board and its variant, its pins written int
   assert.match(fs.readFileSync(path.join(P.projectDir('b1'), 'constraints/top.ucf'), 'utf8'), /NET "clk"\s+LOC\s*=\s*"?B8"?/i);
   // the board's default variant
   const d = await ok('set_design_properties', { project: 'b1', board: 'basys2' });
-  assert.equal(d.text, 'Device set to xc3s250e-4-cp132 (board basys2); synthesis tool of Toolchain Settings.');
+  assert.equal(d.text, 'its bench bench/bench.circ.json: its Digilent Nexys2 the Digilent Basys2 now, where it was\nDevice set to xc3s250e-4-cp132 (board basys2); synthesis tool of Toolchain Settings.');
 });
 
 test('set_design_properties: a device with no board, the pins to check; the synthesis tool', async () => {
   await ok('new_project_from_example', { name: 'b2', example: 'blinky-fpga' });
   const r = await ok('set_design_properties', { project: 'b2', board: 'none', part: 'xc3s100e', package: 'vq100', speed: '-4', synth_tool: 'xst' });
   // (the warning after the device, as the interface's console says them)
-  assert.equal(r.text, 'Device set to xc3s100e-4-vq100; synthesis tool xst.\nWARNING: check the pin locations in constraints/top.ucf — they must exist on the VQ100 package.');
+  assert.equal(r.text, 'its bench bench/bench.circ.json: its Digilent Basys2 the XC3S100E VQ100 now, where it was\nDevice set to xc3s100e-4-vq100; synthesis tool xst.\nWARNING: check the pin locations in constraints/top.ucf — they must exist on the VQ100 package.');
   assert.deepEqual(r.data.warnings, ['WARNING: check the pin locations in constraints/top.ucf — they must exist on the VQ100 package.']);
   assert.equal((await P.readProject('b2')).board, null);
   // a speed grade without its '-'; the package and speed kept when only one changes
@@ -75,7 +75,7 @@ test('set_design_properties: a device with no board, the pins to check; the synt
 test('set_design_properties: an iCE40, its constraints a PCF, the Silinx toolchain only', async () => {
   await ok('new_project_from_example', { name: 'b3', example: 'blinky-fpga' });
   const r = await ok('set_design_properties', { project: 'b3', board: 'none', part: 'ice40hx1k', package: 'vq100' });
-  assert.equal(r.text, 'WARNING: this device\'s constraints are PCF: constraints/top.pcf is the project\'s now, constraints/top.ucf was not converted.\nDevice set to ice40hx1k-vq100; synthesis tool silinx.');
+  assert.equal(r.text, 'WARNING: this device\'s constraints are PCF: constraints/top.pcf is the project\'s now, constraints/top.ucf was not converted.\nits bench bench/bench.circ.json: its Digilent Basys2 the ICE40HX1K VQ100 now, where it was\nDevice set to ice40hx1k-vq100; synthesis tool silinx.');
   const pj = await P.readProject('b3');
   assert.equal(pj.constraints, 'constraints/top.pcf');
   assert.equal(pj.synthTool, 'silinx');
@@ -88,7 +88,7 @@ test('set_design_properties: a new device checked against the design (its I/O pa
   await ok('set_top', { project: 'wide', top: 'top' });
   const r = await ok('set_design_properties', { project: 'wide', board: 'none', part: 'ice40hx1k', package: 'vq100' });
   // (an empty project has no constraints file yet: none to convert)
-  assert.equal(r.text, 'WARNING: ICE40HX1K: 88 I/O pads needed, the ICE40HX1K has 72.\nDevice set to ice40hx1k-vq100; synthesis tool silinx.');
+  assert.equal(r.text, 'WARNING: ICE40HX1K: 88 I/O pads needed, the ICE40HX1K has 72.\nits bench bench/bench.circ.json: its Digilent Basys2 the ICE40HX1K VQ100 now, where it was\nDevice set to ice40hx1k-vq100; synthesis tool silinx.');
 });
 
 test('set_design_properties: the errors', async () => {

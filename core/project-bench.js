@@ -10,7 +10,7 @@ import { isSystemProject } from './project-kind.js';
 import { modeOf } from './project-mode.js';
 import { newCircuit, normalizeCircuit } from './circuit.js';
 import { BOARD_PARTS } from './circuit-boards.js';
-import { partDef, chipType } from './circuit-parts.js';
+import { partDef, chipType, partPins } from './circuit-parts.js';
 import { hdlLanguageOf } from './preferred-language.js';
 import { resolveBoard } from './devices.js';
 
@@ -92,4 +92,35 @@ export function benchIntoSystem(text, made) {
   const at = node ? m.parts.find((p) => isBoard(p) && p.type === node.type) : null;
   const parts = at ? m.parts.map((p) => (p === at ? { ...node, id: p.id, x: p.x, y: p.y } : p)) : [...m.parts, ...sys.parts];
   return write({ ...m, ...(sys.system ? { system: sys.system } : {}), parts });
+}
+
+/**
+ * The bench `text` once the project `pj` (its silinx.json as it is now) has another board or device (#6838: Design
+ * Properties, set_design_properties): its board's part (or its device's chip, #6840) the new one's, where the old one
+ * was, turned as it was, its label and (of the same kind) its id kept, its other parts and wires as they were: { text,
+ * line } (what is said: the wires' ends no longer on one of its pins too), or null (nothing to change, or a bench that
+ * does not read). A new board or device with no part of its own takes the old one off, said.
+ */
+export function benchForTarget(text, pj) {
+  const m = read(text);
+  if (!m) return null;
+  const old = m.parts.find(isBoard), part = fpgaBenchPart(pj.board, pj.device);
+  const was = old ? partDef(old.type)?.title ?? old.type : null;
+  // (one with no part of its own, its device's chip none either (a package not known): the old one taken off, said)
+  if (!part) return old ? { text: write({ ...m, parts: m.parts.filter((p) => p !== old) }), line: `its bench ${BENCH_PATH}: its ${was} taken off, the ${pj.board ? `board ${pj.board}` : `device ${String(pj.device?.part ?? '').toUpperCase()}`} having no part of its own` } : null;
+  if (old && old.type === part.type && (old.variant ?? null) === (part.variant ?? null)) return null;
+  const pre = part.id.replace(/\d+$/, ''), ids = new Set(m.parts.filter((p) => p !== old).map((p) => p.id));
+  let n = 1;
+  while (ids.has(`${pre}${n}`)) n++;
+  const id = old && old.id.replace(/\d+$/, '') === pre ? old.id : `${pre}${n}`;
+  const placed = { ...part, id, ...(old ? { x: old.x, y: old.y, ...(old.rot ? { rot: old.rot } : {}), label: old.label ?? part.label } : {}) };
+  const out = normalizeCircuit({ ...m, parts: old ? m.parts.map((p) => (p === old ? placed : p)) : [...m.parts, placed] });
+  // (the wires' ends on one of the old part's pins and on none of the new one's: said)
+  const at = (p) => new Set(partPins(p).map((q) => `${q.x},${q.y}`));
+  const before = old ? at(old) : new Set(), after = at(out.parts.find((p) => p.id === id));
+  const loose = out.wires.flatMap((w) => [w.points[0], w.points.at(-1)]).filter(([x, y]) => before.has(`${x},${y}`) && !after.has(`${x},${y}`)).length;
+  const now = partDef(part.type).title;
+  // (the same board, another variant: its variant said)
+  const what = !old ? `the ${now} placed on it` : old.type === part.type ? `its ${was} the ${part.variant ?? 'board'} variant now` : `its ${was} the ${now} now, where it was`;
+  return { text: write(out), line: `${loose ? 'WARNING: ' : ''}its bench ${BENCH_PATH}: ${what}${loose ? `; ${loose} wire end(s) no longer on one of its pins` : ''}` };
 }

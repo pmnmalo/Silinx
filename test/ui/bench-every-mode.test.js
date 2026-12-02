@@ -72,3 +72,21 @@ uiTest('#6834 a project of before: its bench given when it opens, the project it
   assert.ok(r.includes('  esp (ESP32 DevKitC)') && r.includes('  fpga (Digilent Basys2)'), r.join('\n'));
   assert.deepEqual(await problems(page), []);
 });
+
+uiTest('#6838 Design Properties on another board: the bench\'s board the new one, said in the console; Undo gives the old one back', E, async (page) => {
+  await makeProject(env, { name: 'BoardSwap', board: 'basys2' });
+  await page.openProject('BoardSwap');
+  const benchParts = () => page.eval(async () => JSON.parse(await (await fetch('/api/projects/BoardSwap/file?path=bench%2Fbench.circ.json')).text()).parts.map((p) => [p.id, p.type, p.label]));
+  assert.deepEqual(await benchParts(), [['F1', 'fpga-basys2', 'fpga']]);
+  await page.menu('Project', 'Design Properties…');
+  await page.waitDialog('Design Properties');
+  await page.fill('.dlg-overlay select', 'nexys2', { index: 0 });
+  await page.dialogButton('OK');
+  await page.waitNoDialog();
+  await page.waitFor((l) => window.__console().split('\n').some((x) => x.includes(l)), ['its bench bench/bench.circ.json: its Digilent Basys2 the Digilent Nexys2 now, where it was'], { what: 'the console\'s line' });
+  assert.deepEqual(await benchParts(), [['F1', 'fpga-nexys2', 'fpga']]);
+  await page.menu('Edit', 'Undo Design Properties');
+  await page.waitFor(() => window.Silinx.project.board === 'basys2', [], { what: 'undo design properties' });
+  assert.deepEqual(await benchParts(), [['F1', 'fpga-basys2', 'fpga']]);
+  assert.deepEqual(await problems(page), []);
+});
