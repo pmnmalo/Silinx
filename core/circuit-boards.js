@@ -9,7 +9,7 @@
 // it are ART's, its body on the grid the drawing's. Isomorphic module.
 import { mcuBoard } from './system-doc.js';
 import { BOARDS, UPDUINO_J2, UPDUINO_J3 } from './boards.js';
-import { ORANGECRAB_J1, ORANGECRAB_J2 } from './boards-ulx3s.js';
+import { ORANGECRAB_J1, ORANGECRAB_J2, I5_HEADER_PADS } from './boards-ulx3s.js';
 import { TANG20K_J5, TANG20K_J6 } from './boards-tangnano9k.js';
 import { PIM_PINS } from '../packages/silinx-pic24/src/explorer1632-pins.js';
 
@@ -96,6 +96,9 @@ export const BOARD_ART = {
   upduino: { w: 930, h: 334, pitch: 38.1, pin1: [28.5, 300] },
   // (#6893: the OrangeCrab r0.2, 50.8 x 22.86 mm at 18 pixels a millimetre, its pin 1 J2's pin 1, the left end of its bottom row)
   orangecrab: { w: 1000, h: 414, pitch: 45.72, pin1: [178.3, 389.62] },
+  // (#6899: the Colorlight i5's extension board, 101 x 76 mm at 13 pixels a millimetre, its pin 1 P2's pin 1, the right end
+  // of its outer row, 97.58 mm from its left edge and 4.5 mm from its top)
+  'colorlight-i5': { w: 1313, h: 988, pitch: 33.02, pin1: [1268.54, 58.5] },
 };
 // a board's body on the grid: its drawing's, from its pin 1
 const r2 = (v) => Math.round(v * 100) / 100 || 0;   // (no -0: a board whose pin 1 is its corner, #6610)
@@ -386,6 +389,20 @@ function orangecrab() {
   }).filter(Boolean);
   return { type: 'fpga-orangecrab', title: 'GsD OrangeCrab', kind: 'board', board: 'orangecrab', vio: 3.3, prefix: 'F', size: artSize('orangecrab'), pins, bridges: power(pins) };
 }
+// the Colorlight i5 in its extension board (#6899), seen from above, its HDMI on its top edge: its headers P2..P6 (2 x 15)
+// pad by pad (core/boards-ulx3s.js I5_HEADER_PADS), numbered as a ribbon cable's header, pin 1 its square pad on the outer
+// row, its odd pins on that row, its even pins on the inner one; P3 and P2 along the top edge (pin 1 at their right end), P5
+// and P6 along the bottom one, 25 rows down (pin 1 at their left end), P4 down the left edge, 6 rows down (pin 1 at its top);
+// P3 and P5 in columns 0..14, P2 and P6 in 23..37, P4 in 0 (its outer column) and 1 (the part's pin 1 P2's, at column 37);
+// each FPGA ball a pin, its 5V, 3V3 and GND the breadboard's power, NC not a pin; P1 (the Ethernet's) drawn, not pins
+function colorlightI5() {
+  const H = I5_HEADER_PADS, at = (pads, n) => pads[n % 2 ? 0 : 1];
+  const row = (J, c0, r0, right) => header(J, Array.from({ length: 30 }, (_, i) => at(H[J], i + 1)[right ? 14 - col(i + 1) : col(i + 1)]),
+    (n) => [(right ? c0 + 14 - col(n) : c0 + col(n)) - 37, (odd(n) ? r0 : r0 + (right ? 1 : -1))]);
+  return kitBoard('colorlight-i5', 'Colorlight i5', [...row('P2', 23, 0, true), ...row('P3', 0, 0, true),
+    ...header('P4', Array.from({ length: 30 }, (_, i) => at(H.P4, i + 1)[col(i + 1)]), (n) => [(odd(n) ? 0 : 1) - 37, 6 + col(n)]),
+    ...row('P5', 0, 26, false), ...row('P6', 23, 26, false)]);
+}
 // (the ULX3S's J1: GP n on its outer column, GN n on its inner one, on row n + 2 (n < 7) or n + 4: the rows between its
 // supplies', drawn, not pins (their places not in its documents), as its J2)
 const ULX3S_ROW = (n) => n + (n < 7 ? 0 : 2);
@@ -440,6 +457,7 @@ const KIT_BOARDS = [
     ...header('JP3', de0NanoJp3(), (n) => [21 + (odd(n) ? 0 : 1), 2 + col(n)])]),
   upduino(),
   orangecrab(),
+  colorlightI5(),
 ];
 
 // (#6750) the Arty S7: its Pmods JA..JD along its top edge (its shield headers drawn, not in its description: no pins);

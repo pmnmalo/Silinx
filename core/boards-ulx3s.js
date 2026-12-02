@@ -166,6 +166,23 @@ export const I5_PMODS = [
   ['P6', 'pmodk', ['R3', 'M4', 'L5', 'J16', 'N4', 'L4', 'P16', 'J18']],
   ['P6', 'pmodl', ['R1', 'U1', 'W1', 'M1', 'T1', 'Y2', 'V1', 'N2']],
 ];
+/** The extension board's headers P2..P6 (2 x 15) pad by pad, after its pinout (wuxx/Colorlight-FPGA-Projects,
+ *  doc/i5-extboard-pinout.png): [its outer row, its inner row], each from its left end (P4: from its top), each pad its FPGA
+ *  ball, a supply, or '' (NC). Pin 1 (its square pad, 3V3) on the outer row: P2's and P3's at their right end, P5's and
+ *  P6's at their left end, P4's at its top; LiteX's Pmods on their pads 1..4 (the inner row) and 7..10 (the outer one), the
+ *  four pads between a header's two Pmods its own (C3, C4, B4, D3 on P3…). (The circuit's Colorlight i5, #6899.) */
+export const I5_HEADER_PADS = {
+  P2: [['G20', 'K20', 'L20', 'N18', 'GND', '3V3', 'P18', 'GND', 'U18', 'M17', 'R17', 'T18', 'K18', 'GND', '3V3'],
+    ['J20', 'L18', 'M18', 'N17', 'GND', '3V3', 'U17', '5V', 'T17', 'P17', 'R18', 'C18', 'U16', 'GND', '3V3']],
+  P3: [['E2', 'D2', 'B1', 'A3', 'GND', '3V3', 'C3', 'GND', 'C4', 'A18', 'A19', 'B19', 'D20', 'GND', '3V3'],
+    ['D1', 'C1', 'C2', 'E3', 'GND', '3V3', 'B4', '5V', 'D3', 'C17', 'B18', 'B20', 'F20', 'GND', '3V3']],
+  P4: [['3V3', 'GND', 'E1', 'E4', 'F3', 'H3', 'H5', 'GND', 'J5', '3V3', 'GND', 'A2', 'K4', 'B2', ''],
+    ['3V3', 'GND', 'F2', 'F1', 'G3', 'H4', 'J4', '5V', 'K3', '3V3', 'GND', 'K5', 'B3', 'E19', '']],
+  P5: [['3V3', 'GND', 'F4', 'E6', 'D16', 'D17', 'E17', 'GND', 'F16', '3V3', 'GND', 'E18', 'F18', 'G18', 'H18'],
+    ['3V3', 'GND', 'E5', 'F5', 'G5', 'D18', 'E16', '5V', 'F17', '3V3', 'GND', 'G16', 'H16', 'H17', 'J17']],
+  P6: [['3V3', 'GND', 'J18', 'P16', 'L4', 'N4', 'T3', 'GND', 'T2', '3V3', 'GND', 'N2', 'V1', 'Y2', 'T1'],
+    ['3V3', 'GND', 'J16', 'L5', 'M4', 'R3', 'M3', '5V', 'N3', '3V3', 'GND', 'M1', 'W1', 'U1', 'R1']],
+};
 const I5_HEADERS = I5_PMODS.filter(([, name]) => name !== 'pmodi').map(([header, name, pins]) => ({
   name, label: `Pmod ${header} (LiteX's ${name}${pins.includes(null) ? `: its pins ${pins.map((p, i) => (p ? i + (i < 4 ? 1 : 3) : null)).filter(Boolean).join(', ')}` : ''})`,
   pins: pins.filter(Boolean), dir: 'inout', iostandard: IO, group: 'Headers',

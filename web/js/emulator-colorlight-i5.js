@@ -12,13 +12,16 @@ const S = 13, M = (mm) => Math.round(mm * S * 10) / 10, P = 2.54;   // (millimet
 const W = M(101), H = M(76);
 // its headers' pins (their centres, mm): [x, y, pin 1]; P3 and P2 along the top edge (their outer row on top, pin 1 at its
 // right end), P5 and P6 along the bottom one (their outer row below, pin 1 at its left end), P4 down the left edge and P1
-// down the right one (pin 1 at the top)
+// down the right one (pin 1 at the top); all on one 0.1 inch grid from P3's outer row's left end (column c, row r: GX, GY),
+// as the circuit's Colorlight i5 has them (core/circuit-boards.js, #6899): P2 and P6 23 columns right of P3 and P5, P4 and
+// P1 6 rows down, P5 and P6 25 rows down
+const GX = (c) => 3.6 + c * P, GY = (r) => 4.5 + r * P;
 const across = (x0, yOut, yIn, one) => Array.from({ length: 30 }, (_, i) => [x0 + (i % 15) * P, i < 15 ? yOut : yIn, i === one]);
 const down = (xA, xB, y0) => Array.from({ length: 30 }, (_, i) => [i % 2 ? xB : xA, y0 + Math.floor(i / 2) * P, i === 0]);
 const HEADERS = {
-  P3: across(3.6, 4.5, 4.5 + P, 14), P2: across(61.4, 4.5, 4.5 + P, 14),
-  P5: across(3.6, 68 + P, 68, 0), P6: across(61.4, 68 + P, 68, 0),
-  P4: down(3.1, 3.1 + P, 19.4), P1: down(95.1, 95.1 + P, 19.4),
+  P3: across(GX(0), GY(0), GY(1), 14), P2: across(GX(23), GY(0), GY(1), 14),
+  P5: across(GX(0), GY(26), GY(25), 0), P6: across(GX(23), GY(26), GY(25), 0),
+  P4: down(GX(0), GX(1), GY(6)), P1: down(GX(36), GX(37), GY(6)),
 };
 const pad = ([x, y, one]) => (one ? `<rect x="${M(x) - 11}" y="${M(y) - 11}" width="22" height="22" fill="#d9b35a"/>` : `<circle cx="${M(x)}" cy="${M(y)}" r="11" fill="#d9b35a"/>`)
   + `<circle cx="${M(x)}" cy="${M(y)}" r="6" fill="#0d2610"/>`;
@@ -53,8 +56,9 @@ export function colorlightI5Layout({ board, title, h, mkDigit, mkLed, mkSwitch, 
   return wrap;
 }
 
-/** Its drawing alone: the extension board, the i5 module in its slot. */
-function colorlightI5Art(board) {
+/** Its drawing alone: the extension board, the i5 module in its slot (the circuit editor's Colorlight i5 too,
+ *  web/js/circuit-draw-board.js, #6899: its headers' pins where the circuit's part has them). */
+export function colorlightI5Art(board) {
   const part = (board.device?.part || 'lfe5u-25f').toUpperCase();
   return `
     <defs><linearGradient id="ci5pcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c9c3e"/><stop offset="1" stop-color="#238633"/></linearGradient></defs>
@@ -93,13 +97,19 @@ function ledBlock(board) {
 }
 
 /** Its own parts' places, on the board (emulator-basys2.js basys2Places's form): the power switch, the module's LED D2
- *  (led_n, active low) named with its pin. */
-export function colorlightI5Places(board) {
+ *  (led_n, active low; the circuit's Colorlight i5's too, #6899). */
+export function colorlightI5BoardPlaces() {
   const out = [], at = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more });
-  const pins = board.resources.find((r) => r.name === 'led_n')?.pins ?? [];
   // the emulator's power switch (the board has none), upright by the USB-C, its LED under it
   at('power', M(POWER[0]), M(POWER[1]) - 18, { cls: ['emu-power-v', 'ci5-power'] });
   at('led', M(D2[0]), M(D2[1]) - 4, { k: 0, res: 'led_n', part: 'led_n0', cls: 'emu-led b2-led ci5-led', w: 10, h: 8 });
+  return out;
+}
+
+/** Its parts' places: its own (colorlightI5BoardPlaces), D2 named with its pin, its port; LD7..LD0 on the breadboard. */
+export function colorlightI5Places(board) {
+  const out = colorlightI5BoardPlaces(), at = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more });
+  const pins = board.resources.find((r) => r.name === 'led_n')?.pins ?? [];
   at('silk', M(D2[0]), M(D2[1]) + 8, { text: `D2(${pins[0] ?? ''})` });
   at('port', M(D2[0]), M(D2[1]) + 22, { res: 'led_n', k: 0 });
   // LD7..LD0 on the breadboard (led, on P5), each named, its port under it
