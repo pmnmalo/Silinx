@@ -94,7 +94,7 @@ function ledBlock(board) {
 
 /** Its own parts' places, on the board (emulator-basys2.js basys2Places's form): the power switch, the module's LED D2
  *  (led_n, active low) named with its pin. */
-function colorlightI5Places(board) {
+export function colorlightI5Places(board) {
   const out = [], at = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more });
   const pins = board.resources.find((r) => r.name === 'led_n')?.pins ?? [];
   // the emulator's power switch (the board has none), upright by the USB-C, its LED under it
