@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { hashTree, hashFiles, cacheKey, cacheGet, cachePut, cachePrune, cacheTouch, buildOrder, mayStart, markPending, buildsText, runSummary, runBuilds, CACHE_VERSION, doneDesigns, markDesignDone, iseReaderCode, iseKeyParts, projectsKey, reuseProjects, PROJECT_SHAPERS } from './designs-corpus/quality-cache.mjs';
+import { hashTree, hashFiles, cacheKey, cacheGet, cachePut, cachePrune, cacheTouch, buildOrder, mayStart, markPending, buildsText, runSummary, runBuilds, dockerDown, CACHE_VERSION, doneDesigns, markDesignDone, iseReaderCode, iseKeyParts, projectsKey, reuseProjects, PROJECT_SHAPERS } from './designs-corpus/quality-cache.mjs';
 import { generateBuild } from '../server/ise.js';
 import { GOAL_IMPL } from '../packages/silinx-fpga/src/synth-open.js';
 import { newFailures, GOALS } from './designs-corpus/compare-lib.mjs';
@@ -326,7 +326,8 @@ test('#3297 Quality workflow: the compare job in parts, one after another, every
   // every step after "What to compare" skipped by a part with nothing left
   const after = compare.slice(compare.indexOf('- name: What to compare'));
   const steps = after.split(/\n {6}- /).slice(1);
-  assert.equal(steps.length, 5);
+  // (Docker answers #6860, the setup, the corpus's sources, the projects, the comparison, the upload)
+  assert.equal(steps.length, 6);
   for (const s of steps) assert.match(s, /^(?:if: |.*\n\s+if: )(?:always\(\) && )?steps\.what\.outputs\.skip != 'true'$/m, s.split('\n')[0]);
   // one concurrency group for the whole run: no ISE job between its parts (#3292's group, workflow-level)
   assert.match(wf, /^concurrency:\n {2}group: ise +#.*\n {2}cancel-in-progress: false$/m);
@@ -440,4 +441,66 @@ test('#6514 the projects kept across commits: keyed by what shapes them; another
   const wf = fs.readFileSync(path.join(ROOT, '.github/workflows/quality.yml'), 'utf8');
   assert.match(wf, /node test\/designs-corpus\/quality-cache\.mjs --reuse-projects "\$P" "\$\(git rev-parse HEAD\)"\n\s+if \[ -f "\$P\/\.done\/\.all" \]/);
   assert.match(wf, /for m in "\$C"\/\*\/\.made; do \[ -n "\$\(find "\$m" -mtime \+28 2>\/dev\/null\)" \] && rm -rf "\$\(dirname "\$m"\)"; done/, 'made again every 28 days');
+});
+
+test('#6860 Docker\'s daemon not answering stops the run: the build and the ones after it left for the next run, the cached ones taken', async () => {
+  const DOWN = 'ERROR: ISE flow failed (exit code 125) (docker: Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running? / Run \'docker run --help\' for more information)';
+  assert.equal(dockerDown({ error: DOWN }), true);
+  assert.equal(dockerDown({ error: 'docker: Cannot connect to the Docker daemon at unix:///var/run/docker.sock.' }), true);
+  // a design's own failure, ISE missing from the image, a time limit, a success: not the daemon
+  for (const r of [{ error: 'ERROR:Xst:2587 - Port <address1> of instance <dut> has different type in definition <b17>.' },
+    { error: 'ERROR: Xilinx ISE not available (docker mode)' }, { error: 'timed out after 120 min (--build-timeout)', timedOut: true }, { slices: 3 }, undefined]) {
+    assert.equal(dockerDown(r), false, JSON.stringify(r));
+  }
+  const d = tmp();
+  try {
+    const builds = buildOrder(['a', 'b', 'c'], ['area']);
+    const keyParts = b => ({ ...b, commit: 'c1' });
+    // c's Silinx build kept by an earlier run
+    cachePut(d, cacheKey(keyParts(builds[4])), keyParts(builds[4]), { slices: 9, seconds: 1 });
+    const made = [], logged = [];
+    const run = await runBuilds({
+      builds, cache: d, keyParts, halt: dockerDown,
+      build: async b => { made.push(`${b.name}:${b.side}`); return b.name === 'b' && b.side === 'ise' ? { error: DOWN } : { slices: 1, seconds: 1 }; },
+      log: (b, r, cached) => logged.push(`${b.name}:${b.side}:${cached ? 'cache' : r.error ? 'failed' : 'built'}`),
+    });
+    // a and b's Silinx build made; b's ISE build fails for the machine: nothing started after it, c's Silinx build from the cache
+    assert.deepEqual(made, ['a:silinx', 'a:ise', 'b:silinx', 'b:ise']);
+    assert.deepEqual(logged, ['a:silinx:built', 'a:ise:built', 'b:silinx:built', 'b:ise:failed', 'c:silinx:cache']);
+    assert.equal(run.account.halted, DOWN);
+    assert.deepEqual(run.account.measured.map(b => `${b.name}:${b.side}`), ['a:silinx', 'a:ise', 'b:silinx']);
+    assert.deepEqual(run.account.cached.map(b => `${b.name}:${b.side}`), ['c:silinx']);
+    assert.deepEqual(run.account.missing.map(b => `${b.name}:${b.side}`), ['b:ise', 'c:ise'], 'left for the next run, not measured');
+    assert.equal(run.results[3], undefined, 'no result for the build the machine failed');
+    assert.equal(fs.readdirSync(d).filter(f => f.endsWith('.json')).length, 4, 'the three made and the one kept; not the failed one');
+    // the next run, Docker back: only the builds left
+    made.length = 0;
+    const next = await runBuilds({ builds, cache: d, keyParts, halt: dockerDown, build: async b => { made.push(`${b.name}:${b.side}`); return { slices: 1 }; } });
+    assert.deepEqual(made, ['b:ise', 'c:ise']);
+    assert.equal(next.account.halted, null);
+    // without halt (the default), a failed build is measured as before
+    const plain = await runBuilds({ builds: builds.slice(0, 2), keyParts, build: async () => ({ error: DOWN }) });
+    assert.equal(plain.account.measured.length, 2);
+    assert.equal(plain.account.halted, null);
+  } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+test('#6860 Quality workflow: both self-hosted jobs check that Docker answers before their work; compare-ise stops on it', () => {
+  const wf = fs.readFileSync(path.join(ROOT, '.github/workflows/quality.yml'), 'utf8');
+  const src = fs.readFileSync(path.join(ROOT, 'test/designs-corpus/compare-ise.mjs'), 'utf8');
+  const job = name => { const i = wf.indexOf(`\n  ${name}:\n`); const j = wf.slice(i + 1).search(/\n  [a-z0-9]+:\n/); return wf.slice(i, j < 0 ? undefined : i + 1 + j); };
+  const check = /- name: Docker answers\n(\s+if: steps\.what\.outputs\.skip != 'true'\n)?\s+run: \|\n\s+if ! out=\$\(docker info --format '\{\{\.ServerVersion\}\}' 2>&1\); then\n\s+echo "::error::Docker's daemon does not answer[^\n]+"\n\s+exit 1\n/;
+  for (const name of ['xc7', 'compare']) {
+    const j = job(name);
+    assert.match(j, check, name);
+    // before the work: the setup, the projects, the builds
+    assert.ok(j.indexOf('- name: Docker answers') < j.indexOf('uses: ./.github/actions/setup'), `${name}: the check first`);
+  }
+  // (compare: skipped with the rest once the comparison is whole)
+  assert.match(job('compare'), /- name: Docker answers\n\s+if: steps\.what\.outputs\.skip != 'true'\n/);
+  assert.match(src, /halt: dockerDown,/);
+  // stopped: nothing written, the pending mark kept (set from the builds left) before the exit
+  const k = src.indexOf('if (account.halted) {');
+  assert.ok(k > src.indexOf('markPending(CACHE, commit, missing.length > 0)') && k < src.lastIndexOf('fs.writeFileSync(RESULTS'));
+  assert.match(src.slice(k, k + 400), /process\.exit\(1\)/);
 });
