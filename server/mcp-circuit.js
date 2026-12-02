@@ -10,6 +10,25 @@ import { isNodePart } from '../core/bench-system.js';
 
 // a System project's System (its .sys.json read, #6328): { file, system }, or null (a Circuit or an FPGA project's bench
 // is no System's, #6834)
+// the bench's change of the project `name` (#6906, core/bench-shape.js), its bench `before` its text, `after` its model
+async function benchShapeChange(name, before, after) {
+  const pj = await readProject(name), files = (await P.fileTree(name)).filter((f) => !/^build\//.test(f));
+  const { generatedFiles } = await import('./mcp-design-only.js');
+  return (await import('../core/bench-shape.js')).benchChange(pj, before, after, { files, generated: await generatedFiles(name) });
+}
+// a device taken off and its sources, said
+const removedText = (r) => `taking ${r.removed.map((d) => d.label ?? d.id).join(', ')} off the bench deletes ${r.remove.length > 1 ? 'its sources' : 'its source'}: ${r.remove.join(', ')}`;
+// the bench's change done (its bench written): its plan's (its files moved, its silinx.json, its constraints), its sources
+// deleted (to the trash; a bench-only System's folders already, server/system-folders.js); its lines
+async function applyShape(name, r, benchOnly) {
+  const lines = [];
+  if (!benchOnly) for (const f of r.remove) { await P.deleteFile(name, f).catch(() => {}); lines.push(`${f}: deleted (to the trash), ${r.removed.map((d) => d.label ?? d.id).join(', ')} taken off`); }
+  const { applyPlan } = await import('./mcp-mode.js');
+  const { benchChangeText } = await import('../core/bench-shape.js');
+  const tops = r.plan ? await applyPlan(name, await readProject(name), r.plan) : [];
+  return [...lines, ...benchChangeText(name, r).split('\n').map((l) => l.trim()).filter(Boolean), ...tops];
+}
+
 async function projectSystemOf(name) {
   if (!(await import('../core/project-kind.js')).isSystemProject(await P.readProject(name))) return null;
   const { readSystem, systemFileOf } = await import('../core/system-doc.js');
@@ -216,6 +235,11 @@ export const CIRCUIT_TOOLS = [
           if (b) { m = C.normalizeCircuit(b.model); sys = b.system; lines.push(b.line); }
         }
       }
+      // (the bench decides what the project is, #6906: a device placed or taken off makes it a circuit, a single device or
+      // a multi-device project; a device taken off takes its sources, deleted when delete_folders says so, else refused)
+      const shape = rel === D.BENCH_PATH ? await benchShapeChange(name, text, m) : null;
+      if (shape?.plan?.error) throw toolError(`${shape.plan.error} (nothing written)`);
+      if (shape?.remove.length && !deleteFolders) throw toolError(`${removedText(shape)}: give delete_folders true to delete them (nothing written)`);
       // (a bench-only project's System its bench's, #6433: its new board's node the part itself, nothing else written)
       if (sys !== before && D.isSystemFile(S.file)) await P.writeFile(name, S.file, D.writeSystem(sys));
       // (its nodes' folders first, #5488, #6477: a node renamed its folder renamed, one deleted its folder kept or trashed; one
@@ -226,6 +250,7 @@ export const CIRCUIT_TOOLS = [
         try { lines.push(...await (await import('./system-folders.js')).applyNodeFolders(name, plan, { deleteFolders })); } catch (e) { throw toolError(`${e.message} (the bench not written)`); }
       }
       await P.writeFile(name, rel, JSON.stringify(m, null, 2));
+      if (shape) lines.push(...await applyShape(name, shape, benchOnly));
       // (a Zynq node's PS program named and not in the project: its starter, as the bench's save writes it, #6674, #6590)
       if (bench) {
         const now = benchOnly ? D.readSystem(JSON.stringify(m), { path: rel }).system : sys;

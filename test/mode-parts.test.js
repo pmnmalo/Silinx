@@ -1,7 +1,6 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// What a project's mode lets its circuits hold (core/mode-parts.js, #6590, the bench-only design's phase 3, step 2): a
-// Circuit project's circuits no board, shield nor instrument; a Board project's one board, no instrument; a System
-// project's all. Going down refused while the project holds what the lower mode hides, each thing said. The MCP's
+// What a project's circuits may hold (core/mode-parts.js, #6590; since #6906 no mode refuses a part, the bench deciding
+// what the project is: a second device refused in a release alone). Going down refused while the project holds what the lower mode hides, each thing said. The MCP's
 // edit_circuit refuses an add with the same words, nothing written.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -25,14 +24,18 @@ async function call(name, args = {}) {
 }
 
 const UNO = { id: 'A1', type: 'arduino-uno', x: 0, y: 0, label: 'uno' };
-test('#6590 a part a mode allows: Circuit no board, shield nor instrument; Board one board, no instrument; System all', () => {
-  for (const t of ['arduino-uno', 'fpga-basys2', 'mfs', 'terminal', 'mqtt-broker']) assert.match(partModeRefusal('circuit', t), /: a Circuit project's circuits hold no board, shield nor instrument \(a Board or a System project's do: Project Properties' Project Mode\)$/, t);
-  for (const t of ['led', 'breadboard-half', '7400', 'logic-switch']) assert.equal(partModeRefusal('circuit', t), null, t);
-  assert.equal(partModeRefusal('board', 'terminal'), 'Terminal: a Board project has no instrument (a System project\'s bench has: Project Properties\' Project Mode)');
-  assert.equal(partModeRefusal('board', 'arduino-uno', { parts: [] }), null);
-  assert.equal(partModeRefusal('board', 'mfs', { parts: [UNO] }), null, 'a shield on its board');
-  assert.equal(partModeRefusal('board', 'fpga-basys2', { parts: [UNO] }), 'Digilent Basys2: a Board project holds one board (a System project\'s bench holds several: Project Properties\' Project Mode)');
-  for (const t of ['arduino-uno', 'terminal', 'mqtt-broker', 'mfs']) assert.equal(partModeRefusal('system', t, { parts: [UNO] }), null, t);
+test('#6906 no mode refuses a part on the bench: a board on a circuit\'s, a second device, an instrument; a release refuses a second device', () => {
+  for (const mode of ['circuit', 'board', 'system']) {
+    for (const t of ['arduino-uno', 'fpga-basys2', 'mfs', 'terminal', 'mqtt-broker', 'led', 'breadboard-half', '7400', 'logic-switch']) assert.equal(partModeRefusal(mode, t, { parts: [UNO] }), null, `${mode} ${t}`);
+  }
+  try {
+    setBuildChannel('release');
+    const second = (title) => `${title}: a second device makes a multi-device project: Systems are not in this release yet: it is in the development build (the site's dev/) until it is stable.`;
+    assert.equal(partModeRefusal('board', 'fpga-basys2', { parts: [UNO] }), second('Digilent Basys2'));
+    assert.equal(partModeRefusal('circuit', 'terminal', { parts: [] }), second('Terminal'));
+    assert.equal(partModeRefusal('circuit', 'fpga-basys2', { parts: [{ id: 'L1', type: 'led' }] }), null, 'a first device');
+    assert.equal(partModeRefusal('board', 'mfs', { parts: [UNO] }), null, 'a shield on its board');
+  } finally { setBuildChannel('dev'); }
 });
 
 test('#6590 going down: refused while the project holds what the lower mode hides, each said; allowed otherwise', () => {
@@ -48,13 +51,13 @@ test('#6590 going down: refused while the project holds what the lower mode hide
     "the project 'm' cannot go down to Board: it holds 1 link (m1), which a Board project has not; take it off its bench first (nothing is changed)");
 });
 
-test('#6590 the MCP\'s edit_circuit in a Circuit project: a board refused with the Parts panel\'s words, nothing written; a LED added', async () => {
+test('#6590 #6906 the MCP\'s edit_circuit in a Circuit project: a board in a circuit not its bench refused with the Parts panel\'s words, nothing written; a LED added', async () => {
   const mk = await call('new_project', { name: 'cm', mode: 'circuit' });
   assert.equal(mk.error, false, mk.text);
   const c = JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'c', parts: [], wires: [] });
   assert.equal((await call('write_file', { project: 'cm', path: 'src/c.circ.json', text: c })).error, false);
   const no = await call('edit_circuit', { project: 'cm', path: 'src/c.circ.json', operations: [{ op: 'add', type: 'arduino-uno', at: [0, 0] }] });
-  assert.deepEqual([no.error, no.text], [true, "edit_circuit: operation 0 (add): Arduino Uno: a Circuit project's circuits hold no board, shield nor instrument (a Board or a System project's do: Project Properties' Project Mode) (nothing written)"]);
+  assert.deepEqual([no.error, no.text], [true, "edit_circuit: operation 0 (add): Arduino Uno: only the project's bench (bench/bench.circ.json) holds boards, shields and instruments, not another circuit (c.circ.json) (nothing written)"]);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(P.projectDir('cm'), 'src/c.circ.json'), 'utf8')).parts, []);
   const yes = await call('edit_circuit', { project: 'cm', path: 'src/c.circ.json', operations: [{ op: 'add', type: 'led', at: [0, 0] }] });
   assert.equal(yes.error, false, yes.text);
@@ -71,7 +74,7 @@ test('#6809 a board, a shield or an instrument on the bench alone: refused in an
     for (const t of ['led', '7400', 'breadboard-half']) assert.equal(partModeRefusal(mode, t, { parts: [] }, 'src/breadboard.circ.json'), null, t);
   }
   assert.equal(partModeRefusal('system', 'terminal', { parts: [] }, 'src/a.circ.json'), ONLY('Terminal', 'a.circ.json'));
-  assert.equal(partModeRefusal('system', 'terminal', { parts: [] }), null, 'its path not known: its mode\'s rule alone');
+  assert.equal(partModeRefusal('system', 'terminal', { parts: [] }), null, 'its path not known: no rule');
   // (one there already: kept, the Check's warning; none on the bench, none with its path not known)
   const m = normalizeCircuit({ format: 'silinx-circuit', version: 1, name: 'leds', parts: [UNO, { id: 'L1', type: 'led', x: 9, y: 0 }], wires: [] });
   const warn = ONLY('A1 (Arduino Uno)', 'leds.circ.json');

@@ -33,6 +33,14 @@ async function changeMode(name, to, { board, variant, keep, confirm = false } = 
   const plan = modeChange(pj, to, { files, texts, generated: await generatedFiles(name), board: board ?? null, device, ext, keep: keep ?? null });
   if (plan.error) throw toolError(plan.error);
   if (plan.down && !confirm) throw toolError(confirmText(name, to, plan));
+  const tops = await applyPlan(name, pj, plan);
+  return { plan, text: [modeChangeText(name, to, plan), ...tops].join('\n') };
+}
+
+/** A mode change's plan (core/mode-change.js) done on the project `name` (`pj` its silinx.json before): its files moved,
+ *  its drawings' HDL paths followed, its bench written, its silinx.json saved, its constraints written (Circuit → Board);
+ *  going down its tops fixed. Returns the lines of the tops fixed. Change Mode's and the bench's (#6906, edit_circuit). */
+export async function applyPlan(name, pj, plan) {
   // (Circuit → System, #6730: its Board step's constraints file from the board's pins first, then moved with its files)
   if (plan.board) await P.boardConstraints(P.projectDir(name), plan.board);
   // (the files into the node's folder, each root entry at once; its drawings' HDL paths followed; its bench written)
@@ -49,8 +57,7 @@ async function changeMode(name, to, { board, variant, keep, confirm = false } = 
   if (modeOf(pj) === 'circuit' && plan.project.board) await P.boardConstraints(P.projectDir(name), plan.project);
   // (going down, its top and simulation top may have left with the sources: the view's one root, else none, as the
   // interface does when it opens the project again, #6264)
-  const tops = plan.down ? await fixMissingTops(name) : [];
-  return { plan, text: [modeChangeText(name, to, plan), ...tops].join('\n') };
+  return plan.down ? fixMissingTops(name) : [];
 }
 
 /** set_design_properties' `mode` (`args`: its arguments; with it, board, variant, keep and confirm alone): its result. */
