@@ -45,7 +45,7 @@ export function compileSteps(src, obj, { device: name = 'msp430g2553', debug = t
 export function linkSteps(objs, { device: name = 'msp430g2553', debug = true, elf = 'program.elf', hex = 'program.hex' } = {}) {
   const d = device(name), m = d.multilib ? `/${d.multilib}` : '';
   return [
-    { tool: 'ld', args: ['--eh-frame-hdr', ...(debug ? [] : ['--gc-sections']), '-o', elf, `/sysroot/msp430-elf/lib${m}/crt0.o`, `/sysroot/gcc/lib${m}/crtbegin_no_eh.o`,
+    { tool: 'ld', args: [...(debug ? [] : ['--gc-sections']), '-o', elf, `/sysroot/msp430-elf/lib${m}/crt0.o`, `/sysroot/gcc/lib${m}/crtbegin_no_eh.o`,
       '-L/sysroot/ti', ...(m ? [`-L/sysroot/gcc/lib${m}`, `-L/sysroot/msp430-elf/lib${m}`] : []), '-L/sysroot/gcc/lib', '-L/sysroot/msp430-elf/lib',
       ...objs, '-lgcc', '--start-group', `-l${d.mul}`, '-lc', '-lgcc', '-lcrt', '-lnosys', '--end-group', `--script=${name}.ld`, '-lgcc',
       `/sysroot/gcc/lib${m}/crtend_no_eh.o`, '-lgcc'] },
