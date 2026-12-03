@@ -15,7 +15,7 @@ const BLINKY = 'module blinky(input clk, output reg [1:0] led);\n  reg [23:0] c 
 const DEVICE = { family: 'ecp5', part: 'lfe5u-85f', package: 'cabga381', speed: '-6' };
 const PINS = 'LOCATE COMP "clk" SITE "G2";\nLOCATE COMP "led[0]" SITE "B2";\nLOCATE COMP "led[1]" SITE "C2";\nFREQUENCY PORT "clk" 25 MHZ;\n';
 
-uiTest('#2302 Design Properties: an ECP5 part has its speed grades, its synthesis locked; a Spartan-3E part unlocks it', E, async (page) => {
+uiTest('#2302 Design Properties: an ECP5 part has its speed grades, its synthesis locked; a Spartan-3E part\'s the Silinx toolchain, locked too (#6940)', E, async (page) => {
   await makeProject(env, { name: 'Ecp5Pick', device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, files: { 'src/blinky.v': BLINKY }, top: 'blinky' });
   await page.openProject('Ecp5Pick');
   await page.menu('Project', 'Design Properties…');
@@ -29,7 +29,8 @@ uiTest('#2302 Design Properties: an ECP5 part has its speed grades, its synthesi
   const ecp5 = await state('ecp5');
   assert.deepEqual(ecp5, { part: 'lfe5u-12f', speeds: ['-6', '-7', '-8'], synth: 'silinx', synthOff: true, ecp5: true });
   const back = await state('spartan3e');
-  assert.equal(back.synthOff, false);
+  // (XST no more, #6940: the Spartan-3E's toolchain the Silinx toolchain alone, locked as the ECP5's)
+  assert.deepEqual([back.synth, back.synthOff], ['silinx', true]);
   await page.dialogButton('Cancel');
 });
 
