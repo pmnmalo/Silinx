@@ -14,7 +14,7 @@ const SHORT = {
   'arty-a7': 'Arty A7', 'cmod-a7': 'Cmod A7', 'arty-s7': 'Arty S7', 'zybo-z7': 'Zybo Z7', 'arty-z7': 'Arty Z7', boolean: 'Boolean Board',
   urbana: 'Urbana', icebreaker: 'iCEBreaker', 'icebreaker-vga': 'iCEBreaker + PmodVGA', icestick: 'iCEstick', 'icestick-vga': 'iCEstick + VGA',
   upduino: 'UPduino v3', ulx3s: 'ULX3S', 'ulx3s-vga': 'ULX3S + VGA', orangecrab: 'OrangeCrab', 'orangecrab-vga': 'OrangeCrab + VGA',
-  'colorlight-i5': 'i5', 'step-mxo2': 'STEP-MXO2 V1.1', 'machxo3-sk': 'MachXO3LF Starter Kit', tangnano9k: 'Tang Nano 9K', tangnano20k: 'Tang Nano 20K',
+  'colorlight-i5': 'i5', 'step-mxo2': 'STEP-MXO2 V1.1', 'machxo3-sk': 'MachXO3LF Starter Kit', tangnano9k: 'Tang Nano 9K', tangnano20k: 'Tang Nano 20K', tangnano4k: 'Tang Nano 4K',
   tangprimer20k: 'Tang Primer 20K', 'gatemate-evb': 'GateMate FPGA Evaluation Board', 'de10-lite': 'DE10-Lite', 'de0-cv': 'DE0-CV', 'de1-soc': 'DE1-SoC',
   'de10-nano': 'DE10-Nano', 'de0-nano': 'DE0-Nano', 'de2-115': 'DE2-115',
 };
