@@ -53,8 +53,8 @@ test('test shard: the heaviest unit tests (HEAVY): existing files, about half th
   const w = weights(files, t), sum = l => l.reduce((s, f) => s + w[f], 0);
   const share = sum(HEAVY) / sum(files);
   assert.ok(share > 0.4 && share < 0.7, `${Math.round(share * 100)}% of the time`);
-  // every file within a fifteen minutes' budget but the few that hold one long test (#566, scripts/test-file-times.mjs)
-  for (const f of ['test/open-flow.test.js', 'test/sim-model-par.test.js']) assert.ok(w[f] < 15 * 60, `${f}: ${w[f]} s, split it (#3124)`);
+  // every file within a fifteen minutes' budget (#566, scripts/test-file-times.mjs; every one since #6991)
+  assert.deepEqual(files.filter(f => w[f] >= 15 * 60).map(f => `${f}: ${w[f]} s, split it (#3124, #6991)`), []);
 });
 
 // the parts of the repository's files by its timings: within a fifth of each other, or the longest file's time

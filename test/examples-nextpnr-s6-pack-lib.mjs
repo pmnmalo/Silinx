@@ -41,15 +41,16 @@ function figures(lines) {
   return { slices: count(lines, /Number of occupied Slices/), luts: count(lines, /Number of Slice LUTs/), ffs: count(lines, /Number of Slice Registers/), period: Math.min(...seeds), seeds };
 }
 
-/** The tests of every example on target t (S6_TARGETS'), in a file of its own (each board's within 15 minutes). */
-export function packTests(t) {
+/** The tests of every example on target t (S6_TARGETS'), in a file of its own (each board's within 15 minutes), or of those
+ *  named (the Atlys's in two files, #6991: their periods' average checked in each). */
+export function packTests(t, examples = EXAMPLES) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), `silinx-nextpnr-s6-pack-${targetName(t)}-`));
   // the shipped device descriptions, never ones built in the user's ~/.silinx/devices
   process.env.SILINX_CONFIG_DIR = path.join(tmp, 'config');
   test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
   const ratios = new Map();
 
-  for (const example of EXAMPLES) {
+  for (const example of examples) {
     test(`#3138 #3139 example ${example} on ${targetName(t)} with nextpnr's Map: packed as Silinx's Map, routed on every seed, its bitstream, no warning; its size Silinx's Map's, its period within ${Math.round((PERIOD_NOISE - 1) * 100)} %`, { timeout: 900000 }, async (ctx) => {
       const { dir, project } = exampleProject(example, t, tmp);
       try {
@@ -87,7 +88,7 @@ export function packTests(t) {
   }
 
   test(`#3139 the examples on ${targetName(t)}: nextpnr's Map's periods within ${Math.round((PARITY - 1) * 100)} % of Silinx's Map's on average`, (ctx) => {
-    const clocked = EXAMPLES.filter(e => e !== 'gates-fpga');
+    const clocked = examples.filter(e => e !== 'gates-fpga');
     // (every example measured: one test failed, or left out by a name pattern, leaves no average)
     if (ratios.size < clocked.length) return ctx.skip(`${clocked.length - ratios.size} example(s) not measured`);
     const mean = meanRatio([...ratios.values()]);

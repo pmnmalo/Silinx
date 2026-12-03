@@ -33,9 +33,10 @@ const CELLS = ['BUFGCTRL', 'CARRY4', 'DSP48E1_DSP48E1', 'IOB33_INBUF_EN', 'IOB33
 /** The examples' post-place & route models (#4362) on a board's variants, as test/xc7-routed.test.js on the Artix-7's: each
  *  example placed on the board's pins (its XDC), nextpnr's routed design's sites' cells made UNISIM's again
  *  (core/xc7-routed.js) and simulated with Silinx's UNISIM models. */
-export function zynqRoutedTests(board) {
+export function zynqRoutedTests(board, variant) {
   const parts = zynqParts(board);
-  for (const t of zynqTargets(board)) {
+  // (a variant alone, #6991: a part's file within a test file's 15 minutes)
+  for (const t of zynqTargets(board).filter(x => variant === undefined || x.variant === variant)) {
     const { part, device, pkg } = parts[targetName(t)];
     routedTests({ name: `Zynq-7000 (${targetName(t)})`, backend: XC7, spec: { family: 'artix7', part, device, pkg, speed: '-1', seed: 1, resources: [] }, nextpnr,
       constraints: (ex) => XDC.read(exampleUcf(ex, exampleBoard(ex, t)).text), library: '<silinx>/unisim.vhd', cells: CELLS, io: { bitDb: () => null } });

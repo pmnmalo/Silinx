@@ -32,10 +32,10 @@ function run(sources, top, until = 1e11) {
 
 /** The tests of a family: backend (ICE40, ECP5), spec (its device), nextpnr (io.nextpnr's entry), library (its file), cells (the
  *  packed cells the examples' routed designs are made of), constraints (of an example: its back end's model of them, or null),
- *  io (the run's io's other entries: the 7-series' bitDb). */
-export function routedTests({ name, backend, spec, nextpnr, library, cells, constraints = () => null, io = {} }) {
+ *  io (the run's io's other entries: the 7-series' bitDb); examples (those tested, the cells theirs: a file within 15 minutes, #6991). */
+export function routedTests({ name, backend, spec, nextpnr, library, cells, constraints = () => null, io = {}, examples = EXAMPLES }) {
   const seen = new Set();
-  for (const ex of EXAMPLES) {
+  for (const ex of examples) {
     test(`example ${ex}: its test bench passes on its ${name} post-place & route model as on its RTL, no warning`, { timeout: 900000 }, async () => {
       const e = example(ex), top = e.project.top;
       const design = e.design.map(({ path, lang, text }) => ({ path, lang, text })), sim = e.sim.map(({ path, lang, text }) => ({ path, lang, text }));

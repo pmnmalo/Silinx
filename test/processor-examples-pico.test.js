@@ -3,51 +3,16 @@
 // System of its node and its shield's circuit node); made with the MCP server, checked (no warning) and run as the Board
 // Emulator runs it (simulate with controls: the shield's buttons and switches, set once MicroPython has started), its
 // LEDs, its LCD and its warnings asserted; uart-pico's echo on the Pico's console, by its stimulus file.
-import { test, before, after } from 'node:test';
+// stopwatch-pico's, clock-pico's and lock-pico's in test/processor-examples-pico-stopwatch.test.js (#6991: each file within a
+// test file's 15 minutes); the helpers in test/processor-examples-pico-lib.mjs.
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import { scratchEnv, ROOT } from './server-helpers.js';
-import { unlabelled } from './mcp-label.js';
-import { PROCESSOR_EXAMPLES } from '../core/examples.js';
 import { modeOf } from '../core/project-mode.js';
 import { readSystem } from '../core/system-doc.js';
 import { normalizeCircuit } from '../core/circuit.js';
-import { exampleSystem } from './example-system.mjs';
-
-process.env.SILINX_RP2040_CACHE ??= path.join(os.tmpdir(), 'silinx-rp2040');
-let tmp;
-before(async () => { tmp = await scratchEnv('silinx-processor-examples-pico-'); });
-after(() => tmp && fs.rmSync(tmp, { recursive: true, force: true }));
-
-const { handle } = await import('../server/mcp.js');
-let id = 0;
-async function call(name, args = {}) {
-  const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
-  return { text: r.content[0].text, data: unlabelled(r.structuredContent), isError: r.isError };
-}
-const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
-const lines = t => t.split('\n').filter(l => l && !/^\[End of untrusted/.test(l));
-const EX = name => path.join(ROOT, 'examples', name);
-const PICO = PROCESSOR_EXAMPLES.rp2040;
-// (its System file: its shield's or its bench's, #6477)
-const sysName = n => exampleSystem(n).file;
-async function made(example) {
-  const name = `${example.replace(/-/g, '_')}_${++id}`;
-  await ok('new_project_from_example', { name, example });
-  return { name, sys: sysName(example) };
-}
-// the Pico and its shield emulated to `ms`, [control, at ms, on (default true)] each: the LEDs lit, the LCD's rows; no
-// warning nor error
-async function emulate(p, ms, controls = []) {
-  const s = await ok('simulate', { project: p.name, top: p.sys, time_ns: ms * 1e6, controls: controls.map(([control, at, on = true]) => ({ node: 'bench', control, on, at_ns: at * 1e6 })) });
-  assert.deepEqual([s.data.warnings, s.data.errors], [[], []], s.text);
-  const b = s.data.boards.bench;
-  return [Object.entries(b.leds).filter(([, v]) => v === 'on').map(([k]) => k), b.lcds.LCD1.lines];
-}
-// a button pressed at `at` (ms) and let go 100 ms later
-const press = (b, at) => [[b, at], [b, at + 100, false]];
+import { ok, lines, EX, PICO, sysName, made, emulate, press } from './processor-examples-pico-lib.mjs';
 
 test('#5874 the Pico\'s examples: Board projects of the Pico with its shield (the System\'s two nodes), main.py; the shield\'s parts and the pins they are on; checked, no warning', async () => {
   assert.deepEqual(PICO, ['blinky-pico', 'traffic-pico', 'stopwatch-pico', 'clock-pico', 'lock-pico', 'uart-pico']);
@@ -81,29 +46,6 @@ test('#5874 traffic-pico: the cars\' green (LD5) and the pedestrians\' red (LD1)
   assert.deepEqual(await emulate(p, 1500, [['SW1', 700]]), [[], ['Night           ', '                ']]);
   assert.deepEqual(await emulate(p, 1750, [['SW1', 700]]), [['LD6'], ['Night           ', '                ']]);
   assert.deepEqual(await emulate(p, 6600, press('BTN0', 700)), [['LD1', 'LD6'], ['Cars: yellow    ', '                ']]);
-});
-
-test('#5874 stopwatch-pico: BTN0 start / stop, BTN1 laps (LD0..LD7 their count), BTN3 recall, BTN2 clear', async () => {
-  const p = await made('stopwatch-pico');
-  assert.deepEqual(await emulate(p, 1800, [...press('BTN0', 700), ...press('BTN1', 1200), ['BTN1', 1400]]), [['LD1'], ['Time    01.08   ', 'Laps 02  running']]);
-  assert.deepEqual(await emulate(p, 2000, [...press('BTN0', 700), ...press('BTN1', 1200), ...press('BTN0', 1400), ['BTN3', 1700]]), [['LD0'], ['Lap 01  00.50   ', 'Laps 01  stopped']]);
-  assert.deepEqual(await emulate(p, 2000, [...press('BTN0', 700), ...press('BTN0', 1100), ['BTN2', 1600]]), [[], ['Time    00.00   ', 'Laps 00  stopped']]);
-});
-
-test('#5874 clock-pico: HH:MM, its colon blinking, the seconds on LD0..LD5, LD7 each second\'s first half; BTN3 / BTN2 hours / minutes + 1, BTN0 MM:SS, SW1 12-hour', async () => {
-  const p = await made('clock-pico');
-  assert.deepEqual(await emulate(p, 1300), [['LD0', 'LD7'], ['     00:00      ', '24-hour         ']]);
-  assert.deepEqual(await emulate(p, 1500, [...press('BTN3', 700), ['BTN3', 900], ['BTN2', 1100]]), [['LD0', 'LD7'], ['     02:01      ', '24-hour         ']]);
-  assert.deepEqual(await emulate(p, 1300, [['BTN0', 700]]), [['LD0', 'LD7'], ['     00:01      ', 'Minutes:seconds ']]);
-  assert.deepEqual(await emulate(p, 1300, [['SW1', 650], ...press('BTN3', 700), ...press('BTN3', 900), ['BTN3', 1100]]), [['LD0', 'LD7'], ['     03:00      ', '12-hour AM      ']]);
-});
-
-test('#5874 lock-pico: SW3..SW0 the digit (LD7..LD4), BTN0 Enter: 2 0 2 6 opens (LD0); a wrong one locks out 3 s (LD2)', async () => {
-  const p = await made('lock-pico');
-  assert.deepEqual(await emulate(p, 1000, [['SW0', 650], ['SW2', 650]]), [['LD4', 'LD6'], ['Code _ _ _ _    ', 'Digit 5         ']]);
-  const code = [['SW1', 650], ...press('BTN0', 800), ['SW1', 1000, false], ...press('BTN0', 1100), ['SW1', 1300], ...press('BTN0', 1400), ['SW2', 1600], ...press('BTN0', 1700)];
-  assert.deepEqual(await emulate(p, 3000, code), [['LD0', 'LD5', 'LD6'], ['Code 2 0 2 6    ', 'Open            ']]);
-  assert.deepEqual(await emulate(p, 1500, [['SW0', 650], ...press('BTN0', 800)]), [['LD2', 'LD4'], ['Code 1 _ _ _    ', 'Wait 3 s        ']]);
 });
 
 test('#5874 uart-pico: its Simulation Properties\' stimulus types "Hi" on the console, echoed, LD0..LD7 its last character; BTN0 sends the message; no warning', async () => {
