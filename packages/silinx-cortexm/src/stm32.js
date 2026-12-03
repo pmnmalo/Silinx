@@ -51,6 +51,7 @@ export class Stm32 {
     this.exti = this.byName.get('EXTI');
     for (const spec of this.map.other) new Unmodelled(this, { ...spec, enable: null, irq: null });
     this.cpu.tickers.push(this);
+    this.cpu.clock = () => this.time;
     this.psPerCycle = 1e12 / this.rcc.clocks.hclk;
   }
 
