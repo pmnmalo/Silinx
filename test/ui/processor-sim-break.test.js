@@ -46,7 +46,7 @@ uiTest('#6565 a breakpoint set in the editor\'s gutter; Simulate Node stops ther
     await app.reloadProject();
     await app.openFile('uno/blink.asm');
   }, AVR.join('\n'), avrAssemble(AVR).hex);
-  await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .cm-bp-gutter') && /sts cnt, r16/.test(document.querySelector('.doc:not([hidden]) .cm-content').textContent), [], { what: 'the program in its editor, its breakpoint gutter' });
+  await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .cm-bp-gutter .cm-bp-dot') && /sts cnt, r16/.test(document.querySelector('.doc:not([hidden]) .cm-content').textContent), [], { what: 'the program in its editor, its breakpoint gutter' });
   // (the dots shown: not the gutter's spacer, hidden, which sets its width)
   await page.eval(() => { window.shownDots = () => [...document.querySelectorAll('.doc:not([hidden]) .cm-bp-dot')].filter((d) => getComputedStyle(d.closest('.cm-gutterElement')).visibility !== 'hidden').length; });
   // a click sets it (line 9, sts cnt, r16), a second clears it, a third sets it again

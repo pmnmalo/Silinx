@@ -29,6 +29,8 @@ const D = '.doc:not([hidden])';
 const run = (page, label) => page.eval((l) => [...document.querySelectorAll('.task-sim-system .row')].find((r) => r.querySelector('.lbl').textContent === l).dispatchEvent(new MouseEvent('dblclick', { bubbles: true })), label);
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
 const frames = (page) => page.eval((d) => [...document.querySelectorAll(`${d} .sys-frame`)].map((f) => f.textContent), D);
+// (a click on the breakpoints' gutter once its module has loaded, its dot's spacer there, #7021: its place, held from the
+// start since #6882, came first, its lines at their height's estimate, and the loading's measure moved line 11 to line 8's)
 const gutter = async (page, n) => {
   const at = await page.eval((k) => {
     const g = document.querySelector('.doc:not([hidden]) .cm-bp-gutter').getBoundingClientRect();
@@ -65,7 +67,7 @@ uiTest('#6609 the debugger: Step Into, Step Out, Step Over, Run to Cursor, Pause
     await app.reloadProject();
     await app.openFile('uno/blink.asm');
   }, AVR.join('\n'), avrAssemble(AVR).hex);
-  await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .cm-bp-gutter') && /rcall blink/.test(document.querySelector('.doc:not([hidden]) .cm-content').textContent), [], { what: 'the program, its gutter' });
+  await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .cm-bp-gutter .cm-bp-dot') && /rcall blink/.test(document.querySelector('.doc:not([hidden]) .cm-content').textContent), [], { what: 'the program, its gutter' });
   await gutter(page, 11);
   await page.waitFor(async () => (window.SilinxApp.S.project.system?.simulate?.breakpoints ?? []).length === 1, [], { what: 'its breakpoint kept' });
   // (the editor's cursor on line 19, wait's sts, for Run to Cursor)
@@ -142,7 +144,7 @@ uiTest('#6618 an Arduino sketch: Build keeps its ELF; a breakpoint on its .ino\'
   // (the editor in front: the Edit task's)
   await page.click('#task-switch .task-btn[data-task="edit"]');
   await page.eval(async () => (await import('/js/app.js')).app.openFile('uno/blink.ino'));
-  await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .cm-bp-gutter') && /int add\(int a/.test(document.querySelector('.doc:not([hidden]) .cm-content').textContent), [], { what: 'the sketch, its gutter' });
+  await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .cm-bp-gutter .cm-bp-dot') && /int add\(int a/.test(document.querySelector('.doc:not([hidden]) .cm-content').textContent), [], { what: 'the sketch, its gutter' });
   await gutter(page, 10);
   await page.waitFor(async () => (window.SilinxApp.S.project.system?.simulate?.breakpoints ?? []).length === 1, [], { what: 'its breakpoint kept' });
   await page.click('#task-switch .task-btn[data-task="sim"]');
@@ -179,7 +181,7 @@ uiTest('#6619 an ESP32\'s MicroPython: a breakpoint on its line; Simulate Node s
     return f;
   }, PY);
   const top = file.split('/').pop().replace(/\.py$/, '');
-  await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .cm-bp-gutter') && /def bump/.test(document.querySelector('.doc:not([hidden]) .cm-content').textContent), [], { what: 'the program, its gutter' });
+  await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .cm-bp-gutter .cm-bp-dot') && /def bump/.test(document.querySelector('.doc:not([hidden]) .cm-content').textContent), [], { what: 'the program, its gutter' });
   await gutter(page, 14);
   await page.waitFor(async () => (window.SilinxApp.S.project.system?.simulate?.breakpoints ?? []).length === 1, [], { what: 'its breakpoint kept' });
   await page.click('#task-switch .task-btn[data-task="sim"]');

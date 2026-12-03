@@ -58,7 +58,7 @@ async function picoProject(page, name, { runtime = null, py = PY } = {}) {
 }
 // a breakpoint set in the open editor's gutter on line `n`, kept in the project
 async function breakAt(page, n) {
-  await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .cm-bp-gutter') && /def bump/.test(document.querySelector('.doc:not([hidden]) .cm-content').textContent), [], { what: 'the program, its gutter' });
+  await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .cm-bp-gutter .cm-bp-dot') && /def bump/.test(document.querySelector('.doc:not([hidden]) .cm-content').textContent), [], { what: 'the program, its gutter' });
   const at = await page.eval((k) => {
     const g = document.querySelector('.doc:not([hidden]) .cm-bp-gutter').getBoundingClientRect();
     const num = [...document.querySelectorAll('.doc:not([hidden]) .cm-lineNumbers .cm-gutterElement')].find((e) => e.offsetHeight > 0 && e.textContent === String(k)).getBoundingClientRect();

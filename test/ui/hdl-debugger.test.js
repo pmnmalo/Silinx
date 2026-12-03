@@ -27,7 +27,7 @@ const gutter = async (page, n) => {
 // a file opened in its editor, its gutter's breakpoint at `line` set or cleared, the project's breakpoints then `count`
 const toggle = async (page, file, line, count) => {
   await page.eval(async (f) => (await import('/js/app.js')).app.openFile(f), file);
-  await page.waitFor((f, l) => window.Silinx.active?.id === `file:${f}` && !!document.querySelector('.doc:not([hidden]) .cm-bp-gutter')
+  await page.waitFor((f, l) => window.Silinx.active?.id === `file:${f}` && !!document.querySelector('.doc:not([hidden]) .cm-bp-gutter .cm-bp-dot')
     && [...document.querySelectorAll('.doc:not([hidden]) .cm-lineNumbers .cm-gutterElement')].some((e) => e.offsetHeight > 0 && e.textContent === String(l)), [file, line], { what: `${file}'s gutter` });
   // (the click once the editor stopped scrolling, to a stopped line it marks; again if it was lost, the count unchanged)
   const count0 = () => page.eval(() => (window.SilinxApp.S.project.system?.simulate?.breakpoints ?? []).length);
