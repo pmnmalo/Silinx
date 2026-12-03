@@ -104,6 +104,11 @@ export const BOARD_ART = {
   // the left end of its top edge's inner row)
   tangprimer20k: { w: 1000, h: 746, pitch: 26, pin1: [160, 114] },
   tangprimer25k: { w: 1000, h: 627, pitch: 39.7, pin1: [118, 64] },
+  // (#6883: RealDigital's Boolean Board, its drawing 5 x 3.5 inches, its Pmod+ headers' pins 20.6 pixels apart; its pin 1
+  // JA1, the outer column of its left header, 9 rows down. The Urbana, its pins 21 apart; its pin 1 JA1, its left header's
+  // outer column, its bottom row)
+  boolean: { w: 1000, h: 700, pitch: 20.6, pin1: [26, 553.4] },
+  urbana: { w: 1100, h: 1120, pitch: 21, pin1: [68, 864] },
 };
 // a board's body on the grid: its drawing's, from its pin 1
 const r2 = (v) => Math.round(v * 100) / 100 || 0;   // (no -0: a board whose pin 1 is its corner, #6610)
@@ -482,6 +487,24 @@ const ARTY_S7 = { id: 'arty-s7', title: 'Digilent Arty S7', pmods: ['ja', 'jb', 
 /** The EDGE Spartan 6's J5, pin 1 first: a supply's name or the GPIO's FPGA pin. */
 export const EDGE_J5 = ['5V', 'GND', '3V3', 'GND', ...BOARDS.find((x) => x.id === 'edge-spartan6').resources.find((r) => r.name === 'gpio').pins];
 const edge = () => kitBoard('edge-spartan6', 'EDGE Spartan 6', EDGE_J5.map((p, i) => [`J5_${i + 1}`, i % 2, i >> 1, p]));
+// (#6883) RealDigital's Boolean Board and Urbana: their Pmod+ headers (2 x 15, upright on their edges), a Pmod at each end and
+// 3 rows between them; a Pmod's pins 1–6 the column nearer the edge, 7–12 the other, its 1–4 and 7–10 its FPGA's balls, 5
+// and 11 GND, 6 and 12 3V3 at the header's end, its pin 1 the farthest from them (the Board Emulator's drawings,
+// emulator-boolean.js and emulator-urbana.js, their 3V3 and GND names; which end its pin 1 is: not verified on a board).
+// The Boolean's JA under JB on its left edge, JD under JC on its right, its rows between them drawn, not pins; the Urbana's
+// JA under JB on its left edge, JAB's 6 pins between them (JAB_0..2 the outer column, top to bottom). Pin 1 JA1
+/** Where a RealDigital board's Pmod+ pins are (#6883): each Pmod's [outer, inner] column and the rows of its pins 1–6, on
+ *  the grid from the part's pin 1 (JA1); the Urbana's JAB its columns and rows too. */
+export const RD_PMODS = {
+  boolean: { ja: [[0, 1], [0, 1, 2, 3, 4, 5]], jb: [[0, 1], [-4, -5, -6, -7, -8, -9]], jc: [[46, 45], [-4, -5, -6, -7, -8, -9]], jd: [[46, 45], [0, 1, 2, 3, 4, 5]] },
+  urbana: { ja: [[0, 1], [0, -1, -2, -3, -4, -5]], jb: [[0, 1], [-9, -10, -11, -12, -13, -14]], jab: [[0, 1], [-8, -7, -6]] },
+};
+const RD_TITLE = { boolean: 'RealDigital Boolean Board', urbana: 'RealDigital Urbana' };
+const realDigital = (id) => kitBoard(id, RD_TITLE[id], Object.entries(RD_PMODS[id]).flatMap(([res, [cols, rows]]) => {
+  const locs = gpioOf(id, res);
+  if (res === 'jab') return locs.map((loc, i) => [`JAB_${i}`, cols[Math.floor(i / 3)], rows[i % 3], loc]);
+  return [0, 1].flatMap((c) => rows.map((r, i) => [`${res.toUpperCase()}${c * 6 + i + 1}`, cols[c], r, i < 4 ? locs[c * 4 + i] : i === 4 ? 'GND' : '3V3']));
+}));
 
 
 // the boards with a VGA module or connector on a header (#6753, Pedro's choice: the board drawn as its own with the
@@ -538,7 +561,7 @@ const TERASIC_BOARDS = [
 
 
 /** The boards as parts: the Arduinos, the ESP32, the Picos (#5898), the Explorer 16/32 (#5484), then the FPGA boards (the Cmod A7's DIP, #6636). */
-export const BOARD_PARTS = [uno(), nano(), esp32(), pico('pico'), pico('pico-w'), explorer(), ...FPGA_BOARDS.map(fpgaBoard), cmodA7(), papilio(), ...KIT_BOARDS, ...TERASIC_BOARDS, fpgaBoard(ARTY_S7), edge(), ...VGA_BOARDS.map(vgaBoard)];
+export const BOARD_PARTS = [uno(), nano(), esp32(), pico('pico'), pico('pico-w'), explorer(), ...FPGA_BOARDS.map(fpgaBoard), cmodA7(), papilio(), ...KIT_BOARDS, ...TERASIC_BOARDS, fpgaBoard(ARTY_S7), edge(), realDigital('boolean'), realDigital('urbana'), ...VGA_BOARDS.map(vgaBoard)];
 
 // ------------------------------------------------------------------ the System's instruments
 // The bench's instruments that are a System's nodes (#6431, #6433): a Terminal (a computer's serial terminal, its UART

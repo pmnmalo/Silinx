@@ -8,8 +8,8 @@
 // #6750; the DE10-Lite, the DE0-CV and the DE0-Nano, emulator-de10-lite.js,
 // emulator-de0-cv.js, emulator-de0-nano.js, #6755; the DE1-SoC, the DE10-Nano and the DE2-115, emulator-de1-soc.js,
 // emulator-de10-nano.js, emulator-de2-115.js, #6758; the OrangeCrab, emulator-orangecrab.js, #6893; the Colorlight i5,
-// emulator-colorlight-i5.js, #6899; the Tang Primer Docks, emulator-tangprimer20k.js, emulator-tangprimer25k.js, #6902:
-// their drawing, their LEDs, switches,
+// emulator-colorlight-i5.js, #6899; the Tang Primer Docks, emulator-tangprimer20k.js, emulator-tangprimer25k.js, #6902; the Boolean Board and the
+// Urbana, emulator-boolean.js, emulator-urbana.js, #6883: their drawing, their LEDs, switches,
 // buttons, digits and power switch where they put them), the System Emulator's Arduino Uno and Nano
 // (emulator-arduino.js), ESP32 DevKitC (emulator-esp32.js, #5495) and Explorer 16/32 (emulator-explorer.js, #5484), at the circuit's scale (a pitch of the drawing a pitch of the grid), its pin 1 at the part's
 // place: its headers' and Pmods' pins where the circuit's are. Its id under it. Drawn under the wires, with the
@@ -79,7 +79,10 @@ const LAZY = { 'zybo-z7': () => import('./emulator-zybo-z7.js').then((m) => [m.z
   'colorlight-i5': () => import('./emulator-colorlight-i5.js').then((m) => [m.colorlightI5Art, m.colorlightI5BoardPlaces]),
   // (#6902: the Tang Primer Docks)
   tangprimer20k: () => import('./emulator-tangprimer20k.js').then((m) => [m.tangprimer20kArt, m.tangprimer20kPlaces]),
-  tangprimer25k: () => import('./emulator-tangprimer25k.js').then((m) => [m.tangprimer25kArt, m.tangprimer25kPlaces]) };
+  tangprimer25k: () => import('./emulator-tangprimer25k.js').then((m) => [m.tangprimer25kArt, m.tangprimer25kPlaces]),
+  // (#6883: RealDigital's Boolean Board and Urbana)
+  boolean: () => import('./emulator-boolean.js').then((m) => [m.booleanArt, m.booleanPlaces]),
+  urbana: () => import('./emulator-urbana.js').then((m) => [m.urbanaArt, m.urbanaPlaces]) };
 const loading = new Set(), waiting = new Set();
 /** Whether the board part `d`'s drawing is there (not one loaded when first drawn, or loaded): a thumbnail drawn before
  *  is its outline alone, kept no longer (#6815). */
