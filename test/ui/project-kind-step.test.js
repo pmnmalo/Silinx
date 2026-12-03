@@ -161,13 +161,16 @@ uiTest('#5757 New Project: a Circuit project from the gates example, no board, n
   await page.click('.dlg-overlay .kind-card[data-kind=design] input');
   await page.dialogButton('Next >');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'GatesC');
-  await page.fill('.dlg-overlay .wiz-main select', 'gates-fpga');
+  await page.fill('.dlg-overlay .wiz-main select', 'gates-circuit');   // (gates-fpga an FPGA example only since #7044)
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.project?.name === 'GatesC' && document.querySelector('#hier .row.top-mod'), [], { what: 'GatesC open' });
+  await page.waitFor(() => window.Silinx.project?.name === 'GatesC' && window.Silinx.active?.id?.endsWith('bench/bench.circ.json') && [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent === 'GatesC'), [], { what: 'GatesC open on its bench, its row' });
   const pj = await page.eval(() => window.Silinx.project);
-  assert.deepEqual([pj.profile, pj.board, pj.constraints, pj.top, pj.topSourceType], ['logic', null, null, 'gates', undefined]);   // (its top type the example's own: none)
+  // (its tasks drawn again once its design is read: a bench alone has no top module's row to wait for)
+  await page.waitFor(() => !document.querySelector('.task-btn[data-task=impl]')?.getClientRects().length, [], { what: 'its tasks, no Implement' });
+  // (a circuit of chips alone, #7044: its bench its top, no module)
+  assert.deepEqual([pj.profile, pj.board, pj.constraints, pj.top, pj.topSourceType], ['logic', null, null, '', undefined]);
   assert.deepEqual(await fpgaShown(page), NOTHING);
   assert.deepEqual(await warnings(page), []);
 });
