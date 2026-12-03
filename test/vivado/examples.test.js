@@ -18,8 +18,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { EXAMPLES, XC7_TARGETS, VIVADO_TARGETS, exampleProject } from '../examples-lib.mjs';
-import { vivadoExamplesConfig, vivadoWarnings, vivadoDrc, VIVADO_WARNINGS } from '../vivado-examples-config.mjs';
+import { EXAMPLES, exampleProject } from '../examples-lib.mjs';
+import { vivadoExamplesConfig, vivadoWarnings, vivadoDrc, VIVADO_WARNINGS, VIVADO_TEST_BOARDS } from '../vivado-examples-config.mjs';
 
 const IMAGE = process.env.SILINX_VIVADO_IMAGE || 'xilinx/vitis-hls:2025.2';
 const enabled = process.env.SILINX_VIVADO_TESTS === '1';
@@ -41,8 +41,8 @@ before(() => {
 const PARTS = { basys3: ['xc7a35t', '7a35tcpg236'], 'cmod-a7': ['xc7a35t', '7a35tcpg236'], 'nexys-a7': ['xc7a100t', '7a100tcsg324'], 'arty-s7': ['xc7s50', '7s50csga324'], 'zybo-z7': ['xc7z020', '7z020clg400'], 'arty-z7': ['xc7z020', '7z020clg400'],
   boolean: ['xc7s50', '7s50csga324'], urbana: ['xc7s50', '7s50csga324'] };
 const ONLY = process.env.SILINX_VIVADO_BOARDS ? process.env.SILINX_VIVADO_BOARDS.split(',') : null;
-// (the Arty A7's, #6635: the Silinx toolchain's alone yet; Vivado's builds of it not measured, #6661)
-for (const { board: b } of [...XC7_TARGETS.filter(t => t.board !== 'arty-a7'), ...VIVADO_TARGETS].filter(t => !ONLY || ONLY.includes(t.board))) for (const name of EXAMPLES) {
+// (the Arty A7's, #6635: the Silinx toolchain's alone yet; Vivado's builds of it not measured, #6661: VIVADO_TEST_BOARDS)
+for (const b of VIVADO_TEST_BOARDS.filter(b => !ONLY || ONLY.includes(b))) for (const name of EXAMPLES) {
   test(`Vivado builds example ${name} for the ${b} with no warnings, routed, timed, DRC clean`, { skip, timeout: 60 * 60000 }, async () => {
     const { createJob } = await import('../../server/jobs.js');
     const { runVivado } = await import('../../server/vivado.js');
