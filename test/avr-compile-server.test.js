@@ -169,9 +169,9 @@ test('#5503 MCP: run_process firmware, its errors, warnings and locations as the
   await refused({ node: 'uno', toolchain: 'ise' }, 'toolchain: a firmware is compiled by its node\'s own compiler (an Arduino\'s sketch by Silinx\'s avr-gcc, or arduino-cli when config.json names it, its .asm by Silinx\'s AVR assembler; a PIC24\'s C by XC16, its assembly by silinx-pic24\'s assembler): no toolchain to choose');
   await refused({ node: 'fpga' }, 'fpga: a firmware is compiled for a microcontroller node (this one is fpga)');
   const t = await tool('toolchain_info').run({});
-  assert.equal(t.text.split('\n')[2], 'Arduino (Build): available: arduino-cli 1.6.0 with the Arduino AVR core 1.8.6.');
+  assert.equal(t.text.split('\n').find(l => l.startsWith('Arduino (Build)')), 'Arduino (Build): available: arduino-cli 1.6.0 with the Arduino AVR core 1.8.6.');
   // (an assembly program's, #5933: Silinx's own, always there)
-  assert.equal(t.text.split('\n')[3], 'Arduino assembly (Build of an .asm): available: Silinx\'s AVR assembler, built in.');
+  assert.equal(t.text.split('\n').find(l => l.startsWith('Arduino assembly')), 'Arduino assembly (Build of an .asm): available: Silinx\'s AVR assembler, built in.');
   assert.deepEqual(t.data.avrAsm, { available: true, builtin: true });
   assert.deepEqual(t.data.arduino, { compiler: 'arduino-cli', available: true, version: '1.6.0', core: '1.8.6', reason: 'arduino-cli 1.6.0 with the Arduino AVR core 1.8.6' });
 });

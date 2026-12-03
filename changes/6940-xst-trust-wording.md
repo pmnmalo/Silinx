@@ -15,3 +15,7 @@ In detail:
   mcp-git-clone-exists, merge-projects, i18n-templates, the UI tests that quote the notice or the line (trust-project,
   trust-unrecorded, standalone-trust, projects, git, git-browser, git-clone-exists, git-repo-list and the collab tests,
   Portuguese in trust-project), usability project-lifecycle.
+- **Tests the first two phases broke (#6940):** server's 409 test ran ISE's flow on a waiting fake Docker, which no
+  implementation reaches since XST is no toolchain: it runs the Silinx toolchain's, the second request while the first
+  loads; avr-compile-server's and xc16-compile-server's toolchain_info lines are found by their start, not their place
+  (the Silinx toolchain's line came first).
