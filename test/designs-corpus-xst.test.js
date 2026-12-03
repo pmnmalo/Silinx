@@ -6,7 +6,7 @@ import { compile, elaborate, simulate } from '../core/compile.js';
 import { verifyEquivalence } from '../core/verify.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
 import { clog2ForXst, divisorsForXst, expandMacrosForXst, memoryBitWritesForXst, memoryWritesForXst, forStepForXst, memorySensitivityForXst, verilogForXst } from './designs-corpus/xst-verilog.mjs';
-import { outPortReadsForXst } from './designs-corpus/xst-vhdl.mjs';
+import { outPortReadsForXst, librariesForXst, vhdlForXst } from './designs-corpus/xst-vhdl.mjs';
 import { PROJECT_SHAPERS } from './designs-corpus/quality-cache.mjs';
 
 const v = text => [{ path: 'm.v', lang: 'verilog', text }];
@@ -350,6 +350,58 @@ begin
 end a;
 `;
   assert.equal(outPortReadsForXst(text), text);
+});
+
+// #6892: neorv32's sources are in its own library (library neorv32; use neorv32.neorv32_package.all; entity
+// neorv32.x); ISE's project puts every source in work, and XST stopped at HDLParsers:3317 "Library neorv32 cannot be found".
+const LIB_PKG = `library ieee;
+use ieee.std_logic_1164.all;
+package p is
+  constant K : std_logic_vector(3 downto 0) := "0101";
+end package p;
+`;
+const LIB_INC = `library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+library mylib;
+use mylib.p.all;
+entity inc is
+  port (a : in std_logic_vector(3 downto 0); y : out std_logic_vector(3 downto 0));
+end entity inc;
+architecture rtl of inc is
+begin
+  y <= std_logic_vector(unsigned(a) + 1) xor K;
+end architecture rtl;
+`;
+const LIB_TOP = `library ieee, mylib;
+use ieee.std_logic_1164.all;
+use mylib.p.all;
+entity top is
+  port (a : in std_logic_vector(3 downto 0); y, z : out std_logic_vector(3 downto 0));
+end entity top;
+architecture rtl of top is
+begin
+  u : entity mylib.inc port map (a => a, y => y);
+  z <= mylib . p.K;   -- mylib.p in a comment stays
+  assert a /= "1111" report "mylib.p in a string stays" severity note;
+end architecture rtl;
+`;
+
+test('librariesForXst: a design\'s own library read as work, the same design', async () => {
+  assert.equal(librariesForXst(LIB_INC), LIB_INC.replace('library mylib;', '').replace('use mylib.p.all', 'use work.p.all'));
+  const top = librariesForXst(LIB_TOP);
+  assert.match(top, /^library ieee;\nuse ieee\.std_logic_1164\.all;\nuse work\.p\.all;\n/);
+  assert.match(top, /u : entity work\.inc port map/);
+  assert.match(top, /z <= work \. p\.K; {3}-- mylib\.p in a comment stays\n/);
+  assert.match(top, /report "mylib\.p in a string stays"/);
+  // the standard libraries, Xilinx's and work stay; a source naming none of its own is returned as it is
+  for (const t of [SPI, LIB_PKG, 'library ieee, unisim, work;\nuse unisim.vcomponents.all;\nuse work.p.all;\n']) assert.equal(librariesForXst(t), t);
+  assert.equal(vhdlForXst(LIB_INC), librariesForXst(LIB_INC));
+  const files = (inc, t) => [{ path: 'p.vhd', lang: 'vhdl', text: LIB_PKG }, { path: 'inc.vhd', lang: 'vhdl', text: inc }, { path: 'top.vhd', lang: 'vhdl', text: t }];
+  const xst = files(librariesForXst(LIB_INC), top);
+  assert.deepEqual(diags(xst, 'top'), []);
+  const r = await verifyEquivalence(xst, { top: 'top', reference: 'top', referenceSources: files(LIB_INC, LIB_TOP), depth: 2, run: yosysNode });
+  assert.equal(r.status, 'proved', JSON.stringify(r.errors || r.differs));
 });
 
 test('the comparison\'s projects are keyed by the rewrites too (a change rebuilds them)', () => {

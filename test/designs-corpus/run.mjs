@@ -48,7 +48,7 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { STAGES, kindOf, timedOutResult, validateManifest, compareExpectations, updatedExpectations, countWarnings, parseTime, ioWrapper, paramWrapper, wrapperPorts, shimPorts, intShim, boardClockUcf, FLOW_PARTS as PARTS, chipOf, deviceOf, flaggedSynth,
   qualityOf, compareQuality, QUALITY_TOLERANCE, machineClass, timesOf, compareTimes, slowestTable, resultsTable, withResultsTable, timesTable, withTimesTable, PADS_SHORT, nextpnrPlaceRoute } from './lib.mjs';
 import { verilogForXst } from './xst-verilog.mjs';
-import { outPortReadsForXst } from './xst-vhdl.mjs';
+import { vhdlForXst } from './xst-vhdl.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, '..', '..');
@@ -366,7 +366,7 @@ function writeProject(dir, d, srcs, wrapper, ports, ucf, netlist = null, device 
     const rel = `src/${s.path.split(/[\\/]/).pop()}`;
     // the source in the language XST takes, the same design (a Verilog's names declared before their first use, #6720;
     // $clog2, macros with arguments, for loops, a memory in @*, an out port read: #6738)
-    fs.writeFileSync(path.join(dir, rel), s.lang === 'verilog' ? verilogForXst(s.text) : s.lang === 'vhdl' ? outPortReadsForXst(s.text) : s.text);
+    fs.writeFileSync(path.join(dir, rel), s.lang === 'verilog' ? verilogForXst(s.text) : s.lang === 'vhdl' ? vhdlForXst(s.text) : s.text);
     files.push({ path: rel, lang: s.lang, role: 'design' });
   }
   const proj = { name: d.name, version: 1, device, top, files, impl: { startupClk: 'JtagClk' } };
