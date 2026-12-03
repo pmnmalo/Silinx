@@ -22,7 +22,7 @@ const messages = (log) => String(log).split('\n').filter((l) => /(^|: )(warning|
 
 for (const device of Object.keys(DEVICES)) {
   const r = spawnSync(bin('gcc'), ['-###', `-mmcu=${device}`, '-I', sup, '-L', sup, '-Os', '-g', '-o', 'p.elf', 'p.c'], { encoding: 'utf8' });
-  console.log(`== msp430-elf-gcc -### for ${device}:\n${r.stderr.split('\n').filter((l) => /^ "/.test(l)).join('\n')}`);
+  console.log(`== msp430-elf-gcc -### for ${device} (exit status ${r.status}):\n${String(r.stderr || r.error || '').split('\n').filter((l) => l.trim() && !/^(COLLECT_|Using built-in specs|Target:|Configured with:|Thread model:|gcc version)/.test(l)).join('\n')}`);
 }
 
 const gcc = await createMsp430Gcc({ read: (p) => fs.readFileSync(path.join(dist, p)) });

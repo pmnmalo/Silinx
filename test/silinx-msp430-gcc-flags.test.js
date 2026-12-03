@@ -43,14 +43,16 @@ test('#6648 assembly: a .S preprocessed by cc1 (-E -lang-asm) then assembled, a 
 
 test('#6648 the link: crt0 and crtbegin of the multilib, its library folders, the objects, the libraries\' group with the multiplier\'s, the linker script', () => {
   const [ld, objcopy] = linkSteps(['a.c.o', 'b.c.o'], { device: 'msp430g2553', debug: false });
-  assert.deepEqual(ld.args, ['--eh-frame-hdr', '--gc-sections', '-o', 'program.elf', '/sysroot/msp430-elf/lib/430/crt0.o', '/sysroot/gcc/lib/430/crtbegin_no_eh.o',
+  assert.deepEqual(ld.args, ['--gc-sections', '-o', 'program.elf', '/sysroot/msp430-elf/lib/430/crt0.o', '/sysroot/gcc/lib/430/crtbegin_no_eh.o',
     '-L/sysroot/ti', '-L/sysroot/gcc/lib/430', '-L/sysroot/msp430-elf/lib/430', '-L/sysroot/gcc/lib', '-L/sysroot/msp430-elf/lib', 'a.c.o', 'b.c.o',
     '-lgcc', '--start-group', '-lmul_none', '-lc', '-lgcc', '-lcrt', '-lnosys', '--end-group', '--script=msp430g2553.ld', '-lgcc', '/sysroot/gcc/lib/430/crtend_no_eh.o', '-lgcc']);
+  // (TI's ld knows no --eh-frame-hdr: its driver gives none)
+  assert.ok(!ld.args.includes('--eh-frame-hdr'));
   assert.deepEqual(objcopy, { tool: 'objcopy', args: ['-O', 'ihex', 'program.elf', 'program.hex'] });
   // with -g no --gc-sections (LINK_SPEC: %{!g:--gc-sections}); the FR2433's default multilib and F5 multiplier
   const [fr] = linkSteps(['m.c.o'], { device: 'msp430fr2433' });
   assert.ok(!fr.args.includes('--gc-sections'));
-  assert.deepEqual(fr.args.slice(0, 7), ['--eh-frame-hdr', '-o', 'program.elf', '/sysroot/msp430-elf/lib/crt0.o', '/sysroot/gcc/lib/crtbegin_no_eh.o', '-L/sysroot/ti', '-L/sysroot/gcc/lib']);
+  assert.deepEqual(fr.args.slice(0, 6), ['-o', 'program.elf', '/sysroot/msp430-elf/lib/crt0.o', '/sysroot/gcc/lib/crtbegin_no_eh.o', '-L/sysroot/ti', '-L/sysroot/gcc/lib']);
   assert.ok(fr.args.includes('-lmul_f5') && fr.args.includes('--script=msp430fr2433.ld') && fr.args.includes('/sysroot/gcc/lib/crtend_no_eh.o'));
   assert.ok(!fr.args.some((a) => a.includes('/430')));
 });
