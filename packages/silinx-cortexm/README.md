@@ -76,6 +76,29 @@ The core's halting debug is a probe's view over SWD: DHCSR (halt, resume, single
 registers while halted), DEMCR's VC_CORERESET (halted as it leaves a reset). A probe's accesses are privileged
 (`cpu.dbg.probe(bus => …)`). Silinx programs the boards through it with a simulated ST-Link.
 
+The RP2350 (`createRp2350`: the Raspberry Pi Pico 2's part, [#7038](https://github.com/pmnmalo/Silinx/issues/7038)'s
+phase 2) is core 0 of the RP2350, a Cortex-M33, on its memory map, from the RP2350 datasheet and the Pico SDK's headers:
+
+- its boot ROM, emulated rather than run (Raspberry Pi's needs the redundancy coprocessor, the OTP, the SHA-256):
+  - the ROM's header and `rom_table_lookup`;
+  - the flash's boot through the image's IMAGE_DEF block (VTOR, MSP, MSPLIM, the entry, as the ROM launches an Arm
+    Secure executable);
+  - the flash's functions (erase, program, `flash_op`), `reboot`, `get_sys_info`, `otp_access`; the others said
+    not emulated;
+- the flash (XIP, 4 MB) loaded from a UF2 file (`loadUf2`: the RP2350's families, the RP2350-E10 block ignored) or an
+  ELF image; the SRAM (520 KB), BOOTRAM;
+- the peripherals' atomic aliases (XOR, SET, CLR), RESETS (a block held in reset reads 0, said);
+- the clocks: XOSC, ROSC, PLL_SYS, PLL_USB, CLOCKS (clk_ref, clk_sys, clk_peri…, the frequency counter), TICKS;
+- IO_BANK0 and PADS_BANK0 (SIO's and the UARTs' functions, the overrides, the pads' isolation and pulls, the GPIO
+  interrupts), SIO (GPIO, the spinlocks) and the GPIO coprocessor (CP0's MCR, MCRR, MRC, MRRC, as the SDK writes the
+  pins);
+- UART0 and UART1 (Arm's PL011: frames on the pins, the FIFOs, the interrupts with the receive timeout);
+- TIMER0 and TIMER1 (the µs count from TICKS or clk_sys, the alarms and their interrupts), the watchdog (its reboot),
+  POWMAN, SYSINFO.
+
+Core 1, PWM, ADC, SPI, I²C, DMA, PIO, USB and the double-precision and redundancy coprocessors are not modelled yet
+(each said once when a program reaches it). Its pins are GP0-GP29, as the STM32's are named by their ports.
+
 A peripheral with its clock off reads 0 and ignores writes, and the console says so once. The others the part has
 (SPI, I²C, DMA…) read 0 and ignore writes, also said once. The part's time is in ps, from HCLK. Its pins report what
 the part drives (`onChange`); outside levels are set with `setInput`, analog voltages with `setAnalog`.
