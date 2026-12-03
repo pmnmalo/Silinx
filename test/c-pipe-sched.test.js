@@ -297,3 +297,29 @@ ${P}
     '7 warning: #pragma HLS DEPENDENCE variable=q: no such array here: ignored',
   ]);
 });
+
+test('#6999 a raised II blamed on the recurrence that binds it: a biquad\'s feedback y1, not its shift register\'s x1', () => {
+  const r = run(`#include <stdio.h>
+void biquad(const int xs[8], int ys[8], int b0, int b1, int b2, int a1, int a2) {
+  int x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (int i = 0; i < 8; i++) {
+#pragma HLS PIPELINE II=1
+    int x = xs[i];
+    int y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+    x2 = x1;
+    x1 = x;
+    y2 = y1;
+    y1 = y;
+    ys[i] = y;
+  }
+}
+int main(void) {
+  int t[8] = {3, -1, 4, 1, -5, 9, 2, 6}, w[8] = {0};
+  biquad(t, w, 2, 3, -1, 1, -2);
+  for (int k = 0; k < 8; k++) printf("%d ", w[k]);
+  return 0;
+}
+`);
+  assert.equal(r.loops[0].ii, 2);
+  assert.deepEqual(r.messages, ["4 warning: #pragma HLS PIPELINE II=1: II=2 made (a dependence at this clock: the next iteration reads 'y1' before this one has written it)"]);
+});

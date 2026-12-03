@@ -186,8 +186,8 @@ test('#6625 a pipeline\'s exit known late: the next iteration waits for it, unle
     { ii: null, depth: null, status: 'mismatch', fits: false });
 });
 
-// (the kernels' warnings: the biquad's II raised by its shift register, x1 read before written, #2503)
-const WARNINGS = { 'biquad.c': ["warning: 5: #pragma HLS PIPELINE II=1: II=2 made (a dependence at this clock: the next iteration reads 'x1' before this one has written it)"] };
+// (the kernels' warnings: the biquad's II raised by its feedback, y1 read before written, not its shift register's x1, #6999)
+const WARNINGS = { 'biquad.c': ["warning: 5: #pragma HLS PIPELINE II=1: II=2 made (a dependence at this clock: the next iteration reads 'y1' before this one has written it)"] };
 const KERNELS = new URL('./hls-ilp/', import.meta.url);
 const kernel = (f) => fs.readFileSync(new URL(f, KERNELS), 'utf8');
 
