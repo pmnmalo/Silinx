@@ -126,7 +126,8 @@ for (const [ex, want] of Object.entries(EXAMPLES)) {
     await page.leftTab('design');
     // the badges tell what they are: the drawing the base, its HDL generated from it
     assert.deepEqual(await tips(page), want.tips);
-    assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR|generated from|made again|base/);
+    // (no message of a drawing's base: the word alone, the welcome's "bit database" not one, #7031)
+    assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR|generated from|made again|\bbase\b/);
   });
 }
 
