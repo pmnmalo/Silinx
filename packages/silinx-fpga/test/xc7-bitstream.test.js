@@ -148,8 +148,9 @@ function bitDataAt(bytes) {
 }
 
 test('xc7 bitstream: the xc7a100t\'s (the Nexys A7\'s) database and an empty design\'s .bit, its length UG470\'s', () => {
-  // (the Zynq-7000's XC7Z010 and XC7Z020 too, their programmable logic, #4680; the Arty A7-35's xc7a35t in its CSG324, #6635)
-  assert.deepEqual(xc7Parts(), ['xc7a100tcsg324-1', PART, 'xc7a35tcsg324-1', 'xc7z010clg400-1', 'xc7z020clg400-1']);
+  // (the Zynq-7000's XC7Z010 and XC7Z020 too, their programmable logic, #4680; the Arty A7-35's xc7a35t in its CSG324, #6635;
+  // the Spartan-7's XC7S50 in its CSGA324, -1 and -2, #6842)
+  assert.deepEqual(xc7Parts(), ['xc7a100tcsg324-1', PART, 'xc7a35tcsg324-1', 'xc7s50csga324-1', 'xc7s50csga324-2', 'xc7z010clg400-1', 'xc7z020clg400-1']);
   const a7 = loadBitDbXc7('xc7a100tcsg324-1');
   const raw7 = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(XC7_DB_DIR, 'xc7a100tcsg324-1.json.gz'))).toString('utf8'));
   // the same prjxray-db as the xc7a35t's; the xc7a100t's own fabric (the xc7a35t's is the xc7a50t's)
@@ -173,6 +174,30 @@ test('xc7 bitstream: the xc7a100t\'s (the Nexys A7\'s) database and an empty des
   // the configuration data's length, UG470's (7 Series FPGAs Configuration, table 1-1): 30,606,304 bits for the
   // XC7A100T, 17,536,096 for the XC7A35T
   assert.deepEqual([bitDataLength(bit) * 8, bitDataLength(bitstreamXc7(fasmToFrames(db, '').frames, db)) * 8], [30606304, 17536096]);
+});
+
+test('#6842 xc7 bitstream: the Spartan-7 XC7S50\'s (the Boolean\'s, the Urbana\'s, the Arty S7\'s) database and an empty design\'s .bit, its length UG470\'s', () => {
+  const s7 = loadBitDbXc7('xc7s50csga324-1');
+  const raw = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(XC7_DB_DIR, 'xc7s50csga324-1.json.gz'))).toString('utf8'));
+  // prjxray-db's spartan7, the same commit as the others'; the XC7S50's ID code (UG470, table 1-1: 0x362F093)
+  assert.equal(raw.prjxrayDb, '0a0addedd73e7e4139d52a6d8db4258763e0f1f3');
+  assert.deepEqual([s7.part, s7.device, s7.fabric, s7.idcode], ['xc7s50csga324-1', 'xc7s50', 'xc7s50', 0x362f093]);
+  assert.deepEqual([s7.requiredFeatures, s7.pudcB, Object.keys(s7.banks).sort()], [[], ['LIOB33_X0Y43', 'IOB_Y0'], ['0', '14', '15', '16', '34', '35']]);
+  // an empty design: its 5408 frames, 4970 the tiles'
+  const { frames } = fasmToFrames(s7, '');
+  const part = partFrames(s7.regions);
+  let n = 0;
+  for (let a = 0; a !== null; a = part.next(a)) n++;
+  assert.deepEqual([n, frames.size], [5408, 4970]);
+  const bit = bitstreamXc7(frames, s7);
+  assert.equal(bitHeader(bit).b, 'xc7s50csga324-1');
+  assert.equal(readBitXc7(bit, s7).size, 5408);
+  // the configuration data's length, UG470's (table 1-1): 17,536,096 bits for the XC7S50, as the XC7A35T's / XC7A50T's
+  assert.equal(bitDataLength(bit) * 8, 17536096);
+  // (the -2's database the same but for the part's name: its .bit the same frames)
+  const s72 = loadBitDbXc7('xc7s50csga324-2');
+  assert.equal(bitHeader(bitstreamXc7(fasmToFrames(s72, '').frames, s72)).b, 'xc7s50csga324-2');
+  assert.equal(readBitXc7(bitstreamXc7(fasmToFrames(s72, '').frames, s72), s72).size, 5408);
 });
 
 test('xc7 bitstream: the part\'s frame order (block type, half, row, column, minor) and its ends', () => {
