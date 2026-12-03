@@ -671,6 +671,10 @@ Geometric means of the ratios Silinx / ISE (below 0: Silinx is smaller, faster, 
 | vtr-sha | 21 | 21 | 10.57 | 12.22 | 4.52 | 4.52 | 5.46 | 7.05 | 5.05 | 7.70 |
 | vtr-stereovision3 | 1 | 2 | 1.97 | 2.66 | 0.76 | 1.52 | 0.00 | 0.00 | 3.01 | 2.25 |
 
+## Notes on the designs
+
+- light8080: its microcode ROM (512 × 32 bits) has the attribute `rom_style` `"distributed"` (its generic `UCODE_ROM_STYLE`'s default, which mcu80 keeps). XST builds it in LUTs, as the source asks: 1 block RAM and more LUTs and slices. The Silinx toolchain does not read the attribute yet and builds it in a block RAM, 2 in all (#7065). The source causes that difference, not the toolchains.
+
 ## Against the best-known results (EPFL benchmarks, LUT-6)
 
 The [EPFL combinational benchmarks](https://github.com/lsils/benchmarks) keep the best results of a logic

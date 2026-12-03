@@ -102,6 +102,16 @@ test('quality page: the designs added after the comparison (pending) have their 
   assert.doesNotMatch(qualityPage({ generatedAt: '2026-10-17', designs: [] }), /Added after this comparison/);
 });
 
+// #7008: a design its own source makes the flows build differently has its note, only when it is in the comparison
+test('quality page: the designs\' notes (light8080\'s ROM by its rom_style attribute) under the tables', () => {
+  const page = qualityPage({ generatedAt: '2026-12-03', designs: [{ name: 'light8080' }, { name: 'serv' }] });
+  assert.match(page, /^## Notes on the designs\n\n- light8080: its microcode ROM \(512 × 32 bits\) has the attribute `rom_style` `"distributed"` .* \(#7065\)\. The source causes that difference, not the toolchains\.$/m);
+  assert.equal(page.match(/^- light8080: /gm).length, 1);
+  assert.doesNotMatch(page, /^- serv: /m);
+  assert.ok(page.indexOf('## Notes on the designs') < page.indexOf('## How it is measured'));
+  assert.doesNotMatch(qualityPage({ generatedAt: '2026-12-03', designs: [{ name: 'serv' }] }), /Notes on the designs/);
+});
+
 // #377: Silinx at its two Optimization Efforts, Normal (the default) and High, against ISE at its default
 test('quality page: Silinx at efforts Normal and High (the High columns and summary only when measured); the guard on both', () => {
   const res = { generatedAt: '2026-10-18', silinxVersion: 'x', isePeriodNs: 5, designs: [
