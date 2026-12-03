@@ -55,8 +55,10 @@ export function outPortReadsForXst(text) {
       const read = p => [...unit.matchAll(new RegExp(`(?<![\\w.'])${p.name}\\b`, 'gi'))].some(o => {
         const after = unit.slice(o.index + p.name.length);
         if (/^\s*(,[\w\s,]*)?:(?!=)|^\s*=>/.test(after) || (/=>\s*$/.test(unit.slice(0, o.index)) && /^\s*[,)]/.test(after))) return false;
+        // a target's selectors: its fields, then one span of indexes and slices, then fields (#6833: one group per index
+        // backtracked exponentially on a read followed by many ')(')
         const target = /(;|\bbegin|\bthen|\belse|=>|\bloop|\bgenerate|\bselect|:)\s*$/i.test(unit.slice(0, o.index))
-          && /^\s*(\.\w+|\([^;]*?\))*\s*<=/.test(after);
+          && /^\s*(\.\w+)*(\([^;]*\)(\.\w+)*)?\s*<=/.test(after);
         return !target;
       });
       const reads = ports.filter(read);

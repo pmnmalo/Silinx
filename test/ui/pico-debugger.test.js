@@ -7,6 +7,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
+import { escRegExp } from '../../core/escape.js';
 import { setupUi, uiTest } from './harness.js';
 
 process.env.SILINX_RP2040_CACHE ??= path.join(os.tmpdir(), 'silinx-rp2040');
@@ -108,8 +109,8 @@ uiTest('#6649 Emulate\'s Pause on a Pico: its program stopped on its line, its c
   await page.click(`${D} .sysemu-run`);
   await page.waitFor((re) => [...document.querySelectorAll('#console-log .ln')].some((l) => new RegExp(re).test(l.textContent)), [EMU.source], { what: 'stopped by Pause', timeout: 60000 });
   const said = (await lines(page)).find((l) => new RegExp(`^Emulate Bench: ${node} stopped at `).test(l));
-  assert.match(said, new RegExp(`^Emulate Bench: ${node} stopped at ${file.replace(/[./]/g, '\\$&')}:(7|8|10|11|12|14|15), at .+\\.$`));
-  assert.match((await stacks(page, EMU))[0], new RegExp(`${top} \\(${file.replace(/[./]/g, '\\$&')}:(14|15)\\)\\.$`));
+  assert.match(said, new RegExp(`^Emulate Bench: ${node} stopped at ${escRegExp(file)}:(7|8|10|11|12|14|15), at .+\\.$`));
+  assert.match((await stacks(page, EMU))[0], new RegExp(`${top} \\(${escRegExp(file)}:(14|15)\\)\\.$`));
   await page.waitFor((d) => !document.querySelector(`${d} .sysemu-dbg-cap`).hidden && !!document.querySelector(`${d} .sysemu-dbg .sys-frame`) && !document.querySelector(`${d} .sys-step`).hidden, [D], { what: 'its panels and steps' });
   assert.match(await count(page, `${D} .sysemu-dbg`), /^count = \d+$/);
   // Step Into: a line on, stopped again

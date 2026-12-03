@@ -86,3 +86,12 @@ test('LaTeX: a table, nested lists, a quote, links and emphasis', () => {
   assert.match(r.tex, /\\begin\{itemize\}\n\\item one\n\\begin\{itemize\}\n\\item two \\href\{https:\/\/e\.org\/a\\%20b\}\{x\}\n\\end\{itemize\}\n\\item three \\url\{https:\/\/e\.org\/c\\#d\}\n\\end\{itemize\}/);
   assert.match(r.tex, /\\begin\{enumerate\}\n\\item first\n\\item second\n\\end\{enumerate\}/);
 });
+
+// #6831, #6832 (CodeQL js/incomplete-sanitization): a URL's backslash went into \href and \url as it was, the start
+// of a TeX command (\input…); percent-encoded now, as a browser sends it (its % then escaped as any)
+test('LaTeX: a link\'s backslash percent-encoded', () => {
+  const sec = '# HLS\n\n## 1. A\n\nSee [x](https://e.org/a\\input%z) and https://e.org/b\\c#d here.\n';
+  const r = assemble(review({ hls: [sec, '# m\n', ''] }));
+  assert.match(r.tex, /See \\href\{https:\/\/e\.org\/a\\%5Cinput\\%z\}\{x\} and \\url\{https:\/\/e\.org\/b\\%5Cc\\#d\} here\./);
+  assert.doesNotMatch(r.tex, /e\.org\/[ab]\\(input|c)/);
+});
