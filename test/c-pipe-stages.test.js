@@ -164,11 +164,11 @@ test('#2182 an array of registers read and written at the loop\'s counter (b[i])
   // Vitis HLS's dependence analysis finds; the corpus's interface-memory-using-axi-master, buff[i] = buff[i] + 100)
   const own = run(REGS('    b[i] = b[i] * x + y + i;'), { file: 't.c', top: 'f', clock: 10 });
   assert.deepEqual([own.loops[1], own.slow, own.messages], [{ line: 4, ii: 1, depth: 5, cycles: 44 }, [], []]);
-  // (b[i - 1]: the element the iteration before wrote, read by this one: the II raised for it, blamed on an element whose
-  // recurrence alone still keeps the II below, #6999)
+  // (b[i - 1]: the element the iteration before wrote, read by this one: the II raised for it, blamed on the array b, as
+  // the source names it, not on its element's register, #6999)
   const prev = run(REGS('    if (i > 0) b[i] = b[i - 1] * x + y + i;'), { file: 't.c', top: 'f', clock: 10 });
   assert.deepEqual([prev.loops[1], prev.messages], [{ line: 4, ii: 5, depth: 6, cycles: 201 },
-    ["4 warning: #pragma HLS PIPELINE II=1: II=5 made (a dependence at this clock: the next iteration reads 'b_29' before this one has written it)"]]);
+    ["4 warning: #pragma HLS PIPELINE II=1: II=5 made (a dependence at this clock: the next iteration reads an element of 'b' before this one has written it)"]]);
   assert.deepEqual(prev.slow, []);
 });
 

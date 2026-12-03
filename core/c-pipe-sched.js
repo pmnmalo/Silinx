@@ -326,11 +326,12 @@ export const pipelineSchedMethods = {
       if (p.cond) exitNode = this.or(exitNode, this.not(this.bool(this.expr(p.cond, this.T))));
     }
     // the next values: of the variables, but those of the body's own and of the memories' reads, gone with their iteration
-    const updates = [], vals = new Map(), together = [];
+    const updates = [], vals = new Map(), together = [], element = new Map();
     const next = (r, v) => { if (v !== this.regNode(r)) { updates.push([this.regNode(r), v]); vals.set(this.regNode(r), r); } };
     for (const [name, slot] of this.slots) {
       if (slot.kind === 'var') { if (p.locals.has(name)) continue; if (/^ap_mem_/.test(name)) continue; next(slot.reg, slot.val); }
-      if (slot.kind === 'array') slot.regs.forEach((r, k) => next(r, slot.elems[k]));
+      // (an array's registers: a warning names the array, not its element's register, #6999)
+      if (slot.kind === 'array') slot.regs.forEach((r, k) => { next(r, slot.elems[k]); element.set(this.regNode(r), name); });
       if (slot.kind === 'out') {
         const o = slot.out;
         next(o.reg, o.val);
@@ -403,7 +404,7 @@ export const pipelineSchedMethods = {
     if (ii > asked) {
       const clockSaid = slowWhy ? ' at this clock' : '';
       p.info.memII = crowded && crowded[1] >= ii ? `the memory '${memOf(crowded[0])}' has one port, accessed ${crowded[1]} times an iteration`
-        : why?.kind === 'var' ? `a dependence${clockSaid}: the next iteration reads '${vals.get(why.reg).name}' before this one has written it`
+        : why?.kind === 'var' ? `a dependence${clockSaid}: the next iteration reads ${element.has(why.reg) ? `an element of '${element.get(why.reg)}'` : `'${vals.get(why.reg).name}'`} before this one has written it`
           : why?.kind === 'mem' ? `a dependence${clockSaid}: another iteration's read of the memory '${why.mem}' must come after this one's write`
             : why?.kind === 'exit' ? `a dependence${clockSaid}: the next iteration must wait for this one to say the loop goes on` : null;
     }
