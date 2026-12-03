@@ -262,6 +262,12 @@ test('#3143 the 7-series in the browser: the Basys 3\'s part, its bit database a
     assert.deepEqual(browserOpenStatus({ family: 'zynq', part, package: 'clg400', speed: '-1' }), { available: true, part: `${part}clg400-1`, family: 'artix7', graph: null, bitDb: `xc7/${part}clg400-1.json.gz`,
       reason: `${part}clg400-1: nextpnr-himbaechel (xilinx) and Project X-Ray's bit database (in the browser; the 7-series, an experimental family)` });
   }
+  // (#6842: the Spartan-7's XC7S50, the Arty S7-50's, the Boolean's and the Urbana's, its -1 and -2; not the XC7S25)
+  for (const speed of ['-1', '-2']) {
+    assert.deepEqual(browserOpenStatus({ family: 'spartan7', part: 'xc7s50', package: 'csga324', speed }), { available: true, part: `xc7s50csga324${speed}`, family: 'artix7', graph: null, bitDb: `xc7/xc7s50csga324${speed}.json.gz`,
+      reason: `xc7s50csga324${speed}: nextpnr-himbaechel (xilinx) and Project X-Ray's bit database (in the browser; the 7-series, an experimental family)` });
+  }
+  assert.equal(browserOpenStatus({ family: 'spartan7', part: 'xc7s25', package: 'csga324', speed: '-1' }).available, false);
   // a run: its spec, the XDC given as the constraints, no check of UCF pins (the back end warns of a port with no pin)
   const xc7 = { ...project, device: basys3, board: 'basys3', constraints: 'top.xdc' };
   const before = live()?.posted.length || 0;

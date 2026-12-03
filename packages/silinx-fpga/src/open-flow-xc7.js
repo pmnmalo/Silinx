@@ -34,8 +34,8 @@ export const xc7Utilization = counts => ({
 // (the lines of the synthesis's report: Vivado's names for those the part's resources do not name)
 const NAMES = { luts: 'Slice LUTs', ffs: 'Slice Registers', ramb16: 'Block RAM Tiles', mult18x18: 'DSPs', bufgmux: 'BUFGCTRL', dcm: 'MMCME2_ADV / PLLE2_ADV', iob: 'Bonded IOB' };
 // the tile of the four BSCAN sites in nextpnr's chip databases, its CFG_CENTER_MID's grid position (the xc7a50t's, which the
-// xc7a35t takes, and the xc7a100t's: the same; the Zynq-7000's XC7Z010 and XC7Z020, #4680); the JTAG chain n's site
-// BSCAN_X0Y<n - 1>, as Vivado's DRC asks (PDRC-2, #3767)
+// xc7a35t takes, and the xc7a100t's: the same; the Spartan-7's XC7S50's too, #6842; the Zynq-7000's XC7Z010 and XC7Z020,
+// #4680); the JTAG chain n's site BSCAN_X0Y<n - 1>, as Vivado's DRC asks (PDRC-2, #3767)
 const XC7_BSCAN_TILES = { xc7z010: 'X67Y72', xc7z020: 'X123Y72' };
 export const xc7BscanTile = part => XC7_BSCAN_TILES[/^xc7z0[12]0/i.exec(String(part))?.[0].toLowerCase()] || 'X46Y124';
 

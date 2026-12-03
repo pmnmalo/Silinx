@@ -17,7 +17,7 @@ import path from 'node:path';
 import { openStatus, openSteps } from '../server/open-flow.js';
 import { loadBitDbXc7 } from '../packages/silinx-fpga/src/node.js';
 import { xc7BscanCells, xc7BscanTile } from '../packages/silinx-fpga/src/open-flow-xc7.js';
-import { exampleProject, XC7_TARGETS } from './examples-lib.mjs';
+import { exampleProject, XC7_TARGETS, SPARTAN7_BOARDS } from './examples-lib.mjs';
 import { run, xc7ExampleTests } from './xc7-examples-lib.mjs';
 
 const BASYS3 = { family: 'artix7', part: 'xc7a35t', package: 'cpg236', speed: '-1' };
@@ -102,8 +102,9 @@ const QUALITY = {
 };
 
 // (the Arty A7's variants in a file of their own, for its time: test/open-flow-arty-a7-server.test.js, #6635)
-// (the Cmod A7's in a file of its own, for its time: test/open-flow-cmod-a7-server.test.js, #6636)
-xc7ExampleTests(XC7_TARGETS.filter(t => t.board !== 'arty-a7' && t.board !== 'cmod-a7'), { parts: PARTS, quality: QUALITY });
+// (the Cmod A7's in a file of its own, for its time: test/open-flow-cmod-a7-server.test.js, #6636; the Spartan-7's boards too:
+// test/open-flow-spartan7-server.test.js, #6842)
+xc7ExampleTests(XC7_TARGETS.filter(t => t.board !== 'arty-a7' && t.board !== 'cmod-a7' && !SPARTAN7_BOARDS.includes(t.board)), { parts: PARTS, quality: QUALITY });
 
 test('the 7-series\' failure in the server: a pin the package does not have, Place & Route\'s error, no bitstream', async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-xc7-'));

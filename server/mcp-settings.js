@@ -253,7 +253,7 @@ export const SETTINGS_TOOLS = [
       if (quartus && synthTool && !['quartus', ...(openIntel ? ['silinx'] : [])].includes(synthTool)) throw toolError(`the ${next.part.toUpperCase()} is implemented by Intel Quartus Prime: no ${{ vivado: 'Vivado', silinx: 'Silinx synthesis tool' }[synthTool]}`);
       if (synthTool === 'quartus' && !quartus) throw toolError(`Intel Quartus Prime implements the Intel FPGAs (the MAX 10, the Cyclone IV E, the Cyclone V), not the ${next.part.toUpperCase()}`);
       if (synthTool === 'vivado' && !vivado) throw toolError(`AMD Vivado implements the 7-series devices of Vivado ML Standard (the Artix-7, the Spartan-7, the Kintex-7, the Zynq-7000), not the ${next.part.toUpperCase()}`);
-      // (#3895: the Spartan-7, the Kintex-7: AMD Vivado's alone, as the dialog locks it; the Zynq-7000's PL the Silinx toolchain's too, #4680)
+      // (#3895: the Kintex-7, the Spartan-7's but the XC7S50: AMD Vivado's alone, as the dialog locks it; the Zynq-7000's PL and the XC7S50 the Silinx toolchain's too, #4680, #6842)
       const vivadoOnly = vivado && !R.openFlowDevice(next);
       if (vivadoOnly && synthTool === 'silinx') throw toolError(`${R.noOpenFlowMessage(next)}: no Silinx synthesis tool`);
       // (#6940: a family of ISE's the Silinx toolchain does not implement, the Spartan-3, the Virtex-5…: XST implemented it alone,

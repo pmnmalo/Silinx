@@ -65,8 +65,13 @@ export const MACHXO_TARGETS = [{ board: 'step-mxo2' }, { board: 'machxo3-sk' }];
 // (test/open-flow-xc7-server.test.js, #3147) and by Vivado (#1649); not in TARGETS (ISE's). The Arty A7's -35 and -100 (#6635):
 // the examples' display, LEDs and switches the board lacks on its Pmods (#3709); built in test/open-flow-arty-a7-server.test.js. The Cmod A7-35T (#6636): the examples'
 // display, LEDs, switches and buttons past its own on its DIP pins (#3709); built in test/open-flow-cmod-a7-server.test.js (its
-// -15T's XC7A15T AMD Vivado's alone)
-export const XC7_TARGETS = [{ board: 'basys3' }, { board: 'nexys-a7' }, { board: 'arty-a7', variant: '35' }, { board: 'arty-a7', variant: '100' }, { board: 'cmod-a7', variant: '35' }];
+// -15T's XC7A15T AMD Vivado's alone). The Spartan-7's XC7S50 boards (#6842): the Arty S7-50 (its 12 MHz oscillator), RealDigital's
+// Boolean Board (-1) and Urbana (-2, its bank 35 at 2.5 V); built in test/open-flow-spartan7-server.test.js (the Arty S7-25's
+// XC7S25 AMD Vivado's alone)
+export const XC7_TARGETS = [{ board: 'basys3' }, { board: 'nexys-a7' }, { board: 'arty-a7', variant: '35' }, { board: 'arty-a7', variant: '100' }, { board: 'cmod-a7', variant: '35' },
+  { board: 'arty-s7', variant: '50' }, { board: 'boolean' }, { board: 'urbana' }];
+/** The Spartan-7's boards of XC7_TARGETS (#6842). */
+export const SPARTAN7_BOARDS = ['arty-s7', 'boolean', 'urbana'];
 // the Zynq-7000's boards (#4681, #4682): the Zybo Z7-20's and Z7-10's, the Arty Z7-20's and Z7-10's programmable logic (no processing system set up) through the
 // Silinx toolchain's 7-series back end (#4680); the examples' display, LEDs and switches the board lacks on its Pmods
 // (#3709); Vivado's builds too (VIVADO_TARGETS)
@@ -74,8 +79,8 @@ export const ZYNQ_TARGETS = [{ board: 'zybo-z7', variant: '20' }, { board: 'zybo
   { board: 'arty-z7', variant: '10' }];
 // the boards of Vivado ML Standard's other 7-series (#3895): the Arty S7 (a Spartan-7), the Zybo Z7 and the Arty Z7 (#4682, a
 // Zynq-7000's PL); Vivado's
-// (the Arty S7's alone; the Zybo Z7's the Silinx toolchain's too: ZYNQ_TARGETS); the examples' display, LEDs and switches the boards lack on their Pmods (#3709);
-// RealDigital's Boolean Board and Urbana (#6643, Spartan-7: the Silinx toolchain's when it has the XC7S50, #6842), the examples
+// (the Arty S7's -50 the Silinx toolchain's too, XC7_TARGETS, #6842; the Zybo Z7's: ZYNQ_TARGETS); the examples' display, LEDs and switches the boards lack on their Pmods (#3709);
+// RealDigital's Boolean Board and Urbana (#6643, Spartan-7: the Silinx toolchain's too, XC7_TARGETS, #6842), the examples
 // on their own display (DISP1), LEDs and switches, vga on their Pmods
 export const VIVADO_TARGETS = [{ board: 'arty-s7' }, { board: 'zybo-z7' }, { board: 'arty-z7' }, { board: 'boolean' }, { board: 'urbana' }];
 // the Intel (Altera) boards (#5380): Terasic's DE boards, their constraints QSF, built by Intel Quartus Prime on the local server

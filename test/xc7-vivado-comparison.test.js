@@ -14,7 +14,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { netTcl, cfgmemTcl, cfgmemNumbers, runSh, netlistXdc, parseArgs, guardFailures, logWarnings, buildNumbers, silinxNumbers, mergeResults, comparisonTable, boardSummary, withTable, tableOf, RESULTS, DOC } from '../scripts/xc7-vivado-compare.mjs';
-import { EXAMPLES, XC7_TARGETS } from './examples-lib.mjs';
+import { EXAMPLES, XC7_TARGETS, SPARTAN7_BOARDS } from './examples-lib.mjs';
 import { VIVADO_WARNINGS, VIVADO_DRC } from './vivado-examples-config.mjs';
 
 test('net.tcl: Silinx\'s netlist linked as it is (no opt_design), placed, routed, its reports under run.tcl\'s names, a bitstream', () => {
@@ -175,8 +175,8 @@ test('guardFailures (--guard, #3834): a build that passed in the recorded result
 const results = JSON.parse(fs.readFileSync(RESULTS, 'utf8'));
 // Silinx's netlist in Vivado: Vivado's warnings on it (none, a netlist of Xilinx's own cells, its XDC Silinx's, but gates')
 // (the boards of the recorded comparison: the Basys 3 and the Nexys A7; the Arty A7's not compared yet, #6661; the Cmod
-// A7-35T's part the Basys 3's, #6636)
-const COMPARED = XC7_TARGETS.filter(t => t.board !== 'arty-a7' && t.board !== 'cmod-a7');
+// A7-35T's part the Basys 3's, #6636; the Spartan-7's boards not compared yet, #6842)
+const COMPARED = XC7_TARGETS.filter(t => t.board !== 'arty-a7' && t.board !== 'cmod-a7' && !SPARTAN7_BOARDS.includes(t.board));
 const NETLIST_WARNINGS = Object.fromEntries(COMPARED.map(({ board }) => [`${board}/gates-fpga`,
   // (gates: no clock, nothing to time)
   ['WARNING: [Place 46-29] Timing had been disabled during Placer and, therefore, physical synthesis in Placer will be skipped.']]));

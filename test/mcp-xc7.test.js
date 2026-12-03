@@ -161,28 +161,29 @@ test('#4362 the Artix-7\'s models with the Silinx toolchain: run_process post_sy
   await fails('run_process', { project: 'm3', process: 'post_map_model' }, 'the Artix-7 flow makes no post-map simulation model (only the post-synthesis and post-place & route ones): simulate the behavioral model or the post-synthesis or the post-place & route one');
 });
 
-// (#3895, #2674) the Spartan-7, the Kintex-7, the Zynq-7000 but its XC7Z010 / XC7Z020 (#4680): AMD Vivado's alone, as Design
+// (#3895, #2674) the Spartan-7 but its XC7S50 (#6842), the Kintex-7, the Zynq-7000 but its XC7Z010 / XC7Z020 (#4680): AMD Vivado's alone, as Design
 // Properties locks it; run_process runs Vivado whatever the project said, the Silinx toolchain asked for refused with the
 // interface's message
-test('#3895 set_design_properties and run_process on the Spartan-7, the Kintex-7 and the Zynq-7000\'s other parts: Vivado alone', async () => {
+test('#3895 set_design_properties and run_process on the Spartan-7\'s, the Kintex-7 and the Zynq-7000\'s other parts: Vivado alone', async () => {
   await ok('new_project_from_example', { name: 's7', example: 'blinky-fpga', board: 'basys3' });
   await ok('set_design_properties', { project: 's7', synth_tool: 'silinx' });
   // (from the Artix-7's Silinx toolchain: Vivado's; an XDC still; no "no flow" warning)
-  const r = await ok('set_design_properties', { project: 's7', board: 'none', part: 'xc7s50', package: 'csga324', speed: '-1' });
-  assert.equal(r.text, 'its bench bench/bench.circ.json: its Digilent Basys 3 the XC7S50 CSGA324 now, where it was\nDevice set to xc7s50-1-csga324; synthesis tool vivado.\nWARNING: check the pin locations in constraints/top.xdc — they must exist on the CSGA324 package.');
-  assert.deepEqual([r.data.synthTool, (await P.readProject('s7')).device], ['vivado', { family: 'spartan7', part: 'xc7s50', package: 'csga324', speed: '-1' }]);
+  // (the XC7S25: the XC7S50 the Silinx toolchain's too, #6842)
+  const r = await ok('set_design_properties', { project: 's7', board: 'none', part: 'xc7s25', package: 'csga324', speed: '-1' });
+  assert.equal(r.text, 'its bench bench/bench.circ.json: its Digilent Basys 3 the XC7S25 CSGA324 now, where it was\nDevice set to xc7s25-1-csga324; synthesis tool vivado.\nWARNING: check the pin locations in constraints/top.xdc — they must exist on the CSGA324 package.');
+  assert.deepEqual([r.data.synthTool, (await P.readProject('s7')).device], ['vivado', { family: 'spartan7', part: 'xc7s25', package: 'csga324', speed: '-1' }]);
   assert.equal((await P.readProject('s7')).constraints, 'constraints/top.xdc');
-  await fails('set_design_properties', { project: 's7', synth_tool: 'silinx' }, 'the Silinx toolchain has no back end for the XC7S50 (Spartan-7): AMD Vivado implements it (Synthesis Tool: Vivado, on the local server): no Silinx synthesis tool');
+  await fails('set_design_properties', { project: 's7', synth_tool: 'silinx' }, 'the Silinx toolchain has no back end for the XC7S25 (Spartan-7): AMD Vivado implements it (Synthesis Tool: Vivado, on the local server): no Silinx synthesis tool');
   await fails('set_design_properties', { project: 's7', synth_tool: 'xst' }, 'synth_tool: one of silinx, vivado, quartus');   // (XST no more, #6940)
   assert.equal((await ok('set_design_properties', { project: 's7', synth_tool: 'vivado' })).data.synthTool, 'vivado');
   // run_process: Vivado's (the project made through the MCP server: not trusted, Vivado's refusal), the Silinx toolchain refused
   const untrusted = 'project \'s7\' was made through the MCP server (by an assistant): AMD Vivado runs only once you trust it (Trust Project, in the console when the project opens)';
   await fails('run_process', { project: 's7', process: 'synthesize' }, untrusted);
   await fails('run_process', { project: 's7', process: 'synthesize', toolchain: 'vivado' }, untrusted);
-  await fails('run_process', { project: 's7', process: 'implement', toolchain: 'silinx' }, 'the Silinx toolchain has no back end for the XC7S50 (Spartan-7): AMD Vivado implements it (Synthesis Tool: Vivado, on the local server)');
+  await fails('run_process', { project: 's7', process: 'implement', toolchain: 'silinx' }, 'the Silinx toolchain has no back end for the XC7S25 (Spartan-7): AMD Vivado implements it (Synthesis Tool: Vivado, on the local server)');
   // the Kintex-7 and the Zynq-7000's parts with no bit database (ISE 14.7's flow before): Vivado's too
   // (each one's chip on the bench in the one before's place, #6901)
-  let was = 'XC7S50 CSGA324';
+  let was = 'XC7S25 CSGA324';
   for (const [part, pkg, fam] of [['xc7k160t', 'fbg484', 'Kintex-7'], ['xc7z030', 'sbg485', 'Zynq-7000'], ['xc7z007s', 'clg225', 'Zynq-7000']]) {
     const d = await ok('set_design_properties', { project: 's7', part, package: pkg, speed: '-1' });
     const now = `${part.toUpperCase()} ${pkg.toUpperCase()}`;
@@ -316,7 +317,8 @@ test('#6636 the Cmod A7: list_devices, new_project on its -15T, new_project_from
 // (#6643) RealDigital's Boolean Board and Urbana (core/boards-vivado.js): listed, an example's project on the Urbana (its
 // -2, its 2.5 V bank's switches and display), set_design_properties to the Boolean; Vivado's alone (no XC7S50 in the
 // Silinx toolchain yet, #6842)
-test('#6643 the Boolean and the Urbana: list_devices, new_project_from_example, set_design_properties; run_process Vivado\'s alone', async () => {
+// (#6842: their XC7S50 the Silinx toolchain's too, its synthesis tool taken, run_process to the .bit with no warning)
+test('#6643 the Boolean and the Urbana: list_devices, new_project_from_example, set_design_properties; run_process with the Silinx toolchain to its .bit, no warning', async () => {
   const all = await ok('list_devices');
   assert.match(all.text, /\n {2}boolean: RealDigital Boolean Board \(xc7s50csga324-1\) \[experimental: AMD Vivado's flow\]\n {2}urbana: RealDigital Urbana \(xc7s50csga324-2\) \[experimental: AMD Vivado's flow\]\n/);
   assert.deepEqual(all.data.boards.filter(b => ['boolean', 'urbana'].includes(b.id)), [{ id: 'boolean', name: 'RealDigital Boolean Board', device: 'xc7s50csga324-1', experimental: true, variants: [] },
@@ -340,7 +342,10 @@ test('#6643 the Boolean and the Urbana: list_devices, new_project_from_example, 
   const bx = fs.readFileSync(path.join(P.projectDir('urb'), 'constraints/top.xdc'), 'utf8');
   assert.match(bx, /set_property -dict \{ PACKAGE_PIN D5 IOSTANDARD LVCMOS33 \} \[get_ports \{an\[0\]\}\]\n/);
   assert.doesNotMatch(bx, /LVCMOS25|SPI_BUSWIDTH/);
-  // run_process: Vivado's (not trusted: Vivado's refusal), the Silinx toolchain refused
-  await fails('run_process', { project: 'urb', process: 'implement', toolchain: 'silinx' }, 'the Silinx toolchain has no back end for the XC7S50 (Spartan-7): AMD Vivado implements it (Synthesis Tool: Vivado, on the local server)');
+  // run_process: Vivado's by default (not trusted: Vivado's refusal); the Silinx toolchain's to the .bit, no warning (#6842)
   await fails('run_process', { project: 'urb', process: 'synthesize' }, 'project \'urb\' was made through the MCP server (by an assistant): AMD Vivado runs only once you trust it (Trust Project, in the console when the project opens)');
+  assert.equal((await ok('set_design_properties', { project: 'urb', synth_tool: 'silinx' })).data.synthTool, 'silinx');
+  const r = await ok('run_process', { project: 'urb', process: 'bitstream', toolchain: 'silinx' });
+  assert.deepEqual([r.data.toolchain, r.data.ok, r.data.errors, r.data.warnings], ['silinx', true, [], []]);
+  assert.ok(r.data.log.some(l => /^Bitstream: build\/stopwatch\.bit \(\d+ bytes, (compressed, )?from nextpnr's FASM on Project X-Ray's database\)$/.test(l)), r.data.log.join('\n'));
 });
