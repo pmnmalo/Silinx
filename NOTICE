@@ -57,6 +57,8 @@ YoWASP's runtime and recipe, ISC and Apache-2.0; picolibc, BSD-3-Clause and the 
 Silinx does not ship it, the browser downloads it from npm's registry on its first use.
 The MachXO2's and MachXO3's place and route runs on nextpnr-machxo2 and the Project Trellis tools (YoWASP's
 @yowasp/nextpnr-machxo2, ISC): Silinx does not ship it, it downloads it from npm's registry on its first use.
+The HLS's exact reference scheduler (only to measure the HLS, scripts/hls-ilp-compare.mjs) solves its programs with
+HiGHS (MIT) through its WebAssembly build, the npm package highs (MIT): a development dependency, not shipped.
 Their licence texts are in THIRD-PARTY-NOTICES.md.
 
 Your designs, and the HDL Silinx generates for them, are not covered by this licence.
