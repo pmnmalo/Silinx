@@ -188,7 +188,10 @@ A Board project with a device and no board has its device on its bench as its ow
 its package) with its pin 1's dot. A QFP or a QFN (PQ208, TQ144, VQ100, SG48) has its pins on its four sides, pin 1 at
 its left side's top, numbered counter-clockwise (a Xilinx package's `P1`…, another's `1`…), its metal leads out of its
 body; a BGA (CP132, FT256, FG320, CSG324) has its ball grid, its rows lettered (`A`…, no I, O, Q, S, X, Z) and its
-columns numbered, a CP132's middle 8 by 8 empty, an FG320's corners. Its pins are one step of the grid apart, so that a
+columns numbered, a CP132's middle 8 by 8 empty, an FG320's corners. An Intel package, named inside the part's ordering code
+(the 5CEBA4F23C7's F23, a 484-ball FBGA 22 by 22; the 10M50DAF484C7G's F484), is a ball grid too, its balls named as
+Quartus names them (`PIN_A8`…) and its kind in Part info (#6876); the MCP's `set_design_properties` takes such an ordering
+code as its part. Its pins are one step of the grid apart, so that a
 wire reaches each (the package's own pitch is not on the 0.1 inch grid). It is the bench's FPGA as a board is, on the bench alone:
 placed on a circuit's bench it makes the project a single device of its device (#6906); taken off, it stays in the project. Its pins are not simulated yet, and which are supplies is not said (the packages'
 pinouts are the makers' tables). The MCP's `circuit_parts` gives one by its type.

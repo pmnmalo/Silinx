@@ -174,7 +174,7 @@ export function partInfo(type) {
   // (a module of the project, #6839: simulated by it)
   if (d.fromModule) info.about = `The project's module ${d.module}${typeof d.fromModule === 'string' ? ` (${d.fromModule})` : ''}: simulated by it, in Try it and in the HDL.`;
   // (a device's own chip, #6840: its package's pins, not simulated yet)
-  else if (d.kind === 'chip') info.about = `The ${d.maker ? `${d.maker} ` : ''}${d.device} in its ${d.package} package (${d.form === 'qfp' ? 'its pins on its four sides' : 'its ball grid seen from above'}): a device with no board on its bench; its pins are not simulated yet.`;
+  else if (d.kind === 'chip') info.about = `The ${d.maker ? `${d.maker} ` : ''}${d.device} in its ${d.package} package (${d.packageName ? `${d.packageName}, ` : ''}${d.form === 'qfp' ? 'its pins on its four sides' : 'its ball grid seen from above'}): a device with no board on its bench; its pins are not simulated yet.`;
   // (a project's KiCad part, #4280: its file, its symbol and its source; the library part it behaves as, or none)
   else if (d.kicad) {
     info.kicad = d.kicad;

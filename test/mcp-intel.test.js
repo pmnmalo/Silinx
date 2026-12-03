@@ -118,3 +118,18 @@ test('new_source, constraints_wizard and check_constraints on the DE1-SoC: QSF f
   const syn = await call('check_constraints', { project: 's1', file: 'constraints/syn.qsf' });
   assert.deepEqual(syn.data.errors.map(e => [e.line, e.message]), [[1, 'set_location_assignment V16: a pin is PIN_<ball> (PIN_A8, PIN_AA12)']]);
 });
+
+test('#6876 set_design_properties takes an Intel part\'s ordering code (its package and grade read from it); its chip on the bench by its package, its balls Quartus\'s', async () => {
+  await ok('new_project', { name: 'oc1' });
+  const r = await ok('set_design_properties', { project: 'oc1', part: '5CEBA4F23C7', synth_tool: 'quartus' });
+  assert.equal(r.text, 'its bench bench/bench.circ.json: its XC3S250E CP132 the 5CEBA4 F23 now, where it was\nDevice set to 5CEBA4F23C7; synthesis tool quartus.');
+  assert.deepEqual((await P.readProject('oc1')).device, { family: 'cyclone5', part: '5ceba4', package: 'f23', speed: 'c7' });
+  assert.equal((await ok('set_design_properties', { project: 'oc1', part: '10M50DAF484C7G' })).text,
+    'its bench bench/bench.circ.json: its 5CEBA4 F23 the 10M50DA F484 now, where it was\nDevice set to 10M50DAF484C7G; synthesis tool quartus.');
+  // (a part with its package or speed given is a part's name, as before; an unknown code the database's error)
+  await fails('set_design_properties', { project: 'oc1', part: '5CEBA4F23C7', package: 'f23' }, 'unknown part \'5CEBA4F23C7\' (list_devices)');
+  await fails('set_design_properties', { project: 'oc1', part: '5CEBA9F23C7' }, 'unknown part \'5CEBA9F23C7\' (list_devices)');
+  const c = await ok('circuit_parts', { type: 'chip:5ceba4-f23' });
+  assert.match(c.text, /^chip:5ceba4-f23: 5CEBA4 F23; pins 1 PIN_A1 nc, 2 PIN_A2 nc, /);
+  assert.match(c.text, /, 484 PIN_AB22 nc/);
+});
