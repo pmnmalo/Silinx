@@ -20,6 +20,7 @@ import { compile, elaborate } from '../core/compile.js';
 import { clocksOf, latchGates } from '../core/schematic.js';
 import { primitiveSources } from '../core/unisim.js';
 import { hierarchySources, leftOutWarning } from '../core/top-hierarchy.js';
+import { loadPrimitives } from '../core/unisim-lazy.js';
 import { spawn } from 'node:child_process';
 import { runCommand, JobCancelled } from './jobs.js';
 import { loadConfig, detectIse, iseStatus, iseModeOf, which } from './toolchain.js';
@@ -436,6 +437,7 @@ export async function generateBuild(project, projectDir, { steps, sourcesOnly = 
   // (with the headers the build copies, below: the sources' `include)
   const headers = [];
   for (const rel of (await walkFiles(projectDir)).filter(r => HEADER.test(r) && !/^build\//.test(r))) { try { headers.push({ path: rel, text: await fs.readFile(path.join(projectDir, rel), 'utf8') }); } catch { /* unreadable */ } }
+  await loadPrimitives();   // (#7107)
   const { left } = hierarchySources([...hdlTexts, ...drawn.filter(v => v.text).map(v => ({ path: v.path, lang: v.lang, text: v.text }))], top, { headers });
   const leftPaths = new Set(left.map(l => l.path));
   for (const l of left) warnings.push(leftOutWarning(l, top));

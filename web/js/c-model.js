@@ -3,12 +3,14 @@
 // sequential one's _step, to use as a model of the design in C (a test bench of its own, teaching).
 import { h } from './dom.js';
 import { S, closeDoc, findDoc, openDoc, withPrimitives } from './app.js';
+import { loadPrimitives } from '/core/unisim-lazy.js';
 import { log, showConsolePage, uiLog } from './console.js';
 import { compile, elaborate } from '/core/compile.js';
 import { designState } from './state-design.js';
 
 /** View C Model: the module's C model, generated, read-only. */
 export async function openCModel(mod) {
+  await loadPrimitives();   // (the primitives' libraries, loaded on first use, #7107)
   const { hdlToCSafe } = await import('/core/hdl-c.js');
   const srcs = designState.sources.filter((s) => (s.lang === 'vhdl' || s.lang === 'verilog') && s.role !== 'sim');
   const design = elaborate(compile(withPrimitives(srcs)), mod);

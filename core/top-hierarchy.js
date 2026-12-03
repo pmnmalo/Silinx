@@ -13,7 +13,7 @@
 //   hierarchyDiags(diags, lib, top, owners)  a check's diagnostics with those of the files left out replaced by it
 import { compile } from './compile.js';
 import { findModule } from './elaborate.js';
-import { primitiveSources } from './unisim.js';
+import { primitiveSources } from './unisim-lazy.js';   // (loaded on first use, #7107: hierarchySources's callers await loadPrimitives())
 import { walkItems } from './util.js';
 
 const lc = s => String(s || '').toLowerCase();

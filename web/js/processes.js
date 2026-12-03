@@ -16,6 +16,7 @@ import { designSize, hdlCheck } from '/core/hdl-check.js';
 import { checkLive } from './hdl-check-client.js';
 import { S, flushDoc, openFile, openFpgaView, openImpact, openPinPlanner, openSummary,
   viewRoots, withPrimitives } from './app.js';
+import { loadPrimitives } from '/core/unisim-lazy.js';
 import { logError, logInfo, showProblems, setDiagnostics, startRun, uiLog } from './console.js';
 import { diagLocation } from '/core/message.js';
 import { backAnnotatePins, checkUcfFile, postParTiming, runImpl, stopProcesses,
@@ -364,6 +365,7 @@ export async function checkSyntax(mod, sim = false, { hierarchy = false } = {}) 
   catch (e) { setStatus(id, 'err'); uiLog(`ERROR: ${e.message}`, 'err'); return false; }
 }
 async function checkSyntaxInner(mod, sim, id, hierarchy) {
+  await loadPrimitives();   // (the primitives' libraries, loaded on first use, #7107)
   if (!await saveAll()) { setStatus(id, 'err'); return false; }
   // (the drawings' HDL files checked against their drawings first, #5872: never a stale or hand-edited one)
   if ((await (await import('./drawing-check.js')).checkProjectDrawings())?.written.length) await (await import('./project.js')).reloadProject(false);
@@ -426,6 +428,7 @@ export function hdlDiagnostics(path, text, info = []) {
 /** The same as one types (#4773): in a Web Worker (web/js/hdl-check-client.js), the file's modules elaborated once it
  *  reads without an error; null when a newer check of the file was asked meanwhile. */
 export async function liveHdlDiagnostics(path, text) {
+  await loadPrimitives();   // (the primitives' libraries, loaded on first use, #7107)
   const r = await checkLive({ ...hdlJob(path, text), clean: true });
   return r && diagsFor({ errors: r.diags }, null);
 }
@@ -473,7 +476,7 @@ export async function checkFileSyntax(path) {
   R.log(cpu ? `Analyzing ${cpuName(cpu)} file "${path}"` : cFile ? `Analyzing Silinx HLS file "${path}"` : `${/\.vhdl?$/i.test(path) ? 'Parsing VHDL' : 'Analyzing Verilog'} file "${path}" into library work`);
   const info = [];
   const diags = cpu ? cpuDiagnostics(path, await api.readFile(S.project.name, path), cpu).map(d => ({ ...d, tool: 'SilinxC' }))
-    : cFile ? await cDiagnostics(path, info) : hdlDiagnostics(path, null, info);
+    : cFile ? await cDiagnostics(path, info) : (await loadPrimitives(), hdlDiagnostics(path, null, info));
   if (cFile) for (const l of info) R.log(l);   // (a C source's top function, its analysis's; an HDL file's modules elaborated: with no error only, #5332)
   const { ne, nw } = checkedLines(R, diags, 'Check Syntax', () => (cFile ? [] : info));
   return !ne;

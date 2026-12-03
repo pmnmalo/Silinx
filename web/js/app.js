@@ -8,7 +8,7 @@ import { cRunButtons, cpuDiagnostics, cpuOf, cpuOfFile, debuggable, hlsClock, hl
 import { compile, implRoots, topCandidates } from '/core/compile.js';
 import { genChain } from '/core/util.js';
 import { addToProject as addEntry, declares, missingTops } from '/core/project-entries.js';
-import { primitiveSources } from '/core/unisim.js';
+import { primitiveSources, loadPrimitives } from '/core/unisim-lazy.js';
 import * as wiz from './wizards.js';
 import { PRODUCT, VERSION_LABEL } from '/core/version.js';
 import { startI18n, t } from './i18n.js';
@@ -139,8 +139,9 @@ window.Silinx = S; // handy for debugging from the console
 const $ = id => document.getElementById(id);
 
 // the messages of one file checked again (after a quick fix), when the tabs list some of them
-function recheckFile(path) {
+async function recheckFile(path) {
   if (!S.project || !procState.diags.some(x => x.file === path)) return;
+  await loadPrimitives();   // (the primitives' libraries, #7107)
   const doc = docsState.docs.find(o => o.path === path && o.editor);
   let fresh;
   try { fresh = hdlDiagnostics(path, doc ? doc.editor.getValue() : null).filter(x => x.file === path); } catch { return; }
@@ -153,7 +154,8 @@ function recheckFile(path) {
 // ------------------------------------------------------------------ compile
 // Sources plus Silinx's UNISIM models when they instantiate Xilinx primitives (VHDL `library
 // UNISIM`, a Verilog BUFG / FDCE … instance, #17), for elaborating a design. The project's module
-// list (compileProject) is compiled without them: the primitives are not project modules.
+// list (compileProject) is compiled without them: the primitives are not project modules. The libraries
+// loaded on first use: its callers await core/unisim-lazy.js loadPrimitives() first (#7107).
 export const withPrimitives = srcs => [...primitiveSources(srcs), ...srcs];
 // whether a drawing's HDL file (generatedFile) is there, in the project (#231: else it has none)
 export const hdlInProject = f => (filesState.fileTree || []).includes(f);

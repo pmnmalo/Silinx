@@ -9,7 +9,7 @@
 // test bench run as Simulate does (core/simulator.js). A pattern is a text (found in the message, case ignored) or
 // "/regex/flags". Isomorphic.
 import { compile, elaborate } from './compile.js';
-import { primitiveSources } from './unisim.js';
+import { primitiveSources, loadPrimitives } from './unisim-lazy.js';   // (#7107)
 import { designChecks } from './lint.js';
 import { Simulator } from './simulator.js';
 import { toBin } from './values.js';
@@ -60,6 +60,7 @@ async function elaborateView(io, { top, sim }) {
   const mod = top || (sim ? pj.simTop : pj.top);
   if (!mod) return { top: null, diags: [], missing: sim ? 'the project has no test bench (its simulation top)' : 'the project has no top module' };
   const srcs = await io.sources(sim);
+  await loadPrimitives();
   const lib = compile([...primitiveSources(srcs), ...srcs]);
   let design = null, extra = [];
   try { design = elaborate(lib, mod); } catch (e) { extra = [{ severity: 'error', file: srcs[0]?.path || '', line: 1, message: e.message }]; }

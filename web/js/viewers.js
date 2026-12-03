@@ -5,7 +5,7 @@ import { api } from './api.js';
 import { h, dialog, confirmDlg, promptDlg, toast } from './ui.js';
 import { compile, elaborate } from '/core/compile.js';
 import { designSize } from '/core/hdl-check.js';
-import { primitiveSources } from '/core/unisim.js';
+import { primitiveSources, loadPrimitives } from '/core/unisim-lazy.js';
 import { naturalCompare } from '/core/hier-order.js';
 import { hierarchySources } from '/core/top-hierarchy.js';
 import { Simulator } from '/core/simulator.js';
@@ -40,6 +40,7 @@ import { procState } from './state-proc.js';
 // with it (#490); null when it is not generated (cancelled, failed, or it cannot run here).
 // `action`: what the caller does with it ('Simulate', 'Emulate', 'Show'), `title` its dialog's title.
 async function netlistSources(step, { hier = false, action = 'Simulate', title = `${action} ${SIM_MODEL_NAMES[step]} Model` } = {}) {
+  await loadPrimitives();   // (the primitives' libraries, loaded on first use, #7107)
   const name = SIM_MODEL_NAMES[step];
   const modelOf = async () => {
     const rep = await api.reports(S.project.name).catch(() => null);
@@ -112,6 +113,7 @@ export async function openTechSchematic(mod) {
 // …in the Silinx toolchain: the netlist of its synthesis (Yosys's JSON, build/open/<top>.json; Synthesize
 // runs first when there is none or the sources changed since), drawn by core/fpga/techview.js
 async function openSilinxTechSchematic(mod) {
+  await loadPrimitives();   // (the primitives' libraries, loaded on first use, #7107)
   let top = S.project.top;
   const netlistOf = async () => {
     const rep = await api.reports(S.project.name).catch(() => null);
@@ -144,6 +146,7 @@ async function openSilinxTechSchematic(mod) {
 // Synthesize: Implement, #1063, #1483); null: its id's, Implement. The Technology Schematic's, Implement's always)
 const taskNow = () => { const d = document.documentElement.dataset; return d.layout === 'tasks' && d.task || undefined; };
 export async function openSchematic(mod, { netlist = null, task = netlist ? null : taskNow() } = {}) {
+  await loadPrimitives();   // (the primitives' libraries, loaded on first use, #7107)
   if (!await saveAll()) return;
   const sim = designState.view === 'sim';
   const srcs = netlist || designState.sources.filter(s => (s.lang === 'vhdl' || s.lang === 'verilog') && inView(s.role, sim));
@@ -236,6 +239,7 @@ export async function runSimulation(mod, model, { stale } = {}) {
   catch (e) { setStatus(model ? `sim-${model}` : 'sim-run', 'err'); uiLog(`ERROR: simulation: ${e.message}`, 'err'); }
 }
 async function runSimulationInner(mod, model, stale) {
+  await loadPrimitives();   // (the primitives' libraries, loaded on first use, #7107)
   if (!await saveAll()) return;
   if (!await checkSyntax(mod, true, { hierarchy: true })) return;
   const net = model ? await netlistSources(model) : null;
@@ -395,6 +399,7 @@ const setEnginePref = (e) => { try { localStorage.setItem(prefKey(ENGINE_KEY), e
 const designNow = () => JSON.stringify([designState.sources.filter(s => s.lang === 'vhdl' || s.lang === 'verilog').map(s => [s.path, s.text]), filesState.ucfText || '']);
 // `quiet`: run again on a change of the design (#1401), behind the document in front, no dialog
 export async function openEmulator(mod, { scale, model = null, engine = null, quiet = false } = {}) {
+  await loadPrimitives();   // (the primitives' libraries, loaded on first use, #7107)
   if (!mod) { logInfo('Select the top module first'); return; }
   if (!await saveAll()) return;
   const board = projectBoard();

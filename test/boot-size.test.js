@@ -15,8 +15,9 @@ import { bootSize, why } from '../scripts/boot-size.mjs';
 // more, the same code); on 2026-11-29, the shipped labs out (loaded by the first list of labs: 23 KiB) and the MachXO2's
 // and MachXO3's parts and boards in (#6184, 11 KiB): 702 modules, 3,773 KiB; then Print's modules (print-doc.js,
 // print-view.js, print.js, highlight.js) loaded on the first print (found while checking #6389; npm ci's node_modules):
-// 701 → 697 modules, 3,775 → 3,760 KiB
-const BUDGET = { modules: 697, eagerKiB: 3800 };
+// 701 → 697 modules, 3,775 → 3,760 KiB; on 2026-12-03, the primitives' simulation libraries (UNISIM's, the Gowin's, the
+// Lattice's, the GateMate's) loaded on first use (#7107, core/unisim-lazy.js): 700 → 679 modules, 3,800 → 3,608 KiB
+const BUDGET = { modules: 682, eagerKiB: 3650 };
 
 const size = bootSize();
 

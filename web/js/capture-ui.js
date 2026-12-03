@@ -14,6 +14,7 @@ import { h, dialog } from './ui.js';
 import { compile, elaborate } from '/core/compile.js';
 import { Simulator } from '/core/simulator.js';
 import { S, closeDoc, findDoc, openDoc, projectBoard, withPrimitives } from './app.js';
+import { loadPrimitives } from '/core/unisim-lazy.js';
 import { log as consoleLog, uiLog as consoleUiLog } from './console.js';
 import { inView, saveProjectJson } from './design.js';
 import { field, select } from './wizards.js';
@@ -56,6 +57,7 @@ function clockPaths(design) {
 
 /** Logic Analyzer Settings: the capture's dialog; saves silinx.json's capture (or clears it). */
 export async function captureSettings() {
+  await loadPrimitives();   // (the primitives' libraries, loaded on first use, #7107)
   const pj = S.project;
   const design = implDesign();
   if (!design) { uiLog('ERROR: Logic Analyzer Settings: the design has no top module that elaborates: correct it first (Check Syntax).'); return; }
@@ -125,6 +127,7 @@ export async function captureSettings() {
 
 /** Analyze Design Using the Logic Analyzer: the capture on the board, then its window. */
 export async function runCaptureOnBoard({ arm = true, timeoutS = 10 } = {}) {
+  await loadPrimitives();   // (the primitives' libraries, loaded on first use, #7107)
   const pj = S.project;
   if (!pj?.capture) { uiLog('ERROR: Analyze Design Using the Logic Analyzer: the project has no capture: Logic Analyzer Settings first.'); return null; }
   // (the core's spec as Implement inserts it: the browser edition's capture reads the board with it; the server makes

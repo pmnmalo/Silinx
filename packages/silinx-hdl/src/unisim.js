@@ -15,6 +15,7 @@ import { UNISIM_JTAG_VHDL } from './unisim-jtag.js';
 import { GOWIN_SOURCE, GOWIN_CELLS, usesGowin } from './gowin-prims.js';
 import { latticeSources, latticeShared } from './lattice-libs.js';
 import { hex2 } from './util.js';
+import { UNISIM_NAMES, isUnisimPrimitive } from './unisim-names.js';
 
 /** True if a VHDL source uses the UNISIM library (e.g. a netgen netlist). */
 export const usesUnisim = (text) => /\blibrary\s+unisim\b/i.test(String(text || ''));
@@ -830,13 +831,11 @@ export const UNISIM_SOURCE = { path: '<silinx>/unisim.vhd', lang: 'vhdl', text: 
 export const SIMPRIM_SOURCE = { path: '<silinx>/simprim.vhd', lang: 'vhdl', text: SIMPRIM_VHDL };   // needs UNISIM_SOURCE (LUT4)
 export const usesSimprim = (text) => /\blibrary\s+simprim\b/i.test(String(text || ''));
 
-let PRIM_NAMES = null, SIMPRIM_NAMES = null;   // the UNISIM primitives' names (BUFG, FDCE, RAMB16_S9, DCM_SP …), SIMPRIM's (X_LUT4, X_SFF …)
+let SIMPRIM_NAMES = null;   // SIMPRIM's primitives' names (X_LUT4, X_SFF …); UNISIM's (BUFG, FDCE …) unisim-names.js's (#7107)
 const entityNames = (text) => new Set([...text.matchAll(/^entity\s+(\w+)\s+is\b/gim)].map((m) => m[1].toUpperCase()));
-const primNames = () => (PRIM_NAMES ??= entityNames(UNISIM_VHDL));
+const primNames = () => UNISIM_NAMES;
 const simprimNames = () => (SIMPRIM_NAMES ??= entityNames(SIMPRIM_VHDL));
-/** True if `name` is a UNISIM primitive's (BUFG, RAMB16_S9, DCM_SP …; any case, as VHDL's names are): an instance of it is
- *  the device's, not a module of the project (the Design pane's row, #4188). */
-export const isUnisimPrimitive = (name) => primNames().has(String(name || '').toUpperCase());
+export { isUnisimPrimitive };
 const isVerilog = (s) => s.lang ? s.lang === 'verilog' : /\.(v|vh|sv)$/i.test(String(s.path || ''));
 const stripVlogComments = (t) => String(t || '').replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/.*$/gm, '');
 

@@ -11,6 +11,9 @@ import path from 'node:path';
 import { compile } from '../core/compile.js';
 import { flowFrontEnd } from '../core/synth-front.js';
 import { topFiles, leftOut, hierarchySources, hierarchyDiags, leftOutWarning, leftOutDiag } from '../core/top-hierarchy.js';
+import { loadPrimitives } from '../core/unisim-lazy.js';
+
+await loadPrimitives();   // (hierarchySources's libraries, loaded on first use, #7107)
 
 const vhd = (p, text) => ({ path: p, lang: 'vhdl', text });
 const v = (p, text) => ({ path: p, lang: 'verilog', text });
