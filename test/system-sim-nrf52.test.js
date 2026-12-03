@@ -153,7 +153,8 @@ test('#6646 the check (a micro:bit in C refused, a .py its program), the editor\
   const a = addNode(newSystem('x'), { kind: 'mcu', board: 'microbit-v2', id: 'mb' });
   // (its UART its System's interface, on P1 and P2, #6646's phase 3)
   assert.deepEqual([a.system.nodes[0].lang, a.system.nodes[0].interfaces], ['micropython', [{ name: 'UART', kind: 'uart', baud: 9600, frame: '8N1' }]]);
-  assert.deepEqual(systemBuildPlan(SYS, { files: ['mb/main.py'] }).nodes.map(e => [e.id, e.programmer, e.state]), [['mb', 'repl', 'nothing to build']]);
+  // (its .hex its Build's, its Program onto its MICROBIT drive, #6646's phase 4)
+  assert.deepEqual(systemBuildPlan(SYS, { files: ['mb/main.py'] }).nodes.map(e => [e.id, e.programmer, e.state]), [['mb', 'microbit', 'not built']]);
   const { r } = await run('print(1)\n', 1);
   assert.deepEqual(r.sim.nodes.get('mb').fidelity.map(f => f.kind), ['models', 'approximates', 'omits']);
   assert.equal(esp32EngineText('mb', { backend: 'worker', name: 'BBC micro:bit v2' }), 'BBC micro:bit v2 mb: MicroPython in a Worker (Atomics)');

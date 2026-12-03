@@ -47,7 +47,9 @@ A System's Raspberry Pi Pico runs MicroPython's firmware (MIT) or CircuitPython'
 bootrom (Raspberry Pi's, BSD-3-Clause; its float library mufplib for the RP2040 alone, or GPL-2.0): Silinx does not ship
 them, the local server downloads them on their first use. A System's ESP32 on JSPI runs Silinx's own build of
 MicroPython's WebAssembly port (MIT; its module silinx_jspi Silinx's), published as a release of Silinx's repository and
-downloaded the same way.
+downloaded the same way. A System's BBC micro:bit has its .hex made of the micro:bit Foundation's MicroPython firmware
+(MicroPython and CODAL, MIT; Nordic Semiconductor's SoftDevice and Master Boot Record in it, under Nordic's 5-Clause licence,
+for its nRF52833 alone): Silinx does not ship it, the local server downloads it on its first use.
 A circuit's analog side can run on ngspice, through eecircuit-engine (its wrapper MIT; ngspice Modified BSD, with its KLU
 solver under LGPL-2.0 and numparam under LGPL-2.0 or later compiled in, OSDI MPL-2.0, XSPICE public domain; the model
 cards it bundles Apache-2.0, PTM's with no licence given, not used): Silinx does not ship it, the local server downloads

@@ -593,6 +593,13 @@ export const THIRD_PARTY = [
     "ported": true
   },
   {
+    "name": "micropython-microbit-v2",
+    "version": "v2.1.2",
+    "license": "MIT AND LicenseRef-Nordic-5-Clause",
+    "url": "https://github.com/microbit-foundation/micropython-microbit-v2",
+    "ported": true
+  },
+  {
     "name": "mime-db",
     "version": "1.54.0",
     "license": "MIT",

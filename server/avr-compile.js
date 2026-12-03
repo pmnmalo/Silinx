@@ -23,11 +23,12 @@ import { readFirmware } from '../core/avr-firmware.js';
 import { arduinoRam, firmwareMemory, memoryLines, withMemory } from '../core/mcu-memory.js';
 import { writeMemoryReport } from './mcu-memory.js';
 import { buildPythonNode, isPythonNode } from '../core/python-build.js';
+import { buildMicrobitHex, isMicrobitNode } from '../core/microbit-build.js';
 import { syncNodeMain } from '../core/node-main-sync.js';
 import { baseLang } from '../core/system-layout.js';
 import { isTrusted, untrustedMessage } from '../core/trust.js';
 import { takeBuildRecord, writeBuildRecord } from './system-plan.js';
-import { asmSources, sketchSources } from '../core/system-plan.js';
+import { asmSources, sketchSources, microbitSources } from '../core/system-plan.js';
 
 const running = new Map();   // project -> job id
 /** The firmware compile of the project `name` running, its job, or null (one build of a project at a time, #5489). */
@@ -211,7 +212,8 @@ export async function setMadeFirmwares(j, name, sys, made) {
 export async function startFirmwareCompile(name, { node } = {}) {
   const sys = await systemOf(name);
   const mcus = sys.nodes.filter(n => n.kind === 'mcu');
-  const chosen = node === '*' ? mcus.filter(n => !firmwareRefusal(n)) : sys.nodes.filter(n => n.id === node);
+  // (Build All: a micro:bit's .hex made too, #6646)
+  const chosen = node === '*' ? mcus.filter(n => !firmwareRefusal(n) || isMicrobitNode(n)) : sys.nodes.filter(n => n.id === node);
   if (node !== '*' && !chosen.length) throw new P.HttpError(400, `no node '${node}' in the System of '${name}' (its microcontroller nodes: ${mcus.map(n => n.id).join(', ') || 'none'})`);
   if (!chosen.length) throw new P.HttpError(400, `the System of '${name}' has no Arduino, PIC24 or STM32 node`);
   // (a Python node's Build: its program checked and measured, nothing compiled, #6542)
@@ -220,7 +222,7 @@ export async function startFirmwareCompile(name, { node } = {}) {
   if (why) throw new P.HttpError(400, why);
   const { isPic24 } = await import('../core/xc16-compile.js');
   const { isStm32 } = await import('../core/system-plan.js');
-  const stms = chosen.filter(isStm32), pics = chosen.filter(isPic24), avrs = chosen.filter(n => !isPic24(n) && !isStm32(n));
+  const stms = chosen.filter(isStm32), pics = chosen.filter(isPic24), avrs = chosen.filter(n => !isPic24(n) && !isStm32(n) && !isMicrobitNode(n));
   // (an STM32's C by this computer's arm-none-eabi-gcc, #6647: server/stm32-node-build.js)
   const S = stms.length ? await import('./stm32-node-build.js') : null;
   let gcc = null;
@@ -240,7 +242,7 @@ export async function startFirmwareCompile(name, { node } = {}) {
   const job = createJob('firmware', async j => {
     const failed = [], made = [];
     for (const n of chosen) {
-      try { made.push(isStm32(n) ? await S.compileStm32Node(j, name, sys, n, gcc) : isPic24(n) ? await X.compilePic24(j, name, sys, n, xc16) : await compileOne(j, name, sys, n, tool?.kind === 'arduino-cli' ? tool.path : null)); }
+      try { made.push(isMicrobitNode(n) ? await pythonOne(j, name, sys, n) : isStm32(n) ? await S.compileStm32Node(j, name, sys, n, gcc) : isPic24(n) ? await X.compilePic24(j, name, sys, n, xc16) : await compileOne(j, name, sys, n, tool?.kind === 'arduino-cli' ? tool.path : null)); }
       catch (e) { if (e?.name === 'JobCancelled') throw e; failed.push(n.id); j.log(`ERROR: System node ${n.id}: ${e.message}`); }
     }
     await setMadeFirmwares(j, name, sys, made);
@@ -252,17 +254,33 @@ export async function startFirmwareCompile(name, { node } = {}) {
 }
 
 // a Python node's Build (core/python-build.js, as the browser edition's): its .py checked by MicroPython's compiler, its
-// files measured against its file system, its memory report written; one build of a project at a time
+// files measured against its file system, its memory report written; a micro:bit's .hex made too (#6646: what it is built
+// from recorded); its result (a micro:bit's: { node, hex }) or null
+async function pythonOne(j, name, sys, n) {
+  const { checkPython } = await import('../core/py-check.js');
+  const r = await buildPythonNode(n, sys.files, f => P.readFile(name, f), checkPython);
+  for (const l of r.lines) j.log(l);
+  if (!r.ok) throw new Error(r.error);
+  await writeMemoryReport(name, r.memory);
+  if (!isMicrobitNode(n)) return null;
+  const { microbitFirmwareText } = await import('./microbit-firmware.js');
+  const record = await takeBuildRecord(name, n, microbitSources(n, sys.files));
+  const h = await buildMicrobitHex(n, sys.files, f => P.readFile(name, f), microbitFirmwareText);
+  for (const l of h.lines) j.log(l);
+  if (!h.ok) throw new Error(h.error);
+  await P.writeFile(name, h.path, h.hex);
+  await fs.mkdir(P.safeJoin(P.projectDir(name), path.join('build', 'nodes', n.id, 'firmware')), { recursive: true });
+  await writeBuildRecord(name, n, record);
+  return { node: n.id, hex: h.path };
+}
+
+// one Python node's Build as a job of its own; one build of a project at a time
 function startPythonBuild(name, sys, n) {
   const key = name.toLowerCase(), was = running.get(key);
   if (was && getJob(was)?.status === 'running') throw new P.HttpError(409, `a firmware of '${name}' is already being compiled (job ${was}); wait for it or cancel it`);
   const job = createJob('firmware', async j => {
-    const { checkPython } = await import('../core/py-check.js');
-    const r = await buildPythonNode(n, sys.files, f => P.readFile(name, f), checkPython);
-    for (const l of r.lines) j.log(l);
-    if (!r.ok) throw new Error(r.error);
-    await writeMemoryReport(name, r.memory);
-    return { nodes: [] };
+    const made = await pythonOne(j, name, sys, n);
+    return { nodes: made ? [made] : [] };
   }, { meta: { project: name, node: n.id, toolchain: 'micropython' } });
   running.set(key, job.id);
   return job;

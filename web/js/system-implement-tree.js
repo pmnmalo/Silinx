@@ -43,15 +43,18 @@ function entries() {
   return {};
 }
 
+/** The plan's entry of the open project's node `id` (asked for once: undefined meanwhile), a board row's Program's (#6646). */
+export const planEntry = id => entries()[id];
+
 // a plan's state as its node's mark (#5581: ✓ up to date, ! out of date)
 const MARK = { 'up to date': 'ok', given: 'ok', 'out of date': 'stale' };
 
 // what a microcontroller node is programmed by: its plan's entry's programmer, else its board's and language's
-const programmerOf = (n, e) => e?.programmer || (n.runtime === 'circuitpython' ? 'circuitpy' : n.lang === 'micropython' || ['rp2040', 'rp2350', 'esp32', 'nrf52'].includes(mcuBoard(n.board)?.arch) ? 'repl' : mcuBoard(n.board)?.programmer || (mcuBoard(n.board)?.arch === 'pic24' ? 'pickit' : 'avrdude'));
+const programmerOf = (n, e) => e?.programmer || (mcuBoard(n.board)?.port === 'microbit' ? 'microbit' : n.runtime === 'circuitpython' ? 'circuitpy' : n.lang === 'micropython' || ['rp2040', 'rp2350', 'esp32', 'nrf52'].includes(mcuBoard(n.board)?.arch) ? 'repl' : mcuBoard(n.board)?.programmer || (mcuBoard(n.board)?.arch === 'pic24' ? 'pickit' : 'avrdude'));
 
 /** Whether the node `n` has a processor's Build (#6542: on a processor board): an Arduino's or a PIC24's program
  *  compiled, a Python node's checked. */
-export const canBuild = n => !!mcuBoard(n?.board) && (['repl', 'circuitpy'].includes(programmerOf(n)) || !firmwareRefusal(n));
+export const canBuild = n => !!mcuBoard(n?.board) && (['repl', 'circuitpy', 'microbit'].includes(programmerOf(n)) || !firmwareRefusal(n));
 /** A processor node's Build row (#6542: the FPGA's shape; `n` the node, `file` its System document, `id` the row's,
  *  `report` its View Memory Report's, under it: web/js/memory-report-ui.js, loaded on first use). */
 export const buildRow = (n, file, { id, report }) => ({ id, label: 'Build', ico: 'process',
@@ -66,6 +69,8 @@ export const programRow = (node, id, refused = null) => ({ id, label: 'Program',
  *  entry `e` if known, or null: its Program Node disabled, its tip this. */
 export function unprogrammed(n, e) {
   const by = n.kind === 'mcu' ? programmerOf(n, e) : 'jtag';
+  // (a micro:bit's, #6646: its plan's refusal, its .hex not built yet)
+  if (by === 'microbit') return e && programRefusal(e) ? `${n.id}: ${programRefusal(e)}` : null;
   return ['pickit', 'repl'].includes(by) ? `${n.id}: ${programRefusal({ programmer: by, image: e?.image || n.firmware || null })}` : null;
 }
 

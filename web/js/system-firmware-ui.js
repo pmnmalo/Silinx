@@ -147,6 +147,17 @@ async function checkHere(node, files, what) {
     for (const l of r.lines) R.log(l, cls(l));
     if (!r.ok) { R.log(`ERROR: System node ${node.id}: ${r.error}`, 'err'); R.log(`\nProcess failed: the System node(s) ${node.id} failed`, 'err', { diag: true }); return false; }
     await api.writeFile(S.project.name, memoryReportPath(node.id), memoryReportText(r.memory));
+    // (a micro:bit's .hex too, #6646: MicroPython's firmware the local server's, /vendor/microbit/)
+    const { buildMicrobitHex, isMicrobitNode } = await import('/core/microbit-build.js');
+    if (isMicrobitNode(node)) {
+      const { MICROBIT_FIRMWARE } = await import('/core/microbit-firmware.js');
+      const fw = async () => { const res = await fetch(`/vendor/microbit/${MICROBIT_FIRMWARE.file}`); if (!res.ok) throw new Error(`MicroPython's firmware for the micro:bit is the local server's (${(await res.json().catch(() => ({}))).error || `HTTP ${res.status}`})`); return res.text(); };
+      const h = await buildMicrobitHex(node, files, f => api.readFile(S.project.name, f), fw);
+      for (const l of h.lines) R.log(l, cls(l));
+      if (!h.ok) { R.log(`\nProcess failed: the System node(s) ${node.id} failed`, 'err', { diag: true }); return false; }
+      await api.writeFile(S.project.name, h.path, h.hex);
+      await reloadProject();
+    }
     R.log(`\nProcess "${what}" completed successfully`, 'ok');
     return true;
   } catch (e) {
@@ -160,4 +171,6 @@ async function checkHere(node, files, what) {
 export async function refreshSystem(file) {
   await reloadProject();
   await (await import('./system-doc-open.js')).reopenSystemDoc(file);
+  // (its build plan asked again: a node built, its Program's state, a micro:bit's .hex, #6646)
+  (await import('./system-implement-tree.js')).planChanged({ draw: true });
 }

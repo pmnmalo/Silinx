@@ -5,7 +5,8 @@
 // first, each node's bitstream over JTAG by the board's programmer (server/programmer.js programJob, its board picked by
 // its serial number where the tool can), then the Arduinos, each .hex by arduino-cli upload (avrdude) on its board's
 // serial port; an STM32's by OpenOCD over its ST-Link (core/stm32-openocd.js, #6647); a CircuitPython node's program
-// copied to the Pico's CIRCUITPY drive (server/circuitpy-copy.js, #5697).
+// copied to the Pico's CIRCUITPY drive (server/circuitpy-copy.js, #5697); a
+// micro:bit's .hex to its MICROBIT drive (server/microbit-drive.js, #6646).
 // Only on the user's action, a trusted project's; a node refused or failed is said, the next goes on; each programmer's
 // own lines in the log (arduino-cli's too, #6651), then a summary a node (its board, its programmer, its outcome).
 import fs from 'node:fs/promises';
@@ -23,7 +24,7 @@ import { AVR_FQBN } from '../core/avr-compile.js';
 import { deviceText } from '../core/system-usb.js';
 
 // a failed step's programmer by the plan's (its own name when the step said none, #6651)
-const PROGRAMMERS = { jtag: 'the board\'s JTAG programmer', avrdude: 'arduino-cli upload', circuitpy: 'a copy to CIRCUITPY', stlink: 'OpenOCD (ST-Link)' };
+const PROGRAMMERS = { jtag: 'the board\'s JTAG programmer', avrdude: 'arduino-cli upload', circuitpy: 'a copy to CIRCUITPY', stlink: 'OpenOCD (ST-Link)', microbit: 'a copy to MICROBIT' };
 
 const running = new Map();   // project -> job id
 
@@ -112,6 +113,16 @@ async function copyCircuitpy(j, name, n, s) {
   return 'a copy to CIRCUITPY';
 }
 
+// a micro:bit node's .hex onto its MICROBIT drive (#6646): DAPLink flashes it and the micro:bit starts its program
+async function copyMicrobit(j, name, n, s) {
+  const { microbitDrives, copyHexToDrive, microbitHint } = await import('./microbit-drive.js');
+  const drives = microbitDrives();
+  if (drives.length !== 1) throw new Error(`${drives.length ? `${drives.length} MICROBIT drives mounted (${drives.join(', ')}): connect only the node's micro:bit` : 'no MICROBIT drive mounted'}: ${microbitHint(s.image)}`);
+  const to = copyHexToDrive(drives[0], s.image.split('/').pop(), await P.readFileBytes(name, s.image));
+  j.log(`System node ${s.id}: ${s.image} written on ${drives[0]} (${to.split(/[\\/]/).pop()}): the micro:bit writes it into its flash and starts its program again.`);
+  return 'a copy to MICROBIT';
+}
+
 // the job `j` whose lines are also kept in `said` (a node's programmer's, #6651: what it said, in Program All's result)
 const teed = (j, said) => new Proxy(j, { get: (t, k) => (k === 'log' ? (l, ...a) => { said.push(l); return t.log(l, ...a); } : typeof t[k] === 'function' ? t[k].bind(t) : t[k]) });
 
@@ -141,7 +152,7 @@ export async function startSystemProgram(name, { node = '*', chosen = {} } = {})
       try {
         const t = teed(j, r.said);
         r.programmer = s.kind === 'fpga' ? await programFpga(t, name, n, s, r) : s.programmer === 'circuitpy' ? await copyCircuitpy(t, name, n, s)
-          : s.programmer === 'stlink' ? await programStlink(t, name, n, s) : await uploadMcu(t, name, n, s);
+          : s.programmer === 'microbit' ? await copyMicrobit(t, name, n, s) : s.programmer === 'stlink' ? await programStlink(t, name, n, s) : await uploadMcu(t, name, n, s);
         programmed.push(s.id);
         r.status = 'programmed';
         j.log(`System node ${s.id}: programmed.`);
