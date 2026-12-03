@@ -5,6 +5,8 @@
 // both flows): an out port the architecture reads (VHDL-2008; HDLParsers:1401 "Object o_TX_Ready of mode OUT can not
 // be read" in XST's VHDL-93) becomes a signal of the architecture, `<port>_xst`, which the port is driven from. A source
 // whose architectures read no out port is returned as it is.
+// A design's own library (#6892: neorv32's `library neorv32; use neorv32.neorv32_package.all;`, `entity neorv32.x`)
+// becomes `work`, where ISE's project puts every source (HDLParsers:3317 "Library neorv32 cannot be found").
 
 // the text with its comments (-- …, not in a string) blanked, the offsets kept
 const mask = text => text.replace(/"[^"\n]*"|--[^\n]*/g, s => (s[0] === '"' ? s : ' '.repeat(s.length)));
@@ -69,3 +71,26 @@ export function outPortReadsForXst(text) {
   if (!edits.length) return text;
   return edits.sort((a, b) => b[0] - a[0] || a[1] - b[1]).reduce((t, [s, e, r]) => t.slice(0, s) + r + t.slice(e), text);
 }
+
+// the libraries a source does not name as its own: the language's, Xilinx's and work
+const KNOWN_LIBRARIES = new Set(['ieee', 'std', 'work', 'unisim', 'unimacro', 'xilinxcorelib', 'simprim']);
+
+/** The source with the design's own libraries (those of its library clauses that are not ieee, std, work, Xilinx's)
+ *  read as work: their clauses dropped, their selected names (use x.p.all, entity x.e, x.p.c) made work's. */
+export function librariesForXst(text) {
+  const m = mask(text), own = new Set(), edits = [];
+  for (const c of m.matchAll(/\blibrary\s+([\w\s,]+);/gi)) {
+    const names = c[1].split(',').map(n => n.trim()).filter(Boolean);
+    const kept = names.filter(n => KNOWN_LIBRARIES.has(n.toLowerCase()));
+    if (kept.length === names.length) continue;
+    for (const n of names) if (!KNOWN_LIBRARIES.has(n.toLowerCase())) own.add(n.toLowerCase());
+    edits.push([c.index, c.index + c[0].length, kept.length ? `library ${kept.join(', ')};` : '']);
+  }
+  if (!own.size) return text;
+  // (in the code only: a string's text as it is)
+  for (const o of m.replace(/"[^"\n]*"/g, q => ' '.repeat(q.length)).matchAll(/(?<![\w.'])(\w+)(?=\s*\.\s*\w)/g)) if (own.has(o[1].toLowerCase())) edits.push([o.index, o.index + o[1].length, 'work']);
+  return edits.sort((a, b) => b[0] - a[0]).reduce((t, [s, e, r]) => t.slice(0, s) + r + t.slice(e), text);
+}
+
+/** A VHDL source as XST takes it: its own libraries as work, its out ports read through signals. */
+export const vhdlForXst = text => outPortReadsForXst(librariesForXst(text));
