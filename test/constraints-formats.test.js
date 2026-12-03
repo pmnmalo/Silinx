@@ -35,6 +35,6 @@ test('#6070 the tool descriptors\' constraints: the registry\'s format, extensio
     const f = constraintsFormat(t.constraints.format);
     assert.deepEqual(t.constraints, { format: f.id, ext: f.ext, label: f.label }, t.id);
   }
-  assert.deepEqual([TOOLS.ISE, TOOLS.SILINX_ICE40, TOOLS.SILINX_ECP5, TOOLS.SILINX_GOWIN, TOOLS.SILINX_GATEMATE, TOOLS.SILINX_XC7, TOOLS.SILINX_MISTRAL].map(t => t.constraints.format),
+  assert.deepEqual([TOOLS.SILINX, TOOLS.SILINX_ICE40, TOOLS.SILINX_ECP5, TOOLS.SILINX_GOWIN, TOOLS.SILINX_GATEMATE, TOOLS.SILINX_XC7, TOOLS.SILINX_MISTRAL].map(t => t.constraints.format),
     ['ucf', 'pcf', 'lpf', 'cst', 'ccf', 'xdc', 'qsf']);
 });
