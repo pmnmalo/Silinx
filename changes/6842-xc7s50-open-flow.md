@@ -12,3 +12,7 @@ In detail:
   project's synthesis tool Silinx); the browser edition's flow is the Silinx toolchain's. Every example builds on the Arty
   S7-50, the Boolean and the Urbana with no warning, its `.bit` checked against nextpnr's FASM. The other Spartan-7 parts
   (the Arty S7-25's XC7S25 among them) stay Vivado's alone.
+- **The Spartan-7 against AMD Vivado (#6842):** `scripts/xc7-vivado-compare.mjs` takes the Arty S7-50, the Boolean and
+  the Urbana; their recorded comparison (`test/xc7-vivado-comparison.json`, docs/TOOLCHAIN.md's table): every example
+  and lock, Vivado's builds and Silinx's netlist in Vivado DRC-clean, Silinx's `.bit` read by `write_cfgmem` with no
+  warning; nextpnr's estimate on the Urbana's -2 is its -1's (its chip database's one speed grade).

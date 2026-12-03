@@ -4,7 +4,10 @@
   "image": "xilinx/vitis-hls:2025.2",
   "parts": {
     "basys3": "xc7a35tcpg236-1",
-    "nexys-a7": "xc7a100tcsg324-1"
+    "nexys-a7": "xc7a100tcsg324-1",
+    "arty-s7": "xc7s50csga324-1",
+    "boolean": "xc7s50csga324-1",
+    "urbana": "xc7s50csga324-2"
   },
   "units": {
     "fmax": "MHz"
@@ -1227,6 +1230,2126 @@
           "drcErrors": 0,
           "warnings": [],
           "bit": 477918
+        }
+      }
+    },
+    "arty-s7": {
+      "gates-fpga": {
+        "silinx": {
+          "luts": 1,
+          "feedthroughs": 0,
+          "lutSites": 1,
+          "regs": 0,
+          "slices": 1,
+          "carry4": 0,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": null,
+          "met": null,
+          "warnings": [],
+          "bit": 187618
+        },
+        "vivado": {
+          "ok": true,
+          "routed": true,
+          "luts": 1,
+          "regs": 0,
+          "slices": 1,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": null,
+          "met": null,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 188879
+        },
+        "netlist": {
+          "ok": true,
+          "routed": true,
+          "luts": 1,
+          "regs": 0,
+          "slices": 1,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": null,
+          "met": null,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [
+            "WARNING: [Place 46-29] Timing had been disabled during Placer and, therefore, physical synthesis in Placer will be skipped."
+          ],
+          "bit": 188879
+        },
+        "cfgmem": {
+          "ok": true,
+          "mcs": 515768,
+          "warnings": []
+        }
+      },
+      "breadboard-fpga": {
+        "silinx": {
+          "luts": 4,
+          "feedthroughs": 2,
+          "lutSites": 6,
+          "regs": 8,
+          "slices": 4,
+          "carry4": 2,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 250.31,
+          "met": true,
+          "warnings": [],
+          "bit": 211343
+        },
+        "vivado": {
+          "ok": true,
+          "routed": true,
+          "luts": 4,
+          "regs": 10,
+          "slices": 4,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 498.256,
+          "met": true,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 208592
+        },
+        "netlist": {
+          "ok": true,
+          "routed": true,
+          "luts": 3,
+          "regs": 8,
+          "slices": 4,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 239.234,
+          "met": true,
+          "drc": [
+            [
+              "RTSTAT-10",
+              "Warning",
+              1
+            ]
+          ],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 226172
+        },
+        "cfgmem": {
+          "ok": true,
+          "mcs": 581008,
+          "warnings": []
+        }
+      },
+      "traffic-fpga": {
+        "silinx": {
+          "luts": 69,
+          "feedthroughs": 12,
+          "lutSites": 81,
+          "regs": 54,
+          "slices": 32,
+          "carry4": 11,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 127.98,
+          "met": true,
+          "warnings": [],
+          "bit": 236916
+        },
+        "vivado": {
+          "ok": true,
+          "routed": true,
+          "luts": 70,
+          "regs": 54,
+          "slices": 31,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 153.586,
+          "met": true,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [
+            "WARNING: [Synth 8-3917] design top has port led[2] driven by constant 0",
+            "WARNING: [Synth 8-3917] design top has port led[3] driven by constant 0",
+            "WARNING: [Synth 8-3917] design top has port led[4] driven by constant 0"
+          ],
+          "bit": 242645
+        },
+        "netlist": {
+          "ok": true,
+          "routed": true,
+          "luts": 75,
+          "regs": 54,
+          "slices": 31,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 161.134,
+          "met": true,
+          "drc": [
+            [
+              "RTSTAT-10",
+              "Warning",
+              1
+            ]
+          ],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 237605
+        },
+        "cfgmem": {
+          "ok": true,
+          "mcs": 651356,
+          "warnings": []
+        }
+      },
+      "blinky-fpga": {
+        "silinx": {
+          "luts": 76,
+          "feedthroughs": 49,
+          "lutSites": 125,
+          "regs": 90,
+          "slices": 54,
+          "carry4": 20,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 191.83,
+          "met": true,
+          "warnings": [],
+          "bit": 256824
+        },
+        "vivado": {
+          "ok": true,
+          "routed": true,
+          "luts": 85,
+          "regs": 90,
+          "slices": 39,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 249.501,
+          "met": true,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 300297
+        },
+        "netlist": {
+          "ok": true,
+          "routed": true,
+          "luts": 83,
+          "regs": 90,
+          "slices": 50,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 229.621,
+          "met": true,
+          "drc": [
+            [
+              "RTSTAT-10",
+              "Warning",
+              1
+            ]
+          ],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 262773
+        },
+        "cfgmem": {
+          "ok": true,
+          "mcs": 706100,
+          "warnings": []
+        }
+      },
+      "pong-fpga": {
+        "silinx": {
+          "luts": 216,
+          "feedthroughs": 120,
+          "lutSites": 336,
+          "regs": 236,
+          "slices": 133,
+          "carry4": 58,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 120.69,
+          "met": true,
+          "warnings": [],
+          "bit": 295277
+        },
+        "vivado": {
+          "ok": true,
+          "routed": true,
+          "luts": 218,
+          "regs": 236,
+          "slices": 101,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 166.223,
+          "met": true,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [
+            "WARNING: [Synth 8-3917] design pong has port dp driven by constant 1"
+          ],
+          "bit": 319730
+        },
+        "netlist": {
+          "ok": true,
+          "routed": true,
+          "luts": 216,
+          "regs": 236,
+          "slices": 121,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 133.565,
+          "met": true,
+          "drc": [
+            [
+              "RTSTAT-10",
+              "Warning",
+              1
+            ]
+          ],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 328838
+        },
+        "cfgmem": {
+          "ok": true,
+          "mcs": 811868,
+          "warnings": []
+        }
+      },
+      "stopwatch-fpga": {
+        "silinx": {
+          "luts": 161,
+          "feedthroughs": 109,
+          "lutSites": 270,
+          "regs": 190,
+          "slices": 111,
+          "carry4": 48,
+          "bram": 1,
+          "dsp": 3,
+          "fmaxMHz": 150.01,
+          "met": true,
+          "warnings": [],
+          "bit": 315898
+        },
+        "vivado": {
+          "ok": true,
+          "routed": true,
+          "luts": 137,
+          "regs": 179,
+          "slices": 81,
+          "bram": 0.5,
+          "dsp": 3,
+          "fmaxMHz": 168.152,
+          "met": true,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [
+            "WARNING: [Synth 8-6014] Unused sequential element x2_reg was removed. [/work/src/src/to_decimal.vhd:48]",
+            "WARNING: [Synth 8-6014] Unused sequential element x3_reg was removed. [/work/src/src/to_decimal.vhd:49]"
+          ],
+          "bit": 311103
+        },
+        "netlist": {
+          "ok": true,
+          "routed": true,
+          "luts": 158,
+          "regs": 190,
+          "slices": 110,
+          "bram": 0.5,
+          "dsp": 3,
+          "fmaxMHz": 153.516,
+          "met": true,
+          "drc": [
+            [
+              "RTSTAT-10",
+              "Warning",
+              1
+            ],
+            [
+              "AVAL-4",
+              "Advisory",
+              3
+            ],
+            [
+              "REQP-31",
+              "Advisory",
+              3
+            ]
+          ],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 323223
+        },
+        "cfgmem": {
+          "ok": true,
+          "mcs": 868556,
+          "warnings": []
+        }
+      },
+      "clock-fpga": {
+        "silinx": {
+          "luts": 132,
+          "feedthroughs": 120,
+          "lutSites": 252,
+          "regs": 146,
+          "slices": 98,
+          "carry4": 51,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 146.84,
+          "met": true,
+          "warnings": [],
+          "bit": 268774
+        },
+        "vivado": {
+          "ok": true,
+          "routed": true,
+          "luts": 116,
+          "regs": 146,
+          "slices": 65,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 182.682,
+          "met": true,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 276283
+        },
+        "netlist": {
+          "ok": true,
+          "routed": true,
+          "luts": 125,
+          "regs": 146,
+          "slices": 95,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 145.943,
+          "met": true,
+          "drc": [
+            [
+              "RTSTAT-10",
+              "Warning",
+              1
+            ]
+          ],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 303587
+        },
+        "cfgmem": {
+          "ok": true,
+          "mcs": 738960,
+          "warnings": []
+        }
+      },
+      "vga-fpga": {
+        "silinx": {
+          "luts": 115,
+          "feedthroughs": 46,
+          "lutSites": 161,
+          "regs": 56,
+          "slices": 64,
+          "carry4": 35,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 146.41,
+          "met": true,
+          "warnings": [],
+          "bit": 243548
+        },
+        "vivado": {
+          "ok": true,
+          "routed": true,
+          "luts": 131,
+          "regs": 61,
+          "slices": 46,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 160.436,
+          "met": true,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [
+            "WARNING: [Synth 8-6014] Unused sequential element pace_reg was removed. [/work/src/src/vga_sync.vhd:50]"
+          ],
+          "bit": 251889
+        },
+        "netlist": {
+          "ok": true,
+          "routed": true,
+          "luts": 107,
+          "regs": 56,
+          "slices": 54,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 141.483,
+          "met": true,
+          "drc": [
+            [
+              "RTSTAT-10",
+              "Warning",
+              1
+            ]
+          ],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 249181
+        },
+        "cfgmem": {
+          "ok": true,
+          "mcs": 669600,
+          "warnings": []
+        }
+      },
+      "isqrt-fpga": {
+        "silinx": {
+          "luts": 64,
+          "feedthroughs": 27,
+          "lutSites": 91,
+          "regs": 84,
+          "slices": 45,
+          "carry4": 15,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 202.55,
+          "met": true,
+          "warnings": [],
+          "bit": 240434
+        },
+        "vivado": {
+          "ok": true,
+          "routed": true,
+          "luts": 56,
+          "regs": 85,
+          "slices": 32,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 233.263,
+          "met": true,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 256663
+        },
+        "netlist": {
+          "ok": true,
+          "routed": true,
+          "luts": 63,
+          "regs": 84,
+          "slices": 36,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 228.781,
+          "met": true,
+          "drc": [
+            [
+              "RTSTAT-10",
+              "Warning",
+              1
+            ]
+          ],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 249611
+        },
+        "cfgmem": {
+          "ok": true,
+          "mcs": 661020,
+          "warnings": []
+        }
+      },
+      "uart-fpga": {
+        "silinx": {
+          "luts": 94,
+          "feedthroughs": 39,
+          "lutSites": 133,
+          "regs": 130,
+          "slices": 64,
+          "carry4": 19,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 181.85,
+          "met": true,
+          "warnings": [],
+          "bit": 251077
+        },
+        "vivado": {
+          "ok": true,
+          "routed": true,
+          "luts": 102,
+          "regs": 138,
+          "slices": 49,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 209.776,
+          "met": true,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 275266
+        },
+        "netlist": {
+          "ok": true,
+          "routed": true,
+          "luts": 105,
+          "regs": 130,
+          "slices": 56,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 193.611,
+          "met": true,
+          "drc": [
+            [
+              "RTSTAT-10",
+              "Warning",
+              1
+            ]
+          ],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 280542
+        },
+        "cfgmem": {
+          "ok": true,
+          "mcs": 690296,
+          "warnings": []
+        }
+      },
+      "micro80-fpga": {
+        "silinx": {
+          "luts": 154,
+          "feedthroughs": 45,
+          "lutSites": 199,
+          "regs": 181,
+          "slices": 95,
+          "carry4": 21,
+          "bram": 2,
+          "dsp": 0,
+          "fmaxMHz": 110.18,
+          "met": true,
+          "warnings": [],
+          "bit": 347876
+        },
+        "vivado": {
+          "ok": true,
+          "routed": true,
+          "luts": 306,
+          "regs": 210,
+          "slices": 110,
+          "bram": 0.5,
+          "dsp": 0,
+          "fmaxMHz": 127.389,
+          "met": true,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [
+            "WARNING: [Synth 8-3936] Found unconnected internal register 'IR_reg' and it is trimmed from '8' to '6' bits. [/work/src/src/light8080.vhdl:297]",
+            "WARNING: [Synth 8-3936] Found unconnected internal register 'daa_res9_reg' and it is trimmed from '9' to '8' bits. [/work/src/src/light8080.vhdl:746]"
+          ],
+          "bit": 319361
+        },
+        "netlist": {
+          "ok": true,
+          "routed": true,
+          "luts": 150,
+          "regs": 181,
+          "slices": 74,
+          "bram": 1,
+          "dsp": 0,
+          "fmaxMHz": 113.34,
+          "met": true,
+          "drc": [
+            [
+              "RTSTAT-10",
+              "Warning",
+              1
+            ]
+          ],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 345001
+        },
+        "cfgmem": {
+          "ok": true,
+          "mcs": 956512,
+          "warnings": []
+        }
+      },
+      "lock-fpga": {
+        "silinx": {
+          "luts": 99,
+          "feedthroughs": 69,
+          "lutSites": 168,
+          "regs": 149,
+          "slices": 82,
+          "carry4": 25,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 143.31,
+          "met": true,
+          "warnings": [],
+          "bit": 257552
+        },
+        "vivado": {
+          "ok": true,
+          "routed": true,
+          "luts": 130,
+          "regs": 154,
+          "slices": 65,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 178.763,
+          "met": true,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [
+            "WARNING: [Synth 8-3917] design top has port led[3] driven by constant 0"
+          ],
+          "bit": 281009
+        },
+        "netlist": {
+          "ok": true,
+          "routed": true,
+          "luts": 104,
+          "regs": 149,
+          "slices": 66,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 160.617,
+          "met": true,
+          "drc": [
+            [
+              "RTSTAT-10",
+              "Warning",
+              1
+            ]
+          ],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 260201
+        },
+        "cfgmem": {
+          "ok": true,
+          "mcs": 708108,
+          "warnings": []
+        }
+      }
+    },
+    "boolean": {
+      "gates-fpga": {
+        "silinx": {
+          "luts": 1,
+          "feedthroughs": 0,
+          "lutSites": 1,
+          "regs": 0,
+          "slices": 1,
+          "carry4": 0,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": null,
+          "met": null,
+          "warnings": [],
+          "bit": 2192102
+        },
+        "vivado": {
+          "ok": true,
+          "routed": true,
+          "luts": 1,
+          "regs": 0,
+          "slices": 1,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": null,
+          "met": null,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 2192129
+        },
+        "netlist": {
+          "ok": true,
+          "routed": true,
+          "luts": 1,
+          "regs": 0,
+          "slices": 1,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": null,
+          "met": null,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [
+            "WARNING: [Place 46-29] Timing had been disabled during Placer and, therefore, physical synthesis in Placer will be skipped."
+          ],
+          "bit": 2192129
+        },
+        "cfgmem": {
+          "ok": true,
+          "mcs": 6028592,
+          "warnings": []
+        }
+      },
+      "breadboard-fpga": {
+        "silinx": {
+          "luts": 4,
+          "feedthroughs": 3,
+          "lutSites": 7,
+          "regs": 8,
+          "slices": 7,
+          "carry4": 2,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 259.4,
+          "met": true,
+          "warnings": [],
+          "bit": 2192107
+        },
+        "vivado": {
+          "ok": true,
+          "routed": true,
+          "luts": 4,
+          "regs": 10,
+          "slices": 3,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 521.105,
+          "met": true,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 2192134
+        },
+        "netlist": {
+          "ok": true,
+          "routed": true,
+          "luts": 3,
+          "regs": 8,
+          "slices": 4,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 273.523,
+          "met": true,
+          "drc": [
+            [
+              "RTSTAT-10",
+              "Warning",
+              1
+            ]
+          ],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 2192134
+        },
+        "cfgmem": {
+          "ok": true,
+          "mcs": 6028592,
+          "warnings": []
+        }
+      },
+      "traffic-fpga": {
+        "silinx": {
+          "luts": 74,
+          "feedthroughs": 30,
+          "lutSites": 104,
+          "regs": 60,
+          "slices": 39,
+          "carry4": 14,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 144.2,
+          "met": true,
+          "warnings": [],
+          "bit": 2192100
+        },
+        "vivado": {
+          "ok": true,
+          "routed": true,
+          "luts": 75,
+          "regs": 60,
+          "slices": 33,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 177.494,
+          "met": true,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [
+            "WARNING: [Synth 8-3917] design top has port led[2] driven by constant 0",
+            "WARNING: [Synth 8-3917] design top has port led[3] driven by constant 0",
+            "WARNING: [Synth 8-3917] design top has port led[4] driven by constant 0"
+          ],
+          "bit": 2192127
+        },
+        "netlist": {
+          "ok": true,
+          "routed": true,
+          "luts": 81,
+          "regs": 60,
+          "slices": 38,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 164.042,
+          "met": true,
+          "drc": [
+            [
+              "RTSTAT-10",
+              "Warning",
+              1
+            ]
+          ],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 2192127
+        },
+        "cfgmem": {
+          "ok": true,
+          "mcs": 6028592,
+          "warnings": []
+        }
+      },
+      "blinky-fpga": {
+        "silinx": {
+          "luts": 79,
+          "feedthroughs": 57,
+          "lutSites": 136,
+          "regs": 96,
+          "slices": 53,
+          "carry4": 23,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 186.92,
+          "met": true,
+          "warnings": [],
+          "bit": 2192100
+        },
+        "vivado": {
+          "ok": true,
+          "routed": true,
+          "luts": 87,
+          "regs": 96,
+          "slices": 45,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 232.937,
+          "met": true,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 2192127
+        },
+        "netlist": {
+          "ok": true,
+          "routed": true,
+          "luts": 85,
+          "regs": 96,
+          "slices": 47,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 199.92,
+          "met": true,
+          "drc": [
+            [
+              "RTSTAT-10",
+              "Warning",
+              1
+            ]
+          ],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 2192127
+        },
+        "cfgmem": {
+          "ok": true,
+          "mcs": 6028592,
+          "warnings": []
+        }
+      },
+      "pong-fpga": {
+        "silinx": {
+          "luts": 244,
+          "feedthroughs": 132,
+          "lutSites": 376,
+          "regs": 266,
+          "slices": 136,
+          "carry4": 64,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 126.45,
+          "met": true,
+          "warnings": [],
+          "bit": 2192101
+        },
+        "vivado": {
+          "ok": true,
+          "routed": true,
+          "luts": 240,
+          "regs": 266,
+          "slices": 116,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 181.291,
+          "met": true,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [
+            "WARNING: [Synth 8-3917] design pong has port dp driven by constant 1"
+          ],
+          "bit": 2192128
+        },
+        "netlist": {
+          "ok": true,
+          "routed": true,
+          "luts": 227,
+          "regs": 266,
+          "slices": 123,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 167.224,
+          "met": true,
+          "drc": [
+            [
+              "RTSTAT-10",
+              "Warning",
+              1
+            ]
+          ],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 2192128
+        },
+        "cfgmem": {
+          "ok": true,
+          "mcs": 6028592,
+          "warnings": []
+        }
+      },
+      "stopwatch-fpga": {
+        "silinx": {
+          "luts": 163,
+          "feedthroughs": 134,
+          "lutSites": 297,
+          "regs": 208,
+          "slices": 120,
+          "carry4": 50,
+          "bram": 1,
+          "dsp": 3,
+          "fmaxMHz": 156.91,
+          "met": true,
+          "warnings": [],
+          "bit": 2192106
+        },
+        "vivado": {
+          "ok": true,
+          "routed": true,
+          "luts": 144,
+          "regs": 197,
+          "slices": 94,
+          "bram": 0.5,
+          "dsp": 3,
+          "fmaxMHz": 162.707,
+          "met": true,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [
+            "WARNING: [Synth 8-6014] Unused sequential element x2_reg was removed. [/work/src/src/to_decimal.vhd:48]",
+            "WARNING: [Synth 8-6014] Unused sequential element x3_reg was removed. [/work/src/src/to_decimal.vhd:49]"
+          ],
+          "bit": 2192133
+        },
+        "netlist": {
+          "ok": true,
+          "routed": true,
+          "luts": 164,
+          "regs": 208,
+          "slices": 108,
+          "bram": 0.5,
+          "dsp": 3,
+          "fmaxMHz": 178.731,
+          "met": true,
+          "drc": [
+            [
+              "RTSTAT-10",
+              "Warning",
+              1
+            ],
+            [
+              "AVAL-4",
+              "Advisory",
+              3
+            ],
+            [
+              "REQP-31",
+              "Advisory",
+              3
+            ]
+          ],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 2192133
+        },
+        "cfgmem": {
+          "ok": true,
+          "mcs": 6028592,
+          "warnings": []
+        }
+      },
+      "clock-fpga": {
+        "silinx": {
+          "luts": 146,
+          "feedthroughs": 136,
+          "lutSites": 282,
+          "regs": 164,
+          "slices": 113,
+          "carry4": 59,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 140.88,
+          "met": true,
+          "warnings": [],
+          "bit": 2192110
+        },
+        "vivado": {
+          "ok": true,
+          "routed": true,
+          "luts": 118,
+          "regs": 164,
+          "slices": 73,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 198.61,
+          "met": true,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 2192137
+        },
+        "netlist": {
+          "ok": true,
+          "routed": true,
+          "luts": 132,
+          "regs": 164,
+          "slices": 103,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 166.556,
+          "met": true,
+          "drc": [
+            [
+              "RTSTAT-10",
+              "Warning",
+              1
+            ]
+          ],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 2192137
+        },
+        "cfgmem": {
+          "ok": true,
+          "mcs": 6028592,
+          "warnings": []
+        }
+      },
+      "vga-fpga": {
+        "silinx": {
+          "luts": 117,
+          "feedthroughs": 44,
+          "lutSites": 161,
+          "regs": 58,
+          "slices": 63,
+          "carry4": 35,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 131.68,
+          "met": true,
+          "warnings": [],
+          "bit": 2192100
+        },
+        "vivado": {
+          "ok": true,
+          "routed": true,
+          "luts": 135,
+          "regs": 63,
+          "slices": 49,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 169.262,
+          "met": true,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 2192127
+        },
+        "netlist": {
+          "ok": true,
+          "routed": true,
+          "luts": 111,
+          "regs": 58,
+          "slices": 58,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 176.616,
+          "met": true,
+          "drc": [
+            [
+              "RTSTAT-10",
+              "Warning",
+              1
+            ]
+          ],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 2192127
+        },
+        "cfgmem": {
+          "ok": true,
+          "mcs": 6028592,
+          "warnings": []
+        }
+      },
+      "isqrt-fpga": {
+        "silinx": {
+          "luts": 67,
+          "feedthroughs": 28,
+          "lutSites": 95,
+          "regs": 87,
+          "slices": 56,
+          "carry4": 17,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 189.43,
+          "met": true,
+          "warnings": [],
+          "bit": 2192106
+        },
+        "vivado": {
+          "ok": true,
+          "routed": true,
+          "luts": 57,
+          "regs": 88,
+          "slices": 32,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 260.756,
+          "met": true,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 2192133
+        },
+        "netlist": {
+          "ok": true,
+          "routed": true,
+          "luts": 65,
+          "regs": 87,
+          "slices": 45,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 230.15,
+          "met": true,
+          "drc": [
+            [
+              "RTSTAT-10",
+              "Warning",
+              1
+            ]
+          ],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 2192133
+        },
+        "cfgmem": {
+          "ok": true,
+          "mcs": 6028592,
+          "warnings": []
+        }
+      },
+      "uart-fpga": {
+        "silinx": {
+          "luts": 104,
+          "feedthroughs": 44,
+          "lutSites": 148,
+          "regs": 142,
+          "slices": 69,
+          "carry4": 23,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 163.67,
+          "met": true,
+          "warnings": [],
+          "bit": 2192101
+        },
+        "vivado": {
+          "ok": true,
+          "routed": true,
+          "luts": 135,
+          "regs": 150,
+          "slices": 63,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 204.918,
+          "met": true,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 2192128
+        },
+        "netlist": {
+          "ok": true,
+          "routed": true,
+          "luts": 114,
+          "regs": 142,
+          "slices": 59,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 198.216,
+          "met": true,
+          "drc": [
+            [
+              "RTSTAT-10",
+              "Warning",
+              1
+            ]
+          ],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 2192128
+        },
+        "cfgmem": {
+          "ok": true,
+          "mcs": 6028592,
+          "warnings": []
+        }
+      },
+      "micro80-fpga": {
+        "silinx": {
+          "luts": 154,
+          "feedthroughs": 45,
+          "lutSites": 199,
+          "regs": 187,
+          "slices": 91,
+          "carry4": 22,
+          "bram": 2,
+          "dsp": 0,
+          "fmaxMHz": 106.11,
+          "met": true,
+          "warnings": [],
+          "bit": 2192108
+        },
+        "vivado": {
+          "ok": true,
+          "routed": true,
+          "luts": 307,
+          "regs": 216,
+          "slices": 111,
+          "bram": 0.5,
+          "dsp": 0,
+          "fmaxMHz": 129.166,
+          "met": true,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [
+            "WARNING: [Synth 8-3936] Found unconnected internal register 'IR_reg' and it is trimmed from '8' to '6' bits. [/work/src/src/light8080.vhdl:297]",
+            "WARNING: [Synth 8-3936] Found unconnected internal register 'daa_res9_reg' and it is trimmed from '9' to '8' bits. [/work/src/src/light8080.vhdl:746]"
+          ],
+          "bit": 2192135
+        },
+        "netlist": {
+          "ok": true,
+          "routed": true,
+          "luts": 154,
+          "regs": 187,
+          "slices": 73,
+          "bram": 1,
+          "dsp": 0,
+          "fmaxMHz": 120.627,
+          "met": true,
+          "drc": [
+            [
+              "RTSTAT-10",
+              "Warning",
+              1
+            ]
+          ],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 2192135
+        },
+        "cfgmem": {
+          "ok": true,
+          "mcs": 6028592,
+          "warnings": []
+        }
+      },
+      "lock-fpga": {
+        "silinx": {
+          "luts": 105,
+          "feedthroughs": 75,
+          "lutSites": 180,
+          "regs": 161,
+          "slices": 85,
+          "carry4": 31,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 143,
+          "met": true,
+          "warnings": [],
+          "bit": 2192100
+        },
+        "vivado": {
+          "ok": true,
+          "routed": true,
+          "luts": 117,
+          "regs": 166,
+          "slices": 65,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 201.816,
+          "met": true,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [
+            "WARNING: [Synth 8-3917] design top has port led[3] driven by constant 0"
+          ],
+          "bit": 2192127
+        },
+        "netlist": {
+          "ok": true,
+          "routed": true,
+          "luts": 103,
+          "regs": 161,
+          "slices": 68,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 190.621,
+          "met": true,
+          "drc": [
+            [
+              "RTSTAT-10",
+              "Warning",
+              1
+            ]
+          ],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 2192127
+        },
+        "cfgmem": {
+          "ok": true,
+          "mcs": 6028592,
+          "warnings": []
+        }
+      }
+    },
+    "urbana": {
+      "gates-fpga": {
+        "silinx": {
+          "luts": 1,
+          "feedthroughs": 0,
+          "lutSites": 1,
+          "regs": 0,
+          "slices": 1,
+          "carry4": 0,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": null,
+          "met": null,
+          "warnings": [],
+          "bit": 2192102
+        },
+        "vivado": {
+          "ok": true,
+          "routed": true,
+          "luts": 1,
+          "regs": 0,
+          "slices": 1,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": null,
+          "met": null,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 2192129
+        },
+        "netlist": {
+          "ok": true,
+          "routed": true,
+          "luts": 1,
+          "regs": 0,
+          "slices": 1,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": null,
+          "met": null,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [
+            "WARNING: [Place 46-29] Timing had been disabled during Placer and, therefore, physical synthesis in Placer will be skipped."
+          ],
+          "bit": 2192129
+        },
+        "cfgmem": {
+          "ok": true,
+          "mcs": 6028592,
+          "warnings": []
+        }
+      },
+      "breadboard-fpga": {
+        "silinx": {
+          "luts": 4,
+          "feedthroughs": 3,
+          "lutSites": 7,
+          "regs": 8,
+          "slices": 8,
+          "carry4": 2,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 250.31,
+          "met": true,
+          "warnings": [],
+          "bit": 2192107
+        },
+        "vivado": {
+          "ok": true,
+          "routed": true,
+          "luts": 4,
+          "regs": 10,
+          "slices": 4,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 566.572,
+          "met": true,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 2192134
+        },
+        "netlist": {
+          "ok": true,
+          "routed": true,
+          "luts": 3,
+          "regs": 8,
+          "slices": 4,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 335.345,
+          "met": true,
+          "drc": [
+            [
+              "RTSTAT-10",
+              "Warning",
+              1
+            ]
+          ],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 2192134
+        },
+        "cfgmem": {
+          "ok": true,
+          "mcs": 6028592,
+          "warnings": []
+        }
+      },
+      "traffic-fpga": {
+        "silinx": {
+          "luts": 74,
+          "feedthroughs": 29,
+          "lutSites": 103,
+          "regs": 60,
+          "slices": 43,
+          "carry4": 14,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 136.07,
+          "met": true,
+          "warnings": [],
+          "bit": 2192100
+        },
+        "vivado": {
+          "ok": true,
+          "routed": true,
+          "luts": 73,
+          "regs": 60,
+          "slices": 27,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 210.172,
+          "met": true,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [
+            "WARNING: [Synth 8-3917] design top has port led[2] driven by constant 0",
+            "WARNING: [Synth 8-3917] design top has port led[3] driven by constant 0",
+            "WARNING: [Synth 8-3917] design top has port led[4] driven by constant 0"
+          ],
+          "bit": 2192127
+        },
+        "netlist": {
+          "ok": true,
+          "routed": true,
+          "luts": 81,
+          "regs": 60,
+          "slices": 37,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 203.583,
+          "met": true,
+          "drc": [
+            [
+              "RTSTAT-10",
+              "Warning",
+              1
+            ]
+          ],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 2192127
+        },
+        "cfgmem": {
+          "ok": true,
+          "mcs": 6028592,
+          "warnings": []
+        }
+      },
+      "blinky-fpga": {
+        "silinx": {
+          "luts": 79,
+          "feedthroughs": 53,
+          "lutSites": 132,
+          "regs": 96,
+          "slices": 53,
+          "carry4": 23,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 193.27,
+          "met": true,
+          "warnings": [],
+          "bit": 2192100
+        },
+        "vivado": {
+          "ok": true,
+          "routed": true,
+          "luts": 86,
+          "regs": 96,
+          "slices": 42,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 307.409,
+          "met": true,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 2192127
+        },
+        "netlist": {
+          "ok": true,
+          "routed": true,
+          "luts": 85,
+          "regs": 96,
+          "slices": 50,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 261.712,
+          "met": true,
+          "drc": [
+            [
+              "RTSTAT-10",
+              "Warning",
+              1
+            ]
+          ],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 2192127
+        },
+        "cfgmem": {
+          "ok": true,
+          "mcs": 6028592,
+          "warnings": []
+        }
+      },
+      "pong-fpga": {
+        "silinx": {
+          "luts": 243,
+          "feedthroughs": 127,
+          "lutSites": 370,
+          "regs": 266,
+          "slices": 139,
+          "carry4": 64,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 120.69,
+          "met": true,
+          "warnings": [],
+          "bit": 2192101
+        },
+        "vivado": {
+          "ok": true,
+          "routed": true,
+          "luts": 240,
+          "regs": 266,
+          "slices": 122,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 216.591,
+          "met": true,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [
+            "WARNING: [Synth 8-3917] design pong has port dp driven by constant 1"
+          ],
+          "bit": 2192128
+        },
+        "netlist": {
+          "ok": true,
+          "routed": true,
+          "luts": 228,
+          "regs": 266,
+          "slices": 127,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 183.756,
+          "met": true,
+          "drc": [
+            [
+              "RTSTAT-10",
+              "Warning",
+              1
+            ]
+          ],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 2192128
+        },
+        "cfgmem": {
+          "ok": true,
+          "mcs": 6028592,
+          "warnings": []
+        }
+      },
+      "stopwatch-fpga": {
+        "silinx": {
+          "luts": 163,
+          "feedthroughs": 136,
+          "lutSites": 299,
+          "regs": 208,
+          "slices": 131,
+          "carry4": 50,
+          "bram": 1,
+          "dsp": 3,
+          "fmaxMHz": 157.88,
+          "met": true,
+          "warnings": [],
+          "bit": 2192106
+        },
+        "vivado": {
+          "ok": true,
+          "routed": true,
+          "luts": 144,
+          "regs": 197,
+          "slices": 86,
+          "bram": 0.5,
+          "dsp": 3,
+          "fmaxMHz": 229.148,
+          "met": true,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [
+            "WARNING: [Synth 8-6014] Unused sequential element x2_reg was removed. [/work/src/src/to_decimal.vhd:48]",
+            "WARNING: [Synth 8-6014] Unused sequential element x3_reg was removed. [/work/src/src/to_decimal.vhd:49]"
+          ],
+          "bit": 2192133
+        },
+        "netlist": {
+          "ok": true,
+          "routed": true,
+          "luts": 163,
+          "regs": 208,
+          "slices": 116,
+          "bram": 0.5,
+          "dsp": 3,
+          "fmaxMHz": 215.564,
+          "met": true,
+          "drc": [
+            [
+              "RTSTAT-10",
+              "Warning",
+              1
+            ],
+            [
+              "AVAL-4",
+              "Advisory",
+              3
+            ],
+            [
+              "REQP-31",
+              "Advisory",
+              3
+            ]
+          ],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 2192133
+        },
+        "cfgmem": {
+          "ok": true,
+          "mcs": 6028592,
+          "warnings": []
+        }
+      },
+      "clock-fpga": {
+        "silinx": {
+          "luts": 147,
+          "feedthroughs": 133,
+          "lutSites": 280,
+          "regs": 164,
+          "slices": 104,
+          "carry4": 59,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 140.85,
+          "met": true,
+          "warnings": [],
+          "bit": 2192110
+        },
+        "vivado": {
+          "ok": true,
+          "routed": true,
+          "luts": 118,
+          "regs": 164,
+          "slices": 78,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 256.41,
+          "met": true,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 2192137
+        },
+        "netlist": {
+          "ok": true,
+          "routed": true,
+          "luts": 135,
+          "regs": 164,
+          "slices": 105,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 201.816,
+          "met": true,
+          "drc": [
+            [
+              "RTSTAT-10",
+              "Warning",
+              1
+            ]
+          ],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 2192137
+        },
+        "cfgmem": {
+          "ok": true,
+          "mcs": 6028592,
+          "warnings": []
+        }
+      },
+      "vga-fpga": {
+        "silinx": {
+          "luts": 116,
+          "feedthroughs": 44,
+          "lutSites": 160,
+          "regs": 58,
+          "slices": 63,
+          "carry4": 35,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 137.1,
+          "met": true,
+          "warnings": [],
+          "bit": 2192100
+        },
+        "vivado": {
+          "ok": true,
+          "routed": true,
+          "luts": 135,
+          "regs": 63,
+          "slices": 50,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 210.748,
+          "met": true,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 2192127
+        },
+        "netlist": {
+          "ok": true,
+          "routed": true,
+          "luts": 110,
+          "regs": 58,
+          "slices": 52,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 192.308,
+          "met": true,
+          "drc": [
+            [
+              "RTSTAT-10",
+              "Warning",
+              1
+            ]
+          ],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 2192127
+        },
+        "cfgmem": {
+          "ok": true,
+          "mcs": 6028592,
+          "warnings": []
+        }
+      },
+      "isqrt-fpga": {
+        "silinx": {
+          "luts": 66,
+          "feedthroughs": 27,
+          "lutSites": 93,
+          "regs": 87,
+          "slices": 53,
+          "carry4": 17,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 178.51,
+          "met": true,
+          "warnings": [],
+          "bit": 2192106
+        },
+        "vivado": {
+          "ok": true,
+          "routed": true,
+          "luts": 57,
+          "regs": 88,
+          "slices": 28,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 307.882,
+          "met": true,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 2192133
+        },
+        "netlist": {
+          "ok": true,
+          "routed": true,
+          "luts": 65,
+          "regs": 87,
+          "slices": 49,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 252.461,
+          "met": true,
+          "drc": [
+            [
+              "RTSTAT-10",
+              "Warning",
+              1
+            ]
+          ],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 2192133
+        },
+        "cfgmem": {
+          "ok": true,
+          "mcs": 6028592,
+          "warnings": []
+        }
+      },
+      "uart-fpga": {
+        "silinx": {
+          "luts": 104,
+          "feedthroughs": 39,
+          "lutSites": 143,
+          "regs": 142,
+          "slices": 61,
+          "carry4": 23,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 149.5,
+          "met": true,
+          "warnings": [],
+          "bit": 2192101
+        },
+        "vivado": {
+          "ok": true,
+          "routed": true,
+          "luts": 135,
+          "regs": 150,
+          "slices": 57,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 272.628,
+          "met": true,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 2192128
+        },
+        "netlist": {
+          "ok": true,
+          "routed": true,
+          "luts": 115,
+          "regs": 142,
+          "slices": 66,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 232.18,
+          "met": true,
+          "drc": [
+            [
+              "RTSTAT-10",
+              "Warning",
+              1
+            ]
+          ],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 2192128
+        },
+        "cfgmem": {
+          "ok": true,
+          "mcs": 6028592,
+          "warnings": []
+        }
+      },
+      "micro80-fpga": {
+        "silinx": {
+          "luts": 153,
+          "feedthroughs": 43,
+          "lutSites": 196,
+          "regs": 187,
+          "slices": 82,
+          "carry4": 22,
+          "bram": 2,
+          "dsp": 0,
+          "fmaxMHz": 111.11,
+          "met": true,
+          "warnings": [],
+          "bit": 2192108
+        },
+        "vivado": {
+          "ok": true,
+          "routed": true,
+          "luts": 306,
+          "regs": 216,
+          "slices": 113,
+          "bram": 0.5,
+          "dsp": 0,
+          "fmaxMHz": 155.183,
+          "met": true,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [
+            "WARNING: [Synth 8-3936] Found unconnected internal register 'IR_reg' and it is trimmed from '8' to '6' bits. [/work/src/src/light8080.vhdl:297]",
+            "WARNING: [Synth 8-3936] Found unconnected internal register 'daa_res9_reg' and it is trimmed from '9' to '8' bits. [/work/src/src/light8080.vhdl:746]"
+          ],
+          "bit": 2192135
+        },
+        "netlist": {
+          "ok": true,
+          "routed": true,
+          "luts": 154,
+          "regs": 187,
+          "slices": 81,
+          "bram": 1,
+          "dsp": 0,
+          "fmaxMHz": 148.412,
+          "met": true,
+          "drc": [
+            [
+              "RTSTAT-10",
+              "Warning",
+              1
+            ]
+          ],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 2192135
+        },
+        "cfgmem": {
+          "ok": true,
+          "mcs": 6028592,
+          "warnings": []
+        }
+      },
+      "lock-fpga": {
+        "silinx": {
+          "luts": 106,
+          "feedthroughs": 73,
+          "lutSites": 179,
+          "regs": 161,
+          "slices": 83,
+          "carry4": 31,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 141.66,
+          "met": true,
+          "warnings": [],
+          "bit": 2192100
+        },
+        "vivado": {
+          "ok": true,
+          "routed": true,
+          "luts": 116,
+          "regs": 166,
+          "slices": 69,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 231.16,
+          "met": true,
+          "drc": [],
+          "drcErrors": 0,
+          "warnings": [
+            "WARNING: [Synth 8-3917] design top has port led[3] driven by constant 0"
+          ],
+          "bit": 2192127
+        },
+        "netlist": {
+          "ok": true,
+          "routed": true,
+          "luts": 105,
+          "regs": 161,
+          "slices": 82,
+          "bram": 0,
+          "dsp": 0,
+          "fmaxMHz": 190.985,
+          "met": true,
+          "drc": [
+            [
+              "RTSTAT-10",
+              "Warning",
+              1
+            ]
+          ],
+          "drcErrors": 0,
+          "warnings": [],
+          "bit": 2192127
+        },
+        "cfgmem": {
+          "ok": true,
+          "mcs": 6028592,
+          "warnings": []
         }
       }
     }

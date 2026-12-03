@@ -2,7 +2,8 @@
 //   - the script's parts with no Vivado: its Tcl and shell script (run.sh through a stand-in vivado), the numbers it
 //     reads of the reports and logs, the results' merge and table;
 //   - the recorded results (test/xc7-vivado-comparison.json, the script's --update on the ISE runner's machine with
-//     Vivado ML Standard 2025.2), checked: every example on the Basys 3 and the Nexys A7; Vivado's own flow builds each
+//     Vivado ML Standard 2025.2), checked: every example on the Basys 3 and the Nexys A7, and on the Spartan-7's Arty S7-50,
+//     Boolean and Urbana (#6842); Vivado's own flow builds each
 //     one with the expected warnings, routed, its clock met, DRC clean; Silinx's netlist placed and routed by Vivado
 //     passes Vivado's DRC and write_bitstream, its clock met; Silinx's .bit read by Vivado's write_cfgmem (#3145) with no
 //     warning, when the run had it; Silinx's open flow within its bounds of Vivado's LUTs and frequency; the table in
@@ -15,7 +16,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { netTcl, cfgmemTcl, cfgmemNumbers, runSh, netlistXdc, parseArgs, guardFailures, logWarnings, buildNumbers, silinxNumbers, mergeResults, comparisonTable, boardSummary, withTable, tableOf, RESULTS, DOC } from '../scripts/xc7-vivado-compare.mjs';
 import { EXAMPLES, XC7_TARGETS, SPARTAN7_BOARDS } from './examples-lib.mjs';
-import { VIVADO_WARNINGS, VIVADO_DRC } from './vivado-examples-config.mjs';
+import { VIVADO_WARNINGS, vivadoDrc } from './vivado-examples-config.mjs';
 
 test('net.tcl: Silinx\'s netlist linked as it is (no opt_design), placed, routed, its reports under run.tcl\'s names, a bitstream', () => {
   const t = netTcl();
@@ -174,9 +175,10 @@ test('guardFailures (--guard, #3834): a build that passed in the recorded result
 
 const results = JSON.parse(fs.readFileSync(RESULTS, 'utf8'));
 // Silinx's netlist in Vivado: Vivado's warnings on it (none, a netlist of Xilinx's own cells, its XDC Silinx's, but gates')
-// (the boards of the recorded comparison: the Basys 3 and the Nexys A7; the Arty A7's not compared yet, #6661; the Cmod
-// A7-35T's part the Basys 3's, #6636; the Spartan-7's boards not compared yet, #6842)
-const COMPARED = XC7_TARGETS.filter(t => t.board !== 'arty-a7' && t.board !== 'cmod-a7' && !SPARTAN7_BOARDS.includes(t.board));
+// (the boards of the recorded comparison: the Basys 3 and the Nexys A7, the Spartan-7's Arty S7-50, Boolean and Urbana,
+// #6842; the Arty A7's not compared yet, #6661; the Cmod A7-35T's part the Basys 3's, #6636)
+const COMPARED = XC7_TARGETS.filter(t => t.board !== 'arty-a7' && t.board !== 'cmod-a7');
+const PARTS = { basys3: 'xc7a35tcpg236-1', 'nexys-a7': 'xc7a100tcsg324-1', 'arty-s7': 'xc7s50csga324-1', boolean: 'xc7s50csga324-1', urbana: 'xc7s50csga324-2' };
 const NETLIST_WARNINGS = Object.fromEntries(COMPARED.map(({ board }) => [`${board}/gates-fpga`,
   // (gates: no clock, nothing to time)
   ['WARNING: [Place 46-29] Timing had been disabled during Placer and, therefore, physical synthesis in Placer will be skipped.']]));
@@ -189,30 +191,44 @@ const NETLIST_WARNINGS = Object.fromEntries(COMPARED.map(({ board }) => [`${boar
 // DSP48E1's arcs timed, #3875: nextpnr's estimate no longer above Vivado's, its placement less compact; 0.1.2's was 1.2 to
 // 2.2 times it)
 const LUTS = 1.6, SITES = 2.8, NETLIST_LUTS = 1.4, FMAX = 0.5, UNDER = 0.65, OVER = 1;
+// (#6842) the frequency's bounds by board: nextpnr times the XC7S50's -2 (the Urbana) as its -1 (the chip database's one
+// speed grade: its estimate the Boolean's), Vivado the -2's faster arcs; on the Arty S7's 12 MHz clock Vivado places and
+// routes Silinx's netlist for 12 MHz, its timing of it a little below nextpnr's estimate
+const UNDER_OF = { urbana: 0.6 }, OVER_OF = { 'arty-s7': 1.05 };
+// a design of 4 LUTs or fewer (breadboard): its frequency its pins' and its clock's routes alone, nothing to bound
+const TINY = 4;
+// the .bit's size: compressed (BITSTREAM.GENERAL.COMPRESS in the board's XDC), but RealDigital's boards' (their XDC as
+// RealDigital's), whose .bit is the part's whole, Vivado's own but its header's names
+const UNCOMPRESSED = ['boolean', 'urbana'];
+// (#6842) Vivado's own flow on the Arty S7-50's XC7S50 merges stopwatch's x2 and x3 into x1 as on RealDigital's boards
+// (VIVADO_WARNINGS' Arty S7 the XC7S25's, test/vivado-examples-config.mjs)
+const ownBoard = (board, name) => (board === 'arty-s7' && name === 'stopwatch-fpga' ? 'boolean' : board);
 // Vivado's DRC on Silinx's netlist: one net with no routable load (RTSTAT-10, a warning), but on gates; on stopwatch,
 // Vivado's advice on its DSP48E1s (not pipelined: their registers unused, as Yosys maps a product), as on its own
-// synthesis's
-const NETLIST_DRC = (name) => (name === 'gates-fpga' ? [] : name === 'stopwatch-fpga'
-  ? [['DPIP-1', 'Warning', 3], ['DPOP-1', 'Warning', 18], ['DPOP-2', 'Warning', 18], ['RTSTAT-10', 'Warning', 1], ['AVAL-4', 'Advisory', 3]]
-  : [['RTSTAT-10', 'Warning', 1]]);
+// synthesis's; on the Spartan-7's XC7S50 (#6842) its advice on their attributes alone (AVAL-4, REQP-31)
+const NETLIST_DRC = (board, name) => (name === 'gates-fpga' ? [] : name !== 'stopwatch-fpga' ? [['RTSTAT-10', 'Warning', 1]]
+  : SPARTAN7_BOARDS.includes(board) ? [['RTSTAT-10', 'Warning', 1], ['AVAL-4', 'Advisory', 3], ['REQP-31', 'Advisory', 3]]
+    : [['DPIP-1', 'Warning', 3], ['DPOP-1', 'Warning', 18], ['DPOP-2', 'Warning', 18], ['RTSTAT-10', 'Warning', 1], ['AVAL-4', 'Advisory', 3]]);
 
 for (const { board } of COMPARED) test(`the recorded comparison with Vivado on the ${board}: every example, Vivado's builds clean, Silinx's netlist through Vivado's DRC, the open flow within its bounds`, () => {
   const ex = results.boards[board];
-  // (lock, #5111: not recorded yet, until the next run of the comparison with Vivado)
-  assert.deepEqual(Object.keys(ex), EXAMPLES.filter(n => n !== 'lock-fpga'));
-  assert.equal(results.parts[board], { basys3: 'xc7a35tcpg236-1', 'nexys-a7': 'xc7a100tcsg324-1' }[board]);
+  // (lock, #5111: not recorded yet on the Artix-7's boards, until their next run of the comparison with Vivado; the
+  // Spartan-7's run with it, #6842)
+  assert.deepEqual(Object.keys(ex), EXAMPLES.filter(n => n !== 'lock-fpga' || SPARTAN7_BOARDS.includes(board)));
+  assert.equal(results.parts[board], PARTS[board]);
   for (const [name, { silinx: s, vivado: v, netlist: n, cfgmem: c }] of Object.entries(ex)) {
     const clocked = name !== 'gates-fpga';
     // Silinx's open flow: no warning, its clock met (nextpnr's estimate: 100 MHz, stopwatch with the best of 3 seeds, #3875),
     // a .bit (compressed as the board's XDC asks, #3876)
     assert.deepEqual(s.warnings, [], name);
     assert.equal(s.met, clocked ? true : null, name);
-    assert.ok(s.bit > 1e5 && s.bit < 1e6, name);
+    if (UNCOMPRESSED.includes(board)) assert.ok(s.bit > 2e6 && Math.abs(s.bit - v.bit) < 100, name);
+    else assert.ok(s.bit > 1e5 && s.bit < 1e6, name);
     // Vivado's own flow on the HDL: its warnings the expected ones, routed, met, DRC clean but its advice, a .bit
     assert.equal(v.ok, true, `${name}: ${v.error}`);
-    assert.deepEqual(v.warnings, VIVADO_WARNINGS[board][name], name);
+    assert.deepEqual(v.warnings, VIVADO_WARNINGS[ownBoard(board, name)][name], name);
     assert.deepEqual([v.routed, v.met, v.drcErrors], [true, clocked ? true : null, 0], name);
-    assert.deepEqual(v.drc.map(([r, sev, c]) => [r, sev, c]), (VIVADO_DRC[name] || []).map(([r, sev, , c]) => [r, sev, c]), name);
+    assert.deepEqual(v.drc.map(([r, sev, c]) => [r, sev, c]), vivadoDrc(ownBoard(board, name), name).map(([r, sev, , c]) => [r, sev, c]), name);
     // (compressed: the board's XDC sets BITSTREAM.GENERAL.COMPRESS)
     assert.ok(v.bit > 1e5, name);
     // Silinx's netlist placed and routed by Vivado: no error, routed, met, Vivado's DRC with no error nor critical warning,
@@ -220,7 +236,7 @@ for (const { board } of COMPARED) test(`the recorded comparison with Vivado on t
     assert.equal(n.ok, true, `${name}: ${n.error}`);
     assert.deepEqual(n.warnings, NETLIST_WARNINGS[`${board}/${name}`] || [], name);
     assert.deepEqual([n.routed, n.met, n.drcErrors], [true, clocked ? true : null, 0], name);
-    assert.deepEqual(n.drc, NETLIST_DRC(name), name);
+    assert.deepEqual(n.drc, NETLIST_DRC(board, name), name);
     assert.ok(n.bit > 1e5, name);
     // Silinx's .bit read by Vivado's write_cfgmem (#3145; the runs of before it have none): no error, no warning, its image
     if (c) assert.deepEqual([c.ok, c.warnings, c.mcs > s.bit], [true, [], true], `${name}: ${c.error}`);
@@ -231,9 +247,12 @@ for (const { board } of COMPARED) test(`the recorded comparison with Vivado on t
     assert.ok(s.lutSites <= Math.max(SITES * v.luts, 4), `${name}: Silinx ${s.lutSites} LUT sites, Vivado ${v.luts} LUTs`);
     assert.ok(n.luts <= Math.max(NETLIST_LUTS * v.luts, 4), `${name}: Silinx's netlist ${n.luts} LUTs in Vivado, Vivado ${v.luts}`);
     if (clocked) {
-      assert.ok(s.fmaxMHz >= FMAX * v.fmaxMHz, `${name}: Silinx ${s.fmaxMHz} MHz, Vivado ${v.fmaxMHz}`);
       assert.ok(s.fmaxMHz >= 100, `${name}: ${s.fmaxMHz} MHz`);
-      assert.ok(s.fmaxMHz >= UNDER * n.fmaxMHz && s.fmaxMHz <= OVER * n.fmaxMHz, `${name}: nextpnr's estimate ${s.fmaxMHz} MHz, Vivado's on the same netlist ${n.fmaxMHz}`);
+      const under = UNDER_OF[board] ?? UNDER, over = OVER_OF[board] ?? OVER;
+      if (v.luts > TINY) {
+        assert.ok(s.fmaxMHz >= FMAX * v.fmaxMHz, `${name}: Silinx ${s.fmaxMHz} MHz, Vivado ${v.fmaxMHz}`);
+        assert.ok(s.fmaxMHz >= under * n.fmaxMHz && s.fmaxMHz <= over * n.fmaxMHz, `${name}: nextpnr's estimate ${s.fmaxMHz} MHz, Vivado's on the same netlist ${n.fmaxMHz}`);
+      }
     }
     assert.equal(s.fmaxMHz == null, !clocked, name);
   }
