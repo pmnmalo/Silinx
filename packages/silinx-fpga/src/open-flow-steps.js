@@ -49,6 +49,9 @@ export const GOWIN_DEVICES = {
   'gw5a-25a/mg121-1': { device: 'GW5A-LV25MG121NC1/I0', family: 'GW5A-25A', vopts: ['sspi_as_gpio'], pack: { sspi: true, cpu: true, ready: true, done: true } },
   // (#6961: the Tang Nano 4K's, Apicula's GW1NS-4 database)
   'gw1nsr-4c/qn48-6': { device: 'GW1NSR-LV4CQN48PC6/I5', family: 'GW1NS-4' },
+  // (#6984: the Tang Nano 1K's, Apicula's GW1NZ-1 database; its READY and DONE pins as GPIO, on its header P4, as the Tang Primer
+  // 25K's)
+  'gw1nz-1/qn48-6': { device: 'GW1NZ-LV1QN48C6/I5', family: 'GW1NZ-1', pack: { ready: true, done: true } },
 };
 /** The Gowin's parts of nextpnr's chip databases here. */
 export const GOWIN_PARTS = [...new Set(Object.keys(GOWIN_DEVICES).map(k => k.split('/')[0]))];

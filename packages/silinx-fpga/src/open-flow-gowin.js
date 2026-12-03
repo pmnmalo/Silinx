@@ -178,7 +178,8 @@ function mountGowin(ctx) {
 
 export const GOWIN = {
   id: 'gowin', mount: mountGowin, steps: GOWIN_STEPS, constraints: CST,
-  // (the GW5A's cells: synth_gowin's family gw5a, with no distributed RAM, as Apicula's examples synthesize it)
-  synth: scriptSynthesis({ script: (top, { device } = {}) => `synth_gowin${/^gw5a/i.test(device ?? '') ? ' -family gw5a -nolutram' : ''} -top ${top}`, utilization: gowinUtilization }),
+  // (the GW5A's cells: synth_gowin's family gw5a, with no distributed RAM, as Apicula's examples synthesize it; the GW1NZ-1's, #6984:
+  // no DSP, the multipliers in the logic)
+  synth: scriptSynthesis({ script: (top, { device } = {}) => `synth_gowin${/^gw5a/i.test(device ?? '') ? ' -family gw5a -nolutram' : /^gw1nz/i.test(device ?? '') ? ' -nodsp' : ''} -top ${top}`, utilization: gowinUtilization }),
   synthName: (id, resource) => resource?.report || NAMES[id] || id,
 };

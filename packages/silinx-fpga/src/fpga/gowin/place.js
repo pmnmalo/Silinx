@@ -2,7 +2,7 @@
 // bel's fuses (LUTs, ALUs, flip-flops, the slices' shared attributes, distributed RAM, I/O buffers and their banks, block SRAMs,
 // the DSPs, the rPLLs and oscillators: pll-osc.js, the I/O logic: iologic.js, the HCLK's dividers, DHCEN, DCS and DQCE: hclk.js),
 // then the banks' I/O standards (differential, MIPI and I3C I/O among them), then the configuration pins' defaults (db.io_cfg).
-// The primitives the GW1N-9C has not (PLLVR, PLLA, DLLDLY, BANDGAP, EMCU, BUFS, ADC, the GW5A's) are refused by name. The GW5A-25A
+// The primitives the GW1N-9C has not (PLLVR, PLLA, DLLDLY, EMCU, BUFS, ADC, the GW5A's) are refused by name (the GW1NZ-1's BANDGAP, #6984: no fuses). The GW5A-25A
 // (#6642): its I/O (default LVCMOS33, a clock input through an HCLK, the fuses in another cell, the unused pins' pulls), the block
 // SRAMs' initial values by block (pack.js), its other primitives refused (GW5A_PORTED).
 import { ATTRIDS } from './attrids.js';
@@ -59,7 +59,7 @@ const iostdAlias = s => IOSTD_ALIAS.find(([k]) => k.includes(s))?.[1] ?? s;
 const REFINE = { SLEW_RATE: 'SLEWRATE', PULL_MODE: 'PULLMODE', OPEN_DRAIN: 'OPENDRAIN' };
 const BSRAM_TYPES = new Set(['DP', 'SDP', 'SP', 'ROM']);
 const DSP_TYPES = new Set(['MULTADDALU18X18', 'MULTALU36X18', 'MULTALU18X18', 'MULT36X36', 'MULT18X18', 'MULT9X9', 'PADD18', 'PADD9', 'ALU54D', 'MULT12X12', 'MULTALU27X18', 'MULTADDALU12X12']);
-const UNSUPPORTED = /^(BANDGAP|EMCU|BUFS|OSC|ADC|PLL|DLLDLY)/;
+const UNSUPPORTED = /^(EMCU|BUFS|OSC|ADC|PLL|DLLDLY)/;
 // the GW5A's primitives ported (#6642): the I/O buffers, the slices' (LUTs, flip-flops, ALUs, wide muxes), the block SRAMs, the global
 // buffers and the configuration's; its I/O logic, clock dividers and selectors, oscillator, PLLs, DSPs and distributed RAM have
 // fuses of their own in gowin_pack.py, not ported: refused rather than written as the GW1N's
@@ -395,6 +395,7 @@ export function place(ctx, bels) {
       continue;
     }
     if (typ.startsWith('BUFG')) continue;   // (a global buffer: no fuses of its own, the GW2A's clock)
+    if (typ === 'BANDGAP') continue;   // (the GW1NZ-1's, which nextpnr adds: no fuses of its own in gowin_pack, #6984)
     if (UNSUPPORTED.test(typ)) throw new Error(`gowin_pack: the primitive ${typ} (${b.name}) is not supported yet`);
     if (typ.startsWith('DFF')) {
       ctx.lastMode = typ.replace(/^E+|E+$/g, '');   // (place's `mode`, which the banks' loop reads after, #2303)

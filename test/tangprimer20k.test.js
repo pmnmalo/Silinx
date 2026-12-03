@@ -49,7 +49,7 @@ test('the Tang Primer 20K in the board data: its own pins, the breadboard\'s on 
 
 test('the GW2A-18C in the device database: after the GW1NR-9C, its figures (Gowin\'s DS102); nextpnr\'s device; its IDCODE', () => {
   assert.deepEqual(partsOfFamily('gowin').map(p => p.part), GOWIN_PARTS);
-  assert.deepEqual(GOWIN_PARTS, ['gw1nr-9c', 'gw2ar-18c', 'gw2a-18c', 'gw5a-25a', 'gw1nsr-4c']);
+  assert.deepEqual(GOWIN_PARTS, ['gw1nr-9c', 'gw2ar-18c', 'gw2a-18c', 'gw5a-25a', 'gw1nsr-4c', 'gw1nz-1']);
   assert.deepEqual(GOWIN_DEVICES['gw2a-18c/pg256-8'], { device: 'GW2A-LV18PG256C8/I7', family: 'GW2A-18C' });
   const p = findPart('gw2a-18c');
   assert.deepEqual([p.luts, p.ffs, p.brams, p.multipliers, p.plls, p.packages.pg256.userIo, p.speeds], [20736, 15552, 46, 48, 4, 207, ['-8']]);

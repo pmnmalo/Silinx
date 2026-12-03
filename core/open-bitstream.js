@@ -22,7 +22,7 @@ export const MACHXO_IDCODES = {
 };
 /** The Gowin's (the Tang Nano 9K's GW1NR-9C, the GW1N-9C's die with its PSRAM; #6642, the Tang Primer 20K's GW2A-18C; #6864, the GW5A-25A, its
  *  .fs's as Apicula's bslib reads it). */
-export const GOWIN_IDCODES = { 'gw1nr-9c': 0x1100481b, 'gw1n-9c': 0x1100481b, 'gw2ar-18c': 0x0000081b, 'gw2a-18c': 0x0000081b, 'gw5a-25a': 0x0001281b, 'gw1nsr-4c': 0x0100981b };   // (#6641: the Tang Nano 20K's GW2AR-18C, the GW2A-18C's die with its SDRAM; #6961: the Tang Nano 4K's GW1NSR-4C, its .fs's)
+export const GOWIN_IDCODES = { 'gw1nr-9c': 0x1100481b, 'gw1n-9c': 0x1100481b, 'gw2ar-18c': 0x0000081b, 'gw2a-18c': 0x0000081b, 'gw5a-25a': 0x0001281b, 'gw1nsr-4c': 0x0100981b, 'gw1nz-1': 0x0100681b };   // (#6641: the Tang Nano 20K's GW2AR-18C, the GW2A-18C's die with its SDRAM; #6961: the Tang Nano 4K's GW1NSR-4C, its .fs's)
 
 const PREAMBLE = [0xff, 0xff, 0xbd, 0xb3];
 export const idHex = id => `0x${(id >>> 0).toString(16).padStart(8, '0')}`;

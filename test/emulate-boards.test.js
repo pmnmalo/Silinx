@@ -67,7 +67,7 @@ const DIGITS = { '0000000': ' ', '1111110': '0', '0110000': '1', '1101101': '2',
 const digitsOf = (st) => st.prev.digits.map((d) => (d ? (DIGITS[d.seg.map(Math.round).join('')] ?? '?') + (Math.round(d.dp) ? '.' : '') : ' ')).reverse().join('');
 
 for (const board of BOARDS) {
-  test(`#3704 gates on the ${board}: its ${{ ulx3s: 'LPF', 'colorlight-i5': 'LPF', tangnano9k: 'CST', tangnano20k: 'CST', tangnano4k: 'CST', 'gatemate-evb': 'CCF' }[board] || 'XDC'}'s pins, no warning; SW3..SW0 light LD0 and LD1 for a prime, on both engines`, async () => {
+  test(`#3704 gates on the ${board}: its ${{ ulx3s: 'LPF', 'colorlight-i5': 'LPF', tangnano9k: 'CST', tangnano20k: 'CST', tangnano4k: 'CST', tangnano1k: 'CST', 'gatemate-evb': 'CCF' }[board] || 'XDC'}'s pins, no warning; SW3..SW0 light LD0 and LD1 for a prime, on both engines`, async () => {
     const b = await emulated('gates-fpga', board);
     assert.deepEqual([b.unmatched, b.wiring.unmapped, b.diags], [[], [], []]);
     assert.deepEqual(b.wiring.bits.map((x) => [x.bit, x.kind]).sort(), [['led<0>', 'led'], ['led<1>', 'led'], ['sw<0>', 'sw'], ['sw<1>', 'sw'], ['sw<2>', 'sw'], ['sw<3>', 'sw']]);

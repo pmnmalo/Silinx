@@ -59,6 +59,7 @@ const LAZY = { 'zybo-z7': () => import('./emulator-zybo-z7.js').then((m) => [m.z
   tangnano9k: () => import('./emulator-tangnano9k.js').then((m) => [m.tangnano9kArt, m.tangnano9kPlaces]),
   tangnano20k: () => import('./emulator-tangnano20k.js').then((m) => [m.tangnano20kArt, m.tangnano20kPlaces]),   // (#6641)
   tangnano4k: () => import('./emulator-tangnano4k.js').then((m) => [m.tangnano4kArt, m.tangnano4kPlaces]),   // (#6961)
+  tangnano1k: () => import('./emulator-tangnano1k.js').then((m) => [m.tangnano1kArt, m.tangnano1kPlaces]),   // (#6984)
   // (the GateMate Evaluation Board alone, #6748)
   'gatemate-evb': () => import('./emulator-gatemate-evb.js').then((m) => [m.gatemateEvbArt, m.gatemateEvbPlaces]),
   // (#6750)
