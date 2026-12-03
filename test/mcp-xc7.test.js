@@ -220,6 +220,19 @@ test('#3895 the Arty S7 and the Zybo Z7: list_devices, new_project_from_example,
   assert.equal((await ok('set_design_properties', { project: 'a7s', synth_tool: 'silinx' })).data.synthTool, 'silinx');
 });
 
+// (#6883) RealDigital's Boolean Board and Urbana: set_design_properties onto either names its part on the bench, where the
+// one before was
+test('#6883 set_design_properties onto the Boolean Board, then the Urbana: the bench\'s board each one\'s part', async () => {
+  await ok('new_project_from_example', { name: 'rd', example: 'gates-fpga' });
+  const b = await ok('set_design_properties', { project: 'rd', board: 'boolean', update_constraints: true });
+  assert.equal(b.text, "WARNING: this device's constraints are XDC: constraints/gates.xdc is the project's now, constraints/gates.ucf was not converted.\n"
+    + 'its bench bench/bench.circ.json: its Digilent Basys2 the RealDigital Boolean Board now, where it was\n'
+    + "Device set to xc7s50-1-csga324 (board boolean); synthesis tool vivado; constraints/gates.xdc written from the boolean's pins.");
+  const u = await ok('set_design_properties', { project: 'rd', board: 'urbana', update_constraints: true });
+  assert.equal(u.text, 'its bench bench/bench.circ.json: its RealDigital Boolean Board the RealDigital Urbana now, where it was\n'
+    + "Device set to xc7s50-2-csga324 (board urbana); synthesis tool vivado; constraints/gates.xdc written from the urbana's pins.");
+});
+
 // (#6635) the Arty A7: list_devices with its two variants, new_project on it (its -35, the default), an example on its -100
 // (its pins), set_design_properties to the other variant; built by the Silinx toolchain, no warning (its .bit compressed,
 // Digilent's BITSTREAM.GENERAL.COMPRESS)
@@ -322,7 +335,8 @@ test('#6643 the Boolean and the Urbana: list_devices, new_project_from_example, 
   assert.match(xdc, /\nset_property BITSTREAM\.CONFIG\.SPI_BUSWIDTH 4 \[current_design\]\n/);
   // the Boolean: its -1, the pins written again (its 100 MHz clock: the generic as it was)
   const b = await ok('set_design_properties', { project: 'urb', board: 'boolean', update_constraints: true });
-  assert.equal(b.text, 'Device set to xc7s50-1-csga324 (board boolean); synthesis tool vivado; constraints/top.xdc written from the boolean\'s pins.');
+  assert.equal(b.text, 'its bench bench/bench.circ.json: its RealDigital Urbana the RealDigital Boolean Board now, where it was\n'   // (its part, #6883)
+    + 'Device set to xc7s50-1-csga324 (board boolean); synthesis tool vivado; constraints/top.xdc written from the boolean\'s pins.');
   const bx = fs.readFileSync(path.join(P.projectDir('urb'), 'constraints/top.xdc'), 'utf8');
   assert.match(bx, /set_property -dict \{ PACKAGE_PIN D5 IOSTANDARD LVCMOS33 \} \[get_ports \{an\[0\]\}\]\n/);
   assert.doesNotMatch(bx, /LVCMOS25|SPI_BUSWIDTH/);

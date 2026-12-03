@@ -17,11 +17,13 @@ const RGB = [['rgb0', 'RGB0', 866, 424], ['rgb1', 'RGB1', 866, 490]];
 // its QR code (a pattern of its own: drawn, not the board's), its top-left corner (x, y)
 const qr = (x, y) => `<rect x="${x}" y="${y}" width="138" height="138" fill="#f2f2f2"/>`
   + Array.from({ length: 36 }, (_, i) => ((i * 7) % 5 < 2 ? `<rect x="${x + 10 + (i % 6) * 20}" y="${y + 10 + Math.floor(i / 6) * 20}" width="18" height="18" fill="#111"/>` : '')).join('');
+// (both on the 0.1 inch grid of the left one's pins, 45 columns apart, the Circuit editor's part's pins on them, #6883:
+// core/circuit-boards.js RD_PMODS; their 3V3 and GND by their ends' rows)
 const pmodPlus = (right, top, bottom) => {
-  const x = right ? W - 58 : 14;
+  const x = right ? 14 + 45 * 20.6 : 14, row = (r) => 368 + r * 20.6 + 1.5;
   return `<rect x="${x}" y="356" width="44" height="320" rx="2" fill="#1c1c1c"/>${rdPins(x + 12, 368, 15, 20.6)}`
     + tag(right ? W - 50 : 50, 348, top, 8) + tag(right ? W - 50 : 50, 690, bottom, 8)
-    + tag(right ? W - 90 : 90, 384, '3V3', 6) + tag(right ? W - 90 : 90, 405, 'GND', 6) + tag(right ? W - 90 : 90, 655, '3V3', 6) + tag(right ? W - 90 : 90, 634, 'GND', 6);
+    + tag(right ? W - 90 : 90, row(0), '3V3', 6) + tag(right ? W - 90 : 90, row(1), 'GND', 6) + tag(right ? W - 90 : 90, row(14), '3V3', 6) + tag(right ? W - 90 : 90, row(13), 'GND', 6);
 };
 
 /** RealDigital Boolean Board: black PCB. The top edge: the power switch SW16 (its PWR LED LD22) in the left corner, the
@@ -37,8 +39,8 @@ export function booleanLayout({ board, title, h, mkDigit, mkLed, mkSwitch, mkBut
   return wrap;
 }
 
-/** Its drawing. */
-function booleanArt(board) {
+/** Its drawing (the Circuit editor's part's too, #6883). */
+export function booleanArt(board) {
   return `
     ${rdBoard(W, H)}
     ${holes4(W, H)}

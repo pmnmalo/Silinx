@@ -28,8 +28,8 @@ export function urbanaLayout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButt
   return wrap;
 }
 
-/** Its drawing. */
-function urbanaArt(board) {
+/** Its drawing (the Circuit editor's part's too, #6883). */
+export function urbanaArt(board) {
   const coil = (x, y, t) => `<rect x="${x - 24}" y="${y - 24}" width="48" height="48" rx="3" fill="#8f8f8f"/>${text(x, y + 4, t, { size: 11, fill: '#333' })}`;
   return `
     ${rdBoard(W, H)}
