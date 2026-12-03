@@ -390,6 +390,34 @@ uiTest('Portuguese: View ▸ Language switches the UI; menus, dialogs and the ma
 
 // #441: the dialog opens at once, "Checking…", and is filled in when the answer comes; opened only after
 // the site's version.json (slow on a busy machine), it came over whatever was done meanwhile (the next menu)
+uiTest('#6994 Toolchain Settings with a programmer found: its path and version are data, the same in Portuguese; the dialog has no untranslated text', E, async (page) => {
+  // a programmer found: an openFPGALoader of the test's own, named by the configuration's paths
+  const fs = await import('node:fs/promises'), path = await import('node:path');
+  const bin = path.join(env.server.configDir, 'bin', 'openFPGALoader'), cfg = path.join(env.server.configDir, 'config.json');
+  await fs.mkdir(path.dirname(bin), { recursive: true });
+  await fs.writeFile(bin, '#!/bin/sh\necho "openFPGALoader v1.2.0"\n', { mode: 0o755 });
+  const saved = await fs.readFile(cfg, 'utf8');
+  await fs.writeFile(cfg, JSON.stringify({ ...JSON.parse(saved), paths: { openFPGALoader: bin } }) + '\n');
+  try {
+    await page.eval(TEXTS);
+    await page.menu('Tools', 'Toolchain Settings…');
+    await page.waitDialog('Toolchain Settings');
+    await page.waitFor(() => !document.querySelector('.dlg-overlay .tc-detecting'), [], { what: 'toolchain detected' });
+    const cell = await page.eval(() => { const td = [...document.querySelectorAll('.dlg-overlay td')].find((t) => t.textContent.includes('openFPGALoader (')); return td && [td.textContent, td.hasAttribute('data-no-i18n')]; });
+    assert.deepEqual(cell, [`${bin} (1.2.0)`, true]);
+    const texts = () => page.eval(() => window.__uiTexts(document.querySelector('.dlg-overlay')));
+    const setLang = (l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
+    const en = await texts();
+    await setLang('pt');
+    let pt;
+    try { pt = await texts(); } finally { await setLang('en'); }
+    // only the names that are the same in both languages (the programmers', the settings file's path) stay
+    assert.deepEqual(untranslated(en, pt, [/^(impact|djtgcfg|adepttool|xc3sprog|openFPGALoader)$/]), []);
+    await page.key('Escape');
+    await page.waitNoDialog();
+  } finally { await fs.writeFile(cfg, saved); }
+});
+
 uiTest('Check for Updates opens its dialog at once, then fills it in when the site\'s version.json answers (#441)', E, async (page) => {
   const { VERSION, REPOSITORY } = await import('../../core/version.js');
   // version.json held until the test answers it; GitHub stubbed
