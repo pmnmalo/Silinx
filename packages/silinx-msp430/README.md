@@ -1,0 +1,49 @@
+# silinx-msp430
+
+An MSP430 emulator in JavaScript, for the two TI LaunchPads Silinx teaches with: the **MSP-EXP430G2ET** and its
+MSP430G2553 (the MSP430 CPU, 16-bit addresses) and the **MSP-EXP430FR2433** and its MSP430FR2433 (the MSP430X's
+CPUXv2, 20-bit addresses). No dependency, the same in Node and in the browser. Silinx's own
+([#6648](https://gh.ali360.cloudns.ch/pmnmalo/Silinx/issues/6648)), written from TI's user's guides (SLAU144 for the MSP430
+CPU, SLAU445 for the CPUXv2) and the two devices' data sheets (SLAS735, SLASE59).
+
+The core (phase 1 of #6648):
+
+- every instruction and addressing mode of the MSP430 (register, indexed, symbolic, absolute, indirect,
+  autoincrement, immediate, the constant generators), byte and word, the status bits as the guides give them;
+- the MSP430X's extension word (20-bit data, its operands' bits 19:16, the repetitions of RPT and its ZC), its
+  address instructions (MOVA, CMPA, ADDA, SUBA), CALLA, PUSHM, POPM, RRCM, RRAM, RLAM, RRUM;
+- each instruction's MCLK cycles by the guides' tables (the two CPUs' differ);
+- the interrupts: the vector table, the highest vector first, a maskable one with GIE, an NMI's always, the SR's
+  bits cleared on acceptance (SCG0 kept by the CPUXv2), the MSP430X's PC bits 19:16 with the SR on the stack, RETI,
+  the instruction after EINT before an interrupt;
+- the low-power modes: the CPU off until an interrupt;
+- the memory maps: the G2553's flash written by its flash controller only, the FR2433's FRAM written unless
+  SYSCFG0's PFWP and DFWP protect it, its vacant memory read as 0x3FFF;
+- the resets: power-on, and a PUC on the PC out of range, an illegal instruction, a wrong password in WDTCTL or
+  FRCTL0; the G2553 in LPM4 when its reset vector is erased;
+- programs from Intel HEX and TI-TXT, and a small assembler (TI's and GNU's syntax).
+
+The peripherals (the ports, Timer_A, the USCI and eUSCI UARTs, the clocks, the watchdog's counting) are a later
+phase's.
+
+```js
+import { Msp430, assemble } from 'silinx-msp430';
+
+const { bytes } = assemble(`
+        .org 0xC000
+start:  mov.w  #0x5A80, &0x0120   ; WDTCTL = WDTPW | WDTHOLD
+        mov.w  #0x0400, SP
+        mov.w  #10, R5
+loop:   dec.w  R5
+        jnz    loop
+        bis.w  #0x10, SR          ; LPM0
+        .org 0xFFFE
+        .word  start
+`, { x: false });
+const cpu = new Msp430('MSP430G2553');
+cpu.load(bytes);
+cpu.run(1000);
+console.log(cpu.r[5], cpu.cycles, cpu.sleeping);   // 0 41 true
+```
+
+Licence: MIT ([LICENSE](LICENSE)).
