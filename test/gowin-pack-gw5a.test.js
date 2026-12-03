@@ -4,7 +4,7 @@
 // a counter clocked on E2 (its clock's spine and its enable, the GSR's and configuration's tile types 49, 83 and 51, the I/O at
 // LVCMOS33 with their fuses in another cell, the transposed frames and the footer's extra command) and twelve initialized ROMs
 // (the block SRAMs' initial values, written after the grid by runs of neighbouring blocks, two in a column); the clock wires'
-// numbers (wirenames.clknumbers), is_clock_pip, gw5_hclk_idx; the primitives not ported refused (the PLLA and OSCA ported: #7041).
+// numbers (wirenames.clknumbers), is_clock_pip, gw5_hclk_idx; the primitives not ported refused (the PLLA, OSCA, I/O logic and CLKDIV ported: #7041).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -82,8 +82,8 @@ test('gowin_pack on the GW5A-25A: twelve initialized ROMs, their initial values 
 test('io.nextpnr.gowin\'s pack with gowin_pack\'s options; the GW5A\'s primitives not ported refused, not written as the GW1N\'s', async () => {
   const routed = routedOf('count').toString('utf8');
   assert.equal(sha(await nextpnrGowinNode().pack(routed, 'GW5A-25A', { sspi: true, cpu: true })), '8960d462a65824a0c14c60d3b974d44b74cfe8975a24b969371b2e0454f792db');
-  // (the OSCA and the PLLA ported since #7041: test/gowin-pll-osc-gw5a.test.js)
-  for (const [type, bel] of [['OSER4', 'X10Y0/IOLOGICA'], ['CLKDIV', 'X10Y0/CLKDIV'], ['DCS', 'X10Y0/DCS0'], ['RAM16SDP4', 'X10Y10/RAM16SDP4']]) {
+  // (ported since #7041: the OSCA and the PLLA, test/gowin-pll-osc-gw5a.test.js; the I/O logic and CLKDIV, gowin-iologic-gw5a.test.js)
+  for (const [type, bel] of [['DCS', 'X10Y0/DCS0'], ['RAM16SDP4', 'X10Y10/RAM16SDP4']]) {
     const json = JSON.parse(routed);
     json.modules.top.cells.extra = { type, parameters: {}, attributes: { NEXTPNR_BEL: bel }, port_directions: {}, connections: {} };
     const db = await database();

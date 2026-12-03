@@ -2,9 +2,12 @@
 // 2019 Pepijn de Vos) for the GW1N: ODDR / ODDRC, IDDR / IDDRC, OSER4 / 8 / 10 / 16, IDES4 / 8 / 10 / 16, OVIDEO / IVIDEO and
 // nextpnr's IOLOGIC cells (their dummies, the empty halves): the cell's type and fast clock (place's IOLOGIC branch), its
 // attributes (set_iologic_attrs, iologic_mod_attrs, set_iologic_fclk, make_iodelay_attrs), its fuses in the IOLOGIC table of
-// its I/O's tile (or the tile its fuses are in).
+// its I/O's tile (or the tile its fuses are in). The GW5A-25A's (#7041): its own defaults and modes (set_5a_out_attrs,
+// set_5a_in_attrs: an OSER10 / IDES10 cell's aux half by its main cell's mode), its fast clock by the HCLK it comes from
+// (FCLKSELn), no delay.
 import { ATTRIDS } from './attrids.js';
 import { addAttrVal, setBits, shortvalFuses } from './chipdb.js';
+import { GW5A } from './gw5a.js';
 
 export const IOLOGIC_TYPES = new Set(['IOLOGIC', 'IOLOGICI', 'IOLOGICO', 'IOLOGIC_DUMMY', 'ODDR', 'ODDRC', 'OSER4', 'OSER8', 'OSER10', 'OVIDEO',
   'IDDR', 'IDDRC', 'IDES4', 'IDES8', 'IDES10', 'IVIDEO', 'IOLOGICI_EMPTY', 'IOLOGICO_EMPTY']);
@@ -18,6 +21,11 @@ const DEFAULTS = {
   OVIDEO: SER, IDES4: SER, IDES8: SER, IDES10: SER, IVIDEO: SER, IDDR: { CLKIMUX: 'ENABLE', LSRIMUX_0: '0', LSROMUX_0: '0' },
   IDDRC: { CLKIMUX: 'ENABLE', LSRIMUX_0: '1', LSROMUX_0: '0' }, IDES16: { ...SER, CLKIMUX: 'ENABLE' },
 };
+// the GW5A's defaults, its parameters taken as they are (no iologic_mod_attrs)
+const GW5A_DEFAULTS = { TSHX: 'UNKNOWN', UPDATE: 'UNKNOWN', TSMUX_1: '1', GSR: 'ENABLE', CEMUX_CE: 'SIG', CLKMUX_CLK: 'SIG', CLKIMUX_1: '1', CLKOMUX_1: '1',
+  LSRMUX_LSR: '0', LSRIMUX_0: '0', LSROMUX_0: '0' };
+// the GW5A's fast clock's selectors, by its HCLK (SPINE10..13: HCLK0..3), an output's and an input's
+const GW5A_FCLK = { out: [['FCLKSEL0', ''], ['FCLKSEL1', ''], ['FCLKSEL2', '_'], [null, '']], in: [['FCLKSEL5', ''], ['FCLKSEL6', ''], ['FCLKSEL7', '_'], [null, '']] };
 const upper = o => { for (const [k, v] of Object.entries(o)) if (typeof v === 'string') o[k] = v.toUpperCase(); };
 
 // iologic_mod_attrs: the primitive's parameters to the table's attributes
@@ -49,9 +57,42 @@ function fclk(a, parms, param, out) {
   } else if (eclk) a.CLKIDDRMUX_ECLK = eclk;
 }
 
-/** set_iologic_attrs: an I/O logic cell's attribute codes; parms its parameters, param its attributes (IOLOGIC_TYPE, IOLOGIC_FCLK). */
-export function iologicAttrs(db, parms, param) {
+// set_iologic_fclk on the GW5A: the HCLK the fast clock comes from (its 4th selector FCLKSEL3 for HCLK0 and 2, FCLKSEL4 for 1 and 3)
+function fclk5a(a, param, out) {
+  const f = param.IOLOGIC_FCLK, h = { SPINE10: 0, SPINE11: 1, SPINE12: 2, SPINE13: 3 }[f];
+  if (out && f !== 'UNKNOWN') a.WRFCLKSEL = 'UNK102';
+  if (!out && a.INMODE === 'DDRENABLE') return;
+  if (h === undefined) return;
+  for (const [k, suffix] of GW5A_FCLK[out ? 'out' : 'in']) a[k ?? `FCLKSEL${h % 2 ? 4 : 3}`] = `HCLK${h}${suffix}`;
+}
+
+// set_5a_out_attrs: an output's mode (ODDRX5 an OSER10's main cell, DDRENABLE its aux cell, by the main cell's mode)
+function out5a(a) {
+  if ('HWL' in a && a.HWL !== 'TRUE') delete a.HWL;
+  if ('TXCLK_POL' in a) a.TXCLK_POL = parseInt(a.TXCLK_POL, 10) === 0 ? '0' : '1';
+  const m = a.OUTMODE;
+  if (m === 'ODDRX1' || m === 'ODDRX2' || m === 'ODDRX4') Object.assign(a, { CLKOMUX: 'ENABLE', OCLKCE: 'CE' });
+  else if (m === 'ODDRX5') Object.assign(a, { HWL: 'TRUE', CLKOMUX: 'ENABLE', CLKOMUX_CLK: 'SIG', LSROMUX_0: 'UNKNOWN', OCLKCE: 'CE' });
+  else if (m === 'DDRENABLE') {
+    if (a.MAIN_CELL_OUTMODE === 'VIDEOTX') Object.assign(a, { OUTMODE: 'LVDSOUT', CLKOMUX: 'ENABLE', OCLKCE: 'CE' });
+    else Object.assign(a, { OUTMODE: 'UNKNOWN', CLKOMUX: 'ENABLE', CLKOMUX_CLK: 'SIG', LSROMUX_0: 'UNKNOWN', OUTCLK: 'ENABLE', OCLKCE: 'CE' });
+  } else if (m === 'VIDEOTX') Object.assign(a, { OUTMODE: 'LVDSOUT', CLKOMUX: 'ENABLE', OCLKCE: 'CE' });
+  delete a.MAIN_CELL_OUTMODE;
+}
+
+// set_5a_in_attrs
+function in5a(a) {
+  a.LSRMUX_LSR = 'SIG';
+  if (['IDDRX1', 'IDDRX2', 'IDDRX4', 'IDDRX5'].includes(a.INMODE)) a.CLKIMUX = 'ENABLE';
+  else if (a.INMODE === 'VIDEORX') Object.assign(a, { INMODE: 'LVDSIN', CLKIMUX: 'ENABLE' });
+  delete a.MAIN_CELL_INMODE;
+}
+
+/** set_iologic_attrs: an I/O logic cell's attribute codes; parms its parameters, param its attributes (IOLOGIC_TYPE, IOLOGIC_FCLK);
+ *  gw5: the GW5A-25A's. */
+export function iologicAttrs(db, parms, param, gw5 = false) {
   upper(parms);
+  if (gw5) return codes(db, gw5aAttrs(parms, param));
   const type = param.IOLOGIC_TYPE, a = { ...DEFAULTS[type], ...parms };
   modAttrs(a);
   if ('OUTMODE' in parms) {
@@ -81,6 +122,25 @@ export function iologicAttrs(db, parms, param) {
     }
   }
   iodelay(a, param);
+  return codes(db, a);
+}
+
+// the GW5A's attributes (set_iologic_attrs' GW5A branch)
+function gw5aAttrs(parms, param) {
+  const type = param.IOLOGIC_TYPE, a = { ...GW5A_DEFAULTS, ...parms };
+  if ('OUTMODE' in parms) {
+    if (type === 'IOLOGICO_EMPTY') delete a.OUTMODE;
+    else { out5a(a); fclk5a(a, param, true); }
+  }
+  if ('INMODE' in parms) {
+    if (type === 'IOLOGICI_EMPTY') delete a.INMODE;
+    else { in5a(a); fclk5a(a, param, false); }
+  }
+  return a;
+}
+
+// the attributes' codes in the IOLOGIC table
+function codes(db, a) {
   const fin = new Set();
   for (const [k, v] of Object.entries(a)) {
     if (!(k in ATTRIDS.iologic.ids)) continue;   // (gowin_pack prints "XXX IOLOGIC: add … key handle")
@@ -96,11 +156,18 @@ export function placeIologic(ctx, cells, b) {
   const { db } = ctx, { typ, row, col, parms, attrs } = b;
   let num = b.num;
   if (num.endsWith('I') || num.endsWith('O')) num = num.slice(0, -1);
-  if (typ === 'IOLOGIC_DUMMY') attrs.IOLOGIC_FCLK = cells[attrs.MAIN_CELL].attributes.IOLOGIC_FCLK;
+  const gw5 = GW5A.has(ctx.device);
+  if (typ === 'IOLOGIC_DUMMY') {
+    attrs.IOLOGIC_FCLK = cells[attrs.MAIN_CELL].attributes.IOLOGIC_FCLK;
+    // (the GW5A's aux cell: its main cell's mode)
+    const main = cells[attrs.MAIN_CELL].parameters;
+    if (gw5 && 'OUTMODE' in main) parms.MAIN_CELL_OUTMODE = main.OUTMODE;
+    else if (gw5 && 'INMODE' in main) parms.MAIN_CELL_INMODE = main.INMODE;
+  }
   attrs.IOLOGIC_TYPE = typ;
   if (!DDR_TYPES.has(typ)) { if (attrs.IOLOGIC_FCLK in RECODE_SPINES) attrs.IOLOGIC_FCLK = RECODE_SPINES[attrs.IOLOGIC_FCLK]; }
   else attrs.IOLOGIC_FCLK = 'UNKNOWN';
-  const a = iologicAttrs(db, parms, attrs);
+  const a = iologicAttrs(db, parms, attrs, gw5);
   let r = row - 1, c = col - 1;
   const off = db.tileAt(r, c).get('bels').get(`IOB${num}`).get('fuse_cell_offset');
   if (off) { r += off[0]; c += off[1]; }

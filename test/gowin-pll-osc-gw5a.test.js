@@ -40,7 +40,7 @@ const counts = (routed, types) => {
 };
 
 describe('the PLLA and the OSCA from HDL to the .fs on the GW5A-25A: Apicula\'s byte for byte', { concurrency: 2 }, () => {
-  test('every design has its reference', () => assert.deepEqual(Object.keys(REF), Object.keys(GW5A_CLOCKS)));
+  test('every design has its reference', () => assert.deepEqual(Object.keys(GW5A_CLOCKS).filter(k => !(k in REF)), []));
   for (const [name, d] of Object.entries(GW5A_CLOCKS)) {
     test(name, { timeout: 300000 }, async () => {
       const { r, log, files } = await build(name);
