@@ -73,7 +73,7 @@ async function tryPic24C(name, file, fn, args, maxCycles) {
 }
 
 // a MicroPython function of the node's file tried: its node alone run here (an ESP32's MicroPython in a Worker, a Pico's
-// rp2040js), its folder's files on its file system
+// rp2040js, a micro:bit's the ESP32's engine, #6576), its folder's files on its file system
 async function tryPy(name, n, file, fn, args, ms) {
   const P = await import('./projects.js');
   const { projectSystemOf } = await import('./system-plan.js');
@@ -92,7 +92,7 @@ async function tryPy(name, n, file, fn, args, ms) {
 export const TRY_TOOLS = [
   {
     name: 'try_routine', title: 'Try it an assembly routine',
-    description: 'Try it a routine of a processor\'s assembly program (an Arduino\'s .asm, a PIC24\'s .s / .asm) with its input registers, a C function of an Arduino\'s sketch (.ino, .c, .cpp) or of a PIC24\'s program (.c, built by XC16 where Compile Firmware finds it) or a MicroPython function of a Pico\'s or an ESP32\'s .py with its arguments, as the code editor\'s Try it: called on the emulated CPU (a .py: on its node, as simulate runs it, its loops and main left out) until it returns; its result or registers and flags, the memory or globals and the pins it changed, its cycles (a .py: what it printed, its time). node: a bench node\'s program tried (no file needed).',
+    description: 'Try it a routine of a processor\'s assembly program (an Arduino\'s .asm, a PIC24\'s .s / .asm) with its input registers, a C function of an Arduino\'s sketch (.ino, .c, .cpp) or of a PIC24\'s program (.c, built by XC16 where Compile Firmware finds it) or a MicroPython function of a Pico\'s, an ESP32\'s or a micro:bit\'s .py with its arguments, as the code editor\'s Try it: called on the emulated CPU (a .py: on its node, as simulate runs it, its loops and main left out) until it returns; its result or registers and flags, the memory or globals and the pins it changed, its cycles (a .py: what it printed, its time). node: a bench node\'s program tried (no file needed).',
     inputSchema: { type: 'object', properties: {
       project: PROJECT, file: STR('The program\'s file: an assembly program, a C or C++ source or a MicroPython .py (its node\'s folder\'s); none: its node\'s program.'), node: STR('A node of the bench, tried alone: its program (as the Design pane\'s node row\'s Try it); an FPGA\'s or a circuit\'s Try it is its drawing\'s, simulate_drawing\'s.'), routine: STR('Its label, or the function\'s name.'),
       arguments: { type: 'array', items: { type: ['number', 'string'] }, description: 'A C function\'s arguments (numbers), a MicroPython function\'s (each Python\'s text: "[1, 2]", "\'a\'", or a number).' },

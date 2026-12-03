@@ -179,9 +179,10 @@ label), the pins it changed. The AI assistant does the same with the MCP server'
 In an Arduino's sketch (.ino, .c, .cpp), **Try it** offers the file's functions instead (those whose parameters and result
 are numbers: char, int, long, their unsigned forms, bool, byte, float): type its arguments (`200, 100`) and **Call**. The
 sketch is built with a caller in place of its `setup()` and `loop()` (they are not run) and the function called after the
-Arduino core's start: its result, the global variables and the pins it changed, its cycles. A PIC24's C is not yet.
+Arduino core's start: its result, the global variables and the pins it changed, its cycles. A PIC24's C (.c) the same way,
+built by XC16 on the local server (a trusted project's).
 
-In a Pico's or an ESP32's MicroPython (.py), **Try it** offers the file's functions (its `def`s), their arguments typed as
+In a Pico's, an ESP32's or a micro:bit's MicroPython (.py), **Try it** offers the file's functions (its `def`s), their arguments typed as
 in Python (`3, [1, 2], "abc"`; a parameter's default shown in the box's hint). The file runs on its board alone, as
 Simulate runs it, but for what would run the program rather than set it up (its `while` loops, its
 `if __name__ == "__main__":`, a call of its own `main()`), then the function is called: its result (as Python prints it)

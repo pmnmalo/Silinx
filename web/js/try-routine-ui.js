@@ -4,8 +4,8 @@
 // (core/try-routine.js tryRoutine). An Arduino's sketch's (.ino, .c, .cpp): a function chosen among its file's, its
 // arguments typed (3, 200), Call: the sketch built with a caller by Silinx's avr-gcc in the page's worker
 // (web/js/avr-gcc-browser.js buildTry) and run (core/try-c.js tryCFunction); a PIC24's C (#6652) built by XC16 on the
-// local server and run there (POST /projects/:p/try-c, server/xc16-try.js). A Pico's or an ESP32's MicroPython (.py,
-// #6603): a function of the file, its arguments typed as Python's (3, [1, 2]), Call: run on its node alone in the page's
+// local server and run there (POST /projects/:p/try-c, server/xc16-try.js). A Pico's, an ESP32's or a micro:bit's MicroPython
+// (.py, #6603, #6576): a function of the file, its arguments typed as Python's (3, [1, 2]), Call: run on its node alone in the page's
 // System worker (core/try-python.js tryPythonFunction, web/js/system-remote.js). The MCP's try_routine does the same; what
 // it did shown in the panel, its line said in the console.
 import { h } from './ui.js';
