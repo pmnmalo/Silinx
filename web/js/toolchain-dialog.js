@@ -113,7 +113,7 @@ function installedPart(tc) {
   mode.addEventListener('change', renderMode);
   renderMode();
   const st = tc.iseRun || tc.ise;
-  const progRows = Object.entries(tc.programmers).map(([k, v]) => h('tr', {}, h('td', {}, k), h('td', { html: v.found ? icons.ok : icons.err }), h('td', {}, v.found ? `${v.path}${v.version ? ` (${v.version})` : ''}` : 'not found')));
+  const progRows = Object.entries(tc.programmers).map(([k, v]) => h('tr', {}, h('td', {}, k), h('td', { html: v.found ? icons.ok : icons.err }), h('td', v.found ? { 'data-no-i18n': '' } : {}, v.found ? `${v.path}${v.version ? ` (${v.version})` : ''}` : 'not found')));
   const rows = [
     // (Xilinx ISE is no toolchain since #6940: what it still does here, said first)
     h('div', { class: 'hint tc-ise-use', style: { marginBottom: '6px' } }, 'Silinx no longer synthesizes with Xilinx ISE (XST). ISE builds the description of a Spartan-3E or Spartan-6 device that Silinx does not ship, and runs iMPACT.'),
