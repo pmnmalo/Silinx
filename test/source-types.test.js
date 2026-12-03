@@ -13,7 +13,7 @@ import * as DEVICE_VIEWS_MODULE from '../core/source-types.js';
 const WIZARDS = ['clock_manager', 'block_memory', 'xadc'];   // (their own tools in the MCP server: New Source's Wizard >)
 
 test('the table: every kind of device, every type a source New Source makes (or a wizard of an FPGA), no constraints file', () => {
-  assert.deepEqual(Object.keys(DEVICE_SOURCES), ['fpga', 'design', 'avr', 'rp2040', 'esp32', 'rp2350', 'pic24']);
+  assert.deepEqual(Object.keys(DEVICE_SOURCES), ['fpga', 'design', 'avr', 'rp2040', 'esp32', 'rp2350', 'nrf52', 'pic24']);
   assert.deepEqual(Object.keys(DEVICE_IMPORTS), Object.keys(DEVICE_SOURCES));
   for (const [kind, types] of Object.entries(DEVICE_SOURCES)) {
     assert.equal(new Set(types).size, types.length, kind);
@@ -25,11 +25,13 @@ test('the table: every kind of device, every type a source New Source makes (or 
   assert.deepEqual(DEVICE_SOURCES.rp2040, ['python', 'fsm', 'asm', 'petri', 'boolean']);
   assert.deepEqual(DEVICE_SOURCES.esp32, DEVICE_SOURCES.rp2040);
   assert.deepEqual(DEVICE_SOURCES.rp2350, DEVICE_SOURCES.rp2040);   // (a Pico 2's, #6644)
+  // (a micro:bit's, #6646: its program only, no drawing generates its microbit's MicroPython)
+  assert.deepEqual(DEVICE_SOURCES.nrf52, ['python']);
   // (#6093: a PIC24's C, assembly and headers, XC16's, and its drawings)
   assert.deepEqual(DEVICE_SOURCES.pic24, ['c_source', 'assembly', 'c_header', 'fsm', 'asm', 'petri', 'boolean']);
   // (an FPGA: no microcontroller's program; a microcontroller: no HDL, no schematic, no HLS)
   for (const t of ['sketch', 'c_source', 'cpp_source', 'assembly', 'python']) assert.ok(!DEVICE_SOURCES.fpga.includes(t), t);
-  for (const k of ['avr', 'rp2040', 'esp32', 'rp2350', 'pic24']) for (const t of ['module', 'test_bench', 'schematic', 'circuit', 'c', 'cpp']) assert.ok(!DEVICE_SOURCES[k].includes(t), `${k}: ${t}`);
+  for (const k of ['avr', 'rp2040', 'esp32', 'rp2350', 'nrf52', 'pic24']) for (const t of ['module', 'test_bench', 'schematic', 'circuit', 'c', 'cpp']) assert.ok(!DEVICE_SOURCES[k].includes(t), `${k}: ${t}`);
   assert.deepEqual(sourceTypesOf('nope'), []);
   assert.deepEqual(sourceTypesOf(null), []);
   assert.deepEqual(sourceTypesOf('__proto__'), []);
@@ -38,7 +40,7 @@ test('the table: every kind of device, every type a source New Source makes (or 
 test('deviceKind: an FPGA, a design node, each microcontroller board by its architecture; none for a terminal, a circuit, an unknown board', () => {
   assert.equal(deviceKind({ kind: 'fpga' }), 'fpga');
   assert.equal(deviceKind({ kind: 'design' }), 'design');
-  const want = { 'arduino-uno': 'avr', 'arduino-nano': 'avr', 'explorer-1632': 'pic24', pico: 'rp2040', 'pico-w': 'rp2040', pico2: 'rp2350', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32', 'esp32-s3-devkitc': 'esp32' };
+  const want = { 'arduino-uno': 'avr', 'arduino-nano': 'avr', 'explorer-1632': 'pic24', pico: 'rp2040', 'pico-w': 'rp2040', pico2: 'rp2350', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32', 'esp32-s3-devkitc': 'esp32', 'microbit-v2': 'nrf52' };
   assert.deepEqual(Object.fromEntries(MCU_BOARDS.map(b => [b.id, deviceKind({ kind: 'mcu', board: b.id })])), want);
   for (const n of [{ kind: 'terminal' }, { kind: 'circuit' }, { kind: 'broker' }, { kind: 'mcu', board: 'nope' }, { kind: 'mcu' }, null, undefined]) assert.equal(deviceKind(n), null);
 });
@@ -50,6 +52,7 @@ test('Import Source: the files of each kind of device, its accept; a constraints
   assert.equal(importAcceptOf('rp2040'), '.py,.toml,.txt,.csv,.json');
   assert.equal(importAcceptOf('esp32'), '.py,.toml,.txt,.csv,.json');   // (#6112)
   assert.equal(importAcceptOf('rp2350'), '.py,.toml,.txt,.csv,.json');   // (#6644)
+  assert.equal(importAcceptOf('nrf52'), '.py,.txt,.csv');   // (#6646)
   assert.equal(importAcceptOf('pic24'), '.c,.h,.s,.asm,.hex,.json');
   assert.deepEqual(importsOf('terminal'), []);
   for (const f of ['a.v', 'A.VHD', 'a.vhdl', 'pins.ucf', 'pins.XDC', 'rom.mem', 'a.fsm.json']) assert.equal(importRefusal('fpga', f), null, f);
@@ -138,5 +141,5 @@ test('#6157 deviceViews: an FPGA a drawing\'s gate-level schematic and its HDL, 
   const { deviceViews } = DEVICE_VIEWS_MODULE;
   assert.deepEqual(deviceViews('fpga'), { gates: true, hdl: true });
   assert.deepEqual(deviceViews('design'), { gates: true, hdl: false });
-  for (const k of ['avr', 'rp2040', 'esp32', 'pic24', null, undefined, 'nope', '__proto__']) assert.deepEqual(deviceViews(k), { gates: false, hdl: false }, String(k));
+  for (const k of ['avr', 'rp2040', 'esp32', 'nrf52', 'pic24', null, undefined, 'nope', '__proto__']) assert.deepEqual(deviceViews(k), { gates: false, hdl: false }, String(k));
 });

@@ -22,7 +22,7 @@ const shared = () => globalThis[KEY] ?? Object.defineProperty(globalThis, KEY, {
 function denied() { throw new Error(DENIED_TEXT); }
 
 /** What a program that calls a JavaScript value not its bridge's is told (its run ends). */
-export const DENIED_TEXT = 'an ESP32 node\'s program reaches no JavaScript but its node\'s (machine, time): js and jsffi give it nothing to call';
+export const DENIED_TEXT = 'a MicroPython node\'s program reaches no JavaScript but its node\'s (machine, microbit, time): js and jsffi give it nothing to call';
 
 /** The empty frozen function the program gets in place of any JavaScript value but its bridge's: it has no property of
  *  its own but its name, length and prototype, and what it inherits or holds is denied in turn. */

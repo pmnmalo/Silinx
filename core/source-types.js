@@ -19,6 +19,8 @@ export const DEVICE_SOURCES = {
   rp2040: ['python', ...CPU_DRAWINGS],
   esp32: ['python', ...CPU_DRAWINGS],
   rp2350: ['python', ...CPU_DRAWINGS],
+  // (a micro:bit's, #6646: its program; a drawing's generated MicroPython is the ESP32's or the Pico's machine, not microbit's)
+  nrf52: ['python'],
   // (XC16's C and headers, xc16-as's assembly: Compile Firmware builds them, #5482; its drawings' C, #5552; #6093)
   pic24: ['c_source', 'assembly', 'c_header', ...CPU_DRAWINGS],
 };
@@ -39,6 +41,7 @@ export const DEVICE_IMPORTS = {
   // (its MicroPython's file system's: its modules and data files, core/micropython-files.js, #6098, #6112)
   esp32: ['.py', '.toml', '.txt', '.csv', ...DRAWING],
   rp2350: ['.py', '.toml', '.txt', '.csv', ...DRAWING],
+  nrf52: ['.py', '.txt', '.csv'],
   pic24: ['.c', '.h', '.s', '.asm', '.hex', ...DRAWING],
 };
 // a source type's file's end of its own on a kind of device (a PIC24's assembly xc16-as's .s, #6093)
@@ -55,10 +58,10 @@ const DEVICE_VIEWS = { fpga: { gates: true, hdl: true }, design: { gates: true, 
 export const deviceViews = kind => (Object.hasOwn(DEVICE_VIEWS, kind ?? '') ? DEVICE_VIEWS[kind] : { gates: false, hdl: false });
 
 // a kind of device in a sentence
-const DEVICE_TEXT = { fpga: 'an FPGA', design: 'a design and simulation project', avr: 'an AVR (Arduino)', rp2040: 'an RP2040 (Pico)', esp32: 'an ESP32', rp2350: 'an RP2350 (Pico 2)', pic24: 'a PIC24' };
+const DEVICE_TEXT = { fpga: 'an FPGA', design: 'a design and simulation project', avr: 'an AVR (Arduino)', rp2040: 'an RP2040 (Pico)', esp32: 'an ESP32', rp2350: 'an RP2350 (Pico 2)', nrf52: 'an nRF52 (micro:bit)', pic24: 'a PIC24' };
 
 /** The kind of device of a node (core/project-nodes.js's, a System's or a project's implicit one): fpga, design, or its
- *  microcontroller's architecture (avr, rp2040, rp2350, esp32, pic24); null for a node with no sources of its own (a terminal, a
+ *  microcontroller's architecture (avr, rp2040, rp2350, esp32, nrf52, pic24); null for a node with no sources of its own (a terminal, a
  *  circuit, a broker). */
 export function deviceKind(node) {
   if (node?.kind === 'fpga' || node?.kind === 'design') return node.kind;

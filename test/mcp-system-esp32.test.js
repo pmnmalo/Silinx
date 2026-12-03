@@ -125,7 +125,7 @@ test('#6323 regression: an untrusted project\'s ESP32 program reaches nothing of
   await ok('new_project', { name: 'host', board: 'esp32-devkitc' });
   await ok('write_file', { project: 'host', path: 'esp32/main.py', text: ESCAPE(mark) });
   const s = await call('simulate', { project: 'host', time_ns: 100e6 });
-  const refused = "an ESP32 node's program reaches no JavaScript but its node's (machine, time): js and jsffi give it nothing to call";
+  const refused = "a MicroPython node's program reaches no JavaScript but its node's (machine, microbit, time): js and jsffi give it nothing to call";
   assert.equal(s.isError, false, s.text);
   assert.deepEqual(s.data.terminals, { 'esp32.repl': `js.globalThis nothing\njs.process nothing\njs.require nothing\n_silinx nothing\ncalling\n${refused}\n` });
   assert.deepEqual([s.data.errors, s.data.warnings], [[`esp32: its program: ${refused}`], []]);

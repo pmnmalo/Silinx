@@ -41,7 +41,7 @@ test('#6644 the Pico 2: an RP2350 board of the Pico\'s Board Type, its pins the 
   assert.deepEqual([b.uarts, b.spis, b.i2cs], [{ UART0: { tx: 'GP0', rx: 'GP1' }, UART1: { tx: 'GP4', rx: 'GP5' } },
     { SPI0: { sck: 'GP18', mosi: 'GP19', miso: 'GP16', ss: 'GP17' }, SPI1: { sck: 'GP10', mosi: 'GP11', miso: 'GP8', ss: 'GP9' } },
     { I2C0: { scl: 'GP5', sda: 'GP4' }, I2C1: { scl: 'GP7', sda: 'GP6' } }]);
-  assert.deepEqual(MICROPYTHON_ARCHS, ['esp32', 'rp2350']);
+  assert.deepEqual(MICROPYTHON_ARCHS, ['esp32', 'rp2350', 'nrf52']);
   const k = nodeKindOf({ kind: 'mcu', board: 'pico2' });
   assert.equal(k.saves, RP2350_REFUSAL);
   assert.deepEqual([k.id, k.repl, k.saves], ['mcu:rp2350', true, 'a Pico 2 node\'s state cannot be saved: its MicroPython runs in a Worker of its own (or under JSPI), its engine made once']);

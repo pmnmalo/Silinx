@@ -26,6 +26,8 @@ const MEMORIES = {
   // 4 MiB, the S3-DevKitC-1-N8's 8 MiB)
   'esp32-c3-devkitm': { ram: { size: 400 * 1024, unit: 'bytes' }, fs: 2 * 1024 * 1024 },
   'esp32-s3-devkitc': { ram: { size: 512 * 1024, unit: 'bytes' }, fs: 6 * 1024 * 1024 },
+  // (a micro:bit v2's nRF52833: 128 KiB; its MicroPython's file system once its firmware is pinned, #6646's phase 4)
+  'microbit-v2': { ram: { size: 128 * 1024, unit: 'bytes' } },
 };
 // (CircuitPython's CIRCUITPY drive on a Pico, 1 MiB)
 const CIRCUITPY = 1024 * 1024;
@@ -35,7 +37,7 @@ const CIRCUITPY = 1024 * 1024;
 export function memorySizes(node) {
   const m = MEMORIES[mcuBoard(node?.board)?.id];
   if (!m) return null;
-  if (!m.fs) return { flash: m.flash, ram: m.ram, fs: null };
+  if (!m.fs) return { flash: m.flash ?? null, ram: m.ram, fs: null };
   const circuit = node.runtime === 'circuitpython';
   return { flash: null, ram: m.ram, fs: { size: circuit ? CIRCUITPY : m.fs, unit: 'bytes', firmware: circuit ? 'CircuitPython\'s CIRCUITPY drive' : 'MicroPython\'s file system' } };
 }

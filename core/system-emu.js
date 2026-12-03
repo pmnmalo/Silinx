@@ -22,6 +22,7 @@ import { explorerBoard, explorerState, setExplorerInput } from './system-emu-exp
 import { headerInputs, setHeaderPin } from './system-emu-pins.js';
 import { engineOf } from './system-contract.js';
 import { nodeKindOf } from './system-kinds.js';
+import { MICROBIT_LEDS } from './system-sim-nrf52.js';
 
 // a netlist's top's ports: [{ name, dir, width }]
 function portsOf(netlist) {
@@ -72,6 +73,8 @@ const EMU_BOARDS = {
   'mcu:pic24': (n, { driven, used }) => explorerBoard(n, mcuBoard(n.board), driven, used),
   // (an ESP32 DevKitC's pins, #5495: no LED of its program's)
   'mcu:esp32': (n, { used }) => { const b = mcuBoard(n.board); return { id: n.id, kind: 'mcu', board: b, header: true, inputs: headerInputs(n, b, used), outputs: [...b.pins], led: null }; },
+  // (a micro:bit's edge pins and its display's 25 LEDs, #6646: buttons A and B its pins P5 and P11)
+  'mcu:nrf52': (n, { used }) => { const b = mcuBoard(n.board); return { id: n.id, kind: 'mcu', board: b, header: true, inputs: headerInputs(n, b, used), outputs: [...b.pins, ...MICROBIT_LEDS], led: null }; },
   // (a Pico's pins and its LED on GP25; a Pico W's LED is its wireless chip's, not one of its pins, #5909)
   // (a Pico 2's pins and its LED on GP25, #6644)
   'mcu:rp2350': (n, { used }) => { const b = mcuBoard(n.board); return { id: n.id, kind: 'mcu', board: b, header: true, inputs: headerInputs(n, b, used), outputs: [...b.pins], led: 'GP25' }; },

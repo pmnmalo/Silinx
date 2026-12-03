@@ -307,6 +307,7 @@ export const WIZARDS_PT_PATTERNS = [
   [/^the project '(.+)' is a (Circuit|Board|System) project already$/, (_, n, m) => `o projeto '${n}' já é um projeto ${MODE_PT[m]}`],
   // (a processor board's project, #5756: core/processor-board.js processorProjectText)
   [/^Board project '(.+)' made for the (.+): its firmware (\S+), which blinks its LED\.$/, "Projeto Placa '$1' criado para a $2: o seu firmware $3, que faz piscar o seu LED."],
+  [/^Board project '(.+)' made for the (.+): its firmware (\S+), which beats a heart on its display\.$/, "Projeto Placa '$1' criado para a $2: o seu firmware $3, que faz bater um coração no seu ecrã."],   // (#6646)
   // (an Explorer 16/32's: its sources Add Source's, #6093, #6104)
   [/^Board project '(.+)' made for the (.+): no firmware yet: its row's Add Source makes its program in (\S+) \(its main\.c, XC16's starter\), and Implement's Build its \.hex \(the MCP's new_source and run_process firmware\)\.$/,
     "Projeto Placa '$1' criado para a $2: ainda sem firmware: o Adicionar Fonte da sua linha faz o seu programa em $3 (o seu main.c, o modelo do XC16), e o Construir da Implementação o seu .hex (o new_source e o run_process firmware do MCP)."],

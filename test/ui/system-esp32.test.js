@@ -282,7 +282,7 @@ const REACH = ['import js, _silinx', 'def probe(name):', '    try:', '        ge
 uiTest('#6323 regression: an ESP32\'s program reaches none of the page\'s JavaScript (js, its bridge\'s constructor), on JSPI and in a Worker: refused, nothing set', E, async (page) => {
   await systemProject('EspReach', { [DOC]: alone(), 'mcu/main.py': REACH });
   await page.openProject('EspReach');
-  const refused = "an ESP32 node's program reaches no JavaScript but its node's (machine, time): js and jsffi give it nothing to call";
+  const refused = "a MicroPython node's program reaches no JavaScript but its node's (machine, microbit, time): js and jsffi give it nothing to call";
   const names = ['globalThis', 'document', 'window', 'self', 'caches', 'indexedDB', 'fetch', 'postMessage', 'localStorage', 'Silinx'];
   for (const backend of [null, 'worker']) {
     const { said, run } = await runOn(page, backend, { term: 'mcu.repl', has: 'done\n' });

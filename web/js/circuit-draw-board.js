@@ -23,6 +23,7 @@ import { svgEl } from './emulator-pcb.js';
 import { arduinoArt } from './emulator-arduino.js';
 import { esp32BoardArt } from './emulator-esp32.js';
 import { picoArt } from './emulator-pico.js';
+import { microbitArt } from './emulator-microbit.js';
 import { explorerArt } from './emulator-explorer.js';
 import { basys2Art, basys2Places } from './emulator-basys2.js';
 import { nexys2Art, nexys2Places } from './emulator-nexys2.js';
@@ -119,8 +120,9 @@ export function drawBoard(g, p, d) {
     // (the Explorer 16/32's: the System Emulator's drawing, #5484; its LEDs, buttons and LCD the emulator's alone)
     art.append(svgEl(a.w, a.h, explorerArt()));
   } else {
-    // (an Arduino's LED L and power LED; an ESP32's power LED, #5495, #6645; a Pico's LED, no power LED, #5898, #6644)
-    const { art: body, l, on } = mcuBoard(d.board)?.arch === 'esp32' ? esp32BoardArt(d.board) : mcuType(mcuBoard(d.board)) === 'rp2040' ? picoArt(d.board) : arduinoArt(mcuBoard(d.board));
+    // (an Arduino's LED L and power LED; an ESP32's power LED, #5495, #6645; a Pico's LED, no power LED, #5898, #6644; a
+    // micro:bit's display's LEDs the emulator's alone, #6646)
+    const { art: body, l, on } = mcuBoard(d.board)?.arch === 'esp32' ? esp32BoardArt(d.board) : d.board === 'microbit-v2' ? microbitArt() : mcuType(mcuBoard(d.board)) === 'rp2040' ? picoArt(d.board) : arduinoArt(mcuBoard(d.board));
     art.append(svgEl(a.w, a.h, body), ...(l ? [sv('circle', { cx: l.x, cy: l.y, r: 6, class: 'circ-bd-led' })] : []), ...(on ? [sv('circle', { cx: on.x, cy: on.y, r: 6, class: 'circ-bd-led circ-bd-on' })] : []));
   }
   g.append(art, ...(VGA_OVER[d.board] ? [vgaModule(p, VGA_OVER[d.board])] : []), sv('rect', { x: ox, y: oy, width: w, height: ht, rx: 4, class: 'circ-board-outline' }),
