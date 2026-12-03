@@ -47,7 +47,7 @@ function entries() {
 const MARK = { 'up to date': 'ok', given: 'ok', 'out of date': 'stale' };
 
 // what a microcontroller node is programmed by: its plan's entry's programmer, else its board's and language's
-const programmerOf = (n, e) => e?.programmer || (n.runtime === 'circuitpython' ? 'circuitpy' : n.lang === 'micropython' || ['rp2040', 'esp32'].includes(mcuBoard(n.board)?.arch) ? 'repl' : mcuBoard(n.board)?.arch === 'pic24' ? 'pickit' : 'avrdude');
+const programmerOf = (n, e) => e?.programmer || (n.runtime === 'circuitpython' ? 'circuitpy' : n.lang === 'micropython' || ['rp2040', 'rp2350', 'esp32'].includes(mcuBoard(n.board)?.arch) ? 'repl' : mcuBoard(n.board)?.arch === 'pic24' ? 'pickit' : 'avrdude');
 
 /** Whether the node `n` has a processor's Build (#6542: on a processor board): an Arduino's or a PIC24's program
  *  compiled, a Python node's checked. */

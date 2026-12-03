@@ -55,6 +55,9 @@ export const SYSTEM_PT = {
   "Add one of the board's I²C buses, the master: I2C0 (SCL GPIO18, SDA GPIO19) or I2C1 (GPIO25, GPIO26)": 'Acrescentar um dos barramentos I²C da placa, o mestre: I2C0 (SCL GPIO18, SDA GPIO19) ou I2C1 (GPIO25, GPIO26)',
   "Add one of the board's SPI buses, the master: mikroBUS_A (SCK RG6, MOSI RG8, MISO RG7, SS RG9) or mikroBUS_B (RB0, RF8, RD2, RB2), where the program maps an SPI module": 'Acrescentar um dos barramentos SPI da placa, o mestre: mikroBUS_A (SCK RG6, MOSI RG8, MISO RG7, SS RG9) ou mikroBUS_B (RB0, RF8, RD2, RB2), onde o programa liga um módulo SPI',
   "Add the board's I²C bus (I2C1), the master: SCL RA14, SDA RA15": 'Acrescentar o barramento I²C da placa (I2C1), o mestre: SCL RA14, SDA RA15',
+  // a Raspberry Pi Pico 2's buses (#6644)
+  "Add one of the board's SPI buses, the master: SPI0 (SCK GP18, MOSI GP19, MISO GP16, SS GP17) or SPI1 (GP10, GP11, GP8, GP9)": 'Acrescentar um dos barramentos SPI da placa, o mestre: SPI0 (SCK GP18, MOSI GP19, MISO GP16, SS GP17) ou SPI1 (GP10, GP11, GP8, GP9)',
+  "Add one of the board's I²C buses, the master: I2C0 (SCL GP5, SDA GP4) or I2C1 (GP7, GP6)": 'Acrescentar um dos barramentos I²C da placa, o mestre: I2C0 (SCL GP5, SDA GP4) ou I2C1 (GP7, GP6)',
   'SCL (a pin of the board, or an input of the module)': 'SCL (um pino da placa, ou uma entrada do módulo)', 'SDA (a pin of the board, or an inout port)': 'SDA (um pino da placa, ou um porto inout)',
   'SCL rate (Hz)': 'Ritmo do SCL (Hz)',
   'Baud': 'Débito (baud)', 'Frame': 'Trama', 'data bits, parity, stop bits: 8N1, 7E1…': 'bits de dados, paridade, bits de paragem: 8N1, 7E1…',
@@ -99,6 +102,8 @@ export const SYSTEM_PT = {
   'LED L (D13)': 'LED L (pino D13)', 'Power': 'Alimentação',
   // a Raspberry Pi Pico's (#5909)
   'LED (GP25)': 'LED (pino GP25)', 'RP2040, MicroPython (its firmware on rp2040js)': 'RP2040, MicroPython (o seu firmware no rp2040js)',
+  // a Raspberry Pi Pico 2's (#6644)
+  'RP2350, MicroPython (behavioural, in WebAssembly)': 'RP2350, MicroPython (comportamental, em WebAssembly)',
   // an Explorer 16/32 (#5484)
   'Potentiometer R6 (AN5): 0 to 3.3 V': 'Potenciómetro R6 (AN5): 0 a 3,3 V', 'Temperature sensor TC1047A (AN4), °C': 'Sensor de temperatura TC1047A (AN4), °C',
   'LCD 16x2 (the PMP: PMD0-7 RE0-RE7, RS RB15, E RD4)': 'LCD 16x2 (o PMP: PMD0-7 RE0-RE7, RS RB15, E RD4)',

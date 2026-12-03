@@ -28,7 +28,7 @@ test('#6645 the ESP32 boards: the DevKitC, the C3\'s and the S3\'s, their chips,
     ['esp32-devkitc', 'ESP32 DevKitC', 'ESP32-WROOM-32', null, 240e6, 'esp32'],
     ['esp32-c3-devkitm', 'ESP32-C3-DevKitM-1', 'ESP32-C3-MINI-1', 'esp32c3', 160e6, 'esp32c3'],
     ['esp32-s3-devkitc', 'ESP32-S3-DevKitC-1', 'ESP32-S3-WROOM-1', 'esp32s3', 160e6, 'esp32s3']]);
-  assert.deepEqual(Object.keys(ESP32_CHIPS), ['esp32', 'esp32c3', 'esp32s3']);
+  assert.deepEqual(Object.keys(ESP32_CHIPS), ['esp32', 'esp32c3', 'esp32s3', 'rp2350']);   // (and the Pico 2's RP2350, #6644: test/system-sim-rp2350.test.js)
   assert.equal(esp32Chip(), ESP32_CHIPS.esp32);
   assert.equal(esp32Chip('esp32c6'), null);
 });

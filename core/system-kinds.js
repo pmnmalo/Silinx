@@ -27,6 +27,7 @@ import { AvrNode, AVR_FIDELITY, loadAvr8js } from './system-sim-avr.js';
 import { pic24Contract } from './system-sim-pic24.js';
 import { rp2040Contract, replOf, loadRp2040 } from './system-sim-rp2040.js';
 import { Esp32Node, prepareEsp32 } from './system-sim-esp32.js';
+import { Rp2350Node } from './system-sim-rp2350.js';
 import { ZynqPsNode, prepareZynqPs } from './system-sim-zynq.js';
 import { nodePs } from './zynq-ps-clocks.js';
 import { BrokerNode } from './system-mqtt.js';
@@ -35,6 +36,8 @@ import { CircuitNode, CIRCUIT_FIDELITY } from './system-sim-circuit.js';
 
 /** Why an ESP32's state is not saved. */
 export const ESP32_REFUSAL = 'an ESP32 node\'s state cannot be saved: its MicroPython runs in a Worker of its own (or under JSPI), its engine made once';
+/** Why a Pico 2's state is not saved (#6644: its MicroPython an ESP32's engine). */
+export const RP2350_REFUSAL = 'a Pico 2 node\'s state cannot be saved: its MicroPython runs in a Worker of its own (or under JSPI), its engine made once';
 /** Why a Zynq PS's state is not saved. */
 export const PS_REFUSAL = 'a Zynq PS node\'s state cannot be saved: its program runs in a Worker of its own, its engine made once';
 
@@ -93,6 +96,15 @@ export const NODE_KIND_LIST = [
     load: (nodes, { esp32 = null } = {}) => prepareEsp32(nodes.map(n => n.id), { backend: esp32 }),
     create(n, ctx) {
       const node = new AdapterNode({ make: () => new Esp32Node({ id: n.id, board: n.board, program: program(n, ctx), files: program(n, ctx)?.files }), refusal: ESP32_REFUSAL });
+      return { node, terminal: terminalView(node) };
+    },
+  },
+  {
+    // (a Raspberry Pi Pico 2, #6644: its MicroPython behavioural, on the ESP32's engine with the RP2 port's machine)
+    id: 'mcu:rp2350', kind: 'mcu', arch: 'rp2350', saves: RP2350_REFUSAL, repl: true,
+    load: (nodes, { esp32 = null } = {}) => prepareEsp32(nodes.map(n => n.id), { backend: esp32 }),
+    create(n, ctx) {
+      const node = new AdapterNode({ make: () => new Rp2350Node({ id: n.id, board: n.board, program: program(n, ctx), files: program(n, ctx)?.files }), refusal: RP2350_REFUSAL });
       return { node, terminal: terminalView(node) };
     },
   },

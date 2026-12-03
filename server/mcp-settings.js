@@ -12,7 +12,7 @@ import { topForBoardText } from '../core/board-generics.js';
 import { intelOrderingCode } from '../core/devices-intel.js';
 import { toolError, readProject, viewSourcesOf, STR, PROJECT, deviceName } from './mcp-util.js';
 import { DESIGN_KIND, DESIGN_ONLY_MESSAGES, isDesignOnly, isSystemProject } from '../core/project-kind.js';
-import { systemFileOf, readSystem, mcuBoard } from '../core/system-doc.js';
+import { systemFileOf, readSystem, mcuBoard, mcuType } from '../core/system-doc.js';
 import { processorBoardOf } from '../core/processor-board.js';
 import { runnableNodes, emulateNodesOf, withEmulateNodes, simulateSettingsOf, withSimulateSettings } from '../core/system-alone.js';
 import { MODEL_NAMES, emulateModelsOf, withEmulateModels } from '../core/system-models.js';
@@ -153,7 +153,7 @@ export const SETTINGS_TOOLS = [
         'Devices:', ...families.flatMap(f => [`  ${f.name} (${f.id})${mark(f, { family: f.id })}:`, ...f.parts.map(p => `    ${p.part}: ${Object.entries(p.packages).map(([k, s]) => `${k}${s.length ? ` ${s.join(' ')}` : ''}`).join(', ')}`)])];
       // (the processor boards, #5756: a Board project's alone, new_project's board; listed last, no family)
       const { PROCESSOR_BOARDS } = await import('../core/processor-board.js');
-      const processorBoards = family ? [] : PROCESSOR_BOARDS.map(b => ({ id: b.id, name: b.name, mcu: b.mcu, type: b.arch }));   // (its Board Type, New Project's)
+      const processorBoards = family ? [] : PROCESSOR_BOARDS.map(b => ({ id: b.id, name: b.name, mcu: b.mcu, type: mcuType(b) }));   // (its Board Type, New Project's)
       if (processorBoards.length) text.push('Processor boards (a Board project of one: new_project board):', ...processorBoards.map(b => `  ${b.id}: ${b.name} (${b.mcu})`));
       return { text: text.join('\n'), data: { ...(family ? {} : { boards, processorBoards }), families } };
     },

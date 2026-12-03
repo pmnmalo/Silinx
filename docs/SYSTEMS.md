@@ -400,6 +400,32 @@ An ESP32 DevKitC (`board: 'esp32-devkitc'`, #5495, `core/system-sim-esp32.js`) i
   The S3 is modelled with a WROOM-1 of 8 MB flash and no octal PSRAM (N8, N8R2): on an N16R8 its GPIO35…37 are the
   module's. The six ESP32 examples need a bench drawn for each (their wires join the DevKitC's headers): a later change.
 
+### The Raspberry Pi Pico 2
+
+A Raspberry Pi Pico 2 (`board: 'pico2'`, #6644, `core/system-sim-rp2350.js`) is a microcontroller node in MicroPython,
+**behavioural and said so**, as the ESP32 is: no emulator runs the RP2350's cores (rp2040js has the RP2040's Cortex-M0+
+only, not the RP2350's Cortex-M33 nor its Hazard3), so its program runs on the ESP32's engine (MicroPython's WebAssembly
+port, each line 1 µs, a sleep its time, the same two back ends) with the RP2 port's `machine` (`core/esp32-python.js`'s
+`rp2` flavour):
+
+- **Its pins** are the Pico's, GP0 to GP22, the LED's GP25 and GP26 to GP28, at 3.3 V; `Pin` takes a number, `"GP<n>"`
+  or `"LED"` (GP25) and has `toggle()`; a number past GP29 is refused as on the board (`ValueError: invalid pin`).
+- **Its buses** on MicroPython's default pins for the Pico 2 (the Pico SDK's `pico2.h`; its chip's entry, `rp2350`, in
+  `core/esp32-chips.js`, the ESP32s' table, #6645): UART(0) on GP0 / GP1, UART(1)
+  on GP4 / GP5, SPI(0) on GP18 / GP19 / GP16, SPI(1) on GP10 / GP11 / GP8, I2C(0) on GP5 / GP4 (`I2C()` too), I2C(1) on
+  GP7 / GP6; its System interfaces are these (**+ SPI**, **+ I²C**). Its **ADC** reads channels 0 to 3 (GP26 to GP29) as
+  their logic levels, and channel 4, its temperature sensor, as 27 °C; `machine.freq()` is 150 MHz.
+- **Its project**: New Project's Board Type Raspberry Pi Pico has the Pico, the Pico W and the Pico 2; a Pico 2's Board
+  project starts with a `main.py` that blinks its LED, and the Pico's examples (`blinky-pico`…`uart-pico`) are made on it
+  as on the Pico W (New Project's board, the MCP's `new_project_from_example` `board`), its bench's part `pico2`. Its
+  firmware's file system is MicroPython's 3 MiB (of its 4 MiB flash), its RAM the RP2350's 520 KiB.
+- **Programming**: as the Pico's, its program and its folder's files copied over its REPL (Program Node; mpremote's raw
+  REPL) to a Pico 2 running MicroPython, which is put on it once by its UF2 (BOOTSEL held, the board's RP2350 drive,
+  MicroPython's `RPI_PICO2` .uf2 copied there).
+- **Not modelled:** interrupts (Pin.irq), the PIO state machines, analog voltages, the second core, the real firmware.
+- **Its drawing** (`web/js/emulator-pico.js`): the Pico's board, its RP2350, its 4 MiB flash (W25Q32), its buck-boost
+  regulator (RT6154) and its inductor, its silkscreen "Raspberry Pi Pico 2"; the System Emulator lights its LED by GP25.
+
 ### Network links and the MQTT broker
 
 A System's nodes talk over a network (#5500, `core/system-mqtt.js`, `core/micropython-net.js`):
@@ -507,7 +533,7 @@ empty on its bench (#6328) or from a System example (`uart-avr`, #4702). Its Sys
 System document and no System editor any more (#6678). What the System is made of:
 
 - **the nodes are the bench's board and instrument parts** (#6433): an FPGA board, an Arduino Uno or Nano, the
-  Explorer 16/32, a Raspberry Pi Pico or Pico W, an ESP32 DevKitC, a Zynq board, the Terminal and the MQTT broker. A
+  Explorer 16/32, a Raspberry Pi Pico, Pico W or Pico 2, an ESP32 DevKitC, a Zynq board, the Terminal and the MQTT broker. A
   part's **label is its node's id** (`uno`, `fpga`, `term`), and its folder's name; its node's settings (an FPGA's top
   module, variant, constraints file, a Zynq's PS program, a microcontroller's firmware, language and runtime, a board's
   USB id) and its interfaces are the part's properties, edited in its Properties panel (`core/bench-node.js`, the MCP's
@@ -906,7 +932,7 @@ with the same Properties as in the parts view; the Cable tool joins two blocks. 
 view; a Board project's bench and any other circuit open on their parts and wires, and have no Components button.
 
 **The boards as the circuit's parts** (#5215, `core/circuit-boards.js`): the Circuit editor's Parts panel has a Boards
-group, the Arduino Uno and Nano, the ESP32 DevKitC (#5495), the Raspberry Pi Pico and Pico W (#5898: a DIP-40 across a
+group, the Arduino Uno and Nano, the ESP32 DevKitC (#5495), the Raspberry Pi Pico, Pico W and Pico 2 (#5898, #6644: a DIP-40 across a
 breadboard's channel, its pins 1–20 and 40–21 0.7 inch apart; `web/js/emulator-pico.js` draws it), the Basys2, the Nexys2, the Zybo Z7 (#6433: its Pmods JE, JD and JC along its
 bottom edge, the XADC's JA on its right edge, `ZYBO_PMODS`), the Basys 3 and the Nexys A7 (#6602: their Pmods on their left
 and right edges, the Basys 3's JXADC too) the Arty Z7 (its JA and JB along its top edge), the Nexys3
@@ -1335,7 +1361,7 @@ The flash is an AVR's bytes (32256 on an Uno, 30720 on a Nano: Arduino's bootloa
 counts them) or a PIC24's program words (352256); the RAM what the build knows: avr-gcc's or arduino-cli's static data,
 XC16's linker map (its data memory); an assembly program's is not known (what it uses at run time). A MicroPython or
 CircuitPython node's Build checks its `.py` by MicroPython's own compiler and reports its files against its firmware's
-file system (the Pico's 1408 KiB, the Pico W's 848 KiB, CircuitPython's CIRCUITPY 1 MiB, the ESP32's 2 MiB); its RAM is
+file system (the Pico's 1408 KiB, the Pico W's 848 KiB, the Pico 2's 3 MiB, CircuitPython's CIRCUITPY 1 MiB, the ESP32's 2 MiB); its RAM is
 MicroPython's heap at run time. A memory past its size is warned, and an AVR's static data past three quarters of its
 2048 bytes (little left for the stack).
 

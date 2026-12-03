@@ -44,7 +44,7 @@ const lines = t => t.split('\n').filter(l => l && !/^\[End of untrusted/.test(l)
 const fresh = board => { const r = processorProject(newProjectJson('t', { kind: 'embedded' }), board); return { pj: r.project, sys: r.writes[0] }; };
 
 test('#5898 a shield for each processor board with a part: its circuit (a half breadboard, its supply, the board labelled with its node), its System\'s circuit node; checked, no problem', () => {
-  for (const [board, node, part] of [['arduino-uno', 'uno', 'A1'], ['arduino-nano', 'nano', 'A1'], ['pico', 'pico', 'RP1'], ['pico-w', 'picow', 'RP1'], ['esp32-devkitc', 'esp32', 'E1']]) {
+  for (const [board, node, part] of [['arduino-uno', 'uno', 'A1'], ['arduino-nano', 'nano', 'A1'], ['pico', 'pico', 'RP1'], ['pico-w', 'picow', 'RP1'], ['pico2', 'pico2', 'RP1'], ['esp32-devkitc', 'esp32', 'E1']]) {
     const { pj, sys } = fresh(board);
     assert.equal(shieldRefusal(pj, readSystem(sys.text).system), null, board);
     const r = addShield(pj, sys);
@@ -65,12 +65,12 @@ test('#5898 the refusals: the Explorer 16/32 (its own buttons and display), an F
   assert.equal(shieldRefusal(f, { nodes: [] }), 'f: a bench is a processor board\'s Board project\'s (an Arduino, a Raspberry Pi Pico or an ESP32 alone)');
   const { pj, sys } = fresh('pico'), once = addShield(pj, sys);
   assert.deepEqual(addShield(pj, once.writes[1]), { error: 't has a bench already: bench/bench.circ.json' });
-  assert.deepEqual(['arduino-uno', 'arduino-nano', 'pico', 'pico-w', 'esp32-devkitc', 'explorer-1632', 'basys2'].map(shieldable), [true, true, true, true, true, false, false]);
+  assert.deepEqual(['arduino-uno', 'arduino-nano', 'pico', 'pico-w', 'pico2', 'esp32-devkitc', 'explorer-1632', 'basys2'].map(shieldable), [true, true, true, true, true, true, false, false]);
   assert.equal(shieldText('t', 'pico', SHIELD_PATH), 't: a bench for its Raspberry Pi Pico, bench/bench.circ.json: place parts and shields on it and wire them to the board\'s pins; Emulate Node runs the board with it.');
 });
 
-test('#5898 the Pico as a circuit\'s part: its 40 pins as the board\'s (1–20 along its bottom, 21–40 back along its top, 0.7 inch above), its supplies, its GPIOs the node\'s', () => {
-  for (const id of ['pico', 'pico-w']) {
+test('#5898 the Pico as a circuit\'s part: its 40 pins as the board\'s (1–20 along its bottom, 21–40 back along its top, 0.7 inch above), its supplies, its GPIOs the node\'s; the Pico 2\'s the same pinout (#6644)', () => {
+  for (const id of ['pico', 'pico-w', 'pico2']) {
     const d = partDef(id);
     assert.deepEqual([d.kind, d.board, d.prefix, d.dip, d.pins.length], ['board', id, 'RP', 40, 40]);
     const at = n => { const q = d.pins.find(p => p.n === n); return [q.name, q.dx, q.dy, q.dir]; };

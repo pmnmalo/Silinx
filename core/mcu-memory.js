@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// A processor node's memory report (#6542, #6541's phase 1): Implement's Build of an Arduino, a PIC24, a Pico or an ESP32
+// A processor node's memory report (#6542, #6541's phase 1): Implement's Build of an Arduino, a PIC24, a Pico (2) or an ESP32
 // says what its program takes of the device's memories, as an FPGA's build says its utilisation: the flash (an AVR's
 // bytes, a PIC24's program words) and the RAM its build knows (avr-gcc's and arduino-cli's static data, XC16's linker
 // map), against the device's sizes; a MicroPython or CircuitPython node's files against its firmware's file system (its
@@ -13,12 +13,14 @@ import { mcuBoard } from './system-doc.js';
 // under Arduino's bootloader, as arduino-cli counts them; the PIC24FJ1024GB610's program words to its last page,
 // packages/silinx-pic24/src/device.js FLASH_WORDS), its RAM (bytes; `stack`: the static data warned past three quarters
 // of it, arduino-cli's "Low memory available"); a Python board's RAM (its chip's: MicroPython's heap a part of it) and its
-// MicroPython firmware's file system (the Pico's 1408 KiB, the Pico W's 848 KiB, the ESP32's 2 MiB partition)
+// MicroPython firmware's file system (the Pico's 1408 KiB, the Pico W's 848 KiB, the Pico 2's 3 MiB of its 4 MiB flash,
+// #6644, the ESP32's 2 MiB partition)
 const AVR = (flash) => ({ flash: { size: flash, unit: 'bytes' }, ram: { size: 2048, unit: 'bytes' }, stack: true });
 const MEMORIES = {
   'arduino-uno': AVR(32256), 'arduino-nano': AVR(30720),
   'explorer-1632': { flash: { size: 352256, unit: 'program words' }, ram: { size: 32768, unit: 'bytes' } },
   pico: { ram: { size: 264 * 1024, unit: 'bytes' }, fs: 1408 * 1024 }, 'pico-w': { ram: { size: 264 * 1024, unit: 'bytes' }, fs: 848 * 1024 },
+  pico2: { ram: { size: 520 * 1024, unit: 'bytes' }, fs: 3 * 1024 * 1024 },
   'esp32-devkitc': { ram: { size: 520 * 1024, unit: 'bytes' }, fs: 2 * 1024 * 1024 },
   // (the ESP32-C3's 400 KiB and the ESP32-S3's 512 KiB; MicroPython's file system its flash past 2 MiB, #6645: the C3's
   // 4 MiB, the S3-DevKitC-1-N8's 8 MiB)
