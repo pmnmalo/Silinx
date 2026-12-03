@@ -1,7 +1,7 @@
 {
   "apicula": "0.32",
   "device": "GW5A-25A",
-  "note": "SHA-256 of each example's routed design (nextpnr-himbaechel-gowin 0.11.825, seed 1, --vopt sspi_as_gpio, on the Tang Primer 25K, GW5A-LV25MG121NC1/I0; vga on the Tang Primer 25K + VGA) and of the .fs Apicula's gowin_pack 0.32 writes for it (-d GW5A-25A --sspi_as_gpio --cpu_as_gpio --ready_as_gpio --done_as_gpio), #6642",
+  "note": "SHA-256 of each example's routed design (nextpnr-himbaechel-gowin 0.11.825, seed 1, --vopt sspi_as_gpio, on the Tang Primer 25K, GW5A-LV25MG121NC1/I0; vga on the Tang Primer 25K + VGA) and of the .fs Apicula's gowin_pack 0.32 writes for it (-d GW5A-25A --sspi_as_gpio --cpu_as_gpio --ready_as_gpio --done_as_gpio), #6642; primitives (#7041): the GW5A-25A's primitives' test designs (designs-gw5a.mjs), built so on the Tang Primer 25K, the same gowin_pack options",
   "examples": {
     "gates-fpga": {
       "routed": "d9e233132404e00d2f778085412de87858311c78743a9a0c56e7bf3613104199",
@@ -56,6 +56,43 @@
     "lock-fpga": {
       "routed": "fffe88e2b63994b61f24701b166159aec040882c113961934c932bc569723c58",
       "fs": "f2b3bf4b92bed329bd301f758b698c48938eab4e7cea70797d172c308f5b74bd",
+      "fsBytes": 5946754
+    }
+  },
+  "primitives": {
+    "plla": {
+      "routed": "915ce628133705ae719e1e90d95314efbec065a237114cad975f3e78c977e95c",
+      "fs": "8720e57737c7b6bdeb60f2d2331a01feca46d3b8b0d04cd05424380975f8ebd4",
+      "fsBytes": 5947502
+    },
+    "plla2": {
+      "routed": "f0235a4a5b225fed1a590eda9bc4d92604b58a724dd9850fe93944c24c6c4e1b",
+      "fs": "821a42d3ffda135e63eb2ede8b90cfbe618fe42915caef1222677cb012a0c0f4",
+      "fsBytes": 5947502
+    },
+    "plla3": {
+      "routed": "f2acf559290ed4e4a8e1e5c889fd15287738e08d1d00e493bc112b8e9f5420db",
+      "fs": "a9dbae13bc0946505fa8174bd44f96465e5220f9441f6d3139011a34ec17d216",
+      "fsBytes": 6001282
+    },
+    "plla4": {
+      "routed": "1a67eb08a3f692b7f1e26675bd6c0145835ea196ffca94743217adf8de647615",
+      "fs": "af8d5b76ccd76f9ec291a6d484393d0916c89ae7f2c8f88faf71df5fd3bcbfe1",
+      "fsBytes": 5948024
+    },
+    "osca": {
+      "routed": "ca1a4f4189dd73b6976b16d124ba623c7cf9d1ca79c86193247eee10ca0d4055",
+      "fs": "587e16d38559f3c742627022f1e595206982a6708ea95b3b603f08e3da1b8bce",
+      "fsBytes": 5946754
+    },
+    "osca3": {
+      "routed": "16324b539937b053df48d82b6b2ea48fe331f177a54b627134b47ff9f41e0900",
+      "fs": "355d6e83a16d82c94837864671f90f2dbd148e136553e4ef88fe8aa129899601",
+      "fsBytes": 5946754
+    },
+    "osca128": {
+      "routed": "be9e2e48d8d2ec1bcf531b5567a7ed8188031a9a5efc28333d76cbc3a12d307a",
+      "fs": "f01252908ffeb1b047e147b3709e42060589cb51de7f624a2c36be3cf03f21e2",
       "fsBytes": 5946754
     }
   }

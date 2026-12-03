@@ -4,12 +4,13 @@
 // then the banks' I/O standards (differential, MIPI and I3C I/O among them), then the configuration pins' defaults (db.io_cfg).
 // The primitives the GW1N-9C has not (PLLVR, PLLA, DLLDLY, EMCU, BUFS, ADC, the GW5A's) are refused by name (the GW1NZ-1's BANDGAP, #6984: no fuses). The GW5A-25A
 // (#6642): its I/O (default LVCMOS33, a clock input through an HCLK, the fuses in another cell, the unused pins' pulls), the block
-// SRAMs' initial values by block (pack.js), its other primitives refused (GW5A_PORTED).
+// SRAMs' initial values by block (pack.js), its PLLA (its fuses in a slot after the grid, ctx.slots) and OSCA (#7041), its other
+// primitives refused (GW5A_PORTED).
 import { ATTRIDS } from './attrids.js';
 import { addAttrVal, setBits, shortvalFuses, longvalFuses, bankFuses, bankIoFuses, locBank } from './chipdb.js';
 import { bsramAttrs, storeBsramInit } from './bsram-dsp.js';
 import { placeDsp } from './dsp.js';
-import { pllAttrs, oscAttrs, oscPowerSave } from './pll-osc.js';
+import { pllAttrs, pllaAttrs, PLLA_SLOT, oscAttrs, oscPowerSave } from './pll-osc.js';
 import { IOLOGIC_TYPES, placeIologic } from './iologic.js';
 import { hclkAttrs, dhcenFuses, dcsFuses, dqceFuses } from './hclk.js';
 import { GW5A } from './gw5a.js';
@@ -61,10 +62,10 @@ const BSRAM_TYPES = new Set(['DP', 'SDP', 'SP', 'ROM']);
 const DSP_TYPES = new Set(['MULTADDALU18X18', 'MULTALU36X18', 'MULTALU18X18', 'MULT36X36', 'MULT18X18', 'MULT9X9', 'PADD18', 'PADD9', 'ALU54D', 'MULT12X12', 'MULTALU27X18', 'MULTADDALU12X12']);
 const UNSUPPORTED = /^(EMCU|BUFS|OSC|ADC|PLL|DLLDLY)/;
 // the GW5A's primitives ported (#6642): the I/O buffers, the slices' (LUTs, flip-flops, ALUs, wide muxes), the block SRAMs, the global
-// buffers and the configuration's; its I/O logic, clock dividers and selectors, oscillator, PLLs, DSPs and distributed RAM have
-// fuses of their own in gowin_pack.py, not ported: refused rather than written as the GW1N's
-const GW5A_PORTED = /^(IOB|GSR|PINCFG|BUFG|MUX2_|DFF|LUT|ALU|DP$|SDP$|SP$|ROM$|BSRAM_AUX$)/;
-const OSC_TYPES = new Set(['OSC', 'OSCZ', 'OSCF', 'OSCH', 'OSCW', 'OSCO']);
+// buffers and the configuration's; its PLLA and OSCA (#7041); its I/O logic, clock dividers and selectors, DSPs and distributed RAM
+// have fuses of their own in gowin_pack.py, not ported: refused rather than written as the GW1N's
+const GW5A_PORTED = /^(IOB|GSR|PINCFG|BUFG|MUX2_|DFF|LUT|ALU|DP$|SDP$|SP$|ROM$|BSRAM_AUX$|OSCA$|PLLA$)/;
+const OSC_TYPES = new Set(['OSC', 'OSCZ', 'OSCF', 'OSCH', 'OSCW', 'OSCO', 'OSCA']);
 // a MIPI input's B pin, in its aux cell
 const MIPI_AUX = { A: { IO_TYPE: 'LVDS25', LPRX_A2: 'ENABLE', ODMUX: 'TRIMUX', OPENDRAIN: 'OFF', DIFFRESISTOR: 'OFF', BANK_VCCIO: '2.5' },
   B: { IO_TYPE: 'LVDS25', BANK_VCCIO: '2.5' } };
@@ -391,7 +392,21 @@ export function place(ctx, bels) {
     if (OSC_TYPES.has(typ)) {
       if (ctx.device === 'GW1NZ-1') throw new Error(`gowin_pack: the oscillator of the GW1NZ-1 is not supported yet (${b.name})`);
       setBits(tile, shortvalFuses(db, t.get('ttyp'), oscPowerSave(db), 'OSC'), 0);   // (its power save's fuses cleared)
-      setBits(tile, shortvalFuses(db, t.get('ttyp'), oscAttrs(db, typ, parms), 'OSC'));
+      const osc = oscAttrs(db, typ, parms, ctx.device);
+      if (!GW5A.has(ctx.device)) setBits(tile, shortvalFuses(db, t.get('ttyp'), osc, 'OSC'));
+      // (the GW5A's: in every cell of the oscillator's, extra_func's osc and osc_fuses_only)
+      else for (const [rc, desc] of db.extra_func) {
+        if (!desc.has('osc') && !desc.has('osc_fuses_only')) continue;
+        const [r, c] = rc.split(',').map(Number);
+        setBits(ctx.tilemap.get(rc), shortvalFuses(db, db.grid[r][c], osc, 'OSC'));
+      }
+      continue;
+    }
+    if (typ === 'PLLA' && GW5A.has(ctx.device)) {
+      // (the GW5A's PLL: its fuses in its slot, after the grid; the slots in the order their PLLs are placed)
+      const idx = db.extra_func.get(`${row - 1},${col - 1}`).get('pll').get('slot_idx');
+      if (!ctx.slots.has(idx)) ctx.slots.set(idx, { w: PLLA_SLOT.cols, h: PLLA_SLOT.rows, bits: new Uint8Array(PLLA_SLOT.cols * PLLA_SLOT.rows) });
+      setBits(ctx.slots.get(idx), shortvalFuses(db, PLLA_SLOT.table, pllaAttrs(db, parms), 'PLL'));
       continue;
     }
     if (typ.startsWith('BUFG')) continue;   // (a global buffer: no fuses of its own, the GW2A's clock)

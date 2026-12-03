@@ -3,7 +3,7 @@
 // test/gowin-pll-osc.test.js: the rPLL and the oscillator). From nextpnr-himbaechel-gowin's routed netlist and the device's
 // chip database (chipdb.js): the routing's fuses, the isolated segments, the GSR and configuration, each bel's (place.js), the
 // dual-mode pins', the constant ones, then the fuses' bitmap with its checksum, and the .fs text: header, the rows with their
-// CRC, the block SRAMs' initial values, footer. Isomorphic: gowinPack(netlist, db, device) -> the .fs text.
+// CRC, the slots (the GW5A's PLLs', #7041), the block SRAMs' initial values, footer. Isomorphic: gowinPack(netlist, db, device) -> the .fs text.
 import { ATTRIDS } from './attrids.js';
 import { addAttrVal, setBits, shortvalFuses, tileMap, fuseBitmap } from './chipdb.js';
 import { place, sliceFuses } from './place.js';
@@ -200,7 +200,7 @@ function checksumFooter(rows, ftr) {
 // write_gw5_bsram_init_map: the GW5A's block SRAMs' initial values after the grid, a command block for each run of neighbouring
 // blocks (3 cells apart): its columns' offset, its blocks' count, then each block's 256 rows of the map (turned and mirrored), with
 // their CRC; blocks: gowin_pack's gw5a_bsrams, sorted
-function gw5BsramLines(ctx, blocks) {
+function gw5BsramLines(ctx, blocks, crcdat = []) {
   const seqs = new Map();
   let lastCol = -1, used = 0, last = null;
   for (const { col } of blocks) {
@@ -216,7 +216,7 @@ function gw5BsramLines(ctx, blocks) {
     return out;
   };
   const lines = [];
-  let crcdat = [], first = 0;
+  let first = 0;
   const cmd = (...parts) => { const ba = parts.flat(); crcdat.push(...ba); return bitsText(ba); };
   for (const [start, cnt] of seqs) {
     lines.push(cmd([0x12, 0, 0, 0]));
@@ -237,6 +237,24 @@ function gw5BsramLines(ctx, blocks) {
     lines.push(`${bitsText(end)}${B2B[crc & 0xFF]}${B2B[crc >> 8]}`);
   }
   return lines;
+}
+
+// write_bitstream's extra slots (the GW5A's PLLs'), after the grid: their preamble, then each slot's header and its bitmap (each of
+// its columns a byte, its first row the lowest bit) with their CRC; the CRC's data goes on into the block SRAMs' lines
+function slotLines(slots) {
+  if (!slots.size) return { lines: [], crcdat: [] };
+  const lines = [];
+  let crcdat = [0x6A, 0, 0, 0, 0, 0, 0, 0xFF, 0x6D, 0, 0, 0];
+  lines.push(bitsText(crcdat.slice(0, 8)), bitsText([...crcdat.slice(8), ...new Array(16).fill(0xFF)]));
+  for (const [idx, { w, h, bits }] of slots) {
+    const head = [0x6A, 0, 0, 0, 0, 0, 0, idx], data = [0x6B, 0x80, 0, (w * h) / 8];
+    for (let c = 0; c < w; c++) { let b = 0; for (let r = 0; r < h; r++) if (bits[r * w + c]) b |= 1 << r; data.push(b); }
+    crcdat.push(...head, ...data);
+    const crc = crc16(crcdat);
+    crcdat = [0xFF, 0xFF];
+    lines.push(bitsText(head), `${bitsText(data)}${B2B[crc & 0xFF]}${B2B[crc >> 8]}${'1'.repeat(128)}`);
+  }
+  return { lines, crcdat };
 }
 
 // write_bitstream: the .fs text (after the grid's end, the GW5A's block SRAMs' lines)
@@ -274,7 +292,7 @@ export function gowinPack(netlist, db, device = 'GW1N-9C', opts = {}) {
   // (the GW5A-25A's SSPI pins always as GPIO, as gowin_pack forces them)
   if (device === 'GW5A-25A') opts = { ...opts, sspi: true };
   const ctx = { db, device, opts, cells: top.cells, netnames: top.netnames, tilemap: tileMap(db), slices: new Map(), banks: new Map(), ioBels: new Map(), bsramInit: null, lastMode: '', ihclk: new Set(),
-    isConst: w => gnd.has(w) || vcc.has(w), gw5Bsrams: [] };
+    isConst: w => gnd.has(w) || vcc.has(w), gw5Bsrams: [], slots: new Map() };
   const passLuts = [];
   route(ctx, pipsOf(top, passLuts));
   ihclkGates(ctx);
@@ -296,7 +314,8 @@ export function gowinPack(netlist, db, device = 'GW1N-9C', opts = {}) {
   checksumFooter(main, ftr);
   if (GW5A.has(device)) {
     ftr.splice(1, 0, Uint8Array.from([0x68, 0, 0, 0, 0, 0, 0, 0]));
-    if (!ctx.gw5Bsrams.length) return fsText(main, hdr, ftr);
+    const slots = slotLines(ctx.slots);
+    if (!ctx.gw5Bsrams.length) return fsText(main, hdr, ftr, slots.lines);
     // (the blocks by column then row, each column one offset in the map)
     const blocks = ctx.gw5Bsrams.sort((p, q) => p.col - q.col || p.row - q.row || (p.typ < q.typ ? -1 : p.typ > q.typ ? 1 : 0));
     let lastCol = -1, offset = -1;
@@ -306,7 +325,7 @@ export function gowinPack(netlist, db, device = 'GW1N-9C', opts = {}) {
     }
     // (no initial values at all: the map is zeros, where gowin_pack fails)
     ctx.bsramInit ??= Array.from({ length: 72 * db.simplio_rows.length }, () => new Uint8Array(db.width));
-    return fsText(main, hdr, ftr, gw5BsramLines(ctx, blocks));
+    return fsText(main, hdr, ftr, [...slots.lines, ...gw5BsramLines(ctx, blocks, slots.crcdat)]);
   }
   return fsText(ctx.bsramInit ? [...main, ...ctx.bsramInit] : main, hdr, ftr);
 }

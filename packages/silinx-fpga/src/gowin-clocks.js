@@ -1,10 +1,14 @@
 // Silinx toolchain - the Gowin's clocks (#3488): the CST's clocks (Silinx's create_clock comment) and those the design makes, each
-// rPLL's outputs and each oscillator's, at their own frequencies, written as the SDC nextpnr-himbaechel-gowin reads (--sdc): it
+// rPLL's and PLLA's outputs and each oscillator's, at their own frequencies, written as the SDC nextpnr-himbaechel-gowin reads (--sdc): it
 // derives no clock through a PLL, and its --freq applied every clock it had no constraint for (a 54 MHz CLKOUT checked at 27 MHz).
 //   rPLL (UG286, Gowin Clock User Guide): CLKOUT = CLKOUTP = FCLKIN*(FBDIV_SEL+1)/(IDIV_SEL+1); CLKOUTD = its source (CLKOUTD_SRC)
 //   / DYN_SDIV_SEL; CLKOUTD3 = its source (CLKOUTD3_SRC) / 3; an output bypassed (CLKOUT_BYPASS…) is CLKIN, FCLKIN; FCLKIN out of
 //   its range is 100 MHz, as gowin_pack takes it; dividers dynamic (DYN_IDIV_SEL…): not known, no constraint.
-//   OSC: f_osc / FREQ_DIV, f_osc 210 MHz on the GW1N(R)-4s, 250 MHz on the others (UG286's 6.1.1); the other oscillators: none.
+//   OSC: f_osc / FREQ_DIV, f_osc 210 MHz on the GW1N(R)-4s, 250 MHz on the others (UG286's 6.1.1); the GW5A's OSCA: 210 MHz /
+//   FREQ_DIV (UG306, Arora V Clock User Guide); the other oscillators: none.
+//   PLLA (the GW5A's, #7041; UG306), its feedback internal: VCO = FCLKIN / IDIV_SEL x FBDIV_SEL x MDIV_SEL, CLKOUTn = VCO / ODIVn_SEL,
+//   each output on when its CLKOUTn_EN is (gowin_pack's default: on); FCLKIN out of its range 100 MHz, as gowin_pack takes it; a
+//   fractional MDIV or ODIV0 (MDIV_FRAC_SEL, ODIV0_FRAC_SEL) or an external feedback: not known, no constraint.
 import { PERMITTED_FREQS, PLL_DEFAULTS } from './fpga/gowin/pll-osc.js';
 
 const bin = v => parseInt(String(v).trim(), 2);
@@ -25,8 +29,22 @@ export function pllFrequencies(parms, device) {
   return f;
 }
 
-/** An oscillator's frequency (MHz): OSC's, f_osc / FREQ_DIV (100 by default); null for the others. */
+/** A PLLA's outputs' frequencies (MHz) from its parameters: { CLKOUT0 … CLKOUT6 } (those on), or null when not known. */
+export function pllaFrequencies(parms) {
+  const p = Object.fromEntries(Object.entries(parms).map(([k, v]) => [k, String(v).trim().toUpperCase()]));
+  if (['MDIV_FRAC_SEL', 'ODIV0_FRAC_SEL'].some(k => p[k] && bin(p[k]) !== 0) || (p.CLKFB_SEL && p.CLKFB_SEL !== 'INTERNAL')) return null;
+  let fclkin = parseFloat(p.FCLKIN ?? '100');
+  if (!(fclkin >= 3 && fclkin <= PERMITTED_FREQS['GW5A-25A'][0])) fclkin = 100;
+  const idiv = bin(p.IDIV_SEL ?? '1'), vco = fclkin / idiv * bin(p.FBDIV_SEL ?? '1') * bin(p.MDIV_SEL ?? '1000');
+  if (!(vco > 0) || !Number.isFinite(vco)) return null;
+  const f = {};
+  for (let i = 0; i < 7; i++) if ((p[`CLKOUT${i}_EN`] ?? 'TRUE') === 'TRUE') f[`CLKOUT${i}`] = vco / bin(p[`ODIV${i}_SEL`] ?? '1000');
+  return f;
+}
+
+/** An oscillator's frequency (MHz): OSC's, f_osc / FREQ_DIV (100 by default); OSCA's, 210 MHz / FREQ_DIV; null for the others. */
 export function oscFrequency(type, parms, device) {
+  if (type === 'OSCA') return 210 / bin(parms.FREQ_DIV ?? '1100100');
   if (type !== 'OSC') return null;
   return (/-4/.test(device) ? 210 : 250) / bin(parms.FREQ_DIV ?? '1100100');
 }
@@ -41,7 +59,7 @@ export function gowinClocks(netlist, top, device, cstClocks = []) {
   const clocks = cstClocks.map(c => ({ target: `get_ports ${brace(c.net)}`, name: c.net, mhz: 1000 / c.period }));
   const cells = json.modules?.[top]?.cells || {};
   for (const [name, cell] of Object.entries(cells)) {
-    const out = cell.type === 'rPLL' ? pllFrequencies(cell.parameters || {}, device)
+    const out = cell.type === 'rPLL' ? pllFrequencies(cell.parameters || {}, device) : cell.type === 'PLLA' ? pllaFrequencies(cell.parameters || {})
       : /^OSC/.test(cell.type) ? { OSCOUT: oscFrequency(cell.type, cell.parameters || {}, device) } : null;
     for (const [pin, mhz] of Object.entries(out || {})) {
       if (!mhz || typeof cell.connections?.[pin]?.[0] !== 'number') continue;
