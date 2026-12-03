@@ -1,5 +1,8 @@
 // Portuguese strings of the digital circuit editor (web/js/circuit-editor.js, #3897; merged into the dictionary of i18n.js).
 export const CIRCUIT_PT = {
+  // (the toolbar's Templates…, #7056: web/js/circuit-templates-ui.js)
+  'Templates…': 'Modelos…', 'Insert a typical setup: a breadboard and its supply, switches and LEDs, a display, a counter…': 'Inserir uma montagem típica: uma breadboard e a sua alimentação, interruptores e LEDs, um display, um contador…',
+  'Insert Template': 'Inserir Modelo', 'A typical setup, its parts and wires placed below what the circuit holds.': 'Uma montagem típica, as suas peças e fios colocados abaixo do que o circuito já tem.',
   // (the component view, #6590: web/js/circuit-components.js)
   'Components': 'Componentes', 'The bench as its boards and instruments, joined by their cables (again: its parts and wires)': 'A bancada como as suas placas e instrumentos, unidos pelos seus cabos (de novo: as suas peças e fios)',
   'Microcontroller': 'Microcontrolador', 'no top module yet': 'ainda sem módulo de topo', 'no firmware yet': 'ainda sem firmware',

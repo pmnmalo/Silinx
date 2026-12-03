@@ -45,7 +45,12 @@ async function boardNode(m, sys, partId, bench = null) {
 }
 
 const POINT = { description: 'A place: a grid point [x, y] (0.1 inch steps), a breadboard\'s hole (BB1.f10, BB1.tp3) or a part\'s pin (U1.3, S1.out, D1.A).' };
-const OPS = ['add', 'move', 'rotate', 'copy', 'delete', 'wire', 'cable', 'reconnect', 'reshape', 'set', 'interface', 'wires'];
+const OPS = ['add', 'move', 'rotate', 'copy', 'delete', 'wire', 'cable', 'reconnect', 'reshape', 'set', 'interface', 'wires', 'template'];
+
+// a template's parts' types (#7056), its placement checked as an add's; none for a template not known (apply says why)
+async function templateTypes(op) {
+  try { return [...new Set((await import('../core/circuit-templates.js')).circuitTemplate(op.template, op.params ?? {}).parts.map((p) => p.type))]; } catch { return []; }
+}
 
 /** One operation applied: { model, line } or { error }. `sys`: the project's System (a cable's, #6328), or null. */
 async function apply(E, m, op, sys = null) {
@@ -58,6 +63,8 @@ async function apply(E, m, op, sys = null) {
       return r.error ? r : { model: (await import('../core/circuit.js')).normalizeCircuit(r.model), line: `${r.id}: ${r.model.cables?.some((c) => c.id === r.id) ? 'a cable' : 'an MQTT link'} from ${op.a} to ${op.b}` };
     }
     case 'add': { const r = E.addPart(m, op); return r.error ? r : { model: r.model, line: `${r.id} (${op.type}) added` }; }
+    // (the editor's Templates, #7056: a breadboard and its supply, switches and LEDs, an assembly of ICs, below the rest)
+    case 'template': return (await import('../core/circuit-templates.js')).insertTemplate(m, op.template, op.params ?? {});
     // (a breadboard with the parts on it; the wires' ends with the part unless keep is false, as the editor's Keep connections, #4059)
     case 'move': { const r = E.movePart(m, op.id, op.at, { keep: op.keep !== false }); return r.error ? r : { model: r.model, line: `${op.id} moved` }; }
     case 'rotate': { const r = E.rotatePart(m, op.id, op.by ?? 1, { keep: op.keep !== false }); return r.error ? r : { model: r.model, line: `${op.id} turned` }; }
@@ -169,7 +176,7 @@ export const CIRCUIT_TOOLS = [
     description: 'Edit a circuit (.circ.json) as its editor does, operations in order (one refused: none done): add { type, at, rot, label, id } (pin 1 there; a breadboard: hole a1); move { id, at, keep }; rotate { id, by, keep } (wire ends follow unless keep); copy { id, by }; delete { id } (wires stay); wires { style: direct | orthogonal | curved }; wire { from, to, via, color, id }; cable { a, b, id } (node.interface ends); reconnect { id, end, at } (a wire\'s end); reshape { id, via }; set { id, label, color, on, hz, hold, retrigger, temp, circuit_parts\' values, sense, choices, settings (ohms "4k7"), a board\'s settings: firmware, module… }; interface (see op). Written, its HDL remade, its check returned.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT, path: STR('The circuit: a .circ.json file of the project.'),
-      operations: { type: 'array', maxItems: 200, items: { type: 'object', properties: { op: { type: 'string', enum: OPS, description: 'interface { id, add: { kind, name… } | change: name, fields | remove: name }: a board\'s interface added, changed or removed, as its Properties do.' }, at: POINT, from: POINT, to: POINT, spiHz: { type: ['number', 'null'], description: 'set with no id: a System bench\'s SPI clock, Hz (null: 3.125 MHz)' } } }, description: 'rot, rotate\'s by: quarter turns clockwise; copy\'s by: [dx, dy]; set: a switch\'s on (a DIP\'s a list or { lever, on }), a clock\'s hz, a colour (red, black, blue, green, yellow, orange, white, purple; a wire\'s default red to VCC, black to GND, or blue).' },
+      operations: { type: 'array', maxItems: 200, items: { type: 'object', properties: { op: { type: 'string', enum: OPS, description: 'interface { id, add: { kind, name… } | change: name, fields | remove: name }: a board\'s interface added, changed or removed, as its Properties do; template { template, params }: Templates…, new_source\'s circuit templates, below the rest.' }, at: POINT, from: POINT, to: POINT, spiHz: { type: ['number', 'null'], description: 'set with no id: a System bench\'s SPI clock, Hz (null: 3.125 MHz)' } } }, description: 'rot, rotate\'s by: quarter turns clockwise; copy\'s by: [dx, dy]; set: a switch\'s on (a DIP\'s a list or { lever, on }), a clock\'s hz, a colour (red, black, blue, green, yellow, orange, white, purple; a wire\'s default red to VCC, black to GND, or blue).' },
       delete_folders: { type: 'boolean', description: 'A bench-only System\'s board deleted: its node\'s folder to the trash (else kept).' },
     }, required: ['project', 'path', 'operations'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
@@ -210,7 +217,8 @@ export const CIRCUIT_TOOLS = [
         }
         // (a board, a shield or an instrument its project's mode does not allow, #6590, or not on its bench, #6809: the Parts
         // panel's rule; a copy's as a paste's)
-        const placed = op?.op === 'add' && op.type ? [op.type] : op?.op === 'copy' ? [m.parts.find((p) => p.id === op.id)?.type].filter(Boolean) : [];
+        const placed = op?.op === 'add' && op.type ? [op.type] : op?.op === 'copy' ? [m.parts.find((p) => p.id === op.id)?.type].filter(Boolean)
+          : op?.op === 'template' ? await templateTypes(op) : [];
         for (const type of placed) {
           // (a board, a shield or an instrument not in this build, a release's: refused as such by apply, #5202)
           if (!(await import('../core/build-channel.js')).systemsOn() && ['board', 'node', 'shield'].includes((await import('../core/circuit-parts.js')).partDef(type)?.kind)) continue;
