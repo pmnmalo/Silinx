@@ -68,9 +68,9 @@ uiTest('Circuit editor, phase 2\'s parts: a DIP switch, a display, an LED bar, a
   await page.click(`${ED} .circ-sim-btn`);
   // the library: the 74LS and the 4000 gates; a 4001 placed, its pinout
   // (the Parts panel's categories, #4062: a title, then its parts; a circuit not its project's bench, no board, shield nor
-  // instrument, #6809)
+  // instrument, #6809; the project's own modules first, each a part, its one module here)
   const groups = await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-lib-title > span:first-child`)].map((g) => [g.textContent, document.querySelectorAll(`${ed} .circ-lib-part[data-group="${g.textContent}"]`).length]), ED);
-  assert.deepEqual(groups, [['Breadboards', 2], ['Power', 3], ['Inputs', 13], ['Outputs', 11], ['Analog', 12], ['Gates (74LS)', 50], ['Gates (4000)', 17], ['MSI (74LS, 4000)', 40], ['Sequential (74LS, 4000)', 71], ['Project parts', 0], ['KiCad catalogue', 0]]);   // (the KiCad catalogue folded at first, #4305; the project's part packages with their Import Part… and New Part…, #6394; the Shields, #6321; a System's Instruments, #6433)
+  assert.deepEqual(groups, [['Project modules', 1], ['Breadboards', 2], ['Power', 3], ['Inputs', 13], ['Outputs', 11], ['Analog', 12], ['Gates (74LS)', 50], ['Gates (4000)', 17], ['MSI (74LS, 4000)', 40], ['Sequential (74LS, 4000)', 71], ['Project parts', 0], ['KiCad catalogue', 0]]);   // (the KiCad catalogue folded at first, #4305; the project's part packages with their Import Part… and New Part…, #6394; the Shields, #6321; a System's Instruments, #6433)
   await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="4001"]`).scrollIntoView({ block: 'center' }), ED);   // (the library scrolls)
   await page.click(`${ED} .circ-lib-part[data-part="4001"]`);
   const free = await page.eval((ed) => { const r = document.querySelector(`${ed} .circ-canvas`).getBoundingClientRect(); return { x: r.left + r.width * 0.75, y: r.top + 24 }; }, ED);

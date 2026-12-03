@@ -392,7 +392,8 @@ test('commandError: a failed command\'s program, exit status and stderr\'s last 
   const quiet = commandError(fail(...js('process.exit(255)')));
   assert.equal(quiet, 'node exited with 255, nothing on stderr');
   assert.doesNotMatch(quiet, /ise-host|user@/);
-  assert.equal(commandError(fail(...js("process.kill(process.pid, 'SIGTERM')"))), 'node killed (SIGTERM), nothing on stderr');
+  // (Windows has no signals: a process killed so ends with status 1, #6779)
+  assert.equal(commandError(fail(...js("process.kill(process.pid, 'SIGTERM')"))), process.platform === 'win32' ? 'node exited with 1, nothing on stderr' : 'node killed (SIGTERM), nothing on stderr');
   assert.equal(commandError(fail(...js("console.error('x'.repeat(600)); process.exit(2)"))).length, 400);
   // an error of another kind: its message's first line
   assert.equal(commandError(new Error('no routed design\nat …')), 'no routed design');
