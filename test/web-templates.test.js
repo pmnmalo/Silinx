@@ -146,6 +146,8 @@ test('example projects (New Project ▸ Start from): sources compile, top and te
   for (const ex of examples) {
     const pj = JSON.parse(fs.readFileSync(path.join(dir, ex, 'silinx.json'), 'utf8'));
     // (a C source's module too: its HDL made from the C, as the application makes it, #1966)
+    // (a Circuit example of chips alone, #7044: its bench its only source, tested in test/mcp-circuit-example-bench.test.js)
+    if (pj.top === '' && !(pj.files ?? []).length) continue;
     const sources = example(ex).sources.filter((f) => f.lang === 'vhdl' || f.lang === 'verilog');
     assert.ok(sources.length, `${ex} has sources`);
     if (pj.top) check(sources.filter((s) => s.role !== 'sim'), pj.top);
