@@ -70,6 +70,10 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^the (.+) runs (.+), not (.+)$/, 'a $1 corre $2, não $3'],
   [/^no link '(.+)' in the System$/, "nenhuma ligação '$1' no Sistema"],   // (a node's: i18n-system.js's)
   [/^([A-Za-z]\w*): a (.+?) node has no field '(.+)' \((.+)\)$/, (m, id, k, f, l) => `${id}: um nó ${NODE_KIND[k] ?? k} não tem o campo '${f}' (${l})`],
+  // (an STM32's .hex its Build makes, #6647)
+  [/^([A-Za-z]\w*): its board (\S+) is not an STM32 board$/, '$1: a sua placa $2 não é uma placa STM32'],
+  [/^([A-Za-z]\w*): no C in its folder (\S+) \(its main\.c: write one\)$/, '$1: nenhum C na sua pasta $2 (o seu main.c: escreva um)'],
+  [/^([A-Za-z]\w*): its firmware (\S+) is not built yet \(Implement's Build makes it from its C\)$/, '$1: o seu firmware $2 ainda não foi construído (o Construir da Implementação fá-lo a partir do seu C)'],
   [/^([A-Za-z]\w*): the (.+)'s firmware is (.+), not (.+)$/, "$1: o firmware da $2 é $3, não $4"],
   [/^([A-Za-z]\w*): the (.+) has no Python firmware to choose$/, '$1: a $2 não tem firmware Python para escolher'],
   [/^([A-Za-z]\w*): its SPI clock is a frequency from 1 Hz to 100 MHz, not '(.*)'$/, "$1: o seu relógio SPI é uma frequência de 1 Hz a 100 MHz, não '$2'"],

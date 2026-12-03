@@ -1,0 +1,52 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// A System's STM32 node built by the local server (#6647, phase 5): its node's Build (POST /projects/:p/firmware, the
+// System's Build All, the MCP's run_process build). Its folder's C and assembly (core/system-plan.js nodeStm32) compiled by the
+// user's arm-none-eabi-gcc (server/zynq-ps-compile.js detectArmGcc: this computer's; its ISE machine's image is not used
+// for an STM32 yet) in build/nodes/<id>/firmware/ (server/stm32-compile.js), the ELF checked in the part's flash, its
+// image written as the node's firmware <id>/<id>.hex (a project's files are text), the ELF kept for its debugger
+// (build/nodes/<id>/firmware.elf.b64, as an Arduino's), the compiler's errors and warnings by the project's file and line,
+// its memory report.
+import path from 'node:path';
+import * as P from './projects.js';
+import { mcuBoard } from '../core/system-doc.js';
+import { nodeStm32 } from '../core/system-plan.js';
+import { stm32Program } from '../core/stm32-compile.js';
+import { debugElfPath, elfText } from '../core/c-debug.js';
+import { firmwareMemory, memoryLines } from '../core/mcu-memory.js';
+import { writeHex } from '../packages/silinx-cortexm/src/image.js';
+import { takeBuildRecord, writeBuildRecord } from './system-plan.js';
+import { writeMemoryReport } from './mcu-memory.js';
+
+/** arm-none-eabi-gcc on this computer for an STM32's build (`detect`: detectArmGcc, a test's): its detection, or an Error
+ *  that says what is missing. */
+export async function stm32Gcc(detect = null) {
+  const g = await (detect ?? (await import('./zynq-ps-compile.js')).detectArmGcc)();
+  if (g.via !== 'local') throw new Error(`an STM32 node's Build needs arm-none-eabi-gcc on this computer (the Arm GNU Toolchain): ${g.local?.reason ?? g.reason}`);
+  return g;
+}
+
+/** The node `node` of the project `name` (its System `sys`: { files }) built by `gcc` (stm32Gcc's): compileOne's result. */
+export async function compileStm32Node(job, name, sys, node, gcc) {
+  const prog = nodeStm32(node, sys.files);
+  if (prog.error) throw new Error(prog.error);
+  const record = await takeBuildRecord(name, { ...node, firmware: node.firmware || prog.hex }, prog.sources);
+  const b = mcuBoard(node.board);
+  const build = stm32Program(prog.part, prog.sources, { dir: node.id, name: node.id });
+  if (build.error) throw new Error(build.error);
+  job.log(`System node ${node.id}: its program (${build.units.length} C and assembly file(s) of ${node.id}/) for the ${b.mcu} (${b.name}), by arm-none-eabi-gcc ${gcc.version || ''} on this computer, in build/nodes/${node.id}/firmware/.`.replace(' gcc  on', ' gcc on'));
+  const texts = Object.fromEntries(await Promise.all(prog.sources.map(async f => [f, await P.readFile(name, f)])));
+  const { compileStm32 } = await import('./stm32-compile.js');
+  const root = P.safeJoin(P.projectDir(name), path.join('build', 'nodes', node.id, 'firmware'));
+  const r = await compileStm32({ gcc: gcc.path, prog: build, texts, root });
+  job.checkCancelled?.();
+  for (const l of [...r.errors, ...r.warnings]) job.log(l);
+  if (!r.elf || r.errors.length) throw new Error(`${node.id}: its program did not build (${r.errors.length || 1} error(s), ${r.warnings.length} warning(s))`);
+  await P.writeFile(name, prog.hex, writeHex(r.image.segments, r.image.entry));
+  await P.writeFile(name, debugElfPath(node.id), elfText(r.elf));
+  await writeBuildRecord(name, node, record);
+  job.log(`System node ${node.id}: its firmware ${prog.hex}, ${r.image.flash} byte(s) of flash.`);
+  const memory = firmwareMemory(node, { flash: r.image.flash, ram: r.image.sram });
+  for (const l of memoryLines(memory)) job.log(l);
+  await writeMemoryReport(name, memory);
+  return { node: node.id, hex: prog.hex, size: r.image.flash, warnings: r.warnings.length + memory.warnings.length, set: !node.firmware };
+}

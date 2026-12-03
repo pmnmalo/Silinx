@@ -76,6 +76,12 @@ const EMU_BOARDS = {
   // (a micro:bit's edge pins and its display's 25 LEDs, #6646: buttons A and B its pins P5 and P11; its sensors,
   // core/system-emu-microbit.js)
   'mcu:nrf52': (n, { used }) => microbitBoard(n, mcuBoard(n.board), used),
+  // (an STM32 board's pins, its LED (the Blue Pill's on at 0) and its button (the Nucleo's B1 on PC13, pulled up by the
+  // board: at 1 until pressed), #6647)
+  'mcu:stm32': (n, { used }) => {
+    const b = mcuBoard(n.board), btn = Object.entries(b.buttons ?? {}).map(([name, pin]) => ({ pin, kind: 'btn', activeLow: true, name }));
+    return { id: n.id, kind: 'mcu', board: b, header: true, inputs: [...headerInputs(n, b, used, btn.map(x => x.pin)), ...btn], outputs: [...b.pins], led: b.led, ledOn: b.ledOn ?? 1, rest: btn.map(x => x.pin) };
+  },
   // (a Pico's pins and its LED on GP25; a Pico W's LED is its wireless chip's, not one of its pins, #5909)
   // (a Pico 2's pins and its LED on GP25, #6644)
   'mcu:rp2350': (n, { used }) => { const b = mcuBoard(n.board); return { id: n.id, kind: 'mcu', board: b, header: true, inputs: headerInputs(n, b, used), outputs: [...b.pins], led: 'GP25' }; },
@@ -105,6 +111,7 @@ export function watchBoards(sim, boards) {
   for (const b of boards) {
     sim.watch(b.id, b.outputs);
     if (b.kind === 'fpga') for (const i of b.inputs) sim.nodes.get(b.id).setPin(i.pin, i.activeLow ? 1 : 0);
+    for (const p of b.rest ?? []) sim.nodes.get(b.id).setPin(p, 1);   // (a board's button pulled up, released: an STM32's)
   }
 }
 
@@ -114,6 +121,8 @@ function waveOf(trace) {
   for (let k = 0; k < trace.length; k += 2) { t.push(trace[k]); v.push(trace[k + 1] == null ? null : { v: BigInt(trace[k + 1]) }); }
   return { t, v };
 }
+// a board's LED's brightness from its pin's time at 1: the Blue Pill's on at 0 (#6647)
+const ledLevel = (b, high) => (b.ledOn === 0 ? 1 - high : high);
 // the time in [t0, t1] a watched pin was at 1
 function onTime(trace, t0, t1) {
   let total = 0;
@@ -152,7 +161,7 @@ export function boardStates(sim, boards, t0, t1, prev = {}) {
     } else {
       const span = t1 - t0;
       // (a header pin held from outside at its level, #5885: not the node's view of it, its pull-up's)
-      out[b.id] = { pins: { ...Object.fromEntries(b.outputs.map(p => [p, trace(p).at(-1)])), ...b.pinsIn }, ...(b.pinsIn && Object.keys(b.pinsIn).length ? { pinsIn: { ...b.pinsIn } } : {}), ...(b.led ? { led: span > 0 ? onTime(trace(b.led), t0, t1) / span : trace(b.led).at(-1) ?? 0 } : {}) };
+      out[b.id] = { pins: { ...Object.fromEntries(b.outputs.map(p => [p, trace(p).at(-1)])), ...b.pinsIn }, ...(b.pinsIn && Object.keys(b.pinsIn).length ? { pinsIn: { ...b.pinsIn } } : {}), ...(b.led ? { led: ledLevel(b, span > 0 ? onTime(trace(b.led), t0, t1) / span : trace(b.led).at(-1) ?? 0) } : {}) };
     }
     for (const p of b.outputs) { const tr = trace(p), v = tr.at(-1); tr.length = 0; tr.push(t1, v); }
   }

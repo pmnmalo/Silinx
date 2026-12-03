@@ -53,7 +53,7 @@ export function processorSummary(name, board, runtime, template = 'empty') {
   return 'Project Navigator will create a new project with the following specifications.\n\n'
     + `Project:\n  Project Name: ${name}\n${example ? `  Template:     ${template}\n` : ''}  Start with:   Single device\n\n`
     + `Board:\n  Board:        ${b.name}\n  Processor:    ${b.mcu}`
-    + (example ? '' : `\n\nFirmware:\n  ${start.firmware ? `Starter:      ${start.firmware}` : 'Starter:      none (its .hex, MPLAB X\'s)'}${b.runtimes ? `\n  Python:       ${RUNTIME_NAMES[runtime]}` : ''}`);
+    + (example ? '' : `\n\nFirmware:\n  ${b.build === 'stm32' ? `Starter:      ${start.files[0].path} (its Build makes ${start.firmware})` : start.firmware ? `Starter:      ${start.firmware}` : 'Starter:      none (its .hex, MPLAB X\'s)'}${b.runtimes ? `\n  Python:       ${RUNTIME_NAMES[runtime]}` : ''}`);
 }
 
 // a node's program as the user reads it: a .hex's sketch or assembly beside it, else the firmware itself
@@ -96,7 +96,10 @@ export async function createProcessorProject(name, board, runtime, template = 'e
   for (const w of r.writes) await api.writeFile(name, w.path, w.text);
   await api.saveProject(name, r.project);
   await app.openProject(name);
-  if (r.firmware && !/\.hex$/.test(r.firmware)) await app.openFile(r.firmware);
+  // (an STM32 board's starter its main.c, its .hex not built yet, #6647)
+  const program = r.writes.find(w => /\/main\.c$/.test(w.path))?.path;
+  if (program) await app.openFile(program);
+  else if (r.firmware && !/\.hex$/.test(r.firmware)) await app.openFile(r.firmware);
   else if (r.firmware) await app.openFile(r.firmware.replace(/\.hex$/, '.asm'));
   appLog(processorProjectText(name, board, r.firmware), 'info');
   return r;

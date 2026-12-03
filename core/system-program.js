@@ -18,6 +18,7 @@ export const deviceByKey = (devices, key) => devices.find(d => d.serial === key)
 /** Why a plan's entry is not programmed, or null (Program Node's, the Implement tree's tip of a node Silinx does not program). */
 export function programRefusal(e) {
   if (e.programmer === 'pickit') return `a PIC24 is not programmed by Silinx yet: load its ${e.image || '.hex'} with MPLAB IPE`;
+  if (e.programmer === 'stlink') return `an STM32 board is not programmed by Silinx yet: load its ${e.image || '.hex'} with STM32CubeProgrammer`;
   if (e.programmer === 'repl') return 'a MicroPython node is not programmed by Silinx yet: copy its .py files with mpremote';
   if (e.programmer === 'circuitpy' && !e.image) return 'it has no program (a .py of its folder, its Program)';
   if (!e.programmer) return `it has nothing to program (${e.reason || e.state})`;

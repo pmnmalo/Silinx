@@ -1,7 +1,8 @@
 // silinx-cortexm - a program's image (#6647): an ELF file's loadable segments at their load addresses (the flash's
 // for .data's initial values: p_paddr, the LMA) and its symbols; an Intel HEX file's records (data, end of file,
 // extended segment and linear address, start linear address); a raw binary at an address. Each is a list of
-// { address, bytes } a programmer or the bus writes (bus.load), and the entry point when the file says it.
+// { address, bytes } a programmer or the bus writes (bus.load), and the entry point when the file says it. writeHex
+// writes an image as Intel HEX (#6647's phase 5: a board's firmware, a project's text file).
 //
 //   const { segments, entry, symbols } = readElf(bytes);
 //   for (const s of segments) bus.load(s.address, s.bytes);
@@ -74,6 +75,27 @@ export function readHex(text) {
     }
   }
   return { segments: runs.map((r) => ({ address: r.address, bytes: Uint8Array.from(r.bytes) })), entry };
+}
+
+/** An image's segments written as Intel HEX (objcopy -O ihex's: 16 bytes a record, an extended linear address record
+ *  at each 64 KB, the start linear address record when `entry` is given, the end of file). */
+export function writeHex(segments, entry = null) {
+  const lines = [], h2 = (v) => v.toString(16).toUpperCase().padStart(2, '0');
+  const record = (type, address, data) => {
+    const r = [data.length, (address >>> 8) & 0xff, address & 0xff, type, ...data];
+    lines.push(`:${r.map(h2).join('')}${h2(-r.reduce((x, y) => x + y, 0) & 0xff)}`);
+  };
+  let upper = -1;
+  for (const s of segments) {
+    for (let i = 0, n; i < s.bytes.length; i += n) {
+      const a = (s.address + i) >>> 0;
+      if (a >>> 16 !== upper) { upper = a >>> 16; record(4, 0, [(upper >>> 8) & 0xff, upper & 0xff]); }
+      n = Math.min(16, s.bytes.length - i, 0x10000 - (a & 0xffff));
+      record(0, a & 0xffff, [...s.bytes.subarray(i, i + n)]);
+    }
+  }
+  if (entry != null) record(5, 0, [(entry >>> 24) & 0xff, (entry >>> 16) & 0xff, (entry >>> 8) & 0xff, entry & 0xff]);
+  return `${[...lines, ':00000001FF'].join('\n')}\n`;
 }
 
 /** A raw binary (objcopy -O binary) at `address`. */

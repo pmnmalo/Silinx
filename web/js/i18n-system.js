@@ -209,6 +209,8 @@ export const SYSTEM_PT_PATTERNS = [
   [/^Bench \((\S+\.circ\.json)\)$/, 'Bancada ($1)'],
   [/^(\S+) has nothing to (simulate|emulate|implement)$/, (m, id, t) => `${id} não tem nada a ${{ simulate: 'simular', emulate: 'emular', implement: 'implementar' }[t]}`],
   // (the Implement task's tree, #5581's part 4: a firmware given, a node Silinx does not program yet)
+  // (an STM32 board's, #6647: web/js/emulator-stm32.js)
+  [/^B1 USER \((P[A-H]\d+), 0 while pressed\)$/, 'B1 USER ($1, 0 enquanto premido)'], [/^(LED|LD2) \((P[A-H]\d+)\)$/, '$1 (pino $2)'],
   [/^Firmware: (\S+)$/, 'Programa (firmware): $1'], [/^(\S+): its firmware (\S+), made outside Silinx: nothing to build$/, '$1: o seu firmware $2, feito fora do Silinx: nada a construir'],
   [/^(\S+): a PIC24 is not programmed by Silinx yet: load its (\S+) with MPLAB IPE$/, '$1: um PIC24 ainda não é programado pelo Silinx: carregue o seu $2 com o MPLAB IPE'],
   [/^(\S+): a MicroPython node is not programmed by Silinx yet: copy its \.py files with mpremote$/, '$1: um nó MicroPython ainda não é programado pelo Silinx: copie os seus ficheiros .py com o mpremote'],

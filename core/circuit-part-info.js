@@ -69,6 +69,9 @@ const ABOUT = {
   // (the ESP32-C3's and ESP32-S3's DevKits, #6645)
   'esp32-c3-devkitm': "Its two headers' pins, J1 and J3, 0.9 inch apart (it straddles a breadboard's channel), the board's GPIOs (GPIO0…GPIO10, GPIO20, GPIO21; GPIO20 and GPIO21 its UART0's RX and TX; GPIO18 and GPIO19 its USB's, and RST, not simulated): its 5V, 3V3 and GND power the breadboard, its I/O at 3.3 V; its other pins are its MicroPython program's, in a System (alone, they drive nothing).",
   'esp32-s3-devkitc': "Its two headers' pins, J1 and J3, 0.9 inch apart (it straddles a breadboard's channel), the board's GPIOs (GPIO0…GPIO21, GPIO35…GPIO48; GPIO43 and GPIO44 its UART0's TX and RX; RST not simulated): its 5V, 3V3 and GND power the breadboard, its I/O at 3.3 V; its other pins are its MicroPython program's, in a System (alone, they drive nothing).",
+  // (the STM32 boards, #6647)
+  bluepill: "Its two rows of 20 pins, 0.6 inch apart (it straddles a breadboard's channel), named by its silkscreen (B12, A9…): the STM32F103C8's port pins at 3.3 V; its 3.3 and 5V and its G power the breadboard; R (its reset) and VB (VBAT) not simulated; its LED is PC13's (on at 0).",
+  'nucleo-f401re': "Its morpho connectors CN7 and CN10 (2 x 19 each, by its edges): the STM32F401RE's port pins at 3.3 V (PA2 and PA3 its ST-Link's virtual COM port, PA13 and PA14 its SWD, PC14, PC15, PH0 and PH1 its clocks', not simulated); its +3V3, +5V and GND power the breadboard; LD2 is PA5's, B1 is PC13's (0 while pressed).",
   // (the micro:bit, #6646)
   'microbit-v2': "Its edge connector's pins as a breakout has them, 0.1 inch apart (P0…P16, P19, P20; P0, P1 and P2 its rings): its 3V and GND power the breadboard, its I/O at 3.3 V; buttons A and B are P5 and P11 (0 while pressed), its display's columns P3, P4, P6, P7 and P10; its other pins are its MicroPython program's, in a System or a single device project (alone, they drive nothing).",
   // (the Picos, #5898)

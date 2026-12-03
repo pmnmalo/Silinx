@@ -39,6 +39,10 @@ export const BOARD_ART = {
   // (51.6 x 42 mm at 8 pixels a millimetre, #6646, web/js/emulator-microbit-art.js: plugged into an edge connector's
   // breakout, its pins a row 0.1 inch apart under the board)
   'microbit-v2': { w: 412.8, h: 384, pitch: 20.32, pin1: [3.2, 368] },
+  // (#6647: the Blue Pill, 53 x 22.8 mm, its rows of 20 pins 0.6 inch apart, centred; the Nucleo-64, 70 x 82.5 mm with its
+  // ST-Link's part at the top, its morpho connectors CN7 and CN10 (2 x 19 each) by its long edges, its pin 1 CN7's 1)
+  bluepill: { w: 500, h: 215, pitch: 24, pin1: [22, 179.5] },
+  'nucleo-f401re': { w: 496, h: 585, pitch: 18, pin1: [18, 234] },
   basys2: { w: 840, h: 556, pitch: 19.4, pin1: [113, 48] },
   nexys2: { w: 860, h: 720, pitch: 15.5, pin1: [299.5, 49.5] },
   // (122 x 83 mm, #6433: 48 pitches across; its pin 1 JE's 1, the outer row of the bottom edge's first Pmod)
@@ -191,6 +195,34 @@ function pico(id) {
   const pins = PICO_PINS.map((s, i) => (s === 'VBUS' ? pin(i + 1, s, 'vcc', 39 - i, -7, { supply: true, volts: 5 })
     : pin(i + 1, s, ...mcuPin(b, s), i < 20 ? i : 39 - i, i < 20 ? 0 : -7, mcuMore(b, s, V))));
   return { type: id, title: b.name, kind: 'board', board: b.id, vio: b.vio, prefix: 'RP', dip: 40, size: artSize(id), pins, bridges: power(pins) };
+}
+// the STM32 boards (#6647). A Blue Pill seen from above, its micro-USB socket on the left: its two rows as its silkscreen
+// names them (B12…, then 5V, G, 3.3 along its bottom edge; G, G, 3.3, R, B11… C13, VB along its top), here by their
+// port pins (PB12); 3.3 and 5V power the breadboard, R (its NRST) and VB (VBAT) not connected
+const BLUEPILL_BOTTOM = ['PB12', 'PB13', 'PB14', 'PB15', 'PA8', 'PA9', 'PA10', 'PA11', 'PA12', 'PA15', 'PB3', 'PB4', 'PB5', 'PB6', 'PB7', 'PB8', 'PB9', '5V', 'GND', '3V3'];
+const BLUEPILL_TOP = ['GND', 'GND', '3V3', 'NRST', 'PB11', 'PB10', 'PB1', 'PB0', 'PA7', 'PA6', 'PA5', 'PA4', 'PA3', 'PA2', 'PA1', 'PA0', 'PC15', 'PC14', 'PC13', 'VBAT'];
+// a Nucleo-64's morpho connectors (UM1724, its morpho connectors' table), each 2 x 19 seen from above, pin 1 at the top:
+// CN7 by its left edge (its odd pins the outer column), CN10 by its right (its odd pins the inner column); a pin a
+// port pin, a supply (3V3, 5V, GND) or one not connected here (VDD, E5V, BOOT0, IOREF, RESET, VIN, VBAT, AVDD, U5V…)
+const CN7 = ['PC10', 'PC11', 'PC12', 'PD2', 'VDD', 'E5V', 'BOOT0', 'GND', 'NC', 'NC', 'NC', 'IOREF', 'PA13', 'RESET', 'PA14', '3V3', 'PA15', '5V', 'GND', 'GND',
+  'PB7', 'GND', 'PC13', 'VIN', 'PC14', 'NC', 'PC15', 'PA0', 'PH0', 'PA1', 'PH1', 'PA4', 'VBAT', 'PB0', 'PC2', 'PC1', 'PC3', 'PC0'];
+const CN10 = ['PC9', 'PC8', 'PB8', 'PC6', 'PB9', 'PC5', 'AVDD', 'U5V', 'GND', 'NC', 'PA5', 'PA12', 'PA6', 'PA11', 'PA7', 'PB12', 'PB6', 'NC', 'PC7', 'GND',
+  'PA9', 'PB2', 'PA8', 'PB1', 'PB10', 'PB15', 'PB4', 'PB14', 'PB5', 'PB13', 'PB3', 'AGND', 'PA10', 'PC4', 'PA2', 'NC', 'PA3', 'NC'];
+// an STM32 board's pin: its port pin's at 3.3 V; a supply's (3V3, 5V, GND, AGND a GND); else not connected
+function stm32Pin(b, n, name, dx, dy) {
+  if (name === '3V3' || name === '5V') return pin(n, name, 'vcc', dx, dy, { supply: true, volts: name === '5V' ? 5 : 3.3 });
+  if (name === 'GND' || name === 'AGND') return pin(n, 'GND', 'gnd', dx, dy, { supply: true });
+  return b.pins.includes(name) ? pin(n, name, 'board', dx, dy, { volts: b.vio }) : pin(n, name, 'nc', dx, dy);
+}
+function bluepill() {
+  const b = mcuBoard('bluepill');
+  const pins = [...BLUEPILL_BOTTOM.map((s, i) => stm32Pin(b, i + 1, s, i, 0)), ...BLUEPILL_TOP.map((s, i) => stm32Pin(b, 21 + i, s, i, -6))];
+  return { type: 'bluepill', title: b.name, kind: 'board', board: b.id, vio: b.vio, prefix: 'BP', size: artSize('bluepill'), pins, bridges: power(pins) };
+}
+function nucleo() {
+  const b = mcuBoard('nucleo-f401re');
+  const pins = [...CN7.map((s, i) => stm32Pin(b, i + 1, s, i % 2, i >> 1)), ...CN10.map((s, i) => stm32Pin(b, 39 + i, s, 24 + (i % 2), i >> 1))];
+  return { type: 'nucleo-f401re', title: b.name, kind: 'board', board: b.id, vio: b.vio, prefix: 'NU', size: artSize('nucleo-f401re'), pins, bridges: power(pins) };
 }
 // a BBC micro:bit v2 (#6646), seen from the front: its edge connector's pins in their order, left to right, as an edge
 // connector's breakout has them, 0.1 inch apart: P0, P1 and P2 its rings, 3V and GND its supply's (3V powers the
@@ -610,7 +642,7 @@ const TERASIC_BOARDS = [
 
 
 /** The boards as parts: the Arduinos, the ESP32, the Picos (#5898), the Explorer 16/32 (#5484), then the FPGA boards (the Cmod A7's DIP, #6636). */
-export const BOARD_PARTS = [uno(), nano(), esp32(), esp32Devkit('esp32-c3-devkitm'), esp32Devkit('esp32-s3-devkitc'), pico('pico'), pico('pico-w'), pico('pico2'), microbit(), explorer(), ...FPGA_BOARDS.map(fpgaBoard), cmodA7(), papilio(), ...KIT_BOARDS, ...TERASIC_BOARDS, fpgaBoard(ARTY_S7), edge(), realDigital('boolean'), realDigital('urbana'), ...VGA_BOARDS.map(vgaBoard)];
+export const BOARD_PARTS = [uno(), nano(), esp32(), esp32Devkit('esp32-c3-devkitm'), esp32Devkit('esp32-s3-devkitc'), pico('pico'), pico('pico-w'), pico('pico2'), microbit(), bluepill(), nucleo(), explorer(), ...FPGA_BOARDS.map(fpgaBoard), cmodA7(), papilio(), ...KIT_BOARDS, ...TERASIC_BOARDS, fpgaBoard(ARTY_S7), edge(), realDigital('boolean'), realDigital('urbana'), ...VGA_BOARDS.map(vgaBoard)];
 
 // ------------------------------------------------------------------ the System's instruments
 // The bench's instruments that are a System's nodes (#6431, #6433): a Terminal (a computer's serial terminal, its UART

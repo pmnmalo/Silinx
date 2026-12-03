@@ -1,0 +1,95 @@
+// The MCP's STM32 boards (#6647, phase 5): list_devices' Nucleo-F401RE and Blue Pill (Board Type stm32), list_examples'
+// (none yet), new_project with each (its starter's main.c, its .hex its Build's), project_info, check_drawing; simulate
+// with its firmware built (by clang here, as the browser edition builds it): the Nucleo's LD2 blinking, B1 pressed by a
+// control read by the program, no warning nor error; a firmware not built yet said; new_source's C and assembly for an
+// STM32; run_process firmware: built by this computer's arm-none-eabi-gcc where it is installed, else its absence said.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { scratchEnv } from './server-helpers.js';
+import { clangRun } from './stm32-lib.mjs';
+import { nodeStm32 } from '../core/system-plan.js';
+import { buildStm32Node } from '../core/stm32-node-build.js';
+
+let tmp;
+before(async () => { tmp = await scratchEnv('silinx-mcp-stm32-'); });
+after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+
+const { handle } = await import('../server/mcp.js');
+const P = await import('../server/projects.js');
+let id = 0;
+async function call(name, args = {}) {
+  const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
+  return { text: r.content[0].text, data: r.structuredContent, isError: r.isError };
+}
+const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
+const lines = t => t.split('\n').filter(l => !/^\[End of untrusted/.test(l) && l);
+
+/** The project's node's main.c built by clang and its .hex written, as the browser edition's Build does. */
+async function buildHere(project, node, board) {
+  const n = { id: node, kind: 'mcu', board, firmware: `${node}/${node}.hex` };
+  const prog = nodeStm32(n, await P.fileTree(project));
+  const r = await buildStm32Node(n, prog, f => P.readFile(project, f), clangRun);
+  assert.equal(r.ok, true, r.error);
+  await P.writeFile(project, prog.hex, r.hex);
+}
+
+test('#6647 list_devices\' STM32 boards; list_examples\' Board Type stm32 (none yet)', async () => {
+  const d = await ok('list_devices', {});
+  assert.deepEqual(d.data.processorBoards.filter(b => b.type === 'stm32'), [
+    { id: 'nucleo-f401re', name: 'Nucleo-F401RE', mcu: 'STM32F401RE', type: 'stm32' }, { id: 'bluepill', name: 'Blue Pill', mcu: 'STM32F103C8', type: 'stm32' }]);
+  assert.ok(lines(d.text).includes('  nucleo-f401re: Nucleo-F401RE (STM32F401RE)'));
+  assert.ok(lines(d.text).includes('  bluepill: Blue Pill (STM32F103C8)'));
+  const e = await ok('list_examples', { board_type: 'stm32' });
+  assert.deepEqual([e.text, e.data.examples], ['No example of that mode and Board Type.', []]);
+});
+
+test('#6647 new_project with a Nucleo-F401RE: its starter; simulated once built, LD2 blinking, B1 read by the program', async () => {
+  const r = await ok('new_project', { name: 'nu1', board: 'nucleo-f401re' });
+  assert.deepEqual(lines(r.text), ['Single device project \'nu1\' made for the Nucleo-F401RE: its program nucleo/main.c, which blinks its LED: Implement\'s Build makes its firmware nucleo/nucleo.hex.']);
+  assert.deepEqual(r.data, { project: 'nu1', mode: 'board', board: 'nucleo-f401re', node: 'nucleo', firmware: 'nucleo/nucleo.hex', system: 'nu1.sys.json', trusted: false });
+  const info = await ok('project_info', { project: 'nu1' });
+  assert.equal(lines(info.text)[0], 'nu1: a single device project on the Nucleo-F401RE (STM32F401RE)');
+  assert.deepEqual(info.data.nodes.map(n => [n.id, n.kind, n.board, n.files, n.inFolder]), [['nucleo', 'mcu', 'nucleo-f401re', ['nucleo/nucleo.hex'], ['nucleo/main.c']]]);   // (its firmware, its folder's files)
+  const c = await ok('check_drawing', { project: 'nu1', file: 'nu1.sys.json' });
+  assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings.map(w => w.message)], ['System nu1: 1 node, 0 links', [], ['nucleo: its firmware nucleo/nucleo.hex is not built yet (Implement\'s Build makes it from its C)']]);
+  // (not built yet: said)
+  const none = await call('simulate', { project: 'nu1', top: 'nu1.sys.json', time_ns: 10e6, controls: [] });
+  assert.match(none.text, /nucleo\/nucleo\.hex/);
+  await buildHere('nu1', 'nucleo', 'nucleo-f401re');
+  const at = async (ms, controls = []) => {
+    const s = await ok('simulate', { project: 'nu1', top: 'nu1.sys.json', time_ns: ms * 1e6, controls });
+    assert.deepEqual([s.data.warnings, s.data.errors], [[], []], s.text);
+    return s.data.boards.nucleo.pins.PA5;
+  };
+  assert.deepEqual([await at(250), await at(750), await at(1250)], [1, 0, 1], 'LD2 toggled every half second');
+  // (B1 pressed: PC13 at 0, a program that copies it to LD2)
+  await ok('write_file', { project: 'nu1', path: 'nucleo/main.c', text: '#include "stm32.h"\nint main(void) {\n  RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN | RCC_AHB1ENR_GPIOCEN;\n  GPIOA->MODER |= GPIO_MODER_MODER5_0;\n'
+    + '  for (;;) { if (GPIOC->IDR & (1UL << 13)) GPIOA->BSRR = GPIO_BSRR_BR5; else GPIOA->BSRR = GPIO_BSRR_BS5; }\n}\n' });
+  await buildHere('nu1', 'nucleo', 'nucleo-f401re');
+  assert.deepEqual([await at(20), await at(20, [{ node: 'nucleo', control: 'B1', on: true, at_ns: 5e6 }])], [0, 1]);
+});
+
+test('#6647 new_project with a Blue Pill; new_source\'s C and assembly for an STM32', async () => {
+  const r = await ok('new_project', { name: 'bp1', board: 'bluepill' });
+  assert.deepEqual([r.data.node, r.data.firmware], ['bluepill', 'bluepill/bluepill.hex']);
+  await ok('new_source', { project: 'bp1', type: 'c_source', name: 'led', node: 'bluepill' });
+  await ok('new_source', { project: 'bp1', type: 'assembly', name: 'fast', node: 'bluepill' });
+  assert.equal(await P.readFile('bp1', 'bluepill/led.c'), '/* led.c: a C source of the program (Silinx\'s stm32.h: the part\'s registers). */\n#include "stm32.h"\n');
+  assert.match(await P.readFile('bp1', 'bluepill/fast.s'), /^@ fast\.s: an assembly source of the program \(GNU as, Thumb\)\.[\s\S]*\.syntax unified[\s\S]*add1:\n {4}adds r0, r0, #1\n {4}bx lr\n$/);
+});
+
+test('#6647 run_process firmware: this computer\'s arm-none-eabi-gcc builds it, or its absence is said', async () => {
+  await ok('new_project', { name: 'bp2', board: 'bluepill' });
+  await P.trustProject('bp2');
+  const { detectArmGcc } = await import('../server/zynq-ps-compile.js');
+  const g = await detectArmGcc();
+  const b = await call('run_process', { project: 'bp2', process: 'firmware', node: 'bluepill' });
+  if (g.via === 'local') {
+    assert.equal(b.isError, false, b.text);
+    assert.ok(lines(b.text).some(l => l === 'System node bluepill: its firmware bluepill/bluepill.hex, 528 byte(s) of flash.' || /^System node bluepill: its firmware bluepill\/bluepill\.hex, \d+ byte\(s\) of flash\.$/.test(l)), b.text);
+  } else {
+    assert.equal(b.isError, true);
+    assert.match(b.text, /^run_process: Build: an STM32 node's Build needs arm-none-eabi-gcc on this computer \(the Arm GNU Toolchain\): arm-none-eabi-gcc not found/);
+  }
+});

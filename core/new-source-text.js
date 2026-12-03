@@ -46,9 +46,9 @@ export async function sourceText(kind, { file, lang = 'vhdl', pj = {}, entity, a
     case 'lab': return `${JSON.stringify((await import('./labs.js')).newLab(file, { top: pj.top, simTop: pj.simTop }), null, 2)}\n`;
     // a microcontroller's (#5873: core/source-types.js): its program's files, empty
     case 'sketch': return `// ${file}.ino: an Arduino sketch.\n\nvoid setup() {\n}\n\nvoid loop() {\n}\n`;
-    case 'c_source': return device === 'pic24' ? pic24C(file) : `// ${file}.c: a C source of the program.\n`;
+    case 'c_source': return device === 'pic24' ? pic24C(file) : device === 'stm32' ? `/* ${file}.c: a C source of the program (Silinx's stm32.h: the part's registers). */\n#include "stm32.h"\n` : `// ${file}.c: a C source of the program.\n`;
     case 'cpp_source': return `// ${file}.cpp: a C++ source of the program.\n`;
-    case 'assembly': return device === 'pic24' ? pic24Asm(file) : `; ${file}.asm: an AVR assembly program (avra).\nloop:\n    rjmp loop\n`;
+    case 'assembly': return device === 'pic24' ? pic24Asm(file) : device === 'stm32' ? stm32Asm(file) : `; ${file}.asm: an AVR assembly program (avra).\nloop:\n    rjmp loop\n`;
     case 'c_header': { const g = `${n.toUpperCase()}_H`; return `// ${file}.h: a C header of the program.\n#ifndef ${g}\n#define ${g}\n\n#endif\n`; }
     case 'python': return `# ${file}.py: a Python program (MicroPython or CircuitPython).\n`;
     default: throw new Error(`no source of kind '${kind}'`);
@@ -62,4 +62,15 @@ const pic24C = file => (file === 'main'
   : `// ${file}.c: a C source of the PIC24's program (XC16).\n#include <xc.h>\n`);
 // a PIC24's assembly program in xc16-as's syntax (#6093, #5931): its device's names, its entry __reset, the stack (no
 // configuration word: xc16-as's config directive is deprecated, a warning; `config __FWDT, FWDTEN_OFF` turns the watchdog off)
+// an STM32's assembly (#6647): GNU as's unified Thumb syntax, a function its C calls (a startup of its own is startup.s)
+const stm32Asm = file => `@ ${file}.s: an assembly source of the program (GNU as, Thumb). A function C calls: int add1(int x).
+    .syntax unified
+    .thumb
+    .text
+    .global add1
+    .thumb_func
+add1:
+    adds r0, r0, #1
+    bx lr
+`;
 const pic24Asm = file => `; ${file}.s: a PIC24 assembly program (xc16-as).\n    .include "p24FJ1024GB610.inc"\n    .global __reset\n    .text\n__reset:\n    mov #__SP_init, w15     ; the stack\n    mov #__SPLIM_init, w0\n    mov w0, SPLIM\nloop:\n    bra loop\n`;

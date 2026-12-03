@@ -35,6 +35,8 @@ export function mountAssets(app, root) {
   // the PIC24 emulator's package (silinx-pic24, #5480): its code, which a System's PIC24 node imports (#5484)
   // (its .js files only: what the page imports, nothing else of the folder)
   app.use('/packages/silinx-pic24/src', (req, res, next) => (/^(?!.*\.\.)\/[\w./-]+\.js$/.test(decodedPath(req)) ? next() : res.status(404).end()), asset(path.join(root, 'packages/silinx-pic24/src')));
+  // the Cortex-M emulator's package (silinx-cortexm, #6647): its code, which a System's STM32 node imports; its .js files only
+  app.use('/packages/silinx-cortexm/src', (req, res, next) => (/^(?!.*\.\.)\/[\w./-]+\.js$/.test(decodedPath(req)) ? next() : res.status(404).end()), asset(path.join(root, 'packages/silinx-cortexm/src')));
   // Arduino's avr-gcc's driver (@silinx/avr-gcc, #5934): its .js files only, the browser edition's sketch build (its tools,
   // the package's dist/, downloaded by the page from npm's registry: web/js/avr-gcc-browser.js)
   app.use('/packages/silinx-avr-gcc/src', (req, res, next) => (/^(?!.*\.\.)\/[\w./-]+\.js$/.test(decodedPath(req)) ? next() : res.status(404).end()), asset(path.join(root, 'packages/silinx-avr-gcc/src')));

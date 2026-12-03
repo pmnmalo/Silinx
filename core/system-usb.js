@@ -20,11 +20,14 @@ const hex4 = v => Number(v).toString(16).padStart(4, '0');
 
 /** The microcontroller boards' USB ids: { vendor, product } (product null: any of the vendor's), as their makers give
  *  them. The Uno's ATmega16U2 (Arduino's two vendor ids) and the CH340 of its clones; the Nano's FT232RL and CH340; the
- *  Explorer 16/32's PKOB4 debugger, a Microchip device. */
+ *  Explorer 16/32's PKOB4 debugger, a Microchip device; an STM32 board's ST-Link. */
 export const MCU_USB = {
   'arduino-uno': [{ vendor: '2341', product: '0043' }, { vendor: '2341', product: '0001' }, { vendor: '2341', product: '0243' }, { vendor: '2a03', product: '0043' }, { vendor: '1a86', product: '7523' }],
   'arduino-nano': [{ vendor: '0403', product: '6001' }, { vendor: '1a86', product: '7523' }],
   'explorer-1632': [{ vendor: '04d8', product: null }],
+  // (#6647: the Nucleo's ST-Link/V2-1, with or without its mass storage; the Blue Pill's ST-Link V2 dongle, its programmer)
+  'nucleo-f401re': [{ vendor: '0483', product: '374b' }, { vendor: '0483', product: '3752' }],
+  bluepill: [{ vendor: '0483', product: '3748' }],
 };
 
 /** The USB ids a node's board may have ([{ vendor, product }]): the node's own (its usb's vendor and product) when given,

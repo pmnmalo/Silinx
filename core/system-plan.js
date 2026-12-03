@@ -21,7 +21,7 @@ import { REACTIVE_KINDS, drawingKind } from './reactive-from.js';
 /** The kinds of node the plan builds or programs; the others (a terminal, a circuit, a peripheral) are the simulation's. */
 export const PLAN_KINDS = ['fpga', 'mcu'];
 /** Each programmer's name, as the console says it. */
-const PROGRAMMERS = { jtag: 'over JTAG', avrdude: 'by avrdude (arduino-cli upload)', pickit: 'by a PICkit (MPLAB IPE)', repl: 'over its raw REPL (mpremote)', circuitpy: 'onto its CIRCUITPY drive' };
+const PROGRAMMERS = { jtag: 'over JTAG', avrdude: 'by avrdude (arduino-cli upload)', pickit: 'by a PICkit (MPLAB IPE)', repl: 'over its raw REPL (mpremote)', circuitpy: 'onto its CIRCUITPY drive', stlink: 'by an ST-Link (SWD)' };
 
 // what of a node's description its build depends on (its place on the canvas, its interfaces' names do not)
 const DESCRIBED = ['kind', 'board', 'variant', 'module', 'constraints', 'firmware', 'runtime', 'lang'];   // (its pins: its constraints file's, a source of its folder, #5581)
@@ -83,6 +83,29 @@ function fpgaEntry(n, { files, hashes, records, exists }) {
   return withState(e, n, { hashes, records, exists });
 }
 
+// an STM32 node's program (#6647, phase 5: the Nucleo-F401RE, the Blue Pill; MCU_BOARDS' build 'stm32'): the C and
+// assembly of its folder (its build/ left out) built by arm-none-eabi-gcc (server/stm32-node-build.js) or the browser's
+// clang (core/stm32-node-build.js) into its ELF, written as <id>/<id>.hex, the node's firmware (a project's files are
+// text; the ELF kept for its debugger in build/nodes/<id>/firmware.elf.b64, as an Arduino's), or a firmware given
+const STM32_SOURCE = /\.(c|h|s|S|ld)$/;
+const STM32_UNIT = /\.(c|s|S)$/;
+
+/** Whether the node (a System's) is on an STM32 board. */
+export const isStm32 = node => mcuBoard(node?.board)?.build === 'stm32';
+
+/** The node's sources: its folder's C, headers, assembly and linker script, its build/ left out. */
+const stm32Sources = (files, id) => files.filter(f => f.startsWith(`${id}/`) && STM32_SOURCE.test(f) && !f.startsWith(`${id}/build/`)).sort();
+
+/** The node's program: { part, sources, hex (its firmware: <id>/<id>.hex, or the node's own .hex) } or { error }. */
+export function nodeStm32(node, files) {
+  const b = mcuBoard(node?.board);
+  if (b?.build !== 'stm32') return { error: `${node?.id}: its board ${node?.board} is not an STM32 board` };
+  const sources = stm32Sources(files, node.id);
+  if (!sources.some(f => STM32_UNIT.test(f) && /\.c$/.test(f))) return { error: `${node.id}: no C in its folder ${node.id}/ (its main.c: write one)` };
+  const fw = /\.hex$/i.test(node.firmware || '') ? node.firmware : null;
+  return { part: b.chip, sources, hex: fw || `${node.id}/${node.id}.hex` };
+}
+
 // a built entry's state from its image and its record
 function withState(e, n, { hashes, records, exists }) {
   if (!exists.has(e.image)) return { ...e, state: 'not built', reason: `no ${e.image} yet` };
@@ -100,6 +123,15 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
     // (CircuitPython's, #5697: its program copied as code.py, with its other files, to its CIRCUITPY drive)
     if (n.runtime === 'circuitpython') return { ...e, programmer: 'circuitpy', image: n.firmware || null, sources: py, state: 'nothing to build', reason: py.length ? 'a CircuitPython program runs as it is' : `no .py in its folder ${n.id}/ yet` };
     return { ...e, programmer: 'repl', sources: py, state: 'nothing to build', reason: py.length ? 'a MicroPython program runs as it is' : `no .py in its folder ${n.id}/ yet` };
+  }
+  if (b.build === 'stm32') {
+    // (an STM32 board's C, #6647: built by arm-none-eabi-gcc or the browser's clang into <id>/<id>.hex; else an .elf or a
+    // .hex made elsewhere)
+    const prog = nodeStm32(n, files);
+    if (!prog.error) return withState({ ...e, build: 'stm32', image: prog.hex, programmer: 'stlink', sources: prog.sources }, n, { hashes, records, exists });
+    const fw = n.firmware;
+    if (fw && exists.has(fw)) return { ...e, image: fw, programmer: 'stlink', state: 'given', reason: `its firmware ${fw}, no C to build` };
+    return { ...e, programmer: 'stlink', state: 'not buildable', reason: fw ? `its firmware ${fw} is missing and there is no C to build` : prog.error.replace(new RegExp(`^${n.id}: `), '') };
   }
   if (b.arch === 'pic24') {
     // (its assembly alone by silinx-pic24's assembler, #5932; its C and assembly compiled by XC16, #5482; else a .hex given,
@@ -128,8 +160,8 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
 
 /**
  * The System `sys`'s plan: { nodes: [entry] } in the order they are built and programmed, the FPGA nodes first (in the
- * document's order), then the microcontrollers. An entry: { id, kind, board, build ('silinx' | 'avr-gcc' | 'arduino-cli' | 'avr-asm' | 'xc16' | 'pic24-asm' | null),
- * image (the bitstream or the firmware it programs, or null), programmer ('jtag' | 'avrdude' | 'pickit' | 'repl', or null), sources (the
+ * document's order), then the microcontrollers. An entry: { id, kind, board, build ('silinx' | 'avr-gcc' | 'arduino-cli' | 'avr-asm' | 'xc16' | 'pic24-asm' | 'stm32' | null),
+ * image (the bitstream or the firmware it programs, or null), programmer ('jtag' | 'avrdude' | 'pickit' | 'repl' | 'stlink', or null), sources (the
  * files it is built from), state ('up to date' | 'out of date' | 'not built' | 'given' | 'nothing to build' | 'not
  * buildable'), reason (text, or null) }. `files`: the project's; `hashes`: their hashes; `records`: each node's
  * buildRecord of its last build (or none); `exists`: the files that are there (the images among them); `sketch`: what
@@ -148,7 +180,7 @@ export function systemBuildPlan(sys, { files = [], hashes = {}, records = {}, ex
 /** Whether Build builds the entry: it has a build and is not up to date (`force`: up to date too, a node's own Build). */
 export const needsBuild = (e, force = false) => !!e.build && (force || e.state !== 'up to date');
 
-const BUILDS = { silinx: 'built by the Silinx toolchain', 'avr-gcc': 'compiled by Silinx\'s avr-gcc', 'arduino-cli': 'compiled by arduino-cli', 'avr-asm': 'assembled by Silinx\'s AVR assembler', xc16: 'compiled by XC16', 'pic24-asm': 'assembled by silinx-pic24\'s assembler' };
+const BUILDS = { silinx: 'built by the Silinx toolchain', 'avr-gcc': 'compiled by Silinx\'s avr-gcc', 'arduino-cli': 'compiled by arduino-cli', 'avr-asm': 'assembled by Silinx\'s AVR assembler', xc16: 'compiled by XC16', 'pic24-asm': 'assembled by silinx-pic24\'s assembler', stm32: 'compiled by arm-none-eabi-gcc (in the browser, clang)' };
 
 /** The console's line of a plan's entry: `<id>: <state> (<reason>): <built…> to <image>, programmed <how>`. */
 export function planLine(e) {

@@ -500,6 +500,39 @@ MicroPython, **behavioural and said so**, as the ESP32 is: no Cortex-M4 instruct
   console), its `.hex` for its USB drive (Program Node now says, as for any MicroPython node, that Silinx does not program
   it yet).
 
+### The STM32 boards
+
+A Nucleo-F401RE (`board: 'nucleo-f401re'`) or a Blue Pill (`board: 'bluepill'`) is a microcontroller node whose program
+is C (#6647). Its node kind is `mcu:stm32`.
+
+- **Its engine** is silinx-cortexm (`packages/silinx-cortexm`, `core/system-sim-stm32.js`): the Cortex-M4F or the
+  Cortex-M3 instruction by instruction, and the part's RCC, GPIO, EXTI, USARTs, timers and ADC. Its SPI and I²C are not
+  emulated yet. The board gives the part its external clock: the Nucleo's 8 MHz from its ST-Link (bypassed), the Blue
+  Pill's 8 MHz crystal.
+- **Its pins** are its headers' port pins, at 3.3 V:
+  - the Nucleo's morpho connectors CN7 and CN10 hold every pin of its STM32F401RE (its LQFP64 has no PB11), except its
+    SWD pins (PA13, PA14) and its clocks' (PC14, PC15, PH0, PH1);
+  - the Blue Pill's two rows hold every pin of its STM32F103C8 except its SWD pins and PB2 (BOOT1).
+- **Its LED and its button**: the Nucleo's LD2 is PA5 and B1 is PC13 (pulled up by the board, 0 while pressed); the Blue
+  Pill's LED is PC13, on at 0, and it has no button. The MCP's `simulate` presses B1 with
+  `{ node, control: 'B1', on: true }`.
+- **Its build** (`core/system-plan.js` nodeStm32): its folder's C, headers, assembly and linker script are compiled with Silinx's
+  `stm32.h` into its ELF, written as `<id>/<id>.hex` (the node's firmware) and kept for its debugger. The local server
+  uses this computer's arm-none-eabi-gcc (`server/stm32-node-build.js`); the browser edition uses clang-arm in
+  WebAssembly (`core/stm32-node-build.js`), which has no C library yet (#7037). Check Bench warns while its .hex is not
+  built yet.
+- **Its single device project** (New Project's Board Type STM32; the MCP's `new_project` with `board: nucleo-f401re` or
+  `bluepill`) starts with a `main.c` that blinks the board's LED every half second, timed by SysTick.
+- **Its drawing** (`web/js/emulator-stm32.js`, #5636) is the board seen from above:
+  - the Nucleo-64: its white PCB, its ST-Link/V2-1 part above the break line, its STM32F401RET6, its morpho connectors
+    and Arduino headers, B1 (blue) and B2 (black), LD2 and LD3;
+  - the Blue Pill, turned on its side with its USB socket on the left: its blue PCB, its rows with their silkscreen
+    names, its STM32F103C8T6, its crystal, its BOOT0 and BOOT1 jumpers, its reset button, its LEDs and its SWD header.
+
+  The circuit editor's parts are `nucleo-f401re` (its morpho pins) and `bluepill` (its rows).
+- **Programming** over its ST-Link (`core/stlink.js`, `core/stm32-program.js`) or the Blue Pill's serial bootloader
+  (`core/stm32-uart-boot.js`) is wired to Program in the next phase. Until then, Program says so.
+
 ### Network links and the MQTT broker
 
 A System's nodes talk over a network (#5500, `core/system-mqtt.js`, `core/micropython-net.js`):

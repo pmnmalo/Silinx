@@ -66,7 +66,7 @@ test('#6053 every FPGA board has its Board Emulator drawing, but those drawn as 
 });
 
 // each microcontroller architecture's System Emulator drawing (web/js/emulator-<x>.js's layout, web/js/system-emu-view.js's)
-const DRAWINGS = { avr: ['emulator-arduino.js', 'arduinoLayout'], pic24: ['emulator-explorer.js', 'explorerLayout'], rp2040: ['emulator-pico.js', 'picoLayout'], esp32: ['emulator-esp32.js', 'esp32Layout'], rp2350: ['emulator-pico.js', 'picoLayout'], nrf52: ['emulator-microbit.js', 'microbitLayout'] };
+const DRAWINGS = { avr: ['emulator-arduino.js', 'arduinoLayout'], pic24: ['emulator-explorer.js', 'explorerLayout'], rp2040: ['emulator-pico.js', 'picoLayout'], esp32: ['emulator-esp32.js', 'esp32Layout'], rp2350: ['emulator-pico.js', 'picoLayout'], nrf52: ['emulator-microbit.js', 'microbitLayout'] , stm32: ['emulator-stm32.js', 'stm32Layout'] };
 const PROGRAMMERS = Object.keys(Object.fromEntries([...read('core/system-plan.js').match(/const PROGRAMMERS = \{([^}]*)\}/)[1].matchAll(/(\w+):/g)].map(m => [m[1], 1])));
 
 test('#6053 every microcontroller board has its engine, its System Emulator board and drawing, and its build plan\'s programmer', () => {
