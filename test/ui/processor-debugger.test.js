@@ -30,7 +30,8 @@ const run = (page, label) => page.eval((l) => [...document.querySelectorAll('.ta
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
 const frames = (page) => page.eval((d) => [...document.querySelectorAll(`${d} .sys-frame`)].map((f) => f.textContent), D);
 // (a click on the breakpoints' gutter once its module has loaded, its dot's spacer there, #7021: its place, held from the
-// start since #6882, came first, its lines at their height's estimate, and the loading's measure moved line 11 to line 8's)
+// start since #6882, is there in an editor's first milliseconds, when the gutters' elements are at their height's
+// estimate until CodeMirror's first measure, and a line number measured then put the click on line 11 on line 8's)
 const gutter = async (page, n) => {
   const at = await page.eval((k) => {
     const g = document.querySelector('.doc:not([hidden]) .cm-bp-gutter').getBoundingClientRect();
