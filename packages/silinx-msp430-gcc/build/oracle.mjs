@@ -21,7 +21,8 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'msp430-oracle-'));
 const messages = (log) => String(log).split('\n').filter((l) => /(^|: )(warning|error|note): /.test(l)).map((l) => l.replace(/^\S*msp430-elf-\w+: /, '')).sort();
 
 for (const device of Object.keys(DEVICES)) {
-  const r = spawnSync(bin('gcc'), ['-###', `-mmcu=${device}`, '-I', sup, '-L', sup, '-Os', '-g', '-o', 'p.elf', 'p.c'], { encoding: 'utf8' });
+  fs.writeFileSync(path.join(tmp, 'p.c'), 'int main(void) { return 0; }\n');
+  const r = spawnSync(bin('gcc'), ['-###', `-mmcu=${device}`, '-I', sup, '-L', sup, '-Os', '-g', '-o', 'p.elf', 'p.c'], { cwd: tmp, encoding: 'utf8' });
   console.log(`== msp430-elf-gcc -### for ${device} (exit status ${r.status}):\n${String(r.stderr || r.error || '').split('\n').filter((l) => l.trim() && !/^(COLLECT_|Using built-in specs|Target:|Configured with:|Thread model:|gcc version)/.test(l)).join('\n')}`);
 }
 

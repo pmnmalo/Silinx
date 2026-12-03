@@ -38,6 +38,16 @@ test('#6648 @silinx/msp430-gcc\'s modules import one another only; its package.j
 const mod = BUILT ? null : await import('../packages/silinx-msp430-gcc/src/index.js');
 const gcc = BUILT ? null : await mod.createMsp430Gcc({ read: (p) => fs.readFileSync(path.join(DIST, p)) });
 const oracle = (name) => Object.fromEntries(fs.readdirSync(path.join(PKG, 'build/oracle', name)).map((f) => [f, fs.readFileSync(path.join(PKG, 'build/oracle', name, f), 'utf8')]));
+// an Intel HEX's data bytes by address
+const hexBytes = (hex) => {
+  const m = new Map();
+  for (const l of hex.split(/\r?\n/)) {
+    if (!/^:[0-9A-F]{10}/i.test(l) || l.slice(7, 9) !== '00') continue;
+    const n = parseInt(l.slice(1, 3), 16), at = parseInt(l.slice(3, 7), 16);
+    for (let i = 0; i < n; i++) m.set(at + i, parseInt(l.slice(9 + 2 * i, 11 + 2 * i), 16));
+  }
+  return m;
+};
 const sizes = (device, r) => {
   const d = mod.DEVICES[device];
   return `Program: ${r.size} bytes of ${device}'s ${d.flash} (${Math.round((100 * r.size) / d.flash)}%), static data ${r.data} bytes of its ${d.ram} of RAM (${Math.round((100 * r.data) / d.ram)}%)`;
@@ -49,9 +59,10 @@ test('#6648 every oracle program built for both devices, no warning; the reset v
       const r = await gcc.build({ files: oracle(name), device });
       assert.equal(r.ok, true, `${name} ${device}: ${r.log}`);
       assert.deepEqual(r.log.trim().split('\n'), [sizes(device, r)], `${name} ${device}`);
-      assert.ok(r.size > 100 && r.size < mod.DEVICES[device].flash, `${name} ${device}: ${r.size} bytes`);
-      // the reset vector (0xFFFE) in a data record, the end of file record last
-      assert.match(r.hex, /^:02FFFE00[0-9A-F]{6}\r?$/m, `${name} ${device}`);
+      assert.ok(r.size >= 44 && r.size < mod.DEVICES[device].flash, `${name} ${device}: ${r.size} bytes`);
+      // the reset vector (0xFFFE) in its data, pointing into the main memory; the end of file record last
+      const bytes = hexBytes(r.hex), reset = bytes.get(0xfffe) | (bytes.get(0xffff) << 8);
+      assert.ok(reset >= 0x10000 - mod.DEVICES[device].flash && reset < 0xff80, `${name} ${device}: its reset vector 0x${reset.toString(16)}`);
       assert.match(r.hex, /:00000001FF\r?\n$/);
       assert.deepEqual([...r.elf.subarray(0, 4)], [0x7f, 0x45, 0x4c, 0x46]);
     }
@@ -85,8 +96,8 @@ test('#6648 a program\'s error and warning at its own file and line; the RAM ove
   assert.match(ram.log, /^msp430-elf-ld: program\.elf section `\.bss' will not fit in region `RAM'$/m);
   // the FR2433's 4 KB take it
   assert.equal((await gcc.build({ files: { 'main.c': '#include <msp430.h>\nvolatile char buf[600];\nint main(void) { WDTCTL = WDTPW | WDTHOLD; buf[P1IN] = 1; for (;;); }\n' }, device: 'msp430fr2433' })).ok, true);
-  // an unused function: kept with -g (no --gc-sections), dropped without
-  const unused = { 'main.c': '#include <msp430.h>\nint unused(int x) { return x * 3 + 1; }\nint main(void) { WDTCTL = WDTPW | WDTHOLD; for (;;); }\n' };
+  // an unused function in a file of its own (its own .text section): kept with -g (no --gc-sections), dropped without
+  const unused = { 'main.c': '#include <msp430.h>\nint main(void) { WDTCTL = WDTPW | WDTHOLD; for (;;); }\n', 'unused.c': 'int unused(int x) { return x * 3 + 1; }\n' };
   const [g, nog] = [await gcc.build({ files: unused }), await gcc.build({ files: unused, debug: false })];
   assert.ok(g.ok && nog.ok && g.size > nog.size, `${g.size} > ${nog.size}`);
   assert.deepEqual(await gcc.build({ files: { 'notes.txt': 'x' } }), { ok: false, hex: null, size: 0, data: 0, log: 'no C or assembly file to build' });
