@@ -219,7 +219,7 @@ const PRIMER25K_BOARD = {
   jtagChain: [{ name: 'gw5a-25a', role: 'fpga' }],
   programmer: {
     preferred: 'openFPGALoader',
-    tools: { openFPGALoader: { board: 'tangprimer25k', onboard: true, verified: false, usb: 'BL616', note: 'The Dock\'s BL616 (JTAG): openFPGALoader -b tangprimer25k <top>.fs loads the .fs into the FPGA\'s SRAM, until the board is powered off.' } },
+    tools: { openFPGALoader: { board: 'tangprimer25k', onboard: true, verified: false, usb: 'BL616', webusb: 'ft2232', note: 'The Dock\'s BL616 (JTAG): openFPGALoader -b tangprimer25k <top>.fs loads the .fs into the FPGA\'s SRAM, until the board is powered off.' } },
   },
   source: PRIMER25K_SOURCE, sourceUrl: PRIMER25K_URL,
 };

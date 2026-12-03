@@ -2,13 +2,14 @@
 // the MPSSE's commands, a TAP, an Artix-7 and a GW1NR-9C): the chain scanned; the Basys 3's and the Nexys A7's Artix-7
 // configured with a .bit (the bytes it took the file's from the sync word, DONE); the Tang Nano 9K's GW1NR-9C's SRAM erased and
 // loaded with a .fs (its bytes, DONE, the order of the instructions); the cable's pins; the errors (another device, a refused
-// bitstream, no MPSSE, the board in use, an SRAM never erased); the log, with no warning.
+// bitstream, no MPSSE, the board in use, an SRAM never erased); the log, with no warning. #7043: the Tang Primer 25K's GW5A-25A
+// loaded as openFPGALoader 1.2.0 loads it (RELOAD, 0x3F after a failed boot, the erase twice, the checksum after the data).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FtdiJtag, scanFtdi, programFtdiXilinx, programGowinSram, CABLES, GOWIN, GOWIN_STATUS } from '../core/ftdi-jtag.js';
-import { gowinFsInfo } from '../core/open-bitstream.js';
+import { gowinFsInfo, gowinFsChecksum } from '../core/open-bitstream.js';
 import { ftdiJtagBoard, xc7Bitstream } from './fixtures/ftdi-jtag-sim.js';
-import { gowinFs } from './fixtures/open-bitstreams.js';
+import { gowinFs, gowinFsConf } from './fixtures/open-bitstreams.js';
 
 let t = 0;
 const opts = extra => ({ now: () => (t += 1), ...extra });
@@ -133,4 +134,46 @@ test('64-byte packets (a full-speed BL702): the same reads', async () => {
   const fs = gowinFsInfo(gowinFs({ frames: 40 }));
   await programGowinSram(usb, fs.bytes, opts({ idcode: fs.idcode }));
   assert.deepEqual(st.dev.config, fs.bytes);
+});
+
+// #7043 the Tang Primer 25K's GW5A-25A, loaded as openFPGALoader 1.2.0 loads it (src/gowin.cpp): its instructions in their order
+const GW5A_OPS = [GOWIN.RELOAD, ...Array(2).fill([GOWIN.CONFIG_ENABLE, GOWIN.ERASE_SRAM, GOWIN.XFER_DONE, GOWIN.CONFIG_DISABLE]).flat(),
+  GOWIN.CONFIG_ENABLE, GOWIN.INIT_ADDR, GOWIN.XFER_WRITE, GOWIN.CHECKSUM, GOWIN.CHECKSUM_END, GOWIN.CONFIG_DISABLE];
+test('a GW5A-25A\'s SRAM loaded as openFPGALoader does: RELOAD, erased twice (DONE low the second time), written, its checksum after the data; DONE', async () => {
+  const { text } = gowinFsConf(), fs = gowinFsInfo(text), checksum = gowinFsChecksum(text);
+  const { usb, st } = ftdiJtagBoard({ device: 'gw5a-25a', deviceOptions: { checksum } }), l = logOf();
+  assert.equal(st.dev.done, true);   // (booted from its flash)
+  const r = await programGowinSram(usb, fs.bytes, opts({ idcode: fs.idcode, checksum, log: l.log }));
+  assert.deepEqual([r.fpga, r.status & GOWIN_STATUS.DONE], ['gw5a-25a', GOWIN_STATUS.DONE]);
+  assert.deepEqual(st.dev.config, fs.bytes);
+  assert.deepEqual([st.dev.done, st.dev.got, st.dev.errors], [true, checksum, []]);
+  assert.deepEqual(st.dev.ops, GW5A_OPS);
+  noWarnings(l.lines);
+  assert.deepEqual(l.lines.slice(0, 4), ['Programmer: the board\'s USB-JTAG (an FT2232H, or its BL702), from the browser (WebUSB)', 'JTAG chain: GW5A-25A', 'Erasing the SRAM', `XFER_WRITE: ${fs.bytes.length} bytes`]);
+  assert.match(l.lines[4], new RegExp(`^  bitstream: ${fs.bytes.length * 8} bits in [\\d.]+ s, its checksum 0x${checksum.toString(16).padStart(4, '0')}$`));
+  assert.match(l.lines.at(-1), /^DONE: the FPGA is configured in [\d.]+ s$/);
+});
+
+test('a GW5A-25A whose boot failed: openFPGALoader\'s 0x3F in the configuration mode first; a wrong checksum, another device\'s .fs, no checksum refused', async () => {
+  const { text } = gowinFsConf(), fs = gowinFsInfo(text), checksum = gowinFsChecksum(text);
+  const b = ftdiJtagBoard({ device: 'gw5a-25a', deviceOptions: { checksum, booted: 'failed' } });
+  assert.equal(b.st.dev.status() & 0x18, 0x18);
+  await programGowinSram(b.usb, fs.bytes, opts({ idcode: fs.idcode, checksum }));
+  assert.deepEqual(b.st.dev.ops, [GOWIN.RELOAD, GOWIN.CONFIG_ENABLE, GOWIN.RECOVER, GOWIN.CONFIG_DISABLE, GOWIN.IDCODE, ...GW5A_OPS.slice(1)]);
+  assert.deepEqual([b.st.dev.done, b.st.dev.bootFailed, b.st.dev.errors], [true, false, []]);
+  // (not booted at all: DONE low from the start, still erased twice)
+  const n = ftdiJtagBoard({ device: 'gw5a-25a', deviceOptions: { checksum, booted: 'none' } });
+  await programGowinSram(n.usb, fs.bytes, opts({ idcode: fs.idcode, checksum }));
+  assert.deepEqual([n.st.dev.ops, n.st.dev.done], [GW5A_OPS, true]);
+  const w = ftdiJtagBoard({ device: 'gw5a-25a', deviceOptions: { checksum: checksum ^ 1 } });
+  await assert.rejects(programGowinSram(w.usb, fs.bytes, opts({ idcode: fs.idcode, checksum })), /^Error: FTDI USB: the FPGA found a CRC error in the bitstream \(a corrupt file\?\)$/);
+  assert.equal(w.st.dev.done, false);
+  const other = gowinFsInfo(gowinFs({ idcode: 0x0000081b }));
+  await assert.rejects(programGowinSram(ftdiJtagBoard({ device: 'gw5a-25a' }).usb, other.bytes, opts({ idcode: other.idcode, checksum: 0 })),
+    /^Error: FTDI USB: the board's FPGA has the IDCODE 0x0001281b, the bitstream is for 0x0000081b$/);
+  await assert.rejects(programGowinSram(ftdiJtagBoard({ device: 'gw5a-25a' }).usb, other.bytes, opts({ checksum: 0 })), /^Error: FTDI USB: the FPGA refused the bitstream: its IDCODE is another device's$/);
+  await assert.rejects(programGowinSram(ftdiJtagBoard({ device: 'gw5a-25a' }).usb, fs.bytes, opts({ idcode: fs.idcode })), /^Error: FTDI USB: no checksum of the \.fs to send the GW5A$/);
+  // (an SRAM never erased; the configuration mode never left)
+  await assert.rejects(programGowinSram(ftdiJtagBoard({ device: 'gw5a-25a', deviceOptions: { eraseClocks: 1e9 } }).usb, fs.bytes, opts({ checksum, maxPolls: 3 })),
+    /^Error: FTDI USB: the SRAM was not erased \(status 0x0000[0-9a-f]{4}\)$/);
 });

@@ -3,7 +3,7 @@
 //   ADBUS0 TCK, ADBUS1 TDI, ADBUS2 TDO (in), ADBUS3 TMS; the cable's other pins as openFPGALoader sets them (CABLES).
 // FtdiJtag is a JTAG port with the methods of the Adept's (core/adept.js Djtg), so the Adept's Chain and JtagSeq drive it:
 // an Artix-7 configured as a Spartan-3E is (configureXilinx, UG470), a Gowin GW1N as Gowin's JTAG configuration says
-// (programGowinSram: its SRAM erased, then written; UG290's instructions).
+// (programGowinSram: its SRAM erased, then written; UG290's instructions), a GW5A as openFPGALoader 1.2.0 loads it (#7043).
 //
 // MPSSE commands (FTDI AN_108), LSB first, TDI / TMS out on TCK's falling edge, TDO read on its rising one:
 //   0x19 / 0x39 bytes out / in and out, 0x1B / 0x3B bits, 0x4B / 0x6B TMS bits (TDI held at bit 7), 0x8E / 0x8F clocks with
@@ -150,15 +150,20 @@ export async function programMachxoSram(usb, bit, { cable = 'ft2232', ...opts } 
 }
 
 // The Gowin GW1N's JTAG configuration (Gowin's UG290): its instructions (8-bit IR) and its status register's bits
-export const GOWIN = { NOOP: 0x02, ERASE_SRAM: 0x05, XFER_DONE: 0x09, IDCODE: 0x11, INIT_ADDR: 0x12, CONFIG_ENABLE: 0x15, XFER_WRITE: 0x17, CONFIG_DISABLE: 0x3a, STATUS: 0x41 };
-export const GOWIN_STATUS = { CRC_ERROR: 1 << 0, BAD_COMMAND: 1 << 1, ID_VERIFY_FAILED: 1 << 2, TIMEOUT: 1 << 3, MEMORY_ERASE: 1 << 5, EDIT_MODE: 1 << 7, DONE: 1 << 13 };
+export const GOWIN = { NOOP: 0x02, ERASE_SRAM: 0x05, XFER_DONE: 0x09, IDCODE: 0x11, INIT_ADDR: 0x12, CONFIG_ENABLE: 0x15, XFER_WRITE: 0x17, CONFIG_DISABLE: 0x3a, STATUS: 0x41,
+  // the GW5A's, as openFPGALoader 1.2.0 sends them (src/gowin.cpp): RELOAD; its "extra cmd 0x3F" before an erase when the
+  // status says the boot failed; the checksum's (0x0A, then its 32 bits) and the command after it (0x08), not documented
+  RELOAD: 0x3c, RECOVER: 0x3f, CHECKSUM: 0x0a, CHECKSUM_END: 0x08 };
+export const GOWIN_STATUS = { CRC_ERROR: 1 << 0, BAD_COMMAND: 1 << 1, ID_VERIFY_FAILED: 1 << 2, TIMEOUT: 1 << 3, AUTO_BOOT_2ND_FAIL: 1 << 4, MEMORY_ERASE: 1 << 5, EDIT_MODE: 1 << 7, DONE: 1 << 13 };
+/** The Arora V's IDCODEs (openFPGALoader's is_gw5a): GW5A-25, GW5AT-15, GW5AT-60, GW5AT-138, GW5AST-138. */
+const GW5A_IDCODES = new Set([0x0001281b, 0x0001681b, 0x0001481b, 0x0001181b, 0x0001081b]);
 
 /**
  * A Gowin GW1N's SRAM loaded with a .fs's bytes (core/open-bitstream.js gowinFsInfo) through the board's USB-JTAG (the Tang
  * Nano 9K's BL702): the configuration mode entered, the SRAM erased (its status's MEMORY_ERASE waited for), then the bytes
  * written (XFER_WRITE, each byte its most significant bit first, as the .fs lists them), the mode left; DONE read in the status.
  */
-export async function programGowinSram(usb, bytes, { cable = 'ft2232', idcode = null, log = () => {}, maxPolls = 2000, now = () => performance.now() } = {}) {
+export async function programGowinSram(usb, bytes, { cable = 'ft2232', idcode = null, checksum = null, log = () => {}, maxPolls = 2000, now = () => performance.now() } = {}) {
   if (!bytes?.length) fail('no .fs to load');
   const port = await new FtdiJtag(usb, cable).open();
   const start = now();
@@ -174,6 +179,7 @@ export async function programGowinSram(usb, bytes, { cable = 'ft2232', idcode = 
     // an instruction, then a few clocks in Run-Test/Idle for it to run
     const instr = (s, i) => { s.ir(fpga, i); s.rti(6); };
     const status = async () => { const s = seq(); instr(s, GOWIN.STATUS); const c = s.dr(fpga, 0, 32, true); await s.run(); return c.num >>> 0; };
+    if (GW5A_IDCODES.has(fpga.idcode >>> 0)) return await loadGw5a({ fpga, seq, instr, status, bytes, checksum, log, maxPolls, now, start });
     log('Erasing the SRAM');
     let s = seq();
     instr(s, GOWIN.CONFIG_ENABLE); instr(s, GOWIN.ERASE_SRAM); instr(s, GOWIN.NOOP);
@@ -200,4 +206,65 @@ export async function programGowinSram(usb, bytes, { cable = 'ft2232', idcode = 
     log(`DONE: the FPGA is configured in ${secs(now() - start)}`);
     return { fpga: fpga.name, status: st };
   } finally { await port.close(); }
+}
+
+// a status bit polled until it is as wanted, with clocks in Run-Test/Idle between the reads
+async function pollStatus(status, seq, mask, want, what, maxPolls) {
+  let polls = 0, st;
+  while (((st = await status()) & mask) !== want) {
+    if (++polls > maxPolls) fail(`${what} (status 0x${st.toString(16).padStart(8, '0')})`);
+    const s = seq(); s.rti(1000); await s.run();
+  }
+  return st;
+}
+
+/**
+ * A GW5A's SRAM loaded as openFPGALoader 1.2.0 loads it (src/gowin.cpp programSRAM, eraseSRAM, writeSRAM): RELOAD and a million
+ * clocks; if the status says the boot timed out, failed or had a bad command, CONFIG_ENABLE, 0x3F, CONFIG_DISABLE, NOOP, IDCODE,
+ * NOOP and 1000 clocks; then the erase (the configuration mode entered and waited for, ERASE_SRAM until MEMORY_ERASE, XFER_DONE,
+ * the mode left and waited for) done again until, from its second time on, DONE is low; then the write: CONFIG_ENABLE, INIT_ADDR,
+ * XFER_WRITE and the bytes, the checksum (0x0A and its 32 bits, core/open-bitstream.js gowinFsChecksum), 0x08, CONFIG_DISABLE,
+ * NOOP; DONE read in the status.
+ */
+async function loadGw5a({ fpga, seq, instr, status, bytes, checksum, log, maxPolls, now, start }) {
+  if (checksum == null) fail('no checksum of the .fs to send the GW5A');
+  let s = seq();
+  instr(s, GOWIN.RELOAD); instr(s, GOWIN.NOOP);
+  s.rti(1000000);
+  await s.run();
+  let st = await status();
+  if (st & (GOWIN_STATUS.TIMEOUT | GOWIN_STATUS.AUTO_BOOT_2ND_FAIL | GOWIN_STATUS.BAD_COMMAND)) {
+    s = seq();
+    for (const i of [GOWIN.CONFIG_ENABLE, GOWIN.RECOVER, GOWIN.CONFIG_DISABLE, GOWIN.NOOP, GOWIN.IDCODE, GOWIN.NOOP]) instr(s, i);
+    s.rti(1000);
+    await s.run();
+  }
+  log('Erasing the SRAM');
+  for (let pass = 0; ; pass++) {
+    if (pass > 8) fail(`DONE stayed high after erasing the SRAM ${pass} times (status 0x${st.toString(16).padStart(8, '0')})`);
+    s = seq(); instr(s, GOWIN.CONFIG_ENABLE); await s.run();
+    await pollStatus(status, seq, GOWIN_STATUS.EDIT_MODE, GOWIN_STATUS.EDIT_MODE, 'the FPGA did not enter its configuration mode', maxPolls);
+    s = seq(); instr(s, GOWIN.ERASE_SRAM); instr(s, GOWIN.NOOP); await s.run();
+    await pollStatus(status, seq, GOWIN_STATUS.MEMORY_ERASE, GOWIN_STATUS.MEMORY_ERASE, 'the SRAM was not erased', maxPolls);
+    s = seq(); instr(s, GOWIN.XFER_DONE); instr(s, GOWIN.NOOP); instr(s, GOWIN.CONFIG_DISABLE); instr(s, GOWIN.NOOP); await s.run();
+    await pollStatus(status, seq, GOWIN_STATUS.EDIT_MODE, 0, 'the FPGA did not leave its configuration mode', maxPolls);
+    st = await status();
+    if (pass >= 1 && !(st & GOWIN_STATUS.DONE)) break;
+  }
+  log(`XFER_WRITE: ${bytes.length} bytes`);
+  const t = now();
+  s = seq();
+  instr(s, GOWIN.CONFIG_ENABLE); instr(s, GOWIN.INIT_ADDR); instr(s, GOWIN.XFER_WRITE);
+  s.dr(fpga, byterev(bytes), bytes.length * 8);
+  instr(s, GOWIN.CHECKSUM);
+  s.dr(fpga, checksum & 0xffff, 32);
+  instr(s, GOWIN.CHECKSUM_END); instr(s, GOWIN.CONFIG_DISABLE); instr(s, GOWIN.NOOP);
+  await s.run();
+  log(`  bitstream: ${bytes.length * 8} bits in ${secs(now() - t)}, its checksum 0x${(checksum & 0xffff).toString(16).padStart(4, '0')}`);
+  st = await status();
+  if (st & GOWIN_STATUS.ID_VERIFY_FAILED) fail('the FPGA refused the bitstream: its IDCODE is another device\'s');
+  if (st & GOWIN_STATUS.CRC_ERROR) fail('the FPGA found a CRC error in the bitstream (a corrupt file?)');
+  if (!(st & GOWIN_STATUS.DONE)) fail(`DONE did not go high (status 0x${st.toString(16).padStart(8, '0')}): the bitstream was not accepted`);
+  log(`DONE: the FPGA is configured in ${secs(now() - start)}`);
+  return { fpga: fpga.name, status: st };
 }

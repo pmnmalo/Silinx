@@ -71,6 +71,55 @@ export function gowinFsInfo(text) {
   return { bytes, idcode: v >= 0 && v + 8 <= bytes.length ? word(bytes, v + 4) : null, frames: lines.length };
 }
 
+// openFPGALoader's FsParser (1.2.0): how many configuration lines its checksum reads by the .fs's IDCODE (TN653's counts; the
+// GW5A's every one, up to the header's length), and the bits each line starts with that it skips (the GW1N-9's addresses)
+const FS_LINES = [[[0x0900281b, 0x0900381b, 0x0100681b], 274, 0], [[0x0100181b, 0x0120681b, 0x0300081b, 0x0300181b, 0x0100981b, 0x0100381b, 0x1100381b], 494, 0],
+  [[0x0100481b, 0x1100481b, 0x0100581b, 0x1100581b], 712, 4], [[0x0000081b], 1342, 0], [[0x0000281b], 2038, 0], [[0x0001281b, 0x0001681b, 0x0001481b, 0x0001081b], 65535, 0]];
+
+/**
+ * A Gowin .fs's configuration checksum as openFPGALoader computes it (FsParser::parse, 1.2.0) and sends it after the SRAM's
+ * data on the GW5A (#7043): the header read up to its 0x3B line (its configuration's length, its CRC on or off), then that many
+ * lines (fewer by the IDCODE's count), each without its last 48 bits (and its 16 CRC bits), a compressed line expanded (the
+ * 0x51 line's keys for 8, 4 and 2 zero bytes), the first bits of a GW1N-9's skipped; the sum of their bits' 16-bit words, in 16 bits.
+ */
+export function gowinFsChecksum(text) {
+  const s = typeof text === 'string' ? text : new TextDecoder().decode(text);
+  const lines = [];
+  for (const raw of s.split('\n')) {
+    const l = raw.replace(/\r$/, '');
+    if (!l) break;
+    if (!l.startsWith('/')) lines.push(l);
+  }
+  let end = -1, idcode = 0, compressed = false, keys = [0, 0, 0], crc = false, length = 0;
+  for (let k = 0; k < lines.length && end < 0; k++) {
+    const l = lines[k], key = parseInt(l.slice(0, 8), 2) & 0x7f, val = l.length <= 64 ? BigInt(`0b${l}`) : 0n;
+    if (key === 0x06 && l.length === 64) idcode = Number(val & 0xffffffffn);
+    else if (key === 0x10 && l.length === 64) compressed = !!((val >> 13n) & 1n);
+    else if (key === 0x51 && l.length === 64) keys = [16n, 8n, 0n].map(sh => Number((val >> sh) & 0xffn));
+    else if (key === 0x3b && l.length === 32) { crc = !!((val >> 23n) & 1n); length = Number(val & 0xffffn); end = k; }
+  }
+  if (end < 0) throw new Error('not a Gowin .fs openFPGALoader reads (no 0x3B line: its configuration\'s length)');
+  const [, count = 0, pad0 = 0] = FS_LINES.find(([ids]) => ids.includes(idcode)) || [];
+  const pad = pad0 && compressed ? pad0 + 40 : pad0, drop = 48 + (crc ? 16 : 0);
+  let bits = '';
+  for (const line of lines.slice(end + 1, end + 1 + Math.min(count, length))) {
+    let l = line.slice(0, line.length - drop);
+    if (compressed) {
+      let x = '';
+      for (let i = 0; i < l.length; i += 8) {
+        const c = parseInt(l.slice(i, i + 8), 2);
+        x += c === keys[0] ? '0'.repeat(64) : c === keys[1] ? '0'.repeat(32) : c === keys[2] ? '0'.repeat(16) : l.slice(i, i + 8);
+      }
+      l = x;
+    }
+    bits += l.slice(pad);
+  }
+  if (bits.length % 16) throw new Error('not a Gowin .fs openFPGALoader reads (its configuration not of 16-bit words)');
+  let sum = 0;
+  for (let i = 0; i < bits.length; i += 16) sum = (sum + parseInt(bits.slice(i, i + 16), 2)) & 0xffff;
+  return sum;
+}
+
 /** The open families' bitstreams, by family: Lattice's .bit (ecppack's: the ECP5's, the MachXO2's and MachXO3's, #6200; its
  *  part named in it) or the Gowin's .fs, and their parts' IDCODEs. */
 export const OPEN_BITSTREAMS = {
