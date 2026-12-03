@@ -2,7 +2,7 @@
 // interfaces, clocks, switches, buttons, LEDs, displays and connectors, their pins and the UCF they come from.
 import { FAMILY } from './boards-family.js';
 import { ULX3S_BOARDS, ORANGECRAB_BOARDS, COLORLIGHT_I5_BOARDS } from './boards-ulx3s.js';
-import { TANGNANO9K_BOARDS, TANGNANO20K_BOARDS, TANGPRIMER20K_BOARDS, TANGPRIMER25K_BOARDS, TANGNANO4K_BOARDS } from './boards-tangnano9k.js';
+import { TANGNANO9K_BOARDS, TANGNANO20K_BOARDS, TANGPRIMER20K_BOARDS, TANGPRIMER25K_BOARDS, TANGNANO4K_BOARDS, TANGNANO1K_BOARDS } from './boards-tangnano9k.js';
 import { GATEMATE_BOARDS } from './boards-gatemate.js';
 import { MACHXO_BOARDS } from './boards-machxo.js';
 import { VIVADO_BOARDS } from './boards-vivado.js';
@@ -980,6 +980,8 @@ export const BOARDS = [
   ...TANGPRIMER25K_BOARDS,
   // (#6961) and the Tang Nano 4K, a GW1NSR-4C (boards-tangnano9k.js)
   ...TANGNANO4K_BOARDS,
+  // (#6984) and the Tang Nano 1K, a GW1NZ-1 (boards-tangnano9k.js)
+  ...TANGNANO1K_BOARDS,
   // (#2431) the GateMate's board: Cologne Chip's evaluation board (boards-gatemate.js)
   ...GATEMATE_BOARDS,
   // (#5376) the Intel FPGAs' boards: Terasic's DE boards, experimental families (boards-intel.js)

@@ -41,7 +41,7 @@ uiTest('#6641 New Project: the Tang Nano 20K in the board list, its device the G
   await page.dialogButton('Next >');
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .new-project-page'), [], { what: 'Create New Project' });
   const listed = await page.eval((sel) => [...eval(sel).options].map((o) => [o.value, o.textContent]).filter(([v]) => /^tangnano/.test(v)), boardSelect);
-  assert.deepEqual(listed, [['tangnano9k', 'Sipeed Tang Nano 9K'], ['tangnano9k-vga', 'Sipeed Tang Nano 9K + VGA'], ['tangnano20k', 'Sipeed Tang Nano 20K'], ['tangnano4k', 'Sipeed Tang Nano 4K'], ['tangnano4k-vga', 'Sipeed Tang Nano 4K + VGA']]);
+  assert.deepEqual(listed, [['tangnano9k', 'Sipeed Tang Nano 9K'], ['tangnano9k-vga', 'Sipeed Tang Nano 9K + VGA'], ['tangnano20k', 'Sipeed Tang Nano 20K'], ['tangnano4k', 'Sipeed Tang Nano 4K'], ['tangnano4k-vga', 'Sipeed Tang Nano 4K + VGA'], ['tangnano1k', 'Sipeed Tang Nano 1K'], ['tangnano1k-vga', 'Sipeed Tang Nano 1K + VGA']]);
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Tn20New');
   await page.eval((sel) => { const s = eval(sel); s.value = 'tangnano20k'; s.dispatchEvent(new Event('change', { bubbles: true })); }, boardSelect);
   await page.dialogButton('Next >');

@@ -317,3 +317,66 @@ export const TANGNANO4K_BOARDS = [
     ],
   },
 ];
+
+// (#6984) Sipeed's Tang Nano 1K (GW1NZ-LV1QN48C6/I5, both banks at 3.3 V). Its pins from Sipeed's schematic (Tang_Nano_6100-SCH:
+// its headers P4 and P5, 1 x 20 each, pin 1 at the LCD connector's end), its pinout diagram (its wiki's 1k-pin.png) and constraint
+// files (sipeed/TangNano-1K-examples led_prj.cst, Apicula's tangnano1k.cst: the 27 MHz clock 47, the RGB LED's R, G, B on 9, 11,
+// 10, active low, the keys KEY_A 13 and KEY_B 44, pulled up). The board's own resources: the 27 MHz clock, the keys (active low).
+// No UART: the BL702 is its JTAG, three of its GPIO on P5 (BL_IO23, 26, 27: drawn, not the FPGA's). Its headers hold 23 of the
+// FPGA's pins that are no clock, key or LED (READY and DONE among them: its pack writes them as GPIO, as the Tang Primer 25K's),
+// and the examples need 26: their display's anodes AN0..AN2 on the RGB LED's lines (active low, as the LEDs: R, G and B light with
+// their digits), AN3, the segments, DP, BTN2 and BTN3 on P4, their LEDs and four switches on P5, BTN0 and BTN1 the keys (active
+// low: BTN2 and BTN3 on P4 to GND, pulled up; BTN3 on P4_13, P4_2 a clock's pin that nextpnr routes an input from by its dedicated
+// wires, CG there). Not isqrt nor micro80 (8 switches), nor stopwatch (1262 LUTs), nor uart (no UART); vga's VGA on P4's pins
+// (tangnano1k-vga, no LEDs: BTN2 and BTN3 on P5). None verified on a board. Its .fs from gowin_pack (Silinx's port, Apicula's
+// GW1NZ-1).
+/** Its headers, pin 1 (at the LCD connector's end) first, as its schematic numbers them: P4 along the edge of KEY_A, P5 along
+ *  KEY_B's; their power pins by their names, the BL702's by theirs. */
+export const TANG1K_P4 = ['28', '27', '15', '16', '17', '18', '22', '23', '24', '10', '9', '11', '46', '45', '47', 'GND', 'GND', '5V', '5V', '13'];
+export const TANG1K_P5 = ['31', '30', '29', '19', '20', '34', '35', '42', '39', '38', '41', '40', 'BL_IO23', 'BL_IO26', 'BL_IO27', '3V3', '3V3', 'GND', 'GND', '44'];
+const P4 = n => TANG1K_P4[n - 1], P5 = n => TANG1K_P5[n - 1];
+const header1k = (what, where, dir = 'out') => ({ dir, iostandard: 'LVCMOS33', verified: false, label: `${what} on ${where} (a breadboard)` });
+const NANO1K_OWN = [
+  { name: 'clk', label: '27 MHz oscillator', pins: ['47'], dir: 'in', iostandard: 'LVCMOS33', group: 'Clock', extra: { period: '37.037 ns' } },
+];
+const NANO1K_SW = { ...header1k('Switches SW0..SW3', 'P5', 'in'), name: 'sw', pins: [9, 10, 11, 12].map(P5), group: 'Switches' };
+// KEY_A and KEY_B the first two (Sipeed's led_prj.cst: PULL_MODE=UP), BTN2 and BTN3 on a header
+const btn1k = (where, pins) => ({ ...header1k('Push buttons BTN0, BTN1 (KEY_A, KEY_B), BTN2, BTN3 (active low)', `${where} (to GND)`, 'in'), name: 'btn', pins: ['13', '44', ...pins], pull: 'up', group: 'Buttons', extra: { activeLow: true } });
+const NANO1K_BOARD = {
+  vendor: 'Sipeed', device: { family: 'gowin', part: 'gw1nz-1', package: 'qn48', speed: '-6' },
+  flash: { type: 'internal', sizeMbit: null, xcf: false, verified: false, note: 'Its FPGA\'s own flash; not written from Silinx yet: openFPGALoader -b tangnano1k -f <top>.fs writes the .fs into it.' },
+  jtagChain: [{ name: 'gw1nz-1', role: 'fpga' }],
+  programmer: {
+    preferred: 'openFPGALoader',
+    tools: { openFPGALoader: { board: 'tangnano1k', onboard: true, verified: false, usb: 'BL702', note: 'The on-board BL702 (JTAG): openFPGALoader -b tangnano1k <top>.fs loads the .fs into the FPGA\'s SRAM, until the board is powered off.' } },
+  },
+  source: 'Sipeed\'s Tang Nano 1K schematic (its headers P4 and P5), its pinout diagram and constraint files (TangNano-1K-examples, Apicula\'s tangnano1k.cst)',
+  sourceUrl: 'https://github.com/sipeed/TangNano-1K-examples',
+};
+
+export const TANGNANO1K_BOARDS = [
+  {
+    id: 'tangnano1k', name: 'Sipeed Tang Nano 1K', ...NANO1K_BOARD,
+    resources: [
+      ...NANO1K_OWN,
+      { ...header1k('LEDs LD0..LD7 (active high)', 'P5'), name: 'led', pins: [1, 2, 3, 4, 5, 6, 7, 8].map(P5), group: 'LEDs', extra: { activeHigh: true } },
+      NANO1K_SW, btn1k('P4', [P4(1), P4(13)]),
+      { ...header1k('7-segment cathodes CA..CG (active low)', 'P4'), name: 'seg', pins: [4, 5, 6, 7, 8, 9, 2].map(P4), group: '7-segment', extra: { activeLow: true } },
+      { ...header1k('7-segment decimal point (active low)', 'P4'), name: 'dp', pins: [P4(14)], group: '7-segment', extra: { activeLow: true } },
+      { name: 'an', label: '7-segment anodes AN0..AN3 (active low; AN0..AN2 the RGB LED\'s R, G, B lines, which light with their digits; AN3 on P4, a breadboard)', pins: ['9', '11', '10', P4(3)], dir: 'out', iostandard: 'LVCMOS33', verified: false, group: '7-segment', extra: { activeLow: true } },
+    ],
+  },
+  {
+    // the Tang Nano 1K with a VGA connector on P4 (3/3/2 bits of colour through resistors): the display's and BTN2's, BTN3's pins;
+    // BTN2 and BTN3 on P5's first two, the LEDs' (no LEDs)
+    id: 'tangnano1k-vga', name: 'Sipeed Tang Nano 1K + VGA', ...NANO1K_BOARD,
+    resources: [
+      ...NANO1K_OWN, NANO1K_SW, btn1k('P5', [P5(1), P5(2)]),
+      { ...header1k('VGA red R0..R2', 'P4'), name: 'vga_red', pins: [1, 2, 3].map(P4), group: 'VGA' },
+      { ...header1k('VGA green G0..G2', 'P4'), name: 'vga_green', pins: [4, 5, 6].map(P4), group: 'VGA' },
+      { ...header1k('VGA blue B0..B1', 'P4'), name: 'vga_blue', pins: [7, 8].map(P4), group: 'VGA' },
+      { ...header1k('VGA HSYNC', 'P4'), name: 'vga_hsync', pins: [P4(9)], group: 'VGA' },
+      { ...header1k('VGA VSYNC', 'P4'), name: 'vga_vsync', pins: [P4(13)], group: 'VGA' },
+    ],
+  },
+];

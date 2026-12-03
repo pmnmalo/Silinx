@@ -106,6 +106,9 @@ const ABOUT = {
   // (#6961)
   'fpga-tangnano4k': "Its P7's and P6's pins (P7_1…P7_22, P6_1…P6_22, each its FPGA's pin at its bank's voltage: 1.8 V, 2.5 V or 3.3 V; P7_5 its LED's; P6_22 and P7_22 its KEY2's and KEY1's): its 5V, 3V3 and GND power the breadboard, its 1V8 and 2V5 drawn, not pins; its other pins are its design's, in a System (alone, they drive nothing).",
   'fpga-tangnano4k-vga': "Its VGA board over P7_1…P7_10 (its 3/3/2 bits of colour and its syncs); its other P7 and P6 pins (each its FPGA's pin) are its design's: its 5V, 3V3 and GND power the breadboard, in a System (alone, they drive nothing).",
+  // (#6984)
+  'fpga-tangnano1k': "Its P5's and P4's pins (P5_1…P5_20, P4_1…P4_20, each its FPGA's pin at 3.3 V; P4_10…P4_12 its RGB LED's B, R and G; P4_15 its 27 MHz clock's; P4_20 and P5_20 its KEY_A's and KEY_B's): its 5V, 3V3 and GND power the breadboard, its BL702's BL_IO23, BL_IO26 and BL_IO27 drawn, not pins; its other pins are its design's, in a System (alone, they drive nothing).",
+  'fpga-tangnano1k-vga': "Its VGA board over P4_1…P4_9 and P4_13 (its 3/3/2 bits of colour and its syncs); its other P5 and P4 pins (each its FPGA's pin) are its design's: its 5V, 3V3 and GND power the breadboard, in a System (alone, they drive nothing).",
   // (#6748: the GateMate Evaluation Board alone, its breadboard kit the emulator's)
   'fpga-gatemate-evb': "Its Pmods' pins (J17A_1…J17A_12, J17B_1…J17B_12, each its FPGA's GPIO of bank NB; its GPIO bank connectors, 1.27 mm apart, drawn, not pins): its 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
   // (#6750: the Arty S7's Pmods along its top edge, its shield headers drawn; the EDGE Spartan 6's J5 on its right edge)

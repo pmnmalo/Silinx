@@ -48,10 +48,12 @@ export const ECP5_TARGETS = [{ board: 'ulx3s' }, { board: 'orangecrab' }, { boar
 // The Tang Primer 20K (#6642, its GW2A-18C): every port on its Dock's Pmods; vga on the tangprimer20k-vga. The Tang Primer 25K
 // (#6642, its GW5A-25A): every port on its Dock's headers, vga on the tangprimer25k-vga; not micro80 (nextpnr's hold violations, #6847).
 // The Tang Nano 4K (#6961, its GW1NSR-4C): every port on its headers P6 and P7 and its keys, vga on the tangnano4k-vga; not isqrt
-// nor micro80 (8 switches: 4 on its headers), nor uart (no UART on the board)
+// nor micro80 (8 switches: 4 on its headers), nor uart (no UART on the board). The Tang Nano 1K (#6984, its GW1NZ-1): the same
+// ones but stopwatch (1262 LUTs of its 1152), on its headers P4 and P5 and its keys, the display's AN0..AN2 its RGB LED's lines; vga on the tangnano1k-vga
 export const GOWIN_TARGETS = [{ board: 'tangnano9k' }, { board: 'tangnano20k', examples: EXAMPLES.filter(n => n !== 'vga-fpga' && n !== 'micro80-fpga') }, { board: 'tangprimer20k' },
   { board: 'tangprimer25k', examples: EXAMPLES.filter(n => n !== 'micro80-fpga') },
-  { board: 'tangnano4k', examples: EXAMPLES.filter(n => !['isqrt-fpga', 'uart-fpga', 'micro80-fpga'].includes(n)) }];
+  { board: 'tangnano4k', examples: EXAMPLES.filter(n => !['isqrt-fpga', 'uart-fpga', 'micro80-fpga'].includes(n)) },
+  { board: 'tangnano1k', examples: EXAMPLES.filter(n => !['stopwatch-fpga', 'isqrt-fpga', 'uart-fpga', 'micro80-fpga'].includes(n)) }];
 // the GateMate's board (#2431): the examples on Cologne Chip's evaluation board (its CCGM1A1), the LEDs, switches and buttons on
 // its headers, the display on its Pmods; vga on the gatemate-evb-vga; to its .bit through nextpnr-himbaechel-gatemate and gmpack
 export const GATEMATE_TARGETS = [{ board: 'gatemate-evb' }];
@@ -83,7 +85,7 @@ export const INTEL_TARGETS = [{ board: 'de10-lite' }, { board: 'de0-cv' }, { boa
 // the ones the Silinx toolchain builds too (#5377): the Cyclone V's of Mistral's database, through nextpnr-mistral
 export const MISTRAL_TARGETS = [{ board: 'de0-cv' }, { board: 'de1-soc' }, { board: 'de10-nano' }];
 /** The board an example runs on for a target: vga on the iCEBreaker with its PmodVGA, on the ULX3S with its VGA. */
-const VGA_BOARDS = { icebreaker: 'icebreaker-vga', icestick: 'icestick-vga', ulx3s: 'ulx3s-vga', orangecrab: 'orangecrab-vga', tangnano9k: 'tangnano9k-vga', tangprimer20k: 'tangprimer20k-vga', tangprimer25k: 'tangprimer25k-vga', tangnano4k: 'tangnano4k-vga', 'gatemate-evb': 'gatemate-evb-vga', 'machxo3-sk': 'machxo3-sk-vga', 'step-mxo2': 'step-mxo2-vga' };
+const VGA_BOARDS = { icebreaker: 'icebreaker-vga', icestick: 'icestick-vga', ulx3s: 'ulx3s-vga', orangecrab: 'orangecrab-vga', tangnano9k: 'tangnano9k-vga', tangprimer20k: 'tangprimer20k-vga', tangprimer25k: 'tangprimer25k-vga', tangnano4k: 'tangnano4k-vga', tangnano1k: 'tangnano1k-vga', 'gatemate-evb': 'gatemate-evb-vga', 'machxo3-sk': 'machxo3-sk-vga', 'step-mxo2': 'step-mxo2-vga' };
 export const exampleBoard = (name, t) => (name === 'vga-fpga' && VGA_BOARDS[t.board] ? { ...t, board: VGA_BOARDS[t.board] } : t);
 // the simulated time an example's testbench may take (ps; 5 ms if not here): vga's looks at two whole frames
 const SIM_TIME = { 'vga-fpga': 30e9 };

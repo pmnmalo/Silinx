@@ -283,6 +283,8 @@ export function gowinPack(netlist, db, device = 'GW1N-9C', opts = {}) {
   place(ctx, [...bels(top, device), ...passLuts]);
   sliceFuses(ctx);
   dualmode();
+  // (the GW1NZ-1's: a bit of its last cell cleared, as gowin_pack does, its PLL's or not, #6984)
+  if (device === 'GW1NZ-1') setBits(ctx.tilemap.get(`${db.rows - 1},${db.cols - 1}`), [[23, 63]], 0);
   for (let r = 0; r < db.rows; r++) for (let c = 0; c < db.cols; c++) {
     const own = db.const.get(db.grid[r][c]);
     if (own) setBits(ctx.tilemap.get(`${r},${c}`), own);

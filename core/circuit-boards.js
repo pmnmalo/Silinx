@@ -10,7 +10,7 @@
 import { mcuBoard } from './system-doc.js';
 import { BOARDS, UPDUINO_J2, UPDUINO_J3 } from './boards.js';
 import { ORANGECRAB_J1, ORANGECRAB_J2, I5_HEADER_PADS } from './boards-ulx3s.js';
-import { TANG20K_J5, TANG20K_J6, TANG4K_P6, TANG4K_P7, tang4kStandard, PRIMER20K_PMODS, PRIMER20K_PMOD_COLS, PRIMER25K_PMODS, PRIMER25K_J3, PRIMER25K_PMOD_AT } from './boards-tangnano9k.js';
+import { TANG20K_J5, TANG20K_J6, TANG4K_P6, TANG4K_P7, tang4kStandard, TANG1K_P4, TANG1K_P5, PRIMER20K_PMODS, PRIMER20K_PMOD_COLS, PRIMER25K_PMODS, PRIMER25K_J3, PRIMER25K_PMOD_AT } from './boards-tangnano9k.js';
 import { PIM_PINS } from '../packages/silinx-pic24/src/explorer1632-pins.js';
 
 const pin = (n, name, dir, dx, dy, more = {}) => ({ n, name, dir, dx, dy, ...more });
@@ -69,6 +69,7 @@ export const BOARD_ART = {
   // (#6961: the Tang Nano 4K, 60 x 22.86 mm a 14.92 pixels; its pin 1 P7's 1, at its HDMI's end of the top edge (the USB-C on
   // the left); P6 8 pitches under P7)
   tangnano4k: { w: 895, h: 341, pitch: 37.9, pin1: [874, 17] },
+  tangnano1k: { w: 871, h: 318, pitch: 37.9, pin1: [853, 26] },   // (#6984: 58.4 x 21.3 mm, its headers 0.7 inch apart)
   'step-mxo2': { w: 1040, h: 360, pitch: 50.8, pin1: [38, 28] },
   'machxo3-sk': { w: 762, h: 762, pitch: 25.4, pin1: [600, 657] },
   ulx3s: { w: 940, h: 508, pitch: 25.4, pin1: [13, 62.8] },
@@ -368,8 +369,9 @@ const ICEBREAKER_PMOD1B = ['43', '38', '34', '31', '42', '36', '32', '28'];
 
 // those boards alone (their breadboard kits the emulator's): their headers' pins from the tables above, each its FPGA pin at 3.3 V or a supply (5V, 3V3, GND joined inside the board)
 const SUPPLY = { GND: ['gnd'], '3V3': ['vcc', 3.3], '3.3V': ['vcc', 3.3], '5V': ['vcc', 5] };
-// (a board's other supplies, the Tang Nano 4K's 1V8 and 2V5, #6961: drawn, not pins)
-const DRAWN = new Set(['1V8', '2V5']);
+// (a board's other supplies, the Tang Nano 4K's 1V8 and 2V5, #6961, and the Tang Nano 1K's BL702's GPIO, BL_IO23…, #6984:
+// drawn, not pins)
+const DRAWN = new Set(['1V8', '2V5', 'BL_IO23', 'BL_IO26', 'BL_IO27']);
 // (a pin's volts: its bank's, when the list gives it, #6961; else 3.3)
 function kitBoard(id, title, list) {
   const pins = list.map(([name, dx, dy, loc, volts], i) => {
@@ -471,6 +473,8 @@ const KIT_BOARDS = [
   // volts (1.8, 2.5 or 3.3); its 1V8 and 2V5 drawn, not pins)
   kitBoard('tangnano4k', 'Sipeed Tang Nano 4K', [[TANG4K_P7, 'P7', 0], [TANG4K_P6, 'P6', 8]].flatMap(([row, P, dy]) =>
     row.map((p, j) => [`${P}_${j + 1}`, -j || 0, dy, p, +tang4kStandard(p).slice(-2) / 10]))),
+  // (#6984) the Tang Nano 1K: P5 along its top edge, P4 along its bottom edge 7 pitches under it, pin 1 at the right
+  kitBoard('tangnano1k', 'Sipeed Tang Nano 1K', [[TANG1K_P5, 'P5', 0], [TANG1K_P4, 'P4', 7]].flatMap(([row, P, dy]) => row.map((p, j) => [`${P}_${j + 1}`, -j || 0, dy, p]))),
   // (#6748: J17A and J17B along its top edge, 0.9 inch apart, pins 1–6 on the inner row, 7–12 on the row over it; their
   // VPMOD at 3.3 V, its jumper JP14's place for a Pmod)
   kitBoard('gatemate-evb', 'Cologne Chip GateMate FPGA Evaluation Board', [[GATEMATE_J17A, 'J17A', 0], [GATEMATE_J17B, 'J17B', PMOD_W]].flatMap(([locs, J, dx]) =>
@@ -534,6 +538,7 @@ const VGA_BOARDS = [
   ['tangprimer20k-vga', 'tangprimer20k', [{ x0: 14, x1: 17, y0: 1, y1: 1 }, { x0: 23, x1: 28, y0: 0, y1: 1 }], 'VGA'],
   ['tangprimer25k-vga', 'tangprimer25k', [{ x0: 16, x1: 19, y0: 10, y1: 10 }, { x0: 0, x1: 2, y0: -1, y1: 0 }], 'VGA'],
   ['tangnano4k-vga', 'tangnano4k', { x0: -9, x1: 0, y0: 0, y1: 0 }, 'VGA'],   // (P7_1..P7_10, #6961)
+  ['tangnano1k-vga', 'tangnano1k', [{ x0: -8, x1: 0, y0: 7, y1: 7 }, { x0: -12, x1: -12, y0: 7, y1: 7 }], 'VGA'],   // (P4_1..P4_9 and P4_13, #6984)
 ];
 /** A VGA board's covered pins' rectangle on its part's grid (or a list of them, #6902), and its module's name, by its board's id (#6753). */
 export const VGA_OVER = Object.fromEntries(VGA_BOARDS.map(([id, , over, module]) => [id, { over, module }]));

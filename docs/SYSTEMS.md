@@ -907,7 +907,9 @@ Tang Nano 9K (#6617: the boards alone, their breadboard kits the emulator's, the
 `core/circuit-boards.js`), the Tang Nano 20K (#6641, #6908: its J5 and J6, J5_1…J5_20 and J6_1…J6_20, each its FPGA's
 pin, its 5V, 3V3 and GND the breadboard's power; no + VGA board, #6847), the Tang Nano 4K (#6961: its P7 and P6, P7_1…P7_22 and
 P6_1…P6_22, pin 1 of each at its HDMI's end, each its FPGA's pin at its bank's voltage, 1.8, 2.5 or 3.3 V, its 5V, 3V3 and GND the
-breadboard's power, its 1V8 and 2V5 drawn, not pins; its + VGA board's VGA over P7_1…P7_10), the GateMate Evaluation Board (#6748: alone, its Pmods J17A and J17B its pins, its GPIO bank
+breadboard's power, its 1V8 and 2V5 drawn, not pins; its + VGA board's VGA over P7_1…P7_10), the Tang Nano 1K (#6984: its P5 and P4,
+P5_1…P5_20 and P4_1…P4_20, pin 1 of each at its LCD connector's end, each its FPGA's pin at 3.3 V, its 5V, 3V3 and GND the
+breadboard's power, its BL702's BL_IO23, BL_IO26 and BL_IO27 drawn, not pins; its + VGA board's VGA over P4_1…P4_9 and P4_13), the GateMate Evaluation Board (#6748: alone, its Pmods J17A and J17B its pins, its GPIO bank
 connectors, 1.27 mm apart, drawn, not pins), the Arty S7 (#6750: its JA..JD along its top edge, its shield headers drawn,
 not pins) and the EDGE Spartan 6 (its expansion header J5 upright on its right edge: its 5V, 3V3, GND and GPIO0..15,
 `EDGE_J5`), their + VGA boards (#6753: their base board's drawing with their VGA module, the PmodVGA or a

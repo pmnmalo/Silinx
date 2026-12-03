@@ -1,0 +1,47 @@
+{
+  "apicula": "0.32",
+  "device": "GW1NZ-1",
+  "note": "SHA-256 of each example's routed design (nextpnr-himbaechel-gowin 0.11.825, seed 1, on the Tang Nano 1K, GW1NZ-LV1QN48C6/I5; vga on the Tang Nano 1K + VGA) and of the .fs Apicula's gowin_pack 0.32 writes for it (-d GW1NZ-1 --ready_as_gpio --done_as_gpio), #6984",
+  "examples": {
+    "gates-fpga": {
+      "routed": "b8d80a3811e009f4aca01965494b998b35bb774c66bb6bb5d30b823d5dddc8a6",
+      "fs": "9ef483888a77468cd2f7a515d92def6252eb209e7fd8fac301bb24b77ba61055",
+      "fsBytes": 351954
+    },
+    "breadboard-fpga": {
+      "routed": "889e3c2a17422ceb96bc55228fb66b07860004cf83956633ad840e3af3866a48",
+      "fs": "43619c38c61f50168b735f8f262257dfd1218c70cb80f97a1e0dad35bd4a4d43",
+      "fsBytes": 351954
+    },
+    "traffic-fpga": {
+      "routed": "8b7c7f3320d99aae50e6c0f1fc8959361cb9cc543ef2c06e53b9151b23bbd64c",
+      "fs": "b1330b256c3ceffd9e7724ae05604079a01c1ac6d73296db2f6f64a3af6534cb",
+      "fsBytes": 351954
+    },
+    "blinky-fpga": {
+      "routed": "3e989d5051f66e60408dc65c4d20d96c569d073ae473c2dccc02082efd867e67",
+      "fs": "118ac9010f9fdae2f3813f83a90cadc9ad61f5191c3632a78f501cf30eb78faa",
+      "fsBytes": 351954
+    },
+    "pong-fpga": {
+      "routed": "264b806c88ef0e60236d30956c80c1e26de319b8c9c0af7b0633516855895503",
+      "fs": "9e1430ed321c5667be249a3501f4ca7fc3db9630ab13a1a69c3cb24c8db2651a",
+      "fsBytes": 351954
+    },
+    "clock-fpga": {
+      "routed": "039390462d7f586509fbde9e56ccae4d85e5b0b139d6ca8fd1bb741d9e8e9fd6",
+      "fs": "7bf8099fb494c7e4c8cdba2f31aa34dfb0d728846ae0f8735e32f8c60ca4dbe4",
+      "fsBytes": 351954
+    },
+    "vga-fpga": {
+      "routed": "ccfe30d284fdac39535f441c28688aa6f3be23ec28c2d78ac3e0988e967359ec",
+      "fs": "9143abfed8a122ae9e9558de3c2ea87224a96c4a9748f8e32f2eceb28cb5f9ec",
+      "fsBytes": 351954
+    },
+    "lock-fpga": {
+      "routed": "c0b81e64b97b1ccea8f9c8a1231be79e47ab4222fe96c157a40e4b61b553872b",
+      "fs": "f4eaac91075b61299af466b80b269ba38e24e0717f5c1d6c42779309f24fb743",
+      "fsBytes": 351954
+    }
+  }
+}
