@@ -15,6 +15,7 @@ import { withCableLinks } from '../core/circuit-cables.js';
 import { isNodePart, NODE_PROPS, writeSystem } from '../core/system-doc.js';
 import { partDef } from '../core/circuit-parts.js';
 import { normalizeCircuit } from '../core/circuit.js';
+import { isDesignOnly } from '../core/project-kind.js';
 
 const EX = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'examples');
 const read = (name) => {
@@ -51,6 +52,7 @@ test('#6477 every System example bench-only; its System made a document of befor
   for (const name of fs.readdirSync(EX).sort()) {
     const { pj, files, texts } = read(name);
     if (!benchOnly(files)) { assert.ok(!files.some((f) => f.endsWith('.sys.json')), `${name}: a System document left`); continue; }
+    if (isDesignOnly(pj)) continue;   // (a Circuit example's bench, #7044: a circuit, no System)
     const old = asDocument(pj, files, texts);
     const r = migrateToBench(old.files, old.texts);
     assert.ok(r && !r.error, `${name}: ${r?.error}`);

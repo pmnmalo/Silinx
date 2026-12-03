@@ -41,7 +41,8 @@ uiTest('#6834 a Circuit project is its bench: the top row the project\'s, its mo
   await page.eval(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
   await page.eval(() => document.querySelector('#hier .row[data-key="project"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
   await page.waitFor(() => window.Silinx.active?.path === 'bench/bench.circ.json' && !!window.Silinx.active.circuitEditor, [], { what: 'the bench opened' });
-  assert.deepEqual(await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts.map(p => p.type)), ['breadboard-half', 'supply']);
+  // (a Circuit example's: its top module a chip on a breadboard, its ports' parts around it, #7044)
+  assert.deepEqual(await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts.map(p => p.type).filter(t => /breadboard|supply|module:/.test(t))), ['supply', 'breadboard-full', 'module:safe']);
   // (no HDL made from it)
   assert.ok(!(await env.server.api('GET', '/api/projects/LockBench')).fileTree.some(f => /^bench\/.*\.(vhd|v)$/.test(f)));
   assert.deepEqual(await problems(page), []);
