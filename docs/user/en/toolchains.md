@@ -150,6 +150,13 @@ on the examples, gowin_pack's port of the GW5A, #6864), loaded by openFPGALoader
 browser). The examples run on it with their LEDs on the Dock's Pmod J4, their switches on J5, their buttons and display on J6 and
 its header J3; vga on the **Sipeed Tang Primer 25K + VGA**; not micro80 (nextpnr's hold violations on its block RAM). The Dock's
 two LEDs are on the FPGA's READY and DONE pins, which its `.fs` makes I/O pins.
+
+And **the Sipeed Tang Nano 4K** (Gowin GW1NSR-4C, #6961): the same tools (its `.fs` Apicula's byte for byte on the examples), loaded
+by openFPGALoader -b tangnano4k (the board's BL702; not from the browser). Its banks are at 1.8 V (the left header's pins, the keys),
+2.5 V (the HDMI's pins) and 3.3 V, and its constraints give each pin its bank's I/O standard. The examples run on it with their display
+on its header P7 (its DP on the line of the board's LED), their LEDs, four switches, BTN2 and BTN3 on P6, BTN0 and BTN1 its keys KEY1
+and KEY2 (active low); vga on the **Sipeed Tang Nano 4K + VGA**; not isqrt nor micro80 (8 switches), nor uart (the board has no
+UART). Programming it is not verified yet.
 It takes **the Cologne Chip GateMate FPGA Evaluation Board** too (Cologne Chip GateMate CCGM1A1): Yosys's `synth_gatemate`,
 nextpnr-himbaechel-gatemate and gmpack (Project Peppercorn), to `build/<top>.bit`, its pins written as a CCF, its Post-Synthesis
 model simulated with Silinx's models of the GateMate's cells (#2431). The examples

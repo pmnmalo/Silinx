@@ -1,5 +1,5 @@
 // Silinx - the Gowin parts (#2303's family in the device database): the GW1NR-9C of the Tang Nano 9K, the GW2AR-18C of the
-// Tang Nano 20K (#6641), the GW2A-18C of the Tang Primer 20K (#6642) and the GW5A-25A of the Tang Primer 25K (#6864), the parts whose devices nextpnr-himbaechel-gowin is
+// Tang Nano 20K (#6641), the GW2A-18C of the Tang Primer 20K (#6642) and the GW5A-25A of the Tang Primer 25K (#6864) and the GW1NSR-4C of the Tang Nano 4K (#6961), the parts whose devices nextpnr-himbaechel-gowin is
 // given here (packages/silinx-fpga/src/open-flow-gowin.js GOWIN_DEVICES).
 //
 // Sources: Gowin DS117 (GW1NR series data sheet), DS226 (GW2AR series) and DS102 (GW2A series), Table 1-1 and the package
@@ -8,7 +8,9 @@
 // rPLLs it places (2 on the QN88s, 4 on the PG256). Their speed grades C6/I5 and C8/I7, written -6 and -8. The GW5A-25A: Gowin
 // DS1103 (GW5A series data sheet) and nextpnr-himbaechel-gowin's chip database: 23040 LUT4s and flip-flops, 56 block SRAMs, 28 DSPs
 // (27x18 multipliers), 6 PLLs, no distributed RAM in its flow (synth_gowin -nolutram); its MG121N's 86 user I/O, Apicula's pinout;
-// its speed grade C1/I0, written -1.
+// its speed grade C1/I0, written -1. The GW1NSR-4C (#6961): Gowin DS861 (GW1NSR series data sheet), a GW1NS-4 with its PSRAM and its
+// Cortex-M3 (not used here): 4608 LUT4s, 3456 flip-flops, 10 block SRAMs, 16 multipliers, 2 PLLs; its QN48P's 39 user I/O,
+// Apicula's pinout; its speed grade C6/I5, written -6.
 
 export const GOWIN_FAMILY = {
   id: 'gowin', name: 'Gowin GW1N', displayName: 'Gowin GW1N', datasheet: 'DS117', webpack: false,
@@ -16,7 +18,7 @@ export const GOWIN_FAMILY = {
   note: 'Implemented by the open toolchain only (Yosys, nextpnr-himbaechel-gowin: Project Apicula, and gowin_pack, Silinx\'s port of Apicula\'s); its constraints are CST.',
 };
 
-export const GOWIN_PACKAGES = { qn88: '88-pad QFN (QN88P)', pg256: '256-ball PBGA (PG256)', mg121: '121-ball MBGA (MG121N)' };
+export const GOWIN_PACKAGES = { qn88: '88-pad QFN (QN88P)', pg256: '256-ball PBGA (PG256)', mg121: '121-ball MBGA (MG121N)', qn48: '48-pad QFN (QN48P)' };
 
 export const GOWIN_DEVICES_DB = [
   {
@@ -38,5 +40,10 @@ export const GOWIN_DEVICES_DB = [
     part: 'gw5a-25a', family: 'gowin', logicCells: 23040, slices: 11520, luts: 23040, ffs: 23040, distRamBits: 0,
     brams: 56, bramSize: 18, bramBits: 56 * 18 * 1024, dsp: 28, multipliers: 28, dspType: 'MULT27X18', dcms: 0, plls: 6,
     maxUserIo: 86, packages: { mg121: { userIo: 86 } }, speeds: ['-1'],
+  },
+  {
+    part: 'gw1nsr-4c', family: 'gowin', logicCells: 4608, slices: 2304, luts: 4608, ffs: 3456, distRamBits: 0,
+    brams: 10, bramSize: 18, bramBits: 10 * 18 * 1024, dsp: 16, multipliers: 16, dspType: 'MULT18X18', dcms: 0, plls: 2,
+    maxUserIo: 39, packages: { qn48: { userIo: 39 } }, speeds: ['-6'], psram: '64 Mbit',
   },
 ];

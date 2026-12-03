@@ -72,7 +72,9 @@ test('the Gowin family: its part, its formats, its back end\'s steps and constra
   assert.equal(familyName('gowin'), 'Gowin GW1N');
   assert.deepEqual([openOnlyDevice(d), constraintsFormatOf(d), constraintsExtOf(d), bitstreamExtOf(d)], [true, 'cst', '.cst', '.fs']);
   assert.deepEqual(GOWIN_DEVICES, { 'gw1nr-9c/qn88-6': { device: 'GW1NR-LV9QN88PC6/I5', family: 'GW1N-9C' }, 'gw2ar-18c/qn88-8': { device: 'GW2AR-LV18QN88C8/I7', family: 'GW2A-18C' }, 'gw2a-18c/pg256-8': { device: 'GW2A-LV18PG256C8/I7', family: 'GW2A-18C' },   // (the Tang Nano 20K's, #6641)
-    'gw5a-25a/mg121-1': { device: 'GW5A-LV25MG121NC1/I0', family: 'GW5A-25A', vopts: ['sspi_as_gpio'], pack: { sspi: true, cpu: true, ready: true, done: true } } });
+    'gw5a-25a/mg121-1': { device: 'GW5A-LV25MG121NC1/I0', family: 'GW5A-25A', vopts: ['sspi_as_gpio'], pack: { sspi: true, cpu: true, ready: true, done: true } },
+    'gw1nsr-4c/qn48-6': { device: 'GW1NSR-LV4CQN48PC6/I5', family: 'GW1NS-4' } });   // (the Tang Nano 4K's, #6961)
+  assert.deepEqual(gowinDevice({ device: 'gw1nsr-4c', pkg: 'qn48', speed: '-6' }), GOWIN_DEVICES['gw1nsr-4c/qn48-6']);
   assert.deepEqual(gowinDevice({ device: 'gw2ar-18c', pkg: 'qn88', speed: '-8' }), GOWIN_DEVICES['gw2ar-18c/qn88-8']);
   assert.deepEqual(gowinDevice({ device: 'gw1nr-9c', pkg: 'qn88', speed: '-6' }), GOWIN_DEVICES['gw1nr-9c/qn88-6']);
   assert.equal(gowinDevice({ device: 'gw1nr-9c', pkg: 'qn48', speed: '-6' }), null);
@@ -166,7 +168,7 @@ test('the Gowin without pins: refused before nextpnr, the ports named (nextpnr-h
 
 test('the Gowin\'s errors: a device nextpnr is not given here, a pin it does not have, no nextpnr, a CST it cannot read', async () => {
   const fail = async (spec, io) => { const r = await runFlow({ ...SPEC, ...spec }, io); assert.equal(r.ok, false); return r.error; };
-  assert.match(await fail({ pkg: 'qn48' }, memoryIo(PINS).io), /^gw1nr-9c-qn48-6: not a Gowin device of nextpnr-himbaechel-gowin here \(gw1nr-9c\/qn88-6, gw2ar-18c\/qn88-8, gw2a-18c\/pg256-8, gw5a-25a\/mg121-1\)$/);
+  assert.match(await fail({ pkg: 'qn48' }, memoryIo(PINS).io), /^gw1nr-9c-qn48-6: not a Gowin device of nextpnr-himbaechel-gowin here \(gw1nr-9c\/qn88-6, gw2ar-18c\/qn88-8, gw2a-18c\/pg256-8, gw5a-25a\/mg121-1, gw1nsr-4c\/qn48-6\)$/);
   const bad = memoryIo('IO_LOC "clk" 999;\nIO_LOC "led[0]" 10;\nIO_LOC "led[1]" 11;\n');
   assert.match(await fail({}, bad.io), /^nextpnr-himbaechel-gowin failed: nextpnr exited with code 1/);
   const none = memoryIo(PINS, { nextpnr: {} });
