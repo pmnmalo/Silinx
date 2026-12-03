@@ -130,7 +130,7 @@ test('#4700 #6590 a System edited on its bench by edit_circuit: operations in or
   const bad = await call('edit_circuit', { project: 'eb', path: B, operations: [{ op: 'delete', id: 'c1' }, { op: 'cable', a: 'mcu.Serial', b: 'nope.x' }] });
   assert.deepEqual([bad.isError, bad.text], [true, "edit_circuit: operation 1 (cable): no node 'nope' in the System (nothing written)"]);
   const none = await call('edit_circuit', { project: 'eb', path: B, operations: [{ op: 'spin' }] });
-  assert.deepEqual([none.isError, none.text], [true, 'edit_circuit: operations[0].op: one of add, move, rotate, copy, delete, wire, cable, reconnect, reshape, set, interface, wires']);
+  assert.deepEqual([none.isError, none.text], [true, 'edit_circuit: operations[0].op: one of add, move, rotate, copy, delete, wire, cable, reconnect, reshape, set, interface, wires, template']);
   // (edit_system, its tool of before: gone, its error naming what replaced it, nothing written)
   const gone = await call('edit_system', { project: 'eb', file: B, edits: [{ action: 'remove_link', link: 'c1' }] });
   assert.deepEqual([gone.isError, gone.text], [true, `edit_system: ${EDIT_SYSTEM_GONE}`]);
