@@ -25,6 +25,8 @@ const warnings = {
   ...Object.fromEntries(EXAMPLES.map(n => [n, []])),
   'traffic-fpga': [constant('top', 'led[2]', 0), constant('top', 'led[3]', 0), constant('top', 'led[4]', 0)],
   'pong-fpga': [constant('pong', 'dp', 1)],
+  // (#6872) lock's led(3), '0' on every board (run on the Basys 3; the Boolean and the Urbana, #6643)
+  'lock-fpga': [constant('top', 'led[3]', 0)],
   // the light8080 processor, as it is (#2544): its registers' bits it never reads
   'micro80-fpga': ['WARNING: [Synth 8-3936] Found unconnected internal register \'IR_reg\' and it is trimmed from \'8\' to \'6\' bits. [/work/src/src/light8080.vhdl:297]',
     'WARNING: [Synth 8-3936] Found unconnected internal register \'daa_res9_reg\' and it is trimmed from \'9\' to \'8\' bits. [/work/src/src/light8080.vhdl:746]'],
@@ -32,16 +34,14 @@ const warnings = {
 // (#3895) the Arty S7's 12 MHz clock: vga's pixel every clock (DIV 1), its pace counter unused; the Zybo Z7's 125 MHz: none
 // (blinky's debounce counters of 22 bits since #3922, of 2 counting ticks since #4377)
 const removed = (reg, file, line) => `WARNING: [Synth 8-6014] Unused sequential element ${reg}_reg was removed. [/work/src/src/${file}:${line}]`;
-const realdigital = { ...warnings, 'stopwatch-fpga': [removed('x2', 'to_decimal.vhd', 48), removed('x3', 'to_decimal.vhd', 49)],
-  'lock-fpga': [constant('top', 'led[3]', 0)] };
+const realdigital = { ...warnings, 'stopwatch-fpga': [removed('x2', 'to_decimal.vhd', 48), removed('x3', 'to_decimal.vhd', 49)] };
 export const VIVADO_WARNINGS = {
   basys3: warnings, 'nexys-a7': warnings,
   'arty-s7': { ...warnings, 'vga-fpga': [removed('pace', 'vga_sync.vhd', 50)] },
   'zybo-z7': warnings,
   // (#4682: the Arty Z7's 125 MHz and XC7Z020 as the Zybo Z7's: the same; not yet run on a Vivado)
   'arty-z7': warnings,
-  // (#6643: the Boolean's and the Urbana's, run on Vivado: stopwatch's equal value registers x2 and x3 merged into x1, lock's
-  // led[3] its constant '0')
+  // (#6643: the Boolean's and the Urbana's, run on Vivado: stopwatch's equal value registers x2 and x3 merged into x1)
   boolean: realdigital, urbana: realdigital,
 };
 // the design rule check's findings on each example: none, but stopwatch's DSP48 multipliers (its division by constants)
