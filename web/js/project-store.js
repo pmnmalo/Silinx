@@ -673,7 +673,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null, devi
         return clone(json);
       }
       // (an FPGA project's files in its device's folder, #7013, as the server's)
-      const folder = deviceFolders() && (!kind || kind === 'fpga') ? newDeviceFolder(board, device) : null;
+      const folder = deviceFolders() ? newDeviceFolder(board, device) : null;   // (an FPGA project's: core/project-defaults.js)
       const json = newProjectJson(name, { device, board, kind, folder });   // (core/project-defaults.js, as the server's, #4766)
       await recordOwn(name);
       // (a System project: its System document and its bench, its one node, #6328)

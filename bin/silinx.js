@@ -8,9 +8,10 @@ import { parseDescription } from '../core/project-json.js';
 import { designSize } from '../core/hdl-check.js';
 
 const [cmd = 'serve', ...args] = process.argv.slice(2);
-// (a single device's project of before moved into its device's folder as it opens, #7013: the product's, off only when
-// SILINX_DEVICE_FOLDERS is 0; the tests of before run with it off, their projects' files at their roots, until they move)
-process.env.SILINX_DEVICE_FOLDERS ??= '1';
+// (a single device's project of before moved into its device's folder as it opens, #7013: the product's, off when
+// SILINX_DEVICE_FOLDERS is 0; under node --test, NODE_TEST_CONTEXT, off unless a test sets it: the tests of before, their
+// projects' files at their roots, until they move)
+process.env.SILINX_DEVICE_FOLDERS ??= process.env.NODE_TEST_CONTEXT ? '0' : '1';
 const opt = (name, def) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : def; };
 
 const USAGE = `usage:

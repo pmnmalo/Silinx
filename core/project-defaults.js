@@ -36,8 +36,12 @@ export function newProjectJson(name, { device, board, kind = null, folder = null
  *  constraints/ (a project with a constraints file), a design and simulation project's src/ and sim/; a System
  *  project's none (#6111: a processor board's Board project too, each node's sources in its own folder, #5488); an FPGA
  *  project's in its device's folder `folder` (#7013). */
-export const newProjectDirs = (kind = null, folder = null) => (newSystemKind(kind) ? []
-  : ['src', 'sim', ...(newProjectJson('', { kind }).constraints ? ['constraints'] : [])].map((d) => (folder && (!kind || kind === 'fpga') ? `${folder}/${d}` : d)));
+export function newProjectDirs(kind = null, folder = null) {
+  if (newSystemKind(kind)) return [];
+  // (in its device's folder when its constraints are: an FPGA project's, not a design project's, which has none)
+  const c = newProjectJson('', { kind, folder }).constraints, at = c && folder && c.startsWith(`${folder}/`) ? `${folder}/` : '';
+  return ['src', 'sim', ...(c ? ['constraints'] : [])].map((d) => `${at}${d}`);
+}
 
 /** silinx.json's text (#4766, as both stores write it): 2-space JSON and a final newline, its name the project's, no
  *  fileTree (the interface's, never stored), no Top-Level Source Type (a project's of before #5786: dropped); in this
