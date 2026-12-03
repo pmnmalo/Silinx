@@ -57,3 +57,13 @@ uiTest('A project of before opened: its files moved into basys2/, said once in t
   }
   assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR|AVISO|ERRO/);
 });
+
+uiTest('A project made from an FPGA example: its files in basys2/ at once, opened with nothing moved, its modules in the Design pane (#7013)', E, async (page) => {
+  await env.server.api('POST', '/api/projects', { name: 'FromEx', template: 'blinky-fpga' });
+  await page.openProject('FromEx');
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent === 'top'), [], { what: 'the row of top' });
+  const pj = await env.server.api('GET', '/api/projects/FromEx');
+  assert.equal(pj.constraints, 'basys2/constraints/top.ucf');
+  assert.ok(pj.fileTree.includes('basys2/src/top.vhd') && !pj.fileTree.some((f) => /^(src|sim|constraints)\//.test(f)), pj.fileTree.join(', '));
+  assert.doesNotMatch(await page.consoleText(), /moved into its device's folder|WARNING|ERROR/);
+});

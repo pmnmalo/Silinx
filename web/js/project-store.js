@@ -26,6 +26,17 @@ import { exampleName } from '../../core/examples.js';
 import { profileOf } from '../../core/project-profile.js';
 import { newSystemFiles } from '../../core/system-doc.js';
 
+// an example's copy (`json`, `files`: its texts by path, its bench among them) moved into its device's folder (#7013, as the
+// server's: core/device-folder.js singleDeviceLayout), or as it is
+async function intoDeviceFolder(json, files) {
+  const plan = (await import('../../core/device-folder.js')).singleDeviceLayout(json, Object.keys(files), files);
+  if (!plan) return { json, files };
+  const at = (f) => { for (const m of plan.moves) if (f === m.from || f.startsWith(`${m.from}/`)) return m.to + f.slice(m.from.length); return f; };
+  const out = Object.fromEntries(Object.entries(files).map(([f, t]) => [at(f), t]));
+  for (const w of plan.writes) out[w.path] = w.text;
+  return { json: plan.project, files: out };
+}
+
 // a new project's files with its bench (a Circuit project's, an FPGA Board project's, #6834: core/project-bench.js)
 const withBench = async (json, files) => {
   const b = (await import('../../core/project-bench.js')).missingBench(json, Object.keys(files));
@@ -668,9 +679,12 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null, devi
           const c = await (await import('../../core/chip-bench.js')).exampleChipBench(json, files, { from: ex.json.device });
           if (c) { files['bench/bench.circ.json'] = c.text; if (c.top) files[c.top.path] = c.top.text; }
         }
+        // (in its device's folder, #7063, as the server's: its files moved, its bench's part named by the folder)
+        let made = { json, files: await withBench(json, files) };
+        if (deviceFolders()) made = await intoDeviceFolder(made.json, made.files);
         await recordOwn(name);
-        await S().create(name, migrateProject(json), await withBench(json, files));
-        return clone(json);
+        await S().create(name, migrateProject(made.json), made.files);
+        return clone(made.json);
       }
       // (an FPGA project's files in its device's folder, #7013, as the server's)
       const folder = deviceFolders() ? newDeviceFolder(board, device) : null;   // (an FPGA project's: core/project-defaults.js)

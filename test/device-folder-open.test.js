@@ -124,3 +124,27 @@ test('#7013 a new single device\'s project: its constraints, folders and bench\'
   await ok('new_project', { name: 'Cc', start: 'circuit' });
   assert.ok(!(await P.fileTree('Cc')).some((f) => f.includes('/src/')) && fs.existsSync(path.join(P.projectDir('Cc'), 'src')));
 });
+
+test('#7013 a project made from an FPGA example: in its device\'s folder at once, no version kept; another board\'s, a chip\'s', async () => {
+  await ok('new_project_from_example', { example: 'traffic-fpga', name: 'ExT' });
+  const pj = await P.readProject('ExT');
+  assert.equal(pj.constraints, 'basys2/constraints/traffic.ucf');
+  assert.ok(pj.files.every((f) => /^basys2\/(src|sim)\//.test(f.path)), pj.files.map((f) => f.path).join(', '));
+  assert.ok(!(await P.fileTree('ExT')).some((f) => /^(src|sim|constraints)\//.test(f)));
+  assert.equal(JSON.parse(await P.readFile('ExT', 'basys2/src/traffic.fsm.json')).generatedFile, 'basys2/src/traffic.vhd');
+  assert.deepEqual(JSON.parse(await P.readFile('ExT', 'bench/bench.circ.json')).parts.map((p) => [p.type, p.label]), [['fpga-basys2', 'basys2']]);
+  assert.deepEqual(await reasons('ExT'), [], 'a new project: no version of before');
+  // (opened: nothing more to move)
+  assert.equal((await srv.call('GET', '/projects/ExT')).body.moved, undefined);
+  const c = await ok('check_syntax', { project: 'ExT' });
+  assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
+  // (another board: its folder; no board: its chip's part's)
+  await ok('new_project_from_example', { example: 'gates-fpga', name: 'ExN', board: 'nexys2' });
+  assert.equal((await P.readProject('ExN')).constraints, 'nexys2/constraints/gates.ucf');
+  await ok('new_project_from_example', { example: 'gates-fpga', name: 'ExC', board: 'none' });
+  assert.equal((await P.readProject('ExC')).constraints, 'xc3s250e/constraints/gates.ucf');
+  assert.deepEqual(JSON.parse(await P.readFile('ExC', 'bench/bench.circ.json')).parts.filter((p) => /^chip:/.test(p.type)).map((p) => p.label), ['xc3s250e']);
+  // (a Circuit example's, a processor board's: as they are)
+  await ok('new_project_from_example', { example: 'traffic-circuit', name: 'ExCi', start: 'circuit' });
+  assert.ok((await P.fileTree('ExCi')).includes('src/traffic.fsm.json'));
+});
