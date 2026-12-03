@@ -16,3 +16,8 @@ In detail:
   said Xilinx ISE 14.7 was needed); an old build's ISE reports still read as ISE's. Translations: the Quartus tip; the
   open synthesis's and the ISE model's gone. Tests: tool-descriptors (no ISE descriptor, no open synthesis in any tree),
   messages, app-modules, UI summary-tip (new, English and Portuguese).
+- **Design Properties' Toolchain on a new device (#6940's first phase):** it kept the project's toolchain of the old
+  device (the Silinx toolchain) where the new device offers it beside its own default, so a Spartan-3E project moved to a
+  Cyclone V or an Artix-7 board stayed on the Silinx toolchain instead of Intel Quartus Prime or AMD Vivado: it keeps the
+  project's own choice only, as before (web/js/wizards.js). Tests: UI intel-boards and xc7-boards (they failed on main),
+  constraints-formats.
