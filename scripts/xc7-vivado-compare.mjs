@@ -194,7 +194,7 @@ export function guardFailures(old, designs) {
   return out;
 }
 
-const BOARD_NAMES = { basys3: 'Basys 3', 'nexys-a7': 'Nexys A7' };
+const BOARD_NAMES = { basys3: 'Basys 3', 'nexys-a7': 'Nexys A7', 'arty-s7': 'Arty S7-50', boolean: 'Boolean', urbana: 'Urbana' };
 const mhz = (x) => (x == null ? '–' : x.toFixed(0));
 const ratio = (a, b) => (a == null || !b ? '–' : (a / b).toFixed(2));
 

@@ -345,7 +345,11 @@ test('#3516 the Vivado run: the EDIF\'s Yosys commands, measure.tcl, run.sh; the
   assert.match(sh, /timeout "\$T" vivado -mode batch -nojournal -notrace -log "\$R\/vivado.log" -source "\$W\/measure.tcl" -tclargs "\$D" "\$top" "\$part"/);
   assert.match(sh, /for f in route\.rpt summary\.rpt paths\.rpt design\.sdf routes\.txt placement\.rpt placement\.xdc; do/);
   assert.match(sh, /touch "\$W\/done"\n$/);
-  assert.deepEqual(BOARDS, { basys3: 'xc7a35tcpg236-1', 'nexys-a7': 'xc7a100tcsg324-1' });
+  assert.deepEqual(BOARDS, { basys3: 'xc7a35tcpg236-1', 'nexys-a7': 'xc7a100tcsg324-1', 'arty-s7': 'xc7s50csga324-1', boolean: 'xc7s50csga324-1', urbana: 'xc7s50csga324-2' });
+  // (#6842: the Spartan-7's boards by --boards, the Urbana's -2; a board with no part refused)
+  assert.deepEqual(selectDesigns(['blinky'], ['arty-s7', 'boolean', 'urbana']).map((d) => [d.id, d.part]),
+    [['arty-s7-blinky', 'xc7s50csga324-1'], ['boolean-blinky', 'xc7s50csga324-1'], ['urbana-blinky', 'xc7s50csga324-2']]);
+  assert.throws(() => selectDesigns(['blinky'], ['cmod-a7']), /--boards: no 7-series board cmod-a7/);
   assert.deepEqual(selectDesigns(['gates', 'blinky', 'pong'], ['basys3', 'nexys-a7'], '^(blinky|pong)$').map((d) => [d.id, d.part]),
     [['basys3-blinky', 'xc7a35tcpg236-1'], ['basys3-pong', 'xc7a35tcpg236-1'], ['nexys-a7-blinky', 'xc7a100tcsg324-1'], ['nexys-a7-pong', 'xc7a100tcsg324-1']]);
   assert.equal(selectDesigns(['gates', 'blinky'], ['basys3']).length, 2);
