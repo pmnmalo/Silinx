@@ -6,6 +6,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { newDoc } from '../../core/schdoc.js';
+import { boardShortName, findBoard } from '../../core/devices.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -55,8 +56,8 @@ for (const [board, device] of [
       if (k !== 'ux - gone') assert.ok(!/<text\b/.test(v.ico), `${k}: no "X" in the chip's icon`);
       else assert.ok(v.ico.includes('fill="#d42020"') && v.ico.includes('M5.3 5.3l5.4 5.4'), `${k}: the error's red cross`);
     }
-    // (#5777: the device's row, the same plain chip)
-    const devIco = await page.eval((p) => [...document.querySelectorAll('#hier .row')].find((r) => r.querySelector('.lbl')?.textContent.startsWith(p))?.children[1]?.outerHTML, device.part);
+    // (#5777: the device's row, the same plain chip; named by its board's short name since #6903)
+    const devIco = await page.eval((p) => [...document.querySelectorAll('#hier .row')].find((r) => r.querySelector('.lbl')?.textContent === p)?.children[1]?.outerHTML, boardShortName(findBoard(board)));
     assert.ok(devIco?.includes('fill="#444"'), 'the device\'s row: the chip\'s icon');
     assert.ok(!/<text\b/.test(devIco), 'the device\'s row: no "X" in its icon');
     assert.deepEqual((await warnings(page)).slice(before), []);   // (no warnings)
