@@ -21,8 +21,9 @@ import { addPart, addWire, pointOf, setPartProps } from './circuit-edit.js';
 const TOP = ['a', 'b', 'c', 'd', 'e'], BOT = ['f', 'g', 'h', 'i', 'j'], COLS = 63;
 const key = ([x, y]) => `${x},${y}`;
 
-// the circuit `m` (a full breadboard BB1 and its supply) with what is placed and wired on it
-function bench(m) {
+/** The builder of the circuit `m` (a full breadboard BB1 and its supply): what is placed and wired on it (put, link, pull,
+ *  power, led, switch; its model). A Circuit example's bench's too (core/circuit-module-bench.js, #7044). */
+export function bench(m) {
   let c = m;
   const used = new Set();
   const mark = (pt) => used.add(key(pt));
@@ -69,10 +70,10 @@ function bench(m) {
   return b;
 }
 
-// a BCD to 7-segment decoder U (a 7447 or a 7448) from its inputs (A, B, C, D) to the display X, its lamp test and
-// blanking inactive; a common anode display's segments pulled up (the 7447's outputs open collector)
+/** A BCD to 7-segment decoder U (a 7447 or a 7448) from its inputs (A, B, C, D) to the display X, its lamp test and
+ *  blanking inactive; a common anode display's segments pulled up (the 7447's outputs open collector). */
 const SEG_PIN = { a: 13, b: 12, c: 11, d: 10, e: 9, f: 15, g: 14 };
-function decoder(b, U, ins, X, anode) {
+export function decoder(b, U, ins, X, anode) {
   b.power(U);
   [7, 1, 2, 6].forEach((n, k) => b.link(ins[k], `${U}.${n}`));
   for (const n of [3, 4, 5]) b.link(`${U}.${n}`, '+');
@@ -82,9 +83,9 @@ function decoder(b, U, ins, X, anode) {
   }
   b.link(`${X}.3`, anode ? '+' : '-');
 }
-// a button from + (pulled down: a 1 while pressed) or from − (pulled up: a 0 while pressed), in row a from `col`; its
-// pin 2 the signal
-function button(b, col, label, high) {
+/** A button from + (pulled down: a 1 while pressed) or from − (pulled up: a 0 while pressed), in row a from `col`; its
+ *  pin 2 the signal. */
+export function button(b, col, label, high) {
   const id = b.put('button', `a${col}`, { label });
   b.link(`${id}.1`, high ? '+' : '-');
   b.pull(high ? 'pull-down' : 'pull-up', `${id}.2`);

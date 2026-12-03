@@ -640,6 +640,9 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
         if (kind === DESIGN_KIND) {
           const c = circuitExample(json), files = clone(ex.files);
           for (const f of c.drop) delete files[f];
+          // (its bench its top module as a chip on a breadboard, its ports on switches, buttons, LEDs, as the server's, #7044)
+          const mb = await (await import('../../core/circuit-module-bench.js')).exampleModuleBench(c.project, files);
+          if (mb) files['bench/bench.circ.json'] = mb.text;
           await recordOwn(name);
           await S().create(name, migrateProject(c.project), await withBench(c.project, files));
           return clone(c.project);

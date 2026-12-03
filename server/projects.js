@@ -440,6 +440,7 @@ export async function createProject({ name, template: given = 'empty', device, b
       if (fromOutside) c.project.trusted = false;
       if (madeBy === 'mcp') Object.assign(c.project, { trusted: false, madeBy });
       await recordMade(dir, { fromOutside, madeBy });
+      if (!fromOutside) await writeModuleBench(dir, c.project);
       await writeBench(dir, c.project, fromOutside);
       return writeProject(name, c.project);
     }
@@ -500,6 +501,17 @@ async function writeChipBench(dir, pj, from) {
   await fs.mkdir(path.dirname(safeJoin(dir, BENCH_PATH)), { recursive: true });
   await fs.writeFile(safeJoin(dir, BENCH_PATH), r.text);
   if (r.top) await fs.writeFile(safeJoin(dir, r.top.path), r.top.text);
+}
+
+// (a Circuit example's copy, #7044: its bench its top module as a chip on a breadboard, its ports on switches, buttons,
+// LEDs and displays: core/circuit-module-bench.js, its HDL read from its folder)
+async function writeModuleBench(dir, pj) {
+  const files = {};
+  for (const f of (pj.files || []).map((x) => x.path)) { try { files[f] = await fs.readFile(safeJoin(dir, f), 'utf8'); } catch { /* missing */ } }
+  const r = await (await import('../core/circuit-module-bench.js')).exampleModuleBench(pj, files);
+  if (!r) return;
+  await fs.mkdir(path.dirname(safeJoin(dir, BENCH_PATH)), { recursive: true });
+  await fs.writeFile(safeJoin(dir, BENCH_PATH), r.text);
 }
 
 // (#4735: a project the user makes, recorded as trusted before its silinx.json is written; an import's and the MCP
