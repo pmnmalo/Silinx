@@ -144,6 +144,7 @@ packages/silinx-hdl/   the HDL front end: VHDL and Verilog parsers, elaborator, 
                old paths re-export it, #1710)
 packages/silinx-fpga/  the Silinx toolchain: Yosys, nextpnr's pack, place and route, timing, bitstream (docs/TOOLCHAIN.md)
 packages/silinx-pic24/ the PIC24's emulator (MIT, on npm)
+packages/silinx-cortexm/ the Cortex-M emulator, the STM32 boards' (MIT, not on npm yet, #6647)
 packages/silinx-avr-gcc/ avr-gcc in WebAssembly, an Arduino sketch's build (@silinx/avr-gcc on npm)
 packages/silinx-relay-cloudflare/ live sharing's relay on Cloudflare (its core/ copies kept in sync by a script)
 web/js/        the Project Navigator: app.js (the shell, Design pane, processes, documents), editor.js

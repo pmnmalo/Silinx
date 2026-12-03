@@ -35,6 +35,7 @@ WebAssembly tools into the single file; `scripts/pwa.mjs` adds the site's servic
  The front end    packages/silinx-hdl    VHDL and Verilog: parsers, elaboration, simulator, flat Verilog
  The toolchain    packages/silinx-fpga   synthesis to bitstream (TOOLCHAIN.md)
  The emulator     packages/silinx-pic24  the PIC24's emulator, Silinx's own (MIT, #5480)
+ The emulator     packages/silinx-cortexm  the Cortex-M3/M4's emulator, Silinx's own (MIT, #6647)
  The compiler     packages/silinx-avr-gcc  avr-gcc in WebAssembly, an Arduino sketch's build (#5934)
  The relay        packages/silinx-relay-cloudflare  live sharing's relay on Cloudflare
                      │
