@@ -49,15 +49,15 @@ const merged = (terms) => {
 };
 const sum = (terms) => terms.map(([c, v], i) => `${c < 0 ? '- ' : i ? '+ ' : ''}${Math.abs(c) === 1 ? '' : `${Math.abs(c)} `}${v}`).join(' ');
 
-const STATUS = { Optimal: 'optimal', Infeasible: 'infeasible', 'Time limit reached': 'limit', 'Primal infeasible or unbounded': 'infeasible', Unbounded: 'unbounded' };
+const STATUS = new Map([['Optimal', 'optimal'], ['Infeasible', 'infeasible'], ['Time limit reached', 'limit'], ['Primal infeasible or unbounded', 'infeasible'], ['Unbounded', 'unbounded']]);
 
 /** A program solved: its status, its objective and its variables' values (integers). */
 export async function solveProgram(p, solver) {
   if (!p.vars.size) return { status: 'optimal', objective: 0, value: () => 0 };
   const r = await solver(p.text(), p);
-  const status = STATUS[r.Status] ?? r.Status;
+  const status = STATUS.get(r.Status) ?? r.Status;
   const cols = r.Columns || {};
-  return { status, objective: status === 'optimal' ? Math.round(r.ObjectiveValue) : null, value: (v) => Math.round(cols[v]?.Primal ?? NaN) };
+  return { status, objective: status === 'optimal' ? Math.round(r.ObjectiveValue) : null, value: (v) => Math.round(Object.hasOwn(cols, v) ? cols[v].Primal : NaN) };
 }
 
 let highs = null;
