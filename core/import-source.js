@@ -7,6 +7,7 @@ import { gateFile, GateError } from './import-gate.js';
 import { reservedError } from './reserved.js';
 import { withBoardPs } from './zynq-ps.js';
 import { CONSTRAINTS_FORMATS } from '../packages/silinx-fpga/src/parts.js';
+import { isName } from './ident.js';
 
 /** The associations of a copy: All, Implementation only, Simulation only (Import Test Bench's). */
 export const IMPORT_SOURCE_ROLES = [['design', 'All (Implementation + Simulation)'], ['impl', 'Implementation only'], ['sim', 'Simulation only']];
@@ -18,8 +19,11 @@ export const isConstraintsFile = name => CONSTRAINTS.includes(extOf(name));
 
 /** The path in the project of the copy of a file named `name`: constraints/, sim/ (association sim), else src/; in a
  *  System's node `node`, its folder (#5873, core/system-layout.js sourcePlace: its sources at its root, constraints/ and
- *  sim/ inside it); `ps`: a Zynq's PS program's file, in ps/ (a Board project's, the node's, #6100). */
-export function importSourcePath(name, role, node = null, { ps = false } = {}) {
+ *  sim/ inside it); `ps`: a Zynq's PS program's file, in ps/ (a Board project's, the node's, #6100); `device`: a single
+ *  device's folder (core/import-source.js deviceDir, #7013), its sub-folders in it. */
+export function importSourcePath(name, role, node = null, { ps = false, device = null } = {}) {
+  // (a single device's folder, #7013: its sub-folders, as at the root before)
+  if (!node && device) return `${device}/${ps ? 'ps' : isConstraintsFile(name) ? 'constraints' : role === 'sim' ? 'sim' : 'src'}/${name}`;
   if (ps) return `${node ? `${node}/` : ''}ps/${name}`;
   const dir = isConstraintsFile(name) ? 'constraints' : role === 'sim' ? 'sim' : 'src';
   if (node) return dir === 'src' ? `${node}/${name}` : `${node}/${dir}/${name}`;
@@ -30,8 +34,8 @@ export function importSourcePath(name, role, node = null, { ps = false } = {}) {
  *  #6100): { path, text, warning } to
  *  write (`warning`: the gate's, or null), or { path, refused: 'gate' | 'reserved', message } (the console's warning, or
  *  the alert's text). */
-export function importSourceFile(name, data, role, node = null, { ps = false } = {}) {
-  const path = importSourcePath(name, role, node, { ps });
+export function importSourceFile(name, data, role, node = null, { ps = false, device = null } = {}) {
+  const path = importSourcePath(name, role, node, { ps, device });
   let text, warning = null;
   try {
     const g = gateFile(path, data);
@@ -65,3 +69,27 @@ export function assignImported(pj, written, role, tree, node = null, { ps = fals
   const c = ps && !node ? written.find(p => /\.c$/i.test(p)) : null;
   return c ? Object.assign(pj, withBoardPs(pj, c)) : pj;
 }
+
+// A single device's folder read from its project (#7013, roadmap #6906's phase 3: each device's files in its own folder,
+// core/device-folder.js): where its new sources, test benches, constraints and imported files go.
+// a device folder's sub-folders (its sources, test benches, constraints, a Zynq's PS program)
+const SUBS = /^(src|sim|constraints|ps)$/;
+
+/** The folder of the device of the project `pj` (its silinx.json: a single device's, #7013): its constraints' when they
+ *  are in one of its sub-folders (basys2/constraints/top.ucf; a file of the user's elsewhere, lib/x.vhd, does not change
+ *  it), else, with no constraints, the first folder every file of its list is in, each in one of its sub-folders
+ *  (basys2/src/top.vhd); else null (a project of before, its files at its root; one with no file nor constraints). */
+export function deviceDir(pj) {
+  const of = (p) => { const s = String(p).split('/'); return s.length > 2 && isName(s[0]) && SUBS.test(s[1]) ? s[0] : null; };
+  if (pj?.constraints) return of(pj.constraints);
+  const ds = (pj?.files ?? []).map((f) => of(f.path));
+  return ds.length && ds.every((d) => d && d === ds[0]) ? ds[0] : null;
+}
+
+/** Where a new file of the sub-folder `dir` (src, sim, constraints, ps) goes in the project `pj`: its device's folder's
+ *  (basys2/src), else at its root as before (src). */
+export const deviceSub = (pj, dir) => { const d = deviceDir(pj); return d ? `${d}/${dir}` : dir; };
+
+/** A new file's path `path`, written for a project of before (sim/tb.vhd), in the project `pj`'s device's folder
+ *  (basys2/sim/tb.vhd), else as it is. */
+export const inDevice = (pj, path) => { const d = deviceDir(pj), s = String(path); return d && SUBS.test(s.split('/')[0]) && s.includes('/') ? `${d}/${s}` : s; };

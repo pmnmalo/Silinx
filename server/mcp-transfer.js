@@ -17,6 +17,7 @@ import { isDesignOnly } from '../core/project-kind.js';
 import { foldName } from '../core/fold-name.js';
 import { hiddenName, nativeRealOf, realOf } from './paths.js';
 import { configDir } from './toolchain.js';
+import { deviceDir } from '../core/import-source.js';
 
 const KINDS = { xilinx: 'a Xilinx ISE project', silinx: 'a Silinx project' };
 const MAX_FILES = 5000;
@@ -213,7 +214,7 @@ export const TRANSFER_TOOLS = [
       for (const full of srcs) {
         const base = path.basename(full);
         // (through the import gate, #2830; a drawing named with a reserved word refused, #679: core/import-source.js)
-        const c = importSourceFile(base, new Uint8Array(await fsp.readFile(full)), role, at, { ps });
+        const c = importSourceFile(base, new Uint8Array(await fsp.readFile(full)), role, at, { ps, device: deviceDir(before) });
         if (c.refused) { lines.push(`${c.refused === 'gate' ? 'WARNING' : 'ERROR'}: ${c.message}`); refused.push({ path: c.path, message: c.message }); continue; }
         if (c.warning) lines.push(`WARNING: ${c.warning}`);
         if (tree.includes(c.path) && !replace) {

@@ -1,0 +1,71 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// Each device's files in its own folder, a single device's too (roadmap #6906, its phase 3, #7013; Pedro, 2026-12-03): the
+// folder named by the device's name on the bench (its part's label, unique in the project), by default its board's id
+// (basys2; a second Basys2 basys2_2), a device with no board its chip's part (xc3s250e); its sub-folders those of before
+// (src/, constraints/, sim/: basys2/src/top.vhd). A single device's project of before, its files at its root, moved into
+// it (singleDeviceLayout: the moves Change Mode's Board → System made, core/mode-change.js nodeMoves, the project staying
+// a single device). A circuit (no device) keeps its files at its root. Isomorphic module (browser + Node).
+import { benchDevices, chipDevice } from './bench-shape.js';
+import { nodeMoves, ownedOf, moved, relinked } from './mode-change.js';
+import { renameEntries } from './project-entries.js';
+import { relInNode } from './system-layout.js';
+import { isName } from './ident.js';
+import { BENCH_PATH } from './system-doc.js';
+
+const lc = (s) => String(s ?? '').toLowerCase();
+
+/** A name of a device's folder from `base` (a board's id, a chip's part): an identifier (core/ident.js isName: a letter,
+ *  then letters, digits and _), each other character _ (arduino-uno: arduino_uno). */
+export function folderBase(base) {
+  const s = String(base ?? '').replace(/[^A-Za-z0-9_]/g, '_').replace(/^_+/, '');
+  return isName(s) ? s : `device${s ? `_${s}` : ''}`;
+}
+
+/** The default name (and folder) of the bench's device `dev` (core/bench-shape.js benchDevices's: { type, board }), none of
+ *  `taken` (names in any case: the bench's other devices', the project's root entries): its board's id, else its chip's
+ *  part, else device; its second copy _2, its third _3… */
+export function deviceFolderName(dev, taken = []) {
+  const base = folderBase(dev?.board ?? chipDevice(dev?.type)?.part ?? 'device');
+  const used = new Set([...taken].map(lc));
+  if (!used.has(lc(base))) return base;
+  let i = 2;
+  while (used.has(lc(`${base}_${i}`))) i++;
+  return `${base}_${i}`;
+}
+
+// a bench's model from its text, or null
+const read = (text) => { try { return JSON.parse(text); } catch { return null; } };
+
+/**
+ * A single device's project of before moved into its device's folder: `pj` its silinx.json, `files` its paths, `texts`
+ * their texts (its bench's, its drawings'). Returns null (no bench, no device or more than one: a circuit's, a multi-device
+ * project's; or its files in its device's folder already), or { folder, moves ([{ from, to }], its root's entries), project
+ * (its silinx.json after), writes ([{ path, text }]: its bench, its device's part named by its folder; its drawings relinked
+ * to their HDL file's new path, by their paths after the moves), done (what is done, said) }. The device's name is its
+ * part's label when its folder holds the project's files already, else its default (deviceFolderName).
+ */
+export function singleDeviceLayout(pj, files = [], texts = {}) {
+  const bench = read(texts[BENCH_PATH] ?? '');
+  const devs = bench ? benchDevices(bench) : [];
+  if (devs.length !== 1 || devs[0].kind === 'instrument') return null;
+  const dev = devs[0], part = bench.parts.find((p) => p.id === dev.id);
+  const owned = ownedOf(pj, files).filter((f) => !relInNode(f, BENCH_PATH.split('/')[0]));
+  const label = String(part.label ?? '');
+  if (isName(label) && owned.every((f) => relInNode(f, label) != null)) return null;
+  const roots = [...new Set(files.map((f) => String(f).split('/')[0]))];
+  const folder = deviceFolderName(dev, roots.filter((r) => !owned.some((f) => f.split('/')[0] === r)));
+  const moves = nodeMoves(files, folder, owned);
+  let project = structuredClone(pj);
+  for (const m of moves) project = renameEntries(project, m.from, m.to);
+  if (project.ps) project.ps = moved(String(project.ps), moves);
+  const model = { ...bench, parts: bench.parts.map((p) => (p.id === dev.id ? { ...p, label: folder } : p)) };
+  const writes = [{ path: BENCH_PATH, text: `${JSON.stringify(model, null, 2)}\n` }];
+  for (const f of files) {
+    const t = texts[f] == null ? null : relinked(f, texts[f], moves);
+    if (t != null) writes.push({ path: moved(f, moves), text: t });
+  }
+  const done = [`its device ${dev.id} named ${folder}${label && label !== folder ? ` (was ${label})` : ''}`,
+    ...(moves.length ? [`its files moved into its folder, ${folder}/ (${moves.map((m) => m.from).join(', ')})`] : [])];
+  return { folder, moves, project, writes, done };
+}
+

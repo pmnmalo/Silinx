@@ -8,6 +8,7 @@ import { toolError, readProject, viewSourcesOf, STR, PROJECT } from './mcp-util.
 import { isDesignOnly } from '../core/project-kind.js';
 import { NAME_RE } from '../core/ident.js';
 import { SOURCE_LANGUAGE_VALUES, asSourceChoice, hdlOf, sourceLanguageIn } from '../core/preferred-language.js';
+import { deviceSub } from '../core/import-source.js';
 
 const MODES = ['exhaustive', 'random', 'count', 'walking', 'vectors', 'none'];
 
@@ -49,7 +50,7 @@ export const TEST_BENCH_TOOLS = [
       if (!NAME_RE.test(tbName)) throw toolError('Enter a valid test bench name (a letter, then letters, digits and _).');
       const r = reservedError(tbName);
       if (r) throw toolError(`${r}: choose another name.`);
-      const loc = String(a.location ?? 'sim').trim().replace(/\/+$/, '');
+      const loc = String(a.location ?? deviceSub(pj, 'sim')).trim().replace(/\/+$/, '');
       if (!/^[A-Za-z0-9_/-]+$/.test(loc) || loc.split('/').some(s => !s || s.startsWith('.')) || /^build(\/|$)/i.test(loc)) throw toolError('Invalid location.');
       const path = `${loc}/${tbName}.${lang === 'vhdl' ? 'vhd' : 'v'}`;
       // a module of that name in another file: refused; the file itself is not replaced either

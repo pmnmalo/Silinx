@@ -49,11 +49,11 @@ export function nodeMoves(files, id, owned = files) {
 // the files of the project's own: its list's, its constraints, its drawings, its wave configurations, its Zynq PS's
 // program's folder (ps/, #6265: its C, headers, assembly and linker script, none in the list)
 const psFolderOf = pj => (pj.ps ? String(pj.ps).split('/')[0] : null);
-const ownedOf = (pj, files) => [...(pj.files || []).map(f => f.path), ...(pj.constraints ? [pj.constraints] : []),
+export const ownedOf = (pj, files) => [...(pj.files || []).map(f => f.path), ...(pj.constraints ? [pj.constraints] : []),
   ...files.filter(f => VIEW_RE.test(f) || /\.wcfg$/i.test(f) || (psFolderOf(pj) && f.startsWith(`${psFolderOf(pj)}/`)))];
 
 /** A path after `moves`. */
-const moved = (p, moves) => {
+export const moved = (p, moves) => {
   for (const m of moves) if (p === m.from || p.startsWith(`${m.from}/`)) return m.to + p.slice(m.from.length);
   return p;
 };

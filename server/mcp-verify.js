@@ -7,6 +7,7 @@
 import * as P from './projects.js';
 import { toolError, readProject, viewSourcesOf, STR, PROJECT } from './mcp-util.js';
 import { isDesignOnly } from '../core/project-kind.js';
+import { inDevice } from '../core/import-source.js';
 
 // a check that failed or could not run (#3681): its messages, and a counterexample's replay, quote the design's names
 // and files and what it prints: the project's own text
@@ -55,7 +56,7 @@ export const VERIFY_TOOLS = [
         // (a property's: in the drawing's language, the drawing's HDL with the property in the same file)
         const lang = pb ? r.copy.lang : a.language || r.lang;
         const tb = pb ? pb.name : benchName(r.top);
-        bench = `sim/${tb}.${lang === 'vhdl' ? 'vhd' : 'v'}`;
+        bench = inDevice(pj, `sim/${tb}.${lang === 'vhdl' ? 'vhd' : 'v'}`);   // (a single device's folder, #7013)
         // (a file of that path, or a module of that name, of the user's: left as it is)
         const all = await P.readSources(name);
         const mine = all.find(s => s.path === bench);
@@ -65,7 +66,7 @@ export const VERIFY_TOOLS = [
         if (other) throw toolError(`A module named '${tb}' already exists${design ? '' : ` (${other.file})`}: rename it, or give test_bench false`);
         const text = pb ? pb.text : counterexampleBench(r, { name: tb, lang });
         // (the earlier one in the other language: replaced by this one, two modules of one name otherwise)
-        const twin = all.find(s => s.path === `sim/${tb}.${lang === 'vhdl' ? 'v' : 'vhd'}` && V.isVerifyBench(s.text));
+        const twin = all.find(s => s.path === inDevice(pj, `sim/${tb}.${lang === 'vhdl' ? 'v' : 'vhd'}`) && V.isVerifyBench(s.text));
         if (twin) await P.deleteFile(name, twin.path);
         await P.writeFile(name, bench, text);
         // the replay: the test bench simulated on the sources

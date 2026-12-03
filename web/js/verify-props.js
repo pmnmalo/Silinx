@@ -11,6 +11,8 @@ import { log } from './console.js';
 import { saveAll } from './processes.js';
 import { runSimulation } from './viewers.js';
 import { writeBench, verifySources, timeLimitField, fieldError, depthOk } from './verify.js';
+import { inDevice } from '/core/import-source.js';
+import { S } from './app.js';
 
 const last = {};
 const KINDS = [['never', 'Never reaches a state'], ['reach', 'Reaches a state'], ['exclusive', 'Outputs never 1 together']];
@@ -68,7 +70,7 @@ export async function propertyProcess(m, { property, depth, timeLimit } = {}) {
     const run = await (await import('./emulator.js')).emulatorYosys(api.standalone);
     const r = await verifyProperty(verifySources(), { drawing: m, property, depth: depth ?? VERIFY_DEPTH, timeLimit, run });
     const b = r.status === 'failed' ? propertyBench(r) : null;
-    const bench = b ? await writeBench(b.name, b.path, () => b.text) : null;
+    const bench = b ? await writeBench(b.name, inDevice(S.project, b.path), () => b.text) : null;
     for (const x of propertyMessages(r, { bench })) log(x.text, x.kind === 'info' ? undefined : x.kind);
     if (bench) await runSimulation(b.name);
     return r;
