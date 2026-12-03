@@ -56,3 +56,19 @@ export const INTEL_DEVICES = [
   part('5csema5', 'cyclone5', { les: 85000, alms: 32070, ffs: 128280, mlabKbit: 480, blocks: 397, blockKbit: 10, mult: 174, dsp: 87, dspType: 'DSP (27x27)', plls: 6, pkg: 'f31', io: 288, speed: 'c6', idcode: 0x02D120DD }),
   part('5cseba6', 'cyclone5', { les: 110000, alms: 41910, ffs: 167640, mlabKbit: 621, blocks: 553, blockKbit: 10, mult: 224, dsp: 112, dspType: 'DSP (27x27)', plls: 6, pkg: 'u23', io: 145, speed: 'i7', idcode: 0x02D020DD }),
 ];
+
+/** An Intel package's name by its pins and its kind (#6876): F23 FBGA-484, U23 UBGA-672; null for one not known. */
+export function intelPackageName(pkg) {
+  const m = /^(\d+)-pin .*\((\w+)\)/.exec(INTEL_PACKAGES[String(pkg).toLowerCase()] || '');
+  return m ? `${m[2]}-${m[1]}` : null;
+}
+
+/** An Intel part's ordering code, as Quartus and its chip's top name it (5CEBA4F23C7, 10M50DAF484C7G, EP4CE22F17C6N), split
+ *  as Silinx stores a device (#6876): { part, package, speed } in lower case (5ceba4, f23, c7), or null for one not of a
+ *  known part. Its package F (FineLine BGA) or U (Ultra FineLine) and its size or its balls' count; its grade C, I or A
+ *  and a digit, with its G (the MAX 10's) as Quartus writes it; its N (lead-free) or ES (an engineering sample) left out. */
+export function intelOrderingCode(code) {
+  const m = /^([0-9a-z]+?)([fu]\d+)([cia]\d)(g?)(?:n|es)?$/.exec(String(code ?? '').trim().toLowerCase());
+  const d = m && INTEL_DEVICES.find((x) => x.part === m[1]);
+  return d ? { family: d.family, part: d.part, package: m[2], speed: m[3] + m[4] } : null;
+}

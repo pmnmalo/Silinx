@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as P from './projects.js';
 import { topForBoardText } from '../core/board-generics.js';
+import { intelOrderingCode } from '../core/devices-intel.js';
 import { toolError, readProject, viewSourcesOf, STR, PROJECT, deviceName } from './mcp-util.js';
 import { DESIGN_KIND, DESIGN_ONLY_MESSAGES, isDesignOnly, isSystemProject } from '../core/project-kind.js';
 import { systemFileOf, readSystem, mcuBoard } from '../core/system-doc.js';
@@ -162,7 +163,7 @@ export const SETTINGS_TOOLS = [
     description: 'Change a project\'s target as Design Properties does: its board (none: no board) or device (part, package, speed), synthesis tool (silinx: the Silinx toolchain; xst: Xilinx ISE; vivado: AMD Vivado, the Artix-7\'s and Zynq-7000\'s default, the Spartan-7\'s and Kintex-7\'s only; quartus: Intel Quartus Prime, the Intel FPGAs\'), Preferred Language (the drawings\' HDL made again in it). A new device is checked against the design (warnings). update_constraints writes a new board\'s pins for the top\'s ports into the constraints file, as Update Constraints does.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT, board: STR('The board (list_devices), or none for no board.'), variant: STR('The board\'s variant (default: the board\'s default).'),
-      part: STR('The device, e.g. xc3s500e; with no board.'), package: STR('The package, e.g. fg320.'), speed: STR('The speed grade, e.g. -4.'),
+      part: STR('The device, e.g. xc3s500e; with no board. An Intel part\'s ordering code (5CEBA4F23C7: the 5CEBA4, its F23 package, its grade C7) gives its package and speed too.'), package: STR('The package, e.g. fg320.'), speed: STR('The speed grade, e.g. -4.'),
       synth_tool: { type: 'string', enum: SYNTH_TOOLS, description: 'The synthesis tool.' },
       toolchain: { type: 'string', enum: ['silinx', 'ise', 'vivado', 'quartus'], description: 'The project\'s toolchain, its device\'s (#6800): synth_tool\'s other name (ise: xst).' },
       preferred_language: { type: 'string', enum: [...LANGUAGE_IDS, 'vhdl'], description: 'vhdl-93 (or vhdl), vhdl-2008 or verilog: the drawings\' HDL made again in its HDL (those with no language of their own); the VHDL standard the project\'s (its badges, Vivado, ISE).' },
@@ -171,7 +172,8 @@ export const SETTINGS_TOOLS = [
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
     async run(args) {
-      const { project: name, board, variant, part, package: pkg, speed, update_constraints: constraints = false } = args;
+      const { project: name, board, variant, update_constraints: constraints = false } = args;
+      let { part, package: pkg, speed } = args;
       // (toolchain: synth_tool's other name, #6800)
       const chain = args.toolchain === 'ise' ? 'xst' : args.toolchain;
       if (chain !== undefined && args.synth_tool !== undefined && chain !== args.synth_tool) throw toolError(`toolchain ${args.toolchain} and synth_tool ${args.synth_tool}: give one`);
@@ -220,6 +222,9 @@ export const SETTINGS_TOOLS = [
         nextBoard = r.board.id;
         next = r.device;
       }
+      // (an Intel part's ordering code, as Quartus and its chip name it, 5CEBA4F23C7: its part, package and grade, #6876)
+      const code = part && pkg === undefined && speed === undefined && !D.findPart(part) ? intelOrderingCode(part) : null;
+      if (code) ({ part, package: pkg, speed } = code);
       if (part || pkg || speed) {
         if (nextBoard) throw toolError(`the project's device is its board's (${nextBoard}): give board none to choose a device`);
         // (a new part's package and speed: given, or its only one)

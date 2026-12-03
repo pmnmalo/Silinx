@@ -64,3 +64,14 @@ uiTest('#6901 a Spartan-7 with no board, the XC7S6 CPGA196: its chip on its benc
   assert.equal(f.grid.filter((t) => /^\d+$/.test(t)).length, 16);
   assert.deepEqual(await problems(page), []);
 });
+
+uiTest('#6876 a Cyclone V with no board, the 5CEBA4 F23: its chip by its package, an FBGA-484\'s grid 22 by 22, its balls Quartus\'s (PIN_A8)', E, async (page) => {
+  await openBench(page, 'ChipF23', 'f23', { family: 'cyclone5', part: '5ceba4', package: 'f23', speed: 'c7' });
+  const c = await chip(page);
+  assert.deepEqual([c.marks, c.pins, c.leads, c.tip], [['INTEL', '5CEBA4', 'F23'], 484, 0, 'U1  5CEBA4 F23']);
+  assert.deepEqual(c.grid.filter((t) => /^\d+$/.test(t)), Array.from({ length: 22 }, (_, k) => String(k + 1)));
+  assert.deepEqual(c.grid.filter((t) => /^[A-Z]+$/.test(t)), ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'J', 'K', 'L', 'M', 'N', 'P', 'R', 'T', 'U', 'V', 'W', 'Y', 'AA', 'AB']);
+  const tips = await page.eval((ed) => [...document.querySelectorAll(`${ed} [data-id="U1"] .circ-pin title`)].map((t) => t.textContent), ED);
+  assert.deepEqual([tips[0], tips[7], tips.at(-1)], ['U1 pin 1 (PIN_A1)', 'U1 pin 8 (PIN_A8)', 'U1 pin 484 (PIN_AB22)']);
+  assert.deepEqual(await problems(page), []);
+});

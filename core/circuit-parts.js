@@ -32,6 +32,7 @@ import { OSCILLOSCOPE } from './circuit-scope.js';
 import { FUNCTION_GENERATOR, LM393 } from './circuit-analog-devices.js';
 import { PMOD_DA2, PMOD_AD1 } from './circuit-pmod.js';
 import { systemsOn } from './build-channel.js';
+import { intelPackageName } from './devices-intel.js';
 
 // ------------------------------------------------------------------ the breadboards
 export const BB_COLS = 30;
@@ -339,7 +340,10 @@ export function chipPart(part, pkg) {
   const f = packageForm(pkg);
   if (!f) return null;
   const P = String(part).toUpperCase(), K = String(pkg).toUpperCase(), xilinx = /^xc/i.test(part), pins = [];
-  const base = { type: chipType(part, pkg), title: `${P} ${K}`, kind: 'chip', device: P, package: K, maker: MAKERS.find(([re]) => re.test(part))?.[1] ?? '' };
+  const maker = MAKERS.find(([re]) => re.test(part))?.[1] ?? '';
+  // (an Intel package's kind and balls, #6876: F23 an FBGA-484)
+  const kind = maker === 'INTEL' ? intelPackageName(pkg) : null;
+  const base = { type: chipType(part, pkg), title: `${P} ${K}`, kind: 'chip', device: P, package: K, maker, ...(kind ? { packageName: kind } : {}) };
   if (f.form === 'qfp') {
     const s = f.count / 4;
     for (let i = 0; i < f.count; i++) {
@@ -355,7 +359,8 @@ export function chipPart(part, pkg) {
   for (let r = 0; r < g.n; r++) {
     for (let k = 0; k < g.n; k++) {
       if (g.missing(r, k, i)) continue;
-      pins.push({ n: i + 1, name: `${bgaRow(r)}${k + 1}`, dir: 'nc', dx: k, dy: r });
+      // (an Intel ball named as Quartus names it, PIN_A8: a QSF's, #6876)
+      pins.push({ n: i + 1, name: `${maker === 'INTEL' ? 'PIN_' : ''}${bgaRow(r)}${k + 1}`, dir: 'nc', dx: k, dy: r });
       i++;
     }
   }

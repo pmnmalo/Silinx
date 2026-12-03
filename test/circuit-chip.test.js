@@ -149,7 +149,7 @@ test('#6901 every device\'s package has its chip: the Spartan-7\'s, the Zynq\'s,
   assert.deepEqual(g('ice40lp1k', 'swg16tr'), ['bga', 4, 16]);
   assert.deepEqual(g('ep4ce22', 'f17'), ['bga', 16, 256]);
   assert.deepEqual(g('5cseba6', 'u23'), ['bga', 26, 672]);
-  assert.deepEqual([at(partDef(chipType('5cseba6', 'u23')), 'A1'), at(partDef(chipType('5cseba6', 'u23')), 'A2')], [null, [1, 0]]);
+  assert.deepEqual([at(partDef(chipType('5cseba6', 'u23')), 'PIN_A1'), at(partDef(chipType('5cseba6', 'u23')), 'PIN_A2')], [null, [1, 0]]);
   assert.deepEqual([partDef('chip:xc7s6-cpga196').title, partDef('chip:ice40lp1k-swg16tr').title, partDef('chip:ep4ce22-f17').maker], ['XC7S6 CPGA196', 'ICE40LP1K SWG16TR', 'INTEL']);
   // (still none: a name with no count, one not a package's)
   assert.deepEqual([packageForm('xyz'), packageForm('zz9'), packageForm('tq146')], [null, null, null]);
@@ -165,4 +165,24 @@ test('#6974 a part type that names no package: too long a name, too many pins or
   const t = Date.now();
   for (const s of [`a${'0'.repeat(1e6)}!`, `chip:xc-a${'0'.repeat(1e6)}`]) (s.startsWith('chip:') ? partDef(s) : packageForm(s));
   assert.ok(Date.now() - t < 1000, `${Date.now() - t} ms`);
+});
+
+test('#6876 an Intel device with no board: its chip by the package its part names (5CEBA4F23C7: F23, an FBGA-484, 22 by 22), its balls named as Quartus names them', async () => {
+  const d = partDef(chipType('5ceba4', 'f23'));
+  assert.deepEqual([d.form, d.grid, d.count, d.maker, d.title, d.packageName], ['bga', 22, 484, 'INTEL', '5CEBA4 F23', 'FBGA-484']);
+  // (its balls PIN_A1… as a QSF's PIN_A8, rows lettered without I, O, Q, S, X, Z: the DE0-CV's own pins on its grid)
+  assert.deepEqual([d.pins[0].name, d.pins[21].name, d.pins[22].name, d.pins.at(-1).name], ['PIN_A1', 'PIN_A22', 'PIN_B1', 'PIN_AB22']);
+  assert.deepEqual([at(d, 'PIN_A8'), at(d, 'PIN_U21'), at(d, 'A8')], [[7, 0], [20, 16], null]);
+  const de0cv = (await import('../core/boards.js')).BOARDS.find((b) => b.id === 'de0-cv'), balls = de0cv.resources.flatMap((r) => r.pins);
+  assert.ok(balls.length > 50);
+  for (const pin of balls) assert.ok(at(d, pin), `the DE0-CV's ${pin} a ball of the F23`);
+  // (the MAX 10's F484 the same grid, an F17 16 by 16; a Xilinx BGA's balls still A1…)
+  assert.deepEqual([partDef(chipType('10m50da', 'f484')).packageName, partDef(chipType('10m50da', 'f484')).grid, partDef(chipType('ep4ce22', 'f17')).packageName], ['FBGA-484', 22, 'FBGA-256']);
+  assert.equal(partDef(chipType('xc3s250e', 'cp132')).pins[0].name, 'A1');
+  assert.equal(partDef(chipType('xc3s250e', 'cp132')).packageName, undefined);
+  // (Part info: its package's kind; a Xilinx one's as it was)
+  assert.equal(partInfo('chip:5ceba4-f23').about, 'The INTEL 5CEBA4 in its F23 package (FBGA-484, its ball grid seen from above): a device with no board on its bench; its pins are not simulated yet.');
+  assert.equal(partInfo('chip:xc3s250e-cp132').about, 'The XILINX XC3S250E in its CP132 package (its ball grid seen from above): a device with no board on its bench; its pins are not simulated yet.');
+  // (a project with the device and no board: its bench its chip)
+  assert.equal(fpgaBenchPart(null, { family: 'cyclone5', part: '5ceba4', package: 'f23', speed: 'c7' })?.type, 'chip:5ceba4-f23');
 });

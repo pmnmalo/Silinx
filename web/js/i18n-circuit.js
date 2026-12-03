@@ -587,6 +587,7 @@ export const CIRCUIT_PT_PATTERNS = [
   // (a device's own chip on its bench, #6840)
   [/^The (.+) in its (\w+) package \(its pins on its four sides\): a device with no board on its bench; its pins are not simulated yet\.$/, 'O $1 no seu encapsulamento $2 (os seus pinos nos quatro lados): um dispositivo sem placa na sua bancada; os seus pinos ainda não são simulados.'],
   [/^The (.+) in its (\w+) package \(its ball grid seen from above\): a device with no board on its bench; its pins are not simulated yet\.$/, 'O $1 no seu encapsulamento $2 (a sua grelha de esferas vista de cima): um dispositivo sem placa na sua bancada; os seus pinos ainda não são simulados.'],
+  [/^The (.+) in its (\w+) package \(([A-Z]+-\d+), its ball grid seen from above\): a device with no board on its bench; its pins are not simulated yet\.$/, 'O $1 no seu encapsulamento $2 ($3, a sua grelha de esferas vista de cima): um dispositivo sem placa na sua bancada; os seus pinos ainda não são simulados.'],
   [/^Simulated by the project's module (\w+), in Try it and in the HDL\.$/, 'Simulada pelo módulo $1 do projeto, no Experimentar e no HDL.'],
   [/^By its module (\w+)$/, 'Pelo seu módulo $1'],
   // the KiCad exports (#4282): the choice of the ICs, the package's hint
