@@ -28,7 +28,7 @@ const PARTS = {
     'renderStartPage', 'storageBox', 'storageMenuItems', 'storageLine', 'switchStorage',
     'openWorkspaceFolder', 'reopenWorkspaceFolder', 'useBrowserStorage', 'copyBrowserProjects'],
   'implement.js': ['STEP_PROC', 'RANK', 'worst', 'applyReportWarnings', 'stepTracker', 'ucfDiagnostics', 'checkUcfFile',
-    'checkConstraints', 'regenerateUcf', 'runImpl', 'runImplInner', 'synthOpenRunning', 'synthOpen', 'FLOW_UP_TO',
+    'checkConstraints', 'regenerateUcf', 'runImpl', 'runImplInner', 'FLOW_UP_TO',
     'generateSimModel', 'postParTiming', 'textPowerReport', 'backAnnotatePins', 'readBuildFile', 'showTextDoc', 'stopProcesses'],
   'drawings.js': ['openAsm', 'staleHdl', 'freshHdl', 'syncDrawingHdl', 'drawingEditor', 'asmFromHdlFile',
     'convertToAsm', 'asmContextMenu', 'openTt', 'ttModel',
@@ -127,7 +127,7 @@ test('#405 implement.js: the implementation processes, Check Constraints and Sto
   for (const s of ['=== SILINX STEP', 'pin location(s) chosen by the tools', 'api.cancelJob(runState.currentJob)'])
     assert.ok(code.includes(s) && !app.includes(s), s);
   // the processes panel's runners (processes.js since the fifth part) still reach them
-  for (const name of ['runImpl', 'synthOpen', 'checkUcfFile', 'stopProcesses']) assert.match(read('processes.js'), new RegExp(`\\b${name}\\(`), name);
+  for (const name of ['runImpl', 'checkUcfFile', 'stopProcesses']) assert.match(read('processes.js'), new RegExp(`\\b${name}\\(`), name);
 });
 
 test('#405 drawings.js: the drawings\' editors and their HDL synchronization left app.js', () => {

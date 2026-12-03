@@ -83,24 +83,19 @@ async function netlistSources(step, { hier = false, action = 'Simulate', title =
   const net = { path: file, lang: verilog ? 'verilog' : 'vhdl', text, role: 'design', netlist: step };
   return [...primitiveSources([net]), net];
 }
-// The dialog of a model not generated yet (#490): "Generate and <action>" runs its process when the
-// toolchain can (the Silinx toolchain, or ISE in an ISE mode), else it
-// says why. true when the process ran and ended without errors.
+// The dialog of a model not generated yet (#490): "Generate and <action>" runs its process (the Silinx toolchain's, or
+// AMD Vivado's or Intel Quartus Prime's, which says itself when its tool is not available; the ISE mode with no ISE, which
+// said why here, is gone with XST, #6940). true when the process ran and ended without errors.
 const SIM_MODEL_THEN = { Simulate: 'the simulation starts', Emulate: 'the emulator opens', Show: 'the technology schematic opens' };
 async function offerSimModel(step, action, title) {
   const proc = EXTRA_STEPS[step];
-  let why = null;
-  if (!openMode()) {
-    const tc = S.toolchain || await api.toolchain().catch(() => null);
-    if (!tc?.ise?.available) why = `"${proc}" needs the Xilinx ISE toolchain, which is not available (configure it in Toolchain Settings (the gear in the toolbar)).`;
-  }
   const p = (text, first) => h('div', { style: first ? {} : { marginTop: '8px' } }, text);
   const text = h('div', { class: 'msg-text' }, p(`There is no ${SIM_MODEL_NAMES[step].toLowerCase()} simulation model of '${S.project.top}' yet.`, true),
-    p(why || `Generate it now with "${proc}"? When it ends without errors, ${SIM_MODEL_THEN[action]}.`));
+    p(`Generate it now with "${proc}"? When it ends without errors, ${SIM_MODEL_THEN[action]}.`));
   const go = await dialog({
     title, width: 440, className: 'sim-model-dlg',
-    body: h('div', { class: `msg msg-${why ? 'info' : 'question'}` }, h('div', { class: 'msg-icon' }, why ? 'i' : '?'), text),
-    buttons: why ? [{ label: 'OK', value: null, primary: true }] : [{ label: `Generate and ${action}`, value: true, primary: true }, { label: 'Cancel', value: null }],
+    body: h('div', { class: 'msg msg-question' }, h('div', { class: 'msg-icon' }, '?'), text),
+    buttons: [{ label: `Generate and ${action}`, value: true, primary: true }, { label: 'Cancel', value: null }],
   });
   if (!go) return false;
   return !!await generateSimModel(S.project.top, step);

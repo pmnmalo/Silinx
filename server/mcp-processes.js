@@ -9,7 +9,7 @@ import { severityOf } from '../core/log-severity.js';
 import { lineMessage, messageData } from '../core/message.js';
 import { messageLocation, messagePaths, projectPath as sourcePath } from '../core/message-location.js';
 import { MODEL_PROCESS, hasSimModels, noSimModelMessage, silinxFlowOf } from './mcp-hdl.js';
-import { ISE, processSteps } from '../core/tool-descriptors.js';
+import { SILINX, processSteps } from '../core/tool-descriptors.js';
 import { isSystemProject } from '../core/project-kind.js';
 import { systemFlowRefusal } from '../core/system-top.js';
 
@@ -20,7 +20,7 @@ const PROCESS_IDS = {
   synthesize: 'synth', implement: 'impl', bitstream: 'bitgen', timing: 'trce', power: 'xpwr', pins: 'pin2ucf',
   post_synthesis_model: 'postsynth', post_translate_model: 'posttrans', post_map_model: 'postmap', post_par_model: 'postpar',
 };
-export const PROCESSES = Object.fromEntries(Object.entries(PROCESS_IDS).map(([name, id]) => [name, processSteps(ISE, id)]));
+export const PROCESSES = Object.fromEntries(Object.entries(PROCESS_IDS).map(([name, id]) => [name, processSteps(SILINX, id)]));
 // a report of the build folder: its file, by the toolchain of the last run (#460: the Silinx toolchain
 // writes Yosys's statistics, no map or par report: those two are made from its Design Summary)
 export const REPORT_FILES = {

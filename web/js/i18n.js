@@ -174,8 +174,8 @@ Object.assign(PT, {
   
   // Design Summary, File menu, project / import dialogs, toolchain, About, shortcuts
   'Device Utilization Summary (not yet implemented)': 'Resumo da Utilização do Dispositivo (ainda não implementado)',
-  'Tip: double-click a process in the Processes panel to run it. Simulation runs entirely inside Silinx; synthesis/implementation require Xilinx ISE 14.7 (Toolchain Settings (the gear in the toolbar)).':
-    'Dica: faça duplo clique num processo no painel Processos para o executar. A simulação corre inteiramente no Silinx; a síntese/implementação requer o Xilinx ISE 14.7 (Definições da Toolchain (a roda dentada da barra de ferramentas)).',
+  'Tip: double-click a process in the Processes panel to run it. Simulation runs entirely inside Silinx; synthesis and implementation of the Intel FPGAs use Intel Quartus Prime Lite (Toolchain Settings (the gear in the toolbar)).':
+    'Dica: faça duplo clique num processo no painel Processos para o executar. A simulação corre inteiramente no Silinx; a síntese e a implementação das FPGAs Intel usam o Intel Quartus Prime Lite (Definições da Toolchain (a roda dentada da barra de ferramentas)).',
   'Print…': 'Imprimir…', 'Print': 'Imprimir', 'Source': 'Fonte', 'Source (read-only)': 'Fonte (só de leitura)', 'Marker': 'Marcador', 'Time shown': 'Tempo mostrado', 'Simulation time': 'Tempo de simulação', 'project name': 'nome do projeto', 'new project name': 'nome do novo projeto', 'file name': 'nome do ficheiro',
   'Device': 'Dispositivo', 'Top': 'Topo', 'Board': 'Placa', 'Last Used': 'Último uso', 'Stored In': 'Guardado em', 'Workspace Folder': 'Pasta de Trabalho', 'Browser Storage': 'Armazenamento do Navegador',   // (Open Project's Stored In, #4314)
   '.zip file:': 'Ficheiro .zip:',
@@ -276,10 +276,6 @@ PT_PATTERNS.unshift(
     (m, n, top) => `Ainda não há modelo de simulação ${PT_POST[Object.keys(PT_POST).find((k) => k.toLowerCase() === n)].toLowerCase()} de '${top}'.`],
   [/^Generate it now with "(.+)"\? When it ends without errors, (the simulation starts|the emulator opens|the technology schematic opens)\.$/,
     (m, p, w) => `Gerá-lo agora com "${t(p)}"? Quando terminar sem erros, ${PT_THEN[w]}.`],
-  [/^"(.+)" needs the Xilinx ISE toolchain: it is not available with the Silinx toolchain \(choose an ISE mode in Toolchain Settings\)\.$/,
-    (m, p) => `"${t(p)}" requer a toolchain Xilinx ISE: não está disponível com a toolchain Silinx (escolha um modo ISE nas Definições da Toolchain).`],
-  [/^"(.+)" needs the Xilinx ISE toolchain, which is not available \(configure it in Toolchain Settings \(the gear in the toolbar\)\)\.$/,
-    (m, p) => `"${t(p)}" requer a toolchain Xilinx ISE, que não está disponível (configure-a em Definições da Toolchain (a roda dentada da barra de ferramentas)).`],
   // Program FPGA with no programming file, or one older than the sources (#1024): implement the design first
   [/^There is no programming file of '(.+)' yet\.$/, "Ainda não há ficheiro de programação de '$1'."],
   [/^The programming file of '(.+)' is older than the sources\.$/, "O ficheiro de programação de '$1' é mais antigo do que as fontes."],

@@ -19,7 +19,7 @@ import { S, flushDoc, openFile, openFpgaView, openImpact, openPinPlanner, openSu
 import { logError, logInfo, showProblems, setDiagnostics, startRun, uiLog } from './console.js';
 import { diagLocation } from '/core/message.js';
 import { backAnnotatePins, checkUcfFile, postParTiming, runImpl, stopProcesses,
-  synthOpen, textPowerReport, worst } from './implement.js';
+  textPowerReport, worst } from './implement.js';
 import { isAsm, isFsm, isPn, isTt, openAsm, openFsm, openPetri, openSch, openTt } from './drawings.js';
 import { inView, setTop, testBench } from './design.js';
 import { openWizardModule, wizardProcessOf } from './wizard-modules.js';
@@ -154,7 +154,7 @@ function selectionProcesses(sel, view) {
       actions: {
         rtl: () => openSchematic(mod), tech: () => openTechSchematic(top), check: () => checkSyntax(mod),
         ...(cp.length ? {} : { cmodel: () => openCModel(mod) }),   // (#1530)
-        'synth-open': () => synthOpen(top), trce: () => postParTiming(top), xpwr: () => textPowerReport(top),
+        trce: () => postParTiming(top), xpwr: () => textPowerReport(top),
         pin2ucf: () => backAnnotatePins(top), fpgaview: () => openFpgaView(top), config: () => openImpact(), impact: () => openImpact(),
         // (the logic analyzer, #3176: web/js/capture-ui.js)
         // (the browser edition: the board's USB asked for at the click, before any await: Chrome shows its chooser only then, #4593)

@@ -7,19 +7,18 @@ import { constraintsFileDiagnostics } from '/core/constraints-diagnostics.js';
 import { noFlowWarning } from './device-picker.js';
 import { api, followJob } from './api.js';
 import { h, confirmDlg } from './ui.js';
-import { compile, elaborate } from '/core/compile.js';
-import { primitiveSources } from '/core/unisim.js';
+import { elaborate } from '/core/compile.js';
 import { severityOf } from '/core/log-severity.js';
 import { countEvent } from './analytics.js';
 import { S, closeDoc, findDoc, moduleInfo, openDoc, openSummary, projectBoard, refreshSummary, setDirty } from './app.js';
-import { commandInfo, log, logError, logInfo, logLine, setDiagnostics, showConsolePage, showProblems, startRun, uiLog } from './console.js';
+import { log, logError, logInfo, logLine, setDiagnostics, showConsolePage, showProblems, startRun, uiLog } from './console.js';
 import { showCommandLines } from './messages.js';
 import { reloadProject } from './project.js';
 import { refreshOpenEditor, topUcfPorts, ucfPort } from './drawings.js';
 import { EXTRA_STEPS, IMPL_IDS, SIM_MODEL_NAMES, checkSyntax, loadUcfText, openMode, projectTool, quartusMode, renderProcesses, vivadoMode,
   saveAll, saveImplStatus, setStatus, synthFingerprint } from './processes.js';
-import { inView, saveProjectJson, setTop } from './design.js';
-import { OPEN_SYNTH, SYNTH_OPEN } from './tool-descriptors.js';
+import { saveProjectJson, setTop } from './design.js';
+import { OPEN_SYNTH } from './tool-descriptors.js';
 import { jobLog } from './job-log.js';
 import { downloadUrl } from './download.js';
 import { runState } from './state-run.js';
@@ -261,8 +260,8 @@ async function runImplInner(mod, steps, opts, pjName) {
   procState.diags = procState.diags.filter(d => d.source !== 'console');   // new run: drop the previous run's messages
   const extra = [...steps].reverse().find(st => EXTRA_STEPS[st] && st !== 'trce') || (opts.timing ? 'trce' : null);
   const procId = extra || (steps.includes('bitgen') ? 'bitgen' : steps.includes('translate') ? 'impl' : 'synth');
-  const procName = EXTRA_STEPS[procId] || { synth: openMode() ? OPEN_SYNTH : vivadoMode() ? 'Synthesize - Vivado' : quartusMode() ? 'Synthesize - Quartus' : 'Synthesize - XST', impl: 'Implement Design', bitgen: 'Generate Programming File' }[procId];
-  // Synthesize - XST always starts with Check Syntax (same messages as the Check Syntax process)
+  const procName = EXTRA_STEPS[procId] || { synth: openMode() ? OPEN_SYNTH : vivadoMode() ? 'Synthesize - Vivado' : quartusMode() ? 'Synthesize - Quartus' : OPEN_SYNTH, impl: 'Implement Design', bitgen: 'Generate Programming File' }[procId];
+  // Synthesize always starts with Check Syntax (same messages as the Check Syntax process)
   if (!await checkSyntax(mod, false, { hierarchy: true })) {
     setStatus('synth', 'err');
     uiLog(`Process "${procName}" stopped: Check Syntax found errors (see the Errors tab).`, 'err');
@@ -307,19 +306,16 @@ async function runImplInner(mod, steps, opts, pjName) {
   for (const l of ucfWarnings) track.line(l, { diag: false });
   try {
     const tc = S.toolchain || await api.toolchain();
-    // (the Silinx toolchain runs without ISE: a project whose synthesis is Silinx's, or a family ISE does not implement;
-    // a device of Vivado's runs AMD Vivado, #1649)
+    // (the Silinx toolchain runs with no vendor tool; a device of Vivado's runs AMD Vivado, #1649, one of Quartus's Intel
+    // Quartus Prime, #5378; Xilinx ISE's XST no more, #6940)
     const vivado = vivadoMode(), quartus = quartusMode();
-    const ran = openMode() || (quartus ? !!tc.quartus?.available : vivado ? !!tc.vivado?.available : tc.ise.available);
+    const ran = openMode() || (quartus ? !!tc.quartus?.available : !!tc.vivado?.available);
     if (!ran && quartus) {
       R.log(`Intel Quartus Prime not available (${tc.quartus?.mode} mode): ${tc.quartus?.reason}`, 'warn');
       R.log('The build directory, the Quartus project and run.sh are still generated so they can be run on a machine with Quartus Prime Lite. Configure it in Toolchain Settings (quartus in ~/.silinx/config.json).', 'info');
     } else if (!ran && vivado) {
       R.log(`AMD Vivado not available (${tc.vivado?.mode} mode): ${tc.vivado?.reason}`, 'warn');
       R.log('The build directory, run.tcl and run.sh are still generated so they can be run on a machine with Vivado 2025.2. Configure it in Toolchain Settings (the gear in the toolbar).', 'info');
-    } else if (!ran) {
-      R.log(`Xilinx ISE toolchain not available (${tc.ise.mode} mode): ${tc.ise.reason}`, 'warn');
-      R.log('The build directory and run.sh are still generated so they can be run on a machine with ISE 14.7. Configure it in Toolchain Settings (the gear in the toolbar).', 'info');
     }
     if (synthUpToDate) { procState.status.synth = runState.synthDone.status; renderProcesses(); }
     const { job } = await api.implement(S.project.name, { steps, generateOnly: !ran, ...(synthUpToDate && { synthUpToDate }) });
@@ -378,59 +374,7 @@ async function runImplInner(mod, steps, opts, pjName) {
   return ok;
 }
 
-// ---- optional ISE processes: simulation models, timing, power, pins
-// Synthesize - Yosys (open): the open synthesis in the browser, without Xilinx ISE (packages/silinx-fpga/src/synth-open.js):
-// Silinx's front end writes the design as one flat module, Yosys compiled to WebAssembly maps it
-// onto the cells of the device family in a Web Worker; the netlist goes to build/open/
-export { SYNTH_OPEN };
-let synthOpenRunning = false;
-export async function synthOpen(mod) {
-  if (!S.project || !mod) return;
-  if (api.standalone) { commandInfo(SYNTH_OPEN, 'In the browser edition, choose Silinx as the synthesis tool (Project > Design Properties): Synthesize then runs Yosys in the browser, and so does Implement Design.'); return; }
-  if (synthOpenRunning) return;
-  synthOpenRunning = true;
-  let R = { log, line: logLine };   // (its run's once started, #4749)
-  try {
-    if (!await checkSyntax(mod, false, { hierarchy: true })) {
-      setStatus('synth-open', 'err');
-      uiLog(`Process "${SYNTH_OPEN}" stopped: Check Syntax found errors (see the Errors tab).`, 'err');
-      return;
-    }
-    procState.diags = procState.diags.filter(d => d.source !== 'console');
-    setStatus('synth-open', 'running');
-    R = startRun({ process: SYNTH_OPEN, source: 'impl' });
-    const family = S.project.device?.family || 'spartan3e';
-    // (as synthesis reads them: no translate_off region, #3901)
-    const srcs = (await import('/core/translate-off.js')).synthesisSources(designState.sources.filter(s => (s.lang === 'vhdl' || s.lang === 'verilog') && inView(s.role, false)));
-    const design = elaborate(compile([...primitiveSources(srcs), ...srcs]), mod);
-    const [{ synthesizeOpen, synthesisInput }, { synthEffort, synthGoal, synthesizeArea, synthesizeFast }] = await Promise.all([import('/core/synth-front.js'), import('/packages/silinx-fpga/src/index.js')]);
-    const { yosysBrowser } = await import('./yosys-client.js');
-    R.log(`Writing <${mod}> as one flat module for Yosys; Yosys (WebAssembly) maps it onto the ${family} cells.`);
-    const t0 = performance.now();
-    const run = Object.assign((args, files, onLine) => yosysBrowser(args, files, onLine), { parallel: yosysBrowser.parallel });
-    const goal = synthGoal(S.project.impl), opts = { family, run, onLine: R.line, effort: synthEffort(S.project.impl) };
-    const res = goal === 'area' ? await synthesizeArea(synthesisInput(design), opts) : goal === 'fast' ? await synthesizeFast(synthesisInput(design), opts) : await synthesizeOpen(design, opts);
-    for (const [name, text] of Object.entries(res.files)) await api.writeFile(S.project.name, `build/open/${name}`, text);
-    const u = res.util;
-    R.log(`\nDevice utilization (open synthesis, ${family}):`);
-    for (const [k, label] of [['luts', 'LUTs'], ['flipFlops', 'Flip-flops'], ['latches', 'Latches'], ['muxes', 'F5-F8 multiplexers'], ['carry', 'Carry logic'],
-      ['shiftRegisters', 'Shift registers'], ['distributedRam', 'Distributed RAM'], ['blockRam', 'Block RAMs'], ['multipliers', 'Multipliers'],
-      ['clockBuffers', 'Global clock buffers'], ['dcms', 'DCMs'], ['ios', 'I/O buffers']]) if (u[k]) R.log(`  ${label}: ${u[k]}`);
-    R.log(`  Cells: ${u.cells}`);
-    R.log(`Netlist: build/open/${res.top}.json (and ${res.top}_yosys.v, ${res.top}_stat.txt) in ${((performance.now() - t0) / 1000).toFixed(1)} s.`);
-    const nw = res.warnings.length;
-    R.log(`\nProcess "${SYNTH_OPEN}" completed successfully${nw ? ` with ${nw} warning(s)` : ''}`, 'ok');
-    setStatus('synth-open', nw ? 'warn' : 'ok');
-  } catch (e) {
-    for (const l of e.lines || []) R.line(l);
-    R.log(`ERROR: ${e.message}`, 'err');
-    R.log(`\nProcess "${SYNTH_OPEN}" failed`, 'err');
-    setStatus('synth-open', 'err');
-  } finally {
-    synthOpenRunning = false;
-  }
-}
-
+// ---- optional processes: simulation models, timing, power, pins
 export const FLOW_UP_TO = { synth: ['synth'], translate: ['synth', 'translate'], map: ['synth', 'translate', 'map'], par: ['synth', 'translate', 'map', 'par'] };
 export async function generateSimModel(mod, step) {
   const stage = { postsynth: 'synth', posttrans: 'translate', postmap: 'map', postpar: 'par' }[step];
