@@ -39,7 +39,7 @@ WebAssembly tools into the single file; `scripts/pwa.mjs` adds the site's servic
  The compiler     packages/silinx-avr-gcc  avr-gcc in WebAssembly, an Arduino sketch's build (#5934)
  The relay        packages/silinx-relay-cloudflare  live sharing's relay on Cloudflare
                      │
- Outside tools    Yosys and nextpnr (WebAssembly, npm) │ Xilinx ISE 14.7, AMD Vivado (the user's) │ programmers (openFPGALoader…)
+ Outside tools    Yosys and nextpnr (WebAssembly, npm) │ AMD Vivado, Intel Quartus Prime (the user's) │ programmers (openFPGALoader…)
 ```
 
 `core/` is the heart: everything a design is (its sources, its drawings, its meaning) is computed there, the same in
@@ -141,8 +141,9 @@ the Design Summary (`web/js/summary.js`) shows its reports, as ISE's do:
   first on the Spartan-6), Silinx's timing and bitstream, with no Xilinx software. The server runs it in a process of its own (`server/open-flow.js`), the browser in
   a Web Worker (`web/js/open-flow-worker.js`), both through `core/flow-ide.js` (the toolchain with the IDE's front end
   and simulation models). Everything about it: [TOOLCHAIN.md](TOOLCHAIN.md).
-- **Xilinx ISE 14.7**, which the user installs: XST, NGDBuild, MAP, PAR, TRCE, BitGen, run by `server/ise.js` in a
-  Docker image, over SSH or natively (`server/toolchain.js`), as long jobs (`server/jobs.js`). Local server only.
+- **Xilinx ISE 14.7**, no toolchain of the user's since #6940: the tests' oracle (XST, NGDBuild, MAP, PAR, TRCE, BitGen,
+  run by `server/ise.js` in a Docker image, over SSH or natively, `server/toolchain.js`), and, if the user installs it,
+  the description of a Spartan-3E or Spartan-6 device Silinx does not ship (`xdl -report`) and iMPACT. Local server only.
 - **AMD Vivado ML Standard**, which the user installs too: a batch Tcl flow run by `server/vivado.js` in the same ways,
   the 7-series' vendor flow: the Artix-7 and the Zynq-7000's XC7Z010 / XC7Z020 (their programmable logic) besides the
   open flow, the Spartan-7, the Kintex-7 and the other Zynq-7000 parts only through it (#1649, #3895, #4680). Local server only.

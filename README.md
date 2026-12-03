@@ -3,7 +3,7 @@
 **A digital systems lab for teaching, in the browser.** Silinx takes a student from logic gates on a breadboard to a
 design running on a real FPGA board. Draw a circuit (digital or analog), a schematic, a state machine or an ASM chart,
 or write VHDL, Verilog or C; simulate it, try it live and run it on an emulated board; then build it for a real board
-with Silinx's own open toolchain, or with Xilinx ISE and AMD Vivado. Guided labs, automatic grading and live sharing
+with Silinx's own open toolchain, or with AMD Vivado and Intel Quartus Prime. Guided labs, automatic grading and live sharing
 come with it. Nothing to install.
 
 **[▶ Try it in the browser](https://pmnmalo.github.io/Silinx/)** · [Install it](docs/user/en/getting-started.md) ·
@@ -55,8 +55,8 @@ to a microprocessor.</td>
 
 The Silinx toolchain builds for the **Basys2**, **Nexys2**, **Nexys3**, **Atlys**, **iCEBreaker**, **ULX3S**, **STEP-MXO2**,
 **MachXO3LF Starter Kit**, **Tang Nano 9K** and **GateMate evaluation** boards (and the 7-series' Basys 3, Nexys A7, Arty A7, Zybo Z7 and Arty Z7, an experimental family: the Zynq
-boards' programmable logic) with nothing else installed; Xilinx ISE 14.7 and AMD Vivado, which you install yourself, add the other
-boards (Vivado: the Arty S7 and RealDigital's Boolean Board and Urbana too). Terasic's Intel
+boards' programmable logic) with nothing else installed; AMD Vivado, which you install yourself, adds the other 7-series
+boards (the Arty S7 and RealDigital's Boolean Board and Urbana too). Silinx no longer synthesizes with Xilinx ISE 14.7 (XST). Terasic's Intel
 boards (DE10-Lite, DE0-CV, DE1-SoC, DE10-Nano, DE0-Nano, DE2-115) are there too, each an experimental family: their pins and constraints (QSF),
 built by Intel Quartus Prime Lite, which you install yourself (the Cyclone V's DE0-CV, DE1-SoC and DE10-Nano by the Silinx toolchain too,
 through nextpnr-mistral), and programmed with openFPGALoader. A project starts as a **Circuit** (no device at all) or a **Single device** (one FPGA board): [What a project starts with](docs/user/en/modes.md). [Boards and toolchains](docs/user/en/boards.md)
@@ -79,7 +79,7 @@ through nextpnr-mistral), and programmed with openFPGALoader. A project starts a
   browser or locally.
 - **On your computer:** download `silinx-<version>.zip` from the
   [latest release](https://github.com/pmnmalo/Silinx/releases/latest), unzip it and start it with Node.js: your
-  projects as folders, offline, with Xilinx ISE 14.7 or AMD Vivado for the other boards.
+  projects as folders, offline, with AMD Vivado or Intel Quartus Prime for the other boards.
 
 Step by step: [Getting started](docs/user/en/getting-started.md)
 

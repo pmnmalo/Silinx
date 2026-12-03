@@ -14,8 +14,8 @@ browser, with nothing installed.
 
 | Family | Boards | Built by |
 |---|---|---|
-| Spartan-3E | Basys2-100 / 250, Nexys2-500 / 1200 | the Silinx toolchain, or Xilinx ISE |
-| Spartan-6 | Nexys3, Atlys | the Silinx toolchain, or Xilinx ISE |
+| Spartan-3E | Basys2-100 / 250, Nexys2-500 / 1200 | the Silinx toolchain |
+| Spartan-6 | Nexys3, Atlys | the Silinx toolchain |
 | iCE40 | iCEBreaker, iCEstick; UPduino v3 (gates-fpga and breadboard-fpga only: no room for a display) | the Silinx toolchain |
 | ECP5 | ULX3S; OrangeCrab r0.2 (a Feather board: the examples on its headers, the ports it has no pin for warned); Colorlight i5 (in its extension board) | the Silinx toolchain |
 | MachXO2, MachXO3 | STEP-MXO2 V1.1; Lattice MachXO3LF Starter Kit | the Silinx toolchain |
@@ -24,7 +24,7 @@ browser, with nothing installed.
 | 7-series (an experimental family) | Basys 3, Nexys A7, Arty A7-35 / 100, Cmod A7-35T / 15T (Artix-7; the Cmod A7, a 48-pin DIP module, sits on a circuit's breadboard; its -15T AMD Vivado's alone); Zybo Z7-20 / 10, Arty Z7-20 / 10 (Zynq-7000: their programmable logic; their Cortex-A9's bare-metal C program compiled, loaded over JTAG and simulated, see [Systems](systems.md)) | the Silinx toolchain, or AMD Vivado |
 | 7-series | Arty S7; RealDigital Boolean Board, Urbana (Spartan-7: their two 4-digit displays, 16 LEDs and switches, 4 buttons and 2 RGB LEDs) | AMD Vivado |
 | MAX 10, Cyclone IV E, Cyclone V (each an experimental family) | Terasic DE10-Lite; DE0-Nano, DE2-115; DE0-CV, DE1-SoC, DE10-Nano | Intel Quartus Prime Lite, which you install yourself (the local server), or, on the Cyclone V's DE0-CV, DE1-SoC and DE10-Nano, the Silinx toolchain (nextpnr-mistral, [the toolchains](toolchains.md)); programmed with openFPGALoader through the on-board USB-Blaster |
-| every family ISE 14.7 implements | the other Digilent, Xilinx and Numato boards, or a device alone | Xilinx ISE |
+| the other families of Xilinx ISE 14.7 (Spartan-3, Spartan-3A, Virtex-4 to Virtex-7) | the other Digilent, Xilinx and Numato boards, or a device alone | none: design and simulation only (Silinx no longer runs ISE's XST) |
 
 *Design Properties* chooses the board. A **design and simulation project** has no board: it designs and simulates
 only.
@@ -52,9 +52,10 @@ computer, the installed tools also work: Digilent Adept, openFPGALoader, xc3spro
 
 A **logic analyzer**, as ChipScope's, watches the signals inside the FPGA as the design runs on the board.
 
-## Xilinx ISE 14.7 and AMD Vivado
+## AMD Vivado and Intel Quartus Prime
 
-For the boards the Silinx toolchain does not build for, Silinx runs ISE 14.7 (the free WebPACK edition) or Vivado,
-which you install yourself, usually in a Docker image. How: [the toolchains](toolchains.md).
+For the boards the Silinx toolchain does not build for, Silinx runs AMD Vivado or Intel Quartus Prime Lite, which you
+install yourself, usually in a Docker image. Xilinx ISE 14.7 is no toolchain of Silinx's: it still builds the description
+of a Spartan-3E or Spartan-6 device Silinx does not ship, and runs iMPACT. How: [the toolchains](toolchains.md).
 
 Next: [Teaching with Silinx](teaching.md).

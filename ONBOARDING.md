@@ -5,8 +5,8 @@ iCEBreaker; ECP5: ULX3S; Gowin: Tang Nano 9K; the 7-series, an experimental fami
 AMD Vivado only, Arty S7, Zybo Z7, #3895). It runs in
 the browser (the site, the standalone `Silinx.html`) or as a local Node server, with its own open
 toolchain (Yosys WebAssembly, then nextpnr's pack, place and route — the fork pmnmalo/nextpnr-spartan — and Silinx's
-timing and bitgen) and, optionally, Xilinx ISE
-14.7. It is Pedro Maló's project (AGPL-3.0-only), used at FCT NOVA. Its story, and where its rules come from:
+timing and bitgen) and, optionally, AMD Vivado and Intel Quartus Prime; Xilinx ISE 14.7 is no toolchain of the user's since
+#6940, the tests' oracle only. It is Pedro Maló's project (AGPL-3.0-only), used at FCT NOVA. Its story, and where its rules come from:
 [docs/HISTORY.md](docs/HISTORY.md).
 
 **Read [CLAUDE.md](CLAUDE.md) first.** It is the project's rulebook and every session reads it at start-up.

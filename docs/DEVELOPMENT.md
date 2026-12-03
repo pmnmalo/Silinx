@@ -116,8 +116,7 @@ Spartan-3E and Spartan-6 boards and the iCE40 (the bitstream is downloaded), and
 a Basys2 / Nexys2 over WebUSB (Chrome / Edge; core/adept.js, a port of adepttool's Adept USB
 protocol), and its Platform Flash (core/xcf.js, the steps of `scripts/xcf_prog.py`), and the iCEBreaker's SPI flash (core/ftdi-ice40.js),
 and the FPGA of a Basys 3, a Nexys A7 or a Tang Nano 9K through its FT2232H's (or BL702's) JTAG (core/ftdi-jtag.js, #2298), and a ULX3S's
-through its FT231X (core/ft231x-jtag.js). XST (Xilinx ISE)
-needs the full application (`npm start`).
+through its FT231X (core/ft231x-jtag.js). AMD Vivado and Intel Quartus Prime need the full application (`npm start`).
 
 ## Layout
 

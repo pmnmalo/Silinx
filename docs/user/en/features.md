@@ -354,8 +354,8 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
 
 - **Implementation** with the **Silinx toolchain** (the Basys2, Nexys2, Nexys3, Atlys, iCEBreaker, ULX3S, Tang Nano 9K, Tang Nano 20K, Tang Nano 4K, Tang Nano 1K, Tang Primer 20K, Tang Primer 25K and GateMate evaluation
   boards, the default; the Basys 3 and Nexys A7 too, an experimental family, AMD Vivado their default; in the
-  browser or locally) or with **Xilinx ISE 14.7** (XST → NGDBuild → MAP → PAR → TRCE → BitGen), run
-  locally, in Docker or over SSH, with live per-step status (✓ / ⚠ / ✗) in the Implement task's tree
+  browser or locally; Xilinx ISE 14.7's XST no more), or with AMD Vivado or Intel Quartus Prime for their boards, with
+  live per-step status (✓ / ⚠ / ✗) in the Implement task's tree
   (restored when the project is reopened), *Stop*, every warning/error in the Warnings/Errors tabs,
   and utilization/timing reports in the *Design Summary*. Simulation and editing stay available
   while an implementation runs. Ports without a pin constraint get free I/O pins automatically when

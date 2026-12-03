@@ -10,7 +10,7 @@ running the same Silinx, on your own computer.
 | I want to… | Use |
 |---|---|
 | write VHDL/Verilog, draw schematics and state machines, wire digital circuits on a breadboard (74xx and 4000 ICs, tried live), simulate, **synthesize** and **program a Basys2 / Nexys2 board** | **Way 1**: in the browser, nothing to install |
-| work offline, keep the projects as folders with any browser, program with the installed tools (Adept, openFPGALoader…), or use **Xilinx ISE 14.7** or **AMD Vivado** for other boards | **Way 2**: run Silinx locally (installs Node.js once) |
+| work offline, keep the projects as folders with any browser, program with the installed tools (Adept, openFPGALoader…), or use **AMD Vivado** or **Intel Quartus Prime** for other boards | **Way 2**: run Silinx locally (installs Node.js once) |
 
 ---
 
@@ -138,8 +138,8 @@ driver, as above).
 
 The same Silinx, running on your computer instead of the site: projects as folders in
 `Silinx-projects` with any browser, synthesis offline, the board programmed with the installed tools
-too (Digilent Adept, openFPGALoader, xc3sprog, adepttool) or from Firefox and Safari, and Xilinx ISE
-14.7 or AMD Vivado for the boards the Silinx toolchain does not support yet.
+too (Digilent Adept, openFPGALoader, xc3sprog, adepttool) or from Firefox and Safari, and AMD Vivado
+or Intel Quartus Prime for the boards the Silinx toolchain does not support yet.
 
 ### Step 1: install Node.js (once)
 
@@ -237,14 +237,9 @@ In the browser (Way 1) nothing more is needed for the Basys2 and Nexys2. Running
    synthesizes and generates the bitstream with no Xilinx tool. **The Spartan-6 boards, the Nexys3 and the
    Atlys, too**, in the browser and with Silinx running locally; the Atlys has no seven-segment
    display or VGA of its own, so Silinx puts them on its VHDCI connector (as a Digilent VmodBB wires
-   them). For the other boards (or the
-   processes that need ISE), **Xilinx ISE 14.7** (free WebPACK licence); on any computer it runs
-   inside **Docker**, then choose an ISE mode in *Settings (⚙) ▸ Toolchain Settings…*:
-   - install [Docker Desktop](https://www.docker.com/products/docker-desktop/) (on Apple Silicon
-     Macs, OrbStack is a faster alternative);
-   - download `silinx-docker-kit-<version>.zip` from the release and follow its `ise/README.md`:
-     you download the ISE installer and licence with your own free AMD account and run one script
-     (it takes 20–60 minutes, once). ISE cannot be shared, so everyone builds their own copy.
+   them). Silinx no longer synthesizes with **Xilinx ISE 14.7** (XST); ISE, if you install it (in **Docker**: the
+   `silinx-docker-kit-<version>.zip` of the release, its `ise/README.md`), only builds the description of a Spartan-3E
+   or Spartan-6 device Silinx does not ship, and runs iMPACT.
 
    The 7-series boards, the Basys 3, the Nexys A7, the Arty A7 and the Cmod A7 (Artix-7), the Arty S7, the RealDigital Boolean Board and Urbana (Spartan-7), the Zybo Z7 and the Arty Z7
    (Zynq-7000), are built by **AMD Vivado** ML Standard (free for these parts) with Silinx running locally, its Synthesis

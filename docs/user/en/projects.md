@@ -28,7 +28,7 @@ repository's too, its GitHub repository kept).
 *File ▸ Export Project (.zip)…* first asks the software the zip goes to: **Silinx** saves the whole project (its
 drawings included), **Xilinx ISE** a zip that opens in Xilinx ISE 14.7. *File ▸ Import Project…* takes either back:
 a Silinx project's zip or its folder (the one with its `silinx.json`), or an ISE project, its `.xise` or a zip, its
-schematics too. An imported project came from outside: it runs Xilinx ISE and programs a board only once you press
+schematics too. An imported project came from outside: it runs AMD Vivado or Intel Quartus Prime and programs a board only once you press
 **Trust Project** in the console.
 
 ## The project's versions

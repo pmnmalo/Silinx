@@ -81,8 +81,8 @@ the text sent and what the board answers, through arduino-cli's monitor, #5449),
 checked on the project and recorded, as *Guided Labs…* does; a lab restarted), `capture_settings` (the logic analyzer's
 capture: the signals of the design to watch on the board, the clock, the depth, the trigger, checked on the design with the block
 RAMs it takes), `capture` (a capture on the board over the JTAG cable, the Basys2's / Nexys2's Digilent Adept USB through
-adepttool: armed, its trigger waited for, the samples read and saved in `build/capture.json`) and `timing_paths` (the Silinx toolchain's,
-Xilinx ISE's or AMD Vivado's slowest paths, as the Static Timing Report's Paths panel: a path's stages, their delays against the PERIOD, and the
+adepttool: armed, its trigger waited for, the samples read and saved in `build/capture.json`) and `timing_paths` (the Silinx toolchain's or
+AMD Vivado's slowest paths, as the Static Timing Report's Paths panel: a path's stages, their delays against the PERIOD, and the
 source lines, sites and nets its Show Path highlights, and the elements of the drawings those lines are generated from; with `from` and `to`, the worst paths between two registers). A family of tools is one tool with an `action` argument (`git`, `set_fsm`, `hls`,
 `link`, `versions`, `contribution`, #5520); their old names (`git_status`, `save_version`, `c_simulation`…) still answer,
 deprecated, with a warning. The projects are those of the Project Navigator
