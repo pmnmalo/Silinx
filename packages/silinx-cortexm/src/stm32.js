@@ -1,0 +1,206 @@
+// silinx-cortexm - an STM32 part (#6647, phase 3): the Cortex-M core and its memories (mcu.js) with the peripherals
+// the boards use, as RM0008 (the F1: the Blue Pill's STM32F103C8) and RM0368 (the F4: the Nucleo-F401RE's STM32F401RE)
+// describe them: the RCC and the flash's wait states (stm32-rcc.js), the GPIO ports (stm32-gpio.js), EXTI with AFIO's or
+// SYSCFG's line selection (stm32-exti.js), the USARTs (stm32-usart.js), the timers (stm32-tim.js), the ADC
+// (stm32-adc.js); the others the part has read 0 and ignore writes, said once (stm32-periph.js). Its time in ps, from
+// HCLK as the RCC sets it; its pins: what it drives (onChange), what drives them from outside (setInput), an analog
+// pin's voltage (setAnalog).
+//
+//   const soc = createStm32('stm32f401re', { hse: { hz: 8e6, bypassOnly: true } });
+//   soc.load(readElf(bytes));
+//   soc.onChange((pin, value, t) => …);
+//   soc.runTo(1e9);   // 1 ms
+import { Mcu } from './mcu.js';
+import { stm32Map } from './stm32-maps.js';
+import { Registers, Unmodelled } from './stm32-periph.js';
+import { Rcc } from './stm32-rcc.js';
+import { GpioPort, f1DebugPins } from './stm32-gpio.js';
+import { Exti, LineSelect } from './stm32-exti.js';
+import { Usart } from './stm32-usart.js';
+import { Timer } from './stm32-tim.js';
+import { Adc } from './stm32-adc.js';
+
+const FAMILY = { stm32f103c8: 'f1', stm32f401re: 'f4' };
+const KINDS = { gpio: GpioPort, usart: Usart, tim: Timer, adc: Adc };
+
+export class Stm32 {
+  /** part: 'stm32f103c8' or 'stm32f401re'; hse: the board's external clock { hz, bypassOnly }, or null. */
+  constructor(part, { hse = null, log = null } = {}) {
+    this.mcu = new Mcu(part, { log });
+    this.family = FAMILY[part];
+    if (!this.family) throw new Error(`no peripherals for ${part}`);
+    this.part = this.mcu.part;
+    this.bus = this.mcu.bus;
+    this.cpu = this.mcu.cpu;
+    this.map = stm32Map(this.family);
+    this.ps = 0;
+    this.eventTime = null;
+    this.pins = new Map();         // pin -> { driven, input, pull, level, analog }
+    this.changeListeners = [];     // fn(pin, driven, t)
+    this.levelListeners = [];      // fn(pin, level, t)
+    this.peripherals = [];
+    this.rcc = new Rcc(this, { hse });
+    this.byName = new Map();
+    for (const spec of this.map.peripherals) {
+      const Kind = KINDS[spec.kind];
+      const p = Kind ? new Kind(this, spec) : spec.kind === 'exti' ? new Exti(this, spec)
+        : spec.kind === 'pwr' ? new Registers(this, spec, this.family === 'f4' ? { 4: 1 << 14 } : {}) : new LineSelect(this, spec);
+      this.peripherals.push(p);
+      this.byName.set(spec.name, p);
+    }
+    this.exti = this.byName.get('EXTI');
+    for (const spec of this.map.other) new Unmodelled(this, { ...spec, enable: null, irq: null });
+    this.cpu.tickers.push(this);
+    this.psPerCycle = 1e12 / this.rcc.clocks.hclk;
+  }
+
+  /** A program's image (image.js) loaded into the flash, the part reset. */
+  load(image) {
+    this.mcu.load(image);
+    this.resetPeripherals();
+  }
+
+  resetPeripherals() {
+    this.rcc.reset();
+    for (const p of this.peripherals) p.reset();
+    this.clocksChanged();
+  }
+
+  /** A message of the run (the core's log), once per key when one is given. */
+  say(message, key = null) { this.cpu.say(message, key); }
+
+  // the time
+
+  /** The time (ps) now, or the event's being handled. */
+  get time() { return this.eventTime ?? this.ps; }
+
+  clocksChanged() {
+    this.psPerCycle = 1e12 / this.rcc.clocks.hclk;
+    for (const p of this.peripherals) p.clocksChanged?.();
+  }
+
+  /** A ticker's: the peripherals advanced `cycles` of HCLK, then the time. */
+  tick(cycles) {
+    const t0 = this.ps;
+    for (const p of this.peripherals) p.tick(cycles, t0);
+    this.eventTime = null;
+    this.ps = t0 + cycles * this.psPerCycle;
+  }
+
+  next() {
+    let n = Infinity;
+    for (const p of this.peripherals) n = Math.min(n, p.next());
+    return n;
+  }
+
+  /** The program run until the time `t` (ps); its last instruction may end past it. */
+  runTo(t) {
+    const cpu = this.cpu;
+    while (this.ps < t && !cpu.lockup && !cpu.halted) cpu.step(Math.max(1, Math.ceil((t - this.ps) / this.psPerCycle)));
+  }
+
+  // the pins
+
+  pin(name) {
+    let p = this.pins.get(name);
+    if (!p) { p = { driven: null, input: null, pull: null, level: null, analog: null }; this.pins.set(name, p); }
+    return p;
+  }
+
+  /** A pin's level: what the part drives, else from outside, else its pull, else null (floating). */
+  pinLevel(name) { return this.pins.get(name)?.level ?? null; }
+
+  /** What drives a pin from outside from now on: 0, 1, or null (nothing). */
+  setInput(name, value) {
+    const p = this.pin(name);
+    p.input = value == null ? null : Number(value) ? 1 : 0;
+    this.settle(name, p);
+  }
+
+  /** An analog pin's voltage (the ADC's input). */
+  setAnalog(name, volts) { this.pin(name).analog = Number(volts); }
+
+  onChange(fn) { this.changeListeners.push(fn); }
+  onLevel(fn) { this.levelListeners.push(fn); }
+
+  /** A port's pin recomputed: what the part drives on it, its pull. */
+  pinChanged(name, driven, pull) {
+    const p = this.pin(name);
+    const was = p.driven;
+    p.driven = driven;
+    p.pull = pull;
+    if (was !== driven) for (const fn of this.changeListeners) fn(name, driven, this.time);
+    this.settle(name, p);
+  }
+
+  settle(name, p) {
+    const level = p.driven ?? p.input ?? p.pull ?? null;
+    if (p.driven != null && p.input != null && p.driven !== p.input) {
+      this.say(`${name} driven to ${p.driven} by the part and to ${p.input} from outside: a short circuit on the board`, `contention-${name}`);
+    }
+    if (level === p.level) return;
+    p.level = level;
+    for (const fn of this.levelListeners) fn(name, level, this.time);
+  }
+
+  /** The F1's debug pins (AFIO->MAPR's SWJ_CFG); none on the F4 (its MODER decides). */
+  debugPins() {
+    if (this.family !== 'f1') return [];
+    return f1DebugPins((this.byName.get('AFIO').mapr >>> 24) & 7);
+  }
+
+  /** The pins of a peripheral's signal (USART2 TX, TIM3 CH1): the F1's (AFIO's remap of USART1), the F4's whose AFR
+   *  selects it. */
+  functionPins(per, signal) {
+    if (this.family === 'f1') {
+      if (per === 'USART1' && (this.byName.get('AFIO').mapr & 4)) return signal === 'TX' ? ['PB6'] : signal === 'RX' ? ['PB7'] : [];
+      return this.map.pins[per]?.[signal] ?? [];
+    }
+    const out = [];
+    for (const [pin, fns] of Object.entries(this.map.af)) {
+      for (const [n, [p, s]] of Object.entries(fns)) {
+        if (p !== per || s !== signal) continue;
+        const port = this.byName.get(`GPIO${pin[1]}`), c = port?.config(Number(pin.slice(2)));
+        if (c && c.mode === 'af' && c.af === Number(n)) out.push(pin);
+      }
+    }
+    return out;
+  }
+
+  /** What an alternate function's peripheral drives on `pin` (its AF number on the F4): 0, 1 or null. */
+  functionOutput(pin, afNumber) {
+    let fns;
+    if (this.family === 'f1') {
+      fns = [];
+      for (const [per, sigs] of Object.entries(this.map.pins)) {
+        for (const sig of Object.keys(sigs)) if (this.functionPins(per, sig).includes(pin)) fns.push([per, sig]);
+      }
+    } else fns = this.map.af[pin]?.[afNumber] ? [this.map.af[pin][afNumber]] : [];
+    for (const [per, sig] of fns) {
+      const p = this.byName.get(per);
+      const v = p && p.clocked ? p.output?.(sig) : null;
+      if (v != null) return v;
+    }
+    return null;
+  }
+
+  /** A peripheral's outputs changed: the ports' pins recomputed (at `t`, ps). */
+  outputsChanged(t = null) {
+    if (t != null) this.eventTime = t;
+    for (const p of this.peripherals) if (p instanceof GpioPort) p.refresh();
+  }
+
+  /** A peripheral's input signal's level: its pin's (the first that has it), or null. */
+  functionLevel(per, signal) {
+    const pins = this.functionPins(per, signal);
+    if (this.family === 'f1') {
+      // (the F1's input of a function is its pin's, configured as an input)
+      const pin = pins[0];
+      return pin ? this.pinLevel(pin) : null;
+    }
+    return pins.length ? this.pinLevel(pins[0]) : null;
+  }
+}
+
+/** An STM32 part with its peripherals. */
+export const createStm32 = (part, options) => new Stm32(part, options);

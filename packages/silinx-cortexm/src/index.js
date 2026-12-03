@@ -6,3 +6,4 @@ export { Bus, BusError } from './bus.js';
 export { Mcu, PARTS, createMcu, FLASH_BASE, SRAM_BASE } from './mcu.js';
 export { readElf, readHex, readBinary } from './image.js';
 export { exceptionName } from './faults.js';
+export { Stm32, createStm32 } from './stm32.js';
