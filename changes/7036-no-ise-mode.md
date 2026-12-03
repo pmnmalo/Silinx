@@ -12,3 +12,6 @@ In detail:
   The power report's estimate says to measure the board. Translations: the status's four patterns; "Needs Xilinx ISE…",
   no process's title any more, gone. Tests: open-toolchain, open-steps, s6-devices, web-open-flow-browser, power,
   flow-ide, examples-gowin-1k, nextpnr-engine, UI open-toolchain.
+- **run_process's description (#7036):** it still offered "toolchain ise (Xilinx ISE, when configured)", which its schema
+  no longer takes since #6940; it says the Silinx toolchain by default, XST none. Tests: mcp-toolchain (no tool offers
+  ISE as a toolchain).

@@ -116,3 +116,11 @@ test('toolchain_info: a project\'s device\'s toolchains and programmer; the fami
   const logic = await P.readProject('logic');
   if (!logic.device?.part || logic.designOnly || logic.kind === 'design') await fails('toolchain_info', { project: 'logic' }, 'the project \'logic\' has no FPGA of its own: no toolchain');
 });
+
+test('#7036 no tool offers Xilinx ISE as a toolchain: run_process\'s description, its schema, set_design_properties\'s', async () => {
+  const { result } = await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/list', params: {} });
+  const tool = name => result.tools.find(t => t.name === name);
+  assert.doesNotMatch(tool('run_process').description, /toolchain ise|Xilinx ISE, when configured/);
+  assert.deepEqual(tool('run_process').inputSchema.properties.toolchain.enum, ['silinx', 'vivado', 'quartus']);
+  assert.ok(!tool('set_design_properties').inputSchema.properties.synth_tool.enum.includes('xst'));
+});
