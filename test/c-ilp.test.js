@@ -202,6 +202,21 @@ test('#6625 the observer changes nothing the HLS makes: the same HDL and warning
   }
 });
 
+test('#6625 no limit of blocks: the heuristic\'s cycles the model\'s earliest, operation by operation (each state read when observed: the graph changes after)', () => {
+  const popcount = fs.readFileSync(new URL('../test-designs/popcount/src/popcount.c', import.meta.url), 'utf8');
+  let states = 0;
+  for (const [src, o] of [[popcount, { file: 'popcount.c' }], [kernel('horner.c'), { file: 'horner.c', top: 'horner' }], [kernel('diffeq.c'), { file: 'diffeq.c', top: 'diffeq' }]]) {
+    for (const clock of [10, 5]) {
+      for (const s of observed(src, { ...o, clock }).schedules.filter((x) => x.kind === 'chain')) {
+        const { asap } = chainBounds(s.instance);
+        for (const [id, c] of asap) assert.equal(s.instance.stage.get(id), c, `${o.file} at ${clock} ns, state ${s.state}, node ${id}`);
+        states += Math.max(...s.instance.stage.values()) > 0 ? 1 : 0;
+      }
+    }
+  }
+  assert.ok(states >= 6, `${states} states of several cycles`);
+});
+
 test('#6625 the classic kernels: the heuristic\'s schedules solutions of the model, the optima no worse (ours, its branches limited: some bits\' unproved)', async () => {
   const small = bbSolver({ maxNodes: 50000 }), got = {};
   for (const f of fs.readdirSync(KERNELS).filter((x) => x.endsWith('.c')).sort()) {
@@ -216,7 +231,7 @@ test('#6625 the classic kernels: the heuristic\'s schedules solutions of the mod
           assert.equal(r.why, null, `${f} ${mults} state ${r.state}`);
           for (const k of ['latency', 'bits', 'mults']) assert.ok(r.opt[k] == null || r.opt[k] <= r.heur[k], `${f} ${mults} state ${r.state} ${k}`);
         } else {
-          assert.ok(r.opt.fits, `${f} ${mults} pipeline`);
+          assert.equal(r.opt.fits, true, `${f} ${mults} pipeline`);
           assert.ok(r.opt.ii <= r.heur.ii && (r.opt.ii < r.heur.ii || r.opt.depth <= r.heur.depth), `${f} ${mults} pipeline`);
         }
       }

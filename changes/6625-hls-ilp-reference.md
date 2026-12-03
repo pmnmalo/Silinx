@@ -8,4 +8,6 @@ In detail:
   `core/c-ilp-bb.js` solves small ones, our own branch and bound. The schedulers tell an optional `observe` what they
   scheduled (nothing they make changes). `scripts/hls-ilp-compare.mjs` compares them on the classic kernels
   (`test/hls-ilp/`: diffeq, fir, biquad, horner), the examples' and test designs' C and the HLS corpus; the results are in
-  the review of optimality gaps, `docs/research/optimality-gaps/` (§2.7). Only to measure: no part of the flow uses it.
+  the review of optimality gaps, `docs/research/optimality-gaps/` (§2.7): the latency, II and depth optimal but in one
+  case, 20 % to 34 % more registers' bits and some more multiplier blocks than needed (#6996, #6997, #6998, #6999).
+  Only to measure: no part of the flow uses it.

@@ -25,12 +25,11 @@ import { DEFAULT_CLOCK, UNCERTAINTY, nodeDelay } from './c-timing.js';
 /** A sequential function's machine (core/c-fsmd.js) with its states split by the clock (ns). */
 export function scheduled(checked, opts = {}, { clock = DEFAULT_CLOCK, family = 'artix7', mults = null, observe = null } = {}) {
   const budget = clock * (1 - UNCERTAINTY);
-  // (observed: what the last machine made, the one kept, #6625)
-  let seen = [];
-  const look = observe && ((x) => seen.push(x));
-  const split = (ctx) => schedule(ctx, budget, family, mults, look);
-  const timing = { budget, family, ...(look ? { observe: look } : {}) };
-  const make = (o) => { seen = []; return fsmd(checked, { ...opts, split, timing, ...o }); };
+  // (observed: each machine made, its start said, the last the one kept; the observer reads the graph when told, the
+  // graph changing after, #6625)
+  const split = (ctx) => schedule(ctx, budget, family, mults, observe);
+  const timing = { budget, family, ...(observe ? { observe } : {}) };
+  const make = (o) => { observe?.({ kind: 'machine', top: checked.top }); return fsmd(checked, { ...opts, split, timing, ...o }); };
   let m = make({});
   // (a pipelined loop of one state an iteration whose path does not fit the clock: made again as a pipeline of stages,
   // its iteration over several cycles at its II, as Vitis HLS makes it, #2182)
@@ -38,7 +37,6 @@ export function scheduled(checked, opts = {}, { clock = DEFAULT_CLOCK, family = 
   if (deep) m = make({ deep });
   // (the state's register wide enough for the states added: the machine made again with room for them)
   if (m.overflow) m = make({ spare: m.overflow, deep });
-  if (observe) [{ kind: 'machine', top: checked.top }, ...seen].forEach(observe);
   if (m.diagnostics.some((d) => d.severity === 'error')) return m;
   const subStates = m.subStates || new Map();
   // (a loop's states an iteration: its states' chains in them)
