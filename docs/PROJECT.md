@@ -78,7 +78,11 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
 * The project's **bench** (#6834, `core/project-bench.js`): every mode has one, `bench/bench.circ.json`, the circuit
   that stands for the bench where the circuit is assembled, tested and experimented with. The project is its bench: the Design
   pane's top row is the project's, named after it, its bench's `[Circuit]` badge opening it. A Circuit project's (a
-  breadboard and its supply when it is made) has the project's modules under it, no Design device; a Board project's on
+  breadboard and its supply when it is made; one made from an example, New Project's Start with Circuit, or the MCP's
+  `new_project_from_example` start circuit: its top module as a chip of its own on a full breadboard, a clock on clk, a
+  slower one on a tick or a step, a button on a reset or a command, a switch on each other input bit, a 7447 and a display
+  on a 4-bit BCD output, an LED on each other output bit, each labelled with its port, #7044: `core/circuit-module-bench.js`)
+  has the project's modules under it, no Design device; a Board project's on
   an FPGA board holds the board's part, the board's device row under it (with a device and no board, its own chip, drawn by
   its package: an XC3S250E PQ208 as its QFP, a CP132 as its ball grid, #6840; an FPGA example made with no board, None
   Specified in New Project, the MCP's `new_project_from_example` board `none`, gets around its chip the parts its top needs,
