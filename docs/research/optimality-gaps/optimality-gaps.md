@@ -391,49 +391,53 @@ binds). The unit tests compare the optima with hand-computed ones and with every
 pipelined, an 8-tap FIR unrolled, a 16-tap FIR and a biquad pipelined over memories, Horner's rule), the C of the
 examples and test designs, and the 73 designs of the HLS corpus (AMD's Vitis HLS introductory examples), at 10 ns and
 5 ns, with no limit of multiplier blocks, one and two: 62 to 63 designs that have a state machine or a pipeline, 239 to
-240 states (12 to 23 of more than one cycle) and 40 to 45 pipelines per configuration. The solver was a small branch and
-bound of our own (`core/c-ilp-bb.js`), limited to 50,000 branches per program; 9 to 11 of the 284 to 289 programs per
-configuration reached the limit (the registers' bits of the largest states: Horner's 144 operations, the 8-tap FIR's
-191, a 504-operation arbitrary-precision state; and three pipelines of 53 to 6277 operations) and are left out of the
-sums below.
+240 states (16 to 28 of more than one cycle decided) and 45 to 49 pipelines per configuration. The solver was HiGHS
+[@huangfu2018highs] in WebAssembly, 60 s a program; it decided every program but two (with one block at 10 ns, the
+registers' bits of the 8-tap FIR's 191 operations and the least latency of Horner's 144, where it stopped at 36 cycles
+against the heuristic's 42), left out of the sums below. Our own branch and bound (`core/c-ilp-bb.js`, which the unit
+tests use) decides 9 to 11 programs fewer at 50,000 branches, the largest states' bits and three pipelines of 53 to 6277
+operations.
 
 | clock | blocks | latency (heuristic / optimum) | registers' bits | blocks a cycle | II | depth at the same II |
 |---|---|---|---|---|---|---|
-| 10 ns | no limit | 41 / 41 | 3017 / 2401 (−20 %) | 25 / 22 | 53 / 53 | 248 / 248 |
-| 10 ns | 1 | 34 / 34 | 1728 / 1164 (−33 %) | 4 / 4 | 53 / 53 | 248 / 248 |
-| 10 ns | 2 | 27 / 27 | 1399 / 919 (−34 %) | 8 / 7 | 53 / 53 | 248 / 248 |
-| 5 ns | no limit | 69 / 69 | 4704 / 3144 (−33 %) | 22 / 21 | 74 / 74 | 466 / 466 |
-| 5 ns | 1 | 69 / 68 | 3367 / 2355 (−30 %) | 3 / 3 | 74 / 74 | 466 / 466 |
-| 5 ns | 2 | 69 / 69 | 3850 / 2649 (−31 %) | 8 / 8 | 74 / 74 | 466 / 466 |
+| 10 ns | no limit | 73 / 73 | 8577 / 5232 (−39 %) | 66 / 59 | 121 / 121 | 336 / 336 |
+| 10 ns | 1 | 88 / 88 | 7496 / 3815 (−49 %) | 7 / 7 | 121 / 121 | 336 / 336 |
+| 10 ns | 2 | 116 / 110 | 9439 / 6186 (−34 %) | 17 / 16 | 121 / 121 | 336 / 336 |
+| 5 ns | no limit | 164 / 164 | 18892 / 11425 (−40 %) | 67 / 62 | 138 / 138 | 571 / 571 |
+| 5 ns | 1 | 256 / 249 | 20050 / 12746 (−36 %) | 9 / 9 | 138 / 138 | 571 / 571 |
+| 5 ns | 2 | 206 / 200 | 20050 / 12678 (−37 %) | 17 / 17 | 138 / 138 | 571 / 571 |
 
 (Sums over the states of more than one cycle and the pipelines the solver decided; latency in cycles.)
 
 What the numbers say:
 
-1. **Latency, II and depth are optimal** on every state and pipeline decided but one: Silinx's schedules are as short as
-   any schedule of the same operations can be, and its pipelines start an iteration as often and drain in as few stages.
-   This matches §2.4.1 and §2.4.2: on real programs at default settings resources rarely bind, and the gap in time is nil.
-2. **The one latency gap is where resources bind.** At 5 ns with one multiplier block, a fixed-point state of 25
-   operations (`cpp_ap_fixed`, its operands held for the shared block) takes 6 cycles where 5 suffice: the heuristic
-   gives the block to the multiplications in the graph's order, not to the one on the longest path. A hand-made case of
-   the same kind (`test/c-ilp.test.js`) takes 4 cycles for an optimum of 3.
-3. **The gap is in area: registers.** At the same latency, the heuristic holds 20 % to 34 % more bits in registers than
+1. **With no limit of blocks, latency, II and depth are optimal**: Silinx's schedules are as short as any schedule of
+   the same operations can be, and its pipelines start an iteration as often and drain in as few stages, at every clock
+   and limit. This matches §2.4.1 and §2.4.2: on real programs at default settings resources rarely bind, and the gap in
+   time is nil.
+2. **The latency gap is where the blocks bind.** With one or two multiplier blocks, two states take longer than they
+   need: Horner's rule (its 32-bit multiplications each four 18 × 18 ones, their operands held for the shared block)
+   takes 28 cycles where 22 suffice at 10 ns with two blocks, 56 where 50 do at 5 ns with one, 42 where 36 do with two
+   (and 42 where at most 36 do at 10 ns with one); a fixed-point state of 25 operations (`cpp_ap_fixed`) 6 where 5 do at
+   5 ns with one. The heuristic gives the blocks to the multiplications in the graph's order, not to those on the longest
+   path. A hand-made case of the same kind (`test/c-ilp.test.js`) takes 4 cycles for an optimum of 3.
+3. **The gap is in area: registers.** At the same latency, the heuristic holds 34 % to 49 % more bits in registers than
    needed. It places every operation in its earliest cycle, so a value computed early waits in a register for a later
    reader (or for the state's last cycle); an operation with slack placed later, next to its reader, needs none. The
    largest gaps are where wide values are computed early: `double_mul_pow2` (386 bits held where 205 suffice at 10 ns),
-   `loop_imperfect` (311 / 170), a manual burst kernel at 5 ns (238 / 72), the template-function states (36 / 2).
+   `loop_imperfect` (311 / 170), a manual burst kernel at 5 ns (238 / 72), the template-function states (36 / 2), and the
+   kernels with a shared block (the 8-tap FIR 4096 / 3200 at 5 ns, Horner's 3200 / 2416).
 4. **And in multiplier blocks.** Without a limit, placing every multiplication as soon as possible puts more of them in
    one cycle than the latency needs: diffeq's iteration uses 8 blocks in one cycle where 4 give the same 5 cycles,
-   `loop_imperfect` 4 where 2 do, `arbitrary_precision_casting` 9 where 8 do (with two blocks a cycle, 8 where 7 do).
+   `loop_imperfect` 4 where 2 do, `arbitrary_precision_casting` 9 where 8 do (66 against 59 over the states at 10 ns).
    As the blocks are bound across states (core/c-bind.js), the device's count follows the busiest cycle.
 5. **A report's reason.** The biquad's II of 2 is blamed on `x1` ("the next iteration reads 'x1' before this one has
    written it"), but freeing `x1`'s recurrence leaves the II at 2 while freeing `y1`'s brings it to 1: the binding
    recurrence is the feedback through `y1`.
 
 Limits of the measurement: the registers' bits are the model's (a value held once, at its width; the HLS's narrowing of
-an extended value and the binder's operand registers are not counted), the multiplications a cycle are those of the
-state's own schedule (not the blocks after binding), and the solver's limit leaves the largest states' bits undecided.
-HiGHS [@huangfu2018highs] in WebAssembly would decide them; adding it is pending as a dependency of its own. The issues
+an extended value and the binder's operand registers are not counted), and the multiplications a cycle are those of the
+state's own schedule (not the blocks after binding). The issues
 the gaps suggest are #6996 (registers), #6997 (blocks), #6998 (the block's order) and #6999 (the report's reason).
 
 ## 3. Logic synthesis and technology mapping: how far from optimal?
