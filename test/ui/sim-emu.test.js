@@ -391,7 +391,10 @@ end rtl;
 `;
 // #918: the status line (t = … ns · … cycles · … kHz (…% of real time)) at the bar's end was flex-basis 0 with no minimum
 // width: at some window widths the controls left it a few pixels or none, and it disappeared; now it takes a row of its
-// own then, the whole line shown (no ellipsis), in every interface
+// own then, the whole line shown (no ellipsis), in every interface. Its time is in us when the frame's time is a whole
+// microsecond, else in ns, 20 px wider, a digit more from 1 s on: each width is measured with the line in ns past 1 s,
+// its widest; at 600 px the zoom beside it (#6816) left room for it in us only, and the test failed now and then; the
+// zoom now gives way, shortened (#7005)
 uiTest('#918 board emulator: its status line whole at every window width (a row of its own when the controls leave no room)', E, async (page) => {
   await emulatorProject(page, 'EmuStat', 'basys2', { 'src/cnt.vhd': EMU_COUNT }, 'cnt');
   await page.waitFor(() => /^t = .* cycles .* kHz \(.*% of real time\)$/.test(document.querySelector('.doc:not([hidden]) .emu .stat')?.textContent || ''), [], { what: 'the status line' });
@@ -401,13 +404,18 @@ uiTest('#918 board emulator: its status line whole at every window width (a row 
   for (let w = 600; w <= 1920; w += 20) {
     await page.setViewport(w, 900);
     await page.eval(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-    const st = await page.eval(() => {
-      // (the emulator's status line, its last line, #2763, #3920)
-      const e = document.querySelector('.doc:not([hidden]) .emu > .doc-status > .stat');
-      const r = e.getBoundingClientRect();
-      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      return { whole: r.width > 0 && e.scrollWidth <= e.clientWidth + 1, inside: r.left >= 0 && r.right <= innerWidth, seen: !!hit && e.contains(hit) };
-    });
+    // (measured in a frame that shows it in ns, past 1 s: the text changes every frame)
+    const st = await page.eval(() => new Promise((resolve) => {
+      const measure = () => {
+        // (the emulator's status line, its last line, #2763, #3920)
+        const e = document.querySelector('.doc:not([hidden]) .emu > .doc-status > .stat');
+        if (!/^t = \d{10,} ns /.test(e.textContent)) { requestAnimationFrame(measure); return; }
+        const r = e.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        resolve({ whole: r.width > 0 && e.scrollWidth <= e.clientWidth + 1, inside: r.left >= 0 && r.right <= innerWidth, seen: !!hit && e.contains(hit) });
+      };
+      measure();
+    }));
     if (!st.whole || !st.inside || !st.seen) cut.push(`${w} px: ${JSON.stringify(st)}`);
   }
   assert.deepEqual(cut, [], 'the whole status line, inside the window, not covered');
