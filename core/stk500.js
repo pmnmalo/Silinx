@@ -112,11 +112,11 @@ export async function stk500Upload(t, image, { signature = BOOTLOADERS['arduino-
 export const imageBytes = fw => new Uint8Array(fw.program.buffer, fw.program.byteOffset, fw.size);
 
 /**
- * A transport on a Web Serial port, opened at `baud`, 8N1: its bytes read into a queue as they come. { write, read(n, ms),
- * drain(), setSignals, delay, close() }.
+ * A transport on a Web Serial port, opened at `baud`, 8N1 (`parity`: 'even' for an STM32's bootloader, core/stm32-uart-boot.js):
+ * its bytes read into a queue as they come. { write, read(n, ms), drain(), setSignals, delay, close() }.
  */
-export async function serialTransport(port, baud) {
-  await port.open({ baudRate: baud, dataBits: 8, parity: 'none', stopBits: 1 });
+export async function serialTransport(port, baud, { parity = 'none' } = {}) {
+  await port.open({ baudRate: baud, dataBits: 8, parity, stopBits: 1 });
   const queue = [];
   let wake = null, closed = false, failure = null;
   const reader = port.readable.getReader();
