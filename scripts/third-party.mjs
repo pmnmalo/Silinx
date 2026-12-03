@@ -8,11 +8,11 @@
 import fs from 'node:fs';
 import { AVR_GCC } from '../core/avr-gcc-pin.js';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { importMapPackages } from '../server/import-map.js';
 import { DOWNLOADED_PACKAGES } from './downloaded-packages.mjs';
 import { NGSPICE } from '../server/ngspice.js';
+import { npmTree as installedTree } from './npm-tree.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 // embedded in the standalone Silinx.html (scripts/build-standalone.mjs): elkjs and the editor's
@@ -29,7 +29,8 @@ const WORKSPACES = new Set(fs.readdirSync(path.join(root, 'packages'), { withFil
 let npmTree;
 // the production dependencies: the IDE's, or one workspace's (only: its name)
 function productionDeps(only) {
-  const tree = npmTree ??= JSON.parse(execFileSync('npm', ['ls', '--omit=dev', '--all', '--json'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], shell: process.platform === 'win32' }));
+  // (npm ls: in this checkout, or in the one its node_modules links to, #7039)
+  const tree = npmTree ??= installedTree(root);
   const seen = new Map();
   const walk = (deps, dir) => {
     for (const [name, info] of Object.entries(deps || {})) {
