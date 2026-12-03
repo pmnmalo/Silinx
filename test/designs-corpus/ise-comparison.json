@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-03T08:31:39.082Z",
+  "generatedAt": "2026-12-03T19:45:39.500Z",
   "silinxVersion": "15.30.0",
-  "commit": "8726af1cca0bb1540dfe8f799c0fac9ad0dff847",
+  "commit": "d8bcd3385de7f27c839560266982e83d11e0b4a2",
   "device": "xc3s1200efg320-4",
   "steps": [
     "synth",
@@ -8008,7 +8008,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 7.3,
-            "seconds": 90.7,
+            "seconds": 986,
             "periodNs": 7.211,
             "path": {
               "levels": 4,
@@ -8021,23 +8021,23 @@
             }
           },
           "ise": {
-            "slices": 5808,
-            "luts": 4012,
-            "ffs": 8151,
-            "srl16": 153,
-            "bram": 0,
+            "slices": 355,
+            "luts": 274,
+            "ffs": 501,
+            "srl16": 0,
+            "bram": 15,
             "mult": 0,
-            "periodNs": 12.24,
+            "periodNs": 8.264,
             "path": {
-              "levels": 2,
-              "lut": 1.408,
+              "levels": 4,
+              "lut": 2.871,
               "carry": 0,
-              "ff": 1.146,
+              "ff": 1.704,
               "other": 0,
-              "logic": 2.554,
-              "route": 9.686
+              "logic": 4.575,
+              "route": 3.674
             },
-            "seconds": 342.1
+            "seconds": 123.9
           }
         },
         "speed": {
@@ -8049,7 +8049,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 7.3,
-            "seconds": 330.2,
+            "seconds": 3277.7,
             "periodNs": 7.211,
             "path": {
               "levels": 4,
@@ -8062,23 +8062,23 @@
             }
           },
           "ise": {
-            "slices": 5812,
-            "luts": 4018,
-            "ffs": 8153,
-            "srl16": 153,
-            "bram": 0,
+            "slices": 360,
+            "luts": 274,
+            "ffs": 503,
+            "srl16": 0,
+            "bram": 15,
             "mult": 0,
-            "periodNs": 8.475,
+            "periodNs": 7.932,
             "path": {
-              "levels": 2,
-              "lut": 1.463,
+              "levels": 1,
+              "lut": 0.759,
               "carry": 0,
-              "ff": 1.207,
-              "other": 0,
-              "logic": 2.67,
-              "route": 5.771
+              "ff": 0,
+              "other": 3.039,
+              "logic": 3.798,
+              "route": 4.134
             },
-            "seconds": 606.5
+            "seconds": 85.3
           }
         },
         "fast": {
@@ -8090,7 +8090,7 @@
             "bram": 0,
             "mult": 0,
             "estimateNs": 9.036,
-            "seconds": 87.7,
+            "seconds": 105.4,
             "periodNs": 8.523,
             "path": {
               "levels": 4,
@@ -8103,23 +8103,23 @@
             }
           },
           "ise": {
-            "slices": 5812,
-            "luts": 4018,
-            "ffs": 8153,
-            "srl16": 153,
-            "bram": 0,
+            "slices": 360,
+            "luts": 274,
+            "ffs": 503,
+            "srl16": 0,
+            "bram": 15,
             "mult": 0,
-            "periodNs": 9.273,
+            "periodNs": 7.932,
             "path": {
-              "levels": 4,
-              "lut": 3.059,
+              "levels": 1,
+              "lut": 0.759,
               "carry": 0,
-              "ff": 0.592,
-              "other": 0,
-              "logic": 3.651,
-              "route": 5.618
+              "ff": 0,
+              "other": 3.039,
+              "logic": 3.798,
+              "route": 4.134
             },
-            "seconds": 475.4
+            "seconds": 90.3
           }
         }
       }

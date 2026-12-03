@@ -29,15 +29,15 @@ indication, not a benchmark.
 
 Geometric means of the ratios Silinx / ISE (below 0: Silinx is smaller, faster, quicker).
 
-- **Area:** 67 designs built by both. Logic LUTs −16%, flip-flops +9%, slices
-  −12%; as few LUTs or fewer on 45 of 67. Critical path −7% (62 designs timed
-  by both), as fast or faster on 36 of 62. Run time −31%.
-- **Speed:** 67 designs built by both. Logic LUTs −21%, flip-flops −5%, slices
-  −19%; as few LUTs or fewer on 48 of 67. Critical path −1% (62 designs timed
-  by both), as fast or faster on 30 of 62. Run time +186%.
-- **Fast:** 67 designs built by both. Logic LUTs −18%, flip-flops −3%, slices
-  −19%; as few LUTs or fewer on 42 of 67. Critical path +10% (62 designs timed
-  by both), as fast or faster on 16 of 62. Run time −48%.
+- **Area:** 67 designs built by both. Logic LUTs −12%, flip-flops +14%, slices
+  −9%; as few LUTs or fewer on 45 of 67. Critical path −6% (62 designs timed
+  by both), as fast or faster on 36 of 62. Run time −27%.
+- **Speed:** 67 designs built by both. Logic LUTs −18%, flip-flops −1%, slices
+  −16%; as few LUTs or fewer on 48 of 67. Critical path −1% (62 designs timed
+  by both), as fast or faster on 30 of 62. Run time +205%.
+- **Fast:** 67 designs built by both. Logic LUTs −15%, flip-flops +1%, slices
+  −15%; as few LUTs or fewer on 42 of 67. Critical path +11% (62 designs timed
+  by both), as fast or faster on 15 of 62. Run time −47%.
 - These numbers are tracked to improve the Silinx toolchain (the GitHub
   [issues](https://github.com/pmnmalo/Silinx/issues) labelled *synthesis* and *place & route*).
 
@@ -111,7 +111,7 @@ Geometric means of the ratios Silinx / ISE (below 0: Silinx is smaller, faster, 
 | vtr-ch-intrinsics | 141 | 154 | 0.92 | 509 | 415 | 265 | 263 | 1.01 | 0 / 1 | 0 / 1 | 0 / 0 |
 | vtr-diffeq1 | 407 | 346 | 1.18 | 451 | 449 | 261 | 321 | 0.81 | 0 / 0 | 0 / 0 | 13 / 13 |
 | vtr-diffeq2 | 309 | 312 | 0.99 | 258 | 256 | 159 | 208 | 0.76 | 0 / 0 | 0 / 0 | 13 / 13 |
-| vtr-mkPktMerge | 253 | 4012 | 0.06 | 962 | 8151 | 720 | 5808 | 0.12 | 0 / 153 | 0 / 0 | 0 / 0 |
+| vtr-mkPktMerge | 253 | 274 | 0.92 | 962 | 501 | 720 | 355 | 2.03 | 0 / 0 | 0 / 15 | 0 / 0 |
 | vtr-sha | 1482 | 1978 | 0.75 | 893 | 859 | 766 | 1044 | 0.73 | 0 / 0 | 0 / 0 | 0 / 0 |
 | vtr-stereovision3 | 123 | 101 | 1.22 | 120 | 65 | 75 | 74 | 1.01 | 0 / 4 | 0 / 0 | 0 / 0 |
 
@@ -178,7 +178,7 @@ Geometric means of the ratios Silinx / ISE (below 0: Silinx is smaller, faster, 
 | vtr-ch-intrinsics | 5.55 | 6.77 | 0.82 | 5.63 | 36 | 67 |
 | vtr-diffeq1 | 36.92 | 36.27 | 1.02 | 37.29 | 158 | 64 |
 | vtr-diffeq2 | 28.38 | 26.34 | 1.08 | 29.24 | 113 | 65 |
-| vtr-mkPktMerge | 7.21 | 12.24 | 0.59 | 7.30 | 91 | 342 |
+| vtr-mkPktMerge | 7.21 | 8.26 | 0.87 | 7.30 | 986 | 124 |
 | vtr-sha | 14.96 | 19.50 | 0.77 | 15.35 | 88 | 186 |
 | vtr-stereovision3 | 6.84 | 5.01 | 1.36 | 9.40 | 40 | 58 |
 
@@ -247,7 +247,7 @@ Geometric means of the ratios Silinx / ISE (below 0: Silinx is smaller, faster, 
 | vtr-ch-intrinsics | 4 | 4 | 3.82 | 4.14 | 3.17 | 2.87 | 0.00 | 0.00 | 1.73 | 2.63 |
 | vtr-diffeq1 | 15 | 16 | 25.13 | 27.29 | 3.06 | 0.76 | 3.91 | 7.63 | 11.76 | 8.98 |
 | vtr-diffeq2 | 13 | 12 | 17.54 | 19.16 | 2.11 | 0.00 | 6.32 | 9.13 | 10.84 | 7.18 |
-| vtr-mkPktMerge | 4 | 2 | 5.05 | 2.55 | 2.11 | 1.41 | 0.00 | 0.00 | 2.15 | 9.69 |
+| vtr-mkPktMerge | 4 | 4 | 5.05 | 4.58 | 2.11 | 2.87 | 0.00 | 0.00 | 2.15 | 3.67 |
 | vtr-sha | 15 | 18 | 10.27 | 12.88 | 4.27 | 5.66 | 4.68 | 6.57 | 4.69 | 6.60 |
 | vtr-stereovision3 | 3 | 1 | 3.32 | 2.15 | 2.11 | 0.76 | 0.00 | 0.00 | 3.51 | 2.82 |
 
@@ -321,7 +321,7 @@ Geometric means of the ratios Silinx / ISE (below 0: Silinx is smaller, faster, 
 | vtr-ch-intrinsics | 142 | 154 | 0.92 | 509 | 425 | 265 | 273 | 0.97 | 0 / 1 | 0 / 0 | 0 / 0 |
 | vtr-diffeq1 | 407 | 346 | 1.18 | 451 | 451 | 261 | 321 | 0.81 | 0 / 0 | 0 / 0 | 13 / 13 |
 | vtr-diffeq2 | 309 | 312 | 0.99 | 258 | 258 | 159 | 208 | 0.76 | 0 / 0 | 0 / 0 | 13 / 13 |
-| vtr-mkPktMerge | 253 | 4018 | 0.06 | 962 | 8153 | 720 | 5812 | 0.12 | 0 / 153 | 0 / 0 | 0 / 0 |
+| vtr-mkPktMerge | 253 | 274 | 0.92 | 962 | 503 | 720 | 360 | 2.00 | 0 / 0 | 0 / 15 | 0 / 0 |
 | vtr-sha | 1482 | 2075 | 0.71 | 893 | 897 | 766 | 1092 | 0.70 | 0 / 0 | 0 / 0 | 0 / 0 |
 | vtr-stereovision3 | 131 | 109 | 1.20 | 120 | 101 | 79 | 93 | 0.85 | 0 / 4 | 0 / 0 | 0 / 0 |
 
@@ -388,7 +388,7 @@ Geometric means of the ratios Silinx / ISE (below 0: Silinx is smaller, faster, 
 | vtr-ch-intrinsics | 5.43 | 5.06 | 1.07 | 5.35 | 255 | 69 |
 | vtr-diffeq1 | 36.92 | 35.80 | 1.03 | 37.29 | 1387 | 73 |
 | vtr-diffeq2 | 27.82 | 26.74 | 1.04 | 28.13 | 955 | 60 |
-| vtr-mkPktMerge | 7.21 | 8.47 | 0.85 | 7.30 | 330 | 607 |
+| vtr-mkPktMerge | 7.21 | 7.93 | 0.91 | 7.30 | 3278 | 85 |
 | vtr-sha | 14.96 | 19.55 | 0.77 | 15.35 | 337 | 183 |
 | vtr-stereovision3 | 5.37 | 4.94 | 1.09 | 7.09 | 976 | 58 |
 
@@ -457,7 +457,7 @@ Geometric means of the ratios Silinx / ISE (below 0: Silinx is smaller, faster, 
 | vtr-ch-intrinsics | 3 | 4 | 2.95 | 3.59 | 2.30 | 3.00 | 0.00 | 0.00 | 2.48 | 1.47 |
 | vtr-diffeq1 | 15 | 16 | 25.13 | 26.95 | 3.06 | 0.70 | 3.91 | 10.63 | 11.76 | 8.85 |
 | vtr-diffeq2 | 12 | 9 | 18.46 | 17.80 | 4.09 | 0.00 | 4.30 | 5.93 | 9.26 | 8.94 |
-| vtr-mkPktMerge | 4 | 2 | 5.05 | 2.67 | 2.11 | 1.46 | 0.00 | 0.00 | 2.15 | 5.77 |
+| vtr-mkPktMerge | 4 | 1 | 5.05 | 3.80 | 2.11 | 0.76 | 0.00 | 0.00 | 2.15 | 4.13 |
 | vtr-sha | 15 | 19 | 10.27 | 12.67 | 4.27 | 4.69 | 4.68 | 6.59 | 4.69 | 6.88 |
 | vtr-stereovision3 | 2 | 2 | 2.73 | 2.66 | 1.52 | 1.52 | 0.00 | 0.00 | 2.64 | 2.28 |
 
@@ -531,7 +531,7 @@ Geometric means of the ratios Silinx / ISE (below 0: Silinx is smaller, faster, 
 | vtr-ch-intrinsics | 142 | 154 | 0.92 | 509 | 425 | 265 | 273 | 0.97 | 0 / 1 | 0 / 0 | 0 / 0 |
 | vtr-diffeq1 | 407 | 346 | 1.18 | 451 | 451 | 261 | 321 | 0.81 | 0 / 0 | 0 / 0 | 13 / 13 |
 | vtr-diffeq2 | 309 | 312 | 0.99 | 258 | 258 | 159 | 208 | 0.76 | 0 / 0 | 0 / 0 | 13 / 13 |
-| vtr-mkPktMerge | 254 | 4018 | 0.06 | 962 | 8153 | 720 | 5812 | 0.12 | 0 / 153 | 0 / 0 | 0 / 0 |
+| vtr-mkPktMerge | 254 | 274 | 0.93 | 962 | 503 | 720 | 360 | 2.00 | 0 / 0 | 0 / 15 | 0 / 0 |
 | vtr-sha | 1581 | 2255 | 0.70 | 893 | 900 | 797 | 1149 | 0.69 | 0 / 0 | 0 / 0 | 0 / 0 |
 | vtr-stereovision3 | 131 | 109 | 1.20 | 120 | 101 | 79 | 92 | 0.86 | 0 / 4 | 0 / 0 | 0 / 0 |
 
@@ -598,13 +598,13 @@ Geometric means of the ratios Silinx / ISE (below 0: Silinx is smaller, faster, 
 | vtr-ch-intrinsics | 6.06 | 5.06 | 1.20 | 6.18 | 23 | 68 |
 | vtr-diffeq1 | 36.92 | 35.80 | 1.03 | 37.29 | 150 | 66 |
 | vtr-diffeq2 | 28.38 | 26.74 | 1.06 | 29.24 | 111 | 62 |
-| vtr-mkPktMerge | 8.52 | 9.27 | 0.92 | 9.04 | 88 | 475 |
+| vtr-mkPktMerge | 8.52 | 7.93 | 1.07 | 9.04 | 105 | 90 |
 | vtr-sha | 15.62 | 19.92 | 0.78 | 16.17 | 117 | 196 |
 | vtr-stereovision3 | 4.97 | 4.92 | 1.01 | 8.02 | 40 | 56 |
 
 ### The critical paths: logic and routing
 
-46 designs slower than ISE; against ISE's critical paths, on average, logic +2.50 ns, routing +1.99 ns.
+47 designs slower than ISE; against ISE's critical paths, on average, logic +2.45 ns, routing +1.96 ns.
 
 | design | levels Silinx | levels ISE | logic Silinx | logic ISE | LUT Silinx | LUT ISE | carry Silinx | carry ISE | route Silinx | route ISE |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -667,13 +667,14 @@ Geometric means of the ratios Silinx / ISE (below 0: Silinx is smaller, faster, 
 | vtr-ch-intrinsics | 4 | 4 | 3.76 | 3.59 | 3.17 | 3.00 | 0.00 | 0.00 | 2.29 | 1.47 |
 | vtr-diffeq1 | 15 | 16 | 25.13 | 26.95 | 3.06 | 0.70 | 3.91 | 10.63 | 11.76 | 8.85 |
 | vtr-diffeq2 | 13 | 9 | 17.54 | 17.80 | 2.11 | 0.00 | 6.32 | 5.93 | 10.84 | 8.94 |
-| vtr-mkPktMerge | 4 | 4 | 4.02 | 3.65 | 2.87 | 3.06 | 0.00 | 0.00 | 4.50 | 5.62 |
+| vtr-mkPktMerge | 4 | 1 | 4.02 | 3.80 | 2.87 | 0.76 | 0.00 | 0.00 | 4.50 | 4.13 |
 | vtr-sha | 21 | 21 | 10.57 | 12.22 | 4.52 | 4.52 | 5.46 | 7.05 | 5.05 | 7.70 |
 | vtr-stereovision3 | 1 | 2 | 1.97 | 2.66 | 0.76 | 1.52 | 0.00 | 0.00 | 3.01 | 2.25 |
 
 ## Notes on the designs
 
 - light8080: its microcode ROM (512 × 32 bits) has the attribute `rom_style` `"distributed"` (its generic `UCODE_ROM_STYLE`'s default, which mcu80 keeps). XST builds it in LUTs, as the source asks: 1 block RAM and more LUTs and slices. The Silinx toolchain does not read the attribute yet and builds it in a block RAM, 2 in all (#7065). The source causes that difference, not the toolchains.
+- vtr-mkPktMerge: XST builds its three 16 × 153 FIFOs in 15 block RAMs, which also absorb their read registers. Each FIFO is a RAM with two write ports in its module, and only a block RAM has them. The Silinx toolchain sees the second port is never written and builds a memory of 16 words in LUT RAM: 459 LUTs (not counted in the logic LUTs) and 459 flip-flops for the read registers. Its slices hold what ISE puts in block RAMs.
 
 ## Against the best-known results (EPFL benchmarks, LUT-6)
 
