@@ -49,6 +49,8 @@ export function injectStyle() {
 .emu-bar .emu-zoom { display: inline-flex; align-items: center; padding: 2px 4px; }   /* (the board's zoom, #6816) */
 .emu-bar .emu-zoom svg { width: 16px; height: 16px; }
 .emu > .doc-status > .stat { font-family: var(--mono, monospace); font-variant-numeric: tabular-nums; }   /* (in its status line, #2763) */
+/* (the zoom gives way to the time when the line is short: shortened, the time whole, #7005) */
+.emu > .doc-status > .emu-zoom-stat { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* the board and its modules (main), the side panel at their right, as the diagram editors' Properties (#2666) */
 .emu-body { flex: 1; display: flex; min-height: 0; }
 .emu-main { flex: 1; min-width: 0; overflow: auto; scroll-padding: 12px; display: flex; gap: 12px; padding: 12px; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; }   /* (a part scrolled to: clear of the edge and its scrollbar) */
