@@ -3,7 +3,7 @@
 // Current Design (a simulation of the design), and the vectors as bits for the generator.
 import { MAX_VECTORS, expectedFromTrace, generateTestbench, parseDrive, parseValue, showValue } from '/core/testbench.js';
 import { h } from './ui.js';
-import { primitiveSources } from '/core/unisim.js';
+import { primitiveSources, loadPrimitives } from '/core/unisim-lazy.js';
 import { simulate } from '/core/compile.js';
 import { designSources } from './tbwizard.js';
 
@@ -76,6 +76,7 @@ export function mountVectorsPage(ctx) {
   });
   // expected values = what the current design does (a regression test)
   const fillFromDesign = async () => {
+    await loadPrimitives();   // (the primitives' libraries, loaded on first use, #7107)
     let vectors;
     try { vectors = vectorsBits({ withExp: false }); } catch (e) { busy.textContent = e.message; return; }   // (in the wizard, #4747)
     busy.textContent = 'Simulating the current design…';

@@ -8,12 +8,14 @@ import { h, dialog } from './ui.js';
 import { compile, elaborate } from '/core/compile.js';
 import { resourcesOf, deviceChangeIssues, primitiveInstances, usedOfReport } from '/packages/silinx-fpga/src/parts.js';
 import { S, app, withPrimitives } from './app.js';
+import { loadPrimitives } from '/core/unisim-lazy.js';
 import { inView } from './design.js';
 import { designState } from './state-design.js';
 
 /** The issues of the project's design on the device `next` ({ family, part, package }): their messages ([] when
  *  it fits, or the part is not in the database). db: the device database (S.devices). */
 async function deviceChangeMessages(pj, next, db) {
+  await loadPrimitives();   // (the primitives' libraries, loaded on first use, #7107)
   const to = db.parts.find(p => p.part === next.part);
   if (!to) return [];
   const fromPart = db.parts.find(p => p.part === pj.device?.part);

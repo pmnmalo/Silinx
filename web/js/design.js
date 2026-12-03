@@ -7,7 +7,7 @@ import { h, confirmDlg, dialog, popupMenu, longPressMenu } from './ui.js';
 import * as wiz from './wizards.js';
 import { drawnModule } from '/core/view-hdl.js';
 import { hierarchyOrder, instanceOrder } from '/core/hier-order.js';
-import { isUnisimPrimitive } from '/core/unisim.js';
+import { isUnisimPrimitive } from '/core/unisim-names.js';
 import { S, addToProject, closeDoc, fixMissingTops, instancesOf, moduleInfo, openFile, syncFpgaView,
   viewRoots } from './app.js';
 import { appLog, commandInfo, log, uiLog } from './console.js';

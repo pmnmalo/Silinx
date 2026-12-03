@@ -13,6 +13,7 @@ import { modulesFromLibrary } from '/core/schdoc.js';
 import { OPEN_STEPS, engineOf, s6MapOf, xc7SeedsOf, orderOpenSteps, orderSteps, deviceFamily, openFamilyOf, constraintsFormatOf } from '/packages/silinx-fpga/src/parts.js';
 import { familyProfile } from '/core/family-profile.js';
 import { hierarchySources, leftOutWarning } from '/core/top-hierarchy.js';
+import { loadPrimitives, primitivesLoaded } from '/core/unisim-lazy.js';
 
 // the devices whose device description and bit database are published (packages/silinx-fpga/devices,
 // packages/silinx-fpga/bitdb): device/package -> the description's file
@@ -188,6 +189,7 @@ export async function runBrowserFlow({ project, files, steps, resources = null, 
   if (!sources.length) throw new Error('the project has no design HDL files');
   // (only the top's hierarchy, as ISE: a file with errors outside it left out, a warning saying so, #4421)
   const headers = Object.keys(files).filter(p => /\.(vh|svh|h|inc|vinc)$/i.test(p) && typeof files[p] === 'string').map(p => ({ path: p, text: files[p] }));   // (the sources' `include)
+  primitivesLoaded() || await loadPrimitives();   // (hierarchySources's primitives' libraries, loaded on first use, #7107: no tick once loaded)
   const { sources: used, left } = hierarchySources(sources, top, { headers });
   for (const l of left) onLine(`WARNING:Silinx - ${leftOutWarning(l, top)}`);
   sources.splice(0, sources.length, ...used);
