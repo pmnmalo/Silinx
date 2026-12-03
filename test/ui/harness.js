@@ -851,7 +851,7 @@ const TABLET_UA = {
 export const chromeOnly = BROWSER === 'chrome' ? undefined : `needs the Chrome DevTools Protocol (not in ${BROWSER})`;
 
 // the scripts every page starts with
-function initScripts({ updateCheck, build, ui }) {
+function initScripts({ updateCheck, build, ui, deviceFolders = false }) {
   return [
     // a Content-Security-Policy violation (the server's header, the static editions' <meta>, #487) is a
     // console error, which fails the test, in every browser
@@ -862,6 +862,9 @@ function initScripts({ updateCheck, build, ui }) {
     // menu (#707) on the local server
     ...(build ? [`window.__SILINX_BUILD__ = ${JSON.stringify(build)};`] : []),
     // the Console's lines, every one: the Silinx interface's message centre hides those of the other tasks (#1149)
+    // (projects of before not moved into their device's folder as they open, #7013: the tests of before, written with
+    // their files at their roots; a page's deviceFolders: true moves them, as the product's)
+    ...(deviceFolders ? [] : ['window.SILINX_DEVICE_FOLDERS = false;']),
     "window.__console = () => [...(document.getElementById('console-log')?.children || [])].map((l) => l.textContent).join('\\n');",
     // SILINX_UI_INTERFACE, `ui`: the interface the tests run in (the Silinx one, the only one since #6331: test/ui/interface.js)
     // (the site's development edition, dev/: its own key, web/js/prefs.js, #1243)
@@ -906,7 +909,7 @@ export async function setupUi({ server = true, offline = false, root = ROOT, fil
   env.chromeProc = proc;
   env.cdp = cdp;
   env.pageSeq = 0;
-  env.newPage = async (url = env.server?.url, { updateCheck = false, build = null, tablet = null, ui = null, sibling = null } = {}) => {
+  env.newPage = async (url = env.server?.url, { updateCheck = false, build = null, tablet = null, ui = null, sibling = null, deviceFolders = false } = {}) => {
     // (sibling: a page whose browser context the new one shares: its storage, its BroadcastChannels)
     const { browserContextId } = sibling ? { browserContextId: sibling.contextId } : await cdp.send('Target.createBrowserContext', { disposeOnDetach: true });
     const downloadDir = sibling ? sibling.downloadDir : path.join(tmp, `downloads-${++env.pageSeq}`);
@@ -919,7 +922,7 @@ export async function setupUi({ server = true, offline = false, root = ROOT, fil
     if (proxy) await page.recordExternal(env.external);
     await page.send('Runtime.enable');
     await page.send('Page.enable');
-    for (const source of initScripts({ updateCheck, build, ui })) await page.send('Page.addScriptToEvaluateOnNewDocument', { source });
+    for (const source of initScripts({ updateCheck, build, ui, deviceFolders })) await page.send('Page.addScriptToEvaluateOnNewDocument', { source });
     await page.send('DOM.enable');
     await page.send('Emulation.setDeviceMetricsOverride', { ...(tablet ? TABLET[tablet] : { width: 1400, height: 900 }), deviceScaleFactor: 1, mobile: false });
     // (a tablet: a touch screen, its pointer coarse and no hover, an Android tablet's Chrome, #1130)
@@ -967,14 +970,14 @@ async function setupPlaywright({ server, offline }) {
   const browser = await type.launch({ executablePath, ...(proxy ? { proxy: { server: proxy.url } } : {}) });
   env.pw = browser;
   env.pageSeq = 0;
-  env.newPage = async (url = env.server?.url, { updateCheck = false, build = null, tablet = null, ui = null, sibling = null } = {}) => {
+  env.newPage = async (url = env.server?.url, { updateCheck = false, build = null, tablet = null, ui = null, sibling = null, deviceFolders = false } = {}) => {
     const downloadDir = sibling ? sibling.downloadDir : path.join(tmp, `downloads-${++env.pageSeq}`);
     await fsp.mkdir(downloadDir, { recursive: true });
     // (a tablet, #1130: its screen with touch; WebKit as an iPad's Safari, Firefox as an Android tablet's)
     const device = tablet ? { viewport: TABLET[tablet], hasTouch: true, userAgent: BROWSER === 'webkit' ? TABLET_UA.ipad : TABLET_UA.android } : { viewport: { width: 1400, height: 900 } };
     // (sibling: a page whose browser context the new one shares, its init scripts already in it)
     const context = sibling ? sibling.context : await browser.newContext({ ...device, acceptDownloads: true });
-    if (!sibling) for (const content of initScripts({ updateCheck, build, ui })) await context.addInitScript({ content });
+    if (!sibling) for (const content of initScripts({ updateCheck, build, ui, deviceFolders })) await context.addInitScript({ content });
     const page = new PwPage(env, context, await context.newPage(), downloadDir);
     page.sibling = !!sibling;
     if (url) await page.goto(url);

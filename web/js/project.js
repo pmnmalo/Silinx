@@ -79,8 +79,12 @@ async function openProjectNow(name, { startup = false } = {}) {
   if (api.following && !await (await import('./collab-leave.js')).leaveFollowed()) return;
   if (!await closeAllDocs()) return;   // (the documents of the project left are kept as they were)
   resetProjectState();
+  let moved = null;
   try {
     S.project = await api.project(name);
+    // (its files moved into its device's folder as it opened, #7013: said once, never saved with it)
+    moved = S.project.moved ?? null;
+    delete S.project.moved;
   } catch (e) { commandError('Open Project', e.message); return; }
   // (a project followed, #3181: not one of this workspace's, neither the last nor a recent one)
   if (!api.following) {
@@ -97,6 +101,7 @@ async function openProjectNow(name, { startup = false } = {}) {
   const proc = mcuBoard(processorBoardOf(S.project));
   appLog(isDesignOnly(S.project) ? `Project "${name}" opened (a design and simulation project, no FPGA).` : proc ? `Project "${name}" opened (the ${proc.name} board).` : `Project "${name}" opened (${S.project.device.part}${S.project.device.speed}-${S.project.device.package}).`, 'info');
   // (a project that synthesized with XST, which Silinx no longer runs, #6940: the Silinx toolchain's now, or none for its device)
+  if (moved) appLog(moved, 'info');
   const retired = retiredToolchainNote(S.project);
   if (retired) appLog(retired, 'info');
   // a project from outside (#2830): what waits for the user's trust, and the button that gives it
@@ -179,6 +184,7 @@ async function reloadProjectNow(render = true, depth = 0) {
   const hdlIn = new Set((pj.files || []).map(f => f.path));
   filesState.fileTree = filesState.diskTree.filter(f => !out.has(f) && (!/\.(vhdl?|v|sv)$/i.test(f) || hdlIn.has(f)));
   delete pj.fileTree;
+  delete pj.moved;   // (the open's line, #7013: never part of the project)
   S.project = pj;
   designState.sources = await api.sources(pj.name);
   // schematics (.sch.json) and ASM charts (.asm.json) linked to an HDL file ("views" kept in sync); the maps made first

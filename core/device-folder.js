@@ -6,20 +6,16 @@
 // it (singleDeviceLayout: the moves Change Mode's Board → System made, core/mode-change.js nodeMoves, the project staying
 // a single device). A circuit (no device) keeps its files at its root. Isomorphic module (browser + Node).
 import { benchDevices, chipDevice } from './bench-shape.js';
+import { folderBase } from './import-source.js';
 import { nodeMoves, ownedOf, moved, relinked } from './mode-change.js';
 import { renameEntries } from './project-entries.js';
 import { relInNode } from './system-layout.js';
 import { isName } from './ident.js';
 import { BENCH_PATH } from './system-doc.js';
 
-const lc = (s) => String(s ?? '').toLowerCase();
+export { folderBase } from './import-source.js';
 
-/** A name of a device's folder from `base` (a board's id, a chip's part): an identifier (core/ident.js isName: a letter,
- *  then letters, digits and _), each other character _ (arduino-uno: arduino_uno). */
-export function folderBase(base) {
-  const s = String(base ?? '').replace(/[^A-Za-z0-9_]/g, '_').replace(/^_+/, '');
-  return isName(s) ? s : `device${s ? `_${s}` : ''}`;
-}
+const lc = (s) => String(s ?? '').toLowerCase();
 
 /** The default name (and folder) of the bench's device `dev` (core/bench-shape.js benchDevices's: { type, board }), none of
  *  `taken` (names in any case: the bench's other devices', the project's root entries): its board's id, else its chip's
@@ -39,7 +35,7 @@ const read = (text) => { try { return JSON.parse(text); } catch { return null; }
 /**
  * A single device's project of before moved into its device's folder: `pj` its silinx.json, `files` its paths, `texts`
  * their texts (its bench's, its drawings'). Returns null (no bench, no device or more than one: a circuit's, a multi-device
- * project's; or its files in its device's folder already), or { folder, moves ([{ from, to }], its root's entries), project
+ * project's; its files in its device's folder already, or none on the disk yet), or { folder, moves ([{ from, to }], its root's entries), project
  * (its silinx.json after), writes ([{ path, text }]: its bench, its device's part named by its folder; its drawings relinked
  * to their HDL file's new path, by their paths after the moves), done (what is done, said) }. The device's name is its
  * part's label when its folder holds the project's files already, else its default (deviceFolderName).
@@ -55,6 +51,7 @@ export function singleDeviceLayout(pj, files = [], texts = {}) {
   const roots = [...new Set(files.map((f) => String(f).split('/')[0]))];
   const folder = deviceFolderName(dev, roots.filter((r) => !owned.some((f) => f.split('/')[0] === r)));
   const moves = nodeMoves(files, folder, owned);
+  if (!moves.length) return null;   // (no file of the project's on the disk yet: nothing to move, its part named as it is)
   let project = structuredClone(pj);
   for (const m of moves) project = renameEntries(project, m.from, m.to);
   if (project.ps) project.ps = moved(String(project.ps), moves);
@@ -69,3 +66,7 @@ export function singleDeviceLayout(pj, files = [], texts = {}) {
   return { folder, moves, project, writes, done };
 }
 
+
+/** What a project's move into its device's folder (singleDeviceLayout's plan) did, said: the console's line when the
+ *  project `name` opens. */
+export const deviceFolderLine = (name, plan) => `Project "${name}": its files moved into its device's folder, ${plan.folder}/ (${plan.moves.map((m) => m.from).join(', ')}), its version before kept.`;

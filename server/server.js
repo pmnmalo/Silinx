@@ -203,10 +203,11 @@ export async function createApp({ host = '127.0.0.1', token = null, codes = crea
   // (its revision, ETag: a PUT with If-Match writes over that one only, else a 412 with the current one, #4726)
   api.get('/projects/:p', wrap(async (req, res) => {
     // (a System project of before: onto its bench first, #6477)
-    await (await import('./bench-migrate.js')).migrateOnOpen(P, req.params.p).catch(() => null);
+    const m = await (await import('./bench-migrate.js')).migrateOnOpen(P, req.params.p).catch(() => null);
     const pj = await P.readProject(req.params.p);
     res.set({ ETag: P.etagOf(pj), 'Cache-Control': 'no-store' });
-    return { ...pj, fileTree: await P.fileTree(req.params.p) };
+    // (a single device's files moved into its folder as it opened, #7013: the line the console says, never saved)
+    return { ...pj, fileTree: await P.fileTree(req.params.p), ...(m?.moved ? { moved: m.moved } : {}) };
   }));
   api.put('/projects/:p', wrap(async (req, res) => {
     if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) throw Object.assign(new Error('expected a JSON project object'), { status: 400 });
