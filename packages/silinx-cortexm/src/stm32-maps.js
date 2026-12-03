@@ -1,0 +1,86 @@
+// silinx-cortexm - the STM32 parts' peripherals as their reference manuals map them (#6647, phase 3): each one's base
+// address, its clock's enable bit in the RCC, its interrupt, and the pins its alternate functions take. RM0008 for the
+// STM32F103 (the Blue Pill's STM32F103C8: its memory map, 3.3; the pins' default alternate functions, its data sheet's
+// table 5), RM0368 for the STM32F401 (the Nucleo-F401RE's STM32F401RE: its memory map, 2.3; the alternate functions,
+// its data sheet's table 9).
+
+// the peripherals: [name, base, RCC register, enable bit, IRQ (or null), kind]
+const F1 = [
+  ['TIM2', 0x40000000, 'APB1ENR', 0, 28, 'tim'], ['TIM3', 0x40000400, 'APB1ENR', 1, 29, 'tim'], ['TIM4', 0x40000800, 'APB1ENR', 2, 30, 'tim'],
+  ['USART2', 0x40004400, 'APB1ENR', 17, 38, 'usart'], ['USART3', 0x40004800, 'APB1ENR', 18, 39, 'usart'],
+  ['PWR', 0x40007000, 'APB1ENR', 28, null, 'pwr'],
+  ['AFIO', 0x40010000, 'APB2ENR', 0, null, 'afio'], ['EXTI', 0x40010400, null, 0, null, 'exti'],
+  ['GPIOA', 0x40010800, 'APB2ENR', 2, null, 'gpio'], ['GPIOB', 0x40010c00, 'APB2ENR', 3, null, 'gpio'],
+  ['GPIOC', 0x40011000, 'APB2ENR', 4, null, 'gpio'], ['GPIOD', 0x40011400, 'APB2ENR', 5, null, 'gpio'],
+  ['ADC1', 0x40012400, 'APB2ENR', 9, 18, 'adc'], ['TIM1', 0x40012c00, 'APB2ENR', 11, 25, 'tim'],
+  ['USART1', 0x40013800, 'APB2ENR', 14, 37, 'usart'],
+];
+const F4 = [
+  ['TIM2', 0x40000000, 'APB1ENR', 0, 28, 'tim'], ['TIM3', 0x40000400, 'APB1ENR', 1, 29, 'tim'], ['TIM4', 0x40000800, 'APB1ENR', 2, 30, 'tim'],
+  ['TIM5', 0x40000c00, 'APB1ENR', 3, 50, 'tim'], ['USART2', 0x40004400, 'APB1ENR', 17, 38, 'usart'],
+  ['PWR', 0x40007000, 'APB1ENR', 28, null, 'pwr'],
+  ['TIM1', 0x40010000, 'APB2ENR', 0, 25, 'tim'], ['USART1', 0x40011000, 'APB2ENR', 4, 37, 'usart'],
+  ['USART6', 0x40011400, 'APB2ENR', 5, 71, 'usart'], ['ADC1', 0x40012000, 'APB2ENR', 8, 18, 'adc'],
+  ['SYSCFG', 0x40013800, 'APB2ENR', 14, null, 'syscfg'], ['EXTI', 0x40013c00, null, 0, null, 'exti'],
+  ['TIM9', 0x40014000, 'APB2ENR', 16, 24, 'tim'], ['TIM10', 0x40014400, 'APB2ENR', 17, 25, 'tim'], ['TIM11', 0x40014800, 'APB2ENR', 18, 26, 'tim'],
+  ['GPIOA', 0x40020000, 'AHB1ENR', 0, null, 'gpio'], ['GPIOB', 0x40020400, 'AHB1ENR', 1, null, 'gpio'],
+  ['GPIOC', 0x40020800, 'AHB1ENR', 2, null, 'gpio'], ['GPIOD', 0x40020c00, 'AHB1ENR', 3, null, 'gpio'],
+  ['GPIOH', 0x40021c00, 'AHB1ENR', 7, null, 'gpio'],
+];
+
+// the peripherals that are there but not modelled: their registers read 0 and ignore writes, said once
+const F1_OTHER = [['RTC', 0x40002800], ['WWDG', 0x40002c00], ['IWDG', 0x40003000], ['SPI2', 0x40003800], ['I2C1', 0x40005400],
+  ['I2C2', 0x40005800], ['USB', 0x40005c00], ['CAN', 0x40006400], ['BKP', 0x40006c00], ['ADC2', 0x40012800],
+  ['SPI1', 0x40013000], ['DMA1', 0x40020000], ['CRC', 0x40023000]];
+const F4_OTHER = [['RTC', 0x40002800], ['WWDG', 0x40002c00], ['IWDG', 0x40003000], ['SPI2', 0x40003800], ['SPI3', 0x40003c00],
+  ['I2C1', 0x40005400], ['I2C2', 0x40005800], ['I2C3', 0x40005c00], ['SDIO', 0x40012c00], ['SPI1', 0x40013000],
+  ['SPI4', 0x40013400], ['CRC', 0x40023000], ['DMA1', 0x40026000], ['DMA2', 0x40026400], ['OTG_FS', 0x50000000]];
+
+/** The timers: their channels, counter width, and whether they are advanced (TIM1: its outputs need BDTR.MOE). */
+const TIMERS = {
+  TIM1: { channels: 4, bits: 16, advanced: true }, TIM2: { channels: 4, bits: 16 }, TIM3: { channels: 4, bits: 16 },
+  TIM4: { channels: 4, bits: 16 }, TIM5: { channels: 4, bits: 32 }, TIM9: { channels: 2, bits: 16 }, TIM10: { channels: 1, bits: 16 },
+  TIM11: { channels: 1, bits: 16 },
+};
+
+// the F1's pins of each function (no remap, AFIO's MAPR at its reset; USART1's remap to PB6 / PB7 with MAPR bit 2)
+const F1_PINS = {
+  USART1: { TX: ['PA9'], RX: ['PA10'] }, USART2: { TX: ['PA2'], RX: ['PA3'] }, USART3: { TX: ['PB10'], RX: ['PB11'] },
+  TIM1: { CH1: ['PA8'], CH2: ['PA9'], CH3: ['PA10'], CH4: ['PA11'] }, TIM2: { CH1: ['PA0'], CH2: ['PA1'], CH3: ['PA2'], CH4: ['PA3'] },
+  TIM3: { CH1: ['PA6'], CH2: ['PA7'], CH3: ['PB0'], CH4: ['PB1'] }, TIM4: { CH1: ['PB6'], CH2: ['PB7'], CH3: ['PB8'], CH4: ['PB9'] },
+};
+// the F4's: pin -> { AF number: [peripheral, signal] } (RM0368's AF1 TIM1/2, AF2 TIM3/4/5, AF3 TIM9/10/11, AF7 USART1/2, AF8 USART6)
+const F4_AF = {};
+const af = (pin, n, per, sig) => { (F4_AF[pin] ??= {})[n] = [per, sig]; };
+[['PA8', 'CH1'], ['PA9', 'CH2'], ['PA10', 'CH3'], ['PA11', 'CH4']].forEach(([p, s]) => af(p, 1, 'TIM1', s));
+[['PA0', 'CH1'], ['PA5', 'CH1'], ['PA15', 'CH1'], ['PA1', 'CH2'], ['PB3', 'CH2'], ['PA2', 'CH3'], ['PB10', 'CH3'], ['PA3', 'CH4']].forEach(([p, s]) => af(p, 1, 'TIM2', s));
+[['PA6', 'CH1'], ['PB4', 'CH1'], ['PC6', 'CH1'], ['PA7', 'CH2'], ['PB5', 'CH2'], ['PC7', 'CH2'], ['PB0', 'CH3'], ['PC8', 'CH3'], ['PB1', 'CH4'], ['PC9', 'CH4']].forEach(([p, s]) => af(p, 2, 'TIM3', s));
+[['PB6', 'CH1'], ['PB7', 'CH2'], ['PB8', 'CH3'], ['PB9', 'CH4']].forEach(([p, s]) => af(p, 2, 'TIM4', s));
+[['PA0', 'CH1'], ['PA1', 'CH2'], ['PA2', 'CH3'], ['PA3', 'CH4']].forEach(([p, s]) => af(p, 2, 'TIM5', s));
+[['PA2', 'CH1'], ['PA3', 'CH2']].forEach(([p, s]) => af(p, 3, 'TIM9', s));
+af('PB8', 3, 'TIM10', 'CH1');
+af('PB9', 3, 'TIM11', 'CH1');
+[['PA9', 'TX'], ['PA10', 'RX'], ['PB6', 'TX'], ['PB7', 'RX']].forEach(([p, s]) => af(p, 7, 'USART1', s));
+[['PA2', 'TX'], ['PA3', 'RX']].forEach(([p, s]) => af(p, 7, 'USART2', s));
+[['PC6', 'TX'], ['PC7', 'RX'], ['PA11', 'TX'], ['PA12', 'RX']].forEach(([p, s]) => af(p, 8, 'USART6', s));
+
+// the ADC's channels' pins (both families: IN0-7 PA0-7, IN8-9 PB0-1, IN10-15 PC0-5)
+const ADC_PINS = ['PA0', 'PA1', 'PA2', 'PA3', 'PA4', 'PA5', 'PA6', 'PA7', 'PB0', 'PB1', 'PC0', 'PC1', 'PC2', 'PC3', 'PC4', 'PC5'];
+
+/** A family's map: { peripherals: [{ name, base, enable: { reg, bit } | null, irq, kind }], other, timers, pins (F1:
+ *  per peripheral), af (F4: per pin), adcPins }. */
+export function stm32Map(family) {
+  const list = family === 'f1' ? F1 : F4;
+  return {
+    family,
+    peripherals: list.map(([name, base, reg, bit, irq, kind]) => ({ name, base, enable: reg ? { reg, bit } : null, irq, kind })),
+    other: (family === 'f1' ? F1_OTHER : F4_OTHER).map(([name, base]) => ({ name, base })),
+    timers: Object.fromEntries(Object.entries(TIMERS).map(([n, t]) => [n, { ...t, bits: family === 'f4' && n === 'TIM2' ? 32 : t.bits }])),
+    pins: family === 'f1' ? F1_PINS : null,
+    af: family === 'f4' ? F4_AF : null,
+    adcPins: ADC_PINS,
+  };
+}
+
+/** The EXTI lines' interrupts (both families): lines 0-4 their own, 5-9 one, 10-15 one. */
+export const EXTI_IRQ = (line) => (line < 5 ? 6 + line : line < 10 ? 23 : 40);

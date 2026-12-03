@@ -34,23 +34,39 @@ The core:
 - programs from an ELF file (its load addresses and symbols), an Intel HEX file or a binary.
 
 The parts (`PARTS`) are the STM32F103C8 and the STM32F401RE, with their flash (read-only to the program, aliased at 0)
-and SRAM. Their peripherals (RCC, GPIO, EXTI, USART, the timers, the ADC) come with the next phase. Until then, a
-peripheral is a region of the bus (`bus.device(name, base, size, { read, write })`) plus, when it keeps time, a ticker
-in `cpu.tickers` (`{ tick(cycles), next() }`). Its interrupt is `cpu.exceptions.setLevel(irq, high)` or
-`cpu.exceptions.pulse(irq)`.
+and SRAM (`createMcu`: the core and its memories alone). `createStm32` adds the peripherals the boards use, as ST's
+reference manuals give them (RM0008 for the F1, RM0368 for the F4; since 0.2.0,
+[#6647](https://github.com/pmnmalo/Silinx/issues/6647)'s phase 3):
+
+- the RCC: HSI, HSE (a crystal, or the Nucleo's 8 MHz from outside through HSEBYP), the PLL, the AHB and APB
+  prescalers, the peripherals' clock enables and resets; and the flash's wait states, checked against HCLK;
+- the GPIO ports: the F1's CRL and CRH, the F4's MODER, OTYPER, PUPDR and AFR, with push-pull and open-drain outputs,
+  pull-ups and pull-downs, floating inputs, and alternate functions on their pins; the F1's JTAG pins until AFIO's
+  SWJ_CFG frees them;
+- EXTI, with AFIO's or SYSCFG's line selection;
+- the USARTs: their frames on the TX pin, the receiver from the RX pin or from a terminal, parity, 9 bits, stop bits,
+  the errors and interrupts;
+- the timers TIM1–TIM5 and TIM9–TIM11: up, down and centre-aligned counting, the preloads, the update event,
+  output compare and PWM on the pins, one-pulse mode, input capture;
+- ADC1's regular conversions, with their sampling times, the sequence, the internal channels, and the interrupt.
+
+A peripheral with its clock off reads 0 and ignores writes, and the console says so once. The others the part has
+(SPI, I²C, DMA…) read 0 and ignore writes, also said once. The part's time is in ps, from HCLK. Its pins report what
+the part drives (`onChange`); outside levels are set with `setInput`, analog voltages with `setAnalog`.
 
 ```js
-import { createMcu, readElf } from 'silinx-cortexm';
+import { createStm32, readElf } from 'silinx-cortexm';
 
-const mcu = createMcu('stm32f401re');
-mcu.load(readElf(elfBytes));
-mcu.cpu.run(16e6);           // a second at the reset's 16 MHz
-console.log(mcu.cpu.log);    // the faults, a lockup
+const soc = createStm32('stm32f401re', { hse: { hz: 8e6, bypassOnly: true } });
+soc.load(readElf(elfBytes));
+soc.onChange((pin, value, t) => console.log(pin, value, t));   // PA5 (LD2), ps
+soc.runTo(1e12);              // a second
+console.log(soc.cpu.log);     // the faults, a lockup, what the program did wrong
 ```
 
 The tests are Silinx's (`test/cortexm-*.test.js`). They use programs assembled and compiled by LLVM (clang and lld
 in WebAssembly, `@silinx/clang-arm`), whose results are checked against references computed apart.
 
-It is not published on npm yet (`private`). Its release, as silinx-pic24's, comes once its peripherals are in.
+It is not published on npm yet (`private`). Its release, as silinx-pic24's, comes once the boards use it.
 
 Licence: MIT ([LICENSE](LICENSE)).

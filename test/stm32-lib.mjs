@@ -5,7 +5,7 @@
 import { commands } from '@silinx/clang-arm';
 import { stm32Program, stm32Elf } from '../core/stm32-compile.js';
 import { stm32ClangBuild } from '../core/stm32-clang.js';
-import { createMcu } from '../packages/silinx-cortexm/src/index.js';
+import { createMcu, createStm32 } from '../packages/silinx-cortexm/src/index.js';
 
 const decoder = new TextDecoder();
 
@@ -65,4 +65,31 @@ export function callIn(mcu, name, args = [], cycles = 1e6) {
   cpu.run(cycles);
   if (!cpu.halted) throw new Error(`${name} did not return (pc 0x${cpu.pc.toString(16)}${cpu.lockup ? `, ${cpu.lockup.reason}` : ''})`);
   return cpu;
+}
+
+/** The ELF on `part` with its peripherals (packages/silinx-cortexm/src/stm32.js), reset: the part, sym(name), its
+ *  pins' changes (changes: [pin, value, t in µs]) and its USARTs' characters (sent: name -> [[byte, t in µs]]). */
+export function bootStm32(elf, part, options = {}) {
+  const image = stm32Elf(elf, part);
+  if (image.error) throw new Error(image.error);
+  const soc = createStm32(part, options);
+  soc.load({ segments: image.segments });
+  soc.sym = (name) => {
+    const s = image.symbols.get(name);
+    if (!s) throw new Error(`no symbol ${name}`);
+    return s.value;
+  };
+  soc.word = (name) => soc.bus.read(soc.sym(name), 4);
+  soc.changes = [];
+  soc.onChange((pin, value, t) => soc.changes.push([pin, value, t / 1e6]));
+  soc.sent = {};
+  for (const p of soc.peripherals) if (p.onTransmit) p.onTransmit((b, t) => (soc.sent[p.name] ??= []).push([b, t / 1e6]));
+  return soc;
+}
+
+/** The program `c` (main.c) built for `part` and booted with its peripherals; build warnings and errors refused. */
+export async function runC(part, c, options = {}) {
+  const r = await buildClang(part, { 'node/main.c': c });
+  if (r.errors.length || r.warnings.length) throw new Error([...r.errors, ...r.warnings].join('\n'));
+  return bootStm32(r.elf, part, options);
 }
