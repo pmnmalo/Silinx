@@ -5,15 +5,17 @@
 # what summarize-night1.mjs reads (never into the repository) and prints how long each part took.
 #   SILINX_ISE_HOST=user@host sh research/s6/night1-remote.sh <work folder> [report|empty|impl|edif]…
 # With no part named, all four, in that order. RW: the folder on the remote machine (default silinx-s6
-# in its home). The host is given on the command line only.
+# in its home; an absolute path as it is, a folder Docker shares when the home is not, #7066). The host is
+# given on the command line only.
 set -e
 : "${SILINX_ISE_HOST:?set SILINX_ISE_HOST=user@host}"
 W=$(cd "$1" && pwd); shift
 RW=${RW:-silinx-s6}; P=${P:-3}
+case "$RW" in /*) VOL=$RW ;; *) VOL="\$HOME/$RW" ;; esac
 PARTS=("$@"); [ ${#PARTS[@]} -eq 0 ] && PARTS=(report empty impl edif)
 SSHO="ssh -o BatchMode=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=4 -o ConnectTimeout=30"
 SSH=($SSHO "$SILINX_ISE_HOST")
-DOCKER="export PATH=\"\$PATH:/usr/local/bin\"; docker run --rm --network none -v \"\$HOME/$RW\":/w xilinx/ise:14.7 bash /w/ise-s6.sh"
+DOCKER="export PATH=\"\$PATH:/usr/local/bin\"; docker run --rm --network none -v \"$VOL\":/w xilinx/ise:14.7 bash /w/ise-s6.sh"
 "${SSH[@]}" "mkdir -p $RW"
 rsync -a -e "$SSHO" "$(dirname "$0")/ise-s6.sh" "$SILINX_ISE_HOST:$RW/"
 # (the inputs only: not ISE's outputs copied back by an earlier run; the empty designs are .xdl inputs)

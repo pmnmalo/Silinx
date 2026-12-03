@@ -95,12 +95,13 @@ The same scripts take the Numato Mimas V2 (`mimas-v2`: XC6SLX9-2CSG324), on its 
 
 ```sh
 node research/s6/night1.mjs ~/s6-lx9-night0 --boards mimas-v2
-SILINX_ISE_HOST=user@host sh research/s6/night1-remote.sh ~/s6-lx9-night0
+SILINX_ISE_HOST=user@host RW=<a folder Docker shares> P=2 sh research/s6/night1-remote.sh ~/s6-lx9-night0
 node research/s6/summarize-night1.mjs ~/s6-lx9-night0 research/s6/measured/night0-xc6slx9.json
 ```
 
 Its 12 examples from their HDL and from the open synthesis's netlists, its empty design (with and without CRC) and
-its device report.
+its device report. `RW` is the remote machine's work folder: in its home by default, or an absolute path, which
+Docker mounts as it is (a folder Docker shares when the home is not).
 
 ## Results of night 1 (2026-10-21)
 
