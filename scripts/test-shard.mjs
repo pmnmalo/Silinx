@@ -37,9 +37,11 @@ export const UNIT_TESTS = /^(?:test|packages\/silinx-fpga\/test)\/[^/]+\.test\.j
  *  test/open-flow.test.js (blinky to a bitstream, the shipped devices) and the small tests of each step as their smoke test. */
 export const HEAVY = [
   'packages/silinx-fpga/test/nextpnr-engine.test.js', 'packages/silinx-fpga/test/nextpnr-hard.test.js',
+  // (the newer families' designs placed and routed: 13 to 25 minutes on a Linux runner, HEAVY 37 % of the time without them, #6975)
+  'test/arty-z7-routed.test.js',
   'test/blockram-flow.test.js', 'test/carry-chain.test.js', 'test/carry-select.test.js', 'test/clocking-flow.test.js',
   'test/examples-nextpnr-s3e.test.js', 'test/examples-nextpnr-s6-pack-atlys.test.js', 'test/examples-nextpnr-s6-pack.test.js',
-  'test/examples-nextpnr-s6.test.js', 'test/examples.test.js', 'test/lut-resynth.test.js',
+  'test/examples-nextpnr-s6.test.js', 'test/examples.test.js', 'test/ice40-routed.test.js', 'test/lut-resynth.test.js',
   'test/nextpnr-size.test.js', 'test/nextpnr-xc7-cyinit.test.js', 'test/nextpnr-xc7-micro80.test.js', 'test/open-flow-clocks.test.js', 'test/open-flow-core.test.js',
   'test/open-flow-features.test.js', 'test/open-flow-io.test.js',
   // (nextpnr on the XC6SLX45, three seeds a language: past its tests' 600 s on a Windows runner, #5140; a file a part, #5813)
@@ -51,6 +53,7 @@ export const HEAVY = [
   'test/synth-open.test.js', 'test/synth-quality.test.js',
   // (Verify's ABC on stopwatch and micro80: 30 s and 20 s here, past its 120 s check limit on a slow Windows runner, #4548)
   'test/verify-abc.test.js',
+  'test/xc7-routed.test.js', 'test/zynq-routed.test.js',
 ];
 
 /** The test files of a folder (dir 'test', the UI tests' 'test/ui'), relative to the root with '/', sorted. */
