@@ -102,7 +102,7 @@ export function openStatus(device, { dbDir = BIT_DB_DIR } = {}) {
     return out;
   }
   if (fam !== 'spartan3e') {
-    out.reason = `the Silinx toolchain does not support the ${fam || dev} family yet (only the Spartan-3E ${supported(dbDir)}): use an ISE mode`;
+    out.reason = `the Silinx toolchain does not support the ${fam || dev} family yet (only the Spartan-3E ${supported(dbDir)})`;
     return out;
   }
   const pkg = String(device.package || '').toLowerCase();
@@ -112,13 +112,13 @@ export function openStatus(device, { dbDir = BIT_DB_DIR } = {}) {
   if (!out.bitDb) {
     const pkgs = dbPackages(dev, dbDir);
     out.reason = hasBitDatabase(dev, null, dbDir)
-      ? `no bit database for the pads of the ${dev} in the ${pkg} package yet (${pkgs.length ? `only ${pkgs.join(', ')}` : 'no package yet'}): use an ISE mode for this device`
-      : `no bit database for ${dev} yet (only the ${supported(dbDir)}): use an ISE mode for this device`;
+      ? `no bit database for the pads of the ${dev} in the ${pkg} package yet (${pkgs.length ? `only ${pkgs.join(', ')}` : 'no package yet'})`
+      : `no bit database for ${dev} yet (only the ${supported(dbDir)})`;
     return out;
   }
   if (!out.graph) {
     out.canBuild = true;
-    out.reason = `no device description of ${part} ships with Silinx (the Silinx toolchain supports the ${supported(dbDir)}): use an ISE mode for this device`;
+    out.reason = `no device description of ${part} ships with Silinx (the Silinx toolchain supports the ${supported(dbDir)})`;
     return out;
   }
   out.available = true;
@@ -179,7 +179,7 @@ export function openSteps(steps, { synthUpToDate = false, family = null } = {}) 
   }
   const st = normalizeSteps(steps);
   const bad = st.filter(s => !OPEN_STEPS.includes(s));
-  if (bad.length) throw Object.assign(new Error(`not available in the Silinx toolchain (they need Xilinx ISE): ${bad.join(', ')}. Choose an ISE mode in Toolchain Settings.`), { status: 400 });
+  if (bad.length) throw Object.assign(new Error(`not available in the Silinx toolchain: ${bad.join(', ')}`), { status: 400 });
   return orderOpenSteps(st, { synthUpToDate });
 }
 
@@ -264,7 +264,7 @@ export async function runOpenImplementation(job, { project, projectDir, steps, s
     job.log(`ERROR:Silinx - out of memory${step ? ` in step '${step}'` : ''}: the design needs more than the ${heap ? `${heap} MB` : 'memory'} the Silinx toolchain may use on this computer (${Math.round(os.totalmem() / 2 ** 30)} GB of RAM). Close other programs, or use a computer with more memory; NODE_OPTIONS=--max-old-space-size=<MB> sets the limit.`);
   }
   if (code !== 0) {
-    throw Object.assign(new Error(`Silinx toolchain failed${result.failedStep ? ` in step '${result.failedStep}'` : ''}: see the messages above. Designs the Silinx toolchain does not support yet can be implemented in an ISE mode (Toolchain Settings).`), { result });
+    throw Object.assign(new Error(`Silinx toolchain failed${result.failedStep ? ` in step '${result.failedStep}'` : ''}: see the messages above.`), { result });
   }
   job.log(result.reports?.bit ? `Bitstream: ${result.reports.bit.path}` : 'Flow finished.');
   return result;

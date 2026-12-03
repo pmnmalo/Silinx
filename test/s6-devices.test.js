@@ -40,10 +40,10 @@ test('openStatus: the boards\' Spartan-6 parts available for the steps the toolc
   assert.equal(OF.openStatus(DEV('xc6slx45')).available, true);
   const lx9 = OF.openStatus(DEV('xc6slx9'));
   assert.equal(lx9.available, false);
-  assert.equal(lx9.reason, 'the Silinx toolchain for the Spartan-6 is for the XC6SLX16 (CSG324, Nexys3), XC6SLX45 (CSG324, Atlys) only: use an ISE mode for the xc6slx9');
+  assert.equal(lx9.reason, 'the Silinx toolchain for the Spartan-6 is for the XC6SLX16 (CSG324, Nexys3), XC6SLX45 (CSG324, Atlys) only: not the xc6slx9');
   const ftg = OF.openStatus(DEV('xc6slx16', 'ftg256'));
   assert.equal(ftg.available, false);
-  assert.equal(ftg.reason, 'the Silinx toolchain for the Spartan-6 has the xc6slx16 in the csg324 package only: use an ISE mode for the ftg256');
+  assert.equal(ftg.reason, 'the Silinx toolchain for the Spartan-6 has the xc6slx16 in the csg324 package only: not the ftg256');
   // the Spartan-3E as before
   assert.equal(OF.openStatus({ family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }).available, true);
   assert.deepEqual(s6OpenStatus('xc6slx16', 'csg324', 'p').steps, ['synth', 'postsynth', 'translate', 'map', 'par', 'trce', 'bitgen', 'prombit']);
@@ -97,7 +97,7 @@ test('runOpenImplementation: the gates example on the Nexys3, synthesized for th
   try {
     const j = job();
     await assert.rejects(OF.runOpenImplementation(j, { project: { ...p2, device: { ...p2.device, part: 'xc6slx9' } }, projectDir: d2, steps: ['synth'] }),
-      /Silinx toolchain not available for xc6slx9csg324-3: the Silinx toolchain for the Spartan-6 is for the XC6SLX16 \(CSG324, Nexys3\), XC6SLX45 \(CSG324, Atlys\) only: use an ISE mode for the xc6slx9/);
+      /Silinx toolchain not available for xc6slx9csg324-3: the Silinx toolchain for the Spartan-6 is for the XC6SLX16 \(CSG324, Nexys3\), XC6SLX45 \(CSG324, Atlys\) only: not the xc6slx9/);
   } finally { fs.rmSync(d2, { recursive: true, force: true }); }
 });
 

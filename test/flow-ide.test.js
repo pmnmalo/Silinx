@@ -94,7 +94,7 @@ test('#5592 runOpenFlow: an unexpected error\'s line says its type, its message 
   assert.equal(res.ok, false);
   const at = lines.findIndex(l => l.startsWith('ERROR:Silinx - '));
   assert.deepEqual(lines.slice(at, at + 2), ['ERROR:Silinx - InternalError: too much recursion\nparseXdl@blob:http://127.0.0.1/w:21:601\nplaceRoute@blob:http://127.0.0.1/w:427:9554\nasync*par@blob:http://127.0.0.1/w:427:9667',
-    'The Silinx toolchain does not support this yet: implement the design in an ISE mode (Toolchain Settings).']);
+    'The Silinx toolchain does not support this yet.']);
   assert.match(res.error, /^InternalError: too much recursion\nparseXdl@/);
 });
 

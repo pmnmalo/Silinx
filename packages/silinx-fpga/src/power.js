@@ -371,7 +371,7 @@ export function powerReport(est, { top, part, errorPercent = null, rates = DEFAU
     'XPower\'s vectorless estimate (no simulation), with coefficients fitted to XPower 14.7 on the examples.',
     ...(errorPercent != null ? [`On the examples its total is within ${errorPercent} % of XPower's, its dynamic power alone within`,
       `${DYNAMIC_RANGE[0]} to ${DYNAMIC_RANGE[1]} times XPower's.`] : []),
-    'For a figure to rely on, run XPower in an ISE mode (Toolchain Settings).',
+    'For a figure to rely on, measure the board.',
     '',
     '1.  Settings',
     ...table('Device', ['Part', part], [['Process', 'Typical'], ['Temp Grade', 'Commercial']]),

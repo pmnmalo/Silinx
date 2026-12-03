@@ -104,7 +104,7 @@ export function browserOpenStatus(device = {}) {
     return { available: true, part, family, graph: null, bitDb: `xc7/${part}.json.gz`, reason: `${part}: nextpnr-himbaechel (xilinx) and Project X-Ray's bit database (in the browser; the 7-series, an experimental family)` };
   }
   if (!flow?.parts?.test(dev)) {
-    return { available: false, part, family, reason: `the Silinx toolchain supports the Spartan-3E and the Nexys3's and Atlys's Spartan-6 (${list}), and the Artix-7, only; other devices need Xilinx ISE, in the full application` };
+    return { available: false, part, family, reason: `the Silinx toolchain supports the Spartan-3E and the Nexys3's and Atlys's Spartan-6 (${list}), and the Artix-7, only` };
   }
   if (!BROWSER_DEVICES[`${dev}/${pkg}`]) return { available: false, part, family, reason: `no device description of the ${dev} in the ${pkg} package yet (only ${list})` };
   return { available: true, part, family, graph: BROWSER_DEVICES[`${dev}/${pkg}`], reason: `${part}: device description and bit database (in the browser)` };
@@ -121,7 +121,7 @@ export function browserSteps(steps, { synthUpToDate = false, family = null } = {
   }
   const set = new Set((Array.isArray(steps) ? steps : [steps]).filter(Boolean).map(s => ALIASES[String(s).toLowerCase()] || String(s).toLowerCase()));
   const bad = [...set].filter(s => !OPEN_STEPS.includes(s));
-  if (bad.length) throw new Error(`not available in the Silinx toolchain (they need Xilinx ISE, in the full application): ${bad.join(', ')}`);
+  if (bad.length) throw new Error(`not available in the Silinx toolchain: ${bad.join(', ')}`);
   return orderOpenSteps(set, { synthUpToDate });
 }
 

@@ -70,12 +70,12 @@ test('openStatus: available for the Basys2, Nexys2, Nexys3 and Atlys parts; why 
   const s1600 = OF.openStatus(DEV('xc3s1600e', 'fg320'));
   assert.equal(s1600.available, false);
   assert.equal(s1600.canBuild, false);
-  assert.equal(s1600.reason, 'no bit database for xc3s1600e yet (only the XC3S100E (CP132), XC3S250E (CP132), XC3S500E (FG320), XC3S1200E (FG320)): use an ISE mode for this device');
+  assert.equal(s1600.reason, 'no bit database for xc3s1600e yet (only the XC3S100E (CP132), XC3S250E (CP132), XC3S500E (FG320), XC3S1200E (FG320))');
   // same chip, another package: the pads of that package are not measured
   const tq = OF.openStatus(DEV('xc3s250e', 'tq144'));
   assert.equal(tq.available, false);
   assert.equal(tq.canBuild, false);
-  assert.equal(tq.reason, 'no bit database for the pads of the xc3s250e in the tq144 package yet (only cp132): use an ISE mode for this device');
+  assert.equal(tq.reason, 'no bit database for the pads of the xc3s250e in the tq144 package yet (only cp132)');
   // a package with its pads in the database but no device description: not supported (developers can build it from ISE)
   const dbDir = path.join(tmp, 'bitdb');
   fss.mkdirSync(dbDir, { recursive: true });
@@ -84,7 +84,7 @@ test('openStatus: available for the Basys2, Nexys2, Nexys3 and Atlys parts; why 
   const tq2 = OF.openStatus(DEV('xc3s250e', 'tq144'), { dbDir });
   assert.equal(tq2.available, false);
   assert.equal(tq2.canBuild, true);
-  assert.equal(tq2.reason, 'no device description of xc3s250etq144-4 ships with Silinx (the Silinx toolchain supports the XC3S250E (TQ144)): use an ISE mode for this device');
+  assert.equal(tq2.reason, 'no device description of xc3s250etq144-4 ships with Silinx (the Silinx toolchain supports the XC3S250E (TQ144))');
   // the Spartan-6 boards' parts too (#732: no developer flag); another family refused
   const s6 = OF.openStatus(DEV('xc6slx16', 'csg324', 'spartan6'));
   assert.deepEqual([s6.available, s6.shipped], [true, true], s6.reason);

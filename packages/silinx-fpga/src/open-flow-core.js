@@ -52,7 +52,8 @@ export function errorText(e, frames = 8) {
   const stack = String(e?.stack || '').split('\n').filter(l => /^\s+at |@.*:\d+(?::\d+)?$/.test(l)).slice(0, frames);
   return stack.length ? `${head}\n${stack.join('\n')}` : head;
 }
-export const ISE_HINT = 'The Silinx toolchain does not support this yet: implement the design in an ISE mode (Toolchain Settings).';
+// (its name kept, the package's API: Xilinx ISE, no toolchain of Silinx's since #6940, is advised no more, #7036)
+export const ISE_HINT = 'The Silinx toolchain does not support this yet.';
 
 export class StepError extends Error {
   constructor(message, list = [], hint = ISE_HINT) { super(message); this.list = list; this.hint = hint; }

@@ -67,7 +67,7 @@ test('each side names the steps its own way and says its own error', () => {
   assert.deepEqual(browserSteps(['implement']), openSteps(['par']));
   assert.deepEqual(openSteps(['power']), browserSteps(['xpwr']));
   assert.throws(() => openSteps(['ngdanno']), /unknown step 'ngdanno'/);
-  assert.throws(() => browserSteps(['ngdanno']), /^Error: not available in the Silinx toolchain \(they need Xilinx ISE, in the full application\): ngdanno$/);
+  assert.throws(() => browserSteps(['ngdanno']), /^Error: not available in the Silinx toolchain: ngdanno$/);
 });
 
 test('#2387 orderSteps: the steps asked and what they need, in the list\'s order; none asked: the whole list; an unknown step refused', () => {
