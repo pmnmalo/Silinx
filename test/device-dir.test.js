@@ -3,7 +3,8 @@
 // constraints and imported files go: its folder's sub-folders, a project of before's root as before.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { deviceDir, deviceSub, inDevice, importSourcePath, importSourceFile } from '../core/import-source.js';
+import { deviceDir, deviceSub, inDevice, importSourcePath, importSourceFile, newDeviceFolder } from '../core/import-source.js';
+import { newProjectJson, newProjectDirs } from '../core/project-defaults.js';
 
 const moved = { files: [{ path: 'basys2/src/top.vhd' }, { path: 'basys2/sim/tb_top.vhd' }], constraints: 'basys2/constraints/top.ucf' };
 const before = { files: [{ path: 'src/top.vhd' }, { path: 'sim/tb_top.vhd' }], constraints: 'constraints/top.ucf' };
@@ -47,4 +48,19 @@ test('#7013 an imported file in the device\'s folder: its sources, test benches,
   const c = importSourceFile('a.vhd', new TextEncoder().encode('entity a is end;'), 'design', null, { device: 'basys2' });
   assert.equal(c.path, 'basys2/src/a.vhd');
   assert.equal(c.warning, null);
+});
+
+test('#7013 a new project\'s device folder: its board\'s id, else its chip\'s part; its constraints and folders in it', () => {
+  assert.equal(newDeviceFolder('basys2', null), 'basys2');
+  assert.equal(newDeviceFolder('nexys2-1200', null), 'nexys2_1200');
+  assert.equal(newDeviceFolder(null, { part: 'xc3s250e' }), 'xc3s250e');
+  assert.equal(newDeviceFolder(null, null), 'device');
+  const j = newProjectJson('p', { board: 'basys2', folder: 'basys2' });
+  assert.equal(j.constraints, 'basys2/constraints/top.ucf');
+  assert.equal(deviceDir(j), 'basys2');
+  assert.equal(newProjectJson('p', { board: 'basys2' }).constraints, 'constraints/top.ucf', 'no folder: at its root as before');
+  assert.deepEqual(newProjectDirs(null, 'basys2'), ['basys2/src', 'basys2/sim', 'basys2/constraints']);
+  assert.deepEqual(newProjectDirs('fpga', 'basys2'), ['basys2/src', 'basys2/sim', 'basys2/constraints']);
+  assert.deepEqual(newProjectDirs('design', 'basys2'), ['src', 'sim'], 'a design and simulation project\'s at its root');
+  assert.deepEqual(newProjectDirs(null), ['src', 'sim', 'constraints']);
 });

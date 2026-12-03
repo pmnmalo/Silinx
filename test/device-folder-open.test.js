@@ -1,0 +1,126 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// A single device's project of before moved into its device's folder as it opens (#7013, roadmap #6906's phase 3,
+// server/bench-migrate.js): its version kept first, once; its files, constraints and drawings' links in basys2/, its
+// bench's part named basys2; the opening's line (GET /projects/:p's `moved`) once; the MCP's tools on it as before, no
+// warnings; a multi-device project, a processor board's and a circuit left as they are; nothing moved with
+// SILINX_DEVICE_FOLDERS off (the tests of before's: bin/silinx.js turns it on).
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { scratchEnv, startApp } from './server-helpers.js';
+
+let tmp, srv;
+before(async () => {
+  tmp = await scratchEnv('silinx-device-folder-open-');
+  process.env.SILINX_DEVICE_FOLDERS = '1';
+  srv = await startApp();
+});
+after(async () => { delete process.env.SILINX_DEVICE_FOLDERS; await srv?.close(); fs.rmSync(tmp, { recursive: true, force: true }); });
+
+const { handle } = await import('../server/mcp.js');
+const P = await import('../server/projects.js');
+const V = await import('../server/versions.js');
+let id = 0;
+async function call(name, args = {}) {
+  const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
+  return { text: r.content[0].text, data: r.structuredContent, isError: r.isError };
+}
+const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
+// an example copied into the workspace as it is, not opened yet (its files at its root), as a project of the user's (its
+// trust recorded: a project from outside is never migrated, the user's to open as it is)
+async function copyExample(example, name, { trust = true } = {}) {
+  fs.cpSync(path.join(import.meta.dirname, '..', 'examples', example), P.projectDir(name), { recursive: true });
+  const pj = JSON.parse(fs.readFileSync(path.join(P.projectDir(name), 'silinx.json'), 'utf8'));
+  fs.writeFileSync(path.join(P.projectDir(name), 'silinx.json'), JSON.stringify({ ...pj, name }, null, 2));
+  if (trust) await P.trustProject(name);
+}
+const reasons = async (name) => (await V.serverVersions(P).list(name)).map((v) => v.reason);
+
+test('#7013 a single device\'s project opened: its files into basys2/, its version kept first, said once', async () => {
+  await copyExample('traffic-fpga', 'Tr');
+  assert.ok(fs.existsSync(path.join(P.projectDir('Tr'), 'src/traffic.fsm.json')));
+  const r = await srv.call('GET', '/projects/Tr');
+  assert.equal(r.status, 200);
+  assert.equal(r.body.moved, 'Project "Tr": its files moved into its device\'s folder, basys2/ (constraints, sim, src), its version before kept.');
+  assert.equal(r.body.constraints, 'basys2/constraints/traffic.ucf');
+  assert.ok(r.body.files.every((f) => /^basys2\/(src|sim)\//.test(f.path)), r.body.files.map((f) => f.path).join(', '));
+  assert.ok(r.body.fileTree.includes('basys2/src/traffic.fsm.json') && !r.body.fileTree.some((f) => /^(src|sim|constraints)\//.test(f)));
+  // (its drawing's link to its HDL file's new path; its bench's device named by its folder)
+  assert.equal(JSON.parse(await P.readFile('Tr', 'basys2/src/traffic.fsm.json')).generatedFile, 'basys2/src/traffic.vhd');
+  assert.deepEqual(JSON.parse(await P.readFile('Tr', 'bench/bench.circ.json')).parts.filter((p) => p.type === 'fpga-basys2').map((p) => p.label), ['basys2']);
+  assert.deepEqual(await reasons('Tr'), ['before-migrate'], 'its version kept first, once (its bench and its folder together)');
+  // (opened again: nothing more moved, no line, no other version)
+  const again = await srv.call('GET', '/projects/Tr');
+  assert.equal(again.body.moved, undefined);
+  assert.deepEqual(await reasons('Tr'), ['before-migrate']);
+  // (the MCP's tools on it: Check Syntax and the implementation with no warnings)
+  const c = await ok('check_syntax', { project: 'Tr' });
+  assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
+  const i = await ok('run_process', { project: 'Tr', process: 'implement' });
+  assert.deepEqual([i.data.errors, i.data.warnings], [[], []]);
+  assert.match(i.text, /Parsing VHDL file "basys2\/src\/traffic\.vhd"/);
+});
+
+test('#7013 the MCP\'s first tool on a project of before moves it too; a project with a bench already: its version kept', async () => {
+  await copyExample('blinky-fpga', 'Bl');
+  await ok('project_info', { project: 'Bl' });
+  assert.equal((await P.readProject('Bl')).constraints, 'basys2/constraints/top.ucf');
+  assert.deepEqual(await reasons('Bl'), ['before-migrate']);
+  // (a project with its bench already, its files at its root, as one opened before this Silinx: its own version kept for
+  // its folder)
+  await copyExample('gates-fpga', 'Ga');
+  process.env.SILINX_DEVICE_FOLDERS = '0';
+  try { await srv.call('GET', '/projects/Ga'); } finally { process.env.SILINX_DEVICE_FOLDERS = '1'; }
+  assert.equal((await P.readProject('Ga')).constraints, 'constraints/gates.ucf');
+  assert.deepEqual(await reasons('Ga'), ['before-migrate'], 'its bench\'s');
+  const r = await srv.call('GET', '/projects/Ga');
+  assert.equal(r.body.constraints, 'basys2/constraints/gates.ucf');
+  assert.match(r.body.moved, /^Project "Ga": its files moved into its device's folder, basys2\/ \(constraints, sim, src\)/);
+  assert.deepEqual(await reasons('Ga'), ['before-migrate', 'before-migrate'], 'its folder\'s too');
+});
+
+test('#7013 left as they are: a multi-device project, a processor board\'s, a circuit, one not trusted; any project with SILINX_DEVICE_FOLDERS off', async () => {
+  for (const [example, name] of [['uart-fpga-esp32', 'Mu'], ['blinky-arduino', 'Ar'], ['blinky-circuit', 'Ci']]) {
+    await copyExample(example, name);
+    const before = (await P.fileTree(name)).filter((f) => f !== 'bench/bench.circ.json');
+    const r = await srv.call('GET', `/projects/${name}`);
+    assert.equal(r.status, 200);
+    assert.equal(r.body.moved, undefined, name);
+    assert.deepEqual(before.filter((f) => !r.body.fileTree.includes(f)), [], `${name}: no file moved`);
+  }
+  // (a project from outside, not trusted: the user's to open as it is)
+  await copyExample('clock-fpga', 'Cl', { trust: false });
+  const cl = await srv.call('GET', '/projects/Cl');
+  assert.equal(cl.body.trusted, false);
+  assert.equal(cl.body.moved, undefined);
+  assert.equal(cl.body.constraints, 'constraints/top.ucf');
+  process.env.SILINX_DEVICE_FOLDERS = '0';
+  try {
+    await copyExample('pong-fpga', 'Po');
+    const r = await srv.call('GET', '/projects/Po');
+    assert.equal(r.body.moved, undefined);
+    assert.equal(r.body.constraints, 'constraints/top.ucf');
+    assert.ok(r.body.fileTree.includes('src/pong.vhd') || r.body.files.some((f) => f.path.startsWith('src/')));
+  } finally { process.env.SILINX_DEVICE_FOLDERS = '1'; }
+});
+
+test('#7013 a new single device\'s project: its constraints, folders and bench\'s part in its device\'s folder; its new sources there', async () => {
+  await ok('new_project', { name: 'Nw', board: 'basys2' });
+  const pj = await P.readProject('Nw');
+  assert.equal(pj.constraints, 'basys2/constraints/top.ucf');
+  for (const d of ['basys2/src', 'basys2/sim', 'basys2/constraints']) assert.ok(fs.statSync(path.join(P.projectDir('Nw'), d)).isDirectory(), d);
+  assert.ok(!fs.existsSync(path.join(P.projectDir('Nw'), 'src')), 'no src/ at its root');
+  assert.deepEqual(JSON.parse(await P.readFile('Nw', 'bench/bench.circ.json')).parts.map((p) => [p.type, p.label]), [['fpga-basys2', 'basys2']]);
+  await ok('new_source', { project: 'Nw', type: 'module', name: 'top', language: 'vhdl' });
+  assert.ok((await P.fileTree('Nw')).includes('basys2/src/top.vhd'));
+  await ok('set_top', { project: 'Nw', top: 'top' });
+  const c = await ok('check_syntax', { project: 'Nw' });
+  assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
+  // (opened: nothing to move, no version)
+  assert.equal((await srv.call('GET', '/projects/Nw')).body.moved, undefined);
+  assert.deepEqual(await reasons('Nw'), []);
+  // (a circuit's: at its root as ever)
+  await ok('new_project', { name: 'Cc', start: 'circuit' });
+  assert.ok(!(await P.fileTree('Cc')).some((f) => f.includes('/src/')) && fs.existsSync(path.join(P.projectDir('Cc'), 'src')));
+});

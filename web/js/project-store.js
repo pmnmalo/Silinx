@@ -4,7 +4,7 @@
 //   Chrome / Edge: a FileSystemDirectoryHandle), each one a normal project folder in the full
 //   application's format (silinx.json, src/, sim/, constraints/, build/… as server/projects.js
 //   writes them), so the same folder opens in the full application and zips for a submission.
-// projectOps(getStore, examples, { beforeMigrate }): the project operations of the API (list, create, open, save,
+// projectOps(getStore, examples, { beforeMigrate, deviceFolders }): the project operations of the API (list, create, open, save,
 // read / write / rename / delete files, delete a project) on the store in use.
 // No browser global is touched at import time: the unit tests run this in Node with an in-memory
 // FileSystemDirectoryHandle (test/fixtures/fs-access-fake.js).
@@ -39,6 +39,7 @@ import { downgradeRefusal, migratingWrite } from '../../core/doc-format.js';
 import { changedMeanwhile, textTag } from '../../core/text-tag.js';
 import { migrateProject, olderProject, parseDescription, sameDescription } from '../../core/project-json.js';
 import { processorBoardOf } from '../../core/processor-board.js';
+import { newDeviceFolder } from '../../core/import-source.js';
 
 export const NAME_RE = PROJECT_NAME_RE;   // (core/project-name.js, #3538)
 // the site's development edition (https://pmnmalo.github.io/Silinx/dev/, built from main): its
@@ -596,7 +597,7 @@ export async function readBuildResults(store, name, { modelVersion }) {
 
 // ------------------------------------------------------------------ the project operations
 /** The API's project calls on the store `getStore()` returns (the one in use). */
-export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {}) {
+export function projectOps(getStore, examples = {}, { beforeMigrate = null, deviceFolders = () => false } = {}) {
   const S = () => getStore();
   // silinx.json read through its migrations (#5907: in memory) and written in this Silinx's version, a version of the
   // project kept before its first save in it (beforeMigrate, as a document's, #5906)
@@ -671,11 +672,13 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
         await S().create(name, migrateProject(json), await withBench(json, files));
         return clone(json);
       }
-      const json = newProjectJson(name, { device, board, kind });   // (core/project-defaults.js, as the server's, #4766)
+      // (an FPGA project's files in its device's folder, #7013, as the server's)
+      const folder = deviceFolders() && (!kind || kind === 'fpga') ? newDeviceFolder(board, device) : null;
+      const json = newProjectJson(name, { device, board, kind, folder });   // (core/project-defaults.js, as the server's, #4766)
       await recordOwn(name);
       // (a System project: its System document and its bench, its one node, #6328)
       const sysFiles = newSystemKind(kind) ? Object.fromEntries(newSystemFiles(name, json.preferredLanguage, { bench: bench !== false }).map((f) => [f.path, f.text])) : {};
-      await S().create(name, json, await withBench(json, sysFiles), { dirs: newProjectDirs(kind) });   // (none for a System project, #6111)
+      await S().create(name, json, await withBench(json, sysFiles), { dirs: newProjectDirs(kind, folder) });   // (none for a System project, #6111)
       return clone(json);
     },
     /** A whole project at once (imports, bundles, copies): its description normalised (what it drops
@@ -690,11 +693,24 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
     },
     project: async name => {
       let p = await loaded(name, { fresh: true });
-      // (a Circuit project or an FPGA Board project with no bench: its bench, #6834, as the server's)
+      // (a Circuit project or an FPGA Board project with no bench: its bench, #6834, as the server's; a single device's
+      // project of before: its files into its device's folder, #7013, as the server's, server/bench-migrate.js: one
+      // version of it as it was kept first, the line that says it returned)
       const bench = p && p.json?.trusted !== false ? (await import('../../core/project-bench.js')).missingBench(p.json, Object.keys(p.files)) : null;
-      if (bench) {
-        if (beforeMigrate) await Promise.resolve().then(() => beforeMigrate(name)).catch(() => {});   // (its version kept first)
-        await S().writeFile(name, bench.path, bench.text);
+      let moved = null;
+      const dev = p && p.json?.trusted !== false && deviceFolders() ? await import('../../core/device-folder.js') : null;
+      const plan = dev ? dev.singleDeviceLayout(p.json, [...Object.keys(p.files), ...(bench ? [bench.path] : [])], { ...p.files, ...(bench ? { [bench.path]: bench.text } : {}) }) : null;
+      if (bench || plan) {
+        // (an older description rewritten by the move: its own version, as it was, before anything moved; else ours)
+        const older = plan && olderProject((await S().load(name).catch(() => null))?.json);
+        if (!older && beforeMigrate) await Promise.resolve().then(() => beforeMigrate(name)).catch(() => {});
+        if (plan) await saveJson(name, plan.project);
+        if (bench) await S().writeFile(name, bench.path, bench.text);
+        if (plan) {
+          for (const m of plan.moves) await ops.renameFile(name, m.from, m.to);
+          for (const w of plan.writes) await S().writeFile(name, w.path, w.text);
+          moved = dev.deviceFolderLine(name, plan);
+        }
         p = await loaded(name, { fresh: true });
       }
       // (a System project of before: onto its bench first, its version kept, #6477: as the server's, server/bench-migrate.js;
@@ -709,7 +725,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
           p = await loaded(name, { fresh: true });
         }
       }
-      return { ...clone(p.json), fileTree: Object.keys(p.files).sort() };
+      return { ...clone(p.json), fileTree: Object.keys(p.files).sort(), ...(moved ? { moved } : {}) };
     },
     saveProject: async (name, pj) => {
       const cur = await loaded(name);

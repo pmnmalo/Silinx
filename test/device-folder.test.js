@@ -94,6 +94,8 @@ test('#7013 a single device\'s layout: a folder of that name taken, a chip, its 
   assert.deepEqual(c.moves.map((m) => m.from), ['constraints', 'ps', 'src']);
   // (its files in its folder already, named by its part's label: as it is)
   assert.equal(singleDeviceLayout({ ...pj, files: [{ path: 'fpga/src/top.vhd' }], constraints: 'fpga/top.ucf' }, ['fpga/src/top.vhd', 'fpga/top.ucf', BENCH], { [BENCH]: bench(part('F1', 'fpga-basys2', 'fpga')) }), null);
+  // (no file of the project's on the disk yet, a new project's constraints named only: nothing to move)
+  assert.equal(singleDeviceLayout(pj, ['silinx.json', BENCH], { [BENCH]: bench(part('F1', 'fpga-basys2', 'fpga')) }), null);
   // (a circuit, two devices, an instrument, no bench, a bench that does not read: as it is)
   assert.equal(singleDeviceLayout(pj, files, { [BENCH]: bench(part('BB1', 'breadboard-half')) }), null);
   assert.equal(singleDeviceLayout(pj, files, { [BENCH]: bench(part('F1', 'fpga-basys2'), part('M1', 'pico')) }), null);

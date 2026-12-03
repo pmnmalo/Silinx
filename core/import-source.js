@@ -93,3 +93,13 @@ export const deviceSub = (pj, dir) => { const d = deviceDir(pj); return d ? `${d
 /** A new file's path `path`, written for a project of before (sim/tb.vhd), in the project `pj`'s device's folder
  *  (basys2/sim/tb.vhd), else as it is. */
 export const inDevice = (pj, path) => { const d = deviceDir(pj), s = String(path); return d && SUBS.test(s.split('/')[0]) && s.includes('/') ? `${d}/${s}` : s; };
+
+/** A name of a device's folder from `base` (a board's id, a chip's part): an identifier (core/ident.js isName: a letter,
+ *  then letters, digits and _), each other character _ (arduino-uno: arduino_uno). */
+export function folderBase(base) {
+  const s = String(base ?? '').replace(/[^A-Za-z0-9_]/g, '_').replace(/^_+/, '');
+  return isName(s) ? s : `device${s ? `_${s}` : ''}`;
+}
+
+/** A new single device's folder (#7013): its board's id (basys2), else its chip's part (xc3s250e). */
+export const newDeviceFolder = (board, device) => folderBase(board || device?.part || 'device');

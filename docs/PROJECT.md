@@ -29,10 +29,15 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   same sub-folders as at a project's root before: `basys2/src/top.vhd`, `basys2/sim/tb_top.vhd`,
   `basys2/constraints/top.ucf`. A project's device folder is read from its constraints' path (else from its list's,
   every file in one of its sub-folders: `core/import-source.js`); New Source, the wizards, Import Source and Verify's
-  counterexample test bench put their new files in it, the interface and the MCP's tools alike. A project of before,
-  its files at its root, is built as before; `core/device-folder.js` plans its move into its device's folder (its list,
-  its constraints and its drawings' links following, its bench's part named by the folder). A circuit (no device)
-  keeps its files at its root.
+  counterexample test bench put their new files in it, the interface and the MCP's tools alike. A new FPGA project is
+  made in it (its constraints, its `src/`, `sim/` and `constraints/`, its bench's part named by it). A single device's
+  project of before, its files at its root, moves into it when it opens (`server/bench-migrate.js`, the browser
+  edition's store: `core/device-folder.js` singleDeviceLayout; its list, constraints and drawings' links following, its
+  bench's part named by the folder), one version of it as it was kept first (`before-migrate`), the console saying it
+  once; a project not trusted is left as it is. A circuit (no device), a multi-device project and a processor board's
+  (its folder already) keep their layout. Until every test and example is in the new layout, the moves and the new
+  projects' folders are the product's alone: `bin/silinx.js` sets `SILINX_DEVICE_FOLDERS` to 1 (0 turns them off),
+  the browser edition's are off only on a test's page (`window.SILINX_DEVICE_FOLDERS` false).
 * `synthTool`: `'silinx'` (the Silinx toolchain: Yosys, nextpnr's place & route, Silinx's bitstream),
   `'quartus'` (Intel Quartus Prime, the Intel FPGAs of the local server, #5378) or `'vivado'` (AMD Vivado, the 7-series devices of the local server: the Artix-7's and the
   Zynq-7000's XC7Z010 / XC7Z020's default, #4680, the Spartan-7's, Kintex-7's and the other Zynq-7000 parts' only one, #3895); without it, its device's default. `'xst'` (Xilinx ISE's XST), a project's before #6940, is read

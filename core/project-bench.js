@@ -13,6 +13,7 @@ import { BOARD_PARTS } from './circuit-boards.js';
 import { partDef, chipType, partPins } from './circuit-parts.js';
 import { hdlLanguageOf } from './preferred-language.js';
 import { resolveBoard } from './devices.js';
+import { deviceDir } from './import-source.js';
 
 /** The bench's part of the FPGA board `board` (a Board project's, its device `device` giving its variant: the Basys2's 100
  *  or 250), its id F1 and its label the board's node's, fpga; null for a board with no bench part. */
@@ -43,7 +44,9 @@ export const benchedProject = (pj) => !!pj && !isSystemProject(pj) && !mcuBoard(
 export function missingBench(pj, files = []) {
   if (!benchedProject(pj) || files.includes(BENCH_PATH)) return null;
   const lang = hdlLanguageOf(pj);
-  const board = modeOf(pj) === 'board' ? fpgaBenchPart(pj.board, pj.device) : null;
+  const part = modeOf(pj) === 'board' ? fpgaBenchPart(pj.board, pj.device) : null;
+  // (named by its device's folder when the project has one, #7013: renaming it renames its folder)
+  const dir = deviceDir(pj), board = part && dir ? { ...part, label: dir } : part;
   const m = board ? normalizeCircuit({ name: 'bench', lang, parts: [board], wires: [] }) : newCircuit('bench', lang);
   return { path: BENCH_PATH, text: `${JSON.stringify(m, null, 2)}\n` };
 }

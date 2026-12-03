@@ -36,6 +36,7 @@ import { UNRECORDED } from '../core/trust.js';
 import * as trustStore from './trust-store.js';
 import * as backupStore from './backup-store.js';
 import { parseDescription, olderProject, sameDescription } from '../core/project-json.js';
+import { newDeviceFolder } from '../core/import-source.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const EXAMPLES_DIR = path.join(HERE, '..', 'examples');
@@ -467,9 +468,11 @@ export async function createProject({ name, template: given = 'empty', device, b
   }
   // (its folders, as the browser edition's: none but its own for a System project, #6111)
   await fs.mkdir(dir, { recursive: true });
-  for (const d of newProjectDirs(kind)) await fs.mkdir(path.join(dir, d), { recursive: true });
+  // (an FPGA project's files in its device's folder, #7013: bin/silinx.js's SILINX_DEVICE_FOLDERS, the tests of before off)
+  const folder = process.env.SILINX_DEVICE_FOLDERS === '1' && (!kind || kind === 'fpga') ? newDeviceFolder(board, device) : null;
+  for (const d of newProjectDirs(kind, folder)) await fs.mkdir(path.join(dir, d), { recursive: true });
   // (core/project-defaults.js, as the browser edition's, #4766; Optimization Fast, #4828)
-  const json = { ...newProjectJson(name, { device, board, kind }), ...(fromOutside ? { trusted: false } : {}), ...(madeBy === 'mcp' ? { trusted: false, madeBy } : {}) };
+  const json = { ...newProjectJson(name, { device, board, kind, folder }), ...(fromOutside ? { trusted: false } : {}), ...(madeBy === 'mcp' ? { trusted: false, madeBy } : {}) };
   await recordMade(dir, { fromOutside, madeBy });
   // (a System project: its System document, its top, #4702; inside its folder as every project path, #5344; its bench,
   // its one node, #6328)
