@@ -1,8 +1,8 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // An ELF's sections, its symbols and its DWARF line table (#6618, #6541's phase 4b): what a debugger reads of an Arduino
 // sketch's ELF, built by Silinx's avr-gcc with -g (packages/silinx-avr-gcc buildSketch), to set a breakpoint on a C line
-// and to say a PC's line (core/program-vars.js programDebug). 32-bit little-endian ELF (avr-gcc's); DWARF 2 to 4's
-// .debug_line, its 32-bit format. Isomorphic module, no DOM, no imports.
+// and to say a PC's line (core/program-vars.js programDebug). 32-bit little-endian ELF (avr-gcc's; clang's for an STM32,
+// #7068); DWARF 2 to 5's .debug_line, its 32-bit format. Isomorphic module, no DOM, no imports.
 
 const bytesOf = (elf) => (elf instanceof Uint8Array ? elf : new Uint8Array(elf));
 const view = (b) => new DataView(b.buffer, b.byteOffset, b.byteLength);
@@ -42,6 +42,37 @@ function leb(b, o, signed = false) {
   return [v, o];
 }
 
+// DWARF 5's list of directories or files (#7068) at `o` of the .debug_line `b`: its entries' format (each a content
+// type and a form), their count, the entries; [[{ path, dir }], next offset]. A string's form inline, or an offset into
+// .debug_line_str or .debug_str (`elf`'s); the others read past.
+function entries5(elf, b, v, o) {
+  const n = b[o++], format = [];
+  for (let k = 0; k < n; k++) { let type, form; [type, o] = leb(b, o); [form, o] = leb(b, o); format.push([type, form]); }
+  let count;
+  [count, o] = leb(b, o);
+  const strs = { 0x1f: elfSection(elf, '.debug_line_str'), 0x0e: elfSection(elf, '.debug_str') }, out = [];
+  for (let i = 0; i < count; i++) {
+    const e = {};
+    for (const [type, form] of format) {
+      let x = null;
+      if (form === 0x08) { x = cstr(b, o); o += x.length + 1; }                                   // (string)
+      else if (form === 0x1f || form === 0x0e) { x = strs[form] ? cstr(strs[form], v.getUint32(o, true)) : null; o += 4; }   // (line_strp, strp)
+      else if (form === 0x0f) [x, o] = leb(b, o);                                                // (udata)
+      else if (form === 0x0b) x = b[o++];                                                        // (data1)
+      else if (form === 0x05) { x = v.getUint16(o, true); o += 2; }                              // (data2)
+      else if (form === 0x06) { x = v.getUint32(o, true); o += 4; }                              // (data4)
+      else if (form === 0x07) o += 8;                                                            // (data8)
+      else if (form === 0x1e) o += 16;                                                           // (data16: an MD5)
+      else if (form === 0x09) { let len; [len, o] = leb(b, o); o += len; }                       // (block)
+      else throw new Error(`a DWARF 5 line table's form 0x${form.toString(16)}`);
+      if (type === 1) e.path = x;          // (DW_LNCT_path)
+      else if (type === 2) e.dir = x;      // (DW_LNCT_directory_index)
+    }
+    out.push(e);
+  }
+  return [out, o];
+}
+
 /** The line table of its .debug_line: [{ file (its name as compiled: its #line's, its directory's when not its compile's),
  *  line, addr (a byte's), stmt, end (a sequence's end) }], in the order of its programs. */
 export function dwarfLines(elf) {
@@ -51,20 +82,33 @@ export function dwarfLines(elf) {
   for (let p = 0; p + 4 <= b.length;) {
     const len = v.getUint32(p, true), end = p + 4 + len;
     if (len === 0xffffffff) break;   // (a 64-bit DWARF: not avr-gcc's)
-    const version = v.getUint16(p + 4, true), hlen = v.getUint32(p + 6, true);
-    let o = p + 10;
+    const version = v.getUint16(p + 4, true), v5 = version >= 5;
+    // (DWARF 5's, clang's, #7068: its address's and segment selector's sizes before its header's length)
+    const hlen = v.getUint32(p + (v5 ? 8 : 6), true);
+    let o = p + (v5 ? 12 : 10);
     const prog = o + hlen;
     const minInst = b[o++];
     if (version >= 4) o++;   // (maximum_operations_per_instruction)
     const defStmt = !!b[o++], lineBase = v.getInt8(o++), lineRange = b[o++], opBase = b[o++];
     const stdLens = [...b.subarray(o, o + opBase - 1)];
     o += opBase - 1;
-    const dirs = [''];
-    while (b[o]) { const d = cstr(b, o); dirs.push(d); o += d.length + 1; }
-    o++;
+    let dirs = [''];
     const files = [null];
     const addFile = (at) => { const name = cstr(b, at); let q = at + name.length + 1, dir; [dir, q] = leb(b, q); [, q] = leb(b, q); [, q] = leb(b, q); files.push(dir ? `${dirs[dir]}/${name}` : name); return q; };
-    while (b[o]) o = addFile(o);
+    if (v5) {
+      // (its directories and files as entries of the formats it gives; its file 0 the compile's own, its directory 0
+      // the compile's)
+      let list;
+      [list, o] = entries5(elf, b, v, o);
+      dirs = list.map(e => e.path ?? '');
+      [list, o] = entries5(elf, b, v, o);
+      files.length = 0;
+      for (const e of list) files.push(e.dir ? `${dirs[e.dir]}/${e.path}` : e.path ?? null);
+    } else {
+      while (b[o]) { const d = cstr(b, o); dirs.push(d); o += d.length + 1; }
+      o++;
+      while (b[o]) o = addFile(o);
+    }
     let addr = 0, file = 1, line = 1, stmt = defStmt;
     const emit = (endSeq = false) => rows.push({ file: files[file] ?? null, line, addr, stmt, end: endSeq });
     for (o = prog; o < end;) {

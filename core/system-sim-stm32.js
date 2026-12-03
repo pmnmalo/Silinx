@@ -10,8 +10,10 @@
 //   const node = stm32Contract({ part: 'stm32f401re', hse: { hz: 8e6, bypassOnly: true }, firmware: { name: 'n/out/n.elf', data } });
 //
 // Isomorphic ES module, no DOM: silinx-cortexm has no dependency.
-import { Stm32Node, readElf, readHex, readBinary, FLASH_BASE, PARTS } from '../packages/silinx-cortexm/src/index.js';
+import { Stm32Node, readElf, readHex, readBinary, FLASH_BASE, SRAM_BASE, PARTS } from '../packages/silinx-cortexm/src/index.js';
 import { ContractNode } from './system-contract.js';
+import { ArmCalls } from './stm32-debug.js';
+import { memoryRows } from './system-debug.js';
 
 /** What silinx-cortexm models and what it does not (the node contract's fidelity notes, #5499). */
 export const STM32_FIDELITY = [
@@ -29,6 +31,9 @@ export function stm32Image(firmware) {
   if (/\.bin$/i.test(name)) return readBinary(data instanceof Uint8Array ? data : new Uint8Array(data ?? []), FLASH_BASE);
   throw new Error(`${name || 'no firmware'} is not an .elf, a .hex or a .bin`);
 }
+
+// its registers in the waves, R0..R14 (R13 its SP, R14 its LR)
+const REG_NAMES = [...Array.from({ length: 13 }, (_, i) => `R${i}`), 'SP', 'LR'];
 
 /** The STM32 as an engine with the contract's run of its own (wrapped by stm32Contract). A firmware not read: the node
  *  finished at once, its message logged. */
@@ -48,6 +53,85 @@ export class Stm32Board {
     this.node = new Stm32Node({ part, hse, image });
     this.inputs = [...this.node.pins];
     this.outputs = [...this.node.pins];
+    this.sram = PARTS[part].sram;
+    // (its program's variables, its globals of up to 4 bytes in its ELF, #7068: core/stm32-debug.js; its registers' changes;
+    // its debugger: its breakpoints, its steps, its call stack; its program then run instruction by instruction, runProgram)
+    this.vars = firmware?.vars ?? [];
+    this.data = firmware?.debug?.data ?? [];
+    this.onVar = null;
+    this.onReg = null;
+    this.dbg = new ArmCalls(firmware);
+    this.hit = null;
+    const plain = this.node.runTo.bind(this.node);
+    this.node.runTo = t => (this.onVar || this.onReg || this.dbg.active || this.dbg.halted ? this.runProgram(t) : plain(t));
+  }
+
+  // a variable's value now: its bytes in the SRAM, little-endian
+  varValue(v) { const bus = this.node.soc.cpu.bus; let x = 0; for (let k = v.size - 1; k >= 0; k--) x = x * 256 + bus.read(v.addr + k, 1); return x; }
+
+  /** Its variables' changes from now on (a Simulate run's waves, #7068): `on(name, t, value)` each, from its value now. */
+  watchVars(on) {
+    this.varLast = this.vars.map(v => this.varValue(v));
+    this.vars.forEach((v, i) => on(v.name, this.now, this.varLast[i]));
+    if (this.vars.length) this.onVar = on;
+  }
+
+  // the program run instruction by instruction to t: a breakpoint before one, a step after one; its variables and
+  // registers checked after each; stopped, it waits (it catches up once resumed); a locked-up core's time on
+  runProgram(t) {
+    const soc = this.node.soc, cpu = soc.cpu, dbg = this.dbg;
+    if (dbg.halted) return;
+    while (soc.ps < t && !cpu.lockup && !cpu.halted) {
+      // (before an instruction, not in a sleep: its PC the next one's then)
+      const where = dbg.active && !cpu.sleeping ? dbg.check(cpu.pc) : null;
+      if (where) { this.halt(where); return; }
+      const pc0 = cpu.pc, sp0 = cpu.r[13], n0 = cpu.instructions;
+      cpu.step(Math.max(1, Math.ceil((t - soc.ps) / soc.psPerCycle)));
+      if (dbg.active && cpu.pc !== pc0) dbg.after(pc0, sp0, cpu.pc, cpu.r[14], cpu.instructions === n0);
+      if (this.onVar) for (let i = 0; i < this.vars.length; i++) { const x = this.varValue(this.vars[i]); if (x !== this.varLast[i]) { this.varLast[i] = x; this.onVar(this.vars[i].name, soc.ps, x); } }
+      if (this.onReg) {
+        const last = this.regLast, r = cpu.r;
+        for (let i = 0; i < 15; i++) if (r[i] !== last[i]) { last[i] = r[i]; this.onReg?.(REG_NAMES[i], soc.ps, r[i] >>> 0); }
+        if (cpu.xpsr !== last[15]) { last[15] = cpu.xpsr; this.onReg?.('xPSR', soc.ps, cpu.xpsr >>> 0); }
+      }
+    }
+    if (cpu.lockup && soc.ps < t) soc.ps = t;
+  }
+
+  // stopped before the instruction at PC (`where`: its file and line, when known)
+  halt(where) { this.dbg.halted = true; this.hit = { pc: this.node.cpu.pc, t: this.node.soc.ps, ...where }; }
+
+  /** The stop since the last call ({ pc, t (ps), file, line }), or null: the scheduler's (core/system-sim.js). */
+  takeBreak() { const h = this.hit; this.hit = null; return h; }
+
+  /** Run again after a stop (core/system-debug.js resume's: on, a step, to a line), or { error }. */
+  resume(o = {}) { return this.dbg.resume(o, this.node.cpu.pc); }
+
+  /** Stop before the next instruction (Pause). */
+  pause() { this.dbg.pause(); }
+
+  /** Whether its program can be debugged (its ELF's lines), and whether it is now (the scheduler's windows narrowed). */
+  debuggable() { return this.dbg.lineOf.size > 0; }
+  debugging() { return this.dbg.breaks.size > 0 || !!this.dbg.mode; }
+
+  /** Where it stopped, for the debugger's panels: its call stack and its SRAM's rows (its globals', its stack's top: its
+   *  SP the last word pushed, a full descending stack's). */
+  debugState() {
+    const c = this.node.cpu;
+    return { stack: this.dbg.stack(c.pc), memory: memoryRows(a => c.bus.read(a, 1), { labels: this.data, sp: (c.r[13] >>> 0) - 1, down: true, start: SRAM_BASE, end: SRAM_BASE + this.sram - 1 }) };
+  }
+
+  /** Its registers in a Simulate run's waves: [name, width] each, R0..R12, SP, LR, xPSR (its PC left out: it changes at
+   *  every instruction). */
+  regNames() { return [...REG_NAMES, 'xPSR'].map(n => [n, 32]); }
+
+  /** Its registers' changes from now on: `on(name, t, value)` each, from its value now; none (null): no more. */
+  watchRegs(on) {
+    this.onReg = on;
+    if (!on) return;
+    const c = this.node.cpu;
+    this.regLast = [...Array.from({ length: 15 }, (_, i) => c.r[i]), c.xpsr];
+    this.regNames().forEach(([n], i) => on(n, this.now, this.regLast[i] >>> 0));
   }
 
   get now() { return this.node.time; }
