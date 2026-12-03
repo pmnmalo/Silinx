@@ -169,7 +169,6 @@ export const CONSOLE_PT_PATTERNS = [
   // the start-up's (web/js/app.js)
   [/^Development edition \(built from main, not a release\): its projects are kept apart from the stable edition's, (\S+) \(a workspace folder on the disk can be opened by both\)\.$/,
     'Edição de desenvolvimento (feita a partir do main, não uma versão): os seus projetos ficam à parte dos da edição estável, $1 (uma pasta de trabalho no disco pode ser aberta pelas duas).'],
-  [/^Toolchain: ISE (available|not available) \((\S+): ([\s\S]+)\)\.$/, (m, a, mode, r) => `Toolchain: ISE ${a === 'available' ? 'disponível' : 'não disponível'} (${mode}: ${t(r)}).`],
   [/^Programmers found: (none \(install openFPGALoader, xc3sprog, Digilent Adept or ISE iMPACT\)|.+)$/,
     (m, l) => `Programadores encontrados: ${l.startsWith('none (') ? 'nenhum (instale o openFPGALoader, o xc3sprog, o Digilent Adept ou o iMPACT do ISE)' : l}`],
   [/^The workspace folder '(.+)' needs the browser's permission again: Start page > Reopen \1\.$/, "A pasta de trabalho '$1' precisa de novo da permissão do navegador: Página inicial > Reabrir $1."],

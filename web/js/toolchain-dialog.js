@@ -1,7 +1,8 @@
 // Silinx - Toolchain Settings (#6800: out of web/js/wizards.js). The toolchain is the project's device's: its part, This
 // project, chooses the toolchains that device has (core/family-profile.js toolchainsFor), its programmer and cable (saved
 // into the project, as Design Properties' Toolchain and set_design_properties / set_process_properties do); the other,
-// Installed tools, is this computer's (~/.silinx/config.json): how Xilinx ISE runs, the programmers found, the settings file.
+// Installed tools, is this computer's (~/.silinx/config.json): how Xilinx ISE runs (no toolchain since #6940: the description of a
+// device Silinx does not ship, iMPACT), the programmers found, the settings file.
 import { api } from './api.js';
 import { icons } from './icons.js';
 import { h, dialog } from './ui.js';
@@ -87,7 +88,7 @@ function supportedRows() {
 // Installed tools: how ISE runs, its fields by mode; the programmers found
 function installedPart(tc) {
   if (api.standalone) {
-    return { rows: [h('div', { class: 'hint' }, 'The browser edition runs the Silinx toolchain alone: Xilinx ISE, AMD Vivado and Intel Quartus Prime run in the Silinx application (npm start; File > Export Project (.zip)… moves a project there).')] };
+    return { rows: [h('div', { class: 'hint' }, 'The browser edition runs the Silinx toolchain alone: AMD Vivado and Intel Quartus Prime run in the Silinx application (npm start; File > Export Project (.zip)… moves a project there).')] };
   }
   const cfg = JSON.parse(JSON.stringify(tc.config));
   const mode = select(ISE_OPTS, ISE_OPTS.some(o => o[0] === cfg.mode) ? cfg.mode : 'docker');
@@ -114,6 +115,8 @@ function installedPart(tc) {
   const st = tc.iseRun || tc.ise;
   const progRows = Object.entries(tc.programmers).map(([k, v]) => h('tr', {}, h('td', {}, k), h('td', { html: v.found ? icons.ok : icons.err }), h('td', {}, v.found ? `${v.path}${v.version ? ` (${v.version})` : ''}` : 'not found')));
   const rows = [
+    // (Xilinx ISE is no toolchain since #6940: what it still does here, said first)
+    h('div', { class: 'hint tc-ise-use', style: { marginBottom: '6px' } }, 'Silinx no longer synthesizes with Xilinx ISE (XST). ISE builds the description of a Spartan-3E or Spartan-6 device that Silinx does not ship, and runs iMPACT.'),
     msg(st.available, `Xilinx ISE 14.7: ${st.available ? 'available' : 'not available'}`, h('div', { 'data-no-i18n': '' }, st.reason), h('div', { style: { color: 'var(--grey-3)', marginTop: '4px' }, 'data-no-i18n': '' }, st.help || ''),
       st.available ? null : h('div', { style: { marginTop: '8px' } }, h('b', {}, 'Easiest setup on any OS:'), ' ', 'build the private Docker image with the Silinx kit (docker/ise/README.md):', ' ',
         h('code', {}, 'docker/ise/build-ise-image.sh --installer <Xilinx_ISE_DS_Lin_14.7_1015_1.tar> --license <Xilinx.lic>'), ' ', '(Windows: build-ise-image.ps1). It configures Silinx automatically.')),

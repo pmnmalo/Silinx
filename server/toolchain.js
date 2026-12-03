@@ -497,6 +497,8 @@ export async function detectToolchain() {
     config: cfg,
     configPath: configPath(),
     ise: { ...ise, ...(cfg.legacy.toolchain === 'silinx' ? iseStatus({ ...cfg, mode: 'silinx' }, { ise, helpers, dockerImage }) : status) },
+    // (the Silinx toolchain's, what the start-up line says whatever the old global mode: XST no more, #6940)
+    silinx: iseStatus({ ...cfg, mode: 'silinx' }, { ise, helpers, dockerImage }),
     iseRun,
     vivado: await detectVivadoToolchain(cfg, helpers),
     quartus: await detectQuartusToolchain(cfg, helpers, { capture }),

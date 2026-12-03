@@ -72,7 +72,7 @@ export const settingsItems = () => [
   ...interfaceMenu(), languageMenu(), themeMenu(), ...skinItems(), notationMenu(), symbolsMenu(),
   '-',
   // (a design project's: no toolchain, #3891)
-  ...flowOnly({ label: 'Toolchain Settings (ISE / Programmers)…', icon: icon('gear'), action: () => wiz.toolchainDialog() }, '-'),
+  ...flowOnly({ label: 'Toolchain Settings…', icon: icon('gear'), action: () => wiz.toolchainDialog() }, '-'),
   { label: 'Check for Updates…', action: () => wiz.checkUpdatesDialog() },
   updateAtStartItem(),
   '-',
@@ -201,7 +201,7 @@ export function setupMenus() {
       ...flowOnly({ label: 'RTL Schematic', icon: icon('schematic'), action: () => panes.sel?.module && openSchematic(panes.sel.module), disabled: () => !panes.sel?.module },
         { label: 'Implemented Design (FPGA View)', icon: icon('chip'), action: () => openFpgaView(), disabled: () => !S.project?.top },
         '-',
-        { label: 'Toolchain Settings (ISE / Programmers)…', icon: icon('gear'), action: () => wiz.toolchainDialog() }),
+        { label: 'Toolchain Settings…', icon: icon('gear'), action: () => wiz.toolchainDialog() }),
     ] },
     { label: 'Window', items: () => [
       ...docsState.docs.map(d => ({ label: d.title, checked: d === docsState.active, action: () => activateDoc(d) })),

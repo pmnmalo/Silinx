@@ -132,7 +132,7 @@ export const MENU_PARITY = {
   'Tools > iMPACT (Configure Target Device)': ['program_board', 'program_prom', 'jtag_scan', 'bitstream_info'],
   // (its This project the project's device's, #6800: set_design_properties toolchain, set_process_properties programmer_tool
   // and cable, the same as Design Properties' and Process Properties')
-  'Tools > Toolchain Settings (ISE / Programmers)…': { exception: EXCEPTIONS.toolchain, tools: ['toolchain_info'] },
+  'Tools > Toolchain Settings…': { exception: EXCEPTIONS.toolchain, tools: ['toolchain_info'] },
   'Window > Close All Documents': { view: VIEW },
   'Window > Design Summary': ['get_report'],
   'Help > Keyboard Shortcuts': { view: VIEW },

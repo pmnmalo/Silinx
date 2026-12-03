@@ -119,7 +119,7 @@ uiTest('dialogs close with Escape and only the topmost dialog handles Enter / Es
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-body tr')].slice(-4).map((r) => r.cells[0].textContent)), ['F1 (schematic)', 'R / Del (circuit)', 'Esc (circuit)', 'Esc (state diagram, ASM chart, Petri net)']);
   await page.click('.dlg-overlay .dlg-x');
   await page.waitNoDialog();
-  await page.menu('Tools', 'Toolchain Settings (ISE / Programmers)…');
+  await page.menu('Tools', 'Toolchain Settings…');
   await page.waitDialog('Toolchain Settings');
   await page.waitFor(() => !document.querySelector('.dlg-overlay .tc-detecting'), [], { what: 'toolchain detected' });
   await page.dialogButton('Cancel');
@@ -135,7 +135,7 @@ uiTest('Toolchain Settings opens at once, filled in when the detection answers: 
     window.__releaseToolchain = release;
     window.fetch = (u, o) => (String(u).includes('/api/toolchain') ? held.then(() => orig(u, o)) : orig(u, o));
   });
-  await page.menu('Tools', 'Toolchain Settings (ISE / Programmers)…');
+  await page.menu('Tools', 'Toolchain Settings…');
   await page.waitDialog('Toolchain Settings');
   assert.match(await page.eval(() => document.querySelector('.dlg-overlay .dlg-body').textContent), /^Detecting the toolchain \(Xilinx ISE, the device programmers\)…$/);
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .dlg-buttons .btn')].map((b) => [b.textContent, b.disabled])), [['Save', true], ['Cancel', false]]);
@@ -159,7 +159,7 @@ uiTest('Toolchain Settings opens at once, filled in when the detection answers: 
     window.__releaseToolchain = release;
     window.fetch = (u, o) => (String(u).includes('/api/toolchain') ? held.then(() => orig(u, o)) : orig(u, o));
   });
-  await page.menu('Tools', 'Toolchain Settings (ISE / Programmers)…');
+  await page.menu('Tools', 'Toolchain Settings…');
   await page.waitDialog('Toolchain Settings');
   await page.key('Escape');
   await page.waitNoDialog();
@@ -172,7 +172,7 @@ uiTest('Toolchain Settings opens at once, filled in when the detection answers: 
 
 uiTest('Toolchain Settings: the SSH mode takes a Docker image on the remote host (e.g. an Intel Mac)', E, async (page) => {
   const was = (await env.server.api('GET', '/api/toolchain')).config.legacy.toolchain;
-  await page.menu('Tools', 'Toolchain Settings (ISE / Programmers)…');
+  await page.menu('Tools', 'Toolchain Settings…');
   await page.waitDialog('Toolchain Settings');
   await page.waitFor(() => !document.querySelector('.dlg-overlay .tc-detecting'), [], { what: 'toolchain detected' });
   // (how ISE runs alone: the toolchain is the project's device's, #6800)
@@ -193,7 +193,7 @@ uiTest('Toolchain Settings: the SSH mode takes a Docker image on the remote host
   assert.equal(tc.config.legacy.toolchain, was, 'the old projects\' toolchain as it was');
   assert.equal(tc.config.ssh.image, 'xilinx/ise:14.7');
   // reopened, the dialog shows it; emptied, the host's own ISE is used again
-  await page.menu('Tools', 'Toolchain Settings (ISE / Programmers)…');
+  await page.menu('Tools', 'Toolchain Settings…');
   await page.waitDialog('Toolchain Settings');
   await page.waitFor(() => !document.querySelector('.dlg-overlay .tc-detecting'), [], { what: 'toolchain detected' });
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay select').value), 'ssh');
@@ -343,7 +343,7 @@ uiTest('Portuguese: View ▸ Language switches the UI; menus, dialogs and the ma
   };
   await compare('main window', () => page.eval(() => window.__uiTexts()));
   const dialogs = [['File', 'New Project…', 3, 'Zz9'], ['File', 'Open Project…'], ['File', 'Import Project…'],
-    ['Project', 'Add Source…', 3, 'zz9'], ['Project', 'Design Properties…'], ['Tools', 'Toolchain Settings (ISE / Programmers)…'],
+    ['Project', 'Add Source…', 3, 'zz9'], ['Project', 'Design Properties…'], ['Tools', 'Toolchain Settings…'],
     ['Help', 'About Silinx'], ['Help', 'Keyboard Shortcuts']];
   for (const [m, it, pages = 1, name] of dialogs) {
     await setLang('en');
@@ -568,7 +568,9 @@ uiTest('#339 the start-up checks answering after the last project reopened: thei
   assert.equal(await page.eval(() => window.__tcHeld), true);
   assert.equal(await page.eval(() => window.Silinx.project?.name), 'StartLate');
   const lines = await page.eval(() => [...document.querySelectorAll('#console-log .ln.warn')].map((l) => l.textContent));
-  assert.deepEqual(lines, ['Toolchain: ISE not available (docker: held by the test).', 'Programmers found: none (install openFPGALoader, xc3sprog, Digilent Adept or ISE iMPACT)']);
+  // (the toolchain's line the Silinx toolchain's whatever ISE says, never a warning since #6940: the programmers' alone)
+  assert.deepEqual(lines, ['Programmers found: none (install openFPGALoader, xc3sprog, Digilent Adept or ISE iMPACT)']);
+  assert.ok(await page.eval(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /^Toolchain: Silinx toolchain \(no ISE\): /.test(l.textContent))));
   // (the messages of the tabs, then the tabs as drawn)
   assert.deepEqual(await page.eval(() => window.Silinx.diags.map((d) => d.message)), []);
   assert.deepEqual(await page.eval(() => [document.getElementById('warn-count').textContent, document.getElementById('err-count').textContent]), ['', '']);

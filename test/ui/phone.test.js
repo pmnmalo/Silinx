@@ -40,15 +40,17 @@ for (const [w, h] of [[375, 812], [430, 932]]) {
   uiTest(`#5121 phone ${w}×${h}: one pane at a time, the whole width, switched by taps; a project, a document, the console`, E, async (page) => {
     await page.setViewport(w, h);
     // the Start page: the side panel, the whole width; no document, no console, no splitters. The
-    // start-up checks' warnings (no ISE, no programmer here) in the Warnings tab until a project opens (#339): the
+    // start-up check's warning (no programmer here; the toolchain's line no warning since #6940) in the Warnings tab until a project opens (#339): the
     // Console button marked
     await page.waitFor(() => document.querySelector('#phone-panes')?.getClientRects().length && window.Silinx.startupChecked, [], { what: 'the bar of panes, the start-up checks' });
-    await page.waitFor(() => document.getElementById('warn-count').textContent === '(2)', [], { what: 'the start-up checks\' warnings' });
+    // (no programmer found: its warning; one found on this computer: none)
+    const found = Object.values((await page.eval(async () => (await fetch('/api/toolchain')).json())).programmers).some((p) => p.found);
+    const want = found ? [] : ['WARNING:Silinx - Programmers found: none (install openFPGALoader, xc3sprog, Digilent Adept or ISE iMPACT)'];
+    await page.waitFor((n) => document.getElementById('warn-count').textContent === (n ? `(${n})` : ''), [want.length], { what: 'the start-up checks\' warning' });
     const startWarnings = await page.eval(() => [...document.querySelectorAll('#console-warnings .diag')].map((d) => d.textContent));
-    assert.equal(startWarnings.length, 2, startWarnings.join(' | '));
-    assert.match(startWarnings[0], /^WARNING:Silinx - Toolchain: ISE not available \(local: .+\)\.$/);
-    assert.equal(startWarnings[1], 'WARNING:Silinx - Programmers found: none (install openFPGALoader, xc3sprog, Digilent Adept or ISE iMPACT)');
-    assert.deepEqual(await panes(page), { pane: 'side', buttons: ['Panels', 'Document', 'Console'], pressed: ['side'], news: ['console'], sideScroll: false });
+    assert.deepEqual(startWarnings, want);
+    // (the Console button marked by a warning)
+    assert.deepEqual(await panes(page), { pane: 'side', buttons: ['Panels', 'Document', 'Console'], pressed: ['side'], news: want.length ? ['console'] : [], sideScroll: false });
     const left = await box(page, '#left');
     assert.ok(left.left === 0 && left.width === w, JSON.stringify(left));
     for (const s of ['#center', '#console-wrap', '#v-split', '#h-split', '#task-view']) assert.ok(!(await shown(page, s)), s);

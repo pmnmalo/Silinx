@@ -69,7 +69,7 @@ const EXAMPLES = {
   // (the console's own lines, #6274: uiLog's and appLog's)
   'Browser edition: projects are stored ${where}. Implement Design and Generate Programming File run the Silinx toolchain here (the Spartan-3E, the Spartan-6 of the Nexys3 and the Atlys, and the Artix-7 of the Basys 3 and the Nexys A7); Configure Target Device programs the FPGA of the board and its Platform Flash over USB (Chrome / Edge).':
     "Browser edition: projects are stored in the folder 'silinx' on the disk (File > Use Browser Storage to keep them in this browser). Implement Design and Generate Programming File run the Silinx toolchain here (the Spartan-3E, the Spartan-6 of the Nexys3 and the Atlys, and the Artix-7 of the Basys 3 and the Nexys A7); Configure Target Device programs the FPGA of the board and its Platform Flash over USB (Chrome / Edge).",
-  'Toolchain: ${tc.ise.reason}.': 'Toolchain: the Silinx toolchain, in the browser (no Xilinx tool).',
+  'Toolchain: ${(tc.silinx || tc.ise).reason}.': 'Toolchain: the Silinx toolchain, in the browser (no Xilinx tool).',
   '${SIM_MODEL_NAMES[step]} simulation model: ${rel} (simulate it in the Simulation view, or emulate it on the board).': 'Post-Map simulation model: build/top_map.vhd (simulate it in the Simulation view, or emulate it on the board).',
   // (the System's runs, #6274: its name and its tail, translated apart)
   '${NAME()}: paused at ${runTimeText(report.now)}.': 'Simulate Bench: paused at 100 ms.',

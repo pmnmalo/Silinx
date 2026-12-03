@@ -855,8 +855,8 @@ async function boot() {
   api.toolchain().then(tc => {
     S.toolchain = tc;
     const opts = { diag: procState.diagsCleared === cleared };
-    if (tc.ise.mode === 'silinx') uiLog(`Toolchain: ${tc.ise.reason}.`, 'ok', opts);
-    else uiLog(`Toolchain: ISE ${tc.ise.available ? 'available' : 'not available'} (${tc.ise.mode}: ${tc.ise.reason}).`, tc.ise.available ? 'ok' : 'warn', opts);
+    // (the Silinx toolchain's, whatever how ISE runs: XST no more, #6940; ISE's own status is Toolchain Settings')
+    uiLog(`Toolchain: ${(tc.silinx || tc.ise).reason}.`, 'ok', opts);
     renderProcesses();
     // (the browser edition reaches no programmer: it says so in its own startup line)
     if (api.standalone || api.following) return;

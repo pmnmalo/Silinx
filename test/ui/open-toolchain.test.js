@@ -54,7 +54,7 @@ uiTest('Toolchain Settings: the project\'s device\'s toolchain, the Silinx toolc
   await makeProject(env, { name: 'OpenSet', template: 'blinky-fpga' });
   await page.openProject('OpenSet');
   await reloadToolchain(page);
-  await page.menu('Tools', 'Toolchain Settings (ISE / Programmers)…');
+  await page.menu('Tools', 'Toolchain Settings…');
   await page.waitDialog('Toolchain Settings');
   await page.waitFor(() => !document.querySelector('.dlg-overlay .tc-detecting'), [], { what: 'toolchain detected' });
   assert.deepEqual(await page.eval(() => { const s = [...document.querySelectorAll('.dlg-overlay label')].find((x) => x.textContent === 'Toolchain:').nextElementSibling; return [[...s.options].map((o) => o.textContent), s.value, s.disabled]; }),

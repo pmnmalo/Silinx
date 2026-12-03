@@ -178,7 +178,7 @@ export const BOARD_TOOLS = [
   },
   {
     name: 'toolchain_info', title: 'What Toolchain Settings found',
-    description: 'Toolchain Settings\' state, read only: the ISE mode (silinx: the Silinx toolchain, no ISE; local, docker, ssh), whether ISE 14.7, Vivado, arduino-cli, XC16, arm-none-eabi-gcc and OpenOCD can run, and why not; the families each toolchain implements; with project, its device\'s toolchains, its own and whether it runs, its programmer (#6800: set_design_properties toolchain, set_process_properties programmer_tool). No host, user or path is shown; how ISE runs is changed only in the interface (Toolchain Settings, the gear in the toolbar): this computer\'s.',
+    description: 'Toolchain Settings\' state, read only: the Silinx toolchain\'s; how Xilinx ISE runs (local, docker, ssh: no toolchain, a device\'s description and iMPACT), whether ISE 14.7, Vivado, arduino-cli, XC16, arm-none-eabi-gcc and OpenOCD can run, and why not; the families each toolchain implements; with project, its device\'s toolchains, its own and whether it runs, its programmer (#6800: set_design_properties toolchain, set_process_properties programmer_tool). No host, user or path is shown; how ISE runs is changed only in the interface (Toolchain Settings, the gear in the toolbar): this computer\'s.',
     inputSchema: { type: 'object', properties: { project: { ...PROJECT, description: 'A project: its device\'s toolchains and programmer.' } }, additionalProperties: false },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     async run({ project } = {}) {
@@ -188,7 +188,7 @@ export const BOARD_TOOLS = [
       const clean = st => ({ mode: st?.mode ?? null, available: !!st?.available,
         // (ssh's reason names its host and user: said without them)
         reason: st?.mode === 'ssh' && st.available ? 'a remote host over ssh' : pathless(redact(st?.reason || '')) });
-      const ise = clean(t.ise), vivado = clean(t.vivado);
+      const ise = clean(t.ise), vivado = clean(t.vivado), silinx = clean(t.silinx);
       // (an Arduino node's compiler, #5503: its version and its AVR core's)
       // (#5934: Silinx's avr-gcc, or the arduino-cli config.json names)
       const a = await (await import('./avr-compile.js')).sketchCompiler();
@@ -211,7 +211,9 @@ export const BOARD_TOOLS = [
       const F = await import('../core/family-profile.js'), D = await import('./devices.js');
       const supported = F.supportedFamilies({ families: D.FAMILIES, parts: D.PARTS });
       const own = pj ? await projectToolchainInfo(project, pj, t, F, D, { clean, quartus: clean(t.quartus), vivado, iseRun }) : null;
-      return { text: [`ISE: mode ${ise.mode}, ${ise.available ? 'available' : 'not available'}: ${ise.reason}.`,
+      // (#6940: the Silinx toolchain first, ISE no toolchain: how it runs, for a device's description and iMPACT)
+      return { text: [`Toolchain: ${silinx.reason}.`,
+        `Xilinx ISE (a device's description, iMPACT; no toolchain): mode ${iseRun.mode}, ${iseRun.available ? 'available' : 'not available'}: ${iseRun.reason}.`,
         `AMD Vivado: ${vivado.available ? 'available' : 'not available'}${vivado.reason ? `: ${vivado.reason}` : ''}.`,
         `Arduino (Build): ${arduino.available ? 'available' : 'not available'}: ${arduino.reason}.`,
         `Arduino assembly (Build of an .asm): available: Silinx's AVR assembler, built in.`,
@@ -219,7 +221,7 @@ export const BOARD_TOOLS = [
         `PIC24 assembly (Build of a .s / .asm): available: silinx-pic24's assembler, built in.`,
         `arm-none-eabi-gcc${armGcc.version ? ` ${armGcc.version}` : ''} (a Zynq's Compile PS Program): ${armGcc.available ? `available, ${WHERE[armGcc.via]}` : 'not available'}: ${armGcc.reason}.`,
         `OpenOCD${openocd.version ? ` ${openocd.version}` : ''} (a Zynq's Run PS Program): ${openocd.available ? 'available' : 'not available'}: ${openocd.reason}.`,
-        ...toolchainLines(supported, own)].join('\n'), data: { ise, vivado, arduino, avrAsm, xc16, pic24Asm: { available: true, builtin: true }, armGcc, openocd, iseRun, supported, ...(own ? { project: own } : {}) } };
+        ...toolchainLines(supported, own)].join('\n'), data: { silinx, ise, vivado, arduino, avrAsm, xc16, pic24Asm: { available: true, builtin: true }, armGcc, openocd, iseRun, supported, ...(own ? { project: own } : {}) } };
     },
   },
   {
