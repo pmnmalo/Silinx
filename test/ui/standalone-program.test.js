@@ -3,6 +3,8 @@
 // MPSSE on a JTAG chain; never a real board):
 //   - the Tang Nano 9K: blinky's .fs made in the browser (Generate Programming File), then Configure Target Device's Program FPGA
 //     loads it into the GW1NR-9C's SRAM through its BL702: the FPGA's DONE, the bytes it took the .fs's; in Portuguese;
+//   - the Tang Primer 25K (#7043): blinky's .fs made in the browser, loaded into the GW5A-25A's SRAM through the Dock's BL616 as
+//     openFPGALoader loads it (RELOAD, the erase twice, the data, its checksum): DONE, the bytes, the checksum the log says;
 //   - the Basys 3: iMPACT's Initialize Chain finds its XC7A35T, Program FPGA loads a .bit chosen from the disk through its
 //     Digilent FT2232H (DONE); a .bit for the Nexys A7's part refused;
 //   - the ULX3S: blinky's .bit made in the browser, loaded into the ECP5's SRAM through its FT231X in bit-bang mode (DONE);
@@ -51,12 +53,12 @@ async function boot(page) {
   await page.booted({ devices: true, what: 'site boot' });
 }
 // the simulated board plugged in (granted: the browser's chooser answered)
-const plug = (page, device) => page.eval(async (url, d) => {
+const plug = (page, device, deviceOptions = {}) => page.eval(async (url, d, o) => {
   const { ftdiJtagBoard } = await import(url);
-  window.__sim = ftdiJtagBoard({ device: d });
+  window.__sim = ftdiJtagBoard({ device: d, deviceOptions: o });
   const usb = window.__sim.usb;
   Object.defineProperty(navigator, 'usb', { value: { getDevices: async () => [usb], requestDevice: async () => usb }, configurable: true });
-}, `${site.url}__test/ftdi-jtag-sim.js`, device);
+}, `${site.url}__test/ftdi-jtag-sim.js`, device, deviceOptions);
 const pageTexts = (page) => page.eval(() => [...document.querySelector('.open-program').closest('.page').querySelectorAll('h2, .imp-settings > *, .open-program, .note-box')].map((e) => e.textContent));
 const problems = (text) => text.split('\n').filter((l) => /WARNING|ERROR/.test(l));
 
@@ -99,6 +101,34 @@ uiTest('#2298 browser edition: the Tang Nano 9K\'s .fs made in the browser, load
       'Ficheiro de configuração (.fs):', 'build/top.fs']);
   } finally { await page.eval(() => localStorage.removeItem('silinx.lang')); }
 }, { url: () => 'about:blank', timeout: 400000 });
+
+uiTest('#7043 browser edition: the Tang Primer 25K\'s .fs made in the browser, loaded into its GW5A-25A\'s SRAM through the Dock\'s BL616 (WebUSB) as openFPGALoader does', E, async (page) => {
+  await boot(page);
+  await newProject(page, 'WebTang25', 'blinky-fpga', 'tangprimer25k');
+  await page.setView('impl');
+  await page.treeRow('#procs', 'Generate Programming File', { dbl: true, exact: true });
+  await page.waitConsole(/=== SILINX (DONE|FAILED)/, { timeout: 300000 }).catch(async (e) => { throw new Error(`${e.message}\n${(await page.consoleText()).slice(-3000)}`); });
+  // (blinky's warnings on the Tang Primer 25K, as test/examples-gowin-25k.test.js's: 16 connections nextpnr routed through the general routing)
+  const built = problems(await page.consoleText());
+  assert.equal(built.length, 16, built.join('\n'));
+  for (const w of built) assert.match(w, /^WARNING:Place - Failed to route net '[^']+' from \S+ to \S+ using dedicated routing\.$/);
+  await plug(page, 'gw5a-25a');
+  await page.treeRow('#procs', 'Configure Target Device', { dbl: true, exact: true });
+  await page.waitFor(() => /^Configuration file: build\/\w+\.fs \(\d+ bytes\)$/.test(document.querySelector('.doc:not([hidden]) .imp-file')?.textContent || ''), [], { what: 'the program page' });
+  const texts = await pageTexts(page);
+  assert.deepEqual(texts.slice(2, 5), ['Sipeed Tang Primer 25K', 'Programmer:', 'the board\'s USB (BL616), from the browser (WebUSB)']);
+  const before = (await page.consoleText()).length;
+  await page.click('.doc:not([hidden]) .open-program');
+  await page.waitConsole(/FPGA programmed: the design runs until the board is powered off\.|Programming the FPGA failed/, { timeout: 180000 });
+  const log = (await page.consoleText()).slice(before);
+  assert.deepEqual(problems(log), []);
+  assert.match(log, /Bitstream build\/\w+\.fs \(\d+ bytes, a Gowin's \.fs, IDCODE 0x0001281b\)\s+Programming \(SRAM, volatile\)\s+Programmer: the board's USB-JTAG \(an FT2232H, or its BL702\), from the browser \(WebUSB\)\s+JTAG chain: GW5A-25A\s+Erasing the SRAM\s+XFER_WRITE: \d+ bytes/);
+  const sum = parseInt(/its checksum 0x([0-9a-f]{4})/.exec(log)?.[1], 16);
+  const sim = await page.eval(() => ({ done: window.__sim.st.dev.done, errors: window.__sim.st.dev.errors, got: window.__sim.st.dev.got, ops: window.__sim.st.dev.ops }));
+  assert.deepEqual([sim.done, sim.errors, sim.got], [true, [], sum]);
+  assert.deepEqual(sim.ops, [0x3c, 0x15, 0x05, 0x09, 0x3a, 0x15, 0x05, 0x09, 0x3a, 0x15, 0x12, 0x17, 0x0a, 0x08, 0x3a]);
+  assert.match(log, /DONE: the FPGA is configured in \d+\.\d s\s+FPGA programmed: the design runs until the board is powered off\./);
+}, { url: () => 'about:blank', timeout: 500000 });
 
 uiTest('#2298 browser edition: the Basys 3\'s chain scanned, a .bit loaded through its Digilent FT2232H (WebUSB); one for another part refused', E, async (page) => {
   await boot(page);

@@ -49,7 +49,7 @@ test('the Tang Primer 25K in the board data: its own pins, the breadboard\'s on 
   const unverified = n => ['led_dock', 'btn_dock', 'led', 'sw', 'btn', 'seg', 'dp', 'an'].includes(n) || /^vga_/.test(n);
   for (const r of [...b.resources, ...v.resources]) assert.equal(r.verified, !unverified(r.name), r.name);
   assert.equal(b.programmer.tools.openFPGALoader.board, 'tangprimer25k');
-  assert.equal(b.programmer.tools.openFPGALoader.webusb, undefined);   // (the browser's JTAG does not program the GW5A)
+  assert.equal(b.programmer.tools.openFPGALoader.webusb, 'ft2232');   // (#7043: the browser's JTAG loads the GW5A as openFPGALoader does)
   assert.deepEqual(BOARDS.filter(x => /^tangprimer/.test(x.id)).map(x => x.id), ['tangprimer20k', 'tangprimer20k-vga', 'tangprimer25k', 'tangprimer25k-vga']);
 });
 

@@ -11,7 +11,7 @@ import { ftdiBoard, ice40Image } from './fixtures/ftdi-sim.js';
 import { SimAdeptBoard } from './fixtures/adept-sim.js';
 import { ft231xBoard } from './fixtures/ft231x-sim.js';
 import { dfuBoard } from './fixtures/dfu-sim.js';
-import { gowinFs, ecp5Bit } from './fixtures/open-bitstreams.js';
+import { gowinFs, gowinFsConf, ecp5Bit } from './fixtures/open-bitstreams.js';
 
 const enc = s => new TextEncoder().encode(s);
 // the browser's chooser: the board's device, the filters it was asked with kept
@@ -103,6 +103,23 @@ test('the Tang Primer 20K (#6642): a .fs into its GW2A-18C\'s SRAM through the D
   assert.deepEqual(l.lines.filter(x => /WARNING|ERROR/.test(x)), []);
   await assert.rejects(programUsb({ board: B('tangprimer20k'), device: dev, file: 'build/top.fs', data: enc(gowinFs()), getUsb: chooser(ftdiJtagBoard(opts).usb).getUsb }),
     /^Error: bitstream is for the IDCODE 0x1100481b but the target device 'GW2A-18C' is 0x0000081b: not programmed$/);
+});
+
+test('#7043 the Tang Primer 25K: a .fs into its GW5A-25A\'s SRAM through the Dock\'s BL616, as openFPGALoader loads it, its checksum sent; the 20K\'s refused', async () => {
+  assert.equal(usbOf(B('tangprimer25k')), 'ft2232');
+  const { text, data } = gowinFsConf(), sum = data.flat().reduce((s, b, i) => (s + (i % 2 ? b : b << 8)) & 0xffff, 0);
+  const opts = { device: 'gw5a-25a', deviceOptions: { checksum: sum } };
+  const { usb, st } = ftdiJtagBoard(opts), l = logOf(), dev = B('tangprimer25k').device;
+  await programUsb({ board: B('tangprimer25k'), device: dev, file: 'build/top.fs', data: enc(text), getUsb: chooser(usb).getUsb, log: l.log });
+  assert.deepEqual([st.dev.done, st.dev.got, st.dev.errors], [true, sum, []]);
+  assert.deepEqual(l.lines.slice(0, 2), [`Bitstream build/top.fs (${text.length} bytes, a Gowin's .fs, IDCODE 0x0001281b)`, 'Programming (SRAM, volatile)']);
+  assert.ok(l.lines.includes('JTAG chain: GW5A-25A'), l.lines.join('\n'));
+  assert.deepEqual(l.lines.filter(x => /WARNING|ERROR/.test(x)), []);
+  await assert.rejects(programUsb({ board: B('tangprimer25k'), device: dev, file: 'build/top.fs', data: enc(gowinFs({ idcode: 0x0000081b })), getUsb: chooser(ftdiJtagBoard(opts).usb).getUsb }),
+    /^Error: bitstream is for the IDCODE 0x0000081b but the target device 'GW5A-25A' is 0x0001281b: not programmed$/);
+  // (a .fs with no 0x3B line, forced on: no checksum to send, refused before the data)
+  await assert.rejects(programUsb({ board: B('tangprimer25k'), device: dev, file: 'build/top.fs', data: enc(gowinFs({ idcode: 0x0001281b })), getUsb: chooser(ftdiJtagBoard(opts).usb).getUsb }),
+    /^Error: FTDI USB: no checksum of the \.fs to send the GW5A$/);
 });
 
 test('the Tang Nano 9K: a .fs into its SRAM through the BL702; another device\'s refused, forced: the FPGA refuses it', async () => {

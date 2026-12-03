@@ -1,6 +1,6 @@
 // The browser edition's board programming (#2298): which USB driver programs a board, by its programmer's webusb (core/boards.js:
 // 'spi', the iCEBreaker's FT2232H (the UPduino's FT232H, #6638) on its SPI flash; a JTAG cable of core/ftdi-jtag.js, 'digilent' the Basys 3's and the Nexys
-// A7's, 'ft2232' the Tang Nano 9K's BL702; 'ft231x', the ULX3S's FT231X in bit-bang mode, core/ft231x-jtag.js; 'dfu', the
+// A7's, 'ft2232' the Tang Nano 9K's BL702 (the Tang Primer 25K's BL616 too, its GW5A loaded as openFPGALoader does, #7043); 'ft231x', the ULX3S's FT231X in bit-bang mode, core/ft231x-jtag.js; 'dfu', the
 // OrangeCrab's DFU bootloader, core/dfu.js (#6639); none: the Digilent
 // Adept USB of the Basys2 / Nexys2) and by the file:
 //   a .bin  the iCE40's SPI flash (core/ftdi-ice40.js)
@@ -13,7 +13,7 @@ import { ADEPT_FILTERS, ADEPT_VENDOR, scanAdept, programAdept } from './adept.js
 import { FTDI_VENDOR, ice40Filters, programIce40Flash } from './ftdi-ice40.js';
 import { CABLES, scanFtdi, programFtdiXilinx, programGowinSram, programMachxoSram } from './ftdi-jtag.js';
 import { FT231X_FILTERS, scanFt231x, programEcp5Sram } from './ft231x-jtag.js';
-import { gowinFsInfo, ecp5BitInfo, checkOpenBitstream, latticeBitFamily, idHex } from './open-bitstream.js';
+import { gowinFsInfo, gowinFsChecksum, ecp5BitInfo, checkOpenBitstream, latticeBitFamily, idHex } from './open-bitstream.js';
 import { deviceFamily, familyName, openOnlyDevice } from '../packages/silinx-fpga/src/parts.js';
 
 const fail = msg => { throw new Error(msg); };
@@ -68,7 +68,10 @@ export async function programUsb({ board = null, device = null, file = '', data,
     if (mismatch && !force) fail(`${mismatch}: not programmed`);
     if (mismatch) log(`WARNING: ${mismatch}`);
     log('Programming (SRAM, volatile)');
-    return programGowinSram(await getUsb(FTDI_VENDOR, CABLES[cable].filters), info.bytes, { cable, idcode: mismatch ? null : info.idcode, log });
+    // (the checksum openFPGALoader sends a GW5A after the data, #7043: none for a .fs it cannot read)
+    let checksum = null;
+    try { checksum = gowinFsChecksum(data); } catch { /* the GW5A's load refuses it */ }
+    return programGowinSram(await getUsb(FTDI_VENDOR, CABLES[cable].filters), info.bytes, { cable, idcode: mismatch ? null : info.idcode, checksum, log });
   }
   // (a Lattice .bit: the ULX3S's ECP5 over its FT231X; a MachXO2's or MachXO3's over an FT2232H's or FT232H's MPSSE, #6200)
   const family = deviceFamily(device);

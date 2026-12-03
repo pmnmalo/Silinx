@@ -9,6 +9,10 @@
 //     the configuration mode, ERASE_SRAM (05, in that mode: MEMORY_ERASE set after clocks in Run-Test/Idle), XFER_DONE (09),
 //     INIT_ADDR (12), XFER_WRITE (17: the bits taken, in that mode, after an erase), NOOP (02); on CONFIG_DISABLE the SRAM's
 //     bytes (MSB first) checked: its IDCODE command 06 00 00 00 <IDCODE> this device's, else ID_VERIFY_FAILED; DONE when it is.
+//   - a Gowin GW5A-25A (#7043), the GW1N's with openFPGALoader 1.2.0's commands: RELOAD (3C), 0x3F (in the configuration
+//     mode: clears a failed boot's TIMEOUT and AUTO_BOOT_2ND_FAIL, booted: 'failed'), the checksum (0A, then its 32 bits, LSB
+//     first) and 08; DONE high at first (booted from its flash) until an erase; on CONFIG_DISABLE after a write, the checksum
+//     compared with the one expected (checksum), CRC_ERROR and not DONE when it differs.
 // What breaks the protocol (an erase or a write outside the configuration mode, a write before an erase) goes to errors.
 //   - an ECP5 (the ULX3S's, for test/fixtures/ft231x-sim.js): see Ecp5 below;
 //   - a Zynq-7000's PL (#4683: the XC7Z010, the XC7Z020) as an Artix-7, and with dap: true the ARM DAP before it on the chain
@@ -58,7 +62,7 @@ class Artix7 {
   }
 }
 
-const G = { NOOP: 0x02, ERASE_SRAM: 0x05, XFER_DONE: 0x09, IDCODE: 0x11, INIT_ADDR: 0x12, CONFIG_ENABLE: 0x15, XFER_WRITE: 0x17, CONFIG_DISABLE: 0x3a, STATUS: 0x41 };
+const G = { RELOAD: 0x3c, RECOVER: 0x3f, CHECKSUM: 0x0a, CHECKSUM_END: 0x08, NOOP: 0x02, ERASE_SRAM: 0x05, XFER_DONE: 0x09, IDCODE: 0x11, INIT_ADDR: 0x12, CONFIG_ENABLE: 0x15, XFER_WRITE: 0x17, CONFIG_DISABLE: 0x3a, STATUS: 0x41 };
 class Gw1n {
   constructor(name, { eraseClocks = 50, idcode = 0x1100481b } = {}) {
     Object.assign(this, { name, irLen: 8, idcode, eraseClocks, edit: false, erased: false, erasing: 0, written: false, done: false, idFail: false, config: null, stream: [], errors: [], ops: [] });
@@ -93,6 +97,33 @@ class Gw1n {
       if (cfg[k] === 0x06 && !cfg[k + 1] && !cfg[k + 2] && !cfg[k + 3]) { this.idFail = word(cfg, k + 4) !== this.idcode; this.done = !this.idFail; return; }
     }
     this.done = true;   // (no IDCODE check in the stream: taken)
+  }
+}
+
+class Gw5a extends Gw1n {
+  constructor(name, { idcode = 0x0001281b, booted = 'flash', checksum = null, ...o } = {}) {
+    super(name, { idcode, ...o });
+    Object.assign(this, { done: booted === 'flash', bootFailed: booted === 'failed', expected: checksum, sum: [], crcError: false });
+  }
+  status() { return super.status() | (this.bootFailed ? 0x18 : 0) | (this.crcError ? 1 : 0); }
+  update() {
+    const ir = this.ir;
+    if (ir === G.RECOVER) {
+      this.ops.push(ir);
+      if (!this.edit) this.errors.push('0x3F outside the configuration mode');
+      else this.bootFailed = false;
+      return;
+    }
+    if (ir === G.CHECKSUM) this.sum = [];
+    if (ir === G.ERASE_SRAM) this.crcError = false;
+    super.update();
+  }
+  shiftedIn(bit) { if (this.ir === G.CHECKSUM && this.edit) this.sum.push(bit); else super.shiftedIn(bit); }
+  check() {
+    super.check();
+    const got = this.sum.reduce((v, b, i) => v | (b << i), 0) >>> 0;
+    this.got = this.sum.length ? got : null;
+    if (this.expected !== null && (this.sum.length !== 32 || got !== this.expected)) { this.crcError = true; this.done = false; }
   }
 }
 
@@ -158,10 +189,10 @@ class ArmDap {
   clock() {}
 }
 
-/** A device of the simulated chain by its name: an Artix-7, a Gowin GW1N, an ECP5 or a MachXO2 / MachXO3 (#6200: Lattice's
+/** A device of the simulated chain by its name: an Artix-7, a Gowin GW1N or GW5A, an ECP5 or a MachXO2 / MachXO3 (#6200: Lattice's
  *  sysCONFIG as the ECP5's, its IDCODE given). */
 export function simDevice(name, opts = {}) {
-  return /^gw/.test(name) ? new Gw1n(name, opts) : /^(lfe5|lcmxo)/.test(name) ? new Ecp5(name, opts) : new Artix7(name, opts);
+  return /^gw5a/.test(name) ? new Gw5a(name, opts) : /^gw/.test(name) ? new Gw1n(name, opts) : /^(lfe5|lcmxo)/.test(name) ? new Ecp5(name, opts) : new Artix7(name, opts);
 }
 
 /** The TAP with one device: tck(tms, tdi) its TDO sampled before the edge; tdo() what it drives now. */
