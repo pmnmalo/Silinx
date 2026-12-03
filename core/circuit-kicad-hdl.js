@@ -9,6 +9,7 @@
 // Isomorphic module.
 import { pinText } from './kicad-sym.js';
 import { breaksHdl } from './reserved.js';
+import { levelRunner } from './circuit-live-model.js';
 
 const NAME = /^[a-z][a-z0-9_]*$/;
 // (a KiCad pin's type as a module's port: in, out; a supply or no-connect pin none)
@@ -66,6 +67,8 @@ export function checkModels(parts, defOf, modules, { err, warn }, ref, runner = 
     const d = defOf(p.type);
     if (d?.kind !== 'model') continue;
     const who = `${p.id} (${d.kicad.value})`;
+    // (a composition's level, #7052: its own HDL, not the project's; Try it runs it unless it cannot)
+    if (d.hdls) { const r = levelRunner(d); if (r.reason) warn(`${who}: ${d.module} cannot run in Try it: ${r.reason}`, ref(p.id)); continue; }
     const mod = byName?.get(d.module.toLowerCase());
     if (byName && !mod) { err(`${who}: no module '${d.module}' in the project`, ref(p.id)); continue; }
     // (Try it runs it, #4284, unless it cannot: its reason)

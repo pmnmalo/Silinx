@@ -29,7 +29,9 @@ import { vhdlDht, verilogDht, dhtEntity } from './circuit-hdl-dht.js';
 import { joinBits, pinKey } from './circuit-modules.js';
 
 // (a KiCad part modelled by a module of the project, #4283: that module)
-const entityOf = (m, d) => (d.kind === 'model' ? d.module : `${m.name}_${d.chip.toLowerCase()}`);
+// (a level of a palette symbol's composition, #7052: its own, written into this file, <circuit>_inc2)
+const entityOf = (m, d) => (d.kind === 'model' ? (d.hdls ? levelEntity(m, d.module) : d.module) : `${m.name}_${d.chip.toLowerCase()}`);
+const levelEntity = (m, name) => `${m.name}_${String(name).toLowerCase()}`;
 // (a part as the header names it: an IC's chip; a project's KiCad part's number, #4280, and its library IC's; a part
 // package's, by its truth table, #6394)
 const partLabel = (d) => (!d.kicad ? d.chip : d.behaves ? `${d.kicad.value}, as the ${d.chip}` : d.fromModule ? `the module ${d.module}` : d.kind === 'model' ? `${d.kicad.value}, by its module ${d.module}`
@@ -90,6 +92,15 @@ export function generateCircuit(model, lang, { source } = {}) {
     }
   }
 
+
+  // (the levels of a palette symbol's composition placed, #7052: their HDL and that of the levels they hold, each once,
+  // every level's name renamed for this circuit as its ICs' are, <circuit>_inc2)
+  const levels = new Map();
+  for (const d of m.parts.map((p) => partDef(p.type)).filter((d) => d?.hdls)) for (const h of d.hdls) levels.set(h.name.toLowerCase(), h);
+  for (const h of levels.values()) {
+    const text = [...levels.values()].reduce((t, x) => t.replace(new RegExp(`\\b${x.name}\\b`, 'gi'), levelEntity(m, x.name)), V ? h.vhdl : h.verilog);
+    L.push(`${c} ${h.name}: a level of a palette symbol's composition`, ...text.trim().split('\n'), '');
+  }
   // (a character LCD's entity, #5330: simulation only, its lines reported)
   const lcds = m.parts.filter((p) => partDef(p.type)?.kind === 'lcd');
   if (lcds.length) { const T = []; (V ? vhdlLcd : verilogLcd)(T, lcdEntity(m.name)); L.push(OFF, ...T.slice(0, -1), ON, ''); }

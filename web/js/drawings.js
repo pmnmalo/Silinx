@@ -416,7 +416,8 @@ function circuitModules() {
     try { circuitHdl = { modules: modulesFromLibrary(designState.lib, { sources: Object.fromEntries(designState.sources.map((s) => [s.path, s.text])) }), runner: modelRunners(designState.lib) }; } catch { circuitHdl = {}; }
     // (every module of the project a part of the Circuit editor's, #6839: not a circuit's ICs' entities, #4216)
     const own = Object.fromEntries(Object.entries(circuitHdl.modules ?? {}).filter(([n]) => !designState.partModules?.has(n.toLowerCase())));
-    setModuleParts(moduleParts(own).defs);
+    // (a schematic's palette blocks by their symbols, their compositions' levels parts too, #7052)
+    setModuleParts(moduleParts(own, { sources: Object.fromEntries(designState.sources.map((s) => [s.path, s.text])) }).defs);
   }
   return circuitHdl;
 }

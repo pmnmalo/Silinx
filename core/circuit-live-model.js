@@ -68,7 +68,7 @@ export function liveModel(lib, name, budget = null) {
       // (a vector port's bits, port[i] each, a module part's, #6839: its value made of them)
       const vec = new Map();
       for (const [key, level] of Object.entries(inputs)) {
-        const b = /^(.+)\[(\d+)\]$/.exec(key), p = ports.get(b ? b[1] : key);
+        const b = /^(.+)\[(\d+)\]$/.exec(key), p = ports.get(String(b ? b[1] : key).toLowerCase());   // (a port named in any case, #7052)
         if (p?.dir !== 'in') continue;
         if (!b) { sim.force(p.sig, VAL[level] ?? VAL.X); continue; }
         if (!vec.has(p)) vec.set(p, { v: 0n, x: 0n });
@@ -100,6 +100,20 @@ export function modelRunners(lib) {
     if (!tried.has(k)) { const r = liveModel(lib, name); tried.set(k, r.reason ? { reason: r.reason } : { make: () => liveModel(lib, name) }); }
     return tried.get(k);
   };
+}
+
+// (each composition level's HDL compiled once, #7052)
+const levelLibs = new Map();
+/** A level of a palette symbol's composition placed as a part (#7052, core/circuit-modules.js: its `hdls`), run live: its
+ *  runner, { make() } or { reason }, as modelRunners' are. */
+export function levelRunner(d) {
+  const key = `${d.type}:${(d.hdls ?? []).map((h) => h.name).join(',')}`;
+  if (!levelLibs.has(key)) {
+    let r;
+    try { const lib = compile((d.hdls ?? []).map((h) => ({ path: `${h.name}.vhd`, text: h.vhdl }))); r = liveModel(lib, d.module).reason ? { reason: liveModel(lib, d.module).reason } : { make: () => liveModel(lib, d.module) }; } catch (e) { r = { reason: e.message }; }
+    levelLibs.set(key, r);
+  }
+  return levelLibs.get(key);
 }
 
 // (each IC's core compiled once, #4397: core/circuit-model-ics.js)

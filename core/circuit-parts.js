@@ -272,7 +272,8 @@ export const partEntry = (d) => ({
   ...(d.model || d.seq ? { function: d.title } : {}),
   // (a project's KiCad part: its file, its symbol, its source; the library part it behaves as, or none: drawn only)
   // (a module of the project, #6839: its module and its file)
-  ...(d.fromModule ? { module: d.module, ...(typeof d.fromModule === 'string' ? { file: d.fromModule } : {}) } : d.kicad ? { kicad: d.kicad, behavesAs: d.behaves ?? null, function: kicadPartFunction(d).text } : {}),
+  // (a schematic's palette block: its symbol; a level of its composition: its symbol's, no file, #7052)
+  ...(d.fromModule ? { module: d.module, ...(d.palette ? { symbol: d.palette.symbol } : {}), ...(d.level ? { level: d.level } : typeof d.fromModule === 'string' ? { file: d.fromModule } : {}) } : d.kicad ? { kicad: d.kicad, behavesAs: d.behaves ?? null, function: kicadPartFunction(d).text } : {}),
 });
 
 // ------------------------------------------------------------------ a device as its own chip (#6840)

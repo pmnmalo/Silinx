@@ -181,6 +181,14 @@ KiCad part modelled by one (below): the circuit's HDL instantiates it (a vector 
 circuit cannot hold its own module: Check Circuit says *U2 (lab): a circuit cannot hold its own module*. The MCP's
 `circuit_parts` lists the project's modules (`module:<name>`, its file) and `edit_circuit` places one.
 
+A schematic's palette block (a counter, an adder, a comparator drawn from the palette, #7052) is listed by its symbol's
+name, as the Design pane shows it: traffic-circuit's counter is **CNT2**, its tip *CNT2, the palette's symbol, the
+project's module crossing_cnt*, and what is placed is that module. The levels its symbol is built of (the Design pane's
+rows under it: **INC2**, **HA**) are parts too, after the project's modules (a module of the project of the same name
+kept). A level's HDL is generated from the symbol's composition and written into the circuit's HDL, renamed for that
+circuit as its ICs' entities are (`<circuit>_inc2`, `<circuit>_ha`); Try it runs it live. `circuit_parts` lists them the
+same way (the block's `symbol`; a level's `level`, the symbol it belongs to).
+
 ## A device as its own chip
 
 A Board project with a device and no board has its device on its bench as its own chip (#6840): `chip:<part>-<package>`

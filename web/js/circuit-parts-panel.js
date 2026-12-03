@@ -211,6 +211,9 @@ function rowOf(t) {
   const d = partDef(t), k = d.kicad;
   if (!k) return { name: d.chip ? `${t} ${d.title}` : d.title, tip: `${d.title}: click it, then the drawing (Esc: done)`, noI18n: false };
   // (a module of the project, #6839: its name, its file)
+  // (a schematic's palette block by its symbol, its module the one placed; a level of its composition, #7052)
+  if (d.palette) return { name: k.value, noI18n: true, tip: `${k.value}, the palette's symbol, the project's module ${d.palette.module}: click it, then the drawing (Esc: done)` };
+  if (d.level) return { name: k.value, noI18n: true, tip: `${k.value}, a level of the ${d.level} symbol's composition: click it, then the drawing (Esc: done)` };
   if (d.fromModule) return { name: k.value, noI18n: true, tip: `${k.value}, the project's module${typeof d.fromModule === 'string' ? ` (${d.fromModule})` : ''}: click it, then the drawing (Esc: done)` };
   // (a part package, #6394: by its truth table, or drawn only)
   if (d.pkg) return { name: numbered(k.value, kicadFunction(d)), noI18n: true, tip: `${k.value}, ${PKG_HOW[d.pkg.behaviour] ?? 'drawn only (not simulated)'}: click it, then the drawing (Esc: done)` };

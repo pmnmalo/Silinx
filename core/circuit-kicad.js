@@ -267,7 +267,9 @@ export async function useProjectParts(P, name) {
   // (where its sources can be read, the server's; the interface's are its compile's, web/js/app.js)
   if (P.readSources) {
     const mods = await (await import('./drawing-sync.js')).projectModules(P, name).catch(() => ({}));
-    setModuleParts((await import('./circuit-modules.js')).moduleParts(mods).defs);
+    // (a schematic's palette blocks by their symbols, their compositions' levels parts too, #7052: its HDL's texts)
+    const sources = Object.fromEntries((await P.readSources(name).catch(() => [])).filter((s) => !s.missing).map((s) => [s.path, s.text]));
+    setModuleParts((await import('./circuit-modules.js')).moduleParts(mods, { sources }).defs);
   }
   return r;
 }
