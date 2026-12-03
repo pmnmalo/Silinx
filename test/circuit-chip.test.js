@@ -1,7 +1,8 @@
 // A device with no board, on its bench as its own chip (#6840, core/circuit-parts.js chipPart): its package's form and
 // pins (a QFP's numbered round its four sides, a BGA's ball grid, a CP132's centre and an FG320's corners empty); a Board
 // project with no board made with it on its bench, checked with no warning; Change Mode taking it off and placing it;
-// the MCP's circuit_parts and check_drawing.
+// the MCP's circuit_parts and check_drawing. #6974: a drawing's part type that names no package (too long a name, too many
+// pins) no chip, read in a time that grows with its length.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -152,4 +153,16 @@ test('#6901 every device\'s package has its chip: the Spartan-7\'s, the Zynq\'s,
   assert.deepEqual([partDef('chip:xc7s6-cpga196').title, partDef('chip:ice40lp1k-swg16tr').title, partDef('chip:ep4ce22-f17').maker], ['XC7S6 CPGA196', 'ICE40LP1K SWG16TR', 'INTEL']);
   // (still none: a name with no count, one not a package's)
   assert.deepEqual([packageForm('xyz'), packageForm('zz9'), packageForm('tq146')], [null, null, null]);
+});
+
+test('#6974 a part type that names no package: too long a name, too many pins or none, no chip; read in linear time', () => {
+  for (const pkg of ['fg99999', 'fg4097', 'tq0', `a${'0'.repeat(24)}`, `fg${'9'.repeat(30)}`]) {
+    assert.equal(packageForm(pkg), null, pkg);
+    assert.equal(partDef(chipType('xc3s250e', pkg)), null, pkg);
+  }
+  assert.deepEqual(packageForm('fg4096'), { form: 'bga', count: 4096 });
+  // (a name of a million characters, digits but its last: read at once, not in a time its square)
+  const t = Date.now();
+  for (const s of [`a${'0'.repeat(1e6)}!`, `chip:xc-a${'0'.repeat(1e6)}`]) (s.startsWith('chip:') ? partDef(s) : packageForm(s));
+  assert.ok(Date.now() - t < 1000, `${Date.now() - t} ms`);
 });
