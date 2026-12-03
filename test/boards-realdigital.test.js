@@ -16,6 +16,7 @@ import { compile, elaborate } from '../core/compile.js';
 import { boardGenericValues } from '../core/board-generics.js';
 import { ledNumbers } from '../core/emulate.js';
 import { engines, shown } from './emulate-lib.js';
+import { loadBitDbXc7 } from '../packages/silinx-fpga/src/node.js';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-boards-realdigital-'); });
@@ -83,6 +84,29 @@ test('#6643 the Urbana\'s resources against its XDC: bank 35\'s at 2.5 V, the UA
   const at25 = u.resources.filter(r => r.iostandard === 'LVCMOS25').map(r => r.name);
   assert.deepEqual(at25, ['sw', 'btn', 'seg', 'dp', 'an', 'seg_d1', 'dp_d1', 'an_d1']);
   assert.ok(u.resources.every(r => at25.includes(r.name) || r.iostandard === 'LVCMOS33'));
+});
+
+test('#6842 the Boolean\'s, the Urbana\'s and the Arty S7\'s pins in Project X-Ray\'s bit database of the XC7S50 CSGA324 (-1, -2): each an IOB, the Urbana\'s 2.5 V ones bank 35\'s', () => {
+  // (an independent check of the pins transcribed from the XDCs: prjxray-db's spartan7, its package pins and I/O banks)
+  const banksOf = (id, part) => {
+    const db = loadBitDbXc7(part), banks = {};
+    for (const r of board(id).resources) for (const p of r.pins) {
+      assert.ok(db.pins[p], `${id} ${part} ${r.name} ${p}: not an IOB`);
+      (banks[db.tileBank.get(db.pins[p][0])] ||= new Set()).add(r.name);
+    }
+    return Object.fromEntries(Object.entries(banks).map(([k, v]) => [k, [...v]]));
+  };
+  assert.deepEqual(banksOf('boolean', 'xc7s50csga324-1'), { 14: ['uart_rx', 'uart_tx'], 15: ['clk', 'ja', 'jb'], 34: ['sw', 'rgb0', 'rgb1', 'jc', 'jd'],
+    35: ['led', 'btn', 'seg', 'dp', 'an', 'seg_d1', 'dp_d1', 'an_d1'] });
+  assert.deepEqual(banksOf('urbana', 'xc7s50csga324-2'), { 14: ['clk'], 15: ['led', 'uart_rx', 'uart_tx', 'ja', 'jb', 'jab'], 16: ['rgb0', 'rgb1', 'jab'],
+    35: ['sw', 'btn', 'seg', 'dp', 'an', 'seg_d1', 'dp_d1', 'an_d1'] });
+  assert.deepEqual(banksOf('arty-s7', 'xc7s50csga324-1'), { 14: ['uart_rx', 'uart_tx', 'ja', 'jb', 'jc', 'jd'], 15: ['clk', 'led', 'led0_rgb', 'led1_rgb', 'sw', 'btn'] });
+  // (the Urbana's bank 35 at 2.5 V, its resources LVCMOS25, and those alone)
+  assert.deepEqual(board('urbana').resources.filter(r => r.iostandard === 'LVCMOS25').map(r => r.name), banksOf('urbana', 'xc7s50csga324-2')[35]);
+  // (the two speed grades' databases the same but for the part's name)
+  const [one, two] = ['xc7s50csga324-1', 'xc7s50csga324-2'].map(loadBitDbXc7);
+  assert.deepEqual([one.part, two.part, one.device, one.fabric, one.idcode], ['xc7s50csga324-1', 'xc7s50csga324-2', 'xc7s50', 'xc7s50', 0x362f093]);
+  assert.deepEqual([Object.keys(one.pins).length, one.tiles().length], [Object.keys(two.pins).length, two.tiles().length]);
 });
 
 test('#6643 every example on the Boolean and the Urbana: each port on their own parts (vga on the Pmods), the XDC Vivado reads back', () => {

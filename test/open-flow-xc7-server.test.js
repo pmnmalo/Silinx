@@ -39,7 +39,7 @@ test('openStatus: the xc7a35t (Basys 3) and the xc7a100t (Nexys A7) are availabl
   // (another package of the xc7a100t: no bit database)
   const ftg = openStatus({ family: 'artix7', part: 'xc7a100t', package: 'ftg256', speed: '-1' });
   assert.equal(ftg.available, false);
-  assert.equal(ftg.reason, 'no 7-series bit database for the xc7a100tftg256-1 yet (only xc7a100tcsg324-1, xc7a35tcpg236-1, xc7a35tcsg324-1, xc7z010clg400-1, xc7z020clg400-1): use AMD Vivado for this device');
+  assert.equal(ftg.reason, 'no 7-series bit database for the xc7a100tftg256-1 yet (only xc7a100tcsg324-1, xc7a35tcpg236-1, xc7a35tcsg324-1, xc7s50csga324-1, xc7s50csga324-2, xc7z010clg400-1, xc7z020clg400-1): use AMD Vivado for this device');
 });
 
 test('#4680 openStatus: the Zynq-7000\'s XC7Z010 and XC7Z020 (the Zybo Z7\'s) are the 7-series\'; its other parts AMD Vivado\'s alone', () => {
@@ -50,7 +50,7 @@ test('#4680 openStatus: the Zynq-7000\'s XC7Z010 and XC7Z020 (the Zybo Z7\'s) ar
     assert.equal(st.reason, `${part}clg400-1: nextpnr-himbaechel (xilinx) and Project X-Ray's bit database (the 7-series, an experimental family, #3146)`);
   }
   // (the XC7Z020's other package: no bit database; the XC7Z030: no open flow of its family's)
-  assert.equal(openStatus({ family: 'zynq', part: 'xc7z020', package: 'clg484', speed: '-1' }).reason, 'no 7-series bit database for the xc7z020clg484-1 yet (only xc7a100tcsg324-1, xc7a35tcpg236-1, xc7a35tcsg324-1, xc7z010clg400-1, xc7z020clg400-1): use AMD Vivado for this device');
+  assert.equal(openStatus({ family: 'zynq', part: 'xc7z020', package: 'clg484', speed: '-1' }).reason, 'no 7-series bit database for the xc7z020clg484-1 yet (only xc7a100tcsg324-1, xc7a35tcpg236-1, xc7a35tcsg324-1, xc7s50csga324-1, xc7s50csga324-2, xc7z010clg400-1, xc7z020clg400-1): use AMD Vivado for this device');
   const z30 = openStatus({ family: 'zynq', part: 'xc7z030', package: 'sbg485', speed: '-1' });
   assert.deepEqual([z30.available, z30.reason], [false, 'the Silinx toolchain has no back end for the XC7Z030 (Zynq-7000): AMD Vivado implements it (Synthesis Tool: Vivado, on the local server)']);
   assert.deepEqual(openSteps(undefined, { family: 'artix7' }), ['synth', 'translate', 'par', 'trce', 'bitgen']);
@@ -58,11 +58,12 @@ test('#4680 openStatus: the Zynq-7000\'s XC7Z010 and XC7Z020 (the Zybo Z7\'s) ar
 
 test('#4680 the BSCAN\'s tile of the part: its CFG_CENTER_MID in the bit database, nextpnr\'s X<grid x>Y<grid y>', () => {
   // (Project X-Ray's tile grid: the xc7a50t's CFG_CENTER_MID_X46Y32 at 46, 124; the xc7z010's CFG_CENTER_MID_X67Y32 at 67, 72;
-  // the xc7z020's CFG_CENTER_MID_X123Y84 at 123, 72)
-  assert.deepEqual(['xc7a35tcpg236-1', 'xc7a100tcsg324-1', 'xc7z010clg400-1', 'XC7Z020CLG400-1', ''].map(xc7BscanTile), ['X46Y124', 'X46Y124', 'X67Y72', 'X123Y72', 'X46Y124']);
-  for (const [part, tile] of [['xc7z010clg400-1', 'X67Y72'], ['xc7z020clg400-1', 'X123Y72']]) {
+  // the xc7z020's CFG_CENTER_MID_X123Y84 at 123, 72; the Spartan-7's xc7s50's CFG_CENTER_MID_X46Y32 at 46, 124 as the
+  // xc7a50t's, #6842)
+  assert.deepEqual(['xc7a35tcpg236-1', 'xc7a100tcsg324-1', 'xc7z010clg400-1', 'XC7Z020CLG400-1', 'xc7s50csga324-1', ''].map(xc7BscanTile), ['X46Y124', 'X46Y124', 'X67Y72', 'X123Y72', 'X46Y124', 'X46Y124']);
+  for (const [part, tile] of [['xc7z010clg400-1', 'X67Y72'], ['xc7z020clg400-1', 'X123Y72'], ['xc7s50csga324-1', 'X46Y124'], ['xc7s50csga324-2', 'X46Y124']]) {
     const db = loadBitDbXc7(part);
-    assert.deepEqual(db.tiles().filter(n => db.tile(n).type === 'CFG_CENTER_MID'), [`CFG_CENTER_MID_${{ X67Y72: 'X67Y32', X123Y72: 'X123Y84' }[tile]}`], part);
+    assert.deepEqual(db.tiles().filter(n => db.tile(n).type === 'CFG_CENTER_MID'), [`CFG_CENTER_MID_${{ X67Y72: 'X67Y32', X123Y72: 'X123Y84', X46Y124: 'X46Y32' }[tile]}`], part);
     const text = JSON.stringify({ modules: { top: { cells: { b: { type: 'BSCANE2', parameters: { JTAG_CHAIN: '00000000000000000000000000000010' }, attributes: {} } } } } });
     const out = xc7BscanCells(text, part);
     assert.deepEqual([out.chains, JSON.parse(out.text).modules.top.cells.b.attributes.BEL], [[2], `${tile}/BSCAN_X0Y1.BSCAN`]);
