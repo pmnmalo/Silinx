@@ -27,6 +27,8 @@ test('each processor board has its device\'s sizes', () => {
   // (the Python boards: their firmware's file system)
   assert.deepEqual(memorySizes(node('pico', 'pico')), { flash: null, ram: { size: 270336, unit: 'bytes' }, fs: { size: 1441792, unit: 'bytes', firmware: 'MicroPython\'s file system' } });
   assert.deepEqual(memorySizes(node('picow', 'pico-w')).fs, { size: 868352, unit: 'bytes', firmware: 'MicroPython\'s file system' });
+  // (a Pico 2's, #6644: its RP2350's 520 KiB; MicroPython's RPI_PICO2: 4 MiB of flash less 1 MiB of firmware)
+  assert.deepEqual(memorySizes(node('pico2', 'pico2')), { flash: null, ram: { size: 532480, unit: 'bytes' }, fs: { size: 3145728, unit: 'bytes', firmware: 'MicroPython\'s file system' } });
   assert.deepEqual(memorySizes(node('esp32', 'esp32-devkitc')), { flash: null, ram: { size: 532480, unit: 'bytes' }, fs: { size: 2097152, unit: 'bytes', firmware: 'MicroPython\'s file system' } });
   assert.deepEqual(memorySizes(node('pico', 'pico', { runtime: 'circuitpython' })).fs, { size: 1048576, unit: 'bytes', firmware: 'CircuitPython\'s CIRCUITPY drive' });
   // (every processor board has its sizes; an FPGA's none)

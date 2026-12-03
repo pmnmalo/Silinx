@@ -7,7 +7,7 @@
 // project (core/project-mode.js modeOf), its Design pane's top row the board (web/js/design-system.js), no System row.
 // It starts with a firmware that blinks the board's LED (the PIC24 none: no compiler for it here; its .hex is MPLAB X's).
 // Isomorphic module (browser + Node).
-import { MCU_BOARDS, mcuBoard, newSystem, writeSystem } from './system-doc.js';
+import { MCU_BOARDS, mcuBoard, mcuType, newSystem, writeSystem } from './system-doc.js';
 import { addNode } from './system-edit.js';
 import { withProfile } from './project-profile.js';
 import { isSystemProject } from './project-kind.js';
@@ -15,16 +15,17 @@ import { isSystemProject } from './project-kind.js';
 /** The processor boards a Board project can have: the microcontrollers' (core/system-doc.js MCU_BOARDS). */
 export const PROCESSOR_BOARDS = MCU_BOARDS;
 /** The types of board a Board project chooses first (New Project's Board Type): the FPGA boards, then each processor's
- *  (its `arch`, core/system-doc.js MCU_BOARDS'), its label the family a student knows it by. */
+ *  (its `type`, else its `arch`, core/system-doc.js MCU_BOARDS' mcuType: the Pico 2's the Pico's, #6644), its label the
+ *  family a student knows it by. */
 export const BOARD_TYPES = [{ id: 'fpga', label: 'FPGA' }, { id: 'avr', label: 'Arduino' }, { id: 'pic24', label: 'PIC24' }, { id: 'rp2040', label: 'Raspberry Pi Pico' }, { id: 'esp32', label: 'ESP32' }];
 /** The type of the board `id` (BOARD_TYPES' id): a processor board's, else FPGA. */
-export const boardType = id => mcuBoard(id)?.arch ?? 'fpga';
+export const boardType = id => mcuType(mcuBoard(id)) ?? 'fpga';
 /** The processor boards of the type `type`. */
-export const boardsOfType = type => MCU_BOARDS.filter(b => b.arch === type);
+export const boardsOfType = type => MCU_BOARDS.filter(b => mcuType(b) === type);
 /** Whether a processor board's examples, wired to the board `from`'s pins, run on the board `to` of its type (#6645): every
- *  pin of `from`'s one of `to`'s (an Uno's on the Nano, a Pico's on the Pico W; not the ESP32 DevKitC's on the C3's or
+ *  pin of `from`'s one of `to`'s (an Uno's on the Nano, a Pico's on the Pico W and the Pico 2, #6644; not the ESP32 DevKitC's on the C3's or
  *  the S3's DevKit, whose headers have other GPIOs). */
-export const examplesFit = (from, to) => { const a = mcuBoard(from), b = mcuBoard(to); return !!a && !!b && a.arch === b.arch && a.pins.every(p => b.pins.includes(p)); };
+export const examplesFit = (from, to) => { const a = mcuBoard(from), b = mcuBoard(to); return !!a && !!b && mcuType(a) === mcuType(b) && a.pins.every(p => b.pins.includes(p)); };
 /** Whether `id` is a processor board's. */
 export const isProcessorBoard = id => !!mcuBoard(id);
 /** A Board project's System's processor node: its node on a processor board (its board's capability, not its kind's
@@ -34,7 +35,7 @@ export const processorNodeOf = sys => sys?.nodes?.find(n => isProcessorBoard(n.b
 export const processorBoardOf = pj => (isSystemProject(pj) && mcuBoard(pj?.board) ? pj.board : null);
 
 // its node's id: the board's short name
-const NODE_ID = { 'arduino-uno': 'uno', 'arduino-nano': 'nano', 'explorer-1632': 'pic', pico: 'pico', 'pico-w': 'picow', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32c3', 'esp32-s3-devkitc': 'esp32s3' };
+const NODE_ID = { 'arduino-uno': 'uno', 'arduino-nano': 'nano', 'explorer-1632': 'pic', pico: 'pico', 'pico-w': 'picow', pico2: 'pico2', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32c3', 'esp32-s3-devkitc': 'esp32s3' };
 /** The node's id of the processor board `id`. */
 export const processorNodeId = id => NODE_ID[id] ?? 'mcu';
 
@@ -90,6 +91,8 @@ export function starterFiles(board, id, runtime = null) {
   if (b.arch === 'avr') return { firmware: `${id}/blink.hex`, files: [{ path: `${id}/blink.asm`, text: AVR_ASM }, { path: `${id}/blink.hex`, text: AVR_BLINK_HEX }] };
   if (b.arch === 'rp2040' && (runtime ?? b.runtimes?.[0]) === 'circuitpython') return { firmware: `${id}/code.py`, files: [{ path: `${id}/code.py`, text: CIRCUITPYTHON }] };
   if (b.arch === 'rp2040') return { firmware: `${id}/main.py`, files: [{ path: `${id}/main.py`, text: MICROPYTHON(b.name, board === 'pico-w' ? '"LED"' : 25) }] };
+  // (a Pico 2's, #6644: its MicroPython behavioural, its port the RP2's; its LED GP25, "LED" there)
+  if (b.port === 'rp2') return { firmware: `${id}/main.py`, files: [{ path: `${id}/main.py`, text: MICROPYTHON(b.name, '"LED"') }] };
   // (an ESP32's Pin has no toggle(), MicroPython's RP2040's only: its level kept by the program, #5875)
   if (b.arch === 'esp32') return { firmware: `${id}/main.py`, files: [{ path: `${id}/main.py`, text: MICROPYTHON(b.name, 2).replace('its LED on', 'an LED on GPIO2 on').replace('led = Pin(2, Pin.OUT)\n', 'led = Pin(2, Pin.OUT)\non = False\n').replace('    led.toggle()\n', '    on = not on\n    led.value(on)\n') }] };
   return { firmware: null, files: [] };

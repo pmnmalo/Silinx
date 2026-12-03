@@ -5,7 +5,7 @@
 // alone, its starter firmware opened; or, from one of its type's examples (#5874: core/examples.js PROCESSOR_EXAMPLES), that
 // example on the board chosen, its program opened.
 import { PROCESSOR_BOARDS, boardType, boardsOfType, isProcessorBoard, processorProject, processorProjectText, processorNodeId, processorNodeOf, starterFiles, processorExampleText } from '/core/processor-board.js';
-import { systemFileOf, mcuBoard, readSystem } from '/core/system-doc.js';
+import { systemFileOf, mcuBoard, mcuType, readSystem } from '/core/system-doc.js';
 import { RUNTIME_NAMES } from '/core/rp2040-firmware.js';
 import { systemsOn } from '/core/build-channel.js';
 import { api } from './api.js';
@@ -17,7 +17,7 @@ import { appLog } from './console.js';
  *  type's at a time). */
 export function addProcessorBoards(boardSel) {
   if (!systemsOn()) return;
-  boardSel.append(...PROCESSOR_BOARDS.map(b => h('option', { value: b.id, 'data-no-i18n': true, 'data-type': b.arch }, b.name)));   // (names: data)
+  boardSel.append(...PROCESSOR_BOARDS.map(b => h('option', { value: b.id, 'data-no-i18n': true, 'data-type': mcuType(b) }, b.name)));   // (names: data)
 }
 
 /**

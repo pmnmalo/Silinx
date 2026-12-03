@@ -36,6 +36,7 @@ class Esp32Program {
     this.rx = new Map();
     this.repl = [];
     this.name = 'main.py';
+    this.prefix = 'GPIO';       // (its pins' names: GPIO<n>, a Pico 2's GP<n>, #6644: the first command's)
     this.spis = new Map();      // (an SPI bus's set-up, its transfers' times)
     this.i2cs = new Map();      // (an I²C bus's: { freq, held })
     this.buses = new Map();     // (a bus step's result: 'spi1' -> its words, 'i2c0' -> an ACK or a byte)
@@ -53,7 +54,7 @@ class Esp32Program {
       const e = this.pending.shift();
       if (e.pin != null) this.pins.set(e.pin, e.value);
       else if (e.uart != null) (this.rx.get(e.uart) ?? this.rx.set(e.uart, []).get(e.uart)).push(e.byte);
-      else if (e.repl != null) this.repl.push(e.repl);
+      else if (e.repl != null) this.repl.push(e.eol ? `${e.repl}\n` : e.repl);
       else if (e.bus != null) this.buses.set(e.bus, e.value);
     }
   }
@@ -65,6 +66,7 @@ class Esp32Program {
     this.pending.push(...(cmd.inputs ?? []));
     this.pending.sort((a, b) => a.t - b.t);
     if (cmd.name) this.name = cmd.name;
+    if (cmd.prefix) this.prefix = cmd.prefix;
     if (cmd.breaks) this.dbg.breaks = new Set(cmd.breaks);
     if (cmd.debug) this.debugged(cmd.debug);
   }
@@ -93,7 +95,7 @@ class Esp32Program {
 
   // (time passed: whether the program has to wait for the scheduler)
   advance(dt) { this.vt += dt; this.take(); return this.vt >= this.target; }
-  level(n) { this.take(); const v = this.pins.get(`GPIO${n}`); return v == null ? (this.pulls.get(n) ?? 0) : v; }
+  level(n) { this.take(); const v = this.pins.get(`${this.prefix}${n}`); return v == null ? (this.pulls.get(n) ?? 0) : v; }
 
   /** The module _silinx (`pause`: the Worker's wait, blocking); what it returns a number, a boolean, a string or null,
    *  never an object (core/micropython-guard.js keeps the program from any other, #6323). */
@@ -114,7 +116,7 @@ class Esp32Program {
       now_us: () => p.vt / 1e6,
       // (the program waits for the node now: a bus step's result not there yet)
       hold: () => { p.target = p.vt; },
-      pwm: (n, freq, duty) => p.out.push({ kind: 'pwm', t: p.vt, pin: `GPIO${n}`, freq, duty }),
+      pwm: (n, freq, duty) => p.out.push({ kind: 'pwm', t: p.vt, pin: `${p.prefix}${n}`, freq, duty }),
       adc: n => p.level(n),
       spi_init: (key, sck, mosi, miso, baud, polarity, phase, bits, lsb) => { p.spis.set(key, { baud, bits }); p.out.push({ kind: 'spi-init', t: p.vt, key, sck, mosi, miso, baud, polarity, phase, bits, lsb }); },
       spi_xfer: (key, bytes) => { const w = [...bytes]; p.busEnd = p.vt + spiTime(p.spis.get(key), w.length); p.out.push({ kind: 'spi', t: p.vt, key, bytes: w }); },
@@ -131,13 +133,15 @@ class Esp32Program {
       pin_mode: (n, mode, pull) => {
         p.pulls.set(n, pull === 2 ? 1 : 0);
         if (mode === 3 || mode === 7) p.outs.set(n, { drain: mode === 7, value: p.outs.get(n)?.value ?? 0 }); else if (mode !== -1) p.outs.delete(n);
-        p.out.push({ kind: 'mode', t: p.vt, pin: `GPIO${n}`, out: mode === 3 || mode === 7 });
+        p.out.push({ kind: 'mode', t: p.vt, pin: `${p.prefix}${n}`, out: mode === 3 || mode === 7 });
       },
-      pin_set: (n, v) => { const o = p.outs.get(n); if (o) o.value = v; p.out.push({ kind: 'pin', t: p.vt, pin: `GPIO${n}`, value: v }); },
+      pin_set: (n, v) => { const o = p.outs.get(n); if (o) o.value = v; p.out.push({ kind: 'pin', t: p.vt, pin: `${p.prefix}${n}`, value: v }); },
       // (an output reads back the level it drives, as on the board; an open drain's released 1 the line's, #5881)
       pin_get: n => { const o = p.outs.get(n); return o && !(o.drain && o.value) ? o.value : p.level(n); },
       // (a line typed to its console while the program runs, for input(); null: none yet, #5884)
-      console_line: () => { p.take(); return p.repl.length ? p.repl.shift() : null; },
+      console_line: () => { p.take(); return p.repl.length ? p.repl.shift().replace(/\n$/, '') : null; },
+      // (the same with its end, when typed: a Pico 2's sys.stdin, #6644)
+      console_raw: () => { p.take(); return p.repl.length ? p.repl.shift() : null; },
       uart_init: (id, baud, bits, parity, stop, tx, rx) => p.out.push({ kind: 'uart', t: p.vt, id, baud, bits, parity, stop, tx, rx }),
       uart_write: (id, bytes) => p.out.push({ kind: 'tx', t: p.vt, id, bytes: [...bytes] }),
       uart_any: id => { p.take(); return p.rx.get(id)?.length ?? 0; },
@@ -159,7 +163,7 @@ class Esp32Program {
     this.vt = Math.max(this.vt, this.from);
     this.take();
     while (this.repl.length) {
-      const line = this.repl.shift();
+      const line = this.repl.shift().replace(/\n$/, '');
       this.out.push({ kind: 'console', t: this.vt, bytes: bytesOf(`>>> ${line}\n`) });
       try { const r = run(line); if (r !== undefined && r !== null) this.out.push({ kind: 'console', t: this.vt, bytes: bytesOf(`${r}\n`) }); } catch (e) { this.out.push({ kind: 'console', t: this.vt, bytes: bytesOf(`${String(e?.message ?? e).trim()}\n`) }); }
     }
@@ -190,7 +194,7 @@ export async function runEsp32Engine({ sab, load, ready = () => {} }) {
   mp.registerJsModule('_silinx', jsBridge(p.bridge(() => { while (p.vt >= p.target || p.dbg.halted) pause(); p.take(); })));
   ready();
   const first = pause();   // (the first command: the program)
-  try { mp.runPython(esp32Prelude(first.program ?? '', 'worker', first.files, first.chip)); p.ended(); } catch (e) { p.ended(e); }
+  try { mp.runPython(esp32Prelude(first.program ?? '', 'worker', first.files, first.chip, first.port)); p.ended(); } catch (e) { p.ended(e); }
   for (;;) { p.idle(line => mp.runPython(line)); pause(); }
 }
 
@@ -221,7 +225,7 @@ export async function esp32JspiEngine({ load }) {
         if (state === 'new') {
           state = 'running';
           use();
-          lib.runPythonSuspending(mp, esp32Prelude(cmd.program ?? '', 'jspi', cmd.files, cmd.chip), wait).then(() => p.ended(), e => p.ended(e)).then(() => { state = 'ended'; idle(); });
+          lib.runPythonSuspending(mp, esp32Prelude(cmd.program ?? '', 'jspi', cmd.files, cmd.chip, cmd.port), wait).then(() => p.ended(), e => p.ended(e)).then(() => { state = 'ended'; idle(); });
         } else if (state === 'running') { const r = toEngine; toEngine = null; r(); } else idle();
       });
     },

@@ -1,0 +1,106 @@
+// UI (#6644): the Raspberry Pi Pico 2. New Project's Board Type Raspberry Pi Pico offers it after the Pico and the Pico W
+// (no Python firmware to choose: MicroPython); its summary (its RP2350); Finish: its Board project, its main.py open, its
+// board the Design pane's top row, the console's line; Emulate Node draws it (the Pico's board, its RP2350, its
+// silkscreen), its pads, its LED lit by GP25 as its starter blinks it, its note saying its MicroPython behavioural. In
+// Portuguese. No warnings. (The Pico's examples on it: test/processor-examples-pico2.test.js.)
+import { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import os from 'node:os';
+import path from 'node:path';
+import { setupUi, uiTest } from './harness.js';
+
+// (Silinx's MicroPython build for JSPI from the tests' shared folder, as the ESP32's UI tests)
+process.env.SILINX_MICROPYTHON_JSPI_CACHE ??= path.join(os.tmpdir(), 'silinx-micropython-jspi');
+
+let env;
+before(async () => { env = await setupUi(); });
+after(async () => { await env?.teardown?.(); });
+const E = () => env;
+
+const L = {
+  en: { next: 'Next >', finish: 'Finish', file: 'File', item: 'New Project…', board: 'Evaluation Development Board:', python: 'Python Firmware:',
+    note: 'Raspberry Pi Pico 2 — pico2 · RP2350, MicroPython (behavioural, in WebAssembly)' },
+  pt: { next: 'Seguinte >', finish: 'Concluir', file: 'Ficheiro', item: 'Novo Projeto…', board: 'Placa de Desenvolvimento:', python: 'Firmware Python:',
+    note: 'Raspberry Pi Pico 2 — pico2 · RP2350, MicroPython (comportamental, em WebAssembly)' },
+};
+const warnings = async page => (await page.consoleText()).split('\n').filter(l => /WARNING|ERROR/.test(l));
+// the labels shown on the settings page
+const shownLabels = page => page.eval(() => [...document.querySelectorAll('.dlg-overlay .form-grid')].slice(1).flatMap(g => [...g.querySelectorAll(':scope > label')]).filter(l => l.style.display !== 'none').map(l => l.textContent));
+
+// New Project of the Pico 2 (Board, Raspberry Pi Pico), `example` its Start from (or empty), in the language `l`
+async function newPico2(page, name, l, example = 'empty') {
+  await page.menu(l.file, l.item);
+  await page.waitFor(() => !!document.querySelector('.dlg-overlay .kind-cards'), [], { what: 'New Project' });
+  await page.fill('.dlg-overlay .board-type', 'rp2040');
+  await page.dialogButton(l.next);
+  await page.waitFor(() => ['Create New Project', 'Criar Novo Projeto'].includes(document.querySelector('.dlg-overlay .wiz-main h3')?.textContent), [], { what: 'Create New Project' });
+  await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
+  if (example !== 'empty') await page.fill('.dlg-overlay .wiz-main select', example);
+  await page.waitFor((b) => !![...document.querySelectorAll('.dlg-overlay .form-grid > label')].find(x => x.textContent === b), [l.board], { what: 'the board\'s field' });
+  assert.deepEqual(await page.eval((b) => [...[...document.querySelectorAll('.dlg-overlay .form-grid > label')].find(x => x.textContent === b).nextElementSibling.options].filter(o => !o.hidden).map(o => [o.value, o.textContent]), l.board),
+    [['pico', 'Raspberry Pi Pico'], ['pico-w', 'Raspberry Pi Pico W'], ['pico2', 'Raspberry Pi Pico 2']]);
+  const index = await page.eval((b) => [...document.querySelectorAll('.dlg-overlay .wiz-main select')].indexOf([...document.querySelectorAll('.dlg-overlay .form-grid > label')].find(x => x.textContent === b).nextElementSibling), l.board);
+  await page.fill('.dlg-overlay .wiz-main select', 'pico2', { index });
+}
+
+uiTest('#6644 New Project: the Raspberry Pi Pico 2 among the Picos; its summary; its Board project opened, its main.py, its board the top row; Portuguese', E, async (page) => {
+  for (const [l, name] of [[L.en, 'PicoTwo'], [L.pt, 'PicoDois']]) {
+    if (l === L.pt) await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+    try {
+      await newPico2(page, name, l);
+      // (no Python firmware to choose: MicroPython's alone)
+      assert.deepEqual(await shownLabels(page), [l.board]);
+      await page.dialogButton(l.next);
+      await page.waitFor(() => !!document.querySelector('.dlg-overlay pre'), [], { what: 'the summary' });
+      const summary = await page.eval(() => document.querySelector('.dlg-overlay pre').textContent);
+      if (l === L.en) {
+        assert.equal(summary, 'Project Navigator will create a new project with the following specifications.\n\n'
+          + `Project:\n  Project Name: ${name}\n  Start with:   Single device\n\nBoard:\n  Board:        Raspberry Pi Pico 2\n  Processor:    RP2350\n\nFirmware:\n  Starter:      pico2/main.py`);
+      } else assert.match(summary, /Raspberry Pi Pico 2\n[^\n]*RP2350\n/);
+      await page.dialogButton(l.finish);
+      await page.waitNoDialog();
+      await page.waitFor((n) => window.Silinx.project?.name === n && document.querySelector('#hier .row'), [name], { what: `${name} open` });
+      assert.deepEqual(await page.eval(() => [window.Silinx.project.board, window.Silinx.project.profile]), ['pico2', 'embedded']);
+      await page.waitFor((n) => [...document.querySelectorAll('#hier .row .lbl')].map(e => e.textContent).join() === `${n},pico2,main.py`, [name], { what: 'its rows' });
+      await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /main\.py/.test(t.textContent)), [], { what: 'its main.py open' });
+      const said = l === L.en ? `Board project '${name}' made for the Raspberry Pi Pico 2: its firmware pico2/main.py, which blinks its LED.`
+        : `Projeto Placa '${name}' criado para a Raspberry Pi Pico 2: o seu firmware pico2/main.py, que faz piscar o seu LED.`;
+      assert.ok((await page.consoleText()).includes(said), await page.consoleText());
+    } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
+  }
+  assert.deepEqual(await warnings(page), []);
+}, { timeout: 240000 });
+
+uiTest('#6644 Emulate Node draws the Pico 2: its pads, its LED lit by GP25 (its starter blinking it), its note (MicroPython behavioural); Portuguese', E, async (page) => {
+  await newPico2(page, 'PicoEmu2', L.en);
+  await page.dialogButton(L.en.next);
+  await page.waitFor(() => !!document.querySelector('.dlg-overlay pre'), [], { what: 'the summary' });
+  await page.dialogButton(L.en.finish);
+  await page.waitNoDialog();
+  await page.waitFor(() => window.Silinx.project?.name === 'PicoEmu2' && window.Silinx.project.board === 'pico2', [], { what: 'PicoEmu2 open, on the Pico 2' });
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].map(e => e.textContent).join() === 'PicoEmu2,pico2,main.py', [], { what: 'its rows' });
+  await page.treeRow('#hier', 'pico2');
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(l => l.textContent.trim() === 'Emulate Node'), [], { what: 'its processes' });
+  await page.eval(() => [...document.querySelectorAll('#procs .row')].find(x => x.querySelector('.lbl')?.textContent.trim() === 'Emulate Node').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
+  const EMU = '.doc:not([hidden]) .sys-emu';
+  await page.waitFor((e) => !!document.querySelector(`${e} [data-node=pico2] .emu-pcb`), [EMU], { what: 'the board', timeout: 120000 });
+  const drawn = await page.eval((e) => { const b = document.querySelector(`${e} [data-node=pico2]`); return [b.querySelectorAll('.sys-pin').length, !!b.querySelector('.sys-pico-led'), b.querySelector('.emu-board-note').textContent, />RP2350</.test(b.innerHTML), />Raspberry Pi Pico 2</.test(b.innerHTML)]; }, EMU);
+  assert.deepEqual(drawn, [26, true, L.en.note, true, true]);
+  if (await page.eval((e) => document.querySelector(`${e} .sysemu-run`)?.textContent !== '⏸ Pause', EMU)) await page.click(`${EMU} .sysemu-run`);
+  // (its LED, GP25, toggled every half second by its starter: lit, drawn lit)
+  const doc = await page.eval(() => window.Silinx.active.id);
+  await page.waitFor((d) => window.SilinxApp.findDoc(d)?.emulator?.state()?.boards?.pico2?.led > 0.9, [doc], { what: 'the LED lit', timeout: 60000 });
+  await page.waitFor((e) => getComputedStyle(document.querySelector(`${e} [data-node=pico2] .sys-pico-led`)).boxShadow !== 'none', [EMU], { what: 'the LED drawn lit', timeout: 30000 });
+  const s = await page.eval((d) => window.SilinxApp.findDoc(d).emulator.state(), doc);
+  assert.deepEqual([Object.keys(s.boards.pico2), s.warnings, s.errors], [['pins', 'led'], [], []]);
+  await page.click(`${EMU} .sysemu-run`);
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    await page.waitFor((e) => document.querySelector(`${e} [data-node=pico2] .sys-pico-led`)?.title === 'LED (pino GP25)', [EMU], { what: 'Portuguese' });
+    assert.equal(await page.eval((e) => document.querySelector(`${e} [data-node=pico2] .emu-board-note`).textContent, EMU), L.pt.note);
+  } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
+  const lines = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()));
+  assert.deepEqual(lines.filter((l) => /^(ERROR|WARNING)/.test(l)), []);
+  assert.ok(lines.some((l) => /^Emulate (Node|Bench): Pico 2 pico2: MicroPython (on this thread \(JSPI\)|in a Worker \(Atomics\))\.$/.test(l)), lines.join('\n'));
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
+}, { timeout: 300000 });

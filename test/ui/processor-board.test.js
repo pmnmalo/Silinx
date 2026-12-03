@@ -59,7 +59,7 @@ uiTest('#5756 New Project: the Board card\'s Board Type; a Raspberry Pi Pico alo
   await page.fill('.dlg-overlay .board-type', 'rp2040');
   await page.dialogButton('Next >');
   assert.deepEqual(await page.eval(() => [...document.querySelector('.dlg-overlay .wiz-main select').options].filter(o => !o.hidden).map(o => o.value)), ['empty', 'blinky-pico', 'traffic-pico', 'stopwatch-pico', 'clock-pico', 'lock-pico', 'uart-pico']);
-  assert.deepEqual(await offered(page), ['pico', 'pico-w']);
+  assert.deepEqual(await offered(page), ['pico', 'pico-w', 'pico2']);   // (the Pico 2, #6644)
   assert.deepEqual(await shownLabels(page), ['Evaluation Development Board:', 'Python Firmware:']);
   await page.dialogButton('Next >');
   await page.waitFor(() => !!document.querySelector('.dlg-overlay pre'), [], { what: 'the summary' });   // (after the name's check, #6143)

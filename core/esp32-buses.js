@@ -104,7 +104,7 @@ export class Esp32Buses {
 
   /** What the program did: a PWM, an SPI or I²C bus set up, a step on it. */
   took(e) {
-    const gp = n => `GPIO${n}`;
+    const gp = n => `${this.node.prefix ?? 'GPIO'}${n}`;
     if (e.kind === 'pwm') {
       const P = e.pin, old = this.pwms.get(P);
       // (the old one's edges up to the change, then the new one from its time)

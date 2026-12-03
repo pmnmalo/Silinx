@@ -23,6 +23,12 @@ export const ESP32_CHIPS = {
   // ADCs' GPIO1…GPIO20; SPI(1) (SPI2) and SPI(2) (SPI3), I2C(0) and I2C(1) both on GPIO9 and GPIO8 by default)
   esp32s3: { name: 'ESP32-S3', core: 'Xtensa LX7', gpio: [...range(0, 21), ...range(33, 48)], adc: range(1, 20),
     spi: { 1: [12, 11, 13], 2: [36, 35, 37] }, i2c: { 0: [9, 8], 1: [9, 8] }, uart: { 0: [43, 44], 1: [10, 9], 2: [17, 16] }, freq: 160e6 },
+  // (not an ESP32: the Raspberry Pi Pico 2's RP2350, #6644, whose MicroPython runs on this node too, its machine MicroPython's
+  // rp2 port's (core/esp32-python.js's rp2): v1.29.0's RPI_PICO2, GPIO0…GPIO29; its ADC's GPIO26…GPIO29; SPI(0) and SPI(1),
+  // I2C(0) and I2C(1), UART(0) and UART(1) on the Pico SDK's pico2.h's defaults and MicroPython's (ports/rp2: machine_spi.c,
+  // machine_i2c.h, machine_uart.c); 150 MHz)
+  rp2350: { name: 'RP2350', core: 'Cortex-M33', gpio: range(0, 29), adc: range(26, 29),
+    spi: { 0: [18, 19, 16], 1: [10, 11, 8] }, i2c: { 0: [5, 4], 1: [7, 6] }, uart: { 0: [0, 1], 1: [4, 5] }, freq: 150e6 },
 };
 
 /** A chip by its id (an ESP32 board's `chip`; none: the ESP32's). */

@@ -37,6 +37,7 @@ test('#5756 each processor board\'s project: a System of its one node, its board
     ['explorer-1632', 'board', 'explorer-1632', 'pic', null, ['p.sys.json'], [['pic', 'mcu', 'explorer-1632', null]], 0],
     ['pico', 'board', 'pico', 'pico', 'pico/main.py', ['p.sys.json', 'pico/main.py'], [['pico', 'mcu', 'pico', 'pico/main.py']], 0],
     ['pico-w', 'board', 'pico-w', 'picow', 'picow/main.py', ['p.sys.json', 'picow/main.py'], [['picow', 'mcu', 'pico-w', 'picow/main.py']], 0],
+    ['pico2', 'board', 'pico2', 'pico2', 'pico2/main.py', ['p.sys.json', 'pico2/main.py'], [['pico2', 'mcu', 'pico2', 'pico2/main.py']], 0],
     ['esp32-devkitc', 'board', 'esp32-devkitc', 'esp32', 'esp32/main.py', ['p.sys.json', 'esp32/main.py'], [['esp32', 'mcu', 'esp32-devkitc', 'esp32/main.py']], 0],
     ['esp32-c3-devkitm', 'board', 'esp32-c3-devkitm', 'esp32c3', 'esp32c3/main.py', ['p.sys.json', 'esp32c3/main.py'], [['esp32c3', 'mcu', 'esp32-c3-devkitm', 'esp32c3/main.py']], 0],
     ['esp32-s3-devkitc', 'board', 'esp32-s3-devkitc', 'esp32s3', 'esp32s3/main.py', ['p.sys.json', 'esp32s3/main.py'], [['esp32s3', 'mcu', 'esp32-s3-devkitc', 'esp32s3/main.py']], 0],
@@ -51,7 +52,7 @@ test('#5756 each processor board\'s project: a System of its one node, its board
   // (its nodes, as the Design pane and project_info read them)
   assert.deepEqual(projectNodes(r.project, { files: ['p.sys.json', 'pico/main.py'], texts: { 'p.sys.json': r.writes[0].text } }).nodes.map(n => [n.id, n.kind, n.files]), [['pico', 'mcu', ['pico/main.py']]]);
   // (refused: no such board, an FPGA board, another board's runtime)
-  assert.deepEqual(processorProject(fresh('p'), 'basys2'), { error: 'no processor board \'basys2\' (the processor boards: arduino-uno, arduino-nano, explorer-1632, pico, pico-w, esp32-devkitc, esp32-c3-devkitm, esp32-s3-devkitc)' });
+  assert.deepEqual(processorProject(fresh('p'), 'basys2'), { error: 'no processor board \'basys2\' (the processor boards: arduino-uno, arduino-nano, explorer-1632, pico, pico-w, pico2, esp32-devkitc, esp32-c3-devkitm, esp32-s3-devkitc)' });
   assert.deepEqual(processorProject(fresh('p'), 'arduino-uno', { runtime: 'circuitpython' }), { error: 'the Arduino Uno has no Python firmware to choose' });
   assert.equal(processorProjectText('p', 'pico', 'pico/main.py'), 'Board project \'p\' made for the Raspberry Pi Pico: its firmware pico/main.py, which blinks its LED.');
   assert.equal(processorProjectText('p', 'explorer-1632', null), 'Board project \'p\' made for the Explorer 16/32: no firmware yet: its row\'s Add Source makes its program in pic/ (its main.c, XC16\'s starter), and Implement\'s Build its .hex (the MCP\'s new_source and run_process firmware).');

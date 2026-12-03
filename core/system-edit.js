@@ -399,7 +399,7 @@ export function describeSystem(sys) {
   const lines = [`System ${sys.name}: ${sys.nodes.length} node${sys.nodes.length === 1 ? '' : 's'}, ${sys.links.length} link${sys.links.length === 1 ? '' : 's'}`];
   for (const n of sys.nodes) {
     const what = n.kind === 'fpga' ? `FPGA, module ${n.module ?? '(none)'} on ${n.board ?? '(no board)'}${n.variant ? `-${n.variant}` : ''}`
-      : n.kind === 'mcu' ? `${mcuBoard(n.board)?.name ?? n.board}, ${['rp2040', 'esp32'].includes(mcuBoard(n.board)?.arch) ? `${n.runtime ? `${RUNTIME_NAMES[n.runtime] ?? n.runtime}, ` : ''}program` : 'firmware'} ${n.firmware ?? '(none)'}` : n.kind === 'circuit' ? `${n.bench ? 'the bench, ' : ''}circuit ${n.circuit ?? '(none)'}${n.spiHz ? `, its SPI clock ${n.spiHz} Hz` : ''}` : NODE_KIND_NAMES[n.kind] || n.kind;
+      : n.kind === 'mcu' ? `${mcuBoard(n.board)?.name ?? n.board}, ${['rp2040', 'rp2350', 'esp32'].includes(mcuBoard(n.board)?.arch) ? `${n.runtime ? `${RUNTIME_NAMES[n.runtime] ?? n.runtime}, ` : ''}program` : 'firmware'} ${n.firmware ?? '(none)'}` : n.kind === 'circuit' ? `${n.bench ? 'the bench, ' : ''}circuit ${n.circuit ?? '(none)'}${n.spiHz ? `, its SPI clock ${n.spiHz} Hz` : ''}` : NODE_KIND_NAMES[n.kind] || n.kind;
     // (a CircuitPython node's language its firmware's, said, #5697; a Zynq board's PS, #4686)
     const ps = n.kind === 'fpga' ? [psSummary(n), psMapSummary(n)].filter(Boolean).join('; ') || null : null;
     lines.push(`node ${n.id}: ${what}${n.lang && !n.runtime ? `, in ${LANG_NAMES[n.lang] ?? n.lang}` : ''}${ps ? `; ${ps}` : ''}`);

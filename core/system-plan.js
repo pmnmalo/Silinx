@@ -95,7 +95,7 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
   const b = mcuBoard(n.board);
   const e = { id: n.id, kind: 'mcu', board: n.board || null, build: null, image: null, programmer: null, sources: [] };
   if (!b) return { ...e, state: 'not buildable', reason: `no microcontroller board '${n.board ?? ''}'` };
-  if (n.lang === 'micropython' || b.arch === 'rp2040' || b.arch === 'esp32') {
+  if (n.lang === 'micropython' || ['rp2040', 'rp2350', 'esp32'].includes(b.arch)) {
     const py = files.filter(f => /\.py$/i.test(f) && relInNode(f, n.id) != null).sort();
     // (CircuitPython's, #5697: its program copied as code.py, with its other files, to its CIRCUITPY drive)
     if (n.runtime === 'circuitpython') return { ...e, programmer: 'circuitpy', image: n.firmware || null, sources: py, state: 'nothing to build', reason: py.length ? 'a CircuitPython program runs as it is' : `no .py in its folder ${n.id}/ yet` };

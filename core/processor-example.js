@@ -2,20 +2,20 @@
 // A processor board's example made on another board of its type (#5874), moved out of core/processor-board.js so that New
 // Project loads it on first use (#6477: the start-up's budget). Isomorphic module (browser + Node).
 import { BOARD_TYPES, boardsOfType, isProcessorBoard, examplesFit } from './processor-board.js';
-import { mcuBoard, readSystem, writeSystem, isSystemFile } from './system-doc.js';
+import { mcuBoard, mcuType, readSystem, writeSystem, isSystemFile } from './system-doc.js';
 
 /**
  * A processor board's example (#5874: core/examples.js PROCESSOR_EXAMPLES), its project `pj` (its silinx.json) and its
  * System document (`path`, `text`), made on the board `board` of its type (an Arduino's on the Uno or the Nano, a Pico's
- * on the Pico or the Pico W; New Project's board, the MCP's new_project_from_example's): { project, writes ([{ path,
+ * on the Pico, the Pico W or the Pico 2; New Project's board, the MCP's new_project_from_example's): { project, writes ([{ path,
  * text }]: its System document, its node's board changed; none on its own board) } or { error }. Its node keeps its id
  * and its folder.
  */
 export function exampleOnBoard(pj, { path, text }, board) {
   const from = mcuBoard(pj?.board), to = mcuBoard(board);
   if (!from) return { error: `${pj?.name}: not a processor board's project` };
-  const type = BOARD_TYPES.find(t => t.id === from.arch).label;
-  if (!to || to.arch !== from.arch) return { error: `'${board}' is not a board of its type, ${type} (${boardsOfType(from.arch).map(b => b.id).join(', ')})` };
+  const type = BOARD_TYPES.find(t => t.id === mcuType(from)).label;
+  if (!to || mcuType(to) !== mcuType(from)) return { error: `'${board}' is not a board of its type, ${type} (${boardsOfType(mcuType(from)).map(b => b.id).join(', ')})` };
   if (board === pj.board) return { project: pj, writes: [] };
   // (its bench wired to its board's pins: not on a board without them, #6645)
   if (!examplesFit(pj.board, board)) return { error: `${pj.name} is wired to the ${from.name}'s pins (${from.pins.filter(p => !to.pins.includes(p)).slice(0, 3).join(', ')}… are not the ${to.name}'s): start the ${to.name}'s project empty` };

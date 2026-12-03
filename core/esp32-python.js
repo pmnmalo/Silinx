@@ -443,10 +443,106 @@ export function timeWhileLoops(program) {
 // Worker's blocking call, or JSPI's suspending one (#5658)
 const WAITS = { worker: '_wait = _silinx.pause\n', jspi: 'import silinx_jspi\n_wait = silinx_jspi.wait\n' };
 
-/** The Python run before the program: its chip's description (`chip`, core/esp32-chips.js: an ESP32's when none, #6645), the modules, the node's other files written on its file system (`files`, untimed,
- *  #6098: core/micropython-files.js), and the program itself run traced (`exec`'s frame: a line, a time; a `while` loop's
- *  check a line too: timeWhileLoops); `backend` how it waits ('worker', 'jspi'). */
-export const esp32Prelude = (program, backend = 'worker', files = [], chip = null) => `${chipPython(chip ?? esp32Chip())}${MODULES}${WAITS[backend]}${nodeFilesSetup(files ?? [])}sys.settrace(_trace)
+// a Raspberry Pi Pico 2's machine (#6644): MicroPython's RP2 port's over the same bridge, its pins GP0..GP29 (an int,
+// "GP<n>", "LED" its GP25), Pin.toggle(), ADC's channels 0..3 (GP26..GP29) and 4 (its temperature sensor, read as 27 °C),
+// I2C() its I2C(0) (its GPIOs, buses, their default pins and its 150 MHz its chip's, core/esp32-chips.js rp2350); its console read a character at a time (sys.stdin, select.poll: the RP2 port's USB console, the Pico's examples' uart)
+const RP2 = `def _rp2_id(id):
+    if isinstance(id, str):
+        if id == "LED":
+            return 25
+        if id[:2] == "GP" and id[2:].isdigit():
+            id = int(id[2:])
+        else:
+            raise ValueError("unknown named pin \\"%s\\"" % id)
+    if not 0 <= id <= 29:
+        raise ValueError("invalid pin")
+    return id
+class _Rp2Pin(Pin):
+    ALT = 4
+    def __init__(self, id, mode=-1, pull=-1, value=None):
+        Pin.__init__(self, _rp2_id(id), mode, pull, value)
+    def toggle(self):
+        self.value(1 - self.value())
+    def irq(self, *args, **kw):
+        raise NotImplementedError("Pin.irq: no interrupts in Silinx's behavioural Pico 2")
+class _Rp2ADC:
+    CORE_TEMP = 4
+    def __init__(self, pin, **kw):
+        p = pin.id if isinstance(pin, Pin) else _rp2_id(pin) if isinstance(pin, str) else pin
+        if not isinstance(pin, Pin) and 0 <= p <= 4:
+            p = 26 + p
+        if p not in (26, 27, 28, 29, 30):
+            raise ValueError("Pin doesn't have ADC capabilities")
+        self._pin = p
+    def read_u16(self):
+        if self._pin == 30:
+            return 14020
+        return 65535 if _silinx.adc(self._pin) else 0
+class _Rp2I2C(I2C):
+    def __init__(self, id=0, scl=None, sda=None, freq=400000, **kw):
+        I2C.__init__(self, id, scl, sda, freq)
+class _Rp2Stdin:
+    # (its console a character at a time, as the RP2 port's sys.stdin: a line typed, its end too when typed)
+    def __init__(self):
+        self._b = ""
+    def _fill(self):
+        if not self._b:
+            l = _silinx.console_raw()
+            if l is not None:
+                self._b = l
+        return len(self._b)
+    def read(self, n=-1):
+        while not self._fill():
+            _sleep_us(1000)
+        if n < 0:
+            n = len(self._b)
+        got, self._b = self._b[:n], self._b[n:]
+        return got
+    def readline(self):
+        got = ""
+        while not got.endswith("\\n"):
+            got += self.read(1)
+        return got
+_stdin = _Rp2Stdin()
+_sys = _SilinxModule()
+for _k in dir(sys):
+    if _k[0] != "_":
+        setattr(_sys, _k, getattr(sys, _k))
+_sys.stdin = _stdin
+sys.modules["sys"] = _sys
+class _Rp2Poll:
+    def __init__(self):
+        self._r = []
+    def register(self, obj, mask=1):
+        self._r.append((obj, mask))
+    def unregister(self, obj):
+        self._r = [x for x in self._r if x[0] is not obj]
+    def modify(self, obj, mask):
+        self.unregister(obj)
+        self.register(obj, mask)
+    def poll(self, timeout=-1):
+        end = None if timeout is None or timeout < 0 else _silinx.now_us() + timeout * 1000
+        while True:
+            got = [(o, 1) for o, m in self._r if o is _stdin and m & 1 and o._fill()]
+            if got or (end is not None and _silinx.now_us() >= end):
+                return got
+            _sleep_us(1000)
+    def ipoll(self, timeout=-1, flags=0):
+        return iter(self.poll(timeout))
+_module("select", poll=_Rp2Poll, POLLIN=1, POLLOUT=4, POLLERR=8, POLLHUP=16)
+_m = sys.modules["machine"]
+_m.Pin = _Rp2Pin
+_m.ADC = _Rp2ADC
+_m.I2C = _Rp2I2C
+`;
+// each MicroPython port's machine beyond the ESP32's (MODULES)
+const PORTS = { esp32: '', rp2: RP2 };
+
+/** The Python run before the program: its chip's description (`chip`, core/esp32-chips.js: an ESP32's when none, #6645),
+ *  the modules (`port` their MicroPython port's: esp32, a Pico 2's rp2, #6644), the node's other files written on its file
+ *  system (`files`, untimed, #6098: core/micropython-files.js), and the program itself run traced (`exec`'s frame: a line, a
+ *  time; a `while` loop's check a line too: timeWhileLoops); `backend` how it waits ('worker', 'jspi'). */
+export const esp32Prelude = (program, backend = 'worker', files = [], chip = null, port = 'esp32') => `${chipPython(chip ?? esp32Chip())}${MODULES}${PORTS[port] ?? ''}${WAITS[backend]}${nodeFilesSetup(files ?? [])}sys.settrace(_trace)
 try:
     exec(${JSON.stringify(timeWhileLoops(program))}, {"__name__": "__main__"})
 finally:

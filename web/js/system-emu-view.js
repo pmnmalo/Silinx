@@ -162,7 +162,7 @@ export function mountSystemEmulator(host, opts) {
       // (an Explorer 16/32's buttons, potentiometer and temperature sensor set through the worker, #5484)
       const a = b.arch === 'pic24' ? explorerLayout({ h, emu: b, title: b.id, set: (part, v) => ready?.set(b.id, part, v), holds, clock })
         : b.board.arch === 'esp32' ? esp32Layout({ h, board: b.board, title: b.id })
-          : b.board.arch === 'rp2040' ? picoLayout({ h, board: b.board, title: b.id }) : arduinoLayout({ h, board: b.board, title: b.id });
+          : ['rp2040', 'rp2350'].includes(b.board.arch) ? picoLayout({ h, board: b.board, title: b.id }) : arduinoLayout({ h, board: b.board, title: b.id });
       // (its header pins no wire uses driven from outside, #5885; the Explorer's are its buttons')
       if (!b.header) return [b.id, { el: h('div', { class: 'sys-emu-board', 'data-node': b.id }, a.wrap), paint: a.paint }];
       const pins = headerPins({ wrap: a.wrap, board: b, set: (pin, v) => ready?.set(b.id, pin, v), say });

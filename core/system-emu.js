@@ -73,6 +73,8 @@ const EMU_BOARDS = {
   // (an ESP32 DevKitC's pins, #5495: no LED of its program's)
   'mcu:esp32': (n, { used }) => { const b = mcuBoard(n.board); return { id: n.id, kind: 'mcu', board: b, header: true, inputs: headerInputs(n, b, used), outputs: [...b.pins], led: null }; },
   // (a Pico's pins and its LED on GP25; a Pico W's LED is its wireless chip's, not one of its pins, #5909)
+  // (a Pico 2's pins and its LED on GP25, #6644)
+  'mcu:rp2350': (n, { used }) => { const b = mcuBoard(n.board); return { id: n.id, kind: 'mcu', board: b, header: true, inputs: headerInputs(n, b, used), outputs: [...b.pins], led: 'GP25' }; },
   'mcu:rp2040': (n, { used }) => { const b = mcuBoard(n.board); return { id: n.id, kind: 'mcu', board: b, header: true, inputs: headerInputs(n, b, used), outputs: [...b.pins], led: b.id === 'pico' ? 'GP25' : null }; },
   fpga(n, { inputs, driven }) {
     if (!n.board || !inputs.netlists[n.id]) return null;

@@ -56,7 +56,7 @@ const sys = (nodes, links = []) => ({ nodes, links });
 test('#6183 every node kind of the document and every microcontroller architecture has its kind; ids unique', () => {
   const ids = NODE_KIND_LIST.map(k => k.id);
   assert.equal(new Set(ids).size, ids.length);
-  assert.deepEqual(ids, ['fpga', 'mcu:avr', 'mcu:pic24', 'mcu:rp2040', 'mcu:esp32', 'circuit', 'broker', 'terminal', 'design', 'zynq-ps', 'usb-terminal']);
+  assert.deepEqual(ids, ['fpga', 'mcu:avr', 'mcu:pic24', 'mcu:rp2040', 'mcu:esp32', 'mcu:rp2350', 'circuit', 'broker', 'terminal', 'design', 'zynq-ps', 'usb-terminal']);
   for (const kind of NODE_KINDS) assert.ok(NODE_KIND_LIST.some(k => !k.run && k.kind === kind), kind);
   for (const b of MCU_BOARDS) assert.equal(nodeKindOf({ id: 'm', kind: 'mcu', board: b.id }).id, `mcu:${b.arch}`, b.id);
   for (const k of NODE_KIND_LIST) {
@@ -208,7 +208,7 @@ test('#6183 AdapterNode: past its limit its inputs are not kept and its state no
 });
 
 test('#6197 each kind\'s engines loaded by its load, with its nodes: those of no kind skipped (their build says why), no engine to load for the others', async () => {
-  assert.deepEqual(NODE_KIND_LIST.filter(k => k.load).map(k => k.id), ['fpga', 'mcu:avr', 'mcu:rp2040', 'mcu:esp32']);
+  assert.deepEqual(NODE_KIND_LIST.filter(k => k.load).map(k => k.id), ['fpga', 'mcu:avr', 'mcu:rp2040', 'mcu:esp32', 'mcu:rp2350']);
   // (an Arduino's avr8js; an FPGA node with no PS, a terminal, a node of no kind: nothing)
   await loadKinds(sys([{ id: 'uno', kind: 'mcu', board: 'arduino-uno', interfaces: [] }, { id: 'fpga', kind: 'fpga', interfaces: [] }, { id: 't', kind: 'terminal', interfaces: [] }, { id: 'x', kind: 'robot' }]));
   // (the kinds' loads called in the registry's order, each with its own nodes)

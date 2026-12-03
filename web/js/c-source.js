@@ -22,7 +22,7 @@ export const cpuOf = (p) => (S.project && isCpuSource(p) ? cpuOfSources(S.projec
 export const cpuOfFile = (p) => (S.project ? cpuOfSources(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} })(p) : null);
 // the processors whose C a Simulate run debugs by its lines (an Arduino's sketch: its Build's ELF, #6618), and whose
 // MicroPython (an ESP32's, traced line by line, #6619; a Pico's, its lines hooked, #6649)
-const C_LINES = new Set(['avr']), PY_LINES = new Set(['esp32', 'rp2040']);
+const C_LINES = new Set(['avr']), PY_LINES = new Set(['esp32', 'rp2040', 'rp2350']);
 /** Whether the editor of `p` has a breakpoint gutter (#6565, #6618, #6619, #6649): a processor's assembly program, an
  *  Arduino's sketch, an ESP32's or a Pico's MicroPython; a VHDL or a Verilog file, its test bench's Simulate's (#6650). */
 export const debuggable = (p) => { const c = cpuOfFile(p); return /\.(vhdl?|v|sv)$/i.test(p) || !!c && (/\.(asm|s)$/i.test(p) || (C_LINES.has(c) && /\.(ino|c|cpp)$/i.test(p)) || (PY_LINES.has(c) && /\.py$/i.test(p))); };

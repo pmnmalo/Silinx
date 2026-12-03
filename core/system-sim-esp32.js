@@ -25,6 +25,9 @@ import { Esp32Buses } from './esp32-buses.js';
 import { engineOf } from './system-contract.js';
 import { esp32Chip } from './esp32-chips.js';
 
+/** The boards whose MicroPython runs behaviourally on this node (core/system-doc.js MCU_BOARDS' arch): an ESP32's, a
+ *  Raspberry Pi Pico 2's RP2350 (#6644: no RP2350 emulator; its `machine` the RP2 port's, its pins GP<n>). */
+export const MICROPYTHON_ARCHS = ['esp32', 'rp2350'];
 const workers = new Map();   // (a node's engine made before its run: { sab, terminate } or { jspi })
 const isNode = typeof process !== 'undefined' && !!process.versions?.node && typeof window === 'undefined' && !globalThis.WorkerGlobalScope;
 
@@ -77,13 +80,18 @@ export async function prepareEsp32(ids, { backend = null } = {}) {
   }));
 }
 
-/** What the console says of an ESP32 node's back end (#5658): the same run on both. */
-export const esp32EngineText = (id, backend) => `ESP32 ${id}: MicroPython ${backend === 'jspi' ? 'on this thread (JSPI)' : 'in a Worker (Atomics)'}`;
+/** What the console says of an ESP32 node's back end (#5658): the same run on both; `b` its back end ('jspi', 'worker'),
+ *  or another board's on this engine { backend, name } (a Pico 2's, #6644). */
+export function esp32EngineText(id, b) {
+  const { backend, name = 'ESP32' } = typeof b === 'string' ? { backend: b } : b ?? {};
+  return `${name} ${id}: MicroPython ${backend === 'jspi' ? 'on this thread (JSPI)' : 'in a Worker (Atomics)'}`;
+}
 
-/** The back ends of a run's ESP32 nodes: { id: 'jspi' | 'worker' }. */
-export const esp32Engines = sim => Object.fromEntries([...sim.nodes].map(([id, a]) => [id, engineOf(a)]).filter(([, a]) => a instanceof Esp32Node).map(([id, a]) => [id, a.backend]));
+/** The back ends of a run's MicroPython nodes: { id: 'jspi' | 'worker' } (an ESP32's), { id: { backend, name } } (another
+ *  board's, its name the board's less "Raspberry Pi ": Pico 2, #6644). */
+export const esp32Engines = sim => Object.fromEntries([...sim.nodes].map(([id, a]) => [id, engineOf(a)]).filter(([, a]) => a instanceof Esp32Node)
+  .map(([id, a]) => [id, !a.board.port ? a.backend : { backend: a.backend, name: a.board.name.replace(/^Raspberry Pi /, '') }]));
 
-const gpOf = name => { const m = /^GPIO(\d+)$/.exec(String(name).toUpperCase()); return m ? Number(m[1]) : null; };
 
 /** What the behavioural ESP32 models and what it does not (the node contract's fidelity notes, #5499). */
 const ESP32_FIDELITY = [
@@ -97,7 +105,7 @@ export class Esp32Node {
    *  files: its folder's other files ([{ name (in the folder), data }]), on its file system before the program (#6098). */
   constructor({ id, board = 'esp32-devkitc', program, files = [] }) {
     const b = mcuBoard(board);
-    if (b?.arch !== 'esp32') throw new Error(`no ESP32 board '${board}'`);
+    if (!MICROPYTHON_ARCHS.includes(b?.arch)) throw new Error(`no ESP32 board '${board}'`);
     const w = workers.get(id);
     if (!w) throw new Error(`${id}: its MicroPython not started (prepareEsp32 first)`);
     workers.delete(id);
@@ -107,7 +115,9 @@ export class Esp32Node {
     this.link = w.jspi ?? hostLink(w.sab);
     this.board = b;
     this.chip = esp32Chip(b.chip);   // (its chip's MicroPython: its GPIOs, buses and their default pins, #6645)
-    this.fidelity = ESP32_FIDELITY;   // (the node contract's notes, #5499)
+    this.fidelity = ESP32_FIDELITY;   // (the node contract's notes, #5499; a Pico 2's its own: core/system-sim-rp2350.js)
+    this.prefix = b.pinPrefix ?? 'GPIO';   // (its pins' names, the engine's too: GPIO<n>, a Pico 2's GP<n>, #6644)
+    this.port = b.port ?? 'esp32';         // (its MicroPython port's machine: esp32, a Pico 2's rp2)
     this.pins = b.pins;
     this.inputs = [...this.pins];
     this.outputs = [...this.pins];
@@ -168,7 +178,8 @@ export class Esp32Node {
 
   /** A line typed to its REPL (run once the program ended). */
   send(bytes) {
-    for (const line of new TextDecoder().decode(Uint8Array.from(bytes)).split(/\r?\n/).filter(Boolean)) this.pending.push({ repl: line, t: this.now });
+    // (each line with whether its end was typed: a Pico 2's sys.stdin reads it a character at a time, #6644)
+    for (const m of new TextDecoder().decode(Uint8Array.from(bytes)).matchAll(/([^\r\n]+)(\r?\n)?/g)) this.pending.push({ repl: m[1], ...(m[2] ? { eol: true } : {}), t: this.now });
   }
 
   at(t, fn) {
@@ -183,7 +194,7 @@ export class Esp32Node {
   // a UART the program set up: its pins (its defaults when none), its frame, its receiver
   uartInit(e) {
     // (its pins, or its chip's defaults in MicroPython's port: UART(n) with no tx nor rx)
-    const d = this.chip.uart[e.id] ?? [], tx = `GPIO${e.tx >= 0 ? e.tx : d[0]}`, rx = `GPIO${e.rx >= 0 ? e.rx : d[1]}`;
+    const d = this.chip.uart[e.id] ?? [], tx = `${this.prefix}${e.tx >= 0 ? e.tx : d[0]}`, rx = `${this.prefix}${e.rx >= 0 ? e.rx : d[1]}`;
     const frame = `${e.bits}${e.parity < 0 ? 'N' : e.parity ? 'O' : 'E'}${e.stop}`;
     const u = { id: e.id, tx, rx, baud: e.baud, frame, level: 1, bits: [], end: 0, decoder: new UartLinkDecoder({ baud: e.baud, frame }) };
     u.decoder.feed([e.t, this.inVals.get(rx) ?? 1]);
@@ -234,7 +245,7 @@ export class Esp32Node {
     this.pending.push(...this.buses.due(t));
     const inputs = this.pending.splice(0);
     for (const u of this.uarts.values()) { u.decoder.flush(t); for (const r of u.decoder.take()) { if (r.error) this.log.push({ kind: 'warning', time: r.t, text: `UART(${u.id}) RX: a ${r.error} error at ${u.baud} baud` }); else inputs.push({ uart: u.id, t: r.t + (1 + Number(u.frame[0]) + (u.frame[1] === 'N' ? 0 : 1)) * 1e12 / u.baud, byte: r.byte }); } }
-    const cmd = { inputs, from: this.now, ...(this.started ? {} : { program: this.program, name: this.name, files: this.files, breaks: this.breaks, chip: this.chip }), ...(this.debugIn ? { debug: this.debugIn } : {}) };
+    const cmd = { inputs, from: this.now, ...(this.started ? {} : { program: this.program, name: this.name, files: this.files, breaks: this.breaks, chip: this.chip, prefix: this.prefix, port: this.port }), ...(this.debugIn ? { debug: this.debugIn } : {}) };
     this.debugIn = null;
     this.started = true;
     return cmd;

@@ -21,7 +21,7 @@ const ARCH_ALLOWED = new Map([
   ['web/js/system-implement-tree.js', 1], ['core/avr-compile.js', 1],
   ['core/drawing-code.js', 2], ['core/node-main-sync.js', 1], ['core/processor-board.js', 4],
 ['core/system-check.js', 1], ['core/system-controls.js', 1], ['core/system-emu.js', 2],
-  ['core/system-plan.js', 2], ['core/system-sim-esp32.js', 1],
+  ['core/system-plan.js', 2],
   ['core/system-sim-pic24.js', 1], ['core/system-sim-rp2040.js', 1], ['core/xc16-compile.js', 1],
 ]);
 // the conditions on a node's kind of today
@@ -91,7 +91,7 @@ function ratchet(find, allowed, what) {
 }
 
 test('#6051 the scan finds the conditions it is for, and not their ids elsewhere', () => {
-  assert.deepEqual([ARCHS, NODE_KINDS], [['avr', 'pic24', 'rp2040', 'esp32'], ['fpga', 'mcu', 'terminal', 'circuit', 'design', 'broker']]);
+  assert.deepEqual([ARCHS, NODE_KINDS], [['avr', 'pic24', 'rp2040', 'rp2350', 'esp32'], ['fpga', 'mcu', 'terminal', 'circuit', 'design', 'broker']]);
   for (const line of ["if (b?.arch === 'avr') x();", "const pic = 'pic24' === board.arch;", "if (['rp2040', 'esp32'].includes(b.arch)) {}", 'x = arch !== `esp32`;']) {
     assert.deepEqual(archConditions(line), [1], line);
   }
