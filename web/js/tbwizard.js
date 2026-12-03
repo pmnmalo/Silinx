@@ -17,6 +17,7 @@ import { mountVectorsPage } from './tbwizard-vectors.js';
 import { NAME_RE } from '/core/ident.js';
 import { designOnly } from './design-only.js';
 import { designState } from './state-design.js';
+import { deviceSub } from '/core/import-source.js';
 
 
 export const designSources = () => designState.sources.filter(s => s.role === 'design' && (s.lang === 'vhdl' || s.lang === 'verilog'));
@@ -67,7 +68,7 @@ export async function testBenchWizard({ module, name = null, location = null, la
   const tbName = h('input', { type: 'text', value: name || `tb_${uut.name}` });
   // (the four choices, #6801: the project's Preferred Language by default; lang.value the HDL it writes)
   const langSel = languageSelect(choice ?? langPick ?? ''), lang = { get value() { return hdlOfChoice(langSel.value); } };
-  const loc = h('input', { type: 'text', value: location || 'sim' });
+  const loc = h('input', { type: 'text', value: location || deviceSub(S.project, 'sim') });   // (a single device's folder, #7013)
   modSel.addEventListener('change', () => {
     const was = `tb_${uut.name}`;
     uut = mods.find(m => m.name === modSel.value);

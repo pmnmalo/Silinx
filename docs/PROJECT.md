@@ -24,6 +24,15 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
 ```
 
 * `role: design` files go to synthesis; `role: sim` files are only used for simulation.
+* **A device's folder** (#7013, roadmap #6906's phase 3): each device's files live in its own folder, named by the
+  device's name on the bench (its board's id by default: `basys2`, a second Basys2 `basys2_2`; a chip's part), with the
+  same sub-folders as at a project's root before: `basys2/src/top.vhd`, `basys2/sim/tb_top.vhd`,
+  `basys2/constraints/top.ucf`. A project's device folder is read from its constraints' path (else from its list's,
+  every file in one of its sub-folders: `core/import-source.js`); New Source, the wizards, Import Source and Verify's
+  counterexample test bench put their new files in it, the interface and the MCP's tools alike. A project of before,
+  its files at its root, is built as before; `core/device-folder.js` plans its move into its device's folder (its list,
+  its constraints and its drawings' links following, its bench's part named by the folder). A circuit (no device)
+  keeps its files at its root.
 * `synthTool`: `'silinx'` (the Silinx toolchain: Yosys, nextpnr's place & route, Silinx's bitstream),
   `'xst'` (Xilinx ISE 14.7) or `'vivado'` (AMD Vivado, the 7-series devices of the local server: the Artix-7's and the
   Zynq-7000's XC7Z010 / XC7Z020's default, #4680, the Spartan-7's, Kintex-7's and the other Zynq-7000 parts' only one, #3895); without it, the mode of Toolchain Settings.

@@ -9,6 +9,7 @@ import { toolError, readProject, STR, PROJECT, projectText } from './mcp-util.js
 import { FILE_RE } from '../core/ident.js';
 
 import { SOURCE_LANGUAGE_VALUES, asSourceChoice, hdlOf, sourceLanguageIn } from '../core/preferred-language.js';
+import { deviceSub } from '../core/import-source.js';
 const mhzText = x => `${(+x).toFixed(3).replace(/\.?0+$/, '')} MHz`;
 
 // the device's part record and its count of a resource (null: not in the database)
@@ -29,7 +30,7 @@ async function boardMHz(pj) {
 }
 
 // the module's file: a new one (its name and location; not there, its module not taken) or a wizard's module (edit)
-async function target(name, { edit, file, location, lang, kind, wizardName }) {
+async function target(name, { edit, file, location, lang, kind, wizardName, pj = null }) {
   const { readWizardSpec } = await import('../core/clocking.js');
   const tree = await P.fileTree(name);
   if (edit) {
@@ -38,7 +39,7 @@ async function target(name, { edit, file, location, lang, kind, wizardName }) {
     if (!old || old.wizard !== kind) throw toolError(`${edit} was not made by the ${wizardName}`);
     return { path: edit, old };
   }
-  const loc = String(location ?? 'src').trim().replace(/\/+$/, '');
+  const loc = String(location ?? deviceSub(pj, 'src')).trim().replace(/\/+$/, '');
   if (!/^[A-Za-z0-9_/-]+$/.test(loc) || loc.split('/').some(s => !s || s.startsWith('.')) || /^build(\/|$)/i.test(loc)) throw toolError('Invalid location.');
   const path = `${loc}/${file}${lang === 'verilog' ? '.v' : '.vhd'}`;
   if (tree.includes(path)) throw toolError(`${path} already exists: choose another name (or edit it).`);
@@ -86,7 +87,7 @@ export const WIZARD_TOOLS = [
       if (!clock) throw toolError('The Clocking Wizard makes a DCM for the Spartan-3E and a PLL for the Spartan-6: choose one of them as the target device (set_design_properties).');
       const pll = clock.manager === 'pll';
       const choice = asSourceChoice(pj, language ?? ''), lang0 = hdlOf(sourceLanguageIn(pj, choice));   // (the four choices, #6801)
-      const t = await target(name, { edit, file: modName || 'clkgen', location, lang: lang0, kind: 'clock', wizardName: 'Clocking Wizard' });
+      const t = await target(name, { edit, file: modName || 'clkgen', location, pj, lang: lang0, kind: 'clock', wizardName: 'Clocking Wizard' });
       if (t.old && t.old.family !== family) throw toolError(`${edit} was made for another family of devices than the project's: make a new one.`);
       if (edit && (modName !== undefined || language !== undefined || location !== undefined)) throw toolError('edit: the module\'s name, language and location stay its own');
       if (await deviceCount(pj, clock.resource) === 0) throw toolError(pll ? 'This device has no PLL.' : 'This device has no DCM.');
@@ -131,7 +132,7 @@ export const WIZARD_TOOLS = [
       const { xadcModule, XADC_CHANNELS } = await import('../core/xadc-wizard.js');
       if (!/^(artix7|kintex7|spartan7|zynq)/.test(pj.device?.family || '')) throw toolError('The XADC Wizard makes a module for the XADC of the 7-series devices (Artix-7, Spartan-7, Kintex-7, Zynq-7000): choose one as the target device (set_design_properties).');
       const choice = asSourceChoice(pj, language ?? ''), lang0 = hdlOf(sourceLanguageIn(pj, choice));   // (the four choices, #6801)
-      const t = await target(name, { edit, file: modName || 'xadc_read', location, lang: lang0, kind: 'xadc', wizardName: 'XADC Wizard' });
+      const t = await target(name, { edit, file: modName || 'xadc_read', location, pj, lang: lang0, kind: 'xadc', wizardName: 'XADC Wizard' });
       if (edit && (modName !== undefined || language !== undefined || location !== undefined)) throw toolError('edit: the module\'s name, language and location stay its own');
       const base = t.old || { wizard: 'xadc', version: 1, name: modName || 'xadc_read', lang: lang0, family: pj.device.family, dclkMHz: await boardMHz(pj), dclk: 'clk', reset: 'rst', eos: 'eos', channels: [{ id: 'temp', port: 'temp' }] };
       if (channels && channels.some((c) => !XADC_CHANNELS.some((x) => x.id === c.id))) throw toolError(`channels: each id one of ${XADC_CHANNELS.map((x) => x.id).join(', ')}`);
@@ -171,7 +172,7 @@ export const WIZARD_TOOLS = [
       const family = pj.device?.family;
       if (!MEMORY_FAMILIES.includes(family)) throw toolError('The Block Memory wizard makes block RAMs of the Spartan-3E and the Spartan-6: choose one of them as the target device (set_design_properties).');
       const choice = asSourceChoice(pj, language ?? ''), lang0 = hdlOf(sourceLanguageIn(pj, choice));   // (the four choices, #6801)
-      const t = await target(name, { edit, file: modName || 'bram', location, lang: lang0, kind: 'memory', wizardName: 'Block Memory wizard' });
+      const t = await target(name, { edit, file: modName || 'bram', location, pj, lang: lang0, kind: 'memory', wizardName: 'Block Memory wizard' });
       if (t.old && t.old.family !== family) throw toolError(`${edit} was made for another family of devices than the project's: make a new one.`);
       if (edit && (modName !== undefined || language !== undefined || location !== undefined)) throw toolError('edit: the module\'s name, language and location stay its own');
       const have = await deviceCount(pj, familyProfile(family).blockRam.resource);
@@ -251,7 +252,7 @@ export const WIZARD_TOOLS = [
         if (pin) Object.defineProperty(asg, net, { value, enumerable: true, writable: true, configurable: true }); else delete asg[net];
       }
       try { applyAttributes(pj.device, asg, attributes); } catch (e) { throw toolError(e.message); }
-      const loc = String(location ?? 'constraints').trim().replace(/\/+$/, '');
+      const loc = String(location ?? deviceSub(pj, 'constraints')).trim().replace(/\/+$/, '');
       const base = String(file ?? top).trim().replace(new RegExp(`\\${ext}$`, 'i'), '');
       if (!FILE_RE.test(base)) throw toolError('Enter a valid file name (letters, digits, _ and -).');
       if (!/^[A-Za-z0-9_/-]+$/.test(loc) || loc.split('/').some(x => !x || x.startsWith('.')) || /^build(\/|$)/i.test(loc)) throw toolError('Invalid location.');

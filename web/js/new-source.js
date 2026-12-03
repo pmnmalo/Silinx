@@ -21,6 +21,7 @@ import { newSourcePlace } from './design-system.js';
 import { psOfBoard, boardPsRefusal, withBoardPs, PS_IMPORTS } from '/core/zynq-ps.js';
 import { sourceTypesOf, noSourcesText, sourceExtOf, importsOf, importAcceptOf } from '/core/source-types.js';
 import { languageName, sourceLanguageIn } from '/core/preferred-language.js';
+import { deviceSub } from '/core/import-source.js';
 export { cTemplate, cppTemplate } from './c-templates.js';
 
 const SOURCE_TYPES = [
@@ -99,7 +100,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   const extOf = t => sourceExtOf(device, KIND_OF[t.id], t.ext) ?? (L() === 'verilog' ? '.v' : '.vhd');
   const guard = replaceGuard('Add Source');
   const fname = h('input', { type: 'text', placeholder: 'file name', value: name });
-  const dirOf = t => placeOf(t)?.location ?? t?.dir ?? '';
+  const dirOf = t => placeOf(t)?.location ?? (t?.dir ? deviceSub(S.project, t.dir) : '');   // (a single device's folder, #7013)
   const loc = h('input', { type: 'text', value: location ?? dirOf(st) });
   const list = h('div', { class: 'src-types' });
   let refresh = () => {};   // the wizard's steps and buttons for the type now (bound by the wizard)

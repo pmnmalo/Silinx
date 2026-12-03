@@ -10,7 +10,7 @@ import { appLog, commandError, commandInfo } from './console.js';   // (the appl
 import { THIRD_PARTY } from '/core/third-party.js';
 import { systemsOn } from '/core/build-channel.js';
 import { drawnHdlPath, isView } from '/core/view-hdl.js';
-import { assignImported, importSourceFile, importSourcePath } from '/core/import-source.js';
+import { assignImported, importSourceFile, importSourcePath, deviceDir } from '/core/import-source.js';
 import { importAcceptOf, importRefusal } from '/core/source-types.js';
 import { reservedNameDiags } from './processes.js';
 import { countEvent, siteCounts } from './analytics.js';
@@ -484,9 +484,9 @@ export async function importSources(files, { role: first = 'design', title = 'Ad
   for (const f of files) {
     // through the import gate (#2830): a file it refuses is not added, said in the console; a drawing named with a
     // reserved word refused (#679) (core/import-source.js)
-    const why = ps ? Z.psImportRefusal(f.name) : !refusedHere(importSourcePath(f.name, role.value, at?.node)) && importRefusal(device, f.name, part);   // (an HDL file in a design project: refusedHere's, below)
+    const why = ps ? Z.psImportRefusal(f.name) : !refusedHere(importSourcePath(f.name, role.value, at?.node, { device: deviceDir(S.project) })) && importRefusal(device, f.name, part);   // (an HDL file in a design project: refusedHere's, below)
     if (why) { commandError(title, why); continue; }
-    const c = importSourceFile(f.name, new Uint8Array(await f.arrayBuffer()), role.value, at?.node, { ps });
+    const c = importSourceFile(f.name, new Uint8Array(await f.arrayBuffer()), role.value, at?.node, { ps, device: deviceDir(S.project) });   // (a device's folder, #7013)
     if (c.refused === 'gate') { appLog(`WARNING: ${c.message}`, 'warn'); continue; }
     if (c.refused) { await commandError(title, c.message); continue; }
     if (refusedHere(c.path)) continue;   // (an HDL file in a design and simulation project, #3780: the console says why)

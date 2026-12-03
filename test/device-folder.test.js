@@ -1,0 +1,103 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// Each device's files in its own folder (#6906's phase 3, #7013, core/device-folder.js): the folder named by the device's
+// name on the bench, by default its board's id (a second copy _2, a chip its part); a single device's project of before
+// moved into it, its list, constraints and drawings' links following, its bench's part named by it; a circuit, a
+// multi-device project and a device already in its folder left as they are. Checked on every example.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { folderBase, deviceFolderName, singleDeviceLayout } from '../core/device-folder.js';
+import { missingBench } from '../core/project-bench.js';
+import { benchDevices } from '../core/bench-shape.js';
+import { VIEW_RE } from '../core/view-hdl.js';
+
+const ROOT = path.join(import.meta.dirname, '..');
+const BENCH = 'bench/bench.circ.json';
+const part = (id, type, label = null) => ({ id, type, x: 0, y: 0, ...(label ? { label } : {}) });
+const bench = (...parts) => JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', parts, wires: [] });
+
+// an example as a project opens it: its paths, its JSON files' texts, its bench made when it has none (#6834)
+function example(name) {
+  const dir = path.join(ROOT, 'examples', name), files = [];
+  const walk = (p, r) => { for (const x of fs.readdirSync(p, { withFileTypes: true })) { const rr = r ? `${r}/${x.name}` : x.name; if (x.isDirectory()) walk(path.join(p, x.name), rr); else files.push(rr); } };
+  walk(dir, '');
+  const pj = JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8'));
+  const texts = Object.fromEntries(files.filter((f) => f.endsWith('.json')).map((f) => [f, fs.readFileSync(path.join(dir, f), 'utf8')]));
+  const mb = missingBench(pj, files);
+  if (mb) { files.push(mb.path); texts[mb.path] = mb.text; }
+  return { pj, files, texts };
+}
+
+test('#7013 a device folder\'s name: its board\'s id as an identifier, a second copy _2, a chip its part', () => {
+  assert.equal(folderBase('basys2'), 'basys2');
+  assert.equal(folderBase('arduino-uno'), 'arduino_uno');
+  assert.equal(folderBase('nexys2-1200'), 'nexys2_1200');
+  assert.equal(folderBase('7seg'), 'device_7seg');
+  assert.equal(folderBase(''), 'device');
+  assert.equal(folderBase(null), 'device');
+  assert.equal(deviceFolderName({ type: 'fpga-basys2', board: 'basys2' }), 'basys2');
+  assert.equal(deviceFolderName({ type: 'fpga-basys2', board: 'basys2' }, ['Basys2']), 'basys2_2', 'taken in any case');
+  assert.equal(deviceFolderName({ type: 'fpga-basys2', board: 'basys2' }, ['basys2', 'basys2_2']), 'basys2_3');
+  assert.equal(deviceFolderName({ type: 'chip:xc3s250e-cp132', board: null }), 'xc3s250e');
+  assert.equal(deviceFolderName({ type: 'chip:nothing-zz9', board: null }), 'device', 'a chip the database has not');
+  assert.equal(deviceFolderName(null), 'device');
+});
+
+test('#7013 every example: a single FPGA device\'s files moved into basys2/, its links following; the others as they are', () => {
+  const moved = [], kept = [];
+  for (const name of fs.readdirSync(path.join(ROOT, 'examples')).sort()) {
+    const { pj, files, texts } = example(name);
+    const r = singleDeviceLayout(pj, files, texts);
+    if (!r) { kept.push(name); continue; }
+    moved.push(name);
+    assert.equal(r.folder, 'basys2', name);
+    assert.deepEqual(r.moves.map((m) => m.from).sort(), ['constraints', 'sim', 'src'], name);
+    // (its list and its constraints in its folder, as many files as before)
+    assert.equal(r.project.files.length, pj.files.length, name);
+    for (const f of r.project.files) assert.match(f.path, /^basys2\/(src|sim)\//, `${name}: ${f.path}`);
+    assert.equal(r.project.constraints, `basys2/${pj.constraints}`, name);
+    assert.equal(r.project.top, pj.top, name);
+    assert.equal(r.project.board, pj.board, name);
+    // (its bench's one device named by its folder, the rest of the bench as it was)
+    const b = JSON.parse(r.writes[0].text);
+    assert.equal(r.writes[0].path, BENCH, name);
+    assert.deepEqual(benchDevices(b).map((d) => [d.label, d.board]), [['basys2', 'basys2']], name);
+    assert.deepEqual(b.parts.map((p) => p.id), JSON.parse(texts[BENCH]).parts.map((p) => p.id), name);
+    // (each drawing linked to an HDL file: rewritten at its new path, its link the file's new path, a file of the list)
+    const after = new Set(files.map((f) => r.moves.reduce((p, m) => (p.startsWith(`${m.from}/`) ? m.to + p.slice(m.from.length) : p), f)));
+    const linked = files.filter((f) => VIEW_RE.test(f) && JSON.parse(texts[f]).generatedFile);
+    assert.equal(r.writes.length, 1 + linked.length, name);
+    for (const w of r.writes.slice(1)) {
+      assert.ok(after.has(w.path) && w.path.startsWith('basys2/'), `${name}: ${w.path}`);
+      const g = JSON.parse(w.text).generatedFile;
+      assert.ok(after.has(g) && r.project.files.some((f) => f.path === g), `${name}: ${w.path} -> ${g}`);
+    }
+    assert.deepEqual(r.done, [`its device F1 named basys2 (was fpga)`, `its files moved into its folder, basys2/ (constraints, sim, src)`], name);
+  }
+  assert.deepEqual(moved, ['blinky-fpga', 'breadboard-fpga', 'clock-fpga', 'gates-fpga', 'isqrt-fpga', 'lock-fpga', 'micro80-fpga', 'pong-fpga', 'stopwatch-fpga', 'traffic-fpga', 'uart-fpga', 'vga-fpga']);
+  // (a circuit, a processor board's project in its folder already, a single device in fpga/ already, a multi-device one)
+  for (const k of ['blinky-circuit', 'blinky-arduino', 'adc-pmod', 'uart-fpga-esp32', 'regs-zynq']) assert.ok(kept.includes(k), k);
+});
+
+test('#7013 a single device\'s layout: a folder of that name taken, a chip, its PS\'s folder, and what is left as it is', () => {
+  const pj = { name: 'p', board: 'basys2', top: 'top', files: [{ path: 'src/top.vhd', lang: 'vhdl', role: 'design' }], constraints: 'constraints/top.ucf' };
+  const files = ['silinx.json', 'src/top.vhd', 'constraints/top.ucf', BENCH, 'basys2/notes.txt', 'labs/lab1.md'];
+  const r = singleDeviceLayout(pj, files, { [BENCH]: bench(part('F1', 'fpga-basys2', 'fpga')) });
+  assert.equal(r.folder, 'basys2_2', 'a root folder of no file of the project\'s');
+  assert.deepEqual(r.moves, [{ from: 'constraints', to: 'basys2_2/constraints' }, { from: 'src', to: 'basys2_2/src' }], 'its labs, bench and silinx.json stay');
+  assert.deepEqual(pj.files[0].path, 'src/top.vhd', 'the project given not changed');
+  // (a chip's: its part; a Zynq's PS program's folder with it)
+  const c = singleDeviceLayout({ ...pj, board: null, ps: 'ps/main.c' }, ['src/top.vhd', 'constraints/top.ucf', 'ps/main.c', BENCH], { [BENCH]: bench(part('U1', 'chip:xc3s250e-cp132', 'fpga')) });
+  assert.equal(c.folder, 'xc3s250e');
+  assert.equal(c.project.ps, 'xc3s250e/ps/main.c');
+  assert.deepEqual(c.moves.map((m) => m.from), ['constraints', 'ps', 'src']);
+  // (its files in its folder already, named by its part's label: as it is)
+  assert.equal(singleDeviceLayout({ ...pj, files: [{ path: 'fpga/src/top.vhd' }], constraints: 'fpga/top.ucf' }, ['fpga/src/top.vhd', 'fpga/top.ucf', BENCH], { [BENCH]: bench(part('F1', 'fpga-basys2', 'fpga')) }), null);
+  // (a circuit, two devices, an instrument, no bench, a bench that does not read: as it is)
+  assert.equal(singleDeviceLayout(pj, files, { [BENCH]: bench(part('BB1', 'breadboard-half')) }), null);
+  assert.equal(singleDeviceLayout(pj, files, { [BENCH]: bench(part('F1', 'fpga-basys2'), part('M1', 'pico')) }), null);
+  assert.equal(singleDeviceLayout(pj, files, { [BENCH]: bench(part('T1', 'terminal')) }), null);
+  assert.equal(singleDeviceLayout(pj, files, {}), null);
+  assert.equal(singleDeviceLayout(pj, files, { [BENCH]: '{ not json' }), null);
+});

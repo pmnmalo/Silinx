@@ -1,0 +1,50 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// A single device's folder read from its project (#7013, core/import-source.js): where its new sources, test benches,
+// constraints and imported files go: its folder's sub-folders, a project of before's root as before.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { deviceDir, deviceSub, inDevice, importSourcePath, importSourceFile } from '../core/import-source.js';
+
+const moved = { files: [{ path: 'basys2/src/top.vhd' }, { path: 'basys2/sim/tb_top.vhd' }], constraints: 'basys2/constraints/top.ucf' };
+const before = { files: [{ path: 'src/top.vhd' }, { path: 'sim/tb_top.vhd' }], constraints: 'constraints/top.ucf' };
+
+test('#7013 a project\'s device folder: its constraints\' folder, else the one every file of its list is in', () => {
+  assert.equal(deviceDir(moved), 'basys2');
+  assert.equal(deviceDir({ files: [], constraints: 'nexys2_2/constraints/top.ucf' }), 'nexys2_2', 'a new project: its constraints alone');
+  assert.equal(deviceDir({ files: [{ path: 'xc3s250e/ps/main.c' }] }), 'xc3s250e');
+  assert.equal(deviceDir(before), null, 'a project of before');
+  assert.equal(deviceDir({ ...moved, files: [...moved.files, { path: 'lib/x.vhd' }, { path: 'src/other.vhd' }] }), 'basys2', 'its constraints\' folder: a file of the user\'s elsewhere');
+  assert.equal(deviceDir({ files: [{ path: 'lib/src/x.vhd' }], constraints: 'constraints/top.ucf' }), null, 'its constraints at the root');
+  assert.equal(deviceDir({ files: [{ path: 'basys2/src/top.vhd' }, { path: 'src/other.vhd' }] }), null, 'no constraints: a file outside it');
+  assert.equal(deviceDir({ files: [{ path: 'basys2/src/top.vhd' }, { path: 'nexys2/src/x.vhd' }] }), null, 'no constraints: two folders');
+  assert.equal(deviceDir({ files: [{ path: 'basys2/src/top.vhd' }, { path: 'basys2/lib/x.vhd' }] }), null, 'no constraints: a file in no sub-folder of its');
+  assert.equal(deviceDir({ files: [{ path: 'basys2/src/top.vhd' }, { path: 'basys2/sim/tb.vhd' }] }), 'basys2');
+  assert.equal(deviceDir({ files: [{ path: '2x/src/top.vhd' }] }), null, 'not a name');
+  assert.equal(deviceDir({ files: [], constraints: null }), null);
+  assert.equal(deviceDir(null), null);
+});
+
+test('#7013 a new file\'s folder: the device\'s sub-folder, else the root\'s', () => {
+  assert.equal(deviceSub(moved, 'src'), 'basys2/src');
+  assert.equal(deviceSub(moved, 'sim'), 'basys2/sim');
+  assert.equal(deviceSub(moved, 'constraints'), 'basys2/constraints');
+  assert.equal(deviceSub(before, 'src'), 'src');
+  assert.equal(deviceSub(null, 'sim'), 'sim');
+  assert.equal(inDevice(moved, 'sim/tb_x.vhd'), 'basys2/sim/tb_x.vhd');
+  assert.equal(inDevice(moved, 'labs/l1.md'), 'labs/l1.md', 'not a sub-folder of a device');
+  assert.equal(inDevice(moved, 'sim'), 'sim', 'a folder\'s name alone');
+  assert.equal(inDevice(before, 'sim/tb_x.vhd'), 'sim/tb_x.vhd');
+});
+
+test('#7013 an imported file in the device\'s folder: its sources, test benches, constraints and PS program', () => {
+  assert.equal(importSourcePath('a.vhd', 'design', null, { device: 'basys2' }), 'basys2/src/a.vhd');
+  assert.equal(importSourcePath('tb.vhd', 'sim', null, { device: 'basys2' }), 'basys2/sim/tb.vhd');
+  assert.equal(importSourcePath('pins.ucf', 'design', null, { device: 'basys2' }), 'basys2/constraints/pins.ucf');
+  assert.equal(importSourcePath('main.c', 'design', null, { device: 'zybo', ps: true }), 'zybo/ps/main.c');
+  // (a System's node's folder as before, its node given; a project of before at its root)
+  assert.equal(importSourcePath('a.vhd', 'design', 'fpga', { device: 'basys2' }), 'fpga/a.vhd');
+  assert.equal(importSourcePath('a.vhd', 'design'), 'src/a.vhd');
+  const c = importSourceFile('a.vhd', new TextEncoder().encode('entity a is end;'), 'design', null, { device: 'basys2' });
+  assert.equal(c.path, 'basys2/src/a.vhd');
+  assert.equal(c.warning, null);
+});

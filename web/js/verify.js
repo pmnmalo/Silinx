@@ -17,6 +17,7 @@ import { saveAll, setStatus } from './processes.js';
 import { runSimulation } from './viewers.js';
 import { designOnly } from './design-only.js';
 import { designState } from './state-design.js';
+import { inDevice } from '/core/import-source.js';
 
 // the reference proposed for a module: one named after it (<m>_ref, ref_<m>, <m>_reference, <m>_golden), else the last one chosen
 const REF_NAMES = m => [`${m}_ref`, `ref_${m}`, `${m}_reference`, `${m}_golden`].map(n => n.toLowerCase());
@@ -120,7 +121,7 @@ async function verifyInner(mod, { reference = null, depth, timeLimit }) {
   const run = await (await import('./emulator.js')).emulatorYosys(api.standalone);
   const r = reference ? await verifyEquivalence(srcs, { top: mod, reference, depth, timeLimit, run }) : await verifyAssertions(srcs, { top: mod, depth, timeLimit, run });
   const tb = benchName(r.top);
-  const bench = r.status === 'failed' ? await writeBench(tb, `sim/${tb}.${r.lang === 'vhdl' ? 'vhd' : 'v'}`, () => counterexampleBench(r, { name: tb })) : null;
+  const bench = r.status === 'failed' ? await writeBench(tb, inDevice(S.project, `sim/${tb}.${r.lang === 'vhdl' ? 'vhd' : 'v'}`), () => counterexampleBench(r, { name: tb })) : null;
   // (a design project's: the test bench by its name, its HDL file never named, #3891)
   for (const m of (reference ? verifyMessages : assertMessages)(r, { bench: bench && designOnly() ? tb : bench })) log(m.text, m.kind === 'info' ? undefined : m.kind);
   setStatus(id, r.status === 'proved' && !r.warnings.length ? 'ok' : r.status === 'proved' || r.status === 'bounded' || (r.status === 'timeout' && r.checked) ? 'warn' : 'err');
