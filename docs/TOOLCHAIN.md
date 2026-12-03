@@ -231,8 +231,8 @@ The Spartan-7's XC7S50 (#6842, nextpnr-xc7 0.6.0: the Arty S7-50, the Boolean, t
 compared the same way: Silinx's open flow takes 1,185–1,258 LUTs against Vivado's 1,356–1,420, its netlist placed by
 Vivado 1,190–1,245; nextpnr's estimate is 0.75–0.93 times Vivado's timing of the same netlist on the -1 (0.83 and 0.78
 times Vivado's own flow's), slightly above it on the Arty S7's 12 MHz clock (Vivado's placement for 12 MHz), and
-0.64–0.75 times on the Urbana's -2 (0.62 times Vivado's own flow's): nextpnr's chip database has one speed grade's
-delays, the -1's. On stopwatch Vivado advises only on its DSP48E1s' attributes (AVAL-4, REQP-31); RealDigital's XDC does
+0.64–0.75 times on the Urbana's -2 (0.62 times Vivado's own flow's): nextpnr seems to time the -2 with the -1's
+delays (#7111). On stopwatch Vivado advises only on its DSP48E1s' attributes (AVAL-4, REQP-31); RealDigital's XDC does
 not compress the `.bit` (the part's whole, 2.2 MB, both flows').
 
 <!-- xc7-vivado-comparison: begin (scripts/xc7-vivado-compare.mjs --update) -->
