@@ -108,6 +108,9 @@ test('quality page: the designs\' notes (light8080\'s ROM by its rom_style attri
   assert.match(page, /^## Notes on the designs\n\n- light8080: its microcode ROM \(512 × 32 bits\) has the attribute `rom_style` `"distributed"` .* \(#7065\)\. The source causes that difference, not the toolchains\.$/m);
   assert.equal(page.match(/^- light8080: /gm).length, 1);
   assert.doesNotMatch(page, /^- serv: /m);
+  // in the order of the designs; mkPktMerge's: its FIFOs in block RAMs in ISE, in LUT RAM in the Silinx toolchain
+  const both = qualityPage({ generatedAt: '2026-12-03', designs: [{ name: 'light8080' }, { name: 'vtr-mkPktMerge' }] });
+  assert.match(both, /^- light8080: .*\n- vtr-mkPktMerge: XST builds its three 16 × 153 FIFOs in 15 block RAMs, .* Its slices hold what ISE puts in block RAMs\.$/m);
   assert.ok(page.indexOf('## Notes on the designs') < page.indexOf('## How it is measured'));
   assert.doesNotMatch(qualityPage({ generatedAt: '2026-12-03', designs: [{ name: 'serv' }] }), /Notes on the designs/);
 });
