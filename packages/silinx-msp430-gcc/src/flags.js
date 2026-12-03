@@ -20,16 +20,17 @@ const device = (name) => {
 /** The include folders: TI's support files (-I), then the system's, as the driver gives them to cc1. */
 const includes = (d) => ['-nostdinc', '-I', '/sysroot/ti', ...(d.multilib ? ['-imultilib', d.multilib] : []),
   '-isystem', '/sysroot/gcc/include', '-isystem', '/sysroot/gcc/include-fixed', '-isystem', '/sysroot/msp430-elf/include'];
-/** The device's options, as DRIVER_SELF_SPECS adds them (the CPU from its row, devices.csv where -I found it). */
-const target = (name) => [`-mmcu=${name}`, `-mcpu=${device(name).cpu}`, '-mdevices-csv-loc=/sysroot/ti/devices.csv'];
+/** The device's options, as DRIVER_SELF_SPECS adds them (devices.csv where -I found it, the CPU from its row), in the order
+ *  TI's driver gives them (its -###, the oracle's log). */
+const target = (name) => [`-mmcu=${name}`, '-mdevices-csv-loc=/sysroot/ti/devices.csv', `-mcpu=${device(name).cpu}`];
 
 /**
  * A source's compile: [{ tool, args }] (cc1 to its assembly, then as; a .S preprocessed by cc1, then as; a .s assembled).
- * `src` its path in /w, `obj` its object's; device; debug (-g); optimize ('-Os'); extra: more flags for the compiler (-Dname).
+ * `src` its path in /w, `obj` its object's (as TI's driver runs as: --traditional-format, ASM_SPEC's -mP and -mcpu); device; debug (-g); optimize ('-Os'); extra: more flags for the compiler (-Dname).
  */
 export function compileSteps(src, obj, { device: name = 'msp430g2553', debug = true, optimize = '-Os', extra = [] } = {}) {
   const d = device(name), s = obj.replace(/\.o$/, '.s'), base = src.split('/').pop();
-  const as = (input) => ({ tool: 'as', args: ['-I/sysroot/ti', '-mP', `-mcpu=${d.cpu}`, '-o', obj, input] });
+  const as = (input) => ({ tool: 'as', args: ['--traditional-format', '-mP', `-mcpu=${d.cpu}`, '-o', obj, input] });
   if (/\.s$/.test(src)) return [as(src)];
   if (/\.S$/.test(src)) {
     return [{ tool: 'cc1', args: ['-E', '-lang-asm', '-quiet', ...includes(d), ...extra, src, ...target(name), '-fno-directives-only', '-o', s] }, as(s)];
