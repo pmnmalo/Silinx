@@ -299,13 +299,19 @@ const MAKERS = [[/^xc/i, 'XILINX'], [/^(ice40|ice5|lfe|lcmxo|lifcl)/i, 'LATTICE'
 
 // an Intel package named by its body's size, not its balls' count (#6901): F17 a 17 mm FineLine BGA, 256 balls…
 const INTEL_BGA = { f17: 256, f23: 484, f29: 780, f31: 896, u23: 672 };
+// a package's name and its pins' count, at most (#6974): a name is a few letters and digits, the largest packages have
+// some 3000 balls; a part's type is a drawing's text, so anything past them is no package
+const PACKAGE_NAME_MAX = 24, PACKAGE_PINS_MAX = 4096;
 /** A package's form and its pins' count, by its name: { form: 'qfp' | 'bga', count } or null (one not known). A suffix
  *  after the count is not the package's (the iCE40's SWG16TR: its tape and reel, #6901). */
 export function packageForm(pkg) {
-  const k = String(pkg).toLowerCase().replace(/^([a-z]+\d+)[a-z]+$/, '$1'), m = /(\d+)$/.exec(k);
+  const name = String(pkg).toLowerCase();
+  if (name.length > PACKAGE_NAME_MAX) return null;
+  const k = name.replace(/^([a-z]+\d+)[a-z]+$/, '$1'), m = /(?<!\d)(\d+)$/.exec(k);
   if (!m) return null;
   if (INTEL_BGA[k]) return { form: 'bga', count: INTEL_BGA[k] };
   const count = Number(m[1]);
+  if (count < 1 || count > PACKAGE_PINS_MAX) return null;
   if (/^(pq|tq|vq|lq|eq|tg|sg|qn|tqfp|lqfp|qfn)g?\d+$/.test(k) && count % 4 === 0) return { form: 'qfp', count };
   // (the Spartan-7's CPGA, CSGA, FTGB, FGGA; the 7-series' and Zynq's CLG, SBG, FBG, FFG; the Virtex's FF, SF; the
   // GateMate's FBGA; Intel's F484, #6901)
