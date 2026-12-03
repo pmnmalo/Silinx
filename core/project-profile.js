@@ -1,11 +1,9 @@
 // A project's profile (#5440, roadmap #5416's phase 4: every project a System): the node kinds its System allows, each
 // profile containing the one before: Digital Logic ⊂ FPGA ⊂ Embedded / SoC ⊂ System. It replaces the project's kind.
 // Read from silinx.json's `profile` (written for every project since its version 2, #5907), else, a description of before
-// read as it is, its kind (none: FPGA; 'design': Digital Logic; 'system': System). Widening allows more node kinds and
-// converts nothing; narrowing is refused while a node of the project's System would not be allowed. Systems' profiles
-// (Embedded / SoC, System) are off in a release (#5202). One set of rules and messages for the interface, the stores and
-// the MCP server. Isomorphic module (browser + Node).
-import { systemsOn, SYSTEMS_OFF } from './build-channel.js';
+// read as it is, its kind (none: FPGA; 'design': Digital Logic; 'system': System). Since #6906 (no project modes) a
+// profile is only kept, as the bench's shape makes it: no profile change of its own, no node kind refused by one.
+// Isomorphic module (browser + Node).
 
 /** The profiles, narrowest first: id, label (the interface's), the node kinds a System of theirs may have. A design
  *  node: a design and simulation project's drawings (no board); a circuit: a breadboard's (#3897, #5215). */
@@ -20,10 +18,6 @@ const RANK = Object.fromEntries(PROFILES.map((p, i) => [p.id, i]));
 export const profileById = id => PROFILES.find(p => p.id === id) || null;
 /** Whether the profile `id` has a System document of its own (Embedded / SoC, System): its top a System. */
 export const systemProfile = id => RANK[id] >= RANK.embedded;
-/** Whether the profile `id` is offered in this build (a release: Digital Logic and FPGA only, #5202). */
-export const profileOn = id => !!profileById(id) && (!systemProfile(id) || systemsOn());
-/** The profiles offered in this build. */
-export const offeredProfiles = () => PROFILES.filter(p => profileOn(p.id));
 
 /** A project's profile (its silinx.json): its own, else its kind's (#5440: today's projects read as they are). */
 export function profileOf(pj) {
@@ -40,22 +34,5 @@ export function withProfile(pj, id) {
   return out;
 }
 
-/** Why the project `name` cannot take the profile `to`, its System's `nodes` as it would be ({ id, kind }), or null: no
- *  such profile, not in this build, or a node it does not allow (named). */
-export function profileRefusal(name, to, nodes = []) {
-  const p = profileById(to);
-  if (!p) return `no profile '${to}' (the profiles: ${PROFILES.map(x => x.id).join(', ')})`;
-  if (!profileOn(to)) return SYSTEMS_OFF;
-  const out = nodes.filter(n => !p.nodes.includes(n.kind));
-  if (!out.length) return null;
-  const named = out.map(n => `${n.id} (${n.kind})`).join(', ');
-  return `the project '${name}' cannot be ${p.label}: ${out.length > 1 ? 'its nodes' : 'its node'} ${named} ${out.length > 1 ? 'are' : 'is'} not allowed (${p.label} allows ${p.nodes.join(', ')})`;
-}
-
-// (no node kind refused by a profile since #6906's phase 4: nodeKindRefusal, systemRuleProfile gone)
-
-/** What a profile change did, said (the interface's console and the MCP's result, #5440). */
-export const profileChangedText = (name, to) => `${name}: ${profileById(to).label} now: its System may have ${profileById(to).nodes.join(', ')} nodes (nothing converted, nothing deleted).`;
-
-/** Whether going from the profile `from` to `to` narrows it. */
-export const narrows = (from, to) => RANK[to] < RANK[from];
+// (no node kind refused by a profile, no profile change of its own since #6906's phase 4: nodeKindRefusal,
+// systemRuleProfile, profileRefusal, profileChangedText, core/profile-change.js gone)

@@ -8,7 +8,6 @@ import { readWithin } from './paths.js';
 import { orderExamples, exampleModes, exampleName, exampleBoardType } from '../core/examples.js';
 import { nameUnnamed } from '../core/schname.js';
 import { SYSTEM_KIND, DESIGN_KIND, isSystemProject, isDesignOnly, newSystemKind, offeredExamples } from '../core/project-kind.js';
-import { PROFILES, profileOf } from '../core/project-profile.js';
 import { DEFAULT_LANGUAGE, LANGUAGE_IDS, languageOf, parseLanguage, withLanguage } from '../core/preferred-language.js';
 import { MODES, modeOf, newProjectProfile, STARTS, startMode, modeStart } from '../core/project-mode.js';
 import { systemsOn, SYSTEMS_OFF } from '../core/build-channel.js';
@@ -70,8 +69,6 @@ async function hierarchyOf(name, pj, sim) {
   try { return hierarchyRoots(compile(await viewSourcesOf(name, pj, sim)), { sim, top: pj.top || '' }); } catch { return []; }
 }
 
-// each profile in a few words, new_project's (its arguments' size limits, #4752, #5097)
-const PROFILE_SHORT = { logic: 'drawings, no board, no HDL', fpga: 'the default', embedded: 'FPGA and MCU nodes', system: 'and terminals' };
 
 // a project's System (core/project-system.js, #5416's phase 3: implicit for an FPGA or a design project) and its nodes
 // (core/project-nodes.js, #5414): its System document's text read; each node as project_info says it
@@ -187,32 +184,31 @@ export const PROJECT_TOOLS = [
   },
   {
     name: 'new_project', title: 'New empty project',
-    description: 'Make a new empty project in the workspace for a board (list_devices; default: the Basys2-250\'s device, no board); then write_file its sources (a test bench in sim/) and set_top. start circuit (profile logic, Digital Logic): no board, device or constraints; drawings (new_source) simulated with test_bench_wizard and simulate; no implementation, emulation or programming (set_design_properties with a board makes it a board project); start multi: devices linked in a System.',
+    description: 'Make a new empty project in the workspace for a board (list_devices; default: the Basys2-250\'s device, no board); then write_file its sources (a test bench in sim/) and set_top. start circuit: no board, device or constraints; drawings (new_source) simulated with test_bench_wizard and simulate; no implementation, emulation or programming (set_design_properties with a board makes it a board project); start multi: devices linked in a System.',
     inputSchema: { type: 'object', properties: { name: STR('The new project\'s name: a letter, then up to 63 letters, digits, - and _.'), board: STR('The board (list_devices).'), variant: STR('The board\'s variant (default: the board\'s), e.g. 100 or 250 for the Basys2.'), start: { type: 'string', enum: STARTS, description: `Its start: ${MODES.map(m => `${m.start} (${m.short})`).join(', ')}.` },
-      profile: { type: 'string', enum: PROFILES.map(p => p.id), description: `Its profile, finer than its mode: ${PROFILES.map(p => `${p.id} (${p.label}: ${PROFILE_SHORT[p.id]})`).join(', ')}.` },
       language: { type: 'string', enum: [...LANGUAGE_IDS, 'vhdl'], description: 'Its Preferred Language, as New Project\'s: vhdl-93 (the default; vhdl, as before), vhdl-2008 (its VHDL standard, its VHDL sources\' badge) or verilog.' },
       runtime: { type: 'string', enum: ['micropython', 'circuitpython'], description: 'A Pico\'s Python.' } }, required: ['name'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false },
-    async run({ name, board, variant, start, profile: given0, language, runtime }) {
+    async run({ name, board, variant, start, language, runtime }) {
       const mode = startMode(start);   // (what it starts with, #6906: its mode)
       // (a processor board, #5756: a Board project of it alone, core/processor-board.js)
-      if (isProcessorBoard(board) && (mode === undefined || mode === 'board')) return newProcessorProject(name, board, { runtime, variant, language, profile: given0 });
+      if (isProcessorBoard(board) && (mode === undefined || mode === 'board')) return newProcessorProject(name, board, { runtime, variant, language });
       if (runtime !== undefined) throw toolError('runtime: a Raspberry Pi Pico\'s Python firmware: give a processor board (board pico or pico-w)');
-      // (its mode, #5754: its profile, or the finer one given if it is of the mode, core/project-mode.js)
-      let profile = given0;
-      if (mode !== undefined) { const r = newProjectProfile(mode, profile); if (r.error) throw toolError(r.error); profile = r.profile; }
-      // (its profile, #5440; kind and design_only, its deprecated names: server/mcp-aliases.js); as a new project's kind
+      // (its start's profile, #5754, core/project-mode.js: profile, kind and design_only its deprecated names, #6906,
+      // server/mcp-aliases.js); as a new project's kind
+      let profile;
+      if (mode !== undefined) { const r = newProjectProfile(mode); if (r.error) throw toolError(r.error); profile = r.profile; }
       const given = profile === 'logic' ? DESIGN_KIND : profile;
       // (a System project, #4702: no board, its System document, no top document)
       if (newSystemKind(given)) {
         if (!systemsOn()) throw toolError(SYSTEMS_OFF);   // (#5202)
-        if (board || variant || language !== undefined) throw toolError('a System project (profile system or embedded) has no board nor top document: its bench\'s boards are its nodes (edit_circuit add)');
+        if (board || variant || language !== undefined) throw toolError('a multi-device project (start multi) has no board nor top document: its bench\'s boards are its nodes (edit_circuit add)');
         try { await P.createProject({ name, kind: given, madeBy: 'mcp' }); } catch (e) { throw toolError(e.message); }
         // (its bench alone, its System's, #6477)
         return { text: `Empty System project '${name}' made: its System its bench ${BENCH_PATH} (#6477). Place its boards on the bench (edit_circuit add: each a board of the bench), join them with cables (edit_circuit cable), write their modules and firmware (write_file), then set each board's (edit_circuit set: module, firmware, interfaces).${UNTRUSTED}`, data: { project: name, kind: SYSTEM_KIND, mode: 'system', profile: given, board: null, system: BENCH_PATH, bench: BENCH_PATH, trusted: false } };
       }
       const designOnly = (given ?? 'fpga') === DESIGN_KIND;
-      if (designOnly && (board || variant)) throw toolError('a Digital Logic project (profile logic) has no board: give profile logic or a board, not both');
+      if (designOnly && (board || variant)) throw toolError('a Circuit project (start circuit) has no board: give start circuit or a board, not both');
       if (designOnly && language !== undefined) throw toolError('language: a Circuit project shows no HDL (its drawings are its sources)');
       let device;
       if (board || variant) ({ board, device } = await boardDevice(board, variant));
