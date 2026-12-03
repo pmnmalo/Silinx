@@ -153,7 +153,7 @@ function drivenNets(nets, m, { err }) {
 }
 
 // an IC: powered by its VCC (VDD) and GND (VSS); its used gates' inputs floating (a gate unused, its output joined to
-// nothing, is the bench's habit: not warned)
+// nothing, is the bench's habit: not warned; one on a board's pin is driven by its node, #7027)
 function checkIc(p, d, nets, { driven, via, typeOf }, { err, warn }) {
   const netOf = (n) => nets.nets[nets.pinNet.get(`${p.id}.${n}`)];
   const pv = d.pins.find((q) => q.dir === 'vcc'), pg = d.pins.find((q) => q.dir === 'gnd');
@@ -170,7 +170,8 @@ function checkIc(p, d, nets, { driven, via, typeOf }, { err, warn }) {
     if (g.out != null && !used(g.out)) continue;
     for (const n of g.ins) {
       const k = nets.pinNet.get(`${p.id}.${n}`);
-      if (driven[k]) continue;
+      // (a board's pin drives it: its node's, in the System, #7027)
+      if (driven[k] || nets.nets[k].pins.some((q) => q.dir === 'board')) continue;
       const q = pins.find((x) => x.n === n), c = via.get(k);
       const when = !c ? null : typeOf.get(c.part) === 'button' ? `the button ${c.part} is released` : typeOf.get(c.part) === 'keypad-4x4' ? `no key of ${c.part} is pressed`
         : typeOf.get(c.part) === 'rotary-encoder' ? (c.input === 2 ? `the switch of ${c.part} is released` : `the ${'AB'[c.input]} contact of ${c.part} is open`) : `${c.part} is ${c.when ? 'off' : 'on'}`;

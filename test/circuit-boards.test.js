@@ -4,6 +4,8 @@
 // simulated with no warnings), its other pins driving nothing; the library, the part's details, its id.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { PARTS, PART_ORDER, partDef, partPins, partsList, partCorners } from '../core/circuit-parts.js';
 import { BOARD_PARTS, BOARD_ART, PMOD_W, VGA_OVER, RD_PMODS, terasicGpio40, CMOD_A7_PIO } from '../core/circuit-boards.js';
 import { MCU_BOARDS } from '../core/system-doc.js';
@@ -675,4 +677,15 @@ test('#6753 the + VGA boards: their base board\'s drawing, its pins but those th
       assert.ok(!d.pins.some((q) => String(q.loc) === loc), `${id}: ${loc} not its part's`);
     }
   }
+});
+
+test('#7027 regression: an IC\'s input on a board\'s pin is driven (its node\'s, in the System): the Uno\'s shield\'s 74HC595 not warned floating; one on nothing still is', () => {
+  const read = (f) => normalizeCircuit(JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', f), 'utf8')));
+  const said = (m) => checkCircuit(m).map((x) => `${x.severity}: ${x.message}`);
+  const uno = read('examples/blinky-arduino/bench/bench.circ.json');
+  assert.deepEqual(said(uno), []);
+  // (its SER's wire from D11 taken away: SER on nothing, warned as before)
+  const u1 = partPins(uno.parts.find((p) => p.id === 'U1')).find((q) => q.name === 'SER');
+  const off = { ...uno, wires: uno.wires.filter((w) => !w.points.some(([x, y]) => x === u1.x && y === u1.y)) };
+  assert.deepEqual(said(off), ['warning: U1 pin 14 (SER) is floating: a 74LS input reads high']);
 });
