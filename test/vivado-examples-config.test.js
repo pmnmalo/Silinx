@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { VIVADO_WARNINGS } from './vivado-examples-config.mjs';
+import { VIVADO_WARNINGS, VIVADO_TEST_BOARDS, vivadoDrc } from './vivado-examples-config.mjs';
 import { EXAMPLES } from './examples-lib.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -24,4 +24,21 @@ test('every Vivado board lists lock-fpga\'s led[3] driven by constant 0, once (r
     assert.deepEqual(warnings['lock-fpga'], [LOCK_LED3], board);
     for (const name of EXAMPLES) assert.ok(Array.isArray(warnings[name]), `${board}: ${name}'s warnings`);
   }
+});
+
+test('every board the Vivado test builds on has its expected warnings, and the test takes its boards from the list (regression #6985)', () => {
+  assert.deepEqual(VIVADO_TEST_BOARDS, ['basys3', 'nexys-a7', 'cmod-a7', 'arty-s7', 'zybo-z7', 'arty-z7', 'boolean', 'urbana']);
+  for (const b of VIVADO_TEST_BOARDS) assert.ok(VIVADO_WARNINGS[b], `${b}'s warnings`);
+  const src = fs.readFileSync(path.join(ROOT, 'test/vivado/examples.test.js'), 'utf8');
+  assert.match(src, /for \(const b of VIVADO_TEST_BOARDS\./);
+  // (the Cmod A7's 12 MHz as the Arty S7's: vga's pace counter, stopwatch's multipliers with no DPOP-2; its stopwatch's
+  // x2 and x3 merged into x1, as on the Boolean, run on Vivado)
+  assert.deepEqual({ ...VIVADO_WARNINGS['cmod-a7'], 'stopwatch-fpga': [] }, { ...VIVADO_WARNINGS['arty-s7'], 'stopwatch-fpga': [] });
+  assert.deepEqual(VIVADO_WARNINGS['cmod-a7']['stopwatch-fpga'], [
+    'WARNING: [Synth 8-6014] Unused sequential element x2_reg was removed. [/work/src/src/to_decimal.vhd:48]',
+    'WARNING: [Synth 8-6014] Unused sequential element x3_reg was removed. [/work/src/src/to_decimal.vhd:49]']);
+  assert.deepEqual(VIVADO_WARNINGS['arty-s7']['stopwatch-fpga'], []);
+  assert.deepEqual(VIVADO_WARNINGS['cmod-a7']['vga-fpga'], ['WARNING: [Synth 8-6014] Unused sequential element pace_reg was removed. [/work/src/src/vga_sync.vhd:50]']);
+  assert.deepEqual(vivadoDrc('cmod-a7', 'stopwatch-fpga'), [['DPIP-1', 'Warning', 'Input pipelining', 3]]);
+  assert.deepEqual(vivadoDrc('basys3', 'stopwatch-fpga').map((r) => r[0]), ['DPIP-1', 'DPOP-2']);
 });

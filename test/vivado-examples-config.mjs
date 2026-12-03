@@ -4,8 +4,12 @@
 // user's ssh identity, sshArgs and port kept (userSshKeys, #6849).
 // Called before the test points SILINX_CONFIG_DIR at its own configuration.
 import { iseWorkBase } from '../server/toolchain.js';
-import { EXAMPLES } from './examples-lib.mjs';
+import { EXAMPLES, XC7_TARGETS, VIVADO_TARGETS } from './examples-lib.mjs';
 import { userSshKeys } from './ise-examples-config.mjs';
+
+/** The boards test/vivado/examples.test.js builds the examples on: the 7-series' (but the Arty A7's, #6635: Vivado's builds
+ *  of it not measured, #6661) and Vivado's own; each has its warnings in VIVADO_WARNINGS (#6985). */
+export const VIVADO_TEST_BOARDS = [...new Set([...XC7_TARGETS.filter(t => t.board !== 'arty-a7'), ...VIVADO_TARGETS].map(t => t.board))];
 
 /** host: null for the image on this machine (SILINX_ISE_HOST=local), else { user, host }. */
 export function vivadoExamplesConfig({ host, image, env = process.env }) {
@@ -37,9 +41,13 @@ const warnings = {
 // (blinky's debounce counters of 22 bits since #3922, of 2 counting ticks since #4377)
 const removed = (reg, file, line) => `WARNING: [Synth 8-6014] Unused sequential element ${reg}_reg was removed. [/work/src/src/${file}:${line}]`;
 const realdigital = { ...warnings, 'stopwatch-fpga': [removed('x2', 'to_decimal.vhd', 48), removed('x3', 'to_decimal.vhd', 49)] };
+const twelveMhz = { ...warnings, 'vga-fpga': [removed('pace', 'vga_sync.vhd', 50)] };
+// (#6985) the Cmod A7's 12 MHz clock as the Arty S7's: its vga's pace counter unused too; run on Vivado, its XC7A35T
+// merges stopwatch's x2 and x3 into x1 as RealDigital's boards do
+const cmodA7 = { ...twelveMhz, 'stopwatch-fpga': realdigital['stopwatch-fpga'] };
 export const VIVADO_WARNINGS = {
   basys3: warnings, 'nexys-a7': warnings,
-  'arty-s7': { ...warnings, 'vga-fpga': [removed('pace', 'vga_sync.vhd', 50)] },
+  'arty-s7': twelveMhz, 'cmod-a7': cmodA7,
   'zybo-z7': warnings,
   // (#4682: the Arty Z7's 125 MHz and XC7Z020 as the Zybo Z7's: the same; not yet run on a Vivado)
   'arty-z7': warnings,
@@ -55,7 +63,8 @@ const ZPS7 = ['ZPS7-1', 'Warning', 'PS7 block required', 1];
 /** A board's example's DRC findings: VIVADO_DRC's, the board's. */
 export const vivadoDrc = (board, name) => {
   const own = VIVADO_DRC[name] || [];
-  if (board === 'arty-s7') return own.filter(r => r[0] !== 'DPOP-2');
+  // (#6985: the Cmod A7's 12 MHz as the Arty S7's)
+  if (board === 'arty-s7' || board === 'cmod-a7') return own.filter(r => r[0] !== 'DPOP-2');
   // (#6643) on RealDigital's boards Vivado merges stopwatch's x2 and x3 into x1: its multipliers draw no advice
   if (board === 'boolean' || board === 'urbana') return own.filter(r => !/^DP/.test(r[0]));
   if (board === 'zybo-z7' || board === 'arty-z7') return [...own, ZPS7];
