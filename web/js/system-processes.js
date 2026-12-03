@@ -15,7 +15,7 @@ import { openView } from './drawings.js';
 import { RUN_KINDS } from '/core/system-alone.js';
 import { nodeConstraintsProcs } from './system-constraints-ui.js';
 import { nodeModelProcs } from './system-emulate-ui.js';
-import { buildRow, canBuild, programRow, unprogrammed } from './system-implement-tree.js';
+import { buildRow, canBuild, programRow, unprogrammed, planEntry } from './system-implement-tree.js';
 import { psProcesses } from './zynq-ps-ui.js';
 import { nodeStepReports, nodeSummaryRow } from './system-node-reports.js';
 import { withShield } from '/core/processor-shield.js';
@@ -104,7 +104,7 @@ export function systemProcesses(sel, view, { check, rtl }) {
     // #5489; a CircuitPython node's copied to its CIRCUITPY drive, #5697; a PIC24's or a MicroPython node's not programmed
     // by Silinx yet, disabled, said why, #5581's part 4): web/js/system-implement-tree.js's rows)
     ...(sel.kind === 'mcu' && canBuild(nodeOf(sel)) ? [buildRow(nodeOf(sel), sel.file, { id: 'node-firmware', report: 'node-memrep' })] : []),
-    ...(sel.kind === 'mcu' ? [programRow(sel.node, 'node-program', unprogrammed(nodeOf(sel)))] : []),
+    ...(sel.kind === 'mcu' ? [programRow(sel.node, 'node-program', unprogrammed(nodeOf(sel), planEntry(sel.node)))] : []),
     // (a processor board's bench, #5898, #6322, #6466: web/js/processor-shield-ui.js)
     ...(sel.kind === 'mcu' && canAddShield(sel.node) ? [{ id: 'node-shield', label: 'Add Bench', ico: 'circuit', run: addShieldUi }] : []),
     ...runProcs(sel),

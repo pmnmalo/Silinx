@@ -21,7 +21,7 @@ import { REACTIVE_KINDS, drawingKind } from './reactive-from.js';
 /** The kinds of node the plan builds or programs; the others (a terminal, a circuit, a peripheral) are the simulation's. */
 export const PLAN_KINDS = ['fpga', 'mcu'];
 /** Each programmer's name, as the console says it. */
-const PROGRAMMERS = { jtag: 'over JTAG', avrdude: 'by avrdude (arduino-cli upload)', pickit: 'by a PICkit (MPLAB IPE)', repl: 'over its raw REPL (mpremote)', circuitpy: 'onto its CIRCUITPY drive', stlink: 'by an ST-Link (SWD)' };
+const PROGRAMMERS = { jtag: 'over JTAG', avrdude: 'by avrdude (arduino-cli upload)', pickit: 'by a PICkit (MPLAB IPE)', repl: 'over its raw REPL (mpremote)', circuitpy: 'onto its CIRCUITPY drive', microbit: 'onto its MICROBIT drive', stlink: 'by an ST-Link (SWD)' };
 
 // what of a node's description its build depends on (its place on the canvas, its interfaces' names do not)
 const DESCRIBED = ['kind', 'board', 'variant', 'module', 'constraints', 'firmware', 'runtime', 'lang'];   // (its pins: its constraints file's, a source of its folder, #5581)
@@ -113,6 +113,12 @@ function withState(e, n, { hashes, records, exists }) {
   return stale ? { ...e, state: 'out of date', reason: stale } : { ...e, state: 'up to date', reason: null };
 }
 
+/** A micro:bit node's .hex, its Build's and its Program's (#6646: core/microbit-build.js). */
+export const microbitHexPath = n => `${n.id}/build/${n.id}.hex`;
+/** What a micro:bit node's .hex is built from, its build record's: every file of its folder but its build/'s (those its
+ *  file system takes among them, core/microbit-build.js; a change of any other marks it out of date too). */
+export const microbitSources = (n, files) => files.filter(f => { const r = relInNode(f, n.id); return r != null && !/^build\//i.test(r); }).sort();
+
 // a microcontroller node's entry
 function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
   const b = mcuBoard(n.board);
@@ -120,6 +126,11 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
   if (!b) return { ...e, state: 'not buildable', reason: `no microcontroller board '${n.board ?? ''}'` };
   if (n.lang === 'micropython' || ['rp2040', 'rp2350', 'esp32', 'nrf52'].includes(b.arch)) {
     const py = files.filter(f => /\.py$/i.test(f) && relInNode(f, n.id) != null).sort();
+    // (a micro:bit's, #6646's phase 4: its .hex built, MicroPython's with its files, copied to its MICROBIT drive)
+    if (b.port === 'microbit') {
+      if (!py.length) return { ...e, state: 'not buildable', reason: `no .py in its folder ${n.id}/ yet` };
+      return withState({ ...e, build: 'microbit-hex', image: microbitHexPath(n), programmer: 'microbit', sources: microbitSources(n, files) }, n, { hashes, records, exists });
+    }
     // (CircuitPython's, #5697: its program copied as code.py, with its other files, to its CIRCUITPY drive)
     if (n.runtime === 'circuitpython') return { ...e, programmer: 'circuitpy', image: n.firmware || null, sources: py, state: 'nothing to build', reason: py.length ? 'a CircuitPython program runs as it is' : `no .py in its folder ${n.id}/ yet` };
     return { ...e, programmer: 'repl', sources: py, state: 'nothing to build', reason: py.length ? 'a MicroPython program runs as it is' : `no .py in its folder ${n.id}/ yet` };

@@ -4,7 +4,7 @@
 // connected board's serial number or port }). Each node's step: an FPGA node's bitstream over JTAG, an Arduino's .hex by
 // avrdude (arduino-cli upload) on its board's serial port, an STM32's .hex by OpenOCD over its ST-Link (#6647), a
 // CircuitPython node's program copied to its CIRCUITPY drive
-// (#5697: the local server's, the drive mounted, no board to match); a PIC24's and a MicroPython node's are not
+// (#5697: the local server's, the drive mounted, no board to match), a micro:bit's .hex to its MICROBIT drive (#6646); a PIC24's and a MicroPython node's are not
 // programmed by Silinx yet, said. A node not built, or with no board, is refused with its message; one out of date is programmed, warned.
 //
 //   const steps = programSteps(plan, match, devices, { node, chosen });
@@ -42,6 +42,8 @@ export function programSteps(plan, match, devices = [], { node = '*', chosen = {
     if (s.refused) continue;
     // (a CircuitPython node's: its drive found when it is copied, its files the plan's, #5697)
     if (e.programmer === 'circuitpy') { s.sources = e.sources; continue; }
+    // (a micro:bit's: its .hex onto its MICROBIT drive, found when it is copied, #6646)
+    if (e.programmer === 'microbit') continue;
     const m = match.nodes.find(x => x.id === e.id);
     const pick = Object.hasOwn(chosen, e.id) ? chosen[e.id] : null;
     if (pick != null) {
@@ -61,6 +63,7 @@ export function programSteps(plan, match, devices = [], { node = '*', chosen = {
 export function stepLine(s) {
   if (s.refused) return `${s.id}: not programmed: ${s.refused}`;
   if (s.programmer === 'circuitpy') return `${s.id}: ${s.image} as code.py onto the Pico's CIRCUITPY drive`;
+  if (s.programmer === 'microbit') return `${s.id}: ${s.image} onto the micro:bit's MICROBIT drive`;
   return `${s.id}: ${s.image} on ${deviceText(s.device)}, ${s.programmer === 'jtag' ? 'over JTAG' : s.programmer === 'stlink' ? 'by OpenOCD over its ST-Link' : 'by avrdude (arduino-cli upload)'}`;
 }
 

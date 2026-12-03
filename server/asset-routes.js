@@ -64,6 +64,11 @@ export function mountAssets(app, root) {
     const { rp2040Path } = await import('./rp2040-firmware.js');
     try { res.sendFile(await rp2040Path(req.params.file)); } catch (e) { vendorError(res, e, /^no RP2040 firmware file/); }
   });
+  // (the micro:bit's MicroPython, #6646: server/microbit-firmware.js, not shipped)
+  app.get('/vendor/microbit/:file', ownSite, async (req, res) => {
+    const { microbitFirmwarePath } = await import('./microbit-firmware.js');
+    try { res.sendFile(await microbitFirmwarePath(req.params.file)); } catch (e) { vendorError(res, e, /^no micro:bit firmware file/); }
+  });
   // Silinx's MicroPython build for an ESP32 node's JSPI back end (#5658, server/micropython-jspi.js): downloaded once,
   // not shipped
   app.get('/vendor/micropython-jspi/:file', ownSite, async (req, res) => {

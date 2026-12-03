@@ -497,8 +497,27 @@ MicroPython, **behavioural and said so**, as the ESP32 is: no Cortex-M4 instruct
   - **`audio`** and **`Sound`** are named, but `audio.play` is refused with its reason (no sound expressions yet).
   - **The emulator** has, under the board, the sound level's slider and the speaker's tone, and the radio's channel,
     group and packets sent and received. The MCP's `simulate` says them on the board's line (`controls`: `SOUND`).
-- **Not yet** (#6646's next phases): the compass, `audio`'s sounds, its `.hex` for its USB drive (Program Node now says,
-  as for any MicroPython node, that Silinx does not program it yet).
+- **Its `.hex` for its USB drive** (#6646's phase 4):
+  - **Build** (Implement's, the MCP's `run_process firmware`; Build All too) checks its program as any MicroPython
+    node's. It then makes `<id>/build/<id>.hex` (`core/microbit-build.js`, `core/microbit-hex.js`).
+  - **What the .hex holds:** the micro:bit Foundation's MicroPython firmware, with the node's program written into its
+    file system as `main.py` and its folder's other files under their names, as the micro:bit's own editors write them
+    (microbit-fs's format: 128-byte chunks from the file system's start, its place read from the firmware's
+    flash-regions table, 0x6D000 to 0x73000).
+  - **What is refused:** a file in a subfolder (the micro:bit's file system has no folders), and files that leave no
+    room.
+  - **Its memory report** counts its files against the file system's 20 KiB.
+  - **Program** (Program Node, the MCP's `program_board`) copies the .hex onto the micro:bit's MICROBIT drive
+    (`server/microbit-drive.js`: the drive whose DETAILS.TXT is DAPLink's, as CIRCUITPY's is found; `SILINX_MICROBIT`
+    names a folder instead). The micro:bit's interface chip writes it into its flash and the micro:bit starts the
+    program. With none mounted, the error says how to copy it by hand; the browser edition says so too. Program is off
+    until the .hex is built.
+  - **The firmware** is `micropython-microbit-v2.1.2.hex` (MicroPython v1.18 on CODAL, MIT; Nordic's SoftDevice and
+    MBR in it, under Nordic's 5-Clause licence, for its nRF52833 alone). Silinx does not ship it: the local server
+    downloads it on its first use from its pinned address, checks its SHA-256 and keeps it in `~/.silinx/microbit/`
+    (`server/microbit-firmware.js`, `/vendor/microbit/<file>` for the page). Its tag and download are followed by the
+    monthly Pins workflow (`core/microbit-firmware.js` PINNED).
+- **Not yet**: the compass (#7097), `audio`'s sounds (#7098).
 
 ### The STM32 boards
 
