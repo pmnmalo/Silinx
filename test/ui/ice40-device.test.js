@@ -17,7 +17,7 @@ const BLINKY = 'module blinky(input clk, output reg [1:0] led);\n  reg [23:0] c 
 const UP5K = { family: 'ice40', part: 'ice40up5k', package: 'sg48', speed: '' };
 const PINS = 'set_io clk 35\nset_io led[0] 11\nset_io led[1] 37\nset_frequency clk 12\n';
 
-uiTest('#2463 Design Properties: an iCE40 part has no speed grade, its synthesis locked; a Spartan-3E part gets them back', E, async (page) => {
+uiTest('#2463 Design Properties: an iCE40 part has no speed grade, its synthesis locked; a Spartan-3E part gets its speed grades back, its toolchain the Silinx toolchain, locked too (#6940)', E, async (page) => {
   await makeProject(env, { name: 'Ice40Pick', device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, files: { 'src/blinky.v': BLINKY }, top: 'blinky' });
   await page.openProject('Ice40Pick');
   await page.menu('Project', 'Design Properties…');
@@ -29,7 +29,9 @@ uiTest('#2463 Design Properties: an iCE40 part has no speed grade, its synthesis
   }, family);
   assert.deepEqual(await state('ice40'), { part: 'ice40lp384', speeds: 0, speedOff: true, synth: 'silinx', synthOff: true });
   const back = await state('spartan3e');
-  assert.equal(back.speedOff, false); assert.equal(back.synthOff, false); assert.ok(back.speeds > 0);
+  assert.equal(back.speedOff, false); assert.ok(back.speeds > 0);
+  // (XST no more, #6940: the Spartan-3E's toolchain the Silinx toolchain alone, locked as the iCE40's)
+  assert.deepEqual([back.synth, back.synthOff], ['silinx', true]);
   await page.dialogButton('Cancel');
 });
 
