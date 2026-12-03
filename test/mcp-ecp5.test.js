@@ -64,7 +64,7 @@ test('new_source constraints: the LPF template; the Xilinx primitives\' wizards 
   assert.match(await (await import('../core/new-source-text.js')).sourceText('constraints', { pj: await P.readProject('e') }), /^# Logical preference file for e\n# Target: lfe5u-45f-8-cabga381\n#\n# Example:\n# LOCATE COMP "clk" SITE "G2";\n/);
   // (the LPF Wizard, #2296: test/mcp-constraints.test.js; this project has no module yet)
   await fails('constraints_wizard', { project: 'e' }, 'The project has no design module.');
-  await fails('clock_manager', { project: 'e' }, 'The Clocking Wizard makes a DCM for the Spartan-3E and a PLL for the Spartan-6: choose one of them as the target device (set_design_properties).');
+  await fails('clock_manager', { project: 'e' }, 'The Clocking Wizard makes a DCM for the Spartan-3E, a PLL for the Spartan-6 and for the Gowin GW5A-25A: choose one of them as the target device (set_design_properties).');
   await fails('block_memory', { project: 'e' }, 'The Block Memory wizard makes block RAMs of the Spartan-3E and the Spartan-6: choose one of them as the target device (set_design_properties).');
 });
 

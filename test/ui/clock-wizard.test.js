@@ -2,7 +2,8 @@
 // the outputs with the frequency each gets and the reachable ones near it (a click asks for one), the errors; the
 // module written (the generator's own output, compiling and elaborating with no warning), shown in the Design pane
 // with the wizard as its base, reopened by its badge, by a double-click and by its process with its settings, and
-// written again; a module changed by hand said so. On a Nexys3 project (Spartan-6): a PLL module in Verilog. Another
+// written again; a module changed by hand said so. On a Nexys3 project (Spartan-6): a PLL module in Verilog. On a Tang Primer
+// 25K project (#7041): a PLLA module (seven outputs, no IBUFG, no phase). Another
 // family refused. Every page in Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,7 +11,9 @@ import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { TEXTS, untranslated } from './i18n-check.js';
 import { compile, elaborate } from '../../core/compile.js';
 import { primitiveSources } from '../../core/unisim.js';
-import { clockModule, readWizardSpec } from '../../core/clocking.js';
+import { clockModule, clockPlanner, readWizardSpec } from '../../core/clocking.js';
+
+await clockPlanner({ family: 'gowin' });   // (the GW5A's planner, loaded on first use: for clockModule here, #7041)
 import { newSourceWizardOf, pickSourceType, waitNewSourcePage } from './new-source-helpers.js';
 
 let env;
@@ -185,6 +188,68 @@ uiTest('Clocking Wizard on the Nexys3 (Spartan-6): a PLL_BASE module in Verilog,
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .badge')].some((b) => b.textContent === 'Clocking Wizard'), [], { what: 'the wizard badge' });
   assert.deepEqual(await hierRows(page), ['CwS6 [Circuit*]', 'clkgen [Clocking Wizard*] [Verilog]']);
 });
+
+uiTest('#7041 Clocking Wizard on the Tang Primer 25K (Gowin GW5A-25A): a PLLA module, seven outputs from one VCO, no IBUFG, no phase; Portuguese', E, async (page) => {
+  await makeProject(env, { name: 'CwGw', board: 'tangprimer25k' });
+  await page.openProject('CwGw');
+  await openClockWizard(page);
+  assert.equal(await pageTitle(page), 'Input Clock');
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .cw-count').textContent), 'PLLs on this device: 6');
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .cw-fin').value), '50');
+  // (no IBUFG, no divide by 2 nor PHASE_SHIFT: the Xilinx devices'; the timing's note the GW5A's)
+  assert.deepEqual(await page.eval(() => ['.cw-ibufg', '.cw-div2', '.cw-phase'].map((c) => document.querySelector(`.dlg-overlay ${c}`)?.isConnected ?? false)), [false, false, false]);
+  assert.ok(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main').textContent.includes('The timing checks each output at its own frequency.')));
+  await next(page, 'Output Clocks');
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .cw-on')].map((c) => `${c.dataset.pin}${c.checked ? '*' : ''}`)),
+    ['CLKOUT0*', 'CLKOUT1', 'CLKOUT2', 'CLKOUT3', 'CLKOUT4', 'CLKOUT5', 'CLKOUT6']);
+  assert.equal(await page.eval(() => document.querySelectorAll('.dlg-overlay .cw-ph').length), 0);
+  await page.fill('.dlg-overlay .cw-mhz[data-pin=CLKOUT0]', '100');
+  await page.fill('.dlg-overlay .cw-on[data-pin=CLKOUT1]', true);
+  await page.fill('.dlg-overlay .cw-mhz[data-pin=CLKOUT1]', '25');
+  await page.waitFor(() => document.querySelector('.dlg-overlay .cw-note[data-pin=CLKOUT1]').textContent === 'VCO / 64');
+  assert.equal(await cell(page, 'cw-actual', 'CLKOUT0'), '100 MHz (10 ns)');
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .cw-vco').textContent), 'VCO: 50.000 MHz / 1 x 32 = 1600.000 MHz (its range 800 to 1600 MHz).');
+  await page.fill('.dlg-overlay .cw-mhz[data-pin=CLKOUT1]', '2');
+  await page.dialogButton('Next >');
+  await page.waitFor(() => /output range/.test(document.querySelector('.dlg-overlay .wiz-main').nextElementSibling.textContent));
+  assert.equal(await errText(page), 'clk_out1 (2.000 MHz) is out of the PLL\'s output range, 6.25 to 1600 MHz.');
+  await page.fill('.dlg-overlay .cw-mhz[data-pin=CLKOUT1]', '25');
+  await next(page, 'Summary');
+  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .cw-summary').textContent), /^The wizard will create src\/clkgen\.vhd \(VHDL\): the module clkgen, a PLLA\.\n/);
+  await next(page, null);
+  await page.waitNoDialog();
+  await page.waitFor(() => window.Silinx.modules.some((m) => m.name === 'clkgen'), [], { what: 'clkgen in the project' });
+  const text = await readWs(env, 'CwGw', 'src/clkgen.vhd');
+  assert.equal(text, clockModule(readWizardSpec(text)).code);
+  assert.match(text, /^  u_pll : PLLA$/m);
+  assert.match(text, /^      MDIV_SEL\s+=> 32,$/m);
+  // (compiled and elaborated with Gowin's models, no warning)
+  const srcs = [{ path: 'clkgen.vhd', lang: 'vhdl', text }];
+  const lib = compile([...primitiveSources(srcs), ...srcs]);
+  assert.deepEqual(lib.errors.map((e) => e.message), []);
+  const d = elaborate(lib, 'clkgen');
+  assert.deepEqual(d.diags.map((x) => x.message), []);
+  // (its new texts in Portuguese: the first page's and the input's)
+  await page.eval(TEXTS);
+  const setLang = (l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
+  await page.treeRow('#hier', 'clkgen');
+  await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((l) => l.textContent === 'View/Edit Clocking Wizard'));
+  await page.treeRow('#procs', 'View/Edit Clocking Wizard', { dbl: true, exact: true });
+  await page.waitDialog('Clocking Wizard');
+  const missing = [];
+  for (const what of ['Name and Language', 'Input Clock']) {
+    if (what === 'Input Clock') await next(page, 'Input Clock');
+    await setLang('en');
+    const en = await page.eval(() => window.__uiTexts(document.querySelector('.dlg-overlay')));
+    await setLang('pt');
+    const pt = await page.eval(() => window.__uiTexts(document.querySelector('.dlg-overlay')));
+    for (const x of untranslated(en, pt, [/^(CLK|clk|rst|locked|src)/])) missing.push(`${what}: ${x}`);
+    await setLang('en');
+  }
+  assert.deepEqual(missing, []);
+  await page.dialogButton('Cancel');
+  await page.waitNoDialog();
+}, { timeout: 120000 });
 
 uiTest('Clocking Wizard: another family than the Spartan-3E or the Spartan-6 refused', E, async (page) => {
   await makeProject(env, { name: 'CwS3', device: { family: 'spartan3', part: 'xc3s200', package: 'ft256', speed: '-4' } });

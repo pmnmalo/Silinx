@@ -13,6 +13,8 @@
 // (CLKOUT0-5 = VCO / CLKOUTn_DIVIDE, VCO = CLKIN x CLKFBOUT_MULT / DIVCLK_DIVIDE), its feedback internal
 // (CLKFBOUT to CLKFBIN, COMPENSATION "INTERNAL"), each output on a BUFG, a phase in steps of 45 / divide
 // degrees (an eighth of the VCO period).
+// The Gowin GW5A-25A (#7041): a PLLA, up to seven outputs from one VCO frequency, no global buffer (core/clocking-gowin.js,
+// loaded on first use: clockPlanner).
 //
 // Isomorphic ES module (browser + Node), no DOM.
 //
@@ -26,10 +28,14 @@
 //   readWizardSpec(text)          the spec in a module's header (null: not made by a wizard)
 //   wizardLine(spec, lang)        that header line
 
+import { familyProfile } from './family-profile.js';
+
 export const DCM_PINS = ['CLK0', 'CLK90', 'CLK180', 'CLK270', 'CLK2X', 'CLK2X180', 'CLKDV', 'CLKFX', 'CLKFX180'];
 // DS312 Table 3x (CLKDV_DIVIDE): 1.5 to 7.5 in halves, then the integers to 16
 export const CLKDV_DIVIDES = [1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 9, 10, 11, 12, 13, 14, 15, 16];
 export const PLL_OUTPUTS = 6;
+/** The GW5A's PLLA's outputs (core/clocking-gowin.js). */
+export const PLLA_OUTPUTS = 7;
 const WIZ = 'silinx-wizard:';
 
 /** The DCM_SP's ranges (MHz, [min, max]) on a Spartan-3E speed grade: DS312 Tables 104-107, Stepping 1. */
@@ -78,15 +84,25 @@ export function dvChoices(f, { speed = '-4', div2 = false } = {}) {
 
 /**
  * The parameters of the spec's primitive and its outputs' frequencies. spec:
- *   { family: 'spartan3e' | 'spartan6', speed, inMHz, input: port, ibufg: true (the input from a pin, through
+ *   { family: 'spartan3e' | 'spartan6' | 'gowin', speed, inMHz, input: port, ibufg: true (the input from a pin, through
  *     an IBUFG), reset: port | '' (none), locked: port | '',
  *     Spartan-3E: div2, phaseShift (-255..255), outputs: [{ pin: 'CLK0'…, port, mhz (CLKDV / CLKFX: asked) }]
- *     Spartan-6: outputs: [{ port, mhz, phase (degrees) }] }
+ *     Spartan-6: outputs: [{ port, mhz, phase (degrees) }]; the GW5A: outputs: [{ port, mhz }] }
  * -> { family, primitive, generics: [[name, value text]], outputs: [{ pin, port, mhz, asked, period, note }],
  *      errors: [message], notes: [line] }
  */
 export function planClock(spec) {
-  return spec?.family === 'spartan6' ? planPll(spec) : planDcm(spec);
+  const manager = familyProfile(spec?.family).clock?.manager;   // (#2310: the family's clock manager, its profile's)
+  return manager === 'pll' ? planPll(spec) : manager === 'plla' ? gowinPlanner().planPlla(spec) : planDcm(spec);
+}
+
+// the GW5A's PLLA's planner (core/clocking-gowin.js, #7041), loaded on first use: its weight out of the start-up (#5093); held by
+// the page, not by this module (a bundle may hold two copies of it, or run its body after the load: core/unisim-lazy.js, #7107)
+const PLLA = Symbol.for('silinx.clocking-gowin');
+const gowinPlanner = () => globalThis[PLLA] ?? (() => { throw new Error('the Clocking Wizard\'s GW5A planner is not loaded: await clockPlanner(spec) first'); })();
+/** Load the planner a spec's family needs (the GW5A's PLLA's, #7041): planClock and clockModule plan it once it is loaded. */
+export async function clockPlanner(spec) {
+  if (familyProfile(spec?.family).clock?.manager === 'plla') globalThis[PLLA] ??= await import('./clocking-gowin.js');
 }
 
 function planDcm(spec) {
@@ -217,6 +233,7 @@ export function readWizardSpec(text) {
 export function clockModule(spec) {
   const plan = planClock(spec);
   if (plan.errors.length) return { code: '', plan };
+  if (plan.primitive === 'PLLA') return { code: gowinPlanner().pllaModule(spec, plan, wizardLine(spec, spec.lang)), plan };
   return { code: spec.lang === 'verilog' ? verilogOf(spec, plan) : vhdlOf(spec, plan), plan };
 }
 
@@ -333,3 +350,4 @@ function verilogOf(spec, plan) {
   ];
   return L.join('\n');
 }
+

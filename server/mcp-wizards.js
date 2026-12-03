@@ -67,7 +67,7 @@ async function write(name, path, code, created, choice = '') {
 export const WIZARD_TOOLS = [
   {
     name: 'clock_manager', title: 'Clocking Wizard (DCM / PLL)',
-    description: 'Make a clock module as the Clocking Wizard does: a DCM_SP on a Spartan-3E (CLKDV and CLKFX at the nearest frequency it can), a PLL_BASE on a Spartan-6 (up to six outputs from one VCO frequency, with their phase), each output on a global buffer; the input from a pin (IBUFG) or not, its reset and LOCKED ports. Or edit: one it made, made again with the settings given changed. Returns each output\'s frequency.',
+    description: 'Make a clock module as the Clocking Wizard does: a DCM_SP on a Spartan-3E (CLKDV and CLKFX at the nearest frequency it can), a PLL_BASE on a Spartan-6 (up to six outputs from one VCO frequency, with their phase), each output on a global buffer; a PLLA on the Gowin GW5A-25A (up to seven outputs from one VCO frequency, no phase, on the clock network); the input from a pin (IBUFG, the Xilinx devices\' only) or not, its reset and LOCKED ports. Or edit: one it made, made again with the settings given changed. Returns each output\'s frequency.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT, name: STR('The module\'s name (default clkgen; its file is named after it).'), location: STR('Its folder (default src).'), language: { type: 'string', enum: SOURCE_LANGUAGE_VALUES, description: 'Its language, one of New Source\'s four (#6801): project (the Preferred Language, the default), vhdl-93, vhdl-2008 or verilog; vhdl and verilog as before.' },
       edit: STR('A module the wizard made (its file).'),
@@ -75,17 +75,18 @@ export const WIZARD_TOOLS = [
       input: STR('The input port (default clk_in).'), ibufg: { type: 'boolean', description: 'The input from a pin, through an IBUFG (default true).' },
       reset: STR('The reset input port, or "" for none (default rst).'), locked: STR('The LOCKED output port, or "" for none (default locked).'),
       divide_input_by_2: { type: 'boolean', description: 'Spartan-3E: CLKIN_DIVIDE_BY_2.' }, phase_shift: { type: 'integer', description: 'Spartan-3E: a fixed phase shift, -255 to 255 (256ths of the period).' },
-      outputs: { type: 'array', items: { type: 'object', properties: { pin: { type: 'string' }, port: { type: 'string' }, mhz: { type: 'number' }, phase: { type: 'number' } }, required: ['port'] }, description: 'Spartan-3E { pin (CLK0, CLK90, CLK180, CLK270, CLK2X, CLK2X180, CLKDV, CLKFX, CLKFX180), port, mhz (CLKDV, CLKFX) }; Spartan-6 { port, mhz, phase (degrees) }. Default: CLK0; on a Spartan-6 one output at the input frequency.' },
+      outputs: { type: 'array', items: { type: 'object', properties: { pin: { type: 'string' }, port: { type: 'string' }, mhz: { type: 'number' }, phase: { type: 'number' } }, required: ['port'] }, description: 'Spartan-3E { pin (CLK0, CLK90, CLK180, CLK270, CLK2X, CLK2X180, CLKDV, CLKFX, CLKFX180), port, mhz (CLKDV, CLKFX) }; Spartan-6 { port, mhz, phase (degrees) }; GW5A-25A { port, mhz }. Default: CLK0; on a PLL one output at the input frequency.' },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true },
     async run({ project: name, name: modName, location, language, edit, input_mhz: inMHz, input, ibufg, reset, locked, divide_input_by_2: div2, phase_shift: phaseShift, outputs }) {
       const pj = await readProject(name);
-      const { familyProfile } = await import('../core/family-profile.js');
-      const { clockModule, planClock } = await import('../core/clocking.js');
+      const { clockManagerOf } = await import('../core/family-profile.js');
+      const { clockModule, clockPlanner, planClock } = await import('../core/clocking.js');
       const family = pj.device?.family;
-      const clock = familyProfile(family)?.clock;
-      if (!clock) throw toolError('The Clocking Wizard makes a DCM for the Spartan-3E and a PLL for the Spartan-6: choose one of them as the target device (set_design_properties).');
-      const pll = clock.manager === 'pll';
+      const clock = clockManagerOf(pj.device);   // (a part's, #7041: the GW5A-25A's PLLA)
+      if (!clock) throw toolError('The Clocking Wizard makes a DCM for the Spartan-3E, a PLL for the Spartan-6 and for the Gowin GW5A-25A: choose one of them as the target device (set_design_properties).');
+      const gw = clock.manager === 'plla', pll = clock.manager === 'pll' || gw;
+      await clockPlanner({ family });   // (the GW5A's PLLA's, loaded on first use)
       const choice = asSourceChoice(pj, language ?? ''), lang0 = hdlOf(sourceLanguageIn(pj, choice));   // (the four choices, #6801)
       const t = await target(name, { edit, file: modName || 'clkgen', location, pj, lang: lang0, kind: 'clock', wizardName: 'Clocking Wizard' });
       if (t.old && t.old.family !== family) throw toolError(`${edit} was made for another family of devices than the project's: make a new one.`);
@@ -93,10 +94,13 @@ export const WIZARD_TOOLS = [
       if (await deviceCount(pj, clock.resource) === 0) throw toolError(pll ? 'This device has no PLL.' : 'This device has no DCM.');
       const fin = inMHz ?? t.old?.inMHz ?? await boardMHz(pj);
       const base = t.old || { wizard: 'clock', version: 1, name: modName || 'clkgen', lang: lang0, family, inMHz: fin, input: 'clk_in', ibufg: true, reset: 'rst', locked: 'locked',
-        ...(pll ? { outputs: [{ port: 'clk_out0', mhz: fin, phase: 0 }] } : { div2: false, phaseShift: 0, outputs: [{ pin: 'CLK0', port: 'clk0' }] }) };
+        ...(gw ? { ibufg: false, outputs: [{ port: 'clk_out0', mhz: fin }] } : pll ? { outputs: [{ port: 'clk_out0', mhz: fin, phase: 0 }] } : { div2: false, phaseShift: 0, outputs: [{ pin: 'CLK0', port: 'clk0' }] }) };
       const spec = { ...base, speed: pj.device.speed, inMHz: fin, ...(input !== undefined ? { input } : {}), ...(ibufg !== undefined ? { ibufg } : {}), ...(reset !== undefined ? { reset } : {}), ...(locked !== undefined ? { locked } : {}),
         ...(!pll && div2 !== undefined ? { div2 } : {}), ...(!pll && phaseShift !== undefined ? { phaseShift } : {}), ...(outputs ? { outputs } : {}) };
       if (pll && (div2 !== undefined || phaseShift !== undefined)) throw toolError('divide_input_by_2 and phase_shift: a Spartan-3E DCM\'s (a Spartan-6 PLL output has its own phase)');
+      // (the GW5A's PLLA: its input straight from its pin, its outputs with no phase)
+      if (gw && ibufg) throw toolError('ibufg: the Xilinx devices\' (the GW5A-25A\'s PLL takes its input as it comes)');
+      if (gw && (outputs || []).some(o => o.phase !== undefined || o.pin !== undefined)) throw toolError('outputs: the GW5A-25A\'s PLL takes { port, mhz } (no pin, no phase)');
       await checkName(name, spec.name, spec.lang, t.path);
       // the wizard's checks: the ports' names, then the plan's own errors
       const { identError } = await import('../core/modgen.js');

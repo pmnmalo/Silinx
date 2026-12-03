@@ -39,13 +39,17 @@ export const CLOCKING_PT = {
   'Output': 'Saída', 'Port': 'Porto', 'Asked (MHz)': 'Pedida (MHz)', 'Phase (°)': 'Fase (°)', 'Frequency': 'Frequência', 'Made as': 'Feita como',
   'Reachable near it': 'Alcançáveis perto', 'Ask for this frequency': 'Pedir esta frequência',
   // messages
-  'The Clocking Wizard makes a DCM for the Spartan-3E and a PLL for the Spartan-6: choose one of them as the target device (Design Properties).':
-    'O Assistente de Relógio faz um DCM para o Spartan-3E e uma PLL para o Spartan-6: escolha um deles como dispositivo alvo (Propriedades do Desenho).',
+  'The Clocking Wizard makes a DCM for the Spartan-3E, a PLL for the Spartan-6 and for the Gowin GW5A-25A: choose one of them as the target device (Design Properties).':
+    'O Assistente de Relógio faz um DCM para o Spartan-3E, uma PLL para o Spartan-6 e para o Gowin GW5A-25A: escolha um deles como dispositivo alvo (Propriedades do Desenho).',
   'This device has no PLL.': 'Este dispositivo não tem PLL.', 'This device has no DCM.': 'Este dispositivo não tem DCM.',
   'Enter the input clock frequency.': 'Indique a frequência do relógio de entrada.', 'Choose at least one output.': 'Escolha pelo menos uma saída.',
   'Enter the frequency of CLKFX.': 'Indique a frequência de CLKFX.', 'Enter the frequency of CLKDV.': 'Indique a frequência de CLKDV.',
   'The phase shift is from -255 to 255 (256ths of the period).': 'O desfasamento vai de -255 a 255 (256 avos do período).',
-  'Two ports have the same name.': 'Dois portos têm o mesmo nome.', 'A PLL has 6 outputs.': 'Uma PLL tem 6 saídas.',
+  'Two ports have the same name.': 'Dois portos têm o mesmo nome.', 'A PLL has 6 outputs.': 'Uma PLL tem 6 saídas.', 'A PLL has 7 outputs.': 'Uma PLL tem 7 saídas.',
+  // the Gowin GW5A's PLLA (#7041)
+  'The wizard writes a module with a PLL of the Gowin GW5A (PLLA) for the frequencies you ask, its outputs on the clock network.':
+    'O assistente escreve um módulo com uma PLL do Gowin GW5A (PLLA) para as frequências que pedir, as saídas na rede de relógio.',
+  'The timing checks each output at its own frequency.': 'A temporização verifica cada saída à sua própria frequência.',
 };
 
 export const CLOCKING_PT_PATTERNS = [

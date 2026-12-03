@@ -73,6 +73,8 @@ export const FAMILY_PROFILES = {
       parts: new RegExp(`^(${GOWIN_PARTS.join('|')})$`), partOf: 'a Gowin part', steps: GOWIN_STEPS },
     // its board programmed: the .fs loaded into the FPGA's SRAM (#2298)
     program: 'sram',
+    // the Clocking Wizard's PLLA, the GW5A-25A's alone (#7041, core/clocking.js planPlla): seven outputs from one VCO, no phase
+    clock: { manager: 'plla', primitive: 'PLLA', resource: 'pll', parts: /^gw5a-25a$/ },
   },
   gatemate: {
     // its own tools (#2431): nextpnr-himbaechel-gatemate and gmpack (Project Peppercorn), as the ECP5's; its board not
@@ -94,6 +96,12 @@ const NONE = Object.freeze({});
 
 /** The profile of a family id ('spartan3e', …): an empty one for a family with none (it offers none of these). */
 export const familyProfile = family => FAMILY_PROFILES[family] || NONE;
+/** The Clocking Wizard's clock manager of a device ({ family, part }): its family's, when the family's names its parts, one of
+ *  them (#7041: the Gowin's PLLA, the GW5A-25A's); null when none. */
+export function clockManagerOf(device) {
+  const c = familyProfile(device?.family).clock;
+  return c && (!c.parts || c.parts.test(String(device?.part || '').toLowerCase())) ? c : null;
+}
 
 // The toolchains a device offers (#6800: out of web/js/device-picker.js's lockSynth, so that the interface, the server and
 // the MCP tools ask one place; here, not in a module of its own: the start-up's module budget). A project's toolchain is its

@@ -62,7 +62,7 @@ test('#6184 set_design_properties: the STEP-MXO2, its pins written as an LPF, it
   assert.equal((await ok('set_design_properties', { project: 'e', board: 'none', part: 'lcmxo2-1200ze', package: 'tg100', speed: '-2' })).text, 'its bench bench/bench.circ.json: its XC3S250E CP132 the LCMXO2-1200ZE TG100 now, where it was\nDevice set to lcmxo2-1200ze-2-tg100; synthesis tool silinx.');   // (its bench's chip the new device's, #6838, #6840)
   await fails('set_design_properties', { project: 'e', board: 'none', part: 'lcmxo2-1200hc', package: 'uwg25', speed: '-4' }, 'lcmxo2-1200hc is not available in package \'uwg25\' (valid: sg32, tg100, tg144, mg132) (list_devices)');
   // (the Xilinx primitives' wizards refuse it)
-  await fails('clock_manager', { project: 'e' }, 'The Clocking Wizard makes a DCM for the Spartan-3E and a PLL for the Spartan-6: choose one of them as the target device (set_design_properties).');
+  await fails('clock_manager', { project: 'e' }, 'The Clocking Wizard makes a DCM for the Spartan-3E, a PLL for the Spartan-6 and for the Gowin GW5A-25A: choose one of them as the target device (set_design_properties).');
   await fails('block_memory', { project: 'e' }, 'The Block Memory wizard makes block RAMs of the Spartan-3E and the Spartan-6: choose one of them as the target device (set_design_properties).');
 });
 
