@@ -315,7 +315,8 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   the I/O standard, pull and drive their format writes; a pin that is no pin of the package, or an I/O standard at
   another voltage than its bank's on the board, is refused (Check Constraints says the same of a file edited by hand).
 - **Clocking Wizard** (*Add Source ▸ Clock Manager (DCM / PLL) ▸ Wizard >*): a module with the target device's clock
-  manager, a DCM_SP on the Spartan-3E, a PLL_BASE on the Spartan-6, for the frequencies asked: the
+  manager, a DCM_SP on the Spartan-3E, a PLL_BASE on the Spartan-6, a PLLA on the Gowin GW5A-25A (the Tang Primer 25K:
+  up to seven outputs from one VCO, no phase, its outputs on the clock network, no BUFG), for the frequencies asked: the
   input clock (the board's oscillator by default; from a pin through an IBUFG or not), the reset and
   LOCKED; on the Spartan-3E the DCM's outputs (CLK0 / 90 / 180 / 270, CLK2X / 2X180, CLKDV, CLKFX /
   FX180), the input divided by 2 and a fixed phase shift; on the Spartan-6 up to six outputs with a
@@ -324,7 +325,8 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   and the ones near it it can make (a click asks for one). It writes the module (VHDL or Verilog)
   with the primitive and a BUFG per output, its parameters computed and commented, and its settings
   in a header line: the Design pane shows it as *[Clocking Wizard] [VHDL-93]*, and a double-click, the
-  badge or *View/Edit Clocking Wizard* reopen the wizard with them. Generator: `core/clocking.js`.
+  badge or *View/Edit Clocking Wizard* reopen the wizard with them. Generator: `core/clocking.js` (the GW5A's,
+  `planPlla`).
 - **Block Memory** (*Add Source ▸ Block Memory ▸ Wizard >*): a RAM or a ROM of the target device's block RAMs, width ×
   depth, one port or two (each with its own clock), read-first or write-first, its initial contents from a
   `.mem` (hexadecimal words, `@address`) or `.coe` file of the project. It shows the block RAMs it takes

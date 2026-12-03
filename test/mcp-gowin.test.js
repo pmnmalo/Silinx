@@ -47,7 +47,7 @@ test('set_design_properties: the Tang Nano 9K, its pins written as a CST with th
   assert.match(await (await import('../core/new-source-text.js')).sourceText('constraints', { pj: await P.readProject('b1') }), /^\/\/ Physical constraints for b1\n\/\/ Target: gw1nr-9c-6-qn88\n/);
   // (the CST Wizard, #2296: test/mcp-constraints.test.js)
   await fails('constraints_wizard', { project: 'b1' }, 'constraints/top.cst already exists: choose another name.');
-  await fails('clock_manager', { project: 'b1' }, 'The Clocking Wizard makes a DCM for the Spartan-3E and a PLL for the Spartan-6: choose one of them as the target device (set_design_properties).');
+  await fails('clock_manager', { project: 'b1' }, 'The Clocking Wizard makes a DCM for the Spartan-3E, a PLL for the Spartan-6 and for the Gowin GW5A-25A: choose one of them as the target device (set_design_properties).');
 });
 
 test('run_process: blinky on the Tang Nano 9K to its .fs, nextpnr\'s warnings; get_report its reports', { timeout: 600000 }, async () => {

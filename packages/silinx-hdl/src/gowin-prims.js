@@ -30,8 +30,13 @@
 //     sets no output's frequency; the dynamic dividers (DYN_*DIV_SEL "true", FBDSEL / IDSEL / ODSEL), CLKFB and the fine
 //     delays are not modelled (a dynamic divider is a warning). packages/silinx-fpga/src/gowin-clocks.js pllFrequencies
 //     computes the same frequencies from the parameters;
-//   - the oscillators OSC (250 MHz, the GW1N(R)-4s' 210 MHz, DEVICE: gowin-clocks.js oscFrequency), OSCZ (250 MHz, OSCEN)
-//     and OSCH (240 MHz): OSCOUT at that frequency / FREQ_DIV;
+//   - the GW5A's PLLA (#7041): CLKOUTn at CLKIN × FBDIV_SEL × MDIV_SEL / (IDIV_SEL × ODIVn_SEL), high half its period, re-aligned
+//     to CLKIN's rising edges, an output whose CLKOUTn_EN is "FALSE" low (each on by default, as gowin_pack writes it: not
+//     Gowin's model's, CLKOUT0 alone); LOCK after 3 of them (RESET and PLLPWD restart it);
+//     its phases, duty cycles, fractional dividers, spread spectrum, external feedback and dynamic ports not modelled;
+//     gowin-clocks.js pllaFrequencies the same frequencies;
+//   - the oscillators OSC (250 MHz, the GW1N(R)-4s' 210 MHz, DEVICE: gowin-clocks.js oscFrequency), OSCZ (250 MHz, OSCEN),
+//     OSCH (240 MHz) and the GW5A's OSCA (210 MHz, OSCEN): OSCOUT at that frequency / FREQ_DIV;
 //   - the block RAMs (BSRAM: SP, SPX9, SDPB, SDPX9B, DPB, DPX9B, pROM, pROMX9): gowin-bsram.js; the multipliers (MULT9X9,
 //     MULT18X18, MULT36X36): gowin-dsp.js.
 //
@@ -312,6 +317,44 @@ ${addrOf('DUTYDA', 3, '      ')}
 `,
 });
 
+// the GW5A's PLLA (#7041): every output from the VCO, FCLKIN / IDIV_SEL × FBDIV_SEL × MDIV_SEL, divided by its ODIVn_SEL
+const n7 = [0, 1, 2, 3, 4, 5, 6], n4 = [0, 1, 2, 3], ns = (f, n = n7) => n.map(f).join(', ');
+// (its generics grouped by type and value, Gowin's every one: a design may give any)
+const PLLA_GENS = ['FCLKIN : string := "100.0"', 'IDIV_SEL, FBDIV_SEL : integer := 1', `MDIV_SEL, ${ns((i) => `ODIV${i}_SEL`)} : integer := 8`,
+  `MDIV_FRAC_SEL, ODIV0_FRAC_SEL, ${ns((i) => `CLKOUT${i}_DT_STEP`, n4)}, ${ns((i) => `CLKOUT${i}_PE_COARSE, CLKOUT${i}_PE_FINE`)} : integer := 0`,
+  `${ns((i) => `CLKOUT${i}_EN`)} : string := "TRUE"`, 'CLKFB_SEL : string := "INTERNAL"', `${ns((i) => `CLKOUT${i}_DT_DIR`, n4)} : bit := '1'`,
+  `${ns((i) => (i === 4 ? 'CLK4_OUT_SEL' : `CLK${i}_IN_SEL, CLK${i}_OUT_SEL`))} : bit := '0'`, 'CLK4_IN_SEL, LPF_CAP : std_logic_vector(1 downto 0) := "00"',
+  `DYN_DPA_EN, ${ns((i) => `DYN_PE${i}_SEL, DE${i}_EN`)}, RESET_I_EN, RESET_O_EN, SSC_EN : string := "FALSE"`,
+  'ICP_SEL : std_logic_vector(5 downto 0) := "000000"', 'LPF_RES : std_logic_vector(2 downto 0) := "000"'];
+const PLLA = entity('PLLA', `CLKOUT0, CLKOUT1, CLKOUT2, CLKOUT3, CLKOUT4, CLKOUT5, CLKOUT6, CLKFBOUT, LOCK : out std_ulogic;
+        MDRDO : out std_logic_vector(7 downto 0);
+        CLKIN : in std_ulogic; CLKFB, RESET, PLLPWD, RESET_I, RESET_O, PSDIR, PSPULSE, SSCPOL, SSCON, MDCLK, MDAINC : in std_ulogic := '0';
+        PSSEL, SSCMDSEL_FRAC : in std_logic_vector(2 downto 0) := (others => '0'); SSCMDSEL : in std_logic_vector(6 downto 0) := (others => '0');
+        MDOPC : in std_logic_vector(1 downto 0) := (others => '0'); MDWDI : in std_logic_vector(7 downto 0) := (others => '0')`, `  rst <= RESET = '1' or PLLPWD = '1';
+  process (CLKIN, rst)
+    variable last : time := 0 ns;
+    variable n : integer := 0;
+  begin
+    if rst then n := 0; lk <= false;
+    elsif rising_edge(CLKIN) then
+      if n > 0 then p <= now - last; end if;
+      last := now;
+      if n < ${PLL_LOCK_CYCLES} then n := n + 1; end if;
+      lk <= n >= ${PLL_LOCK_CYCLES};
+    end if;
+  end process;
+${n7.map((i) => pllOut(`c${i}`, 'FBDIV_SEL * MDIV_SEL', `IDIV_SEL * ODIV${i}_SEL`, '500', '0')).join('\n')}
+${n7.map((i) => `  CLKOUT${i} <= c${i} when yes(CLKOUT${i}_EN) else '0';`).join('\n')}
+  CLKFBOUT <= '0';
+  MDRDO <= (others => '0');
+  LOCK <= '1' when lk else '0';`, {
+  gens: PLLA_GENS.join(';\n           '),
+  decls: `${STR_FUNCS}  signal p : time := 0 ns;
+  signal lk, rst : boolean := false;
+  signal c0, c1, c2, c3, c4, c5, c6 : std_ulogic := '0';
+`,
+});
+
 // an oscillator: OSCOUT at mhz / FREQ_DIV, low for its first half period (`en`: OSCEN, low stops it)
 const osc = (name, mhz, en, dev = '') => entity(name, `OSCOUT : out std_ulogic${en ? "; OSCEN : in std_ulogic := '1'" : ''}`, `  process
   begin
@@ -344,8 +387,8 @@ end COMPONENTS;`,
   ...FFS.flatMap((f) => [ff(f, false), ff(f, true)]),
   ...LATCHES.flatMap((l) => [latch(l, false), latch(l, true)]),
   ALU, ...[1, 2, 4].flatMap((w) => [ram16(w, false), ram16(w, true)]),
-  ...BUFS, pll('rPLL', false), pll('PLLVR', true),
-  osc('OSC', 250, false, 'GW1N-4'), osc('OSCZ', 250, true), osc('OSCH', 240, false),
+  ...BUFS, pll('rPLL', false), pll('PLLVR', true), PLLA,
+  osc('OSC', 250, false, 'GW1N-4'), osc('OSCZ', 250, true), osc('OSCH', 240, false), osc('OSCA', 210, true),
   GOWIN_BSRAM_VHDL, GOWIN_DSP_VHDL,
 ].join('\n');
 

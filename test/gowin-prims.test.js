@@ -15,7 +15,7 @@ test('the Gowin library: its cells, each elaborated alone with no message', () =
   assert.deepEqual([...GOWIN_CELLS].sort(), ['ALU', 'BUFG', 'DFF', 'DFFC', 'DFFCE', 'DFFE', 'DFFN', 'DFFNC', 'DFFNCE', 'DFFNE', 'DFFNP', 'DFFNPE', 'DFFNR',
     'DFFNRE', 'DFFNS', 'DFFNSE', 'DFFP', 'DFFPE', 'DFFR', 'DFFRE', 'DFFS', 'DFFSE', 'DL', 'DLC', 'DLCE', 'DLE', 'DLN', 'DLNC', 'DLNCE', 'DLNE', 'DLNP',
     'DLNPE', 'DLP', 'DLPE', 'DPB', 'DPX9B', 'DUMMY_CELL', 'ELVDS_OBUF', 'GND', 'GOWIN_GND', 'GOWIN_VCC', 'GSR', 'IBUF', 'INV', 'IOBUF', 'LUT1', 'LUT2', 'LUT3', 'LUT4', 'MULT18X18', 'MULT36X36',
-    'MULT9X9', 'MUX2', 'MUX2_LUT5', 'MUX2_LUT6', 'MUX2_LUT7', 'MUX2_LUT8', 'OBUF', 'OSC', 'OSCH', 'OSCZ', 'PLLVR', 'RAM16S1', 'RAM16S2', 'RAM16S4',
+    'MULT9X9', 'MUX2', 'MUX2_LUT5', 'MUX2_LUT6', 'MUX2_LUT7', 'MUX2_LUT8', 'OBUF', 'OSC', 'OSCA', 'OSCH', 'OSCZ', 'PLLA', 'PLLVR', 'RAM16S1', 'RAM16S2', 'RAM16S4',
     'RAM16SDP1', 'RAM16SDP2', 'RAM16SDP4', 'SDPB', 'SDPX9B', 'SP', 'SPX9', 'TBUF', 'TLVDS_OBUF', 'VCC', 'pROM', 'pROMX9', 'rPLL'].sort());
   const lib = compile([GOWIN_SOURCE]);
   assert.deepEqual(lib.errors, []);

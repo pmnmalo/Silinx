@@ -1,7 +1,7 @@
 {
   "apicula": "0.32",
   "device": "GW5A-25A",
-  "note": "SHA-256 of each example's routed design (nextpnr-himbaechel-gowin 0.11.825, seed 1, --vopt sspi_as_gpio, on the Tang Primer 25K, GW5A-LV25MG121NC1/I0; vga on the Tang Primer 25K + VGA) and of the .fs Apicula's gowin_pack 0.32 writes for it (-d GW5A-25A --sspi_as_gpio --cpu_as_gpio --ready_as_gpio --done_as_gpio), #6642; primitives (#7041): the GW5A-25A's primitives' test designs (designs-gw5a.mjs), built so on the Tang Primer 25K, the same gowin_pack options",
+  "note": "SHA-256 of each example's routed design (nextpnr-himbaechel-gowin 0.11.825, seed 1, --vopt sspi_as_gpio, on the Tang Primer 25K, GW5A-LV25MG121NC1/I0; vga on the Tang Primer 25K + VGA) and of the .fs Apicula's gowin_pack 0.32 writes for it (-d GW5A-25A --sspi_as_gpio --cpu_as_gpio --ready_as_gpio --done_as_gpio), #6642; primitives (#7041): the GW5A-25A's primitives' test designs (designs-gw5a.mjs), built so on the Tang Primer 25K, the same gowin_pack options; clkwiz (#7041): the Clocking Wizard's PLLA module (test/clocking-gowin.test.js), its Verilog and its VHDL alike",
   "examples": {
     "gates-fpga": {
       "routed": "d9e233132404e00d2f778085412de87858311c78743a9a0c56e7bf3613104199",
@@ -209,6 +209,11 @@
       "routed": "4efe304a48522e55cccc4fdaa876686dce993dec98831a747460a0f93d33f04b",
       "fs": "6530af3f6f9627456e3450e730f4814a3777ed0780a5d741d8ca1efafd832d9d",
       "fsBytes": 5946754
+    },
+    "clkwiz": {
+      "routed": "f6c57f11457ddf162950a6be778c2d9c57e4fec790ea8dc562353f02691a0613",
+      "fs": "4aadc5fb671c052327b56de4efcad9b1ae562349f5bb98cae31d8bb4a2aa0cd1",
+      "fsBytes": 5947502
     }
   }
 }

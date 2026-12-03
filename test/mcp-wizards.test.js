@@ -126,7 +126,7 @@ test('the wizards\' refusals', async () => {
   // a family the wizards do not make modules for: an iCE40
   await ok('new_project', { name: 'ice' });
   await ok('set_design_properties', { project: 'ice', board: 'none', part: 'ice40hx1k', package: 'vq100' });
-  await fails('clock_manager', { project: 'ice' }, 'The Clocking Wizard makes a DCM for the Spartan-3E and a PLL for the Spartan-6: choose one of them as the target device (set_design_properties).');
+  await fails('clock_manager', { project: 'ice' }, 'The Clocking Wizard makes a DCM for the Spartan-3E, a PLL for the Spartan-6 and for the Gowin GW5A-25A: choose one of them as the target device (set_design_properties).');
   await fails('block_memory', { project: 'ice' }, 'The Block Memory wizard makes block RAMs of the Spartan-3E and the Spartan-6: choose one of them as the target device (set_design_properties).');
   assert.ok(!fs.existsSync(path.join(P.projectDir('p'), 'src/k1.vhd')));
 });

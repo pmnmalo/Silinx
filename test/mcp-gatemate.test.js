@@ -49,7 +49,7 @@ test('set_design_properties: the evaluation board, its pins written as a CCF; ne
   assert.ok(nc.isError && /^new_source: type: one of /.test(nc.text), nc.text);
   assert.match(await (await import('../core/new-source-text.js')).sourceText('constraints', { pj: await P.readProject('b1') }), /^# Cologne Chip constraints \(CCF\) for b1\n# Target: ccgm1a1-fbga324\n/);
   await fails('constraints_wizard', { project: 'b1' }, 'constraints/top.ccf already exists: choose another name.');
-  await fails('clock_manager', { project: 'b1' }, 'The Clocking Wizard makes a DCM for the Spartan-3E and a PLL for the Spartan-6: choose one of them as the target device (set_design_properties).');
+  await fails('clock_manager', { project: 'b1' }, 'The Clocking Wizard makes a DCM for the Spartan-3E, a PLL for the Spartan-6 and for the Gowin GW5A-25A: choose one of them as the target device (set_design_properties).');
 });
 
 test('check_constraints: a CCF\'s errors, its pins and its DRIVE', async () => {

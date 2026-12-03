@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import './ui/core-hooks.js';
 import { FAMILY_PROFILES, familyProfile } from '../core/family-profile.js';
-import { planClock } from '../core/clocking.js';
+import { planClock, clockPlanner } from '../core/clocking.js';
 import { MEMORY_FAMILIES, planMemory } from '../core/blockram.js';
 import { resourceCount, resourceOfPrimitive } from '../packages/silinx-fpga/src/resources.js';
 import { FAMILY_INFO, ICE40_STEPS, ECP5_STEPS, ECP5_PARTS, GOWIN_STEPS, GATEMATE_STEPS, MISTRAL_STEPS, XC7_STEPS, MACHXO2_STEPS, MACHXO2_PARTS, MACHXO3_PARTS } from '../packages/silinx-fpga/src/index.js';
@@ -25,21 +25,27 @@ test('every profile is of a known family; a family with none gets an empty, froz
   assert.equal(familyProfile('ice40').blockRam, undefined);
   // (#2302: the ECP5 offers none of the Xilinx families' wizards; the iCE40 programs its flash, the ECP5 and the Gowin their
   // SRAM, #2298)
-  for (const f of ['ecp5', 'machxo2', 'machxo3', 'gowin', 'gatemate', 'cyclone5']) for (const k of ['clock', 'blockRam', 'multiplier', 'mapChoice']) assert.equal(familyProfile(f)[k], undefined, `${f} ${k}`);
+  for (const f of ['ecp5', 'machxo2', 'machxo3', 'gowin', 'gatemate', 'cyclone5']) for (const k of ['blockRam', 'multiplier', 'mapChoice']) assert.equal(familyProfile(f)[k], undefined, `${f} ${k}`);
+  // (#7041: the Gowin's clock manager, the GW5A-25A's PLLA alone, clockManagerOf)
+  for (const f of ['ecp5', 'machxo2', 'machxo3', 'gatemate', 'cyclone5']) assert.equal(familyProfile(f).clock, undefined, f);
   // (#2431: the GateMate's board not programmed from Silinx, openFPGALoader's)
   // (#5377: the Cyclone V's .rbf loaded into its SRAM, openFPGALoader over the board's USB-Blaster, #5379)
   assert.deepEqual(['ice40', 'ecp5', 'gowin', 'gatemate', 'cyclone5', 'machxo2', 'machxo3'].map(f => familyProfile(f).program), ['spi-flash', 'sram', 'sram', undefined, 'sram', 'sram', 'sram']);
 });
 
-test('the clock manager: the primitive core/clocking.js plans for the family, its resource the resources model\'s', () => {
+test('the clock manager: the primitive core/clocking.js plans for the family, its resource the resources model\'s', async () => {
   const clocked = Object.keys(FAMILY_PROFILES).filter(f => familyProfile(f).clock);
-  assert.deepEqual(clocked, ['spartan3e', 'spartan6']);
+  assert.deepEqual(clocked, ['spartan3e', 'spartan6', 'gowin']);
+  await clockPlanner({ family: 'gowin' });   // (the GW5A's planner, loaded on first use)
   for (const f of clocked) {
     const { manager, primitive, resource } = familyProfile(f).clock;
     assert.equal(planClock({ family: f, speed: f === 'spartan6' ? '-3' : '-4', inMHz: 50, input: 'clk', outputs: [] }).primitive, primitive, f);
+    // (the Gowin's resources counted by UNISIM's names: its PLLA none of them, its PLLs the part's)
+    if (f === 'gowin') { assert.deepEqual([manager, resource], ['plla', 'pll']); continue; }
     assert.equal(resourceOfPrimitive(f, primitive), resource, f);
     assert.equal(manager, resource);
   }
+  assert.equal(resourceCount(findPart('gw5a-25a'), familyProfile('gowin').clock.resource), 6);
   // DS312 Table 1: DCMs; DS160 Table 1: CMTs, one PLL each
   assert.equal(resourceCount(findPart('xc3s100e'), familyProfile('spartan3e').clock.resource), 2);
   assert.equal(resourceCount(findPart('xc3s1200e'), familyProfile('spartan3e').clock.resource), 8);

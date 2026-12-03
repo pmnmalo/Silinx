@@ -15,7 +15,7 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ALLOWED = new Map([]);
 // core/'s and server/'s family conditions (#6050): each to go to the family's descriptor (the audit's roadmap, wave 3)
 const CORE_ALLOWED = new Map([
-  ['core/blockram.js', 7], ['core/clocking.js', 1], ['core/flow-ide.js', 1], ['core/flow-models-nextpnr.js', 3], ['core/ila-insert.js', 1],
+  ['core/blockram.js', 7], ['core/flow-ide.js', 1], ['core/flow-models-nextpnr.js', 3], ['core/ila-insert.js', 1],
   ['core/ila.js', 3], ['core/isesch-prims.js', 1],
   ['server/ise.js', 2], ['server/mcp-capture.js', 2], ['server/open-flow-run.js', 1], ['server/open-flow.js', 3], ['server/programmer.js', 2],
 ]);
