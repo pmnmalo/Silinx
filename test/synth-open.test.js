@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { compile, elaborate } from '../core/compile.js';
 import { primitiveSources } from '../core/unisim.js';
 import { synthesizeOpen as synthesizeOpenAll } from '../core/synth-front.js';
-import { synthEffort, yosysScript, yosysFiles, synthCommands, remapCommands, abc9RemapCommands, muxfRemapCommands, muxTrees, MUXF_MAP, MUXF_MAP_FILE, LUT6_MAP, LUT6_MAP_FILE, MUX_COUNT_FILE, criticalDelay, keepDepth, keepSecond, keepChains, sliceCount, cellCounts, utilization, lineStream, YOSYS_FAMILY, QUIET, DEPTH_ABC, DEPTH_ABC2, DEPTH_ABC3, DEPTH_ABC2_LUT4, MFS, DEPTH_ABC_FILE, PREMAP_FILE, DEPTH_RULE, LUT_LIB, LUT_LIB_FILE, abcInline, logicLevels, deepDesign, DEEP_RULE, DEPTH_SOPB, SOPB_RULE, pathEnds, criticalEnables, foldRemapCommands, speedRemapCommands, FOLD_CE_MAP, FOLD_CE_MAP_FILE, FOLD_CE_FILE, SPEED_ABC, SPEED_RULE, TOP_ONLY, memorySteps, logicMemories, MEMORIES_FILE, LUTRAM_COST, asText } from '../packages/silinx-fpga/src/synth-open.js';
+import { synthEffort, yosysScript, yosysFiles, synthCommands, remapCommands, abc9RemapCommands, muxfRemapCommands, muxTrees, MUXF_MAP, MUXF_MAP_FILE, LUT6_MAP, LUT6_MAP_FILE, MUX_COUNT_FILE, criticalDelay, keepDepth, keepSecond, keepChains, sliceCount, cellCounts, utilization, lineStream, YOSYS_FAMILY, QUIET, DEPTH_ABC, DEPTH_ABC2, DEPTH_ABC3, DEPTH_ABC2_LUT4, MFS, DEPTH_ABC_FILE, PREMAP_FILE, DEPTH_RULE, WIDE_RULE, LUT_LIB, LUT_LIB_FILE, abcInline, logicLevels, deepDesign, DEEP_RULE, DEPTH_SOPB, SOPB_RULE, pathEnds, criticalEnables, foldRemapCommands, speedRemapCommands, FOLD_CE_MAP, FOLD_CE_MAP_FILE, FOLD_CE_FILE, SPEED_ABC, SPEED_RULE, TOP_ONLY, memorySteps, logicMemories, MEMORIES_FILE, LUTRAM_COST, asText } from '../packages/silinx-fpga/src/synth-open.js';
 import { compareNetlist } from './diff-synth.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
 import { NET } from '../packages/silinx-fpga/src/synth-open-path.js';
@@ -615,6 +615,27 @@ test('#746 the netlist without the chains kept when larger by no more times than
   assert.equal(keepChains({ ns: chains.ns * (1 - DEPTH_RULE.gain / 2), luts: chains.luts + 1, slices: chains.slices + 1 }, chains), true);
   // the EPFL adder's (above): 1.8 times faster for 3.9 times the LUTs, the chains kept
   assert.equal(keepChains({ ns: 9.92, luts: 675, slices: 338 }, { ns: 17.81, luts: 171, slices: 194 }), true);
+});
+
+test('#6963 the mapping with the wider functions: its slices bought by its speed beyond the estimate\'s resolution only (WIDE_RULE)', () => {
+  assert.equal(WIDE_RULE.credit, DEPTH_RULE.slack);
+  assert.deepEqual({ ...WIDE_RULE, credit: undefined }, { ...DEPTH_RULE, credit: undefined }, 'DEPTH_RULE\'s bounds otherwise');
+  // spi-fpga-slave's (the corpus's flow): 9.4 % faster by the estimate, 7.7 % more slices; kept by DEPTH_RULE, it left the
+  // critical LUTs' resynthesis nothing to do (routed 16 slices, 5.35 ns, against the usual netlist's 14, 4.66)
+  assert.equal(keepDepth([6.203, 5.617], [21, 21], DEPTH_RULE, [13, 14]), true);
+  assert.equal(keepDepth([6.203, 5.617], [21, 21], WIDE_RULE, [13, 14]), false);
+  // itc99-b15's (in the I/O wrapper): 8.8 % faster by the estimate, 8.1 % more slices, routed 21.50 ns against 19.75
+  assert.equal(keepDepth([19.982, 18.23], [1918, 1940], DEPTH_RULE, [1245, 1346]), true);
+  assert.equal(keepDepth([19.982, 18.23], [1918, 1940], WIDE_RULE, [1245, 1346]), false);
+  // 10 % faster: 8 % more slices at most (DEPTH_RULE: 10 %); 3 % faster (the gain): 1 % more at most (DEPTH_RULE: 3 %)
+  assert.ok(keepDepth([10, 9], [100, 105], WIDE_RULE, [200, 215]) && !keepDepth([10, 9], [100, 105], WIDE_RULE, [200, 217]));
+  assert.ok(keepDepth([10, 9], [100, 105], DEPTH_RULE, [200, 219]));
+  assert.ok(keepDepth([10, 9.7], [100, 100], WIDE_RULE, [200, 202]) && !keepDepth([10, 9.7], [100, 100], WIDE_RULE, [200, 203]));
+  assert.ok(keepDepth([10, 9.7], [100, 100], DEPTH_RULE, [200, 205]));
+  // the rest as DEPTH_RULE's: smaller within the slack, no more slices and faster, the slices unknown
+  assert.ok(keepDepth([10, 10.1], [100, 95], WIDE_RULE, [80, 80]) && !keepDepth([10, 10.21], [100, 50], WIDE_RULE, [80, 40]));
+  assert.ok(keepDepth([8.07, 7.28], [130, 148], WIDE_RULE, [130, 125]));
+  assert.ok(keepDepth([10, 9.6], [100, 108], WIDE_RULE) && !keepDepth([10, 9.8], [100, 101], WIDE_RULE));
 });
 
 test('#377 logic depth: the rule weighs the slices too, when known; sliceCount counts them as nextpnr packs them (#2529)', () => {
