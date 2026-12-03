@@ -340,9 +340,10 @@ What the numbers say:
    one cycle than the latency needs: diffeq's iteration uses 8 blocks in one cycle where 4 give the same 5 cycles,
    `loop_imperfect` 4 where 2 do, `arbitrary_precision_casting` 9 where 8 do (66 against 59 over the states at 10 ns).
    As the blocks are bound across states (core/c-bind.js), the device's count follows the busiest cycle.
-5. **A report's reason.** The biquad's II of 2 is blamed on `x1` ("the next iteration reads 'x1' before this one has
+5. **A report's reason.** The biquad's II of 2 was blamed on `x1` ("the next iteration reads 'x1' before this one has
    written it"), but freeing `x1`'s recurrence leaves the II at 2 while freeing `y1`'s brings it to 1: the binding
-   recurrence is the feedback through `y1`.
+   recurrence is the feedback through `y1`. Fixed (#6999): the warning names, of the variables read too early at the II
+   below the one made, the first whose recurrence alone still keeps that II from being made, `y1`.
 
 Limits of the measurement: the registers' bits are the model's (a value held once, at its width; the HLS's narrowing of
 an extended value and the binder's operand registers are not counted), and the multiplications a cycle are those of the

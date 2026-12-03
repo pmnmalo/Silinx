@@ -359,19 +359,28 @@ export const pipelineSchedMethods = {
       const ups = updates.filter(([r]) => regs.includes(r));
       if (ups.every(([r, v]) => g.get(v).op === 'mux' && g.get(v).args[2] === r)) regs.forEach((r) => free.add(r));
     }
-    const once = (n, budget, floor) => moduloSchedule({ g, ops, updates, exit: exitNode, pinned: latched.map((r) => this.regNode(r)), own, free, sameIndex, together, budget, family: this.pipeTiming?.family, dep, floor }, n);
+    const once = (n, budget, floor, freed = free) => moduloSchedule({ g, ops, updates, exit: exitNode, pinned: latched.map((r) => this.regNode(r)), own, free: freed, sameIndex, together, budget, family: this.pipeTiming?.family, dep, floor }, n);
     // (a variable read before the previous iteration has written it: again, each written where its next value is made,
     // its readers no earlier, until none is, #2503; by the clock only when the II needed it)
-    const sched = (n, budget, retry = true) => {
-      const first = once(n, budget);
+    const sched = (n, budget, retry = true, freed = free) => {
+      const first = once(n, budget, undefined, freed);
       if (first.fail?.kind !== 'var' || !retry) return first;
-      const floor = new Map();
+      const floor = new Map(), regs = new Set(first.fail.late.map(([r]) => r));
       for (let k = 0, plan = first; k < 64 && plan.fail?.kind === 'var'; k++) {
         for (const [r, w] of plan.fail.late) floor.set(r, Math.max(floor.get(r) ?? 0, w - n + 1));
-        plan = once(n, budget, floor);
+        plan = once(n, budget, floor, freed);
         if (!plan.fail) return { ...plan, retried: true };
+        if (plan.fail.kind === 'var') for (const [r] of plan.fail.late) regs.add(r);
       }
-      return first;
+      return { ...first, fail: { ...first.fail, regs } };
+    };
+    // (the variable a raised II is blamed on: of those read too early at the II below, the first whose recurrence alone,
+    // the others' left out, still keeps that II from being made (a biquad's feedback y1, not its shift register's x1,
+    // which the retries fix, #6999); the first read too early when none alone does, an array's chain of elements)
+    const blame = (fail, n, budget) => {
+      if (fail?.kind !== 'var' || !fail.regs) return fail;
+      for (const r of fail.regs) if (sched(n, budget, true, new Set([...free, ...[...fail.regs].filter((x) => x !== r)])).fail) return { ...fail, reg: r };
+      return fail;
     };
     let ii = Math.max(asked, ...perMem.values()), plan = null, why = null;
     for (; ; ii++) {
@@ -379,12 +388,14 @@ export const pipelineSchedMethods = {
       if (!plan.fail) break;
       why ||= plan.fail;
     }
+    if (why) why = blame(why, ii - 1, Infinity);
     // (the stages by the clock; when they do not keep that II, a recurrence longer than the clock (s += x through a float
     // addition), the II raised until they do, as Vitis HLS raises it, #2182)
-    let timed = this.pipeTiming ? sched(ii, this.pipeTiming.budget, !!plan.retried) : plan, slowWhy = null;
+    let timed = this.pipeTiming ? sched(ii, this.pipeTiming.budget, !!plan.retried) : plan, slowWhy = null, last = timed.fail;
     for (let k = ii; timed.fail && k <= ii + MAX_RAISE; k++) {
       const t = sched(k, this.pipeTiming.budget, true);
-      if (!t.fail) { if (k > ii) slowWhy = timed.fail; ii = k; timed = t; }
+      if (!t.fail) { if (k > ii) slowWhy = blame(last, k - 1, this.pipeTiming.budget); ii = k; timed = t; }
+      else last = t.fail;
     }
     if (!timed.fail) plan = timed;
     const crowded = [...perMem].filter(([, n]) => n > asked).sort((x, y) => y[1] - x[1])[0];
