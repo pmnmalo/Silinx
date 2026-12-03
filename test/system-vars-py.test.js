@@ -116,7 +116,7 @@ let tmp;
 before(async () => { tmp = await scratchEnv('silinx-vars-py-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-test('#7070 the MCP\'s simulate of an ESP32\'s Board project: its globals in the VCD', { timeout: 120000 }, async () => {
+test('#7070 the MCP\'s simulate of an ESP32\'s single device project: its globals in the VCD', { timeout: 120000 }, async () => {
   const { handle } = await import('../server/mcp.js');
   const P = await import('../server/projects.js');
   let id = 0;
