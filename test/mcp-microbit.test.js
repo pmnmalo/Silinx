@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
+import { PROCESSOR_EXAMPLES } from '../core/examples.js';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-mcp-microbit-'); });
@@ -25,12 +26,13 @@ const lines = t => t.split('\n').filter(l => !/^\[End of untrusted/.test(l) && l
 // the display's LEDs lit, as rows of 0 and 1
 const display = pins => Array.from({ length: 5 }, (_, y) => Array.from({ length: 5 }, (_, x) => pins[`LED${x}${y}`] ?? 0).join('')).join(':');
 
-test('#6646 list_devices\' micro:bit; list_examples\' Board Type nrf52 (none yet)', async () => {
+test('#6646 list_devices\' micro:bit; list_examples\' Board Type nrf52: the micro:bit\'s six (#6646\'s phase 5)', async () => {
   const d = await ok('list_devices', {});
   assert.deepEqual(d.data.processorBoards.find(b => b.id === 'microbit-v2'), { id: 'microbit-v2', name: 'BBC micro:bit v2', mcu: 'nRF52833', type: 'nrf52' });
   assert.ok(lines(d.text).includes('  microbit-v2: BBC micro:bit v2 (nRF52833)'));
   const e = await ok('list_examples', { board_type: 'nrf52' });
-  assert.deepEqual([e.text, e.data.examples], ['No example of that mode and Board Type.', []]);
+  assert.deepEqual(lines(e.text), ['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => `${n}-microbit: a micro:bit example (Board Type nrf52) for the BBC micro:bit v2, ${n === 'uart' ? 3 : 2} file(s)`));
+  assert.deepEqual(e.data.examples.map(x => [x.name, x.modes, x.board]), PROCESSOR_EXAMPLES.nrf52.map(n => [n, ['board'], 'microbit-v2']));
 });
 
 test('#6646 new_project with a micro:bit: its starter beats a heart on its display, checked and simulated with no warning', async () => {

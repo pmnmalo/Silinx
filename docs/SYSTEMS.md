@@ -462,7 +462,7 @@ MicroPython, **behavioural and said so**, as the ESP32 is: no Cortex-M4 instruct
   a free fall (under 400 mg), 3g, 6g or 8g, else a tilt past 800 mg (left, right, up, down), else face up or face down;
   its node keeps the gestures made since the program's last reads (`was_gesture`'s, `get_gestures`').
 - **Its single device project** (New Project's Board Type micro:bit; the MCP's `new_project` `board: microbit-v2`) starts with a
-  `main.py` whose heart beats on its display.
+  `main.py` whose heart beats on its display, or from one of its examples (below, #6646's phase 5).
 - **Its drawing** (`web/js/emulator-microbit-art.js`, #5636) is the board's front from the micro:bit's assembly drawing,
   51.6 × 42 mm: its black PCB and light grey flashes, the A and B triangles, the gold touch logo, the microphone's hole
   and LED, the 5 × 5 red LEDs 4 mm apart, buttons A and B, the edge connector's five rings, its strips 1.27 mm apart and
@@ -1113,7 +1113,7 @@ node of the System, its Arduino Uno (A1, labelled uno)`); a part already labelle
 `renamedInBench`, said: `bench/bench.circ.json: its boards and cables follow uno → avr`) and its folder.
 
 **The examples on a bench** (#6328's fourth step): the System examples (uart-avr, spi-avr, i2c-avr, regs-avr,
-uart-fpga-esp32, uart-fpga-pic24, uart-fpga-pico, adc-pmod, uart-zynq, regs-zynq) hold their boards and instruments on
+uart-fpga-esp32, uart-fpga-microbit, uart-fpga-pic24, uart-fpga-pico, adc-pmod, uart-zynq, regs-zynq) hold their boards and instruments on
 their bench (`bench/bench.circ.json`), their links its cables (the old links' ids). `check_drawing` describes the cables
 among the links.
 
@@ -1748,12 +1748,16 @@ The local server does the same for the MCP's `serial_terminal` (`server/serial-m
     over UART (UART(2), GPIO17 and GPIO16, 9600 baud) and prints each byte it receives, the FPGA's echo and its BTN0's
     "Hello from Silinx!", in its console; the FPGA (the uart-fpga example's module) shows them on its LEDs. Both sides at 3.3 V.
     It teaches a UART from Python, the same program on the real board.
-11. **`uart-zynq`** (#4687). A Zybo Z7 alone, its two sides in one node. Its PL (`zybo/leds.vhd`): LD0–LD2 follow
+11. **`uart-fpga-microbit`** (#6646). A BBC micro:bit v2 in MicroPython with an FPGA: its `microbit/main.py` sends "Hello
+    from the micro:bit!" over its `uart` on P1 (TX) and P2 (RX) at 9600 baud; each line the FPGA echoes (its BTN0's message
+    too) turns the heart on its display over, and B scrolls their count. Its uart on its pins, its USB serial port is not its
+    console any more, as on the real micro:bit, so it says what it got on its display. Both sides at 3.3 V.
+12. **`uart-zynq`** (#4687). A Zybo Z7 alone, its two sides in one node. Its PL (`zybo/leds.vhd`): LD0–LD2 follow
     SW0–SW2, LD3 blinks from the 125 MHz clock. Its PS's program (`zybo/ps/main.c`, the starter) says "Hello from the
     Cortex-A9 of Digilent Zybo Z7" on the board's USB serial port at 115200 baud and blinks LD4. Its PS UART is linked
     to a serial terminal. Simulate runs the PL and the PS's program (#4689): its hello reaches the terminal. On the
     board, Compile PS Program, Run PS Program and the terminal's Real Board show the hello. It teaches the Zynq's two sides, bare-metal C on its Cortex-A9.
-12. **`regs-zynq`** (#4688). A Zybo Z7 alone, its PS driving its PL through a register map on AXI4-Lite. Its PL
+13. **`regs-zynq`** (#4688). A Zybo Z7 alone, its PS driving its PL through a register map on AXI4-Lite. Its PL
     (`zybo/counter.vhd`) is a counter that steps every `period` clocks of FCLK0 while `enable` is set, with `count`
     shown on LD0–LD3. Its map (`zybo/cnt_regs.regs.json`, the node's `psMap`) holds `enable`, `period`, `count` and
     `clear` (a strobe). Its PS's program (`zybo/ps/main.c`) clears the count, sets the period to a quarter of a second
@@ -1777,7 +1781,11 @@ on GPIO4, 5, 18, 19, the LCD on GPIO21, 22, 23, 15, 2, 0); `uart-esp32` echoes a
 MicroPython reads its console by lines), a Timer watching BTN0 meanwhile (#6171). The Arduino Uno's (`blinky-arduino` … `uart-arduino`) are the same designs as Arduino sketches (`uno/<name>.ino`,
 its `.hex` arduino-cli's) on its shield: LD0..LD7 on a 74HC595's QA..QH (SER D11, SRCLK D13, RCLK D10: the Uno's
 twenty pins are too few for them all), BTN0..BTN3 on D2..D5 (pull-downs on the shield), SW0..SW3 on A0..A3, the LCD on D6,
-D7, D8, D9, D12, A4; `uart-arduino` on its USB serial port's terminal, `uno.usb` (#5885, #6171). `test/processor-examples.test.js` runs each one,
+D7, D8, D9, D12, A4; `uart-arduino` on its USB serial port's terminal, `uno.usb` (#5885, #6171). The BBC micro:bit's (`blinky-microbit` … `uart-microbit`, #6646) are the same designs in MicroPython on a
+shield of LEDs and switches on its edge connector (`scripts/microbit-examples.mjs`: LD0..LD7 on P0, P1, P2, P8, P9, P12, P13, P14,
+SW0..SW3 on P15, P16, P19, P20), its own buttons A and B, A and B together and its touch logo for the FPGA boards' buttons,
+its display and its console for the LCD; `uart-microbit` echoes each byte on its console, the character on its display.
+`test/processor-examples.test.js` runs each one,
 `test/ui/processor-examples.test.js` makes them in New Project.
 
 A scenario test fits `grade` and the labs: press the Arduino's button, expect "OK" on the FPGA's UART.

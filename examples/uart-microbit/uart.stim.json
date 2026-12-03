@@ -1,0 +1,25 @@
+{
+  "format": "silinx-stimulus",
+  "version": 1,
+  "controls": [
+    {
+      "node": "microbit",
+      "control": "P5",
+      "value": 0,
+      "at_ns": 800000000
+    },
+    {
+      "node": "microbit",
+      "control": "P5",
+      "value": "z",
+      "at_ns": 900000000
+    }
+  ],
+  "type": [
+    {
+      "terminal": "microbit.repl",
+      "text": "Hi",
+      "at_ns": 600000000
+    }
+  ]
+}

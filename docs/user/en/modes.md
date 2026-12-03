@@ -41,7 +41,9 @@ no menu to change it.
   shield; its uart echoes a line at a time, as its MicroPython reads its console. The ESP32-S3-DevKitC-1 has them too
   (blinky-esp32s3 … uart-esp32s3) on the same shield wired to its pins, and the ESP32-C3-DevKitM-1 (blinky-esp32c3 …
   uart-esp32c3) on a smaller one: its header has fewer pins, so its LEDs and its LCD are on two 74HC595 shift registers
-  in a chain. Each ESP32 board offers its own examples. The Arduino Uno has the same six (blinky-arduino …
+  in a chain. Each ESP32 board offers its own examples. The BBC micro:bit has the same six (blinky-microbit … uart-microbit) on a shield
+  of LEDs and switches on its edge connector, its own buttons A and B and its touch logo for the buttons, its display and
+  its console for the LCD. The Arduino Uno has the same six (blinky-arduino …
   uart-arduino) as Arduino sketches on its shield, its LEDs on a 74HC595 shift register; each sketch's `.hex` comes with
   it, and Implement's **Build** makes it again with Silinx's avr-gcc (downloaded on first use; arduino-cli when Toolchain
   Settings name it). Its uart runs on its USB serial port's terminal.
@@ -56,7 +58,7 @@ no menu to change it.
   are a terminal of their own (a Pico's and an ESP32's console is their REPL's), and a click on a header pin no shield
   uses holds it at 0 or 1 or makes it a push button.
 - **Multi-device**: an empty bench, or a System example (uart-avr, spi-avr, i2c-avr, regs-avr, uart-fpga-pic24, adc-pmod,
-  uart-fpga-pico, uart-fpga-esp32, uart-zynq, regs-zynq; uart-fpga-pic24 was named uart-pic24 before, a name that still
+  uart-fpga-pico, uart-fpga-esp32, uart-fpga-microbit, uart-zynq, regs-zynq; uart-fpga-pic24 was named uart-pic24 before, a name that still
   opens it, in a link too; uart-pico and uart-esp32 are now the Pico's and the ESP32's own Board examples).
 
 Systems, and with them the processor boards, are in the development build until they are stable.

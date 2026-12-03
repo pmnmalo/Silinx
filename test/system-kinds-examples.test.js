@@ -51,7 +51,7 @@ const KINDS = {
   // (the examples on a bench, #6328: its circuit node, the run leaving out a bench of boards alone)
   'uart-avr': ['fpga', 'mcu:avr', 'circuit'], 'spi-avr': ['fpga', 'mcu:avr', 'circuit'], 'i2c-avr': ['fpga', 'mcu:avr', 'circuit'], 'regs-avr': ['fpga', 'mcu:avr', 'circuit'],
   'uart-fpga-pic24': ['fpga', 'mcu:pic24', 'circuit'], 'adc-pmod': ['fpga', 'circuit'], 'uart-fpga-pico': ['fpga', 'mcu:rp2040', 'circuit'],
-  'uart-fpga-esp32': ['fpga', 'mcu:esp32', 'circuit'], 'uart-zynq': ['fpga', 'terminal', 'circuit'], 'regs-zynq': ['fpga', 'terminal', 'circuit'],   // (migrated onto a bench of their own, #6477)
+  'uart-fpga-esp32': ['fpga', 'mcu:esp32', 'circuit'], 'uart-fpga-microbit': ['fpga', 'mcu:nrf52', 'circuit'], 'uart-zynq': ['fpga', 'terminal', 'circuit'], 'regs-zynq': ['fpga', 'terminal', 'circuit'],   // (migrated onto a bench of their own, #6477)
 };
 
 for (const ex of SYSTEM_EXAMPLES) {
@@ -77,7 +77,7 @@ for (const ex of SYSTEM_EXAMPLES) {
         for (const p of c.ports.filter(q => q.dir !== 'in')) assert.deepEqual(b.value(p.name), c.value(p.name), `${ex} ${id}.${p.name}`);
         if (c.engine.received) assert.deepEqual(b.engine.received, c.engine.received, `${ex} ${id}: its terminal's bytes`);
       }
-      const ps = r.sys.nodes.filter(n => n.ps).map(n => `${n.id}_ps`), esp = r.sys.nodes.filter(n => nodeKindOf(n).id === 'mcu:esp32').map(n => n.id);
+      const ps = r.sys.nodes.filter(n => n.ps).map(n => `${n.id}_ps`), esp = r.sys.nodes.filter(n => ['mcu:esp32', 'mcu:nrf52'].includes(nodeKindOf(n).id)).map(n => n.id);   // (the micro:bit's the ESP32's engine, #6646)
       assert.deepEqual(refused.sort(), [...ps, ...esp].sort(), 'the refusals: the engines in Workers of their own');
       assert.ok(saved.size >= 1);
     } finally { disposeSystem(r.ready); }

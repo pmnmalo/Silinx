@@ -31,7 +31,7 @@ async function newSystemProject(page, name, template) {
   await page.click('.dlg-overlay .kind-card[data-kind=system] input');
   await page.dialogButton('Next >');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
-  assert.deepEqual(await startFrom(page), ['empty', 'uart-avr', 'spi-avr', 'i2c-avr', 'regs-avr', 'uart-fpga-pic24', 'adc-pmod', 'uart-fpga-pico', 'uart-fpga-esp32', 'uart-zynq', 'regs-zynq']);
+  assert.deepEqual(await startFrom(page), ['empty', 'uart-avr', 'spi-avr', 'i2c-avr', 'regs-avr', 'uart-fpga-pic24', 'adc-pmod', 'uart-fpga-pico', 'uart-fpga-esp32', 'uart-fpga-microbit', 'uart-zynq', 'regs-zynq']);
   await page.fill('.dlg-overlay .wiz-main select', template);
   // (its settings on the same page, after the name's grid, #6143)
   const settings = await page.eval(() => ({ note: document.querySelector('.dlg-overlay .system-note')?.textContent,
