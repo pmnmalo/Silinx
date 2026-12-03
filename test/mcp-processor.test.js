@@ -49,9 +49,10 @@ test('#5756 a Pico under CircuitPython; list_devices\' processor boards; refusal
   const e = await ok('new_project', { name: 'x1', board: 'explorer-1632' });
   assert.deepEqual([e.data.firmware, lines(e.text)[0]], [null, 'Board project \'x1\' made for the Explorer 16/32: no firmware yet: its row\'s Add Source makes its program in pic/ (its main.c, XC16\'s starter), and Implement\'s Build its .hex (the MCP\'s new_source and run_process firmware).']);
   const d = await ok('list_devices', {});
-  assert.deepEqual(d.data.processorBoards.map(b => [b.id, b.type]), [['arduino-uno', 'avr'], ['arduino-nano', 'avr'], ['explorer-1632', 'pic24'], ['pico', 'rp2040'], ['pico-w', 'rp2040'], ['esp32-devkitc', 'esp32']]);
-  assert.deepEqual(lines(d.text).slice(-7), ['Processor boards (a Board project of one: new_project board):', '  arduino-uno: Arduino Uno (ATmega328P)', '  arduino-nano: Arduino Nano (ATmega328P)',
-    '  explorer-1632: Explorer 16/32 (PIC24FJ1024GB610)', '  pico: Raspberry Pi Pico (RP2040)', '  pico-w: Raspberry Pi Pico W (RP2040)', '  esp32-devkitc: ESP32 DevKitC (ESP32-WROOM-32)']);
+  assert.deepEqual(d.data.processorBoards.map(b => [b.id, b.type]), [['arduino-uno', 'avr'], ['arduino-nano', 'avr'], ['explorer-1632', 'pic24'], ['pico', 'rp2040'], ['pico-w', 'rp2040'], ['esp32-devkitc', 'esp32'], ['esp32-c3-devkitm', 'esp32'], ['esp32-s3-devkitc', 'esp32']]);
+  assert.deepEqual(lines(d.text).slice(-9), ['Processor boards (a Board project of one: new_project board):', '  arduino-uno: Arduino Uno (ATmega328P)', '  arduino-nano: Arduino Nano (ATmega328P)',
+    '  explorer-1632: Explorer 16/32 (PIC24FJ1024GB610)', '  pico: Raspberry Pi Pico (RP2040)', '  pico-w: Raspberry Pi Pico W (RP2040)', '  esp32-devkitc: ESP32 DevKitC (ESP32-WROOM-32)',
+    '  esp32-c3-devkitm: ESP32-C3-DevKitM-1 (ESP32-C3-MINI-1)', '  esp32-s3-devkitc: ESP32-S3-DevKitC-1 (ESP32-S3-WROOM-1)']);
   await fails('new_project', { name: 'r1', board: 'arduino-uno', runtime: 'circuitpython' }, 'the Arduino Uno has no Python firmware to choose');
   await fails('new_project', { name: 'r2', board: 'pico', language: 'vhdl' }, 'language: a processor board\'s project has none (its firmware is its program)');
   await fails('new_project', { name: 'r3', runtime: 'micropython' }, 'runtime: a Raspberry Pi Pico\'s Python firmware: give a processor board (board pico or pico-w)');

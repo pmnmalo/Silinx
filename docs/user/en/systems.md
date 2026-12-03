@@ -4,7 +4,7 @@
 
 A **System project** is a bench of boards cabled together, designed and simulated as one: an FPGA module of the
 project on its board, a microcontroller running its firmware (an Arduino Uno or Nano, an Explorer 16/32 with its PIC24,
-a Raspberry Pi Pico or Pico W, an ESP32 DevKitC), a Zynq board's processor and programmable logic, the parts on the
+a Raspberry Pi Pico or Pico W, an ESP32 DevKitC, ESP32-C3-DevKitM-1 or ESP32-S3-DevKitC-1), a Zynq board's processor and programmable logic, the parts on the
 breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO, SPI, I²C and MQTT. Its design is in
 [SYSTEMS.md](../../SYSTEMS.md); its roadmap is #4695.
 

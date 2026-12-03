@@ -387,6 +387,18 @@ An ESP32 DevKitC (`board: 'esp32-devkitc'`, #5495, `core/system-sim-esp32.js`) i
 - **Its drawing** (`web/js/emulator-esp32.js`, #5495): Espressif's DevKitC V4 seen from above, its module and antenna,
   its micro-USB socket, its EN and BOOT buttons, its two headers with each pin's silkscreen name; the System Emulator
   shows each GPIO's level on it, and the circuit editor draws its part (`esp32-devkitc`) with it.
+- **The ESP32-C3 and ESP32-S3** (#6645): Espressif's ESP32-C3-DevKitM-1 (`esp32-c3-devkitm`, RISC-V, its node
+  `esp32c3`) and ESP32-S3-DevKitC-1 (`esp32-s3-devkitc`, Xtensa LX7, `esp32s3`) are the same node on another chip. A
+  board's `chip` (`core/esp32-chips.js`) is what MicroPython v1.29.0's esp32 port gives a program on it, and the node's
+  `machine` checks and defaults as it does: the GPIOs Pin() takes (the C3's 0 to 13, 20 and 21, its GPIO18 and 19 its
+  USB Serial/JTAG's; the S3's 0 to 21 and 33 to 48), the ADC's pins (the C3's GPIO0…5, the S3's GPIO1…20), SPI(1) (and
+  the S3's SPI(2)), I2C(0) (and the S3's I2C(1)), UART(1) (and the S3's UART(2)) on their default pins, `machine.freq()`
+  160 MHz. Their System buses are their chip's defaults (the C3's UART1 on GPIO10 / GPIO9, SPI1, I2C0; the S3's UART2
+  on GPIO17 / GPIO16, SPI1, SPI2, I2C0). Their drawings (`web/js/emulator-esp32-devkit.js`) are their dimension
+  drawings': J1 and J3 0.9 inch apart, their module (the C3's antenna past its end), their USB sockets (the S3's two),
+  BOOT and RST, their RGB LED (a WS2812 on GPIO8 or GPIO38, drawn, not lit: MicroPython's neopixel is not modelled).
+  The S3 is modelled with a WROOM-1 of 8 MB flash and no octal PSRAM (N8, N8R2): on an N16R8 its GPIO35…37 are the
+  module's. The six ESP32 examples need a bench drawn for each (their wires join the DevKitC's headers): a later change.
 
 ### Network links and the MQTT broker
 

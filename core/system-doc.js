@@ -6,7 +6,7 @@
 //     nodes: [ { id, kind: 'fpga', module, board, variant?, constraints?: <its constraints file, in its folder>, ps?: <a Zynq
 //                board's PS's program, a .c of its folder's ps/, #4686>, psClocks?: { cpu, fclk0 } <its PS's clocks, Hz, #5896>, psMap?: <its PS–PL register map,
 //                an AXI4-Lite .regs.json of its folder, #4688>, lang, interfaces, x, y }
-//              { id, kind: 'mcu', board: 'arduino-uno' | 'arduino-nano' | 'explorer-1632' | 'pico' | 'esp32-devkitc', firmware: <a .hex / .elf of the project; a Pico's .py>, runtime?: 'circuitpython', lang, usb, interfaces, x, y }
+//              { id, kind: 'mcu', board: 'arduino-uno' | 'arduino-nano' | 'explorer-1632' | 'pico' | 'esp32-devkitc' | 'esp32-c3-devkitm' | 'esp32-s3-devkitc', firmware: <a .hex / .elf of the project; a Pico's .py>, runtime?: 'circuitpython', lang, usb, interfaces, x, y }
 //              { id, kind: 'terminal', interfaces, x, y }
 //              { id, kind: 'circuit', circuit: <a .circ.json of the project>, spiHz?: <its SPI parts' SCK (Hz), #5384>, interfaces: [], x, y } ],
 //     links: [ { id, kind: 'uart' | 'gpio' | 'spi' | 'i2c', a: '<node>.<interface>', b: '<node>.<interface>' } ] }
@@ -57,6 +57,10 @@ const analog = n => Array.from({ length: n }, (_, i) => `A${i}`);
 const PIC24_PINS = { A: [0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 14, 15], B: [...Array(16).keys()], C: [1, 2, 3, 4, 12, 13, 14, 15],
   D: [...Array(16).keys()], E: [...Array(10).keys()], F: [0, 1, 2, 3, 4, 5, 7, 8, 12, 13], G: [0, 1, 2, 3, 6, 7, 8, 9, 12, 13, 14, 15] };
 const esp32Pins = () => [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 39].map(n => `GPIO${n}`);
+// (an ESP32-C3-DevKitM-1's header pins, #6645: GPIO0…GPIO10, GPIO20, GPIO21; its GPIO18 and GPIO19 its USB's, MicroPython's
+// USB Serial/JTAG, not its program's; an ESP32-S3-DevKitC-1's: GPIO0…GPIO21, GPIO35…GPIO48)
+const esp32c3Pins = () => [...Array(11).keys(), 20, 21].map(n => `GPIO${n}`);
+const esp32s3Pins = () => [...Array(22).keys(), ...Array.from({ length: 14 }, (_, i) => 35 + i)].map(n => `GPIO${n}`);
 const picoPins = () => [...[...Array(23).keys()], 25, 26, 27, 28].map(n => `GP${n}`);
 const pic24Pins = () => Object.entries(PIC24_PINS).flatMap(([p, bits]) => bits.map(b => `R${p}${b}`));
 /** The microcontrollers' boards: their engine (`arch`: avr, avr8js's; pic24, silinx-pic24's; rp2040, rp2040js's; esp32, MicroPython in WebAssembly), their pins, their I/O
@@ -81,6 +85,15 @@ export const MCU_BOARDS = [
   // program's pin, CS0's)
   { id: 'esp32-devkitc', name: 'ESP32 DevKitC', arch: 'esp32', mcu: 'ESP32-WROOM-32', clockHz: 240e6, vio: 3.3, pins: esp32Pins(), firmwares: ['py'], langs: ['micropython'], inputOnly: ['GPIO34', 'GPIO35', 'GPIO36', 'GPIO39'], uarts: { UART2: { tx: 'GPIO17', rx: 'GPIO16' } },
     spis: { SPI1: { sck: 'GPIO14', mosi: 'GPIO13', miso: 'GPIO12', ss: 'GPIO15' }, SPI2: { sck: 'GPIO18', mosi: 'GPIO23', miso: 'GPIO19', ss: 'GPIO5' } }, i2cs: { I2C0: { scl: 'GPIO18', sda: 'GPIO19' }, I2C1: { scl: 'GPIO25', sda: 'GPIO26' } } },
+  // (Espressif's ESP32-C3-DevKitM-1 and ESP32-S3-DevKitC-1, #6645: the same node, its chip's MicroPython (`chip`,
+  // core/esp32-chips.js: its GPIOs, its buses' default pins); no input-only pins; their UART, SPI and I²C on MicroPython's
+  // default pins for the chip, SS the program's pin)
+  // (the C3's UART(1) on GPIO10 and GPIO9; the S3's UART(2) on GPIO17 and GPIO16, as the DevKitC's; SS FSPICS0, GPIO10, and
+  // SPI(2)'s GPIO39; the S3's module a WROOM-1 of quad PSRAM or none, N8 or N8R2, its GPIO35…GPIO37 free)
+  { id: 'esp32-c3-devkitm', name: 'ESP32-C3-DevKitM-1', arch: 'esp32', chip: 'esp32c3', mcu: 'ESP32-C3-MINI-1', clockHz: 160e6, vio: 3.3, pins: esp32c3Pins(), firmwares: ['py'], langs: ['micropython'], uarts: { UART1: { tx: 'GPIO10', rx: 'GPIO9' } },
+    spis: { SPI1: { sck: 'GPIO6', mosi: 'GPIO7', miso: 'GPIO2', ss: 'GPIO10' } }, i2cs: { I2C0: { scl: 'GPIO9', sda: 'GPIO8' } } },
+  { id: 'esp32-s3-devkitc', name: 'ESP32-S3-DevKitC-1', arch: 'esp32', chip: 'esp32s3', mcu: 'ESP32-S3-WROOM-1', clockHz: 160e6, vio: 3.3, pins: esp32s3Pins(), firmwares: ['py'], langs: ['micropython'], uarts: { UART2: { tx: 'GPIO17', rx: 'GPIO16' } },
+    spis: { SPI1: { sck: 'GPIO12', mosi: 'GPIO11', miso: 'GPIO13', ss: 'GPIO10' }, SPI2: { sck: 'GPIO36', mosi: 'GPIO35', miso: 'GPIO37', ss: 'GPIO39' } }, i2cs: { I2C0: { scl: 'GPIO9', sda: 'GPIO8' } } },
 ];
 /** A microcontroller's board by its id, or null. */
 export const mcuBoard = id => MCU_BOARDS.find(b => b.id === id) || null;

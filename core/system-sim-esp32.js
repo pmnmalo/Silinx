@@ -23,9 +23,8 @@ import { esp32JspiEngine } from './esp32-engine.js';
 import { isolationProblem } from './cross-origin.js';
 import { Esp32Buses } from './esp32-buses.js';
 import { engineOf } from './system-contract.js';
+import { esp32Chip } from './esp32-chips.js';
 
-// the UARTs' default pins in MicroPython's ESP32 port (UART(n) with no tx nor rx)
-const UART_PINS = { 0: { tx: 1, rx: 3 }, 1: { tx: 10, rx: 9 }, 2: { tx: 17, rx: 16 } };
 const workers = new Map();   // (a node's engine made before its run: { sab, terminate } or { jspi })
 const isNode = typeof process !== 'undefined' && !!process.versions?.node && typeof window === 'undefined' && !globalThis.WorkerGlobalScope;
 
@@ -107,6 +106,7 @@ export class Esp32Node {
     this.async = !!w.jspi;   // (its advanceTo a promise: the scheduler's runAsync)
     this.link = w.jspi ?? hostLink(w.sab);
     this.board = b;
+    this.chip = esp32Chip(b.chip);   // (its chip's MicroPython: its GPIOs, buses and their default pins, #6645)
     this.fidelity = ESP32_FIDELITY;   // (the node contract's notes, #5499)
     this.pins = b.pins;
     this.inputs = [...this.pins];
@@ -182,7 +182,8 @@ export class Esp32Node {
 
   // a UART the program set up: its pins (its defaults when none), its frame, its receiver
   uartInit(e) {
-    const d = UART_PINS[e.id] ?? {}, tx = `GPIO${e.tx >= 0 ? e.tx : d.tx}`, rx = `GPIO${e.rx >= 0 ? e.rx : d.rx}`;
+    // (its pins, or its chip's defaults in MicroPython's port: UART(n) with no tx nor rx)
+    const d = this.chip.uart[e.id] ?? [], tx = `GPIO${e.tx >= 0 ? e.tx : d[0]}`, rx = `GPIO${e.rx >= 0 ? e.rx : d[1]}`;
     const frame = `${e.bits}${e.parity < 0 ? 'N' : e.parity ? 'O' : 'E'}${e.stop}`;
     const u = { id: e.id, tx, rx, baud: e.baud, frame, level: 1, bits: [], end: 0, decoder: new UartLinkDecoder({ baud: e.baud, frame }) };
     u.decoder.feed([e.t, this.inVals.get(rx) ?? 1]);
@@ -233,7 +234,7 @@ export class Esp32Node {
     this.pending.push(...this.buses.due(t));
     const inputs = this.pending.splice(0);
     for (const u of this.uarts.values()) { u.decoder.flush(t); for (const r of u.decoder.take()) { if (r.error) this.log.push({ kind: 'warning', time: r.t, text: `UART(${u.id}) RX: a ${r.error} error at ${u.baud} baud` }); else inputs.push({ uart: u.id, t: r.t + (1 + Number(u.frame[0]) + (u.frame[1] === 'N' ? 0 : 1)) * 1e12 / u.baud, byte: r.byte }); } }
-    const cmd = { inputs, from: this.now, ...(this.started ? {} : { program: this.program, name: this.name, files: this.files, breaks: this.breaks }), ...(this.debugIn ? { debug: this.debugIn } : {}) };
+    const cmd = { inputs, from: this.now, ...(this.started ? {} : { program: this.program, name: this.name, files: this.files, breaks: this.breaks, chip: this.chip }), ...(this.debugIn ? { debug: this.debugIn } : {}) };
     this.debugIn = null;
     this.started = true;
     return cmd;

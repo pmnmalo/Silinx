@@ -222,7 +222,7 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
   const fpgaFields = kindFields(() => isDesign() || kinds.system(), fpgaList);
   const syncKind = () => {
     // (each mode its examples, #4702, #5757: a Circuit project's the drawings-only ones; a Board project's its Board Type's, #5874)
-    syncTemplates(tplSel, kinds.design() ? 'circuit' : kinds.system() ? 'system' : 'board', kinds.boardType());
+    syncTemplates(tplSel, kinds.design() ? 'circuit' : kinds.system() ? 'system' : 'board', kinds.boardType(), boardSel.value);
     nameFromTemplate();   // (another mode's examples: Empty project chosen again, the example's name gone)
     fpgaFields();
     systemNote.style.display = kinds.system() ? '' : 'none';

@@ -89,13 +89,13 @@ uiTest('#5756 New Project: an Arduino Uno alone (the Arduino type: its two board
   await page.waitFor(() => window.Silinx.project?.name === 'UnoB' && [...document.querySelectorAll('#hier .row .lbl')].some(e => e.textContent === 'uno'), [], { what: 'UnoB open' });
   await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /blink\.asm/.test(t.textContent)), [], { what: 'its blink.asm open' });
   assert.deepEqual(await warnings(page), []);
-  // (an ESP32's: its one board)
+  // (an ESP32's: the DevKitC, the C3's and the S3's, #6645)
   await page.menu('File', 'New Project…');
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .kind-cards'), [], { what: 'New Project' });
   await page.fill('.dlg-overlay .board-type', 'esp32');
   await page.dialogButton('Next >');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'EspB');
-  assert.deepEqual(await offered(page), ['esp32-devkitc']);
+  assert.deepEqual(await offered(page), ['esp32-devkitc', 'esp32-c3-devkitm', 'esp32-s3-devkitc']);
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
 });

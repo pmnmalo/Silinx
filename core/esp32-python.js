@@ -7,8 +7,10 @@
 // during a sleep at its time), its own lines not timed (the trace's callback runs it); a bus step (an SPI transfer, an
 // I²C byte) waits for its end, its result read by the node from the other end's levels.
 //
-// Isomorphic ES module, no DOM; its one import the node's files' writing (core/micropython-files.js, no imports).
+// Isomorphic ES module, no DOM; its imports the node's files' writing (core/micropython-files.js) and its chip's description
+// (core/esp32-chips.js), neither with imports.
 import { nodeFilesSetup } from './micropython-files.js';
+import { esp32Chip, chipPython } from './esp32-chips.js';
 
 /** The time a line of Python takes on the node (ps): 1 µs, a behavioural ESP32's (said in its fidelity notes). */
 export const LINE_PS = 1e6;
@@ -34,6 +36,8 @@ class Pin:
     IRQ_RISING = 1
     IRQ_FALLING = 2
     def __init__(self, id, mode=-1, pull=-1, value=None):
+        if id not in _CHIP["gpio"]:
+            raise ValueError("invalid pin")
         self.id = id
         self.init(mode, pull, value)
     def init(self, mode=-1, pull=-1, value=None):
@@ -55,6 +59,8 @@ class Pin:
         raise NotImplementedError("Pin.irq: no interrupts in Silinx's behavioural ESP32")
 class UART:
     def __init__(self, id, baudrate=115200, bits=8, parity=None, stop=1, tx=None, rx=None, **kw):
+        if id not in _CHIP["uart"]:
+            raise ValueError("UART(%d) does not exist" % id)
         self.id = id
         self.init(baudrate, bits, parity, stop, tx=tx, rx=rx)
     def init(self, baudrate=115200, bits=8, parity=None, stop=1, tx=None, rx=None, **kw):
@@ -180,7 +186,7 @@ class ADC:
     WIDTH_12BIT = 12
     def __init__(self, pin, atten=None, **kw):
         self._pin = _pid(pin)
-        if self._pin not in (0, 2, 4, 12, 13, 14, 15, 25, 26, 27, 32, 33, 34, 35, 36, 39):
+        if self._pin not in _CHIP["adc"]:
             raise ValueError("invalid Pin for ADC")
         self._bits = 12
         self._atten = 0 if atten is None else atten
@@ -206,7 +212,7 @@ _soft = [100]
 class SPI:
     MSB = 0
     LSB = 1
-    _PINS = {1: (14, 13, 12), 2: (18, 23, 19)}
+    _PINS = _CHIP["spi"]
     def __init__(self, id, baudrate=500000, polarity=0, phase=0, bits=8, firstbit=0, sck=None, mosi=None, miso=None, **kw):
         if id not in SPI._PINS and id != -1:
             raise ValueError("SPI(%d) doesn't exist" % id)
@@ -248,7 +254,7 @@ class SoftSPI(SPI):
 def _mem(memaddr, addrsize):
     return bytes([(memaddr >> s) & 0xff for s in range(addrsize - 8, -1, -8)])
 class I2C:
-    _PINS = {0: (18, 19), 1: (25, 26)}
+    _PINS = _CHIP["i2c"]
     def __init__(self, id=-1, scl=None, sda=None, freq=400000, **kw):
         if id not in I2C._PINS and id != -1:
             raise ValueError("I2C(%d) doesn't exist" % id)
@@ -331,7 +337,7 @@ class SoftI2C(I2C):
     def __init__(self, scl, sda, freq=400000, **kw):
         I2C.__init__(self, -1, scl, sda, freq)
 _module("machine", Pin=Pin, UART=UART, Timer=Timer, PWM=PWM, ADC=ADC, SPI=SPI, SoftSPI=SoftSPI, I2C=I2C, SoftI2C=SoftI2C,
-    freq=lambda *a: 240000000, unique_id=lambda: b"silinx", reset=lambda: None)
+    freq=lambda *a: _CHIP["freq"], unique_id=lambda: b"silinx", reset=lambda: None)
 _t = _module("time", sleep=lambda s: _sleep_us(int(s * 1000000)), sleep_ms=lambda ms: _sleep_us(int(ms) * 1000), sleep_us=_sleep_us,
     ticks_us=lambda: _silinx.ticks_us(), ticks_ms=lambda: _silinx.ticks_us() // 1000, ticks_cpu=lambda: _silinx.ticks_us(),
     ticks_diff=lambda a, b: a - b, ticks_add=lambda a, b: a + b, time=lambda: _silinx.ticks_us() // 1000000, time_ns=lambda: _silinx.ticks_us() * 1000)
@@ -437,10 +443,10 @@ export function timeWhileLoops(program) {
 // Worker's blocking call, or JSPI's suspending one (#5658)
 const WAITS = { worker: '_wait = _silinx.pause\n', jspi: 'import silinx_jspi\n_wait = silinx_jspi.wait\n' };
 
-/** The Python run before the program: the modules, the node's other files written on its file system (`files`, untimed,
+/** The Python run before the program: its chip's description (`chip`, core/esp32-chips.js: an ESP32's when none, #6645), the modules, the node's other files written on its file system (`files`, untimed,
  *  #6098: core/micropython-files.js), and the program itself run traced (`exec`'s frame: a line, a time; a `while` loop's
  *  check a line too: timeWhileLoops); `backend` how it waits ('worker', 'jspi'). */
-export const esp32Prelude = (program, backend = 'worker', files = []) => `${MODULES}${WAITS[backend]}${nodeFilesSetup(files ?? [])}sys.settrace(_trace)
+export const esp32Prelude = (program, backend = 'worker', files = [], chip = null) => `${chipPython(chip ?? esp32Chip())}${MODULES}${WAITS[backend]}${nodeFilesSetup(files ?? [])}sys.settrace(_trace)
 try:
     exec(${JSON.stringify(timeWhileLoops(program))}, {"__name__": "__main__"})
 finally:

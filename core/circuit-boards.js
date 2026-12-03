@@ -25,6 +25,11 @@ export const BOARD_ART = {
   'arduino-uno': { w: 486, h: 378, pitch: 18, pin1: [151.2, 18] },     // (2.7 x 2.1 inch; SCL 0.84 inch from its left edge)
   'arduino-nano': { w: 415.2, h: 175.2, pitch: 24, pin1: [39.6, 159.6] },   // (1.73 x 0.73 inch)
   'esp32-devkitc': { w: 514, h: 264, pitch: 24, pin1: [41, 252] },       // (54.4 x 27.9 mm; its headers 1 inch apart, #5495)
+  // (#6645, Espressif's dimension drawings: the ESP32-C3-DevKitM-1, 38.9 x 25.4 mm, its module's antenna past its end (the
+  // drawing 4.4 mm longer); the ESP32-S3-DevKitC-1, 62.7 x 25.4 mm with its USB sockets; their rows 0.9 inch apart, 1.27 mm
+  // from the edges, their pin 1 J1's, the left of the bottom row)
+  'esp32-c3-devkitm': { w: 410, h: 240, pitch: 24, pin1: [58, 228] },
+  'esp32-s3-devkitc': { w: 593, h: 240, pitch: 24, pin1: [13, 228] },
   // (51 x 21 mm, #5898: its 20 pins a side 0.1 inch apart, 1.37 mm from its ends, its rows 0.7 inch apart)
   pico: { w: 482, h: 198, pitch: 24, pin1: [13, 183] },
   'pico-w': { w: 482, h: 198, pitch: 24, pin1: [13, 183] },
@@ -156,6 +161,20 @@ function esp32() {
   const pins = [...ESP32_J2.map((s, i) => [s, i, 0]), ...ESP32_J3.map((s, i) => [s, i, -10])].map(([s, dx, dy], i) => pin(i + 1, s, ...mcuPin(b, s), dx, dy, mcuMore(b, s, V)));
   return { type: 'esp32-devkitc', title: 'ESP32 DevKitC', kind: 'board', board: b.id, vio: b.vio, prefix: 'E', size: artSize('esp32-devkitc'),
     pins, bridges: power(pins) };
+}
+// Espressif's ESP32-C3-DevKitM-1 and ESP32-S3-DevKitC-1 (#6645), seen from above as the DevKitC, their module's antenna on
+// the left and their USB sockets on the right: J1 along the bottom edge, J3 along the top edge (each its pin 1 at the
+// antenna's end), the rows `apart` pitches apart; RST, and the C3's GPIO18 and GPIO19 (its USB's), not simulated
+const ESP32C3_J1 = ['GND', '3V3', '3V3', 'GPIO2', 'GPIO3', 'GND', 'RST', 'GND', 'GPIO0', 'GPIO1', 'GPIO10', 'GND', '5V', '5V', 'GND'];
+const ESP32C3_J3 = ['GND', 'GPIO21', 'GPIO20', 'GND', 'GPIO9', 'GPIO8', 'GND', 'GPIO7', 'GPIO6', 'GPIO5', 'GPIO4', 'GND', 'GPIO18', 'GPIO19', 'GND'];
+const ESP32S3_J1 = ['3V3', '3V3', 'RST', 'GPIO4', 'GPIO5', 'GPIO6', 'GPIO7', 'GPIO15', 'GPIO16', 'GPIO17', 'GPIO18', 'GPIO8', 'GPIO3', 'GPIO46', 'GPIO9', 'GPIO10', 'GPIO11', 'GPIO12', 'GPIO13', 'GPIO14', '5V', 'GND'];
+const ESP32S3_J3 = ['GND', 'GPIO43', 'GPIO44', 'GPIO1', 'GPIO2', 'GPIO42', 'GPIO41', 'GPIO40', 'GPIO39', 'GPIO38', 'GPIO37', 'GPIO36', 'GPIO35', 'GPIO0', 'GPIO45', 'GPIO48', 'GPIO47', 'GPIO21', 'GPIO20', 'GPIO19', 'GND', 'GND'];
+/** The ESP32-C3's and ESP32-S3's DevKits' headers (#6645): { board: { j1, j3, apart } }, the drawings' too. */
+export const ESP32_DEVKIT_HEADERS = { 'esp32-c3-devkitm': { j1: ESP32C3_J1, j3: ESP32C3_J3, apart: 9 }, 'esp32-s3-devkitc': { j1: ESP32S3_J1, j3: ESP32S3_J3, apart: 9 } };
+function esp32Devkit(id) {
+  const b = mcuBoard(id), V = { volts: b.vio }, { j1, j3, apart } = ESP32_DEVKIT_HEADERS[id];
+  const pins = [...j1.map((s, i) => [s, i, 0]), ...j3.map((s, i) => [s, i, -apart])].map(([s, dx, dy], i) => pin(i + 1, s, ...mcuPin(b, s), dx, dy, mcuMore(b, s, V)));
+  return { type: id, title: b.name, kind: 'board', board: b.id, vio: b.vio, prefix: 'E', size: artSize(id), pins, bridges: power(pins) };
 }
 // a Raspberry Pi Pico (or Pico W, #5898), seen from above, its micro-USB socket on the left: its pins 1–20 (GP0, GP1, GND,
 // GP2…GP15) along its bottom edge, 21–40 (GP16…GP22, RUN, GP26…GP28, ADC_VREF, 3V3, 3V3_EN, GND, VSYS, VBUS) back along its
@@ -578,7 +597,7 @@ const TERASIC_BOARDS = [
 
 
 /** The boards as parts: the Arduinos, the ESP32, the Picos (#5898), the Explorer 16/32 (#5484), then the FPGA boards (the Cmod A7's DIP, #6636). */
-export const BOARD_PARTS = [uno(), nano(), esp32(), pico('pico'), pico('pico-w'), explorer(), ...FPGA_BOARDS.map(fpgaBoard), cmodA7(), papilio(), ...KIT_BOARDS, ...TERASIC_BOARDS, fpgaBoard(ARTY_S7), edge(), realDigital('boolean'), realDigital('urbana'), ...VGA_BOARDS.map(vgaBoard)];
+export const BOARD_PARTS = [uno(), nano(), esp32(), esp32Devkit('esp32-c3-devkitm'), esp32Devkit('esp32-s3-devkitc'), pico('pico'), pico('pico-w'), explorer(), ...FPGA_BOARDS.map(fpgaBoard), cmodA7(), papilio(), ...KIT_BOARDS, ...TERASIC_BOARDS, fpgaBoard(ARTY_S7), edge(), realDigital('boolean'), realDigital('urbana'), ...VGA_BOARDS.map(vgaBoard)];
 
 // ------------------------------------------------------------------ the System's instruments
 // The bench's instruments that are a System's nodes (#6431, #6433): a Terminal (a computer's serial terminal, its UART

@@ -37,7 +37,7 @@ test('the table: every kind of device, every type a source New Source makes (or 
 test('deviceKind: an FPGA, a design node, each microcontroller board by its architecture; none for a terminal, a circuit, an unknown board', () => {
   assert.equal(deviceKind({ kind: 'fpga' }), 'fpga');
   assert.equal(deviceKind({ kind: 'design' }), 'design');
-  const want = { 'arduino-uno': 'avr', 'arduino-nano': 'avr', 'explorer-1632': 'pic24', pico: 'rp2040', 'pico-w': 'rp2040', 'esp32-devkitc': 'esp32' };
+  const want = { 'arduino-uno': 'avr', 'arduino-nano': 'avr', 'explorer-1632': 'pic24', pico: 'rp2040', 'pico-w': 'rp2040', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32', 'esp32-s3-devkitc': 'esp32' };
   assert.deepEqual(Object.fromEntries(MCU_BOARDS.map(b => [b.id, deviceKind({ kind: 'mcu', board: b.id })])), want);
   for (const n of [{ kind: 'terminal' }, { kind: 'circuit' }, { kind: 'broker' }, { kind: 'mcu', board: 'nope' }, { kind: 'mcu' }, null, undefined]) assert.equal(deviceKind(n), null);
 });

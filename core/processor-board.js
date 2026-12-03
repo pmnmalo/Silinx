@@ -21,6 +21,10 @@ export const BOARD_TYPES = [{ id: 'fpga', label: 'FPGA' }, { id: 'avr', label: '
 export const boardType = id => mcuBoard(id)?.arch ?? 'fpga';
 /** The processor boards of the type `type`. */
 export const boardsOfType = type => MCU_BOARDS.filter(b => b.arch === type);
+/** Whether a processor board's examples, wired to the board `from`'s pins, run on the board `to` of its type (#6645): every
+ *  pin of `from`'s one of `to`'s (an Uno's on the Nano, a Pico's on the Pico W; not the ESP32 DevKitC's on the C3's or
+ *  the S3's DevKit, whose headers have other GPIOs). */
+export const examplesFit = (from, to) => { const a = mcuBoard(from), b = mcuBoard(to); return !!a && !!b && a.arch === b.arch && a.pins.every(p => b.pins.includes(p)); };
 /** Whether `id` is a processor board's. */
 export const isProcessorBoard = id => !!mcuBoard(id);
 /** A Board project's System's processor node: its node on a processor board (its board's capability, not its kind's
@@ -30,7 +34,7 @@ export const processorNodeOf = sys => sys?.nodes?.find(n => isProcessorBoard(n.b
 export const processorBoardOf = pj => (isSystemProject(pj) && mcuBoard(pj?.board) ? pj.board : null);
 
 // its node's id: the board's short name
-const NODE_ID = { 'arduino-uno': 'uno', 'arduino-nano': 'nano', 'explorer-1632': 'pic', pico: 'pico', 'pico-w': 'picow', 'esp32-devkitc': 'esp32' };
+const NODE_ID = { 'arduino-uno': 'uno', 'arduino-nano': 'nano', 'explorer-1632': 'pic', pico: 'pico', 'pico-w': 'picow', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32c3', 'esp32-s3-devkitc': 'esp32s3' };
 /** The node's id of the processor board `id`. */
 export const processorNodeId = id => NODE_ID[id] ?? 'mcu';
 
