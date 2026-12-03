@@ -676,10 +676,10 @@
   },
   "quality": {
    "part": "xc3s250ecp132-4",
-   "slices": 62,
-   "luts": 114,
-   "ffs": 96,
-   "period": 4.992
+   "slices": 64,
+   "luts": 122,
+   "ffs": 106,
+   "period": 4.825
   }
  },
  "light8080": {
@@ -1035,10 +1035,10 @@
   "flow": "complete",
   "quality": {
    "part": "xc3s250ecp132-4",
-   "slices": 14,
-   "luts": 26,
+   "slices": 15,
+   "luts": 24,
    "ffs": 21,
-   "period": 4.655
+   "period": 4.915
   }
  },
  "t80": {

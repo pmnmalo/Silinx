@@ -7,10 +7,19 @@ import { resynthStage } from './synth-open-resynth.js';
 import {
   DEPTH_ABC, DEPTH_ABC2, DEPTH_ABC2_LUT4, DEPTH_ABC3, DEPTH_ABC_FILE, DEPTH_RULE, DEPTH_SOPB, FOLD_CE_FILE,
   FOLD_CE_MAP, FOLD_CE_MAP_FILE, LUT4_COSTS, LUT4_ONLY, LUT6_MAP, LUT6_MAP_FILE, LUT_LIB, LUT_LIB_FILE, MUXF_MAP,
-  MUXF_MAP_FILE, PREMAP_FILE, SOPB_RULE, SPEED_ABC, SPEED_RULE, SRL_CELLS, SRL_CELLS_FILE,
+  MUXF_MAP_FILE, PREMAP_FILE, SOPB_RULE, SPEED_ABC, SPEED_RULE, SRL_CELLS, SRL_CELLS_FILE, WIDE_RULE,
   abc9RemapCommands, cellCounts, criticalEnables, foldRemapCommands, keepDepth, keepSecond, logicMemories, muxTrees,
   muxfRemapCommands, outputs, remapCommands, sliceCount, speedRemapCommands, utilization
 } from './synth-open.js';
+
+// WIDE_RULE (synth-open.js, beside DEPTH_RULE): the mapping with the wider functions (LUT4_COSTS, its 5- and 6-input
+// functions as two LUT4s and a MUXF5) kept for speed with more slices (#6963), its slices paid for by its speed beyond the
+// estimate's resolution only (`credit`, DEPTH_RULE's slack: the part of a faster candidate's gain that buys no slices in
+// keepDepth). Its MUXF5 pairs, each two LUTs of one slice, route longer than the estimate prices them: itc99-b15's (324
+// MUXF5s), 8.8 % faster by the estimate for 8.1 % more slices, routed 21.50 ns against 19.75 (its critical path 19 % over
+// its estimate); spi-fpga-slave's, 9.4 % faster for 7.7 % more, left the critical LUTs' resynthesis nothing to do: 16
+// slices and 5.35 ns against 14 and 4.66. On every candidate (the same credit in DEPTH_RULE) it also kept vtr-sha's and
+// itc99-b21's depth-oriented mappings out, and the balancings tried after them: 3 to 4 % slower and larger routed.
 
 /** The netlist whose logic levels start a deep design's mappings (SOP balancing, SOPB_RULE.levels), the wide
  *  multiplexers' kept (#6765): theirs when kept for speed (ns: [usual, theirs], DEPTH_RULE.gain faster), the usual one's
@@ -75,7 +84,7 @@ export function mountDepth(ctx) {
       { [PREMAP_FILE]: asText(out[PREMAP_FILE]), [LUT6_MAP_FILE]: LUT6_MAP, ...(script && !delays && { [DEPTH_ABC_FILE]: script }), ...(delays && { [LUT_LIB_FILE]: LUT_LIB }) },
       l => { if (!quiet(l)) lines.push(l); });
     // Normal, a design that gets none of High's mappings (#54): the mapping with the wider functions too (LUT4_COSTS,
-    // ABC's own script, the 6-input functions split by LUT6_MAP), kept when better by DEPTH_RULE, as at High (the EPFL
+    // ABC's own script, the 6-input functions split by LUT6_MAP), kept when better by WIDE_RULE, as at High (the EPFL
     // barrel shifter's 4:1 multiplexers: two LUT4s and a MUXF5 each); started at once beside the others (not after the wide
     // multiplexers kept, as the critical path's remaps)
     const linesW = [];
@@ -93,7 +102,7 @@ export function mountDepth(ctx) {
       const kept = [];
       try {
         // the mapping with the wider functions too (LUT4_COSTS, ABC's own script), kept when better than
-        // the one onto LUT4s alone by DEPTH_RULE; the depth-oriented one is then measured against it
+        // the one onto LUT4s alone by WIDE_RULE (#6963); the depth-oriented one is then measured against it
         // (the two from the same netlist, at once: in parallel when run() has several Yosys, #86)
         let base = json;
         const linesW = [], lines2 = [], lines3 = [], lines4 = [];
@@ -120,7 +129,7 @@ export function mountDepth(ctx) {
           const cellsW = cellCounts(jsonW, top);
           const nsW = [criticalDelay(json, top), criticalDelay(jsonW, top)], lutsW = [utilization(cells).luts, utilization(cellsW).luts];
           const slW = [slices(json), slices(jsonW)];
-          info.wide = { ns: nsW[1], luts: lutsW[1], slices: slW[1], kept: keepDepth(nsW, lutsW, DEPTH_RULE, slW) };
+          info.wide = { ns: nsW[1], luts: lutsW[1], slices: slW[1], kept: keepDepth(nsW, lutsW, WIDE_RULE, slW) };
           offer('wide', outW, linesW, cellsW, nsW[1], lutsW[1], slW[1]);
           if (info.wide.kept) {
             chosen = outW;
@@ -267,7 +276,7 @@ export function mountDepth(ctx) {
           const cellsW = cellCounts(jW, top);
           const j0 = chosen[`${top}.json`];
           const ns = [criticalDelay(j0, top), criticalDelay(jW, top)], luts = [utilization(cells).luts, utilization(cellsW).luts], sl = [slices(j0), slices(jW)];
-          info.wide = { ns: ns[1], luts: luts[1], slices: sl[1], kept: keepDepth(ns, luts, DEPTH_RULE, sl) };
+          info.wide = { ns: ns[1], luts: luts[1], slices: sl[1], kept: keepDepth(ns, luts, WIDE_RULE, sl) };
           if (info.wide.kept) {
             chosen = outW;
             cells = cellsW;

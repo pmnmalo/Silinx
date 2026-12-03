@@ -496,6 +496,7 @@ export const SPEED_RULE = { maxLuts: 1500, margin: 0.05 };
 // two placements of a small design at Normal (#651)
 export const SMALL_RULE = { maxLuts: 250, gain: 0 };
 export const DEPTH_RULE = { gain: 0.03, luts: 0.1, maxLuts: 5000, area: 0.05, slack: 0.02 };
+export const WIDE_RULE = { ...DEPTH_RULE, credit: DEPTH_RULE.slack };   // (#6963: synth-open-depth.js says why)
 /** Is the depth-oriented mapping kept? ns, luts (and slices, when known): [usual, depth-oriented]. */
 export function keepDepth(ns, luts, rule = DEPTH_RULE, slices = null) {
   const sl = slices && slices.every(Number.isFinite) ? slices : null;
@@ -505,7 +506,7 @@ export function keepDepth(ns, luts, rule = DEPTH_RULE, slices = null) {
   const lutsOk = luts[1] <= luts[0] * (1 + grow + (sl && sl[1] <= sl[0] ? rule.luts : 0));
   // (its slices, the device's measure, no more in proportion than it is faster, #54: femtorv32-quark's third balancing
   // with LUT6_MAP, 3.7 % faster by the estimate, 8.8 % more slices, slower once routed)
-  const faster = ns[1] <= ns[0] * (1 - rule.gain) && lutsOk && (!sl || sl[1] <= sl[0] * (2 - ns[1] / ns[0]));
+  const faster = ns[1] <= ns[0] * (1 - rule.gain) && lutsOk && (!sl || sl[1] <= sl[0] * (1 + Math.max(0, 1 - ns[1] / ns[0] - (rule.credit || 0))));
   const better = ns[1] <= ns[0] && luts[1] <= luts[0] && (!sl || sl[1] <= sl[0])
     && (ns[1] < ns[0] || luts[1] < luts[0] || (sl && sl[1] < sl[0]));
   const fewer = n => n[1] < n[0] && n[1] <= n[0] * (1 - rule.area);
