@@ -5,6 +5,7 @@
 // exception; the wrong count of arguments said. Portuguese. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { escRegExp } from '../../core/escape.js';
 import { setupUi, uiTest } from './harness.js';
 
 let env;
@@ -45,7 +46,7 @@ uiTest('#6603 Try it a MicroPython function: its functions, a call run on its no
   await page.click(`${P} .try-routine-call`);
   await page.waitFor((p) => document.querySelectorAll(`${p} .try-routine-line`).length === 4, [P], { what: 'its results', timeout: 120000 });
   assert.deepEqual(await shown(page), ['add(200, 100) returned 300 after 7 µs.', 'Printed: adding 200 100', 'Globals changed: count 0 → 1.', 'Pins changed: GPIO2 z → 1.']);
-  await page.waitConsole(new RegExp(`^Try it ${file.replace(/[./]/g, '\\$&')}: add\\(200, 100\\) returned 300 after 7 µs\\.$`, 'm'));
+  await page.waitConsole(new RegExp(`^Try it ${escRegExp(file)}: add\\(200, 100\\) returned 300 after 7 µs\\.$`, 'm'));
   // the wrong count of arguments: said, nothing run
   await page.fill(`${P} .try-routine-regs`, '1, 2, 3');
   await page.click(`${P} .try-routine-call`);

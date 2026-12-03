@@ -352,6 +352,24 @@ end a;
   assert.equal(outPortReadsForXst(text), text);
 });
 
+// #6833 (CodeQL js/redos): a read followed by many ')(' backtracked exponentially in the target's selectors (one group
+// per index: 22 took 1.5 s, each two more four times that); one span of indexes now, the same targets
+test('outPortReadsForXst: a read followed by many )( at once', () => {
+  const entity = 'entity e is\n  port (a : in bit; q : out bit);\nend e;\narchitecture r of e is\n';
+  const t = Date.now();
+  assert.equal(outPortReadsForXst(`${entity}begin\n  q()${')('.repeat(40)};\nend r;\n`), `${entity}  -- read by the architecture: a signal for XST (VHDL-93: an out port cannot be read)
+  signal q_xst : bit;
+begin
+  q_xst()${')('.repeat(40)};
+q <= q_xst;
+end r;
+`);
+  assert.ok(Date.now() - t < 1000, `${Date.now() - t} ms`);
+  // a target's fields and indexes, after and between them, still a write
+  const text = `${entity}begin\n  q.f(1)(2).g(3).h <= a;\nend r;\n`;
+  assert.equal(outPortReadsForXst(text), text);
+});
+
 // #6892: neorv32's sources are in its own library (library neorv32; use neorv32.neorv32_package.all; entity
 // neorv32.x); ISE's project puts every source in work, and XST stopped at HDLParsers:3317 "Library neorv32 cannot be found".
 const LIB_PKG = `library ieee;

@@ -4,6 +4,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { escRegExp } from '../core/escape.js';
 import { scratchEnv } from './server-helpers.js';
 
 let tmp;
@@ -49,7 +50,7 @@ test('#6567 exportProjectZip: lock-fpga\'s HLS sources as their HDL; imported ba
   assert.ok(n.includes('src/penalty.c.vhd') && n.includes('src/typed.cpp.vhd'), n.join());
   assert.ok(!n.includes('src/penalty.c') && !n.includes('src/typed.cpp'), n.join());
   const xml = Buffer.from((await readZip(x.zip, NODE_CODEC)).find(e => e.path === 'lock.xise').data).toString('utf8');
-  for (const f of ['src/penalty.c.vhd', 'src/typed.cpp.vhd']) assert.match(xml, new RegExp(`<file xil_pn:name="${f.replace(/\./g, '\\.')}" xil_pn:type="FILE_VHDL">`), f);
+  for (const f of ['src/penalty.c.vhd', 'src/typed.cpp.vhd']) assert.match(xml, new RegExp(`<file xil_pn:name="${escRegExp(f)}" xil_pn:type="FILE_VHDL">`), f);
   const b = await importProjectEntries(P, 'lock_x', await gateZip(x.zip, NODE_CODEC), m => new Error(m));
   assert.deepEqual([b.project.top, b.missing, b.warnings], [project.top, [], []]);
   const list = files => files.map(f => `${f.path} ${f.lang} ${f.role}`).sort();

@@ -6,11 +6,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { escRegExp } from '../core/escape.js';
 
 // a file URL's pathname at once: of import.meta.url, a test's fixture(), pathToFileURL()
 const AT_ONCE = /(?:import\.meta\.url\s*\)|fixture\([^)]*\)|pathToFileURL\([^)]*\))\.pathname/;
 const DECLARED = /\b(?:const|let|var)\s+(\w+)\s*=\s*([^;\n]*)/g;
-const esc = (s) => s.replace(/[$]/g, '\\$');
 
 /** The lines of `text` that take a file URL's pathname: at once, or of a name holding a file URL (one of
  *  import.meta.url's, pathToFileURL's, or a URL made from such a name, in as many steps as it takes). */
@@ -21,11 +21,11 @@ function fileUrlPathnames(text) {
     grew = false;
     for (const [name, rhs] of decls) {
       if (names.has(name)) continue;
-      const fromName = [...names].some((n) => new RegExp(`new URL\\([^;\\n]*,\\s*${esc(n)}\\s*\\)`).test(rhs));
+      const fromName = [...names].some((n) => new RegExp(`new URL\\([^;\\n]*,\\s*${escRegExp(n)}\\s*\\)`).test(rhs));
       if (/import\.meta\.url|pathToFileURL\(/.test(rhs) || fromName) { names.add(name); grew = true; }
     }
   }
-  const of = [...names].map(esc).join('|');
+  const of = [...names].map(escRegExp).join('|');
   const viaName = of && new RegExp(`(?:\\b(?:${of})|new URL\\([^;\\n]*,\\s*(?:${of})\\s*\\))\\.pathname`);
   return text.split('\n').filter((l) => AT_ONCE.test(l) || (viaName && viaName.test(l))).map((l) => l.trim());
 }
