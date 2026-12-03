@@ -1,14 +1,15 @@
 // silinx-cortexm - the 32-bit Thumb-2 instructions (#6647): exec32(cpu, hw1, hw2) decodes them as the ARMv7-M
 // Architecture Reference Manual (DDI 0403E, A5.3) groups them, and runs here the data-processing ones (modified
 // immediate, plain binary immediate, shifted register, register), the multiplies and the divides; the loads and stores
-// are thumb32-mem.js's, the branches and the miscellaneous control thumb32-ctl.js's. The Cortex-M4's DSP extension and
-// its FPU (the coprocessor space) are not emulated yet: each is an undefined instruction, or NOCP, said with its address.
+// are thumb32-mem.js's, the branches and the miscellaneous control thumb32-ctl.js's, the Cortex-M4's DSP instructions
+// dsp.js's, its FPU's (the coprocessor space, CP10 and CP11) fpu-exec.js's.
 import { out, addWithCarry, shiftC, thumbExpandImmC, decodeImmShift, signExtend, signedSat, unsignedSat, ROR } from './alu.js';
-import { Fault, NOCP, DIVBYZERO, undefined32, h4 } from './faults.js';
+import { Fault, DIVBYZERO, undefined32 } from './faults.js';
 import { loadStoreMultiple, loadStoreDual, loadStoreSingle } from './thumb32-mem.js';
+import * as dsp from './dsp.js';
+import { coprocessor } from './fpu-exec.js';
 import { branchControl } from './thumb32-ctl.js';
 
-const DSP = 'a DSP instruction of the Cortex-M4 (not emulated yet)';
 
 /** Runs the 32-bit instruction hw1:hw2; its cycles. */
 export function exec32(cpu, hw1, hw2) {
@@ -17,7 +18,7 @@ export function exec32(cpu, hw1, hw2) {
       if ((hw1 & 0xfe40) === 0xe800) return loadStoreMultiple(cpu, hw1, hw2);
       if ((hw1 & 0xfe40) === 0xe840) return loadStoreDual(cpu, hw1, hw2);
       if ((hw1 & 0xfe00) === 0xea00) return shiftedRegister(cpu, hw1, hw2);
-      throw new Fault('usage', NOCP, `a coprocessor instruction (the FPU's?) 0x${h4(hw1)} 0x${h4(hw2)}`);
+      return coprocessor(cpu, hw1, hw2);
     case 0x1e:
       if (hw2 & 0x8000) return branchControl(cpu, hw1, hw2);
       return (hw1 & 0x0200) ? plainImmediate(cpu, hw1, hw2) : modifiedImmediate(cpu, hw1, hw2);
@@ -26,7 +27,7 @@ export function exec32(cpu, hw1, hw2) {
       if ((hw1 & 0xff00) === 0xfa00) return register(cpu, hw1, hw2);
       if ((hw1 & 0xff80) === 0xfb00) return multiply(cpu, hw1, hw2);
       if ((hw1 & 0xff80) === 0xfb80) return longMultiplyDivide(cpu, hw1, hw2);
-      if ((hw1 & 0xfc00) === 0xfc00) throw new Fault('usage', NOCP, `a coprocessor instruction (the FPU's?) 0x${h4(hw1)} 0x${h4(hw2)}`);
+      if ((hw1 & 0xfc00) === 0xfc00) return coprocessor(cpu, hw1, hw2);
       throw undefined32(hw1, hw2);
   }
 }
@@ -52,7 +53,7 @@ function dataProcessing(cpu, hw1, hw2, operand, carry) {
     case 11: v = addWithCarry(a, ~operand >>> 0, cpu.c); arith = true; break;
     case 13: v = addWithCarry(a, ~operand >>> 0, 1); arith = true; break;
     case 14: v = addWithCarry(operand, ~a >>> 0, 1); arith = true; break;
-    default: throw undefined32(hw1, hw2, op === 6 ? DSP : 'undefined instruction');
+    default: throw undefined32(hw1, hw2);
   }
   const testable = op === 0 || op === 4 || op === 8 || op === 13;
   if (!(test && testable)) {
@@ -76,6 +77,7 @@ function modifiedImmediate(cpu, hw1, hw2) {
 
 // the same with a register shifted by an immediate (and MOV's shifts: LSL, LSR, ASR, ROR, RRX)
 function shiftedRegister(cpu, hw1, hw2) {
+  if (((hw1 >>> 5) & 15) === 6) return dsp.pack(cpu, hw1, hw2);
   const [type, amount] = decodeImmShift((hw2 >>> 4) & 3, ((hw2 >>> 10) & 0x1c) | ((hw2 >>> 6) & 3));
   const operand = shiftC(cpu.reg(hw2 & 15), type, amount, cpu.c);
   return dataProcessing(cpu, hw1, hw2, operand, out.c);
@@ -98,7 +100,7 @@ function plainImmediate(cpu, hw1, hw2) {
     }
     case 16: case 18: case 24: case 26: {   // SSAT, USAT (the 16-bit forms: DSP)
       const sh = (op >>> 1) & 1;
-      if (sh && lsb === 0) throw undefined32(hw1, hw2, DSP);
+      if (sh && lsb === 0) return dsp.sat16(cpu, hw1, hw2, op >= 24);
       const operand = sh ? (r | 0) >> lsb : (r << lsb) | 0;
       const [v, sat] = op < 24 ? signedSat(operand, field + 1) : unsignedSat(operand, field);
       cpu.r[rd] = v;
@@ -135,7 +137,7 @@ function register(cpu, hw1, hw2) {
     return 1;
   }
   if (!(op1 & 8) && (op2 & 8)) {   // the extends
-    if (rn !== 15 || op1 === 2 || op1 === 3 || op1 > 5) throw undefined32(hw1, hw2, DSP);
+    if (rn !== 15 || op1 === 2 || op1 === 3 || op1 > 5) return dsp.extend(cpu, hw1, hw2);
     const v = shiftC(cpu.r[rm], ROR, ((hw2 >>> 4) & 3) * 8, 0);
     switch (op1) {
       case 0: cpu.r[rd] = signExtend(v, 16); break;
@@ -158,17 +160,20 @@ function register(cpu, hw1, hw2) {
       }
       case 7: cpu.r[rd] = signExtend(((v & 0xff) << 8) | ((v >>> 8) & 0xff), 16); return 1;
       case 12: cpu.r[rd] = Math.clz32(v); return 1;
-      default: throw undefined32(hw1, hw2, DSP);
+      default: return dsp.misc(cpu, hw1, hw2, ((op1 & 3) << 2) | (op2 & 3));
     }
   }
-  throw undefined32(hw1, hw2, DSP);
+  if ((op1 & 8) && !(op2 & 8)) return dsp.parallel(cpu, hw1, hw2);
+  throw undefined32(hw1, hw2);
 }
 
 // MUL, MLA, MLS
 function multiply(cpu, hw1, hw2) {
   const op1 = (hw1 >>> 4) & 7, op2 = (hw2 >>> 4) & 3;
   const rn = hw1 & 15, ra = hw2 >>> 12, rd = (hw2 >>> 8) & 15, rm = hw2 & 15;
-  if (op1 !== 0 || op2 > 1 || (hw2 & 0xc0)) throw undefined32(hw1, hw2, DSP);
+  if (hw2 & 0xc0) throw undefined32(hw1, hw2);
+  if (op1 !== 0) return dsp.multiply(cpu, hw1, hw2);
+  if (op2 > 1) throw undefined32(hw1, hw2);
   const p = Math.imul(cpu.r[rn], cpu.r[rm]);
   if (op2 === 1) { cpu.r[rd] = cpu.r[ra] - p; return cpu.timing.multiplyAccumulate; }
   if (ra === 15) { cpu.r[rd] = p; return 1; }
@@ -193,7 +198,7 @@ function longMultiplyDivide(cpu, hw1, hw2) {
     const bits = Math.max(0, Math.clz32(op1 === 1 ? Math.abs(b | 0) : b) - Math.clz32(op1 === 1 ? Math.abs(a | 0) : a));
     return Math.min(12, 2 + Math.ceil(bits / 4));
   }
-  if (op2 !== 0 || ![0, 2, 4, 6].includes(op1)) throw undefined32(hw1, hw2, DSP);
+  if (op2 !== 0 || ![0, 2, 4, 6].includes(op1)) return dsp.longMultiply(cpu, hw1, hw2);
   const signed = !(op1 & 2);
   let p = signed ? BigInt(a | 0) * BigInt(b | 0) : BigInt(a) * BigInt(b);
   if (op1 & 4) p += (BigInt(cpu.r[hi]) << 32n) | BigInt(cpu.r[lo]);
