@@ -229,7 +229,10 @@ test('check-pins: the pins declared in the repository, each read with what its k
   assert.deepEqual(shas.map(p => p.url.split('/').pop()), ['avr-gcc-0.1.0.tgz', '74xx.kicad_sym', '4xxx.kicad_sym', 'micropython-microbit-v2.1.2.hex', 'micropython.mjs', 'micropython.wasm', 'RPI_PICO-20241129-v1.24.1.uf2', 'adafruit-circuitpython-raspberry_pi_pico-en_US-10.3.2.uf2', 'bootrom.ts', 'RPI_PICO2-20241129-v1.24.1.uf2',
     // (@silinx/avr-gcc's sources, #5934: packages/silinx-avr-gcc/build/build.sh)
     'gcc-7.3.0.tar.xz', 'atmel-patches-gcc.7.3.0-arduino2.patch', 'avr-binutils.tar.bz2', '00-binutils-data_region_length.patch',
-    'avr-gcc-7.3.0-atmel3.6.1-arduino7-x86_64-pc-linux-gnu.tar.bz2', 'avr-1.8.8.tar.bz2', 'eecircuit-engine-1.9.0.tgz']);
+    'avr-gcc-7.3.0-atmel3.6.1-arduino7-x86_64-pc-linux-gnu.tar.bz2', 'avr-1.8.8.tar.bz2',
+    // (@silinx/msp430-gcc's sources, #6648: packages/silinx-msp430-gcc/build/build.sh, TI's MSP430-GCC 9.3.1.2)
+    'msp430-gcc-9.3.1.11-source-full.tar.bz2', 'msp430-gcc-9.3.1.11-source-patches.tar.bz2', 'msp430-gcc-9.3.1.11_linux64.tar.bz2', 'msp430-gcc-support-files-1.212.zip',
+    'eecircuit-engine-1.9.0.tgz']);
   // ngspice's engine, downloaded on first use (#5386): its version on npm
   assert.deepEqual(pins.filter(p => p.kind === 'npm').map(p => [p.package, p.version, p.file]), [['@silinx/avr-gcc', '0.1.0', 'core/avr-gcc-pin.js'], ['eecircuit-engine', '1.9.0', 'server/ngspice.js']]);
   // the ported code and data (light8080's is the corpus's), Digilent's XDCs (core/boards.js's comment: its constant's commit)

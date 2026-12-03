@@ -38,6 +38,7 @@ WebAssembly tools into the single file; `scripts/pwa.mjs` adds the site's servic
  The emulator     packages/silinx-cortexm  the Cortex-M3/M4's emulator, Silinx's own (MIT, #6647)
  The emulator     packages/silinx-msp430  the MSP430's emulator, Silinx's own (MIT, #6648; no board uses it yet)
  The compiler     packages/silinx-avr-gcc  avr-gcc in WebAssembly, an Arduino sketch's build (#5934)
+ The compiler     packages/silinx-msp430-gcc  TI's msp430-gcc in WebAssembly, a LaunchPad's C build (#6648; not used yet)
  The relay        packages/silinx-relay-cloudflare  live sharing's relay on Cloudflare
                      │
  Outside tools    Yosys and nextpnr (WebAssembly, npm) │ AMD Vivado, Intel Quartus Prime (the user's) │ programmers (openFPGALoader…)

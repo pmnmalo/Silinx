@@ -1,0 +1,26 @@
+{
+  "name": "@silinx/msp430-gcc",
+  "version": "0.1.0",
+  "description": "TI's MSP430 toolchain (msp430-elf-gcc 9.3.1.11 and binutils 2.34, MSP430-GCC-OPENSOURCE 9.3.1.2) compiled to WebAssembly, with TI's newlib, libgcc and support files: a TI LaunchPad's C program (MSP430G2553, MSP430FR2433) built to its .hex in the browser or in Node, the same .hex TI's msp430-elf-gcc builds with the same flags",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "src",
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://gh.ali360.cloudns.ch/pmnmalo/Silinx.git",
+    "directory": "packages/silinx-msp430-gcc"
+  },
+  "license": "AGPL-3.0-only AND GPL-3.0-or-later AND BSD-3-Clause AND LicenseRef-newlib",
+  "author": "Pedro Maló"
+}
