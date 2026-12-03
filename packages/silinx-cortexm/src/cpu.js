@@ -16,13 +16,15 @@ import { conditionHolds } from './alu.js';
 import { Fault, INVSTATE, UNALIGNED, IBUSERR, PRECISERR, IACCVIOL } from './faults.js';
 import { Exceptions } from './exceptions.js';
 import { Scs } from './scs.js';
+import { Fpu } from './fpu.js';
 
 const hex = (v) => `0x${(v >>> 0).toString(16).toUpperCase().padStart(8, '0')}`;
 
-/** The cores: their CPUID (r2p1 for the M3, r0p1 for the M4) and their multiply's and divide's timing. */
+/** The cores: their CPUID (r2p1 for the M3, r0p1 for the M4), their multiply's timing, the M4's DSP extension and its
+ *  FPU (the M4F's, FPv4-SP: the STM32F4's). */
 export const CORES = {
-  'cortex-m3': { cpuid: 0x412fc231, longMultiply: 4, multiplyAccumulate: 2, dsp: false },
-  'cortex-m4': { cpuid: 0x410fc241, longMultiply: 1, multiplyAccumulate: 1, dsp: true },
+  'cortex-m3': { cpuid: 0x412fc231, longMultiply: 4, multiplyAccumulate: 2, dsp: false, fpu: false },
+  'cortex-m4': { cpuid: 0x410fc241, longMultiply: 1, multiplyAccumulate: 1, dsp: true, fpu: true },
 };
 
 /** The default memory map's execute-never regions (B3.1): the peripherals', the devices', the system's. */
@@ -48,6 +50,7 @@ export class Cpu {
     this.log = log ?? [];
     this.said = new Set();
     this.onBkpt = null;    // (imm, cpu) -> true when it took the breakpoint (semihosting, a debugger's)
+    this.fpu = this.timing.fpu ? new Fpu() : null;
     this.exceptions = new Exceptions(this, { irqs, priorityBits });
     this.scs = new Scs(this);
     this.scs.attach(bus);
@@ -73,6 +76,7 @@ export class Cpu {
     this.resetRequest = false;
     this.exceptions.reset();
     this.scs.reset();
+    if (this.fpu) { this.fpu.s.fill(0); this.fpu.fpscr = 0; this.fpu.fpdscr = 0; }
     this.r[14] = 0xffffffff;
     try {
       this.r[13] = this.bus.read(0, 4) & ~3;

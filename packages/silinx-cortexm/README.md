@@ -15,8 +15,16 @@ The core:
   - branches, IT blocks, CBZ, CBNZ, TBB, TBH, bit fields, SSAT, USAT;
   - MRS, MSR, CPS, SVC, BKPT, WFI, WFE, SEV, the barriers.
 
-  The Cortex-M4's DSP instructions and its FPU come next. Until then each one is an undefined instruction (or a
-  NOCP UsageFault), and the console says so with its address;
+- the Cortex-M4's DSP extension (since 0.2.0): the parallel additions and subtractions with GE and SEL, the
+  saturating ones with Q, the extends with an addition, PKH, SSAT16 and USAT16, the halfword multiplies and the long
+  ones. On a Cortex-M3 each is an undefined instruction, said as such;
+- the Cortex-M4F's FPU (FPv4-SP, single precision, since 0.2.0):
+  - its arithmetic, square root, fused multiply-adds, comparisons and conversions (integers, fixed point, half
+    precision), its loads, stores and transfers;
+  - FPSCR's rounding modes, flags, flush to zero and default NaN;
+  - CPACR's access (NOCP when off);
+  - CONTROL.FPCA and the exceptions' extended frame (S0–S15, FPSCR: stacked at once, the lazy stacking's values the
+    same), FPCCR and FPDSCR;
 - the registers: R0–R12, the banked MSP and PSP, LR, PC, xPSR, PRIMASK, FAULTMASK, BASEPRI and CONTROL;
 - thread and handler modes, privileged and unprivileged;
 - the exception model:

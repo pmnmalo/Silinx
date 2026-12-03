@@ -7,6 +7,7 @@
 //     VTOR, AIRCR (VECTKEY 0x05FA: PRIGROUP, SYSRESETREQ), SCR (SLEEPONEXIT, SEVONPEND), CCR (UNALIGN_TRP, DIV_0_TRP,
 //     STKALIGN), SHPR1-3 (the system handlers' priorities, a byte each), SHCSR (the faults' enables, the handlers'
 //     active and pending bits), CFSR, HFSR (written 1 to clear), MMFAR, BFAR, CPACR, DEMCR;
+//   - the FPU's (a Cortex-M4F's): FPCCR (ASPEN, LSPEN), FPCAR, FPDSCR (the FPSCR a handler starts with), MVFR0, MVFR1;
 //   - the DWT's CTRL and CYCCNT (0xE0001000, 0xE0001004), the cycle counter programs time themselves by.
 // A register it does not model reads as zero and ignores its writes, said once in the core's log.
 import { BusError } from './bus.js';
@@ -33,6 +34,8 @@ export class Scs {
     this.actlr = 0;
     this.cpacr = 0;
     this.demcr = 0;
+    this.fpccr = 0xc0000000;   // ASPEN, LSPEN
+    this.fpcar = 0;
     this.dwtCtrl = 0x40000000;   // NUMCOMP 4
     this.cyccnt = 0;
     this.cycStart = 0;
@@ -146,6 +149,11 @@ export class Scs {
       case 0xd3c: return 0;
       case 0xd88: return this.cpacr;
       case 0xdfc: return this.demcr;
+      case 0xf34: return cpu.fpu ? this.fpccr : this.unmodelled(SCS + off, null);
+      case 0xf38: return cpu.fpu ? this.fpcar : 0;
+      case 0xf3c: return cpu.fpu ? cpu.fpu.fpdscr : 0;
+      case 0xf40: return cpu.fpu ? 0x10110021 : 0;   // MVFR0: single precision, square root, divide
+      case 0xf44: return cpu.fpu ? 0x11000011 : 0;   // MVFR1: FTZ, D_NaN, fused multiply-add, half precision
       default: return this.unmodelled(SCS + off, null);
     }
   }
@@ -183,6 +191,9 @@ export class Scs {
       case 0xd88: this.cpacr = value & 0x00f00000; return;
       case 0xdfc: this.demcr = value & 0x010f07f1; return;
       case 0xf00: ex.setPending(IRQ0 + (value & 0x1ff)); return;
+      case 0xf34: if (cpu.fpu) this.fpccr = value & 0xc00001fb; return;
+      case 0xf38: if (cpu.fpu) this.fpcar = value & ~7; return;
+      case 0xf3c: if (cpu.fpu) cpu.fpu.fpdscr = value & 0x07c00000; return;
       default: this.unmodelled(SCS + off, value);
     }
   }

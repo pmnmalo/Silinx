@@ -4,7 +4,9 @@
 // the subpriority by AIRCR.PRIGROUP); the execution priority (the active exceptions' and BASEPRI, PRIMASK,
 // FAULTMASK's boost); a pending exception taken when its group priority is higher than the execution priority, the
 // highest first (then the lower number); the entry (the eight words stacked on the stack in use, aligned to 8 with
-// CCR.STKALIGN, EXC_RETURN in LR, the handler's address from the vector table at VTOR) and the return (EXC_RETURN's
+// CCR.STKALIGN, EXC_RETURN in LR, the handler's address from the vector table at VTOR; with the FPU's context active,
+// CONTROL.FPCA, the extended frame of 26 words, S0-S15 and FPSCR too, EXC_RETURN's bit 4 clear: stacked at once, its
+// lazy stacking's values the same) and the return (EXC_RETURN's
 // checks, the frame unstacked, the stack and the mode it says), tail-chained when another pending exception preempts
 // the context returned to; the faults escalated to a HardFault when their own is disabled or cannot preempt, a lockup
 // when the HardFault cannot either; the external interrupts' lines, level (pending again on return while the line is
@@ -205,7 +207,7 @@ export class Exceptions {
     }
     cpu.ipsr = n;
     cpu.it = 0;
-    cpu.control &= ~2;
+    cpu.control &= ~6;   // (SPSEL, FPCA: the handler starts with no floating-point context)
     cpu.selectSp();
     cpu.t = vector & 1;
     cpu.pc = cpu.next = (vector & ~1) >>> 0;
@@ -217,15 +219,20 @@ export class Exceptions {
     return tail ? TAIL : ENTRY;
   }
 
-  /** PushStack (B1.5.6): R0-R3, R12, LR, the return address and xPSR on the stack in use; LR the EXC_RETURN. */
+  /** PushStack (B1.5.6): R0-R3, R12, LR, the return address and xPSR on the stack in use (and S0-S15, FPSCR with the
+   *  FPU's context active); LR the EXC_RETURN. */
   pushStack(ret) {
     const cpu = this.cpu;
+    const fp = cpu.fpu && (cpu.control & 4) && (cpu.scs.fpccr & 0x80000000);
+    const size = fp ? 0x68 : 0x20;
     const align = cpu.scs.stackAlign && (cpu.r[13] & 4) ? 1 : 0;
-    const frame = ((cpu.r[13] - 0x20) & ~(cpu.scs.stackAlign ? 4 : 0)) >>> 0;
+    const frame = ((cpu.r[13] - size) & ~(cpu.scs.stackAlign ? 4 : 0)) >>> 0;
     const words = [cpu.r[0], cpu.r[1], cpu.r[2], cpu.r[3], cpu.r[12], cpu.r[14], ret, (cpu.xpsr & ~(1 << 9)) | (align << 9)];
-    for (let i = 0; i < 8; i++) cpu.bus.write(frame + 4 * i, 4, words[i]);
+    if (fp) words.push(...cpu.fpu.s.subarray(0, 16), cpu.fpu.fpscr, 0);
+    for (let i = 0; i < words.length; i++) cpu.bus.write(frame + 4 * i, 4, words[i]);
     cpu.r[13] = frame;
-    cpu.r[14] = cpu.ipsr ? 0xfffffff1 : cpu.onPsp ? 0xfffffffd : 0xfffffff9;
+    cpu.r[14] = (cpu.ipsr ? 0xfffffff1 : cpu.onPsp ? 0xfffffffd : 0xfffffff9) & (fp ? ~0x10 : ~0);
+    if (fp) cpu.fpu.fpscr = cpu.fpu.fpdscr;
   }
 
   /** An exception's return (B1.5.8) on EXC_RETURN `value`: tail-chained to a pending exception that preempts the
@@ -234,7 +241,7 @@ export class Exceptions {
     const cpu = this.cpu;
     const returning = cpu.ipsr;
     const kind = value & 15;
-    if ((value & 0x0fffffe0) !== 0x0fffffe0 || !(value & 0x10) || ![1, 9, 13].includes(kind)) {
+    if ((value & 0x0fffffe0) !== 0x0fffffe0 || (!(value & 0x10) && !cpu.fpu) || ![1, 9, 13].includes(kind)) {
       this.fault(new Fault('usage', INVPC, `exception return with EXC_RETURN ${hex(value)}`), cpu.pc);
       return 0;
     }
@@ -252,10 +259,11 @@ export class Exceptions {
     cpu.control = kind === 13 ? cpu.control | 2 : cpu.control & ~2;
     if (kind !== 1) cpu.selectSp();
     else cpu.ipsr = 1;   // (handler mode until the frame's IPSR is read)
+    const fp = !(value & 0x10);
     let words;
     try {
       words = [];
-      for (let i = 0; i < 8; i++) words.push(cpu.bus.read((cpu.r[13] + 4 * i) >>> 0, 4));
+      for (let i = 0; i < (fp ? 26 : 8); i++) words.push(cpu.bus.read((cpu.r[13] + 4 * i) >>> 0, 4));
     } catch (e) {
       if (!(e instanceof BusError)) throw e;
       this.cfsr |= 1 << UNSTKERR;
@@ -263,7 +271,9 @@ export class Exceptions {
       return 0;
     }
     const psr = words[7];
-    cpu.r[13] = (cpu.r[13] + 0x20 + (cpu.scs.stackAlign && (psr & (1 << 9)) ? 4 : 0)) >>> 0;
+    cpu.r[13] = (cpu.r[13] + (fp ? 0x68 : 0x20) + (cpu.scs.stackAlign && (psr & (1 << 9)) ? 4 : 0)) >>> 0;
+    if (fp) { cpu.fpu.s.set(words.slice(8, 24)); cpu.fpu.fpscr = words[24]; }
+    if (cpu.fpu) cpu.control = fp ? cpu.control | 4 : cpu.control & ~4;
     for (let i = 0; i < 4; i++) cpu.r[i] = words[i];
     cpu.r[12] = words[4];
     cpu.r[14] = words[5];

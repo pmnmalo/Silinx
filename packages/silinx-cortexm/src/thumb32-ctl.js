@@ -92,7 +92,7 @@ function msr(cpu, sysm, mask, value, hw1 = 0, hw2 = 0) {
     }
     case 19: if (ex.executionPriority() > -1 || !(value & 1)) cpu.faultmask = value & 1; break;
     case 20:
-      cpu.control = (cpu.control & ~1) | (value & 1);
+      cpu.control = (cpu.control & ~(cpu.fpu ? 5 : 1)) | (value & (cpu.fpu ? 5 : 1));   // nPRIV, and FPCA with an FPU
       if (!cpu.handler()) { cpu.control = (cpu.control & ~2) | (value & 2); cpu.selectSp(); }
       return;
     default: throw undefined32(hw1, hw2);

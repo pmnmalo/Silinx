@@ -44,9 +44,10 @@ const quiet = { stdout: () => {}, stderr: (b) => { if (b) errors.push(new TextDe
 let errors = [];
 const cache = new Map();
 
-/** The ELF of assembly `asm` and C `c` (either), for `part` (its core's target); `runtime`: RUNTIME added. Cached. */
-export async function build({ asm = '', c = '', part = 'stm32f103c8', runtime = true, cflags = ['-O2'] } = {}) {
-  const key = JSON.stringify([asm, c, part, runtime, cflags]);
+/** The ELF of assembly `asm` and C `c` (either), for `part` (its core's target); `runtime`: RUNTIME added; `fpu`: the
+ *  M4F's FPU and the hard-float ABI. Cached. */
+export async function build({ asm = '', c = '', part = 'stm32f103c8', runtime = true, cflags = ['-O2'], fpu = false } = {}) {
+  const key = JSON.stringify([asm, c, part, runtime, cflags, fpu]);
   if (cache.has(key)) return cache.get(key);
   const core = PARTS[part].core;
   const files = { 'link.ld': linkerScript(part), 'rt.s': runtime ? RUNTIME : '', 'a.s': `.syntax unified\n.thumb\n${asm}\n`, 'b.c': c };
@@ -54,7 +55,7 @@ export async function build({ asm = '', c = '', part = 'stm32f103c8', runtime = 
   errors = [];
   const cc = async (src, obj, extra = []) => {
     try {
-      const out = await commands.clang([`--target=${TARGET[core]}`, `-mcpu=${core}`, '-mfloat-abi=soft', ...extra, '-c', src, '-o', obj], files, quiet);
+      const out = await commands.clang([`--target=${TARGET[core]}`, `-mcpu=${core}`, ...(fpu ? ['-mfloat-abi=hard', '-mfpu=fpv4-sp-d16'] : ['-mfloat-abi=soft']), ...extra, '-c', src, '-o', obj], files, quiet);
       files[obj] = out[obj];
       objects.push(obj);
     } catch (e) { throw new Error(`clang ${src}: ${errors.join('')}`); }
