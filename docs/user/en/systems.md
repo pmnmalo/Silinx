@@ -17,7 +17,7 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   Arduino and the `uart-fpga` example's FPGA cabled by UART), **spi-avr**, **i2c-avr** and **regs-avr** (an Arduino and
   an FPGA over SPI and I²C, the last through a register map), **uart-fpga-pic24** (the Explorer 16/32 and an FPGA),
   **adc-pmod** (a Basys2 reading a Pmod AD1 and a potentiometer on its bench), **uart-fpga-pico** (a Pico in
-  CircuitPython), **uart-fpga-esp32** (an ESP32 in MicroPython), **uart-zynq** and **regs-zynq** (a Zybo Z7 alone: its
+  CircuitPython), **uart-fpga-esp32** (an ESP32 in MicroPython), **uart-fpga-microbit** (a BBC micro:bit in MicroPython), **uart-zynq** and **regs-zynq** (a Zybo Z7 alone: its
   Cortex-A9's C program and its programmable logic, the second through a register map on AXI4-Lite).
 - **Its bench is the System.** It opens in the **Circuit editor** (`bench/bench.circ.json`). Each board and instrument
   on it is a part of the System, a **node**, named by its part's label (`uno`, `fpga`, `term`): its files are in the

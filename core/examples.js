@@ -7,7 +7,7 @@
 export const EXAMPLE_ORDER = ['gates-fpga', 'breadboard-fpga', 'traffic-fpga', 'blinky-fpga', 'pong-fpga', 'stopwatch-fpga', 'clock-fpga', 'vga-fpga', 'isqrt-fpga', 'uart-fpga', 'micro80-fpga', 'lock-fpga'];
 
 /** The System examples, in their order after the FPGA ones (core/project-kind.js SYSTEM_EXAMPLES, #5214). */
-export const SYSTEM_ORDER = ['uart-avr', 'spi-avr', 'i2c-avr', 'regs-avr', 'uart-fpga-pic24', 'adc-pmod', 'uart-fpga-pico', 'uart-fpga-esp32', 'uart-zynq', 'regs-zynq'];
+export const SYSTEM_ORDER = ['uart-avr', 'spi-avr', 'i2c-avr', 'regs-avr', 'uart-fpga-pic24', 'adc-pmod', 'uart-fpga-pico', 'uart-fpga-esp32', 'uart-fpga-microbit', 'uart-zynq', 'regs-zynq'];
 
 /** The processor boards' examples (#5874), single device projects of one board alone (core/processor-board.js: a System of its
  *  one microcontroller node, its board named), by Board Type (core/processor-board.js BOARD_TYPES' ids): the FPGA
@@ -24,6 +24,9 @@ export const PROCESSOR_EXAMPLES = {
     // (the ESP32-S3-DevKitC-1's and the ESP32-C3-DevKitM-1's, #6645: the DevKitC's on their shields,
     // scripts/esp32-examples.mjs)
     ...['s3', 'c3'].flatMap(c => ['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => `${n}-esp32${c}`))],
+  // (the BBC micro:bit's, #6646: in MicroPython on its shield, LD0..LD7 and SW0..SW3, with its own buttons A and B, its
+  // touch logo and its display; uart on its console; scripts/microbit-examples.mjs)
+  nrf52: ['blinky-microbit', 'traffic-microbit', 'stopwatch-microbit', 'clock-microbit', 'lock-microbit', 'uart-microbit'],
 };
 /** The boards whose examples are their own (#6645), each its examples' suffix: an example of another board of their type
  *  is not theirs (its bench wired to its board's headers). */
