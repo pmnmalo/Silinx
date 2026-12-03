@@ -44,7 +44,8 @@ export const bin = (k, w) => bits(k, w).toString(2).padStart(w, '0');
 // (depths, module, flat: a DATAFLOW process's, core/c-processes.js, #1707: its pointer arguments' depths, its module's
 // name, its struct arguments' members ports of their own; pipelineLoops: Vitis HLS's syn.compile.pipeline_loops, the
 // threshold of the loops pipelined automatically, 0 none, #1919; directives: a config's syn.directive.interface lines, #1901;
-// modules: the design's modules, when it is one of them, its hdl then only its own, core/c-submodule.js, #1960)
+// modules: the design's modules, when it is one of them, its hdl then only its own, core/c-submodule.js, #1960; observe:
+// core/c-schedule.js's, its schedules told, only to measure them, #6625)
 export function cToHdl(source, opts = {}) {
   try { return toHdl(source, opts); } catch (e) {
     // (the stack ran out on a source too deep: its one error, #3558)
@@ -92,7 +93,7 @@ function toHdl(source, opts) {
   return gen.ok ? axisTop(gen, names, lang, side()) : gen;
 }
 
-function fromChecked(source, checked, { file = 'input.c', lang = 'vhdl', headers = null, top = null, depths = null, module = null, flat = false, pipelineLoops, clock = DEFAULT_CLOCK, family = 'artix7', blackboxes = null, mults = null, stall = false, modules = null, taken = null, host = null, large = false } = {}) {
+function fromChecked(source, checked, { file = 'input.c', lang = 'vhdl', headers = null, top = null, depths = null, module = null, flat = false, pipelineLoops, clock = DEFAULT_CLOCK, family = 'artix7', blackboxes = null, mults = null, stall = false, modules = null, taken = null, host = null, large = false, observe = null } = {}) {
   const diagnostics = [...checked.diagnostics];
   // (syn.blackbox: the functions a project's RTL modules replace, core/c-blackbox.js, #1903; those this source declares,
   // #3022)
@@ -159,7 +160,7 @@ function fromChecked(source, checked, { file = 'input.c', lang = 'vhdl', headers
   // not combinational (a loop whose count depends on the inputs, a static or global variable): a sequential module,
   // a state machine (core/c-fsmd.js, #1526)
   const seqOnly = df.diagnostics.some((d) => d.severity === 'error') && df.diagnostics.every((d) => d.severity !== 'error' || d.message.includes('#1526'));
-  if (seqOnly) df = { ...scheduled(checked, { groups, pipelineLoops, subs, sub }, { clock, family, mults }), seq: true };
+  if (seqOnly) df = { ...scheduled(checked, { groups, pipelineLoops, subs, sub }, { clock, family, mults, observe }), seq: true };
   else {
     // (its sums balanced first, as the scheduler balances them, unless EXPRESSION_BALANCE off: the path decided on is
     // the one made, combinational or not, #3028)
@@ -167,7 +168,7 @@ function fromChecked(source, checked, { file = 'input.c', lang = 'vhdl', headers
     // a combinational top whose longest path does not fit the clock (the project's, syn.clock, else 10 ns): scheduled
     // over cycles, as Vitis HLS does, a sequential module (#1924); kept combinational when it cannot be made so
     if ((!flat || isUnit(checked.top)) && df.ctrl !== 'ap_ctrl_none' && !df.diagnostics.some((d) => d.severity === 'error') && (!fitsClock(df.graph, clock, family) || lat?.min > 0 || (limit !== null && mulsIn(df.graph) > limit))) {
-      const sq = scheduled(checked, { groups, pipelineLoops, subs, sub }, { clock, family, mults });
+      const sq = scheduled(checked, { groups, pipelineLoops, subs, sub }, { clock, family, mults, observe });
       if (!sq.diagnostics.some((d) => d.severity === 'error')) df = { ...sq, seq: true };
     }
   }
@@ -175,7 +176,7 @@ function fromChecked(source, checked, { file = 'input.c', lang = 'vhdl', headers
   if (lat && df.seq && !df.diagnostics.some((d) => d.severity === 'error')) {
     const { min } = hierarchyReport(df).latency;
     if (df.fnPipe) diagnostics.push({ file, line: lat.loc.line, col: lat.loc.col, message: '#pragma HLS LATENCY of a pipelined function: not made: its stages are its pipeline\'s', severity: 'warning' });
-    else if (lat.min > min) df = { ...scheduled(checked, { groups, pipelineLoops, subs, sub, wait: lat.min - min }, { clock, family, mults }), seq: true };
+    else if (lat.min > min) df = { ...scheduled(checked, { groups, pipelineLoops, subs, sub, wait: lat.min - min }, { clock, family, mults, observe }), seq: true };
     const { max } = hierarchyReport(df).latency;
     if (lat.max !== null && max !== null && max > lat.max) diagnostics.push({ file, line: lat.loc.line, col: lat.loc.col, message: `#pragma HLS LATENCY max=${lat.max}: ${max} cycles made at this clock`, severity: 'warning' });
   }

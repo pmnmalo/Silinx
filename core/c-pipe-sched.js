@@ -398,6 +398,9 @@ export const pipelineSchedMethods = {
     }
     p.info.pipeII = ii;
     p.info.depth = plan.depth;
+    // (the pipeline's problem and its schedule, to measure it against an exact one, #6625)
+    this.pipeTiming?.observe?.({ kind: 'modulo', g, ops, updates, exit: exitNode, pinned: latched.map((r) => this.regNode(r)), own, free, sameIndex, together, dep,
+      budget: this.pipeTiming.budget, family: this.pipeTiming.family, asked, ii, plan, loc: p.loc ?? b.loc ?? null });
     return this.pipeMachine(b, { ops, updates, exitNode, plan, ii, latched, vals, free });
   },
   /** The state of a pipeline scheduled: its valid bits, its pipeline registers, its accesses and next values. */
