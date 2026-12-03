@@ -67,3 +67,18 @@ uiTest('A project made from an FPGA example: its files in basys2/ at once, opene
   assert.ok(pj.fileTree.includes('basys2/src/top.vhd') && !pj.fileTree.some((f) => /^(src|sim|constraints)\//.test(f)), pj.fileTree.join(', '));
   assert.doesNotMatch(await page.consoleText(), /moved into its device's folder|WARNING|ERROR/);
 });
+
+uiTest('An example\'s project in basys2/: synthesized, emulated and simulated from the interface, no warnings (#7013)', E, async (page) => {
+  await env.server.api('POST', '/api/projects', { name: 'RunEx', template: 'blinky-fpga' });
+  await page.openProject('RunEx');
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent === 'top'), [], { what: 'the row of top' });
+  assert.equal(await page.eval(() => window.SilinxApp.S.project.constraints), 'basys2/constraints/top.ucf');
+  await page.eval(async () => (await import('/js/implement.js')).runImpl('top', ['synth']));
+  await page.waitFor(() => ['ok', 'warn', 'err'].includes(window.SilinxApp.S.status.synth), [], { what: 'the synthesis done', timeout: 300000 });
+  assert.equal(await page.eval(() => window.SilinxApp.S.status.synth), 'ok');
+  await page.eval(async () => (await import('/js/viewers.js')).openEmulator('top', { quiet: true }));
+  await page.waitFor(() => window.SilinxApp.findDoc('emulator')?.view?.outputs, [], { what: 'the emulator running', timeout: 60000 });
+  await page.eval(() => window.SilinxApp.runSimulation('tb_top'));
+  await page.waitFor(() => !!window.SilinxApp.findDoc('isim:tb_top'), [], { what: 'the simulation open', timeout: 60000 });
+  assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
+});
