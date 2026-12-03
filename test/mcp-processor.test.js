@@ -55,7 +55,7 @@ test('#5756 a Pico under CircuitPython; list_devices\' processor boards; refusal
   await fails('new_project', { name: 'r1', board: 'arduino-uno', runtime: 'circuitpython' }, 'the Arduino Uno has no Python firmware to choose');
   await fails('new_project', { name: 'r2', board: 'pico', language: 'vhdl' }, 'language: a processor board\'s project has none (its firmware is its program)');
   await fails('new_project', { name: 'r3', runtime: 'micropython' }, 'runtime: a Raspberry Pi Pico\'s Python firmware: give a processor board (board pico or pico-w)');
-  await fails('new_project', { name: 'r4', board: 'pico', start: 'circuit' }, 'a Digital Logic project (profile logic) has no board: give profile logic or a board, not both');
+  await fails('new_project', { name: 'r4', board: 'pico', start: 'circuit' }, 'a Circuit project (start circuit) has no board: give start circuit or a board, not both');
   const names = (await P.listProjects()).map(x => x.name);
   for (const n of ['r1', 'r2', 'r3', 'r4']) assert.ok(!names.includes(n), `${n} not made`);
 });

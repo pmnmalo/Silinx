@@ -40,12 +40,12 @@ async function designProject(name) {
 test('new_project design_only: no board, no device, no constraints; refused with a board', async () => {
   const r = await ok('new_project', { name: 'd0', design_only: true });
   // (design_only, kind's deprecated name: kind design, said, #4752)
-  assert.equal(r.text, 'WARNING: design_only is deprecated (#4103): give profile (true is profile logic).\nEmpty Digital Logic project \'d0\' made (a design and simulation project). Add its drawings with new_source, then set_top.');
+  assert.equal(r.text, 'WARNING: design_only is deprecated (#4103): give start (true is start circuit, false start single).\nEmpty Digital Logic project \'d0\' made (a design and simulation project). Add its drawings with new_source, then set_top.');
   assert.deepEqual(r.data, { project: 'd0', kind: 'design', mode: 'circuit', board: null, device: null, bench: 'bench/bench.circ.json', trusted: false });
   const pj = await P.readProject('d0');
   assert.deepEqual([pj.kind, pj.profile, pj.board, pj.constraints], [undefined, 'logic', null, null]);
   assert.equal(fs.existsSync(path.join(P.projectDir('d0'), 'constraints')), false, 'no constraints folder');
-  await fails('new_project', { name: 'd00', design_only: true, board: 'basys2' }, 'a Digital Logic project (profile logic) has no board: give profile logic or a board, not both');
+  await fails('new_project', { name: 'd00', design_only: true, board: 'basys2' }, 'a Circuit project (start circuit) has no board: give start circuit or a board, not both');
   // (an FPGA project as before)
   const f = await ok('new_project', { name: 'f0' });
   assert.equal((await P.readProject('f0')).profile, 'fpga');

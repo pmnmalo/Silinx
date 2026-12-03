@@ -39,8 +39,9 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   `bench/bench.circ.json` (#6590: its board and instrument parts the nodes, its cables the links, `core/bench-system.js`;
   checked by `core/system-check.js`, #4697; a `<name>.sys.json` of before migrated onto it when it opens, #6477); it has
   no `board`: each FPGA node is a module of the project on a board of its own (`board`, `variant`, its ports' `pins`).
-  Widening the profile converts nothing; narrowing it is refused while a node would not be allowed
-  (`core/profile-change.js`).
+  The profile changes only as the bench's plans change it (#6906's phase 4): the MCP's `set_design_properties` takes only
+  `logic` (a circuit) or `fpga` (its device back) for a project that is not multi-device, and `new_project`'s `profile`
+  is a deprecated name of `start`.
 * `ps` (#4686): a Board project on a Zynq board's (the Zybo Z7, the Arty Z7) processing system's program, a C file of
   its `ps/` (`ps/main.c`), as a System's FPGA node's `ps` is (`<id>/ps/main.c`, `core/zynq-ps.js`); the PL's build leaves
   `ps/` out, and Silinx HLS does not take its C. New Source's PS Program (Zynq) writes one (its starter), the first

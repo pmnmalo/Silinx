@@ -474,7 +474,7 @@ mode. One serialiser for every serialisation; a `validateProject` used by both e
 (`core/system-doc.js:153-171`) used by all eight writing modules. Gaps:
 
 - `PROFILES[].nodes` (`core/project-profile.js:13-16`) has no `broker`, yet `core/system-edit.js:51,70` can add one;
-  `profileRefusal` is called only when the profile changes (`core/profile-change.js:21`), never when a node is added.
+  `profileRefusal` is called only when the profile changes (core/profile-change.js:21, removed by #6906), never when a node is added.
 - `.sys.json` writes have no precondition: the System editor and the MCP's `edit_system` overwrite each other
   (`server/projects.js:672-714`).
 - An FPGA node's pins can live in `node.pins` and in its constraints file (`core/system-doc.js:116-119`).
@@ -828,7 +828,7 @@ Each needs checking in the app and, if confirmed, an issue with a regression tes
 | 4 | The page's New Source may let a drawing into a CPU node that the MCP refuses | `cpuDrawingRefusal` (`core/drawing-code.js`) is called by the MCP (`server/mcp-util.js:129`), not from `web/js` |
 | 5 | A damaged versions index loses the whole history silently | `core/versions.js:86` |
 | 6 | A `silinx.json` with a BOM opens in the server edition and fails in the browser folder edition | `web/js/project-store.js:368` |
-| 7 | A System with a broker node cannot change profile; adding a node never checks the profile | `core/project-profile.js:13-16`, `core/profile-change.js:21` |
+| 7 | A System with a broker node cannot change profile; adding a node never checks the profile | `core/project-profile.js:13-16`, core/profile-change.js:21 (removed by #6906) |
 | 8 | The System editor and `edit_system` overwrite each other's `.sys.json` | no If-Match on file writes, `server/projects.js:672-714` |
 | 9 | Find in Project never searches circuits or register maps (perhaps on purpose) | `core/find.js:64` |
 | 10 | The co-simulation benchmark has no MCU node | `scripts/bench-system-sim.mjs` (`--b avr`) |

@@ -11,8 +11,6 @@ import * as P from './projects.js';
 import { topForBoardText } from '../core/board-generics.js';
 import { toolError, readProject, viewSourcesOf, STR, PROJECT, deviceName } from './mcp-util.js';
 import { DESIGN_KIND, DESIGN_ONLY_MESSAGES, isDesignOnly, isSystemProject } from '../core/project-kind.js';
-import { PROFILES, profileById, profileChangedText, profileOf, systemProfile } from '../core/project-profile.js';
-import { changeProfile } from '../core/profile-change.js';
 import { systemFileOf, readSystem, mcuBoard } from '../core/system-doc.js';
 import { processorBoardOf } from '../core/processor-board.js';
 import { runnableNodes, emulateNodesOf, withEmulateNodes, simulateSettingsOf, withSimulateSettings } from '../core/system-alone.js';
@@ -47,20 +45,6 @@ async function setProgrammer(name, pj, { tool, cable }) {
   return { text: `${name}: programmer ${own.tool || 'the board\'s default'}${own.cable ? `, cable ${own.cable}` : ''}.`, data };
 }
 
-// the project `name` (`pj`) given the profile `to` (#5440): its System's nodes read, the change refused with the
-// interface's message, or written; nothing else changes
-async function changeProfileOf(name, pj, to) {
-  const files = (await P.fileTree(name)).filter(f => !/^build\//.test(f));
-  const system = systemFileOf(files);
-  const ctx = { files, texts: system ? { [system]: await P.readFile(name, system).catch(() => '') } : {} };
-  const r = changeProfile(pj, to, ctx);
-  if (r.error) throw toolError(r.error);
-  const p = profileById(to);
-  if (profileOf(pj) === to) throw toolError(`the project '${name}' is ${p.label} already`);
-  await P.updateProject(name, cur => { const c = changeProfile(cur, to, ctx); if (c.error) throw toolError(c.error); return c.project; });
-  return { text: profileChangedText(name, to),
-    data: { project: name, profile: to, nodes: p.nodes } };
-}
 
 // the device database (server/devices.js) and the toolchain package's checks, loaded on first use
 // a System project's Emulation and Simulation Properties (#5581, core/system-alone.js): the nodes Emulate Bench runs (none:
@@ -183,7 +167,7 @@ export const SETTINGS_TOOLS = [
       toolchain: { type: 'string', enum: ['silinx', 'ise', 'vivado', 'quartus'], description: 'The project\'s toolchain, its device\'s (#6800): synth_tool\'s other name (ise: xst).' },
       preferred_language: { type: 'string', enum: [...LANGUAGE_IDS, 'vhdl'], description: 'vhdl-93 (or vhdl), vhdl-2008 or verilog: the drawings\' HDL made again in its HDL (those with no language of their own); the VHDL standard the project\'s (its badges, Vivado, ISE).' },
       update_constraints: { type: 'boolean', description: 'With a new board: write its pins into the constraints file (default false).' },
-      profile: { type: 'string', enum: PROFILES.map(p => p.id), description: 'Its profile, finer than its mode (the MCP\'s alone, #6182): logic (Digital Logic: no board, HDL hidden; refused with HDL or C of its own), fpga (with a board or a device), embedded, system (narrower refused while a node is not allowed).' },
+      profile: { type: 'string', enum: ['logic', 'fpga'], description: 'logic: a circuit (no board, HDL hidden; refused with HDL or C of its own); fpga: back to its device. (#6906: a System\'s, its bench\'s.)' },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
     async run(args) {
@@ -196,13 +180,10 @@ export const SETTINGS_TOOLS = [
       let pj = await readProject(name);
       // (the project's kind, #3780, #4103: kind (design_only, its deprecated name: server/mcp-aliases.js); a design and
       // simulation project made one; or made an FPGA project by kind fpga, a board or a device)
-      // (its profile, #5440: kind and design_only its deprecated names; a System's profile, or a System project's, one
-      // profile change: core/profile-change.js)
+      // (its profile, #5440: kind and design_only its deprecated names: logic a circuit, fpga its device back; a System
+      // project's none, what it is its bench's since #6906)
       const profile = args.profile;
-      if (profile !== undefined && (systemProfile(profile) || isSystemProject(pj))) {
-        if (Object.keys(args).some(k => !['project', 'profile'].includes(k))) throw toolError(`profile ${profile}: give it alone (a System's nodes name their boards)`);
-        return changeProfileOf(name, pj, profile);
-      }
+      if (profile !== undefined && isSystemProject(pj)) throw toolError(`profile ${profile}: the project '${name}' is a multi-device project: what it is comes from its bench (edit_circuit), not from a profile`);
       const kind = profile === 'logic' ? DESIGN_KIND : profile;
       const device = [board, variant, part, pkg, speed, synthTool, language, args.update_constraints].some(x => x !== undefined);
       // (a System's, or a processor board's, project: its nodes name their boards and languages; Design Properties shows
