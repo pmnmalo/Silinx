@@ -5,7 +5,8 @@
 // of an assembly file as the assembler does (file:line: Error: X), a `//stub-link-error` line as the linker's Link
 // Error; exit 1 on an error, else the .elf (a stand-in: the uart-fpga-pic24 example's .hex, for xc16-bin2hex; with a
 // `//stub-jtag-on` line, its FICD word left out, the JTAG port on, #6027; a `//stub-crash` line, two lines no parser
-// knows and exit 3, #6262); the linker's map (-Map=, its data memory's total as xc16-ld writes it, #6542). Try it's build
+// knows and exit 3, #6262; a `//stub-fixture <name>` line, a real XC16 ELF of test/fixtures/<name>, #7069); the linker's
+// map (-Map=, its data memory's total as xc16-ld writes it, #6542). Try it's build
 // (#6652): -c and the link of its objects (../try-stub.mjs). Its arguments are written to xc16-gcc.json in its folder
 // (Try it's: each run's, appended to xc16-gcc.runs, one a line).
 import fs from 'node:fs';
@@ -19,13 +20,14 @@ const opt = k => a[a.indexOf(k) + 1];
 if (!a.includes('-mcpu=24FJ1024GB610') || !a.includes('-omf=elf')) { console.error('xc16-gcc: stub: -mcpu=24FJ1024GB610 -omf=elf expected'); process.exit(2); }
 const compileOnly = a.includes('-c');
 if (!compileOnly && !fs.existsSync(opt('-T'))) { console.error(`xc16-ld: cannot open linker script file ${opt('-T')}: No such file or directory`); process.exit(255); }
-let errors = 0, link = false, jtagOn = false, crash = false;
+let errors = 0, link = false, jtagOn = false, crash = false, fixture = null;
 for (const f of a.filter(x => /^src\/.*\.(c|s|S)$/.test(x))) {
   fs.readFileSync(f, 'utf8').split('\n').forEach((l, i) => {
     const c = /^(\s*)#(error|warning)\s+(.*)$/.exec(l), s = /^\s*\.error\s+"(.*)"/.exec(l);
     if (/\/\/stub-link-error/.test(l)) link = true;
     if (/\/\/stub-jtag-on/.test(l)) jtagOn = true;
     if (/\/\/stub-crash/.test(l)) crash = true;
+    fixture ??= /\/\/stub-fixture ([\w-]+)/.exec(l)?.[1] ?? null;
     if (c && /\.c$/.test(f)) {
       if (c[2] === 'error') errors++;
       console.error(`${f}: In function 'main':`);
@@ -54,3 +56,10 @@ fs.writeFileSync(opt('-o'), jtagOn ? text.replace(/^:047E5000[0-9A-F]+\n/m, '') 
 // (the linker's map: its memory usage's totals, as xc16-ld writes them)
 const map = /-Map=([^,]+)/.exec(a.find(x => /-Map=/.test(x)) || '')?.[1];
 if (map) fs.writeFileSync(map, 'Total program memory used (bytes):          0x5a3 (1443) <1%\n\nTotal data memory used (bytes):           0x210 (528) 1%\n');
+// (a `//stub-fixture <name>` line, #7069: XC16's real ELF of test/fixtures/<name> (its vars.elf, built with -g), its .hex
+// beside it for xc16-bin2hex)
+if (fixture) {
+  const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../..', fixture);
+  fs.writeFileSync(opt('-o'), fs.readFileSync(path.join(dir, 'vars.elf')));
+  fs.writeFileSync(`${opt('-o')}.hex`, fs.readFileSync(path.join(dir, 'vars.hex')));
+}

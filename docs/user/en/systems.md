@@ -159,7 +159,8 @@ deterministic. It shows:
   their calls; the **Memory** shows the data memory's rows that hold its named data and its stack's top, in hexadecimal.
   In an Arduino's sketch (.ino, .c, .cpp) the same, by its C lines, once its **Build** has run (the build keeps what the
   debugger needs): breakpoints left of its lines, the steps from line to line, the call stack by its functions, its
-  global variables in the memory.
+  global variables in the memory. A PIC24's C program (.c) the same, once its **Build** by XC16 has run; its global
+  variables are waves too, under the processor's `vars`.
   In an ESP32's MicroPython program (its .py) the same by its Python lines, with no Build: the call stack by its
   functions, its top level named as its file; its **Variables** panel shows its global variables as Python prints them.
   A Pico's MicroPython the same; a run with a breakpoint in its program (or Emulate's, which Pause may stop) starts its

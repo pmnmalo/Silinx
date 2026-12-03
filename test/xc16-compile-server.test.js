@@ -84,7 +84,7 @@ test('#5482 the pic node\'s C compiled: its .hex the node\'s firmware, read by t
   assert.equal(fileOf(name, 'pic/lcd_uart.hex'), LCD_HEX, 'the node\'s firmware replaced by the one XC16 made');
   assert.deepEqual(j.result, { nodes: [{ node: 'pic', hex: 'pic/lcd_uart.hex', size: WORDS, warnings: 0, set: false }] });
   const dir = path.join(P.projectDir(name), 'build/nodes/pic/firmware');
-  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'xc16-gcc.json'), 'utf8')), ['-mcpu=24FJ1024GB610', '-omf=elf', '-O1', '-Wall', '-o', 'out/pic.elf', 'src/delay.s', 'src/main.c',
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'xc16-gcc.json'), 'utf8')), ['-mcpu=24FJ1024GB610', '-omf=elf', '-O1', '-g', '-Wall', '-o', 'out/pic.elf', 'src/delay.s', 'src/main.c',
     '-T', path.join(path.dirname(STUB), 'support/PIC24F/gld/p24FJ1024GB610.gld'), '-Wl,--heap=512,-Map=out/pic.map']);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'xc16-bin2hex.json'), 'utf8')), ['out/pic.elf', '-a', '-omf=elf']);
   assert.equal(fs.readFileSync(path.join(dir, 'src/lcd.h'), 'utf8'), '#define LCD 1\n', 'the node\'s folder copied into src/');
@@ -200,7 +200,7 @@ test('#5482 XC16 in its image on the ISE machine: the build folder sent over ssh
     assert.ok(calls[3].endsWith(`rm -rf ${rdir}`));
     assert.ok(!fs.existsSync(path.join(home, rdir)), 'the remote folder removed');
     const script = fs.readFileSync(path.join(P.projectDir(name), 'build/nodes/pic/firmware/build.sh'), 'utf8').split('\n');
-    assert.deepEqual(script.slice(-3), ['"$XC16_BIN/xc16-gcc" -mcpu=24FJ1024GB610 -omf=elf -O1 -Wall -o out/pic.elf src/main.c -T "$XC16_ROOT/support/PIC24F/gld/p24FJ1024GB610.gld" -Wl,--heap=512,-Map=out/pic.map || exit $?',
+    assert.deepEqual(script.slice(-3), ['"$XC16_BIN/xc16-gcc" -mcpu=24FJ1024GB610 -omf=elf -O1 -g -Wall -o out/pic.elf src/main.c -T "$XC16_ROOT/support/PIC24F/gld/p24FJ1024GB610.gld" -Wl,--heap=512,-Map=out/pic.map || exit $?',
       '"$XC16_BIN/xc16-bin2hex" out/pic.elf -a -omf=elf', '']);
     // (the image not on the ISE machine: said so)
     const none = path.join(tmp, 'docker-none');

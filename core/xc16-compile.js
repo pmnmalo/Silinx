@@ -49,13 +49,14 @@ export const isPic24 = node => mcuBoard(node?.board)?.arch === 'pic24';
 
 /**
  * The commands that make the node's .hex in its build folder, from its sources copied into src/ (`units`: their paths
- * there, src/…), as [cmd, args] run in that folder: xc16-gcc to out/<id>.elf, then xc16-bin2hex to out/<id>.hex. `bin`:
+ * there, src/…), as [cmd, args] run in that folder: xc16-gcc to out/<id>.elf (with -g: its lines and globals, the
+ * debugger's, #7069; its .hex the same), then xc16-bin2hex to out/<id>.hex. `bin`:
  * XC16's bin folder, `root`: its install folder (its linker scripts'), both as the shell or the system reads them.
  */
 export function xc16Commands({ id, device, units, bin, root }) {
   const elf = `out/${id}.elf`;
   return [
-    [`${bin}/xc16-gcc`, [`-mcpu=${device.mcpu}`, '-omf=elf', XC16_OPT, '-Wall', '-o', elf, ...units,
+    [`${bin}/xc16-gcc`, [`-mcpu=${device.mcpu}`, '-omf=elf', XC16_OPT, '-g', '-Wall', '-o', elf, ...units,
       '-T', `${root}/support/${device.family}/gld/${device.gld}`, `-Wl,--heap=${XC16_HEAP},-Map=out/${id}.map`]],
     [`${bin}/xc16-bin2hex`, [elf, '-a', '-omf=elf']],
   ];

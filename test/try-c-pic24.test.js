@@ -49,7 +49,7 @@ test('#6652 XC16\'s commands: each unit with its main() renamed, the caller, the
     '"$XC16_BIN/xc16-bin2hex" out/pic.elf -a -omf=elf', '']);
   // (Compile Firmware's script as it was: its link, then its .hex)
   assert.deepEqual(xc16Script({ id: 'pic', device, units: ['src/main.c'] }).split('\n').slice(9), [
-    '"$XC16_BIN/xc16-gcc" -mcpu=24FJ1024GB610 -omf=elf -O1 -Wall -o out/pic.elf src/main.c -T "$XC16_ROOT/support/PIC24F/gld/p24FJ1024GB610.gld" -Wl,--heap=512,-Map=out/pic.map || exit $?',
+    '"$XC16_BIN/xc16-gcc" -mcpu=24FJ1024GB610 -omf=elf -O1 -g -Wall -o out/pic.elf src/main.c -T "$XC16_ROOT/support/PIC24F/gld/p24FJ1024GB610.gld" -Wl,--heap=512,-Map=out/pic.map || exit $?',
     '"$XC16_BIN/xc16-bin2hex" out/pic.elf -a -omf=elf', '']);
 });
 
