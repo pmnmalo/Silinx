@@ -9,17 +9,21 @@
 //     active and pending bits), CFSR, HFSR (written 1 to clear), MMFAR, BFAR, CPACR, DEMCR;
 //   - the halting debug's DHCSR, DCRSR, DCRDR (debug.js);
 //   - the FPU's (a Cortex-M4F's): FPCCR (ASPEN, LSPEN), FPCAR, FPDSCR (the FPSCR a handler starts with), MVFR0, MVFR1;
-//   - the DWT's CTRL and CYCCNT (0xE0001000, 0xE0001004), the cycle counter programs time themselves by.
+//   - the DWT's CTRL and CYCCNT (0xE0001000, 0xE0001004), the cycle counter programs time themselves by;
+//   - ARMv8-M's (the Cortex-M33's, #7038): CCR's STKALIGN and bit 0 read as one, its STKOFHFNMIGN; SHCSR's SecureFault
+//     bits; the SAU, SFSR, SFAR, NVIC_ITNS and MVFR2 (v8m.js).
 // A register it does not model reads as zero and ignores its writes, said once in the core's log.
 import { BusError } from './bus.js';
+import { readScs, writeScs } from './v8m.js';
 import { SysTick } from './systick.js';
-import { NMI, MEMMANAGE, BUSFAULT, USAGEFAULT, SVCALL, PENDSV, SYSTICK, IRQ0 } from './faults.js';
+import { NMI, MEMMANAGE, BUSFAULT, USAGEFAULT, SECUREFAULT, SVCALL, PENDSV, SYSTICK, IRQ0 } from './faults.js';
 
 const hex = (v) => `0x${(v >>> 0).toString(16).toUpperCase().padStart(8, '0')}`;
 const SCS = 0xe000e000, DWT = 0xe0001000;
 // SHCSR's active and pending bits, by exception
-const SHCSR_ACTIVE = { [MEMMANAGE]: 0, [BUSFAULT]: 1, [USAGEFAULT]: 3, [SVCALL]: 7, 12: 8, [PENDSV]: 10, [SYSTICK]: 11 };
-const SHCSR_PENDING = { [USAGEFAULT]: 12, [MEMMANAGE]: 13, [BUSFAULT]: 14, [SVCALL]: 15 };
+// (the SecureFault's ARMv8-M's: exception 7 is reserved, never active nor pending, on ARMv7-M)
+const SHCSR_ACTIVE = { [MEMMANAGE]: 0, [BUSFAULT]: 1, [USAGEFAULT]: 3, [SECUREFAULT]: 4, [SVCALL]: 7, 12: 8, [PENDSV]: 10, [SYSTICK]: 11 };
+const SHCSR_PENDING = { [USAGEFAULT]: 12, [MEMMANAGE]: 13, [BUSFAULT]: 14, [SVCALL]: 15, [SECUREFAULT]: 20 };
 
 export class Scs {
   constructor(cpu) {
@@ -32,7 +36,7 @@ export class Scs {
   reset() {
     this.vtor = 0;
     this.scr = 0;
-    this.ccr = 0x200;   // STKALIGN
+    this.ccr = this.cpu.v8 ? 0x201 : 0x200;   // STKALIGN (ARMv8-M: RES1, as bit 0)
     this.actlr = 0;
     this.cpacr = 0;
     this.fpccr = 0xc0000000;   // ASPEN, LSPEN
@@ -132,6 +136,7 @@ export class Scs {
     if (off >= 0x280 && off < 0x2c0) return this.bits(ex.pending, (off - 0x280) >> 2);
     if (off >= 0x300 && off < 0x340) return this.bits(ex.active, (off - 0x300) >> 2);
     if (off >= 0x400 && off < 0x5f0) return 0;
+    if (cpu.v8) { const v = readScs(cpu, off); if (v !== null) return v; }
     switch (off) {
       case 0x004: return Math.ceil(ex.irqs / 32) - 1;
       case 0x008: return this.actlr;
@@ -170,6 +175,7 @@ export class Scs {
     if (off >= 0x200 && off < 0x240) { each((off - 0x200) >> 2, (n) => ex.setPending(n)); return; }
     if (off >= 0x280 && off < 0x2c0) { each((off - 0x280) >> 2, (n) => ex.clearPending(n)); return; }
     if (off >= 0x300 && off < 0x340) return;
+    if (cpu.v8 && writeScs(cpu, off, value)) return;
     switch (off) {
       case 0x008: this.actlr = value & 7; return;
       case 0xd04: this.writeIcsr(value); return;
@@ -181,10 +187,10 @@ export class Scs {
         if (value & 5) cpu.resetRequest = true;   // SYSRESETREQ, VECTRESET
         return;
       case 0xd10: this.scr = value & 0x16; return;
-      case 0xd14: this.ccr = value & 0x31b; return;
+      case 0xd14: this.ccr = cpu.v8 ? (value & 0x51a) | 0x201 : value & 0x31b; return;
       case 0xd24:
-        ex.shcsr = value & 0x70000;
-        for (const n of [MEMMANAGE, BUSFAULT, USAGEFAULT]) ex.enabled[n] = (value >>> (16 + n - MEMMANAGE)) & 1;
+        ex.shcsr = value & (cpu.v8 ? 0xf0000 : 0x70000);
+        for (const n of cpu.v8 ? [MEMMANAGE, BUSFAULT, USAGEFAULT, SECUREFAULT] : [MEMMANAGE, BUSFAULT, USAGEFAULT]) ex.enabled[n] = (value >>> (16 + n - MEMMANAGE)) & 1;
         ex.changed();
         return;
       case 0xd28: ex.cfsr &= ~value; return;

@@ -10,10 +10,13 @@
 // checks, the frame unstacked, the stack and the mode it says), tail-chained when another pending exception preempts
 // the context returned to; the faults escalated to a HardFault when their own is disabled or cannot preempt, a lockup
 // when the HardFault cannot either; the external interrupts' lines, level (pending again on return while the line is
-// high) or pulsed.
+// high) or pulsed. ARMv8-M's (the Cortex-M33's, #7038, in its Secure state: EXC_RETURN's values are ARMv7-M's, its S,
+// DCRS and ES bits set): a frame under the stack's limit (MSPLIM, PSPLIM) not stacked, the SP left at the limit, a
+// UsageFault (STKOF, or a HardFault when it is disabled) derived, taken as a late arrival when it has the higher
+// priority (the exception entered pending still), else pending behind it; CONTROL.SFPA cleared on entry and set on a return to a floating-point context, as FPCA.
 import {
   Fault, exceptionName, RESET, NMI, HARDFAULT, MEMMANAGE, BUSFAULT, USAGEFAULT, SVCALL, DEBUGMONITOR, PENDSV, SYSTICK,
-  IRQ0, INVPC, STKERR, UNSTKERR, BFARVALID, MMARVALID,
+  IRQ0, INVPC, STKERR, UNSTKERR, BFARVALID, MMARVALID, STKOF,
 } from './faults.js';
 import { BusError } from './bus.js';
 
@@ -191,7 +194,11 @@ export class Exceptions {
   enter(n, ret, tail = false) {
     const cpu = this.cpu;
     if (!tail) {
-      try { this.pushStack(ret); } catch (e) {
+      try {
+        const taken = this.pushStack(ret, n);
+        if (!taken) return 1;
+        n = taken;
+      } catch (e) {
         if (!(e instanceof BusError)) throw e;
         this.cfsr |= 1 << STKERR;
         cpu.stop(`stacking for ${exceptionName(n)} failed: ${e.message} (a stack overflow?)`);
@@ -207,7 +214,7 @@ export class Exceptions {
     }
     cpu.ipsr = n;
     cpu.it = 0;
-    cpu.control &= ~6;   // (SPSEL, FPCA: the handler starts with no floating-point context)
+    cpu.control &= ~14;   // (SPSEL, FPCA, SFPA: the handler starts with no floating-point context)
     cpu.selectSp();
     cpu.t = vector & 1;
     cpu.pc = cpu.next = (vector & ~1) >>> 0;
@@ -220,19 +227,43 @@ export class Exceptions {
   }
 
   /** PushStack (B1.5.6): R0-R3, R12, LR, the return address and xPSR on the stack in use (and S0-S15, FPSCR with the
-   *  FPU's context active); LR the EXC_RETURN. */
-  pushStack(ret) {
+   *  FPU's context active); LR the EXC_RETURN. The exception then entered: n, or the one an ARMv8-M stack limit's
+   *  violation derived (stackOverflow); 0 when that stopped the run. */
+  pushStack(ret, n) {
     const cpu = this.cpu;
     const fp = cpu.fpu && (cpu.control & 4) && (cpu.scs.fpccr & 0x80000000);
     const size = fp ? 0x68 : 0x20;
     const align = cpu.scs.stackAlign && (cpu.r[13] & 4) ? 1 : 0;
     const frame = ((cpu.r[13] - size) & ~(cpu.scs.stackAlign ? 4 : 0)) >>> 0;
+    const exc = (cpu.ipsr ? 0xfffffff1 : cpu.onPsp ? 0xfffffffd : 0xfffffff9) & (fp ? ~0x10 : ~0);
+    const limit = cpu.v8 ? (cpu.onPsp ? cpu.v8.psplim : cpu.v8.msplim) >>> 0 : 0;
+    if (frame < limit && !((cpu.scs.ccr & 0x400) && this.groupPriority(n) < 0)) return this.stackOverflow(frame, limit, exc, n);
     const words = [cpu.r[0], cpu.r[1], cpu.r[2], cpu.r[3], cpu.r[12], cpu.r[14], ret, (cpu.xpsr & ~(1 << 9)) | (align << 9)];
     if (fp) words.push(...cpu.fpu.s.subarray(0, 16), cpu.fpu.fpscr, 0);
     for (let i = 0; i < words.length; i++) cpu.bus.write(frame + 4 * i, 4, words[i]);
     cpu.r[13] = frame;
-    cpu.r[14] = (cpu.ipsr ? 0xfffffff1 : cpu.onPsp ? 0xfffffffd : 0xfffffff9) & (fp ? ~0x10 : ~0);
+    cpu.r[14] = exc;
     if (fp) cpu.fpu.fpscr = cpu.fpu.fpdscr;
+    return n;
+  }
+
+  /** A frame under its stack's limit (ARMv8-M's ExceptionEntry and DerivedLateArrival): the SP at the limit, nothing
+   *  stacked, a UsageFault derived (STKOF; a HardFault, HFSR.FORCED, when the UsageFault is disabled). Of a higher
+   *  priority than exception n, it is entered instead (n pending still), else it is pending; entering a HardFault or an
+   *  NMI, a lockup. The exception entered, or 0. */
+  stackOverflow(frame, limit, exc, n) {
+    const cpu = this.cpu;
+    this.cfsr |= 1 << STKOF;
+    const why = `stacking for ${exceptionName(n)} at ${hex(frame)}, under the stack's limit ${hex(limit)} (a stack overflow)`;
+    if (this.groupPriority(n) < 0) { cpu.stop(why); return 0; }
+    const derived = this.shcsr & ENABLE[USAGEFAULT] ? USAGEFAULT : HARDFAULT;
+    if (derived === HARDFAULT) this.hfsr |= HFSR_FORCED;
+    cpu.say(`${exceptionName(derived)}: ${why}`);
+    cpu.r[13] = limit;
+    cpu.r[14] = exc;
+    if (this.groupPriority(derived) < this.groupPriority(n)) return derived;
+    this.setPending(derived);
+    return n;
   }
 
   /** An exception's return (B1.5.8) on EXC_RETURN `value`: tail-chained to a pending exception that preempts the
@@ -273,7 +304,8 @@ export class Exceptions {
     const psr = words[7];
     cpu.r[13] = (cpu.r[13] + (fp ? 0x68 : 0x20) + (cpu.scs.stackAlign && (psr & (1 << 9)) ? 4 : 0)) >>> 0;
     if (fp) { cpu.fpu.s.set(words.slice(8, 24)); cpu.fpu.fpscr = words[24]; }
-    if (cpu.fpu) cpu.control = fp ? cpu.control | 4 : cpu.control & ~4;
+    const fpBits = cpu.v8 ? 12 : 4;   // FPCA (and ARMv8-M's SFPA)
+    if (cpu.fpu) cpu.control = fp ? cpu.control | fpBits : cpu.control & ~fpBits;
     for (let i = 0; i < 4; i++) cpu.r[i] = words[i];
     cpu.r[12] = words[4];
     cpu.r[14] = words[5];

@@ -5,6 +5,7 @@
 // its cycles (the Cortex-M3/M4 TRM's: a load 2, a taken branch 1 + P, P the pipeline's refill, cpu.refill).
 import { out, addWithCarry, shiftC, conditionHolds, signExtend, LSL, LSR, ASR, ROR } from './alu.js';
 import { Fault, UNDEFINSTR } from './faults.js';
+import { branchNs } from './v8m.js';
 
 const undefined16 = (hw) => new Fault('usage', UNDEFINSTR, `undefined instruction 0x${hw.toString(16).toUpperCase().padStart(4, '0')}`);
 
@@ -97,7 +98,7 @@ function dataProcessing(cpu, hw) {
   }
 }
 
-// ADD, CMP, MOV (high registers), BX, BLX (register)
+// ADD, CMP, MOV (high registers), BX, BLX (register); ARMv8-M's BXNS, BLXNS
 function special(cpu, hw) {
   const rm = (hw >>> 3) & 15, rdn = ((hw >>> 4) & 8) | (hw & 7);
   switch ((hw >>> 8) & 3) {
@@ -119,6 +120,7 @@ function special(cpu, hw) {
       return 1;
     }
     default: {
+      if (cpu.v8 && (hw & 7) === 4 && rm !== 15 && !((hw & 0x80) && rm === 13)) return branchNs(cpu, hw);
       if (hw & 7) throw undefined16(hw);
       const target = cpu.reg(rm);
       if (hw & 0x80) {   // BLX
@@ -174,8 +176,8 @@ function loadStoreImmediate(cpu, hw) {
 // CPS, ADD and SUB SP, CBZ and CBNZ, SXTH, SXTB, UXTH, UXTB, PUSH, POP, REV, REV16, REVSH, BKPT, IT and the hints
 function miscellaneous(cpu, hw) {
   const r = cpu.r, op = (hw >>> 5) & 0x7f;
-  if ((op & 0x7c) === 0x00) { r[13] = r[13] + ((hw & 0x7f) << 2); return 1; }
-  if ((op & 0x7c) === 0x04) { r[13] = r[13] - ((hw & 0x7f) << 2); return 1; }
+  if ((op & 0x7c) === 0x00) { cpu.write(13, r[13] + ((hw & 0x7f) << 2)); return 1; }
+  if ((op & 0x7c) === 0x04) { cpu.write(13, r[13] - ((hw & 0x7f) << 2)); return 1; }
   if ((hw & 0x0500) === 0x0100) {   // CBZ, CBNZ
     if (cpu.inIt()) throw undefined16(hw);
     const zero = r[hw & 7] === 0;

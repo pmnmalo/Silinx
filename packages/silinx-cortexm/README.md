@@ -1,8 +1,9 @@
 # silinx-cortexm
 
-A Cortex-M emulator in JavaScript: the ARMv7-M core of the Cortex-M3 and Cortex-M4, with no dependency, the same in
-Node and in the browser. It is written for Silinx, the IDE that runs it, and its STM32 boards (the Blue Pill's
-STM32F103C8 and the Nucleo-F401RE): [#6647](https://github.com/pmnmalo/Silinx/issues/6647). The permissive emulators
+A Cortex-M emulator in JavaScript: the ARMv7-M core of the Cortex-M3 and Cortex-M4 and the ARMv8-M Mainline one of the
+Cortex-M33, with no dependency, the same in Node and in the browser. It is written for Silinx, the IDE that runs it, and
+its STM32 boards (the Blue Pill's STM32F103C8 and the Nucleo-F401RE): [#6647](https://github.com/pmnmalo/Silinx/issues/6647);
+the Raspberry Pi Pico 2's RP2350 next ([#7038](https://github.com/pmnmalo/Silinx/issues/7038)). The permissive emulators
 did not fit: rp2040js is ARMv6-M (the Cortex-M0+) only, and Unicorn and QEMU are GPL. So this one is written from ARM's
 ARMv7-M Architecture Reference Manual (DDI 0403E) and the Cortex-M3 and Cortex-M4 Technical Reference Manuals, as
 silinx-pic24 was written from Microchip's manuals.
@@ -25,6 +26,17 @@ The core:
   - CPACR's access (NOCP when off);
   - CONTROL.FPCA and the exceptions' extended frame (S0–S15, FPSCR: stacked at once, the lazy stacking's values the
     same), FPCCR and FPDSCR;
+- the Cortex-M33's ARMv8-M Mainline ([#7038](https://github.com/pmnmalo/Silinx/issues/7038): the RP2350's
+  core, from ARM's ARMv8-M Architecture Reference Manual, DDI 0553), in the Secure state its programs run in:
+  - LDA, STL and their byte and halfword forms, LDAEX and STLEX (B, H);
+  - TT, TTT, TTA, TTAT, with the SAU's regions (CTRL, TYPE, RNR, RBAR, RLAR);
+  - SG, and BXNS and BLXNS to a Secure address (a call into the Non-secure state stops the run, said as not emulated);
+  - MSPLIM and PSPLIM: an instruction taking the SP under its limit is a UsageFault (STKOF) that leaves the SP and
+    the memory as they were; an exception's frame under it is not stacked, the SP left at the limit, a fault derived;
+  - the Non-secure state's banked registers (MSP_NS, PSP_NS, their limits, PRIMASK_NS, BASEPRI_NS, FAULTMASK_NS,
+    CONTROL_NS, SP_NS), CONTROL.SFPA, the SecureFault's SHCSR bits, SFSR, SFAR, NVIC_ITNS, CCR's STKALIGN read as one;
+  - the FPv5-SP's VSEL, VMAXNM, VMINNM, VRINTA, VRINTN, VRINTP, VRINTM, VRINTR, VRINTZ, VRINTX, VCVTA, VCVTN, VCVTP,
+    VCVTM, and MVFR2;
 - the registers: R0–R12, the banked MSP and PSP, LR, PC, xPSR, PRIMASK, FAULTMASK, BASEPRI and CONTROL;
 - thread and handler modes, privileged and unprivileged;
 - the exception model:

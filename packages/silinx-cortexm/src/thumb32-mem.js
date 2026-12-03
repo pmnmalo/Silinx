@@ -6,6 +6,7 @@
 // cycles (the TRM's: a load or a store 2, a multiple 1 + N, a load of the PC adds the refill).
 import { signExtend } from './alu.js';
 import { undefined32 } from './faults.js';
+import { acquireRelease, testTarget } from './v8m.js';
 
 /** LDM, LDMDB, STM, STMDB (POP.W, PUSH.W): hw1[8:7] 01 increment after, 10 decrement before. */
 export function loadStoreMultiple(cpu, hw1, hw2) {
@@ -20,8 +21,9 @@ export function loadStoreMultiple(cpu, hw1, hw2) {
   return cpu.storeMultiple(rn, hw2, !!w, db);
 }
 
-/** LDRD, STRD; LDREX, STREX (B, H); TBB, TBH. */
+/** LDRD, STRD; LDREX, STREX (B, H); TBB, TBH; ARMv8-M's SG, TT, the load-acquires and store-releases. */
 export function loadStoreDual(cpu, hw1, hw2) {
+  if (cpu.v8 && hw1 === 0xe97f && hw2 === 0xe97f) return 1;   // SG: a NOP in the Secure state
   const p = (hw1 >>> 8) & 1, u = (hw1 >>> 7) & 1, w = (hw1 >>> 5) & 1, load = (hw1 >>> 4) & 1, rn = hw1 & 15;
   const rt = hw2 >>> 12;
   if (p || w) {
@@ -30,6 +32,7 @@ export function loadStoreDual(cpu, hw1, hw2) {
     if (rn === 15 && (w || !load)) throw undefined32(hw1, hw2);
     const offset = (u ? base + imm : base - imm) >>> 0;
     const address = p ? offset : base >>> 0;
+    if (w && rn === 13) cpu.spCheck(offset);
     if (load) {
       const a = cpu.loadAligned(address, 4), b = cpu.loadAligned(address + 4, 4);
       cpu.r[rt] = a;
@@ -41,7 +44,8 @@ export function loadStoreDual(cpu, hw1, hw2) {
     if (w) cpu.write(rn, offset);
     return 3;
   }
-  if (!u) {   // LDREX, STREX: [Rn, #imm8 * 4]
+  if (!u) {   // LDREX, STREX: [Rn, #imm8 * 4]; TT (STREX's Rt 15)
+    if (cpu.v8 && !load && rt === 15 && (hw2 & 0x3f) === 0) return testTarget(cpu, hw1, hw2);
     const address = (cpu.r[rn] + ((hw2 & 0xff) << 2)) >>> 0;
     if (load) return exclusiveLoad(cpu, rt, address, 4);
     return exclusiveStore(cpu, (hw2 >>> 8) & 15, rt, address, 4);
@@ -59,18 +63,19 @@ export function loadStoreDual(cpu, hw1, hw2) {
     if (load) return exclusiveLoad(cpu, rt, cpu.r[rn], size);
     return exclusiveStore(cpu, hw2 & 15, rt, cpu.r[rn], size);
   }
+  if (op3 >= 8) return acquireRelease(cpu, hw1, hw2);
   throw undefined32(hw1, hw2);
 }
 
 // the local exclusive monitor: LDREX opens it on its address, STREX writes (Rd 0) only while it is open there, and
-// closes it (as CLREX, an exception's entry and return do)
-function exclusiveLoad(cpu, rt, address, size) {
+// closes it (as CLREX, an exception's entry and return do); LDAEX and STLEX the same (v8m.js)
+export function exclusiveLoad(cpu, rt, address, size) {
   cpu.r[rt] = cpu.loadAligned(address, size);
   cpu.monitor = address;
   return 2;
 }
 
-function exclusiveStore(cpu, rd, rt, address, size) {
+export function exclusiveStore(cpu, rd, rt, address, size) {
   if (address & (size - 1)) throw cpu.unaligned(address);
   const ok = cpu.monitor === address;
   if (ok) cpu.storeAligned(address, size, cpu.r[rt]);
@@ -102,6 +107,7 @@ export function loadStoreSingle(cpu, hw1, hw2) {
     address = (cpu.r[rn] + (cpu.r[hw2 & 15] << ((hw2 >>> 4) & 3))) >>> 0;
   } else throw undefined32(hw1, hw2);
   if (load && rt === 15 && size < 4) return 1;   // PLD, PLI
+  if (writeback !== null && rn === 13) cpu.spCheck(writeback);
   if (!load) {
     cpu.store(address, size, cpu.r[rt]);
     if (writeback !== null) cpu.write(rn, writeback);
