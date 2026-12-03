@@ -460,6 +460,8 @@ export async function createProject({ name, template: given = 'empty', device, b
     await recordMade(dir, { fromOutside, madeBy });
     // (no board: its bench the chip and the circuit the example needs around it, the top's levels its parts', #6898)
     if (!pj.board && !fromOutside) await writeChipBench(dir, pj, fromDevice);
+    // (in its device's folder, #7063, as a project of before is moved when it opens; no version kept: it is new)
+    if (!fromOutside && process.env.SILINX_DEVICE_FOLDERS === '1') await intoDeviceFolder(dir, pj);
     await writeBench(dir, pj, fromOutside);
     const out = await writeProject(name, pj);
     // another board or device than the example's: its pins are the chosen board's (#36)
@@ -480,6 +482,21 @@ export async function createProject({ name, template: given = 'empty', device, b
   if (newSystemKind(kind)) for (const f of newSystemFiles(name, json.preferredLanguage, { bench: bench !== false })) { await fs.mkdir(path.dirname(safeJoin(dir, f.path)), { recursive: true }); await fs.writeFile(safeJoin(dir, f.path), f.text); }
   await writeBench(dir, json, fromOutside);
   return writeProject(name, json);
+}
+
+// an example's copy (`pj` its silinx.json, changed) moved into its device's folder (#7013, core/device-folder.js
+// singleDeviceLayout: its bench made for it when it has none yet, its part named by the folder; its drawings relinked)
+async function intoDeviceFolder(dir, pj) {
+  const [{ singleDeviceLayout }, { missingBench }, { VIEW_RE }] = await Promise.all([import('../core/device-folder.js'), import('../core/project-bench.js'), import('../core/view-hdl.js')]);
+  const files = await walk(dir).catch(() => []), texts = {};
+  for (const f of files.filter((x) => x === BENCH_PATH || VIEW_RE.test(x))) texts[f] = await fs.readFile(safeJoin(dir, f), 'utf8').catch(() => '');
+  const bench = missingBench(pj, files);
+  if (bench) texts[bench.path] = bench.text;
+  const plan = singleDeviceLayout(pj, bench ? [...files, bench.path] : files, texts);
+  if (!plan) return;
+  for (const m of plan.moves) { await fs.mkdir(path.dirname(safeJoin(dir, m.to)), { recursive: true }); await fs.rename(safeJoin(dir, m.from), safeJoin(dir, m.to)); }
+  for (const w of plan.writes) { await fs.mkdir(path.dirname(safeJoin(dir, w.path)), { recursive: true }); await fs.writeFile(safeJoin(dir, w.path), w.text); }
+  Object.assign(pj, plan.project);
 }
 
 // (a Circuit project's or an FPGA Board project's bench, made with it, #6834: an example's copy's too, not an import's,

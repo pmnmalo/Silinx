@@ -30,7 +30,8 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   `basys2/constraints/top.ucf`. A project's device folder is read from its constraints' path (else from its list's,
   every file in one of its sub-folders: `core/import-source.js`); New Source, the wizards, Import Source and Verify's
   counterexample test bench put their new files in it, the interface and the MCP's tools alike. A new FPGA project is
-  made in it (its constraints, its `src/`, `sim/` and `constraints/`, its bench's part named by it). A single device's
+  made in it (its constraints, its `src/`, `sim/` and `constraints/`, its bench's part named by it); one made from an FPGA
+  example too, its files copied into it (#7063: no version kept, the project being new). A single device's
   project of before, its files at its root, moves into it when it opens (`server/bench-migrate.js`, the browser
   edition's store: `core/device-folder.js` singleDeviceLayout; its list, constraints and drawings' links following, its
   bench's part named by the folder), one version of it as it was kept first (`before-migrate`), the console saying it

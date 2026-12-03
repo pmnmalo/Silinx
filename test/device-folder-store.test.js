@@ -54,3 +54,21 @@ test('#7013 the browser edition with deviceFolders off (a test\'s page): as befo
   await ops.create({ name: 'Nw', template: 'empty', board: 'basys2' });
   assert.equal((await store.load('Nw')).json.constraints, 'constraints/top.ucf');
 });
+
+test('#7013 the browser edition: a project made from an FPGA example in its device\'s folder at once, no version kept', async () => {
+  const store = browserStore(memStorage()), calls = [];
+  const ex = example('traffic-fpga');
+  const ops = projectOps(() => store, { 'traffic-fpga': ex }, { beforeMigrate: async (name) => { calls.push(name); }, deviceFolders: () => true });
+  await ops.create({ name: 'ExT', template: 'traffic-fpga' });
+  const p = await store.load('ExT');
+  assert.equal(p.json.constraints, 'basys2/constraints/traffic.ucf');
+  assert.ok(Object.keys(p.files).includes('basys2/src/traffic.fsm.json') && !Object.keys(p.files).some((f) => /^(src|sim|constraints)\//.test(f)));
+  assert.equal(JSON.parse(p.files['basys2/src/traffic.fsm.json']).generatedFile, 'basys2/src/traffic.vhd');
+  assert.deepEqual(JSON.parse(p.files['bench/bench.circ.json']).parts.map((x) => [x.type, x.label]), [['fpga-basys2', 'basys2']]);
+  assert.equal((await ops.project('ExT')).moved, undefined);
+  assert.deepEqual(calls, []);
+  // (with deviceFolders off, a test's page: at its root as before)
+  const old = projectOps(() => store, { 'traffic-fpga': ex });
+  await old.create({ name: 'ExO', template: 'traffic-fpga' });
+  assert.equal((await store.load('ExO')).json.constraints, 'constraints/traffic.ucf');
+});
