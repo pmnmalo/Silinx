@@ -26,6 +26,9 @@ the flat Verilog for synthesis), is Copyright 2026 Pedro Maló too, under the Ap
 Its PIC24 emulator, silinx-pic24 (packages/silinx-pic24: the PIC24FJ1024GB610's PIC24F core), is Copyright 2026
 Pedro Maló too, under the MIT License (its LICENSE).
 
+Its Cortex-M emulator, silinx-cortexm (packages/silinx-cortexm: the ARMv7-M core of the Cortex-M3 and Cortex-M4),
+is Copyright 2026 Pedro Maló too, under the MIT License (its LICENSE).
+
 It includes open-source components from other projects, each under its own licence:
 CodeMirror and its Lezer grammars (MIT), Express and its dependencies (MIT, ISC, BSD-3-Clause), Yjs, y-protocols, y-codemirror.next, lib0, ws and Trystero (MIT: shared
 projects), Yosys (YoWASP, ISC),

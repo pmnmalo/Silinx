@@ -1,0 +1,8 @@
+// silinx-cortexm's public API (#6647): a Cortex-M3 / M4 core (ARMv7-M), isomorphic (Node and the browser), with no
+// dependency. A name not exported here is the package's own and may change in any version.
+
+export { Cpu, CORES } from './cpu.js';
+export { Bus, BusError } from './bus.js';
+export { Mcu, PARTS, createMcu, FLASH_BASE, SRAM_BASE } from './mcu.js';
+export { readElf, readHex, readBinary } from './image.js';
+export { exceptionName } from './faults.js';
