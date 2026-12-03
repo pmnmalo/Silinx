@@ -9,7 +9,8 @@
 // register, flip-flops), each on a full breadboard as boards makes it.
 // Its list is the template page's (core/chart-templates.js CIRCUIT_TEMPLATES). Isomorphic module.
 import { normalizeCircuit } from './circuit.js';
-import { partDef, BB_RAILS } from './circuit-parts.js';
+import { partDef, partPins, partHoles, BB_RAILS } from './circuit-parts.js';
+import { pasteParts } from './circuit-edit.js';
 import { ASSEMBLIES } from './circuit-assemblies.js';
 
 const N = (key, label, def, min, max) => ({ key, label, def, min, max });
@@ -58,4 +59,30 @@ export function circuitTemplate(id, params = {}, { name = 'circuit', lang = 'vhd
     }
   }
   return normalizeCircuit({ name, lang, parts, wires });
+}
+
+// a circuit's points (its parts' pins and holes, its wires' points): its extent, or null when it has none
+function extent(m) {
+  const pts = [...m.parts.flatMap((p) => [...partPins(p), ...partHoles(p), { x: p.x, y: p.y }]).map((q) => [q.x, q.y]), ...m.wires.flatMap((w) => w.points)];
+  if (!pts.length) return null;
+  return { x0: Math.min(...pts.map((q) => q[0])), y0: Math.min(...pts.map((q) => q[1])), y1: Math.max(...pts.map((q) => q[1])) };
+}
+
+/**
+ * The template `id` with its parameters (as typed) inserted into the circuit `m` (the Circuit editor's Templates, #7056;
+ * the MCP's edit_circuit template; a parameter not given its default): its parts and wires below what the circuit holds (a board's room between them, its
+ * left edge the circuit's), each a new id, a label another part has left out (core/circuit-edit.js pasteParts); in an
+ * empty circuit where the template draws it. Returns { model, ids, line } or { error } (no such template).
+ */
+export function insertTemplate(m, id, params = {}) {
+  // (a parameter not given: its default, the template page's)
+  const def = CIRCUIT_TEMPLATES.find((x) => x.id === id);
+  const p = { ...Object.fromEntries((def?.params ?? []).map((x) => [x.key, x.def])), ...params };
+  let t;
+  try { t = circuitTemplate(id, p, { name: m.name, lang: m.lang }); } catch (e) { return { error: e.message }; }
+  const at = extent(normalizeCircuit(m)), of = extent(t);
+  const by = at ? [at.x0 - of.x0, at.y1 - of.y0 + 6] : [0, 0];
+  const r = pasteParts(m, t, by);
+  if (r.error) return r;
+  return { ...r, line: `${def.label}: ${r.ids.length} part(s) and ${t.wires.length} wire(s) added (${r.ids.join(', ')})` };
 }

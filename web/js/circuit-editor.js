@@ -62,9 +62,9 @@ export function mountCircuitEditor(container, opts = {}) {
 
   // the toolbar's options (Keep connections, Show inside) and its ⋮ menu (Wires, Wire crossings): circuit-options.js
   const { keepBox, insideBox, more, keep, inside, hops, sync, style: wireStyle, setStyle: setWireStyle, setOwn: ownWireStyle } = mountCircuitOptions({ M: () => M, readOnly, applyEdit: (...a) => applyEdit(...a), render: () => render(), kicadExport: opts.kicadExport || null });
-  const { tools, delBtn, rotBtn, simBtn, compBtn, zoomLbl, info, toolbar } = mountCircuitToolbar({ keepBox, insideBox, more,
+  const { tools, delBtn, rotBtn, tplBtn, simBtn, compBtn, zoomLbl, info, toolbar } = mountCircuitToolbar({ keepBox, insideBox, more,
     root, btn, sep, setTool, deleteSelection, rotateSelection, check: () => opts.onCheck?.(checkCircuit(M, undefined, { ...opts.hdl?.(), path: opts.bench?.()?.path ?? null })),
-    toggleSim, toggleComponents: () => toggleComponents(), zoomBtn, fit: () => fit(),
+    toggleSim, toggleComponents: () => toggleComponents(), zoomBtn, fit: () => fit(), templates: () => !readOnly && import('./circuit-templates-ui.js').then((t) => t.insertTemplateDialog({ M: () => M, applyEdit: (...a) => applyEdit(...a), refusal: (type) => opts.partRefusal?.(type, M) ?? null })),
   });
   // the Try it bar (#4067, as the schematic's): above the canvas while trying it, its Reset (from time 0) and Stop (Esc);
   // its time in the status line
@@ -93,7 +93,7 @@ export function mountCircuitEditor(container, opts = {}) {
   root.append(toolbar, h('div', { class: 'asm-body' }, parts.side, h('div', { class: 'asm-main' }, simBar, canvasWrap), side), info.el);
   if (readOnly) {
     root.classList.add('asm-readonly');
-    for (const g of [tools.select.parentElement, tools.select.parentElement.nextElementSibling, rotBtn.parentElement, rotBtn.parentElement.nextElementSibling]) g.hidden = true;
+    for (const g of [tools.select.parentElement, tools.select.parentElement.nextElementSibling, rotBtn.parentElement, rotBtn.parentElement.nextElementSibling, tplBtn.parentElement, tplBtn.parentElement.nextElementSibling]) g.hidden = true;
     keepBox.closest('label').hidden = true;   // (Show inside kept: how it is drawn)
     parts.side.hidden = true;
     toolbar.querySelector('.circ-parts-btn').style.display = 'none';

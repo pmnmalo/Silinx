@@ -43,6 +43,13 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   part turns a quarter clockwise (R), a breadboard too, drawn turned whole with its labels upright (#4114); there is no mirror. **Cut, Copy and Paste** (#4066) copy the
   selected part (a breadboard with the parts on it and the wires between them), pasted 2 steps right and down, new ids
   given, a label another part has left out.
+- **Templates…** (#7056, the toolbar's): a typical setup inserted into the circuit or the bench, below what it holds,
+  each part a new id, undone as one edit: a breadboard and its supply with its rails joined (1 to 4 boards, half or
+  full), switches and LEDs, or an assembly of ICs wired to its switches, LEDs and display (a 7-segment display, a counter,
+  an adder, a gate test bench, a comparator, a decoder or multiplexer, a shift register, flip-flops), each with its
+  parameters: the Digital Electronic Circuit Wizard's list (`core/circuit-templates.js` CIRCUIT_TEMPLATES, where a new
+  one is added for both). A part the circuit cannot hold (a board, a shield or an instrument off the bench, #6809) is
+  refused as a paste is. The MCP's `edit_circuit` does it with the operation `template { template, params }`.
 - **Show inside** (#4060, the toolbar's, remembered): each breadboard's strips drawn under its holes (each column's a–e
   and f–j, each power rail), each gate IC's gates in its body (IEC boxes, &, ≥1, =1, 1, a bubble on an inverting one)
   joined to its pins, so that a circuit is easier to wire. An IC with no gates (#4508, `core/circuit-inside-blocks.js`)
@@ -76,7 +83,7 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   over the breadboards' holes only where it must (around the board where it can), the clicks its waypoints; shown so
   while it is drawn; a pin boxed in by its neighbours and the other wires gets a straight leg, said in the console.
 - **The editor** (`web/js/circuit-editor.js` and its `circuit-*.js` modules) follows docs/UI-GUIDELINES.md, as the Petri
-  net's: the toolbar (select, wire, rotate, delete, then the zoom, Keep connections and Show inside, then Check and Try it, and at its right ☰ Parts, ☰ Properties (a narrow
+  net's: the toolbar (select, wire, rotate, delete, **Templates…**, then the zoom, Keep connections and Show inside, then Check and Try it, and at its right ☰ Parts, ☰ Properties (a narrow
   screen's) and the ⋮ menu; while trying it, the Try it bar above the canvas, as the schematic's, its Reset and Stop, #4067; printed
   by the main toolbar's Print), the **Parts** panel on the left (#4062, as the schematic's Symbols: a search, the parts by
   category, each folded or open, each part with its drawing, an IC's the schematic's symbol of its gate or its block; a

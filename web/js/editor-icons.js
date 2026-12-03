@@ -31,6 +31,8 @@ export const ICON = {
   // (the Petri net editor's tools and the Algebra editor's menu)
   arc: I('<path d="M2 13L13 3" stroke="#24476f" stroke-width="1.6"/><path d="M14.5 1.5l-1.2 5.2-4-4z" fill="#24476f"/>'),
   inhibitor: I('<path d="M2 13l8.2-7.6" stroke="#24476f" stroke-width="1.6"/><circle cx="12" cy="4" r="2.4" fill="#fff" stroke="#24476f" stroke-width="1.4"/>'),
+  // (a breadboard and what comes with it, the circuit editor's Templates…, #7056)
+  template: I('<rect x="1.5" y="4.5" width="13" height="8" rx="1" fill="none" stroke="currentColor"/><path d="M3.5 7h1M6 7h1M8.5 7h1M11 7h1M3.5 10h1M6 10h1M8.5 10h1M11 10h1M12.5 1v4M10.5 3h4" stroke="currentColor"/>'),
   module: I('<rect x="3.5" y="2.5" width="9" height="11" fill="#e8f0ff" stroke="#24476f"/><path d="M1 5.5h2.5M1 10.5h2.5M12.5 8H15" stroke="#24476f" stroke-width="1.2"/>'),
   pen: I('<path d="M2 14l1-3.6 8-8 2.6 2.6-8 8z" fill="#fff" stroke="#24476f" stroke-width="1.2" stroke-linejoin="round"/><path d="M9.6 3.8l2.6 2.6" stroke="#24476f" stroke-width="1.2"/>'),
 };
