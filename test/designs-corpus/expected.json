@@ -475,10 +475,10 @@
   },
   "quality": {
    "part": "xc3s250ecp132-4",
-   "slices": 1260,
-   "luts": 2508,
+   "slices": 1245,
+   "luts": 2479,
    "ffs": 546,
-   "period": 19.747
+   "period": 21.906
   }
  },
  "itc99-b17": {
