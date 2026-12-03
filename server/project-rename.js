@@ -1,10 +1,11 @@
 // Rename Project… on a server (#4641): the interface's route (server.js) and the MCP's rename_project (mcp-sources.js)
 // through the same function, checks and messages (core/project-rename.js): refused while a process of the project runs
 // (this process's jobs: an implementation, a programming), or while it is shared live (shared(name): the MCP's
-// shares; a page refuses its own); then server/projects.js renameProject, and GitHub's record (SILINX_GIT=github) moved.
+// shares; a page refuses its own); then server/projects.js renameProject, and GitHub's record (SILINX_GIT=github) and the MCP's clone's (#6982) moved.
 import * as P from './projects.js';
 import { listJobs } from './jobs.js';
 import { moveGithubMeta } from './git-github.js';
+import { moveMcpClone } from './mcp-clones.js';
 import { runningProblem, sharedProblem, renamedMessage } from '../core/project-rename.js';
 
 const same = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
@@ -16,5 +17,6 @@ export async function renameProjectChecked(from, to, { shared = () => false } = 
   if (shared(from)) throw new P.HttpError(409, sharedProblem(from));
   const out = await P.renameProject(from, to);
   await moveGithubMeta(from, to).catch(() => {});   // (a record not moved: the project is no clone of it then)
+  await moveMcpClone(from, to);   // (a clone the MCP made stays one, #6982)
   return { ...out, message: renamedMessage(from, to) };
 }

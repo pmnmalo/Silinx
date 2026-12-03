@@ -15,6 +15,7 @@ import { checkChoices } from '../core/git-resolve.js';
 import { checksLines } from '../core/github-checks.js';
 import { IF_EXISTS, openedText, replacedText, keptBothText } from '../core/git-clone-exists.js';
 import { gitCloneChoosing } from './git-clone.js';
+import { mcpCloneOf } from './mcp-clones.js';
 import { filterRepositories, repoLine } from '../core/github-repos.js';
 import { cloneText, initText, commitText, pushText, pullText, fileLines, changesFirst, conflictCount, shortCommit as short, hunkLines, pullMergeLines, branchesText, newBranchText, switchText, mergeBranchText } from '../core/git-messages.js';
 
@@ -36,12 +37,22 @@ const run = async (fn, more = () => []) => {
 };
 // a remote the MCP server may give a project (#3363: git_push then sends the project there): one the user's settings name
 // (mcp.remotes in config.json, "owner/repo" or "owner/*"); never one an assistant chose alone
+const inRemotes = (repo, allow = mcpRemotes()) => allow.includes(repo.toLowerCase()) || allow.includes(`${repo.split('/')[0].toLowerCase()}/*`);
 async function allowedRemote(remote) {
   const r = await run(async () => Git.checkUrl(remote));
-  const allow = mcpRemotes();
-  const repo = `${r.owner}/${r.repo}`.toLowerCase();
-  if (allow.includes(repo) || allow.includes(`${r.owner.toLowerCase()}/*`)) return remote;
+  if (inRemotes(`${r.owner}/${r.repo}`)) return remote;
   throw toolError(`remote: ${r.owner}/${r.repo} is not among the repositories the user lets the MCP server set (mcp.remotes in config.json: "owner/repo" or "owner/*"); the user sets another in the interface (File ▸ Git ▸ Store Project in a GitHub Repository…)`);
+}
+// a project the MCP server cloned (#6982, mcp-clones.js: its git_clone takes any GitHub repository) pushed only where
+// mcp.remotes lets it: every repository its push reaches one of them; the interface's Push is the user's
+async function clonePushAllowed(project) {
+  const cloned = await mcpCloneOf(project);
+  if (!cloned) return;
+  const to = await run(async () => (GH.githubBackend() ? [(await GH.gitStatus(project)).remote].filter(Boolean) : Git.pushRepositories(project)));
+  const out = to.filter(r => !inRemotes(r));
+  if (!out.length) return;
+  const moved = out.length !== 1 || out[0] !== cloned ? `; its push now reaches ${out.join(', ')}` : '';
+  throw toolError(`'${project}' was cloned by the MCP server from ${cloned}${moved}: the MCP pushes such a project only to a repository of mcp.remotes in config.json; add ${out.map(r => `"${r}"`).join(' and ')} to mcp.remotes to let the MCP push this clone, or push it from the interface (File ▸ Git ▸ Push)`);
 }
 // the choices of a pull's or a merge's conflicts (git_pull, git_merge)
 const RESOLVE = (what) => ({ type: 'object', description: `The choices of the ${what}'s conflicts, by file: a drawing's objects { "src/ctl.fsm.json": { "transitions/t1": "theirs" } }, a text file's hunks { "src/top.vhd": { "h1": "both", "h2": { "text": "y <= a;\\n" } } }.`, additionalProperties: { type: 'object', additionalProperties: { anyOf: [{ type: 'string', enum: ['mine', 'theirs', 'both'] }, { type: 'object', properties: { text: { type: 'string' } }, required: ['text'], additionalProperties: false }] } } });
@@ -128,6 +139,7 @@ const GIT_ACTIONS = [
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     async run({ project }) {
       await readProject(project);
+      await clonePushAllowed(project);
       const r = await run(() => B().gitPush(project));
       await backupStore.record(P.projectDir(project), 'github');   // (its back-up on GitHub, #4971)
       return { text: pushText(r), data: r };

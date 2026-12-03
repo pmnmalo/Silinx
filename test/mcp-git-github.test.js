@@ -29,6 +29,8 @@ const filesOf = (dir, base = '') => Object.fromEntries(fs.readdirSync(path.join(
 
 before(async () => {
   tmp = fs.realpathSync(await scratchEnv('silinx-mcp-gh-'));
+  // (the projects the MCP clones here pushed by it: their owner in mcp.remotes, #6982)
+  fs.writeFileSync(path.join(process.env.SILINX_CONFIG_DIR, 'config.json'), JSON.stringify({ mcp: { remotes: ['pmalo/*'] } }));
   ws = process.env.SILINX_WORKSPACE;
   gh = fakeGitHub();
   gh.seed('pmalo/lab1', filesOf(BLINKY));

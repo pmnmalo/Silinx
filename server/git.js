@@ -199,6 +199,14 @@ export async function origin(cwd) {
   return checkUrl(r.stdout.trim());
 }
 
+/** The repositories (owner/repo) a push of the project `name` reaches: origin's push URLs, else its URLs (#6982); a URL
+ *  not GitHub's a GitError. */
+export async function pushRepositories(name) {
+  const repo = await needRepo(name);
+  const urls = (await git(['remote', 'get-url', '--push', '--all', 'origin'], { cwd: repo.dir })).stdout.split(/\r?\n/).map(u => u.trim()).filter(Boolean);
+  return [...new Set(urls.map(u => { const r = checkUrl(u); return `${r.owner}/${r.repo}`; }))];
+}
+
 // origin's owner/repository, or null (no origin, or not GitHub's: the commands that need it say why)
 const remoteName = cwd => origin(cwd).then(r => `${r.owner}/${r.repo}`, () => null);
 

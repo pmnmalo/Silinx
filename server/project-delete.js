@@ -5,6 +5,7 @@
 // server/projects.js deleteProject, its folder moved to the workspace's .trash.
 import * as P from './projects.js';
 import { listJobs } from './jobs.js';
+import { forgetMcpClone } from './mcp-clones.js';
 import { runningProblem, sharedProblem, deletedMessage } from '../core/project-delete.js';
 
 const same = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
@@ -20,5 +21,6 @@ export function checkDelete(name, { shared = () => false } = {}) {
 export async function deleteProjectChecked(name, opts = {}) {
   checkDelete(name, opts);
   await P.deleteProject(name);
+  await forgetMcpClone(name);   // (a project of the name made later is no clone of the MCP's, #6982)
   return { name, message: deletedMessage(name) };
 }
