@@ -197,7 +197,7 @@ export class Scs {
       case 0xd2c: ex.hfsr &= ~value; return;
       case 0xd34: ex.mmfar = value; return;
       case 0xd38: ex.bfar = value; return;
-      case 0xd88: this.cpacr = value & 0x00f00000; return;
+      case 0xd88: this.cpacr = value & (cpu.coprocessors ? 0x00f0ffff : 0x00f00000); return;   // (a part's CP0-CP7)
       case 0xdf0: cpu.dbg.writeDhcsr(value); return;
       case 0xdf4: cpu.dbg.writeDcrsr(value); return;
       case 0xdf8: cpu.dbg.dcrdr = value >>> 0; return;

@@ -4,7 +4,7 @@
 // base; an alias maps one region again at another base (the STM32's flash at 0 as it boots from flash). The bit-band
 // regions of the ARMv7-M's memory map (B3.1, the M3's and M4's TRM: 0x22000000 on the SRAM's first megabyte,
 // 0x42000000 on the peripherals') are the bus's: a word of the alias is a bit of the region, read and written by a
-// read-modify-write of the word that holds it. An address no region holds is a bus error (BusError: the core makes
+// read-modify-write of the word that holds it; ARMv8-M has none (the RP2350's bus: new Bus({ bitBand: false })). An address no region holds is a bus error (BusError: the core makes
 // it a BusFault).
 //
 //   const bus = new Bus();
@@ -27,7 +27,8 @@ const BITBAND = [
 ];
 
 export class Bus {
-  constructor() {
+  constructor({ bitBand = true } = {}) {
+    this.bitBanding = bitBand;
     this.regions = [];
     this.byName = new Map();
     // the regions by the address's top byte, for a quick look-up
@@ -89,7 +90,7 @@ export class Bus {
     address >>>= 0;
     const r = this.find(address);
     if (!r) {
-      const bb = Bus.bitBand(address);
+      const bb = this.bitBanding && Bus.bitBand(address);
       if (bb) return (this.read(bb[0], 4) >>> bb[1]) & 1;
       throw new BusError(address, false, 'no memory or device there');
     }
@@ -106,7 +107,7 @@ export class Bus {
     address >>>= 0;
     const r = this.find(address);
     if (!r) {
-      const bb = Bus.bitBand(address);
+      const bb = this.bitBanding && Bus.bitBand(address);
       if (bb) {
         const word = this.read(bb[0], 4);
         this.write(bb[0], 4, (value & 1) ? (word | (1 << bb[1])) >>> 0 : (word & ~(1 << bb[1])) >>> 0);

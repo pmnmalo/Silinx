@@ -15,8 +15,18 @@ import { fpv5, vrint } from './fpv5.js';
 
 const nocp = (hw1, hw2, why) => new Fault('usage', NOCP, `${why} 0x${h4(hw1)} 0x${h4(hw2)}`);
 
-/** A coprocessor instruction (hw1 = 111x11…): the FPU's, or a NOCP UsageFault. Its cycles. */
+/** A coprocessor instruction (hw1 = 111x11…): the FPU's, a part's coprocessor's (cpu.coprocessors[n]: (cpu, hw1,
+ *  hw2) -> its cycles, null for an instruction it has not; the RP2350's GPIO coprocessor), or a NOCP UsageFault. Its
+ *  cycles. */
 export function coprocessor(cpu, hw1, hw2) {
+  const cp = (hw2 >>> 8) & 15, own = cp < 8 ? cpu.coprocessors?.[cp] : null;
+  if (own) {
+    const access = (cpu.scs.cpacr >>> (2 * cp)) & 3;
+    if (access === 0 || access === 2 || (access === 1 && !cpu.privileged())) throw nocp(hw1, hw2, `a coprocessor instruction with CP${cp} off (SCB->CPACR)`);
+    const cycles = own(cpu, hw1, hw2);
+    if (cycles === null) throw undefined32(hw1, hw2, `an instruction CP${cp} has not`);
+    return cycles;
+  }
   const fpu = cpu.fpu;
   if (((hw2 >>> 9) & 7) !== 5) throw nocp(hw1, hw2, 'a coprocessor instruction (no coprocessor but the FPU\'s CP10 and CP11)');
   if (!fpu) throw nocp(hw1, hw2, `a floating-point instruction, but the ${cpu.core === 'cortex-m3' ? 'Cortex-M3' : 'core'} has no FPU`);

@@ -59,6 +59,7 @@ export class Cpu {
     this.fpu = this.timing.fpu ? new Fpu() : null;
     this.irqs = irqs;
     this.v8 = null;        // ARMv8-M's state (v8m.js): the stack limits, the Non-secure bank, the SAU
+    this.coprocessors = null;   // a part's coprocessors, CP0-CP7: { [n]: (cpu, hw1, hw2) -> cycles } (fpu-exec.js)
     this.exceptions = new Exceptions(this, { irqs, priorityBits });
     this.scs = new Scs(this);
     this.scs.attach(bus);

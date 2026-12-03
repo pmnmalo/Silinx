@@ -9,3 +9,5 @@ export { exceptionName } from './faults.js';
 export { Stm32, createStm32 } from './stm32.js';
 export { Stm32Node } from './stm32-node.js';
 export { PART_PINS } from './stm32-maps.js';
+export { Rp2350, createRp2350, RP2350_PINS } from './rp2350.js';
+export { readUf2, UF2_FAMILY } from './uf2.js';
