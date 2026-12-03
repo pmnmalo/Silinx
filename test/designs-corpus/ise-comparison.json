@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-02T07:37:50.442Z",
+  "generatedAt": "2026-12-03T08:31:39.082Z",
   "silinxVersion": "15.30.0",
-  "commit": "1ef4edb01281d105e138af84f60a7f3ced8e9150",
+  "commit": "8726af1cca0bb1540dfe8f799c0fac9ad0dff847",
   "device": "xc3s1200efg320-4",
   "steps": [
     "synth",
@@ -2356,104 +2356,125 @@
       "goals": {
         "area": {
           "silinx": {
-            "slices": 101,
+            "slices": 97,
             "luts": 139,
             "ffs": 66,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 12.757,
-            "seconds": 123.3,
-            "periodNs": 12.638,
+            "estimateNs": 13.093,
+            "seconds": 31.6,
+            "periodNs": 12.953,
             "path": {
               "levels": 10,
               "lut": 2.355,
-              "carry": 3.568,
-              "ff": 0.591,
-              "other": 2.861,
-              "logic": 9.375,
-              "route": 3.263
+              "carry": 3.705,
+              "ff": 0.652,
+              "other": 1.732,
+              "logic": 8.444,
+              "route": 4.509
             }
           },
           "ise": {
-            "slices": null,
-            "luts": null,
-            "ffs": null,
-            "srl16": null,
-            "bram": null,
-            "mult": null,
-            "periodNs": null,
-            "path": null,
-            "seconds": 17.5,
-            "error": "ERROR:ConstraintSystem:59 - Constraint <NET \"data_in<8>\" LOC = \"C7\" ;>"
+            "slices": 70,
+            "luts": 132,
+            "ffs": 67,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 10.525,
+            "path": {
+              "levels": 7,
+              "lut": 4.72,
+              "carry": 2.031,
+              "ff": 0.587,
+              "other": 0.684,
+              "logic": 8.022,
+              "route": 2.503
+            },
+            "seconds": 59.1
           }
         },
         "speed": {
           "silinx": {
-            "slices": 101,
+            "slices": 97,
             "luts": 139,
             "ffs": 66,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 11.711,
-            "seconds": 679.2,
-            "periodNs": 11.913,
+            "estimateNs": 11.005,
+            "seconds": 1013.9,
+            "periodNs": 10.926,
             "path": {
               "levels": 9,
-              "lut": 1.917,
-              "carry": 3.77,
-              "ff": 0.591,
-              "other": 2.96,
-              "logic": 9.238,
-              "route": 2.675
+              "lut": 2.355,
+              "carry": 3.587,
+              "ff": 0.652,
+              "other": 1.732,
+              "logic": 8.326,
+              "route": 2.508
             }
           },
           "ise": {
-            "slices": null,
-            "luts": null,
-            "ffs": null,
-            "srl16": null,
-            "bram": null,
-            "mult": null,
-            "periodNs": null,
-            "path": null,
-            "seconds": 16.5,
-            "error": "ERROR:ConstraintSystem:59 - Constraint <NET \"data_in<8>\" LOC = \"C7\" ;>"
+            "slices": 72,
+            "luts": 143,
+            "ffs": 67,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 6.844,
+            "path": {
+              "levels": 7,
+              "lut": 1.651,
+              "carry": 1.888,
+              "ff": 0.592,
+              "other": 0.806,
+              "logic": 4.937,
+              "route": 1.907
+            },
+            "seconds": 55.6
           }
         },
         "fast": {
           "silinx": {
-            "slices": 101,
+            "slices": 97,
             "luts": 139,
             "ffs": 66,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 12.757,
-            "seconds": 103.7,
-            "periodNs": 12.638,
+            "estimateNs": 13.093,
+            "seconds": 26.6,
+            "periodNs": 12.953,
             "path": {
               "levels": 10,
               "lut": 2.355,
-              "carry": 3.568,
-              "ff": 0.591,
-              "other": 2.861,
-              "logic": 9.375,
-              "route": 3.263
+              "carry": 3.705,
+              "ff": 0.652,
+              "other": 1.732,
+              "logic": 8.444,
+              "route": 4.509
             }
           },
           "ise": {
-            "slices": null,
-            "luts": null,
-            "ffs": null,
-            "srl16": null,
-            "bram": null,
-            "mult": null,
-            "periodNs": null,
-            "path": null,
-            "seconds": 15.5,
-            "error": "ERROR:ConstraintSystem:59 - Constraint <NET \"data_in<8>\" LOC = \"C7\" ;>"
+            "slices": 72,
+            "luts": 143,
+            "ffs": 67,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 6.897,
+            "path": {
+              "levels": 5,
+              "lut": 3.169,
+              "carry": 0,
+              "ff": 0.587,
+              "other": 1.641,
+              "logic": 5.397,
+              "route": 1.494
+            },
+            "seconds": 58.1
           }
         }
       }
@@ -2719,104 +2740,125 @@
       "goals": {
         "area": {
           "silinx": {
-            "slices": 57,
-            "luts": 79,
-            "ffs": 43,
-            "srl16": 0,
-            "bram": 0,
-            "mult": 0,
-            "estimateNs": 6.578,
-            "seconds": 36.1,
-            "periodNs": 6.641,
-            "path": {
-              "levels": 3,
-              "lut": 2.222,
-              "carry": 0,
-              "ff": 1.207,
-              "other": 0,
-              "logic": 3.429,
-              "route": 3.18
-            }
-          },
-          "ise": {
-            "slices": null,
-            "luts": null,
-            "ffs": null,
-            "srl16": null,
-            "bram": null,
-            "mult": null,
-            "periodNs": null,
-            "path": null,
-            "seconds": 17,
-            "error": "ERROR:ConstraintSystem:59 - Constraint <NET \"punti_retta<8>\" LOC = \"B6\" ;>"
-          }
-        },
-        "speed": {
-          "silinx": {
-            "slices": 62,
+            "slices": 47,
             "luts": 78,
             "ffs": 43,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 5.434,
-            "seconds": 245.5,
-            "periodNs": 5.555,
+            "estimateNs": 6.245,
+            "seconds": 7.5,
+            "periodNs": 6.187,
             "path": {
-              "levels": 2,
-              "lut": 2.177,
+              "levels": 3,
+              "lut": 2.167,
               "carry": 0,
-              "ff": 1.207,
+              "ff": 1.146,
               "other": 0,
-              "logic": 3.384,
-              "route": 2.171
+              "logic": 3.313,
+              "route": 2.864
             }
           },
           "ise": {
-            "slices": null,
-            "luts": null,
-            "ffs": null,
-            "srl16": null,
-            "bram": null,
-            "mult": null,
-            "periodNs": null,
-            "path": null,
-            "seconds": 15.5,
-            "error": "ERROR:ConstraintSystem:59 - Constraint <NET \"punti_retta<8>\" LOC = \"B6\" ;>"
+            "slices": 54,
+            "luts": 101,
+            "ffs": 50,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 7.199,
+            "path": {
+              "levels": 4,
+              "lut": 2.981,
+              "carry": 0,
+              "ff": 0.591,
+              "other": 0.684,
+              "logic": 4.256,
+              "route": 2.943
+            },
+            "seconds": 57.1
           }
         },
-        "fast": {
+        "speed": {
           "silinx": {
-            "slices": 57,
-            "luts": 79,
+            "slices": 53,
+            "luts": 78,
             "ffs": 43,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 6.578,
-            "seconds": 18.1,
-            "periodNs": 6.641,
+            "estimateNs": 5.437,
+            "seconds": 104.2,
+            "periodNs": 5.335,
             "path": {
               "levels": 3,
-              "lut": 2.222,
+              "lut": 2.1,
               "carry": 0,
-              "ff": 1.207,
+              "ff": 1.146,
               "other": 0,
-              "logic": 3.429,
-              "route": 3.18
+              "logic": 3.246,
+              "route": 2.089
             }
           },
           "ise": {
-            "slices": null,
-            "luts": null,
-            "ffs": null,
-            "srl16": null,
-            "bram": null,
-            "mult": null,
-            "periodNs": null,
-            "path": null,
-            "seconds": 15.5,
-            "error": "ERROR:ConstraintSystem:59 - Constraint <NET \"punti_retta<8>\" LOC = \"B6\" ;>"
+            "slices": 56,
+            "luts": 104,
+            "ffs": 50,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 6.068,
+            "path": {
+              "levels": 4,
+              "lut": 3.169,
+              "carry": 0,
+              "ff": 0.592,
+              "other": 0,
+              "logic": 3.761,
+              "route": 2.285
+            },
+            "seconds": 54.6
+          }
+        },
+        "fast": {
+          "silinx": {
+            "slices": 47,
+            "luts": 78,
+            "ffs": 43,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 6.245,
+            "seconds": 6,
+            "periodNs": 6.187,
+            "path": {
+              "levels": 3,
+              "lut": 2.167,
+              "carry": 0,
+              "ff": 1.146,
+              "other": 0,
+              "logic": 3.313,
+              "route": 2.864
+            }
+          },
+          "ise": {
+            "slices": 56,
+            "luts": 104,
+            "ffs": 50,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 6.068,
+            "path": {
+              "levels": 4,
+              "lut": 3.169,
+              "carry": 0,
+              "ff": 0.592,
+              "other": 0,
+              "logic": 3.761,
+              "route": 2.285
+            },
+            "seconds": 61.1
           }
         }
       }
@@ -3210,104 +3252,125 @@
       "goals": {
         "area": {
           "silinx": {
-            "slices": 88,
-            "luts": 120,
+            "slices": 86,
+            "luts": 117,
             "ffs": 31,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 9.17,
-            "seconds": 81.2,
-            "periodNs": 8.592,
+            "estimateNs": 8.626,
+            "seconds": 20.5,
+            "periodNs": 8.534,
             "path": {
               "levels": 7,
-              "lut": 3.708,
-              "carry": 1.771,
-              "ff": 0.592,
+              "lut": 2.3,
+              "carry": 4.045,
+              "ff": 0.591,
               "other": 0,
-              "logic": 6.071,
-              "route": 2.516
+              "logic": 6.936,
+              "route": 1.587
             }
           },
           "ise": {
-            "slices": null,
-            "luts": null,
-            "ffs": null,
-            "srl16": null,
-            "bram": null,
-            "mult": null,
-            "periodNs": null,
-            "path": null,
-            "seconds": 16,
-            "error": "ERROR:ConstraintSystem:59 - Constraint <NET \"x_in<6>\" LOC = \"D6\" ;>"
+            "slices": 66,
+            "luts": 131,
+            "ffs": 36,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 7.769,
+            "path": {
+              "levels": 6,
+              "lut": 4.97,
+              "carry": 0,
+              "ff": 0.591,
+              "other": 0,
+              "logic": 5.561,
+              "route": 2.208
+            },
+            "seconds": 58.2
           }
         },
         "speed": {
           "silinx": {
-            "slices": 89,
-            "luts": 124,
+            "slices": 90,
+            "luts": 125,
             "ffs": 31,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 7.675,
-            "seconds": 953.3,
-            "periodNs": 7.692,
+            "estimateNs": 7.672,
+            "seconds": 402.9,
+            "periodNs": 7.715,
             "path": {
               "levels": 7,
-              "lut": 1.651,
-              "carry": 4.014,
+              "lut": 1.541,
+              "carry": 4.158,
               "ff": 0.592,
               "other": 0,
-              "logic": 6.257,
-              "route": 1.432
+              "logic": 6.291,
+              "route": 1.414
             }
           },
           "ise": {
-            "slices": null,
-            "luts": null,
-            "ffs": null,
-            "srl16": null,
-            "bram": null,
-            "mult": null,
-            "periodNs": null,
-            "path": null,
-            "seconds": 15,
-            "error": "ERROR:ConstraintSystem:59 - Constraint <NET \"x_in<6>\" LOC = \"D6\" ;>"
+            "slices": 70,
+            "luts": 140,
+            "ffs": 36,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 7.357,
+            "path": {
+              "levels": 6,
+              "lut": 2.355,
+              "carry": 2.149,
+              "ff": 0.587,
+              "other": 0,
+              "logic": 5.091,
+              "route": 2.248
+            },
+            "seconds": 53.1
           }
         },
         "fast": {
           "silinx": {
-            "slices": 88,
-            "luts": 120,
+            "slices": 86,
+            "luts": 117,
             "ffs": 31,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 9.17,
-            "seconds": 23.6,
-            "periodNs": 8.592,
+            "estimateNs": 8.243,
+            "seconds": 40.1,
+            "periodNs": 7.873,
             "path": {
-              "levels": 7,
-              "lut": 3.708,
-              "carry": 1.771,
+              "levels": 6,
+              "lut": 3.114,
+              "carry": 1.964,
               "ff": 0.592,
               "other": 0,
-              "logic": 6.071,
-              "route": 2.516
+              "logic": 5.67,
+              "route": 2.192
             }
           },
           "ise": {
-            "slices": null,
-            "luts": null,
-            "ffs": null,
-            "srl16": null,
-            "bram": null,
-            "mult": null,
-            "periodNs": null,
-            "path": null,
-            "seconds": 15.5,
-            "error": "ERROR:ConstraintSystem:59 - Constraint <NET \"x_in<6>\" LOC = \"D6\" ;>"
+            "slices": 70,
+            "luts": 140,
+            "ffs": 36,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 7.225,
+            "path": {
+              "levels": 5,
+              "lut": 2.355,
+              "carry": 2.031,
+              "ff": 0.652,
+              "other": 0,
+              "logic": 5.038,
+              "route": 2.187
+            },
+            "seconds": 52.1
           }
         }
       }
@@ -3446,48 +3509,55 @@
         "area": {
           "silinx": {
             "slices": 41,
-            "luts": 68,
+            "luts": 67,
             "ffs": 53,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 9.36,
-            "seconds": 47.6,
-            "periodNs": 9.045,
+            "estimateNs": 8.192,
+            "seconds": 11,
+            "periodNs": 7.744,
             "path": {
-              "levels": 6,
-              "lut": 2.926,
+              "levels": 7,
+              "lut": 3.818,
               "carry": 1.448,
-              "ff": 1.146,
+              "ff": 0.591,
               "other": 0,
-              "logic": 5.52,
-              "route": 3.525
+              "logic": 5.857,
+              "route": 1.887
             }
           },
           "ise": {
-            "slices": null,
-            "luts": null,
-            "ffs": null,
-            "srl16": null,
-            "bram": null,
-            "mult": null,
-            "periodNs": null,
-            "path": null,
-            "seconds": 14.6,
-            "error": "ERROR:ConstraintSystem:59 - Constraint <NET \"canale<4>\" LOC = \"A7\" ;>"
+            "slices": 33,
+            "luts": 54,
+            "ffs": 51,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 6.68,
+            "path": {
+              "levels": 3,
+              "lut": 2.277,
+              "carry": 0,
+              "ff": 0,
+              "other": 1.192,
+              "logic": 3.469,
+              "route": 3.195
+            },
+            "seconds": 54.7
           }
         },
         "speed": {
           "silinx": {
             "slices": 42,
-            "luts": 70,
+            "luts": 71,
             "ffs": 64,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 5.772,
-            "seconds": 163.4,
-            "periodNs": 5.746,
+            "estimateNs": 5.791,
+            "seconds": 76.3,
+            "periodNs": 6.038,
             "path": {
               "levels": 4,
               "lut": 1.596,
@@ -3495,54 +3565,68 @@
               "ff": 0.587,
               "other": 0,
               "logic": 3.623,
-              "route": 2.112
+              "route": 2.415
             }
           },
           "ise": {
-            "slices": null,
-            "luts": null,
-            "ffs": null,
-            "srl16": null,
-            "bram": null,
-            "mult": null,
-            "periodNs": null,
-            "path": null,
-            "seconds": 14.5,
-            "error": "ERROR:ConstraintSystem:59 - Constraint <NET \"canale<4>\" LOC = \"A7\" ;>"
+            "slices": 39,
+            "luts": 54,
+            "ffs": 62,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 5.796,
+            "path": {
+              "levels": 7,
+              "lut": 1.518,
+              "carry": 2.518,
+              "ff": 0.591,
+              "other": 0,
+              "logic": 4.627,
+              "route": 1.169
+            },
+            "seconds": 57.7
           }
         },
         "fast": {
           "silinx": {
-            "slices": 41,
-            "luts": 68,
+            "slices": 42,
+            "luts": 67,
             "ffs": 53,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 9.36,
-            "seconds": 15,
-            "periodNs": 9.045,
+            "estimateNs": 8.318,
+            "seconds": 6,
+            "periodNs": 8.037,
             "path": {
-              "levels": 6,
-              "lut": 2.926,
-              "carry": 1.448,
-              "ff": 1.146,
+              "levels": 5,
+              "lut": 2.167,
+              "carry": 1.357,
+              "ff": 1.147,
               "other": 0,
-              "logic": 5.52,
-              "route": 3.525
+              "logic": 4.671,
+              "route": 3.363
             }
           },
           "ise": {
-            "slices": null,
-            "luts": null,
-            "ffs": null,
-            "srl16": null,
-            "bram": null,
-            "mult": null,
-            "periodNs": null,
-            "path": null,
-            "seconds": 15,
-            "error": "ERROR:ConstraintSystem:59 - Constraint <NET \"canale<4>\" LOC = \"A7\" ;>"
+            "slices": 39,
+            "luts": 54,
+            "ffs": 62,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 5.796,
+            "path": {
+              "levels": 7,
+              "lut": 1.518,
+              "carry": 2.518,
+              "ff": 0.591,
+              "other": 0,
+              "logic": 4.627,
+              "route": 1.169
+            },
+            "seconds": 53.2
           }
         }
       }
@@ -3553,104 +3637,125 @@
       "goals": {
         "area": {
           "silinx": {
-            "slices": 657,
-            "luts": 987,
+            "slices": 637,
+            "luts": 952,
             "ffs": 334,
             "srl16": 0,
             "bram": 0,
             "mult": 2,
-            "estimateNs": 34.407,
-            "seconds": 417.2,
-            "periodNs": 33.495,
+            "estimateNs": 33.37,
+            "seconds": 251.9,
+            "periodNs": 31.913,
             "path": {
-              "levels": 33,
-              "lut": 11.162,
-              "carry": 6.643,
-              "ff": 0.96,
-              "other": 1.153,
-              "logic": 19.918,
-              "route": 13.528
+              "levels": 27,
+              "lut": 9.583,
+              "carry": 5.702,
+              "ff": 0.951,
+              "other": 2.721,
+              "logic": 18.957,
+              "route": 12.868
             }
           },
           "ise": {
-            "slices": null,
-            "luts": null,
-            "ffs": null,
-            "srl16": null,
-            "bram": null,
-            "mult": null,
-            "periodNs": null,
-            "path": null,
-            "seconds": 6,
-            "error": "ERROR:Xst:2587 - Port <addr> of instance <dut> has different type in definition <b14>."
+            "slices": 986,
+            "luts": 1933,
+            "ffs": 303,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 25.58,
+            "path": {
+              "levels": 39,
+              "lut": 5.346,
+              "carry": 10.922,
+              "ff": 0.652,
+              "other": 0,
+              "logic": 16.92,
+              "route": 8.658
+            },
+            "seconds": 205.1
           }
         },
         "speed": {
           "silinx": {
-            "slices": 657,
-            "luts": 987,
+            "slices": 637,
+            "luts": 952,
             "ffs": 334,
             "srl16": 0,
             "bram": 0,
             "mult": 2,
-            "estimateNs": 34.407,
-            "seconds": 1438.5,
-            "periodNs": 33.495,
+            "estimateNs": 33.37,
+            "seconds": 947.9,
+            "periodNs": 31.913,
             "path": {
-              "levels": 33,
-              "lut": 11.162,
-              "carry": 6.643,
-              "ff": 0.96,
-              "other": 1.153,
-              "logic": 19.918,
-              "route": 13.528
+              "levels": 27,
+              "lut": 9.583,
+              "carry": 5.702,
+              "ff": 0.951,
+              "other": 2.721,
+              "logic": 18.957,
+              "route": 12.868
             }
           },
           "ise": {
-            "slices": null,
-            "luts": null,
-            "ffs": null,
-            "srl16": null,
-            "bram": null,
-            "mult": null,
-            "periodNs": null,
-            "path": null,
-            "seconds": 6,
-            "error": "ERROR:Xst:2587 - Port <addr> of instance <dut> has different type in definition <b14>."
+            "slices": 1278,
+            "luts": 2514,
+            "ffs": 305,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 21.352,
+            "path": {
+              "levels": 32,
+              "lut": 6.122,
+              "carry": 6.789,
+              "ff": 0.592,
+              "other": 0,
+              "logic": 13.503,
+              "route": 7.812
+            },
+            "seconds": 265.9
           }
         },
         "fast": {
           "silinx": {
-            "slices": 657,
-            "luts": 987,
+            "slices": 637,
+            "luts": 952,
             "ffs": 334,
             "srl16": 0,
             "bram": 0,
             "mult": 2,
-            "estimateNs": 34.407,
-            "seconds": 522.8,
-            "periodNs": 33.495,
+            "estimateNs": 33.37,
+            "seconds": 240.5,
+            "periodNs": 31.913,
             "path": {
-              "levels": 33,
-              "lut": 11.162,
-              "carry": 6.643,
-              "ff": 0.96,
-              "other": 1.153,
-              "logic": 19.918,
-              "route": 13.528
+              "levels": 27,
+              "lut": 9.583,
+              "carry": 5.702,
+              "ff": 0.951,
+              "other": 2.721,
+              "logic": 18.957,
+              "route": 12.868
             }
           },
           "ise": {
-            "slices": null,
-            "luts": null,
-            "ffs": null,
-            "srl16": null,
-            "bram": null,
-            "mult": null,
-            "periodNs": null,
-            "path": null,
-            "seconds": 6,
-            "error": "ERROR:Xst:2587 - Port <addr> of instance <dut> has different type in definition <b14>."
+            "slices": 1278,
+            "luts": 2514,
+            "ffs": 305,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 21.082,
+            "path": {
+              "levels": 34,
+              "lut": 6.232,
+              "carry": 6.615,
+              "ff": 0.652,
+              "other": 0,
+              "logic": 13.499,
+              "route": 7.552
+            },
+            "seconds": 256.4
           }
         }
       }
@@ -3661,104 +3766,125 @@
       "goals": {
         "area": {
           "silinx": {
-            "slices": 1233,
-            "luts": 1879,
-            "ffs": 546,
-            "srl16": 0,
-            "bram": 0,
-            "mult": 0,
-            "estimateNs": 20.766,
-            "seconds": 690.1,
-            "periodNs": 20.431,
-            "path": {
-              "levels": 13,
-              "lut": 8.207,
-              "carry": 1.44,
-              "ff": 0.592,
-              "other": 0,
-              "logic": 10.239,
-              "route": 10.179
-            }
-          },
-          "ise": {
-            "slices": null,
-            "luts": null,
-            "ffs": null,
-            "srl16": null,
-            "bram": null,
-            "mult": null,
-            "periodNs": null,
-            "path": null,
-            "seconds": 6,
-            "error": "ERROR:Xst:2587 - Port <address> of instance <dut> has different type in definition <b15>."
-          }
-        },
-        "speed": {
-          "silinx": {
-            "slices": 1233,
-            "luts": 1879,
-            "ffs": 546,
-            "srl16": 0,
-            "bram": 0,
-            "mult": 0,
-            "estimateNs": 19.805,
-            "seconds": 1578.6,
-            "periodNs": 19.44,
-            "path": {
-              "levels": 12,
-              "lut": 8.097,
-              "carry": 0,
-              "ff": 0.592,
-              "other": 1.288,
-              "logic": 9.977,
-              "route": 9.463
-            }
-          },
-          "ise": {
-            "slices": null,
-            "luts": null,
-            "ffs": null,
-            "srl16": null,
-            "bram": null,
-            "mult": null,
-            "periodNs": null,
-            "path": null,
-            "seconds": 5.5,
-            "error": "ERROR:Xst:2587 - Port <address> of instance <dut> has different type in definition <b15>."
-          }
-        },
-        "fast": {
-          "silinx": {
-            "slices": 1273,
-            "luts": 1973,
+            "slices": 1286,
+            "luts": 1998,
             "ffs": 528,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 23.02,
-            "seconds": 463.7,
-            "periodNs": 21.831,
+            "estimateNs": 22.481,
+            "seconds": 214.7,
+            "periodNs": 21.044,
             "path": {
-              "levels": 13,
-              "lut": 8.943,
-              "carry": 0,
+              "levels": 15,
+              "lut": 9.317,
+              "carry": 1.44,
               "ff": 1.147,
-              "other": 1.288,
-              "logic": 11.378,
-              "route": 10.453
+              "other": 0,
+              "logic": 11.904,
+              "route": 9.14
             }
           },
           "ise": {
-            "slices": null,
-            "luts": null,
-            "ffs": null,
-            "srl16": null,
-            "bram": null,
-            "mult": null,
-            "periodNs": null,
-            "path": null,
-            "seconds": 6,
-            "error": "ERROR:Xst:2587 - Port <address> of instance <dut> has different type in definition <b15>."
+            "slices": 1378,
+            "luts": 2494,
+            "ffs": 530,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 16.926,
+            "path": {
+              "levels": 11,
+              "lut": 8.035,
+              "carry": 0,
+              "ff": 0.587,
+              "other": 1.641,
+              "logic": 10.263,
+              "route": 6.647
+            },
+            "seconds": 175.1
+          }
+        },
+        "speed": {
+          "silinx": {
+            "slices": 1346,
+            "luts": 1940,
+            "ffs": 546,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 19.813,
+            "seconds": 489.7,
+            "periodNs": 18.311,
+            "path": {
+              "levels": 13,
+              "lut": 6.389,
+              "carry": 1.448,
+              "ff": 0.591,
+              "other": 2.035,
+              "logic": 10.463,
+              "route": 7.84
+            }
+          },
+          "ise": {
+            "slices": 1429,
+            "luts": 2587,
+            "ffs": 545,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 16.928,
+            "path": {
+              "levels": 13,
+              "lut": 8.062,
+              "carry": 0,
+              "ff": 0.592,
+              "other": 0.827,
+              "logic": 9.481,
+              "route": 7.384
+            },
+            "seconds": 254.2
+          }
+        },
+        "fast": {
+          "silinx": {
+            "slices": 1286,
+            "luts": 1998,
+            "ffs": 528,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 22.481,
+            "seconds": 141.5,
+            "periodNs": 21.044,
+            "path": {
+              "levels": 15,
+              "lut": 9.317,
+              "carry": 1.44,
+              "ff": 1.147,
+              "other": 0,
+              "logic": 11.904,
+              "route": 9.14
+            }
+          },
+          "ise": {
+            "slices": 1421,
+            "luts": 2576,
+            "ffs": 541,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 16.192,
+            "path": {
+              "levels": 13,
+              "lut": 7.303,
+              "carry": 0,
+              "ff": 0.592,
+              "other": 1.633,
+              "logic": 9.528,
+              "route": 6.664
+            },
+            "seconds": 177.3
           }
         }
       }
@@ -3769,91 +3895,125 @@
       "goals": {
         "area": {
           "silinx": {
-            "slices": 3787,
-            "luts": 5792,
+            "slices": 3743,
+            "luts": 5705,
             "ffs": 1516,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 22.579,
-            "seconds": 2065.9,
-            "periodNs": 21.594,
+            "estimateNs": 24.27,
+            "seconds": 521.4,
+            "periodNs": 24.126,
             "path": {
-              "levels": 12,
-              "lut": 7.283,
-              "carry": 1.448,
+              "levels": 13,
+              "lut": 8.966,
+              "carry": 0,
               "ff": 0.592,
-              "other": 0,
-              "logic": 9.323,
-              "route": 12.161
+              "other": 1.288,
+              "logic": 10.846,
+              "route": 13.28
             }
           },
           "ise": {
-            "slices": null,
-            "luts": null,
-            "ffs": null,
-            "srl16": null,
-            "bram": null,
-            "mult": null,
-            "periodNs": null,
-            "path": null,
-            "seconds": 6,
-            "error": "ERROR:Xst:2587 - Port <address1> of instance <dut> has different type in definition <b17>."
+            "slices": 3998,
+            "luts": 7345,
+            "ffs": 1472,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 17.674,
+            "path": {
+              "levels": 13,
+              "lut": 9.549,
+              "carry": 0,
+              "ff": 0.587,
+              "other": 0.364,
+              "logic": 10.5,
+              "route": 7.122
+            },
+            "seconds": 272.9
           }
         },
         "speed": {
           "silinx": {
-            "error": "timed out after 120 min (--build-timeout)",
-            "timedOut": true,
-            "seconds": 7200.3,
-            "periodNs": null,
-            "path": null
+            "slices": 3743,
+            "luts": 5705,
+            "ffs": 1516,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 21.931,
+            "seconds": 782.6,
+            "periodNs": 21.121,
+            "path": {
+              "levels": 11,
+              "lut": 5.093,
+              "carry": 1.596,
+              "ff": 1.146,
+              "other": 2.754,
+              "logic": 10.589,
+              "route": 10.458
+            }
           },
           "ise": {
-            "slices": null,
-            "luts": null,
-            "ffs": null,
-            "srl16": null,
-            "bram": null,
-            "mult": null,
-            "periodNs": null,
-            "path": null,
-            "seconds": 6,
-            "error": "ERROR:Xst:2587 - Port <address1> of instance <dut> has different type in definition <b17>."
+            "slices": 4085,
+            "luts": 7510,
+            "ffs": 1504,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 17.562,
+            "path": {
+              "levels": 12,
+              "lut": 6.744,
+              "carry": 2.031,
+              "ff": 0.652,
+              "other": 0.739,
+              "logic": 10.166,
+              "route": 7.396
+            },
+            "seconds": 262.9
           }
         },
         "fast": {
           "silinx": {
-            "slices": 4076,
-            "luts": 6408,
+            "slices": 4011,
+            "luts": 6279,
             "ffs": 1464,
             "srl16": 0,
             "bram": 0,
             "mult": 0,
-            "estimateNs": 26.334,
-            "seconds": 2584.1,
-            "periodNs": 25.796,
+            "estimateNs": 23.936,
+            "seconds": 2811.5,
+            "periodNs": 23.262,
             "path": {
-              "levels": 14,
-              "lut": 8.723,
-              "carry": 1.376,
+              "levels": 15,
+              "lut": 9.537,
+              "carry": 1.44,
               "ff": 1.147,
               "other": 0,
-              "logic": 11.246,
-              "route": 14.55
+              "logic": 12.124,
+              "route": 11.138
             }
           },
           "ise": {
-            "slices": null,
-            "luts": null,
-            "ffs": null,
-            "srl16": null,
-            "bram": null,
-            "mult": null,
-            "periodNs": null,
-            "path": null,
-            "seconds": 5.5,
-            "error": "ERROR:Xst:2587 - Port <address1> of instance <dut> has different type in definition <b17>."
+            "slices": 4221,
+            "luts": 7780,
+            "ffs": 1501,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 17.469,
+            "path": {
+              "levels": 11,
+              "lut": 6.909,
+              "carry": 1.463,
+              "ff": 0.587,
+              "other": 0,
+              "logic": 8.959,
+              "route": 8.448
+            },
+            "seconds": 238.8
           }
         }
       }
@@ -3863,104 +4023,125 @@
       "goals": {
         "area": {
           "silinx": {
-            "slices": 1309,
-            "luts": 2139,
+            "slices": 1328,
+            "luts": 2163,
             "ffs": 492,
             "srl16": 0,
             "bram": 0,
             "mult": 2,
-            "estimateNs": 40.1,
-            "seconds": 1723.4,
-            "periodNs": 39.969,
+            "estimateNs": 37.89,
+            "seconds": 548,
+            "periodNs": 35.987,
             "path": {
-              "levels": 19,
-              "lut": 9.725,
-              "carry": 3.046,
-              "ff": 0.592,
-              "other": 6.357,
-              "logic": 19.72,
-              "route": 20.206
+              "levels": 39,
+              "lut": 13.761,
+              "carry": 6.804,
+              "ff": 0.951,
+              "other": 1.283,
+              "logic": 22.799,
+              "route": 13.12
             }
           },
           "ise": {
-            "slices": null,
-            "luts": null,
-            "ffs": null,
-            "srl16": null,
-            "bram": null,
-            "mult": null,
-            "periodNs": null,
-            "path": null,
-            "seconds": 61.3,
-            "error": "ERROR:ConstraintSystem:59 - Constraint <NET \"so<20>\" LOC = \"P17\" ;>"
+            "slices": 2047,
+            "luts": 4053,
+            "ffs": 434,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 25.589,
+            "path": {
+              "levels": 37,
+              "lut": 5.492,
+              "carry": 8.515,
+              "ff": 0.587,
+              "other": 0,
+              "logic": 14.594,
+              "route": 10.995
+            },
+            "seconds": 143.4
           }
         },
         "speed": {
           "silinx": {
-            "slices": 1325,
-            "luts": 2012,
+            "slices": 1373,
+            "luts": 2112,
             "ffs": 492,
             "srl16": 0,
             "bram": 0,
             "mult": 2,
-            "estimateNs": 36.223,
-            "seconds": 5585.3,
-            "periodNs": 34.693,
+            "estimateNs": 36.03,
+            "seconds": 3217.2,
+            "periodNs": 35.172,
             "path": {
-              "levels": 29,
-              "lut": 10.938,
-              "carry": 4.843,
-              "ff": 0.952,
-              "other": 2.566,
-              "logic": 19.299,
-              "route": 15.389
+              "levels": 34,
+              "lut": 12.547,
+              "carry": 4.917,
+              "ff": 0.591,
+              "other": 3.112,
+              "logic": 21.167,
+              "route": 14.005
             }
           },
           "ise": {
-            "slices": null,
-            "luts": null,
-            "ffs": null,
-            "srl16": null,
-            "bram": null,
-            "mult": null,
-            "periodNs": null,
-            "path": null,
-            "seconds": 68.6,
-            "error": "ERROR:ConstraintSystem:59 - Constraint <NET \"so<20>\" LOC = \"P17\" ;>"
+            "slices": 2462,
+            "luts": 4874,
+            "ffs": 434,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 22.833,
+            "path": {
+              "levels": 29,
+              "lut": 5.619,
+              "carry": 5.906,
+              "ff": 0.592,
+              "other": 0,
+              "logic": 12.117,
+              "route": 10.716
+            },
+            "seconds": 167.5
           }
         },
         "fast": {
           "silinx": {
-            "slices": 1309,
-            "luts": 2139,
+            "slices": 1328,
+            "luts": 2163,
             "ffs": 492,
             "srl16": 0,
             "bram": 0,
             "mult": 2,
-            "estimateNs": 40.1,
-            "seconds": 1653.8,
-            "periodNs": 39.969,
+            "estimateNs": 37.89,
+            "seconds": 345.3,
+            "periodNs": 35.987,
             "path": {
-              "levels": 19,
-              "lut": 9.725,
-              "carry": 3.046,
-              "ff": 0.592,
-              "other": 6.357,
-              "logic": 19.72,
-              "route": 20.206
+              "levels": 39,
+              "lut": 13.761,
+              "carry": 6.804,
+              "ff": 0.951,
+              "other": 1.283,
+              "logic": 22.799,
+              "route": 13.12
             }
           },
           "ise": {
-            "slices": null,
-            "luts": null,
-            "ffs": null,
-            "srl16": null,
-            "bram": null,
-            "mult": null,
-            "periodNs": null,
-            "path": null,
-            "seconds": 64.6,
-            "error": "ERROR:ConstraintSystem:59 - Constraint <NET \"so<20>\" LOC = \"P17\" ;>"
+            "slices": 2462,
+            "luts": 4874,
+            "ffs": 434,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 22.051,
+            "path": {
+              "levels": 24,
+              "lut": 4.522,
+              "carry": 7.187,
+              "ff": 0.591,
+              "other": 0,
+              "logic": 12.3,
+              "route": 9.751
+            },
+            "seconds": 168
           }
         }
       }
@@ -3970,68 +4151,125 @@
       "goals": {
         "area": {
           "silinx": {
-            "slices": 1361,
-            "luts": 2114,
+            "slices": 1331,
+            "luts": 2149,
             "ffs": 492,
             "srl16": 0,
             "bram": 0,
             "mult": 2,
-            "estimateNs": 37.425,
-            "seconds": 1748.4,
-            "periodNs": 37.195,
+            "estimateNs": 38.879,
+            "seconds": 372,
+            "periodNs": 37.24,
             "path": {
-              "levels": 33,
-              "lut": 11.777,
-              "carry": 5.201,
-              "ff": 1.013,
-              "other": 2.271,
-              "logic": 20.262,
-              "route": 16.933
+              "levels": 40,
+              "lut": 13.871,
+              "carry": 5.205,
+              "ff": 0.951,
+              "other": 2.676,
+              "logic": 22.703,
+              "route": 14.537
             }
+          },
+          "ise": {
+            "slices": 2063,
+            "luts": 4069,
+            "ffs": 434,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 24.199,
+            "path": {
+              "levels": 28,
+              "lut": 5.629,
+              "carry": 9.955,
+              "ff": 0.587,
+              "other": 0,
+              "logic": 16.171,
+              "route": 7.996
+            },
+            "seconds": 158
           }
         },
         "speed": {
           "silinx": {
-            "slices": 1361,
-            "luts": 2114,
+            "slices": 1367,
+            "luts": 2071,
             "ffs": 492,
             "srl16": 0,
             "bram": 0,
             "mult": 2,
-            "estimateNs": 36.94,
-            "seconds": 6611.5,
-            "periodNs": 36.066,
+            "estimateNs": 36.554,
+            "seconds": 1227,
+            "periodNs": 35.247,
             "path": {
-              "levels": 33,
-              "lut": 12.035,
-              "carry": 5.201,
-              "ff": 0.953,
-              "other": 2.806,
-              "logic": 20.995,
-              "route": 15.071
+              "levels": 35,
+              "lut": 10.539,
+              "carry": 5.514,
+              "ff": 0.974,
+              "other": 4.679,
+              "logic": 21.706,
+              "route": 13.541
             }
+          },
+          "ise": {
+            "slices": 2505,
+            "luts": 4952,
+            "ffs": 434,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 25.366,
+            "path": {
+              "levels": 32,
+              "lut": 3.452,
+              "carry": 8.182,
+              "ff": 0.592,
+              "other": 0.806,
+              "logic": 13.032,
+              "route": 12.334
+            },
+            "seconds": 180.6
           }
         },
         "fast": {
           "silinx": {
-            "slices": 1363,
-            "luts": 2207,
+            "slices": 1331,
+            "luts": 2149,
             "ffs": 492,
             "srl16": 0,
             "bram": 0,
             "mult": 2,
-            "estimateNs": 38.269,
-            "seconds": 1657.9,
-            "periodNs": 36.757,
+            "estimateNs": 38.879,
+            "seconds": 325.8,
+            "periodNs": 37.24,
             "path": {
-              "levels": 26,
-              "lut": 12.353,
-              "carry": 4,
+              "levels": 40,
+              "lut": 13.871,
+              "carry": 5.205,
               "ff": 0.951,
-              "other": 2.472,
-              "logic": 19.776,
-              "route": 16.981
+              "other": 2.676,
+              "logic": 22.703,
+              "route": 14.537
             }
+          },
+          "ise": {
+            "slices": 2505,
+            "luts": 4952,
+            "ffs": 434,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 22.905,
+            "path": {
+              "levels": 34,
+              "lut": 6.177,
+              "carry": 6.776,
+              "ff": 0.587,
+              "other": 0,
+              "logic": 13.54,
+              "route": 9.365
+            },
+            "seconds": 179.8
           }
         }
       }
@@ -4039,65 +4277,1025 @@
     {
       "name": "itc99-b22",
       "goals": {
-        "area": {},
-        "speed": {},
-        "fast": {}
+        "area": {
+          "silinx": {
+            "slices": 1998,
+            "luts": 3278,
+            "ffs": 706,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 2,
+            "estimateNs": 38.612,
+            "seconds": 421.3,
+            "periodNs": 38.258,
+            "path": {
+              "levels": 36,
+              "lut": 13.871,
+              "carry": 6.33,
+              "ff": 1.034,
+              "other": 1.097,
+              "logic": 22.332,
+              "route": 15.88
+            }
+          },
+          "ise": {
+            "slices": 3106,
+            "luts": 6142,
+            "ffs": 619,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 27.361,
+            "path": {
+              "levels": 38,
+              "lut": 5.291,
+              "carry": 11.083,
+              "ff": 0.587,
+              "other": 0,
+              "logic": 16.961,
+              "route": 10.312
+            },
+            "seconds": 221.9
+          }
+        },
+        "speed": {
+          "silinx": {
+            "slices": 2014,
+            "luts": 3083,
+            "ffs": 706,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 2,
+            "estimateNs": 39.259,
+            "seconds": 829.4,
+            "periodNs": 37.78,
+            "path": {
+              "levels": 33,
+              "lut": 12.481,
+              "carry": 4.972,
+              "ff": 1.012,
+              "other": 3.499,
+              "logic": 21.964,
+              "route": 15.816
+            }
+          },
+          "ise": {
+            "slices": 3792,
+            "luts": 7506,
+            "ffs": 619,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 26.997,
+            "path": {
+              "levels": 26,
+              "lut": 4.266,
+              "carry": 6.609,
+              "ff": 0.592,
+              "other": 0.806,
+              "logic": 12.273,
+              "route": 14.625
+            },
+            "seconds": 267.7
+          }
+        },
+        "fast": {
+          "silinx": {
+            "slices": 1998,
+            "luts": 3278,
+            "ffs": 706,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 2,
+            "estimateNs": 38.612,
+            "seconds": 634.6,
+            "periodNs": 38.258,
+            "path": {
+              "levels": 36,
+              "lut": 13.871,
+              "carry": 6.33,
+              "ff": 1.034,
+              "other": 1.097,
+              "logic": 22.332,
+              "route": 15.88
+            }
+          },
+          "ise": {
+            "slices": 3792,
+            "luts": 7506,
+            "ffs": 619,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 27.816,
+            "path": {
+              "levels": 32,
+              "lut": 4.97,
+              "carry": 6.312,
+              "ff": 0.591,
+              "other": 0.739,
+              "logic": 12.612,
+              "route": 15.204
+            },
+            "seconds": 235.3
+          }
+        }
       }
     },
     {
       "name": "iwls05-i2c",
       "goals": {
-        "area": {},
-        "speed": {},
-        "fast": {}
+        "area": {
+          "silinx": {
+            "slices": 123,
+            "luts": 203,
+            "ffs": 130,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 6.529,
+            "seconds": 17.6,
+            "periodNs": 6.188,
+            "path": {
+              "levels": 3,
+              "lut": 2.488,
+              "carry": 0,
+              "ff": 1.146,
+              "other": 0,
+              "logic": 3.634,
+              "route": 2.554
+            }
+          },
+          "ise": {
+            "slices": 121,
+            "luts": 223,
+            "ffs": 118,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 6.595,
+            "path": {
+              "levels": 3,
+              "lut": 2.167,
+              "carry": 0,
+              "ff": 0.591,
+              "other": 0.684,
+              "logic": 3.442,
+              "route": 3.153
+            },
+            "seconds": 59.2
+          }
+        },
+        "speed": {
+          "silinx": {
+            "slices": 123,
+            "luts": 203,
+            "ffs": 130,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 6.083,
+            "seconds": 55.7,
+            "periodNs": 5.914,
+            "path": {
+              "levels": 4,
+              "lut": 2.992,
+              "carry": 0,
+              "ff": 0.592,
+              "other": 0,
+              "logic": 3.584,
+              "route": 2.329
+            }
+          },
+          "ise": {
+            "slices": 121,
+            "luts": 225,
+            "ffs": 127,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 5.893,
+            "path": {
+              "levels": 4,
+              "lut": 3.169,
+              "carry": 0,
+              "ff": 0.652,
+              "other": 0,
+              "logic": 3.821,
+              "route": 2.061
+            },
+            "seconds": 57.7
+          }
+        },
+        "fast": {
+          "silinx": {
+            "slices": 137,
+            "luts": 254,
+            "ffs": 129,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 9.683,
+            "seconds": 10,
+            "periodNs": 9.342,
+            "path": {
+              "levels": 6,
+              "lut": 4.279,
+              "carry": 0,
+              "ff": 1.207,
+              "other": 0,
+              "logic": 5.486,
+              "route": 3.854
+            }
+          },
+          "ise": {
+            "slices": 121,
+            "luts": 225,
+            "ffs": 127,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 5.909,
+            "path": {
+              "levels": 4,
+              "lut": 2.981,
+              "carry": 0,
+              "ff": 1.207,
+              "other": 0,
+              "logic": 4.188,
+              "route": 1.721
+            },
+            "seconds": 59.7
+          }
+        }
       }
     },
     {
       "name": "iwls05-sasc",
       "goals": {
-        "area": {},
-        "speed": {},
-        "fast": {}
+        "area": {
+          "silinx": {
+            "slices": 51,
+            "luts": 51,
+            "ffs": 54,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 5.309,
+            "seconds": 14,
+            "periodNs": 5.382,
+            "path": {
+              "levels": 2,
+              "lut": 1.911,
+              "carry": 0,
+              "ff": 1.207,
+              "other": 0,
+              "logic": 3.118,
+              "route": 2.264
+            }
+          },
+          "ise": {
+            "slices": 42,
+            "luts": 44,
+            "ffs": 49,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 5.701,
+            "path": {
+              "levels": 4,
+              "lut": 2.926,
+              "carry": 0,
+              "ff": 1.709,
+              "other": 0,
+              "logic": 4.635,
+              "route": 1.066
+            },
+            "seconds": 51.7
+          }
+        },
+        "speed": {
+          "silinx": {
+            "slices": 51,
+            "luts": 51,
+            "ffs": 54,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 4.952,
+            "seconds": 82.3,
+            "periodNs": 5.065,
+            "path": {
+              "levels": 2,
+              "lut": 1.408,
+              "carry": 0,
+              "ff": 1.147,
+              "other": 0,
+              "logic": 2.555,
+              "route": 2.501
+            }
+          },
+          "ise": {
+            "slices": 47,
+            "luts": 46,
+            "ffs": 54,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 4.846,
+            "path": {
+              "levels": 2,
+              "lut": 1.408,
+              "carry": 0,
+              "ff": 1.683,
+              "other": 0,
+              "logic": 3.091,
+              "route": 1.748
+            },
+            "seconds": 50.2
+          }
+        },
+        "fast": {
+          "silinx": {
+            "slices": 65,
+            "luts": 95,
+            "ffs": 118,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 5.498,
+            "seconds": 15.1,
+            "periodNs": 5.478,
+            "path": {
+              "levels": 2,
+              "lut": 1.518,
+              "carry": 0,
+              "ff": 1.207,
+              "other": 0,
+              "logic": 2.725,
+              "route": 2.753
+            }
+          },
+          "ise": {
+            "slices": 47,
+            "luts": 46,
+            "ffs": 54,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 4.846,
+            "path": {
+              "levels": 2,
+              "lut": 1.408,
+              "carry": 0,
+              "ff": 1.683,
+              "other": 0,
+              "logic": 3.091,
+              "route": 1.748
+            },
+            "seconds": 55.7
+          }
+        }
       }
     },
     {
       "name": "iwls05-simple-spi",
       "goals": {
-        "area": {},
-        "speed": {},
-        "fast": {}
+        "area": {
+          "silinx": {
+            "slices": 78,
+            "luts": 107,
+            "ffs": 67,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 6.814,
+            "seconds": 23.1,
+            "periodNs": 6.729,
+            "path": {
+              "levels": 3,
+              "lut": 2.167,
+              "carry": 0,
+              "ff": 1.147,
+              "other": 0,
+              "logic": 3.314,
+              "route": 3.415
+            }
+          },
+          "ise": {
+            "slices": 83,
+            "luts": 114,
+            "ffs": 58,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 7.247,
+            "path": {
+              "levels": 4,
+              "lut": 3.374,
+              "carry": 0,
+              "ff": 0.592,
+              "other": 0.926,
+              "logic": 4.892,
+              "route": 2.349
+            },
+            "seconds": 59.2
+          }
+        },
+        "speed": {
+          "silinx": {
+            "slices": 78,
+            "luts": 107,
+            "ffs": 67,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 6.074,
+            "seconds": 175.7,
+            "periodNs": 6.049,
+            "path": {
+              "levels": 3,
+              "lut": 2.112,
+              "carry": 0,
+              "ff": 1.147,
+              "other": 0,
+              "logic": 3.259,
+              "route": 2.79
+            }
+          },
+          "ise": {
+            "slices": 84,
+            "luts": 124,
+            "ffs": 67,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 6.222,
+            "path": {
+              "levels": 4,
+              "lut": 2.871,
+              "carry": 0,
+              "ff": 1.708,
+              "other": 0,
+              "logic": 4.579,
+              "route": 1.63
+            },
+            "seconds": 57.7
+          }
+        },
+        "fast": {
+          "silinx": {
+            "slices": 83,
+            "luts": 150,
+            "ffs": 131,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 6.698,
+            "seconds": 15.6,
+            "periodNs": 6.732,
+            "path": {
+              "levels": 3,
+              "lut": 2.112,
+              "carry": 0,
+              "ff": 1.207,
+              "other": 0,
+              "logic": 3.319,
+              "route": 3.401
+            }
+          },
+          "ise": {
+            "slices": 84,
+            "luts": 124,
+            "ffs": 67,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 6.222,
+            "path": {
+              "levels": 4,
+              "lut": 2.871,
+              "carry": 0,
+              "ff": 1.708,
+              "other": 0,
+              "logic": 4.579,
+              "route": 1.63
+            },
+            "seconds": 58.2
+          }
+        }
       }
     },
     {
       "name": "iwls05-spi",
       "goals": {
-        "area": {},
-        "speed": {},
-        "fast": {}
+        "area": {
+          "silinx": {
+            "slices": 354,
+            "luts": 671,
+            "ffs": 229,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 14.469,
+            "seconds": 63.7,
+            "periodNs": 13.563,
+            "path": {
+              "levels": 10,
+              "lut": 3.114,
+              "carry": 6.059,
+              "ff": 0.592,
+              "other": 0,
+              "logic": 9.765,
+              "route": 3.798
+            }
+          },
+          "ise": {
+            "slices": 415,
+            "luts": 668,
+            "ffs": 195,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 13.221,
+            "path": {
+              "levels": 7,
+              "lut": 3.463,
+              "carry": 0,
+              "ff": 0.587,
+              "other": 3.043,
+              "logic": 7.093,
+              "route": 6.125
+            },
+            "seconds": 181.1
+          }
+        },
+        "speed": {
+          "silinx": {
+            "slices": 354,
+            "luts": 671,
+            "ffs": 229,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 13.746,
+            "seconds": 1657.3,
+            "periodNs": 12.873,
+            "path": {
+              "levels": 11,
+              "lut": 3.114,
+              "carry": 3.758,
+              "ff": 0.592,
+              "other": 1.732,
+              "logic": 9.196,
+              "route": 3.674
+            }
+          },
+          "ise": {
+            "slices": 415,
+            "luts": 677,
+            "ffs": 229,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 12.603,
+            "path": {
+              "levels": 9,
+              "lut": 4.842,
+              "carry": 0,
+              "ff": 0.652,
+              "other": 2.237,
+              "logic": 7.731,
+              "route": 4.83
+            },
+            "seconds": 179.6
+          }
+        },
+        "fast": {
+          "silinx": {
+            "slices": 398,
+            "luts": 758,
+            "ffs": 229,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 14.119,
+            "seconds": 435.4,
+            "periodNs": 13.181,
+            "path": {
+              "levels": 10,
+              "lut": 3.169,
+              "carry": 5.898,
+              "ff": 0.592,
+              "other": 0,
+              "logic": 9.659,
+              "route": 3.49
+            }
+          },
+          "ise": {
+            "slices": 430,
+            "luts": 717,
+            "ffs": 229,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 13.039,
+            "path": {
+              "levels": 9,
+              "lut": 3.973,
+              "carry": 0,
+              "ff": 0.591,
+              "other": 2.646,
+              "logic": 7.21,
+              "route": 5.829
+            },
+            "seconds": 193.9
+          }
+        }
       }
     },
     {
       "name": "iwls05-ss-pcm",
       "goals": {
-        "area": {},
-        "speed": {},
-        "fast": {}
+        "area": {
+          "silinx": {
+            "slices": 42,
+            "luts": 33,
+            "ffs": 79,
+            "srl16": 1,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 4.762,
+            "seconds": 10.5,
+            "periodNs": 4.61,
+            "path": {
+              "levels": 0,
+              "lut": 0,
+              "carry": 0,
+              "ff": 0.308,
+              "other": 3.762,
+              "logic": 4.07,
+              "route": 0.54
+            }
+          },
+          "ise": {
+            "slices": 43,
+            "luts": 35,
+            "ffs": 75,
+            "srl16": 1,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 4.838,
+            "path": {
+              "levels": 1,
+              "lut": 0.704,
+              "carry": 0,
+              "ff": 1.207,
+              "other": 0,
+              "logic": 1.911,
+              "route": 2.927
+            },
+            "seconds": 49.1
+          }
+        },
+        "speed": {
+          "silinx": {
+            "slices": 42,
+            "luts": 33,
+            "ffs": 79,
+            "srl16": 1,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 4.444,
+            "seconds": 120.7,
+            "periodNs": 4.463,
+            "path": {
+              "levels": 0,
+              "lut": 0,
+              "carry": 0,
+              "ff": 0.308,
+              "other": 3.762,
+              "logic": 4.07,
+              "route": 0.393
+            }
+          },
+          "ise": {
+            "slices": 44,
+            "luts": 35,
+            "ffs": 78,
+            "srl16": 2,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 4.829,
+            "path": {
+              "levels": 1,
+              "lut": 0.759,
+              "carry": 0,
+              "ff": 1.207,
+              "other": 0,
+              "logic": 1.966,
+              "route": 2.863
+            },
+            "seconds": 53.6
+          }
+        },
+        "fast": {
+          "silinx": {
+            "slices": 43,
+            "luts": 33,
+            "ffs": 79,
+            "srl16": 1,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 4.496,
+            "seconds": 6.5,
+            "periodNs": 4.519,
+            "path": {
+              "levels": 0,
+              "lut": 0,
+              "carry": 0,
+              "ff": 0.36,
+              "other": 3.762,
+              "logic": 4.122,
+              "route": 0.397
+            }
+          },
+          "ise": {
+            "slices": 44,
+            "luts": 35,
+            "ffs": 78,
+            "srl16": 2,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 4.829,
+            "path": {
+              "levels": 1,
+              "lut": 0.759,
+              "carry": 0,
+              "ff": 1.207,
+              "other": 0,
+              "logic": 1.966,
+              "route": 2.863
+            },
+            "seconds": 50.6
+          }
+        }
       }
     },
     {
       "name": "iwls05-usb-phy",
       "goals": {
-        "area": {},
-        "speed": {},
-        "fast": {}
+        "area": {
+          "silinx": {
+            "slices": 64,
+            "luts": 102,
+            "ffs": 106,
+            "srl16": 1,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 5.36,
+            "seconds": 16.5,
+            "periodNs": 5.363,
+            "path": {
+              "levels": 3,
+              "lut": 2.112,
+              "carry": 0,
+              "ff": 1.207,
+              "other": 0,
+              "logic": 3.319,
+              "route": 2.044
+            }
+          },
+          "ise": {
+            "slices": 62,
+            "luts": 85,
+            "ffs": 82,
+            "srl16": 1,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 5.161,
+            "path": {
+              "levels": 2,
+              "lut": 1.463,
+              "carry": 0,
+              "ff": 0.652,
+              "other": 0.737,
+              "logic": 2.852,
+              "route": 2.309
+            },
+            "seconds": 62.7
+          }
+        },
+        "speed": {
+          "silinx": {
+            "slices": 64,
+            "luts": 102,
+            "ffs": 106,
+            "srl16": 1,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 4.709,
+            "seconds": 706.3,
+            "periodNs": 4.687,
+            "path": {
+              "levels": 2,
+              "lut": 1.518,
+              "carry": 0,
+              "ff": 1.147,
+              "other": 0,
+              "logic": 2.665,
+              "route": 2.022
+            }
+          },
+          "ise": {
+            "slices": 71,
+            "luts": 88,
+            "ffs": 100,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 4.988,
+            "path": {
+              "levels": 2,
+              "lut": 1.463,
+              "carry": 0,
+              "ff": 1.769,
+              "other": 0,
+              "logic": 3.232,
+              "route": 1.742
+            },
+            "seconds": 54.2
+          }
+        },
+        "fast": {
+          "silinx": {
+            "slices": 64,
+            "luts": 102,
+            "ffs": 106,
+            "srl16": 1,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 5.36,
+            "seconds": 36.1,
+            "periodNs": 5.363,
+            "path": {
+              "levels": 3,
+              "lut": 2.112,
+              "carry": 0,
+              "ff": 1.207,
+              "other": 0,
+              "logic": 3.319,
+              "route": 2.044
+            }
+          },
+          "ise": {
+            "slices": 71,
+            "luts": 88,
+            "ffs": 100,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 4.988,
+            "path": {
+              "levels": 2,
+              "lut": 1.463,
+              "carry": 0,
+              "ff": 1.769,
+              "other": 0,
+              "logic": 3.232,
+              "route": 1.742
+            },
+            "seconds": 53.2
+          }
+        }
       }
     },
     {
       "name": "light8080",
       "goals": {
-        "area": {},
-        "speed": {},
-        "fast": {}
+        "area": {
+          "silinx": {
+            "slices": 194,
+            "luts": 316,
+            "ffs": 206,
+            "srl16": 0,
+            "bram": 2,
+            "mult": 0,
+            "estimateNs": 12.34,
+            "seconds": 150.5,
+            "periodNs": 12.436,
+            "path": {
+              "levels": 6,
+              "lut": 4.499,
+              "carry": 0,
+              "ff": 0,
+              "other": 3.189,
+              "logic": 7.688,
+              "route": 4.748
+            }
+          },
+          "ise": {
+            "slices": 464,
+            "luts": 828,
+            "ffs": 226,
+            "srl16": 1,
+            "bram": 1,
+            "mult": 0,
+            "periodNs": 15.379,
+            "path": {
+              "levels": 8,
+              "lut": 6.991,
+              "carry": 0,
+              "ff": 0,
+              "other": 2.812,
+              "logic": 9.803,
+              "route": 5.489
+            },
+            "seconds": 243.9
+          }
+        },
+        "speed": {
+          "silinx": {
+            "slices": 197,
+            "luts": 324,
+            "ffs": 206,
+            "srl16": 0,
+            "bram": 2,
+            "mult": 0,
+            "estimateNs": 11.786,
+            "seconds": 915.8,
+            "periodNs": 11.411,
+            "path": {
+              "levels": 6,
+              "lut": 4.334,
+              "carry": 0,
+              "ff": 0,
+              "other": 3.189,
+              "logic": 7.523,
+              "route": 3.888
+            }
+          },
+          "ise": {
+            "slices": 482,
+            "luts": 855,
+            "ffs": 237,
+            "srl16": 0,
+            "bram": 1,
+            "mult": 0,
+            "periodNs": 14.399,
+            "path": {
+              "levels": 10,
+              "lut": 8.09,
+              "carry": 0,
+              "ff": 0.587,
+              "other": 0,
+              "logic": 8.677,
+              "route": 5.722
+            },
+            "seconds": 328.5
+          }
+        },
+        "fast": {
+          "silinx": {
+            "slices": 194,
+            "luts": 317,
+            "ffs": 206,
+            "srl16": 0,
+            "bram": 2,
+            "mult": 0,
+            "estimateNs": 12.542,
+            "seconds": 90.3,
+            "periodNs": 12.176,
+            "path": {
+              "levels": 6,
+              "lut": 4.499,
+              "carry": 0,
+              "ff": 0,
+              "other": 3.189,
+              "logic": 7.688,
+              "route": 4.488
+            }
+          },
+          "ise": {
+            "slices": 482,
+            "luts": 855,
+            "ffs": 237,
+            "srl16": 0,
+            "bram": 1,
+            "mult": 0,
+            "periodNs": 15.131,
+            "path": {
+              "levels": 9,
+              "lut": 6.682,
+              "carry": 0,
+              "ff": 0.652,
+              "other": 0.806,
+              "logic": 8.14,
+              "route": 6.991
+            },
+            "seconds": 339.3
+          }
+        }
       }
     },
     {
@@ -4359,9 +5557,129 @@
     {
       "name": "neorv32",
       "goals": {
-        "area": {},
-        "speed": {},
-        "fast": {}
+        "area": {
+          "silinx": {
+            "slices": 1626,
+            "luts": 2833,
+            "ffs": 1298,
+            "srl16": 0,
+            "bram": 6,
+            "mult": 0,
+            "estimateNs": 17.207,
+            "seconds": 197.7,
+            "periodNs": 17.627,
+            "path": {
+              "levels": 7,
+              "lut": 4.444,
+              "carry": 0,
+              "ff": 0.555,
+              "other": 4.1,
+              "logic": 9.099,
+              "route": 8.456
+            }
+          },
+          "ise": {
+            "slices": 1730,
+            "luts": 3010,
+            "ffs": 1239,
+            "srl16": 0,
+            "bram": 6,
+            "mult": 0,
+            "periodNs": 15.429,
+            "path": {
+              "levels": 7,
+              "lut": 3.247,
+              "carry": 1.422,
+              "ff": 0.555,
+              "other": 2.812,
+              "logic": 8.036,
+              "route": 7.303
+            },
+            "seconds": 246.3
+          }
+        },
+        "speed": {
+          "silinx": {
+            "slices": 1626,
+            "luts": 2833,
+            "ffs": 1298,
+            "srl16": 0,
+            "bram": 6,
+            "mult": 0,
+            "estimateNs": 15.347,
+            "seconds": 1760.8,
+            "periodNs": 15.249,
+            "path": {
+              "levels": 18,
+              "lut": 2.112,
+              "carry": 5.314,
+              "ff": 0,
+              "other": 3.039,
+              "logic": 10.465,
+              "route": 4.784
+            }
+          },
+          "ise": {
+            "slices": 1724,
+            "luts": 3000,
+            "ffs": 1241,
+            "srl16": 0,
+            "bram": 6,
+            "mult": 0,
+            "periodNs": 14.761,
+            "path": {
+              "levels": 9,
+              "lut": 4.499,
+              "carry": 1.523,
+              "ff": 0.587,
+              "other": 0.77,
+              "logic": 7.379,
+              "route": 7.351
+            },
+            "seconds": 225.8
+          }
+        },
+        "fast": {
+          "silinx": {
+            "slices": 1626,
+            "luts": 2833,
+            "ffs": 1298,
+            "srl16": 0,
+            "bram": 6,
+            "mult": 0,
+            "estimateNs": 17.207,
+            "seconds": 206.7,
+            "periodNs": 17.627,
+            "path": {
+              "levels": 7,
+              "lut": 4.444,
+              "carry": 0,
+              "ff": 0.555,
+              "other": 4.1,
+              "logic": 9.099,
+              "route": 8.456
+            }
+          },
+          "ise": {
+            "slices": 1711,
+            "luts": 2975,
+            "ffs": 1244,
+            "srl16": 0,
+            "bram": 6,
+            "mult": 0,
+            "periodNs": 13.437,
+            "path": {
+              "levels": 15,
+              "lut": 2.222,
+              "carry": 3.211,
+              "ff": 0,
+              "other": 3.039,
+              "logic": 8.472,
+              "route": 4.965
+            },
+            "seconds": 240.3
+          }
+        }
       }
     },
     {
@@ -4884,9 +6202,129 @@
       "name": "secworks-siphash",
       "wrapper": true,
       "goals": {
-        "area": {},
-        "speed": {},
-        "fast": {}
+        "area": {
+          "silinx": {
+            "slices": 685,
+            "luts": 1226,
+            "ffs": 798,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 15.059,
+            "seconds": 140,
+            "periodNs": 14.366,
+            "path": {
+              "levels": 31,
+              "lut": 2.355,
+              "carry": 6.905,
+              "ff": 0.592,
+              "other": 0,
+              "logic": 9.852,
+              "route": 4.51
+            }
+          },
+          "ise": {
+            "slices": 769,
+            "luts": 1116,
+            "ffs": 796,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 15.562,
+            "path": {
+              "levels": 50,
+              "lut": 1.596,
+              "carry": 9.436,
+              "ff": 0.592,
+              "other": 0,
+              "logic": 11.624,
+              "route": 3.938
+            },
+            "seconds": 164.6
+          }
+        },
+        "speed": {
+          "silinx": {
+            "slices": 685,
+            "luts": 1226,
+            "ffs": 798,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 14.52,
+            "seconds": 538.6,
+            "periodNs": 14.202,
+            "path": {
+              "levels": 32,
+              "lut": 2.41,
+              "carry": 7.278,
+              "ff": 0.591,
+              "other": 0,
+              "logic": 10.279,
+              "route": 3.896
+            }
+          },
+          "ise": {
+            "slices": 733,
+            "luts": 1187,
+            "ffs": 798,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 13.533,
+            "path": {
+              "levels": 46,
+              "lut": 0.837,
+              "carry": 9.07,
+              "ff": 0.591,
+              "other": 0,
+              "logic": 10.498,
+              "route": 3.025
+            },
+            "seconds": 149
+          }
+        },
+        "fast": {
+          "silinx": {
+            "slices": 685,
+            "luts": 1226,
+            "ffs": 798,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 15.059,
+            "seconds": 128,
+            "periodNs": 14.366,
+            "path": {
+              "levels": 31,
+              "lut": 2.355,
+              "carry": 6.905,
+              "ff": 0.592,
+              "other": 0,
+              "logic": 9.852,
+              "route": 4.51
+            }
+          },
+          "ise": {
+            "slices": 727,
+            "luts": 1180,
+            "ffs": 798,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 13.976,
+            "path": {
+              "levels": 34,
+              "lut": 1.596,
+              "carry": 7.106,
+              "ff": 0.592,
+              "other": 0,
+              "logic": 9.294,
+              "route": 4.662
+            },
+            "seconds": 135.4
+          }
+        }
       }
     },
     {
@@ -5021,33 +6459,513 @@
     {
       "name": "spi-fpga-master",
       "goals": {
-        "area": {},
-        "speed": {},
-        "fast": {}
+        "area": {
+          "silinx": {
+            "slices": 18,
+            "luts": 26,
+            "ffs": 21,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 4.794,
+            "seconds": 5,
+            "periodNs": 4.561,
+            "path": {
+              "levels": 2,
+              "lut": 1.408,
+              "carry": 0,
+              "ff": 1.146,
+              "other": 0,
+              "logic": 2.554,
+              "route": 2.007
+            }
+          },
+          "ise": {
+            "slices": 16,
+            "luts": 29,
+            "ffs": 18,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 5.119,
+            "path": {
+              "levels": 2,
+              "lut": 1.463,
+              "carry": 0,
+              "ff": 0.591,
+              "other": 0.684,
+              "logic": 2.738,
+              "route": 2.358
+            },
+            "seconds": 58.2
+          }
+        },
+        "speed": {
+          "silinx": {
+            "slices": 19,
+            "luts": 27,
+            "ffs": 21,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 4.422,
+            "seconds": 20.1,
+            "periodNs": 4.342,
+            "path": {
+              "levels": 2,
+              "lut": 1.408,
+              "carry": 0,
+              "ff": 1.207,
+              "other": 0,
+              "logic": 2.615,
+              "route": 1.712
+            }
+          },
+          "ise": {
+            "slices": 17,
+            "luts": 29,
+            "ffs": 21,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 4.992,
+            "path": {
+              "levels": 2,
+              "lut": 1.463,
+              "carry": 0,
+              "ff": 1.207,
+              "other": 0,
+              "logic": 2.67,
+              "route": 2.322
+            },
+            "seconds": 50.7
+          }
+        },
+        "fast": {
+          "silinx": {
+            "slices": 19,
+            "luts": 27,
+            "ffs": 21,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 5.111,
+            "seconds": 3.5,
+            "periodNs": 5.025,
+            "path": {
+              "levels": 2,
+              "lut": 1.463,
+              "carry": 0,
+              "ff": 1.207,
+              "other": 0,
+              "logic": 2.67,
+              "route": 2.355
+            }
+          },
+          "ise": {
+            "slices": 17,
+            "luts": 29,
+            "ffs": 21,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 4.992,
+            "path": {
+              "levels": 2,
+              "lut": 1.463,
+              "carry": 0,
+              "ff": 1.207,
+              "other": 0,
+              "logic": 2.67,
+              "route": 2.322
+            },
+            "seconds": 52.7
+          }
+        }
       }
     },
     {
       "name": "spi-fpga-slave",
       "goals": {
-        "area": {},
-        "speed": {},
-        "fast": {}
+        "area": {
+          "silinx": {
+            "slices": 14,
+            "luts": 21,
+            "ffs": 21,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 5.623,
+            "seconds": 4.5,
+            "periodNs": 5.499,
+            "path": {
+              "levels": 3,
+              "lut": 2.222,
+              "carry": 0,
+              "ff": 1.147,
+              "other": 0,
+              "logic": 3.369,
+              "route": 2.117
+            }
+          },
+          "ise": {
+            "slices": 13,
+            "luts": 21,
+            "ffs": 17,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 6.476,
+            "path": {
+              "levels": 3,
+              "lut": 2.222,
+              "carry": 0,
+              "ff": 0.652,
+              "other": 0.684,
+              "logic": 3.558,
+              "route": 2.917
+            },
+            "seconds": 54.2
+          }
+        },
+        "speed": {
+          "silinx": {
+            "slices": 16,
+            "luts": 21,
+            "ffs": 21,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 5.063,
+            "seconds": 18.1,
+            "periodNs": 5.165,
+            "path": {
+              "levels": 3,
+              "lut": 2.201,
+              "carry": 0,
+              "ff": 1.207,
+              "other": 0,
+              "logic": 3.408,
+              "route": 1.757
+            }
+          },
+          "ise": {
+            "slices": 29,
+            "luts": 50,
+            "ffs": 20,
+            "srl16": 2,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 4.939,
+            "path": {
+              "levels": 2,
+              "lut": 1.463,
+              "carry": 0,
+              "ff": 1.147,
+              "other": 0,
+              "logic": 2.61,
+              "route": 2.308
+            },
+            "seconds": 54.2
+          }
+        },
+        "fast": {
+          "silinx": {
+            "slices": 14,
+            "luts": 23,
+            "ffs": 21,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 4.548,
+            "seconds": 3.5,
+            "periodNs": 4.457,
+            "path": {
+              "levels": 2,
+              "lut": 1.408,
+              "carry": 0,
+              "ff": 1.207,
+              "other": 0,
+              "logic": 2.615,
+              "route": 1.842
+            }
+          },
+          "ise": {
+            "slices": 29,
+            "luts": 50,
+            "ffs": 20,
+            "srl16": 2,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 4.939,
+            "path": {
+              "levels": 2,
+              "lut": 1.463,
+              "carry": 0,
+              "ff": 1.147,
+              "other": 0,
+              "logic": 2.61,
+              "route": 2.308
+            },
+            "seconds": 53.7
+          }
+        }
       }
     },
     {
       "name": "t80",
       "goals": {
-        "area": {},
-        "speed": {},
-        "fast": {}
+        "area": {
+          "silinx": {
+            "slices": 1026,
+            "luts": 1857,
+            "ffs": 233,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 21.072,
+            "seconds": 191.2,
+            "periodNs": 20.443,
+            "path": {
+              "levels": 14,
+              "lut": 8.966,
+              "carry": 2.045,
+              "ff": 0.592,
+              "other": 0,
+              "logic": 11.603,
+              "route": 8.84
+            }
+          },
+          "ise": {
+            "slices": 977,
+            "luts": 1861,
+            "ffs": 198,
+            "srl16": 0,
+            "bram": 2,
+            "mult": 0,
+            "periodNs": 20.491,
+            "path": {
+              "levels": 17,
+              "lut": 9.674,
+              "carry": 2.224,
+              "ff": 0.587,
+              "other": 0.227,
+              "logic": 12.712,
+              "route": 7.779
+            },
+            "seconds": 136.5
+          }
+        },
+        "speed": {
+          "silinx": {
+            "slices": 1026,
+            "luts": 1857,
+            "ffs": 233,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 19.218,
+            "seconds": 693,
+            "periodNs": 18.708,
+            "path": {
+              "levels": 15,
+              "lut": 9.021,
+              "carry": 2.144,
+              "ff": 0.591,
+              "other": 0,
+              "logic": 11.756,
+              "route": 6.952
+            }
+          },
+          "ise": {
+            "slices": 1019,
+            "luts": 1911,
+            "ffs": 249,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 17.899,
+            "path": {
+              "levels": 14,
+              "lut": 8.911,
+              "carry": 1.624,
+              "ff": 0.587,
+              "other": 0,
+              "logic": 11.122,
+              "route": 6.777
+            },
+            "seconds": 180.6
+          }
+        },
+        "fast": {
+          "silinx": {
+            "slices": 1134,
+            "luts": 2134,
+            "ffs": 361,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 25.5,
+            "seconds": 226.3,
+            "periodNs": 23.671,
+            "path": {
+              "levels": 19,
+              "lut": 11.078,
+              "carry": 2.249,
+              "ff": 0.592,
+              "other": 0,
+              "logic": 13.919,
+              "route": 9.752
+            }
+          },
+          "ise": {
+            "slices": 1000,
+            "luts": 1874,
+            "ffs": 247,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 18.129,
+            "path": {
+              "levels": 18,
+              "lut": 8.911,
+              "carry": 2.503,
+              "ff": 0.587,
+              "other": 0,
+              "logic": 12.001,
+              "route": 6.128
+            },
+            "seconds": 184.6
+          }
+        }
       }
     },
     {
       "name": "uart-for-fpga",
       "goals": {
-        "area": {},
-        "speed": {},
-        "fast": {}
+        "area": {
+          "silinx": {
+            "slices": 43,
+            "luts": 55,
+            "ffs": 53,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 4.523,
+            "seconds": 8,
+            "periodNs": 4.599,
+            "path": {
+              "levels": 2,
+              "lut": 1.518,
+              "carry": 0,
+              "ff": 1.146,
+              "other": 0,
+              "logic": 2.664,
+              "route": 1.935
+            }
+          },
+          "ise": {
+            "slices": 31,
+            "luts": 49,
+            "ffs": 40,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 5.592,
+            "path": {
+              "levels": 2,
+              "lut": 1.911,
+              "carry": 0,
+              "ff": 0,
+              "other": 1.192,
+              "logic": 3.103,
+              "route": 2.489
+            },
+            "seconds": 51.7
+          }
+        },
+        "speed": {
+          "silinx": {
+            "slices": 43,
+            "luts": 55,
+            "ffs": 53,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 4.327,
+            "seconds": 65.7,
+            "periodNs": 4.239,
+            "path": {
+              "levels": 2,
+              "lut": 1.518,
+              "carry": 0,
+              "ff": 1.147,
+              "other": 0,
+              "logic": 2.665,
+              "route": 1.574
+            }
+          },
+          "ise": {
+            "slices": 38,
+            "luts": 52,
+            "ffs": 52,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 4.689,
+            "path": {
+              "levels": 2,
+              "lut": 1.518,
+              "carry": 0,
+              "ff": 1.502,
+              "other": 0,
+              "logic": 3.02,
+              "route": 1.669
+            },
+            "seconds": 53.2
+          }
+        },
+        "fast": {
+          "silinx": {
+            "slices": 42,
+            "luts": 59,
+            "ffs": 53,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 4.654,
+            "seconds": 4.5,
+            "periodNs": 4.581,
+            "path": {
+              "levels": 2,
+              "lut": 1.408,
+              "carry": 0,
+              "ff": 1.207,
+              "other": 0,
+              "logic": 2.615,
+              "route": 1.966
+            }
+          },
+          "ise": {
+            "slices": 38,
+            "luts": 52,
+            "ffs": 52,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 4.689,
+            "path": {
+              "levels": 2,
+              "lut": 1.518,
+              "carry": 0,
+              "ff": 1.502,
+              "other": 0,
+              "logic": 3.02,
+              "route": 1.669
+            },
+            "seconds": 51.2
+          }
+        }
       }
     },
     {
@@ -5181,9 +7099,129 @@
     {
       "name": "verilog-i2c-master",
       "goals": {
-        "area": {},
-        "speed": {},
-        "fast": {}
+        "area": {
+          "silinx": {
+            "slices": 110,
+            "luts": 185,
+            "ffs": 71,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 10.159,
+            "seconds": 19.6,
+            "periodNs": 9.904,
+            "path": {
+              "levels": 5,
+              "lut": 3.63,
+              "carry": 0,
+              "ff": 1.147,
+              "other": 0,
+              "logic": 4.777,
+              "route": 5.127
+            }
+          },
+          "ise": {
+            "slices": 126,
+            "luts": 250,
+            "ffs": 77,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 10.796,
+            "path": {
+              "levels": 8,
+              "lut": 6.566,
+              "carry": 0,
+              "ff": 1.683,
+              "other": 0,
+              "logic": 8.249,
+              "route": 2.547
+            },
+            "seconds": 59.7
+          }
+        },
+        "speed": {
+          "silinx": {
+            "slices": 110,
+            "luts": 185,
+            "ffs": 71,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 9.624,
+            "seconds": 103.8,
+            "periodNs": 9.421,
+            "path": {
+              "levels": 6,
+              "lut": 2.981,
+              "carry": 1.44,
+              "ff": 1.146,
+              "other": 0,
+              "logic": 5.567,
+              "route": 3.84
+            }
+          },
+          "ise": {
+            "slices": 141,
+            "luts": 269,
+            "ffs": 91,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 10.021,
+            "path": {
+              "levels": 6,
+              "lut": 4.499,
+              "carry": 0,
+              "ff": 1.704,
+              "other": 0,
+              "logic": 6.203,
+              "route": 3.818
+            },
+            "seconds": 92.3
+          }
+        },
+        "fast": {
+          "silinx": {
+            "slices": 110,
+            "luts": 185,
+            "ffs": 71,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 10.159,
+            "seconds": 11,
+            "periodNs": 9.904,
+            "path": {
+              "levels": 5,
+              "lut": 3.63,
+              "carry": 0,
+              "ff": 1.147,
+              "other": 0,
+              "logic": 4.777,
+              "route": 5.127
+            }
+          },
+          "ise": {
+            "slices": 145,
+            "luts": 266,
+            "ffs": 91,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 9.883,
+            "path": {
+              "levels": 6,
+              "lut": 4.444,
+              "carry": 0,
+              "ff": 1.708,
+              "other": 0,
+              "logic": 6.152,
+              "route": 3.731
+            },
+            "seconds": 59.7
+          }
+        }
       }
     },
     {
@@ -5445,739 +7483,902 @@
     {
       "name": "verilog-uart",
       "goals": {
-        "area": {},
-        "speed": {},
-        "fast": {}
+        "area": {
+          "silinx": {
+            "slices": 109,
+            "luts": 131,
+            "ffs": 79,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 7.827,
+            "seconds": 11.5,
+            "periodNs": 7.444,
+            "path": {
+              "levels": 3,
+              "lut": 2.433,
+              "carry": 0,
+              "ff": 1.146,
+              "other": 0,
+              "logic": 3.579,
+              "route": 3.865
+            }
+          },
+          "ise": {
+            "slices": 80,
+            "luts": 159,
+            "ffs": 65,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 9.708,
+            "path": {
+              "levels": 14,
+              "lut": 2.41,
+              "carry": 3.694,
+              "ff": 0.652,
+              "other": 0,
+              "logic": 6.756,
+              "route": 2.942
+            },
+            "seconds": 57.1
+          }
+        },
+        "speed": {
+          "silinx": {
+            "slices": 109,
+            "luts": 131,
+            "ffs": 79,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 7.468,
+            "seconds": 43.7,
+            "periodNs": 7.205,
+            "path": {
+              "levels": 3,
+              "lut": 2.488,
+              "carry": 0,
+              "ff": 1.501,
+              "other": 0,
+              "logic": 3.989,
+              "route": 3.216
+            }
+          },
+          "ise": {
+            "slices": 84,
+            "luts": 160,
+            "ffs": 79,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 9.239,
+            "path": {
+              "levels": 13,
+              "lut": 1.596,
+              "carry": 4.509,
+              "ff": 0.591,
+              "other": 0,
+              "logic": 6.696,
+              "route": 2.533
+            },
+            "seconds": 52.6
+          }
+        },
+        "fast": {
+          "silinx": {
+            "slices": 111,
+            "luts": 138,
+            "ffs": 79,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 6.591,
+            "seconds": 9,
+            "periodNs": 6.342,
+            "path": {
+              "levels": 3,
+              "lut": 2.222,
+              "carry": 0,
+              "ff": 1.501,
+              "other": 0,
+              "logic": 3.723,
+              "route": 2.615
+            }
+          },
+          "ise": {
+            "slices": 84,
+            "luts": 160,
+            "ffs": 79,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 9.239,
+            "path": {
+              "levels": 13,
+              "lut": 1.596,
+              "carry": 4.509,
+              "ff": 0.591,
+              "other": 0,
+              "logic": 6.696,
+              "route": 2.533
+            },
+            "seconds": 53.1
+          }
+        }
       }
     },
     {
       "name": "vtr-ch-intrinsics",
       "wrapper": true,
       "goals": {
-        "area": {},
-        "speed": {},
-        "fast": {}
+        "area": {
+          "silinx": {
+            "slices": 265,
+            "luts": 141,
+            "ffs": 509,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 5.628,
+            "seconds": 36.1,
+            "periodNs": 5.555,
+            "path": {
+              "levels": 4,
+              "lut": 3.169,
+              "carry": 0,
+              "ff": 0.652,
+              "other": 0,
+              "logic": 3.821,
+              "route": 1.733
+            }
+          },
+          "ise": {
+            "slices": 263,
+            "luts": 154,
+            "ffs": 415,
+            "srl16": 1,
+            "bram": 1,
+            "mult": 0,
+            "periodNs": 6.773,
+            "path": {
+              "levels": 4,
+              "lut": 2.871,
+              "carry": 0,
+              "ff": 0.587,
+              "other": 0.684,
+              "logic": 4.142,
+              "route": 2.631
+            },
+            "seconds": 67.1
+          }
+        },
+        "speed": {
+          "silinx": {
+            "slices": 265,
+            "luts": 142,
+            "ffs": 509,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 5.348,
+            "seconds": 255,
+            "periodNs": 5.435,
+            "path": {
+              "levels": 3,
+              "lut": 2.3,
+              "carry": 0,
+              "ff": 0.652,
+              "other": 0,
+              "logic": 2.952,
+              "route": 2.479
+            }
+          },
+          "ise": {
+            "slices": 273,
+            "luts": 154,
+            "ffs": 425,
+            "srl16": 1,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 5.061,
+            "path": {
+              "levels": 4,
+              "lut": 3.004,
+              "carry": 0,
+              "ff": 0.587,
+              "other": 0,
+              "logic": 3.591,
+              "route": 1.47
+            },
+            "seconds": 69.1
+          }
+        },
+        "fast": {
+          "silinx": {
+            "slices": 265,
+            "luts": 142,
+            "ffs": 509,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 6.182,
+            "seconds": 23,
+            "periodNs": 6.058,
+            "path": {
+              "levels": 4,
+              "lut": 3.169,
+              "carry": 0,
+              "ff": 0.592,
+              "other": 0,
+              "logic": 3.761,
+              "route": 2.294
+            }
+          },
+          "ise": {
+            "slices": 273,
+            "luts": 154,
+            "ffs": 425,
+            "srl16": 1,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 5.061,
+            "path": {
+              "levels": 4,
+              "lut": 3.004,
+              "carry": 0,
+              "ff": 0.587,
+              "other": 0,
+              "logic": 3.591,
+              "route": 1.47
+            },
+            "seconds": 68.1
+          }
+        }
       }
     },
     {
       "name": "vtr-diffeq1",
       "wrapper": true,
       "goals": {
-        "area": {},
-        "speed": {},
-        "fast": {}
+        "area": {
+          "silinx": {
+            "slices": 261,
+            "luts": 407,
+            "ffs": 451,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 13,
+            "estimateNs": 37.29,
+            "seconds": 158.3,
+            "periodNs": 36.922,
+            "path": {
+              "levels": 15,
+              "lut": 3.059,
+              "carry": 3.907,
+              "ff": 0.592,
+              "other": 17.567,
+              "logic": 25.125,
+              "route": 11.758
+            }
+          },
+          "ise": {
+            "slices": 321,
+            "luts": 346,
+            "ffs": 449,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 13,
+            "periodNs": 36.265,
+            "path": {
+              "levels": 16,
+              "lut": 0.759,
+              "carry": 7.635,
+              "ff": 0,
+              "other": 18.894,
+              "logic": 27.288,
+              "route": 8.977
+            },
+            "seconds": 64.1
+          }
+        },
+        "speed": {
+          "silinx": {
+            "slices": 261,
+            "luts": 407,
+            "ffs": 451,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 13,
+            "estimateNs": 37.29,
+            "seconds": 1386.6,
+            "periodNs": 36.922,
+            "path": {
+              "levels": 15,
+              "lut": 3.059,
+              "carry": 3.907,
+              "ff": 0.592,
+              "other": 17.567,
+              "logic": 25.125,
+              "route": 11.758
+            }
+          },
+          "ise": {
+            "slices": 321,
+            "luts": 346,
+            "ffs": 451,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 13,
+            "periodNs": 35.797,
+            "path": {
+              "levels": 16,
+              "lut": 0.704,
+              "carry": 10.63,
+              "ff": 0,
+              "other": 15.617,
+              "logic": 26.951,
+              "route": 8.846
+            },
+            "seconds": 72.6
+          }
+        },
+        "fast": {
+          "silinx": {
+            "slices": 261,
+            "luts": 407,
+            "ffs": 451,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 13,
+            "estimateNs": 37.29,
+            "seconds": 150.3,
+            "periodNs": 36.922,
+            "path": {
+              "levels": 15,
+              "lut": 3.059,
+              "carry": 3.907,
+              "ff": 0.592,
+              "other": 17.567,
+              "logic": 25.125,
+              "route": 11.758
+            }
+          },
+          "ise": {
+            "slices": 321,
+            "luts": 346,
+            "ffs": 451,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 13,
+            "periodNs": 35.797,
+            "path": {
+              "levels": 16,
+              "lut": 0.704,
+              "carry": 10.63,
+              "ff": 0,
+              "other": 15.617,
+              "logic": 26.951,
+              "route": 8.846
+            },
+            "seconds": 65.6
+          }
+        }
       }
     },
     {
       "name": "vtr-diffeq2",
       "wrapper": true,
       "goals": {
-        "area": {},
-        "speed": {},
-        "fast": {}
+        "area": {
+          "silinx": {
+            "slices": 159,
+            "luts": 309,
+            "ffs": 258,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 13,
+            "estimateNs": 29.243,
+            "seconds": 113.2,
+            "periodNs": 28.379,
+            "path": {
+              "levels": 13,
+              "lut": 2.112,
+              "carry": 6.315,
+              "ff": 0.587,
+              "other": 8.53,
+              "logic": 17.544,
+              "route": 10.835
+            }
+          },
+          "ise": {
+            "slices": 208,
+            "luts": 312,
+            "ffs": 256,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 13,
+            "periodNs": 26.343,
+            "path": {
+              "levels": 12,
+              "lut": 0,
+              "carry": 9.129,
+              "ff": 0.592,
+              "other": 9.44,
+              "logic": 19.161,
+              "route": 7.182
+            },
+            "seconds": 65.1
+          }
+        },
+        "speed": {
+          "silinx": {
+            "slices": 159,
+            "luts": 309,
+            "ffs": 258,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 13,
+            "estimateNs": 28.133,
+            "seconds": 954.9,
+            "periodNs": 27.824,
+            "path": {
+              "levels": 12,
+              "lut": 4.087,
+              "carry": 4.305,
+              "ff": 0.592,
+              "other": 9.475,
+              "logic": 18.459,
+              "route": 9.261
+            }
+          },
+          "ise": {
+            "slices": 208,
+            "luts": 312,
+            "ffs": 258,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 13,
+            "periodNs": 26.737,
+            "path": {
+              "levels": 9,
+              "lut": 0,
+              "carry": 5.929,
+              "ff": 0.591,
+              "other": 11.275,
+              "logic": 17.795,
+              "route": 8.942
+            },
+            "seconds": 60.1
+          }
+        },
+        "fast": {
+          "silinx": {
+            "slices": 159,
+            "luts": 309,
+            "ffs": 258,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 13,
+            "estimateNs": 29.243,
+            "seconds": 110.7,
+            "periodNs": 28.379,
+            "path": {
+              "levels": 13,
+              "lut": 2.112,
+              "carry": 6.315,
+              "ff": 0.587,
+              "other": 8.53,
+              "logic": 17.544,
+              "route": 10.835
+            }
+          },
+          "ise": {
+            "slices": 208,
+            "luts": 312,
+            "ffs": 258,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 13,
+            "periodNs": 26.737,
+            "path": {
+              "levels": 9,
+              "lut": 0,
+              "carry": 5.929,
+              "ff": 0.591,
+              "other": 11.275,
+              "logic": 17.795,
+              "route": 8.942
+            },
+            "seconds": 61.6
+          }
+        }
       }
     },
     {
       "name": "vtr-mkPktMerge",
       "wrapper": true,
       "goals": {
-        "area": {},
-        "speed": {},
-        "fast": {}
+        "area": {
+          "silinx": {
+            "slices": 720,
+            "luts": 253,
+            "ffs": 962,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 7.3,
+            "seconds": 90.7,
+            "periodNs": 7.211,
+            "path": {
+              "levels": 4,
+              "lut": 2.112,
+              "carry": 0,
+              "ff": 1.207,
+              "other": 1.732,
+              "logic": 5.051,
+              "route": 2.155
+            }
+          },
+          "ise": {
+            "slices": 5808,
+            "luts": 4012,
+            "ffs": 8151,
+            "srl16": 153,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 12.24,
+            "path": {
+              "levels": 2,
+              "lut": 1.408,
+              "carry": 0,
+              "ff": 1.146,
+              "other": 0,
+              "logic": 2.554,
+              "route": 9.686
+            },
+            "seconds": 342.1
+          }
+        },
+        "speed": {
+          "silinx": {
+            "slices": 720,
+            "luts": 253,
+            "ffs": 962,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 7.3,
+            "seconds": 330.2,
+            "periodNs": 7.211,
+            "path": {
+              "levels": 4,
+              "lut": 2.112,
+              "carry": 0,
+              "ff": 1.207,
+              "other": 1.732,
+              "logic": 5.051,
+              "route": 2.155
+            }
+          },
+          "ise": {
+            "slices": 5812,
+            "luts": 4018,
+            "ffs": 8153,
+            "srl16": 153,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 8.475,
+            "path": {
+              "levels": 2,
+              "lut": 1.463,
+              "carry": 0,
+              "ff": 1.207,
+              "other": 0,
+              "logic": 2.67,
+              "route": 5.771
+            },
+            "seconds": 606.5
+          }
+        },
+        "fast": {
+          "silinx": {
+            "slices": 720,
+            "luts": 254,
+            "ffs": 962,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 9.036,
+            "seconds": 87.7,
+            "periodNs": 8.523,
+            "path": {
+              "levels": 4,
+              "lut": 2.871,
+              "carry": 0,
+              "ff": 1.146,
+              "other": 0,
+              "logic": 4.017,
+              "route": 4.501
+            }
+          },
+          "ise": {
+            "slices": 5812,
+            "luts": 4018,
+            "ffs": 8153,
+            "srl16": 153,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 9.273,
+            "path": {
+              "levels": 4,
+              "lut": 3.059,
+              "carry": 0,
+              "ff": 0.592,
+              "other": 0,
+              "logic": 3.651,
+              "route": 5.618
+            },
+            "seconds": 475.4
+          }
+        }
       }
     },
     {
       "name": "vtr-sha",
       "goals": {
-        "area": {},
-        "speed": {},
-        "fast": {}
+        "area": {
+          "silinx": {
+            "slices": 766,
+            "luts": 1482,
+            "ffs": 893,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 15.346,
+            "seconds": 88.2,
+            "periodNs": 14.964,
+            "path": {
+              "levels": 15,
+              "lut": 4.266,
+              "carry": 4.678,
+              "ff": 0.591,
+              "other": 0.739,
+              "logic": 10.274,
+              "route": 4.688
+            }
+          },
+          "ise": {
+            "slices": 1044,
+            "luts": 1978,
+            "ffs": 859,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 19.496,
+            "path": {
+              "levels": 18,
+              "lut": 5.657,
+              "carry": 6.572,
+              "ff": 0.652,
+              "other": 0,
+              "logic": 12.881,
+              "route": 6.602
+            },
+            "seconds": 185.8
+          }
+        },
+        "speed": {
+          "silinx": {
+            "slices": 766,
+            "luts": 1482,
+            "ffs": 893,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 15.346,
+            "seconds": 336.6,
+            "periodNs": 14.964,
+            "path": {
+              "levels": 15,
+              "lut": 4.266,
+              "carry": 4.678,
+              "ff": 0.591,
+              "other": 0.739,
+              "logic": 10.274,
+              "route": 4.688
+            }
+          },
+          "ise": {
+            "slices": 1092,
+            "luts": 2075,
+            "ffs": 897,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 19.551,
+            "path": {
+              "levels": 19,
+              "lut": 4.687,
+              "carry": 6.587,
+              "ff": 0.592,
+              "other": 0.806,
+              "logic": 12.672,
+              "route": 6.876
+            },
+            "seconds": 182.8
+          }
+        },
+        "fast": {
+          "silinx": {
+            "slices": 797,
+            "luts": 1581,
+            "ffs": 893,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 16.174,
+            "seconds": 117.2,
+            "periodNs": 15.623,
+            "path": {
+              "levels": 21,
+              "lut": 4.522,
+              "carry": 5.458,
+              "ff": 0.591,
+              "other": 0,
+              "logic": 10.571,
+              "route": 5.052
+            }
+          },
+          "ise": {
+            "slices": 1149,
+            "luts": 2255,
+            "ffs": 900,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 19.919,
+            "path": {
+              "levels": 21,
+              "lut": 4.522,
+              "carry": 7.048,
+              "ff": 0.652,
+              "other": 0,
+              "logic": 12.222,
+              "route": 7.697
+            },
+            "seconds": 196.4
+          }
+        }
       }
     },
     {
       "name": "vtr-stereovision3",
       "goals": {
-        "area": {},
-        "speed": {},
-        "fast": {}
+        "area": {
+          "silinx": {
+            "slices": 75,
+            "luts": 123,
+            "ffs": 120,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 9.403,
+            "seconds": 39.6,
+            "periodNs": 6.84,
+            "path": {
+              "levels": 3,
+              "lut": 2.112,
+              "carry": 0,
+              "ff": 1.207,
+              "other": 0,
+              "logic": 3.319,
+              "route": 3.514
+            }
+          },
+          "ise": {
+            "slices": 74,
+            "luts": 101,
+            "ffs": 65,
+            "srl16": 4,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 5.013,
+            "path": {
+              "levels": 1,
+              "lut": 0.759,
+              "carry": 0,
+              "ff": 0.652,
+              "other": 0.737,
+              "logic": 2.148,
+              "route": 2.822
+            },
+            "seconds": 57.6
+          }
+        },
+        "speed": {
+          "silinx": {
+            "slices": 79,
+            "luts": 131,
+            "ffs": 120,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 7.09,
+            "seconds": 976,
+            "periodNs": 5.366,
+            "path": {
+              "levels": 2,
+              "lut": 1.518,
+              "carry": 0,
+              "ff": 1.207,
+              "other": 0,
+              "logic": 2.725,
+              "route": 2.641
+            }
+          },
+          "ise": {
+            "slices": 93,
+            "luts": 109,
+            "ffs": 101,
+            "srl16": 4,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 4.937,
+            "path": {
+              "levels": 2,
+              "lut": 1.518,
+              "carry": 0,
+              "ff": 1.142,
+              "other": 0,
+              "logic": 2.66,
+              "route": 2.277
+            },
+            "seconds": 57.6
+          }
+        },
+        "fast": {
+          "silinx": {
+            "slices": 79,
+            "luts": 131,
+            "ffs": 120,
+            "srl16": 0,
+            "bram": 0,
+            "mult": 0,
+            "estimateNs": 8.016,
+            "seconds": 39.6,
+            "periodNs": 4.975,
+            "path": {
+              "levels": 1,
+              "lut": 0.759,
+              "carry": 0,
+              "ff": 1.207,
+              "other": 0,
+              "logic": 1.966,
+              "route": 3.009
+            }
+          },
+          "ise": {
+            "slices": 92,
+            "luts": 109,
+            "ffs": 101,
+            "srl16": 4,
+            "bram": 0,
+            "mult": 0,
+            "periodNs": 4.916,
+            "path": {
+              "levels": 2,
+              "lut": 1.518,
+              "carry": 0,
+              "ff": 1.146,
+              "other": 0,
+              "logic": 2.664,
+              "route": 2.252
+            },
+            "seconds": 56.1
+          }
+        }
       }
-    }
-  ],
-  "missing": [
-    {
-      "design": "itc99-b21",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "itc99-b21",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "itc99-b21",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "itc99-b22",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "itc99-b22",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "itc99-b22",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "itc99-b22",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "itc99-b22",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "itc99-b22",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "iwls05-i2c",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "iwls05-i2c",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "iwls05-i2c",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "iwls05-i2c",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "iwls05-i2c",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "iwls05-i2c",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "iwls05-sasc",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "iwls05-sasc",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "iwls05-sasc",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "iwls05-sasc",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "iwls05-sasc",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "iwls05-sasc",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "iwls05-simple-spi",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "iwls05-simple-spi",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "iwls05-simple-spi",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "iwls05-simple-spi",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "iwls05-simple-spi",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "iwls05-simple-spi",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "iwls05-spi",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "iwls05-spi",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "iwls05-spi",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "iwls05-spi",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "iwls05-spi",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "iwls05-spi",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "iwls05-ss-pcm",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "iwls05-ss-pcm",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "iwls05-ss-pcm",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "iwls05-ss-pcm",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "iwls05-ss-pcm",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "iwls05-ss-pcm",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "iwls05-usb-phy",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "iwls05-usb-phy",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "iwls05-usb-phy",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "iwls05-usb-phy",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "iwls05-usb-phy",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "iwls05-usb-phy",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "light8080",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "light8080",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "light8080",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "light8080",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "light8080",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "light8080",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "neorv32",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "neorv32",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "neorv32",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "neorv32",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "neorv32",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "neorv32",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "secworks-siphash",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "secworks-siphash",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "secworks-siphash",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "secworks-siphash",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "secworks-siphash",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "secworks-siphash",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "spi-fpga-master",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "spi-fpga-master",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "spi-fpga-master",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "spi-fpga-master",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "spi-fpga-master",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "spi-fpga-master",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "spi-fpga-slave",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "spi-fpga-slave",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "spi-fpga-slave",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "spi-fpga-slave",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "spi-fpga-slave",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "spi-fpga-slave",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "t80",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "t80",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "t80",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "t80",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "t80",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "t80",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "uart-for-fpga",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "uart-for-fpga",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "uart-for-fpga",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "uart-for-fpga",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "uart-for-fpga",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "uart-for-fpga",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "verilog-i2c-master",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "verilog-i2c-master",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "verilog-i2c-master",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "verilog-i2c-master",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "verilog-i2c-master",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "verilog-i2c-master",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "verilog-uart",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "verilog-uart",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "verilog-uart",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "verilog-uart",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "verilog-uart",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "verilog-uart",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "vtr-ch-intrinsics",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "vtr-ch-intrinsics",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "vtr-ch-intrinsics",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "vtr-ch-intrinsics",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "vtr-ch-intrinsics",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "vtr-ch-intrinsics",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "vtr-diffeq1",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "vtr-diffeq1",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "vtr-diffeq1",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "vtr-diffeq1",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "vtr-diffeq1",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "vtr-diffeq1",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "vtr-diffeq2",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "vtr-diffeq2",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "vtr-diffeq2",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "vtr-diffeq2",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "vtr-diffeq2",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "vtr-diffeq2",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "vtr-mkPktMerge",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "vtr-mkPktMerge",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "vtr-mkPktMerge",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "vtr-mkPktMerge",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "vtr-mkPktMerge",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "vtr-mkPktMerge",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "vtr-sha",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "vtr-sha",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "vtr-sha",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "vtr-sha",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "vtr-sha",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "vtr-sha",
-      "goal": "fast",
-      "side": "ise"
-    },
-    {
-      "design": "vtr-stereovision3",
-      "goal": "area",
-      "side": "silinx"
-    },
-    {
-      "design": "vtr-stereovision3",
-      "goal": "speed",
-      "side": "silinx"
-    },
-    {
-      "design": "vtr-stereovision3",
-      "goal": "fast",
-      "side": "silinx"
-    },
-    {
-      "design": "vtr-stereovision3",
-      "goal": "area",
-      "side": "ise"
-    },
-    {
-      "design": "vtr-stereovision3",
-      "goal": "speed",
-      "side": "ise"
-    },
-    {
-      "design": "vtr-stereovision3",
-      "goal": "fast",
-      "side": "ise"
     }
   ]
 }
