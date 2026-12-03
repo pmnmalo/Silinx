@@ -41,7 +41,7 @@ gates on a breadboard to a design on a real board, and the teacher's tools aroun
 
 **Reference**
 
-- [Every feature](features.md), in detail; [the toolchains](toolchains.md) (the Silinx toolchain, Xilinx ISE 14.7,
-  AMD Vivado, programming the board); [questions and answers](faq.md).
+- [Every feature](features.md), in detail; [the toolchains](toolchains.md) (the Silinx toolchain, AMD Vivado,
+  Intel Quartus Prime, programming the board); [questions and answers](faq.md).
 
 Changing Silinx itself? See [CONTRIBUTING.md](../../../CONTRIBUTING.md).

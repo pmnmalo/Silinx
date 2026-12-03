@@ -38,7 +38,7 @@ beginners. *Edit ▸ Design Checks* turns the warnings off; a comment `-- silinx
 
 ## Timing
 
-After *Implement Design*, the **Static Timing Report** (the Silinx toolchain's, Xilinx ISE's or AMD Vivado's) gives
+After *Implement Design*, the **Static Timing Report** (the Silinx toolchain's or AMD Vivado's) gives
 the slowest paths against the clock's PERIOD constraint. Its **Paths** panel draws each path's stages as bars (the
 clock-to-out, the nets, the logic, the setup), or the worst path between two registers chosen (From, To). **Show
 Path** marks the source lines the path's logic comes from, in their editors; the elements of the drawings those lines

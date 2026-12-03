@@ -2,22 +2,22 @@
 
 [User's guide](README.md) · English
 
-The reference: the Silinx toolchain, Xilinx ISE 14.7 and AMD Vivado, and programming the board. In short:
+The reference: the Silinx toolchain, AMD Vivado and Intel Quartus Prime, and programming the board. In short:
 [Boards and toolchains](boards.md).
 
-## Synthesis and bitstreams (Xilinx ISE 14.7)
+## Synthesis and bitstreams (the Silinx toolchain)
 
-Implementation uses the Silinx toolchain by default (below), or the ISE 14.7 command-line tools
-(WebPACK edition: free, with a free license).
+The Xilinx families are implemented by the Silinx toolchain, with no Xilinx tool. Silinx no longer synthesizes with Xilinx
+ISE 14.7 (XST): a project that chose XST builds with the Silinx toolchain, its console saying so when it opens, and a device
+only XST implemented (the Spartan-3, the Spartan-3A, the Virtex-4 to Virtex-7, the Spartan-6's -T parts) is for design and
+simulation, with no implementation.
 
-**Without ISE (Silinx toolchain):** the synthesis (*Synthesize - Yosys*, with Silinx as
-the project's synthesis tool; *Synthesize - Yosys (open)* in a project that synthesizes with XST)
+**The Silinx toolchain:** the synthesis (*Synthesize - Yosys*)
 synthesizes any design with Yosys compiled to WebAssembly, in parallel Web Workers. Its *Optimization* (Process Properties) is **Fast**, **Area** or
 **Speed**. Fast maps the design once and Place & Route makes one placement: the quickest build. Area, the default of a
 new project, also synthesizes as Speed does and keeps the smaller netlist (by slices, then LUTs), with one placement. Speed tries the mappings for speed, its state machines of 8 states or more one-hot, and keeps the
 fastest; Place & Route makes several placements and keeps the fastest (by nextpnr on the Spartan-3E 32 for a design of up to
-100 slices, eight up to 500, four up to 2000, two above). On the Spartan-6, Place & Route makes three placements and keeps the fastest at every Optimization. A project made before these three is Fast (its Speed and Normal). ISE gets
-them as its Optimization Goal and Effort: Speed / Normal, Area / High and Speed / High. Implement Design and Generate Programming File do not
+100 slices, eight up to 500, four up to 2000, two above). On the Spartan-6, Place & Route makes three placements and keeps the fastest at every Optimization. A project made before these three is Fast (its Speed and Normal). Implement Design and Generate Programming File do not
 synthesize again while the synthesis is up to date (the design's sources, top, device and Optimization
 unchanged). For the **Basys2-100 and Basys2-250
 (XC3S100E / XC3S250E-CP132) and the Nexys2-500 and Nexys2-1200 (XC3S500E / XC3S1200E-FG320)**
@@ -28,7 +28,7 @@ seven-segment display and VGA on its VHDCI connector), and in the browser editio
 is the project's: its device offers the toolchains that implement it (*Project ▸ Design Properties ▸ Toolchain*, or
 *This project* in *Tools ▸ Toolchain Settings*, with the project's programmer and cable), and the Silinx toolchain is a new
 project's on these boards, so students need nothing else for them; a device the Silinx toolchain does not implement (the
-Spartan-3, the Virtex-5…) has Xilinx ISE alone. A project from before the choice keeps the toolchain it built with. The
+Spartan-3, the Virtex-5…) has no implementation (design and simulation only). The
 usual processes then run Silinx's own flow on this machine: *Synthesize - Yosys* (Yosys),
 *Translate* and *Map* (the netlist and the constraints read, then packed into slices and I/O
 sites: by nextpnr on the Spartan-3E, by Silinx on the Spartan-6), *Place & Route* (nextpnr's placement and routing, checked against
@@ -53,12 +53,11 @@ checks reported as timing violations); *Generate Text Power Report* writes an es
 power and the dynamic power of the routed design's clocks, logic, signals and I/Os at the switching
 rates of XPower's vectorless estimate, with coefficients fitted to XPower 14.7 on the examples
 (there its total is within 10 % of XPower's, its dynamic power alone within 0.3 to 2.2 times;
-`node scripts/measure-power.mjs --compare`). No process needs ISE in that mode. Besides logic, carry chains, wide multiplexers and flip-flops it takes block
+`node scripts/measure-power.mjs --compare`). No process needs ISE. Besides logic, carry chains, wide multiplexers and flip-flops it takes block
 RAMs, multipliers, distributed RAMs, shift registers (SRL16) and DCMs (any DCM site, more than one
 per design, each clock output on a global buffer its dedicated path reaches; `INST "u" LOC =
 "DCM_X1Y0"` picks the site). A design the Silinx toolchain cannot implement yet (a feature not in the bit
-database, a net it cannot route) fails with the list of what is missing: implement it in an ISE
-mode. The supported devices' descriptions and bit databases ship with Silinx: the Silinx toolchain
+database, a net it cannot route) fails with the list of what is missing. The supported devices' descriptions and bit databases ship with Silinx: the Silinx toolchain
 needs no ISE at all (the Spartan-3E Starter Kit's XC3S500E-FG320 is the Nexys2-500's chip and
 package). Developers can build another package's description from an ISE
 (`packages/silinx-fpga/research/s3e-route/build-device.mjs`, into `~/.silinx/devices/`) once its pads are in the bit
@@ -180,7 +179,11 @@ How its circuits compare with ISE's (size and speed on the open-source designs o
 [docs/QUALITY.md](../../QUALITY.md). How it is developed, and what may be shipped: [docs/OPEN-TOOLCHAIN.md](../../OPEN-TOOLCHAIN.md);
 what is planned: the [issues](https://github.com/pmnmalo/Silinx/issues).
 
-**Recommended on Windows, macOS (Intel / Apple Silicon) and Linux:** build a private Docker image
+### Xilinx ISE: a device's description, iMPACT
+
+Xilinx ISE 14.7 is no toolchain of Silinx's. It is still used, if you have it, to build the description of a Spartan-3E or
+Spartan-6 device Silinx does not ship (`xdl -report`, into `~/.silinx/devices/`) and to run iMPACT; AMD Vivado and Intel
+Quartus Prime share its Docker and SSH settings. On Windows, macOS (Intel / Apple Silicon) and Linux, build a private Docker image
 once with the kit in [`docker/ise/`](../../../docker/ise/README.md), from your own installer and WebPACK
 license (ISE itself may not be redistributed):
 
@@ -194,8 +197,7 @@ Silinx. The image keeps only what a command-line flow needs (ISE drops from ~18 
 device families kept); `--full` keeps the complete install and `--families "spartan3e spartan6"`
 keeps only some families.
 
-How ISE runs on this computer (*Tools ▸ Toolchain Settings ▸ Installed tools ▸ Xilinx ISE runs*), for the projects
-whose toolchain is Xilinx ISE:
+How ISE runs on this computer (*Tools ▸ Toolchain Settings ▸ Installed tools ▸ Xilinx ISE runs*):
 
 | Mode | Description |
 |---|---|
@@ -203,14 +205,12 @@ whose toolchain is Xilinx ISE:
 | `docker` | an x86-64 image with ISE 14.7 at `/opt/Xilinx/14.7/ISE_DS` (Silinx never pulls images) |
 | `ssh` | another machine, over SSH with key-based authentication: with ISE installed (Linux), or with the ISE Docker image (*Docker image on the remote host*), e.g. an Intel Mac, where ISE runs natively instead of emulated as on Apple Silicon |
 
-Only the project's `build/` folder is mounted in the container (at `/work`); no X11 or `$HOME`
-mount is needed for command-line builds. Without ISE, the implementation processes still write
-`build/` with `run.sh`, `.prj`, `.xst`, `.ut` and the UCF, ready to run on another machine.
+Only the folder it works in is mounted in the container (at `/work`); no X11 or `$HOME` mount is needed.
 
 ## The Artix-7 boards with AMD Vivado
 
 The Basys 3, the Nexys A7, the Arty A7 and the Cmod A7 (Artix-7, an experimental family) are synthesized, implemented and made into a bitstream by
-**AMD Vivado ML Standard 2025.2** (free for these parts), as ISE does for the Spartan-3E: a batch Tcl flow
+**AMD Vivado ML Standard 2025.2** (free for these parts): a batch Tcl flow
 (`build/run.tcl`: `synth_design`, `opt_design`, `place_design`, `route_design`, `write_bitstream`) with the board's
 XDC, its utilization, timing summary and design rule check in the Design Summary, its warnings in the console. It runs
 in a mode of its own, `vivado` in `~/.silinx/config.json` (`PUT /api/toolchain`):
@@ -230,7 +230,7 @@ Digilent **Arty S7**-50 and -25, RealDigital's **Boolean Board** and **Urbana**:
 Z7**-20 / -10: their programmable logic only, the .bit over JTAG, no processing system set up; the XC7Z010 and XC7Z020
 the Silinx toolchain's too, above) and the **Kintex-7** (XC7K70T, XC7K160T; no board). The Spartan-7's, the Kintex-7's
 and the other Zynq-7000 parts' Synthesis Tool is Vivado alone. The examples' display, LEDs and switches these boards
-lack are on their Pmods. The Virtex-7 is no free edition's: ISE 14.7's flow.
+lack are on their Pmods. The Virtex-7 is no free edition's: design and simulation only (ISE 14.7's flow before XST went).
 
 ## The Intel boards with Intel Quartus Prime
 

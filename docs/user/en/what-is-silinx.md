@@ -27,7 +27,7 @@ need nothing else installed. Who started it and why: [the history of Silinx](../
   assertions or a state machine's properties proved, the timing's slowest paths back to the source lines.
 - **FPGA boards** ([the Board Emulator](emulator.md), [boards and toolchains](boards.md)): the design on a picture of
   the board, its buttons pressed and its LEDs, displays and VGA screen live; Silinx's own open toolchain for the
-  Spartan-3E, Spartan-6, iCE40, ECP5, MachXO2, MachXO3, Gowin and GateMate boards (and Xilinx ISE, AMD Vivado and Intel Quartus for the
+  Spartan-3E, Spartan-6, iCE40, ECP5, MachXO2, MachXO3, Gowin and GateMate boards (and AMD Vivado and Intel Quartus for the
   others); the board programmed from the browser; a logic analyzer on the Spartan-3E boards.
 - **Teaching** ([teaching with Silinx](teaching.md)): examples from the first gates to a microprocessor, guided labs,
   exercises graded automatically, GitHub Classroom, a project shared live, GitHub, the project's versions.
@@ -58,7 +58,7 @@ It is in English and in Portuguese: the browser's language is chosen, and *Setti
 - **In the browser**, at https://pmnmalo.github.io/Silinx/: nothing to install, the projects kept in the browser
   (or, in Chrome and Edge, in a folder of your disk). On a tablet too, and on a phone to read, simulate and emulate.
 - **As one file**, `Silinx.html`, to keep and open offline.
-- **On your computer**, with Node.js: the projects as folders, Xilinx ISE 14.7 and AMD Vivado for the boards the
+- **On your computer**, with Node.js: the projects as folders, AMD Vivado and Intel Quartus Prime for the boards the
   Silinx toolchain does not build for, and the board programmed with the installed tools.
 
 [Getting started](getting-started.md) shows each way.

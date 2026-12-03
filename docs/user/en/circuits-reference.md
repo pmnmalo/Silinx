@@ -541,12 +541,10 @@ several ports (a DIP switch, a display: their ports are `<label>_<k>`).
 **The example** `breadboard` (`examples/breadboard-fpga`): 74LS chips on a full breadboard, a button's presses counted by a
 74161 on LD3..LD0, up to 15 (the button synchronised by a 74194 shift register, its four stages on LD4..LD7, its
 rising edge `QB and (QB xor QC)` by a 7486 and a 7408, whose other gates stop the count at the 74161's RCO), SW0 clearing
-them; its test bench runs the simulation's model; the Silinx toolchain and ISE build it on every board with no warning.
-Every output of its MSI and sequential chips is read. A circuit that leaves one open builds with ISE too: XST warns on
-the chip instance's unconnected output and on the flip-flops behind it (Xst:753, Xst:2677), and the ISE run leaves those
-two messages out when they are on a circuit's chips (found by their names in the circuit's generated HDL), and says in
-the console how many it left out (`INFO:Silinx - … warning(s) of XST left out`); the synthesis report's count of
-warnings is without them. Any other instance's still warn (#4020).
+them; its test bench runs the simulation's model; the Silinx toolchain builds it on every board with no warning (and
+Silinx's tests with ISE, the toolchain's reference). Every output of its MSI and sequential chips is read. A circuit that
+leaves one open builds too; the tests' ISE runs leave out XST's two warnings on a circuit's chip with an open output
+(Xst:753, Xst:2677), which the real chip does not have (#4020).
 
 What differs on the FPGA:
 

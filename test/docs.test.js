@@ -193,7 +193,7 @@ test('docs: the boards the Silinx toolchain supports are the ones the code suppo
   assert.deepEqual(quick.filter(n => !SUPPORTED.some(b => b.name === n)), [], 'claimed but not supported');
   assert.deepEqual(SUPPORTED.filter(b => /^(basys2|nexys2)$/.test(b.board) && !quick.includes(b.name)).map(b => b.name), [], 'supported but not named');
   // the section about the Silinx toolchain names every supported board, the Starter Kit too
-  const section = /^\*\*Without ISE \(Silinx toolchain[\s\S]*?(?=^\*\*Recommended)/m.exec(read('docs/user/en/toolchains.md'))?.[0];
+  const section = /^\*\*The Silinx toolchain:\*\*[\s\S]*?(?=^### Xilinx ISE: a device's description)/m.exec(read('docs/user/en/toolchains.md'))?.[0];
   assert.ok(section, 'docs/user/en/toolchains.md: the section on the Silinx toolchain');
   for (const b of SUPPORTED) {
     // (a board with no variants by its name: the Nexys3, the Atlys; the Terasic boards' and the STEP-MXO2's, a - in it, #5377, #6184)
