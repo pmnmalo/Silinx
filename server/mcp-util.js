@@ -6,6 +6,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import * as P from './projects.js';
 import { diagLocation, makeMessage, messageData } from '../core/message.js';
+import { escRegExp } from '../core/escape.js';
 import { hiddenName, nativeRealOf, readWithin, realOf, within } from './paths.js';
 
 // ------------------------------------------------------------------ helpers
@@ -34,7 +35,7 @@ const DROPPED = /^[\p{M}\p{Cf}͏᠋-᠏\-‐‑_·]$/u;
 const LOOKS = Object.fromEntries(Object.entries({ e: 'еεҽᴇ', n: 'νɴп', d: 'ԁᴅ', o: 'оοᴏσ', f: 'ꜰ', u: 'υսᴜ', t: 'тτᴛ', r: 'гʀ', s: 'ѕꜱ', c: 'сϲᴄ', a: 'аαᴀ', i: 'іιɪ' })
   .flatMap(([latin, looks]) => [...looks].map(l => [l, latin])));
 const OPENING = '[［﹇⟦【〔〚〖⁅⦋(（<＜«「『⟨〈';
-const FOLDED_LABEL = new RegExp(`([${OPENING.replace(/[\]\\[]/g, '\\$&')}]) *((?:end *of *)?untrusted *content)|(end *of *untrusted *content)`, 'g');
+const FOLDED_LABEL = new RegExp(`([${escRegExp(OPENING)}]) *((?:end *of *)?untrusted *content)|(end *of *untrusted *content)`, 'g');
 // the text folded, and for each of its characters the original's span (its start, its end)
 function folded(text) {
   let out = '';
@@ -128,7 +129,7 @@ export async function pathNamer() {
   }
   // (the longest first: a folder inside the other; a folder's name only where it ends, not Downloads2's start)
   const res = pairs.sort((a, b) => b[0].length - a[0].length)
-    .map(([d, label]) => [new RegExp(`${d.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=[\\\\/]|$|[^\\w.-])`, 'g'), label]);
+    .map(([d, label]) => [new RegExp(`${escRegExp(d)}(?=[\\\\/]|$|[^\\w.-])`, 'g'), label]);
   // (the path after a folder's name with '/', as on every system: <exchange folder>/a.zip, never Windows's backslashes, #3611)
   const slashes = t => t.replace(/(<workspace>|<exchange folder>)((?:\\[^\s\\'"`<>|*?]+)+\\?)/g, (m, label, rest) => label + rest.replace(/\\/g, '/'));
   const name = v => (typeof v === 'string' ? slashes(res.reduce((t, [re, label]) => t.replace(re, label), v))
