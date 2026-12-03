@@ -1,7 +1,7 @@
 // Silinx toolchain - gowin_pack's clock primitives (#4333), ported from Apicula's gowin_pack.py (YosysHQ/apicula, MIT, Copyright
 // (c) 2019 Pepijn de Vos) for the GW1N: the HCLK's dividers CLKDIV and CLKDIV2 (set_hclk_attrs), DHCEN (the HCLK's stop,
 // find_and_set_dhcen_hclk_fuses), the DCS (set_dcs_attrs) and the DQCE (the clock pip nextpnr names); the GW5A-25A's CLKDIV
-// (#7041). The DLLDLY, which the GW1N-9C has not, is not ported.
+// and DCS (#7041; it has no DHCEN, and nextpnr routes no DQCE's clock on it). The DLLDLY, which the GW1N-9C has not, is not ported.
 import { ATTRIDS } from './attrids.js';
 import { addAttrVal, setBits, shortvalFuses, tableFuses } from './chipdb.js';
 
@@ -75,7 +75,14 @@ export function dcsFuses(ctx, row, col, num, attrs) {
   const spine = db.extra_func.get(`${row},${col}`).get('dcs').get(Number(num)).get('clkout');
   const [q, idx] = DCS_SPINES[spine];
   upper(attrs);
-  setBits(ctx.tilemap.get(`${row},${col}`), longFuses(db, db.grid[row][col], codes(db, 'DCS', { [q]: attrs.DCS_MODE }), idx));
+  const a = codes(db, 'DCS', { [q]: attrs.DCS_MODE });
+  if (ctx.device !== 'GW5A-25A') { setBits(ctx.tilemap.get(`${row},${col}`), longFuses(db, db.grid[row][col], a, idx)); return; }
+  // (the GW5A-25A's, set_dcs_fuses, #7041: in every tile with the cell's own table DCS<num + 6>, its spine's table's fuses; a
+  // tile without that table refused, as gowin_pack fails on it with a KeyError)
+  const own = `DCS${Number(num) + 6}`;
+  for (let r = 0; r < db.rows; r++) for (let c = 0; c < db.cols; c++) {
+    if (db.longfuses.get(db.grid[r][c])?.has(own)) setBits(ctx.tilemap.get(`${r},${c}`), longFuses(db, db.grid[r][c], a, idx));
+  }
 }
 
 /** A DQCE's fuses: the clock pip nextpnr names (DQCE_PIP, X<col>Y<row>/<dest>/<src>). */

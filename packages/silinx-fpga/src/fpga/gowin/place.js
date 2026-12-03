@@ -62,9 +62,10 @@ const BSRAM_TYPES = new Set(['DP', 'SDP', 'SP', 'ROM']);
 const DSP_TYPES = new Set(['MULTADDALU18X18', 'MULTALU36X18', 'MULTALU18X18', 'MULT36X36', 'MULT18X18', 'MULT9X9', 'PADD18', 'PADD9', 'ALU54D', 'MULT12X12', 'MULTALU27X18', 'MULTADDALU12X12']);
 const UNSUPPORTED = /^(EMCU|BUFS|OSC|ADC|PLL|DLLDLY)/;
 // the GW5A's primitives ported (#6642): the I/O buffers, the slices' (LUTs, flip-flops, ALUs, wide muxes), the block SRAMs, the global
-// buffers and the configuration's; its PLLA and OSCA, its I/O logic and its clock dividers (#7041); its clock selectors, DSPs and
-// distributed RAM have fuses of their own in gowin_pack.py, not ported: refused rather than written as the GW1N's
-const GW5A_PORTED = /^(IOB|GSR|PINCFG|BUFG|MUX2_|DFF|LUT|ALU|DP$|SDP$|SP$|ROM$|BSRAM_AUX$|OSCA$|PLLA$|CLKDIV2?$|IOLOGIC|ODDRC?$|IDDRC?$|OSER(4|8|10)$|IDES(4|8|10)$|OVIDEO$|IVIDEO$)/;
+// buffers and the configuration's; its PLLA and OSCA, its I/O logic, its clock dividers and DCS (#7041); its DSPs and distributed
+// RAM have fuses of their own in gowin_pack.py, not ported: refused rather than written as the GW1N's (it has no DHCEN; a DQCE's
+// fuses are its clock pip's, nextpnr routes none on it: refused too)
+const GW5A_PORTED = /^(IOB|GSR|PINCFG|BUFG|MUX2_|DFF|LUT|ALU|DP$|SDP$|SP$|ROM$|BSRAM_AUX$|OSCA$|PLLA$|CLKDIV2?$|DCS$|IOLOGIC|ODDRC?$|IDDRC?$|OSER(4|8|10)$|IDES(4|8|10)$|OVIDEO$|IVIDEO$)/;
 const OSC_TYPES = new Set(['OSC', 'OSCZ', 'OSCF', 'OSCH', 'OSCW', 'OSCO', 'OSCA']);
 // a MIPI input's B pin, in its aux cell
 const MIPI_AUX = { A: { IO_TYPE: 'LVDS25', LPRX_A2: 'ENABLE', ODMUX: 'TRIMUX', OPENDRAIN: 'OFF', DIFFRESISTOR: 'OFF', BANK_VCCIO: '2.5' },

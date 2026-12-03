@@ -114,7 +114,7 @@ test('the PLLA\'s and the OSCA\'s frequencies: VCO = FCLKIN / IDIV x FBDIV x MDI
 test('the GW5A\'s other primitives still refused by name', async () => {
   const routed = JSON.parse(zlib.gunzipSync(fs.readFileSync(new URL('./fixtures/gowin-pack/count-gw5a-25a.routed.json.gz', import.meta.url))));
   const [name, cell] = Object.entries(routed.modules.top.cells).find(([, c]) => c.type === 'LUT4');
-  cell.type = 'DCS';
+  cell.type = 'RAM16SDP4';
   const db = await database();
-  assert.throws(() => gowinPack(routed, db, 'GW5A-25A'), err => err.message === `gowin_pack: the primitive DCS (${name}) is not supported on the GW5A-25A yet`);
+  assert.throws(() => gowinPack(routed, db, 'GW5A-25A'), err => err.message === `gowin_pack: the primitive RAM16SDP4 (${name}) is not supported on the GW5A-25A yet`);
 });
