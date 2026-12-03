@@ -35,10 +35,10 @@ test('#6646 list_devices\' micro:bit; list_examples\' Board Type nrf52 (none yet
 
 test('#6646 new_project with a micro:bit: its starter beats a heart on its display, checked and simulated with no warning', async () => {
   const r = await ok('new_project', { name: 'mb1', board: 'microbit-v2' });
-  assert.deepEqual(lines(r.text), ['Board project \'mb1\' made for the BBC micro:bit v2: its firmware microbit/main.py, which beats a heart on its display.']);
+  assert.deepEqual(lines(r.text), ['Single device project \'mb1\' made for the BBC micro:bit v2: its firmware microbit/main.py, which beats a heart on its display.']);
   assert.deepEqual(r.data, { project: 'mb1', mode: 'board', board: 'microbit-v2', node: 'microbit', firmware: 'microbit/main.py', system: 'mb1.sys.json', trusted: false });
   const info = await ok('project_info', { project: 'mb1' });
-  assert.equal(lines(info.text)[0], 'mb1: a Board project on the BBC micro:bit v2 (nRF52833)');
+  assert.equal(lines(info.text)[0], 'mb1: a single device project on the BBC micro:bit v2 (nRF52833)');
   assert.deepEqual(info.data.nodes.map(n => [n.id, n.kind, n.board, n.files]), [['microbit', 'mcu', 'microbit-v2', ['microbit/main.py']]]);
   const c = await ok('check_drawing', { project: 'mb1', file: 'mb1.sys.json' });
   assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], ['System mb1: 1 node, 0 links', [], []]);

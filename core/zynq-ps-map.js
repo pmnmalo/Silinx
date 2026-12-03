@@ -11,7 +11,7 @@ import { psOfBoard } from './zynq-ps.js';
 /** The top Silinx builds for a node with a map: its module's, `<module>_zynq`. */
 export const psTopName = (module) => `${module}_zynq`;
 
-/** Why `path` cannot be node `id`'s PS–PL map (a .regs.json of its folder; a Board project's, `id` null, the project's), or null. */
+/** Why `path` cannot be node `id`'s PS–PL map (a .regs.json of its folder; a single device project's, `id` null, the project's), or null. */
 export function psMapError(path, id) {
   const s = String(path ?? ''), rel = id ? relInNode(s, id) : (relPathError(s) ? null : s);
   if (rel == null) return `its PS–PL register map ${s} is not in ${id ? `${id}/` : 'the project'}`;

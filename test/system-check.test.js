@@ -28,7 +28,7 @@ test('a valid system: no warnings; with no modules nor files known, none either'
   assert.deepEqual(systemCheckLines('src/demo.sys.json', checkSystem(normalizeSystem(base()), CTX)), ['Process "Check Bench" of demo.sys.json completed successfully.']);
 });
 
-test('#5756 a System of one node (a processor board\'s Board project): no "joins nothing" warning; two nodes unlinked, both said', () => {
+test('#5756 a System of one node (a processor board\'s single device project): no "joins nothing" warning; two nodes unlinked, both said', () => {
   assert.deepEqual(run(s => { s.nodes = [N(s, 'uno')]; s.links = []; }), []);
   assert.deepEqual(run(s => { s.nodes = [N(s, 'uno'), N(s, 'term')]; s.links = []; }), ['warning: uno joins nothing: no link reaches it [node:uno]', 'warning: term joins nothing: no link reaches it [node:term]']);
 });

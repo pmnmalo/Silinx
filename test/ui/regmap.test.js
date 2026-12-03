@@ -83,7 +83,7 @@ uiTest('#5288 a register map: New Source ▸ Register Map, + Register, I²C, sav
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });
 
-// (#4688) a map on AXI4-Lite, a Zynq's PL seen by its PS: in a Board project on the Zybo Z7, its bus AXI4-Lite (its
+// (#4688) a map on AXI4-Lite, a Zynq's PL seen by its PS: in a single device project on the Zybo Z7, its bus AXI4-Lite (its
 // registers on words, its base 0x43C00000 shown), + Register a word on, its base changed and refused off a 4 KB window
 // (said, then fixed), saved with its HDL (the AXI4-Lite slave), Header writes ps/pwm_regs.h; Portuguese
 uiTest('#4688 a register map on AXI4-Lite: its words, its base address, its HDL the AXI4-Lite slave, Header in ps/; Portuguese', E, async (page) => {

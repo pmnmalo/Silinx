@@ -1,4 +1,4 @@
-// The Implement task of a System project (#5581's part 4, docs/SYSTEMS.md, Implementation together): its panel's tree
+// The Implement task of a multi-device project (#5581's part 4, docs/SYSTEMS.md, Implementation together): its panel's tree
 // (web/js/processes.js draws it, as Emulate's and Simulate's): the System's row, its Build Plan, Connected Boards, Build
 // All and Program All (#5489: the FPGA nodes first, then the microcontrollers); a row per node of the plan, its build
 // plan's state its mark (✓ up to date or given, ! out of date) and its plan's line its tip; an FPGA node's User
@@ -92,8 +92,8 @@ function nodeProcesses(file, n, e) {
     ...(e ? { status: MARK[e.state] || null, title: planLine(e) } : {}) };
 }
 
-/** The Implement panel's tree of the open System project, or null (no System read): the Design pane's rows, in its order
- *  (#6537, web/js/system-task-tree.js: the Build Plan says the build's, the FPGAs first); a Board project's Build Plan and
+/** The Implement panel's tree of the open multi-device project, or null (no System read): the Design pane's rows, in its order
+ *  (#6537, web/js/system-task-tree.js: the Build Plan says the build's, the FPGAs first); a single device project's Build Plan and
  *  Connected Boards under its top (its board's Build Node and Program Node the whole project's). */
 export function systemImplementProcesses() {
   const s = shownSystem();

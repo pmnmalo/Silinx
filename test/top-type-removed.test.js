@@ -1,6 +1,6 @@
 // The Top-Level Source Type removed (#5786): a project saved before with one (`topSourceType`: HDL's, a drawing's, a
 // System's) opens as it was otherwise, the field dropped when it is read (core/project-json.js) and when it is written
-// (core/project-defaults.js projectJsonText, both stores'); a System project of before is still a System project, by its
+// (core/project-defaults.js projectJsonText, both stores'); a multi-device project of before is still a multi-device project, by its
 // kind or profile; the MCP's tools no longer take it; New Project's code no longer names it.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';

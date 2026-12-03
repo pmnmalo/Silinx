@@ -27,7 +27,7 @@ async function topPorts(name, pj) {
 }
 
 // the project as a System's FPGA node checks its constraints file `path` (its module the top, its board and device), or
-// null (not a System project, not a node's file)
+// null (not a multi-device project, not a node's file)
 async function nodeTarget(name, pj, path) {
   if (!path || !isSystemProject(pj)) return null;
   const f = systemFileOf(await P.fileTree(name));

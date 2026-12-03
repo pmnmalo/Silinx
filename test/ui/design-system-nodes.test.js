@@ -1,4 +1,4 @@
-// UI (#5414, #5416's phase 2): a System project's nodes as branches of the Design pane (core/project-nodes.js). Under the
+// UI (#5414, #5416's phase 2): a multi-device project's nodes as branches of the Design pane (core/project-nodes.js). Under the
 // System's row: the Arduino with its firmware, the FPGA node with its module's hierarchy, the terminal, the circuit node
 // with its drawing (not among the project's other rows too). Their processes: the System's View/Edit, Check and Emulate;
 // an FPGA node's Check Syntax (run: its line) and RTL schematic; a microcontroller's View/Edit Bench. Portuguese; no
@@ -31,7 +31,7 @@ const branches = (page) => page.eval(() => {
 });
 const procs = (page) => page.eval(() => [...document.querySelectorAll('#procs .row .lbl')].map((l) => l.textContent.trim()).filter((t) => t !== 'Design Summary/Reports' && t !== 'Resumo do Projeto/Relatórios'));
 
-uiTest('#5414 a System project\'s nodes as the Design pane\'s branches, each with its files and processes; Portuguese', E, async (page) => {
+uiTest('#5414 a multi-device project\'s nodes as the Design pane\'s branches, each with its files and processes; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'Nodes', template: 'uart-fpga', files: { 'lab.sys.json': SYS, 'src/bench.circ.json': JSON.stringify(BENCH, null, 2), 'fw/hello.hex': HEX } });
   const pj = await env.server.api('GET', '/api/projects/Nodes');
   delete pj.fileTree;

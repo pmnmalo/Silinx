@@ -2,7 +2,7 @@
 
 [User's guide](README.md)
 
-A **System project** is a bench of boards cabled together, designed and simulated as one: an FPGA module of the
+A **multi-device project** is a bench of boards cabled together, designed and simulated as one: an FPGA module of the
 project on its board, a microcontroller running its firmware (an Arduino Uno or Nano, an Explorer 16/32 with its PIC24,
 a Raspberry Pi Pico or Pico W, an ESP32 DevKitC, ESP32-C3-DevKitM-1 or ESP32-S3-DevKitC-1), a Zynq board's processor and programmable logic, the parts on the
 breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO, SPI, I²C and MQTT. Its design is in
@@ -10,7 +10,7 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
 
 ![The uart-avr example's bench in its component view: an Arduino Uno and a Basys2 joined by a UART cable](../../images/system-bench.webp)
 
-## A System project
+## A multi-device project
 
 - **New Project ▸ Multi-device.** It has no board of its own: each FPGA board on its bench has its own module and pins, each
   microcontroller its firmware. Its Example **Empty** (an empty bench) or from one of its examples: **uart-avr** (an
@@ -170,7 +170,7 @@ deterministic. It shows:
   steps; **Run** goes on in real time. Its call stack holds what was called since Pause.
 
 The nodes' warnings (an AVR's byte lost, a framing error) are in the console. The AI assistant does the same with the
-MCP server's `edit_circuit` and `check_drawing` on the bench and `simulate` (a System project's bench; its waves written to
+MCP server's `edit_circuit` and `check_drawing` on the bench and `simulate` (a multi-device project's bench; its waves written to
 `build/<name>.vcd`).
 
 ## Try it a routine

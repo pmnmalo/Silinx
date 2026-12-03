@@ -1,9 +1,9 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// A Board project for a processor board alone (roadmap #5753, its phase 3 #5756): an Arduino (Uno, Nano), the Explorer
+// A single device project for a processor board alone (roadmap #5753, its phase 3 #5756): an Arduino (Uno, Nano), the Explorer
 // 16/32 (PIC24), a Raspberry Pi Pico (W), an ESP32 or a BBC micro:bit (#6646), its firmware built, emulated and programmed as a System's node is
 // (core/system-*.js), with nothing else in the project. Kept as a System of that one microcontroller node (its System
 // document, `<project>.sys.json`, the machinery's: Implement's Build and Program, Emulate Node, the MCP's simulate) with
-// its board named in silinx.json's `board`, which no other System project has (theirs is null): that makes it a Board
+// its board named in silinx.json's `board`, which no other multi-device project has (theirs is null): that makes it a Board
 // project (core/project-mode.js modeOf), its Design pane's top row the board (web/js/design-system.js), no System row.
 // It starts with a firmware that blinks the board's LED (the micro:bit's beats a heart on its display; the PIC24 none: no compiler for it here; its .hex is MPLAB X's).
 // Isomorphic module (browser + Node).
@@ -13,9 +13,9 @@ import { withProfile } from './project-profile.js';
 import { isSystemProject } from './project-kind.js';
 import { BOARD_SUFFIX } from './examples.js';
 
-/** The processor boards a Board project can have: the microcontrollers' (core/system-doc.js MCU_BOARDS). */
+/** The processor boards a single device project can have: the microcontrollers' (core/system-doc.js MCU_BOARDS). */
 export const PROCESSOR_BOARDS = MCU_BOARDS;
-/** The types of board a Board project chooses first (New Project's Board Type): the FPGA boards, then each processor's
+/** The types of board a single device project chooses first (New Project's Board Type): the FPGA boards, then each processor's
  *  (its `type`, else its `arch`, core/system-doc.js MCU_BOARDS' mcuType: the Pico 2's the Pico's, #6644), its label the
  *  family a student knows it by. */
 export const BOARD_TYPES = [{ id: 'fpga', label: 'FPGA' }, { id: 'avr', label: 'Arduino' }, { id: 'pic24', label: 'PIC24' }, { id: 'rp2040', label: 'Raspberry Pi Pico' }, { id: 'esp32', label: 'ESP32' }, { id: 'nrf52', label: 'micro:bit' }];
@@ -33,10 +33,10 @@ export const examplesFit = (from, to) => {
 };
 /** Whether `id` is a processor board's. */
 export const isProcessorBoard = id => !!mcuBoard(id);
-/** A Board project's System's processor node: its node on a processor board (its board's capability, not its kind's
+/** A single device project's System's processor node: its node on a processor board (its board's capability, not its kind's
  *  name, #6051, #6086), or undefined. */
 export const processorNodeOf = sys => sys?.nodes?.find(n => isProcessorBoard(n.board));
-/** The processor board of a Board project for one (its silinx.json), or null. */
+/** The processor board of a single device project for one (its silinx.json), or null. */
 export const processorBoardOf = pj => (isSystemProject(pj) && mcuBoard(pj?.board) ? pj.board : null);
 
 // its node's id: the board's short name
@@ -117,7 +117,7 @@ export function starterFiles(board, id, runtime = null) {
 }
 
 /**
- * A new project `pj` (its silinx.json, as a new empty project's) made a Board project for the processor board `board`:
+ * A new project `pj` (its silinx.json, as a new empty project's) made a single device project for the processor board `board`:
  * { project (its silinx.json), node (its node's id), writes ([{ path, text }]: its System document, then its starter
  * files), firmware (its path, or null) } or { error }. `runtime`: a Pico's Python firmware (micropython, its default, or
  * circuitpython).
@@ -135,9 +135,9 @@ export function processorProject(pj, board, { runtime = null } = {}) {
 }
 
 /** What a new processor board's project is, said (New Project's console line, the MCP's new_project's text). */
-export const processorProjectText = (name, board, firmware) => `Board project '${name}' made for the ${mcuBoard(board).name}: ${firmware ? `its firmware ${firmware}, which ${OWN_STARTERS[mcuBoard(board).arch]?.does ?? 'blinks its LED'}` : `no firmware yet: its row's Add Source makes its program in ${processorNodeId(board)}/ (its main.c, XC16's starter), and Implement's Build its .hex (the MCP's new_source and run_process firmware)`}.`;
+export const processorProjectText = (name, board, firmware) => `Single device project '${name}' made for the ${mcuBoard(board).name}: ${firmware ? `its firmware ${firmware}, which ${OWN_STARTERS[mcuBoard(board).arch]?.does ?? 'blinks its LED'}` : `no firmware yet: its row's Add Source makes its program in ${processorNodeId(board)}/ (its main.c, XC16's starter), and Implement's Build its .hex (the MCP's new_source and run_process firmware)`}.`;
 
 
 /** What a new project from a processor board's example is, said (New Project's console line, the MCP's
  *  new_project_from_example's text, #5874). */
-export const processorExampleText = (name, example, board, firmware) => `Board project '${name}' made from the example ${example} for the ${mcuBoard(board).name}: its firmware ${firmware}.`;
+export const processorExampleText = (name, example, board, firmware) => `Single device project '${name}' made from the example ${example} for the ${mcuBoard(board).name}: its firmware ${firmware}.`;

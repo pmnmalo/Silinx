@@ -1,4 +1,4 @@
-// The Simulate task of a System project (#5581's part 3, docs/SYSTEMS.md, Simulating everything together): its panel's
+// The Simulate task of a multi-device project (#5581's part 3, docs/SYSTEMS.md, Simulating everything together): its panel's
 // tree (web/js/processes.js draws it, as Emulate's): the System's row, its Simulation Properties (silinx.json's
 // system.simulate: the nodes Simulate Bench runs, its run's time, its stimulus file: core/system-alone.js,
 // core/system-stimulus.js) and Simulate Bench; a row per node, its simulation's runs only (as Emulate's, #5597): an FPGA
@@ -56,8 +56,8 @@ function nodeProcesses(file, n) {
     menu: e => import('./device-menu.js').then(m => m.deviceMenu(e, { node: n, extra: n.kind === 'fpga' ? m.taskItems('sim', { node: n }) : [] })) };
 }
 
-/** The Simulate panel's tree of the open System project, or null (no System read): the Design pane's rows (#6537,
- *  web/js/system-task-tree.js), a Board project's Simulation Properties… under its top (its board's Simulate Node runs
+/** The Simulate panel's tree of the open multi-device project, or null (no System read): the Design pane's rows (#6537,
+ *  web/js/system-task-tree.js), a single device project's Simulation Properties… under its top (its board's Simulate Node runs
  *  it with its bench). */
 export function systemSimulateProcesses() {
   const s = shownSystem();

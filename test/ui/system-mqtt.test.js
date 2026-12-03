@@ -1,4 +1,4 @@
-// UI (#5500): network links and an MQTT broker on a System project's bench. A System of two Pico Ws (each with its MQTT
+// UI (#5500): network links and an MQTT broker on a multi-device project's bench. A System of two Pico Ws (each with its MQTT
 // interface) and a broker, linked, written as a System document: migrated onto its bench, the broker an MQTT broker part
 // holding both links; Simulate Bench runs them (rp2040js on MicroPython, #5494), the broker's view (a terminal's: each
 // message) shows b's publication reaching a, a's console its callback's print; a line typed to the broker's view published

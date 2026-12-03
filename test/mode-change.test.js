@@ -34,7 +34,7 @@ function example(name) {
 const withParts = (texts, f) => ({ ...texts, [BENCH]: JSON.stringify({ ...JSON.parse(texts[BENCH]), parts: JSON.parse(texts[BENCH]).parts.map(f) }) });
 // (its bench holding the board `label` alone, no cable: a System that may go down to Board, #6590)
 const alone = (texts, label) => { const m = JSON.parse(texts[BENCH]); return { ...texts, [BENCH]: JSON.stringify({ ...m, parts: m.parts.filter(p => !['board', 'node'].includes(partDef(p.type)?.kind) || p.label === label), cables: [] }) }; };
-const REFUSED = "the project 'uart-avr' cannot go down to Board: it holds 2 boards (uno, fpga): a Board project holds one, 1 link (serial), which a Board project has not; take them off its bench first (nothing is changed)";
+const REFUSED = "the project 'uart-avr' cannot go down to Board: it holds 2 boards (uno, fpga): a single device project holds one, 1 link (serial), which a single device project has not; take them off its bench first (nothing is changed)";
 const CIRCUIT = { name: 'c', kind: 'design', board: null, constraints: null, device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, top: 'adder', files: [{ path: 'src/adder.sch.json', lang: 'schematic', role: 'design' }, { path: 'src/adder.vhd', lang: 'vhdl', role: 'design' }] };
 
 test('#5755 up or down: Circuit < Board < System', () => {
@@ -87,7 +87,7 @@ test('#6714 Board → System, a board with no bench part (a board of before: eve
   assert.deepEqual(readSystem(r.write.text).system.nodes.map(n => [n.id, n.kind, n.board, n.module]), [['fpga', 'fpga', 'old-board', 'top']]);
   assert.equal(r.done.at(-1), 'its System document blinky-fpga.sys.json written, no bench: its board old-board has no bench part yet');
   // (a System document there already: refused, said, #6730)
-  assert.equal(modeChange({ ...pj, board: 'old-board' }, 'system', { files: [...files, 'blinky-fpga.sys.json'] }).error, 'the project \'blinky-fpga\' holds a System document, blinky-fpga.sys.json: a System project\'s System is its bench, made going up; remove blinky-fpga.sys.json from the project\'s folder first');
+  assert.equal(modeChange({ ...pj, board: 'old-board' }, 'system', { files: [...files, 'blinky-fpga.sys.json'] }).error, 'the project \'blinky-fpga\' holds a System document, blinky-fpga.sys.json: a multi-device project\'s System is its bench, made going up; remove blinky-fpga.sys.json from the project\'s folder first');
   // (no board yet)
   assert.equal(modeChange({ ...pj, board: null }, 'system', { files }).done.at(-1), 'its System document blinky-fpga.sys.json written, no bench: it has no board yet');
 });
@@ -123,7 +123,7 @@ test('#6730 Circuit → System: Board then System in one step, its board asked f
   const two = modeChange(board, 'system', { files: [...files, board.constraints] });
   assert.deepEqual([two.write.text, two.moves, two.project], [r.write.text, r.moves, r.project]);
   // (a System document already in the project, not its own: refused, said)
-  assert.equal(modeChange(board, 'system', { files: [...files, 'old.sys.json'] }).error, 'the project \'c\' holds a System document, old.sys.json: a System project\'s System is its bench, made going up; remove old.sys.json from the project\'s folder first');
+  assert.equal(modeChange(board, 'system', { files: [...files, 'old.sys.json'] }).error, 'the project \'c\' holds a System document, old.sys.json: a multi-device project\'s System is its bench, made going up; remove old.sys.json from the project\'s folder first');
   // (a board given going down or to Circuit: refused)
   assert.equal(modeChange(board, 'circuit', { files, board: 'nexys2' }).error, 'a board or a device is given going up from Circuit only');
 });
@@ -181,7 +181,7 @@ test('#5755 #6590 System → Circuit: refused while it holds a board (a Circuit 
 
 test('#5755 refused: the same mode, no such mode, a board not going up from Circuit, a node kept with no System, Systems off', () => {
   const { pj, files } = example('blinky-fpga');
-  assert.deepEqual(modeChange(pj, 'board', { files }), { error: 'the project \'blinky-fpga\' is a Board project already' });
+  assert.deepEqual(modeChange(pj, 'board', { files }), { error: 'the project \'blinky-fpga\' is a single device project already' });
   assert.deepEqual(modeChange(pj, 'fpga', { files }), { error: 'no mode \'fpga\' (the modes: circuit, board, system)' });
   assert.deepEqual(modeChange(pj, 'system', { files, board: 'nexys2' }), { error: 'a board or a device is given going up from Circuit only' });
   assert.deepEqual(modeChange(pj, 'circuit', { files, keep: 'fpga' }), { error: 'keep: the node a System keeps going down; this project has no System' });
@@ -210,13 +210,13 @@ test('#6265 regression: a Zynq board\'s PS program follows Change Mode: System �
   assert.equal(up.write.path, BENCH);   // (its bench, #6714: its Zybo's part with its PS program)
   const node = readSystem(up.write.text, { path: BENCH }).system.nodes[0];
   assert.deepEqual([node.ps, node.psClocks, up.project.ps, up.project.psClocks], ['fpga/ps/main.c', { cpu: 500e6 }, undefined, undefined]);
-  // (and down again: the same Board project's PS)
+  // (and down again: the same single device project's PS)
   const again = modeChange(up.project, 'board', { files: afterMoves(board, up.moves, [up.write.path]), texts: { [up.write.path]: up.write.text } });
   assert.deepEqual([again.error, again.moves, again.project.ps, again.project.psClocks], [undefined, [{ from: 'fpga/ps', to: 'ps' }], 'ps/main.c', { cpu: 500e6 }]);
   // (a root ps/ with other files: not moved over it, said)
   const taken = modeChange(pj, 'board', { files: [...files, 'ps/notes.txt'], texts: alone(texts, 'zybo') });
   assert.deepEqual([taken.moves, taken.project.ps], [[], undefined]);
-  assert.ok(taken.lost.includes('its PS program zybo/ps/main.c: a Board project\'s is in ps/, which holds other files (zybo/ps/ stays on the disk)'), taken.lost.join(' | '));
+  assert.ok(taken.lost.includes('its PS program zybo/ps/main.c: a single device project\'s is in ps/, which holds other files (zybo/ps/ stays on the disk)'), taken.lost.join(' | '));
   // (Board → Circuit: the PS program said lost, none left)
   const circuit = modeChange(down.project, 'circuit', { files: board });
   assert.deepEqual([circuit.error, circuit.project.ps, circuit.project.psClocks], [undefined, undefined, undefined]);

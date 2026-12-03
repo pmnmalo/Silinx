@@ -1,4 +1,4 @@
-// The open document of a System project's System file (#6678, the System editor removed): its bench's, in the Circuit
+// The open document of a multi-device project's System file (#6678, the System editor removed): its bench's, in the Circuit
 // editor (bench/bench.circ.json), or an old System document's (.sys.json, not migrated onto a bench), a text file.
 // Written by a command (a node's constraints, its top module, its firmware built), it is opened again on what was written.
 import { findDoc, closeDoc, activateDoc, openFile } from './app.js';

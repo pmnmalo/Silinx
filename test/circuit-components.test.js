@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// The circuit editor's component view (web/js/circuit-components.js, #6590): a System project's bench as its components.
+// The circuit editor's component view (web/js/circuit-components.js, #6590): a multi-device project's bench as its components.
 // Its boards and instruments each a block where its part is (its label, its board or kind, its key setting, its
 // interfaces as ports), its cables links between two ports (their labels), its MQTT links dashed to their broker, the
 // other parts counted, not drawn; a block and a cable's link selectable as in the parts view (data-kind, data-id). Drawn

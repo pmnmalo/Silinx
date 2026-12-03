@@ -1,4 +1,4 @@
-// Simulate Bench on the MCP server (#4701, #2674, docs/SYSTEMS.md): `simulate` of a System project, or of a System
+// Simulate Bench on the MCP server (#4701, #2674, docs/SYSTEMS.md): `simulate` of a multi-device project, or of a System
 // document (server/mcp-hdl.js; `<file>#a,b` its nodes a and b alone, #5581: core/system-alone.js), runs the System as Simulate Bench does (core/system-run.js): each FPGA node's module elaborated and compiled (Yosys, the compiled engine), each
 // microcontroller's firmware read, the terminals' text typed at the start, run for a time; each wire's decoded bytes, the
 // terminals' text, the warnings, and the System's waves written as a VCD (build/<name>.vcd).
@@ -104,7 +104,7 @@ export async function systemRun(name, top, { ms, controls = null, debug = false 
   // with none, Simulate Bench's: the Simulation Properties' nodes, time and stimulus file)
   const [file, only] = String(top).split('#');
   if (!isSystemSource(file)) throw toolError(`'${file}' is not a System's bench (bench/bench.circ.json) nor a System document of before (.sys.json)`);
-  const at = await systemFileArg(name, file);   // (a System project of before migrated onto its bench first: its bench's, #6477)
+  const at = await systemFileArg(name, file);   // (a multi-device project of before migrated onto its bench first: its bench's, #6477)
   const r = readSystem(await projectText(name, at, `no System '${file}' in the project '${name}'`), { path: at, project: name });
   if (r.error) throw toolError(`${at}: ${r.error}`);
   const pj = await P.readProject(name), set = controls ? null : simulateSettingsOf(pj, r.system);

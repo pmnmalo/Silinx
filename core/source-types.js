@@ -105,7 +105,7 @@ export function importRefusal(kind, name, device = null) {
 export const noSourcesText = kind => `${what(kind)[0].toUpperCase()}${what(kind).slice(1)} takes no source.`;
 
 /** The device a new or imported source of a System `sys` goes to (#5873): the node `id` when it has sources of its own,
- *  else its first FPGA or design node, else its first node that has (a processor board's Board project's one): its place
+ *  else its first FPGA or design node, else its first node that has (a processor board's single device project's one): its place
  *  (core/system-layout.js sourcePlace: { node, location, lang }), its kind of device and its device (deviceOf's: an FPGA
  *  node's, #6096); null when no node has sources. */
 export function devicePlace(sys, { id = null, dir = 'src', preferred = null } = {}) {

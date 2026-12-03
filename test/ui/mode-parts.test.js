@@ -37,7 +37,7 @@ uiTest('#6590 #6906 the Parts panel: a circuit not the bench no boards, shields 
   await page.waitFor(() => window.Silinx.active?.path === 'bench/bench.circ.json' && document.querySelector('.doc:not([hidden]) .circuit-editor .circ-lib-part'), [], { what: 'its bench' });
   const cb = await groups(page);
   for (const g of ['Boards', 'Instruments']) assert.ok(cb.includes(g), `${g}: ${cb.join(', ')}`);
-  // (a Board project's bench holding its board: a second one offered, a multi-device project's, #6906)
+  // (a single device project's bench holding its board: a second one offered, a multi-device project's, #6906)
   await makeProject(env, { name: 'ModeB', template: 'blinky-fpga', files: { 'src/c.circ.json': C } });
   await openCircuit(page, 'ModeB', 'src/c.circ.json');
   const b = await groups(page);

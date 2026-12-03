@@ -1,6 +1,6 @@
 // A Zynq board's PS program compiled from the interface (#4687, part 2): Compile PS Program, a process of a System's Zynq
-// node's row, of its PS row and of a Board project's on a Zynq board (its PS row, its ps/ files), the local server's job
-// (server/zynq-ps-compile.js, arm-none-eabi-gcc: POST /projects/:p/ps with { node }, none in a Board project), its errors
+// node's row, of its PS row and of a single device project's on a Zynq board (its PS row, its ps/ files), the local server's job
+// (server/zynq-ps-compile.js, arm-none-eabi-gcc: POST /projects/:p/ps with { node }, none in a single device project), its errors
 // and warnings in the console as a run of its own, by file and line; its ELF in the build folder, which #4687's next part
 // loads over JTAG: Run PS Program, the local server's OpenOCD (server/zynq-ps-run.js, POST /projects/:p/ps-run), loaded
 // and started on CPU 0. The browser edition compiles it with clang and lld in WebAssembly (#5904, web/js/api-local-ps.js);
@@ -22,7 +22,7 @@ const RUNS = {
 const cls = line => (/^ERROR/.test(line) ? 'err' : /^WARNING/.test(line) ? 'warn' : '');
 
 /** The PS program a selection of the Design pane compiles: { node } (a System's Zynq node's id, or null: a Board
- *  project's), or null: its PS row, a Zynq node's row, a Board project's ps/ file on a Zynq board. */
+ *  project's), or null: its PS row, a Zynq node's row, a single device project's ps/ file on a Zynq board. */
 function psTarget(sel) {
   if (sel?.type === 'ps') return { node: sel.node ?? null };
   if (sel?.type === 'node' && sel.kind === 'fpga' && psOfBoard(sel.board, sel.variant)) return { node: sel.node };
@@ -37,7 +37,7 @@ export const psProcesses = sel => {
     { id: 'ps-run', label: RUNS.run.name, ico: 'board', run: () => runPs(t.node, 'run') }] : [];
 };
 
-/** The PS program of the node `node` (a System's Zynq node's id; null: a Board project's) compiled ('compile') or
+/** The PS program of the node `node` (a System's Zynq node's id; null: a single device project's) compiled ('compile') or
  *  loaded and started ('run'); whether it ended well. One run at a time, as an implementation. */
 async function runPs(node = null, kind = 'compile') {
   const { name: NAME, call, browser } = RUNS[kind];

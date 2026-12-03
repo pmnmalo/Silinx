@@ -1,4 +1,4 @@
-// UI (#6328, the assembly model's phase 3; core/circuit-cables.js, web/js/circuit-cables-ui.js): a System project's bench
+// UI (#6328, the assembly model's phase 3; core/circuit-cables.js, web/js/circuit-cables-ui.js): a multi-device project's bench
 // and its communication cables, uart-fpga-esp32 on a bench (its UART a cable, its stored link removed). The Circuit
 // editor: the cable drawn between the ESP32 and the Basys2, two wires, its label (`c1 · UART · 9600 8N1`); selected, its
 // Properties (what it carries, its ends); deleted (Del); made again with the Cable tool (a board's interface in a menu,

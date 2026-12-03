@@ -1,5 +1,5 @@
 // The Raspberry Pi Pico's examples (#5874, core/examples.js PROCESSOR_EXAMPLES.rp2040): the FPGA examples' designs in
-// MicroPython on a shield (#5898: LD0..LD7, BTN0..BTN3, SW0..SW3, a 16x2 LCD), each a Board project of the Pico (a
+// MicroPython on a shield (#5898: LD0..LD7, BTN0..BTN3, SW0..SW3, a 16x2 LCD), each a single device project of the Pico (a
 // System of its node and its shield's circuit node); made with the MCP server, checked (no warning) and run as the Board
 // Emulator runs it (simulate with controls: the shield's buttons and switches, set once MicroPython has started), its
 // LEDs, its LCD and its warnings asserted; uart-pico's echo on the Pico's console, by its stimulus file.
@@ -14,7 +14,7 @@ import { readSystem } from '../core/system-doc.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { ok, lines, EX, PICO, sysName, made, emulate, press } from './processor-examples-pico-lib.mjs';
 
-test('#5874 the Pico\'s examples: Board projects of the Pico with its shield (the System\'s two nodes), main.py; the shield\'s parts and the pins they are on; checked, no warning', async () => {
+test('#5874 the Pico\'s examples: single device projects of the Pico with its shield (the System\'s two nodes), main.py; the shield\'s parts and the pins they are on; checked, no warning', async () => {
   assert.deepEqual(PICO, ['blinky-pico', 'traffic-pico', 'stopwatch-pico', 'clock-pico', 'lock-pico', 'uart-pico']);
   for (const n of PICO) {
     const pj = JSON.parse(fs.readFileSync(path.join(EX(n), 'silinx.json'), 'utf8'));

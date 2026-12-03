@@ -1,4 +1,4 @@
-// UI (#5581): a System project's Emulate. The Silinx interface's Emulate task shows the System's tree (its row:
+// UI (#5581): a multi-device project's Emulate. The Silinx interface's Emulate task shows the System's tree (its row:
 // Emulation Properties… and Emulate Bench; a row per node, its emulation's options and runs only (#5597: no source
 // file, no Build; the Emulate rows' icon not an Arduino's board): the Uno's Emulate Node, the
 // FPGA's Emulate Node), Emulate Bench above it (I/O Pin Planning off: a node's), where it said "No top module is set";

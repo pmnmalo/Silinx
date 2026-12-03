@@ -1,4 +1,4 @@
-// UI (#5494): a System's RP2040 node. On a System project's bench (the Circuit editor, #6590): a Raspberry Pi Pico placed
+// UI (#5494): a System's RP2040 node. On a multi-device project's bench (the Circuit editor, #6590): a Raspberry Pi Pico placed
 // from the Parts panel's Boards (a node of the System, pico, in MicroPython, its UART0 and UART1; no SPI or I²C yet) and a
 // Terminal; its Properties (its program a .py of its folder), cabled to the terminal by the Cable tool, saved as the format
 // has it; Simulate Bench runs its .py on MicroPython's firmware (rp2040js): the program's bytes in the terminal, its REPL's
@@ -34,7 +34,7 @@ async function untilSavedIn(project, ok, what, timeout = 15000) {
     await new Promise((r) => setTimeout(r, 100));
   }
 }
-// a System project of the uart-fpga example's files and these (a System document migrated onto its bench when it opens)
+// a multi-device project of the uart-fpga example's files and these (a System document migrated onto its bench when it opens)
 async function systemProject(name, files) {
   await makeProject(env, { name, template: 'uart-fpga', files });
   const pj = await env.server.api('GET', `/api/projects/${name}`);

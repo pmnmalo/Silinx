@@ -1,4 +1,4 @@
-// The Emulate task of a System project (#5581, docs/SYSTEMS.md, Emulation): its panel's tree (web/js/processes.js draws
+// The Emulate task of a multi-device project (#5581, docs/SYSTEMS.md, Emulation): its panel's tree (web/js/processes.js draws
 // it, as an FPGA project's I/O Pin Planning and Emulate): the System's row, its Emulation Properties (the nodes
 // that run: silinx.json's system.emulate.nodes, core/system-alone.js) and Emulate Bench (the ticked nodes); then a row
 // per node, its emulation's options and runs only (#5597: no source file, no compiling, the Design's and Implement's):
@@ -41,8 +41,8 @@ function nodeProcesses(file, n) {
     menu: e => deviceMenu(e, { node: n, task: 'emu' }), tags: pinsTags({ node: n, task: 'emu' }) };
 }
 
-/** The Emulate panel's tree of the open System project, or null (no System read): the Design pane's rows (#6537,
- *  web/js/system-task-tree.js); a Board project's none of the System's (its board's Emulate Node runs it with its bench). */
+/** The Emulate panel's tree of the open multi-device project, or null (no System read): the Design pane's rows (#6537,
+ *  web/js/system-task-tree.js); a single device project's none of the System's (its board's Emulate Node runs it with its bench). */
 export function systemEmulateProcesses() {
   const s = shownSystem();
   if (!s?.system) return null;

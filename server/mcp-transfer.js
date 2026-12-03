@@ -81,7 +81,7 @@ export async function folderEntries(dir, skip = () => false) {
   return out;
 }
 
-// why a project (`pj`) has no PS's ps/ to copy into (#6100): a Board project not on a Zynq board, a System's node `at` on a
+// why a project (`pj`) has no PS's ps/ to copy into (#6100): a single device project not on a Zynq board, a System's node `at` on a
 // board with no PS; else null
 async function psRefusal(name, pj, at, Z) {
   if (!at) return Z.boardPsRefusal(pj);

@@ -66,7 +66,7 @@ export const SOURCE_TOOLS = [
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
     async run({ project: name, simulation = false }) {
       const pj = await readProject(name);
-      // (a System project: its top its System, each FPGA node's top module always there, #5583)
+      // (a multi-device project: its top its System, each FPGA node's top module always there, #5583)
       if (!simulation && isSystemProject(pj)) throw toolError(NODE_UNSET_REFUSAL);
       const key = simulation ? 'simTop' : 'top';
       const old = pj[key];

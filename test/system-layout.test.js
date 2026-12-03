@@ -1,4 +1,4 @@
-// A System project's layout (core/system-layout.js, #5488): each node a folder named by its id, its files' paths in it,
+// A multi-device project's layout (core/system-layout.js, #5488): each node a folder named by its id, its files' paths in it,
 // the traversal attempts refused (through a node's id and through a file's name); each node's base language, its
 // kind's languages and what mixes in a node.
 import { test } from 'node:test';

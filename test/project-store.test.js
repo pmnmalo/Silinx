@@ -91,7 +91,7 @@ test('folder: a new empty project is the server\'s (silinx.json text, src/ sim/ 
   assert.deepEqual([listed], [{ name: 'Empty', device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, top: '', board: 'basys2', modified: listed.modified }]);
 });
 
-test('#6111 a new System (Embedded / SoC, a processor board\'s Board project\'s first step) project: the server\'s, no src/ sim/ constraints/', async () => {
+test('#6111 a new System (Embedded / SoC, a processor board\'s single device project\'s first step) project: the server\'s, no src/ sim/ constraints/', async () => {
   const { newProjectDirs } = await import('../core/project-defaults.js');
   assert.deepEqual([newProjectDirs('system'), newProjectDirs('embedded'), newProjectDirs('design'), newProjectDirs(), newProjectDirs('fpga')], [[], [], ['src', 'sim'], ['src', 'sim', 'constraints'], ['src', 'sim', 'constraints']]);
   for (const kind of ['system', 'embedded']) {
@@ -103,7 +103,7 @@ test('#6111 a new System (Embedded / SoC, a processor board\'s Board project\'s 
     assert.deepEqual(under(await dump(root), name), sorted(server));
     assert.deepEqual(Object.keys(server).sort(), ['bench/', 'bench/bench.circ.json', 'silinx.json'], kind);   // (its bench, #6328; its bench alone, its System, #6477)
   }
-  // (a processor board's Board project's first step: no bench, its own System written next, #6328)
+  // (a processor board's single device project's first step: no bench, its own System written next, #6328)
   const { root, ops } = folder();
   await ops.create({ name: 'NoBench', kind: 'embedded', bench: false });
   await P.createProject({ name: 'NoBench', kind: 'embedded', bench: false });
@@ -925,7 +925,7 @@ test('#4725 the browser\'s snapshots: one budget for every project (UTF-16 units
   assert.deepEqual([...ls.m.keys()].sort(), ['silinx.snapshots:browser::B', 'silinx.snapshots:folder:work:C']);
 });
 
-test('#5883 normalizeProjectJson: a processor board\'s Board project keeps its board (an import, a copy, a clone); a System project\'s none', async () => {
+test('#5883 normalizeProjectJson: a processor board\'s single device project keeps its board (an import, a copy, a clone); a multi-device project\'s none', async () => {
   const { normalizeProjectJson } = await import('../web/js/project-store.js');
   for (const board of ['arduino-uno', 'explorer-1632', 'pico', 'esp32-devkitc']) assert.equal(normalizeProjectJson({ name: 'p', profile: 'embedded', top: '', board }, 'p').json.board, board);
   assert.equal(normalizeProjectJson({ name: 's', profile: 'system', top: '', board: 'basys2' }, 's').json.board, null);

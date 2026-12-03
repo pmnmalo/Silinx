@@ -1,6 +1,6 @@
 // The ESP32-S3-DevKitC-1's and the ESP32-C3-DevKitM-1's examples (#6645, core/examples.js PROCESSOR_EXAMPLES.esp32,
 // scripts/esp32-examples.mjs): the DevKitC's six on their shields, the S3's its 22 GPIOs, the C3's its LEDs and LCD on
-// two 74HC595s; the files what the script makes; each a Board project of its board (its node and its bench), checked
+// two 74HC595s; the files what the script makes; each a single device project of its board (its node and its bench), checked
 // (no warning) and run as the Board Emulator runs it, its LEDs and LCD as the DevKitC's (test/processor-examples-esp32
 // .test.js's same controls and times); New Project's and the MCP's: each board its own examples, another's refused.
 import { test, before, after } from 'node:test';
@@ -55,7 +55,7 @@ test('#6645 the examples\' files are scripts/esp32-examples.mjs\'s', () => {
   for (const [f, text] of Object.entries(files)) assert.equal(fs.readFileSync(path.join(ROOT, f), 'utf8'), text, f);
 });
 
-test('#6645 each a Board project of its board: its node, its bench\'s parts; checked, no warning', async () => {
+test('#6645 each a single device project of its board: its node, its bench\'s parts; checked, no warning', async () => {
   for (const [k, board] of Object.entries(BOARDS)) {
     for (const n of NAMES.map(x => `${x}-${k}`)) {
       const pj = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', n, 'silinx.json'), 'utf8'));
@@ -118,5 +118,5 @@ test('#6645 new_project_from_example: the DevKitC\'s on the C3\'s refused, its o
   const r = await call('new_project_from_example', { name: 'x1', example: 'blinky-esp32', board: 'esp32-c3-devkitm' });
   assert.deepEqual([r.isError, r.text], [true, 'new_project_from_example: board: blinky-esp32 is wired to the ESP32 DevKitC\'s pins, not the ESP32-C3-DevKitM-1\'s: its own is blinky-esp32c3']);
   const s = await ok('new_project_from_example', { name: 'x2', example: 'lock-esp32s3' });
-  assert.equal(lines(s.text)[0], 'Board project \'x2\' made from the example lock-esp32s3 for the ESP32-S3-DevKitC-1: its firmware esp32s3/main.py. New Project opens it on bench/bench.circ.json.');
+  assert.equal(lines(s.text)[0], 'Single device project \'x2\' made from the example lock-esp32s3 for the ESP32-S3-DevKitC-1: its firmware esp32s3/main.py. New Project opens it on bench/bench.circ.json.');
 });

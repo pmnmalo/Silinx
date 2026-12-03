@@ -22,7 +22,7 @@ async function call(name, args = {}) {
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 
 const BENCH = 'bench/bench.circ.json';
-// a System project, its bench holding a Zybo Z7 (F1, node zybo) and a Basys2 (F2, node b2), both of the module uart
+// a multi-device project, its bench holding a Zybo Z7 (F1, node zybo) and a Basys2 (F2, node b2), both of the module uart
 const zynqBench = async (name) => {
   await ok('new_project', { name, profile: 'system' });
   await ok('edit_circuit', { project: name, path: BENCH, operations: [{ op: 'add', type: 'fpga-zybo-z7', at: [0, 0], label: 'zybo' }, { op: 'add', type: 'fpga-basys2', at: [0, 80], label: 'b2' },
@@ -63,7 +63,7 @@ test('#4686 edit_circuit: a PS program refused on a board with no PS and out of 
   assert.equal(fs.readFileSync(path.join(tmp, 'ws', 'r', BENCH), 'utf8'), before);
 });
 
-test('#4686 new_source ps: a Board project on a Zynq board, its PS program in ps/ (the first one its silinx.json\'s `ps`), refused on another board', async () => {
+test('#4686 new_source ps: a single device project on a Zynq board, its PS program in ps/ (the first one its silinx.json\'s `ps`), refused on another board', async () => {
   await ok('new_project', { name: 'zb', board: 'zybo-z7' });
   assert.equal((await ok('new_source', { project: 'zb', type: 'ps', name: 'main' })).text, 'Created PS Program (Zynq) \'ps/main.c\'.');
   assert.equal((await ok('new_source', { project: 'zb', type: 'ps', name: 'blink' })).text, 'Created PS Program (Zynq) \'ps/blink.c\'.');
@@ -87,7 +87,7 @@ test('#5896 edit_circuit: a Zynq node\'s PS clocks (psClocks, Hz), check_drawing
   assert.deepEqual(bench.parts.find((p) => p.id === 'F1').psClocks, { cpu: 444444444, fclk0: 100e6 });
 });
 
-test('#6100 import_source with ps: a Zynq PS program\'s C, header, assembly and linker script into ps/ (the Board project\'s first .c its program), as Compile PS Program builds them; refused on a board with no PS, another file refused', async () => {
+test('#6100 import_source with ps: a Zynq PS program\'s C, header, assembly and linker script into ps/ (the single device project\'s first .c its program), as Compile PS Program builds them; refused on a board with no PS, another file refused', async () => {
   const path = await import('node:path');
   const ex = path.join(tmp, 'exchange');
   fs.mkdirSync(ex, { recursive: true });

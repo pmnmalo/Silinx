@@ -40,6 +40,8 @@ export const profileMode = id => MODES.find(m => m.profiles.includes(id))?.id ??
 export const modeOf = pj => (profileMode(profileOf(pj)) === 'system' && mcuBoard(pj?.board) ? 'board' : profileMode(profileOf(pj)));
 /** Whether the mode `id` is offered in this build (System: not in a release, #5202). */
 export const modeOn = id => !!modeById(id) && (id !== 'system' || systemsOn());
+/** What a project of each mode is called (#6906's phase 5, #7094: its start's term). */
+export const PROJECT_TERM = Object.freeze({ circuit: 'Circuit project', board: 'single device project', system: 'multi-device project' });
 
 /** The profile a new project of the mode `mode` gets, `profile` given or not (the MCP's new_project: a finer one of the
  *  mode's), or { error }: no such mode, not in this build, or a profile not of the mode. */

@@ -1,6 +1,6 @@
 // UI (#5202): Systems off in a release (core/build-channel.js), the local server's channel 'release'
 // (SILINX_CHANNEL): New Project's System card disabled, the reason said under it (in Portuguese too), the FPGA kind's
-// Start from with no System example; a System project made in a development build: no System row in the Design
+// Start from with no System example; a multi-device project made in a development build: no System row in the Design
 // pane, its bench simulated (Simulate Bench), emulated (Emulate Bench) or checked (Check Bench) says why in the console
 // (no simulation, no emulator); the Circuit editor's Parts panel without its Boards (#5215); About without the Systems
 // (#6329). (In the development build:
@@ -27,7 +27,7 @@ uiTest('#5202 a release: New Project\'s System card disabled with its reason, no
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .kind-card')].map(c => [c.dataset.kind, c.querySelector('input').disabled])), [['design', false], ['fpga', false], ['system', true]]);   // (the three modes, #5754: Embedded / SoC a System's profile)
   await page.dialogButton('Next >');
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .wiz-main select'), [], { what: 'Start from' });
-  assert.deepEqual(await page.eval(() => [...document.querySelector('.dlg-overlay .wiz-main select').options].map(o => o.value)), ['empty', ...EXAMPLE_ORDER, ...CIRCUIT_ORDER]);   // (the Circuit versions, hidden for a Board project, #5779)
+  assert.deepEqual(await page.eval(() => [...document.querySelector('.dlg-overlay .wiz-main select').options].map(o => o.value)), ['empty', ...EXAMPLE_ORDER, ...CIRCUIT_ORDER]);   // (the Circuit versions, hidden for a single device project, #5779)
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
@@ -50,7 +50,7 @@ uiTest('#5215 a release: the Circuit editor\'s Parts panel has no Boards (the Sy
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });
 
-uiTest('#5202 a release: a System project\'s System not shown, its bench simulated, emulated or checked refused in the console', E, async (page) => {
+uiTest('#5202 a release: a multi-device project\'s System not shown, its bench simulated, emulated or checked refused in the console', E, async (page) => {
   const sys = JSON.stringify({ format: 'silinx-system', version: 2, name: 'cd', nodes: [], links: [] }, null, 2);
   await makeProject(env, { name: 'CdRel', template: 'uart-fpga', files: { 'cd.sys.json': sys } });
   const pj = await env.server.api('GET', '/api/projects/CdRel');

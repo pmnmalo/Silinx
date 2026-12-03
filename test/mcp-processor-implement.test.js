@@ -1,6 +1,6 @@
 // The MCP's Implement of a processor node (#6542, #6541's phase 1): run_process firmware is Implement's Build (the same
 // server/avr-compile.js job as the interface's Build), get_report memory its View Memory Report (the report the build
-// wrote, build/nodes/<id>/memory.txt; a Board project's board's by default): an Arduino's starter assembled, a Pico's
+// wrote, build/nodes/<id>/memory.txt; a single device project's board's by default): an Arduino's starter assembled, a Pico's
 // MicroPython program checked and measured (a syntax error by file and line), the report before any Build, refusals.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -25,7 +25,7 @@ const ok = async (name, args) => { const r = await call(name, args); assert.equa
 const lines = t => t.split('\n').filter(l => !/^\[End of untrusted/.test(l));
 // (the starter's .hex, its .asm assembled: its flash's bytes, 30)
 assert.equal(readFirmware('b.hex', AVR_BLINK_HEX).size, 30);
-// a Board project of the board `board`, trusted by its user (a compiler runs on a trusted project's text only, #2830)
+// a single device project of the board `board`, trusted by its user (a compiler runs on a trusted project's text only, #2830)
 const board = async (name, b) => { await ok('new_project', { name, board: b }); await P.trustProject(name); };
 
 test('#6542 an Arduino\'s Build (run_process firmware) and its memory report (get_report memory), as the interface\'s', async () => {

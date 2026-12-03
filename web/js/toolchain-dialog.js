@@ -39,7 +39,7 @@ function statusOf(id, tc, pj) {
 function projectPart(tc) {
   const pj = S.project;
   if (!pj) return { rows: [h('div', { class: 'hint' }, 'Open a project to choose its toolchain and programmer.')] };
-  if (!pj.device?.part || designOnly() || isSystemProject(pj)) return { rows: [h('div', { class: 'hint' }, 'This project has no FPGA of its own (a Circuit or System project): no toolchain to choose.')] };
+  if (!pj.device?.part || designOnly() || isSystemProject(pj)) return { rows: [h('div', { class: 'hint' }, 'This project has no FPGA of its own (a Circuit or multi-device project): no toolchain to choose.')] };
   // (Design Properties' Toolchain list, its labels and its locks: web/js/device-picker.js)
   const t = toolchainOptions(pj.device);
   const tool = select(t.options, projectToolchain(pj, { standalone: api.standalone }));

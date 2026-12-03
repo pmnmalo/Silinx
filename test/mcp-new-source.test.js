@@ -246,7 +246,7 @@ test('new_source: a package, a .mem, a C and a C++ function; no constraints file
     await fails({ type, name: 'fw' }, `${label}: not a source of an FPGA`);
   }
   assert.deepEqual(fs.readdirSync(path.join(P.projectDir('p'), 'src')).filter((f) => f.startsWith('fw')), []);
-  await fails({ type: 'module', name: 'm9', node: 'fpga' }, 'node: a System project\'s node');
+  await fails({ type: 'module', name: 'm9', node: 'fpga' }, 'node: a multi-device project\'s node');
 });
 
 test('new_source: a name typed with its drawing\'s extension, .circ.json as .sch.json, is the file\'s name (#4120)', async () => {

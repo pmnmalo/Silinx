@@ -1,4 +1,4 @@
-// A new System project's System document (#4702) is written inside the project's folder, through safeJoin as every
+// A new multi-device project's System document (#4702) is written inside the project's folder, through safeJoin as every
 // project path (#5344): its name is the project's, which projectDir's rule checks first; a name that would carry a path
 // is refused before anything is written.
 import { test, before, after } from 'node:test';
@@ -15,7 +15,7 @@ const P = await import('../server/projects.js');
 
 const listing = () => fs.readdirSync(tmp, { recursive: true }).sort();
 
-test('#5344 #6477 a System project: in its own folder, its bench (its System, no System document)', async () => {
+test('#5344 #6477 a multi-device project: in its own folder, its bench (its System, no System document)', async () => {
   await P.createProject({ name: 'cd1', kind: 'system' });
   const dir = P.projectDir('cd1');
   assert.deepEqual([fs.existsSync(path.join(dir, 'bench', 'bench.circ.json')), fs.existsSync(path.join(dir, 'cd1.sys.json'))], [true, false]);
@@ -23,7 +23,7 @@ test('#5344 #6477 a System project: in its own folder, its bench (its System, no
   assert.deepEqual([pj.kind, pj.profile], [undefined, 'system']);   // (its profile, #5440)
 });
 
-test('#5344 a System project whose name carries a path: refused, nothing written', async () => {
+test('#5344 a multi-device project whose name carries a path: refused, nothing written', async () => {
   const before = listing();
   for (const name of ['../out', 'a/b', 'a\\b', '..', '/tmp/x', 'x/../../y']) {
     await assert.rejects(P.createProject({ name, kind: 'system' }),
@@ -32,7 +32,7 @@ test('#5344 a System project whose name carries a path: refused, nothing written
   assert.deepEqual(listing(), before);
 });
 
-test('#5440 a System project\'s profile written and read; the old kind id codesign no longer a System project (Pedro: no compatibility)', async () => {
+test('#5440 a multi-device project\'s profile written and read; the old kind id codesign no longer a multi-device project (Pedro: no compatibility)', async () => {
   await P.createProject({ name: 'old1', kind: 'embedded' });
   const file = path.join(P.projectDir('old1'), 'silinx.json');
   assert.deepEqual([JSON.parse(fs.readFileSync(file, 'utf8')).profile, (await P.readProject('old1')).profile], ['embedded', 'embedded']);

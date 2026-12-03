@@ -1,6 +1,6 @@
 // Any project's System (#5416's phase 3, core/project-system.js), read only, on the repository's whole corpus: every
 // project with a silinx.json (the examples, the test designs, the exercises, the test fixtures), the ISE projects (.xise)
-// imported, the old kind id. Each one's System derived: a System project's its System document as it reads, any other's
+// imported, the old kind id. Each one's System derived: a multi-device project's its System document as it reads, any other's
 // implicit (one node, its board, variant, device, top module and constraints as silinx.json says them, no link); its check
 // the expected one; nothing written (every file's bytes the same before and after).
 import { test } from 'node:test';
@@ -104,7 +104,7 @@ test('#5416 phase 3: every project of the corpus its System; one node as silinx.
         assert.match(r.system, /^(bench\/bench|shield\/shield)\.circ\.json$/, rel);
         assert.deepEqual(r.model.nodes.map(n => [n.kind, n.board ?? n.circuit]), [['mcu', pj.board], ['circuit', r.system]], rel);
       }
-      // (a System project: its System document as it reads; its check's warnings the 5 V outputs on 3.3 V inputs, no error)
+      // (a multi-device project: its System document as it reads; its check's warnings the 5 V outputs on 3.3 V inputs, no error)
       assert.deepEqual(r.model, readSystem(texts[r.system], { path: r.system, project: pj }).system, rel);
       // (its FPGA nodes' pins their constraints files', #5581)
       const constraints = Object.fromEntries(constraintsPaths(r.model).filter(f => files.includes(f)).map(f => [f, fs.readFileSync(path.join(ROOT, path.dirname(rel), f), 'utf8')]));
@@ -137,16 +137,16 @@ test('#5416 phase 3: an ISE project imported (.xise): its System implicit, its d
   assert.deepEqual(snapshot([path.join(ROOT, 'test/fixtures/ise-xise')]), before);
 });
 
-test('#5416 phase 3: a design and simulation project; the old kind id, a profile, a module as the top; a System project with no or a damaged document', () => {
+test('#5416 phase 3: a design and simulation project; the old kind id, a profile, a module as the top; a multi-device project with no or a damaged document', () => {
   const d = projectSystem({ name: 'dl', kind: 'design', top: 'adder', board: 'basys2' });
   assert.deepEqual(d.model.nodes, [{ id: 'design', kind: 'design', module: 'adder', board: null, device: null, constraints: null, lang: 'vhdl', pins: {}, interfaces: [], x: 0, y: 0, implicit: true }]);
   // (a design node a node kind of a System document since #5440, the Digital Logic profile's: alone, no warning, #5756)
   assert.deepEqual(checkSystem(d.model).map(said), []);
-  // the old kind id of #5411: no System project's since #5440 (an FPGA project's implicit System); the profile's
+  // the old kind id of #5411: no multi-device project's since #5440 (an FPGA project's implicit System); the profile's
   const { pj, files, texts } = project('examples/uart-avr/silinx.json');
   assert.equal(projectSystem({ ...pj, kind: 'codesign' }, { files, texts }).implicit, true);
   assert.deepEqual(projectSystem({ ...pj, kind: undefined, profile: 'embedded' }, { files, texts }), projectSystem({ ...pj, kind: 'system' }, { files, texts }));
-  // (a System project with a module as its top: its System implicit, the System document no longer its top, #5440)
+  // (a multi-device project with a module as its top: its System implicit, the System document no longer its top, #5440)
   assert.equal(projectSystem({ ...pj, top: 'uart' }, { files, texts }).implicit, true);
   assert.deepEqual(projectSystem({ name: 's', kind: 'system' }, { files: ['src/a.vhd'] }), { model: null, implicit: false, system: null, error: null });
   assert.match(projectSystem({ name: 's', kind: 'system' }, { files: ['s.sys.json'], texts: { 's.sys.json': '{' } }).error, /^not a System document/);

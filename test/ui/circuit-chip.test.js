@@ -1,4 +1,4 @@
-// UI: a device with no board, on its bench as its own chip (#6840). A Board project with an XC3S250E PQ208 and no board:
+// UI: a device with no board, on its bench as its own chip (#6840). A single device project with an XC3S250E PQ208 and no board:
 // the project's row its bench, opened: the chip drawn, its black body, its 208 leads on its four sides and its pins, its
 // marking (XILINX, XC3S250E, PQ208), its tip; its Check with no warning, in Portuguese too. A CP132's ball grid, its rows
 // and columns named, its centre empty. No console warning.

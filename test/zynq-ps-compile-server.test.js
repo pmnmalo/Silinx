@@ -1,5 +1,5 @@
 // A Zynq board's PS program compiled by the local server (#4687, part 1; server/zynq-ps-compile.js): arm-none-eabi-gcc
-// found (config.json's path: a stand-in for it, test/fixtures/arm-gcc-stub) or not; a Board project's ps/ and a System
+// found (config.json's path: a stand-in for it, test/fixtures/arm-gcc-stub) or not; a single device project's ps/ and a System
 // node's compiled to their ELF in their build folders (Silinx's startup and linker script beside the sources), the job's
 // exact lines (the compiler's errors and warnings by the project's file and line, none when there is none, the OCM
 // overflowed); the refusals; the MCP's run_process ps and toolchain_info.
@@ -74,7 +74,7 @@ test('#4687 the compiler found: this computer\'s (its version), else the ISE mac
   assert.ok(found === path.join(bin, 'arm-none-eabi-gcc') || /arm-none-eabi-gcc$/.test(found || ''), String(found));
 });
 
-test('#4687 a Board project on the Zybo Z7: its ps/ compiled to build/ps/out/ps.elf with Silinx\'s startup and linker script; its lines exact, no warning', { skip: WIN }, async () => {
+test('#4687 a single device project on the Zybo Z7: its ps/ compiled to build/ps/out/ps.elf with Silinx\'s startup and linker script; its lines exact, no warning', { skip: WIN }, async () => {
   const name = await boardProject({ 'ps/main.c': MAIN, 'ps/uart.h': '#define X 1\n', 'ps/lib/util.c': 'int util(void) { return 1; }\n' });
   const j = await run(name);
   assert.equal(j.status, 'ok', j.lines.join('\n'));
@@ -124,14 +124,14 @@ test('#4687 the compiler\'s errors and warnings by the project\'s file; the OCM 
   } finally { delete process.env.STUB_ADDR; }
 });
 
-test('#4687 the refusals: no node in a System, a node in a Board project, a board with no PS, no C, untrusted, no compiler', { skip: WIN }, async () => {
+test('#4687 the refusals: no node in a System, a node in a single device project, a board with no PS, no C, untrusted, no compiler', { skip: WIN }, async () => {
   const sys = await systemProject();
   const refused = (name, args, message) => assert.rejects(startPsCompile(name, args), { message });
   await refused(sys, {}, 'node: the System node whose PS program is compiled (its Zynq nodes: zybo)');
   await refused(sys, { node: 'b2' }, 'b2: not an FPGA node on a Zynq board (the Zybo Z7, the Arty Z7): no processing system');
   await refused(sys, { node: 'nope' }, `no node 'nope' in the System of '${sys}' (its Zynq nodes: zybo)`);
   const zb = await boardProject();
-  await refused(zb, { node: 'zybo' }, `node: the project '${zb}' is a Board project (no System): its PS program is compiled with no node`);
+  await refused(zb, { node: 'zybo' }, `node: the project '${zb}' is a single device project (no System): its PS program is compiled with no node`);
   const b3 = await boardProject({ 'ps/main.c': MAIN }, 'basys3');
   await refused(b3, {}, `the project '${b3}' is not on a Zynq board (the Zybo Z7, the Arty Z7): its board basys3 has no processing system`);
   const empty = await boardProject({});
@@ -223,7 +223,7 @@ test('#4687 arm-none-eabi-gcc in its image on the ISE machine: the build folder 
     assert.ok(!fs.existsSync(path.join(home, rdir)), 'the remote folder removed');
     assert.deepEqual(fs.readFileSync(at(name, 'build/nodes/zybo/ps/build.sh'), 'utf8').split('\n').slice(-2),
       [`arm-none-eabi-gcc ${FLAGS.join(' ')} -T silinx/ps.ld silinx/startup.S src/main.c -o out/zybo.elf -Wl,-Map=out/zybo.map`, '']);
-    // (a Board project's remote folder: <project>.ps.arm)
+    // (a single device project's remote folder: <project>.ps.arm)
     const zb = await boardProject();
     assert.equal((await run(zb)).status, 'ok');
     assert.ok(fs.readFileSync(log, 'utf8').includes(`silinx-build/${zb}.ps.arm`));

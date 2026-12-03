@@ -3,9 +3,9 @@
 // (process ps, node) and the interface. arm-none-eabi-gcc is the user's (Arm GNU Toolchain; Silinx installs nothing,
 // ships nothing of it): config.json's paths['arm-none-eabi-gcc'], else the PATH, Homebrew's folders or Arm's macOS
 // installer's (/Applications/ArmGNUToolchain/<version>/arm-none-eabi/bin). The program's sources (core/zynq-ps-compile.js:
-// the node's ps/, a Board project's at its root) are copied into its build folder's src/ (build/nodes/<id>/ps/, a Board
+// the node's ps/, a single device project's at its root) are copied into its build folder's src/ (build/nodes/<id>/ps/, a Board
 // project's build/ps/), Silinx's startup code and linker script into its silinx/ (when the user has none), and linked
-// there to out/<id>.elf (a Board project's out/ps.elf), checked to be in the on-chip memory, where #4687's next part loads
+// there to out/<id>.elf (a single device project's out/ps.elf), checked to be in the on-chip memory, where #4687's next part loads
 // it over JTAG. The compiler's errors and warnings are the job's ERROR and WARNING lines, by the project's file and line.
 import fs from 'node:fs/promises';
 import fss from 'node:fs';
@@ -71,7 +71,7 @@ export async function detectArmGcc(cfg = null, opts = {}) {
 }
 
 /** The project's node whose PS program is compiled or run: a System's FPGA node on a Zynq board (`node`, its id), a
- *  Board project's implicit node (no `node`); { files, node }. `tool`: the program the refusal of an untrusted project
+ *  Single device project's implicit node (no `node`); { files, node }. `tool`: the program the refusal of an untrusted project
  *  names. */
 export async function psNodeOf(name, node, tool = GCC) {
   const pj = await P.readProject(name);
@@ -139,7 +139,7 @@ async function compilePs(job, name, files, node, tool) {
 }
 
 /**
- * A job compiling the PS program of the project `name`: a System's Zynq node's (`node`, its id), a Board project's on a
+ * A job compiling the PS program of the project `name`: a System's Zynq node's (`node`, its id), a single device project's on a
  * Zynq board (no node). Refused, with its reason, before it starts: an untrusted project, a node with no processing
  * system, no compiler.
  */

@@ -1,5 +1,5 @@
 // UI (#6314, the bench model's phase 1, roadmap #6313; web/js/design-system.js, core/project-assembly.js): a project's
-// bench in the Design pane (Bench, #6466; the project is its bench, #6834). A Board project with a shield (clock-arduino):
+// bench in the Design pane (Bench, #6466; the project is its bench, #6834). A single device project with a shield (clock-arduino):
 // its top row the project's, its bench's (bench.circ.json), [Circuit], opening the bench; the board under it, its program
 // under the board, the sources before the firmware; no shield folder row; the board's double-click opens its program, not
 // the System editor. A System with a bench (adc-pmod): its board under the project's row. A board with no shield (the
@@ -28,7 +28,7 @@ async function open(page, name, template, first) {
   await page.waitFor(l => [...document.querySelectorAll('#hier .row .lbl')].some(x => x.textContent.trim() === l), [first], { what: `${name}'s ${first}` });
 }
 
-uiTest('#6314 a Board project with a shield: the project row its bench, the board under it, its program under the board', E, async (page) => {
+uiTest('#6314 a single device project with a shield: the project row its bench, the board under it, its program under the board', E, async (page) => {
   await open(page, 'AsmUno', 'clock-arduino', 'uno');
   assert.deepEqual(await rows(page), ['AsmUno (bench.circ.json)', '  uno (Arduino Uno)', '    clock.ino', '    clock.hex']);
   const badges = await page.eval(() => [...document.querySelector('#hier .row[data-key="project"]').querySelectorAll('.badge')].map(b => [b.textContent, b.title]));

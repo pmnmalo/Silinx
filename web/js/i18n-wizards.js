@@ -38,8 +38,8 @@ export const WIZARDS_PT = {
     'A placa e o ficheiro de restrições saem do projeto (o ficheiro fica no disco); os desenhos ficam, o seu HDL e as bancadas de teste escondidos, nada apagado.',
   'Its HDL and the FPGA flow are shown, nothing lost: choose its board or its device.':
     'O HDL e o fluxo da FPGA passam a ver-se, nada se perde: escolha a placa ou o dispositivo.',
-  'A System project has no board of its own: its boards are on its bench, each FPGA with its pins, each microcontroller with its firmware.':
-    'Um projeto de Sistema não tem placa própria: as suas placas estão na sua bancada, cada FPGA com os seus pinos, cada microcontrolador com o seu firmware.',
+  'A multi-device project has no board of its own: its boards are on its bench, each FPGA with its pins, each microcontroller with its firmware.':
+    'Um projeto multidispositivo não tem placa própria: as suas placas estão na sua bancada, cada FPGA com os seus pinos, cada microcontrolador com o seu firmware.',
   // a System as the top (#5402, core/system-top.js)
   'Replace Project': 'Substituir Projeto',   // (New Project's and the imports', #3538)
   // Rename Project… (#4641)
@@ -140,7 +140,7 @@ export const WIZARDS_PT = {
   'Toolchain:': 'Cadeia de ferramentas:', 'This project': 'Este projeto', 'Installed tools (this computer)': 'Ferramentas instaladas (este computador)',
   'Supported devices': 'Dispositivos suportados', 'Xilinx ISE runs:': 'O Xilinx ISE corre:',
   'Open a project to choose its toolchain and programmer.': 'Abra um projeto para escolher a sua cadeia de ferramentas e o seu programador.',
-  'This project has no FPGA of its own (a Circuit or System project): no toolchain to choose.': 'Este projeto não tem FPGA própria (um projeto de Circuito ou de Sistema): não há cadeia de ferramentas a escolher.',
+  'This project has no FPGA of its own (a Circuit or multi-device project): no toolchain to choose.': 'Este projeto não tem FPGA própria (um projeto de Circuito ou de Sistema): não há cadeia de ferramentas a escolher.',
   'The browser edition runs the Silinx toolchain alone: AMD Vivado and Intel Quartus Prime run in the Silinx application (npm start; File > Export Project (.zip)… moves a project there).':
     'A edição no navegador corre só a toolchain Silinx: o AMD Vivado e o Intel Quartus Prime correm na aplicação Silinx (npm start; Ficheiro > Exportar Projeto (.zip)… leva um projeto para lá).',
   'Silinx no longer synthesizes with Xilinx ISE (XST). ISE builds the description of a Spartan-3E or Spartan-6 device that Silinx does not ship, and runs iMPACT.':
@@ -197,15 +197,15 @@ export const WIZARDS_PT_PATTERNS = [
   // (Change Mode down refused while the project holds what the lower mode hides, #6590: core/mode-parts.js downRefusal)
   [/^the project '(.+)' cannot go down to (Board|Circuit): it holds (.+), which a (?:Board|Circuit) project has not; take (them|it) off its bench first \(nothing is changed\)$/, (m, p, to, what, them) => {
     const M = { Board: 'Placa', Circuit: 'Circuito' };
-    const w = what.replace(/(\d+) boards? \(([^)]*)\)/g, (x, n, ids) => `${n} placa(s) (${ids})`).replace(/: a Board project holds one/, ': um projeto de Placa tem uma')
+    const w = what.replace(/(\d+) boards? \(([^)]*)\)/g, (x, n, ids) => `${n} placa(s) (${ids})`).replace(/: a single device project holds one/, ': um projeto de dispositivo único tem uma')
       .replace(/(\d+) instruments? \(([^)]*)\)/g, (x, n, ids) => `${n} instrumento(s) (${ids})`).replace(/(\d+) links? \(([^)]*)\)/g, (x, n, ids) => `${n} ligação(ões) (${ids})`);
     return `o projeto '${p}' não pode descer para ${M[to]}: tem ${w}, que um projeto de ${M[to]} não tem; tire-${them === 'them' ? 'os' : 'o'} da sua bancada primeiro (nada é alterado)`;
   }],
   // (Change Mode up to System refused, #6714: core/mode-change.js: a Circuit project's drawings)
   [/^the project '(.+)' is a Circuit project: going up to System, its drawings go to an FPGA board first, the System's first node: give its board$/,
     "o projeto '$1' é um projeto de Circuito: ao subir para Sistema, os seus desenhos passam primeiro para uma placa FPGA, o primeiro nó do Sistema: indique a sua placa"],
-  [/^the project '(.+)' holds a System document, (\S+): a System project's System is its bench, made going up; remove \2 from the project's folder first$/,
-    "o projeto '$1' tem um documento de Sistema, $2: o Sistema de um projeto de Sistema é a sua bancada, feita ao subir; retire $2 da pasta do projeto primeiro"],
+  [/^the project '(.+)' holds a System document, (\S+): a multi-device project's System is its bench, made going up; remove \2 from the project's folder first$/,
+    "o projeto '$1' tem um documento de Sistema, $2: o Sistema de um projeto multidispositivo é a sua bancada, feita ao subir; retire $2 da pasta do projeto primeiro"],
   [/^a board or a device is given going up from Circuit only$/, 'uma placa ou um dispositivo só se indica ao subir de Circuito'],
   // (the console's lines of the wizards and of New Project, Design Properties, Toolchain Settings, Check for Updates…, #6274)
   [/^XADC Wizard: (wrote again|created) (\S+), the module (\S+): (.+)\.$/, (m, w, p, mod, ch) => `Assistente do XADC: ${w === 'created' ? 'criado' : 'escrito de novo'} ${p}, o módulo ${mod}: ${ch}.`],
@@ -219,16 +219,16 @@ export const WIZARDS_PT_PATTERNS = [
   [/^Silinx (.+) is up to date \(latest release on GitHub: (.+)\)\.$/, 'O Silinx $1 está atualizado (última versão no GitHub: $2).'],
   // (a System as the top, #5402: web/js/system-top-ui.js)
   [/^(\S+): its System (\S+) its top\.$/, '$1: o seu Sistema $2 é o topo.'],
-  [/^the System project '(.+)' has no bench \((\S+)\)$/, "o projeto de Sistema '$1' não tem bancada ($2)"],
-  // (Set as Top Module on a System document of a project that is no System project, refused, #6714: core/system-top.js)
-  [/^the project '(.+)' is no System project: a System project's top is its bench \((\S+)\), a second device placed on it makes it one \(#6906; the MCP's edit_circuit\)$/,
-    "o projeto '$1' não é um projeto de Sistema: o topo de um projeto de Sistema é a sua bancada ($2), um segundo dispositivo colocado nela torna-o um (#6906; o edit_circuit do MCP)"],
-  // (a module of a System project: its FPGA node's top, #5583)
+  [/^the multi-device project '(.+)' has no bench \((\S+)\)$/, "o projeto multidispositivo '$1' não tem bancada ($2)"],
+  // (Set as Top Module on a System document of a project that is no multi-device project, refused, #6714: core/system-top.js)
+  [/^the project '(.+)' is no multi-device project: a multi-device project's top is its bench \((\S+)\), a second device placed on it makes it one \(#6906; the MCP's edit_circuit\)$/,
+    "o projeto '$1' não é um projeto multidispositivo: o topo de um projeto multidispositivo é a sua bancada ($2), um segundo dispositivo colocado nela torna-o um (#6906; o edit_circuit do MCP)"],
+  // (a module of a multi-device project: its FPGA node's top, #5583)
   [/^(Set as Top Module: )?'(.+)' is now (\S+)'s top module \(the System (\S+) stays the project's top\)\.?$/,
     (m, p, mod, n, sys) => `${p ? 'Definir como Módulo de Topo: ' : ''}'${mod}' é agora o módulo de topo de ${n} (o Sistema ${sys} continua o topo do projeto)${m.endsWith('.') ? '.' : ''}`],
   [/^(Set as Top Module: )?'(.+)' is already (\S+)'s top module\.?$/, (m, p, mod, n) => `${p ? 'Definir como Módulo de Topo: ' : ''}'${mod}' já é o módulo de topo de ${n}${m.endsWith('.') ? '.' : ''}`],
-  [/^'(.+)' is in no board's folder of the bench: a System project's top is its bench, and an FPGA board's top module is a module of its folder$/,
-    "'$1' não está na pasta de nenhuma placa da bancada: o topo de um projeto de Sistema é a sua bancada, e o módulo de topo de uma placa FPGA é um módulo da sua pasta"],
+  [/^'(.+)' is in no board's folder of the bench: a multi-device project's top is its bench, and an FPGA board's top module is a module of its folder$/,
+    "'$1' não está na pasta de nenhuma placa da bancada: o topo de um projeto multidispositivo é a sua bancada, e o módulo de topo de uma placa FPGA é um módulo da sua pasta"],
   [/^'(.+)' is in the folder of (\S+), a (.+) node: only an FPGA node has a top module$/,
     (m, mod, n, k) => `'${mod}' está na pasta de ${n}, um nó ${{ Microcontroller: 'Microcontrolador', 'Serial terminal': 'Terminal série', Circuit: 'Circuito' }[k] ?? k}: só um nó FPGA tem módulo de topo`],
   [/^(\S+) has unsaved changes: save it first$/, '$1 tem alterações por guardar: guarde-o primeiro'],
@@ -306,11 +306,11 @@ export const WIZARDS_PT_PATTERNS = [
   [/^lost: (.+)$/, (_, l) => `perdido: ${modeLine(l)}`],
   [/^the project '(.+)' is a (Circuit|Board|System) project already$/, (_, n, m) => `o projeto '${n}' já é um projeto ${MODE_PT[m]}`],
   // (a processor board's project, #5756: core/processor-board.js processorProjectText)
-  [/^Board project '(.+)' made for the (.+): its firmware (\S+), which blinks its LED\.$/, "Projeto Placa '$1' criado para a $2: o seu firmware $3, que faz piscar o seu LED."],
-  [/^Board project '(.+)' made for the (.+): its firmware (\S+), which beats a heart on its display\.$/, "Projeto Placa '$1' criado para a $2: o seu firmware $3, que faz bater um coração no seu ecrã."],   // (#6646)
+  [/^Single device project '(.+)' made for the (.+): its firmware (\S+), which blinks its LED\.$/, "Projeto de dispositivo único '$1' criado para a $2: o seu firmware $3, que faz piscar o seu LED."],
+  [/^Single device project '(.+)' made for the (.+): its firmware (\S+), which beats a heart on its display\.$/, "Projeto de dispositivo único '$1' criado para a $2: o seu firmware $3, que faz bater um coração no seu ecrã."],   // (#6646)
   // (an Explorer 16/32's: its sources Add Source's, #6093, #6104)
-  [/^Board project '(.+)' made for the (.+): no firmware yet: its row's Add Source makes its program in (\S+) \(its main\.c, XC16's starter\), and Implement's Build its \.hex \(the MCP's new_source and run_process firmware\)\.$/,
-    "Projeto Placa '$1' criado para a $2: ainda sem firmware: o Adicionar Fonte da sua linha faz o seu programa em $3 (o seu main.c, o modelo do XC16), e o Construir da Implementação o seu .hex (o new_source e o run_process firmware do MCP)."],
+  [/^Single device project '(.+)' made for the (.+): no firmware yet: its row's Add Source makes its program in (\S+) \(its main\.c, XC16's starter\), and Implement's Build its \.hex \(the MCP's new_source and run_process firmware\)\.$/,
+    "Projeto de dispositivo único '$1' criado para a $2: ainda sem firmware: o Adicionar Fonte da sua linha faz o seu programa em $3 (o seu main.c, o modelo do XC16), e o Construir da Implementação o seu .hex (o new_source e o run_process firmware do MCP)."],
   // (from a processor board's example, #5874: core/processor-board.js processorExampleText)
-  [/^Board project '(.+)' made from the example (\S+) for the (.+): its firmware (\S+)\.$/, "Projeto Placa '$1' criado a partir do exemplo $2 para a $3: o seu firmware $4."],
+  [/^Single device project '(.+)' made from the example (\S+) for the (.+): its firmware (\S+)\.$/, "Projeto de dispositivo único '$1' criado a partir do exemplo $2 para a $3: o seu firmware $4."],
 ];

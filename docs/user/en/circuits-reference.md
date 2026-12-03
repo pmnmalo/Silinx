@@ -198,7 +198,7 @@ same way (the block's `symbol`; a level's `level`, the symbol it belongs to).
 
 ## A device as its own chip
 
-A Board project with a device and no board has its device on its bench as its own chip (#6840): `chip:<part>-<package>`
+A single device project with a device and no board has its device on its bench as its own chip (#6840): `chip:<part>-<package>`
 (`chip:xc3s250e-pq208`), drawn by its package seen from above, black, marked as the real chip's top (its maker, its part,
 its package) with its pin 1's dot. A QFP or a QFN (PQ208, TQ144, VQ100, SG48) has its pins on its four sides, pin 1 at
 its left side's top, numbered counter-clockwise (a Xilinx package's `P1`…, another's `1`…), its metal leads out of its

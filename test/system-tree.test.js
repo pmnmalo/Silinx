@@ -1,7 +1,7 @@
-// A System project's rows as every view draws them (#6537, core/project-nodes.js systemTree, treeRows, treeText): the
-// System on top, or a Board project's Bench (its shield, #5898, #6314) or board; each bench where its circuit node is,
+// A multi-device project's rows as every view draws them (#6537, core/project-nodes.js systemTree, treeRows, treeText): the
+// System on top, or a single device project's Bench (its shield, #5898, #6314) or board; each bench where its circuit node is,
 // its devices under it; the other nodes under the top, in the System's order. The examples: every node once, no shield
-// row in a Board project.
+// row in a single device project.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -27,7 +27,7 @@ test('#6537 a System: its nodes under it in its order; a bench where its circuit
   assert.deepEqual(text(systemTree()), [' (System)']);
 });
 
-test('#6633 a System project\'s bench its top: its devices and the other nodes under it, no System row; a bench elsewhere a row under the System still', () => {
+test('#6633 a multi-device project\'s bench its top: its devices and the other nodes under it, no System row; a bench elsewhere a row under the System still', () => {
   const nodes = [N('term', 'terminal'), N('uno', 'mcu'), N('bench', 'circuit'), N('fpga', 'fpga'), N('leds', 'circuit')];
   const t = systemTree({ name: 's', nodes, assemblies: [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: ['fpga', 'uno'] }, { node: 'leds', circuit: 'leds.circ.json', devices: [] }] });
   assert.deepEqual(text(t), ['Bench (bench/bench.circ.json)', '  term', '  uno', '  fpga', '  Bench (leds.circ.json)']);
@@ -36,7 +36,7 @@ test('#6633 a System project\'s bench its top: its devices and the other nodes u
   assert.deepEqual(text(systemTree({ name: 's', nodes: [N('b', 'circuit'), N('uno', 'mcu')], assemblies: [{ node: 'b', circuit: 'b.circ.json', devices: ['uno'] }] })), ['s (System)', '  Bench (b.circ.json)', '    uno']);
 });
 
-test('#6537 a Board project: its bench the top, its board under it; no bench, its board the top; no System row', () => {
+test('#6537 a single device project: its bench the top, its board under it; no bench, its board the top; no System row', () => {
   const nodes = [N('uno', 'mcu'), N('bench', 'circuit')];
   const t = systemTree({ name: 'b', nodes, assemblies: [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: ['uno'] }], board: 'arduino-uno' });
   assert.deepEqual(text(t), ['Bench (bench/bench.circ.json)', '  uno']);
@@ -67,7 +67,7 @@ function exampleTree(name) {
   return { nodes, tree: systemTree({ name: projectSystem(pj, { files, texts }).model?.name, nodes, assemblies: projectAssemblies(nodes, texts), board: processorBoardOf(pj) }), pj };
 }
 
-test('#6537 the System examples and the processor boards\' Board projects: every node once; a Board project\'s shield its Bench, never a row of its own', () => {
+test('#6537 the System examples and the processor boards\' single device projects: every node once; a single device project\'s shield its Bench, never a row of its own', () => {
   const boards = fs.readdirSync(new URL('../examples/', import.meta.url)).filter(n => /-(arduino|pico|esp32|pic24)$/.test(n));
   for (const name of [...SYSTEM_ORDER, ...boards]) {
     const { nodes, tree, pj } = exampleTree(name);
@@ -80,7 +80,7 @@ test('#6537 the System examples and the processor boards\' Board projects: every
       assert.ok(!rows.some(r => r.kind === 'node' && r.node === 'bench'), `${name}: a shield row`);
     }
   }
-  // (a System project's bench its top, #6633: no System row)
+  // (a multi-device project's bench its top, #6633: no System row)
   assert.deepEqual(text(exampleTree('uart-avr').tree), ['Bench (bench/bench.circ.json)', '  uno', '  fpga']);
   assert.deepEqual(text(exampleTree('uart-fpga-pico').tree), ['Bench (bench/bench.circ.json)', '  pico', '  fpga']);
   assert.equal(exampleTree('uart-avr').tree.system, true);

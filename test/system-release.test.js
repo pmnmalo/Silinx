@@ -60,7 +60,7 @@ test('#5202 the kinds\' rules and the examples offered, in each channel', () => 
   } finally { setBuildChannel('dev'); }
 });
 
-test('#5202 the local server in a release: /templates without the System example, a System project refused; its page told the channel', async () => {
+test('#5202 the local server in a release: /templates without the System example, a multi-device project refused; its page told the channel', async () => {
   assert.deepEqual((await app.call('GET', '/templates')).body, [...OFFERED, ...PROCESSOR_ORDER, ...SYSTEM_EXAMPLES]);
   const page = await fetch(`${app.origin}/build-channel.js`);
   assert.deepEqual([page.status, page.headers.get('content-type'), await page.text()], [200, 'text/javascript; charset=utf-8', 'globalThis.SILINX_CHANNEL = "dev";\n']);
@@ -91,7 +91,7 @@ test('#5202 the MCP server in a release: new_project kind system, the System exa
     await refused('simulate', { project: 'ua', top: 'bench/bench.circ.json' });
     const ex = await call('list_examples');
     assert.deepEqual(ex.data.examples.map(e => e.name), OFFERED);
-    assert.doesNotMatch(ex.text, /uart-avr|System project/);
+    assert.doesNotMatch(ex.text, /uart-avr|multi-device project/);
     // (the boards as a circuit's parts, #5215: not listed, not placed)
     const parts = await call('circuit_parts');
     assert.equal(parts.data.parts.some((p) => p.kind === 'board'), false);

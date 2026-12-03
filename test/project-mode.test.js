@@ -36,7 +36,7 @@ test('#5754 a project of before read in its mode, its silinx.json untouched', ()
     [{ name: 'a' }, 'board'],                                       // an FPGA project: no kind
     [{ name: 'a', board: 'basys2' }, 'board'],
     [{ name: 'a', kind: 'design', board: null }, 'circuit'],         // a design and simulation project (#3891)
-    [{ name: 'a', kind: 'system' }, 'system'],                       // a System project of before #5440
+    [{ name: 'a', kind: 'system' }, 'system'],                       // a multi-device project of before #5440
     [{ name: 'a', profile: 'system' }, 'system'],
     [{ name: 'a', profile: 'embedded' }, 'system'],                  // Embedded / SoC: a System's profile
     [{ name: 'a', profile: 'fpga' }, 'board'],
@@ -61,7 +61,7 @@ test('#5754 the examples and the test designs: a System example in System mode, 
       const f = path.join(base, n, 'silinx.json');
       if (!fs.existsSync(f)) continue;
       const pj = JSON.parse(fs.readFileSync(f, 'utf8'));
-      // (a processor board's example, #5874: a Board project of that board)
+      // (a processor board's example, #5874: a single device project of that board)
       const want = processorBoardOf(pj) ? 'board' : SYSTEM_EXAMPLES.includes(n) || profileOf(pj) === 'system' || profileOf(pj) === 'embedded' ? 'system' : profileOf(pj) === 'logic' ? 'circuit' : 'board';
       assert.equal(modeOf(pj), want, `${dir}/${n}`);
     }
@@ -81,14 +81,14 @@ test('#5754 a new project\'s profile: the mode\'s, or a finer one of it; another
   assert.deepEqual(newProjectProfile('fpga'), { error: 'no mode \'fpga\' (the modes: circuit, board, system)' });
 });
 
-test('#5754 #5202 System off in a release: its mode not offered, a new System project refused with the release\'s message', () => {
+test('#5754 #5202 System off in a release: its mode not offered, a new multi-device project refused with the release\'s message', () => {
   assert.deepEqual(MODES.map(m => modeOn(m.id)), [true, true, true]);
   setBuildChannel('release');
   try {
     assert.deepEqual(MODES.map(m => modeOn(m.id)), [true, true, false]);
     assert.deepEqual(newProjectProfile('system'), { error: SYSTEMS_OFF });
     assert.deepEqual(newProjectProfile('board'), { profile: 'fpga' });
-    // (a System project of before still read in its mode)
+    // (a multi-device project of before still read in its mode)
     assert.equal(modeOf({ name: 'a', profile: 'system' }), 'system');
   } finally { setBuildChannel('dev'); }
   assert.equal(modeOn('none'), false);

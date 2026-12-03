@@ -1,5 +1,5 @@
 // The MCP server and the shields (#6321, core/circuit-shields.js): circuit_parts lists the Multi-function Shield and says
-// what it holds; edit_circuit places it on a Board project's Arduino Uno (dropped near it: onto it); check_drawing says
+// what it holds; edit_circuit places it on a single device project's Arduino Uno (dropped near it: onto it); check_drawing says
 // nothing of it on the Uno, and that it is on no board off it; simulate runs the board's program with it, its display,
 // its buzzer and its LEDs said.
 import { test, before, after } from 'node:test';

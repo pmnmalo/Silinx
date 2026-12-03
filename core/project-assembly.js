@@ -17,8 +17,8 @@ const circuitOf = n => n.files?.find(f => /\.circ\.json$/i.test(f)) ?? null;
  * The assemblies of a project's nodes (core/project-nodes.js's): [{ node (the circuit's node's id), circuit (its path),
  * devices (the ids of the nodes its board parts name, each on that part's board, in the circuit's order) }]. `texts` the
  * project's texts (its circuits' at least). A circuit that cannot be read, or holds no board naming such a node, is no
- * assembly; a device sits in one assembly, the first that holds it. `board`: a Board project's processor board, whose
- * bench holding that board alone (no other part, no wire: a new Board project's, #6477) is no assembly yet (Add Bench
+ * assembly; a device sits in one assembly, the first that holds it. `board`: a single device project's processor board, whose
+ * bench holding that board alone (no other part, no wire: a new single device project's, #6477) is no assembly yet (Add Bench
  * makes it one, #6539).
  */
 export function projectAssemblies(nodes = [], texts = {}, { board = null } = {}) {

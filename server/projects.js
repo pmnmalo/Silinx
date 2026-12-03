@@ -469,7 +469,7 @@ export async function createProject({ name, template: given = 'empty', device, b
     if (pj.board && `${pj.board}|${pj.device?.part}|${pj.device?.package}` !== was) await boardConstraints(dir, pj);
     return out;
   }
-  // (its folders, as the browser edition's: none but its own for a System project, #6111)
+  // (its folders, as the browser edition's: none but its own for a multi-device project, #6111)
   await fs.mkdir(dir, { recursive: true });
   // (an FPGA project's files in its device's folder, #7013: bin/silinx.js's SILINX_DEVICE_FOLDERS, the tests of before off)
   const folder = process.env.SILINX_DEVICE_FOLDERS === '1' ? newDeviceFolder(board, device) : null;   // (an FPGA project's: core/project-defaults.js)
@@ -477,9 +477,9 @@ export async function createProject({ name, template: given = 'empty', device, b
   // (core/project-defaults.js, as the browser edition's, #4766; Optimization Fast, #4828)
   const json = { ...newProjectJson(name, { device, board, kind, folder }), ...(fromOutside ? { trusted: false } : {}), ...(madeBy === 'mcp' ? { trusted: false, madeBy } : {}) };
   await recordMade(dir, { fromOutside, madeBy });
-  // (a System project: its System document, its top, #4702; inside its folder as every project path, #5344; its bench,
+  // (a multi-device project: its System document, its top, #4702; inside its folder as every project path, #5344; its bench,
   // its one node, #6328)
-  // (`bench` false: a processor board's Board project's first step, its own System written next, #6328)
+  // (`bench` false: a processor board's single device project's first step, its own System written next, #6328)
   if (newSystemKind(kind)) for (const f of newSystemFiles(name, json.preferredLanguage, { bench: bench !== false })) { await fs.mkdir(path.dirname(safeJoin(dir, f.path)), { recursive: true }); await fs.writeFile(safeJoin(dir, f.path), f.text); }
   await writeBench(dir, json, fromOutside);
   return writeProject(name, json);
@@ -500,7 +500,7 @@ async function intoDeviceFolder(dir, pj) {
   Object.assign(pj, plan.project);
 }
 
-// (a Circuit project's or an FPGA Board project's bench, made with it, #6834: an example's copy's too, not an import's,
+// (a Circuit project's or an FPGA single device project's bench, made with it, #6834: an example's copy's too, not an import's,
 // whose files are its own; a project of before gets it when it opens, server/bench-migrate.js)
 async function writeBench(dir, pj, fromOutside = false) {
   if (fromOutside) return;

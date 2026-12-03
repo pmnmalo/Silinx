@@ -1,4 +1,4 @@
-// UI (#6577, #6541's phase 3a): Try it an assembly routine in the code editor of an Arduino's Board project: its toolbar's
+// UI (#6577, #6541's phase 3a): Try it an assembly routine in the code editor of an Arduino's single device project: its toolbar's
 // Try it opens the green Try it panel under the code, its routines the program's code labels; one chosen, its input
 // registers typed, Call: what it did in the panel (its cycles, its registers, flags, memory by its label, the pins), its
 // line in the console; a register mistyped said in the console; ✕ closes it. In Portuguese, the panel's and its lines.

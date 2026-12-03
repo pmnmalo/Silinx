@@ -1,5 +1,5 @@
 // The Arduino Uno's examples (#5874, core/examples.js PROCESSOR_EXAMPLES.avr): the FPGA examples' designs as Arduino
-// sketches (C++) on a shield (#5898: LD0..LD7 on a 74HC595, BTN0..BTN3, SW0..SW3, a 16x2 LCD), each a Board project of
+// sketches (C++) on a shield (#5898: LD0..LD7 on a 74HC595, BTN0..BTN3, SW0..SW3, a 16x2 LCD), each a single device project of
 // the Uno (a System of its node and its shield's circuit node), its sketch uno/<name>.ino and the .hex arduino-cli made
 // of it; made with the MCP server, checked (no warning) and run as the Board Emulator runs it (simulate with controls:
 // the shield's buttons and switches), its LEDs, its LCD and its warnings asserted; with the real arduino-cli, each
@@ -58,7 +58,7 @@ async function emulate(p, ms, controls = []) {
 // a button pressed at `at` (ms) and let go 100 ms later
 const press = (b, at) => [[b, at], [b, at + 100, false]];
 
-test('#5874 the Arduino\'s examples: Board projects of the Uno with its shield (the System\'s two nodes), its sketch and its .hex; the shield\'s parts, its 74HC595; checked, no warning', async () => {
+test('#5874 the Arduino\'s examples: single device projects of the Uno with its shield (the System\'s two nodes), its sketch and its .hex; the shield\'s parts, its 74HC595; checked, no warning', async () => {
   assert.deepEqual(UNO, ['blinky-arduino', 'traffic-arduino', 'stopwatch-arduino', 'clock-arduino', 'lock-arduino', 'uart-arduino']);
   for (const n of UNO) {
     const pj = JSON.parse(fs.readFileSync(path.join(EX(n), 'silinx.json'), 'utf8'));

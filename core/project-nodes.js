@@ -1,7 +1,7 @@
 // A project's nodes (#5414, roadmap #5416's phase 2: every project a System): what the Design pane shows as branches and
 // the MCP server's project_info says, from one function. Read from the project's System (core/project-system.js, #5416's
 // phase 3): an FPGA project or a design and simulation project has one node, implicit (derived, nothing written: no
-// .sys.json); a System project's nodes are its System document's (its .sys.json, core/system-doc.js), each with the files
+// .sys.json); a multi-device project's nodes are its System document's (its .sys.json, core/system-doc.js), each with the files
 // it uses. Isomorphic module (browser + Node).
 import { projectSystem } from './project-system.js';
 import { nodeFilesOf } from './system-layout.js';
@@ -22,34 +22,34 @@ const shown = (n, tree) => (n.implicit
 /** A project's nodes: { system (its System document's path, or null), nodes: [{ id, kind, implicit?, board, variant?,
  *  device?, module, lang, files, folder and inFolder (a System's node: its folder, the files in it, #5488) }], owned (the files a node uses, shown under it, not among the project's other rows), error
  *  (its System document unreadable, or null) }. `files` the project's paths (its file tree), `texts` their texts (the
- *  System document's at least). A System project with no System document, or one that cannot be read, has no node. */
+ *  System document's at least). A multi-device project with no System document, or one that cannot be read, has no node. */
 export function projectNodes(pj, { files = [], texts = {} } = {}) {
   const { model, system, error } = projectSystem(pj, { files, texts });
   const nodes = (model?.nodes ?? []).map(n => shown(n, files));
   return { system, nodes, owned: [...new Set(nodes.flatMap(n => n.files))], error };
 }
 
-// The rows of a System project's hierarchy, as every view draws them (#6537): the Design pane (web/js/design-system.js),
+// The rows of a multi-device project's hierarchy, as every view draws them (#6537): the Design pane (web/js/design-system.js),
 // the Simulate, Emulate and Implement panels (web/js/system-task-tree.js) and the MCP's project_info (`tree`), from one
-// description, so that they cannot drift apart. A System project's top is its System; a processor board's Board project's
+// description, so that they cannot drift apart. A multi-device project's top is its System; a processor board's single device project's
 // (#5756) its board's bench (#6314, #6466: a shield, #5898), else its board. Under it each bench (a circuit node holding
 // boards, core/project-assembly.js) where its circuit node is, its devices under it; the other nodes under the top, in
 // the System's order. A node with nothing to do in a view is still its row (a terminal, a circuit in Implement).
 
 /**
  * The tree of a System's nodes `nodes` ([{ id, kind }], in the System's order), its benches `assemblies`
- * (core/project-assembly.js's: [{ node, circuit, devices }]), `board` the Board project's processor board (its silinx.json's,
+ * (core/project-assembly.js's: [{ node, circuit, devices }]), `board` the single device project's processor board (its silinx.json's,
  * core/processor-board.js processorBoardOf), or null: its top row, { kind: 'system', name, children }, { kind: 'bench',
- * node (its circuit node's id), circuit, children } or { kind: 'node', node (its id), children }; a Board project's top
+ * node (its circuit node's id), circuit, children } or { kind: 'node', node (its id), children }; a single device project's top
  * also says its board's node (`board`).
  */
 export function systemTree({ name = '', nodes = [], assemblies = [], board = null } = {}) {
-  // (a Board project: its one microcontroller, the others its bench's circuits)
+  // (a single device project: its one microcontroller, the others its bench's circuits)
   const mcus = nodes.filter(n => n.kind === 'mcu');
   const single = board && mcus.length === 1 && nodes.every(n => n.kind === 'mcu' || n.kind === 'circuit') ? mcus[0].id : null;
   const benches = new Map(assemblies.map(a => [a.node, { kind: 'bench', node: a.node, circuit: a.circuit, children: [] }]));
   const benchOf = new Map(assemblies.flatMap(a => a.devices.map(d => [d, a.node])));
-  // (a System project's bench its top, #6633: its boards under it, no System row; one with no bench yet its System's)
+  // (a multi-device project's bench its top, #6633: its boards under it, no System row; one with no bench yet its System's)
   const bench = !single ? assemblies.find(a => a.circuit === BENCH_PATH) : null;
   const top = single ? { ...(benches.get(benchOf.get(single)) ?? { kind: 'node', node: single, children: [] }), board: single }
     : bench ? { ...benches.get(bench.node), system: true, name } : { kind: 'system', name, children: [] };
@@ -58,7 +58,7 @@ export function systemTree({ name = '', nodes = [], assemblies = [], board = nul
     const b = benches.get(n.id);
     if (b) { if (b !== top) top.children.push(b); continue; }
     if (top.kind === 'node' && n.id === single) continue;
-    // (a Board project's bench holding its board alone, no assembly yet: no row, #6477)
+    // (a single device project's bench holding its board alone, no assembly yet: no row, #6477)
     if (single && n.files?.includes(BENCH_PATH)) continue;
     (benches.get(benchOf.get(n.id)) ?? top).children.push({ kind: 'node', node: n.id, children: [] });
   }

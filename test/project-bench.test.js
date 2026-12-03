@@ -1,5 +1,5 @@
 // Every project mode has a bench (#6834, core/project-bench.js): a Circuit project's, bench/bench.circ.json, its top (a
-// breadboard and its supply), an FPGA Board project's holding its board's part; a System project's and a processor
+// breadboard and its supply), an FPGA single device project's holding its board's part; a multi-device project's and a processor
 // board's as before. Made with the project (the local server, the browser edition, the MCP's new_project), written when
 // a project of before opens (not an untrusted one), carried through Change Mode; never a module nor made into HDL; its
 // Check says nothing of a board alone on it.
@@ -35,7 +35,7 @@ const FPGA = { ...newProjectJson('f', { board: 'basys2', device: S3E }), top: 't
 const parts = (text) => JSON.parse(text).parts.map((p) => `${p.id} ${p.type}${p.label ? ` ${p.label}` : ''}`);
 const warnings = (text) => checkCircuit(normalizeCircuit(JSON.parse(text)), undefined, { path: BENCH_PATH }).map((d) => `${d.severity}: ${d.message}`);
 
-test('a Circuit project\'s bench: a breadboard and its supply; an FPGA Board project\'s: its board, its variant the device\'s; none for a System project, a processor board\'s, or one there already', () => {
+test('a Circuit project\'s bench: a breadboard and its supply; an FPGA single device project\'s: its board, its variant the device\'s; none for a multi-device project, a processor board\'s, or one there already', () => {
   const c = missingBench(CIRCUIT, ['src/a.sch.json']);
   assert.equal(c.path, BENCH_PATH);
   assert.deepEqual(parts(c.text), ['BB1 breadboard-half', 'P1 supply']);
@@ -45,7 +45,7 @@ test('a Circuit project\'s bench: a breadboard and its supply; an FPGA Board pro
   assert.equal(JSON.parse(f.text).parts[0].variant, '250');
   assert.equal(fpgaBoardPart('basys2', { ...S3E, part: 'xc3s100e' }).variant, '100');
   assert.equal(JSON.parse(missingBench({ ...FPGA, preferredLanguage: 'verilog' }, []).text).lang, 'verilog');
-  // (none: a bench there already, a System project, a processor board's Board project, a board with no bench part)
+  // (none: a bench there already, a multi-device project, a processor board's single device project, a board with no bench part)
   assert.equal(missingBench(FPGA, [BENCH_PATH]), null);
   assert.equal(missingBench(newProjectJson('s', { kind: 'system' }), []), null);
   assert.equal(missingBench({ ...newProjectJson('u', { kind: 'embedded' }), board: 'arduino-uno' }, []), null);
@@ -62,7 +62,7 @@ test('a new bench checks with no warning; a board alone on a bench neither (it w
   assert.deepEqual(warnings(JSON.stringify(two)), ['warning: F1 (Digilent Basys2) joins nothing', 'warning: F2 (Digilent Nexys2) joins nothing']);
 });
 
-test('the bench is no module of a Circuit or an FPGA project (a System project\'s is its System\'s)', () => {
+test('the bench is no module of a Circuit or an FPGA project (a multi-device project\'s is its System\'s)', () => {
   assert.equal(ownBench(CIRCUIT, BENCH_PATH), true);
   assert.equal(ownBench(FPGA, BENCH_PATH), true);
   assert.equal(ownBench(FPGA, 'src/bench.circ.json'), false);

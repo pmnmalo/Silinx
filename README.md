@@ -88,7 +88,7 @@ Step by step: [Getting started](docs/user/en/getting-started.md)
 - **[The user's guide](docs/user/en/README.md)** (also [on the site](https://pmnmalo.github.io/Silinx/docs/)), along a
   course's path:
   - start: [what Silinx is](docs/user/en/what-is-silinx.md), [getting started](docs/user/en/getting-started.md),
-    [project modes](docs/user/en/modes.md), [the examples](docs/user/en/examples.md);
+    [project starts](docs/user/en/modes.md), [the examples](docs/user/en/examples.md);
   - design and simulate: [designing](docs/user/en/designing.md), [C and C++ to hardware](docs/user/en/hls.md),
     [simulating](docs/user/en/simulating.md), [verifying](docs/user/en/verifying.md);
   - circuits: [circuits on a breadboard, digital and analog](docs/user/en/circuits.md);

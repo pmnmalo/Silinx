@@ -3,7 +3,7 @@
 // reaches it (a button pulling it low), else its pull-up; an unlinked pin the program drives too (a board alone has
 // waves); a pin never 0 nor 1 left out; a node not recorded keeps its linked pins' two waves. On a real AVR (an
 // assembled program: D13 an output, high then low; D2 an input with its pull-up, a scripted button pressing it), and on
-// the MCP's simulate of a Board project (its VCD: the Uno's pins once each).
+// the MCP's simulate of a single device project (its VCD: the Uno's pins once each).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -87,7 +87,7 @@ let tmp;
 before(async () => { tmp = await scratchEnv('silinx-waves-pins-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-test('#6550 the MCP\'s simulate of an Arduino\'s Board project: its VCD has the Uno\'s pins once each', async () => {
+test('#6550 the MCP\'s simulate of an Arduino\'s single device project: its VCD has the Uno\'s pins once each', async () => {
   const { handle } = await import('../server/mcp.js');
   const P = await import('../server/projects.js');
   let id = 0;

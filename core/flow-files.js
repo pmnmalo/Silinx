@@ -16,7 +16,7 @@ export const MEMORY_FILE = /\.(mem|hex|coe)$/i;
 
 /**
  * The flow's files of project `pj` (its silinx.json), of those in `fileTree` (the project's paths): its constraints first
- * (only the project's own, when it exists; a System project's FPGA nodes' own, each in its node's folder, #5581, #6316:
+ * (only the project's own, when it exists; a multi-device project's FPGA nodes' own, each in its node's folder, #5581, #6316:
  * here, not in the Design pane), then the memory images by path; none in build/. [{ path, kind, node? }], kind
  * 'constraints' or 'memory', node a System node's folder.
  */

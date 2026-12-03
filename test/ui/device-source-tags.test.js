@@ -2,7 +2,7 @@
 // buttons above the tree gone: Add Source for that device, its New Source tab's types and its Import Files tab's files
 // its own only (core/source-types.js), in its node's folder, a file imported for real; no Implementation Constraints File
 // in New Source. An FPGA project's device row, a Circuit
-// project's own row (its bench, #6834: no Design row), a System's FPGA node and Arduino node, a PIC24's node and a Board project on the Explorer 16/32
+// project's own row (its bench, #6834: no Design row), a System's FPGA node and Arduino node, a PIC24's node and a single device project on the Explorer 16/32
 // (#6093: its C, assembly, headers and drawings). In Portuguese. The console's lines exact.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -198,7 +198,7 @@ uiTest('#6093 #6417 a PIC24 node: [Add Source], its C, assembly, headers and dra
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
 });
 
-uiTest('#6093 #6417 a Board project on the Explorer 16/32: its row\'s [Add Source] its PIC24\'s list, a C Source its main.c XC16\'s starter in pic/', E, async (page) => {
+uiTest('#6093 #6417 a single device project on the Explorer 16/32: its row\'s [Add Source] its PIC24\'s list, a C Source its main.c XC16\'s starter in pic/', E, async (page) => {
   await makeProject(env, { name: 'TagsBoard', template: 'clock-pic24' });
   await page.openProject('TagsBoard');
   await page.leftTab('design');

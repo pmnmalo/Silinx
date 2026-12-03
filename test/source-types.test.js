@@ -82,7 +82,7 @@ test('devicePlace: the node asked, else the first FPGA node, else the first with
   assert.deepEqual(devicePlace(sys, { id: 'f1', dir: 'sim' }), { node: 'f1', location: 'f1/sim', lang: 'verilog', kind: 'fpga', device: null });
   assert.equal(devicePlace(sys, { id: 'pic' }).kind, 'pic24');
   assert.equal(devicePlace(sys, { id: 'term' }).node, 'f1');
-  // (a processor board's Board project: its one node)
+  // (a processor board's single device project: its one node)
   assert.deepEqual(devicePlace({ nodes: [{ id: 'pico', kind: 'mcu', board: 'pico', lang: 'micropython' }] }), { node: 'pico', location: 'pico', lang: 'micropython', kind: 'rp2040', device: null });
   // (an FPGA node on a board: its board's device, #6096)
   assert.deepEqual(devicePlace({ nodes: [{ id: 'z', kind: 'fpga', board: 'zybo-z7', lang: 'vhdl' }] }).device, findBoard('zybo-z7').device);

@@ -5,7 +5,7 @@
 // double-click (its View/Edit … or Open Bench, #6466: the drawing, the System, the bench opened); the project's Design Summary, on every
 // row, by one of them. Swept over every row of an FPGA example,
 // the System examples (with an Arduino and an FPGA, with a Zynq and a terminal), the processor boards' examples and an
-// Arduino's new Board project. No warnings.
+// Arduino's new single device project. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';

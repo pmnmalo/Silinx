@@ -2,7 +2,7 @@
 // .dseg, a PIC24's .bss: each its bytes to the next one), a node's variables from its source assembled again and matched
 // with its firmware (none when they differ; a buffer over 4 bytes left out), each change recorded as the program runs
 // (the AVR's and the PIC24's, exactly, at their instructions' times), a wave of its bytes' width under the node's `vars`
-// scope; each processor's registers now; the MCP's simulate of a Board project with its own program (its registers, its
+// scope; each processor's registers now; the MCP's simulate of a single device project with its own program (its registers, its
 // variables in its VCD).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -95,7 +95,7 @@ let tmp;
 before(async () => { tmp = await scratchEnv('silinx-vars-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-test('#6558 the MCP\'s simulate of an Arduino\'s Board project with its own program: its variables in the VCD, its registers', async () => {
+test('#6558 the MCP\'s simulate of an Arduino\'s single device project with its own program: its variables in the VCD, its registers', async () => {
   const { handle } = await import('../server/mcp.js');
   const P = await import('../server/projects.js');
   let id = 0;

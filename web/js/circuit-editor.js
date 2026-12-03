@@ -5,7 +5,7 @@
 //     onMessage(text, isError), readOnly, banner, importKicad(), browseKicad(), importCatalogue(id), kicadExport, packages });   (the Parts panel's Import KiCad Part…, #4281,
 //     Browse KiCad Libraries…, #4285, its KiCad catalogue's parts, #4305; its ⋮ menu's KiCad exports, { ics(m), pkg() }, #4282;
 //     hdl(): the project's { modules, runner }, a KiCad part modelled by one of them checked and run live, #4283, #4284;
-//     bench(): a System project's bench, { path, system, texts, own }: its communication cables, the Cable tool, #6328; own: the project's System itself, its nodes renamed, #6683)
+//     bench(): a multi-device project's bench, { path, system, texts, own }: its communication cables, the Cable tool, #6328; own: the project's System itself, its nodes renamed, #6683)
 //   ed.getModel(); ed.setModel(m); ed.undo(); ed.redo(); ed.canUndo(); ed.canRedo(); ed.fit(); ed.print(); ed.select(ref);
 //   ed.simulating(); ed.toggleSim(); ed.destroy();
 //   edited live (#4203, web/js/collab-drawing.js): ed.setShared({ push(model), undo(), redo(), canUndo(), canRedo() } | null)
@@ -101,10 +101,10 @@ export function mountCircuitEditor(container, opts = {}) {
     if (opts.banner) toolbar.append(opts.banner);
   }
 
-  // (a System project's bench: its cables drawn, the Cable tool, #6328: circuit-cables-ui.js)
+  // (a multi-device project's bench: its cables drawn, the Cable tool, #6328: circuit-cables-ui.js)
   cables = mountCircuitCables({ M: () => M, bench: opts.bench, applyEdit: (...a) => applyEdit(...a), setTool: (...a) => setTool(...a), status });
   tools.cable.hidden = readOnly || !cables.available();
-  // (the component view, #6590: a System project's bench's, its default there; its module loaded on first use)
+  // (the component view, #6590: a multi-device project's bench's, its default there; its module loaded on first use)
   for (const e of [compBtn.parentElement, compBtn.parentElement.nextElementSibling]) e.hidden = !cables.available();
   async function toggleComponents(on = !comp, keep = false) {   // (keep, its default view's: the tool chosen while it loads, #6676)
     if (tryIt.sim()) stopSim();
@@ -310,7 +310,7 @@ export function mountCircuitEditor(container, opts = {}) {
   setTool('select');
   problems();
   requestAnimationFrame(initialFit);
-  if (opts.componentView && cables.available()) toggleComponents(true, true);   // (a System project's bench: its default view, #6590)
+  if (opts.componentView && cables.available()) toggleComponents(true, true);   // (a multi-device project's bench: its default view, #6590)
   // (its drawing's words in the interface's language again: an SD card's state, #5477)
   const offLang = onLanguageChange(() => { if (!root.isConnected) offLang(); else render(); });
   // (a board's drawing loaded when first drawn, #6433: drawn again)

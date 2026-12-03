@@ -1,4 +1,4 @@
-// UI (#5488): a System project's Design pane grouped by node (web/js/design-system.js): under the System's row, one
+// UI (#5488): a multi-device project's Design pane grouped by node (web/js/design-system.js): under the System's row, one
 // branch per node with its folder's rows (the FPGA node's module and its folder's other modules and packages, the
 // Arduino's firmware first and then its folder's sources); the rows in no node's folder under the project's row itself, the
 // project its bench (its top row, #6633, #6834). New

@@ -1,4 +1,4 @@
-// UI (#6565, #6541's phase 2d): an Arduino's Board project running its own assembly program; a click in its editor's
+// UI (#6565, #6541's phase 2d): an Arduino's single device project running its own assembly program; a click in its editor's
 // breakpoint gutter sets one (a red dot, kept in its Simulation Properties), a second click clears it; Simulate Node stops
 // before the breakpoint's instruction (the console's line, a link to the source; the registers), Step runs one
 // instruction (stopped at the next line), Run 1 ms on to the breakpoint again. Portuguese (Step, the console's line).

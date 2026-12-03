@@ -1,9 +1,9 @@
-// UI: a processor board's shield (#5898; a new Board project's starts on its bench, which Add Bench completes: its
-// half breadboard and supply around its board, bench/bench.circ.json, #6539, web/js/processor-shield-ui.js, core/processor-shield.js): a Pico's Board project's
+// UI: a processor board's shield (#5898; a new single device project's starts on its bench, which Add Bench completes: its
+// half breadboard and supply around its board, bench/bench.circ.json, #6539, web/js/processor-shield-ui.js, core/processor-shield.js): a Pico's single device project's
 // board row offers Add Bench (#6322: Add Shield before); run, its circuit written and opened in the Circuit editor, the Pico drawn on it, the line in
 // the console; an Arduino's board row's menu offers it too (#6423: the Silinx interface's way, its Processes pane not
 // shown), Portuguese; the Design pane's top row the project's, its bench (#6834), the board and its program under it (#6314); Add
-// Bench gone; no View/Edit Bench in a Board project (#6322), the project's row its bench and the board's Simulate Node and Emulate
+// Bench gone; no View/Edit Bench in a single device project (#6322), the project's row its bench and the board's Simulate Node and Emulate
 // Node; Emulate Node runs
 // the board with its shield (its circuit in the System Emulator). The Explorer 16/32 none. In Portuguese.
 // No warnings.
@@ -19,7 +19,7 @@ const E = () => env;
 const warnings = async page => (await page.consoleText()).split('\n').filter(l => /^(WARNING|ERROR|AVISO|ERRO)/.test(l.trim()));
 const procs = page => page.eval(() => [...document.querySelectorAll('#procs .row .lbl')].map(l => l.textContent.trim()).filter(t => !/^(Design Summary\/Reports|Resumo do Projeto\/Relatórios)$/.test(t)));
 const rows = page => page.eval(() => [...document.querySelectorAll('#hier .row .lbl')].map(e => e.textContent));
-// a processor board's Board project made as New Project makes it, opened
+// a processor board's single device project made as New Project makes it, opened
 async function made(page, name, board) {
   await page.eval(async (n, b) => (await import('/js/processor-new.js')).createProcessorProject(n, b, 'micropython'), name, board);
   await page.leftTab('design');
@@ -31,7 +31,7 @@ async function boardRow(page, node, has) {
   await page.waitFor(h => [...document.querySelectorAll('#procs .row .lbl')].some(l => l.textContent.trim() === h), [has], { what: `${node}'s processes` });
 }
 
-uiTest('#5898 #6322 a Pico\'s Board project: Add Bench, its circuit opened with the Pico drawn, the project row its bench, the board under it (#6314, #6834); Emulate Node runs both', E, async (page) => {
+uiTest('#5898 #6322 a Pico\'s single device project: Add Bench, its circuit opened with the Pico drawn, the project row its bench, the board under it (#6314, #6834); Emulate Node runs both', E, async (page) => {
   await made(page, 'PicoS', 'pico');
   await boardRow(page, 'pico', 'Add Bench');
   assert.deepEqual(await procs(page), ['Build', 'View Memory Report', 'Program', 'Add Bench', 'Try it', 'Simulate Node', 'Emulate Node']);   // (no View/Edit Bench, #6322)
@@ -69,7 +69,7 @@ const closeMenu = async (page) => {
   await page.waitFor(() => !document.querySelector('body > .menu-popup'), [], { what: 'the menu closed' });
 };
 
-uiTest('#6423 an Arduino\'s new Board project: its board row\'s menu offers Add Bench (Portuguese too), which makes it; then gone', E, async (page) => {
+uiTest('#6423 an Arduino\'s new single device project: its board row\'s menu offers Add Bench (Portuguese too), which makes it; then gone', E, async (page) => {
   await made(page, 'UnoMenu', 'arduino-uno');
   assert.deepEqual(await rowMenu(page, 'uno'), ['Design Summary/Reports', 'Add Bench', 'Add Source…']);
   await closeMenu(page);

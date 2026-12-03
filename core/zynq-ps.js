@@ -3,7 +3,7 @@
 // is an FPGA node, its programmable logic built as any FPGA board's (Pedro's model: no node kind of its own, as the Pico
 // is a board of the microcontrollers'), with a processing system beside it: its board's `ps` (core/boards-vivado.js),
 // set up by Silinx's own ps7_init (core/zynq-ps7.js), and its program, a C file of the node's folder's `ps/` (`ps`, the
-// node's field: `<id>/ps/main.c`; a Board project's at its root, `ps/main.c`), compiled and run over JTAG by #4687. Its
+// node's field: `<id>/ps/main.c`; a single device project's at its root, `ps/main.c`), compiled and run over JTAG by #4687. Its
 // starter program, its checks and its description here; the PL's build leaves `ps/` out (core/system-node.js,
 // core/system-plan.js). Isomorphic module (browser + Node).
 import { resolveBoard } from './devices.js';
@@ -12,7 +12,7 @@ import { ps7Init } from './zynq-ps7.js';
 import { nodePs, psClocksError } from './zynq-ps-clocks.js';
 
 const PS_DIR = 'ps';
-/** The PS's program's path: the node's `<id>/ps/main.c`, a Board project's (no id) `ps/main.c`. */
+/** The PS's program's path: the node's `<id>/ps/main.c`, a single device project's (no id) `ps/main.c`. */
 export const psProgramPath = (id) => `${id ? `${id}/` : ''}${PS_DIR}/main.c`;
 /** Whether a path of a node's folder (`rel`, its path there) is its PS's: in `ps/`. */
 export const isPsPath = (rel) => new RegExp(`^${PS_DIR}/`, 'i').test(String(rel ?? ''));
@@ -137,14 +137,14 @@ export function psStarter(ps, boardName = 'the board') {
   ].join('\n');
 }
 
-/** The starter program of a Board project on a Zynq board (`pj`, its silinx.json), or throws: a board with no PS. */
+/** The starter program of a single device project on a Zynq board (`pj`, its silinx.json), or throws: a board with no PS. */
 export function boardPsStarter(pj) {
   const ps = psOfBoard(pj?.board);
   if (!ps) throw new Error(boardPsRefusal(pj));
   return psStarter(ps, resolveBoard(pj.board).board.name);
 }
 
-/** Why a Board project (`pj`) cannot have a PS program `path` (New Source's PS Program): a project with no Zynq board (a
+/** Why a single device project (`pj`) cannot have a PS program `path` (New Source's PS Program): a project with no Zynq board (a
  *  System's FPGA node has its own: its Properties, edit_system's `ps`), a path out of ps/ or no .c; else null. */
 export function boardPsRefusal(pj, path = null) {
   if (!psOfBoard(pj?.board)) return `a PS program is a Zynq board's (the Zybo Z7, the Arty Z7): this project's board is ${pj?.board || 'none'}${pj?.board ? '' : ' (a System\'s FPGA node: its PS program in its Properties)'}`;

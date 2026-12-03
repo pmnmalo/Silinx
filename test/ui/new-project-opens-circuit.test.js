@@ -1,5 +1,5 @@
 // UI (#6786): a new project made from an example opens on its circuit (core/first-document.js): a System example's
-// bench, a Board project's with a bench (an Arduino's), an FPGA example whose top is a circuit its circuit; an FPGA
+// bench, a single device project's with a bench (an Arduino's), an FPGA example whose top is a circuit its circuit; an FPGA
 // example with none its bench (every project's since #6834). In English and in Portuguese, no warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';

@@ -97,7 +97,7 @@ async function openProjectNow(name, { startup = false } = {}) {
   await reloadProject();
   await fixMissingTops();   // (a project saved with a top it no longer has, #253)
   // (a design project's: no device, #3891)
-  // (a processor board's Board project, #5756: its board, not the internal device)
+  // (a processor board's single device project, #5756: its board, not the internal device)
   const proc = mcuBoard(processorBoardOf(S.project));
   appLog(isDesignOnly(S.project) ? `Project "${name}" opened (a design and simulation project, no FPGA).` : proc ? `Project "${name}" opened (the ${proc.name} board).` : `Project "${name}" opened (${S.project.device.part}${S.project.device.speed}-${S.project.device.package}).`, 'info');
   // (a project that synthesized with XST, which Silinx no longer runs, #6940: the Silinx toolchain's now, or none for its device)
@@ -109,7 +109,7 @@ async function openProjectNow(name, { startup = false } = {}) {
   // (the browser edition: a project kept only in the browser's storage and not backed up for days, said once, #4971)
   if (api.standalone) import('./backup-reminder.js').then(m => m.remindBackup(name)).catch(() => {});
   warnReservedNames();
-  // (a System project whose System cannot be read, said: one made before its nodes were folders, #5488, or damaged)
+  // (a multi-device project whose System cannot be read, said: one made before its nodes were folders, #5488, or damaged)
   const sysError = (await import('./design-system.js')).systemProblem();
   if (sysError) logError(sysError);
   // (saved by a newer Silinx: said, #4756, core/doc-format.js)

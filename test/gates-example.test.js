@@ -25,7 +25,7 @@ test('gates: the first example everywhere the examples are listed', () => {
   // (the example folders, as the server's templates: a folder with a silinx.json; not a Finder's .DS_Store)
   const dirs = fs.readdirSync(path.dirname(ex.dir), { withFileTypes: true }).filter((e) => e.isDirectory() && fs.existsSync(path.join(path.dirname(ex.dir), e.name, 'silinx.json'))).map((e) => e.name);
   // (the Circuit versions after them, a Circuit project's, #5779; the processor boards', #5874; then the System examples, by
-  // name: a System project's, #4702)
+  // name: a multi-device project's, #4702)
   assert.deepEqual(orderExamples(dirs), [...EXAMPLE_ORDER, ...CIRCUIT_ORDER, ...PROCESSOR_ORDER, ...SYSTEM_EXAMPLES]);
 });
 

@@ -1,8 +1,8 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // Every project's bench (#6834; Pedro: every mode has a top bench, a circuit standing for the bench where things are
 // assembled, tested and experimented with, as in reality): `bench/bench.circ.json`. A Circuit project's is its top, a
-// breadboard and its supply as a new circuit's, where the rest is developed (no Design device); a Board project's on an
-// FPGA board holds the board's part; a System project's and a processor board's Board project's are theirs already
+// breadboard and its supply as a new circuit's, where the rest is developed (no Design device); a single device project's on an
+// FPGA board holds the board's part; a multi-device project's and a processor board's single device project's are theirs already
 // (#6477, #6788). A project with none gets it when it opens (server/bench-migrate.js, the browser's store), one made new
 // too (it opens). Isomorphic module (browser + Node).
 import { BENCH_PATH, mcuBoard } from './system-doc.js';
@@ -15,7 +15,7 @@ import { hdlLanguageOf } from './preferred-language.js';
 import { resolveBoard } from './devices.js';
 import { deviceDir } from './import-source.js';
 
-/** The bench's part of the FPGA board `board` (a Board project's, its device `device` giving its variant: the Basys2's 100
+/** The bench's part of the FPGA board `board` (a single device project's, its device `device` giving its variant: the Basys2's 100
  *  or 250), its id F1 and its label the board's node's, fpga; null for a board with no bench part. */
 export function fpgaBoardPart(board, device = null) {
   const def = BOARD_PARTS.find((d) => d.board === board);
@@ -35,7 +35,7 @@ export function fpgaBenchPart(board, device = null) {
   return partDef(type) ? { id: 'U1', type, x: 0, y: 0, label: 'fpga' } : null;
 }
 
-/** Whether the project `pj` (its silinx.json) has a bench of this kind (#6834): a Circuit project, or a Board project on an
+/** Whether the project `pj` (its silinx.json) has a bench of this kind (#6834): a Circuit project, or a single device project on an
  *  FPGA board (a processor board's is its own, made by Add Bench: #6322). */
 export const benchedProject = (pj) => !!pj && !isSystemProject(pj) && !mcuBoard(pj.board) && ['circuit', 'board'].includes(modeOf(pj));
 
@@ -86,7 +86,7 @@ export function benchWithoutBoards(text) {
   return gone.length ? { text: write({ ...m, parts: m.parts.filter((p) => !isBoard(p)) }), gone } : null;
 }
 
-/** A Board project's bench `text` going up to System (#6834): its board's part the System's bench's (`made`'s: its node's
+/** A single device project's bench `text` going up to System (#6834): its board's part the System's bench's (`made`'s: its node's
  *  label and settings), where it was on the bench, its other parts and wires kept: its text (`made` when it cannot be read). */
 export function benchIntoSystem(text, made) {
   const m = read(text), sys = read(made);

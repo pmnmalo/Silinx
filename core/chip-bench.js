@@ -139,7 +139,7 @@ export function chipBenchLine(m) {
  */
 export async function exampleChipBench(pj, files, { from = null } = {}) {
   const [{ fpgaBenchPart, benchedProject }, { modeOf }] = await Promise.all([import('./project-bench.js'), import('./project-mode.js')]);
-  // (an FPGA Board project's: not a Circuit's nor a System's)
+  // (an FPGA single device project's: not a Circuit's nor a System's)
   const chip = !pj.board && pj.top && benchedProject(pj) && modeOf(pj) === 'board' ? fpgaBenchPart(null, pj.device) : null;
   if (!chip) return null;
   const sources = (pj.files || []).filter((f) => f.role !== 'sim' && /^(vhdl|verilog)$/.test(f.lang) && typeof files[f.path] === 'string')

@@ -1,4 +1,4 @@
-// UI (#4701): the System's simulation view. A System project (the uart example's modules, an AVR's echo program as a
+// UI (#4701): the System's simulation view. A multi-device project (the uart example's modules, an AVR's echo program as a
 // .hex): its System, an Arduino Uno linked by UART to the FPGA node, on its bench (migrated from its System document);
 // Simulate Bench opens its simulation in a document of its own (syssim:bench/bench.circ.json), Run 100 ms:
 // the FPGA node's module compiled (Yosys), the AVR's "Hi" and the FPGA's echo of each byte (and the AVR's answers plus

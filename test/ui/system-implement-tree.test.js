@@ -1,4 +1,4 @@
-// UI (#5581's part 4): a System project's Implement. The Silinx interface's Implement task shows the System's tree where
+// UI (#5581's part 4): a multi-device project's Implement. The Silinx interface's Implement task shows the System's tree where
 // it said "No top module is set": its row's Build Plan, Connected Boards, Build All and Program All; a row per node of
 // the plan, the FPGA nodes first, its plan's state its mark (✓ up to date or given, ! out of date) and its plan's line its
 // tip: the FPGA's I/O Pin Planning (alone, #5642), Synthesize, Implement Design, Generate Programming File and Program Node, the Uno's

@@ -292,7 +292,7 @@ export const SHOTS = [
   },
   {
     name: 'system-bench',
-    about: 'A System project\'s bench in its component view: the uart-avr example, an Arduino Uno and a Basys2 cabled by a UART, the FPGA board\'s Properties',
+    about: 'A multi-device project\'s bench in its component view: the uart-avr example, an Arduino Uno and a Basys2 cabled by a UART, the FPGA board\'s Properties',
     async run(page, env) {
       await system(page, env, 'uart-avr');
       await benchShown(page, { part: 'fpga' });
@@ -300,7 +300,7 @@ export const SHOTS = [
   },
   {
     name: 'system-cable',
-    about: 'A System project\'s bench in parts and wires: the uart-avr example\'s UART cable selected, its wiring pin by pin in its Properties',
+    about: 'A multi-device project\'s bench in parts and wires: the uart-avr example\'s UART cable selected, its wiring pin by pin in its Properties',
     async run(page, env) {
       await system(page, env, 'uart-avr');
       await page.click(`${BENCH_ED} .circ-comp-btn`);

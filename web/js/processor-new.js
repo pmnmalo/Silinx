@@ -1,7 +1,7 @@
 // Silinx - New Project's processor boards (#5756, roadmap #5753: core/processor-board.js): the Board card's Board Type (FPGA,
 // Arduino, PIC24, Raspberry Pi Pico, ESP32; the processors' where Systems are on: their machinery is a System's, #5202,
 // web/js/project-kind-step.js), the settings page's board list then that type's boards; a processor board chosen, the FPGA's fields are
-// hidden (a Pico's Python firmware shown), the summary says its firmware, and Finish makes a Board project of that board
+// hidden (a Pico's Python firmware shown), the summary says its firmware, and Finish makes a single device project of that board
 // alone, its starter firmware opened; or, from one of its type's examples (#5874: core/examples.js PROCESSOR_EXAMPLES), that
 // example on the board chosen, its program opened.
 import { PROCESSOR_BOARDS, boardType, boardsOfType, isProcessorBoard, processorProject, processorProjectText, processorNodeId, processorNodeOf, starterFiles, processorExampleText } from '/core/processor-board.js';
@@ -59,7 +59,7 @@ export function processorSummary(name, board, runtime, template = 'empty') {
 // a node's program as the user reads it: a .hex's sketch or assembly beside it, else the firmware itself
 const sourceOf = (fw, files) => (/\.hex$/i.test(fw) ? ['.ino', '.asm'].map(x => fw.replace(/\.hex$/i, x)).find(f => files.includes(f)) ?? fw : fw);
 
-// the Board project `name` made from the processor board's example `template` on `board` (one of its type's) and opened,
+// the single device project `name` made from the processor board's example `template` on `board` (one of its type's) and opened,
 // its program opened, its line in the console (#5874), its bench over it (#6786)
 async function createFromExample(name, board, template) {
   await api.createProject({ name, template });
@@ -83,7 +83,7 @@ async function createFromExample(name, board, template) {
   return r;
 }
 
-/** The Board project `name` of the processor board `board` made (its System of one node, its starter firmware; or the
+/** The single device project `name` of the processor board `board` made (its System of one node, its starter firmware; or the
  *  example `template`, #5874) and opened, its firmware opened, its line in the console. */
 export async function createProcessorProject(name, board, runtime, template = 'empty') {
   if (template && template !== 'empty') return createFromExample(name, board, template);

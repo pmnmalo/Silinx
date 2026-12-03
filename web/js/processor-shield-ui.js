@@ -1,5 +1,5 @@
 // Silinx - a processor board's bench in the interface (#5898, core/processor-shield.js): the board's row's Add Bench
-// process (#6322, #6466: Add Shield, then Create Assembly, before; an Arduino's, a Pico's, an ESP32's Board project with none), its bench's
+// process (#6322, #6466: Add Shield, then Create Assembly, before; an Arduino's, a Pico's, an ESP32's single device project with none), its bench's
 // circuit written and opened in the Circuit editor, the line in the console; the refusals there too, said as the MCP's
 // add_bench says them.
 import { S, app } from './app.js';
@@ -10,7 +10,7 @@ import { addShield, bareBench, shieldOf, shieldText, shieldable } from '/core/pr
 import { designState } from './state-design.js';
 import { processorBoardOf } from '/core/processor-board.js';
 
-/** Whether the board's row (its node `id`) offers Add Bench: a processor board's Board project's board, with none, or on
+/** Whether the board's row (its node `id`) offers Add Bench: a processor board's single device project's board, with none, or on
  *  a bench that holds it alone (#6539: completed). */
 export function canAddShield(id) {
   const board = processorBoardOf(S.project), s = shownSystem(), sys = s?.system;

@@ -149,7 +149,7 @@ async function runFirmware(name, { toolchain, node, timeoutS, signal, progress }
   return { top: node === '*' ? 'System' : `node ${node}`, lines, errors, warnings, locations, paths, ok: job.status === 'ok', silinx: false, toolchain: job.meta?.toolchain || 'arduino' };
 }
 
-// a Zynq board's PS program compiled (node: a System's Zynq node's id; none in a Board project): run_process ps's result
+// a Zynq board's PS program compiled (node: a System's Zynq node's id; none in a single device project): run_process ps's result
 async function runPs(name, { toolchain, node, timeoutS, signal, progress }) {
   if (toolchain !== undefined) throw toolError('toolchain: a PS program is compiled by arm-none-eabi-gcc (no toolchain to choose)');
   let job;
@@ -160,7 +160,7 @@ async function runPs(name, { toolchain, node, timeoutS, signal, progress }) {
   return { top: node === undefined ? 'PS program' : `node ${node}`, lines, errors, warnings, locations, paths, ok: job.status === 'ok', silinx: false, toolchain: 'arm-gcc' };
 }
 
-// a processor node's memory report (#6542: its last Build's, build/nodes/<id>/memory.txt; node: a Board project's board's
+// a processor node's memory report (#6542: its last Build's, build/nodes/<id>/memory.txt; node: a single device project's board's
 // by default)
 async function memoryReport(name, node) {
   const pj = await readProject(name);
@@ -235,7 +235,7 @@ async function waitFor(job, proc, { timeoutS, signal, progress }) {
 // run_process's bounds (#3408): how long it waits (then the process is stopped), the lines of the log returned
 const PROCESS_LIMITS = Object.freeze({ timeoutS: 7200, logLines: 1000 });
 
-// a processor board's Board project's bench made (#6590: edit_system's add_bench of before, #5898, #6322, #6466), as its
+// a processor board's single device project's bench made (#6590: edit_system's add_bench of before, #5898, #6322, #6466), as its
 // row's Add Bench (server/mcp-processor.js addShieldTo), then checked: run_process add_bench's result
 async function addBench(name, { toolchain, node }) {
   if (toolchain !== undefined || node !== undefined) throw toolError(`${toolchain !== undefined ? 'toolchain' : 'node'}: add_bench makes a processor board's bench (no toolchain, no node)`);
@@ -243,7 +243,7 @@ async function addBench(name, { toolchain, node }) {
   const { systemFileOf } = await import('../core/system-doc.js');
   // (a Circuit or an FPGA project's bench is no System's, #6834)
   const file = (await import('../core/project-kind.js')).isSystemProject(pj) ? systemFileOf(await P.fileTree(name)) : null;
-  if (!file) throw toolError(`add_bench: the project '${name}' is not a processor board's Board project`);
+  if (!file) throw toolError(`add_bench: the project '${name}' is not a processor board's single device project`);
   const said = await (await import('./mcp-processor.js')).addShieldTo(name, file);
   const { lines, errors, warnings } = await (await import('./mcp-system.js')).systemCheck(name, systemFileOf(await P.fileTree(name)));
   return { text: [said, ...lines].join('\n'), data: { project: name, process: 'add_bench', ok: !errors.length, errors, warnings }, isError: false,
@@ -280,7 +280,7 @@ export const PROCESS_TOOLS = [
   {
     name: 'get_report', title: 'Read a report',
     description: 'The Design Summary of the last run (summary: the utilization, the timing, the files, as JSON; designSummary.utilization: the Device Utilization Summary\'s caption and rows, as the interface shows them), or the text of a report of the last run: synthesis, map, par, timing, power, pins, drc; memory: a processor node\'s last Build\'s flash and RAM against its device\'s (with the Silinx toolchain: Yosys\'s statistics for synthesis, the pack and route summaries for map and par; with AMD Vivado: its utilization after synthesis and after routing, its route status, timing summary, power, I/O and DRC reports).',
-    inputSchema: { type: 'object', properties: { project: PROJECT, report: { type: 'string', enum: ['summary', ...Object.keys(REPORT_FILES.ise), 'memory'], description: 'The report (default summary).' }, node: STR('A System\'s FPGA node\'s; memory: a processor node\'s (a Board project\'s board\'s by default).') }, required: ['project'], additionalProperties: false },
+    inputSchema: { type: 'object', properties: { project: PROJECT, report: { type: 'string', enum: ['summary', ...Object.keys(REPORT_FILES.ise), 'memory'], description: 'The report (default summary).' }, node: STR('A System\'s FPGA node\'s; memory: a processor node\'s (a single device project\'s board\'s by default).') }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: true },
     async run({ project: name, report = 'summary', node }) {
       // (a processor node's memory report, its last Build's, #6542: View Memory Report's)

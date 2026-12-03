@@ -1,7 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A Zynq board's PS program compiled (#4687, part 1; the PS: core/zynq-ps.js, #4686): what the local server's Compile PS
 // Program needs besides the compiler (server/zynq-ps-compile.js): the program's sources (the node's ps/: its C, its
-// headers, its assembly; a Board project's ps/ at its root), Silinx's startup code and linker script (the program bare
+// headers, its assembly; a single device project's ps/ at its root), Silinx's startup code and linker script (the program bare
 // metal on CPU 0 in the on-chip memory, no DDR), the command that makes its ELF (arm-none-eabi-gcc compiles and links),
 // the ELF checked (in the OCM's low 192 KB, where it is loaded over JTAG), and the compiler's messages as the console
 // says them, by the project's file and line.
@@ -97,7 +97,7 @@ export const PS_LINKER_SCRIPT = [
 ].join('\n');
 
 /**
- * The PS program of the node `node` (a System's FPGA node, or a Board project's implicit node, `node.implicit`), `files`
+ * The PS program of the node `node` (a System's FPGA node, or a single device project's implicit node, `node.implicit`), `files`
  * the project's: { dir (its ps/ folder's path in the project), sources (its C, headers, assembly and linker script), units
  * (those compiled), startup (the user's startup, or null: Silinx's), script (the user's linker script, or null: Silinx's),
  * elf (its ELF's path in the build folder) } or { error }.
@@ -118,7 +118,7 @@ export function psProgram(node, files = []) {
 
 /**
  * The project's node whose PS program is compiled or run (the local server's and the browser edition's): a System's FPGA
- * node on a Zynq board (`node`, its id), a Board project's implicit node (no `node`), of the project `name` (`pj` its
+ * node on a Zynq board (`node`, its id), a single device project's implicit node (no `node`), of the project `name` (`pj` its
  * silinx.json, `files` its paths, `texts` its System document's text): { node } or { status (403, 400), error }. `tool`:
  * the program the refusal of an untrusted project names.
  */
@@ -131,7 +131,7 @@ export function psNodeOfProject(name, pj, files, texts, node, tool) {
   if (!r.model) return no(`the project '${name}' has no System nor board: a PS program is a Zynq board's`);
   const zynq = r.model.nodes.filter((n) => n.kind === 'fpga' && psOfBoard(n.board, n.variant));
   if (r.implicit) {
-    if (node != null && node !== '') return no(`node: the project '${name}' is a Board project (no System): its PS program is compiled with no node`);
+    if (node != null && node !== '') return no(`node: the project '${name}' is a single device project (no System): its PS program is compiled with no node`);
     if (!zynq.length) return no(`the project '${name}' is not on a Zynq board (the Zybo Z7, the Arty Z7): its board ${pj.board || '(none)'} has no processing system`);
     return { node: zynq[0] };
   }
@@ -142,7 +142,7 @@ export function psNodeOfProject(name, pj, files, texts, node, tool) {
   return { node: n };
 }
 
-/** The build folder of a node's PS program (the project's path): build/nodes/<id>/ps/, a Board project's build/ps/. */
+/** The build folder of a node's PS program (the project's path): build/nodes/<id>/ps/, a single device project's build/ps/. */
 export const psBuildDir = (node) => (node?.implicit ? 'build/ps' : `build/nodes/${node.id}/ps`);
 
 /**

@@ -1,4 +1,4 @@
-// UI (#6550, #6541's phase 2a): Simulate Node of an Arduino's Board project, alone (no bench): the run, then Waves: its
+// UI (#6550, #6541's phase 2a): Simulate Node of an Arduino's single device project, alone (no bench): the run, then Waves: its
 // pins in the waveform viewer each once, its unlinked LED pin among them (D13, driven by its starter), its serial
 // terminal's line D0; a stimulus holding D2 (its Simulation Properties' file): D2's wave. Portuguese (the Waves button).
 // No warnings.

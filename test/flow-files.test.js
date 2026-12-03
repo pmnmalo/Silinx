@@ -44,7 +44,7 @@ test('#4591 flowFiles: none in a design and simulation project, none without a p
   assert.deepEqual(flowFiles(pj('constraints/top.ucf')), []);
 });
 
-test('#6316 flowFiles: a System project\'s FPGA nodes\' constraints, each in its node\'s folder (no project constraints of its own); not build/\'s', () => {
+test('#6316 flowFiles: a multi-device project\'s FPGA nodes\' constraints, each in its node\'s folder (no project constraints of its own); not build/\'s', () => {
   const sys = { name: 's', profile: 'system', top: '', constraints: null, files: [] };
   const tree = ['s.sys.json', 'fpga/uart.vhd', 'fpga/uart.ucf', 'zybo/counter.xdc', 'uno/hello.asm', 'build/nodes/fpga/x.ucf', 'top.ucf'];
   assert.deepEqual(flowFiles(sys, tree), [{ path: 'fpga/uart.ucf', kind: 'constraints', node: 'fpga' }, { path: 'zybo/counter.xdc', kind: 'constraints', node: 'zybo' }]);

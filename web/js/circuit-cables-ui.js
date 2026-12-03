@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// The circuit editor's communication cables (#6328, core/circuit-cables.js), on a System project's bench (`bench()`: the
+// The circuit editor's communication cables (#6328, core/circuit-cables.js), on a multi-device project's bench (`bench()`: the
 // circuit's path, its project's System and the drawings' and constraints' texts; drawings.js gives it): the Cable tool (a
 // click on a board, its interface chosen in a menu, then on another board, one of that kind: the cable added, Esc or
 // another tool: none), and the cables' wires, as the System's wiring resolves them, for the drawing. A circuit that is no

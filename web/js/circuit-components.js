@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// The circuit editor's component view (#6590, the bench-only design's phase 3): a System project's bench drawn as its
+// The circuit editor's component view (#6590, the bench-only design's phase 3): a multi-device project's bench drawn as its
 // components, each board and instrument part a block (its label, the node's id; its board or kind; its key setting: an
 // FPGA's top module, a microcontroller's firmware, a Zynq's PS program) with its interfaces as its ports, each cable a
 // link between two ports (its label, its kind and settings), each MQTT link to its broker dashed. The other parts (LEDs,

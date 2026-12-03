@@ -20,7 +20,7 @@ import { readRegmap, writeRegmap, checkRegmap } from '/core/regmap.js';
 
 // where the editor's Header button writes the map's header (`path`: the map's): its System's first microcontroller's
 // folder (#5488, <id>/<name>.h), else firmware/<name>.h; an AXI4-Lite map's its Zynq node's ps/ (#4688: the node whose
-// folder holds the map, <id>/ps/<name>.h; a Board project's ps/<name>.h)
+// folder holds the map, <id>/ps/<name>.h; a single device project's ps/<name>.h)
 const headerPath = async (m, path) => {
   const D = await import('./design-system.js');
   if (m.bus === 'axi') {

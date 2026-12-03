@@ -1,6 +1,6 @@
 // UI (#5347): the servo SG90. The Circuit editor: its row in the Parts panel's Outputs, placed from it, drawn with its
 // arm at 90°; Check says its signal is driven by nothing; its Part info; Portuguese. Emulate Bench: an Arduino Uno's
-// Timer1 PWM on D9 (2 ms pulses every 20 ms) on a System project's bench, the arm drawn moving to 135° in the System
+// Timer1 PWM on D9 (2 ms pulses every 20 ms) on a multi-device project's bench, the arm drawn moving to 135° in the System
 // Emulator.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';

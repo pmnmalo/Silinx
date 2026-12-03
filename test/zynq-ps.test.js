@@ -1,7 +1,7 @@
 // The processing system of a Zynq board's FPGA node (#4686, part 2; core/zynq-ps.js): its program (`ps`, a .c of its
-// folder's ps/; a Board project's at the root), its checks, its starter program (the UART's registers and baud from the
+// folder's ps/; a single device project's at the root), its checks, its starter program (the UART's registers and baud from the
 // board's PS, compiled by the host's C compiler where there is one), its description, the edits that set it, the PL's
-// build without it, a Board project's implicit node with it.
+// build without it, a single device project's implicit node with it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -37,7 +37,7 @@ test('#4686 a node\'s PS checked: its board\'s PS, its program\'s place, its pro
   assert.deepEqual(psProblems({ ...zybo, ps: 'zybo/ps/main.c' }, []), ['zybo: no PS\'s program zybo/ps/main.c in the project']);
   assert.deepEqual(psProblems({ ...zybo, board: 'basys3', ps: 'zybo/ps/main.c' }, ['zybo/ps/main.c']), ['zybo: the board basys3 has no processing system (its PS\'s program zybo/ps/main.c)']);
   assert.deepEqual(psProblems({ ...zybo, ps: 'zybo/main.c' }, ['zybo/main.c']), ['zybo: its PS\'s program zybo/main.c is not in zybo/ps/']);
-  // (a Board project's implicit node: its program at the root)
+  // (a single device project's implicit node: its program at the root)
   assert.deepEqual(psProblems({ ...zybo, id: 'fpga', implicit: true, ps: 'ps/main.c' }, ['ps/main.c']), []);
 });
 
@@ -92,14 +92,14 @@ test('#4686 the System\'s check says a PS\'s problem; the PL\'s build leaves the
   assert.deepEqual(nodeProject(pj, { ...zybo }, 'zybo/zybo.xdc').files.map((f) => f.path), ['zybo/top.vhd', 'zybo/zybo.xdc']);
 });
 
-test('#4686 a Board project on a Zynq board: its implicit node\'s PS program its silinx.json\'s `ps`, at the root; none when it has none', () => {
+test('#4686 a single device project on a Zynq board: its implicit node\'s PS program its silinx.json\'s `ps`, at the root; none when it has none', () => {
   const pj = { name: 'p', board: 'zybo-z7', device: { family: 'zynq', part: 'xc7z020', package: 'clg400', speed: '-1' }, top: 'top', constraints: 'top.xdc' };
   assert.equal(projectSystem({ ...pj, ps: 'ps/main.c' }).model.nodes[0].ps, 'ps/main.c');
   assert.equal('ps' in projectSystem(pj).model.nodes[0], false);
   assert.deepEqual(psProblems(projectSystem({ ...pj, ps: 'ps/main.c' }).model.nodes[0], ['ps/main.c']), []);
 });
 
-test('#4686 a Board project\'s PS program (Add Source\'s PS Program): its starter, the refusals, the first one its `ps`', async () => {
+test('#4686 a single device project\'s PS program (Add Source\'s PS Program): its starter, the refusals, the first one its `ps`', async () => {
   const pj = { name: 'p', board: 'zybo-z7', device: { family: 'zynq', part: 'xc7z020', package: 'clg400', speed: '-1' }, top: 'top', constraints: 'top.xdc' };
   assert.equal(boardPsStarter(pj), psStarter(psOfBoard('zybo-z7'), 'Digilent Zybo Z7'));
   assert.equal(await sourceText('ps', { file: 'main', pj }), boardPsStarter(pj));
@@ -113,7 +113,7 @@ test('#4686 a Board project\'s PS program (Add Source\'s PS Program): its starte
   assert.equal(withBoardPs({ ...pj, ps: 'ps/main.c' }, 'ps/blink.c').ps, 'ps/main.c');
 });
 
-test('#4686 a PS\'s C is not an HLS source: a Board project\'s ps/, a System\'s Zynq node\'s <id>/ps/; another C is', () => {
+test('#4686 a PS\'s C is not an HLS source: a single device project\'s ps/, a System\'s Zynq node\'s <id>/ps/; another C is', () => {
   const pj = { name: 'p', board: 'zybo-z7', device: { family: 'zynq', part: 'xc7z020', package: 'clg400', speed: '-1' }, top: 'top', constraints: 'top.xdc' };
   const board = inCpuNode(pj, { files: ['ps/main.c', 'src/hls.c'] });
   assert.deepEqual([board('ps/main.c'), board('src/hls.c')], ['ps', false]);

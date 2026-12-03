@@ -1,6 +1,6 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A Zynq node's PS clocks of its own (#5896): its CPU's clock and FCLK0, the PL's clock from the PS, set per node
-// (`psClocks: { cpu, fclk0 }`, Hz; a Board project's silinx.json the same) instead of its board's (core/boards-vivado.js
+// (`psClocks: { cpu, fclk0 }`, Hz; a single device project's silinx.json the same) instead of its board's (core/boards-vivado.js
 // `ps`), Silinx's ps7_init (core/zynq-ps7.js) made from them. The PLLs stay the board's (their FDIVs are the rows of
 // UG585's table Silinx has checked against Vivado): the CPU's clock is the ARM PLL divided by 1 to 63, at most the
 // -1 speed grade's 667 MHz (DS187); FCLK0 the IO PLL divided by two divisors of 1 to 63 each. A frequency they cannot make

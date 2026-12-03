@@ -1,4 +1,4 @@
-// UI (#6555, #6541's phase 2b): Simulate Node of an Arduino's Board project with a stimulus that expects (its Simulation
+// UI (#6555, #6541's phase 2b): Simulate Node of an Arduino's single device project with a stimulus that expects (its Simulation
 // Properties' file): each assertion said in the console as the run reaches it, one that holds as a line, one that does
 // not as an ERROR with what it was, in the order they were checked. In Portuguese, the same lines translated.
 import { before, after } from 'node:test';

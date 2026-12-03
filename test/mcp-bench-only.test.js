@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// A bench-only System project (#6433, the bench-only design #6431's phase 1): a System project with no System document,
+// A bench-only multi-device project (#6433, the bench-only design #6431's phase 1): a multi-device project with no System document,
 // its System its bench's (core/system-doc.js readSystem of a bench, systemFileOf). The System examples made bench-only (their
 // System documents moved onto their bench, #6477; the reference their System as a document again) check, simulate and show their nodes as
 // they do from their System document (the reference): project_info's nodes, check_system's wires, errors and warnings,
@@ -48,7 +48,7 @@ const trafficOf = (d) => (d.traffic ?? []).map((t) => `${t.link} ${t.from} ${t.t
 test('#6433 a project\'s System file: its System document, else its bench; a bench part read without the parts\' library', () => {
   assert.equal(systemFileOf(['a.sys.json', BENCH_PATH, 'x.vhd']), 'a.sys.json');
   assert.equal(systemFileOf([BENCH_PATH, 'x.vhd']), BENCH_PATH);
-  assert.equal(systemFileOf(['shield/shield.circ.json', 'x.vhd']), 'shield/shield.circ.json');   // (a Board project's assembly, #6477)
+  assert.equal(systemFileOf(['shield/shield.circ.json', 'x.vhd']), 'shield/shield.circ.json');   // (a single device project's assembly, #6477)
   assert.equal(systemFileOf(['other/o.circ.json', 'x.vhd']), null);
   assert.deepEqual([isSystemSource('a.sys.json'), isSystemSource(BENCH_PATH), isSystemSource('shield/shield.circ.json'), isSystemSource('b/c.circ.json')], [true, true, true, false]);
   // (the light definition agrees with the library's on every node part)

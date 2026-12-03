@@ -1,6 +1,6 @@
 // A System as a project's top (#5402, core/system-top.js): refused in a release, in a design and simulation project and
-// (#6714) in an FPGA project (a System project is made by a second device on its bench, #6906); a System
-// project's top its System again, what it kept kept; a module of a System project as the top: its FPGA node's top
+// (#6714) in an FPGA project (a multi-device project is made by a second device on its bench, #6906); a System
+// project's top its System again, what it kept kept; a module of a multi-device project as the top: its FPGA node's top
 // module, the System still the project's top (#5583).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -17,20 +17,20 @@ test('#5402 #6714 a System as the top: refused in a release, in a design project
   setBuildChannel('release');
   assert.equal(systemTopRefusal(fpga()), SYSTEMS_OFF);
   setBuildChannel('dev');
-  assert.equal(systemTopRefusal({ kind: 'design' }), 'a design and simulation project\'s top is a drawing: a System is a System project\'s top (New Project ▸ System)');
-  // (#6714 regression: an FPGA project no longer made a System project through a System document)
-  assert.equal(systemTopRefusal(fpga()), 'the project \'p\' is no System project: a System project\'s top is its bench (bench/bench.circ.json), a second device placed on it makes it one (#6906; the MCP\'s edit_circuit)');
+  assert.equal(systemTopRefusal({ kind: 'design' }), 'a design and simulation project\'s top is a drawing: a System is a multi-device project\'s top (New Project ▸ System)');
+  // (#6714 regression: an FPGA project no longer made a multi-device project through a System document)
+  assert.equal(systemTopRefusal(fpga()), 'the project \'p\' is no multi-device project: a multi-device project\'s top is its bench (bench/bench.circ.json), a second device placed on it makes it one (#6906; the MCP\'s edit_circuit)');
   assert.equal(systemTopRefusal(asSystemProject(fpga())), null);
 });
 
-test('#5402 a System project\'s top its System again: nothing written, what it kept kept', () => {
+test('#5402 a multi-device project\'s top its System again: nothing written, what it kept kept', () => {
   setBuildChannel('dev');
   const sys = { ...asSystemProject(fpga()), top: 'blinky', fpga: { board: 'nexys2' } };
   const r = toSystemTop(sys, 'bench/bench.circ.json');
   assert.deepEqual([r.pj.profile, r.pj.board, r.pj.top, r.file, r.pj.fpga, 'write' in r], ['system', null, '', 'bench/bench.circ.json', { board: 'nexys2' }, false]);
 });
 
-test('#5583 a module of a System project as the top: its FPGA node\'s top module, the System still the project\'s top; refused outside an FPGA node\'s folder', () => {
+test('#5583 a module of a multi-device project as the top: its FPGA node\'s top module, the System still the project\'s top; refused outside an FPGA node\'s folder', () => {
   setBuildChannel('dev');
   const sys = { ...newSystem('lab'), nodes: [
     { id: 'fpga', kind: 'fpga', module: 'Uart', board: 'basys2', variant: '100', lang: 'vhdl', interfaces: [] },
@@ -43,8 +43,8 @@ test('#5583 a module of a System project as the top: its FPGA node\'s top module
   // (its top already, whatever its case: nothing to write)
   assert.deepEqual(nodeTop(sys, 'uart', 'fpga/uart.vhd'), { system: null, node: 'fpga', text: '\'uart\' is already fpga\'s top module' });
   // refused: a module in no node's folder, in a microcontroller's
-  assert.deepEqual(nodeTop(sys, 'blinky', 'src/blinky.vhd'), { error: '\'blinky\' is in no board\'s folder of the bench: a System project\'s top is its bench, and an FPGA board\'s top module is a module of its folder' });
-  assert.deepEqual(nodeTop(sys, 'blinky', null), { error: '\'blinky\' is in no board\'s folder of the bench: a System project\'s top is its bench, and an FPGA board\'s top module is a module of its folder' });
+  assert.deepEqual(nodeTop(sys, 'blinky', 'src/blinky.vhd'), { error: '\'blinky\' is in no board\'s folder of the bench: a multi-device project\'s top is its bench, and an FPGA board\'s top module is a module of its folder' });
+  assert.deepEqual(nodeTop(sys, 'blinky', null), { error: '\'blinky\' is in no board\'s folder of the bench: a multi-device project\'s top is its bench, and an FPGA board\'s top module is a module of its folder' });
   assert.deepEqual(nodeTop(sys, 'ctl', 'uno/ctl.vhd'), { error: '\'ctl\' is in the folder of uno, a Microcontroller node: only an FPGA node has a top module' });
-  assert.equal(NODE_UNSET_REFUSAL, 'a System project\'s top is its System, and each FPGA node always has a top module: Set as Top Module on another module of its folder changes it');
+  assert.equal(NODE_UNSET_REFUSAL, 'a multi-device project\'s top is its System, and each FPGA node always has a top module: Set as Top Module on another module of its folder changes it');
 });

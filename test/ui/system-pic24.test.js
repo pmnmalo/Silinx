@@ -1,4 +1,4 @@
-// UI (#5484): a System's PIC24 node on its bench. In a System project's bench (the Circuit editor): the Parts panel's
+// UI (#5484): a System's PIC24 node on its bench. In a multi-device project's bench (the Circuit editor): the Parts panel's
 // Boards place an Explorer 16/32 (its board, its UART), its Instruments a Terminal; the board's Properties (its firmware a
 // .hex of its folder, another folder's refused; its + SPI and + I²C its board's buses, #6074); the Cable tool links its UART to the terminal,
 // saved as the format has it; Simulate Bench runs its firmware (made by the tests' assembler): its prompt in the

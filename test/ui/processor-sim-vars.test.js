@@ -1,4 +1,4 @@
-// UI (#6558, #6541's phase 2c): Simulate Node of an Arduino's Board project running its own assembly program (a byte
+// UI (#6558, #6541's phase 2c): Simulate Node of an Arduino's single device project running its own assembly program (a byte
 // counter and a 16-bit word in .dseg): when the run stops, the view shows the Uno's registers (r0..r31, SREG, SP, PC, in
 // hexadecimal); Waves: its variables under its `vars` scope, each its bytes' width. Portuguese (the registers' caption).
 // No warnings. An ESP32's MicroPython (#7070): its globals in the waves, a bool 1 bit, an int 32.

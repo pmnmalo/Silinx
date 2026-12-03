@@ -25,7 +25,7 @@ export function interfacePins(n, pins) {
  * A project's System document migrated onto its bench: { writes: [{ path, text }] (its bench), removes: [its document's
  * path], warnings } or { error } (its document unread, a board with no bench part: the project kept as it is), or null
  * (no System document). `files`: the project's paths; `texts`: their texts (its System document's, its circuits', its
- * FPGA nodes' constraints files). With no System document, a Board project's bench of before renamed (renameOldBench).
+ * FPGA nodes' constraints files). With no System document, a single device project's bench of before renamed (renameOldBench).
  */
 export function migrateToBench(files, texts) {
   const doc = files.find(isSystemFile);
@@ -41,8 +41,8 @@ export function migrateToBench(files, texts) {
   if (r.error) return { error: `${doc}: ${r.error}: kept as it is` };
   // (a node left out of the bench, a circuit of no board: its System would lose it, kept as it is)
   if (r.warnings?.length) return { error: `${doc}: ${r.warnings.join('; ')}: kept as it is` };
-  // (a bench elsewhere than a System project's, src/bench.circ.json: the project's System not found on it, kept as it is)
-  if (systemFileOf([r.path]) !== r.path) return { error: `${doc}: its bench ${r.path} is not a System project's (${BENCH_PATH}): kept as it is` };
+  // (a bench elsewhere than a multi-device project's, src/bench.circ.json: the project's System not found on it, kept as it is)
+  if (systemFileOf([r.path]) !== r.path) return { error: `${doc}: its bench ${r.path} is not a multi-device project's (${BENCH_PATH}): kept as it is` };
   // (an FPGA node's interfaces on its board's pins, its ports found again through its constraints)
   const parts = r.model.parts.map((p) => {
     // (an FPGA node: its pins read from its constraints, withNodePins's)
@@ -57,7 +57,7 @@ export function migrateToBench(files, texts) {
 export const benchOnly = (files) => !files.some(isSystemFile) && !!systemFileOf(files);
 
 /**
- * A processor board's Board project's bench of before, shield/shield.circ.json, moved to bench/bench.circ.json as a System
+ * A processor board's single device project's bench of before, shield/shield.circ.json, moved to bench/bench.circ.json as a System
  * project's (#6788), its circuit named bench, its node's stimuli (a .stim.json's controls on the node `shield`) the node
  * `bench`'s: { writes, removes, warnings } as migrateToBench's, or null (none, or a bench there already: kept as it is).
  */

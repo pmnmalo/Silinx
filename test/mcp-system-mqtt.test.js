@@ -77,7 +77,7 @@ test('#5500 a Pico\'s MQTT interface refused by edit_circuit (nothing written)',
   assert.equal(fs.readFileSync(at, 'utf8'), before);
 });
 
-test('#5910 #6906 no profile limits a bench: an Embedded / SoC project\'s takes a Terminal and an MQTT broker, as a System project\'s', async () => {
+test('#5910 #6906 no profile limits a bench: an Embedded / SoC project\'s takes a Terminal and an MQTT broker, as a multi-device project\'s', async () => {
   await ok('new_project', { name: 'emb', profile: 'embedded' });
   const BENCH = 'bench/bench.circ.json';
   const r = await ok('edit_circuit', { project: 'emb', path: BENCH, operations: [{ op: 'add', type: 'arduino-uno', at: [0, 0] }, { op: 'add', type: 'terminal', at: [40, 0] }, { op: 'add', type: 'mqtt-broker', at: [60, 0] }] });

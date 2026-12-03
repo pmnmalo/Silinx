@@ -1,9 +1,9 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// A System project of before migrated onto its bench when it opens (#6477, the bench-only design #6431's phase 2,
+// A multi-device project of before migrated onto its bench when it opens (#6477, the bench-only design #6431's phase 2,
 // core/bench-migrate.js): its version kept first ('before-migrate'), its bench written, its System document removed. A
 // project not trusted (imported, cloned: the user's to open as it is) or one its migration refuses (a board with no bench
-// part) stays on its System document. A Board project's bench of before, shield/shield.circ.json, is renamed
-// bench/bench.circ.json the same way (#6788). A Circuit project or an FPGA Board project with no bench gets its bench
+// part) stays on its System document. A single device project's bench of before, shield/shield.circ.json, is renamed
+// bench/bench.circ.json the same way (#6788). A Circuit project or an FPGA single device project with no bench gets its bench
 // (#6834, core/project-bench.js: its version kept first, as a System's). A single device's project of before, its files
 // at its root, moved into its device's folder (#7013, core/device-folder.js singleDeviceLayout: its version kept first),
 // said by the project's opening (its `moved` line). The project's opening (GET /projects/:p) and the MCP's tools run it.
@@ -15,7 +15,7 @@ import path from 'node:path';
 const READ = /\.(sys\.json|circ\.json|stim\.json|ucf|xdc|pcf|lpf|cst|qsf|ccf)$/i;
 const running = new Map();
 
-/** The project `name` (P: server/projects.js) migrated onto its bench if it is a System project of before: { migrated:
+/** The project `name` (P: server/projects.js) migrated onto its bench if it is a multi-device project of before: { migrated:
  *  [its bench's path], removed: [its document's], refused (why not, or null), moved (a single device's files moved into
  *  its folder: the line that says it, #7013) }, or null (nothing to do). Once at a time. */
 export function migrateOnOpen(P, name) {
@@ -44,7 +44,7 @@ async function migrate(P, name) {
     return { migrated: bench ? [bench.path] : [], removed: [], refused: null, ...(plan ? { moved: deviceFolderLine(name, plan) } : {}) };
   }
   if (!isSystemProject(pj)) return null;
-  if (!files.some(isSystemFile) && !files.includes(OLD_BENCH_PATH)) return null;   // (a Board project's bench of before too, #6788)
+  if (!files.some(isSystemFile) && !files.includes(OLD_BENCH_PATH)) return null;   // (a single device project's bench of before too, #6788)
   const texts = Object.fromEntries(await Promise.all(files.filter((f) => READ.test(f)).map(async (f) => [f, await P.readFile(name, f).catch(() => '')])));
   const { migrateToBench } = await import('../core/bench-migrate.js');
   const r = migrateToBench(files, texts);
