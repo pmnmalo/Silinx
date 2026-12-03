@@ -66,7 +66,7 @@ function endOf(sys, end) {
 }
 
 // what a microcontroller node with no firmware lacks, by its board's engine
-const FIRMWARE_OF = { pic24: 'firmware: a .hex of the project (XC16\'s)', rp2040: 'program: a .py of the project (MicroPython or CircuitPython)', esp32: 'program: a .py of the project (MicroPython)', rp2350: 'program: a .py of the project (MicroPython)' };
+const FIRMWARE_OF = { pic24: 'firmware: a .hex of the project (XC16\'s)', rp2040: 'program: a .py of the project (MicroPython or CircuitPython)', esp32: 'program: a .py of the project (MicroPython)', rp2350: 'program: a .py of the project (MicroPython)', stm32: 'firmware: a .hex of the project (its Build\'s) or an .elf' };
 
 /**
  * What to simulate: { fpga: [{ id, module, clock, pins }] (each FPGA node: its module, its clock ({ port, period, hz }),

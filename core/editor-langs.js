@@ -48,15 +48,15 @@ const BY_END = [
 
 /**
  * The editor's language of the project file `path`: an EDITOR_LANGS key ('text' when none). `cpu` the processor the file
- * is for (core/cpu-c.js cpuOfSources: 'avr', 'pic24', 'ps', or null): a PIC24's assembly is xc16-as's (.s, .S, .asm), a
- * Zynq PS's ARM's (.s, .S), an AVR's .asm avrasm2's and its .S avr-gcc's.
+ * is for (core/cpu-c.js cpuOfSources: 'avr', 'pic24', 'ps', 'stm32', or null): a PIC24's assembly is xc16-as's (.s, .S, .asm), a
+ * Zynq PS's and an STM32's ARM's (.s, .S), an AVR's .asm avrasm2's and its .S avr-gcc's.
  */
 export function editorLangOf(path, { cpu = null } = {}) {
   const p = String(path ?? '');
   const lang = BY_END.find(([re]) => re.test(p))?.[1] ?? 'text';
   if (!lang.startsWith('asm-')) return lang;
   if (cpu === 'pic24') return 'asm-pic24';
-  if (cpu === 'ps') return /\.asm$/i.test(p) ? 'text' : 'asm-arm';
+  if (cpu === 'ps' || cpu === 'stm32') return /\.asm$/i.test(p) ? 'text' : 'asm-arm';   // (an STM32's GNU as Thumb, #6647)
   if (cpu === 'avr') return /\.asm$/i.test(p) ? 'asm-avr' : /\.S$/.test(p) ? 'asm-avr-gnu' : 'text';   // (a .s: not compiled, #6094)
   return lang;
 }

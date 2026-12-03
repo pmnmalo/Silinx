@@ -28,6 +28,9 @@ const MEMORIES = {
   'esp32-s3-devkitc': { ram: { size: 512 * 1024, unit: 'bytes' }, fs: 6 * 1024 * 1024 },
   // (a micro:bit v2's nRF52833: 128 KiB; its MicroPython's file system once its firmware is pinned, #6646's phase 4)
   'microbit-v2': { ram: { size: 128 * 1024, unit: 'bytes' } },
+  // (the STM32 boards, #6647: their parts' flash and SRAM, the stack's 1 KB at the SRAM's top among its static data's)
+  'nucleo-f401re': { flash: { size: 512 * 1024, unit: 'bytes' }, ram: { size: 96 * 1024, unit: 'bytes' } },
+  bluepill: { flash: { size: 64 * 1024, unit: 'bytes' }, ram: { size: 20 * 1024, unit: 'bytes' } },
 };
 // (CircuitPython's CIRCUITPY drive on a Pico, 1 MiB)
 const CIRCUITPY = 1024 * 1024;

@@ -3,8 +3,8 @@
 // arduino-cli config.json names; server/xc16-compile.js, XC16: POST /projects/:p/firmware with
 // { node }), its errors and warnings in the console as a run of its own, by file and line; its .hex in the node's folder,
 // the node's firmware, which Emulate Bench runs. The browser edition builds an Arduino's program itself: its .asm by
-// Silinx's AVR assembler (#5933), its sketch by Arduino's avr-gcc in WebAssembly (#5934), as the server does; a PIC24's C
-// it cannot: it says so; a Python node's it checks itself (core/python-build.js). A build says its memory report
+// Silinx's AVR assembler (#5933), its sketch by Arduino's avr-gcc in WebAssembly (#5934), as the server does; an STM32's
+// C by clang-arm in WebAssembly (#6647); a PIC24's C it cannot: it says so; a Python node's it checks itself (core/python-build.js). A build says its memory report
 // (core/mcu-memory.js, #6542), in the console and in build/nodes/<id>/memory.txt (View Memory Report's).
 import { S } from './app.js';
 import { api, followJob } from './api.js';
@@ -20,6 +20,7 @@ import { buildNodeSketch } from '/core/avr-sketch-build.js';
 import { debugElfPath, elfText } from '/core/c-debug.js';
 import { nodePic24Assembly } from '/core/pic24-asm-program.js';   // (its assembler loaded on first use, #6302)
 import { isPic24 } from '/core/xc16-compile.js';
+import { isStm32, nodeStm32 } from '/core/system-plan.js';
 import { buildPythonNode, isPythonNode } from '/core/python-build.js';
 import { firmwareMemory, memoryReportPath, memoryReportText, withMemory } from '/core/mcu-memory.js';
 import { browserAvrGcc } from './avr-gcc-browser.js';
@@ -72,13 +73,15 @@ export async function runNodeFirmware(node, file, board = null) {
 
 // the node `id` of the System `file` and its program in the browser edition: { node, sys, asm } (its .asm, #5933) or
 // { node, sys, sketch } (its sketch, #5934), { node, sys, pic } (a PIC24's assembly, #5932), { node, sys, py } (a Python
-// node's, #6542: the project's files), { error }, or null (none)
+// node's, #6542: the project's files), { node, sys, stm32 } (an STM32's C, #6647), { error }, or null (none)
 async function browserProgram(id, file) {
   const sys = readSystem(await api.readFile(S.project.name, file).catch(() => ''), { path: file, project: S.project.name }).system;
   const node = sys?.nodes?.find(n => n.id === id);
   if (!node) return null;
   const files = filesState.diskTree || [];
   if (isPythonNode(node)) return { node, sys, py: files };   // (its program checked here, #6542)
+  // (an STM32's C built here by clang-arm in the flow's worker, #6647: core/stm32-node-build.js)
+  if (isStm32(node)) { const stm32 = nodeStm32(node, files); return stm32.error ? { error: stm32.error } : { node, sys, stm32 }; }
   if (isPic24(node)) {
     const pic = nodePic24Assembly(node, files);
     return pic?.error ? { error: pic.error } : pic ? { node, sys, pic } : null;
@@ -94,7 +97,7 @@ const assembledWithMemory = (node, r) => (r.ok ? withMemory(r, firmwareMemory(no
 
 // the program built in the page (core/avr-compile.js assembleNode, core/avr-sketch-build.js buildNodeSketch: the local
 // server's too): a run of the console, its .hex written, the node's firmware set when it had none
-async function buildHere({ node, sys, asm, sketch, pic, py }, file) {
+async function buildHere({ node, sys, asm, sketch, pic, py, stm32 }, file) {
   if (procState.busy) { logError('A process is already running (use Stop to cancel it)'); return false; }
   if (!await saveAll()) return false;
   const what = `Build (System node ${node.id})`;
@@ -103,14 +106,15 @@ async function buildHere({ node, sys, asm, sketch, pic, py }, file) {
   procState.busy = true;
   try {
     const read = f => api.readFile(S.project.name, f);
-    const r = pic ? (await import('/core/pic24-asm-node.js')).assemblePic24Node(node, pic, await read(pic.main))
+    const r = stm32 ? await (await import('/core/stm32-node-build.js')).buildStm32Node(node, stm32, read, clangRunner(R))
+      : pic ? (await import('/core/pic24-asm-node.js')).assemblePic24Node(node, pic, await read(pic.main))
       : asm ? assembledWithMemory(node, assembleNode(node, asm, await read(asm.main)))
         : await buildNodeSketch(browserAvrGcc({ log: l => R.log(l) }), node, sketch, read);
-    const hex = (pic || asm || sketch).hex;
+    const hex = (stm32 || pic || asm || sketch).hex;
     for (const l of r.lines) R.log(l, cls(l));
     if (!r.ok) { R.log(`ERROR: System node ${node.id}: ${r.error}`, 'err'); R.log(`\nProcess failed: the System node(s) ${node.id} failed`, 'err', { diag: true }); return false; }
     await api.writeFile(S.project.name, hex, r.hex);
-    if (r.elf) await api.writeFile(S.project.name, debugElfPath(node.id), elfText(r.elf));   // (a sketch's ELF, its debugger's, #6618)
+    if (r.elf) await api.writeFile(S.project.name, debugElfPath(node.id), elfText(r.elf));   // (a sketch's ELF, its debugger's, #6618; an STM32's)
     await api.writeFile(S.project.name, memoryReportPath(node.id), memoryReportText(r.memory));
     if (!node.firmware) {
       const c = changeNode(sys, node.id, { firmware: hex });
@@ -124,6 +128,13 @@ async function buildHere({ node, sys, asm, sketch, pic, py }, file) {
     return false;
   } finally { procState.busy = false; }
 }
+
+// clang's and ld.lld's steps in the flow's worker (web/js/open-flow-browser.js runBrowserClang: @silinx/clang-arm, downloaded
+// with the first build, its lines the run's) as core/stm32-clang.js's runner
+const clangRunner = R => async (tool, args, tree) => {
+  const r = await (await import('./open-flow-browser.js')).runBrowserClang({ tool, args, tree, onLine: l => R.log(l) });
+  return r.ok ? { ok: r.code === 0, output: r.text, tree: r.files } : { ok: false, output: r.error };
+};
 
 // a Python node's Build in the page (core/python-build.js, as the local server's): its .py checked by MicroPython's
 // compiler (when this page has it), its files measured; a run of the console, its memory report written

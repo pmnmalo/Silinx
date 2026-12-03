@@ -67,6 +67,15 @@ export async function startSystemBuild(name, { node } = {}) {
 // XC16 (#5482: server/xc16-compile.js); its firmware set in the System document when it had none
 async function compileFirmware(j, name, sys, n) {
   const { isPic24 } = await import('../core/xc16-compile.js');
+  const { isStm32 } = await import('../core/system-plan.js');
+  if (isStm32(n)) {
+    // (an STM32's C by this computer's arm-none-eabi-gcc, #6647)
+    if (!isTrusted(sys.pj)) throw new Error(untrustedMessage(name, 'arm-none-eabi-gcc', sys.pj));
+    const S = await import('./stm32-node-build.js');
+    const { setMadeFirmwares } = await import('./avr-compile.js');
+    await setMadeFirmwares(j, name, sys, [await S.compileStm32Node(j, name, sys, n, await S.stm32Gcc())]);
+    return;
+  }
   const pic = isPic24(n);
   if (!isTrusted(sys.pj)) throw new Error(untrustedMessage(name, pic ? 'XC16' : 'arduino-cli', sys.pj));
   const { sketchCompiler, compileOne, setMadeFirmwares } = await import('./avr-compile.js');

@@ -25,6 +25,7 @@ import { AdapterNode } from './system-contract.js';
 import { CompiledNode, COMPILED_FIDELITY } from './system-sim-compiled.js';
 import { AvrNode, AVR_FIDELITY, loadAvr8js } from './system-sim-avr.js';
 import { pic24Contract } from './system-sim-pic24.js';
+import { stm32Contract } from './system-sim-stm32.js';
 import { rp2040Contract, replOf, loadRp2040 } from './system-sim-rp2040.js';
 import { Esp32Node, prepareEsp32 } from './system-sim-esp32.js';
 import { Rp2350Node } from './system-sim-rp2350.js';
@@ -78,6 +79,15 @@ export const NODE_KIND_LIST = [
     // (silinx-pic24's behind the contract, #5484: its inputs replayed on a new engine)
     id: 'mcu:pic24', kind: 'mcu', arch: 'pic24', saves: 'replay',
     create: (n, ctx) => ({ node: pic24Contract({ board: n.board, firmware: program(n, ctx) }), terminal: null }),
+    pull: (node, pin) => !!node.engine?.pulled?.(pin),
+  },
+  {
+    // (silinx-cortexm's STM32 behind the contract, #6647: its part and the board's external clock, its inputs replayed)
+    id: 'mcu:stm32', kind: 'mcu', arch: 'stm32', saves: 'replay',
+    create(n, ctx) {
+      const b = mcuBoard(n.board);
+      return { node: stm32Contract({ part: b.chip, hse: b.hse, firmware: program(n, ctx) }), terminal: null };
+    },
     pull: (node, pin) => !!node.engine?.pulled?.(pin),
   },
   {

@@ -44,8 +44,14 @@ export function controlSteps(boards, controls, end) {
       const name = String(c.control).toUpperCase();
       try { return { t, b: sb, pin: name, on: senseValue(name, c.value ?? c.on) }; } catch (e) { throw new Error(`controls[${i}]: ${e.message}`); }
     }
+    // (a processor board's own button by its name, on: pressed, #6647: the Nucleo's B1)
+    const bb = boards.find(x => x.id === c?.node && x.inputs?.some(y => y.kind === 'btn' && y.name === String(c.control ?? '')));
+    if (bb) {
+      if (!(t >= 0) || t > end) throw new Error(`controls[${i}]: at_ns from 0 to the run's time`);
+      return { t, b: bb, pin: bb.inputs.find(y => y.name === String(c.control)).pin, on: c.on ? 1 : 0 };
+    }
     const mb = boards.find(x => x.id === c?.node && x.header);
-    if (mb) throw new Error(`controls[${i}]: no header pin '${c.control}' of ${mb.id}'s ${mb.board.name} free to drive (${mb.inputs.map(x => x.pin).join(', ') || 'none'}: a link's, a shield's or its USB serial port's are not)`);
+    if (mb) throw new Error(`controls[${i}]: no header pin '${c.control}' of ${mb.id}'s ${mb.board.name} free to drive (${mb.inputs.filter(x => x.kind === 'pin').map(x => x.pin).join(', ') || 'none'}${mb.inputs.some(x => x.kind === 'btn') ? `; its button ${mb.inputs.filter(x => x.kind === 'btn').map(x => x.name).join(', ')}` : ''}: a link's, a shield's or its USB serial port's are not)`);
     // (an Explorer 16/32's button, on; R6, a share of its travel, or the TC1047A, °C: a value, #5484)
     const eb = boards.find(x => x.id === c?.node && x.arch === 'pic24');
     if (eb) {

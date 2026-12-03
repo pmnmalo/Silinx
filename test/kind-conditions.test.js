@@ -91,7 +91,7 @@ function ratchet(find, allowed, what) {
 }
 
 test('#6051 the scan finds the conditions it is for, and not their ids elsewhere', () => {
-  assert.deepEqual([ARCHS, NODE_KINDS], [['avr', 'pic24', 'rp2040', 'rp2350', 'esp32', 'nrf52'], ['fpga', 'mcu', 'terminal', 'circuit', 'design', 'broker']]);
+  assert.deepEqual([ARCHS, NODE_KINDS], [['avr', 'pic24', 'rp2040', 'rp2350', 'esp32', 'nrf52', 'stm32'], ['fpga', 'mcu', 'terminal', 'circuit', 'design', 'broker']]);
   for (const line of ["if (b?.arch === 'avr') x();", "const pic = 'pic24' === board.arch;", "if (['rp2040', 'esp32'].includes(b.arch)) {}", 'x = arch !== `esp32`;']) {
     assert.deepEqual(archConditions(line), [1], line);
   }

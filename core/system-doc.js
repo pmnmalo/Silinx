@@ -6,7 +6,7 @@
 //     nodes: [ { id, kind: 'fpga', module, board, variant?, constraints?: <its constraints file, in its folder>, ps?: <a Zynq
 //                board's PS's program, a .c of its folder's ps/, #4686>, psClocks?: { cpu, fclk0 } <its PS's clocks, Hz, #5896>, psMap?: <its PS–PL register map,
 //                an AXI4-Lite .regs.json of its folder, #4688>, lang, interfaces, x, y }
-//              { id, kind: 'mcu', board: 'arduino-uno' | 'arduino-nano' | 'explorer-1632' | 'pico' | 'pico2' | 'esp32-devkitc' | 'esp32-c3-devkitm' | 'esp32-s3-devkitc' | 'microbit-v2', firmware: <a .hex / .elf of the project; a Pico's .py>, runtime?: 'circuitpython', lang, usb, interfaces, x, y }
+//              { id, kind: 'mcu', board: 'arduino-uno' | 'arduino-nano' | 'explorer-1632' | 'pico' | 'pico2' | 'esp32-devkitc' | 'esp32-c3-devkitm' | 'esp32-s3-devkitc' | 'microbit-v2' | 'nucleo-f401re' | 'bluepill', firmware: <a .hex / .elf of the project; a Pico's .py>, runtime?: 'circuitpython', lang, usb, interfaces, x, y }
 //              { id, kind: 'terminal', interfaces, x, y }
 //              { id, kind: 'circuit', circuit: <a .circ.json of the project>, spiHz?: <its SPI parts' SCK (Hz), #5384>, interfaces: [], x, y } ],
 //     links: [ { id, kind: 'uart' | 'gpio' | 'spi' | 'i2c', a: '<node>.<interface>', b: '<node>.<interface>' } ] }
@@ -64,8 +64,16 @@ const esp32s3Pins = () => [...Array(22).keys(), ...Array.from({ length: 14 }, (_
 const picoPins = () => [...[...Array(23).keys()], 25, 26, 27, 28].map(n => `GP${n}`);
 // (a micro:bit's edge connector's GPIOs: 17 and 18 are its 3V, #6646)
 const microbitPins = () => [...[...Array(17).keys()], 19, 20].map(n => `P${n}`);
+// (the STM32 boards', #6647: their headers' port pins. A Nucleo-64's morpho connectors hold every pin of its STM32F401RE
+// (its LQFP64 has no PB11) but its SWD's (PA13, PA14), its LSE crystal's (PC14, PC15) and its HSE's (PH0, PH1: the
+// ST-Link's 8 MHz); a Blue Pill's two rows hold its STM32F103C8's but its SWD's (on its own header) and PB2 (its BOOT1
+// jumper's))
+const port = (p, bits) => bits.map(b => `P${p}${b}`);
+const range16 = (...skip) => [...Array(16).keys()].filter(b => !skip.includes(b));
+const nucleoPins = () => [...port('A', range16(13, 14)), ...port('B', range16(11)), ...port('C', range16(14, 15)), 'PD2'];
+const bluePillPins = () => [...port('A', range16(13, 14)), ...port('B', range16(2)), ...port('C', [13, 14, 15])];
 const pic24Pins = () => Object.entries(PIC24_PINS).flatMap(([p, bits]) => bits.map(b => `R${p}${b}`));
-/** The microcontrollers' boards: their engine (`arch`: avr, avr8js's; pic24, silinx-pic24's; rp2040, rp2040js's; esp32 and nrf52 (the micro:bit), MicroPython in WebAssembly), their pins, their I/O
+/** The microcontrollers' boards: their engine (`arch`: avr, avr8js's; pic24, silinx-pic24's; rp2040, rp2040js's; esp32 and nrf52 (the micro:bit), MicroPython in WebAssembly; stm32, silinx-cortexm's), their pins, their I/O
  *  voltage, their network (`network`: an MQTT interface it may have), their firmware's kinds (`firmwares`: its files' extensions; a MicroPython board's its program's), the languages it
  *  takes (`langs`: all when none), its Python firmwares (`runtimes`: a node's `runtime`, the first its default, #5697), their UARTs ({ name: { tx, rx } }), their SPI buses ({ name: { sck, mosi, miso, ss } }), their I²C buses
  *  ({ name: { scl, sda } }). The Explorer 16/32's UART is its USB-UART's pins (the MCP2221A's: the device's TX RF5, its
@@ -109,6 +117,20 @@ export const MCU_BOARDS = [
   // program reads); SPI on its default P13, P15, P14, SS the program's pin, P16; I²C on its default P19, P20)
   { id: 'microbit-v2', name: 'BBC micro:bit v2', arch: 'nrf52', mcu: 'nRF52833', clockHz: 64e6, vio: 3.3, pins: microbitPins(), firmwares: ['py'], langs: ['micropython'], pinPrefix: 'P', port: 'microbit', uarts: { UART: { tx: 'P1', rx: 'P2' } }, rxFloats: true,
     spis: { SPI: { sck: 'P13', mosi: 'P15', miso: 'P14', ss: 'P16' } }, i2cs: { I2C: { scl: 'P19', sda: 'P20' } } },
+  // (the STM32 boards, #6647: silinx-cortexm's parts, their programs in C (the project's main.c and Silinx's stm32.h),
+  // built by arm-none-eabi-gcc or, in the browser, clang (`build`: core/system-plan.js nodeStm32), programmed by an ST-Link
+  // (`programmer`); `chip` the part, `hse` the board's external clock (the
+  // Nucleo's 8 MHz from its ST-Link, bypassed; the Blue Pill's 8 MHz crystal), `led` the board's LED, `buttons` its
+  // buttons' pins (0 while pressed). The
+  // Nucleo-F401RE: its LD2 on PA5 (Arduino's D13), B1 on PC13 (0 pressed), USART2 on PA2 and PA3 its ST-Link's virtual
+  // COM port, SPI1 and I2C1 on its Arduino header's D13-D10 and D15-D14. The Blue Pill: its LED on PC13 (on at 0), no
+  // button but its reset, USART1 on PA9 and PA10 (its bootloader's), SPI1 on PA5-PA7 and PA4, I2C1 on PB6 and PB7)
+  { id: 'nucleo-f401re', name: 'Nucleo-F401RE', arch: 'stm32', chip: 'stm32f401re', mcu: 'STM32F401RE', clockHz: 84e6, vio: 3.3, pins: nucleoPins(), firmwares: ['elf', 'hex'], langs: ['c'], build: 'stm32', programmer: 'stlink',
+    hse: { hz: 8e6, bypassOnly: true }, led: 'PA5', buttons: { B1: 'PC13' }, uarts: { USART2: { tx: 'PA2', rx: 'PA3' } },
+    spis: { SPI1: { sck: 'PA5', mosi: 'PA7', miso: 'PA6', ss: 'PB6' } }, i2cs: { I2C1: { scl: 'PB8', sda: 'PB9' } } },
+  { id: 'bluepill', name: 'Blue Pill', arch: 'stm32', chip: 'stm32f103c8', mcu: 'STM32F103C8', clockHz: 72e6, vio: 3.3, pins: bluePillPins(), firmwares: ['elf', 'hex'], langs: ['c'], build: 'stm32', programmer: 'stlink',
+    hse: { hz: 8e6 }, led: 'PC13', ledOn: 0, uarts: { USART1: { tx: 'PA9', rx: 'PA10' } },
+    spis: { SPI1: { sck: 'PA5', mosi: 'PA7', miso: 'PA6', ss: 'PA4' } }, i2cs: { I2C1: { scl: 'PB6', sda: 'PB7' } } },
 ];
 /** A microcontroller's board by its id, or null. */
 export const mcuBoard = id => MCU_BOARDS.find(b => b.id === id) || null;

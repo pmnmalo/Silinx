@@ -22,6 +22,8 @@ const BUSES = {
   pic24: [['spi', '+ SPI', 'Add one of the board\'s SPI buses, the master: mikroBUS_A (SCK RG6, MOSI RG8, MISO RG7, SS RG9) or mikroBUS_B (RB0, RF8, RD2, RB2), where the program maps an SPI module'],
     ['i2c', '+ I²C', 'Add the board\'s I²C bus (I2C1), the master: SCL RA14, SDA RA15']],
   rp2040: [],
+  // (an STM32's SPI and I²C are not emulated yet, #6647)
+  stm32: [],
   rp2350: [['spi', '+ SPI', 'Add one of the board\'s SPI buses, the master: SPI0 (SCK GP18, MOSI GP19, MISO GP16, SS GP17) or SPI1 (GP10, GP11, GP8, GP9)'],
     ['i2c', '+ I²C', 'Add one of the board\'s I²C buses, the master: I2C0 (SCL GP5, SDA GP4) or I2C1 (GP7, GP6)']],
   avr: [['spi', '+ SPI', 'Add the board\'s SPI bus, the master: SCK D13, MOSI D11, MISO D12, SS D10'], ['i2c', '+ I²C', 'Add the board\'s I²C bus (Wire), the master: SCL A5, SDA A4']],

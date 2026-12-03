@@ -23,6 +23,8 @@ const CPU_C = {
     headers: ['Arduino.h', 'HardwareSerial.h', 'Print.h', 'Stream.h', 'WString.h', 'pins_arduino.h', 'Wire.h', 'SPI.h', 'EEPROM.h', 'SoftwareSerial.h',
       /^avr\/\w+\.h$/, /^util\/\w+\.h$/] },
   ps: { name: 'Zynq PS C', compiler: 'arm-none-eabi-gcc', build: 'Compile PS Program', headers: ['arm_acle.h'] },
+  // (an STM32 board's, #6647: Silinx's headers of its build, core/stm32-compile.js stm32SilinxFiles)
+  stm32: { name: 'STM32 C', compiler: 'arm-none-eabi-gcc', build: 'Build', headers: ['stm32.h', 'cortex_m.h', 'stm32f1.h', 'stm32f4.h'] },
 };
 /** A processor's C (CPU_C's; one with none of its own, an Arduino's). */
 export const cpuC = (cpu) => CPU_C[cpu] ?? CPU_C.avr;
@@ -30,7 +32,7 @@ export const cpuC = (cpu) => CPU_C[cpu] ?? CPU_C.avr;
 export const isCpuSource = (path) => /\.(c|cc|cpp|cxx|h|hh|hpp|ino)$/i.test(String(path ?? ''));
 
 /**
- * Which processor a project's sources are for: a predicate, path -> 'pic24', 'avr', 'rp2040', 'esp32' (a System's or a
+ * Which processor a project's sources are for: a predicate, path -> 'pic24', 'avr', 'rp2040', 'esp32', 'stm32' (a System's or a
  * processor board's node), 'ps' (a Zynq board's PS program, its ps/ folder), or null (an FPGA's: Silinx HLS's).
  * `files` the project's paths, `texts` its System document's text.
  */

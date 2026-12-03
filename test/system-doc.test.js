@@ -78,7 +78,7 @@ test('the files, the links\' ends, the microcontrollers\' boards', () => {
   assert.deepEqual(linkEnd('uno.Serial'), { node: 'uno', iface: 'Serial' });
   assert.deepEqual(linkEnd('fpga.uart.x'), { node: 'fpga', iface: 'uart.x' });
   for (const e of ['uno', '.Serial', 'uno.', '', null]) assert.equal(linkEnd(e), null, String(e));
-  assert.deepEqual(MCU_BOARDS.map(b => b.id), ['arduino-uno', 'arduino-nano', 'explorer-1632', 'pico', 'pico-w', 'pico2', 'esp32-devkitc', 'esp32-c3-devkitm', 'esp32-s3-devkitc', 'microbit-v2']);
+  assert.deepEqual(MCU_BOARDS.map(b => b.id), ['arduino-uno', 'arduino-nano', 'explorer-1632', 'pico', 'pico-w', 'pico2', 'esp32-devkitc', 'esp32-c3-devkitm', 'esp32-s3-devkitc', 'microbit-v2', 'nucleo-f401re', 'bluepill']);
   const uno = mcuBoard('arduino-uno');
   assert.equal(uno.vio, 5);
   assert.deepEqual(uno.uarts, { Serial: { tx: 'D1', rx: 'D0' } });

@@ -47,7 +47,7 @@ function entries() {
 const MARK = { 'up to date': 'ok', given: 'ok', 'out of date': 'stale' };
 
 // what a microcontroller node is programmed by: its plan's entry's programmer, else its board's and language's
-const programmerOf = (n, e) => e?.programmer || (n.runtime === 'circuitpython' ? 'circuitpy' : n.lang === 'micropython' || ['rp2040', 'rp2350', 'esp32', 'nrf52'].includes(mcuBoard(n.board)?.arch) ? 'repl' : mcuBoard(n.board)?.arch === 'pic24' ? 'pickit' : 'avrdude');
+const programmerOf = (n, e) => e?.programmer || (n.runtime === 'circuitpython' ? 'circuitpy' : n.lang === 'micropython' || ['rp2040', 'rp2350', 'esp32', 'nrf52'].includes(mcuBoard(n.board)?.arch) ? 'repl' : mcuBoard(n.board)?.programmer || (mcuBoard(n.board)?.arch === 'pic24' ? 'pickit' : 'avrdude'));
 
 /** Whether the node `n` has a processor's Build (#6542: on a processor board): an Arduino's or a PIC24's program
  *  compiled, a Python node's checked. */
@@ -62,11 +62,11 @@ export const buildRow = (n, file, { id, report }) => ({ id, label: 'Build', ico:
 export const programRow = (node, id, refused = null) => ({ id, label: 'Program', ico: 'board',
   ...(refused ? { disabled: true, title: refused } : { run: async () => (await import('./system-program-ui.js')).runProgramNodes(node, 'Program') }) });
 
-/** Why Silinx does not program the node `n` yet (a PIC24's, a MicroPython node's: core/system-program.js), its plan's
+/** Why Silinx does not program the node `n` yet (a PIC24's, a MicroPython node's, an STM32's: core/system-program.js), its plan's
  *  entry `e` if known, or null: its Program Node disabled, its tip this. */
 export function unprogrammed(n, e) {
   const by = n.kind === 'mcu' ? programmerOf(n, e) : 'jtag';
-  return ['pickit', 'repl'].includes(by) ? `${n.id}: ${programRefusal({ programmer: by, image: e?.image || n.firmware || null })}` : null;
+  return ['pickit', 'repl', 'stlink'].includes(by) ? `${n.id}: ${programRefusal({ programmer: by, image: e?.image || n.firmware || null })}` : null;
 }
 
 // a node's processes in Implement: its build's and its programming's
