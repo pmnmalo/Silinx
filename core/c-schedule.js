@@ -11,8 +11,9 @@
 // that many: the others wait for a later cycle, every multiplication split to 18 x 18.
 // Isomorphic ES module: no DOM and no Node APIs.
 //
-//   scheduled(checked, opts, { clock, family, mults }) -> fsmd's result, its states split; subStates: Map state id -> [ids
-//     of the states after it in its chain]; units: core/c-bind.js's
+//   scheduled(checked, opts, { clock, family, mults, observe }) -> fsmd's result, its states split; subStates: Map state id
+//     -> [ids of the states after it in its chain]; units: core/c-bind.js's; observe(x): told each state's schedule and each
+//     pipeline's (core/c-pipe-sched.js), only to measure them (core/c-ilp-*.js, #6625)
 import { balanceSums } from './c-balance.js';
 import { bindable, bindMuls } from './c-bind.js';
 import { fsmd } from './c-fsmd.js';
@@ -22,17 +23,22 @@ import { BOOL } from './c-types.js';
 import { DEFAULT_CLOCK, UNCERTAINTY, nodeDelay } from './c-timing.js';
 
 /** A sequential function's machine (core/c-fsmd.js) with its states split by the clock (ns). */
-export function scheduled(checked, opts = {}, { clock = DEFAULT_CLOCK, family = 'artix7', mults = null } = {}) {
+export function scheduled(checked, opts = {}, { clock = DEFAULT_CLOCK, family = 'artix7', mults = null, observe = null } = {}) {
   const budget = clock * (1 - UNCERTAINTY);
-  const split = (ctx) => schedule(ctx, budget, family, mults);
-  const timing = { budget, family };
-  let m = fsmd(checked, { ...opts, split, timing });
+  // (observed: what the last machine made, the one kept, #6625)
+  let seen = [];
+  const look = observe && ((x) => seen.push(x));
+  const split = (ctx) => schedule(ctx, budget, family, mults, look);
+  const timing = { budget, family, ...(look ? { observe: look } : {}) };
+  const make = (o) => { seen = []; return fsmd(checked, { ...opts, split, timing, ...o }); };
+  let m = make({});
   // (a pipelined loop of one state an iteration whose path does not fit the clock: made again as a pipeline of stages,
   // its iteration over several cycles at its II, as Vitis HLS makes it, #2182)
   const deep = m.deepen ? new Set(m.deepen) : null;
-  if (deep) m = fsmd(checked, { ...opts, split, timing, deep });
+  if (deep) m = make({ deep });
   // (the state's register wide enough for the states added: the machine made again with room for them)
-  if (m.overflow) m = fsmd(checked, { ...opts, split, timing, spare: m.overflow, deep });
+  if (m.overflow) m = make({ spare: m.overflow, deep });
+  if (observe) [{ kind: 'machine', top: checked.top }, ...seen].forEach(observe);
   if (m.diagnostics.some((d) => d.severity === 'error')) return m;
   const subStates = m.subStates || new Map();
   // (a loop's states an iteration: its states' chains in them)
@@ -83,7 +89,7 @@ function longestOf(g, states, family) {
 /** The states of the machine core/c-fsmd.js makes, split by the clock: { states, regs, subStates, slow: Map pipelined
  *  loop's state -> its path, when over the budget }, or { overflow: the states added } when the state's register is too
  *  narrow for them. */
-function schedule({ graph: g, states, stateT, done, piped, balance = true }, budget, family, mults) {
+function schedule({ graph: g, states, stateT, done, piped, balance = true }, budget, family, mults, look = null) {
   // (a sum of many terms a tree, as Vitis HLS's EXPRESSION_BALANCE, #2613)
   if (balance) balanceSums(g, states.flatMap((st) => [st.next, st.stall, ...rootsOf(g, st)]));
   // (a wide multiplication of a state split: 18 x 18 ones, chained as the other operations, core/c-mul-split.js)
@@ -96,6 +102,8 @@ function schedule({ graph: g, states, stateT, done, piped, balance = true }, bud
   const slow = new Map();
   for (const st of sts) if (piped.has(st.id)) { const d = longest(g, st, family); if (d > budget) slow.set(st.id, d); }
   const plans = sts.map((st) => (piped.has(st.id) || !splittable(g, st) ? null : stagesOf(g, st, budget, family, mults)));
+  // (each state's operations and their cycles, to measure the schedule against an exact one, #6625)
+  if (look) sts.forEach((st, k) => { if (!piped.has(st.id) && splittable(g, st)) look({ kind: 'chain', state: st.id, g, roots: rootsOf(g, st), budget, family, mults, plan: plans[k] }); });
   const extra = plans.reduce((a, p) => a + (p ? p.n - 1 : 0), 0);
   if ((done + extra).toString(2).length > stateT.w) return { overflow: extra };
   const r = extra ? split(g, sts, plans, stateT, done) : { states: sts, regs: [], subStates: new Map() };
@@ -111,7 +119,11 @@ function schedule({ graph: g, states, stateT, done, piped, balance = true }, bud
     const rH = split(g, sts, plansH, stateT, done, mults);
     const boundH = bindMuls(g, rH.states, stateT, { family, budget, always: true, held: rH.operands });
     const nsH = Math.max(boundH.heldNs, boundH.units.some((u) => u.inputs > 1) ? longestOf(g, boundH.states, family) : 0);
-    if (nsH < unitsNs) return { ...rH, ...boundH, regs: [...rH.regs.filter((x) => !boundH.dropped.has(x.name)), ...boundH.regs], unitsNs: nsH, slow };
+    if (nsH < unitsNs) {
+      // (the multiplications' operands held instead: a cycle more before each, #2273)
+      look?.({ kind: 'held', plans: new Map(sts.map((st, k) => [st.id, plansH[k]]).filter(([, p]) => p)) });
+      return { ...rH, ...boundH, regs: [...rH.regs.filter((x) => !boundH.dropped.has(x.name)), ...boundH.regs], unitsNs: nsH, slow };
+    }
   }
   return { ...r, ...bound, regs: r.regs, unitsNs, slow };
 }
