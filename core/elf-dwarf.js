@@ -73,10 +73,10 @@ function entries5(elf, b, v, o) {
   return [out, o];
 }
 
-/** The line table of its .debug_line: [{ file (its name as compiled: its #line's, its directory's when not its compile's),
- *  line, addr (a byte's), stmt, end (a sequence's end) }], in the order of its programs. */
-export function dwarfLines(elf) {
-  const b = elfSection(elf, '.debug_line');
+/** The line table of its .debug_line (`b`, else its section's bytes as they are: XC16's unpadded first, #7069): [{ file
+ *  (its name as compiled: its #line's, its directory's when not its compile's), line, addr (a byte's), stmt, end (a
+ *  sequence's end) }], in the order of its programs. */
+export function dwarfLines(elf, b = elfSection(elf, '.debug_line')) {
   if (!b) return [];
   const v = view(b), rows = [];
   for (let p = 0; p + 4 <= b.length;) {

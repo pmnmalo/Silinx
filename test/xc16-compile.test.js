@@ -37,7 +37,7 @@ test('#5482 the node\'s sources: its folder\'s C, headers and assembly (.s, .S),
 test('#5482 the commands: xc16-gcc to the ELF (the device, ELF, -O1, -Wall, its units, its linker script, the heap, a map), xc16-bin2hex', () => {
   const device = XC16_DEVICES['explorer-1632'];
   assert.deepEqual(xc16Commands({ id: 'pic', device, units: ['src/main.c', 'src/lib/delay.s'], bin: '/x/v2.10/bin', root: '/x/v2.10' }), [
-    ['/x/v2.10/bin/xc16-gcc', ['-mcpu=24FJ1024GB610', '-omf=elf', '-O1', '-Wall', '-o', 'out/pic.elf', 'src/main.c', 'src/lib/delay.s',
+    ['/x/v2.10/bin/xc16-gcc', ['-mcpu=24FJ1024GB610', '-omf=elf', '-O1', '-g', '-Wall', '-o', 'out/pic.elf', 'src/main.c', 'src/lib/delay.s',
       '-T', '/x/v2.10/support/PIC24F/gld/p24FJ1024GB610.gld', '-Wl,--heap=512,-Map=out/pic.map']],
     ['/x/v2.10/bin/xc16-bin2hex', ['out/pic.elf', '-a', '-omf=elf']],
   ]);
@@ -48,7 +48,7 @@ test('#5482 the image\'s script: XC16 found ($XC16_BIN, the PATH, /opt/microchip
   const s = xc16Script({ id: 'pic', device, units: ["src/it's.c", 'src/main.c'] });
   assert.ok(s.startsWith('#!/bin/bash\n'));
   assert.ok(s.includes('ls -d /opt/microchip/xc16/*/bin/xc16-gcc'));
-  assert.ok(s.endsWith(`"$XC16_BIN/xc16-gcc" -mcpu=24FJ1024GB610 -omf=elf -O1 -Wall -o out/pic.elf 'src/it'\\''s.c' src/main.c -T "$XC16_ROOT/support/PIC24F/gld/p24FJ1024GB610.gld" -Wl,--heap=512,-Map=out/pic.map || exit $?\n"$XC16_BIN/xc16-bin2hex" out/pic.elf -a -omf=elf\n`), s);
+  assert.ok(s.endsWith(`"$XC16_BIN/xc16-gcc" -mcpu=24FJ1024GB610 -omf=elf -O1 -g -Wall -o out/pic.elf 'src/it'\\''s.c' src/main.c -T "$XC16_ROOT/support/PIC24F/gld/p24FJ1024GB610.gld" -Wl,--heap=512,-Map=out/pic.map || exit $?\n"$XC16_BIN/xc16-bin2hex" out/pic.elf -a -omf=elf\n`), s);
   // (run by bash with an XC16 that echoes its arguments, one a line: the quoted name one argument)
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-xc16-sh-'));
   try {

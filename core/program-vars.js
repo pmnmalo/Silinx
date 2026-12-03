@@ -4,13 +4,15 @@
 // is made and matched with the firmware it runs (the .hex its Build made from it: a source edited since, or a firmware
 // made elsewhere, has none), each { name, addr, size } of up to 4 bytes (a wave of 8, 16 or 32 bits; a larger one, a
 // buffer, left out). The adapters record their changes (core/system-sim-avr.js, core/system-sim-pic24.js watchVars). An
-// Arduino sketch's are its globals, from its Build's ELF (#6618: core/c-debug.js). Isomorphic module.
+// Arduino sketch's are its globals, from its Build's ELF (#6618: core/c-debug.js); a PIC24's C program's, from XC16's
+// (#7069: core/pic24-c-debug.js). Isomorphic module.
 import { nodeAssembly, nodeSketch } from './avr-compile.js';
 import { sketchDebug, debugElfPath, elfFromText } from './c-debug.js';
 import { relInNode } from './system-layout.js';
 import { readFirmware } from './avr-firmware.js';
 import { nodePic24Assembly } from './pic24-asm-program.js';
-import { isPic24 } from './xc16-compile.js';
+import { isPic24, nodeProgram } from './xc16-compile.js';
+import { pic24CDebug } from './pic24-c-debug.js';
 import { mcuBoard } from './system-doc.js';
 
 /** The largest variable a wave shows (bytes). */
@@ -36,7 +38,9 @@ export async function programDebug(node, files, read, hex) {
   try {
     if (isPic24(node)) {
       const prog = nodePic24Assembly(node, files);
-      if (!prog || prog.error || prog.hex !== node.firmware) return null;
+      // (a C program's, #7069: its Build's ELF, XC16's)
+      if (!prog) return pic24CDebugOf(node, files, read, hex);
+      if (prog.error || prog.hex !== node.firmware) return null;
       file = prog.main;
       const { assembleProgram } = await import('../packages/silinx-pic24/src/asm.js');
       r = assembleProgram(await read(prog.main), { file: prog.main });
@@ -61,6 +65,23 @@ export async function programDebug(node, files, read, hex) {
   const routines = Object.entries(r.labels ?? {}).filter(([n]) => !dataNames.has(n)).map(([name, addr]) => ({ name, addr }));
   const code = r.code ?? {};
   return { file, vars: data.filter(v => v.size <= VAR_MAX), data, routines, code, lines: Object.entries(code).map(([line, addr]) => ({ file, line: Number(line), addr })) };
+}
+
+// a PIC24's C program's (#7069): its Build's ELF (XC16's, core/pic24-c-debug.js), its firmware's; its sources its build
+// folder's src/ (server/xc16-compile.js), its globals its variables
+async function pic24CDebugOf(node, files, read, hex) {
+  const prog = nodeProgram(node, files);
+  if (prog.error || prog.hex !== node.firmware) return null;
+  let elf;
+  try { elf = elfFromText(await read(debugElfPath(node.id))); } catch { return null; }
+  if (!elf) return null;
+  const { parseHex } = await import('../packages/silinx-pic24/src/hex.js');
+  let program;
+  try { program = parseHex(hex).program; } catch { return null; }
+  // (its sources by their build folder's names, src/…, or by their own in the node's folder, as XC16 built elsewhere has them)
+  const names = Object.fromEntries(prog.units.flatMap(f => [[relInNode(f, node.id), f], [`src/${relInNode(f, node.id)}`, f]]));
+  const d = pic24CDebug(elf, program, names);
+  return d && { file: d.lines[0].file, vars: d.data.filter(v => v.size <= VAR_MAX), data: d.data, routines: d.routines, code: {}, lines: d.lines };
 }
 
 // an Arduino sketch's (#6618): its Build's ELF, its firmware's (core/c-debug.js), its globals its variables

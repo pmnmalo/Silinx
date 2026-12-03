@@ -23,6 +23,8 @@ import { localImage, runInImage, runInLocalImage } from './image-remote.js';
 import { XC16_IMAGE, XC16_OPT, jtagWarning, nodeProgram, pic24FileOf, xc16Commands, xc16Messages, xc16Script } from '../core/xc16-compile.js';
 import { mcuBoard } from '../core/system-doc.js';
 import { parseHex } from '../packages/silinx-pic24/src/hex.js';
+import { isPic30Elf } from '../core/pic24-c-debug.js';
+import { debugElfPath, elfText } from '../core/c-debug.js';
 import { readConfig } from '../packages/silinx-pic24/src/config.js';
 import { FLASH_END } from '../packages/silinx-pic24/src/device.js';
 import { takeBuildRecord, writeBuildRecord } from './system-plan.js';
@@ -194,6 +196,9 @@ export async function xc16Build(job, name, node, files, tool) {
   const jtag = jtagWarning(node.id, config, texts);
   if (jtag) { job.log(jtag); warnings.push(jtag); }
   await P.writeFile(name, prog.hex, hex);
+  // (its ELF kept, its debugger's: its C lines and globals in a Simulate run, #7069: core/pic24-c-debug.js)
+  const elf = await fs.readFile(path.join(root, 'out', `${node.id}.elf`)).then(b => new Uint8Array(b), () => null);
+  if (elf && isPic30Elf(elf)) await P.writeFile(name, debugElfPath(node.id), elfText(elf));
   await writeBuildRecord(name, node, record);
   job.log(`System node ${node.id}: its firmware ${prog.hex}, ${words} program word(s).`);
   // (its memory report: its program words, and the data memory its linker's map says, #6542)
