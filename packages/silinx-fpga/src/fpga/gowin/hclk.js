@@ -1,7 +1,7 @@
 // Silinx toolchain - gowin_pack's clock primitives (#4333), ported from Apicula's gowin_pack.py (YosysHQ/apicula, MIT, Copyright
 // (c) 2019 Pepijn de Vos) for the GW1N: the HCLK's dividers CLKDIV and CLKDIV2 (set_hclk_attrs), DHCEN (the HCLK's stop,
-// find_and_set_dhcen_hclk_fuses), the DCS (set_dcs_attrs) and the DQCE (the clock pip nextpnr names). The DLLDLY, which the
-// GW1N-9C has not, is not ported.
+// find_and_set_dhcen_hclk_fuses), the DCS (set_dcs_attrs) and the DQCE (the clock pip nextpnr names); the GW5A-25A's CLKDIV
+// (#7041). The DLLDLY, which the GW1N-9C has not, is not ported.
 import { ATTRIDS } from './attrids.js';
 import { addAttrVal, setBits, shortvalFuses, tableFuses } from './chipdb.js';
 
@@ -22,6 +22,12 @@ const DIV8 = new Set(['GW1N-1S', 'GW1N-2', 'GW1NR-2', 'GW1NS-4', 'GW1NS-4C', 'GW
 /** set_hclk_attrs: a CLKDIV's or CLKDIV2's HCLK attribute codes; num its bel's (_HCLK<i>_SECT<j>). */
 export function hclkAttrs(db, device, parms, num, typ, name) {
   upper(parms);
+  // (the GW5A-25A's, set_5a_hclk_attrs, #7041: a CLKDIV's divider by its bel's last digit, as given; a CLKDIV2 none)
+  if (device === 'GW5A-25A') {
+    if (typ !== 'CLKDIV') return new Set();
+    if (!(parms.DIV_MODE in ATTRIDS.hclk.vals)) throw new Error(`gowin_pack: Invalid DIV_MODE ${parms.DIV_MODE} for CLKDIV ${name} on device ${device}`);
+    return codes(db, 'HCLK', { [`HCLKDIV${num.at(-1)}_DIV`]: parms.DIV_MODE });
+  }
   const p = { GSREN: 'FALSE', DIV_MODE: '2', ...parms };
   const m = /^_HCLK([0,1])_SECT([0,1])$/.exec(num);
   if (!m) throw new Error(`gowin_pack: Unknown HCLK Bel/HCLK Section: ${typ}${num}`);

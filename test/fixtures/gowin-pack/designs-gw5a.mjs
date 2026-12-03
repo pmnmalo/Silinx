@@ -33,3 +33,41 @@ export const GW5A_CLOCKS = {
   osca128: { cst: LEDS2, cells: { OSCA: 1 }, clocks: [['clk', 1.64]],
     text: `module osca128(output reg [1:0] led);\n  wire clk;\n  OSCA #(.FREQ_DIV(128)) u (.OSCOUT(clk), .OSCEN(1'b1));\n${counter('clk', 20, 'led <= c_clk[19:18]')}endmodule\n` },
 };
+
+// the I/O logic (#7041): the Pmod J4's pins, the fast clock a PLLA's 200 MHz (VCO 800 MHz), the parallel clock its CLKDIV's
+const IOC = (pins) => `IO_LOC "clk" E2;\n${pins.map(([n, p]) => `IO_LOC "${n}" ${p};\n`).join('')}`;
+const J4 = ['G11', 'D11', 'B11', 'C11', 'G10', 'D10', 'B10', 'C10'];
+const LEDN = n => Array.from({ length: n }, (_, i) => [`led[${i}]`, J4[i + 1]]);
+const PLL200 = `  wire fclk, pclk, lock;\n  PLLA #(.FCLKIN("50"), .IDIV_SEL(1), .FBDIV_SEL(1), .MDIV_SEL(16), ${ODIVS([4])}, .CLKOUT1_EN("FALSE"), .CLKOUT2_EN("FALSE"), .CLKOUT3_EN("FALSE"), .CLKOUT4_EN("FALSE"), .CLKOUT5_EN("FALSE"), .CLKOUT6_EN("FALSE")) pll (.CLKIN(clk), .CLKOUT0(fclk), .LOCK(lock), ${P});\n`;
+const DIV = m => `  CLKDIV #(.DIV_MODE("${m}")) div (.HCLKIN(fclk), .RESETN(lock), .CALIB(1'b0), .CLKOUT(pclk));\n`;
+const COUNT = w => `  reg [${w - 1}:0] c = 0;\n  always @(posedge pclk) c <= c + 1;\n`;
+const DS = n => Array.from({ length: n }, (_, i) => `.D${i}(c[${i}])`).join(', ');
+const QS = n => Array.from({ length: n }, (_, i) => `.Q${i}(q[${i}])`).join(', ');
+const IN = ".RESET(1'b0), .CALIB(1'b0)";
+const ser = (name, n, m, ports, extra = '') => ({ cst: IOC([['q', J4[0]], ...LEDN(1)]), cells: { [name.toUpperCase()]: 1, CLKDIV: 1, PLLA: 1 },
+  text: `module ${name}(input clk, output q, output reg [0:0] led);\n${PLL200}${DIV(m)}${COUNT(n)}  always @(posedge pclk) led <= c[${n - 1}];\n  ${name.toUpperCase()} u (${[DS(n), ports].filter(Boolean).join(', ')}, .PCLK(pclk), .FCLK(fclk), .RESET(1'b0), ${extra}.Q${name === 'oser4' || name === 'oser8' ? '0' : ''}(q)${name === 'oser4' || name === 'oser8' ? ', .Q1()' : ''});\nendmodule\n` });
+// (a deserialiser takes its pin's pair too: its LEDs on the Pmod J5)
+const J5 = ['A11', 'E11', 'K11', 'L5'];
+const des = (name, n, m) => ({ cst: IOC([['d', J4[0]], ...J5.map((p, i) => [`led[${i}]`, p])]), cells: { [name.toUpperCase()]: 1, CLKDIV: 1, PLLA: 1 },
+  text: `module ${name}(input clk, input d, output reg [3:0] led);\n${PLL200}${DIV(m)}  wire [${n - 1}:0] q;\n  ${name.toUpperCase()} u (.D(d), .PCLK(pclk), .FCLK(fclk), ${IN}, ${QS(n)});\n  always @(posedge pclk) led <= ${Array.from({ length: Math.ceil(n / 4) }, (_, k) => `q[${Math.min(n - 1, k * 4 + 3)}:${k * 4}]`).join(' ^ ')};\nendmodule\n` });
+
+/** The I/O logic: DDR in and out, the serialisers and deserialisers by 4, 8, 10 and 7 (their CLKDIV by 2, 4, 5 and 3.5). Not
+ *  here: CLKDIV2 (only a CLKDIV's input, no fuses of its own on the GW5A) and IODELAY (Yosys fails on it for the GW5A). */
+export const GW5A_IOLOGIC = {
+  oddr: { cst: IOC([['q', J4[0]], ...LEDN(1)]), cells: { ODDR: 1 },
+    text: `module oddr(input clk, output q, output reg [0:0] led);\n  reg [1:0] c = 0;\n  always @(posedge clk) begin c <= c + 1; led <= c[1]; end\n  ODDR u (.D0(c[0]), .D1(c[1]), .TX(1'b0), .CLK(clk), .Q0(q), .Q1());\nendmodule\n` },
+  oddrc: { cst: IOC([['q', J4[0]], ...LEDN(1)]), cells: { ODDRC: 1 },
+    text: `module oddrc(input clk, output q, output reg [0:0] led);\n  reg [2:0] c = 0;\n  always @(posedge clk) begin c <= c + 1; led <= c[2]; end\n  ODDRC u (.D0(c[0]), .D1(c[1]), .TX(1'b0), .CLK(clk), .CLEAR(c[2]), .Q0(q), .Q1());\nendmodule\n` },
+  iddr: { cst: IOC([['d', J4[0]], ...LEDN(2)]), cells: { IDDR: 1 },
+    text: `module iddr(input clk, input d, output reg [1:0] led);\n  wire q0, q1;\n  IDDR u (.D(d), .CLK(clk), .Q0(q0), .Q1(q1));\n  always @(posedge clk) led <= {q0, q1};\nendmodule\n` },
+  iddrc: { cst: IOC([['d', J4[0]], ...LEDN(2)]), cells: { IDDRC: 1 },
+    text: `module iddrc(input clk, input d, output reg [1:0] led);\n  wire q0, q1; reg r = 0;\n  IDDRC u (.D(d), .CLK(clk), .CLEAR(r), .Q0(q0), .Q1(q1));\n  always @(posedge clk) begin r <= ~r; led <= {q0, q1}; end\nendmodule\n` },
+  oser4: ser('oser4', 4, '2', ".TX0(1'b0), .TX1(1'b0)"),
+  oser8: ser('oser8', 8, '4', ".TX0(1'b0), .TX1(1'b0), .TX2(1'b0), .TX3(1'b0)"),
+  oser10: ser('oser10', 10, '5', ''),
+  ovideo: ser('ovideo', 7, '3.5', ''),
+  ides4: des('ides4', 4, '2'),
+  ides8: des('ides8', 8, '4'),
+  ides10: des('ides10', 10, '5'),
+  ivideo: des('ivideo', 7, '3.5'),
+};
