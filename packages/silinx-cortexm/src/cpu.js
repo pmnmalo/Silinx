@@ -50,6 +50,7 @@ export class Cpu {
     this.log = log ?? [];
     this.said = new Set();
     this.onBkpt = null;    // (imm, cpu) -> true when it took the breakpoint (semihosting, a debugger's)
+    this.clock = null;     // () -> the time (ps) a message is said at, when a part keeps one (stm32.js)
     this.fpu = this.timing.fpu ? new Fpu() : null;
     this.exceptions = new Exceptions(this, { irqs, priorityBits });
     this.scs = new Scs(this);
@@ -223,7 +224,7 @@ export class Cpu {
   /** A message of the run (a fault, a lockup), with its time and place. */
   say(message, key = null) {
     if (key) { if (this.said.has(key)) return; this.said.add(key); }
-    this.log.push({ cycles: this.cycles, pc: this.pc, message });
+    this.log.push({ cycles: this.cycles, pc: this.pc, message, ...(this.clock ? { time: this.clock() } : {}) });
   }
 
   /** The run stopped for good (until a reset): a lockup, a missing vector table. */

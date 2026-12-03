@@ -1,0 +1,137 @@
+// A System's STM32 node (#6647, phase 3; core/system-sim-stm32.js, packages/silinx-cortexm/src/stm32-node.js): the
+// node contract met (its ports, the part's pins at 3.3 V; its fidelity notes), a firmware built by clang
+// (core/stm32-compile.js, as the browser builds it) run by the contract's run(t1, inputEvents) as the scheduler runs it:
+// the Nucleo's LD2 (PA5) blinking from SysTick each millisecond, its B1 (PC13) pressed by an input event at its time
+// switching it to 4 ms, the pins' changes at their times; its state saved and restored (the same inputs, the same
+// outputs); the same program as an ELF, an Intel HEX and a binary; its messages with their times and kinds (a fault, a
+// lockup, a peripheral not modelled, a firmware not read).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { contractProblems, fidelityProblem } from '../core/system-contract.js';
+import { stm32Contract, stm32Image, Stm32Board, STM32_FIDELITY } from '../core/system-sim-stm32.js';
+import { PART_PINS } from '../packages/silinx-cortexm/src/index.js';
+import { buildClang } from './stm32-lib.mjs';
+
+const NUCLEO = { part: 'stm32f401re', hse: { hz: 8e6, bypassOnly: true } };
+const BLINK = `#include "stm32.h"
+volatile uint32_t ms, every = 1;
+void SysTick_Handler(void) { if (++ms % every == 0) GPIOA->ODR ^= GPIO_ODR_OD5; }
+void EXTI15_10_IRQHandler(void) { EXTI->PR = EXTI_PR_PR13; every = every == 1 ? 4 : 1; }
+int main(void) {
+  RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN | RCC_AHB1ENR_GPIOCEN;
+  RCC->APB2ENR |= RCC_APB2ENR_SYSCFGEN;
+  GPIOA->MODER = (GPIOA->MODER & ~GPIO_MODER_MODER5) | GPIO_MODER_MODER5_0;
+  SYSCFG->EXTICR[3] = (SYSCFG->EXTICR[3] & ~(0xFUL << 4)) | (2UL << 4);
+  EXTI->IMR |= EXTI_IMR_MR13;
+  EXTI->FTSR |= EXTI_FTSR_TR13;
+  NVIC_EnableIRQ(EXTI15_10_IRQn);
+  SysTick_Config(SystemCoreClock / 1000);
+  for (;;) __WFI();
+}
+`;
+
+async function firmware(c, part = 'stm32f401re') {
+  const r = await buildClang(part, { 'n/main.c': c }, { dir: 'n', name: 'n' });
+  assert.deepEqual([r.errors, r.warnings], [[], []]);
+  return { name: 'n/out/n.elf', data: r.elf };
+}
+const ms = (t) => Math.round(t / 1e9 * 1000) / 1000;
+
+test('#6647 the STM32 node meets the node contract: its ports the part\'s pins at 3.3 V, its fidelity notes', async () => {
+  const node = stm32Contract({ ...NUCLEO, firmware: await firmware(BLINK) });
+  assert.deepEqual(contractProblems(node), []);
+  assert.equal(fidelityProblem(STM32_FIDELITY), null);
+  assert.deepEqual(node.ports.map((p) => p.name).sort(), [...PART_PINS.stm32f401re].sort());
+  assert.ok(node.ports.every((p) => p.volts === 3.3 && p.dir === 'inout'), JSON.stringify(node.ports[0]));
+  assert.equal(PART_PINS.stm32f103c8.length, 37);
+  assert.equal(PART_PINS.stm32f401re.length, 51);
+});
+
+test('#6647 run(t1, inputEvents): LD2 blinking every millisecond, B1 pressed at 5.5 ms switching it to every 4 ms; saved and restored', async () => {
+  const node = stm32Contract({ ...NUCLEO, firmware: await firmware(BLINK) });
+  const pc13 = [{ pin: 'PC13', t: 0, value: 1 }];
+  const a = node.run(5.5e9, pc13);
+  const edges = (outs) => outs.filter((o) => o.pin === 'PA5').map((o) => [o.t, o.value]);
+  const first = edges(a.outputs);
+  // (PA5 an output at 0, then SysTick's toggles from its start, a few µs after the reset, a millisecond apart)
+  const start = first[1][0] - 1e9;
+  assert.ok(start > 0 && start < 2e7, `${start}`);
+  assert.ok(first[0][0] < start && first[0][1] === 0, 'PA5 made an output, low');
+  assert.deepEqual(first.slice(1).map(([t, v]) => [ms(t - start), v]), [[1, 1], [2, 0], [3, 1], [4, 0], [5, 1]]);
+  assert.ok(a.t >= 5.5e9);
+  const saved = node.save();
+  const b = node.run(20e9, [{ pin: 'PC13', t: 5.5e9, value: 0 }, { pin: 'PC13', t: 5.6e9, value: 1 }]);
+  assert.deepEqual(edges(b.outputs).map(([t, v]) => [ms(t - start), v]), [[8, 0], [12, 1], [16, 0]], 'from the press on, every 4 ms');
+  node.restore(saved);
+  const again = node.run(20e9, [{ pin: 'PC13', t: 5.5e9, value: 0 }, { pin: 'PC13', t: 5.6e9, value: 1 }]);
+  assert.deepEqual(again.outputs, b.outputs, 'deterministic');
+  assert.equal(node.value('PA5'), 0);
+  assert.deepEqual(node.messages(), []);
+});
+
+test('#6647 the firmware as an ELF, an Intel HEX or a binary: the same image; one of none of them refused, said', async () => {
+  const fw = await firmware(BLINK);
+  const elf = stm32Image(fw);
+  // (the HEX and the binary written here from the ELF's segments)
+  const end = Math.max(...elf.segments.map((s) => s.address + s.bytes.length)), bin = new Uint8Array(end - 0x08000000).fill(0xff);
+  for (const s of elf.segments) bin.set(s.bytes, s.address - 0x08000000);
+  const lines = [':020000040800F2'];
+  for (let i = 0; i < bin.length; i += 16) {
+    const chunk = [...bin.subarray(i, i + 16)], rec = [chunk.length, (i >> 8) & 0xff, i & 0xff, 0, ...chunk];
+    lines.push(`:${[...rec, (-rec.reduce((x, y) => x + y, 0)) & 0xff].map((x) => x.toString(16).toUpperCase().padStart(2, '0')).join('')}`);
+  }
+  lines.push(':00000001FF');
+  const run = (firm) => stm32Contract({ ...NUCLEO, firmware: firm }).run(3.5e9, [{ pin: 'PC13', t: 0, value: 1 }]).outputs;
+  const want = run(fw);
+  assert.deepEqual(run({ name: 'n.bin', data: bin }), want);
+  assert.deepEqual(run({ name: 'n.hex', data: lines.join('\n') }), want);
+  const none = new Stm32Board({ ...NUCLEO, firmware: { name: 'n/main.c', data: 'int main;' } });
+  assert.equal(none.finished, 'error');
+  assert.deepEqual(none.messages(), [{ kind: 'error', time: 0, text: 'its firmware n/main.c: n/main.c is not an .elf, a .hex or a .bin' }]);
+  assert.deepEqual(none.run(1e9).outputs, []);
+});
+
+test('#6647 its messages at their times: a peripheral not modelled (a warning), a fault and its lockup (errors); the node\'s time goes on', async () => {
+  const fw = await firmware(`#include "stm32.h"
+int main(void) {
+  for (volatile int i = 0; i < 1000; i++) { }
+  RCC->APB2ENR |= RCC_APB2ENR_SPI1EN;
+  SPI1->CR1 = 1;
+  __asm volatile ("udf #3");
+  return 0;
+}
+void HardFault_Handler(void) { __asm volatile ("udf #4"); }
+`.replace('RCC_APB2ENR_SPI1EN', '(1UL << 12)'));
+  const node = stm32Contract({ ...NUCLEO, firmware: fw });
+  const r = node.run(1e9);
+  assert.ok(r.t >= 1e9, 'the time goes on after the lockup');
+  const m = node.messages();
+  assert.deepEqual(m.map((x) => [x.kind, x.text.replace(/0x0800[0-9A-F]{4}/g, 'PC')]), [
+    ['warning', 'SPI1 is not modelled yet: its registers read 0 and ignore writes (at 0x40013000)'],
+    ['error', 'UsageFault at PC: undefined instruction 0xDE03'],
+    ['error', 'UsageFault at PC: undefined instruction 0xDE04'],
+    ['error', 'lockup: a fault where a HardFault cannot be taken (undefined instruction 0xDE04)'],
+  ]);
+  assert.ok(m[0].time > 1e8 && m[0].time < 1e9 && m[1].time >= m[0].time, m.map((x) => x.time).join());
+  assert.equal(node.run(2e9).t >= 2e9, true);
+});
+
+test('#6647 the Blue Pill\'s node: USART1\'s TX (PA9) among its outputs; its registers', async () => {
+  const fw = await firmware(`#include "stm32.h"
+int main(void) {
+  RCC->APB2ENR |= RCC_APB2ENR_IOPAEN | RCC_APB2ENR_USART1EN;
+  GPIOA->CRH = (GPIOA->CRH & ~(GPIO_CRH_MODE9 | GPIO_CRH_CNF9)) | GPIO_CRH_MODE9_1 | GPIO_CRH_CNF9_1;
+  USART1->BRR = 8000000 / 115200;
+  USART1->CR1 = USART_CR1_UE | USART_CR1_TE;
+  USART1->DR = 0x55;
+  for (;;) __WFI();
+}
+`, 'stm32f103c8');
+  const board = new Stm32Board({ part: 'stm32f103c8', hse: { hz: 8e6 }, firmware: fw });
+  const { outputs } = board.run(1e9);
+  const pa9 = outputs.filter((o) => o.pin === 'PA9').map((o) => o.value);
+  assert.deepEqual(pa9, [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1], 'idle, the start bit, 0x55\'s bits alternating, the stop bit');
+  const regs = board.registers();
+  assert.deepEqual(Object.keys(regs), ['R0', 'R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11', 'R12', 'SP', 'LR', 'PC', 'xPSR']);
+  assert.equal(regs.SP & 0xfff00000, 0x20000000);
+});

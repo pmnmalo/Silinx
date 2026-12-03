@@ -7,3 +7,5 @@ export { Mcu, PARTS, createMcu, FLASH_BASE, SRAM_BASE } from './mcu.js';
 export { readElf, readHex, readBinary } from './image.js';
 export { exceptionName } from './faults.js';
 export { Stm32, createStm32 } from './stm32.js';
+export { Stm32Node } from './stm32-node.js';
+export { PART_PINS } from './stm32-maps.js';

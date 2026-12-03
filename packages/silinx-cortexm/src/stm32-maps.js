@@ -82,5 +82,13 @@ export function stm32Map(family) {
   };
 }
 
+const range = (port, from, to) => Array.from({ length: to - from + 1 }, (_, i) => `P${port}${from + i}`);
+/** Each part's I/O pins, as its package has them: the STM32F103C8's LQFP48 (PC13-PC15, the oscillator's PD0 and PD1),
+ *  the STM32F401RE's LQFP64 (PD2, the oscillator's PH0 and PH1). */
+export const PART_PINS = {
+  stm32f103c8: [...range('A', 0, 15), ...range('B', 0, 15), ...range('C', 13, 15), 'PD0', 'PD1'],
+  stm32f401re: [...range('A', 0, 15), ...range('B', 0, 15), ...range('C', 0, 15), 'PD2', 'PH0', 'PH1'],
+};
+
 /** The EXTI lines' interrupts (both families): lines 0-4 their own, 5-9 one, 10-15 one. */
 export const EXTI_IRQ = (line) => (line < 5 ? 6 + line : line < 10 ? 23 : 40);
