@@ -39,7 +39,9 @@ import { parseSdf, parseTimingPaths, parseRoutes, connections, nextpnrPathSplit 
 import { cellSamples, cellStats, wireSamples, groupWires, fitMeasurement, MEASURED, FITTED } from './xc7-timing-fit.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const BOARDS = { basys3: 'xc7a35tcpg236-1', 'nexys-a7': 'xc7a100tcsg324-1' };
+// (the Spartan-7's XC7S50 boards too, #6842: the Arty S7-50, the Boolean, the Urbana's -2; --boards names them, the default
+// runs the Basys 3 and the Nexys A7)
+export const BOARDS = { basys3: 'xc7a35tcpg236-1', 'nexys-a7': 'xc7a100tcsg324-1', 'arty-s7': 'xc7s50csga324-1', boolean: 'xc7s50csga324-1', urbana: 'xc7s50csga324-2' };
 const SETTINGS = ['/tools/Xilinx/*/Vivado/settings64.sh', '/tools/Xilinx/Vivado/*/settings64.sh', '/opt/Xilinx/*/Vivado/settings64.sh', '/opt/Xilinx/Vivado/*/settings64.sh'];
 /** The files measure.tcl writes in a design's folder, moved to its results. */
 export const OUTPUTS = ['route.rpt', 'summary.rpt', 'paths.rpt', 'design.sdf', 'routes.txt', 'placement.rpt', 'placement.xdc'];
