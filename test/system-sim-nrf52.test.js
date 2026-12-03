@@ -3,7 +3,8 @@
 // character, a pixel's brightness, scrolled text at its times, an animation while the program goes on, off), its buttons
 // A and B on P5 and P11 (pressed, its presses counted between two reads), its pins (digital, analog, PWM, touch; the
 // display's pins refused while it is on), Image's operations, the guard (no JavaScript), its font against the DAL's
-// glyphs, its board, the check, its fidelity, its console's engine line.
+// glyphs, its board, the check, its fidelity, its console's engine line; its sensors (phase 2): the gestures against the
+// micro:bit DAL's thresholds, its accelerometer, touch logo, light and temperature read, a shake waited for.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { prepareSystem, systemReport, disposeSystem } from '../core/system-run.js';
@@ -11,6 +12,7 @@ import { esp32Prelude } from '../core/esp32-python.js';
 import { esp32EngineText } from '../core/system-sim-esp32.js';
 import { MicrobitNode, MICROBIT_LEDS } from '../core/system-sim-nrf52.js';
 import { glyph, IMAGES, displayPinText, MICROBIT_PINS } from '../core/microbit-python.js';
+import { gestureOf, senseValue, MICROBIT_SENSES } from '../core/microbit-sense.js';
 import { mcuBoard, newSystem, normalizeSystem } from '../core/system-doc.js';
 import { addNode } from '../core/system-edit.js';
 import { systemBuildPlan } from '../core/system-plan.js';
@@ -155,4 +157,43 @@ test('#6646 the check (a micro:bit in C refused, a .py its program), the editor\
   assert.deepEqual(r.sim.nodes.get('mb').fidelity.map(f => f.kind), ['models', 'approximates', 'omits']);
   assert.equal(esp32EngineText('mb', { backend: 'worker', name: 'BBC micro:bit v2' }), 'BBC micro:bit v2 mb: MicroPython in a Worker (Atomics)');
   assert.equal(esp32EngineText('esp', 'jspi'), 'ESP32 esp: MicroPython on this thread (JSPI)');
+});
+
+// (#6646's phase 2) its sensors
+test('#6646 the gestures as the micro:bit DAL\'s: a shake first, a free fall, 3g / 6g / 8g, a tilt past 800 mg, face up or down, none', () => {
+  const g = (x, y, z, more = {}) => gestureOf({ ACCEL_X: x, ACCEL_Y: y, ACCEL_Z: z, ...more });
+  assert.deepEqual([g(0, 0, -1024), g(0, 0, 1024), g(-900, 0, -400), g(900, 0, -400), g(0, -900, -400), g(0, 900, -400), g(0, 0, 0), g(0, 0, -300), g(2000, 2000, 1500), g(0, 0, -1024, { SHAKE: 1 }), g(500, 500, 500)],
+    ['face up', 'face down', 'left', 'right', 'up', 'down', 'freefall', 'freefall', '3g', 'shake', '']);
+  // (at the thresholds: 800 mg is no tilt yet)
+  assert.deepEqual([g(-800, 0, -600), g(-801, 0, -600)], ['', 'left']);
+  assert.deepEqual(Object.entries(MICROBIT_SENSES).map(([k, d]) => [k, d.rest]), [['ACCEL_X', 0], ['ACCEL_Y', 0], ['ACCEL_Z', -1024], ['SHAKE', 0], ['LOGO', 0], ['LIGHT', 0], ['TEMP', 20]]);
+  assert.deepEqual([senseValue('ACCEL_X', '12.6'), senseValue('LOGO', true), senseValue('TEMP', 21.5)], [13, 1, 21.5]);
+  assert.throws(() => senseValue('ACCEL_X', 3000), { message: 'ACCEL_X\'s value: from -2048 to 2048 mg' });
+  assert.throws(() => senseValue('COMPASS', 1), { message: '\'COMPASS\' is no sensor of the micro:bit (ACCEL_X, ACCEL_Y, ACCEL_Z, SHAKE, LOGO, LIGHT, TEMP)' });
+});
+
+test('#6646 its sensors read by its program: the accelerometer, its range, the gesture now and those made since, the touch logo, the light, the temperature', async () => {
+  const s = await start(['from microbit import *', 'print(accelerometer.get_values(), accelerometer.get_strength(), accelerometer.current_gesture(), accelerometer.is_gesture("face up"))',
+    'print(temperature(), display.read_light_level(), pin_logo.is_touched())', 'sleep(5)',
+    'print(accelerometer.get_x(), accelerometer.current_gesture(), accelerometer.was_gesture("left"), accelerometer.was_gesture("left"), accelerometer.get_gestures(), accelerometer.get_gestures())',
+    'accelerometer.set_range(1)', 'print(accelerometer.get_x())', 'print(pin_logo.is_touched(), display.read_light_level(), temperature())',
+    'try:', '    accelerometer.is_gesture("jump")', 'except ValueError as e:', '    print(e)', ''].join('\n'));
+  s.r.sim.run(2e9);
+  for (const [k, v] of [['ACCEL_X', -2048], ['LOGO', 1], ['LIGHT', 120], ['TEMP', 31]]) s.mb().control('setSense', k, v);
+  s.r.sim.run(10e9);
+  const rep = systemReport(s.r);
+  assert.deepEqual([rep.warnings, rep.errors], [[], []]);
+  assert.equal(rep.terminals['mb.repl'], ['(0, 0, -1024) 1024 face up True', '20 0 False', "-2000 left True False ('face up', 'left') ()", '-2000', 'True 120 31', 'invalid gesture', ''].join('\n'));
+  assert.deepEqual(nodeOf(s.r).sensed(), { ACCEL_X: -2048, ACCEL_Y: 0, ACCEL_Z: -1024, SHAKE: 0, LOGO: 1, LIGHT: 120, TEMP: 31 });
+  assert.throws(() => nodeOf(s.r).setSense('LIGHT', 300), { message: 'LIGHT\'s value: from 0 to 255' });
+});
+
+test('#6646 a shake while the program waits: was_gesture("shake") once, the gesture back to face up when let go', async () => {
+  const s = await start(['from microbit import *', 'while not accelerometer.was_gesture("shake"):', '    sleep(1)', 'print("shaken", running_time(), accelerometer.current_gesture())', 'sleep(3)', 'print(accelerometer.current_gesture())', ''].join('\n'));
+  s.r.sim.run(4e9);
+  s.mb().control('setSense', 'SHAKE', 1);
+  s.r.sim.run(6e9);
+  s.mb().control('setSense', 'SHAKE', 0);
+  s.r.sim.run(12e9);
+  assert.equal(systemReport(s.r).terminals['mb.repl'], 'shaken 4 shake\nface up\n');
 });

@@ -451,13 +451,26 @@ MicroPython, **behavioural and said so**, as the ESP32 is: no Cortex-M4 instruct
   built-in images (HEART, HAPPY, ARROW_N…, ALL_CLOCKS, ALL_ARROWS, read only), a string (`"09090:…"`), a size or a
   buffer; `set_pixel`, `get_pixel`, `shift_*`, `crop`, `invert`, `copy`, `fill`, `blit`, `+` and `*`. Also `sleep`,
   `running_time`, `temperature` (20 °C), `scale`, `panic`, `reset`.
+- **Its sensors** (#6646's phase 2, `core/microbit-sense.js`) are values set from outside, as the Explorer 16/32's
+  potentiometer is: `ACCEL_X`, `ACCEL_Y`, `ACCEL_Z` (mg, ±2048; at rest 0, 0, −1024: flat, face up), `SHAKE` and `LOGO`
+  (held or not), `LIGHT` (0 to 255), `TEMP` (°C). The program reads them through `accelerometer` (`get_x`, `get_y`,
+  `get_z`, `get_values`, `get_strength`, `set_range`; `current_gesture`, `is_gesture`, `was_gesture`, `get_gestures`),
+  `pin_logo.is_touched()`, `display.read_light_level()` and `temperature()`. The gesture is the micro:bit DAL's: a shake,
+  a free fall (under 400 mg), 3g, 6g or 8g, else a tilt past 800 mg (left, right, up, down), else face up or face down;
+  its node keeps the gestures made since the program's last reads (`was_gesture`'s, `get_gestures`').
 - **Its Board project** (New Project's Board Type micro:bit; the MCP's `new_project` `board: microbit-v2`) starts with a
-  `main.py` whose heart beats on its display. Emulate draws the board (`web/js/emulator-microbit.js`): its touch logo, its
-  display lit by the run, buttons A and B (held: their pin at 0), its edge connector's rings and strips, each pin's level;
-  the circuit editor's part `microbit-v2` has its edge's pins as a breakout's, 0.1 inch apart.
-- **Not yet** (#6646's next phases): the board drawn as the real one, the accelerometer, the compass, the touch logo, the
-  light level, sound and the microphone, the radio, UART, I²C and SPI; its `.hex` for its USB drive (Program Node now says,
-  as for any MicroPython node, that Silinx does not program it yet).
+  `main.py` whose heart beats on its display.
+- **Its drawing** (`web/js/emulator-microbit-art.js`, #5636) is the board's front from the micro:bit's assembly drawing,
+  51.6 × 42 mm: its black PCB and light grey flashes, the A and B triangles, the gold touch logo, the microphone's hole
+  and LED, the 5 × 5 red LEDs 4 mm apart, buttons A and B, the edge connector's five rings, its strips 1.27 mm apart and
+  the notches under the rings; its colours the theme's variables (`--mb-…`). Emulate (`web/js/emulator-microbit.js`)
+  lights each LED at its brightness, shows each pin's level, holds buttons A and B (their pins at 0) and the touch logo
+  by a press, and has under the board its sensors' controls: the accelerometer's three sliders and the gesture they make,
+  Shake held, the light and the temperature. The circuit editor's part `microbit-v2` plugs the board into an edge
+  connector's breakout, its pins a row 0.1 inch apart under it. The MCP's `simulate` sets the sensors by its `controls`
+  (`{ node, control: 'ACCEL_X', value: -1000 }`) and says the board's display, pins, sensors and gesture on its line.
+- **Not yet** (#6646's next phases): the compass, sound and the microphone, the radio, UART, I²C and SPI; its `.hex` for
+  its USB drive (Program Node now says, as for any MicroPython node, that Silinx does not program it yet).
 
 ### Network links and the MQTT broker
 

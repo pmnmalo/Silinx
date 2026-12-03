@@ -32,11 +32,23 @@
 .sys-emu .sys-pin.sys-pin-in { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .sys-emu .sys-pin.sys-pin-btn { border-radius: 2px; }
 .sys-emu .sys-pin.sys-pin-btn.pressed { transform: scale(0.85); }
-/* a micro:bit's display's LEDs and its buttons A and B (#6646) */
-.sys-emu .sys-mb-led { width: 10px; height: 16px; border-radius: 2px; border-color: #4a1d1d; }
-.sys-emu .sys-mb-btn { width: 34px; height: 34px; border-radius: 50%; background: #0d0d0d; border: 2px solid #3a3a3a; box-sizing: border-box; cursor: pointer; touch-action: none; }
-.sys-emu .sys-mb-btn.pressed { transform: scale(0.88); background: #000; }
-.sys-emu .sys-mb-btn.sys-mb-btn-off { cursor: default; opacity: 0.6; }
+/* a micro:bit (#6646): its colours (web/js/emulator-microbit-art.js), its display's LEDs, its buttons A and B and its
+   touch logo held, its sensors' controls */
+.sys-emu, .circ-board-art { --mb-pcb: #161616; --mb-silk: #c4c8cc; --mb-gold: #c9a54a; --mb-metal: #c3c7c9; --mb-cap: #121212;
+  --mb-led: #e6ddd0; --mb-hole: #050505; --mb-breakout: #262a2e; --mb-pin: #d6b45c; }
+.sys-emu .sys-mb-led { width: 7px; height: 14px; border-radius: 1px; border-width: 0; background: transparent; }
+.sys-emu .sys-mb-btn { width: 28px; height: 28px; border-radius: 50%; background: transparent; cursor: pointer; touch-action: none; }
+.sys-emu .sys-mb-btn.pressed { box-shadow: inset 0 0 0 3px var(--accent); }
+.sys-emu .sys-mb-btn.sys-mb-btn-off { cursor: default; }
+.sys-emu .sys-mb-logo { border-radius: 20px; cursor: pointer; touch-action: none; }
+.sys-emu .sys-mb-logo.on, .sys-emu .sys-mb-logo.pressed { box-shadow: 0 0 0 3px var(--accent); }
+.sys-emu .sys-mb-sensors { display: grid; gap: 4px; margin-top: 8px; max-width: 413px; font-size: 12px; }
+.sys-emu .sys-mb-row { display: flex; align-items: center; gap: 8px; }
+.sys-emu .sys-mb-row > span:first-child { min-width: 150px; }
+.sys-emu .sys-mb-sense { flex: 1; }
+.sys-emu .sys-mb-temp { width: 64px; }
+.sys-emu .sys-mb-gesture { min-width: 70px; font-weight: bold; }
+.sys-emu .sys-mb-shake.on, .sys-emu .sys-mb-shake.pressed { box-shadow: inset 0 0 0 2px var(--accent); }
 .sys-emu .asm-side { width: 300px; }
 /* an Explorer 16/32 (#5484): its board's colours (its own, the same in every theme, #5575: web/js/emulator-explorer.js reads
    them; the circuits' drawing of it too, web/js/circuit-draw-board.js, #6568), its LCD's rows, its buttons, its

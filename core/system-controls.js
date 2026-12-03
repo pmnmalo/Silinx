@@ -1,10 +1,11 @@
 // Silinx - a System's controls (#5602, moved from server/mcp-system-sim.js for #5581's stimulus file): the MCP simulate's
 // `controls` ([{ node, control, on | value, at_ns }]) resolved against the System's emulated boards (core/system-emu.js
 // emulationBoards): an FPGA board's switch or button, a circuit's switch, button or sensor (#5322, #5342, #5456), an
-// Explorer 16/32's button, R6 or TC1047A (#5484), a processor board's header pin (#5885). Isomorphic module (browser + Node).
+// Explorer 16/32's button, R6 or TC1047A (#5484), a processor board's header pin (#5885), a micro:bit's sensor (#6646). Isomorphic module (browser + Node).
 import { pinOf } from './system-emu.js';
 import { partDef } from './circuit-parts.js';
 import { pinLevel } from './system-emu-pins.js';
+import { senseValue } from './microbit-sense.js';
 
 /** The controls' steps, by time: [{ t (ps), b (the board), pin, on (its level or value) }], each set at t as its click does
  *  (core/system-emu.js setBoardInput); `end` the run's time (ps). Throws an Error naming the control that cannot be. */
@@ -35,6 +36,13 @@ export function controlSteps(boards, controls, end) {
     if (hb) {
       if (!(t >= 0) || t > end) throw new Error(`controls[${i}]: at_ns from 0 to the run's time`);
       try { return { t, b: hb, pin: String(c.control).toUpperCase(), on: pinLevel(c) }; } catch (e) { throw new Error(`controls[${i}]: ${c.control}'s ${e.message.replace(/^its /, '')}`); }
+    }
+    // (a micro:bit's sensor, #6646: ACCEL_X, ACCEL_Y, ACCEL_Z in mg, SHAKE and LOGO on, LIGHT 0 to 255, TEMP °C)
+    const sb = boards.find(x => x.id === c?.node && x.senses && String(c.control ?? '').toUpperCase() in x.senses);
+    if (sb) {
+      if (!(t >= 0) || t > end) throw new Error(`controls[${i}]: at_ns from 0 to the run's time`);
+      const name = String(c.control).toUpperCase();
+      try { return { t, b: sb, pin: name, on: senseValue(name, c.value ?? c.on) }; } catch (e) { throw new Error(`controls[${i}]: ${e.message}`); }
     }
     const mb = boards.find(x => x.id === c?.node && x.header);
     if (mb) throw new Error(`controls[${i}]: no header pin '${c.control}' of ${mb.id}'s ${mb.board.name} free to drive (${mb.inputs.map(x => x.pin).join(', ') || 'none'}: a link's, a shield's or its USB serial port's are not)`);

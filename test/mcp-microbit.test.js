@@ -1,6 +1,7 @@
 // The MCP's BBC micro:bit v2 (#6646): list_devices' processor board, list_examples' Board Type, new_project with it (its
 // starter, a heart beating on its display), project_info, check_drawing and simulate (its display's LEDs, no warning nor
-// error), its buttons by simulate's controls, and its program kept from this computer's JavaScript (#6323).
+// error), its buttons by simulate's controls, its sensors by them (phase 2: read by its program, its board's line), and its
+// program kept from this computer's JavaScript (#6323).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -64,4 +65,19 @@ test('#6646 regression (#6323): a micro:bit\'s program reaches nothing of this c
   assert.deepEqual(s.data.terminals, { 'microbit.repl': `calling\n${refused}\n` });
   assert.deepEqual([s.data.errors, s.data.warnings], [[`microbit: its program: ${refused}`], []]);
   assert.equal(fs.existsSync(mark), false);
+});
+
+test('#6646 its sensors by simulate\'s controls (the accelerometer, a shake, the logo, the light, the temperature): read by its program, said on its board\'s line; refused out of range', async () => {
+  await ok('new_project', { name: 'mb4', board: 'microbit-v2' });
+  await ok('write_file', { project: 'mb4', path: 'microbit/main.py', text: 'from microbit import *\nwhile True:\n    g = accelerometer.current_gesture()\n    display.show(Image.ARROW_W if g == "left" else Image.YES if pin_logo.is_touched() else Image.NO)\n    sleep(10)\n' });
+  const s = await ok('simulate', { project: 'mb4', top: 'mb4.sys.json', time_ns: 100e6, controls: [{ node: 'microbit', control: 'ACCEL_X', value: -1000, at_ns: 20e6 }, { node: 'microbit', control: 'light', value: 99, at_ns: 0 }, { node: 'microbit', control: 'TEMP', value: 25, at_ns: 0 }] });
+  assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
+  assert.equal(display(s.data.boards.microbit.pins), '00100:01000:11111:01000:00100');
+  assert.deepEqual([s.data.boards.microbit.senses, s.data.boards.microbit.gesture], [{ ACCEL_X: -1000, ACCEL_Y: 0, ACCEL_Z: -1024, SHAKE: 0, LOGO: 0, LIGHT: 99, TEMP: 25 }, 'left']);
+  assert.ok(lines(s.text).includes("microbit's micro:bit: display 00900:09000:99999:09000:00900; pins high none; accelerometer -1000, 0, -1024 mg (left); light 99; 25 °C."), s.text);
+  const t = await ok('simulate', { project: 'mb4', top: 'mb4.sys.json', time_ns: 50e6, controls: [{ node: 'microbit', control: 'LOGO', on: true, at_ns: 10e6 }] });
+  assert.equal(display(t.data.boards.microbit.pins), '00000:00001:00010:10100:01000');
+  assert.ok(lines(t.text).some(l => l.endsWith('; logo touched.')), t.text);
+  const bad = await call('simulate', { project: 'mb4', top: 'mb4.sys.json', time_ns: 10e6, controls: [{ node: 'microbit', control: 'ACCEL_Z', value: 5000 }] });
+  assert.deepEqual([bad.isError, bad.text], [true, 'simulate: controls[0]: ACCEL_Z\'s value: from -2048 to 2048 mg']);
 });

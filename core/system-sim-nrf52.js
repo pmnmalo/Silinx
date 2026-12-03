@@ -4,7 +4,8 @@
 // 1 µs) with the micro:bit's own `microbit` module (core/microbit-python.js). No Cortex-M4 is emulated. Its pins are
 // its edge connector's, P0…P20 (buttons A and B on P5 and P11, the display's columns on P3, P4, P6, P7 and P10), and its
 // outputs its display's 25 LEDs too, `LED<x><y>` (x the column, y the row, as display.set_pixel's), 1 while lit; their
-// brightness, 0 to 9, kept (brightness(), the Board Emulator's).
+// brightness, 0 to 9, kept (brightness(), the Board Emulator's). Its sensors (core/microbit-sense.js: its
+// accelerometer, a shake, its touch logo, the light, its temperature) are set by setSense, at rest from its start.
 //
 //   await prepareEsp32(['mb']);
 //   const node = new MicrobitNode({ id: 'mb', program: { name: 'mb/main.py', data } });
@@ -12,6 +13,7 @@
 // Isomorphic ES module, no DOM.
 import { Esp32Node } from './system-sim-esp32.js';
 import { mcuBoard } from './system-doc.js';
+import { MICROBIT_SENSES, senseValue } from './microbit-sense.js';
 
 /** The display's LEDs' outputs, row after row: LED00 (x 0, y 0, top left) … LED44. */
 export const MICROBIT_LEDS = Array.from({ length: 25 }, (_, i) => `LED${i % 5}${Math.floor(i / 5)}`);
@@ -19,8 +21,8 @@ export const MICROBIT_LEDS = Array.from({ length: 25 }, (_, i) => `LED${i % 5}${
 /** What the behavioural micro:bit models and what it does not (the node contract's fidelity notes, #5499). */
 const MICROBIT_FIDELITY = [
   { kind: 'models', text: 'a BBC micro:bit v2 in MicroPython, behavioural: MicroPython\'s WebAssembly port runs the program with Silinx\'s microbit (its pins, buttons A and B, the display and Image) and utime; each line of Python 1 µs, a sleep its time' },
-  { kind: 'approximates', text: 'the timing of the program (a line\'s time, not the Cortex-M4\'s), the display\'s LEDs as their brightness (not their rows\' and columns\' multiplexing), write_analog as its pin\'s PWM, a pin\'s analog level as 0 or 1023, a touch as its pin to GND, scrolled text\'s spacing' },
-  { kind: 'omits', text: 'the accelerometer, the compass, the touch logo, the light level, the temperature (20 °C), sound, the radio, UART, I²C and SPI (#6646\'s later phases), interrupts, the real firmware' },
+  { kind: 'approximates', text: 'the timing of the program (a line\'s time, not the Cortex-M4\'s), the display\'s LEDs as their brightness (not their rows\' and columns\' multiplexing), write_analog as its pin\'s PWM, a pin\'s analog level as 0 or 1023, a touch as its pin to GND, scrolled text\'s spacing; its sensors as the values set from outside: the accelerometer\'s x, y and z (its gestures the micro:bit DAL\'s), a shake, the touch logo, the light level, the temperature' },
+  { kind: 'omits', text: 'the compass, sound, the microphone, the radio, UART, I²C and SPI (#6646\'s later phases), interrupts, the real firmware' },
 ];
 
 export class MicrobitNode extends Esp32Node {
@@ -33,7 +35,19 @@ export class MicrobitNode extends Esp32Node {
     this.outputs = [...this.pins, ...MICROBIT_LEDS];
     this.levels = Array(25).fill(0);   // (the display's brightness now, row after row)
     for (const l of MICROBIT_LEDS) { this.inVals.set(l, null); this.last.set(l, 0); this.drive.set(l, 0); }
+    this.senses = Object.fromEntries(Object.entries(MICROBIT_SENSES).map(([k, d]) => [k, d.rest]));
+    for (const [k, v] of Object.entries(this.senses)) this.pending.push({ sense: k, value: v, t: 0 });
   }
+
+  /** A sensor's value from now on (MICROBIT_SENSES: ACCEL_X… in mg, SHAKE and LOGO 0 or 1, LIGHT 0 to 255, TEMP °C). */
+  setSense(name, value) {
+    const v = senseValue(String(name).toUpperCase(), value);
+    this.senses[String(name).toUpperCase()] = v;
+    this.pending.push({ sense: String(name).toUpperCase(), value: v, t: this.now });
+  }
+
+  /** Its sensors' values now. */
+  sensed() { return { ...this.senses }; }
 
   /** The display's LEDs' brightness now, 0 to 9, row after row (25). */
   brightness() { return [...this.levels]; }
