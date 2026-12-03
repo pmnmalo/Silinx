@@ -126,8 +126,11 @@ read that user's files has the server too.
   folder, out of the workspace, so that the MCP's file tools cannot point its commits at another repository.
 - The MCP server's outbound channels (#3363): an assistant led astray by what it read must not send a project where it
   chooses. `git_init` sets a project's remote only to a GitHub repository the user's configuration file names
-  (`mcp.remotes`: `owner/repo` or `owner/*`), so `git_push` reaches only a remote the user set, one a clone came from,
-  or one of that list. `share_project` and `follow_project` connect only to the Silinx server of this computer
+  (`mcp.remotes`: `owner/repo` or `owner/*`), and `git_push` sends a project the MCP server cloned (`git_clone` takes any
+  GitHub repository) only when every repository its push reaches is of that list (#6982: the clone's record kept in
+  Silinx's configuration folder, out of the workspace, through Trust Project and a rename; a refused push names the
+  clone's repository and what to add); so `git_push` reaches only a remote the user set or one of that list (the
+  interface's Push, and a clone the user made, are the user's). `share_project` and `follow_project` connect only to the Silinx server of this computer
   (loopback) or to a relay the configuration file names (`relay.relays`), never to another host, a private or local
   address included; the Cloudflare relay set (`live_relay`, `config.json`'s `liveRelay`, which `share_project`'s
   `relay: true` uses) passes the same check: `live_relay` sets only a relay of `relay.relays`, and one set before that

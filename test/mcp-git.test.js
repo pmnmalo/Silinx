@@ -51,6 +51,10 @@ test('git_clone, git_status, git_commit, git_push, git_pull, git_log: a Classroo
   const m = await ok('git', { action: 'commit', project: 'lab1', message: 'Lab 1 done' });
   assert.equal(m.text, `Committed ${m.data.commit.slice(0, 7)} on main: 3 file(s).\n  .gitignore (new)\n  silinx.json (changed)\n  src/extra.v (new)`);
   assert.equal((await ok('project_info', { project: 'lab1' })).data.lastBackup, null);
+  // (#6982: a project the MCP cloned pushed only to a repository of mcp.remotes: the clone's named, what to add said)
+  const cfg = path.join(process.env.SILINX_CONFIG_DIR, 'config.json');
+  await fails('git', { action: 'push', project: 'lab1' }, '\'lab1\' was cloned by the MCP server from local/lab1: the MCP pushes such a project only to a repository of mcp.remotes in config.json; add "local/lab1" to mcp.remotes to let the MCP push this clone, or push it from the interface (File ▸ Git ▸ Push)');
+  fs.writeFileSync(cfg, JSON.stringify({ mcp: { remotes: ['local/lab1'] } }));
   assert.equal((await ok('git', { action: 'push', project: 'lab1' })).text, 'Pushed main to local/lab1.');
   // (the push: the project's back-up on GitHub, project_info's last back-up, #4971)
   const pushed = (await ok('project_info', { project: 'lab1' })).data.lastBackup;
@@ -85,6 +89,7 @@ test('git_clone, git_status, git_commit, git_push, git_pull, git_log: a Classroo
   // .git stays out of the file tools (#3035)
   await fails('read_file', { project: 'lab1', path: '.git/config' }, '\'.git/config\': a hidden file or folder cannot be read');
   await fails('write_file', { project: 'lab1', path: '.git/hooks/pre-commit', text: 'x' }, '\'.git/hooks/pre-commit\': a hidden file or folder cannot be written');
+  fs.rmSync(cfg, { force: true });
 });
 
 test('git_init and the failures: their message and hint; a URL that is not GitHub\'s; a pull that conflicts', async () => {
@@ -109,7 +114,11 @@ test('git_init and the failures: their message and hint; a URL that is not GitHu
   sh(theirs, 'commit', '--quiet', '-am', 'Theirs'); sh(theirs, 'push', '--quiet');
   await ok('write_file', { project: 'lab1', path: 'src/extra.v', text: 'module extra (); endmodule\n' });
   await ok('git', { action: 'commit', project: 'lab1', message: 'Mine' });
+  // (a clone of the MCP's: its repository in mcp.remotes, #6982)
+  const cfg = path.join(process.env.SILINX_CONFIG_DIR, 'config.json');
+  fs.writeFileSync(cfg, JSON.stringify({ mcp: { remotes: ['local/*'] } }));
   await fails('git', { action: 'push', project: 'lab1' }, 'git push: rejected by GitHub (fetch first)\nHint: GitHub has commits that this project does not: Pull first, then Push again.');
+  fs.rmSync(cfg, { force: true });
   await fails('git', { action: 'pull', project: 'lab1' }, 'git pull: a conflict in src/extra.v: nothing was pulled, the project\'s files are as they were\n  src/extra.v: h1 (line 1): mine "module extra (); endmodule", theirs "module extra(); endmodule"\nHint: The same lines of a file changed here and on GitHub: choose mine, theirs or both for each conflict, or write its lines, then Pull again.');
   assert.equal(fs.readFileSync(path.join(ws, 'lab1', 'src', 'extra.v'), 'utf8'), 'module extra (); endmodule\n');
   await fails('git', { action: 'status', project: 'nope' }, 'no project \'nope\' in the workspace');
@@ -225,4 +234,50 @@ test('#3194 #4237 git_checks: what GitHub said of the branch\'s upstream (a Clas
     gh.fineGrained({});
     await fails('git', { action: 'checks', project: 'lab2' }, 'GitHub refused this token the commit\'s checks: a fine-grained personal access token needs Actions: read and Commit statuses: read on local/lab2\nHint: Edit the token on GitHub (Settings ▸ Developer settings ▸ Fine-grained tokens) and add those two repository permissions. The tests\' verdicts (GitHub\'s Checks) need a classic token or Sign in with GitHub….');
   } finally { GH.GITHUB_TESTING.fetch = null; }
+});
+
+test('#6982 a project the MCP cloned: pushed by the MCP only to a repository of mcp.remotes, also once trusted or renamed; the interface\'s clone and push unchanged', async () => {
+  const cfg = path.join(process.env.SILINX_CONFIG_DIR, 'config.json');
+  const P = await import('../server/projects.js');
+  const own = path.join(tmp, 'lab9.git'), other = path.join(tmp, 'Other7.git');
+  for (const b of [own, other]) { fs.mkdirSync(b); sh(b, 'init', '--quiet', '--bare'); }
+  sh(path.join(tmp, 'seed'), 'push', '--quiet', own, 'HEAD:main');
+  const commit = async name => { await ok('write_file', { project: name, path: 'src/x.v', text: `module x; // ${Date.now()}\nendmodule\n` }); await ok('git', { action: 'commit', project: name, message: 'x' }); };
+  const refused = (name, from, reaches = null) => `'${name}' was cloned by the MCP server from ${from}${reaches ? `; its push now reaches ${reaches}` : ''}: the MCP pushes such a project only to a repository of mcp.remotes in config.json; add "${reaches || from}" to mcp.remotes to let the MCP push this clone, or push it from the interface (File ▸ Git ▸ Push)`;
+  try {
+    await ok('git', { action: 'clone', url: own, name: 'lab9' });
+    await commit('lab9');
+    await fails('git', { action: 'push', project: 'lab9' }, refused('lab9', 'local/lab9'));
+    // (an owner's: its repositories)
+    fs.writeFileSync(cfg, JSON.stringify({ mcp: { remotes: ['local/*'] } }));
+    assert.match((await ok('git', { action: 'push', project: 'lab9' })).text, /^Pushed main to local\/lab9\.$/);
+    // (a push URL added, or the remote changed: each repository the push reaches)
+    fs.writeFileSync(cfg, JSON.stringify({ mcp: { remotes: ['local/lab9'] } }));
+    const dir = P.projectDir('lab9');
+    sh(dir, 'remote', 'set-url', '--add', '--push', 'origin', other);
+    await fails('git', { action: 'push', project: 'lab9' }, refused('lab9', 'local/lab9', 'local/Other7'));
+    sh(dir, 'remote', 'set-url', '--delete', '--push', 'origin', other.replace(/[.]/g, '\\.'));
+    sh(dir, 'remote', 'set-url', 'origin', other);
+    await fails('git', { action: 'push', project: 'lab9' }, refused('lab9', 'local/lab9', 'local/Other7'));
+    sh(dir, 'remote', 'set-url', 'origin', own);
+    // (trusted by the user, renamed: still a clone of the MCP's)
+    fs.rmSync(cfg, { force: true });
+    await P.trustProject('lab9');
+    await fails('git', { action: 'push', project: 'lab9' }, refused('lab9', 'local/lab9'));
+    const { renameProjectChecked } = await import('../server/project-rename.js');
+    await renameProjectChecked('lab9', 'lab9b');
+    await fails('git', { action: 'push', project: 'lab9b' }, refused('lab9b', 'local/lab9'));
+    // (the interface's Push: the user's, unchanged)
+    await commit('lab9b');
+    assert.equal((await G.gitPush('lab9b')).pushed, true);
+    // (deleted, then cloned again by the interface: no clone of the MCP's)
+    const { deleteProjectChecked } = await import('../server/project-delete.js');
+    await deleteProjectChecked('lab9b');
+    const { gitCloneChoosing } = await import('../server/git-clone.js');
+    await gitCloneChoosing({ url: own, name: 'lab9b' });
+    await commit('lab9b');
+    assert.match((await ok('git', { action: 'push', project: 'lab9b' })).text, /^Pushed main to local\/lab9\.$/);
+    // (the record kept out of the workspace, in Silinx's configuration folder)
+    assert.ok(fs.existsSync(path.join(process.env.SILINX_CONFIG_DIR, 'mcp-clones')));
+  } finally { fs.rmSync(cfg, { force: true }); }
 });

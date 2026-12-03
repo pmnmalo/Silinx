@@ -29,6 +29,8 @@ const ruis = (fn, msg) => { edit(rui, fn); sh(rui, 'commit', '--quiet', '-am', m
 
 before(async () => {
   tmp = fs.realpathSync(await scratchEnv('silinx-mcp-git-branch-'));
+  // (the projects the MCP clones here pushed by it: their owner in mcp.remotes, #6982)
+  fs.writeFileSync(path.join(process.env.SILINX_CONFIG_DIR, 'config.json'), JSON.stringify({ mcp: { remotes: ['local/*'] } }));
   ws = process.env.SILINX_WORKSPACE;
   fs.writeFileSync(path.join(tmp, 'gitconfig'), '[user]\n\tname = Ana Aluna\n\temail = ana@example.com\n[init]\n\tdefaultBranch = main\n');
   Object.assign(process.env, { GIT_CONFIG_GLOBAL: path.join(tmp, 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1', HOME: tmp });
