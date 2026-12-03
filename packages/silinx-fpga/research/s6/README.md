@@ -89,6 +89,19 @@ board, map's slices (by kind), LUTs, flip-flops, block RAMs and DSP48A1s, par's 
 minimum period; per part, the empty bitstream's packets (registers written, word counts, the frame data's
 length) and the device report's tile, site and PIP counts.
 
+### The XC6SLX9's phase 0 (#7066): night 1 on the Mimas V2
+
+The same scripts take the Numato Mimas V2 (`mimas-v2`: XC6SLX9-2CSG324), on its own work folder and record:
+
+```sh
+node research/s6/night1.mjs ~/s6-lx9-night0 --boards mimas-v2
+SILINX_ISE_HOST=user@host sh research/s6/night1-remote.sh ~/s6-lx9-night0
+node research/s6/summarize-night1.mjs ~/s6-lx9-night0 research/s6/measured/night0-xc6slx9.json
+```
+
+Its 12 examples from their HDL and from the open synthesis's netlists, its empty design (with and without CRC) and
+its device report.
+
 ## Results of night 1 (2026-10-21)
 
 Run on the Mac mini with ISE 14.7 (09:32–11:10, with the measurement queue's other jobs waiting: next time take a
