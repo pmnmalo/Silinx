@@ -11,6 +11,7 @@ import { MCU_BOARDS, mcuBoard, mcuType, newSystem, writeSystem } from './system-
 import { addNode } from './system-edit.js';
 import { withProfile } from './project-profile.js';
 import { isSystemProject } from './project-kind.js';
+import { BOARD_SUFFIX } from './examples.js';
 
 /** The processor boards a Board project can have: the microcontrollers' (core/system-doc.js MCU_BOARDS). */
 export const PROCESSOR_BOARDS = MCU_BOARDS;
@@ -22,10 +23,14 @@ export const BOARD_TYPES = [{ id: 'fpga', label: 'FPGA' }, { id: 'avr', label: '
 export const boardType = id => mcuType(mcuBoard(id)) ?? 'fpga';
 /** The processor boards of the type `type`. */
 export const boardsOfType = type => MCU_BOARDS.filter(b => mcuType(b) === type);
-/** Whether a processor board's examples, wired to the board `from`'s pins, run on the board `to` of its type (#6645): every
- *  pin of `from`'s one of `to`'s (an Uno's on the Nano, a Pico's on the Pico W and the Pico 2, #6644; not the ESP32 DevKitC's on the C3's or
- *  the S3's DevKit, whose headers have other GPIOs). */
-export const examplesFit = (from, to) => { const a = mcuBoard(from), b = mcuBoard(to); return !!a && !!b && mcuType(a) === mcuType(b) && a.pins.every(p => b.pins.includes(p)); };
+/** Whether a processor board's examples, wired to the board `from`'s pins, run on the board `to` of its type (#6645): its
+ *  own; another's on a board with no examples of its own (BOARD_SUFFIX) when every pin of `from` is one of `to`'s (an
+ *  Uno's on the Nano, a Pico's on the Pico W and the Pico 2, #6644; not the ESP32 DevKitC's on the C3's or the S3's DevKit,
+ *  nor theirs on it). */
+export const examplesFit = (from, to) => {
+  const a = mcuBoard(from), b = mcuBoard(to);
+  return !!a && !!b && mcuType(a) === mcuType(b) && (from === to || (!BOARD_SUFFIX[to] && a.pins.every(p => b.pins.includes(p))));
+};
 /** Whether `id` is a processor board's. */
 export const isProcessorBoard = id => !!mcuBoard(id);
 /** A Board project's System's processor node: its node on a processor board (its board's capability, not its kind's

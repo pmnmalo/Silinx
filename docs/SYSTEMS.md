@@ -398,7 +398,10 @@ An ESP32 DevKitC (`board: 'esp32-devkitc'`, #5495, `core/system-sim-esp32.js`) i
   drawings': J1 and J3 0.9 inch apart, their module (the C3's antenna past its end), their USB sockets (the S3's two),
   BOOT and RST, their RGB LED (a WS2812 on GPIO8 or GPIO38, drawn, not lit: MicroPython's neopixel is not modelled).
   The S3 is modelled with a WROOM-1 of 8 MB flash and no octal PSRAM (N8, N8R2): on an N16R8 its GPIO35…37 are the
-  module's. The six ESP32 examples need a bench drawn for each (their wires join the DevKitC's headers): a later change.
+  module's. Their examples (#6645) are the DevKitC's six, made by `scripts/esp32-examples.mjs`: the
+  S3's on the DevKitC's shield wired to 22 of its GPIOs (blinky-esp32s3 …), the C3's on a smaller shield (blinky-esp32c3
+  …): its header has 11 GPIOs free of its UART0's REPL, so its LEDs and its LCD are on two 74HC595s in a chain (SER,
+  SRCLK, RCLK), its buttons and switches on the other eight. Each board offers its own examples (`examplesFit`).
 
 ### The Raspberry Pi Pico 2
 

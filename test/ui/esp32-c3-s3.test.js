@@ -1,7 +1,7 @@
 // UI (#6645): the ESP32-C3-DevKitM-1 and the ESP32-S3-DevKitC-1. In the Circuit editor, each drawn as the System
 // Emulator draws it (web/js/emulator-esp32-devkit.js: its name, its module's marking, its RGB LED's silkscreen), each pin
 // of its part on a pad of its drawing, its Check's warning, its Part info in English and in Portuguese; New Project's
-// ESP32 type offering the three ESP32 boards (the DevKitC's examples not on the C3's), an ESP32-C3-DevKitM-1's Board
+// ESP32 type offering the three ESP32 boards (the DevKitC's examples not on the C3's, its own), an ESP32-C3-DevKitM-1's Board
 // project made in Portuguese, its console's line, its node's row. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -63,7 +63,7 @@ uiTest('#6645 Circuit editor: the ESP32-C3\'s and ESP32-S3\'s DevKits drawn, the
   assert.deepEqual((await warnings(page)).filter((l) => !/joins nothing/.test(l)), []);
 });
 
-uiTest('#6645 New Project in Portuguese: the ESP32 type\'s three boards, the DevKitC\'s examples not on the C3\'s; an ESP32-C3-DevKitM-1\'s Board project, its line, its node\'s row', E, async (page) => {
+uiTest('#6645 New Project in Portuguese: the ESP32 type\'s three boards, the DevKitC\'s examples not on the C3\'s, its own; an ESP32-C3-DevKitM-1\'s Board project, its line, its node\'s row', E, async (page) => {
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await page.menu('Ficheiro', 'Novo Projeto…').catch(() => page.menu('Ficheiro', 'New Project…'));
@@ -75,11 +75,13 @@ uiTest('#6645 New Project in Portuguese: the ESP32 type\'s three boards, the Dev
     const offered = await page.eval(() => [...[...document.querySelectorAll('.dlg-overlay .form-grid > label')].find((l) => l.textContent === 'Placa de Desenvolvimento:').nextElementSibling.options].filter((o) => !o.hidden).map((o) => [o.value, o.textContent]));
     assert.deepEqual(offered.map(([v]) => v), ['esp32-devkitc', 'esp32-c3-devkitm', 'esp32-s3-devkitc']);
     const index = await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main select')].indexOf([...document.querySelectorAll('.dlg-overlay .form-grid > label')].find((l) => l.textContent === 'Placa de Desenvolvimento:').nextElementSibling));
-    // (the ESP32 DevKitC's examples offered on it, not on the C3's: its bench wired to the DevKitC's pins)
+    // (the ESP32 DevKitC's examples offered on it, the C3's own on the C3's: each bench wired to its board's pins)
     const examples = () => page.eval(() => [...document.querySelectorAll('.dlg-overlay option')].filter((o) => /-esp32$/.test(o.value) && !o.hidden).map((o) => o.value));
     assert.deepEqual(await examples(), ['blinky-esp32', 'traffic-esp32', 'stopwatch-esp32', 'clock-esp32', 'lock-esp32', 'uart-esp32']);
     await page.fill('.dlg-overlay .wiz-main select', 'esp32-c3-devkitm', { index });
     assert.deepEqual(await examples(), []);
+    const own = () => page.eval(() => [...document.querySelectorAll('.dlg-overlay option')].filter((o) => /-esp32c3$/.test(o.value) && !o.hidden).map((o) => o.value));
+    assert.deepEqual(await own(), ['blinky-esp32c3', 'traffic-esp32c3', 'stopwatch-esp32c3', 'clock-esp32c3', 'lock-esp32c3', 'uart-esp32c3']);
     await page.dialogButton('Seguinte >');
     await page.dialogButton('Concluir');
     await page.waitNoDialog();
