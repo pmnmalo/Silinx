@@ -122,7 +122,7 @@ test('#2262 filterForCommand: a command the viewer runs turns the filter that hi
 
 // #4729: every process's header, by the modules that write one, and the source it gives its lines: a new producer is
 // found by its "Started : " and fails here until its process is listed with the source it is meant to have
-const { EXTRA_STEPS, SYNTH_OPEN } = await import('../web/js/tool-descriptors.js');
+const { EXTRA_STEPS, OPEN_SYNTH } = await import('../web/js/tool-descriptors.js');
 const { VERIFY_PROCESS } = await import('../core/verify.js');
 const { PROPERTY_PROCESS } = await import('../core/verify-props.js');
 const { ASSERT_PROCESS } = await import('../core/verify-assert.js');
@@ -140,7 +140,7 @@ const PRODUCERS = {
   'web/js/tasks-check.js': { 'Check Schematic': 'check', 'Try it': 'check', 'Validate': 'check', 'Check State Diagram': 'check', 'Check Petri Net': 'check', 'Check Circuit': 'check' },
   'web/js/processes.js': { 'Check Syntax': 'check', 'Behavioral Check Syntax': 'check', 'Check Design': 'check' },
   'web/js/viewers.js': { 'Simulate Behavioral Model': 'sim', 'Simulate Post-Place & Route Model': 'sim', 'Simulate Post-Synthesis Model': 'sim' },
-  'web/js/implement.js': { 'Check Constraints': 'impl', 'Synthesize - XST': 'impl', 'Synthesize - Vivado': 'impl', [SYNTH_OPEN]: 'impl',
+  'web/js/implement.js': { 'Check Constraints': 'impl', 'Synthesize - Vivado': 'impl', [OPEN_SYNTH]: 'impl',
     'Implement Design': 'impl', 'Generate Programming File': 'impl', ...Object.fromEntries(Object.values(EXTRA_STEPS).map((p) => [p, 'impl'])) },
   // (Verify: the Simulation view's processes)
   'core/verify.js': { [VERIFY_PROCESS]: 'sim' }, 'core/verify-props.js': { [PROPERTY_PROCESS]: 'sim' }, 'core/verify-assert.js': { [ASSERT_PROCESS]: 'sim' },

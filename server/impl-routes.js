@@ -171,7 +171,7 @@ export async function startScan(b = {}) {
 
 /**
  * Start an implementation of a project: POST /projects/:p/implement, and the MCP server's run_process
- * (server/mcp.js). body: { steps, toolchain ('silinx' | 'ise' | 'vivado' | 'quartus'), synthUpToDate, generateOnly }. A 7-series device's
+ * (server/mcp.js). body: { steps, toolchain ('silinx' | 'vivado' | 'quartus'; 'ise' refused, #6940), synthUpToDate, generateOnly }. A 7-series device's
  * flow is AMD Vivado's (#1649, server/vivado.js). Returns the job.
  */
 export async function startImplementation(name, body = {}) {

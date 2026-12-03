@@ -3,7 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { processSteps, ISE, NO_FLOW, DESIGN_ONLY, SILINX, SILINX_ICE40, SILINX_XC7, SILINX_ECP5, SILINX_GOWIN, SILINX_GATEMATE, SILINX_MACHXO2, VIVADO, TOOLS, allTasks, buildProcesses, hasTask, simModelsOf, toolOf, MESSAGE_LINE, EXTRA_STEPS, IMPL_IDS } from '../core/tool-descriptors.js';
+import * as TD from '../core/tool-descriptors.js';
+import { processSteps, NO_FLOW, DESIGN_ONLY, SILINX, SILINX_ICE40, SILINX_XC7, SILINX_ECP5, SILINX_GOWIN, SILINX_GATEMATE, SILINX_MACHXO2, VIVADO, TOOLS, allTasks, buildProcesses, hasTask, simModelsOf, toolOf, MESSAGE_LINE, EXTRA_STEPS, IMPL_IDS } from '../core/tool-descriptors.js';
 import { XILINX_STEPS, orderSteps } from '../packages/silinx-fpga/src/open-steps.js';
 import { ICE40_STEPS } from '../packages/silinx-fpga/src/open-flow-ice40.js';
 import { XC7_STEPS } from '../packages/silinx-fpga/src/open-flow-xc7.js';
@@ -31,16 +32,17 @@ const XILINX_SHAPE = (extra, config = ['impact']) => [
 // (the Silinx toolchain's Configure Target Device: the logic analyzer too, #3176; not ISE's, Vivado's or the iCE40's)
 const SILINX_CONFIG = ['impact', { capture: ['capture-settings', 'capture-view'] }];
 
-test('#2311 ISE: its process tree, Synthesize - XST and the open synthesis beside it, nothing with a tooltip', () => {
-  const t = built(ISE);
-  assert.deepEqual(t.map(shape), XILINX_SHAPE(['synth-open']));
-  assert.equal(find(t, 'synth').label, 'Synthesize - XST');
-  assert.equal(find(t, 'synth-open').label, 'Synthesize - Yosys (open)');
-  assert.equal(find(t, 'impact').label, 'Manage Configuration Project (iMPACT)');
-  for (const id of ['synth', 'impl', 'bitgen']) assert.equal(find(t, id).title, undefined, id);
+test('#6940 no ISE descriptor: XST no toolchain, no open synthesis beside it in any tool\'s tree', () => {
+  assert.equal(TD.ISE, undefined);
+  assert.equal(TD.SYNTH_OPEN, undefined);
+  assert.deepEqual(TOOLS.map(t => t.id), ['silinx', 'silinx-ice40']);
+  for (const tool of [...TOOLS, SILINX_XC7, SILINX_ECP5, SILINX_GOWIN, SILINX_GATEMATE, SILINX_MACHXO2, VIVADO, NO_FLOW, DESIGN_ONLY]) {
+    assert.ok(!tool.steps.some(s => /XST/.test(s.label)), tool.id);
+    assert.equal(find(built(tool, { actions: allActions(tool) }), 'synth-open'), null, tool.id);
+  }
 });
 
-test('#2311 the Silinx toolchain: ISE\'s tree without the open synthesis, Synthesize is Yosys, its runs say the toolchain', () => {
+test('#2311 the Silinx toolchain: the Xilinx flow\'s tree, Synthesize is Yosys, its runs say the toolchain', () => {
   const t = built(SILINX);
   assert.deepEqual(t.map(shape), XILINX_SHAPE([], SILINX_CONFIG));
   assert.deepEqual(['capture', 'capture-settings', 'capture-view'].map(id => find(t, id).label), ['Analyze Design Using the Logic Analyzer', 'Logic Analyzer Settings', 'View the Last Capture']);
@@ -53,7 +55,7 @@ test('#2302 the ECP5: the iCE40\'s tree (Emulate there, #3704; its simulation mo
   const t = built(SILINX_ECP5);
   assert.deepEqual(t.map(shape), ['summary', 'constraints', { synth: ['rtl', 'check', 'cmodel', 'postsynth'] }, { impl: [{ translate: [] }, { par: ['trce', 'postpar'] }] }, 'bitgen', 'emulate', { config: ['impact'] }]);
   assert.equal(toolOf({ part: 'lfe5u-85f' }, true), SILINX_ECP5);
-  assert.equal(toolOf({ part: 'lfe5um5g-45f' }, false), ISE, 'a choice of the interface: the device makes the open mode (processes.js openMode)');
+  assert.equal(toolOf({ part: 'lfe5um5g-45f' }, false), SILINX_ECP5, 'its back end whatever the open mode (ISE\'s no more, #6940)');
   assert.deepEqual(SILINX_ECP5.steps.map(({ produces, ...s }) => s), ECP5_STEPS);
   assert.deepEqual(SILINX_ECP5.steps.find(s => s.id === 'bitgen').produces, ['{top}.bit']);
   assert.deepEqual(SILINX_ECP5.steps.find(s => s.id === 'par').produces, ['open/routed.config', 'open/routed.json', 'open/nextpnr-report.json']);
@@ -128,12 +130,12 @@ test('#2311 the iCE40: what it does not have is absent, not disabled (its post-s
 });
 
 test('#2311 a node\'s labels, icons and what it says to the top, as they were', () => {
-  const t = built(ISE);
+  const t = built(SILINX);
   const f = id => { const { label, ico, onTop } = find(t, id); return [label, ico, onTop]; };
   assert.deepEqual(f('rtl'), ['View RTL Schematic', 'schematic', undefined]);
   assert.deepEqual(f('tech'), ['View Technology Schematic', 'schematic', 'synthesizes']);
   assert.deepEqual(f('check'), ['Check Syntax', 'process', undefined]);
-  assert.deepEqual(f('synth'), ['Synthesize - XST', 'process', 'synthesizes']);
+  assert.deepEqual(f('synth'), ['Synthesize - Yosys', 'process', 'synthesizes']);
   assert.deepEqual(f('impl'), ['Implement Design', 'process', 'implements']);
   assert.deepEqual(f('fpgaview'), [EXTRA_STEPS.fpgaview, 'chip', 'implements']);
   assert.deepEqual(f('config'), ['Configure Target Device', 'impact', undefined]);
@@ -153,21 +155,23 @@ test('#2311 what a node runs: a run is the chain up to its step, the same on eve
 });
 
 test('#2311 an optional process with no action is left out (a C source, the Tasks interface\'s models); another one throws', () => {
-  const { cmodel, postsynth, posttrans, postmap, postpar, ...actions } = allActions(ISE);
-  const t = built(ISE, { actions });
+  const { cmodel, postsynth, posttrans, postmap, postpar, ...actions } = allActions(SILINX);
+  const t = built(SILINX, { actions });
   for (const id of ['cmodel', 'postsynth', 'posttrans', 'postmap', 'postpar']) assert.equal(find(t, id), null, id);
   assert.deepEqual(find(t, 'translate').children, []);
-  const { rtl, ...noRtl } = allActions(ISE);
-  assert.throws(() => built(ISE, { actions: noRtl }), /ise: no action for the process rtl/);
+  const { rtl, ...noRtl } = allActions(SILINX);
+  assert.throws(() => built(SILINX, { actions: noRtl }), /silinx: no action for the process rtl/);
 });
 
-test('#2311 the tool of a project: ISE unless the Silinx toolchain, its back end by the family', () => {
-  assert.equal(toolOf({ part: 'xc3s250e' }, false), ISE);
+test('#2311 the tool of a project: the Silinx toolchain, its back end by the family (ISE\'s no more, #6940)', () => {
+  assert.equal(toolOf({ part: 'xc3s250e' }, false), SILINX);
   assert.equal(toolOf({ part: 'xc3s250e' }, true), SILINX);
   assert.equal(toolOf({ part: 'xc6slx16' }, true), SILINX);
   assert.equal(toolOf({ part: 'ice40up5k' }, true), SILINX_ICE40);
   assert.equal(toolOf(undefined, true), SILINX);
-  assert.equal(toolOf(undefined, false), ISE);
+  assert.equal(toolOf(undefined, false), SILINX);
+  // (an ISE family's device the Silinx toolchain does not implement, #6940: none)
+  assert.equal(toolOf({ part: 'xc3s200' }, true, { iseOnly: true }).id, 'no-flow');
   assert.equal(toolOf({ part: 'nonsense' }, true), SILINX);
 });
 
@@ -175,18 +179,10 @@ test('#2311 each descriptor\'s steps: its back end\'s list, in its order, each w
   assert.deepEqual(SILINX.steps.map(({ produces, ...s }) => s), XILINX_STEPS);
   assert.deepEqual(SILINX_ICE40.steps.map(({ produces, ...s }) => s), ICE40_STEPS);
   assert.deepEqual(SILINX_XC7.steps.map(({ produces, ...s }) => s), XC7_STEPS);
-  assert.deepEqual(ISE.steps.map(s => s.id), XILINX_STEPS.map(s => s.id));
-  assert.equal(ISE.steps[0].label, 'Synthesize - XST');
   for (const tool of TOOLS) {
     for (const s of tool.steps) assert.ok(Array.isArray(s.produces), `${tool.id} ${s.id}`);
     assert.ok(orderSteps(tool.steps, ['bitgen']).includes('par'), tool.id);
     assert.ok(tool.steps.find(s => s.id === 'bitgen').produces.includes(tool.program.file), `${tool.id}: what it programs`);
-  }
-  // nothing an ISE run does not write
-  const script = read('server/ise.js').replaceAll("' + '", '');
-  for (const s of ISE.steps) for (const f of s.produces) {
-    const name = f.replace(/^.*\{top\}/, '');
-    assert.ok(script.includes(name), `${s.id}: ${f}`);
   }
   assert.deepEqual(SILINX_ICE40.steps.find(s => s.id === 'bitgen').produces, ['{top}.bin']);
   assert.ok(read('packages/silinx-fpga/src/open-flow-ice40.js').includes('open/routed.asc'));
@@ -201,14 +197,13 @@ test('#2311 each descriptor\'s reports: of a step it has, a file that step produ
       assert.ok(s.produces.includes(r.file), `${tool.id} ${r.id}: ${r.file}`);
     }
   }
-  assert.deepEqual(ISE.reports.map(r => r.file), ['{top}.syr', '{top}_map.mrp', '{top}.par', '{top}.twr']);
   // (#2300: nextpnr's timing, its report's clocks and critical paths, as the Static Timing Report)
   assert.deepEqual(SILINX_ICE40.reports.find(r => r.id === 'timing'), { id: 'timing', label: 'Static Timing Report', step: 'trce', file: 'open/timing.txt' });
 });
 
 test('#2311 each descriptor\'s constraints: UCF, or PCF on the iCE40, as a new project of its device', async () => {
-  assert.deepEqual([ISE, SILINX, SILINX_ICE40].map(t => t.constraints.format), ['ucf', 'ucf', 'pcf']);
-  assert.deepEqual([ISE, SILINX, SILINX_ICE40].map(t => t.constraints.ext), ['.ucf', '.ucf', '.pcf']);
+  assert.deepEqual([SILINX, SILINX_ICE40].map(t => t.constraints.format), ['ucf', 'pcf']);
+  assert.deepEqual([SILINX, SILINX_ICE40].map(t => t.constraints.ext), ['.ucf', '.pcf']);
   const src = read('web/js/constraints-format.js');
   assert.match(src, /export const constraintsExt = device => constraintsExtOf\(device\);/);
   // (the experimental family's descriptor: its constraints XDC, #3142)
@@ -219,7 +214,8 @@ test('#3142 an experimental family\'s tool: no step, no report, nothing to progr
   // (the Artix-7's in the browser edition: the Silinx toolchain's since #3143, whatever the project's synthesis tool; on the local
   // server it is Vivado's, #1649: no family is left with NO_FLOW, kept for the next experimental one)
   for (const part of ['xc7a35t', 'xc7a100t']) for (const open of [false, true]) assert.equal(toolOf({ part }, open, { standalone: true }), SILINX_XC7, part);
-  assert.equal(toolOf({ part: 'xc7v585t' }, false), ISE, 'the Virtex-7: ISE\'s as before (no free edition of Vivado has it, #3895)');
+  // (the Virtex-7: no free edition of Vivado has it, #3895; ISE's before, none since #6940, processes.js's iseOnly)
+  assert.equal(toolOf({ part: 'xc7v585t' }, false, { iseOnly: true }).id, 'no-flow');
   assert.deepEqual([NO_FLOW.steps, NO_FLOW.reports, NO_FLOW.program, NO_FLOW.open], [[], [], null, false]);
   assert.deepEqual(built(NO_FLOW).map(shape), ['summary', 'constraints', 'rtl', 'check', 'emulate']);   // (#3704: Emulate needs no flow)
   assert.deepEqual(NO_FLOW.tasks.map(t => t.id), ['edit', 'sim', 'emu']);
@@ -259,13 +255,13 @@ test('#2311 each descriptor\'s messages: the log\'s lines read, the markers the 
 
 test('#2311 each descriptor\'s programming: its process in its tree, the file its board is given', () => {
   for (const tool of TOOLS) assert.ok(find(tool.tree, tool.program.process), tool.id);
-  assert.deepEqual([ISE, SILINX, SILINX_ICE40].map(t => t.program.file), ['{top}.bit', '{top}.bit', '{top}.bin']);
+  assert.deepEqual([SILINX, SILINX_ICE40].map(t => t.program.file), ['{top}.bit', '{top}.bin']);
   assert.equal(SILINX_ICE40.program.prom, undefined);
-  assert.equal(ISE.program.prom, '{top}_prom.bit');
+  assert.equal(SILINX.program.prom, '{top}_prom.bit');
   // (#2298: the open families' page, its tab's title its programming's, and the others' iMPACT; each open family's target
   // its profile's)
-  assert.deepEqual([ISE, SILINX, SILINX_ICE40, SILINX_ECP5, SILINX_GOWIN].map(t => [t.program.page, t.program.title, t.program.target]),
-    [['impact', 'iMPACT', 'jtag'], ['impact', 'iMPACT', 'jtag'], ['program-open', 'Program Flash', 'spi-flash'], ['program-open', 'Program FPGA', 'sram'], ['program-open', 'Program FPGA', 'sram']]);
+  assert.deepEqual([SILINX, SILINX_ICE40, SILINX_ECP5, SILINX_GOWIN].map(t => [t.program.page, t.program.title, t.program.target]),
+    [['impact', 'iMPACT', 'jtag'], ['program-open', 'Program Flash', 'spi-flash'], ['program-open', 'Program FPGA', 'sram'], ['program-open', 'Program FPGA', 'sram']]);
   assert.deepEqual(['ice40', 'ecp5', 'gowin'].map(f => familyProfile(f).program), ['spi-flash', 'sram', 'sram']);
   for (const tool of [SILINX_ECP5, SILINX_GOWIN]) assert.ok(tool.steps.find(s => s.id === 'bitgen').produces.includes(tool.program.file), tool.id);
   assert.ok(fs.existsSync(new URL('../web/js/program-open.js', import.meta.url)));
@@ -285,14 +281,14 @@ test('#2311 a tool without a task does not have it; the list of all keeps every 
   const noEmu = { ...SILINX, id: 'no-emu', tasks: SILINX.tasks.filter(t => t.id !== 'emu') };
   assert.equal(hasTask(noEmu, 'emu'), false);
   assert.deepEqual(allTasks([noEmu]).map(t => t.id), ['edit', 'sim', 'impl']);
-  assert.deepEqual(allTasks([noEmu, ISE]).map(t => t.id), ['edit', 'sim', 'impl', 'emu']);
+  assert.deepEqual(allTasks([noEmu, SILINX]).map(t => t.id), ['edit', 'sim', 'impl', 'emu']);
   globalThis.addEventListener ??= () => {};
   globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {} });
   const T = await import('../web/js/tasks.js');
   assert.deepEqual(T.TASKS, allTasks().map(t => t.id));
   // the dot: the tool's list
-  assert.equal(T.taskDot('impl', { map: 'err' }, ISE), 'err');
-  const noMap = { ...ISE, tasks: ISE.tasks.map(t => (t.id === 'impl' ? { ...t, dots: ['par'] } : t)) };
+  assert.equal(T.taskDot('impl', { map: 'err' }, SILINX), 'err');
+  const noMap = { ...SILINX, tasks: SILINX.tasks.map(t => (t.id === 'impl' ? { ...t, dots: ['par'] } : t)) };
   assert.equal(T.taskDot('impl', { map: 'err' }, noMap), null);
   assert.equal(T.taskDot('emu', { map: 'err' }, noEmu), null);
 });
@@ -314,7 +310,6 @@ test('#2311 the mechanism of the disabled process is gone: absent, not disabled'
 
 test('#1649 AMD Vivado on the Artix-7 (the local server): ISE\'s step names, Vivado\'s products and reports, no simulation model; Emulate (#3704); the other families as before', () => {
   for (const part of ['xc7a35t', 'xc7a100t']) assert.equal(toolOf({ part }, false), VIVADO, part);   // (open: the Silinx toolchain's, #3146)
-  assert.equal(toolOf({ part: 'xc7v585t' }, false), ISE);
   assert.equal(toolOf({ part: 'xc3s250e' }, true, { standalone: false }), SILINX);
   const t = built(VIVADO);
   assert.deepEqual(t.map(shape), ['summary', 'constraints', { synth: ['rtl', 'check', 'cmodel'] },
@@ -400,7 +395,7 @@ test('#3704 Emulate in every flow, on the HDL and the board\'s pins; its models 
     assert.ok(hasTask(tool, 'emu'), `${tool.id}: the Emulate task`);
     assert.ok(tool.tree.some(n => n.part === 'emulate'), `${tool.id}: Emulate`);
   }
-  assert.deepEqual(simModelsOf(ISE), ['postsynth', 'posttrans', 'postmap', 'postpar']);
+  assert.deepEqual(simModelsOf(SILINX), ['postsynth', 'posttrans', 'postmap', 'postpar']);
   assert.deepEqual(simModelsOf(SILINX), ['postsynth', 'posttrans', 'postmap', 'postpar']);
   for (const tool of [SILINX_ICE40, SILINX_ECP5, SILINX_GOWIN, SILINX_XC7]) assert.deepEqual(simModelsOf(tool), ['postsynth', 'postpar'], tool.id);
   for (const tool of [VIVADO, NO_FLOW]) assert.deepEqual(simModelsOf(tool), [], tool.id);
@@ -413,14 +408,14 @@ test('#4751 web/js/tool-descriptors.js re-exports every name of core/tool-descri
 });
 
 test('#4751 processSteps: the steps a process of the tree runs, its flow or its parent\'s and itself; none for the others', () => {
-  assert.deepEqual(processSteps(ISE, 'synth'), ['synth']);
-  assert.deepEqual(processSteps(ISE, 'impl'), ['synth', 'translate', 'map', 'par']);
-  assert.deepEqual(processSteps(ISE, 'bitgen'), ['synth', 'translate', 'map', 'par', 'bitgen']);
-  assert.deepEqual(processSteps(ISE, 'trce'), ['synth', 'translate', 'map', 'par', 'trce']);
-  assert.deepEqual(processSteps(ISE, 'posttrans'), ['synth', 'translate', 'posttrans']);
-  assert.deepEqual(processSteps(ISE, 'postsynth'), ['synth', 'postsynth']);
+  assert.deepEqual(processSteps(SILINX, 'synth'), ['synth']);
+  assert.deepEqual(processSteps(SILINX, 'impl'), ['synth', 'translate', 'map', 'par']);
+  assert.deepEqual(processSteps(SILINX, 'bitgen'), ['synth', 'translate', 'map', 'par', 'bitgen']);
+  assert.deepEqual(processSteps(SILINX, 'trce'), ['synth', 'translate', 'map', 'par', 'trce']);
+  assert.deepEqual(processSteps(SILINX, 'posttrans'), ['synth', 'translate', 'posttrans']);
+  assert.deepEqual(processSteps(SILINX, 'postsynth'), ['synth', 'postsynth']);
   // (a process of its own, not a step: none; a process the tree has not: none)
-  for (const id of ['check', 'rtl', 'impact', 'no-such']) assert.equal(processSteps(ISE, id), null, id);
+  for (const id of ['check', 'rtl', 'impact', 'no-such']) assert.equal(processSteps(SILINX, id), null, id);
   // (the Silinx toolchain's own tree: its flows, its models)
   assert.deepEqual(processSteps(SILINX_ICE40, 'postpar'), [...processSteps(SILINX_ICE40, 'par'), 'postpar']);
 });

@@ -1,4 +1,4 @@
-// The tool descriptors (#2311, the plan #2315): what each back end does, as data. One per back end: ISE, the Silinx
+// The tool descriptors (#2311, the plan #2315): what each back end does, as data. One per back end (ISE's gone with XST, #6940): the Silinx
 // toolchain on the Xilinx families, the Silinx toolchain on the iCE40, the ECP5 and the Gowin (nextpnr); and an experimental family's, none yet
 // (#3142: the 7-series, its flows to come, Vivado #1649 and the Silinx toolchain #3146). Each says
 // - steps: its steps (id, label, needs: the back end's own list) and what each produces, `{top}` the top module;
@@ -13,7 +13,6 @@
 import { bitstreamExtOf, constraintsFormat, constraintsFormatOf, deviceFamily, experimentalDevice, openFlowDevice, quartusDevice, vivadoDevice } from '../packages/silinx-fpga/src/parts.js';
 
 export const OPEN_SYNTH = 'Synthesize - Yosys';
-export const SYNTH_OPEN = 'Synthesize - Yosys (open)';   // (ISE's tree: the open synthesis beside XST's)
 // optional steps of the ISE flow: process label (ISE names) and what they produce
 export const EXTRA_STEPS = {
   postsynth: 'Generate Post-Synthesis Simulation Model', posttrans: 'Generate Post-Translate Simulation Model',
@@ -38,14 +37,13 @@ const implement = { onTop: 'implements' };
 const XILINX_TREE = [
   { part: 'summary' },
   { part: 'constraints' },
-  proc('synth', 'Synthesize - XST', { onTop: 'synthesizes', flow: upTo('synth') }, [
+  proc('synth', 'Synthesize', { onTop: 'synthesizes', flow: upTo('synth') }, [
     proc('rtl', 'View RTL Schematic', { ico: 'schematic' }),
     proc('tech', 'View Technology Schematic', { ico: 'schematic', onTop: 'synthesizes' }),
     proc('check', 'Check Syntax'),
     proc('cmodel', 'View C Model', { optional: true }),
     simModel('postsynth', 'synthesizes'),
   ]),
-  proc('synth-open', SYNTH_OPEN, { onTop: 'synthesizes' }),
   proc('impl', 'Implement Design', { ...implement, flow: upTo('par') }, [
     proc('translate', 'Translate', { ...implement, flow: upTo('translate') }, [simModel('posttrans', 'implements')]),
     proc('map', 'Map', { ...implement, flow: upTo('map') }, [simModel('postmap', 'implements')]),
@@ -86,7 +84,7 @@ const LAB_TASKS = [
   { id: 'edit', label: 'Design', step: 'check', action: 'Check', hint: 'Open a source from the Design panel.', dots: ['check'] },   // (no Check here: Check Design is under the tree, #1349)
   { id: 'sim', label: 'Simulate', step: 'simulate', action: 'Simulate', hint: 'Simulate the design: its waves open here.', dots: ['sim-check'] },
   { id: 'emu', label: 'Emulate', step: 'emulate', action: 'Emulate', hint: 'Emulate the design on the board: the board opens here.', dots: [] },
-  { id: 'impl', label: 'Implement', step: 'implement', action: 'Implement', hint: 'Implement the design: synthesis, place & route and the programming file.', dots: ['synth', 'synth-open', 'translate', 'map', 'par', 'bitgen'] },
+  { id: 'impl', label: 'Implement', step: 'implement', action: 'Implement', hint: 'Implement the design: synthesis, place & route and the programming file.', dots: ['synth', 'translate', 'map', 'par', 'bitgen'] },
 ];
 
 // The log's lines, every tool's so far (run.sh's and the Silinx toolchain's): "ERROR:Tool:123 - msg", "WARNING:Tool - msg",
@@ -181,29 +179,6 @@ const withProducts = (steps, products) => steps.map(s => ({ ...s, produces: prod
 const formatOf = id => { const f = constraintsFormat(id); return { format: f.id, ext: f.ext, label: f.label }; };
 const [UCF, PCF, LPF, CST, CCF, XDC, QSF] = ['ucf', 'pcf', 'lpf', 'cst', 'ccf', 'xdc', 'qsf'].map(formatOf);
 
-/** Xilinx ISE 14.7. */
-export const ISE = {
-  id: 'ise', name: 'Xilinx ISE', open: false,
-  steps: withProducts(XILINX_STEPS.map(s => (s.id === 'synth' ? { ...s, label: 'Synthesize - XST' } : s)), {
-    synth: ['{top}.ngc', '{top}.syr'], postsynth: ['netgen/synthesis/{top}_synthesis.vhd'],
-    translate: ['{top}.ngd'], posttrans: ['netgen/translate/{top}_translate.vhd'],
-    map: ['{top}_map.ncd', '{top}_map.mrp'], postmap: ['netgen/map/{top}_map.vhd'],
-    par: ['{top}.ncd', '{top}.par'], trce: ['{top}.twr'], postpar: ['netgen/par/{top}_timesim.vhd'],
-    pin2ucf: ['{top}_pins.ucf'], xpwr: ['{top}.pwr'], bitgen: ['{top}.bit'], prombit: ['{top}_prom.bit'], fpgaview: ['{top}.xdl'],
-  }),
-  reports: [
-    { id: 'synthesis', label: 'Synthesis Report', step: 'synth', file: '{top}.syr' },
-    { id: 'map', label: 'Map Report', step: 'map', file: '{top}_map.mrp' },
-    { id: 'par', label: 'Place and Route Report', step: 'par', file: '{top}.par' },
-    { id: 'timing', label: 'Static Timing Report', step: 'trce', file: '{top}.twr' },
-  ],
-  constraints: UCF,
-  messages: LOG_MESSAGES,
-  program: { process: 'config', page: 'impact', title: 'iMPACT', target: 'jtag', file: '{top}.bit', prom: '{top}_prom.bit' },
-  tree: treeOf(['capture']),
-  tasks: LAB_TASKS,
-};
-
 /** The Silinx toolchain on the Xilinx families: ISE's steps and names, Yosys its synthesis. */
 export const SILINX = {
   id: 'silinx', name: 'Silinx toolchain', open: true,
@@ -222,7 +197,7 @@ export const SILINX = {
   constraints: UCF,
   messages: LOG_MESSAGES,
   program: { process: 'config', page: 'impact', title: 'iMPACT', target: 'jtag', file: '{top}.bit', prom: '{top}_prom.bit' },
-  tree: treeOf(['synth-open'], SILINX_CHANGE),
+  tree: treeOf([], SILINX_CHANGE),
   tasks: LAB_TASKS,
 };
 
@@ -244,7 +219,7 @@ export const SILINX_ICE40 = {
   // (#2298: no JTAG chain and no PROM; the .bin written into the board's SPI flash: openFPGALoader in the local server, WebUSB
   // in the browser edition; the page web/js/program-open.js, as the ECP5's and the Gowin's)
   program: { process: 'config', page: 'program-open', title: 'Program Flash', target: 'spi-flash', file: '{top}.bin' },
-  tree: treeOf(['synth-open', 'map', 'xpwr', 'posttrans', 'postmap', 'pin2ucf', 'fpgaview', 'tech', 'capture'], SILINX_CHANGE),
+  tree: treeOf(['map', 'xpwr', 'posttrans', 'postmap', 'pin2ucf', 'fpgaview', 'tech', 'capture'], SILINX_CHANGE),
   tasks: LAB_TASKS,
 };
 
@@ -267,7 +242,7 @@ export const SILINX_XC7 = {
   messages: LOG_MESSAGES,
   program: { process: 'config', page: 'impact', title: 'iMPACT', target: 'jtag', file: '{top}.bit' },
   // (the logic analyzer: Implement inserts its core with a BSCANE2, #3767)
-  tree: treeOf(['synth-open', 'map', 'xpwr', 'posttrans', 'postmap', 'pin2ucf', 'fpgaview', 'tech'], SILINX_CHANGE),
+  tree: treeOf(['map', 'xpwr', 'posttrans', 'postmap', 'pin2ucf', 'fpgaview', 'tech'], SILINX_CHANGE),
   tasks: LAB_TASKS,
 };
 
@@ -288,7 +263,7 @@ export const SILINX_ECP5 = {
   constraints: LPF,
   messages: LOG_MESSAGES,
   program: { process: 'config', page: 'program-open', title: 'Program FPGA', target: 'sram', file: '{top}.bit' },
-  tree: treeOf(['synth-open', 'map', 'xpwr', 'posttrans', 'postmap', 'pin2ucf', 'fpgaview', 'tech', 'capture'], SILINX_CHANGE),
+  tree: treeOf(['map', 'xpwr', 'posttrans', 'postmap', 'pin2ucf', 'fpgaview', 'tech', 'capture'], SILINX_CHANGE),
   tasks: LAB_TASKS,
 };
 
@@ -307,7 +282,7 @@ export const SILINX_GOWIN = {
   constraints: CST,
   messages: LOG_MESSAGES,
   program: { process: 'config', page: 'program-open', title: 'Program FPGA', target: 'sram', file: '{top}.fs' },
-  tree: treeOf(['synth-open', 'map', 'xpwr', 'posttrans', 'postmap', 'pin2ucf', 'fpgaview', 'tech', 'capture'], SILINX_CHANGE),
+  tree: treeOf(['map', 'xpwr', 'posttrans', 'postmap', 'pin2ucf', 'fpgaview', 'tech', 'capture'], SILINX_CHANGE),
   tasks: LAB_TASKS,
 };
 
@@ -326,7 +301,7 @@ export const SILINX_GATEMATE = {
   constraints: CCF,
   messages: LOG_MESSAGES,
   program: null,
-  tree: treeOf(['synth-open', 'map', 'xpwr', 'posttrans', 'postmap', 'postpar', 'pin2ucf', 'fpgaview', 'tech', 'config'], SILINX_CHANGE),
+  tree: treeOf(['map', 'xpwr', 'posttrans', 'postmap', 'postpar', 'pin2ucf', 'fpgaview', 'tech', 'config'], SILINX_CHANGE),
   tasks: LAB_TASKS,
 };
 
@@ -344,7 +319,7 @@ export const SILINX_MACHXO2 = {
   constraints: LPF,
   messages: LOG_MESSAGES,
   program: { process: 'config', page: 'program-open', title: 'Program FPGA', target: 'sram', file: '{top}.bit' },
-  tree: treeOf(['synth-open', 'map', 'xpwr', 'postsynth', 'posttrans', 'postmap', 'postpar', 'pin2ucf', 'fpgaview', 'tech', 'capture'], SILINX_CHANGE),
+  tree: treeOf(['map', 'xpwr', 'postsynth', 'posttrans', 'postmap', 'postpar', 'pin2ucf', 'fpgaview', 'tech', 'capture'], SILINX_CHANGE),
   tasks: LAB_TASKS,
 };
 
@@ -398,7 +373,7 @@ export const VIVADO = {
   constraints: XDC,
   messages: LOG_MESSAGES,
   program: { process: 'config', page: 'impact', title: 'iMPACT', target: 'jtag', file: '{top}.bit' },
-  tree: treeOf(['synth-open', 'tech', 'postsynth', 'posttrans', 'postmap', 'postpar', 'fpgaview', 'capture'], { synth: { label: 'Synthesize - Vivado', title: 'AMD Vivado' }, impl: { title: 'AMD Vivado' }, bitgen: { title: 'AMD Vivado' } }),
+  tree: treeOf(['tech', 'postsynth', 'posttrans', 'postmap', 'postpar', 'fpgaview', 'capture'], { synth: { label: 'Synthesize - Vivado', title: 'AMD Vivado' }, impl: { title: 'AMD Vivado' }, bitgen: { title: 'AMD Vivado' } }),
   tasks: LAB_TASKS,
 };
 
@@ -416,7 +391,7 @@ export const SILINX_MISTRAL = {
   constraints: QSF,
   messages: LOG_MESSAGES,
   program: { process: 'config', page: 'program-open', title: 'Program FPGA', target: 'sram', file: '{top}.rbf' },
-  tree: treeOf(['synth-open', 'map', 'xpwr', 'posttrans', 'postmap', 'postsynth', 'postpar', 'pin2ucf', 'fpgaview', 'tech', 'capture'], SILINX_CHANGE),
+  tree: treeOf(['map', 'xpwr', 'posttrans', 'postmap', 'postsynth', 'postpar', 'pin2ucf', 'fpgaview', 'tech', 'capture'], SILINX_CHANGE),
   tasks: LAB_TASKS,
 };
 
@@ -437,7 +412,7 @@ const QUARTUS = {
   constraints: QSF,
   messages: LOG_MESSAGES,
   program: { process: 'config', page: 'program-open', title: 'Program FPGA', target: 'sram', file: '{top}.rbf' },
-  tree: treeOf(['synth-open', 'tech', 'postsynth', 'translate', 'map', 'xpwr', 'postpar', 'pin2ucf', 'fpgaview'],
+  tree: treeOf(['tech', 'postsynth', 'translate', 'map', 'xpwr', 'postpar', 'pin2ucf', 'fpgaview'],
     { synth: { label: 'Synthesize - Quartus', title: 'Intel Quartus Prime' }, impl: { title: 'Intel Quartus Prime' }, bitgen: { title: 'Intel Quartus Prime' } }),
   tasks: LAB_TASKS,
 };
@@ -447,20 +422,20 @@ const QUARTUS_SVF = { ...QUARTUS, steps: QUARTUS.steps.map(s => (s.id === 'bitge
   program: { ...QUARTUS.program, file: '{top}.svf' } };
 
 // (the tools that implement with every task of a lab session: NO_FLOW's, VIVADO's and SILINX_XC7's are some of theirs)
-export const TOOLS = [ISE, SILINX, SILINX_ICE40];
+export const TOOLS = [SILINX, SILINX_ICE40];
 const OPEN_BY_FAMILY = { ice40: SILINX_ICE40, artix7: SILINX_XC7, ecp5: SILINX_ECP5, gowin: SILINX_GOWIN, gatemate: SILINX_GATEMATE, machxo2: SILINX_MACHXO2, machxo3: SILINX_MACHXO2 };
 /** The tool of a project device: a 7-series one's AMD Vivado on the local server (#1649), or the Silinx toolchain there when
  *  `open` (the project's synthesis tool Silinx, #3146), and always in the browser edition (`standalone`, #3143), the Artix-7's
  *  only: a Vivado-only family's (the Spartan-7, the Kintex-7, #3895) none there; another experimental family's
  *  none yet; `iseOnly`, an ISE family's device the Silinx toolchain does not implement (core/family-profile.js iseOnlyDevice,
- *  #6940), none; `open`, the Silinx toolchain (its back end by the family), else ISE; a design and simulation project's
+ *  #6940), none; the others the Silinx toolchain, its back end by the family (Xilinx ISE's no more, #6940); a design and simulation project's
  *  (`designOnly`, #3780) DESIGN_ONLY whatever its device; an Intel device's Intel Quartus Prime on the local server (#5378), a
  *  Cyclone V part of nextpnr-mistral's the Silinx toolchain when `open` and in the browser edition (#5377). */
 export const toolOf = (device, open, { standalone = false, designOnly = false, iseOnly = false } = {}) => (designOnly ? DESIGN_ONLY
   : vivadoDevice(device) ? (!openFlowDevice(device) ? (standalone ? NO_FLOW : VIVADO) : open || standalone ? SILINX_XC7 : VIVADO)
   : quartusDevice(device) ? (openFlowDevice(device) && (open || standalone) ? SILINX_MISTRAL : standalone ? NO_FLOW_QSF : bitstreamExtOf(device) === '.svf' ? QUARTUS_SVF : QUARTUS)
   : experimentalDevice(device) ? (constraintsFormatOf(device) === 'qsf' ? NO_FLOW_QSF : NO_FLOW)
-  : iseOnly ? NO_FLOW_UCF : open ? OPEN_BY_FAMILY[deviceFamily(device)] || SILINX : ISE);
+  : iseOnly ? NO_FLOW_UCF : OPEN_BY_FAMILY[deviceFamily(device)] || SILINX);
 
 /** Every tool's tasks, in their order: the kept state's and the switchers'. */
 export const allTasks = (tools = TOOLS) => [...new Map(tools.flatMap(t => t.tasks).map(t => [t.id, t])).values()];

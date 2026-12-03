@@ -41,7 +41,7 @@ import { initTreeMenus } from './tasks-menus.js';
 import { mountFlowFiles } from './tasks-flow-files.js';
 import { prefKey } from './prefs.js';
 import { isNarrow } from './narrow.js';
-import { ISE, allTasks, hasTask } from './tool-descriptors.js';
+import { SILINX, allTasks, hasTask } from './tool-descriptors.js';
 import { panes } from './state-panes.js';
 import { docsState } from './state-docs.js';
 import { designState } from './state-design.js';
@@ -163,7 +163,7 @@ export function docDetail(title) {
 
 const RANK = { err: 4, running: 3, stale: 2, warn: 1, ok: 0 };
 /** A task's state dot from the processes' status (procState.status), with the tool's list of them: 'err' | 'running' | 'stale' | 'warn' | 'ok' | null. */
-export function taskDot(task, status = {}, tool = ISE) {
+export function taskDot(task, status = {}, tool = SILINX) {
   const ids = tool.tasks.find(t => t.id === task)?.dots || [];
   let worst = null;
   for (const id of ids) { const s = status[id]; if (s in RANK && (worst === null || RANK[s] > RANK[worst])) worst = s; }
@@ -380,7 +380,7 @@ function refreshDots() {
   if (summary) app.closeDoc(summary);
   // no project: Design (its Start page) only, the other tasks off; a project closed brings Design back (#1260)
   const none = !!app && !app.S.project;
-  const tool = app?.projectTool() || ISE;
+  const tool = app?.projectTool() || SILINX;
   if (none && on() && current() !== 'edit') { setTask('edit'); app.showLeftPage('start'); }   // (its Start page, #1272)
   for (const b of document.querySelectorAll('.task-btn')) {
     const off = none && b.dataset.task !== 'edit';

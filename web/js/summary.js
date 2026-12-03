@@ -47,13 +47,17 @@ export function mountSummary(el, { node = null } = {}) {
     const open = rep?.source === 'open';
     // made by AMD Vivado (a 7-series device, #1649): its reports are build/<top>_*.rpt
     const vivado = rep?.source === 'vivado', quartus = rep?.source === 'quartus';   // (Intel Quartus Prime: an Intel device, #5378)
+    // (the flow of its reports; with none yet its tool's: Xilinx ISE's only for an old build's reports, XST no more, #6940)
+    const toolId = rep?.source ? '' : app.projectTool?.()?.id || '';
+    const flowName = open ? 'Silinx toolchain, no ISE' : vivado || toolId === 'vivado' ? 'AMD Vivado 2025.2 flow'
+      : quartus || /^quartus/.test(toolId) ? 'Intel Quartus Prime flow' : rep?.source ? 'Xilinx ISE 14.7 flow' : 'Silinx toolchain, no ISE';
     // (its caption the Tasks interface's only, where the tables are cards side by side: their tops in line, #1409)
     page.append(h('table', { class: 'summary-table' }, h('caption', { class: 'summary-status' }, 'Project Status'),
       row(node ? 'System File:' : 'Project File:', node ? `${S.project.name}/${pj.system}` : `${pj.name}/silinx.json`, 'Parser Errors:', h('span', { class: errs ? 'status-bad' : 'status-good' }, errs ? `${errs} Errors` : 'No Errors')),
       row('Module Name:', pj.top || '(not set)', 'Implementation State:', implState),
       row('Target Device:', deviceLabel(pj.device), 'Warnings:', warns ? `${warns} Warnings` : 'No Warnings'),
       row('Board:', board ? board.name : 'None Specified', 'Test Benches:', String((pj.files || []).filter(f => f.role === 'sim').length)),
-      row('Product Version:', `${PRODUCT} ${VERSION_LABEL} (${open ? 'Silinx toolchain, no ISE' : vivado ? 'AMD Vivado 2025.2 flow' : quartus ? 'Intel Quartus Prime flow' : 'Xilinx ISE 14.7 flow'})`, 'Constraints:', pj.constraints || '(none)'),
+      row('Product Version:', `${PRODUCT} ${VERSION_LABEL} (${flowName})`, 'Constraints:', pj.constraints || '(none)'),
       row('Design Goal:', `Balanced (${pj.impl?.optMode || 'Speed'})`, 'Sources:', `${pj.files.length} HDL files`),
     ));
     // utilization: every resource of the part used of available, the family's own rows (core/summary-utilization.js, #790, #795, #4512)
@@ -129,7 +133,8 @@ export function mountSummary(el, { node = null } = {}) {
       // (a 7-series device: AMD Vivado's, #1649)
       vivado || (/^xc7/i.test(pj.device?.part || '') && !open && !app.openMode?.()) ? 'Tip: double-click a process in the Processes panel to run it. Simulation runs entirely inside Silinx; synthesis and implementation of the 7-series use AMD Vivado 2025.2 (Toolchain Settings (the gear in the toolbar)).'
       : app.openMode?.() ? 'Tip: double-click a process in the Processes panel to run it. Simulation runs entirely inside Silinx; synthesis and implementation use the Silinx toolchain (no ISE): Toolchain Settings (the gear in the toolbar).'
-        : 'Tip: double-click a process in the Processes panel to run it. Simulation runs entirely inside Silinx; synthesis/implementation require Xilinx ISE 14.7 (Toolchain Settings (the gear in the toolbar)).'));
+        // (the others, Xilinx ISE's until #6940: an Intel device's on the local server, Quartus's, #5378)
+        : 'Tip: double-click a process in the Processes panel to run it. Simulation runs entirely inside Silinx; synthesis and implementation of the Intel FPGAs use Intel Quartus Prime Lite (Toolchain Settings (the gear in the toolbar)).'));
   };
   return { refresh, onActivate: refresh };
 }
