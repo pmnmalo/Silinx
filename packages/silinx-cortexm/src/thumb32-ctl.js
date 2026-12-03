@@ -1,9 +1,11 @@
 // silinx-cortexm - the 32-bit branches and miscellaneous control (#6647; A5.3.4 of the ARMv7-M Architecture Reference
 // Manual, DDI 0403E): B (conditional and not), BL, MSR and MRS on the special registers (B5.2.2-B5.2.3: APSR, IPSR,
 // EPSR and their combinations, MSP, PSP, PRIMASK, BASEPRI, BASEPRI_MAX, FAULTMASK, CONTROL), the hints (NOP.W, YIELD.W,
-// WFE.W, WFI.W, SEV.W), CLREX, DSB, DMB, ISB, UDF.
+// WFE.W, WFI.W, SEV.W; ARMv8-M's CSDB a NOP too), CLREX, DSB, DMB, ISB, UDF; ARMv8-M's special registers (MSPLIM,
+// PSPLIM, the Non-secure ones: v8m.js) and CONTROL.SFPA.
 import { conditionHolds, signExtend } from './alu.js';
 import { undefined32 } from './faults.js';
+import { readSpecial, writeSpecial } from './v8m.js';
 
 /** The branches and miscellaneous control: hw1 = 11110…, hw2 = 1…; its cycles. */
 export function branchControl(cpu, hw1, hw2) {
@@ -63,7 +65,11 @@ function mrs(cpu, sysm, hw1 = 0, hw2 = 0) {
     case 17: case 18: return cpu.basepri;
     case 19: return cpu.faultmask;
     case 20: return cpu.control;
-    default: throw undefined32(hw1, hw2);
+    default: {
+      const v = readSpecial(cpu, sysm);
+      if (v === null) throw undefined32(hw1, hw2);
+      return v;
+    }
   }
 }
 
@@ -91,11 +97,15 @@ function msr(cpu, sysm, mask, value, hw1 = 0, hw2 = 0) {
       break;
     }
     case 19: if (ex.executionPriority() > -1 || !(value & 1)) cpu.faultmask = value & 1; break;
-    case 20:
-      cpu.control = (cpu.control & ~(cpu.fpu ? 5 : 1)) | (value & (cpu.fpu ? 5 : 1));   // nPRIV, and FPCA with an FPU
+    case 20: {
+      const mask = cpu.fpu ? (cpu.v8 ? 13 : 5) : 1;   // nPRIV, and FPCA with an FPU (and ARMv8-M's SFPA)
+      cpu.control = (cpu.control & ~mask) | (value & mask);
       if (!cpu.handler()) { cpu.control = (cpu.control & ~2) | (value & 2); cpu.selectSp(); }
       return;
-    default: throw undefined32(hw1, hw2);
+    }
+    default:
+      if (!writeSpecial(cpu, sysm, value)) throw undefined32(hw1, hw2);
+      return;
   }
   ex.changed();
 }

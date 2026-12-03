@@ -5,11 +5,13 @@
 //     to and from fixed point; VCVTB and VCVTT, half precision);
 //   - transfers: VMOV between a core register and an S register, or two and two; VMRS (APSR_nzcv too), VMSR;
 //   - loads and stores: VLDR, VSTR, VLDM, VSTM, VPUSH, VPOP.
-// Executing one needs CPACR's CP10 access (privileged, or full), else a NOCP UsageFault; it sets CONTROL.FPCA, so the
-// next exception stacks the FPU's registers too (exceptions.js). Its cycles are the Cortex-M4's: 1, a multiply-
-// accumulate 3, VDIV and VSQRT 14, a load or store 2, a multiple 1 + N.
+// The Cortex-M33's FPv5-SP additions (VSEL, VMAXNM, VRINT…, VCVTA…: #7038) are fpv5.js's.
+// Executing one needs CPACR's CP10 access (privileged, or full), else a NOCP UsageFault; it sets CONTROL.FPCA (and
+// ARMv8-M's SFPA), so the next exception stacks the FPU's registers too (exceptions.js). Its cycles are the
+// Cortex-M4's: 1, a multiply-accumulate 3, VDIV and VSQRT 14, a load or store 2, a multiple 1 + N.
 import { Fault, NOCP, undefined32, h4 } from './faults.js';
 import { expandImm } from './fpu.js';
+import { fpv5, vrint } from './fpv5.js';
 
 const nocp = (hw1, hw2, why) => new Fault('usage', NOCP, `${why} 0x${h4(hw1)} 0x${h4(hw2)}`);
 
@@ -22,8 +24,9 @@ export function coprocessor(cpu, hw1, hw2) {
   if (access === 0 || access === 2 || (access === 1 && !cpu.privileged())) {
     throw nocp(hw1, hw2, 'a floating-point instruction with the FPU off (SCB->CPACR\'s CP10 and CP11)');
   }
-  if (hw1 & 0x1000) throw undefined32(hw1, hw2);   // (CDP2, LDC2…: none)
-  cpu.control |= 4;   // CONTROL.FPCA
+  if ((hw1 & 0x1000) && !cpu.timing.fpv5) throw undefined32(hw1, hw2);   // (CDP2, LDC2…: none)
+  cpu.control |= cpu.v8 ? 12 : 4;   // CONTROL.FPCA (and SFPA)
+  if (hw1 & 0x1000) return fpv5(cpu, hw1, hw2);
   if ((hw1 & 0x0e00) === 0x0c00) return loadStore(cpu, hw1, hw2);
   if ((hw1 & 0x0f00) === 0x0e00) return (hw2 & 0x10) ? transfer(cpu, hw1, hw2) : dataProcessing(cpu, hw1, hw2);
   throw undefined32(hw1, hw2);
@@ -70,6 +73,7 @@ function other(cpu, hw1, hw2, d, m) {
     case 4: case 5: f.compare(s[d], opc2 === 5 ? 0 : s[m], t); return 1;   // VCMP, VCMPE (with zero)
     case 8: s[d] = f.fromInt(s[m], t === 1); return 1;                      // VCVT.F32.S32 / .U32
     case 12: case 13: s[d] = f.toInt(s[m], opc2 === 13, t === 1); return 1; // VCVT(R).U32 / .S32.F32
+    case 6: case 7: { const c = vrint(cpu, opc2, t, d, m); if (c === null) break; return c; }   // VRINTR, VRINTZ, VRINTX
     case 10: case 11: case 14: case 15: {                                  // VCVT with fixed point
       const toFixed = (opc2 & 4) !== 0, unsigned = (opc2 & 1) === 1, size = t ? 32 : 16;
       const imm5 = ((hw2 & 15) << 1) | ((hw2 >>> 5) & 1), fbits = size - imm5;
@@ -77,8 +81,9 @@ function other(cpu, hw1, hw2, d, m) {
       s[d] = toFixed ? f.toFixed(s[d], fbits, size, unsigned) : f.fromFixed(s[d], fbits, size, unsigned);
       return 1;
     }
-    default: throw undefined32(hw1, hw2);
+    default: break;
   }
+  throw undefined32(hw1, hw2);
 }
 
 // VMOV (a core register and an S register), VMRS, VMSR
@@ -120,6 +125,7 @@ function loadStore(cpu, hw1, hw2) {
   const count = hw2 & 0xff;
   if ((p && (u || !w)) || (!p && !u) || !count || d + count > 32 || rn === 15) throw undefined32(hw1, hw2);
   const base = cpu.r[rn];
+  if (w && rn === 13) cpu.spCheck(p ? base - 4 * count : base + 4 * count);
   let address = (p ? base - 4 * count : base) >>> 0;
   for (let i = 0; i < count; i++, address = (address + 4) >>> 0) {
     if (load) f.s[d + i] = cpu.loadAligned(address, 4); else cpu.storeAligned(address, 4, f.s[d + i]);

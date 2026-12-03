@@ -2,7 +2,7 @@
   "name": "silinx-cortexm",
   "version": "0.1.0",
   "private": true,
-  "description": "A Cortex-M emulator in JavaScript: the ARMv7-M core of the Cortex-M3 and Cortex-M4 (Thumb-2, the exceptions, the NVIC, SysTick) on the STM32 parts' memories, running an ELF, an Intel HEX or a binary, with no dependency",
+  "description": "A Cortex-M emulator in JavaScript: the ARMv7-M core of the Cortex-M3 and Cortex-M4 and the ARMv8-M Mainline one of the Cortex-M33 (Thumb-2, the exceptions, the NVIC, SysTick) on the STM32 parts' memories, running an ELF, an Intel HEX or a binary, with no dependency",
   "type": "module",
   "exports": {
     ".": "./src/index.js"

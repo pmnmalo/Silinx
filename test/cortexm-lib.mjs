@@ -5,7 +5,8 @@
 import { commands } from '@silinx/clang-arm';
 import { createMcu, readElf, PARTS } from '../packages/silinx-cortexm/src/index.js';
 
-const TARGET = { 'cortex-m3': 'thumbv7m-none-eabi', 'cortex-m4': 'thumbv7em-none-eabi' };
+const TARGET = { 'cortex-m3': 'thumbv7m-none-eabi', 'cortex-m4': 'thumbv7em-none-eabi', 'cortex-m33': 'thumbv8m.main-none-eabi' };
+const FPU = { 'cortex-m4': 'fpv4-sp-d16', 'cortex-m33': 'fpv5-sp-d16' };
 
 /** The linker script: the vectors first in the flash, .data loaded from the flash, the stack at the SRAM's top. */
 export function linkerScript(part) {
@@ -44,18 +45,19 @@ const quiet = { stdout: () => {}, stderr: (b) => { if (b) errors.push(new TextDe
 let errors = [];
 const cache = new Map();
 
-/** The ELF of assembly `asm` and C `c` (either), for `part` (its core's target); `runtime`: RUNTIME added; `fpu`: the
- *  M4F's FPU and the hard-float ABI. Cached. */
-export async function build({ asm = '', c = '', part = 'stm32f103c8', runtime = true, cflags = ['-O2'], fpu = false } = {}) {
-  const key = JSON.stringify([asm, c, part, runtime, cflags, fpu]);
+/** The ELF of assembly `asm` and C `c` (either), for `part` (its core's target, or `core`'s: the part's memories with
+ *  another core, the Cortex-M33's); `runtime`: RUNTIME added; `fpu`: the core's FPU (the M4F's, the M33's) and the
+ *  hard-float ABI. Cached. */
+export async function build({ asm = '', c = '', part = 'stm32f103c8', core = null, runtime = true, cflags = ['-O2'], fpu = false } = {}) {
+  const key = JSON.stringify([asm, c, part, core, runtime, cflags, fpu]);
   if (cache.has(key)) return cache.get(key);
-  const core = PARTS[part].core;
+  core ??= PARTS[part].core;
   const files = { 'link.ld': linkerScript(part), 'rt.s': runtime ? RUNTIME : '', 'a.s': `.syntax unified\n.thumb\n${asm}\n`, 'b.c': c };
   const objects = [];
   errors = [];
   const cc = async (src, obj, extra = []) => {
     try {
-      const out = await commands.clang([`--target=${TARGET[core]}`, `-mcpu=${core}`, ...(fpu ? ['-mfloat-abi=hard', '-mfpu=fpv4-sp-d16'] : ['-mfloat-abi=soft']), ...extra, '-c', src, '-o', obj], files, quiet);
+      const out = await commands.clang([`--target=${TARGET[core]}`, `-mcpu=${core}`, ...(fpu ? ['-mfloat-abi=hard', `-mfpu=${FPU[core]}`] : ['-mfloat-abi=soft']), ...extra, '-c', src, '-o', obj], files, quiet);
       files[obj] = out[obj];
       objects.push(obj);
     } catch (e) { throw new Error(`clang ${src}: ${errors.join('')}`); }
@@ -76,7 +78,8 @@ export async function build({ asm = '', c = '', part = 'stm32f103c8', runtime = 
 export async function load(options = {}) {
   const elf = await build(options);
   const image = readElf(elf);
-  const mcu = createMcu(options.part ?? 'stm32f103c8');
+  const part = options.part ?? 'stm32f103c8';
+  const mcu = createMcu(options.core ? { ...PARTS[part], core: options.core } : part);
   mcu.load(image);
   mcu.sym = (name) => {
     const s = image.symbols.get(name);

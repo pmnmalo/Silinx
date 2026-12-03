@@ -5,7 +5,8 @@
 // (IOC, DZC, OFC, UFC, IXC, IDC); flush to zero (FZ: a denormal operand or result as zero); NaNs (a signalling one an
 // invalid operation, quietened; the default NaN with DN); the conversions to and from integers, fixed point and half
 // precision. The fused multiply-adds (VFMA…) are computed with their product exact and one rounding of the sum in
-// double, then to single.
+// double, then to single. The Cortex-M33's FPv5-SP adds (#7038) the rounding to an integral value in any mode (VRINT…,
+// VCVTA…: to nearest with ties away from zero too) and IEEE 754-2008's maxNum and minNum (VMAXNM, VMINNM).
 
 const IOC = 1, DZC = 2, OFC = 4, UFC = 8, IXC = 16, IDC = 128;
 const DEFAULT_NAN = 0x7fc00000;
@@ -135,13 +136,42 @@ export class Fpu {
   }
 
   /** A float's bits to an integer: signed or not, rounded toward zero (`rz`) or by FPSCR's mode; saturated (IOC). */
-  toInt(a, signed, rz) {
+  toInt(a, signed, rz, mode = rz ? 3 : this.mode) {
     if (isNaNBits(a)) { this.raise(IOC); return 0; }
-    const x = this.value(a), mode = rz ? 3 : this.mode;
-    let r = mode === 0 ? roundEven(x) : mode === 1 ? Math.ceil(x) : mode === 2 ? Math.floor(x) : Math.trunc(x);
+    const x = this.value(a);
+    let r = roundBy(x, mode);
     const lo = signed ? -0x80000000 : 0, hi = signed ? 0x7fffffff : 0xffffffff;
     if (r < lo || r > hi) { this.raise(IOC); r = r < lo ? lo : hi; } else if (r !== x) this.raise(IXC);
     return r >>> 0;
+  }
+
+  /** A float's bits rounded to an integral value (FPv5's VRINT…) by `mode` (ROUNDING's: FPSCR's 0-3, or 4 ties away
+   *  from zero), its sign kept; `exact`: an inexact result raises IXC (VRINTX). */
+  roundInt(a, mode, exact = false) {
+    const nan = this.nanOf(a);
+    if (nan !== null) return nan;
+    const x = this.value(a);
+    if (x === 0) return Object.is(x, -0) ? 0x80000000 : 0;
+    if (!Number.isFinite(x)) return a >>> 0;
+    let r = roundBy(x, mode);
+    if (r === 0) r = x < 0 ? -0 : 0;
+    if (exact && r !== x) this.raise(IXC);
+    return bitsOf(r);
+  }
+
+  /** IEEE 754-2008's maxNum (or minNum with `min`: FPv5's VMAXNM, VMINNM): a quiet NaN against a number the number;
+   *  a signalling NaN, or two NaNs, as any operation's NaNs; +0 above -0. */
+  maxNum(a, b, min) {
+    const quiet = (x) => isNaNBits(x) && !isSignalling(x);
+    if (quiet(a) && !isNaNBits(b)) a = b;
+    else if (quiet(b) && !isNaNBits(a)) b = a;
+    const nan = this.nanOf(a, b);
+    if (nan !== null) return nan;
+    const x = this.value(a), y = this.value(b);
+    let r;
+    if (x === y) r = x !== 0 ? x : (min ? (Object.is(x, -0) || Object.is(y, -0) ? -0 : 0) : (Object.is(x, 0) || Object.is(y, 0) ? 0 : -0));
+    else r = (x > y) !== !!min ? x : y;
+    return bitsOf(r);
   }
 
   /** An integer to a float's bits. */
@@ -198,6 +228,21 @@ export class Fpu {
     if (v < 2 ** -14) return sign | (v / 2 ** -24);
     const ve = v >= 2 ** (e + 1) ? e + 1 : e;
     return sign | ((ve + 15) << 10) | ((v / 2 ** ve - 1) * 1024);
+  }
+}
+
+/** The rounding modes of roundBy: FPSCR.RMode's (to nearest with ties to even, towards +∞, towards -∞, towards zero)
+ *  and to nearest with ties away from zero (FPv5's VRINTA, VCVTA). */
+export const ROUNDING = { nearest: 0, plus: 1, minus: 2, zero: 3, away: 4 };
+
+/** `x` rounded to an integer by `mode` (ROUNDING's). */
+function roundBy(x, mode) {
+  switch (mode) {
+    case 0: return roundEven(x);
+    case 1: return Math.ceil(x);
+    case 2: return Math.floor(x);
+    case 3: return Math.trunc(x);
+    default: return Math.sign(x) * Math.floor(Math.abs(x) + 0.5);
   }
 }
 

@@ -2,8 +2,9 @@
 // the program status (APSR's flags, the IT state, the exception number), the special registers (PRIMASK, FAULTMASK,
 // BASEPRI, CONTROL), the instruction cycle, the loads and stores on the bus, and the run loop with its sleep (WFI,
 // WFE). The instructions are in thumb16.js and thumb32*.js, the exception model in exceptions.js, the System Control
-// Space (NVIC, SCB, SysTick, DWT) in scs.js. The reference is ARM's ARMv7-M Architecture Reference Manual (DDI 0403E)
-// and the Cortex-M3 and Cortex-M4 Technical Reference Manuals for the cycles.
+// Space (NVIC, SCB, SysTick, DWT) in scs.js, ARMv8-M Mainline's additions (the Cortex-M33's, #7038) in v8m.js. The
+// reference is ARM's ARMv7-M Architecture Reference Manual (DDI 0403E), its ARMv8-M one (DDI 0553) and the cores'
+// Technical Reference Manuals for the cycles.
 //
 // Its shape is silinx-pic24's (and avr8js's): new Cpu({ bus }), cpu.reset() reads the vector table, cpu.step() runs
 // one instruction (or enters an exception, or sleeps), cpu.run(cycles), cpu.cycles counts the core's clocks, and a
@@ -13,19 +14,22 @@ import { BusError } from './bus.js';
 import { exec16 } from './thumb16.js';
 import { exec32 } from './thumb32.js';
 import { conditionHolds } from './alu.js';
-import { Fault, INVSTATE, UNALIGNED, IBUSERR, PRECISERR, IACCVIOL } from './faults.js';
+import { Fault, INVSTATE, UNALIGNED, STKOF, IBUSERR, PRECISERR, IACCVIOL } from './faults.js';
 import { Exceptions } from './exceptions.js';
 import { Scs } from './scs.js';
 import { HaltDebug } from './debug.js';
 import { Fpu } from './fpu.js';
+import { v8State } from './v8m.js';
 
 const hex = (v) => `0x${(v >>> 0).toString(16).toUpperCase().padStart(8, '0')}`;
 
-/** The cores: their CPUID (r2p1 for the M3, r0p1 for the M4), their multiply's timing, the M4's DSP extension and its
- *  FPU (the M4F's, FPv4-SP: the STM32F4's). */
+/** The cores: their CPUID (r2p1 for the M3, r0p1 for the M4, r1p0 for the M33), their multiply's timing, the DSP
+ *  extension and the FPU (the M4F's FPv4-SP: the STM32F4's; the M33's FPv5-SP: the RP2350's), ARMv8-M Mainline (v8m:
+ *  the M33's, with the Security Extension, run in its Secure state). */
 export const CORES = {
   'cortex-m3': { cpuid: 0x412fc231, longMultiply: 4, multiplyAccumulate: 2, dsp: false, fpu: false },
   'cortex-m4': { cpuid: 0x410fc241, longMultiply: 1, multiplyAccumulate: 1, dsp: true, fpu: true },
+  'cortex-m33': { cpuid: 0x411fd210, longMultiply: 1, multiplyAccumulate: 1, dsp: true, fpu: true, fpv5: true, v8m: true },
 };
 
 /** The default memory map's execute-never regions (B3.1): the peripherals', the devices', the system's. */
@@ -33,7 +37,7 @@ const executeNever = (a) => (a >= 0x40000000 && a < 0x60000000) || a >= 0xa00000
 
 export class Cpu {
   /**
-   * bus: the system bus (bus.js); core: 'cortex-m3' or 'cortex-m4'; irqs: the NVIC's external interrupts;
+   * bus: the system bus (bus.js); core: 'cortex-m3', 'cortex-m4' or 'cortex-m33'; irqs: the NVIC's external interrupts;
    * priorityBits: the priority's implemented bits (4 on the STM32); refill: a taken branch's pipeline refill, P;
    * debug: a BKPT halts the run (a debugger attached) rather than escalating to a HardFault.
    */
@@ -53,6 +57,8 @@ export class Cpu {
     this.onBkpt = null;    // (imm, cpu) -> true when it took the breakpoint (semihosting, a debugger's)
     this.clock = null;     // () -> the time (ps) a message is said at, when a part keeps one (stm32.js)
     this.fpu = this.timing.fpu ? new Fpu() : null;
+    this.irqs = irqs;
+    this.v8 = null;        // ARMv8-M's state (v8m.js): the stack limits, the Non-secure bank, the SAU
     this.exceptions = new Exceptions(this, { irqs, priorityBits });
     this.scs = new Scs(this);
     this.scs.attach(bus);
@@ -78,6 +84,7 @@ export class Cpu {
     this.lockup = null;
     this.monitor = null;
     this.resetRequest = false;
+    if (this.timing.v8m) this.v8 = v8State(this.irqs);
     this.exceptions.reset();
     this.scs.reset();
     if (this.fpu) { this.fpu.s.fill(0); this.fpu.fpscr = 0; this.fpu.fpdscr = 0; }
@@ -101,8 +108,22 @@ export class Cpu {
   /** Register n as an instruction reads it: the PC is the instruction's address + 4. */
   reg(n) { return n === 15 ? (this.pc + 4) >>> 0 : this.r[n]; }
 
-  /** A result written to register n (not the PC): the SP's two low bits are zero. */
-  write(n, v) { this.r[n] = n === 13 ? v & ~3 : v; }
+  /** A result written to register n (not the PC): the SP's two low bits are zero, its limit checked (ARMv8-M). */
+  write(n, v) {
+    if (n === 13) { v &= ~3; this.spCheck(v); }
+    this.r[n] = v;
+  }
+
+  /** ARMv8-M's stack limit check of a new value of the SP in use (MSPLIM or PSPLIM): under it, a UsageFault (STKOF)
+   *  before the instruction changes the SP or the memory; not with the execution priority negative and
+   *  CCR.STKOFHFNMIGN. An MSR of the SP is not checked. */
+  spCheck(value) {
+    if (!this.v8) return;
+    const limit = this.onPsp ? this.v8.psplim : this.v8.msplim;
+    if ((value >>> 0) >= limit >>> 0) return;
+    if ((this.scs.ccr & 0x400) && this.exceptions.executionPriority() < 0) return;
+    throw new Fault('usage', STKOF, `stack overflow: the SP to ${hex(value)}, under its limit ${hex(limit)} (${this.onPsp ? 'PSPLIM' : 'MSPLIM'})`);
+  }
 
   nz(v) { this.n = v >>> 31; this.z = v === 0 ? 1 : 0; }
   nzc(v, c) { this.n = v >>> 31; this.z = v === 0 ? 1 : 0; this.c = c; }
@@ -194,6 +215,7 @@ export class Cpu {
   /** STM: the registers of `list` stored at rn's address (decreasing before with db), rn written back. */
   storeMultiple(rn, list, writeback, db) {
     const count = popcount(list), base = this.r[rn];
+    if (writeback && rn === 13) this.spCheck(db ? base - 4 * count : base + 4 * count);
     let address = db ? base - 4 * count : base;
     for (let i = 0; i < 15; i++) if (list & (1 << i)) { this.storeAligned(address >>> 0, 4, this.r[i]); address += 4; }
     if (writeback) this.write(rn, db ? base - 4 * count : base + 4 * count);
