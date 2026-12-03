@@ -106,6 +106,9 @@ export const SYSTEM_PT = {
   'RP2350, MicroPython (behavioural, in WebAssembly)': 'RP2350, MicroPython (comportamental, em WebAssembly)',
   // a BBC micro:bit's (#6646)
   'micro:bit': 'micro:bit', 'nRF52833, MicroPython (behavioural)': 'nRF52833, MicroPython (comportamental)', 'Button A (P5)': 'Botão A (P5)', 'Button B (P11)': 'Botão B (P11)',
+  'Accelerometer x, mg': 'Acelerómetro x, mg', 'Accelerometer y, mg': 'Acelerómetro y, mg', 'Accelerometer z, mg': 'Acelerómetro z, mg', 'Gesture:': 'Gesto:',
+  'Shake': 'Abanar', 'Shake (held while pressed)': 'Abanar (enquanto premido)', 'Light level': 'Nível de luz', 'Temperature, °C': 'Temperatura, °C',
+  'Touch logo (held while pressed)': 'Logótipo tátil (tocado enquanto premido)',
   // an Explorer 16/32 (#5484)
   'Potentiometer R6 (AN5): 0 to 3.3 V': 'Potenciómetro R6 (AN5): 0 a 3,3 V', 'Temperature sensor TC1047A (AN4), °C': 'Sensor de temperatura TC1047A (AN4), °C',
   'LCD 16x2 (the PMP: PMD0-7 RE0-RE7, RS RB15, E RD4)': 'LCD 16x2 (o PMP: PMD0-7 RE0-RE7, RS RB15, E RD4)',

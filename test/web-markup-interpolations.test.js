@@ -72,6 +72,9 @@ const SAFE = [
   // markup made by another template (scanned on its own): a local that collects it, a symbol's drawing (s.body), or a function
   // of this module that returns it
   [/^(?:inner|body|s\.body|label|svg|rows|rows\.join\(''\)|labels|holes|lcdChars|extra|eh|jh|nh|ch|pts|line|css|dip|base|board0|anWires|ioWires|proto|io|right|topWires|btnWires|under|pads|supplies|segWires|ldWires|inWires|j5names|pages\.join\('\\n'\)|content\(\))$/, 'markup'],
+  // the micro:bit's drawing's parts and its outline's path (emulator-microbit-art.js, #6646): of numbers in millimetres and
+  // the theme's variables, its letters through text
+  [/^mb[A-Z]\w*(?:\(\))?$/, 'markup'],
   // the Board Emulator's drawing helpers (#2478..#2481): emulator-pcb.js's svgText (imported as text) and ic escape their labels,
   // and the layouts' connectors, switches and modules are made of them and of numbers; a list of them joined
   [new RegExp(`^(?:${BOARD})\\(.*\\)$`, 's'), 'markup'],

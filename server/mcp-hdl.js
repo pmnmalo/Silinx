@@ -209,7 +209,7 @@ export const HDL_TOOLS = [
       type: { type: 'object', description: 'A System\'s terminals: { terminal: text }.' },
       pause: { type: 'boolean', description: 'Pause at the run\'s end: a System\'s processor where it runs (its call stack, memory); a test bench at its next statement (its variables, calls). A test bench stops at its project\'s breakpoints too (set_process_properties simulation).' },
       debug: { type: 'array', items: { type: 'string' }, description: 'The steps after each stop, in order: into, over, out, continue, cursor:N, N a line (Step Into, Step Over, Step Out, Continue, Run to Cursor); a test bench\'s cursor:FILE:N too.' },
-      controls: { type: 'array', items: { type: 'object' }, description: 'Emulate Bench: [{ node, control (btn0, S1, U1 °C, R6 0-1, D2 0|1|z), on | value, at_ns }]: the boards shown' },
+      controls: { type: 'array', items: { type: 'object' }, description: 'Emulate Bench: [{ node, control (btn0, S1, U1 °C, R6 0-1, D2 0|1|z; micro:bit ACCEL_X|Y|Z mg, SHAKE, LOGO, LIGHT 0-255, TEMP °C), on | value, at_ns }]: the boards shown' },
       time_ns: { type: 'number', description: 'How long to simulate, in ns (default 1000; at most 1e9).' },
       signals: { type: 'array', items: { type: 'string' }, description: 'The signals to return (names of the top, or paths through instances: uut/count).' },
       max_changes: { type: 'integer', description: `The changes of each signal returned at most (default 20, the last ones; from 1 to ${SIM_LIMITS.maxChanges}, and ${nth(SIM_LIMITS.changes)} in all).` },

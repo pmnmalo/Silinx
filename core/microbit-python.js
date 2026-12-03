@@ -1,14 +1,15 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A BBC micro:bit v2 node's MicroPython modules (#6646, docs/SYSTEMS.md, The micro:bit): `microbit` of Silinx's own,
-// behavioural, as the micro:bit port's (pin0…pin20, button_a and button_b, display, Image, sleep, running_time,
-// temperature), on the ESP32's engine and its bridge `_silinx` (core/esp32-engine.js, its pins named P0…P20), after the
+// behavioural, as the micro:bit port's (pin0…pin20, button_a and button_b, display, Image, accelerometer and its
+// gestures, pin_logo, sleep, running_time, temperature; their values the node's sensors, core/microbit-sense.js), on the ESP32's engine and its bridge `_silinx` (core/esp32-engine.js, its pins named P0…P20), after the
 // ESP32's prelude (core/esp32-python.js: its `time`, its Timers, which run a display's animation while the program goes
 // on). The same program runs on a real micro:bit with its own MicroPython. The board's parts are on its edge connector's
 // pins as on the board: button A on P5 and B on P11 (pressed: 0, the board's pull-ups), the display's columns on P3, P4,
 // P6, P7 and P10 (a pin of them the display's while it is on). The display's 25 LEDs are the node's (core/system-sim-
 // microbit.js): their brightness, 0 to 9, handed over as one string of 25 digits, row after row.
 //
-// Isomorphic ES module, no DOM, no imports.
+// Isomorphic ES module, no DOM; its one import the sensors' gestures (core/microbit-sense.js, no imports).
+import { GESTURES } from './microbit-sense.js';
 
 /** The micro:bit's 5×5 font, ASCII 32 to 126 (the micro:bit DAL's, MicroBitFont.cpp's pendolino3, MIT): five rows a
  *  character, each row's bits 4 (the leftmost column) to 0 (the rightmost). */
@@ -324,7 +325,7 @@ class _Display:
     def is_on(self):
         return self._on
     def read_light_level(self):
-        return 0
+        return int(_silinx.sense("LIGHT"))
 display = _Display()
 class _MicroBitPin:
     NO_PULL = 0
@@ -410,6 +411,44 @@ class _Button:
         r = c - self._got
         self._got = c
         return r
+_GESTURES = ${JSON.stringify(GESTURES)}
+def _gesture_name(name):
+    if name not in _GESTURES:
+        raise ValueError("invalid gesture")
+    return name
+class _Accelerometer:
+    def __init__(self):
+        self._range = 2
+    def _axis(self, k):
+        v = int(_silinx.sense(k))
+        r = self._range * 1000
+        return max(-r, min(r, v))
+    def get_x(self):
+        return self._axis("ACCEL_X")
+    def get_y(self):
+        return self._axis("ACCEL_Y")
+    def get_z(self):
+        return self._axis("ACCEL_Z")
+    def get_values(self):
+        return (self.get_x(), self.get_y(), self.get_z())
+    def get_strength(self):
+        x, y, z = self.get_values()
+        return int((x * x + y * y + z * z) ** 0.5)
+    def set_range(self, value):
+        # (the nearest the accelerometer has: 2, 4 or 8 g)
+        self._range = 2 if value <= 2 else 4 if value <= 4 else 8
+    def current_gesture(self):
+        return _silinx.gesture()
+    def is_gesture(self, name):
+        return _silinx.gesture() == _gesture_name(name)
+    def was_gesture(self, name):
+        return _silinx.was_gesture(_gesture_name(name))
+    def get_gestures(self):
+        g = _silinx.gestures()
+        return tuple(g.split(",")) if g else ()
+class _TouchLogo:
+    def is_touched(self):
+        return _silinx.sense("LOGO") == 1
 def _sleep(ms):
     _sleep_us(int(ms * 1000))
 def _panic(n=0):
@@ -418,8 +457,8 @@ def _panic(n=0):
 def _scale(value, from_, to):
     return to[0] + (value - from_[0]) * (to[1] - to[0]) / (from_[1] - from_[0])
 _mb = _module("microbit", Image=Image, display=display, button_a=_Button(5), button_b=_Button(11),
-    sleep=_sleep, running_time=lambda: _silinx.ticks_us() // 1000, temperature=lambda: 20, panic=_panic,
-    reset=lambda: None, scale=_scale)
+    sleep=_sleep, running_time=lambda: _silinx.ticks_us() // 1000, temperature=lambda: int(_silinx.sense("TEMP")),
+    panic=_panic, reset=lambda: None, scale=_scale, accelerometer=_Accelerometer(), pin_logo=_TouchLogo())
 for _n in _pins:
     setattr(_mb, "pin%d" % _n, _pins[_n])
 _module("machine", freq=lambda *a: 64000000, unique_id=lambda: b"silinx", reset=lambda: None)

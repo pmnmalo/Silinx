@@ -22,7 +22,7 @@ import { explorerBoard, explorerState, setExplorerInput } from './system-emu-exp
 import { headerInputs, setHeaderPin } from './system-emu-pins.js';
 import { engineOf } from './system-contract.js';
 import { nodeKindOf } from './system-kinds.js';
-import { MICROBIT_LEDS } from './system-sim-nrf52.js';
+import { microbitBoard, microbitState, setMicrobitInput } from './system-emu-microbit.js';
 
 // a netlist's top's ports: [{ name, dir, width }]
 function portsOf(netlist) {
@@ -73,8 +73,9 @@ const EMU_BOARDS = {
   'mcu:pic24': (n, { driven, used }) => explorerBoard(n, mcuBoard(n.board), driven, used),
   // (an ESP32 DevKitC's pins, #5495: no LED of its program's)
   'mcu:esp32': (n, { used }) => { const b = mcuBoard(n.board); return { id: n.id, kind: 'mcu', board: b, header: true, inputs: headerInputs(n, b, used), outputs: [...b.pins], led: null }; },
-  // (a micro:bit's edge pins and its display's 25 LEDs, #6646: buttons A and B its pins P5 and P11)
-  'mcu:nrf52': (n, { used }) => { const b = mcuBoard(n.board); return { id: n.id, kind: 'mcu', board: b, header: true, inputs: headerInputs(n, b, used), outputs: [...b.pins, ...MICROBIT_LEDS], led: null }; },
+  // (a micro:bit's edge pins and its display's 25 LEDs, #6646: buttons A and B its pins P5 and P11; its sensors,
+  // core/system-emu-microbit.js)
+  'mcu:nrf52': (n, { used }) => microbitBoard(n, mcuBoard(n.board), used),
   // (a Pico's pins and its LED on GP25; a Pico W's LED is its wireless chip's, not one of its pins, #5909)
   // (a Pico 2's pins and its LED on GP25, #6644)
   'mcu:rp2350': (n, { used }) => { const b = mcuBoard(n.board); return { id: n.id, kind: 'mcu', board: b, header: true, inputs: headerInputs(n, b, used), outputs: [...b.pins], led: 'GP25' }; },
@@ -145,6 +146,9 @@ export function boardStates(sim, boards, t0, t1, prev = {}) {
     } else if (b.arch === 'pic24') {
       const span = t1 - t0;
       out[b.id] = explorerState(sim, b, pin => (span > 0 ? onTime(trace(pin), t0, t1) / span : trace(pin).at(-1) ?? 0));
+    } else if (b.senses) {
+      // (a micro:bit's: its display's brightness and its sensors too, #6646)
+      out[b.id] = microbitState(sim, b, p => trace(p).at(-1));
     } else {
       const span = t1 - t0;
       // (a header pin held from outside at its level, #5885: not the node's view of it, its pull-up's)
@@ -170,6 +174,8 @@ export function setBoardInput(sim, board, pin, value) {
   // (a processor board's header pin: 0, 1 or null, floating, #5885)
   if (board.inputs?.some(x => x.pin === pin && x.kind === 'pin')) { setHeaderPin(sim, board, pin, value); return; }
   if (board.arch === 'pic24') { setExplorerInput(sim, board, pin, value); return; }
+  // (a micro:bit's sensor, #6646)
+  if (board.senses && pin in board.senses) { setMicrobitInput(sim, board, pin, value); return; }
   const i = board.inputs.find(x => x.pin === pin);
   if (!i) throw new Error(`'${pin}' is not a switch or a button of ${board.id}'s board`);
   sim.nodes.get(board.id).setPin(pin, (value ? 1 : 0) ^ (i.activeLow ? 1 : 0));
