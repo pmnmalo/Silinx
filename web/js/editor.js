@@ -4,7 +4,7 @@
 // marker, Ctrl+.), hover info, go-to-definition, rename symbol (F2, web/js/refactor.js), folding,
 // comment toggling, search.
 import { EditorState, StateEffect, StateField, Compartment, Transaction, Prec } from '@codemirror/state';
-import { EditorView, ViewPlugin, Decoration, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection } from '@codemirror/view';
+import { EditorView, ViewPlugin, Decoration, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection, gutter } from '@codemirror/view';
 import { StreamLanguage, getIndentUnit, syntaxHighlighting, bracketMatching, foldGutter, foldService, foldCode, indentUnit, indentService, indentOnInput } from '@codemirror/language';
 import { history, historyKeymap, defaultKeymap, undo, redo, undoDepth, redoDepth, toggleComment, indentMore, indentLess, selectAll, insertNewlineAndIndent } from '@codemirror/commands';
 import { search, searchKeymap, openSearchPanel, closeSearchPanel, searchPanelOpen, findNext, gotoLine as gotoLinePanel, highlightSelectionMatches } from '@codemirror/search';
@@ -368,7 +368,9 @@ export function createEditor(container, { text = '', lang = 'verilog', path = ''
       extensions: [
         // (the tooltips are the editor's own, below: they stay while the pointer is on them, for their fixes)
         lints ? [linter(() => lintAnnotations(), { delay: 400, tooltipFilter: () => [] }), lintGutter({ tooltipFilter: () => [] })] : [],
-        breaking.of([]), lineNumbers(), foldGutter(), indentFold, highlightActiveLineGutter(),
+        // (the breakpoints' gutter's place held from the start, #6882: its module loaded later, the text moved 14 px right
+        // under the pointer, a right-click's Rename Symbol… then off its name)
+        breaking.of(breakpoints ? gutter({ class: 'cm-bp-gutter', renderEmptyElements: true }) : []), lineNumbers(), foldGutter(), indentFold, highlightActiveLineGutter(),
         history(), drawSelection(), highlightActiveLine(), bracketMatching(), closeBrackets(),
         highlightSelectionMatches({ wholeWords: true }), search({ top: true }), flashField, pathField, stopField, peersField, peerSelField,
         highlightingOf(status.syntax, lang, text.length), typingOf(lang), syntaxHighlighting(highlighter), EditorView.editorAttributes.of({ class: 'xl-editor' }), EditorView.contentAttributes.of({ 'aria-label': `${path.split('/').pop() || t('Text')}, ${t(editorLangName(status.syntax))}` }),
