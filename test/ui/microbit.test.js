@@ -2,7 +2,8 @@
 // opened, its starter main.py, the console's line. Emulate Bench draws it (its edge's pins, its display, buttons A and B,
 // its note) and runs its MicroPython: the heart lit on its display; button A held drives P5 to 0, the program shows A; let
 // go, the heart again. Its sensors' controls (phase 2): the accelerometer tilts it left, the touch logo held; its colours.
-// The Circuit editor's part on its breakout, its pins on the drawing's, its Part info. Portuguese. No warnings.
+// The Circuit editor's part on its breakout, its pins on the drawing's, its Part info. Its sound level, speaker and radio
+// (phase 3). Portuguese. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, writeWs, makeProject } from './harness.js';
@@ -94,7 +95,7 @@ uiTest('#6646 Emulate Bench: its sensors\' controls (the accelerometer tilts it 
   await page.waitFor((b) => !!document.querySelector(`${b} .sys-mb-sensors`), [BOARD], { what: 'the board and its sensors', timeout: 120000 });
   // (its PCB the theme's black, its rings the gold: the drawing's colours CSS variables)
   assert.deepEqual(await page.eval((b) => { const art = document.querySelector(`${b} .emu-pcb svg`); const f = (sel) => getComputedStyle(art.querySelector(sel)).fill; return [f('path'), f('circle')]; }, BOARD), ['rgb(22, 22, 22)', 'rgb(201, 165, 74)']);
-  assert.deepEqual(await page.eval((b) => [...document.querySelectorAll(`${b} .sys-mb-sensors [data-sense]`)].map((e) => [e.dataset.sense, e.value ?? '']), BOARD), [['ACCEL_X', '0'], ['ACCEL_Y', '0'], ['ACCEL_Z', '-1024'], ['SHAKE', ''], ['LIGHT', '0'], ['TEMP', '20']]);
+  assert.deepEqual(await page.eval((b) => [...document.querySelectorAll(`${b} .sys-mb-sensors [data-sense]`)].map((e) => [e.dataset.sense, e.value ?? '']), BOARD), [['ACCEL_X', '0'], ['ACCEL_Y', '0'], ['ACCEL_Z', '-1024'], ['SHAKE', ''], ['LIGHT', '0'], ['SOUND', '0'], ['TEMP', '20']]);
   if (await page.eval((e) => document.querySelector(`${e} .sysemu-run`)?.textContent !== '⏸ Pause', EMU)) await page.click(`${EMU} .sysemu-run`);
   await page.waitFor((b) => document.querySelector(`${b} .sys-mb-gesture`).textContent === 'face up' && document.querySelector(`${b} [data-led=LED10]`).classList.contains('on'), [BOARD], { what: 'face up, the heart', timeout: 120000 });
   // (x to -1000 mg: left, the program's arrow)
@@ -117,7 +118,7 @@ uiTest('#6646 Emulate Bench: its sensors\' controls (the accelerometer tilts it 
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await page.waitFor((b) => document.querySelector(`${b} .sys-mb-shake`)?.textContent === 'Abanar', [BOARD], { what: 'Portuguese' });
-    assert.deepEqual(await page.eval((b) => [...document.querySelectorAll(`${b} .sys-mb-row > span:first-child`)].map((e) => e.textContent), BOARD), ['Acelerómetro x, mg', 'Acelerómetro y, mg', 'Acelerómetro z, mg', 'Gesto:', 'Nível de luz', 'Temperatura, °C']);
+    assert.deepEqual(await page.eval((b) => [...document.querySelectorAll(`${b} .sys-mb-row > span:first-child`)].map((e) => e.textContent), BOARD), ['Acelerómetro x, mg', 'Acelerómetro y, mg', 'Acelerómetro z, mg', 'Gesto:', 'Nível de luz', 'Nível de som', 'Temperatura, °C', 'Altifalante:', 'Rádio:']);
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }
@@ -148,3 +149,25 @@ uiTest('#6646 Circuit editor: the micro:bit on its breakout, its pins on the dra
   }
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });
+
+// (#6646's phase 3) its microphone's slider, its speaker and its radio said under the board; Portuguese
+uiTest('#6646 Emulate Bench: the sound level\'s slider makes it loud, the program\'s pitch on its speaker; its radio on, its packet sent; Portuguese', E, async (page) => {
+  await writeWs(env, 'MbB', 'microbit/main.py', 'from microbit import *\nimport music, radio\nradio.on()\nradio.send("hi")\nwhile True:\n    if microphone.was_event(SoundEvent.LOUD):\n        music.pitch(440)\n    sleep(20)\n');
+  await page.openProject('MbB');
+  await page.eval(async () => (await import('/js/system-emulate-ui.js')).emulateSystem());
+  await page.waitFor((b) => !!document.querySelector(`${b} .sys-mb-sensors`), [BOARD], { what: 'the board and its sensors', timeout: 120000 });
+  if (await page.eval((e) => document.querySelector(`${e} .sysemu-run`)?.textContent !== '⏸ Pause', EMU)) await page.click(`${EMU} .sysemu-run`);
+  await page.waitFor((b) => document.querySelector(`${b} .sys-mb-radio`).textContent === 'channel 7, group 0: 1 sent, 0 received', [BOARD], { what: 'its radio', timeout: 120000 });
+  assert.equal(await page.eval((b) => document.querySelector(`${b} .sys-mb-speaker`).textContent, BOARD), 'no tone');
+  await page.eval((b) => { const s = document.querySelector(`${b} [data-sense=SOUND]`); s.value = '200'; s.dispatchEvent(new Event('input', { bubbles: true })); }, BOARD);
+  await page.waitFor((b) => document.querySelector(`${b} .sys-mb-speaker`).textContent === '♪ 440 Hz', [BOARD], { what: 'the speaker', timeout: 60000 });
+  await page.click(`${EMU} .sysemu-run`);
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    await page.waitFor((b) => document.querySelector(`${b} .sys-mb-radio`)?.textContent === 'canal 7, grupo 0: 1 enviados, 0 recebidos', [BOARD], { what: 'Portuguese' });
+    assert.deepEqual(await page.eval((b) => [...document.querySelectorAll(`${b} .sys-mb-row > span:first-child`)].map((e) => e.textContent).slice(-3), BOARD), ['Temperatura, °C', 'Altifalante:', 'Rádio:']);
+  } finally {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  }
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
+}, { timeout: 300000 });

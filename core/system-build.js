@@ -162,9 +162,9 @@ export function systemPlan(sys, { ports = {}, circuits = {}, psMaps = {} } = {})
   const heldPins = (sys.held ?? []).flatMap(end => (endOf(sys, end)?.pins ?? []).map(pin => `${linkEnd(end).node}.${pin}`));
   const usb = usbSerialPlan(sys, wires, heldPins);
   for (const u of usb) driven.add(`${u.node}.${u.rx}`);
-  // (a UART's RX no link drives: idle at 1)
+  // (a UART's RX no link drives: idle at 1; a board's whose RX nothing on it drives floats, a micro:bit's P2, #6646)
   for (const n of sys.nodes) for (const f of n.interfaces) {
-    const e = f.kind === 'uart' ? endOf(sys, `${n.id}.${f.name}`) : null;
+    const e = f.kind === 'uart' && !mcuBoard(n.board)?.rxFloats ? endOf(sys, `${n.id}.${f.name}`) : null;
     if (e?.rx && !driven.has(`${e.n.id}.${e.rx}`)) idle.push({ node: e.n.id, pin: e.rx, value: 1 });
   }
   // (a GPIO input whose link's other node does not run: held at 0, #5581: core/system-alone.js's `held`)

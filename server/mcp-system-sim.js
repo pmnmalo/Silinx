@@ -217,11 +217,13 @@ const pinsInText = s => (s.pinsIn ? `; ${Object.entries(s.pinsIn).map(([p, v]) =
 const explorerLine = (id, s) => `${id}'s Explorer 16/32: LEDs ${Object.entries(s.leds).filter(([, v]) => v > 0.5).map(([d]) => d).join(' ') || 'off'}`
   + `; held ${Object.entries(s.held).filter(([, v]) => v).map(([b]) => b).join(' ') || 'none'}; R6 at ${Math.round(s.analog.R6 * 100)} %, ${s.analog.TC1047A} °C`
   + `; LCD "${s.lcd[0].trimEnd()}" / "${s.lcd[1].trimEnd()}"${pinsInText(s)}.`;
-// a micro:bit's (#6646): its display's brightness, row after row, its pins high, its sensors and their gesture
+// a micro:bit's (#6646): its display's brightness, row after row, its pins high, its sensors and their gesture, its speaker,
+// its radio
 const microbitLine = (id, s) => `${id}'s micro:bit: display ${[0, 1, 2, 3, 4].map(r => s.brightness.slice(r * 5, r * 5 + 5).join('')).join(':')}`
   + `; pins high ${Object.entries(s.pins).filter(([p, v]) => v === 1 && !p.startsWith('LED')).map(([p]) => p).join(' ') || 'none'}`
   + `; accelerometer ${s.senses.ACCEL_X}, ${s.senses.ACCEL_Y}, ${s.senses.ACCEL_Z} mg (${s.gesture || 'no gesture'})${s.senses.SHAKE ? ', shaken' : ''}`
-  + `; light ${s.senses.LIGHT}; ${s.senses.TEMP} °C${s.senses.LOGO ? '; logo touched' : ''}${pinsInText(s)}.`;
+  + `; light ${s.senses.LIGHT}; sound ${s.senses.SOUND}; ${s.senses.TEMP} °C${s.senses.LOGO ? '; logo touched' : ''}`
+  + `; speaker ${s.speaker ? `${s.speaker} Hz` : 'silent'}; radio ${s.radio.on ? `on, channel ${s.radio.channel}, group ${s.radio.group}, ${s.radio.sent} sent, ${s.radio.received} received` : 'off'}${pinsInText(s)}.`;
 // a digit's segments as the hexadecimal digit they draw, or ? (other patterns)
 const HEX = ['1111110', '0110000', '1101101', '1111001', '0110011', '1011011', '1011111', '1110000', '1111111', '1111011', '1110111', '0011111', '1001110', '0111101', '1001111', '1000111'];
 const digitText = d => { const i = HEX.indexOf(d.seg.map(x => (x > 0.5 ? 1 : 0)).join('')); return i < 0 ? '?' : i.toString(16).toUpperCase(); };

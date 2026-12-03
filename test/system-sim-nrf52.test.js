@@ -151,7 +151,8 @@ test('#6646 the check (a micro:bit in C refused, a .py its program), the editor\
   assert.deepEqual(said(withNode({ lang: 'c' })), ['error: mb: the BBC micro:bit v2 runs MicroPython, not C']);
   assert.deepEqual(said(withNode({ firmware: 'mb/main.hex' })), ['error: mb: its firmware mb/main.hex is not a .py']);
   const a = addNode(newSystem('x'), { kind: 'mcu', board: 'microbit-v2', id: 'mb' });
-  assert.deepEqual([a.system.nodes[0].lang, a.system.nodes[0].interfaces], ['micropython', []]);
+  // (its UART its System's interface, on P1 and P2, #6646's phase 3)
+  assert.deepEqual([a.system.nodes[0].lang, a.system.nodes[0].interfaces], ['micropython', [{ name: 'UART', kind: 'uart', baud: 9600, frame: '8N1' }]]);
   assert.deepEqual(systemBuildPlan(SYS, { files: ['mb/main.py'] }).nodes.map(e => [e.id, e.programmer, e.state]), [['mb', 'repl', 'nothing to build']]);
   const { r } = await run('print(1)\n', 1);
   assert.deepEqual(r.sim.nodes.get('mb').fidelity.map(f => f.kind), ['models', 'approximates', 'omits']);
@@ -166,10 +167,10 @@ test('#6646 the gestures as the micro:bit DAL\'s: a shake first, a free fall, 3g
     ['face up', 'face down', 'left', 'right', 'up', 'down', 'freefall', 'freefall', '3g', 'shake', '']);
   // (at the thresholds: 800 mg is no tilt yet)
   assert.deepEqual([g(-800, 0, -600), g(-801, 0, -600)], ['', 'left']);
-  assert.deepEqual(Object.entries(MICROBIT_SENSES).map(([k, d]) => [k, d.rest]), [['ACCEL_X', 0], ['ACCEL_Y', 0], ['ACCEL_Z', -1024], ['SHAKE', 0], ['LOGO', 0], ['LIGHT', 0], ['TEMP', 20]]);
+  assert.deepEqual(Object.entries(MICROBIT_SENSES).map(([k, d]) => [k, d.rest]), [['ACCEL_X', 0], ['ACCEL_Y', 0], ['ACCEL_Z', -1024], ['SHAKE', 0], ['LOGO', 0], ['LIGHT', 0], ['TEMP', 20], ['SOUND', 0]]);
   assert.deepEqual([senseValue('ACCEL_X', '12.6'), senseValue('LOGO', true), senseValue('TEMP', 21.5)], [13, 1, 21.5]);
   assert.throws(() => senseValue('ACCEL_X', 3000), { message: 'ACCEL_X\'s value: from -2048 to 2048 mg' });
-  assert.throws(() => senseValue('COMPASS', 1), { message: '\'COMPASS\' is no sensor of the micro:bit (ACCEL_X, ACCEL_Y, ACCEL_Z, SHAKE, LOGO, LIGHT, TEMP)' });
+  assert.throws(() => senseValue('COMPASS', 1), { message: '\'COMPASS\' is no sensor of the micro:bit (ACCEL_X, ACCEL_Y, ACCEL_Z, SHAKE, LOGO, LIGHT, TEMP, SOUND)' });
 });
 
 test('#6646 its sensors read by its program: the accelerometer, its range, the gesture now and those made since, the touch logo, the light, the temperature', async () => {
@@ -184,7 +185,7 @@ test('#6646 its sensors read by its program: the accelerometer, its range, the g
   const rep = systemReport(s.r);
   assert.deepEqual([rep.warnings, rep.errors], [[], []]);
   assert.equal(rep.terminals['mb.repl'], ['(0, 0, -1024) 1024 face up True', '20 0 False', "-2000 left True False ('face up', 'left') ()", '-2000', 'True 120 31', 'invalid gesture', ''].join('\n'));
-  assert.deepEqual(nodeOf(s.r).sensed(), { ACCEL_X: -2048, ACCEL_Y: 0, ACCEL_Z: -1024, SHAKE: 0, LOGO: 1, LIGHT: 120, TEMP: 31 });
+  assert.deepEqual(nodeOf(s.r).sensed(), { ACCEL_X: -2048, ACCEL_Y: 0, ACCEL_Z: -1024, SHAKE: 0, LOGO: 1, LIGHT: 120, TEMP: 31, SOUND: 0 });
   assert.throws(() => nodeOf(s.r).setSense('LIGHT', 300), { message: 'LIGHT\'s value: from 0 to 255' });
 });
 

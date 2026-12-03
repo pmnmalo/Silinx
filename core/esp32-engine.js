@@ -16,7 +16,7 @@ import { LINE_PS, esp32Prelude } from './esp32-python.js';
 import { mailbox } from './esp32-link.js';
 import { spiTime, i2cStep, halfOf } from './esp32-buses.js';
 import { guardJsFfi, guardedTables, assertGuarded, jsBridge } from './micropython-guard.js';
-import { gestureOf } from './microbit-sense.js';
+import { MicrobitInputs } from './microbit-sense.js';
 
 // a traceback as the program's: the prelude's frames left out, the program named by its file
 const programTrace = (text, name = 'main.py') => text.split('\n').filter(l => !/File "<stdin>"/.test(l)).join('\n').replaceAll('File "<string>"', `File "${name}"`);
@@ -46,12 +46,8 @@ class Esp32Program {
     this.dbg = { breaks: new Set(), mode: null, halted: false, depth: 0 };
     this.prefix = 'GPIO';       // (its pins' names: an ESP32's GPIO0…, a micro:bit's P0…, #6646)
     this.falls = new Map();     // (a pin's falling edges counted: a micro:bit's button presses, #6646)
-    // (a micro:bit's sensed values, its gesture now and those it made since the program's reads: was_gesture's flags,
-    // get_gestures' list, #6646's phase 2)
-    this.senses = {};
-    this.gesture = '';
-    this.gestureFlags = new Set();
-    this.gestureList = [];
+    // (a micro:bit's sensors, microphone and radio, core/microbit-sense.js, #6646's phases 2 and 3)
+    this.mb = new MicrobitInputs();
   }
 
   // (what it prints, its bytes of one time together)
@@ -68,18 +64,9 @@ class Esp32Program {
       }
       else if (e.uart != null) (this.rx.get(e.uart) ?? this.rx.set(e.uart, []).get(e.uart)).push(e.byte);
       else if (e.repl != null) this.repl.push(e.eol ? `${e.repl}\n` : e.repl);
-      else if (e.sense != null) this.sensed(e.sense, e.value);
+      else if (e.sense != null || e.radio != null) this.mb.apply(e, Math.floor(this.vt / 1e6));
       else if (e.bus != null) this.buses.set(e.bus, e.value);
     }
-  }
-
-  // a sensed value set (a micro:bit's): its gesture again, a new one kept for was_gesture and get_gestures
-  sensed(name, value) {
-    this.senses[name] = value;
-    const g = gestureOf(this.senses);
-    if (g === this.gesture) return;
-    this.gesture = g;
-    if (g) { this.gestureFlags.add(g); this.gestureList.push(g); }
   }
 
   /** A command of the scheduler's: its inputs, the time to reach. */
@@ -145,12 +132,12 @@ class Esp32Program {
       // (a micro:bit's display, #6646: its 25 LEDs' brightness, 0 to 9, row after row; a pin's falling edges so far)
       display: levels => p.out.push({ kind: 'display', t: p.vt, levels: String(levels) }),
       falls: n => { p.take(); return p.falls.get(n) ?? 0; },
-      // (a micro:bit's sensors, #6646's phase 2: a value by its name, the gesture now, a gesture made since its last read,
-      // the gestures made since the last call, joined by commas)
-      sense: name => { p.take(); return p.senses[String(name)] ?? 0; },
-      gesture: () => { p.take(); return p.gesture; },
-      was_gesture: g => { p.take(); const had = p.gestureFlags.has(String(g)); p.gestureFlags.delete(String(g)); return had; },
-      gestures: () => { p.take(); return p.gestureList.splice(0).join(','); },
+      // (a micro:bit's sensors, microphone and radio, #6646: core/microbit-sense.js; its speaker's tone, Hz (0: none),
+      // and a radio's config and packet sent, phase 3)
+      ...p.mb.bridge(() => p.take()),
+      tone: hz => p.out.push({ kind: 'tone', t: p.vt, hz: Number(hz) }),
+      radio_config: (channel, group, address, rate, power) => p.out.push({ kind: 'radio-config', t: p.vt, channel, group, address, rate, power }),
+      radio_send: hex => p.out.push({ kind: 'radio', t: p.vt, hex: String(hex) }),
       spi_init: (key, sck, mosi, miso, baud, polarity, phase, bits, lsb) => { p.spis.set(key, { baud, bits }); p.out.push({ kind: 'spi-init', t: p.vt, key, sck, mosi, miso, baud, polarity, phase, bits, lsb }); },
       spi_xfer: (key, bytes) => { const w = [...bytes]; p.busEnd = p.vt + spiTime(p.spis.get(key), w.length); p.out.push({ kind: 'spi', t: p.vt, key, bytes: w }); },
       i2c_init: (key, scl, sda, freq) => { p.i2cs.set(key, { freq, held: false }); p.out.push({ kind: 'i2c-init', t: p.vt, key, scl, sda, freq }); },

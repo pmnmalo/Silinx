@@ -44,7 +44,7 @@ const sampled = (tpl) => SAMPLES.some((s) => [0, 1].some((k) => { const x = fill
 // a template whose samples do not fit its translation (a closed set of values, a name's form): a real text of it
 const EXAMPLES = {
   // (a micro:bit's buttons, #6646)
-  'Button ${t} (${pin})': 'Button A (P5)',
+  'Button ${name} (${pin})': 'Button A (P5)',
   // (Run to Cursor's line past the program, #6609)
   'ERROR: ${NAME()}: Run to Cursor: ${r.error}': 'ERROR: Simulate Node uno: Run to Cursor: uno/blink.asm: no instruction at line 40 or after it',
   // (a task's tree's Bench, #6537: its circuit's file)

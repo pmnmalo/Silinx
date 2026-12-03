@@ -3,9 +3,10 @@
 // display lit at its brightness (0 to 9), each pin of its edge connector its level (lit high, dark low, hollow floating).
 // Buttons A and B are held by a press (their pins P5 and P11 at 0, unless a link drives them), its touch logo too (LOGO).
 // Under it, its sensors (core/microbit-sense.js): its accelerometer's x, y and z (mg) and the gesture they make, a Shake
-// held while pressed, the light on its display, its temperature; each set through the System's worker as the
-// Explorer 16/32's potentiometer is.
+// held while pressed, the light on its display, its microphone's sound level, its temperature; each set through the
+// System's worker as the Explorer 16/32's potentiometer is. Its speaker's tone and its radio said (phase 3).
 import { boardFrame } from './emulator-pcb.js';
+import { t } from './i18n.js';
 import { ledLook } from './emulator-paint.js';
 import { MICROBIT_LEDS } from '/core/system-sim-nrf52.js';
 import { MICROBIT_SENSES } from '/core/microbit-sense.js';
@@ -30,23 +31,29 @@ function sensorControls(h, set) {
     inputs.set(name, el);
     return h('label', { class: 'sys-mb-row' }, h('span', {}, label), el);
   };
-  const t = MICROBIT_SENSES.TEMP;
-  const temp = h('input', { type: 'number', class: 'asm-input sys-mb-temp', 'data-sense': 'TEMP', min: String(t.min), max: String(t.max), step: '1', value: String(t.rest), title: 'Temperature, °C' });
+  const td = MICROBIT_SENSES.TEMP;
+  const temp = h('input', { type: 'number', class: 'asm-input sys-mb-temp', 'data-sense': 'TEMP', min: String(td.min), max: String(td.max), step: '1', value: String(td.rest), title: 'Temperature, °C' });
   temp.addEventListener('change', () => set('TEMP', Number(temp.value)));
   inputs.set('TEMP', temp);
   const shake = h('button', { class: 'sys-mb-shake', 'data-sense': 'SHAKE', title: 'Shake (held while pressed)' }, 'Shake');
   holdable(shake, () => set('SHAKE', 1), () => set('SHAKE', 0));
   const gesture = h('span', { class: 'sys-mb-gesture', 'data-no-i18n': true });
+  // (its speaker's tone and its radio, phase 3: said, not heard)
+  const speaker = h('span', { class: 'sys-mb-speaker' }), radio = h('span', { class: 'sys-mb-radio' });
   const el = h('div', { class: 'sys-mb-sensors' },
     slider('ACCEL_X', 'Accelerometer x, mg', 16), slider('ACCEL_Y', 'Accelerometer y, mg', 16), slider('ACCEL_Z', 'Accelerometer z, mg', 16),
     h('div', { class: 'sys-mb-row' }, h('span', {}, 'Gesture:'), gesture, shake),
-    slider('LIGHT', 'Light level', 1), h('label', { class: 'sys-mb-row' }, h('span', {}, 'Temperature, °C'), temp));
+    slider('LIGHT', 'Light level', 1), slider('SOUND', 'Sound level', 1), h('label', { class: 'sys-mb-row' }, h('span', {}, 'Temperature, °C'), temp),
+    h('div', { class: 'sys-mb-row' }, h('span', {}, 'Speaker:'), speaker), h('div', { class: 'sys-mb-row' }, h('span', {}, 'Radio:'), radio));
   return {
     el,
     paint(s) {
       for (const [k, x] of inputs) if (s?.senses && document.activeElement !== x) x.value = String(s.senses[k]);
       gesture.textContent = s?.gesture || '—';
       shake.classList.toggle('on', !!s?.senses?.SHAKE);
+      speaker.textContent = s?.speaker ? `♪ ${s.speaker} Hz` : t('no tone');
+      const r = s?.radio;
+      radio.textContent = r?.on ? t(`channel ${r.channel}, group ${r.group}: ${r.sent} sent, ${r.received} received`) : t('off');
     },
   };
 }
@@ -71,8 +78,8 @@ export function microbitLayout({ h, emu, title, set }) {
     put(led, x, y - 7);
   });
   const free = new Set((emu.inputs || []).filter(x => x.kind === 'pin').map(x => x.pin));
-  for (const [t, pin, x, y] of MICROBIT_BUTTONS) {
-    const btn = h('div', { class: 'sys-mb-btn', 'data-button': t, title: `Button ${t} (${pin})` });
+  for (const [name, pin, x, y] of MICROBIT_BUTTONS) {
+    const btn = h('div', { class: 'sys-mb-btn', 'data-button': name, title: `Button ${name} (${pin})` });
     if (free.has(pin)) holdable(btn, () => set(pin, 0), () => set(pin, null)); else btn.classList.add('sys-mb-btn-off');
     put(btn, x, y - 14);
   }
