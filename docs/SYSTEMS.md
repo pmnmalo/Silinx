@@ -469,8 +469,33 @@ MicroPython, **behavioural and said so**, as the ESP32 is: no Cortex-M4 instruct
   Shake held, the light and the temperature. The circuit editor's part `microbit-v2` plugs the board into an edge
   connector's breakout, its pins a row 0.1 inch apart under it. The MCP's `simulate` sets the sensors by its `controls`
   (`{ node, control: 'ACCEL_X', value: -1000 }`) and says the board's display, pins, sensors and gesture on its line.
-- **Not yet** (#6646's next phases): the compass, sound and the microphone, the radio, UART, I²C and SPI; its `.hex` for
-  its USB drive (Program Node now says, as for any MicroPython node, that Silinx does not program it yet).
+- **Its input and output** (#6646's phase 3, `core/microbit-python-io.js`):
+  - **`uart`**: USB, its console, by default (written to it, a line typed there read back); on pins with
+    `uart.init(9600, tx=pin1, rx=pin2)` (both or neither), its frames on them as the ESP32's UART's. Its System
+    interface `UART` is P1 (TX) and P2 (RX), P0 being music's. Its RX floats when no link drives it (`rxFloats`), because
+    nothing on the board drives P2.
+  - **`i2c`** (P19 SCL, P20 SDA by default; `scan`, `read`, `write`, `repeat`; a device that does not answer an
+    `OSError` ENODEV) and **`spi`** (after `spi.init`: P13 SCLK, P15 MOSI, P14 MISO; `write`, `read`, `write_readinto`)
+    run on the ESP32's buses (their waveforms on the pins; their System interfaces `I2C` and `SPI`, SS the program's pin).
+  - **`music`**: modmusic.c's notes, octaves, lengths, tempo (120 bpm, 4 ticks a beat) and 10 ms articulation, and its
+    21 built-in tunes. `play` and `pitch` (`wait=False` by a timer, `loop`), `stop`, `set_tempo`, `get_tempo`, `reset`.
+    The default pin, `pin0`, gets a PWM 12.5 % high at the note's frequency; the speaker gets the note too, as on the
+    board (`speaker.off()` silences it; `pin=None`: the speaker alone). Emulate and the MCP say the speaker's tone; no
+    sound is played.
+  - **The microphone**: its level is the board's sensor `SOUND` (0 to 255). Its events, LOUD past 150 and QUIET under
+    75 (Silinx's thresholds), are `current_event`, `is_event`, `was_event` and `get_events`; `set_threshold` sets them.
+    The CLAP event is named but never made.
+  - **`radio`** between the micro:bit nodes of a System (`core/microbit-radio.js`): its `config` (length, queue, channel,
+    power, address, group, data_rate; drv_radio.h's defaults, modradio.c's ranges and errors), `on`, `off`, `send`,
+    `send_bytes`, `receive`, `receive_bytes`, `receive_bytes_into`, `receive_full`. A packet reaches the micro:bits on
+    its channel, group, address and rate after its airtime, its sender's packets one after another. A receiver keeps
+    its queue's worth (3) and drops the rest. Its RSSI is the sender's power less 45 dBm, and no distance is modelled.
+  - **`audio`** and **`Sound`** are named, but `audio.play` is refused with its reason (no sound expressions yet).
+  - **The emulator** has, under the board, the sound level's slider and the speaker's tone, and the radio's channel,
+    group and packets sent and received. The MCP's `simulate` says them on the board's line (`controls`: `SOUND`).
+- **Not yet** (#6646's next phases): the compass, `audio`'s sounds, `print` on a UART moved to pins (it stays on the
+  console), its `.hex` for its USB drive (Program Node now says, as for any MicroPython node, that Silinx does not program
+  it yet).
 
 ### Network links and the MQTT broker
 

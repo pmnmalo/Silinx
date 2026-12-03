@@ -104,7 +104,11 @@ export const MCU_BOARDS = [
     spis: { SPI1: { sck: 'GPIO12', mosi: 'GPIO11', miso: 'GPIO13', ss: 'GPIO10' }, SPI2: { sck: 'GPIO36', mosi: 'GPIO35', miso: 'GPIO37', ss: 'GPIO39' } }, i2cs: { I2C0: { scl: 'GPIO9', sda: 'GPIO8' } } },
   // (a BBC micro:bit v2, #6646: its nRF52833 in MicroPython, behavioural as the ESP32's, its program a .py; its edge
   // connector's pins P0…P20, button A on P5 and B on P11, its display's columns on P3, P4, P6, P7 and P10)
-  { id: 'microbit-v2', name: 'BBC micro:bit v2', arch: 'nrf52', mcu: 'nRF52833', clockHz: 64e6, vio: 3.3, pins: microbitPins(), firmwares: ['py'], langs: ['micropython'], pinPrefix: 'P', port: 'microbit', uarts: {}, spis: {}, i2cs: {} },
+  // (its UART, SPI and I²C on the pins its program gives them, #6646's phase 3: these the System's interfaces' — its UART on
+  // P1 and P2, P0 its music's, its RX floating when no link drives it (`rxFloats`: nothing on the board drives P2, a ring a
+  // program reads); SPI on its default P13, P15, P14, SS the program's pin, P16; I²C on its default P19, P20)
+  { id: 'microbit-v2', name: 'BBC micro:bit v2', arch: 'nrf52', mcu: 'nRF52833', clockHz: 64e6, vio: 3.3, pins: microbitPins(), firmwares: ['py'], langs: ['micropython'], pinPrefix: 'P', port: 'microbit', uarts: { UART: { tx: 'P1', rx: 'P2' } }, rxFloats: true,
+    spis: { SPI: { sck: 'P13', mosi: 'P15', miso: 'P14', ss: 'P16' } }, i2cs: { I2C: { scl: 'P19', sda: 'P20' } } },
 ];
 /** A microcontroller's board by its id, or null. */
 export const mcuBoard = id => MCU_BOARDS.find(b => b.id === id) || null;

@@ -109,6 +109,7 @@ export const SYSTEM_PT = {
   'Accelerometer x, mg': 'Acelerómetro x, mg', 'Accelerometer y, mg': 'Acelerómetro y, mg', 'Accelerometer z, mg': 'Acelerómetro z, mg', 'Gesture:': 'Gesto:',
   'Shake': 'Abanar', 'Shake (held while pressed)': 'Abanar (enquanto premido)', 'Light level': 'Nível de luz', 'Temperature, °C': 'Temperatura, °C',
   'Touch logo (held while pressed)': 'Logótipo tátil (tocado enquanto premido)',
+  'Sound level': 'Nível de som', 'Speaker:': 'Altifalante:', 'Radio:': 'Rádio:', 'no tone': 'sem som',
   // an Explorer 16/32 (#5484)
   'Potentiometer R6 (AN5): 0 to 3.3 V': 'Potenciómetro R6 (AN5): 0 a 3,3 V', 'Temperature sensor TC1047A (AN4), °C': 'Sensor de temperatura TC1047A (AN4), °C',
   'LCD 16x2 (the PMP: PMD0-7 RE0-RE7, RS RB15, E RD4)': 'LCD 16x2 (o PMP: PMD0-7 RE0-RE7, RS RB15, E RD4)',
@@ -136,6 +137,8 @@ export const SYSTEM_PT = {
   "Its processing system's program, ps/main.c: its starter (the UART says hello, an LED blinks), written when the System is saved": 'O programa do seu sistema de processamento, ps/main.c: o inicial (a UART diz olá, um LED pisca), escrito quando o Sistema é guardado',
 };
 export const SYSTEM_PT_PATTERNS = [
+  // a micro:bit's radio (#6646)
+  [/^channel (\d+), group (\d+): (\d+) sent, (\d+) received$/, 'canal $1, grupo $2: $3 enviados, $4 recebidos'],
   [/^no node of (\S+) is chosen to run$/, 'nenhum nó de $1 está escolhido para correr'],   // (Simulation and Emulation Properties' refusal, #6257)
   // (a bench's communication cables, #6328: core/circuit-cables.js, web/js/circuit-cables-ui.js)
   [/^(\S+): its cable (\S+): (.+)$/, (m, n, c, why) => `${n}: o seu cabo ${c}: ${t(why)}`],

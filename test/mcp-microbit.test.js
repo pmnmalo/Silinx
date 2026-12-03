@@ -1,7 +1,7 @@
 // The MCP's BBC micro:bit v2 (#6646): list_devices' processor board, list_examples' Board Type, new_project with it (its
 // starter, a heart beating on its display), project_info, check_drawing and simulate (its display's LEDs, no warning nor
-// error), its buttons by simulate's controls, its sensors by them (phase 2: read by its program, its board's line), and its
-// program kept from this computer's JavaScript (#6323).
+// error), its buttons by simulate's controls, its sensors by them (phase 2: read by its program, its board's line), its
+// microphone, speaker and radio (phase 3), and its program kept from this computer's JavaScript (#6323).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -73,11 +73,22 @@ test('#6646 its sensors by simulate\'s controls (the accelerometer, a shake, the
   const s = await ok('simulate', { project: 'mb4', top: 'mb4.sys.json', time_ns: 100e6, controls: [{ node: 'microbit', control: 'ACCEL_X', value: -1000, at_ns: 20e6 }, { node: 'microbit', control: 'light', value: 99, at_ns: 0 }, { node: 'microbit', control: 'TEMP', value: 25, at_ns: 0 }] });
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
   assert.equal(display(s.data.boards.microbit.pins), '00100:01000:11111:01000:00100');
-  assert.deepEqual([s.data.boards.microbit.senses, s.data.boards.microbit.gesture], [{ ACCEL_X: -1000, ACCEL_Y: 0, ACCEL_Z: -1024, SHAKE: 0, LOGO: 0, LIGHT: 99, TEMP: 25 }, 'left']);
-  assert.ok(lines(s.text).includes("microbit's micro:bit: display 00900:09000:99999:09000:00900; pins high none; accelerometer -1000, 0, -1024 mg (left); light 99; 25 °C."), s.text);
+  assert.deepEqual([s.data.boards.microbit.senses, s.data.boards.microbit.gesture], [{ ACCEL_X: -1000, ACCEL_Y: 0, ACCEL_Z: -1024, SHAKE: 0, LOGO: 0, LIGHT: 99, TEMP: 25, SOUND: 0 }, 'left']);
+  assert.ok(lines(s.text).includes("microbit's micro:bit: display 00900:09000:99999:09000:00900; pins high none; accelerometer -1000, 0, -1024 mg (left); light 99; sound 0; 25 °C; speaker silent; radio off."), s.text);
   const t = await ok('simulate', { project: 'mb4', top: 'mb4.sys.json', time_ns: 50e6, controls: [{ node: 'microbit', control: 'LOGO', on: true, at_ns: 10e6 }] });
   assert.equal(display(t.data.boards.microbit.pins), '00000:00001:00010:10100:01000');
-  assert.ok(lines(t.text).some(l => l.endsWith('; logo touched.')), t.text);
+  assert.ok(lines(t.text).some(l => l.includes('; logo touched; ')), t.text);
   const bad = await call('simulate', { project: 'mb4', top: 'mb4.sys.json', time_ns: 10e6, controls: [{ node: 'microbit', control: 'ACCEL_Z', value: 5000 }] });
   assert.deepEqual([bad.isError, bad.text], [true, 'simulate: controls[0]: ACCEL_Z\'s value: from -2048 to 2048 mg']);
+});
+
+test('#6646 phase 3 by simulate: the microphone by its SOUND control, the speaker\'s tone and the radio on its board\'s line', async () => {
+  await ok('new_project', { name: 'mb5', board: 'microbit-v2' });
+  await ok('write_file', { project: 'mb5', path: 'microbit/main.py', text: 'from microbit import *\nimport music, radio\nradio.config(channel=12, group=3)\nradio.on()\nradio.send("hi")\nwhile True:\n    if microphone.was_event(SoundEvent.LOUD):\n        music.pitch(440)\n    sleep(5)\n' });
+  const s = await ok('simulate', { project: 'mb5', top: 'mb5.sys.json', time_ns: 60e6, controls: [{ node: 'microbit', control: 'SOUND', value: 200, at_ns: 20e6 }] });
+  assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
+  assert.deepEqual([s.data.boards.microbit.speaker, s.data.boards.microbit.radio], [440, { on: true, channel: 12, group: 3, sent: 1, received: 0 }]);
+  assert.ok(lines(s.text).includes("microbit's micro:bit: display 00000:00000:00000:00000:00000; pins high none; accelerometer 0, 0, -1024 mg (face up); light 0; sound 200; 20 °C; speaker 440 Hz; radio on, channel 12, group 3, 1 sent, 0 received."), s.text);
+  const bad = await call('simulate', { project: 'mb5', top: 'mb5.sys.json', time_ns: 10e6, controls: [{ node: 'microbit', control: 'SOUND', value: 300 }] });
+  assert.equal(bad.text, 'simulate: controls[0]: SOUND\'s value: from 0 to 255');
 });

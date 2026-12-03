@@ -8,8 +8,10 @@
 // P6, P7 and P10 (a pin of them the display's while it is on). The display's 25 LEDs are the node's (core/system-sim-
 // microbit.js): their brightness, 0 to 9, handed over as one string of 25 digits, row after row.
 //
-// Isomorphic ES module, no DOM; its one import the sensors' gestures (core/microbit-sense.js, no imports).
+// Isomorphic ES module, no DOM; its imports the sensors' gestures (core/microbit-sense.js) and its input and output's
+// Python (core/microbit-python-io.js), neither with imports.
 import { GESTURES } from './microbit-sense.js';
+import { microbitIo } from './microbit-python-io.js';
 
 /** The micro:bit's 5×5 font, ASCII 32 to 126 (the micro:bit DAL's, MicroBitFont.cpp's pendolino3, MIT): five rows a
  *  character, each row's bits 4 (the leftmost column) to 0 (the rightmost). */
@@ -464,5 +466,6 @@ for _n in _pins:
 _module("machine", freq=lambda *a: 64000000, unique_id=lambda: b"silinx", reset=lambda: None)
 `;
 
-/** The Python run after the ESP32's modules for a micro:bit node: its `microbit` and `machine` (Silinx's). */
-export const microbitModules = () => MODULES;
+/** The Python run after the ESP32's modules for a micro:bit node: its `microbit` and `machine` (Silinx's), then its input and
+ *  output's (core/microbit-python-io.js: uart, i2c, spi, music, the microphone, radio, #6646's phase 3). */
+export const microbitModules = () => MODULES + microbitIo();

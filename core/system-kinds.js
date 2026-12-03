@@ -29,6 +29,7 @@ import { rp2040Contract, replOf, loadRp2040 } from './system-sim-rp2040.js';
 import { Esp32Node, prepareEsp32 } from './system-sim-esp32.js';
 import { Rp2350Node } from './system-sim-rp2350.js';
 import { MicrobitNode } from './system-sim-nrf52.js';
+import { RadioAir } from './microbit-radio.js';
 import { ZynqPsNode, prepareZynqPs } from './system-sim-zynq.js';
 import { nodePs } from './zynq-ps-clocks.js';
 import { BrokerNode } from './system-mqtt.js';
@@ -116,7 +117,9 @@ export const NODE_KIND_LIST = [
     id: 'mcu:nrf52', kind: 'mcu', arch: 'nrf52', saves: MICROBIT_REFUSAL, repl: true,
     load: (nodes, { esp32 = null } = {}) => prepareEsp32(nodes.map(n => n.id), { backend: esp32 }),
     create(n, ctx) {
-      const node = new AdapterNode({ make: () => new MicrobitNode({ id: n.id, board: n.board, program: program(n, ctx), files: program(n, ctx)?.files }), refusal: MICROBIT_REFUSAL });
+      // (the run's micro:bits share one air, their radio's, #6646's phase 3)
+      const air = ctx.air ??= new RadioAir();
+      const node = new AdapterNode({ make: () => new MicrobitNode({ id: n.id, board: n.board, program: program(n, ctx), files: program(n, ctx)?.files, air }), refusal: MICROBIT_REFUSAL });
       return { node, terminal: terminalView(node) };
     },
   },
