@@ -19,6 +19,7 @@ import { bindable, bindMuls } from './c-bind.js';
 import { fsmd } from './c-fsmd.js';
 import { hdlName } from './c-graph.js';
 import { operandOf, splitMuls } from './c-mul-split.js';
+import { placeLate } from './c-schedule-late.js';
 import { BOOL } from './c-types.js';
 import { DEFAULT_CLOCK, UNCERTAINTY, nodeDelay } from './c-timing.js';
 
@@ -151,7 +152,8 @@ function stagesOf(g, st, budget, family, mults, held = false) {
     at.set(node.id, t + d);
     n = Math.max(n, s + 1);
   }
-  return n > 1 ? { n, stage, ...(held ? { held: true } : {}) } : null;
+  // (then each operation with slack as late as its readers allow, when fewer bits are then held in registers, #6996)
+  return n > 1 ? placeLate(g, rootsOf(g, st), { n, stage, ...(held ? { held: true } : {}) }, { budget, family, mults, held }) : null;
 }
 
 function split(g, sts, plans, stateT, done, mults = null) {

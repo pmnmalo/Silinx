@@ -307,16 +307,18 @@ against the heuristic's 42), left out of the sums below. Our own branch and boun
 tests use) decides 9 to 11 programs fewer at 50,000 branches, the largest states' bits and three pipelines of 53 to 6277
 operations.
 
-| clock | blocks | latency (heuristic / optimum) | registers' bits | blocks a cycle | II | depth at the same II |
-|---|---|---|---|---|---|---|
-| 10 ns | no limit | 73 / 73 | 8577 / 5232 (−39 %) | 66 / 59 | 121 / 121 | 336 / 336 |
-| 10 ns | 1 | 88 / 88 | 7496 / 3815 (−49 %) | 7 / 7 | 121 / 121 | 336 / 336 |
-| 10 ns | 2 | 116 / 110 | 9439 / 6186 (−34 %) | 17 / 16 | 121 / 121 | 336 / 336 |
-| 5 ns | no limit | 164 / 164 | 18892 / 11425 (−40 %) | 67 / 62 | 138 / 138 | 571 / 571 |
-| 5 ns | 1 | 256 / 249 | 20050 / 12746 (−36 %) | 9 / 9 | 138 / 138 | 571 / 571 |
-| 5 ns | 2 | 206 / 200 | 20050 / 12678 (−37 %) | 17 / 17 | 138 / 138 | 571 / 571 |
+| clock | blocks | latency (heuristic / optimum) | registers' bits | before #6996 | blocks a cycle | II | depth at the same II |
+|---|---|---|---|---|---|---|---|
+| 10 ns | no limit | 73 / 73 | 5864 / 5232 (+12 %) | 8577 / 5232 (+64 %) | 65 / 59 | 121 / 121 | 336 / 336 |
+| 10 ns | 1 | 70 / 70 | 2993 / 2821 (+6 %) | 3294 / 1945 (+69 %) | 6 / 6 | 121 / 121 | 336 / 336 |
+| 10 ns | 2 | 98 / 92 | 5552 / 5192 (+7 %) | 6537 / 5192 (+26 %) | 16 / 15 | 121 / 121 | 336 / 336 |
+| 5 ns | no limit | 164 / 164 | 11774 / 11425 (+3 %) | 18892 / 11425 (+65 %) | 67 / 62 | 138 / 138 | 571 / 571 |
+| 5 ns | 1 | 256 / 249 | 12998 / 12746 (+2 %) | 20050 / 12746 (+57 %) | 9 / 9 | 138 / 138 | 571 / 571 |
+| 5 ns | 2 | 206 / 200 | 12958 / 12678 (+2 %) | 20050 / 12678 (+58 %) | 17 / 17 | 138 / 138 | 571 / 571 |
 
-(Sums over the states of more than one cycle and the pipelines the solver decided; latency in cycles.)
+(Sums over the states of more than one cycle and the pipelines the solver decided; latency in cycles. Measured again
+after #6996 with `scripts/hls-ilp-compare.mjs`: the before column is that run on the code before it; at 10 ns with one
+block the 8-tap FIR's state, decided after it and not before, is in the sums after only.)
 
 What the numbers say:
 
@@ -330,15 +332,21 @@ What the numbers say:
    (and 42 where at most 36 do at 10 ns with one); a fixed-point state of 25 operations (`cpp_ap_fixed`) 6 where 5 do at
    5 ns with one. The heuristic gives the blocks to the multiplications in the graph's order, not to those on the longest
    path. A hand-made case of the same kind (`test/c-ilp.test.js`) takes 4 cycles for an optimum of 3.
-3. **The gap is in area: registers.** At the same latency, the heuristic holds 34 % to 49 % more bits in registers than
-   needed. It places every operation in its earliest cycle, so a value computed early waits in a register for a later
+3. **The gap is in area: registers.** At the same latency, the heuristic held 26 % to 69 % more bits in registers than
+   needed. It placed every operation in its earliest cycle, so a value computed early waited in a register for a later
    reader (or for the state's last cycle); an operation with slack placed later, next to its reader, needs none. The
-   largest gaps are where wide values are computed early: `double_mul_pow2` (386 bits held where 205 suffice at 10 ns),
+   largest gaps were where wide values are computed early: `double_mul_pow2` (386 bits held where 205 suffice at 10 ns),
    `loop_imperfect` (311 / 170), a manual burst kernel at 5 ns (238 / 72), the template-function states (36 / 2), and the
-   kernels with a shared block (the 8-tap FIR 4096 / 3200 at 5 ns, Horner's 3200 / 2416).
+   kernels with a shared block (the 8-tap FIR 4096 / 3200 at 5 ns, Horner's 3200 / 2416). Fixed (#6996,
+   `core/c-schedule-late.js`): after the as-soon-as-possible pass, each operation is moved, from the last one back, to
+   the latest cycle its readers and the cycle's path allow when no more bits are then held. The gap is now 2 % to 12 %
+   (`double_mul_pow2` 227 / 205, `loop_imperfect` 178 / 170, the burst kernel 76 / 72, the template-function states 32 /
+   2, Horner's 1142 / 1124 at 10 ns), the latency, II and depth unchanged but one state shorter: the 8-tap FIR with one
+   block at 10 ns, 34 cycles where 35 were, its path through the shared block's multiplexers within the clock once its
+   operations are placed late, its operands then not held.
 4. **And in multiplier blocks.** Without a limit, placing every multiplication as soon as possible puts more of them in
    one cycle than the latency needs: diffeq's iteration uses 8 blocks in one cycle where 4 give the same 5 cycles,
-   `loop_imperfect` 4 where 2 do, `arbitrary_precision_casting` 9 where 8 do (66 against 59 over the states at 10 ns).
+   `loop_imperfect` 4 where 2 do, `arbitrary_precision_casting` 9 where 8 do (65 against 59 over the states at 10 ns).
    As the blocks are bound across states (core/c-bind.js), the device's count follows the busiest cycle.
 5. **A report's reason.** The biquad's II of 2 was blamed on `x1` ("the next iteration reads 'x1' before this one has
    written it"), but freeing `x1`'s recurrence leaves the II at 2 while freeing `y1`'s brings it to 1: the binding

@@ -202,14 +202,16 @@ test('#6625 the observer changes nothing the HLS makes: the same HDL and warning
   }
 });
 
-test('#6625 no limit of blocks: the heuristic\'s cycles the model\'s earliest, operation by operation (each state read when observed: the graph changes after)', () => {
+test('#6625 no limit of blocks: the heuristic\'s latency the model\'s earliest, each operation between its earliest and its latest cycle at it (#6996: moved later for fewer bits held; each state read when observed: the graph changes after)', () => {
   const popcount = fs.readFileSync(new URL('../test-designs/popcount/src/popcount.c', import.meta.url), 'utf8');
   let states = 0;
   for (const [src, o] of [[popcount, { file: 'popcount.c' }], [kernel('horner.c'), { file: 'horner.c', top: 'horner' }], [kernel('diffeq.c'), { file: 'diffeq.c', top: 'diffeq' }]]) {
     for (const clock of [10, 5]) {
       for (const s of observed(src, { ...o, clock }).schedules.filter((x) => x.kind === 'chain')) {
-        const { asap } = chainBounds(s.instance);
-        for (const [id, c] of asap) assert.equal(s.instance.stage.get(id), c, `${o.file} at ${clock} ns, state ${s.state}, node ${id}`);
+        const { asap } = chainBounds(s.instance), latency = Math.max(1, ...[...asap.values()].map((c) => c + 1));
+        const { alap } = chainBounds(s.instance, latency);
+        assert.equal(chainCost(s.instance, s.instance.stage).latency, latency, `${o.file} at ${clock} ns, state ${s.state}`);
+        for (const [id, c] of asap) assert.ok(s.instance.stage.get(id) >= c && s.instance.stage.get(id) <= alap.get(id), `${o.file} at ${clock} ns, state ${s.state}, node ${id}`);
         states += Math.max(...s.instance.stage.values()) > 0 ? 1 : 0;
       }
     }
@@ -244,14 +246,15 @@ test('#6625 the classic kernels: the heuristic\'s schedules solutions of the mod
 });
 
 // (the heuristic's / the optimum's at 10 ns, ? where ours stopped at its limit: L latency, B registers' bits, M
-// multiplications a cycle; II and D a pipeline's)
+// multiplications a cycle; II and D a pipeline's. #6996: fir8 with one block 34 cycles (35 before), its path through the
+// shared block's multiplexers within the clock once its operations are placed late, its operands then not held)
 const EXPECTED = {
   'biquad.c -': 'II2/2 D4/4', 'biquad.c 1': 'II2/2 D4/4',
   'diffeq.c -': 'L5/5 B? M8/4', 'diffeq.c 1': 'L18/18 B? M1/1',
   'diffeq_pipe.c -': 'II3/3 D4/4', 'diffeq_pipe.c 1': 'II3/3 D4/4',
   'fir16_pipe.c -': 'II1/1 D3/3', 'fir16_pipe.c 1': 'II1/1 D3/3',
-  'fir8.c -': 'L3/3 B? M32/32', 'fir8.c 1': 'L35/35 B? M1/1',
-  'horner.c -': 'L14/14 B1148/1124 M4/4', 'horner.c 1': 'L? B? M?',
+  'fir8.c -': 'L3/3 B? M32/32', 'fir8.c 1': 'L34/34 B? M1/1',
+  'horner.c -': 'L14/14 B1142/1124 M4/4', 'horner.c 1': 'L? B? M?',
 };
 
 test('#6625 HiGHS (the npm package highs, WebAssembly) and ours the same optima: the random graphs\' and the hand-made pipelines\'', async () => {
