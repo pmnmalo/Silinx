@@ -43,6 +43,8 @@ class Esp32Program {
     this.busEnd = 0;            // (the last bus step's end)
     // (its debugger, #6619: its breakpoints' lines, its step, whether it is stopped, its depth there)
     this.dbg = { breaks: new Set(), mode: null, halted: false, depth: 0 };
+    this.prefix = 'GPIO';       // (its pins' names: an ESP32's GPIO0…, a micro:bit's P0…, #6646)
+    this.falls = new Map();     // (a pin's falling edges counted: a micro:bit's button presses, #6646)
   }
 
   // (what it prints, its bytes of one time together)
@@ -52,7 +54,11 @@ class Esp32Program {
   take() {
     while (this.pending.length && this.pending[0].t <= this.vt) {
       const e = this.pending.shift();
-      if (e.pin != null) this.pins.set(e.pin, e.value);
+      if (e.pin != null) {
+        const n = Number(String(e.pin).slice(this.prefix.length));
+        if (e.value === 0 && this.levelOf(e.pin, n) === 1) this.falls.set(n, (this.falls.get(n) ?? 0) + 1);
+        this.pins.set(e.pin, e.value);
+      }
       else if (e.uart != null) (this.rx.get(e.uart) ?? this.rx.set(e.uart, []).get(e.uart)).push(e.byte);
       else if (e.repl != null) this.repl.push(e.eol ? `${e.repl}\n` : e.repl);
       else if (e.bus != null) this.buses.set(e.bus, e.value);
@@ -95,7 +101,8 @@ class Esp32Program {
 
   // (time passed: whether the program has to wait for the scheduler)
   advance(dt) { this.vt += dt; this.take(); return this.vt >= this.target; }
-  level(n) { this.take(); const v = this.pins.get(`${this.prefix}${n}`); return v == null ? (this.pulls.get(n) ?? 0) : v; }
+  level(n) { this.take(); return this.levelOf(`${this.prefix}${n}`, n); }
+  levelOf(name, n) { const v = this.pins.get(name); return v == null ? (this.pulls.get(n) ?? 0) : v; }
 
   /** The module _silinx (`pause`: the Worker's wait, blocking); what it returns a number, a boolean, a string or null,
    *  never an object (core/micropython-guard.js keeps the program from any other, #6323). */
@@ -118,6 +125,9 @@ class Esp32Program {
       hold: () => { p.target = p.vt; },
       pwm: (n, freq, duty) => p.out.push({ kind: 'pwm', t: p.vt, pin: `${p.prefix}${n}`, freq, duty }),
       adc: n => p.level(n),
+      // (a micro:bit's display, #6646: its 25 LEDs' brightness, 0 to 9, row after row; a pin's falling edges so far)
+      display: levels => p.out.push({ kind: 'display', t: p.vt, levels: String(levels) }),
+      falls: n => { p.take(); return p.falls.get(n) ?? 0; },
       spi_init: (key, sck, mosi, miso, baud, polarity, phase, bits, lsb) => { p.spis.set(key, { baud, bits }); p.out.push({ kind: 'spi-init', t: p.vt, key, sck, mosi, miso, baud, polarity, phase, bits, lsb }); },
       spi_xfer: (key, bytes) => { const w = [...bytes]; p.busEnd = p.vt + spiTime(p.spis.get(key), w.length); p.out.push({ kind: 'spi', t: p.vt, key, bytes: w }); },
       i2c_init: (key, scl, sda, freq) => { p.i2cs.set(key, { freq, held: false }); p.out.push({ kind: 'i2c-init', t: p.vt, key, scl, sda, freq }); },

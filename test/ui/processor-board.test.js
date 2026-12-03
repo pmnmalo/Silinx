@@ -21,7 +21,7 @@ const warnings = async page => (await page.consoleText()).split('\n').filter(l =
 const shownLabels = page => page.eval(() => [...document.querySelectorAll('.dlg-overlay .form-grid')].slice(1).flatMap(g => [...g.querySelectorAll(':scope > label')]).filter(l => l.style.display !== 'none').map(l => l.textContent));
 // the Board card's Board Type: shown (hidden in its place for another card), its options (its value, its text)
 const typeRow = page => page.eval(() => { const r = document.querySelector('.dlg-overlay .board-type-row'); return { shown: r.style.display !== 'none' && getComputedStyle(r).visibility !== 'hidden', label: r.firstChild.textContent, types: [...r.querySelectorAll('option')].map(o => [o.value, o.textContent]) }; });
-const TYPES = [['fpga', 'FPGA'], ['avr', 'Arduino'], ['pic24', 'PIC24'], ['rp2040', 'Raspberry Pi Pico'], ['esp32', 'ESP32']];
+const TYPES = [['fpga', 'FPGA'], ['avr', 'Arduino'], ['pic24', 'PIC24'], ['rp2040', 'Raspberry Pi Pico'], ['esp32', 'ESP32'], ['nrf52', 'micro:bit']];
 // the board list's options offered on the Create New Project page (its settings too, #6143)
 const offered = async page => {
   await page.waitFor(() => [...document.querySelectorAll('.dlg-overlay .form-grid > label')].some(l => ['Evaluation Development Board:', 'Placa de Desenvolvimento:'].includes(l.textContent)), [], { what: 'the board\'s field' });

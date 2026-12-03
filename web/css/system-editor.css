@@ -32,6 +32,11 @@
 .sys-emu .sys-pin.sys-pin-in { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .sys-emu .sys-pin.sys-pin-btn { border-radius: 2px; }
 .sys-emu .sys-pin.sys-pin-btn.pressed { transform: scale(0.85); }
+/* a micro:bit's display's LEDs and its buttons A and B (#6646) */
+.sys-emu .sys-mb-led { width: 10px; height: 16px; border-radius: 2px; border-color: #4a1d1d; }
+.sys-emu .sys-mb-btn { width: 34px; height: 34px; border-radius: 50%; background: #0d0d0d; border: 2px solid #3a3a3a; box-sizing: border-box; cursor: pointer; touch-action: none; }
+.sys-emu .sys-mb-btn.pressed { transform: scale(0.88); background: #000; }
+.sys-emu .sys-mb-btn.sys-mb-btn-off { cursor: default; opacity: 0.6; }
 .sys-emu .asm-side { width: 300px; }
 /* an Explorer 16/32 (#5484): its board's colours (its own, the same in every theme, #5575: web/js/emulator-explorer.js reads
    them; the circuits' drawing of it too, web/js/circuit-draw-board.js, #6568), its LCD's rows, its buttons, its

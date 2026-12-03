@@ -11,6 +11,7 @@
 // (core/esp32-chips.js), neither with imports.
 import { nodeFilesSetup } from './micropython-files.js';
 import { esp32Chip, chipPython } from './esp32-chips.js';
+import { microbitModules } from './microbit-python.js';
 
 /** The time a line of Python takes on the node (ps): 1 µs, a behavioural ESP32's (said in its fidelity notes). */
 export const LINE_PS = 1e6;
@@ -536,10 +537,11 @@ _m.ADC = _Rp2ADC
 _m.I2C = _Rp2I2C
 `;
 // each MicroPython port's machine beyond the ESP32's (MODULES)
-const PORTS = { esp32: '', rp2: RP2 };
+const PORTS = { esp32: '', rp2: RP2, microbit: microbitModules() };
 
 /** The Python run before the program: its chip's description (`chip`, core/esp32-chips.js: an ESP32's when none, #6645),
- *  the modules (`port` their MicroPython port's: esp32, a Pico 2's rp2, #6644), the node's other files written on its file
+ *  the modules (`port` their MicroPython port's: esp32, a Pico 2's rp2, #6644, a micro:bit's microbit, #6646:
+ *  core/microbit-python.js), the node's other files written on its file
  *  system (`files`, untimed, #6098: core/micropython-files.js), and the program itself run traced (`exec`'s frame: a line, a
  *  time; a `while` loop's check a line too: timeWhileLoops); `backend` how it waits ('worker', 'jspi'). */
 export const esp32Prelude = (program, backend = 'worker', files = [], chip = null, port = 'esp32') => `${chipPython(chip ?? esp32Chip())}${MODULES}${PORTS[port] ?? ''}${WAITS[backend]}${nodeFilesSetup(files ?? [])}sys.settrace(_trace)

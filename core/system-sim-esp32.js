@@ -27,7 +27,7 @@ import { esp32Chip } from './esp32-chips.js';
 
 /** The boards whose MicroPython runs behaviourally on this node (core/system-doc.js MCU_BOARDS' arch): an ESP32's, a
  *  Raspberry Pi Pico 2's RP2350 (#6644: no RP2350 emulator; its `machine` the RP2 port's, its pins GP<n>). */
-export const MICROPYTHON_ARCHS = ['esp32', 'rp2350'];
+export const MICROPYTHON_ARCHS = ['esp32', 'rp2350', 'nrf52'];
 const workers = new Map();   // (a node's engine made before its run: { sab, terminate } or { jspi })
 const isNode = typeof process !== 'undefined' && !!process.versions?.node && typeof window === 'undefined' && !globalThis.WorkerGlobalScope;
 
@@ -101,6 +101,11 @@ const ESP32_FIDELITY = [
 ];
 
 export class Esp32Node {
+  // (its board's engine, and its MicroPython's modules and pins' names: a micro:bit's its own, core/system-sim-nrf52.js)
+  static arch = 'esp32';
+  static port = 'esp32';
+  static prefix = 'GPIO';
+
   /** id: the node's (its Worker, made by prepareEsp32); board: the ESP32 DevKitC; program: { name, data } (a .py);
    *  files: its folder's other files ([{ name (in the folder), data }]), on its file system before the program (#6098). */
   constructor({ id, board = 'esp32-devkitc', program, files = [] }) {

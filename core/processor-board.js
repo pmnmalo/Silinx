@@ -1,11 +1,11 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A Board project for a processor board alone (roadmap #5753, its phase 3 #5756): an Arduino (Uno, Nano), the Explorer
-// 16/32 (PIC24), a Raspberry Pi Pico (W) or an ESP32, its firmware built, emulated and programmed as a System's node is
+// 16/32 (PIC24), a Raspberry Pi Pico (W), an ESP32 or a BBC micro:bit (#6646), its firmware built, emulated and programmed as a System's node is
 // (core/system-*.js), with nothing else in the project. Kept as a System of that one microcontroller node (its System
 // document, `<project>.sys.json`, the machinery's: Implement's Build and Program, Emulate Node, the MCP's simulate) with
 // its board named in silinx.json's `board`, which no other System project has (theirs is null): that makes it a Board
 // project (core/project-mode.js modeOf), its Design pane's top row the board (web/js/design-system.js), no System row.
-// It starts with a firmware that blinks the board's LED (the PIC24 none: no compiler for it here; its .hex is MPLAB X's).
+// It starts with a firmware that blinks the board's LED (the micro:bit's beats a heart on its display; the PIC24 none: no compiler for it here; its .hex is MPLAB X's).
 // Isomorphic module (browser + Node).
 import { MCU_BOARDS, mcuBoard, mcuType, newSystem, writeSystem } from './system-doc.js';
 import { addNode } from './system-edit.js';
@@ -17,7 +17,7 @@ export const PROCESSOR_BOARDS = MCU_BOARDS;
 /** The types of board a Board project chooses first (New Project's Board Type): the FPGA boards, then each processor's
  *  (its `type`, else its `arch`, core/system-doc.js MCU_BOARDS' mcuType: the Pico 2's the Pico's, #6644), its label the
  *  family a student knows it by. */
-export const BOARD_TYPES = [{ id: 'fpga', label: 'FPGA' }, { id: 'avr', label: 'Arduino' }, { id: 'pic24', label: 'PIC24' }, { id: 'rp2040', label: 'Raspberry Pi Pico' }, { id: 'esp32', label: 'ESP32' }];
+export const BOARD_TYPES = [{ id: 'fpga', label: 'FPGA' }, { id: 'avr', label: 'Arduino' }, { id: 'pic24', label: 'PIC24' }, { id: 'rp2040', label: 'Raspberry Pi Pico' }, { id: 'esp32', label: 'ESP32' }, { id: 'nrf52', label: 'micro:bit' }];
 /** The type of the board `id` (BOARD_TYPES' id): a processor board's, else FPGA. */
 export const boardType = id => mcuType(mcuBoard(id)) ?? 'fpga';
 /** The processor boards of the type `type`. */
@@ -35,7 +35,7 @@ export const processorNodeOf = sys => sys?.nodes?.find(n => isProcessorBoard(n.b
 export const processorBoardOf = pj => (isSystemProject(pj) && mcuBoard(pj?.board) ? pj.board : null);
 
 // its node's id: the board's short name
-const NODE_ID = { 'arduino-uno': 'uno', 'arduino-nano': 'nano', 'explorer-1632': 'pic', pico: 'pico', 'pico-w': 'picow', pico2: 'pico2', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32c3', 'esp32-s3-devkitc': 'esp32s3' };
+const NODE_ID = { 'arduino-uno': 'uno', 'arduino-nano': 'nano', 'explorer-1632': 'pic', pico: 'pico', 'pico-w': 'picow', pico2: 'pico2', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32c3', 'esp32-s3-devkitc': 'esp32s3', 'microbit-v2': 'microbit' };
 /** The node's id of the processor board `id`. */
 export const processorNodeId = id => NODE_ID[id] ?? 'mcu';
 
@@ -73,6 +73,18 @@ while True:
     led.toggle()
     time.sleep(0.5)
 `;
+// (a micro:bit's, #6646: its display's heart beating, as the micro:bit's own first program)
+const MICROBIT = `# main.py: the starter program of a BBC micro:bit v2's project (MicroPython): a heart that beats on its display.
+from microbit import *
+
+while True:
+    display.show(Image.HEART)
+    sleep(500)
+    display.show(Image.HEART_SMALL)
+    sleep(500)
+`;
+// (the boards' starters that are no blinking LED's, by their architecture: their main.py and what it does)
+const OWN_STARTERS = { nrf52: { text: MICROBIT, does: 'beats a heart on its display' } };
 const CIRCUITPYTHON = `# code.py: the starter program of a Raspberry Pi Pico's project (CircuitPython): its LED on and off every half second.
 import board
 import digitalio
@@ -95,6 +107,7 @@ export function starterFiles(board, id, runtime = null) {
   if (b.port === 'rp2') return { firmware: `${id}/main.py`, files: [{ path: `${id}/main.py`, text: MICROPYTHON(b.name, '"LED"') }] };
   // (an ESP32's Pin has no toggle(), MicroPython's RP2040's only: its level kept by the program, #5875)
   if (b.arch === 'esp32') return { firmware: `${id}/main.py`, files: [{ path: `${id}/main.py`, text: MICROPYTHON(b.name, 2).replace('its LED on', 'an LED on GPIO2 on').replace('led = Pin(2, Pin.OUT)\n', 'led = Pin(2, Pin.OUT)\non = False\n').replace('    led.toggle()\n', '    on = not on\n    led.value(on)\n') }] };
+  if (OWN_STARTERS[b.arch]) return { firmware: `${id}/main.py`, files: [{ path: `${id}/main.py`, text: OWN_STARTERS[b.arch].text }] };
   return { firmware: null, files: [] };
 }
 
@@ -117,7 +130,7 @@ export function processorProject(pj, board, { runtime = null } = {}) {
 }
 
 /** What a new processor board's project is, said (New Project's console line, the MCP's new_project's text). */
-export const processorProjectText = (name, board, firmware) => `Board project '${name}' made for the ${mcuBoard(board).name}: ${firmware ? `its firmware ${firmware}, which blinks its LED` : `no firmware yet: its row's Add Source makes its program in ${processorNodeId(board)}/ (its main.c, XC16's starter), and Implement's Build its .hex (the MCP's new_source and run_process firmware)`}.`;
+export const processorProjectText = (name, board, firmware) => `Board project '${name}' made for the ${mcuBoard(board).name}: ${firmware ? `its firmware ${firmware}, which ${OWN_STARTERS[mcuBoard(board).arch]?.does ?? 'blinks its LED'}` : `no firmware yet: its row's Add Source makes its program in ${processorNodeId(board)}/ (its main.c, XC16's starter), and Implement's Build its .hex (the MCP's new_source and run_process firmware)`}.`;
 
 
 /** What a new project from a processor board's example is, said (New Project's console line, the MCP's

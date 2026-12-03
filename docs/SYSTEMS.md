@@ -426,6 +426,39 @@ port, each line 1 µs, a sleep its time, the same two back ends) with the RP2 po
 - **Its drawing** (`web/js/emulator-pico.js`): the Pico's board, its RP2350, its 4 MiB flash (W25Q32), its buck-boost
   regulator (RT6154) and its inductor, its silkscreen "Raspberry Pi Pico 2"; the System Emulator lights its LED by GP25.
 
+### The micro:bit
+
+A BBC micro:bit v2 (`board: 'microbit-v2'`, #6646, `core/system-sim-nrf52.js`) is a microcontroller node in
+MicroPython, **behavioural and said so**, as the ESP32 is: no Cortex-M4 instruction is emulated. Its node kind is
+`mcu:nrf52` (its nRF52833).
+
+- **Its engine** is the ESP32's (above): MicroPython's WebAssembly port, guarded (#6323), on the Worker + Atomics or the
+  JSPI back end, each line 1 µs, a sleep its time, its debugger the same. Only its modules differ: the micro:bit port's
+  `microbit` of Silinx's own (`core/microbit-python.js`) after the ESP32's `time`, so `from microbit import *` runs as on
+  the board. Its board names its pins' prefix (`pinPrefix: 'P'`) and its port (`port: 'microbit'`), as the Pico 2's does. The
+  console says `BBC micro:bit v2 <id>: MicroPython …`.
+- **Its pins** are its edge connector's, `P0`…`P16`, `P19`, `P20` (17 and 18 are its 3V), at 3.3 V: `pin0`…`pin20`'s
+  `write_digital`, `read_digital` (pulled down, but P0, P1, P2 and the buttons' pins), `read_analog` (P0…P4 and P10: 0 or
+  1023), `write_analog` (its pin's PWM, `set_analog_period`), `set_pull`, `get_mode`, `is_touched` (P0, P1, P2: the pin
+  to GND).
+- **Its buttons** A and B are P5 and P11, as on the board (pulled up by it, 0 while pressed): `is_pressed`,
+  `was_pressed` and `get_presses` (each press counted between two reads, its falling edges).
+- **Its display**'s 25 LEDs are the node's outputs `LED00`…`LED44` (`LED<x><y>`, display.set_pixel's x and y), 1 while
+  lit, their brightness (0 to 9) kept by the node; `display.show` (an image, a character, a number, a list or a text, each
+  frame `delay` ms, `wait=False` by a timer while the program goes on, `loop`, `clear`), `scroll` (the micro:bit's own
+  5×5 font, its columns one a frame), `set_pixel`, `get_pixel`, `clear`, `on`, `off`, `is_on`. Its columns share P3, P4,
+  P6, P7 and P10: such a pin used while the display is on is a ValueError (`display.off()` frees them). **Image**: its 64
+  built-in images (HEART, HAPPY, ARROW_N…, ALL_CLOCKS, ALL_ARROWS, read only), a string (`"09090:…"`), a size or a
+  buffer; `set_pixel`, `get_pixel`, `shift_*`, `crop`, `invert`, `copy`, `fill`, `blit`, `+` and `*`. Also `sleep`,
+  `running_time`, `temperature` (20 °C), `scale`, `panic`, `reset`.
+- **Its Board project** (New Project's Board Type micro:bit; the MCP's `new_project` `board: microbit-v2`) starts with a
+  `main.py` whose heart beats on its display. Emulate draws the board (`web/js/emulator-microbit.js`): its touch logo, its
+  display lit by the run, buttons A and B (held: their pin at 0), its edge connector's rings and strips, each pin's level;
+  the circuit editor's part `microbit-v2` has its edge's pins as a breakout's, 0.1 inch apart.
+- **Not yet** (#6646's next phases): the board drawn as the real one, the accelerometer, the compass, the touch logo, the
+  light level, sound and the microphone, the radio, UART, I²C and SPI; its `.hex` for its USB drive (Program Node now says,
+  as for any MicroPython node, that Silinx does not program it yet).
+
 ### Network links and the MQTT broker
 
 A System's nodes talk over a network (#5500, `core/system-mqtt.js`, `core/micropython-net.js`):
