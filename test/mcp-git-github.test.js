@@ -46,7 +46,7 @@ after(() => {
 
 test('git_clone, git_status, git_commit (pushed at once), git_push, git_pull and its conflict, git_log, through GitHub\'s API', async () => {
   const c = await ok('git', { action: 'clone', url: 'https://github.com/pmalo/lab1' });
-  assert.equal(c.text, 'Project \'lab1\' opened from the GitHub repository pmalo/lab1. It is untrusted, as every project from outside: Xilinx ISE and programming a board or a PROM wait until the user trusts it in the interface (Trust Project); the Silinx toolchain runs.');
+  assert.equal(c.text, 'Project \'lab1\' opened from the GitHub repository pmalo/lab1. It is untrusted, as every project from outside: AMD Vivado, Intel Quartus Prime and programming a board or a PROM wait until the user trusts it in the interface (Trust Project); the Silinx toolchain runs.');
   const pj = JSON.parse(fs.readFileSync(path.join(ws, 'lab1', 'silinx.json'), 'utf8'));
   assert.deepEqual([pj.trusted, pj.madeBy], [false, 'mcp']);
   assert.ok(!fs.existsSync(path.join(ws, 'lab1', '.git')));

@@ -93,7 +93,7 @@ uiTest('#5739 the owner\'s Undo of a command in a project an editor edits live: 
     await ep.waitFor((t) => window.Silinx.active.editor.getValue() === t, [last], { what: 'the shared text at Rui\'s' });
     // no warnings but those: the project untrusted by Rui's first change, the refusal (said twice, in English and
     // in Portuguese: the distinct lines compared)
-    const untrusted = 'WARNING: Project "Undo" was changed by an editor of its shared link: it is edited, checked, simulated and implemented with the Silinx toolchain; Xilinx ISE and programming a board or a PROM run only once you trust it. Trust Project';
+    const untrusted = 'WARNING: Project "Undo" was changed by an editor of its shared link: it is edited, checked, simulated and implemented with the Silinx toolchain; AMD Vivado, Intel Quartus Prime and programming a board or a PROM run only once you trust it. Trust Project';
     assert.deepEqual([...new Set(await warnings(page))], [untrusted, refused]);
     assert.deepEqual(await warnings(ep), []);
   } finally { await ep.close(); await page.eval(async () => (await import('/js/collab-share.js')).stopSharing()); }

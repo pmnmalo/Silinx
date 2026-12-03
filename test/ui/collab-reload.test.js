@@ -34,7 +34,7 @@ const disk = async (project, path, text) => { for (let t = Date.now(); Date.now(
 const AWAY = (p) => `WARNING: Ana's connection to the shared project "${p}" was lost: reconnecting, waiting for them to come back (at most 2 minutes); what you see is as it was then.`;
 const BACK = (p) => `Ana is back: "${p}" as it is now.`;
 const RESUMED = (p) => `Sharing project "${p}" again after the page was reloaded: the same links; its followers reconnect by themselves.`;
-const UNTRUSTED = (p) => `WARNING: Project "${p}" was changed by an editor of its shared link: it is edited, checked, simulated and implemented with the Silinx toolchain; Xilinx ISE and programming a board or a PROM run only once you trust it. Trust Project`;
+const UNTRUSTED = (p) => `WARNING: Project "${p}" was changed by an editor of its shared link: it is edited, checked, simulated and implemented with the Silinx toolchain; AMD Vivado, Intel Quartus Prime and programming a board or a PROM run only once you trust it. Trust Project`;
 
 // the link opened in a page of its own, the follower's name given
 async function open(link, name, { pt = false } = {}) {

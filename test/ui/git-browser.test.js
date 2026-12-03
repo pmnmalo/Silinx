@@ -81,7 +81,7 @@ uiTest('#3196 the browser edition: Open from GitHub Repository…, Sign in with 
   await openRepo(page, 'https://github.com/pmalo/lab1');
   await page.waitFor(() => window.Silinx.project?.name === 'lab1' && document.querySelector('#hier .row'), [], { what: 'lab1 open' });
   await page.waitConsole(/Project 'lab1' opened from the GitHub repository pmalo\/lab1\./);
-  await page.waitConsole(/Project "lab1" .*Xilinx ISE and programming a board or a PROM run only once you trust it/);
+  await page.waitConsole(/Project "lab1" .*AMD Vivado, Intel Quartus Prime and programming a board or a PROM run only once you trust it/);
   assert.deepEqual(await marks(page), []);
   // the menu: Commit and Push… (no Push), Sign in with GitHub…
   await assert.rejects(page.menu('File', 'Push to GitHub'), /no item 'Push to GitHub' in menu 'File'/);

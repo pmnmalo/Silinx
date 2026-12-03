@@ -103,7 +103,7 @@ uiTest('#4418 an editor adds, renames, removes and deletes sources: the owner\'s
     assert.ok(changed.includes('Changed by an editor: src/blink.vhd (deleted).'), changed.join('\n'));
     assert.ok(changed.every((l) => /^Changed by an editor: ((silinx\.json|src\/(blink|pass1|pass2)\.vhd( \((created|deleted)\))?)(, |\.$))+$/.test(l)), changed.join('\n'));
     assert.deepEqual(await warnings(ep), []);
-    assert.deepEqual(await warnings(page), ['WARNING: Project "Srcs" was changed by an editor of its shared link: it is edited, checked, simulated and implemented with the Silinx toolchain; Xilinx ISE and programming a board or a PROM run only once you trust it. Trust Project']);
+    assert.deepEqual(await warnings(page), ['WARNING: Project "Srcs" was changed by an editor of its shared link: it is edited, checked, simulated and implemented with the Silinx toolchain; AMD Vivado, Intel Quartus Prime and programming a board or a PROM run only once you trust it. Trust Project']);
     assert.deepEqual(ep.errors, []);
   } finally { await ep.close(); await page.eval(async () => (await import('/js/collab-share.js')).stopSharing()); }
 });

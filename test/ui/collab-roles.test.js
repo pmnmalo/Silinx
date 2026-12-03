@@ -127,5 +127,5 @@ uiTest('#3997 the Sharing menu: a viewer made an editor, then a viewer again (th
   } finally { await rp.close(); }
   await page.eval(async () => (await import('/js/collab-share.js')).stopSharing());
   // (the project untrusted by the editor's first change, #3355: the owner's one warning)
-  assert.deepEqual(await warnings(page), ['WARNING: Project "Roles" was changed by an editor of its shared link: it is edited, checked, simulated and implemented with the Silinx toolchain; Xilinx ISE and programming a board or a PROM run only once you trust it. Trust Project']);
+  assert.deepEqual(await warnings(page), ['WARNING: Project "Roles" was changed by an editor of its shared link: it is edited, checked, simulated and implemented with the Silinx toolchain; AMD Vivado, Intel Quartus Prime and programming a board or a PROM run only once you trust it. Trust Project']);
 }, { timeout: 120000 });

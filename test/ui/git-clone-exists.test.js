@@ -63,7 +63,7 @@ const writeFile = (page, rel, text) => page.eval(async (p, t) => { const { api }
 const ws = (...p) => path.join(env.server.workspace, ...p);
 const trash = () => (fs.existsSync(ws('.trash')) ? fs.readdirSync(ws('.trash')).map((n) => n.replace(/-\d+$/, '')).sort() : []);
 const OPENED = (name) => `Project "${name}" opened (xc3s250e-4-cp132).`;
-const UNTRUSTED = /Project "[^"]+" .*Xilinx ISE and programming a board or a PROM run only once you trust it[^\n]*\n?/g;
+const UNTRUSTED = /Project "[^"]+" .*AMD Vivado, Intel Quartus Prime and programming a board or a PROM run only once you trust it[^\n]*\n?/g;
 
 // File ▸ Open from GitHub Repository…, the address (and a name) given, Open; -> the console's length before
 async function openRepo(page, url, name = null, { title = 'Open from GitHub Repository', open = 'Open' } = {}) {

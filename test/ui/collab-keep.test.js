@@ -21,7 +21,7 @@ const TOP = 'library ieee;\nuse ieee.std_logic_1164.all;\n\nentity top is\n  por
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const warnings = async (page) => (await page.consoleText()).split('\n').map((l) => l.trim()).filter((l) => /^(WARNING|AVISO|ERROR|ERRO)/.test(l));
 const until = async (fn, what, ms = 10000) => { for (const t = Date.now(); ;) { const v = await fn(); if (v) return v; if (Date.now() - t > ms) throw new Error(`timed out: ${what}`); await sleep(100); } };
-const untrustedByEditor = (name) => `WARNING: Project "${name}" was changed by an editor of its shared link: it is edited, checked, simulated and implemented with the Silinx toolchain; Xilinx ISE and programming a board or a PROM run only once you trust it. Trust Project`;
+const untrustedByEditor = (name) => `WARNING: Project "${name}" was changed by an editor of its shared link: it is edited, checked, simulated and implemented with the Silinx toolchain; AMD Vivado, Intel Quartus Prime and programming a board or a PROM run only once you trust it. Trust Project`;
 
 // an editor opens the owner's editors' link (pt: in Portuguese), the owner's top.vhd in front, editable
 async function editor(page, name, { pt = false } = {}) {

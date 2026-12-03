@@ -231,7 +231,7 @@ export async function broughtUntrusted(repo, had) {
     try { await P.keepTrustInRepo(p.name, 'workspace', { fromOutside: true }); }
     catch (e) { failed.push(`'${p.name}' (${e.code || e.message})`); }
   }
-  if (failed.length) throw new GitError(`the pull brought ${failed.join(', ')}, which could not be marked untrusted in the repository's .git`, 'Do not run Xilinx ISE nor program a board from it: move its folder out of the workspace.', 500);
+  if (failed.length) throw new GitError(`the pull brought ${failed.join(', ')}, which could not be marked untrusted in the repository's .git`, 'Do not build it with AMD Vivado or Intel Quartus Prime nor program a board from it: move its folder out of the workspace.', 500);
 }
 
 // ------------------------------------------------------------------ the commands

@@ -21,9 +21,9 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
 const NAME = 'Student';
-const NOTICE = `Project "${NAME}" came from outside (imported): it is edited, checked, simulated and implemented with the Silinx toolchain; Xilinx ISE and programming a board or a PROM run only once you trust it.`;
+const NOTICE = `Project "${NAME}" came from outside (imported): it is edited, checked, simulated and implemented with the Silinx toolchain; AMD Vivado, Intel Quartus Prime and programming a board or a PROM run only once you trust it.`;
 const REFUSAL = `project '${NAME}' came from outside (imported): programming the board runs only once you trust it (Trust Project, in the console when the project opens)`;
-const QUESTION = `Trust the project "${NAME}"? Xilinx ISE and programming a board or a PROM will run for it: trust only a project whose files you know.`;
+const QUESTION = `Trust the project "${NAME}"? AMD Vivado, Intel Quartus Prime and programming a board or a PROM will run for it: trust only a project whose files you know.`;
 const PROGRAM_FPGA = '#workspace > .doc:not([hidden]) .imp-fpga .btn.primary';
 
 // the console's lines that carry a Trust Project button: their text, the button's label, enabled or not
@@ -101,7 +101,7 @@ uiTest('#4583 an imported project\'s refusals carry the Trust Project button: on
   assert.equal(await page.eval(() => [...document.querySelectorAll('#console-log .ln-trust')].at(-1).textContent), 'Confiar no Projeto');
   await clickLastTrust(page);
   await page.waitDialog('Confiar no Projeto');
-  assert.deepEqual(await question(page), ['Confiar no Projeto', `Confiar no projeto "${NAME}"? O Xilinx ISE e a programação de uma placa ou de uma PROM passam a correr para ele: confie apenas num projeto cujos ficheiros conhece.`, 'Sim', 'Não']);
+  assert.deepEqual(await question(page), ['Confiar no Projeto', `Confiar no projeto "${NAME}"? O AMD Vivado, o Intel Quartus Prime e a programação de uma placa ou de uma PROM passam a correr para ele: confie apenas num projeto cujos ficheiros conhece.`, 'Sim', 'Não']);
   await page.dialogButton('Não');
   await page.waitNoDialog();
   await page.waitFor(() => !document.querySelectorAll('#console-log .ln-trust')[3].disabled, [], { what: 'the button enabled again' });
@@ -118,7 +118,7 @@ uiTest('#4583 an imported project\'s refusals carry the Trust Project button: on
   assert.deepEqual(await question(page), ['Trust Project', QUESTION, 'Yes', 'No']);
   await page.dialogButton('Yes');
   await page.waitNoDialog();
-  await page.waitConsole(new RegExp(`^Project "${NAME}" trusted: Xilinx ISE and programming a board or a PROM may run for it\\.$`, 'm'));
+  await page.waitConsole(new RegExp(`^Project "${NAME}" trusted: AMD Vivado, Intel Quartus Prime and programming a board or a PROM may run for it\\.$`, 'm'));
   assert.deepEqual((await trustLines(page)).map((l) => l[2]), [false, false, false, false, false]);
   assert.deepEqual((await errorRows(page)).map((r) => r[2]), [false]);
   assert.equal('trusted' in await env.server.api('GET', `/api/projects/${NAME}`), false);

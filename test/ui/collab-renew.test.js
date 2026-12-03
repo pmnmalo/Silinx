@@ -60,7 +60,7 @@ uiTest('#4745 Renew Editor Link: the editors\' link renewed, said; an editor in 
     assert.ok((await menuLabels(page)).includes('Renovar a Ligação de Editor'));
     await page.key('Escape');
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
-    assert.deepEqual(await problems(page), ['WARNING: Project "Renew" was changed by an editor of its shared link: it is edited, checked, simulated and implemented with the Silinx toolchain; Xilinx ISE and programming a board or a PROM run only once you trust it. Trust Project']);
+    assert.deepEqual(await problems(page), ['WARNING: Project "Renew" was changed by an editor of its shared link: it is edited, checked, simulated and implemented with the Silinx toolchain; AMD Vivado, Intel Quartus Prime and programming a board or a PROM run only once you trust it. Trust Project']);
   } finally {
     for (const p of [rp, ...later]) await p.close();
   }

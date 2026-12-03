@@ -89,8 +89,8 @@ test('#3355 gateEdit: an editor\'s text through the import gate (its text, or th
   assert.deepEqual(pj, { name: 'p', top: 'top' }, 'the description given unchanged');
   for (const u of [{ trusted: false }, { trusted: false, madeBy: 'mcp' }]) assert.equal(markEditedByEditor(u), u);
   assert.equal(isTrusted(markEditedByEditor(pj)), false);
-  assert.equal(untrustedMessage('p', 'Xilinx ISE', { madeBy: 'editor' }), "project 'p' was changed by an editor of its shared link: Xilinx ISE runs only once you trust it (Trust Project, in the console when the project opens)");
-  assert.equal(untrustedNotice('p', { madeBy: 'editor' }), 'Project "p" was changed by an editor of its shared link: it is edited, checked, simulated and implemented with the Silinx toolchain; Xilinx ISE and programming a board or a PROM run only once you trust it.');
+  assert.equal(untrustedMessage('p', 'AMD Vivado', { madeBy: 'editor' }), "project 'p' was changed by an editor of its shared link: AMD Vivado runs only once you trust it (Trust Project, in the console when the project opens)");
+  assert.equal(untrustedNotice('p', { madeBy: 'editor' }), 'Project "p" was changed by an editor of its shared link: it is edited, checked, simulated and implemented with the Silinx toolchain; AMD Vivado, Intel Quartus Prime and programming a board or a PROM run only once you trust it.');
 });
 
 test('editFile: an editable file\'s text, in parts (no pair of surrogates split); a drawing, a new file, too large: refused', () => {

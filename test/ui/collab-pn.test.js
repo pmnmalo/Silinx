@@ -78,7 +78,7 @@ uiTest('#3183 a Petri net edited live by the owner and an editor: a place moved 
     await page.dialogButton('Fechar');
     await dlg;
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
-    const untrusted = 'WARNING: Project "LivePn" was changed by an editor of its shared link: it is edited, checked, simulated and implemented with the Silinx toolchain; Xilinx ISE and programming a board or a PROM run only once you trust it. Trust Project';
+    const untrusted = 'WARNING: Project "LivePn" was changed by an editor of its shared link: it is edited, checked, simulated and implemented with the Silinx toolchain; AMD Vivado, Intel Quartus Prime and programming a board or a PROM run only once you trust it. Trust Project';
     assert.deepEqual(await warnings(ep), []);
     assert.deepEqual(await warnings(page), [untrusted]);
     assert.deepEqual(ep.errors, []);

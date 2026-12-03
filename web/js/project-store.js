@@ -725,7 +725,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       await saveJson(name, clean);
       return clone(clean);
     },
-    // the user trusts a project from outside (#2830): Xilinx ISE and programming may run for it
+    // the user trusts a project from outside (#2830): the vendor tools and programming may run for it
     trustProject: async (name) => {
       const { trusted, madeBy, ...json } = (await loaded(name)).json;   // eslint-disable-line no-unused-vars
       if (folder() !== null) trustRecords.record(folder(), name, typeof json.id === 'string' ? json.id : null);

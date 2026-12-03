@@ -1,7 +1,8 @@
 // Trust for outside projects (#2830), the third layer of SECURITY.md's "Files and projects from outside": a project that
 // came from outside (a zip, an ISE project, a design link, the MCP's import_project) is marked `trusted: false` in its
 // silinx.json by the import. It opens, is edited, checked, simulated and implemented with the Silinx toolchain, in the
-// browser's sandbox; what runs outside it (Xilinx ISE over Docker or ssh, programming a board or a PROM) waits until the
+// browser's sandbox; what runs outside it (AMD Vivado and Intel Quartus Prime over Docker or ssh, programming a board or a
+// PROM; Xilinx ISE until #6940, no toolchain since) waits until the
 // user trusts it: the console's line with its Trust Project button, said when the project opens. A project the user
 // made is trusted from the start (no `trusted` field), and recorded as such outside it (#4735): a project with no record
 // (a folder unzipped by hand, cloned by command-line git, restored from the .trash) is untrusted whatever it says. Only the user trusts a project, in the interface: the MCP server
@@ -21,7 +22,10 @@ const ORIGINS = { mcp: 'was made through the MCP server (by an assistant)', edit
   [UNRECORDED]: 'was not made in Silinx nor trusted here (its folder reached the workspace outside Silinx)' };
 const origin = pj => ORIGINS[pj?.madeBy] || 'came from outside (imported)';
 
-/** The refusal of `what` (Xilinx ISE, programming the board…) for an untrusted project. */
+/** What waits for the user's trust (#6940: Xilinx ISE no more), as the notice, Trust Project's question and the MCP say it. */
+export const OUTSIDE_SANDBOX = 'AMD Vivado, Intel Quartus Prime and programming a board or a PROM';
+
+/** The refusal of `what` (AMD Vivado, programming the board…) for an untrusted project. */
 export const untrustedMessage = (name, what, pj = null) => `project '${name}' ${origin(pj)}: ${what} runs only once you trust it (Trust Project, in the console when the project opens)`;
 
 // a refusal's text (untrustedMessage's), its project's name first
@@ -33,7 +37,7 @@ const REFUSAL = new RegExp(`project '(.+?)' (?:${[...Object.values(ORIGINS), 'ca
 export const refusedProject = text => REFUSAL.exec(String(text))?.[1] ?? null;
 
 /** The console's line of an untrusted project opened. */
-export const untrustedNotice = (name, pj = null) => `Project "${name}" ${origin(pj)}: it is edited, checked, simulated and implemented with the Silinx toolchain; Xilinx ISE and programming a board or a PROM run only once you trust it.`;
+export const untrustedNotice = (name, pj = null) => `Project "${name}" ${origin(pj)}: it is edited, checked, simulated and implemented with the Silinx toolchain; ${OUTSIDE_SANDBOX} run only once you trust it.`;
 
 /** A project description marked as from outside (the import's last step): an imported one, whoever made it before. */
 export const markUntrusted = pj => { const { madeBy, ...rest } = pj; return { ...rest, trusted: false }; };   // eslint-disable-line no-unused-vars

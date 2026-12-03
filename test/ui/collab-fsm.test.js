@@ -99,7 +99,7 @@ uiTest('#3183 a state diagram edited live by the owner and an editor: both chang
     await dlg;
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
     // (the owner's project untrusted by the editor's first change written, #3355) no warnings but those, on either side
-    const untrusted = 'WARNING: Project "LiveFsm" was changed by an editor of its shared link: it is edited, checked, simulated and implemented with the Silinx toolchain; Xilinx ISE and programming a board or a PROM run only once you trust it. Trust Project';
+    const untrusted = 'WARNING: Project "LiveFsm" was changed by an editor of its shared link: it is edited, checked, simulated and implemented with the Silinx toolchain; AMD Vivado, Intel Quartus Prime and programming a board or a PROM run only once you trust it. Trust Project';
     const ew = await warnings(ep), ow = await warnings(page);
     assert.equal(ew.length, 1, ew.join('\n'));
     assert.match(ew[0], said);

@@ -41,7 +41,7 @@ after(() => { G.GIT_TESTING.localRemotes = false; fs.rmSync(tmp, { recursive: tr
 
 test('git_clone, git_status, git_commit, git_push, git_pull, git_log: a Classroom assignment opened, changed, committed and submitted', async () => {
   const c = await ok('git', { action: 'clone', url: bare, name: 'lab1' });
-  assert.equal(c.text, 'Project \'lab1\' opened from the GitHub repository local/lab1. It is untrusted, as every project from outside: Xilinx ISE and programming a board or a PROM wait until the user trusts it in the interface (Trust Project); the Silinx toolchain runs.');
+  assert.equal(c.text, 'Project \'lab1\' opened from the GitHub repository local/lab1. It is untrusted, as every project from outside: AMD Vivado, Intel Quartus Prime and programming a board or a PROM wait until the user trusts it in the interface (Trust Project); the Silinx toolchain runs.');
   assert.deepEqual(c.data, { project: 'lab1', url: bare, repository: 'local/lab1', warnings: [], trusted: false });
   assert.equal((await ok('project_info', { project: 'lab1' })).data.top, 'top');
   assert.equal((await ok('git', { action: 'status', project: 'lab1' })).text, 'lab1: main, 0 commit(s) ahead of and 0 behind origin/main (GitHub: local/lab1); no change since the last commit.');
