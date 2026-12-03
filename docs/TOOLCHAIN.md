@@ -227,6 +227,14 @@ the comparison handles: a port of one bit (`btn(0 downto 0)`) is a scalar in Sil
 XDC Vivado reads; and Silinx's `.bit` was not compressed where the board's XDC asks for it (BITSTREAM.GENERAL.COMPRESS),
 Vivado's is: it is now, in Vivado's packets (#3876, about 300 KB on the Basys 3, as Vivado's).
 
+The Spartan-7's XC7S50 (#6842, nextpnr-xc7 0.6.0: the Arty S7-50, the Boolean, the Urbana, every example with lock) is
+compared the same way: Silinx's open flow takes 1,185–1,258 LUTs against Vivado's 1,356–1,420, its netlist placed by
+Vivado 1,190–1,245; nextpnr's estimate is 0.75–0.93 times Vivado's timing of the same netlist on the -1 (0.83 and 0.78
+times Vivado's own flow's), slightly above it on the Arty S7's 12 MHz clock (Vivado's placement for 12 MHz), and
+0.64–0.75 times on the Urbana's -2 (0.62 times Vivado's own flow's): nextpnr's chip database has one speed grade's
+delays, the -1's. On stopwatch Vivado advises only on its DSP48E1s' attributes (AVAL-4, REQP-31); RealDigital's XDC does
+not compress the `.bit` (the part's whole, 2.2 MB, both flows').
+
 <!-- xc7-vivado-comparison: begin (scripts/xc7-vivado-compare.mjs --update) -->
 | Board | Example | LUTs: Silinx (+ feed-throughs) | LUTs: Silinx's netlist in Vivado | LUTs: Vivado | Registers: Silinx / Vivado | Slices: Silinx / Vivado | MHz: Silinx | MHz: Silinx's netlist in Vivado | MHz: Vivado | Vivado's DRC on Silinx's netlist | Vivado's write_cfgmem on Silinx's .bit |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -252,6 +260,42 @@ Vivado's is: it is now, in Vivado's packets (#3876, about 300 KB on the Basys 3,
 | Nexys A7 | isqrt-fpga | 69 (+29) | 67 | 56 | 87 / 88 | 58 / 32 | 158 | 223 | 218 | RTSTAT-10 | – |
 | Nexys A7 | uart-fpga | 107 (+41) | 117 | 135 | 142 / 150 | 81 / 58 | 156 | 194 | 199 | RTSTAT-10 | – |
 | Nexys A7 | micro80-fpga | 157 (+51) | 154 | 307 | 187 / 216 | 96 / 112 | 106 | 123 | 133 | RTSTAT-10 | – |
+| Arty S7-50 | gates-fpga | 1 (+0) | 1 | 1 | 0 / 0 | 1 / 1 | – | – | – | clean | ok |
+| Arty S7-50 | breadboard-fpga | 4 (+2) | 3 | 4 | 8 / 10 | 4 / 4 | 250 | 239 | 498 | RTSTAT-10 | ok |
+| Arty S7-50 | traffic-fpga | 69 (+12) | 75 | 70 | 54 / 54 | 32 / 31 | 128 | 161 | 154 | RTSTAT-10 | ok |
+| Arty S7-50 | blinky-fpga | 76 (+49) | 83 | 85 | 90 / 90 | 54 / 39 | 192 | 230 | 250 | RTSTAT-10 | ok |
+| Arty S7-50 | pong-fpga | 216 (+120) | 216 | 218 | 236 / 236 | 133 / 101 | 121 | 134 | 166 | RTSTAT-10 | ok |
+| Arty S7-50 | stopwatch-fpga | 161 (+109) | 158 | 137 | 190 / 179 | 111 / 81 | 150 | 154 | 168 | RTSTAT-10, AVAL-4, REQP-31 | ok |
+| Arty S7-50 | clock-fpga | 132 (+120) | 125 | 116 | 146 / 146 | 98 / 65 | 147 | 146 | 183 | RTSTAT-10 | ok |
+| Arty S7-50 | vga-fpga | 115 (+46) | 107 | 131 | 56 / 61 | 64 / 46 | 146 | 141 | 160 | RTSTAT-10 | ok |
+| Arty S7-50 | isqrt-fpga | 64 (+27) | 63 | 56 | 84 / 85 | 45 / 32 | 203 | 229 | 233 | RTSTAT-10 | ok |
+| Arty S7-50 | uart-fpga | 94 (+39) | 105 | 102 | 130 / 138 | 64 / 49 | 182 | 194 | 210 | RTSTAT-10 | ok |
+| Arty S7-50 | micro80-fpga | 154 (+45) | 150 | 306 | 181 / 210 | 95 / 110 | 110 | 113 | 127 | RTSTAT-10 | ok |
+| Arty S7-50 | lock-fpga | 99 (+69) | 104 | 130 | 149 / 154 | 82 / 65 | 143 | 161 | 179 | RTSTAT-10 | ok |
+| Boolean | gates-fpga | 1 (+0) | 1 | 1 | 0 / 0 | 1 / 1 | – | – | – | clean | ok |
+| Boolean | breadboard-fpga | 4 (+3) | 3 | 4 | 8 / 10 | 7 / 3 | 259 | 274 | 521 | RTSTAT-10 | ok |
+| Boolean | traffic-fpga | 74 (+30) | 81 | 75 | 60 / 60 | 39 / 33 | 144 | 164 | 177 | RTSTAT-10 | ok |
+| Boolean | blinky-fpga | 79 (+57) | 85 | 87 | 96 / 96 | 53 / 45 | 187 | 200 | 233 | RTSTAT-10 | ok |
+| Boolean | pong-fpga | 244 (+132) | 227 | 240 | 266 / 266 | 136 / 116 | 126 | 167 | 181 | RTSTAT-10 | ok |
+| Boolean | stopwatch-fpga | 163 (+134) | 164 | 144 | 208 / 197 | 120 / 94 | 157 | 179 | 163 | RTSTAT-10, AVAL-4, REQP-31 | ok |
+| Boolean | clock-fpga | 146 (+136) | 132 | 118 | 164 / 164 | 113 / 73 | 141 | 167 | 199 | RTSTAT-10 | ok |
+| Boolean | vga-fpga | 117 (+44) | 111 | 135 | 58 / 63 | 63 / 49 | 132 | 177 | 169 | RTSTAT-10 | ok |
+| Boolean | isqrt-fpga | 67 (+28) | 65 | 57 | 87 / 88 | 56 / 32 | 189 | 230 | 261 | RTSTAT-10 | ok |
+| Boolean | uart-fpga | 104 (+44) | 114 | 135 | 142 / 150 | 69 / 63 | 164 | 198 | 205 | RTSTAT-10 | ok |
+| Boolean | micro80-fpga | 154 (+45) | 154 | 307 | 187 / 216 | 91 / 111 | 106 | 121 | 129 | RTSTAT-10 | ok |
+| Boolean | lock-fpga | 105 (+75) | 103 | 117 | 161 / 166 | 85 / 65 | 143 | 191 | 202 | RTSTAT-10 | ok |
+| Urbana | gates-fpga | 1 (+0) | 1 | 1 | 0 / 0 | 1 / 1 | – | – | – | clean | ok |
+| Urbana | breadboard-fpga | 4 (+3) | 3 | 4 | 8 / 10 | 8 / 4 | 250 | 335 | 567 | RTSTAT-10 | ok |
+| Urbana | traffic-fpga | 74 (+29) | 81 | 73 | 60 / 60 | 43 / 27 | 136 | 204 | 210 | RTSTAT-10 | ok |
+| Urbana | blinky-fpga | 79 (+53) | 85 | 86 | 96 / 96 | 53 / 42 | 193 | 262 | 307 | RTSTAT-10 | ok |
+| Urbana | pong-fpga | 243 (+127) | 228 | 240 | 266 / 266 | 139 / 122 | 121 | 184 | 217 | RTSTAT-10 | ok |
+| Urbana | stopwatch-fpga | 163 (+136) | 163 | 144 | 208 / 197 | 131 / 86 | 158 | 216 | 229 | RTSTAT-10, AVAL-4, REQP-31 | ok |
+| Urbana | clock-fpga | 147 (+133) | 135 | 118 | 164 / 164 | 104 / 78 | 141 | 202 | 256 | RTSTAT-10 | ok |
+| Urbana | vga-fpga | 116 (+44) | 110 | 135 | 58 / 63 | 63 / 50 | 137 | 192 | 211 | RTSTAT-10 | ok |
+| Urbana | isqrt-fpga | 66 (+27) | 65 | 57 | 87 / 88 | 53 / 28 | 179 | 252 | 308 | RTSTAT-10 | ok |
+| Urbana | uart-fpga | 104 (+39) | 115 | 135 | 142 / 150 | 61 / 57 | 150 | 232 | 273 | RTSTAT-10 | ok |
+| Urbana | micro80-fpga | 153 (+43) | 154 | 306 | 187 / 216 | 82 / 113 | 111 | 148 | 155 | RTSTAT-10 | ok |
+| Urbana | lock-fpga | 106 (+73) | 105 | 116 | 161 / 166 | 83 / 69 | 142 | 191 | 231 | RTSTAT-10 | ok |
 <!-- xc7-vivado-comparison: end -->
 
 The MachXO2 and the MachXO3 are families of the Silinx toolchain (#6184, `src/open-flow-machxo2.js`): Yosys's `synth_lattice
