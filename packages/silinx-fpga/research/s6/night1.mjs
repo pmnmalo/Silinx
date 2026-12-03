@@ -1,5 +1,6 @@
 // Night 1 of the Spartan-6 measurements (stage S6-0, #733): the work folder that ise-s6.sh implements.
-// For each board (nexys3: XC6SLX16-3CSG324, atlys: XC6SLX45-3CSG324):
+// For each board (nexys3: XC6SLX16-3CSG324, atlys: XC6SLX45-3CSG324; mimas-v2: XC6SLX9-2CSG324, the XC6SLX9's phase 0,
+// #7066):
 //   impl-<board>/<example>/   the example's HDL, top.ucf (the board's pin assignment, as the New Project
 //                             wizard writes it), top.txt (the top's name): ISE implements it from the HDL
 //   edif-<board>/<example>/   top.edf, the open synthesis's netlist for the Spartan-6 (Yosys xc6s), top.ucf:
@@ -20,7 +21,7 @@ import { yosysNode } from '../../src/synth-open-node.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 /** The boards of night 1 and their parts as ISE names them. */
-export const BOARDS = { nexys3: 'xc6slx16-csg324-3', atlys: 'xc6slx45-csg324-3' };
+export const BOARDS = { nexys3: 'xc6slx16-csg324-3', atlys: 'xc6slx45-csg324-3', 'mimas-v2': 'xc6slx9-csg324-2' };
 
 /** An example's sources (examples/<name>/silinx.json): { project, design: [{ path, lang, text }] }. */
 export function exampleSources(name) {
@@ -98,7 +99,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const only = opt('--only')?.split(','), boards = opt('--boards')?.split(',');
   const noEdif = args.includes('--no-edif');
   const work = path.resolve(args.find(a => !a.startsWith('--')) || '');
-  if (!args.length) { console.error('usage: node research/s6/night1.mjs <work folder> [--only a,b] [--boards nexys3,atlys] [--no-edif]'); process.exit(2); }
+  if (!args.length) { console.error('usage: node research/s6/night1.mjs <work folder> [--only a,b] [--boards nexys3,atlys,mimas-v2] [--no-edif]'); process.exit(2); }
   const m = await writeNight1(work, { ...(only && { only }), ...(boards && { boards }), edif: !noEdif });
   for (const [b, e] of Object.entries(m.boards)) console.log(`${b} (${e.part}): ${Object.keys(e.examples).length} examples${Object.entries(e.examples).filter(([, x]) => x.unmatched.length).map(([n, x]) => `; ${n} unmatched ${x.unmatched.join(' ')}`).join('')}`);
   console.log(`-> ${work}`);
