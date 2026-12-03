@@ -71,3 +71,20 @@ export const GW5A_IOLOGIC = {
   ides10: des('ides10', 10, '5'),
   ivideo: des('ivideo', 7, '3.5'),
 };
+
+/** The DCS (#7041): nextpnr-himbaechel-gowin 0.11.825 crashes routing a design with one on the GW5A, so these are the 25K counter's
+ *  routed design (count-gw5a-25a.routed.json.gz) with DCS cells added by dcsNetlist, each '<col>:<num>:<DCS_MODE>' at
+ *  X<col>Y18/DCS<num>: the four of the eight gowin_pack packs (its spine's table in every tile with the cell's own, DCS<num + 6>). */
+export const GW5A_DCS = {
+  dcsA: ['48:0:RISING'], dcsB: ['47:1:FALLING'], dcsC: ['43:0:CLK2'], dcsD: ['44:1:GND'], dcs4: ['48:0:CLK0', '47:1:VCC', '43:0:CLK3', '44:1:CLK1'],
+};
+/** The four gowin_pack refuses: their spine's table is not in every tile with the cell's own (its KeyError). */
+export const GW5A_DCS_REFUSED = { '48:1': ['DCS6', 82], '47:0': ['DCS7', 80], '43:1': ['DCS6', 82], '44:0': ['DCS7', 80] };
+/** A routed design (parsed) with the DCSs of specs added, as above. */
+export function dcsNetlist(json, specs) {
+  for (const s of specs) {
+    const [c, n, m] = s.split(':');
+    json.modules.top.cells[`dcs_${c}_${n}`] = { type: 'DCS', parameters: {}, attributes: { NEXTPNR_BEL: `X${c}Y18/DCS${n}`, DCS_MODE: m }, port_directions: {}, connections: {} };
+  }
+  return json;
+}
