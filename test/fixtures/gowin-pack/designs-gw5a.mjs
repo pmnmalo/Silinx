@@ -88,3 +88,25 @@ export function dcsNetlist(json, specs) {
   }
   return json;
 }
+
+// the DSPs (#7041): two counters' product reduced to the LEDs (Yosys's GW5A maps no `*` to them: the primitives instantiated)
+const DCST = 'IO_LOC "clk" E2;\nIO_LOC "led[0]" E8;\nIO_LOC "led[1]" D7;\n';
+const CNTS = (w, ...n) => n.map((x, i) => `  reg [${w - 1}:0] ${x} = 0;\n  always @(posedge clk) ${x} <= ${x} + ${i * 2 + 1};\n`).join('');
+const NOCTL = ".CLK(2'b0), .CE(2'b0), .RESET(2'b0)";
+
+/** The GW5A's DSPs: MULT12X12 (with its registers, and the macro's two), MULTALU27X18, MULTADDALU12X12, MULT27X36 (two
+ *  MULTALU27X18, its main and aux). */
+export const GW5A_DSP = {
+  mult12: { cst: DCST, cells: { MULT12X12: 1 },
+    text: `module mult12(input clk, output reg [1:0] led);\n${CNTS(12, 'a', 'b')}  wire [23:0] p;\n  always @(posedge clk) led <= {^p[23:12], ^p[11:0]};\n  MULT12X12 u (.DOUT(p), .A(a), .B(b), ${NOCTL});\nendmodule\n` },
+  mult12r: { cst: DCST, cells: { MULT12X12: 1 },
+    text: `module mult12r(input clk, output reg [1:0] led);\n${CNTS(12, 'a', 'b')}  wire [23:0] p;\n  MULT12X12 #(.AREG_CLK("CLK0"), .AREG_CE("CE0"), .AREG_RESET("RESET0"), .BREG_CLK("CLK0"), .BREG_CE("CE0"), .BREG_RESET("RESET0"), .OREG_CLK("CLK0"), .OREG_CE("CE0"), .OREG_RESET("RESET0")) u (.DOUT(p), .A(a), .B(b), .CLK({1'b0, clk}), .CE(2'b01), .RESET(2'b0));\n  always @(posedge clk) led <= {^p[23:12], ^p[11:0]};\nendmodule\n` },
+  mult12x2: { cst: DCST, cells: { MULT12X12: 2 },
+    text: `module mult12x2(input clk, output reg [1:0] led);\n${CNTS(12, 'a', 'b', 'c', 'd')}  wire [23:0] p, q;\n  MULT12X12 u (.DOUT(p), .A(a), .B(b), ${NOCTL});\n  MULT12X12 v (.DOUT(q), .A(c), .B(d), ${NOCTL});\n  always @(posedge clk) led <= {^p, ^q};\nendmodule\n` },
+  multalu27: { cst: DCST, cells: { MULTALU27X18: 1 },
+    text: `module multalu27(input clk, output reg [1:0] led);\n${CNTS(27, 'a')}${CNTS(18, 'b')}${CNTS(48, 'c')}  wire [47:0] p, caso; wire [26:0] soa;\n  MULTALU27X18 u (.DOUT(p), .CASO(caso), .SOA(soa), .A(a), .SIA(27'b0), .B(b), .C(c), .D(26'b0), .CASI(48'b0), .ACCSEL(1'b0), .PSEL(1'b0), .ASEL(1'b0), .PADDSUB(1'b0), .CSEL(1'b1), .CASISEL(1'b0), .ADDSUB(2'b0), ${NOCTL});\n  always @(posedge clk) led <= {^p[47:24], ^p[23:0]};\nendmodule\n` },
+  multaddalu12: { cst: DCST, cells: { MULTADDALU12X12: 1 },
+    text: `module multaddalu12(input clk, output reg [1:0] led);\n${CNTS(12, 'a', 'b', 'c', 'd')}  wire [47:0] p, caso;\n  MULTADDALU12X12 u (.DOUT(p), .CASO(caso), .A0(a), .B0(b), .A1(c), .B1(d), .CASI(48'b0), .ACCSEL(1'b0), .CASISEL(1'b0), .ADDSUB(2'b0), ${NOCTL});\n  always @(posedge clk) led <= {^p[47:24], ^p[23:0]};\nendmodule\n` },
+  mult27x36: { cst: DCST, cells: { MULTALU27X18: 2 },
+    text: `module mult27x36(input clk, output reg [1:0] led);\n${CNTS(27, 'a')}${CNTS(36, 'b')}  wire [62:0] p;\n  MULT27X36 u (.DOUT(p), .A(a), .B(b), .D(26'b0), ${NOCTL}, .PSEL(1'b0), .PADDSUB(1'b0));\n  always @(posedge clk) led <= {^p[62:31], ^p[30:0]};\nendmodule\n` },
+};
