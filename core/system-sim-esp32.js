@@ -24,6 +24,7 @@ import { isolationProblem } from './cross-origin.js';
 import { Esp32Buses } from './esp32-buses.js';
 import { engineOf } from './system-contract.js';
 import { esp32Chip } from './esp32-chips.js';
+import { pyVarValue } from './micropython-vars.js';
 
 /** The boards whose MicroPython runs behaviourally on this node (core/system-doc.js MCU_BOARDS' arch): an ESP32's, a
  *  Raspberry Pi Pico 2's RP2350 (#6644: no RP2350 emulator; its `machine` the RP2 port's, its pins GP<n>). */
@@ -138,6 +139,8 @@ export class Esp32Node {
     this.uarts = new Map();      // (id -> { tx, rx, baud, frame, decoder, bits: [{ t, value }], end })
     this.buses = new Esp32Buses(this);   // (its PWM, SPI and I²C pins)
     this.pending = [];           // (the inputs since the last window)
+    this.vars = program?.vars ?? [];   // (its program's variables, #7070: core/micropython-vars.js; watched: watchVars)
+    this.onVar = null;
     this.received = [];          // (its REPL's console)
     this.program = String(program?.data ?? '');
     this.name = String(program?.name ?? 'main.py').split('/').pop();
@@ -234,6 +237,7 @@ export class Esp32Node {
       } else if (e.kind === 'uart') this.uartInit(e);
       else if (e.kind === 'end') this.ended = true;
       else if (e.kind === 'stop') this.stopped(e);
+      else if (e.kind === 'var') this.onVar?.(e.name, e.t, pyVarValue(e.value, this.varBits.get(e.name) ?? 32));
       else if (['pwm', 'spi-init', 'spi', 'i2c-init', 'i2c'].includes(e.kind)) this.buses.took(e);
       else if (e.kind === 'tx') this.transmit(e);
       else if (e.kind === 'console') for (const byte of e.bytes) this.received.push({ t: e.t, byte });
@@ -250,7 +254,7 @@ export class Esp32Node {
     this.pending.push(...this.buses.due(t));
     const inputs = this.pending.splice(0);
     for (const u of this.uarts.values()) { u.decoder.flush(t); for (const r of u.decoder.take()) { if (r.error) this.log.push({ kind: 'warning', time: r.t, text: `UART(${u.id}) RX: a ${r.error} error at ${u.baud} baud` }); else inputs.push({ uart: u.id, t: r.t + (1 + Number(u.frame[0]) + (u.frame[1] === 'N' ? 0 : 1)) * 1e12 / u.baud, byte: r.byte }); } }
-    const cmd = { inputs, from: this.now, ...(this.started ? {} : { program: this.program, name: this.name, files: this.files, breaks: this.breaks, chip: this.chip, prefix: this.prefix, port: this.port }), ...(this.debugIn ? { debug: this.debugIn } : {}) };
+    const cmd = { inputs, from: this.now, ...(this.started ? {} : { program: this.program, name: this.name, files: this.files, breaks: this.breaks, chip: this.chip, prefix: this.prefix, port: this.port, ...(this.onVar ? { watch: this.vars.map(v => v.name) } : {}) }), ...(this.debugIn ? { debug: this.debugIn } : {}) };
     this.debugIn = null;
     this.started = true;
     return cmd;
@@ -282,6 +286,15 @@ export class Esp32Node {
     }
     this.buses.emit(t, (pin, at, value) => { if (value !== this.last.get(pin)) { this.last.set(pin, value); this.out.push({ pin, t: at, value }); } });
     return this.out.splice(0).sort((a, b) => a.t - b.t);
+  }
+
+  /** Its variables' changes from its start (a Simulate run's waves, #7070): `on(name, t, value)` each, as its program's
+   *  trace says them (core/esp32-python.js: after each line, at its time; null unknown, not an int); its program's lines
+   *  1 µs each, watched or not, so the run is the same. Before its start only. */
+  watchVars(on) {
+    if (this.started || !this.vars.length) return;
+    this.onVar = on;
+    this.varBits = new Map(this.vars.map(v => [v.name, v.bits ?? v.size * 8]));
   }
 
   messages() { return this.log.slice(this.logN, (this.logN = this.log.length)); }

@@ -17,15 +17,18 @@
 
 /** The flag's values: running, Pause asked, stopped. */
 export const FLAG = { run: 0, pause: 1, halted: 2 };
+/** A stop's record's most bytes, in its flag's buffer after its length. */
+const RECORD_MAX = 1024;
+/** The watched variables' changes' most bytes (#7070), after the stop's record. */
+const VARS_MAX = 512;
 /** Its buffer's bytes from its address: the flag, the step's mode (STEP_MODES' index) and line (two bytes), whether the
  *  program is in its hook (its node's clock still then), a stop's record's length (two bytes), its depth (three bytes:
- *  CircuitPython's, its node's stack's use when the hook began, #6722) and its record's text. */
-export const AT = { flag: 0, mode: 1, line: 2, hook: 4, length: 5, depth: 7, record: 10 };
+ *  CircuitPython's, its node's stack's use when the hook began, #6722) and its record's text; then the watched
+ *  variables' changes since its node last read them (#7070): their length (two bytes, 0 once read) and text. */
+export const AT = { flag: 0, mode: 1, line: 2, hook: 4, length: 5, depth: 7, record: 10, varsLength: 10 + RECORD_MAX, vars: 12 + RECORD_MAX };
 const STEP_MODES = ['continue', 'into', 'over', 'out', 'cursor'];
 /** A record's first byte on the console (its flag's address). */
 export const RECORD = 0x1f;
-/** A stop's record's most bytes, in its flag's buffer after its length. */
-const RECORD_MAX = 1024;
 
 // the statements a hook goes before as `kw _d(…) or …` (their expression first), and those that take none
 const EXPR_HEAD = /^(if|elif|while|with)(?=[\s(\[{"'])/;
@@ -84,23 +87,50 @@ function scan(l, { depth, quote }) {
 /** The hooked line a breakpoint or Run to Cursor on `line` stops at: it, else the next one with a hook; null if none. */
 export function hookedLine(lines, line) { return lines.find(n => n >= Number(line)) ?? null; }
 
+// its variables' watch (#7070): a change written as its value's text for its node, which reads it as the hook ends, its
+// clock still meanwhile: the change at the line's time, as an ESP32's (core/esp32-python.js _watch); the buffer full,
+// the rest seen at a later line. Compared as they are, text made only for a change: the less it allocates, the less it
+// moves the program's garbage collections.
+const watchSetup = (watch, globals) => [
+  `_dwn = (${watch.map(n => JSON.stringify(String(n))).join(', ')}${watch.length === 1 ? ',' : ''})`,
+  '_dwl = {}',
+  'def _dw():',
+  `    g = ${globals}`,
+  `    o = _df[${AT.varsLength}] | (_df[${AT.varsLength + 1}] << 8)`,
+  '    for k in _dwn:',
+  '        v = g.get(k)',
+  '        if type(v) is not int and type(v) is not bool:',
+  '            v = None',
+  '        if k not in _dwl or _dwl[k] != v or type(_dwl[k]) is not type(v):',
+  '            b = (k + "=" + ("" if v is None else str(int(v))) + chr(30)).encode()',
+  `            if o + len(b) > ${VARS_MAX}:`,
+  '                break',
+  '            _dwl[k] = v',
+  `            _df[${AT.vars} + o:${AT.vars} + o + len(b)] = b`,
+  '            o += len(b)',
+  `    _df[${AT.varsLength}] = o & 255`,
+  `    _df[${AT.varsLength + 1}] = o >> 8`,
+];
+
 /** The hook's Python, run before the program (its breakpoints `breaks`, hooked lines): it prints its flag's address.
  *  `circuitpython` (#6722): CircuitPython's, which has neither uctypes nor micropython.stack_use(): a module of its drive
  *  (CP_MODULE, imported by its program's first line, CP_PRELUDE: the program's globals given it), its depth the one its
  *  node writes into its buffer as its hook begins (its core's stack pointer's), its address its bytearray's object's (its
  *  node reads its data's pointer there: cpData). */
-export function pyDebugSetup(breaks = [], { circuitpython = false } = {}) {
+export function pyDebugSetup(breaks = [], { circuitpython = false, watch = [] } = {}) {
   const depth = circuitpython ? `_df[${AT.depth}] | (_df[${AT.depth + 1}] << 8) | (_df[${AT.depth + 2}] << 16)` : 'micropython.stack_use()';
+  const globals = circuitpython ? '_g[0]' : 'globals()';
   return [
     ...(circuitpython ? ['_g = [{}]'] : ['import micropython, uctypes']),
-    `_df = bytearray(${AT.record + RECORD_MAX})`,
+    `_df = bytearray(${watch.length ? AT.vars + VARS_MAX : AT.record + RECORD_MAX})`,
+    ...(watch.length ? watchSetup(watch, globals) : []),
     `_db = set((${breaks.map(Number).join(', ')}${breaks.length === 1 ? ',' : ''}))`,
     '_dm = [0, 0, 0]',
     '_ds = []',
     'def _dstop(n, su):',
     '    st = [f + ":" + str(k) for _, f, k in reversed(_ds)]',
     '    g = []',
-    `    for k, v in ${circuitpython ? '_g[0]' : 'globals()'}.items():`,
+    `    for k, v in ${globals}.items():`,
     '        if not k.startswith("_") and type(v) in (int, float, bool, str, bytes, bytearray, list, tuple, dict):',
     '            r = repr(v)',
     '            g.append(k + "=" + (r if len(r) <= 80 else r[:77] + "..."))',
@@ -116,6 +146,7 @@ export function pyDebugSetup(breaks = [], { circuitpython = false } = {}) {
     '    _dm[2] = _df[2] | (_df[3] << 8)',
     'def _d(n, fn):',
     `    _df[${AT.hook}] = 1`,
+    ...(watch.length ? ['    _dw()'] : []),
     `    su = ${depth}`,
     '    s = _ds',
     '    while s and s[-1][0] >= su:',
@@ -165,13 +196,14 @@ export function stopRecord(text) {
  * processor's.
  */
 export class PyLineDebug {
-  constructor({ path, text, breaks = [], read, write, circuitpython = false }) {
+  constructor({ path, text, breaks = [], read, write, circuitpython = false, watch = [] }) {
     this.path = String(path);
     const h = pyHooks(text);
     this.code = h.code;
     this.lines = h.lines;
     this.breaks = [...new Set(breaks.map(b => hookedLine(h.lines, b)).filter(n => n != null))];
-    this.setup = pyDebugSetup(this.breaks, { circuitpython });
+    this.setup = pyDebugSetup(this.breaks, { circuitpython, watch });
+    this.watch = watch;   // (its variables watched, #7070: their changes read as a hook ends, changes())
     // (CircuitPython's, #6722: its depth written by its node as its hook begins; its program's first line its prelude)
     this.sp = circuitpython;
     if (circuitpython) this.code = `${CP_PRELUDE}\n${this.code}`;
@@ -211,6 +243,17 @@ export class PyLineDebug {
   }
 
   takeBreak() { const h = this.hit; this.hit = null; return h; }
+
+  /** Its watched variables' changes its hooks wrote since the last call (#7070): [{ name, value (its decimal text, ''
+   *  none or not an int) }], then cleared. */
+  changes() {
+    if (this.addr == null || !this.watch.length) return [];
+    const [lo, hi] = this.read(this.addr + AT.varsLength, 2), n = lo | (hi << 8);
+    if (!n) return [];
+    const text = new TextDecoder().decode(this.read(this.addr + AT.vars, n));
+    this.write(this.addr + AT.varsLength, [0, 0]);
+    return text.split('\x1e').filter(Boolean).map(c => { const i = c.indexOf('='); return { name: c.slice(0, i), value: c.slice(i + 1) }; });
+  }
 
   /** On from a stop: `mode` 'continue', 'into', 'over', 'out', 'cursor' (to `line`: its hooked line), `step` true 'into';
    *  null, or { error } (no line to run to: still stopped). */

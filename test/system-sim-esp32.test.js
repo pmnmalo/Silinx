@@ -40,7 +40,7 @@ test('#5495 the prelude: machine and time put into sys.modules, the program run 
   const p = esp32Prelude('print(1)');
   // (its chip's description first, the ESP32's by default, #6645)
   assert.match(p, /^_CHIP = \{"name": "ESP32", "gpio": \(0, 1, 2, [^\n]*"uart": \{0: \(1, 3\), 1: \(10, 9\), 2: \(17, 16\)\}, "freq": 240000000\}\nimport sys, _silinx\n/);
-  assert.ok(p.includes('_module("machine", Pin=Pin, UART=UART') && p.includes('sys.modules["utime"] = _t') && p.endsWith('    exec("print(1)", {"__name__": "__main__"})\nfinally:\n    sys.settrace(None)\n'));
+  assert.ok(p.includes('_module("machine", Pin=Pin, UART=UART') && p.includes('sys.modules["utime"] = _t') && p.endsWith('    exec("print(1)", _pg)\nfinally:\n    sys.settrace(None)\n'));
 });
 
 test('#5495 an ESP32 and a terminal by UART: the program\'s bytes, the terminal\'s typed to it; its console; its LED', async () => {
@@ -84,7 +84,7 @@ test('#5751 a while loop\'s header: its condition through _silinx_loop with its 
     ['s = """while no:', 'while"""', 'whileX = 3', 'for i in range(3): pass', 'def f():', '\twhile _silinx_loop(6, ((1))): return 2', 'while _silinx_loop(7, (\\', '  z)): pass'].join('\n'));
   // (an assignment for a condition still the syntax error it was, not a keyword argument)
   assert.equal(t('while x = 1:', '  pass'), 'while _silinx_loop(1, ( x = 1)):\n  pass');
-  assert.ok(esp32Prelude('while 1:\n  pass\n').includes('exec("while _silinx_loop(1, ( 1)):\\n  pass\\n", {"__name__": "__main__"})'));
+  assert.ok(esp32Prelude('while 1:\n  pass\n').includes('exec("while _silinx_loop(1, ( 1)):\\n  pass\\n", _pg)'));
 });
 
 test('#5751 a busy wait whose body is one line takes time and ends: on the time, on a byte typed; an inline loop a line a check', async () => {

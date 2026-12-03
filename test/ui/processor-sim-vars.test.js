@@ -1,7 +1,7 @@
 // UI (#6558, #6541's phase 2c): Simulate Node of an Arduino's Board project running its own assembly program (a byte
 // counter and a 16-bit word in .dseg): when the run stops, the view shows the Uno's registers (r0..r31, SREG, SP, PC, in
 // hexadecimal); Waves: its variables under its `vars` scope, each its bytes' width. Portuguese (the registers' caption).
-// No warnings.
+// No warnings. An ESP32's MicroPython (#7070): its globals in the waves, a bool 1 bit, an int 32.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest } from './harness.js';
@@ -60,6 +60,50 @@ uiTest('#6558 Simulate Node of an Arduino with its own program: its registers wh
   // Portuguese: the registers' caption
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor(() => [...document.querySelectorAll('.sys-reg-cap')].some((c) => c.textContent === 'Registos de uno aos 1 ms'), [], { what: 'Registos' });
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+}, { build: DEV, timeout: 240000 });
+
+// #7070: an ESP32's MicroPython, its globals in the waves (its count 32 bits, its busy flag 1), no breakpoint set
+const PY = ['from machine import Pin', 'import time', 'led = Pin(2, Pin.OUT)', 'count = 0', 'busy = False', 'def bump(n):', '    global count',
+  '    count += n', 'while True:', '    busy = True', '    bump(3)', '    busy = False', '    time.sleep_ms(1)', ''].join('\n');
+
+uiTest('#7070 Simulate Node of an ESP32: its MicroPython globals in the waves, a bool 1 bit, an int 32; Portuguese', E, async (page) => {
+  await page.setViewport(1680, 1050);
+  await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
+  await page.reload();
+  await page.waitFor(() => window.SilinxApp && window.Silinx?.startupChecked, [], { what: 'app boot' });
+  await create(page, 'EspVars', 'esp32-devkitc');
+  // (its starter replaced by the program; the run 3 ms)
+  await page.eval(async (src) => {
+    const { api } = await import('/js/api.js');
+    const { S, app } = await import('/js/app.js');
+    const { saveProjectJson } = await import('/js/design.js');
+    const { shownSystem } = await import('/js/design-system.js');
+    const { withSimulateSettings } = await import('/core/system-alone.js');
+    const { filesState } = await import('/js/state-files.js');
+    await api.writeFile('EspVars', (filesState.fileTree || []).find((x) => /\.py$/.test(x)), src);
+    await app.reloadProject();
+    const pj = withSimulateSettings(S.project, shownSystem().system, { nodes: ['esp32'], ms: 3 }, filesState.fileTree || []);
+    if (pj.error) throw new Error(pj.error);
+    S.project = pj;
+    await saveProjectJson();
+  }, PY);
+  await page.click('#task-switch .task-btn[data-task="sim"]');
+  await page.waitFor(() => [...document.querySelectorAll('.task-sim-system .lbl')].some((l) => l.textContent === 'Simulate Node'), [], { what: 'the ESP32\'s Simulate Node' });
+  await run(page, 'Simulate Node');
+  await page.waitConsole(/: paused at 3 ms\.$/m, { timeout: 60000 });
+  await page.click('.doc:not([hidden]) .sys-waves');
+  await page.waitFor(() => window.Silinx.active?.id === 'syswaves:EspVars' && document.querySelector('.doc:not([hidden]) .isim'), [], { what: 'the waves' });
+  const vars = () => page.eval(() => window.SilinxApp.findDoc('syswaves:EspVars').view.state.rows.filter((r) => r.sig?.path.includes('.vars.')).map((r) => [r.sig.path, r.sig.t.w]));
+  assert.deepEqual(await vars(), [['EspVars.esp32.vars.count', 32], ['EspVars.esp32.vars.busy', 1]]);
+  // (count's values: unknown at first, then 0, 3, 6, 9 a turn)
+  const counts = await page.eval(() => window.SilinxApp.findDoc('syswaves:EspVars').view.state.rows.find((r) => r.sig?.path.endsWith('.vars.count')).sig.wave.v.slice(1).map(String));
+  assert.deepEqual(counts.length, 4);
+  assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)), []);
+  // Portuguese: the same rows
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  assert.deepEqual(await vars(), [['EspVars.esp32.vars.count', 32], ['EspVars.esp32.vars.busy', 1]]);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { build: DEV, timeout: 240000 });

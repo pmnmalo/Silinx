@@ -344,6 +344,18 @@ _t = _module("time", sleep=lambda s: _sleep_us(int(s * 1000000)), sleep_ms=lambd
     ticks_diff=lambda a, b: a - b, ticks_add=lambda a, b: a + b, time=lambda: _silinx.ticks_us() // 1000000, time_ns=lambda: _silinx.ticks_us() * 1000)
 sys.modules["utime"] = _t
 _seen = [0]
+# (its variables watched, #7070: their names, the scheduler's; each one's value after a line, said as it changes, at the
+# line's time: core/micropython-vars.js)
+_wn = tuple(n for n in _silinx.watched().split(",") if n)
+_wl = {}
+def _watch(g):
+    for k in _wn:
+        v = g.get(k)
+        t = type(v)
+        s = str(int(v)) if t is int or t is bool else ""
+        if _wl.get(k) != s:
+            _wl[k] = s
+            _silinx.var(k, s)
 def _depth(f):
     n = 0
     while f is not None and f.f_code.co_filename == "<string>":
@@ -368,6 +380,8 @@ def _trace(frame, event, arg):
     if frame.f_code.co_filename != "<string>":
         return None
     if event == "line":
+        if _wn:
+            _watch(frame.f_globals)
         _seen[0] = frame.f_lineno
         if _silinx.debugging() and _silinx.at(frame.f_lineno, _depth(frame)):
             _dbg_stop(frame)
@@ -375,11 +389,15 @@ def _trace(frame, event, arg):
             _wait()
         if _timers:
             _due()
+    elif event == "return" and _wn:
+        _watch(frame.f_globals)
     return _trace
 def _silinx_loop(n, c):
     if _seen[0] == n:
         _seen[0] = 0
     else:
+        if _wn:
+            _watch(_pg)
         if _silinx.line():
             _wait()
         if _timers:
@@ -544,9 +562,10 @@ const PORTS = { esp32: '', rp2: RP2, microbit: microbitModules() };
  *  core/microbit-python.js), the node's other files written on its file
  *  system (`files`, untimed, #6098: core/micropython-files.js), and the program itself run traced (`exec`'s frame: a line, a
  *  time; a `while` loop's check a line too: timeWhileLoops); `backend` how it waits ('worker', 'jspi'). */
-export const esp32Prelude = (program, backend = 'worker', files = [], chip = null, port = 'esp32') => `${chipPython(chip ?? esp32Chip())}${MODULES}${PORTS[port] ?? ''}${WAITS[backend]}${nodeFilesSetup(files ?? [])}sys.settrace(_trace)
+export const esp32Prelude = (program, backend = 'worker', files = [], chip = null, port = 'esp32') => `${chipPython(chip ?? esp32Chip())}${MODULES}${PORTS[port] ?? ''}${WAITS[backend]}${nodeFilesSetup(files ?? [])}_pg = {"__name__": "__main__"}
+sys.settrace(_trace)
 try:
-    exec(${JSON.stringify(timeWhileLoops(program))}, {"__name__": "__main__"})
+    exec(${JSON.stringify(timeWhileLoops(program))}, _pg)
 finally:
     sys.settrace(None)
 `;
