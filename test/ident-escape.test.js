@@ -123,7 +123,6 @@ const RE_LEFT = {
   'packages/silinx-fpga/src/fpga/timing-paths.js': 'the toolchain\'s package, which imports nothing from core/',
   'core/trust.js': 'the trust session\'s area (#4772 left it)',
   'server/git-merge.js': 'the storage session\'s area (#4772 left it)',
-  'server/mcp-util.js': 'the MCP session\'s area (#4772 left it)',
   'web/js/i18n-circuit.js': 'the console session\'s area (#4772 left it)',
 };
 test('no module writes a RegExp escape of its own but those listed (#4772)', () => {
