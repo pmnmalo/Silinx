@@ -20,8 +20,16 @@ export const PROCESSOR_EXAMPLES = {
   avr: ['blinky-arduino', 'traffic-arduino', 'stopwatch-arduino', 'clock-arduino', 'lock-arduino', 'uart-arduino'],
   pic24: ['blinky-pic24', 'traffic-pic24', 'stopwatch-pic24', 'clock-pic24', 'lock-pic24'],
   rp2040: ['blinky-pico', 'traffic-pico', 'stopwatch-pico', 'clock-pico', 'lock-pico', 'uart-pico'],
-  esp32: ['blinky-esp32', 'traffic-esp32', 'stopwatch-esp32', 'clock-esp32', 'lock-esp32', 'uart-esp32'],
+  esp32: ['blinky-esp32', 'traffic-esp32', 'stopwatch-esp32', 'clock-esp32', 'lock-esp32', 'uart-esp32',
+    // (the ESP32-S3-DevKitC-1's and the ESP32-C3-DevKitM-1's, #6645: the DevKitC's on their shields,
+    // scripts/esp32-examples.mjs)
+    ...['s3', 'c3'].flatMap(c => ['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => `${n}-esp32${c}`))],
 };
+/** The boards whose examples are their own (#6645), each its examples' suffix: an example of another board of their type
+ *  is not theirs (its bench wired to its board's headers). */
+export const BOARD_SUFFIX = { 'esp32-devkitc': 'esp32', 'esp32-s3-devkitc': 'esp32s3', 'esp32-c3-devkitm': 'esp32c3' };
+/** The board a processor board's example is of, by its suffix (BOARD_SUFFIX), or null (its type's first board's). */
+export const exampleBoardOf = name => Object.keys(BOARD_SUFFIX).find(b => String(name).endsWith(`-${BOARD_SUFFIX[b]}`)) ?? null;
 /** The processor boards' examples in their order: after the Circuit versions, before the System examples. */
 export const PROCESSOR_ORDER = Object.values(PROCESSOR_EXAMPLES).flat();
 /** The Board Type of a Board example (#5874: New Project's Board Type, the MCP's list_examples): a processor's (its

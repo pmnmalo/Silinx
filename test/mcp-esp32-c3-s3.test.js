@@ -64,6 +64,6 @@ test('#6645 set_design_properties: its board its node\'s (refused, said); its mo
 });
 
 test('#6645 new_project_from_example: an ESP32 DevKitC\'s example on the C3\'s DevKit refused, nothing made', async () => {
-  await fails('new_project_from_example', { name: 'x1', example: 'blinky-esp32', board: 'esp32-c3-devkitm' }, 'board: blinky-esp32 is wired to the ESP32 DevKitC\'s pins (GPIO12, GPIO13, GPIO14… are not the ESP32-C3-DevKitM-1\'s): start the ESP32-C3-DevKitM-1\'s project empty');
+  await fails('new_project_from_example', { name: 'x1', example: 'blinky-esp32', board: 'esp32-c3-devkitm' }, 'board: blinky-esp32 is wired to the ESP32 DevKitC\'s pins, not the ESP32-C3-DevKitM-1\'s: its own is blinky-esp32c3');
   assert.ok(!(await P.listProjects()).some(x => x.name === 'x1'));
 });

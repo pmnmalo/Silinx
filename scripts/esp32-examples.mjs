@@ -1,0 +1,184 @@
+#!/usr/bin/env node
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// The ESP32 DevKitC's six examples on the ESP32-S3-DevKitC-1 and the ESP32-C3-DevKitM-1 (#6645): each
+// examples/<name>-esp32s3 and examples/<name>-esp32c3 made from examples/<name>-esp32, its program the same but its
+// shield's pins (the S3's: the DevKitC's shield, LD0..LD7, BTN0..BTN3, SW0..SW3 and the LCD 16x2, on 22 of its GPIOs; the
+// C3's, whose header has 11 GPIOs free of its UART0's REPL: the LEDs and the LCD on two 74HC595s in a chain, three of its
+// pins, the buttons and switches on eight), its bench drawn for its board (each wire from a pin of its part down to a
+// lane of its own below the shield, along it, and up to the other pin, as the DevKitC's), its node's folder its board's
+// (esp32s3, esp32c3), its stimulus's terminal its node's. node scripts/esp32-examples.mjs writes them;
+// test/processor-examples-esp32-s3-c3.test.js checks the files are what it makes (boardExamples).
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { partPins } from '../core/circuit-parts.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+/** The examples made: the DevKitC's, each on the boards below. */
+export const NAMES = ['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'];
+
+// ------------------------------------------------------------------ the shields
+// the parts both shields share, where the DevKitC's has them (`y` their row: 6 below the S3, 25 below the C3, its
+// 74HC595s' room): LD0..LD7 (lit by a 1), BTN0..BTN3 with their pull-downs, SW0..SW3, the LCD
+const common = (y) => [
+  ...[...Array(8).keys()].map((i) => ({ id: `LD${i}`, type: 'led', x: 2 * i, y, rot: 1, color: 'red' })),
+  ...[0, 1, 2, 3].flatMap((i) => [{ id: `BTN${i}`, type: 'button', x: 18 + 2 * i, y, rot: 1 }, { id: `RB${i}`, type: 'pull-down', x: 19 + 2 * i, y: y + 5 }]),
+  ...[0, 1, 2, 3].map((i) => ({ id: `SW${i}`, type: 'logic-switch', x: 28 + 2 * i, y })),
+  { id: 'LCD1', type: 'lcd-1602', x: 0, y: y + 8 },
+];
+// the joins of the buttons, switches and LCD's supplies (B: the board's part), each [from, to, colour]
+const inputs = (btn, sw) => [
+  ...btn.flatMap((g, i) => [[`B.${g}`, `BTN${i}.1`, 'blue'], [`BTN${i}.2`, 'B.3V3', 'red'], [`RB${i}.out`, `B.${g}`, 'blue']]),
+  ...sw.map((g, i) => [`B.${g}`, `SW${i}.out`, 'yellow']),
+  ['LCD1.VSS', 'B.GND', 'black'], ['LCD1.VDD', 'B.3V3', 'red'], ['LCD1.RW', 'B.GND', 'black'],
+];
+const LCD_PINS = ['RS', 'E', 'D4', 'D5', 'D6', 'D7'];
+
+/** The boards: their part, their node (its folder), their name, their shield (its parts but the board, its joins),
+ *  the shield's text in the program, its pins in Python (the DevKitC's program's lines replaced). */
+const BOARDS = {
+  esp32s3: {
+    board: 'esp32-s3-devkitc', name: 'ESP32-S3-DevKitC-1', uart: 'UART2', parts: common(6),
+    // (its UART0's GPIO43 and 44, its UART2's GPIO17 and 16, its strapping pins GPIO0, 3, 45 and 46, its USB's GPIO19
+    // and 20, its RGB LED's GPIO38 and the octal PSRAM's GPIO35..37 left free)
+    joins: [
+      ...[4, 5, 6, 7, 15, 18, 8, 1].map((g, i) => [`B.GPIO${g}`, `LD${i}.A`, 'green']),
+      ...[...Array(8).keys()].map((i) => [`LD${i}.K`, 'B.GND', 'black']),
+      ...inputs(['GPIO2', 'GPIO42', 'GPIO41', 'GPIO40'], ['GPIO39', 'GPIO21', 'GPIO47', 'GPIO48']),
+      ...['GPIO9', 'GPIO10', 'GPIO11', 'GPIO12', 'GPIO13', 'GPIO14'].map((g, i) => [`B.${g}`, `LCD1.${LCD_PINS[i]}`, 'orange']),
+    ],
+    shield: `# the shield (bench/bench.circ.json): LD0..LD7 on GPIO4, 5, 6, 7, 15, 18, 8, 1, BTN0..BTN3 on GPIO2, 42, 41, 40
+# (1 while pressed: pull-downs on the shield), SW0..SW3 on GPIO39, 21, 47, 48 (1 when on), the LCD 16x2 on GPIO9 (RS),
+# GPIO10 (E), GPIO11, 12, 13 and 14 (D4..D7), its RW on GND
+LEDS = [Pin(n, Pin.OUT) for n in (4, 5, 6, 7, 15, 18, 8, 1)]
+# (inputs with no pull: the shield's pull-downs and switches give their levels)
+BTNS = [Pin(n, Pin.IN, 0) for n in (2, 42, 41, 40)]
+SWS = [Pin(n, Pin.IN, 0) for n in (39, 21, 47, 48)]
+`,
+    lcd: (py) => py.replace('def __init__(self, rs=21, e=22, d=(23, 15, 2, 0)):', 'def __init__(self, rs=9, e=10, d=(11, 12, 13, 14)):'),
+  },
+  esp32c3: {
+    board: 'esp32-c3-devkitm', name: 'ESP32-C3-DevKitM-1', uart: 'UART1',
+    parts: [...common(25), { id: 'U1', type: '74595', x: 0, y: 55 }, { id: 'U2', type: '74595', x: 10, y: 55 }],
+    // (two 74HC595s: U1's QA..QF the LCD's RS, E, D4..D7, its QH' into U2, whose QA..QH are LD0..LD7; SER on GPIO2,
+    // SRCLK on GPIO10, RCLK on GPIO9; the buttons on GPIO0, 1, 3, 4, the switches on GPIO5..8; its UART0's GPIO20 and 21
+    // left free, its RGB LED's GPIO8 an input)
+    joins: [
+      ['B.GPIO2', 'U1.SER', 'blue'], ['U1.QH\'', 'U2.SER', 'blue'],
+      ...['U1', 'U2'].flatMap((u) => [['B.GPIO10', `${u}.SRCLK`, 'white'], ['B.GPIO9', `${u}.RCLK`, 'white'], [`${u}.VCC`, 'B.3V3', 'red'],
+        [`${u}.SRCLR̅`, 'B.3V3', 'red'], [`${u}.OE̅`, 'B.GND', 'black'], [`${u}.GND`, 'B.GND', 'black']]),
+      ...['QA', 'QB', 'QC', 'QD', 'QE', 'QF', 'QG', 'QH'].map((q, i) => [`U2.${q}`, `LD${i}.A`, 'green']),
+      ...[...Array(8).keys()].map((i) => [`LD${i}.K`, 'B.GND', 'black']),
+      ...inputs(['GPIO0', 'GPIO1', 'GPIO3', 'GPIO4'], ['GPIO5', 'GPIO6', 'GPIO7', 'GPIO8']),
+      ...['QA', 'QB', 'QC', 'QD', 'QE', 'QF'].map((q, i) => [`U1.${q}`, `LCD1.${LCD_PINS[i]}`, 'orange']),
+    ],
+    shield: `# the shield (bench/bench.circ.json): two 74HC595s in a chain, SER on GPIO2, SRCLK on GPIO10, RCLK on GPIO9: U2's
+# QA..QH LD0..LD7, U1's QA..QF the LCD 16x2's RS, E and D4..D7 (its RW on GND); BTN0..BTN3 on GPIO0, 1, 3, 4 (1 while
+# pressed: pull-downs on the shield), SW0..SW3 on GPIO5, 6, 7, 8 (1 when on)
+SER, SRCLK, RCLK = Pin(2, Pin.OUT), Pin(10, Pin.OUT), Pin(9, Pin.OUT)
+# (inputs with no pull: the shield's pull-downs and switches give their levels)
+BTNS = [Pin(n, Pin.IN, 0) for n in (0, 1, 3, 4)]
+SWS = [Pin(n, Pin.IN, 0) for n in (5, 6, 7, 8)]
+# the two 74HC595s' bytes: U2's (the LEDs), U1's (the LCD's RS on QA, E on QB, D4..D7 on QC..QF)
+OUT = [0, 0]
+
+
+def shift():
+    # the bytes into the chain, U2's first, each its QH first, then latched
+    for v in OUT:
+        for i in range(7, -1, -1):
+            SER.value((v >> i) & 1)
+            SRCLK.value(1)
+            SRCLK.value(0)
+    RCLK.value(1)
+    RCLK.value(0)
+`,
+    leds: `def leds(v):
+    if v != OUT[0]:
+        OUT[0] = v
+        shift()
+`,
+    lcd: (py) => py.replace(/class LCD:\n[\s\S]*?\n {4}def nibble\(self, v, rs\):\n[\s\S]*?\n\n/, `class LCD:
+    # an HD44780 in 4-bit mode on U1, written only; row() rewrites a row when its text changes
+    def __init__(self):
+        shift()
+        for v in (3, 3, 3, 2):
+            self.nibble(v, 0)
+            time.sleep_ms(5)
+        for c in (0x28, 0x0C, 0x06, 0x01):
+            self.cmd(c)
+        time.sleep_ms(2)
+        self.shown = ['', '']
+
+    def nibble(self, v, rs):
+        # its RS and the nibble with E high, then E low: written on E's falling edge
+        OUT[1] = rs | 2 | (v << 2)
+        shift()
+        OUT[1] = rs | (v << 2)
+        shift()
+
+`),
+  },
+};
+
+// ------------------------------------------------------------------ the bench
+// a pin's place on the grid: a part's (P.name) or the board's (B.name: its first of that name)
+function at(parts, ref) {
+  const [id, name] = [ref.slice(0, ref.indexOf('.')), ref.slice(ref.indexOf('.') + 1)];
+  const p = parts.find((x) => x.id === (id === 'B' ? 'E1' : id));
+  const q = partPins(p).find((x) => x.name === name);
+  if (!q) throw new Error(`no pin ${ref}`);
+  return [q.x, q.y];
+}
+
+/** The bench of the example `n` on the board `k` (BOARDS' key): the DevKitC's, its board's part and its shield's. */
+function bench(n, k, devkitc) {
+  const b = BOARDS[k], e1 = devkitc.parts[0];
+  const parts = [{ ...e1, type: b.board, label: k, firmware: `${k}/main.py`, interfaces: e1.interfaces.map((f) => (f.kind === 'uart' ? { ...f, name: b.uart } : f)) }, ...b.parts];
+  // (each wire down from its first pin to a lane of its own, 5 below the lowest part, along it, up to its other pin)
+  const lane0 = Math.max(...parts.slice(1).flatMap((p) => partPins(p).map((q) => q.y))) + 5;
+  const wires = b.joins.map(([a, z, color], i) => {
+    const [[ax, ay], [zx, zy]] = [at(parts, a), at(parts, z)];
+    return { id: `w${i + 1}`, points: [[ax, ay], [ax, lane0 + i], [zx, lane0 + i], [zx, zy]], color };
+  });
+  return { ...devkitc, system: `${n}_${k}`, parts, wires };
+}
+
+// ------------------------------------------------------------------ the program
+/** The program of the DevKitC's `py` on the board `k`. */
+function program(py, k) {
+  const b = BOARDS[k];
+  let out = py.replace(/(\bon an )ESP32 DevKitC( with its shield)/, `$1${b.name}$2`);
+  const shield = /# the shield \(bench\/bench\.circ\.json\)[\s\S]*?\nSWS = [^\n]*\n/;
+  if (!shield.test(out)) throw new Error('no shield in its program');
+  out = out.replace(shield, b.shield);
+  if (b.leds) out = out.replace(/def leds\(v\):\n(?: {4}[^\n]*\n)+/, b.leds);
+  return b.lcd(out);
+}
+
+/** Every file of the examples on the boards: { path (from the repository's root): text }. */
+export function boardExamples(root = ROOT) {
+  const files = {};
+  for (const n of NAMES) {
+    const src = path.join(root, 'examples', `${n}-esp32`);
+    const read = (f) => fs.readFileSync(path.join(src, f), 'utf8');
+    for (const k of Object.keys(BOARDS)) {
+      const dir = `examples/${n}-${k}`, pj = JSON.parse(read('silinx.json'));
+      files[`${dir}/silinx.json`] = `${JSON.stringify({ ...pj, name: `${n}-${k}`, board: BOARDS[k].board }, null, 2)}\n`;
+      files[`${dir}/${k}/main.py`] = program(read('esp32/main.py'), k);
+      files[`${dir}/bench/bench.circ.json`] = `${JSON.stringify(bench(n, k, JSON.parse(read('bench/bench.circ.json'))), null, 2)}\n`;
+      // (its stimulus: its node's console)
+      if (pj.system?.simulate?.stimulus) {
+        const s = pj.system.simulate.stimulus;
+        files[`${dir}/${s}`] = read(s).replaceAll('"esp32.repl"', `"${k}.repl"`);
+      }
+    }
+  }
+  return files;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const files = boardExamples();
+  for (const [f, text] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(ROOT, f)), { recursive: true }); fs.writeFileSync(path.join(ROOT, f), text); }
+  console.log(`${Object.keys(files).length} files written`);
+}

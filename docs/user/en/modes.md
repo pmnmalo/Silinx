@@ -37,7 +37,10 @@ no menu to change it.
   **stopwatch-pico**, **clock-pico**, **lock-pico** and **uart-pico** (its console the terminal), in MicroPython, on a
   shield with the FPGA boards' parts: LEDs LD0..LD7, buttons BTN0..BTN3, switches SW0..SW3 and a 16x2 LCD for their
   display, the same names and the same behaviour. The ESP32 DevKitC has the same six (blinky-esp32 … uart-esp32) on its
-  shield; its uart echoes a line at a time, as its MicroPython reads its console. The Arduino Uno has the same six (blinky-arduino …
+  shield; its uart echoes a line at a time, as its MicroPython reads its console. The ESP32-S3-DevKitC-1 has them too
+  (blinky-esp32s3 … uart-esp32s3) on the same shield wired to its pins, and the ESP32-C3-DevKitM-1 (blinky-esp32c3 …
+  uart-esp32c3) on a smaller one: its header has fewer pins, so its LEDs and its LCD are on two 74HC595 shift registers
+  in a chain. Each ESP32 board offers its own examples. The Arduino Uno has the same six (blinky-arduino …
   uart-arduino) as Arduino sketches on its shield, its LEDs on a 74HC595 shift register; each sketch's `.hex` comes with
   it, and Implement's **Build** makes it again with Silinx's avr-gcc (downloaded on first use; arduino-cli when Toolchain
   Settings name it). Its uart runs on its USB serial port's terminal.

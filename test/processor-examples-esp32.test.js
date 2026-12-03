@@ -28,7 +28,8 @@ async function call(name, args = {}) {
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 const lines = t => t.split('\n').filter(l => l && !/^\[End of untrusted/.test(l));
 const EX = name => path.join(ROOT, 'examples', name);
-const ESP = PROCESSOR_EXAMPLES.esp32;
+// (the DevKitC's: the S3's and the C3's are test/processor-examples-esp32-s3-c3.test.js's, #6645)
+const ESP = PROCESSOR_EXAMPLES.esp32.filter(n => n.endsWith('-esp32'));
 // (its System file: its shield's or its bench's, #6477)
 const sysName = n => exampleSystem(n).file;
 async function made(example) {
