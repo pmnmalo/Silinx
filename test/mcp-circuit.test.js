@@ -96,7 +96,7 @@ test('edit_circuit: a half adder built on New Source\'s breadboard, its HDL made
   const before = read('src/half_adder.circ.json');
   await fails('edit_circuit', { project: 'c', path: 'src/half_adder.circ.json', operations: [{ op: 'add', type: '7404', at: 'BB1.f22' }, { op: 'wire', from: 'U9.1', to: 'BB1.a1' }] },
     'operation 1 (wire): \'U9.1\': no part U9 in the circuit (nothing written)');
-  await fails('edit_circuit', { project: 'c', path: 'src/half_adder.circ.json', operations: [{ op: 'paint' }] }, 'operations[0].op: one of add, move, rotate, copy, delete, wire, cable, reconnect, reshape, set, interface, wires');
+  await fails('edit_circuit', { project: 'c', path: 'src/half_adder.circ.json', operations: [{ op: 'paint' }] }, 'operations[0].op: one of add, move, rotate, copy, delete, wire, cable, reconnect, reshape, set, interface, wires, template');
   await fails('edit_circuit', { project: 'c', path: 'src/x.pn.json', operations: [{ op: 'delete', id: 'U1' }] }, 'src/x.pn.json: not a circuit (.circ.json)');
   assert.equal(read('src/half_adder.circ.json'), before);
   // a 7404 added beside the breadboard, unpowered: its error, its HDL not made again
