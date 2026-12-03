@@ -36,7 +36,8 @@ function* bels(top, device) {
     // (extra_clkdiv_bels: the GW1NS-4's CLKDIVs take a cell beside theirs)
     if ((cell.type === 'CLKDIV' || cell.type === 'CLKDIV2') && device === 'GW1NS-4' && (col === 18 || col === 17)) yield one(`${cell.type}_AUX`, col + (col === 18 ? 3 : 1));
     if (BSRAM_TYPES.has(cell.type)) for (const off of [1, 2]) yield one('BSRAM_AUX', col + off);
-    if (DSP_TYPES.has(cell.type)) for (let off = 1; off < 9; off++) yield one('DSP_AUX', col + off);
+    // (extra_dsp_bels: a DSP's 8 aux cells, the GW5A's 2, #7041)
+    if (DSP_TYPES.has(cell.type)) for (let off = 1; off < (GW5A.has(device) ? 3 : 9); off++) yield one('DSP_AUX', col + off);
     if (cell.type === 'MIPI_IBUF') yield one('MIPI_IBUF_AUX', col + 1);
     yield one(cell.type, col);
   }

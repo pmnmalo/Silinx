@@ -1,12 +1,12 @@
 // Silinx toolchain - the Gowin's DSPs in gowin_pack (#2303, #4333), ported from Apicula's gowin_pack.py (YosysHQ/apicula, MIT,
 // Copyright (c) 2019 Pepijn de Vos): set_dsp_attrs and its 9x9 parts (set_mult9x9_attrs: MULT9X9, MULT18X18; set_padd9_attrs:
 // PADD9, PADD18), set_dsp_mult36x36_attrs (two macros), and place's DSP branch; the ALUs' are in dsp-multalu.js. The GW5A's
-// (MULT12X12, MULTALU27X18, MULTADDALU12X12) are refused.
+// (MULT12X12, MULTALU27X18, MULTADDALU12X12; #7041) in dsp-gw5a.js, their table 5A_DSP.
 import { ATTRIDS } from './attrids.js';
 import { addAttrVal, setBits, shortvalFuses } from './chipdb.js';
 import { attrsUpper, regs0, ctlVals, ctl, multalu18x18, multaddalu18x18, multalu36x18, alu54d } from './dsp-multalu.js';
 
-const GW5A_DSPS = new Set(['MULT12X12', 'MULTALU27X18', 'MULTADDALU12X12']);
+import { GW5A_DSPS, gw5aDspAttrs } from './dsp-gw5a.js';
 
 // set_mult9x9_attrs: one 9x9 multiplier of a DSP macro (a MULT18X18 is two)
 function mult9x9(params, attrs, a, pairIdx, idx, evenOdd) {
@@ -111,7 +111,7 @@ function codes(db, a) {
 
 /** set_dsp_attrs: a DSP primitive's attribute codes; num its bel's (mac, then the index in it). */
 export function dspAttrs(ctx, typ, params, num, attrs) {
-  if (GW5A_DSPS.has(typ)) throw new Error(`gowin_pack: the DSP primitive ${typ} is the GW5A's, not supported`);
+  if (GW5A_DSPS.has(typ)) return gw5aDspAttrs(ctx.db, typ, params, num, attrs);
   const a = {};
   let idx = Number(num[1]);
   const half = (f, i) => f(params, attrs, a, i >> 1, i, i & 1);
@@ -161,7 +161,8 @@ function mult36x36Attrs(ctx, typ, params, attrs) {
  *  cell's too), num its bel's suffix. */
 export function placeDsp(ctx, t, tile, typ, parms, num, attrs) {
   const { db } = ctx, ttyp = t.get('ttyp'), tables = db.shortval.get(ttyp);
-  if (GW5A_DSPS.has(typ)) throw new Error(`gowin_pack: the DSP primitive ${typ} is the GW5A's, not supported`);
+  // (the GW5A's: its table 5A_DSP, in the cell and its two aux cells, dsp-gw5a.js, #7041)
+  if (GW5A_DSPS.has(typ)) { if (tables?.has('5A_DSP')) setBits(tile, shortvalFuses(db, ttyp, gw5aDspAttrs(db, typ, parms, num, attrs), '5A_DSP')); return; }
   // (the ALUs' bels are named by their macro alone: its number twice)
   if (['MULTADDALU18X18', 'MULTALU36X18', 'MULTALU18X18', 'ALU54D'].includes(typ)) num = num.at(-1) + num.at(-1);
   if (typ === 'MULT36X36') {

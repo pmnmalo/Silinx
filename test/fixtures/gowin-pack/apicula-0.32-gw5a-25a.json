@@ -179,6 +179,36 @@
       "routed": "23edadafd10744d49a8ccffd64f9b64dcb7ef7253882337fa956c4bfed06058a",
       "fs": "ab217f45e2cb322842034556ec233731a689e7e104e0840de239261ce972f9f1",
       "fsBytes": 5946754
+    },
+    "mult12": {
+      "routed": "9b521ef0ad53403f3b4b4362b208632d57947fecd8f9033ab457f2f1c2e53772",
+      "fs": "1ef39dd34b4f05d4d940438101262117a9ef04838a1813e01ff541aab9c98911",
+      "fsBytes": 5946754
+    },
+    "mult12r": {
+      "routed": "d75ce42b16f5fdee4c8446e919b97147080795fd570d9e97e87678b4d2b9af56",
+      "fs": "d3a04ae68adf16d1f69d712f605ba54b69419520c42f540761a9b6c5bf3461b4",
+      "fsBytes": 5946754
+    },
+    "mult12x2": {
+      "routed": "5319f6dbc54c867e7c280edfde1beeeaa901af572abacdb788f63b05b60091a0",
+      "fs": "20eedcec1c3e3a4a7fc9428e15127c266ffa04760fdc3df134c831b2cd502d54",
+      "fsBytes": 5946754
+    },
+    "multalu27": {
+      "routed": "e0a64d77acf7dbf068c23b4f5f5217ecde57096a92e1ce2605f829d7a741be59",
+      "fs": "cdad2d78e488f3a8c4e4df3abd36874eab94190ad322caca3c4108f1938a5b4f",
+      "fsBytes": 5946754
+    },
+    "multaddalu12": {
+      "routed": "562cca3bcd48280d31c6e0692d4d3470d84a3d025baf5dafe12802f960894d6d",
+      "fs": "39e75dafeeb6a9db83c6ca9e9f29d8c578263cba7b0b7e1234038a9450b84f2b",
+      "fsBytes": 5946754
+    },
+    "mult27x36": {
+      "routed": "4efe304a48522e55cccc4fdaa876686dce993dec98831a747460a0f93d33f04b",
+      "fs": "6530af3f6f9627456e3450e730f4814a3777ed0780a5d741d8ca1efafd832d9d",
+      "fsBytes": 5946754
     }
   }
 }
