@@ -1559,6 +1559,18 @@ The Board Emulator gets a **system** mode.
   line, or at their own line's start again; a routine with no lines (the core's `main`, `digitalWrite`) is its name in
   the call stack, the start-up code's call of `main` left out. The MCP: Build (`run_process firmware`) keeps the ELF,
   `simulate`'s `debug` steps through the C lines. A PIC24's C (XC16) has none yet.
+- **An STM32's C** (#7068, `core/stm32-debug.js`, `core/system-sim-stm32.js`): its firmware is its build's ELF (clang's
+  or arm-none-eabi-gcc's, `-g`), so a Simulate run reads its own debug information: its DWARF line table (clang's
+  DWARF 5 too: `core/elf-dwarf.js` reads a version 5 header's directory and file entries by their forms, `.debug_line_str`
+  and `.debug_str` included), its C lines named as the project's (its build folder's `src/…` the node's folder's; Silinx's
+  own startup and system files have no breakpoint), its symbols its routines and its globals in the SRAM (CMSIS's
+  `SystemCoreClock` among them). Its adapter has the PIC24's hooks: `watchVars` (its globals of up to 4 bytes, each change
+  at its instruction's end), `regNames` / `watchRegs` (R0..R12, SP, LR, xPSR), and its debugger (`ArmCalls`, the
+  processors' `ProgramDebug` with an ARM call stack: a call an instruction that left its next one's address in LR and
+  went elsewhere, an exception taken between two instructions, a return the PC back at a frame's return address); it
+  checks a breakpoint before an instruction, never in a WFI's sleep, and its SRAM's rows from its SP (a full
+  descending stack's). `systemInputs` gives an STM32 node's firmware its variables, debug information and breakpoints.
+  The node's kind in a System document, so the Simulate view and the MCP's `simulate`, comes with #6647's boards.
 - **An ESP32's MicroPython** (#6619, #6541's phase 4c, `core/esp32-python.js`, `core/esp32-engine.js`): the program
   runs traced line by line (its time), and the trace asks the engine at each line of the program (its `exec`'s
   frames, `<string>`) whether it stops there (`_silinx.debugging()`, `_silinx.at(line, depth)`: a breakpoint's line, Step
