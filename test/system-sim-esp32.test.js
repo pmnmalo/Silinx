@@ -38,7 +38,8 @@ async function run(py, ms, type = null, sys = SYS()) {
 test('#5495 the prelude: machine and time put into sys.modules, the program run traced; a line 1 µs', () => {
   assert.equal(LINE_PS, 1e6);
   const p = esp32Prelude('print(1)');
-  assert.match(p, /^import sys, _silinx\n/);
+  // (its chip's description first, the ESP32's by default, #6645)
+  assert.match(p, /^_CHIP = \{"name": "ESP32", "gpio": \(0, 1, 2, [^\n]*"uart": \{0: \(1, 3\), 1: \(10, 9\), 2: \(17, 16\)\}, "freq": 240000000\}\nimport sys, _silinx\n/);
   assert.ok(p.includes('_module("machine", Pin=Pin, UART=UART') && p.includes('sys.modules["utime"] = _t') && p.endsWith('    exec("print(1)", {"__name__": "__main__"})\nfinally:\n    sys.settrace(None)\n'));
 });
 

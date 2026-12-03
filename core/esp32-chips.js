@@ -1,0 +1,36 @@
+// Silinx - the ESP32 chips an ESP32 node's MicroPython knows (#6645, docs/SYSTEMS.md, The ESP32): what MicroPython's
+// esp32 port gives a program on each, as its machine module checks it and chooses its defaults (ports/esp32: machine_pin.c,
+// machine_adc.c, machine_hw_spi.c, machine_i2c.c, machine_uart.c): the GPIOs Pin() takes (`gpio`; another "invalid
+// pin"), the ADC's pins (`adc`), the hardware SPI buses and their default SCK, MOSI and MISO (`spi`: { id: [sck, mosi,
+// miso] }), the I²C buses and their default SCL and SDA (`i2c`: { id: [scl, sda] }), the UARTs and their default TX and
+// RX (`uart`: { id: [tx, rx] }; UART(0) the REPL's), machine.freq() (`freq`, Hz). The board's own pins (those on its
+// headers) are its MCU_BOARDS' (core/system-doc.js), its chip's id its `chip`. Isomorphic module, no imports.
+
+const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+
+/** The chips: { id: { name, core, gpio, adc, spi, i2c, uart, freq } }. */
+export const ESP32_CHIPS = {
+  // (the ESP32, Xtensa LX6: its GPIO20, 24 and 28..31 none; 6..11 its flash's)
+  esp32: { name: 'ESP32', core: 'Xtensa LX6', gpio: [...range(0, 19), 21, 22, 23, 25, 26, 27, ...range(32, 39)],
+    adc: [0, 2, 4, 12, 13, 14, 15, 25, 26, 27, 32, 33, 34, 35, 36, 39],
+    spi: { 1: [14, 13, 12], 2: [18, 23, 19] }, i2c: { 0: [18, 19], 1: [25, 26] }, uart: { 0: [1, 3], 1: [10, 9], 2: [17, 16] }, freq: 240e6 },
+  // (the ESP32-C3, RISC-V, #6645, MicroPython v1.29.0's ESP32_GENERIC_C3: GPIO0…GPIO13, GPIO20, GPIO21 (GPIO18 and GPIO19
+  // its USB Serial/JTAG's, GPIO14…GPIO17 none); its ADCs' GPIO0…GPIO5; one SPI bus, SPI(1) (the IDF's SPI2, its IO_MUX
+  // pins), one I²C bus, UART(0) the REPL's)
+  esp32c3: { name: 'ESP32-C3', core: 'RISC-V', gpio: [...range(0, 13), 20, 21], adc: range(0, 5),
+    spi: { 1: [6, 7, 2] }, i2c: { 0: [9, 8] }, uart: { 0: [21, 20], 1: [10, 9] }, freq: 160e6 },
+  // (the ESP32-S3, Xtensa LX7, #6645, ESP32_GENERIC_S3 (its quad PSRAM's GPIO26 none): GPIO0…GPIO21, GPIO33…GPIO48; its
+  // ADCs' GPIO1…GPIO20; SPI(1) (SPI2) and SPI(2) (SPI3), I2C(0) and I2C(1) both on GPIO9 and GPIO8 by default)
+  esp32s3: { name: 'ESP32-S3', core: 'Xtensa LX7', gpio: [...range(0, 21), ...range(33, 48)], adc: range(1, 20),
+    spi: { 1: [12, 11, 13], 2: [36, 35, 37] }, i2c: { 0: [9, 8], 1: [9, 8] }, uart: { 0: [43, 44], 1: [10, 9], 2: [17, 16] }, freq: 160e6 },
+};
+
+/** A chip by its id (an ESP32 board's `chip`; none: the ESP32's). */
+export const esp32Chip = (id) => ESP32_CHIPS[id ?? 'esp32'] ?? null;
+
+// a value as Python's literal: numbers, lists as tuples, objects as dicts of int keys
+const py = (v) => (Array.isArray(v) ? `(${v.map(py).join(', ')}${v.length === 1 ? ',' : ''})`
+  : v && typeof v === 'object' ? `{${Object.entries(v).map(([k, x]) => `${Number(k)}: ${py(x)}`).join(', ')}}` : String(Number(v)));
+
+/** The chip's description as the Python the node's machine module reads (`_CHIP`), its name a string. */
+export const chipPython = (chip) => `_CHIP = {"name": ${JSON.stringify(chip.name)}, "gpio": ${py(chip.gpio)}, "adc": ${py(chip.adc)}, "spi": ${py(chip.spi)}, "i2c": ${py(chip.i2c)}, "uart": ${py(chip.uart)}, "freq": ${py(chip.freq)}}\n`;

@@ -20,6 +20,10 @@ const MEMORIES = {
   'explorer-1632': { flash: { size: 352256, unit: 'program words' }, ram: { size: 32768, unit: 'bytes' } },
   pico: { ram: { size: 264 * 1024, unit: 'bytes' }, fs: 1408 * 1024 }, 'pico-w': { ram: { size: 264 * 1024, unit: 'bytes' }, fs: 848 * 1024 },
   'esp32-devkitc': { ram: { size: 520 * 1024, unit: 'bytes' }, fs: 2 * 1024 * 1024 },
+  // (the ESP32-C3's 400 KiB and the ESP32-S3's 512 KiB; MicroPython's file system its flash past 2 MiB, #6645: the C3's
+  // 4 MiB, the S3-DevKitC-1-N8's 8 MiB)
+  'esp32-c3-devkitm': { ram: { size: 400 * 1024, unit: 'bytes' }, fs: 2 * 1024 * 1024 },
+  'esp32-s3-devkitc': { ram: { size: 512 * 1024, unit: 'bytes' }, fs: 6 * 1024 * 1024 },
 };
 // (CircuitPython's CIRCUITPY drive on a Pico, 1 MiB)
 const CIRCUITPY = 1024 * 1024;

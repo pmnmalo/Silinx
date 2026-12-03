@@ -1,7 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A processor board's example made on another board of its type (#5874), moved out of core/processor-board.js so that New
 // Project loads it on first use (#6477: the start-up's budget). Isomorphic module (browser + Node).
-import { BOARD_TYPES, boardsOfType, isProcessorBoard } from './processor-board.js';
+import { BOARD_TYPES, boardsOfType, isProcessorBoard, examplesFit } from './processor-board.js';
 import { mcuBoard, readSystem, writeSystem, isSystemFile } from './system-doc.js';
 
 /**
@@ -17,6 +17,8 @@ export function exampleOnBoard(pj, { path, text }, board) {
   const type = BOARD_TYPES.find(t => t.id === from.arch).label;
   if (!to || to.arch !== from.arch) return { error: `'${board}' is not a board of its type, ${type} (${boardsOfType(from.arch).map(b => b.id).join(', ')})` };
   if (board === pj.board) return { project: pj, writes: [] };
+  // (its bench wired to its board's pins: not on a board without them, #6645)
+  if (!examplesFit(pj.board, board)) return { error: `${pj.name} is wired to the ${from.name}'s pins (${from.pins.filter(p => !to.pins.includes(p)).slice(0, 3).join(', ')}… are not the ${to.name}'s): start the ${to.name}'s project empty` };
   const r = readSystem(text, { path });
   if (r.error) return { error: `${path}: ${r.error}` };
   // (a bench's, #6477: its board's part of the other board, its node)

@@ -23,7 +23,7 @@ no menu to change it.
   counters, each a counter and a comparator, started and stopped by a T flip-flop) and **lock-circuit** (the
   combination lock: a state diagram, a truth table, an ASM chart, a Petri net and a 74LS175 on a breadboard).
 - **Single device**: its card asks the **Device Type**, FPGA, Arduino, PIC24, Raspberry Pi Pico or ESP32, and the settings page
-  lists that type's boards. An FPGA board makes the FPGA project of every release before (start it empty or from any
+  lists that type's boards (the ESP32's: the ESP32 DevKitC, the ESP32-C3-DevKitM-1 and the ESP32-S3-DevKitC-1). An FPGA board makes the FPGA project of every release before (start it empty or from any
   FPGA example, blinky, pong, uart…). A processor board needs no FPGA field, and the project starts with a firmware that
   blinks the board's LED
   (an assembly program for an Arduino, a MicroPython or CircuitPython one for a Pico, MicroPython for an ESP32; the
