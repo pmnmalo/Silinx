@@ -1,0 +1,22 @@
+{
+  "name": "silinx-msp430",
+  "version": "0.1.0",
+  "private": true,
+  "description": "An MSP430 emulator in JavaScript: the MSP430 CPU of the MSP430G2553 and the MSP430X CPUXv2 of the MSP430FR2433 (TI's LaunchPads), their instructions and cycles, interrupts and low-power modes, running Intel HEX and TI-TXT, with an assembler, with no dependency",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "src",
+    "LICENSE",
+    "README.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://gh.ali360.cloudns.ch/pmnmalo/Silinx.git",
+    "directory": "packages/silinx-msp430"
+  },
+  "license": "MIT",
+  "author": "Pedro Maló"
+}
