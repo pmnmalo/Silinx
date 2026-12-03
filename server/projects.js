@@ -469,7 +469,7 @@ export async function createProject({ name, template: given = 'empty', device, b
   // (its folders, as the browser edition's: none but its own for a System project, #6111)
   await fs.mkdir(dir, { recursive: true });
   // (an FPGA project's files in its device's folder, #7013: bin/silinx.js's SILINX_DEVICE_FOLDERS, the tests of before off)
-  const folder = process.env.SILINX_DEVICE_FOLDERS === '1' && (!kind || kind === 'fpga') ? newDeviceFolder(board, device) : null;
+  const folder = process.env.SILINX_DEVICE_FOLDERS === '1' ? newDeviceFolder(board, device) : null;   // (an FPGA project's: core/project-defaults.js)
   for (const d of newProjectDirs(kind, folder)) await fs.mkdir(path.join(dir, d), { recursive: true });
   // (core/project-defaults.js, as the browser edition's, #4766; Optimization Fast, #4828)
   const json = { ...newProjectJson(name, { device, board, kind, folder }), ...(fromOutside ? { trusted: false } : {}), ...(madeBy === 'mcp' ? { trusted: false, madeBy } : {}) };
