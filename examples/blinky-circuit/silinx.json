@@ -8,20 +8,9 @@
     "speed": "-4"
   },
   "board": null,
-  "top": "knight",
-  "simTop": "tb_knight",
-  "files": [
-    {
-      "path": "src/knight.vhd",
-      "lang": "vhdl",
-      "role": "design"
-    },
-    {
-      "path": "sim/tb_knight.vhd",
-      "lang": "vhdl",
-      "role": "sim"
-    }
-  ],
+  "top": "",
+  "simTop": "",
+  "files": [],
   "constraints": null,
   "stimuli": {},
   "impl": {

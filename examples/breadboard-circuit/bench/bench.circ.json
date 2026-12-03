@@ -1,0 +1,1139 @@
+{
+  "format": "silinx-circuit",
+  "version": 1,
+  "name": "bench",
+  "lang": "vhdl",
+  "vhdlStandard": "2008",
+  "description": "A press of BTN0 counts once on LD3..LD0, up to 15: a 74161 counter, its count enabled for one clock by the rising\nedge of the button. A 74194 shift register synchronises the button with the clock (QA the button, QB QA a clock later,\nQC QB a clock later, QD QC; LD4..LD7 show them), the edge QB and not QC, as QB and (QB xor QC), by a 7486 and a 7408;\ntheir other gates stop the count at 15 (the 74161's RCO): edge and (edge xor RCO). SW0 low clears the counter and the\nshift register.",
+  "parts": [
+    {
+      "id": "BB1",
+      "type": "breadboard-full",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "id": "P1",
+      "type": "supply",
+      "x": -4,
+      "y": -4
+    },
+    {
+      "id": "U1",
+      "type": "74194",
+      "x": 1,
+      "y": 7
+    },
+    {
+      "id": "U2",
+      "type": "7408",
+      "x": 19,
+      "y": 7
+    },
+    {
+      "id": "U3",
+      "type": "74161",
+      "x": 28,
+      "y": 7
+    },
+    {
+      "id": "U4",
+      "type": "7486",
+      "x": 38,
+      "y": 7
+    },
+    {
+      "id": "CK1",
+      "type": "clock",
+      "x": -12,
+      "y": 22,
+      "label": "clk",
+      "hz": 1
+    },
+    {
+      "id": "B1",
+      "type": "button",
+      "x": -12,
+      "y": 10,
+      "label": "btn[0]"
+    },
+    {
+      "id": "R1",
+      "type": "pull-down",
+      "x": -6,
+      "y": 16
+    },
+    {
+      "id": "S1",
+      "type": "logic-switch",
+      "x": -12,
+      "y": 26,
+      "label": "sw[0]",
+      "on": false
+    },
+    {
+      "id": "D1",
+      "type": "led",
+      "x": 50,
+      "y": 26,
+      "label": "led[0]",
+      "color": "red"
+    },
+    {
+      "id": "D2",
+      "type": "led",
+      "x": 53,
+      "y": 26,
+      "label": "led[1]",
+      "color": "red"
+    },
+    {
+      "id": "D3",
+      "type": "led",
+      "x": 56,
+      "y": 26,
+      "label": "led[2]",
+      "color": "red"
+    },
+    {
+      "id": "D4",
+      "type": "led",
+      "x": 59,
+      "y": 26,
+      "label": "led[3]",
+      "color": "red"
+    },
+    {
+      "id": "D5",
+      "type": "led",
+      "x": 62,
+      "y": 26,
+      "label": "led[4]",
+      "color": "red"
+    },
+    {
+      "id": "D6",
+      "type": "led",
+      "x": 65,
+      "y": 26,
+      "label": "led[5]",
+      "color": "red"
+    },
+    {
+      "id": "D7",
+      "type": "led",
+      "x": 68,
+      "y": 26,
+      "label": "led[6]",
+      "color": "red"
+    },
+    {
+      "id": "D8",
+      "type": "led",
+      "x": 71,
+      "y": 26,
+      "label": "led[7]",
+      "color": "red"
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "points": [
+        [
+          -4,
+          -4
+        ],
+        [
+          0,
+          -4
+        ]
+      ],
+      "color": "red"
+    },
+    {
+      "id": "w2",
+      "points": [
+        [
+          -4,
+          -3
+        ],
+        [
+          0,
+          -3
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w3",
+      "points": [
+        [
+          30,
+          -4
+        ],
+        [
+          31,
+          -4
+        ]
+      ],
+      "color": "red"
+    },
+    {
+      "id": "w4",
+      "points": [
+        [
+          30,
+          -3
+        ],
+        [
+          31,
+          -3
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w5",
+      "points": [
+        [
+          30,
+          15
+        ],
+        [
+          31,
+          15
+        ]
+      ],
+      "color": "red"
+    },
+    {
+      "id": "w6",
+      "points": [
+        [
+          30,
+          14
+        ],
+        [
+          31,
+          14
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w7",
+      "points": [
+        [
+          0,
+          -4
+        ],
+        [
+          -2,
+          -4
+        ],
+        [
+          -2,
+          15
+        ],
+        [
+          0,
+          15
+        ]
+      ],
+      "color": "red"
+    },
+    {
+      "id": "w8",
+      "points": [
+        [
+          0,
+          -3
+        ],
+        [
+          -1,
+          -3
+        ],
+        [
+          -1,
+          14
+        ],
+        [
+          0,
+          14
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w9",
+      "points": [
+        [
+          1,
+          4
+        ],
+        [
+          1,
+          -4
+        ]
+      ],
+      "color": "red"
+    },
+    {
+      "id": "w10",
+      "points": [
+        [
+          8,
+          7
+        ],
+        [
+          8,
+          14
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w11",
+      "points": [
+        [
+          19,
+          4
+        ],
+        [
+          19,
+          -4
+        ]
+      ],
+      "color": "red"
+    },
+    {
+      "id": "w12",
+      "points": [
+        [
+          25,
+          7
+        ],
+        [
+          25,
+          14
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w13",
+      "points": [
+        [
+          28,
+          4
+        ],
+        [
+          28,
+          -4
+        ]
+      ],
+      "color": "red"
+    },
+    {
+      "id": "w14",
+      "points": [
+        [
+          35,
+          7
+        ],
+        [
+          35,
+          14
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w15",
+      "points": [
+        [
+          38,
+          4
+        ],
+        [
+          38,
+          -4
+        ]
+      ],
+      "color": "red"
+    },
+    {
+      "id": "w16",
+      "points": [
+        [
+          44,
+          7
+        ],
+        [
+          44,
+          14
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w17",
+      "points": [
+        [
+          8,
+          4
+        ],
+        [
+          8,
+          -4
+        ]
+      ],
+      "color": "red"
+    },
+    {
+      "id": "w18",
+      "points": [
+        [
+          7,
+          4
+        ],
+        [
+          7,
+          -3
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w19",
+      "points": [
+        [
+          3,
+          7
+        ],
+        [
+          3,
+          14
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w20",
+      "points": [
+        [
+          4,
+          7
+        ],
+        [
+          4,
+          14
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w21",
+      "points": [
+        [
+          5,
+          7
+        ],
+        [
+          5,
+          14
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w22",
+      "points": [
+        [
+          6,
+          7
+        ],
+        [
+          6,
+          14
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w23",
+      "points": [
+        [
+          7,
+          7
+        ],
+        [
+          7,
+          14
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w24",
+      "points": [
+        [
+          35,
+          4
+        ],
+        [
+          35,
+          -4
+        ]
+      ],
+      "color": "red"
+    },
+    {
+      "id": "w25",
+      "points": [
+        [
+          34,
+          4
+        ],
+        [
+          34,
+          -4
+        ]
+      ],
+      "color": "red"
+    },
+    {
+      "id": "w26",
+      "points": [
+        [
+          30,
+          7
+        ],
+        [
+          30,
+          14
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w27",
+      "points": [
+        [
+          31,
+          7
+        ],
+        [
+          31,
+          14
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w28",
+      "points": [
+        [
+          32,
+          7
+        ],
+        [
+          32,
+          14
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w29",
+      "points": [
+        [
+          33,
+          7
+        ],
+        [
+          33,
+          14
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w30",
+      "points": [
+        [
+          -12,
+          22
+        ],
+        [
+          -12,
+          18
+        ],
+        [
+          10,
+          18
+        ],
+        [
+          10,
+          -1
+        ],
+        [
+          7,
+          -1
+        ],
+        [
+          6,
+          4
+        ]
+      ],
+      "color": "yellow"
+    },
+    {
+      "id": "w31",
+      "points": [
+        [
+          6,
+          4
+        ],
+        [
+          7,
+          -2
+        ],
+        [
+          30,
+          -2
+        ],
+        [
+          29,
+          7
+        ]
+      ],
+      "color": "yellow"
+    },
+    {
+      "id": "w32",
+      "points": [
+        [
+          -12,
+          10
+        ],
+        [
+          -12,
+          -6
+        ],
+        [
+          -4,
+          -6
+        ],
+        [
+          -4,
+          -4
+        ]
+      ],
+      "color": "red"
+    },
+    {
+      "id": "w33",
+      "points": [
+        [
+          -9,
+          10
+        ],
+        [
+          -9,
+          12
+        ],
+        [
+          3,
+          12
+        ],
+        [
+          2,
+          7
+        ]
+      ],
+      "color": "green"
+    },
+    {
+      "id": "w34",
+      "points": [
+        [
+          -6,
+          16
+        ],
+        [
+          -6,
+          13
+        ],
+        [
+          3,
+          13
+        ],
+        [
+          2,
+          7
+        ]
+      ],
+      "color": "green"
+    },
+    {
+      "id": "w35",
+      "points": [
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          -5
+        ],
+        [
+          39,
+          -5
+        ],
+        [
+          39,
+          13
+        ],
+        [
+          38,
+          7
+        ]
+      ],
+      "color": "blue"
+    },
+    {
+      "id": "w36",
+      "points": [
+        [
+          4,
+          4
+        ],
+        [
+          5,
+          -6
+        ],
+        [
+          40,
+          -6
+        ],
+        [
+          39,
+          7
+        ]
+      ],
+      "color": "blue"
+    },
+    {
+      "id": "w37",
+      "points": [
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          16
+        ],
+        [
+          20,
+          16
+        ],
+        [
+          19,
+          7
+        ]
+      ],
+      "color": "blue"
+    },
+    {
+      "id": "w38",
+      "points": [
+        [
+          40,
+          7
+        ],
+        [
+          41,
+          17
+        ],
+        [
+          21,
+          17
+        ],
+        [
+          20,
+          7
+        ]
+      ],
+      "color": "blue"
+    },
+    {
+      "id": "w39",
+      "points": [
+        [
+          21,
+          7
+        ],
+        [
+          22,
+          19
+        ],
+        [
+          42,
+          19
+        ],
+        [
+          41,
+          7
+        ]
+      ],
+      "color": "purple"
+    },
+    {
+      "id": "w40",
+      "points": [
+        [
+          29,
+          4
+        ],
+        [
+          30,
+          20
+        ],
+        [
+          43,
+          20
+        ],
+        [
+          42,
+          7
+        ]
+      ],
+      "color": "purple"
+    },
+    {
+      "id": "w41",
+      "points": [
+        [
+          21,
+          7
+        ],
+        [
+          22,
+          7
+        ]
+      ],
+      "color": "purple"
+    },
+    {
+      "id": "w42",
+      "points": [
+        [
+          43,
+          7
+        ],
+        [
+          44,
+          21
+        ],
+        [
+          24,
+          21
+        ],
+        [
+          23,
+          7
+        ]
+      ],
+      "color": "purple"
+    },
+    {
+      "id": "w43",
+      "points": [
+        [
+          24,
+          7
+        ],
+        [
+          25,
+          22
+        ],
+        [
+          35,
+          22
+        ],
+        [
+          34,
+          7
+        ]
+      ],
+      "color": "purple"
+    },
+    {
+      "id": "w44",
+      "points": [
+        [
+          -12,
+          26
+        ],
+        [
+          29,
+          26
+        ],
+        [
+          28,
+          7
+        ]
+      ],
+      "color": "orange"
+    },
+    {
+      "id": "w45",
+      "points": [
+        [
+          1,
+          7
+        ],
+        [
+          2,
+          24
+        ],
+        [
+          29,
+          24
+        ],
+        [
+          28,
+          7
+        ]
+      ],
+      "color": "orange"
+    },
+    {
+      "id": "w46",
+      "points": [
+        [
+          30,
+          4
+        ],
+        [
+          50,
+          26
+        ]
+      ],
+      "color": "white"
+    },
+    {
+      "id": "w47",
+      "points": [
+        [
+          51,
+          26
+        ],
+        [
+          62,
+          14
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w48",
+      "points": [
+        [
+          31,
+          4
+        ],
+        [
+          53,
+          26
+        ]
+      ],
+      "color": "white"
+    },
+    {
+      "id": "w49",
+      "points": [
+        [
+          54,
+          26
+        ],
+        [
+          62,
+          14
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w50",
+      "points": [
+        [
+          32,
+          4
+        ],
+        [
+          56,
+          26
+        ]
+      ],
+      "color": "white"
+    },
+    {
+      "id": "w51",
+      "points": [
+        [
+          57,
+          26
+        ],
+        [
+          62,
+          14
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w52",
+      "points": [
+        [
+          33,
+          4
+        ],
+        [
+          59,
+          26
+        ]
+      ],
+      "color": "white"
+    },
+    {
+      "id": "w53",
+      "points": [
+        [
+          60,
+          26
+        ],
+        [
+          62,
+          14
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w54",
+      "points": [
+        [
+          2,
+          4
+        ],
+        [
+          62,
+          26
+        ]
+      ],
+      "color": "white"
+    },
+    {
+      "id": "w55",
+      "points": [
+        [
+          63,
+          26
+        ],
+        [
+          62,
+          14
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w56",
+      "points": [
+        [
+          3,
+          4
+        ],
+        [
+          65,
+          26
+        ]
+      ],
+      "color": "white"
+    },
+    {
+      "id": "w57",
+      "points": [
+        [
+          66,
+          26
+        ],
+        [
+          62,
+          14
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w58",
+      "points": [
+        [
+          4,
+          4
+        ],
+        [
+          68,
+          26
+        ]
+      ],
+      "color": "white"
+    },
+    {
+      "id": "w59",
+      "points": [
+        [
+          69,
+          26
+        ],
+        [
+          62,
+          14
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w60",
+      "points": [
+        [
+          5,
+          4
+        ],
+        [
+          71,
+          26
+        ]
+      ],
+      "color": "white"
+    },
+    {
+      "id": "w61",
+      "points": [
+        [
+          72,
+          26
+        ],
+        [
+          62,
+          14
+        ]
+      ],
+      "color": "black"
+    }
+  ]
+}

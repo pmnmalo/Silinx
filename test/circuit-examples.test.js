@@ -23,22 +23,25 @@ async function call(name, args = {}) {
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 
-// each Circuit version: its top, its test bench, what its design's check counts, its test bench's last report
+// the Circuit examples with a top (#7044: the module showcase and the lock; the others their bench alone, a circuit of ICs,
+// test/mcp-circuit-example-bench.test.js): its top, its test bench, what its design's check counts, its test bench's last
+// report
 const VERSIONS = {
   'traffic-circuit': ['crossing', 'tb_crossing', '22 signals, 17 processes', '[1697.000 ns] NOTE: tb_crossing: all checks passed'],
-  'blinky-circuit': ['knight', 'tb_knight', '9 signals, 15 processes', '[360.000 ns] NOTE: tb_knight: all checks passed'],
-  'stopwatch-circuit': ['stopwatch', 'tb_stopwatch', '21 signals, 17 processes', '[2320.000 ns] NOTE: tb_stopwatch: all checks passed'],
   'lock-circuit': ['safe', 'tb_safe', '70 signals, 56 processes', '[970.000 ns] NOTE: tb_safe: all checks passed'],
 };
+const ALONE = ['gates-circuit', 'breadboard-circuit', 'blinky-circuit', 'stopwatch-circuit'];
 
-test('#5757 the Circuit examples: gates and breadboard, then the Circuit versions; their modes', () => {
-  assert.deepEqual(CIRCUIT_EXAMPLES, ['gates-fpga', 'breadboard-fpga', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit']);
-  assert.deepEqual(Object.keys(VERSIONS), CIRCUIT_ORDER);
-  assert.deepEqual(CIRCUIT_EXAMPLES.map(exampleModes), [['circuit', 'board'], ['circuit', 'board'], ['circuit'], ['circuit'], ['circuit'], ['circuit']]);
-  // (each a Circuit project's as it is shipped: no board, no constraints, no HDL or C of its own)
+test('#5757 #7044 the Circuit examples: four circuits alone, the crossing and the lock; their modes', () => {
+  assert.deepEqual(CIRCUIT_EXAMPLES, ['gates-circuit', 'breadboard-circuit', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit']);
+  assert.deepEqual(CIRCUIT_ORDER.filter((n) => !ALONE.includes(n)), Object.keys(VERSIONS));
+  assert.deepEqual(CIRCUIT_EXAMPLES.map(exampleModes), CIRCUIT_EXAMPLES.map(() => ['circuit']));
+  // (each a Circuit project's as it is shipped: no board, no constraints, no HDL or C of its own; a circuit alone no source
+  // at all)
   for (const n of CIRCUIT_ORDER) {
     const pj = JSON.parse(fs.readFileSync(new URL(`../examples/${n}/silinx.json`, import.meta.url), 'utf8'));
     assert.deepEqual([pj.kind, pj.board, pj.constraints, pj.trusted, pj.madeBy], ['design', null, null, undefined, undefined], n);   // (as shipped, version 1: read as its profile, #5907)
+    if (ALONE.includes(n)) { assert.deepEqual([pj.top, pj.files], ['', []], n); continue; }
     const drawn = fs.readdirSync(new URL(`../examples/${n}/src`, import.meta.url)).filter(f => /\.json$/.test(f)).map(f => JSON.parse(fs.readFileSync(new URL(`../examples/${n}/src/${f}`, import.meta.url), 'utf8')).generatedFile);
     assert.deepEqual(ownSources(pj, drawn), [], `${n}: an HDL file no drawing makes`);
   }
@@ -58,14 +61,6 @@ for (const [n, [top, simTop, counts, passed]] of Object.entries(VERSIONS)) {
     assert.deepEqual(lines.filter(l => /WARNING|ERROR|FAILURE/.test(l)), []);
   });
 }
-
-test('#5757 gates and breadboard as Circuit projects: their test benches with no warning nor error', async () => {
-  for (const n of ['gates-fpga', 'breadboard-fpga']) {
-    await ok('new_project_from_example', { name: `${n}C`, example: n, mode: 'circuit' });
-    const s = await ok('simulate', { project: `${n}C`, time_ns: 5000 });
-    assert.deepEqual(s.text.split('\n').filter(l => /WARNING|ERROR|FAILURE/.test(l)), [], `${n}: ${s.text.slice(0, 400)}`);
-  }
-});
 
 test('#5757 list_examples: the Circuit versions said, after the FPGA examples; an FPGA project of one refused', async () => {
   const l = await ok('list_examples', {});

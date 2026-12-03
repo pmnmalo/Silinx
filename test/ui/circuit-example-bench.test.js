@@ -1,6 +1,6 @@
-// UI: New Project ▸ Start with ▸ Circuit from an example (#7044): the project opens on its bench, its top module a chip
-// on a breadboard with its switches and LEDs (gates-fpga), its clocks, buttons, switches and LEDs (lock-circuit, in
-// Portuguese), each drawn in the Circuit editor; checked with no warnings.
+// UI: New Project's Start with Circuit from an example (#7044): the project opens on its bench, gates-circuit's its
+// 74xx gate ICs, switches and LED alone; lock-circuit's (in Portuguese) its top module a chip on a breadboard with its
+// clocks, buttons, switches and LEDs; each part drawn in the Circuit editor; no warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest } from './harness.js';
@@ -33,11 +33,12 @@ const EN = { file: 'File', newProject: 'New Project…', wizard: 'New Project Wi
 const PT = { file: 'Ficheiro', newProject: 'Novo Projeto…', wizard: 'Assistente de Novo Projeto', next: 'Seguinte >', create: 'Criar Novo Projeto', finish: 'Concluir' };
 const of = (m, type) => m.parts.filter((p) => p.type === type).map((p) => p.label);
 
-uiTest('#7044 a Circuit project from an example: its bench its module as a chip on a breadboard, its ports on switches, buttons and LEDs', E, async (page) => {
-  const g = await fromExample(page, 'GatesC', 'gates-fpga', EN);
-  assert.deepEqual(of(g, 'module:gates'), ['gates']);
+uiTest('#7044 a Circuit project from an example: gates-circuit\'s ICs alone, lock-circuit\'s module as a chip on a breadboard, its ports on switches, buttons and LEDs', E, async (page) => {
+  const g = await fromExample(page, 'GatesC', 'gates-circuit', EN);
+  assert.deepEqual(['7404', '7410', '7420'].map((t) => of(g, t).length), [1, 2, 1]);
+  assert.equal(g.parts.filter((p) => /^module:/.test(p.type)).length, 0, 'a circuit alone');
   assert.deepEqual(of(g, 'logic-switch'), ['sw[0]', 'sw[1]', 'sw[2]', 'sw[3]']);
-  assert.deepEqual(of(g, 'led'), ['led[0]', 'led[1]']);
+  assert.deepEqual(of(g, 'led'), ['prime']);
   try {
     await lang(page, 'pt');
     const l = await fromExample(page, 'LockC', 'lock-circuit', PT);

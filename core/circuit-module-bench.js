@@ -9,8 +9,9 @@
 //   - a logic switch on each bit of the other inputs (sw[0]…);
 //   - a 7447 and a common anode display on a 4-bit BCD output (tenths, secs, a digit's count), its segments pulled up;
 //   - an LED on each bit of the other outputs (led[0]…), its cathode on −, two rows of them (rows i and c).
-// Each part labelled with its port (the circuit's ports, core/circuit-io.js). The examples of New Project ▸ Start with ▸
-// Circuit (core/examples.js CIRCUIT_EXAMPLES) get it when a Circuit project is made from one: the server's
+// Each part labelled with its port (the circuit's ports, core/circuit-io.js). The Circuit examples with a top module
+// (core/examples.js CIRCUIT_ORDER: the crossing, the lock; the others' bench their own) get it when a Circuit project is
+// made from one: the server's
 // (server/projects.js), the browser edition's (web/js/project-store.js) and so the MCP's. Isomorphic module.
 import { circuitTemplate } from './circuit-templates.js';
 import { bench, decoder, button } from './circuit-assemblies.js';
@@ -88,9 +89,10 @@ function build(mod, def, lang) {
   for (const p of bcd) {
     const D = b.put('7447', `f${col}`);
     decoder(b, D, bitsOf(p).map(pinOf), b.put('seg7-ca', `i${col + 9}`, { label: p.name }), true);
-    kinds.display++; col += 15;
+    kinds.display++; col += 14;
   }
-  if (col > COLS) throw new Error(`its ports take ${col} columns, a full breadboard has ${COLS}`);
+  // (`col` the first column free after them)
+  if (col - 1 > COLS) throw new Error(`its ports take ${col - 1} columns, a full breadboard has ${COLS}`);
   const model = normalizeCircuit(b.model);
   return { model, parts: kinds, line: moduleBenchText(model) };
 }

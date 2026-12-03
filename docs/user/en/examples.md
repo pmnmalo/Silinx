@@ -26,21 +26,21 @@ the gates-fpga example in Try it, `#open=example:traffic&top=traffic&view=try` t
 
 ## The Circuit examples
 
-Drawings and circuits only, with no board and no HDL to read: a Circuit project shows its drawings and their
-simulation. Each has a test bench whose checks are assertions; its last line says they all passed.
+A Circuit project starts with no board. It opens on its bench, a breadboard ready to try: flip its switches, press its
+buttons, run its clocks and watch its LEDs and displays (Try it), or simulate it. Four are circuits alone, 74xx chips and
+nothing else; two show the project's own modules as chips on the breadboard.
 
 | Example | What it holds | What it teaches |
 |---|---|---|
-| **gates-fpga** | a schematic of logic gates | a 4-bit prime-number detector, twice: an AND-OR circuit from its Karnaugh map, and the same function with NAND gates only; the first project |
-| **breadboard-fpga** | 74LS chips wired on a breadboard: a 74161 counter, a 74194 shift register, a 7486 and a 7408 | a digital circuit as on the bench: a button synchronised with the clock, its presses counted up to 15 |
-| **traffic-circuit** | a state diagram, a truth table, a schematic | the pedestrian crossing: its phases a state machine, its lamps a truth table, its timer a counter of the palette |
-| **blinky-circuit** | a schematic | a knight rider: a counter, XOR gates and a decoder |
-| **stopwatch-circuit** | a schematic | two decade counters, each a counter and a comparator, started and stopped by a T flip-flop |
-| **lock-circuit** | a state diagram, a truth table, an ASM chart, a Petri net, schematics, a circuit on a breadboard | the combination lock made of every kind of drawing, a 74LS175 on the breadboard |
+| **gates-circuit** | a 7404, two 7410 and a 7420 on a breadboard, four switches, an LED | a 4-bit prime-number detector in NAND gates, the gates-fpga example's function |
+| **breadboard-circuit** | a 74161 counter, a 74194 shift register, a 7486 and a 7408 on a breadboard | a button synchronised with the clock, its presses counted up to 15 |
+| **traffic-circuit** | a state diagram, a truth table, a schematic; its top a chip on the breadboard | the pedestrian crossing: its phases a state machine, its lamps a truth table, its timer a counter of the palette; the project's modules as parts of the bench |
+| **blinky-circuit** | a 74161, a 7486 and a 74138 on a breadboard, eight LEDs | a knight rider: a counter, XOR gates and a decoder, the light sweeping back and forth |
+| **stopwatch-circuit** | a 7408, two 7490 decade counters, two 7447 decoders and two 7-segment displays | tenths and seconds counted and shown, a switch to run it, a button to clear it |
+| **lock-circuit** | a state diagram, a truth table, an ASM chart, a Petri net, schematics, a circuit; its top a chip on the breadboard | the combination lock made of every kind of drawing, wired to its switches, buttons and LEDs |
 
-**gates-fpga** and **breadboard-fpga** start a Board project too: the same drawing on an FPGA board, its switches the inputs and
-its LEDs the outputs. The four others are the Circuit versions of the FPGA examples of the same name: the same problem
-solved with drawings alone, to compare with the HDL solution.
+traffic-circuit and lock-circuit have a test bench whose checks are assertions; its last line says they all passed.
+gates-fpga and breadboard-fpga are the same designs on an FPGA board.
 
 ## The FPGA examples
 

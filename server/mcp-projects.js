@@ -160,7 +160,7 @@ export const PROJECT_TOOLS = [
         const pj = await P.readProject(name), opens = firstDocument(await P.fileTree(name), { top: pj.top, circuitProject: true });
         // (its bench's chip, the top module, and the parts on its ports said, #7044)
         const mb = (await import('../core/circuit-module-bench.js')).moduleBenchText(JSON.parse(await P.readFile(name, BENCH_PATH).catch(() => 'null')));
-        return { text: `Circuit project '${name}' made from the example ${example}: top ${pj.top}, no board.${mb ? ` ${mb[0].toUpperCase()}${mb.slice(1)}.` : ''}${opensText(opens)}${UNTRUSTED}`, data: { project: name, mode: 'circuit', top: pj.top, simTop: pj.simTop || null, board: null, opens, trusted: false } };
+        return { text: `Circuit project '${name}' made from the example ${example}: ${pj.top ? `top ${pj.top}` : 'its bench its top (a circuit of ICs alone)'}, no board.${mb ? ` ${mb[0].toUpperCase()}${mb.slice(1)}.` : ''}${opensText(opens)}${UNTRUSTED}`, data: { project: name, mode: 'circuit', top: pj.top, simTop: pj.simTop || null, board: null, opens, trusted: false } };
       }
       // (an example, as New Project's Start from: not a test design, #5108)
       const dir = P.EXAMPLES_DIR;

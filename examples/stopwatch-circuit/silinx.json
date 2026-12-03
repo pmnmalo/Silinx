@@ -8,20 +8,9 @@
     "speed": "-4"
   },
   "board": null,
-  "top": "stopwatch",
-  "simTop": "tb_stopwatch",
-  "files": [
-    {
-      "path": "src/stopwatch.vhd",
-      "lang": "vhdl",
-      "role": "design"
-    },
-    {
-      "path": "sim/tb_stopwatch.vhd",
-      "lang": "vhdl",
-      "role": "sim"
-    }
-  ],
+  "top": "",
+  "simTop": "",
+  "files": [],
   "constraints": null,
   "stimuli": {},
   "impl": {

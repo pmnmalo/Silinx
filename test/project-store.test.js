@@ -56,7 +56,7 @@ test('#3780 a design and simulation project: the server\'s (silinx.json text, sr
   assert.equal(server['silinx.json'], projectJsonText('Drawn', pj));
   assert.deepEqual([pj.kind, pj.profile, pj.board, pj.constraints], [undefined, 'logic', null, null]);
   // (the same refusals, the same messages)
-  for (const [args, message] of [[{ name: 'D2', kind: 'other' }, 'unknown project kind \'other\''], [{ name: 'D3', kind: 'design', template: 'blinky-fpga' }, 'a design and simulation project starts empty or from a Circuit example (gates-fpga, breadboard-fpga, traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit)']]) {
+  for (const [args, message] of [[{ name: 'D2', kind: 'other' }, 'unknown project kind \'other\''], [{ name: 'D3', kind: 'design', template: 'blinky-fpga' }, 'a design and simulation project starts empty or from a Circuit example (gates-circuit, breadboard-circuit, traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit)']]) {
     await assert.rejects(ops.create(args), { message });
     await assert.rejects(P.createProject(args), { message });
   }
@@ -68,12 +68,12 @@ test('#3780 a design and simulation project: the server\'s (silinx.json text, sr
 
 test('#5757 a Circuit project from a Circuit example: the server\'s (no board, no constraints, its constraints file not copied)', async () => {
   const { root, ops } = folder();
-  const pj = await ops.create({ name: 'GatesC', template: 'gates-fpga', kind: 'design' });
-  await P.createProject({ name: 'GatesC', template: 'gates-fpga', kind: 'design' });
+  const pj = await ops.create({ name: 'GatesC', template: 'traffic-circuit', kind: 'design' });
+  await P.createProject({ name: 'GatesC', template: 'traffic-circuit', kind: 'design' });
   const server = diskTree(P.projectDir('GatesC'));
   assert.deepEqual(under(await dump(root), 'GatesC'), sorted(server));
   assert.equal(server['silinx.json'], projectJsonText('GatesC', pj));
-  assert.deepEqual([pj.kind, pj.profile, pj.board, pj.constraints, pj.top], [undefined, 'logic', null, null, 'gates']);
+  assert.deepEqual([pj.kind, pj.profile, pj.board, pj.constraints, pj.top], [undefined, 'logic', null, null, 'crossing']);
   assert.ok(!Object.keys(server).some(k => /\.ucf$/.test(k)), Object.keys(server).join(' '));
 });
 
@@ -120,7 +120,7 @@ test('folder: a project from each example is the server\'s, file for file', asyn
     await P.createProject({ name, template: t });
     assert.deepEqual(under(await dump(root), name), sorted(diskTree(P.projectDir(name))), t);
   }
-  assert.deepEqual(Object.keys(EXAMPLES).sort(), ['blinky-fpga', 'breadboard-fpga', 'clock-fpga', 'gates-fpga', 'i2c-avr', 'isqrt-fpga', 'lock-fpga', 'micro80-fpga', 'pong-fpga', 'regs-avr', 'spi-avr', 'stopwatch-fpga', 'traffic-fpga', 'uart-fpga', 'uart-avr', 'uart-fpga-pic24', 'vga-fpga', 'adc-pmod', 'uart-fpga-pico', 'uart-fpga-esp32', 'uart-zynq', 'regs-zynq', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit', 'blinky-arduino', 'traffic-arduino', 'stopwatch-arduino', 'clock-arduino', 'lock-arduino', 'uart-arduino', 'blinky-pic24', 'traffic-pic24', 'stopwatch-pic24', 'clock-pic24', 'lock-pic24', 'blinky-pico', 'traffic-pico', 'stopwatch-pico', 'clock-pico', 'lock-pico', 'uart-pico', 'blinky-esp32', 'traffic-esp32', 'stopwatch-esp32', 'clock-esp32', 'lock-esp32', 'uart-esp32', ...['s3', 'c3'].flatMap((c) => ['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map((n) => `${n}-esp32${c}`))].sort());   // (the Circuit versions, #5779)
+  assert.deepEqual(Object.keys(EXAMPLES).sort(), ['blinky-fpga', 'breadboard-fpga', 'clock-fpga', 'gates-fpga', 'i2c-avr', 'isqrt-fpga', 'lock-fpga', 'micro80-fpga', 'pong-fpga', 'regs-avr', 'spi-avr', 'stopwatch-fpga', 'traffic-fpga', 'uart-fpga', 'uart-avr', 'uart-fpga-pic24', 'vga-fpga', 'adc-pmod', 'uart-fpga-pico', 'uart-fpga-esp32', 'uart-zynq', 'regs-zynq', 'gates-circuit', 'breadboard-circuit', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit', 'blinky-arduino', 'traffic-arduino', 'stopwatch-arduino', 'clock-arduino', 'lock-arduino', 'uart-arduino', 'blinky-pic24', 'traffic-pic24', 'stopwatch-pic24', 'clock-pic24', 'lock-pic24', 'blinky-pico', 'traffic-pico', 'stopwatch-pico', 'clock-pico', 'lock-pico', 'uart-pico', 'blinky-esp32', 'traffic-esp32', 'stopwatch-esp32', 'clock-esp32', 'lock-esp32', 'uart-esp32', ...['s3', 'c3'].flatMap((c) => ['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map((n) => `${n}-esp32${c}`))].sort());   // (the Circuit versions, #5779)
   // (an example's old name, #5894: the browser edition's store makes the renamed one)
   await ops.create({ name: 'Ex_old', template: 'uart-pic24' });
   // (its System on its bench, #6477: the renamed example's name)

@@ -84,7 +84,8 @@ test('#5416 phase 3: every project of the corpus its System; one node as silinx.
       if (pj.kind === 'design') {
         // (a Circuit example's: its design node, no board, device nor constraints, alone with no warning, #5779)
         designs++;
-        assert.deepEqual([n.id, n.kind, n.implicit, n.module, n.board, n.device, n.constraints], ['design', 'design', true, pj.top, null, null, null], rel);
+        // (a circuit alone, #7044: no top module, its bench its top)
+        assert.deepEqual([n.id, n.kind, n.implicit, n.module, n.board, n.device, n.constraints], ['design', 'design', true, pj.top || null, null, null, null], rel);
         assert.deepEqual(checkSystem(r.model).map(said), [], rel);
         continue;
       }
@@ -118,7 +119,7 @@ test('#5416 phase 3: every project of the corpus its System; one node as silinx.
   assert.equal(systems, 45);   // (the System examples: uart-avr, spi-avr, i2c-avr, regs-avr, uart-fpga-pic24, adc-pmod, uart-fpga-pico, uart-fpga-esp32, uart-zynq, regs-zynq; the processor boards' thirty-five, #5874, #6645)
   assert.equal(processors, 35);   // (blinky-, traffic-, stopwatch-, clock-, lock-, uart-arduino; the same but uart -pic24; the same -pico, -esp32, -esp32s3, -esp32c3)
   assert.equal(implicit, DESCRIPTIONS.length - 45);
-  assert.equal(designs, 4);   // (the Circuit examples: traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit, #5779)
+  assert.equal(designs, 6);   // (the Circuit examples: gates-, breadboard-, traffic-, blinky-, stopwatch-, lock-circuit, #5779, #7044)
   assert.deepEqual(snapshot(dirs), before);
 });
 
