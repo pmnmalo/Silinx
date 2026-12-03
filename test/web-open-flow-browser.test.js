@@ -211,9 +211,9 @@ test('#2103 the Spartan-6 in the browser: the Nexys3\'s and the Atlys\'s parts, 
   assert.equal(browserOpenStatus({ part: 'xc6slx45', package: 'csg324', speed: '-3' }).graph, 'xc6slx45csg324-3.json.gz', 'the family from the part');
   // another part, another package: no
   assert.deepEqual(browserOpenStatus({ family: 'spartan6', part: 'xc6slx9', package: 'csg324', speed: '-2' }), { available: false, part: 'xc6slx9csg324-2', family: 'spartan6',
-    reason: 'the Silinx toolchain for the Spartan-6 is for the XC6SLX16 (CSG324, Nexys3), XC6SLX45 (CSG324, Atlys) only: use an ISE mode for the xc6slx9' });
+    reason: 'the Silinx toolchain for the Spartan-6 is for the XC6SLX16 (CSG324, Nexys3), XC6SLX45 (CSG324, Atlys) only: not the xc6slx9' });
   assert.equal(browserOpenStatus({ ...nexys3, package: 'ftg256' }).available, false);
-  assert.match(browserOpenStatus({ family: 'kintex7', part: 'xc7k70t', package: 'fbg484', speed: '-1' }).reason, /^the Silinx toolchain supports the Spartan-3E and the Nexys3's and Atlys's Spartan-6 \(xc3s100e cp132, .*xc6slx16 csg324, xc6slx45 csg324\), and the Artix-7, only; other devices need Xilinx ISE/);
+  assert.match(browserOpenStatus({ family: 'kintex7', part: 'xc7k70t', package: 'fbg484', speed: '-1' }).reason, /^the Silinx toolchain supports the Spartan-3E and the Nexys3's and Atlys's Spartan-6 \(xc3s100e cp132, .*xc6slx16 csg324, xc6slx45 csg324\), and the Artix-7, only$/);
   const s6 = { ...project, device: nexys3 };
   const before = live()?.posted.length || 0;
   const r = runBrowserFlow({ project: s6, files, steps: ['bitgen'], onLine: () => {} });

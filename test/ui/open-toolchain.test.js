@@ -143,7 +143,7 @@ uiTest('open mode: a device without a bit database or without a shipped descript
   await page.waitConsole(DONE('Implement Design'), { timeout: 30000 });
   const text = await page.consoleText();
   // (the TQ144 is listed: this test's copy of the bit database has its (empty) pads, see above)
-  assert.match(text, /ERROR: the Silinx toolchain cannot implement this design: no bit database for xc3s1600e yet \(only the XC3S100E \(CP132\), XC3S250E \(CP132, TQ144\), XC3S500E \(FG320\), XC3S1200E \(FG320\)\): use an ISE mode for this device\./);
+  assert.match(text, /ERROR: the Silinx toolchain cannot implement this design: no bit database for xc3s1600e yet \(only the XC3S100E \(CP132\), XC3S250E \(CP132, TQ144\), XC3S500E \(FG320\), XC3S1200E \(FG320\)\)\./);
   assert.equal(await page.eval(() => window.SilinxApp.S.status.impl), 'err');
   // the same chip in another package (its pads in this test's bit database): no description ships; no dialog
   await makeProject(env, { name: 'OpenTq', template: 'empty', device: { family: 'spartan3e', part: 'xc3s250e', package: 'tq144', speed: '-4' },
@@ -152,7 +152,7 @@ uiTest('open mode: a device without a bit database or without a shipped descript
   await page.treeRow('#procs', 'Implement Design', { dbl: true, exact: true });
   await page.waitConsole(/no device description of xc3s250etq144-4 ships with Silinx/, { timeout: 30000 });
   await page.waitConsole(DONE('Implement Design'));
-  assert.match(await page.consoleText(), /ERROR: the Silinx toolchain cannot implement this design: no device description of xc3s250etq144-4 ships with Silinx \(the Silinx toolchain supports the XC3S100E \(CP132\), XC3S250E \(CP132, TQ144\), XC3S500E \(FG320\), XC3S1200E \(FG320\)\): use an ISE mode for this device\./);
+  assert.match(await page.consoleText(), /ERROR: the Silinx toolchain cannot implement this design: no device description of xc3s250etq144-4 ships with Silinx \(the Silinx toolchain supports the XC3S100E \(CP132\), XC3S250E \(CP132, TQ144\), XC3S500E \(FG320\), XC3S1200E \(FG320\)\)\./);
   assert.equal(await page.eval(() => !!document.querySelector('.dlg-overlay')), false);
   await env.server.api('PUT', '/api/toolchain', { mode: 'local' });
 });

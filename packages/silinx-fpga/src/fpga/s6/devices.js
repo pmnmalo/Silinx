@@ -27,8 +27,8 @@ const STEP_NAMES = { synth: 'synthesis', postsynth: 'its post-synthesis simulati
 export function s6OpenStatus(dev, pkg, part) {
   const d = S6_DEVICES[dev];
   const list = Object.values(S6_DEVICES).map(x => `${x.device.toUpperCase()} (${x.pkg.toUpperCase()}, ${x.board})`).join(', ');
-  if (!d) return { available: false, reason: `the Silinx toolchain for the Spartan-6 is for the ${list} only: use an ISE mode for the ${dev}` };
-  if (pkg !== d.pkg) return { available: false, reason: `the Silinx toolchain for the Spartan-6 has the ${dev} in the ${d.pkg} package only: use an ISE mode for the ${pkg}` };
+  if (!d) return { available: false, reason: `the Silinx toolchain for the Spartan-6 is for the ${list} only: not the ${dev}` };
+  if (pkg !== d.pkg) return { available: false, reason: `the Silinx toolchain for the Spartan-6 has the ${dev} in the ${d.pkg} package only: not the ${pkg}` };
   return { available: true, steps: S6_OPEN_STEPS,
     reason: `${part}: the Spartan-6: ${S6_OPEN_STEPS.map(x => STEP_NAMES[x]).filter(Boolean).join(', ')}` };
 }

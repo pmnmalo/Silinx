@@ -150,10 +150,10 @@ const PT_PATTERNS = [
   [/^The ports of the top-level module '(.+)' cannot be read: (.+)\.$/, "As portas do módulo de topo '$1' não podem ser lidas: $2."],
   [/^Silinx toolchain for (\S+): (available|not available)$/, (m, p, a) => `Toolchain Silinx para ${p}: ${a === 'available' ? 'disponível' : 'não disponível'}`],
   [/^(\S+): device description \((shipped with Silinx|built from your ISE)\) and bit database$/, (m, p, w) => `${p}: descrição do dispositivo (${w === 'built from your ISE' ? 'construída a partir do seu ISE' : 'fornecida com o Silinx'}) e base de dados de bits`],
-  [/^no bit database for (\S+) yet \(only the (.+)\): use an ISE mode for this device$/, 'ainda não há base de dados de bits para o $1 (só para o $2): use um modo ISE para este dispositivo'],
-  [/^no bit database for the pads of the (\S+) in the (\S+) package yet \((?:only (.+)|no package yet)\): use an ISE mode for this device$/, (m, d, p, o) => `ainda não há base de dados de bits para os pinos do ${d} no encapsulamento ${p} (${o ? `só ${o}` : 'nenhum encapsulamento ainda'}): use um modo ISE para este dispositivo`],
-  [/^no device description of (\S+) ships with Silinx \(the Silinx toolchain supports the (.+)\): use an ISE mode for this device$/, 'o Silinx não inclui a descrição do dispositivo $1 (a toolchain Silinx suporta o $2): use um modo ISE para este dispositivo'],
-  [/^the Silinx toolchain does not support the (\S+) family yet \(only the Spartan-3E (.+)\): use an ISE mode$/, 'a toolchain Silinx ainda não suporta a família $1 (só o Spartan-3E $2): use um modo ISE'],
+  [/^no bit database for (\S+) yet \(only the (.+)\)$/, 'ainda não há base de dados de bits para o $1 (só para o $2)'],
+  [/^no bit database for the pads of the (\S+) in the (\S+) package yet \((?:only (.+)|no package yet)\)$/, (m, d, p, o) => `ainda não há base de dados de bits para os pinos do ${d} no encapsulamento ${p} (${o ? `só ${o}` : 'nenhum encapsulamento ainda'})`],
+  [/^no device description of (\S+) ships with Silinx \(the Silinx toolchain supports the (.+)\)$/, 'o Silinx não inclui a descrição do dispositivo $1 (a toolchain Silinx suporta o $2)'],
+  [/^the Silinx toolchain does not support the (\S+) family yet \(only the Spartan-3E (.+)\)$/, 'a toolchain Silinx ainda não suporta a família $1 (só o Spartan-3E $2)'],
   [/^Not met \((\d+) constraints\)$/, 'Não cumpridas ($1 restrições)'],
   [/^Not met \((\d+) failing endpoints\)$/, 'Não cumpridas ($1 terminais em falha)'],
   // (a clock no constraint asks for, nextpnr's timing: #2300)
@@ -193,7 +193,6 @@ Object.assign(PT, {
   'F12 or Ctrl/Cmd+Click': 'F12 ou Ctrl/Cmd+Clique',
   // the Silinx toolchain (Toolchain Settings, Processes, Design Summary)
   'Silinx toolchain (no ISE)': 'Toolchain Silinx (sem ISE)', 'Synthesize - Yosys': 'Sintetizar - Yosys',
-  'Needs Xilinx ISE: not available with the Silinx toolchain (choose an ISE mode in Toolchain Settings)': 'Requer o Xilinx ISE: não disponível com a toolchain Silinx (escolha um modo ISE nas Definições da Toolchain)',
   'Device Utilization Summary (Silinx toolchain)': 'Resumo da Utilização do Dispositivo (toolchain Silinx)',
   'Device Utilization Summary (after synthesis)': 'Resumo da Utilização do Dispositivo (após a síntese)',
   'Timing (post Place & Route, Silinx toolchain estimate)': 'Temporização (após Posicionar e Encaminhar, estimativa da toolchain Silinx)',

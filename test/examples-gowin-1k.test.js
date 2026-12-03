@@ -68,5 +68,5 @@ test('stopwatch on the Tang Nano 1K: refused at its synthesis, too big for the G
   const job = await silinxFlow(dir, project, ['synth']);
   assert.notEqual(job.status, 'ok');
   assert.deepEqual(job.lines.filter(l => /^ERROR|warning/i.test(l)), ['ERROR:Silinx - 1262 LUTs needed, the GW1NZ-1 has 1152',
-    'ERROR: Silinx toolchain failed in step \'synth\': see the messages above. Designs the Silinx toolchain does not support yet can be implemented in an ISE mode (Toolchain Settings).']);
+    'ERROR: Silinx toolchain failed in step \'synth\': see the messages above.']);
 });

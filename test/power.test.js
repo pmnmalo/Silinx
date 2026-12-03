@@ -124,7 +124,7 @@ test('powerReport: an estimate said as such, laid out as XPower\'s text report (
   assert.match(text, /^Silinx toolchain - estimated power \(not Xilinx XPower\)\n/);
   // (as text: in a template literal '\.' is a plain '.', which a RegExp takes for any character)
   assert.ok(text.includes(`On the examples its total is within ${ESTIMATE_ERROR_PERCENT} % of XPower's, its dynamic power alone within\n${DYNAMIC_RANGE[0]} to ${DYNAMIC_RANGE[1]} times XPower's.`), text);
-  assert.match(text, /For a figure to rely on, run XPower in an ISE mode \(Toolchain Settings\)\./);
+  assert.match(text, /For a figure to rely on, measure the board\./);
   assert.deepEqual(parsePwr(text), { totalMw: e.totalMw, dynamicMw: e.dynamicMw, staticMw: e.staticMw, junctionC: e.junctionC });
   assert.match(text, /\| Supply Power \(mW\) \|\s+[\d.]+ \|\s+[\d.]+ \|\s+[\d.]+ \|/);
   assert.match(text, /\| clk_g \|\s+clk \|\s+50\.00 \| none \(assumed\) \|/);

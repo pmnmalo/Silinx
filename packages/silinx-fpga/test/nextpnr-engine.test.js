@@ -147,7 +147,7 @@ test('#2136 nextpnr on a netlist with cells it does not have yet (a RAM128X1S): 
   const at = out.indexOf('  1 cell(s) RAM128X1S: not in the spartan3e micro-architecture yet');
   assert.ok(at > 0, out.join('\n'));
   // (#2137: no other engine to choose, ISE's mode the way out)
-  assert.equal(out[at + 1], 'The Silinx toolchain does not support this yet: implement the design in an ISE mode (Toolchain Settings).');
+  assert.equal(out[at + 1], 'The Silinx toolchain does not support this yet.');
   assert.ok(!fs.existsSync(path.join(dir, 'gates.bit')));
 });
 
@@ -748,7 +748,7 @@ test('#2818 nextpnr stopping with no ERROR line: Place & Route fails, its last l
   assert.deepEqual(lines.slice(at), [
     'ERROR:Silinx - nextpnr failed: it stopped on an error',
     '  nextpnr stopped with no error message, after: Info:     at iteration #11, type ALL: wirelen solved = 2092, spread = 11208, legal = 15230; time = 0.04s',
-    'The Silinx toolchain does not support this yet: implement the design in an ISE mode (Toolchain Settings).',
+    'The Silinx toolchain does not support this yet.',
     '=== SILINX FAILED par (exit 1) ===',
   ]);
   assert.deepEqual(lines.filter(l => /warning/i.test(l)), []);
