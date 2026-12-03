@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { Program, solveProgram } from '../core/c-ilp-lp.js';
+import { Program, solveProgram, highsSolver } from '../core/c-ilp-lp.js';
 import { bbSolver } from '../core/c-ilp-bb.js';
 import { chainPairs, chainBounds, chainCost, chainCheck, exactChain } from '../core/c-ilp-chain.js';
 import { exactModulo } from '../core/c-ilp-modulo.js';
@@ -253,3 +253,22 @@ const EXPECTED = {
   'fir8.c -': 'L3/3 B? M32/32', 'fir8.c 1': 'L35/35 B? M1/1',
   'horner.c -': 'L14/14 B1148/1124 M4/4', 'horner.c 1': 'L? B? M?',
 };
+
+test('#6625 HiGHS (the npm package highs, WebAssembly) and ours the same optima: the random graphs\' and the hand-made pipelines\'', async () => {
+  const highs = await highsSolver({ timeLimit: 60 });
+  const r = rand(6625);
+  for (let k = 0; k < 40; k++) {
+    const nodes = [leaf(0, 8), leaf(1, 16)];
+    const n = 2 + Math.floor(r() * 6);
+    for (let i = 2; i < 2 + n; i++) nodes.push(op(i, [0, 1, 2, 3, 4, 6][Math.floor(r() * 6)], [...new Set([Math.floor(r() * i), Math.floor(r() * i)])], { mul: r() < 0.4, w: 1 + Math.floor(r() * 20) }));
+    const used = new Set(nodes.flatMap((x) => x.args));
+    const inst = chain(nodes, nodes.slice(2).map((x) => x.id).filter((i) => !used.has(i)), { budget: 5, mults: r() < 0.5 ? 1 : null });
+    // (the "heuristic's": each operation a cycle of its own, in the graph's order, a schedule always)
+    inst.stage = new Map(nodes.slice(2).map((x, c) => [x.id, c]));
+    assert.equal(chainCheck(inst, inst.stage), null);
+    assert.deepEqual(await exactChain(inst, highs), await exactChain(inst, solver), `graph ${k}`);
+  }
+  const acc = modulo({ nodes: [mleaf(1), mleaf(2), mleaf(3), mop(4, 6, [2, 3]), mop(5, 3, [1, 4])], regs: [{ id: 1, next: 5, own: false, free: false }],
+    heuristic: { ii: 1, depth: 2, stage: new Map([[4, 0], [5, 1]]), opStage: [], written: new Map([[1, 1]]) } });
+  assert.deepEqual(await exactModulo(acc, highs), await exactModulo(acc, solver));
+});
