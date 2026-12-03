@@ -271,4 +271,7 @@ test('#6625 HiGHS (the npm package highs, WebAssembly) and ours the same optima:
   const acc = modulo({ nodes: [mleaf(1), mleaf(2), mleaf(3), mop(4, 6, [2, 3]), mop(5, 3, [1, 4])], regs: [{ id: 1, next: 5, own: false, free: false }],
     heuristic: { ii: 1, depth: 2, stage: new Map([[4, 0], [5, 1]]), opStage: [], written: new Map([[1, 1]]) } });
   assert.deepEqual(await exactModulo(acc, highs), await exactModulo(acc, solver));
+  // (Horner's rule with two blocks at 10 ns: the blocks given in the graph's order take 28 cycles, 22 suffice, #6998)
+  const [h] = observed(kernel('horner.c'), { file: 'horner.c', top: 'horner', clock: 10, mults: 2 }).schedules;
+  assert.deepEqual([h.held, chainCost(h.instance, h.instance.stage).latency, (await exactChain(h.instance, highs)).latency], [true, 28, 22]);
 });
