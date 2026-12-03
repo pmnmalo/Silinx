@@ -1,7 +1,10 @@
 // Silinx design corpus: behavioural models of the memory blocks the VTR benchmarks instantiate
 // (single_port_ram, dual_port_ram: VTR's architecture files define them as hard blocks, its
 // synthesis infers nothing), as VTR documents them: synchronous write, registered read (the old
-// word when the same port writes). Part of Silinx (AGPL-3.0-only).
+// word when the same port writes). dual_port_ram is XST's template of a block RAM with two write
+// ports, each port in a block of its own: in one block XST built its memory as flip-flops (#7008:
+// mkPktMerge's three 16 x 153 FIFOs, 8151 of them). Its ports writing the same word at once are
+// undefined, as in a block RAM. Part of Silinx (AGPL-3.0-only).
 module single_port_ram #(parameter ADDR_WIDTH = 1, parameter DATA_WIDTH = 1) (
   input wire clk,
   input wire [ADDR_WIDTH-1:0] addr,
@@ -30,8 +33,10 @@ module dual_port_ram #(parameter ADDR_WIDTH = 1, parameter DATA_WIDTH = 1) (
   reg [DATA_WIDTH-1:0] mem [0:(1 << ADDR_WIDTH) - 1];
   always @(posedge clk) begin
     if (we1) mem[addr1] <= data1;
-    if (we2) mem[addr2] <= data2;
     out1 <= mem[addr1];
+  end
+  always @(posedge clk) begin
+    if (we2) mem[addr2] <= data2;
     out2 <= mem[addr2];
   end
 endmodule

@@ -2,6 +2,7 @@
 // proved equivalent), and leaves a source that does not need it as it is.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { compile, elaborate, simulate } from '../core/compile.js';
 import { verifyEquivalence } from '../core/verify.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
@@ -424,4 +425,43 @@ test('librariesForXst: a design\'s own library read as work, the same design', a
 
 test('the comparison\'s projects are keyed by the rewrites too (a change rebuilds them)', () => {
   for (const f of ['xst-verilog.mjs', 'xst-vhdl.mjs', 'declare-first.mjs']) assert.ok(PROJECT_SHAPERS.includes(`test/designs-corpus/${f}`), f);
+});
+
+// vtr_memories.v's dual_port_ram (#7008): in one block, its two write ports made XST build its memory as flip-flops
+// (mkPktMerge: 8151 of them, 5808 slices); in XST's template, a block per port, the same RAM while the ports do not
+// write the same word at once (undefined in a block RAM, the old model's port 2 winning)
+const DPRAM_ONE_BLOCK = `module dual_port_ram #(parameter ADDR_WIDTH = 1, parameter DATA_WIDTH = 1) (
+  input wire clk, input wire [ADDR_WIDTH-1:0] addr1, input wire [ADDR_WIDTH-1:0] addr2, input wire we1, input wire we2,
+  input wire [DATA_WIDTH-1:0] data1, input wire [DATA_WIDTH-1:0] data2, output reg [DATA_WIDTH-1:0] out1, output reg [DATA_WIDTH-1:0] out2);
+  reg [DATA_WIDTH-1:0] mem [0:(1 << ADDR_WIDTH) - 1];
+  always @(posedge clk) begin
+    if (we1) mem[addr1] <= data1;
+    if (we2) mem[addr2] <= data2;
+    out1 <= mem[addr1];
+    out2 <= mem[addr2];
+  end
+endmodule
+`;
+// the RAM's ports, port 2's write held off when both write the same word
+const DPRAM_TOP = `module t(input clk, input [1:0] a1, input [1:0] a2, input w1, input w2, input [2:0] d1, input [2:0] d2, output [2:0] q1, output [2:0] q2);
+  dual_port_ram #(.ADDR_WIDTH(2), .DATA_WIDTH(3)) r(.clk(clk), .addr1(a1), .addr2(a2), .we1(w1), .we2(w2 && !(w1 && a1 == a2)),
+    .data1(d1), .data2(d2), .out1(q1), .out2(q2));
+endmodule
+`;
+test('vtr_memories.v: dual_port_ram a block per port (XST\'s template), the same RAM as in one block', async () => {
+  const text = fs.readFileSync(new URL('./designs-corpus/wrappers/vtr_memories.v', import.meta.url), 'utf8');
+  const dp = text.slice(text.indexOf('module dual_port_ram'));
+  const blocks = dp.split(/always @\(posedge clk\)/).slice(1);
+  assert.equal(blocks.length, 2);
+  assert.match(blocks[0], /^ begin\n {4}if \(we1\) mem\[addr1\] <= data1;\n {4}out1 <= mem\[addr1\];\n {2}end/);
+  assert.match(blocks[1], /^ begin\n {4}if \(we2\) mem\[addr2\] <= data2;\n {4}out2 <= mem\[addr2\];\n {2}end/);
+  const src = ram => [{ path: 'm.v', lang: 'verilog', text: ram }, { path: 't.v', lang: 'verilog', text: DPRAM_TOP }];
+  assert.deepEqual(diags(src(text), 't'), []);
+  const r = await verifyEquivalence(src(text), { top: 't', reference: 't', referenceSources: src(DPRAM_ONE_BLOCK), depth: 6, run: yosysNode });
+  assert.equal(r.status, 'proved', JSON.stringify(r.errors || r.differs));
+  assert.deepEqual(r.warnings, []);
+  // the check sees a difference: port 2's write not held off, the old model's port 2 wins, the new one's undefined
+  const free = [{ path: 'm.v', lang: 'verilog', text }, { path: 't.v', lang: 'verilog', text: DPRAM_TOP.replace(' && !(w1 && a1 == a2)', '') }];
+  const ref = [{ path: 'm.v', lang: 'verilog', text: DPRAM_ONE_BLOCK }, free[1]];
+  assert.equal((await verifyEquivalence(free, { top: 't', reference: 't', referenceSources: ref, depth: 6, run: yosysNode })).status, 'failed');
 });

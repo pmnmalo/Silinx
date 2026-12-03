@@ -188,9 +188,24 @@ export function qualityPage(res, { epfl = null } = {}) {
   return L.join('\n');
 }
 
-// the page's end, of either form: the designs added after the comparison, the EPFL section, how it is measured
+// what a design's own source makes the two flows build differently (#7008): its note, under the tables when the design
+// is in them
+export const DESIGN_NOTES = {
+  light8080: 'its microcode ROM (512 × 32 bits) has the attribute `rom_style` `"distributed"` (its generic `UCODE_ROM_STYLE`\'s ' +
+    'default, which mcu80 keeps). XST builds it in LUTs, as the source asks: 1 block RAM and more LUTs and slices. The Silinx ' +
+    'toolchain does not read the attribute yet and builds it in a block RAM, 2 in all (#7065). The source causes that ' +
+    'difference, not the toolchains.',
+};
+
+// the page's end, of either form: the designs' notes, the designs added after the comparison, the EPFL section, how
+// it is measured
 function pageEnd(res, epfl) {
   const L = [];
+  const noted = (res.designs || []).filter(d => DESIGN_NOTES[d.name]);
+  if (noted.length) {
+    L.push('', '## Notes on the designs', '');
+    for (const d of noted) L.push(`- ${d.name}: ${DESIGN_NOTES[d.name]}`);
+  }
   // designs added to the corpus after this comparison (#366, #372): in the next one
   if (res.pending?.length) {
     L.push('', '## Added after this comparison', '');
