@@ -214,8 +214,10 @@ test('release zip: a bitstream in the default mode (Silinx toolchain), Synthesiz
     page = await env.newPage(srv.open, { updateCheck: true });
     await page.booted({ timeout: 30000 });
     await page.openProject('OpenSynth');
-    // a new installation: the Silinx toolchain, a bitstream with no Xilinx tool (#27)
-    assert.equal((await (await fetch(`${srv.url}/api/toolchain`, { headers: srv.headers() })).json()).config.mode, 'silinx');
+    // a new installation: the Silinx toolchain, a bitstream with no Xilinx tool (#27); the projects' with none of their own,
+    // config.json's mode how ISE runs (#6800)
+    const { config } = await (await fetch(`${srv.url}/api/toolchain`, { headers: srv.headers() })).json();
+    assert.deepEqual([config.mode, config.legacy.toolchain], ['docker', 'silinx']);
     await page.treeRow('#procs', 'Generate Programming File', { dbl: true, exact: true });
     await page.waitConsole(/Process "Generate Programming File" (completed successfully|failed|stopped)/, { timeout: 180000 });
     assert.match(await page.consoleText(), /Process "Generate Programming File" completed successfully/, (await page.consoleText()).slice(-2000));

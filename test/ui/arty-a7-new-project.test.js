@@ -29,7 +29,7 @@ uiTest('#6635 New Project: the Arty A7 among the boards, experimental; its -35 (
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'ArtyA7New');
   const a = await fields(page, { board: 'arty-a7', L: EN });
   // (after the Nexys A7, before the Arty S7: the 7-series' Digilent boards)
-  assert.deepEqual(a.boards.filter(b => /^Digilent.*experimental/.test(b)), ['Digilent Basys 3 (experimental)', 'Digilent Nexys A7 (experimental)', 'Digilent Arty A7 (experimental)', 'Digilent Arty S7 (experimental)', 'Digilent Zybo Z7 (experimental)', 'Digilent Arty Z7 (experimental)']);
+  assert.deepEqual(a.boards.filter(b => /^Digilent.*experimental/.test(b)), ['Digilent Basys 3 (experimental)', 'Digilent Nexys A7 (experimental)', 'Digilent Arty A7 (experimental)', 'Digilent Cmod A7 (experimental)', 'Digilent Arty S7 (experimental)', 'Digilent Zybo Z7 (experimental)', 'Digilent Arty Z7 (experimental)']);
   assert.deepEqual([a.board, a.part, a.pkg, a.speed], ['arty-a7', 'xc7a35t', 'csg324', '-1']);
   // its -100: the XC7A100T, the board kept
   const c = await fields(page, { part: 'xc7a100t', L: EN });
