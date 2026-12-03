@@ -68,7 +68,7 @@ uiTest('#4203 a circuit edited live by the owner and an editor: a wire deleted o
     await until(async () => same(await model(ep), c0), 'Ana\'s change undone at the editor\'s');
     assert.deepEqual(await model(page), c0);
     await until(async () => same(await disk(), c0), 'both undone on the disk');
-    const untrusted = 'WARNING: Project "LiveCirc" was changed by an editor of its shared link: it is edited, checked, simulated and implemented with the Silinx toolchain; Xilinx ISE and programming a board or a PROM run only once you trust it. Trust Project';
+    const untrusted = 'WARNING: Project "LiveCirc" was changed by an editor of its shared link: it is edited, checked, simulated and implemented with the Silinx toolchain; AMD Vivado, Intel Quartus Prime and programming a board or a PROM run only once you trust it. Trust Project';
     assert.deepEqual(await warnings(ep), []);
     assert.deepEqual(await warnings(page), [untrusted]);
     assert.deepEqual(ep.errors, []);

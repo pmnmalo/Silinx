@@ -49,7 +49,7 @@ async function withFormats(name, pj, r) {
   const notes = [...(newerProject(pj) ? [{ path: 'silinx.json', state: 'newer', message: newerProject(pj) }] : []), ...documentNotices(texts)];
   return notes.length ? { ...r, text: `${r.text}\n${notes.map(n => `  ${n.message}`).join('\n')}`, data: { ...r.data, documents: notes } } : r;
 }
-const UNTRUSTED = ' It is untrusted, as every project an assistant makes: Xilinx ISE and programming a board or a PROM wait until the user trusts it in the interface (Trust Project); the Silinx toolchain runs.';
+const UNTRUSTED = ' It is untrusted, as every project an assistant makes: AMD Vivado, Intel Quartus Prime and programming a board or a PROM wait until the user trusts it in the interface (Trust Project); the Silinx toolchain runs.';
 
 // a schematic's text with its unnamed instances named (#3300): { text, names }, or null when none is (or not JSON)
 function nameInstances(text) {

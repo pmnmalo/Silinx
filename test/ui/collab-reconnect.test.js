@@ -77,7 +77,7 @@ uiTest('#3835 an editor\'s connection lost is made again: Reconnecting to Ana…
     assert.equal((await page.consoleText()).match(/^Rui edits your project "Flaky" with you\.$/gm).length, 2);
     assert.deepEqual(await warnings(ep), ['WARNING: The connection to Ana\'s project "Flaky" was lost: reconnecting (your changes meanwhile are sent once it is back).']);
     // (the owner's: the project untrusted by the editor's change, #3355)
-    assert.deepEqual(await warnings(page), ['WARNING: Project "Flaky" was changed by an editor of its shared link: it is edited, checked, simulated and implemented with the Silinx toolchain; Xilinx ISE and programming a board or a PROM run only once you trust it. Trust Project']);
+    assert.deepEqual(await warnings(page), ['WARNING: Project "Flaky" was changed by an editor of its shared link: it is edited, checked, simulated and implemented with the Silinx toolchain; AMD Vivado, Intel Quartus Prime and programming a board or a PROM run only once you trust it. Trust Project']);
     assert.deepEqual(ep.errors, []);
   } finally { await ep.close(); }
   await page.eval(async () => (await import('/js/collab-share.js')).stopSharing());

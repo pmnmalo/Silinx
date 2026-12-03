@@ -134,7 +134,7 @@ test('set_process_properties: the Optimization, the start-up clock; no place and
 // example keeps the example's; one stored with none reads as Fast (made before the Optimization)
 test('#4828 new_project: the Optimization Fast; new_project_from_example the example\'s; a project with none stored Fast', async () => {
   const n = await ok('new_project', { name: 'nf', board: 'basys2' });
-  assert.equal(n.text, "Empty project 'nf' made: basys2 (xc3s250ecp132-4). Write its sources with write_file, then set_top. It is untrusted, as every project an assistant makes: Xilinx ISE and programming a board or a PROM wait until the user trusts it in the interface (Trust Project); the Silinx toolchain runs.");
+  assert.equal(n.text, "Empty project 'nf' made: basys2 (xc3s250ecp132-4). Write its sources with write_file, then set_top. It is untrusted, as every project an assistant makes: AMD Vivado, Intel Quartus Prime and programming a board or a PROM wait until the user trusts it in the interface (Trust Project); the Silinx toolchain runs.");
   assert.deepEqual((await P.readProject('nf')).impl, { optMode: 'Speed', optLevel: 1, startupClk: 'JtagClk' });
   const c = await ok('set_process_properties', { project: 'nf', startup_clock: 'jtag' });
   assert.equal(c.text, 'nf: Optimization fast, FPGA start-up clock jtag.');

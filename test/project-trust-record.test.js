@@ -54,9 +54,9 @@ test('#4735 a folder unzipped by hand: untrusted, why said; its mark never writt
   byHand('Unzipped');
   const pj = await P.readProject('Unzipped');
   assert.deepEqual([pj.trusted, pj.madeBy], [false, UNRECORDED]);
-  assert.equal(untrustedNotice('Unzipped', pj), 'Project "Unzipped" was not made in Silinx nor trusted here (its folder reached the workspace outside Silinx): it is edited, checked, simulated and implemented with the Silinx toolchain; Xilinx ISE and programming a board or a PROM run only once you trust it.');
-  const refusal = untrustedMessage('Unzipped', 'Xilinx ISE', pj);
-  assert.equal(refusal, "project 'Unzipped' was not made in Silinx nor trusted here (its folder reached the workspace outside Silinx): Xilinx ISE runs only once you trust it (Trust Project, in the console when the project opens)");
+  assert.equal(untrustedNotice('Unzipped', pj), 'Project "Unzipped" was not made in Silinx nor trusted here (its folder reached the workspace outside Silinx): it is edited, checked, simulated and implemented with the Silinx toolchain; AMD Vivado, Intel Quartus Prime and programming a board or a PROM run only once you trust it.');
+  const refusal = untrustedMessage('Unzipped', 'AMD Vivado', pj);
+  assert.equal(refusal, "project 'Unzipped' was not made in Silinx nor trusted here (its folder reached the workspace outside Silinx): AMD Vivado runs only once you trust it (Trust Project, in the console when the project opens)");
   assert.equal(refusedProject(`ERROR: ${refusal}`), 'Unzipped');
   // (saved by the interface, as it read it: nothing of the mark written, still untrusted)
   await P.writeProject('Unzipped', { ...pj, top: 'x' });

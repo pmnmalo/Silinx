@@ -362,7 +362,7 @@ export function writeProject(name, pj, { ifMatch = null } = {}) {
   });
 }
 
-/** The user trusts a project from outside (#2830): Xilinx ISE and programming may run for it. */
+/** The user trusts a project from outside (#2830): the vendor tools and programming may run for it. */
 export async function trustProject(name) {
   const out = await updateProject(name, pj => { const { trusted, madeBy, ...rest } = pj; return rest; });   // eslint-disable-line no-unused-vars
   for (const f of trustMarks(projectDir(name))) await fs.rm(f, { force: true });

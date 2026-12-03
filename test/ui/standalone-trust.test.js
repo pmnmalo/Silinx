@@ -63,7 +63,7 @@ uiTest('#4592 browser edition, no WebUSB: Program says so first, then the trust 
   await page.waitDialog('Trust Project');
   await page.dialogButton('Yes');
   await page.waitNoDialog();
-  await page.waitConsole(/^Project "Student" trusted: Xilinx ISE and programming a board or a PROM may run for it\.$/m);
+  await page.waitConsole(/^Project "Student" trusted: AMD Vivado, Intel Quartus Prime and programming a board or a PROM may run for it\.$/m);
   assert.deepEqual((await errorRows(page)).map((r) => r[1]), [null, false]);
   // Program FPGA again: the browser's reason at once (no bitstream asked for, no implementation offered)
   await page.click(PROGRAM_FPGA);

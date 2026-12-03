@@ -94,7 +94,7 @@ uiTest('#4653 Open from GitHub Repository…: the user\'s repositories listed, f
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'lab1', [], { what: 'lab1 open' });
   await page.waitConsole(/Project "lab1" opened \(/);
-  const lines = (await page.consoleText()).slice(n0).trim().split('\n').filter((l) => !/Xilinx ISE and programming a board or a PROM run only once you trust it/.test(l));
+  const lines = (await page.consoleText()).slice(n0).trim().split('\n').filter((l) => !/AMD Vivado, Intel Quartus Prime and programming a board or a PROM run only once you trust it/.test(l));
   assert.deepEqual(lines, ['Cloning https://github.com/test/lab1…', 'Project \'lab1\' opened from the GitHub repository test/lab1.', 'Project "lab1" opened (xc3s250e-4-cp132).']);
   assert.ok(!/WARNING|ERROR/.test(await page.consoleText()), 'no warning nor error in the console');
   assert.deepEqual(warnings(page), []);

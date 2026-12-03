@@ -67,6 +67,9 @@ const EXAMPLES = {
   '${PRODUCT} ${VERSION_LABEL} is the version this site serves.': 'Silinx 15.30.0 is the version this site serves.',
   '${PRODUCT} ${VERSION} is up to date (latest release on GitHub: ${latest}).': 'Silinx 15.30.0 is up to date (latest release on GitHub: 15.30.0).',
   // (the console's own lines, #6274: uiLog's and appLog's)
+  'Project "${name}" trusted: ${OUTSIDE_SANDBOX} may run for it.': 'Project "Student" trusted: AMD Vivado, Intel Quartus Prime and programming a board or a PROM may run for it.',
+  'Trust the project "${name}"? ${OUTSIDE_SANDBOX} will run for it: trust only a project whose files you know.':
+    'Trust the project "Student"? AMD Vivado, Intel Quartus Prime and programming a board or a PROM will run for it: trust only a project whose files you know.',
   'Browser edition: projects are stored ${where}. Implement Design and Generate Programming File run the Silinx toolchain here (the Spartan-3E, the Spartan-6 of the Nexys3 and the Atlys, and the Artix-7 of the Basys 3 and the Nexys A7); Configure Target Device programs the FPGA of the board and its Platform Flash over USB (Chrome / Edge).':
     "Browser edition: projects are stored in the folder 'silinx' on the disk (File > Use Browser Storage to keep them in this browser). Implement Design and Generate Programming File run the Silinx toolchain here (the Spartan-3E, the Spartan-6 of the Nexys3 and the Atlys, and the Artix-7 of the Basys 3 and the Nexys A7); Configure Target Device programs the FPGA of the board and its Platform Flash over USB (Chrome / Edge).",
   'Toolchain: ${(tc.silinx || tc.ise).reason}.': 'Toolchain: the Silinx toolchain, in the browser (no Xilinx tool).',

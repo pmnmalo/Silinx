@@ -80,7 +80,7 @@ uiTest('#3195 Open from GitHub Repository…, the marks, Commit…, Push and Pul
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'lab1' && document.querySelector('#hier .row'), [], { what: 'lab1 open' });
   await page.waitConsole(/Project 'lab1' opened from the GitHub repository test\/lab1\./);
-  await page.waitConsole(/Project "lab1" .*Xilinx ISE and programming a board or a PROM run only once you trust it/);
+  await page.waitConsole(/Project "lab1" .*AMD Vivado, Intel Quartus Prime and programming a board or a PROM run only once you trust it/);
   assert.deepEqual(await marks(page), []);
   // a change and a new file: their rows marked; the project's row too
   await writeFile(page, 'src/counter.v', `${await readWs(env, 'lab1', 'src/counter.v')}// changed\n`);

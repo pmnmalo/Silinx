@@ -5,7 +5,7 @@ import { icon } from './icons.js';
 import { h, confirmDlg, toast, popupMenu } from './ui.js';
 import * as wiz from './wizards.js';
 import { PRODUCT, VERSION_LABEL } from '/core/version.js';
-import { isTrusted, untrustedNotice } from '/core/trust.js';
+import { OUTSIDE_SANDBOX, isTrusted, untrustedNotice } from '/core/trust.js';
 import { retiredToolchainNote } from '/core/family-profile.js';
 import { S, closeAllDocs, compileProject, renderFilesPage, renderLibsPage, showLeftPage, fixMissingTops,
   restoreViewState, openSummary } from './app.js';
@@ -135,15 +135,15 @@ async function openProjectNow(name, { startup = false } = {}) {
   if (S.project?.name === name) dispatchEvent(new CustomEvent('silinx:project-opened', { detail: name }));
 }
 
-// The user trusts the project from outside (#2830): Xilinx ISE and programming may run for it from now on (also the
+// The user trusts the project from outside (#2830): the vendor tools and programming may run for it from now on (also the
 // button of a shared project an editor changed, web/js/collab-share.js, #3355); asked first, and every Trust Project
 // button of it disabled once done (the line said when it opened, the refusals', #4583). False: the user said No.
 export async function trustProject(name) {
-  if (!await confirmDlg('Trust Project', `Trust the project "${name}"? Xilinx ISE and programming a board or a PROM will run for it: trust only a project whose files you know.`)) return false;
+  if (!await confirmDlg('Trust Project', `Trust the project "${name}"? ${OUTSIDE_SANDBOX} will run for it: trust only a project whose files you know.`)) return false;
   await api.trustProject(name);
   if (S.project?.name === name) { delete S.project.trusted; delete S.project.madeBy; }
   for (const b of document.querySelectorAll('#console-log .ln-trust, #console-errors .ln-trust')) if (b.dataset.trust === name) b.disabled = true;
-  uiLog(`Project "${name}" trusted: Xilinx ISE and programming a board or a PROM may run for it.`, 'ok');
+  uiLog(`Project "${name}" trusted: ${OUTSIDE_SANDBOX} may run for it.`, 'ok');
   return true;
 }
 

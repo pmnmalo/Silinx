@@ -15,7 +15,7 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
 const NAME = 'Unzipped';
-const NOTICE = `Project "${NAME}" was not made in Silinx nor trusted here (its folder reached the workspace outside Silinx): it is edited, checked, simulated and implemented with the Silinx toolchain; Xilinx ISE and programming a board or a PROM run only once you trust it.`;
+const NOTICE = `Project "${NAME}" was not made in Silinx nor trusted here (its folder reached the workspace outside Silinx): it is edited, checked, simulated and implemented with the Silinx toolchain; AMD Vivado, Intel Quartus Prime and programming a board or a PROM run only once you trust it.`;
 const trustLines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln-trust')].map((b) => [b.parentElement.firstChild.textContent, b.textContent, !b.disabled]));
 const problems = async (page) => (await page.consoleText()).split('\n').filter((l) => /^(WARNING|ERROR)/.test(l));
 
@@ -36,7 +36,7 @@ uiTest('#4735 a project folder put in the workspace by hand: untrusted when it o
   await page.dialogButton('Yes');
   await page.waitNoDialog();
   await page.waitFor(() => document.querySelector('#console-log .ln-trust').disabled, [], { what: 'the button disabled once trusted' });
-  await page.waitConsole(new RegExp(`^Project "${NAME}" trusted: Xilinx ISE and programming a board or a PROM may run for it\\.$`, 'm'));
+  await page.waitConsole(new RegExp(`^Project "${NAME}" trusted: AMD Vivado, Intel Quartus Prime and programming a board or a PROM may run for it\\.$`, 'm'));
   assert.equal((await env.server.api('GET', `/api/projects/${NAME}`)).trusted, undefined);
   assert.equal(JSON.parse(await fs.readFile(path.join(dir, 'silinx.json'), 'utf8')).trusted, undefined, 'its trust is the record, not its silinx.json');
   // opened again: no line; New Project's project: none either

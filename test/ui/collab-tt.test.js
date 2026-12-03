@@ -79,7 +79,7 @@ uiTest('#3183 a truth table edited live by the owner and an editor: two cells of
     await dlg;
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
     // (the owner's project untrusted by the editor's first change written, #3355) no other warning, on either side
-    const untrusted = 'WARNING: Project "LiveTt" was changed by an editor of its shared link: it is edited, checked, simulated and implemented with the Silinx toolchain; Xilinx ISE and programming a board or a PROM run only once you trust it. Trust Project';
+    const untrusted = 'WARNING: Project "LiveTt" was changed by an editor of its shared link: it is edited, checked, simulated and implemented with the Silinx toolchain; AMD Vivado, Intel Quartus Prime and programming a board or a PROM run only once you trust it. Trust Project';
     assert.deepEqual(await warnings(ep), []);
     assert.deepEqual(await warnings(page), [untrusted]);
     assert.deepEqual(ep.errors, []);

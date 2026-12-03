@@ -23,7 +23,7 @@ async function call(name, args = {}) {
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 const fails = async (name, args, message) => { const r = await call(name, args); assert.equal(r.isError, true, r.text); assert.equal(r.text, `${name}: ${message}`); };
-const UNTRUSTED = ' It is untrusted, as every project from outside: Xilinx ISE and programming a board or a PROM wait until the user trusts it in the interface (Trust Project); the Silinx toolchain runs.';
+const UNTRUSTED = ' It is untrusted, as every project from outside: AMD Vivado, Intel Quartus Prime and programming a board or a PROM wait until the user trusts it in the interface (Trust Project); the Silinx toolchain runs.';
 const trash = () => (fs.existsSync(path.join(ws, '.trash')) ? fs.readdirSync(path.join(ws, '.trash')).map(n => n.replace(/-\d+$/, '')).sort() : []);
 
 before(async () => {

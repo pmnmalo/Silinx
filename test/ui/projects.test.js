@@ -973,7 +973,7 @@ uiTest('#2830 #6417 Add Source\'s Import Files: the import gate leaves out what 
 });
 
 // #2830: trust for outside projects: an imported project opens with a console line and its Trust Project button; until
-// it is pressed, Xilinx ISE and programming are refused (the server's 403); in Portuguese, the button's label
+// it is pressed, the vendor tools and programming are refused (the server's 403); in Portuguese, the button's label
 uiTest('#2830 an imported project waits for the user\'s trust: the console line and its Trust Project button', E, async (page) => {
   const { createZip } = await import('../../core/zip.js');
   const zlib = await import('node:zlib');
@@ -987,7 +987,7 @@ uiTest('#2830 an imported project waits for the user\'s trust: the console line 
   await page.fill('.dlg-overlay input[type=text]', 'Outside');
   await page.dialogButton('Import');
   await page.waitFor(() => window.Silinx.project?.name === 'Outside', [], { timeout: 30000 });   // (an import, slow on CI, #4462)
-  const NOTICE = 'Project "Outside" came from outside (imported): it is edited, checked, simulated and implemented with the Silinx toolchain; Xilinx ISE and programming a board or a PROM run only once you trust it.';
+  const NOTICE = 'Project "Outside" came from outside (imported): it is edited, checked, simulated and implemented with the Silinx toolchain; AMD Vivado, Intel Quartus Prime and programming a board or a PROM run only once you trust it.';
   await page.waitConsole(/came from outside \(imported\)/);
   const line = () => page.eval(() => { const b = document.querySelector('#console-log .ln .ln-action'); return b && { line: b.parentElement.firstChild.textContent, label: b.textContent, disabled: b.disabled }; });
   assert.deepEqual(await line(), { line: NOTICE, label: 'Trust Project', disabled: false });
@@ -1004,7 +1004,7 @@ uiTest('#2830 an imported project waits for the user\'s trust: the console line 
   await page.eval(() => [...document.querySelectorAll('#console-log .ln-action')].at(-1).click());
   await page.waitDialog('Trust Project');   // (asked first, #4583)
   await page.dialogButton('Yes');
-  await page.waitConsole(/Project "Outside" trusted: Xilinx ISE and programming a board or a PROM may run for it\./);
+  await page.waitConsole(/Project "Outside" trusted: AMD Vivado, Intel Quartus Prime and programming a board or a PROM may run for it\./);
   assert.equal(await page.eval(() => [...document.querySelectorAll('#console-log .ln-action')].at(-1).disabled), true);
   assert.equal('trusted' in await env.server.api('GET', '/api/projects/Outside'), false);
   assert.equal(await page.eval(() => 'trusted' in window.Silinx.project), false);
@@ -1022,13 +1022,13 @@ uiTest('#2981 a project the MCP server made waits for the user\'s trust too: the
   await page.openProject('ByMcp');
   await page.waitConsole(/was made through the MCP server/);
   const line = () => page.eval(() => { const b = [...document.querySelectorAll('#console-log .ln .ln-action')].at(-1); return b && { line: b.parentElement.firstChild.textContent, label: b.textContent, disabled: b.disabled }; });
-  assert.deepEqual(await line(), { line: 'Project "ByMcp" was made through the MCP server (by an assistant): it is edited, checked, simulated and implemented with the Silinx toolchain; Xilinx ISE and programming a board or a PROM run only once you trust it.', label: 'Trust Project', disabled: false });
+  assert.deepEqual(await line(), { line: 'Project "ByMcp" was made through the MCP server (by an assistant): it is edited, checked, simulated and implemented with the Silinx toolchain; AMD Vivado, Intel Quartus Prime and programming a board or a PROM run only once you trust it.', label: 'Trust Project', disabled: false });
   await assert.rejects(env.server.api('POST', '/api/program', { project: 'ByMcp' }),
     (e) => e.message.includes("project 'ByMcp' was made through the MCP server (by an assistant): programming the board runs only once you trust it (Trust Project, in the console when the project opens)"));
   await page.eval(() => [...document.querySelectorAll('#console-log .ln-action')].at(-1).click());
   await page.waitDialog('Trust Project');   // (asked first, #4583)
   await page.dialogButton('Yes');
-  await page.waitConsole(/Project "ByMcp" trusted: Xilinx ISE and programming a board or a PROM may run for it\./);
+  await page.waitConsole(/Project "ByMcp" trusted: AMD Vivado, Intel Quartus Prime and programming a board or a PROM may run for it\./);
   const pj = await env.server.api('GET', '/api/projects/ByMcp');
   assert.deepEqual(['trusted' in pj, 'madeBy' in pj], [false, false]);
   assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /^(WARNING|ERROR)/.test(l)), []);

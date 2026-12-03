@@ -67,7 +67,7 @@ test('three-way through the ancestor the copy carries: both sides\' work kept, t
   assert.deepEqual([r.written, r.removed, r.taken, r.regenerated, r.untrusted], [['src/sevenseg.v', FSM], [], ['src/sevenseg.v', FSM], ['src/traffic.vhd'], true]);
   assert.deepEqual(mergeLines('teacher', 'ana.zip', r), [
     "Merged ana.zip into 'teacher' (three-way, through the ancestor the contribution carries): 2 file(s) written, 1 HDL file(s) made again from their drawings.",
-    'Project "teacher" had a contribution merged into it (Merge Contribution): it is edited, checked, simulated and implemented with the Silinx toolchain; Xilinx ISE and programming a board or a PROM run only once you trust it.',
+    'Project "teacher" had a contribution merged into it (Merge Contribution): it is edited, checked, simulated and implemented with the Silinx toolchain; AMD Vivado, Intel Quartus Prime and programming a board or a PROM run only once you trust it.',
   ]);
   const m = JSON.parse(file('teacher', FSM));
   assert.ok(m.states.some((x) => x.id === 's8') && m.transitions.some((x) => x.id === 't9'));

@@ -62,7 +62,7 @@ const existingLines = e => (e.existing ? [
   `It is ${e.existing.sameRepository ? 'a clone of the same repository' : `not a clone of ${e.existing.repository}`}; ${e.existing.loss.length ? `replacing it would lose: ${e.existing.loss.join('; ')}` : 'replacing it would lose nothing (every change committed and pushed)'}.`,
   `if_exists: "open" opens it${e.existing.sameRepository ? ' (git pull brings it up to date)' : ''}, "replace" replaces it${e.existing.loss.length ? ' (with discard_changes: true, losing that)' : ''}, "rename" opens the repository as '${e.existing.suggested}'.`,
 ] : []);
-const UNTRUSTED = ' It is untrusted, as every project from outside: Xilinx ISE and programming a board or a PROM wait until the user trusts it in the interface (Trust Project); the Silinx toolchain runs.';
+const UNTRUSTED = ' It is untrusted, as every project from outside: AMD Vivado, Intel Quartus Prime and programming a board or a PROM wait until the user trusts it in the interface (Trust Project); the Silinx toolchain runs.';
 
 // the tools of git, one tool's actions (#5520: GIT_TOOLS)
 const GIT_ACTIONS = [

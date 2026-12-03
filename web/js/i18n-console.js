@@ -87,8 +87,8 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(\S+) added to the project\.$/, '$1 acrescentado ao projeto.'],
   [/^Set as Top Module: ([\s\S]+)\.$/, (m, e) => `Definir como Módulo de Topo: ${t(e)}.`],
   [/^cannot reload what changed on disk: ([\s\S]*)$/, (m, e) => `não foi possível recarregar o que mudou no disco: ${t(e)}`],
-  [/^Project "(.+)" trusted: Xilinx ISE and programming a board or a PROM may run for it\.$/,
-    'Projeto "$1" de confiança: o Xilinx ISE e a programação de uma placa ou de uma PROM podem correr para ele.'],
+  [/^Project "(.+)" trusted: AMD Vivado, Intel Quartus Prime and programming a board or a PROM may run for it\.$/,
+    'Projeto "$1" de confiança: o AMD Vivado, o Intel Quartus Prime e a programação de uma placa ou de uma PROM podem correr para ele.'],
   // (a project that synthesized with XST, which Silinx no longer runs, #6940)
   [/^Project (.+) synthesized with XST \(Xilinx ISE\), which Silinx no longer runs: it builds with the Silinx toolchain\.$/,
     'O projeto $1 sintetizava com o XST (Xilinx ISE), que o Silinx já não corre: passa a construir com o toolchain do Silinx.'],

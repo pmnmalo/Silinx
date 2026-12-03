@@ -51,7 +51,7 @@ const SOURCES = [
   { type: 'Block Memory', kind: 'bram', name: 'ram', wizard: 'Block Memory', lines: ['Block Memory: created src/ram.vhd, the module ram: 1024 x 8, 1 RAMB16_S9.'] },
 ];
 const opened = (name) => `Project "${name}" opened (${DEVICE}).`;
-const TRUST = (name) => `Project "${name}" came from outside (imported): it is edited, checked, simulated and implemented with the Silinx toolchain; Xilinx ISE and programming a board or a PROM run only once you trust it.`;
+const TRUST = (name) => `Project "${name}" came from outside (imported): it is edited, checked, simulated and implemented with the Silinx toolchain; AMD Vivado, Intel Quartus Prime and programming a board or a PROM run only once you trust it.`;
 
 /** The model's other files: neither a source nor the constraints (an Import Project…'s count). */
 const others = (m) => { const src = new Set(m.files().map((f) => f.split(':')[0])); return m.tree().filter((f) => !src.has(f) && f !== m.constraints).length; };
