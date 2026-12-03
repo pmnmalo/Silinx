@@ -20,6 +20,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { escRegExp } from '../core/escape.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -136,7 +137,7 @@ function ownMachine() {
     const ssh = JSON.parse(fs.readFileSync(path.join(process.env.SILINX_CONFIG_DIR || path.join(os.homedir(), '.silinx'), 'config.json'), 'utf8')).ssh || {};
     const values = [ssh.host, ssh.tailscaleHost, ssh.user].filter((v) => typeof v === 'string' && v.length >= 3 && !SETTING_VALUE_OK.test(v));
     if (!values.length) return [];
-    const re = new RegExp(`(?<![\\w.-])(?:${values.map((v) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\w-]|\\.\\w)`, 'gi');
+    const re = new RegExp(`(?<![\\w.-])(?:${values.map(escRegExp).join('|')})(?![\\w-]|\\.\\w)`, 'gi');
     return [{ kind: 'this computer\'s ssh machine', re, check: () => '(a host or user of config.json\'s ssh, not repeated)' }];
   } catch { return []; }
 }
