@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { POSIX_ONLY } from './server-helpers.js';
 
 let tmp, srv, base, P, jobs;
 before(async () => {
@@ -117,38 +116,35 @@ test('deleting a folder removes it and unregisters its files; the project root c
   assert.ok((await P.readProject('Del')).files.length === 1);
 });
 
-test('a second implementation of the same project is refused with 409 while the first runs', { skip: POSIX_ONLY }, async () => {
-  // fake "docker" that just waits: the first job stays running, nothing real is executed
-  const fake = path.join(tmp, 'fake-docker.sh');
-  await fs.writeFile(fake, '#!/bin/sh\nsleep 20\n', { mode: 0o755 });
+test('a second implementation of the same project is refused with 409 while the first runs', async () => {
+  // (the Silinx toolchain's run, #6940: the fake ISE that waited is no toolchain; the second request comes while the first
+  // still loads its synthesis)
   await fs.mkdir(process.env.SILINX_CONFIG_DIR, { recursive: true });
-  await fs.writeFile(path.join(process.env.SILINX_CONFIG_DIR, 'config.json'), JSON.stringify({ mode: 'docker', docker: { command: fake, image: 'fake/ise:0' } }));
+  await fs.writeFile(path.join(process.env.SILINX_CONFIG_DIR, 'config.json'), JSON.stringify({ mode: 'docker' }));
   await P.createProject({ name: 'Impl' });
   await P.writeFile('Impl', 'src/top.v', 'module top(input a, output y); assign y = a; endmodule\n');
   await P.updateProject('Impl', pj => { pj.top = 'top'; });
   const a = await call('POST', '/projects/Impl/implement', {});
   assert.equal(a.status, 200, JSON.stringify(a.body));
-  let job;
-  for (let i = 0; i < 100; i++) {   // wait until the fake tool runs
-    job = jobs.getJob(a.body.job);
-    if (job.status !== 'running' || job.lines.some(l => /Running ISE flow/.test(l))) break;
-    await new Promise(r => setTimeout(r, 20));
-  }
-  assert.equal(job.status, 'running', job.lines.join('\n'));
-  const b = await call('POST', '/projects/Impl/implement', { generateOnly: true });
+  assert.equal(jobs.getJob(a.body.job).status, 'running');
+  const b = await call('POST', '/projects/Impl/implement', {});
   assert.equal(b.status, 409);
   assert.match(b.body.error, /already running/);
   // another project is not blocked
   await P.createProject({ name: 'Impl2' });
   await P.writeFile('Impl2', 'src/top.v', 'module top(input a, output y); assign y = a; endmodule\n');
   await P.updateProject('Impl2', pj => { pj.top = 'top'; });
-  assert.equal((await call('POST', '/projects/Impl2/implement', { generateOnly: true })).status, 200);
+  const c = await call('POST', '/projects/Impl2/implement', {});
+  assert.equal(c.status, 200);
+  jobs.cancelJob(c.body.job);
   // after cancelling, a new run is accepted
   jobs.cancelJob(a.body.job);
-  // (the job ends when the killed tool has exited: seconds on a loaded runner)
   for (let i = 0; i < 1000 && jobs.getJob(a.body.job).status === 'running'; i++) await new Promise(r => setTimeout(r, 20));
   assert.notEqual(jobs.getJob(a.body.job).status, 'running', 'the cancelled job still running after 20 s');
-  assert.equal((await call('POST', '/projects/Impl/implement', { generateOnly: true })).status, 200);
+  const d = await call('POST', '/projects/Impl/implement', {});
+  assert.equal(d.status, 200);
+  jobs.cancelJob(d.body.job);
+  for (const id of [c.body.job, d.body.job]) for (let i = 0; i < 1000 && jobs.getJob(id).status === 'running'; i++) await new Promise(r => setTimeout(r, 20));
 });
 
 test('a file removed from the project (excluded) is back in it when it is written again; the file itself is kept', async () => {

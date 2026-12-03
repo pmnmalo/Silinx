@@ -247,7 +247,7 @@ test('#6019 XC16 in its image in this computer\'s Docker (xc16.mode docker, the 
     assert.deepEqual(calls.map(c => c.split(' ')[0]), ['image', 'image', 'run'], calls.join('\n'));
     assert.equal(calls[2], `run --rm --pull=never --network none --cap-drop ALL --security-opt no-new-privileges --pids-limit 512 -v ${path.join(P.projectDir(name), 'build/nodes/pic/firmware')}:/work -w /work${USER} silinx/xc16:2.10 bash build.sh`);
     const t = await tool('toolchain_info').run({});
-    assert.equal(t.text.split('\n')[4], 'XC16 2.10 (a PIC24\'s Build): available, in this computer\'s Docker: XC16 in the image silinx/xc16:2.10 in this computer\'s Docker (not used (config.json\'s xc16.mode is docker)).');
+    assert.equal(t.text.split('\n').find(l => l.startsWith('XC16')), 'XC16 2.10 (a PIC24\'s Build): available, in this computer\'s Docker: XC16 in the image silinx/xc16:2.10 in this computer\'s Docker (not used (config.json\'s xc16.mode is docker)).');
     // (the image not in this computer's Docker: not there, said; Compile Firmware refused)
     process.env.FAKE_DOCKER_NO_IMAGE = '1';
     assert.deepEqual((await detectXc16()).remote, { available: false, reason: 'the image silinx/xc16:2.10 is not in this computer\'s Docker' });
@@ -273,7 +273,7 @@ test('#5482 MCP: run_process firmware on a PIC24 node, its errors, warnings and 
   assert.deepEqual(e.data.warnings, []);
   await assert.rejects(tool('run_process').run({ project: name, process: 'firmware', node: 'pic', toolchain: 'ise' }), { message: 'toolchain: a firmware is compiled by its node\'s own compiler (an Arduino\'s sketch by Silinx\'s avr-gcc, or arduino-cli when config.json names it, its .asm by Silinx\'s AVR assembler; a PIC24\'s C by XC16, its assembly by silinx-pic24\'s assembler): no toolchain to choose' });
   const t = await tool('toolchain_info').run({});
-  assert.equal(t.text.split('\n')[4], 'XC16 2.10 (a PIC24\'s Build): available, on this computer: XC16 2.10 installed here.');
+  assert.equal(t.text.split('\n').find(l => l.startsWith('XC16')), 'XC16 2.10 (a PIC24\'s Build): available, on this computer: XC16 2.10 installed here.');
   assert.deepEqual(t.data.xc16, { available: true, via: 'local', version: '2.10', reason: 'XC16 2.10 installed here', local: 'XC16 2.10 installed here', remote: 'no ISE machine (no ssh host in the toolchain settings)' });
 });
 
