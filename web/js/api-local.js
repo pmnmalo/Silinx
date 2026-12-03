@@ -428,7 +428,7 @@ export const api = {
     // (the Artix-7's: the Silinx toolchain's 7-series back end, #3143)
     // (an experimental family with no back end here; the Cyclone V's parts of nextpnr-mistral's are the Silinx toolchain's, #5377)
     if (experimentalDevice(p.json.device) && !vivadoDevice(p.json.device) && !openFlowDevice(p.json.device)) return fakeJob('implement', [`ERROR: ${noFlowMessage(p.json.device)}`], 'error', noFlowMessage(p.json.device));
-    // (the Spartan-7's, the Kintex-7's: AMD Vivado's alone, on the local server, #3895)
+    // (the Kintex-7's, the Spartan-7's but the XC7S50 (#6842): AMD Vivado's alone, on the local server, #3895)
     if (vivadoDevice(p.json.device) && !openFlowDevice(p.json.device)) return fakeJob('implement', [`ERROR: ${noOpenFlowMessage(p.json.device)}`], 'error', noOpenFlowMessage(p.json.device));
     // (an ISE family's the Silinx toolchain does not implement, XST's alone before, #6940)
     if (iseOnlyDevice(p.json.device)) return fakeJob('implement', [`ERROR: ${iseOnlyMessage(p.json.device)}`], 'error', iseOnlyMessage(p.json.device));

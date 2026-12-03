@@ -36,7 +36,7 @@
   "dependencies": {
     "@silinx/nextpnr-himbaechel-spartan3e": "1.5.2",
     "@silinx/nextpnr-himbaechel-spartan6": "0.5.4",
-    "@silinx/nextpnr-himbaechel-xc7": "0.5.0",
+    "@silinx/nextpnr-himbaechel-xc7": "0.6.0",
     "@yowasp/yosys": "0.71.1284"
   },
   "peerDependencies": {

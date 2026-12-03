@@ -8,7 +8,7 @@ which npm installs with it, and includes the ported ones (their code or data in 
 |---|---|---|---|
 | @silinx/nextpnr-himbaechel-spartan3e | 1.5.2 | ISC | https://github.com/pmnmalo/nextpnr-spartan |
 | @silinx/nextpnr-himbaechel-spartan6 | 0.5.4 | ISC | https://github.com/pmnmalo/nextpnr-spartan |
-| @silinx/nextpnr-himbaechel-xc7 | 0.5.0 | ISC | https://github.com/pmnmalo/nextpnr-spartan |
+| @silinx/nextpnr-himbaechel-xc7 | 0.6.0 | ISC | https://github.com/pmnmalo/nextpnr-spartan |
 | @silinx/nextpnr-mistral | 0.1.0 | ISC AND BSD-3-Clause | https://github.com/pmnmalo/nextpnr-spartan |
 | @yowasp/nextpnr-ecp5 | 0.11.825 | ISC | https://yowasp.org/ |
 | @yowasp/nextpnr-himbaechel-gatemate | 0.11.825 | ISC | https://yowasp.org/ |
@@ -962,7 +962,7 @@ Licensed under the Apache License v2.0 with LLVM Exceptions (wasi-libc also MIT 
 
 Not in silinx-<version>.zip: Silinx downloads it from npm's registry on its first use.
 
-## @silinx/nextpnr-himbaechel-xc7 0.5.0 — ISC
+## @silinx/nextpnr-himbaechel-xc7 0.6.0 — ISC
 
 https://github.com/pmnmalo/nextpnr-spartan
 

@@ -1,6 +1,6 @@
 // UI: Vivado ML Standard's other 7-series families (#3895): the Spartan-7, the Kintex-7 and the Zynq-7000 in the New Project
 // wizard and Design Properties, marked experimental, their parts listed; their synthesis tool AMD Vivado alone, locked (no
-// Silinx toolchain of theirs), the Artix-7's two choices kept; the project's processes Vivado's, no warning; in Portuguese.
+// Silinx toolchain of theirs), the Artix-7's two choices kept, the XC7Z010 / XC7Z020's and the XC7S50's too (#4680, #6842); the project's processes Vivado's, no warning; in Portuguese.
 // The Arty S7, the Zybo Z7 and the Arty Z7 (core/boards-vivado.js, #4682) among the boards, the Arty S7's pins as an XDC. Both interfaces.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -61,7 +61,7 @@ uiTest('#3895 New Project: the Spartan-7, the Kintex-7 and the Zynq-7000, experi
   assert.deepEqual(await warnings(page), []);
 });
 
-uiTest('#3895 Design Properties: the Spartan-7, the Kintex-7 and the XC7Z030 Vivado alone, locked; the XC7Z010 / XC7Z020\'s two tools (#4680); a Basys 3 project to the Zynq-7000\'s XC7Z007S: Vivado alone, locked; its processes Vivado\'s, no warning', E, async (page) => {
+uiTest('#3895 Design Properties: the XC7S25, the Kintex-7 and the XC7Z030 Vivado alone, locked; the XC7Z010 / XC7Z020\'s and the XC7S50\'s two tools (#4680, #6842); a Basys 3 project to the Zynq-7000\'s XC7Z007S: Vivado alone, locked; its processes Vivado\'s, no warning', E, async (page) => {
   await makeProject(env, { name: 'Z7Props', board: 'basys3', files: { 'src/top.v': TOP }, top: 'top' });
   await page.openProject('Z7Props');
   await page.menu('Project', 'Design Properties…');
@@ -73,10 +73,11 @@ uiTest('#3895 Design Properties: the Spartan-7, the Kintex-7 and the XC7Z030 Viv
     const b = [...document.querySelectorAll('.dlg-overlay label')].find(x => x.textContent === 'Evaluation Development Board:').nextElementSibling;
     b.value = ''; b.dispatchEvent(new Event('change'));
   });
-  // (the families' tools, the New Project wizard's before #6143: Vivado alone, locked, on the Spartan-7, the Kintex-7 and
-  // the XC7Z030; #4680: the XC7Z010, its programmable logic, the Artix-7's two)
-  for (const [fam, part, synth, off] of [['spartan7', 'xc7s50', [VIVADO], true], ['kintex7', null, [VIVADO], true], ['zynq', 'xc7z030', [VIVADO], true],
-    ['zynq', 'xc7z010', [VIVADO, 'Silinx (VHDL/Verilog; no Vivado needed; on trial)'], false]]) {
+  // (the families' tools, the New Project wizard's before #6143: Vivado alone, locked, on the Spartan-7's XC7S25, the
+  // Kintex-7 and the XC7Z030; #4680: the XC7Z010, its programmable logic, the Artix-7's two; #6842: the XC7S50's two)
+  const TWO = [VIVADO, 'Silinx (VHDL/Verilog; no Vivado needed; on trial)'];
+  for (const [fam, part, synth, off] of [['spartan7', 'xc7s25', [VIVADO], true], ['spartan7', 'xc7s50', TWO, false], ['kintex7', null, [VIVADO], true],
+    ['zynq', 'xc7z030', [VIVADO], true], ['zynq', 'xc7z010', TWO, false]]) {
     const r = await pick(page, { fam, part, labels: EN });
     assert.deepEqual([r.synth, r.synthValue, r.synthOff], [synth, 'vivado', off], `${fam} ${part}`);
   }
@@ -129,7 +130,7 @@ uiTest('#3895 in Portuguese: the Spartan-7 in the New Project wizard, marked exp
   }
 });
 
-uiTest('#3895 Design Properties: the Arty S7 and the Zybo Z7, experimental; the Arty S7 chosen: its XC7S50, Vivado locked, its pins as an XDC', E, async (page) => {
+uiTest('#3895 Design Properties: the Arty S7 and the Zybo Z7, experimental; the Arty S7 chosen: its XC7S50, Vivado or the Silinx toolchain (#6842), its pins as an XDC', E, async (page) => {
   await makeProject(env, { name: 'ArtyPick', board: 'basys3', files: { 'src/top.v': TOP }, top: 'top' });
   await page.openProject('ArtyPick');
   await page.menu('Project', 'Design Properties…');
@@ -141,7 +142,7 @@ uiTest('#3895 Design Properties: the Arty S7 and the Zybo Z7, experimental; the 
     return { boards, part: sel('Device:').value, pkg: sel('Package:').value, speed: sel('Speed:').value, synth: [...sel('Toolchain:').options].map(o => o.value), synthOff: sel('Toolchain:').disabled };
   });
   assert.deepEqual(r.boards.filter(b => /^Digilent.*experimental/.test(b)), ['Digilent Basys 3 (experimental)', 'Digilent Nexys A7 (experimental)', 'Digilent Arty A7 (experimental)', 'Digilent Cmod A7 (experimental)', 'Digilent Arty S7 (experimental)', 'Digilent Zybo Z7 (experimental)', 'Digilent Arty Z7 (experimental)']);
-  assert.deepEqual([r.part, r.pkg, r.speed, r.synth, r.synthOff], ['xc7s50', 'csga324', '-1', ['vivado'], true]);
+  assert.deepEqual([r.part, r.pkg, r.speed, r.synth, r.synthOff], ['xc7s50', 'csga324', '-1', ['vivado', 'silinx'], false]);   // (#6842)
   await page.dialogButton('OK');
   await page.waitDialog('Update Constraints');
   await page.dialogButton('Yes');

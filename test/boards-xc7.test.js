@@ -8,7 +8,7 @@ import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import * as dev from '../server/devices.js';
 import { BOARDS } from '../server/boards.js';
-import { exampleProject, XC7_TARGETS } from './examples-lib.mjs';
+import { exampleProject, XC7_TARGETS, SPARTAN7_BOARDS } from './examples-lib.mjs';
 import { XDC, boardAutoAssign, boardConstraintsText, experimentalDevice } from '../packages/silinx-fpga/src/parts.js';
 
 let tmp;
@@ -100,9 +100,11 @@ test('an example\'s project on the Basys 3: its constraints the board\'s XDC, th
 });
 
 test('the examples\' test projects on the 7-series (test/examples-lib.mjs, Vivado\'s, #1649): an XDC with every pin\'s standard and the clock', () => {
-  assert.deepEqual(XC7_TARGETS, [{ board: 'basys3' }, { board: 'nexys-a7' }, { board: 'arty-a7', variant: '35' }, { board: 'arty-a7', variant: '100' }, { board: 'cmod-a7', variant: '35' }]);
-  // (the Cmod A7-35T's in test/boards-cmod-a7.test.js, #6636)
-  for (const t of XC7_TARGETS.filter(x => x.board !== 'cmod-a7')) for (const name of ['blinky-fpga', 'vga-fpga']) {
+  assert.deepEqual(XC7_TARGETS, [{ board: 'basys3' }, { board: 'nexys-a7' }, { board: 'arty-a7', variant: '35' }, { board: 'arty-a7', variant: '100' }, { board: 'cmod-a7', variant: '35' },
+    { board: 'arty-s7', variant: '50' }, { board: 'boolean' }, { board: 'urbana' }]);
+  // (the Cmod A7-35T's in test/boards-cmod-a7.test.js, #6636; the Spartan-7's, #6842, in test/boards-vivado.test.js and
+  // test/boards-realdigital.test.js: the Urbana's bank 35 at 2.5 V)
+  for (const t of XC7_TARGETS.filter(x => x.board !== 'cmod-a7' && !SPARTAN7_BOARDS.includes(x.board))) for (const name of ['blinky-fpga', 'vga-fpga']) {
     const { dir, project } = exampleProject(name, t, tmp);
     assert.equal(project.constraints, 'constraints/top.xdc', `${name} ${t.board}`);
     assert.deepEqual(fs.readdirSync(path.join(dir, 'constraints')), ['top.xdc'], `${name} ${t.board}`);

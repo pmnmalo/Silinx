@@ -92,7 +92,11 @@ Zybo Z7-20 / 10** (XC7Z020 / XC7Z010-CLG400, #4680), AMD Vivado still the local 
 the Cortex-A9, is not set up yet (#4679). Every example builds on both with no warning, its clock at the board's 125 MHz,
 but micro80, which reaches 106–109 MHz on nextpnr's estimate (#4877; Vivado meets 125 MHz on it) and says so. So does
 **the Digilent Arty Z7-20 / 10** (#4682; its programmable logic, the same parts), its examples' display and extra switches
-on its Pmods and its shield header, micro80 and pong below 125 MHz there (106–124 MHz).
+on its Pmods and its shield header, micro80 and pong below 125 MHz there (106–124 MHz). The Spartan-7's XC7S50 (CSGA324,
+-1 and -2, #6842) goes the same way on **the Digilent Arty S7-50** (its 12 MHz oscillator, the examples' display, LEDs
+and switches on its Pmods), the **RealDigital Boolean Board** and the **RealDigital Urbana** (their 100 MHz clock, their
+own display; the Urbana's switches, buttons and display at 2.5 V), AMD Vivado still the local server's default: every
+example builds on the three with no warning.
 
 On these **Zynq-7000 boards** (#4679, phase a):
 
@@ -226,10 +230,11 @@ in a mode of its own, `vivado` in `~/.silinx/config.json` (`PUT /api/toolchain`)
 - The board is programmed with openFPGALoader (`-b basys3`). Vivado runs on the local server only, not in the browser.
 
 The other 7-series families of Vivado ML Standard are Vivado's too (#3895): the **Spartan-7** (XC7S6 to XC7S100; the
-Digilent **Arty S7**-50 and -25, RealDigital's **Boolean Board** and **Urbana**: #6643), the **Zynq-7000** (XC7Z007S to XC7Z030; the Digilent **Zybo Z7**-20 / -10 and **Arty
+Digilent **Arty S7**-50 and -25, RealDigital's **Boolean Board** and **Urbana**: #6643; the XC7S50 the Silinx toolchain's
+too, above, #6842), the **Zynq-7000** (XC7Z007S to XC7Z030; the Digilent **Zybo Z7**-20 / -10 and **Arty
 Z7**-20 / -10: their programmable logic only, the .bit over JTAG, no processing system set up; the XC7Z010 and XC7Z020
-the Silinx toolchain's too, above) and the **Kintex-7** (XC7K70T, XC7K160T; no board). The Spartan-7's, the Kintex-7's
-and the other Zynq-7000 parts' Synthesis Tool is Vivado alone. The examples' display, LEDs and switches these boards
+the Silinx toolchain's too, above) and the **Kintex-7** (XC7K70T, XC7K160T; no board). The Kintex-7's and the other
+Spartan-7 and Zynq-7000 parts' Synthesis Tool is Vivado alone. The examples' display, LEDs and switches these boards
 lack are on their Pmods. The Virtex-7 is no free edition's: design and simulation only (ISE 14.7's flow before XST went).
 
 ## The Intel boards with Intel Quartus Prime

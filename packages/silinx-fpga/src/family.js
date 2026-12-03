@@ -15,8 +15,9 @@ export const FAMILY_INFO = {
   artix7:       { name: 'Artix-7',            xise: 'Artix7',                   pm: 'artix7', experimental: true, constraints: 'xdc', backEnd: 'vivado' },
   // (#3895: the 7-series of Vivado ML Standard, the free edition, besides the Artix-7: Vivado's flow, no open toolchain
   // (openFlow: false, no bit database of their parts); the Spartan-7 is not ISE 14.7's at all; the Virtex-7 is no free
-  // edition's: ISE's as it was)
-  spartan7:     { name: 'Spartan-7',                                            pm: 'spartan7', experimental: true, constraints: 'xdc', backEnd: 'vivado', openFlow: false },
+  // edition's: ISE's as it was). The Spartan-7's XC7S50 the Silinx toolchain's too (#6842: the 7-series' fabric, the
+  // 7-series back end's, openFamily; its bit database and nextpnr's chip database, openParts; the others Vivado's alone)
+  spartan7:     { name: 'Spartan-7',                                            pm: 'spartan7', experimental: true, constraints: 'xdc', backEnd: 'vivado', openFamily: 'artix7', openParts: /^xc7s50$/ },
   kintex7:      { name: 'Kintex-7',           xise: 'Kintex7',                  pm: 'kintex7', experimental: true, constraints: 'xdc', backEnd: 'vivado', openFlow: false },
   virtex7:      { name: 'Virtex-7',           xise: 'Virtex7',                  pm: 'virtex7' },
   // (#4680: its programmable logic the 7-series' fabric, the Silinx toolchain's 7-series back end's, openFamily; its parts with
@@ -89,14 +90,14 @@ export const vivadoDevice = device => FAMILY_INFO[deviceFamily(device)]?.backEnd
  *  local server)? */
 export const quartusDevice = device => FAMILY_INFO[deviceFamily(device)]?.backEnd === 'quartus';
 /** Has this project device's family a flow of the Silinx toolchain (#3895: not the 7-series' but the Artix-7's, whose bit
- *  database Silinx has; #4680: the Zynq-7000's XC7Z010 and XC7Z020, its openParts)? An ISE family's is the Silinx
+ *  database Silinx has; #4680: the Zynq-7000's XC7Z010 and XC7Z020, its openParts; #6842: the Spartan-7's XC7S50)? An ISE family's is the Silinx
  *  toolchain's Spartan-3E / Spartan-6 one, or its message. */
 export const openFlowDevice = device => {
   const info = FAMILY_INFO[deviceFamily(device)];
   return info?.openFlow !== false && (!info?.openParts || info.openParts.test(String(device?.part || '').toLowerCase()));
 };
 /** The family whose back end of the Silinx toolchain implements this one: the Zynq-7000's the Artix-7's, the 7-series' (its
- *  programmable logic the same fabric, #4680); the family itself otherwise. */
+ *  programmable logic the same fabric, #4680), the Spartan-7's too (#6842); the family itself otherwise. */
 export const openFamilyOf = family => FAMILY_INFO[family]?.openFamily || family;
 /** Why the Silinx toolchain does not implement a device of a Vivado-only family (#3895): the interface offers Vivado alone; or a
  *  Quartus family's part out of its openParts (#5377): Intel Quartus Prime's alone. */

@@ -197,7 +197,7 @@ export async function startImplementation(name, body = {}) {
   const choice = body.toolchain || ({ silinx: 'silinx', xst: 'silinx', vivado: 'vivado' })[project.synthTool];
   // (a 7-series device: Vivado's, #1649, unless the Silinx toolchain is asked for or is the project's synthesis tool: its
   // 7-series back end, on trial, #3146; a toolchain asked for Vivado: its)
-  // (a Vivado-only family's, #3895: the Spartan-7, the Kintex-7: Vivado's whatever the project's synthesis tool;
+  // (a Vivado-only family's, #3895: the Kintex-7, the Spartan-7's but the XC7S50 (#6842): Vivado's whatever the project's synthesis tool;
   // the Silinx toolchain or ISE asked for: an error)
   // (an Intel device, #5378: Intel Quartus Prime's, another toolchain asked for an error; but a Cyclone V part of the Silinx
   // toolchain's, #5377, by it when it is asked for or is the project's synthesis tool)

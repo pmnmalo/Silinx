@@ -1,5 +1,5 @@
-// RealDigital's Boolean Board and Urbana (#6643, core/boards-vivado.js): Spartan-7 XC7S50 (CSGA324) boards, AMD Vivado's (the
-// Silinx toolchain's 7-series flow has no XC7S50 yet, #6842); their pins from RealDigital's XDCs (the Boolean's Pmods and
+// RealDigital's Boolean Board and Urbana (#6643, core/boards-vivado.js): Spartan-7 XC7S50 (CSGA324) boards, AMD Vivado's and
+// the Silinx toolchain's 7-series flow's (#6842: test/open-flow-spartan7-server.test.js); their pins from RealDigital's XDCs (the Boolean's Pmods and
 // the Urbana's JB2 from their schematics), the Urbana's switches, buttons and displays at 2.5 V; every example's ports on
 // their own parts (vga on their Pmods), the XDC Vivado reads back; their two 4-digit displays, DISP2 the emulator's digits
 // 4..7 (core/emulate.js), the same on both engines.
@@ -26,13 +26,13 @@ const board = id => BOARDS.find(b => b.id === id);
 const pins = (b, name) => b.resources.find(r => r.name === name).pins;
 const IDS = ['boolean', 'urbana'];
 
-test('#6643 the Boolean and the Urbana: an XC7S50 (CSGA324, -1 and -2), AMD Vivado\'s alone, RealDigital\'s XDCs their source, programmed over their FT2232HQ', () => {
+test('#6643 the Boolean and the Urbana: an XC7S50 (CSGA324, -1 and -2), AMD Vivado\'s and the Silinx toolchain\'s (#6842), RealDigital\'s XDCs their source, programmed over their FT2232HQ', () => {
   assert.deepEqual(VIVADO_TARGETS.filter(t => IDS.includes(t.board)), [{ board: 'boolean' }, { board: 'urbana' }]);
   for (const [id, speed, url] of [['boolean', '-1', '8d5c167add28c014173edcf51db78bb9'], ['urbana', '-2', '1f07b1146ec59e165634a5b6c782a17d']]) {
     const b = board(id);
     assert.deepEqual([b.vendor, b.device, b.variants], ['RealDigital', { family: 'spartan7', part: 'xc7s50', package: 'csga324', speed }, undefined], id);
     assert.deepEqual(dev.validateDevice(b.device), [], id);
-    assert.deepEqual([experimentalDevice(b.device), vivadoDevice(b.device), openFlowDevice(b.device)], [true, true, false], id);
+    assert.deepEqual([experimentalDevice(b.device), vivadoDevice(b.device), openFlowDevice(b.device)], [true, true, true], id);
     assert.equal(b.sourceUrl, `https://www.realdigital.org/downloads/${url}.txt`);
     assert.deepEqual(b.programmer.tools.openFPGALoader, { cable: 'digilent', usb: 'FT2232H', webusb: 'digilent', onboard: true, verified: false, note: 'The on-board USB-JTAG (FTDI FT2232HQ), the PROG UART micro-USB.' });
     assert.deepEqual([b.flash.sizeMbit, b.jtagChain], [128, [{ name: 'xc7s50', role: 'fpga' }]]);

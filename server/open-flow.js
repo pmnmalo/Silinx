@@ -85,10 +85,10 @@ export function flowHeapMb(totalBytes = os.totalmem(), nodeOptions = process.env
  */
 export function openStatus(device, { dbDir = BIT_DB_DIR } = {}) {
   const out = { available: false, reason: '', part: null, device: null, graph: null, shipped: false, bitDb: false, canBuild: false };
-  // (the Spartan-7, the Kintex-7: AMD Vivado's alone, no bit database of theirs, #3895)
+  // (the Kintex-7, the Spartan-7's but the XC7S50: AMD Vivado's alone, no bit database of theirs, #3895, #6842)
   if (vivadoDevice(device) && !openFlowDevice(device)) return { ...out, device: String(device.part).toLowerCase(), reason: noOpenFlowMessage(device) };
   if (OWN[deviceFamily(device)]) return { ...out, ...ownStatus(device) };
-  // (the Zynq-7000's programmable logic the 7-series' too, #4680)
+  // (the Zynq-7000's programmable logic and the Spartan-7's XC7S50 the 7-series' too, #4680, #6842)
   if (openFamilyOf(deviceFamily(device)) === 'artix7') return { ...out, ...xc7Status(device) };
   let part;
   try { part = reportPart(device || {}); } catch (e) { out.reason = e.message; return out; }
