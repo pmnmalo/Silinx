@@ -17,19 +17,19 @@ test('#6648 the devices: their CPU, multilib and multiplier\'s library as device
   assert.deepEqual([DEVICES.msp430fr2433.flash, DEVICES.msp430fr2433.ram], [0x10000 - 0xC400, 0x3000 - 0x2000]);
 });
 
-test('#6648 a C source: cc1 with the device\'s options and its include folders, then as with the CPU (ASM_SPEC: -mP)', () => {
+test('#6648 a C source: cc1 with the device\'s options and its include folders, then as with the CPU (as TI\'s driver\'s -###: --traditional-format, ASM_SPEC\'s -mP)', () => {
   const [cc1, as] = compileSteps('main.c', 'main.c.o', { device: 'msp430g2553' });
   assert.equal(cc1.tool, 'cc1');
   assert.deepEqual(cc1.args, ['-quiet', '-nostdinc', '-I', '/sysroot/ti', '-imultilib', '430', '-isystem', '/sysroot/gcc/include', '-isystem', '/sysroot/gcc/include-fixed',
-    '-isystem', '/sysroot/msp430-elf/include', 'main.c', '-quiet', '-dumpbase', 'main.c', '-mmcu=msp430g2553', '-mcpu=msp430', '-mdevices-csv-loc=/sysroot/ti/devices.csv',
+    '-isystem', '/sysroot/msp430-elf/include', 'main.c', '-quiet', '-dumpbase', 'main.c', '-mmcu=msp430g2553', '-mdevices-csv-loc=/sysroot/ti/devices.csv', '-mcpu=msp430',
     '-auxbase-strip', 'main.c.o', '-g', '-Os', '-o', 'main.c.s']);
-  assert.deepEqual(as, { tool: 'as', args: ['-I/sysroot/ti', '-mP', '-mcpu=msp430', '-o', 'main.c.o', 'main.c.s'] });
+  assert.deepEqual(as, { tool: 'as', args: ['--traditional-format', '-mP', '-mcpu=msp430', '-o', 'main.c.o', 'main.c.s'] });
   // the FR2433: the default multilib (no -imultilib), the MSP430X CPUXv2; no -g, -O2, a define
   const [fr, fras] = compileSteps('src/a.c', 'src_a.c.o', { device: 'msp430fr2433', debug: false, optimize: '-O2', extra: ['-DFAST'] });
   assert.ok(!fr.args.includes('-imultilib') && !fr.args.includes('-g'));
-  assert.deepEqual(fr.args.slice(fr.args.indexOf('-DFAST')), ['-DFAST', 'src/a.c', '-quiet', '-dumpbase', 'a.c', '-mmcu=msp430fr2433', '-mcpu=msp430xv2',
-    '-mdevices-csv-loc=/sysroot/ti/devices.csv', '-auxbase-strip', 'src_a.c.o', '-O2', '-o', 'src_a.c.s']);
-  assert.deepEqual(fras.args, ['-I/sysroot/ti', '-mP', '-mcpu=msp430xv2', '-o', 'src_a.c.o', 'src_a.c.s']);
+  assert.deepEqual(fr.args.slice(fr.args.indexOf('-DFAST')), ['-DFAST', 'src/a.c', '-quiet', '-dumpbase', 'a.c', '-mmcu=msp430fr2433', '-mdevices-csv-loc=/sysroot/ti/devices.csv',
+    '-mcpu=msp430xv2', '-auxbase-strip', 'src_a.c.o', '-O2', '-o', 'src_a.c.s']);
+  assert.deepEqual(fras.args, ['--traditional-format', '-mP', '-mcpu=msp430xv2', '-o', 'src_a.c.o', 'src_a.c.s']);
 });
 
 test('#6648 assembly: a .S preprocessed by cc1 (-E -lang-asm) then assembled, a .s assembled as it is', () => {
@@ -38,7 +38,7 @@ test('#6648 assembly: a .S preprocessed by cc1 (-E -lang-asm) then assembled, a 
   assert.ok(cpp.args.includes('-mmcu=msp430fr2433') && cpp.args.includes('-mcpu=msp430xv2'));
   assert.deepEqual(cpp.args.slice(-2), ['-o', 'swap.S.s']);
   assert.deepEqual(as.args.slice(-2), ['swap.S.o', 'swap.S.s']);
-  assert.deepEqual(compileSteps('raw.s', 'raw.s.o'), [{ tool: 'as', args: ['-I/sysroot/ti', '-mP', '-mcpu=msp430', '-o', 'raw.s.o', 'raw.s'] }]);
+  assert.deepEqual(compileSteps('raw.s', 'raw.s.o'), [{ tool: 'as', args: ['--traditional-format', '-mP', '-mcpu=msp430', '-o', 'raw.s.o', 'raw.s'] }]);
 });
 
 test('#6648 the link: crt0 and crtbegin of the multilib, its library folders, the objects, the libraries\' group with the multiplier\'s, the linker script', () => {

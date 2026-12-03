@@ -77,7 +77,7 @@ test('#6648 every oracle program built for both devices, no warning; the reset v
     assert.equal(createHash('sha256').update(fs.readFileSync(path.join(DIST, f))).digest('hex'), sums[f], f);
   }
   // only the two devices' headers and linker scripts of TI's support files
-  assert.deepEqual(files.filter((f) => /^sysroot\/ti\/msp430\w+\.(h|ld)$/.test(f)).sort(), ['sysroot/ti/msp430.h', 'sysroot/ti/msp430fr2433.h', 'sysroot/ti/msp430fr2433.ld',
+  assert.deepEqual(files.filter((f) => /^sysroot\/ti\/msp430\w*\.(h|ld)$/.test(f)).sort(), ['sysroot/ti/msp430.h', 'sysroot/ti/msp430fr2433.h', 'sysroot/ti/msp430fr2433.ld',
     'sysroot/ti/msp430fr2433_symbols.ld', 'sysroot/ti/msp430g2553.h', 'sysroot/ti/msp430g2553.ld', 'sysroot/ti/msp430g2553_symbols.ld']);
 });
 
