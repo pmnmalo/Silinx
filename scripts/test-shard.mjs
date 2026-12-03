@@ -37,9 +37,12 @@ export const UNIT_TESTS = /^(?:test|packages\/silinx-fpga\/test)\/[^/]+\.test\.j
  *  test/open-flow.test.js (blinky to a bitstream, the shipped devices) and the small tests of each step as their smoke test. */
 export const HEAVY = [
   'packages/silinx-fpga/test/nextpnr-engine.test.js', 'packages/silinx-fpga/test/nextpnr-hard.test.js',
+  // (the Arty Z7's and the iCE40's routed examples, about 1400 s each in CI's run of 2026-12-02: the heavy share back
+  // above 40% when the timings were refreshed, #6975)
+  'test/arty-z7-routed.test.js',
   'test/blockram-flow.test.js', 'test/carry-chain.test.js', 'test/carry-select.test.js', 'test/clocking-flow.test.js',
   'test/examples-nextpnr-s3e.test.js', 'test/examples-nextpnr-s6-pack-atlys.test.js', 'test/examples-nextpnr-s6-pack.test.js',
-  'test/examples-nextpnr-s6.test.js', 'test/examples.test.js', 'test/lut-resynth.test.js',
+  'test/examples-nextpnr-s6.test.js', 'test/examples.test.js', 'test/ice40-routed.test.js', 'test/lut-resynth.test.js',
   'test/nextpnr-size.test.js', 'test/nextpnr-xc7-cyinit.test.js', 'test/nextpnr-xc7-micro80.test.js', 'test/open-flow-clocks.test.js', 'test/open-flow-core.test.js',
   'test/open-flow-features.test.js', 'test/open-flow-io.test.js',
   // (nextpnr on the XC6SLX45, three seeds a language: past its tests' 600 s on a Windows runner, #5140; a file a part, #5813)
