@@ -35,7 +35,7 @@ export function moduloInstance({ g, ops, updates, exit, pinned = [], own = new S
   const mems = [...new Set(accesses.map((a) => a.mem))];
   const flags = Object.fromEntries(mems.map((m) => [m, { intraWar: !!dep(m, 'intra', 'war'), intraRaw: !!dep(m, 'intra', 'raw'), interRaw: !!dep(m, 'inter', 'raw') }]));
   const same = [];
-  ops.forEach((r, i) => ops.forEach((w, j) => { if (!r.write && w.write && sameIndex(r, w)) same.push([i, j]); }));
+  ops.forEach((r, i) => ops.forEach((w, j) => { if (!r.write && w.write && !r.stream && !w.stream && memOf(r.mem) === memOf(w.mem) && sameIndex(r, w)) same.push([i, j]); }));
   const perPort = new Map();
   for (const a of accesses) perPort.set(a.port, (perPort.get(a.port) || 0) + 1);
   return {
@@ -128,16 +128,17 @@ function program(inst, ii, H, pairs, fixed = null) {
 }
 
 /** The least II of a pipeline and its fewest stages at it; fits: whether the heuristic's own plan is a solution of the
- *  program (the model as strict as the heuristic, no stricter). status: 'optimal', 'mismatch' (no II up to the
+ *  program (the model as strict as the heuristic, no stricter), null when the solver could not tell. status: 'optimal', 'mismatch' (no II up to the
  *  heuristic's works), or the solver's. */
 export async function exactModulo(inst, solver) {
   const pairs = chainPairs(inst);
   const h = inst.heuristic, H = 2 * (h.depth + h.ii) + 4;
-  const fit = await solveProgram(program(inst, h.ii, H, pairs, h), solver);
+  const f = (await solveProgram(program(inst, h.ii, H, pairs, h), solver)).status;
+  const fits = f === 'optimal' ? true : f === 'infeasible' ? false : null;
   for (let ii = inst.minII; ii <= h.ii; ii++) {
     const r = await solveProgram(program(inst, ii, H, pairs), solver);
     if (r.status === 'infeasible') continue;
-    return { ii: r.status === 'optimal' ? ii : null, depth: r.objective, status: r.status, fits: fit.status === 'optimal' };
+    return { ii: r.status === 'optimal' ? ii : null, depth: r.objective, status: r.status, fits };
   }
-  return { ii: null, depth: null, status: 'mismatch', fits: fit.status === 'optimal' };
+  return { ii: null, depth: null, status: 'mismatch', fits };
 }

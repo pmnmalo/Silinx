@@ -21,23 +21,25 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 /** The schedules of a source's machines as cToHdl makes them: [{ kind: 'chain' | 'modulo', instance, held }] of the
  *  last machine made of each top (core/c-hdl.js may make one again), and the result's errors. */
 export function observed(source, opts) {
+  // (each record made into its problem when told: the graph changes after)
   const machines = [];
   const r = cToHdl(source, { lang: 'vhdl', ...opts, observe: (x) => {
-    if (x.kind === 'machine') machines.push({ top: x.top, recs: [] });
-    else machines.at(-1)?.recs.push(x);
+    if (x.kind === 'machine') { machines.push({ top: x.top, out: [], held: new Map() }); return; }
+    const m = machines.at(-1);
+    if (x.kind === 'chain') m.out.push({ kind: 'chain', top: m.top, state: x.state, held: false, instance: chainInstance(x) });
+    if (x.kind === 'modulo') m.out.push({ kind: 'modulo', top: m.top, instance: moduloInstance(x) });
+    // (the multiplications' operands held, #2273: those states' plans that schedule's, on the same operations)
+    if (x.kind === 'held') {
+      for (const s of m.out) {
+        const p = s.kind === 'chain' && x.plans.get(s.state);
+        if (p) Object.assign(s, { held: true, instance: { ...s.instance, held: true, stage: new Map(s.instance.nodes.map((n) => [n.id, p.stage.get(n.id) ?? 0])) } });
+      }
+    }
   } });
   const last = new Map();
   for (const m of machines) last.set(m.top, m);
-  const out = [];
-  for (const m of last.values()) {
-    // (the multiplications' operands held, #2273: the states' plans those of that schedule)
-    const held = new Map(m.recs.filter((x) => x.kind === 'held').flatMap((x) => [...x.plans]));
-    for (const x of m.recs) {
-      if (x.kind === 'chain') out.push({ kind: 'chain', top: m.top, state: x.state, held: held.has(x.state), instance: chainInstance(held.has(x.state) ? { ...x, plan: held.get(x.state), held: true } : x) });
-      if (x.kind === 'modulo') out.push({ kind: 'modulo', top: m.top, instance: moduloInstance(x) });
-    }
-  }
-  return { schedules: out, errors: r.diagnostics.filter((d) => d.severity === 'error').length };
+  const schedules = [...last.values()].flatMap((m) => m.out);
+  return { schedules, errors: r.diagnostics.filter((d) => d.severity === 'error').length };
 }
 
 /** Each schedule against its optimum: a state of one cycle is optimal as it is (nothing to gain), not solved. */
@@ -103,7 +105,7 @@ export function summary(results) {
     const mo = rows.filter((r) => r.kind === 'modulo' && r.opt.status === 'optimal');
     const sameII = mo.filter((r) => r.opt.ii === r.heur.ii);
     const bad = rows.filter((r) => r.opt.status !== 'optimal' && r.opt.status !== 'mismatch').length;
-    const mism = rows.filter((r) => r.opt.status === 'mismatch' || r.why || (r.kind === 'modulo' && !r.opt.fits)).length;
+    const mism = rows.filter((r) => r.opt.status === 'mismatch' || r.why || (r.kind === 'modulo' && r.opt.fits === false)).length;
     lines.push(`| ${c.clock} ns | ${c.mults ?? 'none'} | ${rows.filter((r) => r.kind === 'chain').length} (${ch.length}) | ${sumOf(ch, (r) => r.heur.latency)} / ${sumOf(ch, (r) => r.opt.latency)} | ${sumOf(ch, (r) => r.heur.bits)} / ${sumOf(ch, (r) => r.opt.bits)} | ${sumOf(ch, (r) => r.heur.mults)} / ${sumOf(ch, (r) => r.opt.mults)} | ${mo.length} | ${sumOf(mo, (r) => r.heur.ii)} / ${sumOf(mo, (r) => r.opt.ii)} | ${sumOf(sameII, (r) => r.heur.depth)} / ${sumOf(sameII, (r) => r.opt.depth)} | ${bad} | ${mism} |`);
     for (const r of ch) if (r.heur.latency > r.opt.latency || r.heur.bits > r.opt.bits || r.heur.mults > r.opt.mults) gaps.push(`- ${c.clock} ns, mults ${c.mults ?? 'none'}: ${r.design} (${r.top}, state ${r.state}, ${r.ops} operations${r.held ? ', operands held' : ''}): latency ${r.heur.latency} / ${r.opt.latency}, bits ${r.heur.bits} / ${r.opt.bits}, mults ${r.heur.mults} / ${r.opt.mults}`);
     for (const r of mo) if (r.heur.ii > r.opt.ii || (r.heur.ii === r.opt.ii && r.heur.depth > r.opt.depth)) gaps.push(`- ${c.clock} ns, mults ${c.mults ?? 'none'}: ${r.design} (${r.top}, pipeline, ${r.ops} operations, ${r.accesses} accesses): II ${r.heur.ii} / ${r.opt.ii}, depth ${r.heur.depth} / ${r.opt.depth}`);
