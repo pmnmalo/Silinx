@@ -869,12 +869,12 @@ a float's), the globals it changed by their C names (the ELF's objects of data m
 return, and XC16's warnings. The page calls `POST /api/projects/<name>/try-c`; `try_routine` with a PIC24's `.c` and
 `arguments` does the same.
 
-**Try it a MicroPython function** (#6603, #6541's phase 3c, `core/try-python.js`): the editor of a Pico's or an ESP32's
-`.py` offers its file's top-level `def`s (their parameters and defaults), their arguments typed as Python's (`3, [1, 2]`).
+**Try it a MicroPython function** (#6603, #6541's phase 3c, `core/try-python.js`): the editor of a Pico's, an ESP32's or a
+micro:bit's `.py` offers its file's top-level `def`s (their parameters and defaults), their arguments typed as Python's (`3, [1, 2]`).
 The program run is the file's top level but its `while` loops, its `if __name__ == "__main__":` and its bare calls of its
 own functions, then the call between two markers it prints with their times (`time.ticks_us`, CircuitPython's
 `monotonic_ns`), its globals' reprs compared. It runs on its node alone, as Simulate runs it (an ESP32's MicroPython, a
-Pico's rp2040js; its folder's other files on its file system), its pins recorded: its result (repr) or its exception, what
+Pico's rp2040js, a micro:bit's the ESP32's engine with its `microbit` module, #6576; its folder's other files on its file system), its pins recorded: its result (repr) or its exception, what
 it printed, the globals and the pins it changed (its waves' levels at the two markers), its time. The page runs it in the
 System's worker (`web/js/system-remote.js`), the MCP's `try_routine` with a `.py` and its `arguments` (numbers or Python's
 texts; `max_ms`, 50 by default) in the server.

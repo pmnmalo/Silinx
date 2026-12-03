@@ -1,7 +1,8 @@
 // The MCP's BBC micro:bit v2 (#6646): list_devices' processor board, list_examples' Board Type, new_project with it (its
 // starter, a heart beating on its display), project_info, check_drawing and simulate (its display's LEDs, no warning nor
 // error), its buttons by simulate's controls, its sensors by them (phase 2: read by its program, its board's line), its
-// microphone, speaker and radio (phase 3), and its program kept from this computer's JavaScript (#6323).
+// microphone, speaker and radio (phase 3), its program kept from this computer's JavaScript (#6323), and try_routine its
+// MicroPython function (#6576).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -91,4 +92,17 @@ test('#6646 phase 3 by simulate: the microphone by its SOUND control, the speake
   assert.ok(lines(s.text).includes("microbit's micro:bit: display 00000:00000:00000:00000:00000; pins high none; accelerometer 0, 0, -1024 mg (face up); light 0; sound 200; 20 °C; speaker 440 Hz; radio on, channel 12, group 3, 1 sent, 0 received."), s.text);
   const bad = await call('simulate', { project: 'mb5', top: 'mb5.sys.json', time_ns: 10e6, controls: [{ node: 'microbit', control: 'SOUND', value: 300 }] });
   assert.equal(bad.text, 'simulate: controls[0]: SOUND\'s value: from 0 to 255');
+});
+
+test('#6576 try_routine a micro:bit\'s MicroPython function, as the code editor\'s Try it: by its file and by its node; its result, its pins and its display\'s LEDs changed', { timeout: 120000 }, async () => {
+  await ok('new_project', { name: 'mb6', board: 'microbit-v2' });
+  await ok('tool_sets', { enable: ['verify'] });
+  await P.writeFile('mb6', 'microbit/main.py', ['from microbit import *', 'def lit(x, y):', '    display.set_pixel(x, y, 9)', '    pin1.write_digital(1)', '    return x + y', 'while True:', '    sleep(100)', ''].join('\n'));
+  const r = await ok('try_routine', { project: 'mb6', file: 'microbit/main.py', routine: 'lit', arguments: [3, 4] });
+  assert.deepEqual(lines(r.text), ['lit(3, 4) returned 7 after 6 µs.', 'Globals changed: none.', 'Pins changed: P1 z → 1, LED34 0 → 1.']);
+  assert.deepEqual([r.data.node, r.data.result, r.data.pins], ['microbit', '7', [{ pin: 'P1', before: null, after: 1 }, { pin: 'LED34', before: 0, after: 1 }]]);
+  const n = await ok('try_routine', { project: 'mb6', node: 'microbit', routine: 'lit', arguments: ['0', '0'] });
+  assert.equal(lines(n.text)[0], 'lit(0, 0) returned 0 after 6 µs.');
+  const no = await call('try_routine', { project: 'mb6', node: 'microbit', routine: 'nope' });
+  assert.deepEqual([no.isError, no.text], [true, 'try_routine: no function \'nope\' in microbit/main.py (its functions: lit)']);
 });

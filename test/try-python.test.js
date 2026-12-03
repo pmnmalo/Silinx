@@ -1,9 +1,9 @@
 // Try it a MicroPython function (#6603, #6541's phase 3c: core/try-python.js): the functions offered (a file's top-level
 // defs, their parameters and defaults over lines), the arguments typed as Python's, the program run (the file's top level
 // without its loops, its main and its own functions' bare calls; the call between its markers); on an ESP32 (MicroPython's
-// WebAssembly port in a Node Worker) and on a Pico (rp2040js on MicroPython's firmware), its node alone: its result, what
-// it printed, the globals and the pins it changed, its time, exactly; an exception; one that does not return; the
-// refusals; the MCP's try_routine.
+// WebAssembly port in a Node Worker), on a Pico (rp2040js on MicroPython's firmware) and on a micro:bit (#6576: the ESP32's
+// engine with its microbit module), its node alone: its result, what it printed, the globals and the pins it changed, its
+// time, exactly; an exception; one that does not return; the refusals; the MCP's try_routine.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -67,6 +67,19 @@ test('#6603 on a Pico: its MicroPython\'s; the same lines, its time rp2040js\'s;
   assert.deepEqual((await pico('add', ['200', '100'])).lines, add.lines);
   assert.match((await pico('boom', ['0'])).lines[0], /^boom\(0\) raised after \d+ µs: ZeroDivisionError: divide by zero$/);
   assert.deepEqual((await pico('forever', [], { ms: 5 })).lines, ['forever() did not return within 5 ms: stopped.']);
+});
+
+// a micro:bit's (#6576): its own microbit module, its display's LEDs among its pins
+const MB = ['from microbit import *', 'count = 0', 'def add(a, b=1):', '    global count', '    count += 1', '    pin0.write_digital(1)',
+  '    display.set_pixel(1, 2, 9)', '    print("adding", a, b)', '    return a + b', 'def boom(x):', '    return 1 / x', 'while True:', '    sleep(100)', ''].join('\n');
+
+test('#6576 on a micro:bit: its microbit module, its result, what it printed, the globals, its pins and its display\'s LEDs changed; an exception', { timeout: 120000 }, async () => {
+  const file = 'mb/main.py', sys = SYS('mb', 'microbit-v2', file);
+  const mb = (fn, args) => tryPythonFunction({ run: runHere, sys, node: sys.nodes[0], files: { [file]: MB }, file, fn, args });
+  const add = await mb('add', ['2', '3']);
+  assert.deepEqual(add.lines, ['add(2, 3) returned 5 after 8 µs.', 'Printed: adding 2 3', 'Globals changed: count 0 → 1.', 'Pins changed: P0 z → 1, LED12 0 → 1.']);
+  assert.deepEqual([add.returned, add.result, add.pins], [true, '5', [{ pin: 'P0', before: null, after: 1 }, { pin: 'LED12', before: 0, after: 1 }]]);
+  assert.deepEqual((await mb('boom', ['0'])).lines, ['boom(0) raised after 5 µs: ZeroDivisionError: divide by zero', 'Globals changed: none.', 'Pins changed: none.']);
 });
 
 test('#6603 the refusals: no such function, the arguments\' count, not a .py, a program stopped before the call', { timeout: 120000 }, async () => {

@@ -1,10 +1,11 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // Try it a MicroPython function (#6603, #6541's phase 3c, "close to its REPL": `f(3)`, its result and its pins): a
-// function of a Pico's or an ESP32's .py (its top-level `def`s: pyFunctions) called with its arguments as Python typed
-// ('3, [1, 2], "a"'). Its program (tryProgram): the file's top level as it is, but its loops (`while`), its
+// function of a Pico's, an ESP32's or a micro:bit's .py (its top-level `def`s: pyFunctions) called with its arguments as
+// Python typed ('3, [1, 2], "a"'). Its program (tryProgram): the file's top level as it is, but its loops (`while`), its
 // `if __name__ == "__main__":` and its bare calls of its own functions (`main()`), which would run the program rather
 // than define it; then the call, between two markers its console prints with their times (time.ticks_us). It runs on its
-// node alone, as Simulate runs it (core/system-run.js: an ESP32's MicroPython, a Pico's rp2040js), its pins recorded
+// node alone, as Simulate runs it (core/system-run.js: an ESP32's MicroPython, a Pico's rp2040js, a micro:bit's
+// the ESP32's engine with its microbit module, #6576), its pins recorded
 // (core/system-waves.js): its result (repr), what it printed, the global variables it changed (their reprs), the pins it
 // changed (its waves' levels at the two markers), its time. The run is where Simulate's is (`run`: runHere in Node, the
 // page's System worker in the page). The code editor's Try it (web/js/try-routine-ui.js) and the MCP's try_routine say
@@ -157,7 +158,7 @@ function over(text, now, ms) {
 
 /**
  * The function `fn` of the file `file` (a path of the project; `files`: the node's folder's, path → text) of the node
- * `node` (a System's MicroPython node: a Pico, an ESP32) of the System `sys`, called with `args` (their texts). `run({
+ * `node` (a System's MicroPython node: a Pico, an ESP32, a micro:bit) of the System `sys`, called with `args` (their texts). `run({
  * system, firmware, nodeFiles, done, limit })` runs the System of that node alone until `done(console, now)` or `limit` ms: { console,
  * design } or { error } (runHere, or the page's). Its lines, as tryPyResult's, or { error }.
  */
