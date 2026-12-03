@@ -144,7 +144,8 @@ export const CIRCUIT_TOOLS = [
       if (!list.length && query != null) return { text: `No part matches '${query}'.`, data: { parts: [] } };
       if (!list.length) throw toolError(`no part '${type}' (the parts: ${all.map((p) => p.type).join(', ')})`);
       // (a module of the project, #6839)
-      const as = (p) => (p.module ? ` [the project's module ${p.module}${p.file ? `, ${p.file}` : ''}]` : !p.kicad ? '' : p.behavesAs ? ` [KiCad ${p.kicad.value}, as the ${p.behavesAs}]` : ` [KiCad ${p.kicad.value}, drawn only]`);
+      // (a schematic's palette block: the palette's symbol, its module the one placed; a level of its composition, #7052)
+      const as = (p) => (p.level ? ` [a level of the ${p.level} symbol's composition]` : p.module ? ` [${p.symbol ? 'the palette\'s symbol, ' : ''}the project's module ${p.module}${p.file ? `, ${p.file}` : ''}]` : !p.kicad ? '' : p.behavesAs ? ` [KiCad ${p.kicad.value}, as the ${p.behavesAs}]` : ` [KiCad ${p.kicad.value}, drawn only]`);
       // (a KiCad part: what it is, #4495, when its title does not say it)
       const fn = (p) => (p.kicad && p.function && p.function.toLowerCase() !== p.title.toLowerCase() ? ` — ${p.function}` : '');
       const text = list.map((p) => `${p.type}: ${p.title}${fn(p)}${as(p)}${p.chip ? ` (${p.chip}, ${p.tpd} ns)` : ''}${p.pins.length ? `; pins ${p.pins.map((q) => `${q.n} ${q.name} ${q.dir}`).join(', ')}` : ''}${p.gates ? `; gates ${p.gates.join('; ')}` : ''}`);

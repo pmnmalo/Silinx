@@ -597,9 +597,15 @@ export const CIRCUIT_PT_PATTERNS = [
   // (a module of the project, a part of its own, #6839)
   [/^The project's module (\w+) \((.+)\): simulated by it, in Try it and in the HDL\.$/, 'O módulo $1 do projeto ($2): simulado por ele, no Experimentar e no HDL.'],
   [/^The project's module (\w+): simulated by it, in Try it and in the HDL\.$/, 'O módulo $1 do projeto: simulado por ele, no Experimentar e no HDL.'],
+  // (a schematic's palette block, a level of its composition, #7052)
+  [/^The palette's symbol (\w+), the project's module (\w+) \((.+)\): simulated by it, in Try it and in the HDL\.$/, 'O símbolo $1 da paleta, o módulo $2 do projeto ($3): simulado por ele, no Experimentar e no HDL.'],
+  [/^A level of the (\w+) symbol's composition: simulated by its own HDL, in Try it and in the circuit's HDL\.$/, 'Um nível da composição do símbolo $1: simulado pelo seu próprio HDL, no Experimentar e no HDL do circuito.'],
   [/^(\w+) \((\w+)\): a circuit cannot hold its own module$/, '$1 ($2): um circuito não pode conter o seu próprio módulo'],
   [/^(\w+), the project's module \((.+)\): click it, then the drawing \(Esc: done\)$/, '$1, módulo do projeto ($2): clique nele e depois no desenho (Esc: terminar)'],
   [/^(\w+), the project's module: click it, then the drawing \(Esc: done\)$/, '$1, o módulo do projeto: clique nele e depois no desenho (Esc: terminar)'],
+  // (a schematic's palette block, a level of its composition, #7052)
+  [/^(\w+), the palette's symbol, the project's module (\w+): click it, then the drawing \(Esc: done\)$/, '$1, o símbolo da paleta, o módulo do projeto $2: clique nele e depois no desenho (Esc: terminar)'],
+  [/^(\w+), a level of the (\w+) symbol's composition: click it, then the drawing \(Esc: done\)$/, '$1, um nível da composição do símbolo $2: clique nele e depois no desenho (Esc: terminar)'],
   // (a device's own chip on its bench, #6840)
   [/^The (.+) in its (\w+) package \(its pins on its four sides\): a device with no board on its bench; its pins are not simulated yet\.$/, 'O $1 no seu encapsulamento $2 (os seus pinos nos quatro lados): um dispositivo sem placa na sua bancada; os seus pinos ainda não são simulados.'],
   [/^The (.+) in its (\w+) package \(its ball grid seen from above\): a device with no board on its bench; its pins are not simulated yet\.$/, 'O $1 no seu encapsulamento $2 (a sua grelha de esferas vista de cima): um dispositivo sem placa na sua bancada; os seus pinos ainda não são simulados.'],
