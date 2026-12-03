@@ -16,12 +16,13 @@ no menu to change it.
 ## Starting a project
 
 - **Circuit**: an empty project (its top a drawing: a schematic, a state machine, a truth table, a circuit…), or one of
-  the Circuit examples, made with no board: **gates-fpga** (logic gates drawn as a schematic), **breadboard-fpga** (74LS chips
-  wired on a breadboard), and the Circuit versions of four FPGA examples, drawings only, each with a test bench that
-  checks it: **traffic-circuit** (the crossing's state diagram and lamps' truth table, its timer a counter of the
-  palette), **blinky-circuit** (a knight rider: a counter, XOR gates and a decoder), **stopwatch-circuit** (two decade
-  counters, each a counter and a comparator, started and stopped by a T flip-flop) and **lock-circuit** (the
-  combination lock: a state diagram, a truth table, an ASM chart, a Petri net and a 74LS175 on a breadboard).
+  the Circuit examples, made with no board, each opening on a breadboard ready to try: four circuits of 74xx chips alone,
+  **gates-circuit** (a prime-number detector in NAND gates), **breadboard-circuit** (a counter of button presses),
+  **blinky-circuit** (a knight rider: a counter, XOR gates and a decoder) and **stopwatch-circuit** (two decade counters
+  on 7-segment displays); and two whose top module is a chip on the breadboard, wired to switches, buttons and LEDs:
+  **traffic-circuit** (the crossing's state diagram and lamps' truth table, its timer a counter of the palette) and
+  **lock-circuit** (the combination lock: a state diagram, a truth table, an ASM chart, a Petri net and a 74LS175 on a
+  breadboard), each with a test bench that checks it.
 - **Single device**: its card asks the **Device Type**, FPGA, Arduino, PIC24, Raspberry Pi Pico or ESP32, and the settings page
   lists that type's boards (the ESP32's: the ESP32 DevKitC, the ESP32-C3-DevKitM-1 and the ESP32-S3-DevKitC-1). An FPGA board makes the FPGA project of every release before (start it empty or from any
   FPGA example, blinky, pong, uart…). A processor board needs no FPGA field, and the project starts with a firmware that

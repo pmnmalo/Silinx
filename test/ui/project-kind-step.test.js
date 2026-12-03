@@ -116,7 +116,7 @@ uiTest('#5041 #5133 #4702 #5754 #5757 New Project: the mode first, three cards w
   await page.click('.dlg-overlay .kind-card[data-kind=design] input');
   await page.dialogButton('Next >');
   assert.deepEqual(await shownLabels(page), ['Name:', 'Location:', 'Example:']);
-  assert.deepEqual(await startFrom(page), ['empty', 'gates-fpga', 'breadboard-fpga', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit']);   // (the Circuit versions, #5779)
+  assert.deepEqual(await startFrom(page), ['empty', 'gates-circuit', 'breadboard-circuit', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit']);   // (the Circuit examples, #5779, #7044)
   await page.dialogButton('< Back');
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .kind-card input:checked').value), 'design');
   await page.dialogButton('Cancel');

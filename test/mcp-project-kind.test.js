@@ -168,10 +168,11 @@ test('#5754 new_project mode: circuit, board, system, each its profile and its k
 test('#5757 the examples by mode: list_examples\' modes; new_project_from_example mode circuit, a Circuit example with no board; refusals', async () => {
   const l = await ok('list_examples', {});
   const modes = Object.fromEntries(l.data.examples.map(e => [e.name, e.modes]));
-  assert.deepEqual([modes['gates-fpga'], modes['breadboard-fpga'], modes['blinky-fpga'], modes['uart-avr']], [['circuit', 'board'], ['circuit', 'board'], ['board'], ['system']]);
-  assert.ok(l.text.split('\n').some(x => /^gates-fpga: top gates, .*; a Circuit example too$/.test(x)), l.text);
-  const r = await ok('new_project_from_example', { name: 'ce1', example: 'gates-fpga', start: 'circuit' });
-  assert.match(r.text, /^Circuit project 'ce1' made from the example gates-fpga: top gates, no board\. New Project opens it on bench\/bench\.circ\.json\. It is untrusted/);
+  // (gates-fpga and breadboard-fpga FPGA examples only since #7044, the Circuit ones gates-circuit and breadboard-circuit)
+  assert.deepEqual([modes['gates-fpga'], modes['breadboard-fpga'], modes['gates-circuit'], modes['blinky-fpga'], modes['uart-avr']], [['board'], ['board'], ['circuit'], ['board'], ['system']]);
+  assert.ok(!l.text.includes('a Circuit example too'), l.text);
+  const r = await ok('new_project_from_example', { name: 'ce1', example: 'traffic-circuit', start: 'circuit' });
+  assert.match(r.text, /^Circuit project 'ce1' made from the example traffic-circuit: top crossing, no board\. Its bench bench\/bench\.circ\.json: the module crossing as a chip on a breadboard, 2 clocks, 1 button, 2 switches, 8 LEDs on its ports\. New Project opens it on bench\/bench\.circ\.json\. It is untrusted/);
   const pj = await P.readProject('ce1');
   assert.deepEqual([pj.profile, pj.board, pj.constraints, (await ok('project_info', { project: 'ce1' })).data.mode], ['logic', null, null, 'circuit']);
   assert.ok(!fs.existsSync(path.join(P.projectDir('ce1'), 'constraints')) || !fs.readdirSync(path.join(P.projectDir('ce1'), 'constraints')).length, 'its constraints file not copied');
@@ -179,6 +180,7 @@ test('#5757 the examples by mode: list_examples\' modes; new_project_from_exampl
   const s = await ok('simulate', { project: 'ce1' });
   assert.deepEqual(s.data.warnings ?? [], []);
   await fails('new_project_from_example', { name: 'ce2', example: 'blinky-fpga', start: 'circuit' }, 'blinky-fpga is not a circuit example (it starts with single)');
-  await fails('new_project_from_example', { name: 'ce3', example: 'gates-fpga', start: 'circuit', board: 'nexys2' }, 'start circuit: a circuit has no board');
+  await fails('new_project_from_example', { name: 'ce3', example: 'traffic-circuit', start: 'circuit', board: 'nexys2' }, 'start circuit: a circuit has no board');
+  await fails('new_project_from_example', { name: 'ce5', example: 'gates-fpga', start: 'circuit' }, 'gates-fpga is not a circuit example (it starts with single)');
   await fails('new_project', { name: 'ce4', profile: 'logic', board: 'basys2' }, 'a Circuit project (start circuit) has no board: give start circuit or a board, not both');
 });

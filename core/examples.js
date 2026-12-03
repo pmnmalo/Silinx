@@ -40,19 +40,21 @@ export function exampleBoardType(name) {
   return t ?? (exampleModes(name).includes('board') ? 'fpga' : null);
 }
 
-/** The Circuit versions of the FPGA examples (#5757's 4a, roadmap #5753), Circuit projects of their own: drawings only (a
- *  schematic of the palette's symbols, state diagrams, truth tables, an ASM chart, a Petri net, a breadboard), no board,
- *  each with its self-checking test bench: the crossing, the knight rider, the stopwatch, the combination lock. */
-export const CIRCUIT_ORDER = ['traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit'];
-/** The examples a Circuit project can start from (#5757, roadmap #5753): drawings and circuits only, no HDL of their own
- *  (core/project-kind.js ownSources: none), made with no board. gates-fpga and breadboard-fpga are Board projects' too, on their
- *  boards; the Circuit versions (CIRCUIT_ORDER) Circuit projects' only. */
-export const CIRCUIT_EXAMPLES = ['gates-fpga', 'breadboard-fpga', ...CIRCUIT_ORDER];
+/** The Circuit examples (#5757's 4a, roadmap #5753; #7044, Pedro: most a circuit only), Circuit projects of their own,
+ *  no board: gates, breadboard, the knight rider and the stopwatch their bench alone, 74xx ICs on a breadboard with their
+ *  switches, buttons, clocks, LEDs and displays (scripts/circuit-example-benches.mjs); the crossing a showcase of the
+ *  project's modules, its state diagram and schematic a chip on its bench; the combination lock every kind of source (a
+ *  schematic, state diagrams, a truth table, an ASM chart, a Petri net, a circuit), its top a chip on its bench
+ *  (core/circuit-module-bench.js). */
+export const CIRCUIT_ORDER = ['gates-circuit', 'breadboard-circuit', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit'];
+/** The examples a Circuit project can start from (#5757, roadmap #5753; #7044: the FPGA examples gates-fpga and
+ *  breadboard-fpga Board projects' only since): the Circuit ones. */
+export const CIRCUIT_EXAMPLES = [...CIRCUIT_ORDER];
 
-/** The modes an example starts a project in (#5757: core/project-mode.js): a System example System; a Circuit version
- *  Circuit; gates-fpga and breadboard-fpga Circuit or Board; every other Board (a processor board's too, #5874). New Project's Start from by its card, the MCP's
+/** The modes an example starts a project in (#5757: core/project-mode.js): a System example System; a Circuit one
+ *  Circuit; every other Board (a processor board's too, #5874). New Project's Start from by its card, the MCP's
  *  list_examples. */
-export const exampleModes = name => (SYSTEM_ORDER.includes(name) ? ['system'] : CIRCUIT_ORDER.includes(name) ? ['circuit'] : CIRCUIT_EXAMPLES.includes(name) ? ['circuit', 'board'] : ['board']);
+export const exampleModes = name => (SYSTEM_ORDER.includes(name) ? ['system'] : CIRCUIT_ORDER.includes(name) ? ['circuit'] : ['board']);
 
 /** Example names in the listing order: the known ones first (EXAMPLE_ORDER, the Circuit versions, the processor boards'
  *  (#5874), then the System ones'), then any other, by name. */

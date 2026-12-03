@@ -107,7 +107,8 @@ test('the local server: a new Circuit and FPGA project made with their bench, an
   await P.createProject({ name: 'Blinky', template: 'blinky-fpga' });
   for (const n of ['NewC', 'NewF', 'Lock', 'Blinky']) assert.ok((await P.fileTree(n)).includes(BENCH_PATH), n);
   assert.deepEqual(parts(await P.readFile('Blinky', BENCH_PATH)), ['F1 fpga-basys2 fpga']);
-  assert.deepEqual(parts(await P.readFile('Lock', BENCH_PATH)), ['BB1 breadboard-half', 'P1 supply']);
+  // (a Circuit example's: its top module a chip on a full breadboard, its ports' parts around it, #7044)
+  assert.deepEqual(parts(await P.readFile('Lock', BENCH_PATH)).filter((p) => /breadboard|supply|module:/.test(p)), ['P1 supply', 'BB1 breadboard-full', 'U1 module:safe safe']);
   // (a project of before: no bench till it opens, then its bench, its version 'before-migrate' kept first, holding no bench)
   await fs.rm(path.join(P.projectDir('Blinky'), 'bench'), { recursive: true });
   const { migrateOnOpen } = await import('../server/bench-migrate.js');

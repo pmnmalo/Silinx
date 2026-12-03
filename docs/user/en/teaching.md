@@ -25,8 +25,8 @@ the same hardware:
 8. **Everything at once**: **lock-fpga**, a combination lock made of every kind of source.
 
 Each example opens as a new project (*New Project…*) or from a link on a slide; [the examples](examples.md) says what
-each holds and teaches. The same design in two forms compares them: the Circuit versions (traffic-circuit,
-blinky-circuit, stopwatch-circuit, lock-circuit) are drawings only.
+each holds and teaches. The same design in two forms compares them: the Circuit examples (gates-circuit,
+breadboard-circuit, traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit) are chips on a breadboard and drawings, no HDL.
 
 ![New Project: starting from the traffic-fpga example](../../images/new-project.webp)
 

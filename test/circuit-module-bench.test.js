@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { moduleBenchModel, moduleBenchText, exampleModuleBench, BENCH_HZ } from '../core/circuit-module-bench.js';
-import { moduleParts } from '../core/circuit-modules.js';
+import { moduleParts, modulePart } from '../core/circuit-modules.js';
 import { setModuleParts, partDef } from '../core/circuit-parts.js';
 import { checkCircuit } from '../core/circuit-check.js';
 import { circuitNets } from '../core/circuit-net.js';
@@ -25,18 +25,18 @@ function example(name) {
   const srcs = pj.files.filter((f) => f.role !== 'sim' && /^(vhdl|verilog)$/.test(f.lang)).map((f) => ({ path: f.path, lang: f.lang, text: files[f.path] }));
   return { pj, files, mods: modulesFromLibrary(compile(srcs), { sources: files }) };
 }
+// (the Circuit examples with a top module, and the FPGA examples' tops: each a module chip on a breadboard)
 const WANT = {
+  'traffic-circuit': 'the module crossing as a chip on a breadboard, 2 clocks, 1 button, 2 switches, 8 LEDs',
+  'lock-circuit': 'the module safe as a chip on a breadboard, 2 clocks, 3 buttons, 4 switches, 9 LEDs',
   'gates-fpga': 'the module gates as a chip on a breadboard, 4 switches, 2 LEDs',
   'breadboard-fpga': 'the module breadboard as a chip on a breadboard, 1 clock, 1 button, 1 switch, 8 LEDs',
-  'traffic-circuit': 'the module crossing as a chip on a breadboard, 2 clocks, 1 button, 2 switches, 8 LEDs',
-  'blinky-circuit': 'the module knight as a chip on a breadboard, 2 clocks, 1 button, 11 LEDs',
-  'stopwatch-circuit': 'the module stopwatch as a chip on a breadboard, 2 clocks, 2 buttons, 1 LED, 2 displays',
-  'lock-circuit': 'the module safe as a chip on a breadboard, 2 clocks, 3 buttons, 4 switches, 9 LEDs',
 };
 
-test('#7044 every Circuit example\'s bench: its module\'s chip, a part on each port bit wired to its pin, no warnings', async () => {
-  assert.deepEqual(Object.keys(WANT).sort(), [...CIRCUIT_EXAMPLES].sort());
-  for (const name of CIRCUIT_EXAMPLES) {
+test('#7044 a module\'s bench: its module\'s chip, a part on each port bit wired to its pin, no warnings', async () => {
+  // (the Circuit examples with a top: the module showcase and the lock; the others' bench their own, none made)
+  assert.deepEqual(CIRCUIT_EXAMPLES.filter((n) => example(n).pj.top), ['traffic-circuit', 'lock-circuit']);
+  for (const name of Object.keys(WANT)) {
     const { pj, files, mods } = example(name);
     const r = await exampleModuleBench(pj, files);
     assert.ok(r, name);
@@ -44,34 +44,43 @@ test('#7044 every Circuit example\'s bench: its module\'s chip, a part on each p
     const m = JSON.parse(r.text);
     setModuleParts(moduleParts(mods).defs);
     assert.deepEqual(checkCircuit(m).map((d) => `${d.severity}: ${d.message}`), [], `${name}: no errors nor warnings`);
-    // (the chip: its module's part, across the breadboard's middle)
+    // (the chip: its module's part, on a full breadboard with its supply)
     const chip = m.parts.find((p) => p.type === `module:${pj.top.toLowerCase()}`);
     assert.ok(chip && m.parts.some((p) => p.type === 'breadboard-full') && m.parts.some((p) => p.type === 'supply'), name);
-    // (each pin of the chip on a net with the part labelled with its port bit: a switch's, a button's, a clock's, an LED's;
-    // a BCD output's bits on its 7447's inputs)
+    // (each pin of the chip on a net with the part labelled with its port bit: a switch's, a button's, a clock's, an LED's)
     const { nets, pinNet } = circuitNets(m), def = partDef(chip.type);
     for (const q of def.pins) {
       const i = pinNet.get(`${chip.id}.${q.n}`);
       assert.ok(i != null, `${name}: ${q.name} on a net`);
       const on = nets[i].pins.map((x) => m.parts.find((p) => p.id === x.part)).filter((p) => p && p !== chip);
-      assert.ok(on.some((p) => p.label === q.name) || on.some((p) => p.type === '7447'), `${name}: ${q.name} reaches its part (${on.map((p) => p.label ?? p.type).join(', ')})`);
+      assert.ok(on.some((p) => p.label === q.name), `${name}: ${q.name} reaches its part (${on.map((p) => p.label ?? p.type).join(', ')})`);
     }
   }
 });
 
-test('#7044 what drives each input and shows each output: clocks, buttons, switches, displays, LEDs', async () => {
-  const { pj, files } = example('stopwatch-circuit');
-  const m = JSON.parse((await exampleModuleBench(pj, files)).text);
-  const by = (t) => m.parts.filter((p) => p.type === t).map((p) => [p.label ?? null, p.hz ?? null]);
+test('#7044 what drives each input and shows each output: clocks, buttons, switches, displays, LEDs', () => {
+  // (a stopwatch's: its clock and tick, its rst and start, its BCD outputs on displays, its running on an LED)
+  const port = (name, dir, width = 1) => ({ name, dir, width });
+  const watch = { name: 'watch', ports: [port('clk', 'in'), port('rst', 'in'), port('start', 'in'), port('tick', 'in'), port('mode', 'in', 2),
+    port('tenths', 'out', 4), port('secs', 'out', 4), port('running', 'out')] };
+  const r = moduleBenchModel(watch);
+  const m = r.model, by = (t) => m.parts.filter((p) => p.type === t).map((p) => [p.label ?? null, p.hz ?? null]);
   assert.deepEqual(by('clock'), [['clk', BENCH_HZ.clk], ['tick', BENCH_HZ.tick]]);
   assert.deepEqual(by('button').map(([l]) => l), ['rst', 'start']);
+  assert.deepEqual(by('logic-switch').map(([l]) => l), ['mode[0]', 'mode[1]']);
   assert.deepEqual(by('led').map(([l]) => l), ['running']);
   assert.deepEqual(by('seg7-ca').map(([l]) => l), ['tenths', 'secs']);
   assert.equal(m.parts.filter((p) => p.type === '7447').length, 2);
-  // (lock-circuit's switches on its sw bits, its LEDs on two rows)
+  assert.equal(r.line, 'its bench bench/bench.circ.json: the module watch as a chip on a breadboard, 2 clocks, 2 buttons, 2 switches, 1 LED, 2 displays on its ports');
+  setModuleParts([modulePart(watch).def]);
+  assert.deepEqual(checkCircuit(m).map((d) => d.message), []);
+});
+
+test('#7044 the lock\'s bench: its switches on its sw bits, its buttons, its LEDs on two rows', async () => {
   const l = example('lock-circuit'), lm = JSON.parse((await exampleModuleBench(l.pj, l.files)).text);
   assert.deepEqual(lm.parts.filter((p) => p.type === 'logic-switch').map((p) => p.label), ['sw[0]', 'sw[1]', 'sw[2]', 'sw[3]']);
   assert.deepEqual(lm.parts.filter((p) => p.type === 'button').map((p) => p.label), ['rst', 'enter', 'clear']);
+  assert.deepEqual([...new Set(lm.parts.filter((p) => p.type === 'led').map((p) => p.y))].length, 2, 'two rows');
   assert.equal(moduleBenchText(lm), `its bench bench/bench.circ.json: ${WANT['lock-circuit']} on its ports`);
 });
 
