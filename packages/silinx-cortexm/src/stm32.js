@@ -1,6 +1,6 @@
 // silinx-cortexm - an STM32 part (#6647, phase 3): the Cortex-M core and its memories (mcu.js) with the peripherals
 // the boards use, as RM0008 (the F1: the Blue Pill's STM32F103C8) and RM0368 (the F4: the Nucleo-F401RE's STM32F401RE)
-// describe them: the RCC and the flash's wait states (stm32-rcc.js), the GPIO ports (stm32-gpio.js), EXTI with AFIO's or
+// describe them: the RCC (stm32-rcc.js), the flash's wait states and programming (stm32-flash.js), the GPIO ports (stm32-gpio.js), EXTI with AFIO's or
 // SYSCFG's line selection (stm32-exti.js), the USARTs (stm32-usart.js), the timers (stm32-tim.js), the ADC
 // (stm32-adc.js); the others the part has read 0 and ignore writes, said once (stm32-periph.js). Its time in ps, from
 // HCLK as the RCC sets it; its pins: what it drives (onChange), what drives them from outside (setInput), an analog
@@ -28,6 +28,7 @@ export class Stm32 {
   constructor(part, { hse = null, log = null } = {}) {
     this.mcu = new Mcu(part, { log });
     this.family = FAMILY[part];
+    this.partId = part;
     if (!this.family) throw new Error(`no peripherals for ${part}`);
     this.part = this.mcu.part;
     this.bus = this.mcu.bus;

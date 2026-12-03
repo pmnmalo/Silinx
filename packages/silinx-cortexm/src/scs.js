@@ -7,6 +7,7 @@
 //     VTOR, AIRCR (VECTKEY 0x05FA: PRIGROUP, SYSRESETREQ), SCR (SLEEPONEXIT, SEVONPEND), CCR (UNALIGN_TRP, DIV_0_TRP,
 //     STKALIGN), SHPR1-3 (the system handlers' priorities, a byte each), SHCSR (the faults' enables, the handlers'
 //     active and pending bits), CFSR, HFSR (written 1 to clear), MMFAR, BFAR, CPACR, DEMCR;
+//   - the halting debug's DHCSR, DCRSR, DCRDR (debug.js);
 //   - the FPU's (a Cortex-M4F's): FPCCR (ASPEN, LSPEN), FPCAR, FPDSCR (the FPSCR a handler starts with), MVFR0, MVFR1;
 //   - the DWT's CTRL and CYCCNT (0xE0001000, 0xE0001004), the cycle counter programs time themselves by.
 // A register it does not model reads as zero and ignores its writes, said once in the core's log.
@@ -24,6 +25,7 @@ export class Scs {
   constructor(cpu) {
     this.cpu = cpu;
     this.systick = new SysTick(cpu);
+    this.demcr = 0;   // (a debug register: a power-on reset's, kept by a system reset)
     cpu.tickers.push(this.systick);
   }
 
@@ -33,7 +35,6 @@ export class Scs {
     this.ccr = 0x200;   // STKALIGN
     this.actlr = 0;
     this.cpacr = 0;
-    this.demcr = 0;
     this.fpccr = 0xc0000000;   // ASPEN, LSPEN
     this.fpcar = 0;
     this.dwtCtrl = 0x40000000;   // NUMCOMP 4
@@ -90,7 +91,7 @@ export class Scs {
    *  IPRs, SHPRs) are theirs; elsewhere a narrow access reads or writes the word's part. */
   access(off, size, value) {
     const cpu = this.cpu, ex = cpu.exceptions;
-    if (!cpu.privileged() && !(off === 0xf00 && (this.ccr & 2))) throw new BusError(SCS + off, value !== null, 'the System Control Space is privileged');
+    if (!cpu.probing && !cpu.privileged() && !(off === 0xf00 && (this.ccr & 2))) throw new BusError(SCS + off, value !== null, 'the System Control Space is privileged');
     // the byte registers
     if ((off >= 0x400 && off < 0x400 + ex.irqs) || (off >= 0xd18 && off < 0xd24)) {
       const first = off >= 0xd18 ? MEMMANAGE + (off - 0xd18) : IRQ0 + (off - 0x400);
@@ -148,6 +149,8 @@ export class Scs {
       case 0xd38: return ex.bfar;
       case 0xd3c: return 0;
       case 0xd88: return this.cpacr;
+      case 0xdf0: return cpu.dbg.readDhcsr();
+      case 0xdf8: return cpu.dbg.dcrdr;
       case 0xdfc: return this.demcr;
       case 0xf34: return cpu.fpu ? this.fpccr : this.unmodelled(SCS + off, null);
       case 0xf38: return cpu.fpu ? this.fpcar : 0;
@@ -189,6 +192,9 @@ export class Scs {
       case 0xd34: ex.mmfar = value; return;
       case 0xd38: ex.bfar = value; return;
       case 0xd88: this.cpacr = value & 0x00f00000; return;
+      case 0xdf0: cpu.dbg.writeDhcsr(value); return;
+      case 0xdf4: cpu.dbg.writeDcrsr(value); return;
+      case 0xdf8: cpu.dbg.dcrdr = value >>> 0; return;
       case 0xdfc: this.demcr = value & 0x010f07f1; return;
       case 0xf00: ex.setPending(IRQ0 + (value & 0x1ff)); return;
       case 0xf34: if (cpu.fpu) this.fpccr = value & 0xc00001fb; return;

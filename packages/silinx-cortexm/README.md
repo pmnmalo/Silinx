@@ -56,7 +56,13 @@ reference manuals give them (RM0008 for the F1, RM0368 for the F4; since 0.2.0,
   the errors and interrupts;
 - the timers TIM1–TIM5 and TIM9–TIM11: up, down and centre-aligned counting, the preloads, the update event,
   output compare and PWM on the pins, one-pulse mode, input capture;
-- ADC1's regular conversions, with their sampling times, the sequence, the internal channels, and the interrupt.
+- ADC1's regular conversions, with their sampling times, the sequence, the internal channels, and the interrupt;
+- the flash interface's programming (phase 4): the keys, the F1's halfword programming and page erase, the F4's
+  PSIZE widths and sector erase, their errors and interrupt; DBGMCU_IDCODE, the flash's size and the unique ID.
+
+The core's halting debug is a probe's view over SWD: DHCSR (halt, resume, single step), DCRSR and DCRDR (the
+registers while halted), DEMCR's VC_CORERESET (halted as it leaves a reset). A probe's accesses are privileged
+(`cpu.dbg.probe(bus => …)`). Silinx programs the boards through it with a simulated ST-Link.
 
 A peripheral with its clock off reads 0 and ignores writes, and the console says so once. The others the part has
 (SPI, I²C, DMA…) read 0 and ignore writes, also said once. The part's time is in ps, from HCLK. Its pins report what

@@ -16,6 +16,7 @@ import { conditionHolds } from './alu.js';
 import { Fault, INVSTATE, UNALIGNED, IBUSERR, PRECISERR, IACCVIOL } from './faults.js';
 import { Exceptions } from './exceptions.js';
 import { Scs } from './scs.js';
+import { HaltDebug } from './debug.js';
 import { Fpu } from './fpu.js';
 
 const hex = (v) => `0x${(v >>> 0).toString(16).toUpperCase().padStart(8, '0')}`;
@@ -55,6 +56,8 @@ export class Cpu {
     this.exceptions = new Exceptions(this, { irqs, priorityBits });
     this.scs = new Scs(this);
     this.scs.attach(bus);
+    this.probing = false;             // a probe's accesses (debug.js probe): privileged
+    this.dbg = new HaltDebug(this);   // DHCSR, DCRSR, DCRDR: a probe's halting debug (debug.js)
     this.reset();
   }
 
@@ -90,6 +93,7 @@ export class Cpu {
       this.stop(`no vector table at address 0 (${e.message})`);
     }
     this.next = this.pc;
+    this.dbg?.afterReset();
   }
 
   // the registers

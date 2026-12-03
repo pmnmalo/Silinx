@@ -12,6 +12,7 @@
 // The clocks: SYSCLK, HCLK (the core's: cpu.cycles count it), PCLK1, PCLK2, the timers' (× 2 when their APB's prescaler
 // divides), the F1's ADC clock. A clock out of the part's range is said.
 import { Peripheral } from './stm32-periph.js';
+import { FlashInterface } from './stm32-flash.js';
 
 const AHB_DIV = [1, 1, 1, 1, 1, 1, 1, 1, 2, 4, 8, 16, 64, 128, 256, 512];
 const APB_DIV = [1, 1, 1, 1, 2, 4, 8, 16];
@@ -22,7 +23,7 @@ const F1 = {
   regs: { CR: 0x00, CFGR: 0x04, CIR: 0x08, APB2RSTR: 0x0c, APB1RSTR: 0x10, AHBENR: 0x14, APB2ENR: 0x18, APB1ENR: 0x1c, BDCR: 0x20, CSR: 0x24 },
   reset: { CR: 0x83, AHBENR: 0x14, CSR: 0x0c000000 },
   rst: { APB2RSTR: 'APB2ENR', APB1RSTR: 'APB1ENR' },
-  flash: 0x40022000, acrReset: 0x30,
+  acrReset: 0x30,
 };
 const F4 = {
   hsi: 16e6, max: { sysclk: 84e6, pclk1: 42e6, pclk2: 84e6 }, latency: [30e6, 60e6, 84e6],
@@ -31,7 +32,7 @@ const F4 = {
     BDCR: 0x70, CSR: 0x74, SSCGR: 0x80, PLLI2SCFGR: 0x84, DCKCFGR: 0x8c },
   reset: { CR: 0x83, PLLCFGR: 0x24003010, AHB1LPENR: 0x0061900f, APB1LPENR: 0x10e2c80f, APB2LPENR: 0x00077930, CSR: 0x0e000000, PLLI2SCFGR: 0x24003000 },
   rst: { AHB1RSTR: 'AHB1ENR', APB1RSTR: 'APB1ENR', APB2RSTR: 'APB2ENR' },
-  flash: 0x40023c00, acrReset: 0,
+  acrReset: 0,
 };
 
 export class Rcc extends Peripheral {
@@ -42,13 +43,14 @@ export class Rcc extends Peripheral {
     this.f = soc.family === 'f1' ? F1 : F4;
     this.hse = hse;
     this.byOff = Object.fromEntries(Object.entries(this.f.regs).map(([n, o]) => [o, n]));
-    new FlashInterface(soc, this);
     this.reset();
+    this.flash = new FlashInterface(soc, this);   // (its ACR is read here: stm32-flash.js)
   }
 
   reset() {
     this.r = Object.fromEntries(Object.keys(this.f.regs).map((n) => [n, this.f.reset[n] ?? 0]));
     this.acr = this.f.acrReset;
+    this.flash?.reset();
     this.source = 'HSI';
     this.update();
   }
@@ -178,24 +180,5 @@ export class Rcc extends Peripheral {
     this.acr = value & (this.soc.family === 'f1' ? 0x1f : 0x1f0f);
     if (this.soc.family === 'f1') this.acr = (this.acr & ~0x20) | ((this.acr & 0x10) << 1);   // PRFTBS follows PRFTBE
     this.checkLatency();
-  }
-}
-
-/** The flash interface's registers: ACR (its wait states), the rest read 0 (programming the flash is not modelled). */
-class FlashInterface extends Peripheral {
-  constructor(soc, rcc) {
-    super(soc, { name: 'FLASH', base: rcc.f.flash, enable: null, irq: null });
-    this.rcc = rcc;
-  }
-
-  read(off) {
-    if (off === 0) return this.rcc.acr;
-    this.soc.say('the flash\'s programming registers are not modelled: they read 0 and ignore writes', 'flash-prog');
-    return 0;
-  }
-
-  write(off, value) {
-    if (off === 0) this.rcc.writeAcr(value);
-    else this.read(off);
   }
 }

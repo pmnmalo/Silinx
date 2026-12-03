@@ -116,7 +116,11 @@ export class Bus {
     }
     const off = address - r.base;
     if (r.write) { r.write(off, size, value >>> 0); return; }
-    if (r.readOnly) throw new BusError(address, true, `${(r.of ?? r).name} is read-only`);
+    if (r.readOnly) {
+      const m = r.of ?? r;
+      if (m.store) { m.store(off, size, value >>> 0); return; }   // (a flash's programming: stm32-flash.js)
+      throw new BusError(address, true, `${m.name} is read-only`);
+    }
     if (off + size > r.size) throw new BusError(address, true, `past the end of ${r.name}`);
     if (size === 4) r.view.setUint32(off, value >>> 0, true);
     else if (size === 2) r.view.setUint16(off, value & 0xffff, true);
