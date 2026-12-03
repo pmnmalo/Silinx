@@ -160,6 +160,35 @@ uiTest('Rename Symbol (F2): every place of the signal in the file, not the comme
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
 });
 
+// (#6882) the breakpoints' gutter's module loads after the file opens: its place is held from the start, or the text moved
+// 14 px right under the pointer and a right-click's Rename Symbol… landed off its name ("There is no name to rename here.")
+uiTest('#6882 an HDL file opened: its breakpoints\' gutter there at once, its text where it stays (a right-click on a name stays on it)', E, async (page) => {
+  await makeProject(env, { name: 'GutterV', top: 'blink', files: { 'src/blink.v': BLINK } });
+  await page.openProject('GutterV');
+  // (the editor's text and gutters the moment the editor appears, then once the gutter's module has loaded)
+  await page.eval(() => {
+    window.__first = null;
+    const o = new MutationObserver(() => {
+      const v = window.Silinx.active?.id === 'file:src/blink.v' && window.Silinx.active.editor?.view;
+      if (!v || !v.dom.isConnected || !v.contentDOM.getClientRects().length) return;
+      window.__first = { gutters: [...v.dom.querySelectorAll('.cm-gutter')].map((g) => g.className.replace('cm-gutter ', '')), x: v.coordsAtPos(111).left };
+      o.disconnect();
+    });
+    o.observe(document.body, { childList: true, subtree: true });
+  });
+  await page.eval(() => window.SilinxApp.openFile('src/blink.v'));
+  await page.waitFor(() => !!window.__first && !!window.Silinx.active.editor.view.dom.querySelector('.cm-bp-gutter .cm-bp-dot'), [], { what: 'the breakpoints\' gutter loaded' });
+  const first = await page.eval(() => window.__first);
+  assert.deepEqual(first.gutters, ['cm-gutter-lint', 'cm-bp-gutter', 'cm-lineNumbers', 'cm-foldGutter']);
+  assert.equal(await page.eval(() => window.Silinx.active.editor.view.coordsAtPos(111).left), first.x);
+  // (a right-click there: the menu's Rename Symbol… on cnt)
+  const p = await cursorOn(page, 'cnt', 2);
+  await page.rightClick(p);
+  await page.waitFor(() => document.querySelector('body > .menu-popup'), [], { what: 'the menu' });
+  assert.equal(await page.eval(() => window.Silinx.active.editor.view.state.selection.main.head), 111);
+  await page.key('Escape');
+});
+
 uiTest('Rename Symbol from the right-click menu in Verilog: case-sensitive, not the comment; Undo', E, async (page) => {
   await makeProject(env, { name: 'RenameV', top: 'blink', files: { 'src/blink.v': BLINK } });
   await page.openProject('RenameV');
