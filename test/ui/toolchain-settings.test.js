@@ -12,7 +12,7 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
 const open = async (page) => {
-  await page.menu('Tools', 'Toolchain Settings (ISE / Programmers)…');
+  await page.menu('Tools', 'Toolchain Settings…');
   await page.waitDialog('Toolchain Settings');
   await page.waitFor(() => !document.querySelector('.dlg-overlay .tc-detecting'), [], { what: 'toolchain detected' });
 };
@@ -36,6 +36,11 @@ uiTest('Toolchain Settings with no project: a hint, this computer\'s tools, the 
   assert.equal(await field(page, 'Programmer tool:'), null);
   assert.deepEqual(await headings(page), ['Installed tools (this computer)', 'Device programmers', 'Supported devices']);
   assert.deepEqual((await field(page, 'Xilinx ISE runs:')).options, ['local', 'docker', 'ssh']);
+  // (ISE no toolchain since #6940: what it still does said above its status; the start-up line the Silinx toolchain's, no warning)
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .tc-ise-use').textContent),
+    'Silinx no longer synthesizes with Xilinx ISE (XST). ISE builds the description of a Spartan-3E or Spartan-6 device that Silinx does not ship, and runs iMPACT.');
+  assert.match(await page.consoleText(), /^Toolchain: Silinx toolchain \(no ISE\): /m);
+  assert.doesNotMatch(await page.consoleText(), /Toolchain: ISE/);
   const supported = await page.eval(() => [...document.querySelectorAll('.dlg-overlay .tc-supported')].map((x) => x.textContent));
   assert.deepEqual(supported, [
     'Silinx toolchain: Spartan-3E, Spartan-6, Artix-7, Zynq-7000, iCE40, ECP5, Gowin GW1N, GateMate, MachXO2, MachXO3, Cyclone V.',
@@ -47,6 +52,8 @@ uiTest('Toolchain Settings with no project: a hint, this computer\'s tools, the 
     await page.waitFor(() => document.querySelector('.dlg-overlay .dlg-body').innerText.startsWith('Abra um projeto para escolher a sua cadeia de ferramentas e o seu programador.'), [], { what: 'Portuguese' });
     assert.deepEqual(await headings(page), ['Ferramentas instaladas (este computador)', 'Programadores de dispositivos', 'Dispositivos suportados']);
     assert.ok((await field(page, 'O Xilinx ISE corre:')), 'its label');
+    assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .tc-ise-use').textContent),
+      'O Silinx já não sintetiza com o Xilinx ISE (XST). O ISE constrói a descrição de um dispositivo Spartan-3E ou Spartan-6 que o Silinx não traz, e corre o iMPACT.');
     assert.match(await page.eval(() => document.querySelector('.dlg-overlay .tc-supported').textContent), /^Toolchain Silinx: Spartan-3E, /);
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   await page.dialogButton('Cancel');
@@ -143,12 +150,12 @@ uiTest('Toolchain Settings in the browser edition: the Silinx toolchain alone, n
     assert.equal(await field(page, 'Programmer tool:'), null);
     assert.equal(await field(page, 'Xilinx ISE runs:'), null);
     const text = await page.eval(() => document.querySelector('.dlg-overlay .dlg-body').innerText);
-    assert.match(text, /The browser edition runs the Silinx toolchain alone: Xilinx ISE, AMD Vivado and Intel Quartus Prime run in the Silinx application/);
+    assert.match(text, /The browser edition runs the Silinx toolchain alone: AMD Vivado and Intel Quartus Prime run in the Silinx application/);
     assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .tc-supported b')].map((x) => x.textContent)), ['Silinx toolchain:']);
     assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .msg b').textContent), 'Silinx toolchain for xc3s250ecp132-4: available');
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     try {
-      assert.match(await page.eval(() => document.querySelector('.dlg-overlay .dlg-body').innerText), /A edição no navegador corre só a toolchain Silinx/);
+      assert.match(await page.eval(() => document.querySelector('.dlg-overlay .dlg-body').innerText), /A edição no navegador corre só a toolchain Silinx: o AMD Vivado e o Intel Quartus Prime correm/);
       assert.match(await page.eval(() => document.querySelector('.dlg-overlay .msg b').textContent), /^Toolchain Silinx para xc3s250ecp132-4: disponível$/);
     } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
     await page.dialogButton('Cancel');

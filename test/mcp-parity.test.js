@@ -27,7 +27,7 @@ test('#4751 every tool the table names is one of the server\'s; every entry tool
 });
 
 test('#4751 Toolchain Settings: an exception, its reason the user\'s settings (#2830); toolchain_info reads them, no tool writes them', () => {
-  const e = MENU_PARITY['Tools > Toolchain Settings (ISE / Programmers)…'];
+  const e = MENU_PARITY['Tools > Toolchain Settings…'];
   assert.deepEqual(e, { exception: EXCEPTIONS.toolchain, tools: ['toolchain_info'] });
   assert.match(EXCEPTIONS.toolchain, /the user's, set in the interface only, as trusting a project is \(#2830\)/);
   const info = TOOLS.find(t => t.name === 'toolchain_info');

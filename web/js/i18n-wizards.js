@@ -141,8 +141,10 @@ export const WIZARDS_PT = {
   'Supported devices': 'Dispositivos suportados', 'Xilinx ISE runs:': 'O Xilinx ISE corre:',
   'Open a project to choose its toolchain and programmer.': 'Abra um projeto para escolher a sua cadeia de ferramentas e o seu programador.',
   'This project has no FPGA of its own (a Circuit or System project): no toolchain to choose.': 'Este projeto não tem FPGA própria (um projeto de Circuito ou de Sistema): não há cadeia de ferramentas a escolher.',
-  'The browser edition runs the Silinx toolchain alone: Xilinx ISE, AMD Vivado and Intel Quartus Prime run in the Silinx application (npm start; File > Export Project (.zip)… moves a project there).':
-    'A edição no navegador corre só a toolchain Silinx: o Xilinx ISE, o AMD Vivado e o Intel Quartus Prime correm na aplicação Silinx (npm start; Ficheiro > Exportar Projeto (.zip)… leva um projeto para lá).',
+  'The browser edition runs the Silinx toolchain alone: AMD Vivado and Intel Quartus Prime run in the Silinx application (npm start; File > Export Project (.zip)… moves a project there).':
+    'A edição no navegador corre só a toolchain Silinx: o AMD Vivado e o Intel Quartus Prime correm na aplicação Silinx (npm start; Ficheiro > Exportar Projeto (.zip)… leva um projeto para lá).',
+  'Silinx no longer synthesizes with Xilinx ISE (XST). ISE builds the description of a Spartan-3E or Spartan-6 device that Silinx does not ship, and runs iMPACT.':
+    'O Silinx já não sintetiza com o Xilinx ISE (XST). O ISE constrói a descrição de um dispositivo Spartan-3E ou Spartan-6 que o Silinx não traz, e corre o iMPACT.',
   'Silinx toolchain:': 'Toolchain Silinx:',
   // Project Properties (#6808): the project's name and mode, out of Design Properties (the device's)
   'Project Properties…': 'Propriedades do Projeto…', 'Project Properties': 'Propriedades do Projeto',

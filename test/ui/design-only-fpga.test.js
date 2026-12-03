@@ -34,7 +34,7 @@ uiTest('#3891 a design project: no Toolchain Settings, no RTL Schematic, the Des
   await page.waitFor(() => document.documentElement.dataset.projectKind === 'design' && window.Silinx.modules.some((m) => m.name === 'traffic'), [], { what: 'the design project' });
   await page.eval(() => window.SilinxApp.renderFilesPage?.());
   const d = await offered(page);
-  for (const absent of ['RTL Schematic', 'Toolchain Settings (ISE / Programmers)…']) assert.ok(!d.tools.includes(absent) && !d.settings.includes(absent), absent);
+  for (const absent of ['RTL Schematic', 'Toolchain Settings…']) assert.ok(!d.tools.includes(absent) && !d.settings.includes(absent), absent);
   assert.ok(d.view.includes('Design') && !d.view.includes('Implementation'), d.view.join());
   assert.equal(d.gear, false);
   assert.deepEqual(d.files, ['File Name', 'Association']);
@@ -82,6 +82,6 @@ uiTest('#3891 a design project: no Toolchain Settings, no RTL Schematic, the Des
   await page.waitFor(() => !document.documentElement.dataset.projectKind && window.Silinx.modules.some((m) => m.name === 'traffic'), [], { what: 'the FPGA project' });
   await page.eval(() => window.SilinxApp.renderFilesPage?.());
   const f = await offered(page);
-  assert.ok(f.tools.includes('RTL Schematic') && f.tools.includes('Toolchain Settings (ISE / Programmers)…') && f.view.includes('Implementation'), JSON.stringify(f));
+  assert.ok(f.tools.includes('RTL Schematic') && f.tools.includes('Toolchain Settings…') && f.view.includes('Implementation'), JSON.stringify(f));
   assert.deepEqual([f.gear, f.files], [true, ['File Name', 'Association', 'Language']]);
 });

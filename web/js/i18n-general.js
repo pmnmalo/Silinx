@@ -62,7 +62,7 @@ export const PT = {
   'I/O Pin Planning': 'Planeamento de Pinos de E/S', 'Pins not set': 'Pinos por definir',
   "The design's pins are not set yet: no port is placed on a pin of the board.": 'Os pinos do projeto ainda não estão definidos: nenhuma porta está ligada a um pino da placa.',
   'Set them before you program the board.': 'Defina-os antes de programar a placa.', 'Set them before you emulate the design.': 'Defina-os antes de emular o projeto.', 'iMPACT (Configure Target Device)': 'iMPACT (Configurar Dispositivo)',
-  'RTL Schematic': 'Esquemático RTL', 'Toolchain Settings (ISE / Programmers)…': 'Definições da Toolchain (ISE / Programadores)…',
+  'RTL Schematic': 'Esquemático RTL', 'Toolchain Settings…': 'Definições da Toolchain…',
   'Close All Documents': 'Fechar Todos os Documentos',
   // About (#6329): what Silinx is, the Systems' clause a text node of its own
   'A digital and embedded systems lab for teaching, from logic gates on a breadboard to a design on a real board: VHDL and Verilog projects, or design and simulation projects with no FPGA; schematics, FSM and ASM charts, truth tables and Karnaugh maps, Petri nets and breadboard circuits, each tried live and making its HDL; module and test bench wizards; simulation with waveforms; a board emulator; FPGA builds with the Silinx toolchain (Spartan-3E, Spartan-6, iCE40, ECP5, Gowin, GateMate, 7-series and Zynq) or, optionally, with Xilinx ISE 14.7, AMD Vivado and Intel Quartus; processor boards: Arduino, Raspberry Pi Pico, ESP32, PIC24 and the Zynq\'s Cortex-A9;':

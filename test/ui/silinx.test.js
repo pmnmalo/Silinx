@@ -53,12 +53,12 @@ async function subMenu(page, menu, item, sub) {
 // the keyboard shortcuts, Tell Us Who You Are, Help & Feedback (#6938: test/ui/feedback.test.js); in Portuguese
 uiTest('#1314 #6331 the header\'s Settings: About, Language, Theme, Check for Updates, Keyboard Shortcuts, Tell Us Who You Are; Portuguese', E, async (page) => {
   assert.equal(await page.eval(() => document.getElementById('theme-btn')), null, 'no light / dark switch');
-  assert.deepEqual(await settingsMenu(page), ['About Silinx', 'Language', 'Theme', 'Skin', 'Boolean Notation', 'Schematic Symbols', 'Toolchain Settings (ISE / Programmers)…', 'Check for Updates…', 'Check for Updates at Start-up', 'Keyboard Shortcuts', 'Tell Us Who You Are…', 'Help & Feedback']);
+  assert.deepEqual(await settingsMenu(page), ['About Silinx', 'Language', 'Theme', 'Skin', 'Boolean Notation', 'Schematic Symbols', 'Toolchain Settings…', 'Check for Updates…', 'Check for Updates at Start-up', 'Keyboard Shortcuts', 'Tell Us Who You Are…', 'Help & Feedback']);
   await settingsMenu(page, 'About Silinx');
   await page.waitDialog('About Silinx');
   await page.key('Escape');
   await page.waitNoDialog();
-  await settingsMenu(page, 'Toolchain Settings (ISE / Programmers)…');
+  await settingsMenu(page, 'Toolchain Settings…');
   await page.waitDialog('Toolchain Settings');
   await page.key('Escape');
   await page.waitNoDialog();
@@ -70,7 +70,7 @@ uiTest('#1314 #6331 the header\'s Settings: About, Language, Theme, Check for Up
   await page.waitFor(() => document.documentElement.dataset.theme === 'light');
   assert.deepEqual(await settingsMenu(page, 'Language', 'Português'), ['English', 'Português']);
   await page.waitFor(() => document.getElementById('settings-btn').title === 'Definições', [], { what: 'Portuguese' });
-  assert.deepEqual(await settingsMenu(page), ['Acerca do Silinx', 'Idioma', 'Tema', 'Aspeto', 'Notação Booleana', 'Símbolos Esquemáticos', 'Definições da Toolchain (ISE / Programadores)…', 'Procurar Atualizações…', 'Procurar Atualizações no Arranque', 'Atalhos de Teclado', 'Diga-nos Quem É…', 'Ajuda e Comentários']);
+  assert.deepEqual(await settingsMenu(page), ['Acerca do Silinx', 'Idioma', 'Tema', 'Aspeto', 'Notação Booleana', 'Símbolos Esquemáticos', 'Definições da Toolchain…', 'Procurar Atualizações…', 'Procurar Atualizações no Arranque', 'Atalhos de Teclado', 'Diga-nos Quem É…', 'Ajuda e Comentários']);
   // (Keyboard Shortcuts' drawing keys in Portuguese, #4123)
   await settingsMenu(page, 'Atalhos de Teclado');
   await page.waitDialog('Atalhos de Teclado');

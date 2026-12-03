@@ -148,7 +148,10 @@ test('#4751 toolchain_info: the mode, available and why, never a host, a user, a
       assert.equal(r.isError, false, r.text);
       assert.equal(r.data.ise.mode, cfg.mode);
       assert.equal(typeof r.data.ise.available, 'boolean');
-      assert.match(r.text, new RegExp(`^ISE: mode ${cfg.mode}, (not )?available: .+\\.\\nAMD Vivado: (not )?available`));
+      // (#6940: the Silinx toolchain's line first, as the interface's start-up; then how ISE runs, no toolchain)
+      const how = cfg.mode === 'silinx' ? 'docker' : cfg.mode;
+      assert.match(r.text, new RegExp(`^Toolchain: Silinx toolchain \\(no ISE\\): .+\\.\\nXilinx ISE \\(a device's description, iMPACT; no toolchain\\): mode ${how}, (not )?available: .+\\.\\nAMD Vivado: (not )?available`));
+      assert.deepEqual([r.data.silinx.mode, r.data.silinx.available], ['silinx', true]);
       const all = JSON.stringify(r);
       for (const secret of [HOST, USER, tmp, '/opt/Xilinx', '/srv/']) assert.ok(!all.includes(secret), `${cfg.mode}: ${secret} in ${all}`);
     }

@@ -239,7 +239,7 @@ In the browser (Way 1) nothing more is needed for the Basys2 and Nexys2. Running
    display or VGA of its own, so Silinx puts them on its VHDCI connector (as a Digilent VmodBB wires
    them). For the other boards (or the
    processes that need ISE), **Xilinx ISE 14.7** (free WebPACK licence); on any computer it runs
-   inside **Docker**, then choose an ISE mode in *Settings (⚙) ▸ Toolchain Settings (ISE / Programmers)…*:
+   inside **Docker**, then choose an ISE mode in *Settings (⚙) ▸ Toolchain Settings…*:
    - install [Docker Desktop](https://www.docker.com/products/docker-desktop/) (on Apple Silicon
      Macs, OrbStack is a faster alternative);
    - download `silinx-docker-kit-<version>.zip` from the release and follow its `ise/README.md`:
@@ -256,7 +256,7 @@ In the browser (Way 1) nothing more is needed for the Basys2 and Nexys2. Running
      `brew install libusb python` and `./scripts/install-adepttool.sh` (needs [Homebrew](https://brew.sh)).
    - **Linux:** Digilent Adept, or openFPGALoader from your package manager.
 
-In Silinx, **Settings (⚙) ▸ Toolchain Settings (ISE / Programmers)…** shows what was found.
+In Silinx, **Settings (⚙) ▸ Toolchain Settings…** shows what was found.
 
 ---
 
