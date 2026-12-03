@@ -1,4 +1,4 @@
-// The MCP's Board project for a processor board alone (#5756, roadmap #5753: server/mcp-processor.js on
+// The MCP's single device project for a processor board alone (#5756, roadmap #5753: server/mcp-processor.js on
 // core/processor-board.js): new_project with an Arduino (its blink firmware written), project_info's mode and node,
 // check_system and simulate on it (no error, no warning), list_devices' processor boards, a Pico under CircuitPython,
 // set_design_properties mode up to System and back down to the board; the refusals, each said.
@@ -28,9 +28,9 @@ const ok = async (name, args) => { const r = await call(name, args); assert.equa
 const fails = async (name, args, message) => { const r = await call(name, args); assert.equal(r.isError, true, r.text); assert.equal(r.text, `${name}: ${message}`); };
 const lines = t => t.split('\n').filter(l => !/^\[End of untrusted/.test(l) && l);
 
-test('#5756 new_project with an Arduino Uno: a Board project of it alone, its blink firmware, checked and simulated', async () => {
+test('#5756 new_project with an Arduino Uno: a single device project of it alone, its blink firmware, checked and simulated', async () => {
   const r = await ok('new_project', { name: 'u1', board: 'arduino-uno' });
-  assert.deepEqual(lines(r.text), ['Board project \'u1\' made for the Arduino Uno: its firmware uno/blink.hex, which blinks its LED.']);
+  assert.deepEqual(lines(r.text), ['Single device project \'u1\' made for the Arduino Uno: its firmware uno/blink.hex, which blinks its LED.']);
   assert.deepEqual(r.data, { project: 'u1', mode: 'board', board: 'arduino-uno', node: 'uno', firmware: 'uno/blink.hex', system: 'u1.sys.json', trusted: false });
   assert.ok(['uno/blink.asm', 'uno/blink.hex', 'u1.sys.json'].every(f => fs.existsSync(path.join(P.projectDir('u1'), f))));
   const info = (await ok('project_info', { project: 'u1' })).data;
@@ -47,10 +47,10 @@ test('#5756 a Pico under CircuitPython; list_devices\' processor boards; refusal
   assert.equal(p.data.firmware, 'pico/code.py');
   assert.match(fs.readFileSync(path.join(P.projectDir('p1'), 'pico/code.py'), 'utf8'), /^# code\.py: the starter program of a Raspberry Pi Pico's project \(CircuitPython\)/);
   const e = await ok('new_project', { name: 'x1', board: 'explorer-1632' });
-  assert.deepEqual([e.data.firmware, lines(e.text)[0]], [null, 'Board project \'x1\' made for the Explorer 16/32: no firmware yet: its row\'s Add Source makes its program in pic/ (its main.c, XC16\'s starter), and Implement\'s Build its .hex (the MCP\'s new_source and run_process firmware).']);
+  assert.deepEqual([e.data.firmware, lines(e.text)[0]], [null, 'Single device project \'x1\' made for the Explorer 16/32: no firmware yet: its row\'s Add Source makes its program in pic/ (its main.c, XC16\'s starter), and Implement\'s Build its .hex (the MCP\'s new_source and run_process firmware).']);
   const d = await ok('list_devices', {});
   assert.deepEqual(d.data.processorBoards.map(b => [b.id, b.type]), [['arduino-uno', 'avr'], ['arduino-nano', 'avr'], ['explorer-1632', 'pic24'], ['pico', 'rp2040'], ['pico-w', 'rp2040'], ['pico2', 'rp2040'], ['esp32-devkitc', 'esp32'], ['esp32-c3-devkitm', 'esp32'], ['esp32-s3-devkitc', 'esp32'], ['microbit-v2', 'nrf52']]);
-  assert.deepEqual(lines(d.text).slice(-11), ['Processor boards (a Board project of one: new_project board):', '  arduino-uno: Arduino Uno (ATmega328P)', '  arduino-nano: Arduino Nano (ATmega328P)',
+  assert.deepEqual(lines(d.text).slice(-11), ['Processor boards (a single device project of one: new_project board):', '  arduino-uno: Arduino Uno (ATmega328P)', '  arduino-nano: Arduino Nano (ATmega328P)',
     '  explorer-1632: Explorer 16/32 (PIC24FJ1024GB610)', '  pico: Raspberry Pi Pico (RP2040)', '  pico-w: Raspberry Pi Pico W (RP2040)', '  pico2: Raspberry Pi Pico 2 (RP2350)', '  esp32-devkitc: ESP32 DevKitC (ESP32-WROOM-32)',
     '  esp32-c3-devkitm: ESP32-C3-DevKitM-1 (ESP32-C3-MINI-1)', '  esp32-s3-devkitc: ESP32-S3-DevKitC-1 (ESP32-S3-WROOM-1)', '  microbit-v2: BBC micro:bit v2 (nRF52833)']);
   await fails('new_project', { name: 'r1', board: 'arduino-uno', runtime: 'circuitpython' }, 'the Arduino Uno has no Python firmware to choose');
@@ -81,22 +81,22 @@ test('#5875 the ESP32\'s starter: no Pin.toggle (the ESP32\'s MicroPython has no
   assert.deepEqual([await at(300), await at(800)], [1, 0]);
 });
 
-test('#6110 regression: project_info on a processor board\'s Board project says its board and its microcontroller, no FPGA device, top nor constraints', async () => {
+test('#6110 regression: project_info on a processor board\'s single device project says its board and its microcontroller, no FPGA device, top nor constraints', async () => {
   const want = { 'arduino-uno': 'Arduino Uno (ATmega328P)', 'arduino-nano': 'Arduino Nano (ATmega328P)', pico: 'Raspberry Pi Pico (RP2040)', 'esp32-devkitc': 'ESP32 DevKitC (ESP32-WROOM-32)', 'explorer-1632': 'Explorer 16/32 (PIC24FJ1024GB610)', 'microbit-v2': 'BBC micro:bit v2 (nRF52833)' };
   for (const [board, said] of Object.entries(want)) {
     const name = `i6110_${board.replace(/-/g, '_')}`;
     await ok('new_project', { name, board });
     const r = await ok('project_info', { project: name });
-    assert.equal(lines(r.text)[0], `${name}: a Board project on the ${said}`);
+    assert.equal(lines(r.text)[0], `${name}: a single device project on the ${said}`);
     assert.ok(!/xc3s|top \(none\)|constraints \(none\)/.test(r.text), r.text);
     assert.deepEqual([r.data.mode, r.data.board, r.data.device, r.data.constraints], ['board', board, null, null]);
   }
-  // (an FPGA's Board project as before)
+  // (an FPGA's single device project as before)
   await ok('new_project', { name: 'i6110_basys2', board: 'basys2' });
   assert.match(lines((await ok('project_info', { project: 'i6110_basys2' })).text)[0], /^i6110_basys2: top \(none\), test bench \(none\), basys2 \(xc3s250ecp132-4\), constraints /);
 });
 
-test('#6111 regression: a processor board\'s Board project, and a new System project, have no src/, sim/ nor constraints/ (each node\'s sources in its folder); an FPGA\'s and a Circuit\'s theirs', async () => {
+test('#6111 regression: a processor board\'s single device project, and a new multi-device project, have no src/, sim/ nor constraints/ (each node\'s sources in its folder); an FPGA\'s and a Circuit\'s theirs', async () => {
   const dirs = name => fs.readdirSync(P.projectDir(name), { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name).sort();
   await ok('new_project', { name: 'd6111_uno', board: 'arduino-uno' });
   assert.deepEqual(dirs('d6111_uno'), ['uno']);

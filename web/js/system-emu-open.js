@@ -1,4 +1,4 @@
-// The System Emulator opened (#5212): a System project's System emulated in a document of its own, `sysemu:<file>`
+// The System Emulator opened (#5212): a multi-device project's System emulated in a document of its own, `sysemu:<file>`
 // (the Board Emulator's is its one 'emulator'), from the
 // System row's Emulate Bench (its System as saved). One emulator runs every node, or the nodes chosen (#5581: the Emulation
 // Properties' ticked ones, a node's Emulate Node), the System cut to them (core/system-alone.js runningSystem), each

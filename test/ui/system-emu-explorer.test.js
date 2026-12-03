@@ -1,4 +1,4 @@
-// UI (#5484): the System Emulator's Explorer 16/32. A System project with a PIC24 node (its firmware made by the tests'
+// UI (#5484): the System Emulator's Explorer 16/32. A multi-device project with a PIC24 node (its firmware made by the tests'
 // assembler: the LCD's two rows written, then S3 lighting D3, RD13 to RA1, RD8's inverse on RA2; migrated onto its
 // bench): Emulate Bench draws the board as Silinx's own (its LCD, its LEDs D3 to D10, its buttons S3 to S6, R6, the
 // TC1047A); Run: the LCD shows its rows, D4 and D5 lit, S3 held down lights D3, let go turns it off; R6's slider and the

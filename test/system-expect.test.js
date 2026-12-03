@@ -4,7 +4,7 @@
 // `assert` (as expected) or `error` (not, with what it was), exactly; the refusals (a time past the run's, no node, no
 // pin, no terminal, a value not 0, 1 nor 'z'); one after the MCP's run's end warned, not checked. On a real AVR: an assembled program (D13 high, then low after a delay;
 // D2 an input with its pull-up, a button pressing it), and its echo program typed to by a terminal. Then the MCP's
-// simulate of an Arduino's Board project with a stimulus file that expects (its text, its errors, its assertions).
+// simulate of an Arduino's single device project with a stimulus file that expects (its text, its errors, its assertions).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -104,7 +104,7 @@ let tmp;
 before(async () => { tmp = await scratchEnv('silinx-expect-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-test('#6555 the MCP\'s simulate of an Arduino\'s Board project with a stimulus that expects: its lines, its errors, its assertions', async () => {
+test('#6555 the MCP\'s simulate of an Arduino\'s single device project with a stimulus that expects: its lines, its errors, its assertions', async () => {
   const { handle } = await import('../server/mcp.js');
   const P = await import('../server/projects.js');
   let id = 0;

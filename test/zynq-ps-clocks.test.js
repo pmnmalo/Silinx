@@ -1,10 +1,10 @@
 // A Zynq node's PS clocks of its own (#5896, core/zynq-ps-clocks.js): its CPU's clock and FCLK0 per node (`psClocks`,
-// Hz; a Board project's silinx.json the same), Silinx's ps7_init made from them. Checked against Vivado's ps7_init as
+// Hz; a single device project's silinx.json the same), Silinx's ps7_init made from them. Checked against Vivado's ps7_init as
 // independent references (U-Boot's board/xilinx/zynq/*/ps7_init_gpl.c, register facts only): the ZedBoard's, the
 // MicroZed's, the ZC702's and the ZC706's FPGA0..3_CLK_CTRL, all from an IO PLL of 1000 MHz as the Zybo Z7's: each
 // frequency they make made by Silinx too, the same divisors' product (Vivado's pair is its version's choice: these older
 // designs N x 1, the Zybo Z7's 2018 preset 5 x 4, Silinx's rule, kept exactly); refused, with the nearest frequencies, what
-// the PLLs cannot make; kept by the System document, edited (merged, removed), checked and described; a Board project's.
+// the PLLs cannot make; kept by the System document, edited (merged, removed), checked and described; a single device project's.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { psClocksError, withPsClocks, nodePs, PS_CPU_MAX_HZ } from '../core/zynq-ps-clocks.js';
@@ -81,7 +81,7 @@ test('#5896 a node\'s PS clocks: kept by the document, edited (merged, one remov
   assert.ok(d.includes('zybo: the CPU at 500 MHz: its ARM PLL\'s 1333.333 MHz divided by 1 to 63, at most 667 MHz: the nearest it makes, 444.444 MHz or 666.667 MHz'), d.join('\n'));
 });
 
-test('#5896 a Board project\'s PS clocks (its silinx.json\'s), its implicit node\'s; the load\'s plan made from a node\'s own clocks', () => {
+test('#5896 a single device project\'s PS clocks (its silinx.json\'s), its implicit node\'s; the load\'s plan made from a node\'s own clocks', () => {
   const pj = { name: 'p', board: 'zybo-z7', device: { family: 'zynq', part: 'xc7z020', package: 'clg400', speed: '-1' }, top: 'top', constraints: 'top.xdc', ps: 'ps/main.c', psClocks: { fclk0: 100e6 } };
   const [n] = projectSystem(pj).model.nodes;
   assert.deepEqual(n.psClocks, { fclk0: 100e6 });

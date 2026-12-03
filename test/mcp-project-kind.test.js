@@ -57,10 +57,10 @@ test('#6906 new_project profile, kind and design_only: deprecated names of start
   for (const n of ['k4', 'k5', 'k6', 'k7', 'k9']) assert.ok(!names.includes(n), `${n} not made`);
 });
 
-test('#4702 #5440 #6477 #6906 new_project start multi (profile system or embedded, said): an empty System project, its bench, no board; refused with a board; no profile in its schema', async () => {
+test('#4702 #5440 #6477 #6906 new_project start multi (profile system or embedded, said): an empty multi-device project, its bench, no board; refused with a board; no profile in its schema', async () => {
   const r = await call('new_project', { name: 'c1', start: 'multi' });
   assert.equal(r.isError, false, r.text);
-  assert.match(r.text, /^Empty System project 'c1' made: its System its bench bench\/bench\.circ\.json \(#6477\)\. Place its boards on the bench \(edit_circuit add: each a board of the bench\)/);
+  assert.match(r.text, /^Empty multi-device project 'c1' made: its System its bench bench\/bench\.circ\.json \(#6477\)\. Place its boards on the bench \(edit_circuit add: each a board of the bench\)/);
   const pj = await P.readProject('c1');
   assert.deepEqual([pj.kind, pj.profile, pj.board, pj.constraints, pj.top], [undefined, 'system', null, null, '']);   // (its profile, #5440)
   const sys = await call('check_drawing', { project: 'c1', file: 'bench/bench.circ.json' });

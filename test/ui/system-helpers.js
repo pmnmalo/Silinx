@@ -1,6 +1,6 @@
-// UI tests' helpers for a System project (#6194): its bench as saved.
+// UI tests' helpers for a multi-device project (#6194): its bench as saved.
 
-// a System project's System as its bench saves it (#6477: its System document migrated onto its bench when it opened):
+// a multi-device project's System as its bench saves it (#6477: its System document migrated onto its bench when it opened):
 // { nodes (the bench's parts' nodes, then the bench's own), links (its cables, each its interfaces' kind, then its brokers'
 // MQTT links) }, from the bench's text
 export async function benchSaved(text) {

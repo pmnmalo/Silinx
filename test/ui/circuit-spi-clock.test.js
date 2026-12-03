@@ -1,4 +1,4 @@
-// UI (#6658): a System project's bench, a circuit node: its SPI parts' clock (#5384) in the Circuit editor's Properties
+// UI (#6658): a multi-device project's bench, a circuit node: its SPI parts' clock (#5384) in the Circuit editor's Properties
 // (the circuit's own, nothing selected), as the System editor's node field was: set, saved, read back; empty, its default
 // again; a value out of 1 Hz to 100 MHz refused, said in the console; Portuguese. A circuit of no System has no such field.
 import { before, after } from 'node:test';

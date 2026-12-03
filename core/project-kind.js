@@ -17,22 +17,22 @@ export const DESIGN_KIND = 'design';
  *  the introductory courses, whose students need not know what an FPGA is: no FPGA or HDL in its name). */
 export const DESIGN_ONLY_LABEL = 'Digital Logic';
 
-/** A System project's kind (roadmap #4695, #4702): FPGA and microcontroller nodes linked in its one System document
+/** A multi-device project's kind (roadmap #4695, #4702): FPGA and microcontroller nodes linked in its one System document
  *  (`<name>.sys.json`, core/system-doc.js), its top; no board of its own (each FPGA node names its own). Its profile
  *  (System, or Embedded / SoC) is written as `profile` (#5440; the old ids of before, 'codesign', not read: #5411's
  *  projects were the developers' tests only). */
 export const SYSTEM_KIND = 'system';
-/** The System examples (New Project's Start from for a System project; the others are FPGA projects'). */
+/** The System examples (New Project's Start from for a multi-device project; the others are FPGA projects'). */
 export const SYSTEM_EXAMPLES = SYSTEM_ORDER;
 /** The examples offered in this build (New Project, the MCP's list_examples): the System ones only where Systems are
  *  on (#5202), the processor boards' too (#5874: their machinery is a System's). */
 export const offeredExamples = names => names.filter(n => systemsOn() || !(SYSTEM_EXAMPLES.includes(n) || PROCESSOR_ORDER.includes(n)));
-/** Whether a new project of the kind or profile `k` is a System project (its System document made): System, or
+/** Whether a new project of the kind or profile `k` is a multi-device project (its System document made): System, or
  *  Embedded / SoC (#5440). */
 export const newSystemKind = k => k === SYSTEM_KIND || k === 'embedded';
-/** Whether a project (its silinx.json) is a System project: its profile Embedded / SoC or System (#5440). */
+/** Whether a project (its silinx.json) is a multi-device project: its profile Embedded / SoC or System (#5440). */
 export const isSystemProject = pj => systemProfile(profileOf(pj));
-/** Whether `path` is the bench of the project `pj` when it is no System project (#6834: a Circuit project's, an FPGA Board
+/** Whether `path` is the bench of the project `pj` when it is no multi-device project (#6834: a Circuit project's, an FPGA Board
  *  project's, core/project-bench.js): a drawing alone, neither a module of its design nor made into HDL (a System
  *  project's is its System's). */
 export const ownBench = (pj, path) => path === BENCH_PATH && !!pj && !isSystemProject(pj);
@@ -40,7 +40,7 @@ export const ownBench = (pj, path) => path === BENCH_PATH && !!pj && !isSystemPr
  *  browser edition's stores, the MCP's new_project: one rule, one message), or null. */
 export function createRefusal(given, template = 'empty') {
   const empty = !template || template === 'empty';
-  // (a profile's id too, #5440: logic a design project's, fpga none, embedded a System project's)
+  // (a profile's id too, #5440: logic a design project's, fpga none, embedded a multi-device project's)
   const kind = given === 'logic' ? DESIGN_KIND : given === 'fpga' ? null : newSystemKind(given) ? SYSTEM_KIND : given;
   if (kind != null && kind !== DESIGN_KIND && kind !== SYSTEM_KIND) return `unknown project kind '${given}'`;
   // (a Circuit example, #5757: drawings only, made with no board)
@@ -48,21 +48,21 @@ export function createRefusal(given, template = 'empty') {
   if (given === 'fpga' && SYSTEM_EXAMPLES.includes(template)) return `an FPGA project starts from an FPGA example: ${template} is a System example`;
   // (a Circuit version: a Circuit project's alone, #5757)
   if ((given === 'fpga' || newSystemKind(given)) && CIRCUIT_ORDER.includes(template)) return `${template} is a Circuit example: a Circuit project starts from it (mode circuit)`;
-  // (a processor board's example, #5874: a Board project of that board, not a System's start)
-  if (newSystemKind(given) && PROCESSOR_ORDER.includes(template)) return `${template} is a processor board's example: a Board project starts from it (mode board)`;
+  // (a processor board's example, #5874: a single device project of that board, not a System's start)
+  if (newSystemKind(given) && PROCESSOR_ORDER.includes(template)) return `${template} is a processor board's example: a single device project starts from it (mode board)`;
   // (Systems not in a release yet, #5202: core/build-channel.js; a processor board's machinery is a System's, #5874)
   if ((kind === SYSTEM_KIND || SYSTEM_EXAMPLES.includes(template) || PROCESSOR_ORDER.includes(template)) && !systemsOn()) return SYSTEMS_OFF;
-  if (kind === SYSTEM_KIND && !empty && !SYSTEM_EXAMPLES.includes(template)) return `a System project starts empty or from a System example (${SYSTEM_EXAMPLES.join(', ')})`;
+  if (kind === SYSTEM_KIND && !empty && !SYSTEM_EXAMPLES.includes(template)) return `a multi-device project starts empty or from a System example (${SYSTEM_EXAMPLES.join(', ')})`;
   return null;
 }
 
 /** Why an example of `json` (its silinx.json) cannot be made with a board or a device, or null: a System example has
  *  none (its System names each FPGA node's). */
 export function boardRefusal(json, { board, device } = {}) {
-  return isSystemProject(json) && (board || device) ? `${json.name}: a System project has no board: its System names each FPGA node's` : null;
+  return isSystemProject(json) && (board || device) ? `${json.name}: a multi-device project has no board: its System names each FPGA node's` : null;
 }
 
-/** A new System project's silinx.json: no board, no constraints, no top module (its System is its top); its profile
+/** A new multi-device project's silinx.json: no board, no constraints, no top module (its System is its top); its profile
  *  System, or Embedded / SoC if it had that one (#5440). */
 export const asSystemProject = json => ({ ...withProfile(json, isSystemProject(json) ? profileOf(json) : 'system'), board: null, constraints: null, top: '' });
 

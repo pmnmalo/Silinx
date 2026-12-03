@@ -106,7 +106,7 @@ uiTest('#3780 a design project: its HDL opened is its drawing, an HDL file added
   await page.waitNoDialog();
 });
 
-// (#3780 #6182 its Project Mode making it a Board project and back: no Project Mode since #6906, a board placed on its
+// (#3780 #6182 its Project Mode making it a single device project and back: no Project Mode since #6906, a board placed on its
 // bench or taken off it: test/ui/bench-shape.test.js)
 uiTest('#3780 in Portuguese: the refusal of an HDL file (New Project\'s kind in Portuguese: test/ui/project-kind-step.test.js)', E, async (page) => {
   await makeProject(env, { name: 'DrawnPt', kind: 'design', files: { 'src/traffic.fsm.json': FSM }, top: 'traffic' });

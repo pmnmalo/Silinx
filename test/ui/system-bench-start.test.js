@@ -1,4 +1,4 @@
-// UI (#6328's third step, the bench model): a new System project starts on a bench, its one node; an Arduino Uno
+// UI (#6328's third step, the bench model): a new multi-device project starts on a bench, its one node; an Arduino Uno
 // placed on the bench from the Circuit editor's Parts panel adds its node to the System (`uno`, the part labelled with
 // it), said in the console, the Design pane drawing it on the bench, the bench its Bench; a second Uno `uno2`; the
 // Cable tool joins them. In Portuguese: the console's line. No warning once the cable joins them.
@@ -19,7 +19,7 @@ async function placeUno(page, fx, fy) {
   await page.eval((ed, x, y) => { const s = document.querySelector(`${ed} .circ-canvas`), r = s.getBoundingClientRect(); s.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: r.left + r.width * x, clientY: r.top + r.height * y })); }, ED, fx, fy);
 }
 
-uiTest('#6328 a new System project on its bench: an Uno placed on it adds its node; a second; a cable between them; Portuguese', E, async (page) => {
+uiTest('#6328 a new multi-device project on its bench: an Uno placed on it adds its node; a second; a cable between them; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'Bench', kind: 'system' });
   await page.setViewport(1440, 900);
   await page.openProject('Bench');

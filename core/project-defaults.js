@@ -20,21 +20,21 @@ export const DEFAULT_DEVICE = Object.freeze({ family: 'spartan3e', part: 'xc3s25
 /** A new empty project's silinx.json (#4766, one for the server and the browser): its device and board (none: the
  *  default device, no board), its constraints file the device's format, its profile FPGA (#5907: written, as every
  *  profile); kind 'design': a design and simulation project (#3780: no board, no constraints), 'system' / 'embedded': a
- *  System project; `folder`: its device's folder (#7013, core/import-source.js newDeviceFolder: basys2/constraints/top.ucf),
+ *  Multi-device project; `folder`: its device's folder (#7013, core/import-source.js newDeviceFolder: basys2/constraints/top.ucf),
  *  an FPGA project's only. */
 export function newProjectJson(name, { device, board, kind = null, folder = null } = {}) {
   const json = {
     name, version: PROJECT_VERSION, profile: 'fpga', device: { ...(device || DEFAULT_DEVICE) }, board: board ?? null, top: '', simTop: '', files: [],
     constraints: `${folder ? `${folder}/` : ''}constraints/top${constraintsExtOf(device)}`, stimuli: {}, impl: { ...NEW_IMPL },
   };
-  // (a System project, #4702: its profile System, or Embedded / SoC, #5440)
+  // (a multi-device project, #4702: its profile System, or Embedded / SoC, #5440)
   if (newSystemKind(kind)) return withProfile(asSystemProject({ ...json, device: { ...DEFAULT_DEVICE } }), kind === 'embedded' ? 'embedded' : 'system');
   return kind && kind !== 'fpga' ? asDesignProject({ ...json, device: { ...DEFAULT_DEVICE } }) : json;
 }
 
 /** A new empty project's folders (one list for the server and the browser): an FPGA project's src/, sim/ and
  *  constraints/ (a project with a constraints file), a design and simulation project's src/ and sim/; a System
- *  project's none (#6111: a processor board's Board project too, each node's sources in its own folder, #5488); an FPGA
+ *  project's none (#6111: a processor board's single device project too, each node's sources in its own folder, #5488); an FPGA
  *  project's in its device's folder `folder` (#7013). */
 export function newProjectDirs(kind = null, folder = null) {
   if (newSystemKind(kind)) return [];

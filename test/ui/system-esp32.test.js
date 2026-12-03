@@ -1,6 +1,6 @@
 // UI (#5495): a System's ESP32 node in the local server's page (cross-origin isolated, #5648): on JSPI where the browser
 // has it (#5658, Silinx's MicroPython build), else in a Worker through Atomics; the page's ?esp32=worker forces the latter. On a
-// System project's bench (the Circuit editor, #6590): an ESP32 DevKitC placed from the Parts panel's Boards (a node of the
+// multi-device project's bench (the Circuit editor, #6590): an ESP32 DevKitC placed from the Parts panel's Boards (a node of the
 // System, esp32, in MicroPython, its UART2) and a Terminal; its Properties (its program a .py of its folder; + SPI and
 // + I²C, its board's buses), cabled to the terminal by the Cable tool, saved as the format has it; Simulate Bench runs its
 // .py on MicroPython's WebAssembly port (the console says which back end): the program's bytes in the terminal, its
@@ -40,7 +40,7 @@ async function untilSaved(ok, what, timeout = 15000) {
     await new Promise((r) => setTimeout(r, 100));
   }
 }
-// a System project of the uart-fpga example's files and these (a System document migrated onto its bench when it opens)
+// a multi-device project of the uart-fpga example's files and these (a System document migrated onto its bench when it opens)
 async function systemProject(name, files) {
   await makeProject(env, { name, template: 'uart-fpga', files });
   const pj = await env.server.api('GET', `/api/projects/${name}`);

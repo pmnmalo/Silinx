@@ -1,7 +1,7 @@
 // UI (#6125, #6126): the Design pane's row of a file of its own, on every kind of device: a double-click opens it (its
 // editor, a .hex as text, as an FPGA's memory images), its icon is its kind's (C, H, ASM, PY, HEX, LD, DAT…: an HDL
 // file's VHD / V, a constraints file's UCF) on the row and on its tab, its tip the kind's name. A PIC24's and an
-// Arduino's node, a Pico's and an ESP32's Board projects, a Zynq's PS, an FPGA node's constraints, an FPGA Board
+// Arduino's node, a Pico's and an ESP32's single device projects, a Zynq's PS, an FPGA node's constraints, an FPGA Board
 // project's constraints (the reference); in Portuguese. The console's warnings and errors none.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -38,7 +38,7 @@ async function check(page, want) {
 
 const C = '#include <xc.h>\nint main(void) { return 0; }\n';
 
-uiTest('#6125 #6126 a PIC24\'s Board project: its .hex, .asm, .c, .h and .s open on a double-click, each its icon and tip', E, async (page) => {
+uiTest('#6125 #6126 a PIC24\'s single device project: its .hex, .asm, .c, .h and .s open on a double-click, each its icon and tip', E, async (page) => {
   const names = ['blinky.hex', 'blinky.asm', 'main.c', 'io.h', 'lcd.s'];
   await open(page, { name: 'RowsPic', template: 'blinky-pic24', files: { 'pic/main.c': C, 'pic/io.h': '#define X 1\n', 'pic/lcd.s': '    .text\n' } }, names);
   await check(page, { 'blinky.hex': ['srcHex', 'Firmware (Intel HEX)'], 'blinky.asm': ['srcAsm', 'Assembly'], 'main.c': ['srcC', 'C Source'], 'io.h': ['srcH', 'C Header'], 'lcd.s': ['srcAsm', 'Assembly'] });
@@ -60,7 +60,7 @@ uiTest('#6125 #6126 #6316 a System\'s Arduino node (.ino, .c, .cpp, .h, .S, .asm
   assert.deepEqual(await problems(page), []);
 });
 
-uiTest('#6125 #6126 a Pico\'s and an ESP32\'s Board projects: their .py, .toml, .txt and .csv open on a double-click, each its icon and tip; Portuguese', E, async (page) => {
+uiTest('#6125 #6126 a Pico\'s and an ESP32\'s single device projects: their .py, .toml, .txt and .csv open on a double-click, each its icon and tip; Portuguese', E, async (page) => {
   const pico = { 'main.py': ['srcPy', 'Python Program'], 'helper.py': ['srcPy', 'Python Program'], 'settings.toml': ['srcData', 'Settings File'], 'notes.txt': ['srcData', 'Data File'], 'table.csv': ['srcData', 'Data File'] };
   await open(page, { name: 'RowsPico', template: 'blinky-pico', files: { 'pico/helper.py': 'X = 1\n', 'pico/settings.toml': 'A = 1\n', 'pico/notes.txt': 'n\n', 'pico/table.csv': 'a,b\n' } }, Object.keys(pico));
   await check(page, pico);
@@ -91,7 +91,7 @@ uiTest('#6125 #6126 a Zynq\'s PS (a System\'s node): its .c, .h, .S and .ld open
   }
 });
 
-uiTest('#6126 an FPGA Board project (the reference): its constraints file\'s UCF icon and tip, its memory image\'s MEM; opened by a double-click', E, async (page) => {
+uiTest('#6126 an FPGA single device project (the reference): its constraints file\'s UCF icon and tip, its memory image\'s MEM; opened by a double-click', E, async (page) => {
   const want = { 'gates.ucf': ['ucf', 'Implementation Constraints File'], 'rom.mem': ['srcMem', 'Memory Initialization File (.mem)'], 'rom.hex': ['srcHex', 'Memory Image'] };
   await makeProject(env, { name: 'RowsFpga', template: 'gates-fpga', files: { 'src/rom.mem': '00\n01\n', 'src/rom.hex': '00\n' } });
   await page.openProject('RowsFpga');

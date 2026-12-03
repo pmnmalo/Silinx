@@ -1,4 +1,4 @@
-// UI: a BBC micro:bit v2 (#6646). New Project's Board Type micro:bit, its one board, its summary; Finish: its Board project
+// UI: a BBC micro:bit v2 (#6646). New Project's Board Type micro:bit, its one board, its summary; Finish: its single device project
 // opened, its starter main.py, the console's line. Emulate Bench draws it (its edge's pins, its display, buttons A and B,
 // its note) and runs its MicroPython: the heart lit on its display; button A held drives P5 to 0, the program shows A; let
 // go, the heart again. Its sensors' controls (phase 2): the accelerometer tilts it left, the touch logo held; its colours.
@@ -29,7 +29,7 @@ const warnings = async page => (await page.consoleText()).split('\n').filter(l =
 const display = page => page.eval((b) => Array.from({ length: 5 }, (_, y) => Array.from({ length: 5 }, (_, x) => (document.querySelector(`${b} [data-led=LED${x}${y}]`).classList.contains('on') ? 1 : 0)).join('')).join(':'), BOARD);
 const HEART = '01010:11111:11111:01110:00100', A = '01100:10010:11110:10010:10010';
 
-uiTest('#6646 New Project: the micro:bit\'s Board Type, its board, its summary; its Board project opened, its starter', E, async (page) => {
+uiTest('#6646 New Project: the micro:bit\'s Board Type, its board, its summary; its single device project opened, its starter', E, async (page) => {
   await page.menu('File', 'New Project…');
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .kind-cards'), [], { what: 'New Project' });
   await page.fill('.dlg-overlay .board-type', 'nrf52');
@@ -45,7 +45,7 @@ uiTest('#6646 New Project: the micro:bit\'s Board Type, its board, its summary; 
   await page.waitFor(() => window.Silinx.project?.name === 'MbB' && [...document.querySelectorAll('#hier .row .lbl')].map(e => e.textContent).join() === 'MbB,microbit,main.py', [], { what: 'MbB open, its rows' });
   assert.deepEqual(await page.eval(() => [window.Silinx.project.board, window.Silinx.project.profile]), ['microbit-v2', 'embedded']);
   await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /main\.py/.test(t.textContent)), [], { what: 'its main.py open' });
-  assert.ok((await page.consoleText()).includes('Board project \'MbB\' made for the BBC micro:bit v2: its firmware microbit/main.py, which beats a heart on its display.'));
+  assert.ok((await page.consoleText()).includes('Single device project \'MbB\' made for the BBC micro:bit v2: its firmware microbit/main.py, which beats a heart on its display.'));
   assert.deepEqual(await warnings(page), []);
 });
 

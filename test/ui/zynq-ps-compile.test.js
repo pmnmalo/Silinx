@@ -1,9 +1,9 @@
 // UI (#4687, parts 2 and 3b): a Zynq board's PS program compiled and run from the interface (Run PS Program: OpenOCD's
-// stand-in, test/fixtures/openocd-stub). A Board project on the Zybo Z7: its PS row's
+// stand-in, test/fixtures/openocd-stub). A single device project on the Zybo Z7: its PS row's
 // process and its ps/ file's, Compile PS Program, run by the local server's arm-none-eabi-gcc (its stand-in,
 // test/fixtures/arm-gcc-stub, config.json's path): its lines in the console, its warning by file and line; in
 // Portuguese; the browser edition compiles it with clang and lld in WebAssembly (#5904), and says a server is needed to run
-// it. A System project: a Zynq node's row has it (a Basys 2's has
+// it. A multi-device project: a Zynq node's row has it (a Basys 2's has
 // not), its run says the node. Both interfaces.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -26,7 +26,7 @@ const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-
 const MAIN = '#warning check the clock\nint main(void) { for (;;) { } }\n';
 const ELF = (who, dir, elf) => `${who}: its PS program ${dir}/out/${elf}, 8 bytes loaded in the on-chip memory (16392 of its 192 KB used, its .bss and stack included), its entry 0x00000000.`;
 
-uiTest('#4687 a Board project on the Zybo Z7: Compile PS Program from its PS row and its ps/ file; its warning by file and line; Portuguese; the browser edition', E, async (page) => {
+uiTest('#4687 a single device project on the Zybo Z7: Compile PS Program from its PS row and its ps/ file; its warning by file and line; Portuguese; the browser edition', E, async (page) => {
   if (process.platform === 'win32') return;   // (the stand-in for arm-none-eabi-gcc is a script run by its #! line)
   await makeProject(env, { name: 'ZyboCc', template: 'empty', board: 'zybo-z7', files: { 'ps/main.c': MAIN } });
   const pj = await env.server.api('GET', '/api/projects/ZyboCc');

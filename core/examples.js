@@ -9,7 +9,7 @@ export const EXAMPLE_ORDER = ['gates-fpga', 'breadboard-fpga', 'traffic-fpga', '
 /** The System examples, in their order after the FPGA ones (core/project-kind.js SYSTEM_EXAMPLES, #5214). */
 export const SYSTEM_ORDER = ['uart-avr', 'spi-avr', 'i2c-avr', 'regs-avr', 'uart-fpga-pic24', 'adc-pmod', 'uart-fpga-pico', 'uart-fpga-esp32', 'uart-zynq', 'regs-zynq'];
 
-/** The processor boards' examples (#5874), Board projects of one board alone (core/processor-board.js: a System of its
+/** The processor boards' examples (#5874), single device projects of one board alone (core/processor-board.js: a System of its
  *  one microcontroller node, its board named), by Board Type (core/processor-board.js BOARD_TYPES' ids): the FPGA
  *  examples' designs (blinky, traffic, stopwatch, clock, lock), the same behaviour on the board's own LEDs, buttons
  *  and display, named with the board's suffix, so that the hardware and the software solutions of a problem compare.
@@ -33,7 +33,7 @@ export const exampleBoardOf = name => Object.keys(BOARD_SUFFIX).find(b => String
 /** The processor boards' examples in their order: after the Circuit versions, before the System examples. */
 export const PROCESSOR_ORDER = Object.values(PROCESSOR_EXAMPLES).flat();
 /** The Board Type of a Board example (#5874: New Project's Board Type, the MCP's list_examples): a processor's (its
- *  arch: avr, pic24, rp2040, esp32), else 'fpga'; null for an example that makes no Board project (a System example, a
+ *  arch: avr, pic24, rp2040, esp32), else 'fpga'; null for an example that makes no single device project (a System example, a
  *  Circuit version). */
 export function exampleBoardType(name) {
   const t = Object.keys(PROCESSOR_EXAMPLES).find(k => PROCESSOR_EXAMPLES[k].includes(name));
@@ -48,7 +48,7 @@ export function exampleBoardType(name) {
  *  (core/circuit-module-bench.js). */
 export const CIRCUIT_ORDER = ['gates-circuit', 'breadboard-circuit', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit'];
 /** The examples a Circuit project can start from (#5757, roadmap #5753; #7044: the FPGA examples gates-fpga and
- *  breadboard-fpga Board projects' only since): the Circuit ones. */
+ *  breadboard-fpga single device projects' only since): the Circuit ones. */
 export const CIRCUIT_EXAMPLES = [...CIRCUIT_ORDER];
 
 /** The modes an example starts a project in (#5757: core/project-mode.js): a System example System; a Circuit one

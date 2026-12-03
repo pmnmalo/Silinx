@@ -1,4 +1,4 @@
-// The Processes pane of a System project's rows (#5414, #5416's phase 2): its System's row (View/Edit, Check, Emulate
+// The Processes pane of a multi-device project's rows (#5414, #5416's phase 2): its System's row (View/Edit, Check, Emulate
 // System, as the row's menu) and each node's (its bench; an FPGA node's module checked and its RTL
 // schematic; its Synthesize, Implement Design and Generate Programming File on its own board, #5446), and its FPGA nodes'
 // modules' (#5443: the same, no flow on the project's default device); the System's Implement Bench; a processor node's
@@ -36,7 +36,7 @@ const program = node => async () => (await import('./system-program-ui.js')).run
 
 // (View/Edit Bench, #6633: the bench, the System's storage; an old System document, not migrated yet, as a text file, #6678)
 const editSystem = file => ({ id: 'sys-open', label: 'View/Edit Bench', ico: 'circuit', run: () => (isSystemFile(file) ? openFile(file) : openView(file)) });
-// (a Board project's: none, #6322)
+// (a single device project's: none, #6322)
 const boardProject = () => !!processorBoardOf(S.project);
 // a node's Try it, Simulate Node and Emulate Node (`sel` its row's selection): the node with its bench, a processor board's
 const runProcs = sel => [
@@ -78,7 +78,7 @@ export function systemProcesses(sel, view, { check, rtl }) {
     // (every node on its board, the FPGAs first, #5489: web/js/system-program-ui.js)
     { id: 'sys-program', label: 'Program All', ico: 'board', run: program('*') },
   ];
-  // (a Board project's Bench, #6322, #6466: its bench opened; its board run with it, as the board's row's)
+  // (a single device project's Bench, #6322, #6466: its bench opened; its board run with it, as the board's row's)
   if (sel.type === 'circ' && sel.node && boardProject()) {
     const s = shownSystem(), board = s?.system?.nodes.find(n => n.board === processorBoardOf(S.project));
     return [{ id: 'asm-open', label: 'Open Bench', ico: 'circuit', run: () => openView(sel.file) },

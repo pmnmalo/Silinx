@@ -1,4 +1,4 @@
-// A Board project for a processor board alone (#5756, roadmap #5753: core/processor-board.js): for each processor board its
+// A single device project for a processor board alone (#5756, roadmap #5753: core/processor-board.js): for each processor board its
 // silinx.json (a System of its one node with its board named: Board mode), its System document and its starter files; the
 // AVR starter's .hex its .asm assembled, run on the AVR node: its LED L (D13) toggled every ~4 million cycles; its mode
 // changes: up to System (its board's name dropped, nothing moved), a System down to its Arduino node (its System rewritten
@@ -46,7 +46,7 @@ test('#5756 each processor board\'s project: a System of its one node, its board
   // (a micro:bit's starter, #6646: a heart beating on its display)
   const mb = processorProject(fresh('p'), 'microbit-v2');
   assert.match(mb.writes[1].text, /^# main\.py: the starter program of a BBC micro:bit v2's project \(MicroPython\): a heart that beats on its display\.\nfrom microbit import \*\n/);
-  assert.equal(processorProjectText('p', 'microbit-v2', 'microbit/main.py'), 'Board project \'p\' made for the BBC micro:bit v2: its firmware microbit/main.py, which beats a heart on its display.');
+  assert.equal(processorProjectText('p', 'microbit-v2', 'microbit/main.py'), 'Single device project \'p\' made for the BBC micro:bit v2: its firmware microbit/main.py, which beats a heart on its display.');
   // (a Pico under CircuitPython: its code.py; the runtime written on its node)
   const cp = processorProject(fresh('p'), 'pico', { runtime: 'circuitpython' });
   assert.deepEqual([cp.firmware, readSystem(cp.writes[0].text).system.nodes[0].runtime], ['pico/code.py', 'circuitpython']);
@@ -59,11 +59,11 @@ test('#5756 each processor board\'s project: a System of its one node, its board
   // (refused: no such board, an FPGA board, another board's runtime)
   assert.deepEqual(processorProject(fresh('p'), 'basys2'), { error: 'no processor board \'basys2\' (the processor boards: arduino-uno, arduino-nano, explorer-1632, pico, pico-w, pico2, esp32-devkitc, esp32-c3-devkitm, esp32-s3-devkitc, microbit-v2)' });
   assert.deepEqual(processorProject(fresh('p'), 'arduino-uno', { runtime: 'circuitpython' }), { error: 'the Arduino Uno has no Python firmware to choose' });
-  assert.equal(processorProjectText('p', 'pico', 'pico/main.py'), 'Board project \'p\' made for the Raspberry Pi Pico: its firmware pico/main.py, which blinks its LED.');
-  assert.equal(processorProjectText('p', 'explorer-1632', null), 'Board project \'p\' made for the Explorer 16/32: no firmware yet: its row\'s Add Source makes its program in pic/ (its main.c, XC16\'s starter), and Implement\'s Build its .hex (the MCP\'s new_source and run_process firmware).');
+  assert.equal(processorProjectText('p', 'pico', 'pico/main.py'), 'Single device project \'p\' made for the Raspberry Pi Pico: its firmware pico/main.py, which blinks its LED.');
+  assert.equal(processorProjectText('p', 'explorer-1632', null), 'Single device project \'p\' made for the Explorer 16/32: no firmware yet: its row\'s Add Source makes its program in pic/ (its main.c, XC16\'s starter), and Implement\'s Build its .hex (the MCP\'s new_source and run_process firmware).');
 });
 
-test('#6086 a Board project\'s processor node: its node on a processor board, by the board, not by the kind\'s name', () => {
+test('#6086 a single device project\'s processor node: its node on a processor board, by the board, not by the kind\'s name', () => {
   for (const b of PROCESSOR_BOARDS) {
     const r = processorProject(fresh('p'), b.id);
     const sys = readSystem(r.writes[0].text).system;

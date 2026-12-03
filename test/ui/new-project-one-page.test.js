@@ -1,6 +1,6 @@
 // UI: New Project's Create New Project page holds the project's name, location and Start from and, below, its device and
 // design flow (#6143: ISE's Create New Project and Project Settings pages merged into one, web/js/wizards.js): three
-// pages, Project Mode, Create New Project, Project Summary. Each mode's fields: a Board project's FPGA all of them, a
+// pages, Project Mode, Create New Project, Project Summary. Each mode's fields: a single device project's FPGA all of them, a
 // processor board's its board (a Pico's Python firmware), a Circuit project's and a System's the name's alone (a System
 // its note); no synthesis tool, simulator nor VHDL standard asked (the device's tool, SSim). The name's check on that page's Next; Back keeps what was chosen; the page fits a laptop's screen with no
 // scrolling and puts the device's fields one by one on a narrow one. In English and in Portuguese, the warnings asserted.
@@ -52,9 +52,9 @@ const NAME_HINTS = ['Enter a name and location for the project.', 'Projects are 
 // (no Synthesis Tool, Simulator nor VHDL standard: the device's tool and SSim, Design Properties' to change; no Product
 // Category, ISE's one option All, #6173)
 const FPGA = ['Evaluation Development Board:', 'Family:', 'Device:', 'Package:', 'Speed:', 'Preferred Language:'];
-const SYSTEM_NOTE = 'A System project has no board of its own: its boards are on its bench, each FPGA with its pins, each microcontroller with its firmware.';
+const SYSTEM_NOTE = 'A multi-device project has no board of its own: its boards are on its bench, each FPGA with its pins, each microcontroller with its firmware.';
 
-uiTest('#6143 New Project: a Board project\'s name and its device on one page; the name checked there; Back keeps it; three pages', E, async (page) => {
+uiTest('#6143 New Project: a single device project\'s name and its device on one page; the name checked there; Back keeps it; three pages', E, async (page) => {
   await toPage(page, L.en, 'board');
   assert.deepEqual(await pageNow(page), { title: 'Create New Project', steps: STEPS,
     hints: [...NAME_HINTS, 'Select the device and design flow for the project.'], labels: [...NAME, ...FPGA] });
@@ -106,7 +106,7 @@ uiTest('#6143 New Project: a Circuit project\'s page and a System\'s, their name
   assert.match(await summary(page), /Start with: {3}Multi-device/);
   await page.dialogButton('Finish');
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.project?.name === 'OneSystem', [], { what: 'the System project' });
+  await page.waitFor(() => window.Silinx.project?.name === 'OneSystem', [], { what: 'the multi-device project' });
   assert.deepEqual(await warnings(page), []);
 });
 

@@ -47,7 +47,7 @@ const SOURCE_TYPES = [
   { id: 'lab', label: 'Guided Lab', ico: 'help', ext: '.lab.json', dir: 'labs' },   // (a teacher's, its steps checked: #3179)
   { id: 'c', label: 'C Function (HLS)', ico: 'file', ext: '.c', dir: 'src' },   // (Silinx HLS, compatible with Vitis HLS: #1531)
   { id: 'cpp', label: 'C++ Function (HLS)', ico: 'file', ext: '.cpp', dir: 'src' },   // (#1590)
-  // (a Zynq board's PS's program, #4686: a Board project's on a Zybo Z7 or an Arty Z7)
+  // (a Zynq board's PS's program, #4686: a single device project's on a Zybo Z7 or an Arty Z7)
   { id: 'ps', label: 'PS Program (Zynq)', ico: 'file', ext: '.c', dir: 'ps', get hidden() { return !psOfBoard(S.project?.board); } },
   // a microcontroller's program (#5873, core/source-types.js): an Arduino's sketch, C, C++ and assembly; a Pico's or an
   // ESP32's Python
@@ -92,7 +92,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   let st = listed.find(t => t.id === (LEGACY[type]?.[0] || type)) || listed.find(t => t.id === (design ? 'sch' : 'hdl')) || listed.find(t => !t.hidden);   // default: Module (HDL); a microcontroller's first
   const shown = () => listed.filter(t => !t.hidden || t === st);
   // language of HDL modules and test benches (Define Module / Associate Source pages)
-  // (a System project's: in the node's folder, in its base language, #5488)
+  // (a multi-device project's: in the node's folder, in its base language, #5488)
   const placeOf = t => (t ? newSourcePlace(t.dir, at?.node ?? null) : null);   // (none: an import only, #6417)
   const hdl = l => (l === 'vhdl' || l === 'verilog' ? l : null);
   // (the four choices, #6801: the project's Preferred Language by default; L() the HDL the choice writes)

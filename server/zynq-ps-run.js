@@ -1,8 +1,8 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A Zynq board's PS program loaded over JTAG and started by the local server (#4687, part 3b): Run PS Program, for the
-// interface (POST /projects/:p/ps-run with { node }, none in a Board project) and the MCP's program_board (ps). OpenOCD is
+// interface (POST /projects/:p/ps-run with { node }, none in a single device project) and the MCP's program_board (ps). OpenOCD is
 // the user's (Silinx installs nothing): config.json's paths.openocd, else the PATH or Homebrew's folders. The program is
-// the ELF Compile PS Program made (server/zynq-ps-compile.js: build/nodes/<id>/ps/out/<id>.elf, a Board project's
+// the ELF Compile PS Program made (server/zynq-ps-compile.js: build/nodes/<id>/ps/out/<id>.elf, a single device project's
 // build/ps/out/ps.elf), refused when missing or older than its sources; its plan (core/zynq-ps-load.js) checked before
 // OpenOCD runs, its Tcl written from it (core/zynq-ps-openocd.js) in the build folder's run/ with the segments' files.
 import fs from 'node:fs/promises';
@@ -52,7 +52,7 @@ async function elfOf(name, node, files) {
 }
 
 /**
- * A job loading the PS program of the project `name` (a System's Zynq node's, `node`; a Board project's, none) over
+ * A job loading the PS program of the project `name` (a System's Zynq node's, `node`; a single device project's, none) over
  * JTAG and starting it, by OpenOCD. Refused, with its reason, before OpenOCD runs: an untrusted project, a node with no
  * processing system, no ELF or an old one, a plan out of its bounds, no OpenOCD.
  */

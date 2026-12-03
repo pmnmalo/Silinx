@@ -1,7 +1,7 @@
 // UI (#6537): the Simulate, Emulate and Implement panels draw a project's hierarchy (core/project-nodes.js systemTree,
 // web/js/design-system.js shownTree and systemTaskTree, web/js/task-hierarchy.js): an FPGA project's project and device; a
-// Circuit project's project and Design; a processor board's Board project's project, its Bench (its shield) and its board,
-// no System row and no shield row; a System project's project, its Bench (its top, no System row, #6633) and its boards on
+// Circuit project's project and Design; a processor board's single device project's project, its Bench (its shield) and its board,
+// no System row and no shield row; a multi-device project's project, its Bench (its top, no System row, #6633) and its boards on
 // it, in the System's order. Each task's own rows under them. The Design pane the same but the project is its bench (#6834):
 // the project's row the bench's (bench.circ.json), no Bench row nor Design row under it. In Portuguese too. No warnings.
 import { before, after } from 'node:test';
@@ -65,7 +65,7 @@ async function everyMode(page, pt) {
   await sameTrees(page, { name: p('VtFpga'), template: 'traffic-fpga', want: [own('VtFpga'), '  Basys2 (xc3s250e-4-cp132)'], tree: [p('VtFpga'), '  Basys2 (xc3s250e-4-cp132)'], tasks: ['sim', 'emu', 'impl'] });
   // (a Circuit project: its modules under the project's row, no Design row)
   await sameTrees(page, { name: p('VtCircuit'), template: 'traffic-circuit', want: [own('VtCircuit')], tree: [p('VtCircuit'), `  ${D}`], tasks: ['sim'] });
-  // (a Board project: its shield its Bench, the board under it; no System row, no shield row)
+  // (a single device project: its shield its Bench, the board under it; no System row, no shield row)
   await sameTrees(page, { name: p('VtBoard'), template: 'blinky-arduino', want: [own('VtBoard'), '  uno (Arduino Uno)'], tree: [p('VtBoard'), `  ${B} (bench.circ.json)`, '    uno (Arduino Uno)'], tasks: ['sim', 'emu', 'impl'] });
   // (a System: its Bench the top, no System row (#6633), its boards on it in its order, the Pico first)
   await sameTrees(page, { name: p('VtSystem'), template: 'uart-fpga-pico', want: [own('VtSystem'), '  pico (Raspberry Pi Pico)', '  fpga (Digilent Basys2)'], tree: [p('VtSystem'), `  ${B} (bench.circ.json)`, '    pico (Raspberry Pi Pico)', '    fpga (Digilent Basys2)'], tasks: ['sim', 'emu', 'impl'] });

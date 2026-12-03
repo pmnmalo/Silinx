@@ -1,7 +1,7 @@
 // The MCP server's System as a project's top (#5402, core/system-top.js), as the interface's (web/js/system-top-ui.js):
-// set_top with its System (its bench) keeps a System project's top its System; with a System document in a project that is
-// no System project, refused (#6714: a System project is made by set_design_properties mode system, its bench with it);
-// set_top with a module of a System project sets the top module of the FPGA node whose folder holds it, the System staying the project's top (#5583). Off in a release, as Systems are.
+// set_top with its System (its bench) keeps a multi-device project's top its System; with a System document in a project that is
+// no multi-device project, refused (#6714: a multi-device project is made by set_design_properties mode system, its bench with it);
+// set_top with a module of a multi-device project sets the top module of the FPGA node whose folder holds it, the System staying the project's top (#5583). Off in a release, as Systems are.
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import * as P from './projects.js';
@@ -22,7 +22,7 @@ async function projectSystem(name) {
   return null;
 }
 
-/** The System project `name`'s top its System `file` again (none: its System); refused in a project that is no System
+/** The multi-device project `name`'s top its System `file` again (none: its System); refused in a project that is no System
  *  project (#6714). */
 export async function makeSystemTop(name, file = null) {
   const pj = await readProject(name);
@@ -33,18 +33,18 @@ export async function makeSystemTop(name, file = null) {
     await fsp.access(await projectPath(name, file)).catch(() => { throw toolError(`${file}: no such file in the project '${name}'`); });
   }
   const sys = file || await projectSystem(name);
-  if (!sys) throw toolError(`the System project '${name}' has no bench (${BENCH_PATH})`);
+  if (!sys) throw toolError(`the multi-device project '${name}' has no bench (${BENCH_PATH})`);
   const r = toSystemTop(pj, sys);
   await P.updateProject(name, () => r.pj);
   return { text: `${name}: its System ${r.file} its top.`,
     data: { project: name, kind: 'system', profile: profileOf(r.pj), top: r.file, system: r.file } };
 }
 
-/** A System project's set_top of the module `mod` (its file `file`, #5583): the top module of the FPGA node whose folder
+/** A multi-device project's set_top of the module `mod` (its file `file`, #5583): the top module of the FPGA node whose folder
  *  holds it, written in its System document; the System stays the project's top. */
 export async function makeNodeTop(name, mod, file) {
   const sys = await projectSystem(name);
-  if (!sys) throw toolError(`the System project '${name}' has no bench (bench/bench.circ.json)`);
+  if (!sys) throw toolError(`the multi-device project '${name}' has no bench (bench/bench.circ.json)`);
   const old = await fsp.readFile(await projectPath(name, sys), 'utf8');
   const r0 = readSystem(old, { path: sys, project: name });
   if (r0.error) throw toolError(`${sys}: ${r0.error}`);

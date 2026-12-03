@@ -1,4 +1,4 @@
-// A System project's System (its bench, bench/bench.circ.json, #6633; docs/SYSTEMS.md) checked and run: Check Bench
+// A multi-device project's System (its bench, bench/bench.circ.json, #6633; docs/SYSTEMS.md) checked and run: Check Bench
 // (core/system-check.js) with the project's modules (the FPGA nodes' modules elaborated: their ports' directions and
 // widths) and files (the firmware), its problems in the console's Errors and Warnings, as the MCP server's check_system
 // says them; its simulation (mountSimulation) and its run made ready (prepareHere). The System editor is gone (#6678).

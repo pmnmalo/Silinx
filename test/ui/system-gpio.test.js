@@ -1,4 +1,4 @@
-// UI (#5213): a GPIO link on a System project's bench. The FPGA node (the uart module on its Basys2) has a GPIO interface
+// UI (#5213): a GPIO link on a multi-device project's bench. The FPGA node (the uart module on its Basys2) has a GPIO interface
 // on its BTN0 port, the Arduino Uno one on its D2 (the project's System document of before, moved onto its bench when it
 // opens, #6477); the Circuit editor's Cable tool joins them: saved as the format has it, Check Bench's warning (the Uno's
 // 5 V output on the FPGA's 3.3 V input) in the console; Simulate Bench runs it: the Uno's program holds D2 high, the

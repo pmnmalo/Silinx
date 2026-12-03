@@ -41,7 +41,7 @@ test('#4687 OpenOCD found: its version; not found, said why (Silinx does not ins
   assert.deepEqual(await detectOpenocd({ paths: { openocd: path.join(tmp, 'none') } }), { available: false, path: null, version: null, reason: NONE });
 });
 
-test('#4687 Run PS Program on a Board project: the ELF loaded by OpenOCD from build/ps/run/, its lines exact; its warning said', { skip: WIN }, async () => {
+test('#4687 Run PS Program on a single device project: the ELF loaded by OpenOCD from build/ps/run/, its lines exact; its warning said', { skip: WIN }, async () => {
   const name = await boardProject();
   const j = await run(name);
   assert.equal(j.status, 'ok', j.lines.join('\n'));

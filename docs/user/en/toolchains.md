@@ -103,7 +103,7 @@ On these **Zynq-7000 boards** (#4679, phase a):
   boards as they are, the examples' display, LEDs and switches on a breadboard on their Pmods (#4684, #5641).
 - **What is not there yet:** the processing system (the dual Cortex-A9): no `ps7_init`, no C program, no AXI between
   the PS and the PL, no boot image (BOOT.bin) from the SD card or the QSPI flash; the PS's UART, its MIO LED and
-  buttons are drawn but not wired. They come as the Zynq node of a System project (roadmaps #4679 and #5412: the PS
+  buttons are drawn but not wired. They come as the Zynq node of a multi-device project (roadmaps #4679 and #5412: the PS
   configured from Silinx, a bare-metal C program run over JTAG, a register map generated for both sides, the C run
   against the PL's simulation).
 - **Timing:** the boards' clock is 125 MHz (the Ethernet PHY's); micro80 (its light8080 core) and pong on the Arty Z7

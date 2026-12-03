@@ -19,7 +19,7 @@ export const isConstraintsFile = name => CONSTRAINTS.includes(extOf(name));
 
 /** The path in the project of the copy of a file named `name`: constraints/, sim/ (association sim), else src/; in a
  *  System's node `node`, its folder (#5873, core/system-layout.js sourcePlace: its sources at its root, constraints/ and
- *  sim/ inside it); `ps`: a Zynq's PS program's file, in ps/ (a Board project's, the node's, #6100); `device`: a single
+ *  sim/ inside it); `ps`: a Zynq's PS program's file, in ps/ (a single device project's, the node's, #6100); `device`: a single
  *  device's folder (core/import-source.js deviceDir, #7013), its sub-folders in it. */
 export function importSourcePath(name, role, node = null, { ps = false, device = null } = {}) {
   // (a single device's folder, #7013: its sub-folders, as at the root before)
@@ -65,7 +65,7 @@ export function assignImported(pj, written, role, tree, node = null, { ps = fals
     const e = (pj.files || []).find(x => x.path === path);
     if (e) e.role = role;
   }
-  // (a Board project's PS: its first .c its program when it has none, as New Source's PS Program, #6100)
+  // (a single device project's PS: its first .c its program when it has none, as New Source's PS Program, #6100)
   const c = ps && !node ? written.find(p => /\.c$/i.test(p)) : null;
   return c ? Object.assign(pj, withBoardPs(pj, c)) : pj;
 }

@@ -1,9 +1,9 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// A System as a project's top (#5402): a System project's top is its System, its bench (bench/bench.circ.json, #6590).
+// A System as a project's top (#5402): a multi-device project's top is its System, its bench (bench/bench.circ.json, #6590).
 // Set as Top Module on it (the MCP's set_top) keeps it so; on a System document (.sys.json) of a project that is no System
-// project it is refused (#6714: before, it made the project a System project through a document; a System project is made
+// project it is refused (#6714: before, it made the project a multi-device project through a document; a multi-device project is made
 // by a second device placed on its bench, #6906, core/bench-shape.js). Set as Top Module on a module of a
-// System project sets the top module of the FPGA node whose folder holds it, the System staying the project's top (#5583:
+// multi-device project sets the top module of the FPGA node whose folder holds it, the System staying the project's top (#5583:
 // before, it made the project an FPGA project again). Off in a release, as Systems are (#5202). One rule and one set of
 // messages for the interface and the MCP server. Isomorphic module (browser + Node).
 import { systemsOn, SYSTEMS_OFF } from './build-channel.js';
@@ -19,13 +19,13 @@ export const systemFlowRefusal = name => `the project '${name}' has its System a
 /** Why the project `pj` cannot have a System as its top, or null. */
 export function systemTopRefusal(pj) {
   if (!systemsOn()) return SYSTEMS_OFF;
-  if (isDesignOnly(pj)) return 'a design and simulation project\'s top is a drawing: a System is a System project\'s top (New Project ▸ System)';
-  if (!isSystemProject(pj)) return `the project '${pj.name}' is no System project: a System project's top is its bench (bench/bench.circ.json), a second device placed on it makes it one (#6906; the MCP's edit_circuit)`;
+  if (isDesignOnly(pj)) return 'a design and simulation project\'s top is a drawing: a System is a multi-device project\'s top (New Project ▸ System)';
+  if (!isSystemProject(pj)) return `the project '${pj.name}' is no multi-device project: a multi-device project's top is its bench (bench/bench.circ.json), a second device placed on it makes it one (#6906; the MCP's edit_circuit)`;
   return null;
 }
 
 /**
- * The System project `pj` (its silinx.json) with its System `file` (its bench, or an old project's System document) as
+ * The multi-device project `pj` (its silinx.json) with its System `file` (its bench, or an old project's System document) as
  * its top again: { pj, file }, its top type System (what it kept of a project of before, `fpga`, kept).
  */
 export function toSystemTop(pj, file) {
@@ -34,13 +34,13 @@ export function toSystemTop(pj, file) {
 
 /** Why `mod` (its file `file`) cannot be the top module of a node of the System `sys`, or null (#5583). */
 function nodeTopRefusal(sys, n, mod) {
-  if (!n) return `'${mod}' is in no board's folder of the bench: a System project's top is its bench, and an FPGA board's top module is a module of its folder`;
+  if (!n) return `'${mod}' is in no board's folder of the bench: a multi-device project's top is its bench, and an FPGA board's top module is a module of its folder`;
   if (n.kind !== 'fpga') return `'${mod}' is in the folder of ${n.id}, a ${NODE_KIND_NAMES[n.kind] || n.kind} node: only an FPGA node has a top module`;
   return null;
 }
 
 /**
- * Set as Top Module of the module `mod` (its file `file`) in a System project (#5583): the FPGA node whose folder holds it
+ * Set as Top Module of the module `mod` (its file `file`) in a multi-device project (#5583): the FPGA node whose folder holds it
  * gets it as its top module (its `module`, what Build Node, Implement and Program Node use); the System stays the
  * project's top. { system, node, text } (system null: already its top), or { error }.
  */
@@ -53,5 +53,5 @@ export function nodeTop(sys, mod, file) {
   return r.error ? r : { system: r.system, node: n.id, text: `'${mod}' is now ${n.id}'s top module (the System ${sys.name} stays the project's top)` };
 }
 
-/** Why Unset as Top Module is refused in a System project (#5583): each FPGA node always has its top module. */
-export const NODE_UNSET_REFUSAL = 'a System project\'s top is its System, and each FPGA node always has a top module: Set as Top Module on another module of its folder changes it';
+/** Why Unset as Top Module is refused in a multi-device project (#5583): each FPGA node always has its top module. */
+export const NODE_UNSET_REFUSAL = 'a multi-device project\'s top is its System, and each FPGA node always has a top module: Set as Top Module on another module of its folder changes it';

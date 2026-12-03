@@ -1,4 +1,4 @@
-// UI (#5212): the System Emulator. A System project (the uart example's module on its Basys2, its UCF's pins; a
+// UI (#5212): the System Emulator. A multi-device project (the uart example's module on its Basys2, its UCF's pins; a
 // serial terminal; an Arduino Uno lighting its LED L, migrated onto its bench): Emulate Bench opens the System's boards
 // side by side in a document of their own (the Basys2 as the Board Emulator draws it, the Uno Silinx's own); Run: the
 // terminal's line reaches the FPGA (its LEDs the last byte), BTN0 clicked on the drawn board sends the FPGA's message to

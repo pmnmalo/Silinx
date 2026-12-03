@@ -1,8 +1,8 @@
-// UI (#4702): a System project made by New Project. The System card chosen: its Start from the System examples
+// UI (#4702): a multi-device project made by New Project. The System card chosen: its Start from the System examples
 // only (uart-avr), its settings page no board nor device but what stands for them; made from uart-avr, its bench opened
 // at once (the Design pane's project row its bench, #6834, the uart module under it), then simulated by Simulate Bench (its own document, the
 // System editor gone, #6678): the Arduino's "Hello from Arduino!" echoed by the FPGA in the link inspector. An empty one:
-// its bench, its System's one node the bench (#6328). The FPGA kind's Start from has no System example; Project Properties of a System project (#6808) says what stands for
+// its bench, its System's one node the bench (#6328). The FPGA kind's Start from has no System example; Project Properties of a multi-device project (#6808) says what stands for
 // them. Portuguese; both interfaces; no warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -17,7 +17,7 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const ED = '.doc:not([hidden])';
 const BENCH = 'bench/bench.circ.json';
-const NOTE = 'A System project has no board of its own: its boards are on its bench, each FPGA with its pins, each microcontroller with its firmware.';
+const NOTE = 'A multi-device project has no board of its own: its boards are on its bench, each FPGA with its pins, each microcontroller with its firmware.';
 
 const openWizard = async (page) => {
   await page.menu('File', 'New Project…');
@@ -41,7 +41,7 @@ async function newSystemProject(page, name, template) {
   await page.waitFor(() => /Start with: {3}Multi-device/.test(document.querySelector('.dlg-overlay pre.code-box')?.textContent || ''), [], { what: 'the summary' });
   await page.dialogButton('Finish');
   await page.waitNoDialog();
-  // (its bench open, #6477: a System project's System its bench's, edited in the Circuit editor, #6678)
+  // (its bench open, #6477: a multi-device project's System its bench's, edited in the Circuit editor, #6678)
   await page.waitFor(() => window.Silinx.active?.id === 'circ:bench/bench.circ.json', [], { what: 'its bench open' });
 }
 
@@ -57,7 +57,7 @@ uiTest('#4702 New Project ▸ System from uart-avr: its bench open, its Design r
   const s = await page.eval(() => window.Silinx.active.sim.state());
   const text = w => String.fromCharCode(...s.traffic.find(t => t.wire === w).bytes.map(b => b.byte));
   assert.deepEqual([text('serial_uno'), text('serial_fpga'), s.warnings, s.errors], ['Hello from Arduino!\r\n', 'Hello from Arduino!\r\n', [], []]);
-  // Project Properties of a System project (its name and mode out of Design Properties, #6808): its name and its mode
+  // Project Properties of a multi-device project (its name and mode out of Design Properties, #6808): its name and its mode
   // (#5440, #6182), what stands for its board said under them; the one dialog of every profile, its other fields hidden (#5443)
   await page.menu('Project', 'Project Properties…');
   await page.waitDialog('Project Properties');
@@ -86,7 +86,7 @@ uiTest('#4702 New Project ▸ System, empty: its bench (#6477), its one node (#6
   await page.dialogButton('Seguinte >');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main input[type=text]'), [], { what: 'its first page' });
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'CoPt');
-  await page.waitFor(() => document.querySelector('.dlg-overlay .system-note')?.textContent === 'Um projeto de Sistema não tem placa própria: as suas placas estão na sua bancada, cada FPGA com os seus pinos, cada microcontrolador com o seu firmware.', [], { what: 'Portuguese' });
+  await page.waitFor(() => document.querySelector('.dlg-overlay .system-note')?.textContent === 'Um projeto multidispositivo não tem placa própria: as suas placas estão na sua bancada, cada FPGA com os seus pinos, cada microcontrolador com o seu firmware.', [], { what: 'Portuguese' });
   await page.dialogButton('Cancelar');
   await page.waitNoDialog();
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));

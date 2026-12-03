@@ -1,7 +1,7 @@
 // UI (#5402): a System as the project's top. The Files view's Set as Top Module on a System document of an FPGA project is
-// refused (#6714: a System project is made by a second device on its bench, #6906), the project unchanged,
+// refused (#6714: a multi-device project is made by a second device on its bench, #6906), the project unchanged,
 // in English and in Portuguese; Design Properties has no Top-Level Source Type since #5786. #5583: Set as Top Module on a
-// module of a System project sets the top module of the FPGA node whose folder holds it (the Design pane marks it), the
+// module of a multi-device project sets the top module of the FPGA node whose folder holds it (the Design pane marks it), the
 // System still the project's top; a module in no node's folder is refused. The console's lines; in Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,11 +15,11 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const BLINK = 'library ieee;\nuse ieee.std_logic_1164.all;\nentity blink is port (sw : in std_logic; led : out std_logic); end blink;\narchitecture r of blink is begin led <= sw; end r;\n';
 const warnings = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR)/.test(l)));
-// (its profile, #5440: a System project's written as profile)
+// (its profile, #5440: a multi-device project's written as profile)
 const project = (page) => page.eval(() => { const p = window.Silinx.project; return [p.profile ?? p.kind ?? null, p.board, p.top]; });
 
-const REFUSED = 'the project \'SysTop\' is no System project: a System project\'s top is its bench (bench/bench.circ.json), a second device placed on it makes it one (#6906; the MCP\'s edit_circuit)';
-const REFUSED_PT = 'o projeto \'SysTop\' não é um projeto de Sistema: o topo de um projeto de Sistema é a sua bancada (bench/bench.circ.json), um segundo dispositivo colocado nela torna-o um (#6906; o edit_circuit do MCP)';
+const REFUSED = 'the project \'SysTop\' is no multi-device project: a multi-device project\'s top is its bench (bench/bench.circ.json), a second device placed on it makes it one (#6906; the MCP\'s edit_circuit)';
+const REFUSED_PT = 'o projeto \'SysTop\' não é um projeto multidispositivo: o topo de um projeto multidispositivo é a sua bancada (bench/bench.circ.json), um segundo dispositivo colocado nela torna-o um (#6906; o edit_circuit do MCP)';
 const escape = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 uiTest('#5402 #6714 the Files view\'s Set as Top Module on a System document of an FPGA project: refused, said, in Portuguese too; Design Properties with no Top-Level Source Type (#5786)', E, async (page) => {
@@ -37,7 +37,7 @@ uiTest('#5402 #6714 the Files view\'s Set as Top Module on a System document of 
     await page.waitConsole(line ? new RegExp(`^${escape(line)}$`, 'm') : new RegExp(`${escape(REFUSED_PT)}$`, 'm'));
   }
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
-  // (#6714 regression: the project not made a System project, nothing written)
+  // (#6714 regression: the project not made a multi-device project, nothing written)
   assert.deepEqual(await project(page), before);
   assert.deepEqual(before, ['fpga', 'basys2', 'blink']);
   // Design Properties, in Portuguese too: no Top-Level Source Type field (#5786)
@@ -94,8 +94,8 @@ uiTest('#5583 Set as Top Module on a module of an FPGA node\'s folder: that node
   assert.deepEqual(await project(page), before);
   // a module in no node's folder: refused, the System still its top
   await page.eval(() => window.SilinxApp.setTop('lone', false));
-  await page.waitConsole(/^ERROR: Set as Top Module: 'lone' is in no board's folder of the bench: a System project's top is its bench, and an FPGA board's top module is a module of its folder$/m);
+  await page.waitConsole(/^ERROR: Set as Top Module: 'lone' is in no board's folder of the bench: a multi-device project's top is its bench, and an FPGA board's top module is a module of its folder$/m);
   assert.deepEqual(await project(page), before);
-  assert.deepEqual(await warnings(page), ['ERROR: Set as Top Module: \'lone\' is in no board\'s folder of the bench: a System project\'s top is its bench, and an FPGA board\'s top module is a module of its folder']);
+  assert.deepEqual(await warnings(page), ['ERROR: Set as Top Module: \'lone\' is in no board\'s folder of the bench: a multi-device project\'s top is its bench, and an FPGA board\'s top module is a module of its folder']);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });

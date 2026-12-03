@@ -85,7 +85,7 @@ let tmp;
 before(async () => { tmp = await scratchEnv('silinx-waves-regs-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-test('#6651 the MCP\'s simulate of an Arduino\'s Board project: its registers in the VCD, under its node\'s regs', async () => {
+test('#6651 the MCP\'s simulate of an Arduino\'s single device project: its registers in the VCD, under its node\'s regs', async () => {
   const { handle } = await import('../server/mcp.js');
   const P = await import('../server/projects.js');
   let id = 0;

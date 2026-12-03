@@ -1,4 +1,4 @@
-// UI (#6542, #6541's phase 1): a processor's Implement as the FPGA's. A Board project of an Arduino Uno, its Implement
+// UI (#6542, #6541's phase 1): a processor's Implement as the FPGA's. A single device project of an Arduino Uno, its Implement
 // tree: the board's Build, its View Memory Report under it, and Program; View Memory Report before any Build said in the
 // console; Build run: its console's lines exactly (its .asm assembled, its memory: flash and RAM against the ATmega328P's),
 // no warning; View Memory Report then opens its report. A Pico's (MicroPython): its Build checks its program and measures

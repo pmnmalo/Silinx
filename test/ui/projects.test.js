@@ -145,7 +145,7 @@ uiTest('Start page: no Open Example entries (#776); New Project… lists the sev
   assert.deepEqual(entries.filter((e) => /^Open Example/.test(e)), []);
   await newFromExample(page, 'pong-fpga');
   // the wizard's list of templates: the empty project, then the examples in their order, nothing else (#5108); the
-  // System examples last, hidden for an FPGA project (a System project's, #4702, #5214); the Circuit versions before them,
+  // System examples last, hidden for an FPGA project (a multi-device project's, #4702, #5214); the Circuit versions before them,
   // hidden too (a Circuit project's, #5779), and the processor boards' (another Board Type's, #5874)
   assert.deepEqual(await page.eval(() => [...document.querySelector('.dlg-overlay .wiz-main select').options].map((o) => [o.value, o.textContent, o.hidden])),
     [['empty', 'Empty project', false], ...['gates-fpga', 'breadboard-fpga', 'traffic-fpga', 'blinky-fpga', 'pong-fpga', 'stopwatch-fpga', 'clock-fpga', 'vga-fpga', 'isqrt-fpga', 'uart-fpga', 'micro80-fpga', 'lock-fpga'].map((t) => [t, `Example: ${t}`, false]),

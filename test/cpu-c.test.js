@@ -1,5 +1,5 @@
 // A processor's C and C++ (#6127, #6128, #6129, core/cpu-c.js): which processor a project's source is for, on the
-// examples' projects (a PIC24's Board project, an Arduino's and a Zynq's System, an FPGA project), and its Check Syntax:
+// examples' projects (a PIC24's single device project, an Arduino's and a Zynq's System, an FPGA project), and its Check Syntax:
 // a PIC24's XC16 program with <xc.h>, its SFRs and its interrupt's attribute, an Arduino's sketch, a Zynq PS program,
 // clean (no warning); Silinx HLS's messages never; its errors (brackets, comments, strings, the preprocessor) and its
 // warnings (a header it does not know) exactly.

@@ -163,10 +163,10 @@ viewer of its own:
   `[Verilog]`). A badge's right-click opens the module's commands, which also hold every view its badges open.
 - A bench (#6314, roadmap #6313: a circuit holding boards, a processor board's shield or a System's bench) is a
   Bench row (#6466: never Assembly, which is assembly language's), its circuit's `[Circuit]` badge, the devices on it under it, each with its program or its modules: a
-  Board project's top row. The tree shows what is built, not the folders it is kept in. Every project is its bench
+  single device project's top row. The tree shows what is built, not the folders it is kept in. Every project is its bench
   (#6834): the top row is the project's, named after it, its bench's `[Circuit]` badge opening the bench and its menu
-  the project's; a Circuit project's modules under it (no Design device), an FPGA Board project's device row under it,
-  a System project's boards under it.
+  the project's; a Circuit project's modules under it (no Design device), an FPGA single device project's device row under it,
+  a multi-device project's boards under it.
 - A design and simulation project shows no HDL (#3891, `web/js/design-only.js`): no HDL badges, no
   Show VHDL / Verilog Beside.
 

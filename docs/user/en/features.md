@@ -17,7 +17,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   its `silinx.json`, #3965). What it starts with (New Project's first page, Start with, #5754, #6906; then what its bench holds) is
   a **Single device** (one board: an FPGA design, or a processor board's firmware), a **Circuit** (a design and simulation project,
   #5133: no board, no constraints, no HDL shown, #3891) or **Multi-device** (several
-  devices linked, not available yet in a release); see [Project modes](modes.md). A new project is empty: its top is added as any module, with Add Source (#5786).
+  devices linked, not available yet in a release); see [Project starts](modes.md). A new project is empty: its top is added as any module, with Add Source (#5786).
 - **The interface**: a header with search (the command palette, Ctrl+K / Cmd+K), the tasks (*Design*, *Simulate*,
   *Emulate*, *Implement*, one at a time) and *Settings* (⚙); the side panel's tabs, document tabs, labelled
   design-flow buttons, light and dark themes that follow the system.

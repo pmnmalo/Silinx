@@ -20,9 +20,9 @@ import { isDesignOnly } from '../core/project-kind.js';
 
 import { SOURCE_LANGUAGE_VALUES, asSourceChoice, hdlOf, languageName, sourceLanguageIn } from '../core/preferred-language.js';
 import { deviceSub } from '../core/import-source.js';
-/** The device a new or imported source goes to (#5873, core/source-types.js devicePlace): a System project's node `node`,
+/** The device a new or imported source goes to (#5873, core/source-types.js devicePlace): a multi-device project's node `node`,
  *  else the node whose folder `location` is in, else its first FPGA node (else its first with sources); a project with
- *  one device its own. { place (core/system-layout.js sourcePlace's; null: not a System project, or a location in no
+ *  one device its own. { place (core/system-layout.js sourcePlace's; null: not a multi-device project, or a location in no
  *  node's folder), kind (its kind of device), device (an FPGA's: silinx.json's, a System node's board's, #6096) }. New
  *  Source's and Import Source's. */
 export async function sourceDevice(name, pj, { node = null, dir = 'src', location = null } = {}) {
@@ -30,7 +30,7 @@ export async function sourceDevice(name, pj, { node = null, dir = 'src', locatio
   const texts = doc ? { [doc]: await P.readFile(name, doc).catch(() => '') } : {};
   const { model, implicit } = projectSystem(pj, { files, texts });
   if (!model || implicit) {
-    if (node != null) throw toolError('node: a System project\'s node');
+    if (node != null) throw toolError('node: a multi-device project\'s node');
     return { place: null, kind: isDesignOnly(pj) ? 'design' : 'fpga', device: isDesignOnly(pj) ? null : pj.device ?? null };
   }
   const ids = model.nodes.map(n => n.id), at = location != null ? nodeOfPath(`${String(location).replace(/\/+$/, '')}/x`, ids) : null;
@@ -123,7 +123,7 @@ export const NEW_SOURCE_TOOLS = [
       const loc = sourceLocation(location ?? place?.location ?? deviceSub(pj, t.dir));   // (a device's folder, #7013)
       const why = newSourceRefusal(file, loc, { lab: type === 'lab' });   // (the interface's check, #6271)
       if (why) throw toolError(why);
-      // (a Zynq board's PS's program, #4686: a Board project's, in ps/)
+      // (a Zynq board's PS's program, #4686: a single device project's, in ps/)
       if (type === 'ps') { const why = (await import('../core/zynq-ps.js')).boardPsRefusal(pj, `${loc}/${file}${t.ext}`); if (why) throw toolError(why); }
       // (the four choices, #6801: what it is given, else its node's HDL, else the project's)
       const choice = asSourceChoice(pj, language ?? (['vhdl', 'verilog'].includes(place?.lang) ? place.lang : ''));

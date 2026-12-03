@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// A System project's nodes' folders as its System is saved (#5488, core/system-layout.js layoutPlan): a renamed node's
+// A multi-device project's nodes' folders as its System is saved (#5488, core/system-layout.js layoutPlan): a renamed node's
 // folder renamed with it (its files' entries in silinx.json with them, server/projects.js renameFile), a removed node's
 // moved to the workspace's trash when the user says so (deleteFile's trash, as Delete Folder), else kept and said. The
 // MCP server's edit_circuit's on a bench-only project's bench (the interface's System editor did it through its store until

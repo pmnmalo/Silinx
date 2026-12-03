@@ -1,4 +1,4 @@
-// UI (#5214): an SPI link on a System project's bench, in the spi-avr example's project. The Uno's SPI (its board's SPI:
+// UI (#5214): an SPI link on a multi-device project's bench, in the spi-avr example's project. The Uno's SPI (its board's SPI:
 // D13, D11, D12, D10) and the FPGA's (its spi_echo module's sck, mosi, miso and ss), in the project's System document of
 // before, moved onto its bench when it opens (#6477); the Circuit editor's Cable tool joins them: saved as the format has
 // it, Check Bench's three 5 V warnings in the console; Simulate Bench runs it: the Uno's counts sent, each answered by the

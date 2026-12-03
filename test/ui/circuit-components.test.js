@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// UI (#6590, the bench-only design's phase 3): the Circuit editor's component view. A System project's bench (uart-avr's)
+// UI (#6590, the bench-only design's phase 3): the Circuit editor's component view. A multi-device project's bench (uart-avr's)
 // opens on its components: the Uno and the Basys2 each a block, its interfaces its ports, the serial cable a link between
 // them with its label; the LEDs not drawn, counted in the status line. A click on a block selects its part (its node's
 // Properties), one on the link its cable; Components flips to the parts and wires and back. A circuit that is no
@@ -19,7 +19,7 @@ const status = (page) => page.eval((ed) => [...document.querySelectorAll(`${ed} 
 const press = (page, sel) => page.eval((ed, s) => { const g = document.querySelector(`${ed} .circ-canvas ${s}`), r = g.getBoundingClientRect(); g.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 })); }, ED, sel);
 const problems = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR|AVISO|ERRO)/.test(l)));
 
-uiTest('#6590 a System project\'s bench opens on its components: blocks, ports, the cable a link; selected; flipped to its parts and back; Portuguese', E, async (page) => {
+uiTest('#6590 a multi-device project\'s bench opens on its components: blocks, ports, the cable a link; selected; flipped to its parts and back; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'Comps', template: 'uart-avr' });
   await page.setViewport(1440, 900);
   await page.openProject('Comps');

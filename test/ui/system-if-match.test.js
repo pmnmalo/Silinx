@@ -1,4 +1,4 @@
-// UI: a System changed meanwhile (#5915, core/text-tag.js): a System project's bench open in the Circuit editor
+// UI: a System changed meanwhile (#5915, core/text-tag.js): a multi-device project's bench open in the Circuit editor
 // (circ:bench/bench.circ.json), the bench written by another writer (the MCP's edit_circuit, another tab), the editor's
 // Save (a node's firmware, on its board's part) does not write over it: said in the console's errors, the file as the
 // other writer left it, the document still to save; saved again, the user's own written; a save with nothing in between

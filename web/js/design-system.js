@@ -1,4 +1,4 @@
-// The Design pane's row of a System project's System (#4700, docs/SYSTEMS.md): the project's bench (bench/bench.circ.json,
+// The Design pane's row of a multi-device project's System (#4700, docs/SYSTEMS.md): the project's bench (bench/bench.circ.json,
 // #6590: Change Mode up to System makes it, #6714; an old project's System document, .sys.json, until it is migrated), its top, shown as `<name> [System]` in place of the device, and under it one branch per node (#5414,
 // #5416's phase 2: core/project-nodes.js projectNodes, the MCP's project_info's too), grouped by node (#5488: a node a
 // folder, each row under the node whose folder holds its file): an FPGA node its module's hierarchy (its rows as any
@@ -25,7 +25,7 @@ import { CONSTRAINTS_FILE } from '/core/flow-files.js';
 import { withMenus } from './device-menu-rows.js';
 import { projectNodes, systemTree } from '/core/project-nodes.js';
 
-// (a System project's bench opened, #6633: its System's storage; an old System document's, not migrated yet, as a text
+// (a multi-device project's bench opened, #6633: its System's storage; an old System document's, not migrated yet, as a text
 // file, #6678)
 const openBench = f => (isSystemFile(f) ? openFile(f) : openCircuit(f));
 // the System's row's menu: Open (its bench), Check Bench (its lines in the Console), Emulate Bench; a node's row's
@@ -40,19 +40,19 @@ const systemContextMenu = async (e, file, items = []) => (await import('./ui.js'
 // (a bench's circuit, #6314: drawings.js's, loaded when first used)
 const openCircuit = async f => (await import('./drawings.js')).openCircuit(f);
 const circuitMenu = async (e, f) => (await import('./drawings.js')).circuitContextMenu(e, f);
-// (a System's benches, #6314: core/project-assembly.js loaded with the first System project, outside the page's start-up,
+// (a System's benches, #6314: core/project-assembly.js loaded with the first multi-device project, outside the page's start-up,
 // #5093; the tree drawn again once it is)
 let assembliesOf = null, assembliesLoading = null;
 const loadAssemblies = () => (assembliesLoading ??= import('/core/project-assembly.js').then(m => { assembliesOf = m.projectAssemblies; import('./design.js').then(d => d.renderHierarchy()); import('./processes.js').then(p => p.renderProcesses()); }));   // (the task trees' benches too, #6537)
 // (the Bench's row named again in the new language, #6314)
 onLanguageChange(() => { if (systemProject()) import('./design.js').then(m => m.renderHierarchy()); });
 
-/** Whether the project open is a System project (and Systems are on in this build, #5202). */
+/** Whether the project open is a multi-device project (and Systems are on in this build, #5202). */
 export const systemProject = () => isSystemProject(S.project) && systemsOn();
 
 /** The open project's nodes (core/project-nodes.js), its System document's text the view's. */
 const shownNodes = () => projectNodes(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} });
-// the open System project's System, as its project reads it (a bench-only project's named after it, #6433), or null
+// the open multi-device project's System, as its project reads it (a bench-only project's named after it, #6433), or null
 const shownModel = () => projectSystem(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} }).model;
 
 const NODE_ICON = { fpga: 'chip', mcu: 'board', circuit: 'circuit', terminal: 'system' };
@@ -60,7 +60,7 @@ const NODE_ICON = { fpga: 'chip', mcu: 'board', circuit: 'circuit', terminal: 's
 const boardName = n => (n.kind === 'mcu' ? mcuBoard(n.board)?.name : S.devices?.boards?.find(b => b.id === n.board)?.name) || n.board;
 
 /** The kind of device of the files of the open project (#6157, core/source-types.js deviceKind): a function of a path,
- *  its node's in a System project (a file in no node's folder an FPGA's: the System's own modules), else the project's
+ *  its node's in a multi-device project (a file in no node's folder an FPGA's: the System's own modules), else the project's
  *  ('design' for a design and simulation project, else 'fpga'). Its nodes read once. */
 export function fileDevices() {
   if (!systemProject()) { const k = designOnly() ? 'design' : 'fpga'; return () => k; }
@@ -68,13 +68,13 @@ export function fileDevices() {
   return path => { const id = nodeOfPath(path, ids); return id == null ? 'fpga' : deviceKind(nodes.find(n => n.id === id)); };
 }
 
-/** The folder of the open System project's first microcontroller node (#5488: its id), or null. */
+/** The folder of the open multi-device project's first microcontroller node (#5488: its id), or null. */
 export const mcuFolder = () => (systemProject() ? shownNodes().nodes.find(n => n.kind === 'mcu')?.id ?? null : null);
 
-/** Where Add Source (its New Source and Import Files, #6417) puts a source of the folder kind `dir` in the open System project (#5488, #5873:
+/** Where Add Source (its New Source and Import Files, #6417) puts a source of the folder kind `dir` in the open multi-device project (#5488, #5873:
  *  core/source-types.js devicePlace): the node `node`'s folder (an [Add Source] tag's), else the selected node's (a
  *  node's row, or a row of a file in its folder), else the first FPGA node's, else the first node with sources, with its
- *  base language and its kind of device: { node, location, lang, kind }, or null (not a System project, no such node). */
+ *  base language and its kind of device: { node, location, lang, kind }, or null (not a multi-device project, no such node). */
 export function newSourcePlace(dir, node = null) {
   if (!systemProject()) return null;
   const { system: f, nodes } = shownNodes();
@@ -83,23 +83,23 @@ export function newSourcePlace(dir, node = null) {
   return devicePlace(sys, { id, dir, preferred: S.project?.preferredLanguage });
 }
 
-/** Why the open System project's System cannot be read (`<file>: <why>`: one of version 1, #5488, or damaged), or null. */
+/** Why the open multi-device project's System cannot be read (`<file>: <why>`: one of version 1, #5488, or damaged), or null. */
 export function systemProblem() {
   if (!systemProject()) return null;
   const { system, error } = shownNodes();
   return error ? `${system}: ${error}` : null;
 }
 
-/** Whether the open project's top is its System (#5443): a System project with no module as its top, its document read. */
+/** Whether the open project's top is its System (#5443): a multi-device project with no module as its top, its document read. */
 export const systemTop = () => systemProject() && !!shownNodes().system;
 
-/** The open System project's System: { file, system } (system null when it is not read), or null (no System). */
+/** The open multi-device project's System: { file, system } (system null when it is not read), or null (no System). */
 export function shownSystem() {
   const f = systemProject() ? shownNodes().system : null;
   return f ? { file: f, system: shownModel() } : null;
 }
 
-/** The open System project's rows as every view draws them (#6537, core/project-nodes.js systemTree): { tree, assemblies }, its nodes
+/** The open multi-device project's rows as every view draws them (#6537, core/project-nodes.js systemTree): { tree, assemblies }, its nodes
  *  `nodes` (core/project-nodes.js's, the shown ones by default). Its benches once their module is loaded (the tree drawn
  *  again then). */
 function shownTree(nodes = shownNodes().nodes) {
@@ -120,7 +120,7 @@ export function topRow(treeItem, select, { dev, menu, project = null }) {
   if (sys) return sys;
   const [n] = shownNodes().nodes;
   // (its bench, bench/bench.circ.json, the top row, #6834: a Circuit project's in place of a Design device, its modules
-  // under it, its menu and Add Source the device's were; an FPGA Board project's board's device row under it)
+  // under it, its menu and Add Source the device's were; an FPGA single device project's board's device row under it)
   const design = n?.kind === 'design', b = (filesState.fileTree || []).includes(BENCH_PATH) ? BENCH_PATH : null;
   // (the project is its bench, #6834: its row the project's, named after it, its menu the project's)
   const bench = b && (project ? projectRow(treeItem, project, b, { tags: design ? sourceTags(n) : [], sel: design ? { type: 'device' } : { type: 'circ', file: b } })
@@ -161,8 +161,8 @@ function sourceTags(n, node = null) {
 }
 
 /** A Zynq board's processing system's row (#4686): `PS (Cortex-A9)`, its program's files (ps/'s) under it, the files of
- *  `node`'s folder's ps/ (a System's FPGA node), else the project's root ps/ (a Board project on a Zynq board); null on a
- *  board with no PS, or a Board project with no PS program yet (New Source ▸ PS Program makes one). */
+ *  `node`'s folder's ps/ (a System's FPGA node), else the project's root ps/ (a single device project on a Zynq board); null on a
+ *  board with no PS, or a single device project with no PS program yet (New Source ▸ PS Program makes one). */
 export function psBranch(treeItem, fileRow, node = null, select = null) {
   const board = node ? node.board : S.project?.board;
   if (!psOfBoard(board, node?.variant)) return null;
@@ -170,7 +170,7 @@ export function psBranch(treeItem, fileRow, node = null, select = null) {
   const files = tree.filter(p => isPsPath(node ? relInNode(p, node.id) : p)).sort();
   if (!node && !files.length && !S.project?.ps) return null;
   // (its row's process: Compile PS Program, #4687: web/js/zynq-ps-ui.js)
-  // (its [Add Source], #6417: its Import Files into its ps/, #6100; a Board project's New Source too, its PS Program
+  // (its [Add Source], #6417: its Import Files into its ps/, #6100; a single device project's New Source too, its PS Program
   // chosen; a System's FPGA node's PS program its Properties', its imports only)
   const wizard = (f, o) => () => import('./wizards.js').then(w => w[f](o));
   const tags = [{ id: 'add', text: 'Add Source', title: 'Add Source…', run: wizard('newSourceWizard', node ? { node: node.id, ps: true } : { type: 'ps', ps: true }) }];
@@ -199,25 +199,25 @@ function systemRow(treeItem, select, project = null) {
   // (its processes no task's tree shows first, #6423: Implement Bench)
   const menu = e => import('./processes.js').then(p => systemContextMenu(e, f, p.rowMenuProcesses({ type: 'file', file: f, system: true })));
   // (a node's row: its device's items first, #5878: Add Source… (#6417); its I/O Pin Planning the Tasks' trees', #6808)
-  // (a Board project's board: its device's items alone, no System's, #6322; its processes no task's tree shows first:
+  // (a single device project's board: its device's items alone, no System's, #6322; its processes no task's tree shows first:
   // the Processes pane is not shown in the Silinx interface, #6423)
   const nodeMenu = (e, n) => Promise.all([import('./device-menu.js'), import('./processes.js')]).then(async ([m, p]) => {
     const extra = p.rowMenuProcesses(nodeSel(f, n));
     return single ? (await import('./ui.js')).popupMenu(m.deviceItems({ node: n, extra, pins: false }), e.clientX, e.clientY) : systemContextMenu(e, f, m.deviceItems({ node: n, extra, pins: false }));
   });
-  // (its rows as every view's, #6537: core/project-nodes.js systemTree; a processor board's Board project, #5756: its one node the top
+  // (its rows as every view's, #6537: core/project-nodes.js systemTree; a processor board's single device project, #5756: its one node the top
   // row, its board's, no System row, its shield's Bench its top, #5898, #6314; a bench, a circuit node holding boards, its
   // devices' rows under its own, core/project-assembly.js)
   const { tree: rows, assemblies } = shownTree(nodes);
-  // (a Board project's bench holding its board alone, no row of its own, #6477: its files and module not drawn elsewhere)
+  // (a single device project's bench holding its board alone, no row of its own, #6477: its files and module not drawn elsewhere)
   const lone = rows.kind === 'node' ? nodes.filter(n => n.files?.includes(BENCH_PATH) && !assemblies.some(a => a.node === n.id)).flatMap(n => n.files) : [];
   const single = rows.board ? nodes.find(n => n.id === rows.board) : null;
-  // (a Board project's board opens its program, not the System, #6314: its first row's, a source before its firmware)
+  // (a single device project's board opens its program, not the System, #6314: its first row's, a source before its firmware)
   const nodeRow = (n, cls) => { const it = treeItem({ label: n.id, meta: n.board ? `(${boardName(n)})` : '', ico: NODE_ICON[n.kind] || 'system', open: true, key: `node:${f}:${n.id}`, cls, tags: sourceTags(n, n.id),
     onSelect: () => select(nodeSel(f, n)),
     onOpen: n === single ? () => it.ul.querySelector('.row')?.openIt?.() : () => openBench(f), onContext: e => nodeMenu(e, n) }); return it; };
   // (a bench's row, #6314: its circuit's, named Bench (#6466), its circuit's file beside it)
-  // (a System project's, its top, #6633: its menu the System's, its processes; selected, the System's processes)
+  // (a multi-device project's, its top, #6633: its menu the System's, its processes; selected, the System's processes)
   const assemblyRow = (a, cls, top = false) => treeItem({ label: treeName('Bench'), meta: `(${a.circuit.split('/').pop()})`, ico: 'circuit', open: true, key: `asm:${a.circuit}`, cls,
     badges: [{ text: 'Circuit', base: true, title: 'Open', open: () => openCircuit(a.circuit), context: top ? menu : e => circuitMenu(e, a.circuit) }], source: { file: a.circuit, pair: true },
     onSelect: () => select(top ? { type: 'file', file: f, system: true } : { type: 'circ', file: a.circuit, node: a.node }), onOpen: () => openCircuit(a.circuit), onContext: top ? menu : e => circuitMenu(e, a.circuit) });
@@ -236,7 +236,7 @@ function systemRow(treeItem, select, project = null) {
   // (a drawing's C, #5486: its drawing's row's, not one of its own)
   const sources = n => { if (n.kind !== 'mcu') return []; const ps = nodeFilesOf(tree, n.id), code = new Set(ps.map(cpuCode).filter(Boolean)); return ps.filter(p => !n.files.includes(p) && !designState.hdlToSch?.[p] && !code.has(p)); };
   const fill = (addModule, fileRow, moduleOf, roots = [], drawingRow = null) => {
-    // (a bench's row where its circuit node's would be, its devices' rows under it, #6314; a Board project's its top)
+    // (a bench's row where its circuit node's would be, its devices' rows under it, #6314; a single device project's its top)
     const asmRows = new Map(assemblies.map(a => [a.node, a === singleAssembly ? item : assemblyRow(a)]));
     // (each row under its parent in the tree: the top's, a bench's)
     const parentOf = new Map(), walk = r => r.children.forEach(c => { parentOf.set(`${c.kind}:${c.node}`, r); walk(c); });
@@ -249,7 +249,7 @@ function systemRow(treeItem, select, project = null) {
         branches.set(n.id, asm);
         continue;
       }
-      if (n.files?.some(f => lone.includes(f))) continue;   // (a Board project's lone bench: no row, #6477)
+      if (n.files?.some(f => lone.includes(f))) continue;   // (a single device project's lone bench: no row, #6477)
       const it = n === single && !singleAssembly ? item : nodeRow(n, n === single ? 'top-mod' : '');
       if (it !== item) under('node', n.id).ul.append(it.li);
       branches.set(n.id, it);
@@ -292,18 +292,18 @@ function systemRow(treeItem, select, project = null) {
 // a module's file (its drawing's, when it is drawn), or null
 const moduleFile = name => designState.modules?.find(m => m.name === name)?.file ?? null;
 
-// The tree of a System project's Simulate, Emulate and Implement panels, and a processor board's Board project's (#6537):
-// the Design pane's rows (shownTree: the System, or a Board project's Bench or board; its benches; its nodes, in the same
+// The tree of a multi-device project's Simulate, Emulate and Implement panels, and a processor board's single device project's (#6537):
+// the Design pane's rows (shownTree: the System, or a single device project's Bench or board; its benches; its nodes, in the same
 // order and nesting) under the project's row, each with the task's own runs: the System's under its row (a Board
 // project's, those that are not the whole System's, under its top: its board's own run it with its bench), a node's under
-// its row, a bench's circuit's under its Bench in a System project. A node with nothing to run in the task keeps its row,
+// its row, a bench's circuit's under its Bench in a multi-device project. A node with nothing to run in the task keeps its row,
 // disabled, its tip why. web/js/processes.js draws it.
 /** A node's label in a task's tree: its id, then its board's name (the Design pane's row's name and meta). */
 export const nodeLabel = n => (n.board ? `${n.id} (${boardName(n)})` : n.id);
 
 /**
  * The tree of the task `task` ('sim', 'emu', 'impl') of the open project, or null (no System read): `runs` the System
- * row's own, `boardRuns` those a Board project keeps under its top, `menu` the System row's menu; `node(n)` a node's def
+ * row's own, `boardRuns` those a single device project keeps under its top, `menu` the System row's menu; `node(n)` a node's def
  * ({ children, menu, tags, status, title }: its runs) or a string, why it has nothing to run in this task.
  */
 export function systemTaskTree(task, { runs = [], boardRuns = [], menu = null, node }) {
@@ -315,9 +315,9 @@ export function systemTaskTree(task, { runs = [], boardRuns = [], menu = null, n
   const def = r => {
     const own = r === tree && r.kind !== 'system' && !r.system ? boardRuns : [], kids = r.children.map(def);
     if (r.kind === 'system') return { id: `${task}-system`, label: `${sys.name} (System)`, ico: 'system', ...(menu ? { menu } : {}), children: [...runs, ...kids] };
-    // (a bench's circuit's own runs in a System project; a Board project's bench runs with its board's)
+    // (a bench's circuit's own runs in a multi-device project; a single device project's bench runs with its board's)
     const d = nodeDef(byId.get(r.node)), mine = r.kind === 'bench' && !tree.board && typeof d === 'object' ? d.children || [] : [];
-    // (a System project's bench, its top, #6633: the System's runs and menu)
+    // (a multi-device project's bench, its top, #6633: the System's runs and menu)
     if (r.kind === 'bench' && r.system) return { id: `${task}-system`, label: `Bench (${r.circuit.split('/').pop()})`, ico: 'circuit', ...(menu ? { menu } : {}), children: [...runs, ...mine, ...kids] };
     if (r.kind === 'bench') return { id: `${task}-bench-${r.node}`, label: `Bench (${r.circuit.split('/').pop()})`, ico: 'circuit', children: [...own, ...mine, ...kids] };
     const n = byId.get(r.node), base = { id: `${task}-n-${r.node}`, label: n ? nodeLabel(n) : r.node, ico: NODE_ICON[n?.kind] || 'system' };

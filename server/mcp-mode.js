@@ -66,6 +66,6 @@ export async function setMode(args) {
   if (other.length) throw toolError(`mode: give it with board, variant, keep or confirm alone, not ${other.join(', ')}`);
   const { project: name, mode, board, variant, keep, confirm } = args;
   const { plan, text } = await changeMode(name, mode, { board, variant, keep, confirm });
-  // (a Circuit or a Board project's bench written, #6834: no System's)
+  // (a Circuit or a single device project's bench written, #6834: no System's)
   return { text, data: { project: name, mode, moved: plan.moves, system: plan.write && isSystemProject(plan.project) ? plan.write.path : null, kept: plan.kept, lost: plan.lost } };
 }

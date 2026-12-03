@@ -1,4 +1,4 @@
-// UI (#5581's part 3): a System project's Simulate. The Silinx interface's Simulate task shows the System's tree (its
+// UI (#5581's part 3): a multi-device project's Simulate. The Silinx interface's Simulate task shows the System's tree (its
 // row: Simulation Properties… and Simulate Bench; a row per node: Simulate Node), its page saying so; the FPGA's Simulate
 // Node runs it alone in a document of its own in the Simulate task, the Uno's end of their link a terminal (its warning
 // exact), for the Simulation Properties' time (100 ms, its status line); Simulation Properties… ticks the FPGA alone, 30

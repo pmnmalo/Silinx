@@ -1,4 +1,4 @@
-// UI (#6433, the bench-only design #6431's phase 1): a bench-only System project, uart-avr (its System on its bench since
+// UI (#6433, the bench-only design #6431's phase 1): a bench-only multi-device project, uart-avr (its System on its bench since
 // #6477). The Design pane shows its System from its bench (its rows as from its document, its System's name kept), Check Bench says what it says from its document,
 // Emulate Bench runs its boards. Portuguese: Check Bench's line. Its warning the document's (the Uno's 5 V into the FPGA).
 import { before, after } from 'node:test';
@@ -24,7 +24,7 @@ const rows = (page) => page.eval(() => [...document.querySelectorAll('#hier .row
   return '  '.repeat(d) + `${r.querySelector('.lbl')?.textContent.trim()} ${r.querySelector('.meta')?.textContent.trim() || ''}`.trim();
 }));
 
-uiTest('#6433 a bench-only System project: its nodes from its bench, Check Bench and Emulate Bench; Portuguese', E, async (page) => {
+uiTest('#6433 a bench-only multi-device project: its nodes from its bench, Check Bench and Emulate Bench; Portuguese', E, async (page) => {
   // (the reference: uart-avr from its System document)
   await makeProject(env, { name: 'FromDoc', template: 'uart-avr' });
   await page.setViewport(1440, 900);

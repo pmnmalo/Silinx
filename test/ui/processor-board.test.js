@@ -1,4 +1,4 @@
-// UI: a Board project for a processor board alone (#5756, roadmap #5753: web/js/processor-new.js, core/processor-board.js):
+// UI: a single device project for a processor board alone (#5756, roadmap #5753: web/js/processor-new.js, core/processor-board.js):
 // New Project's Board card, its board list's processor boards; a Pico chosen, the FPGA's fields hidden, its Python firmware
 // shown; the summary; Finish: the project made and opened, its starter firmware open, the Design pane's top row its board
 // (no System row), the board's processes (Emulate Node…), the console's line; an Arduino, its blink's source opened; in
@@ -40,7 +40,7 @@ async function toSettings(page, name, l, type = 'fpga') {
 // (the board's select, by its label: after Start from's on the same page)
 const board = async (page, id) => page.fill('.dlg-overlay .wiz-main select', id, { index: await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main select')].indexOf([...document.querySelectorAll('.dlg-overlay .form-grid > label')].find(l => ['Evaluation Development Board:', 'Placa de Desenvolvimento:'].includes(l.textContent)).nextElementSibling)) });
 
-uiTest('#5756 New Project: the Board card\'s Board Type; a Raspberry Pi Pico alone, its fields, its summary; its Board project opened, its board the top row', E, async (page) => {
+uiTest('#5756 New Project: the Board card\'s Board Type; a Raspberry Pi Pico alone, its fields, its summary; its single device project opened, its board the top row', E, async (page) => {
   // (the Board card's Board Type: shown while Board is chosen, FPGA first; hidden for Circuit)
   await page.menu('File', 'New Project…');
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .kind-cards'), [], { what: 'New Project' });
@@ -75,7 +75,7 @@ uiTest('#5756 New Project: the Board card\'s Board Type; a Raspberry Pi Pico alo
   await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /main\.py/.test(t.textContent)), [], { what: 'its main.py open' });
   await page.treeRow('#hier', 'pico');
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(e => e.textContent === 'Emulate Node'), [], { what: 'its processes' });
-  assert.ok((await page.consoleText()).includes('Board project \'PicoB\' made for the Raspberry Pi Pico: its firmware pico/main.py, which blinks its LED.'));
+  assert.ok((await page.consoleText()).includes('Single device project \'PicoB\' made for the Raspberry Pi Pico: its firmware pico/main.py, which blinks its LED.'));
   assert.deepEqual(await warnings(page), []);
 });
 
@@ -117,7 +117,7 @@ uiTest('#5756 in Portuguese: the Board Type, the Python firmware\'s label, the c
     await page.dialogButton(L.pt.finish);
     await page.waitNoDialog();
     await page.waitFor(() => window.Silinx.project?.name === 'PicoPt', [], { what: 'PicoPt open' });
-    await page.waitFor(() => /Projeto Placa 'PicoPt' criado para a Raspberry Pi Pico W: o seu firmware picow\/main\.py, que faz piscar o seu LED\./.test(window.__console()), [], { what: 'its line' });
+    await page.waitFor(() => /Projeto de dispositivo único 'PicoPt' criado para a Raspberry Pi Pico W: o seu firmware picow\/main\.py, que faz piscar o seu LED\./.test(window.__console()), [], { what: 'its line' });
     assert.ok((await page.consoleText()).includes('Projeto "PicoPt" aberto (a placa Raspberry Pi Pico W).'));
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
@@ -127,8 +127,8 @@ uiTest('#5756 in Portuguese: the Board Type, the Python firmware\'s label, the c
 
 uiTest('#6104 New Project: an Explorer 16/32 alone, no firmware yet: the console\'s line says its row\'s New Source and Build make it; Portuguese', E, async (page) => {
   for (const [l, name, line] of [
-    [L.en, 'PicB', 'Board project \'PicB\' made for the Explorer 16/32: no firmware yet: its row\'s Add Source makes its program in pic/ (its main.c, XC16\'s starter), and Implement\'s Build its .hex (the MCP\'s new_source and run_process firmware).'],
-    [L.pt, 'PicPt', 'Projeto Placa \'PicPt\' criado para a Explorer 16/32: ainda sem firmware: o Adicionar Fonte da sua linha faz o seu programa em pic/ (o seu main.c, o modelo do XC16), e o Construir da Implementação o seu .hex (o new_source e o run_process firmware do MCP).'],
+    [L.en, 'PicB', 'Single device project \'PicB\' made for the Explorer 16/32: no firmware yet: its row\'s Add Source makes its program in pic/ (its main.c, XC16\'s starter), and Implement\'s Build its .hex (the MCP\'s new_source and run_process firmware).'],
+    [L.pt, 'PicPt', 'Projeto de dispositivo único \'PicPt\' criado para a Explorer 16/32: ainda sem firmware: o Adicionar Fonte da sua linha faz o seu programa em pic/ (o seu main.c, o modelo do XC16), e o Construir da Implementação o seu .hex (o new_source e o run_process firmware do MCP).'],
   ]) {
     if (l === L.pt) await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     try {

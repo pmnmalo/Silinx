@@ -57,7 +57,7 @@ const TASKS_KEY = prefKey('silinx.tasks');
 const STEP = taskField('step');
 const ACTION = taskField('action');
 const NO_BENCH = 'The project has no test bench yet: create one with the wizard, or choose a module to simulate with stimuli drawn in SSim.';
-// (a System project's, #5581: its tree's Simulate Bench and Simulate Node)
+// (a multi-device project's, #5581: its tree's Simulate Bench and Simulate Node)
 const SYSTEM_SIM = 'Simulate the bench: Simulate Bench runs its nodes together, a node\'s Simulate Node that node alone; the run opens here.';
 const HINT = taskField('hint');
 const L = body => `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;

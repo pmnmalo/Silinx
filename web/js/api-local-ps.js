@@ -3,7 +3,7 @@
 // in the flow's worker: web/js/clang-browser.js). The same refusals before it starts (core/zynq-ps-compile.js
 // psNodeOfProject, psProgram), the same lines (its first and its last, psStartLine and psDoneLine), its errors and warnings
 // by the project's file and line, its ELF checked (psElf) and kept with the browser's build (build/nodes/<id>/ps/out/
-// <id>.elf, a Board project's build/ps/out/ps.elf; in a workspace folder, written there too).
+// <id>.elf, a single device project's build/ps/out/ps.elf; in a workspace folder, written there too).
 import { systemFileOf } from '../../core/system-doc.js';
 import { psBuildDir, psDoneLine, psElf, psFileOf, psNodeOfProject, psProgram, psStartLine } from '../../core/zynq-ps-compile.js';
 import { CLANG_LLVM, psClangMessages, psClangSteps, psClangTree } from '../../core/zynq-ps-clang.js';

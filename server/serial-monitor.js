@@ -67,7 +67,7 @@ export async function serialPortOf({ project, node, port, baud, frame } = {}) {
     serialOptions(link);
     return { port, link, node: null };
   }
-  if (!project) throw new Error('node: a node of a System project\'s System, with its project');
+  if (!project) throw new Error('node: a node of a multi-device project\'s System, with its project');
   const { projectSystemOf } = await import('./system-plan.js');
   const { model } = await projectSystemOf(project);
   let n = model.nodes.find(x => x.id === node);

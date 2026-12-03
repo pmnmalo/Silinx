@@ -1,6 +1,6 @@
-// UI (#4686, part 2b): a Zynq board's processing system in the interface. A Board project on the Zybo Z7: New Source's
+// UI (#4686, part 2b): a Zynq board's processing system in the interface. A single device project on the Zybo Z7: New Source's
 // PS Program (Zynq) (none on another board) writes ps/main.c, its starter, the project's `ps`; the Design pane shows
-// its PS (Cortex-A9) with its program, which is no HLS module. A System project's bench: a Zybo Z7's board part has its
+// its PS (Cortex-A9) with its program, which is no HLS module. A multi-device project's bench: a Zybo Z7's board part has its
 // PS program in its Properties (none on another board), saved on the bench (its starter program the System editor's save
 // wrote, the bench's does not yet); the node's row shows its PS; Check Bench's warnings; + PS UART (#4687) and its PS–PL register map (#4688) in its Properties. No
 // warnings; Portuguese.
@@ -19,7 +19,7 @@ const BENCH = 'bench/bench.circ.json';
 const types = (page) => page.eval(() => [...document.querySelectorAll('.dlg-overlay .src-types .st')].map((e) => e.lastChild.textContent.trim()));
 const rows = (page) => page.eval(() => [...document.querySelectorAll('#hier .row .lbl')].map((l) => l.textContent.trim()));
 const problems = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR)/.test(l)));
-uiTest('#4686 a Board project on the Zybo Z7: Add Source\'s PS Program, its starter, the project\'s `ps`; the Design pane\'s PS; Portuguese', E, async (page) => {
+uiTest('#4686 a single device project on the Zybo Z7: Add Source\'s PS Program, its starter, the project\'s `ps`; the Design pane\'s PS; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'ZyboPs', template: 'empty', board: 'basys3' });
   await page.openProject('ZyboPs');
   await page.menu('Project', 'Add Source…');
@@ -63,7 +63,7 @@ const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'zynq', 
   { id: 'zybo', kind: 'fpga', module: 'uart', board: 'zybo-z7', variant: '20', interfaces: [], x: 0, y: 0 },
   { id: 'b2', kind: 'fpga', module: 'uart', board: 'basys2', variant: '250', interfaces: [], x: 300, y: 0 },
 ], links: [] }, null, 2);
-// a System project of SYS (its document migrated onto its bench when it opens, #6477), its bench in the Circuit editor
+// a multi-device project of SYS (its document migrated onto its bench when it opens, #6477), its bench in the Circuit editor
 async function openBench(page, name, files = {}) {
   await makeProject(env, { name, template: 'uart-fpga', files: { 'zynq.sys.json': SYS, ...files } });
   const pj = await env.server.api('GET', `/api/projects/${name}`);
@@ -210,7 +210,7 @@ async function psImport(page) {
   return { title, accept, tabs };
 }
 
-uiTest('#6100 #6417 the PS row\'s [Add Source]: a Board project\'s New Source (its PS Program chosen) and Import Files (its program\'s files into ps/); a System\'s Zynq node\'s Import Files only; Portuguese', E, async (page) => {
+uiTest('#6100 #6417 the PS row\'s [Add Source]: a single device project\'s New Source (its PS Program chosen) and Import Files (its program\'s files into ps/); a System\'s Zynq node\'s Import Files only; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'ZyboImport', template: 'empty', board: 'zybo-z7', files: { 'ps/main.c': 'int main(void) { return 0; }\n' } });
   const pj = await env.server.api('GET', '/api/projects/ZyboImport');
   delete pj.fileTree;

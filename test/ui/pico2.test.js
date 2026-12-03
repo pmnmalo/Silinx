@@ -1,5 +1,5 @@
 // UI (#6644): the Raspberry Pi Pico 2. New Project's Board Type Raspberry Pi Pico offers it after the Pico and the Pico W
-// (no Python firmware to choose: MicroPython); its summary (its RP2350); Finish: its Board project, its main.py open, its
+// (no Python firmware to choose: MicroPython); its summary (its RP2350); Finish: its single device project, its main.py open, its
 // board the Design pane's top row, the console's line; Emulate Node draws it (the Pico's board, its RP2350, its
 // silkscreen), its pads, its LED lit by GP25 as its starter blinks it, its note saying its MicroPython behavioural. In
 // Portuguese. No warnings. (The Pico's examples on it: test/processor-examples-pico2.test.js.)
@@ -43,7 +43,7 @@ async function newPico2(page, name, l, example = 'empty') {
   await page.fill('.dlg-overlay .wiz-main select', 'pico2', { index });
 }
 
-uiTest('#6644 New Project: the Raspberry Pi Pico 2 among the Picos; its summary; its Board project opened, its main.py, its board the top row; Portuguese', E, async (page) => {
+uiTest('#6644 New Project: the Raspberry Pi Pico 2 among the Picos; its summary; its single device project opened, its main.py, its board the top row; Portuguese', E, async (page) => {
   for (const [l, name] of [[L.en, 'PicoTwo'], [L.pt, 'PicoDois']]) {
     if (l === L.pt) await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     try {
@@ -63,8 +63,8 @@ uiTest('#6644 New Project: the Raspberry Pi Pico 2 among the Picos; its summary;
       assert.deepEqual(await page.eval(() => [window.Silinx.project.board, window.Silinx.project.profile]), ['pico2', 'embedded']);
       await page.waitFor((n) => [...document.querySelectorAll('#hier .row .lbl')].map(e => e.textContent).join() === `${n},pico2,main.py`, [name], { what: 'its rows' });
       await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /main\.py/.test(t.textContent)), [], { what: 'its main.py open' });
-      const said = l === L.en ? `Board project '${name}' made for the Raspberry Pi Pico 2: its firmware pico2/main.py, which blinks its LED.`
-        : `Projeto Placa '${name}' criado para a Raspberry Pi Pico 2: o seu firmware pico2/main.py, que faz piscar o seu LED.`;
+      const said = l === L.en ? `Single device project '${name}' made for the Raspberry Pi Pico 2: its firmware pico2/main.py, which blinks its LED.`
+        : `Projeto de dispositivo único '${name}' criado para a Raspberry Pi Pico 2: o seu firmware pico2/main.py, que faz piscar o seu LED.`;
       assert.ok((await page.consoleText()).includes(said), await page.consoleText());
     } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   }

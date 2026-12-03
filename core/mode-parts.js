@@ -3,11 +3,12 @@
 // no mode refuses a part: a device placed on the bench makes the project a single device, a second one multi-device (in
 // the development build alone, #5202: a release refuses it). The boards, shields and instruments go on the project's bench
 // alone, never in a circuit inside a device (an FPGA design's module, #6809). (Before, #6590: a Circuit project's circuits
-// no board, a Board project's one board and no instrument.) Change Mode's going down is refused while the project holds
+// no board, a single device project's one board and no instrument.) Change Mode's going down is refused while the project holds
 // what the lower shape has not (downRefusal, core/mode-change.js). Isomorphic module.
 import { partDef } from './circuit-parts.js';
 import { INSTRUMENT_PARTS, BENCH_PATH } from './system-doc.js';
 import { systemsOn, SYSTEMS_OFF } from './build-channel.js';
+import { PROJECT_TERM } from './project-mode.js';
 
 const MODE_NAMES = { circuit: 'Circuit', board: 'Board', system: 'System' };
 const kindOf = (type) => partDef(type)?.kind ?? null;
@@ -39,11 +40,11 @@ export function downRefusal(name, to, sys, cables = []) {
   const links = [...cables, ...(sys?.links ?? []).filter((l) => !cables.some((c) => c.id === l.id))];
   const held = to === 'circuit'
     ? [boards.length && `${plural(boards.length, 'board')} (${boards.map((n) => n.id).join(', ')})`]
-    : [boards.length > 1 && `${plural(boards.length, 'board')} (${boards.map((n) => n.id).join(', ')}): a Board project holds one`,
+    : [boards.length > 1 && `${plural(boards.length, 'board')} (${boards.map((n) => n.id).join(', ')}): a single device project holds one`,
       instruments.length && `${plural(instruments.length, 'instrument')} (${instruments.map((n) => n.id).join(', ')})`,
       links.length && `${plural(links.length, 'link')} (${links.map((l) => l.id).join(', ')})`];
   const what = held.filter(Boolean), many = what.length > 1 || /^([2-9]|\d\d)/.test(what[0] ?? '');
-  return what.length ? `the project '${name}' cannot go down to ${MODE_NAMES[to]}: it holds ${what.join(', ')}, which a ${MODE_NAMES[to]} project has not; take ${many ? 'them' : 'it'} off its bench first (nothing is changed)` : null;
+  return what.length ? `the project '${name}' cannot go down to ${MODE_NAMES[to]}: it holds ${what.join(', ')}, which a ${PROJECT_TERM[to]} has not; take ${many ? 'them' : 'it'} off its bench first (nothing is changed)` : null;
 }
 
 /** The Check's warnings of a circuit `m` at `path` other than the bench holding a board, a shield or an instrument (a

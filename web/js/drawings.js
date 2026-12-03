@@ -463,7 +463,7 @@ export async function openCircuit(path) {
         // (a single device's bench holding its device: its Boards folded at first, #6906, a second one a click away; their
         // drawings not made while the project opens)
         foldedParts: path === BENCH_PATH && modeOf(S.project) === 'board' && model.parts?.some((p) => ['board', 'chip'].includes(partDef(p.type)?.kind)) ? ['Boards'] : [],
-        // (a System project's bench: drawn as its components at first, #6590)
+        // (a multi-device project's bench: drawn as its components at first, #6590)
         componentView: modeOf(S.project) === 'system' && shownSystem()?.file === path,
         bench: () => ({ path, system: shownSystem()?.system ?? null, texts: designState.viewTexts, own: ownBench(),   // (its nodes renamed, #6683)
           saveSystem: async (sys) => { const s = shownSystem(); if (!s) return;

@@ -1,7 +1,7 @@
 // UI (#5342): the temperature sensor LM75. The Circuit editor: its row in the Parts panel's Inputs; a circuit with the
 // LM75 at 79 °C, an LED from + to its OS (pulled up): Try it, its + clicked twice (81 °C, over TOS: OS active, the LED lit),
 // its − clicked down to 76 °C (still lit: THYST 75 °C) and 74 °C (dark); its Properties' Temperature saved; Check with
-// no warnings; Portuguese. Emulate Bench: the circuit a System project's bench, its + clicked in the System Emulator, the
+// no warnings; Portuguese. Emulate Bench: the circuit a multi-device project's bench, its + clicked in the System Emulator, the
 // temperature the run's.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';

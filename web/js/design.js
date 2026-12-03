@@ -66,7 +66,7 @@ export function renderHierarchy() {
   const dev = `${pj.device.part}${pj.device.speed}-${pj.device.package}`;
   const mark = gitMark(filesState.git ? filesState.git.files.map(f => f.path) : []);
   // (the top row from the project's nodes, #5443: a design and simulation project's Design, #3780, its drawings and test
-  // benches under it; an FPGA project's device; a System project's System row, its nodes' branches, #4700, #5414)
+  // benches under it; an FPGA project's device; a multi-device project's System row, its nodes' branches, #4700, #5414)
   // (the device's row: its own menu, #5878: Add Source… (#6417), I/O Pin Planning, Check Design, web/js/device-menu.js)
   // (a project is its bench, #6834: its bench's row the project's, named after it, its menu the project's)
   const project = { name: pj.name, mark, select: () => select({ type: 'project' }), as: s => select(s), menu: (e, extra) => projectContextMenu(e, extra) };
@@ -80,7 +80,7 @@ export function renderHierarchy() {
   // compiled yet; the compile draws it again)
   const lib = designState.lib ?? { packages: new Map(), parsed: [], modules: new Map() };
   const topName = pj.top;
-  // (a System project's: each FPGA node's top module, #5583)
+  // (a multi-device project's: each FPGA node's top module, #5583)
   const isTopName = n => (!!topName && String(n).toLowerCase() === String(topName).toLowerCase()) || !!sysRow?.tops?.has(String(n).toLowerCase());
   // (the top first, then in natural order: x_2 before x_10, #3819)
   // (the bench none of them, its top row's, #6834)
@@ -152,13 +152,13 @@ export function renderHierarchy() {
     } else it.setLeaf();
   };
   for (const r of roots) addModule(devItem.ul, r, null, 0, r);
-  // (a Board project on a Zynq board: its processing system's row, its program's files, #4686)
+  // (a single device project on a Zynq board: its processing system's row, its program's files, #4686)
   const ps = !sysRow ? psBranch(treeItem, fileRow, null, select) : null;
   if (ps) devItem.ul.append(ps.li);
-  // (a System project's nodes, each its branch: its module's rows, its files', #5414)
+  // (a multi-device project's nodes, each its branch: its module's rows, its files', #5414)
   // (grouped by node, #5488: each node's folder's root modules under it, the others' under the System)
   sysRow?.fill(addModule, fileRow, f => designState.modules.find(m => m.file === f)?.name, sysRow ? hierarchyOrder(viewRoots(false), null) : [], cpuRow);
-  // (a row under its file's node in a System project, #5488, else under the top row)
+  // (a row under its file's node in a multi-device project, #5488, else under the top row)
   const under = f => sysRow?.ulOf(f) ?? devItem.ul;
 
   // packages, ASM charts and other files
@@ -500,7 +500,7 @@ export function fileContextMenu(e, file, { files = false } = {}) {
     { label: 'Rename…', action: () => renameDialog(file) },
     { label: 'Duplicate…', action: () => import('./design-duplicate.js').then(m => m.duplicateDialog(file)) },   // (#5862)
     { label: 'Remove…', command: 'Remove from Project', action: () => removeFile(file) },   // (after Duplicate, #5897)
-    // (a System of an FPGA project: the project made a System project, it its top, #5402)
+    // (a System of an FPGA project: the project made a multi-device project, it its top, #5402)
     isSystemFile(file) && !systemProject() && systemsOn() ? { label: 'Set as Top Module', action: async () => (await import('./system-top-ui.js')).makeSystemTop(file) } : null,
     /\.(vhdl?|v|sv|c)$/i.test(file) && !designOnly() ? { label: 'Check Syntax', action: () => checkFileSyntax(file) } : null,   // (.c: Silinx HLS, #1524)
     CONSTRAINTS_FILE.test(file) ? { label: 'Check Syntax', action: () => checkUcfFile(file) } : null,
@@ -558,7 +558,7 @@ export function projectContextMenu(e, extra = []) {
     ...extra, ...(extra.length ? ['-'] : []),
     { label: 'Add Source…', action: () => wiz.newSourceWizard() },   // (New Source and Import Source in one, #6417)
     projectEditorItem(),   // (its folder in the user's editor, #4017)
-    // (Check Design: the top's Check Syntax; a System project's Check Bench; under the tree before, #5939)
+    // (Check Design: the top's Check Syntax; a multi-device project's Check Bench; under the tree before, #5939)
     checkItem({ system: systemTop() ? shownSystem()?.file : null }),
     '-',
     // (the project's own properties, its name and mode, #6808: Design Properties are its device's, on the device's row)
@@ -584,7 +584,7 @@ export async function setTop(mod, sim = designState.view === 'sim') {
   const has = () => { const m = moduleInfo(mod); return (!!m && inView(m.role || 'design', sim)) || Object.values(cState.cFailed || {}).some(c => same(c.module)); };
   const refusal = topRefusal(mod, sim, has);
   if (refusal) { uiLog(`ERROR: Set as Top Module: ${refusal}.`, 'err'); return; }
-  // (a module of a System project: the top module of the FPGA node whose folder holds it, the System still the project's
+  // (a module of a multi-device project: the top module of the FPGA node whose folder holds it, the System still the project's
   // top, #5583)
   if (!sim && systemProject()) return (await import('./system-top-ui.js')).makeNodeTop(mod, moduleInfo(mod)?.file ?? Object.entries(cState.cFailed || {}).find(([, c]) => same(c.module))?.[0] ?? null);
   if (sim) S.project.simTop = mod; else S.project.top = mod;

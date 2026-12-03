@@ -79,7 +79,7 @@ test('a bench\'s System: its boards and instruments, its own circuit node, its b
   assert.deepEqual(s.links, [{ id: 'net', kind: 'mqtt', a: 'pico.mqtt', b: 'mb.mqtt' }]);
   // (its cables the bench's, links as the run takes them: one to an interface of no node left out)
   assert.deepEqual(withCableLinks(s, { bench: m }, { isBoard: (t) => isNodePart(partDef(t)) }).links.map((l) => l.id), ['net', 'c1']);
-  // (a Board project's bench: its folder's name its node's id; its SPI clock its node's)
+  // (a single device project's bench: its folder's name its node's id; its SPI clock its node's)
   const shield = benchSystem(circuit([], { spiHz: 1e6 }), { path: 'shield/shield.circ.json', defOf: partDef });
   assert.deepEqual(shield.nodes, [{ id: 'shield', kind: 'circuit', circuit: 'shield/shield.circ.json', spiHz: 1e6, interfaces: [], x: 0, y: 0 }]);
   assert.equal(benchNodeId('x.circ.json'), 'bench');

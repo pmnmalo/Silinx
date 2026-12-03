@@ -62,7 +62,7 @@ test('a BGA: its ball grid from above, a CP132\'s centre empty, an FG320\'s corn
   assert.equal(partInfo('chip:xc3s250e-cp132').about, 'The XILINX XC3S250E in its CP132 package (its ball grid seen from above): a device with no board on its bench; its pins are not simulated yet.');
 });
 
-test('a Board project with a device and no board: its bench its chip, checked with no warning; a board\'s project its board', () => {
+test('a single device project with a device and no board: its bench its chip, checked with no warning; a board\'s project its board', () => {
   const pj = { ...newProjectJson('d', { device: PQ208 }), board: null };
   const b = missingBench(pj, []);
   assert.deepEqual(JSON.parse(b.text).parts, [{ id: 'U1', type: 'chip:xc3s250e-pq208', x: 0, y: 0, label: 'fpga' }]);

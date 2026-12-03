@@ -1,4 +1,4 @@
-// UI (#5214): an I²C link on a System project's bench, in the i2c-avr example's project. The Uno's I²C (its board's Wire:
+// UI (#5214): an I²C link on a multi-device project's bench, in the i2c-avr example's project. The Uno's I²C (its board's Wire:
 // SCL A5, SDA A4) and the FPGA's (its i2c_leds module's scl and sda, its SDA an inout port), in the project's System
 // document of before, moved onto its bench when it opens (#6477); the Circuit editor's Cable tool joins them: saved as the
 // format has it, Check Bench's two 5 V warnings in the console; Simulate Bench runs it: the Uno's counts written, the

@@ -51,7 +51,7 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   (`core/project-migrations.js`: its `kind` as its `profile`) and written in version 2
   on its next save, a version of the project (`before-migrate`) holding it as it was kept first. A newer one is said.
 * `kind` (version 1 only, never written since #5907): `"design"` for a design and simulation project (#3891, #4103),
-  `"system"` for a System project of before #5440; absent, an FPGA project. Read as the profile below.
+  `"system"` for a multi-device project of before #5440; absent, an FPGA project. Read as the profile below.
 * `profile` (#5440, roadmap #5416; written for every project since #5907): what the project is, as its bench's
   plans make it (#6906): `"logic"` (Digital Logic: a design and simulation project, a circuit), `"fpga"` (a single
   device), `"embedded"` (Embedded / SoC) or `"system"` (System: a multi-device project) (`core/project-profile.js`); it
@@ -62,20 +62,20 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   The profile changes only as the bench's plans change it (#6906's phase 4): the MCP's `set_design_properties` takes only
   `logic` (a circuit) or `fpga` (its device back) for a project that is not multi-device, and `new_project`'s `profile`
   is a deprecated name of `start`.
-* `ps` (#4686): a Board project on a Zynq board's (the Zybo Z7, the Arty Z7) processing system's program, a C file of
+* `ps` (#4686): a single device project on a Zynq board's (the Zybo Z7, the Arty Z7) processing system's program, a C file of
   its `ps/` (`ps/main.c`), as a System's FPGA node's `ps` is (`<id>/ps/main.c`, `core/zynq-ps.js`); the PL's build leaves
   `ps/` out, and Silinx HLS does not take its C. New Source's PS Program (Zynq) writes one (its starter), the first
   one the project's `ps`; the Design pane shows it under the PS (Cortex-A9), whose [Import] copies a program's files
   into `ps/` (its `.c`, `.h`, `.s`, `.S`, `.ld`, #6100; the MCP's `import_source` with `ps`), the first `.c` the `ps` when
   there is none. Absent: the PS is not used.
-* `psClocks` (#5896): a Board project on a Zynq board's own PS clocks, `{ cpu, fclk0 }` in Hz (each optional: its
+* `psClocks` (#5896): a single device project on a Zynq board's own PS clocks, `{ cpu, fclk0 }` in Hz (each optional: its
   board's when absent), as a System's FPGA node's `psClocks` (`core/zynq-ps-clocks.js`: the CPU's clock the ARM PLL / 1 to 63,
   at most 667 MHz; FCLK0 the IO PLL / two divisors of 1 to 63; another refused with the nearest ones).
 * The project's **mode** (roadmap #5753, `core/project-mode.js`): Circuit, Board or System, read from its profile (one
   written field, #5907), never written itself: Circuit is the Digital Logic profile, Board the FPGA profile, System the Embedded / SoC and System
-  profiles, except a **processor board's Board project** (#5756, `core/processor-board.js`): a System of its one
+  profiles, except a **processor board's single device project** (#5756, `core/processor-board.js`): a System of its one
   microcontroller node whose silinx.json names that board in `board` (an Arduino, the Explorer 16/32, a Pico, an
-  ESP32: `core/system-doc.js` MCU_BOARDS), which no other System project has (theirs is `null`). Since #6906 its bench
+  ESP32: `core/system-doc.js` MCU_BOARDS), which no other multi-device project has (theirs is `null`). Since #6906 its bench
   changes it, a device placed (`core/bench-shape.js`, by `core/mode-change.js`'s plans): up loses nothing (Board → System moves the project's files
   into its node's folder, its board the System's first), down drops what the lower mode has not (said first), and
   nothing is deleted from the disk.
@@ -86,13 +86,13 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   `new_project_from_example` start circuit: its top module as a chip of its own on a full breadboard, a clock on clk, a
   slower one on a tick or a step, a button on a reset or a command, a switch on each other input bit, a 7447 and a display
   on a 4-bit BCD output, an LED on each other output bit, each labelled with its port, #7044: `core/circuit-module-bench.js`)
-  has the project's modules under it, no Design device; a Board project's on
+  has the project's modules under it, no Design device; a single device project's on
   an FPGA board holds the board's part, the board's device row under it (with a device and no board, its own chip, drawn by
   its package: an XC3S250E PQ208 as its QFP, a CP132 as its ball grid, #6840; an FPGA example made with no board, None
   Specified in New Project, the MCP's `new_project_from_example` board `none`, gets around its chip the parts its top needs,
   a clock, switches, buttons, LEDs, 7-segment displays, each wired to the pin the example's constraints give it when its
   package is the example's, its top's levels active high, #6898: `core/chip-bench.js`);
-  a System project's and a processor board's are theirs (#6477, #6788). It is made with the project (an example's copy
+  a multi-device project's and a processor board's are theirs (#6477, #6788). It is made with the project (an example's copy
   too), written when a project of before opens (its version `before-migrate` kept first; not an imported one, untrusted: its files are its own), and it decides what the
   project is (#6906, `core/bench-shape.js`: a board placed on a circuit's bench makes it a single device, a second
   device a multi-device project, its bench the System's; a device taken off stays in the project, nothing deleted); another board in Design Properties puts the new board's part where the old one was, #6838). It is neither a module nor made into HDL.

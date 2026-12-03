@@ -114,7 +114,7 @@ function selectionProcesses(sel, view) {
     { id: 'ucf-check', label: 'Check Constraints', ico: 'process', run: () => checkUcfFile(sel.file) },
     { id: 'pins', label: 'I/O Pin Planning', ico: 'pins', run: () => openPinPlanner() },
   ];
-  // (a Zynq board's PS program: its PS row, a Board project's ps/ file, #4687)
+  // (a Zynq board's PS program: its PS row, a single device project's ps/ file, #4687)
   const ps = psProcesses(sel);
   if (ps.length) return ps;
   if (sel.type !== 'module') return [{ id: 'none', label: 'No processes for the selected item', ico: 'process', disabled: true }];
@@ -196,7 +196,7 @@ function drawProcesses() {
   $('proc-caption').textContent = `Processes: ${sel.module || (sel.file ? sel.file.split('/').pop() : '')}`;
   // Implement with no top module: no processes, not even the Design Summary (#1287); why the list is empty, and a button to
   // set one (#1224)
-  // (a System project's: its System's and its nodes' tree, #5581's part 4: web/js/system-implement-tree.js)
+  // (a multi-device project's: its System's and its nodes' tree, #5581's part 4: web/js/system-implement-tree.js)
   const implSys = implTop() && systemTop() ? systemImplementProcesses() : null;
   const noTop = !implSys && implTop() && S.project && !S.project.top;
   // (the Tasks interface's Implement: under the project, its device and its top module, #5789)
@@ -206,10 +206,10 @@ function drawProcesses() {
   // (Build All and Program All, the System's, #5581's part 4: its row's menu, a bar above the tree before #5939)
   // (Emulate's list in the Tasks interface: the states and the selection the same, #1204)
   // (with no top module, why the list is empty and Set Top Module…, as Implement's, #1422)
-  // (a System project's: its System's and its nodes' tree, #5581: web/js/system-emulate-ui.js)
+  // (a multi-device project's: its System's and its nodes' tree, #5581: web/js/system-emulate-ui.js)
   const sys = systemTop() ? systemEmulateProcesses() : null;
   for (const el of document.querySelectorAll('.task-emu-tree')) { renderProcessTree(el, sys || emulateProcesses()); if (!sys && S.project && !S.project.top) el.append(noTopNote()); }
-  // (Simulate's, a System project's, #5581: web/js/system-simulate-ui.js)
+  // (Simulate's, a multi-device project's, #5581: web/js/system-simulate-ui.js)
   const simSys = systemTop() ? systemSimulateProcesses() : null;
   for (const el of document.querySelectorAll('.task-sim-system')) { if (simSys) renderProcessTree(el, simSys); else el.replaceChildren(); }
   // (Emulate Bench: its row's menu; I/O Pin Planning a node's, in its row of the tree, #5581's part 2, #5642; a bar above

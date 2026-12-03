@@ -1,6 +1,6 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The MCP's new_project for a processor board (#5756, roadmap #5753: core/processor-board.js), as New Project's Board card
-// with one: a Board project of that board alone, kept as a System of its one microcontroller node (its System document and
+// with one: a single device project of that board alone, kept as a System of its one microcontroller node (its System document and
 // its starter firmware written), its firmware built, emulated (simulate) and programmed as a System's node is. Systems'
 // machinery: off in a release (#5202).
 import fs from 'node:fs';
@@ -14,7 +14,7 @@ import { systemFileOf, readSystem } from '../core/system-doc.js';
 import { firstDocument, opensText } from '../core/first-document.js';
 import { systemsOn, SYSTEMS_OFF } from '../core/build-channel.js';
 
-/** A new Board project `name` for the processor board `board` (`runtime`: a Pico's Python firmware): its result. */
+/** A new single device project `name` for the processor board `board` (`runtime`: a Pico's Python firmware): its result. */
 export async function newProcessorProject(name, board, { runtime, variant, language } = {}) {
   if (!systemsOn()) throw toolError(SYSTEMS_OFF);
   const extra = [['variant', variant], ['language', language]].filter(([, v]) => v !== undefined).map(([k]) => k);
@@ -30,7 +30,7 @@ export async function newProcessorProject(name, board, { runtime, variant, langu
 }
 
 /** run_process add_bench (#6590; edit_system's before, #5898, #6322, #6466: `action` the name said), as the
- *  board's row's Add Bench: the bench of the Board project `name` written (its circuit, its System `file`); its lines. */
+ *  board's row's Add Bench: the bench of the single device project `name` written (its circuit, its System `file`); its lines. */
 export async function addShieldTo(name, file, action = 'add_bench') {
   const pj = await readProject(name);
   const r = addShield(pj, { path: file, text: await P.readFile(name, file) });
@@ -39,7 +39,7 @@ export async function addShieldTo(name, file, action = 'add_bench') {
   return shieldText(name, processorBoardOf(pj), r.circuit);
 }
 
-/** A new Board project `name` from the processor board's example `example` (#5874: core/examples.js PROCESSOR_EXAMPLES),
+/** A new single device project `name` from the processor board's example `example` (#5874: core/examples.js PROCESSOR_EXAMPLES),
  *  as New Project's Start from with that board's type, on `board` (one of its type's; default the example's): its
  *  result. */
 export async function newProcessorExampleProject(name, example, { board, variant } = {}) {

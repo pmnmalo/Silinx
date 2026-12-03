@@ -1,7 +1,7 @@
 // The menu of a device's row (#5878, #5939): the same in the Design pane and in the Tasks interface's Implement, Emulate
 // and Simulate trees, each action where it applies: New Source… and Import Source… for the device (core/source-types.js,
 // a System node's in its folder, #5873), its I/O Pin Planning (an FPGA's: the project's top on its board, a System's FPGA
-// node's), Check Design (the top module's Check Syntax, its whole hierarchy; a System project's row: Check Bench),
+// node's), Check Design (the top module's Check Syntax, its whole hierarchy; a multi-device project's row: Check Bench),
 // Design Properties…; and its [I/O Pins] tag (Emulate's: the same I/O Pin Planning, beside the top's row's process).
 import { popupMenu } from './ui.js';
 import { S, app, findDoc } from './app.js';
@@ -15,7 +15,7 @@ import { filesState } from './state-files.js';
 const implicitNode = () => projectNodes(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} }).nodes.find(n => n.implicit) ?? null;
 const wizard = (f, o) => () => import('./wizards.js').then(w => w[f](o));
 
-/** Check Design: the top module's Check Syntax (disabled with no top); `system` a System project's: Check Bench. */
+/** Check Design: the top module's Check Syntax (disabled with no top); `system` a multi-device project's: Check Bench. */
 export function checkItem({ system = null } = {}) {
   if (system) return { label: 'Check Bench', action: async () => (await import('./system-open.js')).checkBench(system) };
   return { label: 'Check Design', disabled: !S.project?.top, action: () => S.project?.top && import('./processes.js').then(p => p.checkSyntax(S.project.top)) };

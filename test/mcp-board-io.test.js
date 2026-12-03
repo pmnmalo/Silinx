@@ -1,4 +1,4 @@
-// The MCP's simulate of a processor board alone in its Board project (#5885): its USB serial port a terminal, `<id>.usb`
+// The MCP's simulate of a processor board alone in its single device project (#5885): its USB serial port a terminal, `<id>.usb`
 // (an Arduino's Serial, the Explorer 16/32's USB-UART), typed into by `type` and said in `terminals`; its header pins as
 // `controls` ({ node, control: 'D2', value: 0 | 1 | 'z', at_ns }), the board's line saying them held; the refusals said.
 // An Arduino with its shield (#6172) keeps its terminal.
@@ -21,7 +21,7 @@ async function call(name, args = {}) {
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 const fails = async (name, args, message) => { const r = await call(name, args); assert.equal(r.isError, true, r.text); assert.equal(r.text, `${name}: ${message}`); };
-// the Explorer's Board project's System, its firmware `fw`
+// the Explorer's single device project's System, its firmware `fw`
 const sysOf = fw => JSON.stringify({ format: 'silinx-system', version: 2, name: 'pio', nodes: [{ id: 'pic', kind: 'mcu', board: 'explorer-1632', firmware: fw, interfaces: [], x: 0, y: 0 }], links: [] }, null, 2);
 const lines = t => t.split('\n').filter(l => !/^\[End of untrusted/.test(l) && l);
 

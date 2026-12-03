@@ -1,7 +1,7 @@
 // Try it an assembly routine (#6577, #6541's phase 3a: core/try-routine.js): an AVR's and a PIC24's routine called with
 // its input registers until it returns, what it did exactly (its cycles counted by hand, its registers, flags, memory by
 // its label, the pins); one that does not return, stopped at its limit; the program's routines (its code labels, not its
-// data's); the registers typed; the refusals. The MCP's try_routine on a Board project's program.
+// data's); the registers typed; the refusals. The MCP's try_routine on a single device project's program.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -69,7 +69,7 @@ let tmp;
 before(async () => { tmp = await scratchEnv('silinx-try-routine-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-test('#6577 the MCP\'s try_routine: a Board project\'s program, its routine, its lines', async () => {
+test('#6577 the MCP\'s try_routine: a single device project\'s program, its routine, its lines', async () => {
   const { handle } = await import('../server/mcp.js');
   const P = await import('../server/projects.js');
   let id = 0;

@@ -56,7 +56,7 @@ for (const lang of ['en', 'pt']) {
   });
 }
 
-uiTest('#6809 the bench still offers them: a System\'s its boards, shields and instruments; an Arduino\'s Board project its shields (its one board placed)', E, async (page) => {
+uiTest('#6809 the bench still offers them: a System\'s its boards, shields and instruments; an Arduino\'s single device project its shields (its one board placed)', E, async (page) => {
   await makeProject(env, { name: 'BenchSys', template: 'adc-pmod' });
   await page.openProject('BenchSys');
   await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));

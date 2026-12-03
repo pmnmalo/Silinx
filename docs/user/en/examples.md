@@ -44,7 +44,7 @@ gates-fpga and breadboard-fpga are the same designs on an FPGA board.
 
 ## The FPGA examples
 
-Board projects for an FPGA board, each with its constraints (the board's pins), its test bench and its bitstream
+Single device projects for an FPGA board, each with its constraints (the board's pins), its test bench and its bitstream
 built by the Silinx toolchain. On the board, or on the [Board Emulator](emulator.md), the buttons, the switches, the
 LEDs and the 4-digit display are the design's.
 

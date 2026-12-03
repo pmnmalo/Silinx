@@ -32,7 +32,7 @@ uiTest('#5216 the uart-avr\'s serial cable: a link of the components, its Proper
   await page.setViewport(1440, 900);
   await page.openProject('CoWire');
   await page.eval((f) => window.SilinxApp.openFile(f), BENCH);
-  // the component view (a System project's bench's first): the serial cable a link, selected, its Properties
+  // the component view (a multi-device project's bench's first): the serial cable a link, selected, its Properties
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-comp-link[data-id=serial]`), [ED], { what: 'the components' });
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-comp-link[data-id=serial] .circ-cable-label`).textContent, ED), 'serial · UART · 9600 8N1');
   await press(page, '.circ-comp-link[data-id=serial] .circ-cable-label');

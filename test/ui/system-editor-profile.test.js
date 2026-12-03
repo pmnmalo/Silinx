@@ -1,5 +1,5 @@
 // UI (#5910, #6477; #6906's phase 4: no profile limits a bench): a multi-device project's bench offers every instrument,
-// an Embedded / SoC project's the Terminal and the MQTT broker as a System project's; the boards in either. No warnings.
+// an Embedded / SoC project's the Terminal and the MQTT broker as a multi-device project's; the boards in either. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -9,7 +9,7 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const ED = '.doc:not([hidden]) .circuit-editor';
 
-// a new System project of the profile `profile`, its bench open: its Parts panel's Boards and Instruments
+// a new multi-device project of the profile `profile`, its bench open: its Parts panel's Boards and Instruments
 async function groups(page, name, profile) {
   await makeProject(env, { name, kind: profile });
   await page.openProject(name);
@@ -18,7 +18,7 @@ async function groups(page, name, profile) {
   return page.eval((ed) => ['Boards', 'Instruments'].map((g) => document.querySelectorAll(`${ed} .circ-lib-part[data-group="${g}"]`).length), ED);
 }
 
-uiTest('#5910 #6906 a bench: an Embedded / SoC project\'s offers the Terminal and the MQTT broker, as a System project\'s', E, async (page) => {
+uiTest('#5910 #6906 a bench: an Embedded / SoC project\'s offers the Terminal and the MQTT broker, as a multi-device project\'s', E, async (page) => {
   const [boards, both] = await groups(page, 'Emb', 'embedded');
   assert.ok(boards > 0);
   assert.equal(both, 2);

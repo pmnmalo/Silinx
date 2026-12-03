@@ -1,4 +1,4 @@
-// A Board project's bench of before, shield/shield.circ.json, renamed bench/bench.circ.json as a System project's (#6788,
+// A single device project's bench of before, shield/shield.circ.json, renamed bench/bench.circ.json as a multi-device project's (#6788,
 // core/bench-migrate.js renameOldBench): its circuit named bench, its stimuli on the node bench; when it opens on the local
 // server (its version kept first) and in the browser edition's stores.
 import { test, before, after } from 'node:test';
@@ -26,7 +26,7 @@ const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', i
 const OLD = `${JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'shield', parts: [], wires: [] }, null, 2)}\n`;
 const STIM = '{\n  "controls": [\n    { "node": "shield", "control": "BTN0" },\n    { "node": "uno", "control": "D2" }\n  ]\n}\n';
 
-test('the bench\'s path and node a System project\'s; an old one renamed, its name and its stimuli\'s node; kept when a bench is there', () => {
+test('the bench\'s path and node a multi-device project\'s; an old one renamed, its name and its stimuli\'s node; kept when a bench is there', () => {
   assert.deepEqual([SHIELD_PATH, SHIELD_ID, OLD_BENCH_PATH], [BENCH_PATH, 'bench', 'shield/shield.circ.json']);
   const r = renameOldBench([OLD_BENCH_PATH, 'uart.stim.json', 'other.stim.json', 'uno/a.ino'], { [OLD_BENCH_PATH]: OLD, 'uart.stim.json': STIM, 'other.stim.json': '{}' });
   assert.deepEqual(r.removes, [OLD_BENCH_PATH]);
@@ -41,7 +41,7 @@ test('the bench\'s path and node a System project\'s; an old one renamed, its na
   assert.equal(systemFileOf([OLD_BENCH_PATH, 'uno/a.ino']), OLD_BENCH_PATH);
 });
 
-test('the local server: an old Board project\'s bench renamed when it opens, its version kept first; the MCP reading it, its old path too', async () => {
+test('the local server: an old single device project\'s bench renamed when it opens, its version kept first; the MCP reading it, its old path too', async () => {
   await P.createProject({ name: 'OldUno', template: 'uart-arduino' });
   const dir = P.projectDir('OldUno'), stim = (await fs.readdir(dir)).find((f) => f.endsWith('.stim.json'));
   // (as it was before #6788)
@@ -65,7 +65,7 @@ test('the local server: an old Board project\'s bench renamed when it opens, its
   assert.equal((await V.serverVersions(P).list('OldUno')).length, 1);
 });
 
-test('the browser edition: an old Board project\'s bench renamed when it opens, beforeMigrate first', async () => {
+test('the browser edition: an old single device project\'s bench renamed when it opens, beforeMigrate first', async () => {
   const store = browserStore(memStorage()), calls = [];
   const ops = projectOps(() => store, {}, { beforeMigrate: async (name) => { calls.push([name, Object.keys((await store.load(name)).files).includes(OLD_BENCH_PATH)]); } });
   await ops.create({ name: 'OldPico', template: 'empty', kind: 'embedded' });

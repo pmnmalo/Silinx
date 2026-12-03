@@ -44,7 +44,7 @@ test('#5755 set_design_properties mode: Circuit → Board with a board, its cons
   assert.ok(there('c1', 'constraints/top.ucf'), 'its constraints written');
   assert.deepEqual([r.data.lost, r.data.moved, r.data.system], [[], [], null]);
   // (the same mode again; a board going elsewhere; an unknown mode)
-  await fails('set_design_properties', { project: 'c1', mode: 'board' }, 'the project \'c1\' is a Board project already');
+  await fails('set_design_properties', { project: 'c1', mode: 'board' }, 'the project \'c1\' is a single device project already');
   await fails('set_design_properties', { project: 'c1', mode: 'system', board: 'basys2' }, 'board, variant: given going up from Circuit only (to Board, or to System, #6730)');
   await fails('set_design_properties', { project: 'c1', mode: 'fpga' }, "no mode 'fpga' (the modes: circuit, board, system)");
 });
@@ -94,7 +94,7 @@ test('#5755 set_design_properties mode: blinky Board → System → Board, its b
 
 test('#5755 #6590 set_design_properties mode: the uart-avr System down to Board refused while its bench holds the Uno and the cable; then its FPGA kept; to Circuit, its own HDL too', async () => {
   await ok('new_project_from_example', { name: 's1', example: 'uart-avr' });
-  await fails('set_design_properties', { project: 's1', mode: 'board', confirm: true }, "the project 's1' cannot go down to Board: it holds 2 boards (uno, fpga): a Board project holds one, 1 link (serial), which a Board project has not; take them off its bench first (nothing is changed)");
+  await fails('set_design_properties', { project: 's1', mode: 'board', confirm: true }, "the project 's1' cannot go down to Board: it holds 2 boards (uno, fpga): a single device project holds one, 1 link (serial), which a single device project has not; take them off its bench first (nothing is changed)");
   // (the Uno and the cable off its bench: its FPGA alone, down to Board)
   await ok('edit_circuit', { project: 's1', path: 'bench/bench.circ.json', operations: [{ op: 'delete', id: 'serial' }, { op: 'delete', id: 'M1' }] });
   await fails('set_design_properties', { project: 's1', mode: 'board', keep: 'nope', confirm: true }, 'the System has no node \'nope\' (its nodes: fpga, bench)');
@@ -109,7 +109,7 @@ test('#5755 #6590 set_design_properties mode: the uart-avr System down to Board 
   assert.deepEqual([pj.profile, pj.board, pj.constraints, pj.files.length, there('s1', 'fpga/uart.vhd'), there('s1', 'fpga/uart.ucf')], ['logic', null, null, 0, true, true]);
 });
 
-test('#6265 regression: a Zybo Z7 Board project\'s PS program follows set_design_properties mode: into the node\'s folder going to System (check_system finds it), back to ps/ going to Board', async () => {
+test('#6265 regression: a Zybo Z7 single device project\'s PS program follows set_design_properties mode: into the node\'s folder going to System (check_system finds it), back to ps/ going to Board', async () => {
   await ok('new_project', { name: 'zps', board: 'zybo-z7' });
   await ok('new_source', { project: 'zps', type: 'module', name: 'top', ports: [{ name: 'a' }, { name: 'y', dir: 'out' }] });
   await ok('set_top', { project: 'zps', top: 'top' });

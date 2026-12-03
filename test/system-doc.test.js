@@ -1,4 +1,4 @@
-// A System project's System document (core/system-doc.js, #4697): its format read and written back, normalized; the
+// A multi-device project's System document (core/system-doc.js, #4697): its format read and written back, normalized; the
 // documents that are not a System; the microcontrollers' boards; a link's ends.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -66,7 +66,7 @@ test('not a System: not JSON, another format, no version, a newer version, an ol
   assert.deepEqual(readSystem('{"format":"silinx-system","version":3}'), { error: 'a System document of version 3: this Silinx reads version 2' });
   assert.deepEqual(readSystem('{"format":"silinx-system","version":2}').system, { format: SYSTEM_FORMAT, version: 2, name: 'system', nodes: [], links: [] });
   // (version 1's, before a node was a folder, #5488: not read, no backward compatibility, its message)
-  assert.equal(OLD_SYSTEM, 'a System document of version 1, made before each node was a folder of its project (#5488): this Silinx does not read it; make the System again in a new System project, each node\'s files in its folder');
+  assert.equal(OLD_SYSTEM, 'a System document of version 1, made before each node was a folder of its project (#5488): this Silinx does not read it; make the System again in a new multi-device project, each node\'s files in its folder');
   assert.deepEqual(readSystem('{"format":"silinx-system","version":1,"nodes":[{"id":"uno","kind":"mcu","firmware":"firmware/a.hex"}]}'), { error: OLD_SYSTEM });
 });
 

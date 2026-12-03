@@ -1,5 +1,5 @@
 // A project's nodes (#5414, #5416's phase 2, core/project-nodes.js): one implicit node for an FPGA project and for a
-// design and simulation project (nothing written), a System project's nodes from its System document, each with its files.
+// design and simulation project (nothing written), a multi-device project's nodes from its System document, each with its files.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -34,7 +34,7 @@ test('#5414 a design and simulation project: one implicit node, no board', () =>
   assert.equal(projectNodes({ name: 'f', preferredLanguage: 'verilog' }).nodes[0].lang, 'verilog');
 });
 
-test('#5414 a System project: its System document\'s nodes, each with its files; a shared file owned once', () => {
+test('#5414 a multi-device project: its System document\'s nodes, each with its files; a shared file owned once', () => {
   const sys = { ...newSystem('lab'), nodes: [
     { id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'fw/a.hex' },
     { id: 'nano', kind: 'mcu', board: 'arduino-nano', firmware: 'fw/a.hex' },
@@ -48,11 +48,11 @@ test('#5414 a System project: its System document\'s nodes, each with its files;
     ['f1', 'fpga', 'basys2', 'top', []], ['bb', 'circuit', null, null, ['src/bb.circ.json']], ['term', 'terminal', null, null, []], ['none', 'mcu', 'arduino-uno', null, []]]);
   assert.equal(r.nodes[2].variant, '250');
   assert.deepEqual(r.owned, ['fw/a.hex', 'src/bb.circ.json']);
-  // (the old kind id of #5411 no System project's since #5440: an FPGA project's one node)
+  // (the old kind id of #5411 no multi-device project's since #5440: an FPGA project's one node)
   assert.deepEqual(short(projectNodes({ name: 'lab', kind: 'codesign' }, { files: ['lab.sys.json'], texts: { 'lab.sys.json': writeSystem(sys) } })), [['fpga', 'fpga', null, null, []]]);
 });
 
-test('#5414 a System project with no System document, or one that cannot be read: no node, its error', () => {
+test('#5414 a multi-device project with no System document, or one that cannot be read: no node, its error', () => {
   assert.deepEqual(projectNodes({ name: 's', kind: 'system' }, { files: ['src/a.vhd'] }), { system: null, nodes: [], owned: [], error: null });
   assert.deepEqual(projectNodes({ name: 's', kind: 'system' }, { files: ['s.sys.json'], texts: { 's.sys.json': '{' } }).nodes, []);
   assert.match(projectNodes({ name: 's', kind: 'system' }, { files: ['s.sys.json'], texts: { 's.sys.json': '{"format":"x"}' } }).error, /^not a System document/);

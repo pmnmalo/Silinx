@@ -22,12 +22,12 @@ const SIM_MODELS = { postsynth: 'Post-Synthesis', posttrans: 'Post-Translate', p
 async function systemOf(name, top) {
   const { isSystemFile, isSystemSource, systemFileOf } = await import('../core/system-doc.js');
   const pj = await P.readProject(name).catch(() => null);
-  // (#a,b: its nodes a and b alone, #5581; the project's System's when no file is named; a System project's bench, its
+  // (#a,b: its nodes a and b alone, #5581; the project's System's when no file is named; a multi-device project's bench, its
   // System when it has no System document, #6433)
   if (top && !top.startsWith('#')) { const f = top.replace(/#.*$/, ''); return isSystemFile(f) || (isSystemSource(f) && isSystemProject(pj)) ? top : null; }
-  if (!isSystemProject(pj)) { if (top) throw toolError(`top: ${top}: the project '${name}' is not a System project`); return null; }
+  if (!isSystemProject(pj)) { if (top) throw toolError(`top: ${top}: the project '${name}' is not a multi-device project`); return null; }
   const f = systemFileOf(await P.fileTree(name));
-  if (!f) throw toolError(`the System project '${name}' has no bench (bench/bench.circ.json)`);
+  if (!f) throw toolError(`the multi-device project '${name}' has no bench (bench/bench.circ.json)`);
   return f + (top || '');
 }
 
@@ -205,7 +205,7 @@ export const HDL_TOOLS = [
     name: 'simulate', title: 'Simulate Behavioral Model',
     description: 'Run the simulation of the project\'s test bench (or another top) for a time, behavioural or against a model of the flow (post-synthesis, -translate, -map, -place & route with its timing): its messages (report / $display, assertions), where it stopped, and the signals\' values (the bench\'s by default; paths as tb/uut/count) with their changes.',
     inputSchema: { type: 'object', properties: {
-      project: PROJECT, top: STR('The simulation top (default: the project\'s test bench); a System (its bench, bench/bench.circ.json, a System project\'s default; #a,b: nodes a, b alone): its links\' bytes, build/<name>.vcd.'),
+      project: PROJECT, top: STR('The simulation top (default: the project\'s test bench); a System (its bench, bench/bench.circ.json, a multi-device project\'s default; #a,b: nodes a, b alone): its links\' bytes, build/<name>.vcd.'),
       type: { type: 'object', description: 'A System\'s terminals: { terminal: text }.' },
       pause: { type: 'boolean', description: 'Pause at the run\'s end: a System\'s processor where it runs (its call stack, memory); a test bench at its next statement (its variables, calls). A test bench stops at its project\'s breakpoints too (set_process_properties simulation).' },
       debug: { type: 'array', items: { type: 'string' }, description: 'The steps after each stop, in order: into, over, out, continue, cursor:N, N a line (Step Into, Step Over, Step Out, Continue, Run to Cursor); a test bench\'s cursor:FILE:N too.' },
@@ -227,7 +227,7 @@ export const HDL_TOOLS = [
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: true },
     async run({ project: name, top, time_ns: timeGiven, type, controls, pause, debug, signals, max_changes: maxChanges = 20, timeout_s: timeoutS = SIM_LIMITS.timeoutS, model = 'behavioral', generate = false, vcd, forces }, { signal } = {}) {
-      // (a System project's System, #4701: Simulate Bench, 100 ms by default)
+      // (a multi-device project's System, #4701: Simulate Bench, 100 ms by default)
       const sysFile = await systemOf(name, top);
       if (sysFile) return (await import('./mcp-system-sim.js')).simulateSystem(name, sysFile, { ms: timeGiven != null ? timeGiven / 1e6 : undefined, type, controls, pause, debug });
       const timeNs = timeGiven ?? 1000;

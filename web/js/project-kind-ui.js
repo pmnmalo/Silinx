@@ -22,11 +22,11 @@ export function kindFields(isDesign, fpga, isSystem = () => false) {
   return apply;
 }
 
-/** New Project's settings page of a System project (#4702): what stands for the device and the flow. */
-export const SYSTEM_NOTE = 'A System project has no board of its own: its boards are on its bench, each FPGA with its pins, each microcontroller with its firmware.';
+/** New Project's settings page of a multi-device project (#4702): what stands for the device and the flow. */
+export const SYSTEM_NOTE = 'A multi-device project has no board of its own: its boards are on its bench, each FPGA with its pins, each microcontroller with its firmware.';
 
-/** New Project's Start from for the mode chosen (#4702, #5757: core/examples.js exampleModes): a System project's the
- *  System examples, a Circuit project's the Circuit examples, a Board project's the others (the test designs: a Board
+/** New Project's Start from for the mode chosen (#4702, #5757: core/examples.js exampleModes): a multi-device project's the
+ *  System examples, a Circuit project's the Circuit examples, a single device project's the others (the test designs: a Board
  *  project's), those of its Board Type `type` (#5874: an FPGA's, an Arduino's…); an option hidden and disabled, the one
  *  chosen, hidden, back to Empty; a processor's on the board `board` only where they fit it (#6645: each ESP32 board its
  *  own, the C3's and the S3's DevKit's and the DevKitC's; an example's board its suffix's, else its type's first). */
@@ -36,7 +36,7 @@ export function syncTemplates(tplSel, mode, type = 'fpga', board = null) {
   if (tplSel.selectedOptions[0]?.disabled) tplSel.value = 'empty';
 }
 
-/** A new System project's System opened in its editor (#4702): its top. */
+/** A new multi-device project's System opened in its editor (#4702): its top. */
 export async function openNewSystem(name) {
   const f = systemFileOf((await api.project(name)).fileTree || []);
   if (f) await app.openFile(f);

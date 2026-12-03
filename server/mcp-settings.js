@@ -48,13 +48,13 @@ async function setProgrammer(name, pj, { tool, cable }) {
 
 
 // the device database (server/devices.js) and the toolchain package's checks, loaded on first use
-// a System project's Emulation and Simulation Properties (#5581, core/system-alone.js): the nodes Emulate Bench runs (none:
+// a multi-device project's Emulation and Simulation Properties (#5581, core/system-alone.js): the nodes Emulate Bench runs (none:
 // every node); Simulate Bench's nodes, run time and stimulus file; in its silinx.json, as their dialogs write them
 async function systemProperties(name, pj, { nodes, simulation }, others) {
   const what = nodes !== undefined ? 'emulate_nodes' : 'simulation';
   // (another project's Simulate: its breakpoints alone, on its VHDL and Verilog lines, #6650)
   if (!isSystemProject(pj) && nodes === undefined && simulation && typeof simulation === 'object' && Object.keys(simulation).length && Object.keys(simulation).every(k => k === 'breakpoints')) return hdlBreakpoints(name, pj, simulation.breakpoints, others);
-  if (!isSystemProject(pj)) throw toolError(`${what}: the project '${name}' is not a System project${what === 'simulation' ? ' (another project\'s: { breakpoints } alone)' : ''}`);
+  if (!isSystemProject(pj)) throw toolError(`${what}: the project '${name}' is not a multi-device project${what === 'simulation' ? ' (another project\'s: { breakpoints } alone)' : ''}`);
   if (Object.values(others).some(v => v !== undefined)) throw toolError(`${what}: a System's, given alone (its FPGA nodes' properties are not the project's)`);
   const files = await P.fileTree(name), f = systemFileOf(files);
   const r = f ? readSystem(await P.readFile(name, f), { path: f, project: name }) : { error: 'no System document (.sys.json)' };
@@ -151,10 +151,10 @@ export const SETTINGS_TOOLS = [
         parts: D.partsOfFamily(f.id).map(p => ({ part: p.part, packages: Object.fromEntries(Object.entries(p.packages).map(([k, v]) => [k, v.speeds || p.speeds])) })) }));
       const text = [...(family ? [] : ['Boards:', ...boards.map(b => `  ${b.id}: ${b.name} (${b.variants.length ? b.variants.map(v => `${v.id} ${v.device}${v.default ? ', the default' : ''}`).join('; ') : b.device})${mark(b, D.resolveBoard(b.id).device)}`), '']),
         'Devices:', ...families.flatMap(f => [`  ${f.name} (${f.id})${mark(f, { family: f.id })}:`, ...f.parts.map(p => `    ${p.part}: ${Object.entries(p.packages).map(([k, s]) => `${k}${s.length ? ` ${s.join(' ')}` : ''}`).join(', ')}`)])];
-      // (the processor boards, #5756: a Board project's alone, new_project's board; listed last, no family)
+      // (the processor boards, #5756: a single device project's alone, new_project's board; listed last, no family)
       const { PROCESSOR_BOARDS } = await import('../core/processor-board.js');
       const processorBoards = family ? [] : PROCESSOR_BOARDS.map(b => ({ id: b.id, name: b.name, mcu: b.mcu, type: mcuType(b) }));   // (its Board Type, New Project's)
-      if (processorBoards.length) text.push('Processor boards (a Board project of one: new_project board):', ...processorBoards.map(b => `  ${b.id}: ${b.name} (${b.mcu})`));
+      if (processorBoards.length) text.push('Processor boards (a single device project of one: new_project board):', ...processorBoards.map(b => `  ${b.id}: ${b.name} (${b.mcu})`));
       return { text: text.join('\n'), data: { ...(family ? {} : { boards, processorBoards }), families } };
     },
   },
@@ -193,14 +193,14 @@ export const SETTINGS_TOOLS = [
       if (device && isSystemProject(pj)) {
         const mcu = processorBoardOf(pj);
         throw toolError(mcu ? `the project '${name}' is a processor board's (${mcuBoard(mcu).name}): its board and language are its node's, its part's on its bench (edit_circuit)`
-          : `the project '${name}' is a System project: its nodes name their boards and languages, their parts on its bench (edit_circuit)`);
+          : `the project '${name}' is a multi-device project: its nodes name their boards and languages, their parts on its bench (edit_circuit)`);
       }
       if (kind === DESIGN_KIND) return makeDesignProject(name, pj, args);
       const fromDesign = isDesignOnly(pj);
       if (kind === 'fpga' && !fromDesign && !device) throw toolError(`the project '${name}' is an FPGA project already`);
       // (a Circuit project given a board, or made an FPGA project: Change Mode's plan, the interface's one way, #6268: its
       // constraints written from the board's pins, the same result as mode board; its device, synthesis tool and
-      // language then given as a Board project's)
+      // language then given as a single device project's)
       if (fromDesign) {
         const later = ['part', 'package', 'speed', 'synth_tool', 'toolchain', 'preferred_language'].filter(k => args[k] !== undefined);
         if (kind !== 'fpga' && !(board && board !== 'none') && !part) throw toolError(DESIGN_ONLY_MESSAGES.flow(name));
@@ -349,7 +349,7 @@ export const SETTINGS_TOOLS = [
       const pj = await readProject(name);
       // (the Board Emulator's Watch and oscilloscope, #6812)
       if (emulator !== undefined) return emulatorProperties(name, pj, emulator, { optimization, clock, map, seeds, tool, cable, nodes, simulation });
-      // (a System project's Emulation and Simulation Properties, #5581: the nodes Emulate Bench runs; Simulate Bench's
+      // (a multi-device project's Emulation and Simulation Properties, #5581: the nodes Emulate Bench runs; Simulate Bench's
       // nodes, time and stimulus file)
       if (nodes !== undefined || simulation !== undefined) return systemProperties(name, pj, { nodes, simulation }, { optimization, clock, map, seeds });
       if (tool !== undefined || cable !== undefined) {

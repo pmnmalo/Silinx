@@ -28,7 +28,7 @@ test('version 1 → 2: each shape of before its profile, no kind, its files a li
     [{ version: 1, name: 'd', kind: 'design', board: null }, 'logic'],
     [{ version: 1, name: 's', kind: 'system', board: null }, 'system'],
     [{ version: 1, name: 'e', profile: 'embedded' }, 'embedded'],
-    [{ version: 1, name: 'p', profile: 'system', board: 'arduino-uno' }, 'system'],   // (a processor board's Board project, #5756)
+    [{ version: 1, name: 'p', profile: 'system', board: 'arduino-uno' }, 'system'],   // (a processor board's single device project, #5756)
     [{ version: 1, name: 'c', profile: 'codesign', kind: 'design' }, 'logic'],   // (an id of before #5440: not read)
     [{ version: 1, name: 'k', profile: 'fpga', kind: 'design' }, 'fpga'],   // (its profile first, as profileOf reads it)
   ];

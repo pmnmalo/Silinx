@@ -1,7 +1,7 @@
 // The MCP server's project_info gives a project's nodes (#5414, #5416's phase 2), as the Design pane shows them, from
 // core/project-nodes.js: one implicit node for an FPGA project and for a design and simulation project, its text as before;
-// a System project's nodes from its System document, each with its board, module and files, said in a line of its own.
-// And its System (#5416's phase 3, core/project-system.js): a System project's document's model, an FPGA or a design
+// a multi-device project's nodes from its System document, each with its board, module and files, said in a line of its own.
+// And its System (#5416's phase 3, core/project-system.js): a multi-device project's document's model, an FPGA or a design
 // project's implicit one (one node as silinx.json says, no link), nothing written. And its tree (#6537): the rows every view
 // of the interface draws.
 import { test, before, after } from 'node:test';
@@ -27,7 +27,7 @@ async function call(name, args = {}) {
   return { text: r.content[0].text, data: r.structuredContent };
 }
 
-test('#5414 project_info of a System project: its nodes, each with its board, module and files, its folder\'s (#5488); a line of them', async () => {
+test('#5414 project_info of a multi-device project: its nodes, each with its board, module and files, its folder\'s (#5488); a line of them', async () => {
   await P.createProject({ name: 'ua', template: 'uart-avr' });
   const r = await call('project_info', { project: 'ua' });
   assert.deepEqual(r.data.nodes, [{ id: 'uno', kind: 'mcu', board: 'arduino-uno', module: null, lang: 'c', files: ['uno/hello.hex'], folder: 'uno', inFolder: ['uno/hello.asm', 'uno/hello.hex'] },
@@ -48,7 +48,7 @@ test('#5414 project_info of an FPGA project and of a design project: its one imp
   assert.doesNotMatch(d.text, /nodes:/);
 });
 
-test('#5414 project_info of a System project with no System document nor bench: no node, said', async () => {
+test('#5414 project_info of a multi-device project with no System document nor bench: no node, said', async () => {
   await P.createProject({ name: 'sx', kind: 'system' });
   // (a new one's its bench alone, #6477: removed, none)
   fs.rmSync(path.join(P.projectDir('sx'), 'bench'), { recursive: true });
@@ -57,7 +57,7 @@ test('#5414 project_info of a System project with no System document nor bench: 
   assert.ok(r.text.split('\n').includes('  nodes: (none)'), r.text);
 });
 
-test('#5416 project_info\'s system: a System project\'s document, an FPGA project\'s and a design project\'s implicit; nothing written', async () => {
+test('#5416 project_info\'s system: a multi-device project\'s document, an FPGA project\'s and a design project\'s implicit; nothing written', async () => {
   const ua = await call('project_info', { project: 'ua' });
   // (its System document migrated onto its bench when the MCP opened it, #6477: its System its bench's, its name its document's kept)
   assert.deepEqual([ua.data.system.name, ua.data.system.nodes.map((n) => n.id)], ['uart_avr', ['uno', 'fpga', 'bench']]);
@@ -94,7 +94,7 @@ test('#6314 project_info\'s benches (#6466): a circuit holding boards, the devic
   }
 });
 
-test('#6537 project_info: a System\'s and a Board project\'s tree, the rows every view of the interface draws; an FPGA project\'s its bench (#6834)', async () => {
+test('#6537 project_info: a System\'s and a single device project\'s tree, the rows every view of the interface draws; an FPGA project\'s its bench (#6834)', async () => {
   const ua = await call('project_info', { project: 'ua' });
   // (its bench its top, #6633: no System row)
   assert.deepEqual(ua.data.tree, { kind: 'bench', node: 'bench', circuit: 'bench/bench.circ.json', system: true, name: 'uart_avr', children: [
@@ -102,7 +102,7 @@ test('#6537 project_info: a System\'s and a Board project\'s tree, the rows ever
   const lines = ua.text.split('\n');
   const at = lines.indexOf('  tree (the rows of the Design pane and of Simulate, Emulate and Implement):');
   assert.deepEqual(lines.slice(at + 1, at + 4), ['    ua (bench.circ.json)', '      uno', '      fpga']);
-  // (a processor board's Board project: its shield its Bench, its board under it; no System, no shield row)
+  // (a processor board's single device project: its shield its Bench, its board under it; no System, no shield row)
   await P.createProject({ name: 'ba', template: 'blinky-arduino' });
   const ba = await call('project_info', { project: 'ba' });
   assert.deepEqual(ba.data.tree, { kind: 'bench', node: 'bench', circuit: 'bench/bench.circ.json', board: 'uno', children: [{ kind: 'node', node: 'uno', children: [] }] });

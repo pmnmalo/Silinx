@@ -28,7 +28,7 @@ test('#6447 the examples\' paths as a project\'s file tree gives them: with /, n
   assert.deepEqual(files.filter(f => f.includes('\\')), []);
 });
 
-test('#6477 a Board project\'s bench holding its board alone is no assembly (Add Bench makes it one); with a part more, it is', () => {
+test('#6477 a single device project\'s bench holding its board alone is no assembly (Add Bench makes it one); with a part more, it is', () => {
   const nodes = [{ id: 'pico', kind: 'mcu', board: 'pico', files: [] }, { id: 'bench', kind: 'circuit', board: null, files: ['bench/bench.circ.json'] }];
   const bench = (parts, wires = []) => ({ 'bench/bench.circ.json': JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', parts, wires }) });
   const alone = bench([{ id: 'P1', type: 'pico', x: 0, y: 0, label: 'pico' }]);

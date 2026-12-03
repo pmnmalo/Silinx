@@ -80,9 +80,9 @@ async function systemOf(name, pj) {
   // (its benches, #6314, #6466: its circuit nodes' circuits read, those holding boards)
   for (const f of nodes.flatMap(n => n.files).filter(f => /\.circ\.json$/i.test(f))) texts[f] = await P.readFile(name, f).catch(() => '');
   const model = projectSystem(pj, { files, texts }).model, benches = projectAssemblies(nodes, texts, { board: processorBoardOf(pj) });
-  // (its rows as every view of the interface draws them, #6537: a System project's, a Board project's)
-  // (a Circuit project's or an FPGA Board project's bench its top row, #6834: a Circuit project's modules under it, an
-  // FPGA Board project's board's node)
+  // (its rows as every view of the interface draws them, #6537: a multi-device project's, a single device project's)
+  // (a Circuit project's or an FPGA single device project's bench its top row, #6834: a Circuit project's modules under it, an
+  // FPGA single device project's board's node)
   // (its device's row named as the Design pane names it, #6895: its evaluation board, its device after it; else its device)
   const dev = pj.device ? `${pj.device.part}${pj.device.speed}-${pj.device.package}` : null;
   let boardTitle = null;
@@ -111,7 +111,7 @@ export const PROJECT_TOOLS = [
       const mode = startMode(start);   // (what it starts with, #6906: its mode's examples)
       const about = (dir, n) => {
         const pj = JSON.parse(fs.readFileSync(path.join(dir, n, 'silinx.json'), 'utf8'));
-        // (a processor board's, #5874: a Board project of that board alone, its firmware its program)
+        // (a processor board's, #5874: a single device project of that board alone, its firmware its program)
         if (processorBoardOf(pj)) return { name: n, modes: exampleModes(n), boardType: exampleBoardType(n), top: null, simTop: null, board: pj.board, device: null, files: fs.readdirSync(path.join(dir, n), { recursive: true }).filter(f => !fs.statSync(path.join(dir, n, f)).isDirectory() && f !== 'silinx.json').length };
         // (a System example: its System its top, no board nor device, #4702)
         if (isSystemProject(pj)) return { name: n, kind: SYSTEM_KIND, modes: exampleModes(n), boardType: null, top: null, simTop: null, board: null, device: null, files: (pj.files || []).length };
@@ -165,7 +165,7 @@ export const PROJECT_TOOLS = [
       // (an example, as New Project's Start from: not a test design, #5108)
       const dir = P.EXAMPLES_DIR;
       if (!/^[a-z0-9_-]+$/i.test(String(example || '')) || !fs.existsSync(path.join(dir, example, 'silinx.json'))) throw toolError(`unknown example '${example}' (list_examples)`);
-      // (a processor board's, #5874: a Board project of its board, or of another of its type)
+      // (a processor board's, #5874: a single device project of its board, or of another of its type)
       if (!['fpga', null].includes(exampleBoardType(example))) return newProcessorExampleProject(name, example, { board, variant });
       let device;
       // (none: no evaluation board, the example's device; its bench the chip and the circuit around it, #6898)
@@ -193,7 +193,7 @@ export const PROJECT_TOOLS = [
     annotations: { readOnlyHint: false, destructiveHint: false },
     async run({ name, board, variant, start, language, runtime }) {
       const mode = startMode(start);   // (what it starts with, #6906: its mode)
-      // (a processor board, #5756: a Board project of it alone, core/processor-board.js)
+      // (a processor board, #5756: a single device project of it alone, core/processor-board.js)
       if (isProcessorBoard(board) && (mode === undefined || mode === 'board')) return newProcessorProject(name, board, { runtime, variant, language });
       if (runtime !== undefined) throw toolError('runtime: a Raspberry Pi Pico\'s Python firmware: give a processor board (board pico or pico-w)');
       // (its start's profile, #5754, core/project-mode.js: profile, kind and design_only its deprecated names, #6906,
@@ -201,13 +201,13 @@ export const PROJECT_TOOLS = [
       let profile;
       if (mode !== undefined) { const r = newProjectProfile(mode); if (r.error) throw toolError(r.error); profile = r.profile; }
       const given = profile === 'logic' ? DESIGN_KIND : profile;
-      // (a System project, #4702: no board, its System document, no top document)
+      // (a multi-device project, #4702: no board, its System document, no top document)
       if (newSystemKind(given)) {
         if (!systemsOn()) throw toolError(SYSTEMS_OFF);   // (#5202)
         if (board || variant || language !== undefined) throw toolError('a multi-device project (start multi) has no board nor top document: its bench\'s boards are its nodes (edit_circuit add)');
         try { await P.createProject({ name, kind: given, madeBy: 'mcp' }); } catch (e) { throw toolError(e.message); }
         // (its bench alone, its System's, #6477)
-        return { text: `Empty System project '${name}' made: its System its bench ${BENCH_PATH} (#6477). Place its boards on the bench (edit_circuit add: each a board of the bench), join them with cables (edit_circuit cable), write their modules and firmware (write_file), then set each board's (edit_circuit set: module, firmware, interfaces).${UNTRUSTED}`, data: { project: name, kind: SYSTEM_KIND, mode: 'system', profile: given, board: null, system: BENCH_PATH, bench: BENCH_PATH, trusted: false } };
+        return { text: `Empty multi-device project '${name}' made: its System its bench ${BENCH_PATH} (#6477). Place its boards on the bench (edit_circuit add: each a board of the bench), join them with cables (edit_circuit cable), write their modules and firmware (write_file), then set each board's (edit_circuit set: module, firmware, interfaces).${UNTRUSTED}`, data: { project: name, kind: SYSTEM_KIND, mode: 'system', profile: given, board: null, system: BENCH_PATH, bench: BENCH_PATH, trusted: false } };
       }
       const designOnly = (given ?? 'fpga') === DESIGN_KIND;
       if (designOnly && (board || variant)) throw toolError('a Circuit project (start circuit) has no board: give start circuit or a board, not both');
@@ -228,17 +228,17 @@ export const PROJECT_TOOLS = [
   },
   {
     name: 'set_top', title: 'Set the top module and the test bench',
-    description: 'Choose a project\'s top module (what run_process builds) and / or its test bench (what simulate runs), as Set as Top Module does: any module of its view, even one with errors; a System (.sys.json, or its bench): a System project then (a node\'s module: its node\'s top). update_constraints: as Update Constraints does.',
+    description: 'Choose a project\'s top module (what run_process builds) and / or its test bench (what simulate runs), as Set as Top Module does: any module of its view, even one with errors; a System (.sys.json, or its bench): a multi-device project then (a node\'s module: its node\'s top). update_constraints: as Update Constraints does.',
     inputSchema: { type: 'object', properties: { project: PROJECT, top: STR('The top module (an entity or module of the project\'s design sources).'), sim_top: STR('The test bench (a simulation source\'s entity or module).'), update_constraints: { type: 'boolean', description: 'Write the constraints file again from the board\'s pins (default false).' } }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
     async run({ project: name, top, sim_top: simTop, update_constraints: constraints = false }) {
       const before = await readProject(name);
       if (!top && !simTop) throw toolError('give top, sim_top or both');
-      // (a System: the project made a System project, it its top, #5402)
+      // (a System: the project made a multi-device project, it its top, #5402)
       if (top && isSystemSource(top)) { if (simTop) throw toolError('a System as the top: give no sim_top with it'); return makeSystemTop(name, top); }
       // each a module of its view, even one with errors (core/project-entries.js topRefusal, the interface's rule, #4733:
       // check_syntax says its errors); a C source's or a drawing's module not made for now too (#2995)
-      let topFile = null;   // (the top's file: a System project's node is the one whose folder holds it, #5583)
+      let topFile = null;   // (the top's file: a multi-device project's node is the one whose folder holds it, #5583)
       for (const [mod, sim] of [[top, false], [simTop, true]]) {
         if (!mod) continue;
         const { compile } = await import('../core/compile.js');
@@ -251,7 +251,7 @@ export const PROJECT_TOOLS = [
         if (refusal) throw toolError(refusal);
         if (!sim) topFile = mods.find(m => same(m.name))?.file ?? failed.find(v => same(v.module))?.path ?? null;
       }
-      // (a module of a System project: its FPGA node's top module, the System still the project's top, #5583)
+      // (a module of a multi-device project: its FPGA node's top module, the System still the project's top, #5583)
       if (top && isSystemProject(before)) { const r = await makeNodeTop(name, top, topFile); if (simTop) await P.updateProject(name, pj => ({ ...pj, simTop })); return r; }
       if (constraints && !before.board) throw toolError(`the project '${name}' has no board: its constraints cannot come from a board's pins`);
       await P.updateProject(name, pj => ({ ...pj, ...(top ? { top } : {}), ...(simTop ? { simTop } : {}) }));
@@ -286,12 +286,12 @@ export const PROJECT_TOOLS = [
       const hierarchy = { implementation: await hierarchyOf(name, pj, false), simulation: await hierarchyOf(name, pj, true) };
       // (the files the implementation and the emulator read, as the Implementation view lists them under the top, #4591)
       const flow = flowFiles(pj, all);
-      // (a processor board's Board project, #6110: its board and its microcontroller, no FPGA device, top nor constraints)
+      // (a processor board's single device project, #6110: its board and its microcontroller, no FPGA device, top nor constraints)
       const mcu = mcuBoard(processorBoardOf(pj));
       // (a project that synthesized with XST, which Silinx no longer runs, #6940: the interface's note when it opens)
       const retired = mcu ? null : (await import('../core/family-profile.js')).retiredToolchainNote({ ...pj, name });
       const data = { mode: modeOf(pj), nodes, system, benches, ...(tree ? { tree } : {}), project: name, top: pj.top || null, simTop: pj.simTop || null, device: mcu ? null : pj.device || null, board: pj.board || null, constraints: pj.constraints || null, synthTool: pj.synthTool || null, ...(retired ? { note: retired } : {}), files, otherFiles: all.filter(f => !files.some(x => x.path === f) && f !== 'silinx.json'), hierarchy, flowFiles: flow };
-      return shared({ text: [mcu ? `${name}: a Board project on the ${mcu.name} (${mcu.mcu})` : `${name}: top ${data.top || '(none)'}, test bench ${data.simTop || '(none)'}, ${data.board || 'no board'} (${data.device ? `${data.device.part}${data.device.package}${data.device.speed}` : 'no device'}), constraints ${data.constraints || '(none)'}`,
+      return shared({ text: [mcu ? `${name}: a single device project on the ${mcu.name} (${mcu.mcu})` : `${name}: top ${data.top || '(none)'}, test bench ${data.simTop || '(none)'}, ${data.board || 'no board'} (${data.device ? `${data.device.part}${data.device.package}${data.device.speed}` : 'no device'}), constraints ${data.constraints || '(none)'}`,
         ...(retired ? [`  note: ${retired}`] : []),
         ...files.map(f => `  ${f.path} (${f.lang}, ${f.role})`), ...(data.otherFiles.length ? [`  other files: ${data.otherFiles.join(', ')}`] : []),
         ...Object.entries(hierarchy).filter(([, r]) => r.length).map(([v, r]) => `  ${v} hierarchy: ${r.join(', ')}`),

@@ -3,7 +3,7 @@
 // drawing and its program (C); a node that is no device (a processor board's shield) its drawing alone, its tip Open, its
 // row the project's (the project is its bench, #6834), its menu the project's (no Set as Top Module, no View RTL
 // Schematic), its drawing one row (not again as a file), no HDL file of it written (#6160).
-// The Uno's, the Pico's, a System's FPGA node, a Circuit project, an FPGA Board project; no console warning; both
+// The Uno's, the Pico's, a System's FPGA node, a Circuit project, an FPGA single device project; no console warning; both
 // interfaces (SILINX_UI_INTERFACE=ise).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -39,7 +39,7 @@ async function menu(page, label) {
 const FSM = JSON.stringify({ name: 'ctl', lang: 'vhdl', states: [{ id: 's0', name: 'S0', x: 100, y: 100 }, { id: 's1', name: 'S1', x: 300, y: 100 }], initial: 's0', inputs: [{ name: 'go', width: 1 }], outputs: [{ name: 'led', width: 1 }],
   transitions: [{ from: 's0', to: 's1', cond: 'go' }, { from: 's1', to: 's0', cond: '' }], moore: { s1: { led: '1' } } });
 
-uiTest('#6157 #6158 an Arduino\'s Board project: its shield [Circuit] alone (Open), one row (the project\'s, its bench, #6314, #6834), the project\'s menu; its state diagram [FSM] [C]', E, async (page) => {
+uiTest('#6157 #6158 an Arduino\'s single device project: its shield [Circuit] alone (Open), one row (the project\'s, its bench, #6314, #6834), the project\'s menu; its state diagram [FSM] [C]', E, async (page) => {
   await open(page, { name: 'BadgesUno', template: 'blinky-arduino', files: { 'uno/ctl.fsm.json': FSM } }, 'BadgesUno (bench.circ.json)');
   assert.deepEqual(await badges(page, ['BadgesUno (bench.circ.json)', 'ctl (ctl.fsm.json)']), {
     'BadgesUno (bench.circ.json)': [['Circuit', 'Open']], 'ctl (ctl.fsm.json)': [['FSM', 'Open'], ['C', 'Generated from the state diagram']] });
@@ -55,14 +55,14 @@ uiTest('#6157 #6158 an Arduino\'s Board project: its shield [Circuit] alone (Ope
   assert.deepEqual(await problems(page), []);
 });
 
-uiTest('#6157 #6158 a Pico\'s Board project: its shield [Circuit] alone, one row', E, async (page) => {
+uiTest('#6157 #6158 a Pico\'s single device project: its shield [Circuit] alone, one row', E, async (page) => {
   await open(page, { name: 'BadgesPico', template: 'blinky-pico' }, 'BadgesPico (bench.circ.json)');
   assert.deepEqual(await badges(page, ['BadgesPico (bench.circ.json)']), { 'BadgesPico (bench.circ.json)': [['Circuit', 'Open']] });
   assert.ok(!(await labels(page)).includes('bench.circ.json'));
   assert.deepEqual(await problems(page), []);
 });
 
-uiTest('#6157 an FPGA Board project (as before): a state diagram [FSM] [Schematic] [VHDL], its tip the base\'s; its menu Set as Top Module', E, async (page) => {
+uiTest('#6157 an FPGA single device project (as before): a state diagram [FSM] [Schematic] [VHDL], its tip the base\'s; its menu Set as Top Module', E, async (page) => {
   await open(page, { name: 'BadgesFpga', template: 'traffic-fpga' }, 'u_fsm - traffic (traffic.fsm.json)');
   assert.deepEqual(await badges(page, ['u_fsm - traffic (traffic.fsm.json)']), { 'u_fsm - traffic (traffic.fsm.json)': [['FSM', 'Base: its HDL is generated from it'],
     ['Schematic', 'Its gate-level implementation: the state flip-flops and the logic in gates'], ['VHDL-2008', 'Generated from the state diagram']] });

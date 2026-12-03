@@ -49,7 +49,7 @@ no menu to change it.
   Select the board's row in the Design pane for its **Emulate Node**,
   **Simulate Node**, and Implement's **Build** (its **View Memory Report** under it: its flash and RAM against the
   device's) and **Program** ([the four steps](designing.md#the-four-steps-try-it-simulate-emulate-implement)). An Arduino, a Pico or an ESP32 has no buttons, switches or display of its own:
-  its row's menu's **Add Bench** (a right-click on the board's row) puts a bench around it (`bench/bench.circ.json`, as a System project's: a breadboard, its supply and the
+  its row's menu's **Add Bench** (a right-click on the board's row) puts a bench around it (`bench/bench.circ.json`, as a multi-device project's: a breadboard, its supply and the
   board), the Design pane's **Bench**, where its buttons, switches, 7-segment displays, LCD and LEDs are wired to its
   pins, or a shield placed on it (the Multi-function Shield on an Uno); its row's and the Bench's Emulate Node and
   Simulate Node then run the board with its bench. In the emulator, an Arduino's `Serial` and the Explorer's USB-UART
@@ -81,17 +81,17 @@ Each change is said in the console, line by line.
 
 A processor board's firmware is no drawing, so a circuit's first device is an FPGA board or a chip.
 
-## Projects made before the modes
+## Projects made before the starts
 
 They open as they are, with nothing to convert: a design and simulation project ("Digital Logic") is a Circuit
-project, an FPGA project a Board project, an Embedded / SoC or System project a System project. Their files are not
-touched. An Embedded / SoC project is a System project with nothing less: since #6906 no
+project, an FPGA project a single device project, an Embedded / SoC or System project of before a multi-device project. Their files are not
+touched. An Embedded / SoC project is a multi-device project with nothing less: since #6906 no
 profile limits what a bench holds (its Terminal and MQTT broker too).
 
 ## For an AI assistant
 
 The MCP server does the same ([Silinx for an AI assistant](ai-mcp.md)): `new_project` takes `start` (`circuit`,
 `single`, `multi`; `mode`, its deprecated alias, `board` and `system`) and a processor board as its `board`; `new_project_from_example` takes `start circuit` for a Circuit
-example; `list_examples` gives each example's modes and Board Type (its `start` and `board_type` list only those),
+example; `list_examples` gives each example's starts (its `modes`) and Board Type (its `start` and `board_type` list only those),
 and `new_project_from_example` makes a processor board's example on another board of its type (`board`); `edit_circuit` on the bench places a device as the Parts panel does, the project changed with it; `project_info` and `list_projects` give each project's
 mode.

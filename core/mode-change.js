@@ -9,7 +9,7 @@
 // → Board keeps one FPGA node (its board, top module, constraints) and the others, the links and the System document leave
 // the project; Board → Circuit drops the board, the constraints file and the HDL and C sources no drawing makes. Nothing
 // is deleted: what leaves the project stays on the disk. Isomorphic module (browser + Node).
-import { MODES, modeById, modeOf, modeOn } from './project-mode.js';
+import { MODES, PROJECT_TERM, modeById, modeOf, modeOn } from './project-mode.js';
 import { profileOf, withProfile } from './project-profile.js';
 import { asDesignProject, asFpgaProject, ownSources } from './project-kind.js';
 import { renameEntries } from './project-entries.js';
@@ -87,7 +87,7 @@ function toSystem(pj, files, texts = {}) {
   const path = systemPath(pj.name, files);
   const doc = writeSystem({ ...newSystem(pj.name), nodes: [first] });
   const bench = migrateToBench([path], { [path]: doc });
-  // (a Board project's bench, #6834: its board's part the node's, its other parts kept)
+  // (a single device project's bench, #6834: its board's part the node's, its other parts kept)
   const own = !bench.error && texts[BENCH_PATH] != null && bench.writes[0].path === BENCH_PATH;
   const write = bench.error ? { path, text: doc } : own ? { path: BENCH_PATH, text: benchIntoSystem(texts[BENCH_PATH], bench.writes[0].text) } : bench.writes[0];
   let out = structuredClone(pj);
@@ -144,13 +144,13 @@ function fromSystem(pj, files, texts, keep) {
   if (kept.kind === 'design') return { project: { ...asDesignProject(withProfile(out, 'logic')), top: kept.module || '' }, kept: kept.id, lost, done: said };
   const b = kept.board ? resolveBoard(kept.board, { variant: kept.variant }) : null;
   let project = { ...withProfile(out, 'fpga'), board: kept.board ?? null, device: b?.device ?? pj.device, constraints: kept.constraints ?? null };
-  // (its Zynq PS's program, #6265: a Board project's in ps/ at its root, so the node's ps/ moved there; its clocks kept;
+  // (its Zynq PS's program, #6265: a single device project's in ps/ at its root, so the node's ps/ moved there; its clocks kept;
   // its PS–PL register map a System's only)
   const moves = [], done = [...said];
   if (kept.ps) {
     const from = `${kept.id}/ps`, taken = files.some(f => f.startsWith('ps/'));
     if (relInNode(kept.ps, kept.id) == null || !kept.ps.startsWith(`${from}/`)) lost.push(`its PS program ${kept.ps}, not in ${from}/`);
-    else if (taken) lost.push(`its PS program ${kept.ps}: a Board project's is in ps/, which holds other files (${from}/ stays on the disk)`);
+    else if (taken) lost.push(`its PS program ${kept.ps}: a single device project's is in ps/, which holds other files (${from}/ stays on the disk)`);
     else {
       moves.push({ from, to: 'ps' });
       project = { ...renameEntries(project, from, 'ps'), ps: moved(kept.ps, moves), ...(kept.psClocks ? { psClocks: kept.psClocks } : {}) };
@@ -192,7 +192,7 @@ function toCircuit(pj, generated) {
 export function modeChange(pj, to, { files = [], texts = {}, generated = [], board = null, device = null, ext = '.ucf', keep = null } = {}) {
   const from = modeOf(pj), m = modeById(to);
   if (!m) return { error: `no mode '${to}' (the modes: ${MODES.map(x => x.id).join(', ')})` };
-  if (from === to) return { error: `the project '${pj.name}' is a ${m.label} project already` };
+  if (from === to) return { error: `the project '${pj.name}' is a ${PROJECT_TERM[to]} already` };
   if (!modeOn(to)) return { error: SYSTEMS_OFF };
   if (keep && from !== 'system') return { error: 'keep: the node a System keeps going down; this project has no System' };
   if ((board || device) && !(from === 'circuit' && to !== 'circuit')) return { error: 'a board or a device is given going up from Circuit only' };
@@ -207,7 +207,7 @@ export function modeChange(pj, to, { files = [], texts = {}, generated = [], boa
     // (a System document already in the project, not its own: read before the bench made, its migration would replace
     // it; refused, said, #6730)
     const stray = files.find(isSystemFile);
-    if (stray) return { error: `the project '${pj.name}' holds a System document, ${stray}: a System project's System is its bench, made going up; remove ${stray} from the project's folder first` };
+    if (stray) return { error: `the project '${pj.name}' holds a System document, ${stray}: a multi-device project's System is its bench, made going up; remove ${stray} from the project's folder first` };
     // (a Circuit project's drawings go to an FPGA board, then the board onto the bench, #6730, Pedro's "(a) Board e
     // System": Board then System in one step, its board asked for as Circuit → Board's; `board` the plan's Board step,
     // its constraints file written before the moves into the node's folder)
@@ -251,7 +251,7 @@ export function modeChange(pj, to, { files = [], texts = {}, generated = [], boa
     ...(off ? { write: { path: BENCH_PATH, text: off.text } } : {}) };
 }
 
-// why a System project cannot go down to `to`: core/mode-parts.js downRefusal of its System and its bench's cables
+// why a multi-device project cannot go down to `to`: core/mode-parts.js downRefusal of its System and its bench's cables
 function systemDownRefusal(pj, to, files, texts) {
   const r = projectSystem(pj, { files, texts });
   if (!r.model) return null;

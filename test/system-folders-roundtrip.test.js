@@ -1,6 +1,6 @@
-// A System project's nodes as folders (#5488) through the ways a project leaves the workspace and comes back, by the
+// A multi-device project's nodes as folders (#5488) through the ways a project leaves the workspace and comes back, by the
 // MCP server's tools as the interface's: export_project and import_project (a zip round trip: the same files in the same
-// node folders, the same System, checked as before); git_clone of a System project from a local bare repository (no
+// node folders, the same System, checked as before); git_clone of a multi-device project from a local bare repository (no
 // network), a drawing of a node's folder committed and diffed by its objects; share_project and follow_project (the
 // follower sees each node's files in its folder, and reads them: a MicroPython program too, #5551).
 import { test, before, after } from 'node:test';
@@ -53,7 +53,7 @@ const checked = async (project) => (await ok('check_drawing', { project, file: '
 const nodes = async (project) => (await ok('project_info', { project })).data.nodes.map(n => [n.id, n.folder, n.inFolder]);
 const NODES = [['uno', 'uno', ['uno/hello.asm', 'uno/hello.hex']], ['fpga', 'fpga', ['fpga/debounce.vhd', 'fpga/sevenseg.vhd', 'fpga/uart.ucf', 'fpga/uart.vhd', 'fpga/uart_rx.vhd', 'fpga/uart_tx.vhd']], ['bench', 'bench', ['bench/bench.circ.json']]];
 
-test('#5488 a System project exported as a zip and imported: its files in the same node folders, its System the same, checked as before', async () => {
+test('#5488 a multi-device project exported as a zip and imported: its files in the same node folders, its System the same, checked as before', async () => {
   await ok('new_project_from_example', { name: 'ua', example: 'uart-avr' });
   await ok('export_project', { project: 'ua', kind: 'silinx', path: path.join(tmp, 'exchange', 'ua.zip') });
   await ok('import_project', { name: 'ub', from: path.join(tmp, 'exchange', 'ua.zip') });
@@ -64,7 +64,7 @@ test('#5488 a System project exported as a zip and imported: its files in the sa
   assert.deepEqual(await checked('ub'), [WARN]);
 });
 
-test('#5488 a System project cloned from git: its node folders; a state diagram of a node\'s folder committed and diffed by its objects', async () => {
+test('#5488 a multi-device project cloned from git: its node folders; a state diagram of a node\'s folder committed and diffed by its objects', async () => {
   const bare = path.join(tmp, 'ua.git'), seed = path.join(tmp, 'seed');
   fs.mkdirSync(bare);
   sh(bare, 'init', '--quiet', '--bare');
@@ -93,7 +93,7 @@ test('#5488 a System project cloned from git: its node folders; a state diagram 
   assert.equal((await ok('git', { action: 'status', project: 'uc' })).text.split('\n').slice(1).join('\n'), `  ${FSM} (changed)`);
 });
 
-test('#5488 a System project shared and followed: the follower sees each node\'s files in its folder and reads them', async () => {
+test('#5488 a multi-device project shared and followed: the follower sees each node\'s files in its folder and reads them', async () => {
   const { data: { link } } = await ok('share_project', { project: 'ua', name: 'Ana', server: base });
   const f = await ok('follow_project', { link, name: 'Bot' });
   assert.deepEqual(f.data.files.filter(x => x !== 'silinx.json').sort(), UA);

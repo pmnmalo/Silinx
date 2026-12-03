@@ -1,7 +1,7 @@
 // The MCP server's System as a project's top (#5402, server/mcp-system-top.js), as the interface's: set_top with a System
-// document in an FPGA project refused (#6714: a System project by set_design_properties mode system), with its bench in a
-// System project its top as it is; set_top with one of its modules sets its FPGA node's
-// top module, the System still its top (#5583); new_project mode system makes a System project (no Top-Level Source
+// document in an FPGA project refused (#6714: a multi-device project by set_design_properties mode system), with its bench in a
+// multi-device project its top as it is; set_top with one of its modules sets its FPGA node's
+// top module, the System still its top (#5583); new_project mode system makes a multi-device project (no Top-Level Source
 // Type since #5786); refused in a release, with the interface's messages.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -38,25 +38,25 @@ async function call(name, args = {}) {
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 const fails = async (name, args, message) => { const r = await call(name, args); assert.equal(r.isError, true, r.text); assert.equal(r.text, `${name}: ${message}`); };
 
-test('#5786 the Top-Level Source Type gone: set_design_properties\' and new_project\'s top_source_type unknown; a System project by its mode', async () => {
+test('#5786 the Top-Level Source Type gone: set_design_properties\' and new_project\'s top_source_type unknown; a multi-device project by its mode', async () => {
   await ok('new_project', { name: 's1', board: 'nexys2' });
   await fails('set_design_properties', { project: 's1', top_source_type: 'system' }, 'unknown top_source_type');
   await fails('new_project', { name: 's1b', top_source_type: 'system' }, 'unknown top_source_type');
   assert.equal((await P.readProject('s1')).board, 'nexys2', 'not changed');
 });
 
-test('#6714 regression: set_top on a System document of an FPGA project refused (no System project made through a document); set_design_properties mode system makes it', async () => {
+test('#6714 regression: set_top on a System document of an FPGA project refused (no multi-device project made through a document); set_design_properties mode system makes it', async () => {
   await ok('new_project', { name: 's7', board: 'nexys2' });
   await ok('write_file', { project: 's7', path: 'lab.sys.json', text: JSON.stringify({ format: 'silinx-system', version: 2, name: 'lab', nodes: [], links: [] }) });
   const before = await P.readProject('s7');
-  await fails('set_top', { project: 's7', top: 'lab.sys.json' }, 'the project \'s7\' is no System project: a System project\'s top is its bench (bench/bench.circ.json), a second device placed on it makes it one (#6906; the MCP\'s edit_circuit)');
+  await fails('set_top', { project: 's7', top: 'lab.sys.json' }, 'the project \'s7\' is no multi-device project: a multi-device project\'s top is its bench (bench/bench.circ.json), a second device placed on it makes it one (#6906; the MCP\'s edit_circuit)');
   assert.deepEqual(await P.readProject('s7'), before, 'not changed');
   await P.deleteFile('s7', 'lab.sys.json');
   await ok('set_design_properties', { project: 's7', mode: 'system' });
   assert.deepEqual([(await P.readProject('s7')).profile, fs.existsSync(path.join(P.projectDir('s7'), BENCH))], ['system', true]);
 });
 
-test('#5583 set_top / unset_top in a System project: a module of an FPGA node\'s folder that node\'s top, the System still the project\'s top; refused outside it', async () => {
+test('#5583 set_top / unset_top in a multi-device project: a module of an FPGA node\'s folder that node\'s top, the System still the project\'s top; refused outside it', async () => {
   await ok('new_project_from_example', { name: 's2', example: 'uart-avr' });
   const ent = n => `library ieee;\nuse ieee.std_logic_1164.all;\nentity ${n} is\n  port (clk : in std_logic; led : out std_logic);\nend ${n};\narchitecture rtl of ${n} is\nbegin\n  led <= clk;\nend rtl;\n`;
   await ok('write_file', { project: 's2', path: 'fpga/other.vhd', text: ent('other') });
@@ -66,7 +66,7 @@ test('#5583 set_top / unset_top in a System project: a module of an FPGA node\'s
   const r = await ok('set_top', { project: 's2', top: 'other' });
   assert.deepEqual([r.text.split('\n')[0], unlabelled(r.data)], ['s2: \'other\' is now fpga\'s top module (the System uart_avr stays the project\'s top).', { project: 's2', top: BENCH, node: 'fpga', nodeTop: 'other', changed: true }]);
   let pj = await P.readProject('s2');
-  assert.deepEqual([pj.profile, pj.board, pj.top || ''], ['system', null, '']);   // (the example's: a System project, as it was)
+  assert.deepEqual([pj.profile, pj.board, pj.top || ''], ['system', null, '']);   // (the example's: a multi-device project, as it was)
   assert.deepEqual(sysText().nodes.map(n => [n.id, n.module ?? null]), [['uno', null], ['fpga', 'other'], ['bench', null]]);
   // (its top already: nothing written)
   const again = await ok('set_top', { project: 's2', top: 'OTHER' });
@@ -75,8 +75,8 @@ test('#5583 set_top / unset_top in a System project: a module of an FPGA node\'s
   assert.equal(sysText().nodes[1].module, 'uart');
   // refused: a module in no node's folder; unset_top (the test bench's still unset)
   await ok('write_file', { project: 's2', path: 'lone.vhd', text: ent('lone') });
-  await fails('set_top', { project: 's2', top: 'lone' }, '\'lone\' is in no board\'s folder of the bench: a System project\'s top is its bench, and an FPGA board\'s top module is a module of its folder');
-  await fails('unset_top', { project: 's2' }, 'a System project\'s top is its System, and each FPGA node always has a top module: Set as Top Module on another module of its folder changes it');
+  await fails('set_top', { project: 's2', top: 'lone' }, '\'lone\' is in no board\'s folder of the bench: a multi-device project\'s top is its bench, and an FPGA board\'s top module is a module of its folder');
+  await fails('unset_top', { project: 's2' }, 'a multi-device project\'s top is its System, and each FPGA node always has a top module: Set as Top Module on another module of its folder changes it');
   const u = await ok('unset_top', { project: 's2', simulation: true });
   assert.equal(u.text, 'The project \'s2\' has no test bench: nothing to unset.');
   pj = await P.readProject('s2');
@@ -88,7 +88,7 @@ test('#5583 set_top / unset_top in a System project: a module of an FPGA node\'s
   await fails('set_top', { project: 's2', top: 'none.sys.json' }, 'none.sys.json: no such file in the project \'s2\'');
 });
 
-test('#6477 set_top in a bench-only System project: its FPGA board part\'s module, its bench still a circuit', async () => {
+test('#6477 set_top in a bench-only multi-device project: its FPGA board part\'s module, its bench still a circuit', async () => {
   await ok('new_project_from_example', { name: 'sb', example: 'uart-avr' });
   await P.updateProject('sb', pj => ({ ...pj, trusted: true }));   // (trusted by its user: opened, its System document moved onto its bench)
   await ok('project_info', { project: 'sb' });
@@ -101,7 +101,7 @@ test('#6477 set_top in a bench-only System project: its FPGA board part\'s modul
   assert.deepEqual(fs.readdirSync(P.projectDir('sb')).filter(f => f.endsWith('.sys.json')), []);
 });
 
-test('#5402 #5786 new_project mode system: a System project, its System its top; refused in a release', async () => {
+test('#5402 #5786 new_project mode system: a multi-device project, its System its top; refused in a release', async () => {
   const r = await ok('new_project', { name: 's3', start: 'multi' });
   assert.deepEqual([r.data.kind, r.data.system], ['system', 'bench/bench.circ.json']);   // (its System its bench's, #6477)
   assert.equal('topSourceType' in await P.readProject('s3'), false);
@@ -111,7 +111,7 @@ test('#5402 #5786 new_project mode system: a System project, its System its top;
   } finally { setBuildChannel('dev'); }
 });
 
-test('#5443 run_process in a System project whose top is its System: refused, its FPGA nodes not implemented yet', async () => {
+test('#5443 run_process in a multi-device project whose top is its System: refused, its FPGA nodes not implemented yet', async () => {
   await ok('new_project_from_example', { name: 'rp1', example: 'uart-avr' });
   await fails('run_process', { project: 'rp1', process: 'synthesize' }, 'the project \'rp1\' has its System as its top: its FPGA nodes are not implemented yet, each on its own board (Check Syntax and the simulation work on their modules)');
 });

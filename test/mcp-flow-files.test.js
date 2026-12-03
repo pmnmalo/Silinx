@@ -54,7 +54,7 @@ test('#4591 project_info: a design and simulation project has no flow files', as
   assert.deepEqual(flowLines(info.text), []);
 });
 
-test('#6316 project_info: a System project\'s FPGA node\'s constraints among the flow\'s files, its node said', async () => {
+test('#6316 project_info: a multi-device project\'s FPGA node\'s constraints among the flow\'s files, its node said', async () => {
   await ok('new_project_from_example', { name: 'sysflow', example: 'uart-fpga-esp32' });
   const info = await ok('project_info', { project: 'sysflow' });
   assert.deepEqual(info.data.flowFiles, [{ path: 'fpga/uart.ucf', kind: 'constraints', node: 'fpga' }]);

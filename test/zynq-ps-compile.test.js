@@ -47,7 +47,7 @@ async function link(dir, prog, units) {
 }
 
 
-test('#4687 the program\'s sources: a System node\'s ps/, a Board project\'s ps/; its startup and linker script Silinx\'s or the user\'s', () => {
+test('#4687 the program\'s sources: a System node\'s ps/, a single device project\'s ps/; its startup and linker script Silinx\'s or the user\'s', () => {
   const files = ['zybo/ps/main.c', 'zybo/ps/uart.h', 'zybo/ps/lib/fifo.c', 'zybo/ps/boot.s', 'zybo/top.vhd', 'zybo/ps.c', 'other/ps/x.c', 'ps/main.c'];
   assert.deepEqual(psProgram(zybo, files), { dir: 'zybo/ps', sources: ['zybo/ps/boot.s', 'zybo/ps/lib/fifo.c', 'zybo/ps/main.c', 'zybo/ps/uart.h'],
     units: ['zybo/ps/boot.s', 'zybo/ps/lib/fifo.c', 'zybo/ps/main.c'], startup: null, script: null, elf: 'out/zybo.elf' });

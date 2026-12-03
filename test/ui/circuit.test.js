@@ -93,7 +93,7 @@ uiTest('Circuit editor: the half adder opened, a part placed and undone, a wire 
   assert.deepEqual(await status(page), ['2 CI(s) · 2 entrada(s) · 2 mostrador(es) · 16 fio(s)']);
   assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-parts-side .asm-cap, ${ed} .circ-lib-title > span:first-child`)].map((e) => e.textContent), ED),
     // (Módulos do projeto: the project's modules, #6839; Placas, the boards, #5215, and Shields, #6321, on the bench alone, #6809:
-    // not here; Instrumentos, a System's Terminal and MQTT broker, #6433, #6453: only in a System project, #6590; Peças do
+    // not here; Instrumentos, a System's Terminal and MQTT broker, #6433, #6453: only in a multi-device project, #6590; Peças do
     // projeto: the project's part packages, always there for their Import Part… and New Part…, #6394, #6496)
     ['Peças', 'Módulos do projeto', 'Placas de ensaio', 'Alimentação', 'Entradas', 'Saídas', 'Analógico', 'Portas (74LS)', 'Portas (4000)', 'MSI (74LS, 4000)', 'Sequenciais (74LS, 4000)', 'Peças do projeto', 'Catálogo KiCad']);
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-search`).placeholder, ED), 'Procurar peças…');

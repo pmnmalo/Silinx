@@ -188,7 +188,7 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
   const kinds = kindStep('fpga', () => syncKind());
   const tplField = field('Example:', tplSel);   // (Start from before #6906: Start with is the first page's)
   const boardSel = select(boardOptions(db), '');
-  // (the processor boards, a Board project's alone, #5756: web/js/processor-new.js)
+  // (the processor boards, a single device project's alone, #5756: web/js/processor-new.js)
   addProcessorBoards(boardSel);
   const proc = processorFields(boardSel);
   const dp = devicePicker(db, st.device);
@@ -221,7 +221,7 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
   const fpgaList = [boardSel, dp.famSel, dp.partSel, dp.pkgSel, dp.spdSel, langSel];
   const fpgaFields = kindFields(() => isDesign() || kinds.system(), fpgaList);
   const syncKind = () => {
-    // (each mode its examples, #4702, #5757: a Circuit project's the drawings-only ones; a Board project's its Board Type's, #5874)
+    // (each mode its examples, #4702, #5757: a Circuit project's the drawings-only ones; a single device project's its Board Type's, #5874)
     syncTemplates(tplSel, kinds.design() ? 'circuit' : kinds.system() ? 'system' : 'board', kinds.boardType(), boardSel.value);
     nameFromTemplate();   // (another mode's examples: Empty project chosen again, the example's name gone)
     fpgaFields();

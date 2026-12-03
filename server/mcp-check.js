@@ -33,7 +33,7 @@ export async function checkDrawing(file, m, ctx = {}) {
   return { lines, errors: errors.map(json), warnings: warnings.map(json) };
 }
 
-// whether `file` is the project `name`'s System source checked as Check Bench checks it (#6590): a System project's or a
+// whether `file` is the project `name`'s System source checked as Check Bench checks it (#6590): a multi-device project's or a
 // processor board's bench (bench/bench.circ.json as a System's, #6788), or a System document of before (migrated onto its
 // bench). The bench's own circuit check is edit_circuit's result's, as its editor's Check
 async function isBench(name, file) {
@@ -46,12 +46,12 @@ async function isBench(name, file) {
 export const CHECK_TOOLS = [
   {
     name: 'check_drawing', title: 'Check a drawing',
-    description: 'Check an ASM chart (.asm.json: its Validate), a state diagram (.fsm.json), a Petri net (.pn.json: also transitions that never fire, deadlocks), a circuit (.circ.json: shorts, unpowered ICs, floating inputs, unconnected parts and wires) or a register map (.regs.json) as its editor\'s Check: its errors, warnings and their items. A System project\'s bench: Check Bench\'s, its System described and checked, its build plan. A schematic\'s: check_syntax.',
+    description: 'Check an ASM chart (.asm.json: its Validate), a state diagram (.fsm.json), a Petri net (.pn.json: also transitions that never fire, deadlocks), a circuit (.circ.json: shorts, unpowered ICs, floating inputs, unconnected parts and wires) or a register map (.regs.json) as its editor\'s Check: its errors, warnings and their items. A multi-device project\'s bench: Check Bench\'s, its System described and checked, its build plan. A schematic\'s: check_syntax.',
     inputSchema: { type: 'object', properties: { project: PROJECT, file: STR('The drawing (e.g. src/ctl.pn.json).'),
       boards: { type: 'boolean', description: 'A System\'s bench: its nodes\' connected boards by USB id, as Connected Boards.' } }, required: ['project', 'file'], additionalProperties: false },
     annotations: { readOnlyHint: true },
     async run({ project: name, file, boards }) {
-      // (a System project's bench, a processor board's assembly, a System document of before: Check Bench's, the System's
+      // (a multi-device project's bench, a processor board's assembly, a System document of before: Check Bench's, the System's
       // checks with the bench's own, #6590; check_system's of before)
       if (await isBench(name, file)) return (await import('./mcp-system.js')).checkBench(name, file, { boards: !!boards });
       if (boards !== undefined) throw toolError('boards: a System\'s bench only (its nodes\' connected boards)');

@@ -15,7 +15,7 @@ const READ = /\.(sys\.json|circ\.json|ucf|xdc|pcf|lpf|cst|qsf|ccf)$/i;
 async function notBenchReason(path) {
   const pj = S.project;
   if (!systemsOn()) return SYSTEMS_OFF;
-  if (!isSystemProject(pj)) return 'not a System project';
+  if (!isSystemProject(pj)) return 'not a multi-device project';
   if (pj.trusted === false) return 'the project is not trusted';
   const files = filesState.fileTree || [];
   const texts = Object.fromEntries(await Promise.all(files.filter(f => READ.test(f)).map(async f => [f, await api.readFile(pj.name, f).catch(() => '')])));

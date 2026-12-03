@@ -56,7 +56,7 @@ test('assignImported: the association of the files written only; a constraints f
   assert.equal(assignImported({ files: [] }, ['f1/constraints/x.ucf'], 'design', [], 'f1').constraints, undefined);
 });
 
-test('#6100 a Zynq PS program\'s files: into ps/ (a Board project\'s, a System node\'s), the Board project\'s first .c its program when it has none, no constraints', () => {
+test('#6100 a Zynq PS program\'s files: into ps/ (a single device project\'s, a System node\'s), the single device project\'s first .c its program when it has none, no constraints', () => {
   assert.equal(importSourcePath('main.c', 'design', null, { ps: true }), 'ps/main.c');
   assert.equal(importSourcePath('ocm.ld', 'sim', 'zybo', { ps: true }), 'zybo/ps/ocm.ld');
   assert.equal(importSourceFile('led.h', new TextEncoder().encode('void led(int);\n'), 'design', null, { ps: true }).path, 'ps/led.h');

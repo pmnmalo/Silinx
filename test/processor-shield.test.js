@@ -1,10 +1,10 @@
 // A processor board's shield (#5898, core/processor-shield.js): a circuit around an Arduino's, a Pico's or an ESP32's
-// board in its Board project, a circuit node of its System whose board part is the project's board, labelled with its
+// board in its single device project, a circuit node of its System whose board part is the project's board, labelled with its
 // node's id; the Explorer 16/32 none; the refusals. The Pico and Pico W as a circuit's parts (core/circuit-boards.js):
 // their 40 pins, their supply pins. A Pico and an ESP32 on a shield, run with the MCP server as Emulate Node runs them: a
 // switch read by the program, an LED lit by it (the System's check of a circuit took an Arduino's part only before);
 // run_process add_bench (#6590: edit_system's add_bench of before, #6466; edit_system gone), its refusals; the mode changes
-// keep the shield. A bench-only Board project's bench holding its board alone (#6539): completed by Add Bench, not refused. No
+// keep the shield. A bench-only single device project's bench holding its board alone (#6539): completed by Add Bench, not refused. No
 // warning.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -40,7 +40,7 @@ async function call(name, args = {}) {
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 const lines = t => t.split('\n').filter(l => l && !/^\[End of untrusted/.test(l));
-// a new Board project of `board` (its silinx.json and its System document), as New Project makes it
+// a new single device project of `board` (its silinx.json and its System document), as New Project makes it
 const fresh = board => { const r = processorProject(newProjectJson('t', { kind: 'embedded' }), board); return { pj: r.project, sys: r.writes[0] }; };
 
 test('#5898 a shield for each processor board with a part: its circuit (a half breadboard, its supply, the board labelled with its node), its System\'s circuit node; checked, no problem', () => {
@@ -62,7 +62,7 @@ test('#5898 the refusals: the Explorer 16/32 (its own buttons and display), an F
   const x = fresh('explorer-1632');
   assert.deepEqual(addShield(x.pj, x.sys), { error: 't: the Explorer 16/32 has its own buttons and display, and no bench' });
   const f = newProjectJson('f', { board: 'basys2' });
-  assert.equal(shieldRefusal(f, { nodes: [] }), 'f: a bench is a processor board\'s Board project\'s (an Arduino, a Raspberry Pi Pico or an ESP32 alone)');
+  assert.equal(shieldRefusal(f, { nodes: [] }), 'f: a bench is a processor board\'s single device project\'s (an Arduino, a Raspberry Pi Pico or an ESP32 alone)');
   const { pj, sys } = fresh('pico'), once = addShield(pj, sys);
   assert.deepEqual(addShield(pj, once.writes[1]), { error: 't has a bench already: bench/bench.circ.json' });
   assert.deepEqual(['arduino-uno', 'arduino-nano', 'pico', 'pico-w', 'pico2', 'esp32-devkitc', 'explorer-1632', 'basys2'].map(shieldable), [true, true, true, true, true, true, false, false]);
@@ -112,11 +112,11 @@ const run = async (name, on) => {
   return [r.data.boards.bench.inputs, r.data.boards.bench.leds];
 };
 
-// a new Board project of `board` moved onto its bench (#6494: a bench-only project, its System its bench's), its board alone
+// a new single device project of `board` moved onto its bench (#6494: a bench-only project, its System its bench's), its board alone
 // on it: { pj, sys ({ path, text }: the bench) }
 const onBench = board => { const { pj, sys } = fresh(board); return { pj, sys: { path: BENCH_PATH, text: systemFileText(BENCH_PATH, readSystem(sys.text).system) } }; };
 
-test('#6539 a bench-only Board project\'s bench holding its board alone: Add Bench completes it (its breadboard and supply, the board below, its node\'s settings kept); then refused', () => {
+test('#6539 a bench-only single device project\'s bench holding its board alone: Add Bench completes it (its breadboard and supply, the board below, its node\'s settings kept); then refused', () => {
   for (const board of ['arduino-uno', 'pico', 'esp32-devkitc']) {
     const { pj, sys } = onBench(board), before = readSystem(sys.text, { path: BENCH_PATH }).system;
     assert.ok(bareBench(before, sys), board);
@@ -149,7 +149,7 @@ test('#6539 a bench-only Board project\'s bench holding its board alone: Add Ben
   assert.equal(bareBench({ nodes: [] }, { path: BENCH_PATH, text: '{' }), null);
 });
 
-test('#6539 run_process add_bench on a bench-only Board project (its board alone on its bench): its bench completed, the one file; a second refused', async () => {
+test('#6539 run_process add_bench on a bench-only single device project (its board alone on its bench): its bench completed, the one file; a second refused', async () => {
   await ok('new_project', { name: 'bo', board: 'arduino-uno' });
   // (moved onto its bench as the interface moves it when it opens, #6494: its System document gone)
   const doc = await P.readFile('bo', 'bo.sys.json');
@@ -199,13 +199,13 @@ test('#6590 run_process add_bench: the bench made, its text the bench\'s line th
   assert.equal(shieldOf(readSystem(await P.readFile('ak', 'ak.sys.json')).system)?.circuit, SHIELD_PATH);
   const again = await call('run_process', { project: 'ak', process: 'add_bench' });
   assert.deepEqual([again.isError, lines(again.text)], [true, ['run_process: add_bench: ak has a bench already: bench/bench.circ.json (nothing written)']]);
-  // (a project not a processor board's: an FPGA's, with no System; a System project's, its bench of its own)
+  // (a project not a processor board's: an FPGA's, with no System; a multi-device project's, its bench of its own)
   await ok('new_project_from_example', { name: 'bl', example: 'blinky-fpga' });
   const fpga = await call('run_process', { project: 'bl', process: 'add_bench' });
-  assert.deepEqual([fpga.isError, lines(fpga.text)], [true, ['run_process: add_bench: the project \'bl\' is not a processor board\'s Board project']]);
+  assert.deepEqual([fpga.isError, lines(fpga.text)], [true, ['run_process: add_bench: the project \'bl\' is not a processor board\'s single device project']]);
   await ok('new_project_from_example', { name: 'ua', example: 'uart-avr' });
   const sys = await call('run_process', { project: 'ua', process: 'add_bench' });
-  assert.deepEqual([sys.isError, lines(sys.text)], [true, ['run_process: add_bench: ua: a bench is a processor board\'s Board project\'s (an Arduino, a Raspberry Pi Pico or an ESP32 alone) (nothing written)']]);
+  assert.deepEqual([sys.isError, lines(sys.text)], [true, ['run_process: add_bench: ua: a bench is a processor board\'s single device project\'s (an Arduino, a Raspberry Pi Pico or an ESP32 alone) (nothing written)']]);
   await ok('new_project', { name: 'xk', board: 'explorer-1632' });
   const x = await call('run_process', { project: 'xk', process: 'add_bench' });
   assert.deepEqual([x.isError, lines(x.text)], [true, ['run_process: add_bench: xk: the Explorer 16/32 has its own buttons and display, and no bench (nothing written)']]);

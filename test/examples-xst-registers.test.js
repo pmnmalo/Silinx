@@ -45,7 +45,7 @@ test('#5654 lock: typed\'s registers, in VHDL and in Verilog: the last three dig
 // the reset loads (Xst:1710, 1895, 2404: "FF/Latch <ap_r_SECONDS_…> has a constant value"), typed widened a signal only
 // to shift its top bits out (Xst:646: "Signal <ap_t11<15:12>> is assigned but never used"), and the top left their
 // ap_done, ap_idle and ap_ready open (Xst:753: "Unconnected output port"). Each mirrored here on the generated HDL.
-// (the HLS's sources: not a Zynq's PS program, the C of a node's or a Board project's ps/ folder, which the PL's build
+// (the HLS's sources: not a Zynq's PS program, the C of a node's or a single device project's ps/ folder, which the PL's build
 // leaves out, core/zynq-ps.js)
 const SOURCES = execFileSync('git', ['ls-files', 'examples/*.c', 'examples/*.cpp'], { encoding: 'utf8', cwd: new URL('..', import.meta.url) }).trim().split('\n')
   .map((f) => f.slice('examples/'.length)).filter((f) => { const rel = f.split('/').slice(1); return !isPsPath(rel.join('/')) && !isPsPath(rel.slice(1).join('/')); });

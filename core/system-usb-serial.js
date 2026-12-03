@@ -2,7 +2,7 @@
 // A processor board's USB serial port as a terminal (#5885, docs/SYSTEMS.md, Emulation): an Arduino Uno's or Nano's
 // Serial (D1, D0: its ATmega16U2's, its FT232RL's or its CH340's USB serial port) and the Explorer 16/32's USB-UART
 // (the MCP2221A, RF5 and RF4: the UART its program maps there through PPS) are a terminal of their own, `<id>.usb`, when
-// the board is alone in its System (a Board project's, #5756), or with its shield (#5898, #6172: the Board project's circuit
+// the board is alone in its System (a single device project's, #5756), or with its shield (#5898, #6172: the single device project's circuit
 // around it, its bench, #6477), no link takes the UART and no other wire uses its pins: what the program sends shows there, a line typed reaches the
 // program, at the node's UART's baud and frame when it declares one, else 9600 8N1 (a wrong baud gives garbage, as on a
 // real terminal). A Raspberry Pi Pico's and an ESP32's USB console is their REPL's (`<id>.repl`, core/system-build.js).

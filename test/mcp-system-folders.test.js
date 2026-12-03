@@ -1,4 +1,4 @@
-// A System project's nodes as folders (#5488, server/system-folders.js, core/system-layout.js), on its bench (#6477: its
+// A multi-device project's nodes as folders (#5488, server/system-folders.js, core/system-layout.js), on its bench (#6477: its
 // System its bench's, edit_circuit): the uart-avr example's files in its nodes' folders; a board's label
 // renamed renames its node and its folder (its firmware's path and silinx.json's entries with it), a deleted board's
 // node's folder kept or moved to the trash (delete_folders); a folder that cannot be renamed writes nothing; ids and files
@@ -106,7 +106,7 @@ test('#5488 #6477 the regs-avr example\'s FPGA board relabelled: its register ma
   assert.deepEqual((await ok('check_drawing', { project: 'ra', file: 'pl/pwm_regs.regs.json' })).isError, false);
 });
 
-test('#5488 new_source in a System project: the first FPGA node\'s folder, its base language; a location in a node\'s folder, that node\'s', async () => {
+test('#5488 new_source in a multi-device project: the first FPGA node\'s folder, its base language; a location in a node\'s folder, that node\'s', async () => {
   await P.createProject({ name: 'ns', template: 'uart-avr' });
   const made = async (args) => (await ok('new_source', { project: 'ns', type: 'module', ...args })).data.path;
   assert.equal(await made({ name: 'blink' }), 'fpga/blink.vhd');

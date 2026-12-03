@@ -1,6 +1,6 @@
 // A processor board's USB serial port as a terminal (#5885, core/system-usb-serial.js) and its header pins as inputs
 // (core/system-emu-pins.js): which boards have one (an Arduino's Serial, the Explorer's USB-UART; a Pico's and an ESP32's
-// console their REPL's), none while a link takes the UART or another wire its pins, nor in a System of several nodes (but a Board project's board with its shield, #6172), its baud and frame the node's UART's
+// console their REPL's), none while a link takes the UART or another wire its pins, nor in a System of several nodes (but a single device project's board with its shield, #6172), its baud and frame the node's UART's
 // when declared; its terminal in the plan and the built System, an echo firmware's bytes through it; its caption, its
 // real board's peer; the header pins no wire uses, held at 0 or 1 or floating, read by the firmware (D2 copied on D7)
 // and shown as held.
@@ -52,7 +52,7 @@ test('#5885 the plan: its terminal\'s two wires; none when a wire or a held pin 
   assert.deepEqual([systemPlan(two).usb, systemPlan(two).wires], [[], []]);
 });
 
-test('#6172 a board with its shield (a Board project\'s, #5898): its terminal, unless the shield\'s wires take D0 or D1; none with a third node', () => {
+test('#6172 a board with its shield (a single device project\'s, #5898): its terminal, unless the shield\'s wires take D0 or D1; none with a third node', () => {
   const shield = { id: 'bench', kind: 'circuit', circuit: 'bench/bench.circ.json', interfaces: [], x: 320, y: 0 };
   for (const [board, id, tx, rx] of [['arduino-uno', 'uno', 'D1', 'D0'], ['arduino-nano', 'nano', 'D1', 'D0']]) {
     const s = sysOf([mcu(id, board), shield]);
@@ -68,7 +68,7 @@ test('#6172 a board with its shield (a Board project\'s, #5898): its terminal, u
   assert.deepEqual(usbSerialPlan(sysOf([mcu('uno', 'arduino-uno'), mcu('nano', 'arduino-nano'), shield]), []), []);
 });
 
-test('#6477 a board on its bench (a bench-only Board project\'s, its bench completed by Add Bench, #6539): its terminal, as with its shield', () => {
+test('#6477 a board on its bench (a bench-only single device project\'s, its bench completed by Add Bench, #6539): its terminal, as with its shield', () => {
   const bench = { id: 'bench', kind: 'circuit', circuit: 'bench/bench.circ.json', bench: true, interfaces: [], x: 0, y: 200 };
   assert.deepEqual(usbSerialPlan(sysOf([mcu('uno', 'arduino-uno'), bench]), []).map(u => u.id), ['uno.usb']);
   // (a System's bench with another board: none)

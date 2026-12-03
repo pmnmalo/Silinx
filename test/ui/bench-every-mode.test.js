@@ -1,7 +1,7 @@
 // UI: every project is its bench (#6834, core/project-bench.js). The Design pane's top row is the project's, named
 // after it, its bench's [Circuit] badge opening the bench, its menu the project's. A Circuit project has its modules
-// under it (no Design device); an FPGA Board project has the board's device row under it, its modules under that; a
-// System project its boards. Opened, the row is the bench's circuit (the board on it, no warning); the bench is not a
+// under it (no Design device); an FPGA single device project has the board's device row under it, its modules under that; a
+// multi-device project its boards. Opened, the row is the bench's circuit (the board on it, no warning); the bench is not a
 // module row nor an HDL file. A project of before is given its bench when it opens. No console warning.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -48,7 +48,7 @@ uiTest('#6834 a Circuit project is its bench: the top row the project\'s, its mo
   assert.deepEqual(await problems(page), []);
 });
 
-uiTest('#6834 an FPGA Board project is its bench: the board\'s device under the project\'s row, its modules under that; the bench holds the board, no warning', E, async (page) => {
+uiTest('#6834 an FPGA single device project is its bench: the board\'s device under the project\'s row, its modules under that; the bench holds the board, no warning', E, async (page) => {
   await open(page, 'BlinkyBench', { template: 'blinky-fpga' });
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some(x => x.textContent.trim() === 'top'), [], { what: 'the top' });
   assert.deepEqual((await rows(page)).slice(0, 3), ['BlinkyBench (bench.circ.json)', '  Basys2 (xc3s250e-4-cp132)', '    top (top.vhd)']);
@@ -58,7 +58,7 @@ uiTest('#6834 an FPGA Board project is its bench: the board\'s device under the 
   assert.deepEqual(await problems(page), []);
 });
 
-uiTest('#6834 a project of before: its bench given when it opens, the project its bench; a System project the same, its boards under it', E, async (page) => {
+uiTest('#6834 a project of before: its bench given when it opens, the project its bench; a multi-device project the same, its boards under it', E, async (page) => {
   await makeProject(env, { name: 'OldBench', board: 'basys2' });
   await fs.rm(path.join(env.server.workspace, 'OldBench', 'bench'), { recursive: true, force: true });
   await page.openProject('OldBench');

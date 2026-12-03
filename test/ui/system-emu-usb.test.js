@@ -1,4 +1,4 @@
-// UI (#5885): a processor board alone in its Board project, emulated (Emulate Node): an Arduino Uno's Serial is its USB
+// UI (#5885): a processor board alone in its single device project, emulated (Emulate Node): an Arduino Uno's Serial is its USB
 // serial terminal, `uno.usb` (its caption the UART's, 9600 8N1): the program's hello shows there, a line typed reaches the
 // program (each byte echoed plus one by the tests' echo firmware); its header pins inputs: D0 and D1 the USB serial port's,
 // not driven; D2 made a push button to 0 from its menu (a click on a pin not driven), held down: the firmware copies it
@@ -16,13 +16,13 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const EMU = '.doc:not([hidden]) .sys-emu';
 const warnings = async page => (await page.consoleText()).split('\n').filter(l => /^(WARNING|ERROR|AVISO|ERRO)/.test(l.trim()));
-// (a processor board's Board project's System its bench's, #6477)
+// (a processor board's single device project's System its bench's, #6477)
 const emu = page => page.eval(() => window.SilinxApp.findDoc('sysemu:bench/bench.circ.json')?.emulator?.state() ?? null);
 const dot = (sel, pin, type, button = 0) => document.querySelector(`${sel} .sys-pin[data-pin="${pin}"]`).dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, button, clientX: 100, clientY: 100 }));
 const menuItems = page => page.eval(() => [...document.querySelectorAll('.menu-popup .mi')].map(m => [m.querySelector('.lbl').textContent, m.getAttribute('aria-checked')]));
 const pick = (page, label) => page.eval(l => [...document.querySelectorAll('.menu-popup .mi')].find(m => m.querySelector('.lbl').textContent === l).click(), label);
 
-// a processor board's Board project made as New Project makes it, its firmware `hex` when given, emulated
+// a processor board's single device project made as New Project makes it, its firmware `hex` when given, emulated
 async function emulated(page, name, board, node, hex = null) {
   await page.eval(async (n, b) => (await import('/js/processor-new.js')).createProcessorProject(n, b, 'micropython'), name, board);
   await page.leftTab('design');

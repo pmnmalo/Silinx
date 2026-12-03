@@ -1,5 +1,5 @@
 // The MCP on the ESP32-C3-DevKitM-1 and the ESP32-S3-DevKitC-1 (#6645, server/mcp-processor.js, server/mcp-settings.js):
-// list_devices' processor boards, new_project of each (a Board project of its node, esp32c3 or esp32s3, its starter on
+// list_devices' processor boards, new_project of each (a single device project of its node, esp32c3 or esp32s3, its starter on
 // GPIO2, checked and simulated with no warning: GPIO2 on, then off), project_info's board and chip, set_design_properties'
 // refusal of a board (its node's), its mode up to System and down again keeping the board; an ESP32 DevKitC's example
 // on the C3's DevKit refused.
@@ -41,11 +41,11 @@ test('#6645 new_project on each: its node and starter, project_info, checked; si
   for (const [board, node, title, mcu] of BOARDS) {
     const name = `p_${node}`;
     const r = await ok('new_project', { name, board });
-    assert.deepEqual(lines(r.text), [`Board project '${name}' made for the ${title}: its firmware ${node}/main.py, which blinks its LED.`]);
+    assert.deepEqual(lines(r.text), [`Single device project '${name}' made for the ${title}: its firmware ${node}/main.py, which blinks its LED.`]);
     assert.deepEqual(r.data, { project: name, mode: 'board', board, node, firmware: `${node}/main.py`, system: `${name}.sys.json`, trusted: false });
     const py = fs.readFileSync(path.join(P.projectDir(name), `${node}/main.py`), 'utf8');
     assert.ok(py.startsWith(`# main.py: the starter program of a ${title}'s project (MicroPython): an LED on GPIO2 on and off every half second.\n`) && py.includes('led = Pin(2, Pin.OUT)\non = False\n'), py);
-    assert.equal(lines((await ok('project_info', { project: name })).text)[0], `${name}: a Board project on the ${title} (${mcu})`);
+    assert.equal(lines((await ok('project_info', { project: name })).text)[0], `${name}: a single device project on the ${title} (${mcu})`);
     const c = await ok('check_drawing', { project: name, file: `${name}.sys.json` });
     assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], [`System ${name}: 1 node, 0 links`, [], []]);
     const at = async ms => { const s = await ok('simulate', { project: name, top: `${name}.sys.json`, time_ns: ms * 1e6, controls: [] }); assert.deepEqual([s.data.warnings, s.data.errors], [[], []], s.text); return s.data.boards[node].pins.GPIO2; };
