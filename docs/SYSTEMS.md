@@ -1510,6 +1510,16 @@ The Board Emulator gets a **system** mode.
   registers are not waves (they change at almost every instruction): the Simulate view shows them when the run stops
   (`Registers of uno at 1 ms`: an AVR's r0..r31, SREG, SP, PC; a PIC24's W0..W15, SR, PC), the MCP's simulate gives them
   (`registers`).
+  A MicroPython program's globals are its variables too (#7070, `core/micropython-vars.js` `pyVariables`): those found in
+  its source that change (assigned more than once in the module's lines, its top level and its blocks', not a def's;
+  changed in place; a `for`'s; declared `global`), at most 32, a wave of 1 bit when given only True and False, else of
+  32 (an int's two's complement; another type, or none yet, unknown). `systemFromInputs` marks a recorded run's
+  MicroPython firmware `watch`. An ESP32's, a Pico 2's and a micro:bit's engine (`core/esp32-python.js` `_watch`) reads
+  them after each line, its time not moved (each line 1 µs): a change at the end of the line that made it, its engine's
+  `var` event. A Pico's (rp2040js) program is hooked for it as Emulate's is (`core/micropython-debug.js`, its setup's
+  `_dw`): each hook writes the changes into its flag's buffer, and the node reads them as the hook ends, its clock still
+  meanwhile; its program starts later (its setup typed first) and its watch's garbage moves its collections by some µs.
+  A variable never an int is left out of the waves.
 - **Breakpoints and stepping** (#6565, `core/system-breaks.js`): a click in the gutter left of an assembly program's line
   numbers (a processor's `.asm` or `.s`, `web/js/editor-breakpoints.js`) sets or clears a breakpoint, a red dot, kept in
   the Simulation Properties (`system.simulate.breakpoints: [{ file, line }]`; a line with no instruction its next

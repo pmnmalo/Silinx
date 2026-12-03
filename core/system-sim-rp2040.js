@@ -25,6 +25,7 @@ import { FRAME_END, FRAME_START, NETWORK_SETUP, frameText } from './micropython-
 import { driveImage, DRIVE_OFFSET, ConsoleFilter, OUTPUT_START, DONE, tracebackOf } from './circuitpython-drive.js';
 import { nodeFilesSetup } from './micropython-files.js';
 import { PyLineDebug, RECORD, FLAG, AT, CP_MODULE, cpTraceback } from './micropython-debug.js';
+import { pyVarValue } from './micropython-vars.js';
 
 /** The RP2040's clock under MicroPython (Hz), and a cycle's time (ns). */
 const RP2040_HZ = 125e6;
@@ -106,7 +107,11 @@ class Rp2040Node {
     // (its debugger, #6649: a program debugged (its breakpoints, a run that may pause it) run with its line hooks, their
     // Python in its setup, or CircuitPython's in a module of its drive, #6722: core/micropython-debug.js)
     const cp = runtime === 'circuitpython';
-    this.dbg = !this.finished && (program?.debug || program?.breaks?.length) ? new PyLineDebug({ path: program.name, text: this.program, breaks: program.breaks ?? [], circuitpython: cp, read: (a, n) => mcu.sram.slice(a - SRAM, a - SRAM + n), write: (a, bytes) => mcu.sram.set(bytes, a - SRAM) }) : null;
+    // (its variables watched in a Simulate run's waves, #7070: its program hooked too, its hooks writing their changes)
+    this.vars = program?.watch ? program.vars ?? [] : [];
+    this.onVar = null;
+    const watch = this.vars.map(v => v.name);
+    this.dbg = !this.finished && (program?.debug || program?.breaks?.length || watch.length) ? new PyLineDebug({ path: program.name, text: this.program, breaks: program.breaks ?? [], circuitpython: cp, watch, read: (a, n) => mcu.sram.slice(a - SRAM, a - SRAM + n), write: (a, bytes) => mcu.sram.set(bytes, a - SRAM) }) : null;
     if (this.dbg) this.program = this.dbg.code;
     // (its CIRCUITPY drive, #5697: the program as code.py)
     if (cp && !this.finished) mcu.flash.set(driveImage({ program: { ...program, data: this.program }, files: [...(files ?? []), ...(this.dbg ? [{ name: CP_MODULE, data: this.dbg.setup }] : [])], bootOut: fw.bootOut }), DRIVE_OFFSET);
@@ -342,6 +347,14 @@ class Rp2040Node {
 
   /** Its debugger's (#6649, core/micropython-debug.js), for the scheduler: its stop, on, Pause, whether it can be debugged
    *  and is now, where it stopped. */
+  /** Its variables' changes from now on (a Simulate run's waves, #7070): `on(name, t, value)` each, as its hooks write
+   *  them (core/micropython-debug.js: after each line, at its time; null unknown, not an int). */
+  watchVars(on) {
+    if (!this.vars.length || !this.dbg) return;
+    this.onVar = on;
+    this.varBits = new Map(this.vars.map(v => [v.name, v.bits ?? v.size * 8]));
+  }
+
   takeBreak() { return this.dbg?.takeBreak() ?? null; }
   resume(o) { return this.dbg?.resume(o) ?? null; }
   pause() { this.dbg?.pause(); }
@@ -428,6 +441,8 @@ class Rp2040Node {
       if (at < 0) continue;
       // (its hook begun: its depth its stack's use, for CircuitPython's, which cannot say it, #6722)
       if (!hooked && ram[at + AT.hook]) this.dbg.begun(STACK_TOP - mcu.core.SP);
+      // (its hook ended: its variables' changes then, at its time, #7070)
+      else if (hooked && this.onVar && !ram[at + AT.hook]) for (const c of this.dbg.changes()) this.onVar(c.name, this.time, pyVarValue(c.value, this.varBits.get(c.name) ?? 32));
       if (ram[at] === FLAG.halted && this.dbg.check(this.time)) return;
     }
   }

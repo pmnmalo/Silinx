@@ -44,6 +44,7 @@ class Esp32Program {
     this.busEnd = 0;            // (the last bus step's end)
     // (its debugger, #6619: its breakpoints' lines, its step, whether it is stopped, its depth there)
     this.dbg = { breaks: new Set(), mode: null, halted: false, depth: 0 };
+    this.watch = [];            // (its variables watched, #7070: their names, the first command's)
     this.prefix = 'GPIO';       // (its pins' names: an ESP32's GPIO0…, a micro:bit's P0…, #6646)
     this.falls = new Map();     // (a pin's falling edges counted: a micro:bit's button presses, #6646)
     // (a micro:bit's sensors, microphone and radio, core/microbit-sense.js, #6646's phases 2 and 3)
@@ -78,6 +79,7 @@ class Esp32Program {
     if (cmd.name) this.name = cmd.name;
     if (cmd.prefix) this.prefix = cmd.prefix;
     if (cmd.breaks) this.dbg.breaks = new Set(cmd.breaks);
+    if (cmd.watch) this.watch = cmd.watch.map(String);
     if (cmd.debug) this.debugged(cmd.debug);
   }
 
@@ -121,6 +123,9 @@ class Esp32Program {
         p.dbg.mode = null; p.dbg.halted = true;
         p.out.push({ kind: 'stop', t: p.vt, stack: String(stack), globals: String(globals) });
       },
+      // (its variables, #7070: the names watched; a change, its value's decimal text ('' none, not an int), now)
+      watched: () => p.watch.join(','),
+      var: (name, value) => { p.out.push({ kind: 'var', t: p.vt, name: String(name), value: String(value) }); },
       sleep_us: us => p.advance(Math.max(0, Number(us)) * 1e6),
       pause,
       ticks_us: () => Math.floor(p.vt / 1e6),

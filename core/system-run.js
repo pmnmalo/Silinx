@@ -26,6 +26,7 @@ import { withCableLinks, withoutBareBenches } from './circuit-cables.js';
 import { partDef } from './circuit-parts.js';
 import { readRegmap } from './regmap.js';
 import { isNodePart } from './bench-system.js';
+import { pyVariables } from './micropython-vars.js';
 
 import { sdText } from './circuit-sd.js';
 import { displayText } from './circuit-shields.js';
@@ -84,7 +85,7 @@ export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap 
     const debug = nodeFiles && typeof fw[n.id].data === 'string' ? await programDebug(n, await nodeFiles(n.id), firmware, fw[n.id].data) : null;
     if (debug) Object.assign(fw[n.id], { vars: debug.vars, debug: { file: debug.file, code: debug.code, lines: debug.lines, data: debug.data, routines: debug.routines }, breaks: nodeBreaks(debug, breakpoints) });   // (its data and routines: the debugger's memory and call stack, #6609)
     // (a MicroPython program's breakpoints: its lines, #6619, its engine stopping there itself)
-    else if (/\.py$/i.test(String(n.firmware ?? ''))) Object.assign(fw[n.id], { breaks: breakpoints.filter(b => b?.file === n.firmware).map(b => Number(b.line)), ...(pausable ? { debug: true } : {}) });   // (debug: a run that may be paused, a Pico's program hooked, #6649)
+    else if (/\.py$/i.test(String(n.firmware ?? ''))) Object.assign(fw[n.id], { vars: typeof fw[n.id].data === 'string' ? pyVariables(fw[n.id].data) : [], breaks: breakpoints.filter(b => b?.file === n.firmware).map(b => Number(b.line)), ...(pausable ? { debug: true } : {}) });   // (debug: a run that may be paused, a Pico's program hooked, #6649)
     // (a Python node's other files: CircuitPython's drive's, #5697; MicroPython's file system's, #6098)
     const mine = n.runtime === 'circuitpython' ? p => /\.(py|toml|txt|json|csv)$/i.test(p) && !/^build\//i.test(p) : mcuBoard(n.board)?.langs?.includes('micropython') ? isNodeFile : null;
     if (mine && nodeFiles) {
@@ -114,6 +115,8 @@ export function systemFromInputs(sys, { system = null, plan, netlists, firmware,
     const pins = record ? recordedPins(n.json, n.top, f.pins, f.clock.port) : f.pins;
     try { fpga[f.id] = compiledNodeModel(n.json, { top: n.top, clock: f.clock.port, pins }); } catch (e) { return { error: `${f.id}: ${e.message}` }; }
   }
+  // (a Simulate run's MicroPython programs' variables watched, #7070: a Pico's hooked for it, core/system-sim-rp2040.js)
+  if (record && firmware) firmware = Object.fromEntries(Object.entries(firmware).map(([id, f]) => [id, f?.vars?.length && /\.py$/i.test(String(f.name ?? '')) ? { ...f, watch: true } : f]));
   try { return { plan, regmaps, ...buildSystem(sys, plan, { fpga, firmware }) }; } catch (e) { return { error: e.message }; }
 }
 

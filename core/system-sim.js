@@ -212,7 +212,7 @@ export class SystemSim {
     for (const p of a.outputs) this.recorded.set(`${node}.${p}`, [this.now, a.value(p), !!e.pulled?.(p)]);
     // (its program's variables too, each change at its time, #6558: an assembly program's, core/program-vars.js)
     if (e.vars?.length && e.watchVars) {
-      for (const v of e.vars) this.vars.set(`${node}.${v.name}`, { size: v.size, changes: [] });
+      for (const v of e.vars) this.vars.set(`${node}.${v.name}`, { size: v.size, ...(v.bits ? { bits: v.bits } : {}), changes: [] });
       e.watchVars((name, t, x) => this.vars.get(`${node}.${name}`)?.changes.push(t, x));
     }
     // (its registers too, #6651: at most regChanges changes a node, its waves then unknown from there, `regsCut`)
