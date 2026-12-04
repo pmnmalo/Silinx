@@ -79,9 +79,11 @@ SILINX_ISE_HOST=user@host sh research/s6/night1-remote.sh ~/s6-night1
 node research/s6/summarize-night1.mjs ~/s6-night1            # -> research/s6/measured/night1.json
 ```
 
-`night1.mjs` writes, for each board (`nexys3`, `atlys`): `impl-<board>/<example>/` (the example's HDL, its
-UCF from the board's pin assignment, `top.txt` naming its top) and `edif-<board>/<example>/` (the open
-synthesis's netlist for the Spartan-6, `top.edf`, with the same UCF), and `empty/<part>.xdl`.
+`night1.mjs` writes, for each board (`nexys3`, `atlys`, `mimas-v2`): `impl-<board>/<example>/` (the example's HDL as
+the oracle's ISE build gives it to XST, `server/ise.js`, in `src/` with XST's project `top.prj`, its UCF from the
+board's pin assignment, `top.txt` naming its top) and `edif-<board>/<example>/` (the open synthesis's netlist for the
+Spartan-6 of the same sources, `top.edf`, with the same UCF but a one-bit vector port named as a scalar, as the EDIF
+names it), and `empty/<part>.xdl`.
 `ise-s6.sh` runs inside the ISE container (`report`, `empty`, `impl`, `edif`); `night1-remote.sh` copies the
 work folder to the machine with Docker and ISE, runs it there (3 containers), copies the results back and
 prints how long each part took. `summarize-night1.mjs` writes what the later stages need: per example and
@@ -115,7 +117,9 @@ Docker mounts as it is (a folder Docker shares when the home is not).
   31, CLEXL 30, block RAM 25, its one DSP48A1 column 24, and the CLEXL beside the CMTs and the clock column 31. Their sum
   is FDRI's length. (The XC6SLX45's right DSP48A1 column, which its GTPs' wires feed through, has 31.)
 - **The examples at -2:** 6 of 12 built from their HDL. They took 1 to 135 slices, all routed, with periods of 2.7 to
-  6.0 ns. The others, and most of the open synthesis's netlists, failed for the scripts' reasons, not the part's (#7129).
+  6.0 ns. The others, and most of the open synthesis's netlists, failed for the scripts' reasons, not the part's (#7129,
+  since fixed: XST was given a VHDL-2008 drawing's `process(all)`, not the C module's HDL nor the `.vhdl` files, and the
+  netlists' UCF named a one-bit vector port `btn<0>`, a scalar `btn` in the EDIF).
 
 ## Results of night 1 (2026-10-21)
 
