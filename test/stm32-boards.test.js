@@ -4,8 +4,8 @@
 // compiler's error and warning by file and line) and by the local server's arm-none-eabi-gcc (server/stm32-node-build.js,
 // on test/fixtures/arm-gcc-stub: the .hex, the ELF kept for the debugger, the record, the memory report; no gcc on this
 // computer said); the starter run in the System Emulator (core/system-emu.js): the Nucleo's LD2 blinking at half
-// brightness over a second, B1 pressed read by the program, the Blue Pill's LED on at 0; Program refused until Silinx
-// programs them, said; the Intel HEX writer (silinx-cortexm's writeHex) against its reader.
+// brightness over a second, B1 pressed read by the program, the Blue Pill's LED on at 0; Program not refused (phase 5b);
+// the Intel HEX writer (silinx-cortexm's writeHex) against its reader.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -48,7 +48,7 @@ test('#6647 the build plan: an STM32 node\'s C to its .hex (not built, out of da
     { part: 'stm32f103c8', sources: ['bp/fast.s', 'bp/led.h', 'bp/main.c', 'bp/my.ld'], hex: 'bp/bp.hex' });
   assert.deepEqual(nodeStm32(node('arduino-uno', 'u'), ['u/main.c']), { error: 'u: its board arduino-uno is not an STM32 board' });
   assert.equal(firmwareRefusal(node('nucleo-f401re', 'n')), null, 'Silinx builds it');
-  assert.equal(programRefusal({ programmer: 'stlink', image: 'n/n.hex' }), 'an STM32 board is not programmed by Silinx yet: load its n/n.hex with STM32CubeProgrammer');
+  assert.equal(programRefusal({ programmer: 'stlink', image: 'n/n.hex', state: 'up to date' }), null, 'Silinx programs it (phase 5b: OpenOCD, or the browser)');
 });
 
 test('#6647 built by clang, as the browser edition builds it: its lines, its .hex the ELF\'s image, its memory; no warnings', async () => {

@@ -21,6 +21,10 @@ export const SYSTEM_PT = {
   'Implement Bench': 'Implementar a Bancada', 'Synthesize': 'Sintetizar',   // (every FPGA node on its own board; a node's, #5446)
   'Build Plan': 'Plano de Construção', 'Build All': 'Construir Tudo',   // (the System's build plan and its nodes built, #5489)
   'Program All': 'Programar Tudo', 'Program Node': 'Programar Nó', 'Choose the Board': 'Escolher a Placa', 'Skip': 'Saltar',   // (its nodes on their boards, #5489)
+  // (an STM32 board programmed from the browser, #6647: web/js/system-program-ui.js, web/js/system-stm32-program.js)
+  'Program the STM32 Board': 'Programar a Placa STM32', 'From This Browser…': 'A Partir Deste Navegador…', 'ST-Link (WebUSB)…': 'ST-Link (WebUSB)…',
+  'its serial bootloader (Web Serial)…': 'o seu bootloader série (Web Serial)…',
+  'Its serial bootloader: a USB-serial adapter on PA9 and PA10, its BOOT0 jumper at 1 and its reset pressed.': 'O seu bootloader série: um adaptador USB-série em PA9 e PA10, o seu jumper BOOT0 a 1 e o seu reset premido.',
   'No connected board was found by the local server.': 'O servidor local não encontrou nenhuma placa ligada.',   // (an Arduino over Web Serial, #5448)
   'Connected Boards': 'Placas Ligadas', 'USB id': 'Identificador USB', 'USB serial': 'Número de série USB',   // (its nodes' boards by their USB id, #5489)
   "vendor:product, hexadecimal (empty: the board's)": 'fabricante:produto, em hexadecimal (vazio: o da placa)',
@@ -160,6 +164,9 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(\S+) has no interface to join: add one in its Properties$/, '$1 não tem nenhuma interface para ligar: acrescente uma nas suas Propriedades'],
   // (Program All / Program Node's board picked by hand, #5489: web/js/system-program-ui.js)
   [/^The board to program the node (\w+) on:$/, 'A placa onde programar o nó $1:'],
+  [/^How to program the node (\w+) from this browser:$/, 'Como programar o nó $1 a partir deste navegador:'],
+  [/^(\w+): the local server does not see its board: program it from this browser\?$/, '$1: o servidor local não vê a sua placa: programá-la a partir deste navegador?'],
+  [/^(\w+): the local server has no OpenOCD \((.+)\): program it from this browser\?$/, '$1: o servidor local não tem o OpenOCD ($2): programá-la a partir deste navegador?'],
   [/^Push button to 1 \(([\d.]+) V\)$/, 'Botão de pressão para 1 ($1 V)'],
   [/^(\w+): click to drive it \(Held at 0 or 1, a push button\); right-click for its menu$/, '$1: clique para o ligar (fixo a 0 ou a 1, um botão de pressão); clique direito para o seu menu'],
   [/^(\w+): a link's, a shield's or the USB serial port's$/, '$1: de uma ligação, de um shield ou da porta série USB'],

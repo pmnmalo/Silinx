@@ -530,8 +530,14 @@ is C (#6647). Its node kind is `mcu:stm32`.
     names, its STM32F103C8T6, its crystal, its BOOT0 and BOOT1 jumpers, its reset button, its LEDs and its SWD header.
 
   The circuit editor's parts are `nucleo-f401re` (its morpho pins) and `bluepill` (its rows).
-- **Programming** over its ST-Link (`core/stlink.js`, `core/stm32-program.js`) or the Blue Pill's serial bootloader
-  (`core/stm32-uart-boot.js`) is wired to Program in the next phase. Until then, Program says so.
+- **Programming** (its Program, Program All, the MCP's `program_board` with `node`):
+  - on the local server: this computer's OpenOCD over the board's ST-Link (`core/stm32-openocd.js`, `program … verify
+    reset exit`), found by its USB id (the Nucleo's ST-Link/V2-1, a Blue Pill's ST-Link V2 dongle) and picked by its
+    serial number; a Blue Pill's part's IDCODE not checked (its clones answer another). OpenOCD's lines are the run's;
+  - from the browser (the browser edition, or when the local server does not see the board or has no OpenOCD): the
+    ST-Link over WebUSB (`core/stlink.js`, `core/stm32-program.js`: the part halted, identified, erased, programmed,
+    verified, reset), or the Blue Pill's serial bootloader over Web Serial at 8E1 (`core/stm32-uart-boot.js`: a USB-serial
+    adapter on PA9 and PA10, its BOOT0 jumper at 1 and its reset pressed), the way chosen in a dialog before its node.
 
 ### Network links and the MQTT broker
 
