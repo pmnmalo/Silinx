@@ -98,7 +98,7 @@ uiTest('#6576 Try it a micro:bit\'s MicroPython function: its functions, a call 
   await page.click(`${P} .try-routine-call`);
   await page.waitFor((p) => document.querySelectorAll(`${p} .try-routine-line`).length === 4, [P], { what: 'its results', timeout: 120000 });
   assert.deepEqual(await shown(page), ['add(2, 3) returned 5 after 8 µs.', 'Printed: adding 2 3', 'Globals changed: count 0 → 1.', 'Pins changed: P0 z → 1, LED12 0 → 1.']);
-  await page.waitConsole(new RegExp(`^Try it ${file.replace(/[./]/g, '\\$&')}: add\\(2, 3\\) returned 5 after 8 µs\\.$`, 'm'));
+  await page.waitConsole(new RegExp(`^Try it ${escRegExp(file)}: add\\(2, 3\\) returned 5 after 8 µs\\.$`, 'm'));
   // Portuguese: its results
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.fill(`${P} .try-routine-regs`, '5');

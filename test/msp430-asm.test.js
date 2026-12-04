@@ -162,3 +162,16 @@ sub:    inc R6
     assert.deepEqual([cpu.r[6], cpu.r[7], cpu.pc - ORG[device] > 0], [56, 0x1234, true]);
   }
 });
+
+// #7145-#7147 (CodeQL js/polynomial-redos): the comment cut by /;.*$/, the mnemonic split by /^(\S+)\s*(.*)$/ and an
+// immediate's constant generator tested by /^\s*-?\s*(…)\s*$/ backtracked quadratically on a line of many ';' or spaces
+// that did not match (a lone carriage return, an expression): seconds on a line of 50 000; the same words now, at once
+test('#7145 a line of many \';\' or spaces assembled at once', () => {
+  const n = 50000, t0 = performance.now();
+  assert.deepEqual(words(`\tnop${';'.repeat(n)}\rx`), [0x4303]);
+  assert.deepEqual(words(`\tmov #${' '.repeat(n)}8, r6`), words('\tmov #8, r6'));
+  assert.deepEqual(words(`\tmov #${' '.repeat(n)}1+1, r6`), words('\tmov #1+1, r6'));
+  assert.deepEqual(words(`\tmov${' '.repeat(n)}r4, r5`), words('\tmov r4, r5'));
+  assert.throws(() => assemble(`\t!${' '.repeat(n)}x\ry`), /^Error: line 1: an unknown instruction !$/);
+  assert.ok(performance.now() - t0 < 2000, `${Math.round(performance.now() - t0)} ms`);
+});

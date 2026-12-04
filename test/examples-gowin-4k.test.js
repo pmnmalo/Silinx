@@ -11,6 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { EXAMPLES, GOWIN_TARGETS, targetsFor, exampleBoard, exampleUcf, exampleProject, silinxFlow } from './examples-lib.mjs';
+import { escRegExp } from '../core/escape.js';
 
 const REF = JSON.parse(fs.readFileSync(new URL('./fixtures/gowin-pack/apicula-0.32-gw1ns-4.json', import.meta.url), 'utf8')).examples;
 const sha = b => crypto.createHash('sha256').update(b).digest('hex');
@@ -52,7 +53,7 @@ describe('the examples on the Tang Nano 4K', { concurrency: 2 }, () => {
       // (each pin at its bank's voltage: bank 3 at 1.8 V, the HDMI's bank 2 at 2.5 V, bank 1 at 3.3 V)
       for (const [pin, std] of [['17', 'LVCMOS18'], ['30', 'LVCMOS25'], ['10', 'LVCMOS33'], ['14', 'LVCMOS18']]) {
         const net = new RegExp(`IO_LOC "([^"]+)" ${pin};`).exec(cst)?.[1];
-        if (net) assert.match(cst, new RegExp(`IO_PORT "${net.replace(/[[\]]/g, '\\$&')}" IO_TYPE=${std}\\b`), `${name}: pin ${pin}`);
+        if (net) assert.match(cst, new RegExp(`IO_PORT "${escRegExp(net)}" IO_TYPE=${std}\\b`), `${name}: pin ${pin}`);
       }
       assert.deepEqual(job.lines.filter(l => /warning/i.test(l)), []);
     });
