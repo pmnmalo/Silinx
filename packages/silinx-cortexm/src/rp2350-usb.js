@@ -120,7 +120,7 @@ export class Usb extends Peripheral {
   busReset() { this.status |= SIE_BUS_RESET | SIE_CONNECTED; this.update(); }
 
   /** `fn` run `ps` from now. */
-  later(ps, fn) { this.events.push({ at: this.soc.time + ps, fn }); this.events.sort((a, b) => a.at - b.at); }
+  later(ps, fn) { this.events.push({ at: this.soc.time + ps, fn }); this.events.sort((a, b) => a.at - b.at); this.soc.cpu.due = 0; }
 
   tick(cycles, t0) {
     const end = t0 + cycles * this.soc.psPerCycle;

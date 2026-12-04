@@ -34,6 +34,7 @@ export class Bus {
     // the regions by the address's top byte, for a quick look-up
     this.pages = Array.from({ length: 256 }, () => []);
     this.last = null;
+    this.onDevice = null;   // () before a device's register is read or written: the core's tickers caught up (cpu.js)
   }
 
   /** A memory of `size` bytes at `base` (its bytes: region.bytes); a read-only one (flash) refuses a store. */
@@ -95,7 +96,7 @@ export class Bus {
       throw new BusError(address, false, 'no memory or device there');
     }
     const off = address - r.base;
-    if (r.read) return r.read(off, size) >>> 0;
+    if (r.read) { this.onDevice?.(); return r.read(off, size) >>> 0; }
     if (off + size > r.size) throw new BusError(address, false, `past the end of ${r.name}`);
     if (size === 4) return r.view.getUint32(off, true);
     if (size === 2) return r.view.getUint16(off, true);
@@ -116,7 +117,7 @@ export class Bus {
       throw new BusError(address, true, 'no memory or device there');
     }
     const off = address - r.base;
-    if (r.write) { r.write(off, size, value >>> 0); return; }
+    if (r.write) { this.onDevice?.(); r.write(off, size, value >>> 0); return; }
     if (r.readOnly) {
       const m = r.of ?? r;
       if (m.store) { m.store(off, size, value >>> 0); return; }   // (a flash's programming: stm32-flash.js)

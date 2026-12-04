@@ -60,7 +60,8 @@ export class Rp2350 {
     this.sram = bus.memory('sram', SRAM, SRAM_SIZE);
     this.bootram = bus.memory('bootram', 0x400e0000, 0x400);
     this.cpu = new Cpu({ bus, core: 'cortex-m33', irqs: 52, priorityBits: 4, log });
-    this.ps = 0;
+    this.told = 0;                 // the time (ps) the peripherals were told of (cpu.lag's cycles on: ps)
+    this.since = { ps: 0, cycles: 0 };   // told: since.ps and since.cycles at the clock's rate since it was set (#7099)
     this.eventTime = null;
     this.rebootAt = null;
     this.pins = new Map();
@@ -159,7 +160,12 @@ export class Rp2350 {
 
   get time() { return this.eventTime ?? this.ps; }
 
+  /** The time (ps) the core reached: its peripherals' and the cycles they were not told yet (#7099). */
+  get ps() { return this.since.ps + (this.since.cycles + this.cpu.lag) * this.psPerCycle; }
+  set ps(t) { this.cpu.catchUp(); this.told = t; this.since = { ps: t, cycles: 0 }; }
+
   clocksChanged() {
+    this.since = { ps: this.told, cycles: 0 };
     this.clocks = this.clockGen.frequencies();
     this.psPerCycle = 1e12 / (this.clocks.sys || 1);
     const ref = this.ticks.rate('proc0');
@@ -168,10 +174,11 @@ export class Rp2350 {
 
   /** A ticker's: the blocks advanced `cycles` of clk_sys, then the time. */
   tick(cycles) {
-    const t0 = this.ps;
+    const t0 = this.told;
     for (const b of this.blocks) b.tick(cycles, t0);
     this.eventTime = null;
-    this.ps = t0 + cycles * this.psPerCycle;
+    this.since.cycles += cycles;
+    this.told = this.since.ps + this.since.cycles * this.psPerCycle;   // (the same however the cycles were told)
     if (this.rebootAt !== null && this.ps >= this.rebootAt) this.reboot('rom');
   }
 
@@ -185,7 +192,9 @@ export class Rp2350 {
   /** The program run until the time `t` (ps); its last instruction may end past it. */
   runTo(t) {
     const cpu = this.cpu;
+    cpu.due = 0;   // (what was changed from outside since may change their next event)
     while (this.ps < t && !cpu.lockup && !cpu.halted) cpu.step(Math.max(1, Math.ceil((t - this.ps) / this.psPerCycle)));
+    cpu.catchUp();
   }
 
   // the pins
@@ -201,6 +210,7 @@ export class Rp2350 {
 
   /** What drives a pin from outside from now on: 0, 1, or null (nothing). */
   setInput(name, value) {
+    this.cpu.catchUp();   // (the peripherals that see it, at the time now)
     const p = this.pin(name);
     p.input = value == null ? null : Number(value) ? 1 : 0;
     this.settle(name, p);
