@@ -95,10 +95,12 @@ export function exampleModelTests(names) {
 
 // every example's test bench, on its Post-Synthesis Simulation Model (#120; its generics the test bench's), VHDL
 // and Verilog; and the Board Emulator's compiled engine runs the model as the event-driven simulator does (#561).
-// part / family: the device synthesized for (the Spartan-6's netlists of CARRY4, DSP48A1, RAMB8BWER…, #720)
-export function examplePostSynthTests(names, { part = 'xc3s250ecp132-4', family = 'spartan3e' } = {}) {
+// part / family: the device synthesized for (the Spartan-6's netlists of CARRY4, DSP48A1, RAMB8BWER…, #720); langs: the
+// models simulated (one of them: a model's test in a file of its own, within a test file's 15 minutes, #7158)
+export function examplePostSynthTests(names, { part = 'xc3s250ecp132-4', family = 'spartan3e', langs = ['vhdl', 'verilog'] } = {}) {
+  const said = langs.map(l => (l === 'vhdl' ? 'VHDL' : 'Verilog')).join(' and ');
   for (const name of names) {
-    test(`example ${name}: its test bench passes on the post-synthesis model${family === 'spartan3e' ? '' : ` for the ${part}`}, VHDL and Verilog (#120${family === 'spartan6' ? ', #720' : ''}); the compiled engine runs it as the event-driven one (#561)`, { timeout: 600000 }, async () => {
+    test(`example ${name}: its test bench passes on the post-synthesis model${family === 'spartan3e' ? '' : ` for the ${part}`}, ${said} (#120${family === 'spartan6' ? ', #720' : ''}); the compiled engine runs it as the event-driven one (#561)`, { timeout: 600000 }, async () => {
       const ex = example(name);
       // (a C source's module too: its HDL made from the C, as the application makes it, #1966)
       const design = ex.design.map(({ path, lang, text }) => ({ path, lang, text }));
@@ -117,6 +119,7 @@ export function examplePostSynthTests(names, { part = 'xc3s250ecp132-4', family 
       for (const file of [`netgen/synthesis/${t}_synthesis.v`, `netgen/synthesis/${t}_synthesis.vhd`]) {
         const text = written[file];
         const lang = file.endsWith('.v') ? 'verilog' : 'vhdl';
+        if (!langs.includes(lang)) continue;
         const all = [...design, ...sim, { path: file, lang, text: lang === 'vhdl' ? scalarizeNetlist(text) : text }];
         const lib = compile([...primitiveSources(all), ...all]);
         lib.errors = lib.errors.filter(e => !/redefined/.test(e.message));   // (the model's entity replaces the RTL one)
