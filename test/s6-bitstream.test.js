@@ -9,7 +9,7 @@ import { S6_DEVICES, FRAME_WORDS, REG6, bitFormat6, fdriLayout, frameOffset, emp
   from '../packages/silinx-fpga/src/fpga/s6/bitstream.js';
 import { checkBit, recordBit } from '../packages/silinx-fpga/research/s6/check-writer6.mjs';
 
-const { xc6slx16: LX16, xc6slx45: LX45 } = S6_DEVICES;
+const { xc6slx16: LX16, xc6slx45: LX45, xc6slx9: LX9 } = S6_DEVICES;
 const measured = JSON.parse(fs.readFileSync(new URL('../packages/silinx-fpga/research/s6/measured/format.json', import.meta.url), 'utf8')).bits;
 const sha = b => crypto.createHash('sha256').update(b).digest('hex');
 const reg = name => REG6.indexOf(name);
@@ -26,7 +26,11 @@ test('the parts: IDCODE, FLR, rows and frames as bitgen writes them; FDRI\'s len
   assert.equal(bitFormat6('xc6slx45csg324-3'), LX45);
   assert.equal(bitFormat6('XC6SLX16-CSG324-3'), LX16);
   assert.equal(bitFormat6('6slx16csg324'), LX16);
-  assert.equal(bitFormat6('xc6slx9'), null);
+  // the Mimas V2's XC6SLX9 (#7066): night 0's empty bitstreams, its IDCODE, FLR and FDRI of 170 157 words
+  assert.deepEqual([LX9.idcode, LX9.flr, LX9.rows, LX9.rowFrames, LX9.columns.length, LX9.bramFrames, LX9.fdriWords], [0x04001093, 0x380, 4, 507, 18, 576, 170157]);
+  assert.equal(bitFormat6('xc6slx9-csg324-2'), LX9);
+  assert.equal(bitFormat6('6slx9csg324'), LX9);
+  assert.equal(bitFormat6('xc6slx4'), null);
   assert.equal(bitFormat6('xc3s250e'), null);
   assert.equal(bitFormat6(null), null);
 });
@@ -51,7 +55,8 @@ test('frame layout: rows of columns and pad, then the block RAM, the I/O words a
 
 test('the empty design: its frame data, and its .bit byte-identical with bitgen\'s (SHA-256), with the CRC on and off, every StartUpClk', () => {
   const empties = measured.filter(m => m.file.startsWith('empty/'));
-  assert.equal(empties.length, 10);
+  assert.equal(empties.length, 12);
+  assert.deepEqual(empties.filter(m => m.device === 'xc6slx9').map(m => [m.file, m.crc, m.startupClk]), [['empty/xc6slx9-csg324-2.bit', false, 'Cclk'], ['empty/xc6slx9-csg324-2.crc.bit', true, 'Cclk']]);
   for (const m of empties) {
     const device = S6_DEVICES[m.device];
     const bytes = writeBit6({ fdri: emptyFdri(device), name: m.header.a, date: m.header.c, time: m.header.d, crc: m.crc, startupClk: m.startupClk, device });
@@ -65,6 +70,10 @@ test('the empty design: its frame data, and its .bit byte-identical with bitgen\
   for (let i = 0; i < f.length; i++) if (f[i] && f[i] !== 0xffff) set.push([i, f[i]]);
   assert.deepEqual(set, [[199, 0x20], [1819, 0x3100], [147879, 0x20], [295559, 0x20], [443239, 0x20]]);
   assert.equal(f.filter(x => x === 0xffff).length, 8 * 2 * 65);
+  const f9 = emptyFdri(LX9), set9 = [];
+  for (let i = 0; i < f9.length; i++) if (f9[i] && f9[i] !== 0xffff) set9.push([i, f9[i]]);
+  assert.deepEqual(set9, [[199, 0x20], [1819, 0x3100], [2 * 507 * 65 + 199, 0x20]]);
+  assert.equal(f9.filter(x => x === 0xffff).length, 4 * 2 * 65);
 });
 
 test('the CRC: one step per word, 22 bits; bitgen\'s multi-frame writes (-g Compress) check it after 65 words of FDRI', () => {
@@ -164,9 +173,9 @@ test('readBit6: a word changed breaks its CRC; the configuration data alone; err
   assert.throws(() => readBit6(Uint8Array.from([0xff, 0xff, 0x12, 0x34])), /no sync word AA995566/);
   assert.throws(() => readHeader6(Uint8Array.from([0, 9, ...new Array(11).fill(0), 0x7a, 0, 1, 0])), /not a \.bit header \(field 'z' at byte 13\)/);
   assert.throws(() => readHeader6(Uint8Array.from([0, 9, ...new Array(11).fill(0)])), /no field e/);
-  // an unknown header word is kept, and a part with an unknown IDCODE has no device
-  const u = readBit6(Uint8Array.from([0xaa, 0x99, 0x55, 0x66, 0x80, 0x01, 0x31, 0xc2, 0x04, 0x00, 0x10, 0x93]));
-  assert.deepEqual(u.packets.map(packetLine6), ['? 8001', 'W IDCODE 2: 0400 1093']);
+  // an unknown header word is kept, and a part with an unknown IDCODE (the XC6SLX4's) has no device
+  const u = readBit6(Uint8Array.from([0xaa, 0x99, 0x55, 0x66, 0x80, 0x01, 0x31, 0xc2, 0x04, 0x00, 0x00, 0x93]));
+  assert.deepEqual(u.packets.map(packetLine6), ['? 8001', 'W IDCODE 2: 0400 0093']);
   assert.equal(u.device, null);
   assert.equal(u.startupClk, null);
 });
