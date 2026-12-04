@@ -116,9 +116,9 @@ test('#5416 phase 3: every project of the corpus its System; one node as silinx.
       assert.ok(d.every(x => /a 5 V output, drives .* a 3\.3 V input of the FPGA \(LVCMOS33\): a level shifter or a divider on the real boards$/.test(x.message)), rel);
     }
   }
-  assert.equal(systems, 52);   // (the System examples: uart-avr, spi-avr, i2c-avr, regs-avr, uart-fpga-pic24, adc-pmod, uart-fpga-pico, uart-fpga-esp32, uart-fpga-microbit, uart-zynq, regs-zynq; the processor boards' forty-one, #5874, #6645, #6646)
-  assert.equal(processors, 41);   // (blinky-, traffic-, stopwatch-, clock-, lock-, uart-arduino; the same but uart -pic24; the same -pico, -esp32, -esp32s3, -esp32c3, -microbit)
-  assert.equal(implicit, DESCRIPTIONS.length - 52);
+  assert.equal(systems, 64);   // (the System examples: uart-avr, spi-avr, i2c-avr, regs-avr, uart-fpga-pic24, adc-pmod, uart-fpga-pico, uart-fpga-esp32, uart-fpga-microbit, uart-zynq, regs-zynq; the processor boards' fifty-three, #5874, #6645, #6646, #6647)
+  assert.equal(processors, 53);   // (blinky-, traffic-, stopwatch-, clock-, lock-, uart-arduino; the same but uart -pic24; the same -pico, -esp32, -esp32s3, -esp32c3, -microbit, -nucleo, -bluepill)
+  assert.equal(implicit, DESCRIPTIONS.length - 64);
   assert.equal(designs, 6);   // (the Circuit examples: gates-, breadboard-, traffic-, blinky-, stopwatch-, lock-circuit, #5779, #7044)
   assert.deepEqual(snapshot(dirs), before);
 });

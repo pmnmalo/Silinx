@@ -1,0 +1,29 @@
+{
+  "name": "uart-bluepill",
+  "version": 2,
+  "profile": "embedded",
+  "device": {
+    "family": "spartan3e",
+    "part": "xc3s250e",
+    "package": "cp132",
+    "speed": "-4"
+  },
+  "board": "bluepill",
+  "top": "",
+  "simTop": "",
+  "files": [],
+  "constraints": null,
+  "stimuli": {},
+  "impl": {
+    "optMode": "Speed",
+    "optLevel": 1,
+    "startupClk": "JtagClk"
+  },
+  "vhdlStandard": "2008",
+  "system": {
+    "simulate": {
+      "stimulus": "uart.stim.json",
+      "ms": 1200
+    }
+  }
+}

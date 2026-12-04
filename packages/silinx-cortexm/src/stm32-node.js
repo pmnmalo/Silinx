@@ -2,7 +2,10 @@
 // run(t1, inputEvents) (Silinx's docs/SYSTEMS.md, "The node contract"), as silinx-pic24's Pic24Node does: each input
 // event { pin, t, value } (0, 1, null: nothing drives it) applied at its time, the pins' changes the part drives coming
 // back in time order. With no debugger attached, a BKPT is a HardFault, as on the board. A lockup stops the core: the
-// node's time goes on, its pins as they were, said once.
+// node's time goes on, its pins as they were, said once. An input event that is the echo of the part's own drive (its
+// pin's net's level as a circuit around it sends it back, a few microseconds later: a value the part drove in the last
+// ECHO_PS) is no short circuit when the part has changed the pin since (an LCD's E pulsed in a few microseconds); a real
+// one the circuit says too (its short on the net).
 //
 //   const node = new Stm32Node({ part: 'stm32f401re', hse: { hz: 8e6, bypassOnly: true }, image: readElf(bytes) });
 //   const { outputs } = node.run(1e9, [{ t: 5e8, pin: 'PC13', value: 0 }]);
@@ -10,6 +13,8 @@ import { Stm32 } from './stm32.js';
 import { PART_PINS } from './stm32-maps.js';
 
 const FAULT = /^(UsageFault|BusFault|MemManage|HardFault|lockup)\b/;
+/** How late a circuit's echo of a pin the part drives may come back (ps): 50 µs. */
+const ECHO_PS = 50e6;
 
 export class Stm32Node {
   /** part: 'stm32f103c8' or 'stm32f401re'; hse: the board's external clock; image: a program's (image.js). */
@@ -20,7 +25,24 @@ export class Stm32Node {
     this.pins = PART_PINS[part];
     this.out = [];
     this.logN = 0;
-    this.soc.onChange((pin, value, t) => this.out.push({ pin, t, value }));
+    this.drove = new Map();   // pin -> [[t, value]…]: the part's last drives of it, for its echoes
+    this.soc.onChange((pin, value, t) => {
+      this.out.push({ pin, t, value });
+      const h = this.drove.get(pin) ?? [];
+      h.push([t, value]);
+      if (h.length > 16) h.shift();
+      this.drove.set(pin, h);
+    });
+  }
+
+  /** Whether the part drove `v` on `pin` at some time in the ECHO_PS before `t` (ps): a level it may hear back. */
+  droveLately(pin, t, v) {
+    const h = this.drove.get(pin) ?? [];
+    for (let i = h.length - 1; i >= 0; i--) {
+      if (h[i][1] === v) return true;
+      if (h[i][0] <= t - ECHO_PS) return false;
+    }
+    return false;
   }
 
   get time() { return this.soc.time; }
@@ -43,7 +65,9 @@ export class Stm32Node {
     const events = [...inputEvents].sort((a, b) => a.t - b.t);
     for (const e of events) {
       this.runTo(e.t);
-      this.soc.setInput(e.pin, e.value);
+      // (a level the part drove of late: its echo)
+      const v = e.value == null ? null : Number(e.value) ? 1 : 0;
+      this.soc.setInput(e.pin, e.value, { echo: v != null && this.droveLately(e.pin, e.t, v) });
     }
     this.runTo(t1);
     return { outputs: this.out.splice(0).sort((a, b) => a.t - b.t), t: this.time };

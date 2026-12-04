@@ -43,7 +43,9 @@ no menu to change it.
   uart-esp32c3) on a smaller one: its header has fewer pins, so its LEDs and its LCD are on two 74HC595 shift registers
   in a chain. Each ESP32 board offers its own examples. The BBC micro:bit has the same six (blinky-microbit … uart-microbit) on a shield
   of LEDs and switches on its edge connector, its own buttons A and B and its touch logo for the buttons, its display and
-  its console for the LCD. The Arduino Uno has the same six (blinky-arduino …
+  its console for the LCD. The Nucleo-F401RE and the Blue Pill have the same six in C (blinky-nucleo … uart-nucleo,
+  blinky-bluepill … uart-bluepill) on the Pico's shield wired to their pins, each program's `.hex` with it; their uart
+  runs on the Nucleo's ST-Link's virtual COM port, or on a USB-serial adapter on the Blue Pill's PA9 and PA10. The Arduino Uno has the same six (blinky-arduino …
   uart-arduino) as Arduino sketches on its shield, its LEDs on a 74HC595 shift register; each sketch's `.hex` comes with
   it, and Implement's **Build** makes it again with Silinx's avr-gcc (downloaded on first use; arduino-cli when Toolchain
   Settings name it). Its uart runs on its USB serial port's terminal.

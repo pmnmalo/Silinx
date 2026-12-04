@@ -124,7 +124,7 @@ void SysTick_Handler(void) { ms++; }
 
 static void wait(uint32_t n) {
   uint32_t start = ms;
-  while (ms - start < n) { }
+  while (ms - start < n) __WFI();   /* asleep until SysTick's next interrupt */
 }
 
 int main(void) {

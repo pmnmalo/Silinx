@@ -1921,6 +1921,16 @@ D7, D8, D9, D12, A4; `uart-arduino` on its USB serial port's terminal, `uno.usb`
 shield of LEDs and switches on its edge connector (`scripts/microbit-examples.mjs`: LD0..LD7 on P0, P1, P2, P8, P9, P12, P13, P14,
 SW0..SW3 on P15, P16, P19, P20), its own buttons A and B, A and B together and its touch logo for the FPGA boards' buttons,
 its display and its console for the LCD; `uart-microbit` echoes each byte on its console, the character on its display.
+The STM32 boards' (`blinky-nucleo` … `uart-nucleo`, `blinky-bluepill` … `uart-bluepill`, #6647) are the same designs in
+C on the Pico's shield (`scripts/stm32-examples.mjs`): the same `main.c` on both boards, the shield's functions in
+`shield.c` (SysTick's milliseconds, the core asleep in WFI between them; the LCD's HD44780 in 4-bit mode; the serial port
+received by its interrupt), each board's pins, USART and clock (its HSI) in `board.c`. On the Nucleo: LD0..LD7 on
+PC0..PC7, BTN0..BTN3 on PB4..PB7 (pulled down, as the shield), SW0..SW3 on PB12..PB15, the LCD on PB0, PB1, PC8..PC11.
+On the Blue Pill: LD0..LD7 on PB8..PB15, BTN0..BTN3 on PA4..PA7, SW0..SW3 on PA0..PA3, the LCD on PB0, PB1, PB5..PB7,
+PA8. Their `.hex` comes with them, clang's build; `uart-nucleo` runs on the ST-Link's virtual COM port (USART2,
+`nucleo.usb`), `uart-bluepill` on a USB-serial adapter on USART1 (`bluepill.usb`). A circuit sends a pin's level back
+to the part that drives it a few microseconds later: the STM32 node takes a level it drove in the last 50 µs as its own
+echo, not a short circuit (the LCD's E pulsed in microseconds).
 `test/processor-examples.test.js` runs each one,
 `test/ui/processor-examples.test.js` makes them in New Project.
 
