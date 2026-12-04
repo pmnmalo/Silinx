@@ -135,3 +135,35 @@ int main(void) {
   assert.deepEqual(Object.keys(regs), ['R0', 'R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11', 'R12', 'SP', 'LR', 'PC', 'xPSR']);
   assert.equal(regs.SP & 0xfff00000, 0x20000000);
 });
+
+// (#6647's phase 6) a circuit sends a pin's net's level back to the part that drives it, a few microseconds later (an
+// LCD's E or data lines, driven and pulsed by the part): its own drive heard back is no short circuit, even when the part
+// has changed the pin since; a level the part never drove of late, while it drives the other, still is one
+test('#6647 regression: the part\'s own drive heard back late is no short circuit; another level from outside still is', async () => {
+  const fw = await firmware(`#include "stm32.h"
+int main(void) {
+  RCC->AHB1ENR |= RCC_AHB1ENR_GPIOBEN;
+  GPIOB->MODER |= GPIO_MODER_MODER1_0;
+  for (;;) { GPIOB->BSRR = GPIO_BSRR_BS1; for (volatile int i = 0; i < 20; i++) { } GPIOB->BSRR = GPIO_BSRR_BR1; for (volatile int i = 0; i < 20; i++) { } }
+}
+`);
+  const echoed = stm32Contract({ ...NUCLEO, firmware: fw });
+  // (each of PB1's changes sent back 2 µs later, as the System's circuit does)
+  let queue = [], t = 0, n = 0;
+  const said = [];
+  for (let k = 0; k < 200; k++) {
+    const from = Math.max(t, echoed.now ?? t), t1 = t + 1e6, now = queue.filter((e) => e.t <= t1).map((e) => ({ ...e, t: Math.max(e.t, from) }));
+    queue = queue.filter((e) => e.t > t1);
+    const r = echoed.run((t = t1), now);
+    for (const o of r.outputs.filter((x) => x.pin === 'PB1')) { queue.push({ pin: 'PB1', t: o.t + 2e6, value: o.value }); n++; }
+    said.push(...echoed.messages().map((m) => m.text));
+  }
+  assert.ok(n > 10, `PB1 pulsed (${n} changes)`);
+  assert.deepEqual(said, [], 'no short circuit: its own drive heard back');
+  // (the outside at 0 while the part drives 1 and has driven only 1 of late: a short, said)
+  const fixed = stm32Contract({ ...NUCLEO, firmware: await firmware(`#include "stm32.h"
+int main(void) { RCC->AHB1ENR |= RCC_AHB1ENR_GPIOBEN; GPIOB->MODER |= GPIO_MODER_MODER1_0; GPIOB->BSRR = GPIO_BSRR_BS1; for (;;) { } }
+`) });
+  fixed.run(200e6, [{ pin: 'PB1', t: 100e6, value: 0 }]);
+  assert.deepEqual(fixed.messages().map((m) => m.text), ['PB1 driven to 1 by the part and to 0 from outside: a short circuit on the board']);
+});

@@ -122,10 +122,11 @@ export class Stm32 {
   pinLevel(name) { return this.pins.get(name)?.level ?? null; }
 
   /** What drives a pin from outside from now on: 0, 1, or null (nothing). */
-  setInput(name, value) {
+  setInput(name, value, { echo = false } = {}) {
     this.cpu.catchUp();   // (the peripherals that see it, at the time now)
     const p = this.pin(name);
     p.input = value == null ? null : Number(value) ? 1 : 0;
+    p.echo = echo && p.input != null;   // (the part's own drive sent back: no short with what it drives now, stm32-node.js)
     this.settle(name, p);
   }
 
@@ -141,13 +142,15 @@ export class Stm32 {
     const was = p.driven;
     p.driven = driven;
     p.pull = pull;
+    // (the outside's level what the part drove until now: its own drive heard back, no short with the new one)
+    if (was != null && driven !== was && p.input === was) p.echo = true;
     if (was !== driven) for (const fn of this.changeListeners) fn(name, driven, this.time);
     this.settle(name, p);
   }
 
   settle(name, p) {
     const level = p.driven ?? p.input ?? p.pull ?? null;
-    if (p.driven != null && p.input != null && p.driven !== p.input) {
+    if (p.driven != null && p.input != null && p.driven !== p.input && !p.echo) {
       this.say(`${name} driven to ${p.driven} by the part and to ${p.input} from outside: a short circuit on the board`, `contention-${name}`);
     }
     if (level === p.level) return;

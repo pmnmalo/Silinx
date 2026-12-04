@@ -34,14 +34,15 @@ async function buildHere(project, node, board) {
   await P.writeFile(project, prog.hex, r.hex);
 }
 
-test('#6647 list_devices\' STM32 boards; list_examples\' Board Type stm32 (none yet)', async () => {
+test('#6647 list_devices\' STM32 boards; list_examples\' Board Type stm32: each board\'s six (phase 6)', async () => {
   const d = await ok('list_devices', {});
   assert.deepEqual(d.data.processorBoards.filter(b => b.type === 'stm32'), [
     { id: 'nucleo-f401re', name: 'Nucleo-F401RE', mcu: 'STM32F401RE', type: 'stm32' }, { id: 'bluepill', name: 'Blue Pill', mcu: 'STM32F103C8', type: 'stm32' }]);
   assert.ok(lines(d.text).includes('  nucleo-f401re: Nucleo-F401RE (STM32F401RE)'));
   assert.ok(lines(d.text).includes('  bluepill: Blue Pill (STM32F103C8)'));
   const e = await ok('list_examples', { board_type: 'stm32' });
-  assert.deepEqual([e.text, e.data.examples], ['No example of that mode and Board Type.', []]);
+  assert.deepEqual(e.data.examples.map(x => [x.name, x.board, x.boardType]), ['nucleo', 'bluepill'].flatMap(b => ['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => [`${n}-${b}`, b === 'nucleo' ? 'nucleo-f401re' : 'bluepill', 'stm32'])));
+  assert.deepEqual(lines(e.text).slice(0, 2), ['blinky-nucleo: an STM32 example (Board Type stm32) for the Nucleo-F401RE, 7 file(s)', 'traffic-nucleo: an STM32 example (Board Type stm32) for the Nucleo-F401RE, 7 file(s)']);
 });
 
 test('#6647 new_project with a Nucleo-F401RE: its starter; simulated once built, LD2 blinking, B1 read by the program', async () => {

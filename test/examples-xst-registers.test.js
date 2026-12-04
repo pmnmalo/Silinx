@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { cToHdl } from '../core/c-hdl.js';
 import { isPsPath } from '../core/zynq-ps.js';
+import { exampleBoardType } from '../core/examples.js';
 
 const read = (f) => fs.readFileSync(new URL(`../examples/${f}`, import.meta.url), 'utf8');
 
@@ -48,7 +49,9 @@ test('#5654 lock: typed\'s registers, in VHDL and in Verilog: the last three dig
 // (the HLS's sources: not a Zynq's PS program, the C of a node's or a single device project's ps/ folder, which the PL's build
 // leaves out, core/zynq-ps.js)
 const SOURCES = execFileSync('git', ['ls-files', 'examples/*.c', 'examples/*.cpp'], { encoding: 'utf8', cwd: new URL('..', import.meta.url) }).trim().split('\n')
-  .map((f) => f.slice('examples/'.length)).filter((f) => { const rel = f.split('/').slice(1); return !isPsPath(rel.join('/')) && !isPsPath(rel.slice(1).join('/')); });
+  .map((f) => f.slice('examples/'.length)).filter((f) => { const rel = f.split('/').slice(1); return !isPsPath(rel.join('/')) && !isPsPath(rel.slice(1).join('/')); })
+  // (a processor board's example's C its program, not Silinx HLS's: the STM32 boards', #6647)
+  .filter((f) => [null, 'fpga'].includes(exampleBoardType(f.split('/')[0])));
 
 /** The registers of a module's HDL that only the reset writes (constant flip-flops, XST's Xst:1710, 1895, 2404). */
 export function constantRegisters(hdl, lang) {
