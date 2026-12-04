@@ -27,7 +27,7 @@ test('every Vivado board lists lock-fpga\'s led[3] driven by constant 0, once (r
 });
 
 test('every board the Vivado test builds on has its expected warnings, and the test takes its boards from the list (regression #6985)', () => {
-  assert.deepEqual(VIVADO_TEST_BOARDS, ['basys3', 'nexys-a7', 'cmod-a7', 'arty-s7', 'zybo-z7', 'arty-z7', 'boolean', 'urbana']);
+  assert.deepEqual(VIVADO_TEST_BOARDS, ['basys3', 'nexys-a7', 'cmod-a7', 'arty-s7', 'boolean', 'urbana', 'zybo-z7', 'arty-z7']);
   for (const b of VIVADO_TEST_BOARDS) assert.ok(VIVADO_WARNINGS[b], `${b}'s warnings`);
   const src = fs.readFileSync(path.join(ROOT, 'test/vivado/examples.test.js'), 'utf8');
   assert.match(src, /for \(const b of VIVADO_TEST_BOARDS\./);
