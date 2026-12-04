@@ -710,37 +710,20 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null, devi
     },
     project: async name => {
       let p = await loaded(name, { fresh: true });
-      // (a Circuit project or an FPGA single device project with no bench: its bench, #6834, as the server's; a single device's
-      // project of before: its files into its device's folder, #7013, as the server's, server/bench-migrate.js: one
+      // (a project of before migrated, as the server's, core/project-open.js #7201: its bench, #6834; a single device's files
+      // into its device's folder, #7013; a multi-device project onto its bench, #6477; a bench of before renamed, #6788; one
       // version of it as it was kept first, the line that says it returned)
-      const bench = p && p.json?.trusted !== false ? (await import('../../core/project-bench.js')).missingBench(p.json, Object.keys(p.files)) : null;
       let moved = null;
-      const dev = p && p.json?.trusted !== false && deviceFolders() ? await import('../../core/device-folder.js') : null;
-      const plan = dev ? dev.singleDeviceLayout(p.json, [...Object.keys(p.files), ...(bench ? [bench.path] : [])], { ...p.files, ...(bench ? { [bench.path]: bench.text } : {}) }) : null;
-      if (bench || plan) {
-        // (an older description rewritten by the move: its own version, as it was, before anything moved; else ours)
-        const older = plan && olderProject((await S().load(name).catch(() => null))?.json);
-        if (!older && beforeMigrate) await Promise.resolve().then(() => beforeMigrate(name)).catch(() => {});
-        if (plan) await saveJson(name, plan.project);
-        if (bench) await S().writeFile(name, bench.path, bench.text);
-        if (plan) {
-          for (const m of plan.moves) await ops.renameFile(name, m.from, m.to);
-          for (const w of plan.writes) await S().writeFile(name, w.path, w.text);
-          moved = dev.deviceFolderLine(name, plan);
-        }
-        p = await loaded(name, { fresh: true });
-      }
-      // (a multi-device project of before: onto its bench first, its version kept, #6477: as the server's, server/bench-migrate.js;
-      // a single device project's bench of before renamed, #6788)
-      if (p && p.json?.trusted !== false && Object.keys(p.files).some((f) => /\.sys\.json$/i.test(f) || f === 'shield/shield.circ.json')) {
-        const [{ isSystemProject }, { migrateToBench }] = await Promise.all([import('../../core/project-kind.js'), import('../../core/bench-migrate.js')]);
-        const r = isSystemProject(p.json) ? migrateToBench(Object.keys(p.files), p.files) : null;
-        if (r && !r.error) {
-          if (beforeMigrate) await Promise.resolve().then(() => beforeMigrate(name)).catch(() => {});
-          for (const w of r.writes) await S().writeFile(name, w.path, w.text);
-          for (const f of r.removes) await S().removePath(name, f);
-          p = await loaded(name, { fresh: true });
-        }
+      if (p) {
+        const r = await (await import('../../core/project-open.js')).openMigration({
+          name, project: p.json, files: Object.keys(p.files), deviceFolders: !!deviceFolders(),
+          read: async (f) => p.files[f] ?? '',
+          older: async () => olderProject((await S().load(name).catch(() => null))?.json),
+          keepVersion: async () => { if (beforeMigrate) await Promise.resolve().then(() => beforeMigrate(name)).catch(() => {}); },
+          writeProject: (j) => saveJson(name, j), writeFile: (f, t) => S().writeFile(name, f, t),
+          renameFile: (from, to) => ops.renameFile(name, from, to), deleteFile: (f) => S().removePath(name, f),
+        });
+        if (r && !r.refused) { moved = r.moved ?? null; p = await loaded(name, { fresh: true }); }
       }
       return { ...clone(p.json), fileTree: Object.keys(p.files).sort(), ...(moved ? { moved } : {}) };
     },
