@@ -1,17 +1,20 @@
 // The Raspberry Pi Pico's examples on the Pico 2 (#6644; the Pico's: test/processor-examples-pico.test.js): each made on
 // the Pico 2 (new_project_from_example's board, as New Project's), its node's board and its bench's part the Pico 2's, and
-// run as the Board Emulator runs it, its MicroPython behavioural (core/system-sim-rp2350.js): the same LEDs and LCD as on
-// the Pico at the same times (but where its timing is its own: no firmware's boot), no warning; uart-pico's echo on its
-// console (sys.stdin read a character at a time), by its stimulus file.
+// run as the Board Emulator runs it, its RP2350 emulated on MicroPython's own firmware (#7038: core/system-sim-rp2350-emu.js;
+// the firmware from the tests' shared folder, SILINX_RP2040_CACHE): the same LEDs and LCD as on the Pico at the same
+// times, its firmware's boot too (but where its timing is its own), no warning; uart-pico's echo on its console
+// (sys.stdin read a character at a time, its REPL's line ends), by its stimulus file.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 import { PROCESSOR_EXAMPLES } from '../core/examples.js';
 import { exampleSystem } from './example-system.mjs';
 
+process.env.SILINX_RP2040_CACHE ??= path.join(os.tmpdir(), 'silinx-rp2040');
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-processor-examples-pico2-'); });
 after(() => tmp && fs.rmSync(tmp, { recursive: true, force: true }));
@@ -56,9 +59,9 @@ test('#6644 the Pico\'s examples made on the Pico 2: its node\'s board and its b
 
 test('#6644 blinky-pico on the Pico 2: the knight rider on LD0..LD7, a step every 400 ms, counted on the LCD; SW1 the binary counter; BTN1 faster', async () => {
   const p = await made('blinky-pico');
-  // (a step ahead of the Pico's: its MicroPython starts at once, no firmware's boot)
-  assert.deepEqual(await emulate(p, 1300), [['LD3'], ['Knight rider    ', 'Steps 0003  sp 5']]);
-  assert.deepEqual(await emulate(p, 1300, [['SW1', 700]]), [['LD0', 'LD1'], ['Binary counter  ', 'Steps 0003  sp 5']]);
+  // (the Pico's: its firmware's boot as the Pico's)
+  assert.deepEqual(await emulate(p, 1300), [['LD2'], ['Knight rider    ', 'Steps 0002  sp 5']]);
+  assert.deepEqual(await emulate(p, 1300, [['SW1', 700]]), [['LD1'], ['Binary counter  ', 'Steps 0002  sp 5']]);
   assert.deepEqual(await emulate(p, 1300, [...press('BTN1', 700), ['BTN1', 900]]), [['LD6'], ['Knight rider    ', 'Steps 0006  sp 3']]);
 });
 
@@ -73,7 +76,7 @@ test('#6644 traffic-pico on the Pico 2: the cars\' green (LD5) and the pedestria
 test('#6644 stopwatch-pico on the Pico 2: BTN0 start / stop, BTN1 laps (LD0..LD7 their count), BTN3 recall, BTN2 clear', async () => {
   const p = await made('stopwatch-pico');
   assert.deepEqual(await emulate(p, 1800, [...press('BTN0', 700), ...press('BTN1', 1200), ['BTN1', 1400]]), [['LD1'], ['Time    01.07   ', 'Laps 02  running']]);   // (the Pico's 01.08: its own timing)
-  assert.deepEqual(await emulate(p, 2000, [...press('BTN0', 700), ...press('BTN1', 1200), ...press('BTN0', 1400), ['BTN3', 1700]]), [['LD0'], ['Lap 01  00.49   ', 'Laps 01  stopped']]);
+  assert.deepEqual(await emulate(p, 2000, [...press('BTN0', 700), ...press('BTN1', 1200), ...press('BTN0', 1400), ['BTN3', 1700]]), [['LD0'], ['Lap 01  00.50   ', 'Laps 01  stopped']]);
   assert.deepEqual(await emulate(p, 2000, [...press('BTN0', 700), ...press('BTN0', 1100), ['BTN2', 1600]]), [[], ['Time    00.00   ', 'Laps 00  stopped']]);
 });
 
@@ -96,7 +99,7 @@ test('#6644 lock-pico on the Pico 2: SW3..SW0 the digit (LD7..LD4), BTN0 Enter: 
 test('#6644 uart-pico on the Pico 2: its Simulation Properties\' stimulus types "Hi" on the console, echoed, LD0..LD7 its last character; BTN0 sends the message; no warning', async () => {
   const p = await made('uart-pico');
   const s = await ok('simulate', { project: p.name, top: p.sys });
-  assert.deepEqual([s.data.time, s.data.stimulus, s.data.terminals], ['1.2 s', 'uart.stim.json', { 'pico.repl': 'HiHello from Silinx!\n' }]);   // (its console's line ends as written, an ESP32's too)
+  assert.deepEqual([s.data.time, s.data.stimulus, s.data.terminals], ['1.2 s', 'uart.stim.json', { 'pico.repl': 'HiHello from Silinx!\r\n' }]);   // (its REPL's line ends, as the Pico's)
   // ('i', 0x69: LD0, LD3, LD5, LD6)
   assert.deepEqual(Object.entries(s.data.circuits.bench).filter(([, v]) => v.on).map(([k]) => k), ['LD0', 'LD3', 'LD5', 'LD6']);
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);

@@ -145,7 +145,7 @@ export function starterFiles(board, id, runtime = null) {
   if (b.arch === 'avr') return { firmware: `${id}/blink.hex`, files: [{ path: `${id}/blink.asm`, text: AVR_ASM }, { path: `${id}/blink.hex`, text: AVR_BLINK_HEX }] };
   if (b.arch === 'rp2040' && (runtime ?? b.runtimes?.[0]) === 'circuitpython') return { firmware: `${id}/code.py`, files: [{ path: `${id}/code.py`, text: CIRCUITPYTHON }] };
   if (b.arch === 'rp2040') return { firmware: `${id}/main.py`, files: [{ path: `${id}/main.py`, text: MICROPYTHON(b.name, board === 'pico-w' ? '"LED"' : 25) }] };
-  // (a Pico 2's, #6644: its MicroPython behavioural, its port the RP2's; its LED GP25, "LED" there)
+  // (a Pico 2's, #6644: its MicroPython's port the RP2's, #7038 its own firmware's; its LED GP25, "LED" there)
   if (b.port === 'rp2') return { firmware: `${id}/main.py`, files: [{ path: `${id}/main.py`, text: MICROPYTHON(b.name, '"LED"') }] };
   // (an ESP32's Pin has no toggle(), MicroPython's RP2040's only: its level kept by the program, #5875)
   if (b.arch === 'esp32') return { firmware: `${id}/main.py`, files: [{ path: `${id}/main.py`, text: MICROPYTHON(b.name, 2).replace('its LED on', 'an LED on GPIO2 on').replace('led = Pin(2, Pin.OUT)\n', 'led = Pin(2, Pin.OUT)\non = False\n').replace('    led.toggle()\n', '    on = not on\n    led.value(on)\n') }] };

@@ -1,8 +1,9 @@
 // A MicroPython program's globals in a Simulate run's waves (#7070, after #6558's assembly variables): the variables
 // found in its source (core/micropython-vars.js: a name assigned more than once in the module's lines, changed in
 // place, a for's, declared global; a constant not one), watched as it runs and recorded at each change's time: an
-// ESP32's (its trace, each line 1 µs: the change at the end of the line that made it, exactly), its Pico 2's and
-// micro:bit's on the same engine, a Pico's (its line hooks, as Emulate's, its clock still in them: its turns as long but for some µs); a bool
+// ESP32's (its trace, each line 1 µs: the change at the end of the line that made it, exactly), its micro:bit's on the
+// same engine, a Pico's and a Pico 2's (#7038: emulated on their firmware; their line hooks, as Emulate's, their clock
+// still in them: their turns as long but for some µs); a bool
 // a wave of 1 bit, an int of 32 (two's complement), another type unknown; the run the same watched or not; the MCP's
 // simulate's VCD.
 import { test, before, after } from 'node:test';
@@ -81,10 +82,11 @@ test('#7070 a program that ends: its last line\'s change seen as it returns; a v
   assert.deepEqual(r.sim.vars.get('esp.x').changes, [0, null, 1e6, 1, 2e6, null, 3e6, 0xfffffffe]);
 });
 
-test('#7070 a Pico 2\'s and a micro:bit\'s MicroPython: the same engine, their globals', { timeout: 120000 }, async () => {
+test('#7070 a Pico 2\'s MicroPython (#7038: emulated, its line hooks as the Pico\'s) and a micro:bit\'s (the ESP32\'s engine): their globals', { timeout: 120000 }, async () => {
   const p2 = await sim(sys('p2', 'pico2'), PY(25));
-  p2.sim.run(1.1e9);
-  assert.deepEqual(values(p2, 'p2.count'), [null, 0, 3, 6]);
+  p2.sim.run(3e11);
+  assert.deepEqual(values(p2, 'p2.count').slice(0, 5), [null, 0, 3, 6, 9]);
+  assert.deepEqual(values(p2, 'p2.busy').slice(0, 6), [null, 0, 1, 0, 1, 0]);
   const mb = await sim(sys('mb', 'microbit-v2'), 'from microbit import *\nn = 0\nwhile True:\n    n += 1\n    sleep(1)\n');
   mb.sim.run(3.5e9);
   assert.deepEqual(values(mb, 'mb.n'), [null, 0, 1, 2, 3, 4]);

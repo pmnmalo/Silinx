@@ -1,0 +1,95 @@
+// A System's Raspberry Pi Pico 2 node, emulated (#7038, phase 4; core/system-sim-rp2350-emu.js, the kind mcu:rp2350 of
+// core/system-kinds.js): its RP2350 run by silinx-cortexm on MicroPython's own firmware (RPI_PICO2 v1.24.1, from the
+// tests' shared folder: server/rp2040-firmware.js, SILINX_RP2040_CACHE). The node's contract; its program typed into
+// its raw REPL over its USB serial port: its LED's edges at its sleeps' times, its prints its console's, a traceback its
+// error; its folder's other files as modules; an input pin read, its pull-up a weak level; UART(0) on GP0 and GP1 to a
+// terminal both ways, as its frames on the pins; its state saved and restored (replayed); the debugger's breakpoint and
+// steps (borrowed from the Pico's node); a System's run on it says nothing (no warnings). (The behavioural fallback where
+// the firmware cannot be read: test/system-sim-rp2350.test.js.)
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import os from 'node:os';
+import path from 'node:path';
+import { loadRp2350, rp2350Contract, RP2350_EMU_FIDELITY } from '../core/system-sim-rp2350-emu.js';
+import { contractProblems, engineOf } from '../core/system-contract.js';
+import { prepareSystem, systemReport, disposeSystem } from '../core/system-run.js';
+import { stackText } from '../core/system-debug.js';
+
+process.env.SILINX_RP2040_CACHE ??= path.join(os.tmpdir(), 'silinx-rp2040');
+before(async () => { await import('../server/rp2040-firmware.js'); await loadRp2350(); });
+const runs = [];
+after(() => runs.forEach(disposeSystem));
+
+const MS = 1e9;
+const text = (node) => String.fromCharCode(...node.engine.received.map((x) => x.byte));
+
+test('#7038 the node\'s contract; a program typed into its raw REPL: GP25\'s edges at its sleeps\' times, its prints, a traceback its error; an input pin with its pull-up', () => {
+  const py = ['from machine import Pin', 'import time', 'led = Pin(25, Pin.OUT)', 'b = Pin(14, Pin.IN, Pin.PULL_UP)', 'for i in range(4):',
+    '    led.toggle()', '    print("tick", i, b.value())', '    time.sleep_ms(100)', 'print(1 / 0)', ''].join('\n');
+  const node = rp2350Contract({ program: { name: 'pico2/main.py', data: py } });
+  assert.deepEqual(contractProblems(node), []);
+  assert.deepEqual(node.fidelity, RP2350_EMU_FIDELITY);
+  const a = node.run(150 * MS, []);
+  const led = (o) => o.outputs.filter((x) => x.pin === 'GP25');
+  assert.equal(node.engine.pulled('GP14'), true, 'its pull-up: a weak level');
+  const b = node.run(500 * MS, [{ pin: 'GP14', t: 220 * MS, value: 0 }]);
+  const edges = [...led(a), ...led(b)];
+  assert.deepEqual(edges.map((e) => e.value), [1, 0, 1, 0]);
+  for (let i = 1; i < edges.length; i++) assert.ok(Math.abs((edges[i].t - edges[i - 1].t) / MS - 100) < 0.5, `100 ms: ${(edges[i].t - edges[i - 1].t) / MS}`);
+  assert.ok(edges[0].t > 20 * MS && edges[0].t < 60 * MS, `its first edge after the firmware's boot and its USB: ${edges[0].t / MS} ms`);
+  assert.equal(text(node), 'tick 0 1\r\ntick 1 1\r\ntick 2 0\r\ntick 3 0\r\nTraceback (most recent call last):\r\n  File "<stdin>", line 9, in <module>\r\nZeroDivisionError: divide by zero\r\n>>> ');
+  assert.deepEqual(node.messages().map((m) => [m.kind, m.text]), [['error', 'its program: Traceback (most recent call last): |   File "<stdin>", line 9, in <module> | ZeroDivisionError: divide by zero']]);
+});
+
+test('#7038 its folder\'s other files as modules; its console typed to (its REPL after the program); its state saved and restored, the same after', () => {
+  const node = rp2350Contract({ program: { name: 'pico2/main.py', data: 'import util\nprint(util.twice(21))\n' }, files: [{ name: 'util.py', data: 'def twice(x):\n    return 2 * x\n' }] });
+  node.run(150 * MS, []);
+  assert.equal(text(node), '42\r\n>>> ');
+  const saved = node.save();
+  node.engine.send([...Buffer.from('print(6 * 7)\n')]);
+  node.run(250 * MS, []);
+  assert.equal(text(node), '42\r\n>>> print(6 * 7)\r\n42\r\n>>> ');
+  node.restore(saved);
+  assert.equal(text(node), '42\r\n>>> ', 'its console as it was');
+  assert.deepEqual(node.messages(), []);
+});
+
+const SYS = (py) => ({ format: 'silinx-system', version: 2, name: 's', nodes: [
+  { id: 'pico2', kind: 'mcu', board: 'pico2', lang: 'micropython', firmware: 'pico2/main.py', interfaces: [{ name: 'UART0', kind: 'uart', baud: 9600, frame: '8N1' }] },
+  { id: 'term', kind: 'terminal', interfaces: [{ name: 'serial', kind: 'uart', baud: 9600, frame: '8N1' }] }],
+links: [{ id: 'serial', kind: 'uart', a: 'pico2.UART0', b: 'term.serial' }], py });
+async function sim(py, opts = {}) {
+  const r = await prepareSystem(SYS(py), { firmware: async () => py, ...opts });
+  assert.ok(!r.error, r.error);
+  runs.push(r);
+  return r;
+}
+
+test('#7038 a System: the Pico 2 emulated (its kind\'s), UART(0) on GP0 and GP1 to a terminal both ways as its frames; no warnings', async () => {
+  const py = ['from machine import UART, Pin', 'import time', 'u = UART(0, 9600, tx=Pin(0), rx=Pin(1))', 'u.write(b"Hi\\n")',
+    'while True:', '    if u.any():', '        u.write(u.read(1).upper())', '    time.sleep_ms(1)', ''].join('\n');
+  const r = await sim(py);
+  r.sim.run(150 * MS);
+  assert.ok(engineOf(r.sim.nodes.get('pico2')).soc, 'emulated: its RP2350');
+  r.terminals.get('term').send([...Buffer.from('ab')]);
+  r.sim.run(r.sim.now + 60 * MS);
+  const rep = systemReport(r);
+  assert.equal(rep.terminals.term, 'Hi\nAB');
+  assert.deepEqual([r.sim.messages('error'), r.sim.messages('warning')], [[], []]);
+});
+
+test('#7038 the debugger on the Pico 2: its program stopped at its breakpoint, Into, Over, Continue; its call stack and globals', { timeout: 120000 }, async () => {
+  const py = ['from machine import Pin', 'import time', 'led = Pin(25, Pin.OUT)', 'count = 0', 'def bump(n):', '    global count', '    count += n',
+    '    return count', 'while True:', '    bump(1)', '    led.toggle()', '    time.sleep_ms(1)', ''].join('\n');
+  const r = await sim(py, { breakpoints: [{ file: 'pico2/main.py', line: 10 }] });
+  const a = r.sim.run(300 * MS);
+  assert.deepEqual([a.stopped?.node, a.stopped?.line], ['pico2', 10]);
+  const state = () => engineOf(r.sim.nodes.get('pico2')).debugState();
+  const on = (o) => { assert.equal(r.sim.resume(o), null); r.sim.run(r.sim.now + 50 * MS); return [r.sim.stopped?.line, stackText(state().stack)]; };
+  assert.deepEqual(state().vars, [{ name: 'count', value: '0' }]);
+  assert.deepEqual(on({ mode: 'into' }), [7, 'bump (pico2/main.py:7) ← main (pico2/main.py:10)']);
+  assert.deepEqual(on({ mode: 'out' }), [11, 'main (pico2/main.py:11)']);
+  assert.deepEqual(on({ mode: 'continue' }), [10, 'main (pico2/main.py:10)']);
+  assert.deepEqual(state().vars, [{ name: 'count', value: '1' }]);
+  assert.deepEqual([r.sim.messages('error'), r.sim.messages('warning')], [[], []]);
+});

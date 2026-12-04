@@ -1,5 +1,6 @@
 // Silinx - a System's Raspberry Pi Pico 2 node (#6644; the scheduler: core/system-sim.js): its RP2350 in MicroPython,
-// behavioural and said so. No emulator runs the RP2350's cores (rp2040js has the RP2040's Cortex-M0+ only), so its program
+// behavioural and said so; since #7038 the node where MicroPython's firmware cannot be read (the static site), the
+// emulated one (core/system-sim-rp2350-emu.js) everywhere else. No emulator runs the RP2350's cores (rp2040js has the RP2040's Cortex-M0+ only), so its program
 // runs as an ESP32's does (core/system-sim-esp32.js: MicroPython's WebAssembly port in a Worker of its own, or under JSPI,
 // each line of Python 1 µs) with the RP2 port's `machine` (core/esp32-python.js: its pins GP<n>, "LED" its GP25,
 // Pin.toggle(), ADC's channels, the default pins of its UART, SPI and I2C buses: core/system-doc.js MCU_BOARDS' pico2).
@@ -19,9 +20,11 @@ export const RP2350_FIDELITY = [
 
 /** A Pico 2 node: an ESP32's MicroPython node on the Pico 2's board (its pins, its port), its own fidelity notes. */
 export class Rp2350Node extends Esp32Node {
-  /** id: the node's (its engine made by prepareEsp32); program: { name, data } (a .py); files: its folder's other files. */
-  constructor({ id, board = 'pico2', program, files = [] }) {
+  /** id: the node's (its engine made by prepareEsp32); program: { name, data } (a .py); files: its folder's other files;
+   *  note: why it is behavioural (#7038: the firmware not read), a warning at its start. */
+  constructor({ id, board = 'pico2', program, files = [], note = null }) {
     super({ id, board, program, files });
     this.fidelity = RP2350_FIDELITY;
+    if (note) this.log.push({ kind: 'warning', time: 0, text: note });
   }
 }

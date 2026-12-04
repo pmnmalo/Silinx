@@ -405,11 +405,20 @@ An ESP32 DevKitC (`board: 'esp32-devkitc'`, #5495, `core/system-sim-esp32.js`) i
 
 ### The Raspberry Pi Pico 2
 
-A Raspberry Pi Pico 2 (`board: 'pico2'`, #6644, `core/system-sim-rp2350.js`) is a microcontroller node in MicroPython,
-**behavioural and said so**, as the ESP32 is: no emulator runs the RP2350's cores (rp2040js has the RP2040's Cortex-M0+
-only, not the RP2350's Cortex-M33 nor its Hazard3), so its program runs on the ESP32's engine (MicroPython's WebAssembly
-port, each line 1 µs, a sleep its time, the same two back ends) with the RP2 port's `machine` (`core/esp32-python.js`'s
-`rp2` flavour):
+A Raspberry Pi Pico 2 (`board: 'pico2'`, #6644) is a microcontroller node in MicroPython. Since #7038 its RP2350 is
+**emulated** (`core/system-sim-rp2350-emu.js`) by silinx-cortexm (`packages/silinx-cortexm`, MIT: core 0, its Cortex-M33
+at 150 MHz, instruction by instruction; its boot ROM emulated, not run; the GPIO, the UARTs, the timers, the USB) on
+**MicroPython's own firmware** for it (`RPI_PICO2` v1.24.1's .uf2, MIT: pinned in `core/rp2040-firmware.js`
+`RP2350_FILES`, downloaded once by the local server into `~/.silinx/rp2040/`, as the Pico's, and not shipped), as the
+Pico's runs on rp2040js: its REPL is its USB serial port, the program typed into its raw REPL, its console the node's
+(`pico2.repl`), its folder's other files and the debugger's hooks written first, its state saved by replay. Its times
+are its firmware's (its boot, about 30 ms to its USB, as the Pico's). PWM, ADC, SPI, I²C, PIO, DMA and the second core
+are not modelled yet: a program that reaches one is told so (a warning).
+
+Where the firmware cannot be read (the static site: no local server), the node is **behavioural**, as it was before
+(#6644, `core/system-sim-rp2350.js`), and each run says so (a warning): its program runs on the ESP32's engine
+(MicroPython's WebAssembly port, each line 1 µs, a sleep its time) with the RP2 port's `machine`
+(`core/esp32-python.js`'s `rp2` flavour), as below:
 
 - **Its pins** are the Pico's, GP0 to GP22, the LED's GP25 and GP26 to GP28, at 3.3 V; `Pin` takes a number, `"GP<n>"`
   or `"LED"` (GP25) and has `toggle()`; a number past GP29 is refused as on the board (`ValueError: invalid pin`).
@@ -425,9 +434,10 @@ port, each line 1 µs, a sleep its time, the same two back ends) with the RP2 po
 - **Programming**: as the Pico's, its program and its folder's files copied over its REPL (Program Node; mpremote's raw
   REPL) to a Pico 2 running MicroPython, which is put on it once by its UF2 (BOOTSEL held, the board's RP2350 drive,
   MicroPython's `RPI_PICO2` .uf2 copied there).
-- **Not modelled:** interrupts (Pin.irq), the PIO state machines, analog voltages, the second core, the real firmware.
+- **Not modelled when behavioural:** interrupts (Pin.irq), the PIO state machines, analog voltages, the second core.
 - **Its drawing** (`web/js/emulator-pico.js`): the Pico's board, its RP2350, its 4 MiB flash (W25Q32), its buck-boost
-  regulator (RT6154) and its inductor, its silkscreen "Raspberry Pi Pico 2"; the System Emulator lights its LED by GP25.
+  regulator (RT6154) and its inductor, its silkscreen "Raspberry Pi Pico 2", its note "MicroPython (its firmware on
+  silinx-cortexm)"; the System Emulator lights its LED by GP25.
 
 ### The micro:bit
 

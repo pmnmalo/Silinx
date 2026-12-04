@@ -45,6 +45,9 @@ let source = async (file) => {
 /** Where the firmware's files are read from in Node: `fn(file)` -> their bytes (server/rp2040-firmware.js). */
 export function setRp2040Source(fn) { source = fn; bootrom = null; uf2s.clear(); }
 
+/** A firmware file's bytes, from where they are read (the Pico 2's too, #7038: core/system-sim-rp2350-emu.js). */
+export const rp2040Source = (file) => source(file);
+
 /** rp2040js and the firmware (the bootrom, the .uf2 of each of `runtimes`: MicroPython's, CircuitPython's) loaded, once,
  *  before an Rp2040Node is made. */
 export async function loadRp2040(runtimes = ['micropython']) {
@@ -76,7 +79,9 @@ const gpOf = name => { const m = /^GP(\d+)$/.exec(String(name).toUpperCase()); r
 const UART_FUNC = 2;
 const BANNER_END = 'Type "help()" for more information.\r\n';
 
-class Rp2040Node {
+// (its console's REPL, the program typed into its raw REPL, its debugger's and its network's records: the Pico 2's
+// emulated node's too, #7038, core/system-sim-rp2350-emu.js, which borrows these methods)
+export class Rp2040Node {
   /** board: the Pico; program: { name, data } (a .py's text); runtime: its firmware, 'micropython' or 'circuitpython'
    *  (#5697); files: its folder's other files ([{ name (in the node's folder), data }]): CircuitPython's drive's, else
    *  on a file system in its RAM before the program (#6098: core/micropython-files.js); network: its network
@@ -500,10 +505,10 @@ export const CIRCUITPYTHON_FIDELITY = [
  *  files }), its pins at 3.3 V; its state its inputs, replayed on a new engine. */
 export const rp2040Contract = (opts) => new ContractNode({ make: () => new Rp2040Node(opts), volts: mcuBoard(opts.board ?? 'pico')?.vio ?? null, fidelity: opts.runtime === 'circuitpython' ? CIRCUITPYTHON_FIDELITY : RP2040_FIDELITY });
 
-/** The REPL's console of an RP2040 node of the scheduler (its NodeEngine, around rp2040Contract's ContractNode), as a
- *  terminal: { received, send(bytes) }, or null. */
+/** The REPL's console of an RP2040 node of the scheduler (its NodeEngine, around rp2040Contract's ContractNode), or of a
+ *  Pico 2's (#7038), as a terminal: { received, send(bytes) }, or null. */
 export function replOf(adapter) {
   const eng = () => adapter?.node?.engine;
-  if (!(eng() instanceof Rp2040Node)) return null;
+  if (!(eng() instanceof Rp2040Node) && !eng()?.picoRepl) return null;
   return { get received() { return eng().received; }, send: bytes => eng().send(bytes) };
 }
