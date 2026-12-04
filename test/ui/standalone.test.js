@@ -998,6 +998,9 @@ uiTest('#4694 browser edition: a reload reopens the project where it was at once
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'Back' && window.Silinx.project.top);
+  // (its bench opened first, its toast after it, web/js/wizards.js: knight.vhd opened before it was put behind the bench,
+  // which then was in front after the reload, #7114)
+  await page.waitFor(() => [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('Project Back created')), [], { what: 'made and opened', timeout: 30000 });
   await page.eval(() => window.SilinxApp.openFile('src/knight.vhd'));
   await page.waitFor(() => window.Silinx.active?.id === 'file:src/knight.vhd');
   // the site out of reach and nothing of the toolchain kept: the page from the worker, the project from the browser's

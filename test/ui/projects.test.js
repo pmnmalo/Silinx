@@ -181,6 +181,9 @@ uiTest('Example gates (New Project…): the schematic of the gates, synchronized
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'Gates' && window.Silinx.hdlToSch?.['src/gates.vhd'] === 'src/gates.sch.json', [], { what: 'project Gates open, its schematic linked to gates.vhd' });
+  // (its bench opened first, its toast after it, web/js/wizards.js: the schematic opened before it was put behind the
+  // bench, #7116)
+  await page.waitFor(() => [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('Project Gates created')), [], { what: 'made and opened', timeout: 30000 });
   const pj = await page.eval(() => window.Silinx.project);
   assert.deepEqual([pj.top, pj.simTop, pj.board, pj.constraints], ['gates', 'tb_gates', 'basys2', 'constraints/gates.ucf']);
   const shipped = (f) => fs.readFile(path.join(ROOT, 'examples/gates-fpga', f), 'utf8');

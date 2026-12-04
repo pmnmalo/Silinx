@@ -92,7 +92,7 @@ test('test shard: the repository\'s timings — measured files that exist, in se
   assert.deepEqual(keys, [...keys].sort(), 'sorted (a refresh changes only the times)');
   assertBalanced(files, t, 6);   // (CI's six parts on Linux)
   assertBalanced(files.filter(f => !HEAVY.includes(f)), t, 3);
-  assertBalanced(uiFiles, t, 5);   // (CI's five parts per interface, #5836; four since #4463)
+  assertBalanced(uiFiles, t, 6);   // (CI's six parts per interface, #7149; five since #5836)
   // a UI file not measured weighs the UI files' median, not the unit files'
   const w = weights([...uiFiles, 'test/ui/new.test.js'], t);
   const ui = uiFiles.map(f => t[f]).filter(v => v != null).sort((a, b) => a - b);
