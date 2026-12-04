@@ -78,7 +78,7 @@ const BOARD20K = {
   jtagChain: [{ name: 'gw2ar-18c', role: 'fpga' }],
   programmer: {
     preferred: 'openFPGALoader',
-    tools: { openFPGALoader: { board: 'tangnano20k', onboard: true, verified: false, usb: 'BL616', note: 'The on-board BL616 (JTAG): openFPGALoader -b tangnano20k <top>.fs loads the .fs into the FPGA\'s SRAM, until the board is powered off.' } },
+    tools: { openFPGALoader: { board: 'tangnano20k', onboard: true, verified: false, usb: 'BL616', webusb: 'ft2232', note: 'The on-board BL616 (JTAG): openFPGALoader -b tangnano20k <top>.fs loads the .fs into the FPGA\'s SRAM, until the board is powered off.' } },
   },
   source: 'Sipeed\'s TangNano-20K-example constraint files and the board\'s pinout diagram (its headers J5 and J6)',
   sourceUrl: 'https://github.com/sipeed/TangNano-20K-example',

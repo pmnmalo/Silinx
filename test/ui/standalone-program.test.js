@@ -5,6 +5,8 @@
 //     loads it into the GW1NR-9C's SRAM through its BL702: the FPGA's DONE, the bytes it took the .fs's; in Portuguese;
 //   - the Tang Primer 25K (#7043): blinky's .fs made in the browser, loaded into the GW5A-25A's SRAM through the Dock's BL616 as
 //     openFPGALoader loads it (RELOAD, the erase twice, the data, its checksum): DONE, the bytes, the checksum the log says;
+//   - the Tang Nano 20K (#7134): its program page offers its BL616 over WebUSB (the GW2A-18C's path, test/usb-program.test.js; the page titled by the family, GW1N), in
+//     English and in Portuguese;
 //   - the Basys 3: iMPACT's Initialize Chain finds its XC7A35T, Program FPGA loads a .bit chosen from the disk through its
 //     Digilent FT2232H (DONE); a .bit for the Nexys A7's part refused;
 //   - the ULX3S: blinky's .bit made in the browser, loaded into the ECP5's SRAM through its FT231X in bit-bang mode (DONE);
@@ -129,6 +131,24 @@ uiTest('#7043 browser edition: the Tang Primer 25K\'s .fs made in the browser, l
   assert.deepEqual(sim.ops, [0x3c, 0x15, 0x05, 0x09, 0x3a, 0x15, 0x05, 0x09, 0x3a, 0x15, 0x12, 0x17, 0x0a, 0x08, 0x3a]);
   assert.match(log, /DONE: the FPGA is configured in \d+\.\d s\s+FPGA programmed: the design runs until the board is powered off\./);
 }, { url: () => 'about:blank', timeout: 500000 });
+
+uiTest('#7134 browser edition: the Tang Nano 20K\'s program page offers its BL616 over WebUSB; Portuguese', E, async (page) => {
+  await boot(page);
+  await newProject(page, 'WebTang20', 'blinky-fpga', 'tangnano20k');
+  await page.eval(() => window.SilinxApp.openImpact());
+  await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .open-program'), [], { what: 'the program page' });
+  assert.deepEqual((await pageTexts(page)).slice(0, 5), ['Program the Gowin GW1N — SRAM', 'Board:', 'Sipeed Tang Nano 20K', 'Programmer:', 'the board\'s USB (BL616), from the browser (WebUSB)']);
+  await page.eval(() => localStorage.setItem('silinx.lang', 'pt'));
+  try {
+    await boot(page);
+    await page.waitFor(() => document.documentElement.lang === 'pt', [], { what: 'Portuguese' });
+    await page.eval(() => window.Silinx.project?.name === 'WebTang20' || window.SilinxApp.openProject('WebTang20'));
+    await page.waitFor(() => window.Silinx.project?.name === 'WebTang20', [], { what: 'WebTang20' });
+    await page.eval(() => window.SilinxApp.openImpact());
+    await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .open-program'), [], { what: 'the program page' });
+    assert.deepEqual((await pageTexts(page)).slice(0, 5), ['Programar o Gowin GW1N — SRAM', 'Placa:', 'Sipeed Tang Nano 20K', 'Programador:', 'a USB da placa (BL616), a partir do browser (WebUSB)']);
+  } finally { await page.eval(() => localStorage.removeItem('silinx.lang')); }
+}, { url: () => 'about:blank', timeout: 120000 });
 
 uiTest('#2298 browser edition: the Basys 3\'s chain scanned, a .bit loaded through its Digilent FT2232H (WebUSB); one for another part refused', E, async (page) => {
   await boot(page);

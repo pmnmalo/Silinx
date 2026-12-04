@@ -43,7 +43,7 @@ test('the Tang Nano 20K in the board data: its own pins, the examples\' on its h
   assert.deepEqual(b.resources.filter(r => r.verified === false).map(r => r.name), ['led', 'sw', 'btn', 'seg', 'dp', 'an']);
   // (the WS2812's serial data line not an LED the emulator lights)
   assert.equal(b.resources.find(r => r.name === 'rgb_led').group, 'RGB LED');
-  assert.deepEqual([b.programmer.preferred, b.programmer.tools.openFPGALoader.board, b.programmer.tools.openFPGALoader.verified, b.programmer.tools.openFPGALoader.webusb], ['openFPGALoader', 'tangnano20k', false, undefined]);
+  assert.deepEqual([b.programmer.preferred, b.programmer.tools.openFPGALoader.board, b.programmer.tools.openFPGALoader.verified, b.programmer.tools.openFPGALoader.webusb], ['openFPGALoader', 'tangnano20k', false, 'ft2232']);   // (its BL616 over WebUSB, #7134)
 });
 
 test('the GW2AR-18C in the device database: after the GW1NR-9C, a part of nextpnr\'s devices here, its figures', () => {

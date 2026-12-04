@@ -105,6 +105,21 @@ test('the Tang Primer 20K (#6642): a .fs into its GW2A-18C\'s SRAM through the D
     /^Error: bitstream is for the IDCODE 0x1100481b but the target device 'GW2A-18C' is 0x0000081b: not programmed$/);
 });
 
+test('#7134 the Tang Nano 20K: a .fs into its GW2AR-18C\'s SRAM through the on-board BL616, the GW2A-18C\'s path; the 9K\'s refused', async () => {
+  assert.equal(usbOf(B('tangnano20k')), 'ft2232');
+  const opts = { device: 'gw2a-18c', deviceOptions: { idcode: 0x0000081b } };
+  const { usb, st } = ftdiJtagBoard(opts), c = chooser(usb), l = logOf(), text = gowinFs({ idcode: 0x0000081b });
+  const dev = B('tangnano20k').device;
+  await programUsb({ board: B('tangnano20k'), device: dev, file: 'build/top.fs', data: enc(text), getUsb: c.getUsb, log: l.log });
+  assert.equal(st.dev.done, true);
+  assert.deepEqual(c.asked.map(a => a[0]), [0x0403]);
+  assert.deepEqual(l.lines.slice(0, 2), [`Bitstream build/top.fs (${text.length} bytes, a Gowin's .fs, IDCODE 0x0000081b)`, 'Programming (SRAM, volatile)']);
+  assert.ok(l.lines.includes('JTAG chain: GW2A-18C'), l.lines.join('\n'));
+  assert.deepEqual(l.lines.filter(x => /WARNING|ERROR/.test(x)), []);
+  await assert.rejects(programUsb({ board: B('tangnano20k'), device: dev, file: 'build/top.fs', data: enc(gowinFs()), getUsb: chooser(ftdiJtagBoard(opts).usb).getUsb }),
+    /^Error: bitstream is for the IDCODE 0x1100481b but the target device 'GW2AR-18C' is 0x0000081b: not programmed$/);
+});
+
 test('#7043 the Tang Primer 25K: a .fs into its GW5A-25A\'s SRAM through the Dock\'s BL616, as openFPGALoader loads it, its checksum sent; the 20K\'s refused', async () => {
   assert.equal(usbOf(B('tangprimer25k')), 'ft2232');
   const { text, data } = gowinFsConf(), sum = data.flat().reduce((s, b, i) => (s + (i % 2 ? b : b << 8)) & 0xffff, 0);
