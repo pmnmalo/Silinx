@@ -43,7 +43,7 @@ uiTest('Toolchain Settings with no project: a hint, this computer\'s tools, the 
   assert.doesNotMatch(await page.consoleText(), /Toolchain: ISE/);
   const supported = await page.eval(() => [...document.querySelectorAll('.dlg-overlay .tc-supported')].map((x) => x.textContent));
   assert.deepEqual(supported, [
-    'Silinx toolchain: Spartan-3E, Spartan-6, Artix-7, Zynq-7000, iCE40, ECP5, Gowin GW1N, GateMate, MachXO2, MachXO3, Cyclone V.',
+    'Silinx toolchain: Spartan-3E, Spartan-6, Artix-7, Spartan-7, Zynq-7000, iCE40, ECP5, Gowin GW1N, GateMate, MachXO2, MachXO3, Cyclone V.',
     'AMD Vivado: Artix-7, Spartan-7, Kintex-7, Zynq-7000.',
     'Intel Quartus Prime: MAX 10, Cyclone IV E, Cyclone V.']);
   // in Portuguese
