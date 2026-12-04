@@ -8,7 +8,8 @@
 // chain reads the same values, so the machine does what it did, in more cycles. Not split: a pipelined loop's state, its II kept, and reported when its path does not fit (`slow`). The split is made
 // inside core/c-fsmd.js (its `split`), before the ports the states drive. The multiplications of different states are then
 // bound to one unit (core/c-bind.js, #2125), and with `mults` (the device's multiplier blocks) a cycle takes no more than
-// that many: the others wait for a later cycle, every multiplication split to 18 x 18.
+// that many: the others wait for a later cycle, every multiplication split to 18 x 18, the blocks given to those on the
+// longest paths first (core/c-schedule-list.js, #6998).
 // Isomorphic ES module: no DOM and no Node APIs.
 //
 //   scheduled(checked, opts, { clock, family, mults, observe }) -> fsmd's result, its states split; subStates: Map state id
@@ -20,6 +21,7 @@ import { fsmd } from './c-fsmd.js';
 import { hdlName } from './c-graph.js';
 import { operandOf, splitMuls } from './c-mul-split.js';
 import { placeLate } from './c-schedule-late.js';
+import { listStages } from './c-schedule-list.js';
 import { BOOL } from './c-types.js';
 import { DEFAULT_CLOCK, UNCERTAINTY, nodeDelay } from './c-timing.js';
 
@@ -112,12 +114,26 @@ function schedule({ graph: g, states, stateT, done, piped, balance = true }, bud
   // (the device's blocks shared and their multiplexers over the period: each multiplication's operands held in the unit's
   // registers, written the cycle before it, the multiplexers before them, #2273; kept when the path is shorter so)
   if (mults != null && unitsNs > budget) {
-    const plansH = sts.map((st) => (piped.has(st.id) || !splittable(g, st) ? null : stagesOf(g, st, budget, family, mults, true)));
-    const extraH = plansH.reduce((a, p) => a + (p ? p.n - 1 : 0), 0);
-    if ((done + extraH).toString(2).length > stateT.w) return { overflow: extraH };
-    const rH = split(g, sts, plansH, stateT, done, mults);
-    const boundH = bindMuls(g, rH.states, stateT, { family, budget, always: true, held: rH.operands });
-    const nsH = Math.max(boundH.heldNs, boundH.units.some((u) => u.inputs > 1) ? longestOf(g, boundH.states, family) : 0);
+    // (two ways: a multiplication whose operands come late in their cycle two cycles after them, so their registers'
+    // multiplexers are within the clock (as before #6998), or one after; the one within the clock, then the shorter, #6998)
+    const plansOf = (spare, place = true) => sts.map((st) => (piped.has(st.id) || !splittable(g, st) ? null : stagesOf(g, st, budget, family, mults, true, spare, place)));
+    const heldWay = (plansH) => {
+      const extraH = plansH.reduce((a, p) => a + (p ? p.n - 1 : 0), 0);
+      if ((done + extraH).toString(2).length > stateT.w) return { overflow: extraH };
+      const rH = split(g, sts, plansH, stateT, done, mults);
+      const boundH = bindMuls(g, rH.states, stateT, { family, budget, always: true, held: rH.operands });
+      const nsH = Math.max(boundH.heldNs, boundH.units.some((u) => u.inputs > 1) ? longestOf(g, boundH.states, family) : 0);
+      return { plansH, extraH, rH, boundH, nsH };
+    };
+    // (the second way made only when the first is within the clock (it has less room, never within it when the first is
+    // not: sin's, pow's) and it takes fewer cycles, its cycles known before its operations are placed late)
+    const cycles = (ps) => ps.reduce((a, p) => a + (p ? p.n : 0), 0);
+    const spared = plansOf(true), first = heldWay(spared);
+    const ways = [first, ...(!first.overflow && first.nsH <= budget && cycles(plansOf(false, false)) < cycles(spared) ? [heldWay(plansOf(false))] : [])];
+    if (ways[0].overflow) return { overflow: ways[0].overflow };
+    const fit = (w) => !w.overflow && w.nsH <= budget;
+    const best = ways.filter((w) => !w.overflow).sort((x, y) => (fit(y) - fit(x)) || (fit(x) ? x.extraH - y.extraH : x.nsH - y.nsH))[0];
+    const { plansH, rH, boundH, nsH } = best;
     if (nsH < unitsNs) {
       // (the multiplications' operands held instead: a cycle more before each, #2273)
       look?.({ kind: 'held', plans: new Map(sts.map((st, k) => [st.id, plansH[k]]).filter(([, p]) => p)) });
@@ -129,8 +145,14 @@ function schedule({ graph: g, states, stateT, done, piped, balance = true }, bud
 
 /** A state's operations by the cycle they run in: { n: cycles, stage: Map node -> cycle }, or null when it fits one
  *  cycle. */
-function stagesOf(g, st, budget, family, mults, held = false) {
-  const stage = new Map(), at = new Map(), taken = [];
+function stagesOf(g, st, budget, family, mults, held = false, spare = true, place = true) {
+  const late = (n, stage) => (n > 1 ? placeLate(g, rootsOf(g, st), { n, stage, ...(held ? { held: true } : {}) }, { budget, family, mults, held }) : null);
+  // (the device's blocks a limit: cycle by cycle, the blocks to the multiplications on the longest paths first, #6998)
+  if (mults != null) {
+    const p = listStages(g, rootsOf(g, st), { budget, family, mults, held, spare });
+    return place ? late(p.n, p.stage) : (p.n > 1 ? p : null);
+  }
+  const stage = new Map(), at = new Map();
   let n = 1;
   for (const node of g.needed(rootsOf(g, st))) {
     let s = 0, t = 0;
@@ -141,19 +163,12 @@ function stagesOf(g, st, budget, family, mults, held = false) {
     const d = nodeDelay(g, node, family);
     // (a new cycle when it does not fit what is left of this one; an operation longer than the period alone in its own)
     if (d > 0 && t > 0 && t + d > budget) { s++; t = 0; }
-    // (the multiplier blocks of this cycle all taken: a later one's)
-    if (mults != null && bindable(g, node)) {
-      // (its operands held in registers, written the cycle before: a cycle of its own, #2273)
-      if (held) { s++; t = 0; }
-      while ((taken[s] || 0) >= mults) { s++; t = 0; }
-      taken[s] = (taken[s] || 0) + 1;
-    }
     stage.set(node.id, s);
     at.set(node.id, t + d);
     n = Math.max(n, s + 1);
   }
   // (then each operation with slack as late as its readers allow, when fewer bits are then held in registers, #6996)
-  return n > 1 ? placeLate(g, rootsOf(g, st), { n, stage, ...(held ? { held: true } : {}) }, { budget, family, mults, held }) : null;
+  return late(n, stage);
 }
 
 function split(g, sts, plans, stateT, done, mults = null) {
