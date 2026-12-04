@@ -1,5 +1,6 @@
 // silinx-cortexm - the coprocessor space (#6647, phase 3): the Cortex-M4F's FPU instructions (CP10 and CP11; the
-// ARMv7-M ARM's A6, single precision only: a double-precision one is undefined), decoded and run on fpu.js's arithmetic:
+// ARMv7-M ARM's A6, single precision only: a double-precision computation is undefined, its transfers of D registers
+// are not, #7151), decoded and run on fpu.js's arithmetic:
 //   - data processing: VMLA, VMLS, VNMLA, VNMLS, VMUL, VNMUL, VADD, VSUB, VDIV, VFMA, VFMS, VFNMA, VFNMS, VMOV (immediate,
 //     register), VABS, VNEG, VSQRT, VCMP, VCMPE, VCVT (to and from integers, rounded toward zero or as FPSCR says;
 //     to and from fixed point; VCVTB and VCVTT, half precision);
@@ -114,26 +115,31 @@ function transfer(cpu, hw1, hw2) {
   throw undefined32(hw1, hw2, 'a floating-point transfer not of the FPv4-SP');
 }
 
-// VLDR, VSTR, VLDM, VSTM, VPUSH, VPOP; VMOV between two core registers and two S registers
+// VLDR, VSTR, VLDM, VSTM, VPUSH, VPOP; VMOV between two core registers and two S registers or a D register. The
+// transfers of D registers (D0-D15: S0-S31 two by two) are the single-precision FPUs' too, data moved, not computed
+// (GCC's VPUSH {d8-d15} of the registers a function keeps)
 function loadStore(cpu, hw1, hw2) {
   const f = cpu.fpu, p = (hw1 >>> 8) & 1, u = (hw1 >>> 7) & 1, w = (hw1 >>> 5) & 1, load = (hw1 >>> 4) & 1, rn = hw1 & 15;
-  if (hw2 & 0x100) throw undefined32(hw1, hw2, 'a double-precision instruction (the FPv4-SP has single precision only)');
-  const d = sd(hw1, hw2), imm = (hw2 & 0xff) << 2;
-  if ((hw1 & 0x01e0) === 0x0040) {   // VMOV two core registers and Sm, Sm+1
-    const m = sm(hw2), rt2 = hw1 & 15, rt = hw2 >>> 12;
-    if (m === 31) throw undefined32(hw1, hw2);
+  const dbl = (hw2 & 0x100) !== 0, words = dbl ? 2 : 1;
+  const d = dbl ? 2 * ((((hw1 >>> 6) & 1) << 4) | (hw2 >>> 12)) : sd(hw1, hw2), imm = (hw2 & 0xff) << 2;
+  if ((hw1 & 0x01e0) === 0x0040) {   // VMOV two core registers and Sm, Sm+1 (or Dm)
+    const m = dbl ? 2 * ((((hw2 >>> 5) & 1) << 4) | (hw2 & 15)) : sm(hw2), rt2 = hw1 & 15, rt = hw2 >>> 12;
+    if (m >= 31) throw undefined32(hw1, hw2);
     if (load) { cpu.r[rt] = f.s[m]; cpu.r[rt2] = f.s[m + 1]; } else { f.s[m] = cpu.r[rt]; f.s[m + 1] = cpu.r[rt2]; }
     return 2;
   }
+  if (d + words > 32) throw undefined32(hw1, hw2);
   if (p && !w) {   // VLDR, VSTR
     const base = rn === 15 ? (cpu.pc + 4) & ~3 : cpu.r[rn];
     const address = (u ? base + imm : base - imm) >>> 0;
-    if (load) f.s[d] = cpu.loadAligned(address, 4); else cpu.storeAligned(address, 4, f.s[d]);
-    return 2;
+    for (let i = 0; i < words; i++) {
+      if (load) f.s[d + i] = cpu.loadAligned(address + 4 * i, 4); else cpu.storeAligned(address + 4 * i, 4, f.s[d + i]);
+    }
+    return 1 + words;
   }
-  // VLDM, VSTM (increment after, or decrement before with writeback): imm8 registers from Sd
+  // VLDM, VSTM (increment after, or decrement before with writeback): imm8 words from Sd (D registers: two each)
   const count = hw2 & 0xff;
-  if ((p && (u || !w)) || (!p && !u) || !count || d + count > 32 || rn === 15) throw undefined32(hw1, hw2);
+  if ((p && (u || !w)) || (!p && !u) || !count || (dbl && (count & 1)) || d + count > 32 || rn === 15) throw undefined32(hw1, hw2);
   const base = cpu.r[rn];
   if (w && rn === 13) cpu.spCheck(p ? base - 4 * count : base + 4 * count);
   let address = (p ? base - 4 * count : base) >>> 0;

@@ -3,8 +3,8 @@
 // 0x2000, a family ID (the RP2040's 0xe48bff56, the RP2350's: absolute 0xe48bff57, data 0xe48bff58, ARM Secure
 // 0xe48bff59, RISC-V 0xe48bff5a, ARM Non-secure 0xe48bff5b). Its payloads as an image's segments (image.js's shape:
 // { address, bytes }), contiguous ones merged; a block "not main flash" (flag 0x1) is left out, as one of a family
-// not asked for, and one with the extension "RP2 ignore block" (picotool's first block of an RP2350 file, at the
-// flash's end, for the RP2350-E10 erratum).
+// not asked for, and picotool's first block of an RP2350 file for the RP2350-E10 erratum (family absolute, at
+// 0x10ffff00, 256 bytes of 0xef; the later picotools mark it with the extension "RP2 ignore block").
 //
 //   const { segments, families } = readUf2(bytes, { families: [UF2_FAMILY.rp2350ArmS] });
 
@@ -34,6 +34,7 @@ export function readUf2(bytes, { families = null } = {}) {
     if (family !== null) found.add(family);
     if (flags & NOT_MAIN_FLASH) continue;
     if ((flags & EXTENSIONS) && size <= 472 && u32(32 + ((size + 3) & ~3)) === RP2_IGNORE_BLOCK) { ignored++; continue; }
+    if (family === UF2_FAMILY.absolute && address === 0x10ffff00 && size === 256 && bytes.subarray(b + 32, b + 288).every((x) => x === 0xef)) { ignored++; continue; }
     if (families && !families.includes(family)) continue;
     parts.push({ address, bytes: bytes.subarray(b + 32, b + 32 + size) });
   }

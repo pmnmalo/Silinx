@@ -1,8 +1,10 @@
 // Silinx - the RP2040 node's firmware (#5494, docs/SYSTEMS.md): MicroPython's own firmware for the Raspberry Pi Pico
 // (its .uf2, MIT, micropython.org's), CircuitPython's (#5697: its .uf2, MIT, Adafruit's) and the RP2040's bootrom
 // (Raspberry Pi's, revision B1; BSD-3-Clause but its float library, mufplib, Mark Owen's: for the RP2040 alone or under
-// GPLv2). Silinx does not ship them: the local server downloads each once from its pinned address, checks its SHA-256,
-// keeps it (server/rp2040-firmware.js) and serves it to the page (/vendor/rp2040/<file>). The bootrom comes as rp2040js's
+// GPLv2); the Pico 2's MicroPython (#7038: its RPI_PICO2 .uf2, MIT, micropython.org's, run on silinx-cortexm's RP2350,
+// whose boot ROM is emulated: none to download). Silinx does not ship them: the local server downloads each once from
+// its pinned address, checks its SHA-256, keeps it (server/rp2040-firmware.js) and serves it to the page
+// (/vendor/rp2040/<file>). The bootrom comes as rp2040js's
 // copy (a TypeScript array of its 32-bit words).
 //
 // Isomorphic ES module, no DOM, no imports.
@@ -24,8 +26,14 @@ export const RP2040_FILES = [
     sha256: '99f8a1f813ce3aa9415884de3fb6c5b962d3c6fa0394b05413ad3c7b3c39ec62', what: 'the RP2040\'s bootrom, revision B1 (Raspberry Pi\'s pico-bootrom)', licence: 'BSD-3-Clause; its mufplib for the RP2040 alone or GPL-2.0', words: true },
 ];
 
-/** The file `file` of RP2040_FILES, or null. */
-export const rp2040File = file => RP2040_FILES.find(f => f.file === file) || null;
+/** The Pico 2's (#7038): MicroPython's own firmware for the RP2350's Arm cores. */
+export const RP2350_FILES = [
+  { file: 'micropython-rpi-pico2-v1.24.1.uf2', url: 'https://micropython.org/resources/firmware/RPI_PICO2-20241129-v1.24.1.uf2', runtime: 'micropython',
+    sha256: '74c701cf706f5690e9d0ea94c49e124207f7a96faab39d72527bfc4625914f8f', what: 'MicroPython v1.24.1 for the Raspberry Pi Pico 2', licence: 'MIT (MicroPython, with the Pico SDK\'s BSD-3-Clause and TinyUSB\'s MIT)' },
+];
+
+/** The file `file` of RP2040_FILES or RP2350_FILES, or null. */
+export const rp2040File = file => RP2040_FILES.find(f => f.file === file) || RP2350_FILES.find(f => f.file === file) || null;
 
 /** A runtime's files (one of RP2040_RUNTIMES, MicroPython's when none): { uf2, bootrom } (RP2040_FILES' entries); throws
  *  for another. */
@@ -43,6 +51,8 @@ export const PINNED = [
   { kind: 'tag', name: 'the RP2040 node\'s MicroPython', repo: 'micropython/micropython', tag: 'v1.24.1', update: UPDATE },
   { kind: 'tag', name: 'the RP2040 node\'s CircuitPython', repo: 'adafruit/circuitpython', tag: '10.3.2', update: UPDATE },
   ...RP2040_FILES.map(f => ({ kind: 'sha256', name: `the RP2040 node's ${f.what}`, url: f.url, sha256: f.sha256, update: UPDATE })),
+  ...RP2350_FILES.map(f => ({ kind: 'sha256', name: `the Pico 2's ${f.what}`, url: f.url, sha256: f.sha256,
+    update: 'a newer release: its file, url and SHA-256 above, then the RP2350\'s tests (test/rp2350-micropython.test.js)' })),
 ];
 
 /** A TypeScript array of 32-bit words (`new Uint32Array([0x…, …])`) as its bytes (little-endian), or null. */

@@ -150,6 +150,33 @@ float horner(float x) { return ((2.5f * x - 1.0f) * x + 0.125f) * x - 3.0f; }
 __attribute__((used)) void halt2(void) { }
 `;
 
+test('#7151 the D registers\' transfers on a single-precision FPU (the M4F\'s, the M33\'s): VPUSH and VPOP of D8-D9, VLDR.64, VSTR.64, VLDM and VSTM of D registers, VMOV between two core registers and a D register', async () => {
+  const asm = fn('f_d', `vmov s16, s17, r0, r1
+  vmov d9, r2, r3
+  vpush {d8-d9}
+  vmov.f32 s16, #1.0
+  vmov.f32 s19, #1.0
+  vpop {d8-d9}
+  ldr r12, =0x20001000
+  vstr d8, [r12]
+  vstr d9, [r12, #8]
+  vldr d0, [r12, #8]
+  vldmia r12, {d1-d2}
+  vstmdb r12!, {d0}
+  vmov r0, r1, d0
+  vmov r2, r3, d1
+  ldr r1, [r12]
+  ldr r3, [r12, #4]`) + '\n  .ltorg\n';
+  for (const options of [{ part: 'stm32f401re' }, { part: 'stm32f401re', core: 'cortex-m33' }]) {
+    const mcu = await load({ asm, ...options, fpu: true });
+    const c = call(mcu, 'f_d', [0x11111111, 0x22222222, 0x33333333, 0x44444444], fpuOn);
+    assert.deepEqual([...c.r.subarray(0, 4)].map(hex), ['0x33333333', '0x33333333', '0x11111111', '0x44444444'], options.core ?? 'cortex-m4');
+    assert.deepEqual([...c.fpu.s.subarray(16, 20)].map(hex), ['0x11111111', '0x22222222', '0x33333333', '0x44444444'], 'D8-D9 popped back');
+    assert.equal(c.r[12], 0x20000ff8, 'VSTMDB\'s writeback: one D register, 8 bytes');
+    assert.deepEqual(mcu.cpu.log, []);
+  }
+});
+
 test('#6647 C compiled by clang -O2 for the hard-float ABI: its results against the same computations rounded to single in JavaScript', async () => {
   const mcu = await load({ c: C, part: 'stm32f401re', fpu: true, cflags: ['-O2', '-fno-math-errno'] });
   const f = Math.fround;

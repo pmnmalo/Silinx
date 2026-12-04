@@ -3,11 +3,12 @@
 // redundancy coprocessor, the OTP, the SHA-256 and the glitch detectors, none of which a program sees); a ROM of the
 // same shape is, its work done in JavaScript at its BKPTs (the core's onBkpt, only for a BKPT in the ROM):
 //   - its header: the vector table (the reset into the boot), 'Mu' and the version (2.4) at 0x10, the ROM table's
-//     address at 0x14, the lookup functions' at 0x16 (rom_table_lookup(code, mask), the SDK's) and 0x18;
+//     address at 0x14, rom_table_lookup(code, mask)'s at 0x16 and 0x18 (the Pico SDK 2.0's, MicroPython 1.24's, calls the
+//     one at 0x18 for a function's address; the later SDKs' the one at 0x16);
 //   - the boot (the flash's): the first PICOBIN block in the flash's first 4 KB, its IMAGE_DEF (an Arm Secure
 //     executable; a Non-secure or RISC-V one refused), its VECTOR_TABLE item or the flash's start, its ENTRY_POINT item
 //     or the vector table's SP and reset; MSPLIM 0, MSP, VTOR set and the entry called in Thread mode, as the ROM's
-//     launch does; BOOTRAM cleared, its XIP setup function a BX LR; no image: the run stops (BOOTSEL's USB not emulated);
+//     launch does; BOOTRAM cleared, its XIP setup function a BX LR; USBCTRL out of reset; no image: the run stops (BOOTSEL's USB not emulated);
 //   - its functions (the ROM table's Arm Secure entries; a 16-bit pointer each to a BKPT and a BX LR): the flash's
 //     (connect, exit and enter XIP, flush: nothing to do; erase in 4 KB sectors, program in 256-byte pages as NOR flash
 //     programs, AND-ed; flash_op; the runtime to storage address), reboot (a normal one after its delay, the part's;
@@ -17,9 +18,9 @@
 //     table, 'XF' the XIP setup function).
 
 export const ROM_SIZE = 0x8000;
-const BOOT = 0x100, DEAD = 0x104, LOOKUP = 0x108, LOOKUP_ENTRY = 0x10c, FUNCTIONS = 0x200, DATA = 0x800, TABLE = 0x1000;
+const BOOT = 0x100, DEAD = 0x104, LOOKUP = 0x108, FUNCTIONS = 0x200, DATA = 0x800, TABLE = 0x1000;
 const FLASH = 0x10000000, BOOTRAM = 0x400e0000, DEVINFO = BOOTRAM + 0x3f0;
-const BKPT_BOOT = 0xb0, BKPT_LOOKUP = 0xb1, BKPT_FUNCTION = 0xb2, BKPT_LOOKUP_ENTRY = 0xb3;
+const BKPT_BOOT = 0xb0, BKPT_LOOKUP = 0xb1, BKPT_FUNCTION = 0xb2;
 const RT_FLAG_FUNC_ARM_SEC = 0x4, RT_FLAG_DATA = 0x40;
 const ERR = { NOT_PERMITTED: -4, INVALID_ARG: -5, INVALID_ADDRESS: -10, BAD_ALIGNMENT: -11, BUFFER_TOO_SMALL: -13 };
 const MARKER_START = 0xffffded3, MARKER_END = 0xab123579;
@@ -46,12 +47,11 @@ export function romImage() {
   w32(0x00, 0xf0000000);   // (the ROM's invalid stack pointer)
   w32(0x04, BOOT | 1); w32(0x08, DEAD | 1); w32(0x0c, DEAD | 1);
   rom.set([0x4d, 0x75, 2, 4], 0x10);   // 'Mu', version 2.4
-  w16(0x14, TABLE); w16(0x16, LOOKUP | 1); w16(0x18, LOOKUP_ENTRY | 1);
+  w16(0x14, TABLE); w16(0x16, LOOKUP | 1); w16(0x18, LOOKUP | 1);
   const bkpt = (imm) => 0xbe00 | imm, BX_LR = 0x4770;
   w16(BOOT, bkpt(BKPT_BOOT)); w16(BOOT + 2, 0xe7fe);
   w16(DEAD, 0xe7fe);   // (b .)
   w16(LOOKUP, bkpt(BKPT_LOOKUP)); w16(LOOKUP + 2, BX_LR);
-  w16(LOOKUP_ENTRY, bkpt(BKPT_LOOKUP_ENTRY)); w16(LOOKUP_ENTRY + 2, BX_LR);
   CODES.forEach((_, i) => { w16(FUNCTIONS + 4 * i, bkpt(BKPT_FUNCTION)); w16(FUNCTIONS + 4 * i + 2, BX_LR); });
   // the data: the git revision; pointers to the flash's device info, the partition table (none), the XIP setup
   w32(DATA, 0); w32(DATA + 4, DEVINFO); w32(DATA + 8, 0); w32(DATA + 12, BOOTRAM | 1);
@@ -96,7 +96,7 @@ export class BootRom {
   bkpt(imm, cpu) {
     if (cpu.pc >= ROM_SIZE) return false;
     if (imm === BKPT_BOOT) { this.boot(); return true; }
-    if (imm === BKPT_LOOKUP || imm === BKPT_LOOKUP_ENTRY) { cpu.r[0] = this.lookup(cpu.r[0], cpu.r[1], imm === BKPT_LOOKUP_ENTRY); return true; }
+    if (imm === BKPT_LOOKUP) { cpu.r[0] = this.lookup(cpu.r[0], cpu.r[1]); return true; }
     if (imm === BKPT_FUNCTION) {
       const c = CODES[(cpu.pc - FUNCTIONS) >> 2];
       if (!c) return false;
@@ -106,8 +106,8 @@ export class BootRom {
     return false;
   }
 
-  /** rom_table_lookup(code, mask): the value of the entry's first flag in `mask` (or its address: `entry`), else 0. */
-  lookup(c, mask, entry) {
+  /** rom_table_lookup(code, mask): the value of the entry's first flag in `mask`, else 0. */
+  lookup(c, mask) {
     const bus = this.soc.bus;
     for (let t = TABLE; ; ) {
       const ec = bus.read(t, 2);
@@ -117,7 +117,7 @@ export class BootRom {
       if (ec === (c & 0xffff)) {
         for (let b = 0; b < 16; b++) {
           if (!(flags & (1 << b))) continue;
-          if (mask & (1 << b)) return entry ? p : bus.read(p, 2);
+          if (mask & (1 << b)) return bus.read(p, 2);
           p += 2;
         }
         return 0;
@@ -141,6 +141,7 @@ export class BootRom {
       cpu.stop(`the flash's image is ${why} (IMAGE_TYPE ${hex(type)} at ${hex(def.at)}): the boot ROM does not launch it`);
       return;
     }
+    soc.resets.held &= ~(1 << 28);   // (USBCTRL out of reset, as the ROM leaves it: the SDK reads it before resetting it)
     const vt = def.vectorTable ?? FLASH;
     const sp = def.sp ?? bus.read(vt, 4), pc = def.entry ?? bus.read(vt + 4, 4);
     cpu.v8.msplim = 0;
