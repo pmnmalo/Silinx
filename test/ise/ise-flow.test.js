@@ -6,8 +6,9 @@
 //                                                       mode with a Docker image on the remote host)
 //
 // A project is created from the blinky template (Basys2, xc3s250e-4-cp132), the toolchain is set to
-// docker mode, POST /projects/:p/implement runs the whole flow (synthesis, translate, map, place &
-// route, timing, power, pins, simulation model, bitstreams) and the reports are checked.
+// docker mode, server/ise.js runImplementation runs the whole flow (synthesis, translate, map, place &
+// route, timing, power, pins, simulation model, bitstreams: the oracle's ISE flow, which the API no longer
+// runs since #6940) and the reports are checked through the API.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -63,19 +64,17 @@ test('ISE flow end to end through the API: blinky on the Basys2 (reports, pins, 
   r = await call('POST', '/projects', { name: 'flow', template: 'blinky-fpga' });
   assert.equal(r.status, 200, JSON.stringify(r.body));
 
-  r = await call('POST', '/projects/flow/implement', { steps: ['synth', 'translate', 'map', 'par', 'trce', 'postpar', 'pin2ucf', 'xpwr', 'bitgen'] });
-  assert.equal(r.status, 200, JSON.stringify(r.body));
-  const id = r.body.job;
-  let job, since = 0;
-  const log = [];
-  for (;;) {
-    job = (await call('GET', `/jobs/${id}?since=${since}`)).body;
-    log.push(...job.lines); since = job.next;
-    if (job.status !== 'running') break;
-    await new Promise((res) => setTimeout(res, 2000));
-  }
-  assert.equal(job.status, 'ok', `${job.error}\n${log.filter((l) => /ERROR/.test(l)).slice(0, 20).join('\n')}`);
-  assert.deepEqual(job.result.completedSteps, ['synth', 'translate', 'map', 'par', 'trce', 'postpar', 'pin2ucf', 'xpwr', 'bitgen', 'prombit']);
+  // ISE's flow as the oracle runs it (server/ise.js runImplementation, as test/ise/examples.test.js): since #6940 the
+  // API's implement runs the Silinx toolchain only; the reports, pins and bitstreams it writes are read through the API
+  const { createJob } = await import('../../server/jobs.js');
+  const { runImplementation } = await import('../../server/ise.js');
+  const P = await import('../../server/projects.js');
+  const project = await P.readProject('flow');
+  const steps = ['synth', 'translate', 'map', 'par', 'trce', 'postpar', 'pin2ucf', 'xpwr', 'bitgen'];
+  const job = createJob('implement', j => runImplementation(j, { project, projectDir: P.projectDir('flow'), steps }));
+  while (job.status === 'running') await new Promise((res) => setTimeout(res, 2000));
+  assert.equal(job.status, 'ok', `${job.error}\n${job.lines.filter((l) => /ERROR/.test(l)).slice(0, 20).join('\n')}`);
+  assert.deepEqual(job.result.completedSteps, [...steps, 'prombit']);
 
   const rep = (await call('GET', '/projects/flow/reports')).body;
   // synthesis + map utilization (xc3s250e: 2448 slices, 92 bonded IOBs)
