@@ -4,9 +4,12 @@
 // the board the user picks (`chosen`), give the steps (core/system-program.js), in the plan's order: the FPGA nodes
 // first, each node's bitstream over JTAG by the board's programmer (server/programmer.js programJob, its board picked by
 // its serial number where the tool can), then the Arduinos, each .hex by arduino-cli upload (avrdude) on its board's
-// serial port; a CircuitPython node's program copied to the Pico's CIRCUITPY drive (server/circuitpy-copy.js, #5697).
+// serial port; an STM32's by OpenOCD over its ST-Link (core/stm32-openocd.js, #6647); a CircuitPython node's program
+// copied to the Pico's CIRCUITPY drive (server/circuitpy-copy.js, #5697).
 // Only on the user's action, a trusted project's; a node refused or failed is said, the next goes on; each programmer's
 // own lines in the log (arduino-cli's too, #6651), then a summary a node (its board, its programmer, its outcome).
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import * as P from './projects.js';
 import { createJob, getJob, runCommand } from './jobs.js';
 import { loadConfig } from './toolchain.js';
@@ -20,12 +23,13 @@ import { AVR_FQBN } from '../core/avr-compile.js';
 import { deviceText } from '../core/system-usb.js';
 
 // a failed step's programmer by the plan's (its own name when the step said none, #6651)
-const PROGRAMMERS = { jtag: 'the board\'s JTAG programmer', avrdude: 'arduino-cli upload', circuitpy: 'a copy to CIRCUITPY' };
+const PROGRAMMERS = { jtag: 'the board\'s JTAG programmer', avrdude: 'arduino-cli upload', circuitpy: 'a copy to CIRCUITPY', stlink: 'OpenOCD (ST-Link)' };
 
 const running = new Map();   // project -> job id
 
 /** The steps of Program All (`node` '*') or of a node's Program (its id), with the boards chosen by hand (`chosen`: { id:
- *  a serial number or a port }): { sys, steps, devices }; the project's System's. An untrusted project's refused (#6236:
+ *  a serial number or a port }): { sys, steps, devices }; the project's System's (an STM32's step with its `tool`,
+ *  OpenOCD's availability). An untrusted project's refused (#6236:
  *  the browser's Web Serial upload asks for it first). */
 export async function programPlan(name, { node = '*', chosen = {} } = {}) {
   const pj = await P.readProject(name);
@@ -35,7 +39,13 @@ export async function programPlan(name, { node = '*', chosen = {} } = {}) {
   if (node !== '*' && !plan.nodes.some(e => e.id === node)) throw new P.HttpError(400, `no node '${node}' to program in the System of '${name}' (${plan.nodes.map(e => e.id).join(', ') || 'none'})`);
   if (!plan.nodes.length) throw new P.HttpError(400, `the System of '${name}' has no FPGA or microcontroller node to program`);
   const devices = await listUsbDevices();
-  return { sys, devices, steps: programSteps(plan, matchBoards(sys.model, devices), devices, { node, chosen }) };
+  const steps = programSteps(plan, matchBoards(sys.model, devices), devices, { node, chosen });
+  // (an STM32's: whether this computer's OpenOCD programs it, `tool`; else the page offers the browser, #6647)
+  if (steps.some(x => x.programmer === 'stlink' && !x.refused)) {
+    const t = await (await import('./zynq-ps-run.js')).detectOpenocd();
+    for (const x of steps) if (x.programmer === 'stlink') x.tool = { name: 'OpenOCD', available: t.available, reason: t.reason };
+  }
+  return { sys, devices, steps };
 }
 
 // an FPGA node's bitstream over JTAG, on its board (`r`: its outcome, its programmer's name set before it runs, #6651)
@@ -63,6 +73,28 @@ async function uploadMcu(j, name, n, s) {
   j.checkCancelled();
   if (code !== 0) throw new Error(`arduino-cli upload failed (exit code ${code}): ${text.filter(l => l.trim()).slice(-3).join(' ').slice(0, 300) || 'no message'}`);
   return 'arduino-cli upload';
+}
+
+// an STM32's firmware by the user's OpenOCD over the board's ST-Link (#6647: core/stm32-openocd.js), its script in
+// build/nodes/<id>/openocd/, its board's ST-Link picked by its serial number when the USB listing gives one; OpenOCD's
+// own lines in the log, its errors said
+async function programStlink(j, name, n, s) {
+  const { detectOpenocd } = await import('./zynq-ps-run.js');
+  const tool = await detectOpenocd();
+  if (!tool.available) throw new Error(`its programming needs OpenOCD on the local server: ${tool.reason}; or program it from the browser, over WebUSB`);
+  const { stm32OpenocdScript, stm32OpenocdLines } = await import('../core/stm32-openocd.js');
+  const dir = P.safeJoin(P.projectDir(name), path.join('build', 'nodes', n.id, 'openocd'));
+  await fs.mkdir(dir, { recursive: true });
+  await fs.writeFile(path.join(dir, 'program.tcl'), stm32OpenocdScript({ board: n.board, image: P.safeJoin(P.projectDir(name), s.image), serial: s.device?.serial ?? null }));
+  const text = [];
+  const quiet = { get cancelled() { return j.cancelled; }, procs: j.procs, log: () => {} };
+  const code = await runCommand(quiet, tool.path, ['-f', 'program.tcl'], { cwd: dir, echo: false, onLine: l => text.push(l) });
+  j.checkCancelled();
+  const out = stm32OpenocdLines(text.join('\n'));
+  for (const l of out.lines) j.log(l);
+  for (const e of out.errors) j.log(`ERROR (OpenOCD): ${e}`);
+  if (code !== 0 || !out.ok) throw new Error(`OpenOCD did not program it (exit code ${code})${out.errors.length ? `: ${out.errors[0]}` : ''}`);
+  return 'OpenOCD (ST-Link)';
 }
 
 // a CircuitPython node's program as code.py, and its folder's other .py files, onto the Pico's CIRCUITPY drive (#5697)
@@ -108,7 +140,8 @@ export async function startSystemProgram(name, { node = '*', chosen = {} } = {})
       j.log(`System node ${s.id}: programming ${s.image}.`);
       try {
         const t = teed(j, r.said);
-        r.programmer = s.kind === 'fpga' ? await programFpga(t, name, n, s, r) : s.programmer === 'circuitpy' ? await copyCircuitpy(t, name, n, s) : await uploadMcu(t, name, n, s);
+        r.programmer = s.kind === 'fpga' ? await programFpga(t, name, n, s, r) : s.programmer === 'circuitpy' ? await copyCircuitpy(t, name, n, s)
+          : s.programmer === 'stlink' ? await programStlink(t, name, n, s) : await uploadMcu(t, name, n, s);
         programmed.push(s.id);
         r.status = 'programmed';
         j.log(`System node ${s.id}: programmed.`);

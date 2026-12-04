@@ -121,7 +121,8 @@ export const MCU_BOARDS = [
   // built by arm-none-eabi-gcc or, in the browser, clang (`build`: core/system-plan.js nodeStm32), programmed by an ST-Link
   // (`programmer`); `chip` the part, `hse` the board's external clock (the
   // Nucleo's 8 MHz from its ST-Link, bypassed; the Blue Pill's 8 MHz crystal), `led` the board's LED, `buttons` its
-  // buttons' pins (0 while pressed). The
+  // buttons' pins (0 while pressed), `bootloader` the USART of the system bootloader a USB-serial adapter reaches (the
+  // Blue Pill's; a Nucleo's ST-Link programs it). The
   // Nucleo-F401RE: its LD2 on PA5 (Arduino's D13), B1 on PC13 (0 pressed), USART2 on PA2 and PA3 its ST-Link's virtual
   // COM port, SPI1 and I2C1 on its Arduino header's D13-D10 and D15-D14. The Blue Pill: its LED on PC13 (on at 0), no
   // button but its reset, USART1 on PA9 and PA10 (its bootloader's), SPI1 on PA5-PA7 and PA4, I2C1 on PB6 and PB7)
@@ -129,7 +130,7 @@ export const MCU_BOARDS = [
     hse: { hz: 8e6, bypassOnly: true }, led: 'PA5', buttons: { B1: 'PC13' }, uarts: { USART2: { tx: 'PA2', rx: 'PA3' } },
     spis: { SPI1: { sck: 'PA5', mosi: 'PA7', miso: 'PA6', ss: 'PB6' } }, i2cs: { I2C1: { scl: 'PB8', sda: 'PB9' } } },
   { id: 'bluepill', name: 'Blue Pill', arch: 'stm32', chip: 'stm32f103c8', mcu: 'STM32F103C8', clockHz: 72e6, vio: 3.3, pins: bluePillPins(), firmwares: ['elf', 'hex'], langs: ['c'], build: 'stm32', programmer: 'stlink',
-    hse: { hz: 8e6 }, led: 'PC13', ledOn: 0, uarts: { USART1: { tx: 'PA9', rx: 'PA10' } },
+    hse: { hz: 8e6 }, led: 'PC13', ledOn: 0, bootloader: 'USART1', uarts: { USART1: { tx: 'PA9', rx: 'PA10' } },
     spis: { SPI1: { sck: 'PA5', mosi: 'PA7', miso: 'PA6', ss: 'PA4' } }, i2cs: { I2C1: { scl: 'PB6', sda: 'PB7' } } },
 ];
 /** A microcontroller's board by its id, or null. */

@@ -62,11 +62,11 @@ export const buildRow = (n, file, { id, report }) => ({ id, label: 'Build', ico:
 export const programRow = (node, id, refused = null) => ({ id, label: 'Program', ico: 'board',
   ...(refused ? { disabled: true, title: refused } : { run: async () => (await import('./system-program-ui.js')).runProgramNodes(node, 'Program') }) });
 
-/** Why Silinx does not program the node `n` yet (a PIC24's, a MicroPython node's, an STM32's: core/system-program.js), its plan's
+/** Why Silinx does not program the node `n` yet (a PIC24's, a MicroPython node's: core/system-program.js), its plan's
  *  entry `e` if known, or null: its Program Node disabled, its tip this. */
 export function unprogrammed(n, e) {
   const by = n.kind === 'mcu' ? programmerOf(n, e) : 'jtag';
-  return ['pickit', 'repl', 'stlink'].includes(by) ? `${n.id}: ${programRefusal({ programmer: by, image: e?.image || n.firmware || null })}` : null;
+  return ['pickit', 'repl'].includes(by) ? `${n.id}: ${programRefusal({ programmer: by, image: e?.image || n.firmware || null })}` : null;
 }
 
 // a node's processes in Implement: its build's and its programming's

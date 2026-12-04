@@ -2,13 +2,30 @@
 // A stand-in for OpenOCD (#4687, test/zynq-ps-run-server.test.js): `--version` (to stderr, as OpenOCD prints it), and
 // `-f <script>` run in its folder: its arguments and the script's files written to args.json there (the files its
 // load_image lines name, each found, with its size); OpenOCD's lines of a load; STUB_OPENOCD_NO_BOARD=1: no cable found,
-// exit 1.
+// exit 1. An STM32's script (#6647: its `program {file} verify reset exit`): the file found, with its size, in args.json's
+// `programs`; an ST-Link's lines and a program's; STUB_OPENOCD_NO_BOARD=1: no ST-Link (open failed), exit 1;
+// STUB_OPENOCD_VERIFY_FAIL=1: its verify fails, exit 1.
 import fs from 'node:fs';
 const a = process.argv.slice(2);
 if (a[0] === '--version') { console.error('Open On-Chip Debugger 0.12.0'); process.exit(0); }
 const tcl = fs.readFileSync(a[a.indexOf('-f') + 1], 'utf8');
 const images = [...tcl.matchAll(/^load_image (\S+) (\S+) bin$/gm)].map((m) => ({ file: m[1], addr: m[2], size: fs.statSync(m[1]).size }));
-fs.writeFileSync('args.json', JSON.stringify({ args: a, images }));
+const programs = [...tcl.matchAll(/^program \{(.+)\} verify reset exit$/gm)].map((m) => ({ file: m[1], size: fs.statSync(m[1]).size }));
+fs.writeFileSync('args.json', JSON.stringify({ args: a, images, ...(programs.length ? { programs, tcl } : {}) }));
+if (programs.length) {
+  console.error('Open On-Chip Debugger 0.12.0');
+  if (process.env.STUB_OPENOCD_NO_BOARD === '1') { console.error('Error: open failed'); process.exit(1); }
+  console.error('Info : STLINK V2J37M26 (API v2) VID:PID 0483:374B');
+  console.error('Info : Target voltage: 3.250000');
+  console.error('** Programming Started **');
+  console.error(`Info : wrote ${programs[0].size} bytes from file ${programs[0].file}`);
+  console.error('** Programming Finished **');
+  console.error('** Verify Started **');
+  if (process.env.STUB_OPENOCD_VERIFY_FAIL === '1') { console.error('Error: checksum mismatch - attempting binary compare'); console.error('** Verify Failed **'); process.exit(1); }
+  console.error('** Verified OK **');
+  console.error('** Resetting Target **');
+  process.exit(0);
+}
 console.error('Open On-Chip Debugger 0.12.0');
 console.error('Info : clock speed 6000 kHz');
 if (process.env.STUB_OPENOCD_NO_BOARD === '1') {
