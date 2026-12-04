@@ -63,6 +63,9 @@ function inOrder(fn) {
   lifecycle = run.catch(() => {});
   return run;
 }
+/** Once the openings and closings asked for so far are done (#7074: a project opened by the wizard is S.project as its
+ *  opening starts; its drawings' check, its documents and its status come after). */
+export const projectSettled = () => inOrder(() => {});
 /** Opens a project (startup: the last one reopened at start-up, where the user was, #1191). */
 export function openProject(name, { startup = false } = {}) {
   if (!startup) requested = true;

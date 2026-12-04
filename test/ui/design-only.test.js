@@ -7,7 +7,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { addTopDrawing } from './top-doc.js';
+import { addTopDrawing, projectSettled } from './top-doc.js';
 import { setupUi, uiTest, makeProject, writeWs, ROOT } from './harness.js';
 
 let env;
@@ -55,7 +55,7 @@ uiTest('#3780 New Project: Design and simulation only, no board, no device, no H
   // (an empty project of its mode, #5786; its top added as New Source adds a schematic)
   await page.waitFor(() => window.Silinx.project?.name === 'Drawn', [], { what: 'project Drawn open' });
   assert.deepEqual(await page.eval(() => [window.Silinx.project.top, window.Silinx.project.files]), ['', []]);
-  await addTopDrawing(env, 'Drawn', 'sch');
+  await addTopDrawing(env, page, 'Drawn', 'sch');
   await page.openProject('Drawn');
   await page.waitFor(() => window.Silinx.project?.name === 'Drawn' && window.Silinx.project.top === 'top' && document.querySelector('#hier .row.top-mod'), [], { what: 'project Drawn open, its top' });
   const pj = await page.eval(() => window.Silinx.project);
@@ -69,6 +69,20 @@ uiTest('#3780 New Project: Design and simulation only, no board, no device, no H
   assert.ok(!s.view.includes('Design Summary'), String(s.view));
   assert.deepEqual([s.steps, s.buttons, s.kind], [['check', 'simulate'], [], 'design']);
   assert.deepEqual(s.tasks, ['edit', 'sim']);
+  assert.deepEqual(await warnings(page), []);
+});
+
+uiTest('#7074 a top drawing added through the API while the project is still opening (the wizard\'s): once its opening is done, no "Not made" warning', E, async (page) => {
+  await makeProject(env, { name: 'Opening', kind: 'design', files: {} });
+  // (opened as the wizard opens it, not awaited: S.project is the project as its opening starts, its drawings' check after)
+  await page.eval(() => { window.SilinxApp.openProject('Opening'); });
+  await page.waitFor(() => window.Silinx.project?.name === 'Opening', [], { what: 'project Opening open' });
+  await projectSettled(page);
+  assert.match(await page.consoleText(), /Project "Opening" opened \(a design and simulation project, no FPGA\)\./);
+  await addTopDrawing(env, page, 'Opening', 'fsm');
+  await page.openProject('Opening');
+  await page.waitFor(() => window.Silinx.hdlToSch?.['src/top.vhd'] === 'src/top.fsm.json' && document.querySelector('#hier .row.top-mod'), [], { what: 'its top drawing' });
+  await projectSettled(page);
   assert.deepEqual(await warnings(page), []);
 });
 
