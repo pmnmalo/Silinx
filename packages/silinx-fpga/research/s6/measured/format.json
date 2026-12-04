@@ -236,6 +236,43 @@
      23
     ]
    ]
+  },
+  {
+   "file": "empty/xc6slx9-csg324-2.bit",
+   "device": "xc6slx9",
+   "header": {
+    "a": "xc6slx9-csg324-2.ncd;UserID=0xFFFFFFFF",
+    "b": "6slx9csg324",
+    "c": "2026/12/04",
+    "d": "02:34:30"
+   },
+   "crc": false,
+   "startupClk": "Cclk",
+   "bytes": 340705,
+   "sha256": "c12dc219b11d0ba018bba13103e4274421255664a2ffb2ba57bd0569adc7687f",
+   "crcs": [
+    "9876defc"
+   ],
+   "rewrites": []
+  },
+  {
+   "file": "empty/xc6slx9-csg324-2.crc.bit",
+   "device": "xc6slx9",
+   "header": {
+    "a": "xc6slx9-csg324-2.crc.ncd;UserID=0xFFFFFFFF",
+    "b": "6slx9csg324",
+    "c": "2026/12/04",
+    "d": "02:34:36"
+   },
+   "crc": true,
+   "startupClk": "Cclk",
+   "bytes": 340709,
+   "sha256": "0ebc64f2c84c8921363a40ce34df9f4c3e7df0a12d613df8d6e0fee0382cb9ee",
+   "crcs": [
+    "2baa58",
+    "380263"
+   ],
+   "rewrites": []
   }
  ]
 }

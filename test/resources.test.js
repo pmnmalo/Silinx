@@ -87,7 +87,7 @@ test('the Silinx toolchain\'s devices: the sites of each shipped device report e
   const { deviceSites } = await import('../packages/silinx-fpga/src/fpga/device-sites.js');
   const shipped = fs.readdirSync(SHIPPED_DEVICES_DIR).filter(f => f.endsWith('.json.gz')).map(f => f.replace(/\.json\.gz$/, ''));
   // (the Spartan-6 ones, #723, their sites in a description of their own: core/fpga/s6, #826)
-  assert.deepEqual(shipped.sort(), ['xc3s100ecp132-4', 'xc3s1200efg320-4', 'xc3s250ecp132-4', 'xc3s500efg320-4', 'xc6slx16csg324-3', 'xc6slx45csg324-3']);
+  assert.deepEqual(shipped.sort(), ['xc3s100ecp132-4', 'xc3s1200efg320-4', 'xc3s250ecp132-4', 'xc3s500efg320-4', 'xc6slx16csg324-3', 'xc6slx45csg324-3', 'xc6slx9csg324-3']);
   for (const name of shipped.filter(n => /^xc3s/.test(n))) {
     const [, part, pkg] = /^(xc3s\d+e)([a-z]+\d+)-\d$/.exec(name);
     const d = deviceSites(loadDeviceCache(name)), c = counts(part, pkg);

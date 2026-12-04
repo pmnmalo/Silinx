@@ -36,6 +36,9 @@ const COLUMNS = {
   xc6slx16: [4, 30, 30, 31, 25, 30, 31, 24, 30, 31, 30, 31, 31, 31, 30, 31, 30, 31, 30, 24, 31, 30, 25, 31, 30, 30],
   xc6slx45: [4, 30, 30, 31, 25, 30, 31, 24, 30, 31, 30, 31, 30, 25, 31, 30, 31, 30, 31, 31, 31, 30, 31, 30, 31, 30, 25, 30, 31, 30, 31,
     30, 31, 31, 30, 25, 31, 30, 30],
+  // (#7066: from its device description's grid by the two parts' rule, research/s6/columns6.mjs, which gives theirs
+  // too; its rows' frames are FDRI's 170 157 words of night 0's empty design, its pad frames bitgen's)
+  xc6slx9: [4, 30, 31, 30, 25, 31, 30, 24, 31, 31, 31, 30, 31, 30, 25, 31, 30, 30],
 };
 const PAD_FRAMES = 2;
 
@@ -43,6 +46,7 @@ const PAD_FRAMES = 2;
 export const S6_DEVICES = {
   xc6slx16: { device: 'xc6slx16', part: '6slx16csg324', idcode: 0x04002093, flr: 0x430, rows: 4, columns: COLUMNS.xc6slx16, bramFrames: 576 },
   xc6slx45: { device: 'xc6slx45', part: '6slx45csg324', idcode: 0x04008093, flr: 0x628, rows: 8, columns: COLUMNS.xc6slx45, bramFrames: 2304 },
+  xc6slx9: { device: 'xc6slx9', part: '6slx9csg324', idcode: 0x04001093, flr: 0x380, rows: 4, columns: COLUMNS.xc6slx9, bramFrames: 576 },
 };
 for (const d of Object.values(S6_DEVICES)) {
   d.rowFrames = d.columns.reduce((a, b) => a + b, 0) + PAD_FRAMES;

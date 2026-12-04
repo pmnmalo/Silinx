@@ -19,7 +19,7 @@ const SELF = 'test/old-name.test.js';
 // the next line's comment marks or indentation (a comment, a Markdown quote or list)
 const OLD = () => new RegExp('silinx(?:[ _-]|[ \\t]*\\r?\\n[ \\t/#*>-]*)' + 'ise', 'gi');
 // Xilinx ISE's own names, kept: the ISE host's environment variables and its shared folder (#482)
-const KEEP = [/SILINX_ISE_(?:HOST|TESTS|REMOTE_DIR|IMAGE|KEEP)\b/g, /\/Users\/Shared\/silinx-ise\b/g];
+const KEEP = [/SILINX_ISE_(?:HOST|SSH|TESTS|REMOTE_DIR|IMAGE|KEEP)\b/g, /\/Users\/Shared\/silinx-ise\b/g];
 // history, kept as it was written; the rename's own changelog fragments (#2624, and #3133: the old command removed),
 // which name the old names to say what became of them (they join CHANGELOG.md's history at the next release)
 const HISTORY = new Set(['CHANGELOG.md', 'packages/silinx-fpga/CHANGELOG.md', 'docs/HISTORY.md']);

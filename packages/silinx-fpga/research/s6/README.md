@@ -103,6 +103,20 @@ Its 12 examples from their HDL and from the open synthesis's netlists, its empty
 its device report. `RW` is the remote machine's work folder: in its home by default, or an absolute path, which
 Docker mounts as it is (a folder Docker shares when the home is not).
 
+**Night 0's results (2026-12-04)**, Silinx's record [measured/night0-xc6slx9.json](measured/night0-xc6slx9.json):
+- **The device report:** 632 s, 34.6 MB gzipped. It has 3 285 tiles, 3 790 sites and 3 936 897 PIPs; its slices are
+  DS160's (1 430) and its CSG324 has 200 user I/O. Its description, `packages/silinx-fpga/devices/xc6slx9csg324-3.json.gz`,
+  is 1.17 MB (296 templates, 352 432 nodes), built by `build-device.mjs` as the others.
+- **The empty design** (15 s): IDCODE `0400 1093`, FLR `0380` and FDRI of 170 157 words. Its four rows of 507 frames
+  (505 and the 2 pad frames) and the block RAM's 576 frames are the XC6SLX16's rows and RAM. Silinx's writer writes
+  both of its `.bit` byte-identical (`check-writer6.mjs`, `measured/format.json`), and `emptyFdri` is its frame data.
+- **The columns** (`columns6.mjs`): a part's majors from its grid, a column of switch boxes and the logic right of it.
+  The rule gives the XC6SLX16's and XC6SLX45's measured `COLUMNS` exactly and the XC6SLX9's 18 majors: the I/O 30, CLEXM
+  31, CLEXL 30, block RAM 25, its one DSP48A1 column 24, and the CLEXL beside the CMTs and the clock column 31. Their sum
+  is FDRI's length. (The XC6SLX45's right DSP48A1 column, which its GTPs' wires feed through, has 31.)
+- **The examples at -2:** 6 of 12 built from their HDL. They took 1 to 135 slices, all routed, with periods of 2.7 to
+  6.0 ns. The others, and most of the open synthesis's netlists, failed for the scripts' reasons, not the part's (#7129).
+
 ## Results of night 1 (2026-10-21)
 
 Run on the Mac mini with ISE 14.7 (09:32–11:10, with the measurement queue's other jobs waiting: next time take a

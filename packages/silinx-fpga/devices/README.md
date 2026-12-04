@@ -13,6 +13,7 @@ its fixed sites.
 | `xc3s1200efg320-4.json.gz` | XC3S1200E, FG320 package (any speed grade) | Digilent Nexys2-1200 |
 | `xc6slx16csg324-3.json.gz` | XC6SLX16, CSG324 package (any speed grade) | Digilent Nexys3 |
 | `xc6slx45csg324-3.json.gz` | XC6SLX45, CSG324 package (any speed grade) | Digilent Atlys (the same) |
+| `xc6slx9csg324-3.json.gz` | XC6SLX9, CSG324 package (any speed grade) | Numato Mimas V2 (the bitstream's format so far: #7066) |
 
 The Silinx toolchain writes bitstreams for the devices that also have a bit database
 (packages/silinx-fpga/bitdb): the four Spartan-3E ones and the Spartan-6 ones, for these packages
