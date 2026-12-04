@@ -1,5 +1,5 @@
 // Silinx - the RP2040 node's firmware on the local server (#5494, core/rp2040-firmware.js): MicroPython's .uf2 and the
-// RP2040's bootrom, which Silinx does not ship, downloaded by their first use from their pinned addresses, checked against
+// RP2040's bootrom, and the Pico 2's MicroPython .uf2 (#7038), which Silinx does not ship, downloaded by their first use from their pinned addresses, checked against
 // their SHA-256 and kept in ~/.silinx/rp2040/ (SILINX_CONFIG_DIR overrides ~/.silinx; SILINX_RP2040_CACHE names the
 // folder itself, the tests' shared one), as the open families' nextpnr is (server/nextpnr-ice40-fetch.js). The server's
 // simulations read them here (core/system-sim-rp2040.js setRp2040Source), the page at /vendor/rp2040/<file>. A file kept

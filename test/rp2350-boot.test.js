@@ -141,7 +141,7 @@ int main(void) {
 }`;
   const soc = run(boot(await build({ c })));
   const r = Array.from({ length: 6 }, (_, i) => soc.bus.read(soc.sym('r') + 4 * i, 4));
-  assert.deepEqual(r.slice(0, 5), [0, 0, 81, (1 << 14) | (1 << 23) | (1 << 26), 150000]);
+  assert.deepEqual(r.slice(0, 5), [1 << 28, 0, 81, (1 << 14) | (1 << 23) | (1 << 26) | (1 << 28), 150000], 'USBCTRL out of reset from the boot');
   assert.ok(r[5] > 10 && r[5] < 200, `a loop of 1000 at 150 MHz: ${r[5]} µs`);
   assert.deepEqual(soc.cpu.log.map((m) => m.message), ['UART0 written while it is held in reset (RESETS->RESET\'s UART0): the write is lost'], 'said once for the block');
   assert.equal(soc.clocks.sys, 150e6);
@@ -178,4 +178,42 @@ test('#7038 an ELF image loaded as a programmer writes it: the same boot', async
   run(soc);
   assert.equal(soc.cpu.halted?.reason, 'breakpoint');
   assert.equal(soc.bus.read(0x10000000, 4), 0x20082000, 'the vector table\'s SP at the flash\'s start');
+});
+
+test('#7038 the UF2 reader: picotool\'s RP2350-E10 block with no extension (an older picotool\'s, MicroPython 1.24\'s) ignored too', () => {
+  const uf2 = toUf2([{ address: 0x10000000, bytes: new Uint8Array(256).fill(7) }]);
+  new DataView(uf2.buffer).setUint32(8, 0x2000, true);   // (its flags: the family alone, no extension)
+  new DataView(uf2.buffer).setUint32(32 + 256, 0, true);
+  const r = readUf2(uf2);
+  assert.deepEqual([r.segments.map((s) => s.address), r.ignored], [[0x10000000], 1]);
+  const soc = createRp2350();
+  soc.loadUf2(uf2);
+  assert.deepEqual(soc.cpu.log, [], 'nothing left out of the flash');
+});
+
+test('#7038 the boot ROM as the Pico SDK 2.0 finds it: rom_table_lookup at 0x18 too; USBCTRL out of reset (SIE_CTRL\'s PULLDOWN_EN); a write to the ROM without effect; the DCP\'s init, its arithmetic said not emulated', async () => {
+  const c = `${RP2350_H}
+typedef void *(*lookup_fn)(uint32_t code, uint32_t mask);
+uint32_t r[6];
+int main(void) {
+  r[0] = (uint32_t)(uintptr_t)((lookup_fn)(uintptr_t)*(volatile uint16_t *)0x18)('G' | ('S' << 8), 4);
+  r[1] = (uint32_t)(uintptr_t)((lookup_fn)(uintptr_t)*(volatile uint16_t *)0x16)('G' | ('S' << 8), 4);
+  r[2] = REG(0x5011004c);                /* SIE_CTRL: USBCTRL readable, its reset value */
+  REG(0) = 0x12345678;                   /* the ROM: no effect, no fault */
+  r[3] = REG(0);
+  REG(CPACR) |= 3u << 8;                 /* CP4 */
+  uint32_t v = 1;
+  __asm volatile ("mrc p4, #0, %0, c0, c0, #1" : "=r"(v));
+  r[4] = v;
+  __asm volatile ("mcrr p4, #1, %0, %0, c0" :: "r"(v));
+  return 0;
+}`;
+  const soc = run(boot(await build({ c })));
+  const r = Array.from({ length: 5 }, (_, i) => soc.bus.read(soc.sym('r') + 4 * i, 4));
+  assert.ok(r[0] && r[0] === r[1] && (r[0] & 1), 'the same function\'s address, Thumb');
+  assert.deepEqual(r.slice(2), [0x8000, 0xf0000000, 0]);
+  const [said, fault] = soc.cpu.log.map((m) => m.message);
+  assert.match(said, /^the double-precision coprocessor's \(DCP, CP4\) instruction 0xEC4(\w) 0x(\w)410 is not emulated yet$/);
+  assert.match(fault, /^UsageFault at 0x100[0-9A-F]{5}: an instruction CP4 has not 0xEC4\w 0x\w410$/);
+  assert.equal(soc.cpu.log.length, 2);
 });

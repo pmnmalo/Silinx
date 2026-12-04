@@ -94,10 +94,16 @@ phase 2) is core 0 of the RP2350, a Cortex-M33, on its memory map, from the RP23
   pins);
 - UART0 and UART1 (Arm's PL011: frames on the pins, the FIFOs, the interrupts with the receive timeout);
 - TIMER0 and TIMER1 (the µs count from TICKS or clk_sys, the alarms and their interrupts), the watchdog (its reboot),
-  POWMAN, SYSINFO.
+  POWMAN, SYSINFO;
+- the USB controller in device mode (since phase 3 of #7038: its DPRAM's buffers, SETUP, the bus reset, the
+  interrupts), with a computer on its bus (`usbHost`): it enumerates the device as a CDC serial port (SET_ADDRESS, the
+  configuration descriptor, SET_CONFIGURATION, DTR) and reads and writes it (`usbHost.onData`, `usbHost.write`);
+- the double-precision coprocessor (CP4)'s initialisation, as the Pico SDK runs it.
 
-Core 1, PWM, ADC, SPI, I²C, DMA, PIO, USB and the double-precision and redundancy coprocessors are not modelled yet
-(each said once when a program reaches it). Its pins are GP0-GP29, as the STM32's are named by their ports.
+MicroPython's own firmware for the Pico 2 (RPI_PICO2 v1.24.1's .uf2) runs on it to its REPL on that serial port.
+
+Core 1, PWM, ADC, SPI, I²C, DMA, PIO, the DCP's arithmetic and the redundancy coprocessor are not modelled yet (each
+said once when a program reaches it). Its pins are GP0-GP29, as the STM32's are named by their ports.
 
 A peripheral with its clock off reads 0 and ignores writes, and the console says so once. The others the part has
 (SPI, I²C, DMA…) read 0 and ignore writes, also said once. The part's time is in ps, from HCLK. Its pins report what

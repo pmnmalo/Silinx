@@ -5,7 +5,8 @@
 // 0x14000000 and 0x1c000000), the SRAM (520 KB at 0x20000000), BOOTRAM; the peripherals: RESETS, CLOCKS and the
 // oscillators, PLLs and TICKS (rp2350-clocks.js), the watchdog, POWMAN, SYSINFO, TBMAN (rp2350-sys.js), IO_BANK0 and
 // PADS_BANK0 (rp2350-io.js), SIO and the GPIO coprocessor (rp2350-sio.js), UART0 and UART1 (rp2350-uart.js), TIMER0 and
-// TIMER1 (rp2350-timer.js); the blocks the SDK only configures (SYSCFG, PSM, ACCESSCTRL, BUSCTRL, IO_QSPI, PADS_QSPI,
+// TIMER1 (rp2350-timer.js), the USB controller with a computer's CDC serial port on its bus (rp2350-usb.js,
+// rp2350-usb-host.js: usbHost.onData, usbHost.write); the blocks the SDK only configures (SYSCFG, PSM, ACCESSCTRL, BUSCTRL, IO_QSPI, PADS_QSPI,
 // XIP_CTRL, QMI, the EPPB) keep what is written; the others read 0 and ignore writes, said once. Its time in ps, from
 // clk_sys; its pins GP0-GP29: what it drives (onChange), what drives them from outside (setInput), their levels
 // (onLevel). Core 1 is not emulated.
@@ -24,6 +25,9 @@ import { IoBank0, PadsBank0, GPIOS, uartSignal } from './rp2350-io.js';
 import { Sio, gpioCoprocessor } from './rp2350-sio.js';
 import { Uart } from './rp2350-uart.js';
 import { Timer } from './rp2350-timer.js';
+import { Usb } from './rp2350-usb.js';
+import { UsbCdcHost } from './rp2350-usb-host.js';
+import { dcp } from './rp2350-dcp.js';
 import { BootRom, romImage, ROM_SIZE } from './rp2350-bootrom.js';
 
 export const RP2350_PINS = Array.from({ length: GPIOS }, (_, n) => `GP${n}`);
@@ -39,7 +43,7 @@ const UNMODELLED = [
   ['SPI0', 0x40080000], ['SPI1', 0x40088000], ['I2C0', 0x40090000], ['I2C1', 0x40098000], ['ADC', 0x400a0000],
   ['PWM', 0x400a8000], ['HSTX_CTRL', 0x400c0000], ['TRNG', 0x400f0000], ['SHA256', 0x400f8000], ['OTP', 0x40120000],
   ['OTP_DATA', 0x40130000], ['OTP_DATA_GUARDED', 0x40138000], ['GLITCH_DETECTOR', 0x40158000], ['DMA', 0x50000000],
-  ['USBCTRL_DPRAM', 0x50100000], ['USBCTRL_REGS', 0x50110000], ['PIO0', 0x50200000], ['PIO1', 0x50300000],
+  ['PIO0', 0x50200000], ['PIO1', 0x50300000],
   ['PIO2', 0x50400000], ['XIP_AUX', 0x50500000], ['HSTX_FIFO', 0x50600000],
 ];
 
@@ -48,6 +52,7 @@ export class Rp2350 {
   constructor({ flash = 4 * 1024 * 1024, log = null } = {}) {
     const bus = this.bus = new Bus({ bitBand: false });
     this.rom = bus.memory('rom', 0, ROM_SIZE, { readOnly: true, bytes: romImage() });
+    this.rom.store = () => {};   // (a write to the ROM has no effect, no fault: TinyUSB's EP0 writes its NULL control register's)
     this.flash = bus.memory('flash', FLASH, flash, { readOnly: true });
     this.flash.bytes.fill(0xff);
     bus.alias(0x14000000, 'flash');
@@ -77,13 +82,15 @@ export class Rp2350 {
     this.pads = new PadsBank0(this);
     this.uarts = [new Uart(this, 0), new Uart(this, 1)];
     this.timers = [new Timer(this, 0), new Timer(this, 1)];
-    this.blocks = [this.resets, this.xosc, this.rosc, this.pllSys, this.pllUsb, this.clockGen, this.ticks, this.watchdog,
+    this.usb = new Usb(this);
+    this.usbHost = new UsbCdcHost(this.usb);
+    this.blocks = [this.usb, this.resets, this.xosc, this.rosc, this.pllSys, this.pllUsb, this.clockGen, this.ticks, this.watchdog,
       this.powman, this.sio, this.io, this.pads, ...this.uarts, ...this.timers, new Sysinfo(this), new Tbman(this), new BootramRegisters(this)];
     for (const [name, base, ones] of KEPT) this.blocks.push(new Registers(this, name, base, { ones }));
     this.blocks.push(new Registers(this, 'EPPB', 0xe0080000, { atomic: false, size: 0x1000 }));
     for (const [name, base] of UNMODELLED) new Unmodelled(this, name, base);
     this.byName = new Map(this.blocks.map((b) => [b.name, b]));
-    this.cpu.coprocessors = { 0: (cpu, hw1, hw2) => gpioCoprocessor(cpu, this.sio, hw1, hw2) };
+    this.cpu.coprocessors = { 0: (cpu, hw1, hw2) => gpioCoprocessor(cpu, this.sio, hw1, hw2), 4: dcp };
     this.bootRom = new BootRom(this);
     this.cpu.tickers.push(this);
     this.cpu.clock = () => this.time;
@@ -111,6 +118,7 @@ export class Rp2350 {
   /** The part's reset (power-on): its blocks, its core (which boots from the ROM), its time kept. */
   reset() {
     for (const b of this.blocks) b.reset();
+    this.usbHost.detach();
     this.watchdog.scratch.fill(0);
     this.watchdog.reason = 0;
     this.rebootAt = null;
@@ -124,6 +132,7 @@ export class Rp2350 {
   reboot(source, reason = 0) {
     const scratch = this.watchdog.scratch.slice();
     for (const b of this.blocks) if (b !== this.powman) b.reset();
+    this.usbHost.detach();
     this.watchdog.scratch.set(scratch);
     this.watchdog.reason = source === 'watchdog' ? reason : 0;
     this.rebootAt = null;
@@ -138,7 +147,8 @@ export class Rp2350 {
   blockReset(name) {
     const b = name === 'UART0' ? this.uarts[0] : name === 'UART1' ? this.uarts[1] : name === 'TIMER0' ? this.timers[0]
       : name === 'TIMER1' ? this.timers[1] : name === 'PLL_SYS' ? this.pllSys : name === 'PLL_USB' ? this.pllUsb
-        : name === 'IO_BANK0' ? this.io : name === 'PADS_BANK0' ? this.pads : null;
+        : name === 'IO_BANK0' ? this.io : name === 'PADS_BANK0' ? this.pads : name === 'USBCTRL' ? this.usb : null;
+    if (b === this.usb) this.usbHost.detach();
     if (b) { b.reset(); if (b === this.pllSys || b === this.pllUsb) this.clocksChanged(); }
   }
 

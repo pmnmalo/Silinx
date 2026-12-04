@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { driveFiles, driveImage, DRIVE_OFFSET, DRIVE_SIZE, ConsoleFilter, tracebackOf, WAIT_FILE } from '../core/circuitpython-drive.js';
-import { runtimeFiles, RP2040_RUNTIMES, PINNED, RP2040_FILES } from '../core/rp2040-firmware.js';
+import { runtimeFiles, RP2040_RUNTIMES, PINNED, RP2040_FILES, RP2350_FILES } from '../core/rp2040-firmware.js';
 
 const BOOT_OUT = 'Adafruit CircuitPython 10.3.2 on 2026-11-11; Raspberry Pi Pico with rp2040\r\nBoard ID:raspberry_pi_pico\r\nUID:0000000000000000\r\n';
 
@@ -54,5 +54,5 @@ test('#5697 the firmwares: MicroPython\'s the default, CircuitPython\'s pinned w
   const cp = runtimeFiles('circuitpython');
   assert.deepEqual([cp.uf2.file, cp.uf2.bootOut, cp.bootrom.file], ['circuitpython-rpi-pico-v10.3.2.uf2', BOOT_OUT, 'rp2040-bootrom-b1.bin']);
   assert.throws(() => runtimeFiles('lua'), { message: 'no RP2040 firmware \'lua\' (micropython, circuitpython)' });
-  assert.deepEqual(PINNED.map(p => [p.kind, p.tag ?? p.sha256]), [['tag', 'v1.24.1'], ['tag', '10.3.2'], ...RP2040_FILES.map(f => ['sha256', f.sha256])]);
+  assert.deepEqual(PINNED.map(p => [p.kind, p.tag ?? p.sha256]), [['tag', 'v1.24.1'], ['tag', '10.3.2'], ...RP2040_FILES.map(f => ['sha256', f.sha256]), ...RP2350_FILES.map(f => ['sha256', f.sha256])]);
 });
