@@ -4,7 +4,7 @@
 // (core/stm32-uart-boot-sim.js). A Nucleo's Program with its ST-Link connected: the local server's OpenOCD, its lines;
 // its ST-Link not seen: the page offers this browser, ST-Link (WebUSB) chosen, the simulated part's flash the .hex's;
 // the browser edition: a Blue Pill through its serial bootloader (Web Serial at 8E1), its flash the .hex's. Each run's
-// lines and summary. Portuguese. No warnings.
+// lines and summary. Portuguese. No warnings. The browser edition's API played with its GitHub sign-in stubbed (#7174).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -63,6 +63,20 @@ const FAKE_SERIAL = async (part) => {
   window.__port = simulatedPort(window.__boot, { usbVendorId: 0x1a86, usbProductId: 0x7523 });
   Object.defineProperty(navigator, 'serial', { configurable: true, value: { async requestPort() { return window.__port; } } });
 };
+// the browser edition's path taken by the server edition's page (#7174): api.standalone set, and the GitHub sign-in the
+// browser edition's API adds (web/js/git-browser.js) stubbed while it is, as the Git menu reads them then (its status
+// read may come meanwhile: git.js gitMenuItems); undone after
+const BROWSER_EDITION = async (on) => {
+  const { api } = await import('/js/api.js');
+  if (on) {
+    window.__added = ['githubSignedIn', 'githubSignedInWay', 'githubSignInWay'].filter((k) => !(k in api));
+    Object.assign(api, Object.fromEntries(window.__added.map((k) => [k, k === 'githubSignedIn' ? () => false : () => 'token'])));
+    api.standalone = true;
+  } else {
+    delete api.standalone;
+    for (const k of window.__added ?? []) delete api[k];
+  }
+};
 const flashed = (page) => page.eval((n) => [...window.__soc.mcu.flash.bytes.subarray(0, n)], BYTES.length);
 
 uiTest('#6647 a Nucleo\'s Program: its ST-Link connected, the local server\'s OpenOCD; not seen, this browser over WebUSB; Portuguese', E, async (page) => {
@@ -118,8 +132,10 @@ uiTest('#6647 the browser edition: a Blue Pill through its serial bootloader (We
   await madeStm32('BpProg', 'bluepill');
   await page.openProject('BpProg');
   await page.eval(FAKE_SERIAL, 'stm32f103c8');
-  await page.eval(async () => { (await import('/js/api.js')).api.standalone = true; });
+  await page.eval(BROWSER_EDITION, true);
   try {
+    // (regression, #7174: the Git menu as it reads it while api.standalone is set: no TypeError)
+    assert.deepEqual(await page.eval(async () => (await import('/js/git.js')).gitMenuItems().filter((i) => i !== '-').at(-1).label), 'Sign in with GitHub…');
     const run = page.eval(async () => (await import('/js/system-program-ui.js')).runProgramNodes('bluepill', 'Program'));
     await dialogTitled(page, 'Program the STM32 Board');
     assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg .dlg-buttons button')].map((b) => b.textContent)), ['ST-Link (WebUSB)…', 'its serial bootloader (Web Serial)…', 'Skip']);
@@ -137,6 +153,6 @@ uiTest('#6647 the browser edition: a Blue Pill through its serial bootloader (We
       'Program: 1 node(s) programmed (bluepill), 0 failed, 0 not programmed.']);
     assert.deepEqual(await flashed(page), BYTES);
     assert.deepEqual(await page.eval(() => window.__port.opens[0]), { baudRate: 115200, dataBits: 8, parity: 'even', stopBits: 1 });
-  } finally { await page.eval(async () => { delete (await import('/js/api.js')).api.standalone; }); }
+  } finally { await page.eval(BROWSER_EDITION, false); }
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });
