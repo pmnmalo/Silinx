@@ -313,12 +313,13 @@ operations.
 | 10 ns | 1 | 70 / 70 | 2993 / 2821 (+6 %) | 3294 / 1945 (+69 %) | 6 / 6 | 121 / 121 | 336 / 336 |
 | 10 ns | 2 | 98 / 92 | 5552 / 5192 (+7 %) | 6537 / 5192 (+26 %) | 16 / 15 | 121 / 121 | 336 / 336 |
 | 5 ns | no limit | 164 / 164 | 11774 / 11425 (+3 %) | 18892 / 11425 (+65 %) | 67 / 62 | 138 / 138 | 571 / 571 |
-| 5 ns | 1 | 256 / 249 | 12998 / 12746 (+2 %) | 20050 / 12746 (+57 %) | 9 / 9 | 138 / 138 | 571 / 571 |
+| 5 ns | 1 | 255 / 249 | 12998 / 12746 (+2 %) | 20050 / 12746 (+57 %) | 9 / 9 | 138 / 138 | 571 / 571 |
 | 5 ns | 2 | 206 / 200 | 12958 / 12678 (+2 %) | 20050 / 12678 (+58 %) | 17 / 17 | 138 / 138 | 571 / 571 |
 
 (Sums over the states of more than one cycle and the pipelines the solver decided; latency in cycles. Measured again
 after #6996 with `scripts/hls-ilp-compare.mjs`: the before column is that run on the code before it; at 10 ns with one
-block the 8-tap FIR's state, decided after it and not before, is in the sums after only.)
+block the 8-tap FIR's state, decided after it and not before, is in the sums after only. The latency at 5 ns with one
+block after #6998.)
 
 What the numbers say:
 
@@ -331,7 +332,14 @@ What the numbers say:
    takes 28 cycles where 22 suffice at 10 ns with two blocks, 56 where 50 do at 5 ns with one, 42 where 36 do with two
    (and 42 where at most 36 do at 10 ns with one); a fixed-point state of 25 operations (`cpp_ap_fixed`) 6 where 5 do at
    5 ns with one. The heuristic gives the blocks to the multiplications in the graph's order, not to those on the longest
-   path. A hand-made case of the same kind (`test/c-ilp.test.js`) takes 4 cycles for an optimum of 3.
+   path. A hand-made case of the same kind (`test/c-ilp.test.js`) takes 4 cycles for an optimum of 3. Fixed where the
+   order was the cause (#6998, `core/c-schedule-list.js`): with a limit of blocks, a state is scheduled cycle by cycle,
+   and when more multiplications are ready than the cycle has blocks, those with the longest path to the end of the
+   state take them: `cpp_ap_fixed` now takes 5 cycles, diffeq's iteration with one block at 10 ns 17 where it took 18,
+   the hand-made case 3. Horner's gap is not the order's: its operands are held, and the model leaves out the
+   multiplexers of the held operands' registers; a multiplication whose operands come late in their cycle waits a cycle
+   more so that those multiplexers are within the clock, which the model does not ask. Without that cycle Horner's
+   schedules reach the model's optimum, their paths over the clock.
 3. **The gap is in area: registers.** At the same latency, the heuristic held 26 % to 69 % more bits in registers than
    needed. It placed every operation in its earliest cycle, so a value computed early waited in a register for a later
    reader (or for the state's last cycle); an operation with slack placed later, next to its reader, needs none. The
@@ -347,7 +355,10 @@ What the numbers say:
 4. **And in multiplier blocks.** Without a limit, placing every multiplication as soon as possible puts more of them in
    one cycle than the latency needs: diffeq's iteration uses 8 blocks in one cycle where 4 give the same 5 cycles,
    `loop_imperfect` 4 where 2 do, `arbitrary_precision_casting` 9 where 8 do (65 against 59 over the states at 10 ns).
-   As the blocks are bound across states (core/c-bind.js), the device's count follows the busiest cycle.
+   This is the model's count, not the device's: with no limit, core/c-bind.js shares a unit only where its multiplexers
+   fit the period, and no state of these sources has that room, so each multiplication keeps its own block. A pass that
+   spread the multiplications to the optimum count a cycle (#6997, closed) left the device's blocks at 2138, as they
+   were, over all the sources at both clocks.
 5. **A report's reason.** The biquad's II of 2 was blamed on `x1` ("the next iteration reads 'x1' before this one has
    written it"), but freeing `x1`'s recurrence leaves the II at 2 while freeing `y1`'s brings it to 1: the binding
    recurrence is the feedback through `y1`. Fixed (#6999): the warning names, of the variables read too early at the II

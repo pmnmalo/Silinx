@@ -247,10 +247,11 @@ test('#6625 the classic kernels: the heuristic\'s schedules solutions of the mod
 
 // (the heuristic's / the optimum's at 10 ns, ? where ours stopped at its limit: L latency, B registers' bits, M
 // multiplications a cycle; II and D a pipeline's. #6996: fir8 with one block 34 cycles (35 before), its path through the
-// shared block's multiplexers within the clock once its operations are placed late, its operands then not held)
+// shared block's multiplexers within the clock once its operations are placed late, its operands then not held; #6998:
+// diffeq with one block 17 cycles (18 before), the block to the multiplication on the longest path first)
 const EXPECTED = {
   'biquad.c -': 'II2/2 D4/4', 'biquad.c 1': 'II2/2 D4/4',
-  'diffeq.c -': 'L5/5 B? M8/4', 'diffeq.c 1': 'L18/18 B? M1/1',
+  'diffeq.c -': 'L5/5 B? M8/4', 'diffeq.c 1': 'L17/17 B? M1/1',
   'diffeq_pipe.c -': 'II3/3 D4/4', 'diffeq_pipe.c 1': 'II3/3 D4/4',
   'fir16_pipe.c -': 'II1/1 D3/3', 'fir16_pipe.c 1': 'II1/1 D3/3',
   'fir8.c -': 'L3/3 B? M32/32', 'fir8.c 1': 'L34/34 B? M1/1',
@@ -274,7 +275,8 @@ test('#6625 HiGHS (the npm package highs, WebAssembly) and ours the same optima:
   const acc = modulo({ nodes: [mleaf(1), mleaf(2), mleaf(3), mop(4, 6, [2, 3]), mop(5, 3, [1, 4])], regs: [{ id: 1, next: 5, own: false, free: false }],
     heuristic: { ii: 1, depth: 2, stage: new Map([[4, 0], [5, 1]]), opStage: [], written: new Map([[1, 1]]) } });
   assert.deepEqual(await exactModulo(acc, highs), await exactModulo(acc, solver));
-  // (Horner's rule with two blocks at 10 ns: the blocks given in the graph's order take 28 cycles, 22 suffice, #6998)
+  // (Horner's rule with two blocks at 10 ns: 28 cycles, 22 suffice in the model, which leaves out the multiplexers of the
+  // held operands' registers: with them within the clock, 28, #6998)
   const [h] = observed(kernel('horner.c'), { file: 'horner.c', top: 'horner', clock: 10, mults: 2 }).schedules;
   assert.deepEqual([h.held, chainCost(h.instance, h.instance.stage).latency, (await exactChain(h.instance, highs)).latency], [true, 28, 22]);
 });
