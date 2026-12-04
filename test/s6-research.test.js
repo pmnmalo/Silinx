@@ -165,6 +165,10 @@ test('ise-s6.sh and night1-remote.sh: their syntax, the usage, the host asked fo
   assert.equal(mount('silinx-s6'), '$HOME/silinx-s6');
   assert.equal(mount('/srv/ise/s6'), '/srv/ise/s6');
   assert.match(remote, /docker run --rm --network none -v \\"\$VOL\\":\/w /);
+  // more ssh options (#7066: the machine's port and key), on every ssh and rsync
+  assert.match(remote, /^SSHO="ssh \$\{SILINX_ISE_SSH:-\} -o BatchMode=yes /m);
+  assert.match(remote, /SSH=\(\$SSHO "\$SILINX_ISE_HOST"\)/);
+  assert.equal((remote.match(/rsync -a -e "\$SSHO"/g) || []).length, 3);
   // (the scripts and the measurements: no address, no host, no user's home)
   for (const f of fs.readdirSync(S6, { recursive: true }).filter(f => fs.statSync(path.join(S6, f)).isFile())) {
     assert.doesNotMatch(fs.readFileSync(path.join(S6, f), 'utf8'), /\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b|\.local\b|\/Users\/|\/home\//, f);
