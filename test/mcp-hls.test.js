@@ -74,13 +74,14 @@ test('#2783 c_synthesis_report and c_cosimulation: within the device\'s multipli
   await ok('delete_file', { project: 'gcd', path: 'src/six.c' });
 });
 
-// #2273: ALLOCATION of fmul: the three multiplications one unit, a sub-module called three times
+// #2273: ALLOCATION of fmul: the three multiplications one unit, a sub-module called three times (its register bits
+// 2204 since #6996 placed its operations next to their readers, 2876 before; its latency the same, #7131)
 test('#2273 c_synthesis_report and c_cosimulation: ALLOCATION of fmul, one unit and its calls, PASS in VHDL and in Verilog', async () => {
   const fm = 'float fm(float x, float y, float z) {\n#pragma HLS ALLOCATION operation instances=fmul limit=1\n  float p = x * y;\n  float q = p * z;\n  return q * x;\n}\n';
   await ok('write_file', { project: 'gcd', path: 'src/fm.c', text: `${fm}int main() {\n  return fm(1.5f, -2.0f, 0.25f) == 1.5f * -2.0f * 0.25f * 1.5f ? 0 : 1;\n}\n` });
   await ok('set_design_properties', { project: 'gcd', board: 'basys2', variant: '250' });
   const r = await ok('hls', { action: 'synthesis_report', project: 'gcd', path: 'src/fm.c' });
-  assert.ok(r.text.includes('\nFunctions (the module\'s latency: 61 cycles):\n  ap_unit_fmul_U0  ap_unit_fmul: 3 calls; latency 17 cycles, 19 states, 2876 register bits\n'), r.text);
+  assert.ok(r.text.includes('\nFunctions (the module\'s latency: 61 cycles):\n  ap_unit_fmul_U0  ap_unit_fmul: 3 calls; latency 17 cycles, 19 states, 2204 register bits\n'), r.text);
   assert.ok(!r.text.includes('\nMultipliers:'), r.text);
   assert.deepEqual(r.data.warnings, []);
   for (const language of ['vhdl', 'verilog']) {
