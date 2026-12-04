@@ -123,9 +123,11 @@ test('#3707 #2299 hasSimModels: the models the interface\'s tools list, on every
     }
   }
   assert.deepEqual([hasSimModels({ part: 'xc3s100e' }), hasSimModels({ part: 'xc6slx16' }), hasSimModels({ part: 'ice40up5k' }), hasSimModels({ part: 'xc7a35t' })], [true, true, true, false]);
-  // (the Artix-7's: the Silinx toolchain's post-synthesis and post-place & route ones, #4362; the Spartan-7's none, Vivado's alone)
+  // (the Artix-7's: the Silinx toolchain's post-synthesis and post-place & route ones, #4362, and the Spartan-7's XC7S50's,
+  // #6842; the other Spartan-7 parts' none, Vivado's alone)
   assert.deepEqual(ALL.map(m => hasSimModels({ part: 'xc7a35t' }, m, { silinx: true })), [true, false, false, true]);
-  assert.equal(hasSimModels({ part: 'xc7s50' }, 'postsynth', { silinx: true }), false);
+  assert.deepEqual(ALL.map(m => hasSimModels({ family: 'spartan7', part: 'xc7s50' }, m, { silinx: true })), [true, false, false, true]);
+  assert.equal(hasSimModels({ family: 'spartan7', part: 'xc7s25' }, 'postsynth', { silinx: true }), false);
   assert.deepEqual(['postsynth', 'postpar'].map(m => hasSimModels({ part: 'gw1nr-9c' }, m)), [true, true]);
   assert.deepEqual(['postsynth', 'posttrans', 'postpar'].map(m => hasSimModels({ part: 'ice40up5k' }, m)), [true, false, true]);
 });
