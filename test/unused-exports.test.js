@@ -26,6 +26,8 @@ const LEFT = {
   // not a module of its own: appended to the MicroPython build's micropython.mjs (scripts/micropython-wasm/build.sh,
   // #5658), imported from that file
   'scripts/micropython-wasm/silinx-api.js': 'runPythonSuspending',
+  // style-mod's class for @codemirror/view, which imports it by web/index.html's import map (a scope, #6926)
+  'web/js/style-mod-adopted.js': 'StyleModule',
 };
 
 const PUBLIC = ['packages/silinx-fpga/src/index.js', 'packages/silinx-fpga/src/parts.js', 'packages/silinx-fpga/src/node.js'];

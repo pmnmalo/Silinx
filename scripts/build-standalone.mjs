@@ -21,7 +21,7 @@ import { buildInfo, devChanges } from './build-info.mjs';
 import { channelFromEnv } from '../core/build-channel.js';
 import { VERSION, versionLabel } from '../core/version.js';
 import { THIRD_PARTY } from '../core/third-party.js';
-import { contentSecurityPolicy, inlineScriptHashes, withMetaCsp, relaySources, siteSource, WORKERS_SOURCES } from '../server/csp.js';
+import { contentSecurityPolicy, inlineScriptHashes, inlineStyleHashes, withMetaCsp, relaySources, siteSource, WORKERS_SOURCES } from '../server/csp.js';
 import { withManifestLink, writePwa } from './pwa.mjs';
 import { relayList } from '../core/collab-link.js';
 import { inlineScripts, safeJs, safeText } from './inline-scripts.mjs';
@@ -157,6 +157,8 @@ const plugin = {
     b.onResolve({ filter: /^\/(core|packages)\// }, a => ({ path: path.join(ROOT, a.path) }));
     // (an npm package's file by the path the server serves it at: the System's worker's avr8js, #4701)
     b.onResolve({ filter: /^\/vendor\/npm\// }, a => ({ path: path.join(ROOT, 'node_modules', a.path.slice('/vendor/npm/'.length)) }));
+    // (CodeMirror's style sheets constructed, not <style> elements, #6926: web/index.html's import map's scope)
+    b.onResolve({ filter: /^style-mod$/ }, a => (a.importer.includes(`${path.sep}@codemirror${path.sep}view${path.sep}`) ? { path: path.join(ROOT, 'web/js/style-mod-adopted.js') } : undefined));
     b.onResolve({ filter: /^\.\/api\.js$/ }, a => (a.importer.includes(`${path.sep}web${path.sep}js${path.sep}`) ? { path: path.join(ROOT, 'web/js/api-local.js') } : undefined));
     b.onResolve({ filter: /^silinx-examples$/ }, a => ({ path: a.path, namespace: 'virtual' }));
     b.onLoad({ filter: /.*/, namespace: 'virtual' }, a => ({ contents: `export default ${JSON.stringify(examples)};`, loader: 'js' }));
@@ -256,7 +258,7 @@ if (!html.includes(safeJs(appJs))) throw new Error('the app bundle was not inser
   // shared project, #4543)
   const { GITHUB_DEVICE_RELAY, relayOrigin } = await import('../web/js/github-app.js');
   const relay = relayOrigin(GITHUB_DEVICE_RELAY);
-  html = withMetaCsp(html, contentSecurityPolicy({ hashes: inlineScriptHashes(html), scripts: [site], connect: [site, ...(relay ? [relay] : []), ...relaySources(SITE_RELAYS), ...WORKERS_SOURCES], meta: true, evalInWorkers: true }));
+  html = withMetaCsp(html, contentSecurityPolicy({ hashes: inlineScriptHashes(html), styles: inlineStyleHashes(html), scripts: [site], connect: [site, ...(relay ? [relay] : []), ...relaySources(SITE_RELAYS), ...WORKERS_SOURCES], meta: true, evalInWorkers: true }));
 }
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, html);

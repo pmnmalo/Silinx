@@ -745,6 +745,15 @@ test('pages carry a Content-Security-Policy: scripts only from the server and th
   assert.deepEqual(dir['script-src'].filter(x => x.startsWith("'sha256-")).sort(), inline.sort());
   assert.ok(fss.readdirSync(path.join(HERE, '..', 'web')).filter(f => f.endsWith('.html')).length > 1);
   for (const page of ['/index.html', '/asm-demo.html']) assert.match((await fetch(app.origin + page)).headers.get('content-security-policy') || '', /script-src 'self'/, page);
+  // #6926: style sheets of the server and the page's own inline ones (by hash), no 'unsafe-inline' but for style="…"
+  // attributes; Trusted Types reported (the policy silinx alone), not enforced
+  assert.deepEqual([dir['style-src'], dir['style-src-attr']], [["'self'"], ["'unsafe-inline'"]], 'index.html has no inline <style>');
+  const demo = await fetch(app.origin + '/asm-demo.html'), demoHtml = await demo.text();
+  const styles = [...new Set([...demoHtml.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map(m => `'sha256-${crypto.createHash('sha256').update(m[1]).digest('base64')}'`))];
+  assert.ok(styles.length >= 1);
+  assert.match(demo.headers.get('content-security-policy'), new RegExp(`(^|; )style-src 'self' ${styles.map(x => x.replace(/[+/]/g, '\\$&')).join(' ')}(;|$)`));
+  assert.equal(r.headers.get('content-security-policy-report-only'), "require-trusted-types-for 'script'; trusted-types silinx");
+  assert.equal((await fetch(app.origin + '/js/app.js')).headers.get('content-security-policy-report-only'), null);
   // #1236: every response (a page, a script, the API, an error) typed as it says, no referrer, no X-Powered-By
   for (const u of ['/', '/js/app.js', '/api/templates', '/api/projects/Nope']) {
     const h = (await fetch(app.origin + u)).headers;

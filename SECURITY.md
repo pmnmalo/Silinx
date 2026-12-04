@@ -49,7 +49,15 @@ read that user's files has the server too.
   server proves it holds it, as a second launch asks; a relay on another computer takes its own key (#3181).
 - The pages carry a Content Security Policy with the hashes of their scripts and styles. On the Pages site its `'self'`
   is the whole `pmnmalo.github.io` origin, every Pages site of the account and the development build's `dev/` (#6926),
-  for scripts as for the storage below; an origin of its own (a custom domain) would make it Silinx's alone.
+  for scripts as for the storage below; an origin of its own (a custom domain) would make it Silinx's alone. A style
+  sheet is applied only from the page's origin or as one of its own inline ones, by hash: the style sheets the
+  application builds at run time (CodeMirror's, the emulator's, a comparison's marks, a print view's page) are
+  constructed and adopted (`web/js/adopt-style.js`), and only `style="…"` attributes are allowed inline
+  (`style-src-attr`), so a `<style>` injected into a page is not applied (#6926). The local server's pages also carry
+  a report-only policy that requires Trusted Types for every script sink, with one policy, `silinx`, through which
+  `h()`'s HTML goes: the other sinks (each a constant or one `test/safe-output.test.js` reviews) are reported in the
+  console until they move onto it and the policy is enforced; a `<meta>` cannot carry a report-only policy, so the
+  static editions have none (#6926).
 - Every path a request names is confined to the project it belongs to; a project's zip is limited in
   size when it is unpacked. A hidden file or folder (`.git`, `.env`, an editor's settings) is no part of a project:
   no file route and no MCP tool reads, writes, renames or deletes one, by its name or through a link (#3035, #3036),

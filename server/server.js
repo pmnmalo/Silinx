@@ -9,7 +9,7 @@ import { withPlaces } from './project-places.js';
 import { orderExamples } from '../core/examples.js';
 import { offeredExamples } from '../core/project-kind.js';
 import { mountAssets } from './asset-routes.js';
-import { contentSecurityPolicy, inlineScriptHashes, relaySources } from './csp.js';
+import { contentSecurityPolicy, inlineScriptHashes, inlineStyleHashes, relaySources, trustedTypesReportOnly } from './csp.js';
 import { configDir, relayConfig } from './toolchain.js';
 import { createProjectWatcher } from './project-watch.js';
 import { startAutoVersions } from './versions.js';
@@ -44,7 +44,8 @@ export function pageCsp(file) {
   const relays = relayConfig().relays;
   const hit = cspCache.get(file);
   if (hit && hit.mtime === st.mtimeMs && hit.relays === relays.join(' ')) return hit.csp;
-  const csp = contentSecurityPolicy({ hashes: inlineScriptHashes(fs.readFileSync(file, 'utf8')), connect: relaySources(relays) });
+  const html = fs.readFileSync(file, 'utf8');
+  const csp = contentSecurityPolicy({ hashes: inlineScriptHashes(html), styles: inlineStyleHashes(html), connect: relaySources(relays) });
   cspCache.set(file, { mtime: st.mtimeMs, relays: relays.join(' '), csp });
   return csp;
 }
@@ -173,7 +174,12 @@ export async function createApp({ host = '127.0.0.1', token = null, codes = crea
   app.disable('x-powered-by');
   app.use((req, res, next) => { res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', ...ISOLATION_HEADERS }); next(); });
   // (on the file served, so however the URL spells it)
-  const setHeaders = (res, file) => { if (/\.html$/i.test(file)) { const csp = pageCsp(file); if (csp) res.set('Content-Security-Policy', csp); } };
+  // (Trusted Types reported, not enforced yet, #6926: server/csp.js trustedTypesReportOnly)
+  const setHeaders = (res, file) => {
+    if (!/\.html$/i.test(file)) return;
+    const csp = pageCsp(file);
+    if (csp) res.set({ 'Content-Security-Policy': csp, 'Content-Security-Policy-Report-Only': trustedTypesReportOnly() });
+  };
   // the build's channel for the page (#5202: web/build-channel.js, the server's own)
   app.get('/build-channel.js', (req, res) => res.type('text/javascript').set('Cache-Control', 'no-store').send(channelScript()));
   app.use('/', express.static(path.join(ROOT, 'web'), { setHeaders }));

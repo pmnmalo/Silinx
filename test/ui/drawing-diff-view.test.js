@@ -25,7 +25,9 @@ uiTest('#6934 Compare: a drawing\'s object whose id holds CSS\'s characters is m
     const { openCompare } = await import('/js/drawing-diff-view.js');
     await openCompare('src/traffic.fsm.json', { text: a, label: 'before' }, { text: b, label: 'after' });
     const split = document.querySelector('.diff-split');
-    const sheet = split.parentElement.querySelector('style').sheet;
+    // (the marks a constructed sheet of the document, no <style> element: the page's policy, #6926)
+    const sheet = document.adoptedStyleSheets.find((s) => [...s.cssRules].some((r) => r.selectorText?.startsWith('.diff-')));
+    const elements = split.parentElement.querySelectorAll('style').length;
     const marked = await new Promise((resolve) => {
       const t0 = Date.now();
       const poll = () => {
@@ -41,12 +43,14 @@ uiTest('#6934 Compare: a drawing\'s object whose id holds CSS\'s characters is m
     want.replaceSync(`.diff-after [data-state="${CSS.escape(odd)}"] { color: red }`);
     return {
       same: look() === was,
+      elements,
       selectors: [...sheet.cssRules].map((r) => (r.selectorText === want.cssRules[0].selectorText ? 'the added state' : r.cssText)),
       marked,
     };
   }, text, JSON.stringify(m, null, 2), ODD);
   assert.ok(got.same, "the page's background as it was");
   assert.deepEqual(got.selectors, ['the added state']);
+  assert.equal(got.elements, 0);
   assert.deepEqual(got.marked, [[], [ODD]]);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 });

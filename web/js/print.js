@@ -2,6 +2,7 @@
 // printed on one page or tiled over several pages (the browser's print dialog also saves PDF).
 import { h, dialog, toast, downloadText, message } from './ui.js';
 import { esc } from './dom.js';
+import { writePage } from './adopt-style.js';
 import { downloadBlob } from './download.js';
 
 const STYLE_PROPS = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-opacity',
@@ -198,10 +199,11 @@ function openPrint(title, snapshot, L) {
 /** The page `html` in a new window (a hidden frame when pop-ups are blocked), printed once loaded and `ready(win)` ran. */
 export function openPrintPage(html, ready) {
   const w = window.open('', '_blank');
-  if (w) { w.document.open(); w.document.write(html); w.document.close(); printWhenLoaded(w, ready); return; }
+  // (its <style> adopted: the window has the page's policy, which applies no inline one but its own, #6926)
+  if (w) { writePage(w, html); printWhenLoaded(w, ready); return; }
   // pop-ups blocked: print from a hidden frame
   const f = h('iframe', { class: 'print-frame', style: { position: 'fixed', right: 0, bottom: 0, width: 0, height: 0, border: 0 } });
   document.body.append(f);
-  f.contentDocument.open(); f.contentDocument.write(html); f.contentDocument.close(); printWhenLoaded(f.contentWindow, ready);
+  writePage(f.contentWindow, html); printWhenLoaded(f.contentWindow, ready);
   setTimeout(() => f.remove(), 10 * 60 * 1000);
 }

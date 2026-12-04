@@ -8,7 +8,9 @@ export const capturePrints = (page) => page.eval(() => {
     f.className = 'test-print';
     f.style.cssText = 'position:fixed;left:0;top:0;width:900px;height:700px;z-index:99999;background:#fff';
     document.body.append(f);
-    const w = { document: f.contentDocument, print() { window.__prints.push(f.contentDocument.documentElement.outerHTML); f.remove(); } };
+    // (the page's style sheets are adopted, not <style> elements, #6926: written back into the page's text as they were)
+    const page = (d) => d.documentElement.outerHTML.replace('</head>', () => `${d.adoptedStyleSheets.map((s) => `<style>${s.text ?? [...s.cssRules].map((r) => r.cssText).join('\n')}</style>`).join('')}</head>`);
+    const w = { document: f.contentDocument, print() { window.__prints.push(page(f.contentDocument)); f.remove(); } };
     return w;
   };
 });
