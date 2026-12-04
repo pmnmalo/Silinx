@@ -502,7 +502,16 @@ MicroPython, **behavioural and said so**, as the ESP32 is: no Cortex-M4 instruct
     `send_bytes`, `receive`, `receive_bytes`, `receive_bytes_into`, `receive_full`. A packet reaches the micro:bits on
     its channel, group, address and rate after its airtime, its sender's packets one after another. A receiver keeps
     its queue's worth (3) and drops the rest. Its RSSI is the sender's power less 45 dBm, and no distance is modelled.
-  - **`audio`** and **`Sound`** are named, but `audio.play` is refused with its reason (no sound expressions yet).
+  - **`audio`** (#7098, `core/microbit-audio.js`): `audio.play` of a built-in sound (`Sound.GIGGLE`, `HAPPY`, `HELLO`,
+    `MYSTERIOUS`, `SAD`, `SLIDE`, `SOARING`, `SPRING`, `TWINKLE`, `YAWN`: CODAL's sound expressions, copied from
+    codal-microbit-v2, `core/microbit-sounds.js`), of an `audio.SoundEffect` (its fields, defaults and constants as
+    MicroPython's, `copy`) or of a list of them; `wait=False` by a timer, `is_playing`, `stop`; `pin` as music's
+    (pin0 by default, `None` the speaker alone). An effect sweeps its frequency along its shape and its volume from its
+    start to its end; the speaker's model being a tone at a time, it plays a tone each 10 ms, silent where its volume
+    is 0. Approximated: the shapes' curves but the linear one, and the arpeggios (their scale's notes from the start
+    frequency); not modelled: the randomness, the waveform and the fx. Emulate says the sound playing with its tone,
+    the MCP's `simulate` the sound playing and how many were played on the board's line. An `AudioFrame` is refused
+    with its reason.
   - **The emulator** has, under the board, the sound level's slider and the speaker's tone, and the radio's channel,
     group and packets sent and received. The MCP's `simulate` says them on the board's line (`controls`: `SOUND`).
 - **Its `.hex` for its USB drive** (#6646's phase 4):
@@ -525,7 +534,6 @@ MicroPython, **behavioural and said so**, as the ESP32 is: no Cortex-M4 instruct
     downloads it on its first use from its pinned address, checks its SHA-256 and keeps it in `~/.silinx/microbit/`
     (`server/microbit-firmware.js`, `/vendor/microbit/<file>` for the page). Its tag and download are followed by the
     monthly Pins workflow (`core/microbit-firmware.js` PINNED).
-- **Not yet**: `audio`'s sounds (#7098).
 
 ### The STM32 boards
 

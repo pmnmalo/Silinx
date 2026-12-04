@@ -19,13 +19,14 @@ export function microbitBoard(n, b, used) {
 }
 
 /** What the board shows: its pins' levels (a pin held from outside its level), its display's brightness (25, 0 to 9, row
- *  after row), its sensors' values, their gesture and the compass's heading, its speaker's tone, its radio. */
+ *  after row), its sensors' values, their gesture and the compass's heading, its speaker's tone and the audio's sound
+ *  playing (its name, '' none) and how many it played (#7098), its radio. */
 export function microbitState(sim, b, level) {
   const node = engineOf(sim.nodes.get(b.id));
   return { pins: { ...Object.fromEntries(b.outputs.map(p => [p, level(p)])), ...b.pinsIn }, ...(b.pinsIn && Object.keys(b.pinsIn).length ? { pinsIn: { ...b.pinsIn } } : {}),
     brightness: typeof node?.brightness === 'function' ? node.brightness() : Array(25).fill(0), senses: { ...b.senses }, gesture: gestureOf(b.senses), heading: headingOf(b.senses),
     // (its speaker's tone, Hz, and its radio: on, its channel and group, its packets sent and received, phase 3)
-    speaker: node?.speaker?.() ?? 0, radio: node?.radio?.() ?? { on: false, channel: null, group: null, sent: 0, received: 0 } };
+    speaker: node?.speaker?.() ?? 0, ...(node?.playing ? node.playing() : { sound: '', played: 0 }), radio: node?.radio?.() ?? { on: false, channel: null, group: null, sent: 0, received: 0 } };
 }
 
 /** A sensor set: its value checked (core/microbit-sense.js senseValue), kept on the board and given to its node (kept for a

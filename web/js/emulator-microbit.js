@@ -5,7 +5,8 @@
 // Under it, its sensors (core/microbit-sense.js): its accelerometer's x, y and z (mg) and the gesture they make, a Shake
 // held while pressed, its compass's field x, y and z (nT) and its heading (#7097), the light on its display, its
 // microphone's sound level, its temperature; each set through the
-// System's worker as the Explorer 16/32's potentiometer is. Its speaker's tone and its radio said (phase 3).
+// System's worker as the Explorer 16/32's potentiometer is. Its speaker's tone and its radio said (phase 3), the audio's
+// sound playing with its tone (#7098).
 import { boardFrame } from './emulator-pcb.js';
 import { t } from './i18n.js';
 import { ledLook } from './emulator-paint.js';
@@ -55,7 +56,7 @@ function sensorControls(h, set) {
       gesture.textContent = s?.gesture || '—';
       heading.textContent = s?.heading != null ? `${s.heading}°` : '—';
       shake.classList.toggle('on', !!s?.senses?.SHAKE);
-      speaker.textContent = s?.speaker ? `♪ ${s.speaker} Hz` : t('no tone');
+      speaker.textContent = s?.speaker ? `♪ ${s.speaker} Hz${s.sound ? ` (${s.sound})` : ''}` : t('no tone');
       const r = s?.radio;
       radio.textContent = r?.on ? t(`channel ${r.channel}, group ${r.group}: ${r.sent} sent, ${r.received} received`) : t('off');
     },

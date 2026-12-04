@@ -17,6 +17,7 @@ import { mailbox } from './esp32-link.js';
 import { spiTime, i2cStep, halfOf } from './esp32-buses.js';
 import { guardJsFfi, guardedTables, assertGuarded, jsBridge } from './micropython-guard.js';
 import { MicrobitInputs } from './microbit-sense.js';
+import { soundSteps } from './microbit-audio.js';
 
 // a traceback as the program's: the prelude's frames left out, the program named by its file
 const programTrace = (text, name = 'main.py') => text.split('\n').filter(l => !/File "<stdin>"/.test(l)).join('\n').replaceAll('File "<string>"', `File "${name}"`);
@@ -141,6 +142,9 @@ class Esp32Program {
       // and a radio's config and packet sent, phase 3)
       ...p.mb.bridge(() => p.take()),
       tone: hz => p.out.push({ kind: 'tone', t: p.vt, hz: Number(hz) }),
+      // (its audio's sounds, #7098: their tones, and the sound playing now by its name, '' none)
+      sound_steps: spec => soundSteps(String(spec)),
+      sound: name => p.out.push({ kind: 'sound', t: p.vt, name: String(name) }),
       radio_config: (channel, group, address, rate, power) => p.out.push({ kind: 'radio-config', t: p.vt, channel, group, address, rate, power }),
       radio_send: hex => p.out.push({ kind: 'radio', t: p.vt, hex: String(hex) }),
       spi_init: (key, sck, mosi, miso, baud, polarity, phase, bits, lsb) => { p.spis.set(key, { baud, bits }); p.out.push({ kind: 'spi-init', t: p.vt, key, sck, mosi, miso, baud, polarity, phase, bits, lsb }); },

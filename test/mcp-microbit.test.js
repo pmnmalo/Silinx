@@ -108,6 +108,15 @@ test('#6646 phase 3 by simulate: the microphone by its SOUND control, the speake
   assert.equal(bad.text, 'simulate: controls[0]: SOUND\'s value: from 0 to 255');
 });
 
+test('#7098 audio by simulate: a built-in sound and an effect on the speaker, the sound playing and those played on its board\'s line', async () => {
+  await ok('new_project', { name: 'mb8', board: 'microbit-v2' });
+  await ok('write_file', { project: 'mb8', path: 'microbit/main.py', text: 'from microbit import *\naudio.play(audio.SoundEffect(duration=20))\naudio.play(Sound.SOARING, wait=False)\nwhile True:\n    sleep(5)\n' });
+  const s = await ok('simulate', { project: 'mb8', top: 'mb8.sys.json', time_ns: 60e6, controls: [] });
+  assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
+  assert.deepEqual([s.data.boards.microbit.sound, s.data.boards.microbit.played, s.data.boards.microbit.speaker > 4000], ['Sound.SOARING', 2, true]);
+  assert.ok(lines(s.text).some(l => new RegExp(`; speaker ${s.data.boards.microbit.speaker} Hz, playing Sound\\.SOARING, 2 sounds played; radio off\\.$`).test(l)), s.text);
+});
+
 test('#6576 try_routine a micro:bit\'s MicroPython function, as the code editor\'s Try it: by its file and by its node; its result, its pins and its display\'s LEDs changed', { timeout: 120000 }, async () => {
   await ok('new_project', { name: 'mb6', board: 'microbit-v2' });
   await ok('tool_sets', { enable: ['verify'] });

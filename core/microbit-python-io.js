@@ -7,9 +7,10 @@
 //     (12.5 % high) and on the speaker (its tone, the node's), wait=False by a timer; speaker, set_volume;
 //   - the microphone (its level the node's sensor SOUND, its events LOUD and QUIET), SoundEvent;
 //   - radio (modradio.c: its configuration, its packets through the air the run's micro:bits share, core/microbit-radio.js);
-//   - audio and Sound named, their sound expressions not played (said so).
+//   - audio (core/microbit-python-audio.js, #7098): Sound's built-in sounds and SoundEffect on the speaker and pin0, as music.
 //
-// Isomorphic ES module, no DOM, no imports.
+// Isomorphic ES module, no DOM; its import audio's Python.
+import { audioPython } from './microbit-python-audio.js';
 
 // the built-in tunes (modmusictunes.c), their notes as MicroPython writes them
 const TUNES = {
@@ -294,20 +295,7 @@ class _Microphone:
         if event is not SoundEvent.LOUD and event is not SoundEvent.QUIET:
             raise ValueError("invalid sound")
         _silinx.sound_threshold(event._name, int(value))
-class Sound:
-    GIGGLE = "giggle"
-    HAPPY = "happy"
-    HELLO = "hello"
-    MYSTERIOUS = "mysterious"
-    SAD = "sad"
-    SLIDE = "slide"
-    SOARING = "soaring"
-    SPRING = "spring"
-    TWINKLE = "twinkle"
-    YAWN = "yawn"
-def _audio_play(source, wait=True, pin=None, return_pin=None):
-    raise NotImplementedError("audio.play: Silinx's micro:bit plays music and pitches, not sounds nor audio frames")
-_module("audio", play=_audio_play, is_playing=lambda: False, stop=lambda: None)
+${audioPython()}
 _uart = _Uart()
 import builtins
 _print_usb = builtins.print
@@ -338,7 +326,7 @@ def _input(prompt=""):
     return s
 builtins.input = _input
 for _k, _v in (("uart", _uart), ("i2c", _I2c()), ("spi", _Spi()), ("speaker", speaker), ("set_volume", _set_volume),
-        ("microphone", _Microphone()), ("SoundEvent", SoundEvent), ("Sound", Sound)):
+        ("microphone", _Microphone()), ("SoundEvent", SoundEvent), ("Sound", Sound), ("audio", _mod_audio)):
     setattr(_mb, _k, _v)
 _RADIO = {"length": 32, "queue": 3, "channel": 7, "power": 6, "address": 0x75626974, "group": 0, "data_rate": 0}
 _RANGES = {"length": (1, 251), "queue": (1, 254), "channel": (0, 83), "power": (0, 7), "group": (0, 255), "data_rate": (0, 2)}

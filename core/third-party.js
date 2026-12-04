@@ -320,6 +320,14 @@ export const THIRD_PARTY = [
     "ported": true
   },
   {
+    "name": "codal-microbit-v2",
+    "version": "c849b86",
+    "license": "MIT",
+    "url": "https://github.com/lancaster-university/codal-microbit-v2",
+    "standalone": true,
+    "ported": true
+  },
+  {
     "name": "content-disposition",
     "version": "2.0.1",
     "license": "MIT",
