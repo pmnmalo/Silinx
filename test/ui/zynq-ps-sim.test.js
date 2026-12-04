@@ -21,9 +21,15 @@ const BENCH = 'bench/bench.circ.json', SIM = `syssim:${BENCH}`;
 const HELLO = 'Hello from the Cortex-A9 of Digilent Zybo Z7\r\n';
 const state = (page) => page.eval((id) => window.SilinxApp.findDoc(id)?.sim?.state() ?? null, SIM);
 
-// the example's project opened (its System its bench's)
-async function openBench(page, name, template = 'uart-zynq', files = {}) {
+// the example's project opened (its System its bench's); ms: its Simulation Properties' run (Run <ms> ms), 100 by default
+async function openBench(page, name, template = 'uart-zynq', files = {}, ms = null) {
   await makeProject(env, { name, template, files });
+  if (ms) {
+    const api = env.server.api, enc = encodeURIComponent, pj = await api('GET', `/api/projects/${enc(name)}`);
+    delete pj.fileTree;
+    pj.system = { ...pj.system, simulate: { ...pj.system?.simulate, ms } };
+    await api('PUT', `/api/projects/${enc(name)}`, pj);
+  }
   await page.openProject(name);
 }
 // Simulate Bench: its simulation in a document of its own
@@ -56,10 +62,12 @@ uiTest('#4689 the uart-zynq example: Emulate Bench, its PS\'s hello on the termi
 }, { timeout: 300000 });
 
 uiTest('#4689 the regs-zynq example: Simulate Bench, its PS driving its PL\'s counter through the register map, the counts it reads back on the terminal; no warnings', E, async (page) => {
-  // (its period 10 clocks of FCLK0, its delay between prints 200 iterations: seconds of the A9 else)
+  // (its period 10 clocks of FCLK0, its delay between prints 200 iterations: seconds of the A9 else; its run 12 ms, #7087: its
+  // title and two counts at 115200 baud take 8 ms, and the default 100 ms printed some 70 counts, taking minutes to simulate)
   const src = fs.readFileSync(path.join(ROOT, 'examples/regs-zynq/zybo/ps/main.c'), 'utf8').replace('CNT_PERIOD = 12500000u;', 'CNT_PERIOD = 10u;').replace('i < 20000000u', 'i < 200u');
-  await openBench(page, 'ZynqRegs', 'regs-zynq', { 'zybo/ps/main.c': src });
+  await openBench(page, 'ZynqRegs', 'regs-zynq', { 'zybo/ps/main.c': src }, 12);
   await simulateBench(page);
+  assert.equal(await page.eval((ed) => document.querySelector(`${ed} .sys-run-for`).textContent, ED), 'Run 12 ms');
   await page.click(`${ED} .sys-run-for`);
   await page.waitFor((ed, id) => (document.querySelector(`${ed} .sys-term-out[data-term="term"]`)?.textContent.match(/count: \d+\r\n/g) || []).length >= 2 && !window.SilinxApp.findDoc(id).sim.state()?.running, [ED, SIM], { what: 'two counts', timeout: 240000 });
   const text = await page.eval((ed) => document.querySelector(`${ed} .sys-term-out[data-term="term"]`).textContent, ED);
