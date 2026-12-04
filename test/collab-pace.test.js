@@ -119,18 +119,19 @@ test('the owner\'s views: at most every OWNER_VIEW_MS (its own viewMs too), the 
     const ms = viewMs ?? OWNER_VIEW_MS;
     const h = hostedRooms();
     const owner = await shareRoom({ url: 'silinx-host:', WebSocket: h.owner, doc: owned(), user: { name: 'Ana' }, ...(viewMs ? { viewMs } : {}) });
-    const sent = [];
-    owner.awareness.on('update', (_c, origin) => { if (origin === 'local') sent.push([Date.now(), owner.awareness.getLocalState()?.view?.line]); });
-    const t0 = Date.now();
-    let line = 0;
-    while (Date.now() - t0 < 600) { owner.setView({ path: 'src/top.vhd', line: ++line, ch: 0 }); await sleep(3); }
-    const took = Date.now() - t0;
-    await until(() => sent.at(-1)?.[1] === line, 'the last view');
-    for (let i = 1; i < sent.length; i++) assert.ok(sent[i][0] - sent[i - 1][0] >= ms - 2, `never two within ${ms} ms`);
-    // (at most one every ms, the last one after; how many at the least is the pacer's own test's, on its clock: a
-    // loaded machine's loop sets fewer views, #6286, test/collab-select.test.js)
-    assert.ok(sent.length >= 2 && sent.length <= Math.ceil(took / ms) + 2, `about one every ${ms} ms (${sent.length} in ${took} ms)`);
-    sent.length = 0;
-    await owner.close();
+    // (closed whatever the test's end: an owner left open keeps the file's process, and its CI job, running, #7122)
+    try {
+      const sent = [];
+      owner.awareness.on('update', (_c, origin) => { if (origin === 'local') sent.push([Date.now(), owner.awareness.getLocalState()?.view?.line]); });
+      const t0 = Date.now();
+      let line = 0;
+      while (Date.now() - t0 < 600) { owner.setView({ path: 'src/top.vhd', line: ++line, ch: 0 }); await sleep(3); }
+      const took = Date.now() - t0;
+      await until(() => sent.at(-1)?.[1] === line, 'the last view');
+      for (let i = 1; i < sent.length; i++) assert.ok(sent[i][0] - sent[i - 1][0] >= ms - 2, `never two within ${ms} ms (${sent[i][0] - sent[i - 1][0]} ms)`);
+      // (at most one every ms, the last one after; how many at the least is the pacer's own test's, on its clock: a
+      // loaded machine's loop sets fewer views, #6286, test/collab-select.test.js)
+      assert.ok(sent.length >= 2 && sent.length <= Math.ceil(took / ms) + 2, `about one every ${ms} ms (${sent.length} in ${took} ms)`);
+    } finally { await owner.close(); }
   }
 });

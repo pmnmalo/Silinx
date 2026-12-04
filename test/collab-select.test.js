@@ -110,6 +110,23 @@ test('the pacer: the first at once, a burst coalesced, the last one always sent'
   assert.deepEqual(sent.map(x => x[1]), ['a']);
 });
 
+test('#7122 the pacer on a timer early by the clock (Node\'s, on a busy loop): armed again for the rest, never two within its ms', () => {
+  let t = 0;
+  const timers = [];
+  // (each timer due 5 ms before its time by now(), a loaded machine's)
+  const p = selectionPacer({ ms: 50, now: () => t, timer: (f, ms) => { const x = { f, at: t + ms - 5 }; timers.push(x); return x; }, clear: x => { timers.splice(timers.indexOf(x), 1); } });
+  const sent = [];
+  const send = v => sent.push([t, v]);
+  const run = () => { for (const x of timers.filter(x => x.at <= t)) { timers.splice(timers.indexOf(x), 1); x.f(); } };
+  p.push(0, send);
+  for (let i = 1; i <= 100; i++) { t += 3; p.push(i, send); run(); }
+  for (let k = 0; k < 40; k++) { t += 3; run(); }
+  assert.deepEqual(sent.at(-1)[1], 100, 'the last one sent');
+  assert.equal(p.pending(), false);
+  assert.ok(sent.length >= 5, `${sent.length} sent`);
+  for (let i = 1; i < sent.length; i++) assert.ok(sent[i][0] - sent[i - 1][0] >= 50, `never two within 50 ms (${sent[i - 1][0]}, ${sent[i][0]})`);
+});
+
 let tmp, srv, base, closeSrv;
 before(async () => {
   tmp = await scratchEnv('silinx-collab-select-');
