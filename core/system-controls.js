@@ -37,7 +37,8 @@ export function controlSteps(boards, controls, end) {
       if (!(t >= 0) || t > end) throw new Error(`controls[${i}]: at_ns from 0 to the run's time`);
       try { return { t, b: hb, pin: String(c.control).toUpperCase(), on: pinLevel(c) }; } catch (e) { throw new Error(`controls[${i}]: ${c.control}'s ${e.message.replace(/^its /, '')}`); }
     }
-    // (a micro:bit's sensor, #6646: ACCEL_X, ACCEL_Y, ACCEL_Z in mg, SHAKE and LOGO on, LIGHT 0 to 255, TEMP °C)
+    // (a micro:bit's sensor, #6646: ACCEL_X, ACCEL_Y, ACCEL_Z in mg, SHAKE and LOGO on, LIGHT 0 to 255, TEMP °C, the
+    // compass's MAG_X, MAG_Y, MAG_Z in nT, #7097)
     const sb = boards.find(x => x.id === c?.node && x.senses && String(c.control ?? '').toUpperCase() in x.senses);
     if (sb) {
       if (!(t >= 0) || t > end) throw new Error(`controls[${i}]: at_ns from 0 to the run's time`);

@@ -111,6 +111,7 @@ export const SYSTEM_PT = {
   // a BBC micro:bit's (#6646)
   'micro:bit': 'micro:bit', 'nRF52833, MicroPython (behavioural)': 'nRF52833, MicroPython (comportamental)', 'Button A (P5)': 'Botão A (P5)', 'Button B (P11)': 'Botão B (P11)',
   'Accelerometer x, mg': 'Acelerómetro x, mg', 'Accelerometer y, mg': 'Acelerómetro y, mg', 'Accelerometer z, mg': 'Acelerómetro z, mg', 'Gesture:': 'Gesto:',
+  'Compass x, nT': 'Bússola x, nT', 'Compass y, nT': 'Bússola y, nT', 'Compass z, nT': 'Bússola z, nT', 'Heading:': 'Rumo:',
   'Shake': 'Abanar', 'Shake (held while pressed)': 'Abanar (enquanto premido)', 'Light level': 'Nível de luz', 'Temperature, °C': 'Temperatura, °C',
   'Touch logo (held while pressed)': 'Logótipo tátil (tocado enquanto premido)',
   'Sound level': 'Nível de som', 'Speaker:': 'Altifalante:', 'Radio:': 'Rádio:', 'no tone': 'sem som',

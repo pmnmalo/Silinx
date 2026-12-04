@@ -1,7 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A BBC micro:bit v2 node's MicroPython modules (#6646, docs/SYSTEMS.md, The micro:bit): `microbit` of Silinx's own,
 // behavioural, as the micro:bit port's (pin0…pin20, button_a and button_b, display, Image, accelerometer and its
-// gestures, pin_logo, sleep, running_time, temperature; their values the node's sensors, core/microbit-sense.js), on the ESP32's engine and its bridge `_silinx` (core/esp32-engine.js, its pins named P0…P20), after the
+// gestures, compass, pin_logo, sleep, running_time, temperature; their values the node's sensors, core/microbit-sense.js), on the ESP32's engine and its bridge `_silinx` (core/esp32-engine.js, its pins named P0…P20), after the
 // ESP32's prelude (core/esp32-python.js: its `time`, its Timers, which run a display's animation while the program goes
 // on). The same program runs on a real micro:bit with its own MicroPython. The board's parts are on its edge connector's
 // pins as on the board: button A on P5 and B on P11 (pressed: 0, the board's pull-ups), the display's columns on P3, P4,
@@ -448,6 +448,30 @@ class _Accelerometer:
     def get_gestures(self):
         g = _silinx.gestures()
         return tuple(g.split(",")) if g else ()
+# (the compass, #7097: its field the node's sensors MAG_X, MAG_Y, MAG_Z in nT, its heading tilt-compensated by the node;
+# calibrate() calibrates at once, with no game on the display, and heading() calibrates first as on the board)
+class _Compass:
+    def __init__(self):
+        self._calibrated = False
+    def get_x(self):
+        return int(_silinx.sense("MAG_X"))
+    def get_y(self):
+        return int(_silinx.sense("MAG_Y"))
+    def get_z(self):
+        return int(_silinx.sense("MAG_Z"))
+    def get_field_strength(self):
+        x, y, z = self.get_x(), self.get_y(), self.get_z()
+        return int((x * x + y * y + z * z) ** 0.5)
+    def calibrate(self):
+        self._calibrated = True
+    def is_calibrated(self):
+        return self._calibrated
+    def clear_calibration(self):
+        self._calibrated = False
+    def heading(self):
+        if not self._calibrated:
+            self.calibrate()
+        return int(_silinx.compass_heading())
 class _TouchLogo:
     def is_touched(self):
         return _silinx.sense("LOGO") == 1
@@ -460,7 +484,7 @@ def _scale(value, from_, to):
     return to[0] + (value - from_[0]) * (to[1] - to[0]) / (from_[1] - from_[0])
 _mb = _module("microbit", Image=Image, display=display, button_a=_Button(5), button_b=_Button(11),
     sleep=_sleep, running_time=lambda: _silinx.ticks_us() // 1000, temperature=lambda: int(_silinx.sense("TEMP")),
-    panic=_panic, reset=lambda: None, scale=_scale, accelerometer=_Accelerometer(), pin_logo=_TouchLogo())
+    panic=_panic, reset=lambda: None, scale=_scale, accelerometer=_Accelerometer(), compass=_Compass(), pin_logo=_TouchLogo())
 for _n in _pins:
     setattr(_mb, "pin%d" % _n, _pins[_n])
 _module("machine", freq=lambda *a: 64000000, unique_id=lambda: b"silinx", reset=lambda: None)
