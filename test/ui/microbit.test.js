@@ -198,3 +198,30 @@ uiTest('#7097 Emulate Bench: the compass\'s sliders turn it east, its heading sa
   }
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 }, { timeout: 300000 });
+
+// (#7098) audio's sounds on its speaker: the sound playing said with its tone under the board; Portuguese
+uiTest('#7098 Emulate Bench: a built-in sound on its speaker, its name with its tone; Portuguese', E, async (page) => {
+  await writeWs(env, 'MbB', 'microbit/main.py', 'from microbit import *\nwhile True:\n    if button_a.was_pressed():\n        audio.play(Sound.SOARING, wait=False)\n    sleep(20)\n');
+  await page.openProject('MbB');
+  await page.eval(async () => (await import('/js/system-emulate-ui.js')).emulateSystem());
+  await page.waitFor((b) => !!document.querySelector(`${b} .sys-mb-sensors`), [BOARD], { what: 'the board and its sensors', timeout: 120000 });
+  if (await page.eval((e) => document.querySelector(`${e} .sysemu-run`)?.textContent !== '⏸ Pause', EMU)) await page.click(`${EMU} .sysemu-run`);
+  await page.waitFor((b) => document.querySelector(`${b} .sys-mb-speaker`).textContent === 'no tone', [BOARD], { what: 'no tone', timeout: 120000 });
+  // (button A pressed and let go: SOARING, its tone above 4 kHz)
+  const box = await page.eval((b) => { const r = document.querySelector(`${b} [data-button=A]`).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, BOARD);
+  await page.mouse('mouseMoved', box.x, box.y);
+  await page.mouse('mousePressed', box.x, box.y);
+  await page.waitFor((b) => /^♪ \d+ Hz \(Sound\.SOARING\)$/.test(document.querySelector(`${b} .sys-mb-speaker`).textContent), [BOARD], { what: 'SOARING', timeout: 60000 });
+  await page.mouse('mouseReleased', box.x, box.y);
+  assert.ok(Number(/\d+/.exec(await page.eval((b) => document.querySelector(`${b} .sys-mb-speaker`).textContent, BOARD))[0]) > 4000);
+  await page.click(`${EMU} .sysemu-run`);
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    await page.waitFor((b) => document.querySelector(`${b} .sys-mb-shake`)?.textContent === 'Abanar', [BOARD], { what: 'Portuguese' });
+    assert.match(await page.eval((b) => document.querySelector(`${b} .sys-mb-speaker`).textContent, BOARD), /^♪ \d+ Hz \(Sound\.SOARING\)$/);
+    assert.equal(await page.eval((b) => document.querySelector(`${b} .sys-mb-speaker`).previousElementSibling.textContent, BOARD), 'Altifalante:');
+  } finally {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  }
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
+}, { timeout: 300000 });

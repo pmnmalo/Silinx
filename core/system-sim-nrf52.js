@@ -40,6 +40,8 @@ export class MicrobitNode extends Esp32Node {
     this.radioCount = { sent: 0, received: 0 };
     this.hz = 0;            // (its speaker's tone now, Hz; 0 silent)
     this.tones = [];        // ({ t, hz }: its speaker's tones at their times)
+    this.sound = '';        // (the audio's sound playing now: Sound.GIGGLE…, SoundEffect; '' none, #7098)
+    this.sounds = [];       // ({ t, name }: the sounds played, at their times)
     this.fidelity = MICROBIT_FIDELITY;
     this.outputs = [...this.pins, ...MICROBIT_LEDS];
     this.levels = Array(25).fill(0);   // (the display's brightness now, row after row)
@@ -63,6 +65,8 @@ export class MicrobitNode extends Esp32Node {
 
   /** Its speaker's tone now (Hz; 0: silent). */
   speaker() { return this.hz; }
+  /** The audio's sound playing now ('' none) and the sounds played ({ t, name }), #7098. */
+  playing() { return { sound: this.sound, played: this.sounds.length }; }
 
   /** Its radio now: { on, channel, group, sent, received }. */
   radio() { return { on: !!this.radioCfg, channel: this.radioCfg?.channel ?? null, group: this.radioCfg?.group ?? null, ...this.radioCount }; }
@@ -94,12 +98,13 @@ export class MicrobitNode extends Esp32Node {
     }
     for (const e of out) {
       if (e.kind === 'tone') { this.hz = e.hz; this.tones.push({ t: e.t, hz: e.hz }); }
+      else if (e.kind === 'sound') { this.sound = e.name; if (e.name) this.sounds.push({ t: e.t, name: e.name }); }
       else if (e.kind === 'radio-config') this.radioCfg = e.channel < 0 ? null : { channel: e.channel, group: e.group, address: e.address, rate: e.rate, power: e.power };
       else if (e.kind === 'radio' && this.radioCfg) {
         this.air.post({ from: this.id, t: e.t, bytes: e.hex.match(/../g)?.map(h => parseInt(h, 16)) ?? [], cfg: this.radioCfg });
         this.radioCount.sent++;
       }
     }
-    super.took(out.filter(x => !['display', 'tone', 'radio-config', 'radio'].includes(x.kind)));
+    super.took(out.filter(x => !['display', 'tone', 'sound', 'radio-config', 'radio'].includes(x.kind)));
   }
 }

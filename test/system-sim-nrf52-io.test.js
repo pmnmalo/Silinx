@@ -2,7 +2,8 @@
 // notes' frequencies and times against modmusic.c's periods, tempo and articulation; its built-in tunes; pitch; stop; a
 // tune while the program goes on; the speaker off), uart (USB, its console; on its pins to a terminal both ways), i2c and
 // spi (their defaults, their errors as the micro:bit port's), the microphone (its events at its thresholds), radio (two
-// micro:bits: strings and bytes, a group that does not hear, the queue, the length, the errors), audio said not played.
+// micro:bits: strings and bytes, a group that does not hear, the queue, the length, the errors), audio's frames said not
+// played (its sounds: test/microbit-audio.test.js).
 // Each run asserts no warnings.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -92,18 +93,18 @@ test('#6646 i2c and spi: their default pins, nothing on the bus (scan empty, a r
   assert.equal(out, '[]\nOSError 19\nSPI not initialised\n3 spi i2c\nwrite and read buffers must be the same length\n');
 });
 
-test('#6646 the microphone: its level, LOUD past its threshold, QUIET under the other, was_event and get_events, set_threshold; audio said not played', async () => {
+test('#6646 the microphone: its level, LOUD past its threshold, QUIET under the other, was_event and get_events, set_threshold; audio\'s frames said not played', async () => {
   assert.deepEqual(SOUND_THRESHOLDS, { loud: 150, quiet: 75 });
   const { out } = await run1(['from microbit import *', 'import audio', 'print(microphone.current_event(), microphone.sound_level())', 'sleep(10)',
     'print(microphone.current_event(), microphone.sound_level(), microphone.is_event(SoundEvent.LOUD))', 'sleep(10)',
     'print(microphone.get_events())', 'print(microphone.was_event(SoundEvent.LOUD), microphone.was_event(SoundEvent.LOUD))',
     'microphone.set_threshold(SoundEvent.LOUD, 250)', 'try:', '    microphone.set_threshold(SoundEvent.CLAP, 1)', 'except ValueError as e:', '    print(e)',
-    'try:', '    audio.play(Sound.HAPPY)', 'except NotImplementedError as e:', '    print(e)', ''].join('\n'), 40, ({ r, node }) => {
+    'try:', '    audio.play([b"\\x80" * 32])', 'except NotImplementedError as e:', '    print(e)', ''].join('\n'), 40, ({ r, node }) => {
     r.sim.run(5e9); node('mb').setSense('SOUND', 200);
     r.sim.run(15e9); node('mb').setSense('SOUND', 50);
   });
   assert.equal(out, ["SoundEvent('quiet') 0", "SoundEvent('loud') 200 True", "(SoundEvent('loud'), SoundEvent('quiet'))", 'True False', 'invalid sound',
-    "audio.play: Silinx's micro:bit plays music and pitches, not sounds nor audio frames", ''].join('\n'));
+    "audio.play: Silinx's micro:bit plays sounds and sound effects, not audio frames", ''].join('\n'));
 });
 
 test('#6646 radio between two micro:bits: a string and bytes received in order, their RSSI; another group hears nothing; the queue (3); the length; the errors', async () => {
