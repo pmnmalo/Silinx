@@ -1,4 +1,4 @@
-// #7069's fixture: a PIC24 C program's globals and lines (Silinx's tests: test/pic24-c-debug.test.js)
+// #7069's fixture: a PIC24 C program's globals and lines (Silinx's tests: test/c-debug-pic24.test.js)
 #include <xc.h>
 #include <stdint.h>
 
