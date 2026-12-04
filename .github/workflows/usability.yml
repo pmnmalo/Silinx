@@ -55,22 +55,27 @@ jobs:
           ui="${UI:-silinx}"; lang="${LANG_IN:-both}"
           case "$ui" in silinx) ;; *) echo "::error::interface '$ui': silinx is the only one (#6331)"; exit 1 ;; esac
           case "$lang" in en|pt|both) ;; *) echo "::error::language '$lang': en, pt or both"; exit 1 ;; esac
-          # (the files asked for: test/usability's test files only, each a plain name, #6927)
-          for f in $FILES; do
+          # (the files asked for: test/usability's test files only, each a plain name; the seed and the steps whole
+          # numbers, #6927)
+          read -ra files <<< "$FILES"
+          for f in "${files[@]}"; do
             [[ "$f" =~ ^test/usability/[A-Za-z0-9_-]+\.test\.js$ ]] || { echo "::error::files: '$f' is not a test file of test/usability"; exit 1; }
           done
-          rows=()
-          [ "$lang" != pt ] && rows+=("{\"interface\":\"$ui\",\"lang\":\"en\"}")
-          [ "$lang" != en ] && rows+=("{\"interface\":\"$ui\",\"lang\":\"pt\"}")
+          for v in "seed:$SEED" "steps:$STEPS"; do
+            [[ "${v#*:}" =~ ^[0-9]*$ ]] || { echo "::error::${v%%:*}: '${v#*:}' is not a whole number"; exit 1; }
+          done
+          langs=(); [ "$lang" != pt ] && langs+=(en); [ "$lang" != en ] && langs+=(pt)
           # the parts of a configuration (#5295): 2, each about 7 minutes; the files asked for by hand, one
-          n=2; [ -n "$FILES" ] && n=1
-          parts=()
-          for r in "${rows[@]}"; do for p in $(seq 1 $n); do parts+=("${r%\}},\"part\":$p,\"parts\":$n}"); done; done
-          echo "matrix={\"include\":[$(IFS=,; echo "${parts[*]}")]}" >> "$GITHUB_OUTPUT"
+          n=2; [ ${#files[@]} -gt 0 ] && n=1
+          # (the matrix made by jq from the values checked above, never by pasting them into JSON)
+          echo "matrix=$(jq -cn --arg ui "$ui" --argjson n "$n" --args \
+            '{include: [$ARGS.positional[] as $l | range(1; $n + 1) as $p | {interface: $ui, lang: $l, part: $p, parts: $n}]}' "${langs[@]}")" >> "$GITHUB_OUTPUT"
         env:
           UI: ${{ inputs.interface }}
           LANG_IN: ${{ inputs.language }}
           FILES: ${{ inputs.files }}
+          SEED: ${{ inputs.seed }}
+          STEPS: ${{ inputs.steps }}
 
   usability:
     needs: plan
@@ -89,8 +94,9 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Usability tests (headless Chrome)
         run: |
-          if [ -n "$FILES" ]; then
-            node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout $FILES
+          read -ra files <<< "$FILES"   # (checked by the plan: test/usability's test files, #6927)
+          if [ ${#files[@]} -gt 0 ]; then
+            node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout -- "${files[@]}"
           else
             node scripts/test-shard.mjs "$PART/$PARTS" --usability --test-concurrency=1 \
               --test-reporter=tap --test-reporter-destination=stdout \

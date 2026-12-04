@@ -5,12 +5,15 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 import { isWorkflowFile, workflowFiles, checkoutLayout } from './workflows-lib.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = path.join(ROOT, '.github/workflows');
 const FILES = workflowFiles(DIR);
 const read = f => fs.readFileSync(path.join(DIR, f), 'utf8');
+// whether jq is there (usability.yml's plan makes its matrix with it, #6927)
+const HAS_JQ = spawnSync('jq', ['--version']).status === 0;
 
 test('workflows: the files checked are the .yml and the .yaml ones, as GitHub runs both (#1438)', () => {
   for (const f of ['ci.yml', 'ise.yaml', 'a.b.yml']) assert.ok(isWorkflowFile(f), f);
@@ -402,14 +405,26 @@ test('workflows: the ISE runner\'s nightly runs the real compilers\' tests on it
   assert.ok(only.includes('test/compilers-lib.mjs'));
 });
 
-test('workflows: usability.yml\'s plan takes an interface, a language and test/usability\'s test files only (#6927)', async () => {
+test('workflows: usability.yml\'s plan takes an interface, a language, test/usability\'s test files and whole numbers only, its matrix made by jq (#6927)', { skip: !HAS_JQ && 'no jq (GitHub\'s runners have it)' }, async () => {
   const { execFileSync } = await import('node:child_process');
-  const plan = runScripts(read('usability.yml')).find(r => r.script.includes('matrix={')).script.replace(/^ {10}/gm, '');
+  const plan = runScripts(read('usability.yml')).find(r => r.script.includes('echo "matrix=')).script.replace(/^ {10}/gm, '');
   const out = path.join(fs.mkdtempSync(path.join((await import('node:os')).tmpdir(), 'silinx-usability-')), 'out');
   const run = env => { fs.writeFileSync(out, ''); try { execFileSync('bash', ['-c', plan], { env: { PATH: process.env.PATH, GITHUB_OUTPUT: out, ...env }, stdio: 'pipe' }); return fs.readFileSync(out, 'utf8').trim(); } catch (e) { return String(e.stdout).trim(); } };
   assert.equal(run({ UI: 'silinx', LANG_IN: 'pt', FILES: 'test/usability/asm.test.js test/usability/circuit-build.test.js' }), 'matrix={"include":[{"interface":"silinx","lang":"pt","part":1,"parts":1}]}');
   assert.equal(run({ UI: 'silinx', LANG_IN: 'both', FILES: '' }).split('"part"').length - 1, 4);
   assert.equal(run({ UI: 'silinx', LANG_IN: 'de', FILES: '' }), '::error::language \'de\': en, pt or both');
-  for (const f of ['test/usability/../../x.test.js', '--test-reporter=x', 'test/usability/a.test.js;id', 'scripts/x.test.js'])
+  for (const f of ['test/usability/../../x.test.js', '--test-reporter=x', 'test/usability/a.test.js;id', 'scripts/x.test.js', 'test/usability/"a.test.js'])
     assert.equal(run({ UI: 'silinx', LANG_IN: 'en', FILES: f }), `::error::files: '${f}' is not a test file of test/usability`, f);
+  // the matrix as JSON, whole (each language's parts), the files' own spaces and lines splitting them
+  assert.deepEqual(JSON.parse(run({ UI: '', LANG_IN: '', FILES: '' }).slice(7)), { include: [1, 2].map(part => ({ interface: 'silinx', lang: 'en', part, parts: 2 }))
+    .concat([1, 2].map(part => ({ interface: 'silinx', lang: 'pt', part, parts: 2 }))) });
+  assert.equal(run({ UI: 'silinx', LANG_IN: 'en', FILES: '  test/usability/asm.test.js \t test/usability/fsm.test.js ', SEED: '42', STEPS: '300' }), 'matrix={"include":[{"interface":"silinx","lang":"en","part":1,"parts":1}]}');
+  // the seed and the steps: whole numbers or nothing
+  for (const [k, v] of [['SEED', '1;id'], ['SEED', '-1'], ['STEPS', '1e9'], ['STEPS', '$(id)']])
+    assert.equal(run({ UI: 'silinx', LANG_IN: 'en', FILES: '', [k]: v }), `::error::${k.toLowerCase()}: '${v}' is not a whole number`, `${k}=${v}`);
+  // the test step: the files as one argument each, after --, never word-split nor globbed unquoted
+  const step = runScripts(read('usability.yml')).find(r => r.script.includes('node --test')).script;
+  assert.match(step, /read -ra files <<< "\$FILES"/);
+  assert.match(step, /-- "\$\{files\[@\]\}"/);
+  assert.doesNotMatch(step, /\$FILES(?!")/);
 });

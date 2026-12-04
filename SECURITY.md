@@ -197,6 +197,10 @@ read that user's files has the server too.
   build, the site), which runs no code of the repository's dependencies: a job that reads builds the files,
   and the publishing job takes them from its artifact; Dependabot proposes an npm version, an action's release and a
   Docker image's digest a week after it is published. The Docker images' bases are pinned by digest.
+- The workflows use GitHub's own actions only (`actions/*`, `github/codeql-action`), each pinned by its commit
+  (`test/workflows.test.js`); the repository's Actions settings are to allow only GitHub's (the maintainer's). A value given to a workflow run
+  by hand is never written into its script: it reaches it through an environment variable, quoted, checked against what
+  it may be (usability.yml's test files, language, seed and steps), and a JSON made of it is made by `jq` (#6927).
 - What Silinx downloads at its first use rather than ships (Arduino's avr-gcc, the open families' nextpnr, the RP2040's
   firmware, MicroPython's) is pinned by its hash, checked before it is kept in the configuration folder, and checked
   against that pin again by each process's first use (#6922): a kept file changed is downloaded again.

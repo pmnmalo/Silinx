@@ -196,7 +196,7 @@ test('test shard: the usability tests\' two parts — every file once, measured 
   for (const p of parts) assert.ok(p.time < 10 * 60, `a part of ${Math.round(p.time)} s: three parts in usability.yml`);
   // the workflow's parts are these: 2 a configuration, the files asked for by hand in one
   const yml = fs.readFileSync(path.join(ROOT, '.github/workflows/usability.yml'), 'utf8');
-  assert.match(yml, /^ {10}n=2; \[ -n "\$FILES" \] && n=1$/m);
+  assert.match(yml, /^ {10}n=2; \[ \$\{#files\[@\]\} -gt 0 \] && n=1$/m);
   assert.match(yml, /scripts\/test-shard\.mjs "\$PART\/\$PARTS" --usability/);
   assert.match(yml, /name: usability-times-\$\{\{ matrix\.interface \}\}-\$\{\{ matrix\.lang \}\}-\$\{\{ matrix\.part \}\}$/m);
   // --dry-run --list: each part's files, every file once
