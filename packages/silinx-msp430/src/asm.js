@@ -41,7 +41,10 @@ export function assemble(text, { x = true } = {}) {
     let pc = 0, rpt = null;
     lines.forEach((raw, i) => {
       try {
-        let s = raw.replace(/;.*$/, '').trim();
+        // (the comment cut at its ';', and the mnemonic split from its operands, with no regular expression that
+        // backtracks on a line of many ';' or spaces: CodeQL's js/polynomial-redos, #7145-#7147)
+        const semi = raw.indexOf(';');
+        let s = (semi < 0 ? raw : raw.slice(0, semi)).trim();
         const lab = /^([A-Za-z_.][\w.]*):\s*/.exec(s);
         if (lab) {
           if (pass === 1 && symbols.has(lab[1])) throw new Error(`${lab[1]} is defined twice`);
@@ -49,8 +52,8 @@ export function assemble(text, { x = true } = {}) {
           s = s.slice(lab[0].length);
         }
         if (!s) return;
-        const m = /^(\S+)\s*(.*)$/.exec(s);
-        const mn = m[1].toUpperCase(), rest = m[2];
+        const m = /^\S+/.exec(s);
+        const mn = m[0].toUpperCase(), rest = s.slice(m[0].length).trimStart();
         const ev = (e) => {
           const r = evaluate(e, symbols, pc);
           if (!r.known && pass === 2) throw new Error(`an undefined symbol in ${e.trim()}`);
@@ -150,7 +153,7 @@ function operandBits(o, bits, ctx, wordAt, isDst) {
     case 'imm': {
       if (isDst) throw new Error('an immediate is not a destination');
       const r = ctx.ev(o.expr);
-      const cg = r.known && /^\s*-?\s*(?:0[xX][0-9A-Fa-f]+|\d+)\s*$/.test(o.expr) && !ctx.noCg?.(r.value) ? CG(r.value, bits) : null;
+      const cg = r.known && /^-?\s*(?:0[xX][0-9A-Fa-f]+|\d+)$/.test(o.expr.trim()) && !ctx.noCg?.(r.value) ? CG(r.value, bits) : null;
       if (cg) return { a: cg[1], reg: cg[0], word: null };
       return { a: 3, reg: 0, word: r.value & 0xffff, hi: (r.value >> 16) & 0xf };
     }

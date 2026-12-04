@@ -95,3 +95,13 @@ test('LaTeX: a link\'s backslash percent-encoded', () => {
   assert.match(r.tex, /See \\href\{https:\/\/e\.org\/a\\%5Cinput\\%z\}\{x\} and \\url\{https:\/\/e\.org\/b\\%5Cc\\#d\} here\./);
   assert.doesNotMatch(r.tex, /e\.org\/[ab]\\(input|c)/);
 });
+
+// #7140-#7142 (CodeQL js/double-escaping, js/incomplete-sanitization): a URL escaped in one pass, each character once
+// (a backslash's %5C escaped as a %, a % of the URL escaped once, never \\%); a brace percent-encoded, where an
+// unbalanced one closed \href's or \url's argument and the rest of the URL became TeX
+test('LaTeX: a link\'s URL escaped in one pass, its braces percent-encoded', () => {
+  const sec = '# HLS\n\n## 1. A\n\nSee [x](https://e.org/a}\\input{%25) and https://e.org/b{c}\\%#d here.\n';
+  const r = assemble(review({ hls: [sec, '# m\n', ''] }));
+  assert.match(r.tex, /See \\href\{https:\/\/e\.org\/a\\%7D\\%5Cinput\\%7B\\%25\}\{x\} and \\url\{https:\/\/e\.org\/b\\%7Bc\\%7D\\%5C\\%\\#d\} here\./);
+  assert.doesNotMatch(r.tex, /\\\\%|\\input|e\.org\/[ab][^\\]*[{}]/);
+});

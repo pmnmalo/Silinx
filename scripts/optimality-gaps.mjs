@@ -110,8 +110,11 @@ const ESC = { '\\': '\\textbackslash{}', '&': '\\&', '%': '\\%', $: '\\$', '#': 
   '~': '\\textasciitilde{}', '^': '\\textasciicircum{}' };
 const esc = s => [...s].map(ch => ESC[ch] ?? ch).join('');
 const locEsc = l => esc(l).replace(/§/g, '\\S{}');
-// a backslash percent-encoded first (#6831, #6832: TeX would read it as a command's start)
-const urlEsc = u => u.replace(/\\/g, '%5C').replace(/%/g, '\\%').replace(/#/g, '\\#');
+// a URL in \href and \url, in one pass (#7140-#7142): a backslash percent-encoded (#6831, #6832: TeX would read it as
+// a command's start), its % then escaped as any; % and # escaped; a brace percent-encoded (an unbalanced one would close
+// the argument)
+const URL_ESC = { '\\': '\\%5C', '%': '\\%', '#': '\\#', '{': '\\%7B', '}': '\\%7D' };
+const urlEsc = u => u.replace(/[\\%#{}]/g, ch => URL_ESC[ch]);
 
 function citeTex(c) {
   const items = c.slice(1, -1).split(/;\s*(?=-?@)/).map(x => x.trim()).filter(Boolean);

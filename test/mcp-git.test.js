@@ -8,6 +8,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { scratchEnv, ROOT } from './server-helpers.js';
 import { unlabelled, noteN, NOTE as noteOf } from './mcp-label.js';
+import { escRegExp } from '../core/escape.js';
 
 let tmp, ws, bare;
 const G = await import('../server/git.js');
@@ -256,7 +257,7 @@ test('#6982 a project the MCP cloned: pushed by the MCP only to a repository of 
     const dir = P.projectDir('lab9');
     sh(dir, 'remote', 'set-url', '--add', '--push', 'origin', other);
     await fails('git', { action: 'push', project: 'lab9' }, refused('lab9', 'local/lab9', 'local/Other7'));
-    sh(dir, 'remote', 'set-url', '--delete', '--push', 'origin', other.replace(/[.]/g, '\\.'));
+    sh(dir, 'remote', 'set-url', '--delete', '--push', 'origin', escRegExp(other));
     sh(dir, 'remote', 'set-url', 'origin', other);
     await fails('git', { action: 'push', project: 'lab9' }, refused('lab9', 'local/lab9', 'local/Other7'));
     sh(dir, 'remote', 'set-url', 'origin', own);

@@ -12,6 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { EXAMPLES, GOWIN_TARGETS, targetsFor, exampleBoard, exampleUcf, exampleProject, silinxFlow } from './examples-lib.mjs';
+import { escRegExp } from '../core/escape.js';
 
 const REF = JSON.parse(fs.readFileSync(new URL('./fixtures/gowin-pack/apicula-0.32-gw1nz-1.json', import.meta.url), 'utf8')).examples;
 const sha = b => crypto.createHash('sha256').update(b).digest('hex');
@@ -56,7 +57,7 @@ describe('the examples on the Tang Nano 1K', { concurrency: 2 }, () => {
       assert.deepEqual([...cst.matchAll(/IO_TYPE=(\w+)/g)].filter(m => m[1] !== 'LVCMOS33'), []);
       for (const pin of ['13', '44', '28', '46']) {
         const net = new RegExp(`IO_LOC "([^"]+)" ${pin};`).exec(cst)?.[1];
-        if (net && /btn/.test(net)) assert.match(cst, new RegExp(`IO_PORT "${net.replace(/[[\]]/g, '\\$&')}" IO_TYPE=LVCMOS33 PULL_MODE=UP`), `${name}: pin ${pin}`);
+        if (net && /btn/.test(net)) assert.match(cst, new RegExp(`IO_PORT "${escRegExp(net)}" IO_TYPE=LVCMOS33 PULL_MODE=UP`), `${name}: pin ${pin}`);
       }
       assert.deepEqual(job.lines.filter(l => /warning/i.test(l)), []);
     });
