@@ -43,6 +43,10 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
       - name: Pack
         run: mkdir -p out && npm pack -w silinx-fpga --ignore-scripts --pack-destination out && ls -la out
+      # what this job publishes holds no private data the build may add (#6918: a home or temporary folder, this
+      # computer's, a key, a token; the sources are scanned by test/private-data.test.js)
+      - name: No private data in what is published
+        run: node scripts/check-private-data.mjs --files out
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: silinx-fpga

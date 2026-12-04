@@ -188,7 +188,11 @@ read that user's files has the server too.
   the JavaScript nightly and at every release; Dependabot's alerts report a dependency with a known
   vulnerability, and Dependabot updates the dependencies weekly and opens security updates at once.
   Before every push, `node scripts/check-private-data.mjs` checks the tracked files, and there also the ssh build
-  machine's host and user as that computer's `config.json` names them, never written in the repository (#6918).
+  machine's host and user as that computer's `config.json` names them, never written in the repository, and the
+  maintainer's own names as salted hashes there (`privateData`, made by `--hash-name`) (#6918). Every pull request's
+  commits (their lines, messages, authors) are scanned by its required check (`--commits origin/main..HEAD`), and the
+  release, development build, site and npm packages' jobs scan what they upload (`--files`) for what a build may add (a
+  home or temporary folder with a user's name, this computer's, a private name, a key, a token, a password) (#6918).
 - Every release lists its files' SHA-256 checksums (`SHA256SUMS`, also in its notes) and carries GitHub's
   build provenance attestation of each file: how to check a download is in the README and
   [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md).

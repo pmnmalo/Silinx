@@ -50,9 +50,11 @@ test('#1681 silinx-fpga release: the commit on main, its version and changelog, 
   assert.ok(job <= 360 && wait >= 300, `${wait} minutes' wait in a job of ${job} (#4236)`);
   const [pack, packStep] = step(/name: Pack\n/);
   assert.match(packStep, /npm pack -w silinx-fpga --ignore-scripts --pack-destination out/);
+  // (the tarball scanned for private data before it is uploaded, #6918)
+  const [scan] = step(/run: node scripts\/check-private-data\.mjs --files out$/m);
   const [upload, uploadStep, n] = step(/uses: actions\/upload-artifact@[0-9a-f]{40} /);
   assert.match(uploadStep, /name: silinx-fpga\n {10}path: out(\n|$)/);
-  assert.deepEqual([checkout, main, setup, version, ci, pack, upload], [0, 1, 2, 3, 4, 5, 6]);
+  assert.deepEqual([checkout, main, setup, version, ci, pack, scan, upload], [0, 1, 2, 3, 4, 5, 6, 7]);
   assert.equal(upload, n - 1);
   // the publish job: no checkout, no dependency installed, nothing of the repository run: npm on the tarball
   const pub = stepIn('publish');

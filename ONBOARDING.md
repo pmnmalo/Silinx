@@ -233,7 +233,11 @@ docs/          the user's guide (user/en, English only since #6132; its images/)
 - **Before pushing,** `node scripts/check-private-data.mjs` checks that no private data goes into the
   repository; the release's CI scans the history too (`--history`: the tagged commit's, never the other
   branches, #555), so a harmless match in an old
-  commit goes to the script's `ALLOW` list with its reason.
+  commit goes to the script's `ALLOW` list with its reason. A pull request's own commits are scanned by its check
+  (`--commits`), so a message that names a computer or a folder fails it before any release (#6918). Names of one's own
+  never to be published (not the copyright's) can be checked too, as salted hashes in `~/.silinx/config.json`:
+  `"privateData": { "salt": "<random>", "names": [] }`, the hashes from `node scripts/check-private-data.mjs --hash-name`
+  (one name a line on its input, never on the command line).
 - **The security checks** (#498, [SECURITY.md](SECURITY.md)): CodeQL (`.github/workflows/codeql.yml`)
   analyses the JavaScript nightly on main when its code changed, and at every release (a tag `v*`), its findings under Security ▸ Code scanning; Dependabot's
   alerts report a dependency with a known vulnerability (licences are tracked by `scripts/third-party.mjs`).

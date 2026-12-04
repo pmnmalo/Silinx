@@ -118,6 +118,10 @@ jobs:
         run: node scripts/site-analytics.mjs site "$GOATCOUNTER_CODE"
         env:
           GOATCOUNTER_CODE: ${{ vars.GOATCOUNTER_CODE }}
+      # what this job publishes holds no private data the build may add (#6918: a home or temporary folder, this
+      # computer's, a key, a token; the sources are scanned by test/private-data.test.js)
+      - name: No private data in what is published
+        run: node scripts/check-private-data.mjs --files site
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: site
