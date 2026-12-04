@@ -552,7 +552,8 @@ test('#6932 a pull: from origin only, whatever the branch\'s remote; no merge op
   write(path.join(mine, 'src', 'mine.v'), 'module mine; endmodule\n');
   await G.gitCommit('pull-origin', 'My module');
   const global = path.join(tmp, 'gitconfig'), was = read(global);
-  fs.appendFileSync(global, `[branch "main"]\n\tmergeOptions = -F ${secret}\n`);
+  // (its path with /: a Windows path's \ is an escape in git's configuration, which git then refuses, #7120)
+  fs.appendFileSync(global, `[branch "main"]\n\tmergeOptions = -F ${secret.replaceAll('\\', '/')}\n`);
   try { assert.deepEqual(await G.gitPull('pull-origin'), { project: 'pull-origin', branch: 'main', upToDate: false, files: ['constraints/notes.txt'] }); }
   finally { fs.writeFileSync(global, was); }
   assert.equal(sh(mine, 'log', '-1', '--format=%P').trim().split(' ').length, 2);

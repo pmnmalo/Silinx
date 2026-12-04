@@ -37,6 +37,8 @@ async function built(board, id, c = stm32Starter(board)) {
   return { n, prog, r: await buildStm32Node(n, prog, async () => c, clangRun) };
 }
 
+const WIN = process.platform === 'win32' ? 'the stand-in for arm-none-eabi-gcc is a script run by its #! line, not on Windows' : false;   // (#7117, as test/stm32-compile-server.test.js's)
+
 test('#6647 the build plan: an STM32 node\'s C to its .hex (not built, out of date, given, not buildable), programmed by an ST-Link', () => {
   const lines = (n, files, exists = files) => planLines(systemBuildPlan(sysOf(n), { files, exists }))[1];
   assert.equal(lines(node('nucleo-f401re', 'nucleo'), ['nucleo/main.c']), '  nucleo: not built (no nucleo/nucleo.hex yet); compiled by arm-none-eabi-gcc (in the browser, clang) to nucleo/nucleo.hex, programmed by an ST-Link (SWD)');
@@ -120,7 +122,7 @@ test('#6647 the System Emulator: the Nucleo\'s LD2 blinking, B1 pressed read by 
   assert.deepEqual([Math.round(s.led * 100) / 100, s.pins.PC13], [1, 0], 'PC13 low its second half second: lit');
 });
 
-test('#6647 the local server\'s build: arm-none-eabi-gcc (a stand-in) makes its .hex, the ELF kept, its record, its memory; no gcc said', async () => {
+test('#6647 the local server\'s build: arm-none-eabi-gcc (a stand-in) makes its .hex, the ELF kept, its record, its memory; no gcc said', { skip: WIN }, async () => {
   const { compileStm32Node, stm32Gcc } = await import('../server/stm32-node-build.js');
   const ws = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-stm32-ws-')), prev = process.env.SILINX_WORKSPACE;
   process.env.SILINX_WORKSPACE = ws;

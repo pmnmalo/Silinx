@@ -16,9 +16,10 @@ import { boot } from './stm32-lib.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const STUB = path.join(ROOT, 'test/fixtures/arm-gcc-stub/arm-none-eabi-gcc');
+const WIN = process.platform === 'win32' ? 'the stand-in for arm-none-eabi-gcc is a script run by its #! line, not on Windows' : false;   // (#7121, as test/zynq-ps-compile-server.test.js's)
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-stm32-'));
 
-test('#6647 the server\'s build: the sources in src/, Silinx\'s files in silinx/, gcc\'s command, its ELF checked against the flash', async () => {
+test('#6647 the server\'s build: the sources in src/, Silinx\'s files in silinx/, gcc\'s command, its ELF checked against the flash', { skip: WIN }, async () => {
   const root = path.join(tmp(), 'build');
   const texts = { 'blue/main.c': 'int main(void) { return 0; }\n', 'blue/lib/led.h': '#define LED 13\n' };
   const prog = stm32Program('stm32f103c8', Object.keys(texts), { dir: 'blue', name: 'blue' });
@@ -38,7 +39,7 @@ test('#6647 the server\'s build: the sources in src/, Silinx\'s files in silinx/
   } finally { delete process.env.STUB_ADDR; }
 });
 
-test('#6647 the server\'s build: gcc\'s errors and warnings by the project\'s file and line; gcc missing', async () => {
+test('#6647 the server\'s build: gcc\'s errors and warnings by the project\'s file and line; gcc missing', { skip: WIN }, async () => {
   const root = path.join(tmp(), 'build');
   const texts = { 'n/main.c': 'int main(void) {\n#warning check the clock\n  return 0;\n#error no board\n}\n' };
   const prog = stm32Program('stm32f401re', Object.keys(texts), { dir: 'n', name: 'n' });
