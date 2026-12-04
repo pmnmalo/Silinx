@@ -12,6 +12,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { browserEdition } from './browser-edition.mjs';
 import { ROOT, makeBit } from '../server-helpers.js';
 
 const USB = path.join(ROOT, 'test/fixtures/usb-devices-stub/usb-devices');
@@ -101,7 +102,7 @@ uiTest('#5489 Program All and Program Node: the FPGA, then the Uno on the board 
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   // the browser edition (#5448): the FPGA node the local server's, said; the Uno over Web Serial, a simulated Optiboot
   await page.eval(FAKE_SERIAL);
-  await page.eval(async () => { (await import('/js/api.js')).api.standalone = true; });
+  await page.eval(browserEdition, true);   // (its GitHub sign-in stubbed: the Git menu, #7174)
   await page.treeRow('#procs', 'Program All', { exact: true, dbl: true });
   await page.waitConsole(/^Process failed: the System node\(s\) fpga not programmed$/m, { timeout: 30000 });
   all = await lines(page);
@@ -115,7 +116,7 @@ uiTest('#5489 Program All and Program Node: the FPGA, then the Uno on the board 
   assert.deepEqual(all.slice(all.lastIndexOf('Program summary (each board in turn):'), all.lastIndexOf('Program summary (each board in turn):') + 3), ['Program summary (each board in turn):',
     `  fpga: not programmed: ${web[0].replace(/^ERROR: System node fpga: not programmed: /, '')}`, '  uno: programmed, uno/hello.hex by Web Serial (its bootloader)']);
   assert.deepEqual(await page.eval(() => [window.__boot.started, [...window.__boot.flash.subarray(0, window.__fw.size)].join() === [...window.__fw.bytes].join(), window.__port.opens[0].baudRate]), [1, true, 115200]);
-  await page.eval(async () => { delete (await import('/js/api.js')).api.standalone; });
+  await page.eval(browserEdition, false);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });
 
@@ -179,12 +180,12 @@ uiTest('#6236 an untrusted project\'s Program Node and Program All refused befor
   assert.deepEqual(await errs(page), [`ERROR: Program (System node uno): ${refusal}`]);
   // the browser edition's Program All (the browser edition's GitHub sign-in a stand-in: the project's git status, read
   // since it opened, may come back meanwhile and draw the Collaboration tab's menu)
-  await page.eval(async () => { const { api } = await import('/js/api.js'); Object.assign(api, { standalone: true, githubSignedIn: () => false }); });
+  await page.eval(browserEdition, true);
   await page.treeRow('#hier', 'SysTrust', { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Program All'), [], { what: 'the System\'s processes' });
   await page.treeRow('#procs', 'Program All', { exact: true, dbl: true });
   await page.waitConsole(/^ERROR: Program All: project 'SysTrust'/m, { timeout: 30000 });
-  await page.eval(async () => { const { api } = await import('/js/api.js'); delete api.standalone; delete api.githubSignedIn; });
+  await page.eval(browserEdition, false);
   // (the first refusal, right after the project's notice, shares its button, #4583; the second, after the first, its own)
   assert.deepEqual(await errs(page), [`ERROR: Program (System node uno): ${refusal}`, `ERROR: Program All: ${refusal} Trust Project`]);
   await page.waitFor(() => document.querySelectorAll('#console-errors .diag').length === 2, [], { what: 'the Errors tab\'s rows' });
