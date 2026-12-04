@@ -9,6 +9,9 @@
 //   PLLA (the GW5A's, #7041; UG306), its feedback internal: VCO = FCLKIN / IDIV_SEL x FBDIV_SEL x MDIV_SEL, CLKOUTn = VCO / ODIVn_SEL,
 //   each output on when its CLKOUTn_EN is (gowin_pack's default: on); FCLKIN out of its range 100 MHz, as gowin_pack takes it; a
 //   fractional MDIV or ODIV0 (MDIV_FRAC_SEL, ODIV0_FRAC_SEL) or an external feedback: not known, no constraint.
+//   CLKDIV (#7133): CLKOUT = HCLKIN / DIV_MODE (2, 3.5, 4, 5, 8; 2 by default), CLKDIV2's by 2, their HCLKIN's clock the CST's, a
+//   PLL's, an oscillator's or another divider's, through its input buffer (IBUF), a BUFG or a DHCEN, DQCE: as nextpnr derives a
+//   divider's output where it knows it (an ECP5's CLKDIVF), here written, nextpnr-himbaechel-gowin deriving none.
 import { PERMITTED_FREQS, PLL_DEFAULTS } from './fpga/gowin/pll-osc.js';
 
 const bin = v => parseInt(String(v).trim(), 2);
@@ -51,21 +54,53 @@ export function oscFrequency(type, parms, device) {
 
 const brace = s => `{${s}}`;
 
+// the dividers (their input, their output, their ratio) and the cells a clock passes through as it is
+const DIVIDERS = { CLKDIV: { from: 'HCLKIN', to: 'CLKOUT', by: p => parseFloat(String(p.DIV_MODE ?? '2').trim()) }, CLKDIV2: { from: 'HCLKIN', to: 'CLKOUT', by: () => 2 } };
+const THROUGH = { IBUF: ['I', 'O'], BUFG: ['I', 'O'], DHCEN: ['CLKIN', 'CLKOUT'], DQCE: ['CLKIN', 'CLKOUT'] };
+const DIV_MODES = [2, 3.5, 4, 5, 8];
+
+// each divider's connected output whose input's clock is known (bits: a net's bit -> MHz), its own clock in turn
+function dividedClocks(cells, bits) {
+  const out = [], done = new Set();
+  for (let changed = true; changed;) {
+    changed = false;
+    for (const [name, cell] of Object.entries(cells)) {
+      const [i, o] = THROUGH[cell.type] || [];
+      const bi = cell.connections?.[i]?.[0], bo = cell.connections?.[o]?.[0];
+      if (i && bits.has(bi) && typeof bo === 'number' && !bits.has(bo)) { bits.set(bo, bits.get(bi)); changed = true; }
+      const d = DIVIDERS[cell.type];
+      if (!d || done.has(name)) continue;
+      const hclk = cell.connections?.[d.from]?.[0], clk = cell.connections?.[d.to]?.[0], by = d.by(cell.parameters || {});
+      if (!bits.has(hclk) || typeof clk !== 'number' || !DIV_MODES.includes(by)) continue;
+      done.add(name);
+      bits.set(clk, bits.get(hclk) / by);
+      out.push({ target: `get_pins ${brace(`${name}/${d.to}`)}`, name: `${name}/${d.to}`, mhz: bits.get(clk) });
+      changed = true;
+    }
+  }
+  return out;
+}
+
 /** The design's clocks (its synthesized netlist, JSON) as nextpnr's constraints: [{ target, name, mhz }] (target: an SDC
  *  get_ports or get_pins), the CST's clocks (cstClocks: [{ net, period }]) first, then each rPLL's and oscillator's connected
- *  outputs; sdc: their text ('' with none). */
+ *  outputs, then each CLKDIV's and CLKDIV2's whose input's clock is one of them; sdc: their text ('' with none). */
 export function gowinClocks(netlist, top, device, cstClocks = []) {
   const json = typeof netlist === 'string' ? JSON.parse(netlist) : netlist;
   const clocks = cstClocks.map(c => ({ target: `get_ports ${brace(c.net)}`, name: c.net, mhz: 1000 / c.period }));
-  const cells = json.modules?.[top]?.cells || {};
+  const mod = json.modules?.[top] || {}, cells = mod.cells || {};
+  // (the clocks' nets' bits: a CST clock's port's or net's, each output's below)
+  const bits = new Map();
+  for (const c of cstClocks) for (const b of (mod.ports?.[c.net] || mod.netnames?.[c.net])?.bits || []) if (typeof b === 'number') bits.set(b, 1000 / c.period);
   for (const [name, cell] of Object.entries(cells)) {
     const out = cell.type === 'rPLL' ? pllFrequencies(cell.parameters || {}, device) : cell.type === 'PLLA' ? pllaFrequencies(cell.parameters || {})
       : /^OSC/.test(cell.type) ? { OSCOUT: oscFrequency(cell.type, cell.parameters || {}, device) } : null;
     for (const [pin, mhz] of Object.entries(out || {})) {
       if (!mhz || typeof cell.connections?.[pin]?.[0] !== 'number') continue;
       clocks.push({ target: `get_pins ${brace(`${name}/${pin}`)}`, name: `${name}/${pin}`, mhz });
+      bits.set(cell.connections[pin][0], mhz);
     }
   }
+  clocks.push(...dividedClocks(cells, bits));
   const sdc = clocks.map(c => `create_clock -period ${(1000 / c.mhz).toFixed(6)} [${c.target}]\n`).join('');
   return { clocks, sdc };
 }
