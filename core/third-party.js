@@ -10,7 +10,7 @@ export const THIRD_PARTY = [
   },
   {
     "name": "@codemirror/commands",
-    "version": "6.11.1",
+    "version": "6.11.2",
     "license": "MIT",
     "url": "https://code.haverbeke.berlin/codemirror/commands",
     "standalone": true
@@ -59,7 +59,7 @@ export const THIRD_PARTY = [
   },
   {
     "name": "@codemirror/search",
-    "version": "6.7.2",
+    "version": "6.7.3",
     "license": "MIT",
     "url": "https://code.haverbeke.berlin/codemirror/search",
     "standalone": true
@@ -80,7 +80,7 @@ export const THIRD_PARTY = [
   },
   {
     "name": "@codemirror/view",
-    "version": "6.43.15",
+    "version": "6.44.1",
     "license": "MIT",
     "url": "https://code.haverbeke.berlin/codemirror/view",
     "standalone": true
@@ -391,7 +391,7 @@ export const THIRD_PARTY = [
   },
   {
     "name": "elkjs",
-    "version": "0.12.1",
+    "version": "0.12.2",
     "license": "EPL-2.0 OR GPL-3.0-or-later",
     "url": "https://github.com/kieler/elkjs",
     "standalone": true
