@@ -4,7 +4,7 @@
 #                                        report's summary line, its tile types and site types counted
 #   ise-s6.sh empty <dir>                every <part>.xdl of dir: xdl -xdl2ncd, bitgen with -g CRC:Disable
 #                                        (<part>.bit) and with the CRC (<part>.crc.bit)
-#   ise-s6.sh impl <part> <dir>…         each dir: HDL (*.vhd, *.v), top.ucf, top.txt (the top): xst, ngdbuild,
+#   ise-s6.sh impl <part> <dir>…         each dir: top.prj and its HDL (or *.vhd, *.v), top.ucf, top.txt (the top): xst, ngdbuild,
 #                                        map, par, trce, the map's and par's XDL, bitgen (CRC off and on)
 #   ise-s6.sh edif <part> <dir>…         each dir: top.edf (the open synthesis's netlist), top.ucf: ngdbuild,
 #                                        map, par, trce, XDL
@@ -56,9 +56,11 @@ case "$mode" in
         : > times.txt
         if [ "$mode" = impl ]; then
           top=$(head -n1 top.txt)
-          : > top.prj
-          for f in *.vhd; do [ -f "$f" ] && echo "vhdl work \"$f\"" >> top.prj; done
-          for f in *.v; do [ -f "$f" ] && echo "verilog work \"$f\"" >> top.prj; done
+          # (top.prj: night1.mjs's, the oracle's build's sources, #7129; an older work folder's HDL beside it otherwise)
+          if [ ! -s top.prj ]; then
+            for f in *.vhd; do [ -f "$f" ] && echo "vhdl work \"$f\"" >> top.prj; done
+            for f in *.v; do [ -f "$f" ] && echo "verilog work \"$f\"" >> top.prj; done
+          fi
           mkdir -p xst/tmp
           printf 'set -tmpdir xst/tmp\nrun -ifn top.prj -ifmt mixed -ofn top.ngc -ofmt NGC -p %s -top %s -opt_mode Speed -opt_level 1\n' "$part" "$top" > top.xst
           STEP=xst t xst -ifn top.xst -ofn top.syr > xst.log 2>&1 || { echo "$d: xst FAILED"; exit 1; }
