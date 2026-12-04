@@ -39,6 +39,25 @@ test('#6996 a value computed early for the last cycle placed there: its register
   assert.deepEqual([t1, t2, v, w].map((k) => tight.stage.get(k)), [0, 1, 2, 2]);
 });
 
+test('#7157 a long state: 4000 cycles of a chain and 400 multiplications computed at first, each moved to the last cycle in seconds, not a minute', () => {
+  // (sin's and pow's states, 30,000 operations over 2,200 cycles: each candidate cycle of each operation scanned every
+  // operation of the state, 54 s for sin, about 37 s here; now a cycle's own operations, about a second)
+  const g = new Graph(), T = { w: 32, s: true }, N = 4000, M = 400;
+  const x = g.add('in', [], T, { port: { key: 'x', name: 'x' } }), y = g.add('in', [], T, { port: { key: 'y', name: 'y' } });
+  const stage = new Map([[x, 0], [y, 0]]), muls = [];
+  let c = x;
+  for (let i = 0; i < N; i++) { c = g.add('add', [c, y], T); stage.set(c, i); }
+  for (let i = 0; i < M; i++) {
+    const z = g.add('in', [], T, { port: { key: `z${i}`, name: `z${i}` } }), m = g.add('mul', [x, z], T);
+    stage.set(z, 0); stage.set(m, 0); muls.push(m);
+  }
+  const t0 = Date.now();
+  const late = placeLate(g, [c, ...muls], { n: N, stage }, { budget: nodeDelay(g, g.get(c), 'spartan3e') * 1.01, family: 'spartan3e', mults: M });
+  const took = Date.now() - t0;
+  assert.deepEqual([late.n, late.stage.get(c), new Set(muls.map((m) => late.stage.get(m)))], [N, N - 1, new Set([N - 1])]);
+  assert.ok(took < 15000, `${took} ms`);
+});
+
 // (the designs measured: the kernels of states of several cycles and two test designs)
 const SOURCES = [['diffeq.c', kernel('diffeq.c'), { top: 'diffeq' }], ['fir8.c', kernel('fir8.c'), { top: 'fir8' }], ['horner.c', kernel('horner.c'), { top: 'horner' }],
   ['fir.c', read('../test-designs/fir/src/fir.c'), {}], ['popcount.c', read('../test-designs/popcount/src/popcount.c'), {}]];

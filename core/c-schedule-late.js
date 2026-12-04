@@ -31,11 +31,21 @@ export function placeLate(g, roots, plan, { budget, family, mults = null, held =
     const end = Math.max(rootSet.has(id) ? last : -1, ...readers.get(id).map((r) => stage.get(r)));
     return end > stage.get(id) ? byId.get(id).w : 0;
   };
+  // (each cycle's operations, by their index in ops, and its multiplications: a cycle's own, never every operation's
+  // scan, which made a state of 30,000 operations, sin's or pow's, take a minute, #7157)
+  const cyc = new Map(), mc = new Map();
+  const put = (k, c, s) => {
+    if (!cyc.has(c)) cyc.set(c, new Set());
+    if (s > 0) cyc.get(c).add(k); else cyc.get(c).delete(k);
+    if (mul.has(ops[k].id)) mc.set(c, (mc.get(c) ?? 0) + s);
+  };
+  ops.forEach((n, k) => put(k, stage.get(n.id), 1));
+  const move = (k, from, to) => { put(k, from, -1); put(k, to, 1); stage.set(ops[k].id, to); };
   // (a cycle's path within the budget, its operations chained as stagesOf chains them)
   const fits = (c) => {
     const at = new Map();
-    for (const n of ops) {
-      if (stage.get(n.id) !== c) continue;
+    for (const k of [...(cyc.get(c) ?? [])].sort((x, y) => x - y)) {
+      const n = ops[k];
       const t = Math.max(0, ...n.args.filter((a) => isOp.has(a) && stage.get(a) === c).map((a) => at.get(a)));
       const dn = d.get(n.id);
       if (dn > 0 && t > 0 && t + dn > budget + EPS) return false;
@@ -43,7 +53,7 @@ export function placeLate(g, roots, plan, { budget, family, mults = null, held =
     }
     return true;
   };
-  const mulsIn = (c) => ops.reduce((k, n) => k + (mul.has(n.id) && stage.get(n.id) === c ? 1 : 0), 0);
+  const mulsIn = (c) => mc.get(c) ?? 0;
   for (let pass = 0, moved = true; moved && pass < 8; pass++) {
     moved = false;
     for (let k = ops.length - 1; k >= 0; k--) {
@@ -56,12 +66,12 @@ export function placeLate(g, roots, plan, { budget, family, mults = null, held =
       let best = null;
       for (let b = hi; b > a; b--) {
         if (mults != null && mul.has(v) && mulsIn(b) >= mults) continue;
-        stage.set(v, b);
+        move(k, a, b);
         const c = cost();
         if (c <= before && (!best || c < best.c) && fits(b)) best = { b, c };
-        stage.set(v, a);
+        move(k, b, a);
       }
-      if (best) { stage.set(v, best.b); moved = true; }
+      if (best) { move(k, a, best.b); moved = true; }
     }
   }
   return { ...plan, stage };
