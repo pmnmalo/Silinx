@@ -107,7 +107,7 @@ export const SYSTEM_PT = {
   // a Raspberry Pi Pico's (#5909)
   'LED (GP25)': 'LED (pino GP25)', 'RP2040, MicroPython (its firmware on rp2040js)': 'RP2040, MicroPython (o seu firmware no rp2040js)',
   // a Raspberry Pi Pico 2's (#6644)
-  'RP2350, MicroPython (behavioural, in WebAssembly)': 'RP2350, MicroPython (comportamental, em WebAssembly)',
+  'RP2350, MicroPython (its firmware on silinx-cortexm)': 'RP2350, MicroPython (o seu firmware no silinx-cortexm)',
   // a BBC micro:bit's (#6646)
   'micro:bit': 'micro:bit', 'nRF52833, MicroPython (behavioural)': 'nRF52833, MicroPython (comportamental)', 'Button A (P5)': 'Botão A (P5)', 'Button B (P11)': 'Botão B (P11)',
   'Accelerometer x, mg': 'Acelerómetro x, mg', 'Accelerometer y, mg': 'Acelerómetro y, mg', 'Accelerometer z, mg': 'Acelerómetro z, mg', 'Gesture:': 'Gesto:',

@@ -1,16 +1,17 @@
 // UI (#6644): the Raspberry Pi Pico 2. New Project's Board Type Raspberry Pi Pico offers it after the Pico and the Pico W
 // (no Python firmware to choose: MicroPython); its summary (its RP2350); Finish: its single device project, its main.py open, its
 // board the Design pane's top row, the console's line; Emulate Node draws it (the Pico's board, its RP2350, its
-// silkscreen), its pads, its LED lit by GP25 as its starter blinks it, its note saying its MicroPython behavioural. In
-// Portuguese. No warnings. (The Pico's examples on it: test/processor-examples-pico2.test.js.)
+// silkscreen), its pads, its LED lit by GP25 as its starter blinks it on MicroPython's own firmware emulated (#7038: its
+// note saying so; the firmware from the tests' shared folder, SILINX_RP2040_CACHE). In Portuguese. No warnings. (The
+// Pico's examples on it: test/processor-examples-pico2.test.js.)
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
 import { setupUi, uiTest } from './harness.js';
 
-// (Silinx's MicroPython build for JSPI from the tests' shared folder, as the ESP32's UI tests)
-process.env.SILINX_MICROPYTHON_JSPI_CACHE ??= path.join(os.tmpdir(), 'silinx-micropython-jspi');
+// (MicroPython's firmware for the Pico 2 from the tests' shared folder, as the Pico's UI tests)
+process.env.SILINX_RP2040_CACHE ??= path.join(os.tmpdir(), 'silinx-rp2040');
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -19,9 +20,9 @@ const E = () => env;
 
 const L = {
   en: { next: 'Next >', finish: 'Finish', file: 'File', item: 'New Project…', board: 'Evaluation Development Board:', python: 'Python Firmware:',
-    note: 'Raspberry Pi Pico 2 — pico2 · RP2350, MicroPython (behavioural, in WebAssembly)' },
+    note: 'Raspberry Pi Pico 2 — pico2 · RP2350, MicroPython (its firmware on silinx-cortexm)' },
   pt: { next: 'Seguinte >', finish: 'Concluir', file: 'Ficheiro', item: 'Novo Projeto…', board: 'Placa de Desenvolvimento:', python: 'Firmware Python:',
-    note: 'Raspberry Pi Pico 2 — pico2 · RP2350, MicroPython (comportamental, em WebAssembly)' },
+    note: 'Raspberry Pi Pico 2 — pico2 · RP2350, MicroPython (o seu firmware no silinx-cortexm)' },
 };
 const warnings = async page => (await page.consoleText()).split('\n').filter(l => /WARNING|ERROR/.test(l));
 // the labels shown on the settings page
@@ -71,7 +72,7 @@ uiTest('#6644 New Project: the Raspberry Pi Pico 2 among the Picos; its summary;
   assert.deepEqual(await warnings(page), []);
 }, { timeout: 240000 });
 
-uiTest('#6644 Emulate Node draws the Pico 2: its pads, its LED lit by GP25 (its starter blinking it), its note (MicroPython behavioural); Portuguese', E, async (page) => {
+uiTest('#6644 #7038 Emulate Node draws the Pico 2: its pads, its LED lit by GP25 (its starter blinking it on MicroPython\'s firmware, emulated), its note; Portuguese', E, async (page) => {
   await newPico2(page, 'PicoEmu2', L.en);
   await page.dialogButton(L.en.next);
   await page.waitFor(() => !!document.querySelector('.dlg-overlay pre'), [], { what: 'the summary' });
@@ -101,6 +102,6 @@ uiTest('#6644 Emulate Node draws the Pico 2: its pads, its LED lit by GP25 (its 
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   const lines = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()));
   assert.deepEqual(lines.filter((l) => /^(ERROR|WARNING)/.test(l)), []);
-  assert.ok(lines.some((l) => /^Emulate (Node|Bench): Pico 2 pico2: MicroPython (on this thread \(JSPI\)|in a Worker \(Atomics\))\.$/.test(l)), lines.join('\n'));
+  assert.ok(!lines.some((l) => /pico2: MicroPython (on this thread|in a Worker)/.test(l)), 'not the behavioural engine');
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 }, { timeout: 300000 });

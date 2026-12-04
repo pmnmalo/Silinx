@@ -48,8 +48,10 @@ const UNMODELLED = [
 ];
 
 export class Rp2350 {
-  /** flash: its size in bytes (the Pico 2's 4 MB). */
-  constructor({ flash = 4 * 1024 * 1024, log = null } = {}) {
+  /** flash: its size in bytes (the Pico 2's 4 MB); shorts: whether a pin driven one way by the part and the other from
+   *  outside is said (a short circuit; not in a System, whose nets the scheduler resolves and checks). */
+  constructor({ flash = 4 * 1024 * 1024, log = null, shorts = true } = {}) {
+    this.shorts = shorts;
     const bus = this.bus = new Bus({ bitBand: false });
     this.rom = bus.memory('rom', 0, ROM_SIZE, { readOnly: true, bytes: romImage() });
     this.rom.store = () => {};   // (a write to the ROM has no effect, no fault: TinyUSB's EP0 writes its NULL control register's)
@@ -67,6 +69,7 @@ export class Rp2350 {
     this.pins = new Map();
     this.changeListeners = [];
     this.levelListeners = [];
+    this.pinListeners = [];
     this.clocks = { ref: 0, sys: 1, peri: 0, usb: 0, adc: 0, hstx: 0 };
     this.psPerCycle = 1;
     this.resets = new Resets(this);
@@ -218,6 +221,8 @@ export class Rp2350 {
 
   onChange(fn) { this.changeListeners.push(fn); }
   onLevel(fn) { this.levelListeners.push(fn); }
+  /** What the part does to a pin, its drive or its pull, changed: fn(pin, { driven, pull }, t). */
+  onPin(fn) { this.pinListeners.push(fn); }
 
   /** GPIO n's output and its enable after IO_BANK0's overrides: { out, oe }. */
   padOut(n) {
@@ -256,10 +261,11 @@ export class Rp2350 {
       const { out, oe } = this.padOut(n);
       const driven = !(pad & 0x180) && oe ? out : null;   // (ISO, OD: not driven)
       const pull = this.pads.pull(n);
-      const was = p.driven;
+      const was = p.driven, wasPull = p.pull;
       p.driven = driven;
       p.pull = pull;
       if (was !== driven) for (const fn of this.changeListeners) fn(name, driven, this.time);
+      if (was !== driven || wasPull !== pull) for (const fn of this.pinListeners) fn(name, { driven, pull }, this.time);
       this.settle(name, p);
     }
     this.inputsChanged();
@@ -267,7 +273,7 @@ export class Rp2350 {
 
   settle(name, p) {
     const level = p.driven ?? p.input ?? p.pull ?? null;
-    if (p.driven != null && p.input != null && p.driven !== p.input) {
+    if (this.shorts && p.driven != null && p.input != null && p.driven !== p.input) {
       this.say(`${name} driven to ${p.driven} by the part and to ${p.input} from outside: a short circuit on the board`, `contention-${name}`);
     }
     if (level === p.level) return;

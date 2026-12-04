@@ -1,20 +1,24 @@
 // The Raspberry Pi Pico 2 by the MCP server (#6644, #2674: as New Project, the Board Emulator and Implement do it):
 // list_devices lists it among the processor boards, of the Pico's Board Type; new_project makes its single device project (its
-// node, its main.py that blinks its LED, "LED"); simulate runs it (MicroPython behavioural: the LED's GP25 blinks);
+// node, its main.py that blinks its LED, "LED"); simulate runs it (its RP2350 emulated on MicroPython's own firmware,
+// #7038, from the tests' shared folder: the LED's GP25 blinks);
 // the Pico's examples made on it (new_project_from_example's board) and run on it, as on the Pico; set_design_properties
 // says its board is its node's; its build plan: a MicroPython program, programmed by its REPL.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 
+// (MicroPython's firmware for the Pico 2 from the tests' shared folder, #7038)
+process.env.SILINX_RP2040_CACHE ??= path.join(os.tmpdir(), 'silinx-rp2040');
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-mcp-pico2-'); });
 after(() => tmp && fs.rmSync(tmp, { recursive: true, force: true }));
 
 const { handle } = await import('../server/mcp.js');
-const { esp32Backend } = await import('../core/system-sim-esp32.js');
 let id = 0;
 async function call(name, args = {}) {
   const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
@@ -39,7 +43,8 @@ test('#6644 new_project for the Pico 2: its node and main.py blinking its LED; s
   assert.deepEqual([info.data.mode, info.data.nodes.map(x => [x.id, x.kind, x.board])], ['board', [['pico2', 'mcu', 'pico2']]]);
   const s = await ok('simulate', { project: 'p2', top: 'p2.sys.json', time_ns: 1.2e9 });
   assert.deepEqual([s.data.time, s.data.warnings, s.data.errors, s.data.terminals], ['1.2 s', [], [], { 'pico2.repl': '' }], s.text);
-  assert.ok(lines(s.text).includes(`Pico 2 pico2: MicroPython ${esp32Backend() === 'jspi' ? 'on this thread (JSPI)' : 'in a Worker (Atomics)'}`), s.text);
+  // (emulated, #7038: not the behavioural engine's)
+  assert.ok(!lines(s.text).some((l) => /^Pico 2 pico2: MicroPython (on this thread|in a Worker)/.test(l)), s.text);
   // (its LED, GP25: on at the first toggle, then every half second, as the Board Emulator shows it)
   const e = await ok('simulate', { project: 'p2', top: 'p2.sys.json', time_ns: 1.2e9, controls: [] });
   assert.deepEqual(Object.keys(e.data.boards), ['pico2']);

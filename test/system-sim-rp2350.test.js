@@ -1,6 +1,8 @@
-// A System's Raspberry Pi Pico 2 node (#6644, core/system-sim-esp32.js with the RP2 port's machine of
-// core/esp32-python.js): no RP2350 emulator, so its MicroPython runs behaviourally as an ESP32's, in a Node Worker
-// (server/esp32-spawn.js), in lockstep with the scheduler. Its pins GP<n> (an int, "GP<n>", "LED" its GP25), Pin.toggle(),
+// A System's Raspberry Pi Pico 2 node behavioural (#6644, core/system-sim-esp32.js with the RP2 port's machine of
+// core/esp32-python.js): since #7038 the node where MicroPython's firmware for the Pico 2 cannot be read (here: no local
+// server to read it, as on the static site; the emulated node's tests: test/system-sim-rp2350-emu.test.js), its
+// MicroPython run as an ESP32's, in a Node Worker (server/esp32-spawn.js), in lockstep with the scheduler, each run
+// saying so (its one warning). Its pins GP<n> (an int, "GP<n>", "LED" its GP25), Pin.toggle(),
 // a blinking LED's edges at their lines' and sleeps' times; UART(0) on its default pins GP0 and GP1 to a terminal both
 // ways; ADC's channels and its temperature sensor; the RP2 port's SPI and I2C default pins; its errors as the RP2 port's;
 // its fidelity notes; the System's check and plan; an ESP32's run unchanged by the board's port (its prelude).
@@ -18,6 +20,8 @@ import { RP2350_FIDELITY } from '../core/system-sim-rp2350.js';
 
 before(async () => { await import('../server/esp32-spawn.js'); });
 const runs = [];
+// (each run's warning: the firmware not read, here with no local server)
+const BEHAVIOURAL = 'pico2: its MicroPython behavioural: MicroPython\'s firmware for the Pico 2 not read (Failed to parse URL from /vendor/rp2040/micropython-rpi-pico2-v1.24.1.uf2)';
 after(() => runs.forEach(disposeSystem));
 
 const SYS = (links = true) => ({ format: 'silinx-system', version: 2, name: 's', nodes: [
@@ -43,8 +47,9 @@ test('#6644 the Pico 2: an RP2350 board of the Pico\'s Board Type, its pins the 
     { I2C0: { scl: 'GP5', sda: 'GP4' }, I2C1: { scl: 'GP7', sda: 'GP6' } }]);
   assert.deepEqual(MICROPYTHON_ARCHS, ['esp32', 'rp2350', 'nrf52']);
   const k = nodeKindOf({ kind: 'mcu', board: 'pico2' });
-  assert.equal(k.saves, RP2350_REFUSAL);
-  assert.deepEqual([k.id, k.repl, k.saves], ['mcu:rp2350', true, 'a Pico 2 node\'s state cannot be saved: its MicroPython runs in a Worker of its own (or under JSPI), its engine made once']);
+  // (its state saved by replay, the emulated node's; the behavioural one's refused, #7038)
+  assert.deepEqual([k.id, k.repl, k.saves], ['mcu:rp2350', true, 'replay']);
+  assert.equal(RP2350_REFUSAL, 'a Pico 2 node\'s state cannot be saved: its MicroPython runs in a Worker of its own (or under JSPI), its engine made once');
 });
 
 test('#6644 the prelude: an ESP32\'s as it was; a Pico 2\'s its chip\'s (core/esp32-chips.js rp2350) with the RP2 port\'s machine after the modules', () => {
@@ -83,7 +88,7 @@ const ECHO = ['from machine import UART, Pin', 'import time', 'u = UART(0, 9600)
 
 test('#6644 a Pico 2 and a terminal by UART(0) on its default pins, GP0 and GP1: the program\'s bytes, the terminal\'s typed to it; its console; Pin("GP15")', async () => {
   const { r, rep } = await run(ECHO, 20, { type: 'ab' });
-  assert.deepEqual([rep.warnings, rep.errors], [[], []]);
+  assert.deepEqual([rep.warnings, rep.errors], [[BEHAVIOURAL], []]);
   assert.deepEqual(rep.terminals, { 'pico2.repl': 'sent 6\ngot b\'a\'\ngot b\'b\'\n', term: 'Hi\nAB' });
   assert.deepEqual(rep.traffic.map(t => [t.wire, t.from, t.to, String.fromCharCode(...t.bytes.map(b => b.byte))]), [['serial_pico2', 'pico2.GP0', 'term.rx', 'Hi\nAB'], ['serial_term', 'term.tx', 'pico2.GP1', 'ab']]);
   assert.equal(r.sim.nodes.get('pico2').value('GP15'), 1);
@@ -94,14 +99,14 @@ test('#6644 the RP2 port\'s machine: ADC\'s channels (GP26..GP29) and its temper
     'print(machine.freq(), I2C().id, I2C._PINS[0], SPI._PINS[0])', 'for bad in (lambda: Pin(30), lambda: Pin("D4"), lambda: ADC(5), lambda: Pin(2).irq()):',
     '    try:', '        bad()', '    except Exception as e:', '        print(type(e).__name__, e)', ''].join('\n');
   const { rep } = await run(PY, 5, { sys: SYS(false) });
-  assert.deepEqual([rep.warnings, rep.errors], [[], []]);
+  assert.deepEqual([rep.warnings, rep.errors], [[BEHAVIOURAL], []]);
   assert.equal(rep.terminals['pico2.repl'], ['0 0 28 14020', '150000000 0 (5, 4) (18, 19, 16)', 'ValueError invalid pin', 'ValueError unknown named pin "D4"',
     'ValueError Pin doesn\'t have ADC capabilities', 'NotImplementedError Pin.irq: no interrupts in Silinx\'s behavioural Pico 2', ''].join('\n'));
 });
 
 test('#6644 a Pico 2\'s traceback is its program\'s; the System\'s check and plan: a MicroPython program, nothing to build, programmed by its REPL', async () => {
   const { rep } = await run('x = 1\nprint(y)\n', 2, { sys: SYS(false) });
-  assert.deepEqual(rep.warnings, []);
+  assert.deepEqual(rep.warnings, [BEHAVIOURAL]);
   assert.deepEqual(rep.errors, ['pico2: its program: Traceback (most recent call last): |   File "main.py", line 2, in <module> | NameError: name \'y\' isn\'t defined']);
   assert.deepEqual(checkSystem(normalizeSystem(SYS()), { files: ['pico2/main.py'] }).map(d => `${d.severity}: ${d.message}`), []);
   const plan = systemBuildPlan(SYS(), { files: ['pico2/main.py'] });

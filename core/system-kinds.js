@@ -29,6 +29,7 @@ import { stm32Contract } from './system-sim-stm32.js';
 import { rp2040Contract, replOf, loadRp2040 } from './system-sim-rp2040.js';
 import { Esp32Node, prepareEsp32 } from './system-sim-esp32.js';
 import { Rp2350Node } from './system-sim-rp2350.js';
+import { loadRp2350, rp2350Loaded, rp2350Contract } from './system-sim-rp2350-emu.js';
 import { MicrobitNode } from './system-sim-nrf52.js';
 import { RadioAir } from './microbit-radio.js';
 import { ZynqPsNode, prepareZynqPs } from './system-sim-zynq.js';
@@ -37,9 +38,12 @@ import { BrokerNode } from './system-mqtt.js';
 import { TerminalNode, TERMINAL_FIDELITY } from './system-sim-terminal.js';
 import { CircuitNode, CIRCUIT_FIDELITY } from './system-sim-circuit.js';
 
+// (why the Pico 2's firmware could not be read, its node behavioural then, #7038)
+let rp2350Unread = null;
+
 /** Why an ESP32's state is not saved. */
 export const ESP32_REFUSAL = 'an ESP32 node\'s state cannot be saved: its MicroPython runs in a Worker of its own (or under JSPI), its engine made once';
-/** Why a Pico 2's state is not saved (#6644: its MicroPython an ESP32's engine). */
+/** Why a behavioural Pico 2's state is not saved (#6644: its MicroPython an ESP32's engine; the emulated one's is, #7038). */
 export const RP2350_REFUSAL = 'a Pico 2 node\'s state cannot be saved: its MicroPython runs in a Worker of its own (or under JSPI), its engine made once';
 /** Why a micro:bit's state is not saved (#6646): its engine the ESP32's. */
 export const MICROBIT_REFUSAL = 'a micro:bit node\'s state cannot be saved: its MicroPython runs in a Worker of its own (or under JSPI), its engine made once';
@@ -114,13 +118,25 @@ export const NODE_KIND_LIST = [
     },
   },
   {
-    // (a Raspberry Pi Pico 2, #6644: its MicroPython behavioural, on the ESP32's engine with the RP2 port's machine)
-    id: 'mcu:rp2350', kind: 'mcu', arch: 'rp2350', saves: RP2350_REFUSAL, repl: true,
-    load: (nodes, { esp32 = null } = {}) => prepareEsp32(nodes.map(n => n.id), { backend: esp32 }),
+    // (a Raspberry Pi Pico 2: its RP2350 emulated by silinx-cortexm on MicroPython's own firmware, #7038, its REPL a
+    // terminal of its own, `<id>.repl`; where the firmware cannot be read (the static site: no local server), its
+    // MicroPython behavioural, on the ESP32's engine with the RP2 port's machine, #6644, said)
+    id: 'mcu:rp2350', kind: 'mcu', arch: 'rp2350', saves: 'replay', repl: true,
+    async load(nodes, { esp32 = null } = {}) {
+      try { await loadRp2350(); rp2350Unread = null; } catch (e) { rp2350Unread = e.message; await prepareEsp32(nodes.map(n => n.id), { backend: esp32 }); }
+    },
     create(n, ctx) {
-      const node = new AdapterNode({ make: () => new Rp2350Node({ id: n.id, board: n.board, program: program(n, ctx), files: program(n, ctx)?.files }), refusal: RP2350_REFUSAL });
+      const opts = { board: n.board, program: program(n, ctx), files: program(n, ctx)?.files };
+      if (rp2350Loaded()) {
+        const node = rp2350Contract(opts);
+        return { node, terminal: replOf({ node }) };
+      }
+      const note = `its MicroPython behavioural: MicroPython's firmware for the Pico 2 not read (${rp2350Unread ?? 'not loaded'})`;
+      const node = new AdapterNode({ make: () => new Rp2350Node({ id: n.id, ...opts, note }), refusal: RP2350_REFUSAL });
       return { node, terminal: terminalView(node) };
     },
+    // (its input's pull-up or pull-down on, #6072)
+    pull: (node, pin) => !!node.engine?.pulled?.(pin),
   },
   {
     // (a micro:bit v2, #6646: the ESP32's engine with the micro:bit's MicroPython modules; its console a terminal)

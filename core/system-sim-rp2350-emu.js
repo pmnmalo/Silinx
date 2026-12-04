@@ -1,0 +1,181 @@
+// Silinx - a System's Raspberry Pi Pico 2 node, emulated (#7038, phase 4; the scheduler: core/system-sim.js, the
+// contract: core/system-contract.js): its RP2350 run by silinx-cortexm (packages/silinx-cortexm, MIT: core 0, its Cortex-M33
+// at 150 MHz, the boot ROM emulated, the GPIO, UARTs, timers, USB) on MicroPython's own firmware for the Pico 2 (its
+// RPI_PICO2 .uf2, MIT: core/rp2040-firmware.js RP2350_FILES, downloaded once by the local server). As the Pico's node
+// (core/system-sim-rp2040.js, whose console's methods it borrows), MicroPython's REPL is its USB serial port: once the
+// computer's side has opened it, the program is typed into its raw REPL and run (its folder's other files and its
+// debugger's hooks first); what it prints is the node's console (`repl`), a traceback its error. Its pins are the
+// Pico 2's GP0..GP22, GP25 (the LED) and GP26..GP28, each an input and an output at 3.3 V: a pin's value what the RP2350
+// drives (its SIO, its UART's frames), else its pull (pulled, a circuit's level wins), else what is set; the part's own
+// messages (a peripheral not modelled yet) its warnings.
+//
+//   await loadRp2350();   // the firmware, once
+//   const node = rp2350Contract({ program: { name: 'pico2/main.py', data: text } });
+//
+// Isomorphic ES module, no DOM.
+import { createRp2350 } from '../packages/silinx-cortexm/src/index.js';
+import { ContractNode } from './system-contract.js';
+import { mcuBoard } from './system-doc.js';
+import { RP2350_FILES } from './rp2040-firmware.js';
+import { Rp2040Node, rp2040Source } from './system-sim-rp2040.js';
+import { nodeFilesSetup } from './micropython-files.js';
+import { PyLineDebug, AT, FLAG } from './micropython-debug.js';
+import { pyVarValue } from './micropython-vars.js';
+
+const SRAM = 0x20000000, STACK_TOP = 0x20082000;
+const FAULT = /^(UsageFault|BusFault|MemManage|HardFault|SecureFault|lockup)\b/;
+let uf2 = null;
+
+/** MicroPython's firmware for the Pico 2 read, once, before an Rp2350EmuNode is made (throws why it cannot be: no local
+ *  server, the download failed). */
+export async function loadRp2350() {
+  if (!uf2) uf2 = await rp2040Source(RP2350_FILES[0].file);
+  return uf2;
+}
+
+/** Whether the firmware is read (an emulated node can be made). */
+export const rp2350Loaded = () => !!uf2;
+
+const gpOf = (name) => { const m = /^GP(\d+)$/.exec(String(name).toUpperCase()); return m ? Number(m[1]) : null; };
+
+class Rp2350EmuNode {
+  /** board: the Pico 2; program: { name, data } (a .py's text); files: its folder's other files ([{ name, data }]),
+   *  written on a file system in its RAM before the program (core/micropython-files.js). A program in error: the node
+   *  finished at once, its message logged. */
+  constructor({ board = 'pico2', program, files = [] } = {}) {
+    if (!uf2) throw new Error('the Pico 2\'s firmware is not read: await loadRp2350() first');
+    const b = mcuBoard(board);
+    if (b?.mcu !== 'RP2350') throw new Error(`no RP2350 board '${board}'`);
+    this.board = b;
+    this.runtime = 'micropython';
+    this.picoRepl = true;
+    this.log = [];
+    this.logN = 0;
+    this.partN = 0;
+    this.finished = null;
+    this.now = 0;
+    this.out = [];
+    this.queue = [];
+    this.program = String(program?.data ?? '');
+    if (!/\.py$/i.test(String(program?.name ?? ''))) { this.finished = 'error'; this.log.push({ kind: 'error', time: 0, text: `its program ${program?.name ?? '(none)'} is not a .py` }); }
+    const soc = this.soc = createRp2350({ shorts: false });   // (its nets' shorts the System's)
+    soc.cpu.debug = false;   // (a BKPT a HardFault, as on the board with no debugger)
+    soc.loadUf2(uf2);
+    // (its debugger and its watched variables, #6649, #7070: its program run with its line hooks, as the Pico's)
+    this.vars = program?.watch ? program.vars ?? [] : [];
+    this.onVar = null;
+    const watch = this.vars.map((v) => v.name), ram = soc.sram.bytes;
+    this.dbg = !this.finished && (program?.debug || program?.breaks?.length || watch.length) ? new PyLineDebug({ path: program.name, text: this.program, breaks: program.breaks ?? [], circuitpython: false, watch, read: (a, n) => ram.slice(a - SRAM, a - SRAM + n), write: (a, bytes) => ram.set(bytes, a - SRAM) }) : null;
+    if (this.dbg) this.program = this.dbg.code;
+    this.pins = b.pins;
+    this.network = false;
+    this.setup = nodeFilesSetup(files ?? [], { ram: true }) + (this.dbg ? this.dbg.setup : '');
+    this.setupWhat = [files?.length && 'its files', this.dbg && 'its debugger'].filter(Boolean).join(' and ');
+    this.record = null;
+    this.frame = null;
+    this.inputs = [...this.pins];
+    this.outputs = [...this.pins];
+    this.inVals = new Map(this.pins.map((p) => [p, null]));
+    this.last = new Map(this.pins.map((p) => [p, this.driven(p)]));
+    soc.onPin((pin, s, t) => this.pinChanged(pin, s, t));
+    // its USB serial port: MicroPython's REPL (`received`: what it said, as a terminal's)
+    this.received = [];
+    this.stage = 'boot';   // boot → setup (its files) → run (the program typed into its raw REPL) → banner → repl
+    this.said = '';
+    soc.usbHost.onConnect(() => { if (this.stage === 'boot' && !this.finished) this.type('\r\x03\x03\x01'); });
+    soc.usbHost.onData((data) => this.heard(data));
+  }
+
+  get time() { return this.soc.time; }
+
+  // a pin's value from the RP2350: what it drives, else its pull (null: neither)
+  driven(name) {
+    const p = this.soc.pins.get(name);
+    return p ? p.driven ?? p.pull ?? null : null;
+  }
+
+  /** Whether a pin is pulled now, not driven: its pull-up or pull-down (the reset's pull-down before the program), a
+   *  weak level a circuit's wins (#6072). */
+  pulled(name) {
+    const p = this.soc.pins.get(String(name).toUpperCase());
+    return !!p && p.driven == null && p.pull != null;
+  }
+
+  /** A pin's value now: as the RP2350 drives it, else as it was set, else its pull. */
+  value(name) {
+    const P = String(name).toUpperCase();
+    if (gpOf(P) == null || !this.inVals.has(P)) throw new Error(`no pin '${name}'`);
+    return this.soc.pinLevel(P);
+  }
+
+  pinChanged(pin, s, t) {
+    if (!this.inVals.has(pin)) return;
+    const v = s.driven ?? s.pull ?? null;
+    if (v === this.last.get(pin)) return;
+    this.last.set(pin, v);
+    this.out.push({ pin, t: Math.max(t, this.now), value: v });
+  }
+
+  /** An input pin's value from now on (null: floating: its pull). */
+  setPin(name, value) {
+    const P = String(name).toUpperCase();
+    if (gpOf(P) == null || !this.inVals.has(P)) throw new Error(`'${name}' is not a pin of the ${this.board.name}`);
+    const v = value == null ? null : Number(value) ? 1 : 0;
+    this.inVals.set(P, v);
+    this.soc.setInput(P, v);
+  }
+
+  // bytes to the REPL over USB (UTF-8)
+  type(text) { this.soc.usbHost.write(new TextEncoder().encode(text)); }
+
+  /** Bytes typed to the REPL (the console's line). */
+  send(bytes) { this.soc.usbHost.write(Uint8Array.from(bytes, (b) => (b === 10 ? 13 : b))); }
+
+  // the RP2350 up to t (ps: an instruction that starts before t ends after it)
+  run(t) {
+    const soc = this.soc, cpu = soc.cpu;
+    if (this.finished || this.dbg?.halted) return;   // (stopped, #6649: it catches up once resumed)
+    const at = this.dbg?.addr != null ? this.dbg.addr - SRAM : -1, ram = soc.sram.bytes;
+    if (at < 0) { soc.runTo(t); return; }
+    // (its debugger's flag read after each instruction, as the Pico's: its program stopped there and then)
+    while (soc.ps < t && !cpu.lockup) {
+      const hooked = ram[at + AT.hook];
+      cpu.step(Math.max(1, Math.ceil((t - soc.ps) / soc.psPerCycle)));
+      if (!hooked && ram[at + AT.hook]) this.dbg.begun(STACK_TOP - cpu.r[13]);
+      else if (hooked && this.onVar && !ram[at + AT.hook]) for (const c of this.dbg.changes()) this.onVar(c.name, this.time, pyVarValue(c.value, this.varBits.get(c.name) ?? 32));
+      if (ram[at] === FLAG.halted && this.dbg.check(this.time)) return;
+    }
+  }
+
+  advanceTo(t) {
+    if (t < this.now) throw new Error(`the node is at ${this.now} ps, not back at ${t}`);
+    while (this.queue.length && this.queue[0].t <= t) { const e = this.queue.shift(); this.run(e.t); this.now = e.t; e.fn(this); }
+    this.run(t);
+    // (a locked-up core: its time on, its pins as they were)
+    if (this.soc.cpu.lockup && this.soc.ps < t) this.soc.ps = t;
+    this.now = this.dbg?.halted ? Math.max(this.now, this.time) : t;
+    return this.out.splice(0).sort((a, b) => a.t - b.t);
+  }
+
+  /** Its log since the last call: its own, and the part's (a fault an error, a peripheral not modelled a warning). */
+  messages() {
+    const part = this.soc.cpu.log;
+    for (const m of part.slice(this.partN, (this.partN = part.length))) this.log.push({ kind: FAULT.test(m.message) ? 'error' : 'warning', time: m.time ?? 0, text: m.message });
+    return this.log.slice(this.logN, (this.logN = this.log.length));
+  }
+}
+
+// (the console's REPL, the raw REPL's stages, the debugger's: the Pico's, borrowed)
+for (const m of ['heard', 'recordByte', 'watchVars', 'takeBreak', 'resume', 'pause', 'debuggable', 'debugging', 'debugState', 'startProgram', 'frameByte', 'at', 'nextEventTime']) {
+  Rp2350EmuNode.prototype[m] = Rp2040Node.prototype[m];
+}
+
+/** What the emulated Pico 2 models and what it does not (the node contract's fidelity notes, #5499). */
+export const RP2350_EMU_FIDELITY = [
+  { kind: 'models', text: 'the RP2350\'s core 0, its Cortex-M33 at 150 MHz, instruction by instruction (silinx-cortexm), running MicroPython\'s own firmware (v1.24.1): GPIO, timers, UARTs as their frames on the pins, the USB serial port of its REPL' },
+  { kind: 'approximates', text: 'its boot ROM (emulated, not run: the image\'s boot and the ROM functions MicroPython calls), its file system, with its folder\'s other files, as a LittleFS in its RAM; a debugged program with a hook on each line, each some µs more' },
+  { kind: 'omits', text: 'the second core (_thread), PWM, ADC, SPI, I²C, PIO and DMA (each said when the program reaches it), the RISC-V cores, the flash\'s file system kept between runs' },
+];
+
+/** An emulated Pico 2 node as the scheduler's contract (its state saved by replaying its inputs on a new engine). */
+export const rp2350Contract = (opts) => new ContractNode({ make: () => new Rp2350EmuNode(opts), volts: mcuBoard(opts.board ?? 'pico2')?.vio ?? 3.3, fidelity: RP2350_EMU_FIDELITY });

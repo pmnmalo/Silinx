@@ -57,8 +57,8 @@ export function picoArt(id = 'pico') {
  *  board; a Pico W's { pins }). */
 export function picoLayout({ h, board, title }) {
   const { art, W, H, at, l } = picoArt(board.id);
-  // (a Pico 2's MicroPython behavioural, its port the RP2's, #6644: no RP2350 emulator)
-  const clockNote = board.port === 'rp2' ? `${board.mcu}, MicroPython (behavioural, in WebAssembly)` : `${board.mcu}, MicroPython (its firmware on rp2040js)`;
+  // (a Pico 2's RP2350 emulated by silinx-cortexm, #7038; behavioural where its firmware cannot be read, said in the console)
+  const clockNote = board.port === 'rp2' ? `${board.mcu}, MicroPython (its firmware on silinx-cortexm)` : `${board.mcu}, MicroPython (its firmware on rp2040js)`;
   const { put, wrap } = boardFrame({ h, W, H, art, board, title, clockNote });
   // (its pads' pins: GP25, the LED's, is no pad of the board)
   const pads = new Set(BOARD_PARTS.find(q => q.type === board.id).pins.map(q => q.name));
