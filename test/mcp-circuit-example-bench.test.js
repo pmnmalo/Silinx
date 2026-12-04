@@ -47,7 +47,8 @@ test('#7044 the Circuit examples: gates and breadboard, the crossing, the knight
   assert.equal(r.status, 0, r.stdout + r.stderr);
   // (a circuit alone: no source but its bench)
   for (const ex of ['gates-circuit', 'breadboard-circuit', 'blinky-circuit', 'stopwatch-circuit']) {
-    const files = fs.readdirSync(path.join(ROOT, 'examples', ex), { recursive: true }).filter((f) => !fs.statSync(path.join(ROOT, 'examples', ex, f)).isDirectory()).sort();
+    const files = fs.readdirSync(path.join(ROOT, 'examples', ex), { recursive: true }).filter((f) => !fs.statSync(path.join(ROOT, 'examples', ex, f)).isDirectory())
+      .map((f) => f.split(path.sep).join('/')).sort();   // (#7117: Windows' readdirSync names them with \)
     assert.deepEqual(files, ['bench/bench.circ.json', 'silinx.json'], ex);
   }
 });
