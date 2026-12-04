@@ -76,13 +76,25 @@ test('#6646 its sensors by simulate\'s controls (the accelerometer, a shake, the
   const s = await ok('simulate', { project: 'mb4', top: 'mb4.sys.json', time_ns: 100e6, controls: [{ node: 'microbit', control: 'ACCEL_X', value: -1000, at_ns: 20e6 }, { node: 'microbit', control: 'light', value: 99, at_ns: 0 }, { node: 'microbit', control: 'TEMP', value: 25, at_ns: 0 }] });
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
   assert.equal(display(s.data.boards.microbit.pins), '00100:01000:11111:01000:00100');
-  assert.deepEqual([s.data.boards.microbit.senses, s.data.boards.microbit.gesture], [{ ACCEL_X: -1000, ACCEL_Y: 0, ACCEL_Z: -1024, SHAKE: 0, LOGO: 0, LIGHT: 99, TEMP: 25, SOUND: 0 }, 'left']);
-  assert.ok(lines(s.text).includes("microbit's micro:bit: display 00900:09000:99999:09000:00900; pins high none; accelerometer -1000, 0, -1024 mg (left); light 99; sound 0; 25 °C; speaker silent; radio off."), s.text);
+  assert.deepEqual([s.data.boards.microbit.senses, s.data.boards.microbit.gesture], [{ ACCEL_X: -1000, ACCEL_Y: 0, ACCEL_Z: -1024, SHAKE: 0, LOGO: 0, LIGHT: 99, TEMP: 25, SOUND: 0, MAG_X: 0, MAG_Y: 27000, MAG_Z: -35000 }, 'left']);
+  assert.ok(lines(s.text).includes("microbit's micro:bit: display 00900:09000:99999:09000:00900; pins high none; accelerometer -1000, 0, -1024 mg (left); compass 0, 27000, -35000 nT (heading 317°); light 99; sound 0; 25 °C; speaker silent; radio off."), s.text);
   const t = await ok('simulate', { project: 'mb4', top: 'mb4.sys.json', time_ns: 50e6, controls: [{ node: 'microbit', control: 'LOGO', on: true, at_ns: 10e6 }] });
   assert.equal(display(t.data.boards.microbit.pins), '00000:00001:00010:10100:01000');
   assert.ok(lines(t.text).some(l => l.includes('; logo touched; ')), t.text);
   const bad = await call('simulate', { project: 'mb4', top: 'mb4.sys.json', time_ns: 10e6, controls: [{ node: 'microbit', control: 'ACCEL_Z', value: 5000 }] });
   assert.deepEqual([bad.isError, bad.text], [true, 'simulate: controls[0]: ACCEL_Z\'s value: from -2048 to 2048 mg']);
+});
+
+test('#7097 the compass by simulate\'s controls (MAG_X, MAG_Y, MAG_Z): its heading read by the program, said on its board\'s line; refused out of range', async () => {
+  await ok('new_project', { name: 'mb7', board: 'microbit-v2' });
+  await ok('write_file', { project: 'mb7', path: 'microbit/main.py', text: 'from microbit import *\nwhile True:\n    h = compass.heading()\n    display.show(Image.ARROW_E if 45 <= h < 135 else Image.ARROW_N)\n    sleep(10)\n' });
+  const s = await ok('simulate', { project: 'mb7', top: 'mb7.sys.json', time_ns: 60e6, controls: [{ node: 'microbit', control: 'MAG_X', value: -27000, at_ns: 10e6 }, { node: 'microbit', control: 'mag_y', value: 0, at_ns: 10e6 }] });
+  assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
+  assert.equal(display(s.data.boards.microbit.pins), '00100:00010:11111:00010:00100');
+  assert.deepEqual([s.data.boards.microbit.senses.MAG_X, s.data.boards.microbit.senses.MAG_Y, s.data.boards.microbit.senses.MAG_Z, s.data.boards.microbit.heading], [-27000, 0, -35000, 90]);
+  assert.ok(lines(s.text).some(l => l.includes('; compass -27000, 0, -35000 nT (heading 90°); ')), s.text);
+  const bad = await call('simulate', { project: 'mb7', top: 'mb7.sys.json', time_ns: 10e6, controls: [{ node: 'microbit', control: 'MAG_Z', value: 200000 }] });
+  assert.deepEqual([bad.isError, bad.text], [true, 'simulate: controls[0]: MAG_Z\'s value: from -100000 to 100000 nT']);
 });
 
 test('#6646 phase 3 by simulate: the microphone by its SOUND control, the speaker\'s tone and the radio on its board\'s line', async () => {
@@ -91,7 +103,7 @@ test('#6646 phase 3 by simulate: the microphone by its SOUND control, the speake
   const s = await ok('simulate', { project: 'mb5', top: 'mb5.sys.json', time_ns: 60e6, controls: [{ node: 'microbit', control: 'SOUND', value: 200, at_ns: 20e6 }] });
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
   assert.deepEqual([s.data.boards.microbit.speaker, s.data.boards.microbit.radio], [440, { on: true, channel: 12, group: 3, sent: 1, received: 0 }]);
-  assert.ok(lines(s.text).includes("microbit's micro:bit: display 00000:00000:00000:00000:00000; pins high none; accelerometer 0, 0, -1024 mg (face up); light 0; sound 200; 20 °C; speaker 440 Hz; radio on, channel 12, group 3, 1 sent, 0 received."), s.text);
+  assert.ok(lines(s.text).includes("microbit's micro:bit: display 00000:00000:00000:00000:00000; pins high none; accelerometer 0, 0, -1024 mg (face up); compass 0, 27000, -35000 nT (heading 0°); light 0; sound 200; 20 °C; speaker 440 Hz; radio on, channel 12, group 3, 1 sent, 0 received."), s.text);
   const bad = await call('simulate', { project: 'mb5', top: 'mb5.sys.json', time_ns: 10e6, controls: [{ node: 'microbit', control: 'SOUND', value: 300 }] });
   assert.equal(bad.text, 'simulate: controls[0]: SOUND\'s value: from 0 to 255');
 });

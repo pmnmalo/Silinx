@@ -95,7 +95,7 @@ uiTest('#6646 Emulate Bench: its sensors\' controls (the accelerometer tilts it 
   await page.waitFor((b) => !!document.querySelector(`${b} .sys-mb-sensors`), [BOARD], { what: 'the board and its sensors', timeout: 120000 });
   // (its PCB the theme's black, its rings the gold: the drawing's colours CSS variables)
   assert.deepEqual(await page.eval((b) => { const art = document.querySelector(`${b} .emu-pcb svg`); const f = (sel) => getComputedStyle(art.querySelector(sel)).fill; return [f('path'), f('circle')]; }, BOARD), ['rgb(22, 22, 22)', 'rgb(201, 165, 74)']);
-  assert.deepEqual(await page.eval((b) => [...document.querySelectorAll(`${b} .sys-mb-sensors [data-sense]`)].map((e) => [e.dataset.sense, e.value ?? '']), BOARD), [['ACCEL_X', '0'], ['ACCEL_Y', '0'], ['ACCEL_Z', '-1024'], ['SHAKE', ''], ['LIGHT', '0'], ['SOUND', '0'], ['TEMP', '20']]);
+  assert.deepEqual(await page.eval((b) => [...document.querySelectorAll(`${b} .sys-mb-sensors [data-sense]`)].map((e) => [e.dataset.sense, e.value ?? '']), BOARD), [['ACCEL_X', '0'], ['ACCEL_Y', '0'], ['ACCEL_Z', '-1024'], ['SHAKE', ''], ['MAG_X', '0'], ['MAG_Y', '27000'], ['MAG_Z', '-35000'], ['LIGHT', '0'], ['SOUND', '0'], ['TEMP', '20']]);
   if (await page.eval((e) => document.querySelector(`${e} .sysemu-run`)?.textContent !== '⏸ Pause', EMU)) await page.click(`${EMU} .sysemu-run`);
   await page.waitFor((b) => document.querySelector(`${b} .sys-mb-gesture`).textContent === 'face up' && document.querySelector(`${b} [data-led=LED10]`).classList.contains('on'), [BOARD], { what: 'face up, the heart', timeout: 120000 });
   // (x to -1000 mg: left, the program's arrow)
@@ -118,7 +118,7 @@ uiTest('#6646 Emulate Bench: its sensors\' controls (the accelerometer tilts it 
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await page.waitFor((b) => document.querySelector(`${b} .sys-mb-shake`)?.textContent === 'Abanar', [BOARD], { what: 'Portuguese' });
-    assert.deepEqual(await page.eval((b) => [...document.querySelectorAll(`${b} .sys-mb-row > span:first-child`)].map((e) => e.textContent), BOARD), ['Acelerómetro x, mg', 'Acelerómetro y, mg', 'Acelerómetro z, mg', 'Gesto:', 'Nível de luz', 'Nível de som', 'Temperatura, °C', 'Altifalante:', 'Rádio:']);
+    assert.deepEqual(await page.eval((b) => [...document.querySelectorAll(`${b} .sys-mb-row > span:first-child`)].map((e) => e.textContent), BOARD), ['Acelerómetro x, mg', 'Acelerómetro y, mg', 'Acelerómetro z, mg', 'Gesto:', 'Bússola x, nT', 'Bússola y, nT', 'Bússola z, nT', 'Rumo:', 'Nível de luz', 'Nível de som', 'Temperatura, °C', 'Altifalante:', 'Rádio:']);
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }
@@ -166,6 +166,33 @@ uiTest('#6646 Emulate Bench: the sound level\'s slider makes it loud, the progra
   try {
     await page.waitFor((b) => document.querySelector(`${b} .sys-mb-radio`)?.textContent === 'canal 7, grupo 0: 1 enviados, 0 recebidos', [BOARD], { what: 'Portuguese' });
     assert.deepEqual(await page.eval((b) => [...document.querySelectorAll(`${b} .sys-mb-row > span:first-child`)].map((e) => e.textContent).slice(-3), BOARD), ['Temperatura, °C', 'Altifalante:', 'Rádio:']);
+  } finally {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  }
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
+}, { timeout: 300000 });
+
+// (#7097) its compass's sliders turn it to the east: its heading said under the board, the program's arrow; Portuguese
+uiTest('#7097 Emulate Bench: the compass\'s sliders turn it east, its heading said, the program\'s arrow; Portuguese', E, async (page) => {
+  await writeWs(env, 'MbB', 'microbit/main.py', 'from microbit import *\nwhile True:\n    h = compass.heading()\n    display.show(Image.ARROW_E if 45 <= h < 135 else Image.ARROW_N)\n    sleep(20)\n');
+  await page.openProject('MbB');
+  await page.eval(async () => (await import('/js/system-emulate-ui.js')).emulateSystem());
+  await page.waitFor((b) => !!document.querySelector(`${b} .sys-mb-sensors`), [BOARD], { what: 'the board and its sensors', timeout: 120000 });
+  assert.equal(await page.eval((b) => document.querySelector(`${b} .sys-mb-heading`).textContent, BOARD), '0°');
+  if (await page.eval((e) => document.querySelector(`${e} .sysemu-run`)?.textContent !== '⏸ Pause', EMU)) await page.click(`${EMU} .sysemu-run`);
+  await page.waitFor((b) => document.querySelector(`${b} [data-led=LED02]`).classList.contains('on') && document.querySelector(`${b} [data-led=LED42]`).classList.contains('on'), [BOARD], { what: 'the arrow north', timeout: 120000 });
+  assert.equal(await display(page), '00100:01110:10101:00100:00100');
+  // (the logo to the east: the north to its left, x -27000 nT, y 0)
+  await page.eval((b) => { for (const [k, v] of [['MAG_X', '-27000'], ['MAG_Y', '0']]) { const s = document.querySelector(`${b} [data-sense=${k}]`); s.value = v; s.dispatchEvent(new Event('input', { bubbles: true })); } }, BOARD);
+  await page.waitFor((b) => document.querySelector(`${b} .sys-mb-heading`).textContent === '90°', [BOARD], { what: '90°', timeout: 60000 });
+  await page.waitFor((b) => document.querySelector(`${b} [data-led=LED24]`).classList.contains('on') && !document.querySelector(`${b} [data-led=LED11]`).classList.contains('on'), [BOARD], { what: 'the arrow east', timeout: 60000 });
+  assert.equal(await display(page), '00100:00010:11111:00010:00100');
+  await page.click(`${EMU} .sysemu-run`);
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    await page.waitFor((b) => document.querySelector(`${b} .sys-mb-shake`)?.textContent === 'Abanar', [BOARD], { what: 'Portuguese' });
+    assert.deepEqual(await page.eval((b) => [...document.querySelectorAll(`${b} [data-sense^=MAG_]`)].map((e) => e.title), BOARD), ['Bússola x, nT', 'Bússola y, nT', 'Bússola z, nT']);
+    assert.equal(await page.eval((b) => document.querySelector(`${b} .sys-mb-heading`).previousElementSibling.textContent, BOARD), 'Rumo:');
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

@@ -6,6 +6,12 @@
 // instantaneous posture, its thresholds): a shake, a free fall, 3g, 6g or 8g, else a tilt (left, right, up, down) past
 // 800 mg, else face up or face down, else none.
 //
+// Its compass (#7097): the magnetic field's x, y and z (nT) on the accelerometer's axes (x to the right, y to the logo, z out
+// of the display), set from outside as the accelerometer is; at rest a field of 44 µT dipping 52° (about Lisbon's), the logo
+// to the north. Its heading is tilt-compensated (as the micro:bit's CODAL compensates it with its accelerometer): the field's
+// horizontal part against the logo's direction, in degrees clockwise from the north (0 to 359), the accelerometer's
+// values being the way down.
+//
 // Its engine's side (MicrobitInputs, phase 3): the sensed values at their times, the gesture and the sound event they
 // make and those made since the program's reads, the radio's queue of packets received.
 //
@@ -22,6 +28,10 @@ export const MICROBIT_SENSES = {
   TEMP: { kind: 'temp', min: -40, max: 105, rest: 20, unit: '°C' },
   // (the microphone's sound level, phase 3)
   SOUND: { kind: 'level', min: 0, max: 255, rest: 0 },
+  // (the compass's magnetic field, #7097)
+  MAG_X: { kind: 'mag', min: -100000, max: 100000, rest: 0, unit: 'nT' },
+  MAG_Y: { kind: 'mag', min: -100000, max: 100000, rest: 27000, unit: 'nT' },
+  MAG_Z: { kind: 'mag', min: -100000, max: 100000, rest: -35000, unit: 'nT' },
 };
 
 /** The microphone's thresholds by default (Silinx's, on its 0 to 255 level: the board's are 85 and 65 dB on codal's own
@@ -51,13 +61,30 @@ export function gestureOf(s) {
   return '';
 }
 
+/** The compass's heading of the sensed values `s` ({ ACCEL_X…, MAG_X… }): degrees clockwise from the north, 0 to 359, the
+ *  board's tilt compensated (the way down the accelerometer's; flat, face up, when it senses none, a free fall); 0 when
+ *  the field has no horizontal part. */
+export function headingOf(s) {
+  const n = k => Number(s[k] ?? MICROBIT_SENSES[k].rest);
+  let d = [n('ACCEL_X'), n('ACCEL_Y'), n('ACCEL_Z')];
+  const len = Math.hypot(...d);
+  d = len > 0 ? d.map(v => v / len) : [0, 0, -1];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const flat = v => { const k = dot(v, d); return v.map((x, i) => x - k * d[i]); };
+  const north = flat([n('MAG_X'), n('MAG_Y'), n('MAG_Z')]), ahead = flat([0, 1, 0]);
+  if (Math.hypot(...north) < 1e-9 || Math.hypot(...ahead) < 1e-9) return 0;
+  const cross = [north[1] * ahead[2] - north[2] * ahead[1], north[2] * ahead[0] - north[0] * ahead[2], north[0] * ahead[1] - north[1] * ahead[0]];
+  const deg = Math.round(Math.atan2(dot(cross, d), dot(north, ahead)) * 180 / Math.PI * 1e6) / 1e6;   // (-0.000001° not 359)
+  return Math.floor((deg + 360) % 360) % 360;
+}
+
 /** A sensed input's value checked: its number within its range (a button's 0 or 1), or an Error naming its range. */
 export function senseValue(name, value) {
   const d = MICROBIT_SENSES[name];
   if (!d) throw new Error(`'${name}' is no sensor of the micro:bit (${Object.keys(MICROBIT_SENSES).join(', ')})`);
   const v = d.kind === 'button' ? (value ? 1 : 0) : Number(value);
   if (!Number.isFinite(v) || v < d.min || v > d.max) throw new Error(`${name}'s value: from ${d.min} to ${d.max}${d.unit ? ` ${d.unit}` : ''}`);
-  return d.kind === 'button' || d.kind === 'accel' || d.kind === 'level' ? Math.round(v) : v;
+  return d.kind === 'button' || d.kind === 'accel' || d.kind === 'level' || d.kind === 'mag' ? Math.round(v) : v;
 }
 
 const hexOf = a => a.map(b => (b & 255).toString(16).padStart(2, '0')).join('');
@@ -102,6 +129,8 @@ export class MicrobitInputs {
       gesture: () => { take(); return m.gesture; },
       was_gesture: g => { take(); const had = m.gestureFlags.has(String(g)); m.gestureFlags.delete(String(g)); return had; },
       gestures: () => { take(); return m.gestureList.splice(0).join(','); },
+      // (the compass's heading, #7097)
+      compass_heading: () => { take(); return headingOf(m.senses); },
       // (the microphone: its event now, one since the last read (that read also empties the history, as MicroPython's),
       // the events since the last call, a threshold set)
       sound_event: () => { take(); return m.sound; },

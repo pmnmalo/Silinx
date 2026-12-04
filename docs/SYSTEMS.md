@@ -461,6 +461,14 @@ MicroPython, **behavioural and said so**, as the ESP32 is: no Cortex-M4 instruct
   `pin_logo.is_touched()`, `display.read_light_level()` and `temperature()`. The gesture is the micro:bit DAL's: a shake,
   a free fall (under 400 mg), 3g, 6g or 8g, else a tilt past 800 mg (left, right, up, down), else face up or face down;
   its node keeps the gestures made since the program's last reads (`was_gesture`'s, `get_gestures`').
+- **Its compass** (#7097): the magnetic field's `MAG_X`, `MAG_Y`, `MAG_Z` (nT, ±100000, on the accelerometer's axes: x to
+  the right, y to the logo, z out of the display; at rest 0, 27000, −35000, a field of 44 µT dipping 52°, about Lisbon's,
+  the logo to the north) are sensors set from outside too. The program reads them through `compass` (`get_x`, `get_y`,
+  `get_z`, `get_field_strength`, `heading`). The heading is tilt-compensated with the accelerometer, as the board's: the
+  field's horizontal part against the logo's direction, in degrees clockwise from the north (0 to 359; 0 with no
+  horizontal field). `calibrate()` calibrates at once, with no game on the display; `heading()` calibrates first as on
+  the board; `is_calibrated`, `clear_calibration`. The field is not turned with the accelerometer: tilting the board
+  in Emulate moves only the accelerometer's values, so set both to model a turned board.
 - **Its single device project** (New Project's Board Type micro:bit; the MCP's `new_project` `board: microbit-v2`) starts with a
   `main.py` whose heart beats on its display, or from one of its examples (below, #6646's phase 5).
 - **Its drawing** (`web/js/emulator-microbit-art.js`, #5636) is the board's front from the micro:bit's assembly drawing,
@@ -469,9 +477,9 @@ MicroPython, **behavioural and said so**, as the ESP32 is: no Cortex-M4 instruct
   the notches under the rings; its colours the theme's variables (`--mb-…`). Emulate (`web/js/emulator-microbit.js`)
   lights each LED at its brightness, shows each pin's level, holds buttons A and B (their pins at 0) and the touch logo
   by a press, and has under the board its sensors' controls: the accelerometer's three sliders and the gesture they make,
-  Shake held, the light and the temperature. The circuit editor's part `microbit-v2` plugs the board into an edge
+  Shake held, the compass's three sliders and its heading, the light and the temperature. The circuit editor's part `microbit-v2` plugs the board into an edge
   connector's breakout, its pins a row 0.1 inch apart under it. The MCP's `simulate` sets the sensors by its `controls`
-  (`{ node, control: 'ACCEL_X', value: -1000 }`) and says the board's display, pins, sensors and gesture on its line.
+  (`{ node, control: 'ACCEL_X', value: -1000 }`) and says the board's display, pins, sensors, gesture and heading on its line.
 - **Its input and output** (#6646's phase 3, `core/microbit-python-io.js`):
   - **`uart`**: USB, its console, by default (written to it, a line typed there read back); on pins with
     `uart.init(9600, tx=pin1, rx=pin2)` (both or neither), its frames on them as the ESP32's UART's. Its System
@@ -517,7 +525,7 @@ MicroPython, **behavioural and said so**, as the ESP32 is: no Cortex-M4 instruct
     downloads it on its first use from its pinned address, checks its SHA-256 and keeps it in `~/.silinx/microbit/`
     (`server/microbit-firmware.js`, `/vendor/microbit/<file>` for the page). Its tag and download are followed by the
     monthly Pins workflow (`core/microbit-firmware.js` PINNED).
-- **Not yet**: the compass (#7097), `audio`'s sounds (#7098).
+- **Not yet**: `audio`'s sounds (#7098).
 
 ### The STM32 boards
 

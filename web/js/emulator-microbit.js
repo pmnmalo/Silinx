@@ -3,7 +3,8 @@
 // display lit at its brightness (0 to 9), each pin of its edge connector its level (lit high, dark low, hollow floating).
 // Buttons A and B are held by a press (their pins P5 and P11 at 0, unless a link drives them), its touch logo too (LOGO).
 // Under it, its sensors (core/microbit-sense.js): its accelerometer's x, y and z (mg) and the gesture they make, a Shake
-// held while pressed, the light on its display, its microphone's sound level, its temperature; each set through the
+// held while pressed, its compass's field x, y and z (nT) and its heading (#7097), the light on its display, its
+// microphone's sound level, its temperature; each set through the
 // System's worker as the Explorer 16/32's potentiometer is. Its speaker's tone and its radio said (phase 3).
 import { boardFrame } from './emulator-pcb.js';
 import { t } from './i18n.js';
@@ -37,12 +38,14 @@ function sensorControls(h, set) {
   inputs.set('TEMP', temp);
   const shake = h('button', { class: 'sys-mb-shake', 'data-sense': 'SHAKE', title: 'Shake (held while pressed)' }, 'Shake');
   holdable(shake, () => set('SHAKE', 1), () => set('SHAKE', 0));
-  const gesture = h('span', { class: 'sys-mb-gesture', 'data-no-i18n': true });
+  const gesture = h('span', { class: 'sys-mb-gesture', 'data-no-i18n': true }), heading = h('span', { class: 'sys-mb-heading', 'data-no-i18n': true });
   // (its speaker's tone and its radio, phase 3: said, not heard)
   const speaker = h('span', { class: 'sys-mb-speaker' }), radio = h('span', { class: 'sys-mb-radio' });
   const el = h('div', { class: 'sys-mb-sensors' },
     slider('ACCEL_X', 'Accelerometer x, mg', 16), slider('ACCEL_Y', 'Accelerometer y, mg', 16), slider('ACCEL_Z', 'Accelerometer z, mg', 16),
     h('div', { class: 'sys-mb-row' }, h('span', {}, 'Gesture:'), gesture, shake),
+    slider('MAG_X', 'Compass x, nT', 500), slider('MAG_Y', 'Compass y, nT', 500), slider('MAG_Z', 'Compass z, nT', 500),
+    h('div', { class: 'sys-mb-row' }, h('span', {}, 'Heading:'), heading),
     slider('LIGHT', 'Light level', 1), slider('SOUND', 'Sound level', 1), h('label', { class: 'sys-mb-row' }, h('span', {}, 'Temperature, °C'), temp),
     h('div', { class: 'sys-mb-row' }, h('span', {}, 'Speaker:'), speaker), h('div', { class: 'sys-mb-row' }, h('span', {}, 'Radio:'), radio));
   return {
@@ -50,6 +53,7 @@ function sensorControls(h, set) {
     paint(s) {
       for (const [k, x] of inputs) if (s?.senses && document.activeElement !== x) x.value = String(s.senses[k]);
       gesture.textContent = s?.gesture || '—';
+      heading.textContent = s?.heading != null ? `${s.heading}°` : '—';
       shake.classList.toggle('on', !!s?.senses?.SHAKE);
       speaker.textContent = s?.speaker ? `♪ ${s.speaker} Hz` : t('no tone');
       const r = s?.radio;
