@@ -175,6 +175,7 @@ export class Uart extends Peripheral {
     const frame = (2 + this.bits + (this.lcr & 2 ? 1 : 0)) * (this.bitPs() || 1e6);
     const last = this.terminal.at(-1)?.at ?? this.soc.ps;
     this.terminal.push({ byte: byte & 0xff, at: Math.max(last, this.soc.ps) + frame });
+    this.soc.cpu.due = 0;   // (its next event asked again)
   }
 
   update() { this.interrupt((this.ris & this.imsc) !== 0); }

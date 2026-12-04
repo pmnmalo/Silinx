@@ -159,6 +159,7 @@ export class Usart extends Peripheral {
     const frame = (1 + ((this.cr1 & M) ? 9 : 8) + 1) * bit * this.soc.psPerCycle;
     const last = this.terminal.at(-1)?.at ?? this.soc.ps;
     this.terminal.push({ byte: byte & 0xff, at: Math.max(last, this.soc.ps) + frame });
+    this.soc.cpu.due = 0;   // (its next event asked again)
   }
 
   update() {

@@ -9,7 +9,10 @@
 // Its shape is silinx-pic24's (and avr8js's): new Cpu({ bus }), cpu.reset() reads the vector table, cpu.step() runs
 // one instruction (or enters an exception, or sleeps), cpu.run(cycles), cpu.cycles counts the core's clocks, and a
 // peripheral is a region of the bus plus, when it keeps time, a ticker: { tick(cycles), next() -> cycles to its next
-// event (Infinity: none) } in cpu.tickers.
+// event (Infinity: none) } in cpu.tickers. The tickers are told lazily (#7099): the cycles run since they were last
+// told (cpu.lag) are given to them at once when their next event is due, or before a device's register is read or
+// written (the bus's onDevice), or when the run asks for the time; a ticker's tick(a) then tick(b) is its tick(a + b)
+// when no event falls before a + b, so the run is the same, cycle for cycle.
 import { BusError } from './bus.js';
 import { exec16 } from './thumb16.js';
 import { exec32 } from './thumb32.js';
@@ -52,6 +55,9 @@ export class Cpu {
     this.cycles = 0;
     this.instructions = 0;
     this.tickers = [];
+    this.lag = 0;          // the cycles run that the tickers were not told yet
+    this.due = 0;          // the lag at which their next event is due (0: to be asked again)
+    bus.onDevice = () => this.catchUp();
     this.log = log ?? [];
     this.said = new Set();
     this.onBkpt = null;    // (imm, cpu) -> true when it took the breakpoint (semihosting, a debugger's)
@@ -70,6 +76,7 @@ export class Cpu {
 
   /** A reset: the registers to their reset values, SP and PC from the vector table at address 0. */
   reset() {
+    this.catchUp();
     this.r.fill(0);
     this.n = 0; this.z = 0; this.c = 0; this.v = 0; this.q = 0; this.ge = 0;
     this.t = 1;
@@ -260,10 +267,29 @@ export class Cpu {
     this.say(`lockup: ${reason}`);
   }
 
-  /** Time passes: the tickers (SysTick, the peripherals) told. */
+  /** Time passes: the tickers (SysTick, the peripherals) told when their next event is due. */
   advance(cycles) {
     this.cycles += cycles;
-    for (const t of this.tickers) t.tick(cycles);
+    if ((this.lag += cycles) >= this.due) this.sync();
+  }
+
+  /** The tickers told the cycles of the lag, their next event asked: its cycles. They are told again a cycle before
+   *  it: a ticker's next() is rounded up (ceil) from a time its tick() may reach a hair sooner. */
+  sync() {
+    this.catchUp();
+    const n = this.nextEvent();
+    this.due = n - 1;
+    return n;
+  }
+
+  /** The tickers told the cycles of the lag (before their state is read or changed, which may change their next
+   *  event: asked again at the next instruction's end). */
+  catchUp() {
+    const c = this.lag;
+    this.due = 0;
+    if (!c) return;
+    this.lag = 0;
+    for (const t of this.tickers) t.tick(c);
   }
 
   /** The cycles to the tickers' next event. */
@@ -290,7 +316,7 @@ export class Cpu {
     if (this.sleeping) {
       if (ex.wakes(this.sleeping)) this.sleeping = null;
       else {
-        const c = Math.max(1, Math.min(limit, this.nextEvent(), 1 << 20));
+        const c = Math.max(1, Math.min(limit, this.sync(), 1 << 20));
         this.advance(c);
         return c;
       }
@@ -339,6 +365,7 @@ export class Cpu {
   run(cycles) {
     const start = this.cycles, end = start + cycles;
     while (this.cycles < end && !this.lockup && !this.halted) this.step(end - this.cycles);
+    this.catchUp();
     return this.cycles - start;
   }
 }
