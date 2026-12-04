@@ -219,9 +219,9 @@ test('#5898 the mode changes keep the shield: up to System, its circuit node; do
   const made = await ok('run_process', { project: 'mk', process: 'add_bench' });
   assert.deepEqual([made.data.ok, made.data.errors, made.data.warnings], [true, [], []]);
   const nodes = async () => (await ok('project_info', { project: 'mk' })).data.nodes.map(n => [n.id, n.kind]);
-  assert.deepEqual(lines((await ok('set_design_properties', { project: 'mk', mode: 'system' })).text), ['mk: System now (nothing lost).', '  its board the System\'s first node, uno (arduino-uno), its files in its folder already']);
+  assert.deepEqual(lines((await ok('set_design_properties', { project: 'mk', mode: 'system' })).text), ['mk: a multi-device project now (nothing lost).', '  its board the System\'s first node, uno (arduino-uno), its files in its folder already']);
   assert.deepEqual([(await ok('project_info', { project: 'mk' })).data.mode, await nodes()], ['system', [['uno', 'mcu'], ['bench', 'circuit']]]);
   const down = await ok('set_design_properties', { project: 'mk', mode: 'board', keep: 'uno', confirm: true });
-  assert.deepEqual(lines(down.text), ['mk: Board now (nothing deleted: what left the project stays on the disk).', '  the node uno the project\'s (arduino-uno)', 'WARNING: lost: its System document mk.sys.json rewritten with the node alone and its shield']);
+  assert.deepEqual(lines(down.text), ['mk: a single device now (nothing deleted: what left the project stays on the disk).', '  the node uno the project\'s (arduino-uno)', 'WARNING: lost: its System document mk.sys.json rewritten with the node alone and its shield']);
   assert.deepEqual([(await ok('project_info', { project: 'mk' })).data.mode, await nodes()], ['board', [['uno', 'mcu'], ['bench', 'circuit']]]);
 });

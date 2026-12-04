@@ -42,13 +42,13 @@ test('#6590 going down: refused while the project holds what the lower mode hide
   const n = (nid, kind, board = null) => ({ id: nid, kind, board, interfaces: [] });
   const sys = { nodes: [n('uno', 'mcu', 'arduino-uno'), n('fpga', 'fpga', 'basys2'), n('term', 'terminal'), n('bench', 'circuit')], links: [] };
   assert.equal(downRefusal('ua', 'board', sys, [{ id: 'serial', a: 'uno.Serial', b: 'fpga.uart' }]),
-    "the project 'ua' cannot go down to Board: it holds 2 boards (uno, fpga): a single device project holds one, 1 instrument (term), 1 link (serial), which a single device project has not; take them off its bench first (nothing is changed)");
-  assert.equal(downRefusal('ua', 'circuit', sys), "the project 'ua' cannot go down to Circuit: it holds 2 boards (uno, fpga), which a Circuit project has not; take them off its bench first (nothing is changed)");
+    "the project 'ua' cannot go down to a single device: it holds 2 boards (uno, fpga): a single device project holds one, 1 instrument (term), 1 link (serial), which a single device project has not; take them off its bench first (nothing is changed)");
+  assert.equal(downRefusal('ua', 'circuit', sys), "the project 'ua' cannot go down to a circuit: it holds 2 boards (uno, fpga), which a Circuit project has not; take them off its bench first (nothing is changed)");
   // (one board, nothing else: down to Board allowed; a design node alone: down to Circuit allowed; an MQTT link said)
   assert.equal(downRefusal('b', 'board', { nodes: [n('fpga', 'fpga', 'basys2'), n('bench', 'circuit')], links: [] }), null);
   assert.equal(downRefusal('d', 'circuit', { nodes: [n('design', 'design')], links: [] }), null);
   assert.equal(downRefusal('m', 'board', { nodes: [n('pico', 'mcu', 'pico-w')], links: [{ id: 'm1', kind: 'mqtt', a: 'pico.mqtt', b: 'broker.mqtt' }] }),
-    "the project 'm' cannot go down to Board: it holds 1 link (m1), which a single device project has not; take it off its bench first (nothing is changed)");
+    "the project 'm' cannot go down to a single device: it holds 1 link (m1), which a single device project has not; take it off its bench first (nothing is changed)");
 });
 
 test('#6590 #6906 the MCP\'s edit_circuit in a Circuit project: a board in a circuit not its bench refused with the Parts panel\'s words, nothing written; a LED added', async () => {

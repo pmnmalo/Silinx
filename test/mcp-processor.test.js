@@ -64,11 +64,11 @@ test('#5756 a Pico under CircuitPython; list_devices\' processor boards; refusal
 test('#5756 set_design_properties mode: a processor board\'s project up to System (its board\'s name dropped) and down again keeping it', async () => {
   await ok('new_project', { name: 'e1', board: 'esp32-devkitc' });
   const up = await ok('set_design_properties', { project: 'e1', mode: 'system' });
-  assert.deepEqual(lines(up.text), ['e1: System now (nothing lost).', '  its board the System\'s first node, esp32 (esp32-devkitc), its files in its folder already']);
+  assert.deepEqual(lines(up.text), ['e1: a multi-device project now (nothing lost).', '  its board the System\'s first node, esp32 (esp32-devkitc), its files in its folder already']);
   assert.deepEqual([(await P.readProject('e1')).board, (await ok('project_info', { project: 'e1' })).data.mode], [null, 'system']);
   await fails('set_design_properties', { project: 'e1', mode: 'board', confirm: true }, 'the System of \'e1\' has no FPGA nor design node to keep: its nodes are esp32 (mcu)');
   const down = await ok('set_design_properties', { project: 'e1', mode: 'board', keep: 'esp32', confirm: true });
-  assert.deepEqual(lines(down.text), ['e1: Board now (nothing deleted: what left the project stays on the disk).', '  the node esp32 the project\'s (esp32-devkitc)', 'WARNING: lost: its System document e1.sys.json rewritten with the node alone']);
+  assert.deepEqual(lines(down.text), ['e1: a single device now (nothing deleted: what left the project stays on the disk).', '  the node esp32 the project\'s (esp32-devkitc)', 'WARNING: lost: its System document e1.sys.json rewritten with the node alone']);
   assert.deepEqual([(await P.readProject('e1')).board, (await ok('project_info', { project: 'e1' })).data.mode], ['esp32-devkitc', 'board']);
   await fails('set_design_properties', { project: 'e1', mode: 'circuit', confirm: true }, 'the project \'e1\' is a processor board\'s (ESP32 DevKitC): its firmware is no drawing, so it cannot be a Circuit project');
 });

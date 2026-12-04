@@ -34,7 +34,7 @@ function example(name) {
 const withParts = (texts, f) => ({ ...texts, [BENCH]: JSON.stringify({ ...JSON.parse(texts[BENCH]), parts: JSON.parse(texts[BENCH]).parts.map(f) }) });
 // (its bench holding the board `label` alone, no cable: a System that may go down to Board, #6590)
 const alone = (texts, label) => { const m = JSON.parse(texts[BENCH]); return { ...texts, [BENCH]: JSON.stringify({ ...m, parts: m.parts.filter(p => !['board', 'node'].includes(partDef(p.type)?.kind) || p.label === label), cables: [] }) }; };
-const REFUSED = "the project 'uart-avr' cannot go down to Board: it holds 2 boards (uno, fpga): a single device project holds one, 1 link (serial), which a single device project has not; take them off its bench first (nothing is changed)";
+const REFUSED = "the project 'uart-avr' cannot go down to a single device: it holds 2 boards (uno, fpga): a single device project holds one, 1 link (serial), which a single device project has not; take them off its bench first (nothing is changed)";
 const CIRCUIT = { name: 'c', kind: 'design', board: null, constraints: null, device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, top: 'adder', files: [{ path: 'src/adder.sch.json', lang: 'schematic', role: 'design' }, { path: 'src/adder.vhd', lang: 'vhdl', role: 'design' }] };
 
 test('#5755 up or down: Circuit < Board < System', () => {
@@ -45,7 +45,7 @@ test('#5755 Circuit → Board: its board and the board\'s constraints file, noth
   const r = modeChange(CIRCUIT, 'board', { board: 'nexys2', device: { family: 'spartan3e', part: 'xc3s500e', package: 'fg320', speed: '-4' } });
   assert.equal(r.error, undefined);
   assert.deepEqual([modeOf(r.project), r.project.kind, r.project.board, r.project.device.part, r.project.constraints, r.down, r.lost, r.moves, r.write], ['board', undefined, 'nexys2', 'xc3s500e', 'constraints/top.ucf', false, [], [], null]);
-  assert.equal(modeChangeText('c', 'board', r), 'c: Board now (nothing lost).\n  its board nexys2\n  its constraints file constraints/top.ucf, to be written');
+  assert.equal(modeChangeText('c', 'board', r), 'c: a single device now (nothing lost).\n  its board nexys2\n  its constraints file constraints/top.ucf, to be written');
   // (no board: its device kept, its board chosen later)
   assert.deepEqual([modeChange(CIRCUIT, 'board').project.board, modeChange(CIRCUIT, 'board').project.device.part], [null, 'xc3s250e']);
 });
@@ -67,7 +67,7 @@ test('#5755 #6714 Board → System: the blinky example\'s board its first node, 
   assert.deepEqual([modeOf(r.project), r.project.profile, r.project.board, r.project.constraints, r.project.top, 'topSourceType' in r.project, r.project.simTop], ['system', 'system', null, null, '', false, 'tb_top']);
   assert.deepEqual(r.project.files.map(f => f.path).sort(), pj.files.map(f => `fpga/${f.path}`).sort());
   assert.deepEqual([r.down, r.lost], [false, []]);
-  assert.equal(modeChangeText('blinky', 'system', r), 'blinky: System now (nothing lost).\n  its board the System\'s first node, fpga (basys2)\n  its files moved into the node\'s folder, fpga/ (constraints, sim, src)\n  its bench bench/bench.circ.json made, its board on it as the node fpga');
+  assert.equal(modeChangeText('blinky', 'system', r), 'blinky: a multi-device project now (nothing lost).\n  its board the System\'s first node, fpga (basys2)\n  its files moved into the node\'s folder, fpga/ (constraints, sim, src)\n  its bench bench/bench.circ.json made, its board on it as the node fpga');
   // (the System it reads as: its bench's, the node its board part)
   assert.deepEqual(projectSystem(r.project, { files: [r.write.path], texts: { [r.write.path]: r.write.text } }).model.nodes.map(n => n.id), ['fpga', 'bench']);
   // (a Verilog project: its bench's language Verilog)
@@ -109,13 +109,13 @@ test('#5755 the moves: the root\'s entries but silinx.json, build, labs, hidden 
 test('#6730 Circuit → System: Board then System in one step, its board asked for (Pedro\'s "(a) Board e System"); none given, refused', () => {
   const files = ['silinx.json', 'src/adder.sch.json', 'src/adder.vhd'];
   const NEXYS2 = { family: 'spartan3e', part: 'xc3s500e', package: 'fg320', speed: '-4' };
-  assert.deepEqual(modeChange(CIRCUIT, 'system', { files }), { error: 'the project \'c\' is a Circuit project: going up to System, its drawings go to an FPGA board first, the System\'s first node: give its board' });
+  assert.deepEqual(modeChange(CIRCUIT, 'system', { files }), { error: 'the project \'c\' is a Circuit project: going up to a multi-device project, its drawings go to an FPGA board first, the System\'s first node: give its board' });
   const r = modeChange(CIRCUIT, 'system', { files, board: 'nexys2', device: NEXYS2 });
   // (its Board step: the project its board's, its constraints file to be written before the moves; then its System's)
   assert.deepEqual([r.error, r.board.board, r.board.constraints, r.down, r.relink], [undefined, 'nexys2', 'constraints/top.ucf', false, true]);
   assert.deepEqual([r.write.path, r.moves, JSON.parse(r.write.text).parts.map(p => [p.type, p.label, p.module, p.constraints])], [BENCH, [{ from: 'constraints', to: 'fpga/constraints' }, { from: 'src', to: 'fpga/src' }], [['fpga-nexys2', 'fpga', 'adder', 'fpga/constraints/top.ucf']]]);
   assert.deepEqual([modeOf(r.project), r.project.board, r.project.top], ['system', null, '']);
-  assert.equal(modeChangeText('c', 'system', r), ['c: System now (nothing lost).', '  its board nexys2', '  its constraints file constraints/top.ucf, to be written',
+  assert.equal(modeChangeText('c', 'system', r), ['c: a multi-device project now (nothing lost).', '  its board nexys2', '  its constraints file constraints/top.ucf, to be written',
     ...r.done.slice(2).map(d => `  ${d}`)].join('\n'));
   assert.deepEqual(r.done.slice(2), ['its board the System\'s first node, fpga (nexys2)', 'its files moved into the node\'s folder, fpga/ (constraints, src)', 'its bench bench/bench.circ.json made, its board on it as the node fpga']);
   // (the same as Board, then System)
@@ -137,8 +137,8 @@ test('#5755 #6590 System → Board: refused while its bench holds two boards and
   assert.deepEqual([modeOf(r.project), r.project.kind, r.project.profile, r.project.board, r.project.device.part, r.project.constraints, r.project.top, r.kept, r.down, r.moves, r.write],
     ['board', undefined, 'fpga', 'basys2', 'xc3s250e', 'fpga/uart.ucf', 'uart', 'fpga', true, [], null]);
   assert.deepEqual(r.lost, ['its bench bench/bench.circ.json (it stays in the folder, out of the flow)']);
-  assert.equal(modeChangeText('uart-avr', 'board', r), 'uart-avr: Board now (nothing deleted: what left the project stays on the disk).\n  the node fpga the project\'s (basys2)\nWARNING: lost: its bench bench/bench.circ.json (it stays in the folder, out of the flow)');
-  assert.equal(confirmText('uart-avr', 'board', r), 'going down to Board loses, in \'uart-avr\': its bench bench/bench.circ.json (it stays in the folder, out of the flow). Give confirm true to do it (nothing is deleted from the disk).');
+  assert.equal(modeChangeText('uart-avr', 'board', r), 'uart-avr: a single device now (nothing deleted: what left the project stays on the disk).\n  the node fpga the project\'s (basys2)\nWARNING: lost: its bench bench/bench.circ.json (it stays in the folder, out of the flow)');
+  assert.equal(confirmText('uart-avr', 'board', r), 'going down to a single device loses, in \'uart-avr\': its bench bench/bench.circ.json (it stays in the folder, out of the flow). Give confirm true to do it (nothing is deleted from the disk).');
   // (the FPGA node's sources stay the project's)
   assert.deepEqual(r.project.files.map(f => f.path), pj.files.map(f => f.path));
   // (a node to keep that is not, or is no FPGA node: refused, named)
@@ -175,8 +175,8 @@ test('#5755 Board → Circuit: the board, the constraints file and its own HDL s
 
 test('#5755 #6590 System → Circuit: refused while it holds a board (a Circuit project has none), said', () => {
   const { pj, files, texts } = example('uart-avr');
-  assert.deepEqual(modeChange(pj, 'circuit', { files, texts }), { error: "the project 'uart-avr' cannot go down to Circuit: it holds 2 boards (uno, fpga), which a Circuit project has not; take them off its bench first (nothing is changed)" });
-  assert.deepEqual(modeChange(pj, 'circuit', { files, texts: alone(texts, 'fpga') }), { error: "the project 'uart-avr' cannot go down to Circuit: it holds 1 board (fpga), which a Circuit project has not; take it off its bench first (nothing is changed)" });
+  assert.deepEqual(modeChange(pj, 'circuit', { files, texts }), { error: "the project 'uart-avr' cannot go down to a circuit: it holds 2 boards (uno, fpga), which a Circuit project has not; take them off its bench first (nothing is changed)" });
+  assert.deepEqual(modeChange(pj, 'circuit', { files, texts: alone(texts, 'fpga') }), { error: "the project 'uart-avr' cannot go down to a circuit: it holds 1 board (fpga), which a Circuit project has not; take it off its bench first (nothing is changed)" });
 });
 
 test('#5755 refused: the same mode, no such mode, a board not going up from Circuit, a node kept with no System, Systems off', () => {
@@ -230,7 +230,7 @@ test('#6266 System → Board or Circuit: the kept node\'s language the project\'
   const r = modeChange(pj, 'board', { files, texts: verilog });
   assert.equal(r.error, undefined);
   assert.equal(r.project.preferredLanguage, 'verilog');
-  assert.equal(modeChangeText('uart-avr', 'board', r).split('\n').slice(0, 3).join('\n'), 'uart-avr: Board now (nothing deleted: what left the project stays on the disk).\n  the node fpga the project\'s (basys2)\n  its Preferred Language Verilog, the node\'s (Verilog)');
+  assert.equal(modeChangeText('uart-avr', 'board', r).split('\n').slice(0, 3).join('\n'), 'uart-avr: a single device now (nothing deleted: what left the project stays on the disk).\n  the node fpga the project\'s (basys2)\n  its Preferred Language Verilog, the node\'s (Verilog)');
   assert.deepEqual(r.lost, ['its bench bench/bench.circ.json (it stays in the folder, out of the flow)']);
   // (a VHDL node in a Verilog project: VHDL, the project's VHDL standard kept; the same language: nothing said)
   const v = modeChange({ ...pj, preferredLanguage: 'verilog', vhdlStandard: '2008' }, 'board', { files, texts });

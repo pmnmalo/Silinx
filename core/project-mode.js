@@ -42,6 +42,8 @@ export const modeOf = pj => (profileMode(profileOf(pj)) === 'system' && mcuBoard
 export const modeOn = id => !!modeById(id) && (id !== 'system' || systemsOn());
 /** What a project of each mode is called (#6906's phase 5, #7094: its start's term). */
 export const PROJECT_TERM = Object.freeze({ circuit: 'Circuit project', board: 'single device project', system: 'multi-device project' });
+/** What a project of each mode is, in a sentence (#7094: its start's words): a circuit, a single device, a multi-device project. */
+export const START_PHRASE = Object.freeze({ circuit: 'a circuit', board: 'a single device', system: 'a multi-device project' });
 
 /** The profile a new project of the mode `mode` gets, `profile` given or not (the MCP's new_project: a finer one of the
  *  mode's), or { error }: no such mode, not in this build, or a profile not of the mode. */

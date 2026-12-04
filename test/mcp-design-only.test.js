@@ -114,7 +114,7 @@ test('set_design_properties: a board makes a design project an FPGA project, des
   await designProject('d4');
   const r = await ok('set_design_properties', { project: 'd4', board: 'basys2', update_constraints: true });
   // (Change Mode's plan, as mode board, #6268: its constraints written from the board's pins)
-  assert.equal(r.text, 'd4: Board now (nothing lost).\n  its board basys2\n  its board placed on its bench bench/bench.circ.json\n  its constraints file constraints/top.ucf, to be written');
+  assert.equal(r.text, 'd4: a single device now (nothing lost).\n  its board basys2\n  its board placed on its bench bench/bench.circ.json\n  its constraints file constraints/top.ucf, to be written');
   let pj = await P.readProject('d4');
   assert.deepEqual([pj.kind, pj.profile, pj.board, pj.constraints], [undefined, 'fpga', 'basys2', 'constraints/top.ucf']);
   assert.ok(fs.existsSync(path.join(P.projectDir('d4'), 'constraints/top.ucf')));

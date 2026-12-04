@@ -8,9 +8,8 @@
 import { partDef } from './circuit-parts.js';
 import { INSTRUMENT_PARTS, BENCH_PATH } from './system-doc.js';
 import { systemsOn, SYSTEMS_OFF } from './build-channel.js';
-import { PROJECT_TERM } from './project-mode.js';
+import { PROJECT_TERM, START_PHRASE } from './project-mode.js';
 
-const MODE_NAMES = { circuit: 'Circuit', board: 'Board', system: 'System' };
 const kindOf = (type) => partDef(type)?.kind ?? null;
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -44,7 +43,7 @@ export function downRefusal(name, to, sys, cables = []) {
       instruments.length && `${plural(instruments.length, 'instrument')} (${instruments.map((n) => n.id).join(', ')})`,
       links.length && `${plural(links.length, 'link')} (${links.map((l) => l.id).join(', ')})`];
   const what = held.filter(Boolean), many = what.length > 1 || /^([2-9]|\d\d)/.test(what[0] ?? '');
-  return what.length ? `the project '${name}' cannot go down to ${MODE_NAMES[to]}: it holds ${what.join(', ')}, which a ${PROJECT_TERM[to]} has not; take ${many ? 'them' : 'it'} off its bench first (nothing is changed)` : null;
+  return what.length ? `the project '${name}' cannot go down to ${START_PHRASE[to]}: it holds ${what.join(', ')}, which a ${PROJECT_TERM[to]} has not; take ${many ? 'them' : 'it'} off its bench first (nothing is changed)` : null;
 }
 
 /** The Check's warnings of a circuit `m` at `path` other than the bench holding a board, a shield or an instrument (a

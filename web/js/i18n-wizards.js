@@ -29,7 +29,6 @@ export const WIZARDS_PT = {
   // (the profiles, #5440: core/project-profile.js)
   'Embedded / SoC': 'Embebido / SoC',
   // Change Mode (#5755; gone since #6906: what remains of its words)
-  'Change Mode…': 'Mudar o Modo…', 'Change Mode': 'Mudar o Modo', 'Node Kept:': 'Nó Mantido:',
   // New Project's processor boards (#5756, web/js/processor-new.js)
   'Python Firmware:': 'Firmware Python:',
   // (Systems not in a release yet, #5202: core/build-channel.js)
@@ -159,7 +158,7 @@ const label = what => (WIZARDS_PT[`${what}:`] || `${what}:`).replace(/:$/, '');
 const PROFILE_PT = { 'Digital Logic': 'Lógica Digital', FPGA: 'FPGA', 'Embedded / SoC': 'Embebido / SoC', System: 'Sistema' };
 // a mode change's lines (#5755, core/mode-change.js): what is done, what is lost (in Change Mode's note and, a WARNING, in
 // the console)
-const MODE_PT = { Circuit: 'Circuito', Board: 'Placa', System: 'Sistema' };
+const MODE_PT = { 'a circuit': 'um circuito', 'a single device': 'um dispositivo único', 'a multi-device project': 'um projeto multidispositivo' };
 const MODE_LINES = [
   [/^its board (\S+)$/, 'a sua placa $1'], [/^its device, no board yet$/, 'o seu dispositivo, ainda sem placa'],
   [/^its constraints file (\S+), to be written$/, 'o seu ficheiro de restrições $1, a escrever'],
@@ -195,15 +194,15 @@ export const WIZARDS_PT_PATTERNS = [
   [/^Toolchain of (.+): (Silinx toolchain|Xilinx ISE 14\.7|AMD Vivado|Intel Quartus Prime)(?:; programmer: (.+?)(?:, cable (.+))?)?\.$/,
     (m, p, n, g, c) => `Cadeia de ferramentas de ${p}: ${n === 'Silinx toolchain' ? 'toolchain Silinx' : n}${g ? `; programador: ${g === 'the board\'s default' ? 'o da placa' : g}${c ? `, cabo ${c}` : ''}` : ''}.`],
   // (Change Mode down refused while the project holds what the lower mode hides, #6590: core/mode-parts.js downRefusal)
-  [/^the project '(.+)' cannot go down to (Board|Circuit): it holds (.+), which a (?:Board|Circuit) project has not; take (them|it) off its bench first \(nothing is changed\)$/, (m, p, to, what, them) => {
-    const M = { Board: 'Placa', Circuit: 'Circuito' };
+  [/^the project '(.+)' cannot go down to (a single device|a circuit): it holds (.+), which a (?:single device|Circuit) project has not; take (them|it) off its bench first \(nothing is changed\)$/, (m, p, to, what, them) => {
+    const M = { 'a single device': ['dispositivo único', 'um projeto de dispositivo único'], 'a circuit': ['circuito', 'um projeto de Circuito'] };
     const w = what.replace(/(\d+) boards? \(([^)]*)\)/g, (x, n, ids) => `${n} placa(s) (${ids})`).replace(/: a single device project holds one/, ': um projeto de dispositivo único tem uma')
       .replace(/(\d+) instruments? \(([^)]*)\)/g, (x, n, ids) => `${n} instrumento(s) (${ids})`).replace(/(\d+) links? \(([^)]*)\)/g, (x, n, ids) => `${n} ligação(ões) (${ids})`);
-    return `o projeto '${p}' não pode descer para ${M[to]}: tem ${w}, que um projeto de ${M[to]} não tem; tire-${them === 'them' ? 'os' : 'o'} da sua bancada primeiro (nada é alterado)`;
+    return `o projeto '${p}' não pode descer para ${M[to][0]}: tem ${w}, que ${M[to][1]} não tem; tire-${them === 'them' ? 'os' : 'o'} da sua bancada primeiro (nada é alterado)`;
   }],
   // (Change Mode up to System refused, #6714: core/mode-change.js: a Circuit project's drawings)
-  [/^the project '(.+)' is a Circuit project: going up to System, its drawings go to an FPGA board first, the System's first node: give its board$/,
-    "o projeto '$1' é um projeto de Circuito: ao subir para Sistema, os seus desenhos passam primeiro para uma placa FPGA, o primeiro nó do Sistema: indique a sua placa"],
+  [/^the project '(.+)' is a Circuit project: going up to a multi-device project, its drawings go to an FPGA board first, the System's first node: give its board$/,
+    "o projeto '$1' é um projeto de Circuito: ao subir para multidispositivo, os seus desenhos passam primeiro para uma placa FPGA, o primeiro nó do Sistema: indique a sua placa"],
   [/^the project '(.+)' holds a System document, (\S+): a multi-device project's System is its bench, made going up; remove \2 from the project's folder first$/,
     "o projeto '$1' tem um documento de Sistema, $2: o Sistema de um projeto multidispositivo é a sua bancada, feita ao subir; retire $2 da pasta do projeto primeiro"],
   [/^a board or a device is given going up from Circuit only$/, 'uma placa ou um dispositivo só se indica ao subir de Circuito'],
@@ -300,11 +299,11 @@ export const WIZARDS_PT_PATTERNS = [
     (_, n, p) => `o projeto '${n}' não pode ser ${PROFILE_PT[p]}: o seu topo é o seu Sistema (primeiro Definir como Módulo de Topo num dos seus módulos)`],
   // (a mode change, #5755: core/mode-change.js modeChangeText, its refusals)
   ...MODE_LINES,
-  [/^(\S+): (Circuit|Board|System) now \(nothing lost\)\.$/, (_, n, m) => `${n}: agora ${MODE_PT[m]} (nada perdido).`],
-  [/^(\S+): (Circuit|Board|System) now \(nothing deleted: what left the project stays on the disk\)\.$/, (_, n, m) => `${n}: agora ${MODE_PT[m]} (nada apagado: o que saiu do projeto fica no disco).`],
+  [/^(\S+): (a circuit|a single device|a multi-device project) now \(nothing lost\)\.$/, (_, n, m) => `${n}: agora ${MODE_PT[m]} (nada perdido).`],
+  [/^(\S+): (a circuit|a single device|a multi-device project) now \(nothing deleted: what left the project stays on the disk\)\.$/, (_, n, m) => `${n}: agora ${MODE_PT[m]} (nada apagado: o que saiu do projeto fica no disco).`],
   [/^WARNING: lost: (.+)$/, (_, l) => `AVISO: perdido: ${modeLine(l)}`],
   [/^lost: (.+)$/, (_, l) => `perdido: ${modeLine(l)}`],
-  [/^the project '(.+)' is a (Circuit|Board|System) project already$/, (_, n, m) => `o projeto '${n}' já é um projeto ${MODE_PT[m]}`],
+  [/^the project '(.+)' is a (Circuit project|single device project|multi-device project) already$/, (_, n, m) => `o projeto '${n}' já é ${{ 'Circuit project': 'um projeto de Circuito', 'single device project': 'um projeto de dispositivo único', 'multi-device project': 'um projeto multidispositivo' }[m]}`],
   // (a processor board's project, #5756: core/processor-board.js processorProjectText)
   [/^Single device project '(.+)' made for the (.+): its firmware (\S+), which blinks its LED\.$/, "Projeto de dispositivo único '$1' criado para a $2: o seu firmware $3, que faz piscar o seu LED."],
   [/^Single device project '(.+)' made for the (.+): its firmware (\S+), which beats a heart on its display\.$/, "Projeto de dispositivo único '$1' criado para a $2: o seu firmware $3, que faz bater um coração no seu ecrã."],   // (#6646)

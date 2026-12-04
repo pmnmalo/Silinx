@@ -9,7 +9,7 @@
 // → Board keeps one FPGA node (its board, top module, constraints) and the others, the links and the System document leave
 // the project; Board → Circuit drops the board, the constraints file and the HDL and C sources no drawing makes. Nothing
 // is deleted: what leaves the project stays on the disk. Isomorphic module (browser + Node).
-import { MODES, PROJECT_TERM, modeById, modeOf, modeOn } from './project-mode.js';
+import { MODES, PROJECT_TERM, START_PHRASE, modeById, modeOf, modeOn } from './project-mode.js';
 import { profileOf, withProfile } from './project-profile.js';
 import { asDesignProject, asFpgaProject, ownSources } from './project-kind.js';
 import { renameEntries } from './project-entries.js';
@@ -212,7 +212,7 @@ export function modeChange(pj, to, { files = [], texts = {}, generated = [], boa
     // System": Board then System in one step, its board asked for as Circuit → Board's; `board` the plan's Board step,
     // its constraints file written before the moves into the node's folder)
     if (from === 'circuit') {
-      if (!board) return { error: `the project '${pj.name}' is a Circuit project: going up to System, its drawings go to an FPGA board first, the System's first node: give its board` };
+      if (!board) return { error: `the project '${pj.name}' is a Circuit project: going up to a multi-device project, its drawings go to an FPGA board first, the System's first node: give its board` };
       const b = modeChange(pj, 'board', { files, texts, generated, board, device, ext });
       if (b.error) return b;
       const r = toSystem(b.project, [...files, b.project.top ? b.project.constraints : null].filter(Boolean), b.write ? { [BENCH_PATH]: b.write.text } : texts);   // (written from its top's ports)
@@ -229,7 +229,7 @@ export function modeChange(pj, to, { files = [], texts = {}, generated = [], boa
     if (r.error) return r;
     if (r.write && to === 'circuit') return { error: `the node ${r.kept} is a microcontroller: its firmware is no drawing, so it cannot be a Circuit project's` };
     if (r.write) return { ...base, project: r.project, kept: r.kept, write: r.write, lost: r.lost, done: [`the node ${r.kept} the project's (${r.project.board})`] };
-    if (to === 'board' && modeOf(r.project) === 'circuit') return { error: `the node ${r.kept} is a design node: going down to Circuit keeps it (a Board needs an FPGA node)` };
+    if (to === 'board' && modeOf(r.project) === 'circuit') return { error: `the node ${r.kept} is a design node: going down to a circuit keeps it (a single device needs an FPGA node)` };
     if (to === 'circuit' && modeOf(r.project) === 'board') {
       const c = toCircuit(r.project, generated);
       return { ...base, project: c.project, kept: r.kept, lost: [...r.lost, ...c.lost], done: [`the node ${r.kept} the project's`, ...(r.done ?? []).filter(d => /^its Preferred Language /.test(d))] };
@@ -265,9 +265,9 @@ const processorNode = (pj, files, texts) => projectSystem(pj, { files, texts }).
 
 /** What a mode change does, said: its first line, then a WARNING line for each thing lost, a line for each done. */
 export function modeChangeText(name, to, plan) {
-  const head = `${name}: ${modeById(to).label} now${plan.down ? ' (nothing deleted: what left the project stays on the disk)' : ' (nothing lost)'}.`;
+  const head = `${name}: ${START_PHRASE[to]} now${plan.down ? ' (nothing deleted: what left the project stays on the disk)' : ' (nothing lost)'}.`;
   return [head, ...plan.done.map(d => `  ${d}`), ...plan.lost.map(l => `WARNING: lost: ${l}`)].join('\n');
 }
 
 /** Why a change down is refused unconfirmed (the MCP's set_design_properties mode without confirm): what would be lost, each said. */
-export const confirmText = (name, to, plan) => `going down to ${modeById(to).label} loses, in '${name}': ${plan.lost.join('; ')}. Give confirm true to do it (nothing is deleted from the disk).`;
+export const confirmText = (name, to, plan) => `going down to ${START_PHRASE[to]} loses, in '${name}': ${plan.lost.join('; ')}. Give confirm true to do it (nothing is deleted from the disk).`;

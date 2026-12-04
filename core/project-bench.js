@@ -86,7 +86,7 @@ export function benchWithoutBoards(text) {
   return gone.length ? { text: write({ ...m, parts: m.parts.filter((p) => !isBoard(p)) }), gone } : null;
 }
 
-/** A single device project's bench `text` going up to System (#6834): its board's part the System's bench's (`made`'s: its node's
+/** A single device project's bench `text` going up to a multi-device project (#6834): its board's part the System's bench's (`made`'s: its node's
  *  label and settings), where it was on the bench, its other parts and wires kept: its text (`made` when it cannot be read). */
 export function benchIntoSystem(text, made) {
   const m = read(text), sys = read(made);

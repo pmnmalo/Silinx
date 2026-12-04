@@ -57,7 +57,7 @@ test('#6645 set_design_properties: its board its node\'s (refused, said); its mo
   await ok('new_project', { name: 'm1', board: 'esp32-s3-devkitc' });
   await fails('set_design_properties', { project: 'm1', board: 'esp32-c3-devkitm' }, 'the project \'m1\' is a processor board\'s (ESP32-S3-DevKitC-1): its board and language are its node\'s, its part\'s on its bench (edit_circuit)');
   const up = await ok('set_design_properties', { project: 'm1', mode: 'system' });
-  assert.deepEqual(lines(up.text), ['m1: System now (nothing lost).', '  its board the System\'s first node, esp32s3 (esp32-s3-devkitc), its files in its folder already']);
+  assert.deepEqual(lines(up.text), ['m1: a multi-device project now (nothing lost).', '  its board the System\'s first node, esp32s3 (esp32-s3-devkitc), its files in its folder already']);
   const down = await ok('set_design_properties', { project: 'm1', mode: 'board', keep: 'esp32s3', confirm: true });
   assert.equal(lines(down.text)[1], '  the node esp32s3 the project\'s (esp32-s3-devkitc)');
   assert.equal((await P.readProject('m1')).board, 'esp32-s3-devkitc');
