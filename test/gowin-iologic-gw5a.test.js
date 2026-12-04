@@ -43,6 +43,11 @@ describe('the I/O logic and CLKDIV from HDL to the .fs on the GW5A-25A: Apicula\
       const routed = files['open/routed.json'];
       assert.deepEqual(counts(routed, Object.keys(d.cells)), d.cells);
       assert.deepEqual(log.filter(l => /warning/i.test(l)), []);
+      // (the parallel clock, its CLKDIV's output, checked at the PLLA's 200 MHz by DIV_MODE, never with no constraint, #7133;
+      // nextpnr times it in the serialisers oser8, oser10 and ovideo, the issue's)
+      const div = /DIV_MODE\("([\d.]+)"\)/.exec(d.text)?.[1], pclk = r.report.par.fmax.filter(f => f.clock === 'pclk');
+      if (['oser8', 'oser10', 'ovideo'].includes(name)) assert.equal(pclk.length, 1, name);
+      assert.deepEqual(pclk.map(f => f.constraint), pclk.map(() => +(200 / div).toFixed(2)), name);
       assert.equal(sha(routed), REF[name].routed, `${name}: the routed design is not the reference's`);
       const fsText = files[`${name}.fs`];
       assert.equal(fsText.length, REF[name].fsBytes);

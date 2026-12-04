@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { pllFrequencies, oscFrequency, gowinClocks } from '../packages/silinx-fpga/src/gowin-clocks.js';
 import { gowinFmax } from '../packages/silinx-fpga/src/open-flow-gowin.js';
 import { runFlow, nextpnrGowinNode, yosysNode } from '../packages/silinx-fpga/src/node.js';
+import { IOLOGIC } from './fixtures/gowin-pack/designs.mjs';
 
 const b32 = n => n.toString(2).padStart(32, '0');   // (Yosys's integer parameters)
 
@@ -52,6 +53,27 @@ test('the SDC: the CST\'s clocks on their ports, then each rPLL\'s and oscillato
   assert.deepEqual(gowinClocks({ modules: { top: { cells: {} } } }, 'top', 'GW1N-9C'), { clocks: [], sdc: '' });
 });
 
+test('#7133 a CLKDIV\'s output: its HCLKIN\'s clock (a PLL\'s, the CST\'s through its IBUF, a DHCEN\'s) / DIV_MODE (2 by default, 3.5…), a CLKDIV2\'s by 2, chained; an input with no clock or an unknown ratio: none', () => {
+  const netlist = { modules: { top: { ports: { clk: { direction: 'input', bits: [2] } }, cells: {
+    pll: { type: 'rPLL', parameters: { FCLKIN: '27', FBDIV_SEL: b32(3) }, connections: { CLKIN: [3], CLKOUT: [5] } },
+    ib: { type: 'IBUF', parameters: {}, connections: { I: [2], O: [3] } },
+    // (declared before the DHCEN its input passes through)
+    d35: { type: 'CLKDIV', parameters: { DIV_MODE: '3.5' }, connections: { HCLKIN: [21], RESETN: [1], CALIB: ['0'], CLKOUT: [22] } },
+    en: { type: 'DHCEN', parameters: {}, connections: { CLKIN: [5], CE: [7], CLKOUT: [21] } },
+    d4: { type: 'CLKDIV', parameters: { DIV_MODE: '4' }, connections: { HCLKIN: [5], CLKOUT: [6] } },
+    dflt: { type: 'CLKDIV', parameters: {}, connections: { HCLKIN: [3], CLKOUT: [8] } },
+    h2: { type: 'CLKDIV2', parameters: {}, connections: { HCLKIN: [5], CLKOUT: [9] } },
+    d8: { type: 'CLKDIV', parameters: { DIV_MODE: '8' }, connections: { HCLKIN: [9], CLKOUT: [10] } },
+    odd: { type: 'CLKDIV', parameters: { DIV_MODE: '6' }, connections: { HCLKIN: [5], CLKOUT: [11] } },
+    free: { type: 'CLKDIV', parameters: { DIV_MODE: '2' }, connections: { HCLKIN: [30], CLKOUT: [12] } },
+  } } } };
+  const r = gowinClocks(netlist, 'top', 'GW1N-9C', [{ net: 'clk', period: 37.037 }]);
+  assert.deepEqual(r.clocks.map(c => [c.name, +c.mhz.toFixed(3)]), [['clk', 27], ['pll/CLKOUT', 108], ['d4/CLKOUT', 27], ['dflt/CLKOUT', 13.5], ['h2/CLKOUT', 54], ['d8/CLKOUT', 6.75], ['d35/CLKOUT', 30.857]]);
+  assert.match(r.sdc, /^create_clock -period 37\.037000 \[get_ports \{clk\}\]\ncreate_clock -period 9\.259259 \[get_pins \{pll\/CLKOUT\}\]\ncreate_clock -period 37\.037037 \[get_pins \{d4\/CLKOUT\}\]\n/);
+  // (no CST clock: the PLL's still known, the divider of the port's input not)
+  assert.deepEqual(gowinClocks(netlist, 'top', 'GW1N-9C').clocks.map(c => c.name), ['pll/CLKOUT', 'd4/CLKOUT', 'h2/CLKOUT', 'd8/CLKOUT', 'd35/CLKOUT']);
+});
+
 test('nextpnr\'s report read back: a clock it constrained, by its net (or its input buffer\'s), at its constraint; another with none', () => {
   const r = { fmax: { clk_IBUF_I_O: { achieved: 250.123, constraint: 27 }, fast: { achieved: 245.5, constraint: 54.0015 }, x: { achieved: 200, constraint: 12 }, y: { achieved: 100, constraint: 30 } } };
   const lines = ['Info: constraining clock net \'clk\' to 27.00 MHz', 'Info: constraining clock net \'fast\' to 54.00 MHz', 'Info: Derived frequency constraint of 30.0 MHz for net y'];
@@ -92,4 +114,15 @@ test('no clock in the CST: the design\'s clock reported with no constraint (not 
   assert.equal(r.report.par.constraintsMet, true);
   assert.match(log.find(l => /^Clock /.test(l)), /^Clock clk: [\d.]+ MHz \(no constraint\)$/);
   assert.deepEqual(warnings(log), []);
+});
+
+test('#7133 a serialiser\'s parallel clock, its CLKDIV\'s output, checked at its own frequency: the PLL\'s 108 MHz by 4, 27 MHz (OSER8), by 3.5 (OVIDEO); no warnings', { timeout: 300000 }, async () => {
+  for (const [name, mhz] of [['oser8', 27], ['ovideo', 108 / 3.5]]) {
+    const d = IOLOGIC[name];
+    const { r, log } = await build(name, d.text, d.cst);
+    assert.ok(r.ok, r.error);
+    assert.deepEqual(r.report.par.fmax.filter(f => /pclk|div/.test(f.clock)).map(f => [f.clock, +f.constraint.toFixed(2)]), [['pclk', +mhz.toFixed(2)]], JSON.stringify(r.report.par.fmax));
+    assert.doesNotMatch(log.join('\n'), /no constraint/);
+    assert.deepEqual(warnings(log), d.warnings || []);
+  }
 });
