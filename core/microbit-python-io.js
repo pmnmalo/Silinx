@@ -308,7 +308,36 @@ class Sound:
 def _audio_play(source, wait=True, pin=None, return_pin=None):
     raise NotImplementedError("audio.play: Silinx's micro:bit plays music and pitches, not sounds nor audio frames")
 _module("audio", play=_audio_play, is_playing=lambda: False, stop=lambda: None)
-for _k, _v in (("uart", _Uart()), ("i2c", _I2c()), ("spi", _Spi()), ("speaker", speaker), ("set_volume", _set_volume),
+_uart = _Uart()
+import builtins
+_print_usb = builtins.print
+def _print(*args, sep=" ", end="\\n", file=None):
+    # (the REPL's output on the uart's pins once it is moved there, as the board's; on USB, its console, again after uart.init())
+    if _uart._u is None or file is not None:
+        if file is None:
+            return _print_usb(*args, sep=sep, end=end)
+        return _print_usb(*args, sep=sep, end=end, file=file)
+    _uart._u.write((sep.join([str(a) for a in args]) + end).encode())
+builtins.print = _print
+_input_usb = builtins.input
+def _input(prompt=""):
+    # (its input read from the pins too, echoed there, as the REPL's)
+    if _uart._u is None:
+        return _input_usb(prompt)
+    if prompt:
+        _uart.write(prompt)
+    l = b""
+    while not l.endswith(b"\\n"):
+        got = _uart.readline()
+        if got:
+            l += got
+        else:
+            _sleep(1)
+    s = str(l, "utf-8").rstrip("\\r\\n")
+    _uart.write(s + "\\n")
+    return s
+builtins.input = _input
+for _k, _v in (("uart", _uart), ("i2c", _I2c()), ("spi", _Spi()), ("speaker", speaker), ("set_volume", _set_volume),
         ("microphone", _Microphone()), ("SoundEvent", SoundEvent), ("Sound", Sound)):
     setattr(_mb, _k, _v)
 _RADIO = {"length": 32, "queue": 3, "channel": 7, "power": 6, "address": 0x75626974, "group": 0, "data_rate": 0}

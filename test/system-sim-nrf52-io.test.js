@@ -68,7 +68,20 @@ test('#6646 uart: USB, its console (written, a line typed read back); on P1 and 
   s.r.sim.run(30e9);
   const rep = systemReport(s.r);
   assert.deepEqual([rep.warnings, rep.errors], [[], []]);
-  assert.deepEqual(rep.terminals, { 'mb.repl': "usb b'typed\\n'\ngot b'k'\n", term: '>' });
+  // (print after uart.init on the pins goes out there, as the board's, #7096)
+  assert.deepEqual(rep.terminals, { 'mb.repl': "usb b'typed\\n'\n", term: ">got b'k'\n" });
+});
+
+test('#7096 print and input on the uart\'s pins once it is moved there (the board\'s REPL), back on USB after uart.init()', async () => {
+  const s = await start(SYS([mb('mb', { interfaces: [{ name: 'UART', kind: 'uart', baud: 9600, frame: '8N1' }] }), { id: 'term', kind: 'terminal', interfaces: [{ name: 'serial', kind: 'uart', baud: 9600, frame: '8N1' }] }],
+    [{ id: 'serial', kind: 'uart', a: 'mb.UART', b: 'term.serial' }]), { mb: ['from microbit import *', 'print("on usb")', 'uart.init(9600, tx=pin1, rx=pin2)',
+    'print("on", "pins", sep="-")', 'name = input("name? ")', 'uart.init()', 'print("back", name)', ''].join('\n') });
+  s.r.sim.run(10e9);
+  s.r.terminals.get('term').send([...Buffer.from('bit\n')]);
+  s.r.sim.run(40e9);
+  const rep = systemReport(s.r);
+  assert.deepEqual([rep.warnings, rep.errors], [[], []]);
+  assert.deepEqual(rep.terminals, { 'mb.repl': 'on usb\nback bit\n', term: 'on-pins\nname? bit\n' });
 });
 
 test('#6646 i2c and spi: their default pins, nothing on the bus (scan empty, a read OSError ENODEV), SPI not initialised, its buffers\' lengths', async () => {

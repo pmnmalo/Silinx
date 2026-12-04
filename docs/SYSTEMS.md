@@ -476,7 +476,8 @@ MicroPython, **behavioural and said so**, as the ESP32 is: no Cortex-M4 instruct
   - **`uart`**: USB, its console, by default (written to it, a line typed there read back); on pins with
     `uart.init(9600, tx=pin1, rx=pin2)` (both or neither), its frames on them as the ESP32's UART's. Its System
     interface `UART` is P1 (TX) and P2 (RX), P0 being music's. Its RX floats when no link drives it (`rxFloats`), because
-    nothing on the board drives P2.
+    nothing on the board drives P2. As on the board, `print` and `input` (the REPL) move with it to the pins, and
+    `uart.init()` with no pins brings them back to USB (#7096).
   - **`i2c`** (P19 SCL, P20 SDA by default; `scan`, `read`, `write`, `repeat`; a device that does not answer an
     `OSError` ENODEV) and **`spi`** (after `spi.init`: P13 SCLK, P15 MOSI, P14 MISO; `write`, `read`, `write_readinto`)
     run on the ESP32's buses (their waveforms on the pins; their System interfaces `I2C` and `SPI`, SS the program's pin).
@@ -496,9 +497,8 @@ MicroPython, **behavioural and said so**, as the ESP32 is: no Cortex-M4 instruct
   - **`audio`** and **`Sound`** are named, but `audio.play` is refused with its reason (no sound expressions yet).
   - **The emulator** has, under the board, the sound level's slider and the speaker's tone, and the radio's channel,
     group and packets sent and received. The MCP's `simulate` says them on the board's line (`controls`: `SOUND`).
-- **Not yet** (#6646's next phases): the compass, `audio`'s sounds, `print` on a UART moved to pins (it stays on the
-  console), its `.hex` for its USB drive (Program Node now says, as for any MicroPython node, that Silinx does not program
-  it yet).
+- **Not yet** (#6646's next phases): the compass, `audio`'s sounds, its `.hex` for its USB drive (Program Node now says,
+  as for any MicroPython node, that Silinx does not program it yet).
 
 ### The STM32 boards
 
