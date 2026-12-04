@@ -26,7 +26,7 @@ async function changeMode(name, to, { board, variant, keep, confirm = false } = 
   const texts = system ? { [system]: await P.readFile(name, system).catch(() => '') } : {};
   let device = null, ext = '.ucf';
   if (board || variant) {
-    if (modeOf(pj) !== 'circuit' || to === 'circuit') throw toolError('board, variant: given going up from Circuit only (to Board, or to System, #6730)');
+    if (modeOf(pj) !== 'circuit' || to === 'circuit') throw toolError('board, variant: given going up from Circuit only (to a single device, or to a multi-device project, #6730)');
     ({ board, device } = await boardDevice(board, variant));
   }
   if (modeOf(pj) === 'circuit' && to !== 'circuit') ext = (await import('../packages/silinx-fpga/src/parts.js')).constraintsExtOf(device || pj.device);
