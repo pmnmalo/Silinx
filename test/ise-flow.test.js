@@ -422,3 +422,11 @@ test('local mode: on the Mimas V2, the PROM bitstream (StartUpClk Cclk) as a .bi
   assert.ok(!fss.existsSync(path.join(dir2, 'build', 'top_prom.bin')));
   assert.ok(!j2.lines.some(l => /^Programming file:/.test(l)));
 });
+
+test('the oracle\'s ISE tests (test/ise) start ISE as this file does, never through the implement route, which runs the Silinx toolchain only since #6940 (#5417)', async () => {
+  const dir = new URL('./ise/', import.meta.url);
+  const files = (await fs.readdir(dir)).filter(f => f.endsWith('.test.js'));
+  assert.ok(files.includes('ise-flow.test.js'), files.join(' '));
+  for (const f of files) assert.doesNotMatch(await fs.readFile(new URL(f, dir), 'utf8'), /\/projects\/[^'"`\s]*\/implement['"`]/, f);
+  assert.match(await fs.readFile(new URL('ise-flow.test.js', dir), 'utf8'), /runImplementation\(j, \{ project, projectDir: P\.projectDir\('flow'\), steps \}\)/);
+});
