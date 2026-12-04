@@ -20,6 +20,7 @@ import { fsmd } from './c-fsmd.js';
 import { hdlName } from './c-graph.js';
 import { operandOf, splitMuls } from './c-mul-split.js';
 import { placeLate } from './c-schedule-late.js';
+import { spreadMuls } from './c-schedule-spread.js';
 import { BOOL } from './c-types.js';
 import { DEFAULT_CLOCK, UNCERTAINTY, nodeDelay } from './c-timing.js';
 
@@ -152,8 +153,12 @@ function stagesOf(g, st, budget, family, mults, held = false) {
     at.set(node.id, t + d);
     n = Math.max(n, s + 1);
   }
-  // (then each operation with slack as late as its readers allow, when fewer bits are then held in registers, #6996)
-  return n > 1 ? placeLate(g, rootsOf(g, st), { n, stage, ...(held ? { held: true } : {}) }, { budget, family, mults, held }) : null;
+  if (n === 1) return null;
+  // (no limit of blocks: the multiplications spread over the cycles, as few in the busiest as the moves find, #6997; then
+  // each operation with slack as late as its readers allow, when fewer bits are then held in registers, #6996)
+  const roots = rootsOf(g, st), opts = { budget, family };
+  const plan = mults == null ? spreadMuls(g, roots, { n, stage }, opts) : { n, stage, ...(held ? { held: true } : {}) };
+  return placeLate(g, roots, plan, { ...opts, mults: mults ?? plan.mults ?? null, held });
 }
 
 function split(g, sts, plans, stateT, done, mults = null) {

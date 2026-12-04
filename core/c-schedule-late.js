@@ -9,14 +9,16 @@
 // state's cycles are kept. Isomorphic ES module: no DOM and no Node APIs.
 //
 //   placeLate(g, roots, plan, { budget, family, mults, held }) -> plan, its stage moved (a new Map), or plan as it was
+//   stateModel(g, roots, plan, { budget, family, held }): the state's operations, to move them (core/c-schedule-spread.js)
 import { bindable } from './c-bind.js';
 import { nodeDelay } from './c-timing.js';
 
 const EPS = 1e-9;
 
-/** A state's plan ({ n, stage }) with its operations moved later where that holds fewer bits in registers. */
-export function placeLate(g, roots, plan, { budget, family, mults = null, held = false }) {
-  if (!plan) return plan;
+/** A state's operations and their cycles, to move them: { ops (in an order where operands come first), isOp, byId,
+ *  stage (a copy, the one to change), last, mul (the multiplications core/c-bind.js binds), gap, readers, rootSet,
+ *  bits(id), fits(cycle), mulsIn(cycle), delay(id) }. */
+export function stateModel(g, roots, plan, { budget, family, held = false }) {
   const nodes = g.needed(roots), stage = new Map(plan.stage), last = plan.n - 1;
   const ops = nodes.filter((n) => n.args.length && stage.has(n.id)), isOp = new Set(ops.map((n) => n.id));
   const d = new Map(nodes.map((n) => [n.id, nodeDelay(g, n, family)]));
@@ -44,6 +46,14 @@ export function placeLate(g, roots, plan, { budget, family, mults = null, held =
     return true;
   };
   const mulsIn = (c) => ops.reduce((k, n) => k + (mul.has(n.id) && stage.get(n.id) === c ? 1 : 0), 0);
+  return { ops, isOp, byId, stage, last, mul, gap, readers, rootSet, bits, fits, mulsIn, delay: (id) => d.get(id) };
+}
+
+/** A state's plan ({ n, stage }) with its operations moved later where that holds fewer bits in registers; with
+ *  `mults`, no cycle given more multiplications than that. */
+export function placeLate(g, roots, plan, { budget, family, mults = null, held = false }) {
+  if (!plan) return plan;
+  const { ops, isOp, stage, last, mul, gap, readers, rootSet, bits, fits, mulsIn } = stateModel(g, roots, plan, { budget, family, held });
   for (let pass = 0, moved = true; moved && pass < 8; pass++) {
     moved = false;
     for (let k = ops.length - 1; k >= 0; k--) {
