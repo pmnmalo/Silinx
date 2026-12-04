@@ -91,13 +91,22 @@ export function selectionWords(sel) {
  *  one. `now` and `timer` (setTimeout's) for the tests. */
 export function selectionPacer({ ms = 250, now = Date.now, timer = setTimeout, clear = clearTimeout } = {}) {
   let last = -Infinity, pending = null, t = null;
-  const fire = () => { t = null; if (!pending) return; const p = pending; pending = null; last = now(); p.send(p.value); };
+  const arm = wait => { t = timer(fire, Math.max(0, wait)); t?.unref?.(); };
+  // (a timer early by the clock, as Node's are when the loop was busy before it was set: armed again for the rest, so
+  // that two never go within `ms`, #7122)
+  const fire = () => {
+    t = null;
+    if (!pending) return;
+    const wait = last + ms - now();
+    if (wait > 0) { arm(wait); return; }
+    const p = pending; pending = null; last = now(); p.send(p.value);
+  };
   return {
     push(value, send) {
       const wait = last + ms - now();
       if (wait <= 0 && !t) { last = now(); pending = null; send(value); return true; }
       pending = { value, send };
-      if (!t) { t = timer(fire, Math.max(0, wait)); t?.unref?.(); }
+      if (!t) arm(wait);
       return false;
     },
     cancel() { pending = null; if (t) clear(t); t = null; },
