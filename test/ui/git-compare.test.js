@@ -63,6 +63,10 @@ const edit = async (page, fn) => {
   await page.eval(async (p, t) => { const { api } = await import('/js/api.js'); await api.writeFile(window.Silinx.project.name, p, t); }, FSM, `${JSON.stringify(m, null, 2)}\n`);
 };
 const t = (m, id) => m.transitions.find((x) => x.id === id);
+// the drawings' HDL files checked as the app checks them once the folder is quiet after a change (web/js/drawing-check.js,
+// #5872), and waited for: what it makes again (src/traffic.vhd from the drawing) is on disk before Commit…, on a slow
+// page as on a fast one (#7178: a commit took it or not, by the page's speed)
+const settled = (page) => page.eval(async () => { await (await import('/js/drawing-check.js')).checkProjectDrawings({ live: true }); });
 const open = async (page, name) => {
   bare(name);
   page.project = name;
@@ -87,8 +91,10 @@ uiTest('#3197 Compare (a drawing by its objects, an HDL file by its lines) and a
   await open(page, 'lights');
   // Commit…'s Compare: the drawing against the last commit
   await edit(page, (m) => { m.states[0].x += 40; t(m, 't2').cond = 'night and req'; });
-  const lamps = await readWs(env, 'lights', 'src/lamps.vhd');
-  await page.eval(async (x) => { const { api } = await import('/js/api.js'); await api.writeFile(window.Silinx.project.name, 'src/lamps.vhd', x); }, `${lamps}-- night\n`);
+  // (an HDL file written by hand, not one made from a drawing: the check makes those again, #7178)
+  const timer = await readWs(env, 'lights', 'src/timer.vhd');
+  await page.eval(async (x) => { const { api } = await import('/js/api.js'); await api.writeFile(window.Silinx.project.name, 'src/timer.vhd', x); }, `${timer}-- night\n`);
+  await settled(page);
   await page.waitFor(() => !!document.querySelector('#hier .git-mark'), [], { what: 'a mark' });
   await page.menu('File', 'Commit…');
   await page.waitDialog('Commit');
@@ -105,18 +111,19 @@ uiTest('#3197 Compare (a drawing by its objects, an HDL file by its lines) and a
   await page.fill('.dlg-overlay .git-message', 'Night');
   await page.dialogButton('Commit');
   await page.waitNoDialog();
-  await page.waitConsole(/Committed [0-9a-f]{7} on main: 3 file\(s\)\.\n {2}\.gitignore \(new\)\n {2}src\/lamps\.vhd \(changed\)\n {2}src\/traffic\.fsm\.json \(changed\)/);
+  await page.waitConsole(/Committed [0-9a-f]{7} on main: 4 file\(s\)\.\n {2}\.gitignore \(new\)\n {2}src\/timer\.vhd \(changed\)\n {2}src\/traffic\.fsm\.json \(changed\)\n {2}src\/traffic\.vhd \(changed\)/);
   await page.menu('File', 'Push to GitHub');
   await page.waitConsole(/Pushed main to local\/lights\./);
   theirs('lights', (m) => { t(m, 't1').cond = 'night or req'; });
   await edit(page, (m) => { t(m, 't1').cond = 'not night'; });
+  await settled(page);
   await page.waitFor(() => !!document.querySelector('#hier .git-mark'), [], { what: 'a mark' });
   await page.menu('File', 'Commit…');
   await page.waitDialog('Commit');
   await page.fill('.dlg-overlay .git-message', 'Mine: t1');
   await page.dialogButton('Commit');
   await page.waitNoDialog();
-  await page.waitConsole(/Committed [0-9a-f]{7} on main: 1 file\(s\)\.\n {2}src\/traffic\.fsm\.json \(changed\)/);
+  await page.waitConsole(/Committed [0-9a-f]{7} on main: 2 file\(s\)\.\n {2}src\/traffic\.fsm\.json \(changed\)\n {2}src\/traffic\.vhd \(changed\)/);
   await page.menu('File', 'Pull from GitHub');
   await page.waitConsole(/ERROR: git pull: a conflict in src\/traffic\.fsm\.json: nothing was pulled, the project's files are as they were\nHint: The same objects of a drawing changed here and on GitHub: choose mine or theirs for each, then Pull again\./);
   await page.waitDialog('Resolve Conflicts');
@@ -131,11 +138,11 @@ uiTest('#3197 Compare (a drawing by its objects, an HDL file by its lines) and a
   const m = JSON.parse(await readWs(env, 'lights', FSM));
   assert.equal(t(m, 't1').cond, 'night or req');
   assert.equal(t(m, 't2').cond, 'night and req');
-  // History…'s Compare: the HDL file of the first commit after the starter, by its lines
+  // History…'s Compare: the HDL file written by hand in the first commit after the starter, by its lines
   await page.menu('File', 'History…');
   await page.waitDialog('History');
   const night = await page.waitFor(() => [...document.querySelectorAll('.dlg-overlay .git-commit')].find((x) => x.querySelector('.git-subject').textContent === 'Night')?.dataset.commit, [], { what: 'the commit Night' });
-  await page.click(`.dlg-overlay .git-commit[data-commit="${night}"] .git-compare[data-path="src/lamps.vhd"]`);
+  await page.click(`.dlg-overlay .git-commit[data-commit="${night}"] .git-compare[data-path="src/timer.vhd"]`);
   await page.waitNoDialog();
   const text = await page.waitFor(() => { const tb = document.querySelector('.diff-text'); return tb && { rows: tb.querySelectorAll('tr').length, changed: tb.querySelectorAll('tr:not(.diff-same)').length, bar: document.querySelector('.diff-bar .diff-counts')?.textContent }; }, [], { what: 'the HDL compare' });
   assert.ok(text.rows > 20, JSON.stringify(text));
