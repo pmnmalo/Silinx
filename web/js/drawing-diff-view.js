@@ -5,6 +5,7 @@
 // from History… (a file of a commit against the commit before) and from Commit… (a changed file against the last
 // commit).
 import { h } from './ui.js';
+import { adoptStyle } from './adopt-style.js';
 import { findDoc, activateDoc, openDoc } from './app.js';
 import { diffDrawings, drawingKind } from '/core/drawing-merge.js';
 import { sideBySide } from '/core/text-diff.js';
@@ -65,10 +66,13 @@ function drawingPanes(el, d, kind, a, b, before, after) {
     return { host, model, banner: h('span', { class: 'gen-banner read-only' }, `Read-only, ${v.label}`, ...(extra ? [': ', extra] : [])) };
   };
   const L = pane('before', a, before), R = pane('after', b, after, counts);
-  el.append(h('style', {}, diffStyle(kind, diff)), h('div', { class: 'diff-split' }, L.host, R.host));
+  // (the marks' colours a constructed sheet, removed with the view: the page's policy applies no <style> it did not
+  // ship, #6926)
+  const unstyle = adoptStyle(diffStyle(kind, diff));
+  el.append(h('div', { class: 'diff-split' }, L.host, R.host));
   const eds = [];
   for (const p of [L, R]) if (p.model) VIEWS[kind].mount(p.host, p.model, p.banner).then(ed => eds.push(ed));
-  return { destroy: () => eds.forEach(ed => ed.destroy?.()) };
+  return { destroy: () => { unstyle(); eds.forEach(ed => ed.destroy?.()); } };
 }
 
 function textPanes(el, d, path, before, after) {

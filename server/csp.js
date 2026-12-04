@@ -15,6 +15,18 @@ const INLINE = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
 export const scriptHash = text => `'sha256-${crypto.createHash('sha256').update(text).digest('base64')}'`;
 /** The hash sources of every inline script of a page. */
 export const inlineScriptHashes = html => [...html.matchAll(INLINE)].map(m => scriptHash(m[1]));
+// an inline <style> element: its text, as the browser hashes it (#6926)
+const INLINE_STYLE = /<style\b[^>]*>([\s\S]*?)<\/style>/gi;
+/** The hash sources of every inline style sheet of a page (#6926: style-src has no 'unsafe-inline' for elements). */
+export const inlineStyleHashes = html => [...new Set([...html.matchAll(INLINE_STYLE)].map(m => scriptHash(m[1])))];
+
+/** The Trusted Types policy the pages' HTML sinks go through (#6926, web/js/trusted-html.js): the sinks
+ *  test/safe-output.test.js reviews, every other one a constant string. */
+const TRUSTED_TYPES_POLICY = 'silinx';
+/** The local server's report-only policy (#6926): Trusted Types required for every script sink (HTML, script URLs,
+ *  eval) and only the Silinx policy allowed, reported in the console rather than enforced while the pages' other sinks
+ *  move onto it; a <meta> cannot carry a report-only policy, so the static editions have none. */
+export const trustedTypesReportOnly = () => `require-trusted-types-for 'script'; trusted-types ${TRUSTED_TYPES_POLICY}`;
 
 /** The assets' site as a source of the single file's policy: its folder (a path source, `https://…/Silinx/`), never
  *  its origin, which every GitHub Pages site of the account shares (pmnmalo.github.io); the published site's folder for
@@ -35,11 +47,11 @@ export const WORKERS_SOURCES = Object.freeze(['https://*.workers.dev', 'wss://*.
 export const relaySources = origins => origins.flatMap(o => [o, o.replace(/^http/, 'ws')]);
 
 /**
- * The policy: `hashes` (the inline scripts), `scripts` (other origins scripts load from: the assets'
+ * The policy: `hashes` (the inline scripts), `styles` (the inline style sheets' hashes), `scripts` (other origins scripts load from: the assets'
  * site of a single file), `connect` (other origins fetched), `meta` (in a <meta> element: without the
  * directives a <meta> cannot carry, which the browser reports as errors: frame-ancestors).
  */
-export function contentSecurityPolicy({ hashes = [], scripts = [], connect = [], meta = false, evalInWorkers = false } = {}) {
+export function contentSecurityPolicy({ hashes = [], styles = [], scripts = [], connect = [], meta = false, evalInWorkers = false } = {}) {
   return [
     "default-src 'self'",
     // 'wasm-unsafe-eval': Yosys in WebAssembly; a script injected into a page cannot run. The compiled simulator
@@ -55,7 +67,11 @@ export function contentSecurityPolicy({ hashes = [], scripts = [], connect = [],
     // project's meeting point (#3227), the assets of a single file
     ["connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://registry.npmjs.org https://gitlab.com", ...TRACKER_SOURCES, ...connect].join(' '),
     "img-src 'self' data: blob:",
-    "style-src 'self' 'unsafe-inline'",
+    // style sheets from the page's origin and its own inline ones by their hashes (#6926): a <style> injected into a
+    // page is not applied; the application's own built at run time are constructed sheets (web/js/adopt-style.js), which
+    // no policy governs; style="…" attributes (the drawings' and the layout's) stay allowed
+    ["style-src 'self'", ...styles].join(' '),
+    "style-src-attr 'unsafe-inline'",
     "font-src 'self' data:",
     "object-src 'none'",
     "base-uri 'none'",

@@ -93,10 +93,13 @@ test('#1923 the page of a print view: paper and orientation chosen, automatic by
   // an unknown paper or orientation: A4, automatic; the rule only from the module's table
   for (const paper of ['A4; } </style><script>', 'toString', undefined]) assert.equal(printPage({ paper }).rule, '@page { size: A4 portrait; margin: 10mm; }');
   assert.equal(printPage({ orient: 'sideways' }).land, false);
-  // fitToPage: the rule written in the window; a copy zoomed to the page's width (one page: its height too)
+  // fitToPage: the rule adopted by the window's document (a constructed sheet, #6926); a copy zoomed to the page's width
+  // (one page: its height too)
   const win = (w, hh) => {
-    const styles = [], copy = w == null ? null : { scrollWidth: w, scrollHeight: hh, style: {} };
-    return { styles, copy, document: { querySelector: () => copy, createElement: () => ({}), head: { append: (s) => styles.push(s.textContent) } } };
+    const copy = w == null ? null : { scrollWidth: w, scrollHeight: hh, style: {} };
+    const doc = { querySelector: () => copy, adoptedStyleSheets: [] };
+    doc.defaultView = { CSSStyleSheet: class { replaceSync(t) { this.rules = t; } } };
+    return { copy, document: doc, get styles() { return doc.adoptedStyleSheets.map((x) => x.rules); } };
   };
   let W = win();
   fitToPage(W, { orient: 'landscape', paper: 'A3' });

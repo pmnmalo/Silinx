@@ -1,6 +1,7 @@
 // The client's HTML helpers, esc and the element builder h, the one copy every module imports (#489).
 // No side effects when loaded: a page that shows a drawing alone (web/schematic-demo.html) imports it
 // without ui.js's listeners.
+import { trustedHtml } from './trusted-html.js';
 
 const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
@@ -20,7 +21,7 @@ export function h(tag, attrs = {}, ...children) {
     else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
     else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
     else if (k === 'text') el.textContent = v;
-    else if (k === 'html') el.innerHTML = v;
+    else if (k === 'html') el.innerHTML = trustedHtml(v);   // (the Trusted Types policy's, #6926)
     else if (k === 'value') { el.setAttribute('value', v); el.value = v; }
     else if (k === 'checked') { el.toggleAttribute('checked', !!v); el.checked = !!v; }
     else if (v === true) el.setAttribute(k, '');

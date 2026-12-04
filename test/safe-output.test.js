@@ -39,7 +39,7 @@ const REVIEWED = {
   'web/js/isim-tree.js': 3,           // instance and process names through esc; constant icons
   'web/js/isim.js': 1,                // the wave window's frame: constant
   'web/js/print-doc.js': 3,           // printPageHtml: the title and meta through esc, the body highlightHdl / esc / the live DOM
-  'web/js/print.js': 1,               // document.write of that page into the print window
+  'web/js/adopt-style.js': 1,         // writePage: document.write of the print views' page (printPageHtml, print.js printHtml) into their window
   'web/js/processes.js': 1,           // a constant status icon
   'web/js/sch-curve.js': 1,           // a handle: numbers
   'web/js/sch-dom.js': 1,             // the canvas: constant
@@ -208,16 +208,20 @@ test("every HTML sink of the pages' inline scripts (web/*.html) is a constant st
 // its own to the whole page, so a style sheet built from a non-constant string is reviewed as the HTML sinks are: file ->
 // how many. Their project text goes through CSS.escape; the rest are numbers or the application's own constants.
 const REVIEWED_STYLES = {
+  'web/js/adopt-style.js': 2,         // adoptStyle's sheet itself (each call site is scanned on its own, #6926); a printed page's
+                                      // <style> elements (writePage), the print views' HTML reviewed above
+  'web/js/style-mod-adopted.js': 1,   // CodeMirror's style modules' rules (style-mod's, from the editor's own themes, #6926)
   'web/js/drawing-diff-view.js': 1,   // Compare's marks: the objects' keys through CSS.escape, the attributes from a fixed list
   'web/js/emulator.js': 1,            // the boards' own layouts' rules (BOARD_LAYOUTS), constants
   'web/js/print-view.js': 1,          // the @page rule: a paper size and an orientation from fixed lists, a margin number
 };
 
 // the style sheets of a source: the offset where each one's text starts. A style element's text (h('style', …)'s child,
-// or the textContent of one made by createElement('style')), a constructed sheet's replace / replaceSync, insertRule
+// or the textContent of one made by createElement('style')), a constructed sheet's replace / replaceSync, insertRule,
+// adopt-style.js's adoptStyle (#6926)
 function styleSinks(src) {
   const at = [];
-  const re = [String.raw`\bh\(\s*(['"])style\1\s*,\s*\{[^{}]*\}\s*,\s*`, String.raw`\.(?:replaceSync|insertRule)\(\s*`];
+  const re = [String.raw`\bh\(\s*(['"])style\1\s*,\s*\{[^{}]*\}\s*,\s*`, String.raw`\.(?:replaceSync|insertRule)\(\s*`, String.raw`(?<!function\s+)\badoptStyle\(\s*`];
   for (const m of src.matchAll(/\b(\w+)\s*=\s*[\w.]*createElement\(\s*['"]style['"]\s*\)/g)) re.push(String.raw`\b${m[1]}\.(?:textContent|innerText)\s*\+?=(?!=)\s*`);
   for (const m of src.matchAll(new RegExp(re.join('|'), 'g'))) if (!constantAt(src, m.index + m[0].length)) at.push(m.index);
   return at.sort((a, b) => a - b).map(i => {
@@ -237,6 +241,8 @@ test('the style scanner: a constant style sheet passes, one built from a value i
   assert.equal(sinks("const st = d.createElement('style');\nst.textContent = '';"), 0);
   assert.equal(sinks("const p = document.createElement('p');\np.textContent = name;"), 0, 'not a style element');
   assert.equal(sinks('sheet.replaceSync(css);'), 1);
+  assert.equal(sinks('adoptStyle(rules(d));'), 1, "adopt-style.js's helper (#6926)");
+  assert.equal(sinks('adoptStyle(`\n.a { color: red; }\n`);'), 0);
   assert.equal(sinks('sheet.insertRule(`.a [x="${k}"] {}`);'), 1);
 });
 

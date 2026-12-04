@@ -854,8 +854,9 @@ export const chromeOnly = BROWSER === 'chrome' ? undefined : `needs the Chrome D
 function initScripts({ updateCheck, build, ui, deviceFolders = false }) {
   return [
     // a Content-Security-Policy violation (the server's header, the static editions' <meta>, #487) is a
-    // console error, which fails the test, in every browser
-    "document.addEventListener('securitypolicyviolation', (e) => console.error(`Content-Security-Policy violation: ${e.violatedDirective} blocked ${e.blockedURI || 'an inline script'}${e.sourceFile ? ` (${e.sourceFile}:${e.lineNumber})` : ''}`));",
+    // console error, which fails the test, in every browser; a report-only policy's (the local server's Trusted Types,
+    // #6926: reported while the pages' sinks move onto the policy) is none
+    "document.addEventListener('securitypolicyviolation', (e) => e.disposition !== 'report' && console.error(`Content-Security-Policy violation: ${e.violatedDirective} blocked ${e.blockedURI || 'an inline script'}${e.sourceFile ? ` (${e.sourceFile}:${e.lineNumber})` : ''}`));",
     // no update check against GitHub at start-up (a test can turn it on again with its own fetch stub)
     ...(updateCheck ? [] : ['window.SILINX_NO_UPDATE_CHECK = true;']),
     // a development build's data (core/version.js BUILD, which the single file's build defines): its Development

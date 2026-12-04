@@ -10,6 +10,7 @@ import { CompiledBoard } from '/core/emulate-compiled.js';
 import { RemoteBoard, hostBoard } from '/core/emulate-remote.js';
 import * as V from '/core/values.js';
 import { formatTime } from '/core/interp.js';
+import { adoptStyle } from './adopt-style.js';
 import { boardWiring, boardOutputs, lcdState, lcdFeed, emulatorClocks, manualClocks } from '/core/emulate.js';
 import { h } from './dom.js';
 import { mountBoardParts } from './emulator-board.js';
@@ -42,7 +43,8 @@ let styled = false;
 export function injectStyle() {
   if (styled) return;
   styled = true;
-  document.head.append(h('style', {}, `
+  // (constructed sheets, not <style> elements: the page's policy, #6926)
+  adoptStyle(`
 .emu { display: flex; flex-direction: column; height: 100%; background: var(--bg, #f0f0f0); font: 12px var(--font, system-ui); overflow: auto; container-type: inline-size; }
 .emu-bar { flex: none; position: relative; z-index: 5; display: flex; align-items: center; gap: 6px; padding: 6px 44px 6px 8px; border-bottom: 1px solid var(--border, #aaa); background: var(--panel-alt, #f7f7f7); flex-wrap: wrap; }
 .emu-bar .sep { width: 1px; height: 20px; background: var(--frame); margin: 0 4px; }
@@ -158,7 +160,8 @@ export function injectStyle() {
 .emu-serial-out { height: 180px; margin: 4px 0; padding: 4px 6px; overflow: auto; background: #111; color: #c8f0c8; font: 12px var(--mono, monospace); white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 3px; }
 .emu-serial-bar { display: flex; gap: 6px; align-items: center; }
 .emu-serial-in { flex: 1; min-width: 0; font-family: var(--mono, monospace); }
-`), h('style', {}, Object.values(BOARD_LAYOUTS).map((l) => l.css || '').join('')));   // (each board's parts, after the common ones)
+`);
+  adoptStyle(Object.values(BOARD_LAYOUTS).map((l) => l.css || '').join(''));   // (each board's parts, after the common ones)
 }
 
 // 7-segment digit (a..g + dp), brightness per segment

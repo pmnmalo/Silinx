@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { contentSecurityPolicy, inlineScriptHashes, scriptHash, withMetaCsp, metaCsp, addSources, relaySources, siteSource, TRACKER_SOURCES, WORKERS_SOURCES } from '../server/csp.js';
+import { contentSecurityPolicy, inlineScriptHashes, inlineStyleHashes, trustedTypesReportOnly, scriptHash, withMetaCsp, metaCsp, addSources, relaySources, siteSource, TRACKER_SOURCES, WORKERS_SOURCES } from '../server/csp.js';
 import { relayList } from '../core/collab-link.js';
 import { addAnalytics } from '../scripts/site-analytics.mjs';
 import './ui/core-hooks.js';   // (/core/… of the browser's modules)
@@ -21,6 +21,16 @@ test('#487 scriptHash / inlineScriptHashes: SHA-256 in base64 of each inline scr
   assert.deepEqual(inlineScriptHashes('<p>no script</p>'), []);
 });
 
+test('#6926 inlineStyleHashes: each inline style sheet\'s text hashed as the browser does, once each; the policy takes them, and reports Trusted Types', () => {
+  const ref = (t) => `'sha256-${crypto.createHash('sha256').update(t, 'utf8').digest('base64')}'`;
+  const page = '<style>a{}</style><link rel="stylesheet" href="x.css"><style media="print">\nb{}\n</style><style>a{}</style><p style="c:d">';
+  assert.deepEqual(inlineStyleHashes(page), [ref('a{}'), ref('\nb{}\n')]);
+  assert.deepEqual(inlineStyleHashes('<p>no style</p>'), []);
+  const d = directives(contentSecurityPolicy({ styles: inlineStyleHashes(page), meta: true }));
+  assert.deepEqual([d['style-src'], d['style-src-attr']], [["'self'", ref('a{}'), ref('\nb{}\n')], ["'unsafe-inline'"]]);
+  assert.equal(trustedTypesReportOnly(), "require-trusted-types-for 'script'; trusted-types silinx");
+});
+
 test('#487 contentSecurityPolicy: the server\'s header and a page\'s <meta> (no frame-ancestors), extra origins', () => {
   const header = directives(contentSecurityPolicy({ hashes: ["'sha256-x'"] }));
   // (a shared project's meeting point, #3227: the WebTorrent trackers' origins, with no path)
@@ -32,7 +42,9 @@ test('#487 contentSecurityPolicy: the server\'s header and a page\'s <meta> (no 
     'worker-src': ["'self'", 'blob:'],
     'connect-src': ["'self'", 'https://api.github.com', 'https://raw.githubusercontent.com', 'https://registry.npmjs.org', 'https://gitlab.com', ...TRACKER_SOURCES],
     'img-src': ["'self'", 'data:', 'blob:'],
-    'style-src': ["'self'", "'unsafe-inline'"],
+    // (#6926: inline style sheets by their hashes alone, style="…" attributes allowed)
+    'style-src': ["'self'"],
+    'style-src-attr': ["'unsafe-inline'"],
     'font-src': ["'self'", 'data:'],
     'object-src': ["'none'"],
     'base-uri': ["'none'"],

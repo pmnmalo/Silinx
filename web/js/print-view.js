@@ -3,6 +3,7 @@
 // dark theme), fitted to the page of the paper and orientation chosen (#1923); printed by the browser's print dialog
 // (which also saves PDF).
 import { esc } from './dom.js';
+import { adoptStyle } from './adopt-style.js';
 import { t } from './i18n.js';
 import { h, dialog } from './ui.js';
 import { PAGE_SIZE, PAPERS, openPrintPage, withLightTheme } from './print.js';
@@ -74,9 +75,7 @@ export function fitToPage(win, { page = false, paper, orient } = {}) {
     const k = Math.min(1, aw / Math.max(1, w), page ? ah / Math.max(1, hh) : 1);
     copy.style.zoom = String(+k.toFixed(4));
   }
-  const st = d.createElement('style');
-  st.textContent = P.rule;
-  d.head.append(st);
+  adoptStyle(P.rule, d);   // (a constructed sheet: the page's policy, #6926)
 }
 
 /**

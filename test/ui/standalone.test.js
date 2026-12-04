@@ -1187,7 +1187,15 @@ uiTest('browser edition: File ▸ Open Workspace Folder… keeps the projects in
     await page.eval(() => window.SilinxApp.openSummary());
     await page.waitFor((s) => /Device Utilization Summary \(Silinx toolchain\)/.test(document.querySelector(s)?.textContent || ''), [SUMMARY], { what: 'Design Summary with the reports' });
     // (its text as written: the Silinx interface's cards put their titles in capitals, #1149)
-    return page.eval((s) => { const st = document.head.appendChild(document.createElement('style')); st.textContent = '* { text-transform: none !important; }'; const t = document.querySelector(s).innerText; st.remove(); return t; }, SUMMARY);
+    // (a constructed sheet: the page's policy applies no <style> of the test's, #6926)
+    return page.eval((s) => {
+      const st = new CSSStyleSheet();
+      st.replaceSync('* { text-transform: none !important; }');
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, st];
+      const t = document.querySelector(s).innerText;
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter((x) => x !== st);
+      return t;
+    }, SUMMARY);
   };
   const built = await summary();
   for (const re of [/Number of occupied Slices\s+\d+\s+2448\s+\d+%/, /Timing \(post Place & Route, Silinx toolchain estimate\)/, /All constraints met/, /Bitstream\s+build\/top\.bit/, /Routed Design \(XDL\)\s+Current/])
