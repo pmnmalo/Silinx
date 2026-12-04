@@ -89,7 +89,7 @@ async function makeNoFpga(page, name, l) {
   await page.waitNoDialog();
   // (an empty project of its mode, #5786: its top, a state diagram, added as New Source adds one)
   await page.waitFor((n) => window.Silinx.project?.name === n, [name], { what: `${name} open` });
-  await addTopDrawing(env, name, 'fsm');
+  await addTopDrawing(env, page, name, 'fsm');
   await page.openProject(name);
   await page.waitFor((n) => window.Silinx.project?.name === n && window.Silinx.hdlToSch?.['src/top.vhd'] === 'src/top.fsm.json' && document.querySelector('#hier .row.top-mod'),
     [name], { what: `${name} open, its state diagram's HDL made` });
