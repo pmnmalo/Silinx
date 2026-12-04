@@ -6,7 +6,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { PROJECT_VERSION, formatVersion, newerDrawing, newerProject, downgradeRefusal } from '../core/doc-format.js';
+import { PROJECT_VERSION, formatVersion, newerDrawing, newerProject, newerProjectRefusal, downgradeRefusal } from '../core/doc-format.js';
 import { newDoc, normalizeDoc } from '../core/schdoc.js';
 import { newFsm, normalizeFsm } from '../core/fsm.js';
 import { newModel, normalizeModel } from '../core/asm.js';
@@ -44,7 +44,10 @@ test('a drawing a newer Silinx saved: known, said; the same or an older one: not
   assert.equal(newerDrawing('m.fsm.json', { version: '2' }).version, 2);
   assert.equal(newerProject({ version: PROJECT_VERSION }), null);
   assert.equal(newerProject({}), null);
-  assert.equal(newerProject({ version: 3 }), 'the project was saved by a newer Silinx (its format 3; this one reads up to 2): what that Silinx added to it may be lost when it is saved here: update Silinx');
+  assert.equal(newerProject({ version: 3 }), 'a project of a newer Silinx version (its format 3; this one reads up to 2): opened read-only, nothing of it written here: update Silinx to change it');
+  // (#7190: its writes refused, said)
+  assert.equal(newerProjectRefusal('P', { version: 3 }), "'P' is a project of a newer Silinx version (its format 3; this one writes 2): not written, which would lose what that Silinx added: update Silinx to change it");
+  for (const pj of [{ version: PROJECT_VERSION }, { version: 1 }, {}, null, undefined]) assert.equal(newerProjectRefusal('P', pj), null);
 });
 
 test('downgradeRefusal: a newer drawing written over in an older format, refused; in its own or newer, a new one, any other file: not', () => {

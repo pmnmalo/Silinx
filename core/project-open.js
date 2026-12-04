@@ -6,14 +6,15 @@
 // device's folder (#7013, core/device-folder.js singleDeviceLayout); a multi-device project of before migrated onto its
 // bench (#6477, core/bench-migrate.js), or a single device project's bench of before, shield/shield.circ.json, renamed
 // bench/bench.circ.json (#6788). Each step keeps the project's version first ('before-migrate'). A project not trusted
-// (imported, cloned: the user's to open as it is) is left as it is, and so is one the migration refuses (a board with no
-// bench part). The files are the caller's: `io` reads and writes them.
+// (imported, cloned: the user's to open as it is) is left as it is, and so are one a newer Silinx saved (read-only, #7190)
+// and one the migration refuses (a board with no bench part). The files are the caller's: `io` reads and writes them.
 import { isSystemProject } from './project-kind.js';
 import { isSystemFile, OLD_BENCH_PATH, BENCH_PATH } from './system-doc.js';
 import { missingBench } from './project-bench.js';
 import { singleDeviceLayout, deviceFolderLine } from './device-folder.js';
 import { migrateToBench } from './bench-migrate.js';
 import { VIEW_RE } from './view-hdl.js';
+import { newerProject } from './doc-format.js';
 
 // the files a System document's migration reads (its document, circuits, stimuli, constraints)
 const SYSTEM_READ = /\.(sys\.json|circ\.json|stim\.json|ucf|xdc|pcf|lpf|cst|qsf|ccf)$/i;
@@ -29,7 +30,8 @@ const SYSTEM_READ = /\.(sys\.json|circ\.json|stim\.json|ucf|xdc|pcf|lpf|cst|qsf|
  */
 export async function openMigration(io) {
   const pj = io.project, files = io.files;
-  if (pj?.trusted === false) return null;
+  // (not trusted, or a project of a newer Silinx version, read-only: #7190)
+  if (pj?.trusted === false || newerProject(pj)) return null;
   const bench = missingBench(pj, files);
   // (its bench made, #6834, and a single device's files moved into its folder, #7013: one version of it as it was kept
   // first)

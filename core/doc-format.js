@@ -34,9 +34,16 @@ export function olderDrawing(path, doc) {
   return c.state === 'older' ? c.message : null;
 }
 
-/** A project description a newer Silinx saved: its message, else null. */
+/** A project description a newer Silinx saved: its message, else null. Such a project opens read-only (#7190): nothing
+ *  of it written by this Silinx (newerProjectRefusal), which would lose what that one added. */
 export function newerProject(pj) {
-  return (versionField(pj) ?? 0) > PROJECT_VERSION ? `the project was saved by a newer Silinx (its format ${versionField(pj)}; this one reads up to ${PROJECT_VERSION}): what that Silinx added to it may be lost when it is saved here: update Silinx` : null;
+  return (versionField(pj) ?? 0) > PROJECT_VERSION ? `a project of a newer Silinx version (its format ${versionField(pj)}; this one reads up to ${PROJECT_VERSION}): opened read-only, nothing of it written here: update Silinx to change it` : null;
+}
+
+/** Why the project `name` (its description `pj`) is not written (#7190): a project of a newer Silinx version, else null
+ *  (the stores' writes of its description and files: server/projects.js, the browser edition's store). */
+export function newerProjectRefusal(name, pj) {
+  return (versionField(pj) ?? 0) > PROJECT_VERSION ? `'${name}' is a project of a newer Silinx version (its format ${versionField(pj)}; this one writes ${PROJECT_VERSION}): not written, which would lose what that Silinx added: update Silinx to change it` : null;
 }
 
 const parsed = text => { try { return JSON.parse(String(text).replace(/^﻿/, '')); } catch { return undefined; } };
