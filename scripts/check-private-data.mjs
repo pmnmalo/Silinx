@@ -1,7 +1,7 @@
 // Checks that the repository holds no data that must not be published: personal data (e-mail
 // addresses, home folders with a user name, logins such as user@host), computer names and IP, IPv6
 // and MAC addresses of a network, network paths, passwords, keys (private, SSH public) and access
-// tokens, this computer's ssh build machine as its configuration names it (#6918), and Xilinx files (ISE's binary outputs, licences, device reports). Run by
+// tokens, this computer's ssh build machine and the maintainer's own names as its configuration names them (#6918), and Xilinx files (ISE's binary outputs, licences, device reports). Run by
 // test/private-data.test.js on every tracked file: the text ones line by line (a long line in chunks), UTF-16
 // ones decoded (#3520), the compressed ones (.gz) inflated, the archives' (.zip, .tar, .tgz) files each, another
 // archive refused unless allowed, the other binary ones by their readable strings and, for a Xilinx bitstream, by
@@ -13,6 +13,11 @@
 //                                                    there, and every commit's message, author and
 //                                                    committer (#3366); other branches are checked by
 //                                                    their own pull requests
+//   node scripts/check-private-data.mjs --commits origin/main..HEAD
+//                                                    a pull request's commits alone: their lines added, binary
+//                                                    files, messages, authors and committers (#6918, pr-tests.yml)
+//   node scripts/check-private-data.mjs --files <path>…   what a job publishes: the files there (#6918)
+//   node scripts/check-private-data.mjs --hash-name < names   the maintainer's own names hashed (privateData, below)
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -118,11 +123,11 @@ const allowed = (file, text) => ALLOW.some(([f, t]) =>
 
 // placeholders that may follow /Users/, /home/ or C:\Users\ in documentation, and GitHub's hosted runners' own
 // accounts (runner on Linux, runneradmin on macOS and Windows, RUNNER~1 its short 8.3 name: #3611's commits, #3726)
-const PLACEHOLDER_USERS = /^(<[^>]+>|\$\w+|\$\{\w+\}|%\w+%|you|me|user|username|name|runner|runneradmin|RUNNER~1|USER|USERNAME|\.\.\.|…)$/;
+const PLACEHOLDER_USERS = /^(<[^>]+>|&lt;[^&]+&gt;|\$\w+|\$\{\w+\}|%\w+%|you|me|user|username|name|runner|runneradmin|RUNNER~1|USER|USERNAME|\.\.\.|…)$/;
 
 // a setting's host or user that is none of a person's computer (#6918): a placeholder, this computer, a documentation's
 // example, GitHub's, a container's, a runner's account
-const SETTING_VALUE_OK = /^(?:localhost|127\.0\.0\.1|::1|0\.0\.0\.0|example(?:\.\w+)*|[\w.-]*\.example(?:\.\w+)?|[\w.-]*\.test|github\.com|api\.github\.com|host|hostname|server|machine|computer|address|user|username|name|you|me|login|root|runner|runneradmin|git|node|silinx|alice|bob|carol|x|y|test|default|string)$/i;
+const SETTING_VALUE_OK = /^(?:localhost|127\.0\.0\.1|::1|0\.0\.0\.0|example(?:\.\w+)*|[\w.-]*\.example(?:\.\w+)?|[\w.-]*\.test|github\.com|api\.github\.com|host|hostname|build-box|my-?(?:host|server|machine|computer)|server|machine|computer|address|user|username|name|you|me|login|root|runner|runneradmin|git|node|silinx|alice|bob|carol|x|y|test|default|string)$/i;
 
 /** Private / link-local IPv4 ranges (a home or office network). */
 const isNetworkIp = (ip) => { const [a, b] = ip.split('.').map(Number); return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254) || (a === 100 && b >= 64 && b <= 127); };
@@ -132,14 +137,31 @@ const isNetworkIp = (ip) => { const [a, b] = ip.split('.').map(Number); return a
 // this computer's ssh build machine (#6918): its host, Tailscale host and user as the configuration folder's config.json
 // names them (read where the scan runs, never written here; SILINX_CONFIG_DIR overrides ~/.silinx), so that a text
 // naming them is refused before it is pushed; reported without its value
+const CONFIG_DIR = process.env.SILINX_CONFIG_DIR || path.join(os.homedir(), '.silinx');
+const config = () => { try { return JSON.parse(fs.readFileSync(path.join(CONFIG_DIR, 'config.json'), 'utf8')) || {}; } catch { return {}; } };
 function ownMachine() {
   try {
-    const ssh = JSON.parse(fs.readFileSync(path.join(process.env.SILINX_CONFIG_DIR || path.join(os.homedir(), '.silinx'), 'config.json'), 'utf8')).ssh || {};
+    const ssh = config().ssh || {};
     const values = [ssh.host, ssh.tailscaleHost, ssh.user].filter((v) => typeof v === 'string' && v.length >= 3 && !SETTING_VALUE_OK.test(v));
     if (!values.length) return [];
     const re = new RegExp(`(?<![\\w.-])(?:${values.map(escRegExp).join('|')})(?![\\w-]|\\.\\w)`, 'gi');
     return [{ kind: 'this computer\'s ssh machine', re, check: () => '(a host or user of config.json\'s ssh, not repeated)' }];
   } catch { return []; }
+}
+
+/** A name's hash as config.json's privateData.names holds it (#6918): SHA-256 of the salt, a colon and the name (a word of
+ *  letters) in lower case. */
+export const nameHash = (salt, name) => crypto.createHash('sha256').update(`${salt}:${name.normalize('NFC').toLowerCase()}`).digest('hex');
+// the maintainer's own names (#6918): words never to be published (a relative's, a street's, a town's: the names in the
+// copyright lines are public), as salted hashes in the configuration folder's config.json, privateData: { salt, names:
+// [hash] } (`--hash-name` makes them), so that neither this file nor the configuration spells them out; each word of
+// three letters or more checked, reported without its value
+function ownNames() {
+  const { salt, names } = config().privateData || {};
+  if (typeof salt !== 'string' || salt.length < 8 || !Array.isArray(names) || !names.length) return [];
+  const hashes = new Set(names.filter((h) => /^[0-9a-f]{64}$/.test(h))), seen = new Map();   // (each word hashed once)
+  const isName = (w) => { let v = seen.get(w); if (v === undefined) seen.set(w, v = hashes.has(nameHash(salt, w))); return v; };
+  return [{ kind: 'a private name', re: /\p{L}{3,}/gu, check: (m) => (isName(m[0]) ? '(a name of config.json\'s privateData, not repeated)' : null) }];
 }
 
 const RULES = [
@@ -199,7 +221,18 @@ const RULES = [
   // a password / secret written as a value (not a placeholder, an empty value or code)
   { kind: 'password or secret', re: /\b(?:password|passwd|pwd|passphrase|secret|api[_-]?key|access[_-]?token|auth[_-]?token|client[_-]?secret)\b["']?\s*[:=]\s*["']([^"'\s]{4,})["']/gi,
     check: (m) => (/^(<[^>]+>|\*+|x+|\.\.\.|…|changeme|password|secret|your[_-]?\w*|example\w*|test\w*|dummy\w*|fake\w*|\$\{?\w+\}?)$/i.test(m[1]) ? null : m[0]) },
+  // a configuration's host or user as JSON (#6918): "host", "hostName", "tailscaleHost", "user", "username"… with a value
+  // that is none of a placeholder, this computer, a documentation's example or a public service's (an address, a login, a
+  // local computer's name: the other rules')
+  { kind: 'computer or user in a setting', needs: '"', re: /"(?:(?:remote|tailscale|ssh)?host(?:name)?|user(?:name)?|login)"\s*:\s*"([^"\s]{2,253})"/gi,
+    check: (m) => (SETTING_VALUE_OK.test(m[1]) || /^[\d.:]+$|[<>$%{}…@]|^\.\.\.$|\.(?:local|lan|internal|home\.arpa|ts\.net)$/i.test(m[1]) ? null : m[0]) },
+  // a home folder written ~name/ (#6918): another user's home on a Unix computer (~/ is one's own, no name)
+  { kind: 'home folder with a user name', needs: '~', re: /(?<=^|[\s(=:,[])~([A-Za-z_][\w.-]+)(?=\/[A-Za-z._-])/gm,
+    check: (m) => (PLACEHOLDER_USERS.test(m[1]) ? null : m[0]) },
+  // a macOS user's temporary folder (#6918): /var/folders/<2>/<a user's own name of the system's>/, under /private too
+  { kind: 'home folder with a user name', needs: '/folders/', re: /(?:\/private)?\/var\/folders\/[\w+-]{2}\/[\w+-]{8,}/g },
   ...ownMachine(),
+  ...ownNames(),
 ];
 
 // files that must never be in the repository: ISE's binary outputs and licences, keys, environments
@@ -423,8 +456,52 @@ function unquote(p) {
 /** A blob's bytes. */
 const readBlob = (root, sha) => execFileSync('git', ['cat-file', 'blob', sha], { cwd: root, maxBuffer: 1 << 30 });
 
+// what a built file is not checked for (#6918): what its sources are checked for, file by file, with their own allowed
+// values, and which its bundles and third-party packages hold by the hundred (their authors' addresses in their licences,
+// code's dotted names, a library's example addresses); a build adds none of them, only what is the builder's own
+const SOURCES_ONLY = new Set(['e-mail address', 'IP address', 'IPv6 address', 'MAC address', 'computer name', 'computer or user in a setting',
+  'login (user@address)', 'login (user@name)', 'network path']);
+
+/** The files under `paths` (a file, or a folder's files, recursively; links not followed): what a job publishes (#6918),
+ *  each under its path as given, scanned as bytes as the tracked files are, for what a build may add: a home or
+ *  temporary folder with a user's name, this computer's ssh machine, a private name, a key, a token, a password,
+ *  credentials, a file that must not be published (not the source-only rules, SOURCES_ONLY). */
+export function scanFiles(paths) {
+  const out = [];
+  const walk = (p) => {
+    const st = fs.lstatSync(p);
+    if (st.isDirectory()) for (const e of fs.readdirSync(p).sort()) walk(path.join(p, e));
+    else if (st.isFile()) out.push(...scanBuffer(p.split(path.sep).join('/'), fs.readFileSync(p)));
+  };
+  for (const p of paths) walk(p);
+  // an archive's file (archive:path): the repository's own file under its path in the archive, as its top folder's
+  // (the app zip's silinx/), with that file's allowed values; a third-party package's (node_modules/: as npm publishes
+  // it, nothing the build adds) not checked
+  const inner = (x) => { const k = x.file.indexOf(':'); return k < 0 ? null : x.file.slice(k + 1); };
+  return out.filter((x) => {
+    if (SOURCES_ONLY.has(x.kind)) return false;
+    const f = inner(x);
+    return !(f && (/(^|\/)node_modules\//.test(f) || allowed(f, x.text) || allowed(f.replace(/^[^/]+\//, ''), x.text)));
+  });
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  const found = [...scanRepo(), ...(process.argv.includes('--history') ? scanHistory() : [])];
+  const args = process.argv.slice(2), at = (flag) => args.indexOf(flag);
+  if (args[0] === '--hash-name') {
+    // the names, one a line on the standard input (never on the command line, which a shell keeps), hashed with
+    // config.json's privateData.salt (#6918): what to add to its names
+    const { salt } = config().privateData || {};
+    if (typeof salt !== 'string' || salt.length < 8) {
+      console.error(`config.json (${CONFIG_DIR}) has no privateData.salt of 8 characters or more: add one first, such as "${crypto.randomBytes(12).toString('hex')}"`);
+      process.exit(2);
+    }
+    for (const n of fs.readFileSync(0, 'utf8').split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) console.log(nameHash(salt, n));
+    process.exit(0);
+  }
+  // --commits <range> (a pull request's, origin/main..HEAD) or --files <path>… (what a job publishes): those alone
+  const found = at('--commits') >= 0 ? scanHistory(ROOT, args[at('--commits') + 1])
+    : at('--files') >= 0 ? scanFiles(args.slice(at('--files') + 1))
+    : [...scanRepo(), ...(args.includes('--history') ? scanHistory() : [])];
   for (const x of found) console.log(`${x.commit ? `${x.commit} ` : ''}${x.file}${x.line ? `:${x.line}` : ''}: ${x.kind}: ${x.text}`);
   console.log(found.length ? `${found.length} problem(s)` : 'no private data found');
   process.exit(found.length ? 1 : 0);

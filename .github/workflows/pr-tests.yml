@@ -58,6 +58,12 @@ jobs:
         run: node scripts/related-tests.mjs "origin/$BASE" HEAD --plan >> "$GITHUB_OUTPUT"
         env:
           BASE: ${{ github.base_ref }}
+      # the pull request's commits (#6918): their messages, authors and lines added are public as soon as it is pushed,
+      # before a release's scan of the history; its files are scanned by test/private-data.test.js (REPO_WIDE)
+      - name: No private data in the pull request's commits
+        run: node scripts/check-private-data.mjs --commits "origin/$BASE..HEAD"
+        env:
+          BASE: ${{ github.base_ref }}
 
   tests:
     needs: [plan]

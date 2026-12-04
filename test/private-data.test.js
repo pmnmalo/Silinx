@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import zlib from 'node:zlib';
-import { scanRepo, scanHistory, scanText, scanBuffer, isXilinxBitstream, publicAddress, SELF } from '../scripts/check-private-data.mjs';
+import { scanRepo, scanHistory, scanText, scanBuffer, scanFiles, nameHash, isXilinxBitstream, publicAddress, SELF } from '../scripts/check-private-data.mjs';
 
 const kinds = (file, text) => scanText(file, text).map((x) => `${x.kind}: ${x.text}`);
 const at = '@', dot = (...p) => p.join('.');
@@ -449,4 +449,93 @@ test('#6918 this computer\'s ssh machine (config.json\'s ssh host, Tailscale hos
     if (before === undefined) delete process.env.SILINX_CONFIG_DIR; else process.env.SILINX_CONFIG_DIR = before;
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('#6918 a configuration\'s host and user as JSON, a home folder written ~name/, a macOS user\'s temporary folder', () => {
+  const host = ['lab', 'box', '7'].join('-'), user = ['j', 'doe', '42'].join(''), q = (k, v) => `"${k}": "${v}"`;
+  assert.deepEqual(kinds('config.json', `{ ${q('host', host)}, ${q('user', user)}, ${q('tailscaleHost', host)}, ${q('userName', user)} }`),
+    [`computer or user in a setting: "host": "${host}"`, `computer or user in a setting: "user": "${user}"`, `computer or user in a setting: "tailscaleHost": "${host}"`,
+      `computer or user in a setting: "userName": "${user}"`]);
+  // placeholders, this computer, examples, GitHub's, an address (the address rules'), a variable: none
+  for (const v of ['localhost', 'build-box', 'my-server', 'host', 'user', 'me', `pc.${'example'}.org`, 'github.com', '$USER', '${HOST}', '<host>', '…', '127.0.0.1'])
+    assert.deepEqual(kinds('config.json', `{ ${q('host', v)}, ${q('user', v)} }`), [], v);
+  assert.deepEqual(kinds('a.js', `{ hostKey: "${host}", "hosts": ["${host}"] }`), []);   // (other keys: not a setting's host)
+  // ~name/: another user's home; ~/ one's own, ~ in code (~a, x = ~b/2) and in a string's key none
+  assert.deepEqual(kinds('notes.md', `cd ~${user}/work; ls ~/x ~user/x; y = ~a/2; z = ~mask; q = '~devices/a.json'`), [`home folder with a user name: ~${user}`]);
+  // /var/folders/<2>/<the user's>: the folder named, under /private too; a placeholder's short name none
+  const tmp = ['', 'private', 'var', 'folders', '9k', '4n8x0m3s1x5_2dqz8yq0j9hc0000gn', 'T', 'x'].join('/');
+  assert.deepEqual(kinds('log.txt', `${tmp} and ${tmp.slice(8)} and /var/fol${'ders'}/xx/…`),
+    [`home folder with a user name: ${tmp.slice(0, -4)}`, `home folder with a user name: ${tmp.slice(8, -4)}`]);
+});
+
+test('#6918 the maintainer\'s own names (config.json\'s privateData: a salt, the names\' hashes): refused without repeating them; none, nothing', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-private-names-')), salt = 's4lt-0f-a-test', name = ['Zé', 'lia'].join('');
+  const before = process.env.SILINX_CONFIG_DIR;
+  const script = path.join(import.meta.dirname, '..', 'scripts', 'check-private-data.mjs');
+  const cli = (args, input) => { try { return execFileSync(process.execPath, [script, ...args], { input, encoding: 'utf8', env: { ...process.env, SILINX_CONFIG_DIR: dir }, stdio: 'pipe' }).trim(); } catch (e) { return `${e.status} ${e.stderr}`.trim(); } };
+  try {
+    // --hash-name: refused with no salt, then the names of its input hashed with it
+    fs.writeFileSync(path.join(dir, 'config.json'), '{}');
+    assert.match(cli(['--hash-name'], `${name}\n`), /^2 config\.json \(.+\) has no privateData\.salt of 8 characters or more: add one first, such as "[0-9a-f]{24}"$/);
+    fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ privateData: { salt } }));
+    assert.deepEqual(cli(['--hash-name'], `${name}\n\n  Other \n`).split('\n'), [nameHash(salt, name), nameHash(salt, 'other')]);
+    assert.equal(nameHash(salt, name.toUpperCase()), nameHash(salt, name));
+    fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ privateData: { salt, names: [nameHash(salt, name)] } }));
+    process.env.SILINX_CONFIG_DIR = dir;
+    const own = await import(`../scripts/check-private-data.mjs?names=${Date.now()}`);
+    assert.deepEqual(own.scanText('notes.md', `para ${name.toUpperCase()}; ${name}s, x${name} and Ze are other words`).map((x) => `${x.kind}: ${x.text}`),
+      ['a private name: (a name of config.json\'s privateData, not repeated)']);
+    // a salt too short, or no names: nothing checked
+    fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ privateData: { salt: 'short', names: [nameHash('short', name)] } }));
+    const none = await import(`../scripts/check-private-data.mjs?none=${Date.now()}`);
+    assert.deepEqual(none.scanText('notes.md', name), []);
+  } finally {
+    if (before === undefined) delete process.env.SILINX_CONFIG_DIR; else process.env.SILINX_CONFIG_DIR = before;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('#6918 a pull request\'s commits alone (a range: their lines, messages, authors), and what a job publishes (its files, links not followed)', { skip: process.platform === 'win32' && 'links to files need rights on Windows' }, () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-private-range-'));
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=T', `-c`, `user.email=t${at}${dot('example', 'com')}`, '-c', 'commit.gpgsign=false', ...args], { cwd: dir, encoding: 'utf8' });
+  const commit = (file, text, msg) => { fs.writeFileSync(path.join(dir, file), text); git('add', file); git('commit', '-q', '-m', msg); return git('rev-parse', 'HEAD').trim().slice(0, 7); };
+  try {
+    git('init', '-q', '-b', 'main');
+    commit('a.md', `ask bob${at}${dot('mail', 'pt')}\n`, 'on main before');
+    git('checkout', '-q', '-b', 'pr');
+    commit('b.md', 'nothing private\n', 'clean');
+    const c = commit('c.md', 'nothing either\n', `from ${['', 'home', 'carol'].join('/')}`);
+    const report = scanHistory(dir, 'main..pr').map((x) => `${x.commit} ${x.file}${x.line ? `:${x.line}` : ''}: ${x.kind}: ${x.text}`);
+    assert.deepEqual(report, [`${c} (message of ${c}):1: home folder with a user name: /home/carol`]);   // (main's commit not the range's)
+    assert.deepEqual(scanHistory(dir, 'main..main'), []);
+    // the files of a folder, recursively, each under its path; a link (to a file of private data) not followed
+    const site = path.join(dir, 'site');
+    fs.mkdirSync(path.join(site, 'assets'), { recursive: true });
+    fs.writeFileSync(path.join(site, 'index.html'), '<p>nothing</p>\n');
+    fs.writeFileSync(path.join(site, 'assets', 'x.js'), `const h = '${['', 'Users', 'alice', 'x'].join('/')}';\n`);
+    fs.symlinkSync(path.join(dir, 'a.md'), path.join(site, 'link.md'));
+    const s = site.split(path.sep).join('/');
+    assert.deepEqual(scanFiles([site]).map((x) => `${x.file}:${x.line}: ${x.kind}: ${x.text}`), [`${s}/assets/x.js:1: home folder with a user name: /Users/alice`]);
+    assert.deepEqual(scanFiles([path.join(site, 'index.html')]), []);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('#6918 the workflows scan what they publish before uploading it, and a pull request\'s commits', () => {
+  const wf = (f) => fs.readFileSync(path.join(import.meta.dirname, '..', '.github', 'workflows', f), 'utf8');
+  const step = (paths) => `      - name: No private data in what is published\n        run: node scripts/check-private-data.mjs --files ${paths}\n`;
+  for (const [f, paths, upload] of [['release.yml', 'out notes.md', 'uses: actions/upload-artifact@'], ['dev-release.yml', 'out', 'uses: actions/upload-artifact@'],
+    ['pages.yml', 'site', 'uses: actions/upload-pages-artifact@'], ['silinx-fpga-release.yml', 'out', 'uses: actions/upload-artifact@'],
+    ['silinx-pic24-release.yml', 'out', 'uses: actions/upload-artifact@']]) {
+    const yml = wf(f), at = yml.indexOf(step(paths));
+    assert.ok(at > 0, `${f}: the scan of ${paths}`);
+    assert.equal(yml.indexOf(upload, at), yml.indexOf(upload), `${f}: scanned before the upload`);
+    // (the site's last change, the usage counts, before its scan)
+    if (f === 'pages.yml') assert.ok(yml.indexOf('site-analytics.mjs') < at);
+  }
+  const pr = wf('pr-tests.yml');
+  assert.match(pr, /\n {6}- name: No private data in the pull request's commits\n {8}run: node scripts\/check-private-data\.mjs --commits "origin\/\$BASE\.\.HEAD"\n {8}env:\n {10}BASE: \$\{\{ github\.base_ref \}\}\n/);
+  // (in the plan, which related-tests needs: a finding fails the required check)
+  assert.ok(pr.indexOf('--commits') > pr.indexOf('\n  plan:\n') && pr.indexOf('--commits') < pr.indexOf('\n  tests:\n'));
 });
