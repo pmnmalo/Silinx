@@ -11,6 +11,7 @@ import { S, closeAllDocs, compileProject, renderFilesPage, renderLibsPage, showL
   restoreViewState, openSummary } from './app.js';
 import { appLog, commandError, log, logError, logWarning, renderDiagnostics, trustAction, uiLog } from './console.js';
 import { newerProject } from '/core/doc-format.js';
+import { setNewerProject, newerProjectOpen } from './newer-project.js';
 import { drawingsAsBase, adoptDrawnHdl, drawnHdlClashes } from './drawings.js';
 import { renderProcesses, restoreImplStatus, reservedNameDiags } from './processes.js';
 import { projectSaved, renderHierarchy } from './design.js';
@@ -41,6 +42,7 @@ const $ = id => document.getElementById(id);
 
 // per-project UI state (cleared when another project is opened or the project is closed)
 function resetProjectState() {
+  setNewerProject(null);   // (#7190)
   procState.diagsCleared++;   // (the start-up checks' lines coming later: not in the tabs, #339)
   procState.status = {}; panes.sel = null; panes.selKey = null; panes.selProc = null; procState.diags = []; filesState.ucfText = null;
   resetSync();   // (the drawings' HDL kept in step: state-sync.js)
@@ -88,6 +90,8 @@ async function openProjectNow(name, { startup = false } = {}) {
     // (its files moved into its device's folder as it opened, #7013: said once, never saved with it)
     moved = S.project.moved ?? null;
     delete S.project.moved;
+    // (a project of a newer Silinx version: read-only, nothing of it written, #7190)
+    setNewerProject(newerProject(S.project));
   } catch (e) { commandError('Open Project', e.message); return; }
   // (a project followed, #3181: not one of this workspace's, neither the last nor a recent one)
   if (!api.following) {
@@ -96,9 +100,9 @@ async function openProjectNow(name, { startup = false } = {}) {
     rememberRecent(name);
   }
   // (its drawings' HDL files checked first: a drawing replaced or an HDL file edited while it was closed, #5872)
-  await (await import('./drawing-check.js')).checkProjectDrawings();
+  if (!newerProjectOpen()) await (await import('./drawing-check.js')).checkProjectDrawings();
   await reloadProject();
-  await fixMissingTops();   // (a project saved with a top it no longer has, #253)
+  if (!newerProjectOpen()) await fixMissingTops();   // (a project saved with a top it no longer has, #253; none written in a newer one's, #7190)
   // (a design project's: no device, #3891)
   // (a processor board's single device project, #5756: its board, not the internal device)
   const proc = mcuBoard(processorBoardOf(S.project));
@@ -115,7 +119,7 @@ async function openProjectNow(name, { startup = false } = {}) {
   // (a multi-device project whose System cannot be read, said: one made before its nodes were folders, #5488, or damaged)
   const sysError = (await import('./design-system.js')).systemProblem();
   if (sysError) logError(sysError);
-  // (saved by a newer Silinx: said, #4756, core/doc-format.js)
+  // (saved by a newer Silinx: said, #4756, core/doc-format.js; read-only, #7190)
   const newer = newerProject(S.project);
   if (newer) logWarning(newer);
   // the processes' status of the last run, its synthesis up to date or not (#280), restored before the project is

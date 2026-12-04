@@ -46,7 +46,7 @@ import { foldName, foldsToProjectFile, PROJECT_FILE, sameNameIn, spelledAs } fro
 import { langOfPath } from '../../core/file-kinds.js';
 import { registerWritten, renameEntries, deleteEntries } from '../../core/project-entries.js';
 import { expiredTrash } from '../../core/trash.js';
-import { downgradeRefusal, migratingWrite } from '../../core/doc-format.js';
+import { downgradeRefusal, migratingWrite, newerProjectRefusal } from '../../core/doc-format.js';
 import { changedMeanwhile, textTag } from '../../core/text-tag.js';
 import { migrateProject, olderProject, parseDescription, sameDescription } from '../../core/project-json.js';
 import { processorBoardOf } from '../../core/processor-board.js';
@@ -613,8 +613,15 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null, devi
   // silinx.json read through its migrations (#5907: in memory) and written in this Silinx's version, a version of the
   // project kept before its first save in it (beforeMigrate, as a document's, #5906)
   const loaded = async (name, opts) => { const p = await S().load(name, opts); return p && plain(p.json) ? { ...p, json: migrateProject(p.json) } : p; };
+  // (a project of a newer Silinx version: read-only, nothing of it written, as the local server's, #7190; build/'s files, a
+  // run's outputs, apart)
+  const writable = (name, p, path = null) => {
+    const refused = (path == null || !/^build\//.test(path)) && newerProjectRefusal(name, p?.json);
+    if (refused) throw Object.assign(new Error(refused), { status: 409 });
+  };
   const saveJson = async (name, json) => {
     const was = await S().load(name).catch(() => null);
+    writable(name, was);
     if (olderProject(was?.json)) {
       // (nothing changed but its version's form: kept as it is, as the local server's)
       if (sameDescription({ ...was.json, name }, { ...json, name })) return undefined;
@@ -768,6 +775,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null, devi
       const p = await loaded(name);
       // written again: back in the project
       path = notDescriptor(await spelled(p, cleanPath(path)));
+      writable(name, p, path);
       // (over the text the writer read only, its tag given, as the local server's, #5915)
       const changed = changedMeanwhile(path, p.files[path] ?? null, ifMatch);
       if (changed) throw Object.assign(new Error(changed), { status: 412, tag: textTag(p.files[path] ?? null) });
@@ -788,6 +796,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null, devi
     renameFile: async (name, from, to) => {
       const p = await loaded(name);
       from = notDescriptor(await spelled(p, cleanPath(from))); to = notDescriptor(await spelled(p, cleanPath(to), { last: false }));
+      writable(name, p);
       // the new name by the import gate's rules for a name, as the local server's Rename (#2973)
       const gated = normalizePath(to);
       if (gated.reason) fail(`'${to}': not renamed: ${gated.reason}`);
@@ -819,6 +828,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null, devi
     deleteFile: async (name, path, { trash = false } = {}) => {
       const p = await loaded(name);
       path = notDescriptor(await spelled(p, cleanPath(path)));
+      writable(name, p, path);
       const trashed = (await S().removePath(name, path, { trash })) || null;
       const json = clone(p.json);
       deleteEntries(json, path);   // (core/project-entries.js, as the server's, #4766)

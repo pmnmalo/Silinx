@@ -12,6 +12,7 @@ export const WIZARDS_PT = {
   'Wizard >': 'Assistente >',   // New Source's button (#958, #2082)
   'Damaged: silinx.json cannot be read': 'Danificado: o silinx.json não pode ser lido',   // (Open Project's damaged project, #4755)
   'Read-only, saved by a newer Silinx': 'Só de leitura, guardado por um Silinx mais recente',   // (a drawing a newer Silinx saved, #4756)
+  'Read-only, a project of a newer Silinx': 'Só de leitura, um projeto de um Silinx mais recente', 'Update Silinx to change it': 'Atualize o Silinx para o alterar',   // (a project a newer Silinx saved, #7190)
   // a design and simulation project (#3780: New Project's Project Mode, Design Properties' board list)
 
   'Design and simulation only (no FPGA)': 'Só desenho e simulação (sem FPGA)', 'Digital Logic': 'Lógica Digital', 'Check Design of the selected module': 'Verificar Projeto do módulo selecionado',
@@ -241,7 +242,8 @@ export const WIZARDS_PT_PATTERNS = [
   // a document a newer Silinx saved (core/doc-format.js, #4756)
   [/^(.+) was saved by a newer Silinx \(its format (\d+); this one reads up to (\d+)\): opened read-only, so that it is not saved in the older format and loses nothing: update Silinx to change it$/, '$1 foi guardado por um Silinx mais recente (o seu formato $2; este lê até ao $3): aberto só de leitura, para não ser guardado no formato antigo nem perder nada: atualize o Silinx para o alterar'],
   [/^(.+) is in an older format \((\d+); this Silinx writes (\d+)\): it is read in the new one and written so on its next save, a version of the project kept first$/, '$1 está num formato antigo ($2; este Silinx escreve o $3): é lido no novo e escrito assim ao guardá-lo, guardada antes uma versão do projeto'],
-  [/^the project was saved by a newer Silinx \(its format (\d+); this one reads up to (\d+)\): what that Silinx added to it may be lost when it is saved here: update Silinx$/, 'o projeto foi guardado por um Silinx mais recente (o seu formato $1; este lê até ao $2): o que esse Silinx lhe acrescentou pode perder-se ao guardá-lo aqui: atualize o Silinx'],
+  [/^a project of a newer Silinx version \(its format (\d+); this one reads up to (\d+)\): opened read-only, nothing of it written here: update Silinx to change it$/, 'um projeto de uma versão mais recente do Silinx (o seu formato $1; este lê até ao $2): aberto só de leitura, nada dele escrito aqui: atualize o Silinx para o alterar'],
+  [/^'(.+)' is a project of a newer Silinx version \(its format (\d+); this one writes (\d+)\): not written, which would lose what that Silinx added: update Silinx to change it$/, "'$1' é um projeto de uma versão mais recente do Silinx (o seu formato $2; este escreve o $3): não escrito, o que perderia o que esse Silinx acrescentou: atualize o Silinx para o alterar"],
   [/^'(.+)' was saved by a newer Silinx \(its format (\d+); this one writes (\d+)\): not written in the older format, which would lose what that Silinx added: update Silinx to change it$/, "'$1' foi guardado por um Silinx mais recente (o seu formato $2; este escreve o $3): não escrito no formato antigo, que perderia o que esse Silinx acrescentou: atualize o Silinx para o alterar"],
   // a design and simulation project's refusals (core/project-kind.js, the MCP server's too, #3780)
   [/^(.*): a design and simulation project has drawings only: choose a board in Design Properties to add HDL sources$/, '$1: um projeto só de desenho e simulação tem apenas desenhos: escolha uma placa nas Propriedades do Desenho para acrescentar fontes HDL'],

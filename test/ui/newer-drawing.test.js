@@ -53,8 +53,8 @@ uiTest('#4756 #5737 a schematic, a state diagram and a register map a newer Sili
   const pjFile = path.join(env.server.workspace, 'NewerPj', 'silinx.json');
   fs.writeFileSync(pjFile, JSON.stringify({ ...JSON.parse(fs.readFileSync(pjFile, 'utf8')), version: newer }));
   await page.openProject('NewerPj');
-  await page.waitFor(() => /the project was saved by a newer Silinx/.test(document.getElementById('console-log').textContent));
-  assert.ok((await logText(page)).includes(`WARNING: the project was saved by a newer Silinx (its format ${newer}; this one reads up to ${PROJECT_VERSION}): what that Silinx added to it may be lost when it is saved here: update Silinx`));
+  await page.waitFor(() => /a project of a newer Silinx version/.test(document.getElementById('console-log').textContent));
+  assert.ok((await logText(page)).includes(`WARNING: a project of a newer Silinx version (its format ${newer}; this one reads up to ${PROJECT_VERSION}): opened read-only, nothing of it written here: update Silinx to change it`));   // (read-only, #7190: test/ui/newer-project.test.js)
   // in Portuguese (its drawings reopened with the project, said again)
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {

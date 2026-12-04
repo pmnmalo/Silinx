@@ -29,7 +29,7 @@ import { withFileLock } from './project-lock.js';
 import { langOfPath } from '../core/file-kinds.js';
 import { registerWritten, renameEntries, deleteEntries } from '../core/project-entries.js';
 import { trashTime, expiredTrash } from '../core/trash.js';
-import { formatVersion, downgradeRefusal, migratingWrite } from '../core/doc-format.js';
+import { formatVersion, downgradeRefusal, migratingWrite, newerProjectRefusal } from '../core/doc-format.js';
 import { changedMeanwhile, textTag } from '../core/text-tag.js';
 import { noteWritten, noteRemoved, noteMoving } from './own-writes.js';
 import { UNRECORDED } from '../core/trust.js';
@@ -238,6 +238,15 @@ function withProjectLocks(names, fn) {
 async function requireProject(name) {
   if (!await exists(await projectFile(projectDir(name)))) throw new HttpError(404, `project '${name}' not found`);
 }
+// inside a project's lock, before a write of its files (`rel`; build/'s, a run's outputs, apart): a project of a newer
+// Silinx version is read-only, nothing of it written (#7190, core/doc-format.js newerProjectRefusal)
+async function requireWritable(name, rel = null) {
+  if (rel != null && /^build\//.test(rel)) return;
+  let pj = null;
+  try { pj = parseDescription(await fs.readFile(await projectFile(projectDir(name)), 'utf8'), { migrate: false }); } catch { return; }
+  const refused = newerProjectRefusal(name, pj);
+  if (refused) throw new HttpError(409, refused);
+}
 // Re-entered (#4757): a sequence of writes that holds the project's lock (lockProject: a merge, its undo) calls
 // writeFile, writeProject… under it, which take it again: they run at once, as the holder's, never wait for it. What
 // the holder started and that runs after it released the lock waits as any other
@@ -319,6 +328,9 @@ async function writeProjectUnlocked(name, pj) {
   try { if (wasText !== null) { was = parseDescription(wasText, { migrate: false }); asIs = JSON.parse(wasText.replace(/^\uFEFF/, '')); } } catch { /* damaged: written over, as before */ }
   // (nothing changed but its version's form: its text kept as it is, nothing written, #5907; a field of before, #5786's,
   // still dropped by a save)
+  // (a project of a newer Silinx version: read-only, #7190)
+  const newer = newerProjectRefusal(name, was);
+  if (newer) throw new HttpError(409, newer);
   if (olderProject(was) && sameDescription({ ...asIs, name }, clean)) {
     const kept = ct ? { ...clean, trusted: false, ...(ct.madeBy ? { madeBy: ct.madeBy } : {}) } : unrecorded ? { ...clean, trusted: false, madeBy: UNRECORDED } : clean;
     etags.set(kept, descriptionEtag(wasText));
@@ -780,6 +792,7 @@ export async function writeFile(name, rel0, text, { ifMatch = null } = {}) {
   // never makes its folder again, #4755)
   await withProjectLock(name, async () => {
     await requireProject(name);
+    await requireWritable(name, rel);
     if ((await fs.stat(full).catch(() => null))?.isDirectory()) throw new HttpError(400, `'${rel}' is a folder, not a file`);
     // (written over the text the writer read only, its tag given, #5915: else a 412 with the text now's tag)
     if (ifMatch) {
@@ -826,6 +839,7 @@ export async function renameFile(name, from, to, { checkName = true } = {}) {
   refuseHidden(dir, to, dst, 'renamed');   // (through a symbolic link too)
   return withProjectLock(name, async () => {
     await requireProject(name);   // (deleted or renamed meanwhile: its folder never made again, #4755)
+    await requireWritable(name, fromKey);
     let st;
     try { st = await fs.stat(src); } catch { throw new HttpError(404, `file '${from}' not found`); }
     const isDir = st.isDirectory();
@@ -859,6 +873,7 @@ export async function deleteFile(name, rel, { trash = false, mustExist = false }
   let trashed = null;
   await withProjectLock(name, async () => {
     await requireProject(name);   // (deleted or renamed meanwhile, #4755)
+    await requireWritable(name, key);
     await refuseHiddenInside(dir, rel, full, 'deleted');
     const there = await fs.lstat(full).then(() => true, () => false);
     if (mustExist && !there) throw new HttpError(404, `no file or folder '${key}' in the project '${name}'`);

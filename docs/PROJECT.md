@@ -110,7 +110,9 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
 * **Documents' formats** (#4756, #5906, `core/doc-envelope.js`): silinx.json and each of Silinx's own documents (the
   drawings `.sch`, `.fsm`, `.asm`, `.tt` / `.bool`, `.pn`, `.circ`, `.regs`, and `.sym`, `.sys`, `.stim` `.json`, the
   versions' index) carry a version, and some a `format`. One a newer Silinx saved opens read-only, said in the console,
-  and is never written back in the older format (the server's and the browser's stores refuse it: a 409). One in an
+  and is never written back in the older format (the server's and the browser's stores refuse it: a 409). A project
+  whose silinx.json a newer Silinx saved opens read-only as a whole (#7190): its editors read-only, nothing of it
+  written (its description, its files: a 409; but `build/`'s outputs), not migrated when it opens. One in an
   older format is read through its migrations (`migrate[n]`: version n to n + 1; the schematic's in its own reader) and
   said in the console's information; it is written in the new format on its next save, never on open, a version of
   the project (`before-migrate`) kept first. The MCP's `project_info` says the same (`documents`).
