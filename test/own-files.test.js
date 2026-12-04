@@ -160,3 +160,25 @@ test('#6931 grading: an exercise in a hidden folder is not read', async () => {
   const r = await app.call('POST', '/projects/Gr/grade/synthesis', { exercise: '.hidden/a.exercise.json', test: 't' });
   assert.deepEqual([r.status, r.body.error], [400, '\'.hidden/a.exercise.json\': not read: hidden file or folder (\'.hidden\')']);
 });
+
+test('#6948 the bench migration\'s record: .silinx/bench-migrated.json a link replaced (the file it named unchanged), one to read not followed', { skip }, async () => {
+  const { migrateOnOpen, migratedFrom } = await import('../server/bench-migrate.js');
+  const { asSystemProject } = await import('../core/project-kind.js');
+  await P.createProject({ name: 'Mig' });
+  await P.updateProject('Mig', (pj) => asSystemProject(pj));
+  await P.writeFile('Mig', 'a.sys.json', JSON.stringify({ format: 'silinx-system', version: 2, name: 'a', nodes: [{ id: 'uno', kind: 'mcu', board: 'arduino-uno', interfaces: [] }], links: [] }));
+  const dir = P.projectDir('Mig'), rec = path.join(dir, '.silinx', 'bench-migrated.json'), out = outside('mig');
+  link(path.join(out, 'file.json'), rec);
+  assert.deepEqual(await migrateOnOpen(P, 'Mig'), { migrated: ['bench/bench.circ.json'], removed: ['a.sys.json'], refused: null });
+  assert.equal(fs.readFileSync(path.join(out, 'file.json'), 'utf8'), 'mine\n');
+  assert.ok(fs.lstatSync(rec).isFile());
+  assert.deepEqual(await migratedFrom(P, 'Mig'), ['a.sys.json']);
+  // the record a link to a file outside the project that names a document: not read
+  fs.writeFileSync(path.join(out, 'file.json'), '{"from":["x.sys.json"]}');
+  link(path.join(out, 'file.json'), rec);
+  assert.deepEqual(await migratedFrom(P, 'Mig'), []);
+  // .silinx itself a link out of the project: nothing read there
+  link(out, path.join(dir, '.silinx'));
+  fs.copyFileSync(path.join(out, 'file.json'), path.join(out, 'bench-migrated.json'));
+  assert.deepEqual(await migratedFrom(P, 'Mig'), []);
+});

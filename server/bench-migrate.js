@@ -9,6 +9,7 @@
 // said by the project's opening (its `moved` line). The project's opening (GET /projects/:p) and the MCP's tools run it.
 import { isSystemProject } from '../core/project-kind.js';
 import { isSystemFile, OLD_BENCH_PATH, BENCH_PATH } from '../core/system-doc.js';
+import { readOwn, writeOwn } from './own-files.js';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 
@@ -54,9 +55,7 @@ async function migrate(P, name) {
   for (const w of r.writes) await P.writeFile(name, w.path, w.text);
   for (const f of r.removes) await P.deleteFile(name, f);
   // (the document's name kept, out of the project's files: a tool given it reads the bench, mcp-util.js systemFileArg)
-  const rec = migratedRecord(P, name);
-  await fsp.mkdir(path.dirname(rec), { recursive: true });
-  await P.writeAtomic(rec, JSON.stringify({ from: r.removes, to: r.writes.map((w) => w.path) }));
+  await writeOwn(P.projectDir(name), MIGRATED, JSON.stringify({ from: r.removes, to: r.writes.map((w) => w.path) }));
   return { migrated: r.writes.map((w) => w.path), removed: r.removes, refused: null };
 }
 
@@ -77,9 +76,10 @@ async function olderDescription(P, name) {
   try { return olderProject(parseDescription(await fsp.readFile(path.join(P.projectDir(name), 'silinx.json'), 'utf8'), { migrate: false })); } catch { return false; }
 }
 
-// where a migration's record is kept: never a project file (as .silinx/merges/last.json, server/merge-projects.js)
-const migratedRecord = (P, name) => path.join(P.projectDir(name), '.silinx', 'bench-migrated.json');
+// where a migration's record is kept: never a project file (as .silinx/merges/last.json, server/merge-projects.js), read
+// and written as the project's other own files (server/own-files.js, #6948): no symbolic link followed, written atomically
+const MIGRATED = '.silinx/bench-migrated.json';
 /** The System documents the project `name`'s migration removed (their paths), [] when none. */
 export async function migratedFrom(P, name) {
-  try { return JSON.parse(await fsp.readFile(migratedRecord(P, name), 'utf8')).from ?? []; } catch { return []; }
+  try { return JSON.parse(await readOwn(P.projectDir(name), MIGRATED, 'utf8')).from ?? []; } catch { return []; }
 }
