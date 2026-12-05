@@ -40,7 +40,7 @@ that costs nothing between its events:
   and received (`cpu.uarts[0].onTransmit((byte, { baud }) => …)`, `cpu.uarts[0].receive(byte)`);
 - the ADC (the G2553's ADC10, the FR2433's ADC): a pin's voltage (`cpu.adc.setInput('P1.4', 1.65)`), the temperature
   sensor, the references;
-- the FR2433's RTC counter.
+- the FR2433's RTC counter and its 32-bit hardware multiplier, MPY32 (the one msp430-gcc's code for it calls, libmul_f5).
 
 Not yet: the USCI_B and eUSCI_B (SPI, I2C), the UARTs' SPI mode, the comparator, the G2553's flash controller.
 
