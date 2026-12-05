@@ -72,3 +72,14 @@ test('#7013 the browser edition: a project made from an FPGA example in its devi
   await old.create({ name: 'ExO', template: 'traffic-fpga' });
   assert.equal((await ops.load('ExO')).json.constraints, 'constraints/traffic.ucf');
 });
+
+test('#7297 the browser edition: a new project with no board in its default chip\'s folder, xc3s250e/, not device/; opened again, not moved', async () => {
+  const store = browserStore(memStorage()), calls = [];
+  const ops = projectOps(() => store, {}, { beforeMigrate: async (name) => { calls.push(name); }, deviceFolders: () => true });
+  await ops.create({ name: 'Nb', template: 'empty' });
+  const p = await ops.project('Nb');
+  assert.equal((await ops.load('Nb')).json.constraints, 'xc3s250e/constraints/top.ucf');
+  assert.equal(p.moved, undefined, 'not moved again as it opens');
+  assert.ok(!p.fileTree.some((f) => f.startsWith('device/')), p.fileTree.join(', '));
+  assert.deepEqual(calls, []);
+});

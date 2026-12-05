@@ -148,3 +148,17 @@ test('#7013 a project made from an FPGA example: in its device\'s folder at once
   await ok('new_project_from_example', { example: 'traffic-circuit', name: 'ExCi', start: 'circuit' });
   assert.ok((await P.fileTree('ExCi')).includes('src/traffic.fsm.json'));
 });
+
+test('#7297 a new project with no board: in its default chip\'s folder, xc3s250e/, not device/; opened again, not moved', async () => {
+  const made = await ok('new_project', { name: 'Nb' });
+  assert.deepEqual(made.data?.warnings ?? [], []);
+  assert.equal((await P.readProject('Nb')).constraints, 'xc3s250e/constraints/top.ucf');
+  assert.ok(!fs.existsSync(path.join(P.projectDir('Nb'), 'device')));
+  const r = await srv.call('GET', '/projects/Nb');
+  assert.equal(r.status, 200);
+  assert.equal(r.body.moved, undefined, 'not moved again as it opens');
+  assert.deepEqual(await reasons('Nb'), []);
+  await ok('write_file', { project: 'Nb', path: 'xc3s250e/src/b.vhd', text: 'entity b is end;\narchitecture r of b is begin end;\n' });
+  assert.equal((await srv.call('GET', '/projects/Nb')).body.moved, undefined);
+  assert.ok(fs.existsSync(path.join(P.projectDir('Nb'), 'xc3s250e/src/b.vhd')));
+});
