@@ -15,6 +15,9 @@ import { FILE, openImport } from './zip-helpers.js';
 import { createZip } from '../../core/zip.js';
 
 let env, site;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => {
   env = await setupUi();
   if (env.skip) return;
@@ -25,7 +28,7 @@ const E = () => env;
 const ES = () => (site?.skip ? { skip: site.skip } : env);
 
 const TOP = 'library ieee;\nuse ieee.std_logic_1164.all;\nentity top is port (a : in std_logic; y : out std_logic); end;\narchitecture rtl of top is begin y <= a; end;\n';
-const SRC = 'src/top.vhd';
+const SRC = 'xc3s250e/src/top.vhd';
 const problems = async (page, from = 0) => (await page.consoleText()).slice(from).split('\n').filter((l) => /^(WARNING|ERROR)/.test(l));
 const exists = (p) => fs.access(p).then(() => true, () => false);
 const dialogError = (page) => page.eval(() => document.querySelector('.dlg-overlay .rename-project-error')?.textContent ?? null);
@@ -34,7 +37,7 @@ const fillName = (page, name) => page.fill('.dlg-overlay.rename-project input[ty
 const shown = (page) => page.eval(() => ({
   name: window.Silinx.project?.name, title: document.getElementById('title-text').textContent, tab: document.title.split(' — ')[0],
   recent: JSON.parse(localStorage.getItem('silinx.recent') || '[]'), last: localStorage.getItem('silinx.lastProject'),
-  open: !!window.SilinxApp.findDoc('file:src/top.vhd'),
+  open: !!window.SilinxApp.findDoc('file:xc3s250e/src/top.vhd'),
 }));
 // a popup menu's item clicked by its label
 async function popupItem(page, label) {

@@ -8,6 +8,9 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { newDoc } from '../../core/schdoc.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -32,7 +35,7 @@ const NO_EXPORT = (m) => !m.some((x) => /ISE Schematic|Esquemático ISE/.test(x)
 
 // a file named as the schematic's HDL, holding another module: the schematic has no HDL file ([No HDL])
 const OTHER = 'library ieee;\nuse ieee.std_logic_1164.all;\n\nentity parity is\n  port (a, b : in std_logic; p : out std_logic);\nend parity;\n\narchitecture rtl of parity is\nbegin\n  p <= a xor b;\nend rtl;\n';
-const W_GATE = 'WARNING: src/gate.sch.json has no HDL file: src/gate.vhd exists already and holds something else. Generate HDL File… (its right-click menu in the Design pane) writes its HDL to src/gate_sch.vhd.';
+const W_GATE = 'WARNING: xc3s250e/src/gate.sch.json has no HDL file: xc3s250e/src/gate.vhd exists already and holds something else. Generate HDL File… (its right-click menu in the Design pane) writes its HDL to xc3s250e/src/gate_sch.vhd.';
 
 uiTest('#3313 the gates example\'s schematic: no Export as ISE Schematic (.sch)… in its module\'s menu (row, [Schematic], [VHDL-2008]), in English and in Portuguese; no warnings', E, async (page) => {
   await makeProject(env, { name: 'X_gates', template: 'gates-fpga' });
@@ -51,7 +54,7 @@ uiTest('#3313 the gates example\'s schematic: no Export as ISE Schematic (.sch)�
 });
 
 uiTest('#3313 a schematic without its HDL file ([No HDL]): its own menu has no Export as ISE Schematic (.sch)…, in English and in Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'X_nohdl', top: 'parity', files: { 'src/gate.sch.json': JSON.stringify(newDoc('gate', 'vhdl'), null, 1), 'src/gate.vhd': OTHER } });
+  await makeProject(env, { name: 'X_nohdl', top: 'parity', files: { 'xc3s250e/src/gate.sch.json': JSON.stringify(newDoc('gate', 'vhdl'), null, 1), 'xc3s250e/src/gate.vhd': OTHER } });
   await page.openProject('X_nohdl');
   await page.waitFor(() => !!document.querySelector('#hier .badge.warn'), [], { what: 'the [No HDL] badge' });
   assert.deepEqual(await warnings(page), [W_GATE]);

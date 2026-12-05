@@ -12,6 +12,9 @@ import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { newCircuit } from '../../core/circuit.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -29,7 +32,7 @@ const setField = (page, sel, value) => page.eval((d, s, v) => { const i = docume
 
 uiTest('#6394 the Part editor: pins on the footprint, named and directed, the table following; saved, refused, undone; rows; drawn only; JSON; Portuguese', E, async (page) => {
   const m = newCircuit('pc', 'vhdl');
-  await makeProject(env, { name: 'PartEd', top: '', files: { [PATH]: MAJ3, 'src/pc.circ.json': JSON.stringify(m, null, 2) } });
+  await makeProject(env, { name: 'PartEd', top: '', files: { [PATH]: MAJ3, 'xc3s250e/src/pc.circ.json': JSON.stringify(m, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('PartEd');
   await page.eval((p) => window.SilinxApp.openFile(p), PATH);
@@ -90,7 +93,7 @@ uiTest('#6394 the Part editor: pins on the footprint, named and directed, the ta
   assert.deepEqual((await panel(page)).status, ['7 pino(s) · 3 entrada(s) · 2 saída(s) · 6 linha(s)']);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   // the Parts panel's New Part…: its id asked, the part made and opened here
-  await page.eval(() => window.SilinxApp.openFile('src/pc.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/pc.circ.json'));
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .circuit-editor .circ-new-part'), [], { what: 'the circuit editor' });
   await page.click('.doc:not([hidden]) .circuit-editor .circ-new-part');
   await page.waitDialog('New Part');

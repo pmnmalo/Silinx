@@ -8,6 +8,9 @@ import { setupUi, uiTest, makeProject, waitDownload } from './harness.js';
 import { newDoc } from '../../core/schdoc.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -33,10 +36,10 @@ uiTest('#692 #756 #4101 schematic: Wire crossings: Hop-overs (on by default) dra
   // W1 a -> y crossed by W2 b -> z at (250, 200); W3 + W4 from y's side: a T at (350, 200) to w
   doc.wires.push({ id: 'W1', points: [P(100, 200), P(350, 200)] }, { id: 'W4', points: [P(350, 200), P(400, 200)] },
     { id: 'W2', points: [P(250, 100), P(250, 300)] }, { id: 'W3', points: [P(350, 200), P(350, 300)] });
-  await makeProject(env, { name: 'HopsPj', files: { 'src/hops.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'HopsPj', files: { 'xc3s250e/src/hops.sch.json': JSON.stringify(doc) } });
   await page.openProject('HopsPj');
   await page.eval(() => { try { localStorage.removeItem('xl.sch.hops'); } catch { /* none */ } });
-  await page.eval(() => window.SilinxApp.openSch('src/hops.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/hops.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .port`).length === 5, [ED], { what: 'drawn' });
   const view = () => page.eval((ed) => ({
     hops: [...document.querySelectorAll(`${ed} svg .wire path.wline`)].map((p) => [p.closest('.wire').dataset.id, p.getAttribute('d')]),
@@ -47,9 +50,9 @@ uiTest('#692 #756 #4101 schematic: Wire crossings: Hop-overs (on by default) dra
   const HOP = { hops: [['W1', 'M100,200 L245,200 A5,5 0 0 1 255,200 L350,200']], dots: ['350,200'] };
   const PLAIN = { hops: [], dots: ['350,200'] };
   const reopen = async () => {
-    await page.eval(() => { const d = window.SilinxApp.findDoc('sch:src/hops.sch.json'); if (d) window.SilinxApp.closeDoc(d); });
+    await page.eval(() => { const d = window.SilinxApp.findDoc('sch:xc3s250e/src/hops.sch.json'); if (d) window.SilinxApp.closeDoc(d); });
     await page.waitFor((ed) => !document.querySelector(ed), [ED], { what: 'closed' });
-    await page.eval(() => window.SilinxApp.openSch('src/hops.sch.json'));
+    await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/hops.sch.json'));
     await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .port`).length === 5, [ED], { what: 'drawn' });
   };
   // on by default (#756, nothing remembered): W1 hops over W2 at (250, 200); the T a dot, not a hop
@@ -63,7 +66,7 @@ uiTest('#692 #756 #4101 schematic: Wire crossings: Hop-overs (on by default) dra
   await page.waitDialog('Print — Schematic');
   await page.dialogButton('Save SVG');
   const fs = await import('node:fs/promises');
-  const svg = await fs.readFile(await waitDownload(page, 'Schematic_src_hops.sch.json.svg'), 'utf8');
+  const svg = await fs.readFile(await waitDownload(page, 'Schematic_xc3s250e_src_hops.sch.json.svg'), 'utf8');
   assert.match(svg, /d="M100,200 L245,200 A5,5 0 0 1 255,200 L350,200"/, 'the hop printed');
   assert.match(svg, /<circle[^>]*cx="350"[^>]*cy="200"/, 'the dot printed');
   await page.key('Escape');
