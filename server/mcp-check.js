@@ -1,7 +1,7 @@
 // The MCP server's Check of a drawing (server/mcp.js, #2674, #2803), as its editor's toolbar checks it: an ASM chart's
 // Validate (core/asm.js), a state diagram's Check (core/fsm.js validateFsm), a Petri net's Check (core/petri-analysis.js
-// checkPetri: its validation and its token game's transitions that never fire and deadlocks), a circuit's (core/circuit-check.js, #3897). The schematics' check is
-// check_syntax's (the HDL generated from them).
+// checkPetri: its validation and its token game's transitions that never fire and deadlocks), a circuit's (core/circuit-check.js, #3897), a
+// schematic's (its netlist and its HDL generation, #6854).
 import { toolError, STR, PROJECT, projectText, readProject } from './mcp-util.js';
 
 const KINDS = [
@@ -12,6 +12,9 @@ const KINDS = [
   // (with the project's modules: its KiCad parts modelled by one checked against it, #4283)
   // a register map's (#5288): its names, addresses, widths, accesses, resets
   { re: /\.regs\.json$/i, what: 'Check Register Map', check: async m => { const R = await import('../core/regmap.js'); return R.checkRegmap(R.normalizeRegmap(m)); } },
+  // a schematic's (#6854): its editor's Check, the netlist's problems and its HDL generation's (web/js/sch-check.js), in
+  // its language, with the project's modules
+  { re: /\.sch\.json$/i, what: 'Check Schematic', check: async (m, ctx) => { const S = await import('../core/schdoc.js'); const modules = ctx.modules ?? {}; const doc = S.normalizeDoc(m, { modules }); return S.generateHdl(doc, { lang: doc.lang, modules }).diagnostics; } },
   { re: /\.circ\.json$/i, what: 'Check Circuit', check: async (m, ctx) => (await import('../core/circuit-check.js')).checkCircuit((await import('../core/circuit.js')).normalizeCircuit(m), undefined, { modules: ctx.modules ?? null, runner: ctx.runner ?? null, path: ctx.path ?? null }) },
 ];
 // the item a message is about (the editor selects it when the message is clicked)
@@ -46,7 +49,7 @@ async function isBench(name, file) {
 export const CHECK_TOOLS = [
   {
     name: 'check_drawing', title: 'Check a drawing',
-    description: 'Check an ASM chart (.asm.json: its Validate), a state diagram (.fsm.json), a Petri net (.pn.json: also transitions that never fire, deadlocks), a circuit (.circ.json: shorts, unpowered ICs, floating inputs, unconnected parts and wires) or a register map (.regs.json) as its editor\'s Check: its errors, warnings and their items. A multi-device project\'s bench: Check Bench\'s, its System described and checked, its build plan. A schematic\'s: check_syntax.',
+    description: 'Check an ASM chart (.asm.json: its Validate), a state diagram (.fsm.json), a Petri net (.pn.json: also transitions that never fire, deadlocks), a circuit (.circ.json: shorts, unpowered ICs, floating inputs, unconnected parts and wires), a register map (.regs.json) or a schematic (.sch.json: its netlist\'s and its HDL generation\'s) as its editor\'s Check: its errors, warnings and their items. A multi-device project\'s bench: Check Bench\'s, its System described and checked, its build plan.',
     inputSchema: { type: 'object', properties: { project: PROJECT, file: STR('The drawing (e.g. src/ctl.pn.json).'),
       boards: { type: 'boolean', description: 'A System\'s bench: its nodes\' connected boards by USB id, as Connected Boards.' } }, required: ['project', 'file'], additionalProperties: false },
     annotations: { readOnlyHint: true },
@@ -56,12 +59,13 @@ export const CHECK_TOOLS = [
       if (await isBench(name, file)) return (await import('./mcp-system.js')).checkBench(name, file, { boards: !!boards });
       if (boards !== undefined) throw toolError('boards: a System\'s bench only (its nodes\' connected boards)');
       const kind = KINDS.find(k => k.re.test(file));
-      if (!kind) throw toolError(`'${file}' is not an ASM chart, a state diagram, a Petri net, a circuit or a register map (.asm.json, .fsm.json, .pn.json, .circ.json, .regs.json)`);
+      if (!kind) throw toolError(`'${file}' is not an ASM chart, a state diagram, a Petri net, a circuit, a register map or a schematic (.asm.json, .fsm.json, .pn.json, .circ.json, .regs.json, .sch.json)`);
       let m;
       const text = await projectText(name, file, `no drawing '${file}' in the project '${name}'`);
       try { m = JSON.parse(text); } catch { throw toolError(`no drawing '${file}' in the project '${name}'`); }
       // (a circuit's parts: the project's KiCad parts too, #4280)
       let ctx = {};
+      if (/\.sch\.json$/i.test(file)) ctx = { modules: await (await import('./drawing-sync.js')).projectModules(await import('./projects.js'), name) };
       if (/\.circ\.json$/i.test(file)) {
         const P = await import('./projects.js');
         await (await import('../core/circuit-kicad.js')).useProjectParts(P, name);

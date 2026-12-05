@@ -98,6 +98,12 @@ export function mountSymbolCasesMore(ctx) {
         if (s.type === 'constant') {
           bits = constBits(p.value, w);
           if (bits == null) { diags.push({ severity: 'error', message: `${s.name}: invalid constant value '${p.value}'`, ref: { kind: 'symbol', id: s.id } }); bits = '0'.repeat(w); }
+          // (a Value of 0s and 1s with no prefix is decimal, as the palette says: said when it reads as binary too, as many
+          // digits as the width, or past the width, #6854)
+          const v = String(p.value ?? '').trim().replace(/_/g, '');
+          if (bits != null && /^[01]{2,}$/.test(v) && (v.length === w || BigInt(v) >> BigInt(w) > 0n)) {
+            diags.push({ severity: 'warning', message: `${s.name}: constant value '${v}' is decimal ${BigInt(v)}, "${bits}" in ${w} bit${w > 1 ? 's' : ''}; for binary write 0b${v}`, ref: { kind: 'symbol', id: s.id } });
+          }
         } else bits = (s.type === 'vcc' ? '1' : '0').repeat(w);
         init.set(n, bits);
         const ty = ci ? netType(n) : '';
