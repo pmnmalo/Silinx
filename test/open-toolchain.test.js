@@ -285,6 +285,10 @@ test('open mode: a VHDL top with capital letters (its netlist is named in lower 
   assert.equal(j.status, 'ok', j.lines.join('\n'));
   assert.ok(j.lines.some(l => /^Netlist: build\/open\/blink_top\.json/.test(l)), j.lines.join('\n'));
   assert.ok(j.lines.some(l => /Number of occupied Slices: 1 out of 2448/.test(l)), j.lines.join('\n'));
+  // the warnings, exactly (#6289): the one of the ports without a pin, no board
+  const W = ['WARNING: 3 port bit(s) have no LOC constraint (clk, d, q): Silinx assigns free I/O pins automatically - do NOT program real hardware with this bitstream'];
+  assert.deepEqual(j.lines.filter(l => /warning/i.test(l)), W);
+  assert.equal(j.result.warnings.length, 1, JSON.stringify(j.result.warnings));
 });
 
 test('open mode: a design over the XC3S100E\'s block RAMs fails in Synthesize, the resource named, the summary\'s row over 100 % (#795)', { timeout: 120000 }, async () => {
@@ -455,6 +459,9 @@ test('open mode: Generate Post-Synthesis Simulation Model writes the model with 
   const pj = (await app.call('GET', '/projects/PostSyn')).body;
   const top = pj.top;
   assert.deepEqual(j.result.completedSteps, ['synth', 'postsynth']);
+  // the warnings, exactly (#6289)
+  assert.deepEqual(j.lines.filter(l => /warning/i.test(l)), []);
+  assert.deepEqual(j.result.warnings, []);
   assert.match(log, new RegExp(`^Post-Synthesis Simulation Model: build/netgen/synthesis/${top}_synthesis\\.vhd \\(VHDL, UNISIM primitives\\) and build/netgen/synthesis/${top}_synthesis\\.v \\(Verilog\\), \\d+ cells$`, 'm'));
   const rep = (await app.call('GET', '/projects/PostSyn/reports')).body;
   assert.equal(rep.simModels.postsynth.path, `build/netgen/synthesis/${top}_synthesis.vhd`);

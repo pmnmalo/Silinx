@@ -35,7 +35,7 @@ uiTest('#6748 Circuit editor: the GateMate Evaluation Board drawn alone as the B
   await page.screenshot(`${env.shotDir}/circuit-board-look-gatemate.png`);
   // (a board alone on its bench works on its own: its Check says nothing of it, #6834, #6890)
   await page.click(`${ED} .circ-check`);
-  await page.waitConsole(/completed successfully/);
+  await page.waitConsole(/completed successfully(?! with)/);
   assert.deepEqual(await warnings(page), []);
   // the emulator's drawing, the board's own parts alone: its silkscreen, D1..D8, SW3, the emulator's power switch; none
   // of its kit's (no digit, no breadboard)

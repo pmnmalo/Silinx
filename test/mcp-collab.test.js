@@ -784,12 +784,13 @@ test('#4002 a project share_project shares: its run_process runs reach follow_pr
     const f = await until(async () => { const r = await ok('follow_project', { link }); return r.data.ownerActivity?.runs && r; }, 'the run followed', 15000);
     const r = f.data.ownerActivity.runs;
     assert.equal(r.id, 1);
-    assert.deepEqual(r.status, { synth: run.data.warnings.length ? 'warn' : 'ok' });
+    assert.deepEqual(run.data.warnings, [], 'gates-fpga synthesized with no warnings (#6289)');
+    assert.deepEqual(r.status, { synth: 'ok' });
     assert.ok(r.lines.length > 0 && r.lines.length <= 1000);
     assert.deepEqual(r.lines.slice(-run.data.log.length).map(([t]) => t), run.data.log, 'the end of the log, as run_process gives it');
     assert.equal(r.summary?.top, 'gates');
     assert.equal(f.data.ownerActivity.view, null, 'no interface: no view');
-    assert.match(f.text, /\nTheir processes: synth (ok|warn)\.\nThe end of their last run's log:\n {2}/);
+    assert.match(f.text, /\nTheir processes: synth ok\.\nThe end of their last run's log:\n {2}/);
     // (a second run: the next number)
     await ok('run_process', { project: 'gatesRun', process: 'synthesize', toolchain: 'silinx' });
     await until(async () => (await ok('follow_project', { link })).data.ownerActivity.runs.id === 2, 'the second run');

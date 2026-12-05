@@ -138,7 +138,7 @@ uiTest('#5448 Program Node of an Uno the local server does not see: Web Serial c
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg .dlg-buttons button')].map((b) => b.textContent)), ['Web Serial…', 'Saltar']);
   assert.equal(await page.eval(() => document.querySelector('.dlg p:last-child').textContent), 'O servidor local não encontrou nenhuma placa ligada.');
   await press(page, 'Web Serial…');
-  await page.waitConsole(/completed successfully|concluído com sucesso/m, { timeout: 30000 });
+  await page.waitConsole(/completed successfully(?! with)|concluído com sucesso/m, { timeout: 30000 });
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   const all = await lines(page);
   assert.ok(all.includes('Program: 1 node(s) programmed (uno), 0 failed, 0 not programmed.'), all.join('\n'));

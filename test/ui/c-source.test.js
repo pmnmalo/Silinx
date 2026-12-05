@@ -128,7 +128,7 @@ uiTest('#2339 Silinx HLS: an RTL blackbox with a memory port: the top\'s memory 
   assert.deepEqual(await page.eval(() => window.SilinxApp.S.viewSources.map((s) => [s.path, s.errors])), [['xc3s250e/src/top.cpp', 0]]);
   await page.treeRow('#hier', 'top');
   await page.treeRow('#procs', 'C Simulation', { dbl: true, exact: true });
-  await page.waitConsole(/Process "C Simulation" completed successfully/);
+  await page.waitConsole(/Process "C Simulation" completed successfully(?! with)/);
   assert.match(await page.consoleText(), /main\(\) returned 0; 2 call\(s\) of 'top'\./);
   await page.treeRow('#procs', 'C/RTL Co-simulation', { dbl: true, exact: true });
   await page.waitConsole(/Process "C\/RTL Co-simulation" (completed successfully|failed)/, { timeout: 60000 });
@@ -146,10 +146,10 @@ uiTest('#2340 Silinx HLS: an RTL blackbox in a DATAFLOW region: two processes of
   assert.deepEqual(await page.eval(() => window.SilinxApp.S.viewSources.map((s) => [s.path, s.errors])), [['xc3s250e/src/top.cpp', 0]]);
   await page.treeRow('#hier', 'top');
   await page.treeRow('#procs', 'View C Synthesis Report', { dbl: true, exact: true });
-  await page.waitConsole(/Process "View C Synthesis Report" completed successfully/);
+  await page.waitConsole(/Process "View C Synthesis Report" completed successfully(?! with)/);
   assert.match(await page.consoleText(), /\n {2}inc_bb_U0 {8}inc: the RTL blackbox inc, ended by its ap_done\n {2}inc_bb_U1 {8}inc: the RTL blackbox inc, ended by its ap_done\n/);
   await page.treeRow('#procs', 'C Simulation', { dbl: true, exact: true });
-  await page.waitConsole(/Process "C Simulation" completed successfully/);
+  await page.waitConsole(/Process "C Simulation" completed successfully(?! with)/);
   assert.match(await page.consoleText(), /main\(\) returned 0; 5 call\(s\) of 'top'\./);
   await page.treeRow('#procs', 'C/RTL Co-simulation', { dbl: true, exact: true });
   await page.waitConsole(/Process "C\/RTL Co-simulation" (completed successfully|failed)/, { timeout: 60000 });

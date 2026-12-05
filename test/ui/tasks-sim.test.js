@@ -135,7 +135,7 @@ uiTest('#1018 Tasks ▸ Simulate: choosing the test bench or the model simulates
   await page.waitNoDialog();
   await simShown(page, 'tb_top', 'Post-Synthesis');
   const log = (await logText(page)).slice(from);
-  assert.match(log, /Process "Generate Post-Synthesis Simulation Model" completed successfully/);
+  assert.match(log, /Process "Generate Post-Synthesis Simulation Model" completed successfully(?! with)/);
   assert.deepEqual(await started(page, from), ['Started : "Simulate Post-Synthesis Model".']);
   // and Behavioral again: at once, no dialog
   from = (await logText(page)).length;

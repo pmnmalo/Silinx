@@ -39,7 +39,7 @@ test('#4378 MCP: blinky\'s chart with a width expression, written, checked, simu
   const vhd = (await ok('read_file', { project: 'b', path: 'basys2/src/speed_ctrl.vhd' })).text;
   assert.equal(readStamp(vhd).body, generate(chart, 'vhdl').code);   // (its silinx-sync line aside, #5872)
   assert.match(vhd, /signal cnt_f, cnt_f_next : std_logic_vector\(clog2\(DEBOUNCE\) \+ 1 - 1 downto 0\) := \(others => '0'\);/);
-  assert.match((await ok('check_syntax', { project: 'b', simulation: true })).text, /^Process "Check Syntax" of <tb_top> completed successfully/);
+  assert.match((await ok('check_syntax', { project: 'b', simulation: true })).text, /^Process "Check Syntax" of <tb_top> completed successfully(?! with)/);
 
   // simulate_drawing: cnt_f has 3 bits at DEBOUNCE = 3, counts the ticks while faster differs from its debounced value
   const cycles = [{ faster: 1, tick: 1 }, { faster: 1, tick: 1 }, { faster: 1, tick: 1 }, { faster: 1, tick: 1 }];

@@ -35,12 +35,12 @@ uiTest('#6840 a device with no board: its bench its chip, a PQ208 drawn with its
   // (the device's settings on its part: its top, constraints and language, the project's format 3, #7191, #7204)
   assert.deepEqual(await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts), [{ id: 'U1', type: 'chip:xc3s250e-pq208', x: 0, y: 0, label: 'xc3s250e', module: '', constraints: 'xc3s250e/constraints/top.ucf', lang: 'vhdl' }]);
   await page.click(`${ED} .circ-check`);
-  await page.waitConsole(/completed successfully/);
+  await page.waitConsole(/completed successfully(?! with)/);
   assert.deepEqual(await problems(page), []);
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     await page.click(`${ED} .circ-check`);
-    await page.waitConsole(/concluído com sucesso|completed successfully/);
+    await page.waitConsole(/concluído com sucesso|completed successfully(?! with)/);
     assert.deepEqual(await problems(page), []);
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));

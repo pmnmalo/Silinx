@@ -28,7 +28,7 @@ uiTest('#3891 a design project\'s console: no HDL when it opens; a drawing with 
   assert.deepEqual(await hdlNamed(page), []);
   // Check Design: its drawing checked, no HDL named
   await page.eval(async () => (await import('/js/processes.js')).checkSyntax('traffic'));
-  await page.waitConsole(/Process "Check Design" completed successfully/);
+  await page.waitConsole(/Process "Check Design" completed successfully(?! with)/);
   assert.ok((await lines(page)).includes('Checking top module <traffic>: 8 signals, 3 processes.'), (await lines(page)).join('\n'));
   assert.deepEqual([await hdlNamed(page), await warnings(page)], [[], []]);
   // the state diagram with an error (two states of one name): its module not made again, the drawing named

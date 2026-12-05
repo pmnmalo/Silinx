@@ -591,7 +591,7 @@ uiTest('#2877 Set as Top Module on an instantiated module: it is the first root,
   await page.treeRow('#hier', 'b', { exact: true });
   await page.waitFor(() => window.Silinx.sel?.module === 'b' && !window.Silinx.sel.instName, [], { what: 'b\'s root selected' });
   await page.treeRow('#procs', 'Check Syntax', { dbl: true, exact: true });
-  await page.waitConsole(/Process "Check Syntax" completed successfully/);
+  await page.waitConsole(/Process "Check Syntax" completed successfully(?! with)/);
   assert.deepEqual(page.dialogs, []);
   // a the top again: the tree as before
   await setTop('a');
@@ -622,7 +622,7 @@ uiTest('#3500 a generate chain of 20 000 branches: its instances in the Design p
   assert.deepEqual(await rows(page), want);
   await page.treeRow('#hier', 'top', { exact: true });
   await page.treeRow('#procs', 'Check Syntax', { dbl: true, exact: true });
-  await page.waitConsole(/Process "Check Syntax" completed successfully/, { timeout: 60000 });
+  await page.waitConsole(/Process "Check Syntax" completed successfully(?! with)/, { timeout: 60000 });
   for (const f of ['xc3s250e/src/chain.v', 'xc3s250e/src/vchain.vhd']) {
     await page.eval((x) => window.SilinxApp.openFile(x), f);
     await page.waitFor((x) => window.Silinx.active?.id === `file:${x}`, [f], { what: f });

@@ -87,7 +87,7 @@ uiTest('#3177 Verify Property: a state diagram\'s outputs both 1 found and repla
   await openDialog(page);
   await setDialog(page, 'never', { state: 'D' });
   await page.click('.dlg-buttons .btn.primary');
-  await page.waitConsole(/Proved: 'xy' never reaches state D, for every input sequence \(by induction over 1 clock cycle\(s\)\)\.\n\nProcess "Verify Property" completed successfully/, { timeout: 60000 });
+  await page.waitConsole(/Proved: 'xy' never reaches state D, for every input sequence \(by induction over 1 clock cycle\(s\)\)\.\n\nProcess "Verify Property" completed successfully(?! with)/, { timeout: 60000 });
   // the ASM chart's menu: its states
   await page.eval(() => window.SilinxApp.openAsm('src/ctl.asm.json'));
   await page.waitFor(() => window.Silinx.active?.id === 'asm:src/ctl.asm.json' && document.querySelector('.doc:not([hidden]) [data-node]'), [], { what: 'ASM chart editor' });

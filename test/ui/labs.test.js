@@ -235,7 +235,7 @@ uiTest('#3179 the traffic lab: the state diagram, its simulation, a new output (
   // Synthesize: not run; run (no warnings): done
   assert.match(await checkStepOf(page, 4, 4), /WARNING: Synthesize has not run: run it \(the Processes pane\)\nHint: Run Synthesize after the last change/);
   out = await runProcess(page, 'Synthesize');
-  assert.match(out, /Process "Synthesize[^"]*" completed successfully/);
+  assert.match(out, /Process "Synthesize[^"]*" completed successfully(?! with)/);
   out = await checkStepOf(page, 4, 4);
   assert.match(out, /Step done\.\nEvery step of the lab "A state machine" is done\./);
   // a source changed after it: out of date, the step not done any more; run again: done
@@ -269,10 +269,10 @@ uiTest('#3179 the blinky lab: the board, the clock, the simulation, the speed (a
   assert.equal(await ticks(page), '✓ ✓ ✓ ✓ ·< ·');
   // Implement Design: not run, then run: no warnings, its timing met; the bitstream after it
   assert.match(await checkStepOf(page, 5, 6), /WARNING: Implement Design has not run: run it \(the Processes pane\)\n/);
-  assert.match(await runProcess(page, 'Implement Design'), /Process "Implement Design" completed successfully/);
+  assert.match(await runProcess(page, 'Implement Design'), /Process "Implement Design" completed successfully(?! with)/);
   assert.match(await checkStepOf(page, 5, 6), /Step done\./);
   assert.match(await checkStepOf(page, 6, 6), /WARNING: Generate Programming File has not run: run it \(the Processes pane\)\n/);
-  assert.match(await runProcess(page, 'Generate Programming File'), /Process "Generate Programming File" completed successfully/);
+  assert.match(await runProcess(page, 'Generate Programming File'), /Process "Generate Programming File" completed successfully(?! with)/);
   assert.match(await checkStepOf(page, 6, 6), /Step done\.\nEvery step of the lab "The clock and the board" is done\./);
   assert.equal(await ticks(page), '✓ ✓ ✓ ✓ ✓ ✓<');
   assert.equal(await page.eval((d) => [...document.querySelectorAll(`${d} .doc-status .ds-f`)].map((f) => f.textContent).join(' · '), D), 'Step 6 of 6 · 6 done');
@@ -357,7 +357,7 @@ uiTest('#3179 a teacher\'s lab: New Source ▸ Guided Lab (its template, in labs
     await page.waitFor((n) => /Process "Check Syntax" (completed successfully|failed)/.test(window.__console().slice(n)), [before], { what: 'the lab file checked' });
     return page.eval((n) => window.__console().slice(n), before);
   };
-  assert.match(await check(), /Started : "Check Syntax" of labs\/week1\.lab\.json\.\n[^]*The lab labs\/week1\.lab\.json can be run \(Project ▸ Guided Labs…\)\.\n[^]*Process "Check Syntax" completed successfully/);
+  assert.match(await check(), /Started : "Check Syntax" of labs\/week1\.lab\.json\.\n[^]*The lab labs\/week1\.lab\.json can be run \(Project ▸ Guided Labs…\)\.\n[^]*Process "Check Syntax" completed successfully(?! with)/);
   // edited: a wrong check saved: said at once; Guided Labs leaves it out
   const edit = async (text) => {
     const before = await page.eval(() => window.__console().length);
