@@ -9,6 +9,7 @@ import { setupUi, uiTest, makeProject, readWs, writeWs } from './harness.js';
 import { pickSourceType, waitNewSourcePage } from './new-source-helpers.js';
 import { viewHdl } from '../../core/view-hdl.js';
 import { drawingBefore6820 } from '../drawing-before-6820.mjs';
+import { settingsPart } from '../../core/device-settings.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -27,6 +28,14 @@ async function before6820(name, std, template = 'traffic-fpga', drawings = TRAFF
   const pj = JSON.parse(await readWs(env, name, 'silinx.json'));
   delete pj.vhdlStandard;
   await writeWs(env, name, 'silinx.json', JSON.stringify(std ? { ...pj, vhdlStandard: std } : pj, null, 2));
+  // (and on its device's part of the bench, where the project's format 3 keeps it, #7191: the part's wins)
+  const bench = JSON.parse(await readWs(env, name, 'bench/bench.circ.json'));
+  const part = settingsPart(bench);
+  if (part) {
+    delete part.vhdlStandard;
+    if (std) part.vhdlStandard = std;
+    await writeWs(env, name, 'bench/bench.circ.json', JSON.stringify(bench, null, 2));
+  }
 }
 
 const FOUR = ['Project Preferred Language', 'VHDL-93', 'VHDL-2008', 'Verilog'];

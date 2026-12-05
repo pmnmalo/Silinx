@@ -274,6 +274,11 @@ class PageBase {
   }
   async click(target, opts = {}) {
     debug(`click ${typeof target === 'string' ? target : JSON.stringify(target)}${opts.index ? ` #${opts.index}` : ''}${opts.text != null ? ` '${opts.text}'` : ''}`);
+    // (a context menu's item: the menu waited for, which a module loaded on first use builds, #7257's Design pane menus)
+    if (typeof target === 'string' && /\.menu-popup\b/.test(target)) {
+      await this.waitFor((sel, txt) => [...document.querySelectorAll(sel)].some((e) => e.getClientRects().length && (txt == null || (e.textContent || '').trim().startsWith(txt))),
+        [target, opts.text ?? null], { what: `the menu's ${opts.text ?? target}` }).catch(() => {});   // (else said by point, as before)
+    }
     const { x, y } = await this.point(target, opts);
     const button = opts.button || 'left';
     await this.mouse('mouseMoved', x, y);

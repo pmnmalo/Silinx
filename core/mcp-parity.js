@@ -78,6 +78,7 @@ export const MENU_PARITY = {
   'View > Boolean Notation > Verilog': ['set_notation'],
   'View > Schematic Symbols > IEC 60617-12 (rectangular)': ['set_schematic_symbols'],
   'View > Schematic Symbols > IEEE Std 91-1984 (distinctive shapes)': ['set_schematic_symbols'],
+  'View > Device Languages…': ['set_device_languages'],
   'View > Language > English': { view: VIEW },
   'View > Language > Português': { view: VIEW },
   'View > Theme > Light': { view: VIEW },

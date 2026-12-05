@@ -95,7 +95,10 @@ uiTest('#2697 a C source\'s HDL and its state machine, an HDL module\'s C model:
   await page.openProject('RoNoteC');
   await page.leftTab('design');
   await page.waitFor(() => window.SilinxApp.S.modules.some((m) => m.name === 'gcd'), [], { what: 'the module' });
-  await page.click('#hier .row .badge', { text: 'VHDL-93' });
+  // (gcd's: the device's row has its language's badge too, #7192)
+  const index = await page.eval(() => [...document.querySelectorAll('#hier .row .badge')].filter((b) => b.textContent.trim() === 'VHDL-93')
+    .findIndex((b) => b.closest('.row').querySelector('.lbl')?.textContent.trim() === 'gcd'));
+  await page.click('#hier .row .badge', { text: 'VHDL-93', index });
   await page.waitFor(() => window.Silinx.active?.id === 'chdl:src/gcd.c' && window.Silinx.active.editor, [], { what: 'the generated VHDL' });
   await check(page, 'Read-only, generated from gcd.c', 'the C\'s HDL');
   await page.click('#hier .row .badge', { text: 'ASM' });
