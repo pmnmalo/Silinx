@@ -7,14 +7,16 @@
 // in the browser (#5448, web/js/system-serial-program.js): in the browser edition, and in the local server's Program
 // Node when the user chooses Web Serial for its board; an STM32 board's through its ST-Link over WebUSB, or the Blue Pill's
 // serial bootloader over Web Serial (#6647, web/js/system-stm32-program.js), the way chosen in a dialog before its node
-// (its click the browser's chooser's); the browser edition's FPGA nodes are programmed by the local server for now, said.
+// (its click the browser's chooser's); the browser edition's FPGA nodes are programmed by the local server for now, said. An
+// MSP430 LaunchPad's eZ-FET is not reached from a browser (#6648): its .hex offered for UniFlash, in the browser edition
+// and when the local server has neither mspdebug nor MSP430Flasher.
 import { S } from './app.js';
 import { api, followJob } from './api.js';
 import { logError, startRun } from './console.js';
 import { runState } from './state-run.js';
 import { procState } from './state-proc.js';
 import { filesState } from './state-files.js';
-import { dialog, h } from './ui.js';
+import { dialog, h, downloadText } from './ui.js';
 import { deviceText } from '/core/system-usb.js';
 import { mcuBoard } from '/core/system-doc.js';
 import { programRefusal, summaryLines } from '/core/system-program.js';
@@ -37,6 +39,13 @@ async function chooseWay(s) {
       ...(ways.includes('bootloader') ? [h('p', {}, 'Its serial bootloader: a USB-serial adapter on PA9 and PA10, its BOOT0 jumper at 1 and its reset pressed.')] : [])),
     buttons: [...ways.map((w, i) => ({ label: WAY_BUTTONS[w], value: w, primary: !i })), { label: 'Skip', value: null }],
   });
+}
+
+// an MSP430 LaunchPad's .hex (`s`: its step, { id, image }) offered to the user, to load it with TI's UniFlash (#6648)
+async function offerHex(s) {
+  const yes = await dialog({ title: 'Program the MSP430 LaunchPad', body: h('p', {}, `${s.id}: download its ${s.image} to load it with UniFlash?`),
+    buttons: [{ label: 'Download .hex', value: 'yes', primary: true }, { label: 'Cancel', value: null }] });
+  if (yes) downloadText(s.image.split('/').pop(), await api.readFile(S.project.name, s.image));
 }
 
 // the board of the step `s` picked by the user among `devices`: its serial number or port, WEB_SERIAL (an Arduino's, over
@@ -102,10 +111,13 @@ async function inBrowser(name, node) {
   for (const e of steps) {
     const why = e.kind === 'fpga' ? 'an FPGA node of a System is programmed by the local server for now (the browser edition programs an FPGA project\'s board)'
       : e.programmer === 'circuitpy' ? programRefusal(e) || `the browser edition writes no drive: copy ${e.image} as code.py, with its folder's other .py files, to the Pico's CIRCUITPY drive`
-        : e.programmer === 'microbit' ? programRefusal(e) || `the browser edition writes no drive: copy ${e.image} to the micro:bit's MICROBIT drive` : programRefusal(e);
+        : e.programmer === 'microbit' ? programRefusal(e) || `the browser edition writes no drive: copy ${e.image} to the micro:bit's MICROBIT drive`
+          : e.programmer === 'mspdebug' ? programRefusal(e) || `the browser edition reaches no eZ-FET: load its ${e.image} with UniFlash, or program it from the local server` : programRefusal(e);
     if (why) refused[e.id] = why; else { ids.push(e.id); images[e.id] = e.image; }
   }
-  return overWebSerial(name, ids, images, refused);
+  const ok = await overWebSerial(name, ids, images, refused);
+  for (const e of steps) if (e.programmer === 'mspdebug' && !programRefusal(e)) await offerHex(e);
+  return ok;
 }
 
 /** The node `node` (its id), or every node of the System ('*'), programmed on its board; whether it ended well. One run
@@ -125,6 +137,12 @@ export async function runProgramNodes(node = '*', label = 'Program Node') {
   if (lone?.programmer === 'stlink' && lone.image && (lone.choose || lone.tool?.available === false)) {
     const why = lone.tool?.available === false ? `the local server has no OpenOCD (${lone.tool.reason})` : 'the local server does not see its board';
     if (await dialog({ title: 'Program the STM32 Board', body: h('p', {}, `${lone.id}: ${why}: program it from this browser?`), buttons: [{ label: 'From This Browser…', value: 'yes', primary: true }, { label: 'Cancel', value: null }] })) return overWebSerial(name, [lone.id], { [lone.id]: lone.image });
+    return false;
+  }
+  // (an MSP430 LaunchPad's Program with neither mspdebug nor MSP430Flasher on the local server: its .hex for UniFlash, #6648)
+  if (lone?.programmer === 'mspdebug' && lone.image && lone.tool?.available === false) {
+    logError(`${name}: ${lone.id}: the local server cannot program it: ${lone.tool.reason}`);
+    await offerHex(lone);
     return false;
   }
   if (web && !lone.choose) {

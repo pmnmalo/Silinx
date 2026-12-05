@@ -22,7 +22,7 @@ export const SYSTEM_PT = {
   'Build Plan': 'Plano de Construção', 'Build All': 'Construir Tudo',   // (the System's build plan and its nodes built, #5489)
   'Program All': 'Programar Tudo', 'Program Node': 'Programar Nó', 'Choose the Board': 'Escolher a Placa', 'Skip': 'Saltar',   // (its nodes on their boards, #5489)
   // (an STM32 board programmed from the browser, #6647: web/js/system-program-ui.js, web/js/system-stm32-program.js)
-  'Program the STM32 Board': 'Programar a Placa STM32', 'From This Browser…': 'A Partir Deste Navegador…', 'ST-Link (WebUSB)…': 'ST-Link (WebUSB)…',
+  'Program the STM32 Board': 'Programar a Placa STM32', 'Program the MSP430 LaunchPad': 'Programar a LaunchPad MSP430', 'Download .hex': 'Descarregar .hex', 'From This Browser…': 'A Partir Deste Navegador…', 'ST-Link (WebUSB)…': 'ST-Link (WebUSB)…',
   'its serial bootloader (Web Serial)…': 'o seu bootloader série (Web Serial)…',
   'Its serial bootloader: a USB-serial adapter on PA9 and PA10, its BOOT0 jumper at 1 and its reset pressed.': 'O seu bootloader série: um adaptador USB-série em PA9 e PA10, o seu jumper BOOT0 a 1 e o seu reset premido.',
   'No connected board was found by the local server.': 'O servidor local não encontrou nenhuma placa ligada.',   // (an Arduino over Web Serial, #5448)
@@ -225,7 +225,9 @@ export const SYSTEM_PT_PATTERNS = [
   // (an MSP430 LaunchPad's, #6648: web/js/emulator-msp430.js)
   [/^(S[12]) \((P\d\.\d), 0 while pressed\)$/, '$1 ($2, 0 enquanto premido)'],
   [/^(D[12]|LED[12]) \((P\d\.\d)\)$/, '$1 (pino $2)'], [/^D3 (red|green|blue) \((P\d\.\d)\)$/, (m, c, p) => `D3 ${{ red: 'vermelho', green: 'verde', blue: 'azul' }[c]} (pino ${p})`],
-  [/^(\S+): an MSP430 LaunchPad is not programmed by Silinx yet: load its (\S+) with UniFlash or mspdebug$/, '$1: uma LaunchPad MSP430 ainda não é programada pelo Silinx: carregue o seu $2 com o UniFlash ou o mspdebug'],
+  // (an MSP430 LaunchPad's Program, #6648: its .hex offered for UniFlash)
+  [/^(\S+): download its (\S+) to load it with UniFlash\?$/, '$1: descarregar o seu $2 para o carregar com o UniFlash?'],
+  [/^(.+): (\S+): the local server cannot program it: (.+)$/, '$1: $2: o servidor local não a pode programar: $3'],
   [/^Firmware: (\S+)$/, 'Programa (firmware): $1'], [/^(\S+): its firmware (\S+), made outside Silinx: nothing to build$/, '$1: o seu firmware $2, feito fora do Silinx: nada a construir'],
   [/^(\S+): a PIC24 is not programmed by Silinx yet: load its (\S+) with MPLAB IPE$/, '$1: um PIC24 ainda não é programado pelo Silinx: carregue o seu $2 com o MPLAB IPE'],
   [/^(\S+): a MicroPython node is not programmed by Silinx yet: copy its \.py files with mpremote$/, '$1: um nó MicroPython ainda não é programado pelo Silinx: copie os seus ficheiros .py com o mpremote'],

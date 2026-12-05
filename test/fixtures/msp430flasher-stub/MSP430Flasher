@@ -1,0 +1,26 @@
+#!/usr/bin/env node
+// A stand-in for TI's MSP430Flasher (#6648's phase 4c, test/msp430-program-server.test.js): `-n <device> -w <file> -v -z
+// [VCC]`, its arguments and the .hex's size written to msp430flasher-args.json in its folder (the project's); its lines
+// of an eZ-FET found, the .hex loaded and verified, the target run. STUB_FLASHER_NO_BOARD=1: no FET found, exit 57.
+import fs from 'node:fs';
+const a = process.argv.slice(2);
+const file = a[a.indexOf('-w') + 1];
+fs.writeFileSync('msp430flasher-args.json', JSON.stringify({ args: a, size: fs.statSync(file).size }));
+console.log('* -----/|-------------------------------------------------------------------- *');
+console.log('*    /_   /   MSP Flasher v1.3.20                                             *');
+console.log('* -----|/-------------------------------------------------------------------- *');
+console.log('* Evaluating triggers...done');
+console.log('* Checking for available FET debuggers:');
+if (process.env.STUB_FLASHER_NO_BOARD === '1') {
+  console.log('* ERROR: Could not find MSP-FET430UIF on specified COM port (error = 57)');
+  console.log('* Driver      : closed (No error)');
+  process.exit(57);
+}
+console.log('* Found USB FET @ ttyACM0 <- Selected');
+console.log('* Accessing device...done');
+console.log('* Loading file into device...done');
+console.log('* Verifying memory (-v) ...done');
+console.log(`* Device      : ${a[a.indexOf('-n') + 1]}`);
+console.log('* Verified    : TRUE');
+console.log('* Starting target code execution...done');
+console.log('* Driver      : closed (No error)');

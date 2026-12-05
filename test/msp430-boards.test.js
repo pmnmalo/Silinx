@@ -73,7 +73,7 @@ test('#6648 the build plan: an MSP430 node\'s C to its .hex (not built, given, n
     { device: 'msp430fr2433', sources: ['fr/fast.s', 'fr/led.h', 'fr/main.c', 'fr/swap.S'], hex: 'fr/fr.hex' });
   assert.deepEqual(nodeMsp430(node('arduino-uno', 'u'), ['u/main.c']), { error: 'u: its board arduino-uno is not an MSP430 LaunchPad' });
   assert.equal(firmwareRefusal(node('msp-exp430g2et', 'lp')), null, 'Silinx builds it');
-  assert.equal(programRefusal({ id: 'lp', programmer: 'mspdebug', image: 'lp/lp.hex', state: 'up to date' }), 'an MSP430 LaunchPad is not programmed by Silinx yet: load its lp/lp.hex with UniFlash or mspdebug');
+  assert.equal(programRefusal({ id: 'lp', programmer: 'mspdebug', image: 'lp/lp.hex', state: 'up to date' }), null, 'Silinx programs it (phase 4c: test/msp430-program-server.test.js)');
 });
 
 test('#6648 built by msp430-elf-gcc: its lines, its .hex and ELF, its memory, no warnings; a compiler\'s error at its file and line', async () => {

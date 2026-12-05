@@ -4,7 +4,8 @@
 // the board the user picks (`chosen`), give the steps (core/system-program.js), in the plan's order: the FPGA nodes
 // first, each node's bitstream over JTAG by the board's programmer (server/programmer.js programJob, its board picked by
 // its serial number where the tool can), then the Arduinos, each .hex by arduino-cli upload (avrdude) on its board's
-// serial port; an STM32's by OpenOCD over its ST-Link (core/stm32-openocd.js, #6647); a CircuitPython node's program
+// serial port; an STM32's by OpenOCD over its ST-Link (core/stm32-openocd.js, #6647); an MSP430 LaunchPad's by mspdebug
+// or MSP430Flasher over its eZ-FET (server/msp430-program.js, #6648); a CircuitPython node's program
 // copied to the Pico's CIRCUITPY drive (server/circuitpy-copy.js, #5697); a
 // micro:bit's .hex to its MICROBIT drive (server/microbit-drive.js, #6646).
 // Only on the user's action, a trusted project's; a node refused or failed is said, the next goes on; each programmer's
@@ -24,7 +25,7 @@ import { AVR_FQBN } from '../core/avr-compile.js';
 import { deviceText } from '../core/system-usb.js';
 
 // a failed step's programmer by the plan's (its own name when the step said none, #6651)
-const PROGRAMMERS = { jtag: 'the board\'s JTAG programmer', avrdude: 'arduino-cli upload', circuitpy: 'a copy to CIRCUITPY', stlink: 'OpenOCD (ST-Link)', microbit: 'a copy to MICROBIT' };
+const PROGRAMMERS = { jtag: 'the board\'s JTAG programmer', avrdude: 'arduino-cli upload', circuitpy: 'a copy to CIRCUITPY', stlink: 'OpenOCD (ST-Link)', mspdebug: 'mspdebug or MSP430Flasher (eZ-FET)', microbit: 'a copy to MICROBIT' };
 
 const running = new Map();   // project -> job id
 
@@ -45,6 +46,11 @@ export async function programPlan(name, { node = '*', chosen = {} } = {}) {
   if (steps.some(x => x.programmer === 'stlink' && !x.refused)) {
     const t = await (await import('./zynq-ps-run.js')).detectOpenocd();
     for (const x of steps) if (x.programmer === 'stlink') x.tool = { name: 'OpenOCD', available: t.available, reason: t.reason };
+  }
+  // (an MSP430 LaunchPad's: whether this computer's mspdebug or MSP430Flasher programs it, #6648)
+  if (steps.some(x => x.programmer === 'mspdebug' && !x.refused)) {
+    const t = await (await import('./msp430-program.js')).detectMsp430Programmer();
+    for (const x of steps) if (x.programmer === 'mspdebug') x.tool = { name: t.name, available: t.available, reason: t.reason };
   }
   return { sys, devices, steps };
 }
@@ -152,7 +158,8 @@ export async function startSystemProgram(name, { node = '*', chosen = {} } = {})
       try {
         const t = teed(j, r.said);
         r.programmer = s.kind === 'fpga' ? await programFpga(t, name, n, s, r) : s.programmer === 'circuitpy' ? await copyCircuitpy(t, name, n, s)
-          : s.programmer === 'microbit' ? await copyMicrobit(t, name, n, s) : s.programmer === 'stlink' ? await programStlink(t, name, n, s) : await uploadMcu(t, name, n, s);
+          : s.programmer === 'microbit' ? await copyMicrobit(t, name, n, s) : s.programmer === 'stlink' ? await programStlink(t, name, n, s)
+            : s.programmer === 'mspdebug' ? await (await import('./msp430-program.js')).programMsp430(t, name, n, s) : await uploadMcu(t, name, n, s);
         programmed.push(s.id);
         r.status = 'programmed';
         j.log(`System node ${s.id}: programmed.`);
