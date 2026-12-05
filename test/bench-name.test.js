@@ -18,7 +18,7 @@ const PT = LOCALES.pt;
 
 // "assembly" said of the language: a source type's label or id, its processor's, its files (.asm, .s), the assembler,
 // a program, files, a routine, source or code in it (Try it's, #6577, #6599), C with it
-const LANGUAGE = /^(Assembly|assembly|Código Assembly)$|\b(AVR|PIC24|ARM|C|sketch|programa em|ficheiros de|conditional|in)\b[^.;]*assembl|assembl\w*\s+(program|file|routine|source|code|AVR|PIC24|ARM)|\.(asm|s)\b|assembler|\bassembl(e|es|ed|a)\b/i;
+const LANGUAGE = /^(Assembly|assembly|Código Assembly)$|\b(AVR|PIC24|MSP430|ARM|C|sketch|programa em|ficheiros de|conditional|in)\b[^.;]*assembl|assembl\w*\s+(program|file|routine|source|code|AVR|PIC24|MSP430|ARM)|\.(asm|s)\b|assembler|\bassembl(e|es|ed|a)\b/i;
 // (the word, not WebAssembly nor a module's path: core/project-assembly.js, core/circuit-assemblies.js)
 const ASSEMBLY = /(?<![\w/-])assembl(y|ies)\b(?!\.js)/i;
 const isLanguage = s => !ASSEMBLY.test(s) || LANGUAGE.test(s);
