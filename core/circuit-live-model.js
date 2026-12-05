@@ -10,6 +10,7 @@ import * as V from './values.js';
 import { normalizeFsm, fsmErrors, stepFsm } from './fsm.js';
 import { prepareAsmSim, asmSimReset, asmSimEval, asmSimStep, asmResetActive } from './asm-sim.js';
 import { normalizeTable, validateTable, outputForm, exprColumn } from './logic.js';
+import { normalizePetri, petriErrors, initialMarking, clockStep, outputsOf } from './petri.js';
 
 /** A step of a module's simulation after its inputs change (ps): long enough for its own `after` delays to mature. */
 const MODEL_STEP_PS = 50_000;
@@ -257,6 +258,36 @@ export function tableChipModel(model) {
   };
 }
 
+/** A Petri net (`model`, its JSON's object: .pn.json) as a live model (#7194, core/petri.js, its Simulate panel's clock
+ *  step: the net's synchronous controller): its marking from its initial one; on its clock pin's rising edge its
+ *  enabled transitions whose guard is true fire in priority order, or its reset (synchronous) restores the initial
+ *  marking; its outputs those of its marked places and of the transitions fired at the last edge (registered pulses);
+ *  unknown inputs that change what fires: X until a reset. Or { reason } (errors). */
+export function petriChipModel(model) {
+  let m;
+  try { m = normalizePetri(model); } catch (e) { return { reason: e.message }; }
+  const err = petriErrors(m)[0];
+  if (err) return { reason: err.message };
+  const active = m.reset.active === 'low' ? '0' : '1', key = (r) => JSON.stringify([r.marking, r.fired]);
+  let marking = initialMarking(m), fired = [], unknown = false, clk0 = null;
+  return {
+    run(inputs) {
+      const { env, hi, x } = pinValues(m.inputs, inputs);
+      const clk = inputs[lcName(m.clock)];
+      if (clk0 === '0' && clk === '1') {
+        if (inputs[lcName(m.reset.name)] === active) { marking = initialMarking(m); fired = []; unknown = false; }
+        else if (!unknown) {
+          const a = clockStep(m, marking, env), b = x ? clockStep(m, marking, hi) : a;
+          if (key(a) === key(b)) ({ marking, fired } = a); else unknown = true;
+        }
+      }
+      clk0 = clk;
+      return outputLevels(m.outputs, unknown ? null : { outputs: outputsOf(m, marking, fired) }, unknown ? null : { outputs: outputsOf(m, marking, fired) });
+    },
+    stopped: () => null,
+  };
+}
+
 // the inputs' values from the pins' levels (`ports` [{ name, width }]): { env (an unknown bit 0), hi (1), x (one unknown) }
 function pinValues(ports, inputs) {
   const env = {}, hi = {};
@@ -286,10 +317,11 @@ function outputLevels(ports, a, b) {
 }
 
 /**
- * The runners `runner` (core/circuit-live-model.js modelRunners') with the project's state diagrams, ASM charts and truth
- * tables run by their own engine (#7194): `drawings` ({ path: text } of the project's drawings), each .fsm.json's,
- * .asm.json's, .tt.json's and .bool.json's module (its name) made a chip of its own when it can run so (fsmChipModel,
- * asmChipModel, tableChipModel), its HDL's runner otherwise; every other module its HDL's.
+ * The runners `runner` (core/circuit-live-model.js modelRunners') with the project's state diagrams, ASM charts, truth
+ * tables and Petri nets run by their own engine (#7194): `drawings` ({ path: text } of the project's drawings), each
+ * .fsm.json's, .asm.json's, .tt.json's, .bool.json's and .pn.json's module (its name) made a chip of its own when it can
+ * run so (fsmChipModel, asmChipModel, tableChipModel, petriChipModel), its HDL's runner otherwise; every other module
+ * its HDL's.
  */
 export function withDrawingModels(runner, drawings = {}) {
   const models = new Map();
@@ -310,4 +342,4 @@ export function withDrawingModels(runner, drawings = {}) {
 }
 // the drawings run by their own engine on the bench (#7194): their files, their models
 const CHIP_MODELS = { fsm: { re: /\.fsm\.json$/i, make: (m) => fsmChipModel(m) }, asm: { re: /\.asm\.json$/i, make: (m) => asmChipModel(m) },
-  table: { re: /\.(tt|bool)\.json$/i, make: (m) => tableChipModel(m) } };
+  table: { re: /\.(tt|bool)\.json$/i, make: (m) => tableChipModel(m) }, petri: { re: /\.pn\.json$/i, make: (m) => petriChipModel(m) } };
