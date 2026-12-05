@@ -48,3 +48,17 @@ test('#7316 Circuit → Board with device folders: its files and its board\'s co
   const s = await ok('check_syntax', { project: 'c1' });
   assert.deepEqual([s.data.warnings ?? [], s.data.errors ?? []], [[], []], s.text);
 });
+
+// #7342: an empty circuit given a board (no file to move): its device's folder named all the same, its bench's part by it,
+// its constraints file there; opened again, not moved
+test('#7342 Circuit → Board of an empty circuit with device folders: its constraints in its device\'s folder, its bench\'s part named by it', async () => {
+  await ok('new_project', { name: 'c2', start: 'circuit' });
+  const r = await setMode({ project: 'c2', mode: 'board', board: 'basys2' });
+  assert.deepEqual(lines(r.text), ['c2: a single device now (nothing lost).', '  its board basys2', '  its board placed on its bench bench/bench.circ.json', '  its constraints file basys2/constraints/top.ucf, to be written']);
+  assert.deepEqual([r.data.moved, r.data.lost], [[], []]);
+  assert.equal((await P.readProject('c2')).constraints, 'basys2/constraints/top.ucf');
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(P.projectDir('c2'), 'bench/bench.circ.json'), 'utf8')).parts.filter((p) => p.type === 'fpga-basys2').map((p) => p.label), ['basys2']);
+  assert.ok(!there('c2', 'constraints'), 'nothing at the root');
+  await ok('project_info', { project: 'c2' });
+  assert.equal((await P.readProject('c2')).constraints, 'basys2/constraints/top.ucf', 'not moved as it opens');
+});

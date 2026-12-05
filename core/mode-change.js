@@ -27,7 +27,7 @@ import { downRefusal } from './mode-parts.js';
 import { benchWithBoard, benchWithoutBoards, benchIntoSystem } from './project-bench.js';
 import { BENCH_PATH } from './system-doc.js';
 import { deviceDir } from './import-source.js';
-import { singleDeviceLayout } from './device-folder.js';
+import { singleDeviceLayout, emptyDeviceFolder } from './device-folder.js';
 
 const RANK = Object.fromEntries(MODES.map((m, i) => [m.id, i]));
 /** Whether going from the mode `from` to `to` goes down (a warning: something is lost). */
@@ -255,6 +255,15 @@ export function modeChange(pj, to, { files = [], texts = {}, generated = [], boa
       write = lay.writes.find(w => w.path === BENCH_PATH) ?? write;
       into = lay.folder;
       if (/^constraints\/[^/]+$/.test(project.constraints ?? '')) project = { ...project, constraints: `${into}/${project.constraints}` };
+    } else if (deviceFolders && text) {
+      // (no file to move yet, an empty circuit's, #7342: its device's folder named all the same, its bench's part named by
+      // it, its constraints file to be written there)
+      const named = emptyDeviceFolder(text, files);
+      if (named) {
+        into = named.folder;
+        write = { path: BENCH_PATH, text: named.text };
+        if (/^constraints\/[^/]+$/.test(project.constraints ?? '')) project = { ...project, constraints: `${into}/${project.constraints}` };
+      }
     }
     return { ...base, project, moves, relink: moves.length > 0, ...(write ? { write } : {}),
       done: [project.board ? `its board ${project.board}` : 'its device, no board yet', ...(text ? [`its board placed on its bench ${BENCH_PATH}`] : []),
