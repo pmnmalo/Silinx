@@ -7,6 +7,8 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs, writeWs } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -16,8 +18,8 @@ uiTest('#2816 Implement Design: LEDs with no LOC nor I/O standard named by their
   try {
     // (blinky without its board: a board's ports all need a LOC, a device's may have none)
     await makeProject(env, { name: 'Vcco', template: 'blinky-fpga', board: null });
-    const ucf = await readWs(env, 'Vcco', 'constraints/top.ucf');
-    await writeWs(env, 'Vcco', 'constraints/top.ucf', ucf.split('\n').filter((l) => !/"led<[4-7]>"/.test(l)).join('\n'));
+    const ucf = await readWs(env, 'Vcco', 'xc3s250e/constraints/top.ucf');
+    await writeWs(env, 'Vcco', 'xc3s250e/constraints/top.ucf', ucf.split('\n').filter((l) => !/"led<[4-7]>"/.test(l)).join('\n'));
     await page.openProject('Vcco');
     await page.eval(async () => { window.SilinxApp.S.toolchain = await (await import('/js/api.js')).api.toolchain(); window.SilinxApp.renderProcesses(); });
     await page.treeRow('#procs', 'Implement Design', { dbl: true, exact: true });
@@ -34,7 +36,7 @@ uiTest('#2816 Implement Design: LEDs with no LOC nor I/O standard named by their
     assert.doesNotMatch(text, /\$iopadmap|nextpnr failed|implement the design in an ISE mode/);
     // (the warnings: the ports with no LOC, as before #2816)
     assert.deepEqual(lines.filter((l) => /^WARNING/.test(l)), [
-      'WARNING:ConstraintSystem - "constraints/top.ucf" Line 30: 4 port bit(s) of \'top\' have no LOC: led<4>, led<5>, led<6>, led<7>',
+      'WARNING:ConstraintSystem - "xc3s250e/constraints/top.ucf" Line 30: 4 port bit(s) of \'top\' have no LOC: led<4>, led<5>, led<6>, led<7>',
       'WARNING: 4 port bit(s) have no LOC constraint (led<4>, led<5>, led<6>, led<7>): Silinx assigns free I/O pins automatically - do NOT program real hardware with this bitstream',
     ]);
     assert.equal(await page.eval(() => window.SilinxApp.S.status.impl), 'err');
