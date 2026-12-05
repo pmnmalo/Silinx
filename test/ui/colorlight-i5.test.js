@@ -183,7 +183,7 @@ uiTest('#6899 Circuit editor: the Colorlight i5 under a breadboard, drawn as the
   await page.click(await at(page, 20, 18));
   await page.waitFor(() => window.Silinx.active.circuitEditor.getModel().parts.some((p) => p.type === 'fpga-colorlight-i5'), [], { what: 'the Colorlight i5 placed' });
   await page.key('Escape');
-  assert.deepEqual((await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts)).filter((p) => p.type === 'fpga-colorlight-i5'), [{ id: 'F1', type: 'fpga-colorlight-i5', x: 20, y: 18 }]);
+  assert.deepEqual((await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts)).filter((p) => p.type === 'fpga-colorlight-i5'), [{ id: 'F1', type: 'fpga-colorlight-i5', x: 20, y: 18, lang: 'vhdl' }]);   // (a device placed takes its kind's language, #7192)
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=F1] .circ-board-art`), [ED], { what: 'its drawing' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
   // its drawing: the ECP5's marking, the module's LED D2, the emulator's power switch; every pin of the part on a pad
