@@ -21,6 +21,22 @@ test('check-slice6: a LUT\'s entries from O6 and O5, the route-throughs as setti
     cfg('CFF::#FF AOUTMUX::O6 B6LUT::#LUT:O6=A3'));
   // a route-through where the slice has its own LUT is not one of the LUT
   assert.deepEqual(routeThroughs(cfg('B6LUT:x:#LUT:O6=A1 _ROUTETHROUGH:B3:B')), cfg('B6LUT:x:#LUT:O6=A1'));
+  // #7206: a chain's carry out to the fabric through DMUX, DOUTMUX on CY; a slice setting DOUTMUX keeps its own
+  assert.deepEqual(routeThroughs(cfg('DOUTMUX::#OFF COUTUSED::0 _ROUTETHROUGH:COUT:DMUX')), cfg('COUTUSED::0 DOUTMUX::CY'));
+  assert.deepEqual(routeThroughs(cfg('DOUTMUX::XOR _ROUTETHROUGH:COUT:DMUX')), cfg('DOUTMUX::XOR'));
+});
+
+test('#7206 regression: a carry chain\'s COUT routed out through DMUX sets DOUTMUX=CY\'s bits, on every slice kind', () => {
+  // (ISE's pong on the XC6SLX9: SLICE_X8Y49, a SLICEL on a SLICEM site, ends a comparator's chain with
+  // _ROUTETHROUGH:COUT:DMUX and DOUTMUX #OFF; ISE sets the SLICEM's DOUTMUX=CY bits 5,1 and 5,2, the model had not)
+  const chain = 'A6LUT:a:#LUT:O6=A1 ACY0::AX BCY0::BX CCY0::CX DCY0::DX CARRY4:c: COUTUSED::0 DOUTMUX::#OFF';
+  for (const [kind, cy] of [['M', ['5,1', '5,2']], ['L', ['4,1', '4,2']]]) {
+    const m = kindModel(db, kind), off = predictSlice(m, cfg(chain)), rt = predictSlice(m, cfg(`${chain} _ROUTETHROUGH:COUT:DMUX`));
+    assert.deepEqual(rt.unknown, [], kind);
+    for (const p of cy) assert.ok(rt.bits.has(p) && !off.bits.has(p), `${kind} ${p}`);
+    // the same bits as the slice's own DOUTMUX::CY
+    assert.deepEqual([...rt.bits].sort(), [...predictSlice(m, cfg(chain.replace('DOUTMUX::#OFF', 'DOUTMUX::CY'))).bits].sort(), kind);
+  }
 });
 
 const db = loadDb('xc6slx16');
