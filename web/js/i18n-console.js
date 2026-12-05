@@ -51,6 +51,11 @@ export const CONSOLE_PT_PATTERNS = [
   // (a processor at a breakpoint, one not kept, #6565)
   // (a microcontroller's drawing its program does not call, #7197: core/node-units.js)
   [/^(\w+) \((\S+)\): not built: (\S+)'s program calls neither (\w+)\(\) nor (\w+)\(\)$/, "$1 ($2): não construído: o programa de $3 não chama $4() nem $5()"],
+  // (a module's uses, the Design pane's Modules' tip, #7198)
+  [/^(\w+): this change affects (\d+) instances$/, '$1: esta alteração afeta $2 instâncias'],
+  [/^(\w+): its chip (\S+) placed on the bench$/, '$1: o seu chip $2 colocado na bancada'],
+  [/^Drop Module: (.+)$/, 'Largar Módulo: $1'],
+  [/^Used (\d+) time\(s\): (.+)$/, (m, n, l) => `Usado ${n} vez(es): ${l.replace(/ in /g, ' em ')}`],
   [/^(\S+) stopped at (\S+), at (.+?)\.$/, '$1 parado em $2, aos $3.'],
   [/^Breakpoint: (.+)$/, (m, e) => `Ponto de paragem: ${t(e)}`],
   // (the debugger's panels and lines, #6609: web/js/system-sim-view.js)

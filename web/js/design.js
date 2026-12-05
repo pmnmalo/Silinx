@@ -224,6 +224,8 @@ export function renderHierarchy() {
   }
   // (redrawn while the user was in it from the keyboard: the focus stays there)
   if (focused) (focused === 'badge' && host.querySelector('.row.sel .badge') || tree).focus({ preventScroll: true });
+  // (its Modules under it, #7198: web/js/design-modules.js, loaded now, not at the page's start-up)
+  import('./design-modules.js').then(m => m.renderModules(), () => {});
 }
 
 // a drawing without its HDL file because a file is in the way (#230): a warning badge, its tip says
