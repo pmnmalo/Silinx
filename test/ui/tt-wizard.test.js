@@ -57,18 +57,18 @@ uiTest('#2140 Boolean Algebra Wizard: the inputs and outputs named (Verilog), ba
   await page.dialogButton('Next >');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Summary', [], { what: 'the summary' });
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .tw-summary').textContent), [
-    'The wizard will create the Boolean algebra source src/logic2.bool.json and open it in its editor.', '',
+    'The wizard will create the Boolean algebra source xc3s250e/src/logic2.bool.json and open it in its editor.', '',
     'Module: logic2 (Verilog)', 'Inputs: a, B', 'Outputs: x, y'].join('\n'));
   await page.dialogButton('Finish');
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.active?.id === 'tt:src/logic2.bool.json', [], { what: 'the editor' });
-  const t = JSON.parse(await readWs(env, 'TwPj', 'src/logic2.bool.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'tt:xc3s250e/src/logic2.bool.json', [], { what: 'the editor' });
+  const t = JSON.parse(await readWs(env, 'TwPj', 'xc3s250e/src/logic2.bool.json'));
   assert.deepEqual([t.name, t.lang, t.inputs, t.outputs], ['logic2', 'verilog', ['a', 'B'], ['x', 'y']]);
-  assert.equal(await page.eval(() => window.Silinx.project.files.some((f) => f.path === 'src/logic1.bool.json')), false);
-  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'src/logic2.v'), [], { what: 'its Verilog', timeout: 15000 });
-  const lib = compile([{ path: 'src/logic2.v', lang: 'verilog', text: await readWs(env, 'TwPj', 'src/logic2.v') }]);
+  assert.equal(await page.eval(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/logic1.bool.json')), false);
+  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/logic2.v'), [], { what: 'its Verilog', timeout: 15000 });
+  const lib = compile([{ path: 'xc3s250e/src/logic2.v', lang: 'verilog', text: await readWs(env, 'TwPj', 'xc3s250e/src/logic2.v') }]);
   assert.deepEqual([...lib.errors, ...elaborate(lib, 'logic2').diags].map((d) => `${d.severity}: ${d.message}`), []);
-  assert.match(await page.consoleText(), /Boolean Algebra Wizard: created src\/logic2\.bool\.json with 2 input\(s\) and 2 output\(s\)\./);
+  assert.match(await page.consoleText(), /Boolean Algebra Wizard: created xc3s250e\/src\/logic2\.bool\.json with 2 input\(s\) and 2 output\(s\)\./);
 });
 
 uiTest('#2140 Boolean Algebra Wizard: a bad expression refused; New Source\'s Next > makes the default table (no expression on its page)', E, async (page) => {
@@ -93,8 +93,8 @@ uiTest('#2140 Boolean Algebra Wizard: a bad expression refused; New Source\'s Ne
   await waitNewSourcePage(page, 'Summary');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.active?.id === 'tt:src/plain.bool.json', [], { what: 'the editor' });
-  const t = JSON.parse(await readWs(env, 'TwPlain', 'src/plain.bool.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'tt:xc3s250e/src/plain.bool.json', [], { what: 'the editor' });
+  const t = JSON.parse(await readWs(env, 'TwPlain', 'xc3s250e/src/plain.bool.json'));
   assert.deepEqual([t.inputs, t.outputs, t.lang], [['a', 'b', 'c'], ['f'], 'vhdl']);
 });
 

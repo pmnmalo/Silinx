@@ -86,8 +86,8 @@ uiTest('New Project wizard: every device family (no board), the device list foll
   assert.equal(r.project.top, 'top');
   await page.waitFor(() => [...document.querySelectorAll('#hier .lbl')].some((e) => e.textContent === 'u_knight : knight'));
   const files = r.project.files.map((x) => x.path).sort();
-  assert.ok(files.includes('src/top.vhd') && files.includes('sim/tb_top.vhd'), files.join(','));
-  assert.equal(await readWs(env, 'FromExample', 'src/counter.v').then((t) => /module prescaler/.test(t)), true);
+  assert.ok(files.includes('basys2/src/top.vhd') && files.includes('basys2/sim/tb_top.vhd'), files.join(','));
+  assert.equal(await readWs(env, 'FromExample', 'basys2/src/counter.v').then((t) => /module prescaler/.test(t)), true);
 });
 
 uiTest('New Project wizard: the synthesis tool, Silinx (no ISE), its summary\'s; Design Properties offers the Silinx toolchain alone (#6940)', E, async (page) => {
@@ -163,9 +163,9 @@ uiTest('Start page: no Open Example entries (#776); New Project… lists the sev
   const pj = await page.eval(() => window.Silinx.project);
   assert.equal(pj.top, 'pong');
   assert.deepEqual([pj.device.part, pj.device.package], ['xc3s1200e', 'fg320']);
-  assert.ok(pj.files.some((f) => f.path === 'sim/tb_pong.v' && f.role === 'sim'));
+  assert.ok(pj.files.some((f) => f.path === 'nexys2/sim/tb_pong.v' && f.role === 'sim'));
   // the constraints are the Nexys2's (BTN0 on B18, LD0 on J14), not the Basys2's the example ships
-  const ucf = await readWs(env, 'PongN2', 'constraints/top.ucf');
+  const ucf = await readWs(env, 'PongN2', 'nexys2/constraints/top.ucf');
   assert.match(ucf, /NET "btn<0>" +LOC = "B18"/);
   assert.match(ucf, /NET "led<0>" +LOC = "J14"/);
   assert.doesNotMatch(ucf, /"G12"/);
@@ -181,18 +181,18 @@ uiTest('Example gates (New Project…): the schematic of the gates, synchronized
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Project Summary');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.project?.name === 'Gates' && window.Silinx.hdlToSch?.['src/gates.vhd'] === 'src/gates.sch.json', [], { what: 'project Gates open, its schematic linked to gates.vhd' });
+  await page.waitFor(() => window.Silinx.project?.name === 'Gates' && window.Silinx.hdlToSch?.['basys2/src/gates.vhd'] === 'basys2/src/gates.sch.json', [], { what: 'project Gates open, its schematic linked to gates.vhd' });
   // (its bench opened first, its toast after it, web/js/wizards.js: the schematic opened before it was put behind the
   // bench, #7116)
   await page.waitFor(() => [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('Project Gates created')), [], { what: 'made and opened', timeout: 30000 });
   const pj = await page.eval(() => window.Silinx.project);
-  assert.deepEqual([pj.top, pj.simTop, pj.board, pj.constraints], ['gates', 'tb_gates', 'basys2', 'constraints/gates.ucf']);
+  assert.deepEqual([pj.top, pj.simTop, pj.board, pj.constraints], ['gates', 'tb_gates', 'basys2', 'basys2/constraints/gates.ucf']);
   const shipped = (f) => fs.readFile(path.join(ROOT, 'examples/gates-fpga', f), 'utf8');
-  assert.equal(await readWs(env, 'Gates', 'constraints/gates.ucf'), await shipped('constraints/gates.ucf'));
+  assert.equal(await readWs(env, 'Gates', 'basys2/constraints/gates.ucf'), await shipped('constraints/gates.ucf'));
   // the schematic: 16 gates (and the bus taps / join), no check message, the HDL left as it is
-  await page.eval(() => window.SilinxApp.openSch('src/gates.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('basys2/src/gates.sch.json'));
   const ED = '.doc:not([hidden]) .sch-editor';
-  await page.waitFor((sel) => window.Silinx.active?.id === 'sch:src/gates.sch.json' && document.querySelectorAll(`${sel} g.sym[data-kind=sym]`).length === 21, [ED], { what: 'the schematic drawn' });
+  await page.waitFor((sel) => window.Silinx.active?.id === 'sch:basys2/src/gates.sch.json' && document.querySelectorAll(`${sel} g.sym[data-kind=sym]`).length === 21, [ED], { what: 'the schematic drawn' });
   const drawn = await page.eval(() => {
     const d = window.Silinx.active.schEditor.getDoc();
     const n = {};
@@ -203,10 +203,10 @@ uiTest('Example gates (New Project…): the schematic of the gates, synchronized
   assert.equal(drawn.nc, 0, 'no unconnected pin');
   assert.match(drawn.desc, /4-bit prime-number detector/);
   // the VHDL: the banner of the synchronized file, the text the example ships
-  await page.eval(() => window.SilinxApp.openFile('src/gates.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/gates.vhd' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/gates.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/gates.vhd' && window.Silinx.active.editor);
   assert.equal(await page.eval(() => document.querySelector('.doc:not([hidden]) [data-sync-banner]')?.textContent), 'Read-only, generated from gates.sch.json', 'in sync: read-only (#1176)');
-  assert.equal(await readWs(env, 'Gates', 'src/gates.vhd'), await shipped('src/gates.vhd'));
+  assert.equal(await readWs(env, 'Gates', 'basys2/src/gates.vhd'), await shipped('src/gates.vhd'));
   // Simulate Behavioral Model of tb_gates: all 16 inputs checked, both outputs right
   await page.setView('sim');
   await page.treeRow('#hier', 'tb_gates');
@@ -226,17 +226,17 @@ uiTest('Example traffic (New Project…), the third example: the state diagram a
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Project Summary');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.project?.name === 'Traffic' && window.Silinx.hdlToSch?.['src/traffic.vhd'] === 'src/traffic.fsm.json' && window.Silinx.hdlToSch?.['src/lamps.vhd'] === 'src/lamps.bool.json', [], { what: 'project Traffic open, its state diagram and truth table linked to their VHDL' });
+  await page.waitFor(() => window.Silinx.project?.name === 'Traffic' && window.Silinx.hdlToSch?.['basys2/src/traffic.vhd'] === 'basys2/src/traffic.fsm.json' && window.Silinx.hdlToSch?.['basys2/src/lamps.vhd'] === 'basys2/src/lamps.bool.json', [], { what: 'project Traffic open, its state diagram and truth table linked to their VHDL' });
   const pj = await page.eval(() => window.Silinx.project);
-  assert.deepEqual([pj.top, pj.simTop, pj.board, pj.constraints], ['top', 'tb_traffic', 'basys2', 'constraints/traffic.ucf']);
+  assert.deepEqual([pj.top, pj.simTop, pj.board, pj.constraints], ['top', 'tb_traffic', 'basys2', 'basys2/constraints/traffic.ucf']);
   const shipped = (f) => fs.readFile(path.join(ROOT, 'examples/traffic-fpga', f), 'utf8');
-  assert.equal(await readWs(env, 'Traffic', 'constraints/traffic.ucf'), await shipped('constraints/traffic.ucf'));
+  assert.equal(await readWs(env, 'Traffic', 'basys2/constraints/traffic.ucf'), await shipped('constraints/traffic.ucf'));
   // (New Project opens it on its bench, #6834: waited for, the diagram then opened over it, #6868)
   await page.waitFor(() => window.Silinx.active?.path === 'bench/bench.circ.json', [], { what: 'its bench open' });
   // the state diagram: its 7 states drawn, CARS the initial one, no problem, synchronized with traffic.vhd
-  await page.eval(() => window.SilinxApp.openFsm('src/traffic.fsm.json'));
+  await page.eval(() => window.SilinxApp.openFsm('basys2/src/traffic.fsm.json'));
   const FSM = '.doc:not([hidden]) .fsm-editor';
-  await page.waitFor((ed) => window.Silinx.active?.id === 'fsm:src/traffic.fsm.json' && document.querySelectorAll(`${ed} .fsm-state`).length === 7, [FSM], { what: 'the state diagram drawn' });
+  await page.waitFor((ed) => window.Silinx.active?.id === 'fsm:basys2/src/traffic.fsm.json' && document.querySelectorAll(`${ed} .fsm-state`).length === 7, [FSM], { what: 'the state diagram drawn' });
   const states = await page.eval((ed) => [...document.querySelectorAll(`${ed} .fsm-state`)].map((g) => `${g.querySelector('.fsm-name').textContent} ${g.querySelector('.fsm-outs')?.textContent || ''}`.trim()), FSM);
   assert.deepEqual(states, ['CARS phase=0', 'CARS_YELLOW phase=1', 'ALL_RED phase=2', 'WALK phase=3', 'WALK_END phase=4', 'ALL_RED_2 phase=5', 'NIGHT phase=6']);
   assert.ok(await page.eval((ed) => !!document.querySelector(`${ed} [data-state=s1].initial .fsm-circle-in`), FSM), 'CARS is the initial state');
@@ -245,19 +245,19 @@ uiTest('Example traffic (New Project…), the third example: the state diagram a
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-errors .diag, #console-warnings .diag')].map((r) => r.textContent).filter((t) => t.includes('traffic.fsm.json'))), []);   // (its problems: the console's, #2737)
   await page.waitFor((ed) => document.querySelector(`${ed} .fsm-link`)?.dataset.hdl === 'traffic.vhd' && !document.querySelector(`${ed} .fsm-link .gen-banner`), [FSM], { what: 'the diagram synchronized with traffic.vhd' });
   // the truth table: 4 inputs, its 5 lamp outputs, synchronized with lamps.vhd
-  await page.eval(() => window.SilinxApp.openTt('src/lamps.bool.json'));
+  await page.eval(() => window.SilinxApp.openTt('basys2/src/lamps.bool.json'));
   const TT = '.doc:not([hidden]) .tt-editor';
-  await page.waitFor((t) => window.Silinx.active?.id === 'tt:src/lamps.bool.json' && document.querySelector(t), [TT], { what: 'the truth table editor' });
+  await page.waitFor((t) => window.Silinx.active?.id === 'tt:basys2/src/lamps.bool.json' && document.querySelector(t), [TT], { what: 'the truth table editor' });
   assert.deepEqual(await page.eval((t) => [document.querySelector(`${t} .tt-inputs`).value, document.querySelector(`${t} .tt-outputs`).value], TT), ['phase2, phase1, phase0, blink', 'car_r, car_y, car_g, walk_r, walk_g']);
   const cols = await page.eval((t) => Object.fromEntries(['car_r', 'car_y', 'car_g', 'walk_r', 'walk_g'].map((o) => [o, [...document.querySelectorAll(`${t} .tt-cell[data-out=${o}]`)].map((c) => c.textContent).join('')])), TT);
   assert.deepEqual(cols, { car_r: '00001111111100XX', car_y: '00110000000001XX', car_g: '11000000000000XX', walk_r: '11111100001100XX', walk_g: '00000011010000XX' });
   await page.waitFor((t) => document.querySelector(`${t} .tt-link`)?.dataset.hdl === 'lamps.vhd', [TT], { what: 'the table synchronized with lamps.vhd' });
   // their VHDL: the banner of the synchronized file, the text the example ships (not rewritten)
-  for (const [f, from] of [['src/traffic.vhd', 'traffic.fsm.json'], ['src/lamps.vhd', 'lamps.bool.json']]) {
+  for (const [f, from] of [['basys2/src/traffic.vhd', 'traffic.fsm.json'], ['basys2/src/lamps.vhd', 'lamps.bool.json']]) {
     await page.eval((p) => window.SilinxApp.openFile(p), f);
     await page.waitFor((p) => window.Silinx.active?.id === `file:${p}` && window.Silinx.active.editor, [f]);
     assert.equal(await page.eval(() => document.querySelector('.doc:not([hidden]) [data-sync-banner]')?.textContent), `Read-only, generated from ${from}`, `${from}: in sync, read-only (#1176)`);
-    assert.equal(await readWs(env, 'Traffic', f), await shipped(f));
+    assert.equal(await readWs(env, 'Traffic', f), await shipped(f.slice('basys2/'.length)));
   }
   // Simulate Behavioral Model of tb_traffic (longer than ISim's first run: run all): the lamps and the
   // display checked on every clock cycle
@@ -431,7 +431,7 @@ uiTest('Close Project while the project is still opening: closed after the openi
 
 uiTest('Import Source (Add Copy of Source): new files, association, overwrite confirmation (No keeps, Yes replaces)', E, async (page) => {
   const orig = 'library ieee; use ieee.std_logic_1164.all;\nentity inv is port (a : in std_logic; y : out std_logic); end inv;\narchitecture r of inv is begin y <= not a; end r;\n';
-  await makeProject(env, { name: 'Copies', files: { 'src/inv.vhd': orig }, top: 'inv' });
+  await makeProject(env, { name: 'Copies', files: { 'xc3s250e/src/inv.vhd': orig }, top: 'inv' });
   await page.openProject('Copies');
   const dir = path.join(env.tmp, 'to-add');
   await fs.mkdir(dir, { recursive: true });
@@ -451,37 +451,37 @@ uiTest('Import Source (Add Copy of Source): new files, association, overwrite co
     await page.dialogButton(role !== 'design' ? 'OK' : 'Finish');
     if (answer) {
       await page.waitDialog(title);
-      assert.match(await page.eval(() => [...document.querySelectorAll('.dlg-overlay')].pop().innerText), /src\/inv\.vhd already exists in the project\. Replace it with the copy of inv\.vhd\?/);
+      assert.match(await page.eval(() => [...document.querySelectorAll('.dlg-overlay')].pop().innerText), /xc3s250e\/src\/inv\.vhd already exists in the project\. Replace it with the copy of inv\.vhd\?/);
       await page.dialogButton(answer);
     }
     await page.waitNoDialog();
   };
   await add(['inv.vhd', 'buf2.v'], 'design', 'No');
-  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'src/buf2.v'));
-  assert.equal(await readWs(env, 'Copies', 'src/inv.vhd'), orig, 'No: the project file is kept');
+  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/buf2.v'));
+  assert.equal(await readWs(env, 'Copies', 'xc3s250e/src/inv.vhd'), orig, 'No: the project file is kept');
   await page.waitConsole(/Added 1 source file\(s\)\./);
   await page.waitFor(() => [...document.querySelectorAll('#hier .lbl')].some((e) => e.textContent === 'buf2'));
-  // a simulation-only copy goes to sim/ with the Simulation association
+  // a simulation-only copy goes to xc3s250e/sim/ with the Simulation association
   await add(['tb_buf2.v'], 'sim');
-  await page.waitFor(() => window.Silinx.project.files.find((f) => f.path === 'sim/tb_buf2.v')?.role === 'sim');
-  assert.equal(await page.eval(() => window.Silinx.project.files.find((f) => f.path === 'src/buf2.v').role), 'design');
+  await page.waitFor(() => window.Silinx.project.files.find((f) => f.path === 'xc3s250e/sim/tb_buf2.v')?.role === 'sim');
+  assert.equal(await page.eval(() => window.Silinx.project.files.find((f) => f.path === 'xc3s250e/src/buf2.v').role), 'design');
   // an implementation-only copy: in the Design pane; the Files view shows it
   await fs.writeFile(path.join(dir, 'syn_only.v'), 'module syn_only(input a, output y); assign y = ~a; endmodule\n');
   await add(['syn_only.v'], 'impl');
-  await page.waitFor(() => window.Silinx.project.files.find((f) => f.path === 'src/syn_only.v')?.role === 'impl', [], { what: 'syn_only.v implementation only' });
+  await page.waitFor(() => window.Silinx.project.files.find((f) => f.path === 'xc3s250e/src/syn_only.v')?.role === 'impl', [], { what: 'syn_only.v implementation only' });
   await page.waitFor(() => [...document.querySelectorAll('#hier .lbl')].some((e) => e.textContent === 'syn_only'), [], { what: 'syn_only in the Design pane' });
   await page.leftTab('files');
-  await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].some((r) => r.cells[0]?.textContent === 'src/syn_only.v' && r.cells[1]?.textContent === 'Implementation'), [], { what: 'Files view: Implementation' });
+  await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].some((r) => r.cells[0]?.textContent === 'xc3s250e/src/syn_only.v' && r.cells[1]?.textContent === 'Implementation'), [], { what: 'Files view: Implementation' });
   await page.leftTab('design');
   // Yes: replaced, and the open editor of that file shows the new text after reopening
   await add(['inv.vhd'], 'design', 'Yes');
   await page.waitFor(async () => true);
   await page.waitConsole(/(Added 1 source file\(s\)\.[\s\S]*){4}/);   // buf2, tb_buf2, syn_only, then inv replaced
-  assert.equal(await readWs(env, 'Copies', 'src/inv.vhd'), changed);
+  assert.equal(await readWs(env, 'Copies', 'xc3s250e/src/inv.vhd'), changed);
   // Files view: every file with its association
   await page.leftTab('files');
   const rows = await page.eval(() => [...document.querySelectorAll('#files-page tr')].slice(1).map((r) => [...r.cells].map((c) => c.textContent).join('|')));
-  assert.ok(rows.includes('src/inv.vhd|All|vhdl') && rows.includes('src/buf2.v|All|verilog') && rows.includes('sim/tb_buf2.v|Simulation|verilog'), rows.join('\n'));
+  assert.ok(rows.includes('xc3s250e/src/inv.vhd|All|vhdl') && rows.includes('xc3s250e/src/buf2.v|All|verilog') && rows.includes('xc3s250e/sim/tb_buf2.v|Simulation|verilog'), rows.join('\n'));
 });
 
 uiTest('#2973 Files view: Rename to a name the import gate refuses (CON.vhd): the error, the file as it was', E, async (page) => {
@@ -506,131 +506,131 @@ uiTest('Files view: rename a file into another folder, remove a file (right-clic
   await makeProject(env, {
     name: 'FilesPj', top: 'a',
     files: {
-      'src/a.vhd': 'library ieee; use ieee.std_logic_1164.all;\nentity a is port (x : in std_logic; y : out std_logic); end a;\narchitecture r of a is begin y <= x; end r;\n',
-      'src/b.v': 'module b(input x, output y); assign y = ~x; endmodule\n',
+      'xc3s250e/src/a.vhd': 'library ieee; use ieee.std_logic_1164.all;\nentity a is port (x : in std_logic; y : out std_logic); end a;\narchitecture r of a is begin y <= x; end r;\n',
+      'xc3s250e/src/b.v': 'module b(input x, output y); assign y = ~x; endmodule\n',
     },
   });
   await page.openProject('FilesPj');
   await page.leftTab('files');
   const row = (text) => page.waitFor((t) => { const r = [...document.querySelectorAll('#files-page tr')].findIndex((tr) => tr.cells[0]?.textContent === t); return r >= 0 ? r + 1 : 0; }, [text]).then((i) => i - 1);
-  // rename src/a.vhd -> rtl/core/a.vhd
-  await page.rightClick('#files-page tr', { index: await row('src/a.vhd') });
+  // rename xc3s250e/src/a.vhd -> xc3s250e/rtl/core/a.vhd
+  await page.rightClick('#files-page tr', { index: await row('xc3s250e/src/a.vhd') });
   await page.waitForSelector('body > .menu-popup');
   await page.click('body > .menu-popup .mi', { text: 'Rename…' });
   await page.waitDialog('Rename');
-  await page.fill('.dlg-overlay input[type=text]', 'rtl/core/a.vhd', { index: 1 });
+  await page.fill('.dlg-overlay input[type=text]', 'xc3s250e/rtl/core/a.vhd', { index: 1 });
   await page.dialogButton('Rename');
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'rtl/core/a.vhd'));
-  assert.equal(await page.eval(() => window.Silinx.project.files.some((f) => f.path === 'src/a.vhd')), false);
-  assert.match(await readWs(env, 'FilesPj', 'rtl/core/a.vhd'), /entity a is/);
-  await assert.rejects(fs.access(path.join(env.server.workspace, 'FilesPj', 'src/a.vhd')));
-  await page.waitConsole(/Rename: src\/a\.vhd → rtl\/core\/a\.vhd\./);
-  // remove src/b.v (confirmation): out of the project, but the file stays in the folder ("Not in project")
-  await page.rightClick('#files-page tr', { index: await row('src/b.v') });
+  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/rtl/core/a.vhd'));
+  assert.equal(await page.eval(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/a.vhd')), false);
+  assert.match(await readWs(env, 'FilesPj', 'xc3s250e/rtl/core/a.vhd'), /entity a is/);
+  await assert.rejects(fs.access(path.join(env.server.workspace, 'FilesPj', 'xc3s250e/src/a.vhd')));
+  await page.waitConsole(/Rename: xc3s250e\/src\/a\.vhd → xc3s250e\/rtl\/core\/a\.vhd\./);
+  // remove xc3s250e/src/b.v (confirmation): out of the project, but the file stays in the folder ("Not in project")
+  await page.rightClick('#files-page tr', { index: await row('xc3s250e/src/b.v') });
   await page.waitForSelector('body > .menu-popup');
   await page.click('body > .menu-popup .mi', { text: 'Remove…' });
   await page.waitDialog('Remove Source');
   assert.match(await page.eval(() => [...document.querySelectorAll('.dlg-overlay')].pop().innerText), /The file stays in the project folder/);
   await page.dialogButton('Remove from Project');
-  await page.waitFor(() => !window.Silinx.project.files.some((f) => f.path === 'src/b.v'));
-  await fs.access(path.join(env.server.workspace, 'FilesPj', 'src/b.v'));   // still on disk
-  await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].some((r) => r.cells[0]?.textContent === 'src/b.v' && r.cells[1]?.textContent === 'Not in project'), [], { what: 'Not in project row' });
+  await page.waitFor(() => !window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/b.v'));
+  await fs.access(path.join(env.server.workspace, 'FilesPj', 'xc3s250e/src/b.v'));   // still on disk
+  await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].some((r) => r.cells[0]?.textContent === 'xc3s250e/src/b.v' && r.cells[1]?.textContent === 'Not in project'), [], { what: 'Not in project row' });
   assert.ok(!(await page.eval(() => [...document.querySelectorAll('#hier .lbl')].map((e) => e.textContent))).includes('b'));
   // Undo (the toast button): back in the project
   await page.click('.toast .toast-action', { text: 'Undo' });
-  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'src/b.v' && f.role === 'design'), [], { what: 'undo: b.v back' });
-  await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].some((r) => r.cells[0]?.textContent === 'src/b.v' && r.cells[1]?.textContent === 'All'), [], { what: 'b.v row in the project again' });
+  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/b.v' && f.role === 'design'), [], { what: 'undo: b.v back' });
+  await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].some((r) => r.cells[0]?.textContent === 'xc3s250e/src/b.v' && r.cells[1]?.textContent === 'All'), [], { what: 'b.v row in the project again' });
   // remove again, then Edit ▸ Undo Remove from Project
-  await page.rightClick('#files-page tr', { index: await row('src/b.v') });
+  await page.rightClick('#files-page tr', { index: await row('xc3s250e/src/b.v') });
   await page.waitForSelector('body > .menu-popup');
   await page.click('body > .menu-popup .mi', { text: 'Remove…' });
   await page.waitDialog('Remove Source');
   await page.dialogButton('Remove from Project');
-  await page.waitFor(() => !window.Silinx.project.files.some((f) => f.path === 'src/b.v'));
+  await page.waitFor(() => !window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/b.v'));
   await page.menu('Edit', 'Undo Remove from Project');
-  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'src/b.v'), [], { what: 'Edit undo: b.v back' });
-  await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].some((r) => r.cells[0]?.textContent === 'src/b.v' && r.cells[1]?.textContent === 'All'), [], { what: 'b.v row in the project again' });
+  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/b.v'), [], { what: 'Edit undo: b.v back' });
+  await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].some((r) => r.cells[0]?.textContent === 'xc3s250e/src/b.v' && r.cells[1]?.textContent === 'All'), [], { what: 'b.v row in the project again' });
   // remove again, then the toolbar's Undo button
-  await page.rightClick('#files-page tr', { index: await row('src/b.v') });
+  await page.rightClick('#files-page tr', { index: await row('xc3s250e/src/b.v') });
   await page.waitForSelector('body > .menu-popup');
   await page.click('body > .menu-popup .mi', { text: 'Remove…' });
   await page.waitDialog('Remove Source');
   await page.dialogButton('Remove from Project');
-  await page.waitFor(() => !window.Silinx.project.files.some((f) => f.path === 'src/b.v'));
+  await page.waitFor(() => !window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/b.v'));
   await page.click('#toolbar .tb-btn[title=Undo]');
-  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'src/b.v'), [], { what: 'toolbar undo: b.v back' });
+  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/b.v'), [], { what: 'toolbar undo: b.v back' });
   // Redo: the toolbar button removes it again (no question), Ctrl+Z / Ctrl+Shift+Z and Ctrl+Y alternate
-  const inPj = () => page.eval(() => window.Silinx.project.files.some((f) => f.path === 'src/b.v'));
+  const inPj = () => page.eval(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/b.v'));
   await page.click('#toolbar .tb-btn[title=Redo]');
-  await page.waitFor(() => !window.Silinx.project.files.some((f) => f.path === 'src/b.v'), [], { what: 'toolbar redo: b.v out' });
+  await page.waitFor(() => !window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/b.v'), [], { what: 'toolbar redo: b.v out' });
   assert.equal(await page.dialogCount(), 0);
   await page.eval(() => document.activeElement?.blur?.());
   await page.key('z', { modifiers: 2 });
-  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'src/b.v'), [], { what: 'Ctrl+Z: back' });
+  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/b.v'), [], { what: 'Ctrl+Z: back' });
   await page.key('z', { modifiers: 2 | 8 });
-  await page.waitFor(() => !window.Silinx.project.files.some((f) => f.path === 'src/b.v'), [], { what: 'Ctrl+Shift+Z: out' });
+  await page.waitFor(() => !window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/b.v'), [], { what: 'Ctrl+Shift+Z: out' });
   await page.key('z', { modifiers: 2 });
-  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'src/b.v'), [], { what: 'Ctrl+Z: back again' });
+  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/b.v'), [], { what: 'Ctrl+Z: back again' });
   const edit = await page.openMenu('Edit');
   assert.ok(edit.some((i) => i.label === 'Redo Remove from Project' && !i.disabled), edit.map((i) => i.label).join(' | '));
   await page.closeMenus();
   await page.key('y', { modifiers: 2 });
-  await page.waitFor(() => !window.Silinx.project.files.some((f) => f.path === 'src/b.v'), [], { what: 'Ctrl+Y: out' });
+  await page.waitFor(() => !window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/b.v'), [], { what: 'Ctrl+Y: out' });
   await page.menu('Edit', 'Undo Remove from Project');
-  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'src/b.v'), [], { what: 'Edit undo: back' });
+  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/b.v'), [], { what: 'Edit undo: back' });
   assert.ok(await inPj());
-  await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].some((r) => r.cells[0]?.textContent === 'src/b.v' && r.cells[1]?.textContent === 'All'), [], { what: 'b.v row in the project again' });
+  await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].some((r) => r.cells[0]?.textContent === 'xc3s250e/src/b.v' && r.cells[1]?.textContent === 'All'), [], { what: 'b.v row in the project again' });
   // remove once more, then right-click the "Not in project" row ▸ Add to Project
-  await page.rightClick('#files-page tr', { index: await row('src/b.v') });
+  await page.rightClick('#files-page tr', { index: await row('xc3s250e/src/b.v') });
   await page.waitForSelector('body > .menu-popup');
   await page.click('body > .menu-popup .mi', { text: 'Remove…' });
   await page.waitDialog('Remove Source');
   await page.dialogButton('Remove from Project');
-  await page.waitFor(() => !window.Silinx.project.files.some((f) => f.path === 'src/b.v'));
+  await page.waitFor(() => !window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/b.v'));
   await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].some((r) => r.cells[1]?.textContent === 'Not in project'));
-  await page.rightClick('#files-page tr', { index: await row('src/b.v') });
+  await page.rightClick('#files-page tr', { index: await row('xc3s250e/src/b.v') });
   await page.waitForSelector('body > .menu-popup');
   await page.click('body > .menu-popup .mi', { text: 'Add to Project' });
-  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'src/b.v'), [], { what: 'Add to Project' });
+  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/b.v'), [], { what: 'Add to Project' });
 });
 
 uiTest('Files view: rename a folder (its files and subfolders follow, still registered), delete a folder', E, async (page) => {
   await makeProject(env, {
     name: 'FoldPj', top: 'a',
     files: {
-      'src/a.vhd': 'library ieee; use ieee.std_logic_1164.all;\nentity a is port (x : in std_logic; y : out std_logic); end a;\narchitecture r of a is begin y <= x; end r;\n',
-      'src/sub/b.v': 'module b(input x, output y); assign y = ~x; endmodule\n',
-      'old/c.v': 'module c(input x, output y); assign y = x; endmodule\n',
+      'xc3s250e/src/a.vhd': 'library ieee; use ieee.std_logic_1164.all;\nentity a is port (x : in std_logic; y : out std_logic); end a;\narchitecture r of a is begin y <= x; end r;\n',
+      'xc3s250e/src/sub/b.v': 'module b(input x, output y); assign y = ~x; endmodule\n',
+      'xc3s250e/old/c.v': 'module c(input x, output y); assign y = x; endmodule\n',
     },
   });
   await page.openProject('FoldPj');
   await page.leftTab('files');
   const folderRow = (dir) => page.waitFor((d) => { const i = [...document.querySelectorAll('#files-page tr')].findIndex((tr) => tr.dataset.folder === d); return i >= 0 ? i + 1 : 0; }, [dir]).then((i) => i - 1);
-  // rename src -> rtl: both files (also the one in src/sub) move and stay registered
-  await page.rightClick('#files-page tr', { index: await folderRow('src') });
+  // rename xc3s250e/src -> xc3s250e/rtl: both files (also the one in xc3s250e/src/sub) move and stay registered
+  await page.rightClick('#files-page tr', { index: await folderRow('xc3s250e/src') });
   await page.waitForSelector('body > .menu-popup');
   await page.click('body > .menu-popup .mi', { text: 'Rename Folder…' });
   await page.waitDialog('Rename Folder');
-  await page.fill('.dlg-overlay input[type=text]', 'rtl');
+  await page.fill('.dlg-overlay input[type=text]', 'xc3s250e/rtl');
   await page.dialogButton('OK');
-  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'rtl/sub/b.v') && window.Silinx.project.files.some((f) => f.path === 'rtl/a.vhd'));
-  assert.equal(await page.eval(() => window.Silinx.project.files.some((f) => f.path.startsWith('src/'))), false);
-  assert.match(await readWs(env, 'FoldPj', 'rtl/sub/b.v'), /module b/);
-  await assert.rejects(fs.access(path.join(env.server.workspace, 'FoldPj', 'src')));
-  // delete the folder old (confirmation): its file is gone and unregistered
-  await page.rightClick('#files-page tr', { index: await folderRow('old') });
+  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/rtl/sub/b.v') && window.Silinx.project.files.some((f) => f.path === 'xc3s250e/rtl/a.vhd'));
+  assert.equal(await page.eval(() => window.Silinx.project.files.some((f) => f.path.startsWith('xc3s250e/src/'))), false);
+  assert.match(await readWs(env, 'FoldPj', 'xc3s250e/rtl/sub/b.v'), /module b/);
+  await assert.rejects(fs.access(path.join(env.server.workspace, 'FoldPj', 'xc3s250e/src')));
+  // delete the folder xc3s250e/old (confirmation): its file is gone and unregistered
+  await page.rightClick('#files-page tr', { index: await folderRow('xc3s250e/old') });
   await page.waitForSelector('body > .menu-popup');
   await page.click('body > .menu-popup .mi', { text: 'Delete Folder…' });
   await page.waitDialog('Delete Folder');
-  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .msg-text').textContent), 'Delete the folder \'old\' and the 1 file(s) in it from the project?\n(They are moved to the workspace\'s .trash folder, from where you can move them back.)\n\nold/c.v');
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .msg-text').textContent), 'Delete the folder \'xc3s250e/old\' and the 1 file(s) in it from the project?\n(They are moved to the workspace\'s .trash folder, from where you can move them back.)\n\nxc3s250e/old/c.v');
   await page.dialogButton('Yes');
-  await page.waitFor(() => !window.Silinx.project.files.some((f) => f.path === 'old/c.v'));
-  await assert.rejects(fs.access(path.join(env.server.workspace, 'FoldPj', 'old')));
+  await page.waitFor(() => !window.Silinx.project.files.some((f) => f.path === 'xc3s250e/old/c.v'));
+  await assert.rejects(fs.access(path.join(env.server.workspace, 'FoldPj', 'xc3s250e', 'old')));
   // (#3364: into the workspace's .trash, said in the console)
   const bin = (await fs.readdir(path.join(env.server.workspace, '.trash'))).find((d) => /^FoldPj-\d+(-\d+)?$/.test(d));
-  assert.match(await readWs(env, `.trash/${bin}`, 'old/c.v'), /module/);
-  await page.waitConsole(new RegExp(`Folder old deleted \\(1 file\\(s\\); moved to the workspace's \\.trash folder: \\.trash/${bin}/old\\)\\.`));
+  assert.match(await readWs(env, `.trash/${bin}`, 'xc3s250e/old/c.v'), /module/);
+  await page.waitConsole(new RegExp(`Folder xc3s250e/old deleted \\(1 file\\(s\\); moved to the workspace's \\.trash folder: \\.trash/${bin}/xc3s250e/old\\)\\.`));
 });
 
 // #1216, #5939: the Start page: no buttons; New Project… and Open Project… Project Commands' first entries (buttons at the top
@@ -750,7 +750,7 @@ uiTest('Silinx and Xilinx zip: export, import as a new project, and a failing im
   assert.deepEqual(copy.fileTree, srcTree);
   assert.equal(copy.board, 'basys2');
   assert.equal(copy.top, 'top');
-  assert.equal(await readWs(env, 'ZipCopy', 'src/speed_ctrl.asm.json'), await readWs(env, 'ZipSrc', 'src/speed_ctrl.asm.json'));
+  assert.equal(await readWs(env, 'ZipCopy', 'basys2/src/speed_ctrl.asm.json'), await readWs(env, 'ZipSrc', 'basys2/src/speed_ctrl.asm.json'));
 
   // the Xilinx zip (a .xise and its sources) imports as an ISE project
   await openImport(page, 'xilinx');
@@ -761,7 +761,7 @@ uiTest('Silinx and Xilinx zip: export, import as a new project, and a failing im
   await page.waitConsole(/Imported Xilinx ISE project 'FromIse'/);
   const ise = await env.server.api('GET', '/api/projects/FromIse');
   assert.equal(ise.top, 'top');
-  for (const f of ['src/top.vhd', 'src/knight.vhd', 'src/counter.v', 'constraints/top.ucf']) assert.ok(ise.fileTree.includes(f), `${f} imported: ${ise.fileTree}`);
+  for (const f of ['basys2/src/top.vhd', 'basys2/src/knight.vhd', 'basys2/src/counter.v', 'basys2/constraints/top.ucf']) assert.ok(ise.fileTree.includes(f), `${f} imported: ${ise.fileTree}`);
   assert.ok(await page.eval(() => [...document.querySelectorAll('#hier .lbl')].some((e) => e.textContent === 'u_knight : knight')));
 
   // a broken zip imported over an existing (open) project: error, and the existing project is still there
@@ -779,7 +779,7 @@ uiTest('Silinx and Xilinx zip: export, import as a new project, and a failing im
   const kept = await env.server.api('GET', '/api/projects/ZipCopy');
   assert.deepEqual(kept.fileTree, srcTree, 'the project that the import would have replaced is kept');
   assert.equal(kept.board, 'basys2');
-  assert.equal(await readWs(env, 'ZipCopy', 'src/top.vhd'), await readWs(env, 'ZipSrc', 'src/top.vhd'));
+  assert.equal(await readWs(env, 'ZipCopy', 'basys2/src/top.vhd'), await readWs(env, 'ZipSrc', 'basys2/src/top.vhd'));
   // …and it is open again, as it was before the import
   await page.waitFor(() => window.Silinx.project?.name === 'ZipCopy');
 });
@@ -809,13 +809,13 @@ uiTest('#4276 Export Project (.zip)… to Xilinx ISE of a new project with no co
 // #4288 regression: a new project's Silinx zip (its constraints file not written yet, its path in silinx.json) imported
 // back with no warnings, its constraints file not written either
 uiTest('#4288 Export Project (.zip)… to Silinx of a new project with no constraints file: imported back with no warnings', E, async (page) => {
-  await makeProject(env, { name: 'NoUcfS', board: 'basys2', top: 'top', files: { 'src/top.vhd': 'entity top is end top;\narchitecture a of top is begin end a;\n' } });
+  await makeProject(env, { name: 'NoUcfS', board: 'basys2', top: 'top', files: { 'basys2/src/top.vhd': 'entity top is end top;\narchitecture a of top is begin end a;\n' } });
   await page.openProject('NoUcfS');
-  assert.equal(await page.eval(() => window.Silinx.project.constraints), 'constraints/top.ucf');
+  assert.equal(await page.eval(() => window.Silinx.project.constraints), 'basys2/constraints/top.ucf');
   await exportZip(page, 'silinx');
   const zip = await waitDownload(page, 'NoUcfS-silinx.zip');
   const entries = await readZip(new Uint8Array(await fs.readFile(zip)), { inflate: (d) => zlib.inflateRawSync(d) });
-  assert.ok(!entries.some((e) => e.path === 'constraints/top.ucf'));
+  assert.ok(!entries.some((e) => e.path === 'basys2/constraints/top.ucf'));
   await openImport(page, 'silinx');
   await page.setFiles(FILE, [zip]);
   await page.fill('.dlg-overlay input[type=text]', 'NoUcfSBack');
@@ -825,7 +825,7 @@ uiTest('#4288 Export Project (.zip)… to Silinx of a new project with no constr
   assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /^(WARNING|ERROR)/.test(l)), [], 'no warnings');
   const back = await env.server.api('GET', '/api/projects/NoUcfSBack');
   // (its bench made with it, every project's, #6834)
-  assert.deepEqual([back.top, back.constraints, back.fileTree], ['top', 'constraints/top.ucf', ['bench/bench.circ.json', 'src/top.vhd']]);
+  assert.deepEqual([back.top, back.constraints, back.fileTree], ['top', 'basys2/constraints/top.ucf', ['basys2/src/top.vhd', 'bench/bench.circ.json']]);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 });
 
@@ -966,14 +966,14 @@ uiTest('#2830 #6417 Add Source\'s Import Files: the import gate leaves out what 
   for (const [f, t] of Object.entries(files)) await fs.writeFile(path.join(dir, f), t);
   // (Add Source's Import Files, #6417)
   await (await import('./new-source-helpers.js')).importFiles(page, Object.keys(files).map((f) => path.join(dir, f)));
-  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'src/inv.vhd'), [], { what: 'inv.vhd added' });
+  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/inv.vhd'), [], { what: 'inv.vhd added' });
   const warnings = (await page.consoleText()).split('\n').filter((l) => /^WARNING/.test(l));
   assert.deepEqual(warnings, [
-    'WARNING: src/bin.vhd: not imported: binary content (a NUL byte) in a text file',
-    'WARNING: src/x<y>.v: not imported: character not allowed in a name (< > : " | ? *): \'x<y>.v\'',
-    'WARNING: src/evil.sch.json: not imported: JSON nested deeper than 256 levels',
+    'WARNING: xc3s250e/src/bin.vhd: not imported: binary content (a NUL byte) in a text file',
+    'WARNING: xc3s250e/src/x<y>.v: not imported: character not allowed in a name (< > : " | ? *): \'x<y>.v\'',
+    'WARNING: xc3s250e/src/evil.sch.json: not imported: JSON nested deeper than 256 levels',
   ]);
-  assert.deepEqual((await env.server.api('GET', '/api/projects/GateAdd')).fileTree.filter((f) => f.startsWith('src/')), ['src/inv.vhd']);
+  assert.deepEqual((await env.server.api('GET', '/api/projects/GateAdd')).fileTree.filter((f) => f.startsWith('xc3s250e/src/')), ['xc3s250e/src/inv.vhd']);
 });
 
 // #2830: trust for outside projects: an imported project opens with a console line and its Trust Project button; until
@@ -1045,7 +1045,7 @@ uiTest('#5786 New Project wizard: no Top-Level Source Type: its settings\' field
   // (its top and language on its device's part of the bench, the project's format 3, #7191)
   const pj = projectFromBench(JSON.parse(await readWs(env, 'NoTopType', 'silinx.json')), await readWs(env, 'NoTopType', 'bench/bench.circ.json').catch(() => null));
   assert.deepEqual(['topSourceType' in pj, pj.top, pj.preferredLanguage, pj.files], [false, '', 'verilog', []]);
-  assert.deepEqual(await fs.readdir(path.join(env.server.workspace, 'NoTopType', 'src')), []);
+  assert.deepEqual(await fs.readdir(path.join(env.server.workspace, 'NoTopType', 'xc3s250e', 'src')), []);
   // (the page's fields: the name's, then the FPGA's, the Top-Level Source Type's none; one page since #6143, no synthesis
   // tool, simulator nor VHDL standard: Design Properties')
   await page.menu('File', 'New Project…');

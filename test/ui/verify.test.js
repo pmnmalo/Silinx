@@ -1,6 +1,6 @@
 // UI: Verify Equivalence (#3177, web/js/verify.js): a module's right-click Verify Equivalence… asks
 // for the reference module (one named after the module proposed) and the depth; checked in the page's Yosys worker (a structural proof, else ABC's: #3262); a difference: its messages in the console, the
-// counterexample's test bench written into the project (sim/verify_cnt.vhd, a simulation source) and simulated, SSim
+// counterexample's test bench written into the project (sim/verify_cnt.vhd in the device's folder, a simulation source) and simulated, SSim
 // showing it, the same difference in its messages; an equivalent reference: proved; Portuguese. No warnings.
 // Verify Assertions (the same menu): the depth asked, the module's assertions proved; one that
 // fails: the counterexample's test bench (the module alone) simulated, SSim reporting the assertion's own message.
@@ -49,7 +49,7 @@ async function openVerify(page, label = 'Verify Equivalence…', mod = 'cnt') {
 const lines = (page, from) => page.eval((f) => { const l = window.__console().split('\n'); return l.slice(l.lastIndexOf(f)); }, from);
 
 uiTest('#3177 Verify Equivalence: the reference asked, a counterexample simulated in SSim; proved; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'VerifyUi', top: 'cnt', files: { 'src/cnt.vhd': CNT, 'sim/cnt_ref.v': REF('cnt_ref', '(c == 9) ? 0 : c + 1'), 'sim/hex.v': REF('hex', 'c + 1') } });
+  await makeProject(env, { name: 'VerifyUi', top: 'cnt', files: { 'xc3s250e/src/cnt.vhd': CNT, 'xc3s250e/sim/cnt_ref.v': REF('cnt_ref', '(c == 9) ? 0 : c + 1'), 'xc3s250e/sim/hex.v': REF('hex', 'c + 1') } });
   await page.openProject('VerifyUi');
   const dlg = await openVerify(page);
   assert.deepEqual(dlg, { title: 'Verify Equivalence', labels: ['Proves that the module gives the outputs of the reference module for every input sequence, or shows the first clock cycle where they differ.',
@@ -59,13 +59,13 @@ uiTest('#3177 Verify Equivalence: the reference asked, a counterexample simulate
   assert.deepEqual((await lines(page, 'Started : "Verify Equivalence".')).slice(0, 7), ['Started : "Verify Equivalence".', '',
     'Verifying \'cnt\' against its reference \'cnt_ref\': a structural proof (Yosys\'s equivalence passes), else ABC\'s check over at most 20 clock cycle(s), then its proof (pdr).',
     'ERROR:Verify - \'cnt\' differs from its reference \'cnt_ref\' at clock cycle 11: q = 1010, the reference\'s q = 0000.',
-    'The counterexample\'s test bench: sim/verify_cnt.vhd (it replays the 11 clock cycle(s) in the simulator, both modules side by side).', '',
+    'The counterexample\'s test bench: xc3s250e/sim/verify_cnt.vhd (it replays the 11 clock cycle(s) in the simulator, both modules side by side).', '',
     'Process "Verify Equivalence" failed']);
   // the test bench in the project, a simulation source; SSim open on it, its messages the same difference
-  assert.match(await readWs(env, 'VerifyUi', 'sim/verify_cnt.vhd'), /^-- Counterexample of Verify \(Silinx\): 'cnt' differs from its reference 'cnt_ref' at clock cycle 11 \(q\)\./);
+  assert.match(await readWs(env, 'VerifyUi', 'xc3s250e/sim/verify_cnt.vhd'), /^-- Counterexample of Verify \(Silinx\): 'cnt' differs from its reference 'cnt_ref' at clock cycle 11 \(q\)\./);
   await page.waitFor(() => window.Silinx.docs.some((d) => d.id === 'isim:verify_cnt'), [], { what: 'SSim on verify_cnt', timeout: 60000 });
   await page.waitConsole(/clock cycle 11: q = 1010, the reference's q = 0000[\s\S]*VERIFY FAILED: 'cnt' differs from its reference 'cnt_ref' at clock cycle 11/, { timeout: 60000 });
-  assert.equal(await page.eval(() => window.Silinx.project.files.find((f) => f.path === 'sim/verify_cnt.vhd')?.role), 'sim');
+  assert.equal(await page.eval(() => window.Silinx.project.files.find((f) => f.path === 'xc3s250e/sim/verify_cnt.vhd')?.role), 'sim');
   // an equivalent reference: proved; the test bench left out of the references
   const again = await openVerify(page);
   assert.deepEqual([again.options, again.reference], [['cnt_ref', 'hex'], 'cnt_ref']);
@@ -88,7 +88,7 @@ const ASSERT_CNT = CNT.replace('    if rising_edge(clk) then\n', '    if rising_
 const SAT9 = CNT.replace(/cnt/g, 'sat9').replace("elsif en = '1' then", "elsif en = '1' and c /= 9 then").replace('  q <= std_logic_vector(c);', '  assert c <= 9 report "c above 9" severity error;\n  q <= std_logic_vector(c);');
 
 uiTest('#3177 Verify Assertions: the depth asked, an assertion that fails replayed in SSim, assertions proved; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'AssertUi', top: 'cnt', files: { 'src/cnt.vhd': ASSERT_CNT, 'src/sat9.vhd': SAT9 } });
+  await makeProject(env, { name: 'AssertUi', top: 'cnt', files: { 'xc3s250e/src/cnt.vhd': ASSERT_CNT, 'xc3s250e/src/sat9.vhd': SAT9 } });
   await page.openProject('AssertUi');
   const dlg = await openVerify(page, 'Verify Assertions…');
   assert.deepEqual(dlg, { title: 'Verify Assertions', labels: ['Proves that the module\'s assertions hold for every input sequence, or shows the first clock cycle where one fails.',
@@ -97,10 +97,10 @@ uiTest('#3177 Verify Assertions: the depth asked, an assertion that fails replay
   await page.waitConsole(/Process "Verify Assertions" failed/, { timeout: 60000 });
   assert.deepEqual((await lines(page, 'Started : "Verify Assertions".')).slice(0, 7), ['Started : "Verify Assertions".', '',
     'Proving the 1 assertion(s) of \'cnt\': Yosys\'s SAT solver, at most 20 clock cycle(s), then a proof by induction.',
-    'ERROR:Verify - an assertion of \'cnt\' fails at clock cycle 10: src/cnt.vhd:8: c reached 9.',
-    'The counterexample\'s test bench: sim/verify_cnt.vhd (it replays the 10 clock cycle(s) in the simulator).', '',
+    'ERROR:Verify - an assertion of \'cnt\' fails at clock cycle 10: xc3s250e/src/cnt.vhd:8: c reached 9.',
+    'The counterexample\'s test bench: xc3s250e/sim/verify_cnt.vhd (it replays the 10 clock cycle(s) in the simulator).', '',
     'Process "Verify Assertions" failed']);
-  assert.match(await readWs(env, 'AssertUi', 'sim/verify_cnt.vhd'), /^-- Counterexample of Verify \(Silinx\): an assertion of 'cnt' fails at clock cycle 10\./);
+  assert.match(await readWs(env, 'AssertUi', 'xc3s250e/sim/verify_cnt.vhd'), /^-- Counterexample of Verify \(Silinx\): an assertion of 'cnt' fails at clock cycle 10\./);
   await page.waitFor(() => window.Silinx.docs.some((d) => d.id === 'isim:verify_cnt'), [], { what: 'SSim on verify_cnt', timeout: 60000 });
   await page.waitConsole(/c reached 9/, { timeout: 60000 });
   // the saturating counter: proved

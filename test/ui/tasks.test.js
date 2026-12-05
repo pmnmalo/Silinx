@@ -94,7 +94,7 @@ uiTest('Tasks at 1366 × 768: each task its arrangement and documents, a task wi
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksLaptop');
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/top.vhd'));
   await page.waitForSelector('.doc:not([hidden]) .cm-editor');
   let s = await state(page);
   assert.deepEqual([s.task, s.side, s.console, s.empty], ['edit', 'open', 'open', false]);
@@ -138,7 +138,7 @@ uiTest('Tasks at 1366 × 768: each task its arrangement and documents, a task wi
   s = await state(page);
   assert.deepEqual([s.task, s.tabs], ['impl', ['Design Summary', 'iMPACT']]);
   // a document of another task brought to the front (the Window menu, a link…): its task comes to the front
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/top.vhd'));
   await page.waitFor(() => document.documentElement.dataset.task === 'edit', [], { what: 'Edit in front' });
   // maximize: the document's tab double-clicked (Edit's: a task with tabs); kept for its task; the bar's button gives the space back
   await page.click('#task-switch .task-btn[data-task="edit"]');
@@ -168,7 +168,7 @@ uiTest('Tasks at 1366 × 768: each task its arrangement and documents, a task wi
   const kept = await page.eval(() => JSON.parse(localStorage.getItem('silinx.tasks')));
   assert.equal(kept.task, 'sim');
   assert.deepEqual([kept.tasks.sim.side, kept.tasks.sim.console, kept.tasks.edit.max], [true, true, false]);
-  assert.match(kept.tasks.edit.doc, /^file:src\/top\.vhd$/);
+  assert.match(kept.tasks.edit.doc, /^file:basys2\/src\/top\.vhd$/);
   assert.deepEqual(await noOverflow(page), { page: true, over: [] });
   await noWarnings(page);
 }, { build: DEV });
@@ -317,7 +317,7 @@ uiTest('#854 #1161 #1426 Tasks: Emulate\'s document in its tab, no title in the 
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksSingle');
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/top.vhd'));
   await page.waitForSelector('.doc:not([hidden]) .cm-editor');
   assert.deepEqual(await docInfo(page), { tabs: true, info: null }, 'Edit keeps its tabs, even with one file');
   // Simulate: none open, its page alone (no tab bar, #1289); then ISim in its tab, its tab bar as Edit's (several
@@ -404,11 +404,11 @@ uiTest('#993 #2805 Check Schematic\'s errors and warnings in the console, under 
   const pins = doc.symbols.map((s) => symbolPins(normalizeDoc({ ...doc, symbols: [s] }).symbols[0]));
   const o1 = pins[0].find((p) => p.name === 'O'), o2 = pins[1].find((p) => p.name === 'O');
   doc.wires.push({ id: 'W1', points: [{ x: o1.x, y: o1.y }, { x: o1.x + 30, y: o1.y }, { x: o1.x + 30, y: o2.y }, { x: o2.x, y: o2.y }] });
-  await makeProject(env, { name: 'TasksCheck', files: { 'src/bad.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'TasksCheck', files: { 'xc3s250e/src/bad.sch.json': JSON.stringify(doc) } });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksCheck');
-  await page.eval(() => window.SilinxApp.openSch('src/bad.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/bad.sch.json'));
   const ED = '.doc:not([hidden]) .sch-editor';
   await page.waitFor((sel) => document.querySelector(`${sel} .se-btn[data-act=check]`), [ED], { what: 'the schematic' });
   // (the messages folded first: the Check opens them)
@@ -924,7 +924,7 @@ uiTest('#984 Tasks ▸ Edit: its pages are tabs at the top of the side panel; fo
 const AND2 = 'library ieee;\nuse ieee.std_logic_1164.all;\nentity and2 is\n  port (a, b : in std_logic; y : out std_logic);\nend and2;\n'
   + 'architecture rtl of and2 is\nbegin\n  y <= a and b;\nend rtl;\n';
 uiTest('#917 #1378 Tasks ▸ Simulate: no test bench, the module and the model chosen on their prompts in the side panel, the wizard there; with one, the test benches\' rows', E, async (page) => {
-  await makeProject(env, { name: 'TasksBench', top: 'and2', files: { 'src/and2.vhd': AND2 } });
+  await makeProject(env, { name: 'TasksBench', top: 'and2', files: { 'xc3s250e/src/and2.vhd': AND2 } });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksBench');
@@ -980,7 +980,7 @@ uiTest('#917 #1378 Tasks ▸ Simulate: no test bench, the module and the model c
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project.simTop === 'tb_and2', [], { what: 'the new test bench chosen' });
   // (still in Simulate, its file opened there, #1392)
-  await page.waitFor(() => window.Silinx.active?.id === 'file:sim/tb_and2.vhd', [], { what: 'its file open' });
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/sim/tb_and2.vhd', [], { what: 'its file open' });
   assert.deepEqual(await page.eval(() => [document.documentElement.dataset.task, window.Silinx.active.task]), ['sim', 'sim']);
   await page.eval(() => window.SilinxApp.closeDoc(window.Silinx.active));
   await page.waitFor(() => document.querySelector('#task-sim-panel .task-sim-bench .row.sel .lbl')?.textContent === 'tb_and2', [], { what: 'its row' });
@@ -1255,7 +1255,7 @@ uiTest('#1208 Tasks ▸ Implement: the top\'s processes whatever is selected in 
   assert.deepEqual([full[0], ...full.slice(2, 5)], ['ImplSel', 'gates', 'Design Summary/Reports', 'I/O Pin Planning']);
   assert.ok(!full.some((l) => /^(User Constraints|Edit Constraints \(Text\)|Check Constraints)$/.test(l)), full.join(', '));
   assert.ok(full.includes('Implement Design') && full.includes('Generate Programming File'), full.join(', '));
-  for (const sel of [{ type: 'sch', file: 'src/gates.sch.json' }, { type: 'ucf', file: 'constraints/gates.ucf' }, { type: 'project' }, { type: 'device' }]) {
+  for (const sel of [{ type: 'sch', file: 'basys2/src/gates.sch.json' }, { type: 'ucf', file: 'basys2/constraints/gates.ucf' }, { type: 'project' }, { type: 'device' }]) {
     await page.eval((s) => { window.SilinxApp.S.sel = s; window.SilinxApp.renderProcesses(); }, sel);
     assert.deepEqual(await rows(), full, sel.type);
   }
@@ -1264,7 +1264,7 @@ uiTest('#1208 Tasks ▸ Implement: the top\'s processes whatever is selected in 
   assert.deepEqual(await rows(), full, 'tree redrawn');
   assert.equal(await page.eval(() => document.getElementById('proc-caption').textContent), 'Processes: gates');
   // Design: the selection's processes again (the drawing's)
-  await page.eval(() => { window.SilinxApp.S.sel = { type: 'sch', file: 'src/gates.sch.json' }; });
+  await page.eval(() => { window.SilinxApp.S.sel = { type: 'sch', file: 'basys2/src/gates.sch.json' }; });
   await page.click('#task-switch .task-btn[data-task="edit"]');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#procs .lbl')].map((e) => e.textContent)), ['Design Summary/Reports', 'View/Edit Schematic']);
   await noWarnings(page);
@@ -1301,7 +1301,7 @@ uiTest('#1159 #1160 #1207 Tasks: no heading under the side panel\'s tabs; Implem
   assert.ok(Math.abs(width[0] - width[1]) < 1, `the tabs across the panel: ${width}`);
   assert.deepEqual(await heading(), []);
   // (the top selected with its drawing, as Design's tree selects it: Implement's list the top's, no drawing, #1208)
-  await page.eval(() => { const A = window.SilinxApp; A.S.sel = { type: 'module', module: 'gates', file: 'src/gates.vhd', sch: 'src/gates.sch.json' }; A.renderProcesses(); });
+  await page.eval(() => { const A = window.SilinxApp; A.S.sel = { type: 'module', module: 'gates', file: 'basys2/src/gates.vhd', sch: 'basys2/src/gates.sch.json' }; A.renderProcesses(); });
   assert.deepEqual((await impl()).drawing, []);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   assert.deepEqual((await impl()).tabs, [['procs', 'Implementação'], [null, '']]);
@@ -1433,11 +1433,11 @@ uiTest('#1339 Tasks: a reload reopens the documents out of sight, the work area 
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksReloadHidden');
-  for (const f of ['src/top.vhd', 'src/knight.vhd', 'src/counter.v']) await page.eval((p) => window.SilinxApp.openFile(p), f);
-  await page.eval(() => window.SilinxApp.openAsm('src/speed_ctrl.asm.json'));
+  for (const f of ['basys2/src/top.vhd', 'basys2/src/knight.vhd', 'basys2/src/counter.v']) await page.eval((p) => window.SilinxApp.openFile(p), f);
+  await page.eval(() => window.SilinxApp.openAsm('basys2/src/speed_ctrl.asm.json'));
   await page.waitFor(() => window.Silinx.active?.asmEditor, [], { what: 'the ASM chart' });
-  await page.eval(() => window.SilinxApp.openFile('src/knight.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/knight.vhd');
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/knight.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/knight.vhd');
   // (every change of the document in front noted, and whether the work area was hidden then)
   await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__fronts = []; new MutationObserver(() => {
     const a = document.querySelector('#doc-tabs > .tab.active'), h = document.documentElement.hasAttribute('data-restoring');
@@ -1445,7 +1445,7 @@ uiTest('#1339 Tasks: a reload reopens the documents out of sight, the work area 
     if (a && window.__fronts.at(-1)?.tab !== a.textContent) window.__fronts.push({ tab: a.textContent, hidden: h && !shown });
   }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'data-restoring'] });` });
   await page.reload();
-  await page.waitFor(() => window.Silinx?.project?.name === 'TasksReloadHidden' && window.Silinx.active?.id === 'file:src/knight.vhd' && !document.documentElement.hasAttribute('data-restoring'), [], { what: 'reopened', timeout: 60000 });
+  await page.waitFor(() => window.Silinx?.project?.name === 'TasksReloadHidden' && window.Silinx.active?.id === 'file:basys2/src/knight.vhd' && !document.documentElement.hasAttribute('data-restoring'), [], { what: 'reopened', timeout: 60000 });
   const fronts = await page.eval(() => window.__fronts);
   assert.ok(fronts.length >= 2, JSON.stringify(fronts));
   assert.deepEqual(fronts.slice(0, -1).filter((f) => !f.hidden), [], `documents shown while reopening: ${JSON.stringify(fronts)}`);
@@ -1460,7 +1460,7 @@ uiTest('#1403 Tasks: a reload shows the app only once back where the user was, n
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksReloadStill');
-  for (const f of ['src/top.vhd', 'src/knight.vhd']) await page.eval((p) => window.SilinxApp.openFile(p), f);
+  for (const f of ['basys2/src/top.vhd', 'basys2/src/knight.vhd']) await page.eval((p) => window.SilinxApp.openFile(p), f);
   await page.click('#task-switch .task-btn[data-task="sim"]');
   await page.click('#task-sim-panel .task-sim-bench .row.sel');
   await page.waitFor(() => window.Silinx.active?.id === 'isim:tb_top' && !window.Silinx.active.view.state.running, [], { what: 'SSim', timeout: 60000 });
@@ -1716,12 +1716,12 @@ for (const theme of ['light', 'dark']) uiTest(`#1409 Tasks (${theme}): the side 
       icons: [...new Set([...document.querySelectorAll('#start-page .entry .ico')].filter((e) => e.getClientRects().length).map((e) => Math.round(e.getBoundingClientRect().width)))] };
   });
   assert.deepEqual(start, { buttons: 0, icons: [16] });
-  // the Files page: its rows as the trees', its folders' icon the app's (its first folder the bench's, every project's, #6834)
+  // the Files page: its rows as the trees', its folders' icon the app's (its first folder the board's, sorted before the bench's, #6834, #7200)
   await page.leftTab('files');
   await page.waitFor(() => document.querySelector('#files-page tr[data-file]')?.getClientRects().length > 0, [], { what: 'the Files page' });
   assert.deepEqual(await page.eval(() => ({ rows: [...new Set([...document.querySelectorAll('#files-page tr:not(:first-child)')].map((t) => Math.round(t.getBoundingClientRect().height)))],
     folder: document.querySelector('#files-page .folder-row td').textContent, icon: !!document.querySelector('#files-page .folder-row .ico svg') })),
-  { rows: [26], folder: 'bench/', icon: true });
+  { rows: [26], folder: 'basys2/', icon: true });
   await noWarnings(page);
 });
 
@@ -1742,9 +1742,9 @@ uiTest('#1564 Tasks: the last document of a maximized task closed shows the side
     assert.equal(await page.eval((t) => JSON.parse(localStorage.getItem('silinx.tasks')).tasks[t].max, t), false, `${t}: kept`);
   };
   // Design: two sources, maximized; one closed: still maximized; the last closed: the side panel and the messages
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/top.vhd'));
   await page.waitForSelector('.doc:not([hidden]) .cm-editor');
-  await page.eval(() => window.SilinxApp.openFile('src/knight.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/knight.vhd'));
   await page.waitFor(() => (window.Silinx.active?.title || '').includes('knight.vhd'), [], { what: 'the second source' });
   assert.equal((await state(page)).task, 'edit');
   await maximize();
@@ -1778,18 +1778,18 @@ uiTest('#2492 Tasks: a document closed brings the task\'s own last document forw
   await page.waitFor(() => window.Silinx.docs.some((d) => d.id === 'summary'), [], { what: 'the Design Summary opened with the project' });
   await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('summary')));
   await page.waitFor(() => !window.Silinx.docs.some((d) => d.id === 'summary'), [], { what: 'the Design Summary closed' });
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/top.vhd'));
   await page.waitForSelector('.doc:not([hidden]) .cm-editor');
   await page.click('#task-switch .task-btn[data-task="impl"]');
   await page.waitFor(() => window.Silinx.active?.id === 'summary', [], { what: 'the Design Summary' });
   await page.click('#task-switch .task-btn[data-task="edit"]');
-  await page.eval(() => window.SilinxApp.openFile('src/knight.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/knight.vhd'));
   await page.waitFor(() => (window.Silinx.active?.title || '').includes('knight.vhd'), [], { what: 'the second source' });
-  assert.deepEqual(await page.eval(() => window.Silinx.docs.map((d) => d.id)), ['file:src/top.vhd', 'summary', 'file:src/knight.vhd']);
+  assert.deepEqual(await page.eval(() => window.Silinx.docs.map((d) => d.id)), ['file:basys2/src/top.vhd', 'summary', 'file:basys2/src/knight.vhd']);
   // knight.vhd closed: top.vhd in front, its tab active, the task still Design (the summary stays behind)
   await page.click('#doc-tabs > .tab.active .tclose');
-  await page.waitFor(() => !window.Silinx.docs.some((d) => d.id === 'file:src/knight.vhd'), [], { what: 'the second source closed' });
-  assert.equal(await page.eval(() => window.Silinx.active?.id), 'file:src/top.vhd');
+  await page.waitFor(() => !window.Silinx.docs.some((d) => d.id === 'file:basys2/src/knight.vhd'), [], { what: 'the second source closed' });
+  assert.equal(await page.eval(() => window.Silinx.active?.id), 'file:basys2/src/top.vhd');
   const s = await state(page);
   assert.deepEqual([s.task, s.tabs, s.empty], ['edit', ['top.vhd'], false]);
   assert.ok(await shown(page, '#doc-tabs > .tab.active .tclose') && await shown(page, '.doc:not([hidden]) .cm-editor'));

@@ -17,7 +17,7 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 // an example as before #6820 (the examples are VHDL-2008, #6841): its drawings' models without the standard, their HDL
 // with lists; its project VHDL-2008 (std '2008') or VHDL-93
-const TRAFFIC = [['src/traffic.fsm.json', 'src/traffic.vhd'], ['src/lamps.bool.json', 'src/lamps.vhd']];
+const TRAFFIC = [['basys2/src/traffic.fsm.json', 'basys2/src/traffic.vhd'], ['basys2/src/lamps.bool.json', 'basys2/src/lamps.vhd']];
 async function before6820(name, std, template = 'traffic-fpga', drawings = TRAFFIC) {
   await makeProject(env, { name, template });
   for (const [d, h] of drawings) {
@@ -70,55 +70,55 @@ const waitBadges = (page, name, want) => page.waitFor((n, w) => {
 const cancel = async (page, label = 'Cancel') => { await page.dialogButton(label); await page.waitNoDialog(); };
 
 uiTest('#6801 Source Properties: the four choices; a drawing in VHDL-2008 of its own, its badge; a VHDL file by hand its standard, Verilog disabled', E, async (page) => {
-  await before6820('Lang4', null, 'gates-fpga', [['src/gates.sch.json', 'src/gates.vhd']]);   // (a VHDL-93 project)
+  await before6820('Lang4', null, 'gates-fpga', [['basys2/src/gates.sch.json', 'basys2/src/gates.vhd']]);   // (a VHDL-93 project)
   await page.openProject('Lang4');
-  await page.waitFor(() => window.Silinx.hdlToSch?.['src/gates.vhd'], [], { what: 'gates linked' });
+  await page.waitFor(() => window.Silinx.hdlToSch?.['basys2/src/gates.vhd'], [], { what: 'gates linked' });
   await settle(page);
   assert.deepEqual(await badges(page, 'gates'), ['Schematic', 'VHDL-93']);
   // a drawing's HDL file: the four, the project's chosen
-  await sourceProperties(page, 'src/gates.vhd');
+  await sourceProperties(page, 'basys2/src/gates.vhd');
   assert.deepEqual(await langField(page), { value: '', options: FOUR, values: VALUES, disabled: [] });
   await setLang(page, 'vhdl-2008');
   await page.dialogButton('OK');
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.project.sourceLanguage?.['src/gates.sch.json'] === 'vhdl-2008', [], { what: 'its own language' });
+  await page.waitFor(() => window.Silinx.project.sourceLanguage?.['basys2/src/gates.sch.json'] === 'vhdl-2008', [], { what: 'its own language' });
   await waitBadges(page, 'gates', ['Schematic', 'VHDL-2008']);
   await settle(page);
-  await sourceProperties(page, 'src/gates.sch.json');
+  await sourceProperties(page, 'basys2/src/gates.sch.json');
   assert.equal((await langField(page)).value, 'vhdl-2008');
   await cancel(page);
   // a test bench written by hand: its standard alone (Verilog shown, disabled, its tip why)
-  await sourceProperties(page, 'sim/tb_gates.vhd');
+  await sourceProperties(page, 'basys2/sim/tb_gates.vhd');
   assert.deepEqual(await langField(page), { value: '', options: FOUR, values: VALUES, disabled: ['verilog'] });
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay option[value="verilog"]').title), 'A VHDL file written by hand: its VHDL standard only');
   await setLang(page, 'vhdl-2008');
   await page.dialogButton('OK');
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.project.files.find((f) => f.path === 'sim/tb_gates.vhd')?.vhdlStandard === '2008', [], { what: 'its own standard' });
+  await page.waitFor(() => window.Silinx.project.files.find((f) => f.path === 'basys2/sim/tb_gates.vhd')?.vhdlStandard === '2008', [], { what: 'its own standard' });
   await settle(page);
   // (its badge, the Simulation view's row's)
-  assert.equal(await page.eval(async () => (await import('/js/design-only.js')).hdlBadge('vhdl', 'sim/tb_gates.vhd')), 'VHDL-2008');
+  assert.equal(await page.eval(async () => (await import('/js/design-only.js')).hdlBadge('vhdl', 'basys2/sim/tb_gates.vhd')), 'VHDL-2008');
   // back to the project's, both
-  await sourceProperties(page, 'sim/tb_gates.vhd');
+  await sourceProperties(page, 'basys2/sim/tb_gates.vhd');
   await setLang(page, '');
   await page.dialogButton('OK');
   await page.waitNoDialog();
-  await sourceProperties(page, 'src/gates.vhd');
+  await sourceProperties(page, 'basys2/src/gates.vhd');
   await setLang(page, '');
   await page.dialogButton('OK');
   await page.waitNoDialog();
-  await page.waitFor(() => !window.Silinx.project.sourceLanguage && !('vhdlStandard' in window.Silinx.project.files.find((f) => f.path === 'sim/tb_gates.vhd')), [], { what: 'the project\'s again' });
+  await page.waitFor(() => !window.Silinx.project.sourceLanguage && !('vhdlStandard' in window.Silinx.project.files.find((f) => f.path === 'basys2/sim/tb_gates.vhd')), [], { what: 'the project\'s again' });
   await waitBadges(page, 'gates', ['Schematic', 'VHDL-93']);
   await settle(page);
-  assert.equal(await page.eval(async () => (await import('/js/design-only.js')).hdlBadge('vhdl', 'sim/tb_gates.vhd')), 'VHDL-93');
+  assert.equal(await page.eval(async () => (await import('/js/design-only.js')).hdlBadge('vhdl', 'basys2/sim/tb_gates.vhd')), 'VHDL-93');
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
-    await sourceProperties(page, 'src/gates.vhd', PT_TITLE);
+    await sourceProperties(page, 'basys2/src/gates.vhd', PT_TITLE);
     await page.waitFor((o) => [...document.querySelectorAll('.dlg-overlay option')].map((x) => x.textContent).join('|') === o.join('|'), [FOUR_PT], { what: 'in Portuguese' });
     assert.equal(await page.eval(() => document.querySelector('.dlg-overlay option[value="verilog"]').title), '');
     await cancel(page, 'Cancelar');
-    await sourceProperties(page, 'sim/tb_gates.vhd', PT_TITLE);
+    await sourceProperties(page, 'basys2/sim/tb_gates.vhd', PT_TITLE);
     await page.waitFor(() => document.querySelector('.dlg-overlay option[value="verilog"]')?.title === 'Um ficheiro VHDL escrito à mão: só a sua norma de VHDL', [], { what: 'its tip in Portuguese' });
     await cancel(page, 'Cancelar');
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
@@ -128,8 +128,8 @@ uiTest('#6801 Source Properties: the four choices; a drawing in VHDL-2008 of its
 uiTest('#6801 the Schematic editor\'s Properties: Schematic sheet ▸ Language, the four choices; VHDL-2008 there is Source Properties\' choice', E, async (page) => {
   await makeProject(env, { name: 'Lang4Sch', template: 'gates-fpga' });
   await page.openProject('Lang4Sch');
-  await page.waitFor(() => window.Silinx.hdlToSch?.['src/gates.vhd'], [], { what: 'gates linked' });
-  await page.eval(async () => (await import('/js/drawings.js')).openSch('src/gates.sch.json'));
+  await page.waitFor(() => window.Silinx.hdlToSch?.['basys2/src/gates.vhd'], [], { what: 'gates linked' });
+  await page.eval(async () => (await import('/js/drawings.js')).openSch('basys2/src/gates.sch.json'));
   await page.waitFor(() => window.Silinx.active?.schEditor, [], { what: 'the schematic editor' });
   const sheetLang = () => page.eval(() => {
     const f = [...document.querySelectorAll('.doc:not([hidden]) .se-field')].find((x) => ['Language', 'Idioma'].includes(x.querySelector('label')?.textContent));
@@ -142,7 +142,7 @@ uiTest('#6801 the Schematic editor\'s Properties: Schematic sheet ▸ Language, 
     const s = [...document.querySelectorAll('.doc:not([hidden]) .se-field')].find((x) => x.querySelector('label')?.textContent === 'Language').querySelector('select');
     s.value = 'vhdl-2008'; s.dispatchEvent(new Event('change'));
   });
-  await page.waitFor(() => window.Silinx.project.sourceLanguage?.['src/gates.sch.json'] === 'vhdl-2008', [], { what: 'its own language' });
+  await page.waitFor(() => window.Silinx.project.sourceLanguage?.['basys2/src/gates.sch.json'] === 'vhdl-2008', [], { what: 'its own language' });
   await waitBadges(page, 'gates', ['Schematic', 'VHDL-2008']);
   await settle(page);
   await page.waitFor(() => [...document.querySelectorAll('.doc:not([hidden]) .se-field select')].some((s) => s.value === 'vhdl-2008'), [], { what: 'the panel says it' });
@@ -151,7 +151,7 @@ uiTest('#6801 the Schematic editor\'s Properties: Schematic sheet ▸ Language, 
     const s = [...document.querySelectorAll('.doc:not([hidden]) .se-field')].find((x) => x.querySelector('label')?.textContent === 'Language').querySelector('select');
     s.value = 'verilog'; s.dispatchEvent(new Event('change'));
   });
-  await page.waitFor(() => window.Silinx.hdlToSch?.['src/gates.v'], [], { what: 'its Verilog' });
+  await page.waitFor(() => window.Silinx.hdlToSch?.['basys2/src/gates.v'], [], { what: 'its Verilog' });
   await waitBadges(page, 'gates', ['Schematic', 'Verilog']);
   await settle(page);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
@@ -180,8 +180,8 @@ uiTest('#6801 New Source and the wizards: the four choices; a module in VHDL-200
   assert.match(await page.eval(() => document.querySelector('.dlg-overlay .code-box').textContent), /Source Type: Module \(HDL\) \(VHDL-2008\)\nSource Name: m08\.vhd\n/);
   await page.dialogButton('Finish');
   await page.waitNoDialog();
-  await page.waitConsole(/Created Module \(HDL\) \(VHDL-2008\) 'src\/m08\.vhd'\./);
-  await page.waitFor(() => window.Silinx.project.files.find((f) => f.path === 'src/m08.vhd')?.vhdlStandard === '2008', [], { what: 'its own standard' });
+  await page.waitConsole(/Created Module \(HDL\) \(VHDL-2008\) 'basys2\/src\/m08\.vhd'\./);
+  await page.waitFor(() => window.Silinx.project.files.find((f) => f.path === 'basys2/src/m08.vhd')?.vhdlStandard === '2008', [], { what: 'its own standard' });
   await waitBadges(page, 'm08', ['VHDL-2008']);
   await settle(page);
   // the wizards' first pages, opened alone: each its Language, the four
@@ -214,23 +214,23 @@ uiTest('#6801 a VHDL-2008 drawing generates process(all): Source Properties, Des
   };
   const LISTS = ['state_register : process (clk)', 'next_state_logic : process (state_reg, req, done, night)', 'output_logic : process (state_reg)'];
   const ALL = ['state_register : process (clk)', 'next_state_logic : process (all)', 'output_logic : process (all)'];
-  await page.waitFor(() => window.Silinx.hdlToSch?.['src/traffic.vhd'], [], { what: 'traffic linked' });
+  await page.waitFor(() => window.Silinx.hdlToSch?.['basys2/src/traffic.vhd'], [], { what: 'traffic linked' });
   await settle(page);
-  assert.deepEqual(await procs('src/traffic.vhd'), LISTS);
+  assert.deepEqual(await procs('basys2/src/traffic.vhd'), LISTS);
   // its own VHDL-2008
-  await sourceProperties(page, 'src/traffic.vhd');
+  await sourceProperties(page, 'basys2/src/traffic.vhd');
   await setLang(page, 'vhdl-2008');
   await page.dialogButton('OK');
   await page.waitNoDialog();
-  await waitProcs('src/traffic.vhd', ALL);
+  await waitProcs('basys2/src/traffic.vhd', ALL);
   await settle(page);
-  assert.equal(await page.eval(async () => (await import('/js/design-only.js')).hdlBadge('vhdl', 'src/traffic.vhd')), 'VHDL-2008');
+  assert.equal(await page.eval(async () => (await import('/js/design-only.js')).hdlBadge('vhdl', 'basys2/src/traffic.vhd')), 'VHDL-2008');
   // back to the project's (VHDL-93): the lists again
-  await sourceProperties(page, 'src/traffic.vhd');
+  await sourceProperties(page, 'basys2/src/traffic.vhd');
   await setLang(page, '');
   await page.dialogButton('OK');
   await page.waitNoDialog();
-  await waitProcs('src/traffic.vhd', LISTS);
+  await waitProcs('basys2/src/traffic.vhd', LISTS);
   // the project in VHDL-2008 by Design Properties: made again
   await page.menu('Project', 'Design Properties…');
   await page.waitDialog('Design Properties');
@@ -241,7 +241,7 @@ uiTest('#6801 a VHDL-2008 drawing generates process(all): Source Properties, Des
   await page.dialogButton('OK');
   await page.waitNoDialog();
   await page.waitConsole(/Preferred Language: VHDL-2008 \(2 drawing\(s\) now in it, their HDL made again in it\)\./);
-  await waitProcs('src/traffic.vhd', ALL);
+  await waitProcs('basys2/src/traffic.vhd', ALL);
   await settle(page);
   // a new state diagram there: in VHDL-2008 at once
   await page.menu('Project', 'Add Source…');
@@ -254,14 +254,14 @@ uiTest('#6801 a VHDL-2008 drawing generates process(all): Source Properties, Des
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Summary', [], { what: 'Summary' });
   await page.dialogButton('Finish');
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.fileTree.includes('src/ctl.fsm.json'), [], { what: 'ctl made' });
-  for (let k = 0; k < 100 && JSON.parse(await readWs(env, 'Lang4All', 'src/ctl.fsm.json')).vhdlStandard !== '2008'; k++) await new Promise((r) => setTimeout(r, 100));
-  assert.equal(JSON.parse(await readWs(env, 'Lang4All', 'src/ctl.fsm.json')).vhdlStandard, '2008');
+  await page.waitFor(() => window.Silinx.fileTree.includes('basys2/src/ctl.fsm.json'), [], { what: 'ctl made' });
+  for (let k = 0; k < 100 && JSON.parse(await readWs(env, 'Lang4All', 'basys2/src/ctl.fsm.json')).vhdlStandard !== '2008'; k++) await new Promise((r) => setTimeout(r, 100));
+  assert.equal(JSON.parse(await readWs(env, 'Lang4All', 'basys2/src/ctl.fsm.json')).vhdlStandard, '2008');
   // (an empty state diagram has no HDL yet, its errors to fix: its HDL as it will be, a state and a transition drawn)
-  const m = JSON.parse(await readWs(env, 'Lang4All', 'src/ctl.fsm.json'));
+  const m = JSON.parse(await readWs(env, 'Lang4All', 'basys2/src/ctl.fsm.json'));
   const drawn = { ...m, states: [{ id: 's0', name: 'S0', x: 100, y: 100, outputs: {} }, { id: 's1', name: 'S1', x: 300, y: 100, outputs: {} }], initial: 's0',
     transitions: [{ id: 't0', from: 's0', to: 's1', cond: '' }, { id: 't1', from: 's1', to: 's0', cond: '' }] };
-  const r = viewHdl('src/ctl.fsm.json', JSON.stringify(drawn), { linked: () => false });
+  const r = viewHdl('basys2/src/ctl.fsm.json', JSON.stringify(drawn), { linked: () => false });
   assert.deepEqual(r.errors, []);
   assert.deepEqual(r.text.split('\n').filter((l) => /_logic : process \(/.test(l)).map((l) => l.trim()), ['next_state_logic : process (all)']);
   assert.deepEqual(await page.eval(() => (window.Silinx.lib?.errors || []).filter((e) => e.severity === 'error' || e.severity === 'warning').map((e) => e.message)), []);
@@ -269,12 +269,12 @@ uiTest('#6801 a VHDL-2008 drawing generates process(all): Source Properties, Des
 
 // a project VHDL-2008 before #6820 (#6836): its drawings' models without the standard, their HDL with lists; opened, they
 // are put in it, process(all), said in the console (in Portuguese too)
-for (const [lang, said] of [['en', "src/traffic.fsm.json is in VHDL-2008, its project's: its HDL made in it (process(all))"],
-  ['pt', 'src/traffic.fsm.json está em VHDL-2008, a do seu projeto: o seu HDL feito nela (process(all))']]) {
+for (const [lang, said] of [['en', "basys2/src/traffic.fsm.json is in VHDL-2008, its project's: its HDL made in it (process(all))"],
+  ['pt', 'basys2/src/traffic.fsm.json está em VHDL-2008, a do seu projeto: o seu HDL feito nela (process(all))']]) {
   uiTest(`#6836 an old VHDL-2008 project's drawings made process(all) as it is opened (${lang})`, E, async (page) => {
     const name = `Old2008${lang}`;
     await before6820(name, '2008');
-    const procs = async () => (await readWs(env, name, 'src/traffic.vhd')).split('\n').filter((l) => /: process \(/.test(l)).map((l) => l.trim());
+    const procs = async () => (await readWs(env, name, 'basys2/src/traffic.vhd')).split('\n').filter((l) => /: process \(/.test(l)).map((l) => l.trim());
     assert.deepEqual(await procs(), ['state_register : process (clk)', 'next_state_logic : process (state_reg, req, done, night)', 'output_logic : process (state_reg)']);
     await page.eval(async (l) => (await import('/js/i18n.js')).setLanguage(l), lang);
     try {
@@ -282,7 +282,7 @@ for (const [lang, said] of [['en', "src/traffic.fsm.json is in VHDL-2008, its pr
       await page.waitFor((s) => window.__console().includes(s), [said], { what: 'the drawing put in VHDL-2008, said' });
       await settle(page);
       assert.deepEqual(await procs(), ['state_register : process (clk)', 'next_state_logic : process (all)', 'output_logic : process (all)']);
-      assert.equal(JSON.parse(await readWs(env, name, 'src/traffic.fsm.json')).vhdlStandard, '2008');
+      assert.equal(JSON.parse(await readWs(env, name, 'basys2/src/traffic.fsm.json')).vhdlStandard, '2008');
       // (no warning: the console's warnings none)
       assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /WARNING|AVISO/.test(l)), []);
       assert.deepEqual(await badges(page, 'u_fsm : traffic'), ['FSM', lang === 'pt' ? 'Esquemático' : 'Schematic', 'VHDL-2008']);

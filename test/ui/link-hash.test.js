@@ -31,7 +31,7 @@ const linkOpened = (page) => page.waitFor(() => window.Silinx.linkOpened, [], { 
 // what a link left: the project, the document in front, Try it running, the address, the link's console lines
 const outcome = (page) => page.eval(() => ({
   project: window.Silinx.project?.name, active: window.Silinx.active?.id || null, hash: location.hash,
-  trying: !!window.SilinxApp.findDoc('sch:src/gates.sch.json')?.schEditor?.simulating,
+  trying: !!window.SilinxApp.findDoc('sch:basys2/src/gates.sch.json')?.schEditor?.simulating,
   lines: window.__console().split('\n').map((l) => l.trim()).filter((l) => /from a link|Open from a link/.test(l)).map((l) => l.replace(' (a new project)', '')),
 }));
 
@@ -39,22 +39,22 @@ uiTest('#3316 an example\'s link given to the running app opens it into Try it, 
   await boot(page);
   await setHash(page, 'open=example:gates-fpga&view=try');
   await linkOpened(page);
-  await page.waitFor(() => window.SilinxApp.findDoc('sch:src/gates.sch.json')?.schEditor?.simulating, [], { what: 'Try it running', timeout: 60000 });
+  await page.waitFor(() => window.SilinxApp.findDoc('sch:basys2/src/gates.sch.json')?.schEditor?.simulating, [], { what: 'Try it running', timeout: 60000 });
   await page.waitConsole(/Opened 'gates-fpga' from a link \(a new project\): Try it\./);
   assert.equal(await page.eval(() => window.__loaded), true, 'the same page');
   const changed = await outcome(page);
-  assert.deepEqual(changed, { project: 'gates-fpga', active: 'sch:src/gates.sch.json', hash: '', trying: true, lines: ['Opened \'gates-fpga\' from a link: Try it.'] });
+  assert.deepEqual(changed, { project: 'gates-fpga', active: 'sch:basys2/src/gates.sch.json', hash: '', trying: true, lines: ['Opened \'gates-fpga\' from a link: Try it.'] });
   assert.deepEqual(await consoleLines(page, /^(WARNING|ERROR)/), []);
   // a fresh load of the same link: the same
   await boot(page, 'open=example:gates-fpga&view=try', 'h=2');
   await linkOpened(page);
-  await page.waitFor(() => window.SilinxApp.findDoc('sch:src/gates.sch.json')?.schEditor?.simulating, [], { what: 'Try it running', timeout: 60000 });
+  await page.waitFor(() => window.SilinxApp.findDoc('sch:basys2/src/gates.sch.json')?.schEditor?.simulating, [], { what: 'Try it running', timeout: 60000 });
   assert.deepEqual(await outcome(page), changed);
   assert.deepEqual(await consoleLines(page, /^(WARNING|ERROR)/), []);
   // a second link in the same page: the next project, the first one's documents closed
   await setHash(page, 'open=example:traffic-fpga&top=traffic&view=try');
   await linkOpened(page);
-  await page.waitFor(() => window.SilinxApp.findDoc('fsm:src/traffic.fsm.json')?.fsmEditor?.panel === 'sim', [], { what: 'the FSM\'s Try it panel', timeout: 30000 });
+  await page.waitFor(() => window.SilinxApp.findDoc('fsm:basys2/src/traffic.fsm.json')?.fsmEditor?.panel === 'sim', [], { what: 'the FSM\'s Try it panel', timeout: 30000 });
   await page.waitConsole(/Opened 'traffic-fpga' from a link \(a new project\): Try it\./);
   assert.equal(await page.eval(() => window.Silinx.docs.some((d) => d.project === 'gates-fpga')), false);
   assert.deepEqual(await consoleLines(page, /^(WARNING|ERROR)/), []);
@@ -96,8 +96,8 @@ uiTest('#3316 a zip at another site is asked first (Cancel: nothing fetched); re
 uiTest('#3316 an open document\'s changes are saved before the link opens; one that cannot be saved keeps the link from opening, the work kept', E, async (page) => {
   await boot(page, 'open=example:blinky-fpga');
   await linkOpened(page);
-  await page.eval(() => window.SilinxApp.openFile('src/knight.vhd'));
-  await page.waitFor(() => window.Silinx.active?.path === 'src/knight.vhd' && window.Silinx.active.editor, [], { what: 'the VHDL open' });
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/knight.vhd'));
+  await page.waitFor(() => window.Silinx.active?.path === 'basys2/src/knight.vhd' && window.Silinx.active.editor, [], { what: 'the VHDL open' });
   // an edit not saved yet (its autosave held back): the user asked, then saved first
   await page.eval(() => { const d = window.Silinx.active; d.editor.setValue(`-- the student's note\n${d.editor.getValue()}`); clearTimeout(d._autosave); });
   await setHash(page, 'open=example:traffic-fpga');
@@ -106,10 +106,10 @@ uiTest('#3316 an open document\'s changes are saved before the link opens; one t
   await page.dialogButton('Save and Open');
   await linkOpened(page);
   await page.waitConsole(/Opened 'traffic-fpga' from a link( \(a new project\))?\./);
-  assert.match(await readWs(env, 'blinky-fpga', 'src/knight.vhd'), /^-- the student's note\n/);
+  assert.match(await readWs(env, 'blinky-fpga', 'basys2/src/knight.vhd'), /^-- the student's note\n/);
   assert.deepEqual(await consoleLines(page, /^(WARNING|ERROR)/), []);
   // a document that cannot be saved: the link not opened, the document and its changes kept
-  await page.eval(() => window.SilinxApp.openFile('src/timer.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/timer.vhd'));
   const file = await page.waitFor(() => window.Silinx.active?.editor && window.Silinx.active.project === 'traffic-fpga' && window.Silinx.active.path, [], { what: 'a source open' });
   await page.eval(() => { const d = window.Silinx.active; d.save = async () => { throw new Error('the disk is full'); }; d.editor.setValue(`-- kept\n${d.editor.getValue()}`); clearTimeout(d._autosave); });
   await page.eval(() => { window.__loaded = true; location.hash = 'open=example:clock-fpga'; });
@@ -127,9 +127,9 @@ uiTest('#3316 an open document\'s changes are saved before the link opens; one t
 uiTest('#3362 a hash that is no link, or a link the user does not agree to, saves nothing', E, async (page) => {
   await boot(page, 'open=example:stopwatch-fpga');
   await linkOpened(page);
-  await page.eval(() => window.SilinxApp.openFile('src/debounce.vhd'));
-  await page.waitFor(() => window.Silinx.active?.path === 'src/debounce.vhd' && window.Silinx.active.editor, [], { what: 'the VHDL open' });
-  const disk = await readWs(env, 'stopwatch-fpga', 'src/debounce.vhd');
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/debounce.vhd'));
+  await page.waitFor(() => window.Silinx.active?.path === 'basys2/src/debounce.vhd' && window.Silinx.active.editor, [], { what: 'the VHDL open' });
+  const disk = await readWs(env, 'stopwatch-fpga', 'basys2/src/debounce.vhd');
   // an edit not saved yet (its autosave held back), its saves counted
   await page.eval(() => {
     const d = window.Silinx.active, save = d.save.bind(d);
@@ -141,7 +141,7 @@ uiTest('#3362 a hash that is no link, or a link the user does not agree to, save
   const untouched = async () => {
     assert.equal(await page.eval(() => window.__saves), 0);
     assert.equal(await page.eval(() => window.Silinx.active.dirty), true);
-    assert.equal(await readWs(env, 'stopwatch-fpga', 'src/debounce.vhd'), disk);
+    assert.equal(await readWs(env, 'stopwatch-fpga', 'basys2/src/debounce.vhd'), disk);
   };
   // not a link, a broken link, a refused address: said (or nothing to say), nothing saved
   for (const [hash, line] of [['nothing=1', null], ['design=%%%', 'ERROR: Open from a link: the link\'s design is not well encoded.'],
@@ -184,9 +184,9 @@ uiTest('#3362 a hash that is no link, or a link the user does not agree to, save
 uiTest('#3531 a shared project\'s link: asked before the work is saved, nothing saved in the page that shares; agreed, saved, then the page loaded again', E, async (page) => {
   await boot(page, 'open=example:stopwatch-fpga');
   await linkOpened(page);
-  await page.eval(() => window.SilinxApp.openFile('src/debounce.vhd'));
-  await page.waitFor(() => window.Silinx.active?.path === 'src/debounce.vhd' && window.Silinx.active.editor, [], { what: 'the VHDL open' });
-  const disk = await readWs(env, 'stopwatch-fpga', 'src/debounce.vhd');
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/debounce.vhd'));
+  await page.waitFor(() => window.Silinx.active?.path === 'basys2/src/debounce.vhd' && window.Silinx.active.editor, [], { what: 'the VHDL open' });
+  const disk = await readWs(env, 'stopwatch-fpga', 'basys2/src/debounce.vhd');
   await page.eval(() => {
     const d = window.Silinx.active, save = d.save.bind(d);
     window.__saves = 0;
@@ -197,7 +197,7 @@ uiTest('#3531 a shared project\'s link: asked before the work is saved, nothing 
   const untouched = async () => {
     assert.equal(await page.eval(() => window.__saves), 0);
     assert.equal(await page.eval(() => window.Silinx.active.dirty), true);
-    assert.equal(await readWs(env, 'stopwatch-fpga', 'src/debounce.vhd'), disk);
+    assert.equal(await readWs(env, 'stopwatch-fpga', 'basys2/src/debounce.vhd'), disk);
   };
   const link = `follow=${'r'.repeat(22)}.${'k'.repeat(43)}`;
   // (asked, in Portuguese too; Cancel: nothing saved, the hash cleared, the same page)
@@ -227,7 +227,7 @@ uiTest('#3531 a shared project\'s link: asked before the work is saved, nothing 
   await page.dialogButton('Save and Follow');
   // (the page loaded again asks the follower's name, its start-up waiting for the answer)
   await page.waitFor(() => !window.__loaded && document.querySelector('.dlg-overlay input[data-field="name"]'), [], { what: 'the page loaded again', timeout: 30000 });
-  assert.match(await readWs(env, 'stopwatch-fpga', 'src/debounce.vhd'), /^-- to follow\n/);
+  assert.match(await readWs(env, 'stopwatch-fpga', 'basys2/src/debounce.vhd'), /^-- to follow\n/);
   await page.dialogButton('Cancel');
   await page.waitFor(() => window.Silinx?.startupChecked, [], { what: 'the start-up', timeout: 30000 });
   assert.deepEqual(await consoleLines(page, /^(WARNING|ERROR)/), []);

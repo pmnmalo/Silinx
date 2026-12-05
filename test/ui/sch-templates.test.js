@@ -57,13 +57,13 @@ uiTest('#2180 Schematic Wizard templates: a register of 4 bits (its table filled
   assert.match(await page.eval(() => document.querySelector('.dlg-overlay .mw-summary').textContent), /\nTemplate: Shift register \(3 symbol\(s\), \d+ wire\(s\)\)\nInput markers \(left edge\): serial, ce, clk, rst, spare\nOutput markers \(right edge\): q \[3:0\]\n\nThen change it in the schematic editor as you wish\./);
   await go(page, 'Finish');
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.active?.id === 'sch:src/regs.sch.json', [], { what: 'the schematic opened' });
-  const d = JSON.parse(await readWs(env, 'StPj', 'src/regs.sch.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'sch:xc3s250e/src/regs.sch.json', [], { what: 'the schematic opened' });
+  const d = JSON.parse(await readWs(env, 'StPj', 'xc3s250e/src/regs.sch.json'));
   assert.deepEqual(d.symbols.map((s) => s.type), ['busjoin', 'slice', 'fdce']);
   assert.ok(d.wires.length > 5);
-  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'src/regs.v'), [], { what: 'its Verilog', timeout: 15000 });
-  const text = await readWs(env, 'StPj', 'src/regs.v');
-  const lib = compile([{ path: 'src/regs.v', lang: 'verilog', text }]);
+  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/regs.v'), [], { what: 'its Verilog', timeout: 15000 });
+  const text = await readWs(env, 'StPj', 'xc3s250e/src/regs.v');
+  const lib = compile([{ path: 'xc3s250e/src/regs.v', lang: 'verilog', text }]);
   assert.deepEqual([...lib.errors, ...elaborate(lib, 'regs').diags].map((x) => `${x.severity}: ${x.message}`), []);
   assert.deepEqual(await logWarnings(page), []);
 });
@@ -86,8 +86,8 @@ uiTest('#2180 Schematic Wizard: a template\'s port removed is refused; going bac
   assert.match(await page.eval(() => document.querySelector('.dlg-overlay .mw-summary').textContent), /Then place the symbols in the middle of the sheet/);
   await go(page, 'Finish');
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.active?.id === 'sch:src/addr.sch.json', [], { what: 'the schematic opened' });
-  const d = JSON.parse(await readWs(env, 'SePj', 'src/addr.sch.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'sch:xc3s250e/src/addr.sch.json', [], { what: 'the schematic opened' });
+  const d = JSON.parse(await readWs(env, 'SePj', 'xc3s250e/src/addr.sch.json'));
   assert.deepEqual([d.symbols, d.wires, d.ports], [[], [], []]);
 });
 

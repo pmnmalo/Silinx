@@ -1,7 +1,7 @@
 // UI: Verify Property (#3177, web/js/verify-props.js): a state diagram's ⋮ menu's Verify Property… asks for the property
 // (never reaches a state, reaches a state, outputs never 1 together: the state or the 1-bit outputs shown for each) and
 // the depth; Yosys's SAT solver in the page's worker; its messages in the console; a counterexample: its test bench
-// (sim/verify_<module>.vhd: the drawing's HDL with the property, then the bench) written and simulated, SSim reporting
+// (sim/verify_<module>.vhd in the device's folder: the drawing's HDL with the property, then the bench) written and simulated, SSim reporting
 // the property; a property that holds: proved; a wrong one refused in the dialog; an ASM chart's ⋮ menu has it too;
 // Portuguese. The time limit (#3261): a check that takes longer stopped (the page's Yosys worker terminated), its
 // verdict a warning with the cycles checked; the next check in a new worker; a limit out of range refused. Both
@@ -57,10 +57,10 @@ const setDialog = (page, kind, { state, outputs = [] } = {}) => page.eval((k, s,
 const lines = (page, from) => page.eval((f) => { const l = window.__console().split('\n'); return l.slice(l.lastIndexOf(f)); }, from);
 
 uiTest('#3177 Verify Property: a state diagram\'s outputs both 1 found and replayed in SSim, a state never reached proved, an ASM chart\'s menu; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'PropUi', top: 'xy', files: { 'src/xy.fsm.json': JSON.stringify(XY, null, 2), 'src/ctl.asm.json': JSON.stringify(ASM, null, 2) } });
+  await makeProject(env, { name: 'PropUi', top: 'xy', files: { 'xc3s250e/src/xy.fsm.json': JSON.stringify(XY, null, 2), 'xc3s250e/src/ctl.asm.json': JSON.stringify(ASM, null, 2) } });
   await page.openProject('PropUi');
-  await page.eval(() => window.SilinxApp.openFsm('src/xy.fsm.json'));
-  await page.waitFor((ed) => window.Silinx.active?.id === 'fsm:src/xy.fsm.json' && document.querySelector(ed), [ED], { what: 'state diagram editor' });
+  await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/xy.fsm.json'));
+  await page.waitFor((ed) => window.Silinx.active?.id === 'fsm:xc3s250e/src/xy.fsm.json' && document.querySelector(ed), [ED], { what: 'state diagram editor' });
   const dlg = await openDialog(page);
   assert.deepEqual(dlg, { title: 'Verify Property', labels: ['Proves a property of the state machine for every input sequence, or shows the first clock cycle where it fails.', 'Property:', 'State:', 'Depth (clock cycles):', 'Time limit (s):'],
     kinds: ['Never reaches a state', 'Reaches a state', 'Outputs never 1 together'], states: ['A', 'B', 'C', 'D'], buttons: ['Verify', 'Cancel'] });
@@ -76,21 +76,21 @@ uiTest('#3177 Verify Property: a state diagram\'s outputs both 1 found and repla
   assert.deepEqual((await lines(page, 'Started : "Verify Property".')).slice(0, 7), ['Started : "Verify Property".', '',
     'Proving that \'xy\' never has x and y both 1: Yosys\'s SAT solver, at most 20 clock cycle(s), then a proof by induction.',
     'ERROR:Verify - \'xy\' has x and y both 1 at clock cycle 3.',
-    'The counterexample\'s test bench: sim/verify_xy.vhd (it replays the 3 clock cycle(s) in the simulator).', '',
+    'The counterexample\'s test bench: xc3s250e/sim/verify_xy.vhd (it replays the 3 clock cycle(s) in the simulator).', '',
     'Process "Verify Property" failed']);
-  assert.match(await readWs(env, 'PropUi', 'sim/verify_xy.vhd'), /^-- Counterexample of Verify \(Silinx\): 'xy' has x and y both 1 at clock cycle 3\.\n/);
+  assert.match(await readWs(env, 'PropUi', 'xc3s250e/sim/verify_xy.vhd'), /^-- Counterexample of Verify \(Silinx\): 'xy' has x and y both 1 at clock cycle 3\.\n/);
   await page.waitFor(() => window.Silinx.docs.some((d) => d.id === 'isim:verify_xy'), [], { what: 'SSim on verify_xy', timeout: 60000 });
   await page.waitConsole(/xy has two of x, y 1 together/, { timeout: 60000 });
   // a state never entered: proved
-  await page.eval(() => window.SilinxApp.openFsm('src/xy.fsm.json'));
-  await page.waitFor((ed) => window.Silinx.active?.id === 'fsm:src/xy.fsm.json' && document.querySelector(ed), [ED]);
+  await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/xy.fsm.json'));
+  await page.waitFor((ed) => window.Silinx.active?.id === 'fsm:xc3s250e/src/xy.fsm.json' && document.querySelector(ed), [ED]);
   await openDialog(page);
   await setDialog(page, 'never', { state: 'D' });
   await page.click('.dlg-buttons .btn.primary');
   await page.waitConsole(/Proved: 'xy' never reaches state D, for every input sequence \(by induction over 1 clock cycle\(s\)\)\.\n\nProcess "Verify Property" completed successfully(?! with)/, { timeout: 60000 });
   // the ASM chart's menu: its states
-  await page.eval(() => window.SilinxApp.openAsm('src/ctl.asm.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'asm:src/ctl.asm.json' && document.querySelector('.doc:not([hidden]) [data-node]'), [], { what: 'ASM chart editor' });
+  await page.eval(() => window.SilinxApp.openAsm('xc3s250e/src/ctl.asm.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'asm:xc3s250e/src/ctl.asm.json' && document.querySelector('.doc:not([hidden]) [data-node]'), [], { what: 'ASM chart editor' });
   const asm = await openDialog(page, '.doc:not([hidden]) .asm-editor');
   assert.deepEqual([asm.title, asm.states], ['Verify Property', ['IDLE', 'RUN']]);
   await page.click('.dlg-buttons .btn', { text: 'Cancel' });
@@ -113,10 +113,10 @@ uiTest('#3261 Verify Property\'s time limit: blinky\'s ASM chart stopped after 3
   chart.generics.find((g) => g.name === 'DEBOUNCE').default = 1000000;
   for (const r of chart.registers) if (/^cnt_/.test(r.name)) r.width = 22;
   const asm = JSON.stringify(chart, null, 2) + '\n';
-  await makeProject(env, { name: 'PropLimit', top: 'speed_ctrl', files: { 'src/speed_ctrl.asm.json': asm } });
+  await makeProject(env, { name: 'PropLimit', top: 'speed_ctrl', files: { 'xc3s250e/src/speed_ctrl.asm.json': asm } });
   await page.openProject('PropLimit');
-  await page.eval(() => window.SilinxApp.openAsm('src/speed_ctrl.asm.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'asm:src/speed_ctrl.asm.json' && document.querySelector('.doc:not([hidden]) [data-node]'), [], { what: 'ASM chart editor' });
+  await page.eval(() => window.SilinxApp.openAsm('xc3s250e/src/speed_ctrl.asm.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'asm:xc3s250e/src/speed_ctrl.asm.json' && document.querySelector('.doc:not([hidden]) [data-node]'), [], { what: 'ASM chart editor' });
   const AE = '.doc:not([hidden]) .asm-editor';
   // the dialog's depth and time limit
   const set = (depth, limit) => page.eval((dp, lt) => {
