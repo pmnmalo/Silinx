@@ -15,7 +15,7 @@ browser, with nothing installed.
 | Family | Boards | Built by |
 |---|---|---|
 | Spartan-3E | Basys2-100 / 250, Nexys2-500 / 1200 | the Silinx toolchain |
-| Spartan-6 | Nexys3, Atlys | the Silinx toolchain |
+| Spartan-6 | Nexys3, Atlys, Mimas V2 (its display's fourth digit on a header pin) | the Silinx toolchain |
 | iCE40 | iCEBreaker, iCEstick; UPduino v3 (gates-fpga and breadboard-fpga only: no room for a display) | the Silinx toolchain |
 | ECP5 | ULX3S; OrangeCrab r0.2 (a Feather board: the examples on its headers, the ports it has no pin for warned); Colorlight i5 (in its extension board) | the Silinx toolchain |
 | MachXO2, MachXO3 | STEP-MXO2 V1.1; Lattice MachXO3LF Starter Kit | the Silinx toolchain |
