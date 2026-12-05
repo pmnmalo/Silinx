@@ -1,0 +1,37 @@
+// silinx-msp430 - a device's peripherals (#6648), attached to its CPU in the order they need one another: the clocks
+// (clocks.js), the special function registers' flags (sfr.js), the watchdog (wdt.js), the ports (ports.js), the timers
+// (timer-a.js), the UARTs (uart.js), the ADC (adc.js), the FR2433's RTC counter (rtc.js); and their resets, in the order a
+// reset needs them.
+
+import { attachClocks } from './clocks.js';
+import { attachSfr } from './sfr.js';
+import { attachWdt } from './wdt.js';
+import { attachPorts } from './ports.js';
+import { attachTimers } from './timer-a.js';
+import { attachUarts } from './uart.js';
+import { attachAdc } from './adc.js';
+import { attachRtc } from './rtc.js';
+
+export function attachPeripherals(cpu) {
+  attachClocks(cpu);
+  attachSfr(cpu);
+  attachWdt(cpu);
+  attachPorts(cpu);
+  attachTimers(cpu);
+  attachUarts(cpu);
+  attachAdc(cpu);
+  if (cpu.device.x) attachRtc(cpu);
+}
+
+/** A reset's (a power-on's or a PUC's): the peripherals' events dropped, their flags, registers and pins to their reset
+ *  values (the watchdog counting again). */
+export function resetPeripherals(cpu, powerOn) {
+  cpu.clockEvents.length = 0;
+  cpu.clocks.restart(powerOn);
+  cpu.sfr.reset(powerOn);
+  cpu.bus.resetRegisters();
+  for (const t of cpu.timers) t.reset();
+  cpu.adc.reset();
+  cpu.rtc?.reset();
+  cpu.ports.reset(powerOn);
+}
