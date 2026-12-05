@@ -115,3 +115,14 @@ test('#6648 the CPUXv2 pushes PC bits 19:16 in the SR word\'s bits 15:12 and RET
   cpu.step();
   assert.deepEqual([cpu.pc, cpu.r[2]], [0x12344, 0x0109]);
 });
+
+test('#6648 step(limit): asleep, the CPU sleeps to its next clock event or to the limit, whichever comes first (an input may come before the event)', () => {
+  const { cpu } = setup(G2553, '\tbis #0x18, SR\n\tjmp $');
+  cpu.step();
+  const at = cpu.cycles;
+  cpu.addClockEvent(() => {}, 1000);
+  assert.equal(cpu.step(at + 300), 300, 'to the limit');
+  assert.equal(cpu.cycles, at + 300);
+  assert.equal(cpu.step(), 700, 'then to the event');
+  assert.equal(cpu.step(at + 5000), 0, 'nothing to wake it: no time passes, the limit or not');
+});

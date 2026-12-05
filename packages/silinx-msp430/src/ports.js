@@ -12,6 +12,7 @@
 //
 //   cpu.ports.setInput('P1.3', 0 | 1 | null)       a pin driven from outside (null: released)
 //   cpu.ports.level('P1.0') / driven('P1.0')       its level / what the device drives (0, 1, null)
+//   cpu.ports.pulled('P1.3')                       its level its pull-up's or pull-down's alone
 //   cpu.ports.onChange(fn(pin, driven))            the device's drive of a pin changed
 //   cpu.ports.onLevel(fn(pin, level))              a pin's level changed (a timer's capture input)
 //   cpu.ports.drive('TA0.1', v)                    a peripheral's output (its pins follow when PxSEL selects it)
@@ -158,6 +159,8 @@ export function attachPorts(cpu) {
     },
     level(pin) { const [p, b] = parse(pin); return levelOf(p, b); },
     driven(pin) { const [p, b] = parse(pin); return drive(p, b); },
+    /** Whether a pin is pulled, not driven: its resistor (PxREN) sets its level, nothing drives it from outside. */
+    pulled(pin) { const [p, b] = parse(pin); return drive(p, b) === null && p.inputs[b] === null && !!bit(p, 'ren', b) && !bit(p, 'dir', b); },
     selected(pin) { const [p, b] = parse(pin); const f = selectedFn(p, b); return f ? f.io ?? (bit(p, 'dir', b) ? f.out : f.in) ?? null : null; },
     onChange(fn) { changeFns.push(fn); },
     onLevel(fn) { levelFns.push(fn); },

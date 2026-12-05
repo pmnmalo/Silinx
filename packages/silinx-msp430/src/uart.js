@@ -6,21 +6,23 @@
 // bits, parity, one or two stop bits); TXBUF to the shift register and out after the frame's time, the transmit flag set
 // again when TXBUF is free; a character received into RXBUF, the receive flag, UCOE when the last was not read.
 //
-// Characters, not bits: a transmitted byte goes to onTransmit's listeners (with the baud rate, for a terminal to check)
-// when the pin's function is the UART's (PxSEL), else the program is told; receive(byte) puts one into RXBUF.
+// A character's frame on its pins: TXD driven bit by bit at the baud rate (start, data, parity, stop), RXD's frames
+// sampled at their bits' middles into RXBUF (a stop bit at 0: UCFE). And as characters: a transmitted byte goes to
+// onTransmit's listeners (with the baud rate, for a terminal to check) when the pin's function is the UART's (PxSEL),
+// else the program is told; receive(byte) puts one into RXBUF at once.
 //
 //   const u = cpu.uarts[0]        u.onTransmit(fn(byte, { baud, bits }))    u.receive(byte)    u.baud
 //
 // Not modelled: SPI mode (UCSYNC; the eUSCI_B and the USCI_B: I2C and SPI), the idle-line and address-bit
-// multiprocessor modes, automatic baud rate detection, IrDA, UCDORM, the received character's own time on the line
-// (it is in RXBUF at once).
+// multiprocessor modes, automatic baud rate detection, IrDA, UCDORM, the receiver's majority vote of three samples
+// (one sample a bit), the parity of a character received (not checked).
 
 const USCI = [{ name: 'USCI_A0', ctl0: 0x60, ctl1: 0x61, br: 0x62, mctl: 0x64, stat: 0x65, rxbuf: 0x66, txbuf: 0x67, txd: 'UCA0TXD', rxd: 'UCA0RXD', pins: ['P1.2', 'P1.1'] }];
 const EUSCI = [
   { name: 'eUSCI_A0', base: 0x0500, txd: 'UCA0TXD', rxd: 'UCA0RXD', pins: ['P1.4', 'P1.5'] },
   { name: 'eUSCI_A1', base: 0x0520, txd: 'UCA1TXD', rxd: 'UCA1RXD', pins: ['P2.6', 'P2.5'] },
 ];
-const SWRST = 0x0001, UCOE = 0x20, BUSY = 0x01;
+const SWRST = 0x0001, UCOE = 0x20, UCFE = 0x40, BUSY = 0x01;
 const hex2 = (b) => `0x${b.toString(16).toUpperCase().padStart(2, '0')}`;
 
 // what both share: the frame, the baud rate, the shift register
@@ -35,6 +37,17 @@ function uart(cpu, u, regs) {
   const reset = () => { s.ctl = SWRST; s.br = 0; s.mctl = 0; s.stat = 0; s.tx = null; s.shifting = false; if (s.event) cpu.clearClockEvent(s.event); s.event = null; regs.flags(false, true); };
   const enabled = () => !(s.ctl & SWRST);
   cpu.ports.drive(u.txd, 1);   // (the transmit line idles high)
+  // a character's frame on the line: start (0), its data bits (LSB first, or MSB with UCMSB), its parity (UCPAR: even, else
+  // odd), its stop bits (1)
+  const frame = (byte) => {
+    const n = s.ctl & regs.SEVEN ? 7 : 8, data = [...Array(n).keys()].map((i) => (byte >> i) & 1);
+    if (s.ctl & regs.MSB) data.reverse();
+    const ones = data.reduce((a, b) => a + b, 0);
+    const parity = s.ctl & regs.PEN ? [s.ctl & regs.PAR ? ones & 1 : (ones & 1) ^ 1] : [];
+    return [0, ...data, ...parity, ...(s.ctl & regs.SPB ? [1, 1] : [1])];
+  };
+  // the MCLK cycles from a frame's start to its bit i (a fraction of a cycle kept: the bits' times do not drift)
+  const at = (i, rate) => Math.round((i / rate) * cpu.clocks.freq('MCLK'));
   const startShift = () => {
     const byte = s.tx;
     s.tx = null;
@@ -42,16 +55,47 @@ function uart(cpu, u, regs) {
     regs.flags(null, true);
     const rate = baud();
     if (!rate) { cpu.bus.say(`${u.name} clock`, `${u.name} transmits with no baud rate (UCBRx 0, or its clock ${clockOf()} stopped): the character waits`); s.shifting = false; s.tx = byte; return; }
-    s.event = cpu.addClockEvent(() => {
+    const pin = u.pins[0], line = cpu.ports.selected(pin) === u.txd, levels = frame(byte);
+    // its bits driven on TXD one after another, then the character told
+    const bit = (i) => {
+      if (i < levels.length) {
+        cpu.ports.drive(u.txd, levels[i]);
+        s.event = cpu.addClockEvent(() => bit(i + 1), Math.max(1, at(i + 1, rate) - at(i, rate)));
+        return;
+      }
       s.event = null;
       s.shifting = false;
-      const pin = u.pins[0];
-      if (cpu.ports.selected(pin) === u.txd) for (const fn of s.listeners) fn(byte, { baud: rate, bits: bits() });
+      if (line) for (const fn of s.listeners) fn(byte, { baud: rate, bits: levels.length });
       else cpu.bus.say(`${u.name} txd`, `${u.name} transmitted ${hex2(byte)}, but ${pin} is not its ${u.txd} (its PxSEL bits): the character is lost`);
       regs.complete?.();
       if (s.tx !== null) startShift();
-    }, Math.max(1, Math.round((bits() / rate) * cpu.clocks.freq('MCLK'))));
+    };
+    bit(0);
   };
+  // a character's frame on RXD: its start bit's falling edge, then each bit sampled at its middle; a stop bit at 0 UCFE
+  const rx = { busy: false };
+  const store = (byte, fe = false) => {
+    if (regs.rxFlag()) s.stat |= UCOE;
+    if (fe) s.stat |= UCFE;
+    s.rx = byte & (s.ctl & regs.SEVEN ? 0x7f : 0xff);
+    regs.flags(true, null);
+  };
+  cpu.ports.onLevel((pin, level) => {
+    if (pin !== u.pins[1] || level !== 0 || rx.busy || !enabled() || cpu.ports.selected(pin) !== u.rxd) return;
+    const rate = baud();
+    if (!rate) return;
+    rx.busy = true;
+    const n = frame(0).length, sampled = [];
+    const sample = (i) => {
+      sampled.push(cpu.ports.level(pin) ?? 1);
+      if (i + 1 < n) { cpu.addClockEvent(() => sample(i + 1), Math.max(1, at(i + 1.5, rate) - at(i + 0.5, rate))); return; }
+      rx.busy = false;
+      const dataBits = s.ctl & regs.SEVEN ? 7 : 8, data = sampled.slice(1, 1 + dataBits);
+      if (s.ctl & regs.MSB) data.reverse();
+      store(data.reduce((v, b, k) => v | (b << k), 0), sampled[n - 1] === 0);
+    };
+    cpu.addClockEvent(() => sample(0), Math.max(1, at(0.5, rate)));
+  });
   const api = {
     name: u.name,
     get baud() { return baud(); },
@@ -61,9 +105,7 @@ function uart(cpu, u, regs) {
       const pin = u.pins[1];
       if (!enabled()) { cpu.bus.say(`${u.name} rx swrst`, `${u.name} received ${hex2(byte & 0xff)} while held in reset (UCSWRST): lost`); return false; }
       if (cpu.ports.selected(pin) !== u.rxd) { cpu.bus.say(`${u.name} rxd`, `${u.name} received ${hex2(byte & 0xff)}, but ${pin} is not its ${u.rxd} (its PxSEL bits): lost`); return false; }
-      if (regs.rxFlag()) s.stat |= UCOE;
-      s.rx = byte & (s.ctl & regs.SEVEN ? 0x7f : 0xff);
-      regs.flags(true, null);
+      store(byte);
       return true;
     },
     reset,
@@ -93,7 +135,7 @@ function uart(cpu, u, regs) {
 function usciA0(cpu, u) {
   const sfr = cpu.sfr;
   const regs = {
-    SEVEN: 0x1000, PEN: 0x8000, SPB: 0x0800,   // (CTL0's bits as CTL0 << 8 | CTL1)
+    SEVEN: 0x1000, PEN: 0x8000, SPB: 0x0800, MSB: 0x2000, PAR: 0x4000,   // (CTL0's bits as CTL0 << 8 | CTL1)
     fraction: (mctl) => ((mctl >> 1) & 7) / 8,
     flags: (rx, tx) => { if (rx !== null) sfr.set('UCA0RXIFG', rx); if (tx !== null) sfr.set('UCA0TXIFG', tx); },
     rxFlag: () => sfr.get('UCA0RXIFG'),
@@ -118,7 +160,7 @@ function usciA0(cpu, u) {
 function eusciA(cpu, u) {
   const f = { ie: 0, ifg: 0x02 };
   const regs = {
-    SEVEN: 0x1000, PEN: 0x8000, SPB: 0x0800,
+    SEVEN: 0x1000, PEN: 0x8000, SPB: 0x0800, MSB: 0x2000, PAR: 0x4000,
     fraction: (mctl) => [...Array(8).keys()].filter((b) => (mctl >> (8 + b)) & 1).length / 8,
     flags: (rx, tx) => {
       if (rx !== null) f.ifg = rx ? f.ifg | 1 : f.ifg & ~1;

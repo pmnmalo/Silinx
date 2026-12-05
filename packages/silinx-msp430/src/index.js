@@ -3,6 +3,7 @@
 // in any version.
 
 export { Msp430 } from './cpu.js';
+export { Msp430Node } from './node.js';
 export { Bus } from './bus.js';
 export { MSP430G2553, MSP430FR2433, DEVICES, deviceByName, regionOf, LPM } from './devices.js';
 export * as sr from './devices.js';
