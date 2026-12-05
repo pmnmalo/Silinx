@@ -29,10 +29,11 @@ function section() {
   if (sec) return sec;
   const divider = h('div', { class: 'design-divider', role: 'separator', 'aria-orientation': 'horizontal', title: 'Drag to share the Design pane between the Hierarchy and the Modules' });
   const tw = h('span', { class: 'twisty', 'aria-hidden': 'true' }, '▾');
-  // (its [Add Source], #7398: New Source, as a device's row has it)
+  // (its [Add Source], #7398: New Source, as a device's row has it: the same tag, right of its name, #7412)
   const add = h('button', { type: 'button', class: 'row-tag', tabindex: '-1', title: 'Add Source…', 'data-tag': 'add' }, 'Add Source');
   add.addEventListener('click', (e) => { e.stopPropagation(); import('./wizards.js').then((w) => w.newSourceWizard({})); });
-  const cap = h('div', { class: 'caption mods-caption', role: 'button', tabindex: '0', 'aria-expanded': 'true' }, tw, add, h('span', {}, 'Modules'));
+  add.addEventListener('dblclick', (e) => e.stopPropagation());
+  const cap = h('div', { class: 'caption mods-caption', role: 'button', tabindex: '0', 'aria-expanded': 'true' }, tw, h('span', {}, 'Modules'), h('span', { class: 'row-tags' }, add));
   const body = h('div', { class: 'body', id: 'mods' });
   sec = h('div', { class: 'mods-section' }, cap, body);
   panel.append(divider, sec);
@@ -174,7 +175,10 @@ async function listInDevice(what, name, id) {
   const { normalizeCircuit } = await import('/core/circuit.js');
   const { listModule } = await import('/core/module-drop.js');
   let r;
-  try { r = listModule(normalizeCircuit(JSON.parse(await api.readFile(S.project.name, BENCH_PATH))), id, name); } catch (e) { return commandError(what, e.message); }
+  // (a drawn module's: a microcontroller lists those only, #7413; its drawing by its module's name, core/listed-code.js's)
+  const { VIEW_RE } = await import('/core/view-hdl.js');
+  const drawn = (filesState.fileTree || []).some((f) => VIEW_RE.test(f) && f.split('/').pop().replace(VIEW_RE, '').toLowerCase() === String(name).toLowerCase());
+  try { r = listModule(normalizeCircuit(JSON.parse(await api.readFile(S.project.name, BENCH_PATH))), id, name, { drawn }); } catch (e) { return commandError(what, e.message); }
   if (r.error) return commandError(what, r.error);
   if (r.model) {
     try { await api.writeFile(S.project.name, BENCH_PATH, JSON.stringify(r.model, null, 2)); } catch (e) { return commandError(what, e.message); }

@@ -21,7 +21,7 @@ test('#7198 placeModule: a chip of the module under everything on the circuit, a
   assert.ok(placeModule(m, 'nothere').error);
 });
 
-test('#7197 listModule: the module in an FPGA\'s Modules, once; a microcontroller keeps no list; no such device', async () => {
+test('#7197 #7413 listModule: the module in an FPGA\'s Modules, once; a microcontroller\'s a drawn module only; no such device', async () => {
   const fs = await import('node:fs');
   const { listModule } = await import('../core/module-drop.js');
   const m = normalizeCircuit(JSON.parse(fs.readFileSync(new URL('../examples/uart-avr/bench/bench.circ.json', import.meta.url), 'utf8')));
@@ -30,6 +30,10 @@ test('#7197 listModule: the module in an FPGA\'s Modules, once; a microcontrolle
   assert.deepEqual(r.model.parts.find((p) => p.label === 'fpga').modules, ['extra']);
   assert.deepEqual(listModule(r.model, 'fpga', 'EXTRA'), { model: null, line: 'EXTRA is in fpga\'s Modules already' });
   assert.equal(listModule(r.model, 'fpga', 'other').line, 'other placed in fpga: its Modules now extra, other');
-  assert.deepEqual(listModule(m, 'uno', 'extra'), { error: 'extra: uno keeps no list of modules (an FPGA does): put the module in its folder' });
+  // (a microcontroller's: a drawn module only, its code made for its pins, #7193, #7413; an HDL module refused)
+  assert.deepEqual(listModule(m, 'uno', 'extra'), { error: 'extra: uno lists drawn modules only (their code made for its pins): an HDL module goes in an FPGA' });
+  const u = listModule(m, 'uno', 'traffic', { drawn: true });
+  assert.equal(u.line, 'traffic placed in uno: its Modules now traffic');
+  assert.deepEqual(u.model.parts.find((p) => p.label === 'uno').modules, ['traffic']);
   assert.deepEqual(listModule(m, 'zz', 'extra'), { error: 'no device \'zz\' on the bench' });
 });

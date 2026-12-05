@@ -58,6 +58,7 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(\w+) placed in (\S+): its Modules had it already \(its source (\S+) where it is\)$/, '$1 colocado em $2: os seus Módulos já o tinham (a sua fonte $3 onde está)'],
   [/^(\w+) is in (\S+)'s Modules already$/, '$1 já está nos Módulos de $2'],
   [/^(\w+): (\S+) keeps no list of modules \(an FPGA does\): put the module in its folder$/, '$1: $2 não tem lista de módulos (uma FPGA tem): ponha o módulo na sua pasta'],
+  [/^(\w+): (\S+) lists drawn modules only \(their code made for its pins\): an HDL module goes in an FPGA$/, '$1: $2 só lista módulos desenhados (o seu código feito para os seus pinos): um módulo em HDL vai para uma FPGA'],
   [/^(\w+) is the device's already: instantiate it in its top$/, '$1 já é do dispositivo: instancie-o no seu topo'],
   [/^no device '(.+)' on the bench$/, "nenhum dispositivo '$1' na bancada"],
   [/^System node (\S+): its modules from outside its folder: (.+)$/, 'Nó do Sistema $1: os seus módulos de fora da sua pasta: $2'],
