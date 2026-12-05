@@ -8,11 +8,16 @@ import { S, app, findDoc } from './app.js';
 import { deviceKind, sourceTypesOf, importsOf } from '/core/source-types.js';
 import { projectNodes } from '/core/project-nodes.js';
 import { isDesignOnly } from '/core/project-kind.js';
+import { projectSystem } from '/core/project-system.js';
 import { designState } from './state-design.js';
 import { filesState } from './state-files.js';
 
-// the open project's one implicit node (an FPGA's, a design project's), or null
-const implicitNode = () => projectNodes(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} }).nodes.find(n => n.implicit) ?? null;
+// the open project's one node when it is no multi-device System (an FPGA's, a design project's), or null
+const implicitNode = () => {
+  const at = { files: filesState.fileTree || [], texts: designState.viewTexts || {} };
+  // (a project's System derived, not a multi-device one: its one node, a System's with a module as its top too, #5440, #7200's step 3)
+  return projectSystem(S.project, at).implicit ? projectNodes(S.project, at).nodes[0] ?? null : null;
+};
 const wizard = (f, o) => () => import('./wizards.js').then(w => w[f](o));
 
 /** Check Design: the top module's Check Syntax (disabled with no top); `system` a multi-device project's: Check Bench. */

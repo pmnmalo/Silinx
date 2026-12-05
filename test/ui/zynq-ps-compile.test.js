@@ -31,10 +31,10 @@ const ELF = (who, dir, elf) => `${who}: its PS program ${dir}/out/${elf}, 8 byte
 
 uiTest('#4687 a single device project on the Zybo Z7: Compile PS Program from its PS row and its ps/ file; its warning by file and line; Portuguese; the browser edition', E, async (page) => {
   if (process.platform === 'win32') return;   // (the stand-in for arm-none-eabi-gcc is a script run by its #! line)
-  await makeProject(env, { name: 'ZyboCc', template: 'empty', board: 'zybo-z7', files: { 'ps/main.c': MAIN } });
+  await makeProject(env, { name: 'ZyboCc', template: 'empty', board: 'zybo-z7', files: { 'zybo_z7/ps/main.c': MAIN } });
   const pj = await env.server.api('GET', '/api/projects/ZyboCc');
   delete pj.fileTree;
-  await env.server.api('PUT', '/api/projects/ZyboCc', { ...pj, ps: 'ps/main.c' });
+  await env.server.api('PUT', '/api/projects/ZyboCc', { ...pj, ps: 'zybo_z7/ps/main.c' });
   await page.openProject('ZyboCc');
   await page.leftTab('design');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'PS'), [], { what: 'the PS row' });
@@ -45,18 +45,18 @@ uiTest('#4687 a single device project on the Zybo Z7: Compile PS Program from it
   await page.waitConsole(/^Process "Compile PS Program" completed successfully$/m);
   const run = (await lines(page)).filter((l) => /PS program|^WARNING|^ERROR/.test(l));
   assert.deepEqual(run, [
-    'The project: its PS program (1 C and assembly file(s) of ps/) for the Cortex-A9, by arm-none-eabi-gcc, with Silinx\'s startup code and Silinx\'s linker script (the on-chip memory), in build/ps/.',
-    'WARNING: ps/main.c:1:2: #warning check the clock',
-    ELF('The project', 'build/ps', 'ps.elf'),
+    'System node zybo_z7: its PS program (1 C and assembly file(s) of zybo_z7/ps/) for the Cortex-A9, by arm-none-eabi-gcc, with Silinx\'s startup code and Silinx\'s linker script (the on-chip memory), in build/nodes/zybo_z7/ps/.',
+    'WARNING: zybo_z7/ps/main.c:1:2: #warning check the clock',
+    ELF('System node zybo_z7', 'build/nodes/zybo_z7/ps', 'zybo_z7.elf'),
   ]);
-  assert.ok(fs.existsSync(path.join(env.server.workspace, 'ZyboCc/build/ps/out/ps.elf')));
+  assert.ok(fs.existsSync(path.join(env.server.workspace, 'ZyboCc/build/nodes/zybo_z7/ps/out/zybo_z7.elf')));
   // Run PS Program: the ELF loaded over JTAG by OpenOCD (its stand-in), its lines in the console (#4687, part 3b)
   await page.treeRow('#procs', 'Run PS Program', { exact: true, dbl: true });
   await page.waitConsole(/^Process "Run PS Program" completed successfully$/m);
   assert.deepEqual((await lines(page)).filter((l) => /loaded over JTAG|runs on CPU 0|OpenOCD:/.test(l)), [
-    'The project: its PS program build/ps/out/ps.elf (8 bytes) loaded over JTAG by OpenOCD 0.12.0, after ps7_init (26 register operations of the SLCR), CPU 0 started at 0x00000000; its script build/ps/run/run.tcl.',
+    'System node zybo_z7: its PS program build/nodes/zybo_z7/ps/out/zybo_z7.elf (8 bytes) loaded over JTAG by OpenOCD 0.12.0, after ps7_init (26 register operations of the SLCR), CPU 0 started at 0x00000000; its script build/nodes/zybo_z7/ps/run/run.tcl.',
     'WARNING: OpenOCD: zynq.cpu1: ran after reset and before halt ...',
-    'The project: its PS program runs on CPU 0 (its UART on the board\'s USB serial port).',
+    'System node zybo_z7: its PS program runs on CPU 0 (its UART on the board\'s USB serial port).',
   ]);
   // (its ps/ file's row: the same process)
   await page.treeRow('#hier', 'main.c', { exact: true });
@@ -97,10 +97,10 @@ uiTest('#4687 a single device project on the Zybo Z7: Compile PS Program from it
     .catch(async (e) => { throw new Error(`${e.message}\n${(await lines(page)).slice(-8).join('\n')}\n${page.console.map((c) => `${c.type}: ${c.text}`).slice(-8).join('\n')}`); });
   assert.equal(await ended(), before + 1, (await lines(page)).slice(-6).join('\n'));
   const browserRun = (await lines(page)).filter((l) => /PS program|^WARNING|^ERROR/.test(l)).slice(-3);
-  assert.equal(browserRun[0], 'The project: its PS program (1 C and assembly file(s) of ps/) for the Cortex-A9, by clang and lld (LLVM 22.1.0, in WebAssembly) in this browser, with Silinx\'s startup code and Silinx\'s linker script (the on-chip memory), in build/ps/.');
-  assert.equal(browserRun[1], 'WARNING: ps/main.c:1:2: check the clock [-W#warnings]');
-  assert.match(browserRun[2], /^The project: its PS program build\/ps\/out\/ps\.elf, \d+ bytes loaded in the on-chip memory \(\d+ of its 192 KB used, its \.bss and stack included\), its entry 0x00000000\.$/);
-  assert.deepEqual(await page.eval(() => Object.keys(window.__psBuild.files)), ['build/ps/out/ps.elf']);
+  assert.equal(browserRun[0], 'System node zybo_z7: its PS program (1 C and assembly file(s) of zybo_z7/ps/) for the Cortex-A9, by clang and lld (LLVM 22.1.0, in WebAssembly) in this browser, with Silinx\'s startup code and Silinx\'s linker script (the on-chip memory), in build/nodes/zybo_z7/ps/.');
+  assert.equal(browserRun[1], 'WARNING: zybo_z7/ps/main.c:1:2: check the clock [-W#warnings]');
+  assert.match(browserRun[2], /^System node zybo_z7: its PS program build\/nodes\/zybo_z7\/ps\/out\/zybo_z7\.elf, \d+ bytes loaded in the on-chip memory \(\d+ of its 192 KB used, its \.bss and stack included\), its entry 0x00000000\.$/);
+  assert.deepEqual(await page.eval(() => Object.keys(window.__psBuild.files)), ['build/nodes/zybo_z7/ps/out/zybo_z7.elf']);
   await page.treeRow('#procs', 'Run PS Program', { exact: true, dbl: true });
   await page.waitConsole(/^ERROR: Run PS Program: a Zynq's PS program is loaded and started by the local server's OpenOCD for now \(the browser edition compiles it, it does not load it\): run Silinx's server$/m);
   await page.eval(async () => { const { api } = await import('/js/api.js'); delete api.standalone; delete api.githubSignedIn; delete globalThis.SILINX_ASSETS; [api.psProgram, api.job] = window.__serverPs; });

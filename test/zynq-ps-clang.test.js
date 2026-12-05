@@ -75,43 +75,44 @@ async function localJob(json, files, node, run) {
   while (j.status === 'running') await new Promise((r) => setTimeout(r, 5));
   return { job: j, build: builds.get('p')?.files || {} };
 }
-const BOARD = { name: 'p', version: 1, board: 'zybo-z7', boardVariant: '20', device: { family: 'zynq', part: 'xc7z020', package: 'clg400', speed: '-1' }, files: [], trusted: true };
+// (a single device project, its files in its device's folder: its node zybo_z7, its PS program in zybo_z7/ps/, #7200's step 3)
+const BOARD = { name: 'p', version: 1, board: 'zybo-z7', boardVariant: '20', device: { family: 'zynq', part: 'xc7z020', package: 'clg400', speed: '-1' }, constraints: 'zybo_z7/constraints/top.xdc', files: [], trusted: true };
 
 test('#5904 the browser edition\'s job: the server\'s first and last lines, the ELF kept in the build, clang\'s warning by file and line', async () => {
   const seen = [];
   const run = async ({ tool, args, tree }) => {
     seen.push({ tool, args, tree });
-    if (tool === 'ld.lld') return { ok: true, code: 0, text: '', files: { ...tree, out: { ...tree.out, 'ps.elf': writeElf32([{ addr: 0, bytes: B, memsz: 0x4100 }]) } } };
+    if (tool === 'ld.lld') return { ok: true, code: 0, text: '', files: { ...tree, out: { ...tree.out, 'zybo_z7.elf': writeElf32([{ addr: 0, bytes: B, memsz: 0x4100 }]) } } };
     const warn = args.includes('src/main.c') ? "src/main.c:3:5: warning: unused variable 'n' [-Wunused-variable]\n" : '';
     return { ok: true, code: 0, text: warn, files: { ...tree, out: { ...tree.out, obj: { ...tree.out.obj, [args.at(-1).split('/').pop()]: new Uint8Array(1) } } } };
   };
-  const { job, build } = await localJob(BOARD, { 'silinx.json': '{}', 'ps/main.c': 'int main(void) { int n; return 0; }\n' }, null, run);
+  const { job, build } = await localJob(BOARD, { 'silinx.json': '{}', 'zybo_z7/ps/main.c': 'int main(void) { int n; return 0; }\n' }, null, run);
   assert.equal(job.status, 'ok', job.error);
   assert.deepEqual(job.lines, [
-    "The project: its PS program (1 C and assembly file(s) of ps/) for the Cortex-A9, by clang and lld (LLVM 22.1.0, in WebAssembly) in this browser, with Silinx's startup code and Silinx's linker script (the on-chip memory), in build/ps/.",
-    "WARNING: ps/main.c:3:5: unused variable 'n' [-Wunused-variable]",
-    'The project: its PS program build/ps/out/ps.elf, 4 bytes loaded in the on-chip memory (16640 of its 192 KB used, its .bss and stack included), its entry 0x00000000.']);
-  assert.deepEqual(Object.keys(build), ['build/ps/out/ps.elf']);
+    "System node zybo_z7: its PS program (1 C and assembly file(s) of zybo_z7/ps/) for the Cortex-A9, by clang and lld (LLVM 22.1.0, in WebAssembly) in this browser, with Silinx's startup code and Silinx's linker script (the on-chip memory), in build/nodes/zybo_z7/ps/.",
+    "WARNING: zybo_z7/ps/main.c:3:5: unused variable 'n' [-Wunused-variable]",
+    'System node zybo_z7: its PS program build/nodes/zybo_z7/ps/out/zybo_z7.elf, 4 bytes loaded in the on-chip memory (16640 of its 192 KB used, its .bss and stack included), its entry 0x00000000.']);
+  assert.deepEqual(Object.keys(build), ['build/nodes/zybo_z7/ps/out/zybo_z7.elf']);
   // startup.S and main.c compiled, then linked: each step on the tree the one before left
-  assert.deepEqual(seen.map((s) => [s.tool, s.args.at(-1)]), [['clang', 'out/obj/silinx_startup.S.o'], ['clang', 'out/obj/src_main.c.o'], ['ld.lld', '-Map=out/ps.map']]);
+  assert.deepEqual(seen.map((s) => [s.tool, s.args.at(-1)]), [['clang', 'out/obj/silinx_startup.S.o'], ['clang', 'out/obj/src_main.c.o'], ['ld.lld', '-Map=out/zybo_z7.map']]);
   assert.equal(seen[0].tree.src['main.c'], 'int main(void) { int n; return 0; }\n');
   assert.deepEqual(Object.keys(seen[2].tree.out.obj), ['silinx_startup.S.o', 'src_main.c.o']);
 });
 
 test('#5904 the browser edition\'s job: an error by file and line, the job failed; an ELF outside the OCM refused; clang that did not run', async () => {
-  const files = { 'ps/main.c': 'int main(void) { return x; }\n' };
+  const files = { 'zybo_z7/ps/main.c': 'int main(void) { return x; }\n' };
   const bad = await localJob(BOARD, files, null, async () => ({ ok: true, code: 1, text: "src/main.c:1:25: error: use of undeclared identifier 'x'\n", files: {} }));
   assert.equal(bad.job.status, 'error');
   assert.equal(bad.job.error, 'its PS program did not compile (1 error(s), 0 warning(s))');
-  assert.equal(bad.job.lines[1], "ERROR: ps/main.c:1:25: use of undeclared identifier 'x'");
+  assert.equal(bad.job.lines[1], "ERROR: zybo_z7/ps/main.c:1:25: use of undeclared identifier 'x'");
   assert.deepEqual(bad.build, {});
   // the link failing: ld.lld's undefined symbol by its reference, no ELF
   const unlinked = await localJob(BOARD, files, null, async ({ tool, tree }) => (tool === 'clang' ? { ok: true, code: 0, text: '', files: tree }
     : { ok: true, code: 1, text: 'ld.lld: error: undefined symbol: uart_put\n>>> referenced by main.c:1 (src/main.c:1)\n>>>               out/obj/src_main.c.o:(main)\n', files: tree }));
   assert.equal(unlinked.job.error, 'its PS program did not compile (1 error(s), 0 warning(s))');
-  assert.deepEqual(unlinked.job.lines.slice(1), ['ERROR: ps/main.c:1: undefined reference to `uart_put\'']);
+  assert.deepEqual(unlinked.job.lines.slice(1), ['ERROR: zybo_z7/ps/main.c:1: undefined reference to `uart_put\'']);
   assert.deepEqual(unlinked.build, {});
-  const out = await localJob(BOARD, files, null, async ({ tree }) => ({ ok: true, code: 0, text: '', files: { ...tree, out: { 'ps.elf': writeElf32([{ addr: 0x100000, bytes: B }], { entry: 0x100000 }) } } }));
+  const out = await localJob(BOARD, files, null, async ({ tree }) => ({ ok: true, code: 0, text: '', files: { ...tree, out: { 'zybo_z7.elf': writeElf32([{ addr: 0x100000, bytes: B }], { entry: 0x100000 }) } } }));
   assert.equal(out.job.error, "its ELF: a segment at 0x00100000–0x00100003, outside the on-chip memory's 0x00000000–0x0002FFFF (its linker script)");
   const none = await localJob(BOARD, files, null, async () => ({ ok: false, error: 'clang-arm could not be downloaded' }));
   assert.equal(none.job.error, 'clang did not run: clang-arm could not be downloaded');
@@ -120,9 +121,11 @@ test('#5904 the browser edition\'s job: an error by file and line, the job faile
 test('#5904 the browser edition\'s refusals, the server\'s (core/zynq-ps-compile.js psNodeOfProject): untrusted, a node in a single device project, a board with no PS, no C', async () => {
   const run = async () => assert.fail('clang run');
   const refusal = (json, files, node) => localJob(json, files, node, run).then(() => null, (e) => e.message);
-  assert.equal(await refusal({ ...BOARD, trusted: false }, { 'ps/main.c': '' }, null), "project 'p' came from outside (imported): clang runs only once you trust it (Trust Project, in the console when the project opens)");
-  assert.equal(await refusal(BOARD, { 'ps/main.c': '' }, 'zybo'), "node: the project 'p' is a single device project (no System): its PS program is compiled with no node");
-  assert.equal(await refusal({ ...BOARD, board: 'basys3', boardVariant: null, device: { family: 'artix7', part: 'xc7a35t', package: 'cpg236', speed: '-1' } }, { 'ps/main.c': '' }, null),
+  assert.equal(await refusal({ ...BOARD, trusted: false }, { 'zybo_z7/ps/main.c': '' }, null), "project 'p' came from outside (imported): clang runs only once you trust it (Trust Project, in the console when the project opens)");
+  assert.equal(await refusal(BOARD, { 'zybo_z7/ps/main.c': '' }, 'zybo'), "node: the project 'p' is a single device project (no System): its PS program is compiled with no node");
+  assert.equal(await refusal({ ...BOARD, board: 'basys3', boardVariant: null, device: { family: 'artix7', part: 'xc7a35t', package: 'cpg236', speed: '-1' } }, { 'basys3/ps/main.c': '' }, null),
     "the project 'p' is not on a Zynq board (the Zybo Z7, the Arty Z7): its board basys3 has no processing system");
-  assert.equal(await refusal(BOARD, { 'ps/readme.txt': '' }, null), 'the project: no C in its ps/ (its PS program: a .c, Add Source\'s PS Program)');
+  assert.equal(await refusal(BOARD, { 'zybo_z7/ps/readme.txt': '' }, null), 'zybo_z7: no C in its zybo_z7/ps/ (its PS program: a .c, Add Source\'s PS Program)');
+  // (a project of before, its files at its root: its node fpga, its ps/ there)
+  assert.equal(await refusal({ ...BOARD, constraints: 'top.xdc' }, { 'ps/readme.txt': '' }, null), 'fpga: no C in its ps/ (its PS program: a .c, Add Source\'s PS Program)');
 });

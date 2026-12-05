@@ -1,7 +1,7 @@
 // The processing system of a Zynq board's FPGA node (#4686, part 2; core/zynq-ps.js): its program (`ps`, a .c of its
 // folder's ps/; a single device project's at the root), its checks, its starter program (the UART's registers and baud from the
 // board's PS, compiled by the host's C compiler where there is one), its description, the edits that set it, the PL's
-// build without it, a single device project's implicit node with it.
+// build without it, a single device project's node with it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -40,8 +40,8 @@ test('#4686 a node\'s PS checked: its board\'s PS, its program\'s place, its pro
   assert.deepEqual(psProblems({ ...zybo, ps: 'zybo/ps/main.c' }, []), ['zybo: no PS\'s program zybo/ps/main.c in the project']);
   assert.deepEqual(psProblems({ ...zybo, board: 'basys3', ps: 'zybo/ps/main.c' }, ['zybo/ps/main.c']), ['zybo: the board basys3 has no processing system (its PS\'s program zybo/ps/main.c)']);
   assert.deepEqual(psProblems({ ...zybo, ps: 'zybo/main.c' }, ['zybo/main.c']), ['zybo: its PS\'s program zybo/main.c is not in zybo/ps/']);
-  // (a single device project's implicit node: its program at the root)
-  assert.deepEqual(psProblems({ ...zybo, id: 'fpga', implicit: true, ps: 'ps/main.c' }, ['ps/main.c']), []);
+  // (a single device project's node: its device's folder, its program in its ps/, #7200's step 3)
+  assert.deepEqual(psProblems({ ...zybo, id: 'zybo_z7', ps: 'zybo_z7/ps/main.c' }, ['zybo_z7/ps/main.c']), []);
 });
 
 test('#4686 the PS described: its program, the Cortex-A9\'s clock, its UART\'s MIO pins, FCLK0; in the System\'s description', () => {

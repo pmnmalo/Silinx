@@ -10,8 +10,11 @@ import { api, followJob } from './api.js';
 import { logError, startRun } from './console.js';
 import { runState } from './state-run.js';
 import { procState } from './state-proc.js';
+import { filesState } from './state-files.js';
 import { saveAll } from './processes.js';
-import { isPsPath, psOfBoard } from '/core/zynq-ps.js';
+import { isPsPath, psOfBoard, psNodeRoot } from '/core/zynq-ps.js';
+import { deviceDir } from '/core/import-source.js';
+import { relInNode } from '/core/system-layout.js';
 
 const RUNS = {
   // (the browser edition's: clang and lld in this browser, web/js/api-local-ps.js, #5904)
@@ -21,12 +24,19 @@ const RUNS = {
 };
 const cls = line => (/^ERROR/.test(line) ? 'err' : /^WARNING/.test(line) ? 'warn' : '');
 
+// a single device project's PS program's file: in its device's folder's ps/, a project of before's in its root's
+function psFileOfProject(file) {
+  const dev = deviceDir(S.project), root = dev ? psNodeRoot({ id: dev }, filesState.fileTree || []) : null;
+  return isPsPath(root ? relInNode(file, root) : file);
+}
+
 /** The PS program a selection of the Design pane compiles: { node } (a System's Zynq node's id, or null: a Board
  *  project's), or null: its PS row, a Zynq node's row, a single device project's ps/ file on a Zynq board. */
 function psTarget(sel) {
   if (sel?.type === 'ps') return { node: sel.node ?? null };
   if (sel?.type === 'node' && sel.kind === 'fpga' && psOfBoard(sel.board, sel.variant)) return { node: sel.node };
-  if (sel?.type === 'file' && !S.project?.kind && psOfBoard(S.project?.board) && isPsPath(sel.file)) return { node: null };
+  // (a single device project's ps/ file: its device's folder's, a project of before's at its root, #7200's step 3)
+  if (sel?.type === 'file' && !S.project?.kind && psOfBoard(S.project?.board) && psFileOfProject(sel.file)) return { node: null };
   return null;
 }
 

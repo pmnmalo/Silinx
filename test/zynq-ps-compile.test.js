@@ -1,5 +1,6 @@
-// A Zynq board's PS program compiled (#4687, part 1; core/zynq-ps-compile.js): its sources (a System node's ps/, a Board
-// project's ps/ at its root; a user's startup or linker script in place of Silinx's), the refusals, the compiler's
+// A Zynq board's PS program compiled (#4687, part 1; core/zynq-ps-compile.js): its sources (a System node's ps/, a single
+// device project's node's too, its device's folder's, #7200's step 3; a project of before's ps/ at its root; a user's startup or
+// linker script in place of Silinx's), the refusals, the compiler's
 // command, its messages by the project's file (the OCM overflowed said as such), its ELF checked in the on-chip memory.
 // Silinx's startup code and the starter program assembled and compiled for the Cortex-A9 by the host's clang where it
 // targets ARM, with no warning; linked by arm-none-eabi-gcc where it is installed or its image asked for (#6019; each
@@ -17,7 +18,7 @@ import { scratchEnv } from './server-helpers.js';
 import { assertThere, compilersConfig, skipWithout } from './compilers-lib.mjs';
 
 const zybo = { id: 'zybo', kind: 'fpga', board: 'zybo-z7', variant: '20' };
-const board = { id: 'top', kind: 'fpga', board: 'arty-z7', implicit: true };
+const board = { id: 'arty_z7', kind: 'fpga', board: 'arty-z7' };   // (a single device project's node: its device's folder, #7200's step 3)
 const B = new Uint8Array([0xfe, 0xff, 0xff, 0xea]);
 
 // arm-none-eabi-gcc: this computer's, or its image (SILINX_TEST_COMPILERS, test/compilers-lib.mjs: this computer's Docker,
@@ -47,21 +48,24 @@ async function link(dir, prog, units) {
 }
 
 
-test('#4687 the program\'s sources: a System node\'s ps/, a single device project\'s ps/; its startup and linker script Silinx\'s or the user\'s', () => {
+test('#4687 the program\'s sources: a System node\'s ps/, a single device project\'s (its device\'s folder\'s; a project of before\'s at its root); its startup and linker script Silinx\'s or the user\'s', () => {
   const files = ['zybo/ps/main.c', 'zybo/ps/uart.h', 'zybo/ps/lib/fifo.c', 'zybo/ps/boot.s', 'zybo/top.vhd', 'zybo/ps.c', 'other/ps/x.c', 'ps/main.c'];
   assert.deepEqual(psProgram(zybo, files), { dir: 'zybo/ps', sources: ['zybo/ps/boot.s', 'zybo/ps/lib/fifo.c', 'zybo/ps/main.c', 'zybo/ps/uart.h'],
     units: ['zybo/ps/boot.s', 'zybo/ps/lib/fifo.c', 'zybo/ps/main.c'], startup: null, script: null, elf: 'out/zybo.elf' });
-  assert.deepEqual(psProgram(board, files), { dir: 'ps', sources: ['ps/main.c'], units: ['ps/main.c'], startup: null, script: null, elf: 'out/ps.elf' });
+  assert.deepEqual(psProgram(board, ['arty_z7/ps/main.c', 'arty_z7/src/top.vhd', 'ps/old.c']), { dir: 'arty_z7/ps', sources: ['arty_z7/ps/main.c'], units: ['arty_z7/ps/main.c'], startup: null, script: null, elf: 'out/arty_z7.elf' });
+  // (a project of before, no file in its device's folder: its ps/ at its root)
+  assert.deepEqual(psProgram(board, files), { dir: 'ps', sources: ['ps/main.c'], units: ['ps/main.c'], startup: null, script: null, elf: 'out/arty_z7.elf' });
   const own = psProgram(zybo, ['zybo/ps/main.c', 'zybo/ps/Startup.S', 'zybo/ps/mine.ld']);
   assert.deepEqual([own.startup, own.script], ['zybo/ps/Startup.S', 'zybo/ps/mine.ld']);
-  assert.deepEqual([psBuildDir(zybo), psBuildDir(board)], ['build/nodes/zybo/ps', 'build/ps']);
+  assert.deepEqual([psBuildDir(zybo), psBuildDir(board)], ['build/nodes/zybo/ps', 'build/nodes/arty_z7/ps']);
 });
 
 test('#4687 the refusals: a board with no PS, no C in ps/, two linker scripts', () => {
   assert.deepEqual(psProgram({ id: 'b3', kind: 'fpga', board: 'basys3' }, ['b3/ps/main.c']), { error: 'b3: its board basys3 has no processing system (a Zynq board\'s: the Zybo Z7, the Arty Z7)' });
-  assert.deepEqual(psProgram({ ...board, board: null }, ['ps/main.c']), { error: 'the project: its board (none) has no processing system (a Zynq board\'s: the Zybo Z7, the Arty Z7)' });
+  assert.deepEqual(psProgram({ ...board, board: null }, ['arty_z7/ps/main.c']), { error: 'arty_z7: its board (none) has no processing system (a Zynq board\'s: the Zybo Z7, the Arty Z7)' });
   assert.deepEqual(psProgram(zybo, ['zybo/ps/boot.S', 'zybo/ps/a.h']), { error: 'zybo: no C in its zybo/ps/ (its PS program: a .c, Add Source\'s PS Program)' });
-  assert.deepEqual(psProgram(board, []), { error: 'the project: no C in its ps/ (its PS program: a .c, Add Source\'s PS Program)' });
+  assert.deepEqual(psProgram(board, []), { error: 'arty_z7: no C in its arty_z7/ps/ (its PS program: a .c, Add Source\'s PS Program)' });
+  assert.deepEqual(psProgram(board, ['ps/a.h']), { error: 'arty_z7: no C in its ps/ (its PS program: a .c, Add Source\'s PS Program)' });   // (a project of before's)
   assert.deepEqual(psProgram(zybo, ['zybo/ps/main.c', 'zybo/ps/a.ld', 'zybo/ps/b.ld']), { error: 'zybo: two linker scripts in its zybo/ps/ (zybo/ps/a.ld, zybo/ps/b.ld): one, or none for Silinx\'s' });
 });
 
@@ -70,8 +74,8 @@ test('#4687 the command: the Cortex-A9\'s options, Silinx\'s linker script and s
   const flags = ['-mcpu=cortex-a9', '-marm', '-mfloat-abi=soft', '-O2', '-g', '-Wall', '-ffreestanding', '-nostartfiles', '--specs=nosys.specs'];
   assert.deepEqual(psCommand({ gcc: '/opt/arm/bin/arm-none-eabi-gcc', prog, units: ['src/lib/fifo.c', 'src/main.c'] }), ['/opt/arm/bin/arm-none-eabi-gcc',
     [...flags, '-T', 'silinx/ps.ld', 'silinx/startup.S', 'src/lib/fifo.c', 'src/main.c', '-o', 'out/zybo.elf', '-Wl,-Map=out/zybo.map']]);
-  const own = psProgram(board, ['ps/main.c', 'ps/crt0.S', 'ps/ld/my.ld']);
-  assert.deepEqual(psCommand({ gcc: 'gcc', prog: own, units: ['src/crt0.S', 'src/main.c'] })[1].slice(flags.length), ['-T', 'src/ld/my.ld', 'src/crt0.S', 'src/main.c', '-o', 'out/ps.elf', '-Wl,-Map=out/ps.map']);
+  const own = psProgram(board, ['arty_z7/ps/main.c', 'arty_z7/ps/crt0.S', 'arty_z7/ps/ld/my.ld']);
+  assert.deepEqual(psCommand({ gcc: 'gcc', prog: own, units: ['src/crt0.S', 'src/main.c'] })[1].slice(flags.length), ['-T', 'src/ld/my.ld', 'src/crt0.S', 'src/main.c', '-o', 'out/arty_z7.elf', '-Wl,-Map=out/arty_z7.map']);
 });
 
 test('#4687 the image\'s build script (the ISE machine\'s arm-none-eabi-gcc): the compiler on its PATH, psCommand\'s line; its paths under /work the project\'s', () => {

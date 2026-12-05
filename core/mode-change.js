@@ -88,7 +88,7 @@ function toSystem(pj, files, texts = {}) {
   const node = { ...projectSystem(pj).model.nodes[0], ...(folder ? { id: folder } : {}) };
   const id = node.id, moves = nodeMoves(files, id, ownedOf(pj, files));
   const first = { ...node, constraints: node.constraints ? moved(node.constraints, moves) : null, ...(node.ps ? { ps: moved(node.ps, moves) } : {}) };
-  for (const k of ['implicit', 'pins', 'device']) delete first[k];
+  for (const k of ['pins', 'device']) delete first[k];
   const path = systemPath(pj.name, files);
   const doc = writeSystem({ ...newSystem(pj.name), nodes: [first] });
   const bench = migrateToBench([path], { [path]: doc });

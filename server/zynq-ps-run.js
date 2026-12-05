@@ -60,7 +60,7 @@ export async function startPsRun(name, { node } = {}) {
   const { files, node: n } = await psNodeOf(name, node, 'OpenOCD');
   const elf = await elfOf(name, n, files);
   const why = psClocksError(n.psClocks, psOfBoard(n.board, n.variant));
-  if (why) throw new P.HttpError(400, `the PS program is not loaded: ${n.implicit ? 'the project' : n.id}: ${why}`);
+  if (why) throw new P.HttpError(400, `the PS program is not loaded: ${n.id}: ${why}`);
   const plan = psLoadPlan({ elf: psElf(elf.bytes), ps: nodePs(n) });   // (its PS's clocks its own, #5896)
   if (plan.error) throw new P.HttpError(400, `the PS program is not loaded: ${plan.error}`);
   const script = psOpenocdScript(plan);
@@ -70,7 +70,7 @@ export async function startPsRun(name, { node } = {}) {
   const key = name.toLowerCase();
   const was = running.get(key);
   if (was && getJob(was)?.status === 'running') throw new P.HttpError(409, `a PS program of '${name}' is already being run (job ${was}); wait for it or cancel it`);
-  const who = n.implicit ? 'The project' : `System node ${n.id}`;
+  const who = `System node ${n.id}`;
   const job = createJob('ps-run', async (j) => {
     const dir = P.safeJoin(P.projectDir(name), path.join(psBuildDir(n), 'run'));
     await fs.rm(dir, { recursive: true, force: true });
@@ -90,8 +90,8 @@ export async function startPsRun(name, { node } = {}) {
       throw new Error(`its PS program was not started (is the board connected and on, its boot jumper on JTAG?)`);
     }
     j.log(`${who}: its PS program runs on CPU 0 (its UART on the board's USB serial port).`);
-    return { node: n.implicit ? null : n.id, elf: elf.at, bytes: words * 4, entry: plan.entry, warnings: warnings.length };
-  }, { meta: { project: name, node: n.implicit ? null : n.id, toolchain: 'openocd' } });
+    return { node: n.id, elf: elf.at, bytes: words * 4, entry: plan.entry, warnings: warnings.length };
+  }, { meta: { project: name, node: n.id, toolchain: 'openocd' } });
   running.set(key, job.id);
   return job;
 }

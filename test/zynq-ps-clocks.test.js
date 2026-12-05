@@ -81,7 +81,7 @@ test('#5896 a node\'s PS clocks: kept by the document, edited (merged, one remov
   assert.ok(d.includes('zybo: the CPU at 500 MHz: its ARM PLL\'s 1333.333 MHz divided by 1 to 63, at most 667 MHz: the nearest it makes, 444.444 MHz or 666.667 MHz'), d.join('\n'));
 });
 
-test('#5896 a single device project\'s PS clocks (its silinx.json\'s), its implicit node\'s; the load\'s plan made from a node\'s own clocks', () => {
+test('#5896 a single device project\'s PS clocks (its silinx.json\'s), its node\'s; the load\'s plan made from a node\'s own clocks', () => {
   const pj = { name: 'p', board: 'zybo-z7', device: { family: 'zynq', part: 'xc7z020', package: 'clg400', speed: '-1' }, top: 'top', constraints: 'top.xdc', ps: 'ps/main.c', psClocks: { fclk0: 100e6 } };
   const [n] = projectSystem(pj).model.nodes;
   assert.deepEqual(n.psClocks, { fclk0: 100e6 });
