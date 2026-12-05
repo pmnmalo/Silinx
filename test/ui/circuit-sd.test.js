@@ -7,6 +7,9 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -19,10 +22,10 @@ const CIRC = { format: 'silinx-circuit', version: 1, name: 'sd', lang: 'vhdl',
 const state = (page) => page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-canvas [data-id=SD1] .circ-sd-state`)].map((t) => t.textContent), ED);
 
 uiTest('#5477 Circuit editor: an SD card module drawn, Try it\'s state as it is clocked up and sent CMD0; its Part info and state in Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircSd', top: '', files: { 'src/sd.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'CircSd', top: '', files: { 'xc3s250e/src/sd.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircSd');
-  await page.eval(() => window.SilinxApp.openFile('src/sd.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/sd.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=SD1] .circ-sd-card`), [ED], { what: 'the SD module drawn' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
   assert.deepEqual(await page.eval((ed) => { const b = document.querySelector(`${ed} .circ-lib-part[data-part="sd-card"]`); return [b?.dataset.group, b?.textContent]; }, ED), ['Outputs', 'SD card module (SPI, microSD)']);

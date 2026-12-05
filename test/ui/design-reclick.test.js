@@ -12,6 +12,9 @@ import { setupUi, uiTest, makeProject, tick, ROOT } from './harness.js';
 import { newPetri } from '../../core/petri.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -34,12 +37,12 @@ const SCH = fs.readFileSync(path.join(ROOT, 'examples/gates-fpga/src/gates.sch.j
 const settled = async (page) => { await tick(400); return page.eval(() => { const a = window.Silinx.active; return a && window.Silinx.docs.includes(a) && !a.closed ? a.id : null; }); };
 
 uiTest('#1621 a view clicked again in the Design pane stays open and in front: every row kind\'s badges and rows, a C module\'s HDL and ASM, View C Model', E, async (page) => {
-  await makeProject(env, { name: 'Reclick', template: 'traffic-fpga', files: { 'src/gcd.c': GCD, 'src/add.c': ADD, 'src/gates.sch.json': SCH, 'src/net.pn.json': JSON.stringify(newPetri('net', 'vhdl')) } });
+  await makeProject(env, { name: 'Reclick', template: 'traffic-fpga', files: { 'basys2/src/gcd.c': GCD, 'basys2/src/add.c': ADD, 'basys2/src/gates.sch.json': SCH, 'basys2/src/net.pn.json': JSON.stringify(newPetri('net', 'vhdl')) } });
   await page.openProject('Reclick');
   await page.leftTab('design');
   await page.waitFor(() => ['gcd', 'add', 'gates', 'net', 'traffic', 'lamps'].every((n) => window.SilinxApp.S.modules.some((m) => m.name === n)), [], { what: 'the modules' });
   // the reported case, with the mouse: a C module's VHDL clicked twice, then double-clicked
-  for (const [name, id] of [['add', 'chdl:src/add.c'], ['gcd', 'chdl:src/gcd.c']]) {
+  for (const [name, id] of [['add', 'chdl:basys2/src/add.c'], ['gcd', 'chdl:basys2/src/gcd.c']]) {
     const sel = await page.eval((n) => { const rows = [...document.querySelectorAll('#hier .row')]; const i = rows.findIndex((r) => r.querySelector('.lbl')?.textContent.trim() === n); rows[i].scrollIntoView({ block: 'nearest' }); return i; }, name);
     const badge = () => page.eval((i) => { const b = [...document.querySelectorAll('#hier .row')][i].querySelector('.badge:last-of-type'); const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, sel);
     await page.click(await badge());
@@ -78,7 +81,7 @@ uiTest('#1621 a view clicked again in the Design pane stays open and in front: e
     await act('dbl');
     assert.equal(await settled(page), id, `${r.lbl} double-clicked again`);
   }
-  for (const id of ['chdl:src/gcd.c', 'casm:src/gcd.c', 'chdl:src/add.c', 'file:src/traffic.vhd', 'file:src/sevenseg.v']) assert.ok(opened.includes(id), id);
+  for (const id of ['chdl:basys2/src/gcd.c', 'casm:basys2/src/gcd.c', 'chdl:basys2/src/add.c', 'file:basys2/src/traffic.vhd', 'file:basys2/src/sevenseg.v']) assert.ok(opened.includes(id), id);
   // View C Model run again: its model stays open
   await page.eval(async () => { const { openCModel } = await import('/js/c-model.js'); await openCModel('lamps'); await openCModel('lamps'); });
   assert.equal(await settled(page), 'cmodel:lamps');
