@@ -64,8 +64,8 @@ test('projects: create (empty + template), list, read with file tree, write, del
   r = await call('POST', '/projects', { name: 'Gcd', template: 'gcd' });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.deepEqual([r.body.top, r.body.board, r.body.simTop], ['gcd', null, '']);
-  // (#7331: a test design whose files list names none: its src/gcd.c not moved into a device's folder, at the root as before)
-  assert.ok(fss.existsSync(path.join(P.projectDir('Gcd'), 'src', 'gcd.c')));
+  // (#7331: a test design whose files list names none: its src/gcd.c moved into its device's folder with the rest)
+  assert.ok(fss.existsSync(path.join(P.projectDir('Gcd'), 'xc3s250e', 'src', 'gcd.c')) && !fss.existsSync(path.join(P.projectDir('Gcd'), 'src')));
   assert.equal((await call('DELETE', '/projects/Gcd')).status, 200);
   r = await call('POST', '/projects', { name: 'Blink', template: 'blinky-fpga', device: { family: 'spartan3e', part: 'xc3s100e', package: 'cp132', speed: '-4' }, board: null });
   assert.equal(r.status, 200, JSON.stringify(r.body));
