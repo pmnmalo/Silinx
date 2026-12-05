@@ -276,7 +276,10 @@ uiTest('processes that need no ISE: RTL schematic, constraints, pin planning, su
   // (the constraints: I/O Pin Planning alone, its Check button Check Constraints' and its Text view the UCF, #5642)
   await run('I/O Pin Planning', () => window.Silinx.active?.id === 'pins' && document.querySelectorAll('.pin-planner tr').length > 5);
   await page.click('.doc:not([hidden]) .pp-check');
-  await page.waitConsole(/Process "Check Constraints" completed successfully(?! with)/);
+  // (its one warning, exactly: the UCF pins clk and sw<0> only, #6288)
+  await page.waitConsole(/Process "Check Constraints" completed successfully with 1 warning\(s\)$/m);
+  assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /^WARNING/.test(l)), [
+    'WARNING:ConstraintSystem - "basys2/constraints/top.ucf" Line 2: 7 port bit(s) of \'top\' have no LOC: sw<1>, sw<2>, sw<3>, led<0>, led<1>, led<2>, led<3>']);
   await run('Design Summary/Reports', () => window.Silinx.active?.id === 'summary' && /ProcPj Project Status/.test(document.querySelector('.doc:not([hidden])').innerText));
   await run('Manage Configuration Project (iMPACT)', () => window.Silinx.active?.id === 'impact');
   await run('Emulate Behavioral Model (RTL)', () => window.Silinx.active?.id === 'emulator' && document.querySelector('.doc:not([hidden]) .emu-pcb'));
