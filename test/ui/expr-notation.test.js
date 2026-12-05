@@ -10,6 +10,8 @@ import { showKmap } from './tt-helpers.js';
 import { normalizeFsm, fsmToAsm } from '../../core/fsm.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -58,10 +60,10 @@ uiTest('#3915 the Boolean notation: Engineering by default; chosen in the Settin
     return [was, r];
   }), ['slash', 'engineering']);
 
-  await makeProject(env, { name: 'Notation', files: { 'src/m.bool.json': table, 'src/nt.fsm.json': fsm, 'src/nt.asm.json': asm } });
+  await makeProject(env, { name: 'Notation', files: { 'xc3s250e/src/m.bool.json': table, 'xc3s250e/src/nt.fsm.json': fsm, 'xc3s250e/src/nt.asm.json': asm } });
   await page.openProject('Notation');
-  await page.eval(() => window.SilinxApp.openTt('src/m.bool.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'tt:src/m.bool.json' && document.querySelector('.doc:not([hidden]) .tt-editor .tt-canon'), [], { what: 'the truth table' });
+  await page.eval(() => window.SilinxApp.openTt('xc3s250e/src/m.bool.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'tt:xc3s250e/src/m.bool.json' && document.querySelector('.doc:not([hidden]) .tt-editor .tt-canon'), [], { what: 'the truth table' });
   await showKmap(page, T);   // (its groups' legend, #4057)
   const shown = () => page.eval((t) => ({
     canon: document.querySelector(`${t} .tt-canon-sop .tt-expr`).textContent,
@@ -88,8 +90,8 @@ uiTest('#3915 the Boolean notation: Engineering by default; chosen in the Settin
   await notationMenu(page, 'Electronics / Engineering');
 
   // ---- the state diagram: its transition table in the notation, its arcs and its Properties box as typed (#4888)
-  await page.eval(() => window.SilinxApp.openFsm('src/nt.fsm.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'fsm:src/nt.fsm.json' && window.Silinx.active.fsmEditor?.fitted(), [], { what: 'the state diagram' });
+  await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/nt.fsm.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'fsm:xc3s250e/src/nt.fsm.json' && window.Silinx.active.fsmEditor?.fitted(), [], { what: 'the state diagram' });
   await page.click(`${ED} .fsm-tab-btn`, { text: 'Tables' });
   await page.waitForSelector(`${ED} .fsm-ttable`);
   const conds = () => page.eval((ed) => [...document.querySelectorAll(`${ed} .fsm-ttable tr`)].slice(1).map((tr) => tr.children[2].textContent), ED);
@@ -128,9 +130,9 @@ uiTest('#3915 the Boolean notation: Engineering by default; chosen in the Settin
 
   // ---- the ASM chart: its decisions drawn as typed (the Engineering notation's slash NOTs as bars), its Properties box
   // text (the overbar it was saved with: /…)
-  await page.eval(() => window.SilinxApp.openAsm('src/nt.asm.json'));
+  await page.eval(() => window.SilinxApp.openAsm('xc3s250e/src/nt.asm.json'));
   const AE = '.doc:not([hidden]) .asm-editor';
-  await page.waitFor((ae) => window.Silinx.active?.id === 'asm:src/nt.asm.json' && document.querySelector(`${ae} [data-node=d1]`), [AE], { what: 'the ASM chart' });
+  await page.waitFor((ae) => window.Silinx.active?.id === 'asm:xc3s250e/src/nt.asm.json' && document.querySelector(`${ae} [data-node=d1]`), [AE], { what: 'the ASM chart' });
   const decisions = () => page.eval((ae) => ['d1', 'd5'].map((id) => { const t = document.querySelector(`${ae} [data-node=${id}] .asm-text`); return t.dataset.written ?? t.textContent; }), AE);
   assert.deepEqual(await decisions(), ['a./b', '!(a || b)']);
   assert.deepEqual(await page.eval(() => window.Silinx.active.asmEditor.getModel().nodes.filter((n) => n.type === 'decision').map((n) => n.cond)), ['a./b', '!(a || b)']);
@@ -156,15 +158,15 @@ uiTest('#3915 Convert to State Diagram writes its conditions in the Boolean nota
   const { showCond } = await import('../../core/expr-notation.js');
   const m = normalizeFsm(JSON.parse(fsm));
   const vhd = generateFsm(m, 'vhdl').code;
-  await makeProject(env, { name: 'NotationConv', files: { 'src/nt.vhd': vhd } });
+  await makeProject(env, { name: 'NotationConv', files: { 'xc3s250e/src/nt.vhd': vhd } });
   await page.openProject('NotationConv');
   await notationMenu(page, 'Electronics / Engineering');
   await page.treeRow('#hier', 'nt', { right: true, exact: true });
   await page.waitForSelector('body > .menu-popup');
   await page.click('body > .menu-popup .mi', { text: 'Convert to State Diagram (FSM)…' });
-  await page.waitFor(() => window.Silinx.active?.id === 'fsm:src/nt.fsm.json', [], { what: 'the state diagram', timeout: 15000 });
-  const conds = () => page.eval(async () => JSON.parse(await (await fetch('/api/projects/NotationConv/file?path=src%2Fnt.fsm.json')).text()).transitions.map((t) => t.cond));
-  const plain = fsmFromHdl(vhd, { path: 'src/nt.vhd' }).model.transitions.map((t) => t.cond);
+  await page.waitFor(() => window.Silinx.active?.id === 'fsm:xc3s250e/src/nt.fsm.json', [], { what: 'the state diagram', timeout: 15000 });
+  const conds = () => page.eval(async () => JSON.parse(await (await fetch('/api/projects/NotationConv/file?path=xc3s250e%2Fsrc%2Fnt.fsm.json')).text()).transitions.map((t) => t.cond));
+  const plain = fsmFromHdl(vhd, { path: 'xc3s250e/src/nt.vhd' }).model.transitions.map((t) => t.cond);
   const shown = (n) => plain.map((c) => (isOtherwise(c) ? c : showCond(parseCond(c).ast, n)));
   assert.deepEqual(await conds(), shown('slash'));
   assert.ok((await conds()).every((c) => !c.includes(B)) && (await conds()).some((c) => c.includes('/')), (await conds()).join(' | '));
