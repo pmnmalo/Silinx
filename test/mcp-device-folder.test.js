@@ -83,8 +83,9 @@ test('#7013 the MCP\'s new files in the device\'s folder: New Source, the wizard
   fs.writeFileSync(path.join(tmp, 'exchange', 'pins.ucf'), 'NET "led<0>" LOC = "M5";\n');
   const imp = await added('import_source', { files: ['inv.vhd', 'pins.ucf'] }, 'basys2/src/inv.vhd');
   assert.ok((await P.fileTree('C')).includes('basys2/constraints/pins.ucf'), imp.text);
-  // (a given location as it is)
-  await added('new_source', { type: 'module', name: 'here', language: 'vhdl', location: 'lib' }, 'lib/here.vhd');
+  // (a given location in the device's folder, #7341: lib, basys2/lib; one in it as it is)
+  await added('new_source', { type: 'module', name: 'here', language: 'vhdl', location: 'lib' }, 'basys2/lib/here.vhd');
+  await added('new_source', { type: 'module', name: 'there', language: 'vhdl', location: 'basys2/rtl' }, 'basys2/rtl/there.vhd');
   // (Verify's counterexample bench: in its sim/)
   await ok('write_file', { project: 'C', path: 'basys2/src/cnt.vhd', text: CNT });
   await ok('write_file', { project: 'C', path: 'basys2/sim/cnt_ref.v', text: REF });
