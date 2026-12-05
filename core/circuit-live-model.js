@@ -341,5 +341,13 @@ export function withDrawingModels(runner, drawings = {}) {
   };
 }
 // the drawings run by their own engine on the bench (#7194): their files, their models
+/** The runners of a run's chips of the project's modules (#7194, Emulate Bench's: the System's run, in a Web Worker or on
+ *  the server): `chips` { hdl: [{ path, text }] (the project's HDL sources), drawings: { path: text } }, their HDL compiled,
+ *  their drawings run by their engines (withDrawingModels). */
+export function chipRunner({ hdl = [], drawings = {} } = {}) {
+  let lib;
+  try { lib = compile(hdl.filter((s) => /\.(vhdl?|v|sv)$/i.test(s.path))); } catch { lib = null; }
+  return withDrawingModels(lib ? modelRunners(lib) : () => ({ reason: 'the project\'s HDL does not compile' }), drawings);
+}
 const CHIP_MODELS = { fsm: { re: /\.fsm\.json$/i, make: (m) => fsmChipModel(m) }, asm: { re: /\.asm\.json$/i, make: (m) => asmChipModel(m) },
   table: { re: /\.(tt|bool)\.json$/i, make: (m) => tableChipModel(m) }, petri: { re: /\.pn\.json$/i, make: (m) => petriChipModel(m) } };

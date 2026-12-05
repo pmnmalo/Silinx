@@ -55,7 +55,7 @@ export const runTimeText = ps => (ps >= 1e12 ? `${+(ps / 1e12).toFixed(3)} s` : 
  * firmware's `vars`, `debug` and `breaks`, #6558, #6565); breakpoints: the Simulation Properties' [{ file, line }]; debug:
  * a run that may be paused with no breakpoint (Emulate Bench's, the MCP's pause or steps: a Pico's MicroPython hooked, #6649).
  */
-export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap = null, circuit = null, nodeFiles = null, breakpoints = [], debug: pausable = false }) {
+export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap = null, circuit = null, nodeFiles = null, breakpoints = [], debug: pausable = false, chips = null }) {
   let circuits = {};
   for (const n of sys.nodes.filter(x => x.kind === 'circuit' && x.circuit)) {
     try { circuits[n.id] = normalizeCircuit(JSON.parse(await circuit(n.circuit))); } catch (e) { return { error: `${n.id}: its circuit ${n.circuit} cannot be read: ${e.message}` }; }
@@ -74,6 +74,12 @@ export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap 
   ({ system: sys, circuits } = withoutBareBenches(sys, circuits, { isBoard: (t) => isNodePart(partDef(t)) }));
   const plan = systemPlan(sys, { ports, circuits, psMaps });
   if (plan.errors.length) return { error: plan.errors.join('; ') };
+  // (a bench's chips of the project's modules, #7194: run in the run too, the project's HDL and drawings carried to where
+  // it runs, core/circuit-live-model.js chipRunner; `chips()`: { hdl: [{ path, text }], drawings: { path: text } })
+  if (chips && plan.circuits.some((c) => c.model.parts.some((p) => /^module:/.test(p.type)))) {
+    const data = await chips();
+    for (const c of plan.circuits) if (c.model.parts.some((p) => /^module:/.test(p.type))) c.chips = data;
+  }
   const netlists = {}, fw = {};
   for (const f of plan.fpga) {
     // (the node's id too: its model's netlist, its RTL's else, #5612)

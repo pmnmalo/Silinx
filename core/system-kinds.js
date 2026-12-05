@@ -22,6 +22,7 @@
 // Isomorphic ES module, no DOM.
 import { mcuBoard, linkEnd } from './system-doc.js';
 import { AdapterNode } from './system-contract.js';
+import { chipRunner } from './circuit-live-model.js';
 import { CompiledNode, COMPILED_FIDELITY } from './system-sim-compiled.js';
 import { AvrNode, AVR_FIDELITY, loadAvr8js } from './system-sim-avr.js';
 import { pic24Contract } from './system-sim-pic24.js';
@@ -161,7 +162,9 @@ export const NODE_KIND_LIST = [
     id: 'circuit', kind: 'circuit', saves: 'replay',
     create(n, ctx) {
       const c = ctx.plan.circuits.find(x => x.id === n.id);
-      return { node: new AdapterNode({ make: () => new CircuitNode({ model: c.model, pins: c.pins }), fidelity: CIRCUIT_FIDELITY }), terminal: null };
+      // (its chips of the project's modules run, #7194: their HDL compiled, their drawings by their engines)
+      const runner = c.chips ? chipRunner(c.chips) : null;
+      return { node: new AdapterNode({ make: () => new CircuitNode({ model: c.model, pins: c.pins, runner }), fidelity: CIRCUIT_FIDELITY }), terminal: null };
     },
   },
   {

@@ -137,6 +137,14 @@ export async function systemRun(name, top, { ms, controls = null, debug = false 
     regmap: async m => regmapFor(await mapTexts(name), designs[m] ? hierModules(designs[m].top) : [m]),   // (a module made from a register map, or one instancing it: its accesses, #5288)
     breakpoints: set?.breakpoints ?? [],   // (its processors' programs', #6565: the run stops at the first reached)
     debug,   // (a run paused with no breakpoint: a Pico's MicroPython hooked, #6649)
+    // (its bench's chips of the project's modules, #7194: the project's HDL and drawings)
+    chips: async () => {
+      const files = await P.fileTree(name);
+      const hdl = (await P.readSources(name)).filter(x => !x.missing && (x.lang === 'vhdl' || x.lang === 'verilog')).map(x => ({ path: x.path, text: x.text }));
+      const drawings = {};
+      for (const f of files.filter(x => /\.(fsm|asm|tt|bool|pn)\.json$/i.test(x))) drawings[f] = await P.readFile(name, f).catch(() => '');
+      return { hdl, drawings };
+    },
   };
   // (a stimulus that sets a board's controls: the boards emulated, their steps set as the run goes, #5581)
   const emu = controls || setsControls(stimulus) ? await emulated(sys, how) : null;
