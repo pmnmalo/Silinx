@@ -1,6 +1,6 @@
 // The MCP's set_design_properties mode (#5755, roadmap #5753: server/mcp-mode.js on core/mode-change.js; a field of set_design_properties, tools/list's budget, #5520), on projects made from the examples:
 // Circuit → Board with a board (its constraints file written from the board's pins); Board → System (the blinky example's
-// files moved into fpga/, its ASM chart's HDL path followed, its bench made with its board on it and no System document,
+// files in its device's folder basys2/, the node's since #7301, nothing moved, never fpga/basys2, its bench made with its board on it and no System document,
 // #6714, checked by check_drawing); Circuit → System, its board given: Board then System in one step (#6730);
 // System → Board refused unless confirm, then done with each loss a WARNING; Board → Circuit; a version kept before each;
 // the files never deleted.
@@ -11,6 +11,8 @@ import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 
 let tmp;
+// (its files in the device's folder, as the product's: #7013, #7200; Board → System's node its folder, #7301)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { tmp = await scratchEnv('silinx-mcp-mode-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
@@ -64,29 +66,39 @@ test('#6730 set_design_properties mode: Circuit → System with its board, Board
   assert.deepEqual([lines(c.text).at(-1), c.data.warnings, c.data.errors], ['Process "Check Bench" of bench.circ.json completed successfully.', [], []]);
 });
 
-test('#5755 set_design_properties mode: blinky Board → System → Board, its board the first node and back, its files moved and kept', async () => {
+test('#5755 #7301 set_design_properties mode: blinky Board → System → Board, its board the first node and back, its device\'s folder the node\'s, its files kept where they are', async () => {
   await ok('new_project_from_example', { name: 'b1', example: 'blinky-fpga' });
+  // (its files in its device's folder, basys2/, #7013)
+  assert.deepEqual([there('b1', 'basys2/src/top.vhd'), there('b1', 'basys2/constraints/top.ucf'), there('b1', 'basys2/sim/tb_top.vhd'), there('b1', 'src')], [true, true, true, false]);
   const r = await ok('set_design_properties', { project: 'b1', mode: 'system' });
-  assert.deepEqual(lines(r.text), ['b1: a multi-device project now (nothing lost).', '  its board the System\'s first node, fpga (basys2)', '  its files moved into the node\'s folder, fpga/ (constraints, sim, src)', '  its bench bench/bench.circ.json the System\'s, its board on it the node fpga']);
+  // (#7301: the device's folder the node's, its id; nothing moved, no "its files moved" line)
+  assert.deepEqual(lines(r.text), ['b1: a multi-device project now (nothing lost).', '  its board the System\'s first node, basys2 (basys2)', '  its bench bench/bench.circ.json the System\'s, its board on it the node basys2']);
+  assert.deepEqual(r.data.moved, []);
   // (#6714 regression: its bench written, no System document; its board's part labelled with the node's id, its settings on it)
-  assert.deepEqual([there('b1', 'src'), there('b1', 'fpga/src/top.vhd'), there('b1', 'fpga/constraints/top.ucf'), there('b1', BENCH), fs.readdirSync(P.projectDir('b1')).filter(f => f.endsWith('.sys.json'))], [false, true, true, true, []]);
-  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(P.projectDir('b1'), BENCH), 'utf8')).parts.map(p => [p.type, p.label, p.module, p.variant, p.constraints, p.interfaces]), [['fpga-basys2', 'fpga', 'top', '250', 'fpga/constraints/top.ucf', []]]);
+  assert.deepEqual([there('b1', 'src'), there('b1', 'basys2/src/top.vhd'), there('b1', 'basys2/constraints/top.ucf'), there('b1', 'basys2/sim/tb_top.vhd'), there('b1', BENCH), fs.readdirSync(P.projectDir('b1')).filter(f => f.endsWith('.sys.json'))], [false, true, true, true, true, []]);
+  // (#7301 regression: no fpga/ folder, no device's folder nested in another, fpga/basys2 or basys2/basys2)
+  assert.deepEqual([there('b1', 'fpga'), there('b1', 'fpga/basys2'), there('b1', 'basys2/basys2')], [false, false, false]);
+  assert.deepEqual(fs.readdirSync(path.join(P.projectDir('b1'), 'basys2')).sort(), ['constraints', 'sim', 'src']);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(P.projectDir('b1'), BENCH), 'utf8')).parts.map(p => [p.type, p.label, p.module, p.variant, p.constraints, p.interfaces]), [['fpga-basys2', 'basys2', 'top', '250', 'basys2/constraints/top.ucf', []]]);
   assert.equal(r.data.system, BENCH);
-  // (its ASM chart's HDL followed it)
-  assert.equal(JSON.parse(fs.readFileSync(path.join(P.projectDir('b1'), 'fpga/src/speed_ctrl.asm.json'), 'utf8')).generatedFile, 'fpga/src/speed_ctrl.vhd');
+  // (its ASM chart's HDL where it was)
+  assert.equal(JSON.parse(fs.readFileSync(path.join(P.projectDir('b1'), 'basys2/src/speed_ctrl.asm.json'), 'utf8')).generatedFile, 'basys2/src/speed_ctrl.vhd');
   const info = (await ok('project_info', { project: 'b1' })).data;
-  assert.deepEqual([info.mode, info.nodes.map(n => [n.id, n.kind, n.board, n.module])], ['system', [['fpga', 'fpga', 'basys2', 'top'], ['bench', 'circuit', null, null]]]);   // (its bench's nodes, #6714)
-  assert.deepEqual(lines((await ok('check_drawing', { project: 'b1', file: BENCH })).text), ['System b1: 2 nodes, 0 links', 'node fpga: FPGA, module top on basys2-250, in VHDL',
+  assert.deepEqual([info.mode, info.nodes.map(n => [n.id, n.kind, n.board, n.module])], ['system', [['basys2', 'fpga', 'basys2', 'top'], ['bench', 'circuit', null, null]]]);   // (its bench's nodes, #6714)
+  assert.deepEqual(lines((await ok('check_drawing', { project: 'b1', file: BENCH })).text), ['System b1: 2 nodes, 0 links', 'node basys2: FPGA, module top on basys2-250, in VHDL',
     'node bench: the bench, circuit bench/bench.circ.json', 'No wires: no link joins two resolved interfaces.', 'Process "Check Bench" of bench.circ.json completed successfully.']);   // (no warning)
   // (down: refused unless confirmed, what would be lost said; then done, each loss a WARNING; the System document kept)
   await fails('set_design_properties', { project: 'b1', mode: 'board' }, 'going down to a single device loses, in \'b1\': its bench bench/bench.circ.json (it stays in the folder, out of the flow). Give confirm true to do it (nothing is deleted from the disk).');
   assert.equal((await ok('project_info', { project: 'b1' })).data.mode, 'system', 'not changed');
   const d = await ok('set_design_properties', { project: 'b1', mode: 'board', confirm: true });
-  assert.deepEqual(lines(d.text), ['b1: a single device now (nothing deleted: what left the project stays on the disk).', '  the node fpga the project\'s (basys2)', 'WARNING: lost: its bench bench/bench.circ.json (it stays in the folder, out of the flow)']);
+  assert.deepEqual(lines(d.text), ['b1: a single device now (nothing deleted: what left the project stays on the disk).', '  the node basys2 the project\'s (basys2)', 'WARNING: lost: its bench bench/bench.circ.json (it stays in the folder, out of the flow)']);
+  assert.deepEqual([d.data.moved, d.data.kept], [[], 'basys2']);
   const pj = await P.readProject('b1');
-  assert.deepEqual([pj.board, pj.top, pj.constraints, pj.simTop, pj.profile, there('b1', BENCH)], ['basys2', 'top', 'fpga/constraints/top.ucf', 'tb_top', 'fpga', true]);
-  assert.ok(pj.files.every(f => f.path.startsWith('fpga/')), JSON.stringify(pj.files));
-  // (its HDL still checks, at its new paths)
+  assert.deepEqual([pj.board, pj.top, pj.constraints, pj.simTop, pj.profile, there('b1', BENCH)], ['basys2', 'top', 'basys2/constraints/top.ucf', 'tb_top', 'fpga', true]);
+  assert.ok(pj.files.every(f => f.path.startsWith('basys2/')), JSON.stringify(pj.files));
+  // (the node's folder the board project's device's folder: nothing moved, none nested, no fpga/)
+  assert.deepEqual([there('b1', 'basys2/src/top.vhd'), there('b1', 'basys2/constraints/top.ucf'), there('b1', 'basys2/sim/tb_top.vhd'), there('b1', 'src'), there('b1', 'fpga'), there('b1', 'basys2/basys2')], [true, true, true, false, false, false]);
+  // (its HDL still checks, at its paths)
   const chk = await call('check_syntax', { project: 'b1' });
   assert.equal(chk.isError, false, chk.text);
   assert.deepEqual(lines(chk.text), ['Process "Check Syntax" of <top> completed successfully (53 signals, 26 processes).']);   // (no warning)
@@ -109,28 +121,33 @@ test('#5755 #6590 set_design_properties mode: the uart-avr System down to Board 
   assert.deepEqual([pj.profile, pj.board, pj.constraints, pj.files.length, there('s1', 'fpga/uart.vhd'), there('s1', 'fpga/uart.ucf')], ['logic', null, null, 0, true, true]);
 });
 
-test('#6265 regression: a Zybo Z7 single device project\'s PS program follows set_design_properties mode: into the node\'s folder going to System (check_system finds it), back to ps/ going to Board', async () => {
+// (#7301: with device folders the PS program, ps/main.c at the root, outside zybo_z7/, moved into it going to System)
+test('#6265 #7301 regression: a Zybo Z7 single device project\'s PS program follows set_design_properties mode: into the node\'s folder going to System (check_system finds it), back to ps/ going to Board', async () => {
   await ok('new_project', { name: 'zps', board: 'zybo-z7' });
   await ok('new_source', { project: 'zps', type: 'module', name: 'top', ports: [{ name: 'a' }, { name: 'y', dir: 'out' }] });
   await ok('set_top', { project: 'zps', top: 'top' });
   await ok('new_source', { project: 'zps', type: 'ps', name: 'main', location: 'ps' });
   assert.equal((await P.readProject('zps')).ps, 'ps/main.c');
+  assert.ok(there('zps', 'zybo_z7/src/top.vhd'), 'its HDL in its device\'s folder');
   const up = await ok('set_design_properties', { project: 'zps', mode: 'system' });
-  assert.ok(lines(up.text).includes('  its files moved into the node\'s folder, fpga/ (ps, src)'), up.text);
-  assert.deepEqual([there('zps', 'fpga/ps/main.c'), there('zps', 'ps/main.c'), (await P.readProject('zps')).ps], [true, false, undefined]);
+  assert.ok(lines(up.text).includes('  its board the System\'s first node, zybo_z7 (zybo-z7)'), up.text);
+  assert.ok(lines(up.text).includes('  its files moved into the node\'s folder, zybo_z7/ (ps)'), up.text);
+  assert.deepEqual([there('zps', 'zybo_z7/ps/main.c'), there('zps', 'ps/main.c'), there('zps', 'zybo_z7/src/top.vhd'), (await P.readProject('zps')).ps], [true, false, true, undefined]);
+  // (no fpga/ folder, no device's folder nested in another)
+  assert.deepEqual([there('zps', 'fpga'), there('zps', 'zybo_z7/zybo_z7')], [false, false]);
   const chk = await ok('check_drawing', { project: 'zps', file: BENCH });
-  assert.ok(lines(chk.text).some(l => /its PS's program fpga\/ps\/main\.c: the Cortex-A9/.test(l)), chk.text);
+  assert.ok(lines(chk.text).some(l => /its PS's program zybo_z7\/ps\/main\.c: the Cortex-A9/.test(l)), chk.text);
   assert.deepEqual(lines(chk.text).filter(l => /^ERROR/.test(l)), []);
   const down = await ok('set_design_properties', { project: 'zps', mode: 'board', confirm: true });
   assert.ok(lines(down.text).includes('  its PS program moved to ps/ (ps/main.c)'), down.text);
-  assert.deepEqual([there('zps', 'ps/main.c'), there('zps', 'fpga/ps/main.c'), (await P.readProject('zps')).ps], [true, false, 'ps/main.c']);
+  assert.deepEqual([there('zps', 'ps/main.c'), there('zps', 'zybo_z7/ps/main.c'), (await P.readProject('zps')).ps], [true, false, 'ps/main.c']);
 });
 
 test('#6264 regression: blinky Board → Circuit: its top, a module that left with its HDL, becomes the view\'s one root (the ASM chart\'s speed_ctrl), said; Check Syntax then finds it; its test bench said kept', async () => {
   await ok('new_project_from_example', { example: 'blinky-fpga', name: 'b6264' });
   const r = await ok('set_design_properties', { project: 'b6264', mode: 'circuit', confirm: true });
   assert.deepEqual(lines(r.text).filter(l => /^(INFO|WARNING: lost: the unit)/.test(l)), [
-    'WARNING: lost: the unit under test of its HDL test bench sim/tb_top.vhd, when it is one of these sources (the test bench stays: give it another, Test Bench Wizard)',
+    'WARNING: lost: the unit under test of its HDL test bench basys2/sim/tb_top.vhd, when it is one of these sources (the test bench stays: give it another, Test Bench Wizard)',
     'INFO: The top-level module \'top\' is no longer in the project: the top is now \'speed_ctrl\' (another one: set_top).']);
   const pj = await P.readProject('b6264');
   assert.deepEqual([pj.top, pj.simTop], ['speed_ctrl', 'tb_top']);
