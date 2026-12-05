@@ -25,7 +25,7 @@ uiTest('#7052 Project modules: the palette block CNT2, its levels INC2 and HA, a
   assert.equal(en[5][2], 'HA, a level of the CNT2 symbol\'s composition: click it, then the drawing (Esc: done)');
   // (the Design pane's names the same: its block's row CNT2, its levels INC2 and HA)
   const design = await page.eval(() => [...document.querySelectorAll('#hier .row .lbl')].map((l) => l.textContent).join(' | '));
-  for (const n of ['CNT2', 'INC2', 'HA']) assert.ok(new RegExp(`- ${n}\\b`).test(design), `${n} in ${design}`);
+  for (const n of ['CNT2', 'INC2', 'HA']) assert.ok(new RegExp(`: ${n}\\b`).test(design), `${n} in ${design}`);
   try {
     await lang(page, 'pt');
     await page.waitFor(() => /símbolo da paleta/.test(document.querySelector('.circ-lib-part[data-part="module:crossing_cnt"]')?.title ?? ''), [], { what: 'the tips in Portuguese' });

@@ -47,7 +47,7 @@ async function palette(page, text, path) {
 async function enterOn(page, label) {
   await page.treeRow('#hier', label);
   const row = await page.eval((l) => {
-    const r = [...document.querySelectorAll('#hier .row')].find((x) => { const t = x.querySelector('.lbl')?.textContent; return t === l || t?.startsWith(`${l} - `); });
+    const r = [...document.querySelectorAll('#hier .row')].find((x) => { const t = x.querySelector('.lbl')?.textContent; return t === l || t?.startsWith(`${l} : `); });
     r.click();
     document.querySelector('#hier .tree').focus();
     return r.querySelector('.lbl').textContent;

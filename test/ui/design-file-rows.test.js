@@ -102,10 +102,10 @@ uiTest('#6126 an FPGA single device project (the reference): its constraints fil
 });
 
 uiTest('#6315 a circuit whose description has two lines (lock-circuit\'s synchroniser): its IC no row of the Design pane', E, async (page) => {
-  await open(page, { name: 'RowsLock', template: 'lock-circuit' }, ['synchroniser - sync']);
+  await open(page, { name: 'RowsLock', template: 'lock-circuit' }, ['synchroniser : sync']);
   await page.eval(() => { for (const li of document.querySelectorAll('#hier li[aria-expanded="false"]')) li.querySelector(':scope > .row .twisty')?.click(); });
   const labels = await page.eval(() => [...document.querySelectorAll('#hier .row .lbl')].map((l) => l.textContent.trim()));
-  assert.ok(labels.includes('synchroniser - sync'), labels.join(', '));
+  assert.ok(labels.includes('synchroniser : sync'), labels.join(', '));
   assert.ok(!labels.some((l) => /sn74ls175/i.test(l)), labels.join(', '));
   assert.ok(!(await page.eval(() => [...document.querySelectorAll('#hier .row .meta')].map((m) => m.textContent))).includes('(sync.vhd)'));
   assert.deepEqual(await problems(page), []);
