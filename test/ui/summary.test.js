@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, writeWs, chromeOnly, tick } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -247,7 +249,7 @@ uiTest('#4512 #4518 Design Summary of a Silinx toolchain run on the iCEBreaker, 
     assert.deepEqual(await page.eval(ROWS), rows, board);
   }
   const version = await page.eval(async () => { const v = await import('/core/version.js'); return `${v.PRODUCT} ${v.VERSION_LABEL}`; });
-  assert.deepEqual((await page.eval(TABLE, 'Project Status'))[4], ['Product Version:', `${version} (Silinx toolchain, no ISE)`, 'Constraints:', 'constraints/top.ucf']);
+  assert.deepEqual((await page.eval(TABLE, 'Project Status'))[4], ['Product Version:', `${version} (Silinx toolchain, no ISE)`, 'Constraints:', 'nexys2/constraints/top.ucf']);
   assert.deepEqual(await page.eval(TABLE, 'Timing (post Place & Route, Silinx toolchain estimate)'), [['Timing Constraints', 'All constraints met'],
     ['Minimum period', '6.781 ns (maximum frequency 147.471 MHz)'], ['PERIOD clk', 'PERIOD 20 ns on clk — met, 6.781 ns']]);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
@@ -256,7 +258,7 @@ uiTest('#4512 #4518 Design Summary of a Silinx toolchain run on the iCEBreaker, 
     assert.equal(await page.eval(CAPTION), 'Resumo da Utilização do Dispositivo (toolchain Silinx)');
     assert.deepEqual((await page.eval(ROWS)).map((r) => r[0]), ['Número de Flip Flops de Slice', 'Número de LUTs de 4 entradas', 'Número de Slices ocupadas', 'Número de IOBs ligados a pinos',
       'Número de BUFGMUXs', 'Número de RAMB16s', 'Número de MULT18X18SIOs', 'Número de DCMs']);
-    assert.deepEqual((await page.eval(TABLE, 'Estado do Projeto'))[4], ['Versão do Produto:', `${version} (toolchain Silinx, sem ISE)`, 'Restrições:', 'constraints/top.ucf']);
+    assert.deepEqual((await page.eval(TABLE, 'Estado do Projeto'))[4], ['Versão do Produto:', `${version} (toolchain Silinx, sem ISE)`, 'Restrições:', 'nexys2/constraints/top.ucf']);
     assert.deepEqual(await page.eval(TABLE, 'Temporização (após Posicionar e Encaminhar, estimativa da toolchain Silinx)'), [['Restrições de Temporização', 'Todas as restrições cumpridas'],
       ['Período mínimo', '6.781 ns (frequência máxima 147.471 MHz)'], ['PERIOD clk', 'PERIOD 20 ns em clk — cumprida, 6.781 ns']]);
   } finally {

@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -52,7 +54,7 @@ uiTest('#6906 a device taken off the bench changes nothing: no question, it stay
   assert.equal(await page.dialogCount(), 0);
   assert.deepEqual(await page.eval(() => [window.Silinx.project.board, window.Silinx.project.profile]), ['basys2', 'fpga']);
   const f = await files('ShapeB');
-  assert.ok(f.includes('src/top.vhd') && f.includes('constraints/top.ucf'), f.join(', '));
+  assert.ok(f.includes('basys2/src/top.vhd') && f.includes('basys2/constraints/top.ucf'), f.join(', '));
   assert.ok(!(await lines(page)).some((l) => / now\b/.test(l)));
   assert.deepEqual(await problems(page), []);
 });

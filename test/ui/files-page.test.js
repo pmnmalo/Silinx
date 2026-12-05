@@ -7,6 +7,8 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -27,25 +29,25 @@ uiTest('#6281 the Files and Libraries pages, their own module: app.js\'s names a
   });
   assert.deepEqual(NAMES.filter((n) => !names.all.includes(n)), []);
   assert.deepEqual(names.same, [true, true, true, true]);
-  await makeProject(env, { name: 'FilesPg', top: 'a', files: { 'src/a.vhd': A, 'src/lib/b.v': B } });
+  await makeProject(env, { name: 'FilesPg', top: 'a', files: { 'xc3s250e/src/a.vhd': A, 'xc3s250e/src/lib/b.v': B } });
   await page.openProject('FilesPg');
   await page.waitFor(() => window.SilinxApp.S.project?.name === 'FilesPg' && window.SilinxApp.S.modules?.length, [], { what: 'the project' });
   await page.eval(async () => (await import('/js/app.js')).showLeftPage('files'));
   await page.waitFor(() => document.querySelectorAll('#files-page tr[data-file]').length >= 2, [], { what: 'the Files page' });
-  assert.deepEqual((await rows(page)).filter((r) => /^src/.test(r)), ['src/', 'src/a.vhd', 'src/lib/', 'src/lib/b.v']);
+  assert.deepEqual((await rows(page)).filter((r) => /^xc3s250e\/src/.test(r)), ['xc3s250e/src/', 'xc3s250e/src/a.vhd', 'xc3s250e/src/lib/', 'xc3s250e/src/lib/b.v']);
   // (Rename Folder…'s move: its files at their new paths)
-  assert.equal(await page.eval(async () => (await import('/js/app.js')).moveFolder('src/lib', 'rtl')), true);
-  await page.waitFor(() => !!document.querySelector('#files-page tr[data-file="rtl/b.v"]'), [], { what: 'moved' });
-  assert.deepEqual((await rows(page)).filter((r) => /^(src|rtl)/.test(r)), ['rtl/', 'rtl/b.v', 'src/', 'src/a.vhd']);
+  assert.equal(await page.eval(async () => (await import('/js/app.js')).moveFolder('xc3s250e/src/lib', 'xc3s250e/rtl')), true);
+  await page.waitFor(() => !!document.querySelector('#files-page tr[data-file="xc3s250e/rtl/b.v"]'), [], { what: 'moved' });
+  assert.deepEqual((await rows(page)).filter((r) => /^xc3s250e\/(src|rtl)/.test(r)), ['xc3s250e/rtl/', 'xc3s250e/rtl/b.v', 'xc3s250e/src/', 'xc3s250e/src/a.vhd']);
   // (Delete Folder…'s drop: out of the project)
-  await page.eval(async () => (await import('/js/app.js')).dropFolder('rtl'));
-  await page.waitFor(() => !document.querySelector('#files-page tr[data-folder="rtl"]'), [], { what: 'dropped' });
+  await page.eval(async () => (await import('/js/app.js')).dropFolder('xc3s250e/rtl'));
+  await page.waitFor(() => !document.querySelector('#files-page tr[data-folder="xc3s250e/rtl"]'), [], { what: 'dropped' });
   // (the Libraries page: work and its module)
   await page.eval(async () => (await import('/js/app.js')).showLeftPage('libs'));
   await page.waitFor(() => /\ba\b/.test(document.querySelector('#libs-page')?.textContent || ''), [], { what: 'the Libraries page' });
   assert.match(await page.eval(() => document.querySelector('#libs-page').textContent), /work/);
   const lines = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()));
-  assert.ok(lines.includes('Folder src/lib renamed to rtl.'), lines.join('\n'));
-  assert.ok(lines.some((l) => /^Folder rtl deleted \(1 file\(s\)/.test(l)), lines.join('\n'));
+  assert.ok(lines.includes('Folder xc3s250e/src/lib renamed to xc3s250e/rtl.'), lines.join('\n'));
+  assert.ok(lines.some((l) => /^Folder xc3s250e\/rtl deleted \(1 file\(s\)/.test(l)), lines.join('\n'));
   assert.deepEqual(lines.filter((l) => /^(WARNING|ERROR)/.test(l)), []);
 });

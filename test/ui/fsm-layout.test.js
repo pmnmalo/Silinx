@@ -12,6 +12,8 @@ import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { readStamp } from '../../core/hdl-cache.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -42,7 +44,7 @@ async function openTraffic(page, name) {
     for (const k of [prefKey('silinx.fsm.props.folded'), PROPS_KEY]) localStorage.removeItem(k);
   });
   await page.openProject(name);
-  await page.eval(() => window.SilinxApp.openFsm('src/traffic.fsm.json'));
+  await page.eval(() => window.SilinxApp.openFsm('basys2/src/traffic.fsm.json'));
   await page.waitFor(() => window.Silinx.active?.fsmEditor?.fitted(), [], { what: 'the FSM editor' });
 }
 
@@ -97,7 +99,7 @@ uiTest('#2729 FSM editor: no hint line; labelled selectors and the zoom in the t
   await page.waitForSelector(`${ED} .fsm-inline`);
   await page.fill(`${ED} .fsm-inline`, 'CARS / phase=');
   await page.key('Enter');
-  const want = `WARNING: src/traffic.fsm.json: ${parseOutputs('phase=').error} (not applied)`;
+  const want = `WARNING: basys2/src/traffic.fsm.json: ${parseOutputs('phase=').error} (not applied)`;
   await page.waitFor((w) => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent === w), [want], { what: 'the warning' });
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-log .ln.warn, #console-log .ln.err')].map((l) => l.textContent).filter((t) => /^(WARNING|ERROR)/.test(t))), [want]);   // (not the start-up's notes on the tools found)
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} [data-state=s1] .fsm-outs`).textContent, ED), 'phase=0', 'not applied');
@@ -110,7 +112,7 @@ uiTest('#2729 FSM editor: no hint line; labelled selectors and the zoom in the t
   await page.waitForSelector(`${ED} .fsm-inline`);
   await page.fill(`${ED} .fsm-inline`, 'CARS / phase=');
   await page.key('Enter');
-  const wantPt = "WARNING: src/traffic.fsm.json: 'phase=' não é uma atribuição de saída (escreva saída=valor, p.ex. z=1) (não aplicado)";
+  const wantPt = "WARNING: basys2/src/traffic.fsm.json: 'phase=' não é uma atribuição de saída (escreva saída=valor, p.ex. z=1) (não aplicado)";
   await page.waitFor((w) => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent === w), [wantPt], { what: 'the warning in Portuguese' });
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-log .ln.warn, #console-log .ln.err')].map((l) => l.textContent).filter((t) => /^(WARNING|ERROR)/.test(t))), [want, wantPt]);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
@@ -133,7 +135,7 @@ uiTest('#3289 FSM editor: the Coding Style a choice of the ⋮ menu, the Encodin
   const vhdl = async (want, what) => {
     let vhd = '';
     // (its silinx-sync line aside, #5872)
-    for (let i = 0; i < 50 && vhd !== want; i++) { vhd = readStamp(await readWs(env, 'FsmStyle', 'src/traffic.vhd')).body; if (vhd !== want) await new Promise((r) => setTimeout(r, 200)); }
+    for (let i = 0; i < 50 && vhd !== want; i++) { vhd = readStamp(await readWs(env, 'FsmStyle', 'basys2/src/traffic.vhd')).body; if (vhd !== want) await new Promise((r) => setTimeout(r, 200)); }
     assert.equal(vhd, want, what);
   };
   const got = () => page.eval(() => { const m = window.Silinx.active.fsmEditor.getModel(); return [m.encoding, m.style]; });
@@ -169,9 +171,9 @@ uiTest('#3289 FSM editor: the Coding Style a choice of the ⋮ menu, the Encodin
 
 uiTest('#2729 a Petri net\'s state machine (read-only): no hint or status line, the counts at the toolbar\'s right end, the reset on the start-up arrow, the machine\'s fields disabled', E, async (page) => {
   // the same layout as the editor's, its Properties' fields disabled
-  await makeProject(env, { name: 'FsmLayPn', files: { 'src/net.pn.json': JSON.stringify(newPetri('net')) } });
+  await makeProject(env, { name: 'FsmLayPn', files: { 'xc3s250e/src/net.pn.json': JSON.stringify(newPetri('net')) } });
   await page.openProject('FsmLayPn');
-  await page.eval(async () => (await import('/js/petri-fsm-doc.js')).openPetriFsm('src/net.pn.json'));
+  await page.eval(async () => (await import('/js/petri-fsm-doc.js')).openPetriFsm('xc3s250e/src/net.pn.json'));
   await page.waitFor((ed) => document.querySelector(`${ed}.asm-readonly .asm-side`)?.getClientRects().length, [ED], { what: 'the state machine' });
   const ro = await page.eval((ed) => {
     const e = document.querySelector(ed), f = [...e.querySelectorAll('.asm-side input, .asm-side select, .asm-side textarea')];
