@@ -13,6 +13,9 @@ import { CATALOGUE } from '../../core/kicad-catalogue-data.js';
 
 let env;
 // (the server fetches nothing: no network in the tests, #4305)
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { process.env.SILINX_KICAD_OFFLINE = '1'; env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -21,10 +24,10 @@ const CAT = (ed, g = 'KiCad catalogue') => `${ed} .circ-lib-part[data-group="${g
 const title = (page) => page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-lib-title`)].map((t) => t.textContent).find((t) => /^(KiCad catalogue|Catálogo KiCad) \(/.test(t)), ED);
 
 uiTest('Parts panel: the KiCad catalogue folded, opened, searched, its tips; a part clicked imports it (no network: its error); Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircCat', top: '', files: { 'src/c.circ.json': JSON.stringify(newCircuit('c', 'vhdl'), null, 2) } });
+  await makeProject(env, { name: 'CircCat', top: '', files: { 'xc3s250e/src/c.circ.json': JSON.stringify(newCircuit('c', 'vhdl'), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircCat');
-  await page.eval(() => window.SilinxApp.openFile('src/c.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/c.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-lib-part`), [ED], { what: 'the parts' });
   // folded at first, its count; a click opens it
   assert.equal(await title(page), `KiCad catalogue (${CATALOGUE.length})`);
@@ -74,10 +77,10 @@ uiTest('Parts panel: the KiCad catalogue folded, opened, searched, its tips; a p
 // shortened), on two lines in the panel's width; found by it; in Portuguese, Silinx's titles as the interface translates
 // them, KiCad's by the vocabulary, one it does not cover in English (lang="en"), and found by the Portuguese
 uiTest('Parts panel: the KiCad catalogue\'s parts say what they are, are found by it; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircFn', top: '', files: { 'src/c.circ.json': JSON.stringify(newCircuit('c', 'vhdl'), null, 2) } });
+  await makeProject(env, { name: 'CircFn', top: '', files: { 'xc3s250e/src/c.circ.json': JSON.stringify(newCircuit('c', 'vhdl'), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircFn');
-  await page.eval(() => window.SilinxApp.openFile('src/c.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/c.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-lib-part`), [ED], { what: 'the parts' });
   const search = (q) => page.eval((ed, t) => { const s = document.querySelector(`${ed} .circ-search`); s.value = t; s.dispatchEvent(new Event('input')); }, ED, q);
   const rows = (g = 'KiCad catalogue') => page.eval((s) => [...document.querySelectorAll(s)].map((b) => { const n = b.querySelector('.nm'), f = n.querySelector('.fn');

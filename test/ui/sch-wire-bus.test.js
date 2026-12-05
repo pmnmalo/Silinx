@@ -7,6 +7,9 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { newDoc } from '../../core/schdoc.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -23,10 +26,10 @@ function schematic() {
 }
 
 uiTest('#1705 a wire drawn as a bus by its width only; no "Draw as bus" in its properties', E, async (page) => {
-  await makeProject(env, { name: 'WireBus', files: { 'src/wbus.sch.json': JSON.stringify(schematic()) } });
+  await makeProject(env, { name: 'WireBus', files: { 'xc3s250e/src/wbus.sch.json': JSON.stringify(schematic()) } });
   await page.openProject('WireBus');
-  await page.eval(() => window.SilinxApp.openSch('src/wbus.sch.json'));
-  await page.waitFor((ed) => window.Silinx.active?.id === 'sch:src/wbus.sch.json' && document.querySelector(`${ed} [data-kind=wire]`), [ED], { what: 'the schematic editor' });
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/wbus.sch.json'));
+  await page.waitFor((ed) => window.Silinx.active?.id === 'sch:xc3s250e/src/wbus.sch.json' && document.querySelector(`${ed} [data-kind=wire]`), [ED], { what: 'the schematic editor' });
   const drawn = () => page.eval((ed) => Object.fromEntries([...document.querySelectorAll(`${ed} [data-kind=wire]`)].map((g) => [g.dataset.id, g.classList.contains('bus')])), ED);
   assert.deepEqual(await drawn(), { W1: true, W2: false });
   // the 1-bit wire selected: its properties, no Draw as bus

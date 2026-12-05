@@ -10,6 +10,9 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { newDoc, normalizeDoc, symbolPins } from '../../core/schdoc.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -31,10 +34,10 @@ function schematic() {
 const ED = '.doc:not([hidden]) .sch-editor';
 
 uiTest('#405 schematic editor parts: the toolbar, the palette, Select All and Delete undone, Rotate, Check, Try it, Symbol Info', E, async (page) => {
-  await makeProject(env, { name: 'SchParts', files: { 'src/andg.sch.json': JSON.stringify(schematic()) } });
+  await makeProject(env, { name: 'SchParts', files: { 'xc3s250e/src/andg.sch.json': JSON.stringify(schematic()) } });
   await page.openProject('SchParts');
-  await page.eval(() => window.SilinxApp.openSch('src/andg.sch.json'));
-  await page.waitFor((ed) => window.Silinx.active?.id === 'sch:src/andg.sch.json' && document.querySelector(`${ed} .se-symrow`), [ED], { what: 'the schematic editor' });
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/andg.sch.json'));
+  await page.waitFor((ed) => window.Silinx.active?.id === 'sch:xc3s250e/src/andg.sch.json' && document.querySelector(`${ed} .se-symrow`), [ED], { what: 'the schematic editor' });
   const ev = (fn, ...a) => page.eval(fn, ED, ...a);
   const doc = () => page.eval(() => window.Silinx.active.schEditor.getDoc());
   // ---- the toolbar: its buttons in order, the edits right after the drawing tools (no Undo / Redo: the main toolbar's, #2505); the

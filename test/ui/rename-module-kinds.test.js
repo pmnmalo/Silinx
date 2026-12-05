@@ -11,6 +11,9 @@ import path from 'node:path';
 import { newPetri } from '../../core/petri.js';
 
 let env, handle;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => {
   env = await setupUi();
   if (env.server?.workspace) {
@@ -39,10 +42,10 @@ async function rename(page, file, mod, to) {
 }
 
 const KINDS = [
-  { kind: 'Petri net', make: async (name) => makeProject(env, { name, top: 'ctl', files: { 'src/ctl.pn.json': JSON.stringify(newPetri('ctl', 'vhdl'), null, 2) } }),
-    drawing: 'src/ctl.pn.json', mod: 'ctl', to: 'ctrl', after: 'src/ctrl.pn.json' },
+  { kind: 'Petri net', make: async (name) => makeProject(env, { name, top: 'ctl', files: { 'xc3s250e/src/ctl.pn.json': JSON.stringify(newPetri('ctl', 'vhdl'), null, 2) } }),
+    drawing: 'xc3s250e/src/ctl.pn.json', mod: 'ctl', to: 'ctrl', after: 'xc3s250e/src/ctrl.pn.json' },
   { kind: 'circuit', make: async (name) => mcp('new_project_from_example', { name, example: 'breadboard-fpga' }),
-    drawing: 'src/breadboard.circ.json', mod: 'breadboard', to: 'board1', after: 'src/board1.circ.json' },
+    drawing: 'basys2/src/breadboard.circ.json', mod: 'breadboard', to: 'board1', after: 'basys2/src/board1.circ.json' },
 ];
 
 for (const k of KINDS) {
@@ -94,27 +97,27 @@ const ALU = 'library ieee;\nuse ieee.std_logic_1164.all;\n\nentity alu is\n  por
 const TB = 'library ieee;\nuse ieee.std_logic_1164.all;\n\nentity tb_alu is\nend tb_alu;\n\narchitecture sim of tb_alu is\n  signal a, y : std_logic := \'0\';\nbegin\n  uut : entity work.alu port map (a => a, y => y);\n  a <= \'1\' after 10 ns;\nend sim;\n';
 const OTHER = 'library ieee;\nuse ieee.std_logic_1164.all;\n\nentity other is\n  port (b : in std_logic; z : out std_logic);\nend other;\n\narchitecture rtl of other is\nbegin\n  z <= b;\nend rtl;\n';
 uiTest('#5250 Rename… keeps the editors\' tabs in their places, the one in front and the renamed file\'s cursor', E, async (page) => {
-  await makeProject(env, { name: 'RenTabs', board: 'basys2', top: 'other', files: { 'src/alu.vhd': ALU, 'sim/tb_alu.vhd': TB, 'src/other.vhd': OTHER, 'constraints/top.ucf': 'NET "b" LOC = "P11";\nNET "z" LOC = "M5";\n' }, roles: { 'sim/tb_alu.vhd': 'sim' } });
+  await makeProject(env, { name: 'RenTabs', board: 'basys2', top: 'other', files: { 'basys2/src/alu.vhd': ALU, 'basys2/sim/tb_alu.vhd': TB, 'basys2/src/other.vhd': OTHER, 'basys2/constraints/top.ucf': 'NET "b" LOC = "P11";\nNET "z" LOC = "M5";\n' }, roles: { 'basys2/sim/tb_alu.vhd': 'sim' } });
   await page.openProject('RenTabs');
   await page.waitFor(() => window.Silinx.modules?.some((x) => x.name === 'alu'), [], { what: 'the modules' });
-  for (const f of ['src/alu.vhd', 'sim/tb_alu.vhd', 'constraints/top.ucf', 'src/other.vhd']) await page.eval((p) => window.SilinxApp.openFile(p), f);
+  for (const f of ['basys2/src/alu.vhd', 'basys2/sim/tb_alu.vhd', 'basys2/constraints/top.ucf', 'basys2/src/other.vhd']) await page.eval((p) => window.SilinxApp.openFile(p), f);
   const docs = () => page.eval(() => [window.Silinx.docs.map((d) => d.id).filter((d) => d !== 'summary'), window.Silinx.active?.id]);
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/other.vhd', [], { what: 'the four editors open' });
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/other.vhd', [], { what: 'the four editors open' });
   // (alu.vhd's cursor on line 10, column 3; other.vhd in front)
-  await page.eval(() => { const d = window.Silinx.docs.find((x) => x.id === 'file:src/alu.vhd'); d.editor.setCursor({ line: 9, ch: 2 }); window.SilinxApp.activateDoc(window.Silinx.docs.find((x) => x.id === 'file:src/other.vhd')); });
-  const ids = ['file:src/alu2.vhd', 'file:sim/tb_alu.vhd', 'file:constraints/top.ucf', 'file:src/other.vhd'];
-  await rename(page, 'src/alu.vhd', 'alu', 'alu2');
+  await page.eval(() => { const d = window.Silinx.docs.find((x) => x.id === 'file:basys2/src/alu.vhd'); d.editor.setCursor({ line: 9, ch: 2 }); window.SilinxApp.activateDoc(window.Silinx.docs.find((x) => x.id === 'file:basys2/src/other.vhd')); });
+  const ids = ['file:basys2/src/alu2.vhd', 'file:basys2/sim/tb_alu.vhd', 'file:basys2/constraints/top.ucf', 'file:basys2/src/other.vhd'];
+  await rename(page, 'basys2/src/alu.vhd', 'alu', 'alu2');
   await page.waitConsole(/^Rename: module 'alu' renamed to 'alu2'/m);
   await page.waitFor((want) => JSON.stringify(window.Silinx.docs.map((d) => d.id).filter((d) => d !== 'summary')) === want, [JSON.stringify(ids)], { what: 'the editors opened again', timeout: 10000 }).catch(() => {});
-  assert.deepEqual(await docs(), [ids, 'file:src/other.vhd']);
-  assert.deepEqual(await page.eval(async () => { await new Promise((r) => setTimeout(r, 100)); return window.Silinx.docs.find((x) => x.id === 'file:src/alu2.vhd').editor.getCursor(); }), { line: 9, ch: 2 });
+  assert.deepEqual(await docs(), [ids, 'file:basys2/src/other.vhd']);
+  assert.deepEqual(await page.eval(async () => { await new Promise((r) => setTimeout(r, 100)); return window.Silinx.docs.find((x) => x.id === 'file:basys2/src/alu2.vhd').editor.getCursor(); }), { line: 9, ch: 2 });
   // a file alone (no module): the bench in front
-  await page.eval(() => window.SilinxApp.activateDoc(window.Silinx.docs.find((x) => x.id === 'file:sim/tb_alu.vhd')));
-  await rename(page, 'constraints/top.ucf', null, 'constraints/board.ucf');
-  await page.waitConsole(/^Rename: constraints\/top\.ucf → constraints\/board\.ucf\.$/m);
-  ids[2] = 'file:constraints/board.ucf';
+  await page.eval(() => window.SilinxApp.activateDoc(window.Silinx.docs.find((x) => x.id === 'file:basys2/sim/tb_alu.vhd')));
+  await rename(page, 'basys2/constraints/top.ucf', null, 'basys2/constraints/board.ucf');
+  await page.waitConsole(/^Rename: basys2\/constraints\/top\.ucf → basys2\/constraints\/board\.ucf\.$/m);
+  ids[2] = 'file:basys2/constraints/board.ucf';
   await page.waitFor((want) => JSON.stringify(window.Silinx.docs.map((d) => d.id).filter((d) => d !== 'summary')) === want, [JSON.stringify(ids)], { what: 'the editors opened again', timeout: 10000 }).catch(() => {});
-  assert.deepEqual(await docs(), [ids, 'file:sim/tb_alu.vhd']);
-  assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /^Rename: /.test(l)), ["Rename: module 'alu' renamed to 'alu2' (2 file(s) updated); src/alu.vhd → src/alu2.vhd.", 'Rename: constraints/top.ucf → constraints/board.ucf.']);
+  assert.deepEqual(await docs(), [ids, 'file:basys2/sim/tb_alu.vhd']);
+  assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /^Rename: /.test(l)), ["Rename: module 'alu' renamed to 'alu2' (2 file(s) updated); basys2/src/alu.vhd → basys2/src/alu2.vhd.", 'Rename: basys2/constraints/top.ucf → basys2/constraints/board.ucf.']);
   assert.deepEqual(await warnings(page), []);
 });

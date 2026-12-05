@@ -11,6 +11,9 @@ import { browserCodec } from '../../core/zip.js';
 import { toBase64url } from '../../core/base64.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -20,12 +23,12 @@ const packed = async (text) => toBase64url(new Uint8Array(await browserCodec().d
 
 uiTest('#6394 a part\'s link: copied from the Parts panel, given to the running app, its part shown and added; broken and hostile links refused; Portuguese', E, async (page) => {
   const m = newCircuit('pl', 'vhdl');
-  await makeProject(env, { name: 'PartLink', top: '', files: { 'src/pl.circ.json': JSON.stringify(m, null, 2), 'parts/maj3.silinx-part.json': MAJ3 } });
-  await makeProject(env, { name: 'PartLink2', top: '', files: { 'src/pl.circ.json': JSON.stringify(m, null, 2) } });
+  await makeProject(env, { name: 'PartLink', top: '', files: { 'xc3s250e/src/pl.circ.json': JSON.stringify(m, null, 2), 'parts/maj3.silinx-part.json': MAJ3 } });
+  await makeProject(env, { name: 'PartLink2', top: '', files: { 'xc3s250e/src/pl.circ.json': JSON.stringify(m, null, 2) } });
   await page.setViewport(1440, 900);
   await page.eval(() => localStorage.removeItem('silinx.parts.library'));
   await page.openProject('PartLink');
-  await page.eval(() => window.SilinxApp.openFile('src/pl.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/pl.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="parts/maj3.silinx-part.json"]`), [ED], { what: 'the part in the panel' });
   // ⋮ ▸ Copy Part Link
   await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="parts/maj3.silinx-part.json"] + .circ-pkg-more`).scrollIntoView({ block: 'center' }), ED);
