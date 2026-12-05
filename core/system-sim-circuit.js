@@ -18,8 +18,9 @@ const num = (level) => (level === '1' ? 1 : level === '0' ? 0 : null);
 const lvl = (v) => (v == null ? 'Z' : Number(v) ? '1' : '0');
 
 export class CircuitNode {
-  /** model: the circuit (normalized); pins: [{ name, part, n }], its pins of the System's nodes. */
-  constructor({ model, pins }) {
+  /** model: the circuit (normalized); pins: [{ name, part, n }], its pins of the System's nodes; runner: its chips of the
+   *  project's modules' (#7194: core/circuit-live-model.js chipRunner), none: they drive nothing. */
+  constructor({ model, pins, runner = null }) {
     const nets = circuitNets(model);
     this.refs = new Map(pins.map((p) => [p.name, `${p.part}.${p.n}`]));
     this.inputs = [...this.refs.keys()];
@@ -27,7 +28,7 @@ export class CircuitNode {
     const byNet = new Map();
     for (const [name, ref] of this.refs) { const k = nets.pinNet.get(ref); byNet.set(k, [...(byNet.get(k) || []), name]); }
     this.out = [];
-    this.sim = createCircuitSim(model, { nets, external: [...this.refs.values()],
+    this.sim = createCircuitSim(model, { nets, external: [...this.refs.values()], runner,
       onLevel: (net, level, time) => { for (const pin of byNet.get(net) || []) this.out.push({ pin, t: Math.round((time - (this.base ?? 0)) * 1000), value: num(level) }); } });
     this.sim.run();
     this.out = [];   // (settled at 0: its levels at the start, value()'s)

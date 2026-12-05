@@ -60,6 +60,8 @@ export async function prepareHere(sys, { emulate = false, stimulus = null, model
     regmap: m => regmapFor(designState.viewTexts, designs[m] ? hierModules(designs[m].top) : [m]),   // (a module made from a register map, or one instancing it: its accesses, #5288)
     breakpoints,   // (a Simulate run's: its processors' programs', #6565)
     debug: emulate,   // (Emulate's Pause: a Pico's MicroPython hooked, #6649)
+    // (its bench's chips of the project's modules, #7194: the project's HDL, its drawings' HDL made in memory, its drawings)
+    chips: () => ({ hdl: [...(designState.sources || []), ...(designState.viewSources || [])].map(x => ({ path: x.path, text: x.text })), drawings: { ...(designState.viewTexts || {}) } }),
   });
   if (inputs.error) return inputs;
   sys = inputs.system;   // (its benches' cables among its links, #6328)
