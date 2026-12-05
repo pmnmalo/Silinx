@@ -34,20 +34,24 @@ export function deviceLanguagesError(raw) {
 
 /** The kind of device a part is (`d` its definition, core/circuit-parts.js partDef's): 'fpga', 'python', 'c', or null
  *  (no device: a Terminal, a broker, any other part). */
+// (by node kind, #6051: a table, not conditions on a kind's name) a node's kind of device: an FPGA's, a microcontroller's by
+// its board's languages
+const KIND_OF_NODE = { fpga: () => 'fpga', mcu: (d) => ((mcuBoard(d.board)?.langs ?? []).includes('micropython') ? 'python' : 'c') };
 function deviceLanguageKind(p, d) {
-  const kind = partNodeKind(p, d);
-  if (kind === 'fpga') return 'fpga';
-  if (kind !== 'mcu') return null;
-  return (mcuBoard(d.board)?.langs ?? []).includes('micropython') ? 'python' : 'c';
+  return KIND_OF_NODE[partNodeKind(p, d)]?.(d) ?? null;
 }
+
+// each kind of device's fields for its language `v` (`d` its part's definition)
+const FIELDS_OF = {
+  fpga: (v) => (v === 'verilog' ? { lang: 'verilog' } : { lang: 'vhdl', ...(v === 'vhdl-2008' ? { vhdlStandard: '2008' } : {}) }),
+  python: (v, d) => (v === 'circuitpython' && (mcuBoard(d.board)?.runtimes ?? []).includes('circuitpython') ? { runtime: 'circuitpython' } : {}),
+  c: (v) => (v === 'cpp' ? { lang: 'cpp' } : {}),
+};
 
 /** The fields a device's part takes when it is added (`defaults` deviceLanguagesOf's): an FPGA's language and standard, a
  *  Python board's firmware (CircuitPython where its board runs it), a C board's language; {} for a part that is no
  *  device, or a default its board does not take. */
 export function partLanguage(defaults, p, d) {
-  const kind = deviceLanguageKind(p, d), v = deviceLanguagesOf(defaults)[kind];
-  if (kind === 'fpga') return v === 'verilog' ? { lang: 'verilog' } : { lang: 'vhdl', ...(v === 'vhdl-2008' ? { vhdlStandard: '2008' } : {}) };
-  if (kind === 'python') return v === 'circuitpython' && (mcuBoard(d.board)?.runtimes ?? []).includes('circuitpython') ? { runtime: 'circuitpython' } : {};
-  if (kind === 'c') return v === 'cpp' ? { lang: 'cpp' } : {};
-  return {};
+  const kind = deviceLanguageKind(p, d);
+  return kind ? FIELDS_OF[kind](deviceLanguagesOf(defaults)[kind], d) : {};
 }

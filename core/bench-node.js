@@ -9,6 +9,7 @@ import { benchSystem, partNodeKind, NODE_PROPS, BENCH_PATH, linkEnd } from './sy
 import { renamedInBench } from './circuit-cables.js';
 import { changeNode, addInterface, changeInterface, removeInterface } from './system-edit.js';
 import { partDef } from './circuit-parts.js';
+import { langChangeRefusal, relInNode, sourceLang } from './system-layout.js';
 const lc = (s) => String(s ?? '').toLowerCase();
 
 /** The node settings a part of each node kind takes here (its NODE_PROPS but a broker's links; an FPGA's interfaces, its
@@ -18,9 +19,10 @@ export const NODE_FIELDS = Object.fromEntries(Object.entries(NODE_PROPS).map(([k
 /**
  * The bench `m` (a circuit, normalized) at `path` with its part `id`'s node settings `fields` set: { model, node (its
  * node, as the System reads it) } or { error }. A field null or '' removes it (as changeNode's); a field its node kind does
- * not take, or a value its checks refuse, is refused with their words.
+ * not take, or a value its checks refuse, is refused with their words. `sources`: its node's sources written by hand
+ * (nodeSources), a language they cannot run in refused (#7192).
  */
-export function setNodeProps(m, id, fields = {}, { path = BENCH_PATH } = {}) {
+export function setNodeProps(m, id, fields = {}, { path = BENCH_PATH, sources = null } = {}) {
   const i = (m.parts ?? []).findIndex((p) => lc(p.id) === lc(id));
   if (i < 0) return { error: `no part ${id} in the circuit` };
   const p = m.parts[i], kind = partNodeKind(p, partDef(p.type));
@@ -32,6 +34,9 @@ export function setNodeProps(m, id, fields = {}, { path = BENCH_PATH } = {}) {
   const { interfaces, ...rest } = fields;
   let r = changeNode(benchSystem(m, { path, defOf: partDef }), node, rest);
   if (r.error) return { error: r.error };
+  // (its language changed, #7192: one its kind takes, then refused when its sources written by hand cannot run in it,
+  // `sources` its node's)
+  if (fields.lang && sources) { const why = langChangeRefusal(node, fields.lang, sources); if (why) return { error: why }; }
   // (its interfaces, each added as the System editor's Add Interface checks it: its name, its kind, its signals)
   if (interfaces !== undefined) {
     if (!Array.isArray(interfaces)) return { error: `${node}: interfaces: a list of { name, kind, … }` };
@@ -99,4 +104,12 @@ export function benchRenames(before, after) {
   const was = new Map((before?.parts ?? []).map((p) => [p.id, p]));
   return (after?.parts ?? []).filter((p) => was.has(p.id) && partNodeKind(p, partDef(p.type)))
     .map((p) => ({ from: String(was.get(p.id).label || p.id), to: String(p.label || p.id) })).filter((r) => r.from !== r.to);
+}
+
+/** The sources written by hand of the bench `m`'s part `id`'s node (#7192): the files `files` (the project's paths) in its
+ *  folder (its node's id) of a source's language, but those Silinx makes (`made`: the drawings' HDL and code, a set). */
+export function nodeSources(m, id, files = [], made = new Set()) {
+  const p = (m.parts ?? []).find((x) => lc(x.id) === lc(id));
+  const node = p ? String(p.label || p.id) : null;
+  return node ? files.filter((f) => relInNode(f, node) != null && sourceLang(f) && !made.has(f)) : [];
 }

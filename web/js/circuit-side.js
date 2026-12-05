@@ -48,6 +48,14 @@ export function mountCircuitSide(ctx) {
   const { M, setM, sel, commit, status, selSection, circBody, readOnly, trying = () => false, cableLabel = () => null, cableWiring = () => null, benchPath = () => undefined, benchOwn = () => false } = ctx;
   const field = (label, input) => h('label', { class: 'asm-field' }, h('span', {}, label), input);
   const apply = (r) => { if (r.error) { status(r.error, true); renderSide(); return; } setM(r.model); commit(); };
+  // a node's settings set (#6433); its language changed (#7192): its sources written by hand checked, its drawings made again
+  const setNode = async (id, fields) => {
+    const lang = fields.lang !== undefined || fields.vhdlStandard !== undefined;
+    const L = lang ? await import('./device-language-ui.js') : null;
+    const r = (await import('/core/bench-node.js')).setNodeProps(M(), id, fields, { path: benchPath(), sources: L ? L.uiNodeSources(M(), id) : null });
+    apply(r);
+    if (L && !r.error) await L.afterLanguage(M(), id, benchPath() === 'bench/bench.circ.json');
+  };
 
   function renderSelection() {
     const s = sel();
@@ -123,7 +131,7 @@ export function mountCircuitSide(ctx) {
       if (d?.dip && d.kind !== 'input' && d.pins.length === d.dip) kids.push(h('div', { class: 'circ-pinout' }, h('div', { class: 'circ-lib-title' }, `${d.kicad?.value ?? (d.chip || d.title)}: pinout`),
         h('table', {}, ...Array.from({ length: d.dip / 2 }, (_, i) => { const a = d.pins[i], b = d.pins[d.dip - 1 - i]; return h('tr', {}, h('td', { 'data-no-i18n': '' }, a.name), h('td', { class: 'n' }, String(a.n)), h('td', { class: 'n' }, String(b.n)), h('td', { 'data-no-i18n': '' }, b.name)); }))));
       // (a board's node settings, #6433: the System made from its bench)
-      kids.push(...nodeFields(p, d, async (fields) => apply((await import('/core/bench-node.js')).setNodeProps(M(), p.id, fields, { path: benchPath() })), field,
+      kids.push(...nodeFields(p, d, async (fields) => setNode(p.id, fields), field,
         async (op) => apply((await import('/core/bench-node.js')).editInterface(M(), p.id, op, { path: benchPath() })),
         benchOwn() ? async (to) => apply((await import('/core/bench-node.js')).renameNode(M(), p.id, to, { path: benchPath() })) : null));   // (its node's id, #6683)
       if (d) kids.push(infoBlock(partInfo(p.type)));
