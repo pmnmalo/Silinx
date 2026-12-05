@@ -1055,7 +1055,7 @@ test('a symbolic link in a project is not a project file: not listed, not export
   assert.ok(names.includes('real.txt') && !names.includes('link.txt'), JSON.stringify(names));
 });
 
-test('zip: Silinx export keeps silinx.json and every file; import restores board, stimuli and settings', { todo: '#7308 (PR #7322) the default UCF never written, in its device\'s folder (nexys2/constraints/top.ucf): said missing on import' }, async () => {
+test('zip: Silinx export keeps silinx.json and every file; import restores board, stimuli and settings', async () => {
   await call('POST', '/projects', { name: 'Zs', board: 'nexys2' });
   await call('PUT', '/projects/Zs/file?path=src/top.v', 'module top(input a, output y); assign y = a; endmodule\n');
   await call('PUT', '/projects/Zs/file?path=src/fsm.asm.json', '{"states":[]}');

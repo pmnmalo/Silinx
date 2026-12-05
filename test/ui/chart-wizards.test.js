@@ -90,22 +90,22 @@ uiTest('#2082 FSM Wizard: inputs and outputs, no Moore / Mealy choice, states an
   await page.fill('.dlg-overlay .cw-tcond', 'x', { index: 0 });
   await next(page, 'Summary');
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .mw-summary').textContent), [
-    'The wizard will create the state diagram fsm/det.fsm.json and open it in the FSM editor.', '',
+    'The wizard will create the state diagram xc3s250e/fsm/det.fsm.json and open it in the FSM editor.', '',
     'Module: det (Verilog), Moore machine', 'Inputs: x', 'Outputs: z', 'Clock: clk; reset: rst (asynchronous, active high)',
     'States: IDLE, S1, S2 (initial: IDLE)', 'Transitions: IDLE → S1 (x), S1 → S2 (x), S2 → IDLE, IDLE → IDLE (!x)', '',
     'Then set the outputs of the states (and of the transitions, Mealy) in the editor.'].join('\n'));
   await next(page, null);
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.active?.id === 'fsm:fsm/det.fsm.json', [], { what: 'the diagram opened' });
-  const m = JSON.parse(await readWs(env, 'FwPj', 'fsm/det.fsm.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'fsm:xc3s250e/fsm/det.fsm.json', [], { what: 'the diagram opened' });
+  const m = JSON.parse(await readWs(env, 'FwPj', 'xc3s250e/fsm/det.fsm.json'));
   assert.deepEqual([m.name, m.lang, m.type, m.description, m.initial, m.states.map((s) => s.name), m.transitions.map((t) => `${t.from}>${t.to}:${t.cond}`)],
     ['det', 'verilog', 'moore', 'Detects 11.', 's1', ['IDLE', 'S1', 'S2'], ['s1>s2:x', 's2>s3:x', 's3>s1:', 's1>s1:!x']]);
   // its HDL file, made with it, compiling with no warnings
-  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'fsm/det.v'), [], { what: 'fsm/det.v', timeout: 15000 });
-  assert.deepEqual(diags('fsm/det.v', await readWs(env, 'FwPj', 'fsm/det.v'), 'det'), []);
-  assert.match(await page.eval(() => document.querySelector('#console, .console-page')?.textContent || ''), /FSM Wizard: created fsm\/det\.fsm\.json with 1 input\(s\), 1 output\(s\) and 3 state\(s\)\./);
+  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/fsm/det.v'), [], { what: 'xc3s250e/fsm/det.v', timeout: 15000 });
+  assert.deepEqual(diags('xc3s250e/fsm/det.v', await readWs(env, 'FwPj', 'xc3s250e/fsm/det.v'), 'det'), []);
+  assert.match(await page.eval(() => document.querySelector('#console, .console-page')?.textContent || ''), /FSM Wizard: created xc3s250e\/fsm\/det\.fsm\.json with 1 input\(s\), 1 output\(s\) and 3 state\(s\)\./);
   assert.deepEqual(await logWarnings(page), []);
-}, { todo: '#7341 a New Source location outside the device\'s folder (fsm/): its file moved into xc3s250e/ as the project reloads, the wizard opens fsm/det.fsm.json, not found' });
+});
 
 uiTest('#2082 ASM Wizard:inputs and outputs, the states chained; the chart opened, its VHDL compiling with no warnings', E, async (page) => {
   await makeProject(env, { name: 'AwPj', top: '' });
