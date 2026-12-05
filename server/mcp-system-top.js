@@ -52,5 +52,5 @@ export async function makeNodeTop(name, mod, file) {
   if (r.error) throw toolError(r.error);
   // (a bench-only project's: its FPGA part's module, #6477)
   if (r.system) await fsp.writeFile(await projectPath(name, sys, 'write'), isSystemFile(sys) ? writeSystem(r.system) : systemFileText(sys, r.system, old));
-  return { text: `${name}: ${r.text}.`, data: { project: name, top: sys, node: r.node, nodeTop: mod, changed: !!r.system } };
+  return { text: `${name}: ${r.text}.`, data: { project: name, top: sys, node: r.node, nodeTop: mod ?? file, ...(r.firmware ? { firmware: r.firmware } : {}), changed: !!r.system } };
 }

@@ -45,6 +45,7 @@ import { deviceViews } from '/core/source-types.js';
 import { checkItem, deviceMenu } from './device-menu.js';
 import { cpuBadges, cpuModule } from './design-cpu.js';
 import { isSystemFile } from '/core/system-doc.js';
+import { inCpuNode } from '/core/drawing-code.js';
 import { systemsOn } from '/core/build-channel.js';
 import { CONSTRAINTS_FILE } from '/core/flow-files.js';
 import { following } from './collab-state.js';
@@ -505,6 +506,9 @@ export function fileContextMenu(e, file, { files = false } = {}) {
     { label: 'Remove…', command: 'Remove from Project', action: () => removeFile(file) },   // (after Duplicate, #5897)
     // (a System of an FPGA project: the project made a multi-device project, it its top, #5402)
     isSystemFile(file) && !systemProject() && systemsOn() ? { label: 'Set as Top Module', action: async () => (await import('./system-top-ui.js')).makeSystemTop(file) } : null,
+    // (a microcontroller's program source: its node's program, its top, #7197)
+    systemProject() && /\.(ino|c|cpp|s|asm|py)$/i.test(file) && inCpuNode(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} })(file) === true
+      ? { label: 'Set as Top Module', action: async () => (await import('./system-top-ui.js')).makeNodeTop(null, file) } : null,
     /\.(vhdl?|v|sv|c)$/i.test(file) && !designOnly() ? { label: 'Check Syntax', action: () => checkFileSyntax(file) } : null,   // (.c: Silinx HLS, #1524)
     CONSTRAINTS_FILE.test(file) ? { label: 'Check Syntax', action: () => checkUcfFile(file) } : null,
     { label: 'Delete File…', action: () => deleteFile(file) },

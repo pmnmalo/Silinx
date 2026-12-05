@@ -229,8 +229,14 @@ export const WIZARDS_PT_PATTERNS = [
   [/^(Set as Top Module: )?'(.+)' is already (\S+)'s top module\.?$/, (m, p, mod, n) => `${p ? 'Definir como Módulo de Topo: ' : ''}'${mod}' já é o módulo de topo de ${n}${m.endsWith('.') ? '.' : ''}`],
   [/^'(.+)' is in no board's folder of the bench: a multi-device project's top is its bench, and an FPGA board's top module is a module of its folder$/,
     "'$1' não está na pasta de nenhuma placa da bancada: o topo de um projeto multidispositivo é a sua bancada, e o módulo de topo de uma placa FPGA é um módulo da sua pasta"],
-  [/^'(.+)' is in the folder of (\S+), a (.+) node: only an FPGA node has a top module$/,
-    (m, mod, n, k) => `'${mod}' está na pasta de ${n}, um nó ${{ Microcontroller: 'Microcontrolador', 'Serial terminal': 'Terminal série', Circuit: 'Circuito' }[k] ?? k}: só um nó FPGA tem módulo de topo`],
+  [/^'(.+)' is in the folder of (\S+), a (.+) node: only an FPGA node has a top module, a microcontroller a program$/,
+    (m, mod, n, k) => `'${mod}' está na pasta de ${n}, um nó ${{ Microcontroller: 'Microcontrolador', 'Serial terminal': 'Terminal série', Circuit: 'Circuito' }[k] ?? k}: só um nó FPGA tem módulo de topo, um microcontrolador um programa`],
+  // (a microcontroller's program as its top, #7197)
+  [/^(Set as Top Module: )?(\S+) is now (\S+)'s program, its top \(its firmware (\S+)\)\.?$/,
+    (m, p, f, n, fw) => `${p ? 'Definir como Módulo de Topo: ' : ''}${f} é agora o programa de ${n}, o seu topo (o seu firmware ${fw})${m.endsWith('.') ? '.' : ''}`],
+  [/^(Set as Top Module: )?(\S+) is already (\S+)'s program\.?$/, (m, p, f, n) => `${p ? 'Definir como Módulo de Topo: ' : ''}${f} já é o programa de ${n}${m.endsWith('.') ? '.' : ''}`],
+  [/^(\S+) is no program of (\S+) \((a MicroPython \.py|an \.ino, a C or C\+\+ source, or an assembly program)\)$/,
+    (m, f, n, k) => `${f} não é um programa de ${n} (${k.startsWith('a MicroPython') ? 'um .py de MicroPython' : 'um .ino, uma fonte C ou C++, ou um programa em assembly'})`],
   [/^(\S+) has unsaved changes: save it first$/, '$1 tem alterações por guardar: guarde-o primeiro'],
   // (the browser edition's first run, #4962)
   [/^This browser's storage has (\d+) project\(s\): (.*)\. Copy them into the folder '(.*)'\? Move… copies them, then deletes them from this browser's storage once you confirm\.$/,

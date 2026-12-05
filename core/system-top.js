@@ -10,6 +10,7 @@ import { systemsOn, SYSTEMS_OFF } from './build-channel.js';
 import { asSystemProject, isSystemProject, isDesignOnly } from './project-kind.js';
 import { changeNode, NODE_KIND_NAMES } from './system-edit.js';
 import { nodeOfPath } from './system-layout.js';
+import { mcuBoard } from './system-doc.js';
 
 
 /** Why a process of the FPGA flow is refused in the project `name` whose top is its System (#5443): its FPGA nodes are
@@ -32,25 +33,45 @@ export function toSystemTop(pj, file) {
   return { pj: { ...asSystemProject(pj), ...(pj.fpga ? { fpga: pj.fpga } : {}) }, file };
 }
 
-/** Why `mod` (its file `file`) cannot be the top module of a node of the System `sys`, or null (#5583). */
-function nodeTopRefusal(sys, n, mod) {
-  if (!n) return `'${mod}' is in no board's folder of the bench: a multi-device project's top is its bench, and an FPGA board's top module is a module of its folder`;
-  if (n.kind !== 'fpga') return `'${mod}' is in the folder of ${n.id}, a ${NODE_KIND_NAMES[n.kind] || n.kind} node: only an FPGA node has a top module`;
-  return null;
+// a node's top by its kind (#5583, #7197): an FPGA's its module, a microcontroller's its program, the source its firmware
+// is built from (or, MicroPython's, is): its `firmware`, what its build and its run choose its program by (core/avr-compile.js
+// nodeSketch, core/node-try.js)
+const TOPS = {
+  fpga: (sys, n, mod) => {
+    if (String(n.module || '').toLowerCase() === String(mod).toLowerCase()) return { system: null, node: n.id, text: `'${mod}' is already ${n.id}'s top module` };
+    const r = changeNode(sys, n.id, { module: mod });
+    return r.error ? r : { system: r.system, node: n.id, text: `'${mod}' is now ${n.id}'s top module (the System ${sys.name} stays the project's top)` };
+  },
+  mcu: (sys, n, mod, file) => {
+    const fw = programFirmware(n, file);
+    if (fw.error) return fw;
+    if (n.firmware === fw.firmware) return { system: null, node: n.id, text: `${file} is already ${n.id}'s program` };
+    const r = changeNode(sys, n.id, { firmware: fw.firmware });
+    return r.error ? r : { system: r.system, node: n.id, firmware: fw.firmware, text: `${file} is now ${n.id}'s program, its top (its firmware ${fw.firmware})` };
+  },
+};
+
+/** A microcontroller node's firmware when its program is the source `file` (#7197): a MicroPython board's the .py itself; another's
+ *  the .hex (or .elf) its .ino, C, C++ or assembly is built into, named after it, in its folder: { firmware }, or { error }. */
+export function programFirmware(n, file) {
+  const kinds = mcuBoard(n.board)?.firmwares ?? [];
+  const py = kinds.includes('py'), name = String(file).split('/').pop();
+  if (py ? !/\.py$/i.test(name) : !/\.(ino|c|cpp|s|asm)$/i.test(name)) return { error: `${file} is no program of ${n.id} (${py ? 'a MicroPython .py' : 'an .ino, a C or C++ source, or an assembly program'})` };
+  return { firmware: py ? file : `${file.slice(0, file.length - name.length)}${name.replace(/\.\w+$/, '')}.${kinds[0] || 'hex'}` };
 }
 
 /**
  * Set as Top Module of the module `mod` (its file `file`) in a multi-device project (#5583): the FPGA node whose folder holds it
  * gets it as its top module (its `module`, what Build Node, Implement and Program Node use); the System stays the
- * project's top. { system, node, text } (system null: already its top), or { error }.
+ * project's top. A microcontroller's program source (`file`; `mod` none, #7197): its node's program, its `firmware` built
+ * from it. { system, node, text } (system null: already its top), or { error }.
  */
 export function nodeTop(sys, mod, file) {
   const n = sys.nodes.find(x => x.id === nodeOfPath(file, sys.nodes.map(y => y.id)));
-  const error = nodeTopRefusal(sys, n, mod);
-  if (error) return { error };
-  if (String(n.module || '').toLowerCase() === String(mod).toLowerCase()) return { system: null, node: n.id, text: `'${mod}' is already ${n.id}'s top module` };
-  const r = changeNode(sys, n.id, { module: mod });
-  return r.error ? r : { system: r.system, node: n.id, text: `'${mod}' is now ${n.id}'s top module (the System ${sys.name} stays the project's top)` };
+  if (!n) return { error: `'${mod || file}' is in no board's folder of the bench: a multi-device project's top is its bench, and an FPGA board's top module is a module of its folder` };
+  const top = TOPS[n.kind];
+  if (!top) return { error: `'${mod || file}' is in the folder of ${n.id}, a ${NODE_KIND_NAMES[n.kind] || n.kind} node: only an FPGA node has a top module, a microcontroller a program` };
+  return top(sys, n, mod, file);
 }
 
 /** Why Unset as Top Module is refused in a multi-device project (#5583): each FPGA node always has its top module. */
