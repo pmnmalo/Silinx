@@ -1,6 +1,6 @@
 // A circuit's check (#3897, #3899, docs/CIRCUITS.md): its errors and warnings, as the console says them (the editor
 // after every change and on Check, the MCP server's check_drawing), each pointing at its part or wire. Isomorphic module.
-import { partDef, partPins } from './circuit-parts.js';
+import { partDef, partPins, partDefOf } from './circuit-parts.js';
 import { circuitNets, netSupply, netText, isSupplyPin } from './circuit-net.js';
 import { portName, partInputs, partLamps, busOf } from './circuit-io.js';
 import { isName } from './ident.js';
@@ -65,7 +65,7 @@ export function checkCircuit(m, nets = circuitNets(m), { modules = null, runner 
   // (the boards a cable joins, by the node each names, #6328: core/circuit-cables.js; a broker's MQTT links too, #6701)
   const cabled = new Set([...(m.cables ?? []), ...(m.parts ?? []).flatMap((p) => p.links ?? [])].flatMap((c) => [c.a, c.b]).map((e) => String(e).split('.')[0].toLowerCase()));
   for (const p of m.parts) {
-    const d = partDef(p.type);
+    const d = partDefOf(p);
     if (d?.kind === 'ic') checkIc(p, d, nets, driven, say);
     // (a project's KiCad part with no logic, #4280: drawn only)
     // (a module's part, #6839: never its own circuit's module, a circuit holding itself)
@@ -86,7 +86,7 @@ export function checkCircuit(m, nets = circuitNets(m), { modules = null, runner 
     else if (d?.kind === 'dht') checkDht(p, d, nets, say);
     else if (d?.kind === 'oled' || d?.kind === 'sensor') checkOled(p, d, nets, say, (id) => m.parts.find((x) => x.id === id)?.type);
     // (a bench's one board, alone: a board works on its own, its buttons and its display, #6834)
-    else if (d?.kind === 'board' && m.parts.filter((x) => partDef(x.type)?.kind === 'board').length === 1) continue;
+    else if (d?.kind === 'board' && m.parts.filter((x) => partDefOf(x)?.kind === 'board').length === 1) continue;
     // (a device's own chip, #6840: its pins not simulated yet, nothing said of them)
     else if (d?.kind === 'chip') continue;
     else if (d && d.kind !== 'breadboard') checkOther(p, d, nets, say, cabled);
@@ -107,7 +107,7 @@ function checkNames(m, { err }) {
   const ids = new Map(), names = new Map(), buses = new Map();
   if (badName(m.name)) err(`The circuit's name '${m.name}' is not a valid HDL name`, null);
   for (const p of m.parts) {
-    if (!partDef(p.type)) err(`${p.id}: no part '${p.type}' in the library`, part(p.id));
+    if (!partDefOf(p)) err(`${p.id}: no part '${p.type}' in the library`, part(p.id));
     if (!p.id) err(`A ${p.type} has no id`, part(p.id));
     else if (ids.has(p.id.toLowerCase())) err(`Two parts are named ${p.id}`, part(p.id));
     ids.set(p.id.toLowerCase(), p);

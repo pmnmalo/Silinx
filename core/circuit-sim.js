@@ -7,7 +7,7 @@
 // two nets. An IC reads its inputs as the real one (a floating 74LS input reads high, a 4000's X) and drives nothing
 // while unpowered (its VCC pin's net not 1, its GND pin's not 0). The student's inputs (switches, buttons, a clock's
 // level) are set from outside (set()): the editor's clock ticks in real time. Isomorphic module.
-import { partDef, gateValue, readInput, supplyPins } from './circuit-parts.js';
+import { partDef, gateValue, readInput, supplyPins, partDefOf } from './circuit-parts.js';
 import { circuitNets, netText } from './circuit-net.js';
 import { savedInputs, partLamps } from './circuit-io.js';
 import { coreModel, MODEL_TPD } from './circuit-live-model.js';
@@ -38,7 +38,7 @@ export function createCircuitSim(m, { nets = circuitNets(m), onLevel = null, onU
   const sources = new Map();                // a part's input → its strong driver ('S1:0')
   const ics = [];
   for (const p of m.parts) {
-    const d = partDef(p.type);
+    const d = partDefOf(p);
     if (!d) continue;
     if (d.inputs) state.set(p.id, savedInputs(p));
     // (the supply's terminals, a board's 5V and GND, #5215)
@@ -271,7 +271,7 @@ export function createCircuitSim(m, { nets = circuitNets(m), onLevel = null, onU
     const a = levels[netOfPin(x.part, x.a)], k = levels[netOfPin(x.part, x.k)];
     return a === '1' && k === '0' ? 'on' : a === 'X' || k === 'X' ? 'x' : 'off';
   };
-  const lit = m.parts.filter((p) => partDef(p.type)?.lamps);
+  const lit = m.parts.filter((p) => partDefOf(p)?.lamps);
   const views = deviceViews(ics, { now: () => time, evaluate, update });
   api = {
     nets, run, set, drive: driveOutside,

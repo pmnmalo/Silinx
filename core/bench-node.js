@@ -8,7 +8,7 @@
 import { benchSystem, partNodeKind, NODE_PROPS, BENCH_PATH, linkEnd } from './system-doc.js';
 import { renamedInBench } from './circuit-cables.js';
 import { changeNode, addInterface, changeInterface, removeInterface } from './system-edit.js';
-import { partDef } from './circuit-parts.js';
+import { partDef, partDefOf } from './circuit-parts.js';
 import { langChangeRefusal, relInNode, sourceLang } from './system-layout.js';
 const lc = (s) => String(s ?? '').toLowerCase();
 
@@ -25,7 +25,7 @@ export const NODE_FIELDS = Object.fromEntries(Object.entries(NODE_PROPS).map(([k
 export function setNodeProps(m, id, fields = {}, { path = BENCH_PATH, sources = null } = {}) {
   const i = (m.parts ?? []).findIndex((p) => lc(p.id) === lc(id));
   if (i < 0) return { error: `no part ${id} in the circuit` };
-  const p = m.parts[i], kind = partNodeKind(p, partDef(p.type));
+  const p = m.parts[i], kind = partNodeKind(p, partDefOf(p));
   if (!kind) return { error: `${p.id} (${p.type}) is no node of the System: a board, a Terminal or an MQTT broker is` };
   const node = String(p.label || p.id), allowed = NODE_FIELDS[kind];
   // (an FPGA's pins are its constraints file's, #5581: not a setting of its part, as its Properties have none, #6700)
@@ -59,7 +59,7 @@ export function setNodeProps(m, id, fields = {}, { path = BENCH_PATH, sources = 
 export function renameNode(m, id, to, { path = BENCH_PATH } = {}) {
   const p = (m.parts ?? []).find((x) => lc(x.id) === lc(id));
   if (!p) return { error: `no part ${id} in the circuit` };
-  const kind = partNodeKind(p, partDef(p.type)), from = String(p.label || p.id);
+  const kind = partNodeKind(p, partDefOf(p)), from = String(p.label || p.id);
   if (!kind) return { error: `${p.id} (${p.type}) is no node of the System: a board, a Terminal or an MQTT broker is` };
   if (String(to) === from) return { model: m, rename: null };
   const r = changeNode(benchSystem(m, { path, defOf: partDef }), from, { id: String(to) });
@@ -80,7 +80,7 @@ export function renameNode(m, id, to, { path = BENCH_PATH } = {}) {
 export function editInterface(m, id, op = {}, { path = BENCH_PATH } = {}) {
   const i = (m.parts ?? []).findIndex((p) => lc(p.id) === lc(id));
   if (i < 0) return { error: `no part ${id} in the circuit` };
-  const p = m.parts[i], kind = partNodeKind(p, partDef(p.type));
+  const p = m.parts[i], kind = partNodeKind(p, partDefOf(p));
   if (!kind) return { error: `${p.id} (${p.type}) is no node of the System: a board, a Terminal or an MQTT broker is` };
   const node = String(p.label || p.id), sys = benchSystem(m, { path, defOf: partDef });
   const r = op.add ? addInterface(sys, node, op.add) : op.change != null ? changeInterface(sys, node, String(op.change), op.fields ?? {})
@@ -102,7 +102,7 @@ export function editInterface(m, id, op = {}, { path = BENCH_PATH } = {}) {
  *  both whose label (its node's id) changed, [{ from, to }] (renamed back, or undone: none). */
 export function benchRenames(before, after) {
   const was = new Map((before?.parts ?? []).map((p) => [p.id, p]));
-  return (after?.parts ?? []).filter((p) => was.has(p.id) && partNodeKind(p, partDef(p.type)))
+  return (after?.parts ?? []).filter((p) => was.has(p.id) && partNodeKind(p, partDefOf(p)))
     .map((p) => ({ from: String(was.get(p.id).label || p.id), to: String(p.label || p.id) })).filter((r) => r.from !== r.to);
 }
 

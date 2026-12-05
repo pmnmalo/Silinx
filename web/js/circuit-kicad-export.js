@@ -10,11 +10,11 @@ import { log, logError, uiLog } from './console.js';
 import { icLibrary, partsPackage, EXPORTED_ICS, EXPORTED_PARTS } from '/core/kicad-export.js';
 import { isKicadPartFile } from '/core/circuit-kicad.js';
 import { browserCodec } from '/core/zip.js';
-import { PARTS, partDef } from '/core/circuit-parts.js';
+import { PARTS, partDefOf } from '/core/circuit-parts.js';
 import { filesState } from './state-files.js';
 
 // the library's ICs a circuit uses (its KiCad parts: the ICs they behave as)
-const icsOf = (m) => [...new Set(m.parts.map((p) => partDef(p.type)).filter((d) => d?.kind === 'ic').map((d) => d.behaves ?? d.type))].filter((t) => PARTS[t]);
+const icsOf = (m) => [...new Set(m.parts.map((p) => partDefOf(p)).filter((d) => d?.kind === 'ic').map((d) => d.behaves ?? d.type))].filter((t) => PARTS[t]);
 const field = (label, input) => [h('label', {}, label), input];
 
 /** Export ICs as KiCad Symbols…: `m` the circuit (its ICs offered); downloaded, or null (cancelled). */

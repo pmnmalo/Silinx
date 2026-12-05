@@ -5,7 +5,7 @@
 // − and a + (a click while trying it: data-input sense-down / sense-up), its saved value while not trying it. Its look:
 // web/css/circuit-editor.css.
 import { sv } from './dom.js';
-import { partDef } from '/core/circuit-parts.js';
+import { partDefOf } from '/core/circuit-parts.js';
 import { formatSi } from '/core/circuit-analog-parts.js';
 
 const P = 20;
@@ -22,7 +22,7 @@ const shown = (x, v) => `${Number(v).toFixed(String(x.step).split('.')[1]?.lengt
 /** The body of an analog part, appended to g; false when the part is not one. `live` while trying it: { volts (a
  *  voltmeter's reading), sensed(id, prop) }. */
 export function drawAnalog(g, p, box, live) {
-  const d = partDef(p.type), cx = (box.x0 + box.x1) / 2, y = box.y0;
+  const d = partDefOf(p), cx = (box.x0 + box.x1) / 2, y = box.y0;
   const name = (v) => label(cx, y - P * 0.75, `${p.id}${v ? `  ${v}` : ''}`);
   switch (p.type) {
     case 'resistor': {

@@ -8,7 +8,7 @@
 // other wires): drawn straight, and said. Isomorphic.
 import { routePath, cleanPath } from './schpath.js';
 import { GRID, key } from './schdoc.js';
-import { partDef, partPins, partHoles } from './circuit-parts.js';
+import { partPins, partHoles, partDefOf } from './circuit-parts.js';
 import { addWire, pointOf } from './circuit-edit.js';
 
 const bump = (m, k) => m.set(k, (m.get(k) || 0) + 1);
@@ -20,7 +20,7 @@ function circuitGrid(m) {
   const xs = [], ys = [];
   const at = (x, y) => { xs.push(x * GRID); ys.push(y * GRID); return key(x * GRID, y * GRID); };
   for (const p of m.parts) {
-    const d = partDef(p.type);
+    const d = partDefOf(p);
     if (d?.kind === 'breadboard') {
       // (its holes: dearer, as near a wire both ways and on a body's edge)
       for (const q of partHoles(p)) { const k = at(q.x, q.y); bump(g.nearH, k); bump(g.nearV, k); g.edge.add(k); }

@@ -9,7 +9,7 @@
 // capacitors charge between the digital events: core/circuit-sim.js steps it with wake-ups while it is still moving.
 // Isomorphic module.
 import { createMna } from './analog-mna.js';
-import { partDef, onStep } from './circuit-parts.js';
+import { partDef, onStep, partDefOf } from './circuit-parts.js';
 import { partLamps } from './circuit-io.js';
 import { generatorOf, generatorVolts, generatorEdge, GENERATOR_OHMS } from './circuit-analog-devices.js';
 import { OUTPUT_SPEC, INPUT_SPEC, ledModel, LED_LIT, LED_MAX, LED_RATED, DIODE_MODEL, ldrOhms, ntcOhms, readVolts, formatSi } from './circuit-analog-parts.js';
@@ -19,7 +19,7 @@ const DV_STEP = 0.05;                                   // (V) the change a step
 const SETTLED = 1e-3;                                   // (V/s) slower than this, the circuit is still
 
 /** Whether a circuit is solved as a circuit too: it has an analog part. */
-export const isAnalogCircuit = (m) => m.parts.some((p) => partDef(p.type)?.kind === 'analog' || partDef(p.type)?.analog);   // (a part package's pot, #6513)
+export const isAnalogCircuit = (m) => m.parts.some((p) => partDefOf(p)?.kind === 'analog' || partDefOf(p)?.analog);   // (a part package's pot, #6513)
 
 /**
  * The analog side of a circuit's simulation: m, nets (circuitNets), byNet (the digital drivers on each net: { value,
@@ -35,7 +35,7 @@ export function createCircuitAnalog(m, nets, { byNet }) {
   const values = new Map();   // part id → its sensed values now
   const gens = [], sources = new Map(), watch = [];   // (#5384: the generators; the sources a device sets, '<id>:<k>'; the comparators' inputs)
   for (const p of m.parts) {
-    const d = partDef(p.type);
+    const d = partDefOf(p);
     if (!d) continue;
     const at = (n) => netOf(p.id, n);
     const els = [];
@@ -76,7 +76,7 @@ export function createCircuitAnalog(m, nets, { byNet }) {
   // each input pin on a net: how it reads (its family, a Schmitt trigger)
   const readersOf = new Map();
   for (const p of m.parts) {
-    const d = partDef(p.type);
+    const d = partDefOf(p);
     for (const q of d?.pins ?? []) {
       if (q.dir !== 'in' || d.kind === 'output' || d.lamps) continue;
       const net = netOf(p.id, q.n);

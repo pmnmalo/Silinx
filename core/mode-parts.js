@@ -5,7 +5,7 @@
 // alone, never in a circuit inside a device (an FPGA design's module, #6809). (Before, #6590: a Circuit project's circuits
 // no board, a single device project's one board and no instrument.) Change Mode's going down is refused while the project holds
 // what the lower shape has not (downRefusal, core/mode-change.js). Isomorphic module.
-import { partDef } from './circuit-parts.js';
+import { partDef, partDefOf } from './circuit-parts.js';
 import { INSTRUMENT_PARTS, BENCH_PATH } from './system-doc.js';
 import { systemsOn, SYSTEMS_OFF } from './build-channel.js';
 import { PROJECT_TERM, START_PHRASE } from './project-mode.js';
@@ -51,5 +51,5 @@ export function downRefusal(name, to, sys, cables = []) {
 export function benchOnlyWarnings(m, path) {
   if (path == null || path === BENCH_PATH) return [];
   return (m?.parts ?? []).filter((p) => BENCH_ONLY.includes(kindOf(p.type)))
-    .map((p) => ({ severity: 'warning', message: `${p.id} (${partDef(p.type)?.title ?? p.type}): ${benchOnlyText(path)}`, ref: { kind: 'part', id: p.id } }));
+    .map((p) => ({ severity: 'warning', message: `${p.id} (${partDefOf(p)?.title ?? p.type}): ${benchOnlyText(path)}`, ref: { kind: 'part', id: p.id } }));
 }

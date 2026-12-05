@@ -6,7 +6,7 @@
 import { readSystem, benchFromSystem, systemFileOf, isSystemFile, BENCH_PATH, OLD_BENCH_PATH } from './system-doc.js';
 import { withNodePins, boardPinLocs } from './system-constraints.js';
 import { normalizeCircuit } from './circuit.js';
-import { partDef } from './circuit-parts.js';
+import { partDef, partDefOf } from './circuit-parts.js';
 import { BOARD_PARTS } from './circuit-boards.js';
 
 const SIGNALS = { uart: ['tx', 'rx'], spi: ['sck', 'mosi', 'miso', 'ss'], i2c: ['scl', 'sda'] };
@@ -46,7 +46,7 @@ export function migrateToBench(files, texts) {
   // (an FPGA node's interfaces on its board's pins, its ports found again through its constraints)
   const parts = r.model.parts.map((p) => {
     // (an FPGA node: its pins read from its constraints, withNodePins's)
-    const n = pinned.nodes.find((x) => x.pins && (p.label || p.id) === x.id && partDef(p.type)?.board === x.board);
+    const n = pinned.nodes.find((x) => x.pins && (p.label || p.id) === x.id && partDefOf(p)?.board === x.board);
     return n && p.interfaces?.length ? { ...p, interfaces: interfacePins(n, n.pins ?? {}) } : p;
   });
   const model = normalizeCircuit({ ...r.model, parts, system: sys.name });   // (its System's name kept)

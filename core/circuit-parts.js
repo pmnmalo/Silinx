@@ -178,9 +178,12 @@ export const onStep = (v, step) => +(Math.round(v / step) * step).toFixed(String
 /** A sensed value a nudge more (dir 1) or less (-1), in its range: Try it's and the System Emulator's − and +. */
 export const nudged = (x, v, dir) => Math.min(x.max, Math.max(x.min, onStep(v + dir * x.nudge, x.step)));
 /** A sensed value's control (a System's, the MCP's): the part's id, or <id>.<prop> for a part that senses more than one. */
-export const sensePin = (p, x) => (partDef(p.type).sense.length > 1 ? `${p.id}.${x.prop}` : p.id);
+export const sensePin = (p, x) => (partDefOf(p).sense.length > 1 ? `${p.id}.${x.prop}` : p.id);
 // (a device's chip, chip:<part>-<package>, #6840: made from its package, below)
 export const partDef = (type) => (Object.hasOwn(PARTS, String(type)) ? PARTS[type] : theParts().get(String(type)) ?? chipPartDef(type));
+/** A part's (`p`: { type, … } on a circuit) definition: its type's (#7194: an instance's own, by its parameters, once its
+ *  generics change its pins; every reader of a placed part's pins asks this). */
+export const partDefOf = (p) => partDef(p?.type);
 
 /** The pins a part drives as a supply's terminals: [{ n, value: '1' | '0', volts }] (the supply's + and −, a board's 5V, 3V3 and
  *  GND, #5215). */
@@ -198,7 +201,7 @@ function turn(dx, dy, rot = 0) {
 
 /** A part's pins on the grid: [{ n, name, dir, x, y }] (a breadboard's: none; its holes: partHoles). */
 export function partPins(part) {
-  const d = partDef(part.type);
+  const d = partDefOf(part);
   if (!d) return [];
   return d.pins.map((p) => { const [dx, dy] = turn(p.dx, p.dy, part.rot || 0); return { n: p.n, name: p.name, dir: p.dir, ...(p.tri ? { tri: true } : {}), ...(p.io ? { io: true } : {}), ...(p.supply ? { supply: true } : {}), x: part.x + dx, y: part.y + dy }; });
 }
@@ -206,14 +209,14 @@ export function partPins(part) {
 /** A part's body's corners on the grid, turned with it, when it is larger than its pins (a board, #5215; a character
  *  LCD, #5330: its description's `size`): [[x, y]…], none for another part (the editor's Fit and print, #5330). */
 export function partCorners(part) {
-  const s = partDef(part.type)?.size;
+  const s = partDefOf(part)?.size;
   if (!s) return [];
   return [[s.x0, s.y0], [s.x1, s.y0], [s.x0, s.y1], [s.x1, s.y1]].map(([dx, dy]) => { const [x, y] = turn(dx, dy, part.rot || 0); return [part.x + x, part.y + y]; });
 }
 
 /** A breadboard part's holes on the grid, turned with it (#4065): [{ name, strip, x, y }] (none for any other part). */
 export function partHoles(part) {
-  const d = partDef(part.type);
+  const d = partDefOf(part);
   if (d?.kind !== 'breadboard') return [];
   return breadboardHoles(d.cols, d.split).map((h) => { const [dx, dy] = turn(h.dx, h.dy, part.rot || 0); return { name: h.name, strip: h.strip, x: part.x + dx, y: part.y + dy }; });
 }

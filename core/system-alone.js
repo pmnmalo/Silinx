@@ -4,7 +4,7 @@
 // and types what it receives, at the link's baud and frame), a GPIO input's held at 0 (the cut System's `held`, its ends:
 // core/system-build.js sets their pins at 0), a GPIO output's, an SPI's and an I²C's left open; a circuit node
 // whose boards do not all run is not run. Each replacement is said, one warning a link. Isomorphic module.
-import { partDef } from './circuit-parts.js';
+import { partDef, partDefOf } from './circuit-parts.js';
 import { boardNodeId } from './system-circuit.js';
 import { withCableLinks, withoutBareBenches } from './circuit-cables.js';
 import { isNodePart } from './system-doc.js';
@@ -35,7 +35,7 @@ function freeId(taken, base) {
 }
 
 // the nodes a circuit's boards are (core/system-circuit.js: a board's label, else its id); none when it is not known
-const boardsOf = m => (m?.parts || []).filter(p => partDef(p.type)?.kind === 'board').map(boardNodeId);
+const boardsOf = m => (m?.parts || []).filter(p => partDefOf(p)?.kind === 'board').map(boardNodeId);
 
 /**
  * The System `sys` with only the nodes `ids` running (null: all, the System as it is): { system, warnings: [text] }; the

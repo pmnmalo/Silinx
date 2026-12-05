@@ -3,7 +3,7 @@
 // an IC's pinout, the part's details, #4126; a wire's colour) and the circuit's (its name; its HDL's language Source Properties', #4168, #4240),
 // the circuit's shown only while nothing is selected (#4303). Its edits are core/circuit-edit.js's.
 import { h } from './ui.js';
-import { partDef, LED_COLORS, WIRE_COLORS, CLOCK_HZ } from '/core/circuit-parts.js';
+import { LED_COLORS, WIRE_COLORS, CLOCK_HZ, partDefOf } from '/core/circuit-parts.js';
 import { LM75_TEMP } from '/core/circuit-lm75.js';
 import { PIR_HOLD } from '/core/circuit-pir.js';
 import { formatSi } from '/core/circuit-analog-parts.js';
@@ -61,7 +61,7 @@ export function mountCircuitSide(ctx) {
     const s = sel();
     const p = s && M().parts.find((x) => x.id === s.id), w = s && M().wires.find((x) => x.id === s.id), cable = s && M().cables?.find((x) => x.id === s.id);
     if (p) {
-      const d = partDef(p.type);
+      const d = partDefOf(p);
       // (a project's KiCad part drawn only, #4281: its name the file's)
       const kids = [h('h3', d?.kind === 'drawn' ? { 'data-no-i18n': 'true' } : {}, `${p.id}: ${d?.kind === 'drawn' ? d.kicad.value : d?.title ?? p.type}`)];
       if (d?.inputs || d?.lamps || d?.kind === 'probe') {
@@ -155,7 +155,7 @@ export function mountCircuitSide(ctx) {
     circBody.replaceChildren(field('Name', h('input', { type: 'text', value: M().name, readOnly: true })));
     // (a System's bench, a circuit node holding its boards: its SPI parts' clock, #5384, #6658: its wires answer in a
     // sixteenth of its period; empty: 3.125 MHz; the System editor's node field's)
-    if (M().parts.some((p) => isNodePart(partDef(p.type)))) {
+    if (M().parts.some((p) => isNodePart(partDefOf(p)))) {
       const spi = h('input', { type: 'number', class: 'asm-input circ-spi-hz', value: M().spiHz ? String(M().spiHz) : '', min: '1', placeholder: '3125000',
         title: 'its SPI parts\' SCK (a Pmod AD1, DA2): its wires answer in a sixteenth of its period; empty: 3.125 MHz' });
       spi.addEventListener('change', () => apply(setCircuitSpiHz(M(), spi.value === '' ? null : spi.value)));

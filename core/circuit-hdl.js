@@ -6,7 +6,7 @@
 // written in the same file and named after the circuit (<circuit>_sn74ls00: two circuits of a project never define the
 // same entity). A closed contact copies its driven side's net to its other side (one between two driven nets is an
 // error of the check, core/circuit-check.js). Isomorphic module.
-import { partDef, supplyPins } from './circuit-parts.js';
+import { partDef, supplyPins, partDefOf } from './circuit-parts.js';
 import { circuitNets, netSupply } from './circuit-net.js';
 import { resistiveLinks } from './circuit-analog-parts.js';
 import { normalizeCircuit, circuitPorts } from './circuit.js';
@@ -39,11 +39,11 @@ const partLabel = (d) => (!d.kicad ? d.chip : d.behaves ? `${d.kicad.value}, as 
 const isSupply = (q) => !!q.supply || q.name === '+' || q.name === '-';   // (a board's 5V and GND too, #5215)
 const WHILE = { level: 'on', momentary: 'pressed', clock: 'high' };
 // (a character LCD's entity, #5330; another part: none)
-const lcdOf = (m, p) => (partDef(p.type)?.kind === 'lcd' ? lcdEntity(m.name) : partDef(p.type)?.kind === 'oled' ? oledEntity(m.name) : partDef(p.type)?.kind === 'sensor' ? lm75Entity(m.name) : partDef(p.type)?.kind === 'servo' ? servoEntity(m.name) : partDef(p.type)?.kind === 'buzzer' ? buzzerEntity(m.name) : partDef(p.type)?.kind === 'sonar' ? sonarEntity(m.name) : partDef(p.type)?.kind === 'pir' ? pirEntity(m.name) : partDef(p.type)?.kind === 'dht' ? dhtEntity(m.name) : partDef(p.type)?.kind === 'stepper' ? stepperEntity(m.name) : partDef(p.type)?.kind === 'sd' ? sdEntity(m.name) : null);
+const lcdOf = (m, p) => (partDefOf(p)?.kind === 'lcd' ? lcdEntity(m.name) : partDefOf(p)?.kind === 'oled' ? oledEntity(m.name) : partDefOf(p)?.kind === 'sensor' ? lm75Entity(m.name) : partDefOf(p)?.kind === 'servo' ? servoEntity(m.name) : partDefOf(p)?.kind === 'buzzer' ? buzzerEntity(m.name) : partDefOf(p)?.kind === 'sonar' ? sonarEntity(m.name) : partDefOf(p)?.kind === 'pir' ? pirEntity(m.name) : partDefOf(p)?.kind === 'dht' ? dhtEntity(m.name) : partDefOf(p)?.kind === 'stepper' ? stepperEntity(m.name) : partDefOf(p)?.kind === 'sd' ? sdEntity(m.name) : null);
 // (its generics: its id; a temperature sensor's saved temperature too, in half-degrees, #5342)
 // (an LM75's temperature, #5342; an ultrasonic sensor's distance, #5456: its generics)
 const genericsOf = (p, V) => {
-  const d = partDef(p.type), k = d?.kind;
+  const d = partDefOf(p), k = d?.kind;
   // (an LM75's temperature, #5342; an ultrasonic sensor's distance, #5456; a motion sensor's hold time, ms, and its
   // jumper, #5463; a temperature and humidity sensor's model and what it senses, in tenths, #5470)
   const g = [['id', `"${p.label || p.id}"`], ...(k === 'sensor' ? [['temp', Math.round((p.temp ?? 25) * 2)]] : []), ...(k === 'sonar' ? [['cm', p.cm ?? 100]] : []),
@@ -62,14 +62,14 @@ export function generateCircuit(model, lang, { source } = {}) {
   const ports = circuitPorts(m);
   const plan = netPlan(m, V, ports);
   // (each entity once: a project's KiCad part that behaves as a library IC is that IC's, #4280)
-  const types = [...new Map(m.parts.map((p) => partDef(p.type)).filter((d) => d?.kind === 'ic').map((d) => [entityOf(m, d).toLowerCase(), d])).values()];
+  const types = [...new Map(m.parts.map((p) => partDefOf(p)).filter((d) => d?.kind === 'ic').map((d) => [entityOf(m, d).toLowerCase(), d])).values()];
 
   const L = [];
   const rule = c + '='.repeat(78);
   L.push(rule, `${c} ${V ? 'Entity' : 'Module'}      : ${m.name}`, `${c} Description : the digital circuit ${source || `${m.name}.circ.json`}`);
   if (m.description) for (const line of m.description.split(/\r?\n/)) L.push(`${c}               ${line}`.trimEnd());
   L.push(`${c} Generator   : Silinx circuit editor (edit the circuit, not this file)`,
-    `${c} Parts       : ${m.parts.filter((p) => ['ic', 'drawn', 'model'].includes(partDef(p.type)?.kind)).map((p) => `${p.id} (${partLabel(partDef(p.type))})`).join(', ') || 'no ICs'}`,
+    `${c} Parts       : ${m.parts.filter((p) => ['ic', 'drawn', 'model'].includes(partDefOf(p)?.kind)).map((p) => `${p.id} (${partLabel(partDefOf(p))})`).join(', ') || 'no ICs'}`,
     `${c} Inputs      : ${ports.inputs.map((x) => `${x.name} (${x.part}, '1' while ${WHILE[x.kind]})`).join(', ') || 'none'}`,
     `${c} Outputs     : ${ports.outputs.map((x) => `${x.name} (${x.part}, '1' while lit)`).join(', ') || 'none'}`, rule, '');
   // two models in one file (#3901): the simulation's (behind `synthesis translate_off`: the simulator reads it, a synthesis
@@ -96,46 +96,46 @@ export function generateCircuit(model, lang, { source } = {}) {
   // (the levels of a palette symbol's composition placed, #7052: their HDL and that of the levels they hold, each once,
   // every level's name renamed for this circuit as its ICs' are, <circuit>_inc2)
   const levels = new Map();
-  for (const d of m.parts.map((p) => partDef(p.type)).filter((d) => d?.hdls)) for (const h of d.hdls) levels.set(h.name.toLowerCase(), h);
+  for (const d of m.parts.map((p) => partDefOf(p)).filter((d) => d?.hdls)) for (const h of d.hdls) levels.set(h.name.toLowerCase(), h);
   for (const h of levels.values()) {
     const text = [...levels.values()].reduce((t, x) => t.replace(new RegExp(`\\b${x.name}\\b`, 'gi'), levelEntity(m, x.name)), V ? h.vhdl : h.verilog);
     L.push(`${c} ${h.name}: a level of a palette symbol's composition`, ...text.trim().split('\n'), '');
   }
   // (a character LCD's entity, #5330: simulation only, its lines reported)
-  const lcds = m.parts.filter((p) => partDef(p.type)?.kind === 'lcd');
+  const lcds = m.parts.filter((p) => partDefOf(p)?.kind === 'lcd');
   if (lcds.length) { const T = []; (V ? vhdlLcd : verilogLcd)(T, lcdEntity(m.name)); L.push(OFF, ...T.slice(0, -1), ON, ''); }
   // (a graphic OLED's, #5336: its I²C peripheral and its controller, simulation only)
-  if (m.parts.some((p) => partDef(p.type)?.kind === 'oled')) { const T = []; (V ? vhdlOled : verilogOled)(T, oledEntity(m.name)); L.push(OFF, ...T.slice(0, -1), ON, ''); }
-  if (m.parts.some((p) => partDef(p.type)?.kind === 'sensor')) { const T = []; (V ? vhdlLm75 : verilogLm75)(T, lm75Entity(m.name)); L.push(OFF, ...T.slice(0, -1), ON, ''); }
-  if (m.parts.some((p) => partDef(p.type)?.kind === 'servo')) { const T = []; (V ? vhdlServo : verilogServo)(T, servoEntity(m.name)); L.push(OFF, ...T.slice(0, -1), ON, ''); }
-  if (m.parts.some((p) => partDef(p.type)?.kind === 'buzzer')) { const T = []; (V ? vhdlBuzzer : verilogBuzzer)(T, buzzerEntity(m.name)); L.push(OFF, ...T.slice(0, -1), ON, ''); }   // (#5454)
-  if (m.parts.some((p) => partDef(p.type)?.kind === 'sonar')) { const T = []; (V ? vhdlSonar : verilogSonar)(T, sonarEntity(m.name)); L.push(OFF, ...T.slice(0, -1), ON, ''); }   // (#5456)
-  if (m.parts.some((p) => partDef(p.type)?.kind === 'pir')) { const T = []; (V ? vhdlPir : verilogPir)(T, pirEntity(m.name)); L.push(OFF, ...T.slice(0, -1), ON, ''); }   // (#5463)
-  if (m.parts.some((p) => partDef(p.type)?.kind === 'dht')) { const T = []; (V ? vhdlDht : verilogDht)(T, dhtEntity(m.name)); L.push(OFF, ...T.slice(0, -1), ON, ''); }   // (#5470)
-  if (m.parts.some((p) => partDef(p.type)?.kind === 'stepper')) { const T = []; (V ? vhdlStepper : verilogStepper)(T, stepperEntity(m.name)); L.push(OFF, ...T.slice(0, -1), ON, ''); }   // (#5476)
-  if (m.parts.some((p) => partDef(p.type)?.kind === 'sd')) { const T = []; (V ? vhdlSd : verilogSd)(T, sdEntity(m.name)); L.push(OFF, ...T.slice(0, -1), ON, ''); }   // (#5477)
+  if (m.parts.some((p) => partDefOf(p)?.kind === 'oled')) { const T = []; (V ? vhdlOled : verilogOled)(T, oledEntity(m.name)); L.push(OFF, ...T.slice(0, -1), ON, ''); }
+  if (m.parts.some((p) => partDefOf(p)?.kind === 'sensor')) { const T = []; (V ? vhdlLm75 : verilogLm75)(T, lm75Entity(m.name)); L.push(OFF, ...T.slice(0, -1), ON, ''); }
+  if (m.parts.some((p) => partDefOf(p)?.kind === 'servo')) { const T = []; (V ? vhdlServo : verilogServo)(T, servoEntity(m.name)); L.push(OFF, ...T.slice(0, -1), ON, ''); }
+  if (m.parts.some((p) => partDefOf(p)?.kind === 'buzzer')) { const T = []; (V ? vhdlBuzzer : verilogBuzzer)(T, buzzerEntity(m.name)); L.push(OFF, ...T.slice(0, -1), ON, ''); }   // (#5454)
+  if (m.parts.some((p) => partDefOf(p)?.kind === 'sonar')) { const T = []; (V ? vhdlSonar : verilogSonar)(T, sonarEntity(m.name)); L.push(OFF, ...T.slice(0, -1), ON, ''); }   // (#5456)
+  if (m.parts.some((p) => partDefOf(p)?.kind === 'pir')) { const T = []; (V ? vhdlPir : verilogPir)(T, pirEntity(m.name)); L.push(OFF, ...T.slice(0, -1), ON, ''); }   // (#5463)
+  if (m.parts.some((p) => partDefOf(p)?.kind === 'dht')) { const T = []; (V ? vhdlDht : verilogDht)(T, dhtEntity(m.name)); L.push(OFF, ...T.slice(0, -1), ON, ''); }   // (#5470)
+  if (m.parts.some((p) => partDefOf(p)?.kind === 'stepper')) { const T = []; (V ? vhdlStepper : verilogStepper)(T, stepperEntity(m.name)); L.push(OFF, ...T.slice(0, -1), ON, ''); }   // (#5476)
+  if (m.parts.some((p) => partDefOf(p)?.kind === 'sd')) { const T = []; (V ? vhdlSd : verilogSd)(T, sdEntity(m.name)); L.push(OFF, ...T.slice(0, -1), ON, ''); }   // (#5477)
 
   // the circuit's module: its ports (a bus's bits one vector, led[0]…), its two bodies
   const decls = portDecls(ports);
   // (a module's instance, #4283: its pins that are ports)
-  const lcdMap = (p) => LCD_PORTS.map((k) => [k, plan.pinNet(p.id, partDef(p.type).pins.find((q) => q.name.toLowerCase() === k).n)]);
+  const lcdMap = (p) => LCD_PORTS.map((k) => [k, plan.pinNet(p.id, partDefOf(p).pins.find((q) => q.name.toLowerCase() === k).n)]);
   // (an OLED's SDA: its driven side, `sda`, and the net read, `sda_rd`)
-  const oledMap = (p) => { const n = (k) => partDef(p.type).pins.find((q) => q.name === k).n; return [['gnd', plan.pinNet(p.id, n('GND'))], ['vcc', plan.pinNet(p.id, n('VCC'))], ['scl', plan.pinNet(p.id, n('SCL'))], ['sda_rd', plan.pinNet(p.id, n('SDA'))], ['sda', plan.pinNet(p.id, n('SDA'), 'oc')]]; };
+  const oledMap = (p) => { const n = (k) => partDefOf(p).pins.find((q) => q.name === k).n; return [['gnd', plan.pinNet(p.id, n('GND'))], ['vcc', plan.pinNet(p.id, n('VCC'))], ['scl', plan.pinNet(p.id, n('SCL'))], ['sda_rd', plan.pinNet(p.id, n('SDA'))], ['sda', plan.pinNet(p.id, n('SDA'), 'oc')]]; };
   // (a temperature sensor, #5342: SDA's two sides as the OLED's, its OS driven, its address pins read)
   // (a servo, #5347: its power and its signal read)
-  const servoMap = (p) => ['GND', 'VCC', 'SIG'].map((k) => [k.toLowerCase(), plan.pinNet(p.id, partDef(p.type).pins.find((q) => q.name === k).n)]);
+  const servoMap = (p) => ['GND', 'VCC', 'SIG'].map((k) => [k.toLowerCase(), plan.pinNet(p.id, partDefOf(p).pins.find((q) => q.name === k).n)]);
   // (a buzzer, #5454: its + and its −)
   const buzzerMap = (p) => [['pos', plan.pinNet(p.id, 1)], ['neg', plan.pinNet(p.id, 2)]];
-  const lm75Map = (p) => { const n = (k) => partDef(p.type).pins.find((q) => q.name === k).n; return [...oledMap(p), ...['A0', 'A1', 'A2'].map((k) => [k.toLowerCase(), plan.pinNet(p.id, n(k))]), ['os', plan.pinNet(p.id, n('OS'), 'oc')]]; };
-  const icMap = (p) => (partDef(p.type).kind === 'lcd' ? lcdMap(p) : partDef(p.type).kind === 'oled' ? oledMap(p) : partDef(p.type).kind === 'sensor' ? lm75Map(p) : partDef(p.type).kind === 'servo' ? servoMap(p) : partDef(p.type).kind === 'buzzer' ? buzzerMap(p) : partDef(p.type).kind === 'sonar' ? sonarMap(p) : partDef(p.type).kind === 'pir' ? pirMap(p) : partDef(p.type).kind === 'dht' ? dhtMap(p) : partDef(p.type).kind === 'stepper' ? stepperMap(p) : partDef(p.type).kind === 'sd' ? sdMap(p) : (partDef(p.type).kind === 'model' ? partDef(p.type).pins.filter((q) => q.port) : icPorts(partDef(p.type))).map((q) => [q.bit == null ? pinPort(q) : pinKey(q), plan.pinNet(p.id, q.n, q.dir)]));   // (a module part's bit, #6839: joined by joinBits)
+  const lm75Map = (p) => { const n = (k) => partDefOf(p).pins.find((q) => q.name === k).n; return [...oledMap(p), ...['A0', 'A1', 'A2'].map((k) => [k.toLowerCase(), plan.pinNet(p.id, n(k))]), ['os', plan.pinNet(p.id, n('OS'), 'oc')]]; };
+  const icMap = (p) => (partDefOf(p).kind === 'lcd' ? lcdMap(p) : partDefOf(p).kind === 'oled' ? oledMap(p) : partDefOf(p).kind === 'sensor' ? lm75Map(p) : partDefOf(p).kind === 'servo' ? servoMap(p) : partDefOf(p).kind === 'buzzer' ? buzzerMap(p) : partDefOf(p).kind === 'sonar' ? sonarMap(p) : partDefOf(p).kind === 'pir' ? pirMap(p) : partDefOf(p).kind === 'dht' ? dhtMap(p) : partDefOf(p).kind === 'stepper' ? stepperMap(p) : partDefOf(p).kind === 'sd' ? sdMap(p) : (partDefOf(p).kind === 'model' ? partDefOf(p).pins.filter((q) => q.port) : icPorts(partDefOf(p))).map((q) => [q.bit == null ? pinPort(q) : pinKey(q), plan.pinNet(p.id, q.n, q.dir)]));   // (a module part's bit, #6839: joined by joinBits)
   // (an ultrasonic sensor, #5456: its power and its trigger read, its echo driven)
   // (a motion sensor, #5463: its power read, its input someone moving, its OUT driven)
   // (a temperature and humidity sensor, #5470: its DATA read, `data_rd`, and driven open drain, `data`)
   const dhtMap = (p) => [['vcc', plan.pinNet(p.id, 1)], ['gnd', plan.pinNet(p.id, 4)], ['data_rd', plan.pinNet(p.id, 2)], ['data', plan.pinNet(p.id, 2, 'oc')]];
   // (an SD card, #5477: its power, SCK, MOSI and CS read, MISO driven)
-  const sdMap = (p) => { const n = (k) => partDef(p.type).pins.find((q) => q.name === k).n; return [...['VCC', 'GND', 'SCK', 'MOSI', 'CS'].map((k) => [k.toLowerCase(), plan.pinNet(p.id, n(k))]), ['miso', plan.pinNet(p.id, n('MISO'), 'out')]]; };
+  const sdMap = (p) => { const n = (k) => partDefOf(p).pins.find((q) => q.name === k).n; return [...['VCC', 'GND', 'SCK', 'MOSI', 'CS'].map((k) => [k.toLowerCase(), plan.pinNet(p.id, n(k))]), ['miso', plan.pinNet(p.id, n('MISO'), 'out')]]; };
   // (a stepper motor, #5476: its power and its four inputs read)
-  const stepperMap = (p) => { const n = (k) => partDef(p.type).pins.find((q) => q.name === k).n; return ['VCC', 'GND', 'IN1', 'IN2', 'IN3', 'IN4'].map((k) => [k.toLowerCase(), plan.pinNet(p.id, n(k))]); };
+  const stepperMap = (p) => { const n = (k) => partDefOf(p).pins.find((q) => q.name === k).n; return ['VCC', 'GND', 'IN1', 'IN2', 'IN3', 'IN4'].map((k) => [k.toLowerCase(), plan.pinNet(p.id, n(k))]); };
   const pirMap = (p) => [['vcc', plan.pinNet(p.id, 1)], ['gnd', plan.pinNet(p.id, 3)], ['motion', portRef(partInputs(p)[0].port, V)], ['q', plan.pinNet(p.id, 2, 'out')]];
   const sonarMap = (p) => [['vcc', plan.pinNet(p.id, 1)], ['gnd', plan.pinNet(p.id, 4)], ['trig', plan.pinNet(p.id, 2)], ['echo', plan.pinNet(p.id, 3, 'out')]];
   const lamps = m.parts.flatMap((p) => partLamps(p).map((x) => [portRef(x.port, V), plan.pinNet(p.id, x.a), plan.pinNet(p.id, x.k)]));
@@ -149,7 +149,7 @@ export function generateCircuit(model, lang, { source } = {}) {
     if (plan.watched.length) L.push('  -- silinx: ignore unused-signal (watched by a logic probe)', `  signal ${plan.watched.join(', ')} : std_logic := 'X';`);
     L.push('begin');
     for (const [n, e, why] of plan.assigns) L.push(`  ${n} <= ${e};   -- ${why}`);
-    for (const p of m.parts) if (plan.inst.has(p.id)) L.push(`  ${plan.inst.get(p.id)} : entity work.${lcdOf(m, p) ?? entityOf(m, partDef(p.type))}${lcdOf(m, p) ? ` generic map (${genericsOf(p, true)})` : ''} port map (${joinBits(icMap(p), 'vhdl').map(([a, b]) => `${a} => ${b}`).join(', ')});`);
+    for (const p of m.parts) if (plan.inst.has(p.id)) L.push(`  ${plan.inst.get(p.id)} : entity work.${lcdOf(m, p) ?? entityOf(m, partDefOf(p))}${lcdOf(m, p) ? ` generic map (${genericsOf(p, true)})` : ''} port map (${joinBits(icMap(p), 'vhdl').map(([a, b]) => `${a} => ${b}`).join(', ')});`);
     for (const [o, a, k] of lamps) L.push(`  ${o} <= '1' when to_x01(${a}) = '1' and to_x01(${k}) = '0' else '0';`);
     L.push('end architecture circuit;', ON);
   } else {
@@ -158,7 +158,7 @@ export function generateCircuit(model, lang, { source } = {}) {
     if (plan.signals.length) L.push(`  wire ${plan.signals.join(', ')};`);
     if (plan.watched.length) L.push('  // silinx: ignore unused-signal (watched by a logic probe)', `  wire ${plan.watched.join(', ')};`);
     for (const [n, e, why] of plan.assigns) L.push(`  assign ${n} = ${e};   // ${why}`);
-    for (const p of m.parts) if (plan.inst.has(p.id)) L.push(`  ${lcdOf(m, p) ?? entityOf(m, partDef(p.type))}${lcdOf(m, p) ? ` #(${genericsOf(p, false)})` : ''} ${plan.inst.get(p.id)} (${joinBits(icMap(p), 'verilog', partDef(p.type).vectors).map(([a, b]) => `.${a}(${b})`).join(', ')});`);
+    for (const p of m.parts) if (plan.inst.has(p.id)) L.push(`  ${lcdOf(m, p) ?? entityOf(m, partDefOf(p))}${lcdOf(m, p) ? ` #(${genericsOf(p, false)})` : ''} ${plan.inst.get(p.id)} (${joinBits(icMap(p), 'verilog', partDefOf(p).vectors).map(([a, b]) => `.${a}(${b})`).join(', ')});`);
     for (const [o, a, k] of lamps) L.push(`  assign ${o} = (${a} === 1'b1) && (${k} === 1'b0);`);
     L.push('`else', ...dig.decl.map((x) => `  ${x}`), ...dig.body.map((x) => `  ${x}`), '`endif', 'endmodule');
   }
@@ -175,7 +175,7 @@ export function generateCircuit(model, lang, { source } = {}) {
 function netPlan(m, V, ports) {
   const nets = circuitNets(m);
   const used = new Set([m.name, ...portDecls(ports).map((x) => x.name)].map((s) => s.toLowerCase()));
-  for (const d of m.parts.map((p) => partDef(p.type)).filter((d) => d?.kind === 'ic' || d?.kind === 'model')) used.add(entityOf(m, d).toLowerCase());
+  for (const d of m.parts.map((p) => partDefOf(p)).filter((d) => d?.kind === 'ic' || d?.kind === 'model')) used.add(entityOf(m, d).toLowerCase());
   const fresh = (base) => { let s = base, k = 1; while (used.has(s.toLowerCase())) s = `${base}_${++k}`; used.add(s.toLowerCase()); return s; };
   const typeOf = new Map(m.parts.map((p) => [p.id, p.type]));
   const strong = nets.nets.map((net) => net.pins.some((q) => q.dir === 'out' || q.dir === 'oc' || isSupply(q)));
@@ -218,17 +218,17 @@ function netPlan(m, V, ports) {
     drv[i] = pulls[i].length ? fresh(`${name[i]}_d`) : name[i];
   });
   // (a character LCD too, #5330: its entity's instance, simulation only)
-  if (m.parts.some((p) => partDef(p.type)?.kind === 'lcd')) used.add(lcdEntity(m.name).toLowerCase());
-  if (m.parts.some((p) => partDef(p.type)?.kind === 'oled')) used.add(oledEntity(m.name).toLowerCase());
-  if (m.parts.some((p) => partDef(p.type)?.kind === 'sensor')) used.add(lm75Entity(m.name).toLowerCase());
-  if (m.parts.some((p) => partDef(p.type)?.kind === 'servo')) used.add(servoEntity(m.name).toLowerCase());
-  if (m.parts.some((p) => partDef(p.type)?.kind === 'buzzer')) used.add(buzzerEntity(m.name).toLowerCase());
-  const inst = new Map(m.parts.filter((p) => ['ic', 'model', 'lcd', 'oled', 'sensor', 'servo', 'buzzer', 'sonar', 'pir', 'dht', 'stepper', 'sd'].includes(partDef(p.type)?.kind)).map((p) => [p.id, fresh(`u_${p.id}`)]));
-  if (m.parts.some((p) => partDef(p.type)?.kind === 'sonar')) used.add(sonarEntity(m.name).toLowerCase());
-  if (m.parts.some((p) => partDef(p.type)?.kind === 'pir')) used.add(pirEntity(m.name).toLowerCase());
-  if (m.parts.some((p) => partDef(p.type)?.kind === 'dht')) used.add(dhtEntity(m.name).toLowerCase());
-  if (m.parts.some((p) => partDef(p.type)?.kind === 'stepper')) used.add(stepperEntity(m.name).toLowerCase());
-  if (m.parts.some((p) => partDef(p.type)?.kind === 'sd')) used.add(sdEntity(m.name).toLowerCase());
+  if (m.parts.some((p) => partDefOf(p)?.kind === 'lcd')) used.add(lcdEntity(m.name).toLowerCase());
+  if (m.parts.some((p) => partDefOf(p)?.kind === 'oled')) used.add(oledEntity(m.name).toLowerCase());
+  if (m.parts.some((p) => partDefOf(p)?.kind === 'sensor')) used.add(lm75Entity(m.name).toLowerCase());
+  if (m.parts.some((p) => partDefOf(p)?.kind === 'servo')) used.add(servoEntity(m.name).toLowerCase());
+  if (m.parts.some((p) => partDefOf(p)?.kind === 'buzzer')) used.add(buzzerEntity(m.name).toLowerCase());
+  const inst = new Map(m.parts.filter((p) => ['ic', 'model', 'lcd', 'oled', 'sensor', 'servo', 'buzzer', 'sonar', 'pir', 'dht', 'stepper', 'sd'].includes(partDefOf(p)?.kind)).map((p) => [p.id, fresh(`u_${p.id}`)]));
+  if (m.parts.some((p) => partDefOf(p)?.kind === 'sonar')) used.add(sonarEntity(m.name).toLowerCase());
+  if (m.parts.some((p) => partDefOf(p)?.kind === 'pir')) used.add(pirEntity(m.name).toLowerCase());
+  if (m.parts.some((p) => partDefOf(p)?.kind === 'dht')) used.add(dhtEntity(m.name).toLowerCase());
+  if (m.parts.some((p) => partDefOf(p)?.kind === 'stepper')) used.add(stepperEntity(m.name).toLowerCase());
+  if (m.parts.some((p) => partDefOf(p)?.kind === 'sd')) used.add(sdEntity(m.name).toLowerCase());
   const Z = V ? "'Z'" : "1'bz", lit = (v) => (V ? `'${v}'` : `1'b${v.toLowerCase()}`);
   const netOf = (id, n) => nets.pinNet.get(`${id}.${n}`);
   // (an output drives the net's strong side, an input reads the net)
@@ -238,7 +238,7 @@ function netPlan(m, V, ports) {
   const assigns = [], targets = new Set();
   const add = (i, e, why) => { if (drv[i]) { assigns.push([drv[i], e, why]); targets.add(i); } };
   for (const p of m.parts) {
-    const d = partDef(p.type);
+    const d = partDefOf(p);
     if (!d) continue;
     // (the supply's terminals; a board's 5V, 3V3 and GND, #5215, its pins joined inside it driven once)
     for (const x of supplyPins(d)) if (!targets.has(netOf(p.id, x.n))) add(netOf(p.id, x.n), lit(x.value), d.kind === 'supply' ? `${p.id} ${x.value === '1' ? '+' : '−'}` : `${p.id} ${d.pins.find((q) => q.n === x.n).name}`);

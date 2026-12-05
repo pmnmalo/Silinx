@@ -4,7 +4,7 @@
 // more; data-input sense-down / sense-up, data-lever which), its saved ones while not trying it. Its look:
 // web/css/circuit-editor.css.
 import { sv } from './dom.js';
-import { partDef } from '/core/circuit-parts.js';
+import { partDefOf } from '/core/circuit-parts.js';
 
 const P = 20;
 const shown = (x, v) => `${v.toFixed(String(x.step).split('.')[1]?.length ?? 0)} ${x.unit}`;
@@ -12,7 +12,7 @@ const shown = (x, v) => `${v.toFixed(String(x.step).split('.')[1]?.length ?? 0)}
 /** The body of a DHT, appended to g (its pins are circuit-draw.js's); `s` its state while trying it (sim.dhts()'s:
  *  { temp, hum, reads }) or none. */
 export function drawDht(g, p, s) {
-  const d = partDef(p.type), ox = p.x * P, oy = p.y * P, cx = ox + 1.5 * P, top = oy - 9.4 * P, bottom = oy - 1.2 * P, v = `d${d.variant}`;
+  const d = partDefOf(p), ox = p.x * P, oy = p.y * P, cx = ox + 1.5 * P, top = oy - 9.4 * P, bottom = oy - 1.2 * P, v = `d${d.variant}`;
   for (let k = 0; k < 4; k++) g.append(sv('path', { d: `M${ox + k * P},${oy}V${bottom}`, class: 'circ-dht-leg' }));
   g.append(sv('rect', { x: ox - 1.5 * P, y: top, width: 6 * P, height: bottom - top, rx: 3, class: `circ-dht-case ${v}` }),
     sv('text', { x: cx, y: top - 6, 'text-anchor': 'middle', class: 'circ-label', 'data-no-i18n': 'true' }, p.label || p.id));

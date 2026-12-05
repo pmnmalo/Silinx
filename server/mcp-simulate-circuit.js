@@ -51,8 +51,8 @@ export async function simulateCircuitFile(m0, steps, base, hdl = {}, { ngspice =
   // (an ultrasonic sensor, #5456: its distance set by its id, cm; a step's after_us, the time let pass before its inputs
   // are set, its echo meanwhile)
   // (a part that senses more than one, #5470: each by <id>.<prop>, a DHT's DHT1.temp and DHT1.hum)
-  const { partDef, sensePin } = await import('../core/circuit-parts.js');
-  const sensing = new Map(m.parts.flatMap((p) => (partDef(p.type)?.sense ?? []).map((x) => [sensePin(p, x).toLowerCase(), { p, x }])));
+  const { partDef, partDefOf, sensePin } = await import('../core/circuit-parts.js');
+  const sensing = new Map(m.parts.flatMap((p) => (partDefOf(p)?.sense ?? []).map((x) => [sensePin(p, x).toLowerCase(), { p, x }])));
   // (a temperature and humidity sensor, #5470: what it senses, its reads answered)
   const dhtText = () => Object.entries(sim.dhts()).map(([id, s]) => `; ${id} ${s.temp} °C, ${s.hum} %, ${s.reads} read(s) answered`).join('');
   const sonarText = () => Object.entries(sim.sonars()).map(([id, s]) => `; ${id} ${s.cm} cm${s.measuring ? ', measuring' : ''}${s.echo == null ? '' : `, its last echo ${s.echo} µs`}`).join('');
