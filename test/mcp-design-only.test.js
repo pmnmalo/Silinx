@@ -116,14 +116,14 @@ test('set_design_properties: a board makes a design project an FPGA project, des
   await designProject('d4');
   const r = await ok('set_design_properties', { project: 'd4', board: 'basys2', update_constraints: true });
   // (Change Mode's plan, as mode board, #6268: its constraints written from the board's pins)
-  assert.equal(r.text, 'd4: a single device now (nothing lost).\n  its board basys2\n  its board placed on its bench bench/bench.circ.json\n  its constraints file constraints/top.ucf, to be written');
+  assert.equal(r.text, 'd4: a single device now (nothing lost).\n  its board basys2\n  its board placed on its bench bench/bench.circ.json\n  its files moved into its device\'s folder, basys2/ (src)\n  its constraints file basys2/constraints/top.ucf, to be written');   // (its device's folder, #7316)
   let pj = await P.readProject('d4');
-  assert.deepEqual([pj.kind, pj.profile, pj.board, pj.constraints], [undefined, 'fpga', 'basys2', 'constraints/top.ucf']);
-  assert.ok(fs.existsSync(path.join(P.projectDir('d4'), 'constraints/top.ucf')));
-  assert.match((await ok('project_info', { project: 'd4' })).text, /^d4: top traffic, test bench \(none\), basys2 \(xc3s250ecp132-4\), constraints constraints\/top\.ucf/);
+  assert.deepEqual([pj.kind, pj.profile, pj.board, pj.constraints], [undefined, 'fpga', 'basys2', 'basys2/constraints/top.ucf']);
+  assert.ok(fs.existsSync(path.join(P.projectDir('d4'), 'basys2/constraints/top.ucf')));
+  assert.match((await ok('project_info', { project: 'd4' })).text, /^d4: top traffic, test bench \(none\), basys2 \(xc3s250ecp132-4\), constraints basys2\/constraints\/top\.ucf/);
   // (and back: its sources all drawings; the constraints left on the disk)
   const b = await ok('set_design_properties', { project: 'd4', design_only: true });
-  assert.equal(b.text, 'WARNING: design_only is deprecated (#4103): give profile (true is profile logic, false profile fpga).\nd4: a design and simulation project now (no FPGA): no board, no constraints (constraints/top.ucf left on the disk, out of the project).');
+  assert.equal(b.text, 'WARNING: design_only is deprecated (#4103): give profile (true is profile logic, false profile fpga).\nd4: a design and simulation project now (no FPGA): no board, no constraints (basys2/constraints/top.ucf left on the disk, out of the project).');
   pj = await P.readProject('d4');
   assert.deepEqual([pj.kind, pj.profile, pj.board, pj.constraints], [undefined, 'logic', null, null]);
   await fails('set_design_properties', { project: 'd4', design_only: true }, 'the project \'d4\' is a design and simulation project already');
