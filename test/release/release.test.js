@@ -37,7 +37,9 @@ const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf
 // zipMB 48 → 50 (#6232, Pedro's decision, with research/ left out and the Spartan-6's and 7-series' nextpnr to be
 // downloaded on first use): the guide's pictures, the AVR compiler's package, the Arduino and System examples took it to
 // 48.07 MB (2026-11-29)
-const BUDGET = { zipMB: 50, appMB: 156 };
+// zipMB 50 → 52 and appMB 156 → 160 (#7244, Pedro's decision): the XC6SLX9's device description (#7066, 1.17 MB of gzip,
+// which zip does not compress) took it from 49.0 MB to 50.4 MB, unzipped 156.7 MB (2026-12-05)
+const BUDGET = { zipMB: 52, appMB: 160 };
 
 const has = (cmd) => { try { execFileSync(cmd, ['-v'], { stdio: 'ignore' }); return true; } catch { return false; } };
 const SKIP = process.platform === 'win32' ? 'the release is packaged on Linux (zip): not on Windows'
