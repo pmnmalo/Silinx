@@ -51,6 +51,13 @@ export const CONSOLE_PT_PATTERNS = [
   // (a processor at a breakpoint, one not kept, #6565)
   // (a microcontroller's drawing its program does not call, #7197: core/node-units.js)
   // (an FPGA node's modules from outside its folder, #7197: server/system-implement.js)
+  // (a module placed in a device's Modules, #7197: core/module-drop.js listModule, core/implement-in-apply.js)
+  [/^(\w+) placed in (\S+): its Modules now (.+?)( \(its source (\S+) where it is\))?$/, (m, mod, d, l, src, f) => `${mod} colocado em ${d}: os seus Módulos agora ${l}${src ? ` (a sua fonte ${f} onde está)` : ''}`],
+  [/^(\w+) placed in (\S+): its Modules had it already \(its source (\S+) where it is\)$/, '$1 colocado em $2: os seus Módulos já o tinham (a sua fonte $3 onde está)'],
+  [/^(\w+) is in (\S+)'s Modules already$/, '$1 já está nos Módulos de $2'],
+  [/^(\w+): (\S+) keeps no list of modules \(an FPGA does\): put the module in its folder$/, '$1: $2 não tem lista de módulos (uma FPGA tem): ponha o módulo na sua pasta'],
+  [/^(\w+) is the device's already: instantiate it in its top$/, '$1 já é do dispositivo: instancie-o no seu topo'],
+  [/^no device '(.+)' on the bench$/, "nenhum dispositivo '$1' na bancada"],
   [/^System node (\S+): its modules from outside its folder: (.+)$/, 'Nó do Sistema $1: os seus módulos de fora da sua pasta: $2'],
   [/^System node (\S+): its module (\w+) \(its Modules\) is in no source of the project$/, 'Nó do Sistema $1: o seu módulo $2 (os seus Módulos) não está em nenhuma fonte do projeto'],
   [/^(\w+) \((\S+)\): not built: (\S+)'s program calls neither (\w+)\(\) nor (\w+)\(\)$/, "$1 ($2): não construído: o programa de $3 não chama $4() nem $5()"],

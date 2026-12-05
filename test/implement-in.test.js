@@ -82,7 +82,7 @@ test('#7196 the MCP\'s implement_in: a chip of a Basys2 project\'s bench into it
   } finally { await fs.rm(tmp, { recursive: true, force: true }); }
 });
 
-test('#7196 the MCP\'s implement_in in a multi-device project: the module\'s file into the FPGA\'s folder, its constraints file named on its part; a hand-written module refused by the Arduino', async () => {
+test('#7196 #7197 the MCP\'s implement_in in a multi-device project: the module in the FPGA\'s Modules, its source where it is; its constraints file named on its part; a hand-written module refused by the Arduino', async () => {
   const fs = await import('node:fs/promises');
   const { scratchEnv } = await import('./server-helpers.js');
   const tmp = await scratchEnv('silinx-implement-in-multi-');
@@ -100,10 +100,11 @@ test('#7196 the MCP\'s implement_in in a multi-device project: the module\'s fil
     assert.deepEqual([uno.isError, uno.text], [true, 'implement_in: U1 (g): a hand-written VHDL or Verilog module cannot be implemented in a microcontroller (uno)']);
     const r = await ok('implement_in', { project: 'mm', chip: 'U1', device: 'fpga' });
     assert.deepEqual(r.text.split('\n'), ['U1 (g) implemented in fpga: removed from the bench with 2 wire(s); instantiate g in fpga\'s top to use it',
-      'src/g.vhd moved into fpga\'s folder: fpga/g.vhd', 'fpga/fpga.ucf: a on B2, y on A3']);
-    assert.deepEqual(r.data.moved, [['src/g.vhd', 'fpga/g.vhd']]);
+      'g placed in fpga: its Modules now g (its source src/g.vhd where it is)', 'fpga/fpga.ucf: a on B2, y on A3']);
+    assert.deepEqual(r.data.moved, [], 'its source not moved (#7197)');
     const bench = JSON.parse((await fs.readFile(`${tmp}/ws/mm/${B}`, 'utf8')));
-    assert.deepEqual(bench.parts.map((p) => [p.id, p.constraints ?? null]), [['F1', 'fpga/fpga.ucf'], ['A1', null]]);
+    assert.deepEqual(bench.parts.map((p) => [p.id, p.constraints ?? null, p.modules ?? null]), [['F1', 'fpga/fpga.ucf', ['g']], ['A1', null, null]]);
+    await fs.access(`${tmp}/ws/mm/src/g.vhd`);
     assert.match(await fs.readFile(`${tmp}/ws/mm/fpga/fpga.ucf`, 'utf8'), /NET "y"\s+LOC = "A3"/);
   } finally { await fs.rm(tmp, { recursive: true, force: true }); }
 });

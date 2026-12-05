@@ -20,3 +20,16 @@ test('#7198 placeModule: a chip of the module under everything on the circuit, a
   assert.deepEqual(belowAll(normalizeCircuit({ name: 'e', parts: [], wires: [] })), [0, 0]);
   assert.ok(placeModule(m, 'nothere').error);
 });
+
+test('#7197 listModule: the module in an FPGA\'s Modules, once; a microcontroller keeps no list; no such device', async () => {
+  const fs = await import('node:fs');
+  const { listModule } = await import('../core/module-drop.js');
+  const m = normalizeCircuit(JSON.parse(fs.readFileSync(new URL('../examples/uart-avr/bench/bench.circ.json', import.meta.url), 'utf8')));
+  const r = listModule(m, 'fpga', 'extra');
+  assert.equal(r.line, 'extra placed in fpga: its Modules now extra');
+  assert.deepEqual(r.model.parts.find((p) => p.label === 'fpga').modules, ['extra']);
+  assert.deepEqual(listModule(r.model, 'fpga', 'EXTRA'), { model: null, line: 'EXTRA is in fpga\'s Modules already' });
+  assert.equal(listModule(r.model, 'fpga', 'other').line, 'other placed in fpga: its Modules now extra, other');
+  assert.deepEqual(listModule(m, 'uno', 'extra'), { error: 'extra: uno keeps no list of modules (an FPGA does): put the module in its folder' });
+  assert.deepEqual(listModule(m, 'zz', 'extra'), { error: 'no device \'zz\' on the bench' });
+});

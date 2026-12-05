@@ -207,8 +207,9 @@ A chip of the project's bench (#7196) can be moved into one of the bench's devic
 **Implement in** lists the devices; **Implement** moves it. The chip and the wires on its pins leave the bench; in an
 FPGA, each of its ports goes on the package pin of the board's pin its wire reached, written into the device's
 constraints file (wire each of the chip's pins to one of the board's pins first: a pin wired to none is refused,
-named); in a multi-device project the module's file moves into the device's folder, its drawing with it, and a drawing's
-code is made again in the device's language. A drawing goes into any device; a hand-written VHDL or Verilog module only
+named); in a multi-device project an FPGA lists the module in its **Modules** (its Properties), its source staying where it
+is, so that several devices can use the same module; a microcontroller gets the module's file in its folder, its drawing
+with it, its code made in the device's language. A drawing goes into any device; a hand-written VHDL or Verilog module only
 into an FPGA. The device's top is not changed: instantiate the module in it. The MCP's `implement_in` does the same.
 
 A schematic's palette block (a counter, an adder, a comparator drawn from the palette, #7052) is listed by its symbol's
