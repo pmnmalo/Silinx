@@ -10,8 +10,6 @@ import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { pickSourceType, waitNewSourcePage } from './new-source-helpers.js';
 import { benchSaved } from './system-helpers.js';
 
-// (the root layout until #7200 step 3: a single device project's PS program its root ps/, the PS row's and HLS's)
-process.env.SILINX_DEVICE_FOLDERS = '0';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -43,10 +41,10 @@ uiTest('#4686 a single device project on the Zybo Z7: Add Source\'s PS Program, 
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   // (New Source's line, after the project's save and reload: silinx.json written, not only the page's project)
-  await page.waitConsole(/^Created PS Program \(Zynq\) 'ps\/main\.c'\.$/m);
-  await page.waitFor(() => window.SilinxApp.S.fileTree.includes('ps/main.c') && window.SilinxApp.S.project.ps === 'ps/main.c', [], { what: 'ps/main.c, the project\'s PS program' });
-  assert.match(await readWs(env, 'ZyboPs2', 'ps/main.c'), /Hello from the Cortex-A9 of Digilent Zybo Z7/);
-  assert.equal(JSON.parse(await readWs(env, 'ZyboPs2', 'silinx.json')).ps, 'ps/main.c');
+  await page.waitConsole(/^Created PS Program \(Zynq\) 'zybo_z7\/ps\/main\.c'\.$/m);
+  await page.waitFor(() => window.SilinxApp.S.fileTree.includes('zybo_z7/ps/main.c') && window.SilinxApp.S.project.ps === 'zybo_z7/ps/main.c', [], { what: 'ps/main.c, the project\'s PS program' });
+  assert.match(await readWs(env, 'ZyboPs2', 'zybo_z7/ps/main.c'), /Hello from the Cortex-A9 of Digilent Zybo Z7/);
+  assert.equal(JSON.parse(await readWs(env, 'ZyboPs2', 'silinx.json')).ps, 'zybo_z7/ps/main.c');
   // (the Design pane: the PS, its program under it; no HLS module of it)
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'PS'), [], { what: 'the PS\'s row' });
   const r = await rows(page);

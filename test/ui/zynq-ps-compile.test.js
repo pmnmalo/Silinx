@@ -12,8 +12,6 @@ import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { ROOT } from '../server-helpers.js';
 
-// (the root layout until #7200 step 3)
-process.env.SILINX_DEVICE_FOLDERS = '0';
 
 const STUB = path.join(ROOT, 'test/fixtures/arm-gcc-stub/arm-none-eabi-gcc');
 const OCD = path.join(ROOT, 'test/fixtures/openocd-stub/openocd');
