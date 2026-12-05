@@ -29,12 +29,14 @@ export const PROCESSOR_EXAMPLES = {
   nrf52: ['blinky-microbit', 'traffic-microbit', 'stopwatch-microbit', 'clock-microbit', 'lock-microbit', 'uart-microbit'],
   // (the STM32 boards', #6647: in C on the Pico's shield, each board's its own; scripts/stm32-examples.mjs)
   stm32: ['nucleo', 'bluepill'].flatMap(b => ['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => `${n}-${b}`)),
-  // (the MSP430 LaunchPads', #6648: their phase 6's)
-  msp430: [],
+  // (the MSP430 LaunchPads', #6648: the STM32 boards' programs in C on the ESP32-C3's shield, its LEDs and LCD on two
+  // 74HC595s, each LaunchPad's its own; scripts/msp430-examples.mjs)
+  msp430: ['g2et', 'fr2433'].flatMap(b => ['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => `${n}-${b}`)),
 };
 /** The boards whose examples are their own (#6645), each its examples' suffix: an example of another board of their type
  *  is not theirs (its bench wired to its board's headers). */
-export const BOARD_SUFFIX = { 'esp32-devkitc': 'esp32', 'esp32-s3-devkitc': 'esp32s3', 'esp32-c3-devkitm': 'esp32c3', 'nucleo-f401re': 'nucleo', bluepill: 'bluepill' };
+export const BOARD_SUFFIX = { 'esp32-devkitc': 'esp32', 'esp32-s3-devkitc': 'esp32s3', 'esp32-c3-devkitm': 'esp32c3', 'nucleo-f401re': 'nucleo', bluepill: 'bluepill',
+  'msp-exp430g2et': 'g2et', 'msp-exp430fr2433': 'fr2433' };
 /** The board a processor board's example is of, by its suffix (BOARD_SUFFIX), or null (its type's first board's). */
 export const exampleBoardOf = name => Object.keys(BOARD_SUFFIX).find(b => String(name).endsWith(`-${BOARD_SUFFIX[b]}`)) ?? null;
 /** The processor boards' examples in their order: after the Circuit versions, before the System examples. */
