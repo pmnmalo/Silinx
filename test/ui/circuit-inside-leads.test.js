@@ -8,6 +8,8 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { halfAdder } from '../circuit-helpers.mjs';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -24,11 +26,11 @@ const fills = (page) => page.eval((ed) => {
 const NONE = { U1: Array(12).fill('none'), U2: Array(12).fill('none') };
 
 uiTest('#4299 Show inside: an IC\'s leads unfilled (no black triangles), in both themes and standards, in the print', E, async (page) => {
-  await makeProject(env, { name: 'CircLeads', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
+  await makeProject(env, { name: 'CircLeads', top: '', files: { 'xc3s250e/src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircLeads');
   await page.eval(() => { for (const k of ['silinx.circuit.inside', 'silinx.symbols']) try { localStorage.removeItem(k); } catch { /* none */ } });
-  await page.eval(() => window.SilinxApp.openFile('src/half_adder.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/half_adder.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=BB1]`), [ED], { what: 'the circuit editor' });
   await page.click(`${ED} .circ-inside`);
   await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-gate-ieee`).length === 8, [ED], { what: 'the gates inside' });

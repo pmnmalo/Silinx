@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -25,7 +27,7 @@ end;
 const NEG = 'module neg(input clk, input d, output reg q);\n  always @(negedge clk) q <= d;\nendmodule\n';
 
 uiTest('#1530 View C Model: an HDL module\'s C model, read-only (its _step); a design that cannot be one said; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CModel', top: 'counter', files: { 'src/counter.vhd': CNT, 'src/neg.v': NEG } });
+  await makeProject(env, { name: 'CModel', top: 'counter', files: { 'xc3s250e/src/counter.vhd': CNT, 'xc3s250e/src/neg.v': NEG } });
   await page.openProject('CModel');
   await page.showMessages();
   await page.treeRow('#hier', 'counter');
@@ -43,7 +45,7 @@ uiTest('#1530 View C Model: an HDL module\'s C model, read-only (its _step); a d
   await page.setView('sim');
   await page.treeRow('#hier', 'neg');
   await page.treeRow('#procs', 'View C Model', { dbl: true, exact: true });
-  await page.waitConsole(/ERROR: the C model of 'neg': a falling edge of 'clk': only rising edges are modelled \(line 2, src\/neg\.v\)/);
+  await page.waitConsole(/ERROR: the C model of 'neg': a falling edge of 'clk': only rising edges are modelled \(line 2, xc3s250e\/src\/neg\.v\)/);
   await page.setView('impl');
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));

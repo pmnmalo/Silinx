@@ -7,6 +7,8 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { msiBench } from '../circuit-helpers.mjs';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -24,10 +26,10 @@ uiTest('Circuit editor: a 4028 decoder written once in VHDL: Parts panel, Check,
     p.x = -14; p.y = 5 * k;
     w.points[0] = [p.x, p.y];
   });
-  await makeProject(env, { name: 'CircCmosDecoder', top: '', files: { 'src/c4028.circ.json': JSON.stringify(m, null, 2) } });
+  await makeProject(env, { name: 'CircCmosDecoder', top: '', files: { 'xc3s250e/src/c4028.circ.json': JSON.stringify(m, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircCmosDecoder');
-  await page.eval(() => window.SilinxApp.openFile('src/c4028.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/c4028.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="4028"]`), [ED], { what: 'its row' });
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="4028"]`).textContent, ED), '4028 BCD to decimal decoder');
   await page.click(`${ED} .circ-check`);

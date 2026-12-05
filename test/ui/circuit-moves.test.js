@@ -8,6 +8,8 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { halfAdder } from '../circuit-helpers.mjs';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -22,10 +24,10 @@ const where = (m, id) => { const p = m.parts.find((x) => x.id === id); return [p
 const wire = (m, id) => m.wires.find((w) => w.id === id).points;
 
 uiTest('Circuit editor: a breadboard dragged carries its parts, the wires follow (Keep connections); turned; copied and pasted', E, async (page) => {
-  await makeProject(env, { name: 'CircMoves', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
+  await makeProject(env, { name: 'CircMoves', top: '', files: { 'xc3s250e/src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircMoves');
-  await page.eval(() => window.SilinxApp.openFile('src/half_adder.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/half_adder.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=BB1]`), [ED], { what: 'the circuit editor' });
   await page.eval(() => { try { localStorage.removeItem('silinx.circuit.keep'); } catch { /* none */ } });
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-keep-in`).checked, ED), true, 'on by default');

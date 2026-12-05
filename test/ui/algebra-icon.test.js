@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -32,7 +34,7 @@ uiTest('Boolean Algebra: its own icon in the Tools menu, New Source, the Design 
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.active?.id === 'tt:src/maj3.bool.json', [], { what: 'the algebra editor' });
+  await page.waitFor(() => window.Silinx.active?.id === 'tt:xc3s250e/src/maj3.bool.json', [], { what: 'the algebra editor' });
 
   // the tab
   assert.deepEqual(await page.eval(() => { const t = window.Silinx.active.tab.querySelector('.ico'); return [t.dataset.ico, t.innerHTML]; }), ALG);
