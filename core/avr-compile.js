@@ -36,7 +36,7 @@ export const firmwareSources = (files, id) => files.filter(f => SOURCE.test(f) &
 export function nodeSketch(node, files) {
   const sources = firmwareSources(files, node.id);
   const inos = sources.filter(f => /\.ino$/.test(f));
-  if (!inos.length) return { error: `${node.id}: no sketch in its folder ${node.id}/ (an .ino: write one, or draw its program)` };
+  if (!inos.length) return { error: `${node.id}: no sketch in its folder ${node.id}/ (an .ino: write one, its program, calling its drawings' <module>_init() and <module>_tick())` };
   const base = f => f.split('/').pop().replace(/\.\w+$/, '');
   const fw = /\.hex$/i.test(node.firmware || '') ? node.firmware : null;
   const main = inos.find(f => fw && base(f) === base(fw)) || inos[0];

@@ -36,7 +36,7 @@ test('#5503 the node\'s sketch: its main .ino, its .hex (the firmware\'s when a 
   const two = [...FILES, 'uno/main.ino'];
   assert.equal(nodeSketch(UNO, two).main, 'uno/blink.ino');
   assert.equal(nodeSketch({ ...UNO, firmware: 'uno/main.hex' }, two).main, 'uno/main.ino');
-  assert.deepEqual(nodeSketch({ ...UNO, id: 'fpga' }, FILES), { error: 'fpga: no sketch in its folder fpga/ (an .ino: write one, or draw its program)' });
+  assert.deepEqual(nodeSketch({ ...UNO, id: 'fpga' }, FILES), { error: 'fpga: no sketch in its folder fpga/ (an .ino: write one, its program, calling its drawings\' <module>_init() and <module>_tick())' });
   assert.deepEqual(nodeSketch(UNO, ['uno/my sketch.ino']), { error: 'uno/my sketch.ino: a sketch\'s name is letters, digits, _ . and - (arduino-cli\'s)' });
 });
 

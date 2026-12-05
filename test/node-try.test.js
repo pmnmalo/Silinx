@@ -14,7 +14,7 @@ test('a processor\'s program: its assembly, its sketch\'s main .ino, its firmwar
   // (a sketch and an .asm: the sketch, as its build)
   assert.deepEqual(nodeTry(uno, ['uno/a.ino', 'uno/x.asm']), { file: 'uno/a.ino', how: 'program' });
   // (its build's files left out)
-  assert.deepEqual(nodeTry(uno, ['uno/build/x.asm']), { error: 'uno: no sketch in its folder uno/ (an .ino: write one, or draw its program)' });
+  assert.deepEqual(nodeTry(uno, ['uno/build/x.asm']), { error: 'uno: no sketch in its folder uno/ (an .ino: write one, its program, calling its drawings\' <module>_init() and <module>_tick())' });
 });
 
 test('a MicroPython node\'s: its firmware\'s .py, else main.py, code.py, the first', () => {

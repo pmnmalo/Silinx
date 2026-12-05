@@ -19,7 +19,7 @@ const ARCHS = [...new Set(MCU_BOARDS.map(b => b.arch))];
 const ARCH_ALLOWED = new Map([
   ['web/js/circuit-draw-board.js', 1], ['web/js/system-emu-view.js', 3], ['web/js/system-firmware-ui.js', 1],
   ['web/js/system-implement-tree.js', 1], ['core/avr-compile.js', 1],
-  ['core/drawing-code.js', 2], ['core/node-main-sync.js', 1], ['core/processor-board.js', 3],
+  ['core/drawing-code.js', 2], ['core/processor-board.js', 3],
 ['core/system-check.js', 1], ['core/system-controls.js', 1], ['core/system-emu.js', 2],
   ['core/system-plan.js', 2],
   ['core/system-sim-pic24.js', 1], ['core/system-sim-rp2040.js', 1], ['core/xc16-compile.js', 1],

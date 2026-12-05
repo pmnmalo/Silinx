@@ -13,6 +13,7 @@ import { AVR_GCC } from '../core/avr-gcc-pin.js';
 import { scratchEnv, waitJob, writeConfig, ROOT } from './server-helpers.js';
 import { readSystem, systemFileText } from '../core/system-doc.js';
 import { readFirmware } from '../core/avr-firmware.js';
+import { nodeMain } from './node-main-helpers.mjs';
 
 const STUB = path.join(ROOT, 'test/fixtures/arduino-cli-stub/arduino-cli');
 const WIN = process.platform === 'win32' ? 'the stand-in for arduino-cli is a script run by its #! line, not on Windows' : false;
@@ -111,7 +112,7 @@ test('#5503 the refusals: an FPGA node, no such node, no sketch, a project with 
   await assert.rejects(startFirmwareCompile(name, { node: 'nano' }), { message: `no node 'nano' in the System of '${name}' (its microcontroller nodes: uno)` });
   const j = await run(name);
   assert.equal(j.status, 'error');
-  assert.deepEqual(j.lines, ['ERROR: System node uno: uno: no sketch in its folder uno/ (an .ino: write one, or draw its program)', 'ERROR: the System node(s) uno failed']);
+  assert.deepEqual(j.lines, ['ERROR: System node uno: uno: no sketch in its folder uno/ (an .ino: write one, its program, calling its drawings\' <module>_init() and <module>_tick())', 'ERROR: the System node(s) uno failed']);
   await P.createProject({ name: 'plain', template: 'blinky-fpga' });
   await assert.rejects(startFirmwareCompile('plain', { node: 'uno' }), { message: 'the project \'plain\' has no System as its top: a firmware is compiled for a System\'s microcontroller node' });
 });
@@ -191,12 +192,13 @@ test('#5934 no arduino-cli: Silinx\'s avr-gcc compiles a sketch, its .hex read a
     const e = await waitJob(jobs, (await startFirmwareCompile(name, { node: 'uno' })).id, { timeoutMs: 280000 });
     assert.equal(e.status, 'error');
     assert.ok(e.lines.some(l => /^ERROR: uno\/hello\.ino:3:3: 'digitalWrit' was not declared in this scope/.test(l)), e.lines.join('\n'));
-    // (#5486's generated C: a state diagram drawn in the uno node, its C uno/traffic.c and the node's sketch uno/uno.ino
-    // calling it, compiled)
+    // (#5486's generated C: a state diagram drawn in the uno node, its C uno/traffic.c, and the node's sketch uno/uno.ino
+    // calling it, the user's since #7197 (none made from the drawings), compiled)
     const d = await project({});
     const fsm = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8'));
     delete fsm.generatedFile;
     await tool('write_file').run({ project: d, path: 'uno/traffic.fsm.json', text: JSON.stringify(fsm, null, 2) });
+    await tool('write_file').run({ project: d, path: 'uno/uno.ino', text: nodeMain('uno', [{ module: 'traffic', file: 'uno/traffic.fsm.json', code: '', cpp: false }]).code });
     const g = await waitJob(jobs, (await startFirmwareCompile(d, { node: 'uno' })).id, { timeoutMs: 280000 });
     assert.equal(g.status, 'ok', g.lines.join('\n'));
     assert.deepEqual(g.lines.filter(l => /^(ERROR|WARNING)/.test(l)), [], 'no warning');

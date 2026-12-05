@@ -106,7 +106,7 @@ test('#5489 an Arduino node with a .hex and no sketch: given; its firmware missi
   assert.equal(planLine(e), 'uno: given (its firmware uno/hello.hex, no sketch to compile); its image uno/hello.hex, programmed by avrdude (arduino-cli upload)');
   assert.equal(needsBuild(e, true), false);
   assert.equal(planLine(systemBuildPlan(sys(UNO), { files: [] }).nodes[0]), 'uno: not buildable (its firmware uno/hello.hex is missing and there is no sketch to compile); programmed by avrdude (arduino-cli upload)');
-  assert.equal(planLine(systemBuildPlan(sys({ ...UNO, firmware: undefined }), { files: [] }).nodes[0]), 'uno: not buildable (no sketch in its folder uno/ (an .ino: write one, or draw its program)); programmed by avrdude (arduino-cli upload)');
+  assert.equal(planLine(systemBuildPlan(sys({ ...UNO, firmware: undefined }), { files: [] }).nodes[0]), 'uno: not buildable (no sketch in its folder uno/ (an .ino: write one, its program, calling its drawings\' <module>_init() and <module>_tick())); programmed by avrdude (arduino-cli upload)');
   const py = { ...UNO, lang: 'micropython', firmware: undefined };
   assert.equal(planLine(systemBuildPlan(sys(py), { files: ['uno/main.py', 'uno/lib.py'] }).nodes[0]), 'uno: nothing to build (a MicroPython program runs as it is); programmed over its raw REPL (mpremote)');
   assert.deepEqual(systemBuildPlan(sys(py), { files: ['uno/main.py', 'uno/lib.py'] }).nodes[0].sources, ['uno/lib.py', 'uno/main.py']);

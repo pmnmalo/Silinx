@@ -2,8 +2,8 @@
 // docs/SYSTEMS.md): its node's Compile Firmware, for the interface (POST /projects/:p/firmware with { node }) and the
 // MCP's run_process (process firmware, node). An assembly program (its folder's .asm, no .ino) is assembled by Silinx's AVR
 // assembler (#5933, core/avr-asm.js), as the browser edition does; else arduino-cli, which the user installs with its
-// Arduino AVR core (Silinx installs nothing), compiles the node's sketch (its folder's .ino, C and C++: core/avr-compile.js; the one its drawings
-// make, core/node-main-sync.js, made again first) for its board, in a
+// Arduino AVR core (Silinx installs nothing), compiles the node's sketch (its folder's .ino, C and C++: core/avr-compile.js; the
+// user's, set as its top, #7197) for its board, in a
 // folder of its own, build/nodes/<id>/firmware/; its .hex is written to the node's folder, the node's firmware (set to it
 // when it had none), which the Board Emulator runs on avr8js. The compiler's errors and warnings are the job's ERROR and
 // WARNING lines, by the project's file and line, as Check Syntax's.
@@ -24,8 +24,6 @@ import { arduinoRam, firmwareMemory, memoryLines, withMemory } from '../core/mcu
 import { writeMemoryReport } from './mcu-memory.js';
 import { buildPythonNode, isPythonNode } from '../core/python-build.js';
 import { buildMicrobitHex, isMicrobitNode } from '../core/microbit-build.js';
-import { syncNodeMain } from '../core/node-main-sync.js';
-import { baseLang } from '../core/system-layout.js';
 import { isTrusted, untrustedMessage } from '../core/trust.js';
 import { takeBuildRecord, writeBuildRecord } from './system-plan.js';
 import { asmSources, sketchSources, microbitSources } from '../core/system-plan.js';
@@ -114,10 +112,8 @@ async function sketchDir(name, node, sketch) {
 /** One node's firmware compiled (the System `sys`: systemOf's; arduino-cli `bin`, or none: Silinx's avr-gcc, #5934): its
  *  lines logged, its .hex written; its result (Build All's too, server/system-build-all.js). */
 export async function compileOne(job, name, sys, node, bin) {
-  // (the node's sketch made from its drawings made again first: a drawing deleted since no longer called, #5486)
-  const main = await syncNodeMain(P, name, node, baseLang(node));
-  for (const l of main?.messages ?? []) job.log(l);
-  const files = main?.written || main?.removed ? await P.fileTree(name) : sys.files;
+  // (its program the user's, set as its top: no sketch made from its drawings since #7197)
+  const files = sys.files;
   // (an assembly program, its folder's .asm with no sketch: Silinx's AVR assembler, no arduino-cli, #5933)
   const asm = nodeAssembly(node, files);
   if (asm) return assembleOne(job, name, node, asm, files);

@@ -29,9 +29,7 @@ import { readConfig } from '../packages/silinx-pic24/src/config.js';
 import { FLASH_END } from '../packages/silinx-pic24/src/device.js';
 import { takeBuildRecord, writeBuildRecord } from './system-plan.js';
 import { pic24PlanSources } from '../core/system-plan.js';
-import { syncNodeMain } from '../core/node-main-sync.js';
 import { nodePic24Assembly, assemblePic24Node } from '../core/pic24-asm-node.js';
-import { baseLang } from '../core/system-layout.js';
 import { firmwareMemory, memoryLines, xc16Ram } from '../core/mcu-memory.js';
 import { writeMemoryReport } from './mcu-memory.js';
 
@@ -136,10 +134,8 @@ async function assembleOne(job, name, node, asm, files) {
 /** One PIC24 node's firmware compiled (the System `sys`: server/avr-compile.js systemOf's; XC16 `tool`: detectXc16's):
  *  its lines logged, its .hex written; its result, as an Arduino node's (Build All's too). */
 export async function compilePic24(job, name, sys, node, tool = null) {
-  // (the node's main.c made from its drawings made again first: a drawing deleted since no longer called, #5552)
-  const main = await syncNodeMain(P, name, node, baseLang(node));
-  for (const l of main?.messages ?? []) job.log(l);
-  const files = main?.written || main?.removed ? await P.fileTree(name) : sys.files;
+  // (its program the user's, set as its top: no sketch made from its drawings since #7197)
+  const files = sys.files;
   // (an assembly program, its folder's .s / .asm with no C: silinx-pic24's assembler, no XC16, #5932)
   const asm = nodePic24Assembly(node, files);
   if (asm?.error) throw new Error(asm.error);
