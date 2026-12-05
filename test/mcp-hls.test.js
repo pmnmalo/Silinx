@@ -16,7 +16,7 @@ async function call(name, args = {}) {
   return { text: r.content[0].text, data: r.structuredContent, isError: r.isError };
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
-const DESIGNS = [['fir', 'src/fir.c', 12], ['gcd', 'src/gcd.c', 6], ['sort', 'src/sort.c', 3], ['popcount', 'src/popcount.c', 257], ['stream_sum', 'src/stream_sum.cpp', 1]];
+const DESIGNS = [['fir', 'xc3s250e/src/fir.c', 12], ['gcd', 'xc3s250e/src/gcd.c', 6], ['sort', 'xc3s250e/src/sort.c', 3], ['popcount', 'xc3s250e/src/popcount.c', 257], ['stream_sum', 'xc3s250e/src/stream_sum.cpp', 1]];
 
 before(async () => {
   tmp = await scratchEnv('silinx-mcp-hls-');
@@ -38,16 +38,16 @@ test('c_simulation and c_cosimulation: the test designs\' C, PASS in VHDL and in
     }
   }
   // fir's output, line by line
-  const f = await ok('hls', { action: 'simulation', project: 'fir', path: 'src/fir.c' });
+  const f = await ok('hls', { action: 'simulation', project: 'fir', path: 'xc3s250e/src/fir.c' });
   assert.deepEqual(f.data.output.slice(0, 2), ['x[0] = 1  y[0] = 1', 'x[1] = 0  y[1] = 3']);
   assert.equal(f.data.output.at(-1), 'PASS');
   // (its latency in cycles)
-  assert.deepEqual((await ok('hls', { action: 'cosimulation', project: 'fir', path: 'src/fir.c' })).data.latency, { min: 2, max: 2, avg: 2 });
+  assert.deepEqual((await ok('hls', { action: 'cosimulation', project: 'fir', path: 'xc3s250e/src/fir.c' })).data.latency, { min: 2, max: 2, avg: 2 });
 });
 
 test('hls: fir\'s module, clock, ports and loop', async () => {
-  const r = await ok('hls', { action: 'synthesis_report', project: 'fir', path: 'src/fir.c' });
-  assert.equal(r.text, ['C Synthesis Report of \'fir\' (src/fir.c, VHDL)', '',
+  const r = await ok('hls', { action: 'synthesis_report', project: 'fir', path: 'xc3s250e/src/fir.c' });
+  assert.equal(r.text, ['C Synthesis Report of \'fir\' (xc3s250e/src/fir.c, VHDL)', '',
     'Module: sequential, ap_ctrl_hs (ap_clk, ap_rst, ap_start / ap_done / ap_idle / ap_ready), 4 states, 386 register bits',   // (its sum a tree, #2613: was 418)
     'Target clock: 20 ns (the board\'s oscillator)', '', 'Ports:',
     '  ap_clk           in    1 bit', '  ap_rst           in    1 bit', '  ap_start         in    1 bit', '  ap_done          out   1 bit',
@@ -60,91 +60,91 @@ test('hls: fir\'s module, clock, ports and loop', async () => {
 // #2783: six multiplications in one state on the Basys2-100 (an XC3S100E, 4 MULT18X18s): 4 blocks, the device's limit
 test('#2783 c_synthesis_report and c_cosimulation: within the device\'s multiplier blocks, PASS in VHDL and in Verilog', async () => {
   const six = 'int six(short a, short b, short c, short d, short e, short g) {\n  return a * b + c * d + e * g + a * c + b * d + e * a;\n}\n';
-  await ok('write_file', { project: 'gcd', path: 'src/six.c', text: `${six}int main() {\n  return six(3, -4, 5, 6, -7, 8) == 3 * -4 + 5 * 6 + -7 * 8 + 3 * 5 + -4 * 6 + -7 * 3 ? 0 : 1;\n}\n` });
+  await ok('write_file', { project: 'gcd', path: 'xc3s250e/src/six.c', text: `${six}int main() {\n  return six(3, -4, 5, 6, -7, 8) == 3 * -4 + 5 * 6 + -7 * 8 + 3 * 5 + -4 * 6 + -7 * 3 ? 0 : 1;\n}\n` });
   for (const [variant, units, blocks] of [['100', 4, 4], ['250', 6, 6]]) {
     await ok('set_design_properties', { project: 'gcd', board: 'basys2', variant });
-    const r = await ok('hls', { action: 'synthesis_report', project: 'gcd', path: 'src/six.c' });
+    const r = await ok('hls', { action: 'synthesis_report', project: 'gcd', path: 'xc3s250e/src/six.c' });
     assert.ok(r.text.includes(`\nMultipliers: ${units} units, ${blocks} multiplier blocks\n`), `${variant}: ${r.text}`);
     assert.deepEqual(r.data.warnings, []);
     for (const language of ['vhdl', 'verilog']) {
-      const c = await ok('hls', { action: 'cosimulation', project: 'gcd', path: 'src/six.c', language });
+      const c = await ok('hls', { action: 'cosimulation', project: 'gcd', path: 'xc3s250e/src/six.c', language });
       assert.deepEqual([c.data.pass, c.data.mismatches], [true, []], `${variant} ${language}`);
     }
   }
-  await ok('delete_file', { project: 'gcd', path: 'src/six.c' });
+  await ok('delete_file', { project: 'gcd', path: 'xc3s250e/src/six.c' });
 });
 
 // #2273: ALLOCATION of fmul: the three multiplications one unit, a sub-module called three times (its register bits
 // 2204 since #6996 placed its operations next to their readers, 2876 before; its latency the same, #7131)
 test('#2273 c_synthesis_report and c_cosimulation: ALLOCATION of fmul, one unit and its calls, PASS in VHDL and in Verilog', async () => {
   const fm = 'float fm(float x, float y, float z) {\n#pragma HLS ALLOCATION operation instances=fmul limit=1\n  float p = x * y;\n  float q = p * z;\n  return q * x;\n}\n';
-  await ok('write_file', { project: 'gcd', path: 'src/fm.c', text: `${fm}int main() {\n  return fm(1.5f, -2.0f, 0.25f) == 1.5f * -2.0f * 0.25f * 1.5f ? 0 : 1;\n}\n` });
+  await ok('write_file', { project: 'gcd', path: 'xc3s250e/src/fm.c', text: `${fm}int main() {\n  return fm(1.5f, -2.0f, 0.25f) == 1.5f * -2.0f * 0.25f * 1.5f ? 0 : 1;\n}\n` });
   await ok('set_design_properties', { project: 'gcd', board: 'basys2', variant: '250' });
-  const r = await ok('hls', { action: 'synthesis_report', project: 'gcd', path: 'src/fm.c' });
+  const r = await ok('hls', { action: 'synthesis_report', project: 'gcd', path: 'xc3s250e/src/fm.c' });
   assert.ok(r.text.includes('\nFunctions (the module\'s latency: 61 cycles):\n  ap_unit_fmul_U0  ap_unit_fmul: 3 calls; latency 17 cycles, 19 states, 2204 register bits\n'), r.text);
   assert.ok(!r.text.includes('\nMultipliers:'), r.text);
   assert.deepEqual(r.data.warnings, []);
   for (const language of ['vhdl', 'verilog']) {
-    const c = await ok('hls', { action: 'cosimulation', project: 'gcd', path: 'src/fm.c', language });
+    const c = await ok('hls', { action: 'cosimulation', project: 'gcd', path: 'xc3s250e/src/fm.c', language });
     assert.deepEqual([c.data.pass, c.data.mismatches, c.data.latency.max], [true, [], 61], language);
   }
-  await ok('delete_file', { project: 'gcd', path: 'src/fm.c' });
+  await ok('delete_file', { project: 'gcd', path: 'xc3s250e/src/fm.c' });
 });
 
 // #2182: a pipelined loop too slow for the board's clock, its iteration over two cycles at II=1: said in the loops, no warning
 test('#2182 c_synthesis_report and c_cosimulation: a pipelined loop\'s iteration over two cycles at the board\'s clock, PASS in VHDL and in Verilog', async () => {
   const slow = 'int slow(int x) {\n  int s = 0;\n  for (int i = 0; i < 100; i++) {\n#pragma HLS PIPELINE II=1\n    s += x * i + x + i + 1;\n  }\n  return s;\n}\n';
-  await ok('write_file', { project: 'gcd', path: 'src/slow.c', text: `${slow}int main() {\n  return slow(3) == slow(3) ? 0 : 1;\n}\n` });
+  await ok('write_file', { project: 'gcd', path: 'xc3s250e/src/slow.c', text: `${slow}int main() {\n  return slow(3) == slow(3) ? 0 : 1;\n}\n` });
   await ok('set_design_properties', { project: 'gcd', board: 'basys2', variant: '250' });
-  const r = await ok('hls', { action: 'synthesis_report', project: 'gcd', path: 'src/slow.c' });
+  const r = await ok('hls', { action: 'synthesis_report', project: 'gcd', path: 'xc3s250e/src/slow.c' });
   assert.ok(r.text.includes('\nLoops:\n  line 3    100 iterations; II=1 (an iteration over 2 cycles), 101 cycles; pipelined, II=1 asked\n'), r.text);
   assert.deepEqual(r.data.warnings, []);
   for (const language of ['vhdl', 'verilog']) {
-    const c = await ok('hls', { action: 'cosimulation', project: 'gcd', path: 'src/slow.c', language });
+    const c = await ok('hls', { action: 'cosimulation', project: 'gcd', path: 'xc3s250e/src/slow.c', language });
     assert.deepEqual([c.data.pass, c.data.mismatches], [true, []], language);
   }
-  await ok('delete_file', { project: 'gcd', path: 'src/slow.c' });
+  await ok('delete_file', { project: 'gcd', path: 'xc3s250e/src/slow.c' });
 });
 
 // #2244: a global a sub-module shares with its caller, a port of it: its function listed, its ports in the HDL, no warning
 test('#2244 c_synthesis_report, c_generated and c_cosimulation: a global shared with a sub-module its port, PASS in VHDL and in Verilog', async () => {
   const inc = 'int g;\nvoid inc(int d) {\n#pragma HLS INLINE off\n  for (int i = 0; i < 2; i++) g += d;\n}\nint top(int d) {\n  inc(d);\n  return g;\n}\n';
-  await ok('write_file', { project: 'gcd', path: 'src/inc.c', text: `${inc}int main() {\n  int a = top(1);\n  return a == 2 && top(2) == 6 ? 0 : 1;\n}\n` });
-  const r = await ok('hls', { action: 'synthesis_report', project: 'gcd', path: 'src/inc.c' });
+  await ok('write_file', { project: 'gcd', path: 'xc3s250e/src/inc.c', text: `${inc}int main() {\n  int a = top(1);\n  return a == 2 && top(2) == 6 ? 0 : 1;\n}\n` });
+  const r = await ok('hls', { action: 'synthesis_report', project: 'gcd', path: 'xc3s250e/src/inc.c' });
   assert.ok(/\nFunctions \(the module's latency: \d+ cycles\):\n  inc_U0 +inc: 1 call;/.test(r.text), r.text);
   assert.deepEqual(r.data.warnings, []);
-  const h = await ok('hls', { action: 'generated', project: 'gcd', path: 'src/inc.c' });
+  const h = await ok('hls', { action: 'generated', project: 'gcd', path: 'xc3s250e/src/inc.c' });
   assert.match(h.text, /\nentity inc is\n[^)]*\n {4}d : in std_logic_vector\(31 downto 0\);\n {4}g_i : in std_logic_vector\(31 downto 0\);\n {4}g_o : out std_logic_vector\(31 downto 0\);\n {4}g_o_ap_vld : out std_logic\n {2}\);/);
   for (const language of ['vhdl', 'verilog']) {
-    const c = await ok('hls', { action: 'cosimulation', project: 'gcd', path: 'src/inc.c', language });
+    const c = await ok('hls', { action: 'cosimulation', project: 'gcd', path: 'xc3s250e/src/inc.c', language });
     assert.deepEqual([c.data.pass, c.data.mismatches], [true, []], language);
   }
-  await ok('delete_file', { project: 'gcd', path: 'src/inc.c' });
+  await ok('delete_file', { project: 'gcd', path: 'xc3s250e/src/inc.c' });
 });
 
 test('hls: the HDL and the ASM chart made from fir.c', async () => {
-  const h = await ok('hls', { action: 'generated', project: 'fir', path: 'src/fir.c' });
+  const h = await ok('hls', { action: 'generated', project: 'fir', path: 'xc3s250e/src/fir.c' });
   assert.match(h.text, /^-- Generated by Silinx from fir\.c \(Silinx HLS, compatible with Vitis HLS\): edit the C source\n/);
   assert.match(h.text, /\nentity fir is\n/);
   assert.deepEqual([h.data.module, h.data.language, h.data.sequential], ['fir', 'vhdl', true]);
-  const a = await ok('hls', { action: 'generated', project: 'fir', path: 'src/fir.c', what: 'asm' });
+  const a = await ok('hls', { action: 'generated', project: 'fir', path: 'xc3s250e/src/fir.c', what: 'asm' });
   const m = JSON.parse(a.text);
   assert.deepEqual([m.name, m.clock, m.reset.name], ['fir', 'ap_clk', 'ap_rst']);
   assert.equal(m.nodes.length, 6);
 });
 
 test('the C tools: a C with an error, the errors', async () => {
-  await ok('write_file', { project: 'fir', path: 'src/bad.c', text: 'int bad(int a) {\n  return a +;\n}\nint main(void) { return bad(1); }\n' });
-  const s = await call('hls', { action: 'simulation', project: 'fir', path: 'src/bad.c' });
+  await ok('write_file', { project: 'fir', path: 'xc3s250e/src/bad.c', text: 'int bad(int a) {\n  return a +;\n}\nint main(void) { return bad(1); }\n' });
+  const s = await call('hls', { action: 'simulation', project: 'fir', path: 'xc3s250e/src/bad.c' });
   assert.equal(s.isError, true);
-  assert.match(s.text, /^ERROR:SilinxC - "src\/bad\.c" line 2: .+\nProcess "C Simulation" failed$/);
-  const r = await call('hls', { action: 'synthesis_report', project: 'fir', path: 'src/bad.c' });
+  assert.match(s.text, /^ERROR:SilinxC - "xc3s250e\/src\/bad\.c" line 2: .+\nProcess "C Simulation" failed$/);
+  const r = await call('hls', { action: 'synthesis_report', project: 'fir', path: 'xc3s250e/src/bad.c' });
   assert.equal(r.isError, true);
-  assert.match(r.text, /^ERROR:SilinxC - "src\/bad\.c" line 2: .+\nProcess "View C Synthesis Report" failed$/);
+  assert.match(r.text, /^ERROR:SilinxC - "xc3s250e\/src\/bad\.c" line 2: .+\nProcess "View C Synthesis Report" failed$/);
   for (const [name, args, message] of [
-    ['hls', { action: 'simulation', path: 'src/fir.vhd' }, 'path: a C or C++ source of the project (.c, .cpp), not \'src/fir.vhd\''],
-    ['hls', { action: 'cosimulation', path: 'src/none.c' }, 'no file \'src/none.c\' in the project \'fir\''],
-    ['hls', { action: 'generated', path: 'src/fir.c', what: 'netlist' }, 'what: one of hdl, asm'],
+    ['hls', { action: 'simulation', path: 'xc3s250e/src/fir.vhd' }, 'path: a C or C++ source of the project (.c, .cpp), not \'xc3s250e/src/fir.vhd\''],
+    ['hls', { action: 'cosimulation', path: 'xc3s250e/src/none.c' }, 'no file \'xc3s250e/src/none.c\' in the project \'fir\''],
+    ['hls', { action: 'generated', path: 'xc3s250e/src/fir.c', what: 'netlist' }, 'what: one of hdl, asm'],
   ]) {
     const e = await call(name, { project: 'fir', ...args });
     assert.equal(e.isError, true);
@@ -235,9 +235,9 @@ test('#3558 the C tools on a source past Silinx HLS\'s limits: its one error eac
   let macros = '#define M0 a\n';
   for (let k = 1; k <= 16; k++) macros += `#define M${k} M${k - 1} + M${k - 1}\n`;
   const cases = [
-    ['src/big.c', 'int g[100000000];\nint top(int i) { g[i] = i; return g[i]; }\nint main(void) { return top(3) == 3 ? 0 : 1; }\n', 1, "an array of 100000000 elements: at most 4194304 (Silinx HLS)"],
-    ['src/chain.c', `int top(int a) { return ${Array.from({ length: 10000 }, () => 'a').join(' + ')}; }\nint main(void) { return top(0); }\n`, 1, 'expression more than 1024 operators deep (a chain of 1024 operators, x + x + …, is that deep): split it into several statements'],
-    ['src/macro.c', `${macros}int top(int a) { return M16; }\nint main(void) { return top(0); }\n`, 18, "the expansion of the macro 'M16' is longer than 65536 tokens"],
+    ['xc3s250e/src/big.c', 'int g[100000000];\nint top(int i) { g[i] = i; return g[i]; }\nint main(void) { return top(3) == 3 ? 0 : 1; }\n', 1, "an array of 100000000 elements: at most 4194304 (Silinx HLS)"],
+    ['xc3s250e/src/chain.c', `int top(int a) { return ${Array.from({ length: 10000 }, () => 'a').join(' + ')}; }\nint main(void) { return top(0); }\n`, 1, 'expression more than 1024 operators deep (a chain of 1024 operators, x + x + …, is that deep): split it into several statements'],
+    ['xc3s250e/src/macro.c', `${macros}int top(int a) { return M16; }\nint main(void) { return top(0); }\n`, 18, "the expansion of the macro 'M16' is longer than 65536 tokens"],
   ];
   for (const [path, text, line, message] of cases) {
     await ok('write_file', { project: 'fir', path, text });

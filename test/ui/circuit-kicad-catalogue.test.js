@@ -13,8 +13,6 @@ import { CATALOGUE } from '../../core/kicad-catalogue-data.js';
 
 let env;
 // (the server fetches nothing: no network in the tests, #4305)
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 
 before(async () => { process.env.SILINX_KICAD_OFFLINE = '1'; env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });

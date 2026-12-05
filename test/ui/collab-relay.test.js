@@ -12,8 +12,6 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env, relay, relayBase;
 const KEY = 'a-relay-key-of-the-university-0123456789';
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 
 before(async () => {
   env = await setupUi();
