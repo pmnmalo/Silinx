@@ -70,3 +70,15 @@ export function singleDeviceLayout(pj, files = [], texts = {}) {
 /** What a project's move into its device's folder (singleDeviceLayout's plan) did, said: the console's line when the
  *  project `name` opens. */
 export const deviceFolderLine = (name, plan) => `Project "${name}": its files moved into its device's folder, ${plan.folder}/ (${plan.moves.map((m) => m.from).join(', ')}), its version before kept.`;
+
+/** A new project's files (`files`: its texts by path, its bench among them) moved into its device's folder as
+ *  singleDeviceLayout plans it: { json, files }, else as they are. An example's copy (the browser edition's store, #7013)
+ *  and the files an example's link is compared with (server/mcp-link.js, #7300) the same. */
+export function inDeviceFolder(json, files) {
+  const plan = singleDeviceLayout(json, Object.keys(files), files);
+  if (!plan) return { json, files };
+  const at = (f) => { for (const m of plan.moves) if (f === m.from || f.startsWith(`${m.from}/`)) return m.to + f.slice(m.from.length); return f; };
+  const out = Object.fromEntries(Object.entries(files).map(([f, t]) => [at(f), t]));
+  for (const w of plan.writes) out[w.path] = w.text;
+  return { json: plan.project, files: out };
+}
