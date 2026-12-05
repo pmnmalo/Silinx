@@ -1,7 +1,10 @@
 // The warnings ISE 14.7 gives on the micro80 example: the light8080 processor, as it is (#2544): its interrupt tied off,
-// its unused outputs, microcode fields and DAA test. XST reports most of them once per level of the hierarchy (in block
+// its unused outputs, microcode fields and DAA test; its microcode ROM in a block RAM (micro80's generic map, #7065, #7376). XST reports most of them once per level of the hierarchy (in block
 // <cpu>, the instance, and <light8080>, its entity). Shared by test/ise/examples.test.js (ISE's build of each example)
 // and test/ise/xise-interop.test.js (its exported project in ISE's project flow, #2688), sorted as they sort ISE's.
+
+/** The line of the light8080 instance in micro80_top.vhd, where XST reports its unconnected ports. */
+export const MICRO80_CPU_LINE = 77;
 
 /** On the Spartan-3E: XST's; srcDir, the folder ISE read the top's VHDL from ('/work/src/src', '/work/src'). */
 export const micro80S3eWarnings = srcDir => [
@@ -18,15 +21,12 @@ export const micro80S3eWarnings = srcDir => [
   'WARNING:Xst:2677 - Node <cpu/delayed_ei> of sequential type is unconnected in block <micro80_top>.',
   'WARNING:Xst:2677 - Node <cpu/halt_reg> of sequential type is unconnected in block <micro80_top>.',
   'WARNING:Xst:2677 - Node <cpu/inte_reg> of sequential type is unconnected in block <micro80_top>.',
-  'WARNING:Xst:2677 - Node <cpu/ucode_25> of sequential type is unconnected in block <micro80_top>.',
   'WARNING:Xst:2677 - Node <daa_res9_8> of sequential type is unconnected in block <cpu>.',
   'WARNING:Xst:2677 - Node <daa_res9_8> of sequential type is unconnected in block <light8080>.',
   'WARNING:Xst:2677 - Node <delayed_ei> of sequential type is unconnected in block <cpu>.',
   'WARNING:Xst:2677 - Node <inte_reg> of sequential type is unconnected in block <cpu>.',
   'WARNING:Xst:2677 - Node <ucode_12> of sequential type is unconnected in block <cpu>.',
-  'WARNING:Xst:2677 - Node <ucode_12> of sequential type is unconnected in block <light8080>.',
   'WARNING:Xst:2677 - Node <ucode_13> of sequential type is unconnected in block <cpu>.',
-  'WARNING:Xst:2677 - Node <ucode_13> of sequential type is unconnected in block <light8080>.',
   'WARNING:Xst:2677 - Node <ucode_25> of sequential type is unconnected in block <cpu>.',
   'WARNING:Xst:2677 - Node <ucode_field2_10> of sequential type is unconnected in block <cpu>.',
   'WARNING:Xst:2677 - Node <ucode_field2_10> of sequential type is unconnected in block <light8080>.',
@@ -40,7 +40,7 @@ export const micro80S3eWarnings = srcDir => [
   'WARNING:Xst:646 - Signal <acc_high_ge9> is assigned but never used. This unconnected signal will be trimmed during the optimization process.',
   'WARNING:Xst:646 - Signal <daa_res9<8>> is assigned but never used. This unconnected signal will be trimmed during the optimization process.',
   'WARNING:Xst:646 - Signal <ucode_field2<13:10>> is assigned but never used. This unconnected signal will be trimmed during the optimization process.',
-  ...['fetch', 'halt', 'inta', 'inte', 'rd', 'vma'].map(port => `WARNING:Xst:753 - "${srcDir}/micro80_top.vhd" line 75: Unconnected output port '${port}' of component 'light8080'.`),
+  ...['fetch', 'halt', 'inta', 'inte', 'rd', 'vma'].map(port => `WARNING:Xst:753 - "${srcDir}/micro80_top.vhd" line ${MICRO80_CPU_LINE}: Unconnected output port '${port}' of component 'light8080'.`),
 ];
 
 /** On the Spartan-6 (the Nexys3 through ISE's project flow; both boards in test/ise/examples.test.js, #2679): XST's
@@ -62,24 +62,21 @@ export const MICRO80_S6_WARNINGS = [
   'WARNING:Xst:2677 - Node <cpu/delayed_ei> of sequential type is unconnected in block <micro80_top>.',
   'WARNING:Xst:2677 - Node <cpu/halt_reg> of sequential type is unconnected in block <micro80_top>.',
   'WARNING:Xst:2677 - Node <cpu/inte_reg> of sequential type is unconnected in block <micro80_top>.',
-  'WARNING:Xst:2677 - Node <cpu/ucode_25> of sequential type is unconnected in block <micro80_top>.',
   'WARNING:Xst:2677 - Node <daa_res9_8> of sequential type is unconnected in block <cpu>.',
   'WARNING:Xst:2677 - Node <daa_res9_8> of sequential type is unconnected in block <light8080>.',
   'WARNING:Xst:2677 - Node <delayed_ei> of sequential type is unconnected in block <cpu>.',
   'WARNING:Xst:2677 - Node <inte_reg> of sequential type is unconnected in block <cpu>.',
   'WARNING:Xst:2677 - Node <ucode_12> of sequential type is unconnected in block <cpu>.',
-  'WARNING:Xst:2677 - Node <ucode_12> of sequential type is unconnected in block <light8080>.',
   'WARNING:Xst:2677 - Node <ucode_13> of sequential type is unconnected in block <cpu>.',
-  'WARNING:Xst:2677 - Node <ucode_13> of sequential type is unconnected in block <light8080>.',
   'WARNING:Xst:2677 - Node <ucode_25> of sequential type is unconnected in block <cpu>.',
   "WARNING:Xst:2999 - Signal 'rom', unconnected in block 'light8080', is tied to its initial value.",
 ];
 
-/** On the Mimas V2's XC6SLX9 (#7337): the Spartan-6's but three of XST's unconnected microcode bits (cpu/ucode_25 in the
- *  top, ucode_12 and ucode_13 in light8080), which XST does not report on this part (ISE 14.7 at -2, 2026-12-05). */
-const LX9_ABSENT = new Set([
-  'WARNING:Xst:2677 - Node <cpu/ucode_25> of sequential type is unconnected in block <micro80_top>.',
-  'WARNING:Xst:2677 - Node <ucode_12> of sequential type is unconnected in block <light8080>.',
-  'WARNING:Xst:2677 - Node <ucode_13> of sequential type is unconnected in block <light8080>.',
-]);
-export const MICRO80_LX9_WARNINGS = MICRO80_S6_WARNINGS.filter(w => !LX9_ABSENT.has(w));
+/** On the Mimas V2's XC6SLX9 (#7337): the Spartan-6's (since the microcode ROM is in a block RAM, #7376, the three
+ *  unconnected microcode bits it lacked are gone on every part). */
+export const MICRO80_LX9_WARNINGS = MICRO80_S6_WARNINGS;
+
+/** On the Spartan-3A Starter Kit's XC3S700A (#7376): the Spartan-3E's and map's dangling data inputs of the microcode ROM's
+ *  block RAM (a RAMB16BWE: a ROM writes nothing; its unused bits 12, 13 and 25 trimmed), as ISE sorts them. */
+export const micro80S3aWarnings = srcDir => [...micro80S3eWarnings(srcDir),
+  ...[...Array(32).keys()].filter(n => ![12, 13, 25].includes(n)).map(n => `WARNING:PhysDesignRules:812 - Dangling pin <DIA${n}> on`)].sort();
