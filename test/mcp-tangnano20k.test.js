@@ -35,7 +35,7 @@ test('#6641 new_project on the Tang Nano 20K; set_design_properties: an example\
   assert.match(r.text, /^Empty project 'tn' made: tangnano20k \(gw2ar-18cqn88-8\)\. Write its sources with write_file, then set_top\./);
   await ok('new_project_from_example', { name: 'b1', example: 'blinky-fpga' });
   const s = await ok('set_design_properties', { project: 'b1', board: 'tangnano20k', update_constraints: true });
-  assert.equal(s.text, "WARNING: this device's constraints are CST: basys2/constraints/top.cst is the project's now, basys2/constraints/top.ucf was not converted.\n"
+  assert.equal(s.text, "WARNING: this device's constraints are CST: tangnano20k/constraints/top.cst is the project's now, tangnano20k/constraints/top.ucf was not converted.\n"
     + 'Its device\'s folder basys2/ renamed tangnano20k/ with its board.\n'
     + 'its bench bench/bench.circ.json: its Digilent Basys2 the Sipeed Tang Nano 20K now, where it was\n'
     + "tangnano20k/src/top.vhd: CLK_HZ = 27_000_000, the Sipeed Tang Nano 20K's clock and inputs (the defaults of its generics).\n"

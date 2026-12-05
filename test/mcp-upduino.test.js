@@ -35,7 +35,7 @@ test('#6638 new_project on the UPduino v3; set_design_properties: an example\'s 
   assert.match(r.text, /^Empty project 'up' made: upduino \(ice40up5ksg48\)\. Write its sources with write_file, then set_top\./);
   await ok('new_project_from_example', { name: 'g1', example: 'gates-fpga' });
   const s = await ok('set_design_properties', { project: 'g1', board: 'upduino', update_constraints: true });
-  assert.equal(s.text, "WARNING: this device's constraints are PCF: basys2/constraints/gates.pcf is the project's now, basys2/constraints/gates.ucf was not converted.\n"
+  assert.equal(s.text, "WARNING: this device's constraints are PCF: upduino/constraints/gates.pcf is the project's now, upduino/constraints/gates.ucf was not converted.\n"
     + 'Its device\'s folder basys2/ renamed upduino/ with its board.\n'
     + 'its bench bench/bench.circ.json: its Digilent Basys2 the tinyVision.ai UPduino v3 now, where it was\n'
     + "Device set to ice40up5k-sg48 (board upduino); synthesis tool silinx; upduino/constraints/gates.pcf written from the upduino's pins.");

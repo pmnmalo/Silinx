@@ -37,7 +37,7 @@ test('list_devices: the GateMate, its CCGM1A1 and CCGM1A2, the evaluation board 
 test('set_design_properties: the evaluation board, its pins written as a CCF; new_source the CCF template; check_constraints', async () => {
   await ok('new_project_from_example', { name: 'b1', example: 'blinky-fpga' });
   const r = await ok('set_design_properties', { project: 'b1', board: 'gatemate-evb', update_constraints: true });
-  assert.equal(r.text, 'WARNING: this device\'s constraints are CCF: basys2/constraints/top.ccf is the project\'s now, basys2/constraints/top.ucf was not converted.\n'
+  assert.equal(r.text, 'WARNING: this device\'s constraints are CCF: gatemate_evb/constraints/top.ccf is the project\'s now, gatemate_evb/constraints/top.ucf was not converted.\n'
     + 'Its device\'s folder basys2/ renamed gatemate_evb/ with its board.\n'
     + 'its bench bench/bench.circ.json: its Digilent Basys2 the Cologne Chip GateMate FPGA Evaluation Board now, where it was\n'
     // (its 10 MHz clock as the top's CLK_HZ, #3710)

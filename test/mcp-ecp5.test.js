@@ -41,7 +41,7 @@ test('list_devices: the ECP5 and its parts, the ULX3S and its four sizes; not ex
 test('set_design_properties: the ULX3S, its pins written as an LPF, the example\'s UCF not converted, no XST', async () => {
   await ok('new_project_from_example', { name: 'b1', example: 'blinky-fpga' });
   const r = await ok('set_design_properties', { project: 'b1', board: 'ulx3s', update_constraints: true });
-  assert.equal(r.text, 'WARNING: this device\'s constraints are LPF: basys2/constraints/top.lpf is the project\'s now, basys2/constraints/top.ucf was not converted.\n'
+  assert.equal(r.text, 'WARNING: this device\'s constraints are LPF: ulx3s/constraints/top.lpf is the project\'s now, ulx3s/constraints/top.ucf was not converted.\n'
     // (its device's folder renamed with its board, #7410)
     + 'Its device\'s folder basys2/ renamed ulx3s/ with its board.\n'
     + 'its bench bench/bench.circ.json: its Digilent Basys2 the Radiona ULX3S now, where it was\n'

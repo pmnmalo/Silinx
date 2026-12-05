@@ -35,7 +35,7 @@ test('#6640 new_project on the Colorlight i5; set_design_properties: an example\
   assert.match(r.text, /^Empty project 'i5' made: colorlight-i5 \(lfe5u-25fcabga381-6\)\. Write its sources with write_file, then set_top\./);
   await ok('new_project_from_example', { name: 'g1', example: 'gates-fpga' });
   const s = await ok('set_design_properties', { project: 'g1', board: 'colorlight-i5', update_constraints: true });
-  assert.equal(s.text, "WARNING: this device's constraints are LPF: basys2/constraints/gates.lpf is the project's now, basys2/constraints/gates.ucf was not converted.\n"
+  assert.equal(s.text, "WARNING: this device's constraints are LPF: colorlight_i5/constraints/gates.lpf is the project's now, colorlight_i5/constraints/gates.ucf was not converted.\n"
     + 'Its device\'s folder basys2/ renamed colorlight_i5/ with its board.\n'
     // (its bench's board the circuit's Colorlight i5, #6899)
     + 'its bench bench/bench.circ.json: its Digilent Basys2 the Colorlight i5 now, where it was\n'
