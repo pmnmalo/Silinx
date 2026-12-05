@@ -11,7 +11,7 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 
 const N = 20;
-const files = Object.fromEntries(Array.from({ length: N }, (_, i) => [`src/m${i}.vhd`, `entity m${i} is end;\narchitecture a of m${i} is begin end;\n`]));
+const files = Object.fromEntries(Array.from({ length: N }, (_, i) => [`basys2/src/m${i}.vhd`, `entity m${i} is end;\narchitecture a of m${i} is begin end;\n`]));
 const settle = (page) => page.eval(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 150)))));
 // the active document, whether its tab is marked active, inside its row's visible part, and its row overflows
 const state = (page) => page.eval(() => {
@@ -33,22 +33,22 @@ const expectInSight = async (page, id, what) => {
 uiTest('#3304 the document in use: its tab active and in sight after a click (both sides of a split), a view change, a resize', () => env, async (page) => {
   await makeProject(env, { name: 'Tabs', template: 'blinky-fpga', files });
   await page.openProject('Tabs');
-  for (let i = 0; i < 12; i++) await page.eval((p) => window.SilinxApp.openFile(p), `src/m${i}.vhd`);
-  await expectInSight(page, 'file:src/m11.vhd', 'opened');
+  for (let i = 0; i < 12; i++) await page.eval((p) => window.SilinxApp.openFile(p), `basys2/src/m${i}.vhd`);
+  await expectInSight(page, 'file:basys2/src/m11.vhd', 'opened');
   assert.equal((await state(page)).full, true, 'more tabs than fit');
 
   // a click in the document in front, its tab scrolled away
   await scrollAway(page);
-  await page.click(await inDoc(page, 'file:src/m11.vhd'));
-  await expectInSight(page, 'file:src/m11.vhd', 'a click in the document in front');
+  await page.click(await inDoc(page, 'file:basys2/src/m11.vhd'));
+  await expectInSight(page, 'file:basys2/src/m11.vhd', 'a click in the document in front');
 
   // split: the right side's documents, more than fit in its row
   await toggleSplitEditor(page);
-  for (let i = 12; i < N; i++) await page.eval((p) => window.SilinxApp.openFile(p), `src/m${i}.vhd`);
-  await expectInSight(page, `file:src/m${N - 1}.vhd`, 'opened on the right side');
+  for (let i = 12; i < N; i++) await page.eval((p) => window.SilinxApp.openFile(p), `basys2/src/m${i}.vhd`);
+  await expectInSight(page, `file:basys2/src/m${N - 1}.vhd`, 'opened on the right side');
   assert.equal(await page.eval(() => document.querySelectorAll('#doc-tabs > .tab-group').length), 2);
   // a click in the left side, then the right one, then the right one again (in front), the rows scrolled away each time
-  for (const [id, what] of [['file:src/m11.vhd', 'the left side'], [`file:src/m${N - 1}.vhd`, 'the right side'], [`file:src/m${N - 1}.vhd`, 'the right side again']]) {
+  for (const [id, what] of [['file:basys2/src/m11.vhd', 'the left side'], [`file:basys2/src/m${N - 1}.vhd`, 'the right side'], [`file:basys2/src/m${N - 1}.vhd`, 'the right side again']]) {
     await scrollAway(page);
     await page.click(await inDoc(page, id));
     await expectInSight(page, id, `a click in ${what}`);
@@ -65,15 +65,15 @@ uiTest('#3304 the document in use: its tab active and in sight after a click (bo
     const s = await state(page);
     if (s.id && (await page.eval(() => window.Silinx.active.tab.getBoundingClientRect().width > 0))) await expectInSight(page, s.id, `the view ${v}`);
   }
-  await expectInSight(page, `file:src/m${N - 1}.vhd`, 'back in the view');
+  await expectInSight(page, `file:basys2/src/m${N - 1}.vhd`, 'back in the view');
   await scrollAway(page);
-  await page.click(await inDoc(page, 'file:src/m11.vhd'));
-  await expectInSight(page, 'file:src/m11.vhd', 'a click after the views');
+  await page.click(await inDoc(page, 'file:basys2/src/m11.vhd'));
+  await expectInSight(page, 'file:basys2/src/m11.vhd', 'a click after the views');
 
   // a resize of the window
   await scrollAway(page);
   await page.setViewport(1100, 900);
-  await expectInSight(page, 'file:src/m11.vhd', 'the window resized');
+  await expectInSight(page, 'file:basys2/src/m11.vhd', 'the window resized');
   await page.setViewport(1400, 900);
 
   assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);

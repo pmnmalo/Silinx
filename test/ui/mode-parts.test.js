@@ -38,8 +38,8 @@ uiTest('#6590 #6906 the Parts panel: a circuit not the bench no boards, shields 
   const cb = await groups(page);
   for (const g of ['Boards', 'Instruments']) assert.ok(cb.includes(g), `${g}: ${cb.join(', ')}`);
   // (a single device project's bench holding its board: a second one offered, a multi-device project's, #6906)
-  await makeProject(env, { name: 'ModeB', template: 'blinky-fpga', files: { 'src/c.circ.json': C } });
-  await openCircuit(page, 'ModeB', 'src/c.circ.json');
+  await makeProject(env, { name: 'ModeB', template: 'blinky-fpga', files: { 'basys2/src/c.circ.json': C } });
+  await openCircuit(page, 'ModeB', 'basys2/src/c.circ.json');
   const b = await groups(page);
   assert.ok(!b.includes('Boards') && !b.includes('Instruments'), b.join(', '));
   await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));

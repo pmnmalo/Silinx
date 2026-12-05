@@ -54,7 +54,7 @@ const ttSchematic = (page, tt) => page.eval((p) => window.Silinx.docs.find((d) =
 const symTypes = (sch) => [...new Set(sch.symbols.map((x) => x.type))].sort();
 
 uiTest('Truth Table: new table, cells, K-map and SOP, linked VHDL module following it (read-only, #1176), its schematic in the hierarchy (NAND gates only), rename', E, async (page) => {
-  await makeProject(env, { name: 'TtPj', files: { 'src/add1.vhd': ADDER } });
+  await makeProject(env, { name: 'TtPj', files: { 'xc3s250e/src/add1.vhd': ADDER } });
   await page.openProject('TtPj');
   await page.menu('Tools', 'Boolean Algebra / Karnaugh Map…');
   await page.waitDialog('Add Source');
@@ -64,7 +64,7 @@ uiTest('Truth Table: new table, cells, K-map and SOP, linked VHDL module followi
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.active?.id === 'tt:src/maj3.bool.json' && document.querySelector('.doc:not([hidden]) .tt-editor'), [], { what: 'truth table editor' });
+  await page.waitFor(() => window.Silinx.active?.id === 'tt:xc3s250e/src/maj3.bool.json' && document.querySelector('.doc:not([hidden]) .tt-editor'), [], { what: 'truth table editor' });
   const T = '.doc:not([hidden]) .tt-editor';
   assert.deepEqual(await page.eval((t) => [document.querySelector(`${t} .tt-inputs`).value, document.querySelector(`${t} .tt-outputs`).value], T), ['a, b, c', 'f']);
   // majority: rows 3, 5, 6, 7
@@ -97,7 +97,7 @@ uiTest('Truth Table: new table, cells, K-map and SOP, linked VHDL module followi
     ['f = /(/(b.c)./(a.c)./(a.b))', '3 term(s), 6 literal(s); gates: 3 NAND2, 1 NAND3'], ['f = /(/(a + b) + /(a + c) + /(b + c))', '3 term(s), 6 literal(s); gates: 3 NOR2, 1 NOR3']]);
   // the table is saved (autosave)
   await page.waitFor(() => !window.Silinx.active.dirty, [], { what: 'saved' });
-  assert.equal((await ttFile('TtPj', 'src/maj3.bool.json')).table.f, '00010111');
+  assert.equal((await ttFile('TtPj', 'xc3s250e/src/maj3.bool.json')).table.f, '00010111');
 
   // ---- its VHDL module, made with the table (every source has its HDL, #207), linked to it, following
   // it (no Generate VHDL / Verilog module any more, #220)
@@ -119,15 +119,15 @@ uiTest('Truth Table: new table, cells, K-map and SOP, linked VHDL module followi
   await page.click(`${T} .tt-notes`);
   assert.equal((await menu()).open, false);
   assert.equal(await page.eval((t) => document.querySelectorAll(`${t} .tt-toolbar input[type=checkbox]`).length, T), 0);
-  await page.waitFor(() => window.Silinx.hdlToSch?.['src/maj3.vhd'] === 'src/maj3.bool.json', [], { what: 'linked HDL' });
-  assert.equal((await ttFile('TtPj', 'src/maj3.bool.json')).generatedFile, 'src/maj3.vhd');
-  await page.waitFor(async () => /f = Σm\(3, 5, 6, 7\)/.test(await (await fetch('/api/projects/TtPj/file?path=src%2Fmaj3.vhd')).text()), [], { what: 'the HDL follows the table', timeout: 15000 });
-  let vhd = await readWs(env, 'TtPj', 'src/maj3.vhd');
+  await page.waitFor(() => window.Silinx.hdlToSch?.['xc3s250e/src/maj3.vhd'] === 'xc3s250e/src/maj3.bool.json', [], { what: 'linked HDL' });
+  assert.equal((await ttFile('TtPj', 'xc3s250e/src/maj3.bool.json')).generatedFile, 'xc3s250e/src/maj3.vhd');
+  await page.waitFor(async () => /f = Σm\(3, 5, 6, 7\)/.test(await (await fetch('/api/projects/TtPj/file?path=xc3s250e%2Fsrc%2Fmaj3.vhd')).text()), [], { what: 'the HDL follows the table', timeout: 15000 });
+  let vhd = await readWs(env, 'TtPj', 'xc3s250e/src/maj3.vhd');
   assert.deepEqual(await consoleAfterOpen(page), [
-    'src/maj3.vhd generated from src/maj3.bool.json (every source has its HDL)',
-    "Created Boolean Algebra 'src/maj3.bool.json'.",
+    'xc3s250e/src/maj3.vhd generated from xc3s250e/src/maj3.bool.json (every source has its HDL)',
+    "Created Boolean Algebra 'xc3s250e/src/maj3.bool.json'.",
   ]);
-  await page.eval(() => window.SilinxApp.openFile('src/maj3.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/maj3.vhd'));
   assert.deepEqual(await problemRows(page), []);
   assert.equal(simTable(vhd, 'maj3.vhd', 'maj3').f, '00010111');
   // the hierarchy shows the module with its table, its views as badges: the table the base, its
@@ -135,29 +135,29 @@ uiTest('Truth Table: new table, cells, K-map and SOP, linked VHDL module followi
   await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((r) => /maj3/.test(r.textContent) && /maj3\.bool\.json/.test(r.textContent)), [], { what: 'maj3 (maj3.bool.json) in the hierarchy' });
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#hier .row')].filter((r) => r.querySelector('.lbl').textContent === 'maj3').map((r) => [...r.querySelectorAll('.badge')].map((b) => `${b.textContent}${b.classList.contains('base') ? '*' : ''}`))), [['Algebra*', 'Schematic', 'VHDL-93']]);
   // the HDL editor (opened) is read-only, its banner says so and links to the table (#1176)
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/maj3.vhd' && /^Read-only, generated from maj3\.bool\.json$/.test(document.querySelector('.doc:not([hidden]) [data-sync-banner]')?.textContent || ''), [], { what: 'HDL editor banner' });
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/maj3.vhd' && /^Read-only, generated from maj3\.bool\.json$/.test(document.querySelector('.doc:not([hidden]) [data-sync-banner]')?.textContent || ''), [], { what: 'HDL editor banner' });
   assert.equal(await page.eval(() => window.Silinx.active.editor.readOnly()), true);
 
   // ---- table -> HDL: a cell change rewrites the module
-  await page.eval(() => window.SilinxApp.openTt('src/maj3.bool.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'tt:src/maj3.bool.json');
+  await page.eval(() => window.SilinxApp.openTt('xc3s250e/src/maj3.bool.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'tt:xc3s250e/src/maj3.bool.json');
   // (in sync: its HDL file not shown in the toolbar, #2047)
   await page.waitFor((t) => { const l = document.querySelector(`${t} .tt-link`); return l.dataset.hdl === 'maj3.vhd' && l.textContent === ''; }, [T]);
   await page.click(`${T} .tt-cell[data-out=f][data-row="0"]`);       // f(0,0,0) = 1
-  await page.waitFor(async () => /f = Σm\(0, 3, 5, 6, 7\)/.test(await (await fetch('/api/projects/TtPj/file?path=src%2Fmaj3.vhd')).text()), [], { what: 'HDL regenerated' });
-  vhd = await readWs(env, 'TtPj', 'src/maj3.vhd');
+  await page.waitFor(async () => /f = Σm\(0, 3, 5, 6, 7\)/.test(await (await fetch('/api/projects/TtPj/file?path=xc3s250e%2Fsrc%2Fmaj3.vhd')).text()), [], { what: 'HDL regenerated' });
+  vhd = await readWs(env, 'TtPj', 'xc3s250e/src/maj3.vhd');
   assert.equal(simTable(vhd, 'maj3.vhd', 'maj3').f, '10010111');
   // a don't care goes into the HDL comment
   await page.click(`${T} .tt-cell[data-out=f][data-row="1"]`);
   await page.click(`${T} .tt-cell[data-out=f][data-row="1"]`);       // row 1 = X
-  await page.waitFor(async () => /don't care: f = d\(1\)/.test(await (await fetch('/api/projects/TtPj/file?path=src%2Fmaj3.vhd')).text()), [], { what: 'don\'t care in the HDL' });
+  await page.waitFor(async () => /don't care: f = d\(1\)/.test(await (await fetch('/api/projects/TtPj/file?path=xc3s250e%2Fsrc%2Fmaj3.vhd')).text()), [], { what: 'don\'t care in the HDL' });
 
   // ---- the table edited further, the HDL follows (it is not edited: read-only, #1176): f = 0X10100X
   // (a cell goes 0 -> 1 -> X -> 0)
   for (const [row, n] of [[0, 2], [2, 1], [3, 2], [4, 1], [5, 2], [6, 2], [7, 1]]) for (let k = 0; k < n; k++) await page.click(`${T} .tt-cell[data-out=f][data-row="${row}"]`);
   assert.equal(await page.eval((t) => [...document.querySelectorAll(`${t} .tt-cell[data-out=f]`)].map((c) => c.textContent).join(''), T), '0X10100X');
-  await page.waitFor(async () => /don't care: f = d\(1, 7\)/.test(await (await fetch('/api/projects/TtPj/file?path=src%2Fmaj3.vhd')).text()), [], { what: 'HDL regenerated', timeout: 15000 });
-  vhd = await readWs(env, 'TtPj', 'src/maj3.vhd');
+  await page.waitFor(async () => /don't care: f = d\(1, 7\)/.test(await (await fetch('/api/projects/TtPj/file?path=xc3s250e%2Fsrc%2Fmaj3.vhd')).text()), [], { what: 'HDL regenerated', timeout: 15000 });
+  vhd = await readWs(env, 'TtPj', 'xc3s250e/src/maj3.vhd');
   const sim = simTable(vhd, 'maj3.vhd', 'maj3').f;
   assert.ok([...'0X10100X'].every((c, i) => c === 'X' || c === sim[i]), sim);
 
@@ -165,36 +165,36 @@ uiTest('Truth Table: new table, cells, K-map and SOP, linked VHDL module followi
   // the minimal SOP's gates (the HDL logic form, ticked: a new table's is the least gates', here its XOR form, #2951)
   await page.eval((t) => document.querySelector(`${t} .tt-kmap-res .tt-kind-sop`).click(), T);   // (its POS clicked above: its SOP, #3939)
   await tickForm(page, 'kmap-res', ['f']);
-  await page.waitFor(async () => /\(minimal SOP, /.test(await (await fetch('/api/projects/TtPj/file?path=src%2Fmaj3.vhd')).text()), [], { what: 'the HDL in minimal SOP', timeout: 15000 });
+  await page.waitFor(async () => /\(minimal SOP, /.test(await (await fetch('/api/projects/TtPj/file?path=xc3s250e%2Fsrc%2Fmaj3.vhd')).text()), [], { what: 'the HDL in minimal SOP', timeout: 15000 });
   const badge = (mod, text) => page.eval((m, x) => { const r = [...document.querySelectorAll('#hier .row')].find((e) => e.querySelector('.lbl').textContent === m); [...r.querySelectorAll('.badge')].find((b) => b.textContent === x).click(); }, mod, text);
   await badge('maj3', 'Schematic');
-  await page.waitFor(() => window.Silinx.active?.id === 'ttsch:src/maj3.bool.json' && window.Silinx.active.viewer, [], { what: 'schematic opened' });
+  await page.waitFor(() => window.Silinx.active?.id === 'ttsch:xc3s250e/src/maj3.bool.json' && window.Silinx.active.viewer, [], { what: 'schematic opened' });
   assert.match(await page.eval(() => document.querySelector('.doc:not([hidden]) .se-banner').textContent), /^Read-only, generated from maj3\.bool\.json$/);   // (at the end of its toolbar, #1193)
-  let sch = await ttSchematic(page, 'src/maj3.bool.json');
+  let sch = await ttSchematic(page, 'xc3s250e/src/maj3.bool.json');
   assert.deepEqual(netlist(sch).diagnostics, []);
   // (the table's, as core/logic.js draws it: AND and OR gates, /a.b./c + a./b./c's complements their inverted inputs, #3786)
-  assert.deepEqual(sch.symbols.map((x) => x.type), schematicFromTable(await ttFile('TtPj', 'src/maj3.bool.json')).symbols.map((x) => x.type));
+  assert.deepEqual(sch.symbols.map((x) => x.type), schematicFromTable(await ttFile('TtPj', 'xc3s250e/src/maj3.bool.json')).symbols.map((x) => x.type));
   assert.deepEqual(sch.symbols.map((x) => x.type).sort(), ['and3b2', 'and3b2', 'or2']);
   const careSim = (st) => assert.ok([...'0X10100X'].every((c, i) => c === 'X' || c === st[i]), st);
   careSim(simTable(generateHdl(sch).code, 'maj3.vhd', 'maj3').f);
   assert.ok(!(await page.eval(() => window.Silinx.fileTree)).some((f) => /\.sch\.json$/.test(f)), 'no schematic file');
   // HDL logic: NAND gates only (its result's tick box, #2951): the HDL and the open schematic follow, NAND gates only
-  await page.eval(() => window.SilinxApp.openTt('src/maj3.bool.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'tt:src/maj3.bool.json');
+  await page.eval(() => window.SilinxApp.openTt('xc3s250e/src/maj3.bool.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'tt:xc3s250e/src/maj3.bool.json');
   await tickForm(page, 'nand', ['f']);
-  await page.waitFor(async () => /\(NAND gates only, from the minimal SOP/.test(await (await fetch('/api/projects/TtPj/file?path=src%2Fmaj3.vhd')).text()), [], { what: 'the NAND-only HDL', timeout: 15000 });
-  vhd = await readWs(env, 'TtPj', 'src/maj3.vhd');
+  await page.waitFor(async () => /\(NAND gates only, from the minimal SOP/.test(await (await fetch('/api/projects/TtPj/file?path=xc3s250e%2Fsrc%2Fmaj3.vhd')).text()), [], { what: 'the NAND-only HDL', timeout: 15000 });
+  vhd = await readWs(env, 'TtPj', 'xc3s250e/src/maj3.vhd');
   assert.doesNotMatch(vhd.slice(vhd.indexOf('begin')), /\b(or|nor|xor|xnor)\b/);
   careSim(simTable(vhd, 'maj3.vhd', 'maj3').f);
-  await page.waitFor((p) => window.Silinx.docs.find((d) => d.id === `ttsch:${p}`)?.viewer?.getDoc().symbols.every((x) => /^nand/.test(x.type)), ['src/maj3.bool.json'], { what: 'the schematic in NAND gates' });
-  sch = await ttSchematic(page, 'src/maj3.bool.json');
+  await page.waitFor((p) => window.Silinx.docs.find((d) => d.id === `ttsch:${p}`)?.viewer?.getDoc().symbols.every((x) => /^nand/.test(x.type)), ['xc3s250e/src/maj3.bool.json'], { what: 'the schematic in NAND gates' });
+  sch = await ttSchematic(page, 'xc3s250e/src/maj3.bool.json');
   assert.deepEqual(netlist(sch).diagnostics, []);
   assert.ok(symTypes(sch).every((x) => /^nand[234]$/.test(x)), symTypes(sch));
   careSim(simTable(generateHdl(sch).code, 'maj3.vhd', 'maj3').f);
   // a cell change: the schematic follows (row 0: 0 -> 1)
   await page.click(`${T} .tt-cell[data-out=f][data-row="0"]`);
-  await page.waitFor((p, before) => { const d = window.Silinx.docs.find((x) => x.id === `ttsch:${p}`)?.viewer?.getDoc(); return d && JSON.stringify(d.symbols) !== before; }, ['src/maj3.bool.json', JSON.stringify(sch.symbols)], { what: 'the schematic redrawn' });
-  const st = simTable(generateHdl(await ttSchematic(page, 'src/maj3.bool.json')).code, 'maj3.vhd', 'maj3').f;
+  await page.waitFor((p, before) => { const d = window.Silinx.docs.find((x) => x.id === `ttsch:${p}`)?.viewer?.getDoc(); return d && JSON.stringify(d.symbols) !== before; }, ['xc3s250e/src/maj3.bool.json', JSON.stringify(sch.symbols)], { what: 'the schematic redrawn' });
+  const st = simTable(generateHdl(await ttSchematic(page, 'xc3s250e/src/maj3.bool.json')).code, 'maj3.vhd', 'maj3').f;
   assert.ok([...'1X10100X'].every((c, i) => c === 'X' || c === st[i]), st);
   assert.deepEqual(await problemRows(page), []);
   assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
@@ -207,10 +207,10 @@ uiTest('Truth Table: new table, cells, K-map and SOP, linked VHDL module followi
   await page.fill('.dlg-overlay input[type=text]', 'maj4', { index: 0 });
   await page.dialogButton('Rename');
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.hdlToSch?.['src/maj4.vhd'] === 'src/maj4.bool.json', [], { what: 'link after the rename', timeout: 15000 });
-  const t4 = await ttFile('TtPj', 'src/maj4.bool.json');
-  assert.deepEqual([t4.name, t4.generatedFile], ['maj4', 'src/maj4.vhd']);
-  assert.match(await readWs(env, 'TtPj', 'src/maj4.vhd'), /entity maj4 is/);
+  await page.waitFor(() => window.Silinx.hdlToSch?.['xc3s250e/src/maj4.vhd'] === 'xc3s250e/src/maj4.bool.json', [], { what: 'link after the rename', timeout: 15000 });
+  const t4 = await ttFile('TtPj', 'xc3s250e/src/maj4.bool.json');
+  assert.deepEqual([t4.name, t4.generatedFile], ['maj4', 'xc3s250e/src/maj4.vhd']);
+  assert.match(await readWs(env, 'TtPj', 'xc3s250e/src/maj4.vhd'), /entity maj4 is/);
 });
 
 uiTest('Truth Table with many outputs (#176): 4 -> 16 outputs, cells of output 6, its K-map and SOP, the table scrolls, linked VHDL (read-only, #1176) and schematic; an old project\'s generated schematic kept (#694)', E, async (page) => {
@@ -331,7 +331,7 @@ uiTest("Truth Table expressions (#180): '/' NOT and '.' AND typed in the Express
 });
 
 uiTest('Algebra from Module: a vector adder read into a table (exhaustive simulation); the table has its HDL; no truth table from a module\'s context menu (#220)', E, async (page) => {
-  await makeProject(env, { name: 'TtMod', files: { 'src/add1.vhd': ADDER } });
+  await makeProject(env, { name: 'TtMod', files: { 'xc3s250e/src/add1.vhd': ADDER } });
   await page.openProject('TtMod');
   // a module is made from a truth table, not a truth table from a module: the module's menu has none (#220)
   await page.treeRow('#hier', 'add1', { right: true });
@@ -351,8 +351,8 @@ uiTest('Algebra from Module: a vector adder read into a table (exhaustive simula
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.active?.id === 'tt:src/blank.bool.json');
-  await page.waitFor(() => window.Silinx.hdlToSch?.['src/blank.vhd'] === 'src/blank.bool.json', [], { what: 'the table linked to its HDL' });
+  await page.waitFor(() => window.Silinx.active?.id === 'tt:xc3s250e/src/blank.bool.json');
+  await page.waitFor(() => window.Silinx.hdlToSch?.['xc3s250e/src/blank.vhd'] === 'xc3s250e/src/blank.bool.json', [], { what: 'the table linked to its HDL' });
   await page.click(`${T} .tb-more-btn`);
   await page.click(`${T} .tt-menu-item`, { text: 'Algebra from Module…' });
   assert.equal(await page.eval((t) => document.querySelector(`${t} .tb-more-menu`).hidden, T), true);
@@ -380,13 +380,13 @@ uiTest('Algebra from Module: a vector adder read into a table (exhaustive simula
   await page.waitNoDialog();
   await page.waitFor((x) => document.querySelector(`${x} .tt-outputs`).value === 's_2, s_1, s_0', [T]);
   assert.deepEqual(await page.eval((t) => [document.querySelector(`${t} .tt-inputs`).value, document.querySelector(`${t} .tt-outputs`).value], T), ['a_1, a_0, b_1, b_0', 's_2, s_1, s_0']);
-  await page.waitFor(async () => (await (await fetch('/api/projects/TtMod/file?path=src%2Fblank.bool.json')).json()).outputs?.length === 3, [], { what: 'saved' });
-  const t = await ttFile('TtMod', 'src/blank.bool.json');
+  await page.waitFor(async () => (await (await fetch('/api/projects/TtMod/file?path=xc3s250e%2Fsrc%2Fblank.bool.json')).json()).outputs?.length === 3, [], { what: 'saved' });
+  const t = await ttFile('TtMod', 'xc3s250e/src/blank.bool.json');
   for (let r = 0; r < 16; r++) assert.equal(t.table.s_2[r] + t.table.s_1[r] + t.table.s_0[r], ((r >> 2) + (r & 3)).toString(2).padStart(3, '0'));
-  assert.equal(t.generatedFile, 'src/blank.vhd');
+  assert.equal(t.generatedFile, 'xc3s250e/src/blank.vhd');
   // its HDL follows it: the adder's table
-  await page.waitFor(async () => /s_2/.test(await (await fetch('/api/projects/TtMod/file?path=src%2Fblank.vhd')).text()), [], { what: 'the HDL of the table', timeout: 15000 });
-  assert.deepEqual(simTable(await readWs(env, 'TtMod', 'src/blank.vhd'), 'blank.vhd', 'blank'), t.table);
+  await page.waitFor(async () => /s_2/.test(await (await fetch('/api/projects/TtMod/file?path=xc3s250e%2Fsrc%2Fblank.vhd')).text()), [], { what: 'the HDL of the table', timeout: 15000 });
+  assert.deepEqual(simTable(await readWs(env, 'TtMod', 'xc3s250e/src/blank.vhd'), 'blank.vhd', 'blank'), t.table);
   // 4 inputs: a 4x4 map; s_0 = a_0 xor b_0 (two groups)
   await page.click(`${T} .tt-tab[data-out=s_0]`);
   await showKmap(page, T);   // (#4057)
@@ -404,7 +404,7 @@ uiTest('Truth Table (#196, #2107): input / output names applied on leaving the f
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.active?.id === 'tt:src/tv.bool.json' && document.querySelector('.doc:not([hidden]) .tt-editor'), [], { what: 'truth table editor' });
+  await page.waitFor(() => window.Silinx.active?.id === 'tt:xc3s250e/src/tv.bool.json' && document.querySelector('.doc:not([hidden]) .tt-editor'), [], { what: 'truth table editor' });
   const T = '.doc:not([hidden]) .tt-editor';
   const cells = (o) => page.eval((t, x) => [...document.querySelectorAll(`${t} .tt-cell[data-out=${x}]`)].map((c) => c.textContent).join(''), T, o);
   // the inputs set, the outputs typed, then Enter or leaving the field (the notes focused: the browser's change
@@ -439,29 +439,29 @@ uiTest('Truth Table (#196, #2107): input / output names applied on leaving the f
   // g = c·b (rows 6, 7)
   await page.click(`${T} .tt-tab[data-out=g]`);
   for (const r of [6, 7]) await page.click(`${T} .tt-cell[data-out=g][data-row="${r}"]`);
-  await page.waitFor(async () => (await (await fetch('/api/projects/TtVlog/file?path=src%2Ftv.bool.json')).json()).table.g === '00000011', [], { what: 'saved' });
-  const t0 = await ttFile('TtVlog', 'src/tv.bool.json');
+  await page.waitFor(async () => (await (await fetch('/api/projects/TtVlog/file?path=xc3s250e%2Fsrc%2Ftv.bool.json')).json()).table.g === '00000011', [], { what: 'saved' });
+  const t0 = await ttFile('TtVlog', 'xc3s250e/src/tv.bool.json');
   assert.deepEqual([t0.inputs, t0.outputs, t0.table], [['c', 'b', 'a'], ['f', 'g'], { f: '01010101', g: '00000011' }]);
-  // its Verilog module src/tv.v (the project's preferred language), made with it, linked, simulates to
+  // its Verilog module xc3s250e/src/tv.v (the project's preferred language), made with it, linked, simulates to
   // the table (every source has its HDL, #207; no Generate VHDL / Verilog module any more, #220)
-  assert.equal((await ttFile('TtVlog', 'src/tv.bool.json')).generatedFile, 'src/tv.v');
-  await page.waitFor(() => window.Silinx.hdlToSch?.['src/tv.v'] === 'src/tv.bool.json' && !window.Silinx.fileTree.includes('src/tv.vhd'), [], { what: 'linked Verilog', timeout: 15000 });
-  await page.waitFor(async () => /g = Σm\(6, 7\)/.test(await (await fetch('/api/projects/TtVlog/file?path=src%2Ftv.v')).text()), [], { what: 'the Verilog follows the table', timeout: 15000 });
+  assert.equal((await ttFile('TtVlog', 'xc3s250e/src/tv.bool.json')).generatedFile, 'xc3s250e/src/tv.v');
+  await page.waitFor(() => window.Silinx.hdlToSch?.['xc3s250e/src/tv.v'] === 'xc3s250e/src/tv.bool.json' && !window.Silinx.fileTree.includes('xc3s250e/src/tv.vhd'), [], { what: 'linked Verilog', timeout: 15000 });
+  await page.waitFor(async () => /g = Σm\(6, 7\)/.test(await (await fetch('/api/projects/TtVlog/file?path=xc3s250e%2Fsrc%2Ftv.v')).text()), [], { what: 'the Verilog follows the table', timeout: 15000 });
   assert.deepEqual(page.dialogs, []);
-  const v = await readWs(env, 'TtVlog', 'src/tv.v');
+  const v = await readWs(env, 'TtVlog', 'xc3s250e/src/tv.v');
   assert.match(v, /module tv\s*\(/);
   assert.deepEqual(simTable(v, 'tv.v', 'tv'), { f: '01010101', g: '00000011' });
-  const t1 = await ttFile('TtVlog', 'src/tv.bool.json');
-  assert.deepEqual([t1.generatedFile, t1.lang], ['src/tv.v', 'verilog']);
-  await page.eval(() => window.SilinxApp.openFile('src/tv.v'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/tv.v' && /^Read-only, generated from tv\.bool\.json$/.test(document.querySelector('.doc:not([hidden]) [data-sync-banner]')?.textContent || ''), [], { what: 'Verilog editor banner' });
+  const t1 = await ttFile('TtVlog', 'xc3s250e/src/tv.bool.json');
+  assert.deepEqual([t1.generatedFile, t1.lang], ['xc3s250e/src/tv.v', 'verilog']);
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/tv.v'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/tv.v' && /^Read-only, generated from tv\.bool\.json$/.test(document.querySelector('.doc:not([hidden]) [data-sync-banner]')?.textContent || ''), [], { what: 'Verilog editor banner' });
   // a cell change rewrites the Verilog
-  await page.eval(() => window.SilinxApp.openTt('src/tv.bool.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'tt:src/tv.bool.json');
+  await page.eval(() => window.SilinxApp.openTt('xc3s250e/src/tv.bool.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'tt:xc3s250e/src/tv.bool.json');
   await page.click(`${T} .tt-tab[data-out=g]`);
   await page.click(`${T} .tt-cell[data-out=g][data-row="0"]`);
-  await page.waitFor(async () => /g = Σm\(0, 6, 7\)/.test(await (await fetch('/api/projects/TtVlog/file?path=src%2Ftv.v')).text()), [], { what: 'Verilog regenerated' });
-  assert.deepEqual(simTable(await readWs(env, 'TtVlog', 'src/tv.v'), 'tv.v', 'tv'), { f: '01010101', g: '10000011' });
+  await page.waitFor(async () => /g = Σm\(0, 6, 7\)/.test(await (await fetch('/api/projects/TtVlog/file?path=xc3s250e%2Fsrc%2Ftv.v')).text()), [], { what: 'Verilog regenerated' });
+  assert.deepEqual(simTable(await readWs(env, 'TtVlog', 'xc3s250e/src/tv.v'), 'tv.v', 'tv'), { f: '01010101', g: '10000011' });
   // (but the refused shapes' errors, above: the console's, #4747)
   const refused = /^ERROR: (1 to 16 inputs|At least 1 output|the name '\w+' is used twice|'\w+' is a reserved word of [\w ]+: choose another name\.)$/;
   assert.doesNotMatch((await page.consoleText()).split('\n').filter((l) => !refused.test(l)).join('\n'), /WARNING|ERROR/);
