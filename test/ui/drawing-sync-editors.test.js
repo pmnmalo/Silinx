@@ -48,11 +48,11 @@ async function open(page, name, kind, path, hdl) {
 }
 
 const KINDS = [
-  { what: 'state diagram', example: 'traffic-fpga', kind: 'fsm', path: 'src/traffic.fsm.json', hdl: 'src/traffic.vhd',
+  { what: 'state diagram', example: 'traffic-fpga', kind: 'fsm', path: 'basys2/src/traffic.fsm.json', hdl: 'basys2/src/traffic.vhd',
     bad: (m) => ({ ...m, states: m.states.map((s, i) => (i === 1 ? { ...s, name: m.states[0].name } : s)) }) },
-  { what: 'ASM chart', example: 'blinky-fpga', kind: 'asm', path: 'src/speed_ctrl.asm.json', hdl: 'src/speed_ctrl.vhd',
+  { what: 'ASM chart', example: 'blinky-fpga', kind: 'asm', path: 'basys2/src/speed_ctrl.asm.json', hdl: 'basys2/src/speed_ctrl.vhd',
     bad: (m) => ({ ...m, outputs: [...m.outputs, { ...m.outputs[0] }] }) },
-  { what: 'truth table', example: 'traffic-fpga', kind: 'tt', path: 'src/lamps.bool.json', hdl: 'src/lamps.vhd',
+  { what: 'truth table', example: 'traffic-fpga', kind: 'tt', path: 'basys2/src/lamps.bool.json', hdl: 'basys2/src/lamps.vhd',
     bad: (m) => ({ ...m, outputs: [...m.outputs, m.outputs[0]] }) },
 ];
 
@@ -112,11 +112,11 @@ for (const k of KINDS) {
 uiTest('#4750 a drawing saved while a Rename runs: its HDL made again once the Rename is done', E, async (page) => {
   const name = 'Sync_rename';
   await mcp('new_project_from_example', { name, example: 'traffic-fpga' });
-  const table = JSON.parse(await readWs(env, name, 'src/lamps.bool.json'));
-  const hdl = await readWs(env, name, 'src/lamps.vhd');
-  await open(page, name, 'tt', 'src/lamps.bool.json', 'src/lamps.vhd');
+  const table = JSON.parse(await readWs(env, name, 'basys2/src/lamps.bool.json'));
+  const hdl = await readWs(env, name, 'basys2/src/lamps.vhd');
+  await open(page, name, 'tt', 'basys2/src/lamps.bool.json', 'basys2/src/lamps.vhd');
   // the state diagram's module renamed (the dialog), the table edited and saved while the rename runs
-  page.eval(async () => (await import('/js/rename.js')).renameDialog('src/traffic.vhd', 'traffic')).catch(() => {});
+  page.eval(async () => (await import('/js/rename.js')).renameDialog('basys2/src/traffic.vhd', 'traffic')).catch(() => {});
   await page.waitDialog('Rename');
   const edited = { ...table, table: { ...table.table, car_r: table.table.car_r.replace(/X/g, '0') } };
   assert.notEqual(edited.table.car_r, table.table.car_r);
@@ -126,7 +126,7 @@ uiTest('#4750 a drawing saved while a Rename runs: its HDL made again once the R
     const button = [...document.querySelectorAll('.dlg-overlay button')].find((b) => b.textContent === 'Rename');
     const { findDoc, setDirty, flushDoc } = await import('/js/app.js');
     const { api } = await import('/js/api.js');
-    const d = findDoc('tt:src/lamps.bool.json');
+    const d = findDoc('tt:basys2/src/lamps.bool.json');
     // (the rename's writes slowed: the table saved while it runs)
     const write = api.writeFile;
     window.__write = write;
@@ -140,8 +140,8 @@ uiTest('#4750 a drawing saved while a Rename runs: its HDL made again once the R
   await page.waitConsole(/^Rename: module 'traffic' renamed to 'crossing'/m);
   await page.eval(async () => { (await import('/js/api.js')).api.writeFile = window.__write; });
   const deadline = Date.now() + 10000;
-  while (await readWs(env, name, 'src/lamps.vhd') === hdl && Date.now() < deadline) await pause(page, 100);
-  assert.notEqual(await readWs(env, name, 'src/lamps.vhd'), hdl, 'the table\'s HDL made again');
-  assert.equal(JSON.parse(await readWs(env, name, 'src/lamps.bool.json')).table.car_r, edited.table.car_r);
+  while (await readWs(env, name, 'basys2/src/lamps.vhd') === hdl && Date.now() < deadline) await pause(page, 100);
+  assert.notEqual(await readWs(env, name, 'basys2/src/lamps.vhd'), hdl, 'the table\'s HDL made again');
+  assert.equal(JSON.parse(await readWs(env, name, 'basys2/src/lamps.bool.json')).table.car_r, edited.table.car_r);
   assert.deepEqual(await warnings(page), []);
 });

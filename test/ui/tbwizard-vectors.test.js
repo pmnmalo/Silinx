@@ -33,7 +33,7 @@ const rowsOf = (page) => page.eval(() => [...document.querySelectorAll('.dlg-ove
 const note = (page) => page.eval(() => document.querySelector('.dlg-overlay .tbw-table + .hint').textContent.replace(/\. Values:.*/, ''));
 
 uiTest('Test Bench Wizard, the vectors page: typed in, a bad value refused, expected values from the design and cleared, a vector deleted', E, async (page) => {
-  await makeProject(env, { name: 'TbwVec', top: 'adder', files: { 'src/adder.vhd': ADDER } });
+  await makeProject(env, { name: 'TbwVec', top: 'adder', files: { 'xc3s250e/src/adder.vhd': ADDER } });
   await page.openProject('TbwVec');
   await newSourceWizardOf(page, 'Test Bench', 'tb_vec', 'Test Bench Wizard');
   await next(page, 'Clock and Reset');
@@ -74,9 +74,9 @@ uiTest('Test Bench Wizard, the vectors page: typed in, a bad value refused, expe
   assert.match(await page.eval(() => document.querySelector('.dlg-overlay pre').textContent), /\nVectors: 2 \(I will type the vectors in \(starts with one empty vector\)\)\nExpected values: 2 vector\(s\) checked\n/);
   await next(page, null);
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'sim/tb_vec.vhd'), [], { what: 'the bench written' });
-  const tb = await readWs(env, 'TbwVec', 'sim/tb_vec.vhd');
+  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/sim/tb_vec.vhd'), [], { what: 'the bench written' });
+  const tb = await readWs(env, 'TbwVec', 'xc3s250e/sim/tb_vec.vhd');
   assert.match(tb, /constant VEXP/);
   // (logged after the project is reloaded, later than the file is registered: waited for)
-  await page.waitConsole(/Test Bench Wizard: created sim\/tb_vec\.vhd \(2 vector\(s\)\) for 'adder'/);
+  await page.waitConsole(/Test Bench Wizard: created xc3s250e\/sim\/tb_vec\.vhd \(2 vector\(s\)\) for 'adder'/);
 });

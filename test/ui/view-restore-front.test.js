@@ -32,23 +32,23 @@ uiTest('#5627 a document opened while the project\'s kept view reopens (its Desi
     await p.waitFor(() => window.Silinx.project?.name === 'FrontKept' && document.documentElement.dataset.restoring !== undefined, [], { what: 'the kept view reopening', timeout: 30000 });
     await p.waitFor(() => !!document.querySelector('#hier .row'), [], { what: 'the Design pane' });
     assert.ok(held.length > 0, 'summary.js held');
-    await p.eval(() => window.SilinxApp.openFile('src/gates.vhd'));
-    await p.waitFor(() => window.Silinx.active?.id === 'file:src/gates.vhd', [], { what: 'the file in front' });
+    await p.eval(() => window.SilinxApp.openFile('basys2/src/gates.vhd'));
+    await p.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/gates.vhd', [], { what: 'the file in front' });
     off();
     await p.send('Fetch.disable');
     for (const id of held) await p.send('Fetch.continueRequest', { requestId: id }).catch(() => {});
     await p.waitFor(() => window.Silinx.docs.some((d) => d.id === 'summary') && document.documentElement.dataset.restoring === undefined, [], { what: 'the Design Summary reopened' });
     await settled(p);
-    assert.equal(await p.eval(() => window.Silinx.active?.id), 'file:src/gates.vhd', 'the file still in front');
+    assert.equal(await p.eval(() => window.Silinx.active?.id), 'file:basys2/src/gates.vhd', 'the file still in front');
     assert.deepEqual(await p.eval(() => [...document.querySelectorAll('.doc:not([hidden])')].length), 1, 'one document shown');
     // (the view kept now: the file in front)
-    assert.equal(await p.eval(() => JSON.parse(localStorage.getItem('silinx.view.FrontKept')).active), 'file:src/gates.vhd');
+    assert.equal(await p.eval(() => JSON.parse(localStorage.getItem('silinx.view.FrontKept')).active), 'file:basys2/src/gates.vhd');
     // a first opening's Design Summary, opened behind the document already in front
     await p.eval(async () => { await window.SilinxApp.closeDoc(window.Silinx.docs.find((d) => d.id === 'summary')); });
-    await p.waitFor(() => !window.Silinx.docs.some((d) => d.id === 'summary') && window.Silinx.active?.id === 'file:src/gates.vhd', [], { what: 'the Design Summary closed' });
+    await p.waitFor(() => !window.Silinx.docs.some((d) => d.id === 'summary') && window.Silinx.active?.id === 'file:basys2/src/gates.vhd', [], { what: 'the Design Summary closed' });
     await p.eval(() => window.SilinxApp.openSummary({ background: true }));
     await settled(p);
-    assert.deepEqual(await p.eval(() => [window.Silinx.active?.id, window.Silinx.docs.some((d) => d.id === 'summary')]), ['file:src/gates.vhd', true]);
+    assert.deepEqual(await p.eval(() => [window.Silinx.active?.id, window.Silinx.docs.some((d) => d.id === 'summary')]), ['file:basys2/src/gates.vhd', true]);
     assert.deepEqual(await warnings(p), []);
     assert.deepEqual(p.errors, []);
   } finally { off(); await p.close(); }

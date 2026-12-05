@@ -39,15 +39,15 @@ uiTest('New Source: Location build refused as the MCP refuses it, in English and
       await setLang(page, 'en');
     }
   }
-  // a good location: the file made there, in the project
+  // a good location: the file made there, in the project (in the board's folder, as typed outside it, #7341)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'mem/', { index: 1 });
   await page.dialogButton('Next >');
   await waitNewSourcePage(page, 'Summary');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
-  await page.waitFor(() => (window.Silinx.fileTree || []).includes('mem/m1.mem'), [], { what: 'mem/m1.mem registered' });
-  assert.equal(await readWs(env, 'NsLoc', 'mem/m1.mem').then((x) => typeof x), 'string');
-  assert.ok(!(await page.eval(() => window.Silinx.fileTree)).some((f) => f.startsWith('build/')), 'nothing made in build/');
+  await page.waitFor(() => (window.Silinx.fileTree || []).includes('basys2/mem/m1.mem'), [], { what: 'basys2/mem/m1.mem registered' });
+  assert.equal(await readWs(env, 'NsLoc', 'basys2/mem/m1.mem').then((x) => typeof x), 'string');
+  assert.ok(!(await page.eval(() => window.Silinx.fileTree)).some((f) => /^(basys2\/)?build\//.test(f)), 'nothing made in build/');
   // the refusals are the dialog's, not the console's: no warning nor error written
   const added = (await page.consoleText()).slice(before.length);
   assert.doesNotMatch(added, /warning|error/i, added);

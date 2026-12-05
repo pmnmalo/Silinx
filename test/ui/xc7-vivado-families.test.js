@@ -62,7 +62,7 @@ uiTest('#3895 New Project: the Spartan-7, the Kintex-7 and the Zynq-7000, experi
 });
 
 uiTest('#3895 Design Properties: the XC7S25, the Kintex-7 and the XC7Z030 Vivado alone, locked; the XC7Z010 / XC7Z020\'s and the XC7S50\'s two tools (#4680, #6842); a Basys 3 project to the Zynq-7000\'s XC7Z007S: Vivado alone, locked; its processes Vivado\'s, no warning', E, async (page) => {
-  await makeProject(env, { name: 'Z7Props', board: 'basys3', files: { 'src/top.v': TOP }, top: 'top' });
+  await makeProject(env, { name: 'Z7Props', board: 'basys3', files: { 'basys3/src/top.v': TOP }, top: 'top' });
   await page.openProject('Z7Props');
   await page.menu('Project', 'Design Properties…');
   await page.waitDialog('Design Properties');
@@ -131,7 +131,7 @@ uiTest('#3895 in Portuguese: the Spartan-7 in the New Project wizard, marked exp
 });
 
 uiTest('#3895 Design Properties: the Arty S7 and the Zybo Z7, experimental; the Arty S7 chosen: its XC7S50, Vivado or the Silinx toolchain (#6842), its pins as an XDC', E, async (page) => {
-  await makeProject(env, { name: 'ArtyPick', board: 'basys3', files: { 'src/top.v': TOP }, top: 'top' });
+  await makeProject(env, { name: 'ArtyPick', board: 'basys3', files: { 'basys3/src/top.v': TOP }, top: 'top' });
   await page.openProject('ArtyPick');
   await page.menu('Project', 'Design Properties…');
   await page.waitDialog('Design Properties');
@@ -149,13 +149,13 @@ uiTest('#3895 Design Properties: the Arty S7 and the Zybo Z7, experimental; the 
   await page.waitNoDialog();
   await page.waitConsole(/top\.xdc regenerated for Digilent Arty S7/);
   const lines = (await page.consoleText()).split('\n').filter(l => /WARNING|ERROR|Device set|regenerated/.test(l));
-  assert.deepEqual(lines, ['Device set to xc7s50-1-csga324 (board arty-s7).', 'constraints/top.xdc regenerated for Digilent Arty S7: clk, sw, led']);
+  assert.deepEqual(lines, ['Device set to xc7s50-1-csga324 (board arty-s7).', 'basys3/constraints/top.xdc regenerated for Digilent Arty S7: clk, sw, led']);
   const pj = await page.eval(() => window.Silinx.project);
   assert.deepEqual([pj.board, pj.device, pj.synthTool], ['arty-s7', { family: 'spartan7', part: 'xc7s50', package: 'csga324', speed: '-1' }, 'vivado']);
 });
 
 uiTest('#4682 Design Properties: the Arty Z7 chosen: its XC7Z020, Vivado or the Silinx toolchain (its PL, #4680), its pins as an XDC', E, async (page) => {
-  await makeProject(env, { name: 'ArtyZ7Pick', board: 'basys3', files: { 'src/top.v': TOP }, top: 'top' });
+  await makeProject(env, { name: 'ArtyZ7Pick', board: 'basys3', files: { 'basys3/src/top.v': TOP }, top: 'top' });
   await page.openProject('ArtyZ7Pick');
   await page.menu('Project', 'Design Properties…');
   await page.waitDialog('Design Properties');
@@ -172,7 +172,7 @@ uiTest('#4682 Design Properties: the Arty Z7 chosen: its XC7Z020, Vivado or the 
   await page.waitNoDialog();
   await page.waitConsole(/top\.xdc regenerated for Digilent Arty Z7/);
   const lines = (await page.consoleText()).split('\n').filter(l => /WARNING|ERROR|Device set|regenerated/.test(l));
-  assert.deepEqual(lines, ['Device set to xc7z020-1-clg400 (board arty-z7).', 'constraints/top.xdc regenerated for Digilent Arty Z7: clk, sw, led']);
+  assert.deepEqual(lines, ['Device set to xc7z020-1-clg400 (board arty-z7).', 'basys3/constraints/top.xdc regenerated for Digilent Arty Z7: clk, sw, led']);
   const pj = await page.eval(() => window.Silinx.project);
   assert.deepEqual([pj.board, pj.device, pj.synthTool], ['arty-z7', { family: 'zynq', part: 'xc7z020', package: 'clg400', speed: '-1' }, 'vivado']);
 });
