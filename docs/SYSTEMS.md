@@ -581,8 +581,9 @@ is C (#6647). Its node kind is `mcu:stm32`.
 - **Its build** (`core/system-plan.js` nodeStm32): its folder's C, headers, assembly and linker script are compiled with Silinx's
   `stm32.h` into its ELF, written as `<id>/<id>.hex` (the node's firmware) and kept for its debugger. The local server
   uses this computer's arm-none-eabi-gcc (`server/stm32-node-build.js`); the browser edition uses clang-arm in
-  WebAssembly (`core/stm32-node-build.js`), which has no C library yet (#7037). Check Bench warns while its .hex is not
-  built yet.
+  WebAssembly (`core/stm32-node-build.js`) with picolibc and compiler-rt for the part's core (#7037: floating point,
+  `<math.h>`, `snprintf`; `printf` writes nothing, as gcc's build with nosys, unless the program gives its own `stdout`).
+  Check Bench warns while its .hex is not built yet.
 - **Its single device project** (New Project's Board Type STM32; the MCP's `new_project` with `board: nucleo-f401re` or
   `bluepill`) starts with a `main.c` that blinks the board's LED every half second, timed by SysTick.
 - **Its drawing** (`web/js/emulator-stm32.js`, #5636) is the board seen from above:
