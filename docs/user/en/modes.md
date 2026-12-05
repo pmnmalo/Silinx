@@ -67,7 +67,36 @@ In every mode, boards, shields and instruments go on the project's bench (`bench
 inside a device, such as an FPGA design's module (breadboard-fpga's), offers none of them in its Parts panel and refuses
 one pasted into it. One already there stays, and its Check Circuit warns of it.
 
-## Changing what the project is
+## The bench's devices: their settings, languages and tops
+
+Each device on the bench carries its own settings on its part, in its **Properties**: an FPGA's top module, its
+constraints file, its language and VHDL standard; a microcontroller's firmware and language. A single device project
+keeps them there too: the project's description holds what no device holds.
+
+**Device Languages…** (in the Settings menu, and in View) sets the language each kind of device takes when it is
+placed: an FPGA's VHDL-93, VHDL-2008 or Verilog; a MicroPython board's MicroPython or CircuitPython; a C board's C or
+C++. They are yours, kept for every project on this computer, and the MCP server's `set_device_languages` sets the
+same. A device's own language is changed in its Properties: its drawings' code is made again in it, and a change that
+a file written by hand in the other language would break is refused, said, nothing changed.
+
+Every device has exactly one top:
+
+- an FPGA's is a module: **Set as Top Module** on it;
+- a microcontroller's is its program, a file you write (`main.py`, a sketch's `.ino`, the PIC24's `main.c`, an
+  assembly program): **Set as Top Module** on it in the Files page, and its firmware is built from it.
+
+A drawing in a microcontroller's folder gets its C (or C++ or MicroPython) with two functions, `<module>_init()` and
+`<module>_tick()`; your program calls them, `setup()` the first and `loop()` the second every few milliseconds. Silinx
+writes no program from the drawings. A program it wrote before is yours when the project opens: its first line says
+so, the rest stays as it was, and it builds the same.
+
+A module of the device's sources that its top does not instantiate is not built, and **Synthesize** says so in the
+console: *spare (src/spare.vhd): not built: the top module 'top' does not instantiate it*. A library of modules is
+fine; nothing is wrong.
+
+A project saved by a newer Silinx opens **read-only**: its editors show it, but nothing of it is written, and the
+console says so, with the project's format and the one this Silinx reads.
+
 
 Open the project's bench (the project's top row in the Design pane) and use its Parts panel:
 

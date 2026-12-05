@@ -61,6 +61,10 @@ the project has no top). The side panels of Implement, Emulate and Simulate star
 hierarchy: the project, its device (none in a Circuit project), then Implement's and Emulate's top module with their
 processes under it, or Simulate's test benches, each with its objects (the unit under test, its submodules) under it.
 
+A drawing's HDL is made from the drawing and is not edited by hand. **Eject**, in its HDL file's menu, makes a copy of
+it a source of its own, `<module>_copy` (`_copy2`… when taken), beside it: a variant you edit, no longer tied to the
+drawing, while the drawing and its own HDL stay as they were.
+
 ## The four steps: Try it, Simulate, Emulate, Implement
 
 Every device, an FPGA board, a processor board or a System's bench, goes through the same four steps, and each answers

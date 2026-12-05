@@ -242,7 +242,9 @@ its own (a board's **Emulate Node** that board alone):
   typed goes to the board. **Disconnect** gives the terminal back to the emulation. The MCP server's `serial_terminal`
   does the same on the local server, through arduino-cli's monitor.
 
-The status line shows the time and how fast the boards run against real time.
+The status line shows the time, the bench's devices and how fast they run against real time: *6 devices: emulation at
+0.3× real time*. A bench too heavy for the computer is slowed down, never refused; when it stays below half its rate
+for 5 seconds the console says so once (in the browser, Silinx on your computer runs it faster).
 
 ## On the real boards
 
