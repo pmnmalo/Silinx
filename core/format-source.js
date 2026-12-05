@@ -59,7 +59,7 @@ export function formatSource(text, syntax, { indent = 2 } = {}) {
   if (syntax !== 'makefile') lines = lines.map(tabs);
   lines = lines.map((l) => l.replace(/[ \t]+$/, ''));
   if (['c', 'cpp', 'arduino'].includes(syntax)) lines = formatC(lines, unit);
-  else if (['asm-avr', 'asm-avr-gnu', 'asm-pic24', 'asm-arm'].includes(syntax)) lines = formatAsm(lines, unit);
+  else if (['asm-avr', 'asm-avr-gnu', 'asm-pic24', 'asm-msp430', 'asm-arm'].includes(syntax)) lines = formatAsm(lines, unit);
   const out = src ? `${lines.join('\n')}\n` : '';
   return crlf ? out.replace(/\n/g, '\r\n') : out;
 }

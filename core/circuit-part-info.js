@@ -72,6 +72,9 @@ const ABOUT = {
   // (the STM32 boards, #6647)
   bluepill: "Its two rows of 20 pins, 0.6 inch apart (it straddles a breadboard's channel), named by its silkscreen (B12, A9…): the STM32F103C8's port pins at 3.3 V; its 3.3 and 5V and its G power the breadboard; R (its reset) and VB (VBAT) not simulated; its LED is PC13's (on at 0).",
   'nucleo-f401re': "Its morpho connectors CN7 and CN10 (2 x 19 each, by its edges): the STM32F401RE's port pins at 3.3 V (PA2 and PA3 its ST-Link's virtual COM port, PA13 and PA14 its SWD, PC14, PC15, PH0 and PH1 its clocks', not simulated); its +3V3, +5V and GND power the breadboard; LD2 is PA5's, B1 is PC13's (0 while pressed).",
+  // (the MSP430 LaunchPads, #6648)
+  'msp-exp430g2et': "Its BoosterPack headers J1 and J2 (10 pins each, 1.8 inch apart) and J3 (5V, GND): the MSP430G2553's port pins at 3.3 V (P1.1 and P1.2 its eZ-FET's backchannel UART; P2.6 and P2.7 its crystal's when its resistors are moved), its 3V3, 5V and GND; TEST and RST not simulated. On the board: D1 green on P1.0, D2 red on P1.6, the RGB D3 on P2.1, P2.3 and P2.5 (through their jumpers), S1 on P1.3 (pulled up, 0 pressed).",
+  'msp-exp430fr2433': "Its BoosterPack headers J1 and J2 (10 pins each, 1.8 inch apart) and J3 (5V, GND): the MSP430FR2433's port pins at 3.3 V (P1.4 and P1.5 its eZ-FET's backchannel UART), its 3V3, 5V and GND; RST not simulated. On the board: LED1 red on P1.0, LED2 green on P1.1, S1 on P2.3 and S2 on P2.7 (0 pressed, the program's pull-ups).",
   // (the micro:bit, #6646)
   'microbit-v2': "Its edge connector's pins as a breakout has them, 0.1 inch apart (P0…P16, P19, P20; P0, P1 and P2 its rings): its 3V and GND power the breadboard, its I/O at 3.3 V; buttons A and B are P5 and P11 (0 while pressed), its display's columns P3, P4, P6, P7 and P10; its other pins are its MicroPython program's, in a System or a single device project (alone, they drive nothing).",
   // (the Picos, #5898)

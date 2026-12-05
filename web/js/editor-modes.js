@@ -45,6 +45,8 @@ function asmMode({ registers, gnu = false }) {
 }
 const AVR_REGS = /^(r(3[01]|[12]?\d)|[XYZ][LH]?|SREG|SP[LH]?)\b/i;
 const PIC24_REGS = /^(W(1[0-5]|\d)|WREG|SP|SR|PC)\b/i;
+// (an MSP430's: R0..R15, PC, SP, SR, CG, #6648)
+const MSP430_REGS = /^(R(1[0-5]|\d)|PC|SP|SR|CG)\b/i;
 
 // ------------------------------------------------------------------ constraints
 // A line's command (its keywords), its options (-name) and properties (NAME=), its strings, numbers and comments.
@@ -99,6 +101,7 @@ const LOADERS = {
   'asm-avr': async () => stream('asm-avr', asmMode({ registers: AVR_REGS })),
   'asm-avr-gnu': async () => stream('asm-avr-gnu', asmMode({ registers: AVR_REGS, gnu: true })),
   'asm-pic24': async () => stream('asm-pic24', asmMode({ registers: PIC24_REGS })),
+  'asm-msp430': async () => stream('asm-msp430', asmMode({ registers: MSP430_REGS, gnu: true })),
   ...Object.fromEntries(Object.entries(CONSTRAINTS).map(([k, m]) => [k, async () => stream(k, constraintsMode(m))])),
   csv: async () => stream('csv', csvMode),
 };

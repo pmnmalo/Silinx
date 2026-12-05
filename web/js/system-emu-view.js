@@ -26,6 +26,7 @@ import { esp32Layout } from './emulator-esp32.js';
 import { picoLayout } from './emulator-pico.js';
 import { microbitLayout } from './emulator-microbit.js';
 import { stm32Layout } from './emulator-stm32.js';
+import { msp430Layout } from './emulator-msp430.js';
 
 import { statusLine } from './status-line.js';
 import { mountSideFold } from './side-fold.js';
@@ -47,8 +48,8 @@ import { api } from './api.js';
 import { loadText, slowWarning, slowWatch } from '/core/emulation-load.js';
 
 // the boards drawn by their own layout, with their emulated board and its pins' setter (a micro:bit's buttons, #6646; an
-// STM32 board's, its Nucleo's B1, #6647)
-const OWN_LAYOUTS = { nrf52: (o) => microbitLayout(o), stm32: (o) => stm32Layout(o) };
+// STM32 board's, its Nucleo's B1, #6647; an MSP430 LaunchPad's, its LEDs and buttons, #6648)
+const OWN_LAYOUTS = { nrf52: (o) => microbitLayout(o), stm32: (o) => stm32Layout(o), msp430: (o) => msp430Layout(o) };
 
 const MAX_STEP = 50e9;     // the most one run goes ahead (ps): 50 ms
 const STEP_PS = 100e6;     // Step in a System of several FPGA nodes or none: one step of its scheduler (ps), 100 µs

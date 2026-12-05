@@ -14,12 +14,13 @@ export const AVR_CORE = 'arduino:avr';
 const SOURCE = /\.(ino|c|cc|cpp|cxx|h|hh|hpp|S)$/;
 
 /** Why the node `node` (a System's) has no firmware compiled by Silinx (an Arduino's by arduino-cli, a PIC24's by XC16, an
- *  STM32's by arm-none-eabi-gcc), or null. */
+ *  STM32's by arm-none-eabi-gcc, an MSP430's by msp430-elf-gcc), or null. */
 export function firmwareRefusal(node) {
   if (node?.kind !== 'mcu') return `${node?.id}: a firmware is compiled for a microcontroller node (this one is ${node?.kind})`;
   const b = mcuBoard(node.board);
   if (b?.arch === 'pic24') return null;   // (its C and assembly by XC16, #5482: core/xc16-compile.js)
   if (b?.build === 'stm32') return null;   // (its C by arm-none-eabi-gcc, #6647: core/system-plan.js nodeStm32)
+  if (b?.build === 'msp430') return null;   // (its C by msp430-elf-gcc, #6648: core/system-plan.js nodeMsp430)
   if (!AVR_FQBN[node.board]) return `${node.id}: no compiler for its board ${node.board}`;
   if (node.lang === 'micropython') return `${node.id}: a MicroPython node's program is not compiled (it runs as it is, #5487)`;
   return null;

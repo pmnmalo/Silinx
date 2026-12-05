@@ -35,11 +35,16 @@ export function mountAssets(app, root) {
   // the PIC24 emulator's package (silinx-pic24, #5480): its code, which a System's PIC24 node imports (#5484)
   // (its .js files only: what the page imports, nothing else of the folder)
   app.use('/packages/silinx-pic24/src', (req, res, next) => (/^(?!.*\.\.)\/[\w./-]+\.js$/.test(decodedPath(req)) ? next() : res.status(404).end()), asset(path.join(root, 'packages/silinx-pic24/src')));
+  // the MSP430 emulator's package (silinx-msp430, #6648): its code, which a System's MSP430 node imports; its .js files only
+  app.use('/packages/silinx-msp430/src', (req, res, next) => (/^(?!.*\.\.)\/[\w./-]+\.js$/.test(decodedPath(req)) ? next() : res.status(404).end()), asset(path.join(root, 'packages/silinx-msp430/src')));
   // the Cortex-M emulator's package (silinx-cortexm, #6647): its code, which a System's STM32 node imports; its .js files only
   app.use('/packages/silinx-cortexm/src', (req, res, next) => (/^(?!.*\.\.)\/[\w./-]+\.js$/.test(decodedPath(req)) ? next() : res.status(404).end()), asset(path.join(root, 'packages/silinx-cortexm/src')));
   // Arduino's avr-gcc's driver (@silinx/avr-gcc, #5934): its .js files only, the browser edition's sketch build (its tools,
   // the package's dist/, downloaded by the page from npm's registry: web/js/avr-gcc-browser.js)
   app.use('/packages/silinx-avr-gcc/src', (req, res, next) => (/^(?!.*\.\.)\/[\w./-]+\.js$/.test(decodedPath(req)) ? next() : res.status(404).end()), asset(path.join(root, 'packages/silinx-avr-gcc/src')));
+  // TI's msp430-elf-gcc's driver (@silinx/msp430-gcc, #6648): its .js files only, the browser edition's LaunchPads' build
+  // (its tools downloaded by the page from npm's registry: web/js/msp430-gcc-browser.js)
+  app.use('/packages/silinx-msp430-gcc/src', (req, res, next) => (/^(?!.*\.\.)\/[\w./-]+\.js$/.test(decodedPath(req)) ? next() : res.status(404).end()), asset(path.join(root, 'packages/silinx-msp430-gcc/src')));
   app.use('/vendor/elk', asset(path.join(root, 'node_modules/elkjs/lib')));
   // the editor's ES modules (CodeMirror 6): the packages the import map of web/index.html names, only
   // (avr8js's ES modules import each other with no extension, './cpu/cpu', '..': resolved as a bundler does, the Systems

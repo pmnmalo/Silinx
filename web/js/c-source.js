@@ -23,7 +23,7 @@ export const cpuOfFile = (p) => (S.project ? cpuOfSources(S.project, { files: fi
 // the processors whose C a Simulate run debugs by its lines (an Arduino's sketch: its Build's ELF, #6618; a PIC24's,
 // XC16's ELF, #7069; an STM32's, its Build's ELF, #7068), and whose MicroPython (an ESP32's, traced line by line, #6619; a Pico's, its lines hooked, #6649; a
 // micro:bit's traced, #6646)
-const C_LINES = new Set(['avr', 'pic24', 'stm32']), PY_LINES = new Set(['esp32', 'rp2040', 'rp2350', 'nrf52']);
+const C_LINES = new Set(['avr', 'pic24', 'stm32', 'msp430']), PY_LINES = new Set(['esp32', 'rp2040', 'rp2350', 'nrf52']);
 /** Whether the editor of `p` has a breakpoint gutter (#6565, #6618, #6619, #6649): a processor's assembly program, an
  *  Arduino's sketch, a PIC24's or an STM32's C (#7069, #7068), an ESP32's or a Pico's MicroPython; a VHDL or a Verilog file, its test bench's
  *  Simulate's (#6650). */

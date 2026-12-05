@@ -25,6 +25,8 @@ export const DEVICE_SOURCES = {
   pic24: ['c_source', 'assembly', 'c_header', ...CPU_DRAWINGS],
   // (an STM32 board's C, its headers and its GNU assembly, #6647: its Build's)
   stm32: ['c_source', 'c_header', 'assembly'],
+  // (an MSP430 LaunchPad's C, its headers and its GNU assembly, #6648: its Build's)
+  msp430: ['c_source', 'c_header', 'assembly'],
 };
 // the files Import Source copies for each kind of device (by their names' ends: a drawing's .json; one with a capital
 // letter, its case too: a sketch's .S is gcc's preprocessed assembly, a .s not compiled)
@@ -47,9 +49,11 @@ export const DEVICE_IMPORTS = {
   pic24: ['.c', '.h', '.s', '.asm', '.hex', ...DRAWING],
   // (an STM32's sources, a firmware made elsewhere, #6647: core/system-plan.js nodeStm32)
   stm32: ['.c', '.h', '.s', '.S', '.hex'],
+  // (an MSP430's sources, a firmware made elsewhere, #6648: core/system-plan.js nodeMsp430)
+  msp430: ['.c', '.h', '.s', '.S', '.hex'],
 };
 // a source type's file's end of its own on a kind of device (a PIC24's assembly xc16-as's .s, #6093)
-const DEVICE_EXT = { pic24: { assembly: '.s' }, stm32: { assembly: '.s' } };
+const DEVICE_EXT = { pic24: { assembly: '.s' }, stm32: { assembly: '.s' }, msp430: { assembly: '.s' } };
 /** The end of a source of type `type` (new_source's name) for the kind of device `kind`: its own, else `ext`. */
 export const sourceExtOf = (kind, type, ext) => DEVICE_EXT[kind]?.[type] ?? ext;
 // the views a drawing of each kind of device shows beside it (#6157): its gate-level schematic (a truth table's, a
@@ -62,10 +66,10 @@ const DEVICE_VIEWS = { fpga: { gates: true, hdl: true }, design: { gates: true, 
 export const deviceViews = kind => (Object.hasOwn(DEVICE_VIEWS, kind ?? '') ? DEVICE_VIEWS[kind] : { gates: false, hdl: false });
 
 // a kind of device in a sentence
-const DEVICE_TEXT = { fpga: 'an FPGA', design: 'a design and simulation project', avr: 'an AVR (Arduino)', rp2040: 'an RP2040 (Pico)', esp32: 'an ESP32', rp2350: 'an RP2350 (Pico 2)', nrf52: 'an nRF52 (micro:bit)', stm32: 'an STM32', pic24: 'a PIC24' };
+const DEVICE_TEXT = { fpga: 'an FPGA', design: 'a design and simulation project', avr: 'an AVR (Arduino)', rp2040: 'an RP2040 (Pico)', esp32: 'an ESP32', rp2350: 'an RP2350 (Pico 2)', nrf52: 'an nRF52 (micro:bit)', stm32: 'an STM32', msp430: 'an MSP430 (LaunchPad)', pic24: 'a PIC24' };
 
 /** The kind of device of a node (core/project-nodes.js's, a System's or a project's implicit one): fpga, design, or its
- *  microcontroller's architecture (avr, rp2040, rp2350, esp32, nrf52, pic24, stm32); null for a node with no sources of its own (a terminal, a
+ *  microcontroller's architecture (avr, rp2040, rp2350, esp32, nrf52, pic24, stm32, msp430); null for a node with no sources of its own (a terminal, a
  *  circuit, a broker). */
 export function deviceKind(node) {
   if (node?.kind === 'fpga' || node?.kind === 'design') return node.kind;

@@ -12,7 +12,7 @@ import { editorLangOf } from '/core/editor-langs.js';
 import { t } from './i18n.js';
 
 // the languages whose files define each other's names (a sketch, its .c, .cpp and .h; a node's .py modules)
-const FAMILY = { c: 'c', cpp: 'c', arduino: 'c', python: 'python', 'asm-avr': 'asm-avr', 'asm-avr-gnu': 'asm-avr-gnu', 'asm-pic24': 'asm-pic24' };
+const FAMILY = { c: 'c', cpp: 'c', arduino: 'c', python: 'python', 'asm-avr': 'asm-avr', 'asm-avr-gnu': 'asm-avr-gnu', 'asm-pic24': 'asm-pic24', 'asm-msp430': 'asm-msp430' };
 const KIND = { function: 'ƒ', method: 'ƒ', variable: '▪', macro: '#', struct: '◇', enum: '◇', union: '◇', type: '◇', class: '◇', label: '⌖', constant: '#', register: 'R' };
 
 export function mountNav({ view, syntax, path, project, onGotoDefinition }) {

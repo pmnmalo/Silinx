@@ -22,6 +22,8 @@ export function attachPeripherals(cpu) {
   attachUarts(cpu);
   attachAdc(cpu);
   if (cpu.device.x) { attachRtc(cpu); attachMpy32(cpu); }
+  // (the G2553's LFXT1 with no crystal: OFIFG set again whenever the program clears it)
+  if (!cpu.device.x) cpu.sfr.onWrite('OFIFG', () => { if (cpu.clocks.lfxt1Fault()) cpu.sfr.set('OFIFG'); });
 }
 
 /** A reset's (a power-on's or a PUC's): the peripherals' events dropped, their flags, registers and pins to their reset

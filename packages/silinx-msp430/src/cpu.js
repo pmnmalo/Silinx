@@ -23,13 +23,16 @@ import { INTERRUPT_CYCLES, RESET_CYCLES } from './cycles.js';
 const hex = (v, n = 4) => v.toString(16).toUpperCase().padStart(n, '0');
 
 export class Msp430 {
-  /** device: a description of devices.js or its name. */
-  constructor(device = 'MSP430G2553', { log } = {}) {
+  /** device: a description of devices.js or its name; crystal: whether a 32768 Hz crystal is on the G2553's XIN and XOUT
+   *  (its LFXT1; false: ACLK from LFXT1 stopped, LFXT1OF set, clocks.js). */
+  constructor(device = 'MSP430G2553', { log, crystal = true } = {}) {
     this.device = typeof device === 'string' ? deviceByName(device) : device;
     this.x = this.device.x;
     this.kind = this.x ? 'MSP430X' : 'MSP430';
     this.amask = this.x ? 0xfffff : 0xffff;
     this.log = log ?? [];
+    this.crystal = crystal;
+    this.tookInterrupt = false;   // (whether the last step took an interrupt: a debugger's call stack)
     this.bus = new Bus(this.device, { log: this.log });
     this.r = new Uint32Array(16);
     this.cycles = 0;
@@ -173,6 +176,7 @@ export class Msp430 {
   step(limit = Infinity) {
     // (the CPU off: no next instruction to wait for, the interrupt at once)
     let c = this.canInterrupt || this.r[SR] & CPUOFF ? this.acceptInterrupt() : 0;
+    this.tookInterrupt = c > 0;
     this.canInterrupt = true;
     if (!c && this.r[SR] & CPUOFF) {
       if (!this.clockEvents.length) return 0;

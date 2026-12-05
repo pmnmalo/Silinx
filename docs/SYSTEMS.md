@@ -605,6 +605,45 @@ is C (#6647). Its node kind is `mcu:stm32`.
     verified, reset), or the Blue Pill's serial bootloader over Web Serial at 8E1 (`core/stm32-uart-boot.js`: a USB-serial
     adapter on PA9 and PA10, its BOOT0 jumper at 1 and its reset pressed), the way chosen in a dialog before its node.
 
+### The MSP430 LaunchPads
+
+An MSP-EXP430G2ET (`board: 'msp-exp430g2et'`) or an MSP-EXP430FR2433 (`board: 'msp-exp430fr2433'`) is a microcontroller
+node whose program is C or assembly (#6648). Its node kind is `mcu:msp430`.
+
+- **Its engine** is silinx-msp430 (`packages/silinx-msp430`, `core/system-sim-msp430.js`): the MSP430G2553's MSP430 CPU or
+  the MSP430FR2433's CPUXv2 instruction by instruction, with TI's cycle tables, and the device's clocks, watchdog, ports,
+  Timer_A, UARTs, ADC, (the FR2433's) RTC counter and MPY32. Its SPI and I²C are not emulated yet (#7360). Both boards'
+  32 kHz crystals are fitted but not connected (their resistors are moved to connect them): the G2553's ACLK from LFXT1
+  then has no clock (its program uses the VLO), the FR2433 takes its REFO.
+- **Its pins** are its BoosterPack headers' port pins, J1 and J2, at 3.3 V, named as Energia names them: `P1_0` is the
+  device's P1.0 (a System's references are `node.pin`, so a pin's name has no dot; the drawings' silkscreen says P1.0).
+  The G2ET's headers hold P1.0-P1.7 and P2.0-P2.7; the FR2433's every port pin but P2.3 (its S1) and P3.0.
+- **Its LEDs and buttons**:
+  - the G2ET's D1 green on P1.0 and D2 red on P1.6, its RGB D3 on P2.1, P2.3 and P2.5, and S1 on P1.3, pulled up by the
+    board (0 while pressed);
+  - the FR2433's LED1 red on P1.0 and LED2 green on P1.1, and S1 on P2.3 and S2 on P2.7, which the board does not pull
+    up: the program sets their pull-ups (PxREN, PxOUT), and a button released floats.
+
+  The MCP's `simulate` presses one with `{ node, control: 'S1', on: true }` and says which LEDs are lit.
+- **Its build** (`core/system-plan.js` nodeMsp430): its folder's C, headers and assembly are compiled by TI's
+  msp430-elf-gcc 9.3.1 in WebAssembly (@silinx/msp430-gcc, the version `core/msp430-gcc-pin.js` pins, downloaded from
+  npm's registry by its first build and kept: `server/msp430-gcc.js` on the local server, `web/js/msp430-gcc-worker.js`
+  in the browser's Cache Storage) into its ELF, written as `<id>/<id>.hex` (the node's firmware) and kept for its
+  debugger (`core/msp430-node-build.js`, the same on both). Nothing native runs. Check Bench warns while its .hex is not
+  built yet.
+- **Its debugger**: its breakpoints, steps and call stack (`core/msp430-debug.js`: CALL, CALLA and the interrupts'
+  frames), its variables and registers in a Simulate run's waves, as an STM32's.
+- **Its single device project** (New Project's Board Type MSP430 LaunchPad; the MCP's `new_project` with `board:
+  msp-exp430g2et` or `msp-exp430fr2433`) starts with a `main.c` that blinks the board's LED about every half second, the
+  watchdog an interval timer waking the CPU from LPM0.
+- **Its drawing** (`web/js/emulator-msp430.js`, #5636) is the board seen from above, by TI's photographs: its red PCB,
+  its eZ-FET above J101's dashed line (its USB socket, its MSP430, its reset button, J101's jumpers), J1 and J2 with
+  their silkscreen names, J3's 5V and GND; the G2ET's MSP430G2553 in its DIP-20 socket, S1 on its left edge, its crystal,
+  D1 with J6, the RGB D3 with J8, D2 with J7; the FR2433's MSP430FR2433, S1 and S2 on its edges, its crystal, LED1, LED2
+  and the supercapacitor's place. The circuit editor's parts are `msp-exp430g2et` and `msp-exp430fr2433` (J1, J2, J3).
+- **Programming** is #6648's next phase (its eZ-FET, by mspdebug or TI's MSP430Flasher on the local server): until
+  then Program says so, its .hex for UniFlash.
+
 ### Network links and the MQTT broker
 
 A System's nodes talk over a network (#5500, `core/system-mqtt.js`, `core/micropython-net.js`):

@@ -67,7 +67,14 @@ export async function startSystemBuild(name, { node } = {}) {
 // XC16 (#5482: server/xc16-compile.js); its firmware set in the System document when it had none
 async function compileFirmware(j, name, sys, n) {
   const { isPic24 } = await import('../core/xc16-compile.js');
-  const { isStm32 } = await import('../core/system-plan.js');
+  const { isStm32, isMsp430 } = await import('../core/system-plan.js');
+  if (isMsp430(n)) {
+    // (an MSP430's C by msp430-elf-gcc in WebAssembly, #6648: nothing native runs)
+    const M = await import('./msp430-node-build.js');
+    const { setMadeFirmwares } = await import('./avr-compile.js');
+    await setMadeFirmwares(j, name, sys, [await M.compileMsp430Node(j, name, sys, n)]);
+    return;
+  }
   if (isStm32(n)) {
     // (an STM32's C by this computer's arm-none-eabi-gcc, #6647)
     if (!isTrusted(sys.pj)) throw new Error(untrustedMessage(name, 'arm-none-eabi-gcc', sys.pj));

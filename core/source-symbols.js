@@ -63,7 +63,7 @@ function pythonSymbols(text) {
   return out;
 }
 
-const READERS = { c: cSymbols, cpp: cSymbols, arduino: cSymbols, 'asm-avr': asmSymbols, 'asm-avr-gnu': asmSymbols, 'asm-pic24': asmSymbols, python: pythonSymbols };
+const READERS = { c: cSymbols, cpp: cSymbols, arduino: cSymbols, 'asm-avr': asmSymbols, 'asm-avr-gnu': asmSymbols, 'asm-pic24': asmSymbols, 'asm-msp430': asmSymbols, python: pythonSymbols };
 
 /** Whether the language `syntax` (core/editor-langs.js's) has symbols here. */
 export const hasSymbols = (syntax) => Object.hasOwn(READERS, syntax);

@@ -21,7 +21,7 @@ import { REACTIVE_KINDS, drawingKind } from './reactive-from.js';
 /** The kinds of node the plan builds or programs; the others (a terminal, a circuit, a peripheral) are the simulation's. */
 export const PLAN_KINDS = ['fpga', 'mcu'];
 /** Each programmer's name, as the console says it. */
-const PROGRAMMERS = { jtag: 'over JTAG', avrdude: 'by avrdude (arduino-cli upload)', pickit: 'by a PICkit (MPLAB IPE)', repl: 'over its raw REPL (mpremote)', circuitpy: 'onto its CIRCUITPY drive', microbit: 'onto its MICROBIT drive', stlink: 'by an ST-Link (SWD)' };
+const PROGRAMMERS = { jtag: 'over JTAG', avrdude: 'by avrdude (arduino-cli upload)', pickit: 'by a PICkit (MPLAB IPE)', repl: 'over its raw REPL (mpremote)', circuitpy: 'onto its CIRCUITPY drive', microbit: 'onto its MICROBIT drive', stlink: 'by an ST-Link (SWD)', mspdebug: 'by its eZ-FET (Spy-Bi-Wire)' };
 
 // what of a node's description its build depends on (its place on the canvas, its interfaces' names do not)
 const DESCRIBED = ['kind', 'board', 'variant', 'module', 'constraints', 'firmware', 'runtime', 'lang'];   // (its pins: its constraints file's, a source of its folder, #5581)
@@ -90,6 +90,26 @@ function fpgaEntry(n, { files, hashes, records, exists }) {
 const STM32_SOURCE = /\.(c|h|s|S|ld)$/;
 const STM32_UNIT = /\.(c|s|S)$/;
 
+// an MSP430 node's program (#6648, phase 4b: the MSP-EXP430G2ET, the MSP-EXP430FR2433; MCU_BOARDS' build 'msp430'): the
+// C, headers and assembly of its folder (its build/ left out) built by @silinx/msp430-gcc (core/msp430-node-build.js)
+// into its ELF and Intel HEX, written as <id>/<id>.hex, the node's firmware (the ELF kept for its debugger in
+// build/nodes/<id>/firmware.elf.b64, as an STM32's), or a firmware given
+const MSP430_SOURCE = /\.(c|h|s|S)$/;
+
+/** Whether the node (a System's) is on an MSP430 LaunchPad. */
+export const isMsp430 = node => mcuBoard(node?.board)?.build === 'msp430';
+
+/** The node's program: { device (the build's -mmcu), sources, hex (its firmware: <id>/<id>.hex, or the node's own .hex) }
+ *  or { error }. */
+export function nodeMsp430(node, files) {
+  const b = mcuBoard(node?.board);
+  if (b?.build !== 'msp430') return { error: `${node?.id}: its board ${node?.board} is not an MSP430 LaunchPad` };
+  const sources = files.filter(f => f.startsWith(`${node.id}/`) && MSP430_SOURCE.test(f) && !f.startsWith(`${node.id}/build/`)).sort();
+  if (!sources.some(f => /\.(c|s|S)$/.test(f))) return { error: `${node.id}: no C or assembly in its folder ${node.id}/ (its main.c: write one)` };
+  const fw = /\.hex$/i.test(node.firmware || '') ? node.firmware : null;
+  return { device: b.chip, sources, hex: fw || `${node.id}/${node.id}.hex` };
+}
+
 /** Whether the node (a System's) is on an STM32 board. */
 export const isStm32 = node => mcuBoard(node?.board)?.build === 'stm32';
 
@@ -144,6 +164,15 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
     if (fw && exists.has(fw)) return { ...e, image: fw, programmer: 'stlink', state: 'given', reason: `its firmware ${fw}, no C to build` };
     return { ...e, programmer: 'stlink', state: 'not buildable', reason: fw ? `its firmware ${fw} is missing and there is no C to build` : prog.error.replace(new RegExp(`^${n.id}: `), '') };
   }
+  if (b.build === 'msp430') {
+    // (an MSP430 LaunchPad's C and assembly, #6648: built by TI's msp430-elf-gcc in WebAssembly into <id>/<id>.hex, on the
+    // local server and in the browser alike; else a .hex or an .elf made elsewhere)
+    const prog = nodeMsp430(n, files);
+    if (!prog.error) return withState({ ...e, build: 'msp430', image: prog.hex, programmer: 'mspdebug', sources: prog.sources }, n, { hashes, records, exists });
+    const fw = n.firmware;
+    if (fw && exists.has(fw)) return { ...e, image: fw, programmer: 'mspdebug', state: 'given', reason: `its firmware ${fw}, no C to build` };
+    return { ...e, programmer: 'mspdebug', state: 'not buildable', reason: fw ? `its firmware ${fw} is missing and there is no C to build` : prog.error.replace(new RegExp(`^${n.id}: `), '') };
+  }
   if (b.arch === 'pic24') {
     // (its assembly alone by silinx-pic24's assembler, #5932; its C and assembly compiled by XC16, #5482; else a .hex given,
     // made outside Silinx)
@@ -171,8 +200,8 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
 
 /**
  * The System `sys`'s plan: { nodes: [entry] } in the order they are built and programmed, the FPGA nodes first (in the
- * document's order), then the microcontrollers. An entry: { id, kind, board, build ('silinx' | 'avr-gcc' | 'arduino-cli' | 'avr-asm' | 'xc16' | 'pic24-asm' | 'stm32' | null),
- * image (the bitstream or the firmware it programs, or null), programmer ('jtag' | 'avrdude' | 'pickit' | 'repl' | 'stlink', or null), sources (the
+ * document's order), then the microcontrollers. An entry: { id, kind, board, build ('silinx' | 'avr-gcc' | 'arduino-cli' | 'avr-asm' | 'xc16' | 'pic24-asm' | 'stm32' | 'msp430' | null),
+ * image (the bitstream or the firmware it programs, or null), programmer ('jtag' | 'avrdude' | 'pickit' | 'repl' | 'stlink' | 'mspdebug', or null), sources (the
  * files it is built from), state ('up to date' | 'out of date' | 'not built' | 'given' | 'nothing to build' | 'not
  * buildable'), reason (text, or null) }. `files`: the project's; `hashes`: their hashes; `records`: each node's
  * buildRecord of its last build (or none); `exists`: the files that are there (the images among them); `sketch`: what
@@ -191,7 +220,7 @@ export function systemBuildPlan(sys, { files = [], hashes = {}, records = {}, ex
 /** Whether Build builds the entry: it has a build and is not up to date (`force`: up to date too, a node's own Build). */
 export const needsBuild = (e, force = false) => !!e.build && (force || e.state !== 'up to date');
 
-const BUILDS = { silinx: 'built by the Silinx toolchain', 'avr-gcc': 'compiled by Silinx\'s avr-gcc', 'arduino-cli': 'compiled by arduino-cli', 'avr-asm': 'assembled by Silinx\'s AVR assembler', xc16: 'compiled by XC16', 'pic24-asm': 'assembled by silinx-pic24\'s assembler', stm32: 'compiled by arm-none-eabi-gcc (in the browser, clang)' };
+const BUILDS = { silinx: 'built by the Silinx toolchain', 'avr-gcc': 'compiled by Silinx\'s avr-gcc', 'arduino-cli': 'compiled by arduino-cli', 'avr-asm': 'assembled by Silinx\'s AVR assembler', xc16: 'compiled by XC16', 'pic24-asm': 'assembled by silinx-pic24\'s assembler', stm32: 'compiled by arm-none-eabi-gcc (in the browser, clang)', msp430: 'compiled by Silinx\'s msp430-elf-gcc' };
 
 /** The console's line of a plan's entry: `<id>: <state> (<reason>): <built…> to <image>, programmed <how>`. */
 export function planLine(e) {

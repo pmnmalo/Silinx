@@ -27,6 +27,7 @@ import { CompiledNode, COMPILED_FIDELITY } from './system-sim-compiled.js';
 import { AvrNode, AVR_FIDELITY, loadAvr8js } from './system-sim-avr.js';
 import { pic24Contract } from './system-sim-pic24.js';
 import { stm32Contract } from './system-sim-stm32.js';
+import { msp430Contract } from './system-sim-msp430.js';
 import { rp2040Contract, replOf, loadRp2040 } from './system-sim-rp2040.js';
 import { Esp32Node, prepareEsp32 } from './system-sim-esp32.js';
 import { Rp2350Node } from './system-sim-rp2350.js';
@@ -92,6 +93,16 @@ export const NODE_KIND_LIST = [
     create(n, ctx) {
       const b = mcuBoard(n.board);
       return { node: stm32Contract({ part: b.chip, hse: b.hse, firmware: program(n, ctx) }), terminal: null };
+    },
+    pull: (node, pin) => !!node.engine?.pulled?.(pin),
+  },
+  {
+    // (silinx-msp430's MSP430G2553 or MSP430FR2433 behind the contract, #6648: its device and whether the board's
+    // crystal reaches it, its inputs replayed)
+    id: 'mcu:msp430', kind: 'mcu', arch: 'msp430', saves: 'replay',
+    create(n, ctx) {
+      const b = mcuBoard(n.board);
+      return { node: msp430Contract({ device: b.mcu, crystal: b.crystal, firmware: program(n, ctx) }), terminal: null };
     },
     pull: (node, pin) => !!node.engine?.pulled?.(pin),
   },

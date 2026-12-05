@@ -75,7 +75,7 @@ test('#5874 the examples by Board Type: the FPGA examples\' designs on the Explo
     rp2040: ['blinky-pico', 'traffic-pico', 'stopwatch-pico', 'clock-pico', 'lock-pico', 'uart-pico'], esp32: ['blinky-esp32', 'traffic-esp32', 'stopwatch-esp32', 'clock-esp32', 'lock-esp32', 'uart-esp32',
       ...['s3', 'c3'].flatMap(c => ['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => `${n}-esp32${c}`))],
     nrf52: ['blinky-microbit', 'traffic-microbit', 'stopwatch-microbit', 'clock-microbit', 'lock-microbit', 'uart-microbit'],
-    stm32: ['nucleo', 'bluepill'].flatMap(b => ['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => `${n}-${b}`)) });
+    stm32: ['nucleo', 'bluepill'].flatMap(b => ['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => `${n}-${b}`)), msp430: [] });
   assert.deepEqual(Object.keys(PROCESSOR_EXAMPLES), BOARD_TYPES.slice(1).map(t => t.id), 'every processor Board Type has its list');
   for (const [type, names] of Object.entries(PROCESSOR_EXAMPLES)) for (const n of names) {
     assert.deepEqual([exampleBoardType(n), exampleModes(n)], [type, ['board']], n);

@@ -12,7 +12,9 @@
 //
 // Not modelled: the DCO's spread from chip to chip and its drift with temperature and supply (a setting gives one
 // frequency: the calibration constants' exactly, others by the data sheet's typical steps), the FLL's settling (it
-// locks at once), the oscillators' start-up (the crystal oscillates once the program clears OFIFG).
+// locks at once), the oscillators' start-up (the crystal oscillates once the program clears OFIFG; with no crystal,
+// cpu.crystal false, the G2553's LFXT1 never does: OFIFG set again after each clear), the FR2433's XT1 fault (its
+// REFO, the same 32768 Hz, taken).
 
 import { OSCOFF, SCG1, CPUOFF, SCG0 } from './devices.js';
 
@@ -45,14 +47,17 @@ function basicClock(cpu, set) {
   reg(0x57, 'bcsctl1');
   reg(0x58, 'bcsctl2');
   // (BCSCTL3's LFXT1OF, bit 0, clear: the crystal oscillates; XT2OF, bit 1: the device has no XT2)
-  reg(0x53, 'bcsctl3', () => (r.bcsctl3 & 0xfc) | 0x02, 0xfc);
-  const lfxt1 = () => (((r.bcsctl3 >> 4) & 3) === 2 ? VLO : CRYSTAL);
+  // (LFXT1 in its crystal's mode with no crystal: its fault, LFXT1OF; the VLO with LFXT1S 2)
+  const fault = () => !cpu.crystal && ((r.bcsctl3 >> 4) & 3) !== 2;
+  reg(0x53, 'bcsctl3', () => (r.bcsctl3 & 0xfc) | 0x02 | (fault() ? 1 : 0), 0xfc);
+  const lfxt1 = () => (((r.bcsctl3 >> 4) & 3) === 2 ? VLO : fault() ? 0 : CRYSTAL);
   const dco = () => g2553Dco(r.bcsctl1, r.dcoctl);
   return {
     MCLK: () => ((r.bcsctl2 >> 6) >= 2 ? lfxt1() : dco()) / (1 << ((r.bcsctl2 >> 4) & 3)),
     SMCLK: () => (r.bcsctl2 & 0x08 ? lfxt1() : dco()) / (1 << ((r.bcsctl2 >> 1) & 3)),
     ACLK: () => lfxt1() / (1 << ((r.bcsctl1 >> 4) & 3)),
     DCO: dco,
+    fault,
   };
 }
 
@@ -99,6 +104,7 @@ export function attachClocks(cpu) {
       if (name === 'REFO') return REFO;
       if (name === 'SMCLK' && stops & SCG1) return 0;
       if (name === 'ACLK' && stops & OSCOFF) return 0;
+      if (name === 'ACLK' && src.fault?.()) cpu.bus.say('lfxt1', 'ACLK has no clock: LFXT1 is in its crystal\'s mode (BCSCTL3\'s LFXT1S 0) and no crystal is connected (the VLO: LFXT1S_2)');
       return src[name]?.() ?? 0;
     },
     /** The time since the power-on (s), the MCLK cycles at their frequencies. */
@@ -128,6 +134,8 @@ export function attachClocks(cpu) {
       return t;
     },
     onChange(fn) { listeners.push(fn); },
+    /** Whether the G2553's LFXT1 has no crystal while in its crystal's mode (OFIFG stays set). */
+    lfxt1Fault: () => !!src.fault?.(),
     /** The SR's bits that stop clocks, checked after each of the CPU's steps: a change syncs the tickers, then tells. */
     checkStops() {
       const now = cpu.r[2] & STOPS;

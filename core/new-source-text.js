@@ -46,9 +46,9 @@ export async function sourceText(kind, { file, lang = 'vhdl', pj = {}, entity, a
     case 'lab': return `${JSON.stringify((await import('./labs.js')).newLab(file, { top: pj.top, simTop: pj.simTop }), null, 2)}\n`;
     // a microcontroller's (#5873: core/source-types.js): its program's files, empty
     case 'sketch': return `// ${file}.ino: an Arduino sketch.\n\nvoid setup() {\n}\n\nvoid loop() {\n}\n`;
-    case 'c_source': return device === 'pic24' ? pic24C(file) : device === 'stm32' ? `/* ${file}.c: a C source of the program (Silinx's stm32.h: the part's registers). */\n#include "stm32.h"\n` : `// ${file}.c: a C source of the program.\n`;
+    case 'c_source': return device === 'pic24' ? pic24C(file) : device === 'stm32' ? `/* ${file}.c: a C source of the program (Silinx's stm32.h: the part's registers). */\n#include "stm32.h"\n` : device === 'msp430' ? `/* ${file}.c: a C source of the program (TI's msp430.h: the device's registers). */\n#include <msp430.h>\n` : `// ${file}.c: a C source of the program.\n`;
     case 'cpp_source': return `// ${file}.cpp: a C++ source of the program.\n`;
-    case 'assembly': return device === 'pic24' ? pic24Asm(file) : device === 'stm32' ? stm32Asm(file) : `; ${file}.asm: an AVR assembly program (avra).\nloop:\n    rjmp loop\n`;
+    case 'assembly': return device === 'pic24' ? pic24Asm(file) : device === 'stm32' ? stm32Asm(file) : device === 'msp430' ? msp430Asm(file) : `; ${file}.asm: an AVR assembly program (avra).\nloop:\n    rjmp loop\n`;
     case 'c_header': { const g = `${n.toUpperCase()}_H`; return `// ${file}.h: a C header of the program.\n#ifndef ${g}\n#define ${g}\n\n#endif\n`; }
     case 'python': return `# ${file}.py: a Python program (MicroPython or CircuitPython).\n`;
     default: throw new Error(`no source of kind '${kind}'`);
@@ -74,3 +74,12 @@ add1:
     bx lr
 `;
 const pic24Asm = file => `; ${file}.s: a PIC24 assembly program (xc16-as).\n    .include "p24FJ1024GB610.inc"\n    .global __reset\n    .text\n__reset:\n    mov #__SP_init, w15     ; the stack\n    mov #__SPLIM_init, w0\n    mov w0, SPLIM\nloop:\n    bra loop\n`;
+// an MSP430's assembly (#6648): msp430-elf-as's syntax, a function C calls (msp430-gcc's ABI: its argument and its result
+// in R12)
+const msp430Asm = file => `; ${file}.s: an assembly source of the program (msp430-elf-as). A function C calls: int add1(int x).
+    .text
+    .global add1
+add1:
+    inc.w   R12
+    ret
+`;

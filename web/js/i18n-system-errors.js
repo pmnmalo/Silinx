@@ -75,6 +75,9 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   // (an STM32's .hex its Build makes, #6647)
   [/^([A-Za-z]\w*): its board (\S+) is not an STM32 board$/, '$1: a sua placa $2 não é uma placa STM32'],
   [/^([A-Za-z]\w*): no C in its folder (\S+) \(its main\.c: write one\)$/, '$1: nenhum C na sua pasta $2 (o seu main.c: escreva um)'],
+  // (an MSP430 LaunchPad's, #6648)
+  [/^([A-Za-z]\w*): its board (\S+) is not an MSP430 LaunchPad$/, '$1: a sua placa $2 não é uma LaunchPad MSP430'],
+  [/^([A-Za-z]\w*): no C or assembly in its folder (\S+) \(its main\.c: write one\)$/, '$1: nenhum C nem assembly na sua pasta $2 (o seu main.c: escreva um)'],
   [/^([A-Za-z]\w*): its firmware (\S+) is not built yet \(Implement's Build makes it from its C\)$/, '$1: o seu firmware $2 ainda não foi construído (o Construir da Implementação fá-lo a partir do seu C)'],
   [/^([A-Za-z]\w*): the (.+)'s firmware is (.+), not (.+)$/, "$1: o firmware da $2 é $3, não $4"],
   [/^([A-Za-z]\w*): the (.+) has no Python firmware to choose$/, '$1: a $2 não tem firmware Python para escolher'],

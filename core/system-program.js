@@ -20,6 +20,8 @@ export const deviceByKey = (devices, key) => devices.find(d => d.serial === key)
 export function programRefusal(e) {
   if (e.programmer === 'pickit') return `a PIC24 is not programmed by Silinx yet: load its ${e.image || '.hex'} with MPLAB IPE`;
   if (e.programmer === 'repl') return 'a MicroPython node is not programmed by Silinx yet: copy its .py files with mpremote';
+  // (an MSP430 LaunchPad's eZ-FET: its programming #6648's phase 4c)
+  if (e.programmer === 'mspdebug') return `an MSP430 LaunchPad is not programmed by Silinx yet: load its ${e.image || '.hex'} with UniFlash or mspdebug`;
   if (e.programmer === 'circuitpy' && !e.image) return 'it has no program (a .py of its folder, its Program)';
   if (!e.programmer) return `it has nothing to program (${e.reason || e.state})`;
   if (e.state === 'not built') return `not built yet (${e.reason}): Build All first`;

@@ -19,6 +19,8 @@ export const EDITOR_LANGS = {
   'asm-avr-gnu': { name: 'AVR Assembly (GNU)', line: ';', block: ['/*', '*/'], indent: 2 },
   // (xc16-as's and Silinx's PIC24 assembler's, packages/silinx-pic24/src/asm.js)
   'asm-pic24': { name: 'PIC24 Assembly', line: ';', block: null, indent: 2 },
+  // (an MSP430 LaunchPad's, the GNU assembler's for the MSP430: msp430-elf-as, #6648)
+  'asm-msp430': { name: 'MSP430 Assembly', line: ';', block: ['/*', '*/'], indent: 2 },
   // (a Zynq PS's, the GNU assembler's for ARM)
   'asm-arm': { name: 'ARM Assembly', line: '@', block: ['/*', '*/'], indent: 2 },
   python: { name: 'Python', line: '#', block: null, indent: 4 },
@@ -48,14 +50,16 @@ const BY_END = [
 
 /**
  * The editor's language of the project file `path`: an EDITOR_LANGS key ('text' when none). `cpu` the processor the file
- * is for (core/cpu-c.js cpuOfSources: 'avr', 'pic24', 'ps', 'stm32', or null): a PIC24's assembly is xc16-as's (.s, .S, .asm), a
- * Zynq PS's and an STM32's ARM's (.s, .S), an AVR's .asm avrasm2's and its .S avr-gcc's.
+ * is for (core/cpu-c.js cpuOfSources: 'avr', 'pic24', 'ps', 'stm32', 'msp430', or null): a PIC24's assembly is xc16-as's (.s, .S,
+ * .asm), a Zynq PS's and an STM32's ARM's (.s, .S), an MSP430's msp430-elf-as's (.s, .S), an AVR's .asm avrasm2's and its .S
+ * avr-gcc's.
  */
 export function editorLangOf(path, { cpu = null } = {}) {
   const p = String(path ?? '');
   const lang = BY_END.find(([re]) => re.test(p))?.[1] ?? 'text';
   if (!lang.startsWith('asm-')) return lang;
   if (cpu === 'pic24') return 'asm-pic24';
+  if (cpu === 'msp430') return /\.asm$/i.test(p) ? 'text' : 'asm-msp430';   // (#6648)
   if (cpu === 'ps' || cpu === 'stm32') return /\.asm$/i.test(p) ? 'text' : 'asm-arm';   // (an STM32's GNU as Thumb, #6647)
   if (cpu === 'avr') return /\.asm$/i.test(p) ? 'asm-avr' : /\.S$/.test(p) ? 'asm-avr-gnu' : 'text';   // (a .s: not compiled, #6094)
   return lang;
