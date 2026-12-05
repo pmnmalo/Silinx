@@ -10,16 +10,19 @@ import { newPetri } from '../../core/petri.js';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const ED = '.doc:not([hidden]) .petri-editor';
 
 uiTest('#405 Petri net editor parts: the drawing, the side panel, the simulation and the analysis', E, async (page) => {
-  await makeProject(env, { name: 'PnParts', top: '', files: { 'src/ctl.pn.json': JSON.stringify(newPetri('ctl', 'vhdl'), null, 2) } });
+  await makeProject(env, { name: 'PnParts', top: '', files: { 'xc3s250e/src/ctl.pn.json': JSON.stringify(newPetri('ctl', 'vhdl'), null, 2) } });
   await page.openProject('PnParts');
-  await page.eval(() => window.SilinxApp.openPetri('src/ctl.pn.json'));
-  await page.waitFor((ed) => window.Silinx.active?.id === 'pn:src/ctl.pn.json' && document.querySelector(`${ed} .pn-place`), [ED], { what: 'the Petri net editor' });
+  await page.eval(() => window.SilinxApp.openPetri('xc3s250e/src/ctl.pn.json'));
+  await page.waitFor((ed) => window.Silinx.active?.id === 'pn:xc3s250e/src/ctl.pn.json' && document.querySelector(`${ed} .pn-place`), [ED], { what: 'the Petri net editor' });
   const ev = (fn, ...a) => page.eval(fn, ED, ...a);
   // ---- the drawing: two places (idle with its token), two transitions, four arcs; the status line
   assert.deepEqual(await ev((ed) => [...document.querySelectorAll(`${ed} .pn-place`)].map((g) => [g.dataset.id, g.querySelector('.pn-name').textContent, g.querySelectorAll('.pn-token').length])),
@@ -64,10 +67,10 @@ uiTest('#405 Petri net editor parts: the drawing, the side panel, the simulation
 });
 
 uiTest('#3218 the Petri net editor\'s toolbar (petri-toolbar.js): its tools, Delete, the zoom, Check, the ⋮ menu, Undo', E, async (page) => {
-  await makeProject(env, { name: 'PnToolbar', top: '', files: { 'src/ctl.pn.json': JSON.stringify(newPetri('ctl', 'vhdl'), null, 2) } });
+  await makeProject(env, { name: 'PnToolbar', top: '', files: { 'xc3s250e/src/ctl.pn.json': JSON.stringify(newPetri('ctl', 'vhdl'), null, 2) } });
   await page.openProject('PnToolbar');
-  await page.eval(() => window.SilinxApp.openPetri('src/ctl.pn.json'));
-  await page.waitFor((ed) => window.Silinx.active?.id === 'pn:src/ctl.pn.json' && document.querySelector(`${ed} .pn-place`), [ED], { what: 'the Petri net editor' });
+  await page.eval(() => window.SilinxApp.openPetri('xc3s250e/src/ctl.pn.json'));
+  await page.waitFor((ed) => window.Silinx.active?.id === 'pn:xc3s250e/src/ctl.pn.json' && document.querySelector(`${ed} .pn-place`), [ED], { what: 'the Petri net editor' });
   const ev = (fn, ...a) => page.eval(fn, ED, ...a);
   // ---- its groups in order: the tools (select active), Delete, the zoom, Check, Try it; then ☰ Properties and the ⋮ menu
   assert.deepEqual(await ev((ed) => [...document.querySelectorAll(`${ed} .pn-toolbar .pn-tool`)].map((b) => [b.textContent, b.classList.contains('active')])),

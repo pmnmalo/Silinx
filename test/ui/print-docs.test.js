@@ -13,6 +13,9 @@ import { newTable, generateTableHdl } from '../../core/logic.js';
 import { newPetri } from '../../core/petri.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -21,15 +24,15 @@ uiTest('#1509 an HDL source prints its text (Print enabled; the toolbar, File �
   await makeProject(env, { name: 'PrHdl', template: 'gates-fpga' });
   await page.openProject('PrHdl');
   await capturePrints(page);
-  await page.eval(() => window.SilinxApp.openFile('src/gates.sch.json'));
-  await page.eval(() => window.SilinxApp.openFile('sim/tb_gates.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:sim/tb_gates.vhd' && window.Silinx.active.editor, [], { what: 'the editor' });
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/gates.sch.json'));
+  await page.eval(() => window.SilinxApp.openFile('basys2/sim/tb_gates.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/sim/tb_gates.vhd' && window.Silinx.active.editor, [], { what: 'the editor' });
   await page.waitFor(() => !document.querySelector('#toolbar .tb-btn[data-cmd=print]').disabled, [], { what: 'Print enabled' });
   assert.equal(!!(await fileMenuPrint(page)).disabled, false, 'File ▸ Print… enabled');
   await page.click('#toolbar .tb-btn[data-cmd=print]');
   await confirmPrint(page);
   const html = await printed(page, 1);
-  assert.match(html, /<header class="pv-head"><b>Source tb_gates\.vhd<\/b><span>Project: PrHdl {2}· {2}File: sim\/tb_gates\.vhd<\/span><\/header>/);
+  assert.match(html, /<header class="pv-head"><b>Source tb_gates\.vhd<\/b><span>Project: PrHdl {2}· {2}File: basys2\/sim\/tb_gates\.vhd<\/span><\/header>/);
   assert.match(html, /<td class="n">1<\/td>/);
   assert.match(html, /<td class="n">2<\/td><td><span class="tk-com">-- Test bench for gates: /);
   assert.match(html, /ENTITY tb_gates IS/);
@@ -38,25 +41,25 @@ uiTest('#1509 an HDL source prints its text (Print enabled; the toolbar, File �
   const lines = (await page.eval(() => window.Silinx.active.editor.getValue())).replace(/\n$/, '').split('\n').length;
   assert.equal((html.match(/<td class="n">/g) || []).length, lines, 'every line');
   // the HDL generated from the schematic (read-only): Ctrl+P
-  await page.eval(() => window.SilinxApp.openFile('src/gates.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/gates.vhd' && window.Silinx.active.editor?.readOnly(), [], { what: 'the generated HDL' });
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/gates.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/gates.vhd' && window.Silinx.active.editor?.readOnly(), [], { what: 'the generated HDL' });
   assert.ok(await printOn(page));
   await page.key('p', { modifiers: 2 });
   await confirmPrint(page);
-  assert.match(await printed(page, 2), /<b>Source \(read-only\) gates\.vhd<\/b><span>Project: PrHdl {2}· {2}File: src\/gates\.vhd<\/span>/);
+  assert.match(await printed(page, 2), /<b>Source \(read-only\) gates\.vhd<\/b><span>Project: PrHdl {2}· {2}File: basys2\/src\/gates\.vhd<\/span>/);
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.click('#toolbar .tb-btn[data-cmd=print]');
   await confirmPrint(page, { title: 'Imprimir — ', print: 'Imprimir…' });
-  assert.match(await printed(page, 3), /<b>Fonte \(só de leitura\) gates\.vhd<\/b><span>Projeto: PrHdl {2}· {2}Ficheiro: src\/gates\.vhd<\/span>/);
+  assert.match(await printed(page, 3), /<b>Fonte \(só de leitura\) gates\.vhd<\/b><span>Projeto: PrHdl {2}· {2}Ficheiro: basys2\/src\/gates\.vhd<\/span>/);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
 });
 
 uiTest('#1509 read-only schematics (View RTL Schematic, a truth table\'s schematic) and a Petri net print from the print dialog of diagrams', E, async (page) => {
-  const t = { ...newTable('maj', ['a', 'b', 'c'], ['f']), lang: 'vhdl', generatedFile: 'src/maj.vhd' };
+  const t = { ...newTable('maj', ['a', 'b', 'c'], ['f']), lang: 'vhdl', generatedFile: 'basys2/src/maj.vhd' };
   t.table = { ...(t.table || {}), f: '00010111' };
-  await makeProject(env, { name: 'PrSch', template: 'gates-fpga', files: { 'src/maj.tt.json': JSON.stringify(t), 'src/maj.vhd': generateTableHdl(t, 'vhdl').code, 'src/net.pn.json': JSON.stringify(newPetri('net')) } });
+  await makeProject(env, { name: 'PrSch', template: 'gates-fpga', files: { 'basys2/src/maj.tt.json': JSON.stringify(t), 'basys2/src/maj.vhd': generateTableHdl(t, 'vhdl').code, 'basys2/src/net.pn.json': JSON.stringify(newPetri('net')) } });
   await page.openProject('PrSch');
   await capturePrints(page);
   const viaDialog = async (open, ready, dialog, n) => {
@@ -75,12 +78,12 @@ uiTest('#1509 read-only schematics (View RTL Schematic, a truth table\'s schemat
   let html = await viaDialog(async () => (await import('/js/viewers.js')).openSchematic('gates'),
     () => window.Silinx.active?.id === 'rtl:gates' && document.querySelectorAll('.doc:not([hidden]) .se-svg [data-kind=sym]').length >= 2, 'Print — gates (RTL)', 1);
   assert.match(html, /<header><b>gates \(RTL\)<\/b><span>Project: PrSch<\/span><\/header>/);
-  html = await viaDialog(() => window.SilinxApp.openTtSchematic('src/maj.tt.json'),
-    () => window.Silinx.active?.id === 'ttsch:src/maj.tt.json' && window.Silinx.active.viewer, 'Print — maj (Schematic)', 2);
+  html = await viaDialog(() => window.SilinxApp.openTtSchematic('basys2/src/maj.tt.json'),
+    () => window.Silinx.active?.id === 'ttsch:basys2/src/maj.tt.json' && window.Silinx.active.viewer, 'Print — maj (Schematic)', 2);
   assert.match(html, /<b>maj \(Schematic\)<\/b><span>Project: PrSch<\/span>/);
-  html = await viaDialog(() => window.SilinxApp.openPetri('src/net.pn.json'),
+  html = await viaDialog(() => window.SilinxApp.openPetri('basys2/src/net.pn.json'),
     () => window.Silinx.active?.petriEditor && document.querySelector('.doc:not([hidden]) .pn-place'), 'Print — Petri net net', 3);
-  assert.match(html, /<b>Petri net net<\/b><span>Project: PrSch {2}· {2}File: src\/net\.pn\.json<\/span>/);
+  assert.match(html, /<b>Petri net net<\/b><span>Project: PrSch {2}· {2}File: basys2\/src\/net\.pn\.json<\/span>/);
   assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
 });
 
@@ -105,7 +108,7 @@ uiTest('#1509 any other document prints a copy of what it shows (the Design Summ
     const svg = document.querySelector('.doc:not([hidden]) .se-svg');
     return svgSnapshot(svg, svg.querySelector('g'), { l: 0, t: 0, r: 400, b: 300 }, ['.se-sheet']).svg;
   });
-  await page.eval(() => window.SilinxApp.openFile('src/gates.sch.json'));
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/gates.sch.json'));
   await page.waitFor(() => window.Silinx.active?.schEditor && document.querySelector('.doc:not([hidden]) .se-svg [data-kind=sym]'), [], { what: 'the schematic' });
   await page.eval(async () => (await import('/js/silinx.js')).setTheme('light'));
   const light = await snapshot();
@@ -127,7 +130,7 @@ uiTest('#1509 any other document prints a copy of what it shows (the Design Summ
 uiTest('#1509 View Implemented Design (the FPGA view) prints the chip as shown and its side panel, the die light', E, async (page) => {
   const TOP = 'library ieee; use ieee.std_logic_1164.all;\nentity top is port (clk, a : in std_logic; y : out std_logic); end top;\narchitecture rtl of top is\n  signal q : std_logic;\nbegin\n  u1: entity work.sub port map (clk => clk, a => a, q => q);\n  y <= a or q;\nend rtl;\n';
   const SUB = 'library ieee; use ieee.std_logic_1164.all;\nentity sub is port (clk, a : in std_logic; q : out std_logic); end sub;\narchitecture rtl of sub is\n  signal r : std_logic := \'1\';\nbegin\n  process (clk) begin if rising_edge(clk) then r <= a and not r; end if; end process;\n  q <= r;\nend rtl;\n';
-  await makeProject(env, { name: 'PrFpga', files: { 'src/top.vhd': TOP, 'src/sub.vhd': SUB }, top: 'top' });
+  await makeProject(env, { name: 'PrFpga', files: { 'xc3s250e/src/top.vhd': TOP, 'xc3s250e/src/sub.vhd': SUB }, top: 'top' });
   const build = path.join(env.server.workspace, 'PrFpga', 'build');
   await fs.mkdir(build, { recursive: true });
   await fs.writeFile(path.join(build, 'top.ncd'), 'NCD');
@@ -160,8 +163,8 @@ uiTest('#1923 a document\'s print dialog: paper and orientation (portrait, lands
   await makeProject(env, { name: 'PrOrient', template: 'gates-fpga' });
   await page.openProject('PrOrient');
   await capturePrints(page);
-  await page.eval(() => window.SilinxApp.openFile('sim/tb_gates.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:sim/tb_gates.vhd' && window.Silinx.active.editor, [], { what: 'the editor' });
+  await page.eval(() => window.SilinxApp.openFile('basys2/sim/tb_gates.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/sim/tb_gates.vhd' && window.Silinx.active.editor, [], { what: 'the editor' });
   assert.ok(await printOn(page));
   // the dialog: Paper and Orientation, A4 and Automatic at first
   await page.click('#toolbar .tb-btn[data-cmd=print]');
@@ -199,7 +202,7 @@ uiTest('#1923 a document\'s print dialog: paper and orientation (portrait, lands
     assert.match(p, /<div class="pv-copy" style="width: ?\d+px;[^"]*zoom: [\d.]+;?[^"]*">/, `${orient}: fitted`);
   }
   // a drawing keeps its own dialog (paper, orientation, pages across)
-  await page.eval(() => window.SilinxApp.openFile('src/gates.sch.json'));
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/gates.sch.json'));
   await page.waitFor(() => window.Silinx.active?.schEditor && document.querySelector('.doc:not([hidden]) .se-svg [data-kind=sym]'), [], { what: 'the schematic' });
   await page.click('#toolbar .tb-btn[data-cmd=print]');
   await page.waitDialog('Print — ');
@@ -207,8 +210,8 @@ uiTest('#1923 a document\'s print dialog: paper and orientation (portrait, lands
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
   // in Portuguese
-  await page.eval(() => window.SilinxApp.openFile('sim/tb_gates.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:sim/tb_gates.vhd');
+  await page.eval(() => window.SilinxApp.openFile('basys2/sim/tb_gates.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/sim/tb_gates.vhd');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.click('#toolbar .tb-btn[data-cmd=print]');
   assert.equal(await page.waitDialog('Imprimir — '), 'Imprimir — Fonte tb_gates.vhd');

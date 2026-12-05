@@ -11,6 +11,9 @@ import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { compile, elaborate } from '../../core/compile.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -49,12 +52,12 @@ const SYNTAX = { en: 'Syntax: out = 1, out = 4\'b1010, out = X or "1X0" (a don\'
   pt: 'Sintaxe: out = 1, out = 4\'b1010, out = X ou "1X0" (indiferente), cnt = cnt + 1 (registada), ou apenas "out" para out = 1' };
 
 for (const lang of ['vhdl', 'verilog']) {
-  const pj = `AsmDc${lang}`, hdl = `src/dc.${lang === 'vhdl' ? 'vhd' : 'v'}`;
+  const pj = `AsmDc${lang}`, hdl = `xc3s250e/src/dc.${lang === 'vhdl' ? 'vhd' : 'v'}`;
   uiTest(`#4895 ASM chart (${lang === 'vhdl' ? 'VHDL' : 'Verilog'}): an output set to X in a state's Properties, drawn as written, its HDL a don't care, Try it showing X`, E, async (page) => {
-    await makeProject(env, { name: pj, files: { 'src/dc.asm.json': JSON.stringify(chart(lang), null, 2) } });
+    await makeProject(env, { name: pj, files: { 'xc3s250e/src/dc.asm.json': JSON.stringify(chart(lang), null, 2) } });
     await page.openProject(pj);
-    await page.eval(() => window.SilinxApp.openAsm('src/dc.asm.json'));
-    await page.waitFor((d) => window.Silinx.active?.id === 'asm:src/dc.asm.json' && document.querySelector(`${d} [data-node=b]`), [D], { what: 'the ASM editor' });
+    await page.eval(() => window.SilinxApp.openAsm('xc3s250e/src/dc.asm.json'));
+    await page.waitFor((d) => window.Silinx.active?.id === 'asm:xc3s250e/src/dc.asm.json' && document.querySelector(`${d} [data-node=b]`), [D], { what: 'the ASM editor' });
 
     // ---- the state A: z = "1X0", y = X in its Properties; drawn as written in its box
     await pick(page, 'a');
@@ -69,7 +72,7 @@ for (const lang of ['vhdl', 'verilog']) {
     // ---- saved as written; its HDL a don't care, compiled and elaborated with no warnings
     await page.eval(() => window.SilinxApp.saveAll());
     const code = await page.waitFor(async (p, h) => {
-      const m = await (await fetch(`/api/projects/${p}/file?path=src%2Fdc.asm.json`)).json();
+      const m = await (await fetch(`/api/projects/${p}/file?path=xc3s250e%2Fsrc%2Fdc.asm.json`)).json();
       const r = await fetch(`/api/projects/${p}/file?path=${encodeURIComponent(h)}`);
       const c = r.ok && await r.text();
       return m.nodes[0].actions?.[1] === 'y = X' && c && /1X0/.test(c) && c;
@@ -133,7 +136,7 @@ endmodule
 };
 
 for (const lang of ['vhdl', 'verilog']) {
-  const pj = `AsmDcHand${lang}`, hdl = `src/dc.${lang === 'vhdl' ? 'vhd' : 'v'}`, z = lang === 'vhdl' ? 'z = "1X0"' : "z = 3'b1x0";
+  const pj = `AsmDcHand${lang}`, hdl = `xc3s250e/src/dc.${lang === 'vhdl' ? 'vhd' : 'v'}`, z = lang === 'vhdl' ? 'z = "1X0"' : "z = 3'b1x0";
   uiTest(`#5842 Convert to State Machine (ASM)… (${lang === 'vhdl' ? 'VHDL' : 'Verilog'}): a hand-written module's don't cares its chart's X, drawn as written; the menu in Portuguese`, E, async (page) => {
     await makeProject(env, { name: pj, files: { [hdl]: HAND[lang] } });
     await page.openProject(pj);
@@ -149,14 +152,14 @@ for (const lang of ['vhdl', 'verilog']) {
     await page.treeRow('#hier', 'dc', { right: true, exact: true });
     await page.waitForSelector('body > .menu-popup');
     await page.click('body > .menu-popup .mi', { text: 'Convert to State Machine (ASM)…' });
-    await page.waitFor(() => window.Silinx.active?.id === 'asm:src/dc.asm.json' && document.querySelector('.doc:not([hidden]) .asm-editor [data-node]'), [], { what: 'the ASM chart', timeout: 15000 });
-    const m = JSON.parse(await readWs(env, pj, 'src/dc.asm.json'));
+    await page.waitFor(() => window.Silinx.active?.id === 'asm:xc3s250e/src/dc.asm.json' && document.querySelector('.doc:not([hidden]) .asm-editor [data-node]'), [], { what: 'the ASM chart', timeout: 15000 });
+    const m = JSON.parse(await readWs(env, pj, 'xc3s250e/src/dc.asm.json'));
     assert.deepEqual([m.generatedFile, m.outputs.map((o) => o.default), m.nodes.filter((n) => n.actions?.length).map((n) => n.actions)], [hdl, ['X', '0'], [[z], ['y = X']]]);
     // (drawn as written in its boxes; Validate with nothing to say)
     await page.waitFor((t) => [...document.querySelectorAll(`.doc:not([hidden]) .asm-editor .asm-text`)].some((x) => x.textContent === t), [z], { what: 'z drawn' });
     assert.deepEqual(await page.eval(() => window.Silinx.active.asmEditor.validate()), []);
     // (the console: its message, no warning nor error)
-    assert.ok(await page.eval((h) => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent.includes(`'dc' converted to the ASM chart src/dc.asm.json; it stays in sync with ${h}.`)), hdl));
+    assert.ok(await page.eval((h) => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent.includes(`'dc' converted to the ASM chart xc3s250e/src/dc.asm.json; it stays in sync with ${h}.`)), hdl));
     assert.deepEqual(await warnings(page), []);
   });
 }

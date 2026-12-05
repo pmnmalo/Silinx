@@ -13,6 +13,9 @@ import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { waitBound } from './collab-helpers.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -34,19 +37,19 @@ async function editor(page, name, { pt = false } = {}) {
   await ep.fill('.dlg-overlay input[data-field=name]', 'Rui');
   await ep.dialogButton(pt ? 'Seguir' : 'Follow');
   await ep.waitFor((n) => window.Silinx?.project?.name === n && window.Silinx.startupChecked, [name], { what: 'the project open', timeout: 30000 });
-  await ep.waitFor(() => window.Silinx.active?.path === 'src/top.vhd' && window.Silinx.active.editor && !window.Silinx.active.editor.readOnly(), [], { what: 'the owner\'s editor, editable' });
+  await ep.waitFor(() => window.Silinx.active?.path === 'xc3s250e/src/top.vhd' && window.Silinx.active.editor && !window.Silinx.active.editor.readOnly(), [], { what: 'the owner\'s editor, editable' });
   await waitBound(ep);   // (bound: its track, #6284)
   // a change of the editor's, delivered to the owner
   await ep.eval(() => { const ed = window.Silinx.active.editor; ed.setCursor({ line: 0, ch: 0 }); ed.replaceSelection('-- by Rui\n'); });
   await until(async () => (await page.eval(() => window.Silinx.active.editor.getValue())).startsWith('-- by Rui\n'), 'the change at the owner\'s');
   return ep;
 }
-const readOnlyNow = (ep) => ep.waitFor(() => window.Silinx.active?.path === 'src/top.vhd' && window.Silinx.active.editor?.readOnly() && !!window.Silinx.active.el.querySelector('[data-follow-notice]'), [], { what: 'opened again, read only' });
+const readOnlyNow = (ep) => ep.waitFor(() => window.Silinx.active?.path === 'xc3s250e/src/top.vhd' && window.Silinx.active.editor?.readOnly() && !!window.Silinx.active.el.querySelector('[data-follow-notice]'), [], { what: 'opened again, read only' });
 
 uiTest('#4198 an editor stops following: read only, the tab\'s closing warned; Keep a Copy saves it as a project of its own, untrusted, and opens it', E, async (page) => {
-  await makeProject(env, { name: 'Keep', top: 'top', files: { 'src/top.vhd': TOP } });
+  await makeProject(env, { name: 'Keep', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP } });
   await page.openProject('Keep');
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/top.vhd'));
   const ep = await editor(page, 'Keep');
   try {
     assert.equal(await ep.eval(async () => (await import('/js/collab-leave.js')).unsaved()), false, 'following: the owner has the change');
@@ -71,7 +74,7 @@ uiTest('#4198 an editor stops following: read only, the tab\'s closing warned; K
     await ep.eval(() => [...document.querySelectorAll('#console-log .ln-action')].find((b) => b.textContent === 'Keep a Copy').click());   // (the console may be folded)
     await ep.waitFor(() => window.Silinx.project?.name === 'Keep_2' && window.Silinx.startupChecked, [], { what: 'the copy open', timeout: 20000 });
     await ep.waitConsole(/^Kept a copy of Ana's project "Keep" as your project "Keep_2" \(untrusted: Trust Project, when it opens, once you trust it\)\.$/m);
-    assert.ok((await readWs(env, 'Keep_2', 'src/top.vhd')).startsWith('-- by Rui\nlibrary'));
+    assert.ok((await readWs(env, 'Keep_2', 'xc3s250e/src/top.vhd')).startsWith('-- by Rui\nlibrary'));
     assert.equal(JSON.parse(await readWs(env, 'Keep_2', 'silinx.json')).trusted, false);
     assert.equal(await ep.eval(() => !!document.querySelector('.collab-presence')), false, 'nothing shared any more');
     assert.equal(await ep.eval(async () => (await import('/js/collab-leave.js')).unsaved()), false);
@@ -85,9 +88,9 @@ uiTest('#4198 an editor stops following: read only, the tab\'s closing warned; K
 }, { timeout: 150000 });
 
 uiTest('#4198 the owner stops sharing while an editor (in Portuguese) changed a file: read only; Close Project asks, Close Without Keeping keeps nothing, nothing editable left', E, async (page) => {
-  await makeProject(env, { name: 'Lost', top: 'top', files: { 'src/top.vhd': TOP } });
+  await makeProject(env, { name: 'Lost', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP } });
   await page.openProject('Lost');
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/top.vhd'));
   const ep = await editor(page, 'Lost', { pt: true });
   try {
     await page.eval(async () => (await import('/js/collab-share.js')).stopSharing());

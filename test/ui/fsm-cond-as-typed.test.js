@@ -10,6 +10,9 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { compile, elaborate } from '../../core/compile.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -37,14 +40,14 @@ async function selectT1(page) {
 }
 
 for (const lang of ['vhdl', 'verilog']) {
-  const pj = `FsmTyped${lang}`, hdl = `src/ops.${lang === 'vhdl' ? 'vhd' : 'v'}`;
+  const pj = `FsmTyped${lang}`, hdl = `xc3s250e/src/ops.${lang === 'vhdl' ? 'vhd' : 'v'}`;
   uiTest(`#4888 FSM (${lang === 'vhdl' ? 'VHDL' : 'Verilog'}): a condition typed in the Properties and on the arc shown as typed in both, saved and reopened so; its HDL its language's`, E, async (page) => {
-    await makeProject(env, { name: pj, files: { 'src/ops.fsm.json': JSON.stringify(machine(lang), null, 2) } });
+    await makeProject(env, { name: pj, files: { 'xc3s250e/src/ops.fsm.json': JSON.stringify(machine(lang), null, 2) } });
     await page.openProject(pj);
     await page.eval(async () => (await import('/js/notation.js')).notationMenu().submenu[0].action());   // (Electronics / Engineering)
     try {
-      await page.eval(() => window.SilinxApp.openFsm('src/ops.fsm.json'));
-      await page.waitFor(() => window.Silinx.active?.id === 'fsm:src/ops.fsm.json' && window.Silinx.active.fsmEditor?.fitted(), [], { what: 'the state diagram' });
+      await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/ops.fsm.json'));
+      await page.waitFor(() => window.Silinx.active?.id === 'fsm:xc3s250e/src/ops.fsm.json' && window.Silinx.active.fsmEditor?.fitted(), [], { what: 'the state diagram' });
       await selectT1(page);
 
       // ---- typed in the Properties: the arc as typed, not oper == 3'b000
@@ -71,7 +74,7 @@ for (const lang of ['vhdl', 'verilog']) {
 
       // ---- saved as typed; its HDL its language's literal, compiled and elaborated with no warnings
       const saved = await page.waitFor(async (p, t) => {
-        const m = await (await fetch(`/api/projects/${p}/file?path=src%2Fops.fsm.json`)).json();
+        const m = await (await fetch(`/api/projects/${p}/file?path=xc3s250e%2Fsrc%2Fops.fsm.json`)).json();
         return m.transitions[0].cond === t && m;
       }, [pj, inPlace], { what: 'the diagram saved', timeout: 15000 });
       assert.deepEqual(saved.transitions.map((t) => t.cond), [inPlace, '']);
@@ -87,9 +90,9 @@ for (const lang of ['vhdl', 'verilog']) {
       assert.deepEqual(elaborate(lib, 'ops').diags.map((e) => `${e.severity}: ${e.message}`), [], lang);
 
       // ---- reopened: as typed, on the arc and in the Properties
-      await page.eval(async () => { await window.SilinxApp.closeDoc(window.SilinxApp.findDoc('fsm:src/ops.fsm.json')); });
-      await page.eval(() => window.SilinxApp.openFsm('src/ops.fsm.json'));
-      await page.waitFor(() => window.Silinx.active?.id === 'fsm:src/ops.fsm.json' && window.Silinx.active.fsmEditor?.fitted(), [], { what: 'the editor again' });
+      await page.eval(async () => { await window.SilinxApp.closeDoc(window.SilinxApp.findDoc('fsm:xc3s250e/src/ops.fsm.json')); });
+      await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/ops.fsm.json'));
+      await page.waitFor(() => window.Silinx.active?.id === 'fsm:xc3s250e/src/ops.fsm.json' && window.Silinx.active.fsmEditor?.fitted(), [], { what: 'the editor again' });
       await selectT1(page);
       assert.deepEqual([await arc(page), await box(page), await cond(page)], [inPlace, inPlace, inPlace]);
       assert.deepEqual(await warnings(page), []);

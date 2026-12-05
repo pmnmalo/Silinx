@@ -12,6 +12,9 @@ import { newFsm } from '../../core/fsm.js';
 import { newPetri } from '../../core/petri.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -45,12 +48,12 @@ uiTest('#5718 a schematic\'s module name in Properties: shown, read only, its ti
   doc.symbols.push({ id: 'S1', type: 'inv', name: 'U1', x: 120, y: 90, rot: 0, mirror: false, params: { width: 1 } });
   doc.ports.push({ id: 'P1', name: 'i', dir: 'in', width: 1, x: 60, y: 100 }, { id: 'P2', name: 'o', dir: 'out', width: 1, x: 300, y: 100 });
   doc.wires.push({ id: 'W1', points: [{ x: 60, y: 100 }, { x: 120, y: 100 }] }, { id: 'W2', points: [{ x: 200, y: 100 }, { x: 300, y: 100 }] });
-  await makeProject(env, { name: 'ModNamePj', top: 'top', files: { 'src/top.vhd': TOP, 'src/sub.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'ModNamePj', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP, 'xc3s250e/src/sub.sch.json': JSON.stringify(doc) } });
   await page.openProject('ModNamePj');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.startsWith('u1')), [], { what: 'the instance\'s row' });
   const hier = await rows(page);
   assert.ok(hier.some((r) => /^u1 : sub \(/.test(r) && !r.includes('(missing)')), `sub in the hierarchy: ${hier}`);
-  await page.eval(() => window.SilinxApp.openSch('src/sub.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/sub.sch.json'));
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .sch-editor svg .sym'), [], { what: 'the schematic drawn' });
   await page.waitFor(() => [...document.querySelectorAll('.doc:not([hidden]) .se-field label')].some((l) => l.textContent === 'Module name'), [], { what: 'the sheet\'s Properties' });
   assert.deepEqual(await fieldOf(page, 'Module name'), { readOnly: true, value: 'sub', tip: TIP, note: null });
@@ -61,8 +64,8 @@ uiTest('#5718 a schematic\'s module name in Properties: shown, read only, its ti
   });
   await page.eval(() => window.SilinxApp.saveAll());
   assert.equal(await page.eval(() => window.Silinx.active.schEditor.getDoc().name), 'sub');
-  assert.equal(JSON.parse(await readWs(env, 'ModNamePj', 'src/sub.sch.json')).name, 'sub');
-  assert.match(await readWs(env, 'ModNamePj', 'src/sub.vhd'), /entity sub is/);
+  assert.equal(JSON.parse(await readWs(env, 'ModNamePj', 'xc3s250e/src/sub.sch.json')).name, 'sub');
+  assert.match(await readWs(env, 'ModNamePj', 'xc3s250e/src/sub.vhd'), /entity sub is/);
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.startsWith('u1')), [], { what: 'the instance\'s row' });
   const after = await rows(page);
   assert.equal(after.filter((r) => r.includes('(missing)')).length, 0, `no module missing: ${after}`);
@@ -78,12 +81,12 @@ uiTest('#5718 a schematic\'s module name in Properties: shown, read only, its ti
 
 uiTest('#5718 the ASM chart\'s, the state diagram\'s and the Petri net\'s module name: shown, read only, its tip', E, async (page) => {
   await makeProject(env, { name: 'ModNameDrw', files: {
-    'src/ctl.asm.json': JSON.stringify(newModel('ctl', 'vhdl')),
-    'src/seq.fsm.json': JSON.stringify(newFsm('seq', 'vhdl')),
-    'src/net.pn.json': JSON.stringify(newPetri('net', 'vhdl')) } });
+    'xc3s250e/src/ctl.asm.json': JSON.stringify(newModel('ctl', 'vhdl')),
+    'xc3s250e/src/seq.fsm.json': JSON.stringify(newFsm('seq', 'vhdl')),
+    'xc3s250e/src/net.pn.json': JSON.stringify(newPetri('net', 'vhdl')) } });
   await page.openProject('ModNameDrw');
   for (const [open, label, value] of [['openAsm', 'Module / entity name', 'ctl'], ['openFsm', 'Module name', 'seq'], ['openPetri', 'Module name', 'net']]) {
-    const file = { openAsm: 'src/ctl.asm.json', openFsm: 'src/seq.fsm.json', openPetri: 'src/net.pn.json' }[open];
+    const file = { openAsm: 'xc3s250e/src/ctl.asm.json', openFsm: 'xc3s250e/src/seq.fsm.json', openPetri: 'xc3s250e/src/net.pn.json' }[open];
     await page.eval(([o, f]) => window.SilinxApp[o](f), [open, file]);
     await page.waitFor((l) => [...document.querySelectorAll('.doc:not([hidden]) .asm-field .asm-label')].some((x) => x.textContent === l), [label], { what: `${open}'s ${label}` });
     assert.deepEqual(await fieldOf(page, label), { readOnly: true, value, tip: TIP, note: null }, open);
