@@ -1995,7 +1995,7 @@ uiTest('#487 static editions: a Content-Security-Policy with the inline scripts\
   assert.deepEqual(await ls(`assets/vendor/nextpnr-spartan/${nextpnrVersion}/chipdb`), ['chipdb-xc3s100e.bin.gz', 'chipdb-xc3s1200e.bin.gz', 'chipdb-xc3s250e.bin.gz', 'chipdb-xc3s500e.bin.gz']);
   // (the Spartan-6's, nextpnr-himbaechel-spartan6, in a folder of its own: #2288)
   assert.deepEqual(await ls(`assets/vendor/nextpnr-spartan6/${nextpnrS6Version}`), ['chipdb', 'gen', 'package.json']);
-  assert.deepEqual(await ls(`assets/vendor/nextpnr-spartan6/${nextpnrS6Version}/chipdb`), ['chipdb-xc6slx16.bin.gz', 'chipdb-xc6slx45.bin.gz']);
+  assert.deepEqual(await ls(`assets/vendor/nextpnr-spartan6/${nextpnrS6Version}/chipdb`), ['chipdb-xc6slx16.bin.gz', 'chipdb-xc6slx45.bin.gz', 'chipdb-xc6slx9.bin.gz']);   // (the XC6SLX9's since 0.6.0, #7281)
   // (the 7-series', nextpnr-himbaechel-xc7, and its bit databases, gzipped, in bitdb/xc7: #3143)
   assert.deepEqual(await ls(`assets/vendor/nextpnr-xc7/${nextpnrXc7Version}`), ['chipdb', 'gen', 'package.json']);
   // (the Zynq-7000's xc7z010 and xc7z020 too, their programmable logic: 0.4.0, #4680; the Spartan-7's xc7s50: 0.6.0, #6842)
