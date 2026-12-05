@@ -32,9 +32,11 @@ export function psOfBoard(board, variant) {
   try { return resolveBoard(board, { variant })?.board?.ps ?? null; } catch { return null; }
 }
 
-/** Why the PS's program `path` cannot be node `id`'s (in its folder's ps/, a .c), or null. */
+/** Why the PS's program `path` cannot be node `id`'s (in its folder's ps/, a .c), or null. A single device's (no `id`):
+ *  in ps/ at the project's root or in its device's folder (zybo_z7/ps/main.c). */
 export function psProgramError(path, id) {
-  const s = String(path ?? ''), rel = id ? relInNode(s, id) : (relPathError(s) ? null : s);
+  // (a single device project's (no id): its ps/ at its root, or its device's folder's, basys2/ps/, #7013, #7309)
+  const s = String(path ?? ''), rel = id ? relInNode(s, id) : (relPathError(s) ? null : s.replace(/^[^/]+\/(?=ps\/)/i, ''));
   if (rel == null || !isPsPath(rel)) return `its PS's program ${s} is not in ${id ? `${id}/` : ''}${PS_DIR}/`;
   if (!/\.c$/i.test(s)) return `its PS's program ${s} is not a .c (C)`;
   return null;

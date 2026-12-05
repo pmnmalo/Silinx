@@ -105,8 +105,12 @@ export const PS_LINKER_SCRIPT = [
 export function psProgram(node, files = []) {
   const id = node?.implicit ? null : node?.id;
   if (!psOfBoard(node?.board, node?.variant)) return { error: `${id || 'the project'}: its board ${node?.board || '(none)'} has no processing system (a Zynq board's: the Zybo Z7, the Arty Z7)` };
-  const rel = (f) => (id ? relInNode(f, id) : f);
-  const dir = `${id ? `${id}/` : ''}ps`;
+  // (a single device's ps/: at the project's root, or in its device's folder, zybo_z7/ps/, #7013, #7309: its program's
+  // folder, else the one folder whose ps/ holds files when the root's holds none)
+  const own = id ?? (/^[^/]+\/ps\//i.test(String(node?.ps ?? '')) ? String(node.ps).split('/')[0]
+    : files.some((f) => isPsPath(f)) ? null : files.find((f) => /^[^/]+\/ps\//i.test(f))?.split('/')[0] ?? null);
+  const rel = (f) => (own ? relInNode(f, own) : f);
+  const dir = `${own ? `${own}/` : ''}ps`;
   const sources = files.filter((f) => SOURCE.test(f) && isPsPath(rel(f))).sort();
   const units = sources.filter((f) => UNIT.test(f));
   if (!units.some((f) => /\.c$/.test(f))) return { error: `${id || 'the project'}: no C in its ${dir}/ (its PS program: a .c, Add Source's PS Program)` };
