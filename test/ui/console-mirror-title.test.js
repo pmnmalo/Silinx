@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -26,17 +28,17 @@ const TB = [
 const title = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].find((x) => /a is not 1/.test(x.textContent))?.title);
 
 uiTest('#5240 a mirrored SSim line keeps its file:line tooltip in Portuguese and back', E, async (page) => {
-  await makeProject(env, { name: 'MirrorTitle', top: 'blink', simTop: 'tb_msg', files: { 'src/blink.v': BLINK, 'sim/tb_msg.vhd': TB }, roles: { 'sim/tb_msg.vhd': 'sim' } });
+  await makeProject(env, { name: 'MirrorTitle', top: 'blink', simTop: 'tb_msg', files: { 'xc3s250e/src/blink.v': BLINK, 'xc3s250e/sim/tb_msg.vhd': TB }, roles: { 'xc3s250e/sim/tb_msg.vhd': 'sim' } });
   await page.openProject('MirrorTitle');
   await page.eval(() => window.SilinxApp.runSimulation('tb_msg'));
   await page.waitFor(() => window.Silinx.active?.id === 'isim:tb_msg' && window.Silinx.active.view && !window.Silinx.active.view.state.running, [], { what: 'SSim ran', timeout: 30000 });
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln.mc-link')].some((l) => /a is not 1/.test(l.textContent)), [], { what: 'the assertion mirrored' });
-  assert.equal(await title(page), 'sim/tb_msg.vhd:7');
+  assert.equal(await title(page), 'xc3s250e/sim/tb_msg.vhd:7');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
-    assert.equal(await title(page), 'sim/tb_msg.vhd:7');
+    assert.equal(await title(page), 'xc3s250e/sim/tb_msg.vhd:7');
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }
-  assert.equal(await title(page), 'sim/tb_msg.vhd:7');
+  assert.equal(await title(page), 'xc3s250e/sim/tb_msg.vhd:7');
 });

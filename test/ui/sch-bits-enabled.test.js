@@ -7,6 +7,8 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { newDoc, SYMBOLS, defaultParams } from '../../core/schdoc.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -19,9 +21,9 @@ uiTest('#2076 schematic Properties: Pins per bit greyed at Width 1 (its note), e
   const doc = newDoc('pb', 'vhdl');
   // (each saved with Pins per bit ticked at Width 1: shown unticked, it does nothing there)
   TYPES.forEach((type, i) => doc.symbols.push({ id: `S${i + 1}`, type, x: 100 + 200 * (i % 4), y: 100 + 250 * Math.floor(i / 4), rot: 0, mirror: false, name: `U${i + 1}`, params: { ...defaultParams(type), width: 1, bits: true } }));
-  await makeProject(env, { name: 'BitsOn', files: { 'src/pb.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'BitsOn', files: { 'xc3s250e/src/pb.sch.json': JSON.stringify(doc) } });
   await page.openProject('BitsOn');
-  await page.eval(() => window.SilinxApp.openSch('src/pb.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/pb.sch.json'));
   await page.waitFor((d, n) => document.querySelectorAll(`${d} .se-svg g.sym`).length === n, [D, TYPES.length], { what: 'drawn' });
   const box = () => page.eval((d) => { const b = document.querySelector(`${d} [data-param=bits]`); return [b.checked, b.disabled, b.closest('.se-field').querySelector('.se-note')?.textContent ?? null]; }, D);
   for (const [i, type] of TYPES.entries()) {

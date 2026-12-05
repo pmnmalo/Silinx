@@ -7,6 +7,8 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -31,15 +33,15 @@ async function join(link, name) {
 const problems = async (page) => (await page.consoleText()).split('\n').map((l) => l.trim()).filter((l) => /^(WARNING|AVISO|ERROR|ERRO)/.test(l));
 
 uiTest('#4745 Renew Editor Link: the editors\' link renewed, said; an editor in the project keeps editing; the old link follows read only; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'Renew', top: 'top', files: { 'src/top.vhd': TOP } });
+  await makeProject(env, { name: 'Renew', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP } });
   await page.openProject('Renew');
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/top.vhd'));
   const old = await page.eval(async () => { const m = await import('/js/collab-share.js'); await m.startSharing('Ana'); return m.editorsLink(); });
   const rp = await join(old, 'Rui');
   const later = [];
   try {
     await page.waitConsole(/^Rui edits your project "Renew" with you\.$/m);
-    await rp.waitFor(() => window.Silinx.active?.path === 'src/top.vhd' && window.Silinx.active.editor && !window.Silinx.active.editor.readOnly(), [], { what: 'Rui\'s editor editable', timeout: 10000 });
+    await rp.waitFor(() => window.Silinx.active?.path === 'xc3s250e/src/top.vhd' && window.Silinx.active.editor && !window.Silinx.active.editor.readOnly(), [], { what: 'Rui\'s editor editable', timeout: 10000 });
     assert.ok((await menuLabels(page)).includes('Renew Editor Link'));
     await clickItem(page, 'Renew Editor Link');
     await page.waitConsole(/^The editors' link was renewed: the old one no longer lets anyone edit; your editors in the project now keep editing\. Show Sharing Link… shows the new one\.$/m);
@@ -48,8 +50,8 @@ uiTest('#4745 Renew Editor Link: the editors\' link renewed, said; an editor in 
     assert.equal(new URL(renewed).hash.split('.')[0], new URL(old).hash.split('.')[0], 'the same room');
     // Rui, in the project: still edits, his change on the owner's disk
     await rp.eval(() => { const ed = window.Silinx.active.editor; ed.setCursor({ line: 0, ch: 0 }); ed.replaceSelection('-- Rui\n'); });
-    for (let i = 0; i < 150 && !(await readWs(env, 'Renew', 'src/top.vhd')).startsWith('-- Rui'); i++) await new Promise((r) => setTimeout(r, 100));
-    assert.ok((await readWs(env, 'Renew', 'src/top.vhd')).startsWith('-- Rui\n'), 'on the disk');
+    for (let i = 0; i < 150 && !(await readWs(env, 'Renew', 'xc3s250e/src/top.vhd')).startsWith('-- Rui'); i++) await new Promise((r) => setTimeout(r, 100));
+    assert.ok((await readWs(env, 'Renew', 'xc3s250e/src/top.vhd')).startsWith('-- Rui\n'), 'on the disk');
     // the old link, opened by a new page: told it follows read only
     const op = await join(old, 'Old');
     later.push(op);

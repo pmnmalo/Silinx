@@ -9,6 +9,8 @@ import { newTable } from '../../core/logic.js';
 import { showKmap } from './tt-helpers.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -16,10 +18,10 @@ const E = () => env;
 uiTest('#1510 a truth table prints its table, the Karnaugh map of the output in front (flat, then 3D) and the results', E, async (page) => {
   const t = { ...newTable('maj5', ['a', 'b', 'c', 'd', 'e'], ['f', 'g']), lang: 'vhdl' };
   t.table = { f: '00010111000101110001011111111111', g: '01'.repeat(16) };
-  await makeProject(env, { name: 'PrTt', files: { 'src/maj5.tt.json': JSON.stringify(t) } });
+  await makeProject(env, { name: 'PrTt', files: { 'xc3s250e/src/maj5.tt.json': JSON.stringify(t) } });
   await page.openProject('PrTt');
   await capturePrints(page);
-  await page.eval(() => window.SilinxApp.openTt('src/maj5.tt.json'));
+  await page.eval(() => window.SilinxApp.openTt('xc3s250e/src/maj5.tt.json'));
   await page.waitFor(() => window.Silinx.active?.ttEditor && document.querySelector('.doc:not([hidden]) .tt-kmap-res'), [], { what: 'the truth table' });
   await showKmap(page, '.doc:not([hidden]) .tt-editor');
   assert.ok(await printOn(page));
@@ -27,7 +29,7 @@ uiTest('#1510 a truth table prints its table, the Karnaugh map of the output in 
   await page.click('#toolbar .tb-btn[data-cmd=print]');
   await confirmPrint(page);
   let html = await printed(page, 1);
-  assert.match(html, /<header class="pv-head"><b>Truth table maj5<\/b><span>Project: PrTt {2}· {2}File: src\/maj5\.tt\.json<\/span><\/header>/);
+  assert.match(html, /<header class="pv-head"><b>Truth table maj5<\/b><span>Project: PrTt {2}· {2}File: xc3s250e\/src\/maj5\.tt\.json<\/span><\/header>/);
   assert.match(html, /^<html data-ui="\w+" data-theme="light"/);
   // the table: its 32 rows; the map of f (its tab, not g's): two 4×4 maps (a = 0, a = 1); the results
   const body = html.slice(html.indexOf('<main'));
@@ -63,7 +65,7 @@ uiTest('#1510 a truth table prints its table, the Karnaugh map of the output in 
   await confirmPrint(page, { title: 'Imprimir — ', print: 'Imprimir…' });
   html = await printed(page, 3);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
-  assert.match(html, /<b>Tabela de verdade maj5<\/b><span>Projeto: PrTt {2}· {2}Ficheiro: src\/maj5\.tt\.json<\/span>/);
+  assert.match(html, /<b>Tabela de verdade maj5<\/b><span>Projeto: PrTt {2}· {2}Ficheiro: xc3s250e\/src\/maj5\.tt\.json<\/span>/);
   assert.match(html, /<textarea class="tt-notes"[^>]*>majority of five<\/textarea>/);
   assert.match(html, /Notas/);
   assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);

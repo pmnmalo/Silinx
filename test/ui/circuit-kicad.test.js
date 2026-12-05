@@ -13,6 +13,8 @@ import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { newCircuit } from '../../core/circuit.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -35,11 +37,11 @@ const LIB = `(kicad_symbol_lib\n\t(version 20251024)\n\t(generator "t")\n\t${AND
 uiTest('Circuit editor: a project\'s KiCad parts in the Parts panel, placed, their Part info, Check; Import KiCad Part…; Portuguese', E, async (page) => {
   const m = newCircuit('kc', 'vhdl');
   m.parts.push({ id: 'U1', type: T('74HC00'), x: 40, y: 20 }, { id: 'M1', type: T('SENSOR'), x: 40, y: 30 });
-  await makeProject(env, { name: 'CircKicad', top: '', files: { 'src/kc.circ.json': JSON.stringify(m, null, 2), 'parts/ttl.kicad_sym': fs.readFileSync(new URL('ttl.kicad_sym', FIX), 'utf8'),
+  await makeProject(env, { name: 'CircKicad', top: '', files: { 'xc3s250e/src/kc.circ.json': JSON.stringify(m, null, 2), 'parts/ttl.kicad_sym': fs.readFileSync(new URL('ttl.kicad_sym', FIX), 'utf8'),
     'parts/imported.pretty/Module_1x04.kicad_mod': fs.readFileSync(new URL('imported.pretty/Module_1x04.kicad_mod', FIX), 'utf8') } });
   await page.setViewport(1440, 900);
   await page.openProject('CircKicad');
-  await page.eval(() => window.SilinxApp.openFile('src/kc.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/kc.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-lib-part[data-group="KiCad parts (project)"]`), [ED], { what: 'the project\'s KiCad parts' });
   // the panel: its group last, each part's name its number and what it is (#4495: its IC's title, its description shortened), a 74HC00 drawn as its IC's gate, a module drawn
   const group = await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-lib-part[data-group="KiCad parts (project)"]`)].map((b) => [b.dataset.part, b.querySelector('.nm').textContent, b.title, b.querySelector('svg').classList.contains('circ-pv-sym')]), ED);
@@ -129,11 +131,11 @@ uiTest('Circuit editor: a KiCad part drawn only by its footprint\'s drawing (#43
     (property "ki_keywords" "LED") (property "Footprint" "leds:LED_D5.0mm_test") (symbol "LED_Red_5mm_1_1" ${pin('passive', 1, 'K')} ${pin('passive', 2, 'A')})))`;
   const m = newCircuit('kl', 'vhdl');
   m.parts.push({ id: 'D1', type: 'parts/leds.kicad_sym#LED_Red_5mm', x: 10, y: 8 });
-  await makeProject(env, { name: 'CircKicadLook', top: '', files: { 'src/kl.circ.json': JSON.stringify(m, null, 2), 'parts/leds.kicad_sym': lib,
+  await makeProject(env, { name: 'CircKicadLook', top: '', files: { 'xc3s250e/src/kl.circ.json': JSON.stringify(m, null, 2), 'parts/leds.kicad_sym': lib,
     'parts/leds.pretty/LED_D5.0mm_test.kicad_mod': fs.readFileSync(new URL('../../parts.pretty/LED_D5.0mm_test.kicad_mod', FIX), 'utf8') } });
   await page.setViewport(1440, 900);
   await page.openProject('CircKicadLook');
-  await page.eval(() => window.SilinxApp.openFile('src/kl.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/kl.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=D1] .circ-fp`), [ED], { what: 'the LED drawn' });
   const look = () => page.eval((ed) => {
     const g = document.querySelector(`${ed} .circ-canvas [data-id=D1]`);

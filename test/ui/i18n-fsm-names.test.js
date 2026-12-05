@@ -10,6 +10,8 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { normalizeFsm } from '../../core/fsm.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -42,12 +44,12 @@ const leaks = (page, sel) => page.eval((s, re) => {
 }, sel, LEAK.source);
 
 uiTest('#4964 the signals and the states named up, enable, clock, Counter…: untranslated in a state diagram\'s tables, Try it, ASM chart', E, async (page) => {
-  await makeProject(env, { name: 'FsmNames', files: { 'src/cnt.fsm.json': JSON.stringify(M, null, 2) } });
+  await makeProject(env, { name: 'FsmNames', files: { 'xc3s250e/src/cnt.fsm.json': JSON.stringify(M, null, 2) } });
   await page.openProject('FsmNames');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
-    await page.eval(() => window.SilinxApp.openFsm('src/cnt.fsm.json'));
-    await page.waitFor((ed) => window.Silinx.active?.id === 'fsm:src/cnt.fsm.json' && document.querySelector(ed), [ED], { what: 'state diagram editor' });
+    await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/cnt.fsm.json'));
+    await page.waitFor((ed) => window.Silinx.active?.id === 'fsm:xc3s250e/src/cnt.fsm.json' && document.querySelector(ed), [ED], { what: 'state diagram editor' });
     // the tables
     await page.click(`${ED} .fsm-tab-btn`, { text: 'Tabelas' });
     await page.waitForSelector(`${ED} .fsm-etable`);
@@ -64,11 +66,11 @@ uiTest('#4964 the signals and the states named up, enable, clock, Counter…: un
       ['Counter → Counter', 'Counter → Counter', 'Counter → Top', 'Counter → Top', 'Top → Top', 'Top → Counter', 'Top → Top', 'Top → Counter']);
     // its Boolean Algebra (the truth tables and Karnaugh maps of the next state and of the outputs): the inputs' and outputs' names
     await page.click(`${ED} .fsm-mktt`);
-    await page.waitFor(() => window.Silinx.active?.id === 'tt:src/cnt_next.bool.json' && document.querySelector('.doc:not([hidden]) .tt-table'), [], { what: 'the truth table', timeout: 15000 });
+    await page.waitFor(() => window.Silinx.active?.id === 'tt:xc3s250e/src/cnt_next.bool.json' && document.querySelector('.doc:not([hidden]) .tt-table'), [], { what: 'the truth table', timeout: 15000 });
     assert.deepEqual(await page.eval(() => [...document.querySelector('.doc:not([hidden]) .tt-table tr').children].map((c) => c.textContent)).then((r) => r.filter((x) => /up|enable/.test(x))), ['up', 'enable']);
     assert.deepEqual(await leaks(page, '.doc:not([hidden])'), []);
-    await page.eval(() => window.SilinxApp.openFsm('src/cnt.fsm.json'));
-    await page.waitFor((ed) => window.Silinx.active?.id === 'fsm:src/cnt.fsm.json' && document.querySelector(ed), [ED], { what: 'the diagram again' });
+    await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/cnt.fsm.json'));
+    await page.waitFor((ed) => window.Silinx.active?.id === 'fsm:xc3s250e/src/cnt.fsm.json' && document.querySelector(ed), [ED], { what: 'the diagram again' });
     // Try it: the state, the inputs, the outputs
     await page.click(`${ED} .fsm-tab-btn`, { text: 'Experimentar' });
     await page.waitForSelector(`${ED} .fsm-sim`);
@@ -89,7 +91,7 @@ uiTest('#4964 the signals and the states named up, enable, clock, Counter…: un
     // its ASM chart
     await page.click(`${ED} .tb-more-btn`);
     await page.click(`${ED} .asm-btn`, { text: 'Converter para fluxograma ASM' });
-    await page.waitFor(() => window.Silinx.active?.id === 'asm:src/cnt_asm.asm.json', [], { what: 'ASM chart opened', timeout: 15000 });
+    await page.waitFor(() => window.Silinx.active?.id === 'asm:xc3s250e/src/cnt_asm.asm.json', [], { what: 'ASM chart opened', timeout: 15000 });
     await page.waitForSelector('.doc:not([hidden]) .asm-editor');
     assert.deepEqual(await leaks(page, '.doc:not([hidden])'), []);
     // its Try it: the state, the trace

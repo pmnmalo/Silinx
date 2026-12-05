@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -34,7 +36,7 @@ uiTest('a reserved word refused: New Source (a schematic named AND) and Rename (
   await page.dialogButton('Next >');
   await page.waitFor(() => /'Module'/.test(document.querySelector('.dlg-overlay .wiz-main').nextElementSibling.textContent));
   assert.equal(await wizErr(page), "'Module' is a reserved word of Verilog: choose another name.");
-  assert.ok(!(await page.eval(() => window.Silinx.fileTree.some((f) => /^src\/(AND|Module)\./.test(f)))));
+  assert.ok(!(await page.eval(() => window.Silinx.fileTree.some((f) => /^xc3s250e\/src\/(AND|Module)\./.test(f)))));
   // a near miss is fine
   await page.fill('.dlg-overlay input[placeholder="file name"]', 'and1');
   await page.dialogButton('Next >');
@@ -66,9 +68,9 @@ uiTest('a reserved word refused: New Source (a schematic named AND) and Rename (
 
 uiTest('a project with a module named with a reserved word: warned when it is opened and at Check Syntax', E, async (page) => {
   // (legal Verilog, but Wire is a reserved word of Verilog in another letter case, and its instance in VHDL)
-  await makeProject(env, { name: 'RwOld', files: { 'src/Wire.v': 'module Wire(input a, output y);\n  assign y = a;\nendmodule\n' }, top: 'Wire' });
+  await makeProject(env, { name: 'RwOld', files: { 'xc3s250e/src/Wire.v': 'module Wire(input a, output y);\n  assign y = a;\nendmodule\n' }, top: 'Wire' });
   await page.openProject('RwOld');
-  const W = 'WARNING:Silinx - "src/Wire.v" Line 1: The module name \'Wire\' is a reserved word of Verilog: rename it (Rename in the Design pane), or its HDL may not compile.';
+  const W = 'WARNING:Silinx - "xc3s250e/src/Wire.v" Line 1: The module name \'Wire\' is a reserved word of Verilog: rename it (Rename in the Design pane), or its HDL may not compile.';
   await page.waitConsole(/reserved word of Verilog/);
   assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /^(WARNING|ERROR)\b/.test(l) && !/ISE/.test(l)), [W]);
   // Check Syntax: the same warning, and nothing else

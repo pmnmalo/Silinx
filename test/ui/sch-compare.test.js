@@ -8,6 +8,8 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { newDoc, netlist, generateHdl, symbolPins } from '../../core/schdoc.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -23,9 +25,9 @@ uiTest('#1555 schematic COMP: its comparisons ticked, an output pin each; wires 
     { id: 'P3', name: 'y', dir: 'out', width: 1, x: 500, y: 120 });
   doc.wires.push({ id: 'W1', points: [P(200, 110), P(300, 110)], bus: true }, { id: 'W2', points: [P(200, 130), P(300, 130)], bus: true },
     { id: 'W3', points: [P(380, 120), P(500, 120)] });
-  await makeProject(env, { name: 'CmpPj', top: 'top', files: { 'src/top.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'CmpPj', top: 'top', files: { 'xc3s250e/src/top.sch.json': JSON.stringify(doc) } });
   await page.openProject('CmpPj');
-  await page.eval(() => window.SilinxApp.openSch('src/top.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/top.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 1, [ED], { what: 'drawn' });
   const getDoc = () => page.eval(() => window.Silinx.active.schEditor.getDoc());
   const op = async () => (await getDoc()).symbols[0].params.op;
@@ -39,7 +41,7 @@ uiTest('#1555 schematic COMP: its comparisons ticked, an output pin each; wires 
     assert.deepEqual(netlist(d).diagnostics.map((x) => x.message), want, `${what}: Check Schematic`);
     for (const lang of ['vhdl', 'verilog']) assert.deepEqual(generateHdl(d, { lang }).diagnostics.map((x) => x.message), hdl, `${what}: ${lang} warnings`);
   };
-  const hdlHas = (re, what) => page.waitFor(async (src) => new RegExp(src).test(await (await fetch('/api/projects/CmpPj/file?path=src%2Ftop.vhd')).text()), [re.source], { what, timeout: 15000 });
+  const hdlHas = (re, what) => page.waitFor(async (src) => new RegExp(src).test(await (await fetch('/api/projects/CmpPj/file?path=xc3s250e%2Fsrc%2Ftop.vhd')).text()), [re.source], { what, timeout: 15000 });
   const select = async () => {
     await page.click(`${ED} svg .sym[data-id="S1"] .hitbox`);
     await page.waitFor((ed) => document.querySelector(`${ed} .se-props .se-ticks`), [ED], { what: 'the tick boxes' });

@@ -7,6 +7,8 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { newDoc, normalizeDoc, netlist, symbolPins } from '../../core/schdoc.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -30,9 +32,9 @@ const view = (page) => page.eval((ed) => {
 const doc = (page) => page.eval(() => window.Silinx.active.schEditor.getDoc());
 
 uiTest('#1797 paste: at the mouse on the sheet (Ctrl+V); else in a blank place in view (Edit ▸ Paste)', E, async (page) => {
-  await makeProject(env, { name: 'PastePlace', files: { 'src/pp.sch.json': JSON.stringify(schematic()) } });
+  await makeProject(env, { name: 'PastePlace', files: { 'xc3s250e/src/pp.sch.json': JSON.stringify(schematic()) } });
   await page.openProject('PastePlace');
-  await page.eval(() => window.SilinxApp.openSch('src/pp.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/pp.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 1, [ED], { what: 'the schematic' });
   await page.eval((ed) => document.querySelector(ed).focus(), ED);
   await page.key('a', { modifiers: CTRL });

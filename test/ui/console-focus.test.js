@@ -9,13 +9,15 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, tick } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
 const CLEAN = 'module top(input a, output y);\n  assign y = a;\nendmodule\n';
 const UNUSED = 'module top(input a, input b, output y);\n  assign y = a;\nendmodule\n';
-const UNUSED_B = 'WARNING:Silinx:647 - "src/top.v" Line 1: Input <b> is never used.';
+const UNUSED_B = 'WARNING:Silinx:647 - "xc3s250e/src/top.v" Line 1: Input <b> is never used.';
 const BROKEN = 'module top(input a, input b, output y);\n  assign y = a\nendmodule\n';
 
 const shown = (page) => page.eval(() => document.querySelector('#console-tabs .tab.active').dataset.page);
@@ -31,11 +33,11 @@ async function check(page, text) {
 }
 
 uiTest('#2733 an error or a warning written to the console: its Errors or Warnings tab in front; info changes nothing', E, async (page) => {
-  await makeProject(env, { name: 'ConFocus', top: 'top', files: { 'src/top.v': CLEAN } });
+  await makeProject(env, { name: 'ConFocus', top: 'top', files: { 'xc3s250e/src/top.v': CLEAN } });
   await page.openProject('ConFocus');
   await page.showMessages();
-  await page.eval(() => window.SilinxApp.openFile('src/top.v'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/top.v' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/top.v'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/top.v' && window.Silinx.active.editor);
   // (the start-up checks' warnings, if any, cleared by the project's opening: the Console tab again)
   await waitShown(page, 'console');
   // info and a clean Check Syntax: the Console tab stays
@@ -58,7 +60,7 @@ uiTest('#2733 an error or a warning written to the console: its Errors or Warnin
   assert.equal(await visible(page), 'errors');
   const errs = await rows(page, 'errors');
   assert.equal(errs.length, 1);
-  assert.match(errs[0], /^ERROR:\S+ - "src\/top\.v" Line [23]: /);
+  assert.match(errs[0], /^ERROR:\S+ - "xc3s250e\/src\/top\.v" Line [23]: /);
   assert.deepEqual(await rows(page, 'warnings'), []);   // (a syntax error: no more checks)
   // a later warning (the emulator's line, say): the Errors tab stays in front
   await log(page, 'WARNING: Board Emulator: a later warning', 'warn');
@@ -92,7 +94,7 @@ uiTest('#2733 an error or a warning written to the console: its Errors or Warnin
 });
 
 uiTest('#2733 the Silinx interface: its messages folded open for a new warning, the Warnings tab in front', E, async (page) => {
-  await makeProject(env, { name: 'ConFold', top: 'top', files: { 'src/top.v': CLEAN } });
+  await makeProject(env, { name: 'ConFold', top: 'top', files: { 'xc3s250e/src/top.v': CLEAN } });
   await page.openProject('ConFold');
   await page.showMessages();
   await page.click('#task-view [data-act=console]');

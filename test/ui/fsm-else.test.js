@@ -12,6 +12,8 @@ import { normalizeFsm } from '../../core/fsm.js';
 import { compile, elaborate } from '../../core/compile.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -27,10 +29,10 @@ const machine = (conds) => normalizeFsm({
 
 uiTest('#4489 FSM: the Else (every other case) box, StateCAD\'s @ELSE, the otherwise drawn as else in italics; in Portuguese', E, async (page) => {
   const pj = 'FsmElse';
-  await makeProject(env, { name: pj, files: { 'src/el.fsm.json': JSON.stringify(machine(['a', '!a', 'b', '!b', '1']), null, 2) } });
+  await makeProject(env, { name: pj, files: { 'xc3s250e/src/el.fsm.json': JSON.stringify(machine(['a', '!a', 'b', '!b', '1']), null, 2) } });
   await page.openProject(pj);
-  await page.eval(() => window.SilinxApp.openFsm('src/el.fsm.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'fsm:src/el.fsm.json' && window.Silinx.active.fsmEditor?.fitted(), [], { what: 'the editor, fitted' });
+  await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/el.fsm.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'fsm:xc3s250e/src/el.fsm.json' && window.Silinx.active.fsmEditor?.fitted(), [], { what: 'the editor, fitted' });
   const conds = () => page.eval(() => window.Silinx.active.fsmEditor.getModel().transitions.map((t) => t.cond));
   const select = async (id) => {
     await page.click(`${ED} [data-trans=${id}] .fsm-label`);
@@ -77,8 +79,8 @@ uiTest('#4489 FSM: the Else (every other case) box, StateCAD\'s @ELSE, the other
 
   // ---- saved; its HDL compiled and elaborated with no warnings; no problem
   const saved = await page.waitFor(async (p) => {
-    const m = await (await fetch(`/api/projects/${p}/file?path=src%2Fel.fsm.json`)).json();
-    const c = await (await fetch(`/api/projects/${p}/file?path=src%2Fel.vhd`)).text();
+    const m = await (await fetch(`/api/projects/${p}/file?path=xc3s250e%2Fsrc%2Fel.fsm.json`)).json();
+    const c = await (await fetch(`/api/projects/${p}/file?path=xc3s250e%2Fsrc%2Fel.vhd`)).text();
     return m.transitions[1].cond === 'else' && m.transitions[3].cond === '!b' && { m, c };
   }, [pj], { what: 'the diagram and its HDL saved', timeout: 15000 });
   const lib = compile([{ path: 'el.vhd', lang: 'vhdl', text: saved.c }]);

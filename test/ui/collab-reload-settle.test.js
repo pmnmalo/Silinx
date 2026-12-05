@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -29,9 +31,9 @@ async function open(link, name) {
 }
 
 uiTest('#4759 a share resumed: a follower it knew, its presence late, said neither gone nor joining again', E, async (page) => {
-  await makeProject(env, { name: 'Settle', top: 'top', files: { 'src/top.vhd': TOP, 'src/top.ucf': 'NET "a" LOC = "P1";\n' } });
+  await makeProject(env, { name: 'Settle', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP, 'xc3s250e/src/top.ucf': 'NET "a" LOC = "P1";\n' } });
   await page.openProject('Settle');
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/top.vhd'));
   const edit = await page.eval(async () => { const m = await import('/js/collab-share.js'); await m.startSharing('Ana'); return m.editorsLink(); });
   const ep = await open(edit, 'Rui');
   try {
@@ -45,8 +47,8 @@ uiTest('#4759 a share resumed: a follower it knew, its presence late, said neith
     await page.reload();
     await page.waitConsole(/^Sharing project "Settle" again after the page was reloaded: the same links; its followers reconnect by themselves\.$/m, 30000);
     // the owner's own view changed before the editor's presence came
-    await page.eval(() => window.SilinxApp.openFile('src/top.ucf'));
-    await page.waitFor(() => window.Silinx.active?.path === 'src/top.ucf', [], { what: 'the owner\'s view changed' });
+    await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/top.ucf'));
+    await page.waitFor(() => window.Silinx.active?.path === 'xc3s250e/src/top.ucf', [], { what: 'the owner\'s view changed' });
     await new Promise((r) => setTimeout(r, 1500));
     // the editor's presence comes
     await ep.eval(() => { window.__hold = false; const ed = window.Silinx.active?.editor; ed?.setCursor?.({ line: 1, ch: 0 }); });

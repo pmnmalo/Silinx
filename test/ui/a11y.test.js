@@ -9,6 +9,8 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, tick } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -26,7 +28,7 @@ const focusTree = (page) => page.eval(() => document.querySelector('#hier .tree'
 const noProblems = (page) => assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 
 uiTest('#4761 the menus from the keyboard: F10 or Alt, the arrows, Esc back where the focus was', E, async (page) => {
-  await makeProject(env, { name: 'A11yMenu', top: 'top', files: { 'src/top.vhd': TOP } });
+  await makeProject(env, { name: 'A11yMenu', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP } });
   await page.openProject('A11yMenu');
   // (the Silinx interface has no menu bar, #1321: F10 and Alt leave the focus where it is)
   await focusTree(page);
@@ -45,7 +47,7 @@ uiTest('#4761 the menus from the keyboard: F10 or Alt, the arrows, Esc back wher
 });
 
 uiTest('#4761 a dialog: role dialog, named by its title, Tab kept inside, Ctrl+P not reaching the document, the focus back', E, async (page) => {
-  await makeProject(env, { name: 'A11yDlg', top: 'top', files: { 'src/top.vhd': TOP } });
+  await makeProject(env, { name: 'A11yDlg', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP } });
   await page.openProject('A11yDlg');
   await focusTree(page);
   await page.eval(() => {
@@ -74,9 +76,9 @@ uiTest('#4761 a dialog: role dialog, named by its title, Tab kept inside, Ctrl+P
 });
 
 uiTest('#4761 the document tabs, the Design tree, the console and the toasts: their roles; a toast kept while focused; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'A11yTabs', top: 'top', files: { 'src/top.vhd': TOP, 'src/b.vhd': 'entity b is end;\narchitecture a of b is begin end;\n' } });
+  await makeProject(env, { name: 'A11yTabs', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP, 'xc3s250e/src/b.vhd': 'entity b is end;\narchitecture a of b is begin end;\n' } });
   await page.openProject('A11yTabs');
-  for (const f of ['src/top.vhd', 'src/b.vhd']) await page.eval((x) => window.SilinxApp.openFile(x), f);
+  for (const f of ['xc3s250e/src/top.vhd', 'xc3s250e/src/b.vhd']) await page.eval((x) => window.SilinxApp.openFile(x), f);
   await page.waitFor(() => window.Silinx.docs.length >= 2, [], { what: 'two documents' });
   const tabs = () => page.eval(() => ({ list: document.getElementById('doc-tabs').getAttribute('role'), tabs: window.Silinx.docs.map((d) => [d.tab.getAttribute('role'), d.tab.getAttribute('aria-selected'), d === window.Silinx.active]) }));
   let t = await tabs();

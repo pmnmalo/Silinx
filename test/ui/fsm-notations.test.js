@@ -10,6 +10,8 @@ import { normalizeFsm, generateFsm } from '../../core/fsm.js';
 import { compile, elaborate } from '../../core/compile.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -26,12 +28,12 @@ const machine = (lang, conds, t2outs = {}) => normalizeFsm({
 const code = (s) => s.split('\n').filter((l) => !/^\s*(--|\/\/)/.test(l)).map((l) => l.replace(/\s*(--|\/\/).*$/, '')).join('\n');
 
 for (const lang of ['vhdl', 'verilog']) {
-  const pj = `FsmNotations${lang}`, hdl = `src/nn.${lang === 'vhdl' ? 'vhd' : 'v'}`;
+  const pj = `FsmNotations${lang}`, hdl = `xc3s250e/src/nn.${lang === 'vhdl' ? 'vhd' : 'v'}`;
   uiTest(`#3907 FSM: conditions in Boolean-algebra notation, words, else and default, typed in Properties and in place, kept; the ${lang === 'vhdl' ? 'VHDL' : 'Verilog'} of the C-style form`, E, async (page) => {
-    await makeProject(env, { name: pj, files: { 'src/nn.fsm.json': JSON.stringify(machine(lang, ['a', '!a', 'b', '!b', '1']), null, 2) } });
+    await makeProject(env, { name: pj, files: { 'xc3s250e/src/nn.fsm.json': JSON.stringify(machine(lang, ['a', '!a', 'b', '!b', '1']), null, 2) } });
     await page.openProject(pj);
-    await page.eval(() => window.SilinxApp.openFsm('src/nn.fsm.json'));
-    await page.waitFor(() => window.Silinx.active?.id === 'fsm:src/nn.fsm.json' && window.Silinx.active.fsmEditor?.fitted(), [], { what: 'the editor, fitted' });
+    await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/nn.fsm.json'));
+    await page.waitFor(() => window.Silinx.active?.id === 'fsm:xc3s250e/src/nn.fsm.json' && window.Silinx.active.fsmEditor?.fitted(), [], { what: 'the editor, fitted' });
     const conds = () => page.eval(() => window.Silinx.active.fsmEditor.getModel().transitions.map((t) => t.cond));
     const setCond = async (id, text) => {
       await page.click(`${ED} [data-trans=${id}] .fsm-label`);
@@ -60,7 +62,7 @@ for (const lang of ['vhdl', 'verilog']) {
 
     // ---- saved as typed; the HDL that of the C-style form, compiled and elaborated with no warnings; no problem
     const saved = await page.waitFor(async (p, h) => {
-      const m = await (await fetch(`/api/projects/${p}/file?path=src%2Fnn.fsm.json`)).json();
+      const m = await (await fetch(`/api/projects/${p}/file?path=xc3s250e%2Fsrc%2Fnn.fsm.json`)).json();
       const c = await (await fetch(`/api/projects/${p}/file?path=${encodeURIComponent(h)}`)).text();
       return m.transitions[1].cond === '/a + b' && m.transitions[4].cond === 'default' && /Mealy/.test(c) && { m, c };
     }, [pj, hdl], { what: 'the diagram and its HDL saved', timeout: 15000 });
@@ -74,13 +76,13 @@ for (const lang of ['vhdl', 'verilog']) {
 
     // ---- a malformed condition: its error, with the column
     await setCond('t1', 'a.b c');
-    const bad = `ERROR:FSM - "src/nn.fsm.json": Transition A → B: the condition 'a.b c' is not valid (column 5: unexpected 'c' (an operator missing before it: a && b, a.b))`;
+    const bad = `ERROR:FSM - "xc3s250e/src/nn.fsm.json": Transition A → B: the condition 'a.b c' is not valid (column 5: unexpected 'c' (an operator missing before it: a && b, a.b))`;
     await page.waitFor((w) => [...document.querySelectorAll('#console-errors .diag')].some((d) => d.textContent === w), [bad], { what: 'the error with its column' });
     assert.deepEqual(await problems(), [bad]);
     // ---- two otherwise transitions from B: an error, in English then in Portuguese
     await setCond('t1', "a.b'");
     await setCond('t4', 'true');
-    const two = 'ERROR:FSM - "src/nn.fsm.json": State B has 2 otherwise transitions (else, @else, default, others, otherwise, true, 1 or no condition), to A, C; a state has one at most';
+    const two = 'ERROR:FSM - "xc3s250e/src/nn.fsm.json": State B has 2 otherwise transitions (else, @else, default, others, otherwise, true, 1 or no condition), to A, C; a state has one at most';
     await page.waitFor((w) => [...document.querySelectorAll('#console-errors .diag')].map((d) => d.textContent).join('|') === w, [two], { what: 'the otherwise error' });
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     try {
