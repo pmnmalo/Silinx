@@ -1,12 +1,17 @@
 // UI: Remove from Project of a drawn module (#234). A module drawn as a Petri net, schematic, truth
 // table, ASM chart or state diagram has one row in the Design pane, its HDL file generated from the
 // drawing (#207, #220). Remove from Project there (the row's menu, the drawing's badge, the HDL's
-// badge) removes the drawing and its HDL file together, one command: one Undo brings both back, linked
+// badge: at once, no question, #7399; Remove and Delete Files… asks first) removes the drawing and its HDL file
+// together, one command: one Undo brings both back, linked
 // as before, Redo removes both again; both files stay in the project folder, unchanged. The Files view
 // removes one file: the drawing alone leaves its HDL file a plain HDL module (its HDL file alone: the
 // drawing a module by itself with [No HDL], #231, test/ui/hdl-clash.test.js). Portuguese.
+// A module's two removals in its menu (#7399, in place of Remove…'s three choices): Remove from Project at once (the
+// files kept, the toast's Undo), Remove and Delete Files… asked first (its one choice and Cancel; into the .trash).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { newPetri } from '../../core/petri.js';
 import { newTable } from '../../core/logic.js';
@@ -65,7 +70,9 @@ const DRAWN = [
   { kind: 'ASM chart', file: 'xc3s250e/src/seq.asm.json', mod: 'seq', ico: 'asm', badge: 'ASM', model: newModel('seq', 'vhdl') },
   { kind: 'state diagram', file: 'xc3s250e/src/st.fsm.json', mod: 'st', ico: 'fsm', badge: 'FSM', views: ' [Schematic]', model: newFsm('st', 'vhdl') },   // (its schematic, #4910)
 ];
-const QUESTION = (d, hdl) => `Remove '${d}' and its HDL file '${hdl}' from the project?\n(The files stay in the project folder: Undo or Add to Project in the Files view brings them back.)\n\nRemove and Delete Files moves them to the workspace's .trash folder.`;
+// (Remove and Delete Files…'s question: its files' deletion alone, #7399)
+const QUESTION = (d, hdl) => `Remove '${d}' and its HDL file '${hdl}' from the project?\nRemove and Delete Files moves them to the workspace's .trash folder (Undo writes them back).`;
+const QUESTION1 = (f) => `Remove '${f}' from the project?\nRemove and Delete File moves it to the workspace's .trash folder (Undo writes it back).`;
 const REMOVED = (d, hdl) => `Removed ${d} and its HDL file ${hdl} from the project (the files are kept in the project folder).`;
 const ROWS = (name, k) => [`circuit ${name} [Circuit*] (bench.circ.json)`, '  chip xc3s250e-4-cp132 [VHDL-93]', `    moduleTop ${k.mod} [${k.badge}*]${k.views || ''} [VHDL-93] (${k.file.split('/').pop()})`];
 
@@ -88,11 +95,18 @@ for (const k of DRAWN) {
     // the drawing open in its editor
     await page.eval((f) => window.SilinxApp.openFile(f), k.file);
     await page.waitFor((f) => String(window.Silinx.active?.id || '').endsWith(`:${f}`), [k.file], { what: 'the drawing open' });
+    // (Remove and Delete Files…'s question names both files; Cancel: nothing changes)
     await page.treeRow('#hier', k.mod, { right: true, exact: true });
-    assert.ok((await menuLabels(page)).includes('Remove…'));
-    await page.click('body > .menu-popup .mi', { text: 'Remove…' });
-    assert.equal(await answer(page), QUESTION(k.file, hdl));
+    const menu = await menuLabels(page);
+    assert.ok(menu.includes('Remove from Project') && menu.includes('Remove and Delete Files…') && !menu.includes('Remove…'), menu.join(' | '));
+    await page.click('body > .menu-popup .mi', { text: 'Remove and Delete Files…' });
+    assert.equal(await answer(page, 'Cancel'), QUESTION(k.file, hdl));
+    assert.deepEqual(await rows(page), ROWS(name, k));
+    // Remove from Project: at once, no question (#7399)
+    await page.treeRow('#hier', k.mod, { right: true, exact: true });
+    await page.click('body > .menu-popup .mi', { text: 'Remove from Project' });
     await noRows(page);
+    assert.equal(await page.dialogCount(), 0, 'no question');
     assert.deepEqual(await rows(page), [`circuit ${name} [Circuit*] (bench.circ.json)`, '  chip xc3s250e-4-cp132 [VHDL-93]']);
     assert.deepEqual(await pjFiles(name), []);
     assert.deepEqual(await excluded(name), [k.file]);
@@ -134,16 +148,16 @@ uiTest('#234 Remove from Project from the drawing\'s badge and from the HDL\'s b
   await badgeRight(page, 'ctl', 'Petri');
   const menu = await menuLabels(page);
   assert.deepEqual(menu, own);
-  assert.ok(['Open', 'View State Machine (FSM)', 'Remove…'].every((l) => menu.includes(l)), menu.join(' | '));
-  await page.click('body > .menu-popup .mi', { text: 'Remove…' });
+  assert.ok(['Open', 'View State Machine (FSM)', 'Remove from Project', 'Remove and Delete Files…'].every((l) => menu.includes(l)), menu.join(' | '));
+  await page.click('body > .menu-popup .mi', { text: 'Remove and Delete Files…' });
   assert.equal(await answer(page, 'Cancel'), QUESTION(k.file, hdl));
   assert.deepEqual(await rows(page), ROWS('R_badges', k));
   assert.deepEqual(await pjFiles('R_badges'), [hdl]);
-  // Yes: both out; the toast's Undo
+  // Remove from Project: both out, no question (#7399); the toast's Undo
   await badgeRight(page, 'ctl', 'Petri');
-  await page.click('body > .menu-popup .mi', { text: 'Remove…' });
-  await answer(page);
+  await page.click('body > .menu-popup .mi', { text: 'Remove from Project' });
   await noRows(page);
+  assert.equal(await page.dialogCount(), 0, 'no question');
   assert.deepEqual(await pjFiles('R_badges'), []);
   assert.deepEqual(await excluded('R_badges'), [k.file]);
   await page.waitFor(() => [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('Removed ctl.pn.json and ctl.vhd from the project')), [], { what: 'the toast' });
@@ -152,8 +166,11 @@ uiTest('#234 Remove from Project from the drawing\'s badge and from the HDL\'s b
   assert.deepEqual(await rows(page), ROWS('R_badges', k));
   // the HDL's badge: the module's menu, the same command
   await badgeRight(page, 'ctl', 'VHDL-93');
-  await page.click('body > .menu-popup .mi', { text: 'Remove…' });
-  assert.equal(await answer(page), QUESTION(k.file, hdl));
+  await page.click('body > .menu-popup .mi', { text: 'Remove and Delete Files…' });
+  assert.equal(await answer(page, 'Cancel'), QUESTION(k.file, hdl));
+  assert.deepEqual(await pjFiles('R_badges'), [hdl]);
+  await badgeRight(page, 'ctl', 'VHDL-93');
+  await page.click('body > .menu-popup .mi', { text: 'Remove from Project' });
   await noRows(page);
   assert.deepEqual(await pjFiles('R_badges'), []);
   await page.menu('Edit', 'Undo Remove from Project');
@@ -161,8 +178,10 @@ uiTest('#234 Remove from Project from the drawing\'s badge and from the HDL\'s b
   // the Files view: the drawing alone; its HDL file stays in the project, a plain HDL module
   await page.leftTab('files');
   await page.rightClick('#files-page tr', { index: await filesRow(page, k.file) });
-  await page.click('body > .menu-popup .mi', { text: 'Remove…' });
-  assert.equal(await answer(page), `Remove '${k.file}' from the project?\n(The file stays in the project folder: Undo or Add to Project in the Files view brings it back.)\n\nRemove and Delete File moves it to the workspace's .trash folder.`);
+  await page.click('body > .menu-popup .mi', { text: 'Remove and Delete Files…' });
+  assert.equal(await answer(page, 'Cancel'), QUESTION1(k.file));
+  await page.rightClick('#files-page tr', { index: await filesRow(page, k.file) });
+  await page.click('body > .menu-popup .mi', { text: 'Remove from Project' });
   await page.leftTab('design');
   await page.waitFor(() => !Object.keys(window.Silinx.hdlToSch || {}).length, [], { what: 'the drawing out' });
   assert.deepEqual(await rows(page), ['circuit R_badges [Circuit*] (bench.circ.json)', '  chip xc3s250e-4-cp132 [VHDL-93]', '    moduleTop ctl [VHDL-93*] (ctl.vhd)']);
@@ -175,15 +194,19 @@ uiTest('#234 Remove from Project from the drawing\'s badge and from the HDL\'s b
   assert.deepEqual(await warnings(page), []);
 });
 
-uiTest('#234 in Portuguese: Remover… (Remover do Projeto) of a drawn module (the question, the toast) and of one file in the Files view', E, async (page) => {
+uiTest('#234 in Portuguese: Remover do Projeto and Remover e Apagar Ficheiros… of a drawn module (the question, the toast) and of one file in the Files view', E, async (page) => {
   const k = DRAWN[1];
   const hdl = await openDrawn(page, 'R_pt', k);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   try {
     await page.treeRow('#hier', k.mod, { right: true, exact: true });
-    assert.ok((await menuLabels(page)).includes('Remover…'));
-    await page.click('body > .menu-popup .mi', { text: 'Remover…' });
-    assert.equal(await answer(page, 'Remover do Projeto', 'Remover Fonte'), "Remover 'xc3s250e/src/gate.sch.json' e o seu ficheiro HDL 'xc3s250e/src/gate.vhd' do projeto?\n(Os ficheiros ficam na pasta do projeto: Anular ou Acrescentar ao Projeto na vista Ficheiros repõe-nos.)\n\nRemover e Apagar Ficheiros move-os para a pasta .trash da área de trabalho.");
+    const menu = await menuLabels(page);
+    assert.ok(menu.includes('Remover do Projeto') && menu.includes('Remover e Apagar Ficheiros…'), menu.join(' | '));
+    await page.click('body > .menu-popup .mi', { text: 'Remover e Apagar Ficheiros…' });
+    assert.equal(await answer(page, 'Cancelar', 'Remover Fonte'), "Remover 'xc3s250e/src/gate.sch.json' e o seu ficheiro HDL 'xc3s250e/src/gate.vhd' do projeto?\nRemover e Apagar Ficheiros move-os para a pasta .trash da área de trabalho (Anular repõe-nos).");
+    assert.deepEqual(await pjFiles('R_pt'), [hdl]);
+    await page.treeRow('#hier', k.mod, { right: true, exact: true });
+    await page.click('body > .menu-popup .mi', { text: 'Remover do Projeto' });
     await page.waitFor(() => [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('Removidos gate.sch.json e gate.vhd do projeto')), [], { what: 'the toast in Portuguese' });
     assert.deepEqual(await pjFiles('R_pt'), []);
     assert.deepEqual(await excluded('R_pt'), [k.file]);
@@ -192,10 +215,88 @@ uiTest('#234 in Portuguese: Remover… (Remover do Projeto) of a drawn module (t
     // one file (the Files view): its question in Portuguese; Não
     await page.leftTab('files');
     await page.rightClick('#files-page tr', { index: await filesRow(page, hdl) });
-    await page.click('body > .menu-popup .mi', { text: 'Remover…' });
-    assert.equal(await answer(page, 'Cancelar', 'Remover Fonte'), "Remover 'xc3s250e/src/gate.vhd' do projeto?\n(O ficheiro fica na pasta do projeto: Anular ou Acrescentar ao Projeto na vista Ficheiros repõe-no.)\n\nRemover e Apagar Ficheiro move-o para a pasta .trash da área de trabalho.");
+    await page.click('body > .menu-popup .mi', { text: 'Remover e Apagar Ficheiros…' });
+    assert.equal(await answer(page, 'Cancelar', 'Remover Fonte'), "Remover 'xc3s250e/src/gate.vhd' do projeto?\nRemover e Apagar Ficheiro move-o para a pasta .trash da área de trabalho (Anular repõe-no).");
     assert.deepEqual(await pjFiles('R_pt'), [hdl]);
   } finally {
     await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   }
+});
+
+// a plain HDL module's row: its two removals (#7399)
+const HDL = (name) => `library ieee; use ieee.std_logic_1164.all;\nentity ${name} is port (x : in std_logic; y : out std_logic); end ${name};\narchitecture r of ${name} is begin y <= x; end r;\n`;
+const onDisk = (pj, f) => fs.existsSync(path.join(env.server.workspace, pj, f));
+const inTrash = (pj, f) => {
+  const trash = path.join(env.server.workspace, '.trash');
+  return fs.existsSync(trash) && fs.readdirSync(trash).filter((d) => d.startsWith(`${pj}-`)).some((d) => fs.existsSync(path.join(trash, d, f)));
+};
+const buttons = (page) => page.eval(() => [...[...document.querySelectorAll('.dlg-overlay')].pop().querySelectorAll('.dlg-buttons .btn')].map((b) => `${b.textContent}${b.classList.contains('primary') ? '*' : ''}`));
+
+uiTest('#7399 a module\'s menu: Remove from Project at once (the file kept, the toast\'s Undo) and Remove and Delete Files… asked first (Cancel; into the .trash), no Remove…; Portuguese', E, async (page) => {
+  const name = 'R_7399', b = 'xc3s250e/src/b.vhd';
+  await makeProject(env, { name, top: 'a', files: { 'xc3s250e/src/a.vhd': HDL('a'), [b]: HDL('b') } });
+  await page.openProject(name);
+  const code = await readWs(env, name, b);
+  const hasB = () => page.eval(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent === 'b'));
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent === 'b'), [], { what: 'b in the Design pane' });
+  // the menu: the two removals after Duplicate…, no Remove…
+  await page.treeRow('#hier', 'b', { right: true, exact: true });
+  const menu = await menuLabels(page);
+  assert.ok(!menu.includes('Remove…'), menu.join(' | '));
+  assert.deepEqual(menu.slice(menu.indexOf('Duplicate…'), menu.indexOf('Duplicate…') + 3), ['Duplicate…', 'Remove from Project', 'Remove and Delete Files…']);
+  // Remove from Project: at once, no question; the file kept in the project folder, said in the console; the toast's Undo
+  await page.click('body > .menu-popup .mi', { text: 'Remove from Project' });
+  await page.waitFor(() => ![...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent === 'b'), [], { what: 'b out of the Design pane' });
+  assert.equal(await page.dialogCount(), 0, 'no question');
+  assert.deepEqual(await pjFiles(name), ['xc3s250e/src/a.vhd']);
+  assert.equal(await readWs(env, name, b), code);
+  await page.waitConsole(/^Removed xc3s250e\/src\/b\.vhd from the project/m);
+  assert.deepEqual(await consoleLines(page, /^Removed /), ['Removed xc3s250e/src/b.vhd from the project (the file is kept in the project folder).']);
+  await page.waitFor(() => [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('Removed b.vhd from the project')), [], { what: 'the toast' });
+  await page.click('.toast .toast-action', { text: 'Undo' });
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent === 'b'), [], { what: 'b back' });
+  assert.deepEqual(await pjFiles(name), ['xc3s250e/src/a.vhd', b]);
+  // Remove and Delete Files…: asked first, its one choice (the default) and Cancel; Cancel changes nothing
+  await page.treeRow('#hier', 'b', { right: true, exact: true });
+  await page.click('body > .menu-popup .mi', { text: 'Remove and Delete Files…' });
+  await page.waitDialog('Remove Source');
+  assert.deepEqual(await buttons(page), ['Remove and Delete File*', 'Cancel']);
+  assert.equal(await answer(page, 'Cancel'), QUESTION1(b));
+  assert.ok(await hasB());
+  assert.deepEqual(await pjFiles(name), ['xc3s250e/src/a.vhd', b]);
+  assert.equal(await readWs(env, name, b), code);
+  assert.equal(inTrash(name, b), false);
+  // confirmed: out of the project and deleted, into the workspace's .trash; Undo writes it back
+  await page.treeRow('#hier', 'b', { right: true, exact: true });
+  await page.click('body > .menu-popup .mi', { text: 'Remove and Delete Files…' });
+  await answer(page, 'Remove and Delete File');
+  await page.waitConsole(/^Removed xc3s250e\/src\/b\.vhd from the project and deleted it/m);
+  assert.ok(!(await hasB()));
+  assert.deepEqual(await pjFiles(name), ['xc3s250e/src/a.vhd']);
+  assert.equal(onDisk(name, b), false);
+  assert.equal(inTrash(name, b), true);
+  // (its command's name the menu item's, #5897)
+  await page.menu('Edit', 'Undo Remove and Delete Files');
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent === 'b'), [], { what: 'b written back' });
+  assert.equal(await readWs(env, name, b), code);
+  assert.deepEqual(await consoleLines(page, /^(Removed|Undo:) /), [
+    'Removed xc3s250e/src/b.vhd from the project (the file is kept in the project folder).', 'Undo: Remove from Project.',
+    'Removed xc3s250e/src/b.vhd from the project and deleted it (moved to the workspace\'s .trash folder).', 'Undo: Remove and Delete Files.',
+  ]);
+  // in Portuguese: the two items' labels, the question's buttons
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
+  try {
+    await page.treeRow('#hier', 'b', { right: true, exact: true });
+    const pt = await menuLabels(page);
+    assert.deepEqual(pt.slice(pt.indexOf('Duplicar…'), pt.indexOf('Duplicar…') + 3), ['Duplicar…', 'Remover do Projeto', 'Remover e Apagar Ficheiros…']);
+    assert.ok(!pt.includes('Remover…'), pt.join(' | '));
+    await page.click('body > .menu-popup .mi', { text: 'Remover e Apagar Ficheiros…' });
+    await page.waitDialog('Remover Fonte');
+    assert.deepEqual(await buttons(page), ['Remover e Apagar Ficheiro*', 'Cancelar']);
+    assert.equal(await answer(page, 'Cancelar', 'Remover Fonte'), "Remover 'xc3s250e/src/b.vhd' do projeto?\nRemover e Apagar Ficheiro move-o para a pasta .trash da área de trabalho (Anular repõe-no).");
+    assert.deepEqual(await pjFiles(name), ['xc3s250e/src/a.vhd', b]);
+  } finally {
+    await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
+  }
+  assert.deepEqual(await warnings(page), []);
 });

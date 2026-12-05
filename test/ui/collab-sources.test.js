@@ -1,6 +1,6 @@
 // UI: an editor of a shared project changes its sources (#4418), the owner and an editor in one test, in both
 // interfaces: the editor's New Source… (a module), Rename… (a module, its file following it), Remove from Project and
-// Delete File…, each written by the owner's page to the disk and into its project (the Design pane's files), the
+// Remove and Delete Files… (#7399), each written by the owner's page to the disk and into its project (the Design pane's files), the
 // project untrusted by the first; the owner's Add to Project seen at the editor's. The exact console lines; no warnings
 // but those asserted.
 import { before, after } from 'node:test';
@@ -83,20 +83,20 @@ uiTest('#4418 an editor adds, renames, removes and deletes sources: the owner\'s
     await page.waitFor(() => window.Silinx.fileTree.includes('xc3s250e/src/pass2.vhd') && !window.Silinx.fileTree.includes('xc3s250e/src/pass1.vhd'), [], { what: 'renamed in the owner\'s page' });
     // Remove from Project at the editor's: out of the owner's project, the file kept
     await ep.leftTab('files');
-    await fileMenu(ep, 'xc3s250e/src/pass2.vhd', 'Remove…');
-    await ep.waitDialog('Remove Source');
-    await ep.dialogButton('Remove from Project');
+    await fileMenu(ep, 'xc3s250e/src/pass2.vhd', 'Remove from Project');
     await until(async () => !(await listed('xc3s250e/src/pass2.vhd')), 'removed from the owner\'s project');
+    assert.equal(await ep.dialogCount(), 0, 'no question (#7399)');
     assert.ok(await onDisk('xc3s250e/src/pass2.vhd'), 'the file kept');
     // the owner's Add to Project: at the editor's
     await page.eval(async () => (await import('/js/app.js')).addToProject('xc3s250e/src/pass2.vhd'));
     await ep.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/pass2.vhd'), [], { what: 'added back at the editor\'s', timeout: 15000 });
-    // Delete File… at the editor's: off the owner's disk (into the .trash) and its project
-    await fileMenu(ep, 'xc3s250e/src/blink.vhd', 'Delete File…');
-    await ep.waitDialog('Delete File');
-    await ep.dialogButton('Yes');
+    // Remove and Delete Files… at the editor's: off the owner's disk (into the .trash) and its project
+    await fileMenu(ep, 'xc3s250e/src/blink.vhd', 'Remove and Delete Files…');
+    await ep.waitDialog('Remove Source');
+    await ep.dialogButton('Remove and Delete File');
     await until(async () => !(await onDisk('xc3s250e/src/blink.vhd')) && !(await listed('xc3s250e/src/blink.vhd')), 'deleted at the owner\'s');
     await page.waitFor(() => !window.Silinx.fileTree.includes('xc3s250e/src/blink.vhd'), [], { what: 'deleted in the owner\'s page' });
+    await ep.waitConsole(/^Removed xc3s250e\/src\/blink\.vhd from the project and deleted it \(moved to the workspace's \.trash folder\)\.$/m);
     const trash = (await fs.readdir(path.join(env.server.workspace, '.trash')).catch(() => [])).filter((d) => d.startsWith('Srcs-'));
     assert.ok((await Promise.all(trash.map((d) => fs.access(path.join(env.server.workspace, '.trash', d, 'xc3s250e/src/blink.vhd')).then(() => true, () => false)))).includes(true), 'in the .trash');
     // the owner's console: each change said, by an editor; no warnings but the project untrusted, on either side

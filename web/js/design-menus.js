@@ -27,6 +27,7 @@ import { systemsOn } from '/core/build-channel.js';
 import { CONSTRAINTS_FILE } from '/core/flow-files.js';
 import { following } from './collab-state.js';
 import { filesPageItems, openModuleSource, removeFile, removeModule, saveProjectJson, serialOp, setTop, topMenuItem, viewOfModule } from './design.js';
+import { removeItems } from './design-remove.js';   // (its two removals, #7399)
 
 // the commands of a module's own drawing (its view, not a block of a drawing's HDL), or none
 function ownDrawingCommands(mod, file) {
@@ -45,7 +46,7 @@ export function moduleContextMenu(e, mod, file) {
     { label: 'Duplicate…', action: () => import('./design-duplicate.js').then(m => m.duplicateDialog(file)) },   // (a copy of its module, #5862)
     // (a drawing's HDL made a source of its own, #7193: web/js/eject-ui.js)
     designState.hdlToSch?.[file] && !designOnly() ? { label: 'Eject', action: () => import('./eject-ui.js').then(m => m.ejectFile(file)) } : null,
-    { label: 'Remove…', command: 'Remove from Project', action: () => removeModule(file) },   // (after Duplicate, #5897)
+    ...removeItems((how) => removeModule(file, how)),   // (after Duplicate, #5897)
     { label: checkLabel(), action: () => checkSyntax(mod, isSimView) },
     designOnly() ? null : { label: 'View RTL Schematic', action: () => openSchematic(mod) },   // (none in a design project, #3891)
     // (its symbol in the schematics, the Symbol Editor's: its pins' order and sides, #3755)
@@ -95,7 +96,7 @@ export function fileContextMenu(e, file, { files = false } = {}) {
     textFile(file) ? editorItem(file) : null,   // (#4017)
     { label: 'Rename…', action: () => renameDialog(file) },
     { label: 'Duplicate…', action: () => import('./design-duplicate.js').then(m => m.duplicateDialog(file)) },   // (#5862)
-    { label: 'Remove…', command: 'Remove from Project', action: () => removeFile(file) },   // (after Duplicate, #5897)
+    ...removeItems((how) => removeFile(file, how)),   // (after Duplicate, #5897)
     // (a System of an FPGA project: the project made a multi-device project, it its top, #5402)
     isSystemFile(file) && !systemProject() && systemsOn() ? { label: 'Set as Top Module', action: async () => (await import('./system-top-ui.js')).makeSystemTop(file) } : null,
     // (a microcontroller's program source: its node's program, its top, #7197)
@@ -103,7 +104,7 @@ export function fileContextMenu(e, file, { files = false } = {}) {
       ? { label: 'Set as Top Module', action: async () => (await import('./system-top-ui.js')).makeNodeTop(null, file) } : null,
     /\.(vhdl?|v|sv|c)$/i.test(file) && !designOnly() ? { label: 'Check Syntax', action: () => checkFileSyntax(file) } : null,   // (.c: Silinx HLS, #1524)
     CONSTRAINTS_FILE.test(file) ? { label: 'Check Syntax', action: () => checkUcfFile(file) } : null,
-    { label: 'Delete File…', action: () => deleteFile(file) },
+    // (no Delete File… of its own: Remove and Delete Files… above, its two removals only, #7399)
     versionsItem(file),   // (#6529)
     { label: 'Source Properties…', action: () => wiz.sourceProperties(file), disabled: !S.project.files.some(f => f.path === file) && designState.viewTexts?.[file] === undefined },
     ...(files ? filesPageItems() : []),
