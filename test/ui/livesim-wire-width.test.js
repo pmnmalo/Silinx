@@ -6,6 +6,8 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { newDoc, normalizeDoc, symbolPins } from '../../core/schdoc.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -37,10 +39,10 @@ const line = (page, id) => page.eval((sel, w) => {
 
 uiTest('Try it: a single-bit wire keeps its width, only a bus is thick; the colour follows the value (#1552)', E, async (page) => {
   const doc = schematic();
-  await makeProject(env, { name: 'WidthPj', files: { 'src/width.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'WidthPj', files: { 'xc3s250e/src/width.sch.json': JSON.stringify(doc) } });
   await page.openProject('WidthPj');
-  await page.eval(() => window.SilinxApp.openSch('src/width.sch.json'));
-  await page.waitFor((sel) => window.Silinx.active?.id === 'sch:src/width.sch.json' && document.querySelector(`${sel} g.wire[data-id="W4"]`), [ED]);
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/width.sch.json'));
+  await page.waitFor((sel) => window.Silinx.active?.id === 'sch:xc3s250e/src/width.sch.json' && document.querySelector(`${sel} g.wire[data-id="W4"]`), [ED]);
   const bit = await line(page, 'W1'), bus = await line(page, 'W4');
   assert.ok(bit.width < bus.width, `outside Try it a wire (${bit.width}) is narrower than a bus (${bus.width})`);
 

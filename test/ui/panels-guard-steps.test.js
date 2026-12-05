@@ -8,6 +8,8 @@ import { newDoc } from '../../core/schdoc.js';
 import { setupUi, uiTest, makeProject, tick } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -15,9 +17,9 @@ const TOP = 'entity top is end;\narchitecture a of top is begin end;\n';
 const noProblems = (page) => assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 
 uiTest('#4764 the Schematic editor\'s Properties: plain sections with their heading, none folding', E, async (page) => {
-  await makeProject(env, { name: 'PlainSecs', top: '', files: { 'src/s.sch.json': JSON.stringify(newDoc('s')) } });
+  await makeProject(env, { name: 'PlainSecs', top: '', files: { 'xc3s250e/src/s.sch.json': JSON.stringify(newDoc('s')) } });
   await page.openProject('PlainSecs');
-  await page.eval(() => window.SilinxApp.openFile('src/s.sch.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/s.sch.json'));
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .sch-editor .se-sec'), [], { what: 'the sheet\'s properties' });
   const secs = await page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .sch-editor .se-sec')].map((s) => [s.tagName, s.querySelector('.se-sec-title')?.textContent]));
   assert.deepEqual(secs, [['DIV', 'HDL kept with the schematic']]);
@@ -27,8 +29,8 @@ uiTest('#4764 the Schematic editor\'s Properties: plain sections with their head
 
 uiTest('#4764 an exercise and a results file read while another project opens: not opened in it', E, async (page) => {
   const EX = JSON.stringify({ title: 'Ex', statement: '', top: 'top', tests: [] });
-  await makeProject(env, { name: 'GuardA', top: 'top', files: { 'src/top.vhd': TOP, 'a.exercise.json': EX, 'r.results.json': '[]' } });
-  await makeProject(env, { name: 'GuardB', top: 'top', files: { 'src/top.vhd': TOP } });
+  await makeProject(env, { name: 'GuardA', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP, 'a.exercise.json': EX, 'r.results.json': '[]' } });
+  await makeProject(env, { name: 'GuardB', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP } });
   await page.openProject('GuardA');
   // (the file's reading held until the other project is open)
   await page.eval(async () => {
@@ -49,7 +51,7 @@ uiTest('#4764 an exercise and a results file read while another project opens: n
 });
 
 uiTest('#4764 the toolbar\'s steps: no polling; idle, nothing of the toolbar changes; they follow a project closed', E, async (page) => {
-  await makeProject(env, { name: 'Steps', top: 'top', files: { 'src/top.vhd': TOP } });
+  await makeProject(env, { name: 'Steps', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP } });
   await page.openProject('Steps');
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await tick(300);

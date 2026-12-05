@@ -9,6 +9,8 @@ import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { normalizeDoc, symbolPins } from '../../core/schdoc.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -28,7 +30,7 @@ function top() {
     if (n === 'Q') labels.push({ id: 'L1', x: b.x, y: b.y, net: 'dout' });
     else ports.push({ id: `m_${n}`, name: n === 'C' ? 'clk' : 'ce', dir: 'in', width: 1, x: b.x, y: b.y });
   }
-  return normalizeDoc({ version: 4, name: 'top', lang: 'vhdl', generatedFile: 'src/top.vhd', symbols: [{ ...S }], wires, ports, labels });
+  return normalizeDoc({ version: 4, name: 'top', lang: 'vhdl', generatedFile: 'xc3s250e/src/top.vhd', symbols: [{ ...S }], wires, ports, labels });
 }
 // screen position of a sheet point (through the view transform)
 const at = (page, x, y) => page.eval((px, py) => {
@@ -39,9 +41,9 @@ const at = (page, x, y) => page.eval((px, py) => {
 }, x, y);
 
 uiTest('#4451 Width 8 on r wired to dout and 1-bit markers: Q and its wire a bus; a marker added on D 8 bits wide; the shared pins said', E, async (page) => {
-  await makeProject(env, { name: 'SchArrAd', top: 'top', files: { 'src/REG1bit.vhd': REG, 'src/top.vhd': 'entity top is end top;\narchitecture a of top is begin end a;\n', 'src/top.sch.json': JSON.stringify(top()) } });
+  await makeProject(env, { name: 'SchArrAd', top: 'top', files: { 'xc3s250e/src/REG1bit.vhd': REG, 'xc3s250e/src/top.vhd': 'entity top is end top;\narchitecture a of top is begin end a;\n', 'xc3s250e/src/top.sch.json': JSON.stringify(top()) } });
   await page.openProject('SchArrAd');
-  await page.eval(() => window.SilinxApp.openSch('src/top.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/top.sch.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} svg .sym[data-id="U"]`), [ED], { what: 'drawn' });
   const log0 = () => page.eval(() => document.getElementById('console-log').textContent.length);
   const check = async () => {
@@ -99,8 +101,8 @@ uiTest('#4451 Width 8 on r wired to dout and 1-bit markers: Q and its wire a bus
   await tick('C');
   assert.deepEqual(await check(), ["WARNING: net 'dout' connects only r(7:0).Q"]);
   // the HDL: d and dout 8 bits wide, each copy its bit
-  await page.waitFor(async () => /signal dout : std_logic_vector\(7 downto 0\);/.test(await (await fetch('/api/projects/SchArrAd/file?path=src%2Ftop.vhd')).text()), [], { what: 'the HDL follows the schematic', timeout: 15000 });
-  const vhd = await readWs(env, 'SchArrAd', 'src/top.vhd');
+  await page.waitFor(async () => /signal dout : std_logic_vector\(7 downto 0\);/.test(await (await fetch('/api/projects/SchArrAd/file?path=xc3s250e%2Fsrc%2Ftop.vhd')).text()), [], { what: 'the HDL follows the schematic', timeout: 15000 });
+  const vhd = await readWs(env, 'SchArrAd', 'xc3s250e/src/top.vhd');
   assert.match(vhd, /\n {4}d : in std_logic_vector\(7 downto 0\)\n/);
   assert.match(vhd, /D => d\(7\),\n {6}CE => ce,\n {6}C => clk,\n {6}Q => dout\(7\)/);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);

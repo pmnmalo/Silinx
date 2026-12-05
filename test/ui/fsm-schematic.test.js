@@ -13,13 +13,15 @@ import path from 'node:path';
 import { setupUi, uiTest, makeProject, ROOT } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
 const FSM = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8'));
 const HOT = JSON.stringify({ ...FSM, name: 'hot', encoding: 'onehot' }, null, 2);
-const ID = 'fsmsch:src/traffic.fsm.json';
+const ID = 'fsmsch:xc3s250e/src/traffic.fsm.json';
 const problems = async (page) => (await page.consoleText()).split('\n').filter((l) => /WARNING|ERROR/.test(l));
 const badges = (page, label) => page.eval((l) => {
   const r = [...document.querySelectorAll('#hier .row')].find((x) => x.querySelector('.lbl')?.textContent === l);
@@ -48,7 +50,7 @@ const view = (page) => page.eval((id) => {
 for (const kind of ['fpga', 'design']) {
   uiTest(`#4910 a state diagram's schematic (${kind === 'design' ? 'a design and simulation project' : 'an FPGA project'}): its badge, the flip-flops and the gates, read-only, following the diagram; beside it; one-hot: none, why said; Portuguese; no warnings`, E, async (page) => {
     const name = `FsmSch_${kind}`;
-    await makeProject(env, { name, kind: kind === 'design' ? 'design' : undefined, top: 'traffic', files: { 'src/traffic.fsm.json': JSON.stringify(FSM, null, 2), 'src/hot.fsm.json': HOT } });
+    await makeProject(env, { name, kind: kind === 'design' ? 'design' : undefined, top: 'traffic', files: { 'xc3s250e/src/traffic.fsm.json': JSON.stringify(FSM, null, 2), 'xc3s250e/src/hot.fsm.json': HOT } });
     await page.openProject(name);
     await page.waitFor(() => ['traffic', 'hot'].every((n) => window.Silinx.modules.some((m) => m.name === n)), [], { what: 'the modules' });
     const tip = 'Its gate-level implementation: the state flip-flops and the logic in gates';
@@ -64,8 +66,8 @@ for (const kind of ['fpga', 'design']) {
     assert.deepEqual({ ...first, gates: first.gates > 5, key: undefined }, { title: 'traffic (Schematic)', ffs: ['fdr', 'fdr', 'fdr'], gates: true, ports: ['req', 'done', 'night', 'clk', 'rst', 'phase'], banner: 'Read-only, generated from traffic.fsm.json', key: undefined });
 
     // the diagram changes (a state added by a double-click on the drawing): the schematic follows
-    await page.eval(() => window.SilinxApp.openFile('src/traffic.fsm.json'));
-    await page.waitFor(() => window.Silinx.active?.id === 'fsm:src/traffic.fsm.json' && document.querySelector('.doc:not([hidden]) svg'), [], { what: 'the state diagram' });
+    await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/traffic.fsm.json'));
+    await page.waitFor(() => window.Silinx.active?.id === 'fsm:xc3s250e/src/traffic.fsm.json' && document.querySelector('.doc:not([hidden]) svg'), [], { what: 'the state diagram' });
     const states = await page.eval(() => window.Silinx.active.fsmEditor.getModel().states.length);
     const spot = await page.eval(() => { const area = (e) => { const r = e.getBoundingClientRect(); return r.width * r.height; };
       const svg = [...document.querySelectorAll('.doc:not([hidden]) svg')].sort((a, b) => area(b) - area(a))[0];
@@ -76,7 +78,7 @@ for (const kind of ['fpga', 'design']) {
     await page.waitFor(async (id, k) => { const d = window.Silinx.docs.find((x) => x.id === id); return JSON.stringify(d.viewer.getDoc().symbols.map((s) => s.type)) !== k; }, [ID, first.key], { what: 'the schematic redrawn' });
     // (one-hot now: not in sync, why said)
     await page.eval(() => { const ed = window.Silinx.active.fsmEditor; ed.setModel({ ...ed.getModel(), encoding: 'onehot' }); });
-    await page.eval(async () => (await import('/js/drawings-fsm-sch.js')).refreshFsmSchematic('src/traffic.fsm.json', window.Silinx.active.fsmEditor.getModel()));
+    await page.eval(async () => (await import('/js/drawings-fsm-sch.js')).refreshFsmSchematic('xc3s250e/src/traffic.fsm.json', window.Silinx.active.fsmEditor.getModel()));
     await page.waitFor((id) => /not in sync/.test(window.Silinx.docs.find((x) => x.id === id).el.querySelector('.gen-banner')?.textContent || ''), [ID], { what: 'the banner out of sync' });
     assert.equal((await view(page)).banner, 'Read-only, not in sync with traffic.fsm.json — No schematic: the encoded table is made for the binary, gray and user-defined encodings (choose one of them)');
     // (the diagram as it was; the schematic closed)
@@ -92,7 +94,7 @@ for (const kind of ['fpga', 'design']) {
     // one-hot: no schematic, why said in the console (information, no warning)
     await clickBadge(page, 'hot', 'Schematic');
     await page.waitConsole(/hot\.fsm\.json: No schematic: the encoded table is made for the binary, gray and user-defined encodings \(choose one of them\)\./);
-    assert.equal(await page.eval(() => window.Silinx.docs.some((x) => x.id === 'fsmsch:src/hot.fsm.json')), false);
+    assert.equal(await page.eval(() => window.Silinx.docs.some((x) => x.id === 'fsmsch:xc3s250e/src/hot.fsm.json')), false);
 
     // in Portuguese: the badge and its tip
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));

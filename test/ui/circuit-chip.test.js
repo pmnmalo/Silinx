@@ -7,6 +7,8 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -31,7 +33,7 @@ uiTest('#6840 a device with no board: its bench its chip, a PQ208 drawn with its
   await openBench(page, 'ChipQfp', 'pq208');
   assert.deepEqual(await chip(page), { marks: ['XILINX', 'XC3S250E', 'PQ208'], pins: 208, leads: 1, grid: [], tip: 'U1  XC3S250E PQ208' });
   // (the device's settings on its part: its top, constraints and language, the project's format 3, #7191, #7204)
-  assert.deepEqual(await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts), [{ id: 'U1', type: 'chip:xc3s250e-pq208', x: 0, y: 0, label: 'fpga', module: '', constraints: 'constraints/top.ucf', lang: 'vhdl' }]);
+  assert.deepEqual(await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts), [{ id: 'U1', type: 'chip:xc3s250e-pq208', x: 0, y: 0, label: 'xc3s250e', module: '', constraints: 'xc3s250e/constraints/top.ucf', lang: 'vhdl' }]);
   await page.click(`${ED} .circ-check`);
   await page.waitConsole(/completed successfully/);
   assert.deepEqual(await problems(page), []);

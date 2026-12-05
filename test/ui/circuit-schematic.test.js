@@ -8,6 +8,8 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { halfAdder } from '../circuit-helpers.mjs';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -16,15 +18,15 @@ const row = () => [...[...document.querySelectorAll('#hier li')].find((li) => li
 const banner = (page) => page.eval((s) => document.querySelector(`${s} .se-banner`)?.textContent, SCH);
 
 uiTest('#4069 a circuit\'s schematic: its Design row\'s badge, read-only, generated from it, following it; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircSch', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
+  await makeProject(env, { name: 'CircSch', top: '', files: { 'xc3s250e/src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircSch');
-  await page.eval(() => window.SilinxApp.openFile('src/half_adder.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/half_adder.circ.json'));
   await page.waitFor((r) => { const li = [...document.querySelectorAll('#hier .lbl')].find((e) => e.textContent === 'half_adder'); return li && li.closest('.row').querySelectorAll('.badge').length === 3; }, [], { what: 'its badges' });
   assert.deepEqual(await page.eval(`(${row})().map((b) => [b.textContent, b.title])`),
     [['Circuit', 'Base: its HDL is generated from it'], ['Schematic', 'Generated from the circuit, in its HDL logic form'], ['VHDL-93', 'Generated from the circuit']]);
   await page.eval(`(${row})()[1].dispatchEvent(new MouseEvent('click', { bubbles: true }))`);
-  await page.waitFor(() => window.Silinx.active?.id === 'circsch:src/half_adder.circ.json', [], { what: 'the schematic opened' });
+  await page.waitFor(() => window.Silinx.active?.id === 'circsch:xc3s250e/src/half_adder.circ.json', [], { what: 'the schematic opened' });
   await page.waitFor((s) => document.querySelector(`${s} .se-banner`), [SCH], { what: 'its banner' });
   assert.equal(await banner(page), 'Read-only, generated from half_adder.circ.json');
   const look = await page.eval((s) => ({ ro: document.querySelector(s).classList.contains('read-only'), ports: [...window.Silinx.active.viewer.getDoc().ports].map((p) => p.name).sort(), gates: window.Silinx.active.viewer.getDoc().symbols.some((x) => x.type === 'xor2') }), SCH);
@@ -32,7 +34,7 @@ uiTest('#4069 a circuit\'s schematic: its Design row\'s badge, read-only, genera
   // the circuit changed: D2's label made s (D1's): out of sync, its error; undone: in sync again
   // (an edit of the circuit's own: D2 selected, its Label field set; Undo takes it back)
   const label = (v) => page.eval((v) => {
-    const d = window.Silinx.docs.find((x) => x.id === 'circ:src/half_adder.circ.json');
+    const d = window.Silinx.docs.find((x) => x.id === 'circ:xc3s250e/src/half_adder.circ.json');
     d.circuitEditor.select({ kind: 'part', id: 'D2' });
     const inp = d.el.querySelector('.circ-label-in'); inp.value = v; inp.dispatchEvent(new Event('change'));
   }, v);

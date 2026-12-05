@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -43,14 +45,14 @@ async function follow(link, name) {
 }
 
 uiTest('#4647 a cursor moved by a key, or put by a click, reaches the other page at once, with no look every 300 ms', E, async (page) => {
-  await makeProject(env, { name: 'Paced', top: 'top', files: { 'src/top.vhd': TOP } });
+  await makeProject(env, { name: 'Paced', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP } });
   await page.openProject('Paced');
-  await page.eval(async () => { await window.SilinxApp.openFile('src/top.vhd'); window.Silinx.active.editor.setCursor({ line: 2, ch: 0 }); });
+  await page.eval(async () => { await window.SilinxApp.openFile('xc3s250e/src/top.vhd'); window.Silinx.active.editor.setCursor({ line: 2, ch: 0 }); });
   await noLook(page);
   const link = await share(page, 'Ana');
   const fp = await follow(link, 'Rui');
   try {
-    await fp.waitFor(() => window.Silinx.active?.path === 'src/top.vhd', [], { what: 'the owner\'s editor followed' });
+    await fp.waitFor(() => window.Silinx.active?.path === 'xc3s250e/src/top.vhd', [], { what: 'the owner\'s editor followed' });
     // the owner's cursor moved by keys: followed
     await page.click('.doc:not([hidden]) .cm-content');
     await page.eval(() => window.Silinx.active.editor.setCursor({ line: 4, ch: 0 }));
@@ -61,7 +63,7 @@ uiTest('#4647 a cursor moved by a key, or put by a click, reaches the other page
     // the follower's click: their cursor in the owner's editor
     await fp.click('.doc:not([hidden]) .cm-content');
     await page.waitFor(() => document.querySelector('.doc:not([hidden]) .cm-peer-name')?.textContent === 'Rui', [], { what: 'Rui\'s cursor at the owner\'s' });
-    assert.equal(await fp.eval(() => window.Silinx.active?.path), 'src/top.vhd', 'still following');
+    assert.equal(await fp.eval(() => window.Silinx.active?.path), 'xc3s250e/src/top.vhd', 'still following');
     assert.deepEqual(await consoleWarnings(page), []);
     assert.deepEqual(await consoleWarnings(fp), []);
   } finally {
