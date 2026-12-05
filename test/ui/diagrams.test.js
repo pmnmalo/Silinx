@@ -11,6 +11,8 @@ import { newModel, normalizeModel, generate } from '../../core/asm.js';
 
 const ACT = { Fit: 'fit', '+': 'zin', '−': 'zout' };
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -48,7 +50,7 @@ uiTest('schematic editor: place two inverters, wire them, add I/O markers, save,
   await makeProject(env, { name: 'SchPj' });
   await page.openProject('SchPj');
   await newSource(page, 'Schematic', 'chain');
-  await page.waitFor(() => window.Silinx.active?.id === 'sch:src/chain.sch.json' && document.querySelector('.doc:not([hidden]) .se-symrow'));
+  await page.waitFor(() => window.Silinx.active?.id === 'sch:xc3s250e/src/chain.sch.json' && document.querySelector('.doc:not([hidden]) .se-symrow'));
   await page.eval(SCH_PIN);
   // the palette: search, then click the symbol and click twice on the sheet
   await page.fill('.doc:not([hidden]) .se-search', 'inv');
@@ -79,17 +81,17 @@ uiTest('schematic editor: place two inverters, wire them, add I/O markers, save,
   // the editor's Check has no errors
   await page.click('.doc:not([hidden]) .se-btn[data-act=check]');
   // saved automatically (the .sch.json on disk)
-  await page.waitFor(async () => { const d = JSON.parse(await (await fetch('/api/projects/SchPj/file?path=src/chain.sch.json')).text()); return d.symbols.length === 2 && d.ports.length === 2; }, [], { what: 'schematic saved' });
-  const saved = JSON.parse(await readWs(env, 'SchPj', 'src/chain.sch.json'));
+  await page.waitFor(async () => { const d = JSON.parse(await (await fetch('/api/projects/SchPj/file?path=xc3s250e/src/chain.sch.json')).text()); return d.symbols.length === 2 && d.ports.length === 2; }, [], { what: 'schematic saved' });
+  const saved = JSON.parse(await readWs(env, 'SchPj', 'xc3s250e/src/chain.sch.json'));
   assert.equal(saved.symbols.length, 2);
   assert.equal(saved.wires.length, 1);
   assert.equal(saved.ports.length, 2);
   // its HDL src/chain.vhd, generated from it (no Generate HDL any more, #220), compiles to two inverters in series
   assert.equal(await page.eval(() => document.querySelector('.doc:not([hidden]) .se-btn[data-act=generate]')), null);
-  await page.waitFor(async () => /dout/.test(await (await fetch('/api/projects/SchPj/file?path=src%2Fchain.vhd')).text()), [], { what: 'the HDL follows the schematic', timeout: 15000 });
-  const vhd = await readWs(env, 'SchPj', 'src/chain.vhd');
+  await page.waitFor(async () => /dout/.test(await (await fetch('/api/projects/SchPj/file?path=xc3s250e%2Fsrc%2Fchain.vhd')).text()), [], { what: 'the HDL follows the schematic', timeout: 15000 });
+  const vhd = await readWs(env, 'SchPj', 'xc3s250e/src/chain.vhd');
   assert.match(vhd, /entity chain is/i);
-  const lib = compile([{ path: 'src/chain.vhd', lang: 'vhdl', text: vhd }]);
+  const lib = compile([{ path: 'xc3s250e/src/chain.vhd', lang: 'vhdl', text: vhd }]);
   const d = elaborate(lib, 'chain');
   assert.deepEqual([...lib.errors, ...d.diags].filter((x) => x.severity === 'error').map((x) => x.message), []);
   assert.deepEqual(d.top.ports.map((p) => `${p.name}:${p.dir}`).sort(), ['din:in', 'dout:out']);
@@ -97,23 +99,23 @@ uiTest('schematic editor: place two inverters, wire them, add I/O markers, save,
   await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((r) => r.querySelector('.lbl').textContent === 'chain' && /chain\.sch\.json/.test(r.querySelector('.meta')?.textContent)));
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#hier .row')].filter((r) => r.querySelector('.lbl').textContent === 'chain').map((r) => [...r.querySelectorAll('.badge')].map((b) => `${b.textContent}${b.classList.contains('base') ? '*' : ''}`))), [['Schematic*', 'VHDL-93']]);
   // (the HDL file there from the start: every source has its HDL)
-  assert.match(await page.consoleText(), /src\/chain\.vhd generated from src\/chain\.sch\.json \(every source has its HDL\)/);
+  assert.match(await page.consoleText(), /src\/chain\.vhd generated from xc3s250e\/src\/chain\.sch\.json \(every source has its HDL\)/);
   // its HDL: the file of the Design pane (no View HDL button, #311)
   assert.equal(await page.eval(() => document.querySelector('.doc:not([hidden]) .se-btn[data-act=view]')), null);
-  assert.match(await readWs(env, 'SchPj', 'src/chain.vhd'), /entity chain is/i);
+  assert.match(await readWs(env, 'SchPj', 'xc3s250e/src/chain.vhd'), /entity chain is/i);
 });
 
 uiTest('schematic editor (#196): Rotate by Ctrl+R, the toolbar and the properties (rot saved in the .sch.json), Zoom In / Out / Full View buttons, the palette context menu Place Symbol', E, async (page) => {
   const { newDoc } = await import('../../core/schdoc.js');
   const doc = newDoc('rot', 'vhdl');
   doc.symbols.push({ id: 'S1', type: 'and2', x: 300, y: 100, rot: 0, mirror: false, name: 'U1', params: {} });
-  await makeProject(env, { name: 'SchRot', files: { 'src/rot.sch.json': JSON.stringify(doc) }, top: '' });
+  await makeProject(env, { name: 'SchRot', files: { 'xc3s250e/src/rot.sch.json': JSON.stringify(doc) }, top: '' });
   await page.openProject('SchRot');
-  await page.eval(() => window.SilinxApp.openSch('src/rot.sch.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'sch:src/rot.sch.json' && document.querySelector('.doc:not([hidden]) .se-symrow'), [], { what: 'schematic editor' });
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/rot.sch.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'sch:xc3s250e/src/rot.sch.json' && document.querySelector('.doc:not([hidden]) .se-symrow'), [], { what: 'schematic editor' });
   const D = '.doc:not([hidden])';
-  const saved = async () => JSON.parse(await readWs(env, 'SchRot', 'src/rot.sch.json'));
-  const waitRot = (rots) => page.waitFor(async (r) => JSON.stringify(JSON.parse(await (await fetch('/api/projects/SchRot/file?path=src%2Frot.sch.json')).text()).symbols.map((s) => s.rot)) === r, [JSON.stringify(rots)], { what: `saved rotations ${rots}` });
+  const saved = async () => JSON.parse(await readWs(env, 'SchRot', 'xc3s250e/src/rot.sch.json'));
+  const waitRot = (rots) => page.waitFor(async (r) => JSON.stringify(JSON.parse(await (await fetch('/api/projects/SchRot/file?path=xc3s250e%2Fsrc%2Frot.sch.json')).text()).symbols.map((s) => s.rot)) === r, [JSON.stringify(rots)], { what: `saved rotations ${rots}` });
   // nothing selected: Rotate disabled
   assert.equal(await page.eval((d) => document.querySelector(`${d} .se-btn[data-act=rotate]`).disabled, D), true);
   // Ctrl+A selects the AND2; Ctrl+R: 90, the toolbar's Rotate: 180, Ctrl+R: 270, the toolbar: 0
@@ -172,15 +174,15 @@ uiTest('#339 schematic editor: a click on the properties\' Rotate or a palette r
   const { newDoc } = await import('../../core/schdoc.js');
   const doc = newDoc('held', 'vhdl');
   doc.symbols.push({ id: 'S1', type: 'and2', x: 300, y: 100, rot: 0, mirror: false, name: 'U1', params: {} }, { id: 'S2', type: 'inv', x: 300, y: 300, rot: 0, mirror: false, name: 'U2', params: {} });
-  await makeProject(env, { name: 'SchHeld', files: { 'src/held.sch.json': JSON.stringify(doc) }, top: '' });
+  await makeProject(env, { name: 'SchHeld', files: { 'xc3s250e/src/held.sch.json': JSON.stringify(doc) }, top: '' });
   await page.openProject('SchHeld');
-  await page.eval(() => window.SilinxApp.openSch('src/held.sch.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'sch:src/held.sch.json' && document.querySelector('.doc:not([hidden]) .se-symrow'), [], { what: 'schematic editor' });
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/held.sch.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'sch:xc3s250e/src/held.sch.json' && document.querySelector('.doc:not([hidden]) .se-symrow'), [], { what: 'schematic editor' });
   const D = '.doc:not([hidden])';
-  const waitRot = (rots) => page.waitFor(async (r) => JSON.stringify(JSON.parse(await (await fetch('/api/projects/SchHeld/file?path=src%2Fheld.sch.json')).text()).symbols.map((s) => s.rot)) === r, [JSON.stringify(rots)], { what: `saved rotations ${rots}` });
+  const waitRot = (rots) => page.waitFor(async (r) => JSON.stringify(JSON.parse(await (await fetch('/api/projects/SchHeld/file?path=xc3s250e%2Fsrc%2Fheld.sch.json')).text()).symbols.map((s) => s.rot)) === r, [JSON.stringify(rots)], { what: `saved rotations ${rots}` });
   // a compile of the project, its modules given to the editor (awaited): the element pressed still the same one
   const compileHeld = (sel) => page.eval(async (s) => {
-    const el = document.querySelector(s), ed = window.SilinxApp.findDoc('sch:src/held.sch.json').schEditor, set = ed.setModules;
+    const el = document.querySelector(s), ed = window.SilinxApp.findDoc('sch:xc3s250e/src/held.sch.json').schEditor, set = ed.setModules;
     const given = new Promise((res) => { ed.setModules = (m) => { ed.setModules = set; set(m); res(); }; });
     window.SilinxApp.compileProject();
     await given;
@@ -216,12 +218,12 @@ uiTest('#296 #949 schematic editor: I/O markers rotated, mirrored and deleted (C
   const doc = newDoc('io', 'vhdl');
   doc.symbols.push({ id: 'S1', type: 'inv', x: 300, y: 100, rot: 0, mirror: false, name: 'U1', params: {} });
   doc.ports.push({ id: 'P1', name: 'a', dir: 'in', width: 1, x: 200, y: 300 }, { id: 'P2', name: 'y', dir: 'out', width: 1, x: 500, y: 300 });
-  await makeProject(env, { name: 'SchIo', files: { 'src/io.sch.json': JSON.stringify(doc) }, top: '' });
+  await makeProject(env, { name: 'SchIo', files: { 'xc3s250e/src/io.sch.json': JSON.stringify(doc) }, top: '' });
   await page.openProject('SchIo');
-  await page.eval(() => window.SilinxApp.openSch('src/io.sch.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'sch:src/io.sch.json' && document.querySelector('.doc:not([hidden]) .se-symrow'), [], { what: 'schematic editor' });
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/io.sch.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'sch:xc3s250e/src/io.sch.json' && document.querySelector('.doc:not([hidden]) .se-symrow'), [], { what: 'schematic editor' });
   const D = '.doc:not([hidden])';
-  const waitSides = (sides) => page.waitFor(async (want) => JSON.stringify(JSON.parse(await (await fetch('/api/projects/SchIo/file?path=src%2Fio.sch.json')).text()).ports.map((q) => q.side ?? null)) === want,
+  const waitSides = (sides) => page.waitFor(async (want) => JSON.stringify(JSON.parse(await (await fetch('/api/projects/SchIo/file?path=xc3s250e%2Fsrc%2Fio.sch.json')).text()).ports.map((q) => q.side ?? null)) === want,
     [JSON.stringify(sides)], { what: `saved sides ${sides}` });
   // the marker as drawn: where its body is from the connection point, and its name upright or turned
   const drawn = (id) => page.eval((d, i) => {
@@ -263,7 +265,7 @@ uiTest('#296 #949 schematic editor: I/O markers rotated, mirrored and deleted (C
   await page.waitFor((d) => document.querySelector(`${d} .se-ptitle`)?.textContent === '3 objects selected', [D], { what: 'three selected' });
   await page.key('r', { modifiers: 2 });
   await waitSides(['N', 'S']);
-  assert.deepEqual(JSON.parse(await readWs(env, 'SchIo', 'src/io.sch.json')).symbols.map((x) => x.rot), [90]);
+  assert.deepEqual(JSON.parse(await readWs(env, 'SchIo', 'xc3s250e/src/io.sch.json')).symbols.map((x) => x.rot), [90]);
   // #949: the output deleted with the toolbar's Delete, Undo brings it back; deleted again with Del
   await page.click(`${D} .se-svg`);
   await page.click(`${D} g.port[data-id="P2"] .iomark`);
@@ -283,10 +285,10 @@ uiTest('#296 #949 schematic editor: I/O markers rotated, mirrored and deleted (C
 // DEMUX1_2 … DEMUX1_16), the decoders and encoders by their presets only; a M4_1 placed has S1 and S0
 uiTest('#301 #313 #334 schematic palette: one MUX and one DEMUX (no M4_1 … / DEMUX1_n / E entries; one DECODER / ENCODER); a MUX with Select bits 2 is M4_1 with S1 S0, its type drawn; E and the bus widths; Select as a bus; a DEMUX with 3 select bits', E, async (page) => {
   const { newDoc } = await import('../../core/schdoc.js');
-  await makeProject(env, { name: 'SchMux', files: { 'src/mx.sch.json': JSON.stringify(newDoc('mx', 'vhdl')) }, top: '' });
+  await makeProject(env, { name: 'SchMux', files: { 'xc3s250e/src/mx.sch.json': JSON.stringify(newDoc('mx', 'vhdl')) }, top: '' });
   await page.openProject('SchMux');
-  await page.eval(() => window.SilinxApp.openSch('src/mx.sch.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'sch:src/mx.sch.json' && document.querySelector('.doc:not([hidden]) .se-symrow'), [], { what: 'schematic editor' });
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/mx.sch.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'sch:xc3s250e/src/mx.sch.json' && document.querySelector('.doc:not([hidden]) .se-symrow'), [], { what: 'schematic editor' });
   const D = '.doc:not([hidden])';
   const rows = () => page.eval((d) => [...document.querySelectorAll(`${d} .se-symrow`)].map((r) => r.textContent.trim()), D);
   // (#334: one MUX, one DEMUX: their select bits in their properties)
@@ -304,15 +306,15 @@ uiTest('#301 #313 #334 schematic palette: one MUX and one DEMUX (no M4_1 … / D
   const c = await page.eval((d) => { const r = document.querySelector(`${d} .se-svg`).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, D);
   await page.click(c);
   await page.key('Escape');
-  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/SchMux/file?path=src%2Fmx.sch.json')).text()).symbols.length === 1, [], { what: 'MUX saved' });
-  const sid = JSON.parse(await readWs(env, 'SchMux', 'src/mx.sch.json')).symbols[0].id;
+  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/SchMux/file?path=xc3s250e%2Fsrc%2Fmx.sch.json')).text()).symbols.length === 1, [], { what: 'MUX saved' });
+  const sid = JSON.parse(await readWs(env, 'SchMux', 'xc3s250e/src/mx.sch.json')).symbols[0].id;
   await page.click(`${D} g.sym[data-id="${sid}"] .hitbox`);
   await page.waitFor((d) => document.querySelector(`${d} [data-param=muxSel]`), [D], { what: 'Select bits' });
   assert.deepEqual(await page.eval((d) => { const e = document.querySelector(`${d} [data-param=muxSel]`); return [e.value, [...e.options].map((o) => o.value), e.closest('.se-field').querySelector('label').textContent, !!document.querySelector(`${d} [data-param=selBus]`)]; }, D), ['1', ['1', '2', '3', '4'], 'Select bits', false]);
   await page.fill(`${D} [data-param=muxSel]`, '2');
-  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/SchMux/file?path=src%2Fmx.sch.json')).text()).symbols[0].type === 'mux4', [], { what: 'M4_1 saved' });
+  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/SchMux/file?path=xc3s250e%2Fsrc%2Fmx.sch.json')).text()).symbols[0].type === 'mux4', [], { what: 'M4_1 saved' });
   await page.key('Escape');
-  const saved = JSON.parse(await readWs(env, 'SchMux', 'src/mx.sch.json'));
+  const saved = JSON.parse(await readWs(env, 'SchMux', 'xc3s250e/src/mx.sch.json'));
   assert.deepEqual([saved.version, saved.symbols[0].type, saved.symbols[0].params.selBus, saved.symbols[0].params.en], [7, 'mux4', false, false]);
   const texts = (cls) => page.eval((d, c) => [...document.querySelectorAll(`${d} .se-svg g.sym ${c}`)].map((t) => t.textContent), D, cls);
   const names = await texts('text');
@@ -323,7 +325,7 @@ uiTest('#301 #313 #334 schematic palette: one MUX and one DEMUX (no M4_1 … / D
   await page.click(`${D} g.sym[data-id="${saved.symbols[0].id}"] .hitbox`);
   await page.waitFor((d) => document.querySelector(`${d} [data-param=en]`), [D], { what: 'its properties' });
   await page.click(`${D} [data-param=en]`);
-  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/SchMux/file?path=src%2Fmx.sch.json')).text()).symbols[0].params.en === true, [], { what: 'E saved' });
+  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/SchMux/file?path=xc3s250e%2Fsrc%2Fmx.sch.json')).text()).symbols[0].params.en === true, [], { what: 'E saved' });
   await page.fill(`${D} [data-param=width]`, '8');
   await page.waitFor((d) => [...document.querySelectorAll(`${d} .se-svg g.sym .pwidth`)].length === 5, [D], { what: 'the bus widths' });
   assert.deepEqual(await texts('.stype'), ['M4_1E']);
@@ -332,14 +334,14 @@ uiTest('#301 #313 #334 schematic palette: one MUX and one DEMUX (no M4_1 … / D
   // Select as a bus: one pin S (2 bits) instead of S1 S0
   await page.waitFor((d) => document.querySelector(`${d} [data-param=selBus]`), [D], { what: 'Select as a bus' });
   await page.click(`${D} [data-param=selBus]`);
-  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/SchMux/file?path=src%2Fmx.sch.json')).text()).symbols[0].params.selBus === true, [], { what: 'selBus saved' });
+  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/SchMux/file?path=xc3s250e%2Fsrc%2Fmx.sch.json')).text()).symbols[0].params.selBus === true, [], { what: 'selBus saved' });
   await page.waitFor((d) => [...document.querySelectorAll(`${d} .se-svg g.sym text`)].some((t) => t.textContent === 'S'), [D], { what: 'the bus S drawn' });
   assert.ok(!(await texts('text')).includes('S1'));
   // Select bits 3: M8_1E, the width, the enable and the select bus kept
   await page.waitFor((d) => document.querySelector(`${d} [data-param=muxSel]`)?.value === '2', [D], { what: 'Select bits 2' });
   await page.fill(`${D} [data-param=muxSel]`, '3');
-  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/SchMux/file?path=src%2Fmx.sch.json')).text()).symbols[0].type === 'mux8', [], { what: 'M8_1 saved' });
-  const p8 = JSON.parse(await readWs(env, 'SchMux', 'src/mx.sch.json')).symbols[0].params;
+  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/SchMux/file?path=xc3s250e%2Fsrc%2Fmx.sch.json')).text()).symbols[0].type === 'mux8', [], { what: 'M8_1 saved' });
+  const p8 = JSON.parse(await readWs(env, 'SchMux', 'xc3s250e/src/mx.sch.json')).symbols[0].params;
   assert.deepEqual([p8.width, p8.en, p8.selBus], [8, true, true]);
   await page.waitFor((d) => [...document.querySelectorAll(`${d} .se-svg g.sym .stype`)].map((t) => t.textContent).join() === 'M8_1E', [D], { what: 'M8_1E drawn' });
   await page.key('Escape');
@@ -349,13 +351,13 @@ uiTest('#301 #313 #334 schematic palette: one MUX and one DEMUX (no M4_1 … / D
   const c2 = await page.eval((d) => { const r = document.querySelector(`${d} .se-svg`).getBoundingClientRect(); return { x: r.left + r.width * 0.8, y: r.top + r.height * 0.3 }; }, D);
   await page.click(c2);
   await page.key('Escape');
-  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/SchMux/file?path=src%2Fmx.sch.json')).text()).symbols.length === 2, [], { what: 'DEMUX saved' });
-  const dm = JSON.parse(await readWs(env, 'SchMux', 'src/mx.sch.json')).symbols[1];
+  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/SchMux/file?path=xc3s250e%2Fsrc%2Fmx.sch.json')).text()).symbols.length === 2, [], { what: 'DEMUX saved' });
+  const dm = JSON.parse(await readWs(env, 'SchMux', 'xc3s250e/src/mx.sch.json')).symbols[1];
   assert.deepEqual([dm.type, dm.params.sel], ['demux', 1]);
   await page.click(`${D} g.sym[data-id="${dm.id}"] .hitbox`);
   await page.waitFor((d) => document.querySelector(`${d} [data-param=sel]`), [D], { what: 'its Select bits' });
   await page.fill(`${D} [data-param=sel]`, '3');
-  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/SchMux/file?path=src%2Fmx.sch.json')).text()).symbols[1].params.sel === 3, [], { what: 'sel 3 saved' });
+  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/SchMux/file?path=xc3s250e%2Fsrc%2Fmx.sch.json')).text()).symbols[1].params.sel === 3, [], { what: 'sel 3 saved' });
   await page.waitFor((d) => [...document.querySelectorAll(`${d} .se-svg g.sym .stype`)].map((t) => t.textContent).includes('DEMUX1_8'), [D], { what: 'DEMUX1_8 drawn' });
   assert.deepEqual(page.dialogs, []);
 });
@@ -365,10 +367,10 @@ uiTest('#301 #313 #334 schematic palette: one MUX and one DEMUX (no M4_1 … / D
 uiTest('#1553 schematic: a new ENCODER is PENC4_2 (Type priority, one-hot selectable); a saved one-hot ENCODER stays ENC4_2', E, async (page) => {
   const { newDoc } = await import('../../core/schdoc.js');
   const doc = { ...newDoc('en', 'vhdl'), symbols: [{ id: 'S1', type: 'encoder', x: 200, y: 200, rot: 0, mirror: false, name: 'U1', params: { n: 2, mode: 'one-hot', bus: false } }] };
-  await makeProject(env, { name: 'SchEnc', files: { 'src/en.sch.json': JSON.stringify(doc) }, top: '' });
+  await makeProject(env, { name: 'SchEnc', files: { 'xc3s250e/src/en.sch.json': JSON.stringify(doc) }, top: '' });
   await page.openProject('SchEnc');
-  await page.eval(() => window.SilinxApp.openSch('src/en.sch.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'sch:src/en.sch.json' && document.querySelector('.doc:not([hidden]) .se-symrow'), [], { what: 'schematic editor' });
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/en.sch.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'sch:xc3s250e/src/en.sch.json' && document.querySelector('.doc:not([hidden]) .se-symrow'), [], { what: 'schematic editor' });
   const D = '.doc:not([hidden])';
   const types = () => page.eval((d) => [...document.querySelectorAll(`${d} .se-svg g.sym .stitle`)].map((t) => t.textContent), D);
   assert.deepEqual(await types(), ['ENC4_2']);
@@ -377,8 +379,8 @@ uiTest('#1553 schematic: a new ENCODER is PENC4_2 (Type priority, one-hot select
   const c = await page.eval((d) => { const r = document.querySelector(`${d} .se-svg`).getBoundingClientRect(); return { x: r.left + r.width * 0.7, y: r.top + r.height * 0.4 }; }, D);
   await page.click(c);
   await page.key('Escape');
-  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/SchEnc/file?path=src%2Fen.sch.json')).text()).symbols.length === 2, [], { what: 'ENCODER saved' });
-  const saved = JSON.parse(await readWs(env, 'SchEnc', 'src/en.sch.json')).symbols;
+  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/SchEnc/file?path=xc3s250e%2Fsrc%2Fen.sch.json')).text()).symbols.length === 2, [], { what: 'ENCODER saved' });
+  const saved = JSON.parse(await readWs(env, 'SchEnc', 'xc3s250e/src/en.sch.json')).symbols;
   assert.deepEqual(saved.map((s) => [s.type, s.params.n, s.params.mode, s.params.bus]), [['encoder', 2, 'one-hot', false], ['encoder', 2, 'priority', false]]);
   assert.deepEqual((await types()).sort(), ['ENC4_2', 'PENC4_2']);
   // its Type: priority, one-hot the other choice; one-hot makes it ENC4_2
@@ -394,7 +396,7 @@ uiTest('#1553 schematic: a new ENCODER is PENC4_2 (Type priority, one-hot select
     await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   }
   await page.fill(`${D} [data-param=mode]`, 'one-hot');
-  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/SchEnc/file?path=src%2Fen.sch.json')).text()).symbols[1].params.mode === 'one-hot', [], { what: 'one-hot saved' });
+  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/SchEnc/file?path=xc3s250e%2Fsrc%2Fen.sch.json')).text()).symbols[1].params.mode === 'one-hot', [], { what: 'one-hot saved' });
   await page.waitFor((d) => [...document.querySelectorAll(`${d} .se-svg g.sym .stitle`)].map((t) => t.textContent).join() === 'ENC4_2,ENC4_2', [D], { what: 'ENC4_2 drawn' });
   assert.deepEqual(page.dialogs, []);
 });
@@ -403,10 +405,10 @@ uiTest('#1553 schematic: a new ENCODER is PENC4_2 (Type priority, one-hot select
 // (no ADD1 / ADD2 / ADD4 entries): Width 4, the carries and Pins per bit make it ADD4, its pins drawn
 uiTest('#304 #317 schematic palette: ADD only; Width 4, carries and Pins per bit in its properties: ADD4 with A0..A3, B0..B3, CI, S0..S3, CO', E, async (page) => {
   const { newDoc } = await import('../../core/schdoc.js');
-  await makeProject(env, { name: 'SchAdd', files: { 'src/ad.sch.json': JSON.stringify(newDoc('ad', 'vhdl')) }, top: '' });
+  await makeProject(env, { name: 'SchAdd', files: { 'xc3s250e/src/ad.sch.json': JSON.stringify(newDoc('ad', 'vhdl')) }, top: '' });
   await page.openProject('SchAdd');
-  await page.eval(() => window.SilinxApp.openSch('src/ad.sch.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'sch:src/ad.sch.json' && document.querySelector('.doc:not([hidden]) .se-symrow'), [], { what: 'schematic editor' });
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/ad.sch.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'sch:xc3s250e/src/ad.sch.json' && document.querySelector('.doc:not([hidden]) .se-symrow'), [], { what: 'schematic editor' });
   const D = '.doc:not([hidden])';
   await page.fill(`${D} .se-search`, 'ADD');
   const rows = await page.eval((d) => [...document.querySelectorAll(`${d} .se-symrow`)].map((r) => r.textContent.trim()), D);
@@ -416,8 +418,8 @@ uiTest('#304 #317 schematic palette: ADD only; Width 4, carries and Pins per bit
   const c = await page.eval((d) => { const r = document.querySelector(`${d} .se-svg`).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 3 }; }, D);
   await page.click(c);
   await page.key('Escape');
-  const file = async () => JSON.parse(await page.eval(async () => (await fetch('/api/projects/SchAdd/file?path=src%2Fad.sch.json')).text()));
-  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/SchAdd/file?path=src%2Fad.sch.json')).text()).symbols.length === 1, [], { what: 'ADD saved' });
+  const file = async () => JSON.parse(await page.eval(async () => (await fetch('/api/projects/SchAdd/file?path=xc3s250e%2Fsrc%2Fad.sch.json')).text()));
+  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/SchAdd/file?path=xc3s250e%2Fsrc%2Fad.sch.json')).text()).symbols.length === 1, [], { what: 'ADD saved' });
   const id = (await file()).symbols[0].id;
   await page.click(`${D} g.sym[data-id="${id}"] .hitbox`);
   await page.waitFor((d) => document.querySelector(`${d} [data-param=width]`), [D], { what: 'its properties' });
@@ -425,7 +427,7 @@ uiTest('#304 #317 schematic palette: ADD only; Width 4, carries and Pins per bit
   for (const q of ['cin', 'cout', 'bits']) {
     await page.waitFor((d, x) => document.querySelector(`${d} [data-param=${x}]`), [D, q], { what: q });
     await page.click(`${D} [data-param=${q}]`);
-    await page.waitFor(async (x) => JSON.parse(await (await fetch('/api/projects/SchAdd/file?path=src%2Fad.sch.json')).text()).symbols[0].params[x] === true, [q], { what: `${q} saved` });
+    await page.waitFor(async (x) => JSON.parse(await (await fetch('/api/projects/SchAdd/file?path=xc3s250e%2Fsrc%2Fad.sch.json')).text()).symbols[0].params[x] === true, [q], { what: `${q} saved` });
   }
   const p = (await file()).symbols[0].params;
   assert.deepEqual([p.width, p.cin, p.cout, p.bits], [4, true, true, true]);
@@ -436,10 +438,10 @@ uiTest('#304 #317 schematic palette: ADD only; Width 4, carries and Pins per bit
 
 uiTest('#315 schematic flip-flops: FD / FT / FJK in the palette; CE and CLR in an FD\'s properties make it FDCE; R then unavailable', E, async (page) => {
   const { newDoc } = await import('../../core/schdoc.js');
-  await makeProject(env, { name: 'SchFf', files: { 'src/ff.sch.json': JSON.stringify(newDoc('ff', 'vhdl')) }, top: '' });
+  await makeProject(env, { name: 'SchFf', files: { 'xc3s250e/src/ff.sch.json': JSON.stringify(newDoc('ff', 'vhdl')) }, top: '' });
   await page.openProject('SchFf');
-  await page.eval(() => window.SilinxApp.openSch('src/ff.sch.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'sch:src/ff.sch.json' && document.querySelector('.doc:not([hidden]) .se-symrow'), [], { what: 'schematic editor' });
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/ff.sch.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'sch:xc3s250e/src/ff.sch.json' && document.querySelector('.doc:not([hidden]) .se-symrow'), [], { what: 'schematic editor' });
   const D = '.doc:not([hidden])';
   await page.fill(`${D} .se-cat`, 'Flip-Flops');
   const rows = await page.eval((d) => [...document.querySelectorAll(`${d} .se-symrow`)].map((r) => r.textContent.trim()), D);
@@ -448,12 +450,12 @@ uiTest('#315 schematic flip-flops: FD / FT / FJK in the palette; CE and CLR in a
   const c = await page.eval((d) => { const r = document.querySelector(`${d} .se-svg`).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 3 }; }, D);
   await page.click(c);
   await page.key('Escape');
-  const saved = async () => JSON.parse(await (await page.eval(async () => (await fetch('/api/projects/SchFf/file?path=src%2Fff.sch.json')).text())));
-  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/SchFf/file?path=src%2Fff.sch.json')).text()).symbols.length === 1, [], { what: 'FD saved' });
+  const saved = async () => JSON.parse(await (await page.eval(async () => (await fetch('/api/projects/SchFf/file?path=xc3s250e%2Fsrc%2Fff.sch.json')).text())));
+  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/SchFf/file?path=xc3s250e%2Fsrc%2Fff.sch.json')).text()).symbols.length === 1, [], { what: 'FD saved' });
   const id = (await saved()).symbols[0].id;
   await page.click(`${D} g.sym[data-id="${id}"] .hitbox`);
   await page.waitFor((d) => document.querySelector(`${d} [data-ff=ce]`), [D], { what: 'its inputs' });
-  const waitType = (t) => page.waitFor(async (x) => JSON.parse(await (await fetch('/api/projects/SchFf/file?path=src%2Fff.sch.json')).text()).symbols[0].type === x, [t], { what: `the type ${t}` });
+  const waitType = (t) => page.waitFor(async (x) => JSON.parse(await (await fetch('/api/projects/SchFf/file?path=xc3s250e%2Fsrc%2Fff.sch.json')).text()).symbols[0].type === x, [t], { what: `the type ${t}` });
   await page.click(`${D} [data-ff=ce]`);
   await waitType('fde');
   await page.waitFor((d) => document.querySelector(`${d} [data-ff=clr]`), [D], { what: 'the inputs again' });
@@ -470,10 +472,10 @@ uiTest('#315 schematic flip-flops: FD / FT / FJK in the palette; CE and CLR in a
 // #330: one entry a gate (AND, OR, NAND, NOR, XOR, XNOR), its Inputs making AND3, AND4…
 uiTest('#328 #330 schematic gates: AND, OR, NAND, NOR, XOR, XNOR only in the palette; an AND\'s Inputs 3 make it AND3, Inverted inputs 2 AND3B2, 0 AND3 again, Inputs 2 AND2; the labels in Portuguese', E, async (page) => {
   const { newDoc } = await import('../../core/schdoc.js');
-  await makeProject(env, { name: 'SchGb', files: { 'src/g.sch.json': JSON.stringify(newDoc('g', 'vhdl')) }, top: '' });
+  await makeProject(env, { name: 'SchGb', files: { 'xc3s250e/src/g.sch.json': JSON.stringify(newDoc('g', 'vhdl')) }, top: '' });
   await page.openProject('SchGb');
-  await page.eval(() => window.SilinxApp.openSch('src/g.sch.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'sch:src/g.sch.json' && document.querySelector('.doc:not([hidden]) .se-symrow'), [], { what: 'schematic editor' });
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/g.sch.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'sch:xc3s250e/src/g.sch.json' && document.querySelector('.doc:not([hidden]) .se-symrow'), [], { what: 'schematic editor' });
   const D = '.doc:not([hidden])';
   await page.fill(`${D} .se-cat`, 'Logic');
   const rows = await page.eval((d) => [...document.querySelectorAll(`${d} .se-symrow .nm`)].map((r) => r.textContent.trim()), D);
@@ -483,11 +485,11 @@ uiTest('#328 #330 schematic gates: AND, OR, NAND, NOR, XOR, XNOR only in the pal
   const c = await page.eval((d) => { const r = document.querySelector(`${d} .se-svg`).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 3 }; }, D);
   await page.click(c);
   await page.key('Escape');
-  const file = async () => JSON.parse(await page.eval(async () => (await fetch('/api/projects/SchGb/file?path=src%2Fg.sch.json')).text()));
-  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/SchGb/file?path=src%2Fg.sch.json')).text()).symbols.length === 1, [], { what: 'AND saved' });
+  const file = async () => JSON.parse(await page.eval(async () => (await fetch('/api/projects/SchGb/file?path=xc3s250e%2Fsrc%2Fg.sch.json')).text()));
+  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/SchGb/file?path=xc3s250e%2Fsrc%2Fg.sch.json')).text()).symbols.length === 1, [], { what: 'AND saved' });
   const id = (await file()).symbols[0].id;
   assert.equal((await file()).symbols[0].type, 'and2');
-  const waitType = (t) => page.waitFor(async (x) => JSON.parse(await (await fetch('/api/projects/SchGb/file?path=src%2Fg.sch.json')).text()).symbols[0].type === x, [t], { what: `the type ${t}` });
+  const waitType = (t) => page.waitFor(async (x) => JSON.parse(await (await fetch('/api/projects/SchGb/file?path=xc3s250e%2Fsrc%2Fg.sch.json')).text()).symbols[0].type === x, [t], { what: `the type ${t}` });
   await page.click(`${D} g.sym[data-id="${id}"] .hitbox`);
   await page.waitFor((d) => document.querySelector(`${d} [data-param=inputs]`), [D], { what: 'Inputs' });
   assert.deepEqual(await page.eval((d) => { const e = document.querySelector(`${d} [data-param=inputs]`); return [e.value, [...e.options].map((o) => o.value), e.closest('.se-field').querySelector('label').textContent]; }, D), ['2', ['2', '3', '4'], 'Inputs']);
@@ -519,40 +521,40 @@ uiTest('#328 #330 schematic gates: AND, OR, NAND, NOR, XOR, XNOR only in the pal
   const c2 = await page.eval((d) => { const r = document.querySelector(`${d} .se-svg`).getBoundingClientRect(); return { x: r.left + r.width * 0.75, y: r.top + r.height * 0.7 }; }, D);
   await page.click(c2);
   await page.key('Escape');
-  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/SchGb/file?path=src%2Fg.sch.json')).text()).symbols.length === 2, [], { what: 'XNOR saved' });
+  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/SchGb/file?path=xc3s250e%2Fsrc%2Fg.sch.json')).text()).symbols.length === 2, [], { what: 'XNOR saved' });
   const xid = (await file()).symbols[1].id;
   await page.click(`${D} g.sym[data-id="${xid}"] .hitbox`);
   await page.waitFor((d) => document.querySelector(`${d} [data-param=invIn]`)?.options.length === 3, [D], { what: 'XNOR Inverted inputs 0..2' });
   await page.fill(`${D} [data-param=invIn]`, '1');
-  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/SchGb/file?path=src%2Fg.sch.json')).text()).symbols[1].type === 'xnor2b1', [], { what: 'XNOR2B1 saved' });
+  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/SchGb/file?path=xc3s250e%2Fsrc%2Fg.sch.json')).text()).symbols[1].type === 'xnor2b1', [], { what: 'XNOR2B1 saved' });
   assert.deepEqual(page.dialogs, []);
 });
 
 // #319: COMP and CNT with Pins per bit (their properties); #320: the category General (was I/O)
 uiTest('#319 #320 schematic: COMP and CNT with Pins per bit (A0.. B0.., Q0..); the palette category General', E, async (page) => {
   const { newDoc } = await import('../../core/schdoc.js');
-  await makeProject(env, { name: 'SchBits', files: { 'src/b.sch.json': JSON.stringify(newDoc('b', 'vhdl')) }, top: '' });
+  await makeProject(env, { name: 'SchBits', files: { 'xc3s250e/src/b.sch.json': JSON.stringify(newDoc('b', 'vhdl')) }, top: '' });
   await page.openProject('SchBits');
-  await page.eval(() => window.SilinxApp.openSch('src/b.sch.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'sch:src/b.sch.json' && document.querySelector('.doc:not([hidden]) .se-symrow'), [], { what: 'schematic editor' });
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/b.sch.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'sch:xc3s250e/src/b.sch.json' && document.querySelector('.doc:not([hidden]) .se-symrow'), [], { what: 'schematic editor' });
   const D = '.doc:not([hidden])';
   const cats = await page.eval((d) => [...document.querySelectorAll(`${d} .se-cat option`)].map((o) => o.textContent), D);
   assert.ok(cats.some((c) => /^General/.test(c)) && !cats.some((c) => /^I\/O/.test(c)), cats.join(' | '));
-  const file = async () => JSON.parse(await page.eval(async () => (await fetch('/api/projects/SchBits/file?path=src%2Fb.sch.json')).text()));
+  const file = async () => JSON.parse(await page.eval(async () => (await fetch('/api/projects/SchBits/file?path=xc3s250e%2Fsrc%2Fb.sch.json')).text()));
   const place = async (title, n, dy) => {
     await page.fill(`${D} .se-search`, title);
     await page.click(`${D} .se-symrow`, { text: title });
     const c = await page.eval((d, y) => { const r = document.querySelector(`${d} .se-svg`).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height * y }; }, D, dy);
     await page.click(c);
     await page.key('Escape');
-    await page.waitFor(async (k) => JSON.parse(await (await fetch('/api/projects/SchBits/file?path=src%2Fb.sch.json')).text()).symbols.length === k, [n], { what: `${title} saved` });
+    await page.waitFor(async (k) => JSON.parse(await (await fetch('/api/projects/SchBits/file?path=xc3s250e%2Fsrc%2Fb.sch.json')).text()).symbols.length === k, [n], { what: `${title} saved` });
     const id = (await file()).symbols[n - 1].id;
     await page.click(`${D} g.sym[data-id="${id}"] .hitbox`);
     await page.waitFor((d) => document.querySelector(`${d} [data-param=bits]`), [D], { what: 'Pins per bit' });
     await page.fill(`${D} [data-param=width]`, '3');
     await page.waitFor((d) => document.querySelector(`${d} [data-param=bits]`), [D], { what: 'Pins per bit again' });
     await page.click(`${D} [data-param=bits]`);
-    await page.waitFor(async (k) => JSON.parse(await (await fetch('/api/projects/SchBits/file?path=src%2Fb.sch.json')).text()).symbols[k - 1].params.bits === true, [n], { what: 'bits saved' });
+    await page.waitFor(async (k) => JSON.parse(await (await fetch('/api/projects/SchBits/file?path=xc3s250e%2Fsrc%2Fb.sch.json')).text()).symbols[k - 1].params.bits === true, [n], { what: 'bits saved' });
     return id;
   };
   const comp = await place('COMP', 1, 0.25);
@@ -566,26 +568,26 @@ uiTest('#319 #320 schematic: COMP and CNT with Pins per bit (A0.. B0.., Q0..); t
 // #322: the subtractor's borrow in / out and its pins per bit, from its properties
 uiTest('#322 schematic SUB: Borrow in, Borrow out and Pins per bit in its properties (A0.., B0.., BI, D0.., BO)', E, async (page) => {
   const { newDoc } = await import('../../core/schdoc.js');
-  await makeProject(env, { name: 'SchSub', files: { 'src/s.sch.json': JSON.stringify(newDoc('s', 'vhdl')) }, top: '' });
+  await makeProject(env, { name: 'SchSub', files: { 'xc3s250e/src/s.sch.json': JSON.stringify(newDoc('s', 'vhdl')) }, top: '' });
   await page.openProject('SchSub');
-  await page.eval(() => window.SilinxApp.openSch('src/s.sch.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'sch:src/s.sch.json' && document.querySelector('.doc:not([hidden]) .se-symrow'), [], { what: 'schematic editor' });
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/s.sch.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'sch:xc3s250e/src/s.sch.json' && document.querySelector('.doc:not([hidden]) .se-symrow'), [], { what: 'schematic editor' });
   const D = '.doc:not([hidden])';
   await page.fill(`${D} .se-search`, 'SUB');
   await page.click(`${D} .se-symrow`, { text: 'SUB' });
   const c = await page.eval((d) => { const r = document.querySelector(`${d} .se-svg`).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 3 }; }, D);
   await page.click(c);
   await page.key('Escape');
-  const params = () => page.eval(async () => JSON.parse(await (await fetch('/api/projects/SchSub/file?path=src%2Fs.sch.json')).text()).symbols[0]?.params);
-  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/SchSub/file?path=src%2Fs.sch.json')).text()).symbols.length === 1, [], { what: 'SUB saved' });
-  const id = await page.eval(async () => JSON.parse(await (await fetch('/api/projects/SchSub/file?path=src%2Fs.sch.json')).text()).symbols[0].id);
+  const params = () => page.eval(async () => JSON.parse(await (await fetch('/api/projects/SchSub/file?path=xc3s250e%2Fsrc%2Fs.sch.json')).text()).symbols[0]?.params);
+  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/SchSub/file?path=xc3s250e%2Fsrc%2Fs.sch.json')).text()).symbols.length === 1, [], { what: 'SUB saved' });
+  const id = await page.eval(async () => JSON.parse(await (await fetch('/api/projects/SchSub/file?path=xc3s250e%2Fsrc%2Fs.sch.json')).text()).symbols[0].id);
   await page.click(`${D} g.sym[data-id="${id}"] .hitbox`);
   await page.waitFor((d) => document.querySelector(`${d} [data-param=width]`), [D], { what: 'its properties' });
   await page.fill(`${D} [data-param=width]`, '2');
   for (const q of ['bin', 'bout', 'bits']) {
     await page.waitFor((d, x) => document.querySelector(`${d} [data-param=${x}]`), [D, q], { what: q });
     await page.click(`${D} [data-param=${q}]`);
-    await page.waitFor(async (x) => JSON.parse(await (await fetch('/api/projects/SchSub/file?path=src%2Fs.sch.json')).text()).symbols[0].params[x] === true, [q], { what: `${q} saved` });
+    await page.waitFor(async (x) => JSON.parse(await (await fetch('/api/projects/SchSub/file?path=xc3s250e%2Fsrc%2Fs.sch.json')).text()).symbols[0].params[x] === true, [q], { what: `${q} saved` });
   }
   const p = await params();
   assert.deepEqual([p.width, p.bin, p.bout, p.bits], [2, true, true, true]);
@@ -595,7 +597,7 @@ uiTest('#322 schematic SUB: Borrow in, Borrow out and Pins per bit in its proper
 });
 
 uiTest('ASM chart editor: add a state, a decision and a case box, connect them, its VHDL generated from it', E, async (page) => {
-  await makeProject(env, { name: 'AsmPj', files: { 'src/ctrl.asm.json': JSON.stringify(newModel('ctrl', 'vhdl'), null, 2) } });
+  await makeProject(env, { name: 'AsmPj', files: { 'xc3s250e/src/ctrl.asm.json': JSON.stringify(newModel('ctrl', 'vhdl'), null, 2) } });
   await page.openProject('AsmPj');
   // Tools ▸ ASM State Machine Editor… opens the New Source wizard on the ASM type
   await page.menu('Tools', 'ASM State Machine Editor…');
@@ -603,8 +605,8 @@ uiTest('ASM chart editor: add a state, a decision and a case box, connect them, 
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .src-types .st.sel').textContent), 'Algorithmic State Machine (ASM)');
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
-  await page.eval(() => window.SilinxApp.openAsm('src/ctrl.asm.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'asm:src/ctrl.asm.json' && document.querySelector('.doc:not([hidden]) [data-node]'));
+  await page.eval(() => window.SilinxApp.openAsm('xc3s250e/src/ctrl.asm.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'asm:xc3s250e/src/ctrl.asm.json' && document.querySelector('.doc:not([hidden]) [data-node]'));
   const model = () => page.eval(() => window.Silinx.active.asmEditor.getModel());
   const ids0 = new Set((await model()).nodes.map((n) => n.id));
   // (Undo / Redo: the main toolbar's buttons, #220)
@@ -679,21 +681,21 @@ uiTest('ASM chart editor: add a state, a decision and a case box, connect them, 
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .asm-info')?.textContent === '7 states', [], { what: 'the states' });
   await page.waitFor(() => document.querySelectorAll('#console-warnings .diag').length === 4 && !document.querySelectorAll('#console-errors .diag').length, [], { what: 'chart valid' });
   const unreachable = ['S0', 'S1', 'S2', 'S3'].map((n) => `State '${n}' is unreachable from the initial state`);
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-warnings .diag')].map((r) => r.textContent)), unreachable.map((m) => `WARNING:ASM - "src/ctrl.asm.json": ${m}`));
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-warnings .diag')].map((r) => r.textContent)), unreachable.map((m) => `WARNING:ASM - "xc3s250e/src/ctrl.asm.json": ${m}`));
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()).filter(Boolean).slice(-6)),
     ['Started : "Validate" of ctrl.asm.json.', ...unreachable.map((m) => `WARNING: ${m}`), 'Process "Validate" completed successfully with 4 warning(s)']);
   const final = await model();
   // its HDL src/ctrl.vhd, generated from it (no Generate HDL any more, #220): every state in it
   assert.ok(!(await page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .asm-btn')].map((b) => b.textContent))).some((t) => /Generate/.test(t)));
   const states = ['IDLE', 'RUN', 'FINISH', ...final.nodes.filter((n) => added.includes(n.id)).map((n) => n.name)];
-  await page.waitFor(async (sts) => { const t = await (await fetch('/api/projects/AsmPj/file?path=src%2Fctrl.vhd')).text(); return sts.every((x) => new RegExp(`\\b${x}\\b`).test(t)); }, [states], { what: 'the HDL follows the chart', timeout: 15000 });
-  const vhd = await readWs(env, 'AsmPj', 'src/ctrl.vhd');
+  await page.waitFor(async (sts) => { const t = await (await fetch('/api/projects/AsmPj/file?path=xc3s250e%2Fsrc%2Fctrl.vhd')).text(); return sts.every((x) => new RegExp(`\\b${x}\\b`).test(t)); }, [states], { what: 'the HDL follows the chart', timeout: 15000 });
+  const vhd = await readWs(env, 'AsmPj', 'xc3s250e/src/ctrl.vhd');
   assert.match(vhd, /entity ctrl is/i);
   assert.match(vhd, /case/i);
-  const lib = compile([{ path: 'src/ctrl.vhd', lang: 'vhdl', text: vhd }]);
+  const lib = compile([{ path: 'xc3s250e/src/ctrl.vhd', lang: 'vhdl', text: vhd }]);
   assert.deepEqual([...lib.errors, ...elaborate(lib, 'ctrl').diags].filter((x) => x.severity === 'error').map((x) => x.message), []);
-  const saved = JSON.parse(await readWs(env, 'AsmPj', 'src/ctrl.asm.json'));
-  assert.equal(saved.generatedFile, 'src/ctrl.vhd');
+  const saved = JSON.parse(await readWs(env, 'AsmPj', 'xc3s250e/src/ctrl.asm.json'));
+  assert.equal(saved.generatedFile, 'xc3s250e/src/ctrl.vhd');
   assert.equal(saved.nodes.length, final.nodes.length);
   // the hierarchy shows the chart as the module
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .meta')].some((e) => e.textContent === '(ctrl.asm.json)'));
@@ -717,12 +719,12 @@ uiTest('ASM chart editor: Zoom / Fit, Reset route / Delete connection, Swap 1 / 
     ],
     initial: 's1',
   });
-  await makeProject(env, { name: 'AsmEd', files: { 'src/ctl.asm.json': JSON.stringify(chart, null, 2) } });
+  await makeProject(env, { name: 'AsmEd', files: { 'xc3s250e/src/ctl.asm.json': JSON.stringify(chart, null, 2) } });
   await page.openProject('AsmEd');
   // (the chart gets its HDL file when the project opens: every source has its HDL, #207)
-  await page.waitFor(() => window.Silinx.hdlToSch?.['src/ctl.vhd'] === 'src/ctl.asm.json', [], { what: 'the chart linked to its HDL' });
-  await page.eval(() => window.SilinxApp.openAsm('src/ctl.asm.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'asm:src/ctl.asm.json' && document.querySelector('.doc:not([hidden]) [data-node=s3]'), [], { what: 'ASM editor' });
+  await page.waitFor(() => window.Silinx.hdlToSch?.['xc3s250e/src/ctl.vhd'] === 'xc3s250e/src/ctl.asm.json', [], { what: 'the chart linked to its HDL' });
+  await page.eval(() => window.SilinxApp.openAsm('xc3s250e/src/ctl.asm.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'asm:xc3s250e/src/ctl.asm.json' && document.querySelector('.doc:not([hidden]) [data-node=s3]'), [], { what: 'ASM editor' });
   const D = '.doc:not([hidden])';
   const model = () => page.eval(() => window.Silinx.active.asmEditor.getModel());
   const problems = () => page.eval(() => window.Silinx.active.asmEditor.validate().map((d) => `${d.severity}: ${d.message}`));
@@ -837,7 +839,7 @@ uiTest('ASM chart editor: Zoom / Fit, Reset route / Delete connection, Swap 1 / 
   await tool('↷');
   assert.equal((await model()).nodes.length, 4);
   await page.menu('Edit', 'Undo');
-  assert.deepEqual(await model(), { ...chart, generatedFile: 'src/ctl.vhd' });   // (and the link to its HDL file, #207)
+  assert.deepEqual(await model(), { ...chart, generatedFile: 'xc3s250e/src/ctl.vhd' });   // (and the link to its HDL file, #207)
 
   // ---- # Snap: a box dragged lands on the 20-unit grid; with snapping off, where it is dropped
   const drag = async (id, dx, dy) => {
@@ -858,14 +860,14 @@ uiTest('ASM chart editor: Zoom / Fit, Reset route / Delete connection, Swap 1 / 
   assert.ok(n.x % 20 !== 0 && n.x > x1 && n.x < x1 + 20, `x = ${n.x}`);
   assert.equal(n.y, 540);
   // saved as edited
-  await page.waitFor(async (x) => (await (await fetch('/api/projects/AsmEd/file?path=src%2Fctl.asm.json')).json()).nodes.find((q) => q.id === 's3').x === x, [n.x], { what: 'saved', timeout: 15000 });
-  assert.deepEqual(JSON.parse(await readWs(env, 'AsmEd', 'src/ctl.asm.json')), await model());
+  await page.waitFor(async (x) => (await (await fetch('/api/projects/AsmEd/file?path=xc3s250e%2Fsrc%2Fctl.asm.json')).json()).nodes.find((q) => q.id === 's3').x === x, [n.x], { what: 'saved', timeout: 15000 });
+  assert.deepEqual(JSON.parse(await readWs(env, 'AsmEd', 'xc3s250e/src/ctl.asm.json')), await model());
 });
 
 uiTest('print preview of a diagram: File ▸ Print… dialog, Save SVG, Print… opens the print page', E, async (page) => {
   await makeProject(env, { name: 'PrintPj', template: 'blinky-fpga' });
   await page.openProject('PrintPj');
-  await page.eval(() => window.SilinxApp.openAsm('src/speed_ctrl.asm.json'));
+  await page.eval(() => window.SilinxApp.openAsm('basys2/src/speed_ctrl.asm.json'));
   await page.waitFor(() => window.Silinx.active?.asmEditor && document.querySelector('.doc:not([hidden]) [data-node]'));
   await page.menu('File', 'Print…');
   await page.waitDialog('Print — ASM chart speed_ctrl');
@@ -900,7 +902,7 @@ uiTest('print preview of a diagram: File ▸ Print… dialog, Save SVG, Print…
 uiTest('#303 a schematic with two drivers on a net: its old HDL file is not simulated (Check Syntax and Simulate stop and say why); fixed, they run', E, async (page) => {
   const { newDoc, normalizeDoc, symbolPins } = await import('../../core/schdoc.js');
   const doc = newDoc('s', 'vhdl');
-  doc.generatedFile = 'src/s.vhd';
+  doc.generatedFile = 'xc3s250e/src/s.vhd';
   doc.symbols.push({ id: 'S1', type: 'constant', x: 100, y: 100, rot: 0, mirror: false, name: 'U1', params: { value: '1', width: 1 } },
     { id: 'S2', type: 'constant', x: 100, y: 200, rot: 0, mirror: false, name: 'U2', params: { value: '0', width: 1 } });
   const out = (id) => symbolPins(normalizeDoc({ ...doc, symbols: [doc.symbols.find((s) => s.id === id)] }).symbols[0]).find((p) => p.name === 'O');
@@ -909,7 +911,7 @@ uiTest('#303 a schematic with two drivers on a net: its old HDL file is not simu
   // (W1 in two, where W2 ends on it: a T-junction, #678)
   doc.wires.push({ id: 'W1', points: [o1, { x: o1.x + 30, y: o1.y }] }, { id: 'W3', points: [{ x: o1.x + 30, y: o1.y }, { x: o1.x + 60, y: o1.y }] }, { id: 'W2', points: [o2, { x: o1.x + 30, y: o2.y }, { x: o1.x + 30, y: o1.y }] });
   const OLD = "library ieee;\nuse ieee.std_logic_1164.all;\nentity s is\n  port (y : out std_logic);\nend s;\narchitecture rtl of s is\nbegin\n  y <= '1';\nend rtl;\n";
-  await makeProject(env, { name: 'StaleSch', files: { 'src/s.vhd': OLD, 'src/s.sch.json': JSON.stringify(doc) }, top: 's' });
+  await makeProject(env, { name: 'StaleSch', files: { 'xc3s250e/src/s.vhd': OLD, 'xc3s250e/src/s.sch.json': JSON.stringify(doc) }, top: 's' });
   await page.openProject('StaleSch');
   const run = async (proc, re) => {
     const before = (await page.consoleText()).length;
@@ -917,10 +919,10 @@ uiTest('#303 a schematic with two drivers on a net: its old HDL file is not simu
     await page.waitFor((b, r) => new RegExp(r).test(window.__console().slice(b)), [before, re.source], { what: proc, timeout: 60000 });
     return (await page.consoleText()).slice(before);
   };
-  const WHY = "src/s.vhd is not up to date: src/s.sch.json cannot generate it, it has errors: net 'y' has 2 drivers (U1.O, U2.O). Fix src/s.sch.json (its HDL is then generated again).";
+  const WHY = "xc3s250e/src/s.vhd is not up to date: xc3s250e/src/s.sch.json cannot generate it, it has errors: net 'y' has 2 drivers (U1.O, U2.O). Fix xc3s250e/src/s.sch.json (its HDL is then generated again).";
   await page.treeRow('#hier', 's');
   let log = await run('Check Syntax', /Process "Check Syntax" (failed|completed)/);
-  assert.ok(log.includes(`ERROR:Silinx - "src/s.vhd" Line 1: ${WHY}`), log);
+  assert.ok(log.includes(`ERROR:Silinx - "xc3s250e/src/s.vhd" Line 1: ${WHY}`), log);
   assert.match(log, /Process "Check Syntax" failed \(1 error\(s\)/);
   assert.equal(await page.eval(() => document.getElementById('err-count').textContent), '(1)');
   // the simulation: stopped by its Check Syntax, not run on the old HDL
@@ -931,11 +933,11 @@ uiTest('#303 a schematic with two drivers on a net: its old HDL file is not simu
   assert.doesNotMatch(log, /Launching SSim/);
   // fixed in the editor (U2 deleted): its HDL generated again, the check passes
   await page.setView('impl');
-  await page.eval(() => window.SilinxApp.openSch('src/s.sch.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'sch:src/s.sch.json' && document.querySelector('.doc:not([hidden]) g.sym[data-id="S2"]'), [], { what: 'schematic editor' });
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/s.sch.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'sch:xc3s250e/src/s.sch.json' && document.querySelector('.doc:not([hidden]) g.sym[data-id="S2"]'), [], { what: 'schematic editor' });
   await page.click('.doc:not([hidden]) g.sym[data-id="S2"] .hitbox, .doc:not([hidden]) g.sym[data-id="S2"]');
   await page.key('Delete');
-  await page.waitFor(async () => !/<= '0'/.test(await (await fetch('/api/projects/StaleSch/file?path=src%2Fs.vhd')).text()) && /Generated by Silinx/.test(await (await fetch('/api/projects/StaleSch/file?path=src%2Fs.vhd')).text()), [], { what: 'the HDL generated again', timeout: 15000 });
+  await page.waitFor(async () => !/<= '0'/.test(await (await fetch('/api/projects/StaleSch/file?path=xc3s250e%2Fsrc%2Fs.vhd')).text()) && /Generated by Silinx/.test(await (await fetch('/api/projects/StaleSch/file?path=xc3s250e%2Fsrc%2Fs.vhd')).text()), [], { what: 'the HDL generated again', timeout: 15000 });
   await page.treeRow('#hier', 's');
   log = await run('Check Syntax', /Process "Check Syntax" (failed|completed)/);
   assert.match(log, /Process "Check Syntax" completed successfully/, log);
@@ -950,13 +952,13 @@ uiTest('#332 schematic palette: Project modules lists the design modules, no tes
   const tbv = (n) => `library ieee;\nuse ieee.std_logic_1164.all;\n\nentity ${n} is\nend ${n};\n\narchitecture sim of ${n} is\n  signal a, y : std_logic := '0';\nbegin\n  uut : entity work.inv1 port map (a => a, y => y);\n  a <= '1' after 10 ns;\nend sim;\n`;
   await makeProject(env, {
     name: 'SchTb', top: '',
-    files: { 'src/inv1.vhd': vhd('inv1'), 'src/buf_sim.vhd': vhd('buf_sim'), 'src/inv1_tb.vhd': tbv('inv1_tb'), 'src/all_tb.vhd': tbv('all_tb'), 'src/p.sch.json': JSON.stringify(newDoc('p', 'vhdl')) },
-    roles: { 'src/inv1_tb.vhd': 'sim', 'src/buf_sim.vhd': 'sim' },
+    files: { 'xc3s250e/src/inv1.vhd': vhd('inv1'), 'xc3s250e/src/buf_sim.vhd': vhd('buf_sim'), 'xc3s250e/src/inv1_tb.vhd': tbv('inv1_tb'), 'xc3s250e/src/all_tb.vhd': tbv('all_tb'), 'xc3s250e/src/p.sch.json': JSON.stringify(newDoc('p', 'vhdl')) },
+    roles: { 'xc3s250e/src/inv1_tb.vhd': 'sim', 'xc3s250e/src/buf_sim.vhd': 'sim' },
   });
   await page.openProject('SchTb');
-  await page.eval(() => window.SilinxApp.openSch('src/p.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/p.sch.json'));
   const D = '.doc:not([hidden])';
-  await page.waitFor((d) => window.Silinx.active?.id === 'sch:src/p.sch.json' && document.querySelector(`${d} .se-symrow`), [D], { what: 'schematic editor' });
+  await page.waitFor((d) => window.Silinx.active?.id === 'sch:xc3s250e/src/p.sch.json' && document.querySelector(`${d} .se-symrow`), [D], { what: 'schematic editor' });
   await page.fill(`${D} .se-cat`, 'Project modules');
   await page.waitFor((d) => [...document.querySelectorAll(`${d} .se-symrow .nm`)].some((e) => e.textContent === 'inv1'), [D], { what: 'the project modules' });
   // inv1_tb (Simulation), all_tb (All, no ports) and buf_sim (a Simulation-only module) are not offered

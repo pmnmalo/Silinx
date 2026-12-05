@@ -18,6 +18,8 @@ import { newDoc, normalizeDoc, symbolPins } from '../../core/schdoc.js';
 // the editor's own Undo / Redo (Ctrl+Z, Ctrl+Y in it, #2505): the main toolbar's undoes Generate HDL File…, the newer
 const editorKey = async (page, k) => { await page.eval(() => document.querySelector('.doc:not([hidden]) :is(.sch-editor, .asm-editor)').focus()); await page.key(k, { modifiers: 2 }); };
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -62,17 +64,17 @@ async function generateHdlFile(page, label, drawing, target) {
 }
 // a file named as the drawing's HDL, holding another module
 const OTHER = 'library ieee;\nuse ieee.std_logic_1164.all;\n\nentity parity is\n  port (a, b : in std_logic; p : out std_logic);\nend parity;\n\narchitecture rtl of parity is\nbegin\n  p <= a xor b;\nend rtl;\n';
-const W_OTHER = (drawing, mod, kind) => `WARNING: ${drawing} has no HDL file: src/${mod}.vhd exists already and holds something else. Generate HDL File… (its right-click menu in the Design pane) writes its HDL to src/${mod}_${kind}.vhd.`;
+const W_OTHER = (drawing, mod, kind) => `WARNING: ${drawing} has no HDL file: xc3s250e/src/${mod}.vhd exists already and holds something else. Generate HDL File… (its right-click menu in the Design pane) writes its HDL to xc3s250e/src/${mod}_${kind}.vhd.`;
 
 uiTest('#245 regression, a Petri net linked to its HDL file on the save that clears its errors: the place stays selected, the view as it was, Undo undoes the edit (the link kept), Redo', E, async (page) => {
   // a place with more initial tokens than its capacity: an error, no HDL file yet
   const net = newPetri('ctl', 'vhdl');
   net.places[0].tokens = 2;
   const PN = JSON.stringify(net, null, 2);
-  assert.ok(viewHdl('src/ctl.pn.json', PN).errors.length);
-  await makeProject(env, { name: 'Lk_pn', top: '', files: { 'src/ctl.pn.json': PN } });
+  assert.ok(viewHdl('xc3s250e/src/ctl.pn.json', PN).errors.length);
+  await makeProject(env, { name: 'Lk_pn', top: '', files: { 'xc3s250e/src/ctl.pn.json': PN } });
   await page.openProject('Lk_pn');
-  await page.eval(() => window.SilinxApp.openFile('src/ctl.pn.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/ctl.pn.json'));
   const ED = `${D} .petri-editor`;
   await page.waitFor((s) => !!document.querySelector(`${s} .pn-place[data-id=p1]`), [ED], { what: 'the Petri net editor' });
   assert.equal(await page.eval(() => window.Silinx.active.petriEditor.getModel().generatedFile ?? null), null);
@@ -87,10 +89,10 @@ uiTest('#245 regression, a Petri net linked to its HDL file on the save that cle
   }, ED);
   assert.ok(ok, 'the Capacity field');
   // saved, then its HDL file made and linked (every source has its HDL, #207), the editor told
-  await page.waitConsole(/src\/ctl\.vhd generated from src\/ctl\.pn\.json \(every source has its HDL\)/, { timeout: 15000 });
-  await page.waitFor(() => window.Silinx.hdlToSch?.['src/ctl.vhd'] === 'src/ctl.pn.json', [], { what: 'linked', timeout: 15000 });
-  await page.waitFor(() => window.Silinx.active.petriEditor.getModel().generatedFile === 'src/ctl.vhd', [], { what: 'the editor has the link' });
-  assert.equal((await untilSaved('Lk_pn', 'src/ctl.pn.json', (m) => m.generatedFile === 'src/ctl.vhd', 'linked')).places[0].capacity, 2);
+  await page.waitConsole(/src\/ctl\.vhd generated from xc3s250e\/src\/ctl\.pn\.json \(every source has its HDL\)/, { timeout: 15000 });
+  await page.waitFor(() => window.Silinx.hdlToSch?.['xc3s250e/src/ctl.vhd'] === 'xc3s250e/src/ctl.pn.json', [], { what: 'linked', timeout: 15000 });
+  await page.waitFor(() => window.Silinx.active.petriEditor.getModel().generatedFile === 'xc3s250e/src/ctl.vhd', [], { what: 'the editor has the link' });
+  assert.equal((await untilSaved('Lk_pn', 'xc3s250e/src/ctl.pn.json', (m) => m.generatedFile === 'xc3s250e/src/ctl.vhd', 'linked')).places[0].capacity, 2);
   // the link shown in the editor; selection, view and history kept
   await page.waitFor((s) => document.querySelector(`${s} :is(.fsm-link, .pn-link, .tt-link)`)?.dataset.hdl === 'ctl.vhd', [ED], { what: 'the link shown' });
   assert.deepEqual(await selected(page, '.pn-place.sel'), ['p1']);
@@ -99,17 +101,17 @@ uiTest('#245 regression, a Petri net linked to its HDL file on the save that cle
   // Edit ▸ Undo: the capacity back to 1 (the error again), the link kept, saved so
   await page.menu('Edit', 'Undo');
   await page.waitFor(() => window.Silinx.active.petriEditor.getModel().places[0].capacity === 1, [], { what: 'undone' });
-  assert.equal(await page.eval(() => window.Silinx.active.petriEditor.getModel().generatedFile), 'src/ctl.vhd');
-  await untilSaved('Lk_pn', 'src/ctl.pn.json', (m) => m.places[0].capacity === 1 && m.generatedFile === 'src/ctl.vhd', 'the undo saved with the link');
+  assert.equal(await page.eval(() => window.Silinx.active.petriEditor.getModel().generatedFile), 'xc3s250e/src/ctl.vhd');
+  await untilSaved('Lk_pn', 'xc3s250e/src/ctl.pn.json', (m) => m.places[0].capacity === 1 && m.generatedFile === 'xc3s250e/src/ctl.vhd', 'the undo saved with the link');
   assert.deepEqual(await selected(page, '.pn-place.sel'), ['p1']);
   assert.equal(await view(page, '.pn-world'), zoomed);
   // Redo: capacity 2 again, still linked
   await page.menu('Edit', 'Redo');
   await page.waitFor(() => window.Silinx.active.petriEditor.getModel().places[0].capacity === 2, [], { what: 'redone' });
-  await untilSaved('Lk_pn', 'src/ctl.pn.json', (m) => m.places[0].capacity === 2 && m.generatedFile === 'src/ctl.vhd', 'the redo saved with the link');
-  assert.equal(readStamp(await readWs(env, 'Lk_pn', 'src/ctl.vhd')).body, viewHdl('src/ctl.pn.json', JSON.stringify({ ...net, places: [{ ...net.places[0], capacity: 2 }, net.places[1]] })).text);
+  await untilSaved('Lk_pn', 'xc3s250e/src/ctl.pn.json', (m) => m.places[0].capacity === 2 && m.generatedFile === 'xc3s250e/src/ctl.vhd', 'the redo saved with the link');
+  assert.equal(readStamp(await readWs(env, 'Lk_pn', 'xc3s250e/src/ctl.vhd')).body, viewHdl('xc3s250e/src/ctl.pn.json', JSON.stringify({ ...net, places: [{ ...net.places[0], capacity: 2 }, net.places[1]] })).text);
   // (the undo's net, its error again: its HDL not made, said, as every editor's drawing with errors, #4750)
-  assert.deepEqual(await warnings(page), ['WARNING: src/ctl.vhd not updated: src/ctl.pn.json has errors: place idle: 2 initial tokens, more than its capacity 1']);
+  assert.deepEqual(await warnings(page), ['WARNING: xc3s250e/src/ctl.vhd not updated: xc3s250e/src/ctl.pn.json has errors: place idle: 2 initial tokens, more than its capacity 1']);
 });
 
 // a schematic: an AND gate between three ports
@@ -126,10 +128,10 @@ function gateDoc(name) {
 
 uiTest('#245 regression, a schematic linked by Generate HDL File… while open: the symbol stays selected, the view as it was, Undo undoes its move (the link kept), Redo', E, async (page) => {
   const SCH = JSON.stringify(gateDoc('gate'));
-  await makeProject(env, { name: 'Lk_sch', top: '', files: { 'src/gate.sch.json': SCH, 'src/gate.vhd': OTHER } });
+  await makeProject(env, { name: 'Lk_sch', top: '', files: { 'xc3s250e/src/gate.sch.json': SCH, 'xc3s250e/src/gate.vhd': OTHER } });
   await page.openProject('Lk_sch');
   await page.waitFor(() => !!document.querySelector('#hier .badge.warn'), [], { what: 'the [No HDL] badge' });
-  await page.eval(() => window.SilinxApp.openSch('src/gate.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/gate.sch.json'));
   const SYM = '.se-svg [data-kind=sym][data-id="S1"]';
   await page.waitFor((s) => !!document.querySelector(s), [`${D} ${SYM}`], { what: 'the schematic editor' });
   const doc = () => page.eval(() => window.Silinx.active.schEditor.getDoc());
@@ -141,35 +143,35 @@ uiTest('#245 regression, a schematic linked by Generate HDL File… while open: 
   await page.waitFor((x) => window.Silinx.active.schEditor.getDoc().symbols[0].x > x, [x0], { what: 'U1 moved' });
   const x1 = (await doc()).symbols[0].x;
   const zoomed = await zoomIn(page, '.se-svg', '.se-vp');
-  await untilSaved('Lk_sch', 'src/gate.sch.json', (m) => m.symbols[0].x === x1, 'the move saved');
+  await untilSaved('Lk_sch', 'xc3s250e/src/gate.sch.json', (m) => m.symbols[0].x === x1, 'the move saved');
   // Generate HDL File…: src/gate_sch.vhd, linked; the editor has the link, nothing else changed
-  await generateHdlFile(page, 'gate', 'src/gate.sch.json', 'src/gate_sch.vhd');
-  await page.waitConsole(/src\/gate_sch\.vhd generated from src\/gate\.sch\.json \(src\/gate\.vhd holds something else\)/);
-  assert.equal((await doc()).generatedFile, 'src/gate_sch.vhd');
+  await generateHdlFile(page, 'gate', 'xc3s250e/src/gate.sch.json', 'xc3s250e/src/gate_sch.vhd');
+  await page.waitConsole(/src\/gate_sch\.vhd generated from xc3s250e\/src\/gate\.sch\.json \(xc3s250e\/src\/gate\.vhd holds something else\)/);
+  assert.equal((await doc()).generatedFile, 'xc3s250e/src/gate_sch.vhd');
   assert.deepEqual(await selected(page, '.se-svg .sel'), ['S1']);
   assert.equal(await view(page, '.se-vp'), zoomed);
   assert.equal(await page.eval(() => window.Silinx.active.schEditor.canUndo()), true);
   // Undo (the editor's: Edit ▸ Undo undoes Generate HDL File…, the newer): U1 back, the link kept, saved so
   await editorKey(page, 'z');
   await page.waitFor((x) => window.Silinx.active.schEditor.getDoc().symbols[0].x === x, [x0], { what: 'undone' });
-  assert.equal((await doc()).generatedFile, 'src/gate_sch.vhd');
-  await untilSaved('Lk_sch', 'src/gate.sch.json', (m) => m.symbols[0].x === x0 && m.generatedFile === 'src/gate_sch.vhd', 'the undo saved with the link');
+  assert.equal((await doc()).generatedFile, 'xc3s250e/src/gate_sch.vhd');
+  await untilSaved('Lk_sch', 'xc3s250e/src/gate.sch.json', (m) => m.symbols[0].x === x0 && m.generatedFile === 'xc3s250e/src/gate_sch.vhd', 'the undo saved with the link');
   assert.deepEqual(await selected(page, '.se-svg .sel'), ['S1']);
   assert.equal(await view(page, '.se-vp'), zoomed);
   // Redo
   await editorKey(page, 'y');
   await page.waitFor((x) => window.Silinx.active.schEditor.getDoc().symbols[0].x === x, [x1], { what: 'redone' });
-  await untilSaved('Lk_sch', 'src/gate.sch.json', (m) => m.symbols[0].x === x1 && m.generatedFile === 'src/gate_sch.vhd', 'the redo saved with the link');
-  assert.equal(await readWs(env, 'Lk_sch', 'src/gate.vhd'), OTHER);
-  assert.deepEqual(await warnings(page), [W_OTHER('src/gate.sch.json', 'gate', 'sch')]);
+  await untilSaved('Lk_sch', 'xc3s250e/src/gate.sch.json', (m) => m.symbols[0].x === x1 && m.generatedFile === 'xc3s250e/src/gate_sch.vhd', 'the redo saved with the link');
+  assert.equal(await readWs(env, 'Lk_sch', 'xc3s250e/src/gate.vhd'), OTHER);
+  assert.deepEqual(await warnings(page), [W_OTHER('xc3s250e/src/gate.sch.json', 'gate', 'sch')]);
 });
 
 uiTest('#245 regression, an ASM chart linked by Generate HDL File… while open: the box stays selected, the view as it was, Undo undoes its move (the link kept), Redo', E, async (page) => {
   const ASM = JSON.stringify(newModel('ctl', 'vhdl'), null, 2);
-  await makeProject(env, { name: 'Lk_asm', top: '', files: { 'src/ctl.asm.json': ASM, 'src/ctl.vhd': OTHER } });
+  await makeProject(env, { name: 'Lk_asm', top: '', files: { 'xc3s250e/src/ctl.asm.json': ASM, 'xc3s250e/src/ctl.vhd': OTHER } });
   await page.openProject('Lk_asm');
   await page.waitFor(() => !!document.querySelector('#hier .badge.warn'), [], { what: 'the [No HDL] badge' });
-  await page.eval(() => window.SilinxApp.openAsm('src/ctl.asm.json'));
+  await page.eval(() => window.SilinxApp.openAsm('xc3s250e/src/ctl.asm.json'));
   await page.waitFor((s) => !!document.querySelector(s), [`${D} [data-node=s2]`], { what: 'the ASM editor' });
   const model = () => page.eval(() => window.Silinx.active.asmEditor.getModel());
   const s2 = async () => (await model()).nodes.find((n) => n.id === 's2');
@@ -181,33 +183,33 @@ uiTest('#245 regression, an ASM chart linked by Generate HDL File… while open:
   await page.waitFor((x) => window.Silinx.active.asmEditor.getModel().nodes.find((n) => n.id === 's2').x > x, [x0], { what: 'RUN moved' });
   const x1 = (await s2()).x;
   const zoomed = await zoomIn(page, '.asm-canvas', '.asm-vp');
-  await untilSaved('Lk_asm', 'src/ctl.asm.json', (m) => m.nodes.find((n) => n.id === 's2').x === x1, 'the move saved');
-  await generateHdlFile(page, 'ctl', 'src/ctl.asm.json', 'src/ctl_asm.vhd');
-  await page.waitConsole(/src\/ctl_asm\.vhd generated from src\/ctl\.asm\.json \(src\/ctl\.vhd holds something else\)/);
-  assert.equal((await model()).generatedFile, 'src/ctl_asm.vhd');
+  await untilSaved('Lk_asm', 'xc3s250e/src/ctl.asm.json', (m) => m.nodes.find((n) => n.id === 's2').x === x1, 'the move saved');
+  await generateHdlFile(page, 'ctl', 'xc3s250e/src/ctl.asm.json', 'xc3s250e/src/ctl_asm.vhd');
+  await page.waitConsole(/src\/ctl_asm\.vhd generated from xc3s250e\/src\/ctl\.asm\.json \(xc3s250e\/src\/ctl\.vhd holds something else\)/);
+  assert.equal((await model()).generatedFile, 'xc3s250e/src/ctl_asm.vhd');
   assert.deepEqual(await selected(page, '.asm-node.sel'), ['s2']);
   assert.equal(await view(page, '.asm-vp'), zoomed);
   assert.equal(await page.eval(() => window.Silinx.active.asmEditor.canUndo()), true);
   // Undo (the editor's: Edit ▸ Undo undoes Generate HDL File…, the newer)
   await editorKey(page, 'z');
   await page.waitFor((x) => window.Silinx.active.asmEditor.getModel().nodes.find((n) => n.id === 's2').x === x, [x0], { what: 'undone' });
-  assert.equal((await model()).generatedFile, 'src/ctl_asm.vhd');
-  await untilSaved('Lk_asm', 'src/ctl.asm.json', (m) => m.nodes.find((n) => n.id === 's2').x === x0 && m.generatedFile === 'src/ctl_asm.vhd', 'the undo saved with the link');
+  assert.equal((await model()).generatedFile, 'xc3s250e/src/ctl_asm.vhd');
+  await untilSaved('Lk_asm', 'xc3s250e/src/ctl.asm.json', (m) => m.nodes.find((n) => n.id === 's2').x === x0 && m.generatedFile === 'xc3s250e/src/ctl_asm.vhd', 'the undo saved with the link');
   assert.deepEqual(await selected(page, '.asm-node.sel'), ['s2']);
   assert.equal(await view(page, '.asm-vp'), zoomed);
   // Redo
   await editorKey(page, 'y');
   await page.waitFor((x) => window.Silinx.active.asmEditor.getModel().nodes.find((n) => n.id === 's2').x === x, [x1], { what: 'redone' });
-  await untilSaved('Lk_asm', 'src/ctl.asm.json', (m) => m.nodes.find((n) => n.id === 's2').x === x1 && m.generatedFile === 'src/ctl_asm.vhd', 'the redo saved with the link');
-  assert.deepEqual(await warnings(page), [W_OTHER('src/ctl.asm.json', 'ctl', 'asm')]);
+  await untilSaved('Lk_asm', 'xc3s250e/src/ctl.asm.json', (m) => m.nodes.find((n) => n.id === 's2').x === x1 && m.generatedFile === 'xc3s250e/src/ctl_asm.vhd', 'the redo saved with the link');
+  assert.deepEqual(await warnings(page), [W_OTHER('xc3s250e/src/ctl.asm.json', 'ctl', 'asm')]);
 });
 
 uiTest('#245 a state diagram linked by Generate HDL File… while open: the state stays selected, the view as it was, Undo undoes the edit (the link kept)', E, async (page) => {
   const FSM = JSON.stringify(newFsm('blink'), null, 2);
-  await makeProject(env, { name: 'Lk_fsm', top: '', files: { 'src/blink.fsm.json': FSM, 'src/blink.vhd': OTHER } });
+  await makeProject(env, { name: 'Lk_fsm', top: '', files: { 'xc3s250e/src/blink.fsm.json': FSM, 'xc3s250e/src/blink.vhd': OTHER } });
   await page.openProject('Lk_fsm');
   await page.waitFor(() => !!document.querySelector('#hier .badge.warn'), [], { what: 'the [No HDL] badge' });
-  await page.eval(() => window.SilinxApp.openFsm('src/blink.fsm.json'));
+  await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/blink.fsm.json'));
   const ST = (id) => `.fsm-state[data-state="${id}"]`;
   await page.waitFor((s) => !!document.querySelector(s), [`${D} ${ST('s3')}`], { what: 'the state diagram editor' });
   const model = () => page.eval(() => window.Silinx.active.fsmEditor.getModel());
@@ -218,22 +220,22 @@ uiTest('#245 a state diagram linked by Generate HDL File… while open: the stat
   const zoomed = await zoomIn(page, '.fsm-canvas', '.fsm-vp');
   await page.key('Delete');
   await page.waitFor(() => window.Silinx.active.fsmEditor.getModel().states.length === 2, [], { what: 'S2 deleted' });
-  await untilSaved('Lk_fsm', 'src/blink.fsm.json', (m) => m.states.length === 2, 'the edit saved');
+  await untilSaved('Lk_fsm', 'xc3s250e/src/blink.fsm.json', (m) => m.states.length === 2, 'the edit saved');
   // S0 selected
   await page.click(await center(page, `${ST('s1')} .fsm-circle`));
   await isSel('s1', 'S0 selected');
-  await generateHdlFile(page, 'blink', 'src/blink.fsm.json', 'src/blink_fsm.vhd');
-  await page.waitConsole(/src\/blink_fsm\.vhd generated from src\/blink\.fsm\.json \(src\/blink\.vhd holds something else\)/);
-  assert.equal((await model()).generatedFile, 'src/blink_fsm.vhd');
+  await generateHdlFile(page, 'blink', 'xc3s250e/src/blink.fsm.json', 'xc3s250e/src/blink_fsm.vhd');
+  await page.waitConsole(/src\/blink_fsm\.vhd generated from xc3s250e\/src\/blink\.fsm\.json \(xc3s250e\/src\/blink\.vhd holds something else\)/);
+  assert.equal((await model()).generatedFile, 'xc3s250e/src/blink_fsm.vhd');
   await page.waitFor((s) => document.querySelector(`${s} .fsm-link`)?.dataset.hdl === 'blink_fsm.vhd', [`${D} .fsm-editor`], { what: 'the link shown' });
   assert.deepEqual(await selected(page, '.fsm-state.sel'), ['s1']);
   assert.equal(await view(page, '.fsm-vp'), zoomed);
   // Undo (the editor's: Edit ▸ Undo undoes Generate HDL File…, the newer): the state back, the link kept
   await editorKey(page, 'z');
   await page.waitFor(() => window.Silinx.active.fsmEditor.getModel().states.length === 3, [], { what: 'undone' });
-  assert.equal((await model()).generatedFile, 'src/blink_fsm.vhd');
-  await untilSaved('Lk_fsm', 'src/blink.fsm.json', (m) => m.states.length === 3 && m.generatedFile === 'src/blink_fsm.vhd', 'the undo saved with the link');
+  assert.equal((await model()).generatedFile, 'xc3s250e/src/blink_fsm.vhd');
+  await untilSaved('Lk_fsm', 'xc3s250e/src/blink.fsm.json', (m) => m.states.length === 3 && m.generatedFile === 'xc3s250e/src/blink_fsm.vhd', 'the undo saved with the link');
   assert.deepEqual(await selected(page, '.fsm-state.sel'), ['s1']);
   assert.equal(await view(page, '.fsm-vp'), zoomed);
-  assert.deepEqual(await warnings(page), [W_OTHER('src/blink.fsm.json', 'blink', 'fsm')]);
+  assert.deepEqual(await warnings(page), [W_OTHER('xc3s250e/src/blink.fsm.json', 'blink', 'fsm')]);
 });
