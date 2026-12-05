@@ -1,0 +1,67 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// Implement in… applied over a project store `P` (#7196: core/implement-in.js's plan; the MCP's implement_in, the Circuit
+// editor's menu, through the page's store): the bench written without the chip and its wires; the FPGA's constraints
+// file with the ports' pins (a multi-device project's node's, a single device project's own); in a multi-device project
+// the module's file moved into the device's folder (its drawing with it, core/rename-module.js), a drawing's code made
+// again in the device's language (core/drawing-sync.js). The device's top not changed. Isomorphic module.
+import { implementInPlan, IMPLEMENT_IN } from './implement-in.js';
+import { normalizeCircuit } from './circuit.js';
+import { partDef } from './circuit-parts.js';
+import { benchSystem, BENCH_PATH } from './system-doc.js';
+import { nodeConstraintsPath, pinsText } from './system-constraints.js';
+import { isSystemProject } from './project-kind.js';
+
+const VIEW = /\.(sch|asm|tt|bool|fsm|pn|circ)\.json$/i;
+const LANGS = { vhdl: 'vhdl', verilog: 'verilog' };
+
+/**
+ * The chip `chip` of the project `name`'s bench implemented in its device `device`: { lines (the console's), moved
+ * ([from, to]), constraints (its path, or null) }; an Error with the plan's refusal, nothing written.
+ */
+export async function implementIn(P, name, chip, device) {
+  const pj = await P.readProject(name);
+  await (await import('./circuit-kicad.js')).useProjectParts(P, name);   // (the project's modules as parts)
+  const m = normalizeCircuit(JSON.parse(await P.readFile(name, BENCH_PATH)));
+  const tree = await P.fileTree(name);
+  // (its source: a drawing's module, the drawing that makes its file; else a hand-written one)
+  const c = m.parts.find((p) => p.id === chip || String(p.label ?? '') === chip);
+  const file = c && typeof partDef(c.type)?.fromModule === 'string' ? partDef(c.type).fromModule : null;
+  let drawing = null;
+  for (const f of file ? tree.filter((x) => VIEW.test(x)) : []) {
+    try { if (JSON.parse(await P.readFile(name, f)).generatedFile === file) { drawing = f; break; } } catch { /* not read */ }
+  }
+  const plan = implementInPlan(m, chip, device, { source: drawing ? 'drawing' : 'hdl' });
+  if (plan.error) throw new Error(plan.error);
+  const dev = plan.device, lines = [], moved = [];
+  const sys = isSystemProject(pj) ? benchSystem(m, { defOf: partDef }) : null, node = sys?.nodes.find((n) => n.id === dev.id);
+  // (a multi-device project: its module's file in the device's folder, its drawing with it)
+  if (sys && plan.file && !plan.file.startsWith(`${dev.id}/`)) {
+    const to = `${dev.id}/${plan.file.split('/').pop()}`;
+    const r = await (await import('./rename-module.js')).renameModule(P, name, plan.module, plan.module, { to });
+    moved.push(...r.moved);
+    lines.push(`${plan.file} moved into ${dev.id}'s folder: ${to}`);
+  }
+  // (a drawing's code in the device's language: an FPGA's VHDL or Verilog; a microcontroller's, its node's C made from it)
+  const at = drawing ? moved.find(([a]) => a === drawing)?.[1] ?? drawing : null;
+  const hdl = IMPLEMENT_IN.hdl.includes(dev.kind), lang = LANGS[node?.lang ?? (hdl ? pj.preferredLanguage : null)];
+  if (at && lang) {
+    const d = JSON.parse(await P.readFile(name, at));
+    if (d.lang && d.lang !== lang) { await P.writeFile(name, at, JSON.stringify({ ...d, lang }, null, 2)); lines.push(`${at}: its HDL now in ${lang === 'verilog' ? 'Verilog' : 'VHDL'}, ${dev.id}'s language`); }
+  }
+  if (at) for (const l of (await (await import('./drawing-sync.js')).syncDrawing(P, name, at))?.messages ?? []) lines.push(l);
+  // (an FPGA: its constraints file, the ports on their pins)
+  let constraints = null;
+  if (hdl && Object.keys(plan.pins).length) {
+    const n = node ?? { id: dev.id, kind: 'fpga', board: dev.board, module: pj.top || plan.module, constraints: pj.constraints || null };
+    constraints = n.constraints || nodeConstraintsPath(n);
+    const text = tree.includes(constraints) ? await P.readFile(name, constraints) : null;
+    await P.writeFile(name, constraints, pinsText(n, text, plan.pins));
+    if (!sys && !pj.constraints) await P.updateProject(name, (p) => ({ ...p, constraints }));
+    // (a node with no constraints file named: this one, its part's, not one named after a top it may get later)
+    if (sys && !node.constraints) plan.model.parts = plan.model.parts.map((p) => (p.id === dev.part ? { ...p, constraints } : p));
+    lines.push(`${constraints}: ${Object.entries(plan.pins).map(([k, v]) => `${k} on ${v}`).join(', ')}`);
+  }
+  await P.writeFile(name, BENCH_PATH, JSON.stringify(plan.model, null, 2));
+  lines.unshift(`${c.id} (${plan.module}) implemented in ${dev.id}: removed from the bench with ${plan.wires.length} wire(s); instantiate ${plan.module} in ${dev.id}'s top to use it`);
+  return { lines, moved, constraints, device: dev.id, module: plan.module };
+}
