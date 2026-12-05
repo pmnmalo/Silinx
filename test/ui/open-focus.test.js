@@ -7,6 +7,8 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -57,18 +59,18 @@ async function enterOn(page, label) {
 }
 
 uiTest('#5300 a file opened from the command palette, or by Enter on the Design tree\'s row of a file with no module or of a drawing, has the keyboard in its editor; a double-click leaves it', E, async (page) => {
-  await makeProject(env, { name: 'OpenFocus', template: 'traffic-fpga', files: { 'src/counter.vhd': COUNTER, 'src/empty.vhd': '' } });
+  await makeProject(env, { name: 'OpenFocus', template: 'traffic-fpga', files: { 'basys2/src/counter.vhd': COUNTER, 'basys2/src/empty.vhd': '' } });
   await page.openProject('OpenFocus');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((e) => e.textContent === 'empty.vhd'), [], { what: 'the empty file\'s row' });
   const n0 = (await page.consoleText()).length;
   // the palette: Ctrl+K, the file's name, Enter (the keyboard on the page before)
   await page.eval(() => document.activeElement?.blur());
-  await palette(page, 'counter.vhd', 'src/counter.vhd');
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/counter.vhd', [], { what: 'the file opened' });
+  await palette(page, 'counter.vhd', 'basys2/src/counter.vhd');
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/counter.vhd', [], { what: 'the file opened' });
   await page.waitFor(() => !!document.activeElement?.closest('.doc:not([hidden]) .cm-editor'), [], { what: 'the keyboard in the editor', timeout: 3000 }).catch(() => {});
   assert.equal(await focus(page), 'text', 'the palette\'s file');
   // Enter on the Design tree's rows: a file with no module, a state diagram's module, a truth table's
-  for (const [label, id, want] of [['empty.vhd', 'file:src/empty.vhd', 'text'], ['u_fsm', 'fsm:src/traffic.fsm.json', 'fsm'], ['u_lamps', 'tt:src/lamps.bool.json', 'tt']]) {
+  for (const [label, id, want] of [['empty.vhd', 'file:basys2/src/empty.vhd', 'text'], ['u_fsm', 'fsm:basys2/src/traffic.fsm.json', 'fsm'], ['u_lamps', 'tt:basys2/src/lamps.bool.json', 'tt']]) {
     await enterOn(page, label);
     await page.waitFor((i) => window.Silinx.active?.id === i, [id], { what: `${label} opened` });
     await page.waitFor(() => !document.activeElement?.closest('#hier'), [], { what: `the keyboard out of the tree (${label})`, timeout: 3000 }).catch(() => {});
@@ -81,7 +83,7 @@ uiTest('#5300 a file opened from the command palette, or by Enter on the Design 
     document.querySelector('#hier .tree').focus();
     r.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
   });
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/empty.vhd', [], { what: 'the empty file in front' });
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/empty.vhd', [], { what: 'the empty file in front' });
   await new Promise((r) => setTimeout(r, 300));
   assert.equal(await focus(page), 'tree', 'a double-click');
   // no line in the console

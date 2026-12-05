@@ -13,6 +13,8 @@ import { routePath, wireGrid } from '../../core/schpath.js';
 import { curveD, curveAbs, curveKnots, curvePointAt, sampleCurve, curveCrossings, curveHopD } from '../../core/schcurve.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -41,9 +43,9 @@ function design() {
 const NETS0 = ['S1.I port:P1', 'S1.O S2.I', 'S2.O port:P2'];
 
 async function open(page, name) {
-  await makeProject(env, { name, files: { 'src/curved.sch.json': JSON.stringify(design()) } });
+  await makeProject(env, { name, files: { 'xc3s250e/src/curved.sch.json': JSON.stringify(design()) } });
   await page.openProject(name);
-  await page.eval(() => window.SilinxApp.openSch('src/curved.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/curved.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 3, [ED], { what: 'drawn' });
 }
 // the screen point of a sheet point
@@ -213,7 +215,7 @@ uiTest('#1144 schematic: Curved wires by the mouse: ticked, handles dragged, a c
   await page.waitDialog('Print — Schematic');
   await page.dialogButton('Save SVG');
   const fs = await import('node:fs/promises');
-  const svg = await fs.readFile(await waitDownload(page, 'Schematic_src_curved.sch.json.svg'), 'utf8');
+  const svg = await fs.readFile(await waitDownload(page, 'Schematic_xc3s250e_src_curved.sch.json.svg'), 'utf8');
   const dNow = await getDoc(page);
   for (const x of dNow.wires) assert.ok(svg.includes(`d="${curveD(x)}"`), `${x.id} printed as its curve`);
   // (the page holds all of every curve, beyond its rectilinear path too)
@@ -232,9 +234,9 @@ uiTest('#1144 schematic: Curved wires by the mouse: ticked, handles dragged, a c
   await page.click(`${ED} .se-wires [data-value=curved]`);
   await page.waitFor(() => window.Silinx.active.schEditor.getDoc().wireStyle === 'curved', [], { what: 'curved' });
   await page.eval(() => new Promise((r) => setTimeout(r, 800)));   // (saved: the editor's change, a moment later)
-  await page.eval(() => { const x = window.SilinxApp.findDoc('sch:src/curved.sch.json'); if (x) window.SilinxApp.closeDoc(x); });
+  await page.eval(() => { const x = window.SilinxApp.findDoc('sch:xc3s250e/src/curved.sch.json'); if (x) window.SilinxApp.closeDoc(x); });
   await page.waitFor((ed) => !document.querySelector(ed), [ED], { what: 'closed' });
-  await page.eval(() => window.SilinxApp.openSch('src/curved.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/curved.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 3, [ED], { what: 'opened again' });
   assert.deepEqual(await getDoc(page), dNow, 'saved with its style and its curves');
   assert.equal(await box(page), 'curved');
@@ -322,10 +324,10 @@ uiTest('#1163 schematic: Curved wires hop where they cross (Hop-overs chosen); P
   doc.ports.push({ id: 'P1', name: 'a', dir: 'in', width: 1, x: 100, y: 200 }, { id: 'P2', name: 'y', dir: 'out', width: 1, x: 400, y: 200 },
     { id: 'P3', name: 'b', dir: 'in', width: 1, x: 250, y: 100 }, { id: 'P4', name: 'z', dir: 'out', width: 1, x: 250, y: 300 });
   doc.wires.push({ id: 'W1', points: [P(100, 200), P(400, 200)], curve: [{ u: 0.5, v: -20 }] }, { id: 'W2', points: [P(250, 100), P(250, 300)] });
-  await makeProject(env, { name: 'CurvedHops', files: { 'src/hops.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'CurvedHops', files: { 'xc3s250e/src/hops.sch.json': JSON.stringify(doc) } });
   await page.openProject('CurvedHops');
   await page.eval(() => { try { localStorage.removeItem('xl.sch.hops'); } catch { /* none */ } });
-  await page.eval(() => window.SilinxApp.openSch('src/hops.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/hops.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .port`).length === 4, [ED], { what: 'drawn' });
   const d0 = await getDoc(page);
   const x = curveCrossings(d0);
@@ -341,7 +343,7 @@ uiTest('#1163 schematic: Curved wires hop where they cross (Hop-overs chosen); P
   await page.waitDialog('Print — Schematic');
   await page.dialogButton('Save SVG');
   const fs = await import('node:fs/promises');
-  const svg = await fs.readFile(await waitDownload(page, 'Schematic_src_hops.sch.json.svg'), 'utf8');
+  const svg = await fs.readFile(await waitDownload(page, 'Schematic_xc3s250e_src_hops.sch.json.svg'), 'utf8');
   assert.ok(svg.includes(`d="${HOP[0][1]}"`), 'the hop printed');
   await page.key('Escape');
   await page.waitNoDialog();

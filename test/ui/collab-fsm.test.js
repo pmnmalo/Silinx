@@ -13,11 +13,13 @@ import { normalizeFsm, generateFsm } from '../../core/fsm.js';
 import { readStamp } from '../../core/hdl-cache.js';   // (the HDL files' silinx-sync line aside, #5872)
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
-const FSM = 'src/traffic.fsm.json', ED = '.doc:not([hidden]) .fsm-editor';
+const FSM = 'basys2/src/traffic.fsm.json', ED = '.doc:not([hidden]) .fsm-editor';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const warnings = async (page) => (await page.consoleText()).split('\n').map((l) => l.trim()).filter((l) => /^(WARNING|AVISO|ERROR|ERRO)/.test(l));
 const model = (page) => page.eval(() => window.Silinx.active.fsmEditor.getModel());
@@ -63,8 +65,8 @@ uiTest('#3183 a state diagram edited live by the owner and an editor: both chang
     assert.deepEqual(await model(ep), merged);
     // the owner's page writes it to the disk, and its HDL made again from it
     await until(async () => JSON.stringify(normalizeFsm(JSON.parse(await readWs(env, 'LiveFsm', FSM)))) === JSON.stringify(merged), 'the merge on the disk');
-    await until(async () => (await readWs(env, 'LiveFsm', 'src/traffic.vhd')).includes('S_DARK'), 'the HDL made again');
-    assert.equal(readStamp(await readWs(env, 'LiveFsm', 'src/traffic.vhd')).body, generateFsm(merged, 'vhdl', { source: 'traffic.fsm.json' }).code);
+    await until(async () => (await readWs(env, 'LiveFsm', 'basys2/src/traffic.vhd')).includes('S_DARK'), 'the HDL made again');
+    assert.equal(readStamp(await readWs(env, 'LiveFsm', 'basys2/src/traffic.vhd')).body, generateFsm(merged, 'vhdl', { source: 'traffic.fsm.json' }).code);
     // each one's Undo: their own change only, on both sides
     await ep.eval(() => window.Silinx.active.fsmEditor.undo());
     await until(async () => { const m = await model(page); return state(m, 's7').name === 'NIGHT' && state(m, 's3').y === state(merged, 's3').y; }, 'Rui\'s change undone at the owner\'s');
@@ -84,7 +86,7 @@ uiTest('#3183 a state diagram edited live by the owner and an editor: both chang
       const { collab } = await import('/js/collab-state.js');
       putDrawing(collab.session.doc, path, { ...m, transitions: [...m.transitions, { id: 't9', from: 's2', to: 's4', cond: 'req', outputs: {} }] }, { base: m, client: collab.session.doc.clientID });
     }, FSM, before);
-    const said = /^WARNING: src\/traffic\.fsm\.json: a transition \(t9~[0-9a-z]+\) removed with what it connected, deleted by another participant\.$/;
+    const said = /^WARNING: basys2\/src\/traffic\.fsm\.json: a transition \(t9~[0-9a-z]+\) removed with what it connected, deleted by another participant\.$/;
     await until(async () => (await warnings(ep)).some((l) => said.test(l)), 'said at the editor\'s');
     await until(async () => (await warnings(page)).some((l) => said.test(l)), 'said at the owner\'s');
     const m1 = await model(page);

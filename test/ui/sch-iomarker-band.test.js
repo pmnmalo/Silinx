@@ -8,6 +8,8 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { newDoc } from '../../core/schdoc.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -30,9 +32,9 @@ uiTest('#4000 schematic: a rectangle of the Add I/O Marker tool adds a marker to
     { id: 'S2', type: 'inv', x: 200, y: 300, rot: 0, mirror: false, name: 'U2', params: { width: 8 } });
   doc.ports.push({ id: 'P1', name: 'in1', dir: 'in', width: 1, x: 600, y: 600 });
   doc.wires.push({ id: 'W1', points: [{ x: 400, y: 200 }, { x: 400, y: 250 }] });
-  await makeProject(env, { name: 'BandPj', files: { 'src/band.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'BandPj', files: { 'xc3s250e/src/band.sch.json': JSON.stringify(doc) } });
   await page.openProject('BandPj');
-  await page.eval(() => window.SilinxApp.openSch('src/band.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/band.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 2, [ED], { what: 'drawn' });
   await page.click(`${ED} .se-btn[data-act=io]`);
   const before = (await lines(page)).length;

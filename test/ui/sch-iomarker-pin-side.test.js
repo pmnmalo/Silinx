@@ -7,6 +7,8 @@ import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { newDoc, symbolPins, normalizeDoc } from '../../core/schdoc.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -31,9 +33,9 @@ uiTest('#2926 schematic: I/O markers added on an upward, a downward, a rightward
   const pins = s => Object.fromEntries(symbolPins(normalizeDoc({ ...doc, symbols: [s] }).symbols[0], {}).map((p) => [p.name, p]));
   const P1 = pins(u1), P2 = pins(u2);
   assert.deepEqual([P1.I.side, P1.O.side, P2.I.side, P2.O.side], ['N', 'S', 'E', 'W']);
-  await makeProject(env, { name: 'PinSidePj', files: { 'src/ps.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'PinSidePj', files: { 'xc3s250e/src/ps.sch.json': JSON.stringify(doc) } });
   await page.openProject('PinSidePj');
-  await page.eval(() => window.SilinxApp.openSch('src/ps.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/ps.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 2, [ED], { what: 'drawn' });
   await page.click(`${ED} .se-btn[data-act=io]`);
   const add = async (pt, name) => {
@@ -67,8 +69,8 @@ uiTest('#2926 schematic: I/O markers added on an upward, a downward, a rightward
   await page.key('Escape');
   // the HDL: the four ports, each inverter between two of them, as for markers unturned; free unconnected (its warning)
   assert.deepEqual(await problems(page), ["warning: I/O marker 'free' is not connected"]);
-  await page.waitFor(async () => /z <= not b;/.test(await (await fetch('/api/projects/PinSidePj/file?path=src%2Fps.vhd')).text()), [], { what: 'the HDL follows the schematic', timeout: 15000 });
-  const vhd = await readWs(env, 'PinSidePj', 'src/ps.vhd');
+  await page.waitFor(async () => /z <= not b;/.test(await (await fetch('/api/projects/PinSidePj/file?path=xc3s250e%2Fsrc%2Fps.vhd')).text()), [], { what: 'the HDL follows the schematic', timeout: 15000 });
+  const vhd = await readWs(env, 'PinSidePj', 'xc3s250e/src/ps.vhd');
   assert.match(vhd, /y <= not a;/);
   assert.match(vhd, /a : in std_logic;\s*y : out std_logic;\s*b : in std_logic;\s*z : out std_logic;\s*free : out std_logic/);
   // one Undo: the last marker only

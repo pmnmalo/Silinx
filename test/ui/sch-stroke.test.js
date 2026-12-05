@@ -10,6 +10,8 @@ import { newDoc, netlist } from '../../core/schdoc.js';
 import { routePath, wireGrid, wireClashes } from '../../core/schpath.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -37,9 +39,9 @@ const curve = (a, b, n = 16) => Array.from({ length: n + 1 }, (_, i) => {
 });
 
 async function open(page, name) {
-  await makeProject(env, { name, files: { 'src/stroke.sch.json': JSON.stringify(design()) } });
+  await makeProject(env, { name, files: { 'xc3s250e/src/stroke.sch.json': JSON.stringify(design()) } });
   await page.openProject(name);
-  await page.eval(() => window.SilinxApp.openSch('src/stroke.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/stroke.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 2, [ED], { what: 'drawn' });
   await page.click(`${ED} .se-btn[data-act=wire]`);
 }

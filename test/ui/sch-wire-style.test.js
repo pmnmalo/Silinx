@@ -13,6 +13,8 @@ import { routePath, wireGrid } from '../../core/schpath.js';
 import { curveD, curveAbs } from '../../core/schcurve.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -48,9 +50,9 @@ const pick = async (page, style) => { await openMenu(page); await page.click(`${
 const styleIs = (page, s) => page.waitFor((x) => (window.Silinx.active.schEditor.getDoc().wireStyle ?? 'orthogonal') === x, [s], { what: `the wires ${s}` });
 
 uiTest('#4081 schematic: the ⋮ menu\'s Wires: Direct, Orthogonal, Curved; Undo and Redo; a wire drawn Direct; the netlist and HDL the same; saved; in Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'WireStyle', files: { 'src/ws.sch.json': JSON.stringify(design()) } });
+  await makeProject(env, { name: 'WireStyle', files: { 'xc3s250e/src/ws.sch.json': JSON.stringify(design()) } });
   await page.openProject('WireStyle');
-  await page.eval(() => window.SilinxApp.openSch('src/ws.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/ws.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 3, [ED], { what: 'drawn' });
   const TIP = 'How the wires are drawn: straight from end to end, the technical drawing\'s horizontal and vertical lines, or smooth curves of any shape (the connections, the nets and the HDL the same)';
   // the choice, after Rearrange and before Wire crossings (#4101); Orthogonal (an older file: no wireStyle) ticked
@@ -121,9 +123,9 @@ uiTest('#4081 schematic: the ⋮ menu\'s Wires: Direct, Orthogonal, Curved; Undo
 
   // saved: opened again Direct
   await page.eval(() => new Promise((r) => setTimeout(r, 800)));
-  await page.eval(() => { const x = window.SilinxApp.findDoc('sch:src/ws.sch.json'); if (x) window.SilinxApp.closeDoc(x); });
+  await page.eval(() => { const x = window.SilinxApp.findDoc('sch:xc3s250e/src/ws.sch.json'); if (x) window.SilinxApp.closeDoc(x); });
   await page.waitFor((ed) => !document.querySelector(ed), [ED], { what: 'closed' });
-  await page.eval(() => window.SilinxApp.openSch('src/ws.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/ws.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 3, [ED], { what: 'opened again' });
   assert.equal((await getDoc(page)).wireStyle, 'direct');
   assert.deepEqual((await choice(page)).items, ['Wires', '*Direct', 'Orthogonal', 'Curved']);

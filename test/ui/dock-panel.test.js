@@ -13,14 +13,16 @@ import { newModel } from '../../core/asm.js';
 import { newPetri } from '../../core/petri.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
 const EDITORS = [
-  { kind: 'fsm', file: 'src/m.fsm.json', model: newFsm('m'), panel: '.fsm-panel', size: 0.44 },
-  { kind: 'asm', file: 'src/c.asm.json', model: newModel('c'), panel: '.asm-simpanel', size: 0.42 },
-  { kind: 'petri', file: 'src/n.pn.json', model: newPetri('n'), panel: '.pn-panel', size: 0.42 },
+  { kind: 'fsm', file: 'xc3s250e/src/m.fsm.json', model: newFsm('m'), panel: '.fsm-panel', size: 0.44 },
+  { kind: 'asm', file: 'xc3s250e/src/c.asm.json', model: newModel('c'), panel: '.asm-simpanel', size: 0.42 },
+  { kind: 'petri', file: 'xc3s250e/src/n.pn.json', model: newPetri('n'), panel: '.pn-panel', size: 0.42 },
 ];
 const DOC = '.doc:not([hidden])';
 const messages = (page) => page.eval(() => ['#console-errors', '#console-warnings'].map((s) => [...document.querySelectorAll(`${s} .diag`)].map((r) => r.textContent)));

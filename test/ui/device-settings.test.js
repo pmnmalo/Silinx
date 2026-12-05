@@ -7,6 +7,8 @@ import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { BENCH_PATH } from '../../core/system-doc.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -19,7 +21,7 @@ uiTest('#7191 Set as Top on a single device project: its board\'s part on the be
   for (let t = Date.now(); (await part()).module !== 'timer'; await new Promise((r) => setTimeout(r, 100))) if (Date.now() - t > 15000) assert.fail('its top on its part');
   const json = JSON.parse(await readWs(env, 'DevTop', 'silinx.json'));
   assert.deepEqual(['top', 'constraints', 'preferredLanguage', 'vhdlStandard'].filter((k) => k in json), [], 'none in silinx.json');
-  assert.deepEqual([(await part()).constraints, (await part()).lang], ['constraints/traffic.ucf', 'vhdl']);
+  assert.deepEqual([(await part()).constraints, (await part()).lang], ['basys2/constraints/traffic.ucf', 'vhdl']);
   // (opened again: the same top, in Portuguese too)
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {

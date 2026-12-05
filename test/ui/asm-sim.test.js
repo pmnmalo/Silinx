@@ -10,6 +10,8 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { TEXTS, untranslated } from './i18n-check.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -48,9 +50,9 @@ const shown = (page) => page.eval((d, p) => {
 const waitState = (page, s) => page.waitFor((p, x) => document.querySelector(`${p} .fsm-sim-state`)?.textContent === x, [P, s], { what: `the state ${s}` });
 
 async function openChart(page, name, model) {
-  await makeProject(env, { name, files: { [`src/${model.name}.asm.json`]: JSON.stringify(model, null, 2) } });
+  await makeProject(env, { name, files: { [`xc3s250e/src/${model.name}.asm.json`]: JSON.stringify(model, null, 2) } });
   await page.openProject(name);
-  await page.eval((f) => window.SilinxApp.openFile(f), `src/${model.name}.asm.json`);
+  await page.eval((f) => window.SilinxApp.openFile(f), `xc3s250e/src/${model.name}.asm.json`);
   await page.waitFor((d) => document.querySelector(`${d} .asm-sim-btn`), [D], { what: 'the editor' });
 }
 
@@ -108,12 +110,12 @@ uiTest('#2880 the ASM chart\'s Try it panel: inputs, Clock ↑, Run / Stop, Back
   // no fold button (#3800): its bar's buttons the tools, ⇆ and ✕; opened again when the chart is opened again
   assert.deepEqual(await page.eval((p) => [...document.querySelectorAll(`${p} .asm-codebar > .asm-btn`)].map((b) => b.textContent), P), ['⇆', '✕']);
   assert.equal(await page.eval((p) => document.querySelector(`${p} .asm-sim-fold`), P), null);
-  await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('asm:src/tiny.asm.json')));
-  await page.eval(() => window.SilinxApp.openFile('src/tiny.asm.json'));
+  await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('asm:xc3s250e/src/tiny.asm.json')));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/tiny.asm.json'));
   await page.waitFor((d) => document.querySelector(`${d} .asm-sim-btn`), [D], { what: 'the editor again' });
-  await page.eval(() => window.SilinxApp.findDoc('asm:src/tiny.asm.json').asmEditor.showPanel('sim'));
+  await page.eval(() => window.SilinxApp.findDoc('asm:xc3s250e/src/tiny.asm.json').asmEditor.showPanel('sim'));
   await page.waitFor((p) => !document.querySelector(p).hidden && document.querySelector(`${p} > .fsm-panel-body`).getClientRects().length, [P], { what: 'opened again' });
-  assert.equal(await page.eval(() => window.SilinxApp.findDoc('asm:src/tiny.asm.json').asmEditor.panel), 'sim');
+  assert.equal(await page.eval(() => window.SilinxApp.findDoc('asm:xc3s250e/src/tiny.asm.json').asmEditor.panel), 'sim');
   // ✕: closed, the chart without its highlights
   await page.click(`${P} .asm-codebar .asm-btn`, { text: '✕' });
   await page.waitFor((p) => document.querySelector(p).hidden, [P], { what: 'closed' });
@@ -140,9 +142,9 @@ uiTest('#2880 a chart with errors is not simulated: its errors in the console, t
   const said = (await lines(page)).slice(-4);
   assert.deepEqual(said, ['tiny.asm.json: The chart cannot be simulated: correct its errors first', 'Started : "Validate" of tiny.asm.json.',
     "ERROR: Decision 'go' has no 0 (false) branch", 'Process "Validate" failed']);
-  assert.deepEqual(await errorsOf(page), ['ERROR:ASM - "src/tiny.asm.json": Decision \'go\' has no 0 (false) branch']);
+  assert.deepEqual(await errorsOf(page), ['ERROR:ASM - "xc3s250e/src/tiny.asm.json": Decision \'go\' has no 0 (false) branch']);
   // (the box its 0 exit led to: no longer reached)
-  assert.deepEqual(await warningsOf(page), ['WARNING:ASM - "src/tiny.asm.json": Conditional output box \'y = 2\' cannot be reached from any state or every-cycle block']);
+  assert.deepEqual(await warningsOf(page), ['WARNING:ASM - "xc3s250e/src/tiny.asm.json": Conditional output box \'y = 2\' cannot be reached from any state or every-cycle block']);
 });
 
 uiTest('#2880 the Try it panel in Portuguese: every label translated, named Experimentar (#3295)', E, async (page) => {

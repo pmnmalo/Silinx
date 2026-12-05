@@ -10,6 +10,8 @@ import { normalizeFsm, generateFsm } from '../../core/fsm.js';
 import { readStamp } from '../../core/hdl-cache.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -24,12 +26,12 @@ const machine = (lang) => normalizeFsm({
 const warnings = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln.warn, #console-log .ln.err')].map((l) => l.textContent).filter((t) => /^(WARNING|ERROR)/.test(t)));
 
 for (const lang of ['vhdl', 'verilog']) {
-  const pj = `FsmEntry${lang}`, hdl = `src/ea.${lang === 'vhdl' ? 'vhd' : 'v'}`;
+  const pj = `FsmEntry${lang}`, hdl = `xc3s250e/src/ea.${lang === 'vhdl' ? 'vhd' : 'v'}`;
   uiTest(`#4903 FSM (${lang === 'vhdl' ? 'VHDL' : 'Verilog'}): the reset's arrow dragged around the initial state, undone and redone, saved; the HDL unchanged`, E, async (page) => {
-    await makeProject(env, { name: pj, files: { 'src/ea.fsm.json': JSON.stringify(machine(lang), null, 2) } });
+    await makeProject(env, { name: pj, files: { 'xc3s250e/src/ea.fsm.json': JSON.stringify(machine(lang), null, 2) } });
     await page.openProject(pj);
-    await page.eval(() => window.SilinxApp.openFsm('src/ea.fsm.json'));
-    await page.waitFor(() => window.Silinx.active?.id === 'fsm:src/ea.fsm.json' && window.Silinx.active.fsmEditor?.fitted(), [], { what: 'the editor, fitted' });
+    await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/ea.fsm.json'));
+    await page.waitFor(() => window.Silinx.active?.id === 'fsm:xc3s250e/src/ea.fsm.json' && window.Silinx.active.fsmEditor?.fitted(), [], { what: 'the editor, fitted' });
     // (where the arrow, its name and the state are on the screen)
     const where = () => page.eval((ed) => {
       const c = (el) => { const b = el.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, top: b.top, bottom: b.bottom, left: b.left, right: b.right }; };
@@ -60,7 +62,7 @@ for (const lang of ['vhdl', 'verilog']) {
 
     // ---- saved with the diagram; its HDL the same as before
     const saved = await page.waitFor(async (p) => {
-      const m = await (await fetch(`/api/projects/${p}/file?path=src%2Fea.fsm.json`)).json();
+      const m = await (await fetch(`/api/projects/${p}/file?path=xc3s250e%2Fsrc%2Fea.fsm.json`)).json();
       return m.entryAngle === -90 && m;
     }, [pj], { what: 'the diagram saved', timeout: 15000 });
     assert.deepEqual(normalizeFsm(saved), { ...machine(lang), entryAngle: -90, generatedFile: hdl });
