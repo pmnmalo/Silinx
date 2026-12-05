@@ -6,6 +6,9 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -25,9 +28,9 @@ uiTest('#7193 Eject: a drawing\'s HDL a source of its own, said and opened; none
   await page.key('Escape');
   await menuOf(page, 'traffic');
   await page.click('body > .menu-popup .mi', { text: 'Eject' });
-  await page.waitConsole(/src\/traffic\.vhd ejected as src\/traffic_copy\.vhd: the module traffic_copy, a source of its own, no longer made from src\/traffic\.fsm\.json \(Rename… names it\)\./);
-  await page.waitFor(() => window.Silinx.active?.path === 'src/traffic_copy.vhd', [], { what: 'opened' });
-  assert.match(await readWs(env, 'EjUi', 'src/traffic_copy.vhd'), /entity traffic_copy is/);
+  await page.waitConsole(/src\/traffic\.vhd ejected as basys2\/src\/traffic_copy\.vhd: the module traffic_copy, a source of its own, no longer made from basys2\/src\/traffic\.fsm\.json \(Rename… names it\)\./);
+  await page.waitFor(() => window.Silinx.active?.path === 'basys2/src/traffic_copy.vhd', [], { what: 'opened' });
+  assert.match(await readWs(env, 'EjUi', 'basys2/src/traffic_copy.vhd'), /entity traffic_copy is/);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     assert.ok((await menuOf(page, 'traffic')).includes('Ejetar'));

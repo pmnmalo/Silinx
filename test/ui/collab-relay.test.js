@@ -12,6 +12,9 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env, relay, relayBase;
 const KEY = 'a-relay-key-of-the-university-0123456789';
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => {
   env = await setupUi();
   if (env.skip) return;
@@ -41,9 +44,9 @@ uiTest('#3227 through a relay on another Silinx: the owner shares through it, th
   const csp = (await fetch(env.server.url)).headers.get('content-security-policy');
   const connect = /connect-src ([^;]*)/.exec(csp)[1].split(' ');
   assert.ok(connect.includes(relayBase) && connect.includes(relayBase.replace(/^http/, 'ws')) && !connect.some((c) => /^wss?:$/.test(c)), connect.join(' '));
-  await makeProject(env, { name: 'Relayed', top: 'top', files: { 'src/top.vhd': TOP } });
+  await makeProject(env, { name: 'Relayed', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP } });
   await page.openProject('Relayed');
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/top.vhd'));
   const link = await page.eval(async (address, key) => { const m = await import('/js/collab-share.js'); await m.startSharing('Ana', { via: 'relay', relay: { address, key } }); return m.sharedLink(); }, relayBase, KEY);
   const host = new URL(relayBase).host;
   assert.equal(link.split('#')[0], `${new URL(env.server.url).origin}/`);
@@ -60,7 +63,7 @@ uiTest('#3227 through a relay on another Silinx: the owner shares through it, th
     await fp.fill('.dlg-overlay input[data-field=name]', 'Rui');
     await fp.dialogButton('Seguir');
     await fp.waitFor(() => window.Silinx?.project?.name === 'Relayed' && window.Silinx.startupChecked, [], { what: 'the project through the relay', timeout: 30000 });
-    await fp.waitFor(() => window.Silinx.active?.path === 'src/top.vhd', [], { what: 'the owner\'s editor followed' });
+    await fp.waitFor(() => window.Silinx.active?.path === 'xc3s250e/src/top.vhd', [], { what: 'the owner\'s editor followed' });
     assert.equal(await fp.eval(() => window.Silinx.active.editor.getValue()), TOP);
     await page.waitConsole(/^Rui follows your project "Relayed"\.$/m);
     // (the room: on the relay, not on this site's server)

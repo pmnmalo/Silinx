@@ -8,6 +8,9 @@ import { TEXTS, untranslated } from './i18n-check.js';
 import { pickSourceType, waitNewSourcePage } from './new-source-helpers.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -62,9 +65,9 @@ uiTest('New Source: no Add to project checkbox on any type\'s File Name and Loca
   await waitNewSourcePage(page, 'Summary');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
-  await page.waitFor(() => (window.Silinx.fileTree || []).includes('src/ba1.bool.json'), [], { what: 'src/ba1.bool.json registered' });
+  await page.waitFor(() => (window.Silinx.fileTree || []).includes('basys2/src/ba1.bool.json'), [], { what: 'basys2/src/ba1.bool.json registered' });
   // (its HDL file registered after it: waited for before silinx.json is read, #3953)
-  await page.waitFor(() => (window.Silinx.project?.files || []).some((f) => f.path === 'src/ba1.vhd'), [], { what: 'src/ba1.vhd in the project' });
+  await page.waitFor(() => (window.Silinx.project?.files || []).some((f) => f.path === 'basys2/src/ba1.vhd'), [], { what: 'basys2/src/ba1.vhd in the project' });
   const pj = JSON.parse(await readWs(env, 'NsNoBox', 'silinx.json'));
-  assert.ok(pj.files.some((f) => f.path === 'src/ba1.vhd' && f.role === 'design'), JSON.stringify(pj.files));
+  assert.ok(pj.files.some((f) => f.path === 'basys2/src/ba1.vhd' && f.role === 'design'), JSON.stringify(pj.files));
 });

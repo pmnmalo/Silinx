@@ -9,6 +9,9 @@ import { setupUi, uiTest, readWs } from './harness.js';
 
 let env;
 const TOKEN = 'gho_faketokenofthetests0123456789';   // (test/fake-github.mjs's)
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => {
   Object.assign(process.env, { SILINX_UI_GITHUB: '1', GH_TOKEN: TOKEN });
   env = await setupUi();
@@ -66,11 +69,11 @@ uiTest('#3223 Copy Link: the full link or a short one (a secret gist); the short
   assert.equal(gist.public, false);
   assert.ok(!JSON.stringify(gist).includes('counter'), 'the design not readable in the gist');
   // opened again, the project deleted first: the project back, its files the same
-  const counter = await readWs(env, 'lamp', 'src/counter.v');
+  const counter = await readWs(env, 'lamp', 'basys2/src/counter.v');
   await page.eval(async () => { const { api } = await import('/js/api.js'); await api.deleteProject('lamp'); });
   await open(page, link.slice(link.indexOf('#')));
   await page.waitFor(() => window.Silinx.project?.name === 'lamp' && document.querySelector('#hier .row'), [], { what: 'lamp opened from the short link' });
-  assert.equal(await readWs(env, 'lamp', 'src/counter.v'), counter);
+  assert.equal(await readWs(env, 'lamp', 'basys2/src/counter.v'), counter);
   // a wrong key; a deleted gist: each an ERROR, nothing made
   const wrong = `#gist=${id}.${key.slice(1)}A`;
   await open(page, wrong);

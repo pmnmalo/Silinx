@@ -7,6 +7,9 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { newCircuit } from '../../core/circuit.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -23,10 +26,10 @@ async function draw(page, ...pts) {
 }
 
 uiTest('#4929 #4932 #4933 Circuit editor: a new circuit\'s bottom rails powered; a wire to + red, to − black by default', E, async (page) => {
-  await makeProject(env, { name: 'CircPower', top: '', files: { 'src/c.circ.json': JSON.stringify(newCircuit('c'), null, 2) } });
+  await makeProject(env, { name: 'CircPower', top: '', files: { 'xc3s250e/src/c.circ.json': JSON.stringify(newCircuit('c'), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircPower');
-  await page.eval(() => window.SilinxApp.openFile('src/c.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/c.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} [data-kind=wire][data-id=w4]`), [ED], { what: 'the circuit editor' });
   assert.deepEqual(await status(page), ['0 IC(s) · 0 input(s) · 0 display(s) · 4 wire(s)']);
   // the rails' jumpers on the right: tp30 to bp30 red, tn30 to bn30 black, drawn in their colours
