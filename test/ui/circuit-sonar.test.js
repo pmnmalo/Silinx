@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -21,10 +23,10 @@ const cmShown = (page) => page.eval((ed) => document.querySelector(`${ed} .circ-
 const echo = (page) => page.eval(() => window.Silinx.active.circuitEditor.sim().sonars().US1);
 
 uiTest('#5456 Circuit editor: an HC-SR04 triggered from a switch in Try it, its echo in real time; its distance\'s + and its Properties; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircSonar', top: '', files: { 'src/son.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'CircSonar', top: '', files: { 'xc3s250e/src/son.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircSonar');
-  await page.eval(() => window.SilinxApp.openFile('src/son.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/son.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=US1] .circ-sonar-board`), [ED], { what: 'the HC-SR04 drawn' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
   assert.deepEqual(await page.eval((ed) => { const b = document.querySelector(`${ed} .circ-lib-part[data-part="hc-sr04"]`); return [b?.dataset.group, b?.textContent]; }, ED), ['Inputs', 'Ultrasonic range sensor (HC-SR04)']);

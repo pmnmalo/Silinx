@@ -8,6 +8,8 @@ import { newPetri } from '../../core/petri.js';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -19,14 +21,14 @@ const row = (page, name) => page.eval((n) => {
 }, name);
 
 uiTest('#2696 a Petri net\'s state machine, read-only: its [FSM] badge and command, its states and conditions, nothing edited; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'PnFsm', top: 'ctl', files: { 'src/ctl.pn.json': JSON.stringify(newPetri('ctl', 'vhdl'), null, 2) } });
+  await makeProject(env, { name: 'PnFsm', top: 'ctl', files: { 'xc3s250e/src/ctl.pn.json': JSON.stringify(newPetri('ctl', 'vhdl'), null, 2) } });
   await page.openProject('PnFsm');
   await page.leftTab('design');
   await page.waitFor(() => window.SilinxApp.S.modules.some((m) => m.name === 'ctl'), [], { what: 'the module' });
   await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((r) => r.querySelector('.lbl')?.textContent.trim() === 'ctl' && r.querySelector('.badge')), [], { what: 'its row' });
   assert.deepEqual(await row(page, 'ctl'), ['Petri*', 'FSM', 'VHDL-93']);
   await page.click('#hier .row .badge', { text: 'FSM' });
-  await page.waitFor((ed) => window.Silinx.active?.id === 'pnfsm:src/ctl.pn.json' && document.querySelector(ed), [ED], { what: 'the state machine' });
+  await page.waitFor((ed) => window.Silinx.active?.id === 'pnfsm:xc3s250e/src/ctl.pn.json' && document.querySelector(ed), [ED], { what: 'the state machine' });
   const view = await page.eval((ed) => {
     const el = document.querySelector('.doc:not([hidden])');
     const shown = (b) => !b.hidden && b.getClientRects().length > 0;
@@ -68,7 +70,7 @@ uiTest('#2696 a Petri net\'s state machine, read-only: its [FSM] badge and comma
   // the net's commands (its badge's right-click): View State Machine (FSM)
   await page.rightClick('#hier .row .badge', { text: 'Petri' });
   await page.click('body > .menu-popup .mi', { text: 'View State Machine (FSM)' });
-  await page.waitFor(() => window.Silinx.active?.id === 'pnfsm:src/ctl.pn.json' && window.Silinx.active.petriFsm);
+  await page.waitFor(() => window.Silinx.active?.id === 'pnfsm:xc3s250e/src/ctl.pn.json' && window.Silinx.active.petriFsm);
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .gen-banner')?.textContent === 'Só de leitura, o espaço de estados da rede de Petri ctl.pn.json (2 estados)', [], { what: 'Portuguese' });

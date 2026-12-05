@@ -7,6 +7,8 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -18,10 +20,10 @@ const lit = (page) => page.eval((ed) => document.querySelector(`${ed} .circ-canv
 const keyAt = (page, k) => page.eval((ed, key) => { const r = document.querySelector(`${ed} .circ-canvas [data-id=KP1] [data-key="${key}"] rect`).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, ED, k);
 
 uiTest('#5364 Circuit editor: a 4×4 keypad, its keys held down in Try it joining a row to a column; Check; its Part info in Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircKeys', top: '', files: { 'src/keys.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'CircKeys', top: '', files: { 'xc3s250e/src/keys.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircKeys');
-  await page.eval(() => window.SilinxApp.openFile('src/keys.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/keys.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=KP1]`), [ED], { what: 'the circuit editor' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
   // the Parts panel's Inputs: the keypad after the DIP switches

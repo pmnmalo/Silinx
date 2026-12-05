@@ -9,6 +9,8 @@ import { normalizeCircuit } from '../../core/circuit.js';
 import { LCD_1602 } from '../../core/circuit-lcd.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -36,10 +38,10 @@ async function write(page, rs, b) {
 const glass = (page) => page.eval((ed) => { const g = document.querySelector(`${ed} [data-id=LCD1]`); return [g.querySelector('.circ-lcd-glass').classList.contains('on'), [...g.querySelectorAll('.circ-lcd-char')].map((c) => `${c.dataset.row}:${c.dataset.col}:${c.textContent}`)]; }, ED);
 
 uiTest('#5330 Circuit editor: a character LCD written by switches in Try it, its glass lit and its A drawn; its row, Check, Part info; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircLcd', top: '', files: { 'src/lcd.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'CircLcd', top: '', files: { 'xc3s250e/src/lcd.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircLcd');
-  await page.eval(() => window.SilinxApp.openFile('src/lcd.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/lcd.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=LCD1] .circ-lcd-body`), [ED], { what: 'the LCD drawn' });
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="lcd-1602"]`)?.dataset.group, ED), 'Outputs');
   assert.deepEqual([await page.eval((ed) => document.querySelectorAll(`${ed} [data-id=LCD1] .circ-pin`).length, ED), await glass(page)], [16, [false, []]]);
