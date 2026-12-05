@@ -249,16 +249,18 @@ export function modeChange(pj, to, { files = [], texts = {}, generated = [], boa
     let write = text ? { path: BENCH_PATH, text } : null, moves = [], into = null;
     // (a single device's files in its device's folder, as a new project's, #7013, #7316: its drawings and sources moved
     // there, its bench's part named by it, its constraints file to be written there)
-    const lay = deviceFolders && text ? singleDeviceLayout(project, files, { ...texts, [BENCH_PATH]: text }) : null;
+    // (the bench as it will be: its board placed above, or placed by the user already, the bench's change, #6906, #7342)
+    const benchNow = text ?? texts[BENCH_PATH] ?? null;
+    const lay = deviceFolders && benchNow ? singleDeviceLayout(project, files, { ...texts, [BENCH_PATH]: benchNow }) : null;
     if (lay) {
       ({ project, moves } = lay);
       write = lay.writes.find(w => w.path === BENCH_PATH) ?? write;
       into = lay.folder;
       if (/^constraints\/[^/]+$/.test(project.constraints ?? '')) project = { ...project, constraints: `${into}/${project.constraints}` };
-    } else if (deviceFolders && text) {
+    } else if (deviceFolders && benchNow) {
       // (no file to move yet, an empty circuit's, #7342: its device's folder named all the same, its bench's part named by
       // it, its constraints file to be written there)
-      const named = emptyDeviceFolder(text, files);
+      const named = emptyDeviceFolder(benchNow, files);
       if (named) {
         into = named.folder;
         write = { path: BENCH_PATH, text: named.text };
