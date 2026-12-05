@@ -101,7 +101,7 @@ uiTest('#6433 a bench-only project\'s board: its node settings in the Circuit ed
   await select('M1');
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-node-in`), [ED], { what: 'the Uno\'s node settings' });
   // (its node's id, #6677, then its settings, then its USB id and serial number, empty: its board's)
-  assert.deepEqual(await fields(), [['id', 'uno'], ['firmware', 'uno/hello.hex'], ['lang', 'c'], [null, ''], [null, '']]);
+  assert.deepEqual(await fields(), [['id', 'uno'], ['firmware', 'uno/hello.hex'], ['lang', 'c'], ['modules', ''], [null, ''], [null, '']]);
   assert.ok(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === 'Node uno'), ED));
   await page.fill(`${ED} .circ-selection .circ-node-in[data-prop=firmware]`, 'uno/other.hex');
   await page.eval((ed) => document.querySelector(`${ed} .circ-selection .circ-node-in[data-prop=firmware]`).dispatchEvent(new Event('change', { bubbles: true })), ED);
