@@ -6,7 +6,6 @@ import { instTemplate, snippetsFor } from './editor-templates.js';
 import { typeText } from '/core/type-text.js';
 import { cRunButtons, cpuDiagnostics, cpuOf, cpuOfFile, debuggable, hlsClock, hlsFamily, hlsMults, isC, noteFailedC } from './c-source.js';
 import { compile, implRoots, topCandidates } from '/core/compile.js';
-import { genChain } from '/core/util.js';
 import { addToProject as addEntry, declares, missingTops } from '/core/project-entries.js';
 import { primitiveSources, loadPrimitives } from '/core/unisim-lazy.js';
 import * as wiz from './wizards.js';
@@ -67,6 +66,7 @@ import { filesState } from './state-files.js';
 import { docsState } from './state-docs.js';
 import { designState } from './state-design.js';
 import { procState } from './state-proc.js';
+import { instancesOf } from '/core/hier-order.js';
 
 // ------------------------------------------------------------------ state
 // Every field of the page's state, by concern (#4767). The fields first written later start undefined, as they did before
@@ -262,25 +262,8 @@ export async function fixMissingTops() {
   return messages.length > 0;
 }
 
-// Static hierarchy (from instances in the source, like ISE's Design view).
-export function instancesOf(mod) {
-  const out = [];
-  const visit = (items, prefix) => {
-    for (const it of items || []) {
-      if (it.kind === 'instance') out.push({ name: prefix + it.name, module: it.module, loc: it.loc });
-      if (it.kind === 'generate_for') visit(it.items, `${prefix}${it.label}.`);
-      if (it.kind === 'generate_if') {
-        // (an else if chain in a loop, #3500)
-        for (const g of genChain(it)) {
-          visit(g.then, prefix + (g.label ? g.label + '.' : ''));
-          if (!g.elseChain) visit(g.else, prefix);
-        }
-      }
-    }
-  };
-  visit(mod.items, '');
-  return out;
-}
+// Static hierarchy (from instances in the source, like ISE's Design view): core/hier-order.js (#7198, for the MCP too)
+export { instancesOf };
 
 // ------------------------------------------------------------------ the Design pane: hierarchy panel (web/js/design.js)
 

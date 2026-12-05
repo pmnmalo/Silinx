@@ -5,6 +5,7 @@
 // rest case-insensitively; names equal so (x_1, X_01) keep their order (Array.sort is stable). One collator, the same
 // in the browser and in Node.
 import { implRoots, topCandidates } from './elaborate.js';
+import { genChain } from './util.js';
 
 const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
 
@@ -15,6 +16,28 @@ export const naturalCompare = (a, b) => collator.compare(String(a ?? ''), String
 export function hierarchyOrder(names, top = '') {
   const isTop = n => !!top && String(n).toLowerCase() === String(top).toLowerCase();
   return [...names].sort((a, b) => (isTop(a) === isTop(b) ? naturalCompare(a, b) : isTop(a) ? -1 : 1));
+}
+
+/** The instances of the compiled module `mod` as the Design pane lists them (from the instances in its source, like ISE's
+ *  Design view; moved from web/js/app.js, #7198, for the MCP too): [{ name (a generate loop's or branch's label its prefix,
+ *  label.name), module, loc }], in their source's order. */
+export function instancesOf(mod) {
+  const out = [];
+  const visit = (items, prefix) => {
+    for (const it of items || []) {
+      if (it.kind === 'instance') out.push({ name: prefix + it.name, module: it.module, loc: it.loc });
+      if (it.kind === 'generate_for') visit(it.items, `${prefix}${it.label}.`);
+      if (it.kind === 'generate_if') {
+        // (an else if chain in a loop, #3500)
+        for (const g of genChain(it)) {
+          visit(g.then, prefix + (g.label ? g.label + '.' : ''));
+          if (!g.elseChain) visit(g.else, prefix);
+        }
+      }
+    }
+  };
+  visit(mod.items, '');
+  return out;
 }
 
 /** A module's instances ({ name, module }) sorted by their names in natural order, then by their modules' (a copy). */
