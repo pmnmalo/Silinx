@@ -137,6 +137,12 @@ uiTest('#7393-#7398 the Modules: rows as the Hierarchy\'s, its own type only, th
   assert.equal(await ico('#mods .mod-row[data-module="traffic"]'), await ico('#hier .row[data-module="traffic"]'));
   // (its source's own type alone: [FSM], no ⁞VHDL-93⁞)
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#mods [data-module="traffic"] .badge')].map((b) => [b.textContent, b.classList.contains('base')])), [['FSM', true]]);
+  // (its source's file after its badges, #7415: its drawing's for a drawn module, its HDL file's else, as its Hierarchy
+  // row's "(file)": the same element and look)
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#mods .mod-row')].map((r) => `${r.dataset.module} ${r.querySelector('.meta')?.textContent}`)),
+    ['lamps (lamps.bool.json)', 'sevenseg (sevenseg.v)', 'timer (timer.vhd)', 'top (top.vhd)', 'traffic (traffic.fsm.json)']);
+  const metaOf = (sel) => page.eval((q) => { const m = document.querySelector(q); const c = getComputedStyle(m); return [m.tagName, m.className, m.textContent, c.color, c.fontSize, m.previousElementSibling.className]; }, sel);
+  assert.deepEqual(await metaOf('#mods .mod-row[data-module="traffic"] .meta'), await metaOf('#hier .row[data-module="traffic"] .meta'));
   // (its [Add Source] the device row's, #7412: the same element, class and look, right of its title as the device's is
   // right of its name; New Source)
   assert.deepEqual(await page.eval(() => [...document.querySelector('.mods-caption').children].map((c) => c.textContent)), ['▾', 'Modules', 'Add Source']);
@@ -157,6 +163,8 @@ uiTest('#7393-#7398 the Modules: rows as the Hierarchy\'s, its own type only, th
     await page.waitFor(() => document.querySelector('.mods-caption [data-tag=add]')?.textContent === 'Adicionar Fonte', [], { what: 'its button in Portuguese' });
     const p = await sameTag();
     assert.deepEqual([p.mine, p.right, p.text], [p.dev, [true, true], 'ADICIONAR FONTE']);
+    // (a file's name not translated, #7415)
+    assert.equal(await page.eval(() => document.querySelector('#mods .mod-row[data-module="traffic"] .meta').textContent), '(traffic.fsm.json)');
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   // (its count the instances a top uses: leaf in top twice, and once in orphan, which no top uses: ×2)
   await makeProject(env, { name: 'ModsUsed', top: 'top', files: {

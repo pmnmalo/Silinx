@@ -61,7 +61,7 @@ test('#7198 the MCP\'s project_info: the modules with their uses, the instances 
     const r = await call('project_info', { project: 'pp' });
     assert.deepEqual(r.data.modules.map((m) => [m.name, m.uses.length]), [['debounce', 4], ['pong', 0], ['sevenseg', 1]]);
     const lines = r.text.split('\n');
-    assert.ok(lines.includes('  modules (their uses): debounce ×4; pong ×0; sevenseg ×1'));
+    assert.ok(lines.includes('  modules (their uses): debounce (debounce.v) ×4; pong (pong.v) ×0; sevenseg (sevenseg.v) ×1'), lines.join('\n'));
     const at = lines.indexOf('  instances (the Design pane\'s Hierarchy):');
     assert.deepEqual(lines.slice(at + 1, at + 10), ['    pp (bench.circ.json)', '      Basys2 (xc3s250e-4-cp132)', '        pong (top)', '          db1 : debounce', '          db2 : debounce',
       '          dbL : debounce', '          dbR : debounce', '          display : sevenseg', '  stored in the folder <workspace>/pp on the disk; last back-up: none recorded']);
@@ -100,6 +100,23 @@ test('#7396 #7397 the MCP\'s project_info: the instances a top uses, none of Sil
     await P.writeFile('ou', 'basys2/src/orphan.vhd', V('orphan', 'u3 : entity work.leaf port map (a, y);'));
     await call('set_top', { project: 'ou', top: 'top' });
     const r = await call('project_info', { project: 'ou' });
-    assert.ok(r.text.split('\n').includes('  modules (their uses): leaf ×2; orphan ×0; top ×0'), r.text);
+    assert.ok(r.text.split('\n').includes('  modules (their uses): leaf (leaf.vhd) ×2; orphan (orphan.vhd) ×0; top (top.vhd) ×0'), r.text);
+  } finally { await fsp.rm(tmp, { recursive: true, force: true }); }
+});
+
+// #7415: each module's source as its Modules row names it, a drawn one's its drawing (traffic-fpga: traffic.fsm.json,
+// lamps.bool.json), an HDL one's its file; project_info's data and its line
+test('#7415 the MCP\'s project_info: each module\'s source, its drawing or its HDL file, as the Modules\' rows', async () => {
+  const fsp = await import('node:fs/promises');
+  const { scratchEnv } = await import('./server-helpers.js');
+  const tmp = await scratchEnv('silinx-module-uses-7415-');
+  try {
+    const { handle } = await import('../server/mcp.js');
+    let id = 0;
+    const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result; assert.equal(r.isError, false, r.content[0].text); return { text: r.content[0].text, data: r.structuredContent }; };
+    await call('new_project_from_example', { name: 'tf', example: 'traffic-fpga' });
+    const r = await call('project_info', { project: 'tf' });
+    assert.deepEqual(r.data.modules.map((m) => [m.name, m.source.split('/').pop()]), [['lamps', 'lamps.bool.json'], ['sevenseg', 'sevenseg.v'], ['timer', 'timer.vhd'], ['top', 'top.vhd'], ['traffic', 'traffic.fsm.json']]);
+    assert.ok(r.text.split('\n').includes('  modules (their uses): lamps (lamps.bool.json) ×1; sevenseg (sevenseg.v) ×1; timer (timer.vhd) ×1; top (top.vhd) ×0; traffic (traffic.fsm.json) ×1'), r.text);
   } finally { await fsp.rm(tmp, { recursive: true, force: true }); }
 });
