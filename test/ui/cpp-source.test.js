@@ -7,6 +7,8 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { pickSourceType, waitNewSourcePage } from './new-source-helpers.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -28,7 +30,7 @@ const row = (page, name) => page.eval((n) => {
 }, name);
 
 uiTest('#1590 a C++ source: its Design row [C++] and its HDL, its C Simulation (std::cout); New Source ▸ C++ Function (HLS); Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CppMod', top: 'twice', files: { 'src/twice.cpp': SRC } });
+  await makeProject(env, { name: 'CppMod', top: 'twice', files: { 'xc3s250e/src/twice.cpp': SRC } });
   await page.openProject('CppMod');
   await page.leftTab('design');
   await page.showMessages();
@@ -50,8 +52,8 @@ uiTest('#1590 a C++ source: its Design row [C++] and its HDL, its C Simulation (
   await waitNewSourcePage(page, 'Summary');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
-  await page.waitFor(() => window.SilinxApp.S.fileTree.includes('src/adder4.cpp') && window.SilinxApp.S.modules.some((m) => m.name === 'adder4'), [], { what: 'adder4.cpp and its module' });
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/adder4.cpp', [], { what: 'adder4.cpp opened' });
+  await page.waitFor(() => window.SilinxApp.S.fileTree.includes('xc3s250e/src/adder4.cpp') && window.SilinxApp.S.modules.some((m) => m.name === 'adder4'), [], { what: 'adder4.cpp and its module' });
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/adder4.cpp', [], { what: 'adder4.cpp opened' });
   assert.match(await page.eval(() => window.Silinx.active.editor.getValue()), /void adder4\(ap_uint<4> a, ap_uint<4> b, ap_uint<5> &sum, bool &carry\)/);
   assert.deepEqual(await row(page, 'adder4'), ['C++*', 'VHDL-93']);
   assert.deepEqual(await page.eval(() => window.SilinxApp.S.lib.modules.get('adder4').ports.map((p) => p.name)), ['ap_rst', 'ap_start', 'ap_done', 'ap_idle', 'ap_ready', 'a', 'b', 'sum', 'sum_ap_vld', 'carry', 'carry_ap_vld']);

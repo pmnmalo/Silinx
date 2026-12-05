@@ -12,6 +12,8 @@ import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { waitBound } from './collab-helpers.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -45,13 +47,13 @@ const rows = (page) => page.eval(() => [...document.querySelectorAll('#collab-pa
 const readOnly = (p) => p.eval(() => window.Silinx.active.editor.readOnly());
 
 uiTest('#3997 the Sharing menu: a viewer made an editor, then a viewer again (the editors\' link renewed, the old one only follows); Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'Roles', top: 'top', files: { 'src/top.vhd': TOP } });
+  await makeProject(env, { name: 'Roles', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP } });
   await page.openProject('Roles');
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/top.vhd'));
   const [link, old] = await page.eval(async () => { const m = await import('/js/collab-share.js'); await m.startSharing('Ana'); return [m.sharedLink(), m.editorsLink()]; });
   const rp = await join(link, 'Rui');
   try {
-    await rp.waitFor(() => window.Silinx.active?.path === 'src/top.vhd', [], { what: 'the owner\'s editor followed' });
+    await rp.waitFor(() => window.Silinx.active?.path === 'xc3s250e/src/top.vhd', [], { what: 'the owner\'s editor followed' });
     assert.equal(await readOnly(rp), true);
     await page.waitConsole(/^Rui follows your project "Roles"\.$/m);
     // the owner's menu: Rui's Viewer | Editor (#4849, test/ui/collab-roles-menu.test.js); no role command in it (#4646)
@@ -72,7 +74,7 @@ uiTest('#3997 the Sharing menu: a viewer made an editor, then a viewer again (th
     await choose(page, 'editor');
     await page.waitConsole(/^Rui is an editor now: they edit the project's text files and drawings with you\.$/m);
     await rp.waitConsole(/^Ana made you an editor: you edit the project's text files and drawings with them\.$/m);
-    await rp.waitFor(() => window.Silinx.active?.path === 'src/top.vhd' && window.Silinx.active.editor && !window.Silinx.active.editor.readOnly(), [], { what: 'Rui\'s editor editable', timeout: 10000 });
+    await rp.waitFor(() => window.Silinx.active?.path === 'xc3s250e/src/top.vhd' && window.Silinx.active.editor && !window.Silinx.active.editor.readOnly(), [], { what: 'Rui\'s editor editable', timeout: 10000 });
     // both sides: Editor pressed at the owner's; Rui's tab, the roles read only (no control)
     await page.waitFor(() => document.querySelector('#collab-page .collab-role-state[data-role="editor"]')?.getAttribute('aria-pressed') === 'true', [], { what: 'Editor pressed' });
     assert.deepEqual(await roles(page), [['Rui', [['Viewer', 'false', 'Make Rui a Viewer', false], ['Editor', 'true', '', false]]]]);
@@ -84,8 +86,8 @@ uiTest('#3997 the Sharing menu: a viewer made an editor, then a viewer again (th
     assert.deepEqual((await rp.consoleText()).split('\n').slice(rConsoleAt).map((l) => l.trim()).filter(Boolean), ['Ana made you an editor: you edit the project\'s text files and drawings with them.']);
     await Promise.all([waitBound(page, 'bound at the owner\'s'), waitBound(rp, 'bound at Rui\'s')]);   // (#6284; his editor editable, above)
     await type(rp, '-- by Rui\n');
-    for (let t = Date.now(); Date.now() - t < 8000 && await readWs(env, 'Roles', 'src/top.vhd') !== `-- by Rui\n${TOP}`;) await new Promise((r) => setTimeout(r, 100));
-    assert.equal(await readWs(env, 'Roles', 'src/top.vhd'), `-- by Rui\n${TOP}`);
+    for (let t = Date.now(); Date.now() - t < 8000 && await readWs(env, 'Roles', 'xc3s250e/src/top.vhd') !== `-- by Rui\n${TOP}`;) await new Promise((r) => setTimeout(r, 100));
+    assert.equal(await readWs(env, 'Roles', 'xc3s250e/src/top.vhd'), `-- by Rui\n${TOP}`);
     assert.deepEqual((await menu(page)).slice(1, 3), [['Rui', 'ViewerEditor'], '-']);
     await page.eval(() => document.body.click());
     // made a viewer again (the tab's Viewer): read only; the editors' link renewed
@@ -93,7 +95,7 @@ uiTest('#3997 the Sharing menu: a viewer made an editor, then a viewer again (th
     await choose(page, 'viewer');
     await page.waitConsole(/^Rui is a viewer now: the editors' link was renewed \(the old one only follows\); your other editors keep editing\.$/m);
     await rp.waitConsole(/^Ana made you a viewer: you follow the project, read only\.$/m);
-    await rp.waitFor(() => window.Silinx.active?.path === 'src/top.vhd' && window.Silinx.active.editor?.readOnly(), [], { what: 'Rui\'s editor read only', timeout: 10000 });
+    await rp.waitFor(() => window.Silinx.active?.path === 'xc3s250e/src/top.vhd' && window.Silinx.active.editor?.readOnly(), [], { what: 'Rui\'s editor read only', timeout: 10000 });
     await page.waitFor(() => document.querySelector('#collab-page .collab-role-state[data-role="viewer"]')?.getAttribute('aria-pressed') === 'true', [], { what: 'Viewer pressed again' });
     const renewed = await page.eval(async () => (await import('/js/collab-share.js')).editorsLink());
     assert.notEqual(renewed, old);
@@ -107,10 +109,10 @@ uiTest('#3997 the Sharing menu: a viewer made an editor, then a viewer again (th
     // the old editors' link: it opens, but what its page changes is written nowhere
     const op = await join(old, 'Old');
     try {
-      await op.waitFor(() => window.Silinx.active?.path === 'src/top.vhd' && window.Silinx.active.editor, [], { what: 'the old link\'s page' });
+      await op.waitFor(() => window.Silinx.active?.path === 'xc3s250e/src/top.vhd' && window.Silinx.active.editor, [], { what: 'the old link\'s page' });
       if (!await readOnly(op)) { await waitBound(op); await type(op, '-- the old link\n'); }
       await new Promise((r) => setTimeout(r, 1000));
-      assert.equal(await readWs(env, 'Roles', 'src/top.vhd'), `-- by Rui\n${TOP}`);
+      assert.equal(await readWs(env, 'Roles', 'xc3s250e/src/top.vhd'), `-- by Rui\n${TOP}`);
     } finally { await op.close(); }
     // in Portuguese: the roles, the commands; the tab's Espectador | Editor, its tip
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));

@@ -11,6 +11,8 @@ import { halfAdder } from '../circuit-helpers.mjs';
 // (a System's instruments, #6433: the Terminal, the MQTT broker)
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -20,11 +22,11 @@ const ED = '.doc:not([hidden]) .circuit-editor';
 const rows = (page) => page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-lib-part[data-part]`)].map((b) => b.dataset.part).filter((t) => !t.startsWith('module:')), ED);
 
 uiTest('Circuit editor: the Parts panel on the left, its drawings, search, categories; a part placed; folded, remembered; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircParts', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
+  await makeProject(env, { name: 'CircParts', top: '', files: { 'xc3s250e/src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircParts');
   await page.eval(() => { try { localStorage.removeItem('silinx.circuit.parts.folded'); } catch { /* none */ } });
-  await page.eval(() => window.SilinxApp.openFile('src/half_adder.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/half_adder.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-lib-part`), [ED], { what: 'the parts' });
   // (#6526) no part in your library: the panel reads none and is not drawn again later on its own (a redraw under a click
   // loses it: its rows the same elements a while after)

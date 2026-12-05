@@ -11,6 +11,8 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -30,10 +32,10 @@ const menu = async (page) => {
 
 uiTest('#3227 #5868 the owner\'s page hosts the shared project: the follower opens the link and is in, no code; read only; an edit arrives; no Add a User…; Stop Sharing; the follower in Portuguese', E, async (page) => {
   // (a file of 400 KB: the owner's first message to a follower, the whole project)
-  await makeProject(env, { name: 'Hosted', top: 'top', files: { 'src/top.vhd': TOP, 'doc/notes.txt': BIG } });
+  await makeProject(env, { name: 'Hosted', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP, 'doc/notes.txt': BIG } });
   await page.openProject('Hosted');
   await noStun(page);
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/top.vhd'));
   const link = await page.eval(async () => { const m = await import('/js/collab-share.js'); await m.startSharing('Ana', { via: 'host' }); return m.sharedLink(); });
   assert.match(link, /^http:\/\/[^/]+\/#view=[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}\.host\.[A-Za-z0-9_-]{86}&owner=[A-Za-z0-9_-]{86}$/);
   await page.waitConsole(/^This page hosts the shared project: its followers find it at the meeting point when they open the link; it lasts while this page is open\.$/m);
@@ -51,7 +53,7 @@ uiTest('#3227 #5868 the owner\'s page hosts the shared project: the follower ope
     await fp.waitFor(() => window.Silinx?.project?.name === 'Hosted' && window.Silinx.startupChecked, [], { what: 'the hosted project open', timeout: 60000 });
     // (no code shown nor asked, at any point)
     assert.equal(await fp.eval(() => !!document.querySelector('.dlg-overlay textarea')), false);
-    await fp.waitFor(() => window.Silinx.active?.path === 'src/top.vhd', [], { what: 'the owner\'s editor followed' });
+    await fp.waitFor(() => window.Silinx.active?.path === 'xc3s250e/src/top.vhd', [], { what: 'the owner\'s editor followed' });
     assert.equal(await fp.eval(() => window.Silinx.active.editor.getValue()), TOP);
     assert.equal(await fp.eval(async () => (await (await import('/js/api.js')).api.readFile('Hosted', 'doc/notes.txt')).length), BIG.length);
     assert.equal(await fp.eval(() => window.Silinx.active.editor.readOnly()), true);

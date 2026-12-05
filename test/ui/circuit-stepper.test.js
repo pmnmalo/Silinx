@@ -7,6 +7,8 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -18,10 +20,10 @@ const CIRC = { format: 'silinx-circuit', version: 1, name: 'st', lang: 'vhdl',
 const shown = (page) => page.eval((ed) => { const g = document.querySelector(`${ed} .circ-canvas [data-id=M1]`); return [[...g.querySelectorAll('.circ-step-led')].map((l) => (l.classList.contains('on') ? 1 : 0)).join(''), g.querySelector('.circ-step-angle').textContent]; }, ED);
 
 uiTest('#5476 Circuit editor: a stepper motor stepped by four switches in Try it, its LEDs and its angle; its Part info in Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircStep', top: '', files: { 'src/st.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'CircStep', top: '', files: { 'xc3s250e/src/st.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircStep');
-  await page.eval(() => window.SilinxApp.openFile('src/st.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/st.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=M1] .circ-step-can`), [ED], { what: 'the motor drawn' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
   assert.deepEqual(await page.eval((ed) => { const b = document.querySelector(`${ed} .circ-lib-part[data-part="stepper-28byj48"]`); return [b?.dataset.group, b?.textContent]; }, ED), ['Outputs', 'Stepper motor (28BYJ-48, ULN2003 board)']);
