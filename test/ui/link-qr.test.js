@@ -188,9 +188,11 @@ uiTest('#4612 Share Project, a copy: the link\'s buttons in one row below its bo
         const before = await box(page);
         const link = await gen(page);
         const n = await linesOf(page, link.length), lines = Math.min(n, MAX_LINES);
-        // (a short link fits; the gates' full link does not, nor, on a phone, an empty project's)
-        if (form === 'short' || (project === 'rowlamp' && width > 400)) assert.ok(n <= MAX_LINES, `${what}: ${n} lines`);
-        else assert.ok(n > MAX_LINES, `${what}: ${n} lines`);
+        // (a short link fits; the gates' full link does not, nor, on a phone, an empty project's; an empty project's on a wide
+        // screen, about 800 characters since its device's settings are its bench part's (#7191), 8 lines or 9 by the fonts
+        // (CI's 9, #7270): either, the box following it)
+        if (form === 'short') assert.ok(n <= MAX_LINES, `${what}: ${n} lines`);
+        else if (project === 'rowgates' || width <= 400) assert.ok(n > MAX_LINES, `${what}: ${n} lines`);
         // hidden: a dot per character, as many lines as the link (the full gates' scrolled); the buttons in one row
         // below the box (two rows on a phone, still below it)
         const hidden = await box(page);
