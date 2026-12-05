@@ -1,6 +1,6 @@
 // Night 1 of the Spartan-6 measurements (stage S6-0, #733): the work folder that ise-s6.sh implements.
 // For each board (nexys3: XC6SLX16-3CSG324, atlys: XC6SLX45-3CSG324; mimas-v2: XC6SLX9-2CSG324, the XC6SLX9's phase 0,
-// #7066):
+// #7066; edge-spartan6: XC6SLX9-2TQG144, the EDGE Spartan 6's, #7364):
 //   impl-<board>/<example>/   src/ (the example's HDL as the oracle's ISE build gives it to XST, server/ise.js), top.prj
 //                             (XST's project), top.ucf (the board's pin assignment, as the New Project wizard writes it),
 //                             top.txt (the top's name): ISE implements it from the HDL
@@ -24,7 +24,7 @@ import { synthesizeOpen } from '../../../../core/synth-front.js';
 import { yosysNode } from '../../src/synth-open-node.js';
 
 /** The boards of night 1 and their parts as ISE names them. */
-export const BOARDS = { nexys3: 'xc6slx16-csg324-3', atlys: 'xc6slx45-csg324-3', 'mimas-v2': 'xc6slx9-csg324-2' };
+export const BOARDS = { nexys3: 'xc6slx16-csg324-3', atlys: 'xc6slx45-csg324-3', 'mimas-v2': 'xc6slx9-csg324-2', 'edge-spartan6': 'xc6slx9-tqg144-2' };
 
 /** The UCF of the open synthesis's netlist (#7129): a one-bit vector port (btn(0 downto 0)) is a scalar in Yosys's EDIF,
  *  so its NET "btn<0>" is NET "btn" there (ngdbuild's ConstraintSystem:59 otherwise, which -aul does not cover on a
@@ -95,7 +95,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const only = opt('--only')?.split(','), boards = opt('--boards')?.split(',');
   const noEdif = args.includes('--no-edif');
   const work = path.resolve(args.find(a => !a.startsWith('--')) || '');
-  if (!args.length) { console.error('usage: node research/s6/night1.mjs <work folder> [--only a,b] [--boards nexys3,atlys,mimas-v2] [--no-edif]'); process.exit(2); }
+  if (!args.length) { console.error('usage: node research/s6/night1.mjs <work folder> [--only a,b] [--boards nexys3,atlys,mimas-v2,edge-spartan6] [--no-edif]'); process.exit(2); }
   const m = await writeNight1(work, { ...(only && { only }), ...(boards && { boards }), edif: !noEdif });
   for (const [b, e] of Object.entries(m.boards)) console.log(`${b} (${e.part}): ${Object.keys(e.examples).length} examples${Object.entries(e.examples).filter(([, x]) => x.unmatched.length).map(([n, x]) => `; ${n} unmatched ${x.unmatched.join(' ')}`).join('')}`);
   console.log(`-> ${work}`);
