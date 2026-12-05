@@ -113,6 +113,9 @@ export const PT = {
   'Not made: another file of the project folder has its name. Make Module… (right-click) makes it under another name.': 'Não gerado: outro ficheiro da pasta do projeto tem o seu nome. Gerar Módulo… (botão direito) gera-o com outro nome.',
   'No HDL': 'Sem HDL', 'Its HDL cannot be made: its errors are in the Console': 'O seu HDL não pode ser gerado: os seus erros estão na Consola', 'Generate HDL File…': 'Gerar Ficheiro HDL…', 'Generate HDL File': 'Gerar Ficheiro HDL',
   'Design hierarchy': 'Hierarquia do projeto',
+  // the Design pane's Modules (#7198, web/js/design-modules.js)
+  'Drag to share the Design pane between the Hierarchy and the Modules': 'Arraste para repartir o painel Desenho entre a Hierarquia e os Módulos',
+  'Not used: a module of the project no top instantiates': 'Não usado: um módulo do projeto que nenhum topo instancia',
   // toolbar / panels
   'New Project': 'Novo Projeto', 'Open Project': 'Abrir Projeto', 'Cut': 'Cortar', 'Copy': 'Copiar',
   'Paste': 'Colar', 'Find': 'Procurar', 'View RTL Schematic': 'Ver Esquemático RTL',
