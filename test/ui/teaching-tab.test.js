@@ -35,7 +35,7 @@ uiTest('#3533 #3699 #4257 #4322 the Teaching tab: the labs and the exercises (no
   await makeProject(env, { name: 'TeachTab', template: 'gates-fpga' });
   await page.openProject('TeachTab');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#left-tabs .tab[data-page]')].map((t) => t.dataset.page).filter((p) => !['procs', 'emu'].includes(p))),
-    ['start', 'design', 'files', 'libraries', 'collab', 'teaching']);
+    ['start', 'design', 'files', 'collab', 'teaching']);
   assert.deepEqual(await page.eval(() => { const t = document.querySelector('#left-tabs .tab[data-page=teaching]'); return [t.querySelector('.tab-lbl').textContent, !!t.querySelector('.tab-ico svg')]; }), ['Teaching', true]);
   await page.leftTab('teaching');
   await page.waitFor(() => document.getElementById('teach-page').hasAttribute('data-project'), [], { what: 'the commands enabled' });

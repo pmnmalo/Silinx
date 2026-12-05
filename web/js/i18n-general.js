@@ -127,7 +127,7 @@ export const PT = {
   'Collapse the Properties panel': 'Recolher o painel das propriedades', 'Expand the Properties panel': 'Expandir o painel das propriedades',   // (#1713)
   'Show / hide the symbols panel': 'Mostrar / esconder o painel dos símbolos',
   'Design': 'Projeto', 'View:': 'Vista:', 'Processes:': 'Processos:', 'Processes': 'Processos', 'Start': 'Início', 'Files': 'Ficheiros',
-  'Libraries': 'Bibliotecas', 'Console': 'Consola', 'Errors': 'Erros', 'Warnings': 'Avisos', 'Ready': 'Pronto', 'Clear': 'Limpar',
+  'Console': 'Consola', 'Errors': 'Erros', 'Warnings': 'Avisos', 'Ready': 'Pronto', 'Clear': 'Limpar',
   'Project Commands': 'Comandos do Projeto', 'No projects yet.': 'Ainda não há projetos.',
   'File Name': 'Nome do Ficheiro', 'Association': 'Associação', 'Behavioral': 'Comportamental',
   // processes

@@ -1,4 +1,4 @@
-// The Collaboration tab (#4215): a tab of the Design pane's row (Start, Design, Files, Libraries, Collaboration,
+// The Collaboration tab (#4215): a tab of the Design pane's row (Start, Design, Files, Collaboration,
 // Teaching: #4577), in both interfaces, gathering the git commands (#3194, web/js/git.js) as the Teaching tab gathers the
 // labs (#3533): the project's GitHub repository and branch (how many files are in conflict), Commit…, Push, Pull, New
 // Branch…, Switch Branch…, Merge Branch… (#4213), Changes… (#4581: how many, the window of web/js/git-changes.js, which
