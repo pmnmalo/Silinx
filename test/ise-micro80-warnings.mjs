@@ -74,3 +74,12 @@ export const MICRO80_S6_WARNINGS = [
   'WARNING:Xst:2677 - Node <ucode_25> of sequential type is unconnected in block <cpu>.',
   "WARNING:Xst:2999 - Signal 'rom', unconnected in block 'light8080', is tied to its initial value.",
 ];
+
+/** On the Mimas V2's XC6SLX9 (#7337): the Spartan-6's but three of XST's unconnected microcode bits (cpu/ucode_25 in the
+ *  top, ucode_12 and ucode_13 in light8080), which XST does not report on this part (ISE 14.7 at -2, 2026-12-05). */
+const LX9_ABSENT = new Set([
+  'WARNING:Xst:2677 - Node <cpu/ucode_25> of sequential type is unconnected in block <micro80_top>.',
+  'WARNING:Xst:2677 - Node <ucode_12> of sequential type is unconnected in block <light8080>.',
+  'WARNING:Xst:2677 - Node <ucode_13> of sequential type is unconnected in block <light8080>.',
+]);
+export const MICRO80_LX9_WARNINGS = MICRO80_S6_WARNINGS.filter(w => !LX9_ABSENT.has(w));

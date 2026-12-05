@@ -2,17 +2,18 @@
 // impl.s6Map), against Silinx's Map (#3139): nextpnr-himbaechel's spartan6 WebAssembly package packs Yosys's netlist into
 // the sites of Silinx's Map (checked site by site at Place & Route: samePacking) and places them, its pads and clocks by
 // its own rules; Silinx routes them with nextpnr, checks the routing and writes the bitstream. Each one routed on every
-// seed, its PERIOD met, the routing check passed, every feature of the design in the bit database, with no warning; its
-// slices, LUTs and flip-flops those of Silinx's Map, its period (the best of nextpnr's seeds) within PERIOD_NOISE of
-// Silinx's Map's, and the board's examples within PARITY of it on average (the geometric mean of the ratios: one
-// example's period moves by up to 20 % from seed to seed, both Maps alike, #2798). The figures in
+// seed, its PERIOD met, the routing check passed, every feature of the design in the bit database, its board's warnings
+// alone (the Mimas V2's pins, #7337); its slices, LUTs and flip-flops those of Silinx's Map, its period (the best of
+// nextpnr's seeds) within PERIOD_NOISE of Silinx's Map's, and the board's examples within PARITY of it on average (the
+// geometric mean of the ratios: one example's period moves by up to 20 % from seed to seed, both Maps alike, #2798). The
+// figures in
 // packages/silinx-fpga/research/s6/README.md (#3139).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { EXAMPLES, targetName, exampleProject } from './examples-lib.mjs';
+import { EXAMPLES, targetName, exampleProject, BOARD_WARNINGS } from './examples-lib.mjs';
 
 // the bar of #3139: 5 % on average (the maintainer's, 2026-11-12; the Spartan-3E's about 4 %, #2797. Measured on
 // 2026-11-12: 1.7 % on the Nexys3, 4.1 % on the Atlys, the best of 3 seeds; over 9 seeds the two Maps' mean periods within
@@ -51,7 +52,7 @@ export function packTests(t, examples = EXAMPLES) {
   const ratios = new Map();
 
   for (const example of examples) {
-    test(`#3138 #3139 example ${example} on ${targetName(t)} with nextpnr's Map: packed as Silinx's Map, routed on every seed, its bitstream, no warning; its size Silinx's Map's, its period within ${Math.round((PERIOD_NOISE - 1) * 100)} %`, { timeout: 900000 }, async (ctx) => {
+    test(`#3138 #3139 example ${example} on ${targetName(t)} with nextpnr's Map: packed as Silinx's Map, routed on every seed, its bitstream, its board's warnings alone; its size Silinx's Map's, its period within ${Math.round((PERIOD_NOISE - 1) * 100)} %`, { timeout: 900000 }, async (ctx) => {
       const { dir, project } = exampleProject(example, t, tmp);
       try {
         // Silinx's Map first (impl.s6Map 'silinx': nextpnr's is the default since #3140), then nextpnr's on the same synthesis
@@ -62,7 +63,7 @@ export function packTests(t, examples = EXAMPLES) {
         const lines = linesOf(job);
         assert.ok(!lines.some(l => /^Netlist: /.test(l)), 'the synthesis run again');
         assert.equal(job.status, 'ok', lines.filter(l => /ERROR|nextpnr, seed|^ {2}/.test(l)).join('\n'));
-        assert.deepEqual(lines.filter(l => /WARNING/.test(l)), []);
+        assert.deepEqual(lines.filter(l => /WARNING/.test(l)), BOARD_WARNINGS[t.board]?.[example] ?? []);   // (the Mimas V2's pins, #7337)
         const seeds = lines.filter(l => /^nextpnr, seed/.test(l));
         assert.deepEqual(seeds.map(l => l.replace(/ [\d.]+ ns/, ' … ns')), [1, 2, 3].map(s => `nextpnr, seed ${s}: ${example === 'gates-fpga' ? 'no clocked paths' : 'minimum period … ns'}.`));
         const sites = +/^Packed and placed (\d+) sites by nextpnr in /.exec(lines.find(l => /^Packed and placed /.test(l)) ?? '')?.[1];

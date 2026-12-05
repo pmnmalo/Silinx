@@ -14,11 +14,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { S6_TARGETS, targetName, exampleProject, silinxFlow } from './examples-lib.mjs';
+import { S6_TARGETS, BOARD_WARNINGS, targetName, exampleProject, silinxFlow } from './examples-lib.mjs';
 
 for (const example of ['uart-fpga', 'blinky-fpga', 'clock-fpga', 'stopwatch-fpga', 'micro80-fpga']) {
   for (const t of S6_TARGETS) {
-    test(`example ${example} on ${targetName(t)} by nextpnr: every seed routes, no warning`, { timeout: 600000 }, async () => {
+    test(`example ${example} on ${targetName(t)} by nextpnr: every seed routes, its board's warnings alone`, { timeout: 600000 }, async () => {
       const tmp = fs.mkdtempSync(path.join(os.tmpdir(), `silinx-${example}-nextpnr-`));
       try {
         const { dir, project } = exampleProject(example, t, tmp);
@@ -28,7 +28,7 @@ for (const example of ['uart-fpga', 'blinky-fpga', 'clock-fpga', 'stopwatch-fpga
         assert.equal(job.status, 'ok', lines.filter(l => /ERROR|nextpnr, seed/.test(l)).join('\n'));
         assert.deepEqual(lines.filter(l => /^nextpnr, seed/.test(l)).map(l => l.replace(/ [\d.]+ ns/, ' … ns')),
           ['nextpnr, seed 1: minimum period … ns.', 'nextpnr, seed 2: minimum period … ns.', 'nextpnr, seed 3: minimum period … ns.']);
-        assert.deepEqual(lines.filter(l => /WARNING/.test(l)), []);
+        assert.deepEqual(lines.filter(l => /WARNING/.test(l)), BOARD_WARNINGS[t.board]?.[example] ?? []);   // (the Mimas V2's pins, #7337)
         assert.ok(lines.includes('All signals are completely routed.'));
       } finally {
         fs.rmSync(tmp, { recursive: true, force: true });

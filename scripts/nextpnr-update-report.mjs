@@ -47,9 +47,9 @@ export const PINNED = [chipdbPin('spartan3e', 'nextpnr-s3e', 'packages/silinx-fp
 const RELEASE = /^https:\/\/github\.com\/pmnmalo\/nextpnr-spartan\/releases\/download\/[a-z0-9]+-v\d+\.\d+\.\d+\/[\w.-]+\.tgz$/;
 export const MARK = '<!-- silinx:nextpnr-update -->';
 // a board of each family's nextpnr, with the device of each and the package that places and routes it: the Spartan-3E's
-// (the examples' Basys2-250), the Spartan-6's two
+// (the examples' Basys2-250), the Spartan-6's three (the Mimas V2's, #7337)
 export const BOARDS = { 'basys2-250': { board: 'basys2', variant: '250', pkg: PACKAGES[0] }, nexys3: { board: 'nexys3', pkg: PACKAGES[1] },
-  atlys: { board: 'atlys', pkg: PACKAGES[1] } };
+  atlys: { board: 'atlys', pkg: PACKAGES[1] }, 'mimas-v2': { board: 'mimas-v2', pkg: PACKAGES[1] } };
 // the jobs of a board (--shard k/SHARDS: its examples alternately), each measuring both sides within its time limit
 export const SHARDS = 2;
 const METRICS = [['slices', 'slices'], ['luts', 'LUTs'], ['ffs', 'FFs'], ['period', 'min. period (ns)'], ['seconds', 'run time (s)']];

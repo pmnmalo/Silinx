@@ -23,8 +23,9 @@ unchanged). For the **Basys2-100 and Basys2-250
 (XC3S100E / XC3S250E-CP132) and the Nexys2-500 and Nexys2-1200 (XC3S500E / XC3S1200E-FG320)**
 Silinx also places and routes (nextpnr) and writes the bitstream: the device descriptions ship with
 Silinx, and the bitstreams it writes for the tested designs are byte for byte those ISE's bitgen writes for the same routing (ISE's DRC finds no error in them). The same holds in the
-local server for the Spartan-6 boards, the **Nexys3 and the Atlys** (XC6SLX16 / XC6SLX45-CSG324; the Atlys's
-seven-segment display and VGA on its VHDCI connector), and in the browser edition (#2103). The toolchain
+local server for the Spartan-6 boards, the **Nexys3, the Atlys and the Mimas V2** (XC6SLX16 / XC6SLX45-CSG324,
+XC6SLX9-2CSG324; the Atlys's seven-segment display and VGA on its VHDCI connector; the Mimas V2's display has three
+digits, a fourth's enable on a header pin), and in the browser edition (#2103, #7337). The toolchain
 is the project's: its device offers the toolchains that implement it (*Project ▸ Design Properties ▸ Toolchain*, or
 *This project* in *Tools ▸ Toolchain Settings*, with the project's programmer and cable), and the Silinx toolchain is a new
 project's on these boards, so students need nothing else for them; a device the Silinx toolchain does not implement (the
@@ -62,7 +63,7 @@ needs no ISE at all (the Spartan-3E Starter Kit's XC3S500E-FG320 is the Nexys2-5
 package). Developers can build another package's description from an ISE
 (`packages/silinx-fpga/research/s3e-route/build-device.mjs`, into `~/.silinx/devices/`) once its pads are in the bit
 database. The open
-toolchain also takes **the Spartan-6 boards (Nexys3, Atlys)** in the local server, to a bitstream ISE's bitgen
+toolchain also takes **the Spartan-6 boards (Nexys3, Atlys, Mimas V2)** in the local server, to a bitstream ISE's bitgen
 writes byte for byte for the same routing (in the browser edition too, #2103: [docs/OPEN-TOOLCHAIN.md](../../OPEN-TOOLCHAIN.md)). From the command line: `node packages/silinx-fpga/research/s3e-route/open-flow.mjs <project
 folder> <out folder>`.
 Beyond Xilinx, it takes **the 1BitSquared iCEBreaker** (Lattice iCE40UP5K-SG48): Yosys's `synth_ice40`,

@@ -1,12 +1,12 @@
 // The examples built on the boards (#6991: test/examples.test.js's, a test file within 15 minutes): the Spartan-3E's and the
-// Spartan-6's (boardTests: examples.test.js the Basys2's, examples-nexys2, examples-nexys3 and examples-atlys the others'),
-// the iCE40's (ice40BoardTests: examples-nexys3.test.js).
+// Spartan-6's (boardTests: examples.test.js the Basys2's, examples-nexys2, examples-nexys3, examples-atlys and
+// examples-mimas-v2 the others'), the iCE40's (ice40BoardTests: examples-nexys3.test.js).
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { EXAMPLES, targetsOf, ICE40_TARGETS, targetsFor, exampleBoard, targetName, exampleProject, silinxFlow } from './examples-lib.mjs';
+import { EXAMPLES, targetsOf, ICE40_TARGETS, targetsFor, exampleBoard, targetName, exampleProject, silinxFlow, BOARD_WARNINGS } from './examples-lib.mjs';
 
 // known failures, with their issue: the test still runs, as a todo
 const KNOWN = {};
@@ -14,27 +14,28 @@ const KNOWN = {};
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-examples-'));
 // the shipped device descriptions, never ones built in the user's ~/.silinx/devices
 process.env.SILINX_CONFIG_DIR = path.join(tmp, 'config');
-/** The examples on the boards of the Spartan-3E and the Spartan-6 named (TARGETS' board: basys2, nexys2, nexys3, atlys). */
+/** The examples on the boards of the Spartan-3E and the Spartan-6 named (TARGETS' board: basys2, nexys2, nexys3, atlys, mimas-v2). */
 export function boardTests(boards) {
   // two builds at a time: each runs in its own process (server/open-flow-run.js), and one after another
   // they took most of the unit tests' time
   describe('the examples on every board', { concurrency: 2 }, () => {
     for (const name of EXAMPLES) {
       for (const t of targetsOf(name).filter(x => boards.includes(x.board))) {
-        test(`example ${name} on the ${targetName(t)}: the Silinx toolchain builds the bitstream, no warning`, { timeout: 600000, todo: KNOWN[`${name}-${targetName(t)}`] || KNOWN[name] }, async () => {
+        test(`example ${name} on the ${targetName(t)}: the Silinx toolchain builds the bitstream, its board's warnings alone`, { timeout: 600000, todo: KNOWN[`${name}-${targetName(t)}`] || KNOWN[name] }, async () => {
           const { dir, project } = exampleProject(name, t, tmp);
           const job = await silinxFlow(dir, project);
           const log = job.lines.join('\n');
           assert.equal(job.status, 'ok', log.slice(-3000));
           // (the Spartan-6's parts, #732: the steps the toolchain has for them, every one the test runs)
-          assert.match(log, project.device.family === 'spartan6' ? new RegExp(`Device: ${project.device.part}${project.device.package}-3: the Spartan-6: synthesis, `)
+          // (its speed grade the board's: the Mimas V2's -2, #7066)
+          assert.match(log, project.device.family === 'spartan6' ? new RegExp(`Device: ${project.device.part}${project.device.package}${project.device.speed}: the Spartan-6: synthesis, `)
             : new RegExp(`Device: ${project.device.part}${project.device.package}-4: device description \\(shipped with Silinx\\) and bit database\\.`));
           assert.match(log, /All signals are completely routed\./);
           assert.match(log, new RegExp(`Bitstream: build/${project.top}\\.bit \\(\\d+ bytes, every feature in the bit database\\)`));
           // a combinational example (gates) has no clock, so no PERIOD constraint to meet
           if (/PERIOD/.test(fs.readFileSync(path.join(dir, project.constraints), 'utf8'))) assert.match(log, /All constraints were met\./);
           else assert.match(log, /No timing constraints \(PERIOD\) in the UCF\./);
-          assert.deepEqual(job.lines.filter(l => /warning/i.test(l)), []);
+          assert.deepEqual(job.lines.filter(l => /warning/i.test(l)), BOARD_WARNINGS[t.board]?.[name] ?? []);
         });
       }
     }
