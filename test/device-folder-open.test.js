@@ -162,3 +162,14 @@ test('#7297 a new project with no board: in its default chip\'s folder, xc3s250e
   assert.equal((await srv.call('GET', '/projects/Nb')).body.moved, undefined);
   assert.ok(fs.existsSync(path.join(P.projectDir('Nb'), 'xc3s250e/src/b.vhd')));
 });
+
+// #7331: a single device's sources its list does not name (a test design's src/gcd.c, its list empty) moved with the rest
+test('#7331 a project made from a test design whose list names no source: its src/gcd.c and its constraints in its device\'s folder', async () => {
+  await P.createProject({ name: 'Gcd', template: 'gcd' });
+  const pj = await P.readProject('Gcd'), tree = await P.fileTree('Gcd');
+  assert.equal(pj.constraints, 'xc3s250e/constraints/top.ucf');
+  assert.ok(tree.includes('xc3s250e/src/gcd.c') && !tree.some((f) => f.startsWith('src/')), tree.join(', '));
+  // (opened: not moved again, nothing said)
+  const r = await srv.call('GET', '/projects/Gcd');
+  assert.equal(r.body.moved, undefined);
+});

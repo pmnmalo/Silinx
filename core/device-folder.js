@@ -15,6 +15,9 @@ import { BENCH_PATH } from './system-doc.js';
 
 export { folderBase } from './import-source.js';
 
+// a device's own sub-folders at a project's root (its sources, test benches, constraints, a Zynq's PS program, #7013)
+const DEVICE_SUBS = /^(src|sim|constraints|ps)\//;
+
 const lc = (s) => String(s ?? '').toLowerCase();
 
 /** The default name (and folder) of the bench's device `dev` (core/bench-shape.js benchDevices's: { type, board }), none of
@@ -45,7 +48,9 @@ export function singleDeviceLayout(pj, files = [], texts = {}) {
   const devs = bench ? benchDevices(bench) : [];
   if (devs.length !== 1 || devs[0].kind === 'instrument') return null;
   const dev = devs[0], part = bench.parts.find((p) => p.id === dev.id);
-  const owned = ownedOf(pj, files).filter((f) => !relInNode(f, BENCH_PATH.split('/')[0]));
+  // (its own: its list's, its constraints, its drawings, and whatever its device's sub-folders hold, a source it does not
+  // list among them, #7331: src/gcd.c of a test design whose list is empty)
+  const owned = [...new Set([...ownedOf(pj, files), ...files.filter((f) => DEVICE_SUBS.test(String(f)))])].filter((f) => !relInNode(f, BENCH_PATH.split('/')[0]));
   const label = String(part.label ?? '');
   if (isName(label) && owned.every((f) => relInNode(f, label) != null)) return null;
   const roots = [...new Set(files.map((f) => String(f).split('/')[0]))];
