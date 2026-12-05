@@ -8,8 +8,6 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { scratchEnv, startApp } from './server-helpers.js';
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 import { EDIT_SYSTEM_GONE } from '../server/mcp-system.js';
 import { unlabelled } from './mcp-label.js';
 import { buildChannel, setBuildChannel, systemsOn, channelFromEnv, SYSTEMS_IN_RELEASE, SYSTEMS_OFF } from '../core/build-channel.js';
@@ -101,7 +99,7 @@ test('#5202 the MCP server in a release: new_project kind system, the System exa
     // (the other projects as before)
     assert.equal((await call('new_project', { name: 'f1' })).isError, false);
     assert.equal((await call('new_source', { project: 'f1', type: 'circuit', name: 'c' })).isError, false);
-    const added = await call('edit_circuit', { project: 'f1', path: 'device/src/c.circ.json', operations: [{ op: 'add', type: 'arduino-uno', at: [0, 30] }] });
+    const added = await call('edit_circuit', { project: 'f1', path: 'src/c.circ.json', operations: [{ op: 'add', type: 'arduino-uno', at: [0, 30] }] });
     assert.deepEqual([added.isError, added.text.includes(`arduino-uno: ${OFF}`)], [true, true], added.text);
   } finally { setBuildChannel('dev'); }
   const c = await call('check_drawing', { project: 'ua', file: 'bench/bench.circ.json' });
