@@ -516,9 +516,9 @@ export async function createProject({ name, template: given = 'empty', device, b
 // an example's copy (`pj` its silinx.json, changed) moved into its device's folder (#7013, core/device-folder.js
 // singleDeviceLayout: its bench made for it when it has none yet, its part named by the folder; its drawings relinked)
 async function intoDeviceFolder(dir, pj) {
-  const [{ singleDeviceLayout }, { missingBench }, { VIEW_RE }] = await Promise.all([import('../core/device-folder.js'), import('../core/project-bench.js'), import('../core/view-hdl.js')]);
+  const [{ singleDeviceLayout, EXERCISE_RE }, { missingBench }, { VIEW_RE }] = await Promise.all([import('../core/device-folder.js'), import('../core/project-bench.js'), import('../core/view-hdl.js')]);
   const files = await walk(dir).catch(() => []), texts = {};
-  for (const f of files.filter((x) => x === BENCH_PATH || VIEW_RE.test(x))) texts[f] = await fs.readFile(safeJoin(dir, f), 'utf8').catch(() => '');
+  for (const f of files.filter((x) => x === BENCH_PATH || VIEW_RE.test(x) || EXERCISE_RE.test(x))) texts[f] = await fs.readFile(safeJoin(dir, f), 'utf8').catch(() => '');
   const bench = missingBench(pj, files);
   if (bench) texts[bench.path] = bench.text;
   const plan = singleDeviceLayout(pj, bench ? [...files, bench.path] : files, texts);

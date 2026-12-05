@@ -33,6 +33,17 @@ export function deviceFolderName(dev, taken = []) {
   return `${base}_${i}`;
 }
 
+/** An exercise's file (Grade, core/grade-format.js): its reference, its test benches, its vectors, named relative to it. */
+export const EXERCISE_RE = /\.exercise\.json$/i;
+
+// the project's paths an exercise (`path`, its text `text`) names: its reference's, its tests' files and vectors (relative to
+// its folder), which stay with it, never moved apart into a device's folder (#7349)
+function exerciseFiles(path, text) {
+  const e = read(text), dir = String(path).includes('/') ? String(path).replace(/\/[^/]*$/, '/') : '';
+  const named = [...(e?.reference?.files ?? []), ...(e?.tests ?? []).flatMap((t) => [...(t?.files ?? []), ...(t?.file ? [{ path: t.file }] : [])])];
+  return named.map((f) => f?.path).filter((p) => typeof p === 'string' && p).map((p) => `${dir}${p}`);
+}
+
 // a bench's model from its text, or null
 const read = (text) => { try { return JSON.parse(text); } catch { return null; } };
 
@@ -54,7 +65,9 @@ export function singleDeviceLayout(pj, files = [], texts = {}) {
   const dev = devs[0], part = bench.parts.find((p) => p.id === dev.id);
   // (its own: its list's, its constraints, its drawings, and whatever its device's sub-folders hold, a source it does not
   // list among them, #7331: src/gcd.c of a test design whose list is empty)
-  const owned = [...new Set([...ownedOf(pj, files), ...files.filter((f) => DEVICE_SUBS.test(String(f)))])].filter((f) => !relInNode(f, BENCH_PATH.split('/')[0]));
+  // (an exercise's own files with it, #7349: its reference, test benches and vectors where it names them)
+  const theirs = new Set(files.filter((f) => EXERCISE_RE.test(f)).flatMap((f) => exerciseFiles(f, texts[f] ?? '')));
+  const owned = [...new Set([...ownedOf(pj, files), ...files.filter((f) => DEVICE_SUBS.test(String(f)))])].filter((f) => !relInNode(f, BENCH_PATH.split('/')[0]) && !theirs.has(f));
   const label = String(part.label ?? '');
   if (isName(label) && owned.every((f) => relInNode(f, label) != null)) return null;
   const roots = [...new Set(files.map((f) => String(f).split('/')[0]))];
