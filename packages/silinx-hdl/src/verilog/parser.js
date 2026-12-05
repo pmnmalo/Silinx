@@ -693,7 +693,8 @@ class Parser {
 
   // local: a declaration in a function, task or block (never the module port of that name)
   netDecl(items, decls, local = false) {
-    // (a declaration that starts with its data type, int x / my_t y: a variable)
+    // (a declaration that starts with its data type, int x / my_t y: a variable; its attribute instance's, #7065)
+    const attrs = this.tok.attrs;
     const kw = this.tok.t === 'id' ? 'logic' : this.next().v;
     if (kw === 'genvar') { do { this.ident(); } while (this.accept(',')); this.expect(';'); return; }
     let type;
@@ -741,6 +742,7 @@ class Parser {
         if (kw === 'supply1') init = { op: 'lit', bits: '1', signed: false, sized: true };
         const d = { kind: 'signal', name, type: t, init, net, loc };
         if (wired) d.wired = wired;
+        if (attrs) d.attrs = attrs;
         decls.push(d);
       }
     } while (this.accept(','));

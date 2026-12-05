@@ -17,7 +17,7 @@ import {
   BUILTIN_SUBPROGRAMS, bindExpr, defSubAlias, fieldNode, hierResolve, notDeclared, packedElem, positional, sliceNode,
 } from './elab-expr.js';
 import { bindBlock, cI } from './elab-stmt.js';
-import { addProc, elabInstance, newSignal } from './elab-instance.js';
+import { MEM_STYLES, addProc, attrText, elabInstance, newSignal, setSigAttr } from './elab-instance.js';
 export { bindBlock, cI } from './elab-stmt.js';
 export { newSignal } from './elab-instance.js';
 // (bindExpr, exported by elaborate.js before #405, still exported from here)
@@ -339,6 +339,7 @@ export function bindDecl(E, d) {
       }
       if (d.net === 'reg') sig.net = 'reg';   // (Verilog reg: a variable in VCD files)
       if (d.wired) sig.wired = d.wired;
+      for (const [k, v] of Object.entries(d.attrs || {})) setSigAttr(sig, k, v);   // (Verilog's (* ram_style = … *), #7065)
       if (E.lang === 'verilog' && d.net === 'wire' && !d.init && t.kind === 'logic' && !d.wired) sig.netZ = true;   // (x once it has drivers)
       E.sc.def(d.name, { kind: 'sig', sig, t });
       return;
@@ -366,6 +367,13 @@ export function bindDecl(E, d) {
       const lv = isLvalueExpr(d.target) && rv.k !== 'c' ? bindLvalue(E, d.target, d.loc) : null;
       if (rv.k === 'c') { E.sc.def(d.name, { kind: 'const', val: rv.val, t: rv.t }); return; }
       E.sc.def(d.name, { kind: 'alias', rv, lv, t: rv.t });
+      return;
+    }
+    case 'attrspec': {   // (a signal's rom_style / ram_style, for synthesis, #7065; the other attributes not analysed)
+      if (d.cls !== 'signal' || !MEM_STYLES.includes(d.name)) return;
+      let v = null;
+      try { v = attrText(constOf(E, bindExpr(E, d.value, null, d.loc), d.loc)); } catch { return; }
+      for (const x of d.targets) { const s = E.sc.local(x); if (s?.kind === 'sig') setSigAttr(s.sig, d.name, v); }
       return;
     }
     default:

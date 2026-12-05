@@ -72,7 +72,10 @@ begin
         end if;
     end process;
 
+    -- its microcode ROM in a block RAM (the core's default, "distributed", makes it of LUTs, bigger and slower:
+    -- #7065, #7179)
     cpu: entity work.light8080
+        generic map ( UCODE_ROM_STYLE => "block" )
         port map ( addr_out => addr, inta => open, inte => open, halt => open, intr => '0',
                    vma => open, io => io, rd => open, wr => wr, fetch => open,
                    data_in => data_in, data_out => data_out, clk => clk, reset => rst );

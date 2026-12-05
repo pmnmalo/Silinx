@@ -1,6 +1,6 @@
 // Silinx elaboration - instances (#405: out of core/elaborate.js): a module's instance elaborated (its parameters,
 // ports and their connections, items, processes, tasks, children, generate loops and conditions).
-import { SimError, strToVal } from './interp.js';
+import { SimError, isStr, strToVal } from './interp.js';
 import * as V from './values.js';
 import { bindBlock, bindTrigger, vhdlMech } from './elab-stmt.js';
 import { bindExpr } from './elab-expr.js';
@@ -118,6 +118,28 @@ function safe(E, loc, fn) {
     if (e instanceof ElabError || e instanceof SimError) { diag(E, e.message, e.loc || loc); return null; }
     throw e;
   } finally { E.at = at; }
+}
+
+// the synthesis attributes a signal carries to the netlist (#7065): a memory's rom_style and ram_style (XST's "block",
+// "distributed", Yosys's "logic", "registers"…), from a VHDL attribute specification (its value a constant: a generic's) or
+// a Verilog attribute instance, written on the memory's declaration of the synthesis input (synth-module.js), which Yosys's
+// memory mapping reads; the other attributes not analysed
+/** The attributes kept: a memory's implementation. */
+export const MEM_STYLES = ['rom_style', 'ram_style'];
+
+/** A constant's value as an attribute's text (a VHDL string's characters, a Verilog string, a number), or null. */
+export function attrText(v) {
+  if (isStr(v)) return v.str;
+  if (Array.isArray(v)) return v.every(c => c && !c.x && typeof c.v !== 'undefined') ? v.map(c => String.fromCharCode(Number(c.v))).join('') : null;
+  if (v && typeof v === 'object' && 'v' in v) return v.x ? null : V.toDec(v);
+  return v == null ? null : String(v);
+}
+
+/** The attribute `name` = `value` on a signal (sig.attrs), when it is one kept; lower-cased, as the tools compare it. */
+export function setSigAttr(sig, name, value) {
+  const k = String(name).toLowerCase();
+  if (!MEM_STYLES.includes(k) || value == null || value === '') return;
+  (sig.attrs ||= {})[k] = String(value).trim().toLowerCase();
 }
 
 export function newSignal(E, name, t, init, kind, loc) {

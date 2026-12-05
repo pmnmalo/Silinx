@@ -94,22 +94,26 @@ export const declarationMethods = {
         return f ? [f] : [];
       }
       case 'attribute': {
-        // attribute declaration `attribute name : type_mark;` or specification
-        // `attribute name of names : entity_class is expression;` - neither is analysed
-        this.next();
-        this.expectId('attribute name');
+        // attribute declaration `attribute name : type_mark;` (not analysed) or specification
+        // `attribute name of names : entity_class is expression;`: a signal's -> { kind: 'attrspec', name, targets, cls,
+        // value } (synthesis reads its rom_style and ram_style, #7065), another's not analysed
+        const tok = this.next();
+        const name = this.expectId('attribute name');
+        let spec = null;
         if (this.acceptOp(':')) {
           this.parseSubtypeIndication();
         } else {
           this.expectKw('of');
-          while (!this.atEof() && !this.isOp(':') && !this.isOp(';')) this.next();
+          const targets = [];
+          while (!this.atEof() && !this.isOp(':') && !this.isOp(';')) { const t = this.next(); if (t.type === 'id') targets.push(t.value); }
           this.expectOp(':');
-          this.next();   // the entity class: signal, entity, label…
+          const cls = String(this.next().value).toLowerCase();   // the entity class: signal, entity, label…
           this.expectKw('is');
-          this.parseExpression();
+          const value = this.parseExpression();
+          if (cls === 'signal') spec = { kind: 'attrspec', name, targets, cls, value, loc: this.loc(tok) };
         }
         this.expectOp(';');
-        return [];
+        return spec ? [spec] : [];
       }
       case 'disconnect': case 'group': {
         this.skipDecl();
