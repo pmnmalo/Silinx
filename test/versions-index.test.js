@@ -140,6 +140,8 @@ test('a lock: every change of the versions inside it, none outside; a read takes
 
 // ---- the local server's: records on the disk, the project's lock across processes
 let tmp, P, SV;
+// (its files in the device's folder, as the product's: #7013, #7200; a damaged index's warning kept, #7298)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => {
   tmp = fs.realpathSync(await scratchEnv('silinx-versions-index-'));
   P = await import('../server/projects.js');
@@ -151,7 +153,7 @@ test('the local server: each version a record v/<id>.json; a damaged index set a
   await P.createProject({ name: 'Ix' });
   const dir = path.join(P.projectDir('Ix'), '.silinx', 'versions');
   await SV.saveVersion(P, 'Ix', { reason: 'manual', label: 'one' });
-  await P.writeFile('Ix', 'src/b.vhd', '-- b\n');
+  await P.writeFile('Ix', 'xc3s250e/src/b.vhd', '-- b\n');
   await SV.saveVersion(P, 'Ix', { reason: 'manual', label: 'two' });
   assert.deepEqual(fs.readdirSync(path.join(dir, 'v')).sort(), ['1.json', '2.json']);
   fs.writeFileSync(path.join(dir, 'index.json'), '{"version":1,');
