@@ -81,3 +81,23 @@ uiTest('#7198 the Design pane\'s Modules: each module once with its uses; select
   assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
 });
 
+
+uiTest('#7197 a module dropped on a multi-device project\'s FPGA: in its Modules, its source where it is; the Arduino refuses it; Portuguese', () => env, async (page) => {
+  await makeProject(env, { name: 'ModsSys', template: 'uart-avr', files: { 'src/extra.vhd': 'library ieee;\nuse ieee.std_logic_1164.all;\nentity extra is port (a : in std_logic; y : out std_logic); end extra;\narchitecture r of extra is begin y <= a; end r;\n' } });
+  await page.openProject('ModsSys');
+  await page.leftTab('design');
+  await page.waitFor(() => document.querySelector('#mods .mod-row[data-module="extra"]') && document.querySelector('#hier .row[data-key$=":uno"]'), [], { what: 'the modules and the devices', timeout: 30000 });
+  try {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+    await drop(page, 'extra', '#hier .row[data-key$=":uno"]');
+    await page.waitConsole(/extra: uno não tem lista de módulos \(uma FPGA tem\): ponha o módulo na sua pasta$/m);
+    await drop(page, 'extra', '#hier .row[data-key$=":fpga"]');
+    await page.waitConsole(/^extra colocado em fpga: os seus Módulos agora extra$/m);
+  } finally {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  }
+  const bench = JSON.parse(fs.readFileSync(path.join(env.server.workspace, 'ModsSys', 'bench', 'bench.circ.json'), 'utf8'));
+  assert.deepEqual(bench.parts.find((p) => p.label === 'fpga').modules, ['extra']);
+  assert.ok(fs.existsSync(path.join(env.server.workspace, 'ModsSys', 'src', 'extra.vhd')), 'its source where it is');
+  assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
+});

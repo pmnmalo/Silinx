@@ -2,8 +2,9 @@
 // Implement in… applied over a project store `P` (#7196: core/implement-in.js's plan; the MCP's implement_in, the Circuit
 // editor's menu, through the page's store): the bench written without the chip and its wires; the FPGA's constraints
 // file with the ports' pins (a multi-device project's node's, a single device project's own); in a multi-device project
-// the module's file moved into the device's folder (its drawing with it, core/rename-module.js), a drawing's code made
-// again in the device's language (core/drawing-sync.js). The device's top not changed. Isomorphic module.
+// an FPGA's Modules list the module, its source where it is (a module several devices use, #7197); a microcontroller's
+// folder gets its file (its drawing with it, core/rename-module.js), a drawing's code made again in its language
+// (core/drawing-sync.js). The device's top not changed. Isomorphic module.
 import { implementInPlan, IMPLEMENT_IN } from './implement-in.js';
 import { normalizeCircuit } from './circuit.js';
 import { partDef } from './circuit-parts.js';
@@ -34,8 +35,22 @@ export async function implementIn(P, name, chip, device) {
   if (plan.error) throw new Error(plan.error);
   const dev = plan.device, lines = [], moved = [];
   const sys = isSystemProject(pj) ? benchSystem(m, { defOf: partDef }) : null, node = sys?.nodes.find((n) => n.id === dev.id);
-  // (a multi-device project: its module's file in the device's folder, its drawing with it)
-  if (sys && plan.file && !plan.file.startsWith(`${dev.id}/`)) {
+  // (a multi-device project's FPGA: the module placed in it, its Modules, its source where it is: a module several devices
+  // use, each listing it, #7197, the maintainer's choice)
+  const listed = sys && plan.file && !plan.file.startsWith(`${dev.id}/`) && IMPLEMENT_IN.hdl.includes(dev.kind);
+  if (listed) {
+    const mods = node.modules ?? [];
+    const has = mods.some((x) => x.toLowerCase() === plan.module.toLowerCase());
+    if (!has) {
+      const r = (await import('./bench-node.js')).setNodeProps(plan.model, dev.part, { modules: [...mods, plan.module] });
+      if (r.error) throw new Error(r.error);
+      plan.model = r.model;
+    }
+    lines.push(`${plan.module} placed in ${dev.id}: its Modules ${has ? 'had it already' : `now ${[...mods, plan.module].join(', ')}`} (its source ${plan.file} where it is)`);
+  }
+  // (a microcontroller: its module's file in its folder, its drawing with it, until its code is made in its language for
+  // a list of its own)
+  if (sys && plan.file && !plan.file.startsWith(`${dev.id}/`) && !listed) {
     const to = `${dev.id}/${plan.file.split('/').pop()}`;
     const r = await (await import('./rename-module.js')).renameModule(P, name, plan.module, plan.module, { to });
     moved.push(...r.moved);
@@ -44,7 +59,7 @@ export async function implementIn(P, name, chip, device) {
   // (a drawing's code in the device's language: an FPGA's VHDL or Verilog; a microcontroller's, its node's C made from it)
   const at = drawing ? moved.find(([a]) => a === drawing)?.[1] ?? drawing : null;
   const hdl = IMPLEMENT_IN.hdl.includes(dev.kind), lang = LANGS[node?.lang ?? (hdl ? pj.preferredLanguage : null)];
-  if (at && lang) {
+  if (at && lang && !listed) {   // (a listed drawing kept in its language: other devices may use it)
     const d = JSON.parse(await P.readFile(name, at));
     if (d.lang && d.lang !== lang) { await P.writeFile(name, at, JSON.stringify({ ...d, lang }, null, 2)); lines.push(`${at}: its HDL now in ${lang === 'verilog' ? 'Verilog' : 'VHDL'}, ${dev.id}'s language`); }
   }

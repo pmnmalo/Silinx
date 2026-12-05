@@ -105,7 +105,7 @@ function affects(name) {
 function hierarchySide(hier) {
   if (hier.dataset.modsSide) return;
   hier.dataset.modsSide = '1';
-  const target = (e) => e.target.closest?.('.row[data-key="project"]');
+  const target = (e) => e.target.closest?.('.row[data-key="project"], .row[data-key="device"], .row[data-key^="node:"]');
   hier.addEventListener('click', (e) => { const r = e.target.closest?.('.row[data-module]'); if (r) markInstances(r.dataset.module); });
   hier.addEventListener('dblclick', (e) => { const r = e.target.closest?.('.row[data-module]'); if (r) affects(r.dataset.module); });
   hier.addEventListener('dragover', (e) => {
@@ -121,14 +121,18 @@ function hierarchySide(hier) {
     hier.querySelectorAll('.row.drop-target').forEach((r) => r.classList.remove('drop-target'));
     if (!t || !name) return;
     e.preventDefault();
-    dropModule(name);
+    dropModule(name, t.dataset.key);
   });
 }
 
-/** The module `name` dropped on the Hierarchy's bench row: a chip of it placed on the bench. */
-async function dropModule(name) {
+/** The module `name` dropped on the Hierarchy's row `key`: the bench's ('project'), a chip of it placed on the bench; a
+ *  multi-device project's FPGA's ('node:<file>:<id>'), the module in its Modules, its source where it is (#7197: a module
+ *  several devices use, each listing it); a single device's ('device'), its own already. */
+async function dropModule(name, key) {
   const what = 'Drop Module';
   const pj = S.project;
+  if (key === 'device') { appLog(`${name} is the device's already: instantiate it in its top`, 'info'); return; }
+  if (key !== 'project') return listInDevice(what, name, key.split(':').pop());
   const { BENCH_PATH } = await import('/core/system-doc.js');
   const { systemDocOf, reopenSystemDoc } = await import('./system-doc-open.js');
   if (systemDocOf(BENCH_PATH)?.dirty) return commandError(what, `${BENCH_PATH} has unsaved changes: save it first`);
@@ -142,4 +146,23 @@ async function dropModule(name) {
   designState.viewTexts = { ...designState.viewTexts, [BENCH_PATH]: JSON.stringify(r.model, null, 2) };
   await reopenSystemDoc(BENCH_PATH);
   appLog(`${name}: its chip ${r.id} placed on the bench`, 'info');
+}
+
+// the module `name` placed in the bench's device `id`: its Modules (an FPGA's), the bench written and opened again on it
+async function listInDevice(what, name, id) {
+  const { BENCH_PATH } = await import('/core/system-doc.js');
+  const { systemDocOf, reopenSystemDoc } = await import('./system-doc-open.js');
+  if (systemDocOf(BENCH_PATH)?.dirty) return commandError(what, `${BENCH_PATH} has unsaved changes: save it first`);
+  const { api } = await import('./api.js');
+  const { normalizeCircuit } = await import('/core/circuit.js');
+  const { listModule } = await import('/core/module-drop.js');
+  let r;
+  try { r = listModule(normalizeCircuit(JSON.parse(await api.readFile(S.project.name, BENCH_PATH))), id, name); } catch (e) { return commandError(what, e.message); }
+  if (r.error) return commandError(what, r.error);
+  if (r.model) {
+    try { await api.writeFile(S.project.name, BENCH_PATH, JSON.stringify(r.model, null, 2)); } catch (e) { return commandError(what, e.message); }
+    designState.viewTexts = { ...designState.viewTexts, [BENCH_PATH]: JSON.stringify(r.model, null, 2) };
+    await reopenSystemDoc(BENCH_PATH);
+  }
+  appLog(r.line, 'info');
 }

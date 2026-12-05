@@ -1,10 +1,13 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// A module dropped from the Design pane's Modules onto its Hierarchy's bench row (#7198, the project model #7189's phase 10):
-// a chip of it placed under everything on the bench (core/circuit-edit.js addPart, the Parts panel's and edit_circuit's).
-// Isomorphic module.
+// A module dropped from the Design pane's Modules onto its Hierarchy (#7198, the project model #7189's phase 10): on the bench's
+// row a chip of it placed under everything on the bench (core/circuit-edit.js addPart, the Parts panel's and edit_circuit's);
+// on a multi-device project's FPGA's row, the module in its Modules, its source where it is (#7197: a module several
+// devices use, each listing it; core/bench-node.js setNodeProps, the Properties' and edit_circuit set's). Isomorphic module.
 import { addPart } from './circuit-edit.js';
-import { partPins, partCorners } from './circuit-parts.js';
+import { partPins, partCorners, partDef } from './circuit-parts.js';
 import { modulePartType } from './circuit-modules.js';
+import { setNodeProps, NODE_FIELDS } from './bench-node.js';
+import { partNodeKind } from './system-doc.js';
 
 /** Where a part placed with no place given goes on the circuit `m`: under everything on it, at its left edge. */
 export function belowAll(m) {
@@ -15,3 +18,17 @@ export function belowAll(m) {
 
 /** The circuit `m` with a chip of the module `module` placed under everything on it: addPart's { model, id } or { error }. */
 export const placeModule = (m, module) => addPart(m, { type: modulePartType(module), at: belowAll(m) });
+
+/**
+ * The bench `m` with the module `module` in the Modules of its device `id` (its node's id): { model (null: listed already),
+ * line (the console's) } or { error } (no such device; a device with no list, a microcontroller's, for now).
+ */
+export function listModule(m, id, module) {
+  const p = m.parts.find((x) => String(x.label || x.id) === id);
+  if (!p) return { error: `no device '${id}' on the bench` };
+  if (!NODE_FIELDS[partNodeKind(p, partDef(p.type))]?.includes('modules')) return { error: `${module}: ${id} keeps no list of modules (an FPGA does): put the module in its folder` };
+  const mods = p.modules ?? [];
+  if (mods.some((x) => x.toLowerCase() === String(module).toLowerCase())) return { model: null, line: `${module} is in ${id}'s Modules already` };
+  const r = setNodeProps(m, p.id, { modules: [...mods, module] });
+  return r.error ? r : { model: r.model, line: `${module} placed in ${id}: its Modules now ${[...mods, module].join(', ')}` };
+}
