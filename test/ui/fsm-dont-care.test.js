@@ -10,6 +10,9 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { compile, elaborate } from '../../core/compile.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -23,12 +26,12 @@ const machine = (lang) => ({
 const warnings = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln.warn, #console-log .ln.err')].map((l) => l.textContent).filter((t) => /^(WARNING|ERROR)/.test(t)));
 
 for (const lang of ['vhdl', 'verilog']) {
-  const pj = `FsmDc${lang}`, hdl = `src/dc.${lang === 'vhdl' ? 'vhd' : 'v'}`;
+  const pj = `FsmDc${lang}`, hdl = `xc3s250e/src/dc.${lang === 'vhdl' ? 'vhd' : 'v'}`;
   uiTest(`#4891 FSM (${lang === 'vhdl' ? 'VHDL' : 'Verilog'}): an output set to X in the Properties and on the drawing, shown as written, its HDL a don't care, Try it showing X`, E, async (page) => {
-    await makeProject(env, { name: pj, files: { 'src/dc.fsm.json': JSON.stringify(machine(lang), null, 2) } });
+    await makeProject(env, { name: pj, files: { 'xc3s250e/src/dc.fsm.json': JSON.stringify(machine(lang), null, 2) } });
     await page.openProject(pj);
-    await page.eval(() => window.SilinxApp.openFsm('src/dc.fsm.json'));
-    await page.waitFor(() => window.Silinx.active?.id === 'fsm:src/dc.fsm.json' && window.Silinx.active.fsmEditor?.fitted(), [], { what: 'the editor, fitted' });
+    await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/dc.fsm.json'));
+    await page.waitFor(() => window.Silinx.active?.id === 'fsm:xc3s250e/src/dc.fsm.json' && window.Silinx.active.fsmEditor?.fitted(), [], { what: 'the editor, fitted' });
     const outs = () => page.eval(() => { const m = window.Silinx.active.fsmEditor.getModel(); return [m.states.map((s) => s.outputs), m.transitions.map((t) => t.outputs)]; });
 
     // ---- the state A: z "1X0", y X in its Properties; drawn as written in its circle
@@ -54,7 +57,7 @@ for (const lang of ['vhdl', 'verilog']) {
 
     // ---- saved as written; its HDL a don't care, compiled and elaborated with no warnings
     const code = await page.waitFor(async (p, h) => {
-      const m = await (await fetch(`/api/projects/${p}/file?path=src%2Fdc.fsm.json`)).json();
+      const m = await (await fetch(`/api/projects/${p}/file?path=xc3s250e%2Fsrc%2Fdc.fsm.json`)).json();
       const c = await (await fetch(`/api/projects/${p}/file?path=${encodeURIComponent(h)}`)).text();
       return m.transitions[0].outputs?.z === "3'b0x1" && /Mealy/.test(c) && c;
     }, [pj, hdl], { what: 'the diagram and its HDL saved', timeout: 15000 });

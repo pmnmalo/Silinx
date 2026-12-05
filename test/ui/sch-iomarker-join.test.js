@@ -8,6 +8,9 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { newDoc, normalizeDoc, symbolPins, netlist, generateHdl } from '../../core/schdoc.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -37,9 +40,9 @@ uiTest('#2170 schematic: a new I/O marker on empty space takes the direction of 
   const [I1, O1] = pins(doc.symbols[0]), [I2] = pins(doc.symbols[1]);
   doc.ports.push({ id: 'P1', name: 'a', dir: 'in', width: 1, x: I1.x - 40, y: I1.y }, { id: 'P2', name: 'y', dir: 'out', width: 1, x: O1.x + 40, y: O1.y });
   doc.wires.push({ id: 'W1', points: [P(I1.x - 40, I1.y), P(I1.x, I1.y)] }, { id: 'W2', points: [P(O1.x, O1.y), P(O1.x + 40, O1.y)] });
-  await makeProject(env, { name: 'LastDirPj', files: { 'src/dr.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'LastDirPj', files: { 'xc3s250e/src/dr.sch.json': JSON.stringify(doc) } });
   await page.openProject('LastDirPj');
-  await page.eval(() => window.SilinxApp.openSch('src/dr.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/dr.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 2, [ED], { what: 'drawn' });
   await page.click(`${ED} .se-btn[data-act=io]`);
   // on empty space: an output, as y (not an input, as before #2170)
@@ -78,9 +81,9 @@ uiTest('#2170 schematic: an I/O marker added or renamed with a net\'s name: Join
   doc.ports.push({ id: 'P1', name: 'a', dir: 'in', width: 8, x: I.x - 40, y: I.y }, { id: 'P2', name: 'q', dir: 'out', width: 1, x: 600, y: 300 });
   doc.wires.push({ id: 'W1', points: [P(I.x - 40, I.y), P(I.x, I.y)] }, { id: 'W2', points: [P(O.x, O.y), P(O.x + 100, O.y)] });
   doc.labels.push({ id: 'L1', x: O.x + 60, y: O.y, net: 'count(7:0)' });
-  await makeProject(env, { name: 'JoinPj', files: { 'src/jn.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'JoinPj', files: { 'xc3s250e/src/jn.sch.json': JSON.stringify(doc) } });
   await page.openProject('JoinPj');
-  await page.eval(() => window.SilinxApp.openSch('src/jn.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/jn.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 1, [ED], { what: 'drawn' });
   const QWARN = ["I/O marker 'q' is not connected"];
   assert.deepEqual(netlist(await getDoc(page)).diagnostics.map((d) => d.message), ["net 'count' connects only U1.O", ...QWARN], 'as opened');
@@ -130,7 +133,7 @@ uiTest('#2170 schematic: an I/O marker added or renamed with a net\'s name: Join
     await page.waitFor(() => window.Silinx.active.schEditor.getDoc().ports.length === 3, [], { what: 'count placed' });
     assert.deepEqual((await getDoc(page)).ports.at(-1), { id: 'P3', name: 'count', dir: 'out', width: 8, x: 500, y: 240 }, lang);
     await joined(`${lang}: added`, 'P3', QWARN);
-    await page.waitFor(async () => /count : out std_logic_vector\(7 downto 0\)/.test(await (await fetch('/api/projects/JoinPj/file?path=src%2Fjn.vhd')).text()), [], { what: 'the HDL follows the schematic', timeout: 15000 });
+    await page.waitFor(async () => /count : out std_logic_vector\(7 downto 0\)/.test(await (await fetch('/api/projects/JoinPj/file?path=xc3s250e%2Fsrc%2Fjn.vhd')).text()), [], { what: 'the HDL follows the schematic', timeout: 15000 });
     await page.key('Escape');
     await undo(page);
     await page.waitFor(() => window.Silinx.active.schEditor.getDoc().ports.length === 2, [], { what: 'undone' });
@@ -195,9 +198,9 @@ uiTest('#4998 schematic: an I/O marker renamed as another marker is refused, sai
     { id: 'P3', name: 'a', dir: 'in', width: 1, x: A1.x, y: A1.y }, { id: 'P4', name: 'b', dir: 'in', width: 1, x: B1.x, y: B1.y },
     { id: 'P5', name: 'y', dir: 'out', width: 1, x: AO.x, y: AO.y }, { id: 'P6', name: 'z', dir: 'out', width: 1, x: BO.x, y: BO.y });
   doc.wires.push({ id: 'W1', points: [P(A0.x - 40, A0.y), P(A0.x, A0.y)] }, { id: 'W2', points: [P(B0.x - 40, B0.y), P(B0.x, B0.y)] });
-  await makeProject(env, { name: 'DupPj', files: { 'src/dup.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'DupPj', files: { 'xc3s250e/src/dup.sch.json': JSON.stringify(doc) } });
   await page.openProject('DupPj');
-  await page.eval(() => window.SilinxApp.openSch('src/dup.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/dup.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 2, [ED], { what: 'drawn' });
   assert.deepEqual(netlist(await getDoc(page)).diagnostics.map((d) => d.message), [], 'as opened');
   const PORT2 = `${ED} svg .port[data-id="P2"] .hitbox`;
