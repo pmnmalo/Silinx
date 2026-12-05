@@ -99,7 +99,8 @@ export function kindModel(db, kind, tileType = 'CLEXL') {
 
 /**
  * A slice's cfg with its route-throughs as settings: X:XMUX the output mux on O6, Xk:X the LUT's O6 = Ak (when the
- * slice has no LUT there).
+ * slice has no LUT there), COUT:DMUX the D output mux on the carry out (CY; #7206: a chain's COUT out to the fabric,
+ * as ISE routes it and the open flow's router may, when the slice does not set DOUTMUX).
  */
 export function routeThroughs(cfg) {
   const out = cfg.filter(c => c.attr !== '_ROUTETHROUGH'), has = new Set(out.filter(c => c.value !== '#OFF').map(c => c.attr));
@@ -107,6 +108,7 @@ export function routeThroughs(cfg) {
     let m;
     if ((m = c.name.match(/^([A-D])$/)) && c.value === `${m[1]}MUX` && !has.has(`${m[1]}OUTMUX`)) out.push({ attr: `${m[1]}OUTMUX`, name: '', value: 'O6' });
     else if ((m = c.name.match(/^([A-D])([1-6])$/)) && c.value === m[1] && !has.has(`${m[1]}6LUT`)) out.push({ attr: `${m[1]}6LUT`, name: '', value: `#LUT:O6=A${m[2]}` });
+    else if (c.name === 'COUT' && c.value === 'DMUX' && !has.has('DOUTMUX')) out.push({ attr: 'DOUTMUX', name: '', value: 'CY' });
   }
   return out.filter((c, i) => !(c.value === '#OFF' && out.some((d, j) => j !== i && d.attr === c.attr && d.value !== '#OFF')));
 }
