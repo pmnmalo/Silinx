@@ -116,6 +116,14 @@ async function buildHere({ node, sys, asm, sketch, pic, py, stm32, msp430 }, fil
       for (const u of U.uncalledUnits(texts)) R.log(U.uncalledLine(u, node.id));
       for (const w of U.pinClashes(node.id, U.unitsOf(texts))) R.log(`WARNING: ${w}`, 'warn');   // (#7239)
     }
+    // (the drawn modules it lists from outside its folder, #7193, #7388: their code made for its pins, beside its sources,
+    // as the local server's build does; none for an STM32's yet, said)
+    if (sketch || stm32) {
+      const listed = await (await import('/core/listed-code.js')).listedCode(node, filesState.diskTree || [], read, S.project?.preferredLanguage);
+      for (const l of [...listed.lines, ...listed.errors]) R.log(l, cls(l));
+      if (listed.errors.length) throw new Error(`${node.id}: a module it lists is not made (${listed.errors.length} error(s))`);
+      if (sketch) sketch.extra = listed.units;
+    }
     const r = msp430 ? await (await import('/core/msp430-node-build.js')).buildMsp430Node((await import('./msp430-gcc-browser.js')).browserMsp430Gcc({ log: l => R.log(l) }), node, msp430, read)
       : stm32 ? await (await import('/core/stm32-node-build.js')).buildStm32Node(node, stm32, read, clangRunner(R))
       : pic ? (await import('/core/pic24-asm-node.js')).assemblePic24Node(node, pic, await read(pic.main))

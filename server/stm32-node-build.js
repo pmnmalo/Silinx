@@ -16,6 +16,7 @@ import { firmwareMemory, memoryLines } from '../core/mcu-memory.js';
 import { writeHex } from '../packages/silinx-cortexm/src/image.js';
 import { takeBuildRecord, writeBuildRecord } from './system-plan.js';
 import { writeMemoryReport } from './mcu-memory.js';
+import { listedCode } from '../core/listed-code.js';
 
 /** arm-none-eabi-gcc on this computer for an STM32's build (`detect`: detectArmGcc, a test's): its detection, or an Error
  *  that says what is missing. */
@@ -29,6 +30,10 @@ export async function stm32Gcc(detect = null) {
 export async function compileStm32Node(job, name, sys, node, gcc) {
   const prog = nodeStm32(node, sys.files);
   if (prog.error) throw new Error(prog.error);
+  // (the drawn modules it lists, #7388: a drawing's C for an STM32 not made yet, said as the error it is)
+  const listed = await listedCode(node, sys.files, (f) => P.readFile(name, f), sys.preferred);
+  for (const l of [...listed.lines, ...listed.errors]) job.log(l);
+  if (listed.errors.length) throw new Error(`${node.id}: a module it lists is not made (${listed.errors.length} error(s))`);
   const record = await takeBuildRecord(name, { ...node, firmware: node.firmware || prog.hex }, prog.sources);
   const b = mcuBoard(node.board);
   const build = stm32Program(prog.part, prog.sources, { dir: node.id, name: node.id });

@@ -28,6 +28,7 @@ import { debugElfPath, elfText } from '../core/c-debug.js';
 import { readConfig } from '../packages/silinx-pic24/src/config.js';
 import { FLASH_END } from '../packages/silinx-pic24/src/device.js';
 import { takeBuildRecord, writeBuildRecord } from './system-plan.js';
+import { listedCode } from '../core/listed-code.js';
 import { pic24PlanSources } from '../core/system-plan.js';
 import { nodePic24Assembly, assemblePic24Node } from '../core/pic24-asm-node.js';
 import { firmwareMemory, memoryLines, xc16Ram } from '../core/mcu-memory.js';
@@ -150,7 +151,11 @@ export async function compilePic24(job, name, sys, node, tool = null) {
   if (asm?.error) throw new Error(asm.error);
   if (asm) return assembleOne(job, name, node, asm, files);
   await sayUncalled(job, name, node, files);
-  return xc16Build(job, name, node, files, tool);
+  // (the drawn modules it lists from outside its folder, #7193, #7388: their C made for its pins, beside its own sources)
+  const listed = await listedCode(node, files, (f) => P.readFile(name, f), sys.preferred);
+  for (const l of [...listed.lines, ...listed.errors]) job.log(l);
+  if (listed.errors.length) throw new Error(`${node.id}: a module it lists is not made (${listed.errors.length} error(s))`);
+  return xc16Build(job, name, node, files, tool, listed.units);
 }
 
 /**
@@ -166,16 +171,19 @@ export async function runXc16(quiet, { name, node, root, tool, commands, device,
   return runInImage(quiet, await loadConfig(), { remote: `${name}.${node.id}.${remoteTag}`, root, image: tool.image, who: node.id, tool: 'XC16' }, null, said);
 }
 
-/** The node's program (its folder's C and assembly, the project's `files`) built by XC16 (`tool`: detectXc16's): its
+/** The node's program (its folder's C and assembly, the project's `files`; `listed`: the code of the drawn modules it lists,
+ *  listedCode's units, #7388) built by XC16 (`tool`: detectXc16's): its
  *  lines logged, its .hex written; compilePic24's result. Compile Firmware's for a node with C; the tests' for an
  *  example's assembly too, XC16's output against silinx-pic24's assembler's (#6019, #6320). */
-export async function xc16Build(job, name, node, files, tool) {
+export async function xc16Build(job, name, node, files, tool, listed = []) {
   const prog = nodeProgram(node, files);
   if (prog.error) throw new Error(prog.error);
-  // (what its .hex is built from, for the System's build plan, #5489: its sources as they are now)
-  const record = await takeBuildRecord(name, { ...node, firmware: node.firmware || prog.hex }, pic24PlanSources(files, node.id));
+  // (what its .hex is built from, for the System's build plan, #5489: its sources as they are now, its listed drawings too)
+  const record = await takeBuildRecord(name, { ...node, firmware: node.firmware || prog.hex }, [...pic24PlanSources(files, node.id), ...listed.map(u => u.from)]);
   const root = await buildDir(name, node, prog);
-  const units = prog.units.map(f => `src/${f.slice(node.id.length + 1)}`);
+  // (its listed modules' C, #7388: units of its build beside its own, src/<module>.c)
+  for (const u of listed) await fs.writeFile(path.join(root, 'src', u.file), u.text);
+  const units = [...prog.units.map(f => `src/${f.slice(node.id.length + 1)}`), ...listed.filter(u => /\.c$/.test(u.file)).map(u => `src/${u.file}`)];
   const b = mcuBoard(node.board);
   const where = tool.via === 'local' ? `XC16 ${tool.version || ''} on this computer`.replace('  ', ' ') : `XC16 in the image ${tool.image} ${tool.via === 'docker' ? 'in this computer\'s Docker' : 'on the ISE machine'}`;
   job.log(`System node ${node.id}: its program (${prog.units.length} C and assembly file(s) of ${node.id}/) for the ${b.mcu} (${b.name}), by ${where}, ${XC16_OPT} (XC16's free licence: -O0 to -O2), in build/nodes/${node.id}/firmware/.`);

@@ -2,14 +2,16 @@
 // @silinx/avr-gcc), with no arduino-cli (config.json names none): the uart-avr example's uno node with a sketch, its lines in
 // the console (the compiler said, its warning by file and line, its firmware), its .hex in its folder; an error at its file
 // and line, the Errors tab's row; the browser edition builds it in the page (the package downloaded by the page from npm's
-// registry, kept in Cache Storage), its .hex written. Portuguese. Both interfaces.
+// registry, kept in Cache Storage), its .hex written; a drawing its bench part lists made in the page's build too (#7388).
+// Portuguese. Both interfaces.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { setupUi, uiTest, makeProject } from './harness.js';
+import { setupUi, uiTest, makeProject, ROOT } from './harness.js';
 import { AVR_GCC } from '../../core/avr-gcc-pin.js';
+import { nodeMain } from '../node-main-helpers.mjs';
 
 // (the package downloaded once by the server into the tests' shared folder, as test/avr-compile-server.test.js's)
 process.env.SILINX_AVR_GCC_DIR ??= path.join(os.tmpdir(), 'silinx-avr-gcc-tests', AVR_GCC.version);
@@ -63,6 +65,21 @@ uiTest('#5934 an Arduino node\'s sketch built by Silinx\'s avr-gcc, no arduino-c
     await nth(page, DONE, 2);
     assert.ok((await lines(page)).filter((l) => l === BY).length >= 2);
     assert.match(fs.readFileSync(path.join(dir, 'uno/hello.hex'), 'utf8'), /^:100000000C94[\s\S]*:00000001FF\r?\n$/);
+    // a state diagram outside the node's folder its bench part lists (#7193, #7388): its C made in the page's build for
+    // its pins, compiled with the sketch that calls it; nothing written beside the drawing
+    const fsm = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8'));
+    delete fsm.generatedFile;
+    fs.mkdirSync(path.join(dir, 'src'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'src/traffic.fsm.json'), JSON.stringify(fsm, null, 2));
+    const bench = JSON.parse(fs.readFileSync(path.join(dir, 'bench/bench.circ.json'), 'utf8'));
+    bench.parts.find((x) => /arduino-uno/.test(x.type)).modules = ['traffic'];
+    fs.writeFileSync(path.join(dir, 'bench/bench.circ.json'), JSON.stringify(bench, null, 2));
+    fs.writeFileSync(path.join(dir, 'uno/hello.ino'), nodeMain('uno', [{ module: 'traffic', file: 'src/traffic.fsm.json', code: '', cpp: false }]).code);
+    await page.eval(async () => { await (await import('/js/project.js')).reloadProject(); });
+    await compile(page);
+    await nth(page, DONE, 3);
+    assert.ok((await lines(page)).includes('System node uno: its modules from outside its folder, made for its pins: traffic.c (src/traffic.fsm.json)'), (await lines(page)).join('\n'));
+    assert.deepEqual(fs.readdirSync(path.join(dir, 'src')), ['traffic.fsm.json'], 'nothing beside the drawing');
     // Portuguese
     await page.eval(async () => { const { api } = await import('/js/api.js'); delete api.standalone; delete api.githubSignedIn; (await import('/js/i18n.js')).setLanguage('pt'); });
     await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Construir'), [], { what: 'Portuguese' });
