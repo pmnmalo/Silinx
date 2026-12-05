@@ -11,6 +11,8 @@ import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { pickSourceType, waitNewSourcePage } from './new-source-helpers.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -40,7 +42,7 @@ async function fileMenu(page, file, item) {
 }
 
 uiTest('#4418 an editor adds, renames, removes and deletes sources: the owner\'s page writes each to the disk and its project, untrusted; the owner\'s Add to Project at the editor\'s', E, async (page) => {
-  await makeProject(env, { name: 'Srcs', top: 'top', files: { 'src/top.vhd': TOP, 'src/pass1.vhd': PASS } });
+  await makeProject(env, { name: 'Srcs', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP, 'xc3s250e/src/pass1.vhd': PASS } });
   await page.openProject('Srcs');
   const edit = await page.eval(async () => { const m = await import('/js/collab-share.js'); await m.startSharing('Ana'); return m.editorsLink(); });
   const ep = await env.newPage(env.server.url);
@@ -65,43 +67,43 @@ uiTest('#4418 an editor adds, renames, removes and deletes sources: the owner\'s
     await waitNewSourcePage(ep, 'Summary');
     await ep.dialogButton('Finish');
     await ep.waitNoDialog();
-    await until(async () => await onDisk('src/blink.vhd') && await listed('src/blink.vhd'), 'the new source at the owner\'s');
-    assert.match(await readWs(env, 'Srcs', 'src/blink.vhd'), /entity blink is/);
-    await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'src/blink.vhd') && window.Silinx.fileTree.includes('src/blink.vhd'), [], { what: 'the new source in the owner\'s page' });
+    await until(async () => await onDisk('xc3s250e/src/blink.vhd') && await listed('xc3s250e/src/blink.vhd'), 'the new source at the owner\'s');
+    assert.match(await readWs(env, 'Srcs', 'xc3s250e/src/blink.vhd'), /entity blink is/);
+    await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/blink.vhd') && window.Silinx.fileTree.includes('xc3s250e/src/blink.vhd'), [], { what: 'the new source in the owner\'s page' });
     assert.deepEqual(await page.eval(() => [window.Silinx.project.trusted, window.Silinx.project.madeBy]), [false, 'editor']);
     const pj = JSON.parse(await readWs(env, 'Srcs', 'silinx.json'));
     assert.deepEqual([pj.name, pj.trusted, pj.madeBy], ['Srcs', false, 'editor']);
     // Rename… of a module at the editor's: its file following it, its text changed
-    ep.eval(async () => (await import('/js/rename.js')).renameDialog('src/pass1.vhd', 'pass1')).catch(() => {});
+    ep.eval(async () => (await import('/js/rename.js')).renameDialog('xc3s250e/src/pass1.vhd', 'pass1')).catch(() => {});
     await ep.waitDialog('Rename');
     await ep.eval(() => { const i = document.querySelector('.dlg-overlay .form-grid input'); i.value = 'pass2'; i.dispatchEvent(new Event('input')); });
     await ep.dialogButton('Rename');
     await ep.waitNoDialog();
-    await until(async () => !(await onDisk('src/pass1.vhd')) && await onDisk('src/pass2.vhd') && /entity pass2 is/.test(await readWs(env, 'Srcs', 'src/pass2.vhd')) && await listed('src/pass2.vhd') && !(await listed('src/pass1.vhd')), 'renamed at the owner\'s');
-    await page.waitFor(() => window.Silinx.fileTree.includes('src/pass2.vhd') && !window.Silinx.fileTree.includes('src/pass1.vhd'), [], { what: 'renamed in the owner\'s page' });
+    await until(async () => !(await onDisk('xc3s250e/src/pass1.vhd')) && await onDisk('xc3s250e/src/pass2.vhd') && /entity pass2 is/.test(await readWs(env, 'Srcs', 'xc3s250e/src/pass2.vhd')) && await listed('xc3s250e/src/pass2.vhd') && !(await listed('xc3s250e/src/pass1.vhd')), 'renamed at the owner\'s');
+    await page.waitFor(() => window.Silinx.fileTree.includes('xc3s250e/src/pass2.vhd') && !window.Silinx.fileTree.includes('xc3s250e/src/pass1.vhd'), [], { what: 'renamed in the owner\'s page' });
     // Remove from Project at the editor's: out of the owner's project, the file kept
     await ep.leftTab('files');
-    await fileMenu(ep, 'src/pass2.vhd', 'Remove…');
+    await fileMenu(ep, 'xc3s250e/src/pass2.vhd', 'Remove…');
     await ep.waitDialog('Remove Source');
     await ep.dialogButton('Remove from Project');
-    await until(async () => !(await listed('src/pass2.vhd')), 'removed from the owner\'s project');
-    assert.ok(await onDisk('src/pass2.vhd'), 'the file kept');
+    await until(async () => !(await listed('xc3s250e/src/pass2.vhd')), 'removed from the owner\'s project');
+    assert.ok(await onDisk('xc3s250e/src/pass2.vhd'), 'the file kept');
     // the owner's Add to Project: at the editor's
-    await page.eval(async () => (await import('/js/app.js')).addToProject('src/pass2.vhd'));
-    await ep.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'src/pass2.vhd'), [], { what: 'added back at the editor\'s', timeout: 15000 });
+    await page.eval(async () => (await import('/js/app.js')).addToProject('xc3s250e/src/pass2.vhd'));
+    await ep.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/pass2.vhd'), [], { what: 'added back at the editor\'s', timeout: 15000 });
     // Delete File… at the editor's: off the owner's disk (into the .trash) and its project
-    await fileMenu(ep, 'src/blink.vhd', 'Delete File…');
+    await fileMenu(ep, 'xc3s250e/src/blink.vhd', 'Delete File…');
     await ep.waitDialog('Delete File');
     await ep.dialogButton('Yes');
-    await until(async () => !(await onDisk('src/blink.vhd')) && !(await listed('src/blink.vhd')), 'deleted at the owner\'s');
-    await page.waitFor(() => !window.Silinx.fileTree.includes('src/blink.vhd'), [], { what: 'deleted in the owner\'s page' });
+    await until(async () => !(await onDisk('xc3s250e/src/blink.vhd')) && !(await listed('xc3s250e/src/blink.vhd')), 'deleted at the owner\'s');
+    await page.waitFor(() => !window.Silinx.fileTree.includes('xc3s250e/src/blink.vhd'), [], { what: 'deleted in the owner\'s page' });
     const trash = (await fs.readdir(path.join(env.server.workspace, '.trash')).catch(() => [])).filter((d) => d.startsWith('Srcs-'));
-    assert.ok((await Promise.all(trash.map((d) => fs.access(path.join(env.server.workspace, '.trash', d, 'src/blink.vhd')).then(() => true, () => false)))).includes(true), 'in the .trash');
+    assert.ok((await Promise.all(trash.map((d) => fs.access(path.join(env.server.workspace, '.trash', d, 'xc3s250e/src/blink.vhd')).then(() => true, () => false)))).includes(true), 'in the .trash');
     // the owner's console: each change said, by an editor; no warnings but the project untrusted, on either side
     const changed = await lines(page, /^Changed by an editor: /);
-    assert.ok(changed.includes('Changed by an editor: src/blink.vhd (created).'), changed.join('\n'));
-    assert.ok(changed.includes('Changed by an editor: src/blink.vhd (deleted).'), changed.join('\n'));
-    assert.ok(changed.every((l) => /^Changed by an editor: ((silinx\.json|src\/(blink|pass1|pass2)\.vhd( \((created|deleted)\))?)(, |\.$))+$/.test(l)), changed.join('\n'));
+    assert.ok(changed.includes('Changed by an editor: xc3s250e/src/blink.vhd (created).'), changed.join('\n'));
+    assert.ok(changed.includes('Changed by an editor: xc3s250e/src/blink.vhd (deleted).'), changed.join('\n'));
+    assert.ok(changed.every((l) => /^Changed by an editor: ((silinx\.json|xc3s250e\/src\/(blink|pass1|pass2)\.vhd( \((created|deleted)\))?)(, |\.$))+$/.test(l)), changed.join('\n'));
     assert.deepEqual(await warnings(ep), []);
     assert.deepEqual(await warnings(page), ['WARNING: Project "Srcs" was changed by an editor of its shared link: it is edited, checked, simulated and implemented with the Silinx toolchain; AMD Vivado, Intel Quartus Prime and programming a board or a PROM run only once you trust it. Trust Project']);
     assert.deepEqual(ep.errors, []);

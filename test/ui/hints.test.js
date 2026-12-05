@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -29,10 +31,10 @@ end rtl;
 `;
 
 uiTest('latch warning with its explanation in the Warnings tab and the editor tooltip (English, Portuguese); suppression; Edit ▸ Design Checks; output read', E, async (page) => {
-  await makeProject(env, { name: 'HintPj', files: { 'src/top.vhd': TOP }, top: 'top' });
+  await makeProject(env, { name: 'HintPj', files: { 'xc3s250e/src/top.vhd': TOP }, top: 'top' });
   await page.openProject('HintPj');
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/top.vhd' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/top.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/top.vhd' && window.Silinx.active.editor);
   const setLang = (l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
   const checkSyntax = async (re) => {
     await page.eval(() => { document.getElementById('console-log').innerHTML = ''; });
@@ -43,12 +45,12 @@ uiTest('latch warning with its explanation in the Warnings tab and the editor to
 
   // ---- Check Syntax: one warning, the ISE-style message first
   await checkSyntax(/Process "Check Syntax" completed successfully with 1 warning\(s\)/);
-  assert.match(await page.consoleText(), /WARNING:Silinx:737 - "src\/top\.vhd" Line 10: Found 1-bit latch for signal <q>\./);
+  assert.match(await page.consoleText(), /WARNING:Silinx:737 - "xc3s250e\/src\/top\.vhd" Line 10: Found 1-bit latch for signal <q>\./);
   await page.click('#console-tabs .tab[data-page=warnings]');
   await page.waitFor(() => !document.getElementById('console-warnings').hidden);
   assert.equal(await page.eval(() => document.getElementById('warn-count').textContent), '(1)');
   const row = await page.eval(() => document.querySelector('#console-warnings .diag').textContent);
-  assert.match(row, /^WARNING:Silinx:737 - "src\/top\.vhd" Line 10: Found 1-bit latch for signal <q>\. Latches may be generated from incomplete case or if statements\./);
+  assert.match(row, /^WARNING:Silinx:737 - "xc3s250e\/src\/top\.vhd" Line 10: Found 1-bit latch for signal <q>\. Latches may be generated from incomplete case or if statements\./);
   assert.match(row, /▸ Explanation and fix$/);
   // the help is collapsed; clicking "Explanation and fix" opens it (and does not jump to the file)
   assert.equal(await page.eval(() => document.querySelector('#console-warnings .diag-hint').hidden), true);
@@ -118,7 +120,7 @@ uiTest('latch warning with its explanation in the Warnings tab and the editor to
   await page.eval(() => { const ed = window.Silinx.active.editor; ed.setValue(ed.getValue().replace('      q <= d;\n    end if;', '      q <= d;\n    else\n      q <= not q;\n    end if;')); });
   await checkSyntax(/Process "Check Syntax" failed \(1 error\(s\)/);
   await page.waitFor(() => document.querySelector('#console-tabs .tab[data-page=errors]').classList.contains('active'));
-  assert.match(await page.eval(() => document.querySelector('#console-errors .diag').textContent), /^ERROR:HDLCompiler - "src\/top\.vhd" Line 13: Object <q> of mode OUT can not be read\./);
+  assert.match(await page.eval(() => document.querySelector('#console-errors .diag').textContent), /^ERROR:HDLCompiler - "xc3s250e\/src\/top\.vhd" Line 13: Object <q> of mode OUT can not be read\./);
   await page.click('#console-errors .diag .diag-more');
   assert.match(await page.eval(() => document.querySelector('#console-errors .diag-hint').textContent), /Explanation: 'q' is an output port \(mode out\)\. In VHDL-93[\s\S]*How to fix: Use an internal signal: declare 'signal q_reg/);
 });
@@ -140,20 +142,20 @@ endmodule
 `;
 
 uiTest('Verilog: unused bits of an input bus, names that differ only in case, Silinx labels, $clog2 at its line (#16, #38)', E, async (page) => {
-  await makeProject(env, { name: 'BitsPj', files: { 'src/top.v': VTOP }, top: 'top' });
+  await makeProject(env, { name: 'BitsPj', files: { 'xc3s250e/src/top.v': VTOP }, top: 'top' });
   await page.openProject('BitsPj');
-  await page.eval(() => window.SilinxApp.openFile('src/top.v'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/top.v' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/top.v'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/top.v' && window.Silinx.active.editor);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   await page.eval(() => { document.getElementById('console-log').innerHTML = ''; });
   await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Check Syntax' });
   await page.waitConsole(/Process "Check Syntax" completed successfully with 4 warning\(s\)/);
   const lines = (await page.consoleText()).split('\n').filter((l) => l.startsWith('WARNING:'));
   assert.deepEqual(lines.sort(), [
-    'WARNING:Silinx - "src/top.v" Line 4: $clog2 is not supported by XST (ISE 14.7); use a constant function instead',
-    'WARNING:Silinx - "src/top.v" Line 8: Case statement without \'default\' in a combinational always block',
-    'WARNING:Silinx:647 - "src/top.v" Line 1: Input <btn<2:1>> is never used.',
-    'WARNING:Silinx:863 - "src/top.v" Line 3: Name conflict (<scorer> and <scoreR>, renaming scorer as scorer_rnm0)',
+    'WARNING:Silinx - "xc3s250e/src/top.v" Line 4: $clog2 is not supported by XST (ISE 14.7); use a constant function instead',
+    'WARNING:Silinx - "xc3s250e/src/top.v" Line 8: Case statement without \'default\' in a combinational always block',
+    'WARNING:Silinx:647 - "xc3s250e/src/top.v" Line 1: Input <btn<2:1>> is never used.',
+    'WARNING:Silinx:863 - "xc3s250e/src/top.v" Line 3: Name conflict (<scorer> and <scoreR>, renaming scorer as scorer_rnm0)',
   ]);
   await page.click('#console-tabs .tab[data-page=warnings]');
   await page.waitFor(() => !document.getElementById('console-warnings').hidden);
@@ -193,17 +195,17 @@ endmodule
 uiTest('inout port neither read nor driven: Inout <io> is never assigned., with its help in English and Portuguese, VHDL and Verilog (#684)', E, async (page) => {
   for (const [ext, line] of [['vhd', 4], ['v', 2]]) {
     const pj = `InoutPj${ext}`;
-    await makeProject(env, { name: pj, files: { [`src/top.${ext}`]: IO_SRC[ext] }, top: 'top' });
+    await makeProject(env, { name: pj, files: { [`xc3s250e/src/top.${ext}`]: IO_SRC[ext] }, top: 'top' });
     await page.openProject(pj);
-    await page.eval((f) => window.SilinxApp.openFile(f), `src/top.${ext}`);
-    await page.waitFor((f) => window.Silinx.active?.id === `file:${f}` && window.Silinx.active.editor, [`src/top.${ext}`]);
+    await page.eval((f) => window.SilinxApp.openFile(f), `xc3s250e/src/top.${ext}`);
+    await page.waitFor((f) => window.Silinx.active?.id === `file:${f}` && window.Silinx.active.editor, [`xc3s250e/src/top.${ext}`]);
     await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
     await page.click('#console-tabs .tab[data-page=console]');
     await page.eval(() => { document.getElementById('console-log').innerHTML = ''; });
     await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Check Syntax' });
     await page.waitConsole(/Process "Check Syntax" completed successfully with 1 warning\(s\)/);
     assert.deepEqual((await page.consoleText()).split('\n').filter((l) => l.startsWith('WARNING:')),
-      [`WARNING:Silinx:2565 - "src/top.${ext}" Line ${line}: Inout <io> is never assigned.`]);
+      [`WARNING:Silinx:2565 - "xc3s250e/src/top.${ext}" Line ${line}: Inout <io> is never assigned.`]);
     await page.click('#console-tabs .tab[data-page=warnings]');
     await page.waitFor(() => !document.getElementById('console-warnings').hidden);
     assert.equal(await page.eval(() => document.getElementById('warn-count').textContent), '(1)');

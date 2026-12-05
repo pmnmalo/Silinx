@@ -10,6 +10,8 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { normalizeDoc, netlist, symbolPins } from '../../core/schdoc.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -33,7 +35,7 @@ const pins = (page) => page.eval(() => window.Silinx.active.symEditor.getSymbol(
 const setLang = (page, l) => page.eval(async (x) => (await import('/js/i18n.js')).setLanguage(x), l);
 
 uiTest('#3755 Edit Symbol: the symbol made and opened; pins moved, by the Properties and by a drag; Undo; saved, Update Symbol in the schematic', E, async (page) => {
-  await makeProject(env, { name: 'SymEd', top: 'top', files: { 'src/reg1.vhd': REG, 'src/top.sch.json': JSON.stringify(top()) } });
+  await makeProject(env, { name: 'SymEd', top: 'top', files: { 'xc3s250e/src/reg1.vhd': REG, 'xc3s250e/src/top.sch.json': JSON.stringify(top()) } });
   await page.setViewport(1440, 900);
   await page.openProject('SymEd');
   // the Design pane: Edit Symbol of reg1 (its instance's row under top)
@@ -41,8 +43,8 @@ uiTest('#3755 Edit Symbol: the symbol made and opened; pins moved, by the Proper
   await page.waitFor(() => document.querySelector('body > .menu-popup'), [], { what: 'the menu' });
   await page.click('body > .menu-popup .mi', { text: 'Edit Symbol' });
   await page.waitFor((s) => document.querySelector(`${s} .sy-pin`), [SY], { what: 'the Symbol Editor' });
-  assert.equal(await page.eval(() => window.Silinx.active.path), 'src/reg1.sym.json');
-  assert.ok(await page.eval(() => window.SilinxApp.S.fileTree.includes('src/reg1.sym.json')), 'its file made');
+  assert.equal(await page.eval(() => window.Silinx.active.path), 'xc3s250e/src/reg1.sym.json');
+  assert.ok(await page.eval(() => window.SilinxApp.S.fileTree.includes('xc3s250e/src/reg1.sym.json')), 'its file made');
   await page.waitConsole(/src\/reg1\.sym\.json: the symbol of module 'reg1' made \(its default one\)/);
   assert.deepEqual(await pins(page), ['d:W', 'ce:W', 'c:W', 'q:E']);
   const fields = () => page.eval((s) => [...document.querySelectorAll(`${s} .doc-status .ds-f`)].map((f) => f.textContent), SY);
@@ -112,9 +114,9 @@ uiTest('#3755 Edit Symbol: the symbol made and opened; pins moved, by the Proper
   // saved: the schematic's instance out of date; Update Symbol: its pins where the symbol has them, on their nets
   await page.key('s', { modifiers: 2 });
   await page.waitFor(() => !window.Silinx.active.dirty, [], { what: 'saved' });
-  const file = JSON.parse(await env.server.api('GET', `/api/projects/SymEd/file?path=${encodeURIComponent('src/reg1.sym.json')}`));
+  const file = JSON.parse(await env.server.api('GET', `/api/projects/SymEd/file?path=${encodeURIComponent('xc3s250e/src/reg1.sym.json')}`));
   assert.deepEqual(file, { version: 1, kind: 'symbol', module: 'reg1', pins: [{ name: 'd', side: 'W' }, { name: 'q', side: 'W' }, { name: 'ce', side: 'W' }, { name: 'c', side: 'S' }], spacing: 40, width: null, height: null, title: 'top' });
-  await page.eval(() => window.SilinxApp.openSch('src/top.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/top.sch.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} svg .sym[data-id="U"]`)?.classList.contains('stale'), [ED], { what: 'out of date' });
   await page.click(`${ED} svg .sym[data-id="U"] .hitbox`);
   await page.waitFor((ed) => document.querySelector(`${ed} .se-stale`), [ED], { what: 'the note' });
@@ -132,25 +134,25 @@ uiTest('#3755 Edit Symbol: the symbol made and opened; pins moved, by the Proper
   // a module instance's right-click menu: Edit Symbol opens it again
   await page.rightClick(`${ED} svg .sym[data-id="U"] .hitbox`);
   await page.click('body > .menu-popup .mi', { text: 'Edit Symbol' });
-  await page.waitFor(() => window.Silinx.active?.path === 'src/reg1.sym.json', [], { what: 'the symbol in front' });
+  await page.waitFor(() => window.Silinx.active?.path === 'xc3s250e/src/reg1.sym.json', [], { what: 'the symbol in front' });
   // its Properties' Edit Symbol too (#3791), in Portuguese its tip
-  await page.eval(() => window.SilinxApp.openSch('src/top.sch.json'));
-  await page.waitFor(() => window.Silinx.active?.path === 'src/top.sch.json', [], { what: 'the schematic in front' });
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/top.sch.json'));
+  await page.waitFor(() => window.Silinx.active?.path === 'xc3s250e/src/top.sch.json', [], { what: 'the schematic in front' });
   await page.click(`${ED} svg .sym[data-id="U"] .hitbox`);
   await page.waitFor((ed) => document.querySelector(`${ed} .se-editsym`), [ED], { what: 'its Edit Symbol button' });
   await setLang(page, 'pt');
   assert.deepEqual(await page.eval((ed) => { const b = document.querySelector(`${ed} .se-editsym`); return [b.textContent, b.title]; }, ED), ['Editar Símbolo', 'O símbolo do seu módulo no Editor de Símbolos']);
   await setLang(page, 'en');
   await page.click(`${ED} .se-editsym`);
-  await page.waitFor(() => window.Silinx.active?.path === 'src/reg1.sym.json', [], { what: 'the symbol in front again' });
+  await page.waitFor(() => window.Silinx.active?.path === 'xc3s250e/src/reg1.sym.json', [], { what: 'the symbol in front again' });
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 }, { timeout: 180000 });
 
 uiTest('#3755 the Symbol Editor\'s Properties fold and expand, remembered; on a narrow window over the canvas behind ☰ Properties', E, async (page) => {
-  await makeProject(env, { name: 'SymFold', top: 'reg1', files: { 'src/reg1.vhd': REG, 'src/reg1.sym.json': JSON.stringify({ version: 1, kind: 'symbol', module: 'reg1', pins: PORTS.map((q) => ({ name: q.name, side: q.dir === 'out' ? 'E' : 'W' })), spacing: 20, width: null, height: null, title: 'top' }) } });
+  await makeProject(env, { name: 'SymFold', top: 'reg1', files: { 'xc3s250e/src/reg1.vhd': REG, 'xc3s250e/src/reg1.sym.json': JSON.stringify({ version: 1, kind: 'symbol', module: 'reg1', pins: PORTS.map((q) => ({ name: q.name, side: q.dir === 'out' ? 'E' : 'W' })), spacing: 20, width: null, height: null, title: 'top' }) } });
   await page.setViewport(1440, 900);
   await page.openProject('SymFold');
-  await page.eval(() => window.SilinxApp.openFile('src/reg1.sym.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/reg1.sym.json'));
   await page.waitFor((s) => document.querySelector(`${s} .sy-pin`), [SY], { what: 'the Symbol Editor' });
   assert.equal(await page.eval(() => !!window.Silinx.active.dirty), false, 'opened unchanged');
   const state = () => page.eval((s) => { const e = document.querySelector(s); return { folded: e.classList.contains('props-folded'), side: Math.round(e.querySelector('.asm-side').getBoundingClientRect().width) }; }, SY);
@@ -158,7 +160,7 @@ uiTest('#3755 the Symbol Editor\'s Properties fold and expand, remembered; on a 
   await page.click(`${SY} .asm-side .asm-fold`);
   assert.deepEqual(await state(), { folded: true, side: 24 });
   await page.eval(() => window.SilinxApp.closeDoc(window.Silinx.active));
-  await page.eval(() => window.SilinxApp.openFile('src/reg1.sym.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/reg1.sym.json'));
   await page.waitFor((s) => document.querySelector(`${s} .sy-pin`), [SY], { what: 'opened again' });
   assert.equal((await state()).folded, true, 'remembered');
   await page.click(`${SY} .asm-side`);
@@ -180,7 +182,7 @@ uiTest('#3755 the Symbol Editor\'s Properties fold and expand, remembered; on a 
 const SYMFILE = JSON.stringify({ version: 1, kind: 'symbol', module: 'reg1', pins: PORTS.map((q) => ({ name: q.name, side: q.dir === 'out' ? 'E' : 'W' })), spacing: 20, width: null, height: null, title: 'top' });
 const consoleLines = async (page, re) => (await page.consoleText()).split('\n').map((l) => l.trim()).filter((l) => re.test(l));
 const open = async (page) => {
-  await page.eval(() => window.SilinxApp.openFile('src/reg1.sym.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/reg1.sym.json'));
   await page.waitFor((s) => document.querySelector(`${s} .sy-pin`), [SY], { what: 'the Symbol Editor' });
   await page.eval(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));   // (fitted: its pins in place)
 };
@@ -189,10 +191,10 @@ const later = async (page, pin) => {
   await page.waitFor((s, p) => document.querySelector(`${s} .sy-pin.sel[data-pin="${p}"]`), [SY, pin], { what: `${pin} selected` });
   await page.click(`${SY} .sy-later`);
 };
-const isOpen = (page) => page.eval(() => window.Silinx.docs.some((d) => d.path === 'src/reg1.sym.json'));
+const isOpen = (page) => page.eval(() => window.Silinx.docs.some((d) => d.path === 'xc3s250e/src/reg1.sym.json'));
 
 uiTest('#3943 the Symbol Editor says so: "Edit Symbol:" at its toolbar\'s start, plain text (#3991); Exit after the zoom closes its tab, saved first, the Close prompt if it cannot be; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'SymExit', top: 'reg1', files: { 'src/reg1.vhd': REG, 'src/reg1.sym.json': SYMFILE } });
+  await makeProject(env, { name: 'SymExit', top: 'reg1', files: { 'xc3s250e/src/reg1.vhd': REG, 'xc3s250e/src/reg1.sym.json': SYMFILE } });
   await page.setViewport(1440, 900);
   await page.openProject('SymExit');
   await open(page);
@@ -224,7 +226,7 @@ uiTest('#3943 the Symbol Editor says so: "Edit Symbol:" at its toolbar\'s start,
 
   // Exit, unchanged: the tab closed, no question
   await page.click(`${SY} .sy-exit`);
-  await page.waitFor(() => !window.Silinx.docs.some((d) => d.path === 'src/reg1.sym.json'), [], { what: 'closed' });
+  await page.waitFor(() => !window.Silinx.docs.some((d) => d.path === 'xc3s250e/src/reg1.sym.json'), [], { what: 'closed' });
   assert.equal(await page.dialogCount(), 0);
 
   // Exit with unsaved changes: saved, then closed
@@ -234,9 +236,9 @@ uiTest('#3943 the Symbol Editor says so: "Edit Symbol:" at its toolbar\'s start,
   assert.deepEqual(await pins(page), ['ce:W', 'd:W', 'c:W', 'q:E']);
   await page.eval(() => clearTimeout(window.Silinx.active._autosave));
   await page.click(`${SY} .sy-exit`);
-  await page.waitFor(() => !window.Silinx.docs.some((d) => d.path === 'src/reg1.sym.json'), [], { what: 'saved and closed' });
+  await page.waitFor(() => !window.Silinx.docs.some((d) => d.path === 'xc3s250e/src/reg1.sym.json'), [], { what: 'saved and closed' });
   assert.equal(await page.dialogCount(), 0);
-  const file = JSON.parse(await env.server.api('GET', `/api/projects/SymExit/file?path=${encodeURIComponent('src/reg1.sym.json')}`));
+  const file = JSON.parse(await env.server.api('GET', `/api/projects/SymExit/file?path=${encodeURIComponent('xc3s250e/src/reg1.sym.json')}`));
   assert.deepEqual(file.pins.map((q) => q.name), ['ce', 'd', 'c', 'q'], 'its change saved');
 
   // changes that cannot be saved: the Close prompt of the tab's ×; No keeps it open, Yes closes it
@@ -253,7 +255,7 @@ uiTest('#3943 the Symbol Editor says so: "Edit Symbol:" at its toolbar\'s start,
   await page.click(`${SY} .sy-exit`);
   await page.waitDialog('Close');
   await page.dialogButton('Yes');
-  await page.waitFor(() => !window.Silinx.docs.some((d) => d.path === 'src/reg1.sym.json'), [], { what: 'closed, its changes lost' });
-  assert.deepEqual(await consoleLines(page, /^(WARNING|ERROR)/), ['ERROR: cannot save src/reg1.sym.json: the disk is full. Your changes are kept and saved as soon as it is possible again.']);
+  await page.waitFor(() => !window.Silinx.docs.some((d) => d.path === 'xc3s250e/src/reg1.sym.json'), [], { what: 'closed, its changes lost' });
+  assert.deepEqual(await consoleLines(page, /^(WARNING|ERROR)/), ['ERROR: cannot save xc3s250e/src/reg1.sym.json: the disk is full. Your changes are kept and saved as soon as it is possible again.']);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 }, { timeout: 120000 });

@@ -10,6 +10,8 @@ import { newPetri } from '../../core/petri.js';
 import { setupUi, uiTest, makeProject, ROOT } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -34,16 +36,16 @@ const injected = (page) => page.eval(() => ({
 uiTest('#2830 a markup payload in every text field of every drawing kind and of an HDL source is shown as text, never as markup', E, async (page) => {
   const pn = newPetri('ctl');
   const drawings = {
-    'src/gates.sch.json': poison(await example('gates-fpga/src/gates.sch.json')),
-    'src/traffic.fsm.json': poison(await example('traffic-fpga/src/traffic.fsm.json')),
-    'src/lamps.bool.json': poison(await example('traffic-fpga/src/lamps.bool.json')),
-    'src/speed_ctrl.asm.json': poison(await example('blinky-fpga/src/speed_ctrl.asm.json')),
-    'src/ctl.pn.json': poison(pn),
+    'xc3s250e/src/gates.sch.json': poison(await example('gates-fpga/src/gates.sch.json')),
+    'xc3s250e/src/traffic.fsm.json': poison(await example('traffic-fpga/src/traffic.fsm.json')),
+    'xc3s250e/src/lamps.bool.json': poison(await example('traffic-fpga/src/lamps.bool.json')),
+    'xc3s250e/src/speed_ctrl.asm.json': poison(await example('blinky-fpga/src/speed_ctrl.asm.json')),
+    'xc3s250e/src/ctl.pn.json': poison(pn),
   };
   const files = Object.fromEntries(Object.entries(drawings).map(([p, d]) => [p, JSON.stringify({ ...d, generatedFile: undefined }, null, 2)]));
   // an HDL source: the payload in a comment, a string, a VHDL extended identifier and a Verilog escaped one
-  files['src/x.vhd'] = `-- ${PAYLOAD}\nentity \\x${PAYLOAD.replace(/\\/g, '')}\\ is end;\narchitecture a of x is begin assert false report "${PAYLOAD.replace(/"/g, '')}"; end;\n`;
-  files['src/y.v'] = `// ${PAYLOAD}\nmodule \\y${PAYLOAD.replace(/\s/g, '')} (input a); endmodule\n`;
+  files['xc3s250e/src/x.vhd'] = `-- ${PAYLOAD}\nentity \\x${PAYLOAD.replace(/\\/g, '')}\\ is end;\narchitecture a of x is begin assert false report "${PAYLOAD.replace(/"/g, '')}"; end;\n`;
+  files['xc3s250e/src/y.v'] = `// ${PAYLOAD}\nmodule \\y${PAYLOAD.replace(/\s/g, '')} (input a); endmodule\n`;
   await makeProject(env, { name: 'Payloads', template: 'empty', files });
   await page.openProject('Payloads');
   assert.deepEqual(await injected(page), { xss: null, elements: [] }, 'the Design tree');

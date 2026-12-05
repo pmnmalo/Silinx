@@ -11,6 +11,8 @@ import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { waitBound } from './collab-helpers.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -23,9 +25,9 @@ const text = (page) => page.eval(() => window.Silinx.active.editor.getValue());
 const type = (page, line, ch, s) => page.eval((l, c, t) => { const ed = window.Silinx.active.editor; ed.setCursor({ line: l, ch: c }); ed.replaceSelection(t); }, line, ch, s);
 
 uiTest('#3182 an editor edits a text file live with the owner: the same text on both, each one\'s Undo their own, written to the disk; a large paste; a rename during an edit; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'Live', top: 'top', files: { 'src/top.vhd': TOP, 'src/pass1.vhd': PASS } });
+  await makeProject(env, { name: 'Live', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP, 'xc3s250e/src/pass1.vhd': PASS } });
   await page.openProject('Live');
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/top.vhd'));
   const edit = await page.eval(async () => { const m = await import('/js/collab-share.js'); await m.startSharing('Ana'); return m.editorsLink(); });
   assert.match(edit, /^http:\/\/[^/]+\/#edit=[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}\.[A-Za-z0-9_-]{129}&owner=[A-Za-z0-9_-]{86}$/);
   // the editor opens the editors' link
@@ -40,7 +42,7 @@ uiTest('#3182 an editor edits a text file live with the owner: the same text on 
     await ep.waitConsole(/^Editing Ana's project "Live" with them: its text files and drawings change as you all edit them \(Following Ana, in the toolbar\)\.$/m);
     await page.waitConsole(/^Rui edits your project "Live" with you\.$/m);
     // the owner's editor followed, editable here, no read-only notice
-    await ep.waitFor(() => window.Silinx.active?.path === 'src/top.vhd', [], { what: 'the owner\'s editor followed' });
+    await ep.waitFor(() => window.Silinx.active?.path === 'xc3s250e/src/top.vhd', [], { what: 'the owner\'s editor followed' });
     assert.equal(await ep.eval(() => window.Silinx.active.editor.readOnly()), false);
     assert.equal(await ep.eval(() => !!window.Silinx.active.el.querySelector('[data-follow-notice]')), false);
     // both bound (their track, #6284): both type at once, the same text on both sides with both changes
@@ -50,8 +52,8 @@ uiTest('#3182 an editor edits a text file live with the owner: the same text on 
     await page.waitFor((t) => window.Silinx.active.editor.getValue() === t, [both], { what: 'both changes at the owner\'s' });
     await ep.waitFor((t) => window.Silinx.active.editor.getValue() === t, [both], { what: 'both changes at the editor\'s' });
     // the owner's page writes it to the disk
-    for (let t = Date.now(); Date.now() - t < 8000 && await readWs(env, 'Live', 'src/top.vhd') !== both;) await new Promise((r) => setTimeout(r, 100));
-    assert.equal(await readWs(env, 'Live', 'src/top.vhd'), both);
+    for (let t = Date.now(); Date.now() - t < 8000 && await readWs(env, 'Live', 'xc3s250e/src/top.vhd') !== both;) await new Promise((r) => setTimeout(r, 100));
+    assert.equal(await readWs(env, 'Live', 'xc3s250e/src/top.vhd'), both);
     // each one's Undo: their own change only
     await ep.eval(() => window.Silinx.active.editor.exec('undo'));
     const anas = `-- by Ana\n${TOP}`;
@@ -64,14 +66,14 @@ uiTest('#3182 an editor edits a text file live with the owner: the same text on 
     await ep.eval((t) => { const ed = window.Silinx.active.editor; ed.setCursor({ line: 0, ch: 0 }); ed.replaceSelection(t); }, big);
     await page.waitFor((t) => window.Silinx.active.editor.getValue() === t, [big + TOP], { what: 'the paste at the owner\'s', timeout: 15000 });
     assert.equal(await ep.eval(() => window.SilinxApp.S && !document.querySelector('.collab-presence .collab-btn')?.textContent.startsWith('Not shared')), true);
-    for (let t = Date.now(); Date.now() - t < 8000 && await readWs(env, 'Live', 'src/top.vhd') !== big + TOP;) await new Promise((r) => setTimeout(r, 100));
-    assert.equal(await readWs(env, 'Live', 'src/top.vhd'), big + TOP);
+    for (let t = Date.now(); Date.now() - t < 8000 && await readWs(env, 'Live', 'xc3s250e/src/top.vhd') !== big + TOP;) await new Promise((r) => setTimeout(r, 100));
+    assert.equal(await readWs(env, 'Live', 'xc3s250e/src/top.vhd'), big + TOP);
     // the owner renames a file the editor has open: told in the editor's console
-    await ep.eval(() => window.SilinxApp.openFile('src/pass1.vhd'));
-    await ep.waitFor(() => window.Silinx.active?.path === 'src/pass1.vhd', [], { what: 'pass1 open at the editor\'s' });
-    await page.eval(async () => { await (await import('/js/api.js')).api.renameFile('Live', 'src/pass1.vhd', 'src/pass2.vhd'); });
-    await ep.waitConsole(/^src\/pass1\.vhd was deleted by Ana: closed\.$/m, { timeout: 15000 });
-    await ep.waitFor(() => window.SilinxApp.S.fileTree.includes('src/pass2.vhd'), [], { what: 'the renamed file at the editor\'s' });
+    await ep.eval(() => window.SilinxApp.openFile('xc3s250e/src/pass1.vhd'));
+    await ep.waitFor(() => window.Silinx.active?.path === 'xc3s250e/src/pass1.vhd', [], { what: 'pass1 open at the editor\'s' });
+    await page.eval(async () => { await (await import('/js/api.js')).api.renameFile('Live', 'xc3s250e/src/pass1.vhd', 'xc3s250e/src/pass2.vhd'); });
+    await ep.waitConsole(/^xc3s250e\/src\/pass1\.vhd was deleted by Ana: closed\.$/m, { timeout: 15000 });
+    await ep.waitFor(() => window.SilinxApp.S.fileTree.includes('xc3s250e/src/pass2.vhd'), [], { what: 'the renamed file at the editor\'s' });
     // the owner's presence, in Portuguese: the editor's Viewer | Editor (#4849), Show Sharing Link… (#4851) among its (no Add a User…, #5868)
     // commands (no role command: the Collaboration tab's Viewer | Editor, #4646)
     // (#6443: the button kept as the presence is drawn again, its label and its menu as they are: a click whose press and
@@ -94,17 +96,17 @@ uiTest('#3182 an editor edits a text file live with the owner: the same text on 
     assert.deepEqual(await page.eval(() => [window.Silinx.project.trusted, window.Silinx.project.madeBy]), [false, 'editor']);
     assert.equal(JSON.parse(await readWs(env, 'Live', 'silinx.json')).trusted, false);
     // a change the import gate refuses (a NUL byte in a text file): not written, undone at both, said at the owner's
-    const before = await readWs(env, 'Live', 'src/top.vhd');
-    await ep.eval(() => window.SilinxApp.openFile('src/top.vhd'));
-    await ep.waitFor(() => window.Silinx.active?.path === 'src/top.vhd', [], { what: 'top open at the editor\'s' });
+    const before = await readWs(env, 'Live', 'xc3s250e/src/top.vhd');
+    await ep.eval(() => window.SilinxApp.openFile('xc3s250e/src/top.vhd'));
+    await ep.waitFor(() => window.Silinx.active?.path === 'xc3s250e/src/top.vhd', [], { what: 'top open at the editor\'s' });
     await waitBound(ep);   // (#6284)
     await ep.eval((t) => window.Silinx.active.editor.setValue(t), 'entity\0top is end;\n');
-    await page.waitConsole(/^WARNING: src\/top\.vhd: an editor's change not written: binary content \(a NUL byte\) in a text file\.$/m, { timeout: 15000 });
+    await page.waitConsole(/^WARNING: xc3s250e\/src\/top\.vhd: an editor's change not written: binary content \(a NUL byte\) in a text file\.$/m, { timeout: 15000 });
     await ep.waitFor((t) => window.Silinx.active.editor.getValue() === t, [before], { what: 'the refused change undone at the editor\'s', timeout: 15000 });
-    assert.equal(await readWs(env, 'Live', 'src/top.vhd'), before);
+    assert.equal(await readWs(env, 'Live', 'xc3s250e/src/top.vhd'), before);
     // no warnings but those, on either side
     assert.deepEqual(await warnings(ep), []);
-    assert.deepEqual(await warnings(page), [untrusted, 'WARNING: src/top.vhd: an editor\'s change not written: binary content (a NUL byte) in a text file.']);
+    assert.deepEqual(await warnings(page), [untrusted, 'WARNING: xc3s250e/src/top.vhd: an editor\'s change not written: binary content (a NUL byte) in a text file.']);
     assert.equal(await page.eval(() => [...document.querySelectorAll('#console-log button')].filter((b) => b.textContent === 'Trust Project').length), 1);
     assert.deepEqual(ep.errors, []);
   } finally { await ep.close(); await page.eval(async () => (await import('/js/collab-share.js')).stopSharing()); }
