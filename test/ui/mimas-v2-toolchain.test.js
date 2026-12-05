@@ -39,7 +39,9 @@ uiTest('#6956 Generate Programming File on the Mimas V2: its flash\'s .bin, and 
   await page.treeRow('#procs', 'Generate Programming File', { dbl: true, exact: true });
   await page.waitConsole(DONE('Generate Programming File'), { timeout: 300000 });
   const text = await page.consoleText();
-  assert.match(text, /Process "Generate Programming File" completed successfully/, text.slice(-3000));
+  // (its one warning the board's: its display's fourth digit on a header pin, #7337)
+  assert.match(text, /Process "Generate Programming File" completed successfully with 1 warning\(s\)$/m, text.slice(-3000));
+  assert.deepEqual(text.split('\n').filter((l) => /^WARNING/.test(l)), ['WARNING: an<3>: the mimas-v2 has no pin for it; it is on the header pin io_p6<0> (the board\'s constraints)']);
   assert.match(text, /PROM bitstream as a binary, for the board's flash \(bitgen's Binary:yes\): build\/\w+_prom\.bin \(\d+ bytes\)/);
   assert.match(text, /Programming file: Numato Mimas V2: program its flash over its USB with MimasV2Config \(Numato\) and build\/\w+_prom\.bin \(StartUpClk Cclk, the flash's bitstream\): python -m MimasV2\.Config <SERIAL_PORT> build\/\w+_prom\.bin /);
 });
