@@ -269,6 +269,13 @@ export const CIRCUIT_TOOLS = [
         // panel's rule; a copy's as a paste's)
         const placed = op?.op === 'add' && op.type ? [op.type] : op?.op === 'copy' ? [m.parts.find((p) => p.id === op.id)?.type].filter(Boolean)
           : op?.op === 'template' ? await templateTypes(op) : [];
+        // (a C / C++ source's module: no chip of a bench nor of a circuit, #7194, said as such)
+        if (op?.op === 'add' && /^module:/i.test(String(op.type ?? '')) && !(await import('../core/circuit-parts.js')).partDef(op.type)) {
+          // (its source a C / C++ file of the project named after it, as Silinx HLS names its top function's module)
+          const want = String(op.type).slice(7).toLowerCase();
+          const c = (await P.fileTree(name)).find((f) => /\.(c|cpp|cc|cxx)$/i.test(f) && f.split('/').pop().replace(/\.[^.]+$/, '').toLowerCase() === want);
+          if (c) throw toolError(`operation ${k} (add): ${want} (${c}): ${(await import('../core/circuit-modules.js')).C_ON_BENCH} (nothing written)`);
+        }
         for (const type of placed) {
           // (a board, a shield or an instrument not in this build, a release's: refused as such by apply, #5202)
           if (!(await import('../core/build-channel.js')).systemsOn() && ['board', 'node', 'shield'].includes((await import('../core/circuit-parts.js')).partDef(type)?.kind)) continue;

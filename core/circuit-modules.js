@@ -121,10 +121,17 @@ function levelParts(comp) {
  * shows it) named by its symbol (CNT2: what is placed is its module), its composition's levels below it (INC2, HA) parts
  * of their own, after the modules (a project's module of the same name kept).
  */
+/** Why a C / C++ source's module is no part of a bench or a circuit (#7194, the project model #7189's Compatibility: it runs in a
+ *  microcontroller, or in an FPGA through HLS). */
+export const C_ON_BENCH = 'a C / C++ source runs in a microcontroller, or in an FPGA through HLS: not on a bench nor in a circuit';
+const C_SOURCE = /\.(c|cpp|cc|cxx)$/i;
+
 export function moduleParts(modules = {}, { exclude = [], sources = null } = {}) {
   const out = new Set(exclude.map((x) => String(x).toLowerCase())), defs = [], skipped = [], levels = new Map();
   for (const [name, mod] of Object.entries(modules).sort(([a], [b]) => a.localeCompare(b))) {
     if (out.has(name.toLowerCase())) continue;
+    // (a C / C++ source's: not a chip of the bench, #7194)
+    if (C_SOURCE.test(String(mod.file ?? ''))) { skipped.push({ module: name, reason: C_ON_BENCH }); continue; }
     const r = modulePart({ ...mod, name: mod.name ?? name }, mod.file ?? '');
     if (r.error) { skipped.push({ module: name, reason: r.error }); continue; }
     const comp = sources ? blockComposition(mod.name ?? name, sources[mod.file]) : null;
