@@ -428,6 +428,13 @@ PT_PATTERNS.push(
     return `Remover ${head} do projeto?\n${list.split('\n').filter(Boolean).map((l) => `${named(l)}\n`).join('')}(${os === 'os' ? 'Os ficheiros ficam' : 'O ficheiro fica'} na pasta do projeto: Anular ou Acrescentar ao Projeto na vista Ficheiros repõe-n${os}.)\n\n`
       + `Remover e Apagar ${files === 'Files' ? 'Ficheiros' : 'Ficheiro'} ${disk ? `apaga-${os} do disco` : `move-${os} para a pasta .trash da área de trabalho`}.`;
   }],
+  // (Remove and Delete Files…'s question, the menus' (#7399): its files' deletion alone, no word of keeping them)
+  [/^Remove ([\s\S]+?) from the project\?\n((?:'.+\n)*)Remove and Delete (Files?) (?:moves (it|them) to the workspace's \.trash folder \(Undo writes (?:it|them) back\)|deletes (it|them) from the disk)\.$/, (m, what, list, files, moved, deleted) => {
+    const os = (moved || deleted) === 'them' ? 'os' : 'o', named = (s) => s.replace(/^('\S+') and its HDL file ('\S+')$/, '$1 e o seu ficheiro HDL $2');
+    const head = /^these \d+ sources$/.test(what) ? `estas ${what.split(' ')[1]} fontes` : named(what);
+    return `Remover ${head} do projeto?\n${list.split('\n').filter(Boolean).map((l) => `${named(l)}\n`).join('')}`
+      + `Remover e Apagar ${files === 'Files' ? 'Ficheiros' : 'Ficheiro'} ${deleted ? `apaga-${os} do disco` : `move-${os} para a pasta .trash da área de trabalho (Anular repõe-n${os})`}.`;
+  }],
   [/^Removed (\d+) sources from the project$/, 'Removidas $1 fontes do projeto'],
   [/^Removed (\S+) and (\S+) from the project$/, 'Removidos $1 e $2 do projeto'],
   [/^(\S+) already exists\.\n\nReplace it\? Its current contents will be lost\.$/, '$1 já existe.\n\nSubstituir? O conteúdo atual perde-se.'],

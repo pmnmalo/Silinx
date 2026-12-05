@@ -526,14 +526,13 @@ uiTest('Files view: rename a file into another folder, remove a file (right-clic
   assert.match(await readWs(env, 'FilesPj', 'rtl/core/a.vhd'), /entity a is/);
   await assert.rejects(fs.access(path.join(env.server.workspace, 'FilesPj', 'src/a.vhd')));
   await page.waitConsole(/Rename: src\/a\.vhd → rtl\/core\/a\.vhd\./);
-  // remove src/b.v (confirmation): out of the project, but the file stays in the folder ("Not in project")
+  // remove src/b.v (no question since #7399, the toast's Undo): out of the project, but the file stays in the folder ("Not in project")
   await page.rightClick('#files-page tr', { index: await row('src/b.v') });
   await page.waitForSelector('body > .menu-popup');
-  await page.click('body > .menu-popup .mi', { text: 'Remove…' });
-  await page.waitDialog('Remove Source');
-  assert.match(await page.eval(() => [...document.querySelectorAll('.dlg-overlay')].pop().innerText), /The file stays in the project folder/);
-  await page.dialogButton('Remove from Project');
+  await page.click('body > .menu-popup .mi', { text: 'Remove from Project' });
   await page.waitFor(() => !window.Silinx.project.files.some((f) => f.path === 'src/b.v'));
+  assert.equal(await page.dialogCount(), 0, 'no question (#7399)');
+  await page.waitConsole(/^Removed src\/b\.v from the project \(the file is kept in the project folder\)\.$/m);
   await fs.access(path.join(env.server.workspace, 'FilesPj', 'src/b.v'));   // still on disk
   await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].some((r) => r.cells[0]?.textContent === 'src/b.v' && r.cells[1]?.textContent === 'Not in project'), [], { what: 'Not in project row' });
   assert.ok(!(await page.eval(() => [...document.querySelectorAll('#hier .lbl')].map((e) => e.textContent))).includes('b'));
@@ -544,20 +543,18 @@ uiTest('Files view: rename a file into another folder, remove a file (right-clic
   // remove again, then Edit ▸ Undo Remove from Project
   await page.rightClick('#files-page tr', { index: await row('src/b.v') });
   await page.waitForSelector('body > .menu-popup');
-  await page.click('body > .menu-popup .mi', { text: 'Remove…' });
-  await page.waitDialog('Remove Source');
-  await page.dialogButton('Remove from Project');
+  await page.click('body > .menu-popup .mi', { text: 'Remove from Project' });
   await page.waitFor(() => !window.Silinx.project.files.some((f) => f.path === 'src/b.v'));
+  assert.equal(await page.dialogCount(), 0, 'no question (#7399)');
   await page.menu('Edit', 'Undo Remove from Project');
   await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'src/b.v'), [], { what: 'Edit undo: b.v back' });
   await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].some((r) => r.cells[0]?.textContent === 'src/b.v' && r.cells[1]?.textContent === 'All'), [], { what: 'b.v row in the project again' });
   // remove again, then the toolbar's Undo button
   await page.rightClick('#files-page tr', { index: await row('src/b.v') });
   await page.waitForSelector('body > .menu-popup');
-  await page.click('body > .menu-popup .mi', { text: 'Remove…' });
-  await page.waitDialog('Remove Source');
-  await page.dialogButton('Remove from Project');
+  await page.click('body > .menu-popup .mi', { text: 'Remove from Project' });
   await page.waitFor(() => !window.Silinx.project.files.some((f) => f.path === 'src/b.v'));
+  assert.equal(await page.dialogCount(), 0, 'no question (#7399)');
   await page.click('#toolbar .tb-btn[title=Undo]');
   await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'src/b.v'), [], { what: 'toolbar undo: b.v back' });
   // Redo: the toolbar button removes it again (no question), Ctrl+Z / Ctrl+Shift+Z and Ctrl+Y alternate
@@ -584,10 +581,9 @@ uiTest('Files view: rename a file into another folder, remove a file (right-clic
   // remove once more, then right-click the "Not in project" row ▸ Add to Project
   await page.rightClick('#files-page tr', { index: await row('src/b.v') });
   await page.waitForSelector('body > .menu-popup');
-  await page.click('body > .menu-popup .mi', { text: 'Remove…' });
-  await page.waitDialog('Remove Source');
-  await page.dialogButton('Remove from Project');
+  await page.click('body > .menu-popup .mi', { text: 'Remove from Project' });
   await page.waitFor(() => !window.Silinx.project.files.some((f) => f.path === 'src/b.v'));
+  assert.equal(await page.dialogCount(), 0, 'no question (#7399)');
   await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].some((r) => r.cells[1]?.textContent === 'Not in project'));
   await page.rightClick('#files-page tr', { index: await row('src/b.v') });
   await page.waitForSelector('body > .menu-popup');
@@ -1070,10 +1066,9 @@ uiTest('Remove from Project of a diagram (ASM chart): it leaves the hierarchy, t
   const idx = await page.waitFor(() => { const i = [...document.querySelectorAll('#files-page tr')].findIndex((tr) => tr.cells[0]?.textContent === 'src/ctl.asm.json'); return i >= 0 ? i + 1 : 0; }) - 1;
   await page.rightClick('#files-page tr', { index: idx });
   await page.waitForSelector('body > .menu-popup');
-  await page.click('body > .menu-popup .mi', { text: 'Remove…' });
-  await page.waitDialog('Remove Source');
-  await page.dialogButton('Remove from Project');
+  await page.click('body > .menu-popup .mi', { text: 'Remove from Project' });
   await page.waitFor(() => (window.Silinx.project.excluded || []).includes('src/ctl.asm.json'), [], { what: 'chart excluded' });
+  assert.equal(await page.dialogCount(), 0, 'no question (#7399)');
   await fs.access(path.join(env.server.workspace, 'ExclPj', 'src/ctl.asm.json'));
   await page.leftTab('design');
   await page.waitFor(() => ![...document.querySelectorAll('#hier .row')].some((r) => r.textContent.includes('ctl.asm.json')), [], { what: 'chart left the hierarchy' });

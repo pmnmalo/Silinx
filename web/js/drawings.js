@@ -50,6 +50,7 @@ import { syncState } from './state-sync.js';
 import { panes } from './state-panes.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
+import { removeItems } from './design-remove.js';   // (its two removals, #7399)
 export { openPetriFsm };
 // a project followed (#3181): its drawings read only, the follower's notice at the end of their toolbar; but those an
 // editor's link edits live (#3183, `path`: collab-drawing.js binds them)
@@ -205,7 +206,7 @@ export function asmContextMenu(e, file) {
     topMenuItem(drawnTop(file), () => setViewAsTop(file), file),
     { label: 'Rename…', action: () => renameDialog(file) },
     { label: 'Duplicate…', action: () => import('./design-duplicate.js').then(m => m.duplicateDialog(file)) },   // (#5862)
-    { label: 'Remove…', command: 'Remove from Project', action: () => removeModule(file) },   // (after Duplicate, #5897)
+    ...removeItems((how) => removeModule(file, how)),   // (after Duplicate, #5897)
     { label: 'Convert to State Diagram (FSM)…', action: () => asmToFsmDiagram(file) },
     clashItem(file),
   ].filter(Boolean), e.clientX, e.clientY);
@@ -401,7 +402,7 @@ export function petriContextMenu(e, file) {
     topMenuItem(drawnTop(file), () => setViewAsTop(file), file),
     { label: 'Rename…', action: () => renameDialog(file) },
     { label: 'Duplicate…', action: () => import('./design-duplicate.js').then(m => m.duplicateDialog(file)) },   // (#5862)
-    { label: 'Remove…', command: 'Remove from Project', action: () => removeModule(file) },   // (after Duplicate, #5897)
+    ...removeItems((how) => removeModule(file, how)),   // (after Duplicate, #5897)
     clashItem(file),
   ].filter(Boolean), e.clientX, e.clientY);
 }
@@ -538,7 +539,7 @@ export function circuitContextMenu(e, file) {
     topMenuItem(drawnTop(file), () => setViewAsTop(file), file),
     { label: 'Rename…', action: () => renameDialog(file) },
     { label: 'Duplicate…', action: () => import('./design-duplicate.js').then(m => m.duplicateDialog(file)) },   // (#5862)
-    { label: 'Remove…', command: 'Remove from Project', action: () => removeModule(file) },   // (after Duplicate, #5897)
+    ...removeItems((how) => removeModule(file, how)),   // (after Duplicate, #5897)
     clashItem(file),
   ].filter(Boolean), e.clientX, e.clientY);
 }
@@ -549,7 +550,7 @@ export function fsmContextMenu(e, file) {
     topMenuItem(drawnTop(file), () => setViewAsTop(file), file),
     { label: 'Rename…', action: () => renameDialog(file) },
     { label: 'Duplicate…', action: () => import('./design-duplicate.js').then(m => m.duplicateDialog(file)) },   // (#5862)
-    { label: 'Remove…', command: 'Remove from Project', action: () => removeModule(file) },   // (after Duplicate, #5897)
+    ...removeItems((how) => removeModule(file, how)),   // (after Duplicate, #5897)
     { label: 'Convert to ASM chart', action: () => fsmToAsmChart(file) },
     clashItem(file),
   ].filter(Boolean), e.clientX, e.clientY);
@@ -947,7 +948,7 @@ export function schContextMenu(e, file) {
     topMenuItem(drawnTop(file), () => setViewAsTop(file), file),
     { label: 'Rename…', action: () => renameDialog(file) },
     { label: 'Duplicate…', action: () => import('./design-duplicate.js').then(m => m.duplicateDialog(file)) },   // (#5862)
-    { label: 'Remove…', command: 'Remove from Project', action: () => removeModule(file) },   // (after Duplicate, #5897)
+    ...removeItems((how) => removeModule(file, how)),   // (after Duplicate, #5897)
     clashItem(file),
   ].filter(Boolean), e.clientX, e.clientY);
 }

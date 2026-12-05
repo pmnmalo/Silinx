@@ -132,15 +132,10 @@ export function projectActions(page, env) {
       await page.dialogButton(okL);
       await page.waitNoDialog();
     },
-    /** Remove from Project of a module, Yes to its question: the question's text. */
+    /** Remove from Project of a module (its row menu's, at once, no question: #7399): the dialogs then open (none). */
     async remove(label) {
-      await a.rowMenu(label, 'Remove…');   // (the row menu's Remove…, #5897; the question's button Remove from Project)
-      const [dlgL, yesL] = await L(['Remove Source', 'Remove from Project']);
-      await page.waitDialog(dlgL);
-      const text = await page.eval(() => [...document.querySelectorAll('.dlg-overlay')].pop().querySelector('.msg-text')?.textContent ?? '');
-      await page.dialogButton(yesL);
-      await page.waitNoDialog();
-      return text;
+      await a.rowMenu(label, 'Remove from Project');
+      return page.dialogCount();
     },
     /** Edit ▸ the menu's Undo or Redo item (its label names what it undoes): the label clicked. */
     async editMenu(which) {

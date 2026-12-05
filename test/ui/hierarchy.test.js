@@ -176,7 +176,7 @@ uiTest('Design pane (#220, #2872): a badge opens its view; a right-click shows t
   assert.deepEqual(procs.slice(0, 2), ['View/Edit Schematic', 'Design Summary/Reports']);
   assert.ok(!procs.some((p) => /Convert to HDL|as base|Generate HDL/.test(p)), procs.join(' | '));
   // one menu on the name and on every badge (#2872): the module's, the schematic's commands in it
-  const MODULE = ['Set as Top Module', 'Open', 'Rename…', 'Duplicate…', 'Eject', 'Remove…', 'Check Syntax', 'View RTL Schematic', 'Edit Symbol', 'Verify Equivalence…', 'Verify Assertions…', 'Add Source…', 'Versions…', 'Source Properties…'];   // (Versions…, #6529; Remove… after Duplicate…, #5897; a drawing's Eject, #7193)
+  const MODULE = ['Set as Top Module', 'Open', 'Rename…', 'Duplicate…', 'Eject', 'Remove from Project', 'Remove and Delete Files…', 'Check Syntax', 'View RTL Schematic', 'Edit Symbol', 'Verify Equivalence…', 'Verify Assertions…', 'Add Source…', 'Versions…', 'Source Properties…'];   // (Versions…, #6529; Remove… after Duplicate…, #5897; a drawing's Eject, #7193)
   // (gates the top: Unset as Top Module, #1220)
   // (no Export as ISE Schematic (.sch)…, #3313: no drawing commands for a schematic)
   const GATES = ['Unset as Top Module', ...MODULE.slice(1)];
@@ -204,7 +204,7 @@ uiTest('Design pane (#220, #2872): a badge opens its view; a right-click shows t
   const TRAFFIC = withDrawing(MODULE, 'Convert to ASM chart');
   for (const b of [null, 'FSM', 'Schematic', 'VHDL-2008']) assert.deepEqual(await (b ? badgeMenu(page, 'u_fsm : traffic', b) : rowMenu(page, 'u_fsm : traffic')), TRAFFIC, b);
   for (const b of [null, 'Algebra', 'Schematic', 'VHDL-2008']) assert.deepEqual(await (b ? badgeMenu(page, 'u_lamps : lamps', b) : rowMenu(page, 'u_lamps : lamps')), MODULE, b);
-  const PLAIN = ['Set as Top Module', 'Open', 'Rename…', 'Duplicate…', 'Remove…', 'Check Syntax', 'View RTL Schematic', 'Edit Symbol', 'Verify Equivalence…', 'Verify Assertions…',
+  const PLAIN = ['Set as Top Module', 'Open', 'Rename…', 'Duplicate…', 'Remove from Project', 'Remove and Delete Files…', 'Check Syntax', 'View RTL Schematic', 'Edit Symbol', 'Verify Equivalence…', 'Verify Assertions…',
     'Convert to Schematic (editable)…', 'Convert to State Machine (ASM)…', 'Convert to State Diagram (FSM)…', 'Add Source…', 'Versions…', 'Source Properties…'];
   assert.deepEqual(await badgeMenu(page, 'u_timer : timer', 'VHDL-2008'), PLAIN);
   assert.deepEqual(await badgeMenu(page, 'u_display : sevenseg', 'Verilog'), PLAIN);
@@ -396,7 +396,7 @@ uiTest('Design pane (#207, #220) in Portuguese: the badges [FSM] [Álgebra] [VHD
     ]);
     // the row's menu on every badge (#2872), the drawing's commands in it
     const fsm = await rowMenu(page, 'u_fsm : traffic');
-    assert.ok(fsm.includes('Converter para fluxograma ASM') && fsm.includes('Remover…') && fsm.includes('Abrir'), fsm.join(' | '));
+    assert.ok(fsm.includes('Converter para fluxograma ASM') && fsm.includes('Remover do Projeto') && fsm.includes('Remover e Apagar Ficheiros…') && fsm.includes('Abrir'), fsm.join(' | '));
     assert.deepEqual(await badgeMenu(page, 'u_fsm : traffic', 'FSM'), fsm);
     assert.deepEqual(await badgeMenu(page, 'u_lamps : lamps', 'Álgebra'), await rowMenu(page, 'u_lamps : lamps'));
     // the HDL editor's banner

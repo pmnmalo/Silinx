@@ -18,11 +18,6 @@ const project = (name) => env.server.api('GET', `/api/projects/${encodeURICompon
 const savedTop = (page, name, top) => page.waitFor(async (n, t) => (await (await fetch(`/api/projects/${encodeURIComponent(n)}`)).json()).top === t, [name, top], { what: `${name}'s top saved as '${top}'` });
 const consoleLines = async (page, re) => (await page.consoleText()).split('\n').filter((l) => re.test(l));
 const ppRows = (page) => page.eval(() => [...document.querySelectorAll('.pin-planner .pp-table tr')].slice(1).map((r) => r.cells[0].textContent));
-const answer = async (page, button = 'Remove from Project', title = 'Remove Source') => {
-  await page.waitDialog(title);
-  await page.dialogButton(button);
-  await page.waitNoDialog();
-};
 
 const vhdl = (name, ports) => `library ieee; use ieee.std_logic_1164.all;
 entity ${name} is port (${ports}); end ${name};
@@ -39,9 +34,9 @@ uiTest('#253 Remove from Project of the top module: the module left becomes the 
   await makeProject(env, { name: 'TopGone', top: 'top', board: 'basys2', files: { 'src/top.vhd': TOP, 'src/conv.vhd': CONV } });
   await page.openProject('TopGone');
   await page.treeRow('#hier', 'top', { right: true, exact: true });
-  await page.click('body > .menu-popup .mi', { text: 'Remove…' });
-  await answer(page);
+  await page.click('body > .menu-popup .mi', { text: 'Remove from Project' });
   await page.waitFor(() => window.Silinx.project?.top === 'conv', [], { what: 'conv the top' });
+  assert.equal(await page.dialogCount(), 0, 'no question (#7399)');
   await savedTop(page, 'TopGone', 'conv');
   assert.deepEqual(await consoleLines(page, /^The top-level module/), [NOW('top', 'conv')]);
   // the top's row in the Design pane
