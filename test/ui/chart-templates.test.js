@@ -11,8 +11,6 @@ import { compile, elaborate } from '../../core/compile.js';
 import { FSM_TEMPLATES, ASM_TEMPLATES, PETRI_TEMPLATES } from '../../core/chart-templates.js';
 
 let env;
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });

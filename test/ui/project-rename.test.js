@@ -15,8 +15,6 @@ import { FILE, openImport } from './zip-helpers.js';
 import { createZip } from '../../core/zip.js';
 
 let env, site;
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 
 before(async () => {
   env = await setupUi();

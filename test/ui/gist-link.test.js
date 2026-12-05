@@ -9,8 +9,6 @@ import { setupUi, uiTest, readWs } from './harness.js';
 
 let env;
 const TOKEN = 'gho_faketokenofthetests0123456789';   // (test/fake-github.mjs's)
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 
 before(async () => {
   Object.assign(process.env, { SILINX_UI_GITHUB: '1', GH_TOKEN: TOKEN });

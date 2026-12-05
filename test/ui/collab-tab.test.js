@@ -53,8 +53,6 @@ function theirs(name, file, text) {
   sh(dir, 'push', '--quiet');
 }
 
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 
 before(async () => {
   tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-ui-collab-')));

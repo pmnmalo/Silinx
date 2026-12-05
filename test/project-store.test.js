@@ -12,12 +12,14 @@ import { scratchEnv, HERE } from './server-helpers.js';
 import { projectFromBench, benchFromProject } from '../core/device-settings.js';
 import { BENCH_PATH } from '../core/system-doc.js';
 import { fakeDirectory, dump } from './fixtures/fs-access-fake.js';
-import { byLastUsed, browserStore, folderStore, projectOps, copyProjects, projectJsonText, saveBuildResults, readBuildResults, BUILD_REPORTS, BUILD_VIEW } from '../web/js/project-store.js';
+import { byLastUsed, browserStore, folderStore, projectOps as storeOps, copyProjects, projectJsonText, saveBuildResults, readBuildResults, BUILD_REPORTS, BUILD_VIEW } from '../web/js/project-store.js';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-store-test-'); });
 after(async () => { await fsp.rm(tmp, { recursive: true, force: true }); });
 const P = await import('../server/projects.js');
+// (the browser edition's operations with device folders on, as web/js/api-local.js makes them, #7200)
+const projectOps = (getStore, examples, options = {}) => storeOps(getStore, examples, { deviceFolders: () => true, ...options });
 
 // the examples as the single-file build embeds them (scripts/build-standalone.mjs)
 function readTree(dir, base = '') {
@@ -85,7 +87,7 @@ test('folder: a new empty project is the server\'s (silinx.json text, src/ sim/ 
   await P.createProject({ name: 'Empty', board: 'basys2' });
   const server = diskTree(P.projectDir('Empty'));
   assert.deepEqual(under(await dump(root), 'Empty'), sorted(server));
-  assert.deepEqual(Object.keys(server).sort(), ['bench/', 'bench/bench.circ.json', 'constraints/', 'silinx.json', 'sim/', 'src/']);
+  assert.deepEqual(Object.keys(server).sort(), ['basys2/', 'basys2/constraints/', 'basys2/sim/', 'basys2/src/', 'bench/', 'bench/bench.circ.json', 'silinx.json']);
   assert.equal(server['silinx.json'], projectJsonText('Empty', benchFromProject(pj, server[BENCH_PATH]).json));   // (its device's settings on its bench's part, #7191)
   // (modified: its project file's date, #1156)
   const [listed] = await ops.list();
@@ -142,12 +144,17 @@ test('folder: a project from each example for the Mimas V2: its top\'s generics 
     await ops.create({ name, template: t, board: 'mimas-v2', device: { family: 'spartan6', part: 'xc6slx9', package: 'csg324', speed: '-2' } });
     await P.createProject({ name, template: t, board: 'mimas-v2', device: { family: 'spartan6', part: 'xc6slx9', package: 'csg324', speed: '-2' } });
     const mine = under(await dump(root), name), server = diskTree(P.projectDir(name));
-    const pj = EXAMPLES[t].json, changed = Object.keys(EXAMPLES[t].files).filter(f => mine[f] !== EXAMPLES[t].files[f]);
+    // (an example's file in the board's folder, #7013: mimas_v2/src/…; its bench where it is)
+    // (a drawing moved with its generated file's path, written again: the same drawing)
+    const at = (f) => f.startsWith('bench/') ? f : `mimas_v2/${f}`;
+    const same = (f) => !f.endsWith('.json') ? mine[at(f)] === EXAMPLES[t].files[f]
+      : JSON.stringify(JSON.parse(mine[at(f)])) === JSON.stringify(JSON.parse(EXAMPLES[t].files[f].replace(/"generatedFile": "/g, '"generatedFile": "mimas_v2/')));
+    const pj = EXAMPLES[t].json, changed = Object.keys(EXAMPLES[t].files).filter(f => !same(f));
     // (the browser edition writes the board's constraints when the project opens: the UCF aside)
-    for (const f of Object.keys(EXAMPLES[t].files).filter(f => f !== pj.constraints)) assert.equal(mine[f], server[f], `${t}: ${f}`);
+    for (const f of Object.keys(EXAMPLES[t].files).filter(f => f !== pj.constraints)) assert.equal(mine[at(f)], server[at(f)], `${t}: ${f}`);
     if (t === 'gates-fpga' || t === 'breadboard-fpga') { assert.deepEqual(changed, [], t); continue; }   // (no generics: a schematic, a circuit)
     assert.equal(changed.length, 1, `${t}: ${changed}`);
-    assert.match(mine[changed[0]], /CLK_HZ\s*(?::\s*integer\s*:=\s*100_000_000|=\s*100000000)/, t);
+    assert.match(mine[at(changed[0])], /CLK_HZ\s*(?::\s*integer\s*:=\s*100_000_000|=\s*100000000)/, t);
   }
 });
 
@@ -156,37 +163,37 @@ test('folder: writing, renaming (files and folders), deleting and saving keep si
   await ops.create({ name: 'Edit' });
   await P.createProject({ name: 'Edit' });
   const both = async (fn, sfn) => { await fn(); await sfn(); };
-  await both(() => ops.writeFile('Edit', 'src/a.vhd', 'entity a is end;\n'), () => P.writeFile('Edit', 'src/a.vhd', 'entity a is end;\n'));
-  await both(() => ops.writeFile('Edit', 'sim/tb_a.vhd', '-- tb\n'), () => P.writeFile('Edit', 'sim/tb_a.vhd', '-- tb\n'));
+  await both(() => ops.writeFile('Edit', 'xc3s250e/src/a.vhd', 'entity a is end;\n'), () => P.writeFile('Edit', 'xc3s250e/src/a.vhd', 'entity a is end;\n'));
+  await both(() => ops.writeFile('Edit', 'xc3s250e/sim/tb_a.vhd', '-- tb\n'), () => P.writeFile('Edit', 'xc3s250e/sim/tb_a.vhd', '-- tb\n'));
   await both(() => ops.writeFile('Edit', 'notes.txt', 'n'), () => P.writeFile('Edit', 'notes.txt', 'n'));
-  await both(() => ops.writeFile('Edit', 'ip/deep/er/x.v', 'module x; endmodule\n'), () => P.writeFile('Edit', 'ip/deep/er/x.v', 'module x; endmodule\n'));
-  await both(() => ops.writeFile('Edit', 'constraints/top.ucf', 'NET "a" LOC = "P1";\n'), () => P.writeFile('Edit', 'constraints/top.ucf', 'NET "a" LOC = "P1";\n'));
-  await both(() => ops.renameFile('Edit', 'src/a.vhd', 'src/b.vhd'), () => P.renameFile('Edit', 'src/a.vhd', 'src/b.vhd'));
-  await both(() => ops.renameFile('Edit', 'ip', 'lib'), () => P.renameFile('Edit', 'ip', 'lib'));
-  await both(() => ops.renameFile('Edit', 'constraints', 'ucf'), () => P.renameFile('Edit', 'constraints', 'ucf'));
-  await both(() => ops.deleteFile('Edit', 'sim/tb_a.vhd'), () => P.deleteFile('Edit', 'sim/tb_a.vhd'));
+  await both(() => ops.writeFile('Edit', 'xc3s250e/ip/deep/er/x.v', 'module x; endmodule\n'), () => P.writeFile('Edit', 'xc3s250e/ip/deep/er/x.v', 'module x; endmodule\n'));
+  await both(() => ops.writeFile('Edit', 'xc3s250e/constraints/top.ucf', 'NET "a" LOC = "P1";\n'), () => P.writeFile('Edit', 'xc3s250e/constraints/top.ucf', 'NET "a" LOC = "P1";\n'));
+  await both(() => ops.renameFile('Edit', 'xc3s250e/src/a.vhd', 'xc3s250e/src/b.vhd'), () => P.renameFile('Edit', 'xc3s250e/src/a.vhd', 'xc3s250e/src/b.vhd'));
+  await both(() => ops.renameFile('Edit', 'xc3s250e/ip', 'xc3s250e/lib'), () => P.renameFile('Edit', 'xc3s250e/ip', 'xc3s250e/lib'));
+  await both(() => ops.renameFile('Edit', 'xc3s250e/constraints', 'xc3s250e/ucf'), () => P.renameFile('Edit', 'xc3s250e/constraints', 'xc3s250e/ucf'));
+  await both(() => ops.deleteFile('Edit', 'xc3s250e/sim/tb_a.vhd'), () => P.deleteFile('Edit', 'xc3s250e/sim/tb_a.vhd'));
   const pj = await ops.project('Edit');
-  assert.deepEqual(pj.fileTree, ['bench/bench.circ.json', 'lib/deep/er/x.v', 'notes.txt', 'src/b.vhd', 'ucf/top.ucf']);
+  assert.deepEqual(pj.fileTree, ['bench/bench.circ.json', 'notes.txt', 'xc3s250e/lib/deep/er/x.v', 'xc3s250e/src/b.vhd', 'xc3s250e/ucf/top.ucf']);
   await both(() => ops.saveProject('Edit', { ...pj, top: 'b' }), async () => P.writeProject('Edit', { ...await P.readProject('Edit'), top: 'b' }));
   const tree = under(await dump(root), 'Edit');
   assert.deepEqual(tree, sorted(diskTree(P.projectDir('Edit'))));
-  assert.deepEqual(JSON.parse(tree['silinx.json']).files, [{ path: 'src/b.vhd', lang: 'vhdl', role: 'design' }, { path: 'lib/deep/er/x.v', lang: 'verilog', role: 'design' }]);
-  assert.equal(projectFromBench(JSON.parse(tree['silinx.json']), tree[BENCH_PATH]).constraints, 'ucf/top.ucf');   // (on its bench's part, #7191)
-  assert.equal(await ops.readFile('Edit', 'lib/deep/er/x.v'), 'module x; endmodule\n');
-  assert.deepEqual((await ops.sources('Edit')).map((s) => [s.path, s.text, !!s.missing]), [['src/b.vhd', 'entity a is end;\n', false], ['lib/deep/er/x.v', 'module x; endmodule\n', false]]);
+  assert.deepEqual(JSON.parse(tree['silinx.json']).files, [{ path: 'xc3s250e/src/b.vhd', lang: 'vhdl', role: 'design' }, { path: 'xc3s250e/lib/deep/er/x.v', lang: 'verilog', role: 'design' }]);
+  assert.equal(projectFromBench(JSON.parse(tree['silinx.json']), tree[BENCH_PATH]).constraints, 'xc3s250e/ucf/top.ucf');   // (on its bench's part, #7191)
+  assert.equal(await ops.readFile('Edit', 'xc3s250e/lib/deep/er/x.v'), 'module x; endmodule\n');
+  assert.deepEqual((await ops.sources('Edit')).map((s) => [s.path, s.text, !!s.missing]), [['xc3s250e/src/b.vhd', 'entity a is end;\n', false], ['xc3s250e/lib/deep/er/x.v', 'module x; endmodule\n', false]]);
   // a file written again leaves the excluded list; a folder deleted with everything in it
   await ops.saveProject('Edit', { ...await ops.project('Edit'), excluded: ['notes.txt'] });
   await ops.writeFile('Edit', 'notes.txt', 'again');
   assert.equal((await ops.project('Edit')).excluded.length, 0);
-  await ops.deleteFile('Edit', 'lib');
-  assert.deepEqual((await ops.project('Edit')).fileTree, ['bench/bench.circ.json', 'notes.txt', 'src/b.vhd', 'ucf/top.ucf']);
-  assert.deepEqual((await ops.project('Edit')).files, [{ path: 'src/b.vhd', lang: 'vhdl', role: 'design' }]);
-  assert.equal(Object.keys(await dump(root)).some((k) => k.startsWith('Edit/lib')), false);
+  await ops.deleteFile('Edit', 'xc3s250e/lib');
+  assert.deepEqual((await ops.project('Edit')).fileTree, ['bench/bench.circ.json', 'notes.txt', 'xc3s250e/src/b.vhd', 'xc3s250e/ucf/top.ucf']);
+  assert.deepEqual((await ops.project('Edit')).files, [{ path: 'xc3s250e/src/b.vhd', lang: 'vhdl', role: 'design' }]);
+  assert.equal(Object.keys(await dump(root)).some((k) => k.startsWith('Edit/xc3s250e/lib')), false);
   // the build's files: in build/, not in the project's files; read back as bytes
   await store.writeBuild('Edit', 'build/top.bit', new Uint8Array([0, 9, 255]));
   assert.deepEqual([...await store.readBinary('Edit', 'build/top.bit')], [0, 9, 255]);
   assert.equal(await store.readBinary('Edit', 'build/none.bit'), null);
-  assert.deepEqual((await ops.project('Edit')).fileTree, ['bench/bench.circ.json', 'notes.txt', 'src/b.vhd', 'ucf/top.ucf']);
+  assert.deepEqual((await ops.project('Edit')).fileTree, ['bench/bench.circ.json', 'notes.txt', 'xc3s250e/src/b.vhd', 'xc3s250e/ucf/top.ucf']);
 });
 
 test('#5198 a file\'s bytes (a firmware\'s .elf): a workspace folder\'s, every byte; the browser storage\'s refused, it keeps text only', async () => {
@@ -245,33 +252,33 @@ test('folder: listing (no hidden folders, no folders without silinx.json), readi
   await (await root.getDirectoryHandle('.hidden', { create: true })).getDirectoryHandle('Ccc', { create: true });
   assert.deepEqual((await ops.list()).map((p) => p.name), ['Aaa', 'Bbb']);
   // another program changed a file: opening the project reads it again
-  await ops.readFile('Aaa', 'src/top.vhd');
-  const w = await (await (await (await root.getDirectoryHandle('Aaa')).getDirectoryHandle('src')).getFileHandle('top.vhd')).createWritable();
+  await ops.readFile('Aaa', 'basys2/src/top.vhd');
+  const w = await (await (await (await (await root.getDirectoryHandle('Aaa')).getDirectoryHandle('basys2')).getDirectoryHandle('src')).getFileHandle('top.vhd')).createWritable();
   await w.write('-- changed outside\n'); await w.close();
   await ops.project('Aaa');
-  assert.equal(await ops.readFile('Aaa', 'src/top.vhd'), '-- changed outside\n');
+  assert.equal(await ops.readFile('Aaa', 'basys2/src/top.vhd'), '-- changed outside\n');
   // deleted: into .trash/<name>-<time>, as the server does
   await ops.deleteProject('Aaa');
   assert.deepEqual((await ops.list()).map((p) => p.name), ['Bbb']);
   const tree = await dump(root);
   const trashed = Object.keys(tree).find((k) => /^\.trash\/Aaa-\d+\/$/.test(k));
   assert.ok(trashed, Object.keys(tree).join(' '));
-  assert.equal(tree[`${trashed}src/top.vhd`], '-- changed outside\n');
+  assert.equal(tree[`${trashed}basys2/src/top.vhd`], '-- changed outside\n');
   assert.ok(tree[`${trashed}silinx.json`].includes('"name": "Aaa"'));
   await assert.rejects(() => ops.project('Aaa'), { message: "project 'Aaa' not found" });
   // a file and a folder deleted by the user (#3364): into .trash/<name>-<time>/<path>, as the server does
   await ops.create({ name: 'Ddd', template: 'blinky-fpga' });
-  const text = await ops.readFile('Ddd', 'src/top.vhd');
-  const f = await ops.deleteFile('Ddd', 'src/top.vhd', { trash: true });
-  assert.match(f.trashed, /^\.trash\/Ddd-\d+\/src\/top\.vhd$/);
-  const d = await ops.deleteFile('Ddd', 'src', { trash: true });
-  assert.match(d.trashed, /^\.trash\/Ddd-\d+(-\d+)?\/src$/);
+  const text = await ops.readFile('Ddd', 'basys2/src/top.vhd');
+  const f = await ops.deleteFile('Ddd', 'basys2/src/top.vhd', { trash: true });
+  assert.match(f.trashed, /^\.trash\/Ddd-\d+\/basys2\/src\/top\.vhd$/);
+  const d = await ops.deleteFile('Ddd', 'basys2/src', { trash: true });
+  assert.match(d.trashed, /^\.trash\/Ddd-\d+(-\d+)?\/basys2\/src$/);
   const after = await dump(root);
   assert.equal(after[f.trashed], text);
   assert.ok(Object.keys(after).some((k) => k.startsWith(`${d.trashed}/`) && k.endsWith('.v')), Object.keys(after).join(' '));
-  assert.equal(Object.keys(after).some((k) => k.startsWith('Ddd/src/')), false);
+  assert.equal(Object.keys(after).some((k) => k.startsWith('Ddd/basys2/src/')), false);
   // Silinx's own deletion (no trash): deleted
-  assert.deepEqual(await ops.deleteFile('Ddd', 'constraints'), { ok: true });
+  assert.deepEqual(await ops.deleteFile('Ddd', 'basys2/constraints'), { ok: true });
   assert.equal(Object.keys(await dump(root)).filter((k) => k.startsWith('.trash/')).length, Object.keys(after).filter((k) => k.startsWith('.trash/')).length);
 });
 
@@ -282,12 +289,12 @@ test('browser storage: the same operations, each project in its own localStorage
   const ops = projectOps(() => s, EXAMPLES);
   assert.deepEqual((await ops.list()).map((p) => p.name), ['Old']);
   await ops.create({ name: 'New', template: 'pong-fpga' });
-  await ops.writeFile('New', 'src/extra.v', 'module extra; endmodule');
-  await ops.renameFile('New', 'src', 'rtl');
+  await ops.writeFile('New', 'basys2/src/extra.v', 'module extra; endmodule');
+  await ops.renameFile('New', 'basys2/src', 'basys2/rtl');
   assert.deepEqual([...ls.m.keys()].sort(), ['silinx.standalone.project:New', 'silinx.standalone.project:Old']);
   const saved = JSON.parse(ls.getItem('silinx.standalone.project:New'));
-  assert.ok(saved.json.files.every((f) => f.path.startsWith('rtl/') || f.path.startsWith('sim/')));
-  assert.equal(saved.files['rtl/extra.v'], 'module extra; endmodule');
+  assert.ok(saved.json.files.every((f) => f.path.startsWith('basys2/rtl/') || f.path.startsWith('basys2/sim/')));
+  assert.equal(saved.files['basys2/rtl/extra.v'], 'module extra; endmodule');
   assert.equal(JSON.parse(ls.getItem('silinx.standalone.project:Old')).files['src/x.vhd'], '-- x');
   await ops.deleteProject('Old');
   assert.deepEqual([...ls.m.keys()], ['silinx.standalone.project:New']);
@@ -302,7 +309,7 @@ test('copying the browser\'s projects into the folder: the same projects; one of
   const b = browserStore(ls);
   const bops = projectOps(() => b, EXAMPLES);
   await bops.create({ name: 'One', template: 'blinky-fpga' });
-  await bops.writeFile('One', 'src/mine.vhd', '-- mine\n');
+  await bops.writeFile('One', 'basys2/src/mine.vhd', '-- mine\n');
   await bops.create({ name: 'Two' });
   const { root, store, ops } = folder();
   await ops.create({ name: 'Two' });
@@ -312,7 +319,7 @@ test('copying the browser\'s projects into the folder: the same projects; one of
   assert.deepEqual(await ops.project('One'), one);
   const tree = await dump(root);
   assert.equal(tree['One/silinx.json'], projectJsonText('One', (await b.load('One')).json));
-  assert.equal(tree['One/src/mine.vhd'], '-- mine\n');
+  assert.equal(tree['One/basys2/src/mine.vhd'], '-- mine\n');
   // the browser's projects stay
   assert.deepEqual((await bops.list()).map((p) => p.name), ['One', 'Two']);
 });
@@ -516,61 +523,64 @@ test('#1228 #1230 a folder renamed or deleted: the files removed from the projec
   const both = async (fn, sfn) => { await fn(); await sfn(); };
   await ops.create({ name: 'Excl' });
   await P.createProject({ name: 'Excl' });
-  for (const [f, t] of [['src/a.vhd', 'entity a is end;\n'], ['src/x.sch.json', '{}'], ['src/old.vhd', 'entity old is end;\n'], ['notes.txt', 'n'], ['constraints/top.ucf', '']])
+  for (const [f, t] of [['xc3s250e/src/a.vhd', 'entity a is end;\n'], ['xc3s250e/src/x.sch.json', '{}'], ['xc3s250e/src/old.vhd', 'entity old is end;\n'], ['notes.txt', 'n'], ['xc3s250e/constraints/top.ucf', '']])
     await both(() => ops.writeFile('Excl', f, t), () => P.writeFile('Excl', f, t));
-  await both(async () => ops.saveProject('Excl', { ...await ops.project('Excl'), excluded: ['src/x.sch.json', 'src/old.vhd', 'notes.txt'] }),
-    async () => P.writeProject('Excl', { ...await P.readProject('Excl'), excluded: ['src/x.sch.json', 'src/old.vhd', 'notes.txt'] }));
+  await both(async () => ops.saveProject('Excl', { ...await ops.project('Excl'), excluded: ['xc3s250e/src/x.sch.json', 'xc3s250e/src/old.vhd', 'notes.txt'] }),
+    async () => P.writeProject('Excl', { ...await P.readProject('Excl'), excluded: ['xc3s250e/src/x.sch.json', 'xc3s250e/src/old.vhd', 'notes.txt'] }));
   const json = async () => { const b = await ops.project('Excl'), sv = await P.readProject('Excl'); delete b.fileTree; delete sv.fileTree; assert.deepEqual(b, sv, 'the two stores agree'); return b; };
   // a folder renamed: its removed files are removed at their new paths
-  await both(() => ops.renameFile('Excl', 'src', 'hdl'), () => P.renameFile('Excl', 'src', 'hdl'));
+  await both(() => ops.renameFile('Excl', 'xc3s250e/src', 'xc3s250e/hdl'), () => P.renameFile('Excl', 'xc3s250e/src', 'xc3s250e/hdl'));
   let pj = await json();
-  assert.deepEqual(pj.excluded, ['hdl/x.sch.json', 'hdl/old.vhd', 'notes.txt']);
-  assert.deepEqual(pj.files.map(f => f.path), ['hdl/a.vhd', 'hdl/old.vhd']);
+  assert.deepEqual(pj.excluded, ['xc3s250e/hdl/x.sch.json', 'xc3s250e/hdl/old.vhd', 'notes.txt']);
+  assert.deepEqual(pj.files.map(f => f.path), ['xc3s250e/hdl/a.vhd', 'xc3s250e/hdl/old.vhd']);
   // a removed file renamed: still removed
   await both(() => ops.renameFile('Excl', 'notes.txt', 'doc/notes.txt'), () => P.renameFile('Excl', 'notes.txt', 'doc/notes.txt'));
-  assert.deepEqual((await json()).excluded, ['hdl/x.sch.json', 'hdl/old.vhd', 'doc/notes.txt']);
+  assert.deepEqual((await json()).excluded, ['xc3s250e/hdl/x.sch.json', 'xc3s250e/hdl/old.vhd', 'doc/notes.txt']);
   // the constraints' folder deleted: no constraints file (a UCF added later is adopted); a deleted folder's removed files forgotten
-  await both(() => ops.deleteFile('Excl', 'constraints'), () => P.deleteFile('Excl', 'constraints'));
+  await both(() => ops.deleteFile('Excl', 'xc3s250e/constraints'), () => P.deleteFile('Excl', 'xc3s250e/constraints'));
   assert.equal((await json()).constraints, null);
   await both(() => ops.deleteFile('Excl', 'doc'), () => P.deleteFile('Excl', 'doc'));
   pj = await json();
-  assert.deepEqual(pj.excluded, ['hdl/x.sch.json', 'hdl/old.vhd']);
+  assert.deepEqual(pj.excluded, ['xc3s250e/hdl/x.sch.json', 'xc3s250e/hdl/old.vhd']);
   // a file that is not the constraints deleted: the constraints stay
-  await both(() => ops.writeFile('Excl', 'ucf/top.ucf', ''), () => P.writeFile('Excl', 'ucf/top.ucf', ''));
-  await both(async () => ops.saveProject('Excl', { ...await ops.project('Excl'), constraints: 'ucf/top.ucf' }), async () => P.writeProject('Excl', { ...await P.readProject('Excl'), constraints: 'ucf/top.ucf' }));
-  await both(() => ops.deleteFile('Excl', 'hdl/a.vhd'), () => P.deleteFile('Excl', 'hdl/a.vhd'));
+  await both(() => ops.writeFile('Excl', 'xc3s250e/ucf/top.ucf', ''), () => P.writeFile('Excl', 'xc3s250e/ucf/top.ucf', ''));
+  await both(async () => ops.saveProject('Excl', { ...await ops.project('Excl'), constraints: 'xc3s250e/ucf/top.ucf' }), async () => P.writeProject('Excl', { ...await P.readProject('Excl'), constraints: 'xc3s250e/ucf/top.ucf' }));
+  await both(() => ops.deleteFile('Excl', 'xc3s250e/hdl/a.vhd'), () => P.deleteFile('Excl', 'xc3s250e/hdl/a.vhd'));
   pj = await json();
-  assert.equal(pj.constraints, 'ucf/top.ucf');
-  assert.deepEqual(pj.files.map(f => f.path), ['hdl/old.vhd']);
+  assert.equal(pj.constraints, 'xc3s250e/ucf/top.ucf');
+  assert.deepEqual(pj.files.map(f => f.path), ['xc3s250e/hdl/old.vhd']);
 });
 
 test('#483 the project operations refuse a path that leaves the project, in both stores, and silinx.json as a file', async () => {
   for (const make of [() => folder(), () => { const s = browserStore(memStorage()); return { ops: projectOps(() => s, EXAMPLES) }; }]) {
-    const { ops } = make();
+    const { ops, root } = make();
     await ops.create({ name: 'Trav', template: 'blinky-fpga' });
     const before = await ops.project('Trav');
     for (const [bad, message] of [['../out.v', "'../out.v': invalid path: path leaves the project ('..')"], ['/etc/passwd', "'/etc/passwd': invalid path: absolute path"],
       ['C:\\x.v', "'C:\\x.v': invalid path: absolute path (a drive letter)"], ['src/../../x.v', "'src/../../x.v': invalid path: path leaves the project ('..')"], ['', 'missing path']]) {
       await assert.rejects(ops.readFile('Trav', bad), { message }, `readFile ${bad}`);
       await assert.rejects(ops.writeFile('Trav', bad, 'x'), { message }, `writeFile ${bad}`);
-      await assert.rejects(ops.renameFile('Trav', 'src/top.vhd', bad), { message }, `renameFile to ${bad}`);
-      await assert.rejects(ops.renameFile('Trav', bad, 'src/x.vhd'), { message }, `renameFile from ${bad}`);
+      await assert.rejects(ops.renameFile('Trav', 'basys2/src/top.vhd', bad), { message }, `renameFile to ${bad}`);
+      await assert.rejects(ops.renameFile('Trav', bad, 'basys2/src/x.vhd'), { message }, `renameFile from ${bad}`);
       await assert.rejects(ops.deleteFile('Trav', bad), { message }, `deleteFile ${bad}`);
       await assert.rejects(ops.put('Put', emptyProjectJson('Put'), { [bad]: 'x' }), { message }, `put ${bad}`);
     }
-    for (const op of [() => ops.writeFile('Trav', 'silinx.json', '{}'), () => ops.renameFile('Trav', 'src/top.vhd', 'silinx.json'), () => ops.deleteFile('Trav', 'silinx.json')]) {
+    for (const op of [() => ops.writeFile('Trav', 'silinx.json', '{}'), () => ops.renameFile('Trav', 'basys2/src/top.vhd', 'silinx.json'), () => ops.deleteFile('Trav', 'silinx.json')]) {
       await assert.rejects(op, { message: "silinx.json is the project's description" });
     }
     // a backslash path is refused, as the server refuses it (#3598); './' and '//' are the same file
     await assert.rejects(ops.writeFile('Trav', 'src\\sub\\new.v', 'x'), { message: "'src\\sub\\new.v': invalid path: backslash in the name" });
-    await ops.writeFile('Trav', 'src//sub/new.v', 'module n; endmodule');
-    assert.equal(await ops.readFile('Trav', 'src/sub/new.v'), 'module n; endmodule');
-    await ops.deleteFile('Trav', './src/sub/new.v');
+    await ops.writeFile('Trav', 'basys2/src//sub/new.v', 'module n; endmodule');
+    assert.equal(await ops.readFile('Trav', 'basys2/src/sub/new.v'), 'module n; endmodule');
+    await ops.deleteFile('Trav', './basys2/src/sub/new.v');
     assert.deepEqual(await ops.project('Trav'), before, 'nothing else changed');
     // put: the description normalised, silinx.json among the files ignored
     const put = await ops.put('Put', { ...emptyProjectJson('Put'), top: 'a', files: 'none', constraints: 7, extra: true }, { 'silinx.json': '{}', 'src//a.v': 'module a; endmodule' });
     assert.deepEqual(put, { ...emptyProjectJson('Put'), top: 'a', constraints: null });
-    assert.deepEqual((await ops.project('Put')).fileTree.filter(f => f !== 'bench/bench.circ.json'), ['src/a.v']);
+    // (in its device's folder when it opens, #7331: no board, its default chip's; a folder's put not recorded as trusted
+    // there, as it is, #4735)
+    const dir = root ? '' : 'xc3s250e/';
+    assert.deepEqual((await ops.project('Put')).fileTree.filter(f => f !== 'bench/bench.circ.json'), [`${dir}src/a.v`]);
   }
 });
 
@@ -579,18 +589,20 @@ const DESCRIPTOR_TWINS = ['SILINX.JSON', 'Silinx.json', '\u017filinx.json', '\uf
 
 test('#3034 the project operations refuse every spelling of silinx.json as a file, in both stores; src/silinx.json is a file', async () => {
   for (const make of [() => folder(), () => { const s = browserStore(memStorage()); return { ops: projectOps(() => s, EXAMPLES) }; }]) {
-    const { ops } = make();
+    const { ops, root } = make();
     await ops.create({ name: 'Twin', template: 'blinky-fpga' });
     const before = await ops.project('Twin');
     for (const t of DESCRIPTOR_TWINS) {
-      for (const op of [() => ops.writeFile('Twin', t, '{"trusted":true}'), () => ops.renameFile('Twin', 'src/top.vhd', t), () => ops.deleteFile('Twin', t)]) {
+      for (const op of [() => ops.writeFile('Twin', t, '{"trusted":true}'), () => ops.renameFile('Twin', 'basys2/src/top.vhd', t), () => ops.deleteFile('Twin', t)]) {
         await assert.rejects(op, { message: "silinx.json is the project's description" }, t);
       }
     }
     assert.deepEqual(await ops.project('Twin'), before, 'nothing changed');
     // put: a twin among the files ignored, as silinx.json is
     await ops.put('Put', emptyProjectJson('Put'), { ...Object.fromEntries(DESCRIPTOR_TWINS.map(t => [t, '{"trusted":true}'])), 'src/silinx.json': '{}', 'src/a.v': 'module a; endmodule' });
-    assert.deepEqual((await ops.project('Put')).fileTree.filter(f => f !== 'bench/bench.circ.json'), ['src/a.v', 'src/silinx.json']);
+    // (in its device's folder when it opens, #7331; a folder's put not recorded as trusted there, as it is, #4735)
+    const dir = root ? '' : 'xc3s250e/';
+    assert.deepEqual((await ops.project('Put')).fileTree.filter(f => f !== 'bench/bench.circ.json'), [`${dir}src/a.v`, `${dir}src/silinx.json`]);
   }
 });
 

@@ -98,7 +98,7 @@ begin
 end rtl;
 `;
 async function routedProject(name) {
-  await makeProject(env, { name, files: { 'src/top.vhd': TOP, 'src/sub.vhd': SUB }, top: 'top' });
+  await makeProject(env, { name, files: { 'xc3s250e/src/top.vhd': TOP, 'xc3s250e/src/sub.vhd': SUB }, top: 'top' });
   const build = path.join(server.workspace, name, 'build');
   await fsp.mkdir(build, { recursive: true });
   await fsp.writeFile(path.join(build, 'top.ncd'), 'NCD');
@@ -141,7 +141,7 @@ test('WebKit memory: editors opened and closed, and switching projects, stay wit
   const page = await newPage();
   await openProject(page, 'WkA');
   await withinBudget('HDL, Verilog and ASM editors open / close (5 each per round)', 6, async () => {
-    for (let i = 0; i < 5; i++) for (const f of ['src/top.vhd', 'src/counter.v', 'src/speed_ctrl.asm.json']) {
+    for (let i = 0; i < 5; i++) for (const f of ['basys2/src/top.vhd', 'basys2/src/counter.v', 'basys2/src/speed_ctrl.asm.json']) {
       await page.evaluate((x) => window.SilinxApp.openFile(x), f);
       await page.waitForFunction((x) => window.Silinx.active?.path === x, f);
       await closeActive(page);
