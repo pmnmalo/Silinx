@@ -17,6 +17,8 @@ import { setupUi, uiTest, makeProject, tick } from './harness.js';
 import { CONTRAST } from './contrast.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -143,7 +145,7 @@ for (const theme of ['dark', 'light']) {
 
   uiTest(`${theme} theme: a project (gates): panes, HDL editor, Check Syntax and its help, schematic editor, Symbol Info, live simulation, summary, pin planner, iMPACT, dialogs`, E, async (page) => {
     page.dialogAnswer = false;
-    await makeProject(env, { name: `Gates_${theme}`, template: 'gates-fpga', files: { 'src/latch.vhd': LATCH } });
+    await makeProject(env, { name: `Gates_${theme}`, template: 'gates-fpga', files: { 'basys2/src/latch.vhd': LATCH } });
     const { check, bad } = await themed(page, theme);
     await page.openProject(`Gates_${theme}`);
     await check('Design pane');
@@ -155,8 +157,8 @@ for (const theme of ['dark', 'light']) {
     for (const p of ['files', 'libs']) { await page.eval((x) => window.SilinxApp.showLeftPage(x), p); await check(`${p} pane`); }
     await page.eval(() => window.SilinxApp.showLeftPage('design'));
     // the HDL editor: Check Syntax of the latch, its warning with the help, the lint tooltip
-    await page.eval(() => window.SilinxApp.openFile('src/latch.vhd'));
-    await page.waitFor(() => window.Silinx.active?.id === 'file:src/latch.vhd' && window.Silinx.active.editor);
+    await page.eval(() => window.SilinxApp.openFile('basys2/src/latch.vhd'));
+    await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/latch.vhd' && window.Silinx.active.editor);
     await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Check Syntax' });
     await page.waitConsole(/Process "Check Syntax" completed/);
     await check('HDL editor, Console');
@@ -199,7 +201,7 @@ for (const theme of ['dark', 'light']) {
     await page.key('Escape');
     // the schematic editor: its fields, Symbol Info, View HDL, the live simulation and its bus editor
     const ED = '.doc:not([hidden]) .sch-editor';
-    await page.eval(() => window.SilinxApp.openSch('src/gates.sch.json'));
+    await page.eval(() => window.SilinxApp.openSch('basys2/src/gates.sch.json'));
     await page.waitFor((s) => document.querySelector(`${s} .se-symrow`), [ED], { what: 'schematic editor' });
     await check('schematic editor');
     await page.rightClick(`${ED} .se-symrow`, { text: 'MUX' });
@@ -241,7 +243,7 @@ for (const theme of ['dark', 'light']) {
     await page.treeRow('#hier', 'latch', { right: true });
     await page.click('.menu-popup .mi', { text: 'Rename…' });
     await page.waitDialog('Rename');
-    await page.fill('.dlg-overlay input[type=text]', 'src/gates.vhd');
+    await page.fill('.dlg-overlay input[type=text]', 'basys2/src/gates.vhd');
     await page.dialogButton('Rename');
     await page.waitFor(() => document.querySelector('.dlg-overlay .hint')?.textContent);
     await check('Rename, a name refused');
@@ -250,7 +252,7 @@ for (const theme of ['dark', 'light']) {
   }, { timeout: 150000 });
 
   uiTest(`${theme} theme: New Source with every type, every page of the Module and Test Bench wizards (a bidirectional port)`, E, async (page) => {
-    await makeProject(env, { name: `Src_${theme}`, top: 'bireg', files: { 'src/bireg.vhd': BIREG } });
+    await makeProject(env, { name: `Src_${theme}`, top: 'bireg', files: { 'xc3s250e/src/bireg.vhd': BIREG } });
     const { check, bad } = await themed(page, theme);
     await page.openProject(`Src_${theme}`);
     await page.menu('Project', 'Add Source…');
@@ -299,7 +301,7 @@ for (const theme of ['dark', 'light']) {
     // (and a truth table of 16 outputs: the output tabs that wrap, the table scrolled to its last column, #176)
     const outs = Array.from({ length: 16 }, (_, k) => `y${k}`);
     const wide = { version: 1, name: 'wide', inputs: ['a', 'b', 'c'], outputs: outs, table: Object.fromEntries(outs.map((o, k) => [o, (k * 37 % 256).toString(2).padStart(8, '0')])) };
-    await makeProject(env, { name: `Tools_${theme}`, files: { 'src/wide.tt.json': JSON.stringify(wide) } });
+    await makeProject(env, { name: `Tools_${theme}`, files: { 'xc3s250e/src/wide.tt.json': JSON.stringify(wide) } });
     const { check, bad } = await themed(page, theme);
     await page.openProject(`Tools_${theme}`);
     for (const [item, sel] of [['ASM State Machine Editor…', '.asm-editor'], ['FSM State Diagram Editor…', '.fsm-editor'], ['Boolean Algebra / Karnaugh Map…', '.tt-editor']]) {
@@ -313,7 +315,7 @@ for (const theme of ['dark', 'light']) {
       await page.waitFor((s) => document.querySelector(`.doc:not([hidden]) ${s}`), [sel], { what: item });
       await check(item);
     }
-    await page.eval(() => window.SilinxApp.openTt('src/wide.tt.json'));
+    await page.eval(() => window.SilinxApp.openTt('xc3s250e/src/wide.tt.json'));
     await page.waitFor(() => document.querySelectorAll('.doc:not([hidden]) .tt-editor .tt-cell[data-out=y15]').length === 8, [], { what: 'the 16-output table' });
     await check('Truth Table, 16 outputs');
     await page.eval(() => { const c = document.querySelector('.doc:not([hidden]) .tt-editor .tt-cell[data-out=y15]'); c.scrollIntoView({ inline: 'end', block: 'nearest' }); });
