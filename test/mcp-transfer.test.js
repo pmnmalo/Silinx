@@ -215,7 +215,7 @@ test('#2981 a project the MCP server makes is untrusted: no programming for it u
     const pj = await P.readProject(name);
     assert.deepEqual([pj.trusted, pj.madeBy], [false, 'mcp'], name);
   }
-  await ok('write_file', { project: 'byai', path: 'device/src/top.vhd', text: 'entity top is end;\narchitecture a of top is begin end;\n' });
+  await ok('write_file', { project: 'byai', path: 'xc3s250e/src/top.vhd', text: 'entity top is end;\narchitecture a of top is begin end;\n' });
   await ok('set_top', { project: 'byai', top: 'top' });
   await fails('program_board', { project: 'byai' },
     "project 'byai' was made through the MCP server (by an assistant): programming the board runs only once you trust it (Trust Project, in the console when the project opens)");
@@ -252,12 +252,12 @@ test('#4132 import_project / export_project: their descriptions name the File me
 // #4276 regression: a new project's constraints file, not written yet: not in the .xise, the import back warns of nothing
 test('#4276 export_project of a new project with no constraints file written: imported back with no warnings', async () => {
   await ok('new_project', { name: 'nouc' });
-  await ok('write_file', { project: 'nouc', path: 'device/src/top.vhd', text: 'entity top is end;\narchitecture a of top is begin end;\n' });
+  await ok('write_file', { project: 'nouc', path: 'xc3s250e/src/top.vhd', text: 'entity top is end;\narchitecture a of top is begin end;\n' });
   await ok('set_top', { project: 'nouc', top: 'top' });
   const x = await ok('export_project', { project: 'nouc', path: out('nouc.zip') });
   assert.deepEqual(x.data.warnings, []);
   const zip = await readZip(fs.readFileSync(out('nouc.zip')), NODE_CODEC);
-  assert.deepEqual(zip.map(e => e.path).sort(), ['device/src/top.vhd', 'nouc.xise']);
+  assert.deepEqual(zip.map(e => e.path).sort(), ['nouc.xise', 'xc3s250e/src/top.vhd']);
   assert.doesNotMatch(Buffer.from(zip.find(e => e.path === 'nouc.xise').data).toString('utf8'), /FILE_UCF/);
   const i = await ok('import_project', { name: 'nouc_x', from: out('nouc.zip') });
   assert.deepEqual([i.data.kind, i.data.missing, i.data.warnings], ['xilinx', [], []]);
@@ -267,14 +267,14 @@ test('#4276 export_project of a new project with no constraints file written: im
 // no warnings
 test('#4288 export_project kind silinx of a new project with no constraints file written: imported back with no warnings', async () => {
   await ok('new_project', { name: 'nouc_s' });
-  await ok('write_file', { project: 'nouc_s', path: 'device/src/top.vhd', text: 'entity top is end;\narchitecture a of top is begin end;\n' });
+  await ok('write_file', { project: 'nouc_s', path: 'xc3s250e/src/top.vhd', text: 'entity top is end;\narchitecture a of top is begin end;\n' });
   await ok('set_top', { project: 'nouc_s', top: 'top' });
   const x = await ok('export_project', { project: 'nouc_s', kind: 'silinx', path: out('nouc_s.zip') });
   assert.deepEqual(x.data.warnings, []);
   const zip = await readZip(fs.readFileSync(out('nouc_s.zip')), NODE_CODEC);
-  assert.deepEqual(zip.map(e => e.path).sort(), ['bench/bench.circ.json', 'device/src/top.vhd', 'silinx.base.json', 'silinx.json']);   // (a copy given out: its ancestor, #4205; its bench, #6834)
+  assert.deepEqual(zip.map(e => e.path).sort(), ['bench/bench.circ.json', 'silinx.base.json', 'silinx.json', 'xc3s250e/src/top.vhd']);   // (a copy given out: its ancestor, #4205; its bench, #6834)
   // (its constraints on its bench's part, #7191)
-  assert.match(Buffer.from(zip.find(e => e.path === 'bench/bench.circ.json').data).toString('utf8'), /"constraints": "device\/constraints\/top\.ucf"/);
+  assert.match(Buffer.from(zip.find(e => e.path === 'bench/bench.circ.json').data).toString('utf8'), /"constraints": "xc3s250e\/constraints\/top\.ucf"/);
   const i = await ok('import_project', { name: 'nouc_s_x', from: out('nouc_s.zip') });
   assert.deepEqual([i.data.kind, i.data.missing, i.data.warnings], ['silinx', [], []]);
 });
