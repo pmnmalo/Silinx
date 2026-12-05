@@ -89,7 +89,8 @@ export function renderHierarchy() {
   const deviceOf = fileDevices();
   // (cpu: a CPU node's base language's name, #5488: its drawing's last badge that language's, not its HDL's, and no
   // hardware view of it, a schematic; its code is generated from it by #5486)
-  const addModule = (parentUl, modName, instName, depth, path, cpu = null) => {
+  // (above: the modules above it, #7195: no depth limit, a module that holds itself a leaf where it comes back)
+  const addModule = (parentUl, modName, instName, depth, path, cpu = null, above = []) => {
     const info = moduleInfo(modName);
     // a device primitive (#4188): the device's, a leaf, not a module missing from the project
     const prim = !info && isUnisimPrimitive(modName);
@@ -144,11 +145,11 @@ export function renderHierarchy() {
       onContext: rowMenu,
     });
     parentUl.append(it.li);
-    if (info && depth < 30) {
+    if (info && !above.includes(String(modName).toLowerCase())) {
       // (by their names in natural order, then their modules', #3819; a circuit's ICs none of its rows, #4216)
       const kids = instanceOrder(instancesOf(info.mod)).filter(k => !designState.partModules?.has(String(k.module).toLowerCase()));
       if (!kids.length) it.setLeaf();
-      for (const k of kids) addModule(it.ul, k.module, k.name, depth + 1, `${path}/${k.name}`);
+      for (const k of kids) addModule(it.ul, k.module, k.name, depth + 1, `${path}/${k.name}`, null, [...above, String(modName).toLowerCase()]);
     } else it.setLeaf();
   };
   for (const r of roots) addModule(devItem.ul, r, null, 0, r);

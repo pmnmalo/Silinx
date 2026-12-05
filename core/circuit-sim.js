@@ -16,6 +16,8 @@ import { createCircuitAnalog, isAnalogCircuit, analogViews } from './circuit-ana
 import { OUTPUT_SPEC, supplySpec, boardSpec } from './circuit-analog-parts.js';
 import { pinKey } from './circuit-modules.js';
 import { levelRunner } from './circuit-live-model.js';
+// (a circuit's chip run by this simulation, #7195: its model set for the runners)
+import './circuit-chip.js';
 
 const SETTLE_NS = 1000;   // a circuit still changing after this long is said to oscillate
 

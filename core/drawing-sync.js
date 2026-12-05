@@ -54,7 +54,8 @@ export async function projectHdl(P, name) {
   // (the project's circuits' chips, #7195: a circuit holding itself through others refused by its Check)
   const circs = {};
   for (const f of (await P.fileTree(name)).filter((x) => /\.circ\.json$/i.test(x))) circs[f] = await P.readFile(name, f).catch(() => '');
-  return { modules: await projectModules(P, name), runner: withDrawingModels(modelRunners(lib), fsms), circuitChips: circuitChipsOf(circs) };
+  // (a circuit's chip run by the circuit simulation, its sub-circuits to any depth, #7195)
+  return { modules: await projectModules(P, name), runner: withDrawingModels(modelRunners(lib), { ...fsms, ...circs }), circuitChips: circuitChipsOf(circs) };
 }
 
 /** The project's symbol files: { path: text }. */

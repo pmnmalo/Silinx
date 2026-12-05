@@ -1,0 +1,5 @@
+In short:
+- A circuit holds circuits, to any depth: a circuit placed as a chip of another runs by the circuit simulation itself, in Try it, in Emulate Bench and in the MCP's simulate_drawing.
+
+In detail:
+- **Nested circuits (#7195, part of #7189):** a chip of a circuit's module runs that circuit (its switches, buttons and clocks its inputs, its LEDs its outputs) by the circuit simulation, its own chips by the same runners, to any depth (`core/circuit-chip.js` circuitChipModel; `core/circuit-live-model.js` withDrawingModels' circuits; the server's and Emulate Bench's runners given the project's circuits); a circuit with errors runs by its HDL as before; a circuit holding itself through others is never run (its Check refuses it, #7226). The Design pane shows a module's instances to any depth, a module holding itself a leaf where it comes back (no limit of 30 levels). Tests: circuit-nested (three levels against the innermost alone, a chain of ten, a cycle, the MCP's check_drawing and simulate_drawing), UI circuit-nested.

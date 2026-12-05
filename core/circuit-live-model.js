@@ -319,7 +319,7 @@ function outputLevels(ports, a, b) {
 /**
  * The runners `runner` (core/circuit-live-model.js modelRunners') with the project's state diagrams, ASM charts, truth
  * tables and Petri nets run by their own engine (#7194): `drawings` ({ path: text } of the project's drawings), each
- * .fsm.json's, .asm.json's, .tt.json's, .bool.json's and .pn.json's module (its name) made a chip of its own when it can
+ * .fsm.json's, .asm.json's, .tt.json's, .bool.json's, .pn.json's and .circ.json's (#7195: core/circuit-chip.js) module (its name) made a chip of its own when it can
  * run so (fsmChipModel, asmChipModel, tableChipModel, petriChipModel), its HDL's runner otherwise; every other module
  * its HDL's.
  */
@@ -332,13 +332,17 @@ export function withDrawingModels(runner, drawings = {}) {
   }
   if (!models.size) return runner;
   const tried = new Map();
-  return (name) => {
+  // (a circuit's chip, #7195: run by the circuit simulation, its own chips by these runners, `holding` the circuits
+  // whose chips are being made; one that cannot run so, its HDL's)
+  const self = (name, holding = []) => {
     const k = lcName(name), d = models.get(k);
     if (!d) return runner(name);
+    if (CHIP_MODELS[d.kind].nested) return { make: () => { const c = circuitChips?.(d.m, self, holding) ?? { reason: 'no circuit simulation' }; return c.reason ? runner(name)?.make?.() ?? c : c; }, engine: d.kind };
     const make = () => CHIP_MODELS[d.kind].make(d.m);
     if (!tried.has(k)) tried.set(k, make().reason ? null : { make, engine: d.kind });
     return tried.get(k) ?? runner(name);
   };
+  return self;
 }
 // the drawings run by their own engine on the bench (#7194): their files, their models
 /** The runners of a run's chips of the project's modules (#7194, Emulate Bench's: the System's run, in a Web Worker or on
@@ -350,4 +354,9 @@ export function chipRunner({ hdl = [], drawings = {} } = {}) {
   return withDrawingModels(lib ? modelRunners(lib) : () => ({ reason: 'the project\'s HDL does not compile' }), drawings);
 }
 const CHIP_MODELS = { fsm: { re: /\.fsm\.json$/i, make: (m) => fsmChipModel(m) }, asm: { re: /\.asm\.json$/i, make: (m) => asmChipModel(m) },
-  table: { re: /\.(tt|bool)\.json$/i, make: (m) => tableChipModel(m) }, petri: { re: /\.pn\.json$/i, make: (m) => petriChipModel(m) } };
+  table: { re: /\.(tt|bool)\.json$/i, make: (m) => tableChipModel(m) }, petri: { re: /\.pn\.json$/i, make: (m) => petriChipModel(m) },
+  circuit: { re: /\.circ\.json$/i, nested: true } };
+// (a circuit's chip's model, #7195: core/circuit-chip.js circuitChipModel, set when it loads, with the circuit simulation
+// that runs it, core/circuit-sim.js: not at the page's start-up)
+let circuitChips = null;
+export const setCircuitChips = (f) => { circuitChips = f; };

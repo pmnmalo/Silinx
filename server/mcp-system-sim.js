@@ -142,7 +142,7 @@ export async function systemRun(name, top, { ms, controls = null, debug = false 
       const files = await P.fileTree(name);
       const hdl = (await P.readSources(name)).filter(x => !x.missing && (x.lang === 'vhdl' || x.lang === 'verilog')).map(x => ({ path: x.path, text: x.text }));
       const drawings = {};
-      for (const f of files.filter(x => /\.(fsm|asm|tt|bool|pn)\.json$/i.test(x))) drawings[f] = await P.readFile(name, f).catch(() => '');
+      for (const f of files.filter(x => /\.(fsm|asm|tt|bool|pn|circ)\.json$/i.test(x))) drawings[f] = await P.readFile(name, f).catch(() => '');
       return { hdl, drawings };
     },
   };
