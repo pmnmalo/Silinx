@@ -12,7 +12,7 @@ import { scratchEnv, startApp } from './server-helpers.js';
 process.env.SILINX_DEVICE_FOLDERS = '1';
 import { EDIT_SYSTEM_GONE } from '../server/mcp-system.js';
 import { unlabelled } from './mcp-label.js';
-import { buildChannel, setBuildChannel, systemsOn, channelFromEnv, SYSTEMS_IN_RELEASE, SYSTEMS_OFF, TEACHING_IN_RELEASE, teachingOn } from '../core/build-channel.js';
+import { buildChannel, setBuildChannel, systemsOn, channelFromEnv, SYSTEMS_IN_RELEASE, SYSTEMS_OFF, TEACHING_SHOWN, teachingOn, setTeaching } from '../core/build-channel.js';
 import { createRefusal, offeredExamples, SYSTEM_EXAMPLES } from '../core/project-kind.js';
 import { EXAMPLE_ORDER, CIRCUIT_ORDER, PROCESSOR_ORDER } from '../core/examples.js';
 // (the examples a release offers: the FPGA ones, then the Circuit versions, #5757)
@@ -50,12 +50,15 @@ test('#5202 the switch: off in a release, on in the development build; the chann
   assert.equal(channelFromEnv({}), null);
 });
 
-test('#7391 the Teaching tab\'s switch: hidden in a release until it is mature, shown in the development build', () => {
-  assert.equal(TEACHING_IN_RELEASE, false);
-  assert.equal(teachingOn(), true, 'the tests\' channel (dev)');
+test('#7391 the Teaching tab\'s switch: hidden in every build until it is mature, the development build\'s too; setTeaching for its tests', () => {
+  assert.equal(TEACHING_SHOWN, false);
+  assert.equal(buildChannel(), 'dev');
+  assert.equal(teachingOn(), false, 'the development build');
   setBuildChannel('release');
-  try { assert.equal(teachingOn(), false); } finally { setBuildChannel('dev'); }
-  assert.equal(teachingOn(), true);
+  try { assert.equal(teachingOn(), false, 'a release'); } finally { setBuildChannel('dev'); }
+  setTeaching(true);
+  try { assert.equal(teachingOn(), true); } finally { setTeaching(false); }
+  assert.equal(teachingOn(), false);
 });
 
 test('#5202 the kinds\' rules and the examples offered, in each channel', () => {

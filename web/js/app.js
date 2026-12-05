@@ -35,7 +35,7 @@ import { setActionRunner, longPressMenu } from './ui.js';
 import { appLog, clearConsole, log, logError, logInfo, logLine, logWarning, renderDiagnostics, setDiagnostics, showConsolePage, uiLog } from './console.js';
 import { watchStale } from './stale-page.js';
 import { isOwnFailure } from './own-error.js';
-import { renderTeachingPage } from './teaching-page.js';
+import { renderTeachingPage, showTeachingTab } from './teaching-page.js';
 import { teachingOn } from '/core/build-channel.js';
 import { renderCollabPage } from './collab-tab.js';
 import { persistBrowserStorage } from './storage-persist.js';
@@ -723,7 +723,7 @@ export { openFpgaView, openImpact, openPinPlanner, openSummary, refreshSummary, 
 
 // ------------------------------------------------------------------ left pages
 export function showLeftPage(page, { save = true } = {}) {
-  if (page === 'teaching' && !teachingOn()) page = S.project ? 'design' : 'start';   // (the Teaching tab hidden in a release, #7391)
+  if (page === 'teaching' && !teachingOn()) page = S.project ? 'design' : 'start';   // (the Teaching tab hidden, #7391)
   panes.leftPage = page;
   if (save) saveViewState();   // (not while a project opens: its kept view not yet read, #5284)
   document.querySelectorAll('#left-tabs .tab').forEach(t => t.classList.toggle('active', t.dataset.page === page));
@@ -770,7 +770,7 @@ async function boot() {
   mountSplit();   // (the Split button, #1652)
   splitter($('v-split'), $('left'), LEFT_SPLIT);
   splitter($('h-split'), $('console-wrap'), { dir: 'v', min: 60, max: 700, invert: true, storageKey: 'xl.consoleH' });
-  $('left-tabs').querySelector('.tab[data-page="teaching"]').hidden = !teachingOn();   // (in the development build only until it is mature, #7391)
+  showTeachingTab();   // (hidden until it is mature, #7391)
   initLeftTabs();
   initPhone();   // (a phone: one pane at a time, #5121)
   document.querySelectorAll('#left-tabs .tab').forEach(t => t.addEventListener('click', () => { panes.leftChosen = t.dataset.page; showLeftPage(t.dataset.page); }));

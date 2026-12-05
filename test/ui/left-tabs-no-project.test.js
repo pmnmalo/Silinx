@@ -48,7 +48,7 @@ uiTest('#4257 #4322 #4619 no project: the Start and Collaboration tabs, the Star
   // an FPGA project: the tabs back; Files chosen
   await makeProject(env, { name: 'TabsFpga', template: 'gates-fpga' });
   await page.openProject('TabsFpga');
-  const all = ['start', 'design', 'files', 'collab', 'teaching'];
+  const all = ['start', 'design', 'files', 'collab'];   // (no Teaching tab, #7391)
   assert.deepEqual(await side(page), { row: true, tabs: all, active: 'design', pages: ['design'] });
   await page.leftTab('files');
   await close(page);
@@ -61,7 +61,7 @@ uiTest('#4257 #4322 #4619 no project: the Start and Collaboration tabs, the Star
   await makeProject(env, { name: 'TabsDesign', kind: 'design' });
   await open(page, 'TabsDesign');
   assert.deepEqual(await side(page), { row: true, tabs: all, active: chosen, pages: [chosen] });
-  await page.leftTab('teaching');
+  await page.leftTab('collab');
   await close(page);
   assert.deepEqual(await side(page), NONE);
   // a narrow screen: the Start and Collaboration tabs (the Silinx interface: its activity bar's icons), the Start page; a project: the
@@ -99,7 +99,7 @@ uiTest('#4257 #4322 #4619 the browser edition: the Start and Collaboration tabs 
     await page.waitNoDialog();
     // (the wizard done: its toast, after the project opened and its Design page shown)
     await page.waitFor(() => window.Silinx.project?.name === 'WebTabs' && [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('WebTabs')), [], { what: 'WebTabs made' });
-    assert.deepEqual(await side(page), { row: true, tabs: ['start', 'design', 'files', 'collab', 'teaching'], active: 'design', pages: ['design'] });
+    assert.deepEqual(await side(page), { row: true, tabs: ['start', 'design', 'files', 'collab'], active: 'design', pages: ['design'] });
     await close(page);
     assert.deepEqual(await side(page), NONE);
     await noWarnings(page);

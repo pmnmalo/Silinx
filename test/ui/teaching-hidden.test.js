@@ -1,13 +1,13 @@
-// UI (#7391): the side panel's Teaching tab hidden in a release (core/build-channel.js's TEACHING_IN_RELEASE, the local
-// server's channel 'release': SILINX_CHANNEL) until it is mature: no Teaching tab with a project open, in English and in
-// Portuguese; its page asked for (a saved view's) opens the Design page instead; the Project menu's labs and exercises
-// as they were. No warnings. (In the development build: test/ui/teaching-tab.test.js.)
+// UI (#7391): the side panel's Teaching tab hidden in every build until it is mature (core/build-channel.js's
+// TEACHING_SHOWN), the development build's too (the tests' channel, 'dev'): no Teaching tab with a project open, in English
+// and in Portuguese; its page asked for (a saved view's) opens the Design page instead; the Project menu's labs and
+// exercises as they were. No warnings. (The tab itself, shown by setTeaching: test/ui/teaching-tab.test.js.)
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
-before(async () => { process.env.SILINX_CHANNEL = 'release'; env = await setupUi(); delete process.env.SILINX_CHANNEL; });
+before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
@@ -15,8 +15,8 @@ const side = (page) => page.eval(() => ({
   shown: [...document.querySelectorAll('#left-tabs .tab[data-page]')].filter((t) => t.getClientRects().length).map((t) => t.dataset.page).filter((p) => !['procs', 'emu'].includes(p)),
   labels: [...document.querySelectorAll('#left-tabs .tab .tab-lbl')].filter((l) => l.getClientRects().length).map((l) => l.textContent) }));
 
-uiTest('#7391 a release: no Teaching tab, in English and in Portuguese; its page asked for opens the Design page', E, async (page) => {
-  assert.equal(await page.eval(() => globalThis.SILINX_CHANNEL), 'release');
+uiTest('#7391 no Teaching tab, the development build\'s too, in English and in Portuguese; its page asked for opens the Design page', E, async (page) => {
+  assert.equal(await page.eval(() => globalThis.SILINX_CHANNEL), 'dev');
   await makeProject(env, { name: 'NoTeach', template: 'gates-fpga' });
   await page.openProject('NoTeach');
   await page.waitFor(() => window.SilinxApp.S.project?.name === 'NoTeach', [], { what: 'the project' });
