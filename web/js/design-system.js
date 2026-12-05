@@ -109,6 +109,18 @@ function shownTree(nodes = shownNodes().nodes) {
   return { tree: systemTree({ name: shownModel()?.name ?? '', nodes, assemblies, board }), assemblies };
 }
 
+// a device's language as its row's badge says it (#7192): an FPGA's VHDL-93, VHDL-2008 or Verilog (`std` its VHDL
+// standard), a microcontroller's C, C++, MicroPython or CircuitPython; changed in its part's Properties, on the bench, which
+// the badge opens
+const LANG_BADGE = {
+  fpga: (n, std) => (n.lang === 'verilog' ? 'Verilog' : String(std ?? '') === '2008' ? 'VHDL-2008' : 'VHDL-93'),
+  mcu: (n) => (n.runtime === 'circuitpython' ? 'CircuitPython' : LANG_NAMES[n.lang] ?? null),
+};
+function langBadge(n, std, menu) {
+  const text = LANG_BADGE[n.kind]?.(n, std) ?? null;
+  return text ? [{ text, title: 'Its language: change it in its Properties, on the bench', open: () => openCircuit(BENCH_PATH), context: menu }] : [];
+}
+
 /** The Design pane's top row of any project (#5443, #5416's phase 5: one path, from its nodes): a System's row with its
  *  nodes' branches (systemRow), or the one implicit node of a project with one: its bench (#6834), a Circuit project's
  *  modules under it, an FPGA project's device row under it; with no bench (a project not opened since), its device row as
@@ -131,7 +143,7 @@ export function topRow(treeItem, select, { dev, menu, project = null }) {
   // (an FPGA project's device: its evaluation board when it has one, its device then its meta, #6895; else the device)
   // (its board's short name, its maker left out: Basys2, #6903)
   const board = !design && n?.board ? boardShortName(S.devices?.boards?.find(b => b.id === n.board) ?? { name: boardName(n) }) : null;
-  const item = treeItem({ label: design ? 'Design' : board ?? dev, ...(board ? { meta: `(${dev})` } : {}), ico: 'chip', open: true, key: 'device', tags: sourceTags(n), onSelect: () => select({ type: 'device' }), onContext: menu });
+  const item = treeItem({ label: design ? 'Design' : board ?? dev, ...(board ? { meta: `(${dev})` } : {}), ico: 'chip', open: true, key: 'device', tags: sourceTags(n), badges: design || !n ? [] : langBadge(n, S.project?.vhdlStandard, menu), onSelect: () => select({ type: 'device' }), onContext: menu });
   if (bench) bench.ul.append(item.li);
   return { item, outer: bench || null, project: !!(bench && project), owned: b ? [b] : [], fill: null };
 }
@@ -213,7 +225,7 @@ function systemRow(treeItem, select, project = null) {
   const lone = rows.kind === 'node' ? nodes.filter(n => n.files?.includes(BENCH_PATH) && !assemblies.some(a => a.node === n.id)).flatMap(n => n.files) : [];
   const single = rows.board ? nodes.find(n => n.id === rows.board) : null;
   // (a single device project's board opens its program, not the System, #6314: its first row's, a source before its firmware)
-  const nodeRow = (n, cls) => { const it = treeItem({ label: n.id, meta: n.board ? `(${boardName(n)})` : '', ico: NODE_ICON[n.kind] || 'system', open: true, key: `node:${f}:${n.id}`, cls, tags: sourceTags(n, n.id),
+  const nodeRow = (n, cls) => { const it = treeItem({ label: n.id, meta: n.board ? `(${boardName(n)})` : '', ico: NODE_ICON[n.kind] || 'system', open: true, key: `node:${f}:${n.id}`, cls, tags: sourceTags(n, n.id), badges: langBadge(n, n.vhdlStandard, (e) => nodeMenu(e, n)),
     onSelect: () => select(nodeSel(f, n)),
     onOpen: n === single ? () => it.ul.querySelector('.row')?.openIt?.() : () => openBench(f), onContext: e => nodeMenu(e, n) }); return it; };
   // (a bench's row, #6314: its circuit's, named Bench (#6466), its circuit's file beside it)

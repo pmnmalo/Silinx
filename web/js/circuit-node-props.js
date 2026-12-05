@@ -10,6 +10,7 @@ import { h } from './ui.js';
 import { partNodeKind, mcuBoard } from '/core/system-doc.js';
 import { nodeLangs, LANG_NAMES } from '/core/system-layout.js';
 import { RUNTIME_NAMES } from '/core/rp2040-firmware.js';
+import { LANGUAGES } from '/core/preferred-language.js';
 import { BOARDS } from '/core/boards.js';
 import { interfaceFields } from './circuit-node-ifaces.js';
 import { psOfBoard } from '/core/zynq-ps.js';
@@ -17,10 +18,20 @@ import { NODE_FIELDS } from '/core/bench-node.js';
 import { readUsbId, usbIdText } from '/core/usb-id.js';
 import { nodeTryRow } from './node-try-button.js';
 
-// each field: its setting, its label, its choices (none: a text)
+// an FPGA's language field (#7192): its part's lang and VHDL standard as one choice, VHDL-93, VHDL-2008 or Verilog; a
+// change sets both (core/bench-node.js setNodeProps), the same choice nothing
+const fpgaLanguageOf = (p) => (p.lang === 'verilog' ? 'verilog' : p.vhdlStandard === '2008' ? 'vhdl-2008' : 'vhdl-93');
+function fpgaLanguage(p, set) {
+  const was = fpgaLanguageOf(p);
+  const sel = h('select', { class: 'circ-node-in', 'data-prop': 'lang' }, ...LANGUAGES.map(([v, t]) => h('option', { value: v, selected: was === v, 'data-no-i18n': 'true' }, t)));
+  sel.addEventListener('change', () => { if (sel.value !== was) set({ lang: sel.value === 'verilog' ? 'verilog' : 'vhdl', vhdlStandard: sel.value === 'vhdl-2008' ? '2008' : '' }); });
+  return sel;
+}
+
+// each field: its setting, its label, its choices (none: a text), its own field (its input, `own(p, set)`) if any
 const FIELDS = {
   fpga: [['module', 'Top module'], ['variant', 'Variant', (b) => (BOARDS.find((x) => x.id === b)?.variants ?? []).map((v) => [v.id, v.id])], ['constraints', 'Constraints file'],
-    ['ps', 'PS program'], ['psMap', 'PS register map'], ['lang', 'Base language', () => nodeLangs('fpga').map((l) => [l, LANG_NAMES[l]])]],
+    ['ps', 'PS program'], ['psMap', 'PS register map'], ['lang', 'HDL language', null, (p, set) => fpgaLanguage(p, set)]],
   mcu: [['firmware', 'Firmware'], ['lang', 'Base language', (b) => (mcuBoard(b)?.langs ?? nodeLangs('mcu')).map((l) => [l, LANG_NAMES[l]])],
     ['runtime', 'Python firmware', (b) => (mcuBoard(b)?.runtimes ?? []).map((r) => [r, RUNTIME_NAMES[r] ?? r])]],
 };
@@ -36,7 +47,9 @@ export function nodeFields(p, d, set, field, editIface = null, rename = null) {
     id.addEventListener('change', () => rename(id.value.trim()));
     out.push(field('Id', id));
   }
-  for (const [k, label, choices] of FIELDS[kind] ?? []) {
+  for (const [k, label, choices, own] of FIELDS[kind] ?? []) {
+    // (a field of its own: an FPGA's language, #7192, its lang and its VHDL standard set together)
+    if (own) { out.push(field(label, own(p, set))); continue; }
     const opts = choices?.(d.board) ?? null;
     if (opts && !opts.length) continue;   // (a board with no variants, no Python firmware to choose)
     if ((k === 'ps' || k === 'psMap') && !p[k] && !/zybo|arty-z7|zynq/i.test(d.board)) continue;   // (a Zynq board's alone)
