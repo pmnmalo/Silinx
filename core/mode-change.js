@@ -26,6 +26,7 @@ import { SHIELD_ID, shieldable } from './processor-shield.js';
 import { downRefusal } from './mode-parts.js';
 import { benchWithBoard, benchWithoutBoards, benchIntoSystem } from './project-bench.js';
 import { BENCH_PATH } from './system-doc.js';
+import { deviceDir } from './import-source.js';
 
 const RANK = Object.fromEntries(MODES.map((m, i) => [m.id, i]));
 /** Whether going from the mode `from` to `to` goes down (a warning: something is lost). */
@@ -80,7 +81,10 @@ function systemPath(name, files) {
 // bench (core/bench-migrate.js, as an old project's document is when it opens, #6714), else (a board with no bench part)
 // its System document
 function toSystem(pj, files, texts = {}) {
-  const node = projectSystem(pj).model.nodes[0];
+  // (a single device's files in its device's folder already, #7013, #7301: that folder the node's, its id; never its folder
+  // in the node's, fpga/basys2/src; what is outside it, a Zynq's ps/ at the root, moved in)
+  const folder = deviceDir(pj);
+  const node = { ...projectSystem(pj).model.nodes[0], ...(folder ? { id: folder } : {}) };
   const id = node.id, moves = nodeMoves(files, id, ownedOf(pj, files));
   const first = { ...node, constraints: node.constraints ? moved(node.constraints, moves) : null, ...(node.ps ? { ps: moved(node.ps, moves) } : {}) };
   for (const k of ['implicit', 'pins', 'device']) delete first[k];
