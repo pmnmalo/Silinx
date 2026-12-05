@@ -7,6 +7,8 @@ import { BUILD } from './version.js';
 
 /** Systems (roadmap #4695) in a release: false until it is stable; true turns it on in every build. */
 export const SYSTEMS_IN_RELEASE = false;
+/** The side panel's Teaching tab (#3533) in a release: false until it is mature (#7391); true shows it in every build. */
+export const TEACHING_IN_RELEASE = false;
 
 let channel = globalThis.SILINX_CHANNEL === 'dev' || globalThis.SILINX_CHANNEL === 'release' ? globalThis.SILINX_CHANNEL : (BUILD ? 'dev' : 'release');
 /** The build's channel: 'dev' or 'release'. */
@@ -25,5 +27,7 @@ export function channelFromEnv(env = globalThis.process?.env ?? {}) {
 }
 /** Whether Systems are on in this build. */
 export const systemsOn = () => SYSTEMS_IN_RELEASE || channel === 'dev';
+/** Whether the side panel's Teaching tab is shown in this build (#7391). */
+export const teachingOn = () => TEACHING_IN_RELEASE || channel === 'dev';
 /** Why a System is refused in this build (the interface's, the stores' and the MCP server's message). */
 export const SYSTEMS_OFF = 'Systems are not in this release yet: it is in the development build (the site\'s dev/) until it is stable.';
