@@ -7,6 +7,9 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -51,10 +54,10 @@ const BLINK = 'module blink(input clk, input [1:0] btn_n, output [1:0] led_n);\n
 const UP5K = { family: 'ice40', part: 'ice40up5k', package: 'sg48', speed: '' };
 
 uiTest('#6475 a PCF checked as typed, as a UCF: a port that is not the top\'s marked; its Check Syntax', E, async (page) => {
-  await makeProject(env, { name: 'PcfCheck', board: 'icebreaker', device: UP5K, top: 'blink', constraints: 'blink.pcf', files: { 'src/blink.v': BLINK, 'blink.pcf': 'set_io clk 35\n' } });
+  await makeProject(env, { name: 'PcfCheck', board: 'icebreaker', device: UP5K, top: 'blink', constraints: 'icebreaker/blink.pcf', files: { 'icebreaker/src/blink.v': BLINK, 'icebreaker/blink.pcf': 'set_io clk 35\n' } });
   await page.openProject('PcfCheck');
   await page.showMessages();
-  await open(page, 'blink.pcf');
+  await open(page, 'icebreaker/blink.pcf');
   assert.deepEqual(await bar(page), ['Templates ▾', 'Check Syntax']);   // (its own Language Templates, #6532)
   assert.equal(await page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .doc-status .ds-f')].at(-1).textContent), 'PCF');
   await append(page, 'set_io no_such_port 11\n');

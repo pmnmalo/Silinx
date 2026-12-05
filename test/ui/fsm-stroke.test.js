@@ -11,6 +11,9 @@ import { normalizeFsm } from '../../core/fsm.js';
 import { arcPoints } from '../../core/fsm-stroke.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -23,9 +26,9 @@ async function open(page, name) {
     name: 'strk', type: 'moore', inputs: [{ name: 'x', width: 1 }], outputs: [],
     states: Object.entries(STATES).map(([id, p]) => ({ id, name: id.toUpperCase(), ...p })), transitions: [], initial: 'a',
   });
-  await makeProject(env, { name, files: { 'src/strk.fsm.json': JSON.stringify(m, null, 2) } });
+  await makeProject(env, { name, files: { 'xc3s250e/src/strk.fsm.json': JSON.stringify(m, null, 2) } });
   await page.openProject(name);
-  await page.eval(() => window.SilinxApp.openFsm('src/strk.fsm.json'));
+  await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/strk.fsm.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} [data-state]`).length === 3, [ED], { what: 'FSM editor' });
   await new Promise((r) => setTimeout(r, 300));   // (the fit when it opened)
 }

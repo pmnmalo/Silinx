@@ -17,6 +17,9 @@ await clockPlanner({ family: 'gowin' });   // (the GW5A's planner, loaded on fir
 import { newSourceWizardOf, pickSourceType, waitNewSourcePage } from './new-source-helpers.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -100,19 +103,19 @@ uiTest('Clocking Wizard on the Basys2: a DCM_SP module, the nearest frequencies,
   await page.fill('.dlg-overlay .cw-port[data-pin=CLKDV]', 'clkdv');
   await next(page, 'Summary');
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .cw-summary').textContent), [
-    'The wizard will create src/clkgen.vhd (VHDL): the module clkgen, a DCM_SP and 3 global buffer(s).', '',
+    'The wizard will create basys2/src/clkgen.vhd (VHDL): the module clkgen, a DCM_SP and 3 global buffer(s).', '',
     'Input: clk, 50 MHz, from a pin (IBUFG)', 'Output clk0: 50 MHz (CLK0: CLKIN)', 'Output clkdv: 12.5 MHz (CLKDV: CLKIN / 4)', 'Output clkfx: 65 MHz (CLKFX: CLKIN x 13 / 10)',
     'Reset: rst', 'LOCKED: locked'].join('\n'));
   await next(page, null);
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.modules.some((m) => m.name === 'clkgen'), [], { what: 'clkgen in the project' });
-  const text = await readWs(env, 'CwPj', 'src/clkgen.vhd');
+  const text = await readWs(env, 'CwPj', 'basys2/src/clkgen.vhd');
   const spec = readWizardSpec(text);
   assert.deepEqual(spec, { wizard: 'clock', version: 1, name: 'clkgen', lang: 'vhdl', family: 'spartan3e', speed: '-4', inMHz: 50, input: 'clk', ibufg: true, reset: 'rst', locked: 'locked',
     div2: false, phaseShift: 0, outputs: [{ pin: 'CLK0', port: 'clk0' }, { pin: 'CLKDV', port: 'clkdv', mhz: 12.5 }, { pin: 'CLKFX', port: 'clkfx', mhz: 65 }] });
   assert.equal(text, clockModule(spec).code);
-  assert.deepEqual(diagnostics('src/clkgen.vhd', text, 'clkgen'), []);
-  await page.waitConsole(/Clocking Wizard: created src\/clkgen\.vhd, the module clkgen: clk0 50 MHz, clkdv 12\.5 MHz, clkfx 65 MHz\./);
+  assert.deepEqual(diagnostics('basys2/src/clkgen.vhd', text, 'clkgen'), []);
+  await page.waitConsole(/Clocking Wizard: created basys2\/src\/clkgen\.vhd, the module clkgen: clk0 50 MHz, clkdv 12\.5 MHz, clkfx 65 MHz\./);
   // the Design pane: the project's row first (its bench, #6834); the wizard first (the base), the HDL generated from it; its process
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .badge')].some((b) => b.textContent === 'Clocking Wizard'), [], { what: 'the wizard badge' });
   assert.deepEqual(await hierRows(page), ['CwPj [Circuit*]', 'Basys2 [VHDL-93]', 'clkgen [Clocking Wizard*] [VHDL-93]']);
@@ -132,19 +135,19 @@ uiTest('Clocking Wizard on the Basys2: a DCM_SP module, the nearest frequencies,
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .cw-mhz[data-pin=CLKFX]').value), '65');
   await page.fill('.dlg-overlay .cw-mhz[data-pin=CLKFX]', '25');
   await next(page, 'Summary');
-  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .cw-summary').textContent), /^The wizard will write again src\/clkgen\.vhd \(VHDL\)/);
+  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .cw-summary').textContent), /^The wizard will write again basys2\/src\/clkgen\.vhd \(VHDL\)/);
   await next(page, null);
   await page.waitNoDialog();
-  await page.waitFor(async () => /CLKFX_MULTIPLY +=> 2,/.test(window.Silinx.sources.find((s) => s.path === 'src/clkgen.vhd')?.text || ''), [], { what: 'clkgen written again' });
-  const again = await readWs(env, 'CwPj', 'src/clkgen.vhd');
+  await page.waitFor(async () => /CLKFX_MULTIPLY +=> 2,/.test(window.Silinx.sources.find((s) => s.path === 'basys2/src/clkgen.vhd')?.text || ''), [], { what: 'clkgen written again' });
+  const again = await readWs(env, 'CwPj', 'basys2/src/clkgen.vhd');
   assert.match(again, /CLKFX_DIVIDE +=> 4,/);
   assert.match(again, /RST +=> '0',/);
   assert.doesNotMatch(again, /rst +: in/);
-  assert.deepEqual(diagnostics('src/clkgen.vhd', again, 'clkgen'), []);
+  assert.deepEqual(diagnostics('basys2/src/clkgen.vhd', again, 'clkgen'), []);
   // changed by hand: reopened (from its process) it says so
-  await env.server.api('PUT', `/api/projects/CwPj/file?path=${encodeURIComponent('src/clkgen.vhd')}`, again.replace('end xilinx;', '  -- mine\nend xilinx;'));
+  await env.server.api('PUT', `/api/projects/CwPj/file?path=${encodeURIComponent('basys2/src/clkgen.vhd')}`, again.replace('end xilinx;', '  -- mine\nend xilinx;'));
   await page.eval(() => window.SilinxApp.reloadProject());
-  await page.waitFor(() => /-- mine/.test(window.Silinx.sources.find((s) => s.path === 'src/clkgen.vhd')?.text || ''));
+  await page.waitFor(() => /-- mine/.test(window.Silinx.sources.find((s) => s.path === 'basys2/src/clkgen.vhd')?.text || ''));
   await page.treeRow('#hier', 'clkgen');
   await page.treeRow('#procs', 'View/Edit Clocking Wizard', { dbl: true });
   await page.waitDialog('Clocking Wizard');
@@ -180,7 +183,7 @@ uiTest('Clocking Wizard on the Nexys3 (Spartan-6): a PLL_BASE module in Verilog,
   await next(page, null);
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.modules.some((m) => m.name === 'clkgen'), [], { what: 'clkgen in the project' });
-  const text = await readWs(env, 'CwS6', 'src/clkgen.v');
+  const text = await readWs(env, 'CwS6', 'nexys3/src/clkgen.v');
   assert.equal(text, clockModule(readWizardSpec(text)).code);
   assert.match(text, /PLL_BASE #\(/);
   assert.match(text, /\.CLKOUT1_DIVIDE +\(40\),/);
@@ -215,11 +218,11 @@ uiTest('#7041 Clocking Wizard on the Tang Primer 25K (Gowin GW5A-25A): a PLLA mo
   assert.equal(await errText(page), 'clk_out1 (2.000 MHz) is out of the PLL\'s output range, 6.25 to 1600 MHz.');
   await page.fill('.dlg-overlay .cw-mhz[data-pin=CLKOUT1]', '25');
   await next(page, 'Summary');
-  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .cw-summary').textContent), /^The wizard will create src\/clkgen\.vhd \(VHDL\): the module clkgen, a PLLA\.\n/);
+  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .cw-summary').textContent), /^The wizard will create tangprimer25k\/src\/clkgen\.vhd \(VHDL\): the module clkgen, a PLLA\.\n/);
   await next(page, null);
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.modules.some((m) => m.name === 'clkgen'), [], { what: 'clkgen in the project' });
-  const text = await readWs(env, 'CwGw', 'src/clkgen.vhd');
+  const text = await readWs(env, 'CwGw', 'tangprimer25k/src/clkgen.vhd');
   assert.equal(text, clockModule(readWizardSpec(text)).code);
   assert.match(text, /^  u_pll : PLLA$/m);
   assert.match(text, /^      MDIV_SEL\s+=> 32,$/m);

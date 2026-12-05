@@ -10,6 +10,9 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { compile, elaborate } from '../../core/compile.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -30,12 +33,12 @@ async function select(page, id) {
 }
 
 for (const lang of ['vhdl', 'verilog']) {
-  const pj = `FsmCodes${lang}`, hdl = `src/ue.${lang === 'vhdl' ? 'vhd' : 'v'}`;
+  const pj = `FsmCodes${lang}`, hdl = `xc3s250e/src/ue.${lang === 'vhdl' ? 'vhd' : 'v'}`;
   uiTest(`#4908 FSM (${lang === 'vhdl' ? 'VHDL' : 'Verilog'}): a state's code typed, the encoding User-defined, a code twice Check's error, saved, its HDL; Portuguese`, E, async (page) => {
-    await makeProject(env, { name: pj, files: { 'src/ue.fsm.json': JSON.stringify(machine(lang), null, 2) } });
+    await makeProject(env, { name: pj, files: { 'xc3s250e/src/ue.fsm.json': JSON.stringify(machine(lang), null, 2) } });
     await page.openProject(pj);
-    await page.eval(() => window.SilinxApp.openFsm('src/ue.fsm.json'));
-    await page.waitFor(() => window.Silinx.active?.id === 'fsm:src/ue.fsm.json' && window.Silinx.active.fsmEditor?.fitted(), [], { what: 'the editor, fitted' });
+    await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/ue.fsm.json'));
+    await page.waitFor(() => window.Silinx.active?.id === 'fsm:xc3s250e/src/ue.fsm.json' && window.Silinx.active.fsmEditor?.fitted(), [], { what: 'the editor, fitted' });
     assert.deepEqual([await encoding(page), (await status(page))[2]], ['binary', 'Encoding: Binary']);
 
     // ---- B's code, binary 01, typed 11: User-defined, A and C keeping 00 and 10
@@ -58,7 +61,7 @@ for (const lang of ['vhdl', 'verilog']) {
 
     // ---- saved with the states; its HDL the codes as given, compiled and elaborated with no warnings
     const code = await page.waitFor(async (p, h) => {
-      const m = await (await fetch(`/api/projects/${p}/file?path=src%2Fue.fsm.json`)).json();
+      const m = await (await fetch(`/api/projects/${p}/file?path=xc3s250e%2Fsrc%2Fue.fsm.json`)).json();
       const c = await (await fetch(`/api/projects/${p}/file?path=${encodeURIComponent(h)}`)).text();
       return m.encoding === 'user' && m.states[2].code === '01' && /Encoding {4}: user/.test(c) && c;
     }, [pj, hdl], { what: 'the diagram and its HDL saved', timeout: 15000 });
@@ -87,11 +90,11 @@ for (const lang of ['vhdl', 'verilog']) {
 }
 
 uiTest('#5026 FSM: codes of different widths typed (0, 10, 1001): no error, shown as typed in the drawing and the tables; 0010 too: the same code once extended, Check\'s exact error', E, async (page) => {
-  await makeProject(env, { name: 'FsmWidths', files: { 'src/ue.fsm.json': JSON.stringify({ ...machine('vhdl'), encoding: 'user',
+  await makeProject(env, { name: 'FsmWidths', files: { 'xc3s250e/src/ue.fsm.json': JSON.stringify({ ...machine('vhdl'), encoding: 'user',
     states: machine('vhdl').states.map((s, i) => ({ ...s, code: ['00', '01', '10'][i] })) }, null, 2) } });
   await page.openProject('FsmWidths');
-  await page.eval(() => window.SilinxApp.openFsm('src/ue.fsm.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'fsm:src/ue.fsm.json' && window.Silinx.active.fsmEditor?.fitted(), [], { what: 'the editor, fitted' });
+  await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/ue.fsm.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'fsm:xc3s250e/src/ue.fsm.json' && window.Silinx.active.fsmEditor?.fitted(), [], { what: 'the editor, fitted' });
   for (const [id, code] of [['a', '0'], ['b', '10'], ['c', '1001']]) {
     await select(page, id);
     await page.fill(`${ED} .fsm-scode`, code);
@@ -111,5 +114,5 @@ uiTest('#5026 FSM: codes of different widths typed (0, 10, 1001): no error, show
   await select(page, 'c');
   await page.fill(`${ED} .fsm-scode`, '0010');
   await page.waitFor(() => document.querySelectorAll('#console-errors .diag').length > 0, [], { what: 'Check\'s error' });
-  assert.deepEqual(await problems(page), ['ERROR:FSM - "src/ue.fsm.json": States B (10) and C (0010) have the same code once zero-extended to 4 bits: 0010']);
+  assert.deepEqual(await problems(page), ['ERROR:FSM - "xc3s250e/src/ue.fsm.json": States B (10) and C (0010) have the same code once zero-extended to 4 bits: 0010']);
 });
