@@ -9,6 +9,9 @@ import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-mcp-settings-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
@@ -45,13 +48,13 @@ test('list_devices: the boards with their variants, the devices by family', asyn
 test('set_design_properties: another board and its variant, its pins written into the constraints', async () => {
   await ok('new_project_from_example', { name: 'b1', example: 'blinky-fpga' });
   const r = await ok('set_design_properties', { project: 'b1', board: 'nexys2', variant: '1200', update_constraints: true });
-  assert.equal(r.text, 'its bench bench/bench.circ.json: its Digilent Basys2 the Digilent Nexys2 now, where it was\nDevice set to xc3s1200e-4-fg320 (board nexys2); synthesis tool of Toolchain Settings; constraints/top.ucf written from the nexys2\'s pins.');
+  assert.equal(r.text, 'its bench bench/bench.circ.json: its Digilent Basys2 the Digilent Nexys2 now, where it was\nDevice set to xc3s1200e-4-fg320 (board nexys2); synthesis tool of Toolchain Settings; basys2/constraints/top.ucf written from the nexys2\'s pins.');
   assert.deepEqual(r.data.warnings, []);
   const pj = await P.readProject('b1');
   assert.equal(pj.board, 'nexys2');
   assert.deepEqual(pj.device, { family: 'spartan3e', part: 'xc3s1200e', package: 'fg320', speed: '-4' });
   // the Nexys2's clock pin, B8, in the constraints file
-  assert.match(fs.readFileSync(path.join(P.projectDir('b1'), 'constraints/top.ucf'), 'utf8'), /NET "clk"\s+LOC\s*=\s*"?B8"?/i);
+  assert.match(fs.readFileSync(path.join(P.projectDir('b1'), 'basys2/constraints/top.ucf'), 'utf8'), /NET "clk"\s+LOC\s*=\s*"?B8"?/i);
   // the board's default variant
   const d = await ok('set_design_properties', { project: 'b1', board: 'basys2' });
   assert.equal(d.text, 'its bench bench/bench.circ.json: its Digilent Nexys2 the Digilent Basys2 now, where it was\nDevice set to xc3s250e-4-cp132 (board basys2); synthesis tool of Toolchain Settings.');
@@ -61,8 +64,8 @@ test('set_design_properties: a device with no board, the pins to check; the synt
   await ok('new_project_from_example', { name: 'b2', example: 'blinky-fpga' });
   const r = await ok('set_design_properties', { project: 'b2', board: 'none', part: 'xc3s100e', package: 'vq100', speed: '-4', synth_tool: 'silinx' });
   // (the warning after the device, as the interface's console says them)
-  assert.equal(r.text, 'its bench bench/bench.circ.json: its Digilent Basys2 the XC3S100E VQ100 now, where it was\nDevice set to xc3s100e-4-vq100; synthesis tool silinx.\nWARNING: check the pin locations in constraints/top.ucf — they must exist on the VQ100 package.');
-  assert.deepEqual(r.data.warnings, ['WARNING: check the pin locations in constraints/top.ucf — they must exist on the VQ100 package.']);
+  assert.equal(r.text, 'its bench bench/bench.circ.json: its Digilent Basys2 the XC3S100E VQ100 now, where it was\nDevice set to xc3s100e-4-vq100; synthesis tool silinx.\nWARNING: check the pin locations in basys2/constraints/top.ucf — they must exist on the VQ100 package.');
+  assert.deepEqual(r.data.warnings, ['WARNING: check the pin locations in basys2/constraints/top.ucf — they must exist on the VQ100 package.']);
   assert.equal((await P.readProject('b2')).board, null);
   // a speed grade without its '-'; the package and speed kept when only one changes
   const s = await ok('set_design_properties', { project: 'b2', speed: '5' });
@@ -75,9 +78,9 @@ test('set_design_properties: a device with no board, the pins to check; the synt
 test('set_design_properties: an iCE40, its constraints a PCF, the Silinx toolchain only', async () => {
   await ok('new_project_from_example', { name: 'b3', example: 'blinky-fpga' });
   const r = await ok('set_design_properties', { project: 'b3', board: 'none', part: 'ice40hx1k', package: 'vq100' });
-  assert.equal(r.text, 'WARNING: this device\'s constraints are PCF: constraints/top.pcf is the project\'s now, constraints/top.ucf was not converted.\nits bench bench/bench.circ.json: its Digilent Basys2 the ICE40HX1K VQ100 now, where it was\nDevice set to ice40hx1k-vq100; synthesis tool silinx.');
+  assert.equal(r.text, 'WARNING: this device\'s constraints are PCF: basys2/constraints/top.pcf is the project\'s now, basys2/constraints/top.ucf was not converted.\nits bench bench/bench.circ.json: its Digilent Basys2 the ICE40HX1K VQ100 now, where it was\nDevice set to ice40hx1k-vq100; synthesis tool silinx.');
   const pj = await P.readProject('b3');
-  assert.equal(pj.constraints, 'constraints/top.pcf');
+  assert.equal(pj.constraints, 'basys2/constraints/top.pcf');
   assert.equal(pj.synthTool, 'silinx');
   // (XST no more, #6940: no synthesis tool of the schema's)
   await fails('set_design_properties', { project: 'b3', synth_tool: 'xst' }, 'synth_tool: one of silinx, vivado, quartus');
@@ -85,7 +88,7 @@ test('set_design_properties: an iCE40, its constraints a PCF, the Silinx toolcha
 
 test('set_design_properties: a new device checked against the design (its I/O pads), the warnings of Design Properties', async () => {
   await ok('new_project', { name: 'wide', board: 'basys2' });
-  await ok('write_file', { project: 'wide', path: 'src/top.v', text: 'module top(input [79:0] a, output [7:0] y);\n  assign y = a[7:0] ^ a[79:72];\nendmodule\n' });
+  await ok('write_file', { project: 'wide', path: 'basys2/src/top.v', text: 'module top(input [79:0] a, output [7:0] y);\n  assign y = a[7:0] ^ a[79:72];\nendmodule\n' });
   await ok('set_top', { project: 'wide', top: 'top' });
   const r = await ok('set_design_properties', { project: 'wide', board: 'none', part: 'ice40hx1k', package: 'vq100' });
   // (an empty project has no constraints file yet: none to convert)
@@ -158,14 +161,14 @@ test('#4828 new_project: the Optimization Fast; new_project_from_example the exa
 // Mimas V2's display enables active low as the Basys2's: AN_LOW kept (#3884)
 test('#3710 set_design_properties: another board, its clock and inputs\' levels as the top\'s generics', async () => {
   await ok('new_project_from_example', { name: 'clk3710', example: 'clock-fpga' });
-  const file = () => fs.readFileSync(path.join(P.projectDir('clk3710'), 'src/digital_clock.v'), 'utf8');
+  const file = () => fs.readFileSync(path.join(P.projectDir('clk3710'), 'basys2/src/digital_clock.v'), 'utf8');
   const params = () => file().split('\n').filter(l => /parameter (CLK_HZ|BTN_LOW|SW_LOW|AN_LOW) /.test(l)).map(l => l.trim().replace(/\s*\/\/.*$/, ''));
   const r = await ok('set_design_properties', { project: 'clk3710', board: 'mimas-v2', update_constraints: true });
-  assert.ok(r.text.split('\n').includes('src/digital_clock.v: CLK_HZ = 100000000, BTN_LOW = 1, SW_LOW = 1, the Numato Mimas V2\'s clock and inputs (the defaults of its generics).'), r.text);
-  assert.deepEqual(r.data.generics, { file: 'src/digital_clock.v', CLK_HZ: 100_000_000, BTN_LOW: true, SW_LOW: true });
+  assert.ok(r.text.split('\n').includes('basys2/src/digital_clock.v: CLK_HZ = 100000000, BTN_LOW = 1, SW_LOW = 1, the Numato Mimas V2\'s clock and inputs (the defaults of its generics).'), r.text);
+  assert.deepEqual(r.data.generics, { file: 'basys2/src/digital_clock.v', CLK_HZ: 100_000_000, BTN_LOW: true, SW_LOW: true });
   assert.deepEqual(params(), ['parameter CLK_HZ  = 100000000,', 'parameter BTN_LOW = 1,', 'parameter SW_LOW  = 1,', 'parameter AN_LOW  = 1']);
   const back = await ok('set_design_properties', { project: 'clk3710', board: 'basys2' });
-  assert.deepEqual(back.data.generics, { file: 'src/digital_clock.v', CLK_HZ: 50_000_000, BTN_LOW: false, SW_LOW: false });
+  assert.deepEqual(back.data.generics, { file: 'basys2/src/digital_clock.v', CLK_HZ: 50_000_000, BTN_LOW: false, SW_LOW: false });
   assert.equal(file(), fs.readFileSync(path.join(P.EXAMPLES_DIR, 'clock-fpga', 'src/digital_clock.v'), 'utf8'));
   const same = await ok('set_design_properties', { project: 'clk3710', board: 'nexys2' });
   assert.equal(same.data.generics, null);

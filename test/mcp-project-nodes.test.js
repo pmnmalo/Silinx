@@ -11,6 +11,9 @@ import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { setBuildChannel } from '../core/build-channel.js';
 
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 let tmp;
 before(async () => {
   tmp = await scratchEnv('silinx-mcp-project-nodes-');
@@ -40,7 +43,7 @@ test('#5414 project_info of a multi-device project: its nodes, each with its boa
 test('#5414 project_info of an FPGA project and of a design project: its one implicit node; no nodes line', async () => {
   await P.createProject({ name: 'bl', template: 'blinky-fpga' });
   const f = await call('project_info', { project: 'bl' });
-  assert.deepEqual(f.data.nodes.map(n => [n.id, n.kind, n.implicit, n.board, n.module, n.files]), [['fpga', 'fpga', true, 'basys2', 'top', ['constraints/top.ucf']]]);
+  assert.deepEqual(f.data.nodes.map(n => [n.id, n.kind, n.implicit, n.board, n.module, n.files]), [['fpga', 'fpga', true, 'basys2', 'top', ['basys2/constraints/top.ucf']]]);
   assert.doesNotMatch(f.text, /nodes:/);
   await P.createProject({ name: 'dl', kind: 'design' });
   const d = await call('project_info', { project: 'dl' });
@@ -66,7 +69,7 @@ test('#5416 project_info\'s system: a multi-device project\'s document, an FPGA 
   const bl = await call('project_info', { project: 'bl' });
   const pj = JSON.parse(desc);
   assert.deepEqual(bl.data.system, { format: 'silinx-system', version: 2, name: 'bl', links: [], nodes: [{ id: 'fpga', kind: 'fpga', module: 'top', board: 'basys2', variant: '250',
-    device: pj.device, constraints: 'constraints/top.ucf', lang: 'vhdl', pins: {}, interfaces: [], x: 0, y: 0, implicit: true }] });
+    device: pj.device, constraints: 'basys2/constraints/top.ucf', lang: 'vhdl', pins: {}, interfaces: [], x: 0, y: 0, implicit: true }] });
   assert.deepEqual([fs.readdirSync(P.projectDir('bl'), { recursive: true }).sort(), fs.readFileSync(path.join(P.projectDir('bl'), 'silinx.json'), 'utf8')], [before, desc]);
   const dl = await call('project_info', { project: 'dl' });
   assert.deepEqual(dl.data.system.nodes.map(n => [n.id, n.kind, n.implicit, n.board]), [['design', 'design', true, null]]);

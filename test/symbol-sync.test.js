@@ -11,6 +11,9 @@ import { scratchEnv } from './server-helpers.js';
 import { interfaceHash } from '../core/symbol-sync.js';
 import { normalizeSymbol } from '../core/symbol-layout.js';
 
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-symbol-sync-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
@@ -45,34 +48,34 @@ test('Pedro\'s case with its symbol: a state diagram replaced on disk with anoth
   await P.createProject({ name: 'sy', template: 'traffic-fpga' });
   // its symbol of its own (Symbol Editor's: phase on top), of before #5872 (no hash)
   await call('edit_symbol', { project: 'sy', module: 'traffic', pins: [{ name: 'phase', side: 'N' }] });
-  const sym0 = JSON.parse(read('sy', 'src/traffic.sym.json'));
+  const sym0 = JSON.parse(read('sy', 'basys2/src/traffic.sym.json'));
   delete sym0.interface;
-  put('sy', 'src/traffic.sym.json', `${JSON.stringify(sym0, null, 1)}\n`);
+  put('sy', 'basys2/src/traffic.sym.json', `${JSON.stringify(sym0, null, 1)}\n`);
   // a schematic with an instance of it
   await call('new_source', { project: 'sy', type: 'schematic', name: 'wrap' });
-  await call('place_instance', { project: 'sy', path: 'src/wrap.sch.json', module: 'traffic', name: 'u1', x: 200, y: 200 });
+  await call('place_instance', { project: 'sy', path: 'basys2/src/wrap.sch.json', module: 'traffic', name: 'u1', x: 200, y: 200 });
   // checked: the symbol stamped quietly
-  assert.deepEqual(await D.checkDrawings(P, 'sy'), { results: [{ path: 'src/traffic.sym.json', target: 'src/traffic.sym.json', written: 'src/traffic.sym.json', removed: null, stale: null, messages: [] }], written: ['src/traffic.sym.json'], messages: [] });
-  const stamped = JSON.parse(read('sy', 'src/traffic.sym.json'));
+  assert.deepEqual(await D.checkDrawings(P, 'sy'), { results: [{ path: 'basys2/src/traffic.sym.json', target: 'basys2/src/traffic.sym.json', written: 'basys2/src/traffic.sym.json', removed: null, stale: null, messages: [] }], written: ['basys2/src/traffic.sym.json'], messages: [] });
+  const stamped = JSON.parse(read('sy', 'basys2/src/traffic.sym.json'));
   assert.match(stamped.interface, /^[0-9a-f]{16}$/);
   assert.deepEqual(stamped.pins, sym0.pins);
   assert.deepEqual(await D.checkDrawings(P, 'sy'), { results: [], written: [], messages: [] });
   // the state diagram replaced: an input more
-  const fsm = JSON.parse(read('sy', 'src/traffic.fsm.json'));
+  const fsm = JSON.parse(read('sy', 'basys2/src/traffic.fsm.json'));
   fsm.inputs.push({ name: 'hold', width: 1 });
   fsm.transitions.find(t => t.id === 't3').cond = 'done && !hold';
-  put('sy', 'src/traffic.fsm.json', JSON.stringify(fsm, null, 2));
+  put('sy', 'basys2/src/traffic.fsm.json', JSON.stringify(fsm, null, 2));
   const r = await call('check_syntax', { project: 'sy', top: 'traffic' });
   assert.deepEqual(r.text.split('\n').slice(0, 3), [
-    'src/traffic.vhd updated from src/traffic.fsm.json (the drawing was changed outside Silinx)',
-    'src/traffic.sym.json updated: the ports of traffic changed (added hold)',
-    'WARNING: src/wrap.sch.json: 1 instance(s) of traffic out of date (S1): Update Symbol (its right-click menu) or update_symbols updates them, their wires kept.']);
-  const sym = JSON.parse(read('sy', 'src/traffic.sym.json'));
+    'basys2/src/traffic.vhd updated from basys2/src/traffic.fsm.json (the drawing was changed outside Silinx)',
+    'basys2/src/traffic.sym.json updated: the ports of traffic changed (added hold)',
+    'WARNING: basys2/src/wrap.sch.json: 1 instance(s) of traffic out of date (S1): Update Symbol (its right-click menu) or update_symbols updates them, their wires kept.']);
+  const sym = JSON.parse(read('sy', 'basys2/src/traffic.sym.json'));
   assert.deepEqual(sym.pins.map(q => `${q.name}:${q.side}`), [...sym0.pins.map(q => `${q.name}:${q.side}`), 'hold:W']);
   assert.notEqual(sym.interface, stamped.interface);
   // Update Symbol: the instance takes hold; flagged no more
-  const u = await call('update_symbols', { project: 'sy', path: 'src/wrap.sch.json' });
+  const u = await call('update_symbols', { project: 'sy', path: 'basys2/src/wrap.sch.json' });
   assert.deepEqual(u.data.updated, ['u1']);
-  assert.ok(JSON.parse(read('sy', 'src/wrap.sch.json')).symbols.find(s => s.id === 'S1').params.ports.some(q => q.name === 'hold'));
+  assert.ok(JSON.parse(read('sy', 'basys2/src/wrap.sch.json')).symbols.find(s => s.id === 'S1').params.ports.some(q => q.name === 'hold'));
   assert.doesNotMatch((await call('check_syntax', { project: 'sy', top: 'traffic' })).text, /out of date|updated/);
 });

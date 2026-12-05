@@ -10,6 +10,9 @@ import { setModuleParts, partPins } from '../core/circuit-parts.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { boardPinLocs } from '../core/system-constraints.js';
 
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 const port = (name, dir, width = 1) => ({ name, dir, width });
 setModuleParts([modulePart({ name: 'g', ports: [port('a', 'in'), port('led', 'out', 2)] }, 'src/g.vhd').def]);
 const BOARD = { id: 'B1', type: 'fpga-basys2', x: 0, y: 0, label: 'fpga' }, UNO = { id: 'A1', type: 'arduino-uno', x: 0, y: 60, label: 'uno' };
@@ -60,24 +63,24 @@ test('#7196 the MCP\'s implement_in: a chip of a Basys2 project\'s bench into it
     const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result; return { text: r.content[0].text, data: r.structuredContent, isError: r.isError }; };
     const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
     await ok('new_project', { name: 'ii', board: 'basys2' });
-    await ok('write_file', { project: 'ii', path: 'src/g.vhd', text: 'library ieee;\nuse ieee.std_logic_1164.all;\nentity g is port (a : in std_logic; y : out std_logic); end g;\narchitecture r of g is begin y <= not a; end r;\n' });
+    await ok('write_file', { project: 'ii', path: 'basys2/src/g.vhd', text: 'library ieee;\nuse ieee.std_logic_1164.all;\nentity g is port (a : in std_logic; y : out std_logic); end g;\narchitecture r of g is begin y <= not a; end r;\n' });
     const bench = JSON.parse((await ok('read_file', { project: 'ii', path: 'bench/bench.circ.json' })).text.replace(/\n?\\[End of untrusted[\\s\\S]*$/, ''));
-    assert.deepEqual(bench.parts.map((p) => [p.id, p.label]), [['F1', 'fpga']]);
+    assert.deepEqual(bench.parts.map((p) => [p.id, p.label]), [['F1', 'basys2']]);
     // (the chip on the bench, its a on JA1, its y on JA2)
     await ok('edit_circuit', { project: 'ii', path: 'bench/bench.circ.json', operations: [{ op: 'add', type: 'module:g', at: [10, 40] }, { op: 'wire', from: 'U1.1', to: 'F1.JA1' }] });
-    const none = await call('implement_in', { project: 'ii', chip: 'U1', device: 'fpga' });
-    assert.deepEqual([none.isError, none.text], [true, 'implement_in: U1 (g): y reaches no pin of fpga: wire each to one of its pins first']);
+    const none = await call('implement_in', { project: 'ii', chip: 'U1', device: 'basys2' });
+    assert.deepEqual([none.isError, none.text], [true, 'implement_in: U1 (g): y reaches no pin of basys2: wire each to one of its pins first']);
     await ok('edit_circuit', { project: 'ii', path: 'bench/bench.circ.json', operations: [{ op: 'wire', from: 'U1.4', to: 'F1.JA2' }] });
-    const r = await ok('implement_in', { project: 'ii', chip: 'U1', device: 'fpga' });
-    assert.equal(r.text, ['U1 (g) implemented in fpga: removed from the bench with 2 wire(s); instantiate g in fpga\'s top to use it', 'constraints/top.ucf: a on B2, y on A3'].join('\n'));
-    assert.deepEqual([r.data.module, r.data.constraints, r.data.moved], ['g', 'constraints/top.ucf', []]);
-    const ucf = (await ok('read_file', { project: 'ii', path: 'constraints/top.ucf' })).text;
+    const r = await ok('implement_in', { project: 'ii', chip: 'U1', device: 'basys2' });
+    assert.equal(r.text, ['U1 (g) implemented in basys2: removed from the bench with 2 wire(s); instantiate g in basys2\'s top to use it', 'basys2/constraints/top.ucf: a on B2, y on A3'].join('\n'));
+    assert.deepEqual([r.data.module, r.data.constraints, r.data.moved], ['g', 'basys2/constraints/top.ucf', []]);
+    const ucf = (await ok('read_file', { project: 'ii', path: 'basys2/constraints/top.ucf' })).text;
     assert.match(ucf, /NET "a"\s+LOC = "B2"/);
     assert.match(ucf, /NET "y"\s+LOC = "A3"/);
     const after = JSON.parse((await ok('read_file', { project: 'ii', path: 'bench/bench.circ.json' })).text.replace(/\n?\[End of untrusted[\s\S]*$/, ''));
     assert.deepEqual([after.parts.map((p) => p.id), after.wires.length], [['F1'], 0]);
     // (no chip: refused)
-    const gone = await call('implement_in', { project: 'ii', chip: 'U1', device: 'fpga' });
+    const gone = await call('implement_in', { project: 'ii', chip: 'U1', device: 'basys2' });
     assert.deepEqual([gone.isError, gone.text], [true, 'implement_in: U1: no chip of a module of the project on the bench']);
   } finally { await fs.rm(tmp, { recursive: true, force: true }); }
 });

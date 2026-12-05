@@ -7,6 +7,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, startApp } from './server-helpers.js';
 
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 let tmp, ws, app;
 before(async () => { tmp = fs.realpathSync(await scratchEnv('silinx-hardening-test-')); ws = process.env.SILINX_WORKSPACE; app = await startApp(); });
 after(async () => { await app.close(); fs.rmSync(tmp, { recursive: true, force: true }); });
@@ -22,7 +25,7 @@ const codec = (await import('../server/impl-routes.js')).NODE_CODEC;
 
 async function project(name) {
   await P.createProject({ name, top: 'top', device: { family: 'spartan3e', part: 'xc3s100e', package: 'cp132', speed: '-4' } });
-  await P.writeFile(name, 'src/top.vhd', VHD);
+  await P.writeFile(name, 'xc3s100e/src/top.vhd', VHD);
   await P.writeProject(name, { ...await P.readProject(name), top: 'top' });
   return P.projectDir(name);
 }
@@ -47,7 +50,7 @@ test('links inside the build folder are removed, not written through', { skip: !
   fs.mkdirSync(path.join(dir, 'build'), { recursive: true });
   fs.symlinkSync(target, path.join(dir, 'build', 'run.sh'));
   const gen = await generate(dir, 'LinkInside');
-  assert.deepEqual(gen.warnings, ['no constraints file (constraints/top.ucf) - do NOT program real hardware with this bitstream']);
+  assert.deepEqual(gen.warnings, ['no constraints file (xc3s100e/constraints/top.ucf) - do NOT program real hardware with this bitstream']);
   assert.equal(fs.readFileSync(target, 'utf8'), 'mine');
   assert.equal(fs.lstatSync(path.join(dir, 'build', 'run.sh')).isSymbolicLink(), false);
 });
@@ -56,15 +59,15 @@ test('an include file that is a link is not copied into the build', { skip: !POS
   const dir = await project('LinkInclude');
   const secret = path.join(tmp, 'secret');
   fs.writeFileSync(secret, 'secret');
-  fs.symlinkSync(secret, path.join(dir, 'src', 'loot.vh'));
+  fs.symlinkSync(secret, path.join(dir, 'xc3s100e/src', 'loot.vh'));
   await generate(dir, 'LinkInclude');
-  assert.equal(fs.existsSync(path.join(dir, 'build', 'src', 'src', 'loot.vh')), false);
+  assert.equal(fs.existsSync(path.join(dir, 'build', 'src', 'xc3s100e/src', 'loot.vh')), false);
 });
 
 // (Windows refuses " and a line break in a file name: there the folder cannot exist, #2620)
 test("a folder name that would end XST's quotes: refused", { skip: !POSIX }, async () => {
   const dir = await project('XstName');
-  const evil = 'src/dir" }\n-lso evil';
+  const evil = 'xc3s100e/src/dir" }\n-lso evil';
   fs.mkdirSync(path.join(dir, evil), { recursive: true });
   fs.writeFileSync(path.join(dir, evil, 'x.vh'), '');
   await assert.rejects(generate(dir, 'XstName'), /not allowed in XST's script/);
@@ -125,7 +128,7 @@ test("Silinx's own files whatever the case: the file routes and MCP", async () =
     assert.equal(r.isError, true, p);
     assert.match(r.content[0].text, /written by Silinx itself/);
   }
-  for (const p of ['.git/config', 'src/.hidden/x.vhd']) {
+  for (const p of ['.git/config', 'xc3s100e/src/.hidden/x.vhd']) {
     const r = await call({ project: 'Cased', path: p, text: 'x' });
     assert.equal(r.isError, true, p);
     assert.match(r.content[0].text, /hidden file or folder/);
@@ -185,8 +188,8 @@ test('#2956 silinx.json by another spelling: not written, renamed or deleted thr
   await assert.rejects(P.writeFile('LongS', LONG_S, '{"name":"LongS"}'), /project's description/);
   await assert.rejects(P.deleteFile('LongS', LONG_S), /cannot be deleted/);
   await assert.rejects(P.renameFile('LongS', LONG_S, 'x.json'), /cannot be renamed/);
-  await P.writeFile('LongS', 'src/x.json', '{}');
-  await assert.rejects(P.renameFile('LongS', 'src/x.json', LONG_S), /cannot be renamed/);
+  await P.writeFile('LongS', 'xc3s100e/src/x.json', '{}');
+  await assert.rejects(P.renameFile('LongS', 'xc3s100e/src/x.json', LONG_S), /cannot be renamed/);
   // the very same file under another name (a hard link): refused as silinx.json itself
   if (POSIX) {
     fs.linkSync(path.join(dir, 'silinx.json'), path.join(dir, 'alias.json'));
@@ -203,21 +206,21 @@ test('#2956 silinx.json by another spelling: the MCP tools write_file, rename_fi
   assert.deepEqual([r.isError, r.content[0].text], [true, `write_file: '${LONG_S}' is written by Silinx itself`]);
   r = await mcp('write_file', { project: 'LongSMcp', path: 'buıld/run.sh', text: 'x' });
   assert.deepEqual([r.isError, r.content[0].text], [true, "write_file: 'buıld/run.sh' is written by Silinx itself"]);
-  for (const [tool, args] of [['delete_file', { path: LONG_S }], ['rename_file', { from: LONG_S, to: 'x.json' }], ['rename_file', { from: 'src/top.vhd', to: LONG_S }]]) {
+  for (const [tool, args] of [['delete_file', { path: LONG_S }], ['rename_file', { from: LONG_S, to: 'x.json' }], ['rename_file', { from: 'xc3s100e/src/top.vhd', to: LONG_S }]]) {
     r = await mcp(tool, { project: 'LongSMcp', ...args });
     assert.deepEqual([r.isError, r.content[0].text], [true, `${tool}: silinx.json is the project's description`], tool);
   }
   assert.equal((await P.readProject('LongSMcp')).trusted, false);
-  assert.ok(fs.existsSync(path.join(P.projectDir('LongSMcp'), 'src', 'top.vhd')));
+  assert.ok(fs.existsSync(path.join(P.projectDir('LongSMcp'), 'xc3s100e/src', 'top.vhd')));
 });
 
 test('#2956 MCP rename_file: the new name as the import gate takes a name', async () => {
   await project('RenameGate');
-  for (const [to, reason] of [['src/CON.vhd', "reserved name ('CON.vhd')"], ['src/top.vhd.', "name ending with a space or a dot ('top.vhd.')"], ['src/a|b.vhd', "character not allowed in a name (< > : \" | ? *): 'a|b.vhd'"]]) {
-    const r = await mcp('rename_file', { project: 'RenameGate', from: 'src/top.vhd', to });
+  for (const [to, reason] of [['xc3s100e/src/CON.vhd', "reserved name ('CON.vhd')"], ['xc3s100e/src/top.vhd.', "name ending with a space or a dot ('top.vhd.')"], ['xc3s100e/src/a|b.vhd', "character not allowed in a name (< > : \" | ? *): 'a|b.vhd'"]]) {
+    const r = await mcp('rename_file', { project: 'RenameGate', from: 'xc3s100e/src/top.vhd', to });
     assert.deepEqual([r.isError, r.content[0].text], [true, `rename_file: '${to}': not renamed: ${reason}`], to);
   }
-  assert.ok(fs.existsSync(path.join(P.projectDir('RenameGate'), 'src', 'top.vhd')));
+  assert.ok(fs.existsSync(path.join(P.projectDir('RenameGate'), 'xc3s100e/src', 'top.vhd')));
 });
 
 test('#2956 a zip: no silinx.json by another spelling restored, and the project untrusted', async () => {
@@ -262,36 +265,36 @@ test('#2956 an ISE project: no file written in a hidden folder or in build/', as
 
 test("#2956 the build copies a source by its path inside the project: silinx.json's '..' reaches nothing outside build/src", async () => {
   const dir = await project('DotDot');
-  const back = `../${path.basename(dir)}/src/top.vhd`;   // (back into the project: kept by the import, as before)
+  const back = `../${path.basename(dir)}/xc3s100e/src/top.vhd`;   // (back into the project: kept by the import, as before)
   await P.writeProject('DotDot', { ...await P.readProject('DotDot'), files: [{ path: back, lang: 'vhdl', role: 'design' }] });
   const before = fs.readdirSync(path.dirname(dir)).sort();
   const b = await generate(dir, 'DotDot');
-  assert.ok(fs.existsSync(path.join(dir, 'build', 'src', 'src', 'top.vhd')));
+  assert.ok(fs.existsSync(path.join(dir, 'build', 'src', 'xc3s100e/src', 'top.vhd')));
   assert.deepEqual(fs.readdirSync(path.dirname(dir)).sort(), before);
-  assert.deepEqual(b.warnings, ['no constraints file (constraints/top.ucf) - do NOT program real hardware with this bitstream']);
+  assert.deepEqual(b.warnings, ['no constraints file (xc3s100e/constraints/top.ucf) - do NOT program real hardware with this bitstream']);
 });
 
 test("#2956 a drawn source's name that would end XST's quotes: refused, as an HDL file's", { skip: !POSIX }, async () => {
   const dir = await project('DrawnQuote');
-  fs.copyFileSync(path.resolve('examples/traffic-fpga/src/lamps.bool.json'), path.join(dir, 'src', 'la"mps.bool.json'));
-  await assert.rejects(generate(dir, 'DrawnQuote'), /file path not allowed in XST's script: "src\/la\\"mps.bool.json"/);
+  fs.copyFileSync(path.resolve('examples/traffic-fpga/src/lamps.bool.json'), path.join(dir, 'xc3s100e/src', 'la"mps.bool.json'));
+  await assert.rejects(generate(dir, 'DrawnQuote'), /file path not allowed in XST's script: "xc3s100e\/src\/la\\"mps.bool.json"/);
 });
 
 test("#2973 the interface's Rename: the new name by the import gate's rules, as MCP rename_file's, with the same message", async () => {
   await project('RenameRoute');
-  for (const [to, reason] of [['src/CON.vhd', "reserved name ('CON.vhd')"], ['src/top.vhd.', "name ending with a space or a dot ('top.vhd.')"], ['src/a|b.vhd', "character not allowed in a name (< > : \" | ? *): 'a|b.vhd'"], ['src/.hide.vhd', "hidden file or folder ('.hide.vhd')"]]) {
-    const r = await app.call('POST', '/projects/RenameRoute/rename', { from: 'src/top.vhd', to });
+  for (const [to, reason] of [['xc3s100e/src/CON.vhd', "reserved name ('CON.vhd')"], ['xc3s100e/src/top.vhd.', "name ending with a space or a dot ('top.vhd.')"], ['xc3s100e/src/a|b.vhd', "character not allowed in a name (< > : \" | ? *): 'a|b.vhd'"], ['xc3s100e/src/.hide.vhd', "hidden file or folder ('.hide.vhd')"]]) {
+    const r = await app.call('POST', '/projects/RenameRoute/rename', { from: 'xc3s100e/src/top.vhd', to });
     assert.deepEqual([r.status, r.body], [400, { error: `'${to}': not renamed: ${reason}` }], to);
-    const m = await mcp('rename_file', { project: 'RenameRoute', from: 'src/top.vhd', to });
+    const m = await mcp('rename_file', { project: 'RenameRoute', from: 'xc3s100e/src/top.vhd', to });
     assert.deepEqual([m.isError, m.content[0].text], [true, `rename_file: '${to}': not renamed: ${reason}`], to);
   }
-  assert.ok(fs.existsSync(path.join(P.projectDir('RenameRoute'), 'src', 'top.vhd')));
-  const r = await app.call('POST', '/projects/RenameRoute/rename', { from: 'src/top.vhd', to: 'src/main.vhd' });
+  assert.ok(fs.existsSync(path.join(P.projectDir('RenameRoute'), 'xc3s100e/src', 'top.vhd')));
+  const r = await app.call('POST', '/projects/RenameRoute/rename', { from: 'xc3s100e/src/top.vhd', to: 'xc3s100e/src/main.vhd' });
   assert.equal(r.status, 200);
-  assert.deepEqual((await P.readProject('RenameRoute')).files.map(f => f.path), ['src/main.vhd']);
+  assert.deepEqual((await P.readProject('RenameRoute')).files.map(f => f.path), ['xc3s100e/src/main.vhd']);
   // a rename undone puts the file back at the name it had, whatever it was (rename-module's rollback)
-  fs.writeFileSync(path.join(P.projectDir('RenameRoute'), 'src', 'old .vhd'), VHD);
-  await P.renameFile('RenameRoute', 'src/old .vhd', 'src/old.vhd');
-  await P.renameFile('RenameRoute', 'src/old.vhd', 'src/old .vhd', { checkName: false });
-  assert.ok(fs.existsSync(path.join(P.projectDir('RenameRoute'), 'src', 'old .vhd')));
+  fs.writeFileSync(path.join(P.projectDir('RenameRoute'), 'xc3s100e/src', 'old .vhd'), VHD);
+  await P.renameFile('RenameRoute', 'xc3s100e/src/old .vhd', 'xc3s100e/src/old.vhd');
+  await P.renameFile('RenameRoute', 'xc3s100e/src/old.vhd', 'xc3s100e/src/old .vhd', { checkName: false });
+  assert.ok(fs.existsSync(path.join(P.projectDir('RenameRoute'), 'xc3s100e/src', 'old .vhd')));
 });
