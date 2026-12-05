@@ -9,6 +9,7 @@ import { scratchEnv } from './server-helpers.js';
 
 let tmp;
 const { handle } = await import('../server/mcp.js');
+const P = await import('../server/projects.js');
 let id = 0;
 async function call(name, args = {}) {
   const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
@@ -35,11 +36,16 @@ begin
 end;
 `;
 
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+// the board-less project d's device folder (its chip's, #7297) and its test bench there: a test bench by its folder (#7310)
+let D;
 before(async () => {
   tmp = await scratchEnv('silinx-mcp-hdl-debug-');
   await ok('new_project_from_example', { name: 'b', example: 'blinky-fpga' });
   await ok('new_project', { name: 'd' });
-  await ok('write_file', { project: 'd', path: 'sim/tb.vhd', text: TB });
+  D = (await P.readProject('d')).constraints.split('/')[0];
+  await ok('write_file', { project: 'd', path: `${D}/sim/tb.vhd`, text: TB });
   await ok('set_top', { project: 'd', sim_top: 'tb' });
 });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
@@ -47,12 +53,12 @@ after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 const SIM = 'Simulate Behavioral Model';
 
 test('#6650 set_process_properties: a board project\'s breakpoints on its HDL lines, in its Simulation Properties; their errors', async () => {
-  const r = await ok('set_process_properties', { project: 'b', simulation: { breakpoints: [{ file: 'src/counter.v', line: 25 }, { file: 'src/knight.vhd', line: 300 }] } });
-  assert.equal(r.text, 'b: Simulate stops at its breakpoints src/counter.v:25, src/knight.vhd:300.');
-  assert.deepEqual({ ...r.data, untrusted: undefined }, { untrusted: undefined, project: 'b', simulation: { breakpoints: [{ file: 'src/counter.v', line: 25 }, { file: 'src/knight.vhd', line: 300 }] } });
+  const r = await ok('set_process_properties', { project: 'b', simulation: { breakpoints: [{ file: 'basys2/src/counter.v', line: 25 }, { file: 'basys2/src/knight.vhd', line: 300 }] } });
+  assert.equal(r.text, 'b: Simulate stops at its breakpoints basys2/src/counter.v:25, basys2/src/knight.vhd:300.');
+  assert.deepEqual({ ...r.data, untrusted: undefined }, { untrusted: undefined, project: 'b', simulation: { breakpoints: [{ file: 'basys2/src/counter.v', line: 25 }, { file: 'basys2/src/knight.vhd', line: 300 }] } });
   assert.deepEqual((await ok('read_file', { project: 'b', path: 'silinx.json' })).text.includes('"breakpoints"'), true);
-  await fails('set_process_properties', { project: 'b', simulation: { breakpoints: [{ file: 'src/none.v', line: 2 }] } }, 'simulation: src/none.v: no such file in the project');
-  await fails('set_process_properties', { project: 'b', simulation: { breakpoints: [{ file: 'src/counter.v', line: 0 }] } }, 'simulation: breakpoints: [{ file, line }], a line from 1');
+  await fails('set_process_properties', { project: 'b', simulation: { breakpoints: [{ file: 'basys2/src/none.v', line: 2 }] } }, 'simulation: basys2/src/none.v: no such file in the project');
+  await fails('set_process_properties', { project: 'b', simulation: { breakpoints: [{ file: 'basys2/src/counter.v', line: 0 }] } }, 'simulation: breakpoints: [{ file, line }], a line from 1');
   await fails('set_process_properties', { project: 'b', simulation: { breakpoints: [], ms: 3 } }, 'simulation: the project \'b\' is not a multi-device project (another project\'s: { breakpoints } alone)');
   await fails('set_process_properties', { project: 'b', simulation: { breakpoints: [] }, optimization: 'area' }, 'simulation: given alone');
   // (none: said so, the property gone)
@@ -61,26 +67,26 @@ test('#6650 set_process_properties: a board project\'s breakpoints on its HDL li
 });
 
 test('#6650 simulate blinky-fpga: stopped at a Verilog breakpoint, then its steps into the VHDL, Continue, Run to Cursor; the breakpoint past its file\'s end warned', async () => {
-  await ok('set_process_properties', { project: 'b', simulation: { breakpoints: [{ file: 'src/counter.v', line: 25 }, { file: 'src/knight.vhd', line: 300 }] } });
-  const r = await ok('simulate', { project: 'b', time_ns: 2000, signals: ['led'], debug: ['into', 'over', 'out', 'continue', 'cursor:src/knight.vhd:34', 'cursor:27'] });
+  await ok('set_process_properties', { project: 'b', simulation: { breakpoints: [{ file: 'basys2/src/counter.v', line: 25 }, { file: 'basys2/src/knight.vhd', line: 300 }] } });
+  const r = await ok('simulate', { project: 'b', time_ns: 2000, signals: ['led'], debug: ['into', 'over', 'out', 'continue', 'cursor:basys2/src/knight.vhd:34', 'cursor:27'] });
   assert.deepEqual(r.text.split('\n'), [
-    `WARNING: ${SIM}: src/knight.vhd:300: no statement at this line or after it, the breakpoint left out`,
-    `${SIM}: tb_top.uut.u_pre/always_19 stopped at src/counter.v:25 (breakpoint), at 130 ns, delta 1`,
-    `${SIM}: tb_top.uut.u_display/always_31 stopped at src/sevenseg.v:32 (step), at 130 ns, delta 1`,
-    `${SIM}: tb_top.uut.u_display/always_31 stopped at src/sevenseg.v:36 (step), at 130 ns, delta 1`,
-    `${SIM}: tb_top.uut.u_speed/state_register stopped at src/speed_ctrl.vhd:103 (step), at 130 ns, delta 1`,
-    `${SIM}: tb_top.uut.u_pre/always_19 stopped at src/counter.v:25 (breakpoint), at 170 ns, delta 1`,
-    `${SIM}: tb_top.uut.u_pre/always_19 stopped at src/counter.v:25 (breakpoint), at 210 ns, delta 1`,
-    `${SIM}: tb_top.uut.u_pre/always_19 stopped at src/counter.v:27 (Run to Cursor), at 230 ns, delta 1`,
-    'Simulation of <tb_top> stopped at 230 ns (src/counter.v:27).',
+    `WARNING: ${SIM}: basys2/src/knight.vhd:300: no statement at this line or after it, the breakpoint left out`,
+    `${SIM}: tb_top.uut.u_pre/always_19 stopped at basys2/src/counter.v:25 (breakpoint), at 130 ns, delta 1`,
+    `${SIM}: tb_top.uut.u_display/always_31 stopped at basys2/src/sevenseg.v:32 (step), at 130 ns, delta 1`,
+    `${SIM}: tb_top.uut.u_display/always_31 stopped at basys2/src/sevenseg.v:36 (step), at 130 ns, delta 1`,
+    `${SIM}: tb_top.uut.u_speed/state_register stopped at basys2/src/speed_ctrl.vhd:103 (step), at 130 ns, delta 1`,
+    `${SIM}: tb_top.uut.u_pre/always_19 stopped at basys2/src/counter.v:25 (breakpoint), at 170 ns, delta 1`,
+    `${SIM}: tb_top.uut.u_pre/always_19 stopped at basys2/src/counter.v:25 (breakpoint), at 210 ns, delta 1`,
+    `${SIM}: tb_top.uut.u_pre/always_19 stopped at basys2/src/counter.v:27 (Run to Cursor), at 230 ns, delta 1`,
+    'Simulation of <tb_top> stopped at 230 ns (basys2/src/counter.v:27).',
     'led = "00000001"',
   ]);
   assert.equal(r.data.stoppedAtNs, 230);
-  assert.deepEqual(r.data.stopped, { reason: 'cursor', file: 'src/counter.v', line: 27, timeNs: 230, delta: 1, process: 'always_19', scope: 'tb_top.uut.u_pre', variables: [], stack: [{ name: 'always_19', file: 'src/counter.v', line: 27 }] });
-  assert.deepEqual(r.data.stops.map(s => `${s.file}:${s.line} ${s.reason}`), ['src/counter.v:25 breakpoint', 'src/sevenseg.v:32 step', 'src/sevenseg.v:36 step', 'src/speed_ctrl.vhd:103 step', 'src/counter.v:25 breakpoint', 'src/counter.v:25 breakpoint', 'src/counter.v:27 cursor']);
+  assert.deepEqual(r.data.stopped, { reason: 'cursor', file: 'basys2/src/counter.v', line: 27, timeNs: 230, delta: 1, process: 'always_19', scope: 'tb_top.uut.u_pre', variables: [], stack: [{ name: 'always_19', file: 'basys2/src/counter.v', line: 27 }] });
+  assert.deepEqual(r.data.stops.map(s => `${s.file}:${s.line} ${s.reason}`), ['basys2/src/counter.v:25 breakpoint', 'basys2/src/sevenseg.v:32 step', 'basys2/src/sevenseg.v:36 step', 'basys2/src/speed_ctrl.vhd:103 step', 'basys2/src/counter.v:25 breakpoint', 'basys2/src/counter.v:25 breakpoint', 'basys2/src/counter.v:27 cursor']);
   // (the warning, the stops and the end as the console's messages: the end's line the stop's)
-  assert.deepEqual(r.data.messages.filter(m => m.severity === 'warning').map(m => m.text), [`WARNING: ${SIM}: src/knight.vhd:300: no statement at this line or after it, the breakpoint left out`]);
-  assert.deepEqual(r.data.messages.find(m => /^Simulation of/.test(m.text)).location, { file: 'src/counter.v', line: 27 });
+  assert.deepEqual(r.data.messages.filter(m => m.severity === 'warning').map(m => m.text), [`WARNING: ${SIM}: basys2/src/knight.vhd:300: no statement at this line or after it, the breakpoint left out`]);
+  assert.deepEqual(r.data.messages.find(m => /^Simulation of/.test(m.text)).location, { file: 'basys2/src/counter.v', line: 27 });
   // (with no breakpoints: the run to its time, as before)
   await ok('set_process_properties', { project: 'b', simulation: { breakpoints: [] } });
   const plain = await ok('simulate', { project: 'b', time_ns: 2000, signals: ['led'] });
@@ -91,12 +97,12 @@ test('#6650 simulate blinky-fpga: stopped at a Verilog breakpoint, then its step
 test('#6650 simulate: Pause at the run\'s end, a process\'s variables said; Step Over in its process', async () => {
   const r = await ok('simulate', { project: 'd', time_ns: 22, signals: ['n'], pause: true, debug: ['into', 'over'] });
   assert.deepEqual(r.text.split('\n'), [
-    `${SIM}: tb/assign_7 stopped at sim/tb.vhd:7 (Pause), at 25 ns, delta 0`,
-    `${SIM}: tb/process_8 stopped at sim/tb.vhd:11 (step), at 25 ns, delta 0`,
+    `${SIM}: tb/assign_7 stopped at ${D}/sim/tb.vhd:7 (Pause), at 25 ns, delta 0`,
+    `${SIM}: tb/process_8 stopped at ${D}/sim/tb.vhd:11 (step), at 25 ns, delta 0`,
     `${SIM}: Variables: k = 12.`,
-    `${SIM}: tb/process_8 stopped at sim/tb.vhd:12 (step), at 25 ns, delta 0`,
+    `${SIM}: tb/process_8 stopped at ${D}/sim/tb.vhd:12 (step), at 25 ns, delta 0`,
     `${SIM}: Variables: k = 12.`,
-    'Simulation of <tb> stopped at 25 ns (sim/tb.vhd:12).',
+    `Simulation of <tb> stopped at 25 ns (${D}/sim/tb.vhd:12).`,
     'n = x"C" (3 changes)',
   ]);
   assert.deepEqual(r.data.stopped.variables, [{ name: 'k', value: '12' }]);
@@ -104,7 +110,7 @@ test('#6650 simulate: Pause at the run\'s end, a process\'s variables said; Step
 
 test('#6650 simulate: debug\'s errors, and its steps after a run that did not stop warned', async () => {
   await fails('simulate', { project: 'd', time_ns: 20, debug: ['back'] }, 'debug: \'back\' is none of continue, into, over, out, cursor:N, cursor:FILE:N (N a line)');
-  await fails('simulate', { project: 'd', time_ns: 20, pause: true, debug: ['cursor:99'] }, 'debug: sim/tb.vhd: no statement at line 99 or after it');
+  await fails('simulate', { project: 'd', time_ns: 20, pause: true, debug: ['cursor:99'] }, `debug: ${D}/sim/tb.vhd: no statement at line 99 or after it`);
   const r = await ok('simulate', { project: 'd', time_ns: 20, signals: ['n'], debug: ['into'] });
   assert.deepEqual(r.text.split('\n'), [`WARNING: ${SIM}: debug: the simulation is not stopped, the steps from 'into' on not taken`, 'Simulation of <tb> stopped at 20 ns.', 'n = x"C" (3 changes)']);
 });

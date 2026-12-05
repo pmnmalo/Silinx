@@ -20,5 +20,9 @@ export const hdlLangOf = p => (VHDL_RE.test(String(p)) ? 'vhdl' : VERILOG_RE.tes
 export const langOfPath = p => hdlLangOf(p) || (CONSTRAINTS_FILE.test(String(p)) ? 'ucf' : 'text');
 /** A constraints file (any family's format). */
 export const isConstraintsFile = p => CONSTRAINTS_FILE.test(String(p));
-/** An HDL source's role by its path: 'sim' in sim/, tb/ or test/, or named tb_…, …_tb.… or …_tb; else 'design'. */
-export const roleOfPath = p => (/^(sim|tb|test)\//.test(String(p)) || /(^|\/)tb_|_tb\.|_tb$/.test(String(p)) ? 'sim' : 'design');
+// a test bench's folder: sim/, tb/ or test/ at the project's root or in a device's folder (basys2/sim/, #7013, #7310),
+// never in src/ (src/test/ is a design's)
+const SIM_DIR_RE = /^(?:(?!src\/)[^/]+\/)?(sim|tb|test)\//;
+/** An HDL source's role by its path: 'sim' in sim/, tb/ or test/ (a device's folder's too), or named tb_…, …_tb.… or
+ *  …_tb; else 'design'. */
+export const roleOfPath = p => (SIM_DIR_RE.test(String(p)) || /(^|\/)tb_|_tb\.|_tb$/.test(String(p)) ? 'sim' : 'design');

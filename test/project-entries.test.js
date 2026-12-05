@@ -15,6 +15,9 @@ test('file kinds: languages, constraints of every format, test benches\' roles, 
   assert.deepEqual([...FORMATS.map(f => `p.${f.toUpperCase()}`), 'p.ucf.txt', 'pcf'].map(isConstraintsFile), [true, true, true, true, true, true, false, false]);
   assert.deepEqual(['sim/x.vhd', 'tb/x.v', 'test/x.v', 'src/tb_x.vhd', 'src/x_tb.v', 'src/x_tb', 'src/x.vhd', 'src/tbx.vhd', 'mysim/x.vhd'].map(roleOfPath),
     ['sim', 'sim', 'sim', 'sim', 'sim', 'sim', 'design', 'design', 'design']);
+  // (#7310: a device's folder's sim/, tb/, test/; never src/'s, nor deeper)
+  assert.deepEqual(['basys2/sim/x.vhd', 'xc3s250e/tb/x.v', 'fpga/test/x.v', 'basys2/src/x.vhd', 'src/test/x.vhd', 'src/sim/x.vhd', 'a/b/sim/x.vhd', 'basys2/mysim/x.vhd'].map(roleOfPath),
+    ['sim', 'sim', 'sim', 'design', 'design', 'design', 'design', 'design']);
   assert.deepEqual([HDL_RE.test('a.vh'), C_RE.test('a.cpp'), C_RE.test('a.hpp'), C_RE.test('a.cs')], [true, true, true, false]);
 });
 
