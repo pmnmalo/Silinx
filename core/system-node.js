@@ -20,11 +20,16 @@ export function nodeBoard(node) {
   return r ? { ...r.board, device: r.device, resources: r.resources } : null;
 }
 
+/** What a device's own chip's node (#7189: no board, `chip` its part and package) says: not emulated nor implemented in a
+ *  System yet, its pins not simulated (#6840). */
+export const chipNotRun = (node) => `${node.id}: the device's own chip (${String(node.chip).toUpperCase()}), not run in the System: its pins are not simulated yet; a board on the bench is`;
+
 /** Why the FPGA node `node` cannot be implemented, or null: not an FPGA node, no module, no board, no pin. */
 export function nodeRefusal(node) {
   if (!isName(String(node?.id ?? ''))) return nodeIdError(node?.id ?? '');   // (its id names its build folder, #5446)
   if (node?.kind !== 'fpga') return `${node?.id ?? '?'}: only an FPGA node is implemented on a board`;
   if (!node.module) return `${node.id}: an FPGA node with no module`;
+  if (!node.board && node.chip) return chipNotRun(node);
   if (!node.board) return `${node.id}: an FPGA node with no board`;
   if (!nodeBoard(node)) return `${node.id}: no FPGA board '${node.board}'${node.variant ? ` (variant ${node.variant})` : ''}`;
   if (!Object.keys(node.pins || {}).length) return `${node.id}: its module's ports are on no pin of its board (its I/O Pin Planning)`;

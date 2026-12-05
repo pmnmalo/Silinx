@@ -184,6 +184,7 @@ export const SYSTEM_PT_PATTERNS = [
   [/^Emulation Properties: ([\s\S]+)$/, 'Propriedades da Emulação: $1'],   // (after the specific one above, #6273)
   // (an FPGA node's constraints, #5601: web/js/system-constraints-ui.js)
   [/^([A-Za-z]\w*): an FPGA node with no module$/, '$1: um nó FPGA sem módulo'],
+  [/^([A-Za-z]\w*): the device's own chip \(([A-Z0-9-]+)\), not run in the System: its pins are not simulated yet; a board on the bench is$/, "$1: o próprio chip do dispositivo ($2), não executado no Sistema: os seus pinos ainda não são simulados; uma placa na bancada é"],   // (#7189)
   [/^([A-Za-z]\w*): no FPGA board '(.*)'$/, "$1: não há a placa FPGA '$2'"],
   [/^no FPGA node '(.+)' in the System$/, "não há o nó FPGA '$1' no System"],
   // (a CPU node's drawing's last badge, #5488: web/js/design.js)
