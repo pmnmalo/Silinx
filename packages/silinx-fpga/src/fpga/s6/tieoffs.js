@@ -17,11 +17,20 @@ function tieoffsOf(device) {
   return at;
 }
 
+// a node's first wire's name
+const wireName = (device, n) => {
+  const w = device.nodeWires[device.nodeStart[n]], k = device.wireTile[w];
+  return device.names[device.templates[device.tileTemplate[k]].wires[w - device.tileWireBase[k]]];
+};
+// the memory controller's own wires into the I/O logic (IOI_MCB_OUTP_M …): their switches have no bits in the bit
+// database, and nextpnr's chip database leaves them out (#7338)
+const MCB_WIRE = /^IOI_MCB_/;
+
 /**
  * The TIEOFF a site pin's node is tied from (power: 'vcc' or 'gnd'): of those near it (4 tiles), the one whose
  * constant reaches it in the fewest switches (6 at most: a slice's pin is 2 away, its switch box input and the
- * pin; an output pad's 5, through its OLOGIC2's route-through, as ISE ties it), the nearest first; null when none
- * does.
+ * pin; an output pad's 5, through its OLOGIC2's route-through, as ISE ties it), not through the memory controller's
+ * wires (#7338), the nearest first; null when none does.
  */
 export function tieoffFor(device, node, power, near = 4) {
   const at = tieoffsOf(device);
@@ -43,7 +52,7 @@ export function tieoffFor(device, node, power, near = 4) {
     const seen = new Set(front);
     for (; hops < 6 && front.length && !seen.has(node); hops++) {
       const next = [];
-      for (const n of front) device.forEachPip(n, to => { if (!seen.has(to)) { seen.add(to); next.push(to); } });
+      for (const n of front) device.forEachPip(n, to => { if (!seen.has(to) && !MCB_WIRE.test(wireName(device, to))) { seen.add(to); next.push(to); } });
       front = next;
     }
     if (seen.has(node) && (!best || hops < best.hops || (hops === best.hops && d < best.d))) best = { site: t.site, tile: t.tile, node: src, pin: power === 'vcc' ? 'HARD1' : 'HARD0', hops, d };
