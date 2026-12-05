@@ -107,3 +107,15 @@ export function inDeviceFolder(json, files) {
   for (const w of plan.writes) out[w.path] = w.text;
   return { json: plan.project, files: out };
 }
+
+/** A single device's folder for a project with no file of its own yet (an empty circuit given its board, #7342): { folder,
+ *  text (its bench `bench`'s text with its device's part named by the folder) }, or null (no single device on it). `files`:
+ *  the project's paths, their roots not the folder's name. */
+export function emptyDeviceFolder(bench, files = []) {
+  const m = read(bench);
+  const devs = m ? benchDevices(m) : [];
+  if (devs.length !== 1 || devs[0].kind === 'instrument') return null;
+  const folder = deviceFolderName(devs[0], [...new Set(files.map((f) => String(f).split('/')[0]))]);
+  const model = { ...m, parts: m.parts.map((p) => (p.id === devs[0].id ? { ...p, label: folder } : p)) };
+  return { folder, text: `${JSON.stringify(model, null, 2)}\n` };
+}
