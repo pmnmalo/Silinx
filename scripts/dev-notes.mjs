@@ -2,8 +2,8 @@
 // The text of the pre-release "Development build" (.github/workflows/dev-release.yml): the commit,
 // where to find it, and the changes not released yet: the changelog fragments (changes/*.md, #519),
 // with CHANGELOG.md's newest section when no tag v<it> exists (a section written by hand). A release's
-// body holds at most 125,000 characters (#2411): past LIMIT, the "In short" items stay in full and the
-// "In detail" list keeps its newest entries, with a line saying how many were left out and where they are.
+// body holds at most 125,000 characters (#2411): past LIMIT, the "In detail" list keeps its newest entries
+// (the "In short" list its newest items too when it alone is over, #7311), with a line saying how many were left out and where.
 //   node scripts/dev-notes.mjs > notes.md
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,7 +31,8 @@ export function devNotes({ commit, date, changelog, tags, fragments = [], limit 
 const size = t => Buffer.byteLength(t, 'utf8');
 
 // the notes cut to the limit: the "In detail" entries (each "- " at a line's start, its continuation
-// indented) dropped from the oldest until the rest and the line saying so fit
+// indented) dropped from the oldest until the rest and the line saying so fit; then, if the "In short" items alone
+// are still over it, the oldest of those too (#7311)
 function shorten(text, limit) {
   const mark = '\nIn detail:\n\n', at = text.lastIndexOf(mark);
   if (at < 0) return text;
@@ -42,7 +43,18 @@ function shorten(text, limit) {
     const t = `${head}${mark}${items.slice(0, keep).join('\n')}\n\n${note(items.length - keep)}`;
     if (size(t) <= limit) return t;
   }
-  return `${head.trimEnd()}\n\n${note(items.length)}`;
+  // (the short items alone over the limit too, #7311: every detail entry left out, then the oldest short items)
+  const all = `${head.trimEnd()}\n\n${note(items.length)}`;
+  if (size(all) <= limit) return all;
+  const smark = '\nIn short:\n\n', sat = head.lastIndexOf(smark);
+  if (sat < 0) return all;
+  const top = head.slice(0, sat), shorts = head.slice(sat + smark.length).replace(/\n+$/, '').split(/\n(?=- )/);
+  const both = n => `${n} older item${n === 1 ? '' : 's'} of "In short" and ${note(items.length)}`;
+  for (let keep = shorts.length - 1; keep > 0; keep--) {
+    const t = `${top}${smark}${shorts.slice(0, keep).join('\n')}\n\n${both(shorts.length - keep)}`;
+    if (size(t) <= limit) return t;
+  }
+  return `${top.trimEnd()}\n\n${both(shorts.length)}`;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {

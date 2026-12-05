@@ -55,10 +55,25 @@ test('dev notes: over the limit, the newest detail entries kept, every short ite
   assert.ok(t.endsWith(`\n\n${300 - kept.length} older entries of "In detail" left out (a release's notes hold at most 125,000 characters): ` +
     `the full list is in changes/ on main, ${FULL_LIST}, and in CHANGELOG.md at the next release.\n`), t.slice(-400));
   assert.ok(full.startsWith(t.slice(0, t.indexOf('- **Change'))), 'the same text up to the detail list');
-  // the short items alone over the limit: every detail entry left out, the short items kept
-  const s = devNotes({ commit: 'abc1234', date: 'd', changelog: CL, tags, fragments: many(3, 10), limit: 400 });
+  // the short items alone just within the limit: every detail entry left out, the short items kept
+  const s = devNotes({ commit: 'abc1234', date: 'd', changelog: CL, tags, fragments: many(3, 1000), limit: 600 });
+  assert.ok(Buffer.byteLength(s) <= 600, `${s.length}`);
   assert.match(s, /- \*\*Short 3:\*\* seen\.\n- \*\*Short 2:\*\* seen\.\n- \*\*Short 1:\*\* seen\.\n\n3 older entries of "In detail" left out/);
-  assert.doesNotMatch(s, /In detail:\n|Change \d/);
+  assert.doesNotMatch(s, /In detail:\n|Change \d|"In short"/);
+});
+
+// #7311: the short items alone over the limit (main's, 2026-12-05: ~500 items since the last release): the newest kept,
+// whole, a line saying how many of each list were left out; within the limit
+test('dev notes: the short items alone over the limit, the oldest of those left out too (#7311)', () => {
+  const tags = ['v15.10.8', 'v15.10.9'], F = many(40, 10);
+  const t = devNotes({ commit: 'abc1234', date: 'd', changelog: CL, tags, fragments: F, limit: 1200 });
+  assert.ok(Buffer.byteLength(t) <= 1200, `${t.length}`);
+  const kept = [...t.matchAll(/^- \*\*Short (\d+):\*\* seen\.$/gm)].map(m => +m[1]);
+  assert.ok(kept.length > 0 && kept.length < 40, `${kept.length}`);
+  assert.deepEqual(kept, Array.from({ length: kept.length }, (_, i) => 40 - i), 'the newest, in order');
+  assert.doesNotMatch(t, /In detail:\n|Change \d/);
+  assert.ok(t.endsWith(`\n\n${40 - kept.length} older items of "In short" and 40 older entries of "In detail" left out (a release's notes hold at most 125,000 characters): ` +
+    `the full list is in changes/ on main, ${FULL_LIST}, and in CHANGELOG.md at the next release.\n`), t.slice(-400));
 });
 
 test('dev notes: under the limit, the text unchanged', () => {
