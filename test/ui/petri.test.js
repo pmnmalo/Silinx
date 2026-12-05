@@ -374,21 +374,21 @@ uiTest('Petri Net Wizard (#208): New Source ▸ Petri Net ▸ Wizard > (#958), t
   await page.dialogButton('Next >');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Summary');
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .mw-summary').textContent), [
-    'The wizard will create the Petri net nets/ctl.pn.json and open it in the Petri net editor.', '',
+    'The wizard will create the Petri net xc3s250e/nets/ctl.pn.json and open it in the Petri net editor.', '',
     'Module: ctl (VHDL)', 'Inputs: go, sel [2:0]', 'Outputs: busy, st [1:0]', 'Clock: clk; reset: rst (synchronous, active high)', '',
     'Then draw its places, transitions and arcs; the outputs are set by the places (while marked) and the transitions (when they fire).'].join('\n'));
   await page.dialogButton('Finish');
   await page.waitNoDialog();
-  await page.waitFor((ed) => window.Silinx.active?.id === 'pn:nets/ctl.pn.json' && /^0 places · 0 transitions · 0 arcs$/.test(document.querySelector(`${ed} .asm-info`)?.textContent || ''), [ED], { what: 'the empty net opened' });
-  const m = JSON.parse(await readWs(env, 'PnWiz', 'nets/ctl.pn.json'));
+  await page.waitFor((ed) => window.Silinx.active?.id === 'pn:xc3s250e/nets/ctl.pn.json' && /^0 places · 0 transitions · 0 arcs$/.test(document.querySelector(`${ed} .asm-info`)?.textContent || ''), [ED], { what: 'the empty net opened' });
+  const m = JSON.parse(await readWs(env, 'PnWiz', 'xc3s250e/nets/ctl.pn.json'));
   assert.deepEqual([m.name, m.lang, m.clock, m.reset, m.inputs, m.outputs, m.places, m.transitions, m.arcs],
     ['ctl', 'vhdl', 'clk', { name: 'rst', active: 'high', sync: true }, [{ name: 'go', width: 1 }, { name: 'sel', width: 3 }], [{ name: 'busy', width: 1 }, { name: 'st', width: 2 }], [], [], []]);
-  assert.deepEqual(await problems(page, 'nets/ctl.pn.json'), []);
+  assert.deepEqual(await problems(page, 'xc3s250e/nets/ctl.pn.json'), []);
   // its HDL file, made with it (#207) and kept in sync
-  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'nets/ctl.vhd'), [], { what: 'nets/ctl.vhd', timeout: 15000 });
-  assert.match(await readWs(env, 'PnWiz', 'nets/ctl.vhd'), /entity ctl is[\s\S]*sel : in std_logic_vector\(2 downto 0\);[\s\S]*st : out std_logic_vector\(1 downto 0\)/);
-  assert.equal(JSON.parse(await readWs(env, 'PnWiz', 'nets/ctl.pn.json')).generatedFile, 'nets/ctl.vhd');
-  assert.match(await page.eval(() => document.querySelector('#console, .console-page')?.textContent || ''), /Petri Net Wizard: created nets\/ctl\.pn\.json with 2 input\(s\) and 2 output\(s\)\./);
+  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/nets/ctl.vhd'), [], { what: 'xc3s250e/nets/ctl.vhd', timeout: 15000 });
+  assert.match(await readWs(env, 'PnWiz', 'xc3s250e/nets/ctl.vhd'), /entity ctl is[\s\S]*sel : in std_logic_vector\(2 downto 0\);[\s\S]*st : out std_logic_vector\(1 downto 0\)/);
+  assert.equal(JSON.parse(await readWs(env, 'PnWiz', 'xc3s250e/nets/ctl.pn.json')).generatedFile, 'xc3s250e/nets/ctl.vhd');
+  assert.match(await page.eval(() => document.querySelector('#console, .console-page')?.textContent || ''), /Petri Net Wizard: created xc3s250e\/nets\/ctl\.pn\.json with 2 input\(s\) and 2 output\(s\)\./);
   // in Portuguese
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await page.eval(() => { import('/js/petri-wizard.js').then((w) => w.petriWizard()); });
@@ -397,4 +397,4 @@ uiTest('Petri Net Wizard (#208): New Source ▸ Petri Net ▸ Wizard > (#958), t
   await page.click('.dlg-overlay .dlg-buttons .btn', { text: 'Cancelar' });
   await page.waitNoDialog();
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
-}, { todo: '#7341 the wizard net, typed in nets/, written into xc3s250e/nets/ and opened at nets/: not found' });
+});

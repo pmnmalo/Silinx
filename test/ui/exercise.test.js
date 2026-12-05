@@ -155,7 +155,7 @@ uiTest('#3192 an exercise: run its visible tests and all of them on a wrong desi
   await page.waitFor(() => document.documentElement.lang === 'en');
   await page.setViewport(1366, 768);
   assert.doesNotMatch(await page.consoleText(), /ERROR/);
-}, { timeout: 240000, todo: '#7349 the exercise ref/ and tb/ (files of its folder, not sources) moved into basys2/ as the project opens (#7331): no file ref/counter4.vhd beside the exercise' });
+}, { timeout: 240000 });
 
 uiTest('#3192 New Exercise: a project with no exercise gets one of its top, its ports and a first visible test', E, async (page) => {
   await makeProject(env, { name: 'fresh', board: 'basys2', top: 'counter4', files: { 'basys2/src/counter4.vhd': RIGHT } });
@@ -200,7 +200,7 @@ uiTest('#3217 an equivalence test: the design proved equivalent to the reference
   out = await runVisible();
   assert.match(out, /eqv: 20 \/ 20 points \(Accepted\), the visible tests\n {2}\+ same \(Equivalent to the reference\): AC Accepted, 20 \/ 20\n {6}equivalent to the reference for every input sequence \(proved signal by signal by induction, the signals matched by name\)\nProcess "Run Visible Tests" completed: 20 \/ 20 points\./, out);
   assert.doesNotMatch(out, /WARNING|ERROR/);
-}, { timeout: 120000, todo: '#7349 the exercise ref/ and tb/ (files of its folder, not sources) moved into basys2/ as the project opens (#7331): no file ref/counter4.vhd beside the exercise' });
+}, { timeout: 120000 });
 
 uiTest('#3831 an exercise authored from the project: Reference from the Project, Expected from the Reference filling the rows written, then graded; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'author', board: 'basys2', top: 'counter4', files: { 'basys2/src/counter4.vhd': RIGHT } });
@@ -294,7 +294,7 @@ uiTest('#3841 an exercise packaged for the students: Export Student Copy and Cla
   await page.dialogButton('Cancelar');
   await page.eval(() => import('/js/i18n.js').then((m) => m.setLanguage('en')));
   await page.waitFor(() => document.documentElement.lang === 'en');
-}, { timeout: 120000, todo: '#7349 the exercise ref/ and tb/ (files of its folder, not sources) moved into basys2/ as the project opens (#7331): no file ref/counter4.vhd beside the exercise' });
+}, { timeout: 120000 });
 
 uiTest('Classroom Template…: a visible test\'s file that is the starter project\'s top makes no template, its error in the console', E, async (page) => {
   const ex = JSON.parse(read('counter4.exercise.json'));
@@ -313,7 +313,7 @@ uiTest('Classroom Template…: a visible test\'s file that is the starter projec
   assert.deepEqual(lines.map((l) => l.replace(/^\[[^\]]*\]\s*/, '')), [
     'ERROR: a visible test\'s file, src/counter4.vhd, is not one a template takes (the starter project\'s, a hidden one or build/\'s): give it another name',
     'No template made: the exercise has problems.']);
-}, { timeout: 120000, todo: '#7349 the exercise ref/ and tb/ (files of its folder, not sources) moved into basys2/ as the project opens (#7331): no file ref/counter4.vhd beside the exercise' });
+}, { timeout: 120000 });
 
 uiTest('#3864 the class\'s results: a grades.json from the Files and by Class Results…, the tests weakest first, the students, a report in the console, Export CSV; Portuguese', E, async (page) => {
   const { gradeTests, summarize, referenceVectors } = await import('../../core/grade.js');
