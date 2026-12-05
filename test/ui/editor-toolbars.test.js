@@ -12,6 +12,8 @@ import { halfAdder } from '../circuit-helpers.mjs';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -29,19 +31,19 @@ const look = (page, bar, btn) => page.eval((b, x) => {
 const shot = async (page, name) => { if (process.env.SILINX_SHOTS) await page.screenshot(`${process.env.SILINX_SHOTS}/${name}-${process.env.SILINX_UI_INTERFACE || 'silinx'}.png`); };
 
 uiTest('#2505 the editors\' toolbars and side panels as the Schematic editor\'s', E, async (page) => {
-  await makeProject(env, { name: 'BarsT', template: 'traffic-fpga', files: { 'src/net.pn.json': JSON.stringify(newPetri('net')), 'src/half_adder.circ.json': JSON.stringify(halfAdder()) } });
+  await makeProject(env, { name: 'BarsT', template: 'traffic-fpga', files: { 'basys2/src/net.pn.json': JSON.stringify(newPetri('net')), 'basys2/src/half_adder.circ.json': JSON.stringify(halfAdder()) } });
   await makeProject(env, { name: 'BarsB', template: 'blinky-fpga' });
   await makeProject(env, { name: 'BarsG', template: 'gates-fpga' });
   await page.setViewport(1440, 900);
   await page.openProject('BarsG');
-  await open(page, 'src/gates.sch.json', 'the schematic', '.se-toolbar');
+  await open(page, 'basys2/src/gates.sch.json', 'the schematic', '.se-toolbar');
   const ref = await look(page, `${D} .se-toolbar`, `${D} .se-btn[data-act=zin]`);
   const sideLook = (side, cap) => page.eval((a, b) => { const c = (x) => getComputedStyle(document.querySelector(x)); return { width: c(a).width, cap: c(b).height, capFg: c(b).color }; }, side, cap);
   const refSide = await sideLook(`${D} .se-right`, `${D} .se-cap`);
   const ownHistory = (bar) => page.eval((b) => [...document.querySelectorAll(`${b} button`)].filter((x) => /^(Undo|Redo)$|Print/.test(x.title)).map((x) => x.title), bar);
   assert.deepEqual(await ownHistory(`${D} .se-toolbar`), [], 'the schematic: no Undo or Redo of its own');
   await shot(page, 'schematic');
-  for (const [pj, file, name, bar] of [['BarsT', 'src/traffic.fsm.json', 'fsm', '.fsm-toolbar'], ['BarsT', 'src/net.pn.json', 'petri', '.pn-toolbar'], ['BarsT', 'src/half_adder.circ.json', 'circuit', '.circ-toolbar'], ['BarsB', 'src/speed_ctrl.asm.json', 'asm', '.asm-chart-toolbar']]) {
+  for (const [pj, file, name, bar] of [['BarsT', 'basys2/src/traffic.fsm.json', 'fsm', '.fsm-toolbar'], ['BarsT', 'basys2/src/net.pn.json', 'petri', '.pn-toolbar'], ['BarsT', 'basys2/src/half_adder.circ.json', 'circuit', '.circ-toolbar'], ['BarsB', 'basys2/src/speed_ctrl.asm.json', 'asm', '.asm-chart-toolbar']]) {
     if (await page.eval(() => window.SilinxApp.S.project?.name) !== pj) await page.openProject(pj);
     await open(page, file, name, bar);
     const b = `${D} ${bar}`;
@@ -59,12 +61,12 @@ uiTest('#2505 the editors\' toolbars and side panels as the Schematic editor\'s'
 }, { timeout: 180000 });
 
 uiTest('#2505 the FSM: no HDL button; the Petri net: its zooms; the main toolbar\'s Undo undoes', E, async (page) => {
-  await makeProject(env, { name: 'BarsZ', template: 'traffic-fpga', files: { 'src/net.pn.json': JSON.stringify(newPetri('net')) } });
+  await makeProject(env, { name: 'BarsZ', template: 'traffic-fpga', files: { 'basys2/src/net.pn.json': JSON.stringify(newPetri('net')) } });
   await page.setViewport(1440, 900);
   await page.openProject('BarsZ');
-  await open(page, 'src/traffic.fsm.json', 'the FSM', '.fsm-toolbar');
+  await open(page, 'basys2/src/traffic.fsm.json', 'the FSM', '.fsm-toolbar');
   assert.deepEqual(await page.eval((d) => [...document.querySelectorAll(`${d} .fsm-tab-btn`)].map((b) => b.textContent), D), ['Tables', 'Try it']);
-  await open(page, 'src/net.pn.json', 'the Petri net', '.pn-toolbar');
+  await open(page, 'basys2/src/net.pn.json', 'the Petri net', '.pn-toolbar');
   const P = `${D} .pn-toolbar`;
   const zoom = () => page.eval((d) => parseInt(document.querySelector(`${d} .pn-toolbar .asm-zoom`).textContent, 10), D);
   const moved = (cmp, z, what) => page.waitFor((d, c, v) => { const k = parseInt(document.querySelector(`${d} .pn-toolbar .asm-zoom`).textContent, 10); return c === 'in' ? k > v : k < v; }, [D, cmp, z], { what });
@@ -92,7 +94,7 @@ uiTest('#2505 the Algebra editor: no Undo or Redo of its own, its menu an icon a
   await makeProject(env, { name: 'BarsA', template: 'traffic-fpga' });
   await page.setViewport(1440, 900);
   await page.openProject('BarsA');
-  await open(page, 'src/lamps.bool.json', 'the Algebra editor', '.tt-toolbar');
+  await open(page, 'basys2/src/lamps.bool.json', 'the Algebra editor', '.tt-toolbar');
   const T = `${D} .tt-toolbar`;
   assert.equal(await page.eval((t) => [...document.querySelectorAll(`${t} button`)].filter((x) => /^(Undo|Redo)$/.test(x.title)).length, T), 0);
   await page.click(`${T} .tb-more-btn`);
@@ -107,7 +109,7 @@ uiTest('#2505 the Algebra editor: no Undo or Redo of its own, its menu an icon a
 });
 
 uiTest('#2505 the Petri net, FSM and ASM side panels fold to a strip and expand, as the schematic\'s; remembered; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'BarsF', template: 'traffic-fpga', files: { 'src/net.pn.json': JSON.stringify(newPetri('net')), 'src/half_adder.circ.json': JSON.stringify(halfAdder()) } });
+  await makeProject(env, { name: 'BarsF', template: 'traffic-fpga', files: { 'basys2/src/net.pn.json': JSON.stringify(newPetri('net')), 'basys2/src/half_adder.circ.json': JSON.stringify(halfAdder()) } });
   await makeProject(env, { name: 'BarsFB', template: 'blinky-fpga' });
   await page.setViewport(1440, 900);
   const state = () => page.eval((d) => {
@@ -115,7 +117,7 @@ uiTest('#2505 the Petri net, FSM and ASM side panels fold to a strip and expand,
     return { folded: e.classList.contains('props-folded'), side: Math.round(e.querySelector('.asm-side').getBoundingClientRect().width), title: b.title,
       expanded: b.getAttribute('aria-expanded'), shown: [...e.querySelectorAll('.asm-side > :not(.asm-cap)')].some((x) => x.getClientRects().length), cap: e.querySelector('.asm-side .asm-cap').textContent };
   }, D);
-  for (const [pj, file, name, bar] of [['BarsF', 'src/traffic.fsm.json', 'fsm', '.fsm-toolbar'], ['BarsF', 'src/net.pn.json', 'petri', '.pn-toolbar'], ['BarsF', 'src/half_adder.circ.json', 'circuit', '.circ-toolbar'], ['BarsFB', 'src/speed_ctrl.asm.json', 'asm', '.asm-chart-toolbar']]) {
+  for (const [pj, file, name, bar] of [['BarsF', 'basys2/src/traffic.fsm.json', 'fsm', '.fsm-toolbar'], ['BarsF', 'basys2/src/net.pn.json', 'petri', '.pn-toolbar'], ['BarsF', 'basys2/src/half_adder.circ.json', 'circuit', '.circ-toolbar'], ['BarsFB', 'basys2/src/speed_ctrl.asm.json', 'asm', '.asm-chart-toolbar']]) {
     if (await page.eval(() => window.SilinxApp.S.project?.name) !== pj) await page.openProject(pj);
     await open(page, file, name, bar);
     const canvas = () => page.eval((d) => Math.round(document.querySelector(`${d} .asm-canvas-wrap`).getBoundingClientRect().width), D);
@@ -143,8 +145,8 @@ uiTest('#2505 the Petri net, FSM and ASM side panels fold to a strip and expand,
 
 // (#2763) every editor's status line: its last line, the Schematic editor's look, what it says; its toolbar says none of it
 uiTest('#2763 the drawing editors\' status line, as the Schematic\'s: their counts and encoding there, not in their toolbars; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'StatT', template: 'traffic-fpga', files: { 'src/net.pn.json': JSON.stringify(newPetri('net')), 'src/half_adder.circ.json': JSON.stringify(halfAdder()),
-    'src/pwm_regs.regs.json': writeRegmap({ name: 'pwm_regs', bus: 'spi', registers: [{ name: 'duty', addr: 0, width: 8, access: 'rw' }, { name: 'count', addr: 1, width: 12, access: 'ro' }] }),
+  await makeProject(env, { name: 'StatT', template: 'traffic-fpga', files: { 'basys2/src/net.pn.json': JSON.stringify(newPetri('net')), 'basys2/src/half_adder.circ.json': JSON.stringify(halfAdder()),
+    'basys2/src/pwm_regs.regs.json': writeRegmap({ name: 'pwm_regs', bus: 'spi', registers: [{ name: 'duty', addr: 0, width: 8, access: 'rw' }, { name: 'count', addr: 1, width: 12, access: 'ro' }] }),
     'parts/maj3.silinx-part.json': fs.readFileSync(new URL('../fixtures/parts/maj3.silinx-part.json', import.meta.url), 'utf8') } });
   await makeProject(env, { name: 'StatB', template: 'blinky-fpga' });
   await makeProject(env, { name: 'StatG', template: 'gates-fpga' });
@@ -155,18 +157,18 @@ uiTest('#2763 the drawing editors\' status line, as the Schematic\'s: their coun
       look: { h: c.height, font: c.fontSize, border: c.borderTopStyle, bg: c.backgroundColor }, toolbar: el.querySelector(':scope > [class*=toolbar]').querySelectorAll('.asm-info, .fsm-info').length };
   }, root);
   await page.openProject('StatG');
-  await open(page, 'src/gates.sch.json', 'the schematic', '.se-toolbar');
+  await open(page, 'basys2/src/gates.sch.json', 'the schematic', '.se-toolbar');
   const sch = await line(page, `${D} .sch-editor`);
   assert.deepEqual({ ...sch, fields: undefined }, { n: 1, last: true, fields: undefined, look: sch.look, toolbar: 0 });
   assert.match(sch.fields.join(' | '), /^\d+ symbols?, \d+ nets \| X -?\d+ Y -?\d+ \| \d+%$/);
   const want = {
-    fsm: ['src/traffic.fsm.json', '.fsm-editor', ['7 state(s), 8 transition(s)', 'Moore', 'Encoding: Binary'], ['7 estado(s), 8 transição(ões)', 'Moore', 'Codificação: Binária']],
-    petri: ['src/net.pn.json', '.petri-editor', ['2 places · 2 transitions · 4 arcs', '1 token'], ['2 lugares · 2 transições · 4 arcos', '1 marca']],
-    circuit: ['src/half_adder.circ.json', '.circuit-editor', ['2 IC(s) · 2 input(s) · 2 display(s) · 15 wire(s)'], ['2 CI(s) · 2 entrada(s) · 2 mostrador(es) · 15 fio(s)']],   // (#3897)
-    tt: ['src/lamps.bool.json', '.tt-editor', null, null],
-    regs: ['src/pwm_regs.regs.json', '.regmap-editor', ['2 registers · 3 bytes'], ['2 registos · 3 bytes']],   // (a register map, #5288)
+    fsm: ['basys2/src/traffic.fsm.json', '.fsm-editor', ['7 state(s), 8 transition(s)', 'Moore', 'Encoding: Binary'], ['7 estado(s), 8 transição(ões)', 'Moore', 'Codificação: Binária']],
+    petri: ['basys2/src/net.pn.json', '.petri-editor', ['2 places · 2 transitions · 4 arcs', '1 token'], ['2 lugares · 2 transições · 4 arcos', '1 marca']],
+    circuit: ['basys2/src/half_adder.circ.json', '.circuit-editor', ['2 IC(s) · 2 input(s) · 2 display(s) · 15 wire(s)'], ['2 CI(s) · 2 entrada(s) · 2 mostrador(es) · 15 fio(s)']],   // (#3897)
+    tt: ['basys2/src/lamps.bool.json', '.tt-editor', null, null],
+    regs: ['basys2/src/pwm_regs.regs.json', '.regmap-editor', ['2 registers · 3 bytes'], ['2 registos · 3 bytes']],   // (a register map, #5288)
     part: ['parts/maj3.silinx-part.json', '.part-editor', ['6 pin(s) · 3 input(s) · 1 output(s) · 6 row(s)'], ['6 pino(s) · 3 entrada(s) · 1 saída(s) · 6 linha(s)']],   // (a part package, #6394)
-    asm: ['src/speed_ctrl.asm.json', '.asm-editor:not(.fsm-editor):not(.petri-editor):not(.circuit-editor)', null, null],
+    asm: ['basys2/src/speed_ctrl.asm.json', '.asm-editor:not(.fsm-editor):not(.petri-editor):not(.circuit-editor)', null, null],
   };
   for (const [name, [file, root, en, pt]] of Object.entries(want)) {
     const pj = name === 'asm' ? 'StatB' : 'StatT';

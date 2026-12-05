@@ -7,6 +7,8 @@ import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { BENCH_PATH } from '../../core/system-doc.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -23,13 +25,13 @@ const setLang = (page, v) => page.eval((ed, x) => { const s = document.querySele
 
 uiTest('#7192 a single device\'s language changed to Verilog in its Properties: its drawings\' HDL made again in it', E, async (page) => {
   await makeProject(env, { name: 'TrLang', template: 'traffic-fpga' });
-  const top0 = await readWs(env, 'TrLang', 'src/top.vhd');
+  const top0 = await readWs(env, 'TrLang', 'basys2/src/top.vhd');
   await page.openProject('TrLang');
   await openBench(page, 'F1');
   await setLang(page, 'verilog');
-  for (let t = Date.now(); !(await tree('TrLang')).includes('src/traffic.v'); await new Promise((r) => setTimeout(r, 200))) if (Date.now() - t > 20000) assert.fail('traffic.v made');
-  assert.ok(!(await tree('TrLang')).includes('src/traffic.vhd'));
-  assert.equal(await readWs(env, 'TrLang', 'src/top.vhd'), top0, 'its HDL written by hand as it was');
+  for (let t = Date.now(); !(await tree('TrLang')).includes('basys2/src/traffic.v'); await new Promise((r) => setTimeout(r, 200))) if (Date.now() - t > 20000) assert.fail('traffic.v made');
+  assert.ok(!(await tree('TrLang')).includes('basys2/src/traffic.vhd'));
+  assert.equal(await readWs(env, 'TrLang', 'basys2/src/top.vhd'), top0, 'its HDL written by hand as it was');
   assert.equal(await page.eval(() => window.SilinxApp.S.project.preferredLanguage), 'verilog');
 });
 

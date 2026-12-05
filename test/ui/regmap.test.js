@@ -9,6 +9,8 @@ import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { pickSourceType, waitNewSourcePage } from './new-source-helpers.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -63,11 +65,11 @@ uiTest('#5288 a register map: New Source ▸ Register Map, + Register, I²C, sav
   await page.waitFor(() => window.Silinx.active.regsEditor.getModel().registers[1]?.addr === 1, [], { what: 'Undo' });
   await page.waitFor(() => !window.SilinxApp.S.diags.some((d) => d.tool === 'Register Map'), [], { what: 'no problems' });
   // saved (the autosave): the map, its HDL file (the I²C slave) and its Design row
-  await waitFile('Regs', 'src/pwm_regs.regs.json', (t) => JSON.parse(t).bus === 'i2c');
-  const saved = JSON.parse(await readWs(env, 'Regs', 'src/pwm_regs.regs.json'));
-  assert.deepEqual([saved.format, saved.name, saved.address, saved.registers.length, saved.generatedFile], ['silinx-regmap', 'pwm_regs', 66, 2, 'src/pwm_regs.vhd']);
-  await waitFile('Regs', 'src/pwm_regs.vhd', (t) => /I2C at the address 0x42/.test(t));
-  assert.match(await readWs(env, 'Regs', 'src/pwm_regs.vhd'), /^entity pwm_regs is$/m);
+  await waitFile('Regs', 'xc3s250e/src/pwm_regs.regs.json', (t) => JSON.parse(t).bus === 'i2c');
+  const saved = JSON.parse(await readWs(env, 'Regs', 'xc3s250e/src/pwm_regs.regs.json'));
+  assert.deepEqual([saved.format, saved.name, saved.address, saved.registers.length, saved.generatedFile], ['silinx-regmap', 'pwm_regs', 66, 2, 'xc3s250e/src/pwm_regs.vhd']);
+  await waitFile('Regs', 'xc3s250e/src/pwm_regs.vhd', (t) => /I2C at the address 0x42/.test(t));
+  assert.match(await readWs(env, 'Regs', 'xc3s250e/src/pwm_regs.vhd'), /^entity pwm_regs is$/m);
   await page.waitFor(() => [...document.querySelectorAll('.tree li')].some((li) => /pwm_regs/.test(li.textContent) && /Registers/.test(li.textContent)), [], { what: 'the Design row' });
   assert.equal(await page.eval(() => { const r = [...document.querySelectorAll('#hier .row')].find((x) => x.querySelector('.lbl')?.textContent.trim() === 'pwm_regs'); return [...r.querySelectorAll('.badge')].map((b) => b.textContent).join(' '); }), 'Registers VHDL-93');
   // Header: firmware/pwm_regs.h
@@ -88,9 +90,9 @@ uiTest('#5288 a register map: New Source ▸ Register Map, + Register, I²C, sav
 // (said, then fixed), saved with its HDL (the AXI4-Lite slave), Header writes ps/pwm_regs.h; Portuguese
 uiTest('#4688 a register map on AXI4-Lite: its words, its base address, its HDL the AXI4-Lite slave, Header in ps/; Portuguese', E, async (page) => {
   const map = { format: 'silinx-regmap', version: 1, name: 'pwm_regs', bus: 'spi', registers: [{ name: 'ctrl', addr: 0, width: 8, access: 'rw', reset: 0 }, { name: 'count', addr: 1, width: 12, access: 'ro' }] };
-  await makeProject(env, { name: 'AxiRegs', template: 'empty', board: 'zybo-z7', files: { 'src/pwm_regs.regs.json': JSON.stringify(map, null, 2) } });
+  await makeProject(env, { name: 'AxiRegs', template: 'empty', board: 'zybo-z7', files: { 'zybo_z7/src/pwm_regs.regs.json': JSON.stringify(map, null, 2) } });
   await page.openProject('AxiRegs');
-  await page.eval(async () => (await import('/js/drawings-regs.js')).openRegs('src/pwm_regs.regs.json'));
+  await page.eval(async () => (await import('/js/drawings-regs.js')).openRegs('zybo_z7/src/pwm_regs.regs.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .regs-row`), [ED], { what: 'the register map editor' });
   const bar = () => page.eval((ed) => { const q = (s) => document.querySelector(`${ed} ${s}`); return { base: q('.regs-base').hidden ? null : q('.regs-base').value, address: q('.regs-address').hidden ? null : q('.regs-address').value }; }, ED);
   assert.deepEqual(await bar(), { base: null, address: null });
@@ -111,8 +113,8 @@ uiTest('#4688 a register map on AXI4-Lite: its words, its base address, its HDL 
   await setBase('0x43C10000');
   await page.waitFor(() => !window.SilinxApp.S.diags.some((d) => d.tool === 'Register Map'), [], { what: 'no problems' });
   // saved: the map, its HDL the AXI4-Lite slave
-  await waitFile('AxiRegs', 'src/pwm_regs.regs.json', (t) => JSON.parse(t).base === 0x43C10000);
-  await waitFile('AxiRegs', 'src/pwm_regs.vhd', (t) => /Bus {9}: AXI4-Lite slave/.test(t));
+  await waitFile('AxiRegs', 'zybo_z7/src/pwm_regs.regs.json', (t) => JSON.parse(t).base === 0x43C10000);
+  await waitFile('AxiRegs', 'zybo_z7/src/pwm_regs.vhd', (t) => /Bus {9}: AXI4-Lite slave/.test(t));
   // Header: ps/pwm_regs.h, its base
   await page.click(`${ED} .regs-header`);
   await waitFile('AxiRegs', 'ps/pwm_regs.h', (t) => t.includes('#define PWM_REGS_BASE 0x43C10000u'));

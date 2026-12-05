@@ -6,6 +6,8 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { TEXTS, untranslated } from './i18n-check.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -114,8 +116,8 @@ uiTest('Silinx interface by default: the Tasks layout, header with search and th
   // a project: Design's empty state goes away with its first document
   await makeProject(env, { name: 'SilinxPj', template: 'blinky-fpga' });
   await page.openProject('SilinxPj');
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/top.vhd' && window.Silinx.active.editor, [], { what: 'the editor' });
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/top.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/top.vhd' && window.Silinx.active.editor, [], { what: 'the editor' });
   assert.equal(await page.eval(() => document.getElementById('task-empty').getClientRects().length), 0);
   // Design's pages are reachable with the keyboard
   await page.eval(() => document.querySelector('#left-tabs .tab[data-page=files]').focus());
@@ -182,7 +184,7 @@ uiTest('theme: follows the system, View ▸ Theme ▸ Dark / Light / System, hea
   // an editor in the dark theme: a dark editor
   await makeProject(env, { name: 'DarkPj', template: 'blinky-fpga' });
   await page.openProject('DarkPj');
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/top.vhd'));
   await page.waitForSelector('.doc:not([hidden]) .cm-editor');
   await page.eval(LUM);
   assert.ok(await page.eval(() => window.__lum('.doc:not([hidden]) .cm-editor')) < 0.15, 'dark editor');
@@ -215,12 +217,12 @@ uiTest('command palette: Ctrl+K, search, arrow keys, Enter runs a command or ope
   await page.type('top');
   await page.waitFor(() => [...document.querySelectorAll('.pal-item')].some((e) => e.classList.contains('pal-file')));
   const files = await page.eval(() => [...document.querySelectorAll('.pal-item')].map((e, i) => [i, e.classList.contains('pal-file'), e.querySelector('.pal-label').textContent]));
-  const target = files.find(([, f, l]) => f && l === 'src/top.vhd');
-  assert.ok(target, `src/top.vhd listed: ${JSON.stringify(files)}`);
+  const target = files.find(([, f, l]) => f && l === 'basys2/src/top.vhd');
+  assert.ok(target, `basys2/src/top.vhd listed: ${JSON.stringify(files)}`);
   for (let i = 0; i < target[0]; i++) await page.key('ArrowDown');
-  assert.equal(await page.eval(() => document.querySelector('.pal-item.sel .pal-label').textContent), 'src/top.vhd');
+  assert.equal(await page.eval(() => document.querySelector('.pal-item.sel .pal-label').textContent), 'basys2/src/top.vhd');
   await page.key('Enter');
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/top.vhd', [], { what: 'top.vhd open' });
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/top.vhd', [], { what: 'top.vhd open' });
   // nothing found; Escape closes; a click outside closes
   await page.key('k', { modifiers: CTRL });
   await page.waitForSelector('.pal-overlay');
