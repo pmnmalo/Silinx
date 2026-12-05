@@ -1,31 +1,23 @@
 // The Design pane (#405: out of app.js): the hierarchy of the sources in the Implementation or Simulation view, its
-// selection and keys, the context menus of the project, its modules and its files, Set as Top Module, removing a
-// source, and saving the project's settings (silinx.json) one save at a time.
+// selection and keys, Set as Top Module, removing a source, and saving the project's settings (silinx.json) one save at a
+// time. Its context menus (the project's, its modules' and files'): web/js/design-menus.js, loaded when one opens (#7198).
 import { api } from './api.js';
 import { icon } from './icons.js';
-import { h, confirmDlg, dialog, popupMenu, longPressMenu } from './ui.js';
+import { h, longPressMenu } from './ui.js';
 import * as wiz from './wizards.js';
 import { drawnModule } from '/core/view-hdl.js';
 import { hierarchyOrder, instanceOrder } from '/core/hier-order.js';
 import { isUnisimPrimitive } from '/core/unisim-names.js';
-import { S, addToProject, closeDoc, fixMissingTops, instancesOf, moduleInfo, openFile, syncFpgaView,
-  viewRoots } from './app.js';
-import { appLog, commandInfo, log, uiLog } from './console.js';
-import { closeProject, reloadProject } from './project.js';
-import { checkUcfFile } from './implement.js';
-import { asmContextMenu, clashTip, convertToAsm, convertToFsm, convertToSchematic, fsmContextMenu, openAsm, openFsm,
-  isPn, isTt, isCirc, isFsm, openCircuit, openCircuitSchematic, openFsmSchematic, circuitContextMenu, openPetri, openPetriFsm, openSch, openTt, openTtSchematic, openView, petriContextMenu, resolveHdlClash, schContextMenu, drawingCommands,
-  ttContextMenu, viewBadge, viewContextMenu, viewIcon, viewKind, viewNoun } from './drawings.js';
-import { checkFileSyntax, checkSyntax, markStale, renderProcesses, saveAll } from './processes.js';
-import { openSchematic, runSimulation } from './viewers.js';
-import { renameDialog } from './rename.js';
+import { S, instancesOf, moduleInfo, openFile, syncFpgaView, viewRoots } from './app.js';
+import { appLog, uiLog } from './console.js';
+import { asmContextMenu, clashTip, fsmContextMenu, openAsm, openFsm, isPn, isTt, isCirc, isFsm, openCircuit, openCircuitSchematic, openFsmSchematic, circuitContextMenu, openPetri, openPetriFsm, openSch, openTt, openTtSchematic, openView, petriContextMenu, resolveHdlClash, schContextMenu, ttContextMenu, viewBadge, viewContextMenu, viewIcon, viewKind, viewNoun } from './drawings.js';
+import { markStale, renderProcesses } from './processes.js';
+import { runSimulation } from './viewers.js';
 import { openWizardModule, wizardLabelOf } from './wizard-modules.js';
 import { cBadge, cBadges, cSequential, isC } from './c-source.js';
 import { translationBadge } from './translation.js';
-import { gitMark, gitMenuItems, gitStartItems, hasGit } from './git.js';
-import { checkLabel, designOnly, hdlBadge, shownFiles, withoutHdlBadges } from './design-only.js';
-import { editorItem, projectEditorItem } from './open-editor.js';
-import { hdlSideFile } from '/core/project-kind.js';
+import { gitMark } from './git.js';
+import { designOnly, hdlBadge, withoutHdlBadges } from './design-only.js';
 import { topRefusal } from '/core/project-entries.js';
 import { fileKind } from './file-kind-icons.js';
 import { renderFlowFiles } from './tasks-flow-files.js';
@@ -35,21 +27,20 @@ import { cState } from './state-c.js';
 import { panes } from './state-panes.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
-import { docsState } from './state-docs.js';
 import { openFocused } from './doc-focus.js';
 import { inSelection, multiClick, paint, selectionKeys, selectionMenu, selectOne } from './design-select.js';
 import { removal, removeSources } from './design-remove.js';
-
-import { systemProject, systemTop, shownSystem, topRow, psBranch, fileDevices } from './design-system.js';
+import { systemProject, topRow, psBranch, fileDevices } from './design-system.js';
 import { deviceViews } from '/core/source-types.js';
-import { checkItem, deviceMenu } from './device-menu.js';
+import { deviceMenu } from './device-menu.js';
 import { cpuBadges, cpuModule } from './design-cpu.js';
-import { isSystemFile } from '/core/system-doc.js';
-import { inCpuNode } from '/core/drawing-code.js';
-import { systemsOn } from '/core/build-channel.js';
-import { CONSTRAINTS_FILE } from '/core/flow-files.js';
-import { following } from './collab-state.js';
 const $ = id => document.getElementById(id);
+// (the context menus, web/js/design-menus.js, #7198: loaded when one opens, not at the page's start-up)
+const menusModule = () => import('./design-menus.js');
+const moduleContextMenu = (...a) => menusModule().then(m => m.moduleContextMenu(...a));
+export const fileContextMenu = (...a) => menusModule().then(m => m.fileContextMenu(...a));
+export const projectContextMenu = (...a) => menusModule().then(m => m.projectContextMenu(...a));
+export const addFromFolderDialog = (...a) => menusModule().then(m => m.addFromFolderDialog(...a));
 // the Silinx interface (#799): one tree, no views: the design (as the Implementation view shows it); the test
 // benches Simulate's (its Simulation, #1161); no constraints (#1250: the Files page, Implement's and Emulate's Files
 // pages have them, #4609)
@@ -285,7 +276,7 @@ export function openModuleSource(name) {
   const wz = !sch ? wizardLabelOf(info.file) : null;
   return sch ? openView(sch) : wz ? openWizardModule(info.file) : openFile(info.file, info.line);
 }
-function viewOfModule(name, file) {
+export function viewOfModule(name, file) {
   const v = designState.hdlToSch?.[file];
   if (!v) return null;
   const mods = designState.modules.filter(m => m.file === file && m.kind !== 'package').map(m => ({ name: m.name, instances: instancesOf(m.mod).map(i => i.module) }));
@@ -432,157 +423,10 @@ export async function unsetTop() {
   uiLog(`Top-level module '${old}' unset: the project has no top module (Set as Top Module makes one).`, 'info');
 }
 
-// the commands of a module's own drawing (its view, not a block of a drawing's HDL), or none
-function ownDrawingCommands(mod, file) {
-  const v = viewOfModule(mod, file);
-  return v ? drawingCommands(v) : [];
-}
-function moduleContextMenu(e, mod, file) {
-  const isSimView = designState.view === 'sim';
-  popupMenu([
-    topMenuItem(mod, () => setTop(mod, false)),
-    // (what a double-click opens: its drawing, else its HDL, #2872)
-    { label: 'Open', action: () => openModuleSource(mod) },
-    // (its HDL or C in the user's editor, #4017: not a drawing's, which the drawing makes)
-    designState.hdlToSch?.[file] || designOnly() ? null : editorItem(file),
-    { label: 'Rename…', action: () => renameDialog(file, mod) },
-    { label: 'Duplicate…', action: () => import('./design-duplicate.js').then(m => m.duplicateDialog(file)) },   // (a copy of its module, #5862)
-    // (a drawing's HDL made a source of its own, #7193: web/js/eject-ui.js)
-    designState.hdlToSch?.[file] && !designOnly() ? { label: 'Eject', action: () => import('./eject-ui.js').then(m => m.ejectFile(file)) } : null,
-    { label: 'Remove…', command: 'Remove from Project', action: () => removeModule(file) },   // (after Duplicate, #5897)
-    { label: checkLabel(), action: () => checkSyntax(mod, isSimView) },
-    designOnly() ? null : { label: 'View RTL Schematic', action: () => openSchematic(mod) },   // (none in a design project, #3891)
-    // (its symbol in the schematics, the Symbol Editor's: its pins' order and sides, #3755)
-    { label: 'Edit Symbol', action: () => import('./symbol-doc.js').then(m => m.editSymbol(mod)) },
-    // (its equivalence with a reference module, #3177: the Silinx interface's way to it, the ISE style's Processes too)
-    { label: 'Verify Equivalence…', action: () => import('./verify.js').then(m => m.verifyProcess(mod)) },
-    { label: 'Verify Assertions…', action: () => import('./verify.js').then(m => m.assertProcess(mod)) },
-    // (its test benches on the Test page, New; not here)
-    // a plain HDL module can be drawn (the drawing then its base); a drawing's module has the drawing's commands
-    // (#2872: here, on its name and on every badge alike); a block of a drawing's HDL (#175: its file is the
-    // drawing's) neither
-    ...(designState.hdlToSch?.[file] ? ownDrawingCommands(mod, file) : designOnly() ? [] : [
-      { label: 'Convert to Schematic (editable)…', action: () => convertToSchematic(mod) },
-      { label: 'Convert to State Machine (ASM)…', action: () => convertToAsm(mod) },
-      { label: 'Convert to State Diagram (FSM)…', action: () => convertToFsm(mod) },
-    ]),
-    isSimView ? { label: 'Simulate Behavioral Model', action: () => runSimulation(mod) } : null,
-    // (no Share Module… since #5897: Share Project… chooses the module and the view in its window)
-    '-',
-    { label: 'Add Source…', action: () => wiz.newSourceWizard() },   // (New Source and Import Source in one, #6417)
-    '-',
-    // (its file's versions, #6529: a drawn module's are its drawing's, its HDL made from it)
-    versionsItem(designState.hdlToSch?.[file] || file),
-    { label: 'Source Properties…', action: () => wiz.sourceProperties(file) },
-  ].filter(Boolean), e.clientX, e.clientY);
-}
-// a source's Versions… (#6529): the versions that changed its file (none on a follower's page: the owner keeps them)
-const versionsItem = file => (following() ? null : { label: 'Versions…', action: () => import('./versions.js').then(m => m.fileVersionsDialog(file)) });
-// a file the user's editor opens as text (#4017): not a drawing, a symbol, an image, a design project's HDL
-const textFile = file => !/\.(json|png|jpe?g|gif|bmp|svg|pdf|zip|bit|bin|wcfg|xise)$/i.test(file) && !(designOnly() && hdlSideFile(file));
 // the Files page's: Add to Project… (the folder's files not in the project) and Add Copy to Project…, its bar's before
 // #5939 (`free`: none of the first, a file not in the project having its own Add to Project)
 export const filesPageItems = ({ free = true } = {}) => ['-', free ? { label: 'Add to Project…', action: () => addFromFolderDialog() } : null,
   { label: 'Add Copy to Project…', command: 'Add Copy to Project', action: () => wiz.addSourceDialog() }].filter(Boolean);
-/** A file's menu (`files`: the Files page's, its Add to Project… and Add Copy to Project… too, #5939). */
-export function fileContextMenu(e, file, { files = false } = {}) {
-  if (!filesState.fileTree.includes(file)) {   // a file of the folder that is not in the project
-    popupMenu([
-      { label: 'Add to Project', action: () => addToProject(file).then(added => added !== false && uiLog(`${file} added to the project.`, 'ok')) },
-      isSystemFile(file) && !systemProject() && systemsOn() ? { label: 'Set as Top Module', action: async () => (await import('./system-top-ui.js')).makeSystemTop(file) } : null,
-      { label: 'Open', action: () => openFile(file) },
-      textFile(file) ? editorItem(file) : null,
-      '-',
-      { label: 'Delete File…', action: () => deleteFile(file) },
-      ...(files ? filesPageItems({ free: false }) : []),
-    ].filter(Boolean), e.clientX, e.clientY);
-    return;
-  }
-  popupMenu([
-    { label: 'Open', action: () => openFile(file) },
-    textFile(file) ? editorItem(file) : null,   // (#4017)
-    { label: 'Rename…', action: () => renameDialog(file) },
-    { label: 'Duplicate…', action: () => import('./design-duplicate.js').then(m => m.duplicateDialog(file)) },   // (#5862)
-    { label: 'Remove…', command: 'Remove from Project', action: () => removeFile(file) },   // (after Duplicate, #5897)
-    // (a System of an FPGA project: the project made a multi-device project, it its top, #5402)
-    isSystemFile(file) && !systemProject() && systemsOn() ? { label: 'Set as Top Module', action: async () => (await import('./system-top-ui.js')).makeSystemTop(file) } : null,
-    // (a microcontroller's program source: its node's program, its top, #7197)
-    systemProject() && /\.(ino|c|cpp|s|asm|py)$/i.test(file) && inCpuNode(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} })(file) === true
-      ? { label: 'Set as Top Module', action: async () => (await import('./system-top-ui.js')).makeNodeTop(null, file) } : null,
-    /\.(vhdl?|v|sv|c)$/i.test(file) && !designOnly() ? { label: 'Check Syntax', action: () => checkFileSyntax(file) } : null,   // (.c: Silinx HLS, #1524)
-    CONSTRAINTS_FILE.test(file) ? { label: 'Check Syntax', action: () => checkUcfFile(file) } : null,
-    { label: 'Delete File…', action: () => deleteFile(file) },
-    versionsItem(file),   // (#6529)
-    { label: 'Source Properties…', action: () => wiz.sourceProperties(file), disabled: !S.project.files.some(f => f.path === file) && designState.viewTexts?.[file] === undefined },
-    ...(files ? filesPageItems() : []),
-  ].filter(Boolean), e.clientX, e.clientY);
-}
-// Delete File…: out of the project if it was in it, and off the project folder (#1215; Remove from Project keeps the
-// file in the project folder): into the workspace's .trash, from where it can be moved back (#3364), or, in a browser's
-// storage, which has no .trash, deleted for good
-async function deleteFile(file) {
-  const trash = !api.standalone || api.keepsTrash;
-  if (!await confirmDlg('Delete File', trash ? `Delete '${file}'?\n(It is moved to the workspace's .trash folder, from where you can move it back. Remove from Project keeps the file in the project folder.)`
-    : `Delete '${file}' from the disk?\n(It cannot be undone: Remove from Project keeps the file in the project folder.)`)) return;
-  if (!await saveAll()) return;
-  for (const d of [...docsState.docs]) if (d.path === file || String(d.id || '').endsWith(`:${file}`)) { d.dirty = false; clearTimeout(d._autosave); await closeDoc(d); }
-  return serialOp(async () => {
-    const pj = S.project;
-    pj.files = pj.files.filter(x => x.path !== file);
-    if (pj.constraints === file) pj.constraints = '';
-    pj.excluded = (pj.excluded || []).filter(f => f !== file);
-    await saveProjectJson();
-    try {
-      const r = await api.deleteFile(pj.name, file, { trash });
-      log(r?.trashed ? `${file} deleted (moved to the workspace's .trash folder: ${r.trashed}).` : `${file} deleted.`, 'ok');
-    } catch (e) { uiLog(`ERROR: cannot delete ${file}: ${e.message}`, 'err'); }
-    await reloadProject();
-    await fixMissingTops();
-  });
-}
-/** Add to Project…: the files of the project folder that are not in the project, chosen and added (#1214). */
-export async function addFromFolderDialog() {
-  if (!S.project) return;
-  const listed = new Set(filesState.fileTree);
-  const free = shownFiles((filesState.diskTree || []).filter(f => !listed.has(f))).sort((a, b) => a.localeCompare(b));   // (no HDL in a design project, #3780)
-  if (!free.length) return commandInfo('Add to Project', 'Every file of the project folder is in the project.');
-  const boxes = free.map(f => h('input', { type: 'checkbox', value: f }));
-  const r = await dialog({
-    title: 'Add to Project', width: 480,
-    body: h('div', {}, h('div', { class: 'hint' }, 'The files of the project folder that are not in the project:'),
-      h('div', { class: 'add-free-list' }, ...free.map((f, i) => h('label', { style: { display: 'block' } }, boxes[i], ` ${f}`)))),
-    buttons: [{ label: 'OK', primary: true, value: true }, { label: 'Cancel', value: null }],
-  });
-  if (!r) return;
-  for (const b of boxes.filter(x => x.checked)) {
-    await addToProject(b.value);
-    uiLog(`${b.value} added to the project.`, 'ok');
-  }
-}
-/** The project's row's menu (the Tasks interface's hierarchies' too, #5878: `extra`, the task's own items, first). */
-export function projectContextMenu(e, extra = []) {
-  popupMenu([
-    ...extra, ...(extra.length ? ['-'] : []),
-    { label: 'Add Source…', action: () => wiz.newSourceWizard() },   // (New Source and Import Source in one, #6417)
-    projectEditorItem(),   // (its folder in the user's editor, #4017)
-    // (Check Design: the top's Check Syntax; a multi-device project's Check Bench; under the tree before, #5939)
-    checkItem({ system: systemTop() ? shownSystem()?.file : null }),
-    '-',
-    // (the project's own properties, its name and mode, #6808: Design Properties are its device's, on the device's row)
-    { label: 'Project Properties…', action: () => import('./project-properties.js').then(m => m.projectPropertiesDialog()) },
-    { label: 'Share Project…', action: () => import('./share-how.js').then(m => m.shareDialog()) },   // (a copy, #2826, or live, #3479: chosen in its window, #3698)
-    // (the project's versions, #6529: the ISE style's Project menu's before, #5740)
-    { label: 'Save Version…', action: () => import('./versions.js').then(m => m.saveVersionDialog()) },
-    { label: 'Versions…', action: () => import('./versions.js').then(m => m.versionsDialog()) },
-    // (Store Project in a GitHub Repository…, Sign in with GitHub…: where they apply, before the Git submenu that has them too, #3534)
-    ...gitStartItems().map(({ label, action }) => ({ label, action })),
-    // (git, the server editions: here in both interfaces, the Silinx one having no File menu, #3195)
-    hasGit() ? { label: 'Git', submenu: gitMenuItems() } : null,
-    '-',
-    { label: 'Rename Project…', action: () => import('./project-rename.js').then(m => m.renameProjectDialog()) },   // (#4641)
-    { label: 'Close Project', action: () => closeProject() },   // (#1300)
-  ].filter(Boolean), e.clientX, e.clientY);
-}
 
 export async function setTop(mod, sim = designState.view === 'sim') {
   // (core/project-entries.js topRefusal, the MCP's set_top's rule, #4733: a module of the view, even one with errors; a C

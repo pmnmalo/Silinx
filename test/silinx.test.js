@@ -312,12 +312,12 @@ test('#6334 the ISE style layout\'s code removed: data-ui and data-layout read b
   }
   assert.deepEqual(reads, ['isim.js: layout', 'print-view.js: ui', 'silinx.js: ui', 'silinx.js: layout',
     'split-view.js: layout', 'tasks-prog.js: layout', 'tasks.js: layout']);
-  for (const f of ['design-system.js', 'device-menu.js', 'design.js', 'wizards.js']) assert.doesNotMatch(js(f), /Add Copy of Source|'Association:'/, f);
+  for (const f of ['design-system.js', 'device-menu.js', 'design.js', 'design-menus.js', 'wizards.js']) assert.doesNotMatch(js(f), /Add Copy of Source|'Association:'/, f);
   // (one Add Source, #6417: the device row's and the PS row's [Add Source], the device's menu's, no Import Source)
   assert.equal((js('design-system.js').match(/title: 'Add Source…'/g) || []).length, 2, 'the device row\'s and the PS row\'s [Add Source]');
   assert.match(js('device-menu.js'), /\{ label: 'Add Source…', action: wizard\('newSourceWizard'/);
-  for (const f of ['design-system.js', 'device-menu.js', 'design.js', 'menus.js', 'tasks-menus.js', 'wizards.js']) assert.doesNotMatch(js(f), /'(New|Import) Source…'|addSourceTitle/, f);
-  const menu = js('design.js').match(/function moduleContextMenu[\s\S]*?\n}\n/)[0];
+  for (const f of ['design-system.js', 'device-menu.js', 'design.js', 'design-menus.js', 'menus.js', 'tasks-menus.js', 'wizards.js']) assert.doesNotMatch(js(f), /'(New|Import) Source…'|addSourceTitle/, f);
+  const menu = js('design-menus.js').match(/function moduleContextMenu[\s\S]*?\n}\n/)[0];   // (the Design pane's menus, #7198)
   assert.doesNotMatch(menu, /Create Test Bench \(Wizard\)/);
   assert.match(menu, /'Verify Assertions…'/);
   assert.equal(fs.existsSync(path.join(ROOT, 'web/js/flow-files-tree.js')), false);
