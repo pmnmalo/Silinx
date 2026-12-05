@@ -6,7 +6,7 @@
 //     nodes: [ { id, kind: 'fpga', module, board, variant?, constraints?: <its constraints file, in its folder>, ps?: <a Zynq
 //                board's PS's program, a .c of its folder's ps/, #4686>, psClocks?: { cpu, fclk0 } <its PS's clocks, Hz, #5896>, psMap?: <its PS–PL register map,
 //                an AXI4-Lite .regs.json of its folder, #4688>, lang, interfaces, x, y }
-//              { id, kind: 'mcu', board: 'arduino-uno' | 'arduino-nano' | 'explorer-1632' | 'pico' | 'pico-w' | 'pico2' | 'pico2-w' | 'esp32-devkitc' | 'esp32-c3-devkitm' | 'esp32-s3-devkitc' | 'microbit-v2' | 'nucleo-f401re' | 'bluepill', firmware: <a .hex / .elf of the project; a Pico's .py>, runtime?: 'circuitpython', lang, usb, interfaces, x, y }
+//              { id, kind: 'mcu', board: 'arduino-uno' | 'arduino-nano' | 'explorer-1632' | 'pico' | 'pico-w' | 'pico2' | 'pico2-w' | 'esp32-devkitc' | 'esp32-c3-devkitm' | 'esp32-s3-devkitc' | 'microbit-v2' | 'nucleo-f401re' | 'bluepill' | 'msp-exp430g2et' | 'msp-exp430fr2433', firmware: <a .hex / .elf of the project; a Pico's .py>, runtime?: 'circuitpython', lang, usb, interfaces, x, y }
 //              { id, kind: 'terminal', interfaces, x, y }
 //              { id, kind: 'circuit', circuit: <a .circ.json of the project>, spiHz?: <its SPI parts' SCK (Hz), #5384>, interfaces: [], x, y } ],
 //     links: [ { id, kind: 'uart' | 'gpio' | 'spi' | 'i2c', a: '<node>.<interface>', b: '<node>.<interface>' } ] }
@@ -72,8 +72,18 @@ const port = (p, bits) => bits.map(b => `P${p}${b}`);
 const range16 = (...skip) => [...Array(16).keys()].filter(b => !skip.includes(b));
 const nucleoPins = () => [...port('A', range16(13, 14)), ...port('B', range16(11)), ...port('C', range16(14, 15)), 'PD2'];
 const bluePillPins = () => [...port('A', range16(13, 14)), ...port('B', range16(2)), ...port('C', [13, 14, 15])];
+// (the MSP430 LaunchPads', #6648: their BoosterPack headers J1 and J2's port pins, J1's top to bottom, then J2's from its
+// pin 20 down, each named as Energia names it (P1_0: a System's pin, no dot in its name; the device's P1.0). The
+// MSP-EXP430G2ET's J1 holds P1.0-P1.5 and P2.0-P2.2, its J2 P2.6, P2.7, P1.7, P1.6, P2.5-P2.3 (XIN and
+// XOUT its crystal's when its resistors are moved; TEST and RST not port pins); the MSP-EXP430FR2433's J1 P1.0, P1.5,
+// P1.4, P1.6, P1.7, P2.4, P2.7, P1.3, P1.2, its J2 P1.1, P2.2, P3.2, P2.6, P2.5, P3.1, P2.1, P2.0 (its S1 on P2.3 and P3.0
+// on no header))
+const G2ET_J1 = ['P1_0', 'P1_1', 'P1_2', 'P1_3', 'P1_4', 'P1_5', 'P2_0', 'P2_1', 'P2_2'];
+const G2ET_J2 = ['P2_6', 'P2_7', 'P1_7', 'P1_6', 'P2_5', 'P2_4', 'P2_3'];
+const FR2433_J1 = ['P1_0', 'P1_5', 'P1_4', 'P1_6', 'P1_7', 'P2_4', 'P2_7', 'P1_3', 'P1_2'];
+const FR2433_J2 = ['P1_1', 'P2_2', 'P3_2', 'P2_6', 'P2_5', 'P3_1', 'P2_1', 'P2_0'];
 const pic24Pins = () => Object.entries(PIC24_PINS).flatMap(([p, bits]) => bits.map(b => `R${p}${b}`));
-/** The microcontrollers' boards: their engine (`arch`: avr, avr8js's; pic24, silinx-pic24's; rp2040, rp2040js's; esp32 and nrf52 (the micro:bit), MicroPython in WebAssembly; stm32, silinx-cortexm's), their pins, their I/O
+/** The microcontrollers' boards: their engine (`arch`: avr, avr8js's; pic24, silinx-pic24's; rp2040, rp2040js's; esp32 and nrf52 (the micro:bit), MicroPython in WebAssembly; stm32, silinx-cortexm's; msp430, silinx-msp430's), their pins, their I/O
  *  voltage, their network (`network`: an MQTT interface it may have), their firmware's kinds (`firmwares`: its files' extensions; a MicroPython board's its program's), the languages it
  *  takes (`langs`: all when none), its Python firmwares (`runtimes`: a node's `runtime`, the first its default, #5697), their UARTs ({ name: { tx, rx } }), their SPI buses ({ name: { sck, mosi, miso, ss } }), their I²C buses
  *  ({ name: { scl, sda } }). The Explorer 16/32's UART is its USB-UART's pins (the MCP2221A's: the device's TX RF5, its
@@ -139,6 +149,22 @@ export const MCU_BOARDS = [
   { id: 'bluepill', name: 'Blue Pill', arch: 'stm32', chip: 'stm32f103c8', mcu: 'STM32F103C8', clockHz: 72e6, vio: 3.3, pins: bluePillPins(), firmwares: ['elf', 'hex'], langs: ['c'], build: 'stm32', programmer: 'stlink',
     hse: { hz: 8e6 }, led: 'PC13', ledOn: 0, bootloader: 'USART1', usbUart: 'USART1', uarts: { USART1: { tx: 'PA9', rx: 'PA10' } },
     spis: { SPI1: { sck: 'PA5', mosi: 'PA7', miso: 'PA6', ss: 'PA4' } }, i2cs: { I2C1: { scl: 'PB6', sda: 'PB7' } } },
+  // (the MSP430 LaunchPads, #6648: silinx-msp430's devices, their programs in C (the project's main.c and TI's msp430.h),
+  // built by TI's msp430-elf-gcc in WebAssembly, @silinx/msp430-gcc, on the local server and in the browser (`build`:
+  // core/system-plan.js nodeMsp430); `chip` the device (the build's -mmcu), `leds` its LEDs ({ name: [pin, colour] },
+  // through their jumpers), `buttons` its buttons ({ name: pin }, 0 while pressed), `pullups` the buttons the board pulls
+  // up (the G2ET's S1, R6), `crystal` whether its 32768 Hz crystal reaches the device (both boards' are fitted but not
+  // connected: their resistors are moved to connect them), `usbUart` the UART its eZ-FET's backchannel is (its
+  // "MSP Application UART1"). The MSP-EXP430G2ET (SLAU772): its MSP430G2553 in its DIP-20 socket, D1 green on P1.0, D2
+  // red on P1.6, the RGB D3 on P2.1 (red), P2.3 (green), P2.5 (blue), S1 on P1.3. The MSP-EXP430FR2433 (SLAU739): LED1
+  // red on P1.0, LED2 green on P1.1, S1 on P2.3 and S2 on P2.7 (no pull-up of the board's: the program's), its backchannel
+  // eUSCI_A0 on P1.4 and P1.5. SPI and I²C are not modelled yet (#7360))
+  { id: 'msp-exp430g2et', name: 'MSP-EXP430G2ET', arch: 'msp430', chip: 'msp430g2553', mcu: 'MSP430G2553', clockHz: 16e6, vio: 3.3, pins: [...G2ET_J1, ...G2ET_J2], firmwares: ['elf', 'hex'], langs: ['c'], build: 'msp430', programmer: 'mspdebug',
+    leds: { D1: ['P1_0', 'green'], D2: ['P1_6', 'red'], 'D3 red': ['P2_1', 'red'], 'D3 green': ['P2_3', 'green'], 'D3 blue': ['P2_5', 'blue'] }, led: 'P1_0', buttons: { S1: 'P1_3' }, pullups: ['S1'], crystal: false,
+    usbUart: 'UCA0', uarts: { UCA0: { tx: 'P1_2', rx: 'P1_1' } }, spis: {}, i2cs: {} },
+  { id: 'msp-exp430fr2433', name: 'MSP-EXP430FR2433', arch: 'msp430', chip: 'msp430fr2433', mcu: 'MSP430FR2433', clockHz: 16e6, vio: 3.3, pins: [...FR2433_J1, ...FR2433_J2], firmwares: ['elf', 'hex'], langs: ['c'], build: 'msp430', programmer: 'mspdebug',
+    leds: { LED1: ['P1_0', 'red'], LED2: ['P1_1', 'green'] }, led: 'P1_0', buttons: { S1: 'P2_3', S2: 'P2_7' }, pullups: [], crystal: false,
+    usbUart: 'UCA0', uarts: { UCA0: { tx: 'P1_4', rx: 'P1_5' }, UCA1: { tx: 'P2_6', rx: 'P2_5' } }, spis: {}, i2cs: {} },
 ];
 /** A microcontroller's board by its id, or null. */
 export const mcuBoard = id => MCU_BOARDS.find(b => b.id === id) || null;

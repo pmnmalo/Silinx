@@ -9,6 +9,7 @@ import { MNEMONICS as AVR_MNEMONICS } from './avr-asm.js';
 import { REGISTERS as AVR_REGISTERS, BITS as AVR_BITS, VECTORS as AVR_VECTORS } from './avr-m328p.js';
 import { MNEMONICS as PIC_MNEMONICS } from '../packages/silinx-pic24/src/asm.js';
 import { REGISTERS as PIC_REGISTERS, BITS as PIC_BITS, VECTORS as PIC_VECTORS } from '../packages/silinx-pic24/src/gb610-names.js';
+import { MNEMONICS as MSP430_MNEMONICS } from '../packages/silinx-msp430/src/asm.js';
 
 const hex = (n, w = 2) => `0x${n.toString(16).padStart(w, '0')}`;
 const words = (s) => s.trim().split(/\s+/);
@@ -23,6 +24,8 @@ const CPP_KEYWORDS = words('class namespace new delete public private protected 
 const C_TYPES = words('uint8_t int8_t uint16_t int16_t uint32_t int32_t uint64_t int64_t size_t');
 const AVR_DIRECTIVES = words('.include .device .equ .set .def .undef .org .cseg .dseg .eseg .db .dw .byte .list .nolist .exit');
 const PIC_DIRECTIVES = words('.include .global .equ .set .org .section .text .data .bss .word .pword .space .skip .align .end');
+// (msp430-elf-as's, #6648)
+const MSP430_DIRECTIVES = words('.include .global .equ .set .org .section .text .data .bss .byte .word .long .space .skip .align .balign .end .type .size');
 
 const avrAsm = () => [
   ...of(AVR_MNEMONICS, 'instruction'), ...of(AVR_DIRECTIVES, 'directive'),
@@ -48,6 +51,9 @@ const cWords = (cpp, cpu) => [
 
 const VOCABULARIES = {
   'asm-avr': () => avrAsm(), 'asm-avr-gnu': () => avrAsm(), 'asm-pic24': () => picAsm(),
+  // (an MSP430's: its instructions (silinx-msp430's), msp430-elf-as's directives, R0..R15, #6648)
+  'asm-msp430': () => [...of(MSP430_MNEMONICS.map((m) => m.toLowerCase()), 'instruction'), ...of(MSP430_DIRECTIVES, 'directive'),
+    ...of(Array.from({ length: 16 }, (_, i) => `R${i}`), 'register', (r) => r)],
   c: (cpu) => cWords(false, cpu), cpp: (cpu) => cWords(true, cpu), arduino: (cpu) => cWords(true, cpu ?? 'avr'),
 };
 const made = new Map();

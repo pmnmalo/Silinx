@@ -765,7 +765,7 @@ test('#6274 regression: a System run\'s console lines in Portuguese: its name, p
 // Portuguese (#6274). The interface's lines go through uiLog (where a process's lines go) or appLog, which the label
 // scans read and the console draws in the interface's language.
 const LOG_CALLBACK = new Set([   // (their `log` a callback their caller gives: a job's lines, the caller's console)
-  'api-local.js', 'avr-gcc-worker.js', 'constraints-format.js', 'nextpnr-ice40-browser.js', 'system-program-ui.js', 'system-serial-program.js', 'system-stm32-program.js']);
+  'api-local.js', 'avr-gcc-worker.js', 'msp430-gcc-worker.js', 'constraints-format.js', 'nextpnr-ice40-browser.js', 'system-program-ui.js', 'system-serial-program.js', 'system-stm32-program.js']);
 const SUBST = /\$\{((?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)\}/g;
 function plainLogLines(src) {
   const out = [];

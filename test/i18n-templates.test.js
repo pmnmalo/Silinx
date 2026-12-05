@@ -46,6 +46,8 @@ const EXAMPLES = {
   // (a micro:bit's buttons, #6646)
   'Button ${name} (${pin})': 'Button A (P5)',
   'B1 USER (${pin}, 0 while pressed)': 'B1 USER (PC13, 0 while pressed)',
+  // (an MSP430 LaunchPad's button, #6648)
+  "${name} (${pin.replace('_', '.')}, 0 while pressed)": 'S1 (P1.3, 0 while pressed)',
   '${lone.id}: ${why}: program it from this browser?': 'nucleo: the local server does not see its board: program it from this browser?',   // (#6647)   // (the Nucleo-F401RE's, #6647)
   // (Run to Cursor's line past the program, #6609)
   'ERROR: ${NAME()}: Run to Cursor: ${r.error}': 'ERROR: Simulate Node uno: Run to Cursor: uno/blink.asm: no instruction at line 40 or after it',

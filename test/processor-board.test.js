@@ -45,6 +45,8 @@ test('#5756 each processor board\'s project: a System of its one node, its board
     ['microbit-v2', 'board', 'microbit-v2', 'microbit', 'microbit/main.py', ['p.sys.json', 'microbit/main.py'], [['microbit', 'mcu', 'microbit-v2', 'microbit/main.py']], 0],
     ['nucleo-f401re', 'board', 'nucleo-f401re', 'nucleo', 'nucleo/nucleo.hex', ['p.sys.json', 'nucleo/main.c'], [['nucleo', 'mcu', 'nucleo-f401re', 'nucleo/nucleo.hex']], 0],
     ['bluepill', 'board', 'bluepill', 'bluepill', 'bluepill/bluepill.hex', ['p.sys.json', 'bluepill/main.c'], [['bluepill', 'mcu', 'bluepill', 'bluepill/bluepill.hex']], 0],
+    ['msp-exp430g2et', 'board', 'msp-exp430g2et', 'g2et', 'g2et/g2et.hex', ['p.sys.json', 'g2et/main.c'], [['g2et', 'mcu', 'msp-exp430g2et', 'g2et/g2et.hex']], 0],
+    ['msp-exp430fr2433', 'board', 'msp-exp430fr2433', 'fr2433', 'fr2433/fr2433.hex', ['p.sys.json', 'fr2433/main.c'], [['fr2433', 'mcu', 'msp-exp430fr2433', 'fr2433/fr2433.hex']], 0],
   ]);
   // (an STM32 board's starter, #6647: its main.c blinking its LED by SysTick; its .hex its Build's, not there yet)
   const nu = processorProject(fresh('p'), 'nucleo-f401re'), bp = processorProject(fresh('p'), 'bluepill');
@@ -66,7 +68,7 @@ test('#5756 each processor board\'s project: a System of its one node, its board
   // (its nodes, as the Design pane and project_info read them)
   assert.deepEqual(projectNodes(r.project, { files: ['p.sys.json', 'pico/main.py'], texts: { 'p.sys.json': r.writes[0].text } }).nodes.map(n => [n.id, n.kind, n.files]), [['pico', 'mcu', ['pico/main.py']]]);
   // (refused: no such board, an FPGA board, another board's runtime)
-  assert.deepEqual(processorProject(fresh('p'), 'basys2'), { error: 'no processor board \'basys2\' (the processor boards: arduino-uno, arduino-nano, explorer-1632, pico, pico-w, pico2, pico2-w, esp32-devkitc, esp32-c3-devkitm, esp32-s3-devkitc, microbit-v2, nucleo-f401re, bluepill)' });
+  assert.deepEqual(processorProject(fresh('p'), 'basys2'), { error: 'no processor board \'basys2\' (the processor boards: arduino-uno, arduino-nano, explorer-1632, pico, pico-w, pico2, pico2-w, esp32-devkitc, esp32-c3-devkitm, esp32-s3-devkitc, microbit-v2, nucleo-f401re, bluepill, msp-exp430g2et, msp-exp430fr2433)' });
   assert.deepEqual(processorProject(fresh('p'), 'arduino-uno', { runtime: 'circuitpython' }), { error: 'the Arduino Uno has no Python firmware to choose' });
   assert.equal(processorProjectText('p', 'pico', 'pico/main.py'), 'Single device project \'p\' made for the Raspberry Pi Pico: its firmware pico/main.py, which blinks its LED.');
   assert.equal(processorProjectText('p', 'explorer-1632', null), 'Single device project \'p\' made for the Explorer 16/32: no firmware yet: its row\'s Add Source makes its program in pic/ (its main.c, XC16\'s starter), and Implement\'s Build its .hex (the MCP\'s new_source and run_process firmware).');

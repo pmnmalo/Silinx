@@ -45,7 +45,7 @@ test('#6648 the MSP430 node meets the node contract: its ports the device\'s pin
   const node = msp430Contract({ device: 'MSP430G2553', firmware: await firmware(BLINK) });
   assert.deepEqual(contractProblems(node), []);
   assert.equal(fidelityProblem(MSP430_FIDELITY), null);
-  assert.deepEqual(node.ports.map((p) => p.name), ['P1.0', 'P1.1', 'P1.2', 'P1.3', 'P1.4', 'P1.5', 'P1.6', 'P1.7', 'P2.0', 'P2.1', 'P2.2', 'P2.3', 'P2.4', 'P2.5', 'P2.6', 'P2.7']);
+  assert.deepEqual(node.ports.map((p) => p.name), ['P1_0', 'P1_1', 'P1_2', 'P1_3', 'P1_4', 'P1_5', 'P1_6', 'P1_7', 'P2_0', 'P2_1', 'P2_2', 'P2_3', 'P2_4', 'P2_5', 'P2_6', 'P2_7']);
   assert.ok(node.ports.every((p) => p.volts === 3.3 && p.dir === 'inout'), JSON.stringify(node.ports[0]));
   assert.equal(new Msp430Board({ device: 'MSP430FR2433', firmware: await firmware('int main(void) { for (;;); }', 'msp430fr2433') }).inputs.length, 19);
 });
@@ -53,17 +53,17 @@ test('#6648 the MSP430 node meets the node contract: its ports the device\'s pin
 test('#6648 run(t1, inputEvents): P1.0 toggled every millisecond, P1.3 pressed at 5.5 ms switching it to every 4 ms; saved and restored', async () => {
   const node = msp430Contract({ device: 'MSP430G2553', firmware: await firmware(BLINK) });
   const a = node.run(5.5e9);
-  const edges = (outs) => outs.filter((o) => o.pin === 'P1.0').map((o) => [o.t, o.value]);
+  const edges = (outs) => outs.filter((o) => o.pin === 'P1_0').map((o) => [o.t, o.value]);
   const first = edges(a.outputs);
   // (P1.0 an output at 0, then the timer's toggles from its start, after the C runtime's start-up, a millisecond apart)
   const start = first[1][0] - 1e9;
   assert.ok(start > 0 && start < 1e9, `${start}`);
   assert.ok(first[0][0] < start && first[0][1] === 0, 'P1.0 made an output, low');
   assert.deepEqual(first.slice(1).map(([t, v]) => [ms(t - start), v]), [[1, 1], [2, 0], [3, 1], [4, 0], [5, 1]]);
-  assert.equal(node.value('P1.3'), 1, 'its pull-up');
-  assert.equal(node.engine.pulled('P1.3'), true);
+  assert.equal(node.value('P1_3'), 1, 'its pull-up');
+  assert.equal(node.engine.pulled('P1_3'), true);
   const saved = node.save();
-  const press = [{ pin: 'P1.3', t: 5.5e9, value: 0 }, { pin: 'P1.3', t: 5.6e9, value: null }];
+  const press = [{ pin: 'P1_3', t: 5.5e9, value: 0 }, { pin: 'P1_3', t: 5.6e9, value: null }];
   const b = node.run(20e9, press);
   // (its counter restarted at the toggle of 5 ms: from the press on, the fourth tick after it, then every 4 ms)
   assert.deepEqual(edges(b.outputs).map(([t, v]) => [ms(t - start), v]), [[9, 0], [13, 1], [17, 0]], 'from the press on, every 4 ms');
@@ -89,9 +89,9 @@ __attribute__((interrupt(USCIAB0RX_VECTOR))) void rx(void) { UCA0TXBUF = UCA0RXB
   const bit = 1e12 / 9600, t0 = 2e9;
   // 'A' (0x41) on P1.1: idle, start, its bits LSB first, stop
   const levels = [0, ...[...Array(8).keys()].map((i) => (0x41 >> i) & 1), 1];
-  const inputs = [{ pin: 'P1.1', t: 0, value: 1 }, ...levels.map((v, i) => ({ pin: 'P1.1', t: Math.round(t0 + i * bit), value: v }))];
+  const inputs = [{ pin: 'P1_1', t: 0, value: 1 }, ...levels.map((v, i) => ({ pin: 'P1_1', t: Math.round(t0 + i * bit), value: v }))];
   const { outputs } = node.run(5e9, inputs);
-  const tx = outputs.filter((o) => o.pin === 'P1.2');
+  const tx = outputs.filter((o) => o.pin === 'P1_2');
   assert.equal(tx[0].value, 1, 'TXD idle high once P1.2 is the UART\'s');
   // the answer's frame, sampled at its bits' middles from its start bit's edge
   const startEdge = tx.find((o) => o.value === 0).t, rate = 1e6 / 104.125;
@@ -119,7 +119,7 @@ test('#6648 its messages at their times: the watchdog\'s reset (a warning), the 
 test('#6648 a firmware of another kind, or of the other device, refused and said; the FR2433\'s pins driven once LOCKLPM5 is cleared', async () => {
   const none = new Msp430Board({ device: 'MSP430G2553', firmware: { name: 'n/main.c', data: 'int main;' } });
   assert.equal(none.finished, 'error');
-  assert.deepEqual(none.messages(), [{ kind: 'error', time: 0, text: 'its firmware n/main.c: n/main.c is not a .hex (Intel HEX) or a .txt (TI-TXT)' }]);
+  assert.deepEqual(none.messages(), [{ kind: 'error', time: 0, text: 'its firmware n/main.c: n/main.c is not an .elf, a .hex (Intel HEX) or a .txt (TI-TXT)' }]);
   assert.deepEqual(none.run(1e9).outputs, []);
   const fr = await firmware('#include <msp430.h>\nint main(void) { WDTCTL = WDTPW | WDTHOLD; P1DIR |= BIT0; P1OUT |= BIT0; PM5CTL0 &= ~LOCKLPM5; for (;;); }', 'msp430fr2433');
   // (the G2553's program from 0xC000, vacant on the FR2433, whose FRAM starts at 0xC400)
@@ -128,7 +128,7 @@ test('#6648 a firmware of another kind, or of the other device, refused and said
   assert.deepEqual(wrong.messages()[0].text, 'its firmware n/n.hex: the program has a byte at 0xC000, outside the MSP430FR2433\'s memory');
   const board = new Msp430Board({ device: 'MSP430FR2433', firmware: fr });
   const { outputs } = board.run(1e9);
-  assert.deepEqual(outputs.filter((o) => o.pin === 'P1.0').map((o) => o.value), [1], 'driven once unlocked, at its PxOUT');
+  assert.deepEqual(outputs.filter((o) => o.pin === 'P1_0').map((o) => o.value), [1], 'driven once unlocked, at its PxOUT');
   assert.deepEqual(Object.keys(board.registers()), ['R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11', 'R12', 'R13', 'R14', 'R15', 'PC', 'SP', 'SR']);
   assert.deepEqual([...msp430Image({ name: 'p.txt', data: '@C000\n01 02\nq\n' })], [[0xc000, 1], [0xc001, 2]]);
 });

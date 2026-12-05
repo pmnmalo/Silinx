@@ -13,7 +13,7 @@ import * as DEVICE_VIEWS_MODULE from '../core/source-types.js';
 const WIZARDS = ['clock_manager', 'block_memory', 'xadc'];   // (their own tools in the MCP server: New Source's Wizard >)
 
 test('the table: every kind of device, every type a source New Source makes (or a wizard of an FPGA), no constraints file', () => {
-  assert.deepEqual(Object.keys(DEVICE_SOURCES), ['fpga', 'design', 'avr', 'rp2040', 'esp32', 'rp2350', 'nrf52', 'pic24', 'stm32']);
+  assert.deepEqual(Object.keys(DEVICE_SOURCES), ['fpga', 'design', 'avr', 'rp2040', 'esp32', 'rp2350', 'nrf52', 'pic24', 'stm32', 'msp430']);
   assert.deepEqual(Object.keys(DEVICE_IMPORTS), Object.keys(DEVICE_SOURCES));
   for (const [kind, types] of Object.entries(DEVICE_SOURCES)) {
     assert.equal(new Set(types).size, types.length, kind);
@@ -41,7 +41,7 @@ test('the table: every kind of device, every type a source New Source makes (or 
 test('deviceKind: an FPGA, a design node, each microcontroller board by its architecture; none for a terminal, a circuit, an unknown board', () => {
   assert.equal(deviceKind({ kind: 'fpga' }), 'fpga');
   assert.equal(deviceKind({ kind: 'design' }), 'design');
-  const want = { 'arduino-uno': 'avr', 'arduino-nano': 'avr', 'explorer-1632': 'pic24', pico: 'rp2040', 'pico-w': 'rp2040', pico2: 'rp2350', 'pico2-w': 'rp2350', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32', 'esp32-s3-devkitc': 'esp32', 'microbit-v2': 'nrf52', 'nucleo-f401re': 'stm32', bluepill: 'stm32' };
+  const want = { 'arduino-uno': 'avr', 'arduino-nano': 'avr', 'explorer-1632': 'pic24', pico: 'rp2040', 'pico-w': 'rp2040', pico2: 'rp2350', 'pico2-w': 'rp2350', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32', 'esp32-s3-devkitc': 'esp32', 'microbit-v2': 'nrf52', 'nucleo-f401re': 'stm32', bluepill: 'stm32', 'msp-exp430g2et': 'msp430', 'msp-exp430fr2433': 'msp430' };
   assert.deepEqual(Object.fromEntries(MCU_BOARDS.map(b => [b.id, deviceKind({ kind: 'mcu', board: b.id })])), want);
   for (const n of [{ kind: 'terminal' }, { kind: 'circuit' }, { kind: 'broker' }, { kind: 'mcu', board: 'nope' }, { kind: 'mcu' }, null, undefined]) assert.equal(deviceKind(n), null);
 });

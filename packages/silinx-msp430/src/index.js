@@ -8,5 +8,6 @@ export { Bus } from './bus.js';
 export { MSP430G2553, MSP430FR2433, DEVICES, deviceByName, regionOf, LPM } from './devices.js';
 export * as sr from './devices.js';
 export { parseHex, parseTiTxt, parseImage, writeTiTxt } from './hex.js';
+export { parseElf } from './elf.js';
 export { assemble, MNEMONICS } from './asm.js';
 export { format1Cycles, format2Cycles } from './cycles.js';

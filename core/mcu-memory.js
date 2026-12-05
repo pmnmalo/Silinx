@@ -34,6 +34,10 @@ const MEMORIES = {
   // (the STM32 boards, #6647: their parts' flash and SRAM, the stack's 1 KB at the SRAM's top among its static data's)
   'nucleo-f401re': { flash: { size: 512 * 1024, unit: 'bytes' }, ram: { size: 96 * 1024, unit: 'bytes' } },
   bluepill: { flash: { size: 64 * 1024, unit: 'bytes' }, ram: { size: 20 * 1024, unit: 'bytes' } },
+  // (the MSP430 LaunchPads, #6648: the G2553's 16 KB of flash and 512 B of RAM; the FR2433's 15.5 KB of FRAM (its
+  // program's, the vectors' included) and 4 KB of RAM; the stack at the RAM's top among the static data's)
+  'msp-exp430g2et': { flash: { size: 16 * 1024, unit: 'bytes' }, ram: { size: 512, unit: 'bytes' } },
+  'msp-exp430fr2433': { flash: { size: 15 * 1024 + 512, unit: 'bytes' }, ram: { size: 4 * 1024, unit: 'bytes' } },
 };
 // (CircuitPython's CIRCUITPY drive on a Pico, 1 MiB; on a Pico 2 the same, at the same place, #7038: as its firmware formats it)
 const CIRCUITPY = 1024 * 1024;

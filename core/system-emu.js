@@ -82,6 +82,15 @@ const EMU_BOARDS = {
     const b = mcuBoard(n.board), btn = Object.entries(b.buttons ?? {}).map(([name, pin]) => ({ pin, kind: 'btn', activeLow: true, name }));
     return { id: n.id, kind: 'mcu', board: b, header: true, inputs: [...headerInputs(n, b, used, btn.map(x => x.pin)), ...btn], outputs: [...b.pins], led: b.led, ledOn: b.ledOn ?? 1, rest: btn.map(x => x.pin) };
   },
+  // (an MSP430 LaunchPad's header pins, its LEDs (the G2ET's D1, D2 and RGB D3; the FR2433's LED1 and LED2) and its buttons:
+  // the G2ET's S1 pulled up by the board (R6: at 1 until pressed), the FR2433's S1 and S2 by the program's own pull-ups
+  // (released: floating), #6648)
+  'mcu:msp430': (n, { used }) => {
+    const b = mcuBoard(n.board), btn = Object.entries(b.buttons).map(([name, pin]) => ({ pin, kind: 'btn', activeLow: true, name, ...(b.pullups.includes(name) ? {} : { float: true }) }));
+    const leds = Object.entries(b.leds).map(([name, [pin, colour]]) => ({ name, pin, colour }));
+    return { id: n.id, kind: 'mcu', board: b, header: true, inputs: [...headerInputs(n, b, used, btn.map(x => x.pin)), ...btn],
+      outputs: [...new Set([...b.pins, ...leds.map(x => x.pin), ...btn.map(x => x.pin)])], led: null, leds, rest: btn.filter(x => !x.float).map(x => x.pin) };
+  },
   // (a Pico's pins and its LED on GP25; a Pico W's LED is its wireless chip's, not one of its pins, #5909)
   // (a Pico 2's pins and its LED on GP25, #6644)
   'mcu:rp2350': (n, { used }) => { const b = mcuBoard(n.board); return { id: n.id, kind: 'mcu', board: b, header: true, inputs: headerInputs(n, b, used), outputs: [...b.pins], led: b.led ?? null }; },
@@ -161,7 +170,10 @@ export function boardStates(sim, boards, t0, t1, prev = {}) {
     } else {
       const span = t1 - t0;
       // (a header pin held from outside at its level, #5885: not the node's view of it, its pull-up's)
-      out[b.id] = { pins: { ...Object.fromEntries(b.outputs.map(p => [p, trace(p).at(-1)])), ...b.pinsIn }, ...(b.pinsIn && Object.keys(b.pinsIn).length ? { pinsIn: { ...b.pinsIn } } : {}), ...(b.led ? { led: ledLevel(b, span > 0 ? onTime(trace(b.led), t0, t1) / span : trace(b.led).at(-1) ?? 0) } : {}) };
+      const level = p => (span > 0 ? onTime(trace(p), t0, t1) / span : trace(p).at(-1) ?? 0);
+      out[b.id] = { pins: { ...Object.fromEntries(b.outputs.map(p => [p, trace(p).at(-1)])), ...b.pinsIn }, ...(b.pinsIn && Object.keys(b.pinsIn).length ? { pinsIn: { ...b.pinsIn } } : {}), ...(b.led ? { led: ledLevel(b, level(b.led)) } : {}),
+        // (a board of several LEDs, each its brightness by its name: an MSP430 LaunchPad's, #6648)
+        ...(b.leds ? { lights: Object.fromEntries(b.leds.map(x => [x.name, level(x.pin)])) } : {}) };
     }
     for (const p of b.outputs) { const tr = trace(p), v = tr.at(-1); tr.length = 0; tr.push(t1, v); }
   }
@@ -187,5 +199,6 @@ export function setBoardInput(sim, board, pin, value) {
   if (board.senses && pin in board.senses) { setMicrobitInput(sim, board, pin, value); return; }
   const i = board.inputs.find(x => x.pin === pin);
   if (!i) throw new Error(`'${pin}' is not a switch or a button of ${board.id}'s board`);
-  sim.nodes.get(board.id).setPin(pin, (value ? 1 : 0) ^ (i.activeLow ? 1 : 0));
+  // (a button nothing pulls up, released: its pin floating, the program's pull-up's; an MSP430 LaunchPad's, #6648)
+  sim.nodes.get(board.id).setPin(pin, i.float && !value ? null : (value ? 1 : 0) ^ (i.activeLow ? 1 : 0));
 }

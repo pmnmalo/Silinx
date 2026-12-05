@@ -6,7 +6,7 @@
 // its board named in silinx.json's `board`, which no other multi-device project has (theirs is null): that makes it a Board
 // project (core/project-mode.js modeOf), its Design pane's top row the board (web/js/design-system.js), no System row.
 // It starts with a firmware that blinks the board's LED (the micro:bit's beats a heart on its display; the PIC24 none: no compiler for it here; its .hex is MPLAB X's;
-// an STM32 board's a main.c, its .hex built by its Build, #6647).
+// an STM32 board's a main.c, its .hex built by its Build, #6647; an MSP430 LaunchPad's too, #6648).
 // Isomorphic module (browser + Node).
 import { MCU_BOARDS, mcuBoard, mcuType, newSystem, writeSystem } from './system-doc.js';
 import { addNode } from './system-edit.js';
@@ -19,7 +19,7 @@ export const PROCESSOR_BOARDS = MCU_BOARDS;
 /** The types of board a single device project chooses first (New Project's Board Type): the FPGA boards, then each processor's
  *  (its `type`, else its `arch`, core/system-doc.js MCU_BOARDS' mcuType: the Pico 2's the Pico's, #6644), its label the
  *  family a student knows it by. */
-export const BOARD_TYPES = [{ id: 'fpga', label: 'FPGA' }, { id: 'avr', label: 'Arduino' }, { id: 'pic24', label: 'PIC24' }, { id: 'rp2040', label: 'Raspberry Pi Pico' }, { id: 'esp32', label: 'ESP32' }, { id: 'nrf52', label: 'micro:bit' }, { id: 'stm32', label: 'STM32' }];
+export const BOARD_TYPES = [{ id: 'fpga', label: 'FPGA' }, { id: 'avr', label: 'Arduino' }, { id: 'pic24', label: 'PIC24' }, { id: 'rp2040', label: 'Raspberry Pi Pico' }, { id: 'esp32', label: 'ESP32' }, { id: 'nrf52', label: 'micro:bit' }, { id: 'stm32', label: 'STM32' }, { id: 'msp430', label: 'MSP430 LaunchPad' }];
 /** The type of the board `id` (BOARD_TYPES' id): a processor board's, else FPGA. */
 export const boardType = id => mcuType(mcuBoard(id)) ?? 'fpga';
 /** The processor boards of the type `type`. */
@@ -41,7 +41,7 @@ export const processorNodeOf = sys => sys?.nodes?.find(n => isProcessorBoard(n.b
 export const processorBoardOf = pj => (isSystemProject(pj) && mcuBoard(pj?.board) ? pj.board : null);
 
 // its node's id: the board's short name
-const NODE_ID = { 'arduino-uno': 'uno', 'arduino-nano': 'nano', 'explorer-1632': 'pic', pico: 'pico', 'pico-w': 'picow', pico2: 'pico2', 'pico2-w': 'pico2w', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32c3', 'esp32-s3-devkitc': 'esp32s3', 'microbit-v2': 'microbit', 'nucleo-f401re': 'nucleo', bluepill: 'bluepill' };
+const NODE_ID = { 'arduino-uno': 'uno', 'arduino-nano': 'nano', 'explorer-1632': 'pic', pico: 'pico', 'pico-w': 'picow', pico2: 'pico2', 'pico2-w': 'pico2w', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32c3', 'esp32-s3-devkitc': 'esp32s3', 'microbit-v2': 'microbit', 'nucleo-f401re': 'nucleo', bluepill: 'bluepill', 'msp-exp430g2et': 'g2et', 'msp-exp430fr2433': 'fr2433' };
 /** The node's id of the processor board `id`. */
 export const processorNodeId = id => NODE_ID[id] ?? 'mcu';
 
@@ -106,6 +106,40 @@ while True:
 // an STM32 board's starter (#6647): its LED blinked every half second by SysTick, at the clock the part starts with (the
 // HSI)
 /** The starter's main.c of the STM32 board `board`: its LED blinked. */
+// an MSP430 LaunchPad's starter (#6648): its LED (P1.0) blinked about every half second, the watchdog an interval timer
+// waking the CPU from LPM0 every 32768 SMCLK cycles (the G2553's DCO at its calibrated 1 MHz; the FR2433's DCOCLKDIV
+// at its 1.048576 MHz from reset), its pins driven once the FR2433's LOCKLPM5 is cleared
+/** The starter's main.c of the MSP430 LaunchPad `board`: its LED blinked. */
+export function msp430Starter(board) {
+  const b = mcuBoard(board), fr = b.chip === 'msp430fr2433';
+  const led = Object.entries(b.leds).find(([, [p]]) => p === b.led), port = b.led.slice(1, 2), bit = b.led.slice(3), pin = b.led.replace('_', '.');
+  return `/* main.c: the starter program of an ${b.name} project (its ${b.mcu}). Its LED ${led[0]} (${pin}, ${led[1][1]})
+ * blinks about every half second, timed by the watchdog as an interval timer, the CPU asleep (LPM0) in between.
+ * Build it (Implement's Build), then emulate it (Emulate Node) or program the board. */
+#include <msp430.h>
+
+static volatile unsigned ticks;
+
+int main(void) {
+    WDTCTL = WDT_MDLY_32;   /* the watchdog an interval timer: every 32768 SMCLK cycles, about 32 ms at 1 MHz */
+${fr ? '' : '    BCSCTL1 = CALBC1_1MHZ;  /* the DCO at 1 MHz, its calibration */\n    DCOCTL = CALDCO_1MHZ;\n'}    P${port}DIR |= BIT${bit};      /* ${pin}: an output, low */
+    P${port}OUT &= ~BIT${bit};
+${fr ? '    PM5CTL0 &= ~LOCKLPM5;   /* the pins driven as set (they are held until LOCKLPM5 is cleared) */\n' : ''}    ${fr ? 'SFRIE1' : 'IE1'} |= WDTIE;        /* the watchdog's interrupt */
+    for (;;) {
+        __bis_SR_register(LPM0_bits | GIE);   /* asleep until the watchdog's interrupt */
+        if (++ticks == 15) {                  /* 15 x 32 ms: about half a second */
+            ticks = 0;
+            P${port}OUT ^= BIT${bit};             /* the LED toggled */
+        }
+    }
+}
+
+__attribute__((interrupt(WDT_VECTOR))) void watchdog(void) {
+    __bic_SR_register_on_exit(LPM0_bits);    /* awake after the interrupt */
+}
+`;
+}
+
 export function stm32Starter(board) {
   const b = mcuBoard(board), f1 = b.chip === 'stm32f103c8';
   const port = b.led.slice(1, 2), bit = Number(b.led.slice(2)), hz = f1 ? 8 : 16;
@@ -151,6 +185,8 @@ export function starterFiles(board, id, runtime = null) {
   if (b.arch === 'esp32') return { firmware: `${id}/main.py`, files: [{ path: `${id}/main.py`, text: MICROPYTHON(b.name, 2).replace('its LED on', 'an LED on GPIO2 on').replace('led = Pin(2, Pin.OUT)\n', 'led = Pin(2, Pin.OUT)\non = False\n').replace('    led.toggle()\n', '    on = not on\n    led.value(on)\n') }] };
   // (an STM32 board's C, #6647: its firmware the .hex its Build makes)
   if (b.build === 'stm32') return { firmware: `${id}/${id}.hex`, files: [{ path: `${id}/main.c`, text: stm32Starter(board) }] };
+  // (an MSP430 LaunchPad's C, #6648: its firmware the .hex its Build makes)
+  if (b.build === 'msp430') return { firmware: `${id}/${id}.hex`, files: [{ path: `${id}/main.c`, text: msp430Starter(board) }] };
   if (OWN_STARTERS[b.arch]) return { firmware: `${id}/main.py`, files: [{ path: `${id}/main.py`, text: OWN_STARTERS[b.arch].text }] };
   return { firmware: null, files: [] };
 }
@@ -174,7 +210,7 @@ export function processorProject(pj, board, { runtime = null } = {}) {
 }
 
 /** What a new processor board's project is, said (New Project's console line, the MCP's new_project's text). */
-export const processorProjectText = (name, board, firmware) => `Single device project '${name}' made for the ${mcuBoard(board).name}: ${mcuBoard(board).build === 'stm32' ? `its program ${processorNodeId(board)}/main.c, which blinks its LED: Implement's Build makes its firmware ${firmware}` : firmware ? `its firmware ${firmware}, which ${OWN_STARTERS[mcuBoard(board).arch]?.does ?? 'blinks its LED'}` : `no firmware yet: its row's Add Source makes its program in ${processorNodeId(board)}/ (its main.c, XC16's starter), and Implement's Build its .hex (the MCP's new_source and run_process firmware)`}.`;
+export const processorProjectText = (name, board, firmware) => `Single device project '${name}' made for the ${mcuBoard(board).name}: ${['stm32', 'msp430'].includes(mcuBoard(board).build) ? `its program ${processorNodeId(board)}/main.c, which blinks its LED: Implement's Build makes its firmware ${firmware}` : firmware ? `its firmware ${firmware}, which ${OWN_STARTERS[mcuBoard(board).arch]?.does ?? 'blinks its LED'}` : `no firmware yet: its row's Add Source makes its program in ${processorNodeId(board)}/ (its main.c, XC16's starter), and Implement's Build its .hex (the MCP's new_source and run_process firmware)`}.`;
 
 
 /** What a new project from a processor board's example is, said (New Project's console line, the MCP's

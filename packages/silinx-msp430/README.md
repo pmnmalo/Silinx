@@ -42,9 +42,12 @@ that costs nothing between its events:
   sensor, the references;
 - the FR2433's RTC counter and its 32-bit hardware multiplier, MPY32 (the one msp430-gcc's code for it calls, libmul_f5).
 
-A System's node (phase 4a): `new Msp430Node({ device, image })`, its time in ps, `run(t1, inputEvents)` with each input
-event `{ pin, t, value }` at its time and the pins' changes coming back in time order (the UARTs' frames bit by bit on
-TXD, RXD's frames sampled into RXBUF), its messages with their times.
+A System's node (phase 4a): `new Msp430Node({ device, image, crystal })`, its time in ps, `run(t1, inputEvents)` with
+each input event `{ pin, t, value }` at its time and the pins' changes coming back in time order (the UARTs' frames bit
+by bit on TXD, RXD's frames sampled into RXBUF), its messages with their times; its pins named as Energia names them
+(`P1_0`: a System's pin names have no dot), its `before` and `after` hooks around each instruction (a debugger's).
+`crystal: false` is a G2553 whose LFXT1 has no crystal, as on the LaunchPad (ACLK from it stopped, OFIFG set again);
+`parseElf(bytes)` loads a program from its ELF, as objcopy writes it.
 
 Not yet: the USCI_B and eUSCI_B (SPI, I2C), the UARTs' SPI mode, the comparator, the G2553's flash controller.
 

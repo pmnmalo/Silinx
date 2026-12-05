@@ -29,6 +29,8 @@ export const PROCESSOR_EXAMPLES = {
   nrf52: ['blinky-microbit', 'traffic-microbit', 'stopwatch-microbit', 'clock-microbit', 'lock-microbit', 'uart-microbit'],
   // (the STM32 boards', #6647: in C on the Pico's shield, each board's its own; scripts/stm32-examples.mjs)
   stm32: ['nucleo', 'bluepill'].flatMap(b => ['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => `${n}-${b}`)),
+  // (the MSP430 LaunchPads', #6648: their phase 6's)
+  msp430: [],
 };
 /** The boards whose examples are their own (#6645), each its examples' suffix: an example of another board of their type
  *  is not theirs (its bench wired to its board's headers). */

@@ -140,7 +140,7 @@ export function withCableLinks(sys, circuits, { isBoard }) {
 }
 
 // a board's node's id by default, its board's (the examples' own: uno, esp32, pico, pic; an FPGA board's fpga)
-const NODE_BASE = { 'arduino-uno': 'uno', 'arduino-nano': 'nano', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32c3', 'esp32-s3-devkitc': 'esp32s3', pico: 'pico', 'pico-w': 'pico', pico2: 'pico2', 'pico2-w': 'pico2', 'explorer-1632': 'pic', 'microbit-v2': 'microbit', 'nucleo-f401re': 'nucleo', bluepill: 'bluepill' };
+const NODE_BASE = { 'arduino-uno': 'uno', 'arduino-nano': 'nano', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32c3', 'esp32-s3-devkitc': 'esp32s3', pico: 'pico', 'pico-w': 'pico', pico2: 'pico2', 'pico2-w': 'pico2', 'explorer-1632': 'pic', 'microbit-v2': 'microbit', 'nucleo-f401re': 'nucleo', bluepill: 'bluepill', 'msp-exp430g2et': 'g2et', 'msp-exp430fr2433': 'fr2433' };
 
 /**
  * A board part placed on the bench `m` (its id `partId`; #6328's third step): its node of the System `sys`. A part

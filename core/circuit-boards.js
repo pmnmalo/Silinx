@@ -44,6 +44,11 @@ export const BOARD_ART = {
   // ST-Link's part at the top, its morpho connectors CN7 and CN10 (2 x 19 each) by its long edges, its pin 1 CN7's 1)
   bluepill: { w: 500, h: 215, pitch: 24, pin1: [22, 179.5] },
   'nucleo-f401re': { w: 496, h: 585, pitch: 18, pin1: [18, 234] },
+  // (the MSP430 LaunchPads, #6648, by TI's photographs (SLAU772, SLAU739) at the BoosterPack's 1.8 inch between J1 and J2:
+  // the MSP-EXP430G2ET 2.29 x 2.98 inch, the MSP-EXP430FR2433 2.39 x 3.17 inch, J1's pin 1 (3V3) about 1.57 inch from the
+  // top edge)
+  'msp-exp430g2et': { w: 412, h: 536, pitch: 18, pin1: [43, 283] },
+  'msp-exp430fr2433': { w: 430, h: 571, pitch: 18, pin1: [47.5, 284] },
   basys2: { w: 840, h: 556, pitch: 19.4, pin1: [113, 48] },
   nexys2: { w: 860, h: 720, pitch: 15.5, pin1: [299.5, 49.5] },
   // (122 x 83 mm, #6433: 48 pitches across; its pin 1 JE's 1, the outer row of the bottom edge's first Pmod)
@@ -224,6 +229,18 @@ function nucleo() {
   const b = mcuBoard('nucleo-f401re');
   const pins = [...CN7.map((s, i) => stm32Pin(b, i + 1, s, i % 2, i >> 1)), ...CN10.map((s, i) => stm32Pin(b, 39 + i, s, 24 + (i % 2), i >> 1))];
   return { type: 'nucleo-f401re', title: b.name, kind: 'board', board: b.id, vio: b.vio, prefix: 'NU', size: artSize('nucleo-f401re'), pins, bridges: power(pins) };
+}
+// the MSP430 LaunchPads (#6648), seen from above, their eZ-FET at the top: their BoosterPack headers J1 (by the left edge,
+// pins 1-10 top to bottom) and J2 (1.8 inch to its right, pin 20 at the top down to 11), and J3 beside J1's top (5V,
+// GND); a pin a port pin at 3.3 V, a supply (3V3, 5V, GND) or one not simulated (TEST, RST)
+const G2ET_HEADERS = { j1: ['3V3', 'P1_0', 'P1_1', 'P1_2', 'P1_3', 'P1_4', 'P1_5', 'P2_0', 'P2_1', 'P2_2'], j2: ['GND', 'P2_6', 'P2_7', 'TEST', 'RST', 'P1_7', 'P1_6', 'P2_5', 'P2_4', 'P2_3'] };
+const FR2433_HEADERS = { j1: ['3V3', 'P1_0', 'P1_5', 'P1_4', 'P1_6', 'P1_7', 'P2_4', 'P2_7', 'P1_3', 'P1_2'], j2: ['GND', 'P1_1', 'P2_2', 'P3_2', 'RST', 'P2_6', 'P2_5', 'P3_1', 'P2_1', 'P2_0'] };
+function launchpad(id, h) {
+  const b = mcuBoard(id);
+  const one = (n, name, dx, dy) => (name === '3V3' || name === '5V' ? pin(n, name, 'vcc', dx, dy, { supply: true, volts: name === '5V' ? 5 : 3.3 })
+    : name === 'GND' ? pin(n, name, 'gnd', dx, dy, { supply: true }) : b.pins.includes(name) ? pin(n, name, 'board', dx, dy, { volts: b.vio }) : pin(n, name, 'nc', dx, dy));
+  const pins = [...h.j1.map((s, i) => one(i + 1, s, 0, i)), ...h.j2.map((s, i) => one(20 - i, s, 18, i)), one(21, '5V', 1, 0), one(22, 'GND', 1, 1)];
+  return { type: id, title: b.name, kind: 'board', board: b.id, vio: b.vio, prefix: id === 'msp-exp430g2et' ? 'LP' : 'LF', size: artSize(id), pins, bridges: power(pins) };
 }
 // a BBC micro:bit v2 (#6646), seen from the front: its edge connector's pins in their order, left to right, as an edge
 // connector's breakout has them, 0.1 inch apart: P0, P1 and P2 its rings, 3V and GND its supply's (3V powers the
@@ -643,7 +660,7 @@ const TERASIC_BOARDS = [
 
 
 /** The boards as parts: the Arduinos, the ESP32, the Picos (#5898), the Explorer 16/32 (#5484), then the FPGA boards (the Cmod A7's DIP, #6636). */
-export const BOARD_PARTS = [uno(), nano(), esp32(), esp32Devkit('esp32-c3-devkitm'), esp32Devkit('esp32-s3-devkitc'), pico('pico'), pico('pico-w'), pico('pico2'), pico('pico2-w'), microbit(), bluepill(), nucleo(), explorer(), ...FPGA_BOARDS.map(fpgaBoard), cmodA7(), papilio(), ...KIT_BOARDS, ...TERASIC_BOARDS, fpgaBoard(ARTY_S7), edge(), realDigital('boolean'), realDigital('urbana'), ...VGA_BOARDS.map(vgaBoard)];
+export const BOARD_PARTS = [uno(), nano(), esp32(), esp32Devkit('esp32-c3-devkitm'), esp32Devkit('esp32-s3-devkitc'), pico('pico'), pico('pico-w'), pico('pico2'), pico('pico2-w'), microbit(), bluepill(), nucleo(), launchpad('msp-exp430g2et', G2ET_HEADERS), launchpad('msp-exp430fr2433', FR2433_HEADERS), explorer(), ...FPGA_BOARDS.map(fpgaBoard), cmodA7(), papilio(), ...KIT_BOARDS, ...TERASIC_BOARDS, fpgaBoard(ARTY_S7), edge(), realDigital('boolean'), realDigital('urbana'), ...VGA_BOARDS.map(vgaBoard)];
 
 // ------------------------------------------------------------------ the System's instruments
 // The bench's instruments that are a System's nodes (#6431, #6433): a Terminal (a computer's serial terminal, its UART

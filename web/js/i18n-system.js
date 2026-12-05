@@ -222,6 +222,10 @@ export const SYSTEM_PT_PATTERNS = [
   // (the Implement task's tree, #5581's part 4: a firmware given, a node Silinx does not program yet)
   // (an STM32 board's, #6647: web/js/emulator-stm32.js)
   [/^B1 USER \((P[A-H]\d+), 0 while pressed\)$/, 'B1 USER ($1, 0 enquanto premido)'], [/^(LED|LD2) \((P[A-H]\d+)\)$/, '$1 (pino $2)'],
+  // (an MSP430 LaunchPad's, #6648: web/js/emulator-msp430.js)
+  [/^(S[12]) \((P\d\.\d), 0 while pressed\)$/, '$1 ($2, 0 enquanto premido)'],
+  [/^(D[12]|LED[12]) \((P\d\.\d)\)$/, '$1 (pino $2)'], [/^D3 (red|green|blue) \((P\d\.\d)\)$/, (m, c, p) => `D3 ${{ red: 'vermelho', green: 'verde', blue: 'azul' }[c]} (pino ${p})`],
+  [/^(\S+): an MSP430 LaunchPad is not programmed by Silinx yet: load its (\S+) with UniFlash or mspdebug$/, '$1: uma LaunchPad MSP430 ainda não é programada pelo Silinx: carregue o seu $2 com o UniFlash ou o mspdebug'],
   [/^Firmware: (\S+)$/, 'Programa (firmware): $1'], [/^(\S+): its firmware (\S+), made outside Silinx: nothing to build$/, '$1: o seu firmware $2, feito fora do Silinx: nada a construir'],
   [/^(\S+): a PIC24 is not programmed by Silinx yet: load its (\S+) with MPLAB IPE$/, '$1: um PIC24 ainda não é programado pelo Silinx: carregue o seu $2 com o MPLAB IPE'],
   [/^(\S+): a MicroPython node is not programmed by Silinx yet: copy its \.py files with mpremote$/, '$1: um nó MicroPython ainda não é programado pelo Silinx: copie os seus ficheiros .py com o mpremote'],

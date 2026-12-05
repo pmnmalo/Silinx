@@ -25,6 +25,7 @@ import { esp32BoardArt } from './emulator-esp32.js';
 import { picoArt } from './emulator-pico.js';
 import { microbitArt } from './emulator-microbit-art.js';
 import { stm32Art, STM32_ARTS } from './emulator-stm32.js';
+import { msp430Art, MSP430_ARTS } from './emulator-msp430.js';
 import { explorerArt } from './emulator-explorer.js';
 import { basys2Art, basys2Places } from './emulator-basys2.js';
 import { nexys2Art, nexys2Places } from './emulator-nexys2.js';
@@ -123,8 +124,8 @@ export function drawBoard(g, p, d) {
   } else {
     // (an Arduino's LED L and power LED; an ESP32's power LED, #5495, #6645; a Pico's LED, no power LED, #5898, #6644; a
     // micro:bit on its edge connector's breakout, its display's LEDs the emulator's alone, #6646; an STM32 board's LED and
-    // power LED, #6647)
-    const { art: body, l, on } = mcuBoard(d.board)?.arch === 'esp32' ? esp32BoardArt(d.board) : d.board === 'microbit-v2' ? microbitArt({ breakout: true }) : STM32_ARTS.includes(d.board) ? stm32Art(d.board) : mcuType(mcuBoard(d.board)) === 'rp2040' ? picoArt(d.board) : arduinoArt(mcuBoard(d.board));
+    // power LED, #6647; an MSP430 LaunchPad's, its LEDs the emulator's alone, #6648)
+    const { art: body, l, on } = mcuBoard(d.board)?.arch === 'esp32' ? esp32BoardArt(d.board) : d.board === 'microbit-v2' ? microbitArt({ breakout: true }) : STM32_ARTS.includes(d.board) ? stm32Art(d.board) : MSP430_ARTS.includes(d.board) ? msp430Art(d.board) : mcuType(mcuBoard(d.board)) === 'rp2040' ? picoArt(d.board) : arduinoArt(mcuBoard(d.board));
     art.append(svgEl(a.w, a.h, body), ...(l ? [sv('circle', { cx: l.x, cy: l.y, r: 6, class: 'circ-bd-led' })] : []), ...(on ? [sv('circle', { cx: on.x, cy: on.y, r: 6, class: 'circ-bd-led circ-bd-on' })] : []));
   }
   g.append(art, ...(VGA_OVER[d.board] ? [vgaModule(p, VGA_OVER[d.board])] : []), sv('rect', { x: ox, y: oy, width: w, height: ht, rx: 4, class: 'circ-board-outline' }),
