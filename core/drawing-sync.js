@@ -46,9 +46,10 @@ export async function projectHdl(P, name) {
   const hdl = (await P.readSources(name)).filter(s => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog'));
   let lib;
   try { lib = compile(hdl); } catch { return {}; }
-  // (a state diagram or an ASM chart on the bench run by its own engine, #7194: an ideal chip, core/circuit-live-model.js)
+  // (a state diagram, an ASM chart or a truth table on the bench run by its own engine, #7194: an ideal chip,
+  // core/circuit-live-model.js)
   const fsms = {};
-  for (const f of (await P.fileTree(name)).filter((x) => /\.(fsm|asm)\.json$/i.test(x))) fsms[f] = await P.readFile(name, f).catch(() => '');
+  for (const f of (await P.fileTree(name)).filter((x) => /\.(fsm|asm|tt|bool)\.json$/i.test(x))) fsms[f] = await P.readFile(name, f).catch(() => '');
   return { modules: await projectModules(P, name), runner: withDrawingModels(modelRunners(lib), fsms) };
 }
 
