@@ -38,6 +38,8 @@ export async function scratchEnv(prefix) {
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), prefix));
   process.env.SILINX_WORKSPACE = path.join(tmp, 'ws');
   process.env.SILINX_CONFIG_DIR = path.join(tmp, 'cfg');
+  // (a single device's files in its device's folder, as the product's, #7013, #7200: a test of the old layout sets it '0')
+  process.env.SILINX_DEVICE_FOLDERS ??= '1';
   await fs.mkdir(process.env.SILINX_CONFIG_DIR, { recursive: true });
   return tmp;
 }
