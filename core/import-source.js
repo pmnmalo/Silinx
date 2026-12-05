@@ -104,3 +104,7 @@ export function folderBase(base) {
 
 /** A new single device's folder (#7013): its board's id (basys2), else its chip's part (xc3s250e). */
 export const newDeviceFolder = (board, device) => folderBase(board || device?.part || 'device');
+
+/** An imported ISE project's constraints file when its .xise lists none (#7317): constraints/top.ucf in the device's
+ *  folder its sources (`files`: [{ path }]) share (basys2/constraints/top.ucf, #7013), else at its root. */
+export const defaultUcf = (files) => { const d = deviceDir({ files }); return `${d ? `${d}/` : ''}constraints/top.ucf`; };
