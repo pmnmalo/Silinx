@@ -6,6 +6,9 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -22,10 +25,10 @@ async function offered(page, text) {
 }
 
 uiTest('#6512 a PCF completes the top\'s ports, the board\'s pins and its keywords; a pin\'s resource on hover', E, async (page) => {
-  await makeProject(env, { name: 'CWords', board: 'icebreaker', device: UP5K, top: 'blink', constraints: 'blink.pcf', files: { 'src/blink.v': BLINK, 'blink.pcf': 'set_io clk 35\n' } });
+  await makeProject(env, { name: 'CWords', board: 'icebreaker', device: UP5K, top: 'blink', constraints: 'icebreaker/blink.pcf', files: { 'icebreaker/src/blink.v': BLINK, 'icebreaker/blink.pcf': 'set_io clk 35\n' } });
   await page.openProject('CWords');
-  await page.eval((f) => window.SilinxApp.openFile(f), 'blink.pcf');
-  await page.waitFor(() => window.Silinx.active?.id === 'file:blink.pcf' && window.Silinx.active.editor);
+  await page.eval((f) => window.SilinxApp.openFile(f), 'icebreaker/blink.pcf');
+  await page.waitFor(() => window.Silinx.active?.id === 'file:icebreaker/blink.pcf' && window.Silinx.active.editor);
   // a keyword
   let o = await offered(page, 'set_');
   assert.deepEqual(o.map((x) => x[0]).sort(), ['set_frequency', 'set_io']);

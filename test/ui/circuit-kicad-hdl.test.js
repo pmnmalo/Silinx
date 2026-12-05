@@ -10,6 +10,9 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { newCircuit } from '../../core/circuit.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -26,10 +29,10 @@ uiTest('Circuit editor: a KiCad part modelled by a module of the project: its ti
   const m = newCircuit('mc', 'vhdl', { breadboard: false });
   m.parts.push({ id: 'P1', type: 'supply', x: -20, y: -20 }, { id: 'U1', type: T, x: 40, y: 20 }, { id: 'S1', type: 'logic-switch', x: 30, y: 20, label: 'a' }, { id: 'D1', type: 'led', x: 50, y: 25, label: 'y' });
   m.wires.push({ id: 'w1', points: [[30, 20], [40, 20]] }, { id: 'w2', points: [[41, 20], [50, 25]] }, { id: 'w3', points: [[51, 25], [-20, -19]] });
-  await makeProject(env, { name: 'CircHdl', top: '', files: { 'src/mc.circ.json': JSON.stringify(m, null, 2), 'src/test_inv.vhd': VHD, 'parts/m.kicad_sym': LIB({ 'Silinx.HDL': 'test_inv' }) } });
+  await makeProject(env, { name: 'CircHdl', top: '', files: { 'xc3s250e/src/mc.circ.json': JSON.stringify(m, null, 2), 'xc3s250e/src/test_inv.vhd': VHD, 'parts/m.kicad_sym': LIB({ 'Silinx.HDL': 'test_inv' }) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircHdl');
-  await page.eval(() => window.SilinxApp.openFile('src/mc.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/mc.circ.json'));
   await page.waitFor((ed, t) => document.querySelector(`${ed} .circ-lib-part[data-part="${t}"]`), [ED, T], { what: 'its row' });
   assert.equal(await page.eval((ed, t) => document.querySelector(`${ed} .circ-lib-part[data-part="${t}"]`).title, ED, T), 'TEST-INV, by its module test_inv: click it, then the drawing (Esc: done)');
   assert.equal(await page.eval((ed) => document.querySelectorAll(`${ed} [data-id=U1] .circ-model-body`).length, ED), 1);

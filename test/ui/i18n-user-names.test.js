@@ -8,6 +8,9 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -29,7 +32,7 @@ const pt = (page) => page.eval(async () => (await import('/js/i18n.js')).setLang
 const en = (page) => page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
 
 uiTest('#4705 projects named clock, Counter, Top…: their names untranslated in Portuguese, the labels translated', E, async (page) => {
-  for (const name of NAMES) await makeProject(env, { name, template: 'empty', ...(name === 'clock' ? { files: { 'src/Display': 'a file named as a word of the interface\n', 'src/disp.vhd': CLOCKED }, top: 'Display' } : {}) });
+  for (const name of NAMES) await makeProject(env, { name, template: 'empty', ...(name === 'clock' ? { files: { 'xc3s250e/src/Display': 'a file named as a word of the interface\n', 'xc3s250e/src/disp.vhd': CLOCKED }, top: 'Display' } : {}) });
   for (const name of RECENT.slice(1).reverse()) await page.openProject(name);   // (the newest first)
   await page.openProject('clock');   // (the last: Recent Projects' first)
   await pt(page);
@@ -62,7 +65,7 @@ uiTest('#4705 projects named clock, Counter, Top…: their names untranslated in
     await page.closeMenus();
     // the Design pane: the project's name; its file's tab
     await page.eval(() => window.SilinxApp.showLeftPage('design'));
-    await page.eval(() => window.SilinxApp.openFile('src/Display'));
+    await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/Display'));
     await page.waitFor(() => [...document.querySelectorAll('.tab .tlabel')].some((l) => l.textContent === 'Display'), [], { what: 'the tab Display' });
     assert.equal(await page.eval(() => [...document.querySelectorAll('.tab .tlabel')].filter((l) => /Mostrador/.test(l.textContent)).length), 0);
     // Project Properties (Design Properties' before #6808): the project's name, its labels translated

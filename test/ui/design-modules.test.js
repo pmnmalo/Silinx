@@ -10,6 +10,9 @@ import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 // a module of the Modules dragged and dropped onto the Hierarchy's row `sel`
@@ -37,7 +40,7 @@ uiTest('#7198 the Design pane\'s Modules: each module once with its uses; select
   assert.equal(await page.eval(() => document.querySelector('#mods .row.sel')?.dataset.module), 'debounce');
   assert.equal(await page.eval(() => document.querySelectorAll('#hier .row.same-mod').length), 4);
   await page.eval(() => document.querySelector('#mods [data-module="debounce"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
-  await page.waitFor(() => window.Silinx.active?.path === 'src/debounce.v', [], { what: 'its source open' });
+  await page.waitFor(() => window.Silinx.active?.path === 'basys2/src/debounce.v', [], { what: 'its source open' });
   await page.waitConsole(/^debounce: this change affects 4 instances$/m);
   // (a Hierarchy's instance selected: its module's others marked too)
   await page.click('#hier .row[data-module="sevenseg"]');

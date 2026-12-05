@@ -13,11 +13,14 @@ import { generateCircuit } from '../../core/circuit-hdl.js';
 import { readStamp } from '../../core/hdl-cache.js';   // (the HDL files' silinx-sync line aside, #5872)
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
-const F = 'src/breadboard.circ.json', ED = '.doc:not([hidden]) .circuit-editor';
+const F = 'basys2/src/breadboard.circ.json', ED = '.doc:not([hidden]) .circuit-editor';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const warnings = async (page) => (await page.consoleText()).split('\n').map((l) => l.trim()).filter((l) => /^(WARNING|AVISO|ERROR|ERRO)/.test(l));
 const model = (page) => page.eval(() => window.Silinx.active.circuitEditor.getModel());
