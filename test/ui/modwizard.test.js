@@ -249,7 +249,7 @@ uiTest('New Source: page 1 is only the type; the file name and the location on t
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'rom');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'data', { index: 1 });
   await page.dialogButton('Next >');
-  await page.waitFor(() => /Source Directory: data[\s\S]*Source Name: rom\.mem/.test(document.querySelector('.dlg-overlay .code-box')?.textContent || ''), [], { what: 'the summary' });
+  await page.waitFor(() => /Source Directory: xc3s250e\/data[\s\S]*Source Name: rom\.mem/.test(document.querySelector('.dlg-overlay .code-box')?.textContent || ''), [], { what: 'the summary' });
   // back to page 1, another type: Wizard > on page 2 opens its wizard with the name, the location and the language
   // typed (#958), at its own first page (#2082); an invalid location refused on page 2
   await page.dialogButton('< Back');
@@ -271,7 +271,7 @@ uiTest('New Source: page 1 is only the type; the file name and the location on t
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Kind of Logic');
   await page.dialogButton('Next >');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Summary');
-  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .mw-summary').textContent), /^The wizard will create lib\/rom\.v \(Verilog\) and open it\.\n\nModule: rom\n/);
+  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .mw-summary').textContent), /^The wizard will create xc3s250e\/lib\/rom\.v \(Verilog\) and open it\.\n\nModule: rom\n/);
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
   // in Portuguese
