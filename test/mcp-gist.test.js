@@ -7,8 +7,6 @@ import { decodeSvg } from './qr-helpers.js';
 import { scratchEnv } from './server-helpers.js';
 import { fakeGitHub } from './fake-github.mjs';
 
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 
 const GH = await import('../server/git-github.js');
 const { handle } = await import('../server/mcp.js');

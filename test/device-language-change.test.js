@@ -13,8 +13,6 @@ import { normalizeCircuit } from '../core/circuit.js';
 import { BENCH_PATH } from '../core/system-doc.js';
 import { scratchEnv } from './server-helpers.js';
 
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 
 test('#7192 langChangeRefusal: a microcontroller\'s sources in a language the new one does not join, named; an FPGA\'s HDL mixes', () => {
   assert.equal(langChangeRefusal('uno', 'micropython', ['uno/blinky.ino', 'uno/a.c', 'uno/notes.txt']), 'uno: its sources uno/blinky.ino, uno/a.c cannot run in MicroPython: not changed (rewrite them, or remove them, first)');

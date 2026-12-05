@@ -18,8 +18,6 @@ import { newDoc, normalizeDoc, symbolPins } from '../../core/schdoc.js';
 // the editor's own Undo / Redo (Ctrl+Z, Ctrl+Y in it, #2505): the main toolbar's undoes Generate HDL File…, the newer
 const editorKey = async (page, k) => { await page.eval(() => document.querySelector('.doc:not([hidden]) :is(.sch-editor, .asm-editor)').focus()); await page.key(k, { modifiers: 2 }); };
 let env;
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;

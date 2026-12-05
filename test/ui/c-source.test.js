@@ -9,8 +9,6 @@ import { pickSourceType, waitNewSourcePage } from './new-source-helpers.js';
 import { MSUM_C, MSUM_V, MDESC, EXT, INC_C, INC_V, IDESC, CHAIN } from '../hls-blackbox-ports-lib.mjs';
 
 let env;
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;

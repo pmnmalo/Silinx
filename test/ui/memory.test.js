@@ -10,8 +10,6 @@ import { setupUi, uiTest, makeProject, ROOT, chromeOnly } from './harness.js';
 
 let env;
 // (forced garbage collection and heap metrics: Chrome DevTools Protocol)
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = chromeOnly ? { skip: chromeOnly } : await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;

@@ -10,8 +10,6 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { UI_INTERFACES } from './interface.js';   // (each interface the app has: the Silinx one alone since #6331)
 
 let env;
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
