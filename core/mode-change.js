@@ -27,6 +27,7 @@ import { downRefusal } from './mode-parts.js';
 import { benchWithBoard, benchWithoutBoards, benchIntoSystem } from './project-bench.js';
 import { BENCH_PATH } from './system-doc.js';
 import { deviceDir } from './import-source.js';
+import { singleDeviceLayout } from './device-folder.js';
 
 const RANK = Object.fromEntries(MODES.map((m, i) => [m.id, i]));
 /** Whether going from the mode `from` to `to` goes down (a warning: something is lost). */
@@ -193,7 +194,7 @@ function toCircuit(pj, generated) {
  * `texts`: its System document's text; `generated`: the paths its drawings generate; `board`, `device`, `ext`: Circuit →
  * Board's board or device (`ext`: its constraints file's extension); `keep`: the node System → Board keeps.
  */
-export function modeChange(pj, to, { files = [], texts = {}, generated = [], board = null, device = null, ext = '.ucf', keep = null } = {}) {
+export function modeChange(pj, to, { files = [], texts = {}, generated = [], board = null, device = null, ext = '.ucf', keep = null, deviceFolders = false } = {}) {
   const from = modeOf(pj), m = modeById(to);
   if (!m) return { error: `no mode '${to}' (the modes: ${MODES.map(x => x.id).join(', ')})` };
   if (from === to) return { error: `the project '${pj.name}' is a ${PROJECT_TERM[to]} already` };
@@ -217,7 +218,7 @@ export function modeChange(pj, to, { files = [], texts = {}, generated = [], boa
     // its constraints file written before the moves into the node's folder)
     if (from === 'circuit') {
       if (!board) return { error: `the project '${pj.name}' is a Circuit project: going up to a multi-device project, its drawings go to an FPGA board first, the System's first node: give its board` };
-      const b = modeChange(pj, 'board', { files, texts, generated, board, device, ext });
+      const b = modeChange(pj, 'board', { files, texts, generated, board, device, ext });   // (its files then into the System's node's folder: none of a device's, #7316)
       if (b.error) return b;
       const r = toSystem(b.project, [...files, b.project.top ? b.project.constraints : null].filter(Boolean), b.write ? { [BENCH_PATH]: b.write.text } : texts);   // (written from its top's ports)
       return { ...base, ...r, done: [...b.done, ...r.done], relink: r.moves.length > 0, board: b.project };
@@ -242,11 +243,22 @@ export function modeChange(pj, to, { files = [], texts = {}, generated = [], boa
       done: [`the node ${r.kept} the project's${r.project.board ? ` (${r.project.board})` : ''}`, ...(r.done ?? [])] };
   }
   if (to === 'board') {
-    const project = asFpgaProject(pj, { board, device, ext });
+    let project = asFpgaProject(pj, { board, device, ext });
     // (its board placed on its bench, #6834)
     const text = texts[BENCH_PATH] != null && project.board ? benchWithBoard(texts[BENCH_PATH], project.board, project.device) : null;
-    return { ...base, project, ...(text ? { write: { path: BENCH_PATH, text } } : {}),
-      done: [project.board ? `its board ${project.board}` : 'its device, no board yet', ...(text ? [`its board placed on its bench ${BENCH_PATH}`] : []), `its constraints file ${project.constraints}, to be written`] };
+    let write = text ? { path: BENCH_PATH, text } : null, moves = [], into = null;
+    // (a single device's files in its device's folder, as a new project's, #7013, #7316: its drawings and sources moved
+    // there, its bench's part named by it, its constraints file to be written there)
+    const lay = deviceFolders && text ? singleDeviceLayout(project, files, { ...texts, [BENCH_PATH]: text }) : null;
+    if (lay) {
+      ({ project, moves } = lay);
+      write = lay.writes.find(w => w.path === BENCH_PATH) ?? write;
+      into = lay.folder;
+      if (/^constraints\/[^/]+$/.test(project.constraints ?? '')) project = { ...project, constraints: `${into}/${project.constraints}` };
+    }
+    return { ...base, project, moves, relink: moves.length > 0, ...(write ? { write } : {}),
+      done: [project.board ? `its board ${project.board}` : 'its device, no board yet', ...(text ? [`its board placed on its bench ${BENCH_PATH}`] : []),
+        ...(into && moves.length ? [`its files moved into its device's folder, ${into}/ (${moves.map(m => m.from).join(', ')})`] : []), `its constraints file ${project.constraints}, to be written`] };
   }
   const c = toCircuit(pj, generated);
   // (its board's part off its bench, #6834: a Circuit project's bench holds no board)

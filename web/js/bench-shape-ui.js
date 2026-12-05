@@ -19,7 +19,7 @@ export async function benchBeforeSave(m) {
   if (!pj) return null;
   const before = await api.readFile(pj.name, BENCH_PATH).catch(() => null);
   const files = ((await api.project(pj.name).catch(() => null))?.fileTree ?? filesState.fileTree ?? []).filter((f) => !/^build\//.test(f));
-  const r = before == null ? null : benchChange(pj, before, m, { files, generated: Object.keys(designState.hdlToSch || {}) });
+  const r = before == null ? null : benchChange(pj, before, m, { files, generated: Object.keys(designState.hdlToSch || {}), deviceFolders: globalThis.SILINX_DEVICE_FOLDERS !== false });   // (#7316: as the store's, web/js/api-local.js)
   if (!r) return null;
   if (r.plan?.error) { appLog(`ERROR: ${BENCH_PATH}: ${r.plan.error}`, 'err'); return { refused: true }; }
   return r;
