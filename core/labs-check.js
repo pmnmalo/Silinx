@@ -14,6 +14,7 @@ import { designChecks } from './lint.js';
 import { Simulator } from './simulator.js';
 import { toBin } from './values.js';
 import { parseUcf } from '../packages/silinx-fpga/src/parts.js';
+import { inDevice } from './import-source.js';
 
 const MAX_NS = 1e6;   // (a lab's simulation: at most 1 ms of simulated time)
 const MAX_STEPS = 2_000_000;   // (and at most this many time steps, #3526: a clock of a few ps never ends otherwise)
@@ -105,6 +106,15 @@ function valueAt(sig, ps) {
 
 // a process of a lab: its name in the Processes pane, the steps it runs (their marks, web/js/processes.js), what of the
 // Design Summary says it ran (build/reports.json's summary) and the steps whose warnings it counts
+// a lab's file by its path as the lab says it (src/gates.sch.json): the project's file of that path, else its device's
+// folder's (basys2/src/gates.sch.json, #7013, #7302); null when neither is there
+async function labFile(io, path) {
+  const files = await io.files();
+  if (files.includes(path)) return path;
+  const there = inDevice(await io.project(), path);
+  return files.includes(there) ? there : null;
+}
+
 export const PROCESSES = {
   synthesize: { label: 'Synthesize', marks: ['synth'], ran: s => s.synthesized, warns: ['synthesis'] },
   implement: { label: 'Implement Design', marks: ['synth', 'translate', 'map', 'par'], ran: s => s.routed !== null && s.routed !== undefined, warns: ['synthesis', 'map', 'par'] },
@@ -140,8 +150,9 @@ export const CHECKS = {
   file: {
     problems: c => [...(str(c.path) ? [] : ['"path": the file']), ...patternProblems('contains', c.contains)],
     async run(c, io) {
-      if (!(await io.files()).includes(c.path)) return [`the project has no file ${c.path}`];
-      const text = c.contains?.length ? await io.read(c.path) : '';
+      const at = await labFile(io, c.path);
+      if (!at) return [`the project has no file ${c.path}`];
+      const text = c.contains?.length ? await io.read(at) : '';
       return (c.contains || []).filter(p => !pattern(p).test(text)).map(p => `${c.path} has nothing like '${p}'`);
     },
   },
@@ -217,9 +228,10 @@ export const CHECKS = {
     problems: c => [...(str(c.path) && DRAWINGS.some(k => k.re.test(c.path)) ? [] : ['"path": an ASM chart, a state diagram, a truth table or a Petri net (.asm.json, .fsm.json, .bool.json, .pn.json)']),
       ...patternProblems('warnings', c.warnings)],
     async run(c, io) {
-      if (!(await io.files()).includes(c.path)) return [`the project has no file ${c.path}`];
+      const at = await labFile(io, c.path);
+      if (!at) return [`the project has no file ${c.path}`];
       let m;
-      try { m = JSON.parse(await io.read(c.path)); } catch { return [`${c.path} is not a drawing Silinx reads`]; }
+      try { m = JSON.parse(await io.read(at)); } catch { return [`${c.path} is not a drawing Silinx reads`]; }
       const diags = await DRAWINGS.find(k => k.re.test(c.path)).check(m);
       const errs = diags.filter(d => d.severity === 'error');
       if (errs.length) return errs.slice(0, 3).map(d => `${c.path}: ${d.message}`);

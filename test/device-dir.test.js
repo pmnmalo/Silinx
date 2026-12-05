@@ -31,6 +31,9 @@ test('#7013 a new file\'s folder: the device\'s sub-folder, else the root\'s', (
   assert.equal(deviceSub(moved, 'constraints'), 'basys2/constraints');
   assert.equal(deviceSub(before, 'src'), 'src');
   assert.equal(deviceSub(null, 'sim'), 'sim');
+  // (a project's own folder, a guided lab's labs/, at its root, #7299)
+  assert.equal(deviceSub(moved, 'labs'), 'labs');
+  assert.equal(deviceSub(moved, 'ps'), 'basys2/ps');
   assert.equal(inDevice(moved, 'sim/tb_x.vhd'), 'basys2/sim/tb_x.vhd');
   assert.equal(inDevice(moved, 'labs/l1.md'), 'labs/l1.md', 'not a sub-folder of a device');
   assert.equal(inDevice(moved, 'sim'), 'sim', 'a folder\'s name alone');

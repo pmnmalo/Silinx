@@ -156,6 +156,18 @@ test('check file: there, and its text like every pattern', async () => {
   assert.deepEqual(await run({ check: 'file', path: 'constraints/gates.ucf', contains: ['led<0>', 'even'] }, gates), ['constraints/gates.ucf has nothing like \'even\'']);
 });
 
+// #7302: a lab's paths as it says them (src/…, constraints/…) found in the device's folder (basys2/src/…, #7013)
+test('check file and check drawing: a lab\'s path found in the project\'s device folder (#7302)', async () => {
+  const fsm = fs.readFileSync(path.join(fileURLToPath(new URL('..', import.meta.url)), 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8');
+  const texts = { 'basys2/src/traffic.fsm.json': fsm, 'basys2/constraints/top.ucf': 'NET "led<0>" LOC = "M5";\n' };
+  const io = { project: async () => ({ constraints: 'basys2/constraints/top.ucf', files: [] }), files: async () => Object.keys(texts), read: async f => texts[f] };
+  assert.deepEqual(await run({ check: 'file', path: 'constraints/top.ucf', contains: ['/LOC = "M5"/'] }, io), []);
+  assert.deepEqual(await run({ check: 'file', path: 'constraints/top.ucf', contains: ['even'] }, io), ['constraints/top.ucf has nothing like \'even\'']);
+  assert.deepEqual(await run({ check: 'file', path: 'src/x.vhd' }, io), ['the project has no file src/x.vhd']);
+  assert.deepEqual(await run({ check: 'drawing', path: 'src/traffic.fsm.json' }, io), [], 'as at the root');
+  assert.deepEqual(await run({ check: 'drawing', path: 'src/none.fsm.json' }, io), ['the project has no file src/none.fsm.json']);
+});
+
 test('check module: its ports, their directions and widths, only those; a module not there or that does not compile', async () => {
   const ports = [{ name: 'sw', dir: 'in', width: 4 }, { name: 'led', dir: 'out', width: 2 }];
   assert.deepEqual(await run({ check: 'module', name: 'gates', ports, only: true }, gates), []);
