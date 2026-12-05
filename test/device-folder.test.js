@@ -103,3 +103,16 @@ test('#7013 a single device\'s layout: a folder of that name taken, a chip, its 
   assert.equal(singleDeviceLayout(pj, files, {}), null);
   assert.equal(singleDeviceLayout(pj, files, { [BENCH]: '{ not json' }), null);
 });
+
+// #7348: a System's project (its profile, or a System document of before) whose bench holds one device (an Arduino and a
+// servo) is no single device's: nothing moved, another device's folder never nested in it
+test('#7348 a System with one device on its bench, or a project with a System document of before: not moved', () => {
+  const files = ['basys2/src/top.vhd', 'basys2/constraints/top.ucf', 'fw/servo.hex', BENCH];
+  const texts = { [BENCH]: bench(part('U1', 'arduino-uno'), part('M1', 'servo')) };
+  const pj = { name: 's', profile: 'system', files: [{ path: 'basys2/src/top.vhd', lang: 'vhdl' }], constraints: null };
+  assert.equal(singleDeviceLayout(pj, files, texts), null, 'a System');
+  const before = { name: 'b', profile: 'fpga', board: 'basys2', files: [{ path: 'src/top.vhd', lang: 'vhdl' }], constraints: 'constraints/top.ucf' };
+  assert.equal(singleDeviceLayout(before, ['src/top.vhd', 'constraints/top.ucf', 'emu.sys.json', BENCH], { [BENCH]: bench(part('F1', 'fpga-basys2')) }), null, 'a System document of before');
+  // (the same single device without the System document: moved, as before)
+  assert.equal(singleDeviceLayout(before, ['src/top.vhd', 'constraints/top.ucf', BENCH], { [BENCH]: bench(part('F1', 'fpga-basys2')) })?.folder, 'basys2');
+});
