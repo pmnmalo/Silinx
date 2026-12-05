@@ -13,7 +13,7 @@ import { attachSymbols, isSymbolFile, modulesFromLibrary } from './schdoc.js';
 import { VIEW_RE, definesModule, drawingInLanguage, drawnHdlClash, drawnHdlPath, modelLanguage, viewHdl } from './view-hdl.js';
 import { isDesignOnly, ownBench } from './project-kind.js';
 import { useProjectParts } from './circuit-kicad.js';
-import { modelRunners } from './circuit-live-model.js';
+import { modelRunners, withDrawingModels } from './circuit-live-model.js';
 import { syncNodeMain } from './node-main-sync.js';
 import { codeName, cpuDrawingRefusal, drawingC, drawingNode, isCodeFile, isCpuLang, nodeCodeOpts } from './drawing-code.js';
 import { cacheState, drawingHash, readStamp, stampHdl } from './hdl-cache.js';
@@ -46,7 +46,10 @@ export async function projectHdl(P, name) {
   const hdl = (await P.readSources(name)).filter(s => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog'));
   let lib;
   try { lib = compile(hdl); } catch { return {}; }
-  return { modules: await projectModules(P, name), runner: modelRunners(lib) };
+  // (a state diagram on the bench run by its own engine, #7194: an ideal chip, core/circuit-live-model.js fsmChipModel)
+  const fsms = {};
+  for (const f of (await P.fileTree(name)).filter((x) => /\.fsm\.json$/i.test(x))) fsms[f] = await P.readFile(name, f).catch(() => '');
+  return { modules: await projectModules(P, name), runner: withDrawingModels(modelRunners(lib), fsms) };
 }
 
 /** The project's symbol files: { path: text }. */

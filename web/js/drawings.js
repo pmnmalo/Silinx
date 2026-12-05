@@ -17,7 +17,7 @@ import { modulesFromLibrary } from '/core/schdoc.js';
 import { setModuleParts, partDef } from '/core/circuit-parts.js';
 import { moduleParts } from '/core/circuit-modules.js';
 import { docsState } from './state-docs.js';
-import { modelRunners } from '/core/circuit-live-model.js';
+import { modelRunners, withDrawingModels } from '/core/circuit-live-model.js';
 import { S, activateDoc, closeDocByPath, compileProject, findDoc, flushDoc, hdlInProject, moduleInfo, openDoc,
   openFile, setDirty } from './app.js';
 import { changedMeanwhile, textTag } from '/core/text-tag.js';
@@ -413,7 +413,7 @@ function circuitModules() {
   if (!designState.lib) return {};
   if (designState.lib !== circuitHdlLib) {
     circuitHdlLib = designState.lib;
-    try { circuitHdl = { modules: modulesFromLibrary(designState.lib, { sources: Object.fromEntries(designState.sources.map((s) => [s.path, s.text])) }), runner: modelRunners(designState.lib) }; } catch { circuitHdl = {}; }
+    try { circuitHdl = { modules: modulesFromLibrary(designState.lib, { sources: Object.fromEntries(designState.sources.map((s) => [s.path, s.text])) }), runner: withDrawingModels(modelRunners(designState.lib), designState.viewTexts || {}) }; } catch { circuitHdl = {}; }
     // (every module of the project a part of the Circuit editor's, #6839: not a circuit's ICs' entities, #4216)
     const own = Object.fromEntries(Object.entries(circuitHdl.modules ?? {}).filter(([n]) => !designState.partModules?.has(n.toLowerCase())));
     // (a schematic's palette blocks by their symbols, their compositions' levels parts too, #7052)
