@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -20,10 +22,10 @@ const centre = (page, sel) => page.eval((s) => { const r = document.querySelecto
 const shown = (page) => page.eval((ed) => [document.querySelector(`${ed} [data-id=U1] .circ-temp`).textContent, document.querySelector(`${ed} [data-id=D1] .circ-led`).classList.contains('lit')], ED);
 
 uiTest('#5342 Circuit editor: the LM75\'s + and − in Try it, its OS lighting an LED over TOS until under THYST; its Temperature; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircTemp', top: '', files: { 'src/temp.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'CircTemp', top: '', files: { 'xc3s250e/src/temp.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircTemp');
-  await page.eval(() => window.SilinxApp.openFile('src/temp.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/temp.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=U1] .circ-temp`), [ED], { what: 'the LM75 drawn' });
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="lm75"]`)?.dataset.group, ED), 'Inputs');
   assert.deepEqual(await shown(page), ['79.0 °C', false]);

@@ -10,6 +10,8 @@ import { setupUi, uiTest, makeProject, ROOT, chromeOnly } from './harness.js';
 
 let env;
 // (forced garbage collection and heap metrics: Chrome DevTools Protocol)
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = chromeOnly ? { skip: chromeOnly } : await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -82,7 +84,7 @@ begin
 end rtl;
 `;
 async function routedProject(name) {
-  await makeProject(env, { name, files: { 'src/top.vhd': TOP, 'src/sub.vhd': SUB }, top: 'top' });
+  await makeProject(env, { name, files: { 'xc3s250e/src/top.vhd': TOP, 'xc3s250e/src/sub.vhd': SUB }, top: 'top' });
   const build = path.join(env.server.workspace, name, 'build');
   await fs.mkdir(build, { recursive: true });
   await fs.writeFile(path.join(build, 'top.ncd'), 'NCD');
@@ -123,7 +125,7 @@ uiTest('memory: the FPGA view — opening and closing it, selecting sites and ne
 uiTest('memory: editors (HDL, ASM chart, Design Summary) opened and closed leave nothing behind', E, async (page) => {
   await makeProject(env, { name: 'MemEd', template: 'blinky-fpga' });
   await page.openProject('MemEd');
-  for (const file of ['src/top.vhd', 'src/counter.v', 'src/speed_ctrl.asm.json']) {
+  for (const file of ['basys2/src/top.vhd', 'basys2/src/counter.v', 'basys2/src/speed_ctrl.asm.json']) {
     await noLeak(page, `open / close ${file}`, 10, async () => {
       await page.eval((f) => window.SilinxApp.openFile(f), file);
       await page.waitFor((f) => window.Silinx.active?.path === f, [file], { what: `${file} open` });
