@@ -65,11 +65,13 @@ const updateAtStartItem = () => ({ label: 'Check for Updates at Start-up', check
 // channels, each its title and '…'), a dialog saying so before its GitHub page opens (loaded on first use, #5093)
 const FEEDBACK_MENU = [['bug', 'Report a Bug…'], ['feature', 'Request a Feature…'], ['question', 'Ask a Question…'], ['feedback', 'Send Feedback…'], '-', ['security', 'Report a Security Problem…']];
 const feedbackItems = () => FEEDBACK_MENU.map(e => (e === '-' ? e : { label: e[1], action: () => import('./feedback-dialog.js').then(m => m.feedbackDialog(e[0])) }));
+// Settings ▸ Device Languages… (#7192): the language each kind of device takes when added (loaded on first use, #5093)
+const deviceLanguagesItem = () => ({ label: 'Device Languages…', action: () => import('./device-languages.js').then(m => m.deviceLanguagesDialog()) });
 /** The header's Settings menu (the Silinx interface, #1314). */
 export const settingsItems = () => [
   { label: 'About Silinx', icon: icon('help'), action: () => wiz.aboutDialog() },
   '-',
-  ...interfaceMenu(), languageMenu(), themeMenu(), ...skinItems(), notationMenu(), symbolsMenu(),
+  ...interfaceMenu(), languageMenu(), themeMenu(), ...skinItems(), notationMenu(), symbolsMenu(), deviceLanguagesItem(),
   '-',
   // (a design project's: no toolchain, #3891)
   ...flowOnly({ label: 'Toolchain Settings…', icon: icon('gear'), action: () => wiz.toolchainDialog() }, '-'),
@@ -149,7 +151,7 @@ export function setupMenus() {
       // (the document in front's related views, as its tab's menu, #2834)
       ...besideItems(docsState.active),
       '-',
-      languageMenu(), ...interfaceMenu(), themeMenu(), ...skinItems(), notationMenu(), symbolsMenu(),
+      languageMenu(), ...interfaceMenu(), themeMenu(), ...skinItems(), notationMenu(), symbolsMenu(), deviceLanguagesItem(),
       '-',
       { label: 'Command Palette…', action: () => showPalette(), shortcut: 'Ctrl+K' },
     ].filter(Boolean) },

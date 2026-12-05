@@ -43,7 +43,7 @@ function snapped(c, type, pt, rot = 0) {
 
 /** A part added: its type, its pin 1 at `at` (a breadboard's: its hole a1), turned `rot` quarter turns; { model, id }. A
  *  shield near a board it fits goes onto it (#6321). */
-export function addPart(m, { type, at, rot = 0, label, id } = {}) {
+export function addPart(m, { type, at, rot = 0, label, id, props = null } = {}) {
   const d = partDef(type);
   if (!d) return { error: `no part '${type}' in the library` };
   if ((d.kind === 'board' || d.kind === 'node') && !systemsOn()) return { error: `${type}: ${SYSTEMS_OFF}` };   // (a board, #5215: the Systems', #5202; a System's instrument, #6433)
@@ -54,7 +54,8 @@ export function addPart(m, { type, at, rot = 0, label, id } = {}) {
     const pt = snapped(c, type, at0, rot);
     pid = id || newId(c, type);
     if (partIn(c, pid) || c.wires.some((w) => w.id.toLowerCase() === pid.toLowerCase())) return `${pid}: the circuit has a part or a wire named so`;
-    const p = { id: pid, type, x: pt[0], y: pt[1], ...(rot ? { rot } : {}), ...(label ? { label } : {}) };
+    // (`props`: a device's own settings it is added with, its language, #7192: core/device-languages.js partLanguage)
+    const p = { id: pid, type, x: pt[0], y: pt[1], ...(rot ? { rot } : {}), ...(label ? { label } : {}), ...(props && typeof props === 'object' ? props : {}) };
     c.parts.push(p);
     return null;
   });
