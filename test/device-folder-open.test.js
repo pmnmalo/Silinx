@@ -173,3 +173,14 @@ test('#7331 a project made from a test design whose list names no source: its sr
   const r = await srv.call('GET', '/projects/Gcd');
   assert.equal(r.body.moved, undefined);
 });
+
+// #7386: a stray file written at the root src/ of a project already in its device's folder: it opens, the file moved in
+test('#7386 a project in basys2/ with a file written at the root src/ after: it opens, the file moved into basys2/src/', async () => {
+  await P.createProject({ name: 'Stray', template: 'blinky-fpga' });
+  await P.writeFile('Stray', 'src/mine.vhd', '-- mine\n');
+  const r = await srv.call('GET', '/projects/Stray');
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const tree = await P.fileTree('Stray');
+  assert.ok(tree.includes('basys2/src/mine.vhd') && !tree.some((f) => f.startsWith('src/')), tree.join(', '));
+  assert.ok(tree.includes('basys2/src/top.vhd'), 'the folder kept');
+});
