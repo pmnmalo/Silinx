@@ -5,7 +5,7 @@
 // CPUOFF in the stacked SR.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { G2553, FR2433, DEVICES, cpuWith } from './msp430-lib.mjs';
+import { G2553, FR2433, DEVICES, WDTCTL, cpuWith } from './msp430-lib.mjs';
 
 // a maskable vector and an NMI's on each device
 const TIMER = { [G2553]: 0xfff2, [FR2433]: 0xfff8 };
@@ -15,6 +15,9 @@ const hex = (v) => `0x${v.toString(16)}`;
 function setup(device, main, isr = 'isr: inc R10\n\treti') {
   const { cpu, symbols } = cpuWith(device, `${main}\n${isr}\nnmi: inc R11\n\treti`,
     { vectors: `\t.org ${hex(TIMER[device])}\n\t.word isr\n\t.org ${hex(NMI[device])}\n\t.word nmi` });
+  // (the watchdog held, as a program does first, through the bus: no instruction; else, counting from the reset, it
+  // would wake an LPM0 and reset the device, wdt.js)
+  cpu.bus.write16(WDTCTL[device], 0x5a80);
   const src = (vector) => {
     const s = { vector, flag: false, accepted: 0, pending: () => s.flag, accept: () => { s.flag = false; s.accepted++; } };
     return cpu.addInterrupt(s);

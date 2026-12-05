@@ -6,7 +6,8 @@
 // Its shape is the PIC24's (silinx-pic24): new Msp430(device), cpu.load(bytes), cpu.step() runs one instruction (or
 // accepts an interrupt, or sleeps to the next clock event) and returns its MCLK cycles, cpu.cycles counts them;
 // cpu.bus is the memory and the peripherals' registers (bus.js), cpu.addInterrupt(source) a peripheral's interrupt,
-// cpu.addClockEvent(fn, cycles) its timing.
+// cpu.addClockEvent(fn, cycles) its timing; the peripherals (peripherals.js): cpu.clocks, cpu.sfr, cpu.wdt, cpu.ports,
+// cpu.timers, cpu.uarts.
 //
 //   source: { vector, pending() -> bool, accept?() }   (accept: a single-source flag cleared on its acceptance)
 
@@ -16,6 +17,7 @@ import { PC, SP, SR } from './operands.js';
 import { execFormat1, execFormat2, execJump } from './exec.js';
 import { execAddress, execCalla, execPushPopM } from './exec-x.js';
 import { attachSystem } from './system.js';
+import { attachPeripherals, resetPeripherals } from './peripherals.js';
 import { INTERRUPT_CYCLES, RESET_CYCLES } from './cycles.js';
 
 const hex = (v, n = 4) => v.toString(16).toUpperCase().padStart(n, '0');
@@ -39,6 +41,7 @@ export class Msp430 {
     this.pendingReset = null;     // a PUC asked during an instruction (a wrong password), done after it
     this.lastPc = 0;
     attachSystem(this);
+    attachPeripherals(this);
     this.reset('power-on');
   }
 
@@ -60,7 +63,7 @@ export class Msp430 {
       for (const r of this.device.regions) if (r.kind === 'ram') this.bus.mem.fill(0, r.start, r.end + 1);
       this.r.fill(0);
     }
-    this.bus.resetRegisters();
+    resetPeripherals(this, cause === 'power-on');
     this.resetCause = cause;
     this.pendingReset = null;
     this.canInterrupt = true;
@@ -70,6 +73,7 @@ export class Msp430 {
       this.r[PC] = 0xfffe;
       this.r[SR] = CPUOFF | OSCOFF | SCG0 | SCG1;
     } else this.r[PC] = v & 0xfffe;
+    this.clocks.checkStops();   // (the SR's low-power bits after the reset: the G2553's LPM4 stops its clocks)
     if (cause !== 'power-on') this.log.push(`reset: ${cause}`);
     this.onReset?.(cause);
   }
@@ -174,6 +178,7 @@ export class Msp430 {
       c = Math.max(0, this.clockEvents[0].at - this.cycles);
       this.cycles += c;
       this.runClockEvents();
+      this.afterStep();
       return c;
     }
     if (!c) {
@@ -184,11 +189,17 @@ export class Msp430 {
     }
     this.cycles += c;
     this.runClockEvents();
+    this.afterStep();
+    return c;
+  }
+
+  // a step's end: the SR's clock bits checked (the low-power modes stop clocks), a PUC asked during it done
+  afterStep() {
+    this.clocks.checkStops();
     if (this.pendingReset) {
       this.cycles += RESET_CYCLES;
       this.reset(this.pendingReset);
     }
-    return c;
   }
 
   /** Steps until cycles more MCLK cycles have passed, or until the CPU is off with nothing to wake it. */

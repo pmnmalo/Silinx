@@ -23,8 +23,26 @@ The core (phase 1 of #6648):
   FRCTL0; the G2553 in LPM4 when its reset vector is erased;
 - programs from Intel HEX and TI-TXT, and a small assembler (TI's and GNU's syntax).
 
-The peripherals (the ports, Timer_A, the USCI and eUSCI UARTs, the clocks, the watchdog's counting) are a later
-phase's.
+The peripherals (phase 3), each a module that attaches its registers to the bus, and a counter of its clock's ticks
+that costs nothing between its events:
+
+- the clocks: the G2553's Basic Clock Module+ (the DCO, its calibration constants in segment A, the 32768 Hz crystal,
+  the VLO, the dividers) and the FR2433's Clock System (the DCO locked by the FLL, REFO, XT1, the VLO); the low-power
+  modes stop SMCLK (LPM3) and ACLK (LPM4); `cpu.clocks.freq('SMCLK')`, `cpu.clocks.seconds()`;
+- the watchdog: running from a reset (a program that neither holds nor clears it is reset), its interval mode's
+  interrupt;
+- the ports: the pins' levels (outputs, inputs from outside, the pull-ups), the pin interrupts, PxSEL giving a pin to a
+  peripheral as the data sheets' tables do, the FR2433's LOCKLPM5; `cpu.ports.setInput('P1.3', 0)`,
+  `cpu.ports.onChange((pin, level) => …)`;
+- Timer_A (two on the G2553, four on the FR2433): up, continuous and up/down modes, compare with the eight output modes
+  on their pins (PWM), capture of a pin's edges, TAxIV;
+- the UARTs (the G2553's USCI_A0, the FR2433's eUSCI_A0 and eUSCI_A1): their baud rates and frames, characters sent
+  and received (`cpu.uarts[0].onTransmit((byte, { baud }) => …)`, `cpu.uarts[0].receive(byte)`);
+- the ADC (the G2553's ADC10, the FR2433's ADC): a pin's voltage (`cpu.adc.setInput('P1.4', 1.65)`), the temperature
+  sensor, the references;
+- the FR2433's RTC counter.
+
+Not yet: the USCI_B and eUSCI_B (SPI, I2C), the UARTs' SPI mode, the comparator, the G2553's flash controller.
 
 ```js
 import { Msp430, assemble } from 'silinx-msp430';
