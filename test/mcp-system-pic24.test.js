@@ -48,7 +48,7 @@ test('#5484 edit_circuit places an Explorer 16/32 cabled to a terminal; check_dr
   assert.equal(s.text.split('\n')[0], 'Simulate Bench: 20 ms simulated.');
 });
 
-test('#5484 a PIC24 node with no firmware, or an .elf: said by simulate and check_system; #5552 a drawing in its folder, its C and the node\'s main.c made', async () => {
+test('#5484 a PIC24 node with no firmware, or an .elf: said by simulate and check_system; #5552 a drawing in its folder, its C made, no main.c (#7197: the user\'s, #7261)', async () => {
   await ok('edit_circuit', { project: 'pb', path: BENCH, operations: [{ op: 'set', id: 'X1', firmware: null }] });
   const none = await call('simulate', { project: 'pb', top: BENCH, time_ns: 1e6 });
   assert.deepEqual([none.isError, none.text], [true, `simulate: ${BENCH}: pic: no firmware: a .hex of the project (XC16's)`]);
@@ -59,9 +59,10 @@ test('#5484 a PIC24 node with no firmware, or an .elf: said by simulate and chec
   const fsm = JSON.parse(fs.readFileSync(new URL('../examples/traffic-fpga/src/traffic.fsm.json', import.meta.url), 'utf8'));
   delete fsm.generatedFile;
   const w = await ok('write_file', { project: 'pb', path: 'pic/traffic.fsm.json', text: JSON.stringify(fsm, null, 2) });
-  assert.deepEqual(w.text.split('\n').slice(1), ['pic/traffic.c generated from pic/traffic.fsm.json', 'pic/main.c generated from pic\'s drawings']);
-  const main = await ok('read_file', { project: 'pb', path: 'pic/main.c' });
-  assert.ok(main.text.includes('      traffic_tick();'), main.text);
+  assert.deepEqual(w.text.split('\n').slice(1), ['pic/traffic.c generated from pic/traffic.fsm.json']);
+  assert.match((await ok('read_file', { project: 'pb', path: 'pic/traffic.c' })).text, /\nvoid traffic_tick\(void\) \{/);
+  // (no main.c made from the drawings, #7197: the node's program the user's)
+  assert.equal((await call('read_file', { project: 'pb', path: 'pic/main.c' })).isError, true);
 });
 
 test('#5484 simulate with controls on an Explorer 16/32: S3 pressed, R6 and the temperature set; its LEDs, buttons and LCD said; wrong controls refused', async () => {
