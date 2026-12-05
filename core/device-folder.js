@@ -147,5 +147,6 @@ export function renamedBenchDevice(text, from, to) {
   return `${JSON.stringify({ ...m, parts: m.parts.map((p) => (p.label === from ? { ...p, label: to } : p)) }, null, 2)}\n`;
 }
 
-/** What folderForTarget's `move` did, said (the console's line, the MCP's set_design_properties'). */
-export const folderMovedLine = (move) => `Its device's folder ${move.from}/ renamed ${move.to}/ with its board.`;
+/** What folderForTarget's `move` did, said (the console's line, the MCP's set_design_properties'): with its board, or its
+ *  device (a project with no board: its part's). */
+export const folderMovedLine = (move, board = true) => `Its device's folder ${move.from}/ renamed ${move.to}/ with its ${board ? 'board' : 'device'}.`;
