@@ -21,7 +21,7 @@ const VHD = 'entity top is port (clk : in std_logic; led : out std_logic); end;\
 const DEVICE = { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' };
 const enc = s => new TextEncoder().encode(s);
 
-test('#3411 an imported silinx.json\'s constraints and files that name the description or a hidden file: dropped, said', { todo: '#7330 a dropped constraints path falls back to the empty project\'s xc3s250e/constraints/top.ucf, not where its sources and board are' }, async () => {
+test('#3411 an imported silinx.json\'s constraints and files that name the description or a hidden file: dropped, said', async () => {
   for (const [name, constraints, why] of [['ZipPj', 'silinx.json', "silinx.json, the project's description"], ['ZipHidden', '.vscode/tasks.json', "hidden file or folder ('.vscode')"]]) {
     const pj = { name: 'x', version: 1, top: 'top', device: DEVICE, board: 'basys2', constraints,
       files: [{ path: 'src/top.vhd', lang: 'vhdl', role: 'design' }, { path: '.git/config', lang: 'text' }, { path: 'SILINX.JSON', lang: 'text' }] };
