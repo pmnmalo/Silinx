@@ -50,6 +50,9 @@ const DIGITS = 'Cada dígito do mostrador mantém o último padrão que mostrou 
 export const CONSOLE_PT_PATTERNS = [
   // (a processor at a breakpoint, one not kept, #6565)
   // (a microcontroller's drawing its program does not call, #7197: core/node-units.js)
+  // (an FPGA node's modules from outside its folder, #7197: server/system-implement.js)
+  [/^System node (\S+): its modules from outside its folder: (.+)$/, 'Nó do Sistema $1: os seus módulos de fora da sua pasta: $2'],
+  [/^System node (\S+): its module (\w+) \(its Modules\) is in no source of the project$/, 'Nó do Sistema $1: o seu módulo $2 (os seus Módulos) não está em nenhuma fonte do projeto'],
   [/^(\w+) \((\S+)\): not built: (\S+)'s program calls neither (\w+)\(\) nor (\w+)\(\)$/, "$1 ($2): não construído: o programa de $3 não chama $4() nem $5()"],
   // (a module's uses, the Design pane's Modules' tip, #7198)
   [/^(\w+): this change affects (\d+) instances$/, '$1: esta alteração afeta $2 instâncias'],

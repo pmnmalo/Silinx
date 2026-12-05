@@ -12,7 +12,7 @@ const bench = () => normalizeCircuit({ name: 'bench', parts: [{ id: 'A1', type: 
   { id: 'T1', type: 'terminal', label: 'term' }, { id: 'D1', type: 'led' }], wires: [] });
 
 test('the node settings a part takes: its kind\'s, an FPGA\'s interfaces too, but a broker\'s links', () => {
-  assert.deepEqual(NODE_FIELDS, { fpga: ['module', 'variant', 'constraints', 'pins', 'ps', 'psClocks', 'psMap', 'lang', 'vhdlStandard', 'usb', 'interfaces'], mcu: ['firmware', 'runtime', 'lang', 'usb'], terminal: [], broker: [] });
+  assert.deepEqual(NODE_FIELDS, { fpga: ['module', 'variant', 'constraints', 'pins', 'ps', 'psClocks', 'psMap', 'lang', 'vhdlStandard', 'modules', 'usb', 'interfaces'], mcu: ['firmware', 'runtime', 'lang', 'usb'], terminal: [], broker: [] });
 });
 
 test('a microcontroller\'s firmware and Python firmware, an FPGA\'s variant, PS program and its module removed: on the part, the System\'s', () => {

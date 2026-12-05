@@ -1,0 +1,5 @@
+In short:
+- An FPGA board on a multi-device bench can use modules from outside its folder: list them in its Properties' Modules (a module several devices use, each listing it), and its build takes them, their sources never moved.
+
+In detail:
+- **A device's list of modules (part of #7197, #7189; the maintainer's choice of 2026-12-05):** an FPGA node's bench part keeps `modules`, the names of the modules placed in it from outside its folder (core/system-doc.js nodeModules, its normal form; core/system-edit.js changeNode, a name that is none refused); its Properties' Modules field and the MCP's `edit_circuit set modules` edit it. Implement takes its folder's sources and its listed modules' files, copied at their paths into its build (core/system-node.js listedFiles, nodeProject; server/system-implement.js), said; a listed name no source has is warned of. A node with no list builds its folder as before (no migration). Portuguese. Tests: device-modules (the uart-avr example's FPGA synthesized with its debounce in src/), UI device-modules.

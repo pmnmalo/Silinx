@@ -1,0 +1,33 @@
+// UI: an FPGA board's Modules on the bench (#7197, the maintainer's choice of 2026-12-05: a module several devices use,
+// each listing it): its Properties' field, the names typed and written on its part, normalized (once each); in Portuguese.
+import { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { setupUi, uiTest, makeProject } from './harness.js';
+
+let env;
+before(async () => { env = await setupUi(); });
+after(async () => { await env?.teardown?.(); });
+const ED = '.doc:not([hidden]) .circuit-editor';
+const part = () => JSON.parse(fs.readFileSync(path.join(env.server.workspace, 'DevMods', 'bench', 'bench.circ.json'), 'utf8')).parts.find((p) => p.id === 'F1');
+
+uiTest('#7197 an FPGA board\'s Modules: typed in its Properties, written on its part; Portuguese', () => env, async (page) => {
+  await makeProject(env, { name: 'DevMods', template: 'uart-avr' });
+  await page.openProject('DevMods');
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
+    await page.waitFor((ed) => document.querySelector(`${ed} [data-id=F1]`), [ED], { what: 'the FPGA board drawn', timeout: 30000 });
+    await page.eval(() => window.Silinx.active.circuitEditor.select({ id: 'F1' }));
+    await page.waitFor((ed) => document.querySelector(`${ed} .circ-node-in[data-prop=modules]`), [ED], { what: 'its Modules field' });
+    assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-node-in[data-prop=modules]`).closest('label').querySelector('span').textContent, ED), 'Módulos');
+    await page.eval((ed) => { const i = document.querySelector(`${ed} .circ-node-in[data-prop=modules]`); i.value = 'debounce, Debounce, sevenseg'; i.dispatchEvent(new Event('change', { bubbles: true })); }, ED);
+    await page.waitFor((ed) => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.id === 'F1').modules?.join() === 'debounce,sevenseg', [ED], { what: 'its modules set' });
+    await page.eval(() => window.SilinxApp.saveAll());
+  } finally {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  }
+  for (let i = 0; i < 50 && !part().modules; i++) await new Promise((r) => setTimeout(r, 100));
+  assert.deepEqual(part().modules, ['debounce', 'sevenseg']);
+});

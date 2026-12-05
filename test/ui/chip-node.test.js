@@ -24,14 +24,14 @@ uiTest('#7189 a device\'s own chip: its Properties its node\'s settings, its top
   };
   const props = () => page.eval((e) => [...document.querySelectorAll(`${e} .circ-selection .circ-node-in[data-prop]`)].map((x) => x.dataset.prop), ED);
   await select('Node fpga');
-  assert.deepEqual(await props(), ['module', 'constraints', 'lang']);
+  assert.deepEqual(await props(), ['module', 'constraints', 'lang', 'modules']);   // (its Modules, #7197)
   await page.eval((e) => { const el = document.querySelector(`${e} .circ-selection .circ-node-in[data-prop=module]`); el.value = 'top'; el.dispatchEvent(new Event('change', { bubbles: true })); }, ED);
   await page.waitFor(() => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.id === 'U1').module === 'top', [], { what: 'its top module on its part' });
   assert.ok(!/ERROR/.test(await page.eval(() => document.getElementById('console-log').textContent)), 'no error');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await select('Nó fpga');
-    assert.deepEqual(await props(), ['module', 'constraints', 'lang']);
+    assert.deepEqual(await props(), ['module', 'constraints', 'lang', 'modules']);   // (its Modules, #7197)
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

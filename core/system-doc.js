@@ -171,6 +171,19 @@ function normalInterface(f) {
   return out;
 }
 
+/** A node's list of the modules placed in it (#7197, the maintainer's choice: a module used by several devices, each listing
+ *  it): its names, each a name, once each whatever its case, in their order; a comma-separated text taken too. */
+export function nodeModules(list) {
+  const seen = new Set(), out = [];
+  for (const x of Array.isArray(list) ? list : typeof list === 'string' ? list.split(',') : []) {
+    const name = String(x ?? '').trim();
+    if (!isName(name) || seen.has(name.toLowerCase())) continue;
+    seen.add(name.toLowerCase());
+    out.push(name);
+  }
+  return out;
+}
+
 // a node as written: its kind's fields, its interfaces, its place
 function normalNode(n) {
   const out = { id: String(n?.id ?? ''), kind: String(n?.kind ?? '') };
@@ -190,6 +203,9 @@ function normalNode(n) {
     if (n.psMap) out.psMap = String(n.psMap);   // (its PS–PL register map, #4688: core/zynq-ps-map.js)
     // (its VHDL standard, #7191: VHDL-2008, else VHDL-93, the project's of before, #6147)
     if (String(n.vhdlStandard ?? '') === '2008') out.vhdlStandard = '2008';
+    // (the modules placed in it from outside its folder, #7197: its build takes them with its folder's; by name, once each)
+    const mods = nodeModules(n.modules);
+    if (mods.length) out.modules = mods;
   } else if (out.kind === 'mcu') {
     out.board = n.board ?? null; out.firmware = n.firmware ?? null;
     if (n.runtime) out.runtime = String(n.runtime);
@@ -288,7 +304,7 @@ const UART_DEFAULTS = { baud: 9600, frame: '8N1' };
  *  language: the Pico's MicroPython). Here, as the circuit's normal form keeps a part's node settings on the page's
  *  start-up (#6440). */
 const PART_KINDS = {
-  fpga: { props: ['module', 'variant', 'constraints', 'pins', 'ps', 'psClocks', 'psMap', 'lang', 'vhdlStandard', 'usb', 'interfaces'], board: true, interfaces: () => [] },
+  fpga: { props: ['module', 'variant', 'constraints', 'pins', 'ps', 'psClocks', 'psMap', 'lang', 'vhdlStandard', 'modules', 'usb', 'interfaces'], board: true, interfaces: () => [] },
   mcu: { props: ['firmware', 'runtime', 'lang', 'usb', 'interfaces'], board: true, mcu: true,
     interfaces: (board) => { const b = mcuBoard(board); return [...Object.keys(b?.uarts ?? {}).map((name) => ({ name, kind: 'uart', ...UART_DEFAULTS })), ...(b?.network ? [{ name: 'mqtt', kind: 'mqtt' }] : [])]; },
     lang: (board) => mcuBoard(board)?.langs?.[0] ?? null },

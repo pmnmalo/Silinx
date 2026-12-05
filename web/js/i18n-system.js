@@ -143,6 +143,8 @@ export const SYSTEM_PT = {
 };
 export const SYSTEM_PT_PATTERNS = [
   // a micro:bit's radio (#6646)
+  // (an FPGA's modules, #7197: core/system-edit.js changeNode)
+  [/^(\S+): modules: (.+): not a module's name$/, '$1: módulos: $2: não é nome de um módulo'],
   [/^channel (\d+), group (\d+): (\d+) sent, (\d+) received$/, 'canal $1, grupo $2: $3 enviados, $4 recebidos'],
   [/^no node of (\S+) is chosen to run$/, 'nenhum nó de $1 está escolhido para correr'],   // (Simulation and Emulation Properties' refusal, #6257)
   // (a bench's communication cables, #6328: core/circuit-cables.js, web/js/circuit-cables-ui.js)
