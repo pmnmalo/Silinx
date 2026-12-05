@@ -21,6 +21,8 @@ import { newFsm } from '../../core/fsm.js';
 import { newPetri } from '../../core/petri.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -59,7 +61,7 @@ const badgeMenu = async (page, label, text) => { await badge(page, label, text, 
 const consoleAfterOpen = async (page) => {
   const lines = (await page.consoleText()).split('\n');
   const opened = lines.flatMap((l, i) => (/^Project ".*" opened/.test(l) ? [i] : []));
-  return lines.slice(opened.length > 1 ? opened.at(-2) + 1 : 0, opened.at(-1)).filter((l) => /^(WARNING|ERROR)\b|^src\//.test(l));
+  return lines.slice(opened.length > 1 ? opened.at(-2) + 1 : 0, opened.at(-1)).filter((l) => /^(WARNING|ERROR)\b|^basys2\/src\//.test(l));
 };
 
 const EXAMPLES = {
@@ -124,7 +126,7 @@ for (const [ex, want] of Object.entries(EXAMPLES)) {
     assert.deepEqual(await rows(page), want.rows);
     // the constraints not in the design's tree (#1250): on the Files page
     await page.leftTab('files');
-    await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].some((tr) => /^constraints\/\w+\.ucf$/.test(tr.dataset.file || '')), [], { what: 'the UCF on the Files page' });
+    await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].some((tr) => /^basys2\/constraints\/\w+\.ucf$/.test(tr.dataset.file || '')), [], { what: 'the UCF on the Files page' });
     await page.leftTab('design');
     // the badges tell what they are: the drawing the base, its HDL generated from it
     assert.deepEqual(await tips(page), want.tips);
@@ -136,7 +138,7 @@ for (const [ex, want] of Object.entries(EXAMPLES)) {
 // #1303: a module defined again in another file: the library uses the last one, the first file's row stays, marked
 uiTest('Design pane (#1303): a module defined again in another file keeps the first file\'s row, marked "redefined in", opening its source', E, async (page) => {
   const ent = (n, w) => `library ieee; use ieee.std_logic_1164.all;\nentity ${n} is port (a : in std_logic; y : out std_logic); end ${n};\narchitecture r of ${n} is begin y <= ${w}; end r;\n`;
-  await makeProject(env, { name: 'H_dup', top: '', files: { 'src/first.vhd': ent('xxx', 'a'), 'src/second.vhd': ent('xxx', 'not a') } });
+  await makeProject(env, { name: 'H_dup', top: '', files: { 'xc3s250e/src/first.vhd': ent('xxx', 'a'), 'xc3s250e/src/second.vhd': ent('xxx', 'not a') } });
   await page.openProject('H_dup');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((r) => r.querySelector('.ico')?.dataset.ico === 'warn'), [], { what: 'the redefined row' });
   const r = (await rows(page)).filter((x) => /xxx/.test(x));
@@ -144,18 +146,18 @@ uiTest('Design pane (#1303): a module defined again in another file keeps the fi
   assert.ok(r.some((x) => /^\s*vhdl xxx \[VHDL-93\*\] \(second\.vhd\)$/.test(x)), r.join(' | '));
   assert.ok(r.some((x) => /^\s*warn xxx \(first\.vhd, redefined in second\.vhd\)$/.test(x)), r.join(' | '));
   // (the library's warning, as before)
-  assert.deepEqual(await page.eval(() => window.SilinxApp.S.lib.errors.map((e) => `${e.severity} ${e.file}: ${e.message}`)), ["warning src/second.vhd: module 'xxx' redefined (previous in src/first.vhd)"]);
+  assert.deepEqual(await page.eval(() => window.SilinxApp.S.lib.errors.map((e) => `${e.severity} ${e.file}: ${e.message}`)), ["warning xc3s250e/src/second.vhd: module 'xxx' redefined (previous in xc3s250e/src/first.vhd)"]);
   // its row opens the first file's source
   await page.eval(() => { const row = [...document.querySelectorAll('#hier .row')].find((x) => x.querySelector('.ico')?.dataset.ico === 'warn'); row.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); });
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/first.vhd', [], { what: 'the first source' });
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/first.vhd', [], { what: 'the first source' });
   // a drawing's module (gates' schematic) declared again in an HDL file: the schematic's row kept, opening the schematic
-  await makeProject(env, { name: 'H_dup_sch', template: 'gates-fpga', files: { 'src/zz_other.vhd': ent('gates', 'a') } });
+  await makeProject(env, { name: 'H_dup_sch', template: 'gates-fpga', files: { 'basys2/src/zz_other.vhd': ent('gates', 'a') } });
   await page.openProject('H_dup_sch');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((x) => x.querySelector('.ico')?.dataset.ico === 'warn'), [], { what: 'the schematic\'s row' });
   const g = (await rows(page)).filter((x) => /gates/.test(x) && !/tb_/.test(x));
   assert.ok(g.some((x) => /^\s*warn gates \(gates\.sch\.json, redefined in zz_other\.vhd\)$/.test(x)), g.join(' | '));
   await page.eval(() => { const row = [...document.querySelectorAll('#hier .row')].find((x) => x.querySelector('.ico')?.dataset.ico === 'warn'); row.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); });
-  await page.waitFor(() => window.Silinx.active?.id === 'sch:src/gates.sch.json', [], { what: 'the schematic' });
+  await page.waitFor(() => window.Silinx.active?.id === 'sch:basys2/src/gates.sch.json', [], { what: 'the schematic' });
 });
 
 // the menus of every module's row and badge in the examples: none of the commands removed by #220
@@ -163,11 +165,11 @@ uiTest('Design pane (#220, #2872): a badge opens its view; a right-click shows t
   await makeProject(env, { name: 'H_badges', template: 'gates-fpga' });
   await page.openProject('H_badges');
   await badge(page, 'gates', 'VHDL-2008');
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/gates.vhd', [], { what: 'the HDL opened by its badge' });
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/gates.vhd', [], { what: 'the HDL opened by its badge' });
   // its banner: read-only, generated from the schematic (#1176)
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) [data-sync-banner]')?.textContent === 'Read-only, generated from gates.sch.json', [], { what: 'the HDL editor\'s banner' });
   await badge(page, 'gates', 'Schematic');
-  await page.waitFor(() => window.Silinx.active?.id === 'sch:src/gates.sch.json', [], { what: 'the schematic opened by its badge' });
+  await page.waitFor(() => window.Silinx.active?.id === 'sch:basys2/src/gates.sch.json', [], { what: 'the schematic opened by its badge' });
   // the row stays selected: its processes, the drawing's first (none to convert it or move its base)
   assert.equal(await page.eval(() => document.querySelector('#hier .row.sel .lbl').textContent), 'gates');
   const procs = await page.eval(() => [...document.querySelectorAll('#procs .lbl')].map((l) => l.textContent));
@@ -182,13 +184,13 @@ uiTest('Design pane (#220, #2872): a badge opens its view; a right-click shows t
   assert.deepEqual(await badgeMenu(page, 'gates', 'Schematic'), GATES);
   assert.deepEqual(await badgeMenu(page, 'gates', 'VHDL-2008'), GATES);
   // its Open: the drawing, as a double-click (not the HDL generated from it)
-  await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('sch:src/gates.sch.json')));
+  await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('sch:basys2/src/gates.sch.json')));
   await badge(page, 'gates', 'VHDL-2008', { button: 'right' });
   await page.click('body > .menu-popup .mi', { text: 'Open' });
-  await page.waitFor(() => window.Silinx.active?.id === 'sch:src/gates.sch.json', [], { what: 'the schematic opened by the menu\'s Open' });
+  await page.waitFor(() => window.Silinx.active?.id === 'sch:basys2/src/gates.sch.json', [], { what: 'the schematic opened by the menu\'s Open' });
   // the HDL editor's menu opens the schematic
-  await page.eval(() => window.SilinxApp.openFile('src/gates.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/gates.vhd' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/gates.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/gates.vhd' && window.Silinx.active.editor);
   const at = await page.eval(() => { const r = document.querySelector('.doc:not([hidden]) .cm-editor').getBoundingClientRect(); return { x: r.left + 80, y: r.top + 40 }; });
   await page.click(at, { button: 'right' });
   const ed = await menuLabels(page);
@@ -213,7 +215,7 @@ uiTest('Design pane (#220, #2872): a badge opens its view; a right-click shows t
   for (const b of [null, 'ASM', 'VHDL-2008']) assert.deepEqual(await (b ? badgeMenu(page, 'u_speed : speed_ctrl', b) : rowMenu(page, 'u_speed : speed_ctrl')), SPEED, b);
   // a Petri net (its HDL file made when the project opens, #207): the module's menu, the net's View State Machine in it,
   // on its name and on its badges alike
-  await makeProject(env, { name: 'H_badges4', top: 'ctl', files: { 'src/ctl.pn.json': JSON.stringify(newPetri('ctl', 'vhdl'), null, 2) } });
+  await makeProject(env, { name: 'H_badges4', top: 'ctl', files: { 'xc3s250e/src/ctl.pn.json': JSON.stringify(newPetri('ctl', 'vhdl'), null, 2) } });
   await page.openProject('H_badges4');
   const NET = await rowMenu(page, 'ctl');
   assert.deepEqual(NET, withDrawing(['Unset as Top Module', ...MODULE.slice(1)], 'View State Machine (FSM)'));
@@ -240,17 +242,17 @@ function esqDoc() {
 uiTest('every source has its HDL (#207): a schematic without an HDL file gets it when the project is opened; its block shown as its composition (#4984), never with the schematic\'s badge', E, async (page) => {
   const doc = esqDoc();
   const text = JSON.stringify(doc, null, 1);
-  await makeProject(env, { name: 'teste', files: { 'src/esq.sch.json': text }, top: 'esq' });
+  await makeProject(env, { name: 'teste', files: { 'xc3s250e/src/esq.sch.json': text }, top: 'esq' });
   await page.openProject('teste');
-  await page.waitConsole(/src\/esq\.vhd generated from src\/esq\.sch\.json \(every source has its HDL\)/);
-  await page.waitFor(() => window.Silinx.hdlToSch?.['src/esq.vhd'] === 'src/esq.sch.json', [], { what: 'linked' });
+  await page.waitConsole(/xc3s250e\/src\/esq\.vhd generated from xc3s250e\/src\/esq\.sch\.json \(every source has its HDL\)/);
+  await page.waitFor(() => window.Silinx.hdlToSch?.['xc3s250e/src/esq.vhd'] === 'xc3s250e/src/esq.sch.json', [], { what: 'linked' });
   // the file: the HDL made for the schematic, linked to it (the schematic the base), in the project
-  assert.equal(readStamp(await readWs(env, 'teste', 'src/esq.vhd')).body, viewHdl('src/esq.sch.json', text).text);
-  const saved = JSON.parse(await readWs(env, 'teste', 'src/esq.sch.json'));
-  assert.deepEqual([saved.generatedFile, saved.base], ['src/esq.vhd', undefined]);
-  assert.ok((await page.eval(() => window.Silinx.project.files.map((f) => f.path))).includes('src/esq.vhd'));
+  assert.equal(readStamp(await readWs(env, 'teste', 'xc3s250e/src/esq.vhd')).body, viewHdl('xc3s250e/src/esq.sch.json', text).text);
+  const saved = JSON.parse(await readWs(env, 'teste', 'xc3s250e/src/esq.sch.json'));
+  assert.deepEqual([saved.generatedFile, saved.base], ['xc3s250e/src/esq.vhd', undefined]);
+  assert.ok((await page.eval(() => window.Silinx.project.files.map((f) => f.path))).includes('xc3s250e/src/esq.vhd'));
   // logged once
-  assert.equal((await page.consoleText()).match(/generated from src\/esq\.sch\.json/g).length, 1);
+  assert.equal((await page.consoleText()).match(/generated from xc3s250e\/src\/esq\.sch\.json/g).length, 1);
   assert.deepEqual(await rows(page), [
     'circuit teste [Circuit*] (bench.circ.json)',
     '  chip xc3s250e-4-cp132 [VHDL-93]',
@@ -264,18 +266,18 @@ uiTest('every source has its HDL (#207): a schematic without an HDL file gets it
   // opened again: nothing more to generate, the same rows
   await page.openProject('teste');
   await page.waitFor(() => document.querySelectorAll('#hier .row').length === 7);
-  assert.equal((await page.consoleText()).match(/generated from src\/esq\.sch\.json/g).length, 1);
+  assert.equal((await page.consoleText()).match(/generated from xc3s250e\/src\/esq\.sch\.json/g).length, 1);
   assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
 });
 
 // New Source of every drawn type: its HDL file at once, in the project's preferred language; the
 // row with both badges, the drawing's first
 const KINDS = [
-  { type: 'sch', name: 'g1', file: 'src/g1.sch.json', ico: 'schematic', badge: 'Schematic', id: 'sch:src/g1.sch.json' },
-  { type: 'asm', name: 'c1', file: 'src/c1.asm.json', ico: 'asm', badge: 'ASM', id: 'asm:src/c1.asm.json' },
-  { type: 'fsm', name: 'f1', file: 'src/f1.fsm.json', ico: 'fsm', badge: 'FSM', views: ' [Schematic]', id: 'fsm:src/f1.fsm.json' },   // ([Schematic]: its gate-level implementation, #4910)
-  { type: 'tt', name: 't1', file: 'src/t1.bool.json', ico: 'algebra', badge: 'Algebra', views: ' [Schematic]', id: 'tt:src/t1.bool.json' },
-  { type: 'petri', name: 'p1', file: 'src/p1.pn.json', ico: 'petri', badge: 'Petri', views: ' [FSM]', id: 'pn:src/p1.pn.json' },   // ([FSM]: its state machine, #2696)
+  { type: 'sch', name: 'g1', file: 'xc3s250e/src/g1.sch.json', ico: 'schematic', badge: 'Schematic', id: 'sch:xc3s250e/src/g1.sch.json' },
+  { type: 'asm', name: 'c1', file: 'xc3s250e/src/c1.asm.json', ico: 'asm', badge: 'ASM', id: 'asm:xc3s250e/src/c1.asm.json' },
+  { type: 'fsm', name: 'f1', file: 'xc3s250e/src/f1.fsm.json', ico: 'fsm', badge: 'FSM', views: ' [Schematic]', id: 'fsm:xc3s250e/src/f1.fsm.json' },   // ([Schematic]: its gate-level implementation, #4910)
+  { type: 'tt', name: 't1', file: 'xc3s250e/src/t1.bool.json', ico: 'algebra', badge: 'Algebra', views: ' [Schematic]', id: 'tt:xc3s250e/src/t1.bool.json' },
+  { type: 'petri', name: 'p1', file: 'xc3s250e/src/p1.pn.json', ico: 'petri', badge: 'Petri', views: ' [FSM]', id: 'pn:xc3s250e/src/p1.pn.json' },   // ([FSM]: its state machine, #2696)
 ];
 // a chart starts empty (#2176), with no HDL until it can have one: one with its states, already in the project
 const CHART = { asm: [newModel, 'openAsm'], fsm: [newFsm, 'openFsm'] };
@@ -301,7 +303,7 @@ for (const [lang, L, ext] of [['vhdl', 'VHDL-93', 'vhd'], ['verilog', 'Verilog',
     await page.openProject(pj);
     for (const k of KINDS) {
       await newOrOpen(page, k);
-      const hdl = `src/${k.name}.${ext}`;
+      const hdl = `xc3s250e/src/${k.name}.${ext}`;
       await page.waitConsole(new RegExp(`${hdl.replace('.', '\\.')} generated from ${k.file.replace(/\./g, '\\.')} \\(every source has its HDL\\)`));
       await page.waitFor((f, h) => window.Silinx.hdlToSch?.[h] === f, [k.file, hdl], { what: `${k.file} linked to ${hdl}` });
       const d = JSON.parse(await readWs(env, pj, k.file));
@@ -328,7 +330,7 @@ uiTest('#2176 #207 New Source of an empty ASM chart or state diagram: no HDL fil
     await page.waitNoDialog();
     await page.waitFor((id) => window.Silinx.active?.id === id, [k.id], { what: `the editor of ${k.file}` });
     assert.equal(JSON.parse(await readWs(env, 'H_empty', k.file)).generatedFile, undefined, k.file);
-    assert.equal(await page.eval((f) => window.Silinx.fileTree.includes(f), `src/${k.name}.vhd`), false, k.file);
+    assert.equal(await page.eval((f) => window.Silinx.fileTree.includes(f), `xc3s250e/src/${k.name}.vhd`), false, k.file);
   }
   assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
 });
@@ -361,7 +363,7 @@ uiTest('Design pane (#207) from the keyboard: ↑ / ↓ select, ← / → collap
   assert.equal(await sel(), 'u_fsm : traffic');
   // Enter: the base (the state diagram)
   await page.key('Enter');
-  await page.waitFor(() => window.Silinx.active?.id === 'fsm:src/traffic.fsm.json', [], { what: 'the state diagram opened from the keyboard' });
+  await page.waitFor(() => window.Silinx.active?.id === 'fsm:basys2/src/traffic.fsm.json', [], { what: 'the state diagram opened from the keyboard' });
   // Tab: the badges of the selected row ([FSM] first, then [Schematic], #4910, then [VHDL]), Enter opens it
   await page.eval(() => document.querySelector('#hier .tree').focus());
   const at = () => page.eval(() => document.activeElement.closest('.row')?.querySelector('.lbl').textContent + ' ' + document.activeElement.textContent);
@@ -372,7 +374,7 @@ uiTest('Design pane (#207) from the keyboard: ↑ / ↓ select, ← / → collap
   await page.key('Tab');
   assert.equal(await at(), 'u_fsm : traffic VHDL-2008');
   await page.key('Enter');
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/traffic.vhd', [], { what: 'the HDL opened from its badge' });
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/traffic.vhd', [], { what: 'the HDL opened from its badge' });
   // only the selected row's badges are on the Tab path
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#hier .badge[tabindex="0"]')].map((b) => b.closest('.row').querySelector('.lbl').textContent + ':' + b.textContent)), ['u_fsm : traffic:FSM', 'u_fsm : traffic:Schematic', 'u_fsm : traffic:VHDL-2008']);
 });
@@ -408,22 +410,24 @@ uiTest('Design pane (#207, #220) in Portuguese: the badges [FSM] [Álgebra] [VHD
 // ---- projects made before #220: a drawing whose base was its HDL (`base: 'hdl'`) gets the drawing
 // as the base, nothing lost; logged
 // a file of an example as it ships
-const example = (ex, file) => fs.readFileSync(new URL(`../../examples/${ex}/${file}`, import.meta.url), 'utf8');
-const withBase = (ex, file) => ({ ...JSON.parse(example(ex, file)), base: 'hdl' });
+// (the example's files at its root, the project's in basys2/: #7013)
+const example = (ex, file) => fs.readFileSync(new URL(`../../examples/${ex}/${file.replace(/^basys2\//, '')}`, import.meta.url), 'utf8');
+// (a drawing in basys2/: its HDL file's path there too, as the product's move relinks it)
+const withBase = (ex, file) => { const d = JSON.parse(example(ex, file)); return { ...d, ...(d.generatedFile ? { generatedFile: `basys2/${d.generatedFile}` } : {}), base: 'hdl' }; };
 const NOTE = '-- my own note, written by hand\n';
 
 uiTest('a drawing whose base was its HDL (before #220), its HDL what the drawing makes: the drawing made the base, nothing else changed', E, async (page) => {
-  const vhd = example('gates-fpga', 'src/gates.vhd');
-  const sch = withBase('gates-fpga', 'src/gates.sch.json');
-  await makeProject(env, { name: 'H_mig_same', template: 'gates-fpga', files: { 'src/gates.sch.json': JSON.stringify(sch, null, 1) } });
+  const vhd = example('gates-fpga', 'basys2/src/gates.vhd');
+  const sch = withBase('gates-fpga', 'basys2/src/gates.sch.json');
+  await makeProject(env, { name: 'H_mig_same', template: 'gates-fpga', files: { 'basys2/src/gates.sch.json': JSON.stringify(sch, null, 1) } });
   await page.openProject('H_mig_same');
-  await page.waitConsole(/src\/gates\.sch\.json is now the base/);
+  await page.waitConsole(/basys2\/src\/gates\.sch\.json is now the base/);
   assert.deepEqual(await consoleAfterOpen(page), [
-    'src/gates.sch.json is now the base of src/gates.vhd (its base until now): that file is what the schematic makes, generated from it from now on.',
+    'basys2/src/gates.sch.json is now the base of basys2/src/gates.vhd (its base until now): that file is what the schematic makes, generated from it from now on.',
   ]);
-  const saved = JSON.parse(await readWs(env, 'H_mig_same', 'src/gates.sch.json'));
+  const saved = JSON.parse(await readWs(env, 'H_mig_same', 'basys2/src/gates.sch.json'));
   assert.deepEqual(saved, JSON.parse(JSON.stringify({ ...sch, base: undefined })));   // linked, no base
-  assert.equal(await readWs(env, 'H_mig_same', 'src/gates.vhd'), vhd);
+  assert.equal(await readWs(env, 'H_mig_same', 'basys2/src/gates.vhd'), vhd);
   assert.deepEqual(await rows(page), EXAMPLES['gates-fpga'].rows.map((r) => r.replace('H_gates-fpga', 'H_mig_same')));
   // opened again: nothing more to do
   await page.openProject('H_mig_same');
@@ -432,20 +436,20 @@ uiTest('a drawing whose base was its HDL (before #220), its HDL what the drawing
 
 uiTest('drawings whose base was their HDL (before #220), the HDL edited by hand: the state diagram, the truth table and the ASM chart made again from it and made the base, the HDL kept as it is (said)', E, async (page) => {
   const files = {};
-  for (const [ex, f, hdl] of [['traffic-fpga', 'src/traffic.fsm.json', 'src/traffic.vhd'], ['traffic-fpga', 'src/lamps.bool.json', 'src/lamps.vhd'], ['blinky-fpga', 'src/speed_ctrl.asm.json', 'src/speed_ctrl.vhd']]) {
+  for (const [ex, f, hdl] of [['traffic-fpga', 'basys2/src/traffic.fsm.json', 'basys2/src/traffic.vhd'], ['traffic-fpga', 'basys2/src/lamps.bool.json', 'basys2/src/lamps.vhd'], ['blinky-fpga', 'basys2/src/speed_ctrl.asm.json', 'basys2/src/speed_ctrl.vhd']]) {
     (files[ex] ||= {})[f] = JSON.stringify(withBase(ex, f), null, 2);
     files[ex][hdl] = NOTE + example(ex, hdl);
   }
   await makeProject(env, { name: 'H_mig_fsm', template: 'traffic-fpga', files: files['traffic-fpga'] });
   await page.openProject('H_mig_fsm');
-  await page.waitConsole(/src\/traffic\.fsm\.json made again/);
+  await page.waitConsole(/basys2\/src\/traffic\.fsm\.json made again/);
   assert.deepEqual(await consoleAfterOpen(page), [
-    'src/lamps.bool.json made again from src/lamps.vhd (its base until now) and now its base: that file is generated from the Boolean algebra from now on.',
-    'WARNING: src/lamps.bool.json: src/lamps.vhd is not what the Boolean algebra makes (edited by hand): it is kept as it is until the Boolean algebra is edited, which rewrites it',
-    'src/traffic.fsm.json made again from src/traffic.vhd (its base until now) and now its base: that file is generated from the state diagram from now on.',
-    'WARNING: src/traffic.fsm.json: src/traffic.vhd is not what the state diagram makes (edited by hand): it is kept as it is until the state diagram is edited, which rewrites it',
+    'basys2/src/lamps.bool.json made again from basys2/src/lamps.vhd (its base until now) and now its base: that file is generated from the Boolean algebra from now on.',
+    'WARNING: basys2/src/lamps.bool.json: basys2/src/lamps.vhd is not what the Boolean algebra makes (edited by hand): it is kept as it is until the Boolean algebra is edited, which rewrites it',
+    'basys2/src/traffic.fsm.json made again from basys2/src/traffic.vhd (its base until now) and now its base: that file is generated from the state diagram from now on.',
+    'WARNING: basys2/src/traffic.fsm.json: basys2/src/traffic.vhd is not what the state diagram makes (edited by hand): it is kept as it is until the state diagram is edited, which rewrites it',
   ]);
-  for (const [f, hdl] of [['src/traffic.fsm.json', 'src/traffic.vhd'], ['src/lamps.bool.json', 'src/lamps.vhd']]) {
+  for (const [f, hdl] of [['basys2/src/traffic.fsm.json', 'basys2/src/traffic.vhd'], ['basys2/src/lamps.bool.json', 'basys2/src/lamps.vhd']]) {
     const d = JSON.parse(await readWs(env, 'H_mig_fsm', f));
     assert.deepEqual([d.generatedFile, d.base], [hdl, undefined], f);
     assert.equal(readStamp(await readWs(env, 'H_mig_fsm', hdl)).body, readStamp(files['traffic-fpga'][hdl]).body, hdl);   // the user's HDL, as it was (its silinx-sync line the drawing's now, #5872)
@@ -456,31 +460,31 @@ uiTest('drawings whose base was their HDL (before #220), the HDL edited by hand:
 
   await makeProject(env, { name: 'H_mig_asm', template: 'blinky-fpga', files: files['blinky-fpga'] });
   await page.openProject('H_mig_asm');
-  await page.waitConsole(/src\/speed_ctrl\.asm\.json made again/);
+  await page.waitConsole(/basys2\/src\/speed_ctrl\.asm\.json made again/);
   assert.deepEqual(await consoleAfterOpen(page), [
-    'src/speed_ctrl.asm.json made again from src/speed_ctrl.vhd (its base until now) and now its base: that file is generated from the state machine from now on.',
-    'WARNING: src/speed_ctrl.asm.json: the file was changed by hand after it was generated: regenerating it from the chart will rewrite it in the generator style',
+    'basys2/src/speed_ctrl.asm.json made again from basys2/src/speed_ctrl.vhd (its base until now) and now its base: that file is generated from the state machine from now on.',
+    'WARNING: basys2/src/speed_ctrl.asm.json: the file was changed by hand after it was generated: regenerating it from the chart will rewrite it in the generator style',
   ]);
-  const a = JSON.parse(await readWs(env, 'H_mig_asm', 'src/speed_ctrl.asm.json'));
-  assert.deepEqual([a.generatedFile, a.base], ['src/speed_ctrl.vhd', undefined]);
-  assert.equal(readStamp(await readWs(env, 'H_mig_asm', 'src/speed_ctrl.vhd')).body, readStamp(files['blinky-fpga']['src/speed_ctrl.vhd']).body);   // (its silinx-sync line the drawing's now, #5872)
+  const a = JSON.parse(await readWs(env, 'H_mig_asm', 'basys2/src/speed_ctrl.asm.json'));
+  assert.deepEqual([a.generatedFile, a.base], ['basys2/src/speed_ctrl.vhd', undefined]);
+  assert.equal(readStamp(await readWs(env, 'H_mig_asm', 'basys2/src/speed_ctrl.vhd')).body, readStamp(files['blinky-fpga']['basys2/src/speed_ctrl.vhd']).body);   // (its silinx-sync line the drawing's now, #5872)
   assert.deepEqual(await rows(page), EXAMPLES['blinky-fpga'].rows.map((r) => r.replace('H_blinky-fpga', 'H_mig_asm')));
 });
 
 uiTest('drawings whose base was their HDL (before #220) that cannot be made again from it (a schematic, HDL the diagram cannot show): the HDL kept as a plain module, the drawing out of the project (its file kept)', E, async (page) => {
   // a schematic whose VHDL was edited by hand
-  const vhd = NOTE + example('gates-fpga', 'src/gates.vhd');
-  const sch = withBase('gates-fpga', 'src/gates.sch.json');
-  await makeProject(env, { name: 'H_mig_sch', template: 'gates-fpga', files: { 'src/gates.sch.json': JSON.stringify(sch, null, 1), 'src/gates.vhd': vhd } });
+  const vhd = NOTE + example('gates-fpga', 'basys2/src/gates.vhd');
+  const sch = withBase('gates-fpga', 'basys2/src/gates.sch.json');
+  await makeProject(env, { name: 'H_mig_sch', template: 'gates-fpga', files: { 'basys2/src/gates.sch.json': JSON.stringify(sch, null, 1), 'basys2/src/gates.vhd': vhd } });
   await page.openProject('H_mig_sch');
-  await page.waitConsole(/src\/gates\.sch\.json is removed from the project/);
+  await page.waitConsole(/basys2\/src\/gates\.sch\.json is removed from the project/);
   assert.deepEqual(await consoleAfterOpen(page), [
-    'WARNING: src/gates.sch.json had its HDL src/gates.vhd as the base and cannot be made again from it (gates.vhd is not what the schematic makes): src/gates.vhd is kept as it is, a plain HDL module, and src/gates.sch.json is removed from the project (the file stays in the project folder).',
+    'WARNING: basys2/src/gates.sch.json had its HDL basys2/src/gates.vhd as the base and cannot be made again from it (gates.vhd is not what the schematic makes): basys2/src/gates.vhd is kept as it is, a plain HDL module, and basys2/src/gates.sch.json is removed from the project (the file stays in the project folder).',
   ]);
-  assert.equal(await readWs(env, 'H_mig_sch', 'src/gates.vhd'), vhd);
-  const left = JSON.parse(await readWs(env, 'H_mig_sch', 'src/gates.sch.json'));
+  assert.equal(await readWs(env, 'H_mig_sch', 'basys2/src/gates.vhd'), vhd);
+  const left = JSON.parse(await readWs(env, 'H_mig_sch', 'basys2/src/gates.sch.json'));
   assert.deepEqual(left, JSON.parse(JSON.stringify({ ...sch, base: undefined, generatedFile: undefined })));   // the drawing, kept
-  assert.deepEqual(await page.eval(() => window.Silinx.project.excluded), ['src/gates.sch.json']);
+  assert.deepEqual(await page.eval(() => window.Silinx.project.excluded), ['basys2/src/gates.sch.json']);
   assert.deepEqual(await rows(page), [
     'circuit H_mig_sch [Circuit*] (bench.circ.json)',
     '  chip Basys2 [VHDL-2008] (xc3s250e-4-cp132)',
@@ -499,15 +503,15 @@ begin
     phase <= night & req & done;
 end architecture rtl;
 `;
-  const fsm = withBase('traffic-fpga', 'src/traffic.fsm.json');
-  await makeProject(env, { name: 'H_mig_plain', template: 'traffic-fpga', files: { 'src/traffic.fsm.json': JSON.stringify(fsm, null, 2), 'src/traffic.vhd': plain } });
+  const fsm = withBase('traffic-fpga', 'basys2/src/traffic.fsm.json');
+  await makeProject(env, { name: 'H_mig_plain', template: 'traffic-fpga', files: { 'basys2/src/traffic.fsm.json': JSON.stringify(fsm, null, 2), 'basys2/src/traffic.vhd': plain } });
   await page.openProject('H_mig_plain');
-  await page.waitConsole(/src\/traffic\.fsm\.json is removed from the project/);
+  await page.waitConsole(/basys2\/src\/traffic\.fsm\.json is removed from the project/);
   const lines = await consoleAfterOpen(page);
   assert.equal(lines.length, 1, lines.join('\n'));
-  assert.match(lines[0], /^WARNING: src\/traffic\.fsm\.json had its HDL src\/traffic\.vhd as the base and cannot be made again from it \(the diagram cannot show it: .+\): src\/traffic\.vhd is kept as it is, a plain HDL module, and src\/traffic\.fsm\.json is removed from the project \(the file stays in the project folder\)\.$/);
-  assert.equal(await readWs(env, 'H_mig_plain', 'src/traffic.vhd'), plain);
-  assert.equal(JSON.parse(await readWs(env, 'H_mig_plain', 'src/traffic.fsm.json')).generatedFile, undefined);
+  assert.match(lines[0], /^WARNING: basys2\/src\/traffic\.fsm\.json had its HDL basys2\/src\/traffic\.vhd as the base and cannot be made again from it \(the diagram cannot show it: .+\): basys2\/src\/traffic\.vhd is kept as it is, a plain HDL module, and basys2\/src\/traffic\.fsm\.json is removed from the project \(the file stays in the project folder\)\.$/);
+  assert.equal(await readWs(env, 'H_mig_plain', 'basys2/src/traffic.vhd'), plain);
+  assert.equal(JSON.parse(await readWs(env, 'H_mig_plain', 'basys2/src/traffic.fsm.json')).generatedFile, undefined);
   assert.deepEqual(await rows(page), [
     'circuit H_mig_plain [Circuit*] (bench.circ.json)',
     '  chip Basys2 [VHDL-2008] (xc3s250e-4-cp132)',
@@ -526,7 +530,7 @@ uiTest('a drawing\'s HDL language changed (a schematic\'s Language; a Petri net\
   await page.openProject('H_lang');
   for (const k of KINDS) {
     await newOrOpen(page, k);
-    await page.waitFor((f, h) => window.Silinx.hdlToSch?.[h] === f, [k.file, `src/${k.name}.vhd`], { what: `${k.file} linked to its VHDL` });
+    await page.waitFor((f, h) => window.Silinx.hdlToSch?.[h] === f, [k.file, `xc3s250e/src/${k.name}.vhd`], { what: `${k.file} linked to its VHDL` });
     for (const [lang, ext, other, L, B] of [['verilog', 'v', 'vhd', 'Verilog', 'Verilog'], ['vhdl', 'vhd', 'v', 'VHDL', 'VHDL-93']]) {
       // (a Petri net: in Source Properties, its editor has no language of its own, #2254)
       if (k.file.endsWith('.pn.json')) {
@@ -541,11 +545,11 @@ uiTest('a drawing\'s HDL language changed (a schematic\'s Language; a Petri net\
         if (!s) { await (await import('/js/drawings-lang.js')).drawingsInLanguage(l); return; }
         s.value = l; s.dispatchEvent(new Event('change'));
       }, lang);
-      await page.waitFor((f, h, o) => window.Silinx.hdlToSch?.[h] === f && !window.Silinx.fileTree.includes(o), [k.file, `src/${k.name}.${ext}`, `src/${k.name}.${other}`], { what: `${k.file} in ${L}`, timeout: 15000 });
-      await page.waitConsole(new RegExp(`${k.file.replace(/\./g, '\\.')}: its HDL is now in ${L}, src/${k.name}\\.${ext} \\(src/${k.name}\\.${other} removed\\)`));
+      await page.waitFor((f, h, o) => window.Silinx.hdlToSch?.[h] === f && !window.Silinx.fileTree.includes(o), [k.file, `xc3s250e/src/${k.name}.${ext}`, `xc3s250e/src/${k.name}.${other}`], { what: `${k.file} in ${L}`, timeout: 15000 });
+      await page.waitConsole(new RegExp(`${k.file.replace(/\./g, '\\.')}: its HDL is now in ${L}, xc3s250e/src/${k.name}\\.${ext} \\(xc3s250e/src/${k.name}\\.${other} removed\\)`));
       const d = JSON.parse(await readWs(env, 'H_lang', k.file));
-      assert.deepEqual([d.lang, d.generatedFile], [lang, `src/${k.name}.${ext}`], k.file);
-      assert.equal(readStamp(await readWs(env, 'H_lang', `src/${k.name}.${ext}`)).body, viewHdl(k.file, JSON.stringify({ ...d, generatedFile: undefined })).text);
+      assert.deepEqual([d.lang, d.generatedFile], [lang, `xc3s250e/src/${k.name}.${ext}`], k.file);
+      assert.equal(readStamp(await readWs(env, 'H_lang', `xc3s250e/src/${k.name}.${ext}`)).body, viewHdl(k.file, JSON.stringify({ ...d, generatedFile: undefined })).text);
       // the links and the file tree are set while the project is read again, the Design pane drawn after it
       await page.waitFor((n, l) => [...document.querySelectorAll('#hier .row')].some((r) => r.querySelector('.lbl').textContent === n
         && [...r.querySelectorAll('.badge')].some((b) => b.textContent === l)), [k.name, B], { what: `the row of ${k.name} with [${B}]` });
@@ -562,7 +566,7 @@ uiTest('a drawing\'s HDL language changed (a schematic\'s Language; a Petri net\
 uiTest('#2877 Set as Top Module on an instantiated module: it is the first root, the top\'s icon and style; its former parent a root after it; back on the parent, the tree as before', E, async (page) => {
   const A = 'library ieee; use ieee.std_logic_1164.all;\nentity a is port (x : in std_logic; y : out std_logic); end a;\narchitecture r of a is begin u_b : entity work.b port map (x => x, y => y); end r;\n';
   const B = 'module b(input x, output y); assign y = ~x; endmodule\n';
-  await makeProject(env, { name: 'H_nested_top', top: 'a', files: { 'src/a.vhd': A, 'src/b.v': B } });
+  await makeProject(env, { name: 'H_nested_top', top: 'a', files: { 'xc3s250e/src/a.vhd': A, 'xc3s250e/src/b.v': B } });
   await page.openProject('H_nested_top');
   await page.leftTab('design');
   const head = ['circuit H_nested_top [Circuit*] (bench.circ.json)', '  chip xc3s250e-4-cp132 [VHDL-93]'];
@@ -608,7 +612,7 @@ uiTest('#3500 a generate chain of 20 000 branches: its instances in the Design p
   const H = `library ieee; use ieee.std_logic_1164.all;\nentity vchain is generic (P : integer := ${N - 1}); port (x : in std_logic; y : out std_logic); end vchain;\narchitecture r of vchain is\nbegin\ng: if P = 0 generate y <= x;\n${Array.from({ length: N - 2 }, (_, k) => `elsif P = ${k + 1} generate y <= x;`).join('\n')}\nelsif P = ${N - 1} generate u_leaf : entity work.leaf port map (x => x, y => y);\nelse generate u_other : entity work.leaf port map (x => x, y => y);\nend generate;\nend r;\n`;
   const LEAF = 'module leaf(input x, output y); assign y = ~x; endmodule\n';
   const TOP = 'module top(input x, output y, output z); chain u_c(.x(x), .y(y)); vchain u_v(.x(x), .y(z)); endmodule\n';
-  await makeProject(env, { name: 'H_gen_chain', top: 'top', files: { 'src/top.v': TOP, 'src/chain.v': V, 'src/vchain.vhd': H, 'src/leaf.v': LEAF } });
+  await makeProject(env, { name: 'H_gen_chain', top: 'top', files: { 'xc3s250e/src/top.v': TOP, 'xc3s250e/src/chain.v': V, 'xc3s250e/src/vchain.vhd': H, 'xc3s250e/src/leaf.v': LEAF } });
   await page.openProject('H_gen_chain');
   await page.leftTab('design');
   const want = ['circuit H_gen_chain [Circuit*] (bench.circ.json)', '  chip xc3s250e-4-cp132 [VHDL-93]', '    moduleTop top [Verilog*] [VHDL-93] (top.v)',
@@ -619,7 +623,7 @@ uiTest('#3500 a generate chain of 20 000 branches: its instances in the Design p
   await page.treeRow('#hier', 'top', { exact: true });
   await page.treeRow('#procs', 'Check Syntax', { dbl: true, exact: true });
   await page.waitConsole(/Process "Check Syntax" completed successfully/, { timeout: 60000 });
-  for (const f of ['src/chain.v', 'src/vchain.vhd']) {
+  for (const f of ['xc3s250e/src/chain.v', 'xc3s250e/src/vchain.vhd']) {
     await page.eval((x) => window.SilinxApp.openFile(x), f);
     await page.waitFor((x) => window.Silinx.active?.id === `file:${x}`, [f], { what: f });
   }

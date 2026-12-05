@@ -6,6 +6,8 @@ import { setupUi, uiTest, makeProject, readWs, chromeOnly, BROWSER, PageGoneErro
 import { TEXTS, untranslated } from './i18n-check.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -333,7 +335,7 @@ uiTest('Portuguese: View ▸ Language switches the UI; menus, dialogs and the ma
   const projects = (await env.server.api('GET', '/api/projects')).flatMap((p) => [p.name, p.top, p.board]);
   const data = new Set([...projects, ...db.boards.map((b) => b.name), tc.ise.help, tc.ise.reason, 'LangPj', 'top', 'tb_top', 'basys2', 'in', 'out', 'inout',
     'impact', 'djtgcfg', 'adepttool', 'xc3sprog', 'openFPGALoader']);
-  const same = [/^\(.*\)$/, /^LangPj\//, /^constraints\//, { test: (s) => data.has(s) }];
+  const same = [/^\(.*\)$/, /^LangPj\//, /^basys2\/constraints\//, { test: (s) => data.has(s) }];
   const setLang = (l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
   const missing = [];
   const compare = async (where, collect) => {
@@ -724,10 +726,10 @@ uiTest('toolbar: Print, enabled with a document in front, opens its print previe
   assert.equal(await printOff(), true, 'no document: Print off');
   await makeProject(env, { name: 'TbPrint', template: 'blinky-fpga' });
   await page.openProject('TbPrint');
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/top.vhd' && window.Silinx.active.editor, [], { what: 'the editor' });
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/top.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/top.vhd' && window.Silinx.active.editor, [], { what: 'the editor' });
   await page.waitFor(() => !document.querySelector('#toolbar .tb-btn[data-cmd=print]').disabled, [], { what: 'HDL in front: Print on (#1509)' });
-  await page.eval(() => window.SilinxApp.openAsm('src/speed_ctrl.asm.json'));
+  await page.eval(() => window.SilinxApp.openAsm('basys2/src/speed_ctrl.asm.json'));
   await page.waitFor(() => window.Silinx.active?.asmEditor && !document.querySelector('#toolbar .tb-btn[data-cmd=print]').disabled, [], { what: 'a drawing in front: Print on' });
   await page.click('#toolbar .tb-btn[data-cmd=print]');
   await page.waitDialog('Print — ASM chart speed_ctrl');
@@ -751,27 +753,27 @@ uiTest('a reload comes back to where the user was: the open documents, the one i
   await opened(['summary']);
   assert.deepEqual((await where()).docs, ['summary']);
   // documents, the Simulation view, the Files pane; top.vhd in front
-  await page.eval(() => window.SilinxApp.openFile('src/counter.v'));
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/counter.v'));
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/top.vhd'));
   await page.eval(() => window.SilinxApp.openImpact());
-  await opened(['file:src/counter.v', 'file:src/top.vhd', 'impact']);
+  await opened(['file:basys2/src/counter.v', 'file:basys2/src/top.vhd', 'impact']);
   await page.setView('sim');
   await page.leftTab('files');
   await page.click('#doc-tabs .tlabel', { text: 'top.vhd' });
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/top.vhd', [], { what: 'top.vhd in front', timeout: 30000 });
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/top.vhd', [], { what: 'top.vhd in front', timeout: 30000 });
   const before = await where();
-  assert.deepEqual(before, { docs: ['summary', 'file:src/counter.v', 'file:src/top.vhd', 'impact'], active: 'file:src/top.vhd', page: 'files' });
+  assert.deepEqual(before, { docs: ['summary', 'file:basys2/src/counter.v', 'file:basys2/src/top.vhd', 'impact'], active: 'file:basys2/src/top.vhd', page: 'files' });
   await page.reload();
   await opened(before.docs);
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/top.vhd', [], { what: 'top.vhd in front again' });
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/top.vhd', [], { what: 'top.vhd in front again' });
   assert.deepEqual(await where(), before);
   // a document closed stays closed; one whose file is gone is not reopened (no message)
   await page.eval(async () => { await window.SilinxApp.closeDoc(window.Silinx.docs.find((d) => d.id === 'impact')); });
-  await page.eval(() => { const k = 'silinx.view.ViewPj'; const v = JSON.parse(localStorage.getItem(k)); v.open.push('file:src/gone.vhd'); localStorage.setItem(k, JSON.stringify(v)); });
+  await page.eval(() => { const k = 'silinx.view.ViewPj'; const v = JSON.parse(localStorage.getItem(k)); v.open.push('file:basys2/src/gone.vhd'); localStorage.setItem(k, JSON.stringify(v)); });
   await page.reload();
-  await opened(['summary', 'file:src/counter.v', 'file:src/top.vhd']);
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/top.vhd', [], { what: 'top.vhd in front', timeout: 30000 });
-  assert.deepEqual((await where()).docs, ['summary', 'file:src/counter.v', 'file:src/top.vhd']);
+  await opened(['summary', 'file:basys2/src/counter.v', 'file:basys2/src/top.vhd']);
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/top.vhd', [], { what: 'top.vhd in front', timeout: 30000 });
+  assert.deepEqual((await where()).docs, ['summary', 'file:basys2/src/counter.v', 'file:basys2/src/top.vhd']);
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay')), null, 'no message');
   // another project, opened for the first time: its Design Summary
   await makeProject(env, { name: 'ViewPj2', template: 'blinky-fpga' });
@@ -780,8 +782,8 @@ uiTest('a reload comes back to where the user was: the open documents, the one i
   assert.deepEqual((await where()).docs, ['summary']);
   // and back: ViewPj as it was left
   await page.openProject('ViewPj');
-  await opened(['summary', 'file:src/counter.v', 'file:src/top.vhd']);
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/top.vhd', [], { what: 'top.vhd in front', timeout: 30000 });
+  await opened(['summary', 'file:basys2/src/counter.v', 'file:basys2/src/top.vhd']);
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/top.vhd', [], { what: 'top.vhd in front', timeout: 30000 });
 });
 
 uiTest('a reload comes back to the simulation (ISim) and the board emulator, run again for the same module (#163)', E, async (page) => {
@@ -836,7 +838,7 @@ uiTest('#1128 the document tabs: one width, every close button shown (not only o
   await makeProject(env, { name: 'TabsPj', template: 'blinky-fpga' });
   await page.openProject('TabsPj');
   // (four files: four tabs at least shown, also where the Design Summary's is another task's, #1149)
-  for (const f of ['src/top.vhd', 'src/knight.vhd', 'src/speed_ctrl.vhd', 'src/counter.v']) await page.eval((p) => window.SilinxApp.openFile(p), f);
+  for (const f of ['basys2/src/top.vhd', 'basys2/src/knight.vhd', 'basys2/src/speed_ctrl.vhd', 'basys2/src/counter.v']) await page.eval((p) => window.SilinxApp.openFile(p), f);
   await page.waitFor(() => document.querySelectorAll('#doc-tabs .tab').length >= 5, [], { what: 'the tabs' });
   // the tabs after the Design Summary's, the three files (the first one active? the last opened is)
   const tabs = () => page.eval(() => [...document.querySelectorAll('#doc-tabs .tab')].filter((t) => t.getClientRects().length).map((t) => {
@@ -862,7 +864,7 @@ uiTest('document tabs: a document opened in a full strip has its tab in sight, a
   await makeProject(env, { name: 'TabsFull', template: 'blinky-fpga' });
   await page.openProject('TabsFull');
   await page.eval(() => document.getElementById('doc-tabs').style.setProperty('--doc-tab-w', '500px'));
-  const files = ['src/top.vhd', 'src/knight.vhd', 'src/speed_ctrl.vhd', 'src/counter.v'];
+  const files = ['basys2/src/top.vhd', 'basys2/src/knight.vhd', 'basys2/src/speed_ctrl.vhd', 'basys2/src/counter.v'];
   const inSight = (f) => page.waitFor((name) => {
     const t = document.querySelector('#doc-tabs .tab.active');
     if (!t?.querySelector('.tlabel').textContent.includes(name)) return false;
@@ -928,7 +930,7 @@ uiTest('#3952 two tabs on two projects: a reload reopens the tab\'s own project;
 uiTest('#3952 two tabs on two projects: a save in one and a build in the other stay in their own projects and consoles', E, async (page) => {
   await makeProject(env, { name: 'TabSaveA', template: 'blinky-fpga' });
   await makeProject(env, { name: 'TabSaveB', template: 'blinky-fpga' });
-  const src = 'src/top.vhd';
+  const src = 'basys2/src/top.vhd';
   const textB = await readWs(env, 'TabSaveB', src);
   await page.openProject('TabSaveA');
   const other = await env.newPage(undefined, { sibling: page });
