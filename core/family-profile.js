@@ -71,8 +71,9 @@ export const FAMILY_PROFILES = {
     // package's is Python)
     openFlow: { tools: 'nextpnr-himbaechel-gowin', packer: 'gowin_pack', package: '@yowasp/nextpnr-himbaechel-gowin', mb: 32, layout: 'nextpnrGowin',
       parts: new RegExp(`^(${GOWIN_PARTS.join('|')})$`), partOf: 'a Gowin part', steps: GOWIN_STEPS },
-    // its board programmed: the .fs loaded into the FPGA's SRAM (#2298)
-    program: 'sram',
+    // its board programmed: the .fs loaded into the FPGA's SRAM (#2298); its program page titled by the part, Gowin GW2AR-18C,
+    // the family's name, GW1N, not the GW2A's nor the GW5A's (#7188)
+    program: 'sram', programTitle: part => `Gowin ${part.toUpperCase()}`,
     // the Clocking Wizard's PLLA, the GW5A-25A's alone (#7041, core/clocking.js planPlla): seven outputs from one VCO, no phase
     clock: { manager: 'plla', primitive: 'PLLA', resource: 'pll', parts: /^gw5a-25a$/ },
   },

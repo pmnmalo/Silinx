@@ -189,3 +189,11 @@ test('the browser\'s open flow asks the profile: the same answers per family as 
   assert.deepEqual(browserSteps(['bitgen'], { family: 'ice40', synthUpToDate: true }), browserSteps(['bitgen'], { family: 'ice40' }).filter(s => s !== 'synth'));
   assert.throws(() => browserSteps(['impact'], { family: 'spartan3e' }), /not available in the Silinx toolchain/);
 });
+
+// (#7188) the program page's title: a Gowin board's by its part (the family's name, Gowin GW1N, is not the GW2A's nor the
+// GW5A's); every other family's by its name (no programTitle)
+test('#7188 programTitle: the Gowin parts by their names, the other families none', () => {
+  const { programTitle } = familyProfile('gowin');
+  assert.deepEqual(['gw1nr-9c', 'gw2ar-18c', 'gw2a-18c', 'gw5a-25a'].map(programTitle), ['Gowin GW1NR-9C', 'Gowin GW2AR-18C', 'Gowin GW2A-18C', 'Gowin GW5A-25A']);
+  assert.deepEqual(Object.keys(FAMILY_PROFILES).filter((f) => FAMILY_PROFILES[f].programTitle), ['gowin']);
+});
