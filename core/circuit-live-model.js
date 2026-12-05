@@ -9,6 +9,7 @@ import { Simulator } from './simulator.js';
 import * as V from './values.js';
 import { normalizeFsm, fsmErrors, stepFsm } from './fsm.js';
 import { prepareAsmSim, asmSimReset, asmSimEval, asmSimStep, asmResetActive } from './asm-sim.js';
+import { normalizeTable, validateTable, outputForm, exprColumn } from './logic.js';
 
 /** A step of a module's simulation after its inputs change (ps): long enough for its own `after` delays to mature. */
 const MODEL_STEP_PS = 50_000;
@@ -229,6 +230,33 @@ export function asmChipModel(model) {
   };
 }
 
+/** A truth table or a Boolean algebra (`model`, its JSON's object: .tt.json, .bool.json) as a live model (#7194): each
+ *  output by the expression its HDL and schematic are made of (core/logic.js outputForm: its minimal SOP, or the form
+ *  chosen; its don't cares resolved as there), its inputs' row; an input's unknown bit X where it changes the output;
+ *  or { reason } (errors). Combinational: no clock. */
+export function tableChipModel(model) {
+  let doc;
+  try { doc = normalizeTable(model); } catch (e) { return { reason: e.message }; }
+  const err = validateTable(doc).find((x) => x.severity === 'error');
+  if (err) return { reason: err.message };
+  let cols;
+  try { cols = Object.fromEntries(doc.outputs.map((o) => [o, exprColumn(outputForm(doc, o).ast, doc.inputs)])); } catch (e) { return { reason: e.message }; }
+  const n = doc.inputs.length;
+  return {
+    run(inputs) {
+      let row = 0;
+      const unknown = [];
+      doc.inputs.forEach((name, j) => { const l = inputs[lcName(name)], bit = n - 1 - j; if (l === '1') row |= 1 << bit; else if (l !== '0') unknown.push(bit); });
+      const rows = unknown.length > 8 ? null : Array.from({ length: 1 << unknown.length }, (_, k) => unknown.reduce((r, bit, u) => (k >> u & 1 ? r | 1 << bit : r), row));
+      return Object.fromEntries(doc.outputs.map((o) => {
+        const vals = rows ? new Set(rows.map((r) => cols[o][r])) : new Set(['X']);
+        return [lcName(o), vals.size === 1 ? [...vals][0] : 'X'];
+      }));
+    },
+    stopped: () => null,
+  };
+}
+
 // the inputs' values from the pins' levels (`ports` [{ name, width }]): { env (an unknown bit 0), hi (1), x (one unknown) }
 function pinValues(ports, inputs) {
   const env = {}, hi = {};
@@ -258,10 +286,10 @@ function outputLevels(ports, a, b) {
 }
 
 /**
- * The runners `runner` (core/circuit-live-model.js modelRunners') with the project's state diagrams and ASM charts run by
- * their own engine (#7194): `drawings` ({ path: text } of the project's drawings), each .fsm.json's and .asm.json's module
- * (its name) made a chip of its own when it can run so (fsmChipModel, asmChipModel), its HDL's runner otherwise; every
- * other module its HDL's.
+ * The runners `runner` (core/circuit-live-model.js modelRunners') with the project's state diagrams, ASM charts and truth
+ * tables run by their own engine (#7194): `drawings` ({ path: text } of the project's drawings), each .fsm.json's,
+ * .asm.json's, .tt.json's and .bool.json's module (its name) made a chip of its own when it can run so (fsmChipModel,
+ * asmChipModel, tableChipModel), its HDL's runner otherwise; every other module its HDL's.
  */
 export function withDrawingModels(runner, drawings = {}) {
   const models = new Map();
@@ -281,4 +309,5 @@ export function withDrawingModels(runner, drawings = {}) {
   };
 }
 // the drawings run by their own engine on the bench (#7194): their files, their models
-const CHIP_MODELS = { fsm: { re: /\.fsm\.json$/i, make: (m) => fsmChipModel(m) }, asm: { re: /\.asm\.json$/i, make: (m) => asmChipModel(m) } };
+const CHIP_MODELS = { fsm: { re: /\.fsm\.json$/i, make: (m) => fsmChipModel(m) }, asm: { re: /\.asm\.json$/i, make: (m) => asmChipModel(m) },
+  table: { re: /\.(tt|bool)\.json$/i, make: (m) => tableChipModel(m) } };
