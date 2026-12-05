@@ -1,0 +1,5271 @@
+{
+ "stage": "S6-0",
+ "ise": "ISE 14.7",
+ "boards": {
+  "edge-spartan6": {
+   "part": "xc6slx9-tqg144-2",
+   "examples": {
+    "gates-fpga": {
+     "unmatched": [],
+     "hdl": {
+      "map": {
+       "errors": {
+        "used": 0
+       },
+       "warnings": {
+        "used": 0
+       },
+       "Slice Registers": {
+        "used": 0,
+        "of": 11440
+       },
+       "Slice LUTs": {
+        "used": 1,
+        "of": 5720
+       },
+       "used as logic": {
+        "used": 1,
+        "of": 5720
+       },
+       "using O6 output only": {
+        "used": 1
+       },
+       "using O5 output only": {
+        "used": 0
+       },
+       "using O5 and O6": {
+        "used": 0
+       },
+       "used as ROM": {
+        "used": 0
+       },
+       "used as Memory": {
+        "used": 0,
+        "of": 1440
+       },
+       "occupied Slices": {
+        "used": 1,
+        "of": 1430
+       },
+       "MUXCYs used": {
+        "used": 0,
+        "of": 2860
+       },
+       "LUT Flip Flop pairs used": {
+        "used": 1
+       },
+       "with an unused Flip Flop": {
+        "used": 1,
+        "of": 1
+       },
+       "with an unused LUT": {
+        "used": 0,
+        "of": 1
+       },
+       "fully used LUT-FF pairs": {
+        "used": 0,
+        "of": 1
+       },
+       "bonded IOBs": {
+        "used": 6,
+        "of": 102
+       },
+       "LOCed IOBs": {
+        "used": 6,
+        "of": 6
+       },
+       "RAMB16BWERs": {
+        "used": 0,
+        "of": 32
+       },
+       "RAMB8BWERs": {
+        "used": 0,
+        "of": 64
+       },
+       "BUFIO2/BUFIO2_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFIO2FB/BUFIO2FB_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFG/BUFGMUXs": {
+        "used": 0,
+        "of": 16
+       },
+       "DCM/DCM_CLKGENs": {
+        "used": 0,
+        "of": 4
+       },
+       "ILOGIC2/ISERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "IODELAY2/IODRP2/IODRP2_MCBs": {
+        "used": 0,
+        "of": 200
+       },
+       "OLOGIC2/OSERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "BSCANs": {
+        "used": 0,
+        "of": 4
+       },
+       "BUFHs": {
+        "used": 0,
+        "of": 128
+       },
+       "BUFPLLs": {
+        "used": 0,
+        "of": 8
+       },
+       "BUFPLL_MCBs": {
+        "used": 0,
+        "of": 4
+       },
+       "DSP48A1s": {
+        "used": 0,
+        "of": 16
+       },
+       "ICAPs": {
+        "used": 0,
+        "of": 1
+       },
+       "MCBs": {
+        "used": 0,
+        "of": 2
+       },
+       "PCILOGICSEs": {
+        "used": 0,
+        "of": 2
+       },
+       "PLL_ADVs": {
+        "used": 0,
+        "of": 2
+       },
+       "PMVs": {
+        "used": 0,
+        "of": 1
+       },
+       "STARTUPs": {
+        "used": 0,
+        "of": 1
+       },
+       "SUSPEND_SYNCs": {
+        "used": 0,
+        "of": 1
+       }
+      },
+      "sites": {
+       "IOB": 6,
+       "SLICEX": 1
+      },
+      "routed": true,
+      "minPeriod": null,
+      "times": {
+       "xst": 14,
+       "ngdbuild": 6,
+       "map": 11,
+       "par": 9,
+       "trce": 5,
+       "xdl": 3,
+       "bitgen": 6
+      }
+     },
+     "open": {
+      "map": {
+       "errors": {
+        "used": 0
+       },
+       "warnings": {
+        "used": 0
+       },
+       "Slice Registers": {
+        "used": 0,
+        "of": 11440
+       },
+       "Slice LUTs": {
+        "used": 1,
+        "of": 5720
+       },
+       "used as logic": {
+        "used": 1,
+        "of": 5720
+       },
+       "using O6 output only": {
+        "used": 1
+       },
+       "using O5 output only": {
+        "used": 0
+       },
+       "using O5 and O6": {
+        "used": 0
+       },
+       "used as ROM": {
+        "used": 0
+       },
+       "used as Memory": {
+        "used": 0,
+        "of": 1440
+       },
+       "occupied Slices": {
+        "used": 1,
+        "of": 1430
+       },
+       "MUXCYs used": {
+        "used": 0,
+        "of": 2860
+       },
+       "LUT Flip Flop pairs used": {
+        "used": 1
+       },
+       "with an unused Flip Flop": {
+        "used": 1,
+        "of": 1
+       },
+       "with an unused LUT": {
+        "used": 0,
+        "of": 1
+       },
+       "fully used LUT-FF pairs": {
+        "used": 0,
+        "of": 1
+       },
+       "bonded IOBs": {
+        "used": 6,
+        "of": 102
+       },
+       "LOCed IOBs": {
+        "used": 6,
+        "of": 6
+       },
+       "RAMB16BWERs": {
+        "used": 0,
+        "of": 32
+       },
+       "RAMB8BWERs": {
+        "used": 0,
+        "of": 64
+       },
+       "BUFIO2/BUFIO2_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFIO2FB/BUFIO2FB_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFG/BUFGMUXs": {
+        "used": 0,
+        "of": 16
+       },
+       "DCM/DCM_CLKGENs": {
+        "used": 0,
+        "of": 4
+       },
+       "ILOGIC2/ISERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "IODELAY2/IODRP2/IODRP2_MCBs": {
+        "used": 0,
+        "of": 200
+       },
+       "OLOGIC2/OSERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "BSCANs": {
+        "used": 0,
+        "of": 4
+       },
+       "BUFHs": {
+        "used": 0,
+        "of": 128
+       },
+       "BUFPLLs": {
+        "used": 0,
+        "of": 8
+       },
+       "BUFPLL_MCBs": {
+        "used": 0,
+        "of": 4
+       },
+       "DSP48A1s": {
+        "used": 0,
+        "of": 16
+       },
+       "ICAPs": {
+        "used": 0,
+        "of": 1
+       },
+       "MCBs": {
+        "used": 0,
+        "of": 2
+       },
+       "PCILOGICSEs": {
+        "used": 0,
+        "of": 2
+       },
+       "PLL_ADVs": {
+        "used": 0,
+        "of": 2
+       },
+       "PMVs": {
+        "used": 0,
+        "of": 1
+       },
+       "STARTUPs": {
+        "used": 0,
+        "of": 1
+       },
+       "SUSPEND_SYNCs": {
+        "used": 0,
+        "of": 1
+       }
+      },
+      "sites": {
+       "IOB": 6,
+       "SLICEX": 1
+      },
+      "routed": true,
+      "minPeriod": null,
+      "times": {
+       "ngdbuild": 13,
+       "map": 9,
+       "par": 9,
+       "trce": 5,
+       "xdl": 4
+      }
+     }
+    },
+    "breadboard-fpga": {
+     "unmatched": [],
+     "hdl": {
+      "map": {
+       "errors": {
+        "used": 0
+       },
+       "warnings": {
+        "used": 0
+       },
+       "Slice Registers": {
+        "used": 8,
+        "of": 11440
+       },
+       "used as Flip Flops": {
+        "used": 8
+       },
+       "used as Latches": {
+        "used": 0
+       },
+       "used as Latch-thrus": {
+        "used": 0
+       },
+       "used as AND/OR logics": {
+        "used": 0
+       },
+       "Slice LUTs": {
+        "used": 4,
+        "of": 5720
+       },
+       "used as logic": {
+        "used": 4,
+        "of": 5720
+       },
+       "using O6 output only": {
+        "used": 4
+       },
+       "using O5 output only": {
+        "used": 0
+       },
+       "using O5 and O6": {
+        "used": 0
+       },
+       "used as ROM": {
+        "used": 0
+       },
+       "used as Memory": {
+        "used": 0,
+        "of": 1440
+       },
+       "occupied Slices": {
+        "used": 2,
+        "of": 1430
+       },
+       "MUXCYs used": {
+        "used": 0,
+        "of": 2860
+       },
+       "LUT Flip Flop pairs used": {
+        "used": 8
+       },
+       "with an unused Flip Flop": {
+        "used": 0,
+        "of": 8
+       },
+       "with an unused LUT": {
+        "used": 4,
+        "of": 8
+       },
+       "fully used LUT-FF pairs": {
+        "used": 4,
+        "of": 8
+       },
+       "unique control sets": {
+        "used": 2
+       },
+       "bonded IOBs": {
+        "used": 11,
+        "of": 102
+       },
+       "LOCed IOBs": {
+        "used": 11,
+        "of": 11
+       },
+       "RAMB16BWERs": {
+        "used": 0,
+        "of": 32
+       },
+       "RAMB8BWERs": {
+        "used": 0,
+        "of": 64
+       },
+       "BUFIO2/BUFIO2_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFIO2FB/BUFIO2FB_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFG/BUFGMUXs": {
+        "used": 1,
+        "of": 16
+       },
+       "used as BUFGs": {
+        "used": 1
+       },
+       "used as BUFGMUX": {
+        "used": 0
+       },
+       "DCM/DCM_CLKGENs": {
+        "used": 0,
+        "of": 4
+       },
+       "ILOGIC2/ISERDES2s": {
+        "used": 1,
+        "of": 200
+       },
+       "used as ILOGIC2s": {
+        "used": 1
+       },
+       "used as ISERDES2s": {
+        "used": 0
+       },
+       "IODELAY2/IODRP2/IODRP2_MCBs": {
+        "used": 0,
+        "of": 200
+       },
+       "OLOGIC2/OSERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "BSCANs": {
+        "used": 0,
+        "of": 4
+       },
+       "BUFHs": {
+        "used": 0,
+        "of": 128
+       },
+       "BUFPLLs": {
+        "used": 0,
+        "of": 8
+       },
+       "BUFPLL_MCBs": {
+        "used": 0,
+        "of": 4
+       },
+       "DSP48A1s": {
+        "used": 0,
+        "of": 16
+       },
+       "ICAPs": {
+        "used": 0,
+        "of": 1
+       },
+       "MCBs": {
+        "used": 0,
+        "of": 2
+       },
+       "PCILOGICSEs": {
+        "used": 0,
+        "of": 2
+       },
+       "PLL_ADVs": {
+        "used": 0,
+        "of": 2
+       },
+       "PMVs": {
+        "used": 0,
+        "of": 1
+       },
+       "STARTUPs": {
+        "used": 0,
+        "of": 1
+       },
+       "SUSPEND_SYNCs": {
+        "used": 0,
+        "of": 1
+       }
+      },
+      "sites": {
+       "BUFG": 1,
+       "ILOGIC2": 1,
+       "IOB": 11,
+       "SLICEX": 2
+      },
+      "routed": true,
+      "minPeriod": 2.666,
+      "times": {
+       "xst": 14,
+       "ngdbuild": 6,
+       "map": 12,
+       "par": 8,
+       "trce": 5,
+       "xdl": 4,
+       "bitgen": 7
+      }
+     },
+     "open": {
+      "map": {
+       "errors": {
+        "used": 0
+       },
+       "warnings": {
+        "used": 0
+       },
+       "Slice Registers": {
+        "used": 8,
+        "of": 11440
+       },
+       "used as Flip Flops": {
+        "used": 8
+       },
+       "used as Latches": {
+        "used": 0
+       },
+       "used as Latch-thrus": {
+        "used": 0
+       },
+       "used as AND/OR logics": {
+        "used": 0
+       },
+       "Slice LUTs": {
+        "used": 6,
+        "of": 5720
+       },
+       "used as logic": {
+        "used": 5,
+        "of": 5720
+       },
+       "using O6 output only": {
+        "used": 1
+       },
+       "using O5 output only": {
+        "used": 3
+       },
+       "using O5 and O6": {
+        "used": 1
+       },
+       "used as ROM": {
+        "used": 0
+       },
+       "used as Memory": {
+        "used": 0,
+        "of": 1440
+       },
+       "used exclusively as route-thrus": {
+        "used": 1
+       },
+       "with same-slice register load": {
+        "used": 1
+       },
+       "with same-slice carry load": {
+        "used": 0
+       },
+       "with other load": {
+        "used": 0
+       },
+       "occupied Slices": {
+        "used": 2,
+        "of": 1430
+       },
+       "MUXCYs used": {
+        "used": 4,
+        "of": 2860
+       },
+       "LUT Flip Flop pairs used": {
+        "used": 6
+       },
+       "with an unused Flip Flop": {
+        "used": 0,
+        "of": 6
+       },
+       "with an unused LUT": {
+        "used": 0,
+        "of": 6
+       },
+       "fully used LUT-FF pairs": {
+        "used": 6,
+        "of": 6
+       },
+       "unique control sets": {
+        "used": 2
+       },
+       "bonded IOBs": {
+        "used": 11,
+        "of": 102
+       },
+       "LOCed IOBs": {
+        "used": 11,
+        "of": 11
+       },
+       "RAMB16BWERs": {
+        "used": 0,
+        "of": 32
+       },
+       "RAMB8BWERs": {
+        "used": 0,
+        "of": 64
+       },
+       "BUFIO2/BUFIO2_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFIO2FB/BUFIO2FB_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFG/BUFGMUXs": {
+        "used": 1,
+        "of": 16
+       },
+       "used as BUFGs": {
+        "used": 1
+       },
+       "used as BUFGMUX": {
+        "used": 0
+       },
+       "DCM/DCM_CLKGENs": {
+        "used": 0,
+        "of": 4
+       },
+       "ILOGIC2/ISERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "IODELAY2/IODRP2/IODRP2_MCBs": {
+        "used": 0,
+        "of": 200
+       },
+       "OLOGIC2/OSERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "BSCANs": {
+        "used": 0,
+        "of": 4
+       },
+       "BUFHs": {
+        "used": 0,
+        "of": 128
+       },
+       "BUFPLLs": {
+        "used": 0,
+        "of": 8
+       },
+       "BUFPLL_MCBs": {
+        "used": 0,
+        "of": 4
+       },
+       "DSP48A1s": {
+        "used": 0,
+        "of": 16
+       },
+       "ICAPs": {
+        "used": 0,
+        "of": 1
+       },
+       "MCBs": {
+        "used": 0,
+        "of": 2
+       },
+       "PCILOGICSEs": {
+        "used": 0,
+        "of": 2
+       },
+       "PLL_ADVs": {
+        "used": 0,
+        "of": 2
+       },
+       "PMVs": {
+        "used": 0,
+        "of": 1
+       },
+       "STARTUPs": {
+        "used": 0,
+        "of": 1
+       },
+       "SUSPEND_SYNCs": {
+        "used": 0,
+        "of": 1
+       }
+      },
+      "sites": {
+       "BUFG": 1,
+       "IOB": 11,
+       "SLICEL": 1,
+       "SLICEX": 1
+      },
+      "routed": true,
+      "minPeriod": 3.476,
+      "times": {
+       "ngdbuild": 13,
+       "map": 9,
+       "par": 10,
+       "trce": 6,
+       "xdl": 4
+      }
+     }
+    },
+    "traffic-fpga": {
+     "unmatched": [],
+     "hdl": {
+      "map": {
+       "errors": {
+        "used": 0
+       },
+       "warnings": {
+        "used": 0
+       },
+       "Slice Registers": {
+        "used": 61,
+        "of": 11440
+       },
+       "used as Flip Flops": {
+        "used": 61
+       },
+       "used as Latches": {
+        "used": 0
+       },
+       "used as Latch-thrus": {
+        "used": 0
+       },
+       "used as AND/OR logics": {
+        "used": 0
+       },
+       "Slice LUTs": {
+        "used": 131,
+        "of": 5720
+       },
+       "used as logic": {
+        "used": 128,
+        "of": 5720
+       },
+       "using O6 output only": {
+        "used": 79
+       },
+       "using O5 output only": {
+        "used": 14
+       },
+       "using O5 and O6": {
+        "used": 35
+       },
+       "used as ROM": {
+        "used": 0
+       },
+       "used as Memory": {
+        "used": 2,
+        "of": 1440
+       },
+       "used as Dual Port RAM": {
+        "used": 0
+       },
+       "used as Single Port RAM": {
+        "used": 0
+       },
+       "used as Shift Register": {
+        "used": 2
+       },
+       "used exclusively as route-thrus": {
+        "used": 1
+       },
+       "with same-slice register load": {
+        "used": 0
+       },
+       "with same-slice carry load": {
+        "used": 1
+       },
+       "with other load": {
+        "used": 0
+       },
+       "occupied Slices": {
+        "used": 47,
+        "of": 1430
+       },
+       "MUXCYs used": {
+        "used": 40,
+        "of": 2860
+       },
+       "LUT Flip Flop pairs used": {
+        "used": 135
+       },
+       "with an unused Flip Flop": {
+        "used": 74,
+        "of": 135
+       },
+       "with an unused LUT": {
+        "used": 4,
+        "of": 135
+       },
+       "fully used LUT-FF pairs": {
+        "used": 57,
+        "of": 135
+       },
+       "unique control sets": {
+        "used": 6
+       },
+       "bonded IOBs": {
+        "used": 24,
+        "of": 102
+       },
+       "LOCed IOBs": {
+        "used": 24,
+        "of": 24
+       },
+       "RAMB16BWERs": {
+        "used": 0,
+        "of": 32
+       },
+       "RAMB8BWERs": {
+        "used": 0,
+        "of": 64
+       },
+       "BUFIO2/BUFIO2_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFIO2FB/BUFIO2FB_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFG/BUFGMUXs": {
+        "used": 1,
+        "of": 16
+       },
+       "used as BUFGs": {
+        "used": 1
+       },
+       "used as BUFGMUX": {
+        "used": 0
+       },
+       "DCM/DCM_CLKGENs": {
+        "used": 0,
+        "of": 4
+       },
+       "ILOGIC2/ISERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "IODELAY2/IODRP2/IODRP2_MCBs": {
+        "used": 0,
+        "of": 200
+       },
+       "OLOGIC2/OSERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "BSCANs": {
+        "used": 0,
+        "of": 4
+       },
+       "BUFHs": {
+        "used": 0,
+        "of": 128
+       },
+       "BUFPLLs": {
+        "used": 0,
+        "of": 8
+       },
+       "BUFPLL_MCBs": {
+        "used": 0,
+        "of": 4
+       },
+       "DSP48A1s": {
+        "used": 0,
+        "of": 16
+       },
+       "ICAPs": {
+        "used": 0,
+        "of": 1
+       },
+       "MCBs": {
+        "used": 0,
+        "of": 2
+       },
+       "PCILOGICSEs": {
+        "used": 0,
+        "of": 2
+       },
+       "PLL_ADVs": {
+        "used": 0,
+        "of": 2
+       },
+       "PMVs": {
+        "used": 0,
+        "of": 1
+       },
+       "STARTUPs": {
+        "used": 0,
+        "of": 1
+       },
+       "SUSPEND_SYNCs": {
+        "used": 0,
+        "of": 1
+       }
+      },
+      "sites": {
+       "BUFG": 1,
+       "IOB": 24,
+       "SLICEL": 12,
+       "SLICEM": 1,
+       "SLICEX": 34
+      },
+      "routed": true,
+      "minPeriod": 6.627,
+      "times": {
+       "xst": 11,
+       "ngdbuild": 5,
+       "map": 12,
+       "par": 9,
+       "trce": 6,
+       "xdl": 4,
+       "bitgen": 6
+      }
+     },
+     "open": {
+      "map": {
+       "errors": {
+        "used": 0
+       },
+       "warnings": {
+        "used": 0
+       },
+       "Slice Registers": {
+        "used": 58,
+        "of": 11440
+       },
+       "used as Flip Flops": {
+        "used": 58
+       },
+       "used as Latches": {
+        "used": 0
+       },
+       "used as Latch-thrus": {
+        "used": 0
+       },
+       "used as AND/OR logics": {
+        "used": 0
+       },
+       "Slice LUTs": {
+        "used": 110,
+        "of": 5720
+       },
+       "used as logic": {
+        "used": 108,
+        "of": 5720
+       },
+       "using O6 output only": {
+        "used": 66
+       },
+       "using O5 output only": {
+        "used": 16
+       },
+       "using O5 and O6": {
+        "used": 26
+       },
+       "used as ROM": {
+        "used": 0
+       },
+       "used as Memory": {
+        "used": 0,
+        "of": 1440
+       },
+       "used exclusively as route-thrus": {
+        "used": 2
+       },
+       "with same-slice register load": {
+        "used": 0
+       },
+       "with same-slice carry load": {
+        "used": 0
+       },
+       "with other load": {
+        "used": 2
+       },
+       "occupied Slices": {
+        "used": 49,
+        "of": 1430
+       },
+       "MUXCYs used": {
+        "used": 40,
+        "of": 2860
+       },
+       "LUT Flip Flop pairs used": {
+        "used": 115
+       },
+       "with an unused Flip Flop": {
+        "used": 57,
+        "of": 115
+       },
+       "with an unused LUT": {
+        "used": 5,
+        "of": 115
+       },
+       "fully used LUT-FF pairs": {
+        "used": 53,
+        "of": 115
+       },
+       "unique control sets": {
+        "used": 7
+       },
+       "bonded IOBs": {
+        "used": 24,
+        "of": 102
+       },
+       "LOCed IOBs": {
+        "used": 24,
+        "of": 24
+       },
+       "RAMB16BWERs": {
+        "used": 0,
+        "of": 32
+       },
+       "RAMB8BWERs": {
+        "used": 0,
+        "of": 64
+       },
+       "BUFIO2/BUFIO2_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFIO2FB/BUFIO2FB_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFG/BUFGMUXs": {
+        "used": 1,
+        "of": 16
+       },
+       "used as BUFGs": {
+        "used": 1
+       },
+       "used as BUFGMUX": {
+        "used": 0
+       },
+       "DCM/DCM_CLKGENs": {
+        "used": 0,
+        "of": 4
+       },
+       "ILOGIC2/ISERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "IODELAY2/IODRP2/IODRP2_MCBs": {
+        "used": 0,
+        "of": 200
+       },
+       "OLOGIC2/OSERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "BSCANs": {
+        "used": 0,
+        "of": 4
+       },
+       "BUFHs": {
+        "used": 0,
+        "of": 128
+       },
+       "BUFPLLs": {
+        "used": 0,
+        "of": 8
+       },
+       "BUFPLL_MCBs": {
+        "used": 0,
+        "of": 4
+       },
+       "DSP48A1s": {
+        "used": 0,
+        "of": 16
+       },
+       "ICAPs": {
+        "used": 0,
+        "of": 1
+       },
+       "MCBs": {
+        "used": 0,
+        "of": 2
+       },
+       "PCILOGICSEs": {
+        "used": 0,
+        "of": 2
+       },
+       "PLL_ADVs": {
+        "used": 0,
+        "of": 2
+       },
+       "PMVs": {
+        "used": 0,
+        "of": 1
+       },
+       "STARTUPs": {
+        "used": 0,
+        "of": 1
+       },
+       "SUSPEND_SYNCs": {
+        "used": 0,
+        "of": 1
+       }
+      },
+      "sites": {
+       "BUFG": 1,
+       "IOB": 24,
+       "SLICEL": 20,
+       "SLICEX": 29
+      },
+      "routed": true,
+      "minPeriod": 6.5,
+      "times": {
+       "ngdbuild": 11,
+       "map": 11,
+       "par": 10,
+       "trce": 5,
+       "xdl": 3
+      }
+     }
+    },
+    "blinky-fpga": {
+     "unmatched": [],
+     "hdl": {
+      "map": {
+       "errors": {
+        "used": 0
+       },
+       "warnings": {
+        "used": 0
+       },
+       "Slice Registers": {
+        "used": 93,
+        "of": 11440
+       },
+       "used as Flip Flops": {
+        "used": 93
+       },
+       "used as Latches": {
+        "used": 0
+       },
+       "used as Latch-thrus": {
+        "used": 0
+       },
+       "used as AND/OR logics": {
+        "used": 0
+       },
+       "Slice LUTs": {
+        "used": 166,
+        "of": 5720
+       },
+       "used as logic": {
+        "used": 163,
+        "of": 5720
+       },
+       "using O6 output only": {
+        "used": 102
+       },
+       "using O5 output only": {
+        "used": 38
+       },
+       "using O5 and O6": {
+        "used": 23
+       },
+       "used as ROM": {
+        "used": 0
+       },
+       "used as Memory": {
+        "used": 0,
+        "of": 1440
+       },
+       "used exclusively as route-thrus": {
+        "used": 3
+       },
+       "with same-slice register load": {
+        "used": 0
+       },
+       "with same-slice carry load": {
+        "used": 3
+       },
+       "with other load": {
+        "used": 0
+       },
+       "occupied Slices": {
+        "used": 62,
+        "of": 1430
+       },
+       "MUXCYs used": {
+        "used": 44,
+        "of": 2860
+       },
+       "LUT Flip Flop pairs used": {
+        "used": 170
+       },
+       "with an unused Flip Flop": {
+        "used": 83,
+        "of": 170
+       },
+       "with an unused LUT": {
+        "used": 4,
+        "of": 170
+       },
+       "fully used LUT-FF pairs": {
+        "used": 83,
+        "of": 170
+       },
+       "unique control sets": {
+        "used": 8
+       },
+       "bonded IOBs": {
+        "used": 27,
+        "of": 102
+       },
+       "LOCed IOBs": {
+        "used": 27,
+        "of": 27
+       },
+       "RAMB16BWERs": {
+        "used": 0,
+        "of": 32
+       },
+       "RAMB8BWERs": {
+        "used": 0,
+        "of": 64
+       },
+       "BUFIO2/BUFIO2_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFIO2FB/BUFIO2FB_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFG/BUFGMUXs": {
+        "used": 1,
+        "of": 16
+       },
+       "used as BUFGs": {
+        "used": 1
+       },
+       "used as BUFGMUX": {
+        "used": 0
+       },
+       "DCM/DCM_CLKGENs": {
+        "used": 0,
+        "of": 4
+       },
+       "ILOGIC2/ISERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "IODELAY2/IODRP2/IODRP2_MCBs": {
+        "used": 0,
+        "of": 200
+       },
+       "OLOGIC2/OSERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "BSCANs": {
+        "used": 0,
+        "of": 4
+       },
+       "BUFHs": {
+        "used": 0,
+        "of": 128
+       },
+       "BUFPLLs": {
+        "used": 0,
+        "of": 8
+       },
+       "BUFPLL_MCBs": {
+        "used": 0,
+        "of": 4
+       },
+       "DSP48A1s": {
+        "used": 0,
+        "of": 16
+       },
+       "ICAPs": {
+        "used": 0,
+        "of": 1
+       },
+       "MCBs": {
+        "used": 0,
+        "of": 2
+       },
+       "PCILOGICSEs": {
+        "used": 0,
+        "of": 2
+       },
+       "PLL_ADVs": {
+        "used": 0,
+        "of": 2
+       },
+       "PMVs": {
+        "used": 0,
+        "of": 1
+       },
+       "STARTUPs": {
+        "used": 0,
+        "of": 1
+       },
+       "SUSPEND_SYNCs": {
+        "used": 0,
+        "of": 1
+       }
+      },
+      "sites": {
+       "BUFG": 1,
+       "IOB": 27,
+       "SLICEL": 11,
+       "SLICEX": 51
+      },
+      "routed": true,
+      "minPeriod": 4.788,
+      "times": {
+       "xst": 10,
+       "ngdbuild": 5,
+       "map": 11,
+       "par": 10,
+       "trce": 6,
+       "xdl": 3,
+       "bitgen": 6
+      }
+     },
+     "open": {
+      "map": {
+       "errors": {
+        "used": 0
+       },
+       "warnings": {
+        "used": 0
+       },
+       "Slice Registers": {
+        "used": 95,
+        "of": 11440
+       },
+       "used as Flip Flops": {
+        "used": 94
+       },
+       "used as Latches": {
+        "used": 0
+       },
+       "used as Latch-thrus": {
+        "used": 0
+       },
+       "used as AND/OR logics": {
+        "used": 1
+       },
+       "Slice LUTs": {
+        "used": 149,
+        "of": 5720
+       },
+       "used as logic": {
+        "used": 148,
+        "of": 5720
+       },
+       "using O6 output only": {
+        "used": 79
+       },
+       "using O5 output only": {
+        "used": 58
+       },
+       "using O5 and O6": {
+        "used": 11
+       },
+       "used as ROM": {
+        "used": 0
+       },
+       "used as Memory": {
+        "used": 0,
+        "of": 1440
+       },
+       "used exclusively as route-thrus": {
+        "used": 1
+       },
+       "with same-slice register load": {
+        "used": 0
+       },
+       "with same-slice carry load": {
+        "used": 1
+       },
+       "with other load": {
+        "used": 0
+       },
+       "occupied Slices": {
+        "used": 58,
+        "of": 1430
+       },
+       "MUXCYs used": {
+        "used": 76,
+        "of": 2860
+       },
+       "LUT Flip Flop pairs used": {
+        "used": 154
+       },
+       "with an unused Flip Flop": {
+        "used": 59,
+        "of": 154
+       },
+       "with an unused LUT": {
+        "used": 5,
+        "of": 154
+       },
+       "fully used LUT-FF pairs": {
+        "used": 90,
+        "of": 154
+       },
+       "unique control sets": {
+        "used": 13
+       },
+       "bonded IOBs": {
+        "used": 27,
+        "of": 102
+       },
+       "LOCed IOBs": {
+        "used": 27,
+        "of": 27
+       },
+       "RAMB16BWERs": {
+        "used": 0,
+        "of": 32
+       },
+       "RAMB8BWERs": {
+        "used": 0,
+        "of": 64
+       },
+       "BUFIO2/BUFIO2_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFIO2FB/BUFIO2FB_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFG/BUFGMUXs": {
+        "used": 1,
+        "of": 16
+       },
+       "used as BUFGs": {
+        "used": 1
+       },
+       "used as BUFGMUX": {
+        "used": 0
+       },
+       "DCM/DCM_CLKGENs": {
+        "used": 0,
+        "of": 4
+       },
+       "ILOGIC2/ISERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "IODELAY2/IODRP2/IODRP2_MCBs": {
+        "used": 0,
+        "of": 200
+       },
+       "OLOGIC2/OSERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "BSCANs": {
+        "used": 0,
+        "of": 4
+       },
+       "BUFHs": {
+        "used": 0,
+        "of": 128
+       },
+       "BUFPLLs": {
+        "used": 0,
+        "of": 8
+       },
+       "BUFPLL_MCBs": {
+        "used": 0,
+        "of": 4
+       },
+       "DSP48A1s": {
+        "used": 0,
+        "of": 16
+       },
+       "ICAPs": {
+        "used": 0,
+        "of": 1
+       },
+       "MCBs": {
+        "used": 0,
+        "of": 2
+       },
+       "PCILOGICSEs": {
+        "used": 0,
+        "of": 2
+       },
+       "PLL_ADVs": {
+        "used": 0,
+        "of": 2
+       },
+       "PMVs": {
+        "used": 0,
+        "of": 1
+       },
+       "STARTUPs": {
+        "used": 0,
+        "of": 1
+       },
+       "SUSPEND_SYNCs": {
+        "used": 0,
+        "of": 1
+       }
+      },
+      "sites": {
+       "BUFG": 1,
+       "IOB": 27,
+       "SLICEL": 19,
+       "SLICEX": 39
+      },
+      "routed": true,
+      "minPeriod": 5.363,
+      "times": {
+       "ngdbuild": 9,
+       "map": 11,
+       "par": 9,
+       "trce": 6,
+       "xdl": 3
+      }
+     }
+    },
+    "pong-fpga": {
+     "unmatched": [],
+     "hdl": {
+      "map": {
+       "errors": {
+        "used": 0
+       },
+       "warnings": {
+        "used": 0
+       },
+       "Slice Registers": {
+        "used": 251,
+        "of": 11440
+       },
+       "used as Flip Flops": {
+        "used": 251
+       },
+       "used as Latches": {
+        "used": 0
+       },
+       "used as Latch-thrus": {
+        "used": 0
+       },
+       "used as AND/OR logics": {
+        "used": 0
+       },
+       "Slice LUTs": {
+        "used": 426,
+        "of": 5720
+       },
+       "used as logic": {
+        "used": 415,
+        "of": 5720
+       },
+       "using O6 output only": {
+        "used": 219
+       },
+       "using O5 output only": {
+        "used": 129
+       },
+       "using O5 and O6": {
+        "used": 67
+       },
+       "used as ROM": {
+        "used": 0
+       },
+       "used as Memory": {
+        "used": 4,
+        "of": 1440
+       },
+       "used as Dual Port RAM": {
+        "used": 0
+       },
+       "used as Single Port RAM": {
+        "used": 0
+       },
+       "used as Shift Register": {
+        "used": 4
+       },
+       "used exclusively as route-thrus": {
+        "used": 7
+       },
+       "with same-slice register load": {
+        "used": 0
+       },
+       "with same-slice carry load": {
+        "used": 7
+       },
+       "with other load": {
+        "used": 0
+       },
+       "occupied Slices": {
+        "used": 123,
+        "of": 1430
+       },
+       "MUXCYs used": {
+        "used": 236,
+        "of": 2860
+       },
+       "LUT Flip Flop pairs used": {
+        "used": 429
+       },
+       "with an unused Flip Flop": {
+        "used": 182,
+        "of": 429
+       },
+       "with an unused LUT": {
+        "used": 3,
+        "of": 429
+       },
+       "fully used LUT-FF pairs": {
+        "used": 244,
+        "of": 429
+       },
+       "unique control sets": {
+        "used": 12
+       },
+       "bonded IOBs": {
+        "used": 27,
+        "of": 102
+       },
+       "LOCed IOBs": {
+        "used": 27,
+        "of": 27
+       },
+       "RAMB16BWERs": {
+        "used": 0,
+        "of": 32
+       },
+       "RAMB8BWERs": {
+        "used": 0,
+        "of": 64
+       },
+       "BUFIO2/BUFIO2_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFIO2FB/BUFIO2FB_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFG/BUFGMUXs": {
+        "used": 1,
+        "of": 16
+       },
+       "used as BUFGs": {
+        "used": 1
+       },
+       "used as BUFGMUX": {
+        "used": 0
+       },
+       "DCM/DCM_CLKGENs": {
+        "used": 0,
+        "of": 4
+       },
+       "ILOGIC2/ISERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "IODELAY2/IODRP2/IODRP2_MCBs": {
+        "used": 0,
+        "of": 200
+       },
+       "OLOGIC2/OSERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "BSCANs": {
+        "used": 0,
+        "of": 4
+       },
+       "BUFHs": {
+        "used": 0,
+        "of": 128
+       },
+       "BUFPLLs": {
+        "used": 0,
+        "of": 8
+       },
+       "BUFPLL_MCBs": {
+        "used": 0,
+        "of": 4
+       },
+       "DSP48A1s": {
+        "used": 0,
+        "of": 16
+       },
+       "ICAPs": {
+        "used": 0,
+        "of": 1
+       },
+       "MCBs": {
+        "used": 0,
+        "of": 2
+       },
+       "PCILOGICSEs": {
+        "used": 0,
+        "of": 2
+       },
+       "PLL_ADVs": {
+        "used": 0,
+        "of": 2
+       },
+       "PMVs": {
+        "used": 0,
+        "of": 1
+       },
+       "STARTUPs": {
+        "used": 0,
+        "of": 1
+       },
+       "SUSPEND_SYNCs": {
+        "used": 0,
+        "of": 1
+       }
+      },
+      "sites": {
+       "BUFG": 1,
+       "IOB": 27,
+       "SLICEL": 64,
+       "SLICEM": 1,
+       "SLICEX": 58
+      },
+      "routed": true,
+      "minPeriod": 6.818,
+      "times": {
+       "xst": 11,
+       "ngdbuild": 6,
+       "map": 13,
+       "par": 11,
+       "trce": 5,
+       "xdl": 4,
+       "bitgen": 7
+      }
+     },
+     "open": {
+      "map": {
+       "errors": {
+        "used": 0
+       },
+       "warnings": {
+        "used": 0
+       },
+       "Slice Registers": {
+        "used": 256,
+        "of": 11440
+       },
+       "used as Flip Flops": {
+        "used": 256
+       },
+       "used as Latches": {
+        "used": 0
+       },
+       "used as Latch-thrus": {
+        "used": 0
+       },
+       "used as AND/OR logics": {
+        "used": 0
+       },
+       "Slice LUTs": {
+        "used": 402,
+        "of": 5720
+       },
+       "used as logic": {
+        "used": 401,
+        "of": 5720
+       },
+       "using O6 output only": {
+        "used": 247
+       },
+       "using O5 output only": {
+        "used": 141
+       },
+       "using O5 and O6": {
+        "used": 13
+       },
+       "used as ROM": {
+        "used": 0
+       },
+       "used as Memory": {
+        "used": 0,
+        "of": 1440
+       },
+       "used exclusively as route-thrus": {
+        "used": 1
+       },
+       "with same-slice register load": {
+        "used": 0
+       },
+       "with same-slice carry load": {
+        "used": 1
+       },
+       "with other load": {
+        "used": 0
+       },
+       "occupied Slices": {
+        "used": 134,
+        "of": 1430
+       },
+       "MUXCYs used": {
+        "used": 212,
+        "of": 2860
+       },
+       "LUT Flip Flop pairs used": {
+        "used": 410
+       },
+       "with an unused Flip Flop": {
+        "used": 154,
+        "of": 410
+       },
+       "with an unused LUT": {
+        "used": 8,
+        "of": 410
+       },
+       "fully used LUT-FF pairs": {
+        "used": 248,
+        "of": 410
+       },
+       "unique control sets": {
+        "used": 28
+       },
+       "bonded IOBs": {
+        "used": 27,
+        "of": 102
+       },
+       "LOCed IOBs": {
+        "used": 27,
+        "of": 27
+       },
+       "RAMB16BWERs": {
+        "used": 0,
+        "of": 32
+       },
+       "RAMB8BWERs": {
+        "used": 0,
+        "of": 64
+       },
+       "BUFIO2/BUFIO2_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFIO2FB/BUFIO2FB_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFG/BUFGMUXs": {
+        "used": 1,
+        "of": 16
+       },
+       "used as BUFGs": {
+        "used": 1
+       },
+       "used as BUFGMUX": {
+        "used": 0
+       },
+       "DCM/DCM_CLKGENs": {
+        "used": 0,
+        "of": 4
+       },
+       "ILOGIC2/ISERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "IODELAY2/IODRP2/IODRP2_MCBs": {
+        "used": 0,
+        "of": 200
+       },
+       "OLOGIC2/OSERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "BSCANs": {
+        "used": 0,
+        "of": 4
+       },
+       "BUFHs": {
+        "used": 0,
+        "of": 128
+       },
+       "BUFPLLs": {
+        "used": 0,
+        "of": 8
+       },
+       "BUFPLL_MCBs": {
+        "used": 0,
+        "of": 4
+       },
+       "DSP48A1s": {
+        "used": 0,
+        "of": 16
+       },
+       "ICAPs": {
+        "used": 0,
+        "of": 1
+       },
+       "MCBs": {
+        "used": 0,
+        "of": 2
+       },
+       "PCILOGICSEs": {
+        "used": 0,
+        "of": 2
+       },
+       "PLL_ADVs": {
+        "used": 0,
+        "of": 2
+       },
+       "PMVs": {
+        "used": 0,
+        "of": 1
+       },
+       "STARTUPs": {
+        "used": 0,
+        "of": 1
+       },
+       "SUSPEND_SYNCs": {
+        "used": 0,
+        "of": 1
+       }
+      },
+      "sites": {
+       "BUFG": 1,
+       "IOB": 27,
+       "SLICEL": 53,
+       "SLICEX": 81
+      },
+      "routed": true,
+      "minPeriod": 7.28,
+      "times": {
+       "ngdbuild": 12,
+       "map": 23,
+       "par": 12,
+       "trce": 5,
+       "xdl": 5
+      }
+     }
+    },
+    "stopwatch-fpga": {
+     "unmatched": [],
+     "hdl": {
+      "map": {
+       "errors": {
+        "used": 0
+       },
+       "warnings": {
+        "used": 0
+       },
+       "Slice Registers": {
+        "used": 186,
+        "of": 11440
+       },
+       "used as Flip Flops": {
+        "used": 186
+       },
+       "used as Latches": {
+        "used": 0
+       },
+       "used as Latch-thrus": {
+        "used": 0
+       },
+       "used as AND/OR logics": {
+        "used": 0
+       },
+       "Slice LUTs": {
+        "used": 319,
+        "of": 5720
+       },
+       "used as logic": {
+        "used": 305,
+        "of": 5720
+       },
+       "using O6 output only": {
+        "used": 139
+       },
+       "using O5 output only": {
+        "used": 131
+       },
+       "using O5 and O6": {
+        "used": 35
+       },
+       "used as ROM": {
+        "used": 0
+       },
+       "used as Memory": {
+        "used": 5,
+        "of": 1440
+       },
+       "used as Dual Port RAM": {
+        "used": 0
+       },
+       "used as Single Port RAM": {
+        "used": 0
+       },
+       "used as Shift Register": {
+        "used": 5
+       },
+       "used exclusively as route-thrus": {
+        "used": 9
+       },
+       "with same-slice register load": {
+        "used": 0
+       },
+       "with same-slice carry load": {
+        "used": 9
+       },
+       "with other load": {
+        "used": 0
+       },
+       "occupied Slices": {
+        "used": 105,
+        "of": 1430
+       },
+       "MUXCYs used": {
+        "used": 156,
+        "of": 2860
+       },
+       "LUT Flip Flop pairs used": {
+        "used": 325
+       },
+       "with an unused Flip Flop": {
+        "used": 149,
+        "of": 325
+       },
+       "with an unused LUT": {
+        "used": 6,
+        "of": 325
+       },
+       "fully used LUT-FF pairs": {
+        "used": 170,
+        "of": 325
+       },
+       "unique control sets": {
+        "used": 12
+       },
+       "bonded IOBs": {
+        "used": 26,
+        "of": 102
+       },
+       "LOCed IOBs": {
+        "used": 26,
+        "of": 26
+       },
+       "RAMB16BWERs": {
+        "used": 1,
+        "of": 32
+       },
+       "RAMB8BWERs": {
+        "used": 0,
+        "of": 64
+       },
+       "BUFIO2/BUFIO2_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFIO2FB/BUFIO2FB_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFG/BUFGMUXs": {
+        "used": 1,
+        "of": 16
+       },
+       "used as BUFGs": {
+        "used": 1
+       },
+       "used as BUFGMUX": {
+        "used": 0
+       },
+       "DCM/DCM_CLKGENs": {
+        "used": 0,
+        "of": 4
+       },
+       "ILOGIC2/ISERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "IODELAY2/IODRP2/IODRP2_MCBs": {
+        "used": 0,
+        "of": 200
+       },
+       "OLOGIC2/OSERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "BSCANs": {
+        "used": 0,
+        "of": 4
+       },
+       "BUFHs": {
+        "used": 0,
+        "of": 128
+       },
+       "BUFPLLs": {
+        "used": 0,
+        "of": 8
+       },
+       "BUFPLL_MCBs": {
+        "used": 0,
+        "of": 4
+       },
+       "DSP48A1s": {
+        "used": 3,
+        "of": 16
+       },
+       "ICAPs": {
+        "used": 0,
+        "of": 1
+       },
+       "MCBs": {
+        "used": 0,
+        "of": 2
+       },
+       "PCILOGICSEs": {
+        "used": 0,
+        "of": 2
+       },
+       "PLL_ADVs": {
+        "used": 0,
+        "of": 2
+       },
+       "PMVs": {
+        "used": 0,
+        "of": 1
+       },
+       "STARTUPs": {
+        "used": 0,
+        "of": 1
+       },
+       "SUSPEND_SYNCs": {
+        "used": 0,
+        "of": 1
+       }
+      },
+      "sites": {
+       "BUFG": 1,
+       "DSP48A1": 3,
+       "IOB": 26,
+       "RAMB16BWER": 1,
+       "SLICEL": 50,
+       "SLICEM": 2,
+       "SLICEX": 53
+      },
+      "routed": true,
+      "minPeriod": 6.32,
+      "times": {
+       "xst": 13,
+       "ngdbuild": 6,
+       "map": 13,
+       "par": 10,
+       "trce": 5,
+       "xdl": 4,
+       "bitgen": 7
+      }
+     },
+     "open": {
+      "map": {
+       "errors": {
+        "used": 0
+       },
+       "warnings": {
+        "used": 0
+       },
+       "Slice Registers": {
+        "used": 202,
+        "of": 11440
+       },
+       "used as Flip Flops": {
+        "used": 202
+       },
+       "used as Latches": {
+        "used": 0
+       },
+       "used as Latch-thrus": {
+        "used": 0
+       },
+       "used as AND/OR logics": {
+        "used": 0
+       },
+       "Slice LUTs": {
+        "used": 326,
+        "of": 5720
+       },
+       "used as logic": {
+        "used": 323,
+        "of": 5720
+       },
+       "using O6 output only": {
+        "used": 174
+       },
+       "using O5 output only": {
+        "used": 140
+       },
+       "using O5 and O6": {
+        "used": 9
+       },
+       "used as ROM": {
+        "used": 0
+       },
+       "used as Memory": {
+        "used": 1,
+        "of": 1440
+       },
+       "used as Dual Port RAM": {
+        "used": 0
+       },
+       "used as Single Port RAM": {
+        "used": 0
+       },
+       "used as Shift Register": {
+        "used": 1
+       },
+       "used exclusively as route-thrus": {
+        "used": 2
+       },
+       "with same-slice register load": {
+        "used": 2
+       },
+       "with same-slice carry load": {
+        "used": 0
+       },
+       "with other load": {
+        "used": 0
+       },
+       "occupied Slices": {
+        "used": 119,
+        "of": 1430
+       },
+       "MUXCYs used": {
+        "used": 168,
+        "of": 2860
+       },
+       "LUT Flip Flop pairs used": {
+        "used": 338
+       },
+       "with an unused Flip Flop": {
+        "used": 146,
+        "of": 338
+       },
+       "with an unused LUT": {
+        "used": 12,
+        "of": 338
+       },
+       "fully used LUT-FF pairs": {
+        "used": 180,
+        "of": 338
+       },
+       "unique control sets": {
+        "used": 19
+       },
+       "bonded IOBs": {
+        "used": 26,
+        "of": 102
+       },
+       "LOCed IOBs": {
+        "used": 26,
+        "of": 26
+       },
+       "RAMB16BWERs": {
+        "used": 1,
+        "of": 32
+       },
+       "RAMB8BWERs": {
+        "used": 0,
+        "of": 64
+       },
+       "BUFIO2/BUFIO2_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFIO2FB/BUFIO2FB_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFG/BUFGMUXs": {
+        "used": 1,
+        "of": 16
+       },
+       "used as BUFGs": {
+        "used": 1
+       },
+       "used as BUFGMUX": {
+        "used": 0
+       },
+       "DCM/DCM_CLKGENs": {
+        "used": 0,
+        "of": 4
+       },
+       "ILOGIC2/ISERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "IODELAY2/IODRP2/IODRP2_MCBs": {
+        "used": 0,
+        "of": 200
+       },
+       "OLOGIC2/OSERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "BSCANs": {
+        "used": 0,
+        "of": 4
+       },
+       "BUFHs": {
+        "used": 0,
+        "of": 128
+       },
+       "BUFPLLs": {
+        "used": 0,
+        "of": 8
+       },
+       "BUFPLL_MCBs": {
+        "used": 0,
+        "of": 4
+       },
+       "DSP48A1s": {
+        "used": 3,
+        "of": 16
+       },
+       "ICAPs": {
+        "used": 0,
+        "of": 1
+       },
+       "MCBs": {
+        "used": 0,
+        "of": 2
+       },
+       "PCILOGICSEs": {
+        "used": 0,
+        "of": 2
+       },
+       "PLL_ADVs": {
+        "used": 0,
+        "of": 2
+       },
+       "PMVs": {
+        "used": 0,
+        "of": 1
+       },
+       "STARTUPs": {
+        "used": 0,
+        "of": 1
+       },
+       "SUSPEND_SYNCs": {
+        "used": 0,
+        "of": 1
+       }
+      },
+      "sites": {
+       "BUFG": 1,
+       "DSP48A1": 3,
+       "IOB": 26,
+       "RAMB16BWER": 1,
+       "SLICEL": 47,
+       "SLICEM": 1,
+       "SLICEX": 71
+      },
+      "routed": true,
+      "minPeriod": 6.177,
+      "times": {
+       "ngdbuild": 11,
+       "map": 11,
+       "par": 11,
+       "trce": 7,
+       "xdl": 4
+      }
+     }
+    },
+    "clock-fpga": {
+     "unmatched": [],
+     "hdl": {
+      "map": {
+       "errors": {
+        "used": 0
+       },
+       "warnings": {
+        "used": 0
+       },
+       "Slice Registers": {
+        "used": 154,
+        "of": 11440
+       },
+       "used as Flip Flops": {
+        "used": 154
+       },
+       "used as Latches": {
+        "used": 0
+       },
+       "used as Latch-thrus": {
+        "used": 0
+       },
+       "used as AND/OR logics": {
+        "used": 0
+       },
+       "Slice LUTs": {
+        "used": 369,
+        "of": 5720
+       },
+       "used as logic": {
+        "used": 359,
+        "of": 5720
+       },
+       "using O6 output only": {
+        "used": 226
+       },
+       "using O5 output only": {
+        "used": 110
+       },
+       "using O5 and O6": {
+        "used": 23
+       },
+       "used as ROM": {
+        "used": 0
+       },
+       "used as Memory": {
+        "used": 4,
+        "of": 1440
+       },
+       "used as Dual Port RAM": {
+        "used": 0
+       },
+       "used as Single Port RAM": {
+        "used": 0
+       },
+       "used as Shift Register": {
+        "used": 4
+       },
+       "used exclusively as route-thrus": {
+        "used": 6
+       },
+       "with same-slice register load": {
+        "used": 0
+       },
+       "with same-slice carry load": {
+        "used": 6
+       },
+       "with other load": {
+        "used": 0
+       },
+       "occupied Slices": {
+        "used": 111,
+        "of": 1430
+       },
+       "MUXCYs used": {
+        "used": 124,
+        "of": 2860
+       },
+       "LUT Flip Flop pairs used": {
+        "used": 369
+       },
+       "with an unused Flip Flop": {
+        "used": 215,
+        "of": 369
+       },
+       "with an unused LUT": {
+        "used": 0,
+        "of": 369
+       },
+       "fully used LUT-FF pairs": {
+        "used": 154,
+        "of": 369
+       },
+       "unique control sets": {
+        "used": 5
+       },
+       "bonded IOBs": {
+        "used": 27,
+        "of": 102
+       },
+       "LOCed IOBs": {
+        "used": 27,
+        "of": 27
+       },
+       "RAMB16BWERs": {
+        "used": 0,
+        "of": 32
+       },
+       "RAMB8BWERs": {
+        "used": 0,
+        "of": 64
+       },
+       "BUFIO2/BUFIO2_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFIO2FB/BUFIO2FB_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFG/BUFGMUXs": {
+        "used": 1,
+        "of": 16
+       },
+       "used as BUFGs": {
+        "used": 1
+       },
+       "used as BUFGMUX": {
+        "used": 0
+       },
+       "DCM/DCM_CLKGENs": {
+        "used": 0,
+        "of": 4
+       },
+       "ILOGIC2/ISERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "IODELAY2/IODRP2/IODRP2_MCBs": {
+        "used": 0,
+        "of": 200
+       },
+       "OLOGIC2/OSERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "BSCANs": {
+        "used": 0,
+        "of": 4
+       },
+       "BUFHs": {
+        "used": 0,
+        "of": 128
+       },
+       "BUFPLLs": {
+        "used": 0,
+        "of": 8
+       },
+       "BUFPLL_MCBs": {
+        "used": 0,
+        "of": 4
+       },
+       "DSP48A1s": {
+        "used": 0,
+        "of": 16
+       },
+       "ICAPs": {
+        "used": 0,
+        "of": 1
+       },
+       "MCBs": {
+        "used": 0,
+        "of": 2
+       },
+       "PCILOGICSEs": {
+        "used": 0,
+        "of": 2
+       },
+       "PLL_ADVs": {
+        "used": 0,
+        "of": 2
+       },
+       "PMVs": {
+        "used": 0,
+        "of": 1
+       },
+       "STARTUPs": {
+        "used": 0,
+        "of": 1
+       },
+       "SUSPEND_SYNCs": {
+        "used": 0,
+        "of": 1
+       }
+      },
+      "sites": {
+       "BUFG": 1,
+       "IOB": 27,
+       "SLICEL": 33,
+       "SLICEM": 1,
+       "SLICEX": 77
+      },
+      "routed": true,
+      "minPeriod": 5.498,
+      "times": {
+       "xst": 11,
+       "ngdbuild": 6,
+       "map": 13,
+       "par": 11,
+       "trce": 6,
+       "xdl": 4,
+       "bitgen": 9
+      }
+     },
+     "open": {
+      "map": {
+       "errors": {
+        "used": 0
+       },
+       "warnings": {
+        "used": 0
+       },
+       "Slice Registers": {
+        "used": 159,
+        "of": 11440
+       },
+       "used as Flip Flops": {
+        "used": 158
+       },
+       "used as Latches": {
+        "used": 0
+       },
+       "used as Latch-thrus": {
+        "used": 0
+       },
+       "used as AND/OR logics": {
+        "used": 1
+       },
+       "Slice LUTs": {
+        "used": 289,
+        "of": 5720
+       },
+       "used as logic": {
+        "used": 275,
+        "of": 5720
+       },
+       "using O6 output only": {
+        "used": 128
+       },
+       "using O5 output only": {
+        "used": 128
+       },
+       "using O5 and O6": {
+        "used": 19
+       },
+       "used as ROM": {
+        "used": 0
+       },
+       "used as Memory": {
+        "used": 0,
+        "of": 1440
+       },
+       "used exclusively as route-thrus": {
+        "used": 14
+       },
+       "with same-slice register load": {
+        "used": 0
+       },
+       "with same-slice carry load": {
+        "used": 14
+       },
+       "with other load": {
+        "used": 0
+       },
+       "occupied Slices": {
+        "used": 105,
+        "of": 1430
+       },
+       "MUXCYs used": {
+        "used": 180,
+        "of": 2860
+       },
+       "LUT Flip Flop pairs used": {
+        "used": 300
+       },
+       "with an unused Flip Flop": {
+        "used": 141,
+        "of": 300
+       },
+       "with an unused LUT": {
+        "used": 11,
+        "of": 300
+       },
+       "fully used LUT-FF pairs": {
+        "used": 148,
+        "of": 300
+       },
+       "unique control sets": {
+        "used": 20
+       },
+       "bonded IOBs": {
+        "used": 27,
+        "of": 102
+       },
+       "LOCed IOBs": {
+        "used": 27,
+        "of": 27
+       },
+       "RAMB16BWERs": {
+        "used": 0,
+        "of": 32
+       },
+       "RAMB8BWERs": {
+        "used": 0,
+        "of": 64
+       },
+       "BUFIO2/BUFIO2_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFIO2FB/BUFIO2FB_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFG/BUFGMUXs": {
+        "used": 1,
+        "of": 16
+       },
+       "used as BUFGs": {
+        "used": 1
+       },
+       "used as BUFGMUX": {
+        "used": 0
+       },
+       "DCM/DCM_CLKGENs": {
+        "used": 0,
+        "of": 4
+       },
+       "ILOGIC2/ISERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "IODELAY2/IODRP2/IODRP2_MCBs": {
+        "used": 0,
+        "of": 200
+       },
+       "OLOGIC2/OSERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "BSCANs": {
+        "used": 0,
+        "of": 4
+       },
+       "BUFHs": {
+        "used": 0,
+        "of": 128
+       },
+       "BUFPLLs": {
+        "used": 0,
+        "of": 8
+       },
+       "BUFPLL_MCBs": {
+        "used": 0,
+        "of": 4
+       },
+       "DSP48A1s": {
+        "used": 0,
+        "of": 16
+       },
+       "ICAPs": {
+        "used": 0,
+        "of": 1
+       },
+       "MCBs": {
+        "used": 0,
+        "of": 2
+       },
+       "PCILOGICSEs": {
+        "used": 0,
+        "of": 2
+       },
+       "PLL_ADVs": {
+        "used": 0,
+        "of": 2
+       },
+       "PMVs": {
+        "used": 0,
+        "of": 1
+       },
+       "STARTUPs": {
+        "used": 0,
+        "of": 1
+       },
+       "SUSPEND_SYNCs": {
+        "used": 0,
+        "of": 1
+       }
+      },
+      "sites": {
+       "BUFG": 1,
+       "IOB": 27,
+       "SLICEL": 45,
+       "SLICEX": 60
+      },
+      "routed": true,
+      "minPeriod": 6.201,
+      "times": {
+       "ngdbuild": 9,
+       "map": 11,
+       "par": 10,
+       "trce": 6,
+       "xdl": 4
+      }
+     }
+    },
+    "vga-fpga": {
+     "unmatched": [],
+     "hdl": {
+      "map": {
+       "errors": {
+        "used": 0
+       },
+       "warnings": {
+        "used": 0
+       },
+       "Slice Registers": {
+        "used": 52,
+        "of": 11440
+       },
+       "used as Flip Flops": {
+        "used": 52
+       },
+       "used as Latches": {
+        "used": 0
+       },
+       "used as Latch-thrus": {
+        "used": 0
+       },
+       "used as AND/OR logics": {
+        "used": 0
+       },
+       "Slice LUTs": {
+        "used": 170,
+        "of": 5720
+       },
+       "used as logic": {
+        "used": 164,
+        "of": 5720
+       },
+       "using O6 output only": {
+        "used": 119
+       },
+       "using O5 output only": {
+        "used": 16
+       },
+       "using O5 and O6": {
+        "used": 29
+       },
+       "used as ROM": {
+        "used": 0
+       },
+       "used as Memory": {
+        "used": 4,
+        "of": 1440
+       },
+       "used as Dual Port RAM": {
+        "used": 0
+       },
+       "used as Single Port RAM": {
+        "used": 0
+       },
+       "used as Shift Register": {
+        "used": 4
+       },
+       "used exclusively as route-thrus": {
+        "used": 2
+       },
+       "with same-slice register load": {
+        "used": 0
+       },
+       "with same-slice carry load": {
+        "used": 2
+       },
+       "with other load": {
+        "used": 0
+       },
+       "occupied Slices": {
+        "used": 59,
+        "of": 1430
+       },
+       "MUXCYs used": {
+        "used": 68,
+        "of": 2860
+       },
+       "LUT Flip Flop pairs used": {
+        "used": 170
+       },
+       "with an unused Flip Flop": {
+        "used": 118,
+        "of": 170
+       },
+       "with an unused LUT": {
+        "used": 0,
+        "of": 170
+       },
+       "fully used LUT-FF pairs": {
+        "used": 52,
+        "of": 170
+       },
+       "unique control sets": {
+        "used": 7
+       },
+       "bonded IOBs": {
+        "used": 16,
+        "of": 102
+       },
+       "LOCed IOBs": {
+        "used": 16,
+        "of": 16
+       },
+       "RAMB16BWERs": {
+        "used": 0,
+        "of": 32
+       },
+       "RAMB8BWERs": {
+        "used": 0,
+        "of": 64
+       },
+       "BUFIO2/BUFIO2_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFIO2FB/BUFIO2FB_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFG/BUFGMUXs": {
+        "used": 1,
+        "of": 16
+       },
+       "used as BUFGs": {
+        "used": 1
+       },
+       "used as BUFGMUX": {
+        "used": 0
+       },
+       "DCM/DCM_CLKGENs": {
+        "used": 0,
+        "of": 4
+       },
+       "ILOGIC2/ISERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "IODELAY2/IODRP2/IODRP2_MCBs": {
+        "used": 0,
+        "of": 200
+       },
+       "OLOGIC2/OSERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "BSCANs": {
+        "used": 0,
+        "of": 4
+       },
+       "BUFHs": {
+        "used": 0,
+        "of": 128
+       },
+       "BUFPLLs": {
+        "used": 0,
+        "of": 8
+       },
+       "BUFPLL_MCBs": {
+        "used": 0,
+        "of": 4
+       },
+       "DSP48A1s": {
+        "used": 0,
+        "of": 16
+       },
+       "ICAPs": {
+        "used": 0,
+        "of": 1
+       },
+       "MCBs": {
+        "used": 0,
+        "of": 2
+       },
+       "PCILOGICSEs": {
+        "used": 0,
+        "of": 2
+       },
+       "PLL_ADVs": {
+        "used": 0,
+        "of": 2
+       },
+       "PMVs": {
+        "used": 0,
+        "of": 1
+       },
+       "STARTUPs": {
+        "used": 0,
+        "of": 1
+       },
+       "SUSPEND_SYNCs": {
+        "used": 0,
+        "of": 1
+       }
+      },
+      "sites": {
+       "BUFG": 1,
+       "IOB": 16,
+       "SLICEL": 17,
+       "SLICEM": 1,
+       "SLICEX": 41
+      },
+      "routed": true,
+      "minPeriod": 6.625,
+      "times": {
+       "xst": 11,
+       "ngdbuild": 6,
+       "map": 11,
+       "par": 11,
+       "trce": 6,
+       "xdl": 3,
+       "bitgen": 7
+      }
+     },
+     "open": {
+      "map": {
+       "errors": {
+        "used": 0
+       },
+       "warnings": {
+        "used": 0
+       },
+       "Slice Registers": {
+        "used": 56,
+        "of": 11440
+       },
+       "used as Flip Flops": {
+        "used": 56
+       },
+       "used as Latches": {
+        "used": 0
+       },
+       "used as Latch-thrus": {
+        "used": 0
+       },
+       "used as AND/OR logics": {
+        "used": 0
+       },
+       "Slice LUTs": {
+        "used": 169,
+        "of": 5720
+       },
+       "used as logic": {
+        "used": 167,
+        "of": 5720
+       },
+       "using O6 output only": {
+        "used": 107
+       },
+       "using O5 output only": {
+        "used": 44
+       },
+       "using O5 and O6": {
+        "used": 16
+       },
+       "used as ROM": {
+        "used": 0
+       },
+       "used as Memory": {
+        "used": 0,
+        "of": 1440
+       },
+       "used exclusively as route-thrus": {
+        "used": 2
+       },
+       "with same-slice register load": {
+        "used": 0
+       },
+       "with same-slice carry load": {
+        "used": 2
+       },
+       "with other load": {
+        "used": 0
+       },
+       "occupied Slices": {
+        "used": 63,
+        "of": 1430
+       },
+       "MUXCYs used": {
+        "used": 120,
+        "of": 2860
+       },
+       "LUT Flip Flop pairs used": {
+        "used": 177
+       },
+       "with an unused Flip Flop": {
+        "used": 121,
+        "of": 177
+       },
+       "with an unused LUT": {
+        "used": 8,
+        "of": 177
+       },
+       "fully used LUT-FF pairs": {
+        "used": 48,
+        "of": 177
+       },
+       "unique control sets": {
+        "used": 7
+       },
+       "bonded IOBs": {
+        "used": 16,
+        "of": 102
+       },
+       "LOCed IOBs": {
+        "used": 16,
+        "of": 16
+       },
+       "RAMB16BWERs": {
+        "used": 0,
+        "of": 32
+       },
+       "RAMB8BWERs": {
+        "used": 0,
+        "of": 64
+       },
+       "BUFIO2/BUFIO2_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFIO2FB/BUFIO2FB_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFG/BUFGMUXs": {
+        "used": 1,
+        "of": 16
+       },
+       "used as BUFGs": {
+        "used": 1
+       },
+       "used as BUFGMUX": {
+        "used": 0
+       },
+       "DCM/DCM_CLKGENs": {
+        "used": 0,
+        "of": 4
+       },
+       "ILOGIC2/ISERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "IODELAY2/IODRP2/IODRP2_MCBs": {
+        "used": 0,
+        "of": 200
+       },
+       "OLOGIC2/OSERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "BSCANs": {
+        "used": 0,
+        "of": 4
+       },
+       "BUFHs": {
+        "used": 0,
+        "of": 128
+       },
+       "BUFPLLs": {
+        "used": 0,
+        "of": 8
+       },
+       "BUFPLL_MCBs": {
+        "used": 0,
+        "of": 4
+       },
+       "DSP48A1s": {
+        "used": 0,
+        "of": 16
+       },
+       "ICAPs": {
+        "used": 0,
+        "of": 1
+       },
+       "MCBs": {
+        "used": 0,
+        "of": 2
+       },
+       "PCILOGICSEs": {
+        "used": 0,
+        "of": 2
+       },
+       "PLL_ADVs": {
+        "used": 0,
+        "of": 2
+       },
+       "PMVs": {
+        "used": 0,
+        "of": 1
+       },
+       "STARTUPs": {
+        "used": 0,
+        "of": 1
+       },
+       "SUSPEND_SYNCs": {
+        "used": 0,
+        "of": 1
+       }
+      },
+      "sites": {
+       "BUFG": 1,
+       "IOB": 16,
+       "SLICEL": 30,
+       "SLICEX": 33
+      },
+      "routed": true,
+      "minPeriod": 7.177,
+      "times": {
+       "ngdbuild": 10,
+       "map": 11,
+       "par": 9,
+       "trce": 5,
+       "xdl": 4
+      }
+     }
+    },
+    "isqrt-fpga": {
+     "unmatched": [],
+     "hdl": {
+      "map": {
+       "errors": {
+        "used": 0
+       },
+       "warnings": {
+        "used": 0
+       },
+       "Slice Registers": {
+        "used": 69,
+        "of": 11440
+       },
+       "used as Flip Flops": {
+        "used": 69
+       },
+       "used as Latches": {
+        "used": 0
+       },
+       "used as Latch-thrus": {
+        "used": 0
+       },
+       "used as AND/OR logics": {
+        "used": 0
+       },
+       "Slice LUTs": {
+        "used": 74,
+        "of": 5720
+       },
+       "used as logic": {
+        "used": 67,
+        "of": 5720
+       },
+       "using O6 output only": {
+        "used": 35
+       },
+       "using O5 output only": {
+        "used": 14
+       },
+       "using O5 and O6": {
+        "used": 18
+       },
+       "used as ROM": {
+        "used": 0
+       },
+       "used as Memory": {
+        "used": 4,
+        "of": 1440
+       },
+       "used as Dual Port RAM": {
+        "used": 0
+       },
+       "used as Single Port RAM": {
+        "used": 0
+       },
+       "used as Shift Register": {
+        "used": 4
+       },
+       "used exclusively as route-thrus": {
+        "used": 3
+       },
+       "with same-slice register load": {
+        "used": 2
+       },
+       "with same-slice carry load": {
+        "used": 1
+       },
+       "with other load": {
+        "used": 0
+       },
+       "occupied Slices": {
+        "used": 32,
+        "of": 1430
+       },
+       "MUXCYs used": {
+        "used": 24,
+        "of": 2860
+       },
+       "LUT Flip Flop pairs used": {
+        "used": 89
+       },
+       "with an unused Flip Flop": {
+        "used": 27,
+        "of": 89
+       },
+       "with an unused LUT": {
+        "used": 15,
+        "of": 89
+       },
+       "fully used LUT-FF pairs": {
+        "used": 47,
+        "of": 89
+       },
+       "unique control sets": {
+        "used": 11
+       },
+       "bonded IOBs": {
+        "used": 23,
+        "of": 102
+       },
+       "LOCed IOBs": {
+        "used": 23,
+        "of": 23
+       },
+       "RAMB16BWERs": {
+        "used": 0,
+        "of": 32
+       },
+       "RAMB8BWERs": {
+        "used": 0,
+        "of": 64
+       },
+       "BUFIO2/BUFIO2_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFIO2FB/BUFIO2FB_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFG/BUFGMUXs": {
+        "used": 1,
+        "of": 16
+       },
+       "used as BUFGs": {
+        "used": 1
+       },
+       "used as BUFGMUX": {
+        "used": 0
+       },
+       "DCM/DCM_CLKGENs": {
+        "used": 0,
+        "of": 4
+       },
+       "ILOGIC2/ISERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "IODELAY2/IODRP2/IODRP2_MCBs": {
+        "used": 0,
+        "of": 200
+       },
+       "OLOGIC2/OSERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "BSCANs": {
+        "used": 0,
+        "of": 4
+       },
+       "BUFHs": {
+        "used": 0,
+        "of": 128
+       },
+       "BUFPLLs": {
+        "used": 0,
+        "of": 8
+       },
+       "BUFPLL_MCBs": {
+        "used": 0,
+        "of": 4
+       },
+       "DSP48A1s": {
+        "used": 0,
+        "of": 16
+       },
+       "ICAPs": {
+        "used": 0,
+        "of": 1
+       },
+       "MCBs": {
+        "used": 0,
+        "of": 2
+       },
+       "PCILOGICSEs": {
+        "used": 0,
+        "of": 2
+       },
+       "PLL_ADVs": {
+        "used": 0,
+        "of": 2
+       },
+       "PMVs": {
+        "used": 0,
+        "of": 1
+       },
+       "STARTUPs": {
+        "used": 0,
+        "of": 1
+       },
+       "SUSPEND_SYNCs": {
+        "used": 0,
+        "of": 1
+       }
+      },
+      "sites": {
+       "BUFG": 1,
+       "IOB": 23,
+       "SLICEL": 7,
+       "SLICEM": 1,
+       "SLICEX": 24
+      },
+      "routed": true,
+      "minPeriod": 4.781,
+      "times": {
+       "xst": 10,
+       "ngdbuild": 5,
+       "map": 13,
+       "par": 11,
+       "trce": 6,
+       "xdl": 3,
+       "bitgen": 8
+      }
+     },
+     "open": {
+      "map": {
+       "errors": {
+        "used": 0
+       },
+       "warnings": {
+        "used": 0
+       },
+       "Slice Registers": {
+        "used": 87,
+        "of": 11440
+       },
+       "used as Flip Flops": {
+        "used": 86
+       },
+       "used as Latches": {
+        "used": 0
+       },
+       "used as Latch-thrus": {
+        "used": 0
+       },
+       "used as AND/OR logics": {
+        "used": 1
+       },
+       "Slice LUTs": {
+        "used": 111,
+        "of": 5720
+       },
+       "used as logic": {
+        "used": 96,
+        "of": 5720
+       },
+       "using O6 output only": {
+        "used": 68
+       },
+       "using O5 output only": {
+        "used": 22
+       },
+       "using O5 and O6": {
+        "used": 6
+       },
+       "used as ROM": {
+        "used": 0
+       },
+       "used as Memory": {
+        "used": 0,
+        "of": 1440
+       },
+       "used exclusively as route-thrus": {
+        "used": 15
+       },
+       "with same-slice register load": {
+        "used": 9
+       },
+       "with same-slice carry load": {
+        "used": 6
+       },
+       "with other load": {
+        "used": 0
+       },
+       "occupied Slices": {
+        "used": 47,
+        "of": 1430
+       },
+       "MUXCYs used": {
+        "used": 52,
+        "of": 2860
+       },
+       "LUT Flip Flop pairs used": {
+        "used": 136
+       },
+       "with an unused Flip Flop": {
+        "used": 58,
+        "of": 136
+       },
+       "with an unused LUT": {
+        "used": 25,
+        "of": 136
+       },
+       "fully used LUT-FF pairs": {
+        "used": 53,
+        "of": 136
+       },
+       "unique control sets": {
+        "used": 9
+       },
+       "bonded IOBs": {
+        "used": 23,
+        "of": 102
+       },
+       "LOCed IOBs": {
+        "used": 23,
+        "of": 23
+       },
+       "RAMB16BWERs": {
+        "used": 0,
+        "of": 32
+       },
+       "RAMB8BWERs": {
+        "used": 0,
+        "of": 64
+       },
+       "BUFIO2/BUFIO2_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFIO2FB/BUFIO2FB_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFG/BUFGMUXs": {
+        "used": 1,
+        "of": 16
+       },
+       "used as BUFGs": {
+        "used": 1
+       },
+       "used as BUFGMUX": {
+        "used": 0
+       },
+       "DCM/DCM_CLKGENs": {
+        "used": 0,
+        "of": 4
+       },
+       "ILOGIC2/ISERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "IODELAY2/IODRP2/IODRP2_MCBs": {
+        "used": 0,
+        "of": 200
+       },
+       "OLOGIC2/OSERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "BSCANs": {
+        "used": 0,
+        "of": 4
+       },
+       "BUFHs": {
+        "used": 0,
+        "of": 128
+       },
+       "BUFPLLs": {
+        "used": 0,
+        "of": 8
+       },
+       "BUFPLL_MCBs": {
+        "used": 0,
+        "of": 4
+       },
+       "DSP48A1s": {
+        "used": 0,
+        "of": 16
+       },
+       "ICAPs": {
+        "used": 0,
+        "of": 1
+       },
+       "MCBs": {
+        "used": 0,
+        "of": 2
+       },
+       "PCILOGICSEs": {
+        "used": 0,
+        "of": 2
+       },
+       "PLL_ADVs": {
+        "used": 0,
+        "of": 2
+       },
+       "PMVs": {
+        "used": 0,
+        "of": 1
+       },
+       "STARTUPs": {
+        "used": 0,
+        "of": 1
+       },
+       "SUSPEND_SYNCs": {
+        "used": 0,
+        "of": 1
+       }
+      },
+      "sites": {
+       "BUFG": 1,
+       "IOB": 23,
+       "SLICEL": 13,
+       "SLICEX": 34
+      },
+      "routed": true,
+      "minPeriod": 4.909,
+      "times": {
+       "ngdbuild": 9,
+       "map": 10,
+       "par": 9,
+       "trce": 5,
+       "xdl": 4
+      }
+     }
+    },
+    "uart-fpga": {
+     "unmatched": [],
+     "hdl": {
+      "map": {
+       "errors": {
+        "used": 0
+       },
+       "warnings": {
+        "used": 0
+       },
+       "Slice Registers": {
+        "used": 137,
+        "of": 11440
+       },
+       "used as Flip Flops": {
+        "used": 137
+       },
+       "used as Latches": {
+        "used": 0
+       },
+       "used as Latch-thrus": {
+        "used": 0
+       },
+       "used as AND/OR logics": {
+        "used": 0
+       },
+       "Slice LUTs": {
+        "used": 239,
+        "of": 5720
+       },
+       "used as logic": {
+        "used": 235,
+        "of": 5720
+       },
+       "using O6 output only": {
+        "used": 148
+       },
+       "using O5 output only": {
+        "used": 34
+       },
+       "using O5 and O6": {
+        "used": 53
+       },
+       "used as ROM": {
+        "used": 0
+       },
+       "used as Memory": {
+        "used": 2,
+        "of": 1440
+       },
+       "used as Dual Port RAM": {
+        "used": 0
+       },
+       "used as Single Port RAM": {
+        "used": 0
+       },
+       "used as Shift Register": {
+        "used": 2
+       },
+       "used exclusively as route-thrus": {
+        "used": 2
+       },
+       "with same-slice register load": {
+        "used": 0
+       },
+       "with same-slice carry load": {
+        "used": 2
+       },
+       "with other load": {
+        "used": 0
+       },
+       "occupied Slices": {
+        "used": 78,
+        "of": 1430
+       },
+       "MUXCYs used": {
+        "used": 68,
+        "of": 2860
+       },
+       "LUT Flip Flop pairs used": {
+        "used": 245
+       },
+       "with an unused Flip Flop": {
+        "used": 115,
+        "of": 245
+       },
+       "with an unused LUT": {
+        "used": 6,
+        "of": 245
+       },
+       "fully used LUT-FF pairs": {
+        "used": 124,
+        "of": 245
+       },
+       "unique control sets": {
+        "used": 12
+       },
+       "bonded IOBs": {
+        "used": 24,
+        "of": 102
+       },
+       "LOCed IOBs": {
+        "used": 24,
+        "of": 24
+       },
+       "RAMB16BWERs": {
+        "used": 0,
+        "of": 32
+       },
+       "RAMB8BWERs": {
+        "used": 0,
+        "of": 64
+       },
+       "BUFIO2/BUFIO2_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFIO2FB/BUFIO2FB_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFG/BUFGMUXs": {
+        "used": 1,
+        "of": 16
+       },
+       "used as BUFGs": {
+        "used": 1
+       },
+       "used as BUFGMUX": {
+        "used": 0
+       },
+       "DCM/DCM_CLKGENs": {
+        "used": 0,
+        "of": 4
+       },
+       "ILOGIC2/ISERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "IODELAY2/IODRP2/IODRP2_MCBs": {
+        "used": 0,
+        "of": 200
+       },
+       "OLOGIC2/OSERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "BSCANs": {
+        "used": 0,
+        "of": 4
+       },
+       "BUFHs": {
+        "used": 0,
+        "of": 128
+       },
+       "BUFPLLs": {
+        "used": 0,
+        "of": 8
+       },
+       "BUFPLL_MCBs": {
+        "used": 0,
+        "of": 4
+       },
+       "DSP48A1s": {
+        "used": 0,
+        "of": 16
+       },
+       "ICAPs": {
+        "used": 0,
+        "of": 1
+       },
+       "MCBs": {
+        "used": 0,
+        "of": 2
+       },
+       "PCILOGICSEs": {
+        "used": 0,
+        "of": 2
+       },
+       "PLL_ADVs": {
+        "used": 0,
+        "of": 2
+       },
+       "PMVs": {
+        "used": 0,
+        "of": 1
+       },
+       "STARTUPs": {
+        "used": 0,
+        "of": 1
+       },
+       "SUSPEND_SYNCs": {
+        "used": 0,
+        "of": 1
+       }
+      },
+      "sites": {
+       "BUFG": 1,
+       "IOB": 24,
+       "SLICEL": 19,
+       "SLICEM": 1,
+       "SLICEX": 58
+      },
+      "routed": true,
+      "minPeriod": 4.58,
+      "times": {
+       "xst": 11,
+       "ngdbuild": 6,
+       "map": 13,
+       "par": 11,
+       "trce": 6,
+       "xdl": 4,
+       "bitgen": 7
+      }
+     },
+     "open": {
+      "map": {
+       "errors": {
+        "used": 0
+       },
+       "warnings": {
+        "used": 0
+       },
+       "Slice Registers": {
+        "used": 139,
+        "of": 11440
+       },
+       "used as Flip Flops": {
+        "used": 138
+       },
+       "used as Latches": {
+        "used": 0
+       },
+       "used as Latch-thrus": {
+        "used": 0
+       },
+       "used as AND/OR logics": {
+        "used": 1
+       },
+       "Slice LUTs": {
+        "used": 185,
+        "of": 5720
+       },
+       "used as logic": {
+        "used": 183,
+        "of": 5720
+       },
+       "using O6 output only": {
+        "used": 139
+       },
+       "using O5 output only": {
+        "used": 41
+       },
+       "using O5 and O6": {
+        "used": 3
+       },
+       "used as ROM": {
+        "used": 0
+       },
+       "used as Memory": {
+        "used": 0,
+        "of": 1440
+       },
+       "used exclusively as route-thrus": {
+        "used": 2
+       },
+       "with same-slice register load": {
+        "used": 0
+       },
+       "with same-slice carry load": {
+        "used": 2
+       },
+       "with other load": {
+        "used": 0
+       },
+       "occupied Slices": {
+        "used": 78,
+        "of": 1430
+       },
+       "MUXCYs used": {
+        "used": 76,
+        "of": 2860
+       },
+       "LUT Flip Flop pairs used": {
+        "used": 216
+       },
+       "with an unused Flip Flop": {
+        "used": 77,
+        "of": 216
+       },
+       "with an unused LUT": {
+        "used": 31,
+        "of": 216
+       },
+       "fully used LUT-FF pairs": {
+        "used": 108,
+        "of": 216
+       },
+       "unique control sets": {
+        "used": 20
+       },
+       "bonded IOBs": {
+        "used": 24,
+        "of": 102
+       },
+       "LOCed IOBs": {
+        "used": 24,
+        "of": 24
+       },
+       "RAMB16BWERs": {
+        "used": 0,
+        "of": 32
+       },
+       "RAMB8BWERs": {
+        "used": 0,
+        "of": 64
+       },
+       "BUFIO2/BUFIO2_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFIO2FB/BUFIO2FB_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFG/BUFGMUXs": {
+        "used": 1,
+        "of": 16
+       },
+       "used as BUFGs": {
+        "used": 1
+       },
+       "used as BUFGMUX": {
+        "used": 0
+       },
+       "DCM/DCM_CLKGENs": {
+        "used": 0,
+        "of": 4
+       },
+       "ILOGIC2/ISERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "IODELAY2/IODRP2/IODRP2_MCBs": {
+        "used": 0,
+        "of": 200
+       },
+       "OLOGIC2/OSERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "BSCANs": {
+        "used": 0,
+        "of": 4
+       },
+       "BUFHs": {
+        "used": 0,
+        "of": 128
+       },
+       "BUFPLLs": {
+        "used": 0,
+        "of": 8
+       },
+       "BUFPLL_MCBs": {
+        "used": 0,
+        "of": 4
+       },
+       "DSP48A1s": {
+        "used": 0,
+        "of": 16
+       },
+       "ICAPs": {
+        "used": 0,
+        "of": 1
+       },
+       "MCBs": {
+        "used": 0,
+        "of": 2
+       },
+       "PCILOGICSEs": {
+        "used": 0,
+        "of": 2
+       },
+       "PLL_ADVs": {
+        "used": 0,
+        "of": 2
+       },
+       "PMVs": {
+        "used": 0,
+        "of": 1
+       },
+       "STARTUPs": {
+        "used": 0,
+        "of": 1
+       },
+       "SUSPEND_SYNCs": {
+        "used": 0,
+        "of": 1
+       }
+      },
+      "sites": {
+       "BUFG": 1,
+       "IOB": 24,
+       "SLICEL": 19,
+       "SLICEX": 59
+      },
+      "routed": true,
+      "minPeriod": 5.772,
+      "times": {
+       "ngdbuild": 12,
+       "map": 10,
+       "par": 10,
+       "trce": 5,
+       "xdl": 3
+      }
+     }
+    },
+    "micro80-fpga": {
+     "unmatched": [],
+     "hdl": {
+      "map": {
+       "errors": {
+        "used": 0
+       },
+       "warnings": {
+        "used": 2
+       },
+       "Slice Registers": {
+        "used": 173,
+        "of": 11440
+       },
+       "used as Flip Flops": {
+        "used": 173
+       },
+       "used as Latches": {
+        "used": 0
+       },
+       "used as Latch-thrus": {
+        "used": 0
+       },
+       "used as AND/OR logics": {
+        "used": 0
+       },
+       "Slice LUTs": {
+        "used": 223,
+        "of": 5720
+       },
+       "used as logic": {
+        "used": 208,
+        "of": 5720
+       },
+       "using O6 output only": {
+        "used": 133
+       },
+       "using O5 output only": {
+        "used": 36
+       },
+       "using O5 and O6": {
+        "used": 39
+       },
+       "used as ROM": {
+        "used": 0
+       },
+       "used as Memory": {
+        "used": 12,
+        "of": 1440
+       },
+       "used as Dual Port RAM": {
+        "used": 8
+       },
+       "used as Single Port RAM": {
+        "used": 0
+       },
+       "used as Shift Register": {
+        "used": 4
+       },
+       "used exclusively as route-thrus": {
+        "used": 3
+       },
+       "with same-slice register load": {
+        "used": 0
+       },
+       "with same-slice carry load": {
+        "used": 3
+       },
+       "with other load": {
+        "used": 0
+       },
+       "occupied Slices": {
+        "used": 71,
+        "of": 1430
+       },
+       "MUXCYs used": {
+        "used": 52,
+        "of": 2860
+       },
+       "LUT Flip Flop pairs used": {
+        "used": 237
+       },
+       "with an unused Flip Flop": {
+        "used": 88,
+        "of": 237
+       },
+       "with an unused LUT": {
+        "used": 14,
+        "of": 237
+       },
+       "fully used LUT-FF pairs": {
+        "used": 135,
+        "of": 237
+       },
+       "unique control sets": {
+        "used": 15
+       },
+       "bonded IOBs": {
+        "used": 29,
+        "of": 102
+       },
+       "LOCed IOBs": {
+        "used": 29,
+        "of": 29
+       },
+       "RAMB16BWERs": {
+        "used": 1,
+        "of": 32
+       },
+       "RAMB8BWERs": {
+        "used": 1,
+        "of": 64
+       },
+       "BUFIO2/BUFIO2_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFIO2FB/BUFIO2FB_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFG/BUFGMUXs": {
+        "used": 1,
+        "of": 16
+       },
+       "used as BUFGs": {
+        "used": 1
+       },
+       "used as BUFGMUX": {
+        "used": 0
+       },
+       "DCM/DCM_CLKGENs": {
+        "used": 0,
+        "of": 4
+       },
+       "ILOGIC2/ISERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "IODELAY2/IODRP2/IODRP2_MCBs": {
+        "used": 0,
+        "of": 200
+       },
+       "OLOGIC2/OSERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "BSCANs": {
+        "used": 0,
+        "of": 4
+       },
+       "BUFHs": {
+        "used": 0,
+        "of": 128
+       },
+       "BUFPLLs": {
+        "used": 0,
+        "of": 8
+       },
+       "BUFPLL_MCBs": {
+        "used": 0,
+        "of": 4
+       },
+       "DSP48A1s": {
+        "used": 0,
+        "of": 16
+       },
+       "ICAPs": {
+        "used": 0,
+        "of": 1
+       },
+       "MCBs": {
+        "used": 0,
+        "of": 2
+       },
+       "PCILOGICSEs": {
+        "used": 0,
+        "of": 2
+       },
+       "PLL_ADVs": {
+        "used": 0,
+        "of": 2
+       },
+       "PMVs": {
+        "used": 0,
+        "of": 1
+       },
+       "STARTUPs": {
+        "used": 0,
+        "of": 1
+       },
+       "SUSPEND_SYNCs": {
+        "used": 0,
+        "of": 1
+       }
+      },
+      "sites": {
+       "BUFG": 1,
+       "IOB": 29,
+       "RAMB16BWER": 1,
+       "RAMB8BWER": 1,
+       "SLICEL": 17,
+       "SLICEM": 3,
+       "SLICEX": 51
+      },
+      "routed": true,
+      "minPeriod": 8.105,
+      "times": {
+       "xst": 11,
+       "ngdbuild": 7,
+       "map": 14,
+       "par": 11,
+       "trce": 6,
+       "xdl": 4,
+       "bitgen": 8
+      }
+     },
+     "open": {
+      "map": {
+       "errors": {
+        "used": 0
+       },
+       "warnings": {
+        "used": 3
+       },
+       "Slice Registers": {
+        "used": 185,
+        "of": 11440
+       },
+       "used as Flip Flops": {
+        "used": 185
+       },
+       "used as Latches": {
+        "used": 0
+       },
+       "used as Latch-thrus": {
+        "used": 0
+       },
+       "used as AND/OR logics": {
+        "used": 0
+       },
+       "Slice LUTs": {
+        "used": 236,
+        "of": 5720
+       },
+       "used as logic": {
+        "used": 220,
+        "of": 5720
+       },
+       "using O6 output only": {
+        "used": 166
+       },
+       "using O5 output only": {
+        "used": 50
+       },
+       "using O5 and O6": {
+        "used": 4
+       },
+       "used as ROM": {
+        "used": 0
+       },
+       "used as Memory": {
+        "used": 6,
+        "of": 1440
+       },
+       "used as Dual Port RAM": {
+        "used": 6
+       },
+       "used as Single Port RAM": {
+        "used": 0
+       },
+       "used as Shift Register": {
+        "used": 0
+       },
+       "used exclusively as route-thrus": {
+        "used": 10
+       },
+       "with same-slice register load": {
+        "used": 9
+       },
+       "with same-slice carry load": {
+        "used": 1
+       },
+       "with other load": {
+        "used": 0
+       },
+       "occupied Slices": {
+        "used": 81,
+        "of": 1430
+       },
+       "MUXCYs used": {
+        "used": 72,
+        "of": 2860
+       },
+       "LUT Flip Flop pairs used": {
+        "used": 268
+       },
+       "with an unused Flip Flop": {
+        "used": 96,
+        "of": 268
+       },
+       "with an unused LUT": {
+        "used": 32,
+        "of": 268
+       },
+       "fully used LUT-FF pairs": {
+        "used": 140,
+        "of": 268
+       },
+       "unique control sets": {
+        "used": 20
+       },
+       "bonded IOBs": {
+        "used": 29,
+        "of": 102
+       },
+       "LOCed IOBs": {
+        "used": 29,
+        "of": 29
+       },
+       "RAMB16BWERs": {
+        "used": 2,
+        "of": 32
+       },
+       "RAMB8BWERs": {
+        "used": 0,
+        "of": 64
+       },
+       "BUFIO2/BUFIO2_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFIO2FB/BUFIO2FB_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFG/BUFGMUXs": {
+        "used": 1,
+        "of": 16
+       },
+       "used as BUFGs": {
+        "used": 1
+       },
+       "used as BUFGMUX": {
+        "used": 0
+       },
+       "DCM/DCM_CLKGENs": {
+        "used": 0,
+        "of": 4
+       },
+       "ILOGIC2/ISERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "IODELAY2/IODRP2/IODRP2_MCBs": {
+        "used": 0,
+        "of": 200
+       },
+       "OLOGIC2/OSERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "BSCANs": {
+        "used": 0,
+        "of": 4
+       },
+       "BUFHs": {
+        "used": 0,
+        "of": 128
+       },
+       "BUFPLLs": {
+        "used": 0,
+        "of": 8
+       },
+       "BUFPLL_MCBs": {
+        "used": 0,
+        "of": 4
+       },
+       "DSP48A1s": {
+        "used": 0,
+        "of": 16
+       },
+       "ICAPs": {
+        "used": 0,
+        "of": 1
+       },
+       "MCBs": {
+        "used": 0,
+        "of": 2
+       },
+       "PCILOGICSEs": {
+        "used": 0,
+        "of": 2
+       },
+       "PLL_ADVs": {
+        "used": 0,
+        "of": 2
+       },
+       "PMVs": {
+        "used": 0,
+        "of": 1
+       },
+       "STARTUPs": {
+        "used": 0,
+        "of": 1
+       },
+       "SUSPEND_SYNCs": {
+        "used": 0,
+        "of": 1
+       }
+      },
+      "sites": {
+       "BUFG": 1,
+       "IOB": 29,
+       "RAMB16BWER": 2,
+       "SLICEL": 18,
+       "SLICEM": 2,
+       "SLICEX": 61
+      },
+      "routed": true,
+      "minPeriod": 8.964,
+      "times": {
+       "ngdbuild": 9,
+       "map": 14,
+       "par": 11,
+       "trce": 5,
+       "xdl": 3
+      }
+     }
+    },
+    "lock-fpga": {
+     "unmatched": [],
+     "hdl": {
+      "map": {
+       "errors": {
+        "used": 0
+       },
+       "warnings": {
+        "used": 0
+       },
+       "Slice Registers": {
+        "used": 151,
+        "of": 11440
+       },
+       "used as Flip Flops": {
+        "used": 151
+       },
+       "used as Latches": {
+        "used": 0
+       },
+       "used as Latch-thrus": {
+        "used": 0
+       },
+       "used as AND/OR logics": {
+        "used": 0
+       },
+       "Slice LUTs": {
+        "used": 265,
+        "of": 5720
+       },
+       "used as logic": {
+        "used": 251,
+        "of": 5720
+       },
+       "using O6 output only": {
+        "used": 149
+       },
+       "using O5 output only": {
+        "used": 74
+       },
+       "using O5 and O6": {
+        "used": 28
+       },
+       "used as ROM": {
+        "used": 0
+       },
+       "used as Memory": {
+        "used": 2,
+        "of": 1440
+       },
+       "used as Dual Port RAM": {
+        "used": 0
+       },
+       "used as Single Port RAM": {
+        "used": 0
+       },
+       "used as Shift Register": {
+        "used": 2
+       },
+       "used exclusively as route-thrus": {
+        "used": 12
+       },
+       "with same-slice register load": {
+        "used": 8
+       },
+       "with same-slice carry load": {
+        "used": 4
+       },
+       "with other load": {
+        "used": 0
+       },
+       "occupied Slices": {
+        "used": 83,
+        "of": 1430
+       },
+       "MUXCYs used": {
+        "used": 84,
+        "of": 2860
+       },
+       "LUT Flip Flop pairs used": {
+        "used": 282
+       },
+       "with an unused Flip Flop": {
+        "used": 143,
+        "of": 282
+       },
+       "with an unused LUT": {
+        "used": 17,
+        "of": 282
+       },
+       "fully used LUT-FF pairs": {
+        "used": 122,
+        "of": 282
+       },
+       "unique control sets": {
+        "used": 6
+       },
+       "bonded IOBs": {
+        "used": 28,
+        "of": 102
+       },
+       "LOCed IOBs": {
+        "used": 28,
+        "of": 28
+       },
+       "RAMB16BWERs": {
+        "used": 0,
+        "of": 32
+       },
+       "RAMB8BWERs": {
+        "used": 0,
+        "of": 64
+       },
+       "BUFIO2/BUFIO2_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFIO2FB/BUFIO2FB_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFG/BUFGMUXs": {
+        "used": 1,
+        "of": 16
+       },
+       "used as BUFGs": {
+        "used": 1
+       },
+       "used as BUFGMUX": {
+        "used": 0
+       },
+       "DCM/DCM_CLKGENs": {
+        "used": 0,
+        "of": 4
+       },
+       "ILOGIC2/ISERDES2s": {
+        "used": 4,
+        "of": 200
+       },
+       "used as ILOGIC2s": {
+        "used": 4
+       },
+       "used as ISERDES2s": {
+        "used": 0
+       },
+       "IODELAY2/IODRP2/IODRP2_MCBs": {
+        "used": 0,
+        "of": 200
+       },
+       "OLOGIC2/OSERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "BSCANs": {
+        "used": 0,
+        "of": 4
+       },
+       "BUFHs": {
+        "used": 0,
+        "of": 128
+       },
+       "BUFPLLs": {
+        "used": 0,
+        "of": 8
+       },
+       "BUFPLL_MCBs": {
+        "used": 0,
+        "of": 4
+       },
+       "DSP48A1s": {
+        "used": 0,
+        "of": 16
+       },
+       "ICAPs": {
+        "used": 0,
+        "of": 1
+       },
+       "MCBs": {
+        "used": 0,
+        "of": 2
+       },
+       "PCILOGICSEs": {
+        "used": 0,
+        "of": 2
+       },
+       "PLL_ADVs": {
+        "used": 0,
+        "of": 2
+       },
+       "PMVs": {
+        "used": 0,
+        "of": 1
+       },
+       "STARTUPs": {
+        "used": 0,
+        "of": 1
+       },
+       "SUSPEND_SYNCs": {
+        "used": 0,
+        "of": 1
+       }
+      },
+      "sites": {
+       "BUFG": 1,
+       "ILOGIC2": 4,
+       "IOB": 28,
+       "SLICEL": 23,
+       "SLICEM": 1,
+       "SLICEX": 59
+      },
+      "routed": true,
+      "minPeriod": 4.588,
+      "times": {
+       "xst": 12,
+       "ngdbuild": 6,
+       "map": 12,
+       "par": 11,
+       "trce": 6,
+       "xdl": 3,
+       "bitgen": 7
+      }
+     },
+     "open": {
+      "map": {
+       "errors": {
+        "used": 0
+       },
+       "warnings": {
+        "used": 0
+       },
+       "Slice Registers": {
+        "used": 157,
+        "of": 11440
+       },
+       "used as Flip Flops": {
+        "used": 157
+       },
+       "used as Latches": {
+        "used": 0
+       },
+       "used as Latch-thrus": {
+        "used": 0
+       },
+       "used as AND/OR logics": {
+        "used": 0
+       },
+       "Slice LUTs": {
+        "used": 207,
+        "of": 5720
+       },
+       "used as logic": {
+        "used": 202,
+        "of": 5720
+       },
+       "using O6 output only": {
+        "used": 116
+       },
+       "using O5 output only": {
+        "used": 81
+       },
+       "using O5 and O6": {
+        "used": 5
+       },
+       "used as ROM": {
+        "used": 0
+       },
+       "used as Memory": {
+        "used": 0,
+        "of": 1440
+       },
+       "used exclusively as route-thrus": {
+        "used": 5
+       },
+       "with same-slice register load": {
+        "used": 4
+       },
+       "with same-slice carry load": {
+        "used": 1
+       },
+       "with other load": {
+        "used": 0
+       },
+       "occupied Slices": {
+        "used": 76,
+        "of": 1430
+       },
+       "MUXCYs used": {
+        "used": 96,
+        "of": 2860
+       },
+       "LUT Flip Flop pairs used": {
+        "used": 231
+       },
+       "with an unused Flip Flop": {
+        "used": 78,
+        "of": 231
+       },
+       "with an unused LUT": {
+        "used": 24,
+        "of": 231
+       },
+       "fully used LUT-FF pairs": {
+        "used": 129,
+        "of": 231
+       },
+       "unique control sets": {
+        "used": 16
+       },
+       "bonded IOBs": {
+        "used": 28,
+        "of": 102
+       },
+       "LOCed IOBs": {
+        "used": 28,
+        "of": 28
+       },
+       "RAMB16BWERs": {
+        "used": 0,
+        "of": 32
+       },
+       "RAMB8BWERs": {
+        "used": 0,
+        "of": 64
+       },
+       "BUFIO2/BUFIO2_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFIO2FB/BUFIO2FB_2CLKs": {
+        "used": 0,
+        "of": 32
+       },
+       "BUFG/BUFGMUXs": {
+        "used": 1,
+        "of": 16
+       },
+       "used as BUFGs": {
+        "used": 1
+       },
+       "used as BUFGMUX": {
+        "used": 0
+       },
+       "DCM/DCM_CLKGENs": {
+        "used": 0,
+        "of": 4
+       },
+       "ILOGIC2/ISERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "IODELAY2/IODRP2/IODRP2_MCBs": {
+        "used": 0,
+        "of": 200
+       },
+       "OLOGIC2/OSERDES2s": {
+        "used": 0,
+        "of": 200
+       },
+       "BSCANs": {
+        "used": 0,
+        "of": 4
+       },
+       "BUFHs": {
+        "used": 0,
+        "of": 128
+       },
+       "BUFPLLs": {
+        "used": 0,
+        "of": 8
+       },
+       "BUFPLL_MCBs": {
+        "used": 0,
+        "of": 4
+       },
+       "DSP48A1s": {
+        "used": 0,
+        "of": 16
+       },
+       "ICAPs": {
+        "used": 0,
+        "of": 1
+       },
+       "MCBs": {
+        "used": 0,
+        "of": 2
+       },
+       "PCILOGICSEs": {
+        "used": 0,
+        "of": 2
+       },
+       "PLL_ADVs": {
+        "used": 0,
+        "of": 2
+       },
+       "PMVs": {
+        "used": 0,
+        "of": 1
+       },
+       "STARTUPs": {
+        "used": 0,
+        "of": 1
+       },
+       "SUSPEND_SYNCs": {
+        "used": 0,
+        "of": 1
+       }
+      },
+      "sites": {
+       "BUFG": 1,
+       "IOB": 28,
+       "SLICEL": 28,
+       "SLICEX": 48
+      },
+      "routed": true,
+      "minPeriod": 6.044,
+      "times": {
+       "ngdbuild": 9,
+       "map": 10,
+       "par": 10,
+       "trce": 6,
+       "xdl": 3
+      }
+     }
+    }
+   }
+  }
+ },
+ "parts": {
+  "xc6slx9-tqg144-2": {
+   "empty": {
+    "header": {
+     "a": "xc6slx9-tqg144-2.ncd;UserID=0xFFFFFFFF",
+     "b": "6slx9tqg144",
+     "c": "2026/12/05",
+     "d": "17:36:41"
+    },
+    "packets": [
+     "W CMD 1: 0007",
+     "NOOP x1",
+     "W FLR 1: 0380",
+     "W COR1 1: 3d10",
+     "W COR2 1: 09ee",
+     "W IDCODE 2: 0400 1093",
+     "W MASK 1: 00cf",
+     "W CTL 1: 0081",
+     "NOOP x17",
+     "W CCLK_FREQ 1: 3cc8",
+     "W PWRDN_REG 1: 0881",
+     "W EYE_MASK 1: 0000",
+     "W HC_OPT_REG 1: 001f",
+     "W CWDT 1: ffff",
+     "W PU_GWE 1: 0005",
+     "W PU_GTS 1: 0004",
+     "W MODE_REG 1: 0100",
+     "W GENERAL1 1: 0000",
+     "W GENERAL2 1: 0000",
+     "W GENERAL3 1: 0000",
+     "W GENERAL4 1: 0000",
+     "W GENERAL5 1: 0000",
+     "W SEU_OPT 1: 1be2",
+     "W EXP_SIGN 2: 0000 0000",
+     "NOOP x2",
+     "W FAR_MAJ 2: 0000 0000",
+     "W CMD 1: 0001",
+     "W FDRI 170157 words",
+     "? 9876",
+     "? defc",
+     "NOOP x24",
+     "W CMD 1: 000a",
+     "W CMD 1: 0003",
+     "NOOP x4",
+     "W CMD 1: 000a",
+     "W CMD 1: 0005",
+     "W MASK 1: 00ff",
+     "W CTL 1: 0081",
+     "W CRC 2: 9876 defc",
+     "W CMD 1: 000d",
+     "NOOP x14"
+    ],
+    "fdriWords": 170157,
+    "bytes": 340705
+   },
+   "emptyCrc": {
+    "header": {
+     "a": "xc6slx9-tqg144-2.crc.ncd;UserID=0xFFFFFFFF",
+     "b": "6slx9tqg144",
+     "c": "2026/12/05",
+     "d": "17:36:48"
+    },
+    "packets": [
+     "W CMD 1: 0007",
+     "NOOP x1",
+     "W FLR 1: 0380",
+     "W COR1 1: 3d00",
+     "W COR2 1: 09ee",
+     "W IDCODE 2: 0400 1093",
+     "W MASK 1: 00cf",
+     "W CTL 1: 0081",
+     "NOOP x17",
+     "W CCLK_FREQ 1: 3cc8",
+     "W PWRDN_REG 1: 0881",
+     "W EYE_MASK 1: 0000",
+     "W HC_OPT_REG 1: 001f",
+     "W CWDT 1: ffff",
+     "W PU_GWE 1: 0005",
+     "W PU_GTS 1: 0004",
+     "W MODE_REG 1: 0100",
+     "W GENERAL1 1: 0000",
+     "W GENERAL2 1: 0000",
+     "W GENERAL3 1: 0000",
+     "W GENERAL4 1: 0000",
+     "W GENERAL5 1: 0000",
+     "W SEU_OPT 1: 1be2",
+     "W EXP_SIGN 2: 0000 0000",
+     "NOOP x2",
+     "W FAR_MAJ 2: 0000 0000",
+     "W CMD 1: 0001",
+     "W FDRI 170157 words",
+     "? 002b",
+     "? aa58",
+     "NOOP x24",
+     "W CMD 1: 000a",
+     "W CMD 1: 0003",
+     "NOOP x4",
+     "W CMD 1: 000a",
+     "W CMD 1: 0005",
+     "W MASK 1: 00ff",
+     "W CTL 1: 0081",
+     "W CRC 2: 0038 0263",
+     "W CMD 1: 000d",
+     "NOOP x14"
+    ],
+    "fdriWords": 170157,
+    "bytes": 340709
+   },
+   "report": {
+    "summary": {
+     "tiles": 3285,
+     "sites": 3790,
+     "sitedefs": 46,
+     "numpins": 108346,
+     "numpips": 3936897
+    },
+    "tiles": {
+     "BIOB": 11,
+     "BIOI_INNER": 11,
+     "BIOI_OUTER": 11,
+     "BRAMSITE2": 32,
+     "BRAM_BOT": 2,
+     "BRAM_BOT_BTERM_L": 1,
+     "BRAM_BOT_BTERM_R": 1,
+     "BRAM_HCLK_FEEDTHRU": 8,
+     "BRAM_HCLK_FEEDTHRU_INTER": 8,
+     "BRAM_INTER_BTERM": 2,
+     "BRAM_INTER_TTERM": 2,
+     "BRAM_INT_INTERFACE_BOT": 2,
+     "BRAM_INT_INTERFACE_TOP": 2,
+     "BRAM_REGH_FEEDTHRU": 2,
+     "BRAM_REGH_FEEDTHRU_INTER": 2,
+     "BRAM_TOP": 2,
+     "BRAM_TOP_TTERM_L": 1,
+     "BRAM_TOP_TTERM_R": 1,
+     "CLB_EMP_BTERM": 1,
+     "CLB_INT_BTERM": 1,
+     "CLEXL": 355,
+     "CLEXM": 360,
+     "CLKC": 1,
+     "CMT_DCM_BOT": 1,
+     "CMT_DCM_TOP": 1,
+     "CMT_PLL_BOT": 1,
+     "CMT_PLL_TOP": 1,
+     "CNR_BR_BTERM": 2,
+     "CNR_TL_LTERM": 2,
+     "CNR_TR_RTERM": 4,
+     "CNR_TR_TTERM": 2,
+     "DSP_BOT_BTERM_L": 1,
+     "DSP_CLB_HCLK_FEEDTHRU": 4,
+     "DSP_EMP_BOT": 1,
+     "DSP_EMP_TEMP": 2,
+     "DSP_EMP_TOP": 1,
+     "DSP_HCLK_FEEDTHRU_TOP": 4,
+     "DSP_INTER_TTERM": 1,
+     "DSP_INT_BTERM": 1,
+     "DSP_INT_EMP_BOT": 1,
+     "DSP_INT_EMP_TOP": 1,
+     "DSP_INT_HCLK_FEEDTHRU": 4,
+     "DSP_INT_TTERM": 1,
+     "DSP_TOP_TTERM_L": 1,
+     "EMP_LIOB": 34,
+     "EMP_RIOB": 32,
+     "HCLK_BRAM_FEEDTHRU": 8,
+     "HCLK_CLB_XL_CLE": 24,
+     "HCLK_CLB_XL_INT": 24,
+     "HCLK_CLB_XM_CLE": 24,
+     "HCLK_CLB_XM_INT": 24,
+     "HCLK_IOIL_BOT_SPLIT": 1,
+     "HCLK_IOIL_BOT_UP": 1,
+     "HCLK_IOIL_EMP": 4,
+     "HCLK_IOIL_INT": 4,
+     "HCLK_IOIL_TOP_DN": 1,
+     "HCLK_IOIL_TOP_SPLIT": 1,
+     "HCLK_IOIR_BOT_SPLIT": 1,
+     "HCLK_IOIR_BOT_UP": 1,
+     "HCLK_IOIR_EMP": 4,
+     "HCLK_IOIR_INT": 4,
+     "HCLK_IOIR_TOP_DN": 1,
+     "HCLK_IOIR_TOP_SPLIT": 1,
+     "HCLK_IOI_LTERM": 4,
+     "HCLK_IOI_RTERM": 4,
+     "INT": 808,
+     "INT_BRAM": 120,
+     "INT_BRAM_BRK": 8,
+     "INT_BRK": 44,
+     "INT_GCLK": 2,
+     "INT_INTERFACE": 254,
+     "INT_INTERFACE_CARRY": 6,
+     "INT_INTERFACE_IOI": 4,
+     "INT_INTERFACE_IOI_DCMBOT": 2,
+     "INT_INTERFACE_REGC": 1,
+     "IOI_BTERM": 10,
+     "IOI_BTERM_BUFPLL": 1,
+     "IOI_BTERM_CLB": 10,
+     "IOI_BTERM_REGB": 2,
+     "IOI_INT": 78,
+     "IOI_LTERM": 58,
+     "IOI_LTERM_LOWER_BOT": 1,
+     "IOI_LTERM_LOWER_TOP": 1,
+     "IOI_LTERM_UPPER_BOT": 1,
+     "IOI_LTERM_UPPER_TOP": 1,
+     "IOI_PCI_CE_LEFT": 2,
+     "IOI_PCI_CE_RIGHT": 2,
+     "IOI_RTERM": 56,
+     "IOI_RTERM_LOWER_BOT": 1,
+     "IOI_RTERM_LOWER_TOP": 1,
+     "IOI_RTERM_UPPER_BOT": 1,
+     "IOI_RTERM_UPPER_TOP": 1,
+     "IOI_TTERM": 11,
+     "IOI_TTERM_BUFPLL": 1,
+     "IOI_TTERM_CLB": 10,
+     "IOI_TTERM_REGT": 2,
+     "LIOB": 26,
+     "LIOB_PCI": 1,
+     "LIOB_RDY": 1,
+     "LIOI": 28,
+     "LIOI_INT": 28,
+     "LL": 1,
+     "LR_LOWER": 1,
+     "LR_UPPER": 1,
+     "MACCSITE2": 16,
+     "MCB_CAP_CLKPN": 2,
+     "MCB_CAP_INT": 16,
+     "MCB_CNR_TOP": 4,
+     "MCB_HCLK": 8,
+     "MCB_INT": 32,
+     "MCB_INT_BOT": 16,
+     "MCB_INT_DQI": 4,
+     "MCB_INT_ULDM": 2,
+     "MCB_L": 2,
+     "MCB_MUI0R": 2,
+     "MCB_MUI0W": 2,
+     "MCB_MUI1R": 2,
+     "MCB_MUI1W": 2,
+     "MCB_MUI2": 2,
+     "MCB_MUI3": 2,
+     "MCB_MUI4": 2,
+     "MCB_MUI5": 2,
+     "MCB_REGH": 2,
+     "NULL": 308,
+     "RAMB_BOT": 2,
+     "RAMB_BOT_BTERM": 2,
+     "RAMB_TOP": 2,
+     "RAMB_TOP_TTERM": 2,
+     "REGC_CLE": 1,
+     "REGC_INT": 1,
+     "REGH_BRAM_FEEDTHRU_L_GCLK": 1,
+     "REGH_BRAM_FEEDTHRU_R_GCLK": 1,
+     "REGH_CLEXL_CLE": 5,
+     "REGH_CLEXL_INT": 5,
+     "REGH_CLEXM_CLE": 6,
+     "REGH_CLEXM_INT": 6,
+     "REGH_DSP_CLB": 1,
+     "REGH_DSP_INT": 1,
+     "REGH_DSP_L_NOCLK": 1,
+     "REGH_IOI": 1,
+     "REGH_IOI_LTERM": 1,
+     "REGH_IOI_RTERM": 1,
+     "REGH_LIOI_INT": 1,
+     "REGH_RIOI": 1,
+     "REGH_RIOI_INT": 1,
+     "REG_B": 1,
+     "REG_B_BTERM": 1,
+     "REG_C_CMT": 1,
+     "REG_L": 1,
+     "REG_R": 1,
+     "REG_T": 1,
+     "REG_T_TTERM": 1,
+     "REG_V": 54,
+     "REG_V_BRK": 2,
+     "REG_V_BTERM": 1,
+     "REG_V_HCLK": 4,
+     "REG_V_HCLKBUF_BOT": 1,
+     "REG_V_HCLKBUF_TOP": 1,
+     "REG_V_MEMB_BOT": 2,
+     "REG_V_MEMB_TOP": 2,
+     "REG_V_MIDBUF_BOT": 1,
+     "REG_V_MIDBUF_TOP": 1,
+     "REG_V_TTERM": 1,
+     "RIOB": 26,
+     "RIOB_PCI": 1,
+     "RIOB_RDY": 1,
+     "RIOI": 28,
+     "TIOB": 11,
+     "TIOI_INNER": 11,
+     "TIOI_OUTER": 11,
+     "UL": 1,
+     "UR_LOWER": 1,
+     "UR_UPPER": 1
+    },
+    "sites": {
+     "BSCAN": 4,
+     "BUFGMUX": 16,
+     "BUFH": 128,
+     "BUFIO2": 32,
+     "BUFIO2FB": 32,
+     "BUFPLL": 8,
+     "BUFPLL_MCB": 4,
+     "DCM": 4,
+     "DNA_PORT": 1,
+     "DSP48A1": 16,
+     "ICAP": 1,
+     "ILOGIC2": 200,
+     "IOBM": 100,
+     "IOBS": 100,
+     "IODELAY2": 200,
+     "MCB": 2,
+     "OCT_CALIBRATE": 6,
+     "OLOGIC2": 200,
+     "PCILOGICSE": 2,
+     "PLL_ADV": 2,
+     "PMV": 1,
+     "POST_CRC_INTERNAL": 1,
+     "RAMB16BWER": 32,
+     "RAMB8BWER": 64,
+     "SLAVE_SPI": 1,
+     "SLICEL": 355,
+     "SLICEM": 360,
+     "SLICEX": 715,
+     "SPI_ACCESS": 1,
+     "STARTUP": 1,
+     "SUSPEND_SYNC": 1,
+     "TIEOFF": 1200
+    }
+   }
+  }
+ }
+}

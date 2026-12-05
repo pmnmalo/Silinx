@@ -121,6 +121,32 @@ Docker mounts as it is (a folder Docker shares when the home is not).
   since fixed: XST was given a VHDL-2008 drawing's `process(all)`, not the C module's HDL nor the `.vhdl` files, and the
   netlists' UCF named a one-bit vector port `btn<0>`, a scalar `btn` in the EDIF).
 
+### The EDGE Spartan 6's phase 0 (#7364): night 1 on the XC6SLX9-2TQG144
+
+The EDGE Spartan 6 (`edge-spartan6`, #3873) has the Mimas V2's die in another package, the TQG144. The same scripts, on
+a work folder of its own and, on the remote machine, a folder of its own (`RW`: a subfolder of the folder Docker
+shares, never that folder itself, whose other work the copy back would bring along):
+
+```sh
+node research/s6/night1.mjs ~/s6-edge-night0 --boards edge-spartan6
+SILINX_ISE_HOST=user@host RW=<a folder Docker shares>/s6-edge-night0 P=2 sh research/s6/night1-remote.sh ~/s6-edge-night0
+node research/s6/summarize-night1.mjs ~/s6-edge-night0 research/s6/measured/night0-xc6slx9tqg144.json
+```
+
+**Its results (2026-12-05)**, Silinx's record [measured/night0-xc6slx9tqg144.json](measured/night0-xc6slx9tqg144.json):
+- **The device report** (about 11 minutes): the CSG324's die, its 3 285 tiles, 3 790 sites, 3 936 897 PIPs and 352 432
+  nodes; only the 200 I/O sites' names differ (the package's pins), 102 of them bonded. Its description,
+  `packages/silinx-fpga/devices/xc6slx9tqg144-3.json.gz` (1.17 MB), built by `build-device.mjs` as the others.
+- **The empty design** (with and without CRC): its 170 157 words of frame data the CSG324's empty design's, word for
+  word; only the header's part (`6slx9tqg144`) differs. Silinx's writer writes both `.bit` byte-identical
+  (`check-writer6.mjs`).
+- **The examples at -2:** the 12 from their HDL and the 12 from the open synthesis's netlists, all routed (1 to 134
+  slices), their periods 2.7 to 9.0 ns, within the board's 50 MHz.
+- **The pads** (`gen-iob6.mjs … xc6slx9tqg144-3`: 38 designs on its 102 bonded pads, `ise-xdl-bits.sh` in a subfolder of
+  the remote's, 7 minutes; `ana-iob6.mjs`): every pad's bits, output, input and each variant, and the global bits are
+  the CSG324's database's for the same site (`db/xc6slx9-iob.json`, its pads renamed by the site's index in the two
+  descriptions): no database of its own, the CSG324's by the package's names (phase 1).
+
 ### The XC6SLX9's phase 2 (#7066): its bit databases
 
 The same stages as the XC6SLX16's and XC6SLX45's, on the Mimas V2's part (2026-12-05; ISE on the Mac mini, 2 containers):
