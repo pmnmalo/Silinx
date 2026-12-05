@@ -979,6 +979,17 @@ a float's), the globals it changed by their C names (the ELF's objects of data m
 return, and XC16's warnings. The page calls `POST /api/projects/<name>/try-c`; `try_routine` with a PIC24's `.c` and
 `arguments` does the same.
 
+**Try it a C function of an STM32** (#7081, #6576 for the STM32 boards, `core/try-c-stm32.js`, `server/stm32-try.js`): the
+editor of a Nucleo-F401RE's or a Blue Pill's `.c` offers its functions the same way (an `int` 32 bits, a `double` 64). The
+program is built as its Build builds it in the browser, by clang and lld in WebAssembly (@silinx/clang-arm: in the page's
+worker, from the file as the editor has it; in Node for the MCP, from the saved files; clang runs in its sandbox, so no
+trust is asked): each of the node's C units compiled with its `main` renamed (`-Dmain=__silinx_user_main`), a generated
+caller's `main()` calling the function, Silinx's start-up code run as on the board. The program runs on the emulated STM32
+(silinx-cortexm) to the function's entry, then to its return (LR's address at its entry): its result (AAPCS with soft
+float: r0; a double's r1:r0), the globals it changed by their C names (the ELF's objects in the SRAM), the pins, its
+cycles from entry to return, and clang's warnings. `try_routine` with an STM32's `.c` (or its `node`) and `arguments`
+does the same. An STM32's assembly routine (`.s`) is not tried yet (#7288).
+
 **Try it a MicroPython function** (#6603, #6541's phase 3c, `core/try-python.js`): the editor of a Pico's, an ESP32's or a
 micro:bit's `.py` offers its file's top-level `def`s (their parameters and defaults), their arguments typed as Python's (`3, [1, 2]`).
 The program run is the file's top level but its `while` loops, its `if __name__ == "__main__":` and its bare calls of its

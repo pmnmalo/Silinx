@@ -4,7 +4,8 @@
 // (core/try-routine.js tryRoutine). An Arduino's sketch's (.ino, .c, .cpp): a function chosen among its file's, its
 // arguments typed (3, 200), Call: the sketch built with a caller by Silinx's avr-gcc in the page's worker
 // (web/js/avr-gcc-browser.js buildTry) and run (core/try-c.js tryCFunction); a PIC24's C (#6652) built by XC16 on the
-// local server and run there (POST /projects/:p/try-c, server/xc16-try.js). A Pico's, an ESP32's or a micro:bit's MicroPython
+// local server and run there (POST /projects/:p/try-c, server/xc16-try.js); an STM32's C (#7081) built by clang in the
+// page's worker, as its Build (core/try-c-stm32.js tryStm32Function). A Pico's, an ESP32's or a micro:bit's MicroPython
 // (.py, #6603, #6576): a function of the file, its arguments typed as Python's (3, [1, 2]), Call: run on its node alone in the page's
 // System worker (core/try-python.js tryPythonFunction, web/js/system-remote.js). The MCP's try_routine does the same; what
 // it did shown in the panel, its line said in the console.
@@ -71,6 +72,31 @@ const PIC24_C = {
   },
 };
 
+// an STM32's C (#7081): its file's functions, their arguments, one called (its program built by clang in the page's
+// worker, as its Build builds it: web/js/open-flow-browser.js runBrowserClang)
+const STM32_C = {
+  title: [C.title[0], C.title[1], 'Build the program with a caller by clang and call the function'],
+  list: C.list,
+  async call(d, node, path, name, text) {
+    const { parseArguments } = await import('/core/try-c.js');
+    const { buildStm32Try, tryStm32Function } = await import('/core/try-c-stm32.js');
+    const { nodeStm32 } = await import('/core/system-plan.js');
+    const { runBrowserClang } = await import('./open-flow-browser.js');
+    const a = parseArguments(text);
+    if (a.error) return a;
+    const prog = nodeStm32(node, filesState.diskTree || filesState.fileTree || []);
+    if (prog.error) return prog;
+    // (its files as the editors have them: this one's text, the others' saved)
+    const read = f => (f === path ? d.editor.getValue() : api.readFile(S.project.name, f));
+    const run = async (tool, args, tree) => {
+      const r = await runBrowserClang({ tool, args, tree, onLine: () => {} });
+      return r.ok ? { ok: r.code === 0, output: r.text, tree: r.files } : { ok: false, output: r.error };
+    };
+    uiLog(`Try it ${path}: ${name} built by clang…`);
+    return tryStm32Function({ build: o => buildStm32Try(node, prog, read, run, o.harness), board: node.board, files: { [relInNode(path, node.id)]: d.editor.getValue() }, file: relInNode(path, node.id), fn: name, args: a.args });
+  },
+};
+
 // a MicroPython file's: its functions, their arguments (Python's), one called on its node as Simulate runs it
 const PY = {
   title: ['The function called: one of this file\'s', 'Its arguments, as Python\'s, separated by commas', 'Call the function on its node, as Simulate runs it'],
@@ -98,7 +124,7 @@ export async function toggleTryRoutine(d, el, path, btn) {
   if (d.tryPanel) { d.tryPanel.remove(); d.tryPanel = null; btn?.classList.remove('active'); return; }
   const node = nodeOf(path);
   if (!node) { logError(`Try it: ${path} is in no processor node's folder`); return; }
-  const kind = /\.(asm|s)$/i.test(path) ? ASM : /\.py$/i.test(path) ? PY : isPic24(node) ? PIC24_C : C;
+  const kind = /\.(asm|s)$/i.test(path) ? ASM : /\.py$/i.test(path) ? PY : isPic24(node) ? PIC24_C : mcuBoard(node.board)?.build === 'stm32' ? STM32_C : C;
   const pick = h('select', { class: 'try-routine-pick', title: kind.title[0], 'data-no-i18n': true });
   const regs = h('input', { type: 'text', class: 'try-routine-regs', spellcheck: 'false', title: kind.title[1] });
   const out = h('div', { class: 'try-routine-out' });
@@ -128,7 +154,7 @@ export async function toggleTryRoutine(d, el, path, btn) {
       if (t.error) { logError(`Try it: ${t.error}`); return; }
       out.replaceChildren(...t.lines.map(l => h('div', { class: 'try-routine-line' }, l)));
       uiLog(`Try it ${path}: ${t.lines[0]}`);   // (in the interface's language, #6274)
-      for (const w of t.warnings ?? []) uiLog(w, 'warn');   // (XC16's on a PIC24's program, #6652)
+      for (const w of t.warnings ?? []) uiLog(w, 'warn');   // (XC16's on a PIC24's program, #6652; clang's on an STM32's)
     } catch (e) { logError(`Try it: ${e.message}`); } finally { call.disabled = false; }
   };
   regs.addEventListener('keydown', e => { if (e.key === 'Enter') call.click(); });
