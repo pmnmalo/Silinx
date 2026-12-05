@@ -26,9 +26,6 @@ import { fakeDirectory } from './fixtures/fs-access-fake.js';
 import { memStorage } from './fixtures/mem-storage.js';
 import { scratchEnv, ROOT } from './server-helpers.js';
 
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
-
 let tmp, P, V, handle;
 before(async () => {
   tmp = await scratchEnv('silinx-doc-envelope-');
@@ -151,17 +148,17 @@ const OLD_SCH = `${JSON.stringify({ version: 4, name: 'old', lang: 'vhdl', sheet
 
 test('#5906 the local server: a version kept before a document\'s first save in a newer format, the old form in it; once', async () => {
   await P.createProject({ name: 'Mig' });
-  await fs.writeFile(path.join(P.projectDir('Mig'), 'device/src', 'old.sch.json'), OLD_SCH);
+  await fs.writeFile(path.join(P.projectDir('Mig'), 'src', 'old.sch.json'), OLD_SCH);
   const versions = () => V.serverVersions(P).list('Mig');
   assert.equal((await versions()).length, 0);
   const v7 = JSON.stringify(normalizeDoc(JSON.parse(OLD_SCH)), null, 1);
-  await P.writeFile('Mig', 'device/src/old.sch.json', v7);
+  await P.writeFile('Mig', 'src/old.sch.json', v7);
   const [v] = await versions();
   assert.equal(v.reason, 'before-migrate');
-  assert.equal((await V.serverVersions(P).read('Mig', v.id)).files['device/src/old.sch.json'], OLD_SCH, 'the old form kept');
-  assert.equal(JSON.parse(await P.readFile('Mig', 'device/src/old.sch.json')).version, 7);
-  await P.writeFile('Mig', 'device/src/old.sch.json', v7.replace('"old"', '"old2"'));
-  await P.writeFile('Mig', 'device/src/new.sch.json', v7);
+  assert.equal((await V.serverVersions(P).read('Mig', v.id)).files['src/old.sch.json'], OLD_SCH, 'the old form kept');
+  assert.equal(JSON.parse(await P.readFile('Mig', 'src/old.sch.json')).version, 7);
+  await P.writeFile('Mig', 'src/old.sch.json', v7.replace('"old"', '"old2"'));
+  await P.writeFile('Mig', 'src/new.sch.json', v7);
   assert.equal((await versions()).length, 1, 'its later saves and a new document: none');
 });
 
@@ -193,15 +190,15 @@ test('#5906 the MCP: project_info says the documents\' formats (newer, older, th
   const clean = await call('project_info', { project: 'Info' });
   assert.equal(clean.data.documents, undefined);
   assert.doesNotMatch(clean.text, /format/);
-  await fs.writeFile(path.join(P.projectDir('Info'), 'device/src', 'old.sch.json'), OLD_SCH);
-  await fs.writeFile(path.join(P.projectDir('Info'), 'device/src', 'm.fsm.json'), JSON.stringify({ ...newFsm('m'), version: 2 }));
+  await fs.writeFile(path.join(P.projectDir('Info'), 'src', 'old.sch.json'), OLD_SCH);
+  await fs.writeFile(path.join(P.projectDir('Info'), 'src', 'm.fsm.json'), JSON.stringify({ ...newFsm('m'), version: 2 }));
   const r = await call('project_info', { project: 'Info' });
   assert.deepEqual(r.data.documents, [
-    { path: 'device/src/m.fsm.json', state: 'newer', message: 'm.fsm.json was saved by a newer Silinx (its format 2; this one reads up to 1): opened read-only, so that it is not saved in the older format and loses nothing: update Silinx to change it' },
-    { path: 'device/src/old.sch.json', state: 'older', message: 'old.sch.json is in an older format (4; this Silinx writes 7): it is read in the new one and written so on its next save, a version of the project kept first' },
+    { path: 'src/m.fsm.json', state: 'newer', message: 'm.fsm.json was saved by a newer Silinx (its format 2; this one reads up to 1): opened read-only, so that it is not saved in the older format and loses nothing: update Silinx to change it' },
+    { path: 'src/old.sch.json', state: 'older', message: 'old.sch.json is in an older format (4; this Silinx writes 7): it is read in the new one and written so on its next save, a version of the project kept first' },
   ]);
   assert.match(r.text, /\n {2}m\.fsm\.json was saved by a newer Silinx \(its format 2; this one reads up to 1\): opened read-only.*\n {2}old\.sch\.json is in an older format \(4; this Silinx writes 7\)/s);
-  const w = await call('write_file', { project: 'Info', path: 'device/src/m.fsm.json', text: JSON.stringify(newFsm('m')) });
+  const w = await call('write_file', { project: 'Info', path: 'src/m.fsm.json', text: JSON.stringify(newFsm('m')) });
   assert.equal(w.isError, true);
-  assert.match(w.text, /'device\/src\/m\.fsm\.json' was saved by a newer Silinx \(its format 2; this one writes 1\): not written in the older format, which would lose what that Silinx added: update Silinx to change it/);
+  assert.match(w.text, /'src\/m\.fsm\.json' was saved by a newer Silinx \(its format 2; this one writes 1\): not written in the older format, which would lose what that Silinx added: update Silinx to change it/);
 });
