@@ -142,3 +142,17 @@ test('#7071 CALLA\'s 20-bit return address and an interrupt\'s frame kept; their
   dbg.after(symbols.get('sub'), 0x2ffc, symbols.get('loop'), 0x3000, word);
   assert.equal(dbg.frames.length, 0);
 });
+
+test('#7071 a CALL of the next instruction a call (the start-up code\'s CALL #main, an assembly program\'s main right after it); a PUSH of the next address not one', () => {
+  const src = ['.org 0xC000', 'start: mov #0x0400, SP', 'call #main', 'main: push #after', 'after: nop', 'loop: jmp loop', '.org 0xFFFE', '.word start'].join('\n');
+  const { bytes, symbols } = assemble(src);
+  const cpu = new Msp430('MSP430G2553');
+  cpu.load(bytes);
+  const dbg = new Msp430Calls({ debug: { lines: [], routines: [{ name: 'start', addr: symbols.get('start') }, { name: 'main', addr: symbols.get('main') }] } });
+  const word = a => cpu.bus.read16(a), step = () => { const pc0 = cpu.pc, sp0 = cpu.sp; cpu.step(); dbg.after(pc0, sp0, cpu.pc, cpu.sp, word); };
+  step(); step();
+  assert.deepEqual([cpu.pc, dbg.frames.length, stackText(dbg.stack(cpu.pc))], [symbols.get('main'), 1, 'main ← start']);
+  // (PUSH #after: the next instruction's address on the stack, no call)
+  step();
+  assert.deepEqual([cpu.pc, cpu.sp, dbg.frames.length], [symbols.get('after'), 0x03fc, 1]);
+});

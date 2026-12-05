@@ -30,10 +30,11 @@ const target = (name) => [`-mmcu=${name}`, '-mdevices-csv-loc=/sysroot/ti/device
  */
 export function compileSteps(src, obj, { device: name = 'msp430g2553', debug = true, optimize = '-Os', extra = [] } = {}) {
   const d = device(name), s = obj.replace(/\.o$/, '.s'), base = src.split('/').pop();
-  const as = (input) => ({ tool: 'as', args: ['--traditional-format', '-mP', `-mcpu=${d.cpu}`, '-o', obj, input] });
-  if (/\.s$/.test(src)) return [as(src)];
+  // (an assembly source's lines for a debugger, #7071: -g to as; a C source's come from cc1's own)
+  const as = (input, g = false) => ({ tool: 'as', args: ['--traditional-format', '-mP', `-mcpu=${d.cpu}`, ...(g ? ['-g'] : []), '-o', obj, input] });
+  if (/\.s$/.test(src)) return [as(src, debug)];
   if (/\.S$/.test(src)) {
-    return [{ tool: 'cc1', args: ['-E', '-lang-asm', '-quiet', ...includes(d), ...extra, src, ...target(name), '-fno-directives-only', '-o', s] }, as(s)];
+    return [{ tool: 'cc1', args: ['-E', '-lang-asm', '-quiet', ...includes(d), ...extra, src, ...target(name), '-fno-directives-only', '-o', s] }, as(s, debug)];
   }
   return [{ tool: 'cc1', args: ['-quiet', ...includes(d), ...extra, src, '-quiet', '-dumpbase', base, ...target(name), '-auxbase-strip', obj,
     ...(debug ? ['-g'] : []), optimize, '-o', s] }, as(s)];

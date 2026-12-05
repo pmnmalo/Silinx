@@ -38,7 +38,14 @@ test('#6648 assembly: a .S preprocessed by cc1 (-E -lang-asm) then assembled, a 
   assert.ok(cpp.args.includes('-mmcu=msp430fr2433') && cpp.args.includes('-mcpu=msp430xv2'));
   assert.deepEqual(cpp.args.slice(-2), ['-o', 'swap.S.s']);
   assert.deepEqual(as.args.slice(-2), ['swap.S.o', 'swap.S.s']);
-  assert.deepEqual(compileSteps('raw.s', 'raw.s.o'), [{ tool: 'as', args: ['--traditional-format', '-mP', '-mcpu=msp430', '-o', 'raw.s.o', 'raw.s'] }]);
+  assert.deepEqual(compileSteps('raw.s', 'raw.s.o', { debug: false }), [{ tool: 'as', args: ['--traditional-format', '-mP', '-mcpu=msp430', '-o', 'raw.s.o', 'raw.s'] }]);
+});
+
+test('#7071 assembly\'s lines for a debugger: -g to as on a .s and a .S when debug is on (the default), not on a C source\'s (cc1\'s own lines)', () => {
+  assert.deepEqual(compileSteps('raw.s', 'raw.s.o'), [{ tool: 'as', args: ['--traditional-format', '-mP', '-mcpu=msp430', '-g', '-o', 'raw.s.o', 'raw.s'] }]);
+  assert.deepEqual(compileSteps('swap.S', 'swap.S.o')[1].args, ['--traditional-format', '-mP', '-mcpu=msp430', '-g', '-o', 'swap.S.o', 'swap.S.s']);
+  assert.ok(!compileSteps('swap.S', 'swap.S.o', { debug: false })[1].args.includes('-g'));
+  assert.ok(!compileSteps('main.c', 'main.c.o')[1].args.includes('-g'));
 });
 
 test('#6648 the link: crt0 and crtbegin of the multilib, its library folders, the objects, the libraries\' group with the multiplier\'s, the linker script', () => {

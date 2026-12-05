@@ -5,8 +5,8 @@
 // made elsewhere, has none), each { name, addr, size } of up to 4 bytes (a wave of 8, 16 or 32 bits; a larger one, a
 // buffer, left out). The adapters record their changes (core/system-sim-avr.js, core/system-sim-pic24.js watchVars). An
 // Arduino sketch's are its globals, from its Build's ELF (#6618: core/c-debug.js); a PIC24's C program's, from XC16's
-// (#7069: core/pic24-c-debug.js); an STM32's C program's, from its Build's ELF (#7068: core/stm32-debug.js). Isomorphic
-// module.
+// (#7069: core/pic24-c-debug.js); an STM32's C program's, from its Build's ELF (#7068: core/stm32-debug.js); an MSP430's
+// C or assembly program's, from its Build's ELF (#7071: core/msp430-debug.js). Isomorphic module.
 import { nodeAssembly, nodeSketch } from './avr-compile.js';
 import { sketchDebug, debugElfPath, elfFromText } from './c-debug.js';
 import { relInNode } from './system-layout.js';
@@ -15,8 +15,9 @@ import { nodePic24Assembly } from './pic24-asm-program.js';
 import { isPic24, nodeProgram } from './xc16-compile.js';
 import { pic24CDebug } from './pic24-c-debug.js';
 import { mcuBoard } from './system-doc.js';
-import { isStm32, nodeStm32 } from './system-plan.js';
+import { isStm32, nodeStm32, isMsp430, nodeMsp430 } from './system-plan.js';
 import { stm32HexDebug } from './stm32-debug.js';
+import { msp430HexDebug } from './msp430-debug.js';
 
 /** The largest variable a wave shows (bytes). */
 export const VAR_MAX = 4;
@@ -45,6 +46,12 @@ export async function programDebug(node, files, read, hex) {
       if (prog.error || prog.hex !== node.firmware) return null;
       const d = await stm32HexDebug(node, files, read, hex);
       return d && { ...d, vars: d.data.filter(v => v.size <= VAR_MAX) };
+    }
+    // (an MSP430's C and assembly, #7071: its Build's ELF, msp430-elf-gcc's, the .hex's)
+    if (isMsp430(node)) {
+      const prog = nodeMsp430(node, files);
+      if (prog.error || prog.hex !== node.firmware) return null;
+      return await msp430HexDebug(node, files, read, hex, prog.device);
     }
     if (isPic24(node)) {
       const prog = nodePic24Assembly(node, files);
