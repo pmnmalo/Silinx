@@ -149,6 +149,13 @@ export const THIRD_PARTY = [
     "ported": true
   },
   {
+    "name": "@silinx/msp430-gcc",
+    "version": "0.1.0",
+    "license": "GPL-3.0-or-later AND BSD-3-Clause AND LicenseRef-newlib AND AGPL-3.0-only",
+    "url": "https://gh.ali360.cloudns.ch/pmnmalo/Silinx/tree/main/packages/silinx-msp430-gcc",
+    "ported": true
+  },
+  {
     "name": "@silinx/nextpnr-himbaechel-spartan3e",
     "version": "1.5.2",
     "license": "ISC",
