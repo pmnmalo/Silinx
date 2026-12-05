@@ -6,8 +6,6 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, ROOT } from './server-helpers.js';
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 
 let tmp;
 before(async () => {
@@ -54,8 +52,8 @@ test('remove_from_project in a design project: the drawing named alone; an FPGA 
   assert.deepEqual(r.data.removed, ['src/sh.sch.json']);
   await ok('new_project', { name: 'r2' });
   await ok('new_source', { project: 'r2', type: 'schematic', name: 'sh' });
-  const f = await ok('remove_from_project', { project: 'r2', path: 'device/src/sh.sch.json' });
-  assert.equal(f.text, 'Removed device/src/sh.sch.json and its HDL file device/src/sh.vhd from the project (the files are kept in the project folder).');
+  const f = await ok('remove_from_project', { project: 'r2', path: 'src/sh.sch.json' });
+  assert.equal(f.text, 'Removed src/sh.sch.json and its HDL file src/sh.vhd from the project (the files are kept in the project folder).');
 });
 
 test('rename_module in a design project: its drawing renamed, its HDL file never named', async () => {
