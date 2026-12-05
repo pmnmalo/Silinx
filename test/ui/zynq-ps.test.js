@@ -10,6 +10,9 @@ import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { pickSourceType, waitNewSourcePage } from './new-source-helpers.js';
 import { benchSaved } from './system-helpers.js';
 
+// (the root layout until #7200 step 3: a single device project's PS program its root ps/, the PS row's and HLS's)
+process.env.SILINX_DEVICE_FOLDERS = '0';
+
 let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
