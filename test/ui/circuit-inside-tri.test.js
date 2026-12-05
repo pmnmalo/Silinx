@@ -12,6 +12,9 @@ import { icBench } from '../circuit-helpers.mjs';
 import { checkCircuit } from '../../core/circuit-check.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const ED = '.doc:not([hidden]) .circuit-editor';
@@ -31,11 +34,11 @@ const inside = (page) => page.eval((ed) => {
 uiTest('#4505 Show inside: the 74244\'s buffers standing, its enables\' buses (dots at their branches, bubbles), crossing as the wires cross; IEEE, IEC; Portuguese', () => env, async (page) => {
   const m = icBench('74244', { name: 'octal' }), hex = icBench('74365', { name: 'hex' });
   assert.deepEqual([...checkCircuit(m), ...checkCircuit(hex)].map((x) => `${x.severity}: ${x.message}`), []);
-  await makeProject(env, { name: 'TriPj', top: '', files: { 'src/octal.circ.json': JSON.stringify(m, null, 2), 'src/hex.circ.json': JSON.stringify(hex, null, 2) } });
+  await makeProject(env, { name: 'TriPj', top: '', files: { 'xc3s250e/src/octal.circ.json': JSON.stringify(m, null, 2), 'xc3s250e/src/hex.circ.json': JSON.stringify(hex, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('TriPj');
   await page.eval(() => { for (const k of ['silinx.circuit.inside', 'silinx.circuit.hops', 'silinx.symbols']) try { localStorage.removeItem(k); } catch { /* none */ } });
-  await page.eval(() => window.SilinxApp.openFile('src/octal.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/octal.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=U1]`), [ED], { what: 'the circuit editor' });
   await page.click(`${ED} .circ-inside`);
   await page.waitFor((ed) => document.querySelectorAll(`${ed} [data-id=U1] .circ-gate-ieee`).length === 8, [ED], { what: 'the 74244\'s buffers' });
@@ -57,10 +60,10 @@ uiTest('#4505 Show inside: the 74244\'s buffers standing, its enables\' buses (d
   await page.eval(async () => (await import('/js/symbol-standard.js')).symbolsMenu().submenu.find((x) => /IEEE/.test(x.label)).action());
   await page.waitFor((ed) => document.querySelectorAll(`${ed} [data-id=U1] .circ-gate-ieee`).length === 8, [ED], { what: 'the shapes again' });
   // the 74365: its six buffers flat, a NOR combining G1̅ and G2̅ (the buffers' enables active high: no bubble), its bus's 5 dots
-  await page.eval(() => window.SilinxApp.openFile('src/hex.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/hex.circ.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} [data-id=U1] .circ-gate-ieee`).length === 7, [ED], { what: 'the 74365\'s gates' });
   assert.deepEqual(await inside(page), { shapes: [...Array(6).fill('bufundefined'), 'norundefined'], boxes: [], lines: 21, arcs: 0, dots: 5, bubbles: 0, names: ['GND', 'VCC'] });
-  await page.eval(() => window.SilinxApp.openFile('src/octal.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/octal.circ.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} [data-id=U1] .circ-gate-ieee`).length === 8, [ED], { what: 'the 74244 again' });
   // in Portuguese: the same drawing
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });

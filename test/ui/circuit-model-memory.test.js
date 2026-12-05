@@ -7,6 +7,9 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { msiBench } from '../circuit-helpers.mjs';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -22,10 +25,10 @@ uiTest('Circuit editor: a 74259 addressable latch written once in VHDL: Parts pa
     p.x = -14; p.y = 3 * k;
     w.points[0] = [p.x, p.y];
   });
-  await makeProject(env, { name: 'CircLatch', top: '', files: { 'src/c74259.circ.json': JSON.stringify(m, null, 2) } });
+  await makeProject(env, { name: 'CircLatch', top: '', files: { 'xc3s250e/src/c74259.circ.json': JSON.stringify(m, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircLatch');
-  await page.eval(() => window.SilinxApp.openFile('src/c74259.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/c74259.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="74259"]`), [ED], { what: 'its row' });
   assert.equal(await page.eval((ed) => { let e = document.querySelector(`${ed} .circ-lib-part[data-part="74259"]`); while (e && !e.classList.contains('circ-lib-title')) e = e.previousElementSibling; return e?.textContent ?? null; }, ED),
     'Sequential (74LS, 4000) (71)');
