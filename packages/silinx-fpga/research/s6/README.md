@@ -155,6 +155,31 @@ designs.
   ISE packs their buttons' flip-flops into the right pads' ILOGIC2s (`IFFTYPE::FF`), settings no database has; the open
   flow puts no flip-flop there (#7218).
 
+### The XC6SLX9's phase 4 (#7066, #7328): the -2 speed grade's timing
+
+`fit-model6.mjs --grade=2` on night 1's 24 designs routed by ISE at -2 (2026-12-05, no ISE run: the night's XDL and trce
+reports; the night kept no reportgen `.dly`, which the wire fit of -3's model needs), writing
+`packages/silinx-fpga/src/fpga/s6/timing-model-2.js` (`S6_SPEED_2`):
+
+```sh
+node research/s6/fit-model6.mjs --grade=2 ~/s6-lx9-night1/impl-mimas-v2/* ~/s6-lx9-night1/edif-mimas-v2/*
+```
+
+- **The arcs and the pads** are trce's at -2, as -3's were fitted (their types' medians, by site class; the OFFSETs'
+  Tiopi, Tioop and the clock from its pad). They are not -3's scaled: Tcko 0.476 ns (-3: 0.408), Tas 0.373 (0.322),
+  the LUT's Tilo 0.255 (0.259), Tdick 0.114 (0.136); trce's ratios to -3 go from 0.84 to 1.26. An arc type trce did not
+  report at -2 is -3's × 1.167, the median ratio of the types both have.
+- **The wires and the clock net** are -3's × 1.1655, the least squares fit of trce's 298 net delays (each net of the
+  reports' paths, found on the routed XDL) on -3's wire model: the median error of a net 4.9% (15% unscaled).
+- **The minimum periods** (`analyzeTimingS6` on ISE's routed XDL against trce's "Minimum period"), 22 designs with a
+  clock: -2's model within 3.1% (median; mean +1.8%), -3's 14.4% too fast (mean -11.3%). Off by more: breadboard (trce's
+  2.666 ns is its BUFG's component limit, Tbcper_I; its data paths 1.57 ns), stopwatch (+55%: its worst path ends at a
+  DSP48A1's B input through its B0REG, given the MREG's setup, #7329, at -3 too) and traffic (-14%, -21%: long nets).
+- **The model by the part** (`speedModelS6`): `analyzeTimingS6` and nextpnr's netlist arcs (TMG, `fpga/s6/nextpnr.js`)
+  take the design's part's grade (its XDL's `xc6slx9csg324-2`), -3's for another. nextpnr's chip database keeps -3's
+  delays (`nextpnr-export.js`, one grade a device): its placement and routing are timed at -3, Silinx's timing step and
+  the seed's choice at the part's grade.
+
 ## Results of night 1 (2026-10-21)
 
 Run on the Mac mini with ISE 14.7 (09:32–11:10, with the measurement queue's other jobs waiting: next time take a
@@ -1127,7 +1152,7 @@ Silinx toolchain's Spartan-6 bitstream writer reads them there.
 | `flow-xdl6.mjs` | The examples routed as the open flow routes them (by nextpnr, #2824), written as XDL for ISE's DRC and bitgen (#732) |
 | `gen-flowdrop6.mjs` | The PIPs of the open flow's designs not in the databases, each dropped alone in context for ISE (#732) |
 | `check-bitgen6.mjs` | The Silinx toolchain's .bit of each routed XDL against ISE's bitgen's, byte for byte (#732); `--record`, ISE's .bit as its header and SHA-256 (#6198) |
-| `fit-model6.mjs` | The timing model of the Silinx toolchain fitted on routed designs: `packages/silinx-fpga/src/fpga/s6/timing-model.js` (#732) |
+| `fit-model6.mjs` | The timing model of the Silinx toolchain fitted on routed designs: `packages/silinx-fpga/src/fpga/s6/timing-model.js` (#732); `--grade=2`, the -2 grade's from -3's, `timing-model-2.js` (#7328) |
 | `gen-hard6.mjs` | The block RAM's and DSP48A1's designs: base, ids, variants, contents by code, width pairs (#728) |
 | `gen-brams6.mjs` | Two and three block RAMs, each type and mixed, in one column and row or two: the frames bitgen writes again (#2679) |
 | `ana-hard6.mjs` | Their bits: `db/<device>-hard.json`; `--pins`: the clock pins' from designs ISE implemented (#728) |

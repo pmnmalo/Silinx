@@ -1,13 +1,15 @@
 // The Spartan-6's static timing in the Silinx toolchain (#732): packages/silinx-fpga/src/fpga/s6/timing.js (the
 // delays, analyzeTimingS6), timing-arcs.js (the arcs) and timing-model.js (S6_SPEED_3, fitted by
-// packages/silinx-fpga/research/s6/fit-model6.mjs); fpga/timing.js's timing graph given a family's arcs, clock pins and the clocks' skew.
+// packages/silinx-fpga/research/s6/fit-model6.mjs; the -2 grade's timing-model-2.js, S6_SPEED_2, #7066); fpga/timing.js's timing graph given a family's arcs, clock pins and the clocks' skew.
 // A design synthesized, placed and routed by the open flow, timed: its clock's period and paths, its pads' paths.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { timingGraph } from '../packages/silinx-fpga/src/fpga/timing.js';
-import { analyzeTimingS6, arcsS6, wireDelay, clockArrivalsS6, S6_CLOCK_PIN, CLASSES6, PIN_KINDS } from '../packages/silinx-fpga/src/fpga/s6/timing.js';
+import { analyzeTimingS6, arcsS6, wireDelay, clockArrivalsS6, speedModelS6, S6_CLOCK_PIN, CLASSES6, PIN_KINDS } from '../packages/silinx-fpga/src/fpga/s6/timing.js';
 import { S6_SPEED_3 } from '../packages/silinx-fpga/src/fpga/s6/timing-model.js';
+import { S6_SPEED_2 } from '../packages/silinx-fpga/src/fpga/s6/timing-model-2.js';
 import { placedXdlS6 } from '../packages/silinx-fpga/src/fpga/s6/xdl.js';
+import { siteNetlist } from '../packages/silinx-fpga/src/fpga/s6/nextpnr.js';
 import { parseXdl, writeXdl } from '../packages/silinx-fpga/src/xdl.js';
 import { s6Device, s6Phys, s6Verilog, s6PlaceNextpnr, s6RouteNextpnr, NEXYS3_SW, NEXYS3_LD } from './s6-lib.mjs';
 
@@ -52,6 +54,39 @@ test('s6/timing: the wire model\'s delay, the arcs of an IOB and a slice by its 
   assert.ok(['CLK', 'CLKAWRCLK', 'CLKB'].every(p => S6_CLOCK_PIN.test(p)) && !S6_CLOCK_PIN.test('CE'));
 });
 
+test('s6/timing: the model of a part\'s speed grade (#7066): -2\'s the Mimas V2\'s, -3\'s else', () => {
+  for (const part of ['xc6slx9csg324-2', 'xc6slx9-2csg324', 'XC6SLX9-2CSG324']) assert.equal(speedModelS6(part), S6_SPEED_2, part);
+  for (const part of ['xc6slx16csg324-3', 'xc6slx45-3csg324', 'xc6slx16csg324', 'xc6slx9csg324-1', '', null, undefined]) assert.equal(speedModelS6(part), S6_SPEED_3, String(part));
+  // -2's model: -3's shape; its arcs and pads trce's at -2 (night 1's medians), -3's arc types it has not scaled
+  assert.deepEqual(Object.keys(S6_SPEED_2).sort(), Object.keys(S6_SPEED_3).sort());
+  assert.deepEqual([S6_SPEED_2.arcs.types.Tcko, S6_SPEED_2.arcs.types.Tilo, S6_SPEED_2.arcs.types.Tas], [0.476, 0.255, 0.373]);
+  assert.ok(Object.keys(S6_SPEED_3.arcs.types).every(t => S6_SPEED_2.arcs.types[t] > 0), 'every -3 arc type');
+  assert.ok(Object.keys(S6_SPEED_3.arcs).filter(a => typeof S6_SPEED_3.arcs[a] === 'number').every(a => S6_SPEED_2.arcs[a] > 0));
+  assert.ok(S6_SPEED_2.pad.Tiopi > 0 && S6_SPEED_2.pad.Tioop > 0);
+  // its wires and clock net -3's scaled by one factor (the fit's 1.1655), every weight; the clock from its pad fitted
+  const k = S6_SPEED_2.wires.base / S6_SPEED_3.wires.base;
+  assert.ok(k > 1.1 && k < 1.25, String(k));
+  const near = (a, b) => Math.abs(a - b) <= 2e-4 + 1e-3 * Math.abs(b);
+  const w2 = S6_SPEED_2.wires, w3 = S6_SPEED_3.wires;
+  for (const g of ['classes', 'pins', 'types']) for (const [n, v] of Object.entries(w3[g])) assert.ok(near(w2[g][n], k * v), `${g} ${n}: ${w2[g][n]} vs ${k * v}`);
+  assert.ok(near(w2.fanout, k * w3.fanout) && near(w2.other, k * w3.other));
+  assert.ok(S6_SPEED_2.clock.net.every((v, i) => near(v, k * S6_SPEED_3.clock.net[i])));
+  assert.equal(S6_SPEED_2.clock.early.length, 2);
+  assert.equal(S6_SPEED_2.clock.late.length, 2);
+  // nextpnr's netlist (its cells' TMG, the arcs in ps): the part's grade's delays, a SLICEX's clock-to-out -2's
+  const design = { name: 'top', insts: [{ ...inst('s', 'SLICEX', { A6LUT: '#LUT:O6=A1', AFF: '#FF', AFFMUX: 'O6' }, 'SLICE_X3Y2'), placed: false },
+    ...['g', 'x', 'y'].map(n => ({ ...inst(n, 'TIEOFF'), placed: false }))],
+    nets: [{ name: 'c', outpins: [{ inst: 'g', pin: 'O' }], inpins: [{ inst: 's', pin: 'CLK' }] }, { name: 'a', outpins: [{ inst: 'x', pin: 'O' }], inpins: [{ inst: 's', pin: 'A1' }] },
+      { name: 'q', outpins: [{ inst: 's', pin: 'AQ' }], inpins: [{ inst: 'y', pin: 'I' }] }] };
+  const tmg = part => siteNetlist({ ...design, part }, {}).modules.top.cells.s.parameters.TMG;
+  const q = (m, cls) => Math.round(m.arcs.classes[cls].Tcko * 1000);
+  assert.ok(S6_SPEED_2.arcs.classes['CLEXL x'].Tcko > S6_SPEED_3.arcs.classes['CLEXL x'].Tcko);
+  for (const [part, m] of [['xc6slx9csg324-3', S6_SPEED_3], ['xc6slx9csg324-2', S6_SPEED_2]]) {
+    const t = tmg(part);
+    assert.ok(t.includes(`q AQ CLK ${q(m, 'CLEXL x')}`), `${part}: ${t}`);
+  }
+});
+
 test('s6/timing: a design routed by the open flow timed: its clock\'s period and critical path, its pads\' paths', async () => {
   const part = 'xc6slx16csg324-3', { device } = s6Device(part);
   // (placed and routed by nextpnr, #2824, #4776: the pads on the Nexys3's switches and LEDs)
@@ -76,4 +111,10 @@ test('s6/timing: a design routed by the open flow timed: its clock\'s period and
   // the pads: a to the registers (OFFSET IN), q's out (OFFSET OUT), both on the clock
   assert.ok(r.pads.inputs.length >= 8 && r.pads.inputs.every(p => p.clock === c.clock && Number.isFinite(p.setup)));
   assert.ok(r.pads.outputs.length >= 8 && r.pads.outputs.every(p => p.delay > S6_SPEED_3.pad.Tioop));
+  // the same design on a -2 part (the Mimas V2's grade, #7066): -2's model, chosen by the part, slower; opts.model first
+  assert.equal(design.part, part);
+  const at2 = { ...design, part: 'xc6slx16csg324-2' }, c2 = analyzeTimingS6(at2, device).clocks[0];
+  assert.ok(c2.period > c.period * 1.05 && c2.period < c.period * 1.4, `${c2.period} vs ${c.period}`);
+  assert.equal(analyzeTimingS6(at2, device, { model: S6_SPEED_3 }).clocks[0].period, c.period);
+  assert.ok(analyzeTimingS6(at2, device).pads.outputs.every(p => p.delay > S6_SPEED_2.pad.Tioop));
 });

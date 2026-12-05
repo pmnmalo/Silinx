@@ -160,14 +160,15 @@ export function clockArrivals(xdl, device, clock, weights) {
   return out;
 }
 
-/** Night 1's designs: [{ name, xdl, paths, offsets, device, dly }] from folders with top.xdl, top.twr and top.dly. */
+/** Night 1's designs: [{ name, xdl, paths, offsets, device, dly }] from folders with top.xdl, top.twr and top.dly (dly null when none). */
 export function loadDesigns(dirs) {
   const devices = {};
   return dirs.map(d => {
     const xt = fs.readFileSync(path.join(d, 'top.xdl'), 'utf8'), part = xt.match(/^design "[^"]*" (\S+)/m)[1];
     const device = (devices[part] ??= s6Device(part.replace(/^(xc6slx\d+)-?(csg\d+)(-\d)?$/, '$1$2-3')).device);
     const twr = fs.readFileSync(path.join(d, 'top.twr'), 'utf8');
-    return { name: d, xdl: parseXdl(xt), paths: parseTwr(twr), offsets: parseOffsets(twr), device, dly: fs.readFileSync(path.join(d, 'top.dly'), 'utf8') };
+    const dly = path.join(d, 'top.dly');   // (none: a grade scaled from -3's, fit-model6.mjs --grade)
+    return { name: d, xdl: parseXdl(xt), paths: parseTwr(twr), offsets: parseOffsets(twr), device, dly: fs.existsSync(dly) ? fs.readFileSync(dly, 'utf8') : null };
   });
 }
 
@@ -175,18 +176,19 @@ export function loadDesigns(dirs) {
  * The timing model fitted on designs (loadDesigns's): T, the arcs (arcDelays, by site class classArcs); model, the
  * wires (fitWires); cw, the clock net's [a, b] per node of its routed tree (on the .dly's clock delays); cin / cout,
  * the clock from its pad at a flip-flop, earliest / latest, [a, b] × the net's (trce's OFFSET paths); tiopi, tioop.
+ * given (the designs with no .dly, fit-model6.mjs --grade): { cw }, the clock net's [a, b] as it is, and no wires fitted.
  */
-export function fitTiming(fitOn) {
-  const T = { ...arcDelays(arcTable(fitOn)), classes: classArcs(fitOn) }, model = fitWires(fitOn.flatMap(x => dlySamples(x.xdl, x.dly, x.device)));
+export function fitTiming(fitOn, given = {}) {
+  const T = { ...arcDelays(arcTable(fitOn)), classes: classArcs(fitOn) }, model = given.cw ? null : fitWires(fitOn.flatMap(x => dlySamples(x.xdl, x.dly, x.device)));
   // the clock nets' delays to their loads: base + per node on the routed tree, fitted on the .dly's
   const clk = [];
-  for (const x of fitOn) {
+  for (const x of given.cw ? [] : fitOn) {
     const clock = x.paths.find(p => /PERIOD/.test(p.constraint))?.destClock, dly = parseDly(x.dly), net = x.xdl.nets.find(n => n.name === clock), d = net && dly.get(net.name);
     if (!d) continue;
     const ones = clockArrivals(x.xdl, x.device, net.name, [0, 1]);
     for (const [inst, n] of ones) for (const [k, v] of d.loads) if (k.startsWith(`${inst}.`)) clk.push([n, v]);
   }
-  const cw = nnls(clk.map(([n]) => [1, n]), clk.map(([, v]) => v));
+  const cw = given.cw ?? nnls(clk.map(([n]) => [1, n]), clk.map(([, v]) => v));
   // the OFFSETs' pads (Tiopi into the data path, Tioop out of it) and the clock from its pad through its BUFG to a
   // flip-flop, earliest (OFFSET IN) and latest (OUT): a + b × the clock net's arrival there, fitted on trce's paths
   const med = a => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
