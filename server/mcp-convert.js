@@ -150,4 +150,26 @@ export const CONVERT_TOOLS = [
       return { text: `State diagram '${rel}' -> Boolean algebra ${made.join(', ')} (next-state and output logic of the ${f.encoding} encoding; unused codes are don't cares).`, data: { project: name, made } };
     },
   },
+  {
+    name: 'eject', title: 'Eject a drawing\'s HDL',
+    description: 'Eject, as the Design pane\'s: a drawing\'s generated HDL file made a source of its own, a variant no longer tied to the drawing: its module named <module>_copy (_copy2… when taken; rename it with rename_module), its file beside the drawing\'s HDL, its text the generated one with its module renamed. The drawing and its own HDL file stay as they are.',
+    inputSchema: { type: 'object', properties: { project: PROJECT, path: STR('The drawing (.sch.json, .fsm.json, .asm.json, .bool.json, .pn.json, .circ.json) or the HDL file made from it.') }, required: ['project', 'path'], additionalProperties: false },
+    annotations: { readOnlyHint: false, destructiveHint: false },
+    async run({ project: name, path: rel }) {
+      await readProject(name);
+      const files = await P.fileTree(name);
+      const { VIEW_RE } = await import('../core/view-hdl.js');
+      const linkOf = async (f) => { try { const m = JSON.parse(await P.readFile(name, f)); return typeof m.generatedFile === 'string' ? { drawing: f, file: m.generatedFile, module: m.name } : null; } catch { return null; } };
+      let link = VIEW_RE.test(rel) && files.includes(rel) ? await linkOf(rel) : null;
+      if (!link) for (const f of files.filter((x) => VIEW_RE.test(x))) { const l = await linkOf(f); if (l?.file === rel) { link = l; break; } }
+      if (!link || !files.includes(link.file)) throw toolError(`${rel}: no drawing's HDL to eject (give a drawing, or the HDL file made from it)`);
+      const lang = /\.(v|sv)$/i.test(link.file) ? 'verilog' : 'vhdl';
+      const module = link.module || link.file.split('/').pop().replace(/\.[^.]+$/, '');
+      const taken = (await (await import('../core/rename-module.js')).projectModules(P, name, { parts: true })).map((m) => m.name);
+      const r = (await import('../core/eject.js')).ejectHdl({ path: link.file, text: await P.readFile(name, link.file), lang, module, drawing: link.drawing, taken, files });
+      if (r.error) throw toolError(r.error);
+      await P.writeFile(name, r.path, r.text);
+      return { text: `${link.file} ejected as ${r.path}: the module ${r.module}, a source of its own, no longer made from ${link.drawing} (rename it with rename_module).`, data: { project: name, from: link.file, drawing: link.drawing, path: r.path, module: r.module } };
+    },
+  },
 ];

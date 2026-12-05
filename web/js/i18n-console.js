@@ -175,6 +175,8 @@ export const CONSOLE_PT_PATTERNS = [
   [/^Waiting for the browser's permission to the workspace folder '(.+)'…$/, "À espera da permissão do navegador para a pasta de trabalho '$1'…"],
   [/^Projects are kept in the folder '(.+)' on the disk \(the browser's permission came late\)\.$/, "Os projetos são guardados na pasta '$1' no disco (a permissão do navegador chegou tarde)."],
   // the project's (web/js/design.js, project.js, project-watch.js, processes.js, wizards.js)
+  // (Eject, #7193)
+  [/^(.+) ejected as (.+): the module (\w+), a source of its own, no longer made from (.+) \(Rename… names it\)\.$/, '$1 ejetado como $2: o módulo $3, uma fonte própria, já não feita a partir de $4 (Mudar o Nome… dá-lhe nome).'],
   // (Settings ▸ Device Languages…, #7192)
   [/^Device languages: FPGA (.+), MicroPython boards (.+), C boards (.+)\.$/, 'Linguagens dos dispositivos: FPGA $1, placas MicroPython $2, placas C $3.'],
   [/^Top-level module '(.+)' unset: the project has no top module \(Set as Top Module makes one\)\.$/, "Módulo de topo '$1' retirado: o projeto não tem módulo de topo (Definir como Módulo de Topo define um)."],

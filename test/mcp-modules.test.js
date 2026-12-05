@@ -68,7 +68,7 @@ test('the tools: those of the areas, the ones of before the split in their order
   assert.deepEqual(names(WIZARD_TOOLS), ['clock_manager', 'xadc_wizard', 'block_memory', 'constraints_wizard']);
   assert.deepEqual(names(CONSTRAINTS_TOOLS), ['check_constraints']);   // (Check Constraints, #2296)
   assert.deepEqual(names(TEST_BENCH_TOOLS), ['test_bench_wizard']);
-  assert.deepEqual(names(CONVERT_TOOLS), ['convert_module', 'convert_drawing']);
+  assert.deepEqual(names(CONVERT_TOOLS), ['convert_module', 'convert_drawing', 'eject']);   // (Eject, #7193)
   assert.deepEqual(names(VIEW_TOOLS), ['related_view']);
   assert.deepEqual(names(TABLE_TOOLS), ['set_output_logic']);
   assert.deepEqual(names(NOTATION_TOOLS), ['set_notation', 'set_schematic_symbols', 'set_device_languages']);   // (the Boolean notation, #3915; the gates' standard, #4113; the devices' languages, #7192)
