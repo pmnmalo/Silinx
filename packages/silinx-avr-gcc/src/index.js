@@ -50,6 +50,11 @@ export async function createAvrGcc({ read, require }) {
 
   /** One tool run in /w with `work` (path → bytes or text): { code, log, work (its files after the run) }. */
   async function run(name, args, work) {
+    // (in Node, Emscripten's runtime sets process.exitCode to a tool's non-zero exit: kept as it was, #7383)
+    const proc = globalThis.process, exitCode = proc?.exitCode;
+    try { return await runTool(name, args, work); } finally { if (proc) proc.exitCode = exitCode; }
+  }
+  async function runTool(name, args, work) {
     const t = await tool(name), log = [];
     const m = await t.factory({
       print: (s) => log.push(s), printErr: (s) => { if (!/^warning: unsupported syscall/.test(s)) log.push(s); },
