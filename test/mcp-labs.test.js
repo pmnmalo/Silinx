@@ -8,6 +8,8 @@ import fs from 'node:fs';
 import { scratchEnv } from './server-helpers.js';
 
 let tmp;
+// (its files in the device's folder, as the product's: #7013, #7200; a lab's paths found there, #7302)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { tmp = await scratchEnv('silinx-mcp-labs-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
@@ -52,21 +54,21 @@ test('lab: the gates example\'s first steps listed, shown, checked step by step 
   assert.equal(no.text, ['Lab "First steps", step 4 of 5: Add an output', 'WARNING: module gates has no port even', 'WARNING: there is no signal uut/even in tb_gates',
     'Not done yet (2 problem(s)).', 'Hint: A number is even when its last bit, d, is 0: even = NOT d. The output must be called even, one bit, an output.'].join('\n'));
   assert.equal(no.data.step.tries, 1);
-  const vhd = (await ok('read_file', { project: 'g', path: 'src/gates.vhd' })).text;
+  const vhd = (await ok('read_file', { project: 'g', path: 'basys2/src/gates.vhd' })).text;
   // a wrong one: even = d (the port right, its values not)
-  fs.writeFileSync(`${tmp}/ws/g/src/gates.vhd`, withEven(vhd, 'd'));
+  fs.writeFileSync(`${tmp}/ws/g/basys2/src/gates.vhd`, withEven(vhd, 'd'));
   const wrong = await lab({ action: 'check', lab: LAB, step: 'even' });
   assert.deepEqual(wrong.data.results.map(r => [r.check, r.ok, r.reasons]), [['module', true, []],
     ['simulate', false, ['uut/even is 0 at 5 ns, not 1', 'uut/even is 1 at 15 ns, not 0', 'uut/even is 0 at 25 ns, not 1', 'uut/even is 1 at 115 ns, not 0']]]);
   assert.equal(wrong.data.step.tries, 2);
   // the right one
-  fs.writeFileSync(`${tmp}/ws/g/src/gates.vhd`, withEven(vhd));
+  fs.writeFileSync(`${tmp}/ws/g/basys2/src/gates.vhd`, withEven(vhd));
   const right = await lab({ action: 'check', lab: LAB, step: 'even' });
   assert.equal(right.data.ok, true, right.text);
   assert.equal(right.data.next, 5);
   // the pin: not yet; then its line in the constraints
   assert.equal((await lab({ action: 'check', lab: LAB })).data.results[0].reasons.length, 1);
-  const ucf = `${tmp}/ws/g/constraints/gates.ucf`;
+  const ucf = `${tmp}/ws/g/basys2/constraints/gates.ucf`;
   fs.appendFileSync(ucf, 'NET "even" LOC = "P7" ;\n');
   const pin = await lab({ action: 'check', lab: LAB });
   assert.equal(pin.data.ok, true, pin.text);
@@ -97,14 +99,14 @@ test('lab: a process\'s step on the last run: not run, run (run_process), the so
   assert.equal(yes.data.ok, true, yes.text);
   // a source changed after the run (its time later than the run's): out of date; a test bench's change is not one
   const later = new Date(Date.now() + 5000);
-  fs.utimesSync(`${tmp}/ws/traffic/sim/tb_traffic.vhd`, later, later);
+  fs.utimesSync(`${tmp}/ws/traffic/basys2/sim/tb_traffic.vhd`, later, later);
   assert.equal((await ok('lab', { ...T, action: 'check' })).data.ok, true, 'the test bench: not an input of the synthesis');
-  fs.utimesSync(`${tmp}/ws/traffic/src/timer.vhd`, later, later);
+  fs.utimesSync(`${tmp}/ws/traffic/basys2/src/timer.vhd`, later, later);
   const stale = await ok('lab', { ...T, action: 'check' });
   assert.deepEqual(stale.data.results[0].reasons, ['the sources changed since Synthesize ran: run it again']);
   assert.match(stale.text, /\nHint: Run Synthesize after the last change/);
   const t = new Date(Date.now() - 60000);
-  fs.utimesSync(`${tmp}/ws/traffic/src/timer.vhd`, t, t);
+  fs.utimesSync(`${tmp}/ws/traffic/basys2/src/timer.vhd`, t, t);
   assert.equal((await ok('lab', { ...T, action: 'check' })).data.ok, true);
   assert.deepEqual((await ok('lab', { project: 'traffic', lab: 'traffic-state-machine', action: 'check', step: 'output' })).data.results.map(r => r.reasons[0] ?? null), ['src/traffic.fsm.json has nothing like \'"walking"\'', null, 'module traffic has no port walking', 'there is no signal uut/u_fsm/walking in tb_traffic']);
 });
@@ -169,7 +171,7 @@ test('#3179 a teacher\'s lab: new_source type lab writes its template, validate 
   fs.writeFileSync(`${tmp}/ws/w/labs/week1.lab.json`, '{');
   assert.match((await ok('lab', { project: 'w', action: 'validate', file: 'labs/week1.lab.json' })).text, /^ERROR: labs\/week1\.lab\.json: not JSON \(/);
   // the wrong ones: not a lab file, none there, another folder, a lab of that name already
-  for (const [args, msg] of [[{ action: 'validate', file: 'src/gates.vhd' }, /^lab: file: a lab file of the project, labs\/<name>\.lab\.json$/], [{ action: 'validate', file: 'labs/none.lab.json' }, /^lab: no file labs\/none\.lab\.json in the project 'w'$/]]) {
+  for (const [args, msg] of [[{ action: 'validate', file: 'basys2/src/gates.vhd' }, /^lab: file: a lab file of the project, labs\/<name>\.lab\.json$/], [{ action: 'validate', file: 'labs/none.lab.json' }, /^lab: no file labs\/none\.lab\.json in the project 'w'$/]]) {
     const r = await call('lab', { project: 'w', ...args });
     assert.equal(r.isError, true);
     assert.match(r.text, msg);
@@ -182,7 +184,7 @@ test('#3179 a teacher\'s lab: new_source type lab writes its template, validate 
 // answers, stopped at the time steps' limit; a value past the limit is the lab's problem
 test('#3526 a lab\'s simulate check: bounded through the MCP\'s lab, at_ns past the limit refused', async () => {
   await ok('new_project_from_example', { name: 'f', example: 'gates-fpga' });
-  const tb = `${tmp}/ws/f/sim/tb_gates.vhd`;
+  const tb = `${tmp}/ws/f/basys2/sim/tb_gates.vhd`;
   fs.writeFileSync(tb, fs.readFileSync(tb, 'utf8').replace('\nBEGIN\n', "\n   signal tick : std_logic := '0';\nBEGIN\n   tick <= not tick after 1 ps;\n"));
   const write = checks => fs.writeFileSync(`${tmp}/ws/f/labs/fast.lab.json`, JSON.stringify({ silinxLab: 1, id: 'fast', title: 'Fast', steps: [{ id: 'sim', title: 'Sim', text: 'T', checks }] }));
   fs.mkdirSync(`${tmp}/ws/f/labs`, { recursive: true });
