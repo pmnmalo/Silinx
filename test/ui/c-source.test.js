@@ -25,6 +25,10 @@ const row = (page, name) => page.eval((n) => {
   return r ? { badges: [...r.querySelectorAll('.badge')].map((b) => `${b.textContent}${b.classList.contains('base') ? '*' : ''}`), meta: r.querySelector('.meta')?.textContent } : null;
 }, name);
 
+// the index among the Design pane's badges of text `text` of the row `name`'s
+const badgeIndex = (page, name, text) => page.eval((n, t) => [...document.querySelectorAll('#hier .row .badge')].filter((b) => b.textContent.trim() === t)
+  .findIndex((b) => b.closest('.row').querySelector('.lbl')?.textContent.trim() === n), name, text);
+
 uiTest('#1531 Silinx HLS: a .c file a module of the project (its Design row, its HDL generated and read-only, the top, the RTL schematic, made again on a save); New Source ▸ C Function (HLS); Portuguese', E, async (page) => {
   await makeProject(env, { name: 'CMod', top: '', files: { 'src/mac.c': SRC } });
   await page.openProject('CMod');
@@ -35,7 +39,8 @@ uiTest('#1531 Silinx HLS: a .c file a module of the project (its Design row, its
   assert.deepEqual(await page.eval(() => window.SilinxApp.S.lib.modules.get('mac').ports.map((p) => p.name)),
     ['ap_rst', 'ap_start', 'ap_done', 'ap_idle', 'ap_ready', 'a', 'b', 'acc_i', 'acc_o', 'acc_o_ap_vld', 'ap_return']);
   // its VHDL, read-only, from the badge
-  await page.click('#hier .row .badge', { text: 'VHDL-93' });
+  // (mac's: the device's row has its language's badge too, #7192)
+  await page.click('#hier .row .badge', { text: 'VHDL-93', index: await badgeIndex(page, 'mac', 'VHDL-93') });
   await page.waitFor(() => window.Silinx.active?.id === 'chdl:src/mac.c' && window.Silinx.active.editor, [], { what: 'the generated VHDL' });
   const doc = await page.eval(() => ({ ro: window.Silinx.active.editor.view.state.readOnly, text: window.Silinx.active.editor.getValue(), banner: document.querySelector('.doc:not([hidden]) .gen-banner')?.textContent }));
   assert.equal(doc.ro, true);

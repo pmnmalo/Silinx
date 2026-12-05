@@ -10,6 +10,7 @@ import { FILE, exportZip, openImport } from './zip-helpers.js';
 import zlib from 'node:zlib';
 import { createZip, readZip } from '../../core/zip.js';
 import { boardShortName } from '../../core/devices.js';
+import { projectFromBench } from '../../core/device-settings.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -1041,7 +1042,8 @@ uiTest('#5786 New Project wizard: no Top-Level Source Type: its settings\' field
   const r = await newProject(page, { name: 'NoTopType', lang: 'verilog' });
   assert.doesNotMatch(r.summary, /Top-Level Source/);
   assert.match(r.summary, /\n {2}Preferred Language: Verilog$/);
-  const pj = JSON.parse(await readWs(env, 'NoTopType', 'silinx.json'));
+  // (its top and language on its device's part of the bench, the project's format 3, #7191)
+  const pj = projectFromBench(JSON.parse(await readWs(env, 'NoTopType', 'silinx.json')), await readWs(env, 'NoTopType', 'bench/bench.circ.json').catch(() => null));
   assert.deepEqual(['topSourceType' in pj, pj.top, pj.preferredLanguage, pj.files], [false, '', 'verilog', []]);
   assert.deepEqual(await fs.readdir(path.join(env.server.workspace, 'NoTopType', 'src')), []);
   // (the page's fields: the name's, then the FPGA's, the Top-Level Source Type's none; one page since #6143, no synthesis

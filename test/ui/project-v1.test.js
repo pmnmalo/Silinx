@@ -8,6 +8,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { DOCUMENTS } from '../../core/doc-envelope.js';
+
+const V = DOCUMENTS.find((d) => d.type === 'project').version;   // (today's format: 3 since #7191)
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -22,13 +25,13 @@ uiTest('#5907 a Circuit project of version 1 (kind design): opened in Circuit mo
   delete v1.profile;
   fs.writeFileSync(file, `${JSON.stringify(v1, null, 2)}\n`);
   await page.openProject('OldCircuit');
-  assert.deepEqual(await page.eval(() => [document.documentElement.dataset.projectKind, window.Silinx.project.profile, 'kind' in window.Silinx.project, window.Silinx.project.version]), ['design', 'logic', false, 2]);
+  assert.deepEqual(await page.eval(() => [document.documentElement.dataset.projectKind, window.Silinx.project.profile, 'kind' in window.Silinx.project, window.Silinx.project.version]), ['design', 'logic', false, V]);
   // (written: in version 2, the project as it was kept first)
-  // (a save that changes nothing keeps it as it was; one that changes it writes version 2)
+  // (a save that changes nothing keeps it as it was; one that changes it writes today's version, 3 since #7191)
   await page.eval(() => { window.Silinx.project.excluded = ['src/x.vhd']; return window.SilinxApp.saveProjectJson(); });
-  for (let t = Date.now(); Date.now() - t < 10000 && JSON.parse(fs.readFileSync(file, 'utf8')).version !== 2; await new Promise((r) => setTimeout(r, 100)));
+  for (let t = Date.now(); Date.now() - t < 10000 && JSON.parse(fs.readFileSync(file, 'utf8')).version !== V; await new Promise((r) => setTimeout(r, 100)));
   const now = JSON.parse(fs.readFileSync(file, 'utf8'));
-  assert.deepEqual([now.version, now.profile, 'kind' in now], [2, 'logic', false]);
+  assert.deepEqual([now.version, now.profile, 'kind' in now], [V, 'logic', false]);
   const ix = JSON.parse(fs.readFileSync(path.join(env.server.workspace, 'OldCircuit', '.silinx', 'versions', 'index.json'), 'utf8'));
   const mig = ix.versions.filter((v) => v.reason === 'before-migrate');
   assert.equal(mig.length, 1);

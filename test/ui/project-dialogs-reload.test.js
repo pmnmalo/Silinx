@@ -3,6 +3,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+import { projectFromBench } from '../../core/device-settings.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -23,7 +24,8 @@ const pick = (page, label, value) => page.eval((l, v) => {
   const s = [...document.querySelectorAll('.dlg-overlay label')].find((x) => x.textContent === l).nextElementSibling;
   s.value = v; s.dispatchEvent(new Event('change'));
 }, label, value);
-const saved = async (name) => JSON.parse(await readWs(env, name, 'silinx.json'));
+// (the project as saved, its device's settings read from its bench part: the project's format 3, #7191)
+const saved = async (name) => projectFromBench(JSON.parse(await readWs(env, name, 'silinx.json')), await readWs(env, name, 'bench/bench.circ.json').catch(() => null));
 
 uiTest('#2281 Design Properties: the Preferred Language kept when a reload ends while it is open, or after its OK', E, async (page) => {
   await makeProject(env, { name: 'DlgReload', template: 'empty' });

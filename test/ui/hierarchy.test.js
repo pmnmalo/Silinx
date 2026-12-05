@@ -66,15 +66,15 @@ const EXAMPLES = {
   'gates-fpga': {
     rows: [
       'circuit H_gates-fpga [Circuit*] (bench.circ.json)',
-      '  chip Basys2 (xc3s250e-4-cp132)',
+      '  chip Basys2 [VHDL-2008] (xc3s250e-4-cp132)',
       '    moduleTop gates [Schematic*] [VHDL-2008] (gates.sch.json)',
     ],
-    tips: ['H_gates-fpga: Circuit (Open)', 'gates: Schematic (Base: its HDL is generated from it) VHDL-2008 (Generated from the schematic)'],
+    tips: ['H_gates-fpga: Circuit (Open)', 'Basys2: VHDL-2008 (Its language: change it in its Properties, on the bench)', 'gates: Schematic (Base: its HDL is generated from it) VHDL-2008 (Generated from the schematic)'],
   },
   'traffic-fpga': {
     rows: [
       'circuit H_traffic-fpga [Circuit*] (bench.circ.json)',
-      '  chip Basys2 (xc3s250e-4-cp132)',
+      '  chip Basys2 [VHDL-2008] (xc3s250e-4-cp132)',
       '    moduleTop top [VHDL-2008*] (top.vhd)',
       '      verilog u_display - sevenseg [Verilog*] [VHDL-2008] (sevenseg.v)',
       '      fsm u_fsm - traffic [FSM*] [Schematic] [VHDL-2008] (traffic.fsm.json)',
@@ -83,6 +83,7 @@ const EXAMPLES = {
     ],
     tips: [
       'H_traffic-fpga: Circuit (Open)',   // (the project's row: its bench, #6834)
+      'Basys2: VHDL-2008 (Its language: change it in its Properties, on the bench)',   // (its device's language, #7192)
       'top: VHDL-2008 (Open)',
       'u_display - sevenseg: Verilog (Open) VHDL-2008 (Translated to VHDL (read-only))',
       'u_fsm - traffic: FSM (Base: its HDL is generated from it) Schematic (Its gate-level implementation: the state flip-flops and the logic in gates) VHDL-2008 (Generated from the state diagram)',
@@ -93,7 +94,7 @@ const EXAMPLES = {
   'blinky-fpga': {
     rows: [
       'circuit H_blinky-fpga [Circuit*] (bench.circ.json)',
-      '  chip Basys2 (xc3s250e-4-cp132)',
+      '  chip Basys2 [VHDL-2008] (xc3s250e-4-cp132)',
       '    moduleTop top [VHDL-2008*] (top.vhd)',
       '      vhdl u_count - bcd_counter [VHDL-2008*] (bcd_counter.vhd)',
       '      verilog u_display - sevenseg [Verilog*] [VHDL-2008] (sevenseg.v)',
@@ -103,6 +104,7 @@ const EXAMPLES = {
     ],
     tips: [
       'H_blinky-fpga: Circuit (Open)',   // (the project's row: its bench, #6834)
+      'Basys2: VHDL-2008 (Its language: change it in its Properties, on the bench)',   // (its device's language, #7192)
       'top: VHDL-2008 (Open)',
       'u_count - bcd_counter: VHDL-2008 (Open)',
       'u_display - sevenseg: Verilog (Open) VHDL-2008 (Translated to VHDL (read-only))',
@@ -172,7 +174,7 @@ uiTest('Design pane (#220, #2872): a badge opens its view; a right-click shows t
   assert.deepEqual(procs.slice(0, 2), ['View/Edit Schematic', 'Design Summary/Reports']);
   assert.ok(!procs.some((p) => /Convert to HDL|as base|Generate HDL/.test(p)), procs.join(' | '));
   // one menu on the name and on every badge (#2872): the module's, the schematic's commands in it
-  const MODULE = ['Set as Top Module', 'Open', 'Rename…', 'Duplicate…', 'Remove…', 'Check Syntax', 'View RTL Schematic', 'Edit Symbol', 'Verify Equivalence…', 'Verify Assertions…', 'Add Source…', 'Versions…', 'Source Properties…'];   // (Versions…, #6529; Remove… after Duplicate…, #5897)
+  const MODULE = ['Set as Top Module', 'Open', 'Rename…', 'Duplicate…', 'Eject', 'Remove…', 'Check Syntax', 'View RTL Schematic', 'Edit Symbol', 'Verify Equivalence…', 'Verify Assertions…', 'Add Source…', 'Versions…', 'Source Properties…'];   // (Versions…, #6529; Remove… after Duplicate…, #5897; a drawing's Eject, #7193)
   // (gates the top: Unset as Top Module, #1220)
   // (no Export as ISE Schematic (.sch)…, #3313: no drawing commands for a schematic)
   const GATES = ['Unset as Top Module', ...MODULE.slice(1)];
@@ -251,7 +253,7 @@ uiTest('every source has its HDL (#207): a schematic without an HDL file gets it
   assert.equal((await page.consoleText()).match(/generated from src\/esq\.sch\.json/g).length, 1);
   assert.deepEqual(await rows(page), [
     'circuit teste [Circuit*] (bench.circ.json)',
-    '  chip xc3s250e-4-cp132',
+    '  chip xc3s250e-4-cp132 [VHDL-93]',
     '    moduleTop esq [Schematic*] [VHDL-93] (esq.sch.json)',
     // (the decoder's block: its composition, not the HDL entity generated for it, esq_d2_4e, #4984)
     '      schematic xlxi_1 - D2_4E [Schematic*] [VHDL-93] (composition)',
@@ -383,6 +385,7 @@ uiTest('Design pane (#207, #220) in Portuguese: the badges [FSM] [Álgebra] [VHD
     await page.waitFor(() => [...document.querySelectorAll('#hier .badge')].some((b) => b.textContent === 'Álgebra'), [], { what: 'the badges in Portuguese' });
     assert.deepEqual(await tips(page), [
       'H_pt: Circuito (Abrir)',   // (the project's row, its bench, #6834)
+      'Basys2: VHDL-2008 (A sua linguagem: mude-a nas suas Propriedades, na bancada)',   // (its device's language, #7192)
       'top: VHDL-2008 (Abrir)',
       'u_display - sevenseg: Verilog (Abrir) VHDL-2008 (Traduzido para VHDL (só de leitura))',
       'u_fsm - traffic: FSM (Base: o seu HDL é gerado a partir daqui) Esquemático (A sua implementação em portas lógicas: os flip-flops do estado e a lógica em portas) VHDL-2008 (Gerado a partir do diagrama de estados)',
@@ -480,7 +483,7 @@ uiTest('drawings whose base was their HDL (before #220) that cannot be made agai
   assert.deepEqual(await page.eval(() => window.Silinx.project.excluded), ['src/gates.sch.json']);
   assert.deepEqual(await rows(page), [
     'circuit H_mig_sch [Circuit*] (bench.circ.json)',
-    '  chip Basys2 (xc3s250e-4-cp132)',
+    '  chip Basys2 [VHDL-2008] (xc3s250e-4-cp132)',
     '    moduleTop gates [VHDL-2008*] (gates.vhd)',
   ]);
   await page.openProject('H_mig_sch');
@@ -507,7 +510,7 @@ end architecture rtl;
   assert.equal(JSON.parse(await readWs(env, 'H_mig_plain', 'src/traffic.fsm.json')).generatedFile, undefined);
   assert.deepEqual(await rows(page), [
     'circuit H_mig_plain [Circuit*] (bench.circ.json)',
-    '  chip Basys2 (xc3s250e-4-cp132)',
+    '  chip Basys2 [VHDL-2008] (xc3s250e-4-cp132)',
     '    moduleTop top [VHDL-2008*] (top.vhd)',
     '      verilog u_display - sevenseg [Verilog*] [VHDL-2008] (sevenseg.v)',
     '      vhdl u_fsm - traffic [VHDL-2008*] (traffic.vhd)',
@@ -562,7 +565,7 @@ uiTest('#2877 Set as Top Module on an instantiated module: it is the first root,
   await makeProject(env, { name: 'H_nested_top', top: 'a', files: { 'src/a.vhd': A, 'src/b.v': B } });
   await page.openProject('H_nested_top');
   await page.leftTab('design');
-  const head = ['circuit H_nested_top [Circuit*] (bench.circ.json)', '  chip xc3s250e-4-cp132'];
+  const head = ['circuit H_nested_top [Circuit*] (bench.circ.json)', '  chip xc3s250e-4-cp132 [VHDL-93]'];
   const before = [...head, '    moduleTop a [VHDL-93*] (a.vhd)', '      verilog u_b - b [Verilog*] [VHDL-93] (b.v)'];
   const tops = () => page.eval(() => [...document.querySelectorAll('#hier .row.top-mod')].map((r) => r.querySelector('.lbl').textContent));
   const setTop = async (label) => {
@@ -608,7 +611,7 @@ uiTest('#3500 a generate chain of 20 000 branches: its instances in the Design p
   await makeProject(env, { name: 'H_gen_chain', top: 'top', files: { 'src/top.v': TOP, 'src/chain.v': V, 'src/vchain.vhd': H, 'src/leaf.v': LEAF } });
   await page.openProject('H_gen_chain');
   await page.leftTab('design');
-  const want = ['circuit H_gen_chain [Circuit*] (bench.circ.json)', '  chip xc3s250e-4-cp132', '    moduleTop top [Verilog*] [VHDL-93] (top.v)',
+  const want = ['circuit H_gen_chain [Circuit*] (bench.circ.json)', '  chip xc3s250e-4-cp132 [VHDL-93]', '    moduleTop top [Verilog*] [VHDL-93] (top.v)',
     '      verilog u_c - chain [Verilog*] [VHDL-93] (chain.v)', '        verilog last.u_leaf - leaf [Verilog*] [VHDL-93] (leaf.v)', '        verilog u_other - leaf [Verilog*] [VHDL-93] (leaf.v)',
     '      vhdl u_v - vchain [VHDL-93*] (vchain.vhd)', '        verilog g.u_leaf - leaf [Verilog*] [VHDL-93] (leaf.v)', '        verilog u_other - leaf [Verilog*] [VHDL-93] (leaf.v)'];
   await page.waitFor((n) => document.querySelectorAll('#hier .row').length === n, [want.length], { what: 'the hierarchy', timeout: 30000 });
