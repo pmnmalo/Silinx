@@ -23,6 +23,8 @@ const filesOf = (dir, base = '') => Object.fromEntries(fs.readdirSync(path.join(
 }));
 
 let env, site, gh;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => {
   env = await setupUi({ server: false });
   if (env.skip) return;
@@ -220,7 +222,7 @@ uiTest('#3196 the browser edition in Portuguese: the Git commands; Store Project
   await page.waitNoDialog();
   await page.waitConsole(/Committed [0-9a-f]{7} on main: \d+ file\(s\)\.[\s\S]*\nPushed main to pmalo\/fresh\./);
   await page.waitFor(() => !document.querySelector('#hier .git-mark'), [], { what: 'the marks gone' });
-  assert.deepEqual(Object.keys(gh.filesAt('pmalo/fresh', 'main')).sort(), ['.gitignore', 'bench/bench.circ.json', 'constraints/gates.ucf', 'silinx.json', 'sim/tb_gates.vhd', 'src/gates.sch.json', 'src/gates.vhd']);
+  assert.deepEqual(Object.keys(gh.filesAt('pmalo/fresh', 'main')).sort(), ['.gitignore', 'basys2/constraints/gates.ucf', 'basys2/sim/tb_gates.vhd', 'basys2/src/gates.sch.json', 'basys2/src/gates.vhd', 'bench/bench.circ.json', 'silinx.json']);
   await ptMenu(page, 'Sign out of GitHub');
   await page.waitDialog('Terminar sessão no GitHub');
   await page.dialogButton('Terminar Sessão');
