@@ -251,7 +251,7 @@ uiTest('#2082 < Back on a wizard\'s first page: New Source again, the name and t
     await page.dialogButton('Next >');
     await page.waitFor((x) => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === x, [t], { what: t });
   }
-  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .mw-summary').textContent), /^The wizard will create rtl\/second\.v \(Verilog\) and open it\./);
+  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .mw-summary').textContent), /^The wizard will create xc3s250e\/rtl\/second\.v \(Verilog\) and open it\./);   // (in the device's folder, #7341, #7374)
   // < Back on a later page: the wizard's previous page, as before
   await page.dialogButton('< Back');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Kind of Logic', [], { what: 'the previous page' });
