@@ -7,6 +7,8 @@ import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { pickSourceType, waitNewSourcePage } from './new-source-helpers.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -14,19 +16,19 @@ const E = () => env;
 const ADDER = 'library ieee;\nuse ieee.std_logic_1164.all;\nentity adder is\n  port (a, b : in std_logic; s : out std_logic);\nend adder;\narchitecture rtl of adder is\nbegin\n  s <= a xor b;\nend rtl;\n';
 // each type: the pages after Select Source Type, its wizard (Wizard > enabled), only a wizard, the file it makes
 const TYPES = {
-  'Boolean Algebra': { pages: ['File Name and Location', 'Summary'], wiz: true, file: 'src/NAME.bool.json' },
-  'Digital Electronic Circuit': { pages: ['File Name and Location', 'Summary'], wiz: true, file: 'src/NAME.circ.json' },   // (#3897; its wizard, #4061)
-  'Module (HDL)': { pages: ['File Name and Location', 'Define Module', 'Summary'], wiz: true, file: 'src/NAME.vhd' },
-  'Schematic': { pages: ['File Name and Location', 'Summary'], wiz: true, file: 'src/NAME.sch.json' },
-  'Finite State Machine (FSM)': { pages: ['File Name and Location', 'Summary'], wiz: true, file: 'src/NAME.fsm.json' },   // (its wizard: #2082)
-  'Algorithmic State Machine (ASM)': { pages: ['File Name and Location', 'Summary'], wiz: true, file: 'src/NAME.asm.json' },
-  'Petri Net': { pages: ['File Name and Location', 'Summary'], wiz: true, file: 'src/NAME.pn.json' },
+  'Boolean Algebra': { pages: ['File Name and Location', 'Summary'], wiz: true, file: 'xc3s250e/src/NAME.bool.json' },
+  'Digital Electronic Circuit': { pages: ['File Name and Location', 'Summary'], wiz: true, file: 'xc3s250e/src/NAME.circ.json' },   // (#3897; its wizard, #4061)
+  'Module (HDL)': { pages: ['File Name and Location', 'Define Module', 'Summary'], wiz: true, file: 'xc3s250e/src/NAME.vhd' },
+  'Schematic': { pages: ['File Name and Location', 'Summary'], wiz: true, file: 'xc3s250e/src/NAME.sch.json' },
+  'Finite State Machine (FSM)': { pages: ['File Name and Location', 'Summary'], wiz: true, file: 'xc3s250e/src/NAME.fsm.json' },   // (its wizard: #2082)
+  'Algorithmic State Machine (ASM)': { pages: ['File Name and Location', 'Summary'], wiz: true, file: 'xc3s250e/src/NAME.asm.json' },
+  'Petri Net': { pages: ['File Name and Location', 'Summary'], wiz: true, file: 'xc3s250e/src/NAME.pn.json' },
   'Clock Manager (DCM / PLL)': { pages: ['File Name and Location'], wiz: true, only: true },
   'Block Memory': { pages: ['File Name and Location'], wiz: true, only: true },
-  'Test Bench': { pages: ['File Name and Location', 'Associate Source', 'Summary'], wiz: true, file: 'sim/NAME.vhd' },
-  'Memory Initialization File (.mem)': { pages: ['File Name and Location', 'Summary'], file: 'src/NAME.mem' },
-  'C Function (HLS)': { pages: ['File Name and Location', 'Summary'], file: 'src/NAME.c' },   // (#1531)
-  'C++ Function (HLS)': { pages: ['File Name and Location', 'Summary'], file: 'src/NAME.cpp' },   // (#1590)
+  'Test Bench': { pages: ['File Name and Location', 'Associate Source', 'Summary'], wiz: true, file: 'xc3s250e/sim/NAME.vhd' },
+  'Memory Initialization File (.mem)': { pages: ['File Name and Location', 'Summary'], file: 'xc3s250e/src/NAME.mem' },
+  'C Function (HLS)': { pages: ['File Name and Location', 'Summary'], file: 'xc3s250e/src/NAME.c' },   // (#1531)
+  'C++ Function (HLS)': { pages: ['File Name and Location', 'Summary'], file: 'xc3s250e/src/NAME.cpp' },   // (#1590)
 };
 const NAMES = Object.keys(TYPES);
 
@@ -70,7 +72,7 @@ const back = async (page, title) => { await page.dialogButton('< Back'); await w
 const close = async (page) => { await page.dialogButton('Cancel'); await page.waitNoDialog(); };
 
 uiTest('New Source: a type, Next >, < Back, every other type, Next >: the new type\'s pages, steps and buttons; < Back from every page', E, async (page) => {
-  await makeProject(env, { name: 'NsPaths', top: 'adder', files: { 'src/adder.vhd': ADDER } });
+  await makeProject(env, { name: 'NsPaths', top: 'adder', files: { 'xc3s250e/src/adder.vhd': ADDER } });
   await page.openProject('NsPaths');
   for (const a of NAMES) {
     await openNewSource(page);
@@ -90,7 +92,7 @@ uiTest('New Source: a type, Next >, < Back, every other type, Next >: the new ty
 });
 
 uiTest('New Source: after another type, every page of the type selected last forward and back, then the source it makes', E, async (page) => {
-  await makeProject(env, { name: 'NsMade', top: 'adder', files: { 'src/adder.vhd': ADDER } });
+  await makeProject(env, { name: 'NsMade', top: 'adder', files: { 'xc3s250e/src/adder.vhd': ADDER } });
   await page.openProject('NsMade');
   for (const [k, b] of NAMES.entries()) {
     if (TYPES[b].only) continue;
@@ -122,7 +124,7 @@ uiTest('New Source: after another type, every page of the type selected last for
 });
 
 uiTest('New Source: a name typed with its drawing\'s extension (.circ.json, .fsm.json) accepted, the summary\'s name with it once (#4120)', E, async (page) => {
-  await makeProject(env, { name: 'NsExt', top: 'adder', files: { 'src/adder.vhd': ADDER } });
+  await makeProject(env, { name: 'NsExt', top: 'adder', files: { 'xc3s250e/src/adder.vhd': ADDER } });
   await page.openProject('NsExt');
   for (const [type, file] of [['Digital Electronic Circuit', 'typed.circ.json'], ['Finite State Machine (FSM)', 'typed2.fsm.json']]) {
     await openNewSource(page);
@@ -134,13 +136,13 @@ uiTest('New Source: a name typed with its drawing\'s extension (.circ.json, .fsm
     assert.match(summary, new RegExp(`\\nSource Name: ${file.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\n`), `${type}: the summary`);
     await page.dialogButton('Finish');
     await page.waitNoDialog();
-    await page.waitFor((f) => (window.Silinx.fileTree || []).includes(f), [`src/${file}`], { what: `src/${file}` });
-    assert.ok((await readWs(env, 'NsExt', `src/${file}`)).length > 0, file);
+    await page.waitFor((f) => (window.Silinx.fileTree || []).includes(f), [`xc3s250e/src/${file}`], { what: `xc3s250e/src/${file}` });
+    assert.ok((await readWs(env, 'NsExt', `xc3s250e/src/${file}`)).length > 0, file);
   }
 });
 
 uiTest('New Source: Cancel and New Source again start afresh (the default type, an empty file name); Wizard > follows the type selected last', E, async (page) => {
-  await makeProject(env, { name: 'NsAgain', top: 'adder', files: { 'src/adder.vhd': ADDER } });
+  await makeProject(env, { name: 'NsAgain', top: 'adder', files: { 'xc3s250e/src/adder.vhd': ADDER } });
   await page.openProject('NsAgain');
   await openNewSource(page);
   await pickSourceType(page, 'Boolean Algebra');

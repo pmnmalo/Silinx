@@ -15,6 +15,8 @@ import { memoryModule, readInitFile } from '../../core/blockram.js';
 import { newSourceWizardOf } from './new-source-helpers.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -39,7 +41,7 @@ const diagnostics = (path, code, top) => {
 const MEM = '// a table\n001 002 003\n@800 1ff\n';
 
 uiTest('Block Memory on the Basys2: the block RAMs it takes, a memory too large refused, the contents of a .mem; the module in the Design pane, reopened and written again', E, async (page) => {
-  await makeProject(env, { name: 'BwPj', board: 'basys2', files: { 'src/msg.mem': MEM, 'src/wide.mem': '3ff\n' } });
+  await makeProject(env, { name: 'BwPj', board: 'basys2', files: { 'basys2/src/msg.mem': MEM, 'basys2/src/wide.mem': '3ff\n' } });
   await page.openProject('BwPj');
   await openMemoryWizard(page);
   // its first page, the memory (#2082: the name, the location and the language typed on New Source)
@@ -63,31 +65,31 @@ uiTest('Block Memory on the Basys2: the block RAMs it takes, a memory too large 
   assert.equal(await text(page, '.bw-usage'), 'Block RAMs: 2 RAMB16 of the 12 on this device; RAMB16_S9_S9 of 2048 x 9, 1 side by side, 2 deep.');
   assert.equal(await text(page, '.bw-errors'), '');
   // the project's .mem files offered; one with a word too wide refused
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .bw-init option')].map((o) => o.value)), ['', 'src/msg.mem', 'src/wide.mem']);
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .bw-init option')].map((o) => o.value)), ['', 'basys2/src/msg.mem', 'basys2/src/wide.mem']);
   await page.fill('.dlg-overlay .bw-width', '8');
-  await page.fill('.dlg-overlay .bw-init', 'src/wide.mem');
+  await page.fill('.dlg-overlay .bw-init', 'basys2/src/wide.mem');
   await page.dialogButton('Next >');
   await page.waitFor(() => /wider/.test(document.querySelector('.dlg-overlay .wiz-main').nextElementSibling.textContent));
-  assert.equal(await errText(page), 'src/wide.mem: word 0 (3ff) is wider than 8 bits.');
+  assert.equal(await errText(page), 'basys2/src/wide.mem: word 0 (3ff) is wider than 8 bits.');
   await page.fill('.dlg-overlay .bw-width', '9');
-  await page.fill('.dlg-overlay .bw-init', 'src/msg.mem');
+  await page.fill('.dlg-overlay .bw-init', 'basys2/src/msg.mem');
   await next(page, 'Summary');
-  assert.equal(await text(page, '.bw-summary'), ['The wizard will create src/bram.vhd (VHDL): the module bram.', '',
+  assert.equal(await text(page, '.bw-summary'), ['The wizard will create basys2/src/bram.vhd (VHDL): the module bram.', '',
     'RAM: 4096 words of 9 bits, two ports, WRITE_FIRST', 'Written as: 2 RAMB16_S9_S9',
-    'Block RAMs: 2 RAMB16 of the 12 on this device; RAMB16_S9_S9 of 2048 x 9, 1 side by side, 2 deep.', 'Initial contents: src/msg.mem'].join('\n'));
+    'Block RAMs: 2 RAMB16 of the 12 on this device; RAMB16_S9_S9 of 2048 x 9, 1 side by side, 2 deep.', 'Initial contents: basys2/src/msg.mem'].join('\n'));
   await next(page, null);
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.modules.some((m) => m.name === 'bram'), [], { what: 'bram in the project' });
-  const code = await readWs(env, 'BwPj', 'src/bram.vhd');
+  const code = await readWs(env, 'BwPj', 'basys2/src/bram.vhd');
   const spec = readWizardSpec(code);
   assert.deepEqual(spec, { wizard: 'memory', version: 1, name: 'bram', lang: 'vhdl', family: 'spartan3e', kind: 'ram', ports: 'dual', width: 9, depth: 4096,
-    writeMode: 'WRITE_FIRST', style: 'primitive', init: 'src/msg.mem' });
-  assert.equal(code, memoryModule(spec, readInitFile(MEM, 'src/msg.mem', 9, 4096).words).code);
+    writeMode: 'WRITE_FIRST', style: 'primitive', init: 'basys2/src/msg.mem' });
+  assert.equal(code, memoryModule(spec, readInitFile(MEM, 'basys2/src/msg.mem', 9, 4096).words).code);
   // the contents in the blocks: words 1, 2, 3 at 0 (the first row), 0x1FF at 0x800 (the second row: data FF, parity 1)
   assert.match(code, /u_ram_0_0 : RAMB16_S9_S9\n[\s\S]*?INIT_00 +=> X"0{58}030201",/);
   assert.match(code, /u_ram_1_0 : RAMB16_S9_S9\n[\s\S]*?INIT_00 +=> X"0{62}FF",[\s\S]*?INITP_00 +=> X"0{63}1"/);
-  assert.deepEqual(diagnostics('src/bram.vhd', code, 'bram'), []);
-  await page.waitConsole(/Block Memory: created src\/bram\.vhd, the module bram: 4096 x 9, 2 RAMB16_S9_S9\./);
+  assert.deepEqual(diagnostics('basys2/src/bram.vhd', code, 'bram'), []);
+  await page.waitConsole(/Block Memory: created basys2\/src\/bram\.vhd, the module bram: 4096 x 9, 2 RAMB16_S9_S9\./);
   // the Design pane and the process
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .badge')].some((b) => b.textContent === 'Block Memory'), [], { what: 'the wizard badge' });
   // the project's row (its bench, #6834) first, then the module
@@ -99,18 +101,18 @@ uiTest('Block Memory on the Basys2: the block RAMs it takes, a memory too large 
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .bw-edited')), null);
   await next(page, 'Memory');
   assert.deepEqual(await page.eval(() => ['.bw-width', '.bw-depth', '.bw-ports', '.bw-mode', '.bw-init'].map((s) => document.querySelector(`.dlg-overlay ${s}`).value)),
-    ['9', '4096', 'dual', 'WRITE_FIRST', 'src/msg.mem']);
+    ['9', '4096', 'dual', 'WRITE_FIRST', 'basys2/src/msg.mem']);
   // a ROM now: no write mode
   await page.fill('.dlg-overlay .bw-kind', 'rom');
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .bw-mode').disabled), true);
   await next(page, 'Summary');
-  assert.match(await text(page, '.bw-summary'), /^The wizard will write again src\/bram\.vhd \(VHDL\): the module bram\.\n\nROM: 4096 words of 9 bits, two ports\n/);
+  assert.match(await text(page, '.bw-summary'), /^The wizard will write again basys2\/src\/bram\.vhd \(VHDL\): the module bram\.\n\nROM: 4096 words of 9 bits, two ports\n/);
   await next(page, null);
   await page.waitNoDialog();
-  await page.waitFor(() => !/wea/.test(window.Silinx.sources.find((s) => s.path === 'src/bram.vhd')?.text || 'wea'), [], { what: 'bram written again' });
-  const again = await readWs(env, 'BwPj', 'src/bram.vhd');
+  await page.waitFor(() => !/wea/.test(window.Silinx.sources.find((s) => s.path === 'basys2/src/bram.vhd')?.text || 'wea'), [], { what: 'bram written again' });
+  const again = await readWs(env, 'BwPj', 'basys2/src/bram.vhd');
   assert.equal(readWizardSpec(again).kind, 'rom');
-  assert.deepEqual(diagnostics('src/bram.vhd', again, 'bram'), []);
+  assert.deepEqual(diagnostics('basys2/src/bram.vhd', again, 'bram'), []);
 });
 
 uiTest('Block Memory on the Nexys3 (Spartan-6): its 9 Kbit halves, a Verilog module of RAMB8BWER; the inferable HDL', E, async (page) => {
@@ -132,10 +134,10 @@ uiTest('Block Memory on the Nexys3 (Spartan-6): its 9 Kbit halves, a Verilog mod
   await next(page, null);
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.modules.some((m) => m.name === 'bram'), [], { what: 'bram in the project' });
-  const code = await readWs(env, 'BwS6', 'src/bram.v');
+  const code = await readWs(env, 'BwS6', 'nexys3/src/bram.v');
   assert.equal(code, memoryModule(readWizardSpec(code), []).code);
   assert.equal([...code.matchAll(/^ {2}RAMB8BWER #\(/gm)].length, 9);
-  assert.deepEqual(diagnostics('src/bram.v', code, 'bram'), []);
+  assert.deepEqual(diagnostics('nexys3/src/bram.v', code, 'bram'), []);
   assert.deepEqual(await hierRows(page), ['BwS6 [Circuit*]', 'Nexys3 [Verilog]', 'bram [Block Memory*] [Verilog]']);
   // the inferable HDL: written again as an array
   await page.treeRow('#hier', 'bram', { dbl: true });
@@ -146,12 +148,12 @@ uiTest('Block Memory on the Nexys3 (Spartan-6): its 9 Kbit halves, a Verilog mod
   assert.match(await text(page, '.bw-summary'), /\nWritten as: inferable HDL\n/);
   await next(page, null);
   await page.waitNoDialog();
-  await page.waitFor(() => /reg \[11:0\] mem \[0:4999\];/.test(window.Silinx.sources.find((s) => s.path === 'src/bram.v')?.text || ''), [], { what: 'bram as an array' });
-  assert.deepEqual(diagnostics('src/bram.v', await readWs(env, 'BwS6', 'src/bram.v'), 'bram'), []);
+  await page.waitFor(() => /reg \[11:0\] mem \[0:4999\];/.test(window.Silinx.sources.find((s) => s.path === 'nexys3/src/bram.v')?.text || ''), [], { what: 'bram as an array' });
+  assert.deepEqual(diagnostics('nexys3/src/bram.v', await readWs(env, 'BwS6', 'nexys3/src/bram.v'), 'bram'), []);
 });
 
 uiTest('Portuguese: the Block Memory wizard\'s pages, its messages, the Design pane\'s badge and the process are translated', E, async (page) => {
-  await makeProject(env, { name: 'BwPt', board: 'basys2', files: { 'src/wide.mem': 'zz\n' } });
+  await makeProject(env, { name: 'BwPt', board: 'basys2', files: { 'basys2/src/wide.mem': 'zz\n' } });
   await page.openProject('BwPt');
   await page.eval(TEXTS);
   const setLang = (l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
@@ -173,7 +175,7 @@ uiTest('Portuguese: the Block Memory wizard\'s pages, its messages, the Design p
   await both('Memory (too large)');
   await page.fill('.dlg-overlay .bw-width', '8');
   await page.fill('.dlg-overlay .bw-depth', '3000');
-  await page.fill('.dlg-overlay .bw-init', 'src/wide.mem');
+  await page.fill('.dlg-overlay .bw-init', 'basys2/src/wide.mem');
   await page.dialogButton('Next >');
   await page.waitFor(() => /hexadecimal/.test(document.querySelector('.dlg-overlay .wiz-main').nextElementSibling.textContent));
   await both('Memory (a wrong file)');
