@@ -33,3 +33,13 @@ test('#7193 none for an FPGA node or a node listing nothing', async () => {
   assert.deepEqual(await listedCode({ id: 'fpga', kind: 'fpga', modules: ['traffic'] }, files, read), { units: [], lines: [], errors: [] });
   assert.deepEqual(await listedCode({ id: 'uno', kind: 'mcu', board: 'arduino-uno', lang: 'c' }, files, read), { units: [], lines: [], errors: [] });
 });
+
+test('#7388 a MicroPython board\'s listed drawing made in MicroPython, its node\'s language unset or the project\'s C; CircuitPython\'s not made yet, said', async () => {
+  for (const board of ['esp32-devkitc', 'pico', 'pico2', 'microbit-v2']) {
+    const r = await listedCode({ id: 'b', kind: 'mcu', board, modules: ['traffic'], interfaces: [] }, files, read, 'vhdl');
+    assert.deepEqual([r.units.map((u) => u.file), r.errors], [['traffic.py'], []], board);
+    assert.match(r.units[0].text, /^(import|from) /m, board);
+  }
+  const cp = await listedCode({ id: 'cp', kind: 'mcu', board: 'pico', runtime: 'circuitpython', modules: ['traffic'], interfaces: [] }, files, read);
+  assert.deepEqual(cp, { units: [], lines: [], errors: ['ERROR: System node cp: src/traffic.fsm.json: a drawing\'s code for CircuitPython is not made yet: only MicroPython\'s is'] });
+});

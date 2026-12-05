@@ -8,6 +8,7 @@ import { mcuBoard } from './system-doc.js';
 import { relInNode } from './system-layout.js';
 import { isNodeFile } from './micropython-files.js';
 import { memoryLines, pythonMemory } from './mcu-memory.js';
+import { listedCode } from './listed-code.js';
 
 /** Whether the node `n` runs a Python program (a processor board's whose firmware is MicroPython: a Pico's, an ESP32's;
  *  CircuitPython's; #6051: by its board's languages, no architecture named). */
@@ -24,18 +25,25 @@ export function pythonNodeFiles(node, files) {
 const bytesOf = t => new TextEncoder().encode(String(t ?? '')).length;
 
 /**
- * The Python node `node`'s Build: its files (the project's `files`, read by `read(path)`) checked by `check(text, file)`
+ * The Python node `node`'s Build: its files (the project's `files`, read by `read(path)`; the drawings it lists made, for
+ * `preferred` the project's Preferred Language, #7388) checked by `check(text, file)`
  * (core/py-check.js checkPython: its diagnostics, or null when MicroPython is not here), and measured. { ok, lines (the
  * console's: what it does, its ERROR and WARNING lines, its memory), errors, warnings (their counts), memory, error }.
  */
-export async function buildPythonNode(node, files, read, check) {
+export async function buildPythonNode(node, files, read, check, preferred = null) {
   const b = mcuBoard(node.board), mine = pythonNodeFiles(node, files);
   const runtime = node.runtime === 'circuitpython' ? 'CircuitPython' : 'MicroPython';
   if (!mine.some(f => /\.py$/i.test(f))) return { ok: false, lines: [`ERROR: ${node.id}: no .py in its folder ${node.id}/ yet`], errors: 1, warnings: 0, error: `${node.id}: no .py in its folder ${node.id}/ yet` };
   const lines = [`System node ${node.id}: its ${runtime} program (${mine.length} file(s) of ${node.id}/) for the ${b.name}, checked by MicroPython's compiler (a Python program is not compiled: the board runs it as it is).`];
+  // (the drawn modules it lists from outside its folder, #7193, #7388: their MicroPython made for its pins, on its board
+  // beside its files, checked and measured as theirs)
+  const listed = await listedCode(node, files, read, preferred);
+  lines.push(...listed.lines);
+  if (listed.errors.length) return { ok: false, lines: [...lines, ...listed.errors], errors: listed.errors.length, warnings: 0, error: `${node.id}: a module it lists is not made (${listed.errors.length} error(s))` };
+  const made = Object.fromEntries(listed.units.map(u => [u.file, u.text]));
   const errors = [], warnings = [], sizes = [];
-  for (const f of mine) {
-    const text = await read(f);
+  for (const f of [...mine, ...Object.keys(made)]) {
+    const text = f in made ? made[f] : await read(f);
     sizes.push({ path: f, bytes: bytesOf(text) });
     if (!/\.py$/i.test(f)) continue;
     const d = await check(text, f);
