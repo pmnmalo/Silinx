@@ -94,7 +94,8 @@ const reactivePorts = (model, volts = UNO_VOLTS) => [...model.inputs.map((i) => 
   ...model.outputs.map((o) => port({ name: o.name, dir: 'out', volts, width: o.width }))];
 
 /** A node's board as a MicroPython board of core/reactive-py-pins.js (esp32, pico), or null (none, or another). */
-const pyBoardOf = (board) => (/^esp32/i.test(board ?? '') ? 'esp32' : /pico|rp2040/i.test(board ?? '') ? 'pico' : null);
+/** The MicroPython board whose pins a drawing's code is made for ('esp32', 'pico'), by a node's board; null for another. */
+export const pyBoardOf = (board) => (/^esp32/i.test(board ?? '') ? 'esp32' : /pico|rp2040/i.test(board ?? '') ? 'pico' : null);
 
 /**
  * A drawing's code on a CPU node, its C or its MicroPython: { path, lang, text, module, target (its .c, .cpp or .py), errors,

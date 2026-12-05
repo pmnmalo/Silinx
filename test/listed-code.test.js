@@ -34,12 +34,15 @@ test('#7193 none for an FPGA node or a node listing nothing', async () => {
   assert.deepEqual(await listedCode({ id: 'uno', kind: 'mcu', board: 'arduino-uno', lang: 'c' }, files, read), { units: [], lines: [], errors: [] });
 });
 
-test('#7388 a MicroPython board\'s listed drawing made in MicroPython, its node\'s language unset or the project\'s C; CircuitPython\'s not made yet, said', async () => {
-  for (const board of ['esp32-devkitc', 'pico', 'pico2', 'microbit-v2']) {
+test('#7388 a MicroPython board\'s listed drawing made in MicroPython, its node\'s language unset or the project\'s C; a micro:bit\'s and CircuitPython\'s not made yet, said', async () => {
+  for (const board of ['esp32-devkitc', 'pico', 'pico2']) {
     const r = await listedCode({ id: 'b', kind: 'mcu', board, modules: ['traffic'], interfaces: [] }, files, read, 'vhdl');
     assert.deepEqual([r.units.map((u) => u.file), r.errors], [['traffic.py'], []], board);
     assert.match(r.units[0].text, /^(import|from) /m, board);
   }
+  // (a micro:bit's: its pins not the generator's, not made, said; not the ESP32's code)
+  const mb = await listedCode({ id: 'mb', kind: 'mcu', board: 'microbit-v2', modules: ['traffic'], interfaces: [] }, files, read);
+  assert.deepEqual(mb, { units: [], lines: [], errors: ['ERROR: System node mb: src/traffic.fsm.json: a drawing\'s MicroPython for the BBC micro:bit v2 is not made yet: only an ESP32\'s and a Pico\'s are'] });
   const cp = await listedCode({ id: 'cp', kind: 'mcu', board: 'pico', runtime: 'circuitpython', modules: ['traffic'], interfaces: [] }, files, read);
   assert.deepEqual(cp, { units: [], lines: [], errors: ['ERROR: System node cp: src/traffic.fsm.json: a drawing\'s code for CircuitPython is not made yet: only MicroPython\'s is'] });
 });
