@@ -38,7 +38,7 @@ uiTest('#6906 a board placed on a circuit\'s bench: the project its single devic
   await page.waitFor(() => window.Silinx.project?.board === 'basys2', [], { what: 'the project its board' });
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent === 'ShapeC: a single device now.'), [], { what: 'the console\'s line' });
   const l = await lines(page), at = l.indexOf('ShapeC: a single device now.');
-  assert.deepEqual(l.slice(at, at + 3), ['ShapeC: a single device now.', 'its board basys2', 'its constraints file constraints/top.ucf, to be written']);
+  assert.deepEqual(l.slice(at, at + 3), ['ShapeC: a single device now.', 'its board basys2', 'its constraints file basys2/constraints/top.ucf, to be written']);   // (its device's folder, #7342)
   assert.deepEqual(await problems(page), []);
 });
 
