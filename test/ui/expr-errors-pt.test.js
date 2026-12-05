@@ -10,6 +10,8 @@ import { newFsm } from '../../core/fsm.js';
 import { newPetri } from '../../core/petri.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -36,23 +38,23 @@ async function inPortuguese(page, name, file, en, pt) {
 uiTest('#5196 a Petri net\'s guard that does not parse: its error in Portuguese, the reason too', E, async (page) => {
   const m = newPetri('ctl');
   m.transitions[0].guard = 'go &';
-  await makeProject(env, { name: 'ExprPtPn', top: '', files: { 'src/ctl.pn.json': json(m) } });
-  await inPortuguese(page, 'ExprPtPn', 'src/ctl.pn.json', "transition start: guard 'go &': unexpected end of expression",
+  await makeProject(env, { name: 'ExprPtPn', top: '', files: { 'xc3s250e/src/ctl.pn.json': json(m) } });
+  await inPortuguese(page, 'ExprPtPn', 'xc3s250e/src/ctl.pn.json', "transition start: guard 'go &': unexpected end of expression",
     "transição start: guarda 'go &': fim inesperado da expressão");
 });
 
 uiTest('#5196 a state diagram\'s condition that does not parse: its error in Portuguese, the reason and its column too', E, async (page) => {
   const m = newFsm('ctl');
   m.transitions[0].cond = 'x &';
-  await makeProject(env, { name: 'ExprPtFsm', top: '', files: { 'src/ctl.fsm.json': json(m) } });
-  await inPortuguese(page, 'ExprPtFsm', 'src/ctl.fsm.json', "Transition S0 → S1: the condition 'x &' is not valid (column 4: unexpected end of expression)",
+  await makeProject(env, { name: 'ExprPtFsm', top: '', files: { 'xc3s250e/src/ctl.fsm.json': json(m) } });
+  await inPortuguese(page, 'ExprPtFsm', 'xc3s250e/src/ctl.fsm.json', "Transition S0 → S1: the condition 'x &' is not valid (column 4: unexpected end of expression)",
     "Transição S0 → S1: a condição 'x &' não é válida (coluna 4: fim inesperado da expressão)");
 });
 
 uiTest('#5196 an ASM chart\'s decision that does not parse: its error in Portuguese, the reason too', E, async (page) => {
   const m = newModel('ctl', 'vhdl');
   m.nodes.find((n) => n.id === 'd1').cond = 'start &';
-  await makeProject(env, { name: 'ExprPtAsm', top: '', files: { 'src/ctl.asm.json': json(m) } });
-  await inPortuguese(page, 'ExprPtAsm', 'src/ctl.asm.json', "Decision 'start &': unexpected end of expression",
+  await makeProject(env, { name: 'ExprPtAsm', top: '', files: { 'xc3s250e/src/ctl.asm.json': json(m) } });
+  await inPortuguese(page, 'ExprPtAsm', 'xc3s250e/src/ctl.asm.json', "Decision 'start &': unexpected end of expression",
     "Decisão 'start &': fim inesperado da expressão");
 });

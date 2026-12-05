@@ -13,6 +13,8 @@ import { newTable } from '../../core/logic.js';
 import { halfAdder } from '../circuit-helpers.mjs';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -69,7 +71,7 @@ const KINDS = [
 
 for (const K of KINDS) {
   uiTest(`#5733 a read-only ${K.kind}: its selection copied (Edit ▸ Copy, the toolbar, Ctrl+C), pasted into another`, E, async (page) => {
-    const name = `RoClip_${K.ext}`, ro = `src/ro.${K.ext}.json`, ok = `src/ok.${K.ext}.json`;
+    const name = `RoClip_${K.ext}`, ro = `xc3s250e/src/ro.${K.ext}.json`, ok = `xc3s250e/src/ok.${K.ext}.json`;
     await makeProject(env, { name, top: '', files: { [ro]: JSON.stringify({ ...K.doc('ro'), version: 99 }), [ok]: JSON.stringify(K.empty('ok')) } });
     await page.openProject(name);
     const open = (p) => page.eval((f, p) => (f === 'openFile' ? window.SilinxApp.openFile(p) : import('/js/drawings.js').then((m) => m[f](p))), K.open, p);
@@ -138,9 +140,9 @@ uiTest('#5736 a read-only register map (a followed project\'s): its fields\' tex
 });
 
 uiTest('#5736 a read-only truth table (a newer Silinx\'s): its fields\' text copied', E, async (page) => {
-  await makeProject(env, { name: 'RoClip_tt', top: '', files: { 'src/ro.tt.json': JSON.stringify({ ...newTable('ro', ['a', 'b'], ['f']), exprs: { f: 'a and b' }, version: 99 }) } });
+  await makeProject(env, { name: 'RoClip_tt', top: '', files: { 'xc3s250e/src/ro.tt.json': JSON.stringify({ ...newTable('ro', ['a', 'b'], ['f']), exprs: { f: 'a and b' }, version: 99 }) } });
   await page.openProject('RoClip_tt');
-  await page.eval(() => window.SilinxApp.openTt('src/ro.tt.json'));
+  await page.eval(() => window.SilinxApp.openTt('xc3s250e/src/ro.tt.json'));
   await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .tt-editor [data-newer-notice]'), [], { what: 'read-only' });
   const log0 = await logText(page);
   await copyField(page, `${D} .tt-editor`);

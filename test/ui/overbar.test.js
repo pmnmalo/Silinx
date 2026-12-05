@@ -16,6 +16,8 @@ import { drawnAsTyped } from '../../core/expr-notation.js';
 import { fsmToAsm, normalizeFsm } from '../../core/fsm.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -49,10 +51,10 @@ uiTest('#4058 Electronics / Engineering notation: the bars drawn, nested, the te
     states: [{ id: 's', name: 'S', x: 100, y: 100 }, { id: 'u', name: 'U', x: 300, y: 100, outputs: { z: '1' } }],
     transitions: [{ id: 't1', from: 's', to: 'u', cond: '!(a && !b)' }, { id: 't2', from: 'u', to: 's', cond: '!(a || b)' }], initial: 's',
   }, null, 2);
-  await makeProject(env, { name: 'Bars', files: { 'src/maj.bool.json': JSON.stringify(doc, null, 2), 'src/nt.fsm.json': fsm } });
+  await makeProject(env, { name: 'Bars', files: { 'xc3s250e/src/maj.bool.json': JSON.stringify(doc, null, 2), 'xc3s250e/src/nt.fsm.json': fsm } });
   await page.openProject('Bars');
-  await page.eval(() => window.SilinxApp.openTt('src/maj.bool.json'));
-  await page.waitFor((t) => window.Silinx.active?.id === 'tt:src/maj.bool.json' && document.querySelector(`${t} .tt-results .tt-nand .ob`), [T], { what: 'the truth table, its bars drawn' });
+  await page.eval(() => window.SilinxApp.openTt('xc3s250e/src/maj.bool.json'));
+  await page.waitFor((t) => window.Silinx.active?.id === 'tt:xc3s250e/src/maj.bool.json' && document.querySelector(`${t} .tt-results .tt-nand .ob`), [T], { what: 'the truth table, its bars drawn' });
   const A = analyzeOutput(doc, 'f');
   for (const [cls, ast] of [['nand', A.nand.ast], ['nor', A.nor.ast], ['kmap-res', A.sop.ast]]) {
     const [d] = await drawn(page, `${T} .tt-results > .tt-${cls} .tt-expr`);
@@ -82,8 +84,8 @@ uiTest('#4058 Electronics / Engineering notation: the bars drawn, nested, the te
   }, T), true);
   // a state diagram's transition table, in the Settings' notation (#3915)
   await page.eval(async () => (await import('/js/notation.js')).notationMenu().submenu[0].action());   // (the first: Electronics / Engineering)
-  await page.eval(() => window.SilinxApp.openFsm('src/nt.fsm.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'fsm:src/nt.fsm.json' && window.Silinx.active.fsmEditor?.fitted(), [], { what: 'the state diagram' });
+  await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/nt.fsm.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'fsm:xc3s250e/src/nt.fsm.json' && window.Silinx.active.fsmEditor?.fitted(), [], { what: 'the state diagram' });
   await page.click(`${ED} .fsm-tab-btn`, { text: 'Tables' });
   await page.waitFor((ed) => document.querySelector(`${ed} .fsm-ttable td.mono .ob`), [ED], { what: 'the transition table, its bars drawn' });
   const conds = (await drawn(page, `${ED} .fsm-ttable td .ob-text`));
@@ -148,7 +150,7 @@ uiTest('#4484 the Engineering notation\'s bars on a state diagram\'s arcs and an
     transitions: [{ id: 't1', from: 's', to: 'u', cond: '/equal' }, { id: 't2', from: 'u', to: 'v', cond: '/(/a.b)' }, { id: 't3', from: 'v', to: 's', cond: '/a./b' }], initial: 's',
   };
   const asm = fsmToAsm(normalizeFsm(fsm));
-  await makeProject(env, { name: 'SvgBars', files: { 'src/mul.fsm.json': JSON.stringify(fsm, null, 2), 'src/mul.asm.json': JSON.stringify(asm, null, 2) } });
+  await makeProject(env, { name: 'SvgBars', files: { 'xc3s250e/src/mul.fsm.json': JSON.stringify(fsm, null, 2), 'xc3s250e/src/mul.asm.json': JSON.stringify(asm, null, 2) } });
   await page.openProject('SvgBars');
   await page.eval(async () => (await import('/js/notation.js')).notationMenu().submenu[0].action());   // (Electronics / Engineering)
   // (typed with the slash NOT: drawn as typed, its bars, #4888)
@@ -156,8 +158,8 @@ uiTest('#4484 the Engineering notation\'s bars on a state diagram\'s arcs and an
   assert.ok(written.every((w) => w.includes(OVERLINE)) && written.some((w) => barRuns(w).bars.some((b) => b.level === 2)), 'the conditions: bars, one nested');
   try {
     // ---- the state diagram's arcs, at its fitted zoom and zoomed in, in both themes
-    await page.eval(() => window.SilinxApp.openFsm('src/mul.fsm.json'));
-    await page.waitFor(() => window.Silinx.active?.id === 'fsm:src/mul.fsm.json' && window.Silinx.active.fsmEditor?.fitted(), [], { what: 'the state diagram' });
+    await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/mul.fsm.json'));
+    await page.waitFor(() => window.Silinx.active?.id === 'fsm:xc3s250e/src/mul.fsm.json' && window.Silinx.active.fsmEditor?.fitted(), [], { what: 'the state diagram' });
     const nBars = written.reduce((n, w) => n + barRuns(w).bars.length, 0);
     await page.waitFor((ed, n) => document.querySelectorAll(`${ed} [data-trans] .ob-bars line`).length === n, [ED, nBars], { what: 'the arcs\' bars' });
     const arcs = async (what) => {
@@ -185,9 +187,9 @@ uiTest('#4484 the Engineering notation\'s bars on a state diagram\'s arcs and an
     assert.ok(list[0].slash === overlineToSlash(written[1]) && list[0].depth === 2 && list[0].above && list[0].hidden, JSON.stringify(list[0]));
 
     // ---- the ASM chart's decisions
-    await page.eval(() => window.SilinxApp.openAsm('src/mul.asm.json'));
+    await page.eval(() => window.SilinxApp.openAsm('xc3s250e/src/mul.asm.json'));
     const AE = '.doc:not([hidden]) .asm-editor';
-    await page.waitFor((ae) => window.Silinx.active?.id === 'asm:src/mul.asm.json' && document.querySelector(`${ae} .asm-text + .ob-bars line`), [AE], { what: 'the ASM chart\'s bars' });
+    await page.waitFor((ae) => window.Silinx.active?.id === 'asm:xc3s250e/src/mul.asm.json' && document.querySelector(`${ae} .asm-text + .ob-bars line`), [AE], { what: 'the ASM chart\'s bars' });
     const decisions = await svgBars(page, `${AE} .asm-text`);
     assert.deepEqual(decisions.map((d) => d.written).sort(), [...written].sort());
     for (const d of decisions) checkBars(d, `decision ${d.written}`);

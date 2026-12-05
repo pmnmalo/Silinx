@@ -13,6 +13,8 @@ import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { newFsm } from '../../core/fsm.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -20,7 +22,7 @@ const E = () => env;
 // (Cmd on a Mac, whose Ctrl+click is the right button's; CDP's modifier bits: 2 Ctrl, 4 Meta, 8 Shift)
 const CTRL = process.platform === 'darwin' ? 4 : 2, SHIFT = 8;
 const vhdl = (name) => `library ieee; use ieee.std_logic_1164.all;\nentity ${name} is port (x : in std_logic; y : out std_logic); end ${name};\narchitecture rtl of ${name} is begin y <= x; end rtl;\n`;
-const FILES = { 'src/a.vhd': vhdl('a'), 'src/b.vhd': vhdl('b'), 'src/c.vhd': vhdl('c'), 'src/st.fsm.json': JSON.stringify(newFsm('st', 'vhdl'), null, 2) };
+const FILES = { 'xc3s250e/src/a.vhd': vhdl('a'), 'xc3s250e/src/b.vhd': vhdl('b'), 'xc3s250e/src/c.vhd': vhdl('c'), 'xc3s250e/src/st.fsm.json': JSON.stringify(newFsm('st', 'vhdl'), null, 2) };
 
 const project = (name) => env.server.api('GET', `/api/projects/${encodeURIComponent(name)}`);
 const pjFiles = async (name) => (await project(name)).files.map((f) => f.path).sort();
@@ -58,7 +60,7 @@ const buttons = (page) => page.eval(() => [...[...document.querySelectorAll('.dl
 async function openMulti(page, name) {
   await makeProject(env, { name, top: 'a', files: FILES });
   await page.openProject(name);
-  await page.waitFor(() => window.Silinx.hdlToSch?.['src/st.vhd'] === 'src/st.fsm.json', [], { what: 'the state diagram linked to its HDL' });
+  await page.waitFor(() => window.Silinx.hdlToSch?.['xc3s250e/src/st.vhd'] === 'xc3s250e/src/st.fsm.json', [], { what: 'the state diagram linked to its HDL' });
   await page.waitFor(() => document.querySelectorAll('#hier .row[data-key^="m:"]').length === 4, [], { what: 'the four modules' });
   assert.deepEqual(await modules(page), ['a', 'b', 'c', 'st']);
 }
@@ -106,7 +108,7 @@ uiTest('#5720 the Design pane\'s selection of several rows: Ctrl / Cmd+click, Sh
 uiTest('#5720 Remove from Project of a selection (its menu): the files kept in the project folder, the drawing\'s HDL file with it; one Undo brings them back', E, async (page) => {
   const name = 'MultiKeep';
   await openMulti(page, name);
-  const before = Object.fromEntries(await Promise.all(['src/b.vhd', 'src/c.vhd', 'src/st.fsm.json', 'src/st.vhd'].map(async (f) => [f, await readWs(env, name, f)])));
+  const before = Object.fromEntries(await Promise.all(['xc3s250e/src/b.vhd', 'xc3s250e/src/c.vhd', 'xc3s250e/src/st.fsm.json', 'xc3s250e/src/st.vhd'].map(async (f) => [f, await readWs(env, name, f)])));
   await rowClick(page, 'b');
   await rowClick(page, 'c', { modifiers: CTRL });
   await rowClick(page, 'st', { modifiers: CTRL });
@@ -115,7 +117,7 @@ uiTest('#5720 Remove from Project of a selection (its menu): the files kept in t
   assert.deepEqual(await menuItems(page), ['Open', 'Duplicate', 'Remove…', 'Rename… (disabled)', 'Set as Top Module (disabled)', 'Source Properties… (disabled)']);
   await page.click('body > .menu-popup .mi', { text: 'Remove…' });
   await page.waitDialog('Remove Source');
-  assert.equal(await question(page), "Remove these 3 sources from the project?\n'src/b.vhd'\n'src/c.vhd'\n'src/st.fsm.json' and its HDL file 'src/st.vhd'\n(The files stay in the project folder: Undo or Add to Project in the Files view brings them back.)\n\nRemove and Delete Files moves them to the workspace's .trash folder.");
+  assert.equal(await question(page), "Remove these 3 sources from the project?\n'xc3s250e/src/b.vhd'\n'xc3s250e/src/c.vhd'\n'xc3s250e/src/st.fsm.json' and its HDL file 'xc3s250e/src/st.vhd'\n(The files stay in the project folder: Undo or Add to Project in the Files view brings them back.)\n\nRemove and Delete Files moves them to the workspace's .trash folder.");
   assert.deepEqual(await badButtons(page), []);
   assert.deepEqual(await buttons(page), ['Remove from Project*', 'Remove and Delete Files', 'Cancel']);
   // (the default: Enter, the files kept)
@@ -123,20 +125,20 @@ uiTest('#5720 Remove from Project of a selection (its menu): the files kept in t
   await page.waitNoDialog();
   await page.waitFor(() => document.querySelectorAll('#hier .row[data-key^="m:"]').length === 1, [], { what: 'one module left' });
   assert.deepEqual(await modules(page), ['a']);
-  assert.deepEqual(await pjFiles(name), ['src/a.vhd']);
-  assert.deepEqual(await excluded(name), ['src/st.fsm.json']);
+  assert.deepEqual(await pjFiles(name), ['xc3s250e/src/a.vhd']);
+  assert.deepEqual(await excluded(name), ['xc3s250e/src/st.fsm.json']);
   for (const [f, text] of Object.entries(before)) assert.equal(await readWs(env, name, f), text, `${f} kept as it was`);
-  await page.waitConsole(/^Removed src\/st\.fsm\.json and its HDL file/m);
+  await page.waitConsole(/^Removed xc3s250e\/src\/st\.fsm\.json and its HDL file/m);
   assert.deepEqual(await consoleLines(page, /^Removed /), [
-    'Removed src/b.vhd from the project (the file is kept in the project folder).',
-    'Removed src/c.vhd from the project (the file is kept in the project folder).',
-    'Removed src/st.fsm.json and its HDL file src/st.vhd from the project (the files are kept in the project folder).',
+    'Removed xc3s250e/src/b.vhd from the project (the file is kept in the project folder).',
+    'Removed xc3s250e/src/c.vhd from the project (the file is kept in the project folder).',
+    'Removed xc3s250e/src/st.fsm.json and its HDL file xc3s250e/src/st.vhd from the project (the files are kept in the project folder).',
   ]);
   await page.waitFor(() => [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('Removed 3 sources from the project')), [], { what: 'the toast' });
   // one Undo: all back
   await page.menu('Edit', 'Undo Remove from Project');
   await page.waitFor(() => document.querySelectorAll('#hier .row[data-key^="m:"]').length === 4, [], { what: 'the modules back' });
-  assert.deepEqual(await pjFiles(name), ['src/a.vhd', 'src/b.vhd', 'src/c.vhd', 'src/st.vhd']);
+  assert.deepEqual(await pjFiles(name), ['xc3s250e/src/a.vhd', 'xc3s250e/src/b.vhd', 'xc3s250e/src/c.vhd', 'xc3s250e/src/st.vhd']);
   assert.deepEqual(await excluded(name), []);
   // Cancel: nothing removed
   await rowClick(page, 'b');
@@ -146,55 +148,55 @@ uiTest('#5720 Remove from Project of a selection (its menu): the files kept in t
   await page.waitDialog('Remove Source');
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
-  assert.deepEqual(await pjFiles(name), ['src/a.vhd', 'src/b.vhd', 'src/c.vhd', 'src/st.vhd']);
+  assert.deepEqual(await pjFiles(name), ['xc3s250e/src/a.vhd', 'xc3s250e/src/b.vhd', 'xc3s250e/src/c.vhd', 'xc3s250e/src/st.vhd']);
   assert.deepEqual(await warnings(page), []);
 });
 
 uiTest('#5720 Delete on a selection: Remove and Delete Files deletes them (into the .trash), the drawing\'s HDL file with it; Undo writes them back', E, async (page) => {
   const name = 'MultiDel';
   await openMulti(page, name);
-  const before = Object.fromEntries(await Promise.all(['src/b.vhd', 'src/st.fsm.json', 'src/st.vhd'].map(async (f) => [f, await readWs(env, name, f)])));
+  const before = Object.fromEntries(await Promise.all(['xc3s250e/src/b.vhd', 'xc3s250e/src/st.fsm.json', 'xc3s250e/src/st.vhd'].map(async (f) => [f, await readWs(env, name, f)])));
   // the drawing open: closed with its files
-  await page.eval(() => window.SilinxApp.openFile('src/st.fsm.json'));
-  await page.waitFor(() => String(window.Silinx.active?.id || '').endsWith(':src/st.fsm.json'), [], { what: 'the drawing open' });
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/st.fsm.json'));
+  await page.waitFor(() => String(window.Silinx.active?.id || '').endsWith(':xc3s250e/src/st.fsm.json'), [], { what: 'the drawing open' });
   await rowClick(page, 'b');
   await rowClick(page, 'st', { modifiers: CTRL });
   await page.key('Delete');
   await page.waitDialog('Remove Source');
-  assert.equal(await question(page), "Remove these 2 sources from the project?\n'src/b.vhd'\n'src/st.fsm.json' and its HDL file 'src/st.vhd'\n(The files stay in the project folder: Undo or Add to Project in the Files view brings them back.)\n\nRemove and Delete Files moves them to the workspace's .trash folder.");
+  assert.equal(await question(page), "Remove these 2 sources from the project?\n'xc3s250e/src/b.vhd'\n'xc3s250e/src/st.fsm.json' and its HDL file 'xc3s250e/src/st.vhd'\n(The files stay in the project folder: Undo or Add to Project in the Files view brings them back.)\n\nRemove and Delete Files moves them to the workspace's .trash folder.");
   await page.dialogButton('Remove and Delete Files');
   await page.waitNoDialog();
   await page.waitFor(() => document.querySelectorAll('#hier .row[data-key^="m:"]').length === 2, [], { what: 'two modules left' });
   assert.deepEqual(await modules(page), ['a', 'c']);
-  assert.deepEqual(await pjFiles(name), ['src/a.vhd', 'src/c.vhd']);
+  assert.deepEqual(await pjFiles(name), ['xc3s250e/src/a.vhd', 'xc3s250e/src/c.vhd']);
   assert.deepEqual(await excluded(name), []);
   for (const f of Object.keys(before)) assert.equal(onDisk(name, f), false, `${f} deleted`);
   assert.deepEqual(await page.eval(() => window.Silinx.docs.map((d) => String(d.id))), ['summary']);
-  await page.waitConsole(/^Removed src\/st\.fsm\.json and its HDL file/m);
+  await page.waitConsole(/^Removed xc3s250e\/src\/st\.fsm\.json and its HDL file/m);
   assert.deepEqual(await consoleLines(page, /^Removed /), [
-    'Removed src/b.vhd from the project and deleted it (moved to the workspace\'s .trash folder).',
-    'Removed src/st.fsm.json and its HDL file src/st.vhd from the project and deleted them (moved to the workspace\'s .trash folder).',
+    'Removed xc3s250e/src/b.vhd from the project and deleted it (moved to the workspace\'s .trash folder).',
+    'Removed xc3s250e/src/st.fsm.json and its HDL file xc3s250e/src/st.vhd from the project and deleted them (moved to the workspace\'s .trash folder).',
   ]);
   // in the .trash
   const trash = path.join(env.server.workspace, '.trash');
-  const inTrash = fs.readdirSync(trash).filter((d) => d.startsWith(`${name}-`)).flatMap((d) => fs.readdirSync(path.join(trash, d, 'src')));
+  const inTrash = fs.readdirSync(trash).filter((d) => d.startsWith(`${name}-`)).flatMap((d) => fs.readdirSync(path.join(trash, d, 'xc3s250e/src')));
   assert.deepEqual(inTrash.sort(), ['b.vhd', 'st.fsm.json', 'st.vhd']);
   // Undo: the files written back, in the project again
   await page.menu('Edit', 'Undo Remove from Project');
   await page.waitFor(() => document.querySelectorAll('#hier .row[data-key^="m:"]').length === 4, [], { what: 'the modules back' });
   for (const [f, text] of Object.entries(before)) assert.equal(await readWs(env, name, f), text, `${f} back`);
-  assert.deepEqual(await pjFiles(name), ['src/a.vhd', 'src/b.vhd', 'src/c.vhd', 'src/st.vhd']);
+  assert.deepEqual(await pjFiles(name), ['xc3s250e/src/a.vhd', 'xc3s250e/src/b.vhd', 'xc3s250e/src/c.vhd', 'xc3s250e/src/st.vhd']);
   // Delete on one row (no selection of several): that source; its one file
   await rowClick(page, 'c');
   await page.key('Delete');
   await page.waitDialog('Remove Source');
-  assert.equal(await question(page), "Remove 'src/c.vhd' from the project?\n(The file stays in the project folder: Undo or Add to Project in the Files view brings it back.)\n\nRemove and Delete File moves it to the workspace's .trash folder.");
+  assert.equal(await question(page), "Remove 'xc3s250e/src/c.vhd' from the project?\n(The file stays in the project folder: Undo or Add to Project in the Files view brings it back.)\n\nRemove and Delete File moves it to the workspace's .trash folder.");
   assert.deepEqual(await badButtons(page), []);
   assert.deepEqual(await buttons(page), ['Remove from Project*', 'Remove and Delete File', 'Cancel']);
   await page.dialogButton('Remove and Delete File');
   await page.waitNoDialog();
-  await page.waitConsole(/^Removed src\/c\.vhd from the project and deleted it \(moved to the workspace's \.trash folder\)\.$/m);
-  assert.equal(onDisk(name, 'src/c.vhd'), false);
+  await page.waitConsole(/^Removed xc3s250e\/src\/c\.vhd from the project and deleted it \(moved to the workspace's \.trash folder\)\.$/m);
+  assert.equal(onDisk(name, 'xc3s250e/src/c.vhd'), false);
   assert.deepEqual(await modules(page), ['a', 'b', 'st']);
   assert.deepEqual(await warnings(page), []);
 });
@@ -210,16 +212,16 @@ uiTest('#5720 in Portuguese: a selection\'s menu, the question and its buttons, 
     assert.deepEqual(await menuItems(page), ['Abrir', 'Duplicar', 'Remover…', 'Mudar o Nome… (disabled)', 'Definir como Módulo de Topo (disabled)', 'Propriedades da Fonte… (disabled)']);
     await page.click('body > .menu-popup .mi', { text: 'Remover…' });
     await page.waitDialog('Remover Fonte');
-    assert.equal(await question(page), "Remover estas 3 fontes do projeto?\n'src/a.vhd'\n'src/b.vhd'\n'src/c.vhd'\n(Os ficheiros ficam na pasta do projeto: Anular ou Acrescentar ao Projeto na vista Ficheiros repõe-nos.)\n\nRemover e Apagar Ficheiros move-os para a pasta .trash da área de trabalho.");
+    assert.equal(await question(page), "Remover estas 3 fontes do projeto?\n'xc3s250e/src/a.vhd'\n'xc3s250e/src/b.vhd'\n'xc3s250e/src/c.vhd'\n(Os ficheiros ficam na pasta do projeto: Anular ou Acrescentar ao Projeto na vista Ficheiros repõe-nos.)\n\nRemover e Apagar Ficheiros move-os para a pasta .trash da área de trabalho.");
     assert.deepEqual(await badButtons(page), []);
   assert.deepEqual(await buttons(page), ['Remover do Projeto*', 'Remover e Apagar Ficheiros', 'Cancelar']);
     await page.dialogButton('Remover e Apagar Ficheiros');
     await page.waitNoDialog();
     await page.waitFor(() => document.querySelectorAll('#hier .row[data-key^="m:"]').length === 1, [], { what: 'st left' });
-    await page.waitConsole(/^Removido src\/c\.vhd do projeto/m);
-    assert.deepEqual(await consoleLines(page, /^Removido /), ['src/a.vhd', 'src/b.vhd', 'src/c.vhd'].map((f) => `Removido ${f} do projeto, e apagado (movido para a pasta .trash da área de trabalho).`));
+    await page.waitConsole(/^Removido xc3s250e\/src\/c\.vhd do projeto/m);
+    assert.deepEqual(await consoleLines(page, /^Removido /), ['xc3s250e/src/a.vhd', 'xc3s250e/src/b.vhd', 'xc3s250e/src/c.vhd'].map((f) => `Removido ${f} do projeto, e apagado (movido para a pasta .trash da área de trabalho).`));
     await page.waitFor(() => [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('Removidas 3 fontes do projeto')), [], { what: 'the toast in Portuguese' });
-    assert.ok(!onDisk(name, 'src/a.vhd') && !onDisk(name, 'src/b.vhd') && !onDisk(name, 'src/c.vhd'));
+    assert.ok(!onDisk(name, 'xc3s250e/src/a.vhd') && !onDisk(name, 'xc3s250e/src/b.vhd') && !onDisk(name, 'xc3s250e/src/c.vhd'));
   } finally {
     await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   }

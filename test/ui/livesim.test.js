@@ -8,6 +8,8 @@ import { TEXTS, untranslated } from './i18n-check.js';
 import { newDoc, normalizeDoc, symbolPins } from '../../core/schdoc.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -44,10 +46,10 @@ const wireLevel = (page, wireId) => page.eval((sel, id) => [...document.querySel
 
 uiTest('live schematic simulation: toggle inputs, wire colours, outputs, clock step, bus editor, module pins, Esc', E, async (page) => {
   const doc = schematic();
-  await makeProject(env, { name: 'LivePj', files: { 'src/half.vhd': HALF, 'src/live.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'LivePj', files: { 'xc3s250e/src/half.vhd': HALF, 'xc3s250e/src/live.sch.json': JSON.stringify(doc) } });
   await page.openProject('LivePj');
-  await page.eval(() => window.SilinxApp.openSch('src/live.sch.json'));
-  await page.waitFor((sel) => window.Silinx.active?.id === 'sch:src/live.sch.json' && document.querySelector(`${sel} .se-btn[data-act=sim]`), [ED]);
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/live.sch.json'));
+  await page.waitFor((sel) => window.Silinx.active?.id === 'sch:xc3s250e/src/live.sch.json' && document.querySelector(`${sel} .se-btn[data-act=sim]`), [ED]);
   // Simulate
   await page.click(`${ED} .se-btn[data-act=sim]`);
   await page.waitFor((sel) => document.querySelector(sel)?.classList.contains('sim-mode') && document.querySelector(`${sel} .se-simlayer .lv-ctl`), [ED], { what: 'simulation mode' });
@@ -153,9 +155,9 @@ uiTest('live schematic simulation is refused with the errors listed (two drivers
   const pins = doc.symbols.map((s) => symbolPins(normalizeDoc({ ...doc, symbols: [s] }).symbols[0]));
   const o1 = pins[0].find((p) => p.name === 'O'), o2 = pins[1].find((p) => p.name === 'O');
   doc.wires.push({ id: 'W1', points: [{ x: o1.x, y: o1.y }, { x: o1.x + 30, y: o1.y }, { x: o1.x + 30, y: o2.y }, { x: o2.x, y: o2.y }] });
-  await makeProject(env, { name: 'BadPj', files: { 'src/bad.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'BadPj', files: { 'xc3s250e/src/bad.sch.json': JSON.stringify(doc) } });
   await page.openProject('BadPj');
-  await page.eval(() => window.SilinxApp.openSch('src/bad.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/bad.sch.json'));
   await page.waitFor((sel) => document.querySelector(`${sel} .se-btn[data-act=sim]`), [ED]);
   await page.click(`${ED} .se-btn[data-act=sim]`);
   // (in the console, in both interfaces, #2805: its errors in the Errors tab, in front)
@@ -168,10 +170,10 @@ uiTest('live schematic simulation is refused with the errors listed (two drivers
 
 uiTest('#1110 Try it: a clock marker clicked (one cycle) goes green a moment, back to its level after; green while the clock runs, not after Pause', E, async (page) => {
   const doc = schematic();
-  await makeProject(env, { name: 'TickPj', files: { 'src/half.vhd': HALF, 'src/live.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'TickPj', files: { 'xc3s250e/src/half.vhd': HALF, 'xc3s250e/src/live.sch.json': JSON.stringify(doc) } });
   await page.openProject('TickPj');
-  await page.eval(() => window.SilinxApp.openSch('src/live.sch.json'));
-  await page.waitFor((sel) => window.Silinx.active?.id === 'sch:src/live.sch.json' && document.querySelector(`${sel} .se-btn[data-act=sim]`), [ED]);
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/live.sch.json'));
+  await page.waitFor((sel) => window.Silinx.active?.id === 'sch:xc3s250e/src/live.sch.json' && document.querySelector(`${sel} .se-btn[data-act=sim]`), [ED]);
   await page.click(`${ED} .se-btn[data-act=sim]`);
   await page.waitFor((sel) => document.querySelector(`${sel} .se-simlayer .lv-ctl`), [ED], { what: 'simulation mode' });
   const CLK = `${ED} .se-simlayer .lv-clk[data-port="${portId(doc, 'clk')}"]`;
@@ -204,9 +206,9 @@ uiTest('#1124 Try it: turned and mirrored I/O markers get their switch, LED and 
   doc.ports.push({ id: 'P1', name: 'a', dir: 'in', width: 1, ...A, side: 'N' }, { id: 'P2', name: 'b', dir: 'in', width: 1, ...B, side: 'E' },
     { id: 'P3', name: 'y', dir: 'out', width: 1, ...Y, side: 'S' });
   doc.wires.push({ id: 'W1', points: [A, { x: I0.x, y: I0.y }] }, { id: 'W2', points: [B, { x: I1.x, y: I1.y }] }, { id: 'W3', points: [{ x: O.x, y: O.y }, Y] });
-  await makeProject(env, { name: 'TurnPj', files: { 'src/turned.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'TurnPj', files: { 'xc3s250e/src/turned.sch.json': JSON.stringify(doc) } });
   await page.openProject('TurnPj');
-  await page.eval(() => window.SilinxApp.openSch('src/turned.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/turned.sch.json'));
   await page.waitFor((sel) => document.querySelector(`${sel} .se-btn[data-act=sim]`), [ED]);
   await page.click(`${ED} .se-btn[data-act=sim]`);
   await page.waitFor((sel) => document.querySelector(`${sel} .se-simlayer .lv-sw`), [ED], { what: 'simulation mode' });
@@ -226,10 +228,10 @@ uiTest('#1124 Try it: turned and mirrored I/O markers get their switch, LED and 
 
 uiTest('#4601 Try it kept running through a compile of the same sources (silinx.json changed outside Silinx: the project read again), its inputs as they were; left when a module it uses changes (a body of the same ports)', E, async (page) => {
   const doc = schematic();
-  await makeProject(env, { name: 'KeepPj', files: { 'src/half.vhd': HALF, 'src/live.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'KeepPj', files: { 'xc3s250e/src/half.vhd': HALF, 'xc3s250e/src/live.sch.json': JSON.stringify(doc) } });
   await page.openProject('KeepPj');
-  await page.eval(() => window.SilinxApp.openSch('src/live.sch.json'));
-  await page.waitFor((sel) => window.Silinx.active?.id === 'sch:src/live.sch.json' && document.querySelector(`${sel} .se-btn[data-act=sim]`), [ED]);
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/live.sch.json'));
+  await page.waitFor((sel) => window.Silinx.active?.id === 'sch:xc3s250e/src/live.sch.json' && document.querySelector(`${sel} .se-btn[data-act=sim]`), [ED]);
   await page.click(`${ED} .se-btn[data-act=sim]`);
   await page.waitFor((sel) => document.querySelector(sel)?.classList.contains('sim-mode') && document.querySelector(`${sel} .se-simlayer .lv-ctl`), [ED], { what: 'simulation mode' });
   await page.click(`${ED} .lv-ctl[data-port="${portId(doc, 'a')}"]`);
@@ -245,8 +247,8 @@ uiTest('#4601 Try it kept running through a compile of the same sources (silinx.
   assert.equal(await page.eval(() => window.Silinx.active.schEditor.simulating), true, 'Try it kept');
   assert.equal(await wireLevel(page, 'W1'), 'lv-1');
   // the half adder's body changed (its ports the same): Try it left, not running a model of the old one
-  await writeWs(env, 'KeepPj', 'src/half.vhd', HALF.replace('s <= x xor y', 's <= not (x xor y)'));
-  await page.waitConsole(/Changed outside Silinx: src\/half\.vhd\./);
+  await writeWs(env, 'KeepPj', 'xc3s250e/src/half.vhd', HALF.replace('s <= x xor y', 's <= not (x xor y)'));
+  await page.waitConsole(/Changed outside Silinx: xc3s250e\/src\/half\.vhd\./);
   await page.waitFor((sel) => !window.Silinx.active.schEditor.simulating && !document.querySelector(sel).classList.contains('sim-mode'), [ED], { what: 'Try it left' });
   const lines = (await page.consoleText()).split('\n').filter((l) => /^(WARNING|ERROR)/.test(l));
   assert.deepEqual(lines, []);

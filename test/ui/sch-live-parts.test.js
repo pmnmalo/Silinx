@@ -10,6 +10,8 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { newDoc, normalizeDoc, symbolPins } from '../../core/schdoc.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -45,10 +47,10 @@ const portId = (doc, name) => doc.ports.find((p) => p.name === name).id;
 
 uiTest('#405 Try it parts: the bus value editor, the clock\'s Run and Pause, the panel and a module instance\'s pins', E, async (page) => {
   const doc = schematic();
-  await makeProject(env, { name: 'LiveParts', files: { 'src/half.vhd': HALF, 'src/live.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'LiveParts', files: { 'xc3s250e/src/half.vhd': HALF, 'xc3s250e/src/live.sch.json': JSON.stringify(doc) } });
   await page.openProject('LiveParts');
-  await page.eval(() => window.SilinxApp.openSch('src/live.sch.json'));
-  await page.waitFor((sel) => window.Silinx.active?.id === 'sch:src/live.sch.json' && document.querySelector(`${sel} .se-btn[data-act=sim]`), [ED]);
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/live.sch.json'));
+  await page.waitFor((sel) => window.Silinx.active?.id === 'sch:xc3s250e/src/live.sch.json' && document.querySelector(`${sel} .se-btn[data-act=sim]`), [ED]);
   await page.click(`${ED} .se-btn[data-act=sim]`);
   await page.waitFor((sel) => document.querySelector(`${sel} .se-simlayer .lv-ctl`), [ED], { what: 'Try it' });
   const ev = (fn, ...a) => page.eval(fn, ED, ...a);
@@ -124,10 +126,10 @@ uiTest('#405 Try it parts: the bus value editor, the clock\'s Run and Pause, the
 
 uiTest('#2106 Try it keeps the inputs\' values of the last Try it; Reset sets them back to 0; a marker removed in between', E, async (page) => {
   const doc = schematic();
-  await makeProject(env, { name: 'LiveKeep', files: { 'src/half.vhd': HALF, 'src/live.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'LiveKeep', files: { 'xc3s250e/src/half.vhd': HALF, 'xc3s250e/src/live.sch.json': JSON.stringify(doc) } });
   await page.openProject('LiveKeep');
-  await page.eval(() => window.SilinxApp.openSch('src/live.sch.json'));
-  await page.waitFor((sel) => window.Silinx.active?.id === 'sch:src/live.sch.json' && document.querySelector(`${sel} .se-btn[data-act=sim]`), [ED]);
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/live.sch.json'));
+  await page.waitFor((sel) => window.Silinx.active?.id === 'sch:xc3s250e/src/live.sch.json' && document.querySelector(`${sel} .se-btn[data-act=sim]`), [ED]);
   const tryIt = async () => {
     await page.click(`${ED} .se-btn[data-act=sim]`);
     await page.waitFor((sel) => document.querySelector(`${sel} .se-simlayer .lv-ctl`), [ED], { what: 'Try it' });
@@ -194,10 +196,10 @@ uiTest('#2106 Try it keeps the inputs\' values of the last Try it; Reset sets th
 
 uiTest('#2160 Try it\'s buses: no plain Binary, Binary (Unsigned) by default and for a Binary saved before', E, async (page) => {
   const doc = schematic();
-  await makeProject(env, { name: 'LiveRadix', files: { 'src/half.vhd': HALF, 'src/live.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'LiveRadix', files: { 'xc3s250e/src/half.vhd': HALF, 'xc3s250e/src/live.sch.json': JSON.stringify(doc) } });
   await page.openProject('LiveRadix');
-  await page.eval(() => window.SilinxApp.openSch('src/live.sch.json'));
-  await page.waitFor((sel) => window.Silinx.active?.id === 'sch:src/live.sch.json' && document.querySelector(`${sel} .se-btn[data-act=sim]`), [ED]);
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/live.sch.json'));
+  await page.waitFor((sel) => window.Silinx.active?.id === 'sch:xc3s250e/src/live.sch.json' && document.querySelector(`${sel} .se-btn[data-act=sim]`), [ED]);
   const setSaved = (v) => page.eval(async (v) => { const k = (await import('/js/prefs.js')).prefKey('xl.sch.liveRadix'); if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); }, v);
   const tryIt = async () => {
     await page.click(`${ED} .se-btn[data-act=sim]`);
