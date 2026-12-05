@@ -15,6 +15,7 @@ import { lockFields } from './lock-fields.js';
 import { nodeFields } from './circuit-node-props.js';
 import { cableWiringBlock } from './circuit-cable-wiring.js';
 import { isNodePart } from '/core/bench-system.js';
+import { benchDevices } from '/core/implement-in.js';
 
 // the selected part's details (#4126, core/circuit-part-info.js): what it does; an IC's chip, family, package, supply,
 // logic, delay, outputs, an input left open; a part's pins' roles (an IC's: its pinout above)
@@ -56,6 +57,15 @@ export function mountCircuitSide(ctx) {
     apply(r);
     if (L && !r.error) await L.afterLanguage(M(), id, benchPath() === 'bench/bench.circ.json');
   };
+
+  // a chip's Implement in…: the bench's devices, the one chosen its implementation (web/js/implement-in-ui.js)
+  function implementInRow(p) {
+    const devs = benchDevices(M());
+    const pick = h('select', { class: 'circ-implement-in', 'data-no-i18n': 'true' }, ...devs.map((x) => h('option', { value: x.id }, x.id)));
+    const go = h('button', { class: 'circ-implement-go', disabled: !devs.length }, 'Implement');
+    go.addEventListener('click', async () => (await import('./implement-in-ui.js')).implementInUi(p.id, pick.value));
+    return field('Implement in', h('span', { class: 'circ-implement' }, pick, go));
+  }
 
   function renderSelection() {
     const s = sel();
@@ -134,6 +144,8 @@ export function mountCircuitSide(ctx) {
       kids.push(...nodeFields(p, d, async (fields) => setNode(p.id, fields), field,
         async (op) => apply((await import('/core/bench-node.js')).editInterface(M(), p.id, op, { path: benchPath() })),
         benchOwn() ? async (to) => apply((await import('/core/bench-node.js')).renameNode(M(), p.id, to, { path: benchPath() })) : null));   // (its node's id, #6683)
+      // (a chip of the project's bench: Implement in… one of its devices, #7196)
+      if (/^module:/.test(p.type) && benchPath() === 'bench/bench.circ.json' && !readOnly) kids.push(implementInRow(p));
       if (d) kids.push(infoBlock(partInfo(p.type)));
       if (d?.inputs || d?.lamps) kids.push(h('div', { class: 'circ-note' }, `${d.inputs ? 'Input' : 'Output'} ${portName(p)}${(d.inputs || d.lamps).length > 1 ? '_…' : ''} of the HDL`));
       selSection.replaceChildren(...kids.filter(Boolean));

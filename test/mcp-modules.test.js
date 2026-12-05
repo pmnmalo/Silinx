@@ -77,7 +77,7 @@ test('the tools: those of the areas, the ones of before the split in their order
   assert.deepEqual(names(SYSTEM_TOOLS), ['edit_system', 'check_system']);   // (edit_system gone, its call an error; check_system deprecated, #6590)
   assert.deepEqual(names(FSM_TOOLS), ['set_fsm', 'edit_fsm']);
   assert.deepEqual(Object.keys(FSM_TOOLS[0].actions), ['outputs', 'look', 'condition', 'encoding']);   // (a state's or a transition's outputs, #3814; its look, #3883; a transition's condition, #4489; the encoding, #4908)
-  assert.deepEqual(names(CIRCUIT_TOOLS), ['circuit_parts', 'edit_circuit']);   // (a digital circuit's parts and edits, #3897)
+  assert.deepEqual(names(CIRCUIT_TOOLS), ['circuit_parts', 'edit_circuit', 'implement_in']);   // (a digital circuit's parts and edits, #3897; Implement in…, #7196)
   assert.deepEqual(names(KICAD_TOOLS), ['part_libraries', 'import_part', 'export_part']);   // (a project's KiCad parts, #4280)
   assert.deepEqual(names(PART_TOOLS), ['new_part', 'edit_part']);   // (part packages, #6394)
   assert.deepEqual(names(SCHEMATIC_TOOLS), ['rearrange_wires', 'rearrange_schematic', 'move_junction', 'add_markers', 'set_wire_style']);

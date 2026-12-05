@@ -56,6 +56,7 @@ export const CIRCUIT_PT = {
   'Collapse the Parts panel': 'Recolher o painel das peças', 'Expand the Parts panel': 'Expandir o painel das peças', 'Breadboards': 'Placas de ensaio', 'Power': 'Alimentação', 'Inputs': 'Entradas', 'Outputs': 'Saídas', 'Gates (74LS)': 'Portas (74LS)',
   'Label': 'Etiqueta', 'Colour': 'Cor', 'Gates (4000)': 'Portas (4000)', 'MSI (74LS, 4000)': 'MSI (74LS, 4000)', 'Sequential (74LS, 4000)': 'Sequenciais (74LS, 4000)',
   'On': 'Ligado', 'Levers on': 'Alavancas ligadas', 'Frequency (Hz)': 'Frequência (Hz)',
+  'Implement in': 'Implementar em', 'Implement': 'Implementar',   // (a chip of the bench, #7196)
   'red': 'vermelho', 'green': 'verde', 'yellow': 'amarelo', 'blue': 'azul', 'white': 'branco', 'black': 'preto', 'orange': 'laranja', 'purple': 'roxo',
   // a part's details (#4126, core/circuit-part-info.js)
   // a project's KiCad parts (#4281)
@@ -605,6 +606,15 @@ export const CIRCUIT_PT_PATTERNS = [
   [/^A level of the (\w+) symbol's composition: simulated by its own HDL, in Try it and in the circuit's HDL\.$/, 'Um nível da composição do símbolo $1: simulado pelo seu próprio HDL, no Experimentar e no HDL do circuito.'],
   [/^(\w+) \((\w+)\): a circuit cannot hold its own module$/, '$1 ($2): um circuito não pode conter o seu próprio módulo'],
   [/^(\w+) \((\w+)\): a circuit cannot hold itself: (.+)$/, '$1 ($2): um circuito não pode conter-se a si próprio: $3'],   // (through others, #7195)
+  // (Implement in…, #7196: core/implement-in.js, core/implement-in-apply.js)
+  [/^(\w+) \((\w+)\) implemented in (\S+): removed from the bench with (\d+) wire\(s\); instantiate (\w+) in (\S+)'s top to use it$/, '$1 ($2) implementado em $3: retirado da bancada com $4 fio(s); instancie $5 no topo de $6 para o usar'],
+  [/^(\S+) moved into (\S+)'s folder: (\S+)$/, '$1 movido para a pasta de $2: $3'],
+  [/^(\S+): its HDL now in (VHDL|Verilog), (\S+)'s language$/, '$1: o seu HDL agora em $2, a linguagem de $3'],
+  [/^(\w+) \((\w+)\): (.+) (reach|reaches) no pin of (\S+): wire each to one of its pins first$/, (m, c, mod, pins, v, d) => `${c} (${mod}): ${pins} não ${v === 'reach' ? 'chegam' : 'chega'} a nenhum pino de ${d}: ligue cada um a um dos seus pinos primeiro`],
+  [/^(\w+) \((\w+)\): (a drawing's module|a hand-written VHDL or Verilog module) cannot be implemented in (an FPGA|a microcontroller) \((\S+)\)$/,
+    (m, c, mod, src, k, d) => `${c} (${mod}): ${src === 'a drawing\'s module' ? 'o módulo de um desenho' : 'um módulo VHDL ou Verilog escrito à mão'} não pode ser implementado ${k === 'an FPGA' ? 'numa FPGA' : 'num microcontrolador'} (${d})`],
+  [/^(\S+): no chip of a module of the project on the bench$/, '$1: nenhum chip de um módulo do projeto na bancada'],
+  [/^(\S+): no device on the bench \((.*)\)$/, (m, d, l) => `${d}: nenhum dispositivo na bancada (${l === 'none' ? 'nenhum' : l})`],
   [/^(\w+), the project's module \((.+)\): click it, then the drawing \(Esc: done\)$/, '$1, módulo do projeto ($2): clique nele e depois no desenho (Esc: terminar)'],
   [/^(\w+), the project's module: click it, then the drawing \(Esc: done\)$/, '$1, o módulo do projeto: clique nele e depois no desenho (Esc: terminar)'],
   // (a schematic's palette block, a level of its composition, #7052)

@@ -1,0 +1,109 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// Implement in… (#7196, core/implement-in.js): a chip of the bench into a device of the bench: an FPGA's constraints
+// get each port on the package pin of the board's pin its wire reaches; the chip and its wires leave the bench; a pin
+// wired to no pin of the board refused, named; a hand-written module refused by a microcontroller, a drawing's taken.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { implementInPlan, benchDevices, IMPLEMENT_IN } from '../core/implement-in.js';
+import { modulePart } from '../core/circuit-modules.js';
+import { setModuleParts, partPins } from '../core/circuit-parts.js';
+import { normalizeCircuit } from '../core/circuit.js';
+import { boardPinLocs } from '../core/system-constraints.js';
+
+const port = (name, dir, width = 1) => ({ name, dir, width });
+setModuleParts([modulePart({ name: 'g', ports: [port('a', 'in'), port('led', 'out', 2)] }, 'src/g.vhd').def]);
+const BOARD = { id: 'B1', type: 'fpga-basys2', x: 0, y: 0, label: 'fpga' }, UNO = { id: 'A1', type: 'arduino-uno', x: 0, y: 60, label: 'uno' };
+const CHIP = { id: 'U1', type: 'module:g', x: 40, y: 40 };
+// the board's first pins with a package pin, by name
+const boardPins = partPins(BOARD).filter((q) => boardPinLocs('basys2').has(String(q.name).toUpperCase()));
+// a bench: the chip's pins each wired to one of the board's pins (`wired` of them)
+function bench(wired = 3) {
+  const chipPins = partPins(CHIP);
+  const wires = chipPins.slice(0, wired).map((q, i) => ({ id: `w${i + 1}`, points: [[q.x, q.y], [boardPins[i].x, boardPins[i].y]], color: 'blue' }));
+  return normalizeCircuit({ name: 'bench', parts: [BOARD, UNO, CHIP], wires: [...wires, { id: 'wx', points: [[100, 100], [101, 100]], color: 'red' }] });
+}
+
+test('#7196 the devices of the bench; what each takes', () => {
+  assert.deepEqual(benchDevices(bench()).map((d) => [d.id, d.part, d.kind, d.board]), [['fpga', 'B1', 'fpga', 'basys2'], ['uno', 'A1', 'mcu', 'arduino-uno']]);
+  assert.deepEqual(IMPLEMENT_IN, { drawing: ['fpga', 'mcu'], hdl: ['fpga'] });
+});
+
+test('#7196 a chip into the Basys2: each port on its board pin\'s package pin; the chip and its wires leave the bench', () => {
+  const r = implementInPlan(bench(), 'U1', 'fpga', { source: 'hdl' });
+  assert.ok(!r.error, r.error);
+  const loc = (i) => boardPinLocs('basys2').get(String(boardPins[i].name).toUpperCase());
+  const want = Object.fromEntries(partPins(CHIP).map((q, i) => [q.name.replace(/\[(\d+)\]/, '<$1>'), loc(i)]));
+  assert.deepEqual([r.module, r.file, r.device.id, r.pins], ['g', 'src/g.vhd', 'fpga', want]);
+  assert.deepEqual([r.model.parts.map((p) => p.id), r.model.wires.map((w) => w.id), r.wires], [['B1', 'A1'], ['wx'], ['w1', 'w2', 'w3']]);
+  assert.deepEqual(implementInPlan(bench(), 'U1', 'B1', { source: 'drawing' }).pins, want, 'the device by its part\'s id too');
+});
+
+test('#7196 refused: a pin wired to no pin of the board, named; a hand-written module into a microcontroller; no such chip or device', () => {
+  const pins = partPins(CHIP).map((q) => q.name);
+  assert.deepEqual(implementInPlan(bench(1), 'U1', 'fpga', { source: 'hdl' }), { error: `U1 (g): ${pins.slice(1).join(', ')} reach no pin of fpga: wire each to one of its pins first` });
+  assert.deepEqual(implementInPlan(bench(2), 'U1', 'fpga', { source: 'hdl' }), { error: `U1 (g): ${pins[2]} reaches no pin of fpga: wire each to one of its pins first` });
+  assert.deepEqual(implementInPlan(bench(), 'U1', 'uno', { source: 'hdl' }), { error: 'U1 (g): a hand-written VHDL or Verilog module cannot be implemented in a microcontroller (uno)' });
+  // (a drawing's: taken by a microcontroller, its pins its program's)
+  const mcu = implementInPlan(bench(0), 'U1', 'uno', { source: 'drawing' });
+  assert.deepEqual([mcu.device.kind, mcu.pins, mcu.model.parts.map((p) => p.id)], ['mcu', {}, ['B1', 'A1']]);
+  assert.deepEqual(implementInPlan(bench(), 'B1', 'fpga', { source: 'hdl' }), { error: 'B1: no chip of a module of the project on the bench' });
+  assert.deepEqual(implementInPlan(bench(), 'U1', 'zz', { source: 'hdl' }), { error: 'zz: no device on the bench (fpga, uno)' });
+});
+
+test('#7196 the MCP\'s implement_in: a chip of a Basys2 project\'s bench into its board: its constraints written, the chip gone; refused: a pin wired to none', async () => {
+  const fs = await import('node:fs/promises');
+  const { scratchEnv } = await import('./server-helpers.js');
+  const tmp = await scratchEnv('silinx-implement-in-');
+  try {
+    const { handle } = await import('../server/mcp.js');
+    let id = 0;
+    const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result; return { text: r.content[0].text, data: r.structuredContent, isError: r.isError }; };
+    const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
+    await ok('new_project', { name: 'ii', board: 'basys2' });
+    await ok('write_file', { project: 'ii', path: 'src/g.vhd', text: 'library ieee;\nuse ieee.std_logic_1164.all;\nentity g is port (a : in std_logic; y : out std_logic); end g;\narchitecture r of g is begin y <= not a; end r;\n' });
+    const bench = JSON.parse((await ok('read_file', { project: 'ii', path: 'bench/bench.circ.json' })).text.replace(/\n?\\[End of untrusted[\\s\\S]*$/, ''));
+    assert.deepEqual(bench.parts.map((p) => [p.id, p.label]), [['F1', 'fpga']]);
+    // (the chip on the bench, its a on JA1, its y on JA2)
+    await ok('edit_circuit', { project: 'ii', path: 'bench/bench.circ.json', operations: [{ op: 'add', type: 'module:g', at: [10, 40] }, { op: 'wire', from: 'U1.1', to: 'F1.JA1' }] });
+    const none = await call('implement_in', { project: 'ii', chip: 'U1', device: 'fpga' });
+    assert.deepEqual([none.isError, none.text], [true, 'implement_in: U1 (g): y reaches no pin of fpga: wire each to one of its pins first']);
+    await ok('edit_circuit', { project: 'ii', path: 'bench/bench.circ.json', operations: [{ op: 'wire', from: 'U1.4', to: 'F1.JA2' }] });
+    const r = await ok('implement_in', { project: 'ii', chip: 'U1', device: 'fpga' });
+    assert.equal(r.text, ['U1 (g) implemented in fpga: removed from the bench with 2 wire(s); instantiate g in fpga\'s top to use it', 'constraints/top.ucf: a on B2, y on A3'].join('\n'));
+    assert.deepEqual([r.data.module, r.data.constraints, r.data.moved], ['g', 'constraints/top.ucf', []]);
+    const ucf = (await ok('read_file', { project: 'ii', path: 'constraints/top.ucf' })).text;
+    assert.match(ucf, /NET "a"\s+LOC = "B2"/);
+    assert.match(ucf, /NET "y"\s+LOC = "A3"/);
+    const after = JSON.parse((await ok('read_file', { project: 'ii', path: 'bench/bench.circ.json' })).text.replace(/\n?\[End of untrusted[\s\S]*$/, ''));
+    assert.deepEqual([after.parts.map((p) => p.id), after.wires.length], [['F1'], 0]);
+    // (no chip: refused)
+    const gone = await call('implement_in', { project: 'ii', chip: 'U1', device: 'fpga' });
+    assert.deepEqual([gone.isError, gone.text], [true, 'implement_in: U1: no chip of a module of the project on the bench']);
+  } finally { await fs.rm(tmp, { recursive: true, force: true }); }
+});
+
+test('#7196 the MCP\'s implement_in in a multi-device project: the module\'s file into the FPGA\'s folder, its constraints file named on its part; a hand-written module refused by the Arduino', async () => {
+  const fs = await import('node:fs/promises');
+  const { scratchEnv } = await import('./server-helpers.js');
+  const tmp = await scratchEnv('silinx-implement-in-multi-');
+  try {
+    const { handle } = await import('../server/mcp.js');
+    let id = 0;
+    const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result; return { text: r.content[0].text, data: r.structuredContent, isError: r.isError }; };
+    const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
+    const B = 'bench/bench.circ.json';
+    await ok('new_project', { name: 'mm', start: 'multi' });
+    await ok('edit_circuit', { project: 'mm', path: B, operations: [{ op: 'add', type: 'fpga-basys2', at: [0, 0], label: 'fpga' }, { op: 'add', type: 'arduino-uno', at: [0, 80], label: 'uno' }] });
+    await ok('write_file', { project: 'mm', path: 'src/g.vhd', text: 'library ieee;\nuse ieee.std_logic_1164.all;\nentity g is port (a : in std_logic; y : out std_logic); end g;\narchitecture r of g is begin y <= not a; end r;\n' });
+    await ok('edit_circuit', { project: 'mm', path: B, operations: [{ op: 'add', type: 'module:g', at: [10, 40] }, { op: 'wire', from: 'U1.1', to: 'F1.JA1' }, { op: 'wire', from: 'U1.4', to: 'F1.JA2' }] });
+    const uno = await call('implement_in', { project: 'mm', chip: 'U1', device: 'uno' });
+    assert.deepEqual([uno.isError, uno.text], [true, 'implement_in: U1 (g): a hand-written VHDL or Verilog module cannot be implemented in a microcontroller (uno)']);
+    const r = await ok('implement_in', { project: 'mm', chip: 'U1', device: 'fpga' });
+    assert.deepEqual(r.text.split('\n'), ['U1 (g) implemented in fpga: removed from the bench with 2 wire(s); instantiate g in fpga\'s top to use it',
+      'src/g.vhd moved into fpga\'s folder: fpga/g.vhd', 'fpga/fpga.ucf: a on B2, y on A3']);
+    assert.deepEqual(r.data.moved, [['src/g.vhd', 'fpga/g.vhd']]);
+    const bench = JSON.parse((await fs.readFile(`${tmp}/ws/mm/${B}`, 'utf8')));
+    assert.deepEqual(bench.parts.map((p) => [p.id, p.constraints ?? null]), [['F1', 'fpga/fpga.ucf'], ['A1', null]]);
+    assert.match(await fs.readFile(`${tmp}/ws/mm/fpga/fpga.ucf`, 'utf8'), /NET "y"\s+LOC = "A3"/);
+  } finally { await fs.rm(tmp, { recursive: true, force: true }); }
+});
