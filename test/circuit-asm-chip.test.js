@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// An ASM chart as an ideal chip on the bench (#7194, core/circuit-live-model.js asmChipModel): run by its own engine
+// An ASM chart as a virtual chip on the bench (#7194, core/circuit-live-model.js asmChipModel): run by its own engine
 // (core/asm-sim.js), it gives what its generated HDL gives, run live (liveModel, the reference). Every ASM chart of the
 // repository with no generics, and the lock's timer with an asynchronous reset active low, in VHDL and in Verilog, over
 // random inputs, its clock toggled and its reset pulsed: the same outputs at every step. One with generics runs by its

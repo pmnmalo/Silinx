@@ -185,7 +185,7 @@ inputs on its bottom row (pin 1 on its left), its outputs on its top row, a pin 
 change, so that it follows its module's ports; a module with an `inout` port has none. It is modelled by its module, as a
 KiCad part modelled by one (below): the circuit's HDL instantiates it (a vector port's bits one by one in VHDL,
 `seg(6) => …`; joined in Verilog, `.seg({…})`), Try it runs it live, and Check Circuit checks it against the module. A
-state diagram's, an ASM chart's, a truth table's or a Petri net's chip is an *ideal chip* (#7194): Try it runs it by the
+state diagram's, an ASM chart's, a truth table's or a Petri net's chip is an *virtual chip* (#7194): Try it runs it by the
 drawing's own engine, the one its Simulate panel steps (a table: the expression its results show; a net: its clock step),
 as its HDL would run (its state from its reset state, its next one on its clock pin's rising edge, its reset
 synchronous or not as the diagram says); its clock and reset are pins wired on the bench like any other, nothing
@@ -203,7 +203,7 @@ by Silinx HLS): the Parts panel leaves it out and `edit_circuit` refuses it. The
 
 ### Implement in…
 
-A chip of the project's bench (#7196) can be moved into one of the bench's devices: select it, and its side panel's
+A virtual chip of the project's bench (a chip of one of its modules, #7196, #7418) can be moved into one of the bench's devices: select it, and its side panel's
 **Implement in** lists the devices; **Implement** moves it. The chip and the wires on its pins leave the bench; in an
 FPGA, each of its ports goes on the package pin of the board's pin its wire reached, written into the device's
 constraints file (wire each of the chip's pins to one of the board's pins first: a pin wired to none is refused,

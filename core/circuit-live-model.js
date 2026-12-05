@@ -133,7 +133,7 @@ export function coreModel(d) {
   return liveModel(cores.get(key), d.core.entity, d.pkg ? PACKAGE_BUDGET : null);
 }
 
-// A state diagram on the bench as an ideal chip (#7194, the project model #7189's phase 6): its module's part run by the
+// A state diagram on the bench as a virtual chip (#7194, the project model #7189's phase 6): its module's part run by the
 // diagram's own engine (core/fsm.js stepFsm, the one simulate_drawing and Try it step), not by its generated HDL, with the
 // behaviour of that HDL (core/fsm-hdl.js), as a live model of core/circuit-live-model.js's shape: run(inputs) → outputs
 // ({ port: level }, a vector's bits port[i], the ports in lower case). Its state starts at its reset state (the HDL's

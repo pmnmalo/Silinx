@@ -49,7 +49,7 @@ test('#7196 refused: a pin wired to no pin of the board, named; a hand-written m
   // (a drawing's: taken by a microcontroller, its pins its program's)
   const mcu = implementInPlan(bench(0), 'U1', 'uno', { source: 'drawing' });
   assert.deepEqual([mcu.device.kind, mcu.pins, mcu.model.parts.map((p) => p.id)], ['mcu', {}, ['B1', 'A1']]);
-  assert.deepEqual(implementInPlan(bench(), 'B1', 'fpga', { source: 'hdl' }), { error: 'B1: no chip of a module of the project on the bench' });
+  assert.deepEqual(implementInPlan(bench(), 'B1', 'fpga', { source: 'hdl' }), { error: 'B1: no virtual chip of a module of the project on the bench' });
   assert.deepEqual(implementInPlan(bench(), 'U1', 'zz', { source: 'hdl' }), { error: 'zz: no device on the bench (fpga, uno)' });
 });
 
@@ -81,7 +81,7 @@ test('#7196 the MCP\'s implement_in: a chip of a Basys2 project\'s bench into it
     assert.deepEqual([after.parts.map((p) => p.id), after.wires.length], [['F1'], 0]);
     // (no chip: refused)
     const gone = await call('implement_in', { project: 'ii', chip: 'U1', device: 'basys2' });
-    assert.deepEqual([gone.isError, gone.text], [true, 'implement_in: U1: no chip of a module of the project on the bench']);
+    assert.deepEqual([gone.isError, gone.text], [true, 'implement_in: U1: no virtual chip of a module of the project on the bench']);
   } finally { await fs.rm(tmp, { recursive: true, force: true }); }
 });
 

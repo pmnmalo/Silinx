@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// A truth table or a Boolean algebra as an ideal chip on the bench (#7194, core/circuit-live-model.js tableChipModel): each
+// A truth table or a Boolean algebra as a virtual chip on the bench (#7194, core/circuit-live-model.js tableChipModel): each
 // output by the expression its HDL is made of (its don't cares resolved as there), the same as its generated HDL run
 // live, in VHDL and in Verilog: every table of the repository on every row, random tables with don't cares in every form
 // (gates, sop, pos, xor, nand, nor), and an input's unknown bit X only where it changes the output.

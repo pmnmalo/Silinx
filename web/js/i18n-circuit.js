@@ -614,7 +614,7 @@ export const CIRCUIT_PT_PATTERNS = [
   [/^(\w+) \((\w+)\): (.+) (reach|reaches) no pin of (\S+): wire each to one of its pins first$/, (m, c, mod, pins, v, d) => `${c} (${mod}): ${pins} não ${v === 'reach' ? 'chegam' : 'chega'} a nenhum pino de ${d}: ligue cada um a um dos seus pinos primeiro`],
   [/^(\w+) \((\w+)\): (a drawing's module|a hand-written VHDL or Verilog module) cannot be implemented in (an FPGA|a microcontroller) \((\S+)\)$/,
     (m, c, mod, src, k, d) => `${c} (${mod}): ${src === 'a drawing\'s module' ? 'o módulo de um desenho' : 'um módulo VHDL ou Verilog escrito à mão'} não pode ser implementado ${k === 'an FPGA' ? 'numa FPGA' : 'num microcontrolador'} (${d})`],
-  [/^(\S+): no chip of a module of the project on the bench$/, '$1: nenhum chip de um módulo do projeto na bancada'],
+  [/^(\S+): no virtual chip of a module of the project on the bench$/, '$1: nenhum chip virtual de um módulo do projeto na bancada'],
   [/^(\S+): no device on the bench \((.*)\)$/, (m, d, l) => `${d}: nenhum dispositivo na bancada (${l === 'none' ? 'nenhum' : l})`],
   [/^(\w+), the project's module \((.+)\): click it, then the drawing \(Esc: done\)$/, '$1, módulo do projeto ($2): clique nele e depois no desenho (Esc: terminar)'],
   [/^(\w+), the project's module: click it, then the drawing \(Esc: done\)$/, '$1, o módulo do projeto: clique nele e depois no desenho (Esc: terminar)'],
