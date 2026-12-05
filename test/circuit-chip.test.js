@@ -17,8 +17,6 @@ import { scratchEnv } from './server-helpers.js';
 import { PARTS } from '../core/devices.js';
 
 let tmp, P, handle;
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { tmp = await scratchEnv('silinx-circuit-chip-'); P = await import('../server/projects.js'); ({ handle } = await import('../server/mcp.js')); });
 after(() => tmp && fs.rm(tmp, { recursive: true, force: true }));
 let rpc = 0;

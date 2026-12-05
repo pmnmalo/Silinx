@@ -6,8 +6,6 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { scratchEnv } from './server-helpers.js';
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 
 const tmp = await scratchEnv('silinx-mcp-flow-files-');
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));

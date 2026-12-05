@@ -10,8 +10,6 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { capturePrints, confirmPrint, printed } from './print-helpers.js';
 
 let env;
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;

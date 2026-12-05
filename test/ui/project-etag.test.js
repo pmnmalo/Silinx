@@ -8,8 +8,6 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 
 let env, P;
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => {
   env = await setupUi();
   process.env.SILINX_WORKSPACE = env.server.workspace;

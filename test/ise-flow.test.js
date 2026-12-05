@@ -13,8 +13,6 @@ import { checkUcf } from '../packages/silinx-fpga/src/ucf.js';
 let tmp, fakes, app, jobs, P, oldPath;
 const FAKE_ENV = ['FAKE_ISE_FAIL', 'FAKE_ISE_SLEEP', 'FAKE_ISE_LOG', 'FAKE_DOCKER_NO_IMAGE', 'FAKE_DOCKER_LOG', 'FAKE_SSH_LOG', 'FAKE_SSH_FAIL'];
 
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => {
   tmp = await scratchEnv('silinx-flow-test-');
   fakes = await makeFakes(tmp);

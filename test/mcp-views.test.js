@@ -20,8 +20,6 @@ import { halfAdder } from './circuit-helpers.mjs';
 import { normalizeDoc, symbolPins } from '../core/schdoc.js';
 import { generateHdl } from '../core/schdoc-hdl.js';
 
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 
 let tmp;
 const { handle } = await import('../server/mcp.js');

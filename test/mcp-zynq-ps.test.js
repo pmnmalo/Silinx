@@ -10,8 +10,6 @@ import { scratchEnv } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 
 let tmp;
-// (its files in the device's folder, as the product's: #7013, #7200; a single device's PS program there, #7309)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { tmp = await scratchEnv('silinx-mcp-zynq-ps-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 

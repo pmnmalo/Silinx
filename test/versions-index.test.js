@@ -140,8 +140,6 @@ test('a lock: every change of the versions inside it, none outside; a read takes
 
 // ---- the local server's: records on the disk, the project's lock across processes
 let tmp, P, SV;
-// (its files in the device's folder, as the product's: #7013, #7200; a damaged index's warning kept, #7298)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => {
   tmp = fs.realpathSync(await scratchEnv('silinx-versions-index-'));
   P = await import('../server/projects.js');

@@ -11,8 +11,6 @@ import fss from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { scratchEnv, makeFakes, isolatedPath, startApp, waitJob, waitLine, writeConfig, HERE, POSIX_ONLY } from './server-helpers.js';
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 
 let tmp, fakes, app, jobs, P, oldPath, OF, tc;
 const XDLRC = path.join(HERE, '..', 'packages', 'silinx-fpga', 'test', 'fixtures', 'fpga', 'route-device.xdlrc');   // xc3s50etq144-4

@@ -19,8 +19,6 @@ async function call(name, args = {}) {
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 const fails = async (name, args, message) => { const r = await call(name, args); assert.equal(r.isError, true, r.text); assert.equal(r.text, `${name}: ${message}`); };
 
-// (its files in the device's folder, as the product's: #7013, #7200; a board's constraints of another format there too, #7303)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => {
   tmp = await scratchEnv('silinx-mcp-constraints-');
   for (const [name, board] of [['ice', 'icebreaker'], ['ecp', 'ulx3s'], ['gow', 'tangnano9k'], ['s3e', 'basys2']]) await ok('new_project_from_example', { name, example: 'gates-fpga', board });

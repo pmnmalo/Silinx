@@ -10,8 +10,6 @@ import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { singleDeviceLayout } from '../core/device-folder.js';
 
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 
 let tmp;
 before(async () => {

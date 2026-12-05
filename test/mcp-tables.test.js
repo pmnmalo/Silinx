@@ -10,8 +10,6 @@ import { readStamp } from '../core/hdl-cache.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 import { newTable, normalizeTable, setOutputLogic, generateTableHdl, shapeTable, moveColumn } from '../core/logic.js';
 import { duplicateOutput, insertColumn, deleteColumn } from '../core/logic-columns.js';
 

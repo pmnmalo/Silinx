@@ -17,8 +17,6 @@ import { runOpenImplementation } from '../../server/open-flow.js';
 import { readBit6 } from '../../packages/silinx-fpga/src/fpga/s6/bitstream.js';
 
 let env, site;
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => {
   env = await setupUi({ server: false });
   if (env.skip) return;

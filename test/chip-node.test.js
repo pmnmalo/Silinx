@@ -14,8 +14,6 @@ import { checkSystem } from '../core/system-check.js';
 import { nodeRefusal } from '../core/system-node.js';
 import { setNodeProps } from '../core/bench-node.js';
 import { scratchEnv } from './server-helpers.js';
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 
 const CHIP = 'chip:xc3s250e-cp132';
 const NOT_RUN = 'fpga: the device\'s own chip (XC3S250E-CP132), not run in the System: its pins are not simulated yet; a board on the bench is';
