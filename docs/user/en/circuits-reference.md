@@ -193,8 +193,23 @@ driving them for it. A module's chip with generics (or Verilog parameters) takes
 (#7194): its Properties list them, each an integer (empty: its default), and `edit_circuit`'s `set` sets `generics`; its pins
 are its module's ports with them (a counter's `N=8` its eight bits), Try it runs it with them and the circuit's HDL writes
 them as its generic map. A
-circuit cannot hold its own module: Check Circuit says *U2 (lab): a circuit cannot hold its own module*. The MCP's
+circuit cannot hold its own module: Check Circuit says *U2 (lab): a circuit cannot hold its own module*, nor hold itself
+through other circuits, at any depth: *U1 (b): a circuit cannot hold itself: a → b → c → a*. Another circuit's chip
+is a sub-circuit (#7195): Try it runs it by the circuit simulation itself (its switches, buttons and clocks its inputs,
+its LEDs its outputs), its own chips the same way, to any depth, no HDL needed for it; the Design pane shows its rows to
+any depth. A C or C++ source's module is no chip of a bench nor of a circuit (it is built for a microcontroller, or
+by Silinx HLS): the Parts panel leaves it out and `edit_circuit` refuses it. The MCP's
 `circuit_parts` lists the project's modules (`module:<name>`, its file) and `edit_circuit` places one.
+
+### Implement in…
+
+A chip of the project's bench (#7196) can be moved into one of the bench's devices: select it, and its side panel's
+**Implement in** lists the devices; **Implement** moves it. The chip and the wires on its pins leave the bench; in an
+FPGA, each of its ports goes on the package pin of the board's pin its wire reached, written into the device's
+constraints file (wire each of the chip's pins to one of the board's pins first: a pin wired to none is refused,
+named); in a multi-device project the module's file moves into the device's folder, its drawing with it, and a drawing's
+code is made again in the device's language. A drawing goes into any device; a hand-written VHDL or Verilog module only
+into an FPGA. The device's top is not changed: instantiate the module in it. The MCP's `implement_in` does the same.
 
 A schematic's palette block (a counter, an adder, a comparator drawn from the palette, #7052) is listed by its symbol's
 name, as the Design pane shows it: traffic-circuit's counter is **CNT2**, its tip *CNT2, the palette's symbol, the

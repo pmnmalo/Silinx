@@ -65,6 +65,10 @@ A circuit can be an FPGA project's top: its switches, buttons and clock are the 
 Synthesis builds a digital model of it, the simulation keeps the chips' delays, and the student's breadboard runs on
 the board ([a circuit on the FPGA](circuits-reference.md#a-circuit-on-the-fpga)).
 
+A chip of the project's own modules on the bench (a state diagram's, a truth table's, a module of yours) can be moved
+into a device with **Implement in…** in its side panel: its wires to the board's pins become the device's constraints
+([Implement in…](circuits-reference.md#implement-in)). A circuit can hold other circuits as chips, to any depth.
+
 ## KiCad
 
 A project's own parts can be KiCad's: the symbol libraries of its `parts/` folder behave as the library's chip of the

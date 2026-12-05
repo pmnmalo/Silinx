@@ -1,0 +1,2 @@
+In detail:
+- The user's guide on the project model of #7189 (part of #7200, its phase 12, for what has merged): the bench's devices, their settings on their parts, Device Languages…, one top per device (a microcontroller's its program, Set as Top Module; no program written from its drawings), the not-built note, a newer project read-only (modes.md); nested circuits, no C chip, Implement in… (circuits-reference.md, circuits.md); Eject (designing.md); the emulation's load (systems.md); `implement_in` and set_top on a program (ai-mcp.md).
