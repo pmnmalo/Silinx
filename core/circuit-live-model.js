@@ -7,6 +7,7 @@
 import { compile, elaborate } from './compile.js';
 import { Simulator } from './simulator.js';
 import * as V from './values.js';
+import { normalizeFsm, fsmErrors, stepFsm } from './fsm.js';
 
 /** A step of a module's simulation after its inputs change (ps): long enough for its own `after` delays to mature. */
 const MODEL_STEP_PS = 50_000;
@@ -125,4 +126,88 @@ export function coreModel(d) {
   // (a package's core runs in its own language, #6394: d.core.live)
   if (!cores.has(key)) cores.set(key, compile([{ path: `${d.core.entity}.${d.core.live === 'verilog' ? 'v' : 'vhd'}`, text: d.core.live ? d.core[d.core.live] : d.core.vhdl }]));
   return liveModel(cores.get(key), d.core.entity, d.pkg ? PACKAGE_BUDGET : null);
+}
+
+// A state diagram on the bench as an ideal chip (#7194, the project model #7189's phase 6): its module's part run by the
+// diagram's own engine (core/fsm.js stepFsm, the one simulate_drawing and Try it step), not by its generated HDL, with the
+// behaviour of that HDL (core/fsm-hdl.js), as a live model of core/circuit-live-model.js's shape: run(inputs) → outputs
+// ({ port: level }, a vector's bits port[i], the ports in lower case). Its state starts at its reset state (the HDL's
+// state_reg's initial value); on its clock's rising edge (its pin wired on the bench like any chip's: nothing drives it
+// implicitly, the maintainer's) it takes its next state, or its reset state while its reset is active (a synchronous
+// reset); an asynchronous reset holds it there whenever active. Its outputs are the state's and the transition's taken
+// (Moore and Mealy), their defaults otherwise; a don't care's bits, an input's unknown bit that changes them, a next state
+// decided by unknown inputs: X, as the HDL gives X. Isomorphic module.
+const lcName = (s) => String(s).toLowerCase();
+
+/** The state diagram `model` (its JSON's object) as a live model, or { reason } (one with errors, or with generics,
+ *  which its HDL runs). */
+export function fsmChipModel(model) {
+  let m;
+  try { m = normalizeFsm(model); } catch (e) { return { reason: e.message }; }
+  const errs = fsmErrors(m);
+  if (errs.length) return { reason: errs[0].message };
+  if ((model?.generics ?? []).length) return { reason: 'its generics: its HDL runs it' };
+  let st = m.initial, unknown = false, clk0 = null;
+  const active = m.reset.active === 'high' ? '1' : '0';
+  // the inputs' values from the pins' levels: { env (unknown bits 0), hi (unknown bits 1), x (an unknown bit) }
+  const valuesOf = (inputs) => {
+    const env = {}, hi = {};
+    let x = false;
+    for (const p of m.inputs) {
+      let v = 0n, h = 0n;
+      for (let i = 0; i < p.width; i++) {
+        const l = p.width === 1 ? inputs[lcName(p.name)] : inputs[`${lcName(p.name)}[${i}]`];
+        if (l === '1') { v |= 1n << BigInt(i); h |= 1n << BigInt(i); } else if (l !== '0') { x = true; h |= 1n << BigInt(i); }
+      }
+      env[p.name] = v; hi[p.name] = h;
+    }
+    return { env, hi, x };
+  };
+  return {
+    run(inputs) {
+      const clk = inputs[lcName(m.clock)], rst = inputs[lcName(m.reset.name)] === active;
+      const { env, hi, x } = valuesOf(inputs);
+      if (!m.reset.sync && rst) { st = m.initial; unknown = false; }
+      else if (clk0 === '0' && clk === '1') {
+        if (m.reset.sync && rst) { st = m.initial; unknown = false; }
+        else if (!unknown) {
+          const a = stepFsm(m, st, env).next, b = x ? stepFsm(m, st, hi).next : a;
+          if (a === b) st = a; else unknown = true;
+        }
+      }
+      clk0 = clk;
+      const out = {};
+      const a = unknown ? null : stepFsm(m, st, env), b = unknown || !x ? a : stepFsm(m, st, hi);
+      for (const o of m.outputs) {
+        for (let i = 0; i < o.width; i++) {
+          const bit = (r) => (r.outputs[o.name] >> BigInt(i)) & 1n, dc = a && ((a.xs[o.name] ?? 0n) >> BigInt(i)) & 1n;
+          const level = !a || dc || bit(a) !== bit(b) ? 'X' : bit(a) ? '1' : '0';
+          out[o.width === 1 ? lcName(o.name) : `${lcName(o.name)}[${i}]`] = level;
+        }
+      }
+      return out;
+    },
+    stopped: () => null,
+  };
+}
+
+/**
+ * The runners `runner` (core/circuit-live-model.js modelRunners') with the project's state diagrams run by their own
+ * engine (#7194): `drawings` ({ path: text } of the project's drawings), each .fsm.json's module (its name) made a chip of
+ * its own when it can run so (fsmChipModel), its HDL's runner otherwise; every other module its HDL's.
+ */
+export function withDrawingModels(runner, drawings = {}) {
+  const fsms = new Map();
+  for (const [p, text] of Object.entries(drawings)) {
+    if (!/\.fsm\.json$/i.test(p)) continue;
+    try { const m = JSON.parse(text); if (m?.name) fsms.set(lcName(m.name), m); } catch { /* not read */ }
+  }
+  if (!fsms.size) return runner;
+  const tried = new Map();
+  return (name) => {
+    const k = lcName(name), m = fsms.get(k);
+    if (!m) return runner(name);
+    if (!tried.has(k)) tried.set(k, fsmChipModel(m).reason ? null : { make: () => fsmChipModel(m), engine: 'fsm' });
+    return tried.get(k) ?? runner(name);
+  };
 }
