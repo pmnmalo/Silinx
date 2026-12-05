@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setBuildChannel, SYSTEMS_OFF } from '../core/build-channel.js';
-import { systemTopRefusal, toSystemTop, nodeTop, NODE_UNSET_REFUSAL } from '../core/system-top.js';
+import { systemTopRefusal, toSystemTop, nodeTop, programFirmware, NODE_UNSET_REFUSAL } from '../core/system-top.js';
 import { newProjectJson } from '../core/project-defaults.js';
 import { newSystem } from '../core/system-doc.js';
 import { asSystemProject } from '../core/project-kind.js';
@@ -45,6 +45,27 @@ test('#5583 a module of a multi-device project as the top: its FPGA node\'s top 
   // refused: a module in no node's folder, in a microcontroller's
   assert.deepEqual(nodeTop(sys, 'blinky', 'src/blinky.vhd'), { error: '\'blinky\' is in no board\'s folder of the bench: a multi-device project\'s top is its bench, and an FPGA board\'s top module is a module of its folder' });
   assert.deepEqual(nodeTop(sys, 'blinky', null), { error: '\'blinky\' is in no board\'s folder of the bench: a multi-device project\'s top is its bench, and an FPGA board\'s top module is a module of its folder' });
-  assert.deepEqual(nodeTop(sys, 'ctl', 'uno/ctl.vhd'), { error: '\'ctl\' is in the folder of uno, a Microcontroller node: only an FPGA node has a top module' });
+  assert.deepEqual(nodeTop(sys, 'ctl', 'uno/ctl.vhd'), { error: 'uno/ctl.vhd is no program of uno (an .ino, a C or C++ source, or an assembly program)' });
   assert.equal(NODE_UNSET_REFUSAL, 'a multi-device project\'s top is its System, and each FPGA node always has a top module: Set as Top Module on another module of its folder changes it');
+});
+
+test('#7197 a microcontroller\'s program as its top: its firmware built from it (an Arduino\'s .hex, a MicroPython\'s .py itself); refused for another file', () => {
+  setBuildChannel('dev');
+  const sys = { ...newSystem('lab'), nodes: [
+    { id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'uno/blink.hex', lang: 'c', interfaces: [] },
+    { id: 'pico', kind: 'mcu', board: 'pico', firmware: 'pico/main.py', lang: 'micropython', interfaces: [] },
+    { id: 'term', kind: 'terminal', interfaces: [] }] };
+  const a = nodeTop(sys, null, 'uno/lab.ino');
+  assert.deepEqual([a.node, a.firmware, a.text, a.system.nodes[0].firmware], ['uno', 'uno/lab.hex', 'uno/lab.ino is now uno\'s program, its top (its firmware uno/lab.hex)', 'uno/lab.hex']);
+  assert.equal(sys.nodes[0].firmware, 'uno/blink.hex', 'the System given unchanged');
+  assert.equal(nodeTop(sys, null, 'uno/asm/blink.asm').firmware, 'uno/asm/blink.hex', 'in a folder of its own');
+  assert.deepEqual(nodeTop(sys, null, 'uno/blink.asm'), { system: null, node: 'uno', text: 'uno/blink.asm is already uno\'s program' });
+  assert.equal(nodeTop(sys, null, 'pico/app.py').system.nodes[1].firmware, 'pico/app.py');
+  assert.deepEqual(nodeTop(sys, null, 'pico/main.py'), { system: null, node: 'pico', text: 'pico/main.py is already pico\'s program' });
+  assert.deepEqual(nodeTop(sys, null, 'pico/main.c'), { error: 'pico/main.c is no program of pico (a MicroPython .py)' });
+  assert.deepEqual(nodeTop(sys, null, 'uno/notes.txt'), { error: 'uno/notes.txt is no program of uno (an .ino, a C or C++ source, or an assembly program)' });
+  assert.deepEqual(nodeTop(sys, null, 'term/x.py'), { error: '\'term/x.py\' is in the folder of term, a Serial terminal node: only an FPGA node has a top module, a microcontroller a program' });
+  // (a PIC24's C, an STM32's: their .hex, their .elf)
+  assert.deepEqual(programFirmware({ id: 'pic', board: 'explorer-1632' }, 'pic/main.c'), { firmware: 'pic/main.hex' });
+  assert.deepEqual(programFirmware({ id: 'st', board: 'nucleo-f401re' }, 'st/main.c'), { firmware: 'st/main.elf' });
 });
