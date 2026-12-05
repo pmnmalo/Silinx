@@ -55,6 +55,9 @@ export function singleDeviceLayout(pj, files = [], texts = {}) {
   let project = structuredClone(pj);
   for (const m of moves) project = renameEntries(project, m.from, m.to);
   if (project.ps) project.ps = moved(String(project.ps), moves);
+  // (its constraints file not written yet, a board's of another format the example's file replaced by, #7303: in its
+  // folder too, where its board's is written)
+  if (/^constraints\/[^/]+$/.test(project.constraints ?? '') && !files.includes(project.constraints)) project.constraints = `${folder}/${project.constraints}`;
   const model = { ...bench, parts: bench.parts.map((p) => (p.id === dev.id ? { ...p, label: folder } : p)) };
   const writes = [{ path: BENCH_PATH, text: `${JSON.stringify(model, null, 2)}\n` }];
   for (const f of files) {
