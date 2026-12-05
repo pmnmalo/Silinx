@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, writeConfig } from './server-helpers.js';
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 
 let tmp;
 const { handle } = await import('../server/mcp.js');
@@ -52,7 +54,7 @@ test('simulate model: gates\' test bench against each model of the flow, made by
 });
 
 test('simulate model: a model older than the sources is said; the VCD of the waves in the exchange folder', async () => {
-  const src = path.join(P.projectDir('g'), 'src/gates.vhd');
+  const src = path.join(P.projectDir('g'), 'basys2/src/gates.vhd');
   const later = new Date(Date.now() + 60000);
   fs.utimesSync(src, later, later);
   const s = await ok('simulate', { project: 'g', model: 'postsynth', time_ns: 1000, signals: [], vcd: 'gates.vcd' });
@@ -78,8 +80,8 @@ test('simulate model: a Verilog test bench (the clock example) against the post-
 
 test('simulate: the project\'s data files given to the simulation ($readmemh of a .mem file)', async () => {
   await ok('new_project', { name: 'm' });
-  await ok('write_file', { project: 'm', path: 'src/rom.mem', text: '0A\n0B\n0C\n0D\n' });
-  await ok('write_file', { project: 'm', path: 'sim/tb_rom.v', text: 'module tb_rom;\n  reg [7:0] mem [0:3];\n  initial begin\n    $readmemh("src/rom.mem", mem);\n    $display("mem[2] = %h", mem[2]);\n  end\nendmodule\n' });
+  await ok('write_file', { project: 'm', path: 'xc3s250e/src/rom.mem', text: '0A\n0B\n0C\n0D\n' });
+  await ok('write_file', { project: 'm', path: 'xc3s250e/sim/tb_rom.v', text: 'module tb_rom;\n  reg [7:0] mem [0:3];\n  initial begin\n    $readmemh("xc3s250e/src/rom.mem", mem);\n    $display("mem[2] = %h", mem[2]);\n  end\nendmodule\n' });
   const s = await ok('simulate', { project: 'm', top: 'tb_rom', time_ns: 10, signals: [] });
   assert.deepEqual(s.data.log.map(l => l.text), ['mem[2] = 0c']);
 });
