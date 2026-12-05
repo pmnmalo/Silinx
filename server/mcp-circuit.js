@@ -12,7 +12,7 @@ import { isNodePart } from '../core/bench-system.js';
 async function benchShapeChange(name, before, after) {
   const pj = await readProject(name), files = (await P.fileTree(name)).filter((f) => !/^build\//.test(f));
   const { generatedFiles } = await import('./mcp-design-only.js');
-  return (await import('../core/bench-shape.js')).benchChange(pj, before, after, { files, generated: await generatedFiles(name) });
+  return (await import('../core/bench-shape.js')).benchChange(pj, before, after, { files, generated: await generatedFiles(name), deviceFolders: process.env.SILINX_DEVICE_FOLDERS === '1' });   // (#7316)
 }
 // the bench's change done (its bench written): its plan's (its files moved, its silinx.json, its constraints); its lines
 async function applyShape(name, r) {

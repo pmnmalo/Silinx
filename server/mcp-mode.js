@@ -30,7 +30,7 @@ async function changeMode(name, to, { board, variant, keep, confirm = false } = 
     ({ board, device } = await boardDevice(board, variant));
   }
   if (modeOf(pj) === 'circuit' && to !== 'circuit') ext = (await import('../packages/silinx-fpga/src/parts.js')).constraintsExtOf(device || pj.device);
-  const plan = modeChange(pj, to, { files, texts, generated: await generatedFiles(name), board: board ?? null, device, ext, keep: keep ?? null });
+  const plan = modeChange(pj, to, { files, texts, generated: await generatedFiles(name), board: board ?? null, device, ext, keep: keep ?? null, deviceFolders: process.env.SILINX_DEVICE_FOLDERS === '1' });   // (#7316)
   if (plan.error) throw toolError(plan.error);
   if (plan.down && !confirm) throw toolError(confirmText(name, to, plan));
   const tops = await applyPlan(name, pj, plan);
