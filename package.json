@@ -50,7 +50,7 @@
     "@lezer/highlight": "^1.2.5",
     "@micropython/micropython-webassembly-pyscript": "^1.29.0-6",
     "@silinx/nextpnr-himbaechel-spartan3e": "1.5.2",
-    "@silinx/nextpnr-himbaechel-spartan6": "0.5.4",
+    "@silinx/nextpnr-himbaechel-spartan6": "0.6.0",
     "@silinx/nextpnr-himbaechel-xc7": "0.6.0",
     "@trystero-p2p/torrent": "^0.27.0",
     "@yowasp/yosys": "0.71.1284",
