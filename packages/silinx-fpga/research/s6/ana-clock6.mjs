@@ -20,7 +20,7 @@ import { s6Device } from '../../../../test/s6-lib.mjs';
 import { gridRegion } from './ana-pipdrop6.mjs';
 
 /** The REGC frame of a part (a clock's selection bits): the XC6SLX16's 1840 and the XC6SLX45's 5104, measured. */
-export const REGC_FRAME = { xc6slx16: 1840, xc6slx45: 5104 };
+export const REGC_FRAME = { xc6slx16: 1840, xc6slx45: 5104, xc6slx9: 1275 };
 
 /** A clock pad's bits from a design's leftover bits: { regc: bit of the REGC frame, iob: offset from padBit(pad, 0) }. */
 export function clockPadBits(left, pad, regcFrame, iobStart) {

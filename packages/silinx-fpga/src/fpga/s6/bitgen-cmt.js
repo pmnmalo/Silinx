@@ -5,7 +5,7 @@
 export const cmtCfg = inst => inst.cfg.filter(c => !c.attr.startsWith('_') && c.value !== '#OFF').map(c => `${c.attr}::${c.value}`).sort().join(' ');
 
 /** The frame of a part's CMT settings in row 0 (#727: minor 30 of the CMT's column). */
-export const CMT_FRAME = { xc6slx16: 357, xc6slx45: 565 };
+export const CMT_FRAME = { xc6slx16: 357, xc6slx45: 565, xc6slx9: 266 };
 
 /** A CMT's settings key: its kind (a DCM's by its Y's parity, the two DCMs of a tile differ) and its settings (#1951). */
 export const cmtKind = inst => `${inst.type === 'DCM' ? `DCM${+inst.site.match(/Y(\d+)$/)[1] % 2 ? '1' : '0'}` : inst.type} ${cmtCfg(inst)}`;
@@ -25,7 +25,7 @@ export function predictCmtSettings(inst, settings, rowFirst) {
  * in `order`.
  */
 const REGC_S6 = { bottom: 1008, top: 1024, order: ['X3Y16', 'X3Y15', 'X3Y14', 'X2Y12', 'X3Y13', 'X2Y11', 'X2Y10', 'X2Y9', 'X3Y8', 'X3Y7', 'X3Y6', 'X2Y4', 'X3Y5', 'X2Y3', 'X2Y2', 'X2Y1'] };
-export const CMT_REGC = { xc6slx16: REGC_S6, xc6slx45: REGC_S6 };
+export const CMT_REGC = { xc6slx16: REGC_S6, xc6slx45: REGC_S6, xc6slx9: REGC_S6 };
 
 /** The REGC bits of the BUFGMUXes a CMT instance drives: ['frame,bit'] (null: the part not measured). */
 export function cmtRegcBits(design, inst, part, regcFrame) {

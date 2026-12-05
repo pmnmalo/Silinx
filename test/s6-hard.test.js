@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import { hardBase, hardVariants, contents, hardDesigns, siteSlots, widthPairs, HARD_COMBOS } from '../packages/silinx-fpga/research/s6/gen-hard6.mjs';
 import { bitY, tileRegions, tileOf, bitsByTile, siteById } from '../packages/silinx-fpga/research/s6/ana-hard6.mjs';
 import { hexBits, fieldIndices, predictHard } from '../packages/silinx-fpga/research/s6/hard6.mjs';
+import { bramPinDesigns, bramPinDesign } from '../packages/silinx-fpga/research/s6/gen-brampins6.mjs';
 import { gridRegion } from '../packages/silinx-fpga/research/s6/ana-pipdrop6.mjs';
 import { S6_DEVICES } from '../packages/silinx-fpga/src/fpga/s6/bitstream.js';
 import { s6Device } from './s6-lib.mjs';
@@ -151,6 +152,40 @@ test('hard6: a hex value\'s bits; INIT and SRVAL as wide as their ports; an inst
   // a DSP48A1 with MREG
   const dsp = predictHard({ type: 'DSP48A1', site: 'DSP48_X1Y7', tile: 'MACCSITE2_X18Y28', cfg: [{ attr: 'MREG', name: '', value: '1' }] }, device, dev, hard);
   assert.deepEqual(dsp.bits.sort(), at('MACCSITE2_X18Y28', ['22,-133', '23,-127']));
+});
+
+test('#7066 gen-brampins6: a block RAM at its type\'s first and last sites, its clock on port A, B or both; an unused RAMB16BWER port of width 0, its pins unconnected', () => {
+  const ds = bramPinDesigns('xc6slx9csg324-3');
+  assert.equal(ds.length, 18);
+  assert.deepEqual([...new Set(ds.map(d => d.site))], ['RAMB16_X0Y0', 'RAMB16_X1Y30', 'RAMB8_X0Y0', 'RAMB8_X0Y1', 'RAMB8_X1Y30', 'RAMB8_X1Y31']);
+  assert.deepEqual(ds.slice(0, 3).map(d => d.name), ['RAMB16_X0Y0-A', 'RAMB16_X0Y0-B', 'RAMB16_X0Y0-AB']);
+  const a = bramPinDesign(ds[0]);
+  // (ISE's DRC: a port of a width wants its control pins used; tied low, a clock would be a net from the TIEOFF)
+  assert.match(a.v, /RAMB16BWER #\(\.DATA_WIDTH_A\(36\), \.DATA_WIDTH_B\(0\)\) ram\(\.CLKA\(c\),/);
+  assert.doesNotMatch(a.v, /CLKB|ENB|DOB/);
+  assert.match(a.ucf, /INST "ram" LOC = "RAMB16_X0Y0" ;/);
+  assert.match(bramPinDesign(ds[2]).v, /DATA_WIDTH_B\(36\)\) ram\(\.CLKA\(c\), .*\.CLKB\(c\),/);
+  // a RAMB8BWER: both ports' widths, the unused clock alone left out
+  const r8 = bramPinDesign(ds.find(d => d.name === 'RAMB8_X0Y1-B')).v;
+  assert.match(r8, /\.DATA_WIDTH_A\(18\), \.DATA_WIDTH_B\(18\)/);
+  assert.ok(r8.includes('.CLKBRDCLK(c)') && !r8.includes('CLKAWRCLK') && r8.includes('.ENAWREN(1\'b1)'));
+});
+
+test('#7066 db/xc6slx9-hard.json: the XC6SLX16\'s offsets, contents\' orders, fields and clock pins; its own sites, no bits outside', () => {
+  const h9 = JSON.parse(fs.readFileSync(new URL('../packages/silinx-fpga/bitdb/s6/xc6slx9-hard.json', import.meta.url), 'utf8'));
+  for (const t of ['RAMB16BWER', 'RAMB8BWER', 'DSP48A1']) {
+    h9[t].slots.forEach((s, j) => {
+      const o = hard[t].slots[j];
+      assert.deepEqual(s.base, o.base);
+      assert.deepEqual(s.alone ?? s.options, o.alone ?? o.options);
+      assert.deepEqual(s.fields, o.fields);
+      // (the clock pins from designs ISE implemented with a net on them, gen-brampins6.mjs)
+      assert.deepEqual(s.pins, o.pins);
+    });
+    if (hard[t].bram) for (const k of ['data', 'parity', 'narrow']) assert.deepEqual(h9[t].bram[k], hard[t].bram[k]);
+    assert.equal(h9[t].outside, undefined);
+  }
+  assert.deepEqual([Object.keys(h9.RAMB16BWER.bram.sites).length, Object.keys(h9.RAMB8BWER.bram.sites).length], [32, 64]);
 });
 
 test('db/xc6slx45-hard.json: the XC6SLX16\'s offsets, contents\' orders, fields and clock pins; its own sites', () => {

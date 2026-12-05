@@ -211,7 +211,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (pinDirs.length) {
     const read6 = n => JSON.parse(fs.readFileSync(new URL(`../../bitdb/s6/${n}.json`, import.meta.url), 'utf8')), dev = bitFormat6(part.replace(/^xc/, '').replace(/-\d$/, ''));
     const rdb = { part, slices: loadDb(dv), int: { pips: read6('xc6slx16-int').pips, cover: read6('xc6slx16-int-cover').pips, own: read6('xc6slx16-int-own').pips },
-      other: { pips: { ...read6('s6-pips-other').pips, ...read6('s6-pips-io').pips, ...read6('s6-pips-clock').pips } }, iob: read6(`${dv}-iob`), clocks: read6('s6-clocks'), hard: db };
+      other: { pips: { ...read6('s6-pips-other').pips, ...read6('s6-pips-io').pips, ...read6('s6-pips-clock').pips } }, iob: read6(`${dv}-iob`), clocks: read6('s6-clocks'), hard: db, hardBase: read6('s6-hard-base') };
     const designs = pinDirs.map(d => { const r = readBit6(fs.readFileSync(path.join(d, 'top.bit'))); return { xdl: parseXdl(fs.readFileSync(path.join(d, 'top.xdl'), 'utf8')), bits: bitsOf(r.fdri, emptyFdri(bitFormat6(r.device.part))) }; });
     problems.push(...clockPins(designs, device, dev, rdb));
     for (const type of ['RAMB16BWER', 'RAMB8BWER']) console.log(`${type} clock pins: ${db[type].slots.map((sl, j) => `slot ${j} ${Object.entries(sl.pins || {}).map(([k, v]) => `${k} ${v.join(' ')}`).join(', ')}`).join('; ')}`);
