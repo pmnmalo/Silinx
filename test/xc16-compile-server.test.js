@@ -95,6 +95,31 @@ test('#5482 the pic node\'s C compiled: its .hex the node\'s firmware, read by t
   assert.deepEqual([text('serial_pic'), text('serial_fpga'), r.data.warnings, r.data.errors], ['Hi from PIC24!\r\n', 'Hi from PIC24!\r\n', [], []]);
 });
 
+// #7388 (#7193 step 3): a state diagram outside the pic node's folder (src/), listed by the node (its Modules): its C made
+// for the PIC24's pins in its build folder's src/, compiled with the node's own C (xc16-gcc's arguments); the build's line
+// naming it, a name of no drawing warned; its build record taking the drawing; nothing written beside the drawing
+test('#7388 a drawing the pic node lists from src/: its C made in its build, compiled with its program; nothing beside the drawing', { skip: WIN }, async () => {
+  const name = await project();
+  const fsm = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8'));
+  delete fsm.generatedFile;
+  await P.writeFile(name, 'src/traffic.fsm.json', JSON.stringify(fsm, null, 2));
+  const bench = JSON.parse(await P.readFile(name, 'bench/bench.circ.json'));
+  bench.parts.find((p) => p.type === 'explorer-1632').modules = ['traffic', 'gone'];
+  await P.writeFile(name, 'bench/bench.circ.json', JSON.stringify(bench, null, 2));
+  const before = await P.fileTree(name);
+  const j = await run(name);
+  assert.equal(j.status, 'ok', j.lines.join('\n'));
+  assert.deepEqual(j.lines.slice(0, 3), ['System node pic: its modules from outside its folder, made for its pins: traffic.c (src/traffic.fsm.json)',
+    'WARNING: System node pic: its module gone (its Modules) is no drawing of the project', HEAD(1)]);
+  assert.deepEqual(j.lines.filter((l) => /^(ERROR|WARNING)/.test(l)), ['WARNING: System node pic: its module gone (its Modules) is no drawing of the project']);
+  const dir = path.join(P.projectDir(name), 'build/nodes/pic/firmware');
+  const gcc = JSON.parse(fs.readFileSync(path.join(dir, 'xc16-gcc.json'), 'utf8'));
+  assert.deepEqual(gcc.filter((a) => /^src\//.test(a)), ['src/main.c', 'src/traffic.c']);
+  assert.match(fs.readFileSync(path.join(dir, 'src/traffic.c'), 'utf8'), /traffic/);
+  assert.ok(fileOf(name, 'build/nodes/pic/firmware/built-from.json').includes('src/traffic.fsm.json'), 'the build record takes the drawing');
+  assert.deepEqual((await P.fileTree(name)).filter((f) => !before.includes(f) && !/^build\//.test(f) && !/\.hex$/.test(f)), [], 'nothing beside the drawing');
+});
+
 test('#6027 a program that leaves the JTAG port on (its .hex\'s FICD erased) and uses port A: warned, once, naming the source; none with JTAGEN off or no port A; the MCP\'s run_process the same', { skip: WIN }, async () => {
   const WARN = 'WARNING: pic: its program leaves the JTAG port on (FICD\'s JTAGEN, erased) and pic/main.c uses port A: RA0, RA1, RA4 and RA5 (the LEDs D3, D4, D7, D8) are the JTAG port\'s TMS, TCK, TDI and TDO, not the program\'s (#pragma config JTAGEN = OFF; in assembly config __FICD, JTAGEN_OFF)';
   const on = '#include <xc.h>\n//stub-jtag-on\nint main(void) {\n  TRISA = 0;\n  for (;;) LATA = 0x55;\n}\n';

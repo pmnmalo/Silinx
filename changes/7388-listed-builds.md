@@ -1,0 +1,2 @@
+In detail:
+- The drawn modules a microcontroller lists (its bench part's Modules, #7193) are made in more of its builds: a PIC24's C, compiled by XC16 with its program (its build folder's src/, its build record taking the drawings); the browser edition's Arduino build in the page, as the local server's; an STM32's build says a drawing's C for it is not made yet, in place of leaving it out (#7388; the MicroPython boards' next).

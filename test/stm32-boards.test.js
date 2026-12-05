@@ -146,6 +146,14 @@ test('#6647 the local server\'s build: arm-none-eabi-gcc (a stand-in) makes its 
     const hex = readHex(await P.readFile('nu', 'nucleo/nucleo.hex'));
     assert.deepEqual(hex.segments.map((s) => [s.address, s.bytes.length]), [[0x08000000, 8]]);
     assert.match(await P.readFile('nu', 'build/nodes/nucleo/firmware.elf.b64'), /^f0VMR/, 'the ELF, base64');
+    // (a drawing it lists from outside its folder, #7388: a drawing's C for an STM32 not made yet, said, the build refused)
+    const fsm = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8'));
+    delete fsm.generatedFile;
+    await P.writeFile('nu', 'src/traffic.fsm.json', JSON.stringify(fsm));
+    log.length = 0;
+    await assert.rejects(compileStm32Node(job, 'nu', { files: await P.fileTree('nu') }, { ...n, modules: ['traffic'] }, { path: path.join(ROOT, 'test/fixtures/arm-gcc-stub/arm-none-eabi-gcc'), version: '13.2' }),
+      { message: 'nucleo: a module it lists is not made (1 error(s))' });
+    assert.deepEqual(log, ['ERROR: System node nucleo: src/traffic.fsm.json: a drawing\'s C for the Nucleo-F401RE\'s STM32F401RE is not made yet: only an Arduino\'s and a PIC24\'s are']);
     // (no arm-none-eabi-gcc on this computer: said; the ISE machine's image not used for an STM32)
     await assert.rejects(stm32Gcc(async () => ({ available: true, via: 'ssh', local: { reason: 'arm-none-eabi-gcc not found' } })),
       { message: 'an STM32 node\'s Build needs arm-none-eabi-gcc on this computer (the Arm GNU Toolchain): arm-none-eabi-gcc not found' });
