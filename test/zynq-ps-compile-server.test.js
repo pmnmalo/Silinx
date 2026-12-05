@@ -29,7 +29,8 @@ let made = 0;
 async function boardProject(files = { 'ps/main.c': MAIN }, board = 'zybo-z7') {
   const name = `zb${++made}`;
   await P.createProject({ name, template: 'empty', board });
-  for (const [f, t] of Object.entries(files)) await P.writeFile(name, f, t);
+  // (in the device's folder, #7013: zybo_z7/ps/…)
+  for (const [f, t] of Object.entries(files)) await P.writeFile(name, `${board.replace(/-/g, '_')}/${f}`, t);
   return name;
 }
 const SYS = { format: 'silinx-system', version: 2, name: 'zynq', nodes: [
@@ -79,7 +80,7 @@ test('#4687 a single device project on the Zybo Z7: its ps/ compiled to build/ps
   const j = await run(name);
   assert.equal(j.status, 'ok', j.lines.join('\n'));
   assert.deepEqual(j.lines, [
-    'The project: its PS program (2 C and assembly file(s) of ps/) for the Cortex-A9, by arm-none-eabi-gcc, with Silinx\'s startup code and Silinx\'s linker script (the on-chip memory), in build/ps/.',
+    'The project: its PS program (2 C and assembly file(s) of zybo_z7/ps/) for the Cortex-A9, by arm-none-eabi-gcc, with Silinx\'s startup code and Silinx\'s linker script (the on-chip memory), in build/ps/.',
     'The project: its PS program build/ps/out/ps.elf, 8 bytes loaded in the on-chip memory (16392 of its 192 KB used, its .bss and stack included), its entry 0x00000000.',
   ]);
   assert.deepEqual(j.result, { node: null, elf: 'build/ps/out/ps.elf', entry: 0, size: 8, memsz: 16392, warnings: 0 });
@@ -103,8 +104,8 @@ test('#4687 the compiler\'s errors and warnings by the project\'s file; the OCM 
   const name = await boardProject({ 'ps/main.c': '#warning check the clock\nint main(void) {\n  #error not yet\n}\n' });
   const j = await run(name);
   assert.equal(j.status, 'error');
-  assert.deepEqual(j.lines.slice(1), ['ERROR: ps/main.c:3:4: #error not yet', 'WARNING: ps/main.c:1:2: #warning check the clock', 'ERROR: its PS program did not compile (1 error(s), 1 warning(s))']);
-  await P.writeFile(name, 'ps/main.c', MAIN);
+  assert.deepEqual(j.lines.slice(1), ['ERROR: zybo_z7/ps/main.c:3:4: #error not yet', 'WARNING: zybo_z7/ps/main.c:1:2: #warning check the clock', 'ERROR: its PS program did not compile (1 error(s), 1 warning(s))']);
+  await P.writeFile(name, 'zybo_z7/ps/main.c', MAIN);
   process.env.STUB_OVERFLOW = '1200';
   try {
     const o = await run(name);
@@ -149,8 +150,8 @@ test('#4687 MCP: run_process ps, its warnings and locations; its refusals; toolc
   const r = await tool('run_process').run({ project: name, process: 'ps' });
   assert.equal(r.isError, false, r.text);
   assert.ok(r.text.includes('Process "ps" of <PS program> completed successfully with 1 warning(s) (arm-none-eabi-gcc).'), r.text);
-  assert.deepEqual([r.data.toolchain, r.data.ok, r.data.errors, r.data.warnings], ['arm-gcc', true, [], ['WARNING: ps/main.c:1:2: #warning check the clock']]);
-  assert.deepEqual(r.data.locations, [{ severity: 'warning', text: 'WARNING: ps/main.c:1:2: #warning check the clock', file: 'ps/main.c', line: 1, col: 2 }]);
+  assert.deepEqual([r.data.toolchain, r.data.ok, r.data.errors, r.data.warnings], ['arm-gcc', true, [], ['WARNING: zybo_z7/ps/main.c:1:2: #warning check the clock']]);
+  assert.deepEqual(r.data.locations, [{ severity: 'warning', text: 'WARNING: zybo_z7/ps/main.c:1:2: #warning check the clock', file: 'zybo_z7/ps/main.c', line: 1, col: 2 }]);
   const sys = await systemProject();
   const s = await tool('run_process').run({ project: sys, process: 'ps', node: 'zybo' });
   assert.ok(s.text.includes('Process "ps" of <node zybo> completed successfully (arm-none-eabi-gcc).'), s.text);
