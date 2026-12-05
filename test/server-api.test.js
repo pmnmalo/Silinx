@@ -64,7 +64,7 @@ test('projects: create (empty + template), list, read with file tree, write, del
   r = await call('POST', '/projects', { name: 'Gcd', template: 'gcd' });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.deepEqual([r.body.top, r.body.board, r.body.simTop], ['gcd', null, '']);
-  // (#7200: a test design whose files list names none: its src/gcd.c not moved into a device's folder, at the root as before)
+  // (#7331: a test design whose files list names none: its src/gcd.c not moved into a device's folder, at the root as before)
   assert.ok(fss.existsSync(path.join(P.projectDir('Gcd'), 'src', 'gcd.c')));
   assert.equal((await call('DELETE', '/projects/Gcd')).status, 200);
   r = await call('POST', '/projects', { name: 'Blink', template: 'blinky-fpga', device: { family: 'spartan3e', part: 'xc3s100e', package: 'cp132', speed: '-4' }, board: null });
@@ -1055,7 +1055,7 @@ test('a symbolic link in a project is not a project file: not listed, not export
   assert.ok(names.includes('real.txt') && !names.includes('link.txt'), JSON.stringify(names));
 });
 
-test('zip: Silinx export keeps silinx.json and every file; import restores board, stimuli and settings', { todo: '#7200 the default UCF never written, in its device\'s folder (nexys2/constraints/top.ucf): said missing on import' }, async () => {
+test('zip: Silinx export keeps silinx.json and every file; import restores board, stimuli and settings', { todo: '#7308 (PR #7322) the default UCF never written, in its device\'s folder (nexys2/constraints/top.ucf): said missing on import' }, async () => {
   await call('POST', '/projects', { name: 'Zs', board: 'nexys2' });
   await call('PUT', '/projects/Zs/file?path=src/top.v', 'module top(input a, output y); assign y = a; endmodule\n');
   await call('PUT', '/projects/Zs/file?path=src/fsm.asm.json', '{"states":[]}');
