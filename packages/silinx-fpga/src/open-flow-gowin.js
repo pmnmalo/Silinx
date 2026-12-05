@@ -182,4 +182,6 @@ export const GOWIN = {
   // no DSP, the multipliers in the logic)
   synth: scriptSynthesis({ script: (top, { device } = {}) => `synth_gowin${/^gw5a/i.test(device ?? '') ? ' -family gw5a -nolutram' : /^gw1nz/i.test(device ?? '') ? ' -nodsp' : ''} -top ${top}`, utilization: gowinUtilization }),
   synthName: (id, resource) => resource?.report || NAMES[id] || id,
+  // (a memory's ram_style "distributed": none on the GW5A, #7065)
+  lutram: device => !/^gw5a/i.test(device ?? ''),
 };

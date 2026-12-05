@@ -193,8 +193,8 @@ export function qualityPage(res, { epfl = null } = {}) {
 export const DESIGN_NOTES = {
   light8080: 'its microcode ROM (512 × 32 bits) has the attribute `rom_style` `"distributed"` (its generic `UCODE_ROM_STYLE`\'s ' +
     'default, which mcu80 keeps). XST builds it in LUTs, as the source asks: 1 block RAM and more LUTs and slices. The Silinx ' +
-    'toolchain does not read the attribute yet and builds it in a block RAM, 2 in all (#7065). The source causes that ' +
-    'difference, not the toolchains.',
+    'toolchain reads the attribute since #7065 and builds it in LUTs too; these tables, made before, have it in a block RAM, 2 ' +
+    'in all, until the next comparison.',
   'vtr-mkPktMerge': 'XST builds its three 16 × 153 FIFOs in 15 block RAMs, which also absorb their read registers. Each FIFO ' +
     'is a RAM with two write ports in its module, and only a block RAM has them. The Silinx toolchain sees the second port ' +
     'is never written and builds a memory of 16 words in LUT RAM: 459 LUTs (not counted in the logic LUTs) and 459 ' +

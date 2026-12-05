@@ -258,7 +258,11 @@ export function writeModule(ctx) {
     if (isMem(t) || (Array.isArray(s.val) && !isRec(t))) {
       const et = t.elem || { w: s.val[0]?.w || 1 };
       const len = Array.isArray(s.init) ? s.init.length : (t.len ?? s.val.length);
-      decls.push(`  logic ${et.s ? 'signed ' : ''}[${wOf(et) - 1}:0] ${name} [0:${len - 1}];`);
+      // (its rom_style / ram_style, as the source gave it, read by Yosys's memory mapping, #7065; a ROM's "distributed"
+      // XST's LUTs, Yosys's "logic": Yosys's would be a LUT RAM, which a ROM read on a clock edge cannot be)
+      const style = v => (v === 'distributed' && !drivers.has(s) ? 'logic' : v.replace(/[^\w.-]/g, ''));
+      const attrs = Object.entries(s.attrs || {}).map(([k, v]) => `(* ${k} = "${style(v)}" *) `).join('');
+      decls.push(`  ${attrs}logic ${et.s ? 'signed ' : ''}[${wOf(et) - 1}:0] ${name} [0:${len - 1}];`);
       const v0 = startVal(s);
       if (Array.isArray(v0)) {
         const set = v0.map((v, k) => { const pv = packVal(v, et); return allX(pv) ? null : `    ${name}[${k}] = ${lit(pv, wOf(et))};`; }).filter(Boolean);

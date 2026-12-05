@@ -28,6 +28,7 @@ const UNIT = { s: 1e12, ms: 1e9, us: 1e6, ns: 1e3, ps: 1, fs: 1e-3 };
 // (shared with included files and macro bodies).
 export function tokenize(src, file, errors, opts = {}) {
   const toks = [];
+  const attrSpecs = [];   // (the attribute instances: the index of the token they precede, their text)
   const defines = opts.defines || new Map();   // name -> { params: [names] | null, body }
   const cond = []; // stack of { active, taken }
   let timescale = opts.timescale;
@@ -95,10 +96,13 @@ export function tokenize(src, file, errors, opts = {}) {
     }
     const l0 = line, c0 = col, b0 = i;
     start = base + i;
-    // Verilog-2001 attribute instances (* ... *) are ignored (but not @(*)).
+    // Verilog-2001 attribute instances (* ... *) (but not @(*)): kept on the token that follows (its attrs: { name: value }),
+    // which a declaration reads (a memory's ram_style, #7065)
     if (c === '(' && ch(i + 1) === '*' && ch(i + 2) !== ')' && !(toks.length && toks[toks.length - 1].v === '@')) {
       adv(2);
+      const a0 = i;
       while (has(i) && !(ch(i) === '*' && ch(i + 1) === ')')) adv();
+      attrSpecs.push({ at: toks.length, text: src.slice(a0, i) });
       adv(2); continue;
     }
     if (c === '`') {
@@ -308,6 +312,7 @@ export function tokenize(src, file, errors, opts = {}) {
   if (cond.length && !budget.halt) err('missing `endif');
   toks.push({ t: 'eof', v: '', line, col });
   Object.defineProperty(toks, 'src', { value: done.join('') + src });   // (tokenText)
+  for (const { at, text } of attrSpecs) if (toks[at]) toks[at].attrs = { ...toks[at].attrs, ...attrInstance(text) };
   return { tokens: toks, timescale, defines };
 }
 
@@ -341,4 +346,12 @@ export function basedToBits(tok) {
     bits = pad.repeat(w - bits.length) + bits;
   }
   return { bits, sized };
+}
+
+// an attribute instance's text (`ram_style = "block", keep`) as { name: value } (a string's text, a number as written, 1 when
+// it has none)
+function attrInstance(text) {
+  const out = {};
+  for (const m of text.matchAll(/([A-Za-z_][\w$]*)\s*(?:=\s*("(?:[^"\\]|\\.)*"|[^,]+))?\s*(?:,|$)/g)) out[m[1]] = m[2] == null ? 1 : m[2].trim().replace(/^"|"$/g, '');
+  return out;
 }

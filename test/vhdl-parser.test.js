@@ -313,6 +313,12 @@ describe('types and declarations', () => {
     assert.deepEqual(m.decls[0].value, I(3));
     assert.equal(m.decls[3].net, 'variable');
     assert.deepEqual(m.decls[3].init, I(0));
+    // (a signal's attribute specification kept, its names and value: synthesis reads rom_style and ram_style, #7065)
+    const s = arch('', `
+      signal rom, ram : bit;
+      attribute rom_style : string;
+      attribute rom_style of rom, ram : signal is "block";`).decls.find((d) => d.kind === 'attrspec');
+    assert.deepEqual([s.name, s.targets, s.cls, s.value.op], ['rom_style', ['rom', 'ram'], 'signal', 'str']);
   });
 
   test('functions and procedures in an architecture', () => {

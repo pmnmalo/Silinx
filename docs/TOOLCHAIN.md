@@ -48,6 +48,11 @@ everything on the way from a design to a programmed board is in it:
 
 ISE's flow has the same stages: XST, NGDBuild, MAP, PAR, TRCE, BitGen.
 
+The synthesis reads a memory's `rom_style` and `ram_style` from the HDL (#7065): a VHDL attribute specification on the signal
+(its value may be a generic) or a Verilog attribute instance on the memory. `"block"` makes a block RAM. `"distributed"` makes LUT
+RAM for a RAM and LUTs for a ROM, as XST does. `"logic"` and `"registers"` make LUTs and flip-flops. A style the device cannot
+build is left out with a warning, and Yosys chooses: distributed RAM on an iCE40 or a GW5A, or a block RAM read with no clock.
+
 The chain is `OPEN_CHAIN` in `src/open-steps.js`. Optional steps go into it: the simulation models, the pins
 (`pin2ucf`), the power estimate (`xpwr`), the FPGA view. The synthesis does not run again while it is up to date.
 

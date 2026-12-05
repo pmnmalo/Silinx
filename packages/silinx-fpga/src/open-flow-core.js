@@ -31,6 +31,7 @@ import { usedOfPrimitives, overResources, overMessage } from './resource-check.j
 import { UCF, readConstraints } from './constraints.js';
 import { readYosysJson } from './fpga/netlist.js';
 import { backendOf } from './open-flow-backends.js';
+import { memoryStyled } from './synth-mem-style.js';
 
 // without the HDL front end (io.frontEnd): the sources are the flat Verilog given to Yosys, its top module `top` (#1675)
 function flatVerilog(srcs, top) {
@@ -104,7 +105,8 @@ export async function runFlow(spec, io) {
     try {
       // (a family of Yosys's own script has one mapping: Area as Speed)
       const fast = goal === 'fast' && backend.fastSynth;
-      const synth = (area && backend.areaSynth) || fast || backend.synth;
+      // (a memory's rom_style / ram_style the device cannot build: synthesized again without it, said, #7065)
+      const synth = memoryStyled((area && backend.areaSynth) || fast || backend.synth, { lutram: backend.lutram?.(spec.device) ?? true });
       r = await synth(fe.input(), { family: spec.family, device: spec.device, run: io.yosys, effort: spec.synthEffort || 'high', ...(goal === 'fast' && !fast && FAST_SYNTH), ...(spec.deepRule && { deepRule: spec.deepRule }), ...(spec.smallRule && { smallRule: spec.smallRule }), onLine: l => { if (/^(Warning|ERROR)/.test(l)) log(l.replace(/^Warning:/, 'WARNING:Yosys -').replace(/^ERROR:/, 'ERROR:Yosys -')); } });
     } catch (e) {
       for (const l of e.lines || []) if (/ERROR/.test(l)) log(l);
@@ -162,7 +164,7 @@ export async function runFlow(spec, io) {
     routedOrEarlier: (...a) => impl.routedOrEarlier(...a), routedText: () => impl.routedText(), step, synth: () => synth, top,
     placeRouteNetlist: (...a) => (impl.placeRouteNetlist ? impl.placeRouteNetlist(...a) : Promise.reject(new StepError(`no Place & Route of another netlist for the ${spec.family}`))),
     // (the family's own synthesis of the models' design: the iCE40's, ECP5's and Gowin's, #2299)
-    synthesizeModel: input => backend.synth(input, { family: spec.family, device: spec.device, run: io.yosys, effort: spec.synthEffort || 'high' }),
+    synthesizeModel: input => memoryStyled(backend.synth, { lutram: backend.lutram?.(spec.device) ?? true })(input, { family: spec.family, device: spec.device, run: io.yosys, effort: spec.synthEffort || 'high' }),
     constraints
   });
 
