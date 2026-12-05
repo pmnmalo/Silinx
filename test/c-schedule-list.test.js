@@ -1,5 +1,5 @@
 // Silinx HLS (#6998): with few multiplier blocks, a state's operations scheduled cycle by cycle, the blocks of a cycle to
-// the multiplications on the longest paths first (core/c-schedule-list.js). A hand-made state (the block to the
+// the multiplications on the longest paths first (core/c-schedule.js's listStages). A hand-made state (the block to the
 // multiplication on the long path: 3 cycles, the graph's order 4); with blocks enough, the earliest schedule (the exact
 // model's, core/c-ilp-chain.js); the classic kernels at 10 and 5 ns with one and two blocks: solutions of the model, their
 // latency against its least; co-simulated in VHDL and Verilog, with no warning, none in the report.
@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { Graph } from '../core/c-graph.js';
 import { nodeDelay } from '../core/c-timing.js';
-import { listStages } from '../core/c-schedule-list.js';
+import { listStages } from '../core/c-schedule.js';
 import { chainInstance, chainBounds, chainCheck, chainCost, exactChain } from '../core/c-ilp-chain.js';
 import { highsSolver } from '../core/c-ilp-lp.js';
 import { cosimulate } from '../core/c-cosim.js';

@@ -7,7 +7,7 @@ In detail:
 
 - **The blocks by priority (#6998):** when the device's multiplier blocks limit a state's multiplications
   (core/c-schedule.js's `mults`), the state was scheduled in the graph's order, so a cycle's blocks went to the
-  multiplications met first. Now it is scheduled cycle by cycle (core/c-schedule-list.js): each operation whose operands
+  multiplications met first. Now it is scheduled cycle by cycle (core/c-schedule.js's listStages): each operation whose operands
   are known is placed while its path fits the clock, and when more multiplications are ready than the cycle has blocks
   left, those with the longest path to the end of the state take them. A held operands' multiplication (#2273) waits, as
   before, a cycle more when its operands come late in their cycle, so their registers' multiplexers are within the

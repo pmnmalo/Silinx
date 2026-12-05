@@ -424,7 +424,7 @@ What the numbers say:
    (and 42 where at most 36 do at 10 ns with one); a fixed-point state of 25 operations (`cpp_ap_fixed`) 6 where 5 do at
    5 ns with one. The heuristic gives the blocks to the multiplications in the graph's order, not to those on the longest
    path. A hand-made case of the same kind (`test/c-ilp.test.js`) takes 4 cycles for an optimum of 3. Fixed where the
-   order was the cause (#6998, `core/c-schedule-list.js`): with a limit of blocks, a state is scheduled cycle by cycle,
+   order was the cause (#6998, `core/c-schedule.js`'s `listStages`): with a limit of blocks, a state is scheduled cycle by cycle,
    and when more multiplications are ready than the cycle has blocks, those with the longest path to the end of the
    state take them: `cpp_ap_fixed` now takes 5 cycles, diffeq's iteration with one block at 10 ns 17 where it took 18,
    the hand-made case 3. Horner's gap is not the order's: its operands are held, and the model leaves out the
