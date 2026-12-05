@@ -11,6 +11,7 @@
 // Target Device programs the FPGA of a Digilent board over WebUSB (core/adept.js; Chrome / Edge),
 // and its Platform Flash (core/xcf.js).
 import { getDeviceDb, findPart, findBoard } from '../../core/devices.js';
+import { vendorFlashText } from '../../core/vendor-flash.js';
 import { iseOnlyDevice, iseOnlyMessage } from '../../core/family-profile.js';
 import { DESIGN_ONLY_MESSAGES, isDesignOnly, offeredExamples } from '../../core/project-kind.js';
 import { resourcesOf, openOnlyDevice, experimentalDevice, vivadoDevice, openFlowDevice, noFlowMessage, noOpenFlowMessage, MODEL_VERSION } from '../../packages/silinx-fpga/src/parts.js';
@@ -492,6 +493,9 @@ export const api = {
           .catch(e => push(`WARNING: build/reports.json was not written into the workspace folder: ${e.message}`));
       }
       const bit = b.files[`build/${json.top}.bit`];
+      // (how to program the board's flash with its maker's tool, as the local server says it, #6956)
+      const flash = res.ok && b.files[`build/${json.top}_prom.bin`] && vendorFlashText(findBoard(json.board), json.top);
+      if (flash) push(`Programming file: ${flash}`);
       if (res.ok && bit) job.download = { filename: `${json.top}.bit`, url: URL.createObjectURL(new Blob([bit], { type: 'application/octet-stream' })) };
       job.status = res.ok ? 'ok' : 'error';
       job.error = res.ok ? null : `Silinx toolchain failed${res.error ? `: ${res.error}` : ''}`;

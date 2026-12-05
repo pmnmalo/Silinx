@@ -25,7 +25,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deviceFamily, isIseFamily, vivadoDevice, openFlowDevice, openFamilyOf, noOpenFlowMessage, backendOf, orderSteps, ICE40_PARTS, ECP5_PARTS, GOWIN_DEVICES, GATEMATE_PARTS, MISTRAL_PARTS, MACHXO2_PARTS, MACHXO3_PARTS, machxo2Device, resourcesOf, OPEN_STEPS, orderOpenSteps, synthEffort, synthGoal, findDeviceGraph, shippedDevicePath, buildDeviceCache, devicesDir, SHIPPED_DEVICES_DIR, S3E_DEVICES, s6OpenStatus, DB_DIR, hasBitDb, dbPackages, xc7Parts, XILINX_STEPS } from '../packages/silinx-fpga/src/node.js';
-import { findPart } from './devices.js';
+import { findPart, findBoard } from './devices.js';
+import { vendorFlash, vendorFlashText } from '../core/vendor-flash.js';
 import { ownPackage, ownPresent } from './nextpnr-ice40-fetch.js';
 import { runCommand } from './jobs.js';
 import { safeJoin } from './projects.js';
@@ -219,7 +220,7 @@ export async function runOpenImplementation(job, { project, projectDir, steps, s
   await fs.mkdir(outDir, { recursive: true });
   // the outputs of the previous run: they no longer match the design (and a failure must not leave
   // a bitstream behind)
-  for (const f of [`${gen.top}.bit`, `${gen.top}.bin`, `${gen.top}_prom.bit`, `${gen.top}_pins.ucf`]) await fs.rm(path.join(gen.buildDir, f), { force: true });
+  for (const f of [`${gen.top}.bit`, `${gen.top}.bin`, `${gen.top}_prom.bit`, `${gen.top}_prom.bin`, `${gen.top}_pins.ucf`]) await fs.rm(path.join(gen.buildDir, f), { force: true });
   // (the synthesis up to date, #280: what the report of the run that made it said about it, kept)
   let earlier = null;
   if (!st.includes('synth')) {
@@ -240,6 +241,9 @@ export async function runOpenImplementation(job, { project, projectDir, steps, s
     // the logic analyzer's capture, inserted by the front end (core/flow-ide.js, #3176)
     ...(project.capture && { capture: project.capture }),
     simSources: simSourcesOf(project, projectDir),
+    // (a board whose maker's tool writes its flash over its USB, the Mimas V2's MimasV2Config: the PROM bitstream as a
+    // .bin too, #6956)
+    ...(vendorFlash(findBoard(project.board), gen.top) && { promBin: true }),
   };
   await fs.writeFile(path.join(outDir, 'flow.json'), JSON.stringify(spec, null, 2) + '\n');
   const onLine = line => {
@@ -268,6 +272,9 @@ export async function runOpenImplementation(job, { project, projectDir, steps, s
     throw Object.assign(new Error(`Silinx toolchain failed${result.failedStep ? ` in step '${result.failedStep}'` : ''}: see the messages above.`), { result });
   }
   job.log(result.reports?.bit ? `Bitstream: ${result.reports.bit.path}` : 'Flow finished.');
+  // (how to program the board's flash with its maker's tool, as the ISE flow said it, #3711, #6956)
+  const flash = spec.promBin && vendorFlashText(findBoard(project.board), gen.top);
+  if (flash && fss.existsSync(path.join(gen.buildDir, `${gen.top}_prom.bin`))) job.log(`Programming file: ${flash}`);
   return result;
 }
 

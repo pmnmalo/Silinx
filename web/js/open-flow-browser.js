@@ -12,6 +12,8 @@ import { synthEffort, synthGoal, s6OpenStatus } from '/packages/silinx-fpga/src/
 import { modulesFromLibrary } from '/core/schdoc.js';
 import { OPEN_STEPS, engineOf, s6MapOf, xc7SeedsOf, orderOpenSteps, orderSteps, deviceFamily, openFamilyOf, constraintsFormatOf } from '/packages/silinx-fpga/src/parts.js';
 import { familyProfile } from '/core/family-profile.js';
+import { findBoard } from '/core/devices.js';
+import { vendorFlash } from '/core/vendor-flash.js';
 import { hierarchySources, leftOutWarning, notBuiltLine } from '/core/top-hierarchy.js';
 import { loadPrimitives, primitivesLoaded } from '/core/unisim-lazy.js';
 
@@ -208,6 +210,8 @@ export async function runBrowserFlow({ project, files, steps, resources = null, 
   if (missing.length) throw new Error(`the Silinx toolchain has no ${missing.join(', ')} for ${st.part} yet (only ${st.steps.join(', ')})`);
   const spec = { top, part: st.part, device: dev, pkg, speed: String(project.device.speed || ''), family: st.family, graph: st.graph, steps: runSteps, seed: 1, effort: 1, startupClk: project.impl?.startupClk || 'JtagClk', engine: engineOf(project.impl), s6Map: s6MapOf(project.impl), xc7Seeds: xc7SeedsOf(project.impl), simTop: project.simTop || null, synthEffort: synthEffort(project.impl), synthGoal: synthGoal(project.impl), ...(resources && { resources }) };
   if (synthUpToDate && !spec.steps.includes('synth')) spec.synthUpToDate = synthUpToDate;
+  // (a board whose maker's tool writes its flash, the Mimas V2's MimasV2Config: the PROM bitstream as a .bin too, #6956)
+  if (vendorFlash(findBoard(project.board), top)) spec.promBin = true;
   // (the logic analyzer's capture, inserted by the front end: core/flow-ide.js, #3176)
   if (project.capture) spec.capture = project.capture;
   // the test benches, for the post-synthesis model's generics (#120)

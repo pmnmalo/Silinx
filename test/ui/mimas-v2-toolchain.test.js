@@ -29,3 +29,17 @@ uiTest('#7337 Toolchain Settings on the Mimas V2: the Silinx toolchain, availabl
   for (const l of ['Implement Design', 'Generate Programming File']) assert.ok(procs.some((p) => p.label === l && !p.disabled), l);
   assert.deepEqual(procs.filter((p) => p.disabled || /Needs /.test(p.title)).map((p) => p.label), []);
 });
+
+// (#6956) Generate Programming File on the Mimas V2: the PROM bitstream as a .bin too, and the console says how to program
+// the board's flash with its maker's tool (MimasV2Config), as the ISE flow did
+const DONE = (name) => new RegExp(`Process "${name}" (completed successfully|failed)`);
+uiTest('#6956 Generate Programming File on the Mimas V2: its flash\'s .bin, and how to program it with MimasV2Config', E, async (page) => {
+  await makeProject(env, { name: 'MimasBin', template: 'blinky-fpga', board: 'mimas-v2' });
+  await page.openProject('MimasBin');
+  await page.treeRow('#procs', 'Generate Programming File', { dbl: true, exact: true });
+  await page.waitConsole(DONE('Generate Programming File'), { timeout: 300000 });
+  const text = await page.consoleText();
+  assert.match(text, /Process "Generate Programming File" completed successfully/, text.slice(-3000));
+  assert.match(text, /PROM bitstream as a binary, for the board's flash \(bitgen's Binary:yes\): build\/\w+_prom\.bin \(\d+ bytes\)/);
+  assert.match(text, /Programming file: Numato Mimas V2: program its flash over its USB with MimasV2Config \(Numato\) and build\/\w+_prom\.bin \(StartUpClk Cclk, the flash's bitstream\): python -m MimasV2\.Config <SERIAL_PORT> build\/\w+_prom\.bin /);
+});

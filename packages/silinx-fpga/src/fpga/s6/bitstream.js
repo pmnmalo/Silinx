@@ -199,6 +199,12 @@ export function readHeader6(b) {
   throw new Error('not a .bit header (no field e)');
 }
 
+/** A .bit's configuration data alone, as bitgen -g Binary:yes writes it (the .bin a board's flash tool takes, #6956):
+ *  the bytes after its header. */
+export function bitBinary(b) {
+  return b.subarray(readHeader6(b).start);
+}
+
 /**
  * Read a Spartan-6 .bit (or its configuration data alone): { header (null without one), packets: [{ op,
  * reg, data }] (a NOOP run as { noop: k }, an auto CRC as { autoCrc, computed }), fdri (Uint16Array, the

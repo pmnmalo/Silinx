@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseXdl } from '../../src/xdl.js';
-import { readBit6 } from '../../src/fpga/s6/bitstream.js';
+import { readBit6, bitBinary } from '../../src/fpga/s6/bitstream.js';
 import { bitstreamS6 } from '../../src/fpga/s6/bitgen.js';
 import { loadBitDbS6 } from '../../src/fpga/s6/bitdb-node.js';
 import { loadDeviceCache } from '../../src/fpga/device-node.js';
@@ -32,6 +32,17 @@ export function compareBit(xdlText, iseBytes, device, db) {
   let diff = 0, first = -1;
   for (let i = 0; i < Math.max(bytes.length, iseBytes.length); i++) if (bytes[i] !== iseBytes[i]) { diff++; if (first < 0) first = i; }
   return { same: diff === 0, diff, first, sizes: [iseBytes.length, bytes.length], unknown };
+}
+
+/** Silinx's PROM .bin against ISE's (#6956): Silinx's bitstream as ISE's .bit of it says (its header's name, date, time,
+ *  CRC and StartUpClk), its configuration data alone (bitBinary), against ISE's .bin (bitgen -g Binary:yes). */
+export function compareBin(xdlText, iseBit, iseBin, device, db) {
+  const h = readBit6(iseBit);
+  const { bytes } = bitstreamS6(parseXdl(xdlText), device, db, { name: h.header.a, date: h.header.c, time: h.header.d, crc: h.crc, startupClk: h.startupClk });
+  const ours = bitBinary(bytes);
+  let diff = 0, first = -1;
+  for (let i = 0; i < Math.max(ours.length, iseBin.length); i++) if (ours[i] !== iseBin[i]) { diff++; if (first < 0) first = i; }
+  return { same: diff === 0, diff, first, sizes: [iseBin.length, ours.length] };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
