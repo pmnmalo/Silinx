@@ -20,6 +20,7 @@ export const CONSOLE_PT = {
   'Build the sketch with a caller and call the function': 'Construir o sketch com uma chamada e chamar a função',
   'Build the program with a caller by XC16 on the local server and call the function': 'Construir o programa com uma chamada pelo XC16 no servidor local e chamar a função',   // (a PIC24's C, #6652)
   'Build the program with a caller by clang and call the function': 'Construir o programa com uma chamada pelo clang e chamar a função',   // (an STM32's C, #7081)
+  'Build the program with a caller by msp430-elf-gcc and call the function': 'Construir o programa com uma chamada pelo msp430-elf-gcc e chamar a função',   // (an MSP430's C, #7082)
   'a PIC24\'s C is built by XC16, which is not in the browser: Try it works on the local server': 'o C de um PIC24 é construído pelo XC16, que não está no navegador: o Experimentar funciona no servidor local',
   'Its arguments, as Python\'s, separated by commas': 'Os seus argumentos, como em Python, separados por vírgulas', 'Call the function on its node, as Simulate runs it': 'Chamar a função no seu nó, como Simular o corre',   // (#6603)
   'Try it: call a routine or a function of this program, see what it did': 'Experimentar: chamar uma rotina ou uma função deste programa, ver o que fez',
@@ -93,6 +94,7 @@ export const CONSOLE_PT_PATTERNS = [
   [/^Pins changed: none\.$/, 'Pinos alterados: nenhum.'], [/^Pins changed: (.+)$/, 'Pinos alterados: $1'],
   [/^(\w+) built by XC16 on the local server…$/, '$1 construída pelo XC16 no servidor local…'],   // (a PIC24's C function, #6652)
   [/^(\w+) built by clang…$/, '$1 construída pelo clang…'],   // (an STM32's C function, #7081)
+  [/^(\w+) built by msp430-elf-gcc…$/, '$1 construída pelo msp430-elf-gcc…'],   // (an MSP430's C function or assembly routine, #7082)
   [/^Try it (\S+): (.+)$/, (m, f, l) => `Experimentar ${f}: ${t(l)}`],
   // the project's files and folders (web/js/app.js, design.js, design-remove.js, project.js, storage-offer.js)
   [/^(\S+) saved\.$/, '$1 guardado.'],

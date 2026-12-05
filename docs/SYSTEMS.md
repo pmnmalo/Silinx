@@ -1033,6 +1033,20 @@ float: r0; a double's r1:r0), the globals it changed by their C names (the ELF's
 cycles from entry to return, and clang's warnings. `try_routine` with an STM32's `.c` (or its `node`) and `arguments`
 does the same. An STM32's assembly routine (`.s`) is not tried yet (#7288).
 
+**Try it an MSP430's C function or assembly routine** (#7082, #6576 for the MSP430 LaunchPads, `core/try-c-msp430.js`,
+`core/try-asm-msp430.js`, `server/msp430-try.js`): the editor of an MSP-EXP430G2ET's or an MSP-EXP430FR2433's `.c` offers
+its functions the same way (an `int` 16 bits, a `long` 32, a `double` 64). Its program is built by TI's msp430-elf-gcc in
+WebAssembly (@silinx/msp430-gcc: in the page's worker, from the file as the editor has it; in Node for the MCP, from the
+saved files; no trust is asked), its C compiled with its `main` renamed and a generated caller's `main()` stopping the
+watchdog and calling the function; it runs on the emulated MSP430 (silinx-msp430) to the function's entry, then to its
+return: its result (R12; a `long`'s R13:R12, a `double`'s R15..R12), the globals it changed by their C names, the pins,
+its cycles, the compiler's warnings. The editor of its `.s` offers its routines (the labels of its code, from its text) and
+its input registers R4..R15 (`R12=5 R13=0x1F`): the node's program is built as its Build builds it (as's assembly with
+its C), run from its reset to its `main` (the start-up code's `.data` and `.bss` done), then the routine called as a CALL
+calls it, until its RET: its registers and SR's flags (V, N, Z, C), the RAM it changed by its labels, the pins, its cycles.
+The node's Try it is its `main.c`, else its first `.c`, else its assembly. `try_routine` with an MSP430's `.c` (with
+`arguments`), its `.s` (with `registers`) or its `node` does the same.
+
 **Try it a MicroPython function** (#6603, #6541's phase 3c, `core/try-python.js`): the editor of a Pico's, an ESP32's or a
 micro:bit's `.py` offers its file's top-level `def`s (their parameters and defaults), their arguments typed as Python's (`3, [1, 2]`).
 The program run is the file's top level but its `while` loops, its `if __name__ == "__main__":` and its bare calls of its

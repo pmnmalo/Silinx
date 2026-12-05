@@ -5,7 +5,8 @@
 // arguments typed (3, 200), Call: the sketch built with a caller by Silinx's avr-gcc in the page's worker
 // (web/js/avr-gcc-browser.js buildTry) and run (core/try-c.js tryCFunction); a PIC24's C (#6652) built by XC16 on the
 // local server and run there (POST /projects/:p/try-c, server/xc16-try.js); an STM32's C (#7081) built by clang in the
-// page's worker, as its Build (core/try-c-stm32.js tryStm32Function). A Pico's, an ESP32's or a micro:bit's MicroPython
+// page's worker, as its Build (core/try-c-stm32.js tryStm32Function); an MSP430's C or assembly (#7082) by msp430-elf-gcc
+// in the page's worker (core/try-c-msp430.js, core/try-asm-msp430.js). A Pico's, an ESP32's or a micro:bit's MicroPython
 // (.py, #6603, #6576): a function of the file, its arguments typed as Python's (3, [1, 2]), Call: run on its node alone in the page's
 // System worker (core/try-python.js tryPythonFunction, web/js/system-remote.js). The MCP's try_routine does the same; what
 // it did shown in the panel, its line said in the console.
@@ -97,6 +98,48 @@ const STM32_C = {
   },
 };
 
+// an MSP430's (#7082): its node's sources as the editors have them (this one's text, the others' saved), its program built
+// by msp430-elf-gcc in the page's worker (web/js/msp430-gcc-browser.js), as its Build builds it
+async function msp430Program(d, node, path) {
+  const { nodeMsp430 } = await import('/core/system-plan.js');
+  const prog = nodeMsp430(node, filesState.diskTree || filesState.fileTree || []);
+  if (prog.error) return prog;
+  const files = {};
+  for (const f of prog.sources) files[relInNode(f, node.id)] = f === path ? d.editor.getValue() : await api.readFile(S.project.name, f);
+  const { browserMsp430Gcc } = await import('./msp430-gcc-browser.js');
+  return { prog, files, gcc: browserMsp430Gcc({ log: l => uiLog(l) }) };
+}
+
+// an MSP430's C: its file's functions, their arguments, one called
+const MSP430_C = {
+  title: [C.title[0], C.title[1], 'Build the program with a caller by msp430-elf-gcc and call the function'],
+  list: C.list,
+  async call(d, node, path, name, text) {
+    const { parseArguments } = await import('/core/try-c.js');
+    const { buildMsp430Try, tryMsp430Function } = await import('/core/try-c-msp430.js');
+    const a = parseArguments(text);
+    if (a.error) return a;
+    const p = await msp430Program(d, node, path);
+    if (p.error) return p;
+    uiLog(`Try it ${path}: ${name} built by msp430-elf-gcc…`);
+    return tryMsp430Function({ build: o => buildMsp430Try(p.gcc, { files: p.files, device: p.prog.device, harness: o.harness }), device: p.prog.device, files: p.files, file: relInNode(path, node.id), fn: name, args: a.args, dir: `${node.id}/` });
+  },
+};
+
+// an MSP430's assembly: its routines (its code's labels), its registers, one called (its program built as its Build)
+const MSP430_ASM = {
+  title: ASM.title,
+  list: ASM.list,
+  async call(d, node, path, name, text) {
+    const p = parseRegisters(text);
+    if (p.error) return p;
+    const m = await msp430Program(d, node, path);
+    if (m.error) return m;
+    uiLog(`Try it ${path}: ${name} built by msp430-elf-gcc…`);
+    return tryRoutine({ board: node.board, source: d.editor.getValue(), file: path, label: name, regs: p.regs, build: () => m.gcc.build({ files: m.files, device: m.prog.device, debug: true }) });
+  },
+};
+
 // a MicroPython file's: its functions, their arguments (Python's), one called on its node as Simulate runs it
 const PY = {
   title: ['The function called: one of this file\'s', 'Its arguments, as Python\'s, separated by commas', 'Call the function on its node, as Simulate runs it'],
@@ -124,7 +167,8 @@ export async function toggleTryRoutine(d, el, path, btn) {
   if (d.tryPanel) { d.tryPanel.remove(); d.tryPanel = null; btn?.classList.remove('active'); return; }
   const node = nodeOf(path);
   if (!node) { logError(`Try it: ${path} is in no processor node's folder`); return; }
-  const kind = /\.(asm|s)$/i.test(path) ? ASM : /\.py$/i.test(path) ? PY : isPic24(node) ? PIC24_C : mcuBoard(node.board)?.build === 'stm32' ? STM32_C : C;
+  const build = mcuBoard(node.board)?.build;
+  const kind = /\.(asm|s)$/i.test(path) ? (build === 'msp430' ? MSP430_ASM : ASM) : /\.py$/i.test(path) ? PY : isPic24(node) ? PIC24_C : build === 'stm32' ? STM32_C : build === 'msp430' ? MSP430_C : C;
   const pick = h('select', { class: 'try-routine-pick', title: kind.title[0], 'data-no-i18n': true });
   const regs = h('input', { type: 'text', class: 'try-routine-regs', spellcheck: 'false', title: kind.title[1] });
   const out = h('div', { class: 'try-routine-out' });
@@ -154,7 +198,7 @@ export async function toggleTryRoutine(d, el, path, btn) {
       if (t.error) { logError(`Try it: ${t.error}`); return; }
       out.replaceChildren(...t.lines.map(l => h('div', { class: 'try-routine-line' }, l)));
       uiLog(`Try it ${path}: ${t.lines[0]}`);   // (in the interface's language, #6274)
-      for (const w of t.warnings ?? []) uiLog(w, 'warn');   // (XC16's on a PIC24's program, #6652; clang's on an STM32's)
+      for (const w of t.warnings ?? []) uiLog(w, 'warn');   // (XC16's on a PIC24's program, #6652; clang's on an STM32's; msp430-elf-gcc's)
     } catch (e) { logError(`Try it: ${e.message}`); } finally { call.disabled = false; }
   };
   regs.addEventListener('keydown', e => { if (e.key === 'Enter') call.click(); });
