@@ -11,6 +11,8 @@ import { compile, elaborate } from '../../core/compile.js';
 import { readStamp } from '../../core/hdl-cache.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -24,12 +26,12 @@ const machine = (lang) => normalizeFsm({
 });
 
 for (const lang of ['vhdl', 'verilog']) {
-  const pj = `FsmOuts${lang}`, hdl = `src/ov.${lang === 'vhdl' ? 'vhd' : 'v'}`;
+  const pj = `FsmOuts${lang}`, hdl = `xc3s250e/src/ov.${lang === 'vhdl' ? 'vhd' : 'v'}`;
   uiTest(`#3814 FSM: a state's and a transition's outputs set in their tables, a value refused in the console, the ${lang === 'vhdl' ? 'VHDL' : 'Verilog'} as from the text box`, E, async (page) => {
-    await makeProject(env, { name: pj, files: { 'src/ov.fsm.json': JSON.stringify(machine(lang), null, 2) } });
+    await makeProject(env, { name: pj, files: { 'xc3s250e/src/ov.fsm.json': JSON.stringify(machine(lang), null, 2) } });
     await page.openProject(pj);
-    await page.eval(() => window.SilinxApp.openFsm('src/ov.fsm.json'));
-    await page.waitFor(() => window.Silinx.active?.id === 'fsm:src/ov.fsm.json' && window.Silinx.active.fsmEditor?.fitted(), [], { what: 'the editor, fitted' });
+    await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/ov.fsm.json'));
+    await page.waitFor(() => window.Silinx.active?.id === 'fsm:xc3s250e/src/ov.fsm.json' && window.Silinx.active.fsmEditor?.fitted(), [], { what: 'the editor, fitted' });
     const rows = () => page.eval((ed) => [...document.querySelectorAll(`${ed} .fsm-outvals tr`)].map((tr) => [...tr.children].map((c) => c.querySelector('input')?.value ?? c.textContent)), ED);
     const outs = () => page.eval(() => { const m = window.Silinx.active.fsmEditor.getModel(); return [m.states.map((s) => s.outputs), m.transitions.map((t) => t.outputs)]; });
 
@@ -39,7 +41,7 @@ for (const lang of ['vhdl', 'verilog']) {
     assert.deepEqual(await rows(), [['Name', 'Width', 'Value'], ['z', '1', '1'], ['n', '2', '']]);
     await page.fill(`${ED} input[data-key="souts:n"]`, '3');
     await page.fill(`${ED} input[data-key="souts:z"]`, '2');
-    const want = `WARNING: src/ov.fsm.json: State B: the value 2 of z does not fit in 1 bit(s) (not applied)`;
+    const want = `WARNING: xc3s250e/src/ov.fsm.json: State B: the value 2 of z does not fit in 1 bit(s) (not applied)`;
     await page.waitFor((w) => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent === w), [want], { what: 'the warning' });
     assert.deepEqual(await rows(), [['Name', 'Width', 'Value'], ['z', '1', '1'], ['n', '2', '3']]);
     assert.deepEqual(await outs(), [[{}, { z: '1', n: '3' }], [{}, {}]]);
@@ -60,11 +62,11 @@ for (const lang of ['vhdl', 'verilog']) {
     ref.states[1].outputs = parseOutputs('z=1, n=3', ref.outputs).outputs;
     ref.transitions[0].outputs = parseOutputs('n=2', ref.outputs).outputs;
     const code = await page.waitFor(async (p, h) => {
-      const m = await (await fetch(`/api/projects/${p}/file?path=src%2Fov.fsm.json`)).json();
+      const m = await (await fetch(`/api/projects/${p}/file?path=xc3s250e%2Fsrc%2Fov.fsm.json`)).json();
       const c = await (await fetch(`/api/projects/${p}/file?path=${encodeURIComponent(h)}`)).text();
       return m.transitions[0].outputs?.n === '2' && /Mealy/.test(c) && c;
     }, [pj, hdl], { what: 'the diagram and its HDL saved', timeout: 15000 });
-    const file = JSON.parse(await page.eval(async (p) => (await fetch(`/api/projects/${p}/file?path=src%2Fov.fsm.json`)).text(), pj));
+    const file = JSON.parse(await page.eval(async (p) => (await fetch(`/api/projects/${p}/file?path=xc3s250e%2Fsrc%2Fov.fsm.json`)).text(), pj));
     assert.deepEqual([file.states.map((s) => s.outputs), file.transitions.map((t) => t.outputs)], [[{}, { z: '1', n: '3' }], [{ n: '2' }, {}]]);
     assert.equal(readStamp(code).body, generateFsm(ref, lang).code);   // (its silinx-sync line aside, #5872, #6028)
     const lib = compile([{ path: hdl.slice(4), lang, text: code }]);
@@ -72,6 +74,6 @@ for (const lang of ['vhdl', 'verilog']) {
     assert.deepEqual(elaborate(lib, 'ov').diags.map((e) => `${e.severity}: ${e.message}`), [], lang);
     // (the console's Warnings: the value refused; no problem of the machine's Check)
     assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-errors .diag, #console-warnings .diag')].map((d) => d.textContent)),
-      ['WARNING:Silinx - src/ov.fsm.json: State B: the value 2 of z does not fit in 1 bit(s) (not applied)']);
+      ['WARNING:Silinx - xc3s250e/src/ov.fsm.json: State B: the value 2 of z does not fit in 1 bit(s) (not applied)']);
   });
 }

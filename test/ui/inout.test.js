@@ -10,6 +10,8 @@ import { newSourceWizardOf, addPort } from './new-source-helpers.js';
 import { compile, elaborate } from '../../core/compile.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -22,7 +24,7 @@ const next = async (page, title) => {
 };
 const setLang = (page, l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
 const noErrors = (text, lang, top) => {
-  const lib = compile([{ path: `src/${top}.${lang === 'vhdl' ? 'vhd' : 'v'}`, lang, text }]);
+  const lib = compile([{ path: `xc3s250e/src/${top}.${lang === 'vhdl' ? 'vhd' : 'v'}`, lang, text }]);
   const d = elaborate(lib, top);
   assert.deepEqual([...lib.errors, ...d.diags].filter((x) => x.severity === 'error').map((x) => x.message), []);
   return d;
@@ -55,7 +57,7 @@ uiTest('Module Wizard: bidirectional ports (data[7:0] and a typed inout row), tr
     assert.match(preview, lang === 'vhdl' ? /data <= data_out when data_oe = '1' else \(others => 'Z'\);/ : /assign data = data_oe \? data_out : 8'bz;/);
     await next(page, null);
     await page.waitNoDialog();
-    const path = `src/${name}.${lang === 'vhdl' ? 'vhd' : 'v'}`;
+    const path = `xc3s250e/src/${name}.${lang === 'vhdl' ? 'vhd' : 'v'}`;
     await page.waitFor((p) => window.Silinx.project.files.some((f) => f.path === p && f.role === 'design'), [path], { what: `${path} registered` });
     const text = await readWs(env, 'IoMw', path);
     assert.match(text, lang === 'vhdl' ? /data : inout std_logic_vector\(7 downto 0\)/ : /inout\s+wire \[7:0\] data/);
@@ -81,7 +83,7 @@ uiTest('Schematic Wizard: bidirectional markers on the right edge; live simulati
   assert.match(await page.eval(() => document.querySelector('.dlg-overlay .mw-summary').textContent), /Bidirectional markers \(right edge, below the outputs\): data \[7:0\], sda/);
   await next(page, null);
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.active?.id === 'sch:src/bus_io.sch.json' && window.Silinx.active.schEditor, [], { what: 'schematic editor' });
+  await page.waitFor(() => window.Silinx.active?.id === 'sch:xc3s250e/src/bus_io.sch.json' && window.Silinx.active.schEditor, [], { what: 'schematic editor' });
   const doc = await page.eval(() => window.Silinx.active.schEditor.getDoc());
   assert.deepEqual(doc.ports.map((p) => `${p.name}:${p.dir}:${p.width}`), ['sw:in:4', 'led:out:8', 'data:inout:8', 'sda:inout:1']);
   const [led, data, sda] = ['led', 'data', 'sda'].map((n) => doc.ports.find((p) => p.name === n));
@@ -145,7 +147,7 @@ const simulateAll = async (page, tb) => {
 const headers = (page) => page.eval(() => [...document.querySelectorAll('.dlg-overlay .tbw-table th')].map((e) => e.textContent));
 
 uiTest('Test Bench Wizard: bidirectional register (VHDL), exhaustive drive / read pairs, expected bus values from the design: TEST PASSED in ISim', E, async (page) => {
-  await makeProject(env, { name: 'IoTbV', top: 'bireg', files: { 'src/bireg.vhd': BIREG_VHD } });
+  await makeProject(env, { name: 'IoTbV', top: 'bireg', files: { 'xc3s250e/src/bireg.vhd': BIREG_VHD } });
   await page.openProject('IoTbV');
   await openTbw(page, 'tb_bireg');
   await next(page, 'Clock and Reset');
@@ -169,12 +171,12 @@ uiTest('Test Bench Wizard: bidirectional register (VHDL), exhaustive drive / rea
   await next(page, null);
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project.simTop === 'tb_bireg');
-  assert.match(await readWs(env, 'IoTbV', 'sim/tb_bireg.vhd'), /constant VDRV/);
+  assert.match(await readWs(env, 'IoTbV', 'xc3s250e/sim/tb_bireg.vhd'), /constant VDRV/);
   assert.match(await simulateAll(page, 'tb_bireg'), /TEST PASSED: 128 vector/);
 });
 
 uiTest('Test Bench Wizard: bidirectional register (Verilog), typed drive / release rows: TEST PASSED in ISim', E, async (page) => {
-  await makeProject(env, { name: 'IoTbVl', top: 'bireg', files: { 'src/bireg.v': BIREG_V } });
+  await makeProject(env, { name: 'IoTbVl', top: 'bireg', files: { 'xc3s250e/src/bireg.v': BIREG_V } });
   await page.openProject('IoTbVl');
   await openTbw(page, 'tb_bireg');
   await page.eval(() => { const s = [...document.querySelectorAll('.dlg-overlay select')].find((x) => [...x.options].some((o) => o.value === 'verilog')); s.value = 'verilog'; s.dispatchEvent(new Event('change', { bubbles: true })); });
@@ -208,7 +210,7 @@ uiTest('Test Bench Wizard: bidirectional register (Verilog), typed drive / relea
   await next(page, null);
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project.simTop === 'tb_bireg');
-  assert.match(await readWs(env, 'IoTbVl', 'sim/tb_bireg.v'), /reg \[3:0\] data_drv = 4'bz;/);
+  assert.match(await readWs(env, 'IoTbVl', 'xc3s250e/sim/tb_bireg.v'), /reg \[3:0\] data_drv = 4'bz;/);
   const out = await simulateAll(page, 'tb_bireg');
   assert.match(out, /TEST PASSED: 4 vector/, out);
 });

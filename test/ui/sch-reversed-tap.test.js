@@ -6,6 +6,8 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { newDoc } from '../../core/schdoc.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -24,10 +26,10 @@ function schematic() {
 }
 
 uiTest('#1702 a bus tap the wrong way round: the bus still drawn as a bus, Check reports the tap', E, async (page) => {
-  await makeProject(env, { name: 'RevTap', files: { 'src/rtap.sch.json': JSON.stringify(schematic()) } });
+  await makeProject(env, { name: 'RevTap', files: { 'xc3s250e/src/rtap.sch.json': JSON.stringify(schematic()) } });
   await page.openProject('RevTap');
-  await page.eval(() => window.SilinxApp.openSch('src/rtap.sch.json'));
-  await page.waitFor((ed) => window.Silinx.active?.id === 'sch:src/rtap.sch.json' && document.querySelector(`${ed} [data-kind=wire]`), [ED], { what: 'the schematic editor' });
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/rtap.sch.json'));
+  await page.waitFor((ed) => window.Silinx.active?.id === 'sch:xc3s250e/src/rtap.sch.json' && document.querySelector(`${ed} [data-kind=wire]`), [ED], { what: 'the schematic editor' });
   const drawn = await page.eval((ed) => Object.fromEntries([...document.querySelectorAll(`${ed} [data-kind=wire]`)].map((g) => [g.dataset.id, g.classList.contains('bus')])), ED);
   assert.deepEqual(drawn, { W1: true, W3: true, W2: false });
   await page.click(`${ED} .se-btn[data-act=check]`);

@@ -14,6 +14,8 @@ import { compile, elaborate } from '../../core/compile.js';
 import { readStamp } from '../../core/hdl-cache.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -43,13 +45,13 @@ const look = (page) => page.eval(() => { const m = window.Silinx.active.fsmEdito
 const warnings = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln.warn, #console-log .ln.err')].map((l) => l.textContent).filter((t) => /^(WARNING|ERROR)/.test(t)));
 
 for (const lang of ['vhdl', 'verilog']) {
-  const pj = `FsmLook${lang}`, hdl = `src/lk.${lang === 'vhdl' ? 'vhd' : 'v'}`;
+  const pj = `FsmLook${lang}`, hdl = `xc3s250e/src/lk.${lang === 'vhdl' ? 'vhd' : 'v'}`;
   uiTest(`#3883 FSM: a state's and a transition's look set in Properties, drawn, undone, saved and reopened; the ${lang === 'vhdl' ? 'VHDL' : 'Verilog'} unchanged`, E, async (page) => {
-    await makeProject(env, { name: pj, files: { 'src/lk.fsm.json': JSON.stringify(machine(lang), null, 2) } });
+    await makeProject(env, { name: pj, files: { 'xc3s250e/src/lk.fsm.json': JSON.stringify(machine(lang), null, 2) } });
     await page.openProject(pj);
     await page.eval(async () => (await import('/js/silinx.js')).setTheme('light'));
-    await page.eval(() => window.SilinxApp.openFsm('src/lk.fsm.json'));
-    await page.waitFor(() => window.Silinx.active?.id === 'fsm:src/lk.fsm.json' && window.Silinx.active.fsmEditor?.fitted(), [], { what: 'the editor, fitted' });
+    await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/lk.fsm.json'));
+    await page.waitFor(() => window.Silinx.active?.id === 'fsm:xc3s250e/src/lk.fsm.json' && window.Silinx.active.fsmEditor?.fitted(), [], { what: 'the editor, fitted' });
     const d0 = await drawn(page);
     // (the default look, as before: the CSS's)
     assert.deepEqual([d0.state.width, d0.state.name.slice(1, 4), d0.state.outs.slice(1, 4), d0.trans.width, d0.trans.dash, d0.trans.marker, d0.trans.label.slice(1, 4)],
@@ -80,7 +82,7 @@ for (const lang of ['vhdl', 'verilog']) {
     assert.ok(d1.state.r > d0.state.r, `the circle grown with its text (${d0.state.r} → ${d1.state.r})`);
     // a size refused: the console's warning, the value in force shown again
     await page.fill(`${ED} input[data-key="look:fontSize"]`, '60');
-    const want = 'WARNING: src/lk.fsm.json: State B: the text size \'60\' must be a whole number from 6 to 48 (not applied)';
+    const want = 'WARNING: xc3s250e/src/lk.fsm.json: State B: the text size \'60\' must be a whole number from 6 to 48 (not applied)';
     await page.waitFor((w) => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent === w), [want], { what: 'the warning' });
     assert.equal(await page.eval((ed) => document.querySelector(`${ed} input[data-key="look:fontSize"]`).value, ED), '20');
     // a colour back to the theme's (✕): the fill's reset, now shown for the four colours set
@@ -142,7 +144,7 @@ for (const lang of ['vhdl', 'verilog']) {
 
     // ---- saved: the look only, the defaults not written; its HDL as before, compiled and elaborated with no warnings
     const saved = await page.waitFor(async (p) => {
-      const m = await (await fetch(`/api/projects/${p}/file?path=src%2Flk.fsm.json`)).json();
+      const m = await (await fetch(`/api/projects/${p}/file?path=xc3s250e%2Fsrc%2Flk.fsm.json`)).json();
       return m.transitions[0].look?.dash === 'dotted' && m;
     }, [pj], { what: 'the diagram saved', timeout: 15000 });
     assert.deepEqual([saved.states.map((s) => s.look ?? null), saved.transitions.map((t) => t.look ?? null)],
@@ -156,9 +158,9 @@ for (const lang of ['vhdl', 'verilog']) {
 
     // ---- reopened: drawn as it was
     const before = await drawn(page);
-    await page.eval(async () => { await window.SilinxApp.closeDoc(window.SilinxApp.findDoc('fsm:src/lk.fsm.json')); });
-    await page.eval(() => window.SilinxApp.openFsm('src/lk.fsm.json'));
-    await page.waitFor(() => window.Silinx.active?.id === 'fsm:src/lk.fsm.json' && window.Silinx.active.fsmEditor?.fitted(), [], { what: 'the editor again' });
+    await page.eval(async () => { await window.SilinxApp.closeDoc(window.SilinxApp.findDoc('fsm:xc3s250e/src/lk.fsm.json')); });
+    await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/lk.fsm.json'));
+    await page.waitFor(() => window.Silinx.active?.id === 'fsm:xc3s250e/src/lk.fsm.json' && window.Silinx.active.fsmEditor?.fitted(), [], { what: 'the editor again' });
     assert.deepEqual(await drawn(page), before);
     // (the console: the size refused only; the Check's Errors and Warnings: none)
     assert.deepEqual(await warnings(page), [want]);
@@ -170,14 +172,14 @@ for (const lang of ['vhdl', 'verilog']) {
 uiTest('#3883 FSM: a file\'s look not valid drawn with the default look, its error in the console; the Look\'s labels in Portuguese', E, async (page) => {
   const m = machine('vhdl');
   m.states[1].look = { fill: 'yellow', fontSize: 20 };
-  await makeProject(env, { name: 'FsmLookBad', files: { 'src/lk.fsm.json': JSON.stringify(m, null, 2) } });
+  await makeProject(env, { name: 'FsmLookBad', files: { 'xc3s250e/src/lk.fsm.json': JSON.stringify(m, null, 2) } });
   await page.openProject('FsmLookBad');
-  await page.eval(() => window.SilinxApp.openFsm('src/lk.fsm.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'fsm:src/lk.fsm.json' && window.Silinx.active.fsmEditor?.fitted(), [], { what: 'the editor, fitted' });
+  await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/lk.fsm.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'fsm:xc3s250e/src/lk.fsm.json' && window.Silinx.active.fsmEditor?.fitted(), [], { what: 'the editor, fitted' });
   const err = 'State B: the fill colour \'yellow\' is not a colour: #rrggbb (e.g. #ffcc00)';
   await page.waitFor((e) => [...document.querySelectorAll('#console-errors .diag')].some((d) => d.textContent.includes(e)), [err], { what: 'the error' });
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-errors .diag, #console-warnings .diag')].map((d) => d.textContent)),
-    [`ERROR:FSM - "src/lk.fsm.json": ${err}`]);
+    [`ERROR:FSM - "xc3s250e/src/lk.fsm.json": ${err}`]);
   // (the fill: the theme's, as A's; the valid size drawn)
   assert.deepEqual(await page.eval((ed) => {
     const c = (s) => getComputedStyle(document.querySelector(`${ed} [data-state=${s}] .fsm-circle`)).fill;

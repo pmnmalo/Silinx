@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -38,10 +40,10 @@ const VERILOG = (semi) => `module counter(input clk, output reg q);
 endmodule
 `;
 const LANGS = {
-  vhdl: { file: 'src/counter.vhd', text: VHDL, parsed: 'Parsing VHDL file "src/counter.vhd" into library work',
-    error: 'ERROR:HDLCompiler - "src/counter.vhd" Line 15: expected \';\' after \'r\'', size: '3 signals, 2 processes' },
-  verilog: { file: 'src/counter.v', text: VERILOG, parsed: 'Analyzing Verilog file "src/counter.v" into library work',
-    error: 'ERROR:HDLCompiler - "src/counter.v" Line 2: expected \';\' after \'1\'b0\'', size: '2 signals, 2 processes' },
+  vhdl: { file: 'xc3s250e/src/counter.vhd', text: VHDL, parsed: 'Parsing VHDL file "xc3s250e/src/counter.vhd" into library work',
+    error: 'ERROR:HDLCompiler - "xc3s250e/src/counter.vhd" Line 15: expected \';\' after \'r\'', size: '3 signals, 2 processes' },
+  verilog: { file: 'xc3s250e/src/counter.v', text: VERILOG, parsed: 'Analyzing Verilog file "xc3s250e/src/counter.v" into library work',
+    error: 'ERROR:HDLCompiler - "xc3s250e/src/counter.v" Line 2: expected \';\' after \'1\'b0\'', size: '2 signals, 2 processes' },
 };
 
 const consoleLines = (page) => page.eval(() => [...document.getElementById('console-log').children].map((l) => l.textContent.trim()));
