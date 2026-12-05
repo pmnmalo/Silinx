@@ -10,14 +10,16 @@ import { newPetri } from '../../core/petri.js';
 import { writeRegmap, newRegmap } from '../../core/regmap.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
 function ttFiles() {
-  const t = { ...newTable('maj', ['a', 'b', 'c'], ['f']), lang: 'vhdl', generatedFile: 'src/maj.vhd' };
+  const t = { ...newTable('maj', ['a', 'b', 'c'], ['f']), lang: 'vhdl', generatedFile: 'xc3s250e/src/maj.vhd' };
   t.table = { ...(t.table || {}), f: '00010111' };
-  return { 'src/maj.tt.json': JSON.stringify(t, null, 2), 'src/maj.vhd': generateTableHdl(t, 'vhdl').code };
+  return { 'xc3s250e/src/maj.tt.json': JSON.stringify(t, null, 2), 'xc3s250e/src/maj.vhd': generateTableHdl(t, 'vhdl').code };
 }
 const NEG = 'module neg(input clk, input d, output reg q);\n  always @(posedge clk) q <= ~d;\nendmodule\n';
 const GCD = `unsigned gcd(unsigned a, unsigned b) {
@@ -76,22 +78,22 @@ async function inPortuguese(page, text, what) {
 uiTest('#2697 the HDL generated from a drawing and a truth table\'s schematic: "Read-only, generated from …" at the right of the toolbar', E, async (page) => {
   await makeProject(env, { name: 'RoNoteHdl', template: 'gates-fpga' });
   await page.openProject('RoNoteHdl');
-  await page.eval(() => window.SilinxApp.openFile('src/gates.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/gates.vhd' && document.querySelector('.doc:not([hidden]) .editor-bar .gen-banner.read-only'), [], { what: 'the generated HDL' });
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/gates.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/gates.vhd' && document.querySelector('.doc:not([hidden]) .editor-bar .gen-banner.read-only'), [], { what: 'the generated HDL' });
   await check(page, 'Read-only, generated from gates.sch.json', 'the generated HDL');
   await inPortuguese(page, 'Só de leitura, gerado a partir de gates.sch.json', 'the generated HDL');
 
   await makeProject(env, { name: 'RoNoteTt', files: ttFiles() });
   await page.openProject('RoNoteTt');
-  await page.eval(() => window.SilinxApp.openTtSchematic('src/maj.tt.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'ttsch:src/maj.tt.json' && document.querySelector('.doc:not([hidden]) .se-toolbar .se-banner'), [], { what: 'the schematic' });
+  await page.eval(() => window.SilinxApp.openTtSchematic('xc3s250e/src/maj.tt.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'ttsch:xc3s250e/src/maj.tt.json' && document.querySelector('.doc:not([hidden]) .se-toolbar .se-banner'), [], { what: 'the schematic' });
   await check(page, 'Read-only, generated from maj.tt.json', 'the truth table\'s schematic');
   await inPortuguese(page, 'Só de leitura, gerado a partir de maj.tt.json', 'the truth table\'s schematic');
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 });
 
 uiTest('#2697 a C source\'s HDL and its state machine, an HDL module\'s C model: the notice at the right of the toolbar', E, async (page) => {
-  await makeProject(env, { name: 'RoNoteC', top: 'gcd', files: { 'src/gcd.c': GCD, 'src/neg.v': NEG } });
+  await makeProject(env, { name: 'RoNoteC', top: 'gcd', files: { 'xc3s250e/src/gcd.c': GCD, 'xc3s250e/src/neg.v': NEG } });
   await page.openProject('RoNoteC');
   await page.leftTab('design');
   await page.waitFor(() => window.SilinxApp.S.modules.some((m) => m.name === 'gcd'), [], { what: 'the module' });
@@ -99,10 +101,10 @@ uiTest('#2697 a C source\'s HDL and its state machine, an HDL module\'s C model:
   const index = await page.eval(() => [...document.querySelectorAll('#hier .row .badge')].filter((b) => b.textContent.trim() === 'VHDL-93')
     .findIndex((b) => b.closest('.row').querySelector('.lbl')?.textContent.trim() === 'gcd'));
   await page.click('#hier .row .badge', { text: 'VHDL-93', index });
-  await page.waitFor(() => window.Silinx.active?.id === 'chdl:src/gcd.c' && window.Silinx.active.editor, [], { what: 'the generated VHDL' });
+  await page.waitFor(() => window.Silinx.active?.id === 'chdl:xc3s250e/src/gcd.c' && window.Silinx.active.editor, [], { what: 'the generated VHDL' });
   await check(page, 'Read-only, generated from gcd.c', 'the C\'s HDL');
   await page.click('#hier .row .badge', { text: 'ASM' });
-  await page.waitFor(() => window.Silinx.active?.id === 'casm:src/gcd.c' && window.Silinx.active.asmEditor, [], { what: 'the ASM chart' });
+  await page.waitFor(() => window.Silinx.active?.id === 'casm:xc3s250e/src/gcd.c' && window.Silinx.active.asmEditor, [], { what: 'the ASM chart' });
   await check(page, 'Read-only, the state machine made from gcd.c', 'the C\'s state machine');
   await inPortuguese(page, 'Só de leitura, a máquina de estados feita de gcd.c', 'the C\'s state machine');
   await page.treeRow('#hier', 'neg');
@@ -114,10 +116,10 @@ uiTest('#2697 a C source\'s HDL and its state machine, an HDL module\'s C model:
 });
 
 uiTest('#2710 a Petri net\'s state machine: the notice at the right of the diagram\'s toolbar, no bar above it', E, async (page) => {
-  await makeProject(env, { name: 'RoNotePn', top: 'ctl', files: { 'src/ctl.pn.json': JSON.stringify(newPetri('ctl', 'vhdl'), null, 2) } });
+  await makeProject(env, { name: 'RoNotePn', top: 'ctl', files: { 'xc3s250e/src/ctl.pn.json': JSON.stringify(newPetri('ctl', 'vhdl'), null, 2) } });
   await page.openProject('RoNotePn');
-  await page.eval(() => import('/js/drawings.js').then((m) => m.openPetriFsm('src/ctl.pn.json')));
-  await page.waitFor(() => window.Silinx.active?.id === 'pnfsm:src/ctl.pn.json' && document.querySelector('.doc:not([hidden]) .asm-toolbar > .gen-banner.read-only'), [], { what: 'the state machine' });
+  await page.eval(() => import('/js/drawings.js').then((m) => m.openPetriFsm('xc3s250e/src/ctl.pn.json')));
+  await page.waitFor(() => window.Silinx.active?.id === 'pnfsm:xc3s250e/src/ctl.pn.json' && document.querySelector('.doc:not([hidden]) .asm-toolbar > .gen-banner.read-only'), [], { what: 'the state machine' });
   await check(page, 'Read-only, the state space of the Petri net ctl.pn.json (2 states)', 'the Petri net\'s state machine');
   await inPortuguese(page, 'Só de leitura, o espaço de estados da rede de Petri ctl.pn.json (2 estados)', 'the Petri net\'s state machine');
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
@@ -142,18 +144,18 @@ async function follower(page) {
 }
 
 uiTest('#3181 a project followed: "Read-only, following Ana\'s project" at the right of the toolbar of a text file, a truth table and a Petri net, each in its read-only mode', E, async (page) => {
-  await makeProject(env, { name: 'RoNoteFollow', top: 'ctl', files: { ...ttFiles(), 'src/ctl.pn.json': JSON.stringify(newPetri('ctl', 'vhdl'), null, 2), 'src/neg.v': NEG, 'src/regs.regs.json': writeRegmap(newRegmap('regs')) } });
+  await makeProject(env, { name: 'RoNoteFollow', top: 'ctl', files: { ...ttFiles(), 'xc3s250e/src/ctl.pn.json': JSON.stringify(newPetri('ctl', 'vhdl'), null, 2), 'xc3s250e/src/neg.v': NEG, 'xc3s250e/src/regs.regs.json': writeRegmap(newRegmap('regs')) } });
   await page.openProject('RoNoteFollow');
   const fp = await follower(page);
   const NOTE = 'Read-only, following Ana\'s project';
   try {
     // a text file
-    await fp.eval(() => window.SilinxApp.openFile('src/neg.v'));
-    await fp.waitFor(() => window.Silinx.active?.id === 'file:src/neg.v' && document.querySelector('.doc:not([hidden]) [data-follow-notice]'), [], { what: 'the text file' });
+    await fp.eval(() => window.SilinxApp.openFile('xc3s250e/src/neg.v'));
+    await fp.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/neg.v' && document.querySelector('.doc:not([hidden]) [data-follow-notice]'), [], { what: 'the text file' });
     await check(fp, NOTE, 'a text file followed');
     // the truth table: its fields read only; Fill Table, the ⋮ menu, the cells' hint and the tick boxes not offered; a cell clicked changes nothing
-    await fp.eval(() => window.SilinxApp.openTt('src/maj.tt.json'));
-    await fp.waitFor(() => window.Silinx.active?.id === 'tt:src/maj.tt.json' && document.querySelector('.doc:not([hidden]) .tt-editor.tt-readonly [data-follow-notice]'), [], { what: 'the truth table' });
+    await fp.eval(() => window.SilinxApp.openTt('xc3s250e/src/maj.tt.json'));
+    await fp.waitFor(() => window.Silinx.active?.id === 'tt:xc3s250e/src/maj.tt.json' && document.querySelector('.doc:not([hidden]) .tt-editor.tt-readonly [data-follow-notice]'), [], { what: 'the truth table' });
     await check(fp, NOTE, 'a truth table followed');
     const T = '.doc:not([hidden]) .tt-editor';
     assert.deepEqual(await fp.eval((t) => ({
@@ -167,8 +169,8 @@ uiTest('#3181 a project followed: "Read-only, following Ana\'s project" at the r
     assert.equal(await fp.eval((t) => document.querySelector(`${t} .tt-cell[data-out=f][data-row="0"]`).textContent, T), '0');
     assert.equal(await fp.eval(() => window.Silinx.active.ttEditor.getModel().table.f), '00010111');
     // the Petri net: no drawing tools, no Delete, no Import PNML; a place selected, its fields disabled, Delete changes nothing
-    await fp.eval(() => window.SilinxApp.openPetri('src/ctl.pn.json'));
-    await fp.waitFor(() => window.Silinx.active?.id === 'pn:src/ctl.pn.json' && document.querySelector('.doc:not([hidden]) .petri-editor.asm-readonly [data-follow-notice]'), [], { what: 'the Petri net' });
+    await fp.eval(() => window.SilinxApp.openPetri('xc3s250e/src/ctl.pn.json'));
+    await fp.waitFor(() => window.Silinx.active?.id === 'pn:xc3s250e/src/ctl.pn.json' && document.querySelector('.doc:not([hidden]) .petri-editor.asm-readonly [data-follow-notice]'), [], { what: 'the Petri net' });
     await check(fp, NOTE, 'a Petri net followed');
     const P = '.doc:not([hidden]) .petri-editor';
     assert.deepEqual(await fp.eval((p) => ['.pn-tool', '.asm-danger', '.pn-pnml-in'].map((s) => [...document.querySelectorAll(`${p} ${s}`)].some((x) => x.getClientRects().length)), P), [false, false, false]);
@@ -181,8 +183,8 @@ uiTest('#3181 a project followed: "Read-only, following Ana\'s project" at the r
     assert.equal(await fp.eval(() => window.Silinx.active.petriEditor.canDelete()), false);
     assert.equal(await fp.eval(() => !!window.Silinx.active.dirty), false);
     // a register map (#5288): its cells and its bus disabled, no + Register nor Remove
-    await fp.eval(() => window.SilinxApp.openFile('src/regs.regs.json'));
-    await fp.waitFor(() => window.Silinx.active?.id === 'regs:src/regs.regs.json' && document.querySelector('.doc:not([hidden]) .regmap-editor [data-follow-notice]'), [], { what: 'the register map' });
+    await fp.eval(() => window.SilinxApp.openFile('xc3s250e/src/regs.regs.json'));
+    await fp.waitFor(() => window.Silinx.active?.id === 'regs:xc3s250e/src/regs.regs.json' && document.querySelector('.doc:not([hidden]) .regmap-editor [data-follow-notice]'), [], { what: 'the register map' });
     await check(fp, NOTE, 'a register map followed');
     assert.deepEqual(await fp.eval(() => { const r = '.doc:not([hidden]) .regmap-editor'; return { add: !!document.querySelector(`${r} .regs-add`), disabled: [...document.querySelectorAll(`${r} :is(.regs-table input, .regs-table select, .regs-bus)`)].every((x) => x.disabled || !!x.readOnly) }; }), { add: false, disabled: true });
     assert.deepEqual(fp.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
