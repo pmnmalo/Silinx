@@ -1,6 +1,6 @@
 // The Design pane (#405: out of app.js): the hierarchy of the sources in the Implementation or Simulation view, its
 // selection and keys, Set as Top Module, removing a source, and saving the project's settings (silinx.json) one save at a
-// time. Its context menus (the project's, its modules' and files'): web/js/design-menus.js, loaded when one opens (#7198).
+// time. Its context menus (the project's, its modules' and files'): web/js/design-menus.js, loaded once the pane is drawn (#7198, #7274).
 import { api } from './api.js';
 import { icon } from './icons.js';
 import { h, longPressMenu } from './ui.js';
@@ -35,12 +35,15 @@ import { deviceViews } from '/core/source-types.js';
 import { deviceMenu } from './device-menu.js';
 import { cpuBadges, cpuModule } from './design-cpu.js';
 const $ = id => document.getElementById(id);
-// (the context menus, web/js/design-menus.js, #7198: loaded when one opens, not at the page's start-up)
-const menusModule = () => import('./design-menus.js');
-const moduleContextMenu = (...a) => menusModule().then(m => m.moduleContextMenu(...a));
-export const fileContextMenu = (...a) => menusModule().then(m => m.fileContextMenu(...a));
-export const projectContextMenu = (...a) => menusModule().then(m => m.projectContextMenu(...a));
-export const addFromFolderDialog = (...a) => menusModule().then(m => m.addFromFolderDialog(...a));
+// (the context menus, web/js/design-menus.js, #7198: loaded once the pane is drawn, not at the page's start-up)
+// (loaded once the Design pane is drawn, kept: a menu then opened in its right-click's own handler, as before, #7274)
+let menusLoaded = null;
+const menusModule = () => import('./design-menus.js').then(m => (menusLoaded = m));
+const viaMenus = name => (...a) => (menusLoaded ? menusLoaded[name](...a) : menusModule().then(m => m[name](...a)));
+const moduleContextMenu = viaMenus('moduleContextMenu');
+export const fileContextMenu = viaMenus('fileContextMenu');
+export const projectContextMenu = viaMenus('projectContextMenu');
+export const addFromFolderDialog = viaMenus('addFromFolderDialog');
 // the Silinx interface (#799): one tree, no views: the design (as the Implementation view shows it); the test
 // benches Simulate's (its Simulation, #1161); no constraints (#1250: the Files page, Implement's and Emulate's Files
 // pages have them, #4609)
@@ -226,6 +229,7 @@ export function renderHierarchy() {
   if (focused) (focused === 'badge' && host.querySelector('.row.sel .badge') || tree).focus({ preventScroll: true });
   // (its Modules under it, #7198: web/js/design-modules.js, loaded now, not at the page's start-up)
   import('./design-modules.js').then(m => m.renderModules(), () => {});
+  if (!menusLoaded) menusModule().catch(() => {});   // (its menus ready before the first right-click, #7274)
 }
 
 // a drawing without its HDL file because a file is in the way (#230): a warning badge, its tip says
