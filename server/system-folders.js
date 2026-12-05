@@ -8,8 +8,9 @@ import * as P from './projects.js';
 import { nodeDir } from '../core/system-layout.js';
 import { VIEW_RE } from '../core/view-hdl.js';
 
-// the drawings linked to an HDL file of the renamed folder follow it (as rename_file's, server/mcp-sources.js)
-async function followLinks(name, a, b) {
+/** The drawings linked to an HDL file of the renamed folder `a` (now `b`) follow it (as rename_file's, server/mcp-sources.js;
+ *  a device's folder renamed with its board's, #7410). */
+export async function followLinks(name, a, b) {
   for (const f of (await P.fileTree(name)).filter(x => VIEW_RE.test(x))) {
     let d;
     try { d = JSON.parse(await P.readFile(name, f)); } catch { continue; }

@@ -14,7 +14,7 @@ import { assignImported, importSourceFile, importSourcePath, deviceDir } from '/
 import { importAcceptOf, importRefusal } from '/core/source-types.js';
 import { reservedNameDiags } from './processes.js';
 import { countEvent, siteCounts } from './analytics.js';
-import { confirmDeviceChange } from './device-change.js';
+import { confirmDeviceChange, folderWithBoard } from './device-change.js';
 import { boardTop } from './board-top.js';
 import { SYSTEM_NOTE, kindFields, openNewSystem, syncTemplates } from './project-kind-ui.js';
 import { kindStep } from './project-kind-step.js';
@@ -566,6 +566,7 @@ export async function projectProperties() {
   const next = dp.value();
   if ((next.part !== pj.device.part || next.package !== pj.device.package) && !await confirmDeviceChange(pj, next, db)) return;
   const oldBoard = pj.board, oldDev = `${pj.device.part}-${pj.device.package}`, oldLang = languageOf(pj);
+  const before = structuredClone(pj);   // (its device's folder renamed with its board, #7410)
   pj.board = boardSel.value || null;
   pj.device = dp.value();
   setLanguage(pj, lang.value);
@@ -578,6 +579,8 @@ export async function projectProperties() {
     const n = (await (await import('./drawings-lang.js')).drawingsInLanguage(lang.value)).length;
     appLog(`Preferred Language: ${languageName(lang.value)}${n ? ` (${n} drawing(s) now in it, their HDL made again in it)` : ''}.`, 'info');
   }
+  // (its device's folder renamed with its board, #7410: basys2/ to nexys2/, as the MCP's set_design_properties)
+  if (await folderWithBoard(before)) pj = await currentProject();
   // (its bench's board the new one's, #6838: core/project-bench.js benchForTarget, as the MCP's set_design_properties)
   const written = [];
   if ((pj.board !== oldBoard || `${pj.device.part}-${pj.device.package}` !== oldDev) && filesState.fileTree.includes('bench/bench.circ.json')) {

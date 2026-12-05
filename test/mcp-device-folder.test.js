@@ -123,3 +123,30 @@ const REF = `module cnt_ref (input clk, rst, en, output [3:0] q);
   always @(posedge clk) if (rst) c <= 0; else if (en) c <= (c == 9) ? 0 : c + 1;
 endmodule
 `;
+
+// #7410 (the maintainer's decision, 2026-12-05): set_design_properties' new board renames its device's folder with it, its
+// files, silinx.json's entries, its drawings' links and its bench's device; it checks, as before, with no warnings; a folder
+// the user renamed keeps its name
+test('#7410 set_design_properties: basys2/ renamed nexys2/ with its board, its links and bench following; one renamed by hand kept', async () => {
+  await ok('new_project_from_example', { example: 'traffic-fpga', name: 'T7410' });
+  await ok('project_info', { project: 'T7410' });
+  const r = await ok('set_design_properties', { project: 'T7410', board: 'nexys2' });
+  assert.ok(r.text.includes('Its device\'s folder basys2/ renamed nexys2/ with its board.'), r.text);
+  const tree = await P.fileTree('T7410');
+  assert.ok(!tree.some((f) => f.startsWith('basys2/')), tree.join(', '));
+  assert.ok(tree.includes('nexys2/src/traffic.fsm.json') && tree.includes('nexys2/src/traffic.vhd'), tree.join(', '));
+  const pj = await P.readProject('T7410');
+  assert.equal(pj.board, 'nexys2');
+  assert.match(pj.constraints, /^nexys2\/constraints\//);
+  assert.ok(pj.files.every((f) => !f.path.startsWith('basys2/')), pj.files.map((f) => f.path).join(', '));
+  assert.equal(JSON.parse(await P.readFile('T7410', 'nexys2/src/traffic.fsm.json')).generatedFile, 'nexys2/src/traffic.vhd');
+  const dev = JSON.parse(await P.readFile('T7410', 'bench/bench.circ.json')).parts.find((p) => /^fpga-/.test(p.type));
+  assert.deepEqual([dev.type, dev.label], ['fpga-nexys2', 'nexys2']);
+  const c = await ok('check_syntax', { project: 'T7410' });
+  assert.deepEqual(c.data.warnings ?? [], [], c.text);
+  // (a folder the user renamed: kept with the next board)
+  await ok('rename_file', { project: 'T7410', from: 'nexys2', to: 'lab3' });
+  const k = await ok('set_design_properties', { project: 'T7410', board: 'basys2' });
+  assert.ok(!k.text.includes('Its device\'s folder'), k.text);
+  assert.ok((await P.fileTree('T7410')).some((f) => f.startsWith('lab3/src/')));
+});

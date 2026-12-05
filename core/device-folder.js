@@ -6,7 +6,7 @@
 // it (singleDeviceLayout: the moves Change Mode's Board → System made, core/mode-change.js nodeMoves, the project staying
 // a single device). A circuit (no device) keeps its files at its root. Isomorphic module (browser + Node).
 import { benchDevices, chipDevice } from './bench-shape.js';
-import { folderBase } from './import-source.js';
+import { folderBase, deviceDir } from './import-source.js';
 import { nodeMoves, ownedOf, moved, relinked } from './mode-change.js';
 import { renameEntries } from './project-entries.js';
 import { relInNode } from './system-layout.js';
@@ -124,3 +124,28 @@ export function emptyDeviceFolder(bench, files = []) {
   const model = { ...m, parts: m.parts.map((p) => (p.id === devs[0].id ? { ...p, label: folder } : p)) };
   return { folder, text: `${JSON.stringify(model, null, 2)}\n` };
 }
+
+// a project's target's default folder name: its board's id, else its device's part (deviceFolderName's base)
+const targetBase = (pj) => folderBase(pj?.board || pj?.device?.part || 'device');
+
+/** Its device's folder renamed with its board (#7410, the maintainer's decision, 2026-12-05): a single device's project
+ *  `before` given another board or device (`after`; `files` its paths): { from, to }, its folder's old and new names
+ *  (basys2 → nexys2; a name taken at the project's root: nexys2_2), else null. Only a folder that has its target's default
+ *  name follows it: one the user renamed keeps its name; a project of before (its files at its root) has none. */
+export function folderForTarget(before, after, files = []) {
+  const from = deviceDir(before);
+  if (!from || lc(from) !== lc(targetBase(before)) || lc(targetBase(after)) === lc(targetBase(before))) return null;
+  const roots = new Set(files.map((f) => String(f).split('/')[0]).filter((r) => lc(r) !== lc(from)));
+  const to = deviceFolderName({ board: targetBase(after) }, roots);
+  return lc(to) === lc(from) ? null : { from, to };
+}
+
+/** The bench `text` with its device's part named `from` (its label, its folder's name) named `to`; null when none is. */
+export function renamedBenchDevice(text, from, to) {
+  const m = read(text);
+  if (!m?.parts?.some((p) => p.label === from)) return null;
+  return `${JSON.stringify({ ...m, parts: m.parts.map((p) => (p.label === from ? { ...p, label: to } : p)) }, null, 2)}\n`;
+}
+
+/** What folderForTarget's `move` did, said (the console's line, the MCP's set_design_properties'). */
+export const folderMovedLine = (move) => `Its device's folder ${move.from}/ renamed ${move.to}/ with its board.`;

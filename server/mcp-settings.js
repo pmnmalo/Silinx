@@ -20,6 +20,8 @@ import { makeDesignProject } from './mcp-design-only.js';
 import { emulatorProperties } from './mcp-emulator-view.js';
 import { setMode } from './mcp-mode.js';
 import { LANGUAGE_IDS, SOURCE_LANGUAGE_VALUES, fileLanguage, languageName, languageOf, parseLanguage, parseSourceLanguage, sourceLanguageIn, withFileChoice, withLanguage, hdlLanguageOf } from '../core/preferred-language.js';
+import { folderForTarget, folderMovedLine, renamedBenchDevice } from '../core/device-folder.js';
+import { followLinks } from './system-folders.js';
 
 // a project with its Preferred Language, if one is given (#6147)
 const withLanguageIf = (pj, language) => (language ? withLanguage(pj, language) : pj);
@@ -286,6 +288,16 @@ export const SETTINGS_TOOLS = [
         const r = await drawingsInLanguage(P, name, language);
         languageLines.push(`Preferred Language: ${languageName(language)}${r.changed.length ? ` (${r.changed.length} drawing(s) now in it, their HDL made again in it)` : ''}.`, ...r.messages);
         warnings.push(...r.messages.filter(m => /^WARNING/.test(m)));
+      }
+      // (its device's folder renamed with its board, #7410: basys2/ to nexys2/, its drawings' links and its bench's device's
+      // name with it; one the user renamed kept)
+      const move = changed ? folderForTarget(pj, { board: nextBoard, device: next }, await P.fileTree(name)) : null;
+      if (move) {
+        await P.renameFile(name, move.from, move.to);
+        await followLinks(name, move.from, move.to);
+        const bench = (await P.fileTree(name)).includes('bench/bench.circ.json') ? renamedBenchDevice(await P.readFile(name, 'bench/bench.circ.json'), move.from, move.to) : null;
+        if (bench) await P.writeFile(name, 'bench/bench.circ.json', bench);
+        languageLines.push(folderMovedLine(move));
       }
       const after = await P.readProject(name);
       // (its bench's board the new one's, #6838: core/project-bench.js benchForTarget, as the dialog does)
