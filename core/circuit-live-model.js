@@ -8,6 +8,7 @@ import { compile, elaborate } from './compile.js';
 import { Simulator } from './simulator.js';
 import * as V from './values.js';
 import { normalizeFsm, fsmErrors, stepFsm } from './fsm.js';
+import { prepareAsmSim, asmSimReset, asmSimEval, asmSimStep, asmResetActive } from './asm-sim.js';
 
 /** A step of a module's simulation after its inputs change (ps): long enough for its own `after` delays to mature. */
 const MODEL_STEP_PS = 50_000;
@@ -191,23 +192,93 @@ export function fsmChipModel(model) {
   };
 }
 
+/** An ASM chart (`model`, its JSON's object) as a live model, as fsmChipModel's (#7194: core/asm-sim.js, the engine its
+ *  Simulate panel steps): its registers and its state from their reset values; on its clock pin's rising edge its next
+ *  state and registers' values (its inputs' synchronisers too), or its reset's; an asynchronous reset holding them;
+ *  its Moore and Mealy outputs and its registered ones' present values, a don't care's bits and an unknown input's
+ *  effect X; or { reason } (errors, generics: its HDL runs it). */
+export function asmChipModel(model) {
+  let r;
+  try { r = prepareAsmSim(model); } catch (e) { return { reason: e.message }; }
+  if (r.errors) return { reason: r.errors[0]?.message ?? 'its errors' };
+  const { sim } = r;
+  if (sim.generics.size) return { reason: 'its generics: its HDL runs it' };
+  const m = sim.m, active = m.reset.active === 'high' ? 1n : 0n;
+  let st = asmSimReset(sim), unknown = false, clk0 = null;
+  const same = (a, b) => JSON.stringify(a, (k, v) => (typeof v === 'bigint' ? v.toString() : v)) === JSON.stringify(b, (k, v) => (typeof v === 'bigint' ? v.toString() : v));
+  return {
+    run(inputs) {
+      const { env, hi, x } = pinValues(m.inputs, inputs);
+      const rst = inputs[lcName(m.reset.name)];
+      const rv = rst === '1' ? 1n : rst === '0' ? 0n : (active ^ 1n);   // (an unknown reset: not active, as the HDL's test)
+      env[m.reset.name] = rv; hi[m.reset.name] = rv;
+      const clk = inputs[lcName(m.clock)];
+      if (!m.reset.sync && asmResetActive(sim, env)) { st = asmSimReset(sim); unknown = false; }
+      else if (clk0 === '0' && clk === '1') {
+        if (m.reset.sync && asmResetActive(sim, env)) { st = asmSimReset(sim); unknown = false; }
+        else if (!unknown) {
+          const a = asmSimStep(sim, st, env).st, b = x ? asmSimStep(sim, st, hi).st : a;
+          if (same(a, b)) st = a; else unknown = true;
+        }
+      }
+      clk0 = clk;
+      const a = unknown ? null : asmSimEval(sim, st, env), b = unknown || !x ? a : asmSimEval(sim, st, hi);
+      return outputLevels(m.outputs, a && { outputs: a.outputs, xs: a.dontCares }, b && { outputs: b.outputs });
+    },
+    stopped: () => null,
+  };
+}
+
+// the inputs' values from the pins' levels (`ports` [{ name, width }]): { env (an unknown bit 0), hi (1), x (one unknown) }
+function pinValues(ports, inputs) {
+  const env = {}, hi = {};
+  let x = false;
+  for (const p of ports) {
+    let v = 0n, h = 0n;
+    for (let i = 0; i < p.width; i++) {
+      const l = p.width === 1 ? inputs[lcName(p.name)] : inputs[`${lcName(p.name)}[${i}]`];
+      if (l === '1') { v |= 1n << BigInt(i); h |= 1n << BigInt(i); } else if (l !== '0') { x = true; h |= 1n << BigInt(i); }
+    }
+    env[p.name] = v; hi[p.name] = h;
+  }
+  return { env, hi, x };
+}
+
+// the outputs' levels (`ports` [{ name, width }]) from an evaluation `a` ({ outputs, xs: don't-care bits }) and the
+// same with the unknown input bits 1 (`b`): a bit they differ in, a don't care's, or none (`a` null: unknown) X
+function outputLevels(ports, a, b) {
+  const out = {};
+  for (const o of ports) {
+    for (let i = 0; i < o.width; i++) {
+      const k = BigInt(i), bit = (r) => (BigInt(r.outputs[o.name] ?? 0n) >> k) & 1n, dc = a && (BigInt(a.xs?.[o.name] ?? 0n) >> k) & 1n;
+      out[o.width === 1 ? lcName(o.name) : `${lcName(o.name)}[${i}]`] = !a || dc || bit(a) !== bit(b) ? 'X' : bit(a) ? '1' : '0';
+    }
+  }
+  return out;
+}
+
 /**
- * The runners `runner` (core/circuit-live-model.js modelRunners') with the project's state diagrams run by their own
- * engine (#7194): `drawings` ({ path: text } of the project's drawings), each .fsm.json's module (its name) made a chip of
- * its own when it can run so (fsmChipModel), its HDL's runner otherwise; every other module its HDL's.
+ * The runners `runner` (core/circuit-live-model.js modelRunners') with the project's state diagrams and ASM charts run by
+ * their own engine (#7194): `drawings` ({ path: text } of the project's drawings), each .fsm.json's and .asm.json's module
+ * (its name) made a chip of its own when it can run so (fsmChipModel, asmChipModel), its HDL's runner otherwise; every
+ * other module its HDL's.
  */
 export function withDrawingModels(runner, drawings = {}) {
-  const fsms = new Map();
+  const models = new Map();
   for (const [p, text] of Object.entries(drawings)) {
-    if (!/\.fsm\.json$/i.test(p)) continue;
-    try { const m = JSON.parse(text); if (m?.name) fsms.set(lcName(m.name), m); } catch { /* not read */ }
+    const kind = Object.keys(CHIP_MODELS).find((k) => CHIP_MODELS[k].re.test(p));
+    if (!kind) continue;
+    try { const m = JSON.parse(text); if (m?.name) models.set(lcName(m.name), { kind, m }); } catch { /* not read */ }
   }
-  if (!fsms.size) return runner;
+  if (!models.size) return runner;
   const tried = new Map();
   return (name) => {
-    const k = lcName(name), m = fsms.get(k);
-    if (!m) return runner(name);
-    if (!tried.has(k)) tried.set(k, fsmChipModel(m).reason ? null : { make: () => fsmChipModel(m), engine: 'fsm' });
+    const k = lcName(name), d = models.get(k);
+    if (!d) return runner(name);
+    const make = () => CHIP_MODELS[d.kind].make(d.m);
+    if (!tried.has(k)) tried.set(k, make().reason ? null : { make, engine: d.kind });
     return tried.get(k) ?? runner(name);
   };
 }
+// the drawings run by their own engine on the bench (#7194): their files, their models
+const CHIP_MODELS = { fsm: { re: /\.fsm\.json$/i, make: (m) => fsmChipModel(m) }, asm: { re: /\.asm\.json$/i, make: (m) => asmChipModel(m) } };
