@@ -119,7 +119,7 @@ test('#5500 the System: a Pico W\'s MQTT interface, a broker, their link checked
   s = addNode(s, { kind: 'mcu', board: 'pico-w', id: 'a' }).system;
   assert.deepEqual(s.nodes[0].interfaces.map(i => [i.name, i.kind]), [['UART0', 'uart'], ['UART1', 'uart'], ['mqtt', 'mqtt']]);
   s = addNode(s, { kind: 'mcu', board: 'pico', id: 'p' }).system;
-  assert.deepEqual(addInterface(s, 'p', { kind: 'mqtt' }), { error: 'p: an MQTT interface is a network\'s: a Pico W\'s' });
+  assert.deepEqual(addInterface(s, 'p', { kind: 'mqtt' }), { error: 'p: an MQTT interface is a network\'s: a Pico W\'s or a Pico 2 W\'s' });
   s = addNode(s, { kind: 'broker' }).system;
   assert.deepEqual(s.nodes[2], { id: 'broker', kind: 'broker', interfaces: [{ name: 'mqtt', kind: 'mqtt' }], x: 0, y: 0 });
   assert.deepEqual(addInterface(s, 'broker', { kind: 'mqtt' }), { error: 'broker: an MQTT broker has one interface, its own' });
@@ -134,7 +134,7 @@ test('#5500 the System: a Pico W\'s MQTT interface, a broker, their link checked
   // (two clients linked to each other, a Pico's MQTT interface written by hand)
   assert.deepEqual(said({ ...s, links: [{ id: 'x', kind: 'mqtt', a: 'a.mqtt', b: 'b.mqtt' }] }), ['x: an MQTT link joins a client and a broker']);
   const bad = { ...s, nodes: s.nodes.map(n => (n.id === 'p' ? { ...n, interfaces: [{ name: 'mqtt', kind: 'mqtt' }] } : n)) };
-  assert.deepEqual(said(bad), ['p.mqtt: the Raspberry Pi Pico has no network (an MQTT client is a Pico W\'s)']);
+  assert.deepEqual(said(bad), ['p.mqtt: the Raspberry Pi Pico has no network (an MQTT client is a Pico W\'s or a Pico 2 W\'s)']);
   const plan = systemPlan({ ...s, nodes: s.nodes.map(n => ({ ...n, firmware: n.kind === 'mcu' ? `${n.id}/main.py` : undefined })) });
   assert.deepEqual(plan.wires.map(w => [w.name, w.kind, w.from, w.to]), [['mqtt_up', 'mqtt', 'a.net_tx', 'broker.rx_a'], ['mqtt_down', 'mqtt', 'broker.tx_a', 'a.net_rx'],
     ['mqtt2_up', 'mqtt', 'b.net_tx', 'broker.rx_b'], ['mqtt2_down', 'mqtt', 'broker.tx_b', 'b.net_rx']]);

@@ -131,13 +131,14 @@ export const NODE_KIND_LIST = [
       try { await loadRp2350(); rp2350Unread = null; } catch (e) { rp2350Unread = e.message; await prepareEsp32(mp.map(n => n.id), { backend: esp32 }); }
     },
     create(n, ctx) {
+      const network = !!mcuBoard(n.board)?.network && n.interfaces.some(f => f.kind === 'mqtt');
       const opts = { board: n.board, program: program(n, ctx), files: program(n, ctx)?.files };
       if (n.runtime === 'circuitpython') {
         const node = rp2350Contract({ ...opts, runtime: 'circuitpython' });
         return { node, terminal: replOf({ node }) };
       }
       if (rp2350Loaded()) {
-        const node = rp2350Contract(opts);
+        const node = rp2350Contract({ ...opts, network });   // (a Pico 2 W's network, as the Pico W's)
         return { node, terminal: replOf({ node }) };
       }
       const note = `its MicroPython behavioural: MicroPython's firmware for the Pico 2 not read (${rp2350Unread ?? 'not loaded'})`;

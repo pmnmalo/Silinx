@@ -120,7 +120,7 @@ test('an interface\'s edit refused with the System editor\'s words: its fields\'
   assert.deepEqual(editInterface(board(), 'M1', { add: { kind: 'uart' } }), { error: "uno: a microcontroller's UARTs are its board's (Serial)" });
   assert.deepEqual(editInterface(board(), 'M1', { remove: 'Serial' }), { error: "uno.Serial: the board's UART stays (remove the node instead)" });
   assert.deepEqual(editInterface(board(), 'M1', { change: 'Serial', fields: { name: 'S' } }), { error: "uno.Serial: this interface has no field 'name' to change (baud, frame)" });
-  assert.deepEqual(editInterface(board(), 'M1', { add: { kind: 'mqtt' } }), { error: "uno: an MQTT interface is a network's: a Pico W's" });
+  assert.deepEqual(editInterface(board(), 'M1', { add: { kind: 'mqtt' } }), { error: "uno: an MQTT interface is a network's: a Pico W's or a Pico 2 W's" });
   assert.deepEqual(editInterface(board(), 'F1', { remove: 'x' }), { error: "fpga: no interface 'x'" });
   assert.deepEqual(editInterface(board(), 'F1', {}), { error: 'fpga: an interface\'s edit is add, change or remove' });
   assert.deepEqual(editInterface(board(), 'D1', { add: { kind: 'gpio' } }), { error: 'D1 (led) is no node of the System: a board, a Terminal or an MQTT broker is' });

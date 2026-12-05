@@ -73,7 +73,7 @@ test('#5500 a Pico\'s MQTT interface refused by edit_circuit (nothing written)',
   await ok('edit_circuit', { project: 'm', path: BENCH, operations: [{ op: 'add', type: 'pico', at: [0, 80], label: 'plain' }] });
   const P = await import('../server/projects.js'), at = path.join(P.projectDir('m'), BENCH), before = fs.readFileSync(at, 'utf8');
   const r = await call('edit_circuit', { project: 'm', path: BENCH, operations: [{ op: 'interface', id: 'RP3', add: { kind: 'mqtt' } }] });
-  assert.deepEqual([r.isError, r.text], [true, 'edit_circuit: operation 0 (interface): plain: an MQTT interface is a network\'s: a Pico W\'s (nothing written)']);
+  assert.deepEqual([r.isError, r.text], [true, 'edit_circuit: operation 0 (interface): plain: an MQTT interface is a network\'s: a Pico W\'s or a Pico 2 W\'s (nothing written)']);
   assert.equal(fs.readFileSync(at, 'utf8'), before);
 });
 

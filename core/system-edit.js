@@ -247,7 +247,7 @@ export function addInterface(sys, id, f = {}) {
   if (n.kind === 'mcu' && kind === 'uart') return { error: `${id}: a microcontroller's UARTs are its board's (${n.interfaces.filter(i => i.kind === 'uart').map(i => i.name).join(', ') || 'none'})` };
   if (n.kind === 'terminal') return { error: `${id}: a serial terminal has one UART, its own` };
   if (n.kind === 'broker') return { error: `${id}: an MQTT broker has one interface, its own` };
-  if (kind === 'mqtt' && (n.kind !== 'mcu' || !mcuBoard(n.board)?.network)) return { error: `${id}: an MQTT interface is a network's: a Pico W's` };
+  if (kind === 'mqtt' && (n.kind !== 'mcu' || !mcuBoard(n.board)?.network)) return { error: `${id}: an MQTT interface is a network's: a Pico W's or a Pico 2 W's` };
   if (n.kind === 'circuit') return { error: `${id}: a circuit node has no interfaces: its boards' pins it wires are its links` };
   // (a microcontroller's bus with no name: its board's first one it has no interface for, an ESP32's SPI1 then SPI2, #5495)
   const unused = list => list.find(s => !n.interfaces.some(i => lc(i.name) === lc(s))) ?? list[0];

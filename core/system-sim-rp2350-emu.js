@@ -22,6 +22,7 @@ import { rp2350File } from './rp2040-firmware.js';
 import { driveImage, DRIVE_OFFSET, ConsoleFilter } from './circuitpython-drive.js';
 import { Rp2040Node, rp2040Source } from './system-sim-rp2040.js';
 import { nodeFilesSetup } from './micropython-files.js';
+import { NETWORK_SETUP, frameText } from './micropython-net.js';
 import { PyLineDebug, AT, FLAG, CP_MODULE } from './micropython-debug.js';
 import { pyVarValue } from './micropython-vars.js';
 
@@ -43,9 +44,10 @@ const gpOf = (name) => { const m = /^GP(\d+)$/.exec(String(name).toUpperCase());
 class Rp2350EmuNode {
   /** board: the Pico 2; program: { name, data } (a .py's text); runtime: its firmware, 'micropython' or 'circuitpython'
    *  (as the Pico's, #5697); files: its folder's other files ([{ name, data }]): CircuitPython's drive's, else on a file
-   *  system in its RAM before the program (core/micropython-files.js). A program in error: the node finished at once,
-   *  its message logged. */
-  constructor({ board = 'pico2', program, runtime = 'micropython', files = [] } = {}) {
+   *  system in its RAM before the program (core/micropython-files.js); network: its network link's pins too (net_tx,
+   *  net_rx: Silinx's network and umqtt.simple written first, as the Pico W's, #5500; a Pico 2 W's, #7038). A program in
+   *  error: the node finished at once, its message logged. */
+  constructor({ board = 'pico2', program, runtime = 'micropython', files = [], network = false } = {}) {
     runtime = runtime || 'micropython';
     if (!uf2s.has(runtime)) throw new Error(`the Pico 2's firmware is not read: await loadRp2350(['${runtime}']) first`);
     const b = mcuBoard(board);
@@ -76,13 +78,15 @@ class Rp2350EmuNode {
     // debugger's module)
     if (cp && !this.finished) soc.flash.bytes.set(driveImage({ program: { ...program, data: this.program }, files: [...(files ?? []), ...(this.dbg ? [{ name: CP_MODULE, data: this.dbg.setup }] : [])], bootOut: rp2350File(runtime).bootOut }), DRIVE_OFFSET);
     this.pins = b.pins;
-    this.network = false;
-    this.setup = cp ? '' : nodeFilesSetup(files ?? [], { ram: true }) + (this.dbg ? this.dbg.setup : '');
-    this.setupWhat = [files?.length && 'its files', this.dbg && 'its debugger'].filter(Boolean).join(' and ');
+    this.network = !!network && !cp;
+    this.setup = cp ? '' : `${this.network ? NETWORK_SETUP : ''}${nodeFilesSetup(files ?? [], { ram: true })}${this.dbg ? this.dbg.setup : ''}`;
+    this.setupWhat = [this.network && 'its network\'s modules', files?.length && 'its files', this.dbg && 'its debugger'].filter(Boolean).join(' and ');
     this.record = null;
-    this.frame = null;
-    this.inputs = [...this.pins];
-    this.outputs = [...this.pins];
+    this.frame = null;   // (a network frame being read off its console)
+    this.netOut = null;
+    this.netIn = null;
+    this.inputs = [...this.pins, ...(this.network ? ['net_rx'] : [])];
+    this.outputs = [...this.pins, ...(this.network ? ['net_tx'] : [])];
     this.inVals = new Map(this.pins.map((p) => [p, null]));
     this.last = new Map(this.pins.map((p) => [p, this.driven(p)]));
     soc.onPin((pin, s, t) => this.pinChanged(pin, s, t));
@@ -118,6 +122,8 @@ class Rp2350EmuNode {
 
   /** A pin's value now: as the RP2350 drives it, else as it was set, else its pull. */
   value(name) {
+    if (name === 'net_tx' && this.network) return this.netOut;
+    if (name === 'net_rx' && this.network) return this.netIn;
     const P = String(name).toUpperCase();
     if (gpOf(P) == null || !this.inVals.has(P)) throw new Error(`no pin '${name}'`);
     return this.soc.pinLevel(P);
@@ -133,6 +139,12 @@ class Rp2350EmuNode {
 
   /** An input pin's value from now on (null: floating: its pull). */
   setPin(name, value) {
+    // (a message from its network link: typed to the program as a frame, #5500)
+    if (name === 'net_rx' && this.network) {
+      if (value && typeof value === 'object' && value !== this.netIn) this.type(frameText(value));
+      this.netIn = value;
+      return;
+    }
     const P = String(name).toUpperCase();
     if (gpOf(P) == null || !this.inVals.has(P)) throw new Error(`'${name}' is not a pin of the ${this.board.name}`);
     const v = value == null ? null : Number(value) ? 1 : 0;

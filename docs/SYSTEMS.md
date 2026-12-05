@@ -447,6 +447,17 @@ Where MicroPython's firmware cannot be read (the static site: no local server), 
   regulator (RT6154) and its inductor, its silkscreen "Raspberry Pi Pico 2", its note "MicroPython (its firmware on
   silinx-cortexm)"; the System Emulator lights its LED by GP25.
 
+### The Raspberry Pi Pico 2 W
+
+A Raspberry Pi Pico 2 W (`board: 'pico2-w'`, #7038) is the Pico 2 with a network, as the Pico W is the Pico's: its node
+the Pico 2's emulated one (its RP2350 on MicroPython's own firmware, behavioural where it cannot be read), MicroPython
+alone (no Python firmware to choose), its MQTT interface a client of the System's broker (see the MQTT broker below:
+Silinx's `network` and `umqtt.simple` over its USB serial port, no CYW43439 emulated). New Project's Board Type
+Raspberry Pi Pico has it after the Pico 2; its starter `main.py` blinks its LED, `Pin("LED")`, which on the board is its
+wireless chip's, none of its pins (the System Emulator shows none). Its drawing (`web/js/emulator-pico.js`) is the Pico
+W's with the Pico 2's RP2350 and 4 MiB flash, its silkscreen "Raspberry Pi Pico 2 W"; its bench's part `pico2-w`, the
+Pico's pinout.
+
 ### The micro:bit
 
 A BBC micro:bit v2 (`board: 'microbit-v2'`, #6646, `core/system-sim-nrf52.js`) is a microcontroller node in
@@ -611,7 +622,12 @@ A System's nodes talk over a network (#5500, `core/system-mqtt.js`, `core/microp
   its adapter takes off its console and puts on its link; the broker's come back as frames read from `sys.stdin`. The same
   program runs on a real Pico W or ESP32 with MicroPython's own modules. With no broker linked, `connect` raises
   `MQTTException: no broker answered`.
-- **The check:** an MQTT link joins a client and a broker; an MQTT interface is a board with a network's (a Pico W's).
+- **A Pico 2 W** (`board: 'pico2-w'`, #7038, the Pico 2's emulated node) is a client the same way: MicroPython's
+  RPI_PICO2 firmware (v1.24.1, emulated) with Silinx's `network` and `umqtt.simple`, its frames on its USB serial port;
+  no CYW43439 is emulated. A real Pico 2 W runs MicroPython's RPI_PICO2_W firmware (v1.25.0 or later, its own
+  `network`), its file system 2.5 MiB of its 4 MiB flash.
+- **The check:** an MQTT link joins a client and a broker; an MQTT interface is a board with a network's (a Pico W's or
+  a Pico 2 W's).
 - The ESP32 node (#5495) will use the same modules.
 
 ### The page cross-origin isolated

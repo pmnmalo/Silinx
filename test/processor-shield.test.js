@@ -70,7 +70,7 @@ test('#5898 the refusals: the Explorer 16/32 (its own buttons and display), an F
 });
 
 test('#5898 the Pico as a circuit\'s part: its 40 pins as the board\'s (1–20 along its bottom, 21–40 back along its top, 0.7 inch above), its supplies, its GPIOs the node\'s; the Pico 2\'s the same pinout (#6644)', () => {
-  for (const id of ['pico', 'pico-w', 'pico2']) {
+  for (const id of ['pico', 'pico-w', 'pico2', 'pico2-w']) {   // (the Pico 2 W too, #7038)
     const d = partDef(id);
     assert.deepEqual([d.kind, d.board, d.prefix, d.dip, d.pins.length], ['board', id, 'RP', 40, 40]);
     const at = n => { const q = d.pins.find(p => p.n === n); return [q.name, q.dx, q.dy, q.dir]; };

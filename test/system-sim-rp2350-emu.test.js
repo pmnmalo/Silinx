@@ -110,3 +110,26 @@ test('#7038 CircuitPython on the Pico 2: code.py on its drive with lib/, its con
   assert.match(text(node), /^code\.py output:\r\ntick 0\r\ntick 2\r\ntick 4\r\nTraceback \(most recent call last\):\r\n {2}File "code\.py", line 9, in <module>\r\nZeroDivisionError: division by zero\r\n/);
   assert.deepEqual(node.messages().map((m) => [m.kind, m.text]), [['error', 'its program: Traceback (most recent call last): | File "code.py", line 9, in <module> | ZeroDivisionError: division by zero']]);
 });
+
+test('#7038 two Pico 2 Ws through the broker (Silinx\'s network and umqtt.simple, as the Pico Ws\'): b publishes, a\'s callback gets it; no warnings', { timeout: 180000 }, async () => {
+  const A = ['import network', 'from machine import Pin', 'from umqtt.simple import MQTTClient', 'w = network.WLAN(network.STA_IF)', 'w.active(True)', 'w.connect("lab", "secret")',
+    'print("wifi", w.isconnected())', 'def cb(topic, msg):', '    print("got", topic, msg)', '    Pin(15, Pin.OUT).value(1)', 'c = MQTTClient("a", "broker")', 'c.set_callback(cb)', 'c.connect()',
+    'c.subscribe(b"room/+")', 'while True:', '    c.wait_msg()', ''].join('\n');
+  const B = ['import time', 'from umqtt.simple import MQTTClient', 'c = MQTTClient("b", "broker")', 'c.connect()', 'time.sleep_ms(300)', 'c.publish(b"room/t", b"21")', 'print("sent")', ''].join('\n');
+  const S = { format: 'silinx-system', version: 2, name: 'net', nodes: [
+    { id: 'a', kind: 'mcu', board: 'pico2-w', lang: 'micropython', firmware: 'a/main.py', interfaces: [{ name: 'mqtt', kind: 'mqtt' }] },
+    { id: 'b', kind: 'mcu', board: 'pico2-w', lang: 'micropython', firmware: 'b/main.py', interfaces: [{ name: 'mqtt', kind: 'mqtt' }] },
+    { id: 'broker', kind: 'broker', interfaces: [{ name: 'mqtt', kind: 'mqtt' }] }],
+  links: [{ id: 'wa', kind: 'mqtt', a: 'a.mqtt', b: 'broker.mqtt' }, { id: 'wb', kind: 'mqtt', a: 'b.mqtt', b: 'broker.mqtt' }] };
+  const r = await prepareSystem(S, { firmware: async (p) => (p.startsWith('a/') ? A : B) });
+  assert.ok(!r.error, r.error);
+  runs.push(r);
+  r.sim.run(1500 * MS);
+  const rep = systemReport(r);
+  assert.deepEqual([rep.warnings, rep.errors], [[], []]);
+  assert.ok(engineOf(r.sim.nodes.get('a')).soc, 'emulated: its RP2350');
+  assert.deepEqual([rep.terminals['a.repl'], rep.terminals['b.repl']], ['wifi True\r\ngot b\'room/t\' b\'21\'\r\n', 'sent\r\n>>> ']);
+  assert.equal(r.sim.nodes.get('a').value('GP15'), 1);
+  const said = rep.mqtt.broker.map((e) => `${e.client} ${e.dir} ${e.type}${e.topic ? ` ${e.topic}` : ''}`);
+  assert.deepEqual(said.filter((x) => / (publish|message|subscribe|suback)/.test(x)), ['a in subscribe room/+', 'a out suback room/+', 'b in publish room/t', 'a out message room/t']);
+});

@@ -201,7 +201,7 @@ export const PROJECT_TOOLS = [
       // (a Python board's firmware: CircuitPython where the defaults say so and the board runs it)
       const runtime0 = runtime ?? (defaults.python === 'circuitpython' && (mcuBoard(board)?.runtimes ?? []).includes('circuitpython') ? 'circuitpython' : undefined);
       if (isProcessorBoard(board) && (mode === undefined || mode === 'board')) return newProcessorProject(name, board, { runtime: runtime0, variant, language });
-      if (runtime !== undefined) throw toolError('runtime: a Raspberry Pi Pico\'s Python firmware: give a processor board (board pico, pico-w or pico2)');
+      if (runtime !== undefined) throw toolError('runtime: a Raspberry Pi Pico\'s Python firmware: give a processor board (board pico, pico-w, pico2 or pico2-w)');
       // (its start's profile, #5754, core/project-mode.js: profile, kind and design_only its deprecated names, #6906,
       // server/mcp-aliases.js); as a new project's kind
       let profile;

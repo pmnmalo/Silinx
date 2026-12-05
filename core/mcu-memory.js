@@ -21,6 +21,8 @@ const MEMORIES = {
   'explorer-1632': { flash: { size: 352256, unit: 'program words' }, ram: { size: 32768, unit: 'bytes' } },
   pico: { ram: { size: 264 * 1024, unit: 'bytes' }, fs: 1408 * 1024 }, 'pico-w': { ram: { size: 264 * 1024, unit: 'bytes' }, fs: 848 * 1024 },
   pico2: { ram: { size: 520 * 1024, unit: 'bytes' }, fs: 3 * 1024 * 1024 },
+  // (its MicroPython's, RPI_PICO2_W since v1.25.0: its 4 MiB flash less 1.5 MiB, #7038)
+  'pico2-w': { ram: { size: 520 * 1024, unit: 'bytes' }, fs: 2560 * 1024 },
   'esp32-devkitc': { ram: { size: 520 * 1024, unit: 'bytes' }, fs: 2 * 1024 * 1024 },
   // (the ESP32-C3's 400 KiB and the ESP32-S3's 512 KiB; MicroPython's file system its flash past 2 MiB, #6645: the C3's
   // 4 MiB, the S3-DevKitC-1-N8's 8 MiB)
