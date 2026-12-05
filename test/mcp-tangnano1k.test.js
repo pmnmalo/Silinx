@@ -37,7 +37,7 @@ test('#6984 new_project on the Tang Nano 1K; set_design_properties: an example\'
   assert.match(r.text, /^Empty project 'tn1' made: tangnano1k \(gw1nz-1qn48-6\)\. Write its sources with write_file, then set_top\./);
   await ok('new_project_from_example', { name: 'g1', example: 'gates-fpga' });
   const s = await ok('set_design_properties', { project: 'g1', board: 'tangnano1k', update_constraints: true });
-  assert.equal(s.text, "WARNING: this device's constraints are CST: basys2/constraints/gates.cst is the project's now, basys2/constraints/gates.ucf was not converted.\n"
+  assert.equal(s.text, "WARNING: this device's constraints are CST: tangnano1k/constraints/gates.cst is the project's now, tangnano1k/constraints/gates.ucf was not converted.\n"
     + 'Its device\'s folder basys2/ renamed tangnano1k/ with its board.\n'
     + 'its bench bench/bench.circ.json: its Digilent Basys2 the Sipeed Tang Nano 1K now, where it was\n'   // (its own part)
     + 'Device set to gw1nz-1-6-qn48 (board tangnano1k); synthesis tool silinx; tangnano1k/constraints/gates.cst written from the tangnano1k\'s pins.');

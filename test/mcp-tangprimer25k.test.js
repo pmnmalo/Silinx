@@ -37,7 +37,7 @@ test('#6642 new_project on the Tang Primer 25K; set_design_properties: an exampl
   assert.match(r.text, /^Empty project 'tp' made: tangprimer25k \(gw5a-25amg121-1\)\. Write its sources with write_file, then set_top\./);
   await ok('new_project_from_example', { name: 'g1', example: 'gates-fpga' });
   const s = await ok('set_design_properties', { project: 'g1', board: 'tangprimer25k', update_constraints: true });
-  assert.equal(s.text, "WARNING: this device's constraints are CST: basys2/constraints/gates.cst is the project's now, basys2/constraints/gates.ucf was not converted.\n"
+  assert.equal(s.text, "WARNING: this device's constraints are CST: tangprimer25k/constraints/gates.cst is the project's now, tangprimer25k/constraints/gates.ucf was not converted.\n"
     + 'Its device\'s folder basys2/ renamed tangprimer25k/ with its board.\n'
     + 'its bench bench/bench.circ.json: its Digilent Basys2 the Sipeed Tang Primer 25K now, where it was\n'   // (its Dock's part, #6902)
     + 'Device set to gw5a-25a-1-mg121 (board tangprimer25k); synthesis tool silinx; tangprimer25k/constraints/gates.cst written from the tangprimer25k\'s pins.');

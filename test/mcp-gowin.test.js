@@ -35,7 +35,7 @@ test('list_devices: the Gowin GW1N and its GW1NR-9C, the Tang Nano 9K and its VG
 test('set_design_properties: the Tang Nano 9K, its pins written as a CST with their I/O standards; new_source the CST template; the Xilinx primitives\' wizards refuse it', async () => {
   await ok('new_project_from_example', { name: 'b1', example: 'blinky-fpga' });
   const r = await ok('set_design_properties', { project: 'b1', board: 'tangnano9k', update_constraints: true });
-  assert.equal(r.text, 'WARNING: this device\'s constraints are CST: basys2/constraints/top.cst is the project\'s now, basys2/constraints/top.ucf was not converted.\n'
+  assert.equal(r.text, 'WARNING: this device\'s constraints are CST: tangnano9k/constraints/top.cst is the project\'s now, tangnano9k/constraints/top.ucf was not converted.\n'
     + 'Its device\'s folder basys2/ renamed tangnano9k/ with its board.\n'
     + 'its bench bench/bench.circ.json: its Digilent Basys2 the Sipeed Tang Nano 9K now, where it was\n'
     // (its 27 MHz clock as the top's CLK_HZ, #3710)

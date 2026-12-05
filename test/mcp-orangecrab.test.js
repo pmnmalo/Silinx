@@ -36,7 +36,7 @@ test('#6639 new_project on the OrangeCrab; set_design_properties: an example\'s 
   assert.match(r.text, /^Empty project 'crab' made: orangecrab \(lfe5u-25fcsfbga285-8\)\. Write its sources with write_file, then set_top\./);
   await ok('new_project_from_example', { name: 'g1', example: 'gates-fpga' });
   const s = await ok('set_design_properties', { project: 'g1', board: 'orangecrab', update_constraints: true });
-  assert.equal(s.text, "WARNING: this device's constraints are LPF: basys2/constraints/gates.lpf is the project's now, basys2/constraints/gates.ucf was not converted.\n"
+  assert.equal(s.text, "WARNING: this device's constraints are LPF: orangecrab/constraints/gates.lpf is the project's now, orangecrab/constraints/gates.ucf was not converted.\n"
     + 'Its device\'s folder basys2/ renamed orangecrab/ with its board.\n'
     // (the bench's board follows the project's, #6873: the OrangeCrab's part, #6893; its device's name before it, #6888)
     + 'its bench bench/bench.circ.json: its Digilent Basys2 the GsD OrangeCrab now, where it was\n'

@@ -42,7 +42,7 @@ test('set_design_properties: the Basys 3, its pins written as an XDC, the exampl
   await ok('new_project_from_example', { name: 'b1', example: 'blinky-fpga' });
   const r = await ok('set_design_properties', { project: 'b1', board: 'basys3', update_constraints: true });
   // (no "no flow" warning: the Artix-7 is AMD Vivado's, #1649)
-  const warnings = ['WARNING: this device\'s constraints are XDC: basys2/constraints/top.xdc is the project\'s now, basys2/constraints/top.ucf was not converted.'];
+  const warnings = ['WARNING: this device\'s constraints are XDC: basys3/constraints/top.xdc is the project\'s now, basys3/constraints/top.ucf was not converted.'];
   // (its 100 MHz clock as the top's CLK_HZ, #3710)
   // (its device's folder renamed with its board, #7410)
   assert.equal(r.text, `${warnings[0]}\nIts device's folder basys2/ renamed basys3/ with its board.\nits bench bench/bench.circ.json: its Digilent Basys2 the Digilent Basys 3 now, where it was\nbasys3/src/top.vhd: CLK_HZ = 100_000_000, the Digilent Basys 3's clock and inputs (the defaults of its generics).\nDevice set to xc7a35t-1-cpg236 (board basys3); synthesis tool vivado; basys3/constraints/top.xdc written from the basys3's pins.`);   // (AMD Vivado the Artix-7's default, #3146)
@@ -61,13 +61,13 @@ test('set_design_properties: the Basys 3, its pins written as an XDC, the exampl
   await fails('run_process', { project: 'b1', process: 'bitstream' }, untrusted);
   // back to the Basys2: its constraints a UCF again, the XDC not converted, no warning of the 7-series
   const back = await ok('set_design_properties', { project: 'b1', board: 'basys2' });
-  assert.equal(back.text, 'WARNING: this device\'s constraints are UCF: basys3/constraints/top.ucf is the project\'s now, basys3/constraints/top.xdc was not converted.\nIts device\'s folder basys3/ renamed basys2/ with its board.\nits bench bench/bench.circ.json: its Digilent Basys 3 the Digilent Basys2 now, where it was\nbasys2/src/top.vhd: CLK_HZ = 50_000_000, the Digilent Basys2\'s clock and inputs (the defaults of its generics).\nDevice set to xc3s250e-4-cp132 (board basys2); synthesis tool silinx.');
+  assert.equal(back.text, 'WARNING: this device\'s constraints are UCF: basys2/constraints/top.ucf is the project\'s now, basys2/constraints/top.xdc was not converted.\nIts device\'s folder basys3/ renamed basys2/ with its board.\nits bench bench/bench.circ.json: its Digilent Basys 3 the Digilent Basys2 now, where it was\nbasys2/src/top.vhd: CLK_HZ = 50_000_000, the Digilent Basys2\'s clock and inputs (the defaults of its generics).\nDevice set to xc3s250e-4-cp132 (board basys2); synthesis tool silinx.');
 });
 
 test('set_design_properties: the XC7A100T with no board, its constraints an XDC', async () => {
   await ok('new_project', { name: 'n1' });
   const r = await ok('set_design_properties', { project: 'n1', part: 'xc7a100t', package: 'csg324', speed: '-1' });
-  assert.equal(r.text, 'Its device\'s folder xc3s250e/ renamed xc7a100t/ with its board.\nits bench bench/bench.circ.json: its XC3S250E CP132 the XC7A100T CSG324 now, where it was\nDevice set to xc7a100t-1-csg324; synthesis tool vivado.');   // (its bench's chip the new device's, #6838, #6840)   // (AMD Vivado's, #1649: no "no flow" warning)
+  assert.equal(r.text, 'Its device\'s folder xc3s250e/ renamed xc7a100t/ with its device.\nits bench bench/bench.circ.json: its XC3S250E CP132 the XC7A100T CSG324 now, where it was\nDevice set to xc7a100t-1-csg324; synthesis tool vivado.');   // (its bench's chip the new device's, #6838, #6840)   // (AMD Vivado's, #1649: no "no flow" warning)
   // (its device's folder new_project's with no board: device/ here, xc3s250e/ once #7312's in)
   const n1 = (await P.readProject('n1')).constraints.split('/')[0];
   assert.equal((await P.readProject('n1')).constraints, `${n1}/constraints/top.xdc`);
@@ -180,7 +180,7 @@ test('#3895 set_design_properties and run_process on the Spartan-7\'s, the Kinte
   // (the XC7S25: the XC7S50 the Silinx toolchain's too, #6842)
   const r = await ok('set_design_properties', { project: 's7', board: 'none', part: 'xc7s25', package: 'csga324', speed: '-1' });
   // (its device's folder renamed with its board, #7410, then with each part: no board's, its part's name)
-  assert.equal(r.text, 'Its device\'s folder basys3/ renamed xc7s25/ with its board.\nits bench bench/bench.circ.json: its Digilent Basys 3 the XC7S25 CSGA324 now, where it was\nDevice set to xc7s25-1-csga324; synthesis tool vivado.\nWARNING: check the pin locations in xc7s25/constraints/top.xdc — they must exist on the CSGA324 package.');
+  assert.equal(r.text, 'Its device\'s folder basys3/ renamed xc7s25/ with its device.\nits bench bench/bench.circ.json: its Digilent Basys 3 the XC7S25 CSGA324 now, where it was\nDevice set to xc7s25-1-csga324; synthesis tool vivado.\nWARNING: check the pin locations in xc7s25/constraints/top.xdc — they must exist on the CSGA324 package.');
   assert.deepEqual([r.data.synthTool, (await P.readProject('s7')).device], ['vivado', { family: 'spartan7', part: 'xc7s25', package: 'csga324', speed: '-1' }]);
   assert.equal((await P.readProject('s7')).constraints, 'xc7s25/constraints/top.xdc');
   await fails('set_design_properties', { project: 's7', synth_tool: 'silinx' }, 'the Silinx toolchain has no back end for the XC7S25 (Spartan-7): AMD Vivado implements it (Synthesis Tool: Vivado, on the local server): no Silinx synthesis tool');
@@ -197,7 +197,7 @@ test('#3895 set_design_properties and run_process on the Spartan-7\'s, the Kinte
   for (const [part, pkg, fam] of [['xc7k160t', 'fbg484', 'Kintex-7'], ['xc7z030', 'sbg485', 'Zynq-7000'], ['xc7z007s', 'clg225', 'Zynq-7000']]) {
     const d = await ok('set_design_properties', { project: 's7', part, package: pkg, speed: '-1' });
     const now = `${part.toUpperCase()} ${pkg.toUpperCase()}`;
-    assert.equal(d.text, `Its device's folder ${dir}/ renamed ${part}/ with its board.\nits bench bench/bench.circ.json: its ${was} the ${now} now, where it was\nDevice set to ${part}-1-${pkg}; synthesis tool vivado.\nWARNING: check the pin locations in ${part}/constraints/top.xdc — they must exist on the ${pkg.toUpperCase()} package.`);
+    assert.equal(d.text, `Its device's folder ${dir}/ renamed ${part}/ with its device.\nits bench bench/bench.circ.json: its ${was} the ${now} now, where it was\nDevice set to ${part}-1-${pkg}; synthesis tool vivado.\nWARNING: check the pin locations in ${part}/constraints/top.xdc — they must exist on the ${pkg.toUpperCase()} package.`);
     await fails('run_process', { project: 's7', process: 'implement', toolchain: 'silinx' }, `the Silinx toolchain has no back end for the ${part.toUpperCase()} (${fam}): AMD Vivado implements it (Synthesis Tool: Vivado, on the local server)`);
     was = now;
     dir = part;
@@ -238,7 +238,7 @@ test('#3895 the Arty S7 and the Zybo Z7: list_devices, new_project_from_example,
 test('#6883 set_design_properties onto the Boolean Board, then the Urbana: the bench\'s board each one\'s part', async () => {
   await ok('new_project_from_example', { name: 'rd', example: 'gates-fpga' });
   const b = await ok('set_design_properties', { project: 'rd', board: 'boolean', update_constraints: true });
-  assert.equal(b.text, "WARNING: this device's constraints are XDC: basys2/constraints/gates.xdc is the project's now, basys2/constraints/gates.ucf was not converted.\n"
+  assert.equal(b.text, "WARNING: this device's constraints are XDC: boolean/constraints/gates.xdc is the project's now, boolean/constraints/gates.ucf was not converted.\n"
     // (its device's folder renamed with its board, #7410)
     + 'Its device\'s folder basys2/ renamed boolean/ with its board.\n'
     + 'its bench bench/bench.circ.json: its Digilent Basys2 the RealDigital Boolean Board now, where it was\n'
