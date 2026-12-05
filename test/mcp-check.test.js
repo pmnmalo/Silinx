@@ -1,6 +1,6 @@
 // The MCP server's check_drawing (server/mcp-check.js, #2803): an ASM chart's Validate, a state diagram's and a Petri
 // net's Check, as their editors' toolbars check them (the Petri net's token game too); the exact errors and warnings,
-// each with its item; a file that is not one of those drawings, or not there.
+// each with its item; a schematic's Check (#6854); a file that is not one of those drawings, or not there.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -80,8 +80,38 @@ test('check_drawing: an ASM chart (the blinky example\'s, clean), a file that is
   assert.equal((await ok('check_drawing', { project: 'b', file: 'basys2/src/speed_ctrl.asm.json' })).text, 'Process "Validate" of speed_ctrl.asm.json completed successfully.');
   const notOne = await call('check_drawing', { project: 'b', file: 'basys2/src/blinky.vhd' });
   assert.equal(notOne.isError, true);
-  assert.equal(notOne.text, 'check_drawing: \'basys2/src/blinky.vhd\' is not an ASM chart, a state diagram, a Petri net, a circuit or a register map (.asm.json, .fsm.json, .pn.json, .circ.json, .regs.json)');
+  assert.equal(notOne.text, 'check_drawing: \'basys2/src/blinky.vhd\' is not an ASM chart, a state diagram, a Petri net, a circuit, a register map or a schematic (.asm.json, .fsm.json, .pn.json, .circ.json, .regs.json, .sch.json)');
   const missing = await call('check_drawing', { project: 'b', file: 'basys2/src/none.pn.json' });
   assert.equal(missing.isError, true);
   assert.equal(missing.text, 'check_drawing: no drawing \'basys2/src/none.pn.json\' in the project \'b\'');
+});
+
+// a schematic's Check (#6854), as its editor's: the netlist's problems and its HDL generation's. The gates example's clean;
+// a CONSTANT of 1010 in 4 bits (decimal, "0010") said, as the console says it; 0b1010 clean; its VHDL file the same values
+test('check_drawing: a schematic (the gates example\'s, clean), a CONSTANT\'s Value of 0s and 1s with no prefix said decimal', async () => {
+  await ok('new_project_from_example', { name: 's', example: 'gates-fpga' });
+  assert.deepEqual(await ok('check_drawing', { project: 's', file: 'basys2/src/gates.sch.json' }), { isError: false,
+    text: 'Process "Check Schematic" of gates.sch.json completed successfully.',
+    data: { project: 's', file: 'basys2/src/gates.sch.json', ok: true, errors: [], warnings: [] } });
+  await ok('new_source', { project: 's', type: 'schematic', name: 'kon' });
+  const path = 'basys2/src/kon.sch.json';
+  const doc = JSON.parse((await ok('read_file', { project: 's', path })).text);
+  // (its output O at (360, 200): the symbol as wide as its text, 1010's 60, 0b1010's 70)
+  const write = async (value, x) => {
+    doc.symbols = [{ id: 'S1', type: 'constant', x, y: 190, rot: 0, mirror: false, name: 'K1', params: { value, width: 4 } }];
+    doc.wires = [{ id: 'W1', points: [{ x: 360, y: 200 }, { x: 600, y: 200 }] }];
+    doc.ports = [{ id: 'P1', name: 'y', dir: 'out', width: 4, x: 600, y: 200 }];
+    await ok('write_file', { project: 's', path, text: JSON.stringify(doc, null, 1) });
+    return { check: await ok('check_drawing', { project: 's', file: path }), hdl: (await ok('read_file', { project: 's', path: 'basys2/src/kon.vhd' })).text };
+  };
+  const dec = await write('1010', 300);
+  const W = 'K1: constant value \'1010\' is decimal 1010, "0010" in 4 bits; for binary write 0b1010';
+  const { untrusted, ...data } = dec.check.data;
+  assert.equal(dec.check.text, `WARNING: ${W}\nProcess "Check Schematic" of kon.sch.json completed successfully with 1 warning(s).`);
+  assert.deepEqual(data, { project: 's', file: path, ok: true, errors: [], warnings: [{ message: W, item: 'S1' }] });
+  assert.equal(untrusted.content, 'the drawing\'s problems, which quote its names');
+  assert.match(dec.hdl, /\n {2}y <= "0010";\n/);
+  const bin = await write('0b1010', 290);
+  assert.equal(bin.check.text, 'Process "Check Schematic" of kon.sch.json completed successfully.');
+  assert.match(bin.hdl, /\n {2}y <= "1010";\n/);
 });

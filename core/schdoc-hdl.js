@@ -5,8 +5,8 @@
 import { parse as parseVerilog } from './verilog/parser.js';
 import { parse as parseVhdl } from './vhdl/parser.js';
 import {
-  SYMBOLS, constBits, dedentBlock, findMod, indent, netlist, normModules, normalizeDoc, regAsFf, rsvd, squash, stripComments,
-  symbolDef, validIdent, vhdlBits, vlogBits,
+  SYMBOLS, constBits, dedentBlock, findMod, indent, netlist, normModules, normalizeDoc, portRange, regAsFf, rsvd, squash,
+  stripComments, symbolDef, validIdent, vhdlBits, vlogBits,
 } from './schdoc.js';
 import { mountSymbolHdl } from './schdoc-hdl-symbol.js';
 import { vhdlEntity, vhdlType, vlogModule, vlogRange } from './hdl-emit.js';
@@ -146,9 +146,17 @@ export function generateHdl(docIn, opts = {}) {
     for (const q of m?.ports || []) if (q.type) { const n = nl.pinNet.get(`${s.id}/${q.name}`); if (n && !pinType.has(n) && !n.endpoints.some(e => e.sym === s.id && e.pin === q.name && e.sliced)) pinType.set(n, q.type); }
   }
   const vtype = vhdlType;
+  // an I/O marker's type: as typed, or, typed in the other language, its range kept as written (#6854: (0 to 3) is
+  // [0:3], its bit 0 the literal's first in both), else from 0
+  const typedRange = p => { const r = p.width > 1 && portRange(p); return r && Math.abs(r.msb - r.lsb) + 1 === p.width ? r : null; };
+  const portType = p => {
+    if (p.type && verbatimOK) return p.type;
+    const r = typedRange(p);
+    return r ? `std_logic_vector(${r.msb} ${r.msb < r.lsb ? 'to' : 'downto'} ${r.lsb})` : vtype(p.width);
+  };
   const netType = net => {
     const p = portOf.get(net);
-    if (p) return p.type && verbatimOK ? p.type : vtype(p.width);
+    if (p) return portType(p);
     const d = declared.get(nk(net.name));
     // a net driven by tri-state buffers needs a resolved type (std_logic, not std_ulogic)
     const res = ty => (net.tristate ? String(ty).replace(/\bstd_ulogic\b/gi, 'std_logic') : ty);
@@ -211,7 +219,7 @@ export function generateHdl(docIn, opts = {}) {
       if (readers.length && !blockRef) {
         const local = fresh(`${p.name}_int`);
         outRead.set(p.net, local);
-        extra.push({ name: local, type: p.type && verbatimOK ? p.type : vtype(p.width), init: init.get(p.net) });
+        extra.push({ name: local, type: portType(p), init: init.get(p.net) });
         body.push(`${p.name} <= ${local};`);
       }
     }
@@ -297,7 +305,7 @@ export function generateHdl(docIn, opts = {}) {
     const arch = (verbatimOK && hdl.arch) || 'schematic';
     // an output driven directly by a flip-flop / register starts at its INIT value (port default)
     const plist = ports.map(p => {
-      const ty = p.type && verbatimOK ? p.type : vtype(p.width);
+      const ty = portType(p);
       const iv = p.dir === 'out' && p.net && regNets.has(p.net) && !outRead.has(p.net) ? init.get(p.net) : null;
       const mode = p.dir === 'out' && p.mode === 'buffer' ? 'buffer' : p.dir;
       const dv = p.default && verbatimOK && p.type ? p.default : iv ? (vhdlClass(ty) === 'sl' ? vhdlBits(iv, true) : vhdlBits(iv, false)) : null;
@@ -315,7 +323,8 @@ export function generateHdl(docIn, opts = {}) {
     const plist = ports.map(p => {
       const reg = p.dir === 'out' && p.net && regNets.has(p.net);
       const sg = /\bsigned\b/.test(p.type || '') ? ' signed' : '';
-      const range = verbatimOK && p.type && /\[.*\]/.test(p.type) ? `${/\[.*\]/.exec(p.type)[0]} ` : vlogRange(p.width);
+      const r = typedRange(p);
+      const range = verbatimOK && p.type && /\[.*\]/.test(p.type) ? `${/\[.*\]/.exec(p.type)[0]} ` : r ? `[${r.msb}:${r.lsb}] ` : vlogRange(p.width);
       return { name: p.name, dir: p.dir === 'in' ? 'in' : p.dir === 'out' ? 'out' : 'inout', kind: `${reg ? 'reg' : 'wire'}${sg}`, range };
     });
     const L = [`// ${header}`, ...descC('//'), ctx, ''];

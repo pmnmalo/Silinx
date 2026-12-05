@@ -90,7 +90,7 @@ test('check_system: a valid System, no warnings; an Arduino at 5 V, its warning;
 
 test('check_drawing of a System: not a drawing, not in the project, not a System\'s text; boards a bench\'s alone (#6590)', async () => {
   const err = async (args, message) => { const r = await call('check_drawing', args); assert.equal(r.isError, true); assert.equal(r.text, `check_drawing: ${message}`); };
-  await err({ project: 'u', file: 'src/uart.vhd' }, '\'src/uart.vhd\' is not an ASM chart, a state diagram, a Petri net, a circuit or a register map (.asm.json, .fsm.json, .pn.json, .circ.json, .regs.json)');
+  await err({ project: 'u', file: 'src/uart.vhd' }, '\'src/uart.vhd\' is not an ASM chart, a state diagram, a Petri net, a circuit, a register map or a schematic (.asm.json, .fsm.json, .pn.json, .circ.json, .regs.json, .sch.json)');
   await err({ project: 'u', file: 'none.sys.json' }, 'no System \'none.sys.json\' in the project \'u\'');
   await write('x.sys.json', '{"format":"silinx-schematic","version":1}');
   await err({ project: 'u', file: 'x.sys.json' }, 'x.sys.json: not a System document (its format is not \'silinx-system\')');
