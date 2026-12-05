@@ -11,6 +11,8 @@ import { newDoc, normalizeDoc, symbolPins } from '../../core/schdoc.js';
 import { setupUi, uiTest, makeProject, tick } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -29,7 +31,7 @@ const pnWarn = () => { const m = newPetri('pw'); m.arcs = m.arcs.filter((a) => a
 const fsmErr = () => { const m = newFsm('fe'); m.states[1].name = ''; return m; };
 const fsmWarn = () => { const m = newFsm('fw'); m.outputs[0].default = '3'; return m; };
 const fsmBoth = () => { const m = fsmWarn(); m.name = 'fb'; m.states[1].name = ''; return m; };
-const FILES = { 'src/pe.pn.json': pnErr(), 'src/pw.pn.json': pnWarn(), 'src/fe.fsm.json': fsmErr(), 'src/fw.fsm.json': fsmWarn(), 'src/fb.fsm.json': fsmBoth() };
+const FILES = { 'xc3s250e/src/pe.pn.json': pnErr(), 'xc3s250e/src/pw.pn.json': pnWarn(), 'xc3s250e/src/fe.fsm.json': fsmErr(), 'xc3s250e/src/fw.fsm.json': fsmWarn(), 'xc3s250e/src/fb.fsm.json': fsmBoth() };
 const PN_ERR = "ERROR: transition start: guard 'go &': unexpected end of expression";
 const PN_WARN = 'WARNING: the net can reach a deadlock, no transition able to fire: after start, done';
 const FSM_ERR = 'ERROR: State has no name';
@@ -55,7 +57,7 @@ uiTest('#2803 the Petri net\'s and the state diagram\'s Check: their lines in th
   await page.openProject('ChkDraw');
   await page.showMessages();
   // the Petri net with an error: the Errors tab, run again too (the same error, listed already)
-  await open(page, 'src/pe.pn.json', '.pn-toolbar');
+  await open(page, 'xc3s250e/src/pe.pn.json', '.pn-toolbar');
   assert.equal(await page.eval((d) => document.querySelector(`${d} .pn-toolbar .pn-check`).textContent, D), 'Check');
   assert.ok(await page.eval((d) => !!document.querySelector(`${d} .pn-toolbar .pn-check.asm-wide svg`), D), 'the shared icon');
   for (const k of [1, 2]) {
@@ -63,14 +65,14 @@ uiTest('#2803 the Petri net\'s and the state diagram\'s Check: their lines in th
     assert.deepEqual(await clickCheck(page, '.pn-check', 'Check Petri Net'), ['Started : "Check Petri Net" of pe.pn.json.', PN_ERR, 'Process "Check Petri Net" failed'], `run ${k}`);
     await waitShown(page, 'errors');
   }
-  assert.deepEqual(await rows(page, 'errors'), [`ERROR:PetriNet - "src/pe.pn.json": ${PN_ERR.slice(7)}`]);
+  assert.deepEqual(await rows(page, 'errors'), [`ERROR:PetriNet - "xc3s250e/src/pe.pn.json": ${PN_ERR.slice(7)}`]);
   // the Petri net with a warning only (its token game's: no warning before the Check): the Warnings tab
   await closeAll(page);
-  await open(page, 'src/pw.pn.json', '.pn-toolbar');
+  await open(page, 'xc3s250e/src/pw.pn.json', '.pn-toolbar');
   await toConsole(page);
   assert.deepEqual(await clickCheck(page, '.pn-check', 'Check Petri Net'), ['Started : "Check Petri Net" of pw.pn.json.', PN_WARN, 'Process "Check Petri Net" completed successfully with 1 warning(s)']);
   await waitShown(page, 'warnings');
-  assert.ok((await rows(page, 'warnings')).includes(`WARNING:PetriNet - "src/pw.pn.json": ${PN_WARN.slice(9)}`));
+  assert.ok((await rows(page, 'warnings')).includes(`WARNING:PetriNet - "xc3s250e/src/pw.pn.json": ${PN_WARN.slice(9)}`));
   // the state diagram with an error, one with a warning only, one with both: Errors, Warnings, Errors
   for (const [file, lines, page_] of [
     ['fe.fsm.json', [FSM_ERR, 'Process "Check State Diagram" failed'], 'errors'],
@@ -79,7 +81,7 @@ uiTest('#2803 the Petri net\'s and the state diagram\'s Check: their lines in th
   ]) {
     // (the other drawings' problems closed with them: the tabs list this one's)
     await closeAll(page);
-    await open(page, `src/${file}`, '.fsm-toolbar');
+    await open(page, `xc3s250e/src/${file}`, '.fsm-toolbar');
     assert.equal(await page.eval((d) => document.querySelector(`${d} .fsm-toolbar .fsm-check`).textContent, D), 'Check');
     await toConsole(page);
     assert.deepEqual(await clickCheck(page, '.fsm-check', 'Check State Diagram'), [`Started : "Check State Diagram" of ${file}.`, ...lines], file);
@@ -95,11 +97,11 @@ uiTest('#2803 the Petri net\'s and the state diagram\'s Check: their lines in th
 uiTest('#2803 Check Syntax run again: its Errors or Warnings tab in front again; errors and warnings in separate batches end with Errors', E, async (page) => {
   const UNUSED = 'module top(input a, input b, output y);\n  assign y = a;\nendmodule\n';
   const BOTH = 'module top(input a, input b, output y);\n  assign y = a & c;\nendmodule\n';
-  await makeProject(env, { name: 'ChkSyn', top: 'top', files: { 'src/top.v': UNUSED } });
+  await makeProject(env, { name: 'ChkSyn', top: 'top', files: { 'xc3s250e/src/top.v': UNUSED } });
   await page.openProject('ChkSyn');
   await page.showMessages();
-  await page.eval(() => window.SilinxApp.openFile('src/top.v'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/top.v' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/top.v'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/top.v' && window.Silinx.active.editor);
   const check = async (text) => {
     await page.eval((t) => window.Silinx.active.editor.setValue(t), text);
     const n = await page.eval(() => window.__console().split('Started : "Check Syntax"').length);
@@ -111,7 +113,7 @@ uiTest('#2803 Check Syntax run again: its Errors or Warnings tab in front again;
     await toConsole(page);
     await check(UNUSED);
     await waitShown(page, 'warnings');
-    assert.deepEqual(await rows(page, 'warnings'), ['WARNING:Silinx:647 - "src/top.v" Line 1: Input <b> is never used.'], `run ${k}`);
+    assert.deepEqual(await rows(page, 'warnings'), ['WARNING:Silinx:647 - "xc3s250e/src/top.v" Line 1: Input <b> is never used.'], `run ${k}`);
   }
   // an error (the design checks then stop: its warning is the emulator's line below), twice: the Errors tab both times
   await page.eval(() => window.SilinxApp.log('WARNING: Board Emulator: w0', 'warn'));
@@ -120,7 +122,7 @@ uiTest('#2803 Check Syntax run again: its Errors or Warnings tab in front again;
     await check(BOTH);
     await waitShown(page, 'errors');
     assert.equal((await rows(page, 'errors')).length, 1, `run ${k}`);
-    assert.match((await rows(page, 'errors'))[0], /^ERROR:\S+ - "src\/top\.v" Line 2: 'c' is not declared/);
+    assert.match((await rows(page, 'errors'))[0], /^ERROR:\S+ - "xc3s250e\/src\/top\.v" Line 2: 'c' is not declared/);
     assert.deepEqual(await rows(page, 'warnings'), ['WARNING:Silinx - Board Emulator: w0'], 'both listed: the Errors tab');
   }
   // a run's lines in separate batches, its warnings first, then its errors, then a warning again: Errors in front
@@ -143,15 +145,15 @@ uiTest('#2803 Check Syntax run again: its Errors or Warnings tab in front again;
 }, { timeout: 120000 });
 
 uiTest('#2803 the Check in Portuguese; hidden in a read-only diagram (a Petri net\'s state machine)', E, async (page) => {
-  await makeProject(env, { name: 'ChkPt', top: '', files: { 'src/pw.pn.json': JSON.stringify(pnWarn(), null, 2), 'src/fw.fsm.json': JSON.stringify(fsmWarn(), null, 2) } });
+  await makeProject(env, { name: 'ChkPt', top: '', files: { 'xc3s250e/src/pw.pn.json': JSON.stringify(pnWarn(), null, 2), 'xc3s250e/src/fw.fsm.json': JSON.stringify(fsmWarn(), null, 2) } });
   await page.openProject('ChkPt');
-  await page.eval(() => import('/js/drawings.js').then((m) => m.openPetriFsm('src/pw.pn.json')));
-  await page.waitFor(() => window.Silinx.active?.id === 'pnfsm:src/pw.pn.json' && document.querySelector('.doc:not([hidden]) .asm-toolbar > .gen-banner.read-only'), [], { what: 'the state machine' });
+  await page.eval(() => import('/js/drawings.js').then((m) => m.openPetriFsm('xc3s250e/src/pw.pn.json')));
+  await page.waitFor(() => window.Silinx.active?.id === 'pnfsm:xc3s250e/src/pw.pn.json' && document.querySelector('.doc:not([hidden]) .asm-toolbar > .gen-banner.read-only'), [], { what: 'the state machine' });
   assert.equal(await page.eval((d) => document.querySelector(`${d} .fsm-check`)?.getClientRects().length, D), 0, 'read-only: no Check');
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   for (const [file, sel, title] of [
-    ['src/pw.pn.json', '.pn-check', 'Verificar erros e avisos na rede (também o seu jogo de marcas: transições que nunca disparam, bloqueios)'],
-    ['src/fw.fsm.json', '.fsm-check', 'Verificar erros e avisos no diagrama'],
+    ['xc3s250e/src/pw.pn.json', '.pn-check', 'Verificar erros e avisos na rede (também o seu jogo de marcas: transições que nunca disparam, bloqueios)'],
+    ['xc3s250e/src/fw.fsm.json', '.fsm-check', 'Verificar erros e avisos no diagrama'],
   ]) {
     await open(page, file, sel);
     await page.waitFor((s, t) => { const b = document.querySelector(s); return b?.textContent === 'Verificar' && b.title === t; }, [`${D} ${sel}`, title], { what: `${file}: its Check in Portuguese` });
@@ -167,14 +169,14 @@ uiTest('#2803 the Schematic\'s Check (the Silinx interface) and Check Constraint
   const pins = doc.symbols.map((s) => symbolPins(normalizeDoc({ ...doc, symbols: [s] }).symbols[0]));
   const o1 = pins[0].find((p) => p.name === 'O'), o2 = pins[1].find((p) => p.name === 'O');
   doc.wires.push({ id: 'W1', points: [{ x: o1.x, y: o1.y }, { x: o1.x + 30, y: o1.y }, { x: o1.x + 30, y: o2.y }, { x: o2.x, y: o2.y }] });
-  await makeProject(env, { name: 'ChkSchUcf', top: 'top', board: 'basys2', constraints: 'constraints/top.ucf', files: {
-    'src/bad.sch.json': JSON.stringify(doc), 'src/top.v': 'module top(input sw, output led);\n  assign led = sw;\nendmodule\n', 'constraints/top.ucf': 'NET "led" LOC = "M5" ;\n' } });
+  await makeProject(env, { name: 'ChkSchUcf', top: 'top', board: 'basys2', constraints: 'basys2/constraints/top.ucf', files: {
+    'basys2/src/bad.sch.json': JSON.stringify(doc), 'basys2/src/top.v': 'module top(input sw, output led);\n  assign led = sw;\nendmodule\n', 'basys2/constraints/top.ucf': 'NET "led" LOC = "M5" ;\n' } });
   await page.openProject('ChkSchUcf');
   await page.showMessages();
-  const WARN = 'WARNING:ConstraintSystem - "constraints/top.ucf" Line 1: 1 port bit(s) of \'top\' have no LOC: sw';
+  const WARN = 'WARNING:ConstraintSystem - "basys2/constraints/top.ucf" Line 1: 1 port bit(s) of \'top\' have no LOC: sw';
   // Check Constraints (the UCF's Check Syntax), twice: the Warnings tab both times
-  await page.eval(() => window.SilinxApp.openFile('constraints/top.ucf'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:constraints/top.ucf' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('basys2/constraints/top.ucf'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/constraints/top.ucf' && window.Silinx.active.editor);
   for (const k of [1, 2]) {
     await toConsole(page);
     const n = await page.eval(() => window.__console().split('Started : "Check Constraints"').length);
@@ -184,7 +186,7 @@ uiTest('#2803 the Schematic\'s Check (the Silinx interface) and Check Constraint
     assert.deepEqual(await rows(page, 'warnings'), [WARN], `run ${k}`);
   }
   // the Schematic's Check: in the Silinx interface the console's
-  await page.eval(() => window.SilinxApp.openSch('src/bad.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('basys2/src/bad.sch.json'));
   await page.waitFor((d) => document.querySelector(`${d} .se-btn[data-act=check]`), [D], { what: 'the schematic' });
   for (const k of [1, 2]) {
     await toConsole(page);

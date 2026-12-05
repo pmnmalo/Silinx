@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -44,26 +46,26 @@ const simulate = async (page) => {
 };
 
 uiTest('#4746 a simulation\'s assertions in the Errors / Warnings tabs with their file and line, once each, a click opening it; run again, replaced', E, async (page) => {
-  await makeProject(env, { name: 'AssertPj', top: 'blink', simTop: 'tb_chk', files: { 'src/blink.v': BLINK, 'sim/tb_chk.vhd': TB }, roles: { 'sim/tb_chk.vhd': 'sim' } });
+  await makeProject(env, { name: 'AssertPj', top: 'blink', simTop: 'tb_chk', files: { 'xc3s250e/src/blink.v': BLINK, 'xc3s250e/sim/tb_chk.vhd': TB }, roles: { 'xc3s250e/sim/tb_chk.vhd': 'sim' } });
   await page.openProject('AssertPj');
   await simulate(page);
   const sim = (await entries(page)).filter((d) => d.tool === 'SSim');
   // (the error of the loop's five turns: once)
-  assert.deepEqual(sim, [{ severity: 'error', tool: 'SSim', message: 'a is not 1', file: 'sim/tb_chk.vhd', line: 9 },
-    { severity: 'warning', tool: 'SSim', message: 'check the wiring', file: 'sim/tb_chk.vhd', line: 11 }]);
-  assert.deepEqual((await rows(page)).filter((r) => /SSim/.test(r)), ['ERROR:SSim - "sim/tb_chk.vhd" Line 9: a is not 1']);
-  assert.deepEqual((await rows(page, 'warnings')).filter((r) => /SSim/.test(r)), ['WARNING:SSim - "sim/tb_chk.vhd" Line 11: check the wiring']);
+  assert.deepEqual(sim, [{ severity: 'error', tool: 'SSim', message: 'a is not 1', file: 'xc3s250e/sim/tb_chk.vhd', line: 9 },
+    { severity: 'warning', tool: 'SSim', message: 'check the wiring', file: 'xc3s250e/sim/tb_chk.vhd', line: 11 }]);
+  assert.deepEqual((await rows(page)).filter((r) => /SSim/.test(r)), ['ERROR:SSim - "xc3s250e/sim/tb_chk.vhd" Line 9: a is not 1']);
+  assert.deepEqual((await rows(page, 'warnings')).filter((r) => /SSim/.test(r)), ['WARNING:SSim - "xc3s250e/sim/tb_chk.vhd" Line 11: check the wiring']);
   // clicked: the test bench open at the assertion's line
   assert.ok(await clickRow(page, 'errors', /a is not 1/));
   // (its cursor's line counted from 0)
-  await page.waitFor(() => window.Silinx.active?.path === 'sim/tb_chk.vhd' && window.Silinx.active.editor?.getCursor().line === 8, [], { what: 'the test bench at line 9' });
+  await page.waitFor(() => window.Silinx.active?.path === 'xc3s250e/sim/tb_chk.vhd' && window.Silinx.active.editor?.getCursor().line === 8, [], { what: 'the test bench at line 9' });
   // simulated again: the same entries, not twice
   await simulate(page);
   assert.deepEqual((await entries(page)).filter((d) => d.tool === 'SSim'), sim);
 });
 
 uiTest('#4746 a process\'s message naming a file of the project opens it at its line; one naming none is no link; a drawing\'s Check\'s entry shows its item', E, async (page) => {
-  await makeProject(env, { name: 'LocPj', top: 'blink', files: { 'src/blink.v': BLINK } });
+  await makeProject(env, { name: 'LocPj', top: 'blink', files: { 'xc3s250e/src/blink.v': BLINK } });
   await page.openProject('LocPj');
   // (every source's entries listed: the tabs follow the console's filter, #4749, the Design task's Design's only)
   await page.eval(() => document.querySelector('#mc-filters .filt[data-src=all]')?.click());
@@ -75,7 +77,7 @@ uiTest('#4746 a process\'s message naming a file of the project opens it at its 
     c.logLine('ERROR:HDLCompiler:806 - "/remote/LocPj/src/other.v" Line 4: Syntax error.');
   }));
   await settled(page);
-  assert.deepEqual((await entries(page)).map((d) => [d.file, d.line]), [['src/blink.v', 2], ['src/blink.v', 1], [null, 0], [null, 0]]);
+  assert.deepEqual((await entries(page)).map((d) => [d.file, d.line]), [['xc3s250e/src/blink.v', 2], ['xc3s250e/src/blink.v', 1], [null, 0], [null, 0]]);
   // (its location written once: its text's)
   assert.deepEqual(await rows(page), [
     'ERROR:HDLCompiler:806 - "/remote/LocPj/src/blink.v" Line 2: Syntax error near "always".',
@@ -83,10 +85,10 @@ uiTest('#4746 a process\'s message naming a file of the project opens it at its 
     'ERROR:HDLCompiler:806 - "/remote/LocPj/src/other.v" Line 4: Syntax error.',
   ]);
   assert.ok(await clickRow(page, 'errors', /Line 2/));
-  await page.waitFor(() => window.Silinx.active?.path === 'src/blink.v' && window.Silinx.active.editor?.getCursor().line === 1, [], { what: 'blink.v at line 2' });
+  await page.waitFor(() => window.Silinx.active?.path === 'xc3s250e/src/blink.v' && window.Silinx.active.editor?.getCursor().line === 1, [], { what: 'blink.v at line 2' });
   await page.eval(() => window.SilinxApp.closeDoc?.(window.Silinx.active));
   assert.ok(await clickRow(page, 'warnings', /blink\.v:1/));
-  await page.waitFor(() => window.Silinx.active?.path === 'src/blink.v' && window.Silinx.active.editor?.getCursor().line === 0, [], { what: 'blink.v at line 1' });
+  await page.waitFor(() => window.Silinx.active?.path === 'xc3s250e/src/blink.v' && window.Silinx.active.editor?.getCursor().line === 0, [], { what: 'blink.v at line 1' });
   // a drawing's Check: its entry clicked shows its item (the editor's focus)
   await page.eval(() => {
     window.__focused = [];
@@ -105,11 +107,11 @@ uiTest('#4746 a process\'s message naming a file of the project opens it at its 
 const CCF = 'Pin_in "clk" Loc = "IO_SB_A8";\nPin_out "led" Loc = "IO_EB_B1";\n';
 const QSF = 'set_location_assignment PIN_M9 -to clk\nset_location_assignment PIN_AA2 -to led\n';
 for (const [name, board, device, file, text] of [
-  ['CcfLoc', 'gatemate-evb', { family: 'gatemate', part: 'ccgm1a1', package: 'fbga324', speed: '' }, 'constraints/top.ccf', CCF],
-  ['QsfLoc', 'de0-cv', undefined, 'constraints/top.qsf', QSF],
+  ['CcfLoc', 'gatemate-evb', { family: 'gatemate', part: 'ccgm1a1', package: 'fbga324', speed: '' }, 'gatemate_evb/constraints/top.ccf', CCF],
+  ['QsfLoc', 'de0-cv', undefined, 'de0_cv/constraints/top.qsf', QSF],
 ]) {
   uiTest(`#6057 a message naming the project's ${file.split('.').pop().toUpperCase()} constraints at a line opens the file at that line`, E, async (page) => {
-    await makeProject(env, { name, board, device, top: 'blink', constraints: file, files: { 'src/blink.v': BLINK, [file]: text } });
+    await makeProject(env, { name, board, device, top: 'blink', constraints: file, files: { [`${file.split('/')[0]}/src/blink.v`]: BLINK, [file]: text } });
     await page.openProject(name);
     await page.eval(() => document.querySelector('#mc-filters .filt[data-src=all]')?.click());
     await page.eval((f) => import('/js/console.js').then((c) => {
