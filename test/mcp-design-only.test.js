@@ -67,8 +67,8 @@ test('a design project: its drawings, Check Syntax, the Test Bench Wizard and th
   // (where it is stored and its last back-up, #4971)
   assert.equal(info.text, 'd1: a design and simulation project (no FPGA), top traffic, test bench tb_traffic\n  bench/bench.circ.json\n  src/traffic.fsm.json\n  tree (the rows of the Design pane: its bench its top, #6834):\n    d1 (bench.circ.json)\n  stored in the folder <workspace>/d1 on the disk; last back-up: none recorded');
   assert.deepEqual(info.data, { project: 'd1', kind: 'design', top: 'traffic', simTop: 'tb_traffic', device: null, board: null, constraints: null, files: ['bench/bench.circ.json', 'src/traffic.fsm.json'], untrusted: info.data.untrusted, mode: 'circuit',   // (its mode, #5754)
-    nodes: [{ id: 'design', kind: 'design', implicit: true, board: null, device: null, module: 'traffic', lang: 'vhdl', files: [] }],   // (its one node, implicit, #5414)
-    system: { format: 'silinx-system', version: 2, name: 'd1', links: [], nodes: [{ id: 'design', kind: 'design', module: 'traffic', board: null, device: null, constraints: null, lang: 'vhdl', pins: {}, interfaces: [], x: 0, y: 0, implicit: true }] },   // (its System, implicit, #5416)
+    nodes: [{ id: 'design', kind: 'design', board: null, module: 'traffic', lang: 'vhdl', files: [] }],   // (its one node, #5414: no implicit one, its files at its root no folder, #7200's step 3)
+    system: { format: 'silinx-system', version: 2, name: 'd1', links: [], nodes: [{ id: 'design', kind: 'design', module: 'traffic', board: null, device: null, constraints: null, lang: 'vhdl', pins: {}, interfaces: [], x: 0, y: 0 }] },   // (its System, derived, #5416)
     benches: [],   // (none: no circuit holding boards, #6314, #6466)
     tree: { kind: 'bench', node: 'bench', circuit: 'bench/bench.circ.json', children: [] },   // (its bench its top, #6834)
     stored: { kind: 'folder', folder: '<workspace>/d1' }, lastBackup: null });

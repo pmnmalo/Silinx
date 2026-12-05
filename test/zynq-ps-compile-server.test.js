@@ -1,6 +1,6 @@
 // A Zynq board's PS program compiled by the local server (#4687, part 1; server/zynq-ps-compile.js): arm-none-eabi-gcc
-// found (config.json's path: a stand-in for it, test/fixtures/arm-gcc-stub) or not; a single device project's ps/ and a System
-// node's compiled to their ELF in their build folders (Silinx's startup and linker script beside the sources), the job's
+// found (config.json's path: a stand-in for it, test/fixtures/arm-gcc-stub) or not; a single device project's ps/ (its device's
+// folder's, its node a System's, #7200's step 3) and a System node's compiled to their ELF in their build folders (Silinx's startup and linker script beside the sources), the job's
 // exact lines (the compiler's errors and warnings by the project's file and line, none when there is none, the OCM
 // overflowed); the refusals; the MCP's run_process ps and toolchain_info.
 import { test, before, after } from 'node:test';
@@ -26,11 +26,11 @@ const tool = (n) => TOOLS.find((t) => t.name === n);
 const MAIN = 'int main(void) { for (;;) { } }\n';
 const FLAGS = ['-mcpu=cortex-a9', '-marm', '-mfloat-abi=soft', '-O2', '-g', '-Wall', '-ffreestanding', '-nostartfiles', '--specs=nosys.specs'];
 let made = 0;
-async function boardProject(files = { 'ps/main.c': MAIN }, board = 'zybo-z7') {
+// (a single device project, its files in its device's folder, zybo_z7/: its node's id, #7200's step 3)
+async function boardProject(files = { 'zybo_z7/ps/main.c': MAIN }, board = 'zybo-z7') {
   const name = `zb${++made}`;
   await P.createProject({ name, template: 'empty', board });
-  // (in the device's folder, #7013: zybo_z7/ps/…)
-  for (const [f, t] of Object.entries(files)) await P.writeFile(name, `${board.replace(/-/g, '_')}/${f}`, t);
+  for (const [f, t] of Object.entries(files)) await P.writeFile(name, f, t);
   return name;
 }
 const SYS = { format: 'silinx-system', version: 2, name: 'zynq', nodes: [
@@ -75,17 +75,17 @@ test('#4687 the compiler found: this computer\'s (its version), else the ISE mac
   assert.ok(found === path.join(bin, 'arm-none-eabi-gcc') || /arm-none-eabi-gcc$/.test(found || ''), String(found));
 });
 
-test('#4687 a single device project on the Zybo Z7: its ps/ compiled to build/ps/out/ps.elf with Silinx\'s startup and linker script; its lines exact, no warning', { skip: WIN }, async () => {
-  const name = await boardProject({ 'ps/main.c': MAIN, 'ps/uart.h': '#define X 1\n', 'ps/lib/util.c': 'int util(void) { return 1; }\n' });
+test('#4687 a single device project on the Zybo Z7: its zybo_z7/ps/ compiled to build/nodes/zybo_z7/ps/out/zybo_z7.elf with Silinx\'s startup and linker script; its lines exact, no warning', { skip: WIN }, async () => {
+  const name = await boardProject({ 'zybo_z7/ps/main.c': MAIN, 'zybo_z7/ps/uart.h': '#define X 1\n', 'zybo_z7/ps/lib/util.c': 'int util(void) { return 1; }\n' });
   const j = await run(name);
   assert.equal(j.status, 'ok', j.lines.join('\n'));
   assert.deepEqual(j.lines, [
-    'The project: its PS program (2 C and assembly file(s) of zybo_z7/ps/) for the Cortex-A9, by arm-none-eabi-gcc, with Silinx\'s startup code and Silinx\'s linker script (the on-chip memory), in build/ps/.',
-    'The project: its PS program build/ps/out/ps.elf, 8 bytes loaded in the on-chip memory (16392 of its 192 KB used, its .bss and stack included), its entry 0x00000000.',
+    'System node zybo_z7: its PS program (2 C and assembly file(s) of zybo_z7/ps/) for the Cortex-A9, by arm-none-eabi-gcc, with Silinx\'s startup code and Silinx\'s linker script (the on-chip memory), in build/nodes/zybo_z7/ps/.',
+    'System node zybo_z7: its PS program build/nodes/zybo_z7/ps/out/zybo_z7.elf, 8 bytes loaded in the on-chip memory (16392 of its 192 KB used, its .bss and stack included), its entry 0x00000000.',
   ]);
-  assert.deepEqual(j.result, { node: null, elf: 'build/ps/out/ps.elf', entry: 0, size: 8, memsz: 16392, warnings: 0 });
-  const dir = at(name, 'build/ps');
-  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'args.json'), 'utf8')), [...FLAGS, '-T', 'silinx/ps.ld', 'silinx/startup.S', 'src/lib/util.c', 'src/main.c', '-o', 'out/ps.elf', '-Wl,-Map=out/ps.map']);
+  assert.deepEqual(j.result, { node: 'zybo_z7', elf: 'build/nodes/zybo_z7/ps/out/zybo_z7.elf', entry: 0, size: 8, memsz: 16392, warnings: 0 });
+  const dir = at(name, 'build/nodes/zybo_z7/ps');
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'args.json'), 'utf8')), [...FLAGS, '-T', 'silinx/ps.ld', 'silinx/startup.S', 'src/lib/util.c', 'src/main.c', '-o', 'out/zybo_z7.elf', '-Wl,-Map=out/zybo_z7.map']);
   assert.deepEqual([fs.readFileSync(path.join(dir, 'silinx/startup.S'), 'utf8'), fs.readFileSync(path.join(dir, 'silinx/ps.ld'), 'utf8'), fs.readFileSync(path.join(dir, 'src/uart.h'), 'utf8')], [PS_STARTUP, PS_LINKER_SCRIPT, '#define X 1\n']);
 });
 
@@ -101,7 +101,7 @@ test('#4687 a System\'s Zynq node: its zybo/ps/ compiled to build/nodes/zybo/ps/
 });
 
 test('#4687 the compiler\'s errors and warnings by the project\'s file; the OCM overflowed; an ELF outside the OCM refused', { skip: WIN }, async () => {
-  const name = await boardProject({ 'ps/main.c': '#warning check the clock\nint main(void) {\n  #error not yet\n}\n' });
+  const name = await boardProject({ 'zybo_z7/ps/main.c': '#warning check the clock\nint main(void) {\n  #error not yet\n}\n' });
   const j = await run(name);
   assert.equal(j.status, 'error');
   assert.deepEqual(j.lines.slice(1), ['ERROR: zybo_z7/ps/main.c:3:4: #error not yet', 'WARNING: zybo_z7/ps/main.c:1:2: #warning check the clock', 'ERROR: its PS program did not compile (1 error(s), 1 warning(s))']);
@@ -133,10 +133,10 @@ test('#4687 the refusals: no node in a System, a node in a single device project
   await refused(sys, { node: 'nope' }, `no node 'nope' in the System of '${sys}' (its Zynq nodes: zybo)`);
   const zb = await boardProject();
   await refused(zb, { node: 'zybo' }, `node: the project '${zb}' is a single device project (no System): its PS program is compiled with no node`);
-  const b3 = await boardProject({ 'ps/main.c': MAIN }, 'basys3');
+  const b3 = await boardProject({ 'basys3/ps/main.c': MAIN }, 'basys3');
   await refused(b3, {}, `the project '${b3}' is not on a Zynq board (the Zybo Z7, the Arty Z7): its board basys3 has no processing system`);
   const empty = await boardProject({});
-  await refused(empty, {}, 'the project: no C in its ps/ (its PS program: a .c, Add Source\'s PS Program)');
+  await refused(empty, {}, 'zybo_z7: no C in its zybo_z7/ps/ (its PS program: a .c, Add Source\'s PS Program)');
   await P.updateProject(zb, (p) => ({ ...p, trusted: false }));
   await assert.rejects(startPsCompile(zb, {}), (e) => e.status === 403 && /arm-none-eabi-gcc/.test(e.message));
   await writeConfig({ mode: 'silinx', paths: { 'arm-none-eabi-gcc': path.join(tmp, 'none') } });
@@ -146,7 +146,7 @@ test('#4687 the refusals: no node in a System, a node in a single device project
 });
 
 test('#4687 MCP: run_process ps, its warnings and locations; its refusals; toolchain_info says arm-none-eabi-gcc', { skip: WIN }, async () => {
-  const name = await boardProject({ 'ps/main.c': '#warning check the clock\nint main(void) { for (;;) { } }\n' });
+  const name = await boardProject({ 'zybo_z7/ps/main.c': '#warning check the clock\nint main(void) { for (;;) { } }\n' });
   const r = await tool('run_process').run({ project: name, process: 'ps' });
   assert.equal(r.isError, false, r.text);
   assert.ok(r.text.includes('Process "ps" of <PS program> completed successfully with 1 warning(s) (arm-none-eabi-gcc).'), r.text);
@@ -224,10 +224,10 @@ test('#4687 arm-none-eabi-gcc in its image on the ISE machine: the build folder 
     assert.ok(!fs.existsSync(path.join(home, rdir)), 'the remote folder removed');
     assert.deepEqual(fs.readFileSync(at(name, 'build/nodes/zybo/ps/build.sh'), 'utf8').split('\n').slice(-2),
       [`arm-none-eabi-gcc ${FLAGS.join(' ')} -T silinx/ps.ld silinx/startup.S src/main.c -o out/zybo.elf -Wl,-Map=out/zybo.map`, '']);
-    // (a single device project's remote folder: <project>.ps.arm)
+    // (a single device project's remote folder: <project>.<its node>.arm, its node its device's folder, #7200's step 3)
     const zb = await boardProject();
     assert.equal((await run(zb)).status, 'ok');
-    assert.ok(fs.readFileSync(log, 'utf8').includes(`silinx-build/${zb}.ps.arm`));
+    assert.ok(fs.readFileSync(log, 'utf8').includes(`silinx-build/${zb}.zybo_z7.arm`));
     // (the image not on the ISE machine: said so)
     const none = path.join(tmp, 'docker-none');
     fs.mkdirSync(none, { recursive: true });

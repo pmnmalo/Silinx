@@ -1,7 +1,8 @@
 // Any project's System (#5416's phase 3, core/project-system.js), read only, on the repository's whole corpus: every
 // project with a silinx.json (the examples, the test designs, the exercises, the test fixtures), the ISE projects (.xise)
 // imported, the old kind id. Each one's System derived: a multi-device project's its System document as it reads, any other's
-// implicit (one node, its board, variant, device, top module and constraints as silinx.json says them, no link); its check
+// implicit (one node, a System's with no `implicit` of its own since #7200's step 3, its board, variant, device, top module and
+// constraints as silinx.json says them, no link); its check
 // the expected one; nothing written (every file's bytes the same before and after).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -39,7 +40,7 @@ function project(rel) {
 const snapshot = dirs => Object.fromEntries(dirs.flatMap(d => filesOf(d).map(f => [path.join(d, f), crypto.createHash('sha256').update(fs.readFileSync(path.join(d, f))).digest('hex')])));
 const said = d => `${d.severity}: ${d.message}`;
 
-// what the check says of an implicit FPGA node, from its silinx.json alone (an independent reading of its rules)
+// what the check says of a single device project's FPGA node, from its silinx.json alone (an independent reading of its rules)
 function expectedFpga(pj) {
   const out = [];
   if (!pj.top) out.push('error: fpga: an FPGA node with no module');
@@ -85,12 +86,12 @@ test('#5416 phase 3: every project of the corpus its System; one node as silinx.
         // (a Circuit example's: its design node, no board, device nor constraints, alone with no warning, #5779)
         designs++;
         // (a circuit alone, #7044: no top module, its bench its top)
-        assert.deepEqual([n.id, n.kind, n.implicit, n.module, n.board, n.device, n.constraints], ['design', 'design', true, pj.top || null, null, null, null], rel);
+        assert.deepEqual([n.id, n.kind, 'implicit' in n, n.module, n.board, n.device, n.constraints], ['design', 'design', false, pj.top || null, null, null, null], rel);
         assert.deepEqual(checkSystem(r.model).map(said), [], rel);
         continue;
       }
-      assert.deepEqual([n.id, n.kind, n.implicit, n.module, n.board, n.device, n.constraints],
-        ['fpga', 'fpga', true, pj.top || null, pj.board ?? null, pj.device ?? null, pj.constraints ?? null], rel);
+      assert.deepEqual([n.id, n.kind, 'implicit' in n, n.module, n.board, n.device, n.constraints],
+        ['fpga', 'fpga', false, pj.top || null, pj.board ?? null, pj.device ?? null, pj.constraints ?? null], rel);
       const variant = pj.board ? resolveBoard(pj.board, { part: pj.device?.part })?.variant?.id ?? null : null;
       assert.equal(n.variant ?? null, variant == null ? null : String(variant), rel);
       assert.deepEqual(checkSystem(r.model).map(said), expectedFpga(pj), rel);
@@ -139,7 +140,8 @@ test('#5416 phase 3: an ISE project imported (.xise): its System implicit, its d
 
 test('#5416 phase 3: a design and simulation project; the old kind id, a profile, a module as the top; a multi-device project with no or a damaged document', () => {
   const d = projectSystem({ name: 'dl', kind: 'design', top: 'adder', board: 'basys2' });
-  assert.deepEqual(d.model.nodes, [{ id: 'design', kind: 'design', module: 'adder', board: null, device: null, constraints: null, lang: 'vhdl', pins: {}, interfaces: [], x: 0, y: 0, implicit: true }]);
+  assert.deepEqual(d.model.nodes, [{ id: 'design', kind: 'design', module: 'adder', board: null, device: null, constraints: null, lang: 'vhdl', pins: {}, interfaces: [], x: 0, y: 0 }]);
+  assert.equal(d.implicit, true);   // (the System derived, the project no multi-device one; its node no `implicit` of its own, #7200's step 3)
   // (a design node a node kind of a System document since #5440, the Digital Logic profile's: alone, no warning, #5756)
   assert.deepEqual(checkSystem(d.model).map(said), []);
   // the old kind id of #5411: no multi-device project's since #5440 (an FPGA project's implicit System); the profile's

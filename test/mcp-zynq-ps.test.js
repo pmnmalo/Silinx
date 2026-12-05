@@ -102,7 +102,12 @@ test('#6100 import_source with ps: a Zynq PS program\'s C, header, assembly and 
   const pj = await P.readProject('zps');
   assert.deepEqual([pj.ps, pj.constraints], ['zybo_z7/ps/main.c', 'zybo_z7/constraints/top.xdc']);   // (its constraints its board's, as they were)
   const { psProgram } = await import('../core/zynq-ps-compile.js');
-  const prog = psProgram({ implicit: true, board: 'zybo-z7' }, await P.fileTree('zps'));
+  // (the project's one node, its device's folder, as Compile PS Program takes it, #7200's step 3)
+  const { projectSystem } = await import('../core/project-system.js');
+  const [node] = projectSystem(pj).model.nodes;
+  assert.equal(node.id, 'zybo_z7');
+  const prog = psProgram(node, await P.fileTree('zps'));
+  assert.deepEqual([prog.dir, prog.elf], ['zybo_z7/ps', 'out/zybo_z7.elf']);
   assert.deepEqual([prog.units, prog.startup, prog.script], [['zybo_z7/ps/led.s', 'zybo_z7/ps/main.c', 'zybo_z7/ps/startup.S'], 'zybo_z7/ps/startup.S', 'zybo_z7/ps/ocm.ld']);
   const fails = async (args, message) => { const f = await call('import_source', args); assert.deepEqual([f.isError, f.text], [true, `import_source: ${message}`]); };
   await fails({ project: 'zps', files: ['top.vhd'], ps: true }, 'files: top.vhd: not a file of a Zynq\'s PS program (.c, .h, .s, .S, .ld)');

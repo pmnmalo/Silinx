@@ -38,7 +38,7 @@ const asRun = (model, texts) => {
 function asDocument(pj, files, texts) {
   const sys = projectSystem(pj, { files, texts });
   const ported = withNodePins(sys.model, texts).system;
-  const nodes = ported.nodes.map(({ pins, implicit, bench, ...n }) => n);   // (its bench a circuit node, as the documents had it)
+  const nodes = ported.nodes.map(({ pins, bench, ...n }) => n);   // (its bench a circuit node, as the documents had it)
   const doc = `${pj.name ?? 'example'}.sys.json`.replace(/\W(?=.*\.sys\.json$)/g, '_');
   const bench = JSON.parse(texts[sys.system]);
   const keys = new Set(Object.values(NODE_PROPS).flat());

@@ -19,7 +19,8 @@ import { panes } from './state-panes.js';
 import { designOnly } from './design-only.js';
 import { cpuCode, isCpuDrawing } from './design-cpu.js';
 import { processorBoardOf } from '/core/processor-board.js';
-import { psOfBoard, isPsPath } from '/core/zynq-ps.js';
+import { psOfBoard, isPsPath, psNodeRoot } from '/core/zynq-ps.js';
+import { deviceDir } from '/core/import-source.js';
 import { onLanguageChange, treeName } from './i18n.js';
 import { CONSTRAINTS_FILE } from '/core/flow-files.js';
 import { withMenus } from './device-menu-rows.js';
@@ -173,13 +174,16 @@ function sourceTags(n, node = null) {
 }
 
 /** A Zynq board's processing system's row (#4686): `PS (Cortex-A9)`, its program's files (ps/'s) under it, the files of
- *  `node`'s folder's ps/ (a System's FPGA node), else the project's root ps/ (a single device project on a Zynq board); null on a
+ *  `node`'s folder's ps/ (a System's FPGA node), else its device's folder's (a single device project on a Zynq board; one of
+ *  before, its root's); null on a
  *  board with no PS, or a single device project with no PS program yet (New Source ▸ PS Program makes one). */
 export function psBranch(treeItem, fileRow, node = null, select = null) {
   const board = node ? node.board : S.project?.board;
   if (!psOfBoard(board, node?.variant)) return null;
   const tree = filesState.fileTree || [];
-  const files = tree.filter(p => isPsPath(node ? relInNode(p, node.id) : p)).sort();
+  // (a single device project's: its device's folder's ps/, a project of before's at its root, #7200's step 3)
+  const dev = node ? null : deviceDir(S.project), root = node ? node.id : dev ? psNodeRoot({ id: dev }, tree) : null;
+  const files = tree.filter(p => isPsPath(root ? relInNode(p, root) : p)).sort();
   if (!node && !files.length && !S.project?.ps) return null;
   // (its row's process: Compile PS Program, #4687: web/js/zynq-ps-ui.js)
   // (its [Add Source], #6417: its Import Files into its ps/, #6100; a single device project's New Source too, its PS Program

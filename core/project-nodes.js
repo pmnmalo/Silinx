@@ -9,15 +9,18 @@ import { BENCH_PATH } from './system-doc.js';
 
 /** A System node's own files (the project's: its firmware, its circuit; an FPGA node's constraints, an implicit one's
  *  and a System's, #5581), none for the others. */
-const nodeFiles = n => (n.kind === 'mcu' ? [n.firmware] : n.kind === 'circuit' ? [n.circuit] : n.kind === 'fpga' || n.implicit ? [n.constraints] : [])
+const nodeFiles = n => (n.kind === 'mcu' ? [n.firmware] : n.kind === 'circuit' ? [n.circuit] : n.kind === 'fpga' || n.kind === 'design' ? [n.constraints] : [])
   .filter(f => typeof f === 'string' && f);
 
 // a node as the Design pane and project_info give it (a System's: its folder and the files in it, #5488)
-const shown = (n, tree) => (n.implicit
-  ? { id: n.id, kind: n.kind, implicit: true, board: n.board, device: n.device, module: n.module, lang: n.lang, files: nodeFiles(n) }
-  : { id: n.id, kind: n.kind, board: n.board ?? null, ...(n.variant != null ? { variant: n.variant } : {}),
-    module: n.kind === 'fpga' ? n.module ?? null : null, ...(n.lang != null ? { lang: n.lang } : {}), files: nodeFiles(n),
-    folder: n.id, inFolder: nodeFilesOf(tree, n.id) });
+// (a single device's node as a System's, #7200's step 3: its device too, its folder when its files are in one; a design
+// project's node, its files at the root, none)
+const shown = (n, tree) => {
+  const inFolder = nodeFilesOf(tree, n.id);
+  return { id: n.id, kind: n.kind, board: n.board ?? null, ...(n.variant != null ? { variant: n.variant } : {}), ...(n.device ? { device: n.device } : {}),
+    module: n.kind === 'fpga' || n.kind === 'design' ? n.module ?? null : null, ...(n.lang != null ? { lang: n.lang } : {}), files: nodeFiles(n),
+    ...(n.kind === 'design' && !inFolder.length ? {} : { folder: n.id, inFolder }) };
+};
 
 /** A project's nodes: { system (its System document's path, or null), nodes: [{ id, kind, implicit?, board, variant?,
  *  device?, module, lang, files, folder and inFolder (a System's node: its folder, the files in it, #5488) }], owned (the files a node uses, shown under it, not among the project's other rows), error
