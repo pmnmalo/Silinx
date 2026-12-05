@@ -1,5 +1,5 @@
 // Silinx - the Spartan-6 devices of the Silinx toolchain (#722; the plan: research/s6/README.md, #1): the parts of
-// the Nexys3 and the Atlys, their configuration facts as UG380 (Spartan-6 FPGA Configuration User Guide) documents
+// the Nexys3, the Atlys and the Mimas V2 (#7066), their configuration facts as UG380 (Spartan-6 FPGA Configuration User Guide) documents
 // them, until the measurements on ISE's bitgen (#724) replace them, and whether the open flow takes a part (the
 // boards' parts, since #732 with no developer flag).
 //
@@ -11,6 +11,8 @@
 export const S6_DEVICES = {
   xc6slx16: { device: 'xc6slx16', pkg: 'csg324', board: 'Nexys3', part: '6slx16csg324', idcode: 0x04002093, frameWords: 65, configBits: 3731264, measured: false },
   xc6slx45: { device: 'xc6slx45', pkg: 'csg324', board: 'Atlys', part: '6slx45csg324', idcode: 0x04008093, frameWords: 65, configBits: 11939296, measured: false },
+  // (the Mimas V2's, #7066: its die, bit databases, chip database and -2 timing measured on ISE, #7130, #7222, #7281, #7328)
+  xc6slx9: { device: 'xc6slx9', pkg: 'csg324', board: 'Mimas V2', part: '6slx9csg324', idcode: 0x04001093, frameWords: 65, configBits: 2742528, measured: false },
 };
 
 /**

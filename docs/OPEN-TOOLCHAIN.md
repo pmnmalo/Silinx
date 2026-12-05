@@ -28,7 +28,7 @@ or to get around any protection.
 | Synthesis | Yosys `synth_xilinx -family xc3se` (ISC), compiled to WebAssembly by YoWASP: it runs in the browser | independent open-source projects |
 | Pack, place and route | nextpnr-himbaechel, the fork pmnmalo/nextpnr-spartan (`@silinx/nextpnr-himbaechel-spartan3e` / `-spartan6`, ISC), compiled to WebAssembly; on the Spartan-6, nextpnr packs into the sites of Silinx's packer (AGPL-3.0), which writes their settings | an independent open-source project, its Spartan micro-architectures written for Silinx |
 | Bitstream | Silinx (AGPL-3.0), from the bit database below | written for Silinx |
-| Device description (the chip's wires and routing switches) | The Spartan-3E boards' devices (XC3S100E-CP132, XC3S250E-CP132, XC3S500E-FG320, XC3S1200E-FG320) and the Spartan-6 boards' (XC6SLX16-CSG324, XC6SLX45-CSG324): shipped with Silinx (`packages/silinx-fpga/devices/`). Other devices: each user builds it once from their own ISE | computed by Silinx from the output of ISE's documented `xdl -report` command |
+| Device description (the chip's wires and routing switches) | The Spartan-3E boards' devices (XC3S100E-CP132, XC3S250E-CP132, XC3S500E-FG320, XC3S1200E-FG320) and the Spartan-6 boards' (XC6SLX16-CSG324, XC6SLX45-CSG324, XC6SLX9-CSG324): shipped with Silinx (`packages/silinx-fpga/devices/`). Other devices: each user builds it once from their own ISE | computed by Silinx from the output of ISE's documented `xdl -report` command |
 
 The bitstream generator needs a **bit database**: which configuration bits set each feature of the
 chip (each LUT memory bit, each multiplexer setting inside a slice, each I/O setting, each routing
@@ -37,11 +37,12 @@ switch). It is built by black-box observation, as described below.
 **Devices.** The Silinx toolchain is developed for the Spartan-3E: the XC3S250E (Basys2-250) first,
 then the other Spartan-3E boards (XC3S100E, XC3S500E, XC3S1200E: their bit databases share the
 tile types' bits with the XC3S250E's; packages/silinx-fpga/research/s3e-bitstream/README.md, stage F). **The Spartan-6 boards** (Nexys3,
-Atlys) are in the Silinx toolchain of the local server and the browser (the browser too, #2103; nextpnr places and routes, #2824): it synthesizes, maps, places, routes, times and writes the
-bitstream of a design for the XC6SLX16 and the XC6SLX45 (#732). Its bit database (`packages/silinx-fpga/bitdb/s6`)
-was measured the same way against ISE 14.7's bitgen; the seven examples on both boards, routed by the Silinx
+Atlys, Mimas V2) are in the Silinx toolchain of the local server and the browser (the browser too, #2103; nextpnr places and routes, #2824): it synthesizes, maps, places, routes, times and writes the
+bitstream of a design for the XC6SLX16 and the XC6SLX45 (#732), and for the Mimas V2's XC6SLX9 at its -2 speed grade
+(#7066, #7337: its own die's description, bit databases and chip database, and a -2 timing model fitted to ISE's trce). Its bit database (`packages/silinx-fpga/bitdb/s6`)
+was measured the same way against ISE 14.7's bitgen; the examples on every board, routed by the Silinx
 toolchain, give byte for byte the bitstream ISE's bitgen writes for the same routing, which ISE's DRC finds no error
-in (`npm run check:open-flow` on a Nexys3 or Atlys project, and the nightly ISE tests), and its static timing is fitted to ISE's trce (each constraint within 5 % of its slack or 2.5 % of the period,
+in (`npm run check:open-flow` on a Nexys3, Atlys or Mimas V2 project, and the nightly ISE tests), and its static timing is fitted to ISE's trce (each constraint within 5 % of its slack or 2.5 % of the period,
 #731). The Atlys has no seven-segment display or VGA of its own: Silinx puts them on its VHDCI connector, as a
 Digilent VmodBB wires them. What it does not cover yet: a DCM's or PLL's configurations beyond the ones measured
 (#2025; the plan and the results:
@@ -76,7 +77,7 @@ documentation: the Spartan-3 Generation Configuration User Guide (UG332) and XAP
 - **No Xilinx code, and no Xilinx data files, in Silinx.** The bit database is Silinx's own record
   of observations. It does not contain any file produced by Xilinx. The device descriptions shipped
   for the Spartan-3E boards' devices (XC3S100E-CP132, XC3S250E-CP132, XC3S500E-FG320,
-  XC3S1200E-FG320) and the Spartan-6 boards' (XC6SLX16-CSG324, XC6SLX45-CSG324) are Silinx's own packed descriptions of the chips' wires and switches
+  XC3S1200E-FG320) and the Spartan-6 boards' (XC6SLX16-CSG324, XC6SLX45-CSG324, XC6SLX9-CSG324) are Silinx's own packed descriptions of the chips' wires and switches
   (`packages/silinx-fpga/src/fpga/device.js`), computed from the output of ISE's documented `xdl -report -pips
   -all_conns` command; it is neither that report nor any file of ISE's installation.
 - **No redistribution of ISE.** The Docker image with ISE that Silinx's developers use is private

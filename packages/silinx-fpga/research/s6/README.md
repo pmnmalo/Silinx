@@ -182,6 +182,21 @@ node research/s6/fit-model6.mjs --grade=2 ~/s6-lx9-night1/impl-mimas-v2/* ~/s6-l
   delays (`nextpnr-export.js`, one grade a device): its placement and routing are timed at -3, Silinx's timing step and
   the seed's choice at the part's grade.
 
+### The XC6SLX9's phase 5 (#7066, #7337): the Mimas V2 in the Silinx toolchain
+
+`s6OpenStatus` (`fpga/s6/devices.js`) and the browser's devices take the XC6SLX9 in CSG324, and the Mimas V2 is one of
+the examples' Spartan-6 targets (`S6_TARGETS`, 2026-12-05):
+- **Every example** builds on it by the Silinx toolchain (nextpnr's Map, and Silinx's, within 5 % of each other on
+  average), every seed routed, its PERIOD of 10 ns met at -2. The one warning of most is the board's: its display has
+  three digits, the fourth's enable (`an<3>`, and uart's `rx`) on a header pin.
+- **Against ISE** (test/ise/examples.test.js on the Mac mini, one container): the 12 examples' bitstreams byte-identical
+  with ISE's bitgen for the same routing (CRC on and off), ISE's DRC with no error and no warning; ISE builds each from
+  its HDL with the expected warnings (micro80's: XST reports three fewer of its microcode's unconnected bits on the
+  XC6SLX9, `MICRO80_LX9_WARNINGS`).
+- **Two bugs** the first run found, fixed apart: a pad beside the memory controller tied through the MCB's wires, which
+  nextpnr's chip database leaves out (traffic did not route, #7338), and a DSP48A1's registered input given the
+  multiplier register's setup (the stopwatch missed its PERIOD, #7329).
+
 ## Results of night 1 (2026-10-21)
 
 Run on the Mac mini with ISE 14.7 (09:32–11:10, with the measurement queue's other jobs waiting: next time take a

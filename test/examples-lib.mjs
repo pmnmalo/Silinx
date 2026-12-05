@@ -20,8 +20,15 @@ export const EXAMPLES = EXAMPLE_ORDER;   // gates-fpga, breadboard-fpga, traffic
 export const CIRCUIT_EXAMPLES = ['breadboard-fpga'];
 export const HDL_EXAMPLES = EXAMPLES.filter(n => !CIRCUIT_EXAMPLES.includes(n));
 export const ISE_RECORDED = EXAMPLES.filter(n => n !== 'breadboard-fpga' && n !== 'isqrt-fpga' && n !== 'uart-fpga' && n !== 'micro80-fpga' && n !== 'lock-fpga');
-export const S6_TARGETS = [{ board: 'nexys3' }, { board: 'atlys' }];
+export const S6_TARGETS = [{ board: 'nexys3' }, { board: 'atlys' }, { board: 'mimas-v2' }];   // (the Mimas V2's XC6SLX9-2, #7066)
 export const TARGETS = [...S3E_TARGETS, ...S6_TARGETS];
+// the warnings of a board with fewer pins than the examples' ports (#7337): the Mimas V2's display has three digits, its
+// fourth's enable (an<3>) on a header pin, as uart's rx (no serial pin of the FPGA's own): the board's constraints say so
+const NO_PIN = (port, pin) => `WARNING: ${port}: the mimas-v2 has no pin for it; it is on the header pin ${pin} (the board's constraints)`;
+export const BOARD_WARNINGS = {
+  'mimas-v2': Object.fromEntries(['traffic-fpga', 'blinky-fpga', 'pong-fpga', 'stopwatch-fpga', 'clock-fpga', 'isqrt-fpga', 'micro80-fpga', 'lock-fpga']
+    .map(n => [n, [NO_PIN('an<3>', 'io_p6<0>')]]).concat([['uart-fpga', [NO_PIN('rx', 'io_p6<0>'), NO_PIN('an<3>', 'io_p6<1>')]]])),
+};
 // the examples the Spartan-6 builds: all of them since micro80's (its ALU's carry chain, #2638; the post-synthesis model of
 // its distributed RAM, #2639; the bitstream of its two block RAMs, #2679)
 export const S6_EXAMPLES = EXAMPLES;

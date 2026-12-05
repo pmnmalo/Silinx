@@ -95,7 +95,7 @@ test('#967 prepareBrowserFlow: the device\'s assets asked of the flow\'s worker 
   globalThis.caches = {};
   assert.equal(await prepareBrowserFlow(dev), null, 'not a secure context');
   globalThis.isSecureContext = true;
-  assert.equal(await prepareBrowserFlow({ family: 'spartan6', part: 'xc6slx9', package: 'csg324' }), null, 'a device the Silinx toolchain does not support');
+  assert.equal(await prepareBrowserFlow({ family: 'spartan6', part: 'xc6slx25', package: 'csg324' }), null, 'a device the Silinx toolchain does not support');
   assert.equal(FakeWorker.all.length, n);
   try {
     const p = prepareBrowserFlow(dev);
@@ -209,11 +209,14 @@ test('#2103 the Spartan-6 in the browser: the Nexys3\'s and the Atlys\'s parts, 
   assert.deepEqual(browserOpenStatus(nexys3), { available: true, part: 'xc6slx16csg324-3', family: 'spartan6', graph: 'xc6slx16csg324-3.json.gz', steps,
     reason: 'xc6slx16csg324-3: the Spartan-6: synthesis, its post-synthesis simulation model, Map, Place & Route, the static timing, the bitstream (in the browser)' });
   assert.equal(browserOpenStatus({ part: 'xc6slx45', package: 'csg324', speed: '-3' }).graph, 'xc6slx45csg324-3.json.gz', 'the family from the part');
+  // the Mimas V2's XC6SLX9 (#7337), at its -2
+  const lx9 = browserOpenStatus({ family: 'spartan6', part: 'xc6slx9', package: 'csg324', speed: '-2' });
+  assert.deepEqual([lx9.available, lx9.part, lx9.graph], [true, 'xc6slx9csg324-2', 'xc6slx9csg324-3.json.gz']);
   // another part, another package: no
-  assert.deepEqual(browserOpenStatus({ family: 'spartan6', part: 'xc6slx9', package: 'csg324', speed: '-2' }), { available: false, part: 'xc6slx9csg324-2', family: 'spartan6',
-    reason: 'the Silinx toolchain for the Spartan-6 is for the XC6SLX16 (CSG324, Nexys3), XC6SLX45 (CSG324, Atlys) only: not the xc6slx9' });
+  assert.deepEqual(browserOpenStatus({ family: 'spartan6', part: 'xc6slx25', package: 'csg324', speed: '-2' }), { available: false, part: 'xc6slx25csg324-2', family: 'spartan6',
+    reason: 'the Silinx toolchain for the Spartan-6 is for the XC6SLX16 (CSG324, Nexys3), XC6SLX45 (CSG324, Atlys), XC6SLX9 (CSG324, Mimas V2) only: not the xc6slx25' });
   assert.equal(browserOpenStatus({ ...nexys3, package: 'ftg256' }).available, false);
-  assert.match(browserOpenStatus({ family: 'kintex7', part: 'xc7k70t', package: 'fbg484', speed: '-1' }).reason, /^the Silinx toolchain supports the Spartan-3E and the Nexys3's and Atlys's Spartan-6 \(xc3s100e cp132, .*xc6slx16 csg324, xc6slx45 csg324\), and the Artix-7, only$/);
+  assert.match(browserOpenStatus({ family: 'kintex7', part: 'xc7k70t', package: 'fbg484', speed: '-1' }).reason, /^the Silinx toolchain supports the Spartan-3E and the Nexys3's, Atlys's and Mimas V2's Spartan-6 \(xc3s100e cp132, .*xc6slx16 csg324, xc6slx45 csg324, xc6slx9 csg324\), and the Artix-7, only$/);
   const s6 = { ...project, device: nexys3 };
   const before = live()?.posted.length || 0;
   const r = runBrowserFlow({ project: s6, files, steps: ['bitgen'], onLine: () => {} });

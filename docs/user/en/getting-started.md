@@ -234,8 +234,8 @@ In the browser (Way 1) nothing more is needed for the Basys2 and Nexys2. Running
 (Way 2), these need up to two more things. Your teacher may provide them already set up.
 
 1. **For the Basys2 and Nexys2 boards, nothing:** the *Silinx toolchain*, the default mode,
-   synthesizes and generates the bitstream with no Xilinx tool. **The Spartan-6 boards, the Nexys3 and the
-   Atlys, too**, in the browser and with Silinx running locally; the Atlys has no seven-segment
+   synthesizes and generates the bitstream with no Xilinx tool. **The Spartan-6 boards, the Nexys3, the
+   Atlys and the Mimas V2, too**, in the browser and with Silinx running locally; the Atlys has no seven-segment
    display or VGA of its own, so Silinx puts them on its VHDCI connector (as a Digilent VmodBB wires
    them). Silinx no longer synthesizes with **Xilinx ISE 14.7** (XST); ISE, if you install it (in **Docker**: the
    `silinx-docker-kit-<version>.zip` of the release, its `ise/README.md`), only builds the description of a Spartan-3E

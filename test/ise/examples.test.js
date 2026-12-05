@@ -17,9 +17,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { EXAMPLES, S6_EXAMPLES, S3E_TARGETS as TARGETS, S6_TARGETS, ROOT, targetName, exampleProject } from '../examples-lib.mjs';
+import { EXAMPLES, S6_EXAMPLES, S3E_TARGETS as TARGETS, S6_TARGETS, ROOT, targetName, exampleProject, BOARD_WARNINGS } from '../examples-lib.mjs';
 import { iseExamplesConfig } from '../ise-examples-config.mjs';
-import { micro80S3eWarnings, MICRO80_S6_WARNINGS } from '../ise-micro80-warnings.mjs';
+import { micro80S3eWarnings, MICRO80_S6_WARNINGS, MICRO80_LX9_WARNINGS } from '../ise-micro80-warnings.mjs';
 import { s3aHeaderWarnings } from '../s3a-header-warnings.mjs';
 
 const IMAGE = process.env.SILINX_ISE_IMAGE || 'xilinx/ise:14.7';
@@ -48,6 +48,8 @@ const ISE_WARNINGS = {
 };
 // on the Spartan-6, micro80's are fewer (XST's) and map's and par's on its register bank, as in ISE's project flow (#2679)
 const ISE_S6_WARNINGS = { 'micro80-fpga': MICRO80_S6_WARNINGS };
+// a board's own (its part's XST, #7337): the Mimas V2's XC6SLX9
+const ISE_BOARD_WARNINGS = { 'mimas-v2': { 'micro80-fpga': MICRO80_LX9_WARNINGS } };
 // ISE's warnings on the clock on the Mimas V2 (#3709)
 const MIMAS_V2_CLOCK_WARNINGS = [];
 // ISE's warnings on the clock on the Elbert V2 (#3741, #3847)
@@ -80,7 +82,9 @@ const checkOpenFlow = (name, t) => {
   const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts/check-open-flow.mjs'), dir], { encoding: 'utf8', env: process.env });
   assert.equal(r.status, 0, `${r.stdout}\n${r.stderr}`);
   assert.match(r.stdout, /DRC 0 errors, 0 warnings; xdl2ncd 0 warnings; \.bit vs ISE's bitgen: byte-identical \(CRC on and off\)/);
-  assert.match(r.stdout, /open flow ok; 0 warning\(s\)/);
+  // (the open flow's warnings: none, but a board's with fewer pins than the example's ports, the Mimas V2's, #7337)
+  const board = BOARD_WARNINGS[t.board]?.[name] ?? [];
+  assert.ok(r.stdout.includes(`open flow ok; ${board.length} warning(s)${board.length ? `: ${board.join(' | ')}` : ''}`), r.stdout);
 };
 
 // ISE's build of an example for a board: no error, a bitstream, ISE's warnings the expected ones
@@ -92,7 +96,7 @@ const iseBuild = async (name, t, expected = null) => {
   while (job.status === 'running') await new Promise(r => setTimeout(r, 1000));
   assert.equal(job.status, 'ok', job.lines.filter(l => /ERROR/.test(l)).join('\n'));
   assert.ok(fs.existsSync(path.join(dir, 'build', `${project.top}.bit`)));
-  assert.deepEqual(iseWarnings(job.lines), expected ?? (project.device.family === 'spartan6' ? ISE_S6_WARNINGS[name] ?? ISE_WARNINGS[name] : ISE_WARNINGS[name]));
+  assert.deepEqual(iseWarnings(job.lines), expected ?? ISE_BOARD_WARNINGS[t.board]?.[name] ?? (project.device.family === 'spartan6' ? ISE_S6_WARNINGS[name] ?? ISE_WARNINGS[name] : ISE_WARNINGS[name]));
   return job;
 };
 
@@ -108,9 +112,9 @@ for (const name of EXAMPLES) {
   }
 }
 
-// (#3709) the clock example on the Numato Mimas V2, an XC6SLX9 the Silinx toolchain has no device description for: ISE
+// (#3709) the clock example on the Numato Mimas V2's XC6SLX9 (every example on it in the loop above since #7337): ISE
 // builds it from the board's UCF (its display's seg a..g, dp and an on Numato's pins; an<3>, 3 digits, on a header pin)
-test('ISE builds example clock-fpga for the mimas-v2, with the expected warnings', { skip, timeout: 30 * 60000 }, async () => {
+test('ISE builds example clock-fpga for the mimas-v2: Silinx\'s warning on its header pin, its PROM bitstream as a .bin too', { skip, timeout: 30 * 60000 }, async () => {
   const job = await iseBuild('clock-fpga', { board: 'mimas-v2' }, MIMAS_V2_CLOCK_WARNINGS);
   // (Silinx's own: an<3> on a header pin, the board having no 4th digit)
   assert.deepEqual(job.lines.filter(l => /^WARNING: /.test(l)), ['WARNING: an<3>: the mimas-v2 has no pin for it; it is on the header pin io_p6<0> (the board\'s constraints)']);

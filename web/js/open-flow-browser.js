@@ -22,9 +22,10 @@ export const BROWSER_DEVICES = {
   'xc3s250e/cp132': 'xc3s250ecp132-4.json.gz',
   'xc3s500e/fg320': 'xc3s500efg320-4.json.gz',
   'xc3s1200e/fg320': 'xc3s1200efg320-4.json.gz',
-  // the Spartan-6's (the Nexys3's, the Atlys's: their bit databases in bitdb/s6, #2103)
+  // the Spartan-6's (the Nexys3's, the Atlys's, the Mimas V2's: their bit databases in bitdb/s6, #2103, #7066)
   'xc6slx16/csg324': 'xc6slx16csg324-3.json.gz',
   'xc6slx45/csg324': 'xc6slx45csg324-3.json.gz',
+  'xc6slx9/csg324': 'xc6slx9csg324-3.json.gz',
 };
 // The assets' layout, written into the page by its build (scripts/build-standalone.mjs, #487): the
 // folder of this version's device descriptions and bit database under the site's assets/ (a release:
@@ -105,7 +106,7 @@ export function browserOpenStatus(device = {}) {
     return { available: true, part, family, graph: null, bitDb: `xc7/${part}.json.gz`, reason: `${part}: nextpnr-himbaechel (xilinx) and Project X-Ray's bit database (in the browser; the 7-series, an experimental family)` };
   }
   if (!flow?.parts?.test(dev)) {
-    return { available: false, part, family, reason: `the Silinx toolchain supports the Spartan-3E and the Nexys3's and Atlys's Spartan-6 (${list}), and the Artix-7, only` };
+    return { available: false, part, family, reason: `the Silinx toolchain supports the Spartan-3E and the Nexys3's, Atlys's and Mimas V2's Spartan-6 (${list}), and the Artix-7, only` };
   }
   if (!BROWSER_DEVICES[`${dev}/${pkg}`]) return { available: false, part, family, reason: `no device description of the ${dev} in the ${pkg} package yet (only ${list})` };
   return { available: true, part, family, graph: BROWSER_DEVICES[`${dev}/${pkg}`], reason: `${part}: device description and bit database (in the browser)` };
