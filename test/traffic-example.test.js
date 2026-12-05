@@ -110,9 +110,10 @@ test('traffic: the board pins, on every board (BTN0, SW0 / SW1, LD7..LD0, the di
   for (const t of TARGETS) {
     const u = exampleUcf('traffic-fpga', t);
     assert.deepEqual(u.unmatched, [], `${targetName(t)}`);
-    for (const p of ports) assert.match(u.text, new RegExp(`NET "${p}" +LOC = "\\w+" ;`), `${targetName(t)} ${p}`);
+    // (a board's attributes after the pin: the Mimas V2's PULLUP, DRIVE and SLEW, #7337)
+    for (const p of ports) assert.match(u.text, new RegExp(`NET "${p}" +LOC = "\\w+"(?: \\| [^;]+)? ;`), `${targetName(t)} ${p}`);
     // the board's clock: 50 MHz, the Spartan-6 boards' 100 MHz
-    const period = ['nexys3', 'atlys'].includes(t.board) ? 10 : 20;
+    const period = ['nexys3', 'atlys', 'mimas-v2'].includes(t.board) ? 10 : 20;
     assert.match(u.text, new RegExp(`TIMESPEC "TS_clk" = PERIOD "clk" ${period} ns HIGH 50% ;`), targetName(t));
   }
   const b = read('constraints/traffic.ucf');
