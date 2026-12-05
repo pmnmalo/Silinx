@@ -14,6 +14,8 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { exampleSystemText } from '../example-system.mjs';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -123,9 +125,9 @@ uiTest('#6701 an MQTT link drawn with the Cable tool: a Pico W\'s MQTT interface
 }, { timeout: 180000 });
 
 uiTest('#6328 a circuit that is no System\'s bench: no Cable tool', E, async (page) => {
-  await makeProject(env, { name: 'NoBench', top: '', files: { 'src/c.circ.json': JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'c', parts: [{ id: 'S1', type: 'logic-switch', x: 0, y: 0 }], wires: [] }) } });
+  await makeProject(env, { name: 'NoBench', top: '', files: { 'xc3s250e/src/c.circ.json': JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'c', parts: [{ id: 'S1', type: 'logic-switch', x: 0, y: 0 }], wires: [] }) } });
   await page.openProject('NoBench');
-  await page.eval(() => window.SilinxApp.openFile('src/c.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/c.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=S1]`), [ED], { what: 'the circuit editor' });
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-cable-tool`)?.hidden, ED), true);
   assert.deepEqual(await problems(page), []);

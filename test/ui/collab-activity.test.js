@@ -9,6 +9,8 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -172,15 +174,15 @@ uiTest('#4865 a viewer browsing alone while the owner\'s Design Summary was open
     assert.ok(held.length > 0, 'summary.js held');
     await p.click('#hier .row[data-key="project"] .lbl');
     await p.waitConsole(/^Browsing alone: Ana is no longer followed \(Follow Ana, in the toolbar, follows them again\)\.$/m);
-    await p.eval(() => window.SilinxApp.openFile('src/gates.vhd'));
-    await p.waitFor(() => window.Silinx.active?.id === 'file:src/gates.vhd', [], { what: 'the viewer\'s own document' });
+    await p.eval(() => window.SilinxApp.openFile('basys2/src/gates.vhd'));
+    await p.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/gates.vhd', [], { what: 'the viewer\'s own document' });
     off();
     await p.send('Fetch.disable');
     for (const id of held) await p.send('Fetch.continueRequest', { requestId: id }).catch(() => {});
     await p.waitFor(() => window.Silinx.docs.some((d) => d.id === 'summary'), [], { what: 'the owner\'s Design Summary opened' });
     // (the opening's end, and the page's next frames: what the follow did after it)
     await p.eval(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 400)))));
-    assert.equal(await p.eval(() => window.Silinx.active?.id), 'file:src/gates.vhd', 'the viewer\'s document still in front');
+    assert.equal(await p.eval(() => window.Silinx.active?.id), 'file:basys2/src/gates.vhd', 'the viewer\'s document still in front');
     assert.equal(await presence(p), 'Follow Ana');
     assert.deepEqual(await warnings(p), []);
     assert.deepEqual(p.errors, []);

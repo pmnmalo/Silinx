@@ -7,11 +7,13 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const ED = '.doc:not([hidden])';
-const F = 'src/breadboard.circ.json';
+const F = 'basys2/src/breadboard.circ.json';
 const warnings = async (page) => (await page.consoleText()).split('\n').filter((l) => /WARNING|ERROR/.test(l));
 const groups = (page) => page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-parts-side .asm-cap, ${ed} .circ-lib-title > span:first-child`)].map((e) => e.textContent.replace(/\s*\(\d+\)$/, '')), ED);
 const ONLY = "only the project's bench (bench/bench.circ.json) holds boards, shields and instruments, not another circuit (breadboard.circ.json)";

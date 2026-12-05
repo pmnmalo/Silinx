@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -30,7 +32,7 @@ async function followAgain(fp, owner) {
 }
 const browsingAlone = /^Browsing alone: Ana is no longer followed \(Follow Ana, in the toolbar, follows them again\)\.$/m;
 
-const FSM = 'src/traffic.fsm.json', FD = '.doc:not([hidden]) ';
+const FSM = 'basys2/src/traffic.fsm.json', FD = '.doc:not([hidden]) ';
 // its Try it as it shows it: open, the state, the outputs, the trace's rows, the inputs pressed
 const fsmTry = (page) => page.eval((p) => {
   const d = window.SilinxApp.findDoc(`fsm:${p}`), t = d?.fsmEditor?.tryState();
@@ -111,7 +113,7 @@ uiTest('#4244 a viewer follows the owner\'s Try it of a state diagram: opened, a
   } finally { await fp.close(); await page.eval(async () => (await import('/js/collab-share.js')).stopSharing()); }
 }, { timeout: 150000 });
 
-const SCH = 'src/gates.sch.json';
+const SCH = 'basys2/src/gates.sch.json';
 // a schematic's Try it as the page shows it: open, its steps and values, each I/O marker's level drawn
 const schTry = (page) => page.eval((p) => {
   const ed = window.SilinxApp.findDoc(`sch:${p}`)?.schEditor;

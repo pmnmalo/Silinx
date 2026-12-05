@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -13,7 +15,7 @@ uiTest('a file read when another project was opened meanwhile is not opened ther
   await makeProject(env, { name: 'RaceA', template: 'traffic-fpga' });
   await makeProject(env, { name: 'RaceB', template: 'traffic-fpga' });
   await page.openProject('RaceA');
-  for (const [path, opener] of [['src/top.vhd', 'openFile'], ['src/traffic.fsm.json', 'openFsm'], ['src/lamps.bool.json', 'openTt']]) {
+  for (const [path, opener] of [['basys2/src/top.vhd', 'openFile'], ['basys2/src/traffic.fsm.json', 'openFsm'], ['basys2/src/lamps.bool.json', 'openTt']]) {
     // RaceA's read of the file held back until RaceB is open
     await page.eval(async (p, fn) => {
       const { api } = await import('/js/api.js');

@@ -12,11 +12,13 @@ import { normalizeDoc, generateHdl } from '../../core/schdoc.js';
 import { readStamp } from '../../core/hdl-cache.js';   // (the HDL files' silinx-sync line aside, #5872)
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
-const F = 'src/gates.sch.json', ED = '.doc:not([hidden]) .sch-editor';
+const F = 'basys2/src/gates.sch.json', ED = '.doc:not([hidden]) .sch-editor';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const warnings = async (page) => (await page.consoleText()).split('\n').map((l) => l.trim()).filter((l) => /^(WARNING|AVISO|ERROR|ERRO)/.test(l));
 const C = (v) => JSON.stringify(v, (_k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, x[k]])) : x));
@@ -66,7 +68,7 @@ uiTest('#3183 a schematic edited live by the owner and an editor: a symbol moved
     assert.deepEqual(await model(ep), merged);
     // the owner's page writes it to the disk, and its HDL made again from it
     await until(async () => same(await disk(), merged), 'the merge on the disk');
-    await until(async () => readStamp(await readWs(env, 'LiveSch', 'src/gates.vhd')).body === generateHdl(normalizeDoc(merged), { lang: 'vhdl' }).code, 'the HDL made again');
+    await until(async () => readStamp(await readWs(env, 'LiveSch', 'basys2/src/gates.vhd')).body === generateHdl(normalizeDoc(merged), { lang: 'vhdl' }).code, 'the HDL made again');
     // each one's Undo: their own change only, on both sides
     await ep.eval(() => window.Silinx.active.schEditor.undo());
     await until(async () => { const m = await model(page); return sym(m, 'S7').name === 'inv_a' && sym(m, 'S5').y === sym(merged, 'S5').y; }, 'Rui\'s change undone at the owner\'s');
