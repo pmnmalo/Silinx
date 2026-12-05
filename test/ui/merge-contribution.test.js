@@ -14,10 +14,12 @@ import { setupUi, uiTest, makeProject, waitDownload, readWs, writeWs } from './h
 import { FILE, exportZip, openImport } from './zip-helpers.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
-const FSM = 'src/traffic.fsm.json';
+const FSM = 'basys2/src/traffic.fsm.json';
 async function editFsm(project, fn) { const m = JSON.parse(await readWs(env, project, FSM)); fn(m); await writeWs(env, project, FSM, `${JSON.stringify(m, null, 2)}\n`); }
 const lines = async (page, from) => (await page.consoleText()).slice(from).split('\n').map((l) => l.trim()).filter(Boolean);
 
@@ -34,17 +36,17 @@ uiTest('#4206 Merge Contribution…: the files that differ and what is done with
   await page.waitFor(() => window.Silinx.project?.name === 'Ana' && document.querySelector('#hier .row'), [], { what: 'the copy open', timeout: 30000 });   // (an import, slow on CI, #4438)
   // Ana's work: the first transition's condition, the seven-segment decoder (Verilog)
   await editFsm('Ana', (m) => { m.transitions[0].cond = 'night and req'; });
-  await writeWs(env, 'Ana', 'src/sevenseg.v', `${await readWs(env, 'Ana', 'src/sevenseg.v')}// ana\n`);
+  await writeWs(env, 'Ana', 'basys2/src/sevenseg.v', `${await readWs(env, 'Ana', 'basys2/src/sevenseg.v')}// ana\n`);
   await page.openProject('Ana');
   await exportZip(page, 'silinx');
   const back = path.join(env.tmp, 'ana-work.zip');
   await fs.copyFile(await waitDownload(page, 'Ana-silinx.zip'), back);
   // the teacher meanwhile: the same transition, the timer (VHDL)
   await editFsm('Teacher', (m) => { m.transitions[0].cond = 'night or req'; });
-  const timer = `${await readWs(env, 'Teacher', 'src/timer.vhd')}-- teacher\n`;
-  await writeWs(env, 'Teacher', 'src/timer.vhd', timer);
+  const timer = `${await readWs(env, 'Teacher', 'basys2/src/timer.vhd')}-- teacher\n`;
+  await writeWs(env, 'Teacher', 'basys2/src/timer.vhd', timer);
   await page.openProject('Teacher');
-  const before = { fsm: await readWs(env, 'Teacher', FSM), seven: await readWs(env, 'Teacher', 'src/sevenseg.v') };
+  const before = { fsm: await readWs(env, 'Teacher', FSM), seven: await readWs(env, 'Teacher', 'basys2/src/sevenseg.v') };
   const start = (await page.consoleText()).length;
   await page.menu('Project', 'Merge Contribution…');
   await page.waitDialog('Merge Contribution');
@@ -53,15 +55,15 @@ uiTest('#4206 Merge Contribution…: the files that differ and what is done with
   await page.waitFor(() => document.querySelector('.dlg-overlay .merge-files'), [], { what: 'the comparison' });
   const rows = await page.eval(() => [...document.querySelectorAll('.dlg-overlay .merge-file')].map((r) => [r.dataset.path, r.querySelector('.merge-state').textContent]));
   // (its HDL file made again on each side from its state diagram as the project opened, #5872: made again from the merged one, #6083)
-  assert.deepEqual(rows, [['src/sevenseg.v', 'Changed there: taken'], ['src/timer.vhd', 'Changed here: kept'], [FSM, 'Changed on both sides: choose'], ['src/traffic.vhd', 'Made again from its drawing']]);
+  assert.deepEqual(rows, [['basys2/src/sevenseg.v', 'Changed there: taken'], ['basys2/src/timer.vhd', 'Changed here: kept'], [FSM, 'Changed on both sides: choose'], ['basys2/src/traffic.vhd', 'Made again from its drawing']]);
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .merge-summary').textContent), 'Through their common ancestor: 4 file(s) differ, 1 conflict(s) to choose.');
   // Merge refused until the conflict is chosen
   await page.dialogButton('Merge');
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .merge-error').textContent), 'Choose Mine or Theirs for 1 conflict(s) more.');
   // Compare: the window closed, the comparison open; the console's line opens it again
-  await page.eval(() => document.querySelector(`.dlg-overlay .merge-file[data-path="src/traffic.fsm.json"] .merge-compare`).click());
-  await page.waitFor(() => /^diff:src\/traffic\.fsm\.json:/.test(window.Silinx.active?.id || '') && !document.querySelector('.dlg-overlay'), [], { what: 'the comparison open' });
-  await page.waitConsole(/Merge Contribution: src\/traffic\.fsm\.json compared with ana-work\.zip\./);
+  await page.eval(() => document.querySelector(`.dlg-overlay .merge-file[data-path="basys2/src/traffic.fsm.json"] .merge-compare`).click());
+  await page.waitFor(() => /^diff:basys2\/src\/traffic\.fsm\.json:/.test(window.Silinx.active?.id || '') && !document.querySelector('.dlg-overlay'), [], { what: 'the comparison open' });
+  await page.waitConsole(/Merge Contribution: basys2\/src\/traffic\.fsm\.json compared with ana-work\.zip\./);
   await page.eval(() => [...document.querySelectorAll('#console-log .ln .ln-action')].pop().click());
   await page.waitFor(() => document.querySelector('.dlg-overlay .merge-files'), [], { what: 'the comparison again' });
   await page.click('.dlg-overlay .merge-object[data-id="transitions/t1"] .merge-theirs input');
@@ -72,15 +74,15 @@ uiTest('#4206 Merge Contribution…: the files that differ and what is done with
   assert.deepEqual(said.filter((l) => /^(WARNING|ERROR)/.test(l)), []);
   assert.ok(said.some((l) => /^Project "Teacher" had a contribution merged into it \(Merge Contribution\)/.test(l)), said.join('\n'));
   assert.equal(JSON.parse(await readWs(env, 'Teacher', FSM)).transitions[0].cond, 'night and req');
-  assert.match(await readWs(env, 'Teacher', 'src/sevenseg.v'), /\/\/ ana\n$/);
-  assert.equal(await readWs(env, 'Teacher', 'src/timer.vhd'), timer);
+  assert.match(await readWs(env, 'Teacher', 'basys2/src/sevenseg.v'), /\/\/ ana\n$/);
+  assert.equal(await readWs(env, 'Teacher', 'basys2/src/timer.vhd'), timer);
   // (the project read again after the merge's lines: waited for, #4257's CI)
   await page.waitFor(() => [window.Silinx.project?.trusted, window.Silinx.project?.madeBy].join() === 'false,merge', [], { what: 'the project untrusted by the merge' })
     .catch(async (e) => { assert.equal(await page.eval(() => [window.Silinx.project.trusted, window.Silinx.project.madeBy].join()), 'false,merge', e.message); throw e; });
   // Undo Merge: the project as it was
   await page.menu('Project', 'Undo Merge');
   await page.waitConsole(/^Undid the last merge of 'Teacher': 3 file\(s\) put back, 0 removed\.$/m);
-  assert.deepEqual({ fsm: await readWs(env, 'Teacher', FSM), seven: await readWs(env, 'Teacher', 'src/sevenseg.v') }, before);
+  assert.deepEqual({ fsm: await readWs(env, 'Teacher', FSM), seven: await readWs(env, 'Teacher', 'basys2/src/sevenseg.v') }, before);
   await page.menu('Project', 'Undo Merge');
   await page.waitConsole(/^ERROR: Undo Merge: project 'Teacher': no merge to undo$/m);
   // in Portuguese
@@ -93,7 +95,7 @@ uiTest('#4206 Merge Contribution…: the files that differ and what is done with
     await page.dialogButton('Comparar');
     await page.waitFor(() => document.querySelector('.dlg-overlay .merge-files'), [], { what: 'a comparação' });
     assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .merge-summary').textContent), 'Através do antepassado comum: 4 ficheiro(s) diferem, 1 conflito(s) a escolher.');
-    assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .merge-file[data-path="src/sevenseg.v"] .merge-state').textContent), 'Alterado lá: aceite');
+    assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .merge-file[data-path="basys2/src/sevenseg.v"] .merge-state').textContent), 'Alterado lá: aceite');
     await page.dialogButton('Cancelar');
     await page.waitNoDialog();
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
@@ -111,15 +113,15 @@ uiTest('#4214 Merge Contribution…: a text file merged by its lines, the same l
   await page.dialogButton('Import');
   await page.waitFor(() => window.Silinx.project?.name === 'Rui' && document.querySelector('#hier .row'), [], { what: 'the copy open', timeout: 30000 });   // (an import, slow on CI, #4438)
   // Rui: the timer's CARS_S (the teacher's too) and its first line (the teacher's not), the decoder's last line
-  const T = await readWs(env, 'Rui', 'src/timer.vhd'), V = await readWs(env, 'Rui', 'src/sevenseg.v');
-  await writeWs(env, 'Rui', 'src/timer.vhd', `-- rui\n${T.replace('CARS_S   : integer := 5;', 'CARS_S   : integer := 6;')}`);
-  await writeWs(env, 'Rui', 'src/sevenseg.v', `${V}// rui\n`);
+  const T = await readWs(env, 'Rui', 'basys2/src/timer.vhd'), V = await readWs(env, 'Rui', 'basys2/src/sevenseg.v');
+  await writeWs(env, 'Rui', 'basys2/src/timer.vhd', `-- rui\n${T.replace('CARS_S   : integer := 5;', 'CARS_S   : integer := 6;')}`);
+  await writeWs(env, 'Rui', 'basys2/src/sevenseg.v', `${V}// rui\n`);
   await page.openProject('Rui');
   await exportZip(page, 'silinx');
   const back = path.join(env.tmp, 'rui-work.zip');
   await fs.copyFile(await waitDownload(page, 'Rui-silinx.zip'), back);
-  await writeWs(env, 'Prof', 'src/timer.vhd', T.replace('CARS_S   : integer := 5;', 'CARS_S   : integer := 8;'));
-  await writeWs(env, 'Prof', 'src/sevenseg.v', `// prof\n${V}`);
+  await writeWs(env, 'Prof', 'basys2/src/timer.vhd', T.replace('CARS_S   : integer := 5;', 'CARS_S   : integer := 8;'));
+  await writeWs(env, 'Prof', 'basys2/src/sevenseg.v', `// prof\n${V}`);
   await page.openProject('Prof');
   const start = (await page.consoleText()).length;
   await page.menu('Project', 'Merge Contribution…');
@@ -128,11 +130,11 @@ uiTest('#4214 Merge Contribution…: a text file merged by its lines, the same l
   await page.dialogButton('Compare');
   await page.waitFor(() => document.querySelector('.dlg-overlay .merge-files'), [], { what: 'the comparison' });
   const rows = await page.eval(() => [...document.querySelectorAll('.dlg-overlay .merge-file')].map((r) => [r.dataset.path, r.querySelector('td:nth-child(2)').textContent.replace(/\s+/g, ' ').trim()]));
-  assert.deepEqual(rows, [['src/sevenseg.v', 'Changed on both sides: merged by its lines'], ['src/timer.vhd', 'Changed on both sides: choose 1 conflict(s) of lines Merge Lines… Mine Theirs']]);
+  assert.deepEqual(rows, [['basys2/src/sevenseg.v', 'Changed on both sides: merged by its lines'], ['basys2/src/timer.vhd', 'Changed on both sides: choose 1 conflict(s) of lines Merge Lines… Mine Theirs']]);
   await page.dialogButton('Merge');
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .merge-error').textContent), 'Choose Mine or Theirs for 1 conflict(s) more.');
   // Merge Lines…: the window closed, the merge view open; its choice, then the merge
-  await page.click('.dlg-overlay .merge-file[data-path="src/timer.vhd"] .merge-lines');
+  await page.click('.dlg-overlay .merge-file[data-path="basys2/src/timer.vhd"] .merge-lines');
   const v = await page.waitFor(() => !document.querySelector('.dlg-overlay') && document.querySelector('.merge-view .merge-choice') && {
     bar: [...document.querySelectorAll('.merge-bar button')].map((b) => b.textContent), heads: [...document.querySelectorAll('.merge-sides th')].map((x) => x.textContent),
   }, [], { what: 'the merge view' });
@@ -140,8 +142,8 @@ uiTest('#4214 Merge Contribution…: a text file merged by its lines, the same l
   await page.click('.merge-choice[data-id=h1] .merge-pick-theirs');
   await page.click('.merge-bar [data-cmd=apply]');
   await page.waitConsole(/^Merged rui-work\.zip into 'Prof' \(three-way, through the ancestor the contribution carries\): 2 file\(s\) written\. Undo Merge$/m);
-  assert.equal(await readWs(env, 'Prof', 'src/timer.vhd'), `-- rui\n${T.replace('CARS_S   : integer := 5;', 'CARS_S   : integer := 6;')}`);
-  assert.equal(await readWs(env, 'Prof', 'src/sevenseg.v'), `// prof\n${V}// rui\n`);
+  assert.equal(await readWs(env, 'Prof', 'basys2/src/timer.vhd'), `-- rui\n${T.replace('CARS_S   : integer := 5;', 'CARS_S   : integer := 6;')}`);
+  assert.equal(await readWs(env, 'Prof', 'basys2/src/sevenseg.v'), `// prof\n${V}// rui\n`);
   const lines = (await page.consoleText()).slice(start);
   assert.doesNotMatch(lines, /WARNING/);
   // in Portuguese: the rows' states and the button

@@ -11,6 +11,8 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { UI_INTERFACES } from './interface.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -53,9 +55,9 @@ async function follow(link, name, { pt = false } = {}) {
 }
 
 uiTest('#3181 share and follow: the follower sees the project, the owner\'s editor and cursor, read only; an edit arrives; browsing alone; the presence; Stop Sharing', E, async (page) => {
-  await makeProject(env, { name: 'Shared', top: 'top', files: { 'src/top.vhd': TOP, 'src/pass1.vhd': PASS } });
+  await makeProject(env, { name: 'Shared', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP, 'xc3s250e/src/pass1.vhd': PASS } });
   await page.openProject('Shared');
-  await page.eval(async () => { await window.SilinxApp.openFile('src/top.vhd'); window.Silinx.active.editor.setCursor({ line: 9, ch: 2 }); });
+  await page.eval(async () => { await window.SilinxApp.openFile('xc3s250e/src/top.vhd'); window.Silinx.active.editor.setCursor({ line: 9, ch: 2 }); });
   const link = await share(page, 'Ana');
   assert.match(link, /^http:\/\/[^/]+\/#view=[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}&owner=[A-Za-z0-9_-]{86}$/);
   await page.waitConsole(/Sharing project "Shared": anyone with its link follows it live, read only/);
@@ -63,7 +65,7 @@ uiTest('#3181 share and follow: the follower sees the project, the owner\'s edit
   const fp = await follow(link, 'Rui');
   try {
     // the project, the owner's open editor and cursor
-    await fp.waitFor(() => window.Silinx.active?.path === 'src/top.vhd', [], { what: 'the owner\'s editor followed' });
+    await fp.waitFor(() => window.Silinx.active?.path === 'xc3s250e/src/top.vhd', [], { what: 'the owner\'s editor followed' });
     assert.equal(await fp.eval(() => window.Silinx.project.name), 'Shared');
     await fp.waitFor(() => window.Silinx.active.editor.getCursor().line === 9, [], { what: 'the owner\'s cursor' });
     assert.deepEqual(await fp.eval(() => window.Silinx.active.editor.getCursor()), { line: 9, ch: 2 });
@@ -90,21 +92,21 @@ uiTest('#3181 share and follow: the follower sees the project, the owner\'s edit
     // (live, #3182: its open editor bound to the shared text, not reloaded, nothing said)
     assert.doesNotMatch(await fp.consoleText(), /src\/top\.vhd reloaded|Changed by Ana/);
     // the owner opens another file: followed; the follower opens one of their own: browsing alone
-    await page.eval(() => window.SilinxApp.openFile('src/pass1.vhd'));
-    await fp.waitFor(() => window.Silinx.active?.path === 'src/pass1.vhd', [], { what: 'the owner\'s new editor followed' });
-    await fp.eval(() => window.SilinxApp.openFile('src/top.vhd'));
+    await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/pass1.vhd'));
+    await fp.waitFor(() => window.Silinx.active?.path === 'xc3s250e/src/pass1.vhd', [], { what: 'the owner\'s new editor followed' });
+    await fp.eval(() => window.SilinxApp.openFile('xc3s250e/src/top.vhd'));
     await fp.waitConsole(/^Browsing alone: Ana is no longer followed \(Follow Ana, in the toolbar, follows them again\)\.$/m);
     assert.equal(await fp.eval(() => document.querySelector('.collab-presence .collab-btn').textContent), 'Follow Ana');
     await page.eval(() => window.Silinx.active.editor.setCursor({ line: 5, ch: 0 }));
     await new Promise((r) => setTimeout(r, 600));
-    assert.equal(await active(fp), 'src/top.vhd', 'not followed while browsing alone');
+    assert.equal(await active(fp), 'xc3s250e/src/top.vhd', 'not followed while browsing alone');
     // following again from the presence's menu
     await fp.click('.collab-presence .collab-btn');
     await fp.waitForSelector('body > .menu-popup');
     assert.deepEqual(await fp.eval(() => [...document.querySelectorAll('body > .menu-popup .mi')].map((m) => [m.querySelector('.lbl').textContent, m.querySelector('.sc').textContent])),
       [['Ana', 'owner'], ['Rui', 'you'], ['Follow Ana', ''], ['Stop Following', '']]);
     await fp.click('body > .menu-popup .mi', { text: 'Follow Ana' });
-    await fp.waitFor(() => window.Silinx.active?.path === 'src/pass1.vhd', [], { what: 'following again' });
+    await fp.waitFor(() => window.Silinx.active?.path === 'xc3s250e/src/pass1.vhd', [], { what: 'following again' });
     await fp.waitConsole(/^Following Ana: their documents, views and selection\.$/m);
     // Stop Sharing, from the owner's presence menu: the follower told, the project left as it was, read only
     await page.click('.collab-presence .collab-btn');
@@ -128,19 +130,19 @@ uiTest('#3181 a drawing followed read only (traffic\'s FSM): its read-only mode,
   await page.waitFor(() => window.SilinxApp && window.Silinx?.startupChecked, [], { what: 'app boot' });
   await makeProject(env, { name: 'TrafficShared', template: 'traffic-fpga' });
   await page.openProject('TrafficShared');
-  await page.eval(() => window.SilinxApp.openFsm('src/traffic.fsm.json'));
+  await page.eval(() => window.SilinxApp.openFsm('basys2/src/traffic.fsm.json'));
   const link = await share(page, 'Ana', { pt: true });
   await page.waitConsole(/^Sharing project "TrafficShared": anyone with its link follows it live, read only/m);   // (the console: not translated)
   const fp = await follow(link, 'Rui', { pt: true });
   try {
-    await fp.waitFor(() => window.Silinx.active?.id === 'fsm:src/traffic.fsm.json', [], { what: 'the FSM followed' });
+    await fp.waitFor(() => window.Silinx.active?.id === 'fsm:basys2/src/traffic.fsm.json', [], { what: 'the FSM followed' });
     const notice = await fp.waitFor(() => window.Silinx.active.el.querySelector('[data-follow-notice]')?.textContent, [], { what: 'the notice' });
     assert.equal(notice, 'Só de leitura, a seguir o projeto de Ana');
     assert.equal(await fp.eval(() => !!window.Silinx.active.el.querySelector('.asm-readonly')), true, 'the FSM editor in its read-only mode');
     assert.equal(await fp.eval(() => document.querySelector('.collab-presence .collab-btn').textContent), 'A seguir Ana');
     await page.waitConsole(/^Rui follows your project "TrafficShared"\.$/m);
     // a change refused at the follower's backend (nothing reaches the server)
-    const err = await fp.eval(async () => { try { await (await import('/js/api.js')).api.writeFile('TrafficShared', 'src/x.vhd', 'x'); return null; } catch (e) { return e.message; } });
+    const err = await fp.eval(async () => { try { await (await import('/js/api.js')).api.writeFile('TrafficShared', 'basys2/src/x.vhd', 'x'); return null; } catch (e) { return e.message; } });
     assert.equal(err, 'read only: you follow Ana\'s project (its owner edits it)');
     assert.deepEqual(await consoleWarnings(fp), []);
     assert.deepEqual(fp.errors, []);
@@ -150,9 +152,9 @@ uiTest('#3181 a drawing followed read only (traffic\'s FSM): its read-only mode,
 // (#3318) the link pasted into the address bar of a tab where Silinx is open (only its fragment changes): followed, as in
 // a new tab; in the owner's own page, not (that would stop the sharing), with a warning
 uiTest('#3318 a follow link pasted into an open tab is followed; in the page that shares, a warning', E, async (page) => {
-  await makeProject(env, { name: 'Pasted', top: 'top', files: { 'src/top.vhd': TOP } });
+  await makeProject(env, { name: 'Pasted', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP } });
   await page.openProject('Pasted');
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/top.vhd'));
   const link = await share(page, 'Ana');
   const hash = new URL(link).hash;
   // the owner pastes it into their own tab: still sharing, the link cleared, told (once the app watches the links, #3331)
@@ -169,7 +171,7 @@ uiTest('#3318 a follow link pasted into an open tab is followed; in the page tha
     await fp.waitDialog('Follow a Shared Project');
     await fp.fill('.dlg-overlay input[data-field=name]', 'Rui');
     await fp.dialogButton('Follow');
-    await fp.waitFor(() => window.Silinx?.project?.name === 'Pasted' && window.Silinx.active?.path === 'src/top.vhd', [], { what: 'the project followed', timeout: 20000 });
+    await fp.waitFor(() => window.Silinx?.project?.name === 'Pasted' && window.Silinx.active?.path === 'xc3s250e/src/top.vhd', [], { what: 'the project followed', timeout: 20000 });
     await page.waitConsole(/^Rui follows your project "Pasted"\.$/m);
     assert.deepEqual(await consoleWarnings(fp), []);
     assert.deepEqual(fp.errors, []);
@@ -182,7 +184,7 @@ uiTest('#3318 a follow link pasted into an open tab is followed; in the page tha
 // link, or before it watches the links): followed once it is up, as one pasted later, no error; and the links watched
 // late, a hash changed meanwhile (no event of its own any more) opened then
 uiTest('#4234 a follow link given while the app starts is followed; a hash changed before the links are watched, opened once they are', E, async (page) => {
-  await makeProject(env, { name: 'Early', top: 'top', files: { 'src/top.vhd': TOP } });
+  await makeProject(env, { name: 'Early', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP } });
   await page.openProject('Early');
   const link = await share(page, 'Ana');
   const hash = new URL(link).hash;
@@ -244,7 +246,7 @@ uiTest('#3716 Share Project in the main toolbar, after Close Project (#3719), no
   await page.eval(() => window.SilinxApp.closeProject?.());
   await page.waitFor(() => !window.Silinx.project && document.querySelector('#toolbar .tb-btn[data-cmd=share]')?.disabled, [], { what: 'Share Project disabled' });
   assert.deepEqual(await toolbarShare(page), { around: ['closeProject', 'share', 'print'], title: 'Share Project', disabled: true, shown: true });
-  await makeProject(env, { name: 'StartShared', top: 'top', files: { 'src/top.vhd': TOP } });
+  await makeProject(env, { name: 'StartShared', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP } });
   await page.openProject('StartShared');
   await page.waitFor(() => !document.querySelector('#toolbar .tb-btn[data-cmd=share]').disabled, [], { what: 'Share Project enabled' });
   // (the Start page: none, the toolbar's and the File menu's)
@@ -283,7 +285,7 @@ uiTest('#3716 Share Project in the main toolbar, after Close Project (#3719), no
 // another's project (the copy still there); in Portuguese. No warnings.
 const howState = (page) => page.eval(() => [...document.querySelectorAll('.dlg-overlay .share-how input')].map((r) => `${r.value}${r.checked ? ' *' : ''}${r.disabled ? ` (disabled: ${r.closest('label').title})` : ''}`));
 uiTest('#3698 #4669 #5878 Share Project…: once in the Design tree\'s project menu, none in the device\'s nor a module\'s; a copy or live chosen in its window, A copy the next time; Live disabled while following; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'TreeShared', top: 'top', files: { 'src/top.vhd': TOP } });
+  await makeProject(env, { name: 'TreeShared', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP } });
   await page.openProject('TreeShared');
   await page.leftTab('design');
   await page.waitFor(() => document.querySelectorAll('#hier .row .lbl').length >= 3, [], { what: 'the Design tree' });
@@ -358,10 +360,10 @@ uiTest('#3698 #4669 #5878 Share Project…: once in the Design tree\'s project m
 // shared, the links of that module at once (Live: the project shared, #4669); in Portuguese. No warnings.
 const rowOf = (page, m) => page.waitFor((x) => { const i = [...document.querySelectorAll('#hier .row')].findIndex((r) => r.dataset.module === x); return i >= 0 ? i : null; }, [m], { what: `${m}'s row` });
 uiTest('#3631 Share Module…: the links open on the module, the owner\'s page on it; a follower opens it, browsing alone; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'ModShared', top: 'top', files: { 'src/top.vhd': TOP, 'src/pass1.vhd': PASS } });
+  await makeProject(env, { name: 'ModShared', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP, 'xc3s250e/src/pass1.vhd': PASS } });
   await page.openProject('ModShared');
   await page.leftTab('design');
-  await page.eval(async () => { await window.SilinxApp.openFile('src/top.vhd'); });
+  await page.eval(async () => { await window.SilinxApp.openFile('xc3s250e/src/top.vhd'); });
   await shareModule(page, await rowOf(page, 'pass1'));
   assert.equal(await page.waitDialog('Share Module'), 'Share Module');
   await chooseLive(page);
@@ -373,21 +375,21 @@ uiTest('#3631 Share Module…: the links open on the module, the owner\'s page o
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .collab-about').textContent), 'Anyone with this link follows "ModShared" live, read only, opening it on pass1, as long as you share it.');
   await page.dialogButton('Close');
   await page.waitNoDialog();
-  assert.equal(await active(page), 'src/pass1.vhd');
+  assert.equal(await active(page), 'xc3s250e/src/pass1.vhd');
   await page.waitConsole(/Sharing project "ModShared": anyone with its link follows it live, read only/);
   // the owner on another document: the follower opens the module and browses alone on it; Follow Ana follows them
-  await page.eval(async () => { await window.SilinxApp.openFile('src/top.vhd'); });
+  await page.eval(async () => { await window.SilinxApp.openFile('xc3s250e/src/top.vhd'); });
   const fp = await follow(link, 'Rui');
   try {
-    await fp.waitFor(() => window.Silinx.active?.path === 'src/pass1.vhd', [], { what: 'the link\'s module' });
+    await fp.waitFor(() => window.Silinx.active?.path === 'xc3s250e/src/pass1.vhd', [], { what: 'the link\'s module' });
     await fp.waitConsole(/^Browsing alone on pass1, the link's module \(Follow Ana, in the toolbar, follows Ana again\)\.$/m);
     assert.equal(await fp.eval(() => document.querySelector('.collab-presence .collab-btn').textContent), 'Follow Ana');
     await new Promise((r) => setTimeout(r, 1500));   // (a few of the follower's rounds: not brought to the owner's)
-    assert.equal(await active(fp), 'src/pass1.vhd');
+    assert.equal(await active(fp), 'xc3s250e/src/pass1.vhd');
     await fp.click('.collab-presence .collab-btn');
     await fp.waitForSelector('body > .menu-popup');
     await fp.click('body > .menu-popup .mi', { text: 'Follow Ana' });
-    await fp.waitFor(() => window.Silinx.active?.path === 'src/top.vhd', [], { what: 'the owner\'s editor followed' });
+    await fp.waitFor(() => window.Silinx.active?.path === 'xc3s250e/src/top.vhd', [], { what: 'the owner\'s editor followed' });
     await fp.waitConsole(/^Following Ana: their documents, views and selection\.$/m);
   } finally { await fp.close(); }
   // asked again while shared: that module's links at once
