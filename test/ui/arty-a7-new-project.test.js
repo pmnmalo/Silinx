@@ -6,6 +6,9 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -40,7 +43,7 @@ uiTest('#6635 New Project: the Arty A7 among the boards, experimental; its -35 (
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'ArtyA7New', [], { what: 'project ArtyA7New open' });
   const pj = await page.eval(() => window.Silinx.project);
-  assert.deepEqual([pj.board, pj.device, pj.constraints], ['arty-a7', { family: 'artix7', part: 'xc7a100t', package: 'csg324', speed: '-1' }, 'constraints/top.xdc']);
+  assert.deepEqual([pj.board, pj.device, pj.constraints], ['arty-a7', { family: 'artix7', part: 'xc7a100t', package: 'csg324', speed: '-1' }, 'arty_a7/constraints/top.xdc']);
   assert.deepEqual((await page.consoleText()).split('\n').filter(l => /WARNING|ERROR/.test(l)), []);
 });
 

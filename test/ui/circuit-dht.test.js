@@ -7,6 +7,9 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -19,10 +22,10 @@ const centre = (page, sel) => page.eval((s) => { const r = document.querySelecto
 const vals = (page) => page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-canvas [data-id=DHT1] .circ-dht-val`)].map((t) => t.textContent), ED);
 
 uiTest('#5470 Circuit editor: a DHT11\'s temperature and humidity set in Try it, a button\'s start read; its Properties; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircDht', top: '', files: { 'src/dht.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'CircDht', top: '', files: { 'xc3s250e/src/dht.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircDht');
-  await page.eval(() => window.SilinxApp.openFile('src/dht.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/dht.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=DHT1] .circ-dht-case`), [ED], { what: 'the DHT11 drawn' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
   assert.deepEqual(await page.eval((ed) => ['dht11', 'dht22'].map((t) => { const b = document.querySelector(`${ed} .circ-lib-part[data-part="${t}"]`); return [b?.dataset.group, b?.textContent]; }), ED),
