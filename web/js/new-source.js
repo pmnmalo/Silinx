@@ -21,7 +21,7 @@ import { newSourcePlace } from './design-system.js';
 import { psOfBoard, boardPsRefusal, withBoardPs, PS_IMPORTS } from '/core/zynq-ps.js';
 import { sourceTypesOf, noSourcesText, sourceExtOf, importsOf, importAcceptOf } from '/core/source-types.js';
 import { languageName, sourceLanguageIn } from '/core/preferred-language.js';
-import { deviceSub } from '/core/import-source.js';
+import { deviceSub, inDeviceLocation } from '/core/import-source.js';
 export { cTemplate, cppTemplate } from './c-templates.js';
 
 const SOURCE_TYPES = [
@@ -102,6 +102,8 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   const fname = h('input', { type: 'text', placeholder: 'file name', value: name });
   const dirOf = t => placeOf(t)?.location ?? (t?.dir ? deviceSub(S.project, t.dir) : '');   // (a single device's folder, #7013)
   const loc = h('input', { type: 'text', value: location ?? dirOf(st) });
+  // (the Location as written: one typed outside the single device's folder in it, #7341, as the MCP's new_source)
+  const where = () => inDeviceLocation(S.project, loc.value);
   const list = h('div', { class: 'src-types' });
   let refresh = () => {};   // the wizard's steps and buttons for the type now (bound by the wizard)
   const renderList = () => {
@@ -155,7 +157,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
       const n = nameOf();
       const e = fileError();
       if (e) return e;
-      const p = `${loc.value.trim().replace(/\/+$/, '')}/${n}${extOf(st)}`;
+      const p = `${where()}/${n}${extOf(st)}`;
       // the module named as the file (a drawing, a test bench, a package): not a reserved word of VHDL or
       // Verilog, in any letter case (#679; a module's own name is asked on the next page)
       if (st.id === 'ps') { const why = boardPsRefusal(S.project, p); if (why) return why; }   // (in ps/, #4686)
@@ -183,7 +185,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
     const mod = identOf(nameOf().split('/').pop());
     const r = reservedError(mod);
     if (r) return `${r}: choose another name.`;
-    const p = `${loc.value.trim().replace(/\/+$/, '')}/${nameOf()}${extOf(st)}`;
+    const p = `${where()}/${nameOf()}${extOf(st)}`;
     if (moduleElsewhere(mod, p)) return `A module named '${mod}' already exists.`;
     return isView(p) ? drawnHdlTaken(p, mod, L()) : null;
   };
@@ -262,7 +264,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
     onShow: () => {
       const n = nameOf();
       const lg = languageName(sourceLanguageIn(S.project, langSel.value));
-      summary.textContent = `Project Navigator will create a new skeleton source with the following specifications.\n\nAdd to Project: Yes\nSource Directory: ${loc.value}\nSource Type: ${st.label}${st.ext ? '' : ` (${lg})`}\nSource Name: ${n}${extOf(st)}\n` +
+      summary.textContent = `Project Navigator will create a new skeleton source with the following specifications.\n\nAdd to Project: Yes\nSource Directory: ${where()}\nSource Type: ${st.label}${st.ext ? '' : ` (${lg})`}\nSource Name: ${n}${extOf(st)}\n` +
         (st.id === 'hdl' ? `\nEntity name: ${entName.value}\n${L() === 'vhdl' ? `Architecture name: ${archName.value}\n` : ''}\nPort Definitions:\n${ports.map(p => `    ${p.name.padEnd(12)} ${p.bus ? `Bus[${p.msb}:${p.lsb}]` : 'Pin'.padEnd(8)}  ${p.dir}`).join('\n')}` : '') +
         (st.id === 'tb' ? `\nAssociated Source: ${uutName}` : '');
     },
@@ -276,17 +278,17 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   };
   // the language (extension) may have changed after page 1; the name as on the File Name page (#1467: x.fsm.json was
   // checked there as src/x.fsm.json and written as src/x.fsm.json.fsm.json)
-  pSum.validate = () => guard(`${loc.value.trim().replace(/\/+$/, '')}/${nameOf()}${extOf(st)}`);
+  pSum.validate = () => guard(`${where()}/${nameOf()}${extOf(st)}`);
   const ok = await wizard('Add Source', pages, {
     width: 760, bind: r => { refresh = r; }, start: atFile ? 1 : 0,
     extra: { label: 'Wizard >', value: 'wizard', shown: p => p === pFile, disabled: () => !st?.wiz, validate: wizardError },
   });
   if (!ok) return;
   if (mode === 'import') return importSources([...files.files], { node, ps });
-  if (ok === 'wizard') return openWizard(st.wiz, { name: nameOf(), location: loc.value.trim().replace(/\/+$/, ''), lang: L(), choice: langSel.value, ext: st.ext,
+  if (ok === 'wizard') return openWizard(st.wiz, { name: nameOf(), location: where(), lang: L(), choice: langSel.value, ext: st.ext,
     back: () => newSourceWizard({ type: st.id, name: fname.value.trim(), location: loc.value.trim(), choice: langSel.value, atFile: true }) });
   const n = nameOf();
-  const path = `${loc.value.trim().replace(/\/+$/, '')}/${n}${extOf(st)}`;
+  const path = `${where()}/${n}${extOf(st)}`;
   const pj = S.project;
   // its text: core/new-source-text.js, the MCP's new_source's (#4751)
   const kind = KIND_OF[st.id];

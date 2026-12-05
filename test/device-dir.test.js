@@ -3,7 +3,7 @@
 // constraints and imported files go: its folder's sub-folders, a project of before's root as before.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { deviceDir, deviceSub, inDevice, importSourcePath, importSourceFile, newDeviceFolder } from '../core/import-source.js';
+import { deviceDir, deviceSub, inDevice, importSourcePath, importSourceFile, newDeviceFolder, inDeviceLocation } from '../core/import-source.js';
 import { newProjectJson, newProjectDirs } from '../core/project-defaults.js';
 
 const moved = { files: [{ path: 'basys2/src/top.vhd' }, { path: 'basys2/sim/tb_top.vhd' }], constraints: 'basys2/constraints/top.ucf' };
@@ -66,4 +66,12 @@ test('#7013 a new project\'s device folder: its board\'s id, else its chip\'s pa
   assert.deepEqual(newProjectDirs('fpga', 'basys2'), ['basys2/src', 'basys2/sim', 'basys2/constraints']);
   assert.deepEqual(newProjectDirs('design', 'basys2'), ['src', 'sim'], 'a design and simulation project\'s at its root');
   assert.deepEqual(newProjectDirs(null), ['src', 'sim', 'constraints']);
+});
+
+test('#7341 a New Source Location typed outside the device\'s folder resolved in it; its own, labs/, one leaving the project as typed', () => {
+  const pj = { constraints: 'basys2/constraints/top.ucf', files: [{ path: 'basys2/src/top.vhd' }] };
+  assert.deepEqual(['fsm', 'rtl/alu/', ' src ', '', 'basys2/src', 'BASYS2/sim', 'labs', 'labs/x', 'Build/rtl', '../out', '/abs'].map((l) => inDeviceLocation(pj, l)),
+    ['basys2/fsm', 'basys2/rtl/alu', 'basys2/src', 'basys2', 'basys2/src', 'BASYS2/sim', 'labs', 'labs/x', 'Build/rtl', '../out', '/abs']);
+  // (a project of before, a System's: as typed)
+  assert.deepEqual([inDeviceLocation({ constraints: 'constraints/top.ucf', files: [{ path: 'src/top.vhd' }] }, 'fsm'), inDeviceLocation(null, 'src/')], ['fsm', 'src']);
 });

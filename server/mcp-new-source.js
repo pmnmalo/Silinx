@@ -19,7 +19,7 @@ import { deviceKind, devicePlace, sourceTypeRefusal, sourceExtOf } from '../core
 import { isDesignOnly } from '../core/project-kind.js';
 
 import { SOURCE_LANGUAGE_VALUES, asSourceChoice, hdlOf, languageName, sourceLanguageIn } from '../core/preferred-language.js';
-import { deviceSub } from '../core/import-source.js';
+import { deviceSub, inDeviceLocation } from '../core/import-source.js';
 /** The device a new or imported source goes to (#5873, core/source-types.js devicePlace): a multi-device project's node `node`,
  *  else the node whose folder `location` is in, else its first FPGA node (else its first with sources); a project with
  *  one device its own. { place (core/system-layout.js sourcePlace's; null: not a multi-device project, or a location in no
@@ -120,7 +120,7 @@ export const NEW_SOURCE_TOOLS = [
       // (a schematic, a circuit, a register map in a microcontroller's folder: cpuRefusal's words below, #5486)
       const refused = sourceTypeRefusal(kind, type, t.label);
       if (refused && !(DRAWN.includes(type) && !['fpga', 'design'].includes(kind))) throw toolError(refused);
-      const loc = sourceLocation(location ?? place?.location ?? deviceSub(pj, t.dir));   // (a device's folder, #7013)
+      const loc = inDeviceLocation(pj, sourceLocation(location ?? place?.location ?? deviceSub(pj, t.dir)));   // (a device's folder, #7013; one typed outside it there, #7341)
       const why = newSourceRefusal(file, loc, { lab: type === 'lab' });   // (the interface's check, #6271)
       if (why) throw toolError(why);
       // (a Zynq board's PS's program, #4686: a single device project's, in ps/)
