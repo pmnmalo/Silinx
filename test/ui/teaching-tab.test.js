@@ -24,6 +24,7 @@ const teach = (page) => page.eval(() => {
 const commands = (off) => ['Guided Labs…', 'Exercise…'].map((c) => (off ? `${c} (disabled)` : c));
 
 uiTest('#3533 #3699 #4257 #4322 the Teaching tab: the labs and the exercises (no Links and Sharing box), no Teaching tab with no project, each command opening its dialog; Portuguese', E, async (page) => {
+  await page.eval(async () => { (await import('/core/build-channel.js')).setTeaching(true); (await import('/js/teaching-page.js')).showTeachingTab(); });   // (the tab hidden until it is mature, #7391: shown here)
   await page.setViewport(1366, 768);
   await page.eval(() => window.SilinxApp.closeProject?.());
   // no project: the Start tab, and Collaboration's (#4257, #4322, #4619); no Teaching tab; the Start page with no Teaching box (#3333's, the tab's now)
@@ -31,8 +32,8 @@ uiTest('#3533 #3699 #4257 #4322 the Teaching tab: the labs and the exercises (no
   await page.leftTab('start');
   await page.waitFor(() => document.querySelector('#start-page .start-box h3'), [], { what: 'the Start page' });
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#start-page .start-box h3')].map((e) => e.textContent).filter((t) => t === 'Teaching')), []);
-  // a project open: the tab last, after the Collaboration tab (#4215, #4577), its label and icon; its commands, each its dialog (the
-  // development build's: a release hides it, #7391, test/ui/teaching-release.test.js)
+  // a project open: the tab last, after the Collaboration tab (#4215, #4577), its label and icon; its commands, each its dialog (shown
+  // here: hidden in every build until it is mature, #7391, test/ui/teaching-hidden.test.js)
   await makeProject(env, { name: 'TeachTab', template: 'gates-fpga' });
   await page.openProject('TeachTab');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#left-tabs .tab[data-page]')].map((t) => t.dataset.page).filter((p) => !['procs', 'emu'].includes(p))),
@@ -70,6 +71,7 @@ uiTest('#3533 #3699 #4257 #4322 the Teaching tab: the labs and the exercises (no
 
 // a narrow screen: the tab and its page in the drawer (the Silinx interface's Tasks layout docks the side panel)
 uiTest('#3533 the Teaching tab on a narrow screen', E, async (page) => {
+  await page.eval(async () => { (await import('/core/build-channel.js')).setTeaching(true); (await import('/js/teaching-page.js')).showTeachingTab(); });   // (the tab hidden until it is mature, #7391: shown here)
   await makeProject(env, { name: 'TeachNarrow', template: 'gates-fpga' });
   await page.openProject('TeachNarrow');
   await page.setViewport(820, 1180);
