@@ -24,7 +24,7 @@ import { DESIGN_KIND, boardRefusal, circuitExample, createRefusal, newSystemKind
 import { exampleName } from '../core/examples.js';
 import { newSystemFiles, BENCH_PATH } from '../core/system-doc.js';
 import { projectFromBench, benchFromProject, benchSettingsKey, leftSettings } from '../core/device-settings.js';
-import { newProjectJson, newProjectDirs, projectJsonText } from '../core/project-defaults.js';
+import { DEFAULT_DEVICE, newProjectJson, newProjectDirs, projectJsonText } from '../core/project-defaults.js';
 import { renameProblem, renamedFile } from '../core/project-rename.js';
 import { withFileLock } from './project-lock.js';
 import { langOfPath } from '../core/file-kinds.js';
@@ -498,7 +498,7 @@ export async function createProject({ name, template: given = 'empty', device, b
   // (its folders, as the browser edition's: none but its own for a multi-device project, #6111)
   await fs.mkdir(dir, { recursive: true });
   // (an FPGA project's files in its device's folder, #7013: bin/silinx.js's SILINX_DEVICE_FOLDERS, the tests of before off)
-  const folder = process.env.SILINX_DEVICE_FOLDERS === '1' ? newDeviceFolder(board, device) : null;   // (an FPGA project's: core/project-defaults.js)
+  const folder = process.env.SILINX_DEVICE_FOLDERS === '1' ? newDeviceFolder(board, device || DEFAULT_DEVICE) : null;   // (an FPGA project's: core/project-defaults.js; no device: its default chip's, xc3s250e, #7297)
   for (const d of newProjectDirs(kind, folder)) await fs.mkdir(path.join(dir, d), { recursive: true });
   // (core/project-defaults.js, as the browser edition's, #4766; Optimization Fast, #4828)
   const json = { ...newProjectJson(name, { device, board, kind, folder }), ...(fromOutside ? { trusted: false } : {}), ...(madeBy === 'mcp' ? { trusted: false, madeBy } : {}) };
