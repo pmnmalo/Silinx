@@ -11,6 +11,8 @@ import { icBench } from '../circuit-helpers.mjs';
 import { checkCircuit } from '../../core/circuit-check.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const ED = '.doc:not([hidden]) .circuit-editor';
@@ -54,13 +56,13 @@ uiTest('#4498 the AND-OR-INVERT gates: their symbols in the Parts panel, their g
     const m = icBench(t, { name: `aoi${t}` });
     // (each bench powered, every input on a switch and every output on an LED: nothing to report)
     assert.deepEqual(checkCircuit(m).map((x) => `${x.severity}: ${x.message}`), [], t);
-    files[`src/aoi${t}.circ.json`] = JSON.stringify(m, null, 2);
+    files[`xc3s250e/src/aoi${t}.circ.json`] = JSON.stringify(m, null, 2);
   }
   await makeProject(env, { name: 'AoiPj', top: '', files });
   await page.setViewport(1440, 900);
   await page.openProject('AoiPj');
   await page.eval(() => { for (const k of ['silinx.circuit.inside', 'silinx.symbols']) try { localStorage.removeItem(k); } catch { /* none */ } });
-  await page.eval(() => window.SilinxApp.openFile('src/aoi7451.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/aoi7451.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=U1]`) && document.querySelector(`${ed} .circ-lib-part[data-part="7451"]`), [ED], { what: 'the circuit editor' });
 
   // the Parts panel: the three rows' tips and their symbols (IEEE: their ANDs' D, their NOR's shield)
@@ -84,7 +86,7 @@ uiTest('#4498 the AND-OR-INVERT gates: their symbols in the Parts panel, their g
   await page.click(`${ED} .circ-inside`);
   for (const [t, { terms, nors }] of Object.entries(AOI)) {
     if (t !== '7451') {
-      await page.eval((f) => window.SilinxApp.openFile(f), `src/aoi${t}.circ.json`);
+      await page.eval((f) => window.SilinxApp.openFile(f), `xc3s250e/src/aoi${t}.circ.json`);
       await page.waitFor((ed, n) => document.querySelector(`${ed} [data-id=U1] title`)?.textContent === `U1  SN74LS${n.slice(2)}`, [ED, t], { what: `the ${t}` });
     }
     await page.waitFor((ed, n) => document.querySelectorAll(`${ed} [data-id=U1] .circ-gate-ieee`).length === n, [ED, terms + nors], { what: `the ${t}'s gates` });

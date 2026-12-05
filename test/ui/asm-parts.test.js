@@ -9,6 +9,8 @@ import { normalizeModel } from '../../core/asm.js';
 
 const ACT = { Fit: 'fit', '+': 'zin', '−': 'zout' };
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -31,10 +33,10 @@ uiTest('#405 ASM editor parts: the view, Arrange, a box added and deleted, a box
     ],
     initial: 's1',
   });
-  await makeProject(env, { name: 'AsmParts', files: { 'src/ctl.asm.json': JSON.stringify(chart, null, 2) } });
+  await makeProject(env, { name: 'AsmParts', files: { 'xc3s250e/src/ctl.asm.json': JSON.stringify(chart, null, 2) } });
   await page.openProject('AsmParts');
-  await page.eval(() => window.SilinxApp.openAsm('src/ctl.asm.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'asm:src/ctl.asm.json' && document.querySelector('.doc:not([hidden]) [data-node=s3]'), [], { what: 'ASM editor' });
+  await page.eval(() => window.SilinxApp.openAsm('xc3s250e/src/ctl.asm.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'asm:xc3s250e/src/ctl.asm.json' && document.querySelector('.doc:not([hidden]) [data-node=s3]'), [], { what: 'ASM editor' });
   const D = '.doc:not([hidden])';
   const model = () => page.eval(() => window.Silinx.active.asmEditor.getModel());
   const problems = () => page.eval(() => window.Silinx.active.asmEditor.validate().map((d) => `${d.severity}: ${d.message}`));

@@ -7,6 +7,8 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { halfAdder } from '../circuit-helpers.mjs';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -21,10 +23,10 @@ const where = (page) => page.eval((ed) => {
 }, ED);
 
 uiTest('#4534 Parts panel: Import KiCad Part… and Browse KiCad Libraries… in the KiCad catalogue\'s section, none at the top; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircActions', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
+  await makeProject(env, { name: 'CircActions', top: '', files: { 'xc3s250e/src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircActions');
-  await page.eval(() => window.SilinxApp.openFile('src/half_adder.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/half_adder.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-cat-tools .circ-import-kicad`), [ED], { what: 'the KiCad catalogue\'s actions' });
   // the catalogue folded at first: its actions under its heading all the same; the top only the search
   assert.deepEqual(await where(page), { top: ['input.circ-search'], tools: ['Import KiCad Part…', 'Browse KiCad Libraries…'], head: 'KiCad catalogue', open: false, last: 'KiCad catalogue' });

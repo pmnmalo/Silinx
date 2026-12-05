@@ -11,6 +11,8 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { newCircuit } from '../../core/circuit.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -43,10 +45,10 @@ const colours = (page) => page.eval((ed) => Object.fromEntries([['lcd', 'LCD1', 
   ['lever', 'S1', '.circ-sw-knob'], ['plate', 'B1', '.circ-btn-plate'], ['band', 'R1', '.circ-band-orange']].map(([k, id, s]) => [k, getComputedStyle(document.querySelector(`${ed} .circ-canvas [data-id=${id}] ${s}`)).fill])), ED);
 
 uiTest('#5367 Circuit editor: the parts drawn as the real ones look; the LED lit, the button pressed; their colours the same in the dark theme', E, async (page) => {
-  await makeProject(env, { name: 'CircLook', top: '', files: { 'src/look.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'CircLook', top: '', files: { 'xc3s250e/src/look.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircLook');
-  await page.eval(() => window.SilinxApp.openFile('src/look.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/look.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=M1]`), [ED], { what: 'the circuit editor' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
   await page.screenshot(`${env.shotDir}/circuit-parts-look.png`);

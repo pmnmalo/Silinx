@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -16,10 +18,10 @@ const CIRC = { format: 'silinx-circuit', version: 1, name: 'buzz', lang: 'vhdl',
 const shown = (page) => page.eval((ed) => { const g = document.querySelector(`${ed} .circ-canvas [data-id=BZ1]`); return [g.querySelectorAll('.circ-buzz-wave').length, g.querySelector('.circ-buzz-hz')?.textContent ?? null]; }, ED);
 
 uiTest('#5454 Circuit editor: a buzzer on a switch sounding in Try it (its waves, its tone), silent off; Check; its Part info in Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircBuzz', top: '', files: { 'src/buzz.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'CircBuzz', top: '', files: { 'xc3s250e/src/buzz.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircBuzz');
-  await page.eval(() => window.SilinxApp.openFile('src/buzz.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/buzz.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=BZ1]`), [ED], { what: 'the circuit editor' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
   assert.deepEqual(await page.eval((ed) => { const b = document.querySelector(`${ed} .circ-lib-part[data-part="buzzer"]`); return [b?.dataset.group, b?.textContent]; }, ED), ['Outputs', 'Buzzer (active, 5 V)']);
