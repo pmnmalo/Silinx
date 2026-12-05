@@ -56,7 +56,7 @@ uiTest('#2826 an example\'s link opens it into Try it: the schematic\'s live sim
   assert.equal(await page.eval(() => location.hash), '', 'the link\'s options cleared from the address');
   assert.deepEqual(await consoleWarnings(page), []);
   assert.deepEqual(warnings(page), []);
-}, { todo: '#7200 an example link: exampleFiles gives root paths, not basys2/' });
+}, { todo: '#7350 an example link: its files at the example's root paths, not basys2/' });
 
 uiTest('#2869 view=try on a state diagram: traffic\'s FSM opened in its Try it panel', E, async (page) => {
   await openLink(page, 'open=example:traffic-fpga&top=traffic&view=try');
@@ -65,7 +65,7 @@ uiTest('#2869 view=try on a state diagram: traffic\'s FSM opened in its Try it p
   assert.equal(await page.eval(() => window.Silinx.active?.id), 'fsm:basys2/src/traffic.fsm.json');
   await page.waitConsole(/Opened 'traffic-fpga' from a link( \(a new project\))?: Try it\./);
   assert.deepEqual(await consoleWarnings(page), []);
-}, { todo: '#7200 an example link: exampleFiles gives root paths, not basys2/' });
+}, { todo: '#7350 an example link: its files at the example's root paths, not basys2/' });
 
 uiTest('#2881 view=try on an ASM chart: blinky\'s speed_ctrl opened, its simulation panel when the ASM editor has one, else the chart and the console\'s line', E, async (page) => {
   await openLink(page, 'open=example:blinky-fpga&top=speed_ctrl&view=try', 'asm=1');
@@ -76,7 +76,7 @@ uiTest('#2881 view=try on an ASM chart: blinky\'s speed_ctrl opened, its simulat
   else await page.waitConsole(/Open from a link: basys2\/src\/speed_ctrl\.asm\.json opened; the ASM chart's simulation is not in this version yet\./);
   assert.doesNotMatch(await page.consoleText(), /ERROR: Open from a link/);
   assert.deepEqual(await consoleWarnings(page), []);
-}, { todo: '#7200 an example link: exampleFiles gives root paths, not basys2/' });
+}, { todo: '#7350 an example link: its files at the example's root paths, not basys2/' });
 
 uiTest('#4119 regression, view=try on a circuit: the breadboard example opened in its Try it (its bar, the simulation running); Share Module… chooses Try it', E, async (page) => {
   const ED = '.doc:not([hidden]) .circuit-editor';
@@ -99,7 +99,7 @@ uiTest('#4119 regression, view=try on a circuit: the breadboard example opened i
   await page.waitNoDialog();
   assert.deepEqual(await consoleWarnings(page), []);
   assert.deepEqual(warnings(page), []);
-}, { todo: '#7200 an example link: exampleFiles gives root paths, not basys2/' });
+}, { todo: '#7350 an example link: its files at the example's root paths, not basys2/' });
 
 uiTest('#2869 a Petri net: Share Module… chooses Try it; the link opens the net in its Try it panel', E, async (page) => {
   await makeProject(env, { name: 'PnLink', top: 'ctl', files: { 'xc3s250e/src/ctl.pn.json': JSON.stringify(newPetri('ctl', 'vhdl'), null, 2) } });
@@ -159,7 +159,7 @@ uiTest('#2826 Copy Link…: the project\'s and a module\'s menus, the File menu,
   await page.waitFor(() => window.Silinx.docs.some((d) => /^isim:/.test(d.id)), [], { what: 'the simulation open', timeout: 60000 });
   assert.deepEqual((await projects()).filter((p) => /^traffic/.test(p)), ['traffic-fpga']);
   assert.equal(await page.dialogCount(), 0, 'no question: the project is the link\'s');
-}, { todo: '#7200 an example link: exampleFiles gives root paths, not basys2/' });
+}, { todo: '#7350 an example link: its files at the example's root paths, not basys2/' });
 
 uiTest('#3230 regression, the project\'s Copy Link… with Open the project only: no module in the link (its list disabled), the project opened with no source', E, async (page) => {
   await openLink(page, 'open=example:traffic-fpga');
@@ -180,7 +180,7 @@ uiTest('#3230 regression, the project\'s Copy Link… with Open the project only
   await page.waitFor(() => document.querySelector('#hier .row'), [], { what: 'the Design tree' });
   assert.equal(await page.eval(() => window.Silinx.active?.path ?? null), null, 'no source open');
   assert.deepEqual(await consoleWarnings(page), [], 'no warnings');
-}, { todo: '#7200 an example link: exampleFiles gives root paths, not basys2/' });
+}, { todo: '#7350 an example link: its files at the example's root paths, not basys2/' });
 
 uiTest('#2871 regression, Share Module… with Open the project only: the link opens the project on that module, selected, its source open; the top too; with a view', E, async (page) => {
   await openLink(page, 'open=example:traffic-fpga');
@@ -213,7 +213,7 @@ uiTest('#2871 regression, Share Module… with Open the project only: the link o
   await linkOpened(page);
   await page.waitFor(() => window.SilinxApp.findDoc('fsm:basys2/src/traffic.fsm.json')?.fsmEditor?.panel === 'sim', [], { what: 'the FSM\'s Try it panel', timeout: 30000 });
   assert.equal(await selected(), 'traffic');
-}, { todo: '#7200 an example link: exampleFiles gives root paths, not basys2/' });
+}, { todo: '#7350 an example link: its files at the example's root paths, not basys2/' });
 
 const INV = "library ieee;\nuse ieee.std_logic_1164.all;\nentity inv is port (a : in std_logic; y : out std_logic); end inv;\narchitecture rtl of inv is begin y <= not a; end rtl;\n";
 const tbOf = (n) => `library ieee;\nuse ieee.std_logic_1164.all;\nentity ${n} is end ${n};\narchitecture sim of ${n} is\n  signal a, y : std_logic := '0';\nbegin\n  uut : entity work.inv port map (a => a, y => y);\n  process begin a <= '1'; wait for 10 ns; wait; end process;\nend sim;\n`;
@@ -330,7 +330,7 @@ uiTest('#2884 regression, Board Emulator: the Module list disabled on the top, t
     const { t } = await page.eval(async () => ({ t: (await import('/js/i18n.js')).t('The board emulator emulates the top module, \'top\', not \'timer\'.') }));
     assert.equal(t, 'O emulador da placa emula o módulo de topo, \'top\', não \'timer\'.');
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
-}, { todo: '#7200 an example link: exampleFiles gives root paths, not basys2/' });
+}, { todo: '#7350 an example link: its files at the example's root paths, not basys2/' });
 
 uiTest('#2876 regression, a schematic named in another case than its module (Gates, the HDL\'s gates): Share Module… offers Try it, no error; the link opens it', E, async (page) => {
   const sch = JSON.parse(await fs.readFile(new URL('../../examples/gates-fpga/src/gates.sch.json', import.meta.url), 'utf8'));
@@ -426,7 +426,7 @@ uiTest('#2886 the link carries Silinx\'s view: tabs, the one in front, the split
   await linkOpened(page);
   await page.waitConsole(/WARNING: Open from a link: the link's view left out a document 'file:\.\.\/\.\.\/etc\/passwd', 'zz'\./);
   await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/timer.vhd', [], { what: 'the sound part of the view' });
-}, { todo: '#7200 an example link: exampleFiles gives root paths, not basys2/' });
+}, { todo: '#7350 an example link: its files at the example's root paths, not basys2/' });
 
 uiTest('#2826 #2875 a changed project: replaced only when the user says so; or the link\'s design opened as <name>_2, _3, the student\'s kept (Keep Mine, Open as, Replace)', E, async (page) => {
   await openLink(page, 'open=example:blinky-fpga');
@@ -463,7 +463,7 @@ uiTest('#2826 #2875 a changed project: replaced only when the user says so; or t
   await page.waitConsole(/Opened 'blinky-fpga' from a link: the board emulator\./);
   await page.waitFor(() => window.Silinx.docs.some((d) => d.id === 'emulator'), [], { what: 'the emulator open', timeout: 60000 });
   assert.notEqual(await readWs(env, 'blinky-fpga', `basys2/sim/${name}`), '-- the student\'s work\n');
-}, { todo: '#7200 an example link: exampleFiles gives root paths, not basys2/' });
+}, { todo: '#7350 an example link: its files at the example's root paths, not basys2/' });
 
 uiTest('#2829 a zip at another site is asked first (Cancel: nothing fetched); broken and hostile links said in the console, nothing made', E, async (page) => {
   const before = await projects();
@@ -531,7 +531,7 @@ uiTest('#2829 a link never sets the local server\'s token: only its own address 
   await openLink(page, 'token=evilEvil3&open=example:gates-fpga', 't=3');
   await linkOpened(page);
   assert.equal(await page.eval(() => localStorage.getItem('silinx-token')), 'good-Token_2');
-}, { todo: '#7200 an example link: exampleFiles gives root paths, not basys2/' });
+}, { todo: '#7350 an example link: its files at the example's root paths, not basys2/' });
 
 uiTest('#2826 in Portuguese: Copy Link… and the replace question', E, async (page) => {
   await openLink(page, 'open=example:gates-fpga');
@@ -556,4 +556,4 @@ uiTest('#2826 in Portuguese: Copy Link… and the replace question', E, async (p
   await page.dialogButton('Manter o Meu');
   await linkOpened(page);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
-}, { todo: '#7200 an example link: exampleFiles gives root paths, not basys2/' });
+}, { todo: '#7350 an example link: its files at the example's root paths, not basys2/' });
