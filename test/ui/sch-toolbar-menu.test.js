@@ -8,6 +8,8 @@ import { newDoc } from '../../core/schdoc.js';
 import { symbolDef, xform } from '../../core/schdoc-symbols.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -22,9 +24,9 @@ function design() {
   return doc;
 }
 async function open(page, name) {
-  await makeProject(env, { name, files: { 'src/flip.sch.json': JSON.stringify(design()) } });
+  await makeProject(env, { name, files: { 'xc3s250e/src/flip.sch.json': JSON.stringify(design()) } });
   await page.openProject(name);
-  await page.eval(() => window.SilinxApp.openSch('src/flip.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/flip.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 2, [ED], { what: 'drawn' });
 }
 const menuOpen = (page) => page.eval((ed) => !document.querySelector(`${ed} .se-more-menu`).hidden && !!document.querySelector(`${ed} .se-more-menu`).getClientRects().length, ED);
@@ -109,7 +111,7 @@ uiTest('#2209 schematic: Mirror Vertical and Mirror Horizontal flip a symbol as 
 });
 
 uiTest('#2208 #2209 a read-only schematic: Wires and Wire crossings in the menu, no Rearrange, no Mirror Vertical', E, async (page) => {
-  await makeProject(env, { name: 'RoMenu', files: { 'src/flip.sch.json': JSON.stringify(design()) } });
+  await makeProject(env, { name: 'RoMenu', files: { 'xc3s250e/src/flip.sch.json': JSON.stringify(design()) } });
   await page.openProject('RoMenu');
   const shown = await page.eval(async () => {
     const { mountSchEditor } = await import('/js/sch-editor.js');
@@ -131,9 +133,9 @@ uiTest('#2228 schematic: Select whole branch selects the whole network of wires 
   const doc = newDoc('network', 'vhdl');
   doc.wires.push({ id: 'W1', points: [{ x: 100, y: 100 }, { x: 300, y: 100 }] }, { id: 'W2', points: [{ x: 300, y: 100 }, { x: 500, y: 100 }] },
     { id: 'W3', points: [{ x: 300, y: 100 }, { x: 300, y: 300 }, { x: 500, y: 300 }] }, { id: 'W4', points: [{ x: 100, y: 500 }, { x: 300, y: 500 }] });
-  await makeProject(env, { name: 'NetworkPj', files: { 'src/n.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'NetworkPj', files: { 'xc3s250e/src/n.sch.json': JSON.stringify(doc) } });
   await page.openProject('NetworkPj');
-  await page.eval(() => window.SilinxApp.openSch('src/n.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/n.sch.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} svg g.wire[data-id="W1"]`), [ED], { what: 'drawn' });
   await page.eval(() => localStorage.removeItem('xl.sch.branch'));
   await page.click(`${ED} .se-btn[data-act=fit]`);
@@ -173,9 +175,9 @@ uiTest('#2228 schematic: Select whole branch selects the whole network of wires 
 uiTest('#2211 schematic: Select whole branch beside Keep connections: ticked, the whole wire; not ticked, the segment clicked, moved and deleted alone; remembered; in Portuguese', E, async (page) => {
   const doc = newDoc('branch', 'vhdl');
   doc.wires.push({ id: 'W1', points: [{ x: 100, y: 100 }, { x: 300, y: 100 }, { x: 300, y: 300 }, { x: 500, y: 300 }] });
-  await makeProject(env, { name: 'BranchPj', files: { 'src/b.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'BranchPj', files: { 'xc3s250e/src/b.sch.json': JSON.stringify(doc) } });
   await page.openProject('BranchPj');
-  await page.eval(() => window.SilinxApp.openSch('src/b.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/b.sch.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} svg g.wire[data-id="W1"]`), [ED], { what: 'drawn' });
   await page.eval(() => localStorage.removeItem('xl.sch.branch'));
   const BOX = `${ED} .se-branch input`;

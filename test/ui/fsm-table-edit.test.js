@@ -12,11 +12,13 @@ import { TEXTS, untranslated } from './i18n-check.js';
 import { readStamp } from '../../core/hdl-cache.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const ED = '.doc:not([hidden]) .fsm-editor';
-const F = 'src/cnt.fsm.json', H = 'src/cnt.vhd';
+const F = 'xc3s250e/src/cnt.fsm.json', H = 'xc3s250e/src/cnt.vhd';
 
 /** S0 (q=0) → S1 on up, S1 (q=1) → S0 on up; its VHDL generated from it. */
 const MACHINE = normalizeFsm({

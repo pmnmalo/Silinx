@@ -11,11 +11,13 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { PROJECT_VERSION } from '../../core/doc-format.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const NEWER = PROJECT_VERSION + 1;
-const FILES = ['src/top.vhd', 'constraints/lock.ucf', 'src/control.sch.json', 'src/lock.fsm.json', 'src/timer.asm.json', 'src/sync.circ.json'];
+const FILES = ['basys2/src/top.vhd', 'basys2/constraints/lock.ucf', 'basys2/src/control.sch.json', 'basys2/src/lock.fsm.json', 'basys2/src/timer.asm.json', 'basys2/src/sync.circ.json'];
 const logText = (page) => page.eval(() => document.getElementById('console-log').textContent);
 
 // the project's files on the disk (silinx.json's text among them), but .silinx/'s
@@ -66,7 +68,7 @@ uiTest('#7190 a project of a newer Silinx: its notice and warning in Portuguese'
     await page.openProject('NewerRoPt');
     await page.waitFor(() => /um projeto de uma versão mais recente do Silinx/.test(document.getElementById('console-log').textContent));
     assert.ok((await logText(page)).includes(`um projeto de uma versão mais recente do Silinx (o seu formato ${NEWER}; este lê até ao ${PROJECT_VERSION}): aberto só de leitura, nada dele escrito aqui: atualize o Silinx para o alterar`));
-    for (const f of ['src/top.vhd', 'src/lock.fsm.json']) {
+    for (const f of ['basys2/src/top.vhd', 'basys2/src/lock.fsm.json']) {
       await open(page, f);
       await page.waitFor(() => document.querySelector('.doc:not([hidden]) [data-newer-project-notice]')?.textContent === 'Só de leitura, um projeto de um Silinx mais recente', [], { what: f });
       assert.equal(await page.eval(() => document.querySelector('.doc:not([hidden]) [data-newer-project-notice]').title), 'Atualize o Silinx para o alterar', f);

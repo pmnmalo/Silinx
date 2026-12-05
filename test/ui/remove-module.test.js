@@ -15,6 +15,8 @@ import { newModel } from '../../core/asm.js';
 import { newFsm } from '../../core/fsm.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -57,11 +59,11 @@ const answer = async (page, button = 'Remove from Project', title = 'Remove Sour
 };
 
 const DRAWN = [
-  { kind: 'Petri net', file: 'src/ctl.pn.json', mod: 'ctl', ico: 'petri', badge: 'Petri', views: ' [FSM]', model: newPetri('ctl', 'vhdl') },
-  { kind: 'schematic', file: 'src/gate.sch.json', mod: 'gate', ico: 'schematic', badge: 'Schematic', model: newDoc('gate', 'vhdl') },
-  { kind: 'truth table', file: 'src/maj.tt.json', mod: 'maj', ico: 'algebra', badge: 'Algebra', views: ' [Schematic]', model: { ...newTable('maj', ['a', 'b', 'c'], ['f']), lang: 'vhdl', table: { f: '00010111' } } },
-  { kind: 'ASM chart', file: 'src/seq.asm.json', mod: 'seq', ico: 'asm', badge: 'ASM', model: newModel('seq', 'vhdl') },
-  { kind: 'state diagram', file: 'src/st.fsm.json', mod: 'st', ico: 'fsm', badge: 'FSM', views: ' [Schematic]', model: newFsm('st', 'vhdl') },   // (its schematic, #4910)
+  { kind: 'Petri net', file: 'xc3s250e/src/ctl.pn.json', mod: 'ctl', ico: 'petri', badge: 'Petri', views: ' [FSM]', model: newPetri('ctl', 'vhdl') },
+  { kind: 'schematic', file: 'xc3s250e/src/gate.sch.json', mod: 'gate', ico: 'schematic', badge: 'Schematic', model: newDoc('gate', 'vhdl') },
+  { kind: 'truth table', file: 'xc3s250e/src/maj.tt.json', mod: 'maj', ico: 'algebra', badge: 'Algebra', views: ' [Schematic]', model: { ...newTable('maj', ['a', 'b', 'c'], ['f']), lang: 'vhdl', table: { f: '00010111' } } },
+  { kind: 'ASM chart', file: 'xc3s250e/src/seq.asm.json', mod: 'seq', ico: 'asm', badge: 'ASM', model: newModel('seq', 'vhdl') },
+  { kind: 'state diagram', file: 'xc3s250e/src/st.fsm.json', mod: 'st', ico: 'fsm', badge: 'FSM', views: ' [Schematic]', model: newFsm('st', 'vhdl') },   // (its schematic, #4910)
 ];
 const QUESTION = (d, hdl) => `Remove '${d}' and its HDL file '${hdl}' from the project?\n(The files stay in the project folder: Undo or Add to Project in the Files view brings them back.)\n\nRemove and Delete Files moves them to the workspace's .trash folder.`;
 const REMOVED = (d, hdl) => `Removed ${d} and its HDL file ${hdl} from the project (the files are kept in the project folder).`;
@@ -71,7 +73,7 @@ const ROWS = (name, k) => [`circuit ${name} [Circuit*] (bench.circ.json)`, '  ch
 async function openDrawn(page, name, k) {
   await makeProject(env, { name, top: k.mod, files: { [k.file]: JSON.stringify(k.model, null, 2) } });
   await page.openProject(name);
-  const hdl = `src/${k.mod}.vhd`;
+  const hdl = `xc3s250e/src/${k.mod}.vhd`;
   await linkedTo(page, hdl, k.file);
   assert.deepEqual(await rows(page), ROWS(name, k));
   assert.deepEqual(await pjFiles(name), [hdl]);
@@ -168,7 +170,7 @@ uiTest('#234 Remove from Project from the drawing\'s badge and from the HDL\'s b
   assert.deepEqual(await excluded('R_badges'), [k.file]);
   assert.deepEqual(await consoleLines(page, /^(Removed|Undo:|Redo:) /), [
     REMOVED(k.file, hdl), 'Undo: Remove from Project.', REMOVED(k.file, hdl), 'Undo: Remove from Project.',
-    'Removed src/ctl.pn.json from the project (the file is kept in the project folder).',
+    'Removed xc3s250e/src/ctl.pn.json from the project (the file is kept in the project folder).',
   ]);
   assert.deepEqual(await warnings(page), []);
 });
@@ -181,7 +183,7 @@ uiTest('#234 in Portuguese: Remover… (Remover do Projeto) of a drawn module (t
     await page.treeRow('#hier', k.mod, { right: true, exact: true });
     assert.ok((await menuLabels(page)).includes('Remover…'));
     await page.click('body > .menu-popup .mi', { text: 'Remover…' });
-    assert.equal(await answer(page, 'Remover do Projeto', 'Remover Fonte'), "Remover 'src/gate.sch.json' e o seu ficheiro HDL 'src/gate.vhd' do projeto?\n(Os ficheiros ficam na pasta do projeto: Anular ou Acrescentar ao Projeto na vista Ficheiros repõe-nos.)\n\nRemover e Apagar Ficheiros move-os para a pasta .trash da área de trabalho.");
+    assert.equal(await answer(page, 'Remover do Projeto', 'Remover Fonte'), "Remover 'xc3s250e/src/gate.sch.json' e o seu ficheiro HDL 'xc3s250e/src/gate.vhd' do projeto?\n(Os ficheiros ficam na pasta do projeto: Anular ou Acrescentar ao Projeto na vista Ficheiros repõe-nos.)\n\nRemover e Apagar Ficheiros move-os para a pasta .trash da área de trabalho.");
     await page.waitFor(() => [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('Removidos gate.sch.json e gate.vhd do projeto')), [], { what: 'the toast in Portuguese' });
     assert.deepEqual(await pjFiles('R_pt'), []);
     assert.deepEqual(await excluded('R_pt'), [k.file]);
@@ -191,7 +193,7 @@ uiTest('#234 in Portuguese: Remover… (Remover do Projeto) of a drawn module (t
     await page.leftTab('files');
     await page.rightClick('#files-page tr', { index: await filesRow(page, hdl) });
     await page.click('body > .menu-popup .mi', { text: 'Remover…' });
-    assert.equal(await answer(page, 'Cancelar', 'Remover Fonte'), "Remover 'src/gate.vhd' do projeto?\n(O ficheiro fica na pasta do projeto: Anular ou Acrescentar ao Projeto na vista Ficheiros repõe-no.)\n\nRemover e Apagar Ficheiro move-o para a pasta .trash da área de trabalho.");
+    assert.equal(await answer(page, 'Cancelar', 'Remover Fonte'), "Remover 'xc3s250e/src/gate.vhd' do projeto?\n(O ficheiro fica na pasta do projeto: Anular ou Acrescentar ao Projeto na vista Ficheiros repõe-no.)\n\nRemover e Apagar Ficheiro move-o para a pasta .trash da área de trabalho.");
     assert.deepEqual(await pjFiles('R_pt'), [hdl]);
   } finally {
     await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });

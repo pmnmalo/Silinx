@@ -8,6 +8,8 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { newDoc, netlist, generateHdl } from '../../core/schdoc.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -21,9 +23,9 @@ uiTest('#688 schematic: a wire segment dragged moves alone, its neighbours stret
   doc.ports.push({ id: 'P1', name: 'a', dir: 'in', width: 1, x: 60, y: 100 }, { id: 'P2', name: 'y', dir: 'out', width: 1, x: 400, y: 300 });
   doc.wires.push({ id: 'W1', points: [P(60, 100), P(80, 100)] }, { id: 'W2', points: [P(160, 100), P(250, 100), P(250, 300), P(400, 300)] });
   doc.labels.push({ id: 'L1', x: 250, y: 200, net: 'y' });
-  await makeProject(env, { name: 'SegPj', files: { 'src/seg.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'SegPj', files: { 'xc3s250e/src/seg.sch.json': JSON.stringify(doc) } });
   await page.openProject('SegPj');
-  await page.eval(() => window.SilinxApp.openSch('src/seg.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/seg.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 1, [ED], { what: 'drawn' });
   const at = (x, y) => page.eval((ed, px, py) => { const l = document.querySelector(`${ed} svg [data-kind=wire] .whit`); const p = l.ownerSVGElement.createSVGPoint(); p.x = px; p.y = py; const q = p.matrixTransform(l.getScreenCTM()); return { x: q.x, y: q.y }; }, ED, x, y);
   const getDoc = () => page.eval(() => window.Silinx.active.schEditor.getDoc());
@@ -75,9 +77,9 @@ uiTest('#4920 schematic: a segment dragged onto the wire it continues leaves no 
   doc.ports.push({ id: 'P1', name: 'in1', dir: 'in', width: 1, x: 210, y: 120 }, { id: 'P2', name: 'y', dir: 'out', width: 1, x: 620, y: 340 });
   doc.wires.push({ id: 'W1', points: [P(210, 120), P(280, 120), P(280, 180), P(340, 180)] },
     { id: 'W3', points: [P(340, 180), P(340, 340), P(500, 340)] }, { id: 'W4', points: [P(580, 340), P(620, 340)] });
-  await makeProject(env, { name: 'StubPj', files: { 'src/stub.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'StubPj', files: { 'xc3s250e/src/stub.sch.json': JSON.stringify(doc) } });
   await page.openProject('StubPj');
-  await page.eval(() => window.SilinxApp.openSch('src/stub.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/stub.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 1, [ED], { what: 'drawn' });
   const at = (x, y) => page.eval((ed, px, py) => { const l = document.querySelector(`${ed} svg [data-kind=wire] .whit`); const p = l.ownerSVGElement.createSVGPoint(); p.x = px; p.y = py; const q = p.matrixTransform(l.getScreenCTM()); return { x: q.x, y: q.y }; }, ED, x, y);
   const getDoc = () => page.eval(() => window.Silinx.active.schEditor.getDoc());
@@ -113,9 +115,9 @@ uiTest('#5042 schematic: a segment dragged onto a wire split where it lands leav
   doc.ports.push({ id: 'P1', name: 'in1', dir: 'in', width: 1, x: 210, y: 120 }, { id: 'P2', name: 'y', dir: 'out', width: 1, x: 620, y: 340 });
   doc.wires.push({ id: 'W1', points: [P(210, 120), P(280, 120), P(280, 180)] }, { id: 'W2', points: [P(280, 180), P(340, 180)] },
     { id: 'W3', points: [P(340, 180), P(340, 340), P(500, 340)] }, { id: 'W4', points: [P(580, 340), P(620, 340)] });
-  await makeProject(env, { name: 'SplitPj', files: { 'src/split.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'SplitPj', files: { 'xc3s250e/src/split.sch.json': JSON.stringify(doc) } });
   await page.openProject('SplitPj');
-  await page.eval(() => window.SilinxApp.openSch('src/split.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/split.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 1, [ED], { what: 'drawn' });
   const at = (x, y) => page.eval((ed, px, py) => { const l = document.querySelector(`${ed} svg [data-kind=wire] .whit`); const p = l.ownerSVGElement.createSVGPoint(); p.x = px; p.y = py; const q = p.matrixTransform(l.getScreenCTM()); return { x: q.x, y: q.y }; }, ED, x, y);
   const getDoc = () => page.eval(() => window.Silinx.active.schEditor.getDoc());

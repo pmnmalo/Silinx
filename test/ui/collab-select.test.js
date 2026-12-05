@@ -9,6 +9,8 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -42,7 +44,7 @@ const ownerColour = (page) => page.eval(async () => (await import('/js/collab-st
 uiTest('#4192 #4193 a viewer sees the owner\'s selection in a state diagram and an HDL editor, follows their truth table\'s look, a change applied in place; browsing alone clears it', E, async (page) => {
   await makeProject(env, { name: 'SelFsm', template: 'traffic-fpga' });
   await page.openProject('SelFsm');
-  await page.eval(() => window.SilinxApp.openFile('src/traffic.fsm.json'));
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/traffic.fsm.json'));
   await page.waitFor(() => window.Silinx.active?.fsmEditor?.fitted(), [], { what: 'the diagram open' });
   const link = await shareNow(page);
   const fp = await join(link, 'Rui');
@@ -67,9 +69,9 @@ uiTest('#4192 #4193 a viewer sees the owner\'s selection in a state diagram and 
     await fp.waitFor((d) => !!document.querySelector(`${d} [data-state="s3"][data-peer-sel]`), [DOC], { what: 'marked again, followed' });
 
     // an HDL editor: the owner's range marked, the text it selects
-    await page.eval(() => window.SilinxApp.openFile('src/traffic.vhd'));
-    await page.waitFor(() => window.Silinx.active?.path === 'src/traffic.vhd' && window.Silinx.active.editor, [], { what: 'the HDL open' });
-    await fp.waitFor(() => window.Silinx.active?.path === 'src/traffic.vhd' && window.Silinx.active.editor, [], { what: 'the HDL followed' });
+    await page.eval(() => window.SilinxApp.openFile('basys2/src/traffic.vhd'));
+    await page.waitFor(() => window.Silinx.active?.path === 'basys2/src/traffic.vhd' && window.Silinx.active.editor, [], { what: 'the HDL open' });
+    await fp.waitFor(() => window.Silinx.active?.path === 'basys2/src/traffic.vhd' && window.Silinx.active.editor, [], { what: 'the HDL followed' });
     await fp.waitFor((d) => !document.querySelector(`${d} [data-peer-sel]`), [DOC], { what: 'the diagram\'s mark gone (another document)' });
     // (one range, selected backwards: the editor has no multiple selections; several ranges, core/collab-select.js's tests)
     await page.eval(() => {
@@ -86,7 +88,7 @@ uiTest('#4192 #4193 a viewer sees the owner\'s selection in a state diagram and 
     await fp.waitFor((d) => !document.querySelector(`${d} .cm-peer-sel`), [DOC], { what: 'the ranges cleared' });
 
     // a truth table: the owner's POS, Karnaugh map and Quine-McCluskey's POS followed (#4193)
-    await page.eval(() => window.SilinxApp.openFile('src/lamps.bool.json'));
+    await page.eval(() => window.SilinxApp.openFile('basys2/src/lamps.bool.json'));
     await page.waitFor(() => !!window.Silinx.active?.ttEditor, [], { what: 'the table open' });
     await fp.waitFor(() => !!window.Silinx.active?.ttEditor, [], { what: 'the table followed' });
     await page.click(`${DOC} .tt-kmap-res .tt-kmap-on`);
@@ -101,7 +103,7 @@ uiTest('#4192 #4193 a viewer sees the owner\'s selection in a state diagram and 
     const before0 = await fp.eval((s) => document.querySelector(s).textContent, cell);
     await page.click(cell);
     await fp.waitFor((s, b) => document.querySelector(s)?.textContent !== b, [cell, before0], { what: 'the owner\'s change', timeout: 15000 });
-    await fp.waitConsole(/^src\/lamps\.bool\.json reloaded: changed by Ana\.$/m);
+    await fp.waitConsole(/^basys2\/src\/lamps\.bool\.json reloaded: changed by Ana\.$/m);
     assert.equal(await fp.eval(() => window.Silinx.active.ttEditor === window.__tt), true, 'the same editor, not made again');
     assert.deepEqual(await look(fp), await look(page), 'its map still shown, in POS');
     assert.deepEqual(await warnings(fp), []);
@@ -113,7 +115,7 @@ uiTest('#4192 #4193 a viewer sees the owner\'s selection in a state diagram and 
 uiTest('#4192 a viewer sees the owner\'s selection in a schematic; the symbol deleted, its mark gone', E, async (page) => {
   await makeProject(env, { name: 'SelSch', template: 'gates-fpga' });
   await page.openProject('SelSch');
-  await page.eval(() => window.SilinxApp.openFile('src/gates.sch.json'));
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/gates.sch.json'));
   await page.waitFor(() => !!window.Silinx.active?.schEditor && !!document.querySelector('.doc:not([hidden]) [data-kind="sym"]'), [], { what: 'the schematic open' });
   const link = await shareNow(page);
   const fp = await join(link, 'Rui');

@@ -9,13 +9,15 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, toggleSplitEditor } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
 const ent = (n) => `library ieee;\nuse ieee.std_logic_1164.all;\nentity ${n} is\n  port (x : in std_logic; y : out std_logic);\nend ${n};\narchitecture rtl of ${n} is\nbegin\n  y <= x;\nend rtl;\n`;
 const TB = 'library ieee;\nuse ieee.std_logic_1164.all;\nentity tb_a is\nend tb_a;\narchitecture sim of tb_a is\n  signal x, y : std_logic := \'0\';\nbegin\n  uut: entity work.a port map (x => x, y => y);\nend sim;\n';
-const FILES = { 'src/a.vhd': ent('a'), 'src/b.vhd': ent('b'), 'src/c.vhd': ent('c'), 'sim/tb_a.vhd': TB };
+const FILES = { 'xc3s250e/src/a.vhd': ent('a'), 'xc3s250e/src/b.vhd': ent('b'), 'xc3s250e/src/c.vhd': ent('c'), 'xc3s250e/sim/tb_a.vhd': TB };
 const HINT = 'Drag to move it, or Alt+Shift+← / →';
 
 // the rows of tabs shown (the sources' only; * in front): { one } or { a, b } in a split
@@ -26,7 +28,7 @@ const rows = (page) => page.eval(() => {
   return g.length ? Object.fromEntries(g.map((x) => [x.dataset.side, of(x)])) : { one: of(document.getElementById('doc-tabs')) };
 });
 // the sources' order in the documents (S.docs)
-const order = (page) => page.eval(() => window.Silinx.docs.filter((d) => /^file:src\//.test(d.id)).map((d) => d.title));
+const order = (page) => page.eval(() => window.Silinx.docs.filter((d) => /^file:xc3s250e\/src\//.test(d.id)).map((d) => d.title));
 // a point on a tab: its left (l) or right (r) quarter, or its middle
 const at = (page, title, where = 'm') => page.eval((t, w) => {
   const r = [...document.querySelectorAll('#doc-tabs .tab')].find((x) => x.querySelector('.tlabel')?.textContent === t && x.getClientRects().length).getBoundingClientRect();
@@ -42,10 +44,10 @@ const noWarnings = async (page) => {
 uiTest('#2887 a tab dragged between two others, clicked, closed, cancelled, moved by the keyboard and by a finger; kept through Simulate and a reload', E, async (page) => {
   await makeProject(env, { name: 'TabOrder', top: 'a', files: FILES });
   await page.openProject('TabOrder');
-  for (const f of ['src/a.vhd', 'src/b.vhd', 'src/c.vhd']) await open(page, f);
+  for (const f of ['xc3s250e/src/a.vhd', 'xc3s250e/src/b.vhd', 'xc3s250e/src/c.vhd']) await open(page, f);
   assert.deepEqual(await rows(page), { one: ['a.vhd', 'b.vhd', 'c.vhd*'] });
   // the tooltip: the path and how to move the tab; focusable
-  assert.deepEqual(await page.eval(() => [window.Silinx.active.tab.title, window.Silinx.active.tab.tabIndex]), [`src/c.vhd\n${HINT}`, 0]);
+  assert.deepEqual(await page.eval(() => [window.Silinx.active.tab.title, window.Silinx.active.tab.tabIndex]), [`xc3s250e/src/c.vhd\n${HINT}`, 0]);
 
   // c dragged onto b's left half: between a and b, a slot of its width where it lands while it is dragged
   const from = await at(page, 'c.vhd'), to = await at(page, 'b.vhd', 'l');
@@ -59,7 +61,7 @@ uiTest('#2887 a tab dragged between two others, clicked, closed, cancelled, move
   });
   assert.deepEqual(mid, { slot: true, before: 'b.vhd', src: 'c.vhd', ghost: true, cursor: true });
   await page.mouse('mouseReleased', to.x, to.y);
-  await page.waitFor(() => window.Silinx.docs.filter((d) => /^file:src\//.test(d.id)).map((d) => d.title).join() === 'a.vhd,c.vhd,b.vhd', [], { what: 'c between a and b' });
+  await page.waitFor(() => window.Silinx.docs.filter((d) => /^file:xc3s250e\/src\//.test(d.id)).map((d) => d.title).join() === 'a.vhd,c.vhd,b.vhd', [], { what: 'c between a and b' });
   assert.deepEqual(await rows(page), { one: ['a.vhd', 'c.vhd*', 'b.vhd'] });
   assert.equal(await page.eval(() => !!document.querySelector('.tab-slot, .tab-ghost, .tab-drag-src, body.dragging-tab')), false);
 
@@ -99,20 +101,20 @@ uiTest('#2887 a tab dragged between two others, clicked, closed, cancelled, move
 
   // a finger: a dragged onto c's right half, the row's end
   await page.touchGesture([[await at(page, 'a.vhd'), await at(page, 'c.vhd', 'r')]], { steps: 10 });
-  await page.waitFor(() => window.Silinx.docs.filter((d) => /^file:src\//.test(d.id)).map((d) => d.title).join() === 'b.vhd,c.vhd,a.vhd', [], { what: 'a moved by a finger' });
+  await page.waitFor(() => window.Silinx.docs.filter((d) => /^file:xc3s250e\/src\//.test(d.id)).map((d) => d.title).join() === 'b.vhd,c.vhd,a.vhd', [], { what: 'a moved by a finger' });
   assert.deepEqual(await rows(page), { one: ['b.vhd', 'c.vhd', 'a.vhd*'] });
 
   // the close button closes (no drag)
   await page.click('#doc-tabs .tab.active .tclose');
   await page.waitFor(() => !window.Silinx.docs.some((d) => d.title === 'a.vhd'), [], { what: 'a closed' });
-  await open(page, 'src/a.vhd');
+  await open(page, 'xc3s250e/src/a.vhd');
   assert.deepEqual(await rows(page), { one: ['b.vhd', 'c.vhd', 'a.vhd*'] });
   await page.eval(() => window.SilinxApp.activateDoc(window.Silinx.docs.find((d) => d.title === 'c.vhd')));
   await page.drag(await at(page, 'c.vhd'), await at(page, 'b.vhd', 'l'), { steps: 10 });
-  await page.waitFor(() => window.Silinx.docs.filter((d) => /^file:src\//.test(d.id)).map((d) => d.title).join() === 'c.vhd,b.vhd,a.vhd', [], { what: 'c first' });
+  await page.waitFor(() => window.Silinx.docs.filter((d) => /^file:xc3s250e\/src\//.test(d.id)).map((d) => d.title).join() === 'c.vhd,b.vhd,a.vhd', [], { what: 'c first' });
 
   // Simulate and back: Design's order as it was
-  await open(page, 'sim/tb_a.vhd', { task: 'sim' });
+  await open(page, 'xc3s250e/sim/tb_a.vhd', { task: 'sim' });
   await page.waitFor(() => document.documentElement.dataset.task === 'sim', [], { what: 'Simulate' });
   assert.deepEqual(await rows(page), { one: ['tb_a.vhd*'] });
   await page.click('#task-switch .task-btn[data-task="edit"]');
@@ -133,7 +135,7 @@ uiTest('#2887 a tab dragged between two others, clicked, closed, cancelled, move
   await page.dialogButton('OK');
   await page.waitNoDialog();
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  assert.equal(await page.eval(() => window.Silinx.active.tab.title), 'src/b.vhd\nArraste para o mover, ou Alt+Shift+← / →');
+  assert.equal(await page.eval(() => window.Silinx.active.tab.title), 'xc3s250e/src/b.vhd\nArraste para o mover, ou Alt+Shift+← / →');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   await noWarnings(page);
 });
@@ -141,7 +143,7 @@ uiTest('#2887 a tab dragged between two others, clicked, closed, cancelled, move
 uiTest('#2887 in a split: reordered within a side, moved to a chosen place of the other side, to its pane; kept by a reload', E, async (page) => {
   await makeProject(env, { name: 'TabOrderSplit', top: 'a', files: FILES });
   await page.openProject('TabOrderSplit');
-  for (const f of ['src/a.vhd', 'src/b.vhd', 'src/c.vhd']) await open(page, f);
+  for (const f of ['xc3s250e/src/a.vhd', 'xc3s250e/src/b.vhd', 'xc3s250e/src/c.vhd']) await open(page, f);
   await toggleSplitEditor(page);
   await page.waitFor(() => document.getElementById('workspace').classList.contains('split'), [], { what: 'split' });
   assert.deepEqual(await rows(page), { a: ['a.vhd', 'b.vhd', 'c.vhd*'], b: [] });
@@ -157,12 +159,12 @@ uiTest('#2887 in a split: reordered within a side, moved to a chosen place of th
   assert.deepEqual(await rows(page), { a: ['b.vhd'], b: ['c.vhd*', 'a.vhd'] });
   // within the right side: c after a
   await page.drag(await at(page, 'c.vhd'), await at(page, 'a.vhd', 'r'), { steps: 12 });
-  await page.waitFor(() => window.Silinx.docs.filter((d) => /^file:src\//.test(d.id)).map((d) => d.title).join() === 'b.vhd,a.vhd,c.vhd', [], { what: 'c after a' });
+  await page.waitFor(() => window.Silinx.docs.filter((d) => /^file:xc3s250e\/src\//.test(d.id)).map((d) => d.title).join() === 'b.vhd,a.vhd,c.vhd', [], { what: 'c after a' });
   assert.deepEqual(await rows(page), { a: ['b.vhd'], b: ['a.vhd', 'c.vhd*'] });
   // the keyboard, in a side: c back before a
   await page.eval(() => window.Silinx.docs.find((d) => d.title === 'c.vhd').tab.focus());
   await page.key('ArrowLeft', { modifiers: 1 | 8 });
-  await page.waitFor(() => window.Silinx.docs.filter((d) => /^file:src\//.test(d.id)).map((d) => d.title).join() === 'b.vhd,c.vhd,a.vhd', [], { what: 'c before a' });
+  await page.waitFor(() => window.Silinx.docs.filter((d) => /^file:xc3s250e\/src\//.test(d.id)).map((d) => d.title).join() === 'b.vhd,c.vhd,a.vhd', [], { what: 'c before a' });
   assert.deepEqual(await rows(page), { a: ['b.vhd'], b: ['c.vhd*', 'a.vhd'] });
   // the menu's Move to the Other Side: at the row's end there
   await page.rightClick(await at(page, 'a.vhd'));
