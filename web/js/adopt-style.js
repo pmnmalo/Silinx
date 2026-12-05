@@ -15,10 +15,12 @@ export function adoptStyle(css, doc = document) {
 }
 
 /** The page `html` written into the window `win` (a print view's window or frame, which has the page's policy): its
- *  <style> elements' text taken out first and adopted, in their order, once it is written. */
+ *  <style> elements' text taken out first and adopted, in their order, once it is written; taken out until none is
+ *  left, so that one whose removal joins another's halves (`<sty<style></style>le>`) goes too (#7294). */
 export function writePage(win, html) {
   const css = [];
-  const rest = html.replace(/<style\b[^>]*>([\s\S]*?)<\/style>/gi, (m, text) => { css.push(text); return ''; });
+  let rest = html, was;
+  do { was = rest; rest = rest.replace(/<style\b[^>]*>([\s\S]*?)<\/style>/gi, (m, text) => { css.push(text); return ''; }); } while (rest !== was);
   win.document.open(); win.document.write(rest); win.document.close();
   for (const text of css) adoptStyle(text, win.document);
 }
