@@ -10,6 +10,9 @@ import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { singleDeviceLayout } from '../core/device-folder.js';
 
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 let tmp;
 before(async () => {
   tmp = await scratchEnv('silinx-mcp-device-folder-');
@@ -27,24 +30,27 @@ async function call(name, args = {}) {
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 
-// an example's project, its files moved into its device's folder as the layout says (its bench made as it opens)
+// an example's project, its files in its device's folder (#7200: new_project_from_example gives that layout, its bench made
+// as it opens): its folder, the one of its constraints; nothing left for the layout (core/device-folder.js) to move
 async function movedExample(example, name) {
   await ok('new_project_from_example', { example, name });
   await ok('project_info', { project: name });
-  const dir = P.projectDir(name), files = await P.fileTree(name);
+  const files = await P.fileTree(name);
   const texts = Object.fromEntries(await Promise.all(files.filter((f) => f.endsWith('.json')).map(async (f) => [f, await P.readFile(name, f)])));
-  const r = singleDeviceLayout(await P.readProject(name), files, texts);
-  fs.mkdirSync(path.join(dir, r.folder));
-  for (const m of r.moves) fs.renameSync(path.join(dir, m.from), path.join(dir, m.to));
-  for (const w of r.writes) fs.writeFileSync(path.join(dir, w.path), w.text);
-  await P.writeProject(name, r.project);
-  return r;
+  const pj = await P.readProject(name), r = singleDeviceLayout(pj, files, texts);
+  assert.equal(r, null, 'already in its folder: nothing to move');
+  return { folder: pj.constraints.split('/')[0] };
+}
+// a project of before (its files at its root): made with the device folders off
+async function flatExample(example, name) {
+  process.env.SILINX_DEVICE_FOLDERS = '0';
+  try { await ok('new_project_from_example', { example, name }); } finally { process.env.SILINX_DEVICE_FOLDERS = '1'; }
 }
 // a result's text with the project's name and its device's folder out of it (the same text as its files at the root's)
 const same = (t, name) => t.replaceAll('basys2/', '').replaceAll(`<workspace>/${name}/`, '<workspace>/X/').replace(/ \d+(\.\d+)? s\b/g, ' T s').replace(/\b(A|B)\b top=/, 'X top=');
 
 test('#7013 blinky-fpga in basys2/: Check Syntax, simulation, implementation and its bitstream as with its files at the root, no warnings', async () => {
-  await ok('new_project_from_example', { example: 'blinky-fpga', name: 'A' });
+  await flatExample('blinky-fpga', 'A');
   const r = await movedExample('blinky-fpga', 'B');
   assert.equal(r.folder, 'basys2');
   const pj = await P.readProject('B');
@@ -89,7 +95,7 @@ test('#7013 the MCP\'s new files in the device\'s folder: New Source, the wizard
 });
 
 test('#7013 a project of before: its new files at its root as before', async () => {
-  await ok('new_project_from_example', { example: 'blinky-fpga', name: 'D' });
+  await flatExample('blinky-fpga', 'D');
   await ok('new_source', { project: 'D', type: 'module', name: 'blink2', language: 'vhdl' });
   await ok('test_bench_wizard', { project: 'D', module: 'knight' });
   const tree = await P.fileTree('D');

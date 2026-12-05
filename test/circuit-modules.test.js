@@ -18,6 +18,9 @@ import { partDef } from '../core/circuit-parts.js';
 import { halfAdder } from './circuit-helpers.mjs';
 import { scratchEnv } from './server-helpers.js';
 
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 const ASSEMBLIES = CIRCUIT_TEMPLATES.filter((t) => !['boards', 'io'].includes(t.id)).map((t) => t.id);
 const chipsOf = (m) => [...new Set(m.parts.map((p) => partDef(p.type)).filter((d) => d?.kind === 'ic').map((d) => `${m.name}_${d.chip.toLowerCase()}`))].sort();
 
@@ -74,12 +77,12 @@ before(async () => {
 
 test('the MCP server: a circuit\'s ICs no modules of the project (the wizards\' module, rename_module, convert_module, the schematic\'s modules)', async () => {
   const info = await ok('project_info', { project: 'p' });
-  assert.deepEqual([info.data.files.map((f) => f.path), info.data.roots ?? info.data.hierarchy], [['src/disp.vhd'], { implementation: ['disp'], simulation: ['disp'] }]);
+  assert.deepEqual([info.data.files.map((f) => f.path), info.data.roots ?? info.data.hierarchy], [['basys2/src/disp.vhd'], { implementation: ['disp'], simulation: ['disp'] }]);
   // the Test Bench Wizard's module to test: the circuit (its file's first module is the 7447's)
   const tb = await ok('test_bench_wizard', { project: 'p' });
   assert.match(read(tb.data.path), /\bdisp\b/);
   assert.doesNotMatch(read(tb.data.path), /sn74ls47/);
-  assert.equal(tb.data.path, 'sim/tb_disp.vhd');
+  assert.equal(tb.data.path, 'basys2/sim/tb_disp.vhd');
   await fails('test_bench_wizard', { project: 'p', module: 'disp_sn74ls47', name: 'tb_x' }, "no design module 'disp_sn74ls47' in the project");
   // rename_module and convert_module: a part is no module of the project; its name taken all the same
   await fails('rename_module', { project: 'p', module: 'disp_sn74ls47', to: 'dec' }, "no module 'disp_sn74ls47' in the project's HDL files (a drawing with no HDL file: write_file its name)");

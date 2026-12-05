@@ -8,6 +8,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-mcp-drawings-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
@@ -32,27 +35,27 @@ async function passes(name, messages) {
 test('write_file of a drawing: its HDL file made again; with errors, stale, and Check Syntax and Simulate stop on it', async () => {
   await ok('new_project_from_example', { name: 't', example: 'traffic-fpga' });
   // the same text: nothing to make again
-  assert.equal((await ok('write_file', { project: 't', path: 'src/traffic.fsm.json', text: read('t', 'src/traffic.fsm.json') })).text, 'Wrote src/traffic.fsm.json (3199 characters).');
-  const tt = JSON.parse(read('t', 'src/lamps.bool.json'));
+  assert.equal((await ok('write_file', { project: 't', path: 'basys2/src/traffic.fsm.json', text: read('t', 'basys2/src/traffic.fsm.json') })).text, 'Wrote basys2/src/traffic.fsm.json (3206 characters).');
+  const tt = JSON.parse(read('t', 'basys2/src/lamps.bool.json'));
   tt.table.car_g = `10${tt.table.car_g.slice(2)}`;
-  const w = await ok('write_file', { project: 't', path: 'src/lamps.bool.json', text: JSON.stringify(tt, null, 2) });
-  assert.equal(w.text, `Wrote src/lamps.bool.json (${JSON.stringify(tt, null, 2).length} characters).\nsrc/lamps.vhd updated from src/lamps.bool.json`);
-  assert.deepEqual(w.data.hdl, { file: 'src/lamps.vhd', written: true, removed: null, stale: null });
+  const w = await ok('write_file', { project: 't', path: 'basys2/src/lamps.bool.json', text: JSON.stringify(tt, null, 2) });
+  assert.equal(w.text, `Wrote basys2/src/lamps.bool.json (${JSON.stringify(tt, null, 2).length} characters).\nbasys2/src/lamps.vhd updated from basys2/src/lamps.bool.json`);
+  assert.deepEqual(w.data.hdl, { file: 'basys2/src/lamps.vhd', written: true, removed: null, stale: null });
   assert.equal((await ok('check_syntax', { project: 't' })).text, 'Process "Check Syntax" of <top> completed successfully (43 signals, 32 processes).');
   // a state diagram with errors
-  const good = read('t', 'src/traffic.fsm.json');
+  const good = read('t', 'basys2/src/traffic.fsm.json');
   const fsm = JSON.parse(good);
   fsm.transitions[0].to = 's99';
   const why = 'A transition starts or ends at a state that does not exist';
-  const e = await ok('write_file', { project: 't', path: 'src/traffic.fsm.json', text: JSON.stringify(fsm, null, 2) });
-  assert.equal(e.text, `Wrote src/traffic.fsm.json (${JSON.stringify(fsm, null, 2).length} characters).\nWARNING: src/traffic.vhd not updated: src/traffic.fsm.json has errors: ${why}`);
-  const stale = `ERROR:Silinx - "src/traffic.vhd" Line 1: src/traffic.vhd is not up to date: src/traffic.fsm.json cannot generate it, it has errors: ${why}. Fix src/traffic.fsm.json (its HDL is then generated again).`;
+  const e = await ok('write_file', { project: 't', path: 'basys2/src/traffic.fsm.json', text: JSON.stringify(fsm, null, 2) });
+  assert.equal(e.text, `Wrote basys2/src/traffic.fsm.json (${JSON.stringify(fsm, null, 2).length} characters).\nWARNING: basys2/src/traffic.vhd not updated: basys2/src/traffic.fsm.json has errors: ${why}`);
+  const stale = `ERROR:Silinx - "basys2/src/traffic.vhd" Line 1: basys2/src/traffic.vhd is not up to date: basys2/src/traffic.fsm.json cannot generate it, it has errors: ${why}. Fix basys2/src/traffic.fsm.json (its HDL is then generated again).`;
   assert.equal((await ok('check_syntax', { project: 't' })).text, `${stale}\nProcess "Check Syntax" of <top> failed (1 error(s), 0 warning(s)).`);
   const s = await call('simulate', { project: 't', time_ns: 10 });
   assert.equal(s.isError, true);
   assert.equal(s.text, `${stale}\nThe simulation of <tb_traffic> did not start: 1 error(s) (check_syntax with simulation).`);
   // fixed: Check Syntax as before
-  await ok('write_file', { project: 't', path: 'src/traffic.fsm.json', text: good });
+  await ok('write_file', { project: 't', path: 'basys2/src/traffic.fsm.json', text: good });
   assert.equal((await ok('check_syntax', { project: 't' })).text, 'Process "Check Syntax" of <top> completed successfully (43 signals, 32 processes).');
 });
 
@@ -60,19 +63,19 @@ test('write_file of a drawing: its HDL file made again; with errors, stale, and 
 // with write_file, kept, its HDL the same as without them
 test('#3286 write_file of a state diagram with a transition\'s bend and a self-loop\'s angle: kept, its HDL the same', async () => {
   await ok('new_project_from_example', { name: 'f', example: 'traffic-fpga' });
-  const fsm = JSON.parse(read('f', 'src/traffic.fsm.json'));
+  const fsm = JSON.parse(read('f', 'basys2/src/traffic.fsm.json'));
   fsm.transitions.push({ id: 't9', from: 's2', to: 's2', cond: '!done', outputs: {} });   // (waiting in CARS_YELLOW)
-  await ok('write_file', { project: 'f', path: 'src/traffic.fsm.json', text: JSON.stringify(fsm, null, 2) });
-  const hdl = read('f', 'src/traffic.vhd');
+  await ok('write_file', { project: 'f', path: 'basys2/src/traffic.fsm.json', text: JSON.stringify(fsm, null, 2) });
+  const hdl = read('f', 'basys2/src/traffic.vhd');
   fsm.transitions.find(t => t.id === 't2').bend = -45;
   fsm.transitions.find(t => t.id === 't9').angle = 90;
   const text = JSON.stringify(fsm, null, 2);
-  const w = await ok('write_file', { project: 'f', path: 'src/traffic.fsm.json', text });
-  assert.equal(w.text, `Wrote src/traffic.fsm.json (${text.length} characters).`);
-  const back = JSON.parse((await ok('read_file', { project: 'f', path: 'src/traffic.fsm.json' })).text);
+  const w = await ok('write_file', { project: 'f', path: 'basys2/src/traffic.fsm.json', text });
+  assert.equal(w.text, `Wrote basys2/src/traffic.fsm.json (${text.length} characters).`);
+  const back = JSON.parse((await ok('read_file', { project: 'f', path: 'basys2/src/traffic.fsm.json' })).text);
   assert.deepEqual(back.transitions.filter(t => ['t2', 't9'].includes(t.id)).map(t => [t.id, t.bend, t.angle]), [['t2', -45, undefined], ['t9', undefined, 90]]);
-  assert.equal(read('f', 'src/traffic.vhd'), hdl);
-  const c = await ok('check_drawing', { project: 'f', file: 'src/traffic.fsm.json' });
+  assert.equal(read('f', 'basys2/src/traffic.vhd'), hdl);
+  const c = await ok('check_drawing', { project: 'f', file: 'basys2/src/traffic.fsm.json' });
   assert.deepEqual([c.text, c.data.errors, c.data.warnings], ['Process "Check State Diagram" of traffic.fsm.json completed successfully.', [], []]);
 });
 
@@ -81,19 +84,19 @@ test('#3286 write_file of a state diagram with a transition\'s bend and a self-l
 test('#3763 write_file of a state diagram with a new transition and its condition: kept, in its HDL, simulated', async () => {
   const { compile, elaborate } = await import('../core/compile.js');
   await ok('new_project_from_example', { name: 'nt', example: 'traffic-fpga' });
-  const fsm = JSON.parse(read('nt', 'src/traffic.fsm.json'));
+  const fsm = JSON.parse(read('nt', 'basys2/src/traffic.fsm.json'));
   fsm.transitions.push({ id: 't9', from: 's2', to: 's1', cond: 'night && !done', outputs: {} });   // (CARS_YELLOW back to CARS at night)
   const text = JSON.stringify(fsm, null, 2);
-  assert.equal((await ok('write_file', { project: 'nt', path: 'src/traffic.fsm.json', text })).text, `Wrote src/traffic.fsm.json (${text.length} characters).\nsrc/traffic.vhd updated from src/traffic.fsm.json`);
-  assert.deepEqual(JSON.parse(read('nt', 'src/traffic.fsm.json')).transitions.at(-1), { id: 't9', from: 's2', to: 's1', cond: 'night && !done', outputs: {} });
-  const vhd = read('nt', 'src/traffic.vhd');
+  assert.equal((await ok('write_file', { project: 'nt', path: 'basys2/src/traffic.fsm.json', text })).text, `Wrote basys2/src/traffic.fsm.json (${text.length} characters).\nbasys2/src/traffic.vhd updated from basys2/src/traffic.fsm.json`);
+  assert.deepEqual(JSON.parse(read('nt', 'basys2/src/traffic.fsm.json')).transitions.at(-1), { id: 't9', from: 's2', to: 's1', cond: 'night && !done', outputs: {} });
+  const vhd = read('nt', 'basys2/src/traffic.vhd');
   assert.match(vhd, /elsif \(night = '1'\) and \(done = '0'\) then\n +state_next <= S_CARS;/);
   const lib = compile([{ path: 'traffic.vhd', lang: 'vhdl', text: vhd }]);
   assert.deepEqual(lib.errors.map(e => `${e.severity}: ${e.message}`), []);
   assert.deepEqual(elaborate(lib, 'traffic').diags.map(e => `${e.severity}: ${e.message}`), []);
-  const c = await ok('check_drawing', { project: 'nt', file: 'src/traffic.fsm.json' });
+  const c = await ok('check_drawing', { project: 'nt', file: 'basys2/src/traffic.fsm.json' });
   assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
-  const r = await ok('simulate_drawing', { project: 'nt', file: 'src/traffic.fsm.json', cycles: [{ req: 1, done: 1 }, { night: 1 }, {}] });
+  const r = await ok('simulate_drawing', { project: 'nt', file: 'basys2/src/traffic.fsm.json', cycles: [{ req: 1, done: 1 }, { night: 1 }, {}] });
   assert.deepEqual(r.data.cycles.map(x => [x.state, x.next]), [['CARS', 'CARS_YELLOW'], ['CARS_YELLOW', 'CARS'], ['CARS', 'CARS']]);
 });
 
@@ -101,13 +104,13 @@ test('#3763 write_file of a state diagram with a new transition and its conditio
 // write_file, kept, its HDL unchanged
 test('#2924 write_file of a truth table with its Karnaugh maps\' order: kept, its HDL the same', async () => {
   await ok('new_project_from_example', { name: 'k', example: 'traffic-fpga' });
-  const hdl = read('k', 'src/lamps.vhd');
-  const tt = JSON.parse(read('k', 'src/lamps.bool.json'));
+  const hdl = read('k', 'basys2/src/lamps.vhd');
+  const tt = JSON.parse(read('k', 'basys2/src/lamps.bool.json'));
   assert.equal('kmapOrder' in tt, false, 'by columns, then rows: the default, not written');
   const text = JSON.stringify({ ...tt, kmapOrder: 'rows' }, null, 2);
-  const w = await ok('write_file', { project: 'k', path: 'src/lamps.bool.json', text });
-  assert.equal(w.text, `Wrote src/lamps.bool.json (${text.length} characters).`);
-  assert.deepEqual([JSON.parse(read('k', 'src/lamps.bool.json')).kmapOrder, read('k', 'src/lamps.vhd')], ['rows', hdl]);
+  const w = await ok('write_file', { project: 'k', path: 'basys2/src/lamps.bool.json', text });
+  assert.equal(w.text, `Wrote basys2/src/lamps.bool.json (${text.length} characters).`);
+  assert.deepEqual([JSON.parse(read('k', 'basys2/src/lamps.bool.json')).kmapOrder, read('k', 'basys2/src/lamps.vhd')], ['rows', hdl]);
   assert.match((await ok('check_syntax', { project: 'k' })).text, /completed successfully/);
   const { tools } = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/list', params: {} })).result;
   assert.match(tools.find(t => t.name === 'write_file').description, /"kmapOrder": "rows" lays its Karnaugh maps' variables out MSB → LSB by rows, then columns/);
@@ -115,24 +118,24 @@ test('#2924 write_file of a truth table with its Karnaugh maps\' order: kept, it
 
 test('set_source_properties: a drawing in Verilog (its HDL file with it), back to the project\'s; HDL written by hand has none', async () => {
   await ok('new_project_from_example', { name: 's', example: 'traffic-fpga' });
-  const v = await ok('set_source_properties', { project: 's', path: 'src/traffic.vhd', language: 'verilog' });
-  assert.equal(v.text, 'src/traffic.fsm.json: its HDL is now in Verilog, src/traffic.v (src/traffic.vhd removed)\nsrc/traffic.fsm.json: Verilog.');
-  assert.deepEqual((await P.readProject('s')).sourceLanguage, { 'src/traffic.fsm.json': 'verilog' });
-  assert.ok((await P.readProject('s')).files.some(f => f.path === 'src/traffic.v' && f.lang === 'verilog'));
+  const v = await ok('set_source_properties', { project: 's', path: 'basys2/src/traffic.vhd', language: 'verilog' });
+  assert.equal(v.text, 'basys2/src/traffic.fsm.json: its HDL is now in Verilog, basys2/src/traffic.v (basys2/src/traffic.vhd removed)\nbasys2/src/traffic.fsm.json: Verilog.');
+  assert.deepEqual((await P.readProject('s')).sourceLanguage, { 'basys2/src/traffic.fsm.json': 'verilog' });
+  assert.ok((await P.readProject('s')).files.some(f => f.path === 'basys2/src/traffic.v' && f.lang === 'verilog'));
   assert.equal((await ok('check_syntax', { project: 's', simulation: true })).text, 'Process "Check Syntax" of <tb_traffic> completed successfully (44 signals, 34 processes).');
   await passes('s', ['Simulation finished OK']);
-  assert.equal((await ok('set_source_properties', { project: 's', path: 'src/traffic.fsm.json', language: 'verilog' })).text, 'src/traffic.fsm.json: Verilog, as it was.');
+  assert.equal((await ok('set_source_properties', { project: 's', path: 'basys2/src/traffic.fsm.json', language: 'verilog' })).text, 'basys2/src/traffic.fsm.json: Verilog, as it was.');
   // its own kept when the Preferred Language changes
   await ok('set_design_properties', { project: 's', preferred_language: 'verilog' });
   const p = await ok('set_design_properties', { project: 's', preferred_language: 'vhdl' });
-  assert.equal(p.text, 'Preferred Language: VHDL-93 (1 drawing(s) now in it, their HDL made again in it).\nsrc/lamps.bool.json: its HDL is now in VHDL, src/lamps.vhd (src/lamps.v removed)\nDevice set to xc3s250e-4-cp132 (board basys2); synthesis tool of Toolchain Settings.');
-  assert.ok(fs.existsSync(path.join(P.projectDir('s'), 'src/traffic.v')));
-  const back = await ok('set_source_properties', { project: 's', path: 'src/traffic.fsm.json', language: 'project' });
-  assert.equal(back.text, 'src/traffic.fsm.json: its HDL is now in VHDL, src/traffic.vhd (src/traffic.v removed)\nsrc/traffic.fsm.json: VHDL-93 (the project\'s Preferred Language).');
+  assert.equal(p.text, 'Preferred Language: VHDL-93 (1 drawing(s) now in it, their HDL made again in it).\nbasys2/src/lamps.bool.json: its HDL is now in VHDL, basys2/src/lamps.vhd (basys2/src/lamps.v removed)\nDevice set to xc3s250e-4-cp132 (board basys2); synthesis tool of Toolchain Settings.');
+  assert.ok(fs.existsSync(path.join(P.projectDir('s'), 'basys2/src/traffic.v')));
+  const back = await ok('set_source_properties', { project: 's', path: 'basys2/src/traffic.fsm.json', language: 'project' });
+  assert.equal(back.text, 'basys2/src/traffic.fsm.json: its HDL is now in VHDL, basys2/src/traffic.vhd (basys2/src/traffic.v removed)\nbasys2/src/traffic.fsm.json: VHDL-93 (the project\'s Preferred Language).');
   for (const [args, message] of [
-    [{ path: 'src/top.vhd', language: 'verilog' }, '\'src/top.vhd\' is VHDL written by hand: its standard only (project, vhdl-93 or vhdl-2008)'],
-    [{ path: 'src/none.fsm.json', language: 'verilog' }, 'no file \'src/none.fsm.json\' in the project \'s\''],
-    [{ path: 'src/traffic.fsm.json', language: 'c' }, 'language: one of project, vhdl-93, vhdl-2008, verilog, vhdl']]) {
+    [{ path: 'basys2/src/top.vhd', language: 'verilog' }, '\'basys2/src/top.vhd\' is VHDL written by hand: its standard only (project, vhdl-93 or vhdl-2008)'],
+    [{ path: 'basys2/src/none.fsm.json', language: 'verilog' }, 'no file \'basys2/src/none.fsm.json\' in the project \'s\''],
+    [{ path: 'basys2/src/traffic.fsm.json', language: 'c' }, 'language: one of project, vhdl-93, vhdl-2008, verilog, vhdl']]) {
     const r = await call('set_source_properties', { project: 's', ...args });
     assert.equal(r.isError, true);
     assert.equal(r.text, `set_source_properties: ${message}`);
@@ -148,14 +151,14 @@ test('#6801 set_source_properties: the four choices, the HDL generated in each c
   await ok('new_project_from_example', { name: 'f4', example: 'gates-fpga' });
   // (a VHDL-93 project: the example's VHDL-2008, #6841, set back)
   await ok('set_design_properties', { project: 'f4', preferred_language: 'vhdl-93' });
-  const vhdl93 = read('f4', 'src/gates.vhd'), D = 'src/gates.sch.json';
+  const vhdl93 = read('f4', 'basys2/src/gates.vhd'), D = 'basys2/src/gates.sch.json';
   const stdOf = async (file) => fileStandard(await P.readProject('f4'), file, D);
   for (const [language, file, text, own, std] of [
-    ['vhdl-2008', 'src/gates.vhd', `${D}: VHDL-2008.`, 'vhdl-2008', '2008'],
-    ['vhdl-93', 'src/gates.vhd', `${D}: VHDL-93.`, 'vhdl-93', '93'],
-    ['verilog', 'src/gates.v', `${D}: its HDL is now in Verilog, src/gates.v (src/gates.vhd removed)\n${D}: Verilog.`, 'verilog', null],
-    ['vhdl-2008', 'src/gates.vhd', `${D}: its HDL is now in VHDL, src/gates.vhd (src/gates.v removed)\n${D}: VHDL-2008.`, 'vhdl-2008', '2008'],
-    ['project', 'src/gates.vhd', `${D}: VHDL-93 (the project's Preferred Language).`, null, '93'],
+    ['vhdl-2008', 'basys2/src/gates.vhd', `${D}: VHDL-2008.`, 'vhdl-2008', '2008'],
+    ['vhdl-93', 'basys2/src/gates.vhd', `${D}: VHDL-93.`, 'vhdl-93', '93'],
+    ['verilog', 'basys2/src/gates.v', `${D}: its HDL is now in Verilog, basys2/src/gates.v (basys2/src/gates.vhd removed)\n${D}: Verilog.`, 'verilog', null],
+    ['vhdl-2008', 'basys2/src/gates.vhd', `${D}: its HDL is now in VHDL, basys2/src/gates.vhd (basys2/src/gates.v removed)\n${D}: VHDL-2008.`, 'vhdl-2008', '2008'],
+    ['project', 'basys2/src/gates.vhd', `${D}: VHDL-93 (the project's Preferred Language).`, null, '93'],
   ]) {
     const r = await ok('set_source_properties', { project: 'f4', path: D, language });
     assert.equal(r.text, text, language);
@@ -176,16 +179,16 @@ test('#6801 set_source_properties: the four choices, the HDL generated in each c
   // the same again: as it was
   assert.equal((await ok('set_source_properties', { project: 'f4', path: D, language: 'project' })).text, `${D}: VHDL-93 (the project's Preferred Language), as it was.`);
   // a VHDL file written by hand: its standard, kept in its entry; Verilog refused
-  const tb = await ok('set_source_properties', { project: 'f4', path: 'sim/tb_gates.vhd', language: 'vhdl-2008' });
-  assert.equal(tb.text, 'sim/tb_gates.vhd: VHDL-2008.');
-  assert.deepEqual([tb.data.file, tb.data.language, tb.data.id, tb.data.own, tb.data.changed], ['sim/tb_gates.vhd', 'vhdl', 'vhdl-2008', true, true]);
-  assert.equal((await P.readProject('f4')).files.find(f => f.path === 'sim/tb_gates.vhd').vhdlStandard, '2008');
+  const tb = await ok('set_source_properties', { project: 'f4', path: 'basys2/sim/tb_gates.vhd', language: 'vhdl-2008' });
+  assert.equal(tb.text, 'basys2/sim/tb_gates.vhd: VHDL-2008.');
+  assert.deepEqual([tb.data.file, tb.data.language, tb.data.id, tb.data.own, tb.data.changed], ['basys2/sim/tb_gates.vhd', 'vhdl', 'vhdl-2008', true, true]);
+  assert.equal((await P.readProject('f4')).files.find(f => f.path === 'basys2/sim/tb_gates.vhd').vhdlStandard, '2008');
   await passes('f4', ['Simulation finished OK']);
-  assert.equal((await ok('set_source_properties', { project: 'f4', path: 'sim/tb_gates.vhd', language: 'vhdl-2008' })).text, 'sim/tb_gates.vhd: VHDL-2008, as it was.');
-  const v = await call('set_source_properties', { project: 'f4', path: 'sim/tb_gates.vhd', language: 'verilog' });
-  assert.deepEqual([v.isError, v.text], [true, 'set_source_properties: \'sim/tb_gates.vhd\' is VHDL written by hand: its standard only (project, vhdl-93 or vhdl-2008)']);
-  assert.equal((await ok('set_source_properties', { project: 'f4', path: 'sim/tb_gates.vhd', language: 'project' })).text, 'sim/tb_gates.vhd: VHDL-93 (the project\'s Preferred Language).');
-  assert.equal('vhdlStandard' in (await P.readProject('f4')).files.find(f => f.path === 'sim/tb_gates.vhd'), false);
+  assert.equal((await ok('set_source_properties', { project: 'f4', path: 'basys2/sim/tb_gates.vhd', language: 'vhdl-2008' })).text, 'basys2/sim/tb_gates.vhd: VHDL-2008, as it was.');
+  const v = await call('set_source_properties', { project: 'f4', path: 'basys2/sim/tb_gates.vhd', language: 'verilog' });
+  assert.deepEqual([v.isError, v.text], [true, 'set_source_properties: \'basys2/sim/tb_gates.vhd\' is VHDL written by hand: its standard only (project, vhdl-93 or vhdl-2008)']);
+  assert.equal((await ok('set_source_properties', { project: 'f4', path: 'basys2/sim/tb_gates.vhd', language: 'project' })).text, 'basys2/sim/tb_gates.vhd: VHDL-93 (the project\'s Preferred Language).');
+  assert.equal('vhdlStandard' in (await P.readProject('f4')).files.find(f => f.path === 'basys2/sim/tb_gates.vhd'), false);
 });
 
 // #6801's follow-up: a VHDL-2008 drawing's combinational processes process(all), its clocked ones as before; the
@@ -196,39 +199,39 @@ test('#6801 a VHDL-2008 drawing generates process(all): the project\'s standard 
   const procs = (f) => read('pa', f).split('\n').filter(l => /: process \(/.test(l)).map(l => l.trim());
   const LISTS = ['state_register : process (clk)', 'next_state_logic : process (state_reg, req, done, night)', 'output_logic : process (state_reg)'];
   const ALL = ['state_register : process (clk)', 'next_state_logic : process (all)', 'output_logic : process (all)'];
-  assert.deepEqual(procs('src/traffic.vhd'), LISTS);
+  assert.deepEqual(procs('basys2/src/traffic.vhd'), LISTS);
   // the project in VHDL-2008: every drawing that follows it made again
   const p = await ok('set_design_properties', { project: 'pa', preferred_language: 'vhdl-2008' });
   assert.match(p.text, /^Preferred Language: VHDL-2008 \(2 drawing\(s\) now in it, their HDL made again in it\)\./);
   assert.deepEqual(p.data.warnings, []);
-  assert.deepEqual(procs('src/traffic.vhd'), ALL);
-  assert.equal(JSON.parse(read('pa', 'src/traffic.fsm.json')).vhdlStandard, '2008');
+  assert.deepEqual(procs('basys2/src/traffic.vhd'), ALL);
+  assert.equal(JSON.parse(read('pa', 'basys2/src/traffic.fsm.json')).vhdlStandard, '2008');
   assert.match((await ok('check_syntax', { project: 'pa', simulation: true })).text, /^Process "Check Syntax" of <tb_traffic> completed successfully/);
   await passes('pa', ['Simulation finished OK']);
   // its own VHDL-93: the lists again, the project's VHDL-2008 kept
-  await ok('set_source_properties', { project: 'pa', path: 'src/traffic.fsm.json', language: 'vhdl-93' });
-  assert.deepEqual(procs('src/traffic.vhd'), LISTS);
-  assert.equal('vhdlStandard' in JSON.parse(read('pa', 'src/traffic.fsm.json')), false);
+  await ok('set_source_properties', { project: 'pa', path: 'basys2/src/traffic.fsm.json', language: 'vhdl-93' });
+  assert.deepEqual(procs('basys2/src/traffic.vhd'), LISTS);
+  assert.equal('vhdlStandard' in JSON.parse(read('pa', 'basys2/src/traffic.fsm.json')), false);
   await passes('pa', ['Simulation finished OK']);
   // Verilog, then VHDL-2008 of its own
-  await ok('set_source_properties', { project: 'pa', path: 'src/traffic.fsm.json', language: 'verilog' });
-  assert.equal('vhdlStandard' in JSON.parse(read('pa', 'src/traffic.fsm.json')), false);
-  await ok('set_source_properties', { project: 'pa', path: 'src/traffic.fsm.json', language: 'vhdl-2008' });
-  assert.deepEqual(procs('src/traffic.vhd'), ALL);
+  await ok('set_source_properties', { project: 'pa', path: 'basys2/src/traffic.fsm.json', language: 'verilog' });
+  assert.equal('vhdlStandard' in JSON.parse(read('pa', 'basys2/src/traffic.fsm.json')), false);
+  await ok('set_source_properties', { project: 'pa', path: 'basys2/src/traffic.fsm.json', language: 'vhdl-2008' });
+  assert.deepEqual(procs('basys2/src/traffic.vhd'), ALL);
   await passes('pa', ['Simulation finished OK']);
   // the project back to VHDL-93: its own VHDL-2008 kept, the others' lists
   await ok('set_design_properties', { project: 'pa', preferred_language: 'vhdl-93' });
-  assert.deepEqual(procs('src/traffic.vhd'), ALL);
+  assert.deepEqual(procs('basys2/src/traffic.vhd'), ALL);
   // a new drawing in the VHDL-2008 project, the project's: in VHDL-2008 at once
   await ok('set_design_properties', { project: 'pa', preferred_language: 'vhdl-2008' });
   const c = await ok('new_source', { project: 'pa', type: 'fsm', name: 'cnt', template: 'enable' });
-  assert.equal(c.data.hdl, 'src/cnt.vhd');
-  assert.equal(JSON.parse(read('pa', 'src/cnt.fsm.json')).vhdlStandard, '2008');
-  assert.deepEqual(procs('src/cnt.vhd').filter(l => /logic/.test(l)), ['next_state_logic : process (all)', 'output_logic : process (all)']);
+  assert.equal(c.data.hdl, 'basys2/src/cnt.vhd');
+  assert.equal(JSON.parse(read('pa', 'basys2/src/cnt.fsm.json')).vhdlStandard, '2008');
+  assert.deepEqual(procs('basys2/src/cnt.vhd').filter(l => /logic/.test(l)), ['next_state_logic : process (all)', 'output_logic : process (all)']);
 });
 
 test('set_design_properties preferred_language: the drawings\' HDL in Verilog, the test benches pass in both languages', async () => {
-  for (const [ex, drawing, hdl, messages] of [['gates-fpga', 'src/gates.sch.json', 'src/gates', ['Simulation finished OK']], ['blinky-fpga', 'src/speed_ctrl.asm.json', 'src/speed_ctrl', []], ['traffic-fpga', 'src/traffic.fsm.json', 'src/traffic', ['Simulation finished OK']]]) {
+  for (const [ex, drawing, hdl, messages] of [['gates-fpga', 'basys2/src/gates.sch.json', 'basys2/src/gates', ['Simulation finished OK']], ['blinky-fpga', 'basys2/src/speed_ctrl.asm.json', 'basys2/src/speed_ctrl', []], ['traffic-fpga', 'basys2/src/traffic.fsm.json', 'basys2/src/traffic', ['Simulation finished OK']]]) {
     const name = `l_${ex}`;
     await ok('new_project_from_example', { name, example: ex });
     await passes(name, messages);

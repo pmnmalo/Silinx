@@ -7,6 +7,9 @@ import { decodeSvg } from './qr-helpers.js';
 import { scratchEnv } from './server-helpers.js';
 import { fakeGitHub } from './fake-github.mjs';
 
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 const GH = await import('../server/git-github.js');
 const { handle } = await import('../server/mcp.js');
 let gh, id = 0;
@@ -42,7 +45,7 @@ test('project_link short: a secret gist, the link #gist=…; open_link opens it 
   const o = await ok('link', { action: 'open', link, name: 'lamp2' });
   assert.equal(o.data.project, 'lamp2');
   assert.equal(o.data.view, 'simulate');
-  const a = (await ok('read_file', { project: 'lamp', path: 'src/counter.v' })).text, b = (await ok('read_file', { project: 'lamp2', path: 'src/counter.v' })).text;
+  const a = (await ok('read_file', { project: 'lamp', path: 'basys2/src/counter.v' })).text, b = (await ok('read_file', { project: 'lamp2', path: 'basys2/src/counter.v' })).text;
   assert.equal(b, a);
   // no token: said, with its hint; a deleted gist
   const no = await call('link', { action: 'make', project: 'lamp', short: true });

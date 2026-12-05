@@ -8,6 +8,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, startApp, ROOT } from './server-helpers.js';
 
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 let tmp, ws;
 const P = await import('../server/projects.js');
 const { handle } = await import('../server/mcp.js');
@@ -21,7 +24,7 @@ const example = (...p) => read(ROOT, 'examples', 'stopwatch-fpga', ...p);
 // (a single device project's bench, its Basys2 on it: made with it, #6834)
 const BENCH = 'bench/bench.circ.json';
 // (its board's part holding its device's settings, #7191: its top, constraints, language, VHDL standard)
-const bench = `${JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', lang: 'vhdl', parts: [{ id: 'F1', type: 'fpga-basys2', x: 0, y: 0, label: 'fpga', variant: '250', module: 'stopwatch', constraints: 'constraints/top.ucf', lang: 'vhdl', vhdlStandard: '2008' }], wires: [] }, null, 2)}\n`;
+const bench = `${JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', lang: 'vhdl', parts: [{ id: 'F1', type: 'fpga-basys2', x: 0, y: 0, label: 'basys2', variant: '250', module: 'stopwatch', constraints: 'basys2/constraints/top.ucf', lang: 'vhdl', vhdlStandard: '2008' }], wires: [] }, null, 2)}\n`;
 // every file of a folder, its path with '/'
 // (a project's hidden folder, .silinx/: its versions kept before a deletion, #5740, not among its files)
 const tree = dir => fs.readdirSync(dir, { recursive: true }).map(f => f.split(path.sep).join('/')).filter(f => !f.startsWith('.silinx/') && fs.statSync(path.join(dir, f)).isFile()).sort();
@@ -37,28 +40,28 @@ test('the interface\'s Delete: a file and a folder into the workspace\'s .trash,
   const dir = P.projectDir('sw'), before = tree(dir);
   const app = await startApp();
   try {
-    let r = await app.call('DELETE', `/projects/sw/file?path=${encodeURIComponent('src/debounce.vhd')}&trash=1`);
+    let r = await app.call('DELETE', `/projects/sw/file?path=${encodeURIComponent('basys2/src/debounce.vhd')}&trash=1`);
     assert.equal(r.status, 200);
-    assert.match(r.body.trashed, /^\.trash\/sw-\d+\/src\/debounce\.vhd$/);
+    assert.match(r.body.trashed, /^\.trash\/sw-\d+\/basys2\/src\/debounce\.vhd$/);
     assert.deepEqual(r.body, { ok: true, trashed: r.body.trashed });
     assert.equal(read(ws, r.body.trashed), example('src', 'debounce.vhd'));
-    assert.equal(fs.existsSync(path.join(dir, 'src', 'debounce.vhd')), false);
-    assert.equal((await P.readProject('sw')).files.some(f => f.path === 'src/debounce.vhd'), false);
+    assert.equal(fs.existsSync(path.join(dir, 'basys2/src', 'debounce.vhd')), false);
+    assert.equal((await P.readProject('sw')).files.some(f => f.path === 'basys2/src/debounce.vhd'), false);
     // a folder: the whole of it, at its path
-    r = await app.call('DELETE', `/projects/sw/file?path=sim&trash=1`);
-    assert.match(r.body.trashed, /^\.trash\/sw-\d+(-\d+)?\/sim$/);
+    r = await app.call('DELETE', `/projects/sw/file?path=basys2/sim&trash=1`);
+    assert.match(r.body.trashed, /^\.trash\/sw-\d+(-\d+)?\/basys2\/sim$/);
     assert.deepEqual(tree(path.join(ws, r.body.trashed)), fs.readdirSync(path.join(ROOT, 'examples', 'stopwatch-fpga', 'sim')).sort());
-    assert.equal(fs.existsSync(path.join(dir, 'sim')), false);
+    assert.equal(fs.existsSync(path.join(dir, 'basys2/sim')), false);
     // the project's other files as they were
-    const left = before.filter(f => f !== 'src/debounce.vhd' && !f.startsWith('sim/') && f !== 'silinx.json');
+    const left = before.filter(f => f !== 'basys2/src/debounce.vhd' && !f.startsWith('basys2/sim/') && f !== 'silinx.json');
     assert.deepEqual(tree(dir).filter(f => f !== 'silinx.json'), left);
     // (the example's files, and its bench, made with the project: #6834)
-    for (const f of left) assert.equal(read(dir, f), f === BENCH ? bench : example(f), f);
+    for (const f of left) assert.equal(read(dir, f), f === BENCH ? bench : example(f.replace(/^basys2\//, '')), f);
     // no trash=1 (a drawing's HDL made again, a conversion): deleted, nothing in .trash
     const trashed = tree(path.join(ws, '.trash'));
-    r = await app.call('DELETE', `/projects/sw/file?path=${encodeURIComponent('src/sevenseg.vhd')}`);
+    r = await app.call('DELETE', `/projects/sw/file?path=${encodeURIComponent('basys2/src/sevenseg.vhd')}`);
     assert.deepEqual([r.status, r.body], [200, { ok: true }]);
-    assert.equal(fs.existsSync(path.join(dir, 'src', 'sevenseg.vhd')), false);
+    assert.equal(fs.existsSync(path.join(dir, 'basys2/src', 'sevenseg.vhd')), false);
     assert.deepEqual(tree(path.join(ws, '.trash')), trashed);
     // refused as before: silinx.json, the folder itself, a hidden file
     assert.deepEqual(await app.call('DELETE', '/projects/sw/file?path=silinx.json&trash=1').then(x => [x.status, x.body]), [400, { error: 'silinx.json cannot be deleted' }]);
@@ -69,19 +72,19 @@ test('the interface\'s Delete: a file and a folder into the workspace\'s .trash,
 test('the MCP\'s delete_file: a folder into the workspace\'s .trash, said where; the project\'s other files as they were', async () => {
   await P.createProject({ name: 'm', template: 'stopwatch-fpga' });
   const dir = P.projectDir('m');
-  const r = await call('delete_file', { project: 'm', path: 'src' });
+  const r = await call('delete_file', { project: 'm', path: 'basys2/src' });
   assert.equal(r.isError, false, r.text);
-  assert.match(r.data.trashed, /^\.trash\/m-\d+\/src$/);
-  assert.equal(r.text, `INFO: The top-level module 'stopwatch' is no longer in the project, nor any other module.\nsrc deleted (a folder: 4 file(s); moved to the workspace's .trash folder: ${r.data.trashed}).`);
+  assert.match(r.data.trashed, /^\.trash\/m-\d+\/basys2\/src$/);
+  assert.equal(r.text, `INFO: The top-level module 'stopwatch' is no longer in the project, nor any other module.\nbasys2/src deleted (a folder: 4 file(s); moved to the workspace's .trash folder: ${r.data.trashed}).`);
   assert.deepEqual(tree(path.join(ws, r.data.trashed)), ['debounce.vhd', 'sevenseg.vhd', 'stopwatch.vhd', 'to_decimal.vhd']);
   for (const f of tree(path.join(ws, r.data.trashed))) assert.equal(read(ws, r.data.trashed, f), example('src', f));
-  assert.equal(fs.existsSync(path.join(dir, 'src')), false);
+  assert.equal(fs.existsSync(path.join(dir, 'basys2/src')), false);
   // (its top gone with its module: none on its board's part, #7191)
-  for (const f of tree(dir).filter(x => x !== 'silinx.json')) assert.equal(read(dir, f), f === BENCH ? bench.replace('"module": "stopwatch"', '"module": ""') : example(f), f);
-  assert.deepEqual((await P.readProject('m')).files.map(f => f.path), ['sim/tb_stopwatch.vhd']);
+  for (const f of tree(dir).filter(x => x !== 'silinx.json')) assert.equal(read(dir, f), f === BENCH ? bench.replace('"module": "stopwatch"', '"module": ""') : example(f.replace(/^basys2\//, '')), f);
+  assert.deepEqual((await P.readProject('m')).files.map(f => f.path), ['basys2/sim/tb_stopwatch.vhd']);
   // (a version of the project kept before it, #5740: src's files in it)
   const { serverVersions } = await import('../server/versions.js');
   const [v] = await serverVersions(P).list('m');
   assert.deepEqual([v.reason, v.author], ['before-delete', 'MCP']);
-  assert.equal((await serverVersions(P).read('m', v.id)).files['src/stopwatch.vhd'], example('src', 'stopwatch.vhd'));
+  assert.equal((await serverVersions(P).read('m', v.id)).files['basys2/src/stopwatch.vhd'], example('src', 'stopwatch.vhd'));
 });

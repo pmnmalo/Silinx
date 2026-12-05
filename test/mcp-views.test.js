@@ -20,6 +20,9 @@ import { halfAdder } from './circuit-helpers.mjs';
 import { normalizeDoc, symbolPins } from '../core/schdoc.js';
 import { generateHdl } from '../core/schdoc-hdl.js';
 
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 let tmp;
 const { handle } = await import('../server/mcp.js');
 const P = await import('../server/projects.js');
@@ -43,22 +46,22 @@ test('related_view: traffic\'s translation, ASM chart and table\'s schematic, as
   const hdl = await P.readSources('t');
   const sources = hdl.filter((s) => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog'));
   // the generated HDL in Verilog
-  const tr = await ok({ project: 't', path: 'src/traffic.vhd', view: 'translation' });
-  const want = translateSource(read('t', 'src/traffic.vhd'), { path: 'src/traffic.vhd', to: 'verilog', sources });
+  const tr = await ok({ project: 't', path: 'basys2/src/traffic.vhd', view: 'translation' });
+  const want = translateSource(read('t', 'basys2/src/traffic.vhd'), { path: 'basys2/src/traffic.vhd', to: 'verilog', sources });
   assert.equal(want.ok, true);
   assert.equal(tr.text, want.text);
   assert.match(tr.text, /^module traffic/m);
-  assert.deepEqual({ ...tr.data, text: undefined, untrusted: undefined }, { project: 't', path: 'src/traffic.vhd', view: 'translation', lang: 'verilog', name: 'traffic.v', text: undefined, untrusted: undefined });
+  assert.deepEqual({ ...tr.data, text: undefined, untrusted: undefined }, { project: 't', path: 'basys2/src/traffic.vhd', view: 'translation', lang: 'verilog', name: 'traffic.v', text: undefined, untrusted: undefined });
   // (the source's names and text: labelled, #4174)
-  assert.equal(tr.data.untrusted.content, 'the view of src/traffic.vhd, which holds its names and text');
+  assert.equal(tr.data.untrusted.content, 'the view of basys2/src/traffic.vhd, which holds its names and text');
   // the state diagram's ASM chart
-  const asm = await ok({ project: 't', path: 'src/traffic.fsm.json', view: 'asm' });
-  assert.deepEqual(asm.data.model, fsmToAsm(normalizeFsm(JSON.parse(read('t', 'src/traffic.fsm.json')))));
+  const asm = await ok({ project: 't', path: 'basys2/src/traffic.fsm.json', view: 'asm' });
+  assert.deepEqual(asm.data.model, fsmToAsm(normalizeFsm(JSON.parse(read('t', 'basys2/src/traffic.fsm.json')))));
   assert.equal(asm.text, JSON.stringify(asm.data.model, null, 2));
   assert.ok(asm.data.model.nodes.filter((n) => n.type === 'state').length > 1);
   // the truth table's schematic
-  const sch = await ok({ project: 't', path: 'src/lamps.bool.json', view: 'schematic' });
-  assert.deepEqual(sch.data.model, schematicFromTable(normalizeTable(JSON.parse(read('t', 'src/lamps.bool.json')))));
+  const sch = await ok({ project: 't', path: 'basys2/src/lamps.bool.json', view: 'schematic' });
+  assert.deepEqual(sch.data.model, schematicFromTable(normalizeTable(JSON.parse(read('t', 'basys2/src/lamps.bool.json')))));
   assert.deepEqual(files('t'), before);
 });
 
@@ -77,19 +80,19 @@ test('related_view: a schematic ADD with CI, its generated VHDL\'s translation (
 
 test('related_view: a Verilog source in VHDL (an if generate\'s branches, #3501); a Petri net\'s state machine', async () => {
   await call('new_project_from_example', { name: 'p', example: 'pong-fpga' });
-  const tr = await ok({ project: 'p', path: 'src/sevenseg.v', view: 'translation' });
+  const tr = await ok({ project: 'p', path: 'basys2/src/sevenseg.v', view: 'translation' });
   assert.equal(tr.data.lang, 'vhdl');
   assert.equal(tr.data.name, 'sevenseg.vhd');
   assert.match(tr.text, /^entity sevenseg is/m);
   // (an if generate's branches, its body kept, #3501)
   const gen = 'module gen #(parameter N = 0) (input [7:0] a, output [7:0] y);\n  if (N == 0) begin : zero\n    assign y = a;\n  end else if (N == 1) begin : one\n    assign y = a + 1;\n  end else begin : more\n    assign y = 0;\n  end\nendmodule\n';
-  await call('write_file', { project: 'p', path: 'src/gen.v', text: gen });
-  const g = await ok({ project: 'p', path: 'src/gen.v', view: 'translation' });
-  assert.equal(g.text, translateSource(gen, { path: 'src/gen.v', to: 'vhdl' }).text);
+  await call('write_file', { project: 'p', path: 'basys2/src/gen.v', text: gen });
+  const g = await ok({ project: 'p', path: 'basys2/src/gen.v', view: 'translation' });
+  assert.equal(g.text, translateSource(gen, { path: 'basys2/src/gen.v', to: 'vhdl' }).text);
   assert.match(g.text, /^ {4}one: if not \(N = 0\) and \(N = 1\) generate\n {8}y <= std_logic_vector\(unsigned\(a\) \+ 1\);$/m);
   const net = newPetri('ctl', 'vhdl');
-  await call('write_file', { project: 'p', path: 'src/ctl.pn.json', text: JSON.stringify(net, null, 2) });
-  const fsm = await ok({ project: 'p', path: 'src/ctl.pn.json', view: 'fsm' });
+  await call('write_file', { project: 'p', path: 'basys2/src/ctl.pn.json', text: JSON.stringify(net, null, 2) });
+  const fsm = await ok({ project: 'p', path: 'basys2/src/ctl.pn.json', view: 'fsm' });
   const want = petriToFsm(net, { notation: 'slash' });   // (the notation set, #3915)
   assert.deepEqual([fsm.data.model, fsm.data.states, fsm.data.truncated], [want.fsm, want.states, !!want.truncated]);
 });
@@ -209,15 +212,15 @@ test('related_view: a state diagram\'s schematic, its gate-level implementation 
 
 test('related_view refuses: an ASM chart that is not a plain state machine, a state diagram with errors, the wrong kind of source, a file not there', async () => {
   await call('new_project_from_example', { name: 'b', example: 'blinky-fpga' });
-  await fails({ project: 'b', path: 'src/speed_ctrl.asm.json', view: 'fsm' }, 'speed_ctrl.asm.json cannot be shown as a state diagram: it is not a plain state machine: it has internal registers (cnt_f, deb_f, cnt_s, deb_s, level, ticks); it has generics/parameters (DEBOUNCE); it has registered outputs (step); it synchronises inputs; it has logic that runs on every cycle besides the states');
-  await call('write_file', { project: 'b', path: 'src/empty.fsm.json', text: JSON.stringify({ name: 'empty', states: [], transitions: [], inputs: [], outputs: [] }) });
-  const r = await call('related_view', { project: 'b', path: 'src/empty.fsm.json', view: 'asm' });
+  await fails({ project: 'b', path: 'basys2/src/speed_ctrl.asm.json', view: 'fsm' }, 'speed_ctrl.asm.json cannot be shown as a state diagram: it is not a plain state machine: it has internal registers (cnt_f, deb_f, cnt_s, deb_s, level, ticks); it has generics/parameters (DEBOUNCE); it has registered outputs (step); it synchronises inputs; it has logic that runs on every cycle besides the states');
+  await call('write_file', { project: 'b', path: 'basys2/src/empty.fsm.json', text: JSON.stringify({ name: 'empty', states: [], transitions: [], inputs: [], outputs: [] }) });
+  const r = await call('related_view', { project: 'b', path: 'basys2/src/empty.fsm.json', view: 'asm' });
   assert.equal(r.isError, true);
   assert.match(r.text, /^related_view: the ASM chart of empty\.fsm\.json: /);
-  await fails({ project: 'b', path: 'src/top.vhd', view: 'asm' }, 'src/top.vhd: a state diagram (.fsm.json) has an ASM chart');
-  await fails({ project: 'b', path: 'src/top.vhd', view: 'schematic' }, 'src/top.vhd: a truth table (.bool.json, .tt.json), a circuit (.circ.json) or a state diagram (.fsm.json) has a schematic');
-  await fails({ project: 'b', path: 'src/top.vhd', view: 'results' }, 'src/top.vhd: a truth table (.bool.json, .tt.json) has results');
-  await fails({ project: 'b', path: 'src/top.vhd', view: 'fsm' }, 'src/top.vhd: an ASM chart (.asm.json) or a Petri net (.pn.json) has a state diagram');
-  await fails({ project: 'b', path: 'src/speed_ctrl.asm.json', view: 'translation' }, 'src/speed_ctrl.asm.json: an HDL source (.vhd, .v) is translated');
-  await fails({ project: 'b', path: 'src/none.vhd', view: 'translation' }, 'no file \'src/none.vhd\' in the project \'b\'');
+  await fails({ project: 'b', path: 'basys2/src/top.vhd', view: 'asm' }, 'basys2/src/top.vhd: a state diagram (.fsm.json) has an ASM chart');
+  await fails({ project: 'b', path: 'basys2/src/top.vhd', view: 'schematic' }, 'basys2/src/top.vhd: a truth table (.bool.json, .tt.json), a circuit (.circ.json) or a state diagram (.fsm.json) has a schematic');
+  await fails({ project: 'b', path: 'basys2/src/top.vhd', view: 'results' }, 'basys2/src/top.vhd: a truth table (.bool.json, .tt.json) has results');
+  await fails({ project: 'b', path: 'basys2/src/top.vhd', view: 'fsm' }, 'basys2/src/top.vhd: an ASM chart (.asm.json) or a Petri net (.pn.json) has a state diagram');
+  await fails({ project: 'b', path: 'basys2/src/speed_ctrl.asm.json', view: 'translation' }, 'basys2/src/speed_ctrl.asm.json: an HDL source (.vhd, .v) is translated');
+  await fails({ project: 'b', path: 'basys2/src/none.vhd', view: 'translation' }, 'no file \'basys2/src/none.vhd\' in the project \'b\'');
 });
