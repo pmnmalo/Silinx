@@ -48,6 +48,19 @@ test('#7038 LDA, STL and their byte and halfword forms; LDAEX and STLEX with the
   assert.ok(mcu.cpu.exceptions.cfsr & (1 << 24), 'CFSR.UNALIGNED');
 });
 
+test('#7209 LR as LDAEXB\'s, LDA\'s, STLEX\'s and TT\'s register (GCC\'s, CircuitPython\'s); SP and PC still undefined', async () => {
+  const asm = [
+    fn('lr', 'push {lr}\n  ldaexb lr, [r0]\n  mov r1, lr\n  lda lr, [r0]\n  mov r2, lr\n  stlex lr, r2, [r0]\n  mov r3, lr\n  tt lr, r0\n  mov r12, lr\n  pop {lr}'),
+    fn('sp', '.inst.w 0xe8d0dfcf'),
+  ].join('');
+  const mcu = await load({ asm, ...M33 });
+  mcu.bus.write(RAM, 4, 0x12345678);
+  const c = call(mcu, 'lr', [RAM]);
+  assert.deepEqual([c.r[1], c.r[2], c.r[3], c.r[12]], [0x78, 0x12345678, 0, 0x4c0000], 'STLEX 0: LDAEXB\'s monitor still open on the address');
+  assert.throws(() => call(mcu, 'sp', [RAM]), /did not return/);
+  assert.match(mcu.cpu.log[0].message, /: undefined instruction 0xE8D0 0xDFCF$/);
+});
+
 test('#7038 TT, TTT, TTA, TTAT: an address\'s SAU region and security; SG a NOP, BXNS and BLXNS to a Secure address', async () => {
   const SAU = 0xe000edd0;
   const asm = [

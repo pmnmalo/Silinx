@@ -53,6 +53,19 @@ test('#6644 new_project for the Pico 2: its node and main.py blinking its LED; s
   assert.deepEqual([d.isError, d.text], [true, 'set_design_properties: the project \'p2\' is a processor board\'s (Raspberry Pi Pico 2): its board and language are its node\'s, its part\'s on its bench (edit_circuit)']);
 });
 
+test('#7038 a Pico 2 under CircuitPython: new_project\'s runtime, its code.py; simulate runs it on CircuitPython\'s own firmware, its LED blinks, no warnings', { timeout: 300000 }, async () => {
+  const n = await ok('new_project', { name: 'p2cp', board: 'pico2', runtime: 'circuitpython' });
+  assert.equal(n.data.firmware, 'pico2/code.py');
+  const code = await ok('read_file', { project: 'p2cp', path: 'pico2/code.py' });
+  assert.match(code.text, /^# code\.py: the starter program of a Raspberry Pi Pico 2's project \(CircuitPython\)/);
+  const s = await ok('simulate', { project: 'p2cp', top: 'p2cp.sys.json', time_ns: 0.6e9, controls: [] });
+  assert.deepEqual([s.data.warnings, s.data.errors], [[], []], s.text);
+  // (its console CircuitPython's, from "code.py output:"; its starter's first toggle at code.py's start, about 0.3 s: on
+  // at 0.6 s)
+  assert.equal(s.data.terminals['pico2.repl'], 'code.py output:\r\n');
+  assert.equal(s.data.boards.pico2.led, 1, s.text);
+});
+
 test('#6644 the Pico\'s examples on the Pico 2 (new_project_from_example\'s board): its node\'s board and its bench\'s part the Pico 2; blinky runs, no warning; an ESP32\'s example refused', async () => {
   const b = await ok('new_project_from_example', { name: 'blinky2', example: 'blinky-pico', board: 'pico2' });
   assert.match(b.text, /^Single device project 'blinky2' made from the example blinky-pico for the Raspberry Pi Pico 2: its firmware pico\/main\.py\./);

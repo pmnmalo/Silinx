@@ -6,11 +6,14 @@
 //     it said lost); the doorbells kept; the interpolators, TMDS encoder and RISC-V platform timer not modelled, said;
 //   - the GPIO coprocessor (CP0, the M33's MCR, MCRR, MRC and MRRC: the SDK's gpio_put, gpio_set_dir… by default): the
 //     same GPIO_OUT and GPIO_OE written as a word or 64 bits (put, XOR, set, clear), a bit (put, XOR, set, clear, and
-//     those only when a value is 1), a word by its index; and read, GPIO_IN too.
+//     those only when a value is 1), a word by its index; and read, GPIO_IN too (its high word's QSPI chip select high:
+//     BOOTSEL not pressed, which CircuitPython reads at its start).
 // Its writes change the pins (rp2350.js outputsChanged).
 import { Peripheral } from './rp2350-periph.js';
 
 const HI_MASK = 0xff00ffff;
+// GPIO_HI_IN's QSPI_CSn: high, the board's pull-up with BOOTSEL not pressed (CircuitPython reads it at its start)
+const QSPI_CSN = 1 << 27;
 
 /** SIO (0xd0000000). */
 export class Sio extends Peripheral {
@@ -32,7 +35,7 @@ export class Sio extends Peripheral {
     switch (off) {
       case 0x000: return 0;   // CPUID: core 0
       case 0x004: return this.inputs();
-      case 0x008: return 0;   // GPIO_HI_IN: the QSPI's and USB's pins not modelled
+      case 0x008: return QSPI_CSN;   // GPIO_HI_IN: the QSPI's and USB's pins not modelled; the flash's chip select high
       case 0x010: return this.out;
       case 0x014: return this.outHi;
       case 0x030: return this.oe;
@@ -111,7 +114,7 @@ export class Sio extends Peripheral {
       case 4: return this.oe;
       case 5: return this.oeHi;
       case 8: return this.inputs();
-      case 9: return 0;
+      case 9: return QSPI_CSN;
       default: return null;
     }
   }

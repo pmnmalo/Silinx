@@ -49,14 +49,14 @@ uiTest('#6644 New Project: the Raspberry Pi Pico 2 among the Picos; its summary;
     if (l === L.pt) await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     try {
       await newPico2(page, name, l);
-      // (no Python firmware to choose: MicroPython's alone)
-      assert.deepEqual(await shownLabels(page), [l.board]);
+      // (its Python firmware to choose, as the Pico's: MicroPython, its default, or CircuitPython, #7038)
+      assert.deepEqual(await shownLabels(page), [l.board, l.python]);
       await page.dialogButton(l.next);
       await page.waitFor(() => !!document.querySelector('.dlg-overlay pre'), [], { what: 'the summary' });
       const summary = await page.eval(() => document.querySelector('.dlg-overlay pre').textContent);
       if (l === L.en) {
         assert.equal(summary, 'Project Navigator will create a new project with the following specifications.\n\n'
-          + `Project:\n  Project Name: ${name}\n  Start with:   Single device\n\nBoard:\n  Board:        Raspberry Pi Pico 2\n  Processor:    RP2350\n\nFirmware:\n  Starter:      pico2/main.py`);
+          + `Project:\n  Project Name: ${name}\n  Start with:   Single device\n\nBoard:\n  Board:        Raspberry Pi Pico 2\n  Processor:    RP2350\n\nFirmware:\n  Starter:      pico2/main.py\n  Python:       MicroPython`);
       } else assert.match(summary, /Raspberry Pi Pico 2\n[^\n]*RP2350\n/);
       await page.dialogButton(l.finish);
       await page.waitNoDialog();
@@ -69,6 +69,26 @@ uiTest('#6644 New Project: the Raspberry Pi Pico 2 among the Picos; its summary;
       assert.ok((await page.consoleText()).includes(said), await page.consoleText());
     } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   }
+  assert.deepEqual(await warnings(page), []);
+}, { timeout: 240000 });
+
+uiTest('#7038 New Project: a Pico 2 on CircuitPython (its Python Firmware), its code.py opened, the console\'s line; Portuguese', E, async (page) => {
+  const l = L.pt;
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    await newPico2(page, 'PicoDoisCp', l);
+    const index = await page.eval((p) => [...document.querySelectorAll('.dlg-overlay .wiz-main select')].indexOf([...document.querySelectorAll('.dlg-overlay .form-grid > label')].find(x => x.textContent === p).nextElementSibling), l.python);
+    assert.deepEqual(await page.eval((i) => [...document.querySelectorAll('.dlg-overlay .wiz-main select')[i].options].map(o => o.value), index), ['micropython', 'circuitpython']);
+    await page.fill('.dlg-overlay .wiz-main select', 'circuitpython', { index });
+    await page.dialogButton(l.next);
+    await page.waitFor(() => !!document.querySelector('.dlg-overlay pre'), [], { what: 'the summary' });
+    assert.match(await page.eval(() => document.querySelector('.dlg-overlay pre').textContent), /pico2\/code\.py\n[^\n]*CircuitPython$/);
+    await page.dialogButton(l.finish);
+    await page.waitNoDialog();
+    await page.waitFor(() => window.Silinx.project?.name === 'PicoDoisCp' && [...document.querySelectorAll('#hier .row .lbl')].map(e => e.textContent).join() === 'PicoDoisCp,pico2,code.py', [], { what: 'its rows' });
+    await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /code\.py/.test(t.textContent)), [], { what: 'its code.py open' });
+    assert.ok((await page.consoleText()).includes('Projeto de dispositivo único \'PicoDoisCp\' criado para a Raspberry Pi Pico 2: o seu firmware pico2/code.py, que faz piscar o seu LED.'), await page.consoleText());
+  } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   assert.deepEqual(await warnings(page), []);
 }, { timeout: 240000 });
 

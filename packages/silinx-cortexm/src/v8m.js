@@ -34,9 +34,9 @@ export function acquireRelease(cpu, hw1, hw2) {
   if (!cpu.v8) throw undefined32(hw1, hw2);
   const op3 = (hw2 >>> 4) & 15, load = (hw1 >>> 4) & 1, rn = hw1 & 15, rt = hw2 >>> 12, rd = hw2 & 15;
   const size = 1 << (op3 & 3), exclusive = (op3 & 4) !== 0;
-  if ((op3 & 3) === 3 || ((hw2 >>> 8) & 15) !== 15 || rn === 15 || rt >= 13) throw undefined32(hw1, hw2);
+  if ((op3 & 3) === 3 || ((hw2 >>> 8) & 15) !== 15 || rn === 15 || rt === 13 || rt === 15) throw undefined32(hw1, hw2);
   if (load || !exclusive) { if (rd !== 15) throw undefined32(hw1, hw2); }
-  else if (rd >= 13 || rd === rn || rd === rt) throw undefined32(hw1, hw2);
+  else if (rd === 13 || rd === 15 || rd === rn || rd === rt) throw undefined32(hw1, hw2);
   const address = cpu.r[rn];
   if (exclusive) return load ? exclusiveLoad(cpu, rt, address, size) : exclusiveStore(cpu, rd, rt, address, size);
   if (load) cpu.r[rt] = cpu.loadAligned(address, size);
@@ -47,7 +47,7 @@ export function acquireRelease(cpu, hw1, hw2) {
 /** TT, TTT, TTA, TTAT: hw1 = 1110 1000 0100 Rn, hw2 = 1111 Rd A T 00 0000. Rd the TT_RESP of Rn's address. */
 export function testTarget(cpu, hw1, hw2) {
   const rn = hw1 & 15, rd = (hw2 >>> 8) & 15, alt = (hw2 >>> 7) & 1, unpriv = (hw2 >>> 6) & 1;
-  if (rn === 15 || rd >= 13) throw undefined32(hw1, hw2);
+  if (rn === 15 || rd === 13 || rd === 15) throw undefined32(hw1, hw2);
   // (TT and TTA at the current privilege, the Secure state's or the Non-secure's; TTT and TTAT unprivileged)
   const current = alt ? !cpu.handler() && (cpu.v8.ns.control & 1) === 1 : !cpu.privileged();
   cpu.r[rd] = attribution(cpu, cpu.r[rn], unpriv === 1 || current);

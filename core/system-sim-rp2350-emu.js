@@ -1,7 +1,9 @@
 // Silinx - a System's Raspberry Pi Pico 2 node, emulated (#7038, phase 4; the scheduler: core/system-sim.js, the
 // contract: core/system-contract.js): its RP2350 run by silinx-cortexm (packages/silinx-cortexm, MIT: core 0, its Cortex-M33
 // at 150 MHz, the boot ROM emulated, the GPIO, UARTs, timers, USB) on MicroPython's own firmware for the Pico 2 (its
-// RPI_PICO2 .uf2, MIT: core/rp2040-firmware.js RP2350_FILES, downloaded once by the local server). As the Pico's node
+// RPI_PICO2 .uf2, MIT: core/rp2040-firmware.js RP2350_FILES, downloaded once by the local server), or on
+// CircuitPython's (#7038 phase 5: its raspberry_pi_pico2 .uf2, MIT, its program code.py on its CIRCUITPY drive, its
+// console its serial output from "code.py output:" on, as the Pico's, #5697). As the Pico's node
 // (core/system-sim-rp2040.js, whose console's methods it borrows), MicroPython's REPL is its USB serial port: once the
 // computer's side has opened it, the program is typed into its raw REPL and run (its folder's other files and its
 // debugger's hooks first); what it prints is the node's console (`repl`), a traceback its error. Its pins are the
@@ -16,38 +18,40 @@
 import { createRp2350 } from '../packages/silinx-cortexm/src/index.js';
 import { ContractNode } from './system-contract.js';
 import { mcuBoard } from './system-doc.js';
-import { RP2350_FILES } from './rp2040-firmware.js';
+import { rp2350File } from './rp2040-firmware.js';
+import { driveImage, DRIVE_OFFSET, ConsoleFilter } from './circuitpython-drive.js';
 import { Rp2040Node, rp2040Source } from './system-sim-rp2040.js';
 import { nodeFilesSetup } from './micropython-files.js';
-import { PyLineDebug, AT, FLAG } from './micropython-debug.js';
+import { PyLineDebug, AT, FLAG, CP_MODULE } from './micropython-debug.js';
 import { pyVarValue } from './micropython-vars.js';
 
 const SRAM = 0x20000000, STACK_TOP = 0x20082000;
 const FAULT = /^(UsageFault|BusFault|MemManage|HardFault|SecureFault|lockup)\b/;
-let uf2 = null;
+const uf2s = new Map();   // (runtime -> its .uf2's bytes)
 
-/** MicroPython's firmware for the Pico 2 read, once, before an Rp2350EmuNode is made (throws why it cannot be: no local
- *  server, the download failed). */
-export async function loadRp2350() {
-  if (!uf2) uf2 = await rp2040Source(RP2350_FILES[0].file);
-  return uf2;
+/** The Pico 2's firmware of each of `runtimes` (MicroPython's, CircuitPython's, #7038) read, once, before an
+ *  Rp2350EmuNode is made (throws why one cannot be: no local server, the download failed). */
+export async function loadRp2350(runtimes = ['micropython']) {
+  for (const r of new Set(runtimes.map((x) => x || 'micropython'))) if (!uf2s.has(r)) uf2s.set(r, await rp2040Source(rp2350File(r).file));
 }
 
-/** Whether the firmware is read (an emulated node can be made). */
-export const rp2350Loaded = () => !!uf2;
+/** Whether a runtime's firmware is read (an emulated node of it can be made). */
+export const rp2350Loaded = (runtime = 'micropython') => uf2s.has(runtime || 'micropython');
 
 const gpOf = (name) => { const m = /^GP(\d+)$/.exec(String(name).toUpperCase()); return m ? Number(m[1]) : null; };
 
 class Rp2350EmuNode {
-  /** board: the Pico 2; program: { name, data } (a .py's text); files: its folder's other files ([{ name, data }]),
-   *  written on a file system in its RAM before the program (core/micropython-files.js). A program in error: the node
-   *  finished at once, its message logged. */
-  constructor({ board = 'pico2', program, files = [] } = {}) {
-    if (!uf2) throw new Error('the Pico 2\'s firmware is not read: await loadRp2350() first');
+  /** board: the Pico 2; program: { name, data } (a .py's text); runtime: its firmware, 'micropython' or 'circuitpython'
+   *  (as the Pico's, #5697); files: its folder's other files ([{ name, data }]): CircuitPython's drive's, else on a file
+   *  system in its RAM before the program (core/micropython-files.js). A program in error: the node finished at once,
+   *  its message logged. */
+  constructor({ board = 'pico2', program, runtime = 'micropython', files = [] } = {}) {
+    runtime = runtime || 'micropython';
+    if (!uf2s.has(runtime)) throw new Error(`the Pico 2's firmware is not read: await loadRp2350(['${runtime}']) first`);
     const b = mcuBoard(board);
     if (b?.mcu !== 'RP2350') throw new Error(`no RP2350 board '${board}'`);
     this.board = b;
-    this.runtime = 'micropython';
+    this.runtime = runtime;
     this.picoRepl = true;
     this.log = [];
     this.logN = 0;
@@ -60,16 +64,20 @@ class Rp2350EmuNode {
     if (!/\.py$/i.test(String(program?.name ?? ''))) { this.finished = 'error'; this.log.push({ kind: 'error', time: 0, text: `its program ${program?.name ?? '(none)'} is not a .py` }); }
     const soc = this.soc = createRp2350({ shorts: false });   // (its nets' shorts the System's)
     soc.cpu.debug = false;   // (a BKPT a HardFault, as on the board with no debugger)
-    soc.loadUf2(uf2);
+    soc.loadUf2(uf2s.get(runtime));
+    const cp = runtime === 'circuitpython';
     // (its debugger and its watched variables, #6649, #7070: its program run with its line hooks, as the Pico's)
     this.vars = program?.watch ? program.vars ?? [] : [];
     this.onVar = null;
     const watch = this.vars.map((v) => v.name), ram = soc.sram.bytes;
-    this.dbg = !this.finished && (program?.debug || program?.breaks?.length || watch.length) ? new PyLineDebug({ path: program.name, text: this.program, breaks: program.breaks ?? [], circuitpython: false, watch, read: (a, n) => ram.slice(a - SRAM, a - SRAM + n), write: (a, bytes) => ram.set(bytes, a - SRAM) }) : null;
+    this.dbg = !this.finished && (program?.debug || program?.breaks?.length || watch.length) ? new PyLineDebug({ path: program.name, text: this.program, breaks: program.breaks ?? [], circuitpython: cp, watch, read: (a, n) => ram.slice(a - SRAM, a - SRAM + n), write: (a, bytes) => ram.set(bytes, a - SRAM) }) : null;
     if (this.dbg) this.program = this.dbg.code;
+    // (CircuitPython's CIRCUITPY drive, at the same place as on the Pico: the program as code.py, the node's files, its
+    // debugger's module)
+    if (cp && !this.finished) soc.flash.bytes.set(driveImage({ program: { ...program, data: this.program }, files: [...(files ?? []), ...(this.dbg ? [{ name: CP_MODULE, data: this.dbg.setup }] : [])], bootOut: rp2350File(runtime).bootOut }), DRIVE_OFFSET);
     this.pins = b.pins;
     this.network = false;
-    this.setup = nodeFilesSetup(files ?? [], { ram: true }) + (this.dbg ? this.dbg.setup : '');
+    this.setup = cp ? '' : nodeFilesSetup(files ?? [], { ram: true }) + (this.dbg ? this.dbg.setup : '');
     this.setupWhat = [files?.length && 'its files', this.dbg && 'its debugger'].filter(Boolean).join(' and ');
     this.record = null;
     this.frame = null;
@@ -78,12 +86,19 @@ class Rp2350EmuNode {
     this.inVals = new Map(this.pins.map((p) => [p, null]));
     this.last = new Map(this.pins.map((p) => [p, this.driven(p)]));
     soc.onPin((pin, s, t) => this.pinChanged(pin, s, t));
-    // its USB serial port: MicroPython's REPL (`received`: what it said, as a terminal's)
+    // its USB serial port: MicroPython's REPL, or CircuitPython's console from "code.py output:" on (`received`: what it
+    // said, as a terminal's)
     this.received = [];
     this.stage = 'boot';   // boot → setup (its files) → run (the program typed into its raw REPL) → banner → repl
     this.said = '';
-    soc.usbHost.onConnect(() => { if (this.stage === 'boot' && !this.finished) this.type('\r\x03\x03\x01'); });
-    soc.usbHost.onData((data) => this.heard(data));
+    if (cp) {
+      this.filter = new ConsoleFilter();
+      this.output = '';
+      soc.usbHost.onData((data) => this.heardCp(data));
+    } else {
+      soc.usbHost.onConnect(() => { if (this.stage === 'boot' && !this.finished) this.type('\r\x03\x03\x01'); });
+      soc.usbHost.onData((data) => this.heard(data));
+    }
   }
 
   get time() { return this.soc.time; }
@@ -166,7 +181,7 @@ class Rp2350EmuNode {
 }
 
 // (the console's REPL, the raw REPL's stages, the debugger's: the Pico's, borrowed)
-for (const m of ['heard', 'recordByte', 'watchVars', 'takeBreak', 'resume', 'pause', 'debuggable', 'debugging', 'debugState', 'startProgram', 'frameByte', 'at', 'nextEventTime']) {
+for (const m of ['heard', 'heardCp', 'recordByte', 'watchVars', 'takeBreak', 'resume', 'pause', 'debuggable', 'debugging', 'debugState', 'startProgram', 'frameByte', 'at', 'nextEventTime']) {
   Rp2350EmuNode.prototype[m] = Rp2040Node.prototype[m];
 }
 
@@ -177,5 +192,12 @@ export const RP2350_EMU_FIDELITY = [
   { kind: 'omits', text: 'the second core (_thread), PWM, ADC, SPI, I²C, PIO and DMA (each said when the program reaches it), the RISC-V cores, the flash\'s file system kept between runs' },
 ];
 
+/** The same on CircuitPython's firmware (#7038, phase 5). */
+export const RP2350_CP_FIDELITY = [
+  { kind: 'models', text: 'the RP2350\'s core 0, its Cortex-M33 at 150 MHz, instruction by instruction (silinx-cortexm), running CircuitPython\'s own firmware (10.3.2): GPIO (digitalio), timers (time), UARTs (busio.UART), the USB serial port of its console and REPL, its CIRCUITPY drive with code.py' },
+  { kind: 'approximates', text: 'its boot ROM (emulated, not run), its drive made anew for each run, with its folder\'s other files; a debugged program with a hook on each line, each some µs more' },
+  { kind: 'omits', text: 'the second core, PWM (pwmio), ADC (analogio), SPI, I²C, PIO and DMA (each said when the program reaches it), the drive\'s USB mass storage, the RISC-V cores' },
+];
+
 /** An emulated Pico 2 node as the scheduler's contract (its state saved by replaying its inputs on a new engine). */
-export const rp2350Contract = (opts) => new ContractNode({ make: () => new Rp2350EmuNode(opts), volts: mcuBoard(opts.board ?? 'pico2')?.vio ?? 3.3, fidelity: RP2350_EMU_FIDELITY });
+export const rp2350Contract = (opts) => new ContractNode({ make: () => new Rp2350EmuNode(opts), volts: mcuBoard(opts.board ?? 'pico2')?.vio ?? 3.3, fidelity: opts.runtime === 'circuitpython' ? RP2350_CP_FIDELITY : RP2350_EMU_FIDELITY });

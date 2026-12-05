@@ -97,8 +97,9 @@ export class Powman extends Peripheral {
     if (off === 0x00) return this.badPassword;
     return (this.keeps(off) ? this.kept.get(off) : this.r.get(off)) ?? 0;
   }
-  write(off, value) {
-    if ((value >>> 16) !== 0x5afe) {
+  write(off, value, raw) {
+    // (the password the bus's data's, an alias's too: its bits then set, cleared or flipped in the register's low half)
+    if (((raw ?? value) >>> 16) !== 0x5afe) {
       this.badPassword = 1;
       this.soc.say(`POWMAN written without its password (0x5AFE in the top half) at 0x${(this.base + off).toString(16).toUpperCase()}: the write is ignored`, `powman-password-${off}`);
       return;

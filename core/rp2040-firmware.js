@@ -26,11 +26,22 @@ export const RP2040_FILES = [
     sha256: '99f8a1f813ce3aa9415884de3fb6c5b962d3c6fa0394b05413ad3c7b3c39ec62', what: 'the RP2040\'s bootrom, revision B1 (Raspberry Pi\'s pico-bootrom)', licence: 'BSD-3-Clause; its mufplib for the RP2040 alone or GPL-2.0', words: true },
 ];
 
-/** The Pico 2's (#7038): MicroPython's own firmware for the RP2350's Arm cores. */
+/** The Pico 2's (#7038): MicroPython's and CircuitPython's own firmware for the RP2350's Arm cores (each a node's
+ *  `runtime`'s, as the Pico's). */
 export const RP2350_FILES = [
   { file: 'micropython-rpi-pico2-v1.24.1.uf2', url: 'https://micropython.org/resources/firmware/RPI_PICO2-20241129-v1.24.1.uf2', runtime: 'micropython',
     sha256: '74c701cf706f5690e9d0ea94c49e124207f7a96faab39d72527bfc4625914f8f', what: 'MicroPython v1.24.1 for the Raspberry Pi Pico 2', licence: 'MIT (MicroPython, with the Pico SDK\'s BSD-3-Clause and TinyUSB\'s MIT)' },
+  { file: 'circuitpython-rpi-pico2-v10.3.2.uf2', url: 'https://downloads.circuitpython.org/bin/raspberry_pi_pico2/en_US/adafruit-circuitpython-raspberry_pi_pico2-en_US-10.3.2.uf2', runtime: 'circuitpython',
+    sha256: '9d3372b23115977950769363390f2f97dac8b8cc3eb6853be47d5911c988e875', what: 'CircuitPython 10.3.2 for the Raspberry Pi Pico 2', licence: 'MIT (CircuitPython, Adafruit\'s, with MicroPython\'s MIT, the Pico SDK\'s BSD-3-Clause and TinyUSB\'s MIT)',
+    bootOut: 'Adafruit CircuitPython 10.3.2 on 2026-11-11; Raspberry Pi Pico 2 with rp2350a\r\nBoard ID:raspberry_pi_pico2\r\nUID:0000235000000001\r\n' },
 ];
+
+/** The Pico 2's firmware file of a runtime (one of RP2040_RUNTIMES, MicroPython's when none); throws for another. */
+export function rp2350File(runtime = 'micropython') {
+  const f = RP2350_FILES.find(x => x.runtime === (runtime || 'micropython'));
+  if (!f) throw new Error(`no Pico 2 firmware '${runtime}' (${RP2040_RUNTIMES.join(', ')})`);
+  return f;
+}
 
 /** The file `file` of RP2040_FILES or RP2350_FILES, or null. */
 export const rp2040File = file => RP2040_FILES.find(f => f.file === file) || RP2350_FILES.find(f => f.file === file) || null;
@@ -52,7 +63,7 @@ export const PINNED = [
   { kind: 'tag', name: 'the RP2040 node\'s CircuitPython', repo: 'adafruit/circuitpython', tag: '10.3.2', update: UPDATE },
   ...RP2040_FILES.map(f => ({ kind: 'sha256', name: `the RP2040 node's ${f.what}`, url: f.url, sha256: f.sha256, update: UPDATE })),
   ...RP2350_FILES.map(f => ({ kind: 'sha256', name: `the Pico 2's ${f.what}`, url: f.url, sha256: f.sha256,
-    update: 'a newer release: its file, url and SHA-256 above, then the RP2350\'s tests (test/rp2350-micropython.test.js)' })),
+    update: 'a newer release: its file, url and SHA-256 above (CircuitPython\'s bootOut too), then the RP2350\'s tests (test/rp2350-micropython.test.js, test/system-sim-rp2350-emu.test.js)' })),
 ];
 
 /** A TypeScript array of 32-bit words (`new Uint32Array([0x…, …])`) as its bytes (little-endian), or null. */
