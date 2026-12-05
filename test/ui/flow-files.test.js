@@ -10,6 +10,8 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { resolveBoard } from '../../server/devices.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -49,12 +51,12 @@ const filesRows = (page, sel) => page.eval((s) => [...document.querySelectorAll(
 const shownTabs = (page) => page.eval(() => [...document.querySelectorAll('#left-tabs .tab')].filter((t) => t.getClientRects().length)
   .map((t) => `${t.querySelector('.tab-lbl').textContent}${t.querySelector('.tab-lbl').getClientRects().length && getComputedStyle(t.querySelector('.tab-lbl')).position !== 'absolute' ? '' : ' (icon)'}`));
 // (the files of the flow only, not the design's sources: the Design page's, #4622; under the top module, #4651)
-const FILES = ['moduleTop top (top.vhd)', '  ucf top.ucf (constraints/top.ucf)', '  srcMem rom.mem (src/rom.mem)'];
+const FILES = ['moduleTop top (top.vhd)', '  ucf top.ucf (basys2/constraints/top.ucf)', '  srcMem rom.mem (basys2/src/rom.mem)'];
 // (with no top module: on their own, #4651)
-const NO_TOP = ['ucf top.ucf (constraints/top.ucf)', 'srcMem rom.mem (src/rom.mem)'];
+const NO_TOP = ['ucf top.ucf (basys2/constraints/top.ucf)', 'srcMem rom.mem (basys2/src/rom.mem)'];
 
 uiTest('#4609 Silinx ▸ Implement and Emulate: a Files tab after theirs, the constraints and the memory images (not the sources, #4622), under the top module or on their own with no top (#4651), opened from there, the file\'s menu; the processes back under the task\'s tab; the Design page without the constraints; in Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'FF_tasks', template: 'blinky-fpga', files: { 'src/rom.mem': '00\n01\n' } });
+  await makeProject(env, { name: 'FF_tasks', template: 'blinky-fpga', files: { 'basys2/src/rom.mem': '00\n01\n' } });
   await page.setViewport(1680, 1050);
   await page.openProject('FF_tasks');
   // the Design page: the design only (#1250); no Files tab of the flow in Edit
@@ -118,7 +120,7 @@ uiTest('#4591 #4609 Silinx ▸ Implement: the constraints in the board\'s format
     await page.click('#task-flow-files-tab');
     // under the top, the only file
     await page.waitFor(() => !!document.querySelector('#task-impl-files .top-mod'), [], { what: `${board}'s top row` });
-    assert.deepEqual(await filesRows(page, '#task-impl-files'), ['moduleTop top (top.vhd)', `  ucf top.${ext} (constraints/top.${ext})`], board);
+    assert.deepEqual(await filesRows(page, '#task-impl-files'), ['moduleTop top (top.vhd)', `  ucf top.${ext} (${board}/constraints/top.${ext})`], board);
   }
   await noWarnings(page);
 });

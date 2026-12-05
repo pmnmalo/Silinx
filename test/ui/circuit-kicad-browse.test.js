@@ -13,6 +13,8 @@ import { newCircuit } from '../../core/circuit.js';
 import { createZip } from '../../core/zip.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -28,10 +30,10 @@ uiTest('Browse KiCad Libraries…: the server\'s libraries, a search, a package\
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'packages-v1.json'), fs.readFileSync(new URL('pcm/packages-v1.json', FIX), 'utf8').replace('SHA_OF_THE_ZIP', sha));
   fs.writeFileSync(path.join(dir, `${sha}.zip`), zip);
-  await makeProject(env, { name: 'CircBrowse', top: '', files: { 'src/b.circ.json': JSON.stringify(newCircuit('b', 'vhdl'), null, 2) } });
+  await makeProject(env, { name: 'CircBrowse', top: '', files: { 'xc3s250e/src/b.circ.json': JSON.stringify(newCircuit('b', 'vhdl'), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircBrowse');
-  await page.eval(() => window.SilinxApp.openFile('src/b.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/b.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-browse-kicad`), [ED], { what: 'Browse KiCad Libraries…' });
   assert.equal(await page.eval((ed) => document.querySelectorAll(`${ed} .circ-lib-part[data-group="KiCad parts (project)"]`).length, ED), 0);
   await page.click(`${ED} .circ-browse-kicad`);

@@ -8,6 +8,8 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { halfAdder } from '../circuit-helpers.mjs';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -25,11 +27,11 @@ const entries = (page) => page.eval((ed) => [...document.querySelectorAll(`${ed}
   .map((e) => e.classList.contains('tb-menu-title') ? `${e.textContent}:` : `${e.getAttribute('aria-checked') === 'true' ? '*' : ''}${e.lastChild.textContent} ${e.getAttribute('role')}`), ED);
 
 uiTest('Circuit editor: Show inside draws the strips and the gates; ⋮ Wires, Direct, Orthogonal or Curved (undone), and Wire crossings: Hop-overs, Plain crossings; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircLook', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
+  await makeProject(env, { name: 'CircLook', top: '', files: { 'xc3s250e/src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircLook');
   await page.eval(() => { for (const k of ['inside', 'hops']) try { localStorage.removeItem(`silinx.circuit.${k}`); } catch { /* none */ } });
-  await page.eval(() => window.SilinxApp.openFile('src/half_adder.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/half_adder.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=BB1]`), [ED], { what: 'the circuit editor' });
   // Show inside: off by default; on, the board's 64 strips (30 columns' two, 4 rails) and the 8 gates, the ICs' names in their tips
   assert.deepEqual([await count(page, '.circ-strip'), await count(page, '.circ-gate'), await count(page, '.circ-ic-text')], [0, 0, 2]);

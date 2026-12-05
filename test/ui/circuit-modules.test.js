@@ -10,6 +10,8 @@ import { circuitTemplate } from '../../core/circuit-templates.js';
 import { halfAdder } from '../circuit-helpers.mjs';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -17,11 +19,11 @@ const rows = (page) => page.eval(() => [...document.querySelectorAll('#hier .row
 
 uiTest('#4216 a circuit one row of the Design pane, its ICs none; the Test Bench\'s Associate Source the circuits only', E, async (page) => {
   await makeProject(env, { name: 'CircMods', top: '', files: {
-    'src/disp.circ.json': JSON.stringify(circuitTemplate('seg7', { display: 'ca' }, { name: 'disp' }), null, 2),
-    'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
+    'xc3s250e/src/disp.circ.json': JSON.stringify(circuitTemplate('seg7', { display: 'ca' }, { name: 'disp' }), null, 2),
+    'xc3s250e/src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircMods');
-  await page.waitFor(() => ['src/disp.vhd', 'src/half_adder.vhd'].every((f) => window.Silinx.fileTree.includes(f)), [], { what: 'their HDL' });
+  await page.waitFor(() => ['xc3s250e/src/disp.vhd', 'xc3s250e/src/half_adder.vhd'].every((f) => window.Silinx.fileTree.includes(f)), [], { what: 'their HDL' });
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent === 'half_adder'), [], { what: 'the rows' });
   const want = ['CircMods', 'xc3s250e-4-cp132', 'disp', 'half_adder'];
   assert.deepEqual(await rows(page), want);
@@ -36,7 +38,7 @@ uiTest('#4216 a circuit one row of the Design pane, its ICs none; the Test Bench
   await page.dialogButton('Next >');
   await waitNewSourcePage(page, 'Associate Source');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .src-types .st')].map((e) => e.lastChild.textContent.trim())),
-    ['disp (src/disp.vhd)', 'half_adder (src/half_adder.vhd)']);
+    ['disp (xc3s250e/src/disp.vhd)', 'half_adder (xc3s250e/src/half_adder.vhd)']);
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
