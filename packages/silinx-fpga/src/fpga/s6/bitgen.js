@@ -83,7 +83,7 @@ export function predictDesign(design, device, dev, db) {
   if (design.insts.some(i => i.placed)) for (const x of DESIGN_BITS[dev.device] || []) bits.add(x);
   // a clock pad on a BUFG: its bit of the REGC frame (the BUFGMUX's input selection) and its clock input's I/O bit
   if (db.clocks && db.iob) {
-    const inst = new Map(design.insts.map(i => [i.name, i])), regc = db.clocks.regcFrame[db.part.replace(/csg.*/, '')];
+    const inst = new Map(design.insts.map(i => [i.name, i])), regc = db.clocks.regcFrame[db.part.match(/^xc6slx\d+/)[0]];   // (its device's, whatever its package's, #7364)
     for (const net of design.nets) {
       const src = inst.get(net.outpins[0]?.inst);
       if (src?.type !== 'IOB' || !net.inpins.some(p => /^BUFG/.test(inst.get(p.inst)?.type || ''))) continue;
@@ -115,7 +115,7 @@ export function predictDesign(design, device, dev, db) {
       const s = db.cmtSettings && predictCmtSettings(inst, db.cmtSettings, Math.floor(gridRegion(device, dev, inst.tile)[0] / dev.rowFrames) * dev.rowFrames);
       if (s) for (const x of s) bits.add(x);
       // the BUFGMUXes it drives: their REGC bits (its paths' PIPs are the routing's)
-      const r = db.clocks && cmtRegcBits(design, inst, db.part.replace(/csg.*/, ''), db.clocks.regcFrame[db.part.replace(/csg.*/, '')]);
+      const r = db.clocks && cmtRegcBits(design, inst, db.part.match(/^xc6slx\d+/)[0], db.clocks.regcFrame[db.part.match(/^xc6slx\d+/)[0]]);
       if (r) for (const x of r) bits.add(x);
       // its site's, its outputs' and its BUFIO2's bits (db/<device>-cmt-input.json)
       const c = db.cmtInput && cmtInputBits(design, inst, db.cmtInput);

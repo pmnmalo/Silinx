@@ -239,3 +239,17 @@ test('measure-3169-s6.sh, run-3169-s6.mjs, check-held6.mjs (#3169, #3350): the s
   assert.equal(pipCheck('BIOB_SINGLE BIOB_IBUF0_PINW -> BIOB_IBUF0', ['1,2'], pips), 'BIOB_SINGLE BIOB_IBUF0_PINW -> BIOB_IBUF0 [1,2] (the databases: [])');
   assert.equal(pipCheck('RIOI A -> B', [[22, 11]], pips), 'RIOI A -> B [22,11] (not in the databases)');
 });
+
+// #7364: the XC6SLX9's TQG144 (the EDGE Spartan 6), its CSG324's die: its pads named by the CSG324's, site by site
+test('package-pads6: the TQG144\'s 102 pads the CSG324\'s of the same site, the file the loader reads; another die refused', async () => {
+  const { packagePads } = await import('../packages/silinx-fpga/research/s6/package-pads6.mjs');
+  const { s6Device } = await import('./s6-lib.mjs');
+  const tqg = s6Device('xc6slx9tqg144-3').device, csg = s6Device('xc6slx9csg324-3').device;
+  const { pads } = packagePads(tqg, csg);
+  assert.equal(Object.keys(pads).length, 102);
+  assert.equal(pads.P84, 'H18');
+  assert.ok(Object.keys(pads).every(p => /^P\d+$/.test(p)) && new Set(Object.values(pads)).size === 102);
+  const shipped = JSON.parse(fs.readFileSync(new URL('../packages/silinx-fpga/bitdb/s6/xc6slx9tqg144-pads.json', import.meta.url), 'utf8'));
+  assert.deepEqual([shipped.part, shipped.measured, shipped.pads], ['xc6slx9tqg144-3', 'xc6slx9csg324-3', pads]);
+  assert.throws(() => packagePads(tqg, s6Device('xc6slx16csg324-3').device), /not the same die/);
+});

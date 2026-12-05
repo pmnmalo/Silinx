@@ -165,7 +165,7 @@ export function loadDesigns(dirs) {
   const devices = {};
   return dirs.map(d => {
     const xt = fs.readFileSync(path.join(d, 'top.xdl'), 'utf8'), part = xt.match(/^design "[^"]*" (\S+)/m)[1];
-    const device = (devices[part] ??= s6Device(part.replace(/^(xc6slx\d+)-?(csg\d+)(-\d)?$/, '$1$2-3')).device);
+    const device = (devices[part] ??= s6Device(part.replace(/^(xc6slx\d+)-?([a-z]+\d+)(-\d)?$/, '$1$2-3')).device);
     const twr = fs.readFileSync(path.join(d, 'top.twr'), 'utf8');
     const dly = path.join(d, 'top.dly');   // (none: a grade scaled from -3's, fit-model6.mjs --grade)
     return { name: d, xdl: parseXdl(xt), paths: parseTwr(twr), offsets: parseOffsets(twr), device, dly: fs.existsSync(dly) ? fs.readFileSync(dly, 'utf8') : null };

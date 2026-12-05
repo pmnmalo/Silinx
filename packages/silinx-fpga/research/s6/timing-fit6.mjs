@@ -101,7 +101,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   let missed = 0;
   for (const d of dirs) {
     const xt = fs.readFileSync(path.join(d, 'top.xdl'), 'utf8'), part = xt.match(/^design "[^"]*" (\S+)/m)[1];
-    const device = (devices[part] ??= s6Device(part.replace(/^(xc6slx\d+)-?(csg\d+)(-\d)?$/, '$1$2-3')).device);
+    const device = (devices[part] ??= s6Device(part.replace(/^(xc6slx\d+)-?([a-z]+\d+)(-\d)?$/, '$1$2-3')).device);
     // every connection when reportgen's report is there, else trce's paths'
     if (fs.existsSync(path.join(d, 'top.dly'))) { all.push(...dlySamples(parseXdl(xt), fs.readFileSync(path.join(d, 'top.dly'), 'utf8'), device)); continue; }
     const r = connections(parseXdl(xt), fs.readFileSync(path.join(d, 'top.twr'), 'utf8'), device);

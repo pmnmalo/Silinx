@@ -48,7 +48,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (!dirs.length) { console.error('usage: node research/s6/timing6.mjs <dir> …'); process.exit(1); }
   const devices = {}, designs = dirs.map(d => {
     const xt = fs.readFileSync(path.join(d, 'top.xdl'), 'utf8'), part = xt.match(/^design "[^"]*" (\S+)/m)[1];
-    const device = (devices[part] ??= s6Device(part.replace(/^(xc6slx\d+)-?(csg\d+)(-\d)?$/, '$1$2-3')).device);
+    const device = (devices[part] ??= s6Device(part.replace(/^(xc6slx\d+)-?([a-z]+\d+)(-\d)?$/, '$1$2-3')).device);
     const dly = path.join(d, 'top.dly');
     return { name: d, xdl: parseXdl(xt), paths: parseTwr(fs.readFileSync(path.join(d, 'top.twr'), 'utf8')), device, dly: fs.existsSync(dly) ? fs.readFileSync(dly, 'utf8') : null };
   });

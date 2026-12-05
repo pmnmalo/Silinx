@@ -92,6 +92,20 @@ net "c" , outpin "clk" I , inpin "g" I0 , ;
 `);
   const { bits } = predictDesign(design, s6Device('xc6slx16csg324-3').device, S6_DEVICES.xc6slx16, { part: 'xc6slx16csg324-3', iob, clocks, int: { pips: {}, cover: {} }, other: { pips: {} }, slices: null });
   assert.ok(bits.has('1840,996') && bits.has('3554,202'));
+  // (#7364) a part of another package, the EDGE Spartan 6's XC6SLX9 in TQG144: its device's REGC frame (1275), whatever
+  // its package (the frame looked up by 'xc6slx9tqg144-3' was none: ISE's bit 1275,984 missing, the clock pad P84's)
+  const { loadBitDbS6 } = await import('../packages/silinx-fpga/src/fpga/s6/bitdb-node.js');
+  const edge = parseXdl(`design "t" xc6slx9tqg144-2 v3.2 , cfg "";
+inst "clk" "IOB",placed RIOB_X16Y30 P84 , cfg " BYPASS_MUX::I IMUX:clk.IMUX:I INBUF:clk_IBUF: PAD:clk: ISTANDARD::LVCMOS25 " ;
+inst "g" "BUFG",placed CLKC_X8Y31 BUFGMUX_X3Y8 , cfg " BUFG:g: " ;
+net "c" , outpin "clk" I , inpin "g" I0 , ;
+`);
+  const db9 = loadBitDbS6('xc6slx9tqg144-3');
+  const r9 = predictDesign(edge, s6Device('xc6slx9tqg144-3').device, S6_DEVICES.xc6slx9, db9);
+  assert.equal(clocks.regcFrame.xc6slx9, 1275);
+  assert.ok(r9.bits.has(`1275,${db9.clocks.pads.P84.regc}`) && r9.bits.has('1275,984'), [...r9.bits].join(' '));
+  assert.ok(r9.bits.has(padBit(db9.iob.pads.P84, db9.clocks.pads.P84.iob)));
+  assert.ok(![...r9.bits].some(b => b.startsWith('undefined')));
 });
 
 test('the CMT sites: a DCM\'s or PLL\'s bits at minor 30 of the CMT column in its row, an even DCM\'s 283 bits on', () => {

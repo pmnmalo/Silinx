@@ -21,7 +21,7 @@ const site = (dir = S6_DB_DIR) => {
   return { asked, fetchJson };
 };
 
-for (const part of ['xc6slx16csg324-3', 'xc6slx45csg324-3', 'xc6slx9csg324-3']) {
+for (const part of ['xc6slx16csg324-3', 'xc6slx45csg324-3', 'xc6slx9csg324-3', 'xc6slx9tqg144-3']) {
   test(`#2103 ${part}: fetchBitDbS6 gives loadBitDbS6's object, each file asked once`, async () => {
     const { asked, fetchJson } = site();
     const db = await fetchBitDbS6(part, fetchJson);
@@ -48,7 +48,7 @@ for (const part of ['xc6slx16csg324-3', 'xc6slx45csg324-3', 'xc6slx9csg324-3']) 
 const NOT_THE_FLOWS = ['xc6slx16-cmt'];
 test('#2103 every file of bitdb/s6 is one a part reads: the browser fetches them all', () => {
   const files = fs.readdirSync(S6_DB_DIR).filter(f => f.endsWith('.json') && !/ \d+\.json$/.test(f)).map(f => f.slice(0, -5)).filter(f => !NOT_THE_FLOWS.includes(f)).sort();
-  const read = [...new Set(['xc6slx16csg324-3', 'xc6slx45csg324-3', 'xc6slx9csg324-3'].flatMap(s6DbNames))].sort();
+  const read = [...new Set(['xc6slx16csg324-3', 'xc6slx45csg324-3', 'xc6slx9csg324-3', 'xc6slx9tqg144-3'].flatMap(s6DbNames))].sort();
   assert.deepEqual(read, files);
 });
 
@@ -70,4 +70,24 @@ test('#2103 bitDbS6: the PIPs of the other tiles merged in order (the open flow\
   assert.deepEqual(db.other.pips, { p: 'other', q: 'cmt', r: 'flow' });
   assert.deepEqual(db.int, { pips: { a: 1 }, cover: {}, own: {} });
   assert.equal(db.iob, null);
+});
+
+// #7364: the XC6SLX9's TQG144 (the EDGE Spartan 6), its CSG324's die: its pads' databases (the pads', the clock pads') are
+// the CSG324's by site, read by its own pins through xc6slx9tqg144-pads.json (night 0: every pad's bits the same site's)
+test('#7364 the TQG144\'s pads: the CSG324\'s databases by site, named by its pins; its own file only for it', () => {
+  const tqg = loadBitDbS6('xc6slx9tqg144-3'), csg = loadBitDbS6('xc6slx9csg324-3');
+  const map = JSON.parse(fs.readFileSync(path.join(S6_DB_DIR, 'xc6slx9tqg144-pads.json'), 'utf8')).pads;
+  assert.equal(Object.keys(map).length, 102);
+  assert.equal(map.P84, 'H18');   // (the EDGE's 50 MHz clock, a global clock pad: the CSG324's H18)
+  assert.deepEqual(Object.keys(tqg.iob.pads).sort(), Object.keys(map).sort());
+  for (const [pad, from] of Object.entries(map)) assert.deepEqual(tqg.iob.pads[pad], csg.iob.pads[from], pad);
+  assert.deepEqual(tqg.iob.globals, csg.iob.globals);
+  // the clock pads it bonds (28 of the 32), the same REGC and I/O bits
+  assert.equal(Object.keys(tqg.clocks.pads).length, 28);
+  assert.deepEqual(tqg.clocks.pads.P84, csg.clocks.pads.H18);
+  assert.ok(Object.keys(tqg.clocks.pads).every(p => /^P\d+$/.test(p)));
+  // the rest, the die's, the same; the map read for the TQG144 alone
+  assert.deepEqual({ ...tqg, part: null, iob: null, clocks: null }, { ...csg, part: null, iob: null, clocks: null });
+  assert.ok(s6DbNames('xc6slx9tqg144-3').includes('xc6slx9tqg144-pads'));
+  assert.ok(!s6DbNames('xc6slx9csg324-3').some(n => /-pads$/.test(n)));
 });

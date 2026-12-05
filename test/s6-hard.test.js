@@ -146,6 +146,11 @@ test('hard6: a hex value\'s bits; INIT and SRVAL as wide as their ports; an inst
   // the SDP mode's combination, measured as one
   const sdp = predictHard(r8('RAMB8_X1Y12', 'BRAMSITE2_X21Y24', [['RAM_MODE', 'SDP'], ['DATA_WIDTH_A', '36'], ['DATA_WIDTH_B', '36']]), device, dev, hard);
   assert.deepEqual(sdp.unknown, []);
+  // (#7364) an inverter #OFF, an unused port's in ISE's XDL: its base's bits, nothing unknown (micro80's RAMB8BWER on the
+  // Mimas V2, byte-identical with ISE's bitgen); another setting #OFF still unknown
+  const off = predictHard(r8('RAMB8_X1Y13', 'BRAMSITE2_X21Y24', [['CLKBRDCLKINV', '#OFF'], ['ENBRDENINV', '#OFF'], ['WEBWEU0INV', '#OFF']]), device, dev, hard);
+  assert.deepEqual({ ...off, bits: off.bits.sort() }, { bits: base.bits.sort(), unknown: [] });
+  assert.deepEqual(predictHard(r8('RAMB8_X1Y12', 'BRAMSITE2_X21Y24', [['WRITE_MODE_A', '#OFF']]), device, dev, hard).unknown, ['RAMB8BWER WRITE_MODE_A=#OFF']);
   // what the database has not
   assert.deepEqual(predictHard(r8('RAMB8_X1Y12', 'BRAMSITE2_X21Y24', [['WRITE_MODE_A', 'SOMETIMES']]), device, dev, hard).unknown, ['RAMB8BWER WRITE_MODE_A=SOMETIMES']);
   assert.deepEqual(predictHard({ type: 'RAMB8BWER', site: 's', tile: 'BRAMSITE2_X21Y24', cfg: [] }, device, dev, {}).unknown, ['RAMB8BWER not measured']);

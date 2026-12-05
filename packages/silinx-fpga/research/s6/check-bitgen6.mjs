@@ -55,7 +55,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   let same = 0;
   for (const [x, b] of pairs) {
-    const text = fs.readFileSync(x, 'utf8'), part = text.match(/^design "[^"]*" (\S+)/m)[1].replace(/^(xc6slx\d+)-?(csg\d+)(-\d)?$/, '$1$2-3');
+    const text = fs.readFileSync(x, 'utf8'), part = text.match(/^design "[^"]*" (\S+)/m)[1].replace(/^(xc6slx\d+)-?([a-z]+\d+)(-\d)?$/, '$1$2-3');
     const c = (cache[part] ??= { device: loadDeviceCache(part), db: loadBitDbS6(part) });
     const r = compareBit(text, fs.readFileSync(b), c.device, c.db);
     if (record) rec[path.basename(x, '.xdl')] = { ...bitRecord(text, fs.readFileSync(b)), same: r.same };

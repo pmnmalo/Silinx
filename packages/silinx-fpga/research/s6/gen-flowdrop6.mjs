@@ -25,7 +25,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [out, ...files] = process.argv.slice(2);
   if (!files.length) { console.error('usage: node research/s6/gen-flowdrop6.mjs <out dir> <xdl> …'); process.exit(1); }
   const designs = files.map(f => [path.basename(f, '.xdl'), fs.readFileSync(f, 'utf8')]), text = new Map(designs);
-  const part = designs[0][1].match(/^design "[^"]*" (\S+)/m)[1].replace(/^(xc6slx\d+)-?(csg\d+)(-\d)?$/, '$1$2-3');
+  const part = designs[0][1].match(/^design "[^"]*" (\S+)/m)[1].replace(/^(xc6slx\d+)-?([a-z]+\d+)(-\d)?$/, '$1$2-3');
   const device = loadDeviceCache(part), dev = bitFormat6(part.replace(/^xc/, '').replace(/-\d$/, '')), db = loadBitDbS6(part);
   const unknown = unknownPips(designs, device, dev, db), drops = oneDrops(designs, k => !unknown.has(k));
   fs.mkdirSync(out, { recursive: true });
