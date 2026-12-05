@@ -12,8 +12,6 @@ import { unlabelled } from './mcp-label.js';
 let tmp;
 // (its files in the device's folder, as the product's: #7013, #7200)
 process.env.SILINX_DEVICE_FOLDERS = '1';
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { tmp = await scratchEnv('silinx-mcp-sources-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
