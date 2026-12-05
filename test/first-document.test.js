@@ -10,6 +10,9 @@ import { unlabelled } from './mcp-label.js';
 import { firstDocument, opensText } from '../core/first-document.js';
 import { isDesignOnly } from '../core/project-kind.js';
 
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-first-document-'); });
 after(() => tmp && fs.rmSync(tmp, { recursive: true, force: true }));
@@ -53,7 +56,7 @@ async function call(name, args = {}) {
 
 test('new_project_from_example says the document New Project opens it on: a System\'s bench, a single device project\'s, an FPGA example\'s circuit, else its bench (#6834)', async () => {
   const cases = [[{ name: 'f1', example: 'adc-pmod' }, 'bench/bench.circ.json'], [{ name: 'f2', example: 'clock-arduino' }, 'bench/bench.circ.json'],
-    [{ name: 'f3', example: 'breadboard-fpga' }, 'src/breadboard.circ.json'], [{ name: 'f4', example: 'lock-circuit' }, 'bench/bench.circ.json'],
+    [{ name: 'f3', example: 'breadboard-fpga' }, 'basys2/src/breadboard.circ.json'], [{ name: 'f4', example: 'lock-circuit' }, 'bench/bench.circ.json'],
     [{ name: 'f5', example: 'blinky-fpga' }, 'bench/bench.circ.json']];
   for (const [args, opens] of cases) {
     const r = await call('new_project_from_example', args);

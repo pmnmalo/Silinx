@@ -7,6 +7,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-rename-module-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
@@ -17,7 +20,7 @@ const R = await import('../server/rename-module.js');
 test('projectModules: the modules of the HDL files, with their file', async () => {
   await P.createProject({ name: 'b', template: 'blinky-fpga' });
   const mods = await R.projectModules(P, 'b');
-  assert.deepEqual(mods.map(m => `${m.name}:${m.file}`).sort(), ['bcd_counter:src/bcd_counter.vhd', 'knight:src/knight.vhd', 'prescaler:src/counter.v', 'sevenseg:src/sevenseg.v', 'speed_ctrl:src/speed_ctrl.vhd', 'tb_top:sim/tb_top.vhd', 'top:src/top.vhd']);
+  assert.deepEqual(mods.map(m => `${m.name}:${m.file}`).sort(), ['bcd_counter:basys2/src/bcd_counter.vhd', 'knight:basys2/src/knight.vhd', 'prescaler:basys2/src/counter.v', 'sevenseg:basys2/src/sevenseg.v', 'speed_ctrl:basys2/src/speed_ctrl.vhd', 'tb_top:basys2/sim/tb_top.vhd', 'top:basys2/src/top.vhd']);
 });
 
 test('followingFile: the file named after the module follows it, another one stays', () => {
@@ -36,12 +39,12 @@ test('renameModule: the test bench and its stimuli renamed with it', async () =>
 });
 
 test('renameModule: refused before anything moves when a drawing\'s new path is taken', async () => {
-  await P.writeFile('b', 'src/pace.asm.json', '{}');
+  await P.writeFile('b', 'basys2/src/pace.asm.json', '{}');
   const before = JSON.stringify(await P.readProject('b'));
-  await assert.rejects(R.renameModule(P, 'b', 'speed_ctrl', 'pace', { to: 'src/pace.vhd' }), { rename: true, message: 'src/pace.asm.json already exists.' });
+  await assert.rejects(R.renameModule(P, 'b', 'speed_ctrl', 'pace', { to: 'basys2/src/pace.vhd' }), { rename: true, message: 'basys2/src/pace.asm.json already exists.' });
   assert.equal(JSON.stringify(await P.readProject('b')), before);
-  assert.ok(fs.existsSync(path.join(P.projectDir('b'), 'src/speed_ctrl.vhd')) && fs.existsSync(path.join(P.projectDir('b'), 'src/speed_ctrl.asm.json')));
-  assert.match(fs.readFileSync(path.join(P.projectDir('b'), 'src/top.vhd'), 'utf8'), /speed_ctrl/);
+  assert.ok(fs.existsSync(path.join(P.projectDir('b'), 'basys2/src/speed_ctrl.vhd')) && fs.existsSync(path.join(P.projectDir('b'), 'basys2/src/speed_ctrl.asm.json')));
+  assert.match(fs.readFileSync(path.join(P.projectDir('b'), 'basys2/src/top.vhd'), 'utf8'), /speed_ctrl/);
 });
 
 // (#4731) core/rename-module.js, the interface's too: `before` called once the checks passed, with the files to change
@@ -57,13 +60,13 @@ test('#4731 renameModule: before() with the plan, not on a refusal; a circuit re
   const hdl = (await R.projectModules(P, 'c')).find(m => m.name === 'breadboard').file;
   const r = await C.renameModule(P, 'c', 'breadboard', 'board1', { to: R.followingFile(hdl, 'breadboard', 'board1'), before: p => calls.push(p) });
   assert.equal(calls.length, 1);
-  assert.deepEqual(calls[0].moved, [['src/breadboard.circ.json', 'src/board1.circ.json'], [hdl, hdl.replace('breadboard', 'board1')]]);
-  assert.ok(calls[0].changed.includes('src/breadboard.circ.json'), JSON.stringify(calls[0].changed));
+  assert.deepEqual(calls[0].moved, [['basys2/src/breadboard.circ.json', 'basys2/src/board1.circ.json'], [hdl, hdl.replace('breadboard', 'board1')]]);
+  assert.ok(calls[0].changed.includes('basys2/src/breadboard.circ.json'), JSON.stringify(calls[0].changed));
   assert.equal(r.file, hdl.replace('breadboard', 'board1'));
   const text = await P.readFile('c', r.file);
   assert.match(text, /\b(entity|module) board1\b/);
   assert.ok(!/\bbreadboard\b/.test(text), 'no old name left in its HDL');
-  assert.equal(JSON.parse(await P.readFile('c', 'src/board1.circ.json')).generatedFile, r.file);
+  assert.equal(JSON.parse(await P.readFile('c', 'basys2/src/board1.circ.json')).generatedFile, r.file);
   assert.equal((await P.readProject('c')).top, 'board1');
 });
 
@@ -79,11 +82,11 @@ test('#4760 renameModule: a failed move undone, "Nothing was changed"; an undo t
       return P.renameFile(name, a, b, o);
     } };
   };
-  const plan = 'src/speed_ctrl.asm.json → src/pace.asm.json, src/speed_ctrl.vhd → src/pace.vhd';
-  await assert.rejects(R.renameModule(failing({ undo: false }), 'u', 'speed_ctrl', 'pace', { to: 'src/pace.vhd' }),
+  const plan = 'basys2/src/speed_ctrl.asm.json → basys2/src/pace.asm.json, basys2/src/speed_ctrl.vhd → basys2/src/pace.vhd';
+  await assert.rejects(R.renameModule(failing({ undo: false }), 'u', 'speed_ctrl', 'pace', { to: 'basys2/src/pace.vhd' }),
     { rename: true, message: `could not rename ${plan}: the disk is full. Nothing was changed.` });
-  assert.ok(fs.existsSync(path.join(P.projectDir('u'), 'src/speed_ctrl.asm.json')) && !fs.existsSync(path.join(P.projectDir('u'), 'src/pace.asm.json')));
-  await assert.rejects(R.renameModule(failing({ undo: true }), 'u', 'speed_ctrl', 'pace', { to: 'src/pace.vhd' }),
-    { rename: true, message: `could not rename ${plan}: the disk is full. Moving the files back failed too: src/pace.asm.json (the disk is read-only) kept its new name; rename it back by hand.` });
-  assert.ok(fs.existsSync(path.join(P.projectDir('u'), 'src/pace.asm.json')));
+  assert.ok(fs.existsSync(path.join(P.projectDir('u'), 'basys2/src/speed_ctrl.asm.json')) && !fs.existsSync(path.join(P.projectDir('u'), 'basys2/src/pace.asm.json')));
+  await assert.rejects(R.renameModule(failing({ undo: true }), 'u', 'speed_ctrl', 'pace', { to: 'basys2/src/pace.vhd' }),
+    { rename: true, message: `could not rename ${plan}: the disk is full. Moving the files back failed too: basys2/src/pace.asm.json (the disk is read-only) kept its new name; rename it back by hand.` });
+  assert.ok(fs.existsSync(path.join(P.projectDir('u'), 'basys2/src/pace.asm.json')));
 });

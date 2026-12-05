@@ -8,6 +8,9 @@ import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { schemaErrors, checkArgs } from '../server/mcp-args.js';
 
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-mcp-args-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
@@ -83,7 +86,7 @@ test('#3535 a wrong value refused before the tool runs, nothing written: an enum
   await call('new_project_from_example', { name: 'g', example: 'gates-fpga' });
   const dir = P.projectDir('g');
   const before = fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8');
-  const files = () => fs.readdirSync(path.join(dir, 'src')).sort();
+  const files = () => fs.readdirSync(path.join(dir, 'basys2/src')).sort();
   const src = files();
   // (a language neither VHDL nor Verilog: no Verilog template in a .vhd file)
   await refused('new_source', { project: 'g', type: 'module', name: 'm1', language: 'c' }, 'new_source: language: one of project, vhdl-93, vhdl-2008, verilog, vhdl');
@@ -98,7 +101,7 @@ test('#3535 a wrong value refused before the tool runs, nothing written: an enum
   await refused('simulate', { project: 'g', time_ns: '100' }, 'simulate: time_ns: a number');
   await refused('simulate', { project: 'g', signals: ['led', 2] }, 'simulate: signals[1]: a string');
   await refused('lab', { project: 'g', action: 'show', step: 1.5 }, 'lab: step: a string or an integer');
-  await refused('write_file', { project: 'g', path: 'src/x.vhd', text: { a: 1 } }, 'write_file: text: a string');
+  await refused('write_file', { project: 'g', path: 'basys2/src/x.vhd', text: { a: 1 } }, 'write_file: text: a string');
   // (a maximum, #3641: a short link's expiry)
   await refused('link', { action: 'make', project: 'g', short: true, expires_days: 4000 }, 'link: expires_days: at most 3650');
   // (several wrong values: all said)
