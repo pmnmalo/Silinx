@@ -175,6 +175,8 @@ node research/s6/fit-model6.mjs --grade=2 ~/s6-lx9-night1/impl-mimas-v2/* ~/s6-l
   clock: -2's model within 3.1% (median; mean +1.8%), -3's 14.4% too fast (mean -11.3%). Off by more: breadboard (trce's
   2.666 ns is its BUFG's component limit, Tbcper_I; its data paths 1.57 ns), stopwatch (+55%: its worst path ends at a
   DSP48A1's B input through its B0REG, given the MREG's setup, #7329, at -3 too) and traffic (-14%, -21%: long nets).
+  With #7329's fix (a DSP48A1's input into its own register, that register's setup): the median 2.8% (mean -3.5%), the
+  stopwatch 5.886 ns against trce's 5.930 (6.521 against 6.733 from the open synthesis's netlist).
 - **The model by the part** (`speedModelS6`): `analyzeTimingS6` and nextpnr's netlist arcs (TMG, `fpga/s6/nextpnr.js`)
   take the design's part's grade (its XDL's `xc6slx9csg324-2`), -3's for another. nextpnr's chip database keeps -3's
   delays (`nextpnr-export.js`, one grade a device): its placement and routing are timed at -3, Silinx's timing step and

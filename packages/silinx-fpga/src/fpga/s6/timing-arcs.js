@@ -69,10 +69,14 @@ export function sliceArcs6(inst, T = ARC_DEFAULTS) {
   return { comb, setup, clkToOut };
 }
 
+// a DSP48A1's input registers by port (#7329): A's and B's two stages (A0REG, A1REG…), C's and D's one
+const DSP_INPUT_REGS = { A: ['A0REG', 'A1REG'], B: ['B0REG', 'B1REG'], C: ['CREG'], D: ['DREG'] };
+
 /**
  * A block RAM's or DSP48A1's arcs on its pins in use (ins, outs: pin names): a block RAM's data out after its clock,
- * its inputs before it; a DSP48A1 with its multiplier register (MREG) its A, B and D inputs before the clock and its P
- * after, without registers its inputs to P through it. Delays from trce's types by prefix (T.types), else T's.
+ * its inputs before it; a DSP48A1's input with its own register (B0REG…, #7329) that register's setup, else with its
+ * multiplier register (MREG) its A, B and D inputs before the clock; its P after the MREG's clock; without registers
+ * its inputs to P through it. Delays from trce's types by prefix (T.types), else T's.
  */
 export function hardArcs6(inst, ins, outs, T = ARC_DEFAULTS) {
   const comb = [], setup = [], clkToOut = [], ty = (re, d) => { const v = Object.entries(T.types ?? {}).filter(([k]) => re.test(k)).map(([, x]) => x); return v.length ? Math.max(...v) : d; };
@@ -81,8 +85,13 @@ export function hardArcs6(inst, ins, outs, T = ARC_DEFAULTS) {
     for (const i of ins) if (/^(ADDR|DI|WE|EN|RST|REGCE)/.test(i)) setup.push([i, ty(/^Trcck|^Trdck/, 0.3)]);
   } else if (inst.type === 'DSP48A1') {
     const reg = a => inst.cfg.some(c => c.attr === a && c.value === '1');
-    if (reg('MREG')) { for (const i of ins) if (/^[ABD]\d/.test(i)) setup.push([i, ty(/^Tdspdck_[ABD]_MREG/, 3.1)]); for (const o of outs) if (/^P\d/.test(o)) clkToOut.push([o, ty(/^Tdspcko_P_MREG/, 1.6)]); }
-    else if (!reg('PREG')) for (const i of ins) if (/^[ABDC]\d/.test(i)) for (const o of outs) if (/^P\d/.test(o)) comb.push([i, o, ty(/^Tdspdo_[AB]_P/, 4.0)]);
+    // (an input into its own register: that register's setup, trce's Tdspdck_B_B0REG, 0.172 ns at -2; the paths
+    // beyond it the DSP48A1's own, not the pins')
+    const own = i => { const p = /^([ABCD])\d/.exec(i)?.[1]; return p && DSP_INPUT_REGS[p].some(reg) ? p : null; };
+    for (const i of ins) { const p = own(i); if (p) setup.push([i, ty(new RegExp(`^Tdspdck_${p}_${p}\\d?REG`), 0.15)]); }
+    const free = ins.filter(i => !own(i));
+    if (reg('MREG')) { for (const i of free) if (/^[ABD]\d/.test(i)) setup.push([i, ty(/^Tdspdck_[ABD]_MREG/, 3.1)]); for (const o of outs) if (/^P\d/.test(o)) clkToOut.push([o, ty(/^Tdspcko_P_MREG/, 1.6)]); }
+    else if (!reg('PREG')) for (const i of free) if (/^[ABDC]\d/.test(i)) for (const o of outs) if (/^P\d/.test(o)) comb.push([i, o, ty(/^Tdspdo_[AB]_P/, 4.0)]);
   }
   return { comb, setup, clkToOut };
 }
