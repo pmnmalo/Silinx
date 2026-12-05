@@ -4,9 +4,10 @@
 // manuals), the startup's vector table (each handler at its exception's position, the reserved ones 0, the program's
 // own handlers in place of Default_Handler), the linker script (.data's initial values copied from the flash, .bss
 // zeroed), programs built by clang (@silinx/clang-arm, as the browser builds them) with no warning and run on the
-// Cortex-M emulator, the browser's runtime (its 64-bit divisions against BigInt's), the program's files and gcc's command,
-// and the compiler's messages by the project's file and line (an error, a warning, the flash and the SRAM overflowed,
-// floating point in the browser's build, an undefined function).
+// Cortex-M emulator, the browser's C library (#7037, clang-arm's Thumb multilibs: compiler-rt's 64-bit divisions against
+// BigInt's, picolibc's floating point and <math.h> against JavaScript's, snprintf, printf writing nothing), the program's
+// files and gcc's command, and the compiler's messages by the project's file and line (an error, a warning, the flash
+// and the SRAM overflowed, an undefined function).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { stm32Program, stm32GccCommand, stm32Startup, stm32LinkerScript, stm32Messages, stm32SilinxFiles, STACK } from '../core/stm32-compile.js';
@@ -159,7 +160,7 @@ __attribute__((used, retain)) int64_t smod(int64_t a, int64_t b) { return a % b;
 int main(void) { return 0; }
 `;
 
-test('#6647 the browser\'s runtime: __aeabi_uldivmod and __aeabi_ldivmod against BigInt\'s division, on both cores', async () => {
+test('#6647 #7037 the browser\'s C library: compiler-rt\'s __aeabi_uldivmod and __aeabi_ldivmod against BigInt\'s division, on both cores', async () => {
   const V = [1n, 3n, 7n, 10n, 0xffffffffn, 0x100000000n, 0x123456789abcdefn, 0x7fffffffffffffffn, 0xfffffffffffffffen, 0xffffffffffffffffn];
   for (const part of ['stm32f103c8', 'stm32f401re']) {
     const r = await buildClang(part, { 'node/main.c': DIVIDE });
@@ -178,6 +179,58 @@ test('#6647 the browser\'s runtime: __aeabi_uldivmod and __aeabi_ldivmod against
   }
 });
 
+const LIBC = `#include <math.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+__attribute__((used, retain)) void halt(void) { __asm volatile ("bkpt #0"); }
+typedef union { float f; uint32_t u; } F;
+typedef union { double d; uint64_t u; } D;
+__attribute__((used, retain)) uint32_t fsqrt(uint32_t a) { F x = { .u = a }; x.f = sqrtf(x.f); return x.u; }
+__attribute__((used, retain)) uint32_t fmuldiv(uint32_t a, uint32_t b) { F x = { .u = a }, y = { .u = b }; x.f = x.f * y.f / (y.f + 1.0f); return x.u; }
+__attribute__((used, retain)) uint64_t dexp(uint64_t a) { D x = { .u = a }; x.d = exp(x.d); return x.u; }
+__attribute__((used, retain)) uint64_t dsin(uint64_t a) { D x = { .u = a }; x.d = sin(x.d); return x.u; }
+__attribute__((used, retain)) int32_t ftoi(uint32_t a) { F x = { .u = a }; return (int32_t) x.f; }
+char buf[64];
+__attribute__((used, retain)) int fmt(int a, uint32_t b) { F x = { .u = b }; return snprintf(buf, sizeof buf, "%d %08x %.3f %lld|", a, (unsigned) a, (double) x.f, (long long) a * 1000000000LL); }
+__attribute__((used, retain)) int say(int a) { return printf("hi %d\\n", a); }
+int main(void) { halt(); return 0; }
+`;
+
+test('#7037 the browser\'s C library: picolibc\'s floating point and <math.h> against JavaScript\'s, snprintf; printf links and writes nothing (as gcc\'s nosys), on both cores', async () => {
+  const fbits = (v) => new Uint32Array(new Float32Array([v]).buffer)[0];
+  const fval = (u) => new Float32Array(new Uint32Array([u]).buffer)[0];
+  const dwords = (v) => [...new Uint32Array(new Float64Array([v]).buffer)];
+  const dval = (lo, hi) => new Float64Array(new Uint32Array([lo, hi]).buffer)[0];
+  for (const part of ['stm32f103c8', 'stm32f401re']) {
+    const r = await buildClang(part, { 'node/main.c': LIBC });
+    assert.deepEqual([r.errors, r.warnings], [[], []]);
+    const mcu = boot(r.elf, part);
+    // (from its reset: .data copied, the streams Silinx's stdio sets up)
+    mcu.cpu.run(1e6);
+    assert.equal(mcu.cpu.halted?.reason, 'breakpoint');
+    const f = (name, ...a) => callIn(mcu, name, a).r[0] >>> 0;
+    const d = (name, v) => { const c = callIn(mcu, name, dwords(v)); return dval(c.r[0] >>> 0, c.r[1] >>> 0); };
+    // (IEEE's correctly rounded operations: the same bits as JavaScript's)
+    for (const v of [0, 1, 2, 0.25, 3.14159, 1e-30, 123456.789, 1e30]) {
+      assert.equal(f('fsqrt', fbits(v)), fbits(Math.sqrt(Math.fround(v))), `${part} sqrtf(${v})`);
+      const [x, y] = [Math.fround(v), Math.fround(v / 3 + 0.5)];
+      assert.equal(f('fmuldiv', fbits(x), fbits(y)), fbits(Math.fround(Math.fround(x * y) / Math.fround(y + 1))), `${part} ${x} * ${y} / (${y} + 1)`);
+    }
+    assert.ok(Number.isNaN(fval(f('fsqrt', fbits(-1)))), 'sqrtf(-1): NaN');
+    assert.deepEqual([-2.75, 1e9, -0.5].map((v) => f('ftoi', fbits(v)) | 0), [-2, 1000000000, 0]);
+    // (exp and sin: within an ulp or two of JavaScript's)
+    for (const v of [0, 1, -1, 0.5, 2.302585092994046, 10, -20]) {
+      assert.ok(Math.abs(d('dexp', v) - Math.exp(v)) <= 4 * Number.EPSILON * Math.exp(v), `${part} exp(${v}): ${d('dexp', v)}`);
+      assert.ok(Math.abs(d('dsin', v) - Math.sin(v)) <= 4 * Number.EPSILON, `${part} sin(${v}): ${d('dsin', v)}`);
+    }
+    const n = f('fmt', -42 >>> 0, fbits(3.14159));
+    const text = String.fromCharCode(...Array.from({ length: n }, (_, i) => mcu.bus.read(mcu.sym('buf') + i, 1)));
+    assert.equal(text, '-42 ffffffd6 3.142 -42000000000|', part);
+    assert.equal(f('say', 42), 6, 'printf: its count, its characters nowhere');
+  }
+});
+
 test('#6647 the program\'s files: its C, headers, assembly and linker script under its folder; a startup or a linker script of its own; its refusals', () => {
   const p = stm32Program('stm32f401re', ['n/main.c', 'n/lib/uart.c', 'n/lib/uart.h', 'n/notes.txt', 'other/x.c'], { dir: 'n', name: 'n' });
   assert.deepEqual([p.sources, p.units, p.startup, p.script, p.elf], [['n/lib/uart.c', 'n/lib/uart.h', 'n/main.c'], ['n/lib/uart.c', 'n/main.c'], null, null, 'out/n.elf']);
@@ -192,7 +245,7 @@ test('#6647 the program\'s files: its C, headers, assembly and linker script und
     '-mcpu=cortex-m4', '-mthumb', '-mfloat-abi=soft', '-O2', '-g', '-Wall', '-ffreestanding', '-ffunction-sections', '-fdata-sections',
     '-Isilinx', '-Isrc', '-nostartfiles', '--specs=nano.specs', '--specs=nosys.specs', '-Wl,--gc-sections', '-T', 'silinx/stm32.ld',
     'silinx/startup.c', 'silinx/system.c', 'src/lib/uart.c', 'src/main.c', '-o', 'out/n.elf', '-Wl,-Map=out/n.map']]);
-  assert.deepEqual(stm32ClangSteps(own).map((s) => s.args.at(-1)), ['out/obj/silinx_system.c.o', 'out/obj/src_main.c.o', 'out/obj/src_startup_stm32f103.s.o', 'out/obj/silinx_runtime.c.o', 'out/n.map'.replace(/^/, '-Map=')]);
+  assert.deepEqual(stm32ClangSteps(own).map((s) => s.args.at(-1)), ['out/obj/silinx_system.c.o', 'out/obj/src_main.c.o', 'out/obj/src_startup_stm32f103.s.o', 'out/obj/silinx_stdio.c.o', 'out/n.map'.replace(/^/, '-Map=')]);
   assert.equal(stm32ClangSteps(own)[0].args[0], '--target=thumbv7m-none-eabi');
   assert.deepEqual(stm32ClangSteps(own).at(-1).args.slice(0, 3), ['-T', 'src/my.ld', '--gc-sections']);
 });
@@ -229,14 +282,15 @@ test('#6647 the compiler\'s messages by the project\'s file and line: an error, 
   assert.equal(err.elf, null);
 });
 
-test('#6647 the flash and the SRAM overflowed, floating point in the browser\'s build: said as such', async () => {
+test('#6647 the flash and the SRAM overflowed: said as such; floating point in the browser\'s build linked (#7037)', async () => {
   const flash = await buildClang('stm32f103c8', { 'node/main.c': '__attribute__((used, retain)) const char big[70000] = { 1 };\nint main(void) { return 0; }\n' });
   assert.equal(flash.errors.length, 1);
   assert.match(flash.errors[0], /^ERROR: the program does not fit in the STM32F103C8's 64 KB of flash: \d+ bytes too many$/);
   const sram = await buildClang('stm32f103c8', { 'node/main.c': 'char buf[20000];\nint main(void) { buf[1] = 1; return buf[2]; }\n' });
   assert.deepEqual(sram.errors, [`ERROR: the program's data does not fit in the STM32F103C8's 20 KB of SRAM (the stack's 1 KB kept): ${20000 + STACK - 20480} bytes too many`]);
   const float = await buildClang('stm32f401re', { 'node/main.c': 'volatile float x = 1.5f;\nint main(void) { return (int) (x * 3.0f); }\n' });
-  assert.deepEqual(float.errors, ['ERROR: the program uses floating point, which the browser\'s build cannot link yet (no C library for Thumb in it): compile it with the local server\'s arm-none-eabi-gcc']);
+  assert.deepEqual([float.errors, float.warnings], [[], []]);
+  assert.ok(float.elf instanceof Uint8Array);
   // GNU ld's overflow, as gcc's link says it
   assert.deepEqual(stm32Messages('/usr/bin/ld: out/n.elf section `.text\' will not fit in region `FLASH\'\n/usr/bin/ld: region `FLASH\' overflowed by 1200 bytes\ncollect2: error: ld returned 1 exit status', () => null, 'stm32f401re').errors,
     ['ERROR: collect2: error: ld returned 1 exit status', 'ERROR: the program does not fit in the STM32F401RE\'s 512 KB of flash: 1200 bytes too many']);
