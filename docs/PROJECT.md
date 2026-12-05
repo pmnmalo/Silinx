@@ -6,7 +6,7 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
 ```json
 {
   "name": "blinky",
-  "version": 2,
+  "version": 3,
   "profile": "fpga",
   "device": { "family": "spartan3e", "part": "xc3s500e", "package": "fg320", "speed": "-4" },
   "board": "s3e-starter",
@@ -24,6 +24,14 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
 ```
 
 * `role: design` files go to synthesis; `role: sim` files are only used for simulation.
+* **A single device's settings on its bench part** (#7191, the project model #7189; format 3): in an FPGA project with one
+  device on its bench (a board, or a device's own chip, #7204) its `top`, `constraints`, `preferredLanguage` and
+  `vhdlStandard` are that part's node settings (`module`, `constraints`, `lang`, `vhdlStandard`, as a multi-device project's
+  nodes' are), not silinx.json's: the stores read them into the project as before (`core/device-settings.js`
+  projectFromBench) and a write puts them back on the part (benchFromProject). A project of format 2 keeps them in its
+  silinx.json until its first save, a version of it kept first (`before-migrate`); a description written with no `top`
+  (a pull, an import) leaves its part's. A circuit, a multi-device project and a processor board's keep them in
+  silinx.json. Its VHDL standard is set on the part too (its Properties, `edit_circuit`'s `set`: `vhdlStandard` '2008').
 * **A device's folder** (#7013, roadmap #6906's phase 3): each device's files live in its own folder, named by the
   device's name on the bench (its board's id by default: `basys2`, a second Basys2 `basys2_2`; a chip's part), with the
   same sub-folders as at a project's root before: `basys2/src/top.vhd`, `basys2/sim/tb_top.vhd`,

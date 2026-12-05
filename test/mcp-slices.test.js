@@ -31,7 +31,7 @@ test('run_process synthesize at Optimization Area: the two netlists\' slices as 
   const r = await ok('run_process', { project: 't', process: 'synthesize' });
   const m = /Optimization Area: the usual mapping (\d+) slices, (\d+) LUTs, the mappings for speed (\d+) slices, (\d+) LUTs: (the usual mapping|the mappings for speed') kept\./.exec(r.text);
   assert.ok(m, r.text);
-  const top = JSON.parse(fs.readFileSync(path.join(P.projectDir('t'), 'silinx.json'), 'utf8')).top;
+  const top = (await P.readProject('t')).top;   // (a single device's on its bench's part, #7191)
   const json = fs.readFileSync(path.join(P.projectDir('t'), 'build', 'open', `${top}.json`), 'utf8');
   const kept = m[5] === 'the usual mapping' ? +m[1] : +m[3];
   assert.equal(kept, sliceEstimate(json, top));

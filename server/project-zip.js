@@ -5,6 +5,8 @@
 //   kind 'silinx': the whole Silinx project as it is — silinx.json and every project file
 // and the entries of a zip (or of a folder read as one) made into a new project: its .xise (an ISE project) or its
 // silinx.json (a Silinx one), every other file kept with its path.
+import { withoutDeviceSettings, projectFromBench } from '../core/device-settings.js';
+import { BENCH_PATH } from '../core/system-doc.js';
 import fs from 'node:fs/promises';
 import fss from 'node:fs';
 import path from 'node:path';
@@ -160,6 +162,13 @@ async function importInto(P, name, gated, entries, bad) {
     let saved = null;
     // (its byte order mark skipped; one that is no JSON said, its settings not restored, #4755)
     try { saved = parseDescription(text(pjEntry)); } catch (e) { result.warnings.push(`silinx.json: not read (${e.message}): its settings not restored`); }
+    // (a description of format 3, #7191: the settings it has not are its bench's part's, never the new project's defaults; one of
+    // before, those it has not are the defaults, as they were)
+    let format3 = false;
+    try { format3 = Number(JSON.parse(text(pjEntry).replace(/^\uFEFF/, '')).version) >= 3; } catch { /* not read: said above */ }
+    // (a single device's settings on its bench's part, #7191: the zip's description read with the zip's bench)
+    const benchEntry = entries.find((e) => rel(e.path) === BENCH_PATH);
+    if (saved && typeof saved === 'object' && !Array.isArray(saved)) saved = projectFromBench(saved, benchEntry ? text(benchEntry) : null);
     if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
       // its file paths stay inside the project (a path that leaves it is dropped, with a warning), and are names the
       // import gate takes: no hidden file, no silinx.json (a write target once the constraints are updated, #3411)
@@ -174,7 +183,7 @@ async function importInto(P, name, gated, entries, bad) {
       if (Array.isArray(saved.files)) saved.files = saved.files.filter(f => keep(f?.path, 'file'));
       if (typeof saved.constraints === 'string' && saved.constraints && !keep(saved.constraints, 'constraints')) delete saved.constraints;
       const exists = p => { try { return fss.existsSync(P.safeJoin(P.projectDir(name), p)); } catch { return false; } };
-      project = await P.updateProject(name, cur => ({ ...cur, ...(xiseEntry ? { board: saved.board ?? cur.board, stimuli: saved.stimuli || {}, preferredLanguage: saved.preferredLanguage, ...(saved.vhdlStandard === '2008' ? { vhdlStandard: '2008' } : {}), impl: { ...cur.impl, ...saved.impl } } : { ...saved, name, trusted: false }) }));
+      project = await P.updateProject(name, cur => ({ ...(xiseEntry || !format3 ? cur : withoutDeviceSettings(cur, saved)), ...(xiseEntry ? { board: saved.board ?? cur.board, stimuli: saved.stimuli || {}, preferredLanguage: saved.preferredLanguage, ...(saved.vhdlStandard === '2008' ? { vhdlStandard: '2008' } : {}), impl: { ...cur.impl, ...saved.impl } } : { ...saved, name, trusted: false }) }));
       if (!xiseEntry) {
         for (const f of Array.isArray(saved.files) ? saved.files : []) if (f?.path && !exists(f.path)) result.missing.push(f.path);
         // (a constraints file not in the zip is missing, but the device's default, a new project's not written yet, #4288, #4356)

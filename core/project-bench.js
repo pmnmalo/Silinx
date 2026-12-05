@@ -116,7 +116,9 @@ export function benchForTarget(text, pj) {
   let n = 1;
   while (ids.has(`${pre}${n}`)) n++;
   const id = old && old.id.replace(/\d+$/, '') === pre ? old.id : `${pre}${n}`;
-  const placed = { ...part, id, ...(old ? { x: old.x, y: old.y, ...(old.rot ? { rot: old.rot } : {}), label: old.label ?? part.label } : {}) };
+  // (its device's settings, its top, constraints, language and standard, #7191: the new part's, as the device is the same)
+  const settings = old ? Object.fromEntries(['module', 'constraints', 'lang', 'vhdlStandard'].filter((k) => old[k] != null).map((k) => [k, old[k]])) : {};
+  const placed = { ...part, id, ...(old ? { x: old.x, y: old.y, ...(old.rot ? { rot: old.rot } : {}), label: old.label ?? part.label, ...settings } : {}) };
   const out = normalizeCircuit({ ...m, parts: old ? m.parts.map((p) => (p === old ? placed : p)) : [...m.parts, placed] });
   // (the wires' ends on one of the old part's pins and on none of the new one's: said)
   const at = (p) => new Set(partPins(p).map((q) => `${q.x},${q.y}`));

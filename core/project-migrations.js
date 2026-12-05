@@ -17,3 +17,9 @@ export function projectV1toV2(pj) {
   if (!Array.isArray(out.files)) out.files = [];
   return out;
 }
+
+/** A description of version 2 as version 3 (#7191): as it is. Format 3 keeps a single device's settings (its top,
+ *  constraints, language, VHDL standard) on its bench part, which a description alone cannot reach: the stores move them
+ *  there on its first save (core/device-settings.js benchFromProject), a version of the project kept first; read as they
+ *  are till then. */
+export const projectV2toV3 = (pj) => ({ ...pj });

@@ -39,11 +39,12 @@ export async function openMigration(io) {
   if (bench || plan) {
     // (an older description rewritten by the move: its own version, as it was, before anything moved; else ours)
     if (!(plan && await io.older())) await io.keepVersion();
-    if (plan) await io.writeProject(plan.project);
     if (bench) await io.writeFile(bench.path, bench.text);
     if (plan) {
       for (const m of plan.moves) await io.renameFile(m.from, m.to);
       for (const w of plan.writes) await io.writeFile(w.path, w.text);
+      // (its description last, #7191: a single device's settings then put on its bench's part as written)
+      await io.writeProject(plan.project);
     }
     return { migrated: bench ? [bench.path] : [], removed: [], refused: null, ...(plan ? { moved: deviceFolderLine(io.name, plan) } : {}) };
   }

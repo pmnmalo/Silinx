@@ -52,7 +52,7 @@ test('#4758 a file, the description, the merge\'s backup, an import\'s files: fl
   const dir = P.projectDir('Synced');
   assert.ok(await syncs(() => P.writeFile('Synced', 'src/a.vhd', 'entity a is end;\n')) >= 2, 'the file and the description');
   assert.equal(await syncs(() => P.writeAtomic(path.join(dir, 'notes.txt'), 'x')), 1);
-  assert.equal(await syncs(() => P.updateProject('Synced', pj => ({ ...pj, top: 'a' }))), 1);
+  assert.equal(await syncs(() => P.updateProject('Synced', pj => ({ ...pj, top: 'a' }))), 2, 'its top on its bench\'s part (#7191), then the description');
   const { mergeStorage } = await import('../server/merge-projects.js');
   assert.equal(await syncs(() => mergeStorage(P).backup.set('Synced', { files: {} })), 1);
   const { importProjectEntries } = await import('../server/project-zip.js');

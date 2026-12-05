@@ -122,7 +122,7 @@ test('projects: create (empty + template), list, read with file tree, write, del
   assert.equal(r.status, 200);
   assert.equal(r.body.name, 'Alpha');
   const saved = JSON.parse(await fs.readFile(path.join(P.projectDir('Alpha'), 'silinx.json'), 'utf8'));
-  assert.equal(saved.top, 'x');
+  assert.equal((await P.readProject('Alpha')).top, 'x');   // (on its bench's part, #7191)
   assert.equal(saved.fileTree, undefined);
   for (const bad of [[1, 2], '"text"']) {
     r = await call('PUT', '/projects/Alpha', typeof bad === 'string' ? bad : bad, typeof bad === 'string' ? { 'content-type': 'text/plain' } : {});

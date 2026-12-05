@@ -24,7 +24,9 @@ import { ANCESTOR_FILE, isProjectId, originOf } from '../../core/project-rev.js'
 import { SYSTEM_KIND, DESIGN_KIND, boardRefusal, circuitExample, createRefusal, isDesignOnly, isSystemProject, newSystemKind } from '../../core/project-kind.js';
 import { exampleName } from '../../core/examples.js';
 import { profileOf } from '../../core/project-profile.js';
-import { newSystemFiles } from '../../core/system-doc.js';
+import { newSystemFiles, BENCH_PATH } from '../../core/system-doc.js';
+// (a single device's settings on its bench's part, #7191: loaded on first use, not at start-up, #5093)
+const deviceSettings = () => import('../../core/device-settings.js');
 
 // an example's copy (`json`, `files`: its texts by path, its bench among them) moved into its device's folder (#7013, as the
 // server's: core/device-folder.js singleDeviceLayout), or as it is
@@ -47,6 +49,7 @@ import { langOfPath } from '../../core/file-kinds.js';
 import { registerWritten, renameEntries, deleteEntries } from '../../core/project-entries.js';
 import { expiredTrash } from '../../core/trash.js';
 import { downgradeRefusal, migratingWrite, newerProjectRefusal } from '../../core/doc-format.js';
+import { versionField } from '../../core/doc-envelope.js';
 import { changedMeanwhile, textTag } from '../../core/text-tag.js';
 import { migrateProject, olderProject, parseDescription, sameDescription } from '../../core/project-json.js';
 import { processorBoardOf } from '../../core/processor-board.js';
@@ -108,6 +111,10 @@ export function normalizeProjectJson(saved, name) {
   json.device = { family: str(dev.family, DEFAULT_DEVICE.family), part: str(dev.part, DEFAULT_DEVICE.part), package: str(dev.package, DEFAULT_DEVICE.package), speed: str(dev.speed, DEFAULT_DEVICE.speed) };
   json.board = typeof saved.board === 'string' ? saved.board : null;
   json.top = str(saved.top); json.simTop = str(saved.simTop);
+  // (format 3, #7191: a single device's top and constraints on its bench's part, absent here: kept absent, so that its part's
+  // are read, never written over by a default)
+  const onPart = (versionField(saved) ?? 0) >= 3;
+  if (onPart && !('top' in saved)) delete json.top;
   const seen = new Set();
   json.files = [];
   for (const f of Array.isArray(saved.files) ? saved.files : []) {
@@ -119,7 +126,8 @@ export function normalizeProjectJson(saved, name) {
     // (a VHDL file's own standard, #6801: none, the project's)
     json.files.push({ path, lang, role: f.role === 'sim' ? 'sim' : 'design', ...(lang === 'vhdl' && (f.vhdlStandard === '93' || f.vhdlStandard === '2008') ? { vhdlStandard: f.vhdlStandard } : {}) });
   }
-  if (saved.constraints == null || saved.constraints === '') json.constraints = null;
+  if (onPart && !('constraints' in saved)) delete json.constraints;
+  else if (saved.constraints == null || saved.constraints === '') json.constraints = null;
   else {
     json.constraints = safePath(saved.constraints);
     if (!json.constraints) warnings.push(`${PROJECT_FILE}: constraints path outside the project dropped (${typeof saved.constraints === 'string' ? saved.constraints : JSON.stringify(saved.constraints)})`);
@@ -612,7 +620,8 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null, devi
   const S = () => getStore();
   // silinx.json read through its migrations (#5907: in memory) and written in this Silinx's version, a version of the
   // project kept before its first save in it (beforeMigrate, as a document's, #5906)
-  const loaded = async (name, opts) => { const p = await S().load(name, opts); return p && plain(p.json) ? { ...p, json: migrateProject(p.json) } : p; };
+  // (a single device's settings on its bench part, #7191: read into the project as the local server's)
+  const loaded = async (name, opts) => { const p = await S().load(name, opts); return p && plain(p.json) ? { ...p, json: (await deviceSettings()).projectFromBench(migrateProject(p.json), p.files?.[BENCH_PATH] ?? null) } : p; };
   // (a project of a newer Silinx version: read-only, nothing of it written, as the local server's, #7190; build/'s files, a
   // run's outputs, apart)
   const writable = (name, p, path = null) => {
@@ -627,7 +636,16 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null, devi
       if (sameDescription({ ...was.json, name }, { ...json, name })) return undefined;
       if (beforeMigrate) await Promise.resolve().then(() => beforeMigrate(name, { json: was.json })).catch(() => {});
     }
-    return S().saveJson(name, migrateProject(json));
+    // (a single device's settings onto its bench part, #7191, as the local server's: the bench written first, when they changed)
+    const split = (await deviceSettings()).benchFromProject(migrateProject(json), was?.files?.[BENCH_PATH] ?? null);
+    if (split?.bench) await S().writeFile(name, BENCH_PATH, split.bench);
+    return S().saveJson(name, split ? split.json : migrateProject(json));
+  };
+  // a new project written whole (New Project, an import), as the local server writes one: a single device's settings on its
+  // bench's part (#7191)
+  const create = async (name, json, files = {}, opts) => {
+    const sp = (await deviceSettings()).benchFromProject(json, files[BENCH_PATH] ?? null);
+    return S().create(name, sp ? sp.json : json, sp?.bench ? { ...files, [BENCH_PATH]: sp.bench } : files, opts);
   };
   // (#4735: a folder on the disk's projects: the user's own recorded as trusted, the migration first; none in the
   // browser's own storage, which nothing but Silinx writes)
@@ -638,7 +656,11 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null, devi
     trustRecords.record(folder(), name);
   };
   const ops = {
-    list: async () => (await S().list()).map(j => ({ name: j.name, device: j.device, top: j.top, board: j.board, modified: j.modified || 0 })),
+    list: async () => Promise.all((await S().list()).map(async (j0) => {
+      // (a single device's top on its bench part, #7191)
+      const j = 'top' in j0 ? j0 : (await deviceSettings()).projectFromBench(j0, (await S().load(j0.name).catch(() => null))?.files?.[BENCH_PATH] ?? null);
+      return { name: j.name, device: j.device, top: j.top, board: j.board, modified: j0.modified || 0 };
+    })),
     load: name => loaded(name),
     create: async ({ name, template: given = 'empty', device, board, kind = null, bench = true }) => {
       const template = exampleName(given);   // (an example's old name, #5894)
@@ -663,7 +685,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null, devi
           const mb = await (await import('../../core/circuit-module-bench.js')).exampleModuleBench(c.project, files);
           if (mb) files['bench/bench.circ.json'] = mb.text;
           await recordOwn(name);
-          await S().create(name, migrateProject(c.project), await withBench(c.project, files));
+          await create(name, migrateProject(c.project), await withBench(c.project, files));
           return clone(c.project);
         }
         if (device) json.device = device;
@@ -693,7 +715,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null, devi
         let made = { json, files: await withBench(json, files) };
         if (deviceFolders()) made = await intoDeviceFolder(made.json, made.files);
         await recordOwn(name);
-        await S().create(name, migrateProject(made.json), made.files);
+        await create(name, migrateProject(made.json), made.files);
         return clone(made.json);
       }
       // (an FPGA project's files in its device's folder, #7013, as the server's)
@@ -702,7 +724,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null, devi
       await recordOwn(name);
       // (a multi-device project: its System document and its bench, its one node, #6328)
       const sysFiles = newSystemKind(kind) ? Object.fromEntries(newSystemFiles(name, json.preferredLanguage, { bench: bench !== false }).map((f) => [f.path, f.text])) : {};
-      await S().create(name, json, await withBench(json, sysFiles), { dirs: newProjectDirs(kind, folder) });   // (none for a multi-device project, #6111)
+      await create(name, json, await withBench(json, sysFiles), { dirs: newProjectDirs(kind, folder) });   // (none for a multi-device project, #6111)
       return clone(json);
     },
     /** A whole project at once (imports, bundles, copies): its description normalised (what it drops
@@ -712,7 +734,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null, devi
       const clean = normalizeProjectJson(json, name).json;
       const out = {};
       for (const [k, v] of Object.entries(files)) { const p = cleanPath(k); if (!isDescriptor(p)) out[p] = v; }
-      await S().create(name, migrateProject(clean), out);
+      await create(name, migrateProject(clean), out);
       return clone(clean);
     },
     project: async name => {
@@ -790,7 +812,10 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null, devi
       if (beforeMigrate && migratingWrite(path, p.files[path] ?? null, text)) await Promise.resolve().then(() => beforeMigrate(name)).catch(() => {});
       await S().writeFile(name, path, text);
       const json = clone(p.json);
-      if (registerWritten(json, path)) await saveJson(name, json);   // (core/project-entries.js, as the server's, #4733)
+      // (its bench: its single device's settings kept in its silinx.json if the part that held them goes, as the server's, #7191)
+      const left = path === BENCH_PATH ? (await deviceSettings()).leftSettings(p.files[BENCH_PATH] ?? null, text, p.json) : null;
+      if (left) Object.assign(json, left);
+      if (registerWritten(json, path) || left) await saveJson(name, json);   // (core/project-entries.js, as the server's, #4733)
       return { ok: true, tag: textTag(text) };
     },
     renameFile: async (name, from, to) => {

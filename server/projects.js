@@ -23,6 +23,7 @@ import { PROJECT_NAME_RE, projectNameError, sameProject } from '../core/project-
 import { DESIGN_KIND, boardRefusal, circuitExample, createRefusal, newSystemKind } from '../core/project-kind.js';
 import { exampleName } from '../core/examples.js';
 import { newSystemFiles, BENCH_PATH } from '../core/system-doc.js';
+import { projectFromBench, benchFromProject, benchSettingsKey, leftSettings } from '../core/device-settings.js';
 import { newProjectJson, newProjectDirs, projectJsonText } from '../core/project-defaults.js';
 import { renameProblem, renamedFile } from '../core/project-rename.js';
 import { withFileLock } from './project-lock.js';
@@ -135,6 +136,7 @@ export async function listProjects() {
     let pj;
     try { pj = parseDescription(text); if (!pj || typeof pj !== 'object' || Array.isArray(pj)) throw new SyntaxError('not an object'); }
     catch (e) { return { name: ent.name, damaged: damagedText(e), modified: await lastChange(dir) }; }
+    pj = projectFromBench(pj, await benchText(dir));   // (a single device's top on its bench part, #7191)
     return { name: ent.name, device: pj.device, top: pj.top, board: pj.board, ...(pj.kind ? { kind: pj.kind } : {}), ...(pj.profile ? { profile: pj.profile } : {}), modified: await lastChange(dir) };
   });
   return out.filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
@@ -213,7 +215,11 @@ export async function readProject(name) {
   catch { throw new HttpError(404, `project '${name}' not found`); }
   try { pj = parseDescription(text); if (!pj || typeof pj !== 'object' || Array.isArray(pj)) throw new SyntaxError('not an object'); }
   catch (e) { throw new HttpError(422, damagedMessage(name, e)); }
-  etags.set(pj, descriptionEtag(text));
+  // (a single device's settings on its bench part, #7191: read into the project as they were in its description; its
+  // revision theirs too)
+  const bench = await benchText(dir);
+  pj = projectFromBench(pj, bench);
+  etags.set(pj, descriptionEtag(text + benchSettingsKey(bench)));
   const ct = await cloneTrust(dir);
   if (ct) Object.assign(pj, { trusted: false }, ct.madeBy ? { madeBy: ct.madeBy } : {});
   // (#4735: and a record of its folder outside it, server/trust-store.js; none: untrusted, said as one Silinx did not make)
@@ -310,8 +316,12 @@ const changeHooks = new Set();
 export const onProjectChange = fn => { changeHooks.add(fn); return () => changeHooks.delete(fn); };
 const changed = name => { for (const fn of changeHooks) { try { fn(name); } catch { /* a hook's own */ } } };
 
+// the text of a project's bench (`dir` its folder), null when it has none (#7191: its single device's settings)
+const benchText = dir => fs.readFile(safeJoin(dir, BENCH_PATH), 'utf8').catch(() => null);
+
 async function writeProjectUnlocked(name, pj) {
   const dir = projectDir(name);
+  const bench = await benchText(dir);
   const badTop = topNameError(pj);
   if (badTop) throw new HttpError(400, badTop);
   const clean = JSON.parse(projectJsonText(name, pj));   // (core/project-defaults.js, as the browser edition's, #4766)
@@ -333,12 +343,16 @@ async function writeProjectUnlocked(name, pj) {
   if (newer) throw new HttpError(409, newer);
   if (olderProject(was) && sameDescription({ ...asIs, name }, clean)) {
     const kept = ct ? { ...clean, trusted: false, ...(ct.madeBy ? { madeBy: ct.madeBy } : {}) } : unrecorded ? { ...clean, trusted: false, madeBy: UNRECORDED } : clean;
-    etags.set(kept, descriptionEtag(wasText));
+    etags.set(kept, descriptionEtag(wasText + benchSettingsKey(bench)));
     return kept;
   }
   if (olderProject(was)) await (await import('./versions.js')).versionBefore(await import('./projects.js'), name, 'before-migrate', { json: was });
+  // (a single device's settings onto its bench part, #7191 (format 3): its description without them; the bench written
+  // first, only when they changed)
+  const split = benchFromProject(clean, bench);
+  if (split?.bench) await writeAtomic(safeJoin(dir, BENCH_PATH), split.bench, dir);
   const tmp = path.join(dir, `.${PROJECT_FILE}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`);
-  const text = JSON.stringify(clean, null, 2) + '\n';
+  const text = JSON.stringify(split ? split.json : clean, null, 2) + '\n';
   try {
     await writeSynced(tmp, text);
     noteWritten(file, text);
@@ -349,7 +363,7 @@ async function writeProjectUnlocked(name, pj) {
   }
   const out = ct ? { ...clean, trusted: false, ...(ct.madeBy ? { madeBy: ct.madeBy } : {}) }
     : unrecorded ? { ...clean, trusted: false, madeBy: UNRECORDED } : clean;
-  etags.set(out, descriptionEtag(text));
+  etags.set(out, descriptionEtag(text + benchSettingsKey(split?.bench ?? bench)));
   changed(name);
   return out;
 }
@@ -809,6 +823,10 @@ export async function writeFile(name, rel0, text, { ifMatch = null } = {}) {
       // never stops the save, as a risky command's version)
       if (migratingWrite(rel, was, text)) await (await import('./versions.js')).versionBefore(await import('./projects.js'), name, 'before-migrate');
     }
+    // (its bench: the project as it was read with it, its single device's settings kept in its silinx.json if the part that
+    // held them goes, #7191)
+    const benchWas = rel === BENCH_PATH ? await fs.readFile(full, 'utf8').catch(() => null) : null;
+    const pjWas = rel === BENCH_PATH ? await readProject(name).catch(() => null) : null;
     try {
       await fs.mkdir(path.dirname(full), { recursive: true });
       await writeAtomic(full, text, dir);   // (a reader, or a crash, never sees a half-written / empty file)
@@ -817,7 +835,9 @@ export async function writeFile(name, rel0, text, { ifMatch = null } = {}) {
     // synthesis); a file written again is back in the project (not excluded).
     // (core/project-entries.js registerWritten, as the browser edition's store, #4733; written only when it changes)
     const pj = await readProject(name);
-    if (registerWritten(pj, rel)) await writeProjectUnlocked(name, pj);
+    const left = rel === BENCH_PATH ? leftSettings(benchWas, text, pjWas) : null;
+    if (left) Object.assign(pj, left);
+    if (registerWritten(pj, rel) || left) await writeProjectUnlocked(name, pj);
   });
   if (!inBuild) changed(name);
 }
