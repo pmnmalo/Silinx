@@ -116,3 +116,17 @@ test('#7348 a System with one device on its bench, or a project with a System do
   // (the same single device without the System document: moved, as before)
   assert.equal(singleDeviceLayout(before, ['src/top.vhd', 'constraints/top.ucf', BENCH], { [BENCH]: bench(part('F1', 'fpga-basys2')) })?.folder, 'basys2');
 });
+
+// #7349: an exercise's own files (its reference, test benches, vectors: named relative to it) stay with it at the root,
+// never moved apart into the device's folder; the student's sources moved as before
+test('#7349 a single device with an exercise: its reference and test benches stay beside it, its sources moved', () => {
+  const ex = fs.readFileSync(path.join(ROOT, 'exercises/counter4/counter4.exercise.json'), 'utf8');
+  const files = ['src/counter4.vhd', 'ref/counter4.vhd', 'tb/tb_counter4.vhd', 'tests/count.vec', 'counter4.exercise.json', BENCH];
+  const pj = { name: 'x', profile: 'fpga', board: 'basys2', top: 'counter4', constraints: 'constraints/top.ucf',
+    files: [{ path: 'src/counter4.vhd', lang: 'vhdl' }, { path: 'ref/counter4.vhd', lang: 'vhdl' }, { path: 'tb/tb_counter4.vhd', lang: 'vhdl', role: 'sim' }] };
+  const r = singleDeviceLayout(pj, files, { [BENCH]: bench(part('F1', 'fpga-basys2')), 'counter4.exercise.json': ex });
+  assert.deepEqual(r.moves, [{ from: 'src', to: 'basys2/src' }]);
+  assert.deepEqual(r.project.files.map((f) => f.path), ['basys2/src/counter4.vhd', 'ref/counter4.vhd', 'tb/tb_counter4.vhd']);
+  // (an exercise whose text is not read: as before, its listed files moved)
+  assert.deepEqual(singleDeviceLayout(pj, files, { [BENCH]: bench(part('F1', 'fpga-basys2')) }).moves.map((m) => m.from), ['ref', 'src', 'tb']);
+});

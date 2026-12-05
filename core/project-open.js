@@ -12,7 +12,7 @@
 import { isSystemProject } from './project-kind.js';
 import { isSystemFile, OLD_BENCH_PATH, BENCH_PATH } from './system-doc.js';
 import { missingBench } from './project-bench.js';
-import { singleDeviceLayout, deviceFolderLine } from './device-folder.js';
+import { singleDeviceLayout, deviceFolderLine, EXERCISE_RE } from './device-folder.js';
 import { migrateToBench } from './bench-migrate.js';
 import { VIEW_RE } from './view-hdl.js';
 import { newerProject } from './doc-format.js';
@@ -101,7 +101,7 @@ async function ownPrograms(io) {
 // has none yet), or null (nothing to move, or the device folders off)
 async function folderPlan(io, bench) {
   if (!io.deviceFolders) return null;
-  const t = await texts(io, io.files.filter((f) => f === BENCH_PATH || VIEW_RE.test(f)));
+  const t = await texts(io, io.files.filter((f) => f === BENCH_PATH || VIEW_RE.test(f) || EXERCISE_RE.test(f)));   // (an exercise's: its files with it, #7349)
   if (bench) t[bench.path] = bench.text;
   return singleDeviceLayout(io.project, bench ? [...io.files, bench.path] : io.files, t);
 }
