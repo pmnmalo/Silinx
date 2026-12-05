@@ -76,7 +76,11 @@ uiTest('#4641 Rename Project…: the dialog\'s checks, the open project renamed 
   // built under its new name (the Silinx toolchain's synthesis, the project's since #6940: its netlist in RenC's build folder)
   await page.treeRow('#procs', 'Synthesize - Yosys', { dbl: true });
   await page.waitConsole(/Process "Synthesize - Yosys" (completed successfully|failed)/, { timeout: 120000 });
-  assert.match(await page.consoleText(), /Process "Synthesize - Yosys" completed successfully(?! with)/);
+  // (its one warning, exactly: the project's ports have no pin, no constraints, #6288)
+  const log = await page.consoleText();
+  assert.match(log, /Process "Synthesize - Yosys" completed successfully with 1 warning\(s\)$/m);
+  assert.deepEqual(log.split('\n').filter((l) => /^WARNING/.test(l)), [
+    'WARNING: 2 port bit(s) have no LOC constraint (a, y): Silinx assigns free I/O pins automatically - do NOT program real hardware with this bitstream']);
   assert.ok(await exists(path.join(env.server.workspace, 'RenC', 'build', 'open', 'top.json')));
   // (the build's one warning: the project has no constraints)
   assert.deepEqual(await problems(page, from), ['WARNING: 2 port bit(s) have no LOC constraint (a, y): Silinx assigns free I/O pins automatically - do NOT program real hardware with this bitstream']);
