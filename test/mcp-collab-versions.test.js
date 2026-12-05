@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 import { closable } from './server-close.js';
 import { followRoom } from '../core/collab-client.js';
 import { docFile } from '../core/collab-doc.js';
@@ -47,7 +49,7 @@ async function call(name, args = {}) {
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 // (a tool's text with its untrusted label and its versions' times taken out)
 const plain = t => t.replace(/^\[Untrusted[^\n]*\]\n/, '').replace(/\n\[End of untrusted content[^\n]*\]$/, '').replace(/\d{4}-\d\d-\d\d \d\d:\d\d/g, 'TIME');
-const T = 'src/timer.vhd';
+const T = 'basys2/src/timer.vhd';
 
 test('#5742 follow_project version: the owner\'s versions listed; an editor\'s save and restore done by the owner, its name the author; a viewer refused', async () => {
   await ok('new_project_from_example', { name: 'vlive', example: 'traffic-fpga' });
@@ -63,7 +65,7 @@ test('#5742 follow_project version: the owner\'s versions listed; an editor\'s s
   assert.equal(plain(ls.text), "1 version(s) of the owner's, newest first:\n  1  TIME  MCP  saved by hand: as made  (+10)");   // (its bench too, #6834)
   // the editor's change, then a version of it kept, its name the author
   const w = await ok('follow_project', { link: editLink, write: { path: T, text: `-- by Rui\n${orig}` } });
-  assert.ok(w.text.includes('Wrote src/timer.vhd'), w.text);
+  assert.ok(w.text.includes('Wrote basys2/src/timer.vhd'), w.text);
   await until(async () => (await P.readFile('vlive', T)) === `-- by Rui\n${orig}`, 'the edit on the disk');
   const s = await ok('follow_project', { link: editLink, version: { action: 'save', name: 'Rui\'s line' } });
   assert.equal(plain(s.text), "Rui saved version 2: Rui's line.");
@@ -74,12 +76,12 @@ test('#5742 follow_project version: the owner\'s versions listed; an editor\'s s
   assert.deepEqual(ix.versions.map(v => [v.id, v.editor ?? false]), [['1', false], ['2', true]]);
   // a restore of one file: done by the owner, on its disk, at the follower's; the project before it kept
   const r = await ok('follow_project', { link: editLink, version: { action: 'restore', id: '1', path: T } });
-  assert.equal(plain(r.text), 'Rui restored src/timer.vhd as version 1 had it: 1 file(s) written, 0 removed; the project before it kept as version 2.');
+  assert.equal(plain(r.text), 'Rui restored basys2/src/timer.vhd as version 1 had it: 1 file(s) written, 0 removed; the project before it kept as version 2.');
   assert.equal(await P.readFile('vlive', T), orig);
   await until(() => docFile(page.doc, T) === orig, 'the restore at the follower\'s');
   assert.deepEqual((await serverVersions(P).list('vlive')).slice(0, 1).map(v => [v.id, v.reason, v.of, v.author]), [['3', 'restore', '1', 'Rui']]);
   // the answer's line among the share's warnings (the owner's console)
-  assert.match((await ok('share_project', { project: 'vlive', action: 'status' })).text, /Rui restored src\/timer\.vhd as version 1 had it/);
+  assert.match((await ok('share_project', { project: 'vlive', action: 'status' })).text, /Rui restored basys2\/src\/timer\.vhd as version 1 had it/);
   // a version that is not there: its error, the answer's line
   const no = await call('follow_project', { link: editLink, version: { action: 'restore', id: '99' } });
   assert.deepEqual([no.isError, no.text], [true, "follow_project: version: Rui: Restore Version: no version 99 of 'vlive' (versions list: the versions kept)"]);
@@ -101,7 +103,7 @@ test('#6238 an editor\'s restore of a version into a trusted shared project: the
   await P.writeFile('vtrust', T, `-- the owner's\n${orig}`);
   assert.equal((await P.readProject('vtrust')).trusted, undefined);
   const { data: { editLink } } = await ok('share_project', { project: 'vtrust', name: 'Ana', server: base, editors: true });
-  const line = 'Rui restored src/timer.vhd as version 1 had it: 1 file(s) written, 0 removed; the project before it kept as version 2.';
+  const line = 'Rui restored basys2/src/timer.vhd as version 1 had it: 1 file(s) written, 0 removed; the project before it kept as version 2.';
   const r = await ok('follow_project', { link: editLink, name: 'Rui', version: { action: 'restore', id: '1', path: T } });
   assert.equal(plain(r.text), line);
   assert.equal(await P.readFile('vtrust', T), orig);

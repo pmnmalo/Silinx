@@ -6,6 +6,8 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { scratchEnv } from './server-helpers.js';
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 
 const tmp = await scratchEnv('silinx-mcp-flow-files-');
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
@@ -34,10 +36,10 @@ test('#4591 project_info: the constraints the flow reads, in the board\'s format
 
 test('#4591 project_info: a memory image after the constraints; none in build/', async () => {
   await ok('new_project_from_example', { name: 'mem', example: 'blinky-fpga', board: 'basys2' });
-  await ok('write_file', { project: 'mem', path: 'src/rom.mem', text: '00\n01\n' });
+  await ok('write_file', { project: 'mem', path: 'basys2/src/rom.mem', text: '00\n01\n' });
   const info = await ok('project_info', { project: 'mem' });
-  assert.deepEqual(info.data.flowFiles, [{ path: 'constraints/top.ucf', kind: 'constraints' }, { path: 'src/rom.mem', kind: 'memory' }]);
-  assert.deepEqual(flowLines(info.text), ['  implementation and emulation files: constraints/top.ucf (constraints), src/rom.mem (memory)']);
+  assert.deepEqual(info.data.flowFiles, [{ path: 'basys2/constraints/top.ucf', kind: 'constraints' }, { path: 'basys2/src/rom.mem', kind: 'memory' }]);
+  assert.deepEqual(flowLines(info.text), ['  implementation and emulation files: basys2/constraints/top.ucf (constraints), basys2/src/rom.mem (memory)']);
 });
 
 test('#4591 project_info: none for a project with no constraints file yet, the line left out', async () => {

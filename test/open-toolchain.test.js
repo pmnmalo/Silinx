@@ -11,6 +11,8 @@ import fss from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { scratchEnv, makeFakes, isolatedPath, startApp, waitJob, waitLine, writeConfig, HERE, POSIX_ONLY } from './server-helpers.js';
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 
 let tmp, fakes, app, jobs, P, oldPath, OF, tc;
 const XDLRC = path.join(HERE, '..', 'packages', 'silinx-fpga', 'test', 'fixtures', 'fpga', 'route-device.xdlrc');   // xc3s50etq144-4
@@ -242,7 +244,7 @@ for (const [name, part, pkg, ucf, slices, iobs, bytes] of [['N2', 'xc3s1200e', '
     await writeConfig({ mode: 'silinx' });
     assert.equal((await app.call('POST', '/projects', { name, template: 'blinky-fpga' })).status, 200);
     await P.updateProject(name, pj => { pj.board = null; pj.device = DEV(part, pkg); });
-    if (ucf) await fs.writeFile(path.join(P.projectDir(name), 'constraints', 'top.ucf'), ucf);
+    if (ucf) await fs.writeFile(path.join(P.projectDir(name), 'basys2', 'constraints', 'top.ucf'), ucf);
     const j = await waitJob(jobs, await implement(name, { steps: ['synth', 'translate', 'map', 'par', 'bitgen'] }), { timeoutMs: 400000 });
     const log = j.lines.join('\n');
     assert.equal(j.status, 'ok', log);
@@ -274,7 +276,7 @@ test('open mode: a device without a bit database fails with the reason; an unkno
 test('open mode: a VHDL top with capital letters (its netlist is named in lower case) goes through Translate and Map (#31)', { timeout: 300000 }, async () => {
   await writeConfig({ mode: 'silinx' });
   await app.call('POST', '/projects', { name: 'VhdlCaps', device: DEV('xc3s250e', 'cp132') });
-  await app.call('PUT', '/projects/VhdlCaps/file?path=src/Blink_Top.vhd', [
+  await app.call('PUT', '/projects/VhdlCaps/file?path=xc3s250e/src/Blink_Top.vhd', [
     'library ieee;', 'use ieee.std_logic_1164.all;', 'entity Blink_Top is', '  port (CLK : in std_logic; D : in std_logic; Q : out std_logic);', 'end Blink_Top;',
     'architecture rtl of Blink_Top is', 'begin', '  process (CLK) begin if rising_edge(CLK) then Q <= not D; end if; end process;', 'end rtl;', ''].join('\n'));
   // (through Place & Route: nextpnr packs the slices there, #2137)
@@ -288,7 +290,7 @@ test('open mode: a VHDL top with capital letters (its netlist is named in lower 
 test('open mode: a design over the XC3S100E\'s block RAMs fails in Synthesize, the resource named, the summary\'s row over 100 % (#795)', { timeout: 120000 }, async () => {
   await writeConfig({ mode: 'silinx' });
   await app.call('POST', '/projects', { name: 'BramOver', device: DEV('xc3s100e', 'cp132') });
-  await app.call('PUT', '/projects/BramOver/file?path=src/top.v', ['module top(input clk, input [10:0] a, input [7:0] d, input we, output [4:0] q);', 'genvar i;',
+  await app.call('PUT', '/projects/BramOver/file?path=xc3s100e/src/top.v', ['module top(input clk, input [10:0] a, input [7:0] d, input we, output [4:0] q);', 'genvar i;',
     'generate for (i = 0; i < 5; i = i + 1) begin : g', '  wire [7:0] o; wire op;',
     "  RAMB16_S9 r (.CLK(clk), .EN(1'b1), .SSR(1'b0), .WE(we), .ADDR(a), .DI(d), .DIP(1'b0), .DO(o), .DOP(op));", '  assign q[i] = ^o;', 'end endgenerate', 'endmodule', ''].join('\n'));
   await P.updateProject('BramOver', pj => { pj.top = 'top'; });
@@ -309,14 +311,14 @@ test('open mode: a design over the XC3S100E\'s block RAMs fails in Synthesize, t
 test('open mode: a design with errors fails in Synthesize with the messages; Stop cancels a run', { timeout: 60000 }, async () => {
   await writeConfig({ mode: 'silinx' });
   await app.call('POST', '/projects', { name: 'Bad', device: DEV('xc3s250e', 'cp132') });
-  await app.call('PUT', '/projects/Bad/file?path=src/top.v', 'module top(input a, output y);\n  assign y = a & nope;\nendmodule\n');
+  await app.call('PUT', '/projects/Bad/file?path=xc3s250e/src/top.v', 'module top(input a, output y);\n  assign y = a & nope;\nendmodule\n');
   await P.updateProject('Bad', pj => { pj.top = 'top'; });
   const j = await waitJob(jobs, await implement('Bad', { steps: ['synth', 'translate', 'map', 'par', 'bitgen'] }), { timeoutMs: 50000 });
   assert.equal(j.status, 'error');
   assert.equal(j.result.failedStep, 'synth');
   assert.match(j.error, /Silinx toolchain failed in step 'synth'/);
   assert.ok(j.lines.includes('ERROR:Silinx - the design has errors'), j.lines.join('\n'));
-  assert.ok(j.lines.some(l => /^ {2}src\/top\.v:2 .*nope/.test(l)), j.lines.join('\n'));
+  assert.ok(j.lines.some(l => /^ {2}xc3s250e\/src\/top\.v:2 .*nope/.test(l)), j.lines.join('\n'));
   assert.ok(j.lines.includes('=== SILINX FAILED synth (exit 1) ==='));
   const rep = (await app.call('GET', '/projects/Bad/reports')).body;
   assert.equal(rep.source, 'open');

@@ -7,6 +7,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 
 let tmp;
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
@@ -37,25 +39,25 @@ test('#6801 new_source: the four choices of its language; the choice kept as the
   await ok('new_project', { name: 'p4', board: 'basys2', language: 'vhdl-2008' });
   const entry = async (f) => (await P.readProject('p4')).files.find(x => x.path === f);
   const ports = [{ name: 'a', dir: 'in' }, { name: 'y', dir: 'out' }];
-  for (const [language, n, L, file, std] of [['project', 'm_p', 'VHDL-2008', 'src/m_p.vhd', undefined], ['vhdl-93', 'm_93', 'VHDL-93', 'src/m_93.vhd', '93'],
-    ['vhdl-2008', 'm_08', 'VHDL-2008', 'src/m_08.vhd', '2008'], ['verilog', 'm_v', 'Verilog', 'src/m_v.v', undefined], [undefined, 'm_d', 'VHDL-2008', 'src/m_d.vhd', undefined]]) {
+  for (const [language, n, L, file, std] of [['project', 'm_p', 'VHDL-2008', 'basys2/src/m_p.vhd', undefined], ['vhdl-93', 'm_93', 'VHDL-93', 'basys2/src/m_93.vhd', '93'],
+    ['vhdl-2008', 'm_08', 'VHDL-2008', 'basys2/src/m_08.vhd', '2008'], ['verilog', 'm_v', 'Verilog', 'basys2/src/m_v.v', undefined], [undefined, 'm_d', 'VHDL-2008', 'basys2/src/m_d.vhd', undefined]]) {
     const m = await ok('new_source', { project: 'p4', type: 'module', name: n, ports, ...(language ? { language } : {}) });
     assert.equal(m.text, `Created Module (HDL) (${L}) '${file}'.`);
     assert.equal((await entry(file)).vhdlStandard, std, file);
   }
   // a drawing: its own language kept (a VHDL-93 one in a VHDL-2008 project, a Verilog one), the project's none
-  for (const [language, n, own, hdl] of [['vhdl-93', 'd_93', 'vhdl-93', 'src/d_93.vhd'], ['verilog', 'd_v', 'verilog', 'src/d_v.v'], ['project', 'd_p', undefined, 'src/d_p.vhd']]) {
+  for (const [language, n, own, hdl] of [['vhdl-93', 'd_93', 'vhdl-93', 'basys2/src/d_93.vhd'], ['verilog', 'd_v', 'verilog', 'basys2/src/d_v.v'], ['project', 'd_p', undefined, 'basys2/src/d_p.vhd']]) {
     const r = await ok('new_source', { project: 'p4', type: 'boolean', name: n, language });
     assert.equal(r.data.hdl, hdl, n);
-    assert.equal((await P.readProject('p4')).sourceLanguage?.[`src/${n}.bool.json`], own);
+    assert.equal((await P.readProject('p4')).sourceLanguage?.[`basys2/src/${n}.bool.json`], own);
   }
   const { fileStandard } = await import('../core/preferred-language.js');
   const pj = await P.readProject('p4');
-  assert.deepEqual([fileStandard(pj, 'src/d_93.vhd', 'src/d_93.bool.json'), fileStandard(pj, 'src/d_p.vhd', 'src/d_p.bool.json')], ['93', '2008']);
+  assert.deepEqual([fileStandard(pj, 'basys2/src/d_93.vhd', 'basys2/src/d_93.bool.json'), fileStandard(pj, 'basys2/src/d_p.vhd', 'basys2/src/d_p.bool.json')], ['93', '2008']);
   // the test bench of the VHDL-2008 module, VHDL-93 of its own: checked and simulated
   const t = await ok('new_source', { project: 'p4', type: 'test_bench', name: 'tb_m_08', language: 'vhdl-93', module: 'm_08' });
-  assert.equal(t.text, 'Created Test Bench (VHDL-93) \'sim/tb_m_08.vhd\'.');
-  assert.equal((await entry('sim/tb_m_08.vhd')).vhdlStandard, '93');
+  assert.equal(t.text, 'Created Test Bench (VHDL-93) \'basys2/sim/tb_m_08.vhd\'.');
+  assert.equal((await entry('basys2/sim/tb_m_08.vhd')).vhdlStandard, '93');
   assert.match((await ok('check_syntax', { project: 'p4', top: 'tb_m_08', simulation: true })).text, /^Process "Check Syntax" of <tb_m_08> completed successfully/);
   const sim = await ok('simulate', { project: 'p4', top: 'tb_m_08', time_ns: 1000, signals: [] });
   assert.deepEqual([sim.data.failed, sim.data.warnings], [false, []]);
@@ -67,13 +69,13 @@ test('new_source: a module with its ports and its test bench, in VHDL and in Ver
   const ports = [{ name: 'clk', dir: 'in' }, { name: 'rst', dir: 'in' }, { name: 'q', dir: 'out', msb: 7, lsb: 0 }];
   for (const [lang, L, ext] of [['vhdl', 'VHDL-93', 'vhd'], ['verilog', 'Verilog', 'v']]) {
     const m = await ok('new_source', { project: 'p', type: 'module', name: `cnt_${ext}`, language: lang, ports });
-    assert.equal(m.text, `Created Module (HDL) (${L}) 'src/cnt_${ext}.${ext}'.`);
-    assert.deepEqual([m.data.path, m.data.role], [`src/cnt_${ext}.${ext}`, 'design']);
-    assert.match(read(`src/cnt_${ext}.${ext}`), lang === 'vhdl' ? /entity cnt_vhd is\n {4}Port \(\n {11}clk {4}: IN {4}STD_LOGIC;\n {11}rst {4}: IN {4}STD_LOGIC;\n {11}q {6}: OUT {3}STD_LOGIC_VECTOR \(7 downto 0\)\);\nend cnt_vhd;/ : /module cnt_v\(\n {4}input clk,\n {4}input rst,\n {4}output \[7:0\] q\n {4}\);/);
-    assert.match(read(`src/cnt_${ext}.${ext}`), /Create Date: +\d{4}-\d\d-\d\d \d\d:\d\d/);
+    assert.equal(m.text, `Created Module (HDL) (${L}) 'basys2/src/cnt_${ext}.${ext}'.`);
+    assert.deepEqual([m.data.path, m.data.role], [`basys2/src/cnt_${ext}.${ext}`, 'design']);
+    assert.match(read(`basys2/src/cnt_${ext}.${ext}`), lang === 'vhdl' ? /entity cnt_vhd is\n {4}Port \(\n {11}clk {4}: IN {4}STD_LOGIC;\n {11}rst {4}: IN {4}STD_LOGIC;\n {11}q {6}: OUT {3}STD_LOGIC_VECTOR \(7 downto 0\)\);\nend cnt_vhd;/ : /module cnt_v\(\n {4}input clk,\n {4}input rst,\n {4}output \[7:0\] q\n {4}\);/);
+    assert.match(read(`basys2/src/cnt_${ext}.${ext}`), /Create Date: +\d{4}-\d\d-\d\d \d\d:\d\d/);
     assert.equal(await checks(`cnt_${ext}`), `Process "Check Syntax" of <cnt_${ext}> completed successfully (3 signals, 0 processes).`);
     const t = await ok('new_source', { project: 'p', type: 'test_bench', name: `tb_cnt_${ext}`, language: lang, module: `cnt_${ext}` });
-    assert.equal(t.text, `Created Test Bench (${L}) 'sim/tb_cnt_${ext}.${ext}'.`);
+    assert.equal(t.text, `Created Test Bench (${L}) 'basys2/sim/tb_cnt_${ext}.${ext}'.`);
     assert.equal(t.data.role, 'sim');
     assert.match(await checks(`tb_cnt_${ext}`, true), new RegExp(`^Process "Check Syntax" of <tb_cnt_${ext}> completed successfully \\(\\d+ signals?, \\d+ process(?:es)?\\)\\.$`));
     const s = await ok('simulate', { project: 'p', top: `tb_cnt_${ext}`, time_ns: 200, signals: ['clk', 'rst'] });
@@ -83,7 +85,7 @@ test('new_source: a module with its ports and its test bench, in VHDL and in Ver
   }
   // the module named otherwise than its file; a VHDL architecture's name
   const n = await ok('new_source', { project: 'p', type: 'module', name: 'alu_file', module: 'alu', architecture: 'rtl', ports: [] });
-  assert.match(read('src/alu_file.vhd'), /entity alu is\nend alu;\n\narchitecture rtl of alu is/);
+  assert.match(read('basys2/src/alu_file.vhd'), /entity alu is\nend alu;\n\narchitecture rtl of alu is/);
   assert.equal(n.data.language, 'vhdl');
 });
 
@@ -92,9 +94,9 @@ test('new_source: the drawings, empty, in VHDL and in Verilog; their Check Synta
     for (const [type, label, fileExt] of [['schematic', 'Schematic', 'sch.json'], ['fsm', 'Finite State Machine (FSM)', 'fsm.json'], ['asm', 'Algorithmic State Machine (ASM)', 'asm.json'], ['petri', 'Petri Net', 'pn.json'], ['boolean', 'Boolean Algebra', 'bool.json'], ['circuit', 'Digital Electronic Circuit', 'circ.json'], ['regmap', 'Register Map', 'regs.json']]) {
       const r = await ok('new_source', { project: 'p', type, name: `${type}_${ext}`, language: lang });
       // its HDL file, as the interface gives it (#3184): not an empty state diagram's or ASM chart's (no module yet)
-      const hdl = ['fsm', 'asm'].includes(type) ? null : `src/${type}_${ext}.${lang === 'vhdl' ? 'vhd' : 'v'}`;
-      assert.equal(r.text, [`Created ${label} 'src/${type}_${ext}.${fileExt}'.`, ...(hdl ? [`${hdl} generated from src/${type}_${ext}.${fileExt}`] : [])].join('\n'));
-      const d = JSON.parse(read(`src/${type}_${ext}.${fileExt}`));
+      const hdl = ['fsm', 'asm'].includes(type) ? null : `basys2/src/${type}_${ext}.${lang === 'vhdl' ? 'vhd' : 'v'}`;
+      assert.equal(r.text, [`Created ${label} 'basys2/src/${type}_${ext}.${fileExt}'.`, ...(hdl ? [`${hdl} generated from basys2/src/${type}_${ext}.${fileExt}`] : [])].join('\n'));
+      const d = JSON.parse(read(`basys2/src/${type}_${ext}.${fileExt}`));
       // (its language, written into the drawing: its HDL is made in it)
       assert.equal(d.lang, lang);
       assert.equal(d.generatedFile, hdl ?? undefined);
@@ -106,30 +108,30 @@ test('new_source: the drawings, empty, in VHDL and in Verilog; their Check Synta
     // a circuit (#3897): its breadboard and its supply, no ports
     assert.equal(await checks(`circuit_${ext}`), `Process "Check Syntax" of <circuit_${ext}> completed successfully (0 signals, 0 processes).`);
     const line = lang === 'vhdl' ? 13 : 9;
-    assert.equal(await checks(`boolean_${ext}`), ['a', 'b', 'c'].map(i => `WARNING:Silinx:647 - "src/boolean_${ext}.${lang === 'vhdl' ? 'vhd' : 'v'}" Line ${line}: Input <${i}> is never used.`).join('\n')
+    assert.equal(await checks(`boolean_${ext}`), ['a', 'b', 'c'].map(i => `WARNING:Silinx:647 - "basys2/src/boolean_${ext}.${lang === 'vhdl' ? 'vhd' : 'v'}" Line ${line}: Input <${i}> is never used.`).join('\n')
       + `\nProcess "Check Syntax" of <boolean_${ext}> completed successfully with 3 warning(s) (4 signals, 1 process).`);
     // an empty state diagram or ASM chart: no module until it has a state, its errors said on it (#3934)
     const WHY = { fsm: 'The diagram has no states: double-click the drawing to add one', asm: 'The chart has no states; No initial (reset) state selected' };
     for (const k of ['fsm', 'asm']) {
       const d = `${k}_${ext}`;
-      assert.equal(await checks(d), `ERROR:Silinx - "src/${d}.${k}.json": its HDL cannot be made: ${WHY[k]}. Fix src/${d}.${k}.json (its HDL is then made).\nProcess "Check Syntax" of <${d}> failed (1 error(s), 0 warning(s)).`);
+      assert.equal(await checks(d), `ERROR:Silinx - "basys2/src/${d}.${k}.json": its HDL cannot be made: ${WHY[k]}. Fix basys2/src/${d}.${k}.json (its HDL is then made).\nProcess "Check Syntax" of <${d}> failed (1 error(s), 0 warning(s)).`);
     }
   }
 });
 
 test('new_source: a circuit from the Digital Electronic Circuit Wizard\'s assemblies (#4061); their refusals', async () => {
   let r = await ok('new_source', { project: 'p', type: 'circuit', name: 'bench3', template: 'boards', template_params: { n: 3, size: 'full' } });
-  let d = JSON.parse(read('src/bench3.circ.json'));
+  let d = JSON.parse(read('basys2/src/bench3.circ.json'));
   assert.deepEqual(d.parts.map((p) => p.id), ['P1', 'BB1', 'BB2', 'BB3']);
   assert.equal(d.parts[1].type, 'breadboard-full');
-  assert.equal(r.data.hdl, 'src/bench3.vhd');
+  assert.equal(r.data.hdl, 'basys2/src/bench3.vhd');
   r = await ok('new_source', { project: 'p', type: 'circuit', name: 'panel_io', template: 'io', template_params: { n: 2 }, language: 'verilog' });
-  d = JSON.parse(read('src/panel_io.circ.json'));
+  d = JSON.parse(read('basys2/src/panel_io.circ.json'));
   assert.deepEqual(d.parts.filter((p) => p.label).map((p) => p.label), ['sw[0]', 'sw[1]', 'led[0]', 'led[1]', 'led[2]', 'led[3]']);
-  assert.match(read('src/panel_io.v'), /^module panel_io/m);
+  assert.match(read('basys2/src/panel_io.v'), /^module panel_io/m);
   // no empty one (#4161): refused, naming the valid ones, and nothing written
   await fails({ type: 'circuit', name: 'blank', template: 'empty' }, 'template: one of boards, io, seg7, counter, adder, gates, comparator, decoder, shift, flipflop');
-  assert.equal(fs.existsSync(path.join(P.projectDir('p'), 'src/blank.circ.json')), false);
+  assert.equal(fs.existsSync(path.join(P.projectDir('p'), 'basys2/src/blank.circ.json')), false);
   await fails({ type: 'circuit', name: 'big', template: 'boards', template_params: { n: 7 } }, 'Breadboards (N): a whole number from 1 to 4.');
   await fails({ type: 'schematic', name: 'sx', template: 'io' }, 'template and template_params: a circuit\'s or a state diagram\'s (fsm)');
   // (not a template at all: the schema's list, the circuits' and the state diagrams', #4902)
@@ -139,8 +141,8 @@ test('new_source: a circuit from the Digital Electronic Circuit Wizard\'s assemb
 test('#4902 new_source: a state diagram from the FSM Wizard\'s templates, the sequence detector of a regular expression; its HDL checked; the refusals', async () => {
   for (const [lang, ext] of [['vhdl', 'vhd'], ['verilog', 'v']]) {
     const r = await ok('new_source', { project: 'p', type: 'fsm', name: `det_${ext}`, language: lang, template: 'detector', template_params: { pattern: ' 10+1 ', overlap: 'no', type: 'mealy' } });
-    assert.equal(r.text, `Created Finite State Machine (FSM) 'src/det_${ext}.fsm.json'.\nsrc/det_${ext}.${ext} generated from src/det_${ext}.fsm.json`);
-    const m = JSON.parse(read(`src/det_${ext}.fsm.json`));
+    assert.equal(r.text, `Created Finite State Machine (FSM) 'basys2/src/det_${ext}.fsm.json'.\nbasys2/src/det_${ext}.${ext} generated from basys2/src/det_${ext}.fsm.json`);
+    const m = JSON.parse(read(`basys2/src/det_${ext}.fsm.json`));
     // as the wizard makes it (core/seq-detector.js): S0, S1 (a 1), S2 (1 then 0s); z on the move that reads the last 1, back to S0
     assert.deepEqual([m.type, m.states.map((s) => s.name), m.inputs.map((i) => i.name), m.outputs.map((o) => o.name)], ['mealy', ['S0', 'S1', 'S2'], ['x'], ['z']]);
     const name = Object.fromEntries(m.states.map((s) => [s.id, s.name]));
@@ -149,15 +151,15 @@ test('#4902 new_source: a state diagram from the FSM Wizard\'s templates, the se
   }
   // the defaults: 1011, overlapping, Moore (five states); another template: a counter of 5
   await ok('new_source', { project: 'p', type: 'fsm', name: 'det_def', template: 'detector' });
-  assert.deepEqual(JSON.parse(read('src/det_def.fsm.json')).states.map((s) => s.name), ['S0', 'S1', 'S2', 'S3', 'S4']);
+  assert.deepEqual(JSON.parse(read('basys2/src/det_def.fsm.json')).states.map((s) => s.name), ['S0', 'S1', 'S2', 'S3', 'S4']);
   await ok('new_source', { project: 'p', type: 'fsm', name: 'cnt5', template: 'counter', template_params: { n: 5 } });
-  assert.equal(JSON.parse(read('src/cnt5.fsm.json')).states.length, 5);
+  assert.equal(JSON.parse(read('basys2/src/cnt5.fsm.json')).states.length, 5);
   // the wizard's refusals, nothing written
   await fails({ type: 'fsm', name: 'dx', template: 'detector', template_params: { pattern: '1(0' } }, 'Pattern: \'(\' at position 2 without its ).');
   await fails({ type: 'fsm', name: 'dx', template: 'detector', template_params: { pattern: '0*' } }, 'Pattern: it matches the empty string (no bits), so z would always be 1: make every match at least one bit long.');
   await fails({ type: 'fsm', name: 'dx', template: 'detector', template_params: { pattern: '1', type: 'both' } }, 'Machine type: choose one.');
   await fails({ type: 'fsm', name: 'dx', template: 'boards' }, 'template: one of empty, counter, updown, enable, ring, johnson, detector, traffic');
-  assert.equal(fs.existsSync(path.join(P.projectDir('p'), 'src/dx.fsm.json')), false);
+  assert.equal(fs.existsSync(path.join(P.projectDir('p'), 'basys2/src/dx.fsm.json')), false);
 });
 
 test('new_source: the Digital Electronic Circuit Wizard\'s assemblies of ICs (#4164), their parameters; their refusals; no warnings', async () => {
@@ -165,96 +167,96 @@ test('new_source: the Digital Electronic Circuit Wizard\'s assemblies of ICs (#4
     ['gates', { chip: '7486' }, ['7486']], ['comparator', undefined, ['7485']], ['decoder', { chip: '74151' }, ['74151']], ['shift', { chip: '74194' }, ['74194']], ['flipflop', undefined, ['7474']]];
   for (const [template, template_params, chips] of cases) {
     const r = await ok('new_source', { project: 'p', type: 'circuit', name: `asm_${template}`, template, ...(template_params ? { template_params } : {}) });
-    assert.equal(r.text, `Created Digital Electronic Circuit 'src/asm_${template}.circ.json'.\nsrc/asm_${template}.vhd generated from src/asm_${template}.circ.json`);
-    const d = JSON.parse(read(`src/asm_${template}.circ.json`));
+    assert.equal(r.text, `Created Digital Electronic Circuit 'basys2/src/asm_${template}.circ.json'.\nbasys2/src/asm_${template}.vhd generated from basys2/src/asm_${template}.circ.json`);
+    const d = JSON.parse(read(`basys2/src/asm_${template}.circ.json`));
     assert.deepEqual(d.parts.filter((p) => /^(U|DS)\d/.test(p.id)).map((p) => p.type), chips, template);
     // (its HDL checked with no warnings: "completed successfully")
     assert.match(await checks(`asm_${template}`), new RegExp(`^Process "Check Syntax" of <asm_${template}> completed successfully \\(\\d+ signals?, \\d+ process(?:es)?\\)\\.$`), template);
   }
-  assert.equal(JSON.parse(read('src/asm_counter.circ.json')).parts.find((p) => p.type === 'clock').hz, 10);
+  assert.equal(JSON.parse(read('basys2/src/asm_counter.circ.json')).parts.find((p) => p.type === 'clock').hz, 10);
   // the defaults: a 7490 at 1 Hz
   await ok('new_source', { project: 'p', type: 'circuit', name: 'asm_count2', template: 'counter' });
-  assert.deepEqual(JSON.parse(read('src/asm_count2.circ.json')).parts.filter((p) => /^U/.test(p.id)).map((p) => p.type), ['7490', '7447']);
+  assert.deepEqual(JSON.parse(read('basys2/src/asm_count2.circ.json')).parts.filter((p) => /^U/.test(p.id)).map((p) => p.type), ['7490', '7447']);
   await fails({ type: 'circuit', name: 'cz', template: 'counter', template_params: { hz: 60 } }, 'Clock (Hz): a whole number from 1 to 50.');
   await fails({ type: 'circuit', name: 'cz', template: 'gates', template_params: { chip: '7410' } }, 'Gate IC: choose one.');
 });
 
 test('write_file: a drawing with no HDL file gets it, then follows its drawing (#3184)', async () => {
   const table = (f, extra = {}) => JSON.stringify({ version: 1, name: 'maj', inputs: ['a', 'b', 'c'], outputs: ['f'], table: { f }, exprs: {}, notes: '', form: 'sop', lang: 'vhdl', ...extra }, null, 2);
-  const w = await ok('write_file', { project: 'p', path: 'src/maj.bool.json', text: table('00010111') });
-  assert.equal(w.text, `Created src/maj.bool.json (${table('00010111').length} characters).\nsrc/maj.vhd generated from src/maj.bool.json`);
-  assert.deepEqual(w.data.hdl, { file: 'src/maj.vhd', written: true, removed: null, stale: null });
-  assert.equal(JSON.parse(read('src/maj.bool.json')).generatedFile, 'src/maj.vhd');
-  assert.match(read('src/maj.vhd'), /f <= \(b and c\) or \(a and c\) or \(a and b\);/);
-  assert.equal((await ok('project_info', { project: 'p' })).data.files.find(f => f.path === 'src/maj.vhd')?.role, 'design');
+  const w = await ok('write_file', { project: 'p', path: 'basys2/src/maj.bool.json', text: table('00010111') });
+  assert.equal(w.text, `Created basys2/src/maj.bool.json (${table('00010111').length} characters).\nbasys2/src/maj.vhd generated from basys2/src/maj.bool.json`);
+  assert.deepEqual(w.data.hdl, { file: 'basys2/src/maj.vhd', written: true, removed: null, stale: null });
+  assert.equal(JSON.parse(read('basys2/src/maj.bool.json')).generatedFile, 'basys2/src/maj.vhd');
+  assert.match(read('basys2/src/maj.vhd'), /f <= \(b and c\) or \(a and c\) or \(a and b\);/);
+  assert.equal((await ok('project_info', { project: 'p' })).data.files.find(f => f.path === 'basys2/src/maj.vhd')?.role, 'design');
   assert.equal(await checks('maj'), 'Process "Check Syntax" of <maj> completed successfully (4 signals, 1 process).');
   // written again: its HDL file follows it
-  const again = table('01111111', { generatedFile: 'src/maj.vhd' });
-  assert.deepEqual((await ok('write_file', { project: 'p', path: 'src/maj.bool.json', text: again })).data.hdl, { file: 'src/maj.vhd', written: true, removed: null, stale: null });
-  assert.match(read('src/maj.vhd'), /f <= c or b or a;/);
+  const again = table('01111111', { generatedFile: 'basys2/src/maj.vhd' });
+  assert.deepEqual((await ok('write_file', { project: 'p', path: 'basys2/src/maj.bool.json', text: again })).data.hdl, { file: 'basys2/src/maj.vhd', written: true, removed: null, stale: null });
+  assert.match(read('basys2/src/maj.vhd'), /f <= c or b or a;/);
   // a drawing whose HDL file name is taken by another file: none (#230, resolved from its menu), said (#4693)
-  await ok('write_file', { project: 'p', path: 'src/taken_tt.vhd', text: '-- not the table\'s\n' });
+  await ok('write_file', { project: 'p', path: 'basys2/src/taken_tt.vhd', text: '-- not the table\'s\n' });
   const tt = table('00000001').replace('"maj"', '"taken_tt"');
-  const o = await ok('write_file', { project: 'p', path: 'src/taken_tt.bool.json', text: tt });
-  assert.equal(o.text, `Created src/taken_tt.bool.json (${tt.length} characters).\nWARNING: src/taken_tt.bool.json has no HDL file: src/taken_tt.vhd exists already and holds something else. Generate HDL File… (its right-click menu in the Design pane) writes its HDL to src/taken_tt_bool.vhd.`);
-  assert.deepEqual(o.data.hdl, { file: null, written: false, removed: null, stale: null, clash: { kind: 'other', file: 'src/taken_tt.vhd' } });
-  assert.equal(JSON.parse(read('src/taken_tt.bool.json')).generatedFile, undefined);
-  assert.equal(read('src/taken_tt.vhd'), '-- not the table\'s\n');
+  const o = await ok('write_file', { project: 'p', path: 'basys2/src/taken_tt.bool.json', text: tt });
+  assert.equal(o.text, `Created basys2/src/taken_tt.bool.json (${tt.length} characters).\nWARNING: basys2/src/taken_tt.bool.json has no HDL file: basys2/src/taken_tt.vhd exists already and holds something else. Generate HDL File… (its right-click menu in the Design pane) writes its HDL to basys2/src/taken_tt_bool.vhd.`);
+  assert.deepEqual(o.data.hdl, { file: null, written: false, removed: null, stale: null, clash: { kind: 'other', file: 'basys2/src/taken_tt.vhd' } });
+  assert.equal(JSON.parse(read('basys2/src/taken_tt.bool.json')).generatedFile, undefined);
+  assert.equal(read('basys2/src/taken_tt.vhd'), '-- not the table\'s\n');
 });
 
 test('write_file: a drawing with no generatedFile over its module\'s HDL file: not made from it, said, with its way out (#4693)', async () => {
   const table = (name, f, extra = {}) => JSON.stringify({ version: 1, name, inputs: ['a', 'b'], outputs: ['f'], table: { f }, exprs: {}, notes: '', form: 'sop', lang: 'vhdl', ...extra }, null, 2);
   // the module's HDL file, written by hand: the drawing written next to it leaves it as it is, and says why
   const hand = 'library ieee;\nuse ieee.std_logic_1164.all;\nentity own is\n  port (a, b : in std_logic; f : out std_logic);\nend own;\narchitecture rtl of own is\nbegin\n  f <= a or b;\nend rtl;\n';
-  await ok('write_file', { project: 'p', path: 'src/own.vhd', text: hand });
+  await ok('write_file', { project: 'p', path: 'basys2/src/own.vhd', text: hand });
   const t = table('own', '0001');
-  const w = await ok('write_file', { project: 'p', path: 'src/own.bool.json', text: t });
-  assert.equal(w.text, `Created src/own.bool.json (${t.length} characters).\nWARNING: src/own.bool.json has no HDL file: src/own.vhd exists already and defines its module own. Generate HDL File… (its right-click menu in the Design pane), or the drawing written with "generatedFile": "src/own.vhd", replaces src/own.vhd with the HDL generated from it.`);
-  assert.deepEqual(w.data.hdl, { file: null, written: false, removed: null, stale: null, clash: { kind: 'same', file: 'src/own.vhd' } });
-  assert.equal(read('src/own.vhd'), hand);
-  assert.equal(JSON.parse(read('src/own.bool.json')).generatedFile, undefined);
+  const w = await ok('write_file', { project: 'p', path: 'basys2/src/own.bool.json', text: t });
+  assert.equal(w.text, `Created basys2/src/own.bool.json (${t.length} characters).\nWARNING: basys2/src/own.bool.json has no HDL file: basys2/src/own.vhd exists already and defines its module own. Generate HDL File… (its right-click menu in the Design pane), or the drawing written with "generatedFile": "basys2/src/own.vhd", replaces basys2/src/own.vhd with the HDL generated from it.`);
+  assert.deepEqual(w.data.hdl, { file: null, written: false, removed: null, stale: null, clash: { kind: 'same', file: 'basys2/src/own.vhd' } });
+  assert.equal(read('basys2/src/own.vhd'), hand);
+  assert.equal(JSON.parse(read('basys2/src/own.bool.json')).generatedFile, undefined);
   // its way out: written with that file as its generatedFile, it replaces it
-  const linked = table('own', '0001', { generatedFile: 'src/own.vhd' });
-  assert.deepEqual((await ok('write_file', { project: 'p', path: 'src/own.bool.json', text: linked })).data.hdl, { file: 'src/own.vhd', written: true, removed: null, stale: null });
-  assert.match(read('src/own.vhd'), /f <= a and b;/);
+  const linked = table('own', '0001', { generatedFile: 'basys2/src/own.vhd' });
+  assert.deepEqual((await ok('write_file', { project: 'p', path: 'basys2/src/own.bool.json', text: linked })).data.hdl, { file: 'basys2/src/own.vhd', written: true, removed: null, stale: null });
+  assert.match(read('basys2/src/own.vhd'), /f <= a and b;/);
   // its module defined in another file of the project: that file named
-  await ok('write_file', { project: 'p', path: 'src/defs_el.vhd', text: hand.replace(/\bown\b/g, 'el') });
-  const e = await ok('write_file', { project: 'p', path: 'src/el.bool.json', text: table('el', '0110') });
-  assert.equal(e.text.split('\n')[1], 'WARNING: src/el.bool.json has no HDL file: src/defs_el.vhd exists already and defines its module el. Generate HDL File… (its right-click menu in the Design pane), or the drawing written with "generatedFile": "src/defs_el.vhd", replaces src/defs_el.vhd with the HDL generated from it.');
-  assert.deepEqual(e.data.hdl.clash, { kind: 'same', file: 'src/defs_el.vhd' });
-  assert.equal(fs.existsSync(path.join(P.projectDir('p'), 'src/el.vhd')), false);
+  await ok('write_file', { project: 'p', path: 'basys2/src/defs_el.vhd', text: hand.replace(/\bown\b/g, 'el') });
+  const e = await ok('write_file', { project: 'p', path: 'basys2/src/el.bool.json', text: table('el', '0110') });
+  assert.equal(e.text.split('\n')[1], 'WARNING: basys2/src/el.bool.json has no HDL file: basys2/src/defs_el.vhd exists already and defines its module el. Generate HDL File… (its right-click menu in the Design pane), or the drawing written with "generatedFile": "basys2/src/defs_el.vhd", replaces basys2/src/defs_el.vhd with the HDL generated from it.');
+  assert.deepEqual(e.data.hdl.clash, { kind: 'same', file: 'basys2/src/defs_el.vhd' });
+  assert.equal(fs.existsSync(path.join(P.projectDir('p'), 'basys2/src/el.vhd')), false);
   // its module another drawing's: not replaced, one is renamed
-  const d = await ok('write_file', { project: 'p', path: 'src/own_copy.bool.json', text: table('own', '0111') });
-  assert.equal(d.text.split('\n')[1], 'WARNING: src/own_copy.bool.json has no HDL file: its module own is the module of src/own.bool.json (src/own.vhd). Rename one of them.');
-  assert.deepEqual(d.data.hdl.clash, { kind: 'drawn', file: 'src/own.vhd' });
-  assert.match(read('src/own.vhd'), /f <= a and b;/);
+  const d = await ok('write_file', { project: 'p', path: 'basys2/src/own_copy.bool.json', text: table('own', '0111') });
+  assert.equal(d.text.split('\n')[1], 'WARNING: basys2/src/own_copy.bool.json has no HDL file: its module own is the module of basys2/src/own.bool.json (basys2/src/own.vhd). Rename one of them.');
+  assert.deepEqual(d.data.hdl.clash, { kind: 'drawn', file: 'basys2/src/own.vhd' });
+  assert.match(read('basys2/src/own.vhd'), /f <= a and b;/);
 });
 
 test('new_source: a package, a .mem, a C and a C++ function; no constraints file (#5873: I/O Pin Planning\'s)', async () => {
-  assert.equal((await ok('new_source', { project: 'p', type: 'package', name: 'defs' })).text, 'Created VHDL Package \'src/defs.vhd\'.');
-  assert.match(read('src/defs.vhd'), /package defs is[\s\S]*package body defs is/);
+  assert.equal((await ok('new_source', { project: 'p', type: 'package', name: 'defs' })).text, 'Created VHDL Package \'basys2/src/defs.vhd\'.');
+  assert.match(read('basys2/src/defs.vhd'), /package defs is[\s\S]*package body defs is/);
   await fails({ type: 'constraints', name: 'pins' }, `type: one of ${TYPES}`);
-  assert.ok(!fs.existsSync(path.join(P.projectDir('p'), 'constraints/pins.ucf')));
-  assert.equal((await ok('new_source', { project: 'p', type: 'mem', name: 'rom' })).text, 'Created Memory Initialization File (.mem) \'src/rom.mem\'.');
-  assert.equal(read('src/rom.mem'), '// memory initialization file ($readmemh format)\n00\n01\n02\n03\n');
+  assert.ok(!fs.existsSync(path.join(P.projectDir('p'), 'basys2/constraints/pins.ucf')));
+  assert.equal((await ok('new_source', { project: 'p', type: 'mem', name: 'rom' })).text, 'Created Memory Initialization File (.mem) \'basys2/src/rom.mem\'.');
+  assert.equal(read('basys2/src/rom.mem'), '// memory initialization file ($readmemh format)\n00\n01\n02\n03\n');
   for (const [type, label, ext] of [['c', 'C Function (HLS)', 'c'], ['cpp', 'C++ Function (HLS)', 'cpp']]) {
-    assert.equal((await ok('new_source', { project: 'p', type, name: `f_${type}` })).text, `Created ${label} 'src/f_${type}.${ext}'.`);
+    assert.equal((await ok('new_source', { project: 'p', type, name: `f_${type}` })).text, `Created ${label} 'basys2/src/f_${type}.${ext}'.`);
     assert.equal(await checks(`f_${type}`), `Process "Check Syntax" of <f_${type}> completed successfully (18 signals, 14 processes).`);
   }
   // (an FPGA's types only: a microcontroller's program refused, nothing written; node a System's)
   for (const [type, label] of [['sketch', 'Arduino Sketch'], ['c_source', 'C Source'], ['cpp_source', 'C++ Source'], ['assembly', 'Assembly'], ['python', 'Python Program']]) {
     await fails({ type, name: 'fw' }, `${label}: not a source of an FPGA`);
   }
-  assert.deepEqual(fs.readdirSync(path.join(P.projectDir('p'), 'src')).filter((f) => f.startsWith('fw')), []);
+  assert.deepEqual(fs.readdirSync(path.join(P.projectDir('p'), 'basys2/src')).filter((f) => f.startsWith('fw')), []);
   await fails({ type: 'module', name: 'm9', node: 'fpga' }, 'node: a multi-device project\'s node');
 });
 
 test('new_source: a name typed with its drawing\'s extension, .circ.json as .sch.json, is the file\'s name (#4120)', async () => {
   for (const [type, file] of [['circuit', 'typed.circ.json'], ['schematic', 'typed2.sch.json']]) {
     const r = await ok('new_source', { project: 'p', type, name: file });
-    assert.match(r.text, new RegExp(`src/${file.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`), r.text);
-    assert.ok(fs.existsSync(path.join(P.projectDir('p'), 'src', file)), file);
-    assert.ok(!fs.existsSync(path.join(P.projectDir('p'), 'src', `${file}${file.slice(file.indexOf('.'))}`)), `${file}: its extension once`);
+    assert.match(r.text, new RegExp(`basys2/src/${file.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`), r.text);
+    assert.ok(fs.existsSync(path.join(P.projectDir('p'), 'basys2/src', file)), file);
+    assert.ok(!fs.existsSync(path.join(P.projectDir('p'), 'basys2/src', `${file}${file.slice(file.indexOf('.'))}`)), `${file}: its extension once`);
   }
 });
 
@@ -264,7 +266,7 @@ test('new_source: the wizard\'s refusals; an existing file not replaced', async 
   await fails({ type: 'module', name: 'ok', location: 'build' }, 'build/ is written by Silinx itself.');
   await fails({ type: 'module', name: 'ok', location: 'Build/rtl/' }, 'build/ is written by Silinx itself.');
   await fails({ type: 'lab', name: 'l1', location: 'src' }, 'A guided lab is in the labs folder: Location labs.');
-  await fails({ type: 'module', name: 'cnt_vhd' }, 'src/cnt_vhd.vhd already exists: choose another name.');
+  await fails({ type: 'module', name: 'cnt_vhd' }, 'basys2/src/cnt_vhd.vhd already exists: choose another name.');
   await fails({ type: 'module', name: 'other', module: 'cnt_v' }, 'A module named \'cnt_v\' already exists.');
   await fails({ type: 'module', name: 'm1', module: 'signal' }, '\'signal\' is a reserved word of VHDL: choose another name.');
   await fails({ type: 'module', name: 'm1', ports: [{ name: 'a' }, { name: 'A' }] }, 'Duplicate port names.');
@@ -278,6 +280,6 @@ test('new_source: the wizard\'s refusals; an existing file not replaced', async 
   await fails({ type: 'package', name: 'pk', language: 'verilog' }, 'a package is VHDL\'s');
   await fails({ type: 'netlist', name: 'n' }, `type: one of ${TYPES}`);
   // a drawing's HDL file taken
-  await ok('write_file', { project: 'p', path: 'src/spare.vhd', text: '-- a file\n' });
-  await fails({ type: 'asm', name: 'spare' }, 'src/spare.vhd already exists: the HDL generated from the new source would be written there. Choose another name.');
+  await ok('write_file', { project: 'p', path: 'basys2/src/spare.vhd', text: '-- a file\n' });
+  await fails({ type: 'asm', name: 'spare' }, 'basys2/src/spare.vhd already exists: the HDL generated from the new source would be written there. Choose another name.');
 });

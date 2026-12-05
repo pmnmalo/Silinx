@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 import { setBuildChannel } from '../core/build-channel.js';
 import { EDIT_SYSTEM_GONE } from '../server/mcp-system.js';
 
@@ -56,8 +58,8 @@ test('#6328 edit_circuit\'s cable on a System\'s bench; check_system says its wi
   assert.deepEqual((await ok('check_drawing', { project: 'cb', file: BENCH })).data.wires.filter((w) => w.link === 'c1'), []);
   // (a project with no System)
   await P.createProject({ name: 'nosys', template: 'gates-fpga' });
-  fs.writeFileSync(path.join(P.projectDir('nosys'), 'c.circ.json'), JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'c', parts: [], wires: [] }));
-  const no = await call('edit_circuit', { project: 'nosys', path: 'c.circ.json', operations: [{ op: 'cable', a: 'a.b', b: 'c.d' }] });
+  fs.writeFileSync(path.join(P.projectDir('nosys'), 'basys2/c.circ.json'), JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'c', parts: [], wires: [] }));
+  const no = await call('edit_circuit', { project: 'nosys', path: 'basys2/c.circ.json', operations: [{ op: 'cable', a: 'a.b', b: 'c.d' }] });
   assert.deepEqual([no.error, no.text], [true, 'edit_circuit: operation 0 (cable): a cable joins two boards of a multi-device project\'s bench: this project has no System (nothing written)']);
 });
 
