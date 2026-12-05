@@ -41,6 +41,10 @@ import { onLayoutToggled } from './layout-fit.js';
 import { onSymbolStandard } from './symbol-standard.js';
 import { onLanguageChange } from './i18n.js';
 import { onBoardArt } from './circuit-draw-board.js';
+import { deviceLanguages, placedLanguage } from './device-languages.js';
+
+// (the language a device placed takes, #7192: the defaults read once the editor is loaded, for placedLanguage)
+deviceLanguages().catch(() => {});
 
 export function mountCircuitEditor(container, opts = {}) {
   let M = normalizeCircuit(opts.model || newCircuit('circuit'));
@@ -217,7 +221,7 @@ export function mountCircuitEditor(container, opts = {}) {
       return;
     }
     if ((readOnly || sim) && tool !== 'select') setTool('select');
-    if (tool.startsWith('place:')) { const type = tool.slice(6); const r = addPart(M, { type, at: g }); setTool('select'); if (applyEdit(r, r.id ? { kind: 'part', id: r.id } : null)) cables?.placed(r.id); return; }   // (a board on a bench: its node, #6328)
+    if (tool.startsWith('place:')) { const type = tool.slice(6); const r = addPart(M, { type, at: g, props: placedLanguage(type) }); setTool('select'); if (applyEdit(r, r.id ? { kind: 'part', id: r.id } : null)) cables?.placed(r.id); return; }   // (a board on a bench: its node, #6328)
     if (tool === 'cable') { cables.click(t, e); return; }   // (a board's interface, then the other's, #6328)
     if (tool === 'wire') {
       if (!draft) { draft = [g]; render(); return; }

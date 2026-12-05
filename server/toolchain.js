@@ -15,6 +15,7 @@
 // local: ISE's ways, with ISE's docker command and ssh host), in its own image (vivado.image).
 // Programmers always run locally (they need the USB device).
 
+import { deviceLanguagesError } from '../core/device-languages.js';
 import fs from 'node:fs/promises';
 import fss from 'node:fs';
 import path from 'node:path';
@@ -135,6 +136,7 @@ export const DEFAULT_CONFIG = Object.freeze({
   paths: {},                                    // explicit binary paths, e.g. { djtgcfg: '/usr/local/bin/djtgcfg' }
   relay: { origins: [], key: '', relays: [] },  // shared projects (#3227): the sites whose pages use this relay, the key that opens a room; the other relays this server's pages use
   mcp: { remotes: [] },                         // the GitHub repositories the MCP server may make a project's remote (#3363): "owner/repo", "owner/*"
+  languages: { fpga: 'vhdl-93', python: 'micropython', c: 'c' },   // the language a device takes when it is added (#7192: core/device-languages.js)
 });
 
 // http(s) origins, as a browser sends them (no user nor password), once each
@@ -317,6 +319,8 @@ export async function saveConfig(partial, { fromApi = false } = {}) {
       const v = at(partial, key);
       if (v && !SETTINGS.test(String(v))) throw Object.assign(new Error(`${key} must be ISE's settings64.sh (or settings32.sh)`), { status: 400 });
     }
+    // (the devices' default languages, #7192: each its kind's)
+    if (partial.languages !== undefined) { const why = deviceLanguagesError(partial.languages); if (why) throw Object.assign(new Error(why), { status: 400 }); }
     const vs = at(partial, 'vivado.settings');
     if (vs && !/(^|\/)settings64\.sh$/.test(String(vs))) throw bad("vivado.settings must be Vivado's settings64.sh");
   }

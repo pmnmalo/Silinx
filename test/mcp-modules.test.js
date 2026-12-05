@@ -71,7 +71,7 @@ test('the tools: those of the areas, the ones of before the split in their order
   assert.deepEqual(names(CONVERT_TOOLS), ['convert_module', 'convert_drawing']);
   assert.deepEqual(names(VIEW_TOOLS), ['related_view']);
   assert.deepEqual(names(TABLE_TOOLS), ['set_output_logic']);
-  assert.deepEqual(names(NOTATION_TOOLS), ['set_notation', 'set_schematic_symbols']);   // (the Boolean notation, #3915; the gates' standard, #4113)
+  assert.deepEqual(names(NOTATION_TOOLS), ['set_notation', 'set_schematic_symbols', 'set_device_languages']);   // (the Boolean notation, #3915; the gates' standard, #4113; the devices' languages, #7192)
   assert.deepEqual(names(CHECK_TOOLS), ['check_drawing']);
   assert.deepEqual(names(SET_TOOLS), ['tool_sets']);   // (the tool sets, #5520)
   assert.deepEqual(names(SYSTEM_TOOLS), ['edit_system', 'check_system']);   // (edit_system gone, its call an error; check_system deprecated, #6590)

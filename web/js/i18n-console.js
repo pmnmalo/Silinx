@@ -175,6 +175,8 @@ export const CONSOLE_PT_PATTERNS = [
   [/^Waiting for the browser's permission to the workspace folder '(.+)'…$/, "À espera da permissão do navegador para a pasta de trabalho '$1'…"],
   [/^Projects are kept in the folder '(.+)' on the disk \(the browser's permission came late\)\.$/, "Os projetos são guardados na pasta '$1' no disco (a permissão do navegador chegou tarde)."],
   // the project's (web/js/design.js, project.js, project-watch.js, processes.js, wizards.js)
+  // (Settings ▸ Device Languages…, #7192)
+  [/^Device languages: FPGA (.+), MicroPython boards (.+), C boards (.+)\.$/, 'Linguagens dos dispositivos: FPGA $1, placas MicroPython $2, placas C $3.'],
   [/^Top-level module '(.+)' unset: the project has no top module \(Set as Top Module makes one\)\.$/, "Módulo de topo '$1' retirado: o projeto não tem módulo de topo (Definir como Módulo de Topo define um)."],
   [/^project '(.+)' was not copied: the folder '(.+)' already has a project of that name\.$/, "o projeto '$1' não foi copiado: a pasta '$2' já tem um projeto com esse nome."],
   [/^(\S+): the editor's version kept, (written again|written over the disk's)\.$/, (m, p, w) => `${p}: a versão do editor mantida, ${w === 'written again' ? 'escrita de novo' : 'escrita por cima da do disco'}.`],

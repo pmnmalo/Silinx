@@ -8,7 +8,8 @@ import { readWithin } from './paths.js';
 import { orderExamples, exampleModes, exampleName, exampleBoardType } from '../core/examples.js';
 import { nameUnnamed } from '../core/schname.js';
 import { SYSTEM_KIND, DESIGN_KIND, isSystemProject, isDesignOnly, newSystemKind, offeredExamples } from '../core/project-kind.js';
-import { DEFAULT_LANGUAGE, LANGUAGE_IDS, languageOf, parseLanguage, withLanguage } from '../core/preferred-language.js';
+import { LANGUAGE_IDS, languageOf, parseLanguage, withLanguage } from '../core/preferred-language.js';
+import { deviceLanguagesOf } from '../core/device-languages.js';
 import { MODES, modeOf, newProjectProfile, STARTS, startMode, modeStart } from '../core/project-mode.js';
 import { systemsOn, SYSTEMS_OFF } from '../core/build-channel.js';
 import { placeText } from '../core/project-place.js';
@@ -17,6 +18,7 @@ import { designProjectInfo } from './mcp-design-only.js';
 import { newProcessorProject, newProcessorExampleProject } from './mcp-processor.js';
 import { isProcessorBoard, processorBoardOf, BOARD_TYPES } from '../core/processor-board.js';
 import { mcuBoard } from '../core/system-doc.js';
+import { loadConfig } from './toolchain.js';
 import { flowFiles } from '../core/flow-files.js';
 import { topRefusal } from '../core/project-entries.js';
 import { makeSystemTop, makeNodeTop } from './mcp-system-top.js';
@@ -188,13 +190,17 @@ export const PROJECT_TOOLS = [
     name: 'new_project', title: 'New empty project',
     description: 'Make a new empty project in the workspace for a board (list_devices; default: the Basys2-250\'s device, no board); then write_file its sources (a test bench in sim/) and set_top. start circuit: no board, device or constraints; drawings (new_source) simulated with test_bench_wizard and simulate; no implementation, emulation or programming (set_design_properties with a board makes it a board project); start multi: devices linked in a System.',
     inputSchema: { type: 'object', properties: { name: STR('The new project\'s name: a letter, then up to 63 letters, digits, - and _.'), board: STR('The board (list_devices).'), variant: STR('The board\'s variant (default: the board\'s), e.g. 100 or 250 for the Basys2.'), start: { type: 'string', enum: STARTS, description: `Its start: ${MODES.map(m => `${m.start} (${m.short})`).join(', ')}.` },
-      language: { type: 'string', enum: [...LANGUAGE_IDS, 'vhdl'], description: 'Its Preferred Language, as New Project\'s: vhdl-93 (the default; vhdl, as before), vhdl-2008 (its VHDL standard, its VHDL sources\' badge) or verilog.' },
+      language: { type: 'string', enum: [...LANGUAGE_IDS, 'vhdl'], description: 'Its Preferred Language, as New Project\'s: vhdl-93 (vhdl, as before), vhdl-2008 (its VHDL standard, its VHDL sources\' badge) or verilog; by default the FPGA\'s of Settings ▸ Device Languages (set_device_languages, vhdl-93 unless set).' },
       runtime: { type: 'string', enum: ['micropython', 'circuitpython'], description: 'A Pico\'s Python.' } }, required: ['name'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false },
     async run({ name, board, variant, start, language, runtime }) {
       const mode = startMode(start);   // (what it starts with, #6906: its mode)
       // (a processor board, #5756: a single device project of it alone, core/processor-board.js)
-      if (isProcessorBoard(board) && (mode === undefined || mode === 'board')) return newProcessorProject(name, board, { runtime, variant, language });
+      // (the language its device takes by default, #7192: Settings ▸ Device Languages, config.json's)
+      const defaults = deviceLanguagesOf((await loadConfig()).languages);
+      // (a Python board's firmware: CircuitPython where the defaults say so and the board runs it)
+      const runtime0 = runtime ?? (defaults.python === 'circuitpython' && (mcuBoard(board)?.runtimes ?? []).includes('circuitpython') ? 'circuitpython' : undefined);
+      if (isProcessorBoard(board) && (mode === undefined || mode === 'board')) return newProcessorProject(name, board, { runtime: runtime0, variant, language });
       if (runtime !== undefined) throw toolError('runtime: a Raspberry Pi Pico\'s Python firmware: give a processor board (board pico or pico-w)');
       // (its start's profile, #5754, core/project-mode.js: profile, kind and design_only its deprecated names, #6906,
       // server/mcp-aliases.js); as a new project's kind
@@ -217,7 +223,7 @@ export const PROJECT_TOOLS = [
       try { await P.createProject({ name, device, board, kind: designOnly ? DESIGN_KIND : null, madeBy: 'mcp' }); } catch (e) { throw toolError(e.message); }
       // (its Preferred Language, New Project's, the default when none is given, #6416; its top added as any module,
       // new_source or write_file, #5786)
-      await P.updateProject(name, pj => withLanguage(pj, language !== undefined ? parseLanguage(language) : DEFAULT_LANGUAGE));
+      await P.updateProject(name, pj => withLanguage(pj, language !== undefined ? parseLanguage(language) : defaults.fpga));
       const pj = await P.readProject(name);
       const more = language !== undefined ? { preferredLanguage: pj.preferredLanguage, language: languageOf(pj) } : {};
       // (its bench, #6834: core/project-bench.js; its data's, project_info's tree)

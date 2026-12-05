@@ -75,6 +75,10 @@ const changedProject = (name, r) => { versionsOf().then(v => v.changed(name)).ca
 // (read as the project is: a single device's settings from its bench's part, #7191: core/device-settings.js through the store's
 // operations)
 const projectJson = async name => (await ops.load(name)).json;
+// the devices' default languages kept in this browser (#7192: the server's config.json's `languages`), as stored (normalised
+// where they are used: core/device-languages.js)
+const LANGUAGES_KEY = 'silinx.deviceLanguages';
+const localLanguages = () => { try { return JSON.parse(localStorage.getItem(LANGUAGES_KEY) || 'null'); } catch { return null; } };
 // the logic analyzer's captures of this session (#3176), as build/capture.json by project
 const sessionCaptures = new Map();
 
@@ -416,12 +420,21 @@ export const api = {
   devices: async () => getDeviceDb(),
   toolchain: async () => ({
     platform: 'browser', configPath: '(browser edition)',
-    config: { mode: 'docker', local: { settings: '' }, docker: { image: '', settings: '' }, ssh: { host: '', user: '', port: 22, remoteDir: '', settings: '' }, legacy: { toolchain: 'silinx', programmer: { tool: '', cable: '' } } },
+    config: { mode: 'docker', local: { settings: '' }, docker: { image: '', settings: '' }, ssh: { host: '', user: '', port: 22, remoteDir: '', settings: '' }, legacy: { toolchain: 'silinx', programmer: { tool: '', cable: '' } }, languages: localLanguages() },
     // the Silinx toolchain runs in the browser (Spartan-3E); XST (Xilinx ISE) does not
     ise: { mode: 'silinx', available: true, reason: 'the Silinx toolchain, in the browser (no Xilinx tool)' },
     programmers: {}, helpers: {},
   }),
-  saveToolchain: async () => api.toolchain(),
+  // (the devices' default languages, #7192: Settings ▸ Device Languages…, kept in this browser's settings; the rest none here)
+  saveToolchain: async (cfg = {}) => {
+    if (cfg.languages !== undefined) {
+      const { deviceLanguagesError, deviceLanguagesOf } = await import('../../core/device-languages.js');
+      const why = deviceLanguagesError(cfg.languages);
+      if (why) fail(why);
+      try { localStorage.setItem(LANGUAGES_KEY, JSON.stringify(deviceLanguagesOf({ ...localLanguages(), ...cfg.languages }))); } catch { /* storage unavailable */ }
+    }
+    return api.toolchain();
+  },
   openStatus: async name => browserOpenStatus((await projectJson(name)).device || {}),
   implement: async (name, { steps, synthUpToDate = false } = {}) => {
     const p = await ops.load(name);   // (its top and constraints read as the project's, #7191)

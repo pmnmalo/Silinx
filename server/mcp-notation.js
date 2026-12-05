@@ -6,12 +6,15 @@
 // the conditions they write, #3915 part 2) use it, or the notation a call names. A truth table may have its own
 // (#3939: its `notation`, as its editor's ⋮ menu sets it), which set_notation reads, sets or clears with its path.
 // set_schematic_symbols (#4113) is its sibling: Settings ▸ Schematic Symbols, the standard the gates are drawn in,
-// kept in config.json (`symbols`); a view's preference only, which no file, netlist or HDL depends on.
+// kept in config.json (`symbols`); a view's preference only, which no file, netlist or HDL depends on. set_device_languages
+// (#7192): Settings ▸ Device Languages, the language each kind of device takes when it is added (config.json's `languages`,
+// core/device-languages.js), the interface's and the MCP's alike.
 import * as P from './projects.js';
 import { loadConfig, saveConfig } from './toolchain.js';
 import { toolError, readProject, projectText, PROJECT, STR } from './mcp-util.js';
 import { NOTATIONS, NOTATION_IDS, notationOf } from '../core/expr-notation.js';
 import { SYMBOL_STANDARDS, SYMBOL_STANDARD_IDS, symbolStandardOf } from '../core/symbol-standard.js';
+import { DEVICE_LANGUAGE_KINDS, deviceLanguagesOf, deviceLanguagesError } from '../core/device-languages.js';
 
 /** The notation set (config.json's), the default when none is. */
 export async function notationSetting() {
@@ -56,6 +59,22 @@ export const NOTATION_TOOLS = [
       if (symbols === was) return { text: `Schematic symbols: already ${standardName(was)}`, data: { symbols } };
       await saveConfig({ symbols });
       return { text: `Schematic symbols: ${standardName(symbols)}`, data: { symbols } };
+    },
+  },
+  {
+    name: 'set_device_languages', title: 'Device Languages',
+    description: `The language each kind of device takes when it is added to a bench (and New Project's): ${DEVICE_LANGUAGE_KINDS.map((k) => `${k.id} (${k.name}): ${k.choices.map(([id]) => id).join(', ')}`).join('; ')}; the first of each the default. As Settings ▸ Device Languages (kept in this server's configuration, the interface's too). A device keeps the one it took (its part's lang, edit_circuit's set changes it). Without languages: the ones set.`,
+    inputSchema: { type: 'object', properties: { languages: { type: 'object', description: 'The kinds to set: { fpga, python, c }, each one of its languages.', properties: Object.fromEntries(DEVICE_LANGUAGE_KINDS.map((k) => [k.id, { type: 'string', enum: k.choices.map(([id]) => id) }])), additionalProperties: false } }, additionalProperties: false },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+    async run({ languages } = {}) {
+      const was = deviceLanguagesOf((await loadConfig()).languages);
+      const said = (l) => DEVICE_LANGUAGE_KINDS.map((k) => `${k.name} ${k.choices.find(([id]) => id === l[k.id])[1]}`).join(', ');
+      if (languages === undefined) return { text: `Device languages: ${said(was)}`, data: { languages: was } };
+      const why = deviceLanguagesError(languages);
+      if (why) throw toolError(why);
+      const now = { ...was, ...languages };
+      await saveConfig({ languages: now });
+      return { text: `Device languages: ${said(now)}`, data: { languages: now } };
     },
   },
 ];

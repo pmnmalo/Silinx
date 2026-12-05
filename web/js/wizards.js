@@ -203,7 +203,9 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
   // changes it), its simulator SSim
   const synthSel = select(SYNTH_TOOLS, 'silinx');
   dp.lockSynth(synthSel, null);   // (the device's first: Silinx, or on the Artix-7 AMD Vivado, #3146)
-  const langSel = select(LANGUAGES, DEFAULT_LANGUAGE);   // (VHDL-93, VHDL-2008 or Verilog: the VHDL standard the project's, #6147)
+  // (VHDL-93, VHDL-2008 or Verilog: the VHDL standard the project's, #6147; by default the FPGA's of Settings ▸ Device
+  // Languages, #7192)
+  const langSel = select(LANGUAGES, await (await import('./device-languages.js')).deviceLanguages().then((l) => l.fpga, () => DEFAULT_LANGUAGE));
   // (an example's own, #6270: clock's and pong's Verilog, the field showing it; OK waits for it; a language the user
   // chose while it was looked up kept, #6404)
   let langLookup = Promise.resolve();

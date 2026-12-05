@@ -53,6 +53,17 @@ async function templateTypes(op) {
 }
 
 /** One operation applied: { model, line } or { error }. `sys`: the project's System (a cable's, #6328), or null. */
+// the fields a device's part takes when it is added (#7192): its kind's language, as Settings ▸ Device Languages has it
+// (config.json's), none for a part that is no device
+async function addedLanguage(type) {
+  const { partDef } = await import('../core/circuit-parts.js');
+  const { partLanguage } = await import('../core/device-languages.js');
+  const { loadConfig } = await import('./toolchain.js');
+  const d = partDef(String(type ?? ''));
+  const f = d ? partLanguage((await loadConfig()).languages, { type }, d) : {};
+  return Object.keys(f).length ? f : null;
+}
+
 async function apply(E, m, op, sys = null) {
   switch (op?.op) {
     // (a multi-device project's bench's communication cable, #6328: core/circuit-cables.js, as the editor's Cable tool)
@@ -62,7 +73,7 @@ async function apply(E, m, op, sys = null) {
       const r = (await import('../core/circuit-cables.js')).addCable(m, sys, op, { isBoard: (t) => isNodePart(partDef(t)) });
       return r.error ? r : { model: (await import('../core/circuit.js')).normalizeCircuit(r.model), line: `${r.id}: ${r.model.cables?.some((c) => c.id === r.id) ? 'a cable' : 'an MQTT link'} from ${op.a} to ${op.b}` };
     }
-    case 'add': { const r = E.addPart(m, op); return r.error ? r : { model: r.model, line: `${r.id} (${op.type}) added` }; }
+    case 'add': { const r = E.addPart(m, { ...op, props: await addedLanguage(op.type) }); return r.error ? r : { model: r.model, line: `${r.id} (${op.type}) added` }; }
     // (the editor's Templates, #7056: a breadboard and its supply, switches and LEDs, an assembly of ICs, below the rest)
     case 'template': return (await import('../core/circuit-templates.js')).insertTemplate(m, op.template, op.params ?? {});
     // (a breadboard with the parts on it; the wires' ends with the part unless keep is false, as the editor's Keep connections, #4059)
