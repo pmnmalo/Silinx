@@ -57,6 +57,8 @@ uiTest('#7198 the Design pane\'s Modules: each module once with its uses; select
     el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: x, clientY: y - 60, pointerId: 1 }));
   }, d);
   const h1 = await page.eval(() => document.querySelector('.mods-section').getBoundingClientRect().height);
+  const kept = await page.eval(() => document.querySelector('.mods-section').style.height);   // (what is kept: its height, as set)
+  assert.match(kept, /^\d+px$/);
   assert.ok(h1 - h0 >= 55 && h1 - h0 <= 66, `${h0} → ${h1}`);   // (60 px up, from where the divider was grabbed)
   await page.click('.mods-caption');
   assert.equal(await page.eval(() => document.querySelector('.mods-section').classList.contains('folded')), true);
@@ -66,7 +68,8 @@ uiTest('#7198 the Design pane\'s Modules: each module once with its uses; select
   assert.equal(await page.eval(() => document.querySelector('.mods-section').classList.contains('folded')), true, 'still folded');
   await page.click('.mods-caption');
   await page.waitFor(() => document.querySelectorAll('#mods .mod-row').length === 3, [], { what: 'unfolded' });
-  assert.ok(Math.abs(await page.eval(() => document.querySelector('.mods-section').getBoundingClientRect().height) - h1) <= 2, 'its height kept');
+  // (its height as set kept, not its drawn height, which a smaller window or a slower layout may change: #7270's CI run)
+  await page.waitFor((k) => document.querySelector('.mods-section').style.height === k, [kept], { what: `its height kept (${kept})` });
   // Portuguese
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
