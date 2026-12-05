@@ -166,16 +166,18 @@ export class Msp430 {
 
   /**
    * One step: an interrupt accepted, or one instruction executed (its extension word with it), or, while the CPU is
-   * off, the time to the next clock event slept. Its cycles (0: off with nothing to wake it). An instruction that
+   * off, the time to the next clock event slept (to `limit`, the cycle count, at most). Its cycles (0: off with nothing
+   * to wake it). An instruction that
    * sets GIE (EINT) lets the next one run before an interrupt is accepted (SLAU445 §1.3.4's note).
    */
-  step() {
+  step(limit = Infinity) {
     // (the CPU off: no next instruction to wait for, the interrupt at once)
     let c = this.canInterrupt || this.r[SR] & CPUOFF ? this.acceptInterrupt() : 0;
     this.canInterrupt = true;
     if (!c && this.r[SR] & CPUOFF) {
       if (!this.clockEvents.length) return 0;
-      c = Math.max(0, this.clockEvents[0].at - this.cycles);
+      // (asleep to its next clock event, or to the limit: an input from outside may come before that event)
+      c = Math.max(0, Math.min(this.clockEvents[0].at, limit) - this.cycles);
       this.cycles += c;
       this.runClockEvents();
       this.afterStep();
@@ -205,7 +207,7 @@ export class Msp430 {
   /** Steps until cycles more MCLK cycles have passed, or until the CPU is off with nothing to wake it. */
   run(cycles) {
     const end = this.cycles + cycles;
-    while (this.cycles < end) if (this.step() === 0 && this.sleeping) break;
+    while (this.cycles < end) if (this.step(end) === 0 && this.sleeping) break;
     return this.cycles;
   }
 
