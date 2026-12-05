@@ -40,7 +40,7 @@ int main(void) {
   for (;;) add(1, 2);
 }
 `;
-const WARN = 'main.c:1:2: warning: #warning check me [-Wcpp]';
+const WARN = 'WARNING: main.c:1:2: #warning check me [-Wcpp]';
 
 async function tryIt(device, fn, args, { text = C, maxCycles } = {}) {
   const gcc = await serverMsp430Gcc({ log: () => {} });

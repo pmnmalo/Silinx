@@ -12,6 +12,7 @@
 import { cFunctions, cLines, TYPES } from './try-c.js';
 import { elfSymbols } from './elf-dwarf.js';
 import { deviceByName } from '../packages/silinx-msp430/src/devices.js';
+import { compilerMessages } from './avr-compile.js';
 
 // the most cycles the program runs, to the function's entry and then to its return
 const TRY_MSP430_CYCLES = 5e6;
@@ -68,9 +69,10 @@ export function msp430Globals(elf, device) {
  * The function `fn` of the file `file` (its text `files[file]`; `files` the program's, name → text) of an MSP430
  * `device` ('msp430g2553', 'msp430fr2433') called with `args`; `build({ harness })` builds its program
  * (buildMsp430Try's): { ok, elf, hex, log } or { ok: false, log }. { name, returned, cycles, result, globals: [{ name,
- * before, after }], pins, warnings (the compiler's), lines } or { error }.
+ * before, after }], pins, warnings (the compiler's, as a Build says them: its files the project's, `dir` their folder,
+ * the node's 'g2et/'), lines } or { error }.
  */
-export async function tryMsp430Function({ build, device, files, file, fn, args = [], maxCycles = TRY_MSP430_CYCLES }) {
+export async function tryMsp430Function({ build, device, files, file, fn, args = [], maxCycles = TRY_MSP430_CYCLES, dir = '' }) {
   if (!msp430Ram(device)) return { error: `an MSP430's C function is tried on an MSP430 (not ${device})` };
   const fns = cFunctions(files[file] ?? '', file), f = fns.find(x => x.name === fn);
   if (!f) return { error: `no function '${fn}' of scalar parameters in ${file} (its functions: ${fns.map(x => x.name).join(', ') || 'none'})` };
@@ -83,7 +85,7 @@ export async function tryMsp430Function({ build, device, files, file, fn, args =
   if (run.error) return run;
   const { regs, log, ...out } = run, result = run.returned ? resultOf(f.ret, regs) : null;
   // (the compiler's warnings, and the emulator's messages: a write lost, a pin locked…)
-  const warnings = [...String(r.log ?? '').split('\n').filter(l => /warning:/.test(l)), ...run.log.map(l => `WARNING: the emulated ${device.toUpperCase()}: ${l}`)];
+  const warnings = [...compilerMessages(r.log ?? '', p => (p in files ? `${dir}${p}` : null)).warnings, ...run.log.map(l => `WARNING: the emulated ${device.toUpperCase()}: ${l}`)];
   return { name: fn, ...out, result, warnings, lines: cLines(f, args, run, result) };
 }
 

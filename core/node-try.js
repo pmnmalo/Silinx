@@ -14,14 +14,15 @@ import { relInNode } from './system-layout.js';
 import { nodeAssembly, nodeSketch } from './avr-compile.js';
 import { nodeProgram, isPic24 } from './xc16-compile.js';
 import { nodePic24Assembly } from './pic24-asm-program.js';
-import { isStm32, nodeStm32 } from './system-plan.js';
+import { isStm32, nodeStm32, isMsp430, nodeMsp430 } from './system-plan.js';
 import { TRY_DRAWING, tryDrawing } from './design-link.js';
 
 // a node's own files (its folder's, its build's left out)
 const mine = (files, id) => files.filter(f => relInNode(f, id) != null && !/^build\//.test(relInNode(f, id)) && !/\/$/.test(f)).sort();
 
 // a processor's program: its MicroPython's (its firmware's .py, else main.py, code.py, the first), its assembly's, its
-// sketch's, a PIC24's C or assembly, an STM32's C (its main.c, else its first, #7081)
+// sketch's, a PIC24's C or assembly, an STM32's C (its main.c, else its first, #7081), an MSP430's C (its main.c, else its
+// first) or else its assembly (#7082)
 function program(n, files) {
   const b = mcuBoard(n.board);
   if (!b) return { error: `${n.id}: no microcontroller board '${n.board ?? ''}'` };
@@ -45,6 +46,12 @@ function program(n, files) {
     if (prog.error) return prog;
     const c = prog.sources.filter(f => /\.c$/i.test(f));
     return c.length ? { file: c.find(f => /\/main\.c$/i.test(f)) || c[0] } : { error: `${n.id}: no .c in its folder ${n.id}/ to try` };
+  }
+  if (isMsp430(n)) {
+    const prog = nodeMsp430(n, files);
+    if (prog.error) return prog;
+    const c = prog.sources.filter(f => /\.c$/i.test(f)), s = prog.sources.filter(f => /\.s$/i.test(f));
+    return { file: c.find(f => /\/main\.c$/i.test(f)) || c[0] || s[0] };
   }
   const asm = nodeAssembly(n, files);
   if (asm) return { file: asm.main };

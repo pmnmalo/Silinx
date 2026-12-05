@@ -38,11 +38,11 @@ function workerMsp430Gcc({ log = () => {}, fetchFn = fetch } = {}) {
   return shared;
 }
 
-// a build asked for: { id, files, device, debug } -> { id, result } (build's), { id, line } for each line of the download,
-// { id, error }
-self.onmessage = async ({ data: { id, files, device, debug } }) => {
+// a build asked for: { id, files, device, debug, extra (the compiler's flags: Try it's -Dmain=…, #7082) } -> { id, result }
+// (build's), { id, line } for each line of the download, { id, error }
+self.onmessage = async ({ data: { id, files, device, debug, extra } }) => {
   try {
     const gcc = await workerMsp430Gcc({ log: (line) => self.postMessage({ id, line }) });
-    self.postMessage({ id, result: await gcc.build({ files, device, debug }) });
+    self.postMessage({ id, result: await gcc.build({ files, device, debug, ...(extra ? { extra } : {}) }) });
   } catch (e) { self.postMessage({ id, error: e.message }); }
 };

@@ -61,7 +61,7 @@ test('#6577 the routines offered, the registers typed, the refusals', async () =
   await no({ regs: { r32: 1 } }, 'r32: not an input register (r0..r31)');
   await no({ regs: { r24: 256 } }, 'r24: from 0 to 255');
   await no({ source: 'frob' }, 'uno/m.asm does not assemble: 1 error(s), the first: line 1: no instruction frob');
-  await no({ board: 'pico' }, 'a routine is tried on an Arduino\'s or a PIC24\'s assembly program (not pico)');
+  await no({ board: 'pico' }, 'a routine is tried on an Arduino\'s, a PIC24\'s or an MSP430\'s assembly program (not pico)');
   assert.deepEqual(await tryRoutine({ board: 'explorer-1632', source: PIC, label: 'add2', regs: { W15: 1 } }), { error: 'W15: not an input register (W0..W14)' });
 });
 
