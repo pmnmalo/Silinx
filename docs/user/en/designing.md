@@ -65,6 +65,14 @@ A drawing's HDL is made from the drawing and is not edited by hand. **Eject**, i
 it a source of its own, `<module>_copy` (`_copy2`… when taken), beside it: a variant you edit, no longer tied to the
 drawing, while the drawing and its own HDL stay as they were.
 
+Under the hierarchy, past a divider you drag to share the pane, **Modules** lists each module of the design once, with
+its badges and how many times it is used: `debounce ×4`. Hovering the count says where (`db1 in pong, db2 in pong…`); a
+module no top instantiates shows `×0`, a library of the project. Selecting one, here or in the hierarchy, marks its
+instances in the hierarchy; opening one used several times says in the console how many instances the change affects.
+Drag a module onto the project's (the bench's) row to place a chip of it on the bench. The divider's place and the
+section folded or not are kept for each project in your browser. The MCP's `project_info` reports the same modules and
+uses.
+
 ## The four steps: Try it, Simulate, Emulate, Implement
 
 Every device, an FPGA board, a processor board or a System's bench, goes through the same four steps, and each answers
