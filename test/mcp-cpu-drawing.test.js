@@ -1,7 +1,7 @@
 // The MCP server's drawings in a System's CPU node (#5486, #2674: as the interface): write_file and new_source give a
 // drawing in a node whose base language is C its C, a unit of the node's program (<module>.c, .cpp in C++:
-// core/drawing-code.js, through core/drawing-sync.js), and the node its sketch calling them (<id>/<id>.ino,
-// core/node-main-sync.js, the pins two drawings take said), made again when it changes, stale when it has errors, its
+// core/drawing-code.js, through core/drawing-sync.js), no sketch calling them (#7197: the node's program the user's),
+// made again when it changes, stale when it has errors, its
 // pins its node's GPIO interfaces'; a drawing whose HDL file was
 // made before its node was a C one gets its C instead; a schematic, a circuit, a register map refused in a CPU node; in
 // a MicroPython node its MicroPython (<module>.py, #5487: its C replaced when the node's language changes, and back); in an
@@ -14,7 +14,6 @@ import { scratchEnv } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 import { reactiveFromFile } from '../core/reactive-from.js';
 import { generateUnit } from '../core/reactive-c.js';
-import { nodeMain } from '../core/reactive-c-main.js';
 import { generateMicroPython } from '../core/reactive-py.js';
 import { ROOT } from './reactive-lib.mjs';
 import { exampleSystemText } from './example-system.mjs';
@@ -40,18 +39,17 @@ const read = async (p) => (await import('../server/projects.js')).readFile('r', 
 const withUno = (uno) => ({ ...SYS, nodes: SYS.nodes.map((n) => (n.id === 'uno' ? { ...n, ...uno } : n)) });
 const unit = (pins = {}) => generateUnit(reactiveFromFile('uno/traffic.fsm.json', TRAFFIC).model, { pins }).code;
 
-test('write_file: a drawing in a C node gets its C (<module>.c, its _init and _tick) and its node its sketch (<id>/<id>.ino) calling them; made again when it changes, stale with errors; its pins its node\'s GPIO interfaces\'', async () => {
+test('write_file: a drawing in a C node gets its C (<module>.c, its _init and _tick), no sketch made (#7197: the node\'s program the user\'s, which calls them); made again when it changes, stale with errors; its pins its node\'s GPIO interfaces\'', async () => {
   await ok('new_project_from_example', { name: 'r', example: 'uart-avr' });
   await ok('write_file', { project: 'r', path: 'uart_avr.sys.json', text: JSON.stringify(withUno({ interfaces: [...SYS.nodes[0].interfaces, { name: 'phase', kind: 'gpio', pins: ['A0', 'A1', 'A2'], dir: 'out' }] }), null, 2) });
   const w = await write('uno/traffic.fsm.json', TRAFFIC);
   assert.equal(w.isError, false, w.text);
-  assert.equal(w.text, `Created uno/traffic.fsm.json (${TRAFFIC.length} characters).\nuno/traffic.c generated from uno/traffic.fsm.json\nuno/uno.ino generated from uno's drawings`);
+  assert.equal(w.text, `Created uno/traffic.fsm.json (${TRAFFIC.length} characters).\nuno/traffic.c generated from uno/traffic.fsm.json`);
   assert.deepEqual(w.data.hdl, { file: 'uno/traffic.c', written: true, removed: null, stale: null });
   assert.equal(await read('uno/traffic.c'), unit({ phase: ['A0', 'A1', 'A2'] }));
   assert.equal(JSON.parse(await read('uno/traffic.fsm.json')).generatedFile, 'uno/traffic.c');
-  assert.equal(await read('uno/uno.ino'), nodeMain('uno', [{ module: 'traffic', file: 'uno/traffic.fsm.json', code: unit({ phase: ['A0', 'A1', 'A2'] }), cpp: false }]).code);
-  // (no HDL made, and nothing added to the FPGA's design's sources: the C and the sketch are no sources of its list)
-  for (const p of ['uno/traffic.vhd', 'uno/traffic.v', 'uno/traffic.ino']) assert.equal((await call('read_file', { project: 'r', path: p })).isError, true, p);
+  // (no HDL made, no sketch (#7197), and nothing added to the FPGA's design's sources: the C is no source of its list)
+  for (const p of ['uno/traffic.vhd', 'uno/traffic.v', 'uno/traffic.ino', 'uno/uno.ino']) assert.equal((await call('read_file', { project: 'r', path: p })).isError, true, p);
   const listed = (await (await import('../server/projects.js')).readProject('r')).files.map((f) => f.path ?? f);
   assert.deepEqual(listed.filter((f) => f.startsWith('uno/')), []);
   // (changed: made again; the same: nothing written, no message)
@@ -79,21 +77,16 @@ test('a drawing whose HDL file was made before its node was a C one gets its C i
   assert.match((await write('uno/timer.asm.json', timer)).text, /\nuno\/timer\.vhd generated from uno\/timer\.asm\.json$/);
   await ok('write_file', { project: 'r', path: 'uart_avr.sys.json', text: JSON.stringify(SYS, null, 2) });
   const w = await write('uno/timer.asm.json', await read('uno/timer.asm.json'));
-  assert.equal(w.text.split('\n').slice(1).join('\n'), "uno/timer.asm.json: its node's language is C: its file is now uno/timer.c (uno/timer.vhd removed)\nuno/uno.ino updated from uno's drawings");
+  assert.equal(w.text.split('\n').slice(1).join('\n'), "uno/timer.asm.json: its node's language is C: its file is now uno/timer.c (uno/timer.vhd removed)");
   assert.deepEqual(w.data.hdl, { file: 'uno/timer.c', written: true, removed: 'uno/timer.vhd', stale: null });
   assert.equal((await call('read_file', { project: 'r', path: 'uno/timer.vhd' })).isError, true);
   assert.match(await read('uno/timer.c'), /^\/\/ timer: a Mealy machine, generated by Silinx from the ASM chart timer\.asm\.json/);
-  // (a C++ node: its C++ (<module>.cpp), with its warning; the sketch calls the three, the C ones' declared extern "C";
-  // an output pin of one drawing another one's: said)
+  // (a C++ node: its C++ (<module>.cpp), with its warning; no sketch made, #7197)
   await ok('write_file', { project: 'r', path: 'uart_avr.sys.json', text: JSON.stringify(withUno({ lang: 'cpp' }), null, 2) });
   const d = await write('uno/waits.fsm.json', TRAFFIC.replace('"name": "traffic"', '"name": "waits"').replace(/\bdone\b/g, 'delay'));
-  const clash = (a, b) => `WARNING: uno: D5 D6 D7 are ${a} and ${b}: give one of them its pins (a GPIO interface of the node named as its port)`;
   assert.equal(d.text.split('\n').slice(1).join('\n'), ["uno/waits.cpp generated from uno/waits.fsm.json",
-    "WARNING: uno/waits.fsm.json: 'delay' is a word of C or of the Arduino API, or a name of the sketch's: it is delay_v in the sketch",
-    "uno/uno.ino updated from uno's drawings", clash("timer's secs", "waits's phase")].join('\n'));
-  const main = await read('uno/uno.ino');
-  assert.match(main, /\nextern "C" \{\n  void timer_init\(void\);\n  void timer_tick\(void\);\n  void traffic_init\(void\);\n  void traffic_tick\(void\);\n\}\nvoid waits_init\(void\);\nvoid waits_tick\(void\);\n/);
-  assert.match(main, /\nvoid setup\(\) \{\n  timer_init\(\);\n  traffic_init\(\);\n  waits_init\(\);\n\}\n/);
+    "WARNING: uno/waits.fsm.json: 'delay' is a word of C or of the Arduino API, or a name of the sketch's: it is delay_v in the sketch"].join('\n'));
+  assert.equal((await call('read_file', { project: 'r', path: 'uno/uno.ino' })).isError, true, 'no sketch made');
 });
 
 const ARDUINO_PY = "the node's board, the Arduino Uno, does not run MicroPython: its program is the ESP32 DevKit's, on its free pins";
@@ -103,7 +96,7 @@ test('#5487 write_file: a drawing in a MicroPython node gets its program (<modul
   const BLINK = TRAFFIC.replace('"name": "traffic"', '"name": "blink"');
   const w = await write('uno/blink.fsm.json', BLINK);
   // (the node's sketch made from its drawings' C: removed, its node no longer of C)
-  assert.equal(w.text.split('\n').slice(1).join('\n'), `uno/blink.py generated from uno/blink.fsm.json\nWARNING: uno/blink.fsm.json: ${ARDUINO_PY}\nuno/uno.ino removed: uno's language is not C`);
+  assert.equal(w.text.split('\n').slice(1).join('\n'), `uno/blink.py generated from uno/blink.fsm.json\nWARNING: uno/blink.fsm.json: ${ARDUINO_PY}`);
   assert.deepEqual(w.data.hdl, { file: 'uno/blink.py', written: true, removed: null, stale: null });
   assert.equal(await read('uno/blink.py'), generateMicroPython(reactiveFromFile('uno/blink.fsm.json', BLINK).model).code);
   assert.equal(JSON.parse(await read('uno/blink.fsm.json')).generatedFile, 'uno/blink.py');
@@ -118,18 +111,15 @@ test('#5487 write_file: a drawing in a MicroPython node gets its program (<modul
   const w3 = await write('uno/blink.fsm.json', bad);
   assert.match(w3.text, /\nWARNING: uno\/blink\.py not updated: uno\/blink\.fsm\.json has errors: Transition CARS_YELLOW → ALL_RED: /);
   assert.match(await read('uno/blink.py'), /if night and not req:/);
-  // (the node in C: its C instead, the .py removed, the node's sketch made; and back in MicroPython: its MicroPython, the
-  // .c removed, and the sketch)
+  // (the node in C: its C instead, the .py removed; and back in MicroPython: its MicroPython, the .c removed)
   await write('uno/blink.fsm.json', changed);
   await ok('write_file', { project: 'r', path: 'uart_avr.sys.json', text: JSON.stringify(withUno({ lang: 'c' }), null, 2) });
   const c = await write('uno/blink.fsm.json', changed);
-  const clash = (a, b) => `WARNING: uno: D5 D6 D7 are ${a} and ${b}: give one of them its pins (a GPIO interface of the node named as its port)`;
-  assert.equal(c.text.split('\n').slice(1).join('\n'), ["uno/blink.fsm.json: its node's language is C: its file is now uno/blink.c (uno/blink.py removed)",
-    "uno/uno.ino generated from uno's drawings", clash("blink's phase", "timer's secs"), clash("blink's phase", "waits's phase")].join('\n'));
+  assert.equal(c.text.split('\n').slice(1).join('\n'), "uno/blink.fsm.json: its node's language is C: its file is now uno/blink.c (uno/blink.py removed)");
   assert.equal((await call('read_file', { project: 'r', path: 'uno/blink.py' })).isError, true);
   await ok('write_file', { project: 'r', path: 'uart_avr.sys.json', text: JSON.stringify(withUno({ lang: 'micropython' }), null, 2) });
   const back = await write('uno/blink.fsm.json', await read('uno/blink.fsm.json'));
-  assert.equal(back.text.split('\n').slice(1).join('\n'), `uno/blink.fsm.json: its node's language is MicroPython: its file is now uno/blink.py (uno/blink.c removed)\nWARNING: uno/blink.fsm.json: ${ARDUINO_PY}\nuno/uno.ino removed: uno's language is not C`);
+  assert.equal(back.text.split('\n').slice(1).join('\n'), `uno/blink.fsm.json: its node's language is MicroPython: its file is now uno/blink.py (uno/blink.c removed)\nWARNING: uno/blink.fsm.json: ${ARDUINO_PY}`);
   assert.deepEqual(back.data.hdl, { file: 'uno/blink.py', written: true, removed: 'uno/blink.c', stale: null });
   assert.equal(JSON.parse(await read('uno/blink.fsm.json')).generatedFile, 'uno/blink.py');
   // (its program's file taken already: not made, said)

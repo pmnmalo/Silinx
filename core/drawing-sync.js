@@ -14,7 +14,6 @@ import { VIEW_RE, definesModule, drawingInLanguage, drawnHdlClash, drawnHdlPath,
 import { isDesignOnly, ownBench } from './project-kind.js';
 import { useProjectParts } from './circuit-kicad.js';
 import { modelRunners, withDrawingModels } from './circuit-live-model.js';
-import { syncNodeMain } from './node-main-sync.js';
 import { codeName, cpuDrawingRefusal, drawingC, drawingNode, isCodeFile, isCpuLang, nodeCodeOpts } from './drawing-code.js';
 import { cacheState, drawingHash, readStamp, stampHdl } from './hdl-cache.js';
 import { deviceKind, deviceViews } from './source-types.js';
@@ -240,17 +239,9 @@ function editedWarning(target, path, kept, design) {
 }
 
 // a drawing's code made again (its file the C or the MicroPython, or its HDL from before its node's language was C,
-// or its other language's code: its node's language's instead)
-async function syncCode(P, name, path, link, at) {
-  return withMain(P, name, at, await codeAgain(P, name, path, link, at));
-}
-
-// the result's messages followed by the node's sketch's, made again when the drawing's C was written (#5486)
-async function withMain(P, name, at, r) {
-  if (!r?.written) return r;
-  const s = await syncNodeMain(P, name, at.node, at.lang);
-  return s ? { ...r, main: s.written || s.removed, messages: [...r.messages, ...s.messages] } : r;
-}
+// or its other language's code: its node's language's instead); the node's program its user's, which calls it (no
+// sketch made from the drawings since #7197)
+const syncCode = (P, name, path, link, at) => codeAgain(P, name, path, link, at);
 
 async function codeAgain(P, name, path, { m, target, tree }, at) {
   const r = drawingC(path, JSON.stringify(m), { lang: at.lang, ...nodeCodeOpts(at.node) });
@@ -308,7 +299,7 @@ export async function adoptDrawing(P, name, path) {
     if (isCpuLang(at?.lang) || (tree.includes(m.generatedFile) && (isCodeFile(m.generatedFile) || (pj.files || []).some(f => f.path === m.generatedFile)))) return null;
   }
   const lost = m.generatedFile || null;
-  if (isCpuLang(at?.lang)) return withMain(P, name, at, await adoptCode(P, name, path, m, at));   // (in a CPU node: its C, #5486)
+  if (isCpuLang(at?.lang)) return adoptCode(P, name, path, m, at);   // (in a CPU node: its C, #5486)
   const r = viewHdl(path, JSON.stringify(m), { modules: kindOf(path) === 'sch' ? await projectModules(P, name) : {}, linked: () => false });
   if (r?.errors.length) {
     // (with errors: a module by itself until it has none, said, #5799; Check Syntax says them too)

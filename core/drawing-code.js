@@ -2,8 +2,8 @@
 // node whose base language is C or C++ (core/system-layout.js baseLang, #5488), a drawing's file is a unit of its node's
 // Arduino program made through the synchronous reactive model (core/reactive-from.js, core/reactive-c.js generateUnit; a
 // PIC24's on its registers, core/reactive-c-pic24.js, #5552),
-// next to it as `<module>.c` (`.cpp` in C++), its <module>_init() and <module>_tick() called by the node's one sketch
-// (core/reactive-c-main.js); in one of MicroPython a MicroPython program (core/reactive-py.js, #5487), `<module>.py`; elsewhere its
+// next to it as `<module>.c` (`.cpp` in C++), its <module>_init() and <module>_tick() called by the node's program,
+// the user's (#7197); in one of MicroPython a MicroPython program (core/reactive-py.js, #5487), `<module>.py`; elsewhere its
 // HDL (core/view-hdl.js), as before. A schematic, a circuit and a register map are hardware: refused in a CPU node. The
 // pins of the drawing's ports are its node's GPIO interfaces named as the ports (their pins, bit 0 first); the others the
 // board's next free ones. Its ports are the node contract's typed ports (core/system-ports.js, #5485): pins at the

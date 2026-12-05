@@ -9,7 +9,7 @@
 // place.
 // A drawing in a System's CPU node is a unit of its node's program instead (generateUnit, #5486): its own C (or C++)
 // file, every name in it static but its two functions, <name>_init() (setup()'s: the pins' modes, the reset state) and
-// <name>_tick() (one tick), which the node's sketch (core/reactive-c-main.js) calls, so that several drawings make one
+// <name>_tick() (one tick), which the node's program, the user's (#7197), calls, so that several drawings make one
 // program.
 // Isomorphic ES module: no DOM and no Node APIs.
 import { validateReactive, reactiveType } from './reactive.js';

@@ -12,6 +12,7 @@ import path from 'node:path';
 import { scratchEnv, waitJob, writeConfig, makeFakes, isolatedPath, ROOT } from './server-helpers.js';
 import { readSystem } from '../core/system-doc.js';
 import { parseHex } from '../packages/silinx-pic24/src/hex.js';
+import { pic24Main } from './node-main-helpers.mjs';
 
 const STUB = path.join(ROOT, 'test/fixtures/xc16-stub/v2.10/bin');
 const WIN = process.platform === 'win32' ? 'the stand-in for XC16 is a script run by its #! line, not on Windows' : false;
@@ -295,12 +296,14 @@ test('#5482 the real XC16: a C program compiled with no warning, its .hex read b
   } finally { await writeConfig({ mode: 'silinx', paths: { xc16: STUB } }); }
 });
 
-test('#5552 a drawing in the pic node: its C and the node\'s main.c made (MCP write_file), compiled by run_process firmware with them; the plan\'s sources the drawing too', { skip: WIN }, async () => {
+test('#5552 a drawing in the pic node: its C made (MCP write_file), compiled with the user\'s main.c calling it (#7197) by run_process firmware with them; the plan\'s sources the drawing too', { skip: WIN }, async () => {
   const name = await project({});
   const lock = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/lock-fpga/src/lock.fsm.json'), 'utf8'));
   delete lock.generatedFile;
   const w = await tool('write_file').run({ project: name, path: 'pic/lock.fsm.json', text: JSON.stringify(lock, null, 2) });
-  assert.deepEqual(w.text.split('\n').slice(1), ['pic/lock.c generated from pic/lock.fsm.json', 'pic/main.c generated from pic\'s drawings']);
+  assert.deepEqual(w.text.split('\n').slice(1), ['pic/lock.c generated from pic/lock.fsm.json']);
+  // (its main.c the user's, calling the drawing's functions: none made from the drawings, #7197)
+  await tool('write_file').run({ project: name, path: 'pic/main.c', text: pic24Main('pic', [{ module: 'lock', file: 'pic/lock.fsm.json' }]) });
   const r = await tool('run_process').run({ project: name, process: 'firmware', node: 'pic' });
   assert.equal(r.isError, false, r.text);
   assert.deepEqual([r.data.errors, r.data.warnings], [[], []]);
@@ -310,12 +313,11 @@ test('#5552 a drawing in the pic node: its C and the node\'s main.c made (MCP wr
   const c = await tool('check_drawing').run({ project: name, file: 'bench/bench.circ.json' })   // (migrated onto its bench when the MCP opened it, #6477);
   assert.deepEqual(c.data.plan.nodes.find(e => e.id === 'pic').sources, ['pic/lock.c', 'pic/lock.fsm.json', 'pic/main.c']);
   assert.equal(c.data.plan.lines.find(l => /^ {2}pic:/.test(l)), '  pic: up to date; compiled by XC16 to pic/lcd_uart.hex, programmed by a PICkit (MPLAB IPE)');
-  // (the drawing deleted: its C no longer called, the node's main.c removed before the compile, nothing left to compile)
-  await tool('delete_file').run({ project: name, path: 'pic/lock.fsm.json' });
-  await tool('delete_file').run({ project: name, path: 'pic/lock.c' });
+  // (the drawing, its C and the main.c deleted: nothing left to compile but its assembly)
+  for (const f of ['pic/lock.fsm.json', 'pic/lock.c', 'pic/main.c']) await tool('delete_file').run({ project: name, path: f });
   const j = await run(name);
   // (its assembly alone left: silinx-pic24's assembler, #5932)
-  assert.deepEqual(j.lines, ['pic/main.c removed: pic has no drawing with its C', 'System node pic: its program pic/lcd_uart.asm for the PIC24FJ1024GB610 (Explorer 16/32), by silinx-pic24\'s assembler.',
+  assert.deepEqual(j.lines, ['System node pic: its program pic/lcd_uart.asm for the PIC24FJ1024GB610 (Explorer 16/32), by silinx-pic24\'s assembler.',
     `System node pic: its firmware pic/lcd_uart.hex, ${WORDS} program word(s).`,
     'Memory of System node pic (PIC24FJ1024GB610, Explorer 16/32):', `  Flash: ${WORDS} of 352256 program words (0%)`, '  RAM: not known (32768 bytes): an assembly program\'s is what it uses at run time']);
 });

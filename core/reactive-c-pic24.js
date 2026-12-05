@@ -7,7 +7,7 @@
 // `<id>/main.c` (pic24Main), calls each unit's <module>_init(), then its <module>_tick() at every tick of Timer1.
 // Compiled by XC16 (server/xc16-compile.js, #5482) and run on silinx-pic24.
 // Isomorphic ES module: no DOM and no Node APIs.
-import { C_TAKEN, TICK_MS, generateUnit } from './reactive-c.js';
+import { C_TAKEN, generateUnit } from './reactive-c.js';
 import { mcuBoard } from './system-doc.js';
 
 // the board's buttons and LEDs (packages/silinx-pic24/src/explorer1632.js), and the pins it leaves free: not its
@@ -97,27 +97,3 @@ export function generatePic24Unit(model, { pins = {} } = {}) { return generateUn
 /** The instruction clock of a program with no configuration words (XC16's, with no #pragma config): the FRC through its
  *  divider at reset, Fosc 4 MHz, Fcy = Fosc / 2 (DS30010074 section 9; silinx-pic24's oscillator). */
 export const PIC24_FCY = 2000000;
-/** The PIC24 node's program's path. */
-export const pic24MainPath = (id) => `${id}/main.c`;
-
-/**
- * The PIC24 node's program, calling its drawings' units ([{ module, file }], in their files' order): its C, main.c.
- * Timer1 counts Fcy / 8 and its flag (IFS0's T1IF, bit 3) every TICK_MS milliseconds is a tick: each unit's tick, in
- * their order; the watchdog cleared meanwhile (enabled by the erased configuration words). Its one configuration
- * word: the JTAG port off (on in an erased FICD, it takes RA0, RA1, RA4 and RA5, four of the LEDs, #6027).
- */
-export function pic24Main(id, units, { tickMs = TICK_MS, mark = '' } = {}) {
-  const period = (PIC24_FCY / 8 / 1000) * tickMs - 1;
-  return [
-    `// ${id}: its program, ${mark} (${units.map((u) => u.file.split('/').pop()).join(', ')}): edit the drawings, not this file.`,
-    '// main() calls each drawing\'s <module>_init(), then each one\'s <module>_tick() every TICK_MS milliseconds, timed by',
-    '// Timer1 (XC16, the PIC24FJ1024GB610 of the Explorer 16/32).',
-    '', '#include <xc.h>', '', '#pragma config JTAGEN = OFF   // the JTAG port off: RA0, RA1, RA4, RA5 free for the LEDs D3, D4, D7, D8 (#6027)',
-    '', '// ---- the drawings\' functions (their files next to this one)', ...units.flatMap((u) => [`void ${u.module}_init(void);`, `void ${u.module}_tick(void);`]),
-    '', `#define FCY ${PIC24_FCY}UL   // the instruction clock: the FRC (8 MHz) through its divider at reset, over 2`,
-    `#define TICK_MS ${tickMs}   // the tick's period`,
-    '', 'int main(void) {', ...units.map((u) => `  ${u.module}_init();`),
-    `  PR1 = ${period};   // FCY / 8 / 1000 * TICK_MS - 1`, '  TMR1 = 0;', '  IFS0 &= ~(1u << 3);   // T1IF', '  T1CON = 0x8010;   // TON, a 1:8 prescaler, Fcy',
-    '  for (;;) {', '    ClrWdt();', '    if (IFS0 & (1u << 3)) {', '      IFS0 &= ~(1u << 3);', ...units.map((u) => `      ${u.module}_tick();`), '    }', '  }', '}', '',
-  ].join('\n');
-}

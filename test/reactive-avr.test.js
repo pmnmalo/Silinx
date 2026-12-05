@@ -14,7 +14,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { drawingToReactive } from '../core/reactive-from.js';
 import { generateUnit, TICK_MS } from '../core/reactive-c.js';
-import { nodeMain } from '../core/reactive-c-main.js';
+import { nodeMain } from './node-main-helpers.mjs';
 import { compilerMessages } from '../core/avr-compile.js';
 import { AvrNode, CYCLE_PS, loadAvr8js } from '../core/system-sim-avr.js';
 import { detectAvrCompiler } from '../server/avr-compile.js';

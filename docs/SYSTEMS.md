@@ -228,14 +228,12 @@ by tick against the model; and a node's sketch of two drawings, its ticks timed 
 one sketch. In a node, a drawing is a unit of the node's program (`generateUnit`): its own file, `<module>.c` (`.cpp`
 in a C++ node), its every name `static` but its two functions, `<module>_init()` (the pins' modes, the reset state) and
 `<module>_tick()` (one tick), its state type its own (`<module>_State`: one definition of a type per program in C++)
-and its A pins by their numbers (`14 /* A0 */`: in C an initializer is a constant). The node's sketch,
-`<id>/<id>.ino` (`core/reactive-c-main.js`, `core/node-main-sync.js`), calls them all: `setup()` each one's init,
-`loop()` each one's tick every `TICK_MS` milliseconds, in the order of their files, the C ones declared `extern "C"`.
-It is made again whenever a drawing's C is made or made again, and before the node's firmware is compiled (a drawing
-deleted since is no longer called); removed when no drawing has its C, or when the node's language is no longer C. A
-pin one drawing writes and another one uses is warned about (`uno: D5 D6 are a's y and b's k: give one of them its
-pins …`), one warning for the pins of the same two ports; a pin two drawings read is not. A hand-written `.ino` in the
-node's folder is the node's program instead: no sketch is made, and it calls the drawings' functions itself.
+and its A pins by their numbers (`14 /* A0 */`: in C an initializer is a constant). The node's program is the user's
+(#7197), set as its top (Set as Top Module on it): an `.ino` (a PIC24's `main.c`) that calls each drawing's
+`<module>_init()` in `setup()` and its `<module>_tick()` every few milliseconds in `loop()`, the C ones declared
+`extern "C"` in a C++ sketch. Silinx makes no sketch from the drawings: a sketch it made before (its first line says
+so) is the user's when the project opens, its node's top, its first line its own, the rest as it was, so that it
+builds the same.
 
 **Its MicroPython** (`core/reactive-py.js`, #5487) is a program as a student writes one, the same `.py` on the ESP32 and
 on the Pico, its HAL MicroPython's `machine.Pin` and `time.ticks_ms`, with the same ticks as the C:
@@ -1303,7 +1301,7 @@ server uses it when config.json names it (`paths["arduino-cli"]`), its Arduino A
   (`ERROR: uno/hello.asm:2: no instruction frob`); a label defined twice is refused, naming both lines; the manual's
   undefined combinations (`ld r26, X+`) are warnings. Macros and conditional assembly are not supported yet.
 - The browser edition builds both in the page: an `.asm` by the assembler, a sketch by Silinx's avr-gcc in a Web Worker of
-  its own (`web/js/avr-gcc-worker.js`). A sketch made from the node's drawings is made again by the local server only.
+  its own (`web/js/avr-gcc-worker.js`).
 - Not compiled: a MicroPython node's program.
 
 ### Compiling a PIC24 node's firmware

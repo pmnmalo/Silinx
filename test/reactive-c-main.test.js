@@ -1,14 +1,13 @@
 // Tests of a System's CPU node's program made of its drawings (#5486): a drawing's unit (core/reactive-c.js
 // generateUnit: its own file, its names static, its <module>_init() and <module>_tick()), the node's sketch calling them
-// (core/reactive-c-main.js nodeMain: extern "C" for the C ones, the pins two drawings take said) and the sketch kept as
-// the drawings are (core/node-main-sync.js syncNodeMain: made, updated, removed, none beside a hand-written sketch, none
-// in a MicroPython node), on a store in memory. Their run on the Arduino itself: test/reactive-avr.test.js.
+// (test/node-main-helpers.mjs nodeMain, core/reactive-c-main.js's until #7197: extern "C" for the C ones, the pins two drawings take said) and the sketch kept as
+// the drawings were (core/node-main-sync.js syncNodeMain, retired by #7197: such a sketch the user's when the project
+// opens, core/project-open.js), on a store in memory. Their run on the Arduino itself: test/reactive-avr.test.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { drawingToReactive } from '../core/reactive-from.js';
 import { generateArduino, generateUnit } from '../core/reactive-c.js';
-import { MAIN_MARK, isNodeMain, nodeMain, nodeMainPath } from '../core/reactive-c-main.js';
-import { syncNodeMain } from '../core/node-main-sync.js';
+import { MAIN_MARK, isNodeMain, nodeMain, nodeMainPath } from './node-main-helpers.mjs';
 import { chart, readJson } from './reactive-lib.mjs';
 
 const TRAFFIC = readJson('examples/traffic-fpga/src/traffic.fsm.json');
@@ -66,43 +65,26 @@ test('the node\'s sketch: a pin one drawing writes and another one takes said, i
   ]);
 });
 
-// a project's files in memory, as core/drawing-sync.js's store
-function store(files) {
-  const F = new Map(Object.entries(files));
-  return { F, fileTree: async () => [...F.keys()].sort(), readFile: async (_, p) => { if (!F.has(p)) throw new Error(`no ${p}`); return F.get(p); },
-    writeFile: async (_, p, t) => { F.set(p, t); }, deleteFile: async (_, p) => { F.delete(p); } };
-}
-
-test('the node\'s sketch kept as its drawings are: made, the same, updated, removed; none beside a hand-written sketch, none in a MicroPython node', async () => {
-  const u = generateUnit(modelOf('fsm', TRAFFIC));
-  const P = store({ 'uno/traffic.fsm.json': JSON.stringify({ name: 'traffic', generatedFile: 'uno/traffic.c' }), 'uno/traffic.c': u.code, 'uno/hello.hex': '',
-    'uno/build/x.fsm.json': JSON.stringify({ generatedFile: 'uno/build/x.c' }), 'uno/build/x.c': '', 'fpga/y.fsm.json': JSON.stringify({ generatedFile: 'fpga/y.vhd' }) });
-  const node = { id: 'uno' };
-  assert.deepEqual(await syncNodeMain(P, 'p', node, 'c'), { path: 'uno/uno.ino', written: 'uno/uno.ino', removed: null, messages: ["uno/uno.ino generated from uno's drawings"] });
-  assert.equal(P.F.get('uno/uno.ino'), nodeMain('uno', [{ module: 'traffic', file: 'uno/traffic.fsm.json', code: u.code, cpp: false }]).code);
-  assert.deepEqual(await syncNodeMain(P, 'p', node, 'c'), { path: 'uno/uno.ino', written: null, removed: null, messages: [] });
-  // (a second drawing, its C++: updated; a drawing with no C yet: not called)
-  P.F.set('uno/lamps.bool.json', JSON.stringify({ generatedFile: 'uno/lamps.cpp' }));
-  P.F.set('uno/lamps.cpp', '// lamps\n');
-  P.F.set('uno/broken.fsm.json', JSON.stringify({ name: 'broken' }));
-  assert.deepEqual((await syncNodeMain(P, 'p', node, 'cpp')).messages, ["uno/uno.ino updated from uno's drawings"]);
-  assert.match(P.F.get('uno/uno.ino'), /\nextern "C" \{\n  void traffic_init\(void\);\n  void traffic_tick\(void\);\n\}\nvoid lamps_init\(void\);\n/);
-  assert.doesNotMatch(P.F.get('uno/uno.ino'), /broken/);
-  // (no drawing with its C left: removed)
-  for (const f of ['uno/traffic.c', 'uno/lamps.cpp']) P.F.delete(f);
-  assert.deepEqual(await syncNodeMain(P, 'p', node, 'c'), { path: 'uno/uno.ino', written: null, removed: 'uno/uno.ino', messages: ['uno/uno.ino removed: uno has no drawing with its C'] });
-  assert.equal(P.F.has('uno/uno.ino'), false);
-  assert.equal(await syncNodeMain(P, 'p', node, 'c'), null);
-  // (a hand-written sketch: the node's program, none made; an .ino generated from one drawing alone, before: not one)
-  P.F.set('uno/traffic.c', u.code);
-  P.F.set('uno/mine.ino', 'void setup() {}\nvoid loop() {}\n');
-  assert.equal(await syncNodeMain(P, 'p', node, 'c'), null);
-  assert.equal(P.F.has('uno/uno.ino'), false);
-  P.F.set('uno/mine.ino', generateArduino(modelOf('fsm', TRAFFIC)).code);
-  assert.equal((await syncNodeMain(P, 'p', node, 'c')).written, 'uno/uno.ino');
-  // (a MicroPython node: its sketch made from its drawings' C removed, said; a hand-written one kept)
-  assert.deepEqual((await syncNodeMain(P, 'p', node, 'micropython')).messages, ["uno/uno.ino removed: uno's language is not C"]);
-  P.F.set('uno/uno.ino', 'void setup() {}\n');
-  assert.equal(await syncNodeMain(P, 'p', node, 'micropython'), null);
-  assert.equal(P.F.get('uno/uno.ino'), 'void setup() {}\n');
+test('#7197 a sketch Silinx made from the drawings before: the user\'s when the project opens, its node\'s top (core/project-open.js); a hand-written one left as it is', async () => {
+  const { openMigration } = await import('../core/project-open.js');
+  const made = nodeMain('uno', [{ module: 'traffic', file: 'uno/traffic.fsm.json', code: '', cpp: false }]).code;
+  const bench = { format: 'silinx-circuit', version: 1, name: 'bench', parts: [{ id: 'A1', type: 'arduino-uno', x: 0, y: 0, label: 'uno', firmware: 'uno/blink.hex' }], wires: [] };
+  const F = new Map([['bench/bench.circ.json', JSON.stringify(bench)], ['uno/uno.ino', made], ['uno/traffic.c', '// traffic\n'], ['uno/mine.c', '// mine\n']]);
+  let kept = 0;
+  const io = (pj = { name: 'p', profile: 'embedded', board: 'arduino-uno' }) => ({ name: 'p', project: pj, files: [...F.keys()], read: async (f) => F.get(f), keepVersion: async () => { kept++; },
+    writeFile: async (f, t) => F.set(f, t), older: async () => false, writeProject: async () => {}, renameFile: async () => {}, deleteFile: async () => {} });
+  const r = await openMigration(io());
+  assert.equal(r.moved, 'uno/uno.ino: the program Silinx made from the drawings before is yours now, its node\'s top (#7197): add a call to a new drawing\'s <module>_init() and <module>_tick() yourself');
+  assert.equal(kept, 1, 'its version kept first');
+  const lines = F.get('uno/uno.ino').split('\n');
+  assert.equal(lines[0], '// uno: its program, made by Silinx from its drawings (traffic.fsm.json) before, yours now: it calls each drawing\'s <module>_init() and <module>_tick().');
+  assert.deepEqual(lines.slice(1), made.split('\n').slice(1), 'the rest as it was: it builds the same');
+  assert.equal(isNodeMain(F.get('uno/uno.ino')), false);
+  assert.equal(JSON.parse(F.get('bench/bench.circ.json')).parts[0].firmware, 'uno/uno.hex', 'its node\'s top: its firmware named after it');
+  // (opened again: nothing to do; a hand-written one, an untrusted project: left as they are)
+  assert.equal(await openMigration(io()), null);
+  F.set('uno/uno.ino', made);
+  assert.equal(await openMigration(io({ name: 'p', profile: 'embedded', board: 'arduino-uno', trusted: false })), null);
+  assert.equal(F.get('uno/uno.ino'), made);
+  assert.equal(F.get('uno/mine.c'), '// mine\n');
 });
