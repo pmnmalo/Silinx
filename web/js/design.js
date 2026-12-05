@@ -491,8 +491,8 @@ export function serialOp(fn) {
 /** Remove from Project of one file (the Files view's: a drawing's HDL file alone leaves the drawing a module by itself,
  *  [No HDL], #231; a drawing alone leaves its HDL file a plain HDL module): asked first, kept or deleted (#5720,
  *  design-remove.js). */
-export const removeFile = file => removeSources([removal(file, false)]);
+export const removeFile = (file, how = null) => removeSources([removal(file, false)], how);
 // Remove from Project of a module in the Design pane (its row, its badges): a drawing and its HDL file,
 // generated from it (#207, #220), leave the project together, one command (one Undo brings both back,
 // linked as before, #234).
-export const removeModule = file => removeSources([removal(file)]);
+export const removeModule = (file, how = null) => removeSources([removal(file)], how);

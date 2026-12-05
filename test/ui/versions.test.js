@@ -63,11 +63,10 @@ uiTest('#5740 Save Version…, Versions…, Restore Project; a version before Re
   const i = await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].findIndex((x) => x.textContent === 'b') + 1, [], { what: 'row b' });
   await page.click('#hier .row .lbl', { index: i - 1, button: 'right' });
   // (the Design pane's menus a module of their own, loaded on the first right-click, #7198: its menu once it is there, #7271)
-  await page.waitFor(() => [...document.querySelectorAll('body > .menu-popup .mi')].some((m) => m.textContent.trim() === 'Remove…'), [], { what: 'the row\'s menu' });
-  await page.click('body > .menu-popup .mi', { text: 'Remove…' });
-  await page.waitDialog('Remove Source');
-  await page.dialogButton('Remove from Project');
+  await page.waitFor(() => [...document.querySelectorAll('body > .menu-popup .mi')].some((m) => m.textContent.trim() === 'Remove from Project'), [], { what: 'the row\'s menu' });
+  await page.click('body > .menu-popup .mi', { text: 'Remove from Project' });
   await page.waitConsole(/^Removed src\/b\.vhd from the project/m);
+  assert.equal(await page.dialogCount(), 0, 'no question (#7399)');
   await page.menu('Project', 'Versions…');
   await page.waitDialog('Versions of Versions');
   assert.deepEqual(await rows(page), [

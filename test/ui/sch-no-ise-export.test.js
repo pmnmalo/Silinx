@@ -46,7 +46,7 @@ uiTest('#3313 the gates example\'s schematic: no Export as ISE Schematic (.sch)�
       // (its HDL VHDL-2008, the VHDL examples' standard since #6841)
       for (const m of [await rowMenu(page, 'gates'), await badgeMenu(page, 'gates', lang === 'pt' ? 'Esquemático' : 'Schematic'), await badgeMenu(page, 'gates', 'VHDL-2008')]) {
         assert.ok(NO_EXPORT(m), m.join(' | '));
-        assert.ok(m.includes(lang === 'pt' ? 'Remover…' : 'Remove…'), m.join(' | '));
+        assert.ok((lang === 'pt' ? ['Remover do Projeto', 'Remover e Apagar Ficheiros…'] : ['Remove from Project', 'Remove and Delete Files…']).every((x) => m.includes(x)), m.join(' | '));   // (#7399)
       }
     } finally { await language(page, 'en'); }
   }
@@ -58,11 +58,11 @@ uiTest('#3313 a schematic without its HDL file ([No HDL]): its own menu has no E
   await page.openProject('X_nohdl');
   await page.waitFor(() => !!document.querySelector('#hier .badge.warn'), [], { what: 'the [No HDL] badge' });
   assert.deepEqual(await warnings(page), [W_GATE]);
-  assert.deepEqual(await rowMenu(page, 'gate'), ['Open', 'Set as Top Module', 'Rename…', 'Duplicate…', 'Remove…', 'Generate HDL File…']);
+  assert.deepEqual(await rowMenu(page, 'gate'), ['Open', 'Set as Top Module', 'Rename…', 'Duplicate…', 'Remove from Project', 'Remove and Delete Files…', 'Generate HDL File…']);
   await language(page, 'pt');
   try {
     const m = await rowMenu(page, 'gate');
-    assert.equal(m.length, 6, m.join(' | '));   // (its Duplicar… too, #5862)
+    assert.equal(m.length, 7, m.join(' | '));   // (its Duplicar… too, #5862; its two removals, #7399)
     assert.ok(NO_EXPORT(m), m.join(' | '));
   } finally { await language(page, 'en'); }
   assert.deepEqual(await warnings(page), [W_GATE]);

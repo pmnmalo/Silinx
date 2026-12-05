@@ -452,7 +452,7 @@ uiTest('#1385 #5939 Tasks ▸ Simulate: the Simulation hierarchy\'s right-click 
   const ssimMenu = () => page.waitFor(() => { const m = [...document.querySelectorAll('.isim-menu-root > .isim-menu-item')].map((i) => `${i.querySelector('.lbl').textContent}${i.classList.contains('dis') ? ' (off)' : ''}`); return m.length ? m : null; }, [], { what: 'SSim\'s menu' });
   const below = (sel) => page.eval((s) => { const b = document.querySelector(s).getBoundingClientRect(), rows = [...document.querySelectorAll(`${s} .row`)].filter((r) => r.getClientRects().length);
     return { x: Math.round(b.left + 30), y: Math.round(((rows.at(-1)?.getBoundingClientRect().bottom ?? b.top) + b.bottom) / 2) }; }, sel);
-  const BENCH = ['Open', 'Rename…', 'Check Syntax', 'New Test Bench…', 'Import Test Bench…', 'Remove…', 'Source Properties…'];   // (Remove…, #5992)
+  const BENCH = ['Open', 'Rename…', 'Check Syntax', 'New Test Bench…', 'Import Test Bench…', 'Remove from Project', 'Remove and Delete Files…', 'Source Properties…'];   // (Remove…, #5992; its two removals, #7399)
   // the side panel, nothing simulated: no bar (#5939: New Test Bench… and Import Test Bench… the project's and the device's
   // menus' first), the bench's menu, the empty space's
   await page.waitFor(() => document.querySelector('#task-sim-panel .task-sim-bench .row')?.getClientRects().length > 0, [], { what: 'the panel' });
@@ -527,7 +527,7 @@ uiTest('#1395 Tasks ▸ Simulate: the Files page beside Simulation, the test ben
   // its menu; a double-click opens it in Simulate
   await page.rightClick('#task-sim-panel .task-sim-files .row');
   assert.deepEqual(await page.waitFor(() => { const m = [...document.querySelectorAll('body > .menu-popup .mi')].map((i) => i.textContent.trim()); return m.length ? m : null; }, [], { what: 'the menu' }),
-    ['Open', 'Rename…', 'Duplicate…', 'Remove…', 'Check Syntax', 'Source Properties…']);   // (Remove… after Duplicate…, #5897)
+    ['Open', 'Rename…', 'Duplicate…', 'Remove from Project', 'Remove and Delete Files…', 'Check Syntax', 'Source Properties…']);   // (after Duplicate…, #5897; its two removals, #7399)
   await page.closeMenus();
   await page.dblclick('#task-sim-panel .task-sim-files .row');
   await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/sim/tb_top.vhd', [], { what: 'opened' });
