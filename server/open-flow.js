@@ -213,6 +213,7 @@ export async function runOpenImplementation(job, { project, projectDir, steps, s
   // the ports without a pin location)
   const gen = await generateBuild(project, projectDir, { steps: STEPS });
   for (const w of gen.warnings) job.log(`WARNING: ${w}`);
+  for (const n of gen.notes ?? []) job.log(n);   // (its top's modules not built, #7197)
   result.warnings = gen.warnings;
   const outDir = path.join(gen.buildDir, 'open');
   await fs.mkdir(outDir, { recursive: true });

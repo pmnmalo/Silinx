@@ -177,6 +177,8 @@ export const CONSOLE_PT_PATTERNS = [
   // the project's (web/js/design.js, project.js, project-watch.js, processes.js, wizards.js)
   // (Eject, #7193)
   [/^(.+) ejected as (.+): the module (\w+), a source of its own, no longer made from (.+) \(Rename… names it\)\.$/, '$1 ejetado como $2: o módulo $3, uma fonte própria, já não feita a partir de $4 (Mudar o Nome… dá-lhe nome).'],
+  // (a module its top does not instantiate, #7197)
+  [/^(.+): not built: the top module '(.+)' does not instantiate (it|them)$/, (m, a, t, w) => `${a}: não construído${w === 'them' ? 's' : ''}: o módulo de topo '${t}' não ${w === 'them' ? 'os' : 'o'} instancia`],
   // (Settings ▸ Device Languages…, #7192)
   [/^Device languages: FPGA (.+), MicroPython boards (.+), C boards (.+)\.$/, 'Linguagens dos dispositivos: FPGA $1, placas MicroPython $2, placas C $3.'],
   [/^Top-level module '(.+)' unset: the project has no top module \(Set as Top Module makes one\)\.$/, "Módulo de topo '$1' retirado: o projeto não tem módulo de topo (Definir como Módulo de Topo define um)."],

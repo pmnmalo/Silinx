@@ -8,7 +8,8 @@
 //
 //   topFiles(lib, top)                       { files, modules, packages, unresolved } of the top's hierarchy
 //   leftOut(lib, top, errorFiles, owners)    the files of errorFiles the hierarchy does not need: [path]
-//   hierarchySources(sources, top, { headers })   { sources, left: [{ path, errors }] }: the sources without those
+//   hierarchySources(sources, top, { headers })   { sources, left: [{ path, errors }], notBuilt }: the sources without those
+//   notBuilt(lib, top, sources), notBuiltLine(list, top)   the modules its top does not instantiate (#7197), said
 //   leftOutDiag(path, top), leftOutWarning(l, top)   the warning of a file left out (a diagnostic, a log line)
 //   hierarchyDiags(diags, lib, top, owners)  a check's diagnostics with those of the files left out replaced by it
 import { compile } from './compile.js';
@@ -90,13 +91,25 @@ export function leftOut(lib, top, errorFiles, owners = []) {
  *  project's .vh, which the build copies), compiled with them, never returned. */
 export function hierarchySources(sources, top, { lib, headers = [] } = {}) {
   lib ||= compile([...primitiveSources(sources), ...sources, ...headers.filter(h => !sources.some(s => s.path === h.path))]);
+  const unbuilt = notBuilt(lib, top, sources);
   const errs = lib.errors.filter(isError);
-  if (!errs.length) return { sources, left: [] };
+  if (!errs.length) return { sources, left: [], notBuilt: unbuilt };
   const paths = leftOut(lib, top, errs.map(e => e.file));
-  if (!paths.length) return { sources, left: [] };
+  if (!paths.length) return { sources, left: [], notBuilt: unbuilt };
   const drop = new Set(paths);
-  return { sources: sources.filter(s => !drop.has(s.path)), left: paths.map(path => ({ path, errors: errs.filter(e => e.file === path).map(e => `${e.line}: ${e.message}`) })) };
+  return { sources: sources.filter(s => !drop.has(s.path)), left: paths.map(path => ({ path, errors: errs.filter(e => e.file === path).map(e => `${e.line}: ${e.message}`) })), notBuilt: unbuilt.filter(x => !drop.has(x.file)) };
 }
+
+/** The modules of `sources` (a device's design sources) its top's hierarchy does not instantiate (#7197, the project model
+ *  #7189's phase 9: a module placed in the device but not used by its top is not built): [{ module, file }], by name. */
+export function notBuilt(lib, top, sources) {
+  if (!top || !findModule(lib, top)) return [];
+  const used = topFiles(lib, top).modules, mine = new Set(sources.map(s => s.path));
+  return [...lib.modules.values()].filter(m => mine.has(m.file) && !used.has(lc(m.name))).map(m => ({ module: m.name, file: m.file }))
+    .sort((a, b) => a.module.localeCompare(b.module));
+}
+/** What a flow says of the modules its top does not instantiate (notBuilt's), as a log line's text; null for none. */
+export const notBuiltLine = (list, top) => (list?.length ? `${list.map(x => `${x.module} (${x.file})`).join(', ')}: not built: the top module '${top}' does not instantiate ${list.length > 1 ? 'them' : 'it'}` : null);
 
 const count = n => `${n} error${n === 1 ? '' : 's'}`;
 /** The message of a file left out (a diagnostic's: its file said before it). */
