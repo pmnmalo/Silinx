@@ -17,7 +17,7 @@ const UCF = 'NET "led<0>" LOC = "M5" ;\n';
 const D = '.doc:not([hidden])';
 
 async function project(page, name) {
-  await makeProject(env, { name, top: 'top', board: 'basys2', constraints: 'constraints/top.ucf', files: { 'src/top.v': TOP, 'constraints/top.ucf': UCF } });
+  await makeProject(env, { name, top: 'top', board: 'basys2', constraints: 'basys2/constraints/top.ucf', files: { 'basys2/src/top.v': TOP, 'basys2/constraints/top.ucf': UCF } });
   await page.openProject(name);
   await page.showMessages();
 }
@@ -97,8 +97,8 @@ uiTest('#5788 the constraints file saved by its text editor, and opened with edi
   await openPins(page);
   await same(page, [['led<0>', 'M5']]);
   // the file's text editor: a line added, saved (its autosave)
-  await page.eval(() => window.SilinxApp.openFile('constraints/top.ucf'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:constraints/top.ucf' && window.Silinx.active.editor, [], { what: 'the file\'s editor' });
+  await page.eval(() => window.SilinxApp.openFile('basys2/constraints/top.ucf'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/constraints/top.ucf' && window.Silinx.active.editor, [], { what: 'the file\'s editor' });
   await page.eval(() => { const d = window.Silinx.active; d.editor.setValue(`${d.editor.getValue()}NET "led<1>" LOC = "M11" ;\n`); window.SilinxApp.setDirty(d, true); });
   await page.waitFor(() => !window.Silinx.active.dirty, [], { what: 'the file saved' });
   await page.eval(() => window.SilinxApp.activateDoc(window.Silinx.docs.find((d) => d.id === 'pins')));
@@ -107,7 +107,7 @@ uiTest('#5788 the constraints file saved by its text editor, and opened with edi
   // closed; the file's editor edited, not saved yet; opened again: its editor's text
   await page.eval(async () => {
     await window.SilinxApp.closeDoc(window.Silinx.docs.find((d) => d.id === 'pins'));
-    const f = window.Silinx.docs.find((d) => d.id === 'file:constraints/top.ucf');
+    const f = window.Silinx.docs.find((d) => d.id === 'file:basys2/constraints/top.ucf');
     window.SilinxApp.activateDoc(f);
     f.editor.setValue('NET "led<2>" LOC = "P7" ;\n');
     window.SilinxApp.setDirty(f, true);
@@ -121,10 +121,10 @@ uiTest('#5788 the constraints file changed outside the page (the MCP server, ano
   await project(page, 'PinSyncDisk');
   await openPins(page);
   await same(page, [['led<0>', 'M5']]);
-  await writeWs(env, 'PinSyncDisk', 'constraints/top.ucf', 'NET "led<3>" LOC = "P6" ;\nNET "led<1>" LOC = "M11" ;\n');
-  await page.waitFor(() => /constraints\/top\.ucf reloaded: changed outside Silinx\./.test(window.__console()), [], { what: 'reloaded', timeout: 20000 });
+  await writeWs(env, 'PinSyncDisk', 'basys2/constraints/top.ucf', 'NET "led<3>" LOC = "P6" ;\nNET "led<1>" LOC = "M11" ;\n');
+  await page.waitFor(() => /basys2\/constraints\/top\.ucf reloaded: changed outside Silinx\./.test(window.__console()), [], { what: 'reloaded', timeout: 20000 });
   await same(page, [['led<1>', 'M11'], ['led<3>', 'P6']], /^NET "led<3>" LOC = "P6" ;\nNET "led<1>" LOC = "M11" ;\n$/);
-  assert.deepEqual((await appLines(page)).filter((l) => /outside Silinx/.test(l)), ['Changed outside Silinx: constraints/top.ucf.', 'constraints/top.ucf reloaded: changed outside Silinx.']);
+  assert.deepEqual((await appLines(page)).filter((l) => /outside Silinx/.test(l)), ['Changed outside Silinx: basys2/constraints/top.ucf.', 'basys2/constraints/top.ucf reloaded: changed outside Silinx.']);
   assert.equal(await page.eval(() => window.Silinx.active.dirty), false);
   await noWarnings(page);
 });

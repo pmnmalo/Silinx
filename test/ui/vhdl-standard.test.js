@@ -67,7 +67,7 @@ uiTest('#6147 New Project in VHDL-2008: its VHDL sources\' badges [VHDL-2008], i
   // (the ASM chart, its HDL VHDL-2008's process(all), made again in VHDL-93: its processes' lists, #6820, #6880)
   const lines = (await page.consoleText()).split('\n');
   assert.ok(lines.some(x => /Preferred Language: VHDL-93 \(1 drawing\(s\) now in it, their HDL made again in it\)\.$/.test(x)), lines.join('\n'));
-  const hdl = await env.server.api('GET', `/api/projects/Std2008/file?path=${encodeURIComponent('src/speed_ctrl.vhd')}`, undefined, { text: true });
+  const hdl = await env.server.api('GET', `/api/projects/Std2008/file?path=${encodeURIComponent('basys2/src/speed_ctrl.vhd')}`, undefined, { text: true });
   assert.doesNotMatch(hdl, /process\s*\(\s*all\s*\)/i);
   assert.match(hdl, /next_state_logic : process \(state_reg, deb_f, deb_s\)/);
   assert.deepEqual(await warnings(page), []);

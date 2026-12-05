@@ -27,23 +27,23 @@ const warnings = async (page) => (await page.consoleText()).split('\n').map((l) 
 
 // each Try it: its file, its editor, how it is started running, the time between its steps (ms)
 const TRIES = [
-  { what: 'the state diagram', file: 'src/lock.fsm.json', ed: 'fsmEditor', ms: 1000, async start(page) {
+  { what: 'the state diagram', file: 'basys2/src/lock.fsm.json', ed: 'fsmEditor', ms: 1000, async start(page) {
     await page.click(`${DOC} .try-btn`);
     await page.click(`${DOC} .asm-codebar .asm-btn`, { text: '▶ Run' });
   } },
-  { what: 'the ASM chart', file: 'src/timer.asm.json', ed: 'asmEditor', ms: 100, async start(page) {
+  { what: 'the ASM chart', file: 'basys2/src/timer.asm.json', ed: 'asmEditor', ms: 100, async start(page) {
     await page.click(`${DOC} .try-btn`);
     await page.eval((d) => { const s = document.querySelector(`${d} .asm-sim-rate`); s.value = '10'; s.dispatchEvent(new Event('change')); }, DOC);
     await page.click(`${DOC} .asm-sim-run`);
   } },
-  { what: 'the Petri net', file: 'src/alarm.pn.json', ed: 'petriEditor', ms: 500, async start(page) {
+  { what: 'the Petri net', file: 'basys2/src/alarm.pn.json', ed: 'petriEditor', ms: 500, async start(page) {
     await page.click(`${DOC} .try-btn`);
     await page.click(`${DOC} .asm-codebar .asm-btn`, { text: '▶▶ Run' });
   } },
-  { what: 'the circuit\'s clock source', file: 'src/sync.circ.json', ed: 'circuitEditor', ms: 500, async start(page) {
+  { what: 'the circuit\'s clock source', file: 'basys2/src/sync.circ.json', ed: 'circuitEditor', ms: 500, async start(page) {
     await page.click(`${DOC} .try-btn`);
   } },
-  { what: 'the schematic\'s clock', file: 'src/control.sch.json', ed: 'schEditor', ms: 100, async start(page) {
+  { what: 'the schematic\'s clock', file: 'basys2/src/control.sch.json', ed: 'schEditor', ms: 100, async start(page) {
     await page.click(`${DOC} .se-btn[data-act=sim]`);
     await page.waitFor((d) => document.querySelector(`${d} .lv-run`), [DOC], { what: 'Try it' });
     await page.click(`${DOC} .lv-run`);
@@ -55,11 +55,11 @@ for (const T of TRIES) {
     const name = `Hid_${T.ed}`;
     await makeProject(env, { name, template: 'lock-fpga' });
     await page.openProject(name);
-    await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
+    await page.eval(() => window.SilinxApp.openFile('basys2/src/top.vhd'));
     await page.eval((f) => window.SilinxApp.openFile(f), T.file);
     await page.waitFor((e) => window.Silinx.active?.[e], [T.ed], { what: 'the editor', timeout: 20000 });
     const id = await page.eval(() => window.Silinx.active.id);
-    const other = await page.eval(() => window.SilinxApp.S.docs.find((d) => d.path === 'src/top.vhd').id);
+    const other = await page.eval(() => window.SilinxApp.S.docs.find((d) => d.path === 'basys2/src/top.vhd').id);
     // its steps (the schematic's: its simulated time, its clock's cycles are not steps of its own)
     const steps = () => page.eval((i, e) => {
       const ed = window.SilinxApp.S.docs.find((d) => d.id === i)[e];
@@ -117,11 +117,11 @@ for (const T of TRIES) {
 uiTest('#5276 the schematic\'s Try it with its clock not running: hidden and shown again, no error; Run then runs', E, async (page) => {
   await makeProject(env, { name: 'HidSchIdle', template: 'lock-fpga' });
   await page.openProject('HidSchIdle');
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
-  await page.eval(() => window.SilinxApp.openFile('src/control.sch.json'));
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/top.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/control.sch.json'));
   await page.waitFor(() => window.Silinx.active?.schEditor, [], { what: 'the editor', timeout: 20000 });
   const id = await page.eval(() => window.Silinx.active.id);
-  const other = await page.eval(() => window.SilinxApp.S.docs.find((d) => d.path === 'src/top.vhd').id);
+  const other = await page.eval(() => window.SilinxApp.S.docs.find((d) => d.path === 'basys2/src/top.vhd').id);
   await page.click(`${DOC} .se-btn[data-act=sim]`);
   await page.waitFor((d) => document.querySelector(`${d} .lv-run`), [DOC], { what: 'Try it' });
   await activate(page, other);

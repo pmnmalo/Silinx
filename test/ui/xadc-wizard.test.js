@@ -37,10 +37,10 @@ uiTest('XADC Wizard on a Basys 3: the temperature and VAUX6 read, the module wri
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   await page.dialogButton('Next >');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Summary', [], { what: 'Summary' });
-  assert.match(await text(page, '.xw-summary'), /^The wizard will create src\/adc\.vhd \(VHDL\): the module adc, an XADC reading 2 channel\(s\)\.\n\nDCLK: clk, 100 MHz\ntemp: Die temperature\npot: VAUX6 \(auxiliary input\)\nReset: rst\nEOS: eos\nADCCLK 25 MHz/);
+  assert.match(await text(page, '.xw-summary'), /^The wizard will create basys3\/src\/adc\.vhd \(VHDL\): the module adc, an XADC reading 2 channel\(s\)\.\n\nDCLK: clk, 100 MHz\ntemp: Die temperature\npot: VAUX6 \(auxiliary input\)\nReset: rst\nEOS: eos\nADCCLK 25 MHz/);
   await page.dialogButton('Finish');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .badge')].some((b) => b.textContent === 'XADC Wizard'), [], { what: 'the wizard badge' });
-  const code = await readWs(env, 'XwPj', 'src/adc.vhd');
+  const code = await readWs(env, 'XwPj', 'basys3/src/adc.vhd');
   const spec = readWizardSpec(code);
   assert.deepEqual(spec.channels, [{ id: 'temp', port: 'temp' }, { id: 'vaux6', port: 'pot' }]);
   assert.equal(code, xadcModule(spec).code, 'the generator\'s own output');

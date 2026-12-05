@@ -142,6 +142,8 @@ async function launchChromeOnce(exe, tmp, profile, extraArgs, { fileAccess = tru
 
 // ------------------------------------------------------------------------------------- server
 export async function startSilinxServer(tmp) {
+  // (this process's too: a test's server modules imported in it, the MCP's handle, lay its projects out as its server does)
+  process.env.SILINX_DEVICE_FOLDERS ??= '1';
   const env = {
     ...process.env,
     SILINX_WORKSPACE: path.join(tmp, 'workspace'),
@@ -149,7 +151,7 @@ export async function startSilinxServer(tmp) {
     HOME: path.join(tmp, 'home'),
     USERPROFILE: path.join(tmp, 'home'),
     // (a single device's files in its device's folder, as the product's, #7013, #7200: a test file of the old layout sets it '0')
-    SILINX_DEVICE_FOLDERS: process.env.SILINX_DEVICE_FOLDERS ?? '1',
+    SILINX_DEVICE_FOLDERS: process.env.SILINX_DEVICE_FOLDERS,
   };
   for (const d of [env.SILINX_WORKSPACE, env.SILINX_CONFIG_DIR, env.HOME]) await fsp.mkdir(d, { recursive: true });
   // an ISE mode (no ISE here: not available), what most tests' Processes expect; a new installation

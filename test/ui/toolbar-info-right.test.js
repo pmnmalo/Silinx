@@ -45,7 +45,7 @@ const line = (page, root, sels) => page.eval((r, s) => {
 uiTest('#2725 a toolbar\'s informational text at its right end, the truth table\'s "Not in sync"; I/O Pin Planning\'s and the FPGA view\'s in their status line (#2763)', E, async (page) => {
   await page.setViewport(1366, 768);
   // I/O Pin Planning: the status, then the top, device and board, at the right end; the tools on their left
-  await makeProject(env, { name: 'InfoRight', board: 'basys2', files: { 'src/top.vhd': TOP }, top: 'top' });
+  await makeProject(env, { name: 'InfoRight', board: 'basys2', files: { 'basys2/src/top.vhd': TOP }, top: 'top' });
   await page.openProject('InfoRight');
   await page.menu('Tools', 'I/O Pin Planning');
   await page.waitFor(() => window.Silinx.active?.id === 'pins' && document.querySelector('.doc:not([hidden]) .pin-planner .doc-status .pp-status')?.textContent, [], { what: 'the planner' });
@@ -82,12 +82,12 @@ uiTest('#2725 a toolbar\'s informational text at its right end, the truth table\
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   const TB = '.doc:not([hidden]) .tt-editor .tt-toolbar';
-  await page.waitFor((b) => window.Silinx.active?.id === 'tt:src/maj3.bool.json' && document.querySelector(`${b} .tt-link`)?.dataset.hdl === 'maj3.vhd', [TB], { what: 'the table linked to maj3.vhd' });
-  await page.eval(() => { window.Silinx.outOfSync['src/maj3.vhd'] = 'the table has errors'; window.Silinx.active.ttEditor.refreshLink(); });
+  await page.waitFor((b) => window.Silinx.active?.id === 'tt:basys2/src/maj3.bool.json' && document.querySelector(`${b} .tt-link`)?.dataset.hdl === 'maj3.vhd', [TB], { what: 'the table linked to maj3.vhd' });
+  await page.eval(() => { window.Silinx.outOfSync['basys2/src/maj3.vhd'] = 'the table has errors'; window.Silinx.active.ttEditor.refreshLink(); });
   let p = await place(page, TB, '.tt-link');
   assert.deepEqual(p, { text: 'Not in sync with maj3.vhd — the table has errors', gap: 0, after: [] });
   const c = await controlsEnd(page, TB, '.tt-link');
   assert.ok(c.text - c.controls > 100, `the notice after the controls: ${JSON.stringify(c)}`);
-  await page.eval(() => { delete window.Silinx.outOfSync['src/maj3.vhd']; window.Silinx.active.ttEditor.refreshLink(); });
+  await page.eval(() => { delete window.Silinx.outOfSync['basys2/src/maj3.vhd']; window.Silinx.active.ttEditor.refreshLink(); });
   assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
 });

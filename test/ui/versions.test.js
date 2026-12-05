@@ -27,7 +27,7 @@ const author = (page, n) => page.eval((v) => localStorage.setItem(Object.keys(lo
 
 uiTest('#5740 Save Version…, Versions…, Restore Project; a version before Remove from Project; Portuguese', E, async (page) => {
   const name = 'Versions';
-  await makeProject(env, { name, top: 'a', files: { 'src/a.vhd': A, 'src/b.vhd': B } });
+  await makeProject(env, { name, top: 'a', files: { 'xc3s250e/src/a.vhd': A, 'xc3s250e/src/b.vhd': B } });
   await page.openProject(name);
   await author(page, 'Ana');
   // Save Version…: its name
@@ -42,30 +42,30 @@ uiTest('#5740 Save Version…, Versions…, Restore Project; a version before Re
   await page.dialogButton('OK');
   await page.waitConsole(/^Version 1 of Versions has it already: no version saved\.$/m);
   // the file broken in its editor (saved), then the version restored: the editor reads it again
-  await page.eval(() => window.SilinxApp.openFile('src/a.vhd'));
-  await page.waitFor(() => window.Silinx.active?.path === 'src/a.vhd', [], { what: 'a.vhd open' });
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/a.vhd'));
+  await page.waitFor(() => window.Silinx.active?.path === 'xc3s250e/src/a.vhd', [], { what: 'a.vhd open' });
   await page.eval(() => window.Silinx.active.editor.setValue('-- broken\n'));
   await page.eval(() => window.SilinxApp.saveAll());
-  await onDisk(name, 'src/a.vhd', '-- broken\n');
+  await onDisk(name, 'xc3s250e/src/a.vhd', '-- broken\n');
   await page.menu('Project', 'Versions…');
   await page.waitDialog('Versions of Versions');
   assert.deepEqual(await heads(page), ['Version', 'Time', 'Author', 'Made', 'Name', 'Files']);
   assert.deepEqual(await rows(page), ['1 | Ana | saved by hand | before the lab | +3 *']);   // (its files, its bench too, #6834)
   await page.dialogButton('Restore Project');
   await page.waitConsole(/^Restored Versions as version 1 had it: 1 file\(s\) written, 0 removed; the project before it kept as version 2 \(restore it to undo\)\.$/m);
-  assert.equal(await readWs(env, name, 'src/a.vhd'), A);
+  assert.equal(await readWs(env, name, 'xc3s250e/src/a.vhd'), A);
   await page.waitFor((t) => window.Silinx.active?.editor.getValue() === t, [A], { what: 'the editor read again' });
   // a.vhd changed again, then Remove from Project (the Design pane's menu): a version kept before it
   await page.eval(() => window.Silinx.active.editor.setValue('-- second\n'));
   await page.eval(() => window.SilinxApp.saveAll());
-  await onDisk(name, 'src/a.vhd', '-- second\n');
+  await onDisk(name, 'xc3s250e/src/a.vhd', '-- second\n');
   await page.leftTab('design');
   const i = await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].findIndex((x) => x.textContent === 'b') + 1, [], { what: 'row b' });
   await page.click('#hier .row .lbl', { index: i - 1, button: 'right' });
   // (the Design pane's menus a module of their own, loaded on the first right-click, #7198: its menu once it is there, #7271)
   await page.waitFor(() => [...document.querySelectorAll('body > .menu-popup .mi')].some((m) => m.textContent.trim() === 'Remove from Project'), [], { what: 'the row\'s menu' });
   await page.click('body > .menu-popup .mi', { text: 'Remove from Project' });
-  await page.waitConsole(/^Removed src\/b\.vhd from the project/m);
+  await page.waitConsole(/^Removed xc3s250e\/src\/b\.vhd from the project/m);
   assert.equal(await page.dialogCount(), 0, 'no question (#7399)');
   await page.menu('Project', 'Versions…');
   await page.waitDialog('Versions of Versions');
@@ -81,7 +81,7 @@ uiTest('#5740 Save Version…, Versions…, Restore Project; a version before Re
   assert.deepEqual((await rows(page)).map((r) => r.endsWith('*')), [false, false, false, true]);
   await page.dialogButton('Close');
   await page.waitNoDialog();
-  assert.equal(await readWs(env, name, 'src/a.vhd'), '-- second\n');
+  assert.equal(await readWs(env, name, 'xc3s250e/src/a.vhd'), '-- second\n');
   // in Portuguese: the menu, the dialog, the line
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.menu('Projeto', 'Versões…');
@@ -92,7 +92,7 @@ uiTest('#5740 Save Version…, Versions…, Restore Project; a version before Re
   // module 'a' again: the remove left no module, the top and the bench's module cleared with it, #6834, #7271)
   await page.dialogButton('Restaurar Projeto');
   await page.waitConsole(/^Restaurado Versions como a versão 4 o tinha: 1 ficheiro\(s\) escrito\(s\), 0 removido\(s\); o projeto antes disso guardado como versão 5 \(restaure-a para anular\)\.$/m);
-  assert.ok((JSON.parse(await readWs(env, name, 'silinx.json')).files || []).some((f) => f.path === 'src/b.vhd'));
+  assert.ok((JSON.parse(await readWs(env, name, 'silinx.json')).files || []).some((f) => f.path === 'xc3s250e/src/b.vhd'));
   assert.equal(JSON.parse(await readWs(env, name, 'bench/bench.circ.json')).parts[0].module, 'a');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual(await warnings(page), []);
@@ -112,38 +112,38 @@ async function versionsOf(page, name, id) {
 
 uiTest('#5741 Versions…: a version\'s files against now; Open (read only), Compare, Restore one file; Portuguese', E, async (page) => {
   const name = 'History';
-  await makeProject(env, { name, top: 'a', files: { 'src/a.vhd': A, 'src/b.vhd': B } });
+  await makeProject(env, { name, top: 'a', files: { 'xc3s250e/src/a.vhd': A, 'xc3s250e/src/b.vhd': B } });
   await page.openProject(name);
   await page.menu('Project', 'Save Version…');
   await page.waitDialog('Save Version');
   await page.dialogButton('OK');
   await page.waitConsole(/^Version 1 of History saved\.$/m);
   // a.vhd changed, a new file: version 1 against now
-  await page.eval(async () => { const { api } = await import('/js/api.js'); await api.writeFile('History', 'src/a.vhd', '-- changed\n'); await api.writeFile('History', 'src/c.vhd', '-- new\n'); });
+  await page.eval(async () => { const { api } = await import('/js/api.js'); await api.writeFile('History', 'xc3s250e/src/a.vhd', '-- changed\n'); await api.writeFile('History', 'xc3s250e/src/c.vhd', '-- new\n'); });
   await versionsOf(page, name, '1');
-  assert.deepEqual(await fileRows(page), ['src/a.vhd (changed since) Open Compare Restore', 'src/c.vhd (added since) Compare Restore', 'silinx.json (changed since)']);
+  assert.deepEqual(await fileRows(page), ['xc3s250e/src/a.vhd (changed since) Open Compare Restore', 'xc3s250e/src/c.vhd (added since) Compare Restore', 'silinx.json (changed since)']);
   // Compare: version 1's text and now's, side by side
-  await fileLink(page, 'src/a.vhd', 'version-compare');
+  await fileLink(page, 'xc3s250e/src/a.vhd', 'version-compare');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.active?.title === 'a.vhd (compare)' || document.querySelector('#tabs .tab.active')?.textContent.includes('a.vhd (compare)'), [], { what: 'the compare document' });
   // Open: as version 1 had it, read only, its notice at the right of its toolbar
   await versionsOf(page, name, '1');
-  await fileLink(page, 'src/a.vhd', 'version-open');
+  await fileLink(page, 'xc3s250e/src/a.vhd', 'version-open');
   await page.waitNoDialog();
   await page.waitFor((t) => window.Silinx.active?.editor?.getValue() === t, [A], { what: 'a.vhd as version 1 had it' });
   assert.equal(await page.eval(() => window.Silinx.active.editor.readOnly()), true);
   assert.equal(await page.eval(() => window.Silinx.active.el.querySelector('.gen-banner.read-only').textContent), 'Read-only, as it was in version 1');
   // Restore one file: a.vhd as it was, c.vhd left as it is
   await versionsOf(page, name, '1');
-  await fileLink(page, 'src/a.vhd', 'version-restore');
-  await page.waitConsole(/^Restored src\/a\.vhd as version 1 had it: 1 file\(s\) written, 0 removed; the project before it kept as version 2 \(restore it to undo\)\.$/m);
-  assert.equal(await readWs(env, name, 'src/a.vhd'), A);
-  assert.equal(await readWs(env, name, 'src/c.vhd'), '-- new\n');
+  await fileLink(page, 'xc3s250e/src/a.vhd', 'version-restore');
+  await page.waitConsole(/^Restored xc3s250e\/src\/a\.vhd as version 1 had it: 1 file\(s\) written, 0 removed; the project before it kept as version 2 \(restore it to undo\)\.$/m);
+  assert.equal(await readWs(env, name, 'xc3s250e/src/a.vhd'), A);
+  assert.equal(await readWs(env, name, 'xc3s250e/src/c.vhd'), '-- new\n');
   // the file added since, restored alone: removed
   await versionsOf(page, name, '1');
-  assert.deepEqual(await fileRows(page), ['src/c.vhd (added since) Compare Restore', 'silinx.json (changed since)']);
-  await fileLink(page, 'src/c.vhd', 'version-restore');
-  await page.waitConsole(/^Restored src\/c\.vhd as version 1 had it: 0 file\(s\) written, 1 removed; the project before it kept as version \d+ \(restore it to undo\)\.$/m);
+  assert.deepEqual(await fileRows(page), ['xc3s250e/src/c.vhd (added since) Compare Restore', 'silinx.json (changed since)']);
+  await fileLink(page, 'xc3s250e/src/c.vhd', 'version-restore');
+  await page.waitConsole(/^Restored xc3s250e\/src\/c\.vhd as version 1 had it: 0 file\(s\) written, 1 removed; the project before it kept as version \d+ \(restore it to undo\)\.$/m);
   // the project as version 1 has it now; in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.menu('Projeto', 'Versões…');
@@ -151,7 +151,7 @@ uiTest('#5741 Versions…: a version\'s files against now; Open (read only), Com
   await pickVersion(page, '1');
   await page.waitFor(() => document.querySelector('.dlg-overlay .version-files p')?.textContent === 'O projeto está como a versão 1 o tem.', [], { what: 'the project as version 1' });
   await pickVersion(page, '2');
-  assert.deepEqual(await fileRows(page), ['src/a.vhd (alterado desde então) Abrir Comparar Restaurar', 'src/c.vhd (removido desde então) Abrir Comparar Restaurar', 'silinx.json (alterado desde então)']);
+  assert.deepEqual(await fileRows(page), ['xc3s250e/src/a.vhd (alterado desde então) Abrir Comparar Restaurar', 'xc3s250e/src/c.vhd (removido desde então) Abrir Comparar Restaurar', 'silinx.json (alterado desde então)']);
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .version-files p').textContent), 'A versão 2 comparada com agora:');
   await page.dialogButton('Fechar');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
@@ -163,7 +163,7 @@ uiTest('#5741 Versions…: a version\'s files against now; Open (read only), Com
 // in Portuguese
 uiTest('#5908 a damaged versions index: listed from the records, said; set aside and rebuilt by the next save; Portuguese', E, async (page) => {
   const name = 'Damaged';
-  await makeProject(env, { name, top: 'a', files: { 'src/a.vhd': A } });
+  await makeProject(env, { name, top: 'a', files: { 'xc3s250e/src/a.vhd': A } });
   await page.openProject(name);
   await author(page, 'Ana');
   await page.menu('Project', 'Save Version…');
