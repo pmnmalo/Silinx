@@ -11,6 +11,8 @@ import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { waitBound } from './collab-helpers.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -42,7 +44,7 @@ async function choose(page, ed, style) {
 const ticked = (page, ed) => page.eval((s) => document.querySelector(s)?.dataset.value, `${ed} ${menuOf(ed)[1]} [data-value][aria-checked=true]`);
 
 uiTest('#4239 a schematic shared with an editor: each one\'s wires\' style their own, both ways, nothing sent; the editor\'s remembered for the project', E, async (page) => {
-  const F = 'src/gates.sch.json', ED = '.doc:not([hidden]) .sch-editor';
+  const F = 'basys2/src/gates.sch.json', ED = '.doc:not([hidden]) .sch-editor';
   const sch = (p) => p.eval(() => window.Silinx.active.schEditor);
   const style = (p) => p.eval(() => window.Silinx.active.schEditor.wireStyle());
   // (each wire's line as drawn: a polyline's points, a path's d)
@@ -96,7 +98,7 @@ uiTest('#4239 a schematic shared with an editor: each one\'s wires\' style their
 }, { timeout: 150000 });
 
 uiTest('#4239 a circuit followed read only: the follower\'s wires\' style theirs, the owner\'s saved style leaves it, the owner\'s view untouched', E, async (page) => {
-  const F = 'src/breadboard.circ.json', ED = '.doc:not([hidden]) .circuit-editor';
+  const F = 'basys2/src/breadboard.circ.json', ED = '.doc:not([hidden]) .circuit-editor';
   const style = (p) => p.eval(() => window.Silinx.active.circuitEditor.wireStyle());
   const disk = async () => JSON.parse(await readWs(env, 'WireCirc', F));
   await makeProject(env, { name: 'WireCirc', template: 'breadboard-fpga', board: 'basys2' });

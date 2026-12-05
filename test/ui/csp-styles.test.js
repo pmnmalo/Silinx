@@ -10,6 +10,8 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { capturePrints, confirmPrint, printed } from './print-helpers.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -25,7 +27,7 @@ uiTest('#6926 style sheets: CodeMirror, the emulator, a comparison and a print v
   await page.openProject('CspSt');
   const top = await page.eval(() => window.Silinx.project.top);
   // an HDL editor: CodeMirror's base theme applied (its gutters a flex box, its content's caret colour), from a sheet
-  await page.eval(() => window.SilinxApp.openFile('src/knight.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/knight.vhd'));
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .cm-editor .cm-gutters'), [], { what: 'the HDL editor' });
   const cm = await page.eval(() => ({
     gutters: getComputedStyle(document.querySelector('.doc:not([hidden]) .cm-gutters')).display,
@@ -42,7 +44,7 @@ uiTest('#6926 style sheets: CodeMirror, the emulator, a comparison and a print v
   const marks = () => page.eval(() => document.adoptedStyleSheets.filter((s) => [...s.cssRules].some((r) => /^\.diff-(before|after) /.test(r.selectorText || ''))).length);
   const fsm = JSON.stringify({ format: 'silinx-fsm', version: 1, name: 'm', states: [{ id: 's0', name: 's0', x: 0, y: 0 }], transitions: [] });
   const fsm2 = JSON.stringify({ format: 'silinx-fsm', version: 1, name: 'm', states: [{ id: 's0', name: 's0', x: 0, y: 0 }, { id: 's1', name: 's1', x: 200, y: 0 }], transitions: [] });
-  await page.eval(async (a, b) => (await import('/js/drawing-diff-view.js')).openCompare('src/m.fsm.json', { text: a, label: 'before' }, { text: b, label: 'after' }), fsm, fsm2);
+  await page.eval(async (a, b) => (await import('/js/drawing-diff-view.js')).openCompare('basys2/src/m.fsm.json', { text: a, label: 'before' }, { text: b, label: 'after' }), fsm, fsm2);
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .diff-split'), [], { what: 'the comparison' });
   assert.equal(await marks(), 1);
   await page.eval(() => window.SilinxApp.closeDoc(window.Silinx.active));

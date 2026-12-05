@@ -7,6 +7,8 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -19,7 +21,7 @@ uiTest('#4748 Portuguese: a schematic\'s title block, SSim\'s drawn header and i
   await setLang(page, 'pt');
   try {
     // a schematic's title block
-    await page.eval(() => window.SilinxApp.openSch('src/gates.sch.json'));
+    await page.eval(() => window.SilinxApp.openSch('basys2/src/gates.sch.json'));
     await page.waitFor(() => document.querySelector('.doc:not([hidden]) .titleblock .tb-l'), [], { what: 'the title block' });
     assert.deepEqual(await page.eval(() => [...document.querySelector('.doc:not([hidden]) .titleblock').querySelectorAll('.tb-l')].map((e) => e.textContent)), ['FOLHA', 'LINGUAGEM', 'Silinx']);
     // SSim: its wave window's header drawn in Portuguese; New Group's prompt and its group's name
@@ -41,7 +43,7 @@ uiTest('#4748 Portuguese: a schematic\'s title block, SSim\'s drawn header and i
     const asked = await page.eval(() => { window.prompt = window.__prompt; return { asked: window.__asked, group: window.Silinx.active.view.state.rows.find((r) => r.kind === 'group')?.name }; });
     assert.deepEqual(asked, { asked: [['Nome do grupo:', 'Novo Grupo']], group: 'Novo Grupo' });
     // a command's error written as a template literal: its console line in Portuguese
-    await page.eval(() => import('/js/console.js').then((c) => c.logError('cannot open src/none.sch.json: Select the top module first')));
-    await page.waitConsole(/^ERROR: não foi possível abrir src\/none\.sch\.json: Selecione primeiro o módulo de topo$/m);
+    await page.eval(() => import('/js/console.js').then((c) => c.logError('cannot open basys2/src/none.sch.json: Select the top module first')));
+    await page.waitConsole(/^ERROR: não foi possível abrir basys2\/src\/none\.sch\.json: Selecione primeiro o módulo de topo$/m);
   } finally { await setLang(page, 'en'); }
 });
