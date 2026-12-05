@@ -52,7 +52,6 @@ async function templateTypes(op) {
   try { return [...new Set((await import('../core/circuit-templates.js')).circuitTemplate(op.template, op.params ?? {}).parts.map((p) => p.type))]; } catch { return []; }
 }
 
-/** One operation applied: { model, line } or { error }. `sys`: the project's System (a cable's, #6328), or null. */
 // the fields a device's part takes when it is added (#7192): its kind's language, as Settings ▸ Device Languages has it
 // (config.json's), none for a part that is no device
 async function addedLanguage(type) {
@@ -64,6 +63,45 @@ async function addedLanguage(type) {
   return Object.keys(f).length ? f : null;
 }
 
+// the sources written by hand of the bench `m`'s part `id`'s node in the project `name` (#7192): its folder's, but the
+// drawings' HDL and code Silinx makes (their generatedFile)
+async function nodeSourcesOf(name, m, id) {
+  const files = await P.fileTree(name);
+  const { VIEW_RE } = await import('../core/view-hdl.js');
+  const made = new Set();
+  for (const f of files.filter((x) => VIEW_RE.test(x))) { try { const g = JSON.parse(await P.readFile(name, f)).generatedFile; if (typeof g === 'string') made.add(g); } catch { /* not read */ } }
+  return (await import('../core/bench-node.js')).nodeSources(m, id, files, made);
+}
+
+// a device's drawings once its language changed (#7192): a single device's (the project's language, its part's) every
+// drawing's HDL in it; a multi-device project's FPGA node's those of its folder; a microcontroller's its drawings' code
+// made again in its language. The lines that say it.
+async function drawingsAfterLanguage(name, m, id) {
+  const p = m.parts.find((x) => x.id.toLowerCase() === String(id).toLowerCase());
+  if (!p) return [];
+  const node = String(p.label || p.id);
+  const { relInNode } = await import('../core/system-layout.js');
+  const DS = await import('./drawing-sync.js');
+  const pj = await readProject(name);
+  const { settingsPart } = await import('../core/device-settings.js');
+  const { languageOf } = await import('../core/preferred-language.js');
+  if (settingsPart(m) === p && !(await import('../core/project-kind.js')).isSystemProject(pj)) {
+    const r = await DS.drawingsInLanguage(P, name, languageOf(pj));
+    return r.changed.length ? [`its drawings' HDL made again in ${languageOf(pj)}: ${r.changed.join(', ')}`, ...r.messages] : [];
+  }
+  const inNode = (f) => relInNode(f, node) != null;
+  if (p.lang === 'vhdl' || p.lang === 'verilog') {
+    const lang = p.lang === 'verilog' ? 'verilog' : p.vhdlStandard === '2008' ? 'vhdl-2008' : 'vhdl-93';
+    const r = await DS.drawingsInLanguage(P, name, lang, { only: inNode });
+    return r.changed.length ? [`${node}: its drawings' HDL made again in ${lang}: ${r.changed.join(', ')}`, ...r.messages] : [];
+  }
+  const { VIEW_RE } = await import('../core/view-hdl.js');
+  const out = [];
+  for (const f of (await P.fileTree(name)).filter((x) => VIEW_RE.test(x) && inNode(x))) { const s = await DS.syncDrawing(P, name, f); out.push(...(s?.messages ?? [])); }
+  return out;
+}
+
+/** One operation applied: { model, line } or { error }. `sys`: the project's System (a cable's, #6328), or null. */
 async function apply(E, m, op, sys = null) {
   switch (op?.op) {
     // (a multi-device project's bench's communication cable, #6328: core/circuit-cables.js, as the editor's Cable tool)
@@ -113,7 +151,7 @@ async function apply(E, m, op, sys = null) {
       const { setNodeProps, NODE_FIELDS } = await import('../core/bench-node.js');
       const nodeKeys = [...new Set(Object.values(NODE_FIELDS).flat())].filter((k) => k in op);
       if (nodeKeys.length) {
-        const r = setNodeProps(m, op.id, Object.fromEntries(nodeKeys.map((k) => [k, op[k]])), { path: op.path });
+        const r = setNodeProps(m, op.id, Object.fromEntries(nodeKeys.map((k) => [k, op[k]])), { path: op.path, sources: op.sources ?? null });
         return r.error ? r : { model: r.model, line: `${op.id} (node ${r.node.id}): ${nodeKeys.map((k) => `${k} ${JSON.stringify(op[k])}`).join(', ')}` };
       }
       const props = Object.fromEntries(['label', 'color', 'on', 'hz', 'temp', 'hum', 'cm', 'hold', 'retrigger', 'ohms', 'farads', 'pos', 'lux', 'tdiv', 'vdiv', 'source', 'level', 'edge', 'mode', 'vhigh', 'vlow', 'duty', 'wave'].filter((k) => k in op).map((k) => [k, op[k]]));
@@ -202,7 +240,7 @@ export const CIRCUIT_TOOLS = [
       await (await import('../core/circuit-kicad.js')).useProjectParts(P, name);   // (its KiCad parts, #4280)
       let m;
       try { m = C.normalizeCircuit(JSON.parse(text)); } catch (e) { throw toolError(`${rel}: ${e.message}`); }
-      const lines = [];
+      const lines = [], relanguaged = new Set();
       // (the project's System, a cable's ends its nodes' interfaces, #6328; a bench's board added its node, its System
       // written with the circuit)
       const S = operations.some((op) => ['cable', 'add', 'set', 'delete'].includes(op?.op)) ? await projectSystemOf(name) : null;
@@ -237,7 +275,10 @@ export const CIRCUIT_TOOLS = [
           const why = (await import('../core/mode-parts.js')).partModeRefusal((await import('../core/project-mode.js')).modeOf(await readProject(name)), type, m, rel);
           if (why) throw toolError(`operation ${k} (${op.op}): ${why} (nothing written)`);
         }
-        const r = await apply(E, m, ['set', 'interface'].includes(op?.op) ? { ...op, path: rel } : op, sys);
+        // (a device's language changed, #7192: its node's sources written by hand checked; its drawings made again once written)
+        const relang = op?.op === 'set' && (op.lang !== undefined || op.vhdlStandard !== undefined) ? await nodeSourcesOf(name, m, op.id) : null;
+        if (relang) relanguaged.add(op.id);
+        const r = await apply(E, m, ['set', 'interface'].includes(op?.op) ? { ...op, path: rel, ...(relang ? { sources: relang } : {}) } : op, sys);
         if (r.error) throw toolError(`operation ${k} (${op?.op ?? '?'}): ${r.error} (nothing written)`);
         m = r.model;
         lines.push(r.line);
@@ -267,6 +308,8 @@ export const CIRCUIT_TOOLS = [
         const now = benchOnly ? D.readSystem(JSON.stringify(m), { path: rel }).system : sys;
         for (const w of (await import('../core/zynq-ps.js')).psWrites(now, await P.fileTree(name))) { await P.writeFile(name, w.path, w.text); lines.push(`${w.path}: the PS's starter program written`); }
       }
+      // (a device whose language changed, #7192: its drawings' code made again in it)
+      for (const id of relanguaged) lines.push(...await drawingsAfterLanguage(name, m, id));
       const { syncDrawing } = await import('./drawing-sync.js');
       const sync = await syncDrawing(P, name, rel);
       const { checkDrawing } = await import('./mcp-check.js');

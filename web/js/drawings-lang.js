@@ -14,10 +14,11 @@ import { ownBench } from '/core/project-kind.js';
 
 import { drawingChoice, fileLanguage, hdlLanguageOf, languageOf, sourceLanguageIn, withFileChoice } from '/core/preferred-language.js';
 // Returns the drawings it changed.
-export async function drawingsInLanguage(lang) {
+// `only(path)`: a device's drawings alone (its folder's, #7192: its language changed in its Properties).
+export async function drawingsInLanguage(lang, { only = null } = {}) {
   const changed = [];
   for (const f of Object.keys(designState.viewTexts || {})) {
-    if (S.project.sourceLanguage?.[f] || ownBench(S.project, f)) continue;   // (not the project's bench: no HDL, #6834, #6868)
+    if (S.project.sourceLanguage?.[f] || ownBench(S.project, f) || (only && !only(f))) continue;   // (not the project's bench: no HDL, #6834, #6868)
     if (await drawingToLanguage(f, lang)) changed.push(f);
   }
   return changed;

@@ -382,13 +382,14 @@ async function drawingToLanguage(P, name, path, lang) {
 }
 
 /** The project's drawings in its Preferred Language `lang`, but those with a language of their own (Source Properties):
- *  { changed: [drawing], messages }. */
-export async function drawingsInLanguage(P, name, lang) {
+ *  { changed: [drawing], messages }. `only(path)`: those of a device alone (its folder's: #7192, a device's language
+ *  changed). */
+export async function drawingsInLanguage(P, name, lang, { only = null } = {}) {
   const own = (await P.readProject(name)).sourceLanguage || {};
   const changed = [], messages = [];
   const pj = await P.readProject(name);
   for (const f of (await P.fileTree(name)).filter(p => kindOf(p))) {
-    if (own[f] || ownBench(pj, f)) continue;   // (a project's bench: no HDL, #6834)
+    if (own[f] || ownBench(pj, f) || (only && !only(f))) continue;   // (a project's bench: no HDL, #6834)
     const r = await drawingToLanguage(P, name, f, lang);
     if (r) { changed.push(f); messages.push(...r); }
   }

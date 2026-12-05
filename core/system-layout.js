@@ -42,6 +42,14 @@ export function langError(kind, lang) {
 /** Whether a source in `lang` may sit in a node whose base language is `base` (they mix where the toolchain joins them). */
 export const langMixes = (base, lang) => (JOINS[base] ?? []).includes(lang);
 
+/** Why the node `id` cannot take the base language `lang` (#7192, a device's language changed): its sources written by
+ *  hand (`sources`, their paths) in a language it does not join, named: a microcontroller's C and MicroPython; null when
+ *  it may (an FPGA's VHDL and Verilog mix: its HDL in the old language stays). */
+export function langChangeRefusal(id, lang, sources = []) {
+  const bad = sources.filter((p) => { const l = sourceLang(p); return l && !langMixes(lang, l); });
+  return bad.length ? `${id}: its sources ${bad.join(', ')} cannot run in ${LANG_NAMES[lang] ?? lang}: not changed (rewrite them, or remove them, first)` : null;
+}
+
 /** A source file's language by its name: 'vhdl', 'verilog', 'c', 'cpp', 'asm', 'micropython', else null. */
 export function sourceLang(path) {
   const p = String(path ?? '');
