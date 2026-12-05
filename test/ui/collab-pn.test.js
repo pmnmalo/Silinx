@@ -12,8 +12,6 @@ import { newPetri, normalizePetri, generatePetri } from '../../core/petri.js';
 import { readStamp } from '../../core/hdl-cache.js';   // (the HDL files' silinx-sync line aside, #5872)
 
 let env;
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });

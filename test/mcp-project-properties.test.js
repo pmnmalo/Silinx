@@ -44,7 +44,7 @@ test('#6906 no Project Mode: set_project_properties and set_design_properties ta
   const off = await ok('edit_circuit', { project: 'pc', path: 'bench/bench.circ.json', operations: [{ op: 'delete', id: 'F1' }] });
   assert.deepEqual(lines(off.text).filter((l) => / now\b/.test(l)), []);
   const pj = await P.readProject('pc');
-  assert.deepEqual([pj.board, pj.constraints, (await ok('project_info', { project: 'pc' })).data.mode], ['basys2', 'constraints/top.ucf', 'board']);
+  assert.deepEqual([pj.board, pj.constraints, (await ok('project_info', { project: 'pc' })).data.mode], ['basys2', 'basys2/constraints/top.ucf', 'board']);
 });
 
 test('#6808 set_project_properties: its refusals', async () => {
