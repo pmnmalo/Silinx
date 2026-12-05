@@ -49,7 +49,7 @@ uiTest('#5718 a schematic\'s module name in Properties: shown, read only, its ti
   await page.openProject('ModNamePj');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.startsWith('u1')), [], { what: 'the instance\'s row' });
   const hier = await rows(page);
-  assert.ok(hier.some((r) => /^u1 - sub \(/.test(r) && !r.includes('(missing)')), `sub in the hierarchy: ${hier}`);
+  assert.ok(hier.some((r) => /^u1 : sub \(/.test(r) && !r.includes('(missing)')), `sub in the hierarchy: ${hier}`);
   await page.eval(() => window.SilinxApp.openSch('src/sub.sch.json'));
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .sch-editor svg .sym'), [], { what: 'the schematic drawn' });
   await page.waitFor(() => [...document.querySelectorAll('.doc:not([hidden]) .se-field label')].some((l) => l.textContent === 'Module name'), [], { what: 'the sheet\'s Properties' });
