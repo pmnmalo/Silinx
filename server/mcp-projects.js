@@ -113,12 +113,19 @@ async function moduleViews(name, pj, nodes, tree) {
   const { VIEW_RE } = await import('../core/view-hdl.js');
   const mods = [...lib.modules.values()].filter((m) => m.kind !== 'package' && U.ownModule(m, { files, drawingOf: (f) => (VIEW_RE.test(f) ? f : null) })).map((m) => m.name);
   const used = U.usedModules(lib, [pj.top, ...nodes.map((n) => n.module)]);
-  return { modules: U.moduleUses(lib, { modules: mods, circuits, used }), instances: tree ? U.withInstances(tree, lib, { topOf, chipsOf: (c) => U.chipsOfCircuit(circuits[c]) }) : null };
+  // (each one's source, as its Modules row names it, #7415: its drawing, the one whose HDL file it is, else its file)
+  const drawnOf = {};
+  for (const f of [...files].filter((x) => VIEW_RE.test(x) && !/^build\//.test(x))) {
+    try { const g = JSON.parse(await P.readFile(name, f))?.generatedFile; if (g) drawnOf[g] = f; } catch { /* not read */ }
+  }
+  const withSource = (u) => ({ ...u, source: VIEW_RE.test(u.file ?? '') ? u.file : drawnOf[u.file] ?? u.file ?? null });
+  return { modules: U.moduleUses(lib, { modules: mods, circuits, used }).map(withSource), instances: tree ? U.withInstances(tree, lib, { topOf, chipsOf: (c) => U.chipsOfCircuit(circuits[c]) }) : null };
 }
 // its instances' tree said: a device's row as the tree's, an instance `name : module`, a chip's `[chip]` (#7198)
 const instanceLines = (top, name) => treeText(top, (r) => (r.kind === 'chip' ? `${r.instance} : ${r.module} [chip]` : r.kind === 'instance' ? (r.top ? `${r.module} (top)` : `${r.instance} : ${r.module}`)
   : r === top && r.kind === 'bench' ? `${name} (${r.circuit.split('/').pop()})` : treeLabel(r))).map((l) => `    ${l}`);
-const usesLine = (u) => `${u.name} ×${u.uses.length}`;
+// (its source's file after its name, as its Modules row's, #7415)
+const usesLine = (u) => `${u.name}${u.source ? ` (${u.source.split('/').pop()})` : ''} ×${u.uses.length}`;
 // a row of a System's tree, as its views name it (core/project-nodes.js systemTree)
 const treeLabel = r => (r.kind === 'system' ? `${r.name} (System)` : r.kind === 'bench' ? `Bench (${r.circuit.split('/').pop()})` : r.label ?? r.node);
 // the tree `top` said, its top row the project's when it is a bench (#6834: a project is its bench, named after it)

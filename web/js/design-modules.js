@@ -11,7 +11,7 @@ import { h } from './ui.js';
 import { icon } from './icons.js';
 import { S } from './app.js';
 import { designState } from './state-design.js';
-import { moduleBadges, moduleIcon, openModuleSource, select } from './design.js';
+import { moduleBadges, moduleIcon, moduleSourceFile, openModuleSource, select } from './design.js';
 import { moduleUses, usedModules, ownModule } from '/core/module-uses.js';
 import { projectSystem } from '/core/project-system.js';
 import { filesState } from './state-files.js';
@@ -88,8 +88,11 @@ export function renderModules() {
     const tip = n ? `Used ${n} time(s): ${u.uses.map((x) => `${x.instance} in ${x.in}`).join(', ')}` : 'Not used: a module of the project no top instantiates';
     // (as a Hierarchy row: its twisty's place, its source type's icon, #7393, #7394; its source's own type only, no target
     // format, which a device's row of it shows, #7395)
+    const src = moduleSourceFile(u.name);
     const row = h('div', { class: 'row mod-row', 'data-module': u.name, tabindex: '-1', draggable: 'true' }, h('span', { class: 'twisty', 'aria-hidden': 'true' }), icon(moduleIcon(u.name)), h('span', { class: 'lbl', 'data-no-i18n': 'true' }, u.name),
       h('span', { class: 'badges' }, moduleBadges(u.name).filter((b) => b.base).map((b) => h('span', { class: 'badge base' }, b.text))),
+      // (its source's file after its badges, as its Hierarchy row's "(file)", #7415)
+      src ? h('span', { class: 'meta', 'data-no-i18n': 'true' }, `(${src.split('/').pop()})`) : null,
       h('span', { class: `mod-uses${n ? '' : ' none'}`, title: tip }, `×${n}`));
     row.addEventListener('click', () => { body.querySelectorAll('.row.sel').forEach((r) => r.classList.remove('sel')); row.classList.add('sel'); select({ type: 'module', module: u.name, file: u.file }); markInstances(u.name); });
     row.addEventListener('dblclick', () => { openModuleSource(u.name); affects(u.name); });

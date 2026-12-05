@@ -280,6 +280,13 @@ export function moduleIcon(name) {
   const sch = drawn || viewOfModule(info.name, info.file);
   return sch ? viewIcon(sch) : isC(info.file) ? 'file' : info.lang === 'vhdl' ? 'vhdl' : 'verilog';
 }
+/** A module's source as its Hierarchy row names it (its "(file)"): its drawing, else its HDL file; null when unknown
+ *  (the Modules' rows, #7415). */
+export function moduleSourceFile(name) {
+  const info = moduleInfo(name);
+  if (!info) return null;
+  return (/\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/.test(info.file) ? info.file : null) || viewOfModule(info.name, info.file) || info.file;
+}
 /** A module's source opened as its Design row's double-click opens it: its drawing, its wizard, else its HDL (SSim's Go
  *  To Source in the Tasks interface, #1385). */
 export function openModuleSource(name) {
