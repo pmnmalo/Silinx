@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs, tick } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -41,21 +43,21 @@ end t;
 `;
 const project = (name, extra = {}) => makeProject(env, {
   name, top: 'top', simTop: 'tb_top', board: 'basys2',
-  files: { 'src/top.vhd': TOP, 'src/sub.v': SUB, 'sim/tb_top.vhd': TB, ...extra }, roles: { 'sim/tb_top.vhd': 'sim' },
+  files: { 'basys2/src/top.vhd': TOP, 'basys2/src/sub.v': SUB, 'basys2/sim/tb_top.vhd': TB, ...extra }, roles: { 'basys2/sim/tb_top.vhd': 'sim' },
 });
 const editorText = (page, path) => page.eval((p) => window.SilinxApp.findDoc(`file:${p}`).editor.getValue(), path);
 
 uiTest('editor: an edit made while the file is being saved is saved too, and saves of one file never overlap', E, async (page) => {
   await project('SlowSave');
   await page.openProject('SlowSave');
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/top.vhd' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/top.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/top.vhd' && window.Silinx.active.editor);
   // the server answers each write after 1.5 s; record the writes and how many run at once
   await page.eval(() => {
     const orig = window.fetch;
     window.__writes = []; window.__inFlight = 0; window.__maxInFlight = 0;
     window.fetch = async (u, o) => {
-      if (o?.method !== 'PUT' || !String(u).includes('/file?path=src%2Ftop.vhd')) return orig(u, o);
+      if (o?.method !== 'PUT' || !String(u).includes('/file?path=basys2%2Fsrc%2Ftop.vhd')) return orig(u, o);
       window.__maxInFlight = Math.max(window.__maxInFlight, ++window.__inFlight);
       window.__writes.push(o.body.split('\n')[0]);
       await new Promise((r) => setTimeout(r, 1500));
@@ -69,19 +71,19 @@ uiTest('editor: an edit made while the file is being saved is saved too, and sav
   // typed during the save, then Ctrl+S again while the first save is still running
   await page.type(' two');
   await page.key('s', { modifiers: 2 });
-  await page.waitFor(async () => (await (await fetch('/api/projects/SlowSave/file?path=src/top.vhd')).text()).startsWith('library ieee; -- one two\n'), [], { what: 'the edit made during the save, saved', timeout: 15000 });
+  await page.waitFor(async () => (await (await fetch('/api/projects/SlowSave/file?path=basys2/src/top.vhd')).text()).startsWith('library ieee; -- one two\n'), [], { what: 'the edit made during the save, saved', timeout: 15000 });
   await page.waitFor(() => !window.Silinx.active.tab.classList.contains('dirty') && window.__inFlight === 0, [], { what: 'clean', timeout: 10000 });
   assert.equal(await page.eval(() => window.__maxInFlight), 1, 'one save at a time');
   assert.equal(await page.eval(() => window.__writes.at(-1)), 'library ieee; -- one two');
-  assert.match(await readWs(env, 'SlowSave', 'src/top.vhd'), /^library ieee; -- one two\n/);
+  assert.match(await readWs(env, 'SlowSave', 'basys2/src/top.vhd'), /^library ieee; -- one two\n/);
 });
 
 // #1328: the editor bar's Find toggles the find bar; Ctrl+F opens it (the toolbar's Find is Find in Project, #1430)
 uiTest('editor: the Find buttons open the find bar and close it when clicked again; Ctrl+F opens it (#1328)', E, async (page) => {
   await project('FindPj');
   await page.openProject('FindPj');
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/top.vhd' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/top.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/top.vhd' && window.Silinx.active.editor);
   const open = () => page.eval(() => !!document.querySelector('.doc:not([hidden]) .cm-panel.cm-search'));
   const bar = '.doc:not([hidden]) .editor-bar .tb-btn[title^="Find"]';
   await page.click(bar);
@@ -91,8 +93,8 @@ uiTest('editor: the Find buttons open the find bar and close it when clicked aga
   // the toolbar's Find: Find in Project, every source (#1430); the editor's own find stays in its bar
   await page.click('#toolbar .tb-btn[data-cmd=find]');
   await page.waitFor(() => window.Silinx.active?.id === 'find', [], { what: 'Find in Project from the toolbar' });
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/top.vhd');
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/top.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/top.vhd');
   // Ctrl+F: opens it (twice: still open)
   await page.eval(() => window.Silinx.active.editor.focus());
   await page.key('f', { modifiers: process.platform === 'darwin' ? 4 : 2 });
@@ -105,21 +107,21 @@ uiTest('editor: a reload of the page, or the source opened again, comes back to 
   await project('CursorPj');
   await page.openProject('CursorPj');
   const at = () => page.eval(() => window.Silinx.active?.editor?.getCursor());
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/top.vhd' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/top.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/top.vhd' && window.Silinx.active.editor);
   await page.eval(() => window.Silinx.active.editor.setCursor({ line: 6, ch: 2 }));
-  await page.waitFor(() => JSON.parse(localStorage.getItem('silinx.cursor.CursorPj') || '{}')['src/top.vhd']?.line === 6, [], { what: 'the cursor kept' });
+  await page.waitFor(() => JSON.parse(localStorage.getItem('silinx.cursor.CursorPj') || '{}')['basys2/src/top.vhd']?.line === 6, [], { what: 'the cursor kept' });
   // the page reloaded: the source again, at its cursor
   await page.reload();
-  await page.waitFor(() => window.Silinx?.project?.name === 'CursorPj' && window.Silinx.active?.id === 'file:src/top.vhd' && window.Silinx.active.editor, [], { what: 'the source again' });
+  await page.waitFor(() => window.Silinx?.project?.name === 'CursorPj' && window.Silinx.active?.id === 'file:basys2/src/top.vhd' && window.Silinx.active.editor, [], { what: 'the source again' });
   await page.waitFor(() => window.Silinx.active.editor.getCursor().line === 6, [], { what: 'its cursor' });
   assert.deepEqual(await at(), { line: 6, ch: 2 });
   // closed and opened again: its cursor; a line asked for (an error's, Go to Source's): that line
   await page.eval(() => window.SilinxApp.closeDoc(window.Silinx.active));
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/top.vhd'));
   await page.waitFor(() => window.Silinx.active?.editor?.getCursor().line === 6, [], { what: 'its cursor again' });
   await page.eval(() => window.SilinxApp.closeDoc(window.Silinx.active));
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd', 3));
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/top.vhd', 3));
   await page.waitFor(() => window.Silinx.active?.editor?.getCursor().line === 2, [], { what: 'the line asked for' });
 });
 
@@ -127,29 +129,29 @@ uiTest('editor: open from the hierarchy, edit, autosave, Ctrl+S, undo and live e
   await project('EdPj');
   await page.openProject('EdPj');
   await page.treeRow('#hier', 'top', { dbl: true });
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/top.vhd' && window.Silinx.active.editor);
-  assert.equal(await editorText(page, 'src/top.vhd'), TOP);
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/top.vhd' && window.Silinx.active.editor);
+  assert.equal(await editorText(page, 'basys2/src/top.vhd'), TOP);
   assert.match(await page.eval(() => document.getElementById('title-text').textContent), /EdPj - \[top\.vhd\]/);
   // type at the end of line 1 (a comment): the tab is marked modified, then saved automatically
   await page.eval(() => { const ed = window.Silinx.active.editor; ed.focus(); ed.setCursor({ line: 0, ch: ed.getValue().split('\n')[0].length }); });
   await page.type(' -- autosaved');
   assert.equal(await page.eval(() => window.Silinx.active.tab.classList.contains('dirty')), true);
   await page.waitFor(() => !window.Silinx.active.tab.classList.contains('dirty'), [], { what: 'autosave' });
-  assert.match(await readWs(env, 'EdPj', 'src/top.vhd'), /^library ieee; -- autosaved\n/);
+  assert.match(await readWs(env, 'EdPj', 'basys2/src/top.vhd'), /^library ieee; -- autosaved\n/);
   // Ctrl+S saves at once (before the autosave delay)
   // the cursor stays where the user typed (the delayed jump to the entity line must not move it)
   assert.equal(await page.eval(() => { const c = window.Silinx.active.editor.getCursor(); return `${c.line}:${c.ch}`; }), '0:26');
   await page.type(' now');
   await page.key('s', { modifiers: 2 });
   await page.waitFor(() => !window.Silinx.active.tab.classList.contains('dirty'), [], { timeout: 500, what: 'saved by Ctrl+S' });
-  assert.match(await readWs(env, 'EdPj', 'src/top.vhd'), /^library ieee; -- autosaved now\n/);
+  assert.match(await readWs(env, 'EdPj', 'basys2/src/top.vhd'), /^library ieee; -- autosaved now\n/);
   // the main toolbar's Undo, twice (the editor bar has none of its own, #2514): back to the original text, saved again
   for (let i = 0; i < 2; i++) {
     await page.waitFor(() => !document.querySelector('#toolbar [data-cmd=undo]').disabled, [], { what: 'Undo enabled' });
     await page.click('#toolbar [data-cmd=undo]');
   }
   await page.waitFor((t) => window.Silinx.active.editor.getValue() === t, [TOP]);
-  await page.waitFor(async (t) => (await (await fetch('/api/projects/EdPj/file?path=src/top.vhd')).text()) === t, [TOP], { what: 'undo saved' });
+  await page.waitFor(async (t) => (await (await fetch('/api/projects/EdPj/file?path=basys2/src/top.vhd')).text()) === t, [TOP], { what: 'undo saved' });
   // live check while typing: an unknown signal is marked in the gutter
   await page.eval(() => { const ed = window.Silinx.active.editor; ed.focus(); ed.setCursor({ line: 16, ch: 0 }); });
   await page.type('  led <= ;\n');
@@ -175,8 +177,8 @@ uiTest('editor: open from the hierarchy, edit, autosave, Ctrl+S, undo and live e
 uiTest('Check Syntax: errors in the Errors tab with file and line, click jumps to the line, fixed afterwards', E, async (page) => {
   await project('SyntaxPj');
   await page.openProject('SyntaxPj');
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/top.vhd' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/top.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/top.vhd' && window.Silinx.active.editor);
   // remove the ';' of "end process" (line 16)
   await page.eval(() => { const ed = window.Silinx.active.editor; ed.setValue(ed.getValue().replace('end process;', 'end process')); });
   await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Check Syntax' });
@@ -184,7 +186,7 @@ uiTest('Check Syntax: errors in the Errors tab with file and line, click jumps t
   await page.waitFor(() => document.querySelector('#console-tabs .tab[data-page=errors]').classList.contains('active'));
   assert.equal(await page.eval(() => document.getElementById('err-count').textContent), '(1)');
   const diag = await page.eval(() => document.querySelector('#console-errors .diag').textContent);
-  assert.match(diag, /ERROR:HDLCompiler - "src\/top\.vhd" Line 1[67]: /);
+  assert.match(diag, /ERROR:HDLCompiler - "basys2\/src\/top\.vhd" Line 1[67]: /);
   // the editor marks it too, and clicking the message moves the cursor to the line
   await page.waitForSelector('.doc:not([hidden]) .cm-lint-marker-error');
   await page.eval(() => window.Silinx.active.editor.setCursor({ line: 0, ch: 0 }));
@@ -209,7 +211,7 @@ uiTest('Check Syntax: errors in the Errors tab with file and line, click jumps t
 
 // #302: Clear empties the Warnings and Errors tabs and their counts too, not only the Console
 uiTest('#302 the console Clear button empties the Console, the Warnings and the Errors tabs and their counts', E, async (page) => {
-  await project('ClearPj', { 'src/top.vhd': TOP.replace('end process;\n', 'end process\n') });
+  await project('ClearPj', { 'basys2/src/top.vhd': TOP.replace('end process;\n', 'end process\n') });
   await page.openProject('ClearPj');
   await page.treeRow('#hier', 'top');
   await page.treeRow('#procs', 'Check Syntax', { dbl: true, exact: true });
@@ -230,7 +232,7 @@ uiTest('#302 the console Clear button empties the Console, the Warnings and the 
 });
 
 uiTest('Design hierarchy: modules, instances, files; set top by right-click; collapsed nodes stay collapsed', E, async (page) => {
-  await project('HierPj', { 'constraints/top.ucf': 'NET "clk" LOC = "B8" ;\n' });
+  await project('HierPj', { 'basys2/constraints/top.ucf': 'NET "clk" LOC = "B8" ;\n' });
   await page.openProject('HierPj');
   const rows = () => page.eval(() => [...document.querySelectorAll('#hier .row')].filter((r) => r.getClientRects().length).map((r) => `${r.querySelector('.lbl').textContent}${r.querySelector('.meta') ? ` ${r.querySelector('.meta').textContent}` : ''}`));
   await page.waitFor(() => [...document.querySelectorAll('#hier .lbl')].some((e) => e.textContent === 'u_sub : sub'));
@@ -258,7 +260,7 @@ uiTest('Design hierarchy: modules, instances, files; set top by right-click; col
 });
 
 uiTest('processes that need no ISE: RTL schematic, constraints, pin planning, summary, emulator, iMPACT, properties', E, async (page) => {
-  await project('ProcPj', { 'constraints/top.ucf': 'NET "clk" LOC = "B8" | IOSTANDARD = LVCMOS33 ;\nNET "sw<0>" LOC = "P11" ;\n' });
+  await project('ProcPj', { 'basys2/constraints/top.ucf': 'NET "clk" LOC = "B8" | IOSTANDARD = LVCMOS33 ;\nNET "sw<0>" LOC = "P11" ;\n' });
   await page.openProject('ProcPj');
   await page.treeRow('#hier', 'top');
   await page.waitFor(() => /Processes: top/.test(document.getElementById('proc-caption').textContent));
@@ -335,7 +337,7 @@ end Structural;
 `;
 
 uiTest('View RTL Schematic of VHDL: the names as written in the design (instances, nets, ports, modules, generics), not lower case (#131)', E, async (page) => {
-  await makeProject(env, { name: 'CasePj', top: 'top_level', board: 'basys2', files: { 'src/top.vhd': MIXED } });
+  await makeProject(env, { name: 'CasePj', top: 'top_level', board: 'basys2', files: { 'basys2/src/top.vhd': MIXED } });
   await page.openProject('CasePj');
   await page.eval(() => window.SilinxApp.renderHierarchy());
   await page.click('#hier .row[data-key="m:top_level"]');
@@ -393,7 +395,7 @@ uiTest('I/O Pin Planning: assign from the board resources, auto-assign, saved UC
     'NET "led<*>" SLEW = SLOW ;',
     '',
   ].join('\n');
-  await project('PinPj', { 'constraints/top.ucf': UCF });
+  await project('PinPj', { 'basys2/constraints/top.ucf': UCF });
   await page.openProject('PinPj');
   await page.menu('Tools', 'I/O Pin Planning');
   await page.waitFor(() => window.Silinx.active?.id === 'pins' && document.querySelectorAll('.pin-planner .pp-table tr').length === 10);
@@ -417,8 +419,8 @@ uiTest('I/O Pin Planning: assign from the board resources, auto-assign, saved UC
   assert.equal(await page.eval(() => document.querySelectorAll('.pp-table td.conflict').length), 0);
   // saved automatically: the UCF has the LOCs and still the lines the planner does not edit
   await page.waitFor(() => !window.Silinx.active.tab.classList.contains('dirty'), [], { what: 'pin planning saved' });
-  await page.waitFor(async () => /NET "led<3>"\s+LOC = "P6"/.test(await (await fetch('/api/projects/PinPj/file?path=constraints/top.ucf')).text()));
-  const ucf = await readWs(env, 'PinPj', 'constraints/top.ucf');
+  await page.waitFor(async () => /NET "led<3>"\s+LOC = "P6"/.test(await (await fetch('/api/projects/PinPj/file?path=basys2/constraints/top.ucf')).text()));
+  const ucf = await readWs(env, 'PinPj', 'basys2/constraints/top.ucf');
   for (const line of ['INST "r_0" IOB = TRUE ;', 'NET "sw<0>" OFFSET = IN 5 ns BEFORE "clk" ;', 'TIMEGRP "outs" OFFSET = OUT 10 ns AFTER "clk" ;', 'TIMESPEC "TS_clk" = PERIOD "clk" 20 ns HIGH 50% ;']) {
     assert.ok(ucf.includes(line), `kept: ${line}\n${ucf}`);
   }
@@ -426,8 +428,8 @@ uiTest('I/O Pin Planning: assign from the board resources, auto-assign, saved UC
   assert.match(ucf, /NET "clk"\s+LOC = "B8"/);
   assert.match(ucf, /NET "sw<3>"\s+LOC = "B4"/);
   // the constraints still check clean
-  await page.eval(() => window.SilinxApp.openFile('constraints/top.ucf'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:constraints/top.ucf');
+  await page.eval(() => window.SilinxApp.openFile('basys2/constraints/top.ucf'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/constraints/top.ucf');
   await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Check Syntax' });
   await page.waitConsole(/Process "Check Constraints" completed successfully/);
   // Clear All empties the assignments
@@ -441,17 +443,17 @@ uiTest('I/O Pin Planning: assign from the board resources, auto-assign, saved UC
 // #34: escaped Verilog port names (the EPFL benchmarks' \opcode[0] ) are XST's in the UCF: _opcode[0]_
 uiTest('I/O Pin Planning and Check Constraints: escaped port names (\\opcode[0] ) are written and checked as XST names them (_opcode[0]_)', E, async (page) => {
   const ESC = 'module top(\\opcode[0] , \\opcode[1] , \\res[0] );\n  input \\opcode[0] , \\opcode[1] ;\n  output \\res[0] ;\n  assign \\res[0] = \\opcode[0] ^ \\opcode[1] ;\nendmodule\n';
-  await makeProject(env, { name: 'EscPj', top: 'top', board: 'basys2', constraints: 'constraints/top.ucf',
-    files: { 'src/top.v': ESC, 'constraints/top.ucf': '# pins\n', 'constraints/bad.ucf': 'NET "opcode[1]" LOC = "L3" ;\n' } });
+  await makeProject(env, { name: 'EscPj', top: 'top', board: 'basys2', constraints: 'basys2/constraints/top.ucf',
+    files: { 'basys2/src/top.v': ESC, 'basys2/constraints/top.ucf': '# pins\n', 'basys2/constraints/bad.ucf': 'NET "opcode[1]" LOC = "L3" ;\n' } });
   await page.openProject('EscPj');
   // the HDL name written by hand is an error, as in ngdbuild (ConstraintSystem:59)
-  await page.eval(() => window.SilinxApp.openFile('constraints/bad.ucf'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:constraints/bad.ucf');
+  await page.eval(() => window.SilinxApp.openFile('basys2/constraints/bad.ucf'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/constraints/bad.ucf');
   await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Check Syntax' });
   await page.waitConsole(/Process "Check Constraints" failed \(1 error\(s\), 1 warning\(s\)\)/);
   const log = await page.eval(() => window.__console());
-  assert.ok(log.includes('ERROR:ConstraintSystem - "constraints/bad.ucf" Line 1: NET "opcode[1]" is not found by ISE: XST names the port \'opcode[1]\' _opcode[1]_ in its netlist (use NET "_opcode[1]_")'), log);
-  assert.ok(log.includes('WARNING:ConstraintSystem - "constraints/bad.ucf" Line 1: 3 port bit(s) of \'top\' have no LOC: _opcode[0]_, _opcode[1]_, _res[0]_'), log);
+  assert.ok(log.includes('ERROR:ConstraintSystem - "basys2/constraints/bad.ucf" Line 1: NET "opcode[1]" is not found by ISE: XST names the port \'opcode[1]\' _opcode[1]_ in its netlist (use NET "_opcode[1]_")'), log);
+  assert.ok(log.includes('WARNING:ConstraintSystem - "basys2/constraints/bad.ucf" Line 1: 3 port bit(s) of \'top\' have no LOC: _opcode[0]_, _opcode[1]_, _res[0]_'), log);
   // I/O Pin Planning lists the ports by XST's names and writes them so
   await page.eval(() => window.SilinxApp.openPinPlanner('top'));
   await page.waitFor(() => window.Silinx.active?.id === 'pins' && document.querySelectorAll('.pin-planner .pp-table tr').length === 4);
@@ -461,14 +463,14 @@ uiTest('I/O Pin Planning and Check Constraints: escaped port names (\\opcode[0] 
     await page.eval((n, p) => { const r = [...document.querySelectorAll('.pp-table tr')].find((x) => x.cells[0]?.textContent === n); const inp = r.cells[3].querySelector('input'); inp.value = p; inp.dispatchEvent(new Event('change')); }, net, pin);
   }
   await page.waitFor(() => document.querySelector('.pp-status').textContent === '3/3 I/Os assigned');
-  await page.waitFor(async () => /NET "_res\[0\]_"\s+LOC = "M5"/.test(await (await fetch('/api/projects/EscPj/file?path=constraints/top.ucf')).text()), [], { what: 'pin planning saved' });
-  const ucf = await readWs(env, 'EscPj', 'constraints/top.ucf');
+  await page.waitFor(async () => /NET "_res\[0\]_"\s+LOC = "M5"/.test(await (await fetch('/api/projects/EscPj/file?path=basys2/constraints/top.ucf')).text()), [], { what: 'pin planning saved' });
+  const ucf = await readWs(env, 'EscPj', 'basys2/constraints/top.ucf');
   assert.match(ucf, /^NET "_opcode\[0\]_"\s+LOC = "P11" ;$/m);
   assert.match(ucf, /^NET "_opcode\[1\]_"\s+LOC = "L3" ;$/m);
   assert.doesNotMatch(ucf, /NET "opcode\[1\]"/);
   // ... which Check Constraints accepts
-  await page.eval(() => window.SilinxApp.openFile('constraints/top.ucf'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:constraints/top.ucf');
+  await page.eval(() => window.SilinxApp.openFile('basys2/constraints/top.ucf'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/constraints/top.ucf');
   await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Check Syntax' });
   await page.waitFor(() => /Process "Check Constraints" (completed|failed)/.test(window.__console().split('Process "Check Constraints" failed (1 error(s), 1 warning(s))').pop()));
   const after = await page.eval(() => window.__console().split('Process "Check Constraints" failed (1 error(s), 1 warning(s))').pop());
@@ -479,8 +481,8 @@ uiTest('I/O Pin Planning and Check Constraints: escaped port names (\\opcode[0] 
 // stays as written; the bits of a bus written x[1] / x(1) are the planner's x<1>
 uiTest('I/O Pin Planning keeps a hand-written bracket name that is not a bus bit (opcode[1]) as written; x[1] of a bus is x<1>', E, async (page) => {
   const V = 'module top(input [1:0] x, input \\opcode[1] , output y);\n  assign y = ^x ^ \\opcode[1] ;\nendmodule\n';
-  await makeProject(env, { name: 'BrPj', top: 'top', board: 'basys2', constraints: 'constraints/top.ucf',
-    files: { 'src/top.v': V, 'constraints/top.ucf': 'NET "opcode[1]" LOC = "L3" ;\nNET "x[1]" LOC = "P11" ;\nNET "x(0)" LOC = "K3" ;\n' } });
+  await makeProject(env, { name: 'BrPj', top: 'top', board: 'basys2', constraints: 'basys2/constraints/top.ucf',
+    files: { 'basys2/src/top.v': V, 'basys2/constraints/top.ucf': 'NET "opcode[1]" LOC = "L3" ;\nNET "x[1]" LOC = "P11" ;\nNET "x(0)" LOC = "K3" ;\n' } });
   await page.openProject('BrPj');
   await page.eval(() => window.SilinxApp.openPinPlanner('top'));
   await page.waitFor(() => window.Silinx.active?.id === 'pins' && document.querySelectorAll('.pin-planner .pp-table tr').length === 5);
@@ -490,28 +492,28 @@ uiTest('I/O Pin Planning keeps a hand-written bracket name that is not a bus bit
   // an edit saves the UCF: opcode[1] as written (not opcode<1>), the bus bits as x<i>
   await page.eval(() => { const r = [...document.querySelectorAll('.pp-table tr')].find((x) => x.cells[0]?.textContent === 'y'); const inp = r.cells[3].querySelector('input'); inp.value = 'M5'; inp.dispatchEvent(new Event('change')); });
   await page.waitFor(() => document.querySelector('.pp-status').textContent === '3/4 I/Os assigned');
-  await page.waitFor(async () => /NET "y"\s+LOC = "M5"/.test(await (await fetch('/api/projects/BrPj/file?path=constraints/top.ucf')).text()), [], { what: 'pin planning saved' });
-  const ucf = await readWs(env, 'BrPj', 'constraints/top.ucf');
+  await page.waitFor(async () => /NET "y"\s+LOC = "M5"/.test(await (await fetch('/api/projects/BrPj/file?path=basys2/constraints/top.ucf')).text()), [], { what: 'pin planning saved' });
+  const ucf = await readWs(env, 'BrPj', 'basys2/constraints/top.ucf');
   assert.match(ucf, /^NET "opcode\[1\]"\s+LOC = "L3" ; {2}# not a port of the top module$/m);
   assert.match(ucf, /^NET "x<1>"\s+LOC = "P11" ;$/m);
   assert.match(ucf, /^NET "x<0>"\s+LOC = "K3" ;$/m);
   assert.doesNotMatch(ucf, /opcode<1>/);
   // Check Constraints names the port as ngdbuild finds it
-  await page.eval(() => window.SilinxApp.openFile('constraints/top.ucf'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:constraints/top.ucf');
+  await page.eval(() => window.SilinxApp.openFile('basys2/constraints/top.ucf'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/constraints/top.ucf');
   await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Check Syntax' });
   await page.waitConsole(/Process "Check Constraints" failed \(1 error\(s\), 1 warning\(s\)\)/);
   const log = await page.eval(() => window.__console());
-  assert.ok(log.includes('ERROR:ConstraintSystem - "constraints/top.ucf" Line 7: NET "opcode[1]" is not found by ISE: XST names the port \'opcode[1]\' _opcode[1]_ in its netlist (use NET "_opcode[1]_")'), log);
-  assert.ok(log.includes('WARNING:ConstraintSystem - "constraints/top.ucf" Line 7: 1 port bit(s) of \'top\' have no LOC: _opcode[1]_'), log);
+  assert.ok(log.includes('ERROR:ConstraintSystem - "basys2/constraints/top.ucf" Line 7: NET "opcode[1]" is not found by ISE: XST names the port \'opcode[1]\' _opcode[1]_ in its netlist (use NET "_opcode[1]_")'), log);
+  assert.ok(log.includes('WARNING:ConstraintSystem - "basys2/constraints/top.ucf" Line 7: 1 port bit(s) of \'top\' have no LOC: _opcode[1]_'), log);
 });
 
 // #65: VHDL extended identifiers are XST's _Mixed_ in the UCF, their case kept
 uiTest('I/O Pin Planning and Check Constraints: VHDL extended identifiers (\\Mixed\\) are written and checked as XST names them (_Mixed_)', E, async (page) => {
   const VHD = 'library ieee; use ieee.std_logic_1164.all;\nentity top is port (\\Mixed\\ : in std_logic; \\Bus\\ : in std_logic_vector(1 downto 0); y : out std_logic); end top;\n'
     + 'architecture rtl of top is begin\n  y <= \\Mixed\\ xor \\Bus\\(0) xor \\Bus\\(1);\nend rtl;\n';
-  await makeProject(env, { name: 'ExtPj', top: 'top', board: 'basys2', constraints: 'constraints/top.ucf',
-    files: { 'src/top.vhd': VHD, 'constraints/top.ucf': '# pins\n', 'constraints/bad.ucf': 'NET "Mixed" LOC = "P11" ;\nNET "_Bus_<0>" LOC = "L3" ;\nNET "_Bus_<1>" LOC = "K3" ;\nNET "y" LOC = "M5" ;\n' } });
+  await makeProject(env, { name: 'ExtPj', top: 'top', board: 'basys2', constraints: 'basys2/constraints/top.ucf',
+    files: { 'basys2/src/top.vhd': VHD, 'basys2/constraints/top.ucf': '# pins\n', 'basys2/constraints/bad.ucf': 'NET "Mixed" LOC = "P11" ;\nNET "_Bus_<0>" LOC = "L3" ;\nNET "_Bus_<1>" LOC = "K3" ;\nNET "y" LOC = "M5" ;\n' } });
   await page.openProject('ExtPj');
   await page.eval(() => window.SilinxApp.openPinPlanner('top'));
   await page.waitFor(() => window.Silinx.active?.id === 'pins' && document.querySelectorAll('.pin-planner .pp-table tr').length === 5);
@@ -521,23 +523,23 @@ uiTest('I/O Pin Planning and Check Constraints: VHDL extended identifiers (\\Mix
     await page.eval((n, p) => { const r = [...document.querySelectorAll('.pp-table tr')].find((x) => x.cells[0]?.textContent === n); const inp = r.cells[3].querySelector('input'); inp.value = p; inp.dispatchEvent(new Event('change')); }, net, pin);
   }
   await page.waitFor(() => document.querySelector('.pp-status').textContent === '4/4 I/Os assigned');
-  await page.waitFor(async () => /NET "y"\s+LOC = "M5"/.test(await (await fetch('/api/projects/ExtPj/file?path=constraints/top.ucf')).text()), [], { what: 'pin planning saved' });
-  const ucf = await readWs(env, 'ExtPj', 'constraints/top.ucf');
+  await page.waitFor(async () => /NET "y"\s+LOC = "M5"/.test(await (await fetch('/api/projects/ExtPj/file?path=basys2/constraints/top.ucf')).text()), [], { what: 'pin planning saved' });
+  const ucf = await readWs(env, 'ExtPj', 'basys2/constraints/top.ucf');
   assert.match(ucf, /^NET "_Mixed_"\s+LOC = "P11" ;$/m);
   assert.match(ucf, /^NET "_Bus_<1>"\s+LOC = "K3" ;$/m);
   assert.doesNotMatch(ucf, /NET "(mixed|Mixed|_mixed_)"/);
   // Check Constraints: the saved file is clean; the HDL name written by hand is ngdbuild's error
-  await page.eval(() => window.SilinxApp.openFile('constraints/top.ucf'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:constraints/top.ucf');
+  await page.eval(() => window.SilinxApp.openFile('basys2/constraints/top.ucf'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/constraints/top.ucf');
   await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Check Syntax' });
   await page.waitConsole(/Process "Check Constraints" completed successfully/);
-  await page.eval(() => window.SilinxApp.openFile('constraints/bad.ucf'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:constraints/bad.ucf');
+  await page.eval(() => window.SilinxApp.openFile('basys2/constraints/bad.ucf'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/constraints/bad.ucf');
   await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Check Syntax' });
   await page.waitConsole(/Process "Check Constraints" failed \(1 error\(s\), 1 warning\(s\)\)/);
   const log = await page.eval(() => window.__console());
-  assert.ok(log.includes('ERROR:ConstraintSystem - "constraints/bad.ucf" Line 1: NET "Mixed" is not found by ISE: XST names the port \'\\Mixed\\\' _Mixed_ in its netlist (use NET "_Mixed_")'), log);
-  assert.ok(log.includes('WARNING:ConstraintSystem - "constraints/bad.ucf" Line 4: 1 port bit(s) of \'top\' have no LOC: _Mixed_'), log);
+  assert.ok(log.includes('ERROR:ConstraintSystem - "basys2/constraints/bad.ucf" Line 1: NET "Mixed" is not found by ISE: XST names the port \'\\Mixed\\\' _Mixed_ in its netlist (use NET "_Mixed_")'), log);
+  assert.ok(log.includes('WARNING:ConstraintSystem - "basys2/constraints/bad.ucf" Line 4: 1 port bit(s) of \'top\' have no LOC: _Mixed_'), log);
 });
 
 uiTest('I/O Pin Planning: Auto-assign from Board on ports no name matches (a, b, y): inputs on switches, outputs on LEDs', E, async (page) => {
@@ -545,7 +547,7 @@ uiTest('I/O Pin Planning: Auto-assign from Board on ports no name matches (a, b,
 entity gate is port (a, b : in std_logic; y : out std_logic); end gate;
 architecture rtl of gate is begin y <= a and b; end rtl;
 `;
-  await makeProject(env, { name: 'PpGate', files: { 'src/gate.vhd': GATE }, top: 'gate', board: 'basys2' });
+  await makeProject(env, { name: 'PpGate', files: { 'basys2/src/gate.vhd': GATE }, top: 'gate', board: 'basys2' });
   await page.openProject('PpGate');
   await page.eval(() => window.SilinxApp.openPinPlanner('gate'));
   await page.waitFor(() => document.querySelector('.pp-status')?.textContent === '0/3 I/Os assigned', [], { what: 'nothing assigned yet' });
@@ -553,7 +555,7 @@ architecture rtl of gate is begin y <= a and b; end rtl;
   await page.waitFor(() => document.querySelector('.pp-status').textContent === '3/3 I/Os assigned', [], { what: 'all assigned' });
   await page.waitConsole(/I\/O Pin Planning: 3 I\/Os assigned from Digilent Basys2; 3 by direction \(a → sw<0>; b → sw<1>; y → led<0>\)\./);
   // saved into the UCF
-  await page.waitFor(async () => /NET "y"\s+LOC = "M5"/.test(await (await fetch('/api/projects/PpGate/file?path=constraints/top.ucf')).text()), [], { what: 'UCF written' });
+  await page.waitFor(async () => /NET "y"\s+LOC = "M5"/.test(await (await fetch('/api/projects/PpGate/file?path=basys2/constraints/top.ucf')).text()), [], { what: 'UCF written' });
 });
 
 // #309: a signal with two drivers in hand-written HDL is an error, as XST's Multi-source: Check Syntax fails,
@@ -561,13 +563,13 @@ architecture rtl of gate is begin y <= a and b; end rtl;
 uiTest('#309 a signal with two drivers: ERROR:Xst:528 Multi-source in Check Syntax, the simulation stopped', E, async (page) => {
   const TWO = `library ieee;\nuse ieee.std_logic_1164.all;\nentity top is\n  port (a, b : in std_logic; y : out std_logic);\nend top;\narchitecture rtl of top is\nbegin\n  y <= a;\n  y <= b;\nend rtl;\n`;
   const TB2 = `library ieee;\nuse ieee.std_logic_1164.all;\nentity tb_top is\nend tb_top;\narchitecture sim of tb_top is\n  signal a, b, y : std_logic := '0';\nbegin\n  uut : entity work.top port map (a => a, b => b, y => y);\n  process begin a <= '1'; wait for 10 ns; wait; end process;\nend sim;\n`;
-  await project('TwoDrv', { 'src/top.vhd': TWO, 'sim/tb_top.vhd': TB2 });
+  await project('TwoDrv', { 'basys2/src/top.vhd': TWO, 'basys2/sim/tb_top.vhd': TB2 });
   await page.openProject('TwoDrv');
   await page.treeRow('#hier', 'top');
   await page.treeRow('#procs', 'Check Syntax', { dbl: true, exact: true });
   await page.waitConsole(/Process "Check Syntax" failed/);
   const log = await page.consoleText();
-  assert.ok(log.includes('ERROR:Xst:528 - "src/top.vhd" Line 9: Multi-source in Unit <top> on signal <y>; this signal is connected to multiple drivers (lines 8 and 9).'), log.slice(-1500));
+  assert.ok(log.includes('ERROR:Xst:528 - "basys2/src/top.vhd" Line 9: Multi-source in Unit <top> on signal <y>; this signal is connected to multiple drivers (lines 8 and 9).'), log.slice(-1500));
   assert.equal(await page.eval(() => document.getElementById('err-count').textContent), '(1)');
   // Simulate Behavioral Model: its Check Syntax fails, no ISim
   await page.setView('sim');
@@ -583,8 +585,8 @@ const MOD = { modifiers: process.platform === 'darwin' ? 4 : 2 };
 uiTest('the HDL editor (CodeMirror 6, #349): completion and templates, search and go to line in Portuguese, folding, diagnostics shown without an edit', E, async (page) => {
   await project('CmPj');
   await page.openProject('CmPj');
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/top.vhd' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/top.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/top.vhd' && window.Silinx.active.editor);
   const ed = (fn, ...a) => page.eval(fn, ...a);
   const options = () => ed(() => [...document.querySelectorAll('.cm-tooltip-autocomplete li')].map((li) => [li.querySelector('.xl-hint-kind')?.textContent, li.querySelector('.cm-completionLabel')?.textContent, li.querySelector('.cm-completionDetail')?.textContent || '']));
 
