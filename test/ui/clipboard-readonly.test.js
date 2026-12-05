@@ -8,6 +8,8 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { newDoc, normalizeDoc, symbolPins } from '../../core/schdoc.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -49,11 +51,11 @@ async function contextMenu(page, click = null) {
 }
 
 uiTest('#5732 the HDL generated from a drawing: copied by its context menu, pasted into another HDL file', E, async (page) => {
-  await makeProject(env, { name: 'RoClipHdl', files: { 'src/inv.vhd': INV, 'src/a.sch.json': JSON.stringify(one('a')), 'src/b.vhd': B } });
+  await makeProject(env, { name: 'RoClipHdl', files: { 'xc3s250e/src/inv.vhd': INV, 'xc3s250e/src/a.sch.json': JSON.stringify(one('a')), 'xc3s250e/src/b.vhd': B } });
   await page.openProject('RoClipHdl');
-  await page.waitFor(() => window.Silinx.hdlToSch?.['src/a.vhd'] === 'src/a.sch.json', [], { what: 'the drawing\'s HDL' });
-  await page.eval(() => window.SilinxApp.openFile('src/a.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/a.vhd' && window.Silinx.active.editor?.view.state.readOnly, [], { what: 'read-only' });
+  await page.waitFor(() => window.Silinx.hdlToSch?.['xc3s250e/src/a.vhd'] === 'xc3s250e/src/a.sch.json', [], { what: 'the drawing\'s HDL' });
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/a.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/a.vhd' && window.Silinx.active.editor?.view.state.readOnly, [], { what: 'read-only' });
   const log0 = await logText(page);
   // (its first line, so that the file pasted into ends on an empty line)
   const copied = await page.eval(() => { const e = window.Silinx.active.editor; e.focus(); e.view.dispatch({ selection: { anchor: 0, head: e.view.state.doc.line(1).to + 1 } }); return e.getSelection(); });
@@ -64,8 +66,8 @@ uiTest('#5732 the HDL generated from a drawing: copied by its context menu, past
   const items = await contextMenu(page, 'Copy');
   assert.deepEqual(items.filter(([l]) => ['Cut', 'Copy', 'Paste'].includes(l)), [['Copy', true]]);
   // another HDL file: Edit ▸ Paste at its end (in every browser: the app's own copy), then its context menu's Paste
-  await page.eval(() => window.SilinxApp.openFile('src/b.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/b.vhd' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/b.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/b.vhd' && window.Silinx.active.editor);
   await page.eval(() => { const e = window.Silinx.active.editor; e.focus(); e.view.dispatch({ selection: { anchor: e.view.state.doc.length } }); });
   assert.equal((await editItems(page)).Paste, true, 'something to paste');
   await page.menu('Edit', 'Paste');
@@ -77,10 +79,10 @@ uiTest('#5732 the HDL generated from a drawing: copied by its context menu, past
 
 uiTest('#5733 a read-only schematic: its selection copied by Edit ▸ Copy and Ctrl+C, pasted into another schematic', E, async (page) => {
   await makeProject(env, { name: 'RoClipSch', files: {
-    'src/inv.vhd': INV, 'src/ro.sch.json': JSON.stringify({ ...one('ro'), version: 99 }), 'src/b.sch.json': JSON.stringify(newDoc('b', 'vhdl')),
+    'xc3s250e/src/inv.vhd': INV, 'xc3s250e/src/ro.sch.json': JSON.stringify({ ...one('ro'), version: 99 }), 'xc3s250e/src/b.sch.json': JSON.stringify(newDoc('b', 'vhdl')),
   } });
   await page.openProject('RoClipSch');
-  await page.eval(() => window.SilinxApp.openSch('src/ro.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/ro.sch.json'));
   await page.waitFor((ed) => !!document.querySelector('[data-newer-notice]') && document.querySelectorAll(`${ed} svg .sym`).length === 1, [ED], { what: 'read-only, drawn' });
   const log0 = await logText(page);
   // Ctrl+A: Copy only (Cut, Paste and Delete refused)
@@ -90,16 +92,16 @@ uiTest('#5733 a read-only schematic: its selection copied by Edit ▸ Copy and C
   assert.deepEqual([m.Cut, m.Copy, m.Paste, m.Delete], [false, true, false, false]);
   await page.menu('Edit', 'Copy');
   // another schematic: pasted, renamed nothing
-  await page.eval(() => window.SilinxApp.openSch('src/b.sch.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'sch:src/b.sch.json');
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/b.sch.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'sch:xc3s250e/src/b.sch.json');
   assert.equal((await editItems(page)).Paste, true, 'something to paste');
   await page.menu('Edit', 'Paste');
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 1, [ED], { what: 'pasted into b' });
   let d = await page.eval(() => window.Silinx.active.schEditor.getDoc());
   assert.deepEqual([d.symbols.map((s) => s.name), d.ports.map((p) => p.name).sort(), d.wires.length], [['U1'], ['a', 'y'], 2]);
   // Ctrl+C in the read-only one, Ctrl+V in b: a second copy
-  await page.eval(() => window.SilinxApp.openSch('src/ro.sch.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'sch:src/ro.sch.json');
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/ro.sch.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'sch:xc3s250e/src/ro.sch.json');
   await page.eval((ed) => document.querySelector(ed).focus(), ED);
   await page.key('a', { modifiers: CTRL });
   await page.key('c', { modifiers: CTRL });
@@ -107,8 +109,8 @@ uiTest('#5733 a read-only schematic: its selection copied by Edit ▸ Copy and C
   await page.key('x', { modifiers: CTRL });
   await page.key('Delete');
   assert.equal((await page.eval(() => window.Silinx.active.schEditor.getDoc())).symbols.length, 1);
-  await page.eval(() => window.SilinxApp.openSch('src/b.sch.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'sch:src/b.sch.json');
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/b.sch.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'sch:xc3s250e/src/b.sch.json');
   await page.eval((ed) => document.querySelector(ed).focus(), ED);
   await page.key('v', { modifiers: CTRL });
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 2, [ED], { what: 'pasted with Ctrl+V' });

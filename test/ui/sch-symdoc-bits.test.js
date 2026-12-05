@@ -6,6 +6,8 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { newDoc } from '../../core/schdoc.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -14,9 +16,9 @@ const D = '.doc:not([hidden])';
 uiTest('#2141 schematic: Symbol Info of M4_1 with pins per bit opens, its pins described with their bit; Portuguese', E, async (page) => {
   const doc = newDoc('sb', 'vhdl');
   doc.symbols.push({ id: 'S1', type: 'mux4', x: 100, y: 100, rot: 0, mirror: false, name: 'U1', params: { width: 3, bits: true, en: true } });
-  await makeProject(env, { name: 'SymdocBits', files: { 'src/sb.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'SymdocBits', files: { 'xc3s250e/src/sb.sch.json': JSON.stringify(doc) } });
   await page.openProject('SymdocBits');
-  await page.eval(() => window.SilinxApp.openSch('src/sb.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/sb.sch.json'));
   await page.waitFor((d) => document.querySelectorAll(`${d} .se-svg g.sym`).length === 1, [D], { what: 'drawn' });
   const pins = () => page.eval((d) => Object.fromEntries([...document.querySelectorAll(`${d} .se-symdoc tr[data-pin]`)].map((r) => [r.dataset.pin, r.lastChild.textContent])), D);
   const open = async () => {

@@ -11,6 +11,8 @@ import { Simulator } from '../../core/simulator.js';
 import * as V from '../../core/values.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -62,12 +64,12 @@ function hdlVsModel(code, lang, model) {
 }
 
 for (const lang of ['vhdl', 'verilog']) {
-  const pj = `FsmNew${lang}`, hdl = `src/nt.${lang === 'vhdl' ? 'vhd' : 'v'}`;
+  const pj = `FsmNew${lang}`, hdl = `xc3s250e/src/nt.${lang === 'vhdl' ? 'vhd' : 'v'}`;
   uiTest(`#3763 FSM: a new transition's condition, typed in the Properties panel or in place as it is drawn, kept and used by the ${lang === 'vhdl' ? 'VHDL' : 'Verilog'} and the simulation`, E, async (page) => {
-    await makeProject(env, { name: pj, files: { 'src/nt.fsm.json': JSON.stringify(machine(lang), null, 2) } });
+    await makeProject(env, { name: pj, files: { 'xc3s250e/src/nt.fsm.json': JSON.stringify(machine(lang), null, 2) } });
     await page.openProject(pj);
-    await page.eval(() => window.SilinxApp.openFsm('src/nt.fsm.json'));
-    await page.waitFor(() => window.Silinx.active?.id === 'fsm:src/nt.fsm.json' && window.Silinx.active.fsmEditor?.fitted(), [], { what: 'the editor, fitted' });
+    await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/nt.fsm.json'));
+    await page.waitFor(() => window.Silinx.active?.id === 'fsm:xc3s250e/src/nt.fsm.json' && window.Silinx.active.fsmEditor?.fitted(), [], { what: 'the editor, fitted' });
 
     // ---- B -> A: the Properties panel's Condition clicked while the text in place is open, typed a key at a time
     await draw(page, 'b', 'a');
@@ -87,7 +89,7 @@ for (const lang of ['vhdl', 'verilog']) {
 
     // ---- saved, the HDL generated from it
     const file = await page.waitFor(async (p, h) => {
-      const m = await (await fetch(`/api/projects/${p}/file?path=src%2Fnt.fsm.json`)).json();
+      const m = await (await fetch(`/api/projects/${p}/file?path=xc3s250e%2Fsrc%2Fnt.fsm.json`)).json();
       const code = await (await fetch(`/api/projects/${p}/file?path=${encodeURIComponent(h)}`)).text();
       return m.transitions.length === 3 && m.transitions.every((t) => t.cond) && /x and y|x && y|x & y/i.test(code) && { m, code };
     }, [pj, hdl], { what: 'the diagram and its HDL saved', timeout: 15000 });
@@ -99,7 +101,7 @@ for (const lang of ['vhdl', 'verilog']) {
     assert.deepEqual(simulateFsm(file.m, [{ x: 1, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 0 }]).map((s) => s.state), ['a', 'b', 'b', 'a']);
     // (its problems: C has no exit, the machine's only warning)
     assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-errors .diag, #console-warnings .diag')].map((d) => d.textContent)),
-      ['WARNING:FSM - "src/nt.fsm.json": State C has no exit: once there, the machine stays in it until a reset']);
+      ['WARNING:FSM - "xc3s250e/src/nt.fsm.json": State C has no exit: once there, the machine stays in it until a reset']);
 
     // ---- the step-through simulation: A -x-> B; x=1, y=0 stays; x=1, y=1 back to A; then to B and on to C on !x && y
     await page.click(`${ED} .fsm-tab-btn`, { text: 'Try it' });
@@ -116,10 +118,10 @@ for (const lang of ['vhdl', 'verilog']) {
 }
 
 uiTest('#3764 FSM Properties: a state or a transition selected shows its own properties, no Machine section; nothing selected, the Machine', E, async (page) => {
-  await makeProject(env, { name: 'FsmSel', files: { 'src/nt.fsm.json': JSON.stringify(machine('vhdl'), null, 2) } });
+  await makeProject(env, { name: 'FsmSel', files: { 'xc3s250e/src/nt.fsm.json': JSON.stringify(machine('vhdl'), null, 2) } });
   await page.openProject('FsmSel');
-  await page.eval(() => window.SilinxApp.openFsm('src/nt.fsm.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'fsm:src/nt.fsm.json' && window.Silinx.active.fsmEditor?.fitted(), [], { what: 'the editor, fitted' });
+  await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/nt.fsm.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'fsm:xc3s250e/src/nt.fsm.json' && window.Silinx.active.fsmEditor?.fitted(), [], { what: 'the editor, fitted' });
   const sections = () => page.eval((ed) => [...document.querySelectorAll(`${ed} .asm-side > section`)].filter((s) => !s.hidden).map((s) => s.querySelector('h3')?.textContent), ED);
   const setLang = (l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
   for (const lang of ['en', 'pt']) {

@@ -8,6 +8,8 @@ import { TEXTS, untranslated } from './i18n-check.js';
 import { newDoc } from '../../core/schdoc.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -21,10 +23,10 @@ uiTest('Symbol Info: palette menu and More… link, placed symbol (F1, Propertie
   const doc = newDoc('info', 'vhdl');
   doc.symbols.push({ id: 'S1', type: 'fdce', x: 300, y: 200, rot: 0, mirror: false, name: 'U1', params: { init: '0' } });
   doc.symbols.push({ id: 'S2', type: 'mux4', x: 300, y: 420, rot: 0, mirror: false, name: 'U2', params: { width: 1, en: false, selBus: false } });
-  await makeProject(env, { name: 'InfoPj', files: { 'src/info.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'InfoPj', files: { 'xc3s250e/src/info.sch.json': JSON.stringify(doc) } });
   await page.openProject('InfoPj');
-  await page.eval(() => window.SilinxApp.openSch('src/info.sch.json'));
-  await page.waitFor((sel) => window.Silinx.active?.id === 'sch:src/info.sch.json' && document.querySelector(`${sel} .se-symrow`), [ED]);
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/info.sch.json'));
+  await page.waitFor((sel) => window.Silinx.active?.id === 'sch:xc3s250e/src/info.sch.json' && document.querySelector(`${sel} .se-symrow`), [ED]);
 
   // ---- palette: right-click MUX ▸ Symbol Info… (the M2_1, #334)
   await page.rightClick(`${ED} .se-symrow`, { text: 'MUX' });

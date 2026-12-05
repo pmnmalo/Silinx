@@ -7,6 +7,8 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, chromeOnly } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -21,9 +23,9 @@ const label = (page) => page.eval(() => document.querySelector('.doc:not([hidden
 
 uiTest('#6543 the highlighting\'s colours the theme\'s; the editor named for a screen reader; a large file plain', E, async (page) => {
   const big = `int a[] = {\n${'  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,\n'.repeat(20000)}};\n`;
-  await makeProject(env, { name: 'A11y', top: 'top', files: { 'src/top.vhd': VHD, 'src/big.c': big, 'src/x.asm': 'reset:\n  rjmp reset\n' } });
+  await makeProject(env, { name: 'A11y', top: 'top', files: { 'xc3s250e/src/top.vhd': VHD, 'xc3s250e/src/big.c': big, 'xc3s250e/src/x.asm': 'reset:\n  rjmp reset\n' } });
   await page.openProject('A11y');
-  await open(page, 'src/top.vhd');
+  await open(page, 'xc3s250e/src/top.vhd');
   // the light theme's and the dark one's, from their variables
   await page.waitForSelector('.doc:not([hidden]) .cm-content .tok-keyword');
   const theme = await page.eval(() => document.documentElement.dataset.theme);
@@ -38,11 +40,11 @@ uiTest('#6543 the highlighting\'s colours the theme\'s; the editor named for a s
   // (in Portuguese: its language's name the interface's)
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
-    await open(page, 'src/x.asm');
+    await open(page, 'xc3s250e/src/x.asm');
     assert.equal(await label(page), 'x.asm, Assembly AVR');
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   // a file over 1 MB: no highlighting, its language named
-  await open(page, 'src/big.c');
+  await open(page, 'xc3s250e/src/big.c');
   assert.ok(await page.eval(() => window.Silinx.active.editor.getValue().length > 1_000_000));
   assert.equal(await page.eval(() => document.querySelectorAll('.doc:not([hidden]) .cm-content [class*="tok-"]').length), 0);
   assert.equal(await page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .doc-status .ds-f')].at(-1).textContent), 'C');
@@ -51,9 +53,9 @@ uiTest('#6543 the highlighting\'s colours the theme\'s; the editor named for a s
 });
 
 uiTest('#6543 on a touch screen the editor\'s lines are taller (a coarse pointer)', E, async (page) => {
-  await makeProject(env, { name: 'A11yT', top: 'top', files: { 'src/top.vhd': VHD } });
+  await makeProject(env, { name: 'A11yT', top: 'top', files: { 'xc3s250e/src/top.vhd': VHD } });
   await page.openProject('A11yT');
-  await open(page, 'src/top.vhd');
+  await open(page, 'xc3s250e/src/top.vhd');
   assert.equal(await page.eval(() => matchMedia('(pointer: coarse)').matches), true);
   const lh = await page.eval(() => { const s = getComputedStyle(document.querySelector('.doc:not([hidden]) .cm-scroller')); return parseFloat(s.lineHeight) / parseFloat(s.fontSize); });
   assert.ok(Math.abs(lh - 1.8) < 0.01, String(lh));

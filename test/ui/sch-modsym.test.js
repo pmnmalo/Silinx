@@ -7,6 +7,8 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { normalizeDoc, netlist, symbolPins } from '../../core/schdoc.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -28,14 +30,14 @@ function top() {
 }
 
 uiTest('#1183 a module\'s ports changed: its instance drawn as placed, marked out of date; Update Symbol keeps its connections; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'ModSym', top: 'top', files: { 'src/sub.vhd': sub([['a', 'in'], ['b', 'in'], ['y', 'out']]), 'src/top.sch.json': JSON.stringify(top()) } });
+  await makeProject(env, { name: 'ModSym', top: 'top', files: { 'xc3s250e/src/sub.vhd': sub([['a', 'in'], ['b', 'in'], ['y', 'out']]), 'xc3s250e/src/top.sch.json': JSON.stringify(top()) } });
   await page.openProject('ModSym');
-  await page.eval(() => window.SilinxApp.openSch('src/top.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/top.sch.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} svg .sym[data-id="U"]`), [ED], { what: 'drawn' });
   const pins = () => page.eval(() => window.Silinx.active.schEditor.getDoc().symbols[0].params.ports.map((q) => `${q.name}:${q.dir}`));
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} svg .sym[data-id="U"]`).classList.contains('stale'), ED), false);
   // the module's ports changed: a removed, c added before b
-  await env.server.api('PUT', `/api/projects/ModSym/file?path=${encodeURIComponent('src/sub.vhd')}`, sub([['c', 'in'], ['b', 'in'], ['y', 'out']]));
+  await env.server.api('PUT', `/api/projects/ModSym/file?path=${encodeURIComponent('xc3s250e/src/sub.vhd')}`, sub([['c', 'in'], ['b', 'in'], ['y', 'out']]));
   await page.eval(() => window.SilinxApp.reloadProject());
   await page.waitFor((ed) => document.querySelector(`${ed} svg .sym[data-id="U"]`)?.classList.contains('stale'), [ED], { what: 'marked out of date' });
   assert.deepEqual(await pins(), ['a:in', 'b:in', 'y:out'], 'drawn as placed');
@@ -71,9 +73,9 @@ uiTest('#1183 a module\'s ports changed: its instance drawn as placed, marked ou
 });
 
 uiTest('#3791 Update Symbol in a module instance\'s right-click menu: disabled when up to date; updates it when out of date; one Undo; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'ModSymMenu', top: 'top', files: { 'src/sub.vhd': sub([['a', 'in'], ['b', 'in'], ['y', 'out']]), 'src/top.sch.json': JSON.stringify(top()) } });
+  await makeProject(env, { name: 'ModSymMenu', top: 'top', files: { 'xc3s250e/src/sub.vhd': sub([['a', 'in'], ['b', 'in'], ['y', 'out']]), 'xc3s250e/src/top.sch.json': JSON.stringify(top()) } });
   await page.openProject('ModSymMenu');
-  await page.eval(() => window.SilinxApp.openSch('src/top.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/top.sch.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} svg .sym[data-id="U"]`), [ED], { what: 'drawn' });
   const item = async () => {
     await page.rightClick(`${ED} svg .sym[data-id="U"] .hitbox`);
@@ -83,7 +85,7 @@ uiTest('#3791 Update Symbol in a module instance\'s right-click menu: disabled w
   assert.deepEqual(await item(), { label: 'Update Symbol', disabled: true, title: 'The symbol is up to date' });
   await page.closeMenus();
   // the module's ports changed: the item enabled; chosen, the instance up to date, its wires kept on b and y
-  await env.server.api('PUT', `/api/projects/ModSymMenu/file?path=${encodeURIComponent('src/sub.vhd')}`, sub([['c', 'in'], ['b', 'in'], ['y', 'out']]));
+  await env.server.api('PUT', `/api/projects/ModSymMenu/file?path=${encodeURIComponent('xc3s250e/src/sub.vhd')}`, sub([['c', 'in'], ['b', 'in'], ['y', 'out']]));
   await page.eval(() => window.SilinxApp.reloadProject());
   await page.waitFor((ed) => document.querySelector(`${ed} svg .sym[data-id="U"]`)?.classList.contains('stale'), [ED], { what: 'out of date' });
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));

@@ -7,6 +7,8 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { newDoc, normalizeDoc, symbolPins } from '../../core/schdoc.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -28,9 +30,9 @@ function sheet(qn) {
 const label = (page) => page.eval((d) => document.querySelector(`${d} [data-param=qn]`).closest('.se-field, label')?.textContent.trim(), D);
 
 uiTest('#2161 schematic: a flip-flop\'s Inverted output QN in its properties: a pin /Q below Q, saved; tried out, QN = not Q; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'FfQn', files: { 'src/qn.sch.json': JSON.stringify(sheet(false)), 'src/qn2.sch.json': JSON.stringify({ ...sheet(true), name: 'qn2' }) } });
+  await makeProject(env, { name: 'FfQn', files: { 'xc3s250e/src/qn.sch.json': JSON.stringify(sheet(false)), 'xc3s250e/src/qn2.sch.json': JSON.stringify({ ...sheet(true), name: 'qn2' }) } });
   await page.openProject('FfQn');
-  await page.eval(() => window.SilinxApp.openSch('src/qn.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/qn.sch.json'));
   await page.waitFor((d) => document.querySelectorAll(`${d} .se-svg g.sym`).length === 1, [D], { what: 'drawn' });
   const pnames = () => page.eval((d) => [...document.querySelectorAll(`${d} .se-svg g.sym[data-id="S1"] text.pname`)].map((t) => `${t.textContent}${t.getAttribute('text-decoration') === 'overline' ? '/' : ''}`), D);
   assert.deepEqual(await pnames(), ['D', 'C', 'Q']);
@@ -39,10 +41,10 @@ uiTest('#2161 schematic: a flip-flop\'s Inverted output QN in its properties: a 
   assert.equal(await label(page), 'Inverted output QN (/Q)');
   assert.equal(await page.eval((d) => document.querySelector(`${d} [data-param=qn]`).checked, D), false);
   await page.click(`${D} [data-param=qn]`);
-  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/FfQn/file?path=src%2Fqn.sch.json')).text()).symbols[0].params.qn === true, [], { what: 'qn saved' });
+  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/FfQn/file?path=xc3s250e%2Fsrc%2Fqn.sch.json')).text()).symbols[0].params.qn === true, [], { what: 'qn saved' });
   // (and its HDL made again and in the project's sources: arriving after Try it started below, a compile of changed
   // sources would end it, #4601, as it did on a loaded runner, #5179)
-  await page.waitFor(() => /"qn":true/.test(window.Silinx.sources.find((s) => s.path === 'src/qn.vhd')?.text || ''), [], { what: 'qn.vhd made again' });
+  await page.waitFor(() => /"qn":true/.test(window.Silinx.sources.find((s) => s.path === 'xc3s250e/src/qn.vhd')?.text || ''), [], { what: 'qn.vhd made again' });
   // the pin /Q: its name barred, level with C, below Q
   await page.waitFor((d) => document.querySelectorAll(`${d} .se-svg g.sym[data-id="S1"] text.pname`).length === 4, [D], { what: '/Q drawn' });
   assert.deepEqual(await pnames(), ['D', 'C', 'Q', 'Q/']);
@@ -55,8 +57,8 @@ uiTest('#2161 schematic: a flip-flop\'s Inverted output QN in its properties: a 
   assert.equal(await label(page), 'Saída invertida QN (/Q)');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   // tried out (a sheet with QN wired): qn = 1 while q = 0; d = 1, a clock step: q = 1, qn = 0
-  await page.eval(() => window.SilinxApp.openSch('src/qn2.sch.json'));
-  await page.waitFor((sel) => window.Silinx.active?.id === 'sch:src/qn2.sch.json' && document.querySelector(`${sel} .se-btn[data-act=sim]`), [ED], { what: 'qn2 open' });
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/qn2.sch.json'));
+  await page.waitFor((sel) => window.Silinx.active?.id === 'sch:xc3s250e/src/qn2.sch.json' && document.querySelector(`${sel} .se-btn[data-act=sim]`), [ED], { what: 'qn2 open' });
   await page.click(`${ED} .se-btn[data-act=sim]`);
   await page.waitFor((sel) => document.querySelector(`${sel} .se-simlayer .lv-ctl`), [ED], { what: 'Try it' });
   const led = (id) => `${ED} .se-simlayer .lv-out[data-port="${id}"]`;
