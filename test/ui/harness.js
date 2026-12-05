@@ -1030,8 +1030,9 @@ export const reportOnlyMessage = (text) => REPORT_ONLY.test(text);
  *  #4471), run once more; never Chrome's. */
 export const loadFailure = (errs, browser = BROWSER) => !!LOAD_FAILURE[browser] && errs.length > 0 && errs.every((e) => LOAD_FAILURE[browser].test(e));
 
-export function uiTest(name, envRef, fn, { timeout = 90000, url, skip, build, tablet, ui } = {}) {
-  test(name, { timeout }, async (t) => {
+export function uiTest(name, envRef, fn, { timeout = 90000, url, skip, todo, build, tablet, ui } = {}) {
+  // (todo: a test run, its failure not the file's, a known bug's: #7200)
+  test(name, { timeout, ...(todo ? { todo } : {}) }, async (t) => {
     const env = typeof envRef === 'function' ? envRef() : envRef;
     if (env.skip || skip) { t.skip(env.skip || skip); return; }
     // Firefox / WebKit ending the page by itself (an engine failure, not the app's: WebKit on CI, #110,
