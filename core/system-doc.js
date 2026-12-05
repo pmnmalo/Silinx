@@ -171,6 +171,8 @@ function normalNode(n) {
   const out = { id: String(n?.id ?? ''), kind: String(n?.kind ?? '') };
   if (out.kind === 'fpga') {
     out.module = n.module ?? null; out.board = n.board ?? null;
+    // (a device's own chip, #7189: its part, chip:<part>-<package>, a node with no board)
+    if (!out.board && n.chip) out.chip = String(n.chip);
     if (n.variant != null) out.variant = String(n.variant);
     // (its pins in its constraints file, #5581: `constraints` its path, else <id>/<module><ext>; a document's `pins`, one
     // of before or an edit's, kept until it is saved: core/system-constraints.js pinsToConstraints)
@@ -292,9 +294,11 @@ export const NODE_PROPS = Object.fromEntries(Object.entries(PART_KINDS).map(([k,
 export const INSTRUMENT_PARTS = Object.fromEntries(Object.entries(PART_KINDS).filter(([, x]) => x.part).map(([k, x]) => [k, x.part]));
 
 /** The node kind a part of the bench is (`d` its definition, core/circuit-parts.js partDef's): 'fpga', 'mcu', 'terminal',
- *  'broker', or null (a part that is no node). */
+ *  'broker', or null (a part that is no node). A device's own chip (#6840, chip:<part>-<package>, no board) is an FPGA's
+ *  node too (#7189: every device on the bench a node, its settings on its part), its board none. */
 export function partNodeKind(p, d) {
   if (d?.kind === 'node') return d.node;   // (a Terminal, an MQTT broker: core/circuit-boards.js INSTRUMENTS)
+  if (d?.kind === 'chip') return 'fpga';
   if (d?.kind !== 'board') return null;
   return Object.keys(PART_KINDS).find((k) => PART_KINDS[k].board && !PART_KINDS[k].mcu === !mcuBoard(d.board));
 }
@@ -320,8 +324,9 @@ export function partNodeProps(p, d) {
 const lc = (s) => String(s ?? '').toLowerCase();
 // the diagram's place of a node: its part's on the bench, in the System diagram's pixels
 const SCALE = 20;
-/** Whether a part (`d` its definition) is a System's node: a board, or an instrument (a Terminal, an MQTT broker). */
-export const isNodePart = (d) => d?.kind === 'board' || d?.kind === 'node';
+/** Whether a part (`d` its definition) is a System's node: a board, a device's own chip (#7189), or an instrument (a
+ *  Terminal, an MQTT broker). */
+export const isNodePart = (d) => d?.kind === 'board' || d?.kind === 'node' || d?.kind === 'chip';
 
 /** The node id of a bench at `path`: its folder's name (`bench/bench.circ.json`: bench; a single device project's
  *  `shield/shield.circ.json`: shield), or `bench`. */
@@ -342,7 +347,7 @@ export function benchSystem(m, { path = BENCH_PATH, name = 'system', defOf }) {
     const props = partNodeProps(p, d), id = String(p.label || p.id);
     const { links, ...settings } = props;
     const k = PART_KINDS[kind], lang = !settings.lang ? k.lang?.(d.board) : null;
-    nodes.push({ id, kind, ...(k.board ? { board: d.board } : {}), ...(lang ? { lang } : {}), ...settings,
+    nodes.push({ id, kind, ...(k.board ? { board: d.board ?? null } : {}), ...(d.kind === 'chip' ? { chip: String(p.type).replace(/^chip:/, '') } : {}), ...(lang ? { lang } : {}), ...settings,
       interfaces: settings.interfaces ?? k.interfaces(d?.board), x: (p.x ?? 0) * SCALE, y: (p.y ?? 0) * SCALE });
     if (links) mqtt.push(...links.map((l) => ({ id: l.id, kind: 'mqtt', a: l.a, b: l.b })));
   }

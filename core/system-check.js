@@ -26,6 +26,7 @@ import { withNodePins } from './system-constraints.js';
 import { nodeStm32 } from './system-plan.js';
 import { psProblems, psOfBoard } from './zynq-ps.js';
 import { psMapProblems } from './zynq-ps-map.js';
+import { chipNotRun } from './system-node.js';
 
 const node = id => ({ kind: 'node', id });
 const link = id => ({ kind: 'link', id });
@@ -187,7 +188,9 @@ function checkFpga(n, at, { modules, files, texts }, { err, warn }) {
   const ports = entry?.[1] ?? null;   // (null: a module whose ports are not known, not elaborated: not checked)
   if (n.module && modules && !entry) err(`${n.id}: no module '${n.module}' in the project`, ref);
   const board = fpgaPins(n);
-  if (!n.board) err(`${n.id}: an FPGA node with no board`, ref);
+  // (a device's own chip, #7189: a node, its pins not simulated yet, #6840: not emulated nor implemented here, said)
+  if (!n.board && n.chip) warn(chipNotRun(n), ref);
+  else if (!n.board) err(`${n.id}: an FPGA node with no board`, ref);
   else if (!board) err(`${n.id}: no FPGA board '${n.board}'${n.variant ? ` (variant ${n.variant})` : ''}`, ref);
   // its pins: each on its board, one port each
   const onPin = new Map();
