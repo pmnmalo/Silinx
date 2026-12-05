@@ -397,4 +397,4 @@ uiTest('Petri Net Wizard (#208): New Source ▸ Petri Net ▸ Wizard > (#958), t
   await page.click('.dlg-overlay .dlg-buttons .btn', { text: 'Cancelar' });
   await page.waitNoDialog();
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
-}, { todo: '#7200 the wizard net, typed in nets/, written into xc3s250e/nets/ and opened at nets/: not found' });
+}, { todo: '#7341 the wizard net, typed in nets/, written into xc3s250e/nets/ and opened at nets/: not found' });
