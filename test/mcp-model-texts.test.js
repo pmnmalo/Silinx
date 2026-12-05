@@ -1,0 +1,19 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// The MCP server's instructions say the project model of #7189 (#7200): each device one top (an FPGA's module, a
+// microcontroller's program file), implement_in for a chip of the bench, eject for a drawing's HDL; every tool they name a
+// tool of the server.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { scratchEnv } from './server-helpers.js';
+
+await scratchEnv('silinx-mcp-model-texts-');
+const { handle, TOOLS } = await import('../server/mcp.js');
+
+test('#7200 the instructions: each device one top, implement_in, eject; every tool they name the server\'s', async () => {
+  const { instructions } = (await handle({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-11-25' } })).result;
+  assert.match(instructions, /set_top \(each device one top: an FPGA's module, a microcontroller's program file, main\.py, a sketch's \.ino, main\.c\)/);
+  assert.match(instructions, /a chip of the bench moved into one of its devices: implement_in/);
+  assert.match(instructions, /eject \(a drawing's generated HDL made a source of its own\)/);
+  const names = new Set(TOOLS.map((t) => t.name));
+  for (const n of ['set_top', 'implement_in', 'eject', 'edit_circuit', 'circuit_parts']) assert.ok(names.has(n), n);
+});
