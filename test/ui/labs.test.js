@@ -12,6 +12,9 @@ import { generateFsm } from '../../core/fsm-hdl.js';
 import { pickSourceType, waitNewSourcePage } from './new-source-helpers.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -117,24 +120,24 @@ uiTest('#3179 a guided lab: the gates example\'s first steps run step by step (t
   assert.equal(L.hint, 'Hint: A number is even when its last bit, d, is 0: even = NOT d. The output must be called even, one bit, an output.');
   assert.equal(L.steps[3], '4 Add an output <');
   // a wrong action: even = d; not ticked
-  const vhd = await readWs(env, 'gates', 'src/gates.vhd');
-  await writeWs(env, 'gates', 'src/gates.vhd', withEven(vhd, 'd'));
+  const vhd = await readWs(env, 'gates', 'basys2/src/gates.vhd');
+  await writeWs(env, 'gates', 'basys2/src/gates.vhd', withEven(vhd, 'd'));
   out = await checkStep(4);
   assert.match(out, /WARNING: uut\/even is 0 at 5 ns, not 1\n/);
   assert.doesNotMatch(out, /no port even/);
   assert.equal((await look()).steps[3], '4 Add an output <');
   // the right one: ticked, the last step shown
-  await writeWs(env, 'gates', 'src/gates.vhd', withEven(vhd, 'not d'));
+  await writeWs(env, 'gates', 'basys2/src/gates.vhd', withEven(vhd, 'not d'));
   out = await checkStep(4);
   assert.ok(/Step done\./.test(out) && !/WARNING/.test(out), out);
   L = await look();
   assert.deepEqual([L.steps[3], L.num, L.hint], ['✓ Add an output', 'Step 5 of 5', null]);
   // the pin: LD1's (wrong), then LD2's (right): every step done
-  const ucf = await readWs(env, 'gates', 'constraints/gates.ucf');
-  await writeWs(env, 'gates', 'constraints/gates.ucf', `${ucf}NET "even" LOC = "M11" ;\n`);
-  assert.match(await checkStep(5), /WARNING: constraints\/gates\.ucf has nothing like/);
+  const ucf = await readWs(env, 'gates', 'basys2/constraints/gates.ucf');
+  await writeWs(env, 'gates', 'basys2/constraints/gates.ucf', `${ucf}NET "even" LOC = "M11" ;\n`);
+  assert.match(await checkStep(5), /WARNING: constraints\/gates\.ucf has nothing like/);   // (the lab's path, as its check names it)
   assert.equal((await look()).steps[4], '5 A pin of the board <');
-  await writeWs(env, 'gates', 'constraints/gates.ucf', `${ucf}NET "even" LOC = "P7" ;\n`);
+  await writeWs(env, 'gates', 'basys2/constraints/gates.ucf', `${ucf}NET "even" LOC = "P7" ;\n`);
   assert.match(await checkStep(5), /Step done\.\nEvery step of the lab "First steps" is done\./);
   L = await look();
   assert.deepEqual([L.steps.every((s) => s.startsWith('✓')), L.status, L.buttons], [true, 'Step 5 of 5 · 5 done', ['Check Step', '◀ Previous', 'Next ▶ (off)']]);
@@ -219,16 +222,16 @@ uiTest('#3179 the traffic lab: the state diagram, its simulation, a new output (
   assert.equal(await ticks(page), '✓ ✓ ·< ·');
   // the output: not there; in WALK only (wrong: 0 in WALK_END); in both
   assert.match(await checkStepOf(page, 3, 4), /WARNING: module traffic has no port walking\nWARNING: there is no signal uut\/u_fsm\/walking in tb_traffic\nHint: A Moore output takes its default/);
-  const fsm = await readWs(env, 'traffic', 'src/traffic.fsm.json');
+  const fsm = await readWs(env, 'traffic', 'basys2/src/traffic.fsm.json');
   let w = walking(fsm, ['WALK']);
-  await writeWs(env, 'traffic', 'src/traffic.fsm.json', w.fsm);
-  await writeWs(env, 'traffic', 'src/traffic.vhd', w.vhd);
+  await writeWs(env, 'traffic', 'basys2/src/traffic.fsm.json', w.fsm);
+  await writeWs(env, 'traffic', 'basys2/src/traffic.vhd', w.vhd);
   let out = await checkStepOf(page, 3, 4);
   assert.match(out, /\nWARNING: uut\/u_fsm\/walking is 0 at 5000 ns, not 1\n/);
   assert.match(out, /Not done yet \(1 problem\(s\)\)\./);
   w = walking(fsm, ['WALK', 'WALK_END']);
-  await writeWs(env, 'traffic', 'src/traffic.fsm.json', w.fsm);
-  await writeWs(env, 'traffic', 'src/traffic.vhd', w.vhd);
+  await writeWs(env, 'traffic', 'basys2/src/traffic.fsm.json', w.fsm);
+  await writeWs(env, 'traffic', 'basys2/src/traffic.vhd', w.vhd);
   out = await checkStepOf(page, 3, 4);
   assert.ok(/Step done\./.test(out) && !/WARNING/.test(out), out);
   assert.equal(await ticks(page), '✓ ✓ ✓ ·<');
@@ -239,7 +242,7 @@ uiTest('#3179 the traffic lab: the state diagram, its simulation, a new output (
   out = await checkStepOf(page, 4, 4);
   assert.match(out, /Step done\.\nEvery step of the lab "A state machine" is done\./);
   // a source changed after it: out of date, the step not done any more; run again: done
-  await writeWs(env, 'traffic', 'src/timer.vhd', `${await readWs(env, 'traffic', 'src/timer.vhd')}\n`);
+  await writeWs(env, 'traffic', 'basys2/src/timer.vhd', `${await readWs(env, 'traffic', 'basys2/src/timer.vhd')}\n`);
   await page.waitFor(() => window.SilinxApp.S.status.synth === 'stale', [], { what: 'Synthesize out of date', timeout: 30000 });
   assert.match(await checkStepOf(page, 4, 4), /WARNING: the sources changed since Synthesize ran: run it again\n/);
   assert.equal(await ticks(page), '✓ ✓ ✓ ·<');
@@ -261,10 +264,10 @@ uiTest('#3179 the blinky lab: the board, the clock, the simulation, the speed (a
     assert.ok(out.includes(`Lab "The clock and the board", step ${k} of 6: ${title}`) && /Step done\./.test(out) && !/WARNING/.test(out), out);
   }
   // the speed: three times as fast (wrong), then twice
-  const top = await readWs(env, 'blinky', 'src/top.vhd');
-  await writeWs(env, 'blinky', 'src/top.vhd', top.replace('DIV      : integer := 0;', 'DIV      : integer := 208_333;'));
-  assert.match(await checkStepOf(page, 4, 6), /WARNING: src\/top\.vhd has nothing like '[^']*312_\?500[^']*'\nHint: Twice as fast is half/);
-  await writeWs(env, 'blinky', 'src/top.vhd', top.replace('DIV      : integer := 0;', 'DIV      : integer := 312_500;'));
+  const top = await readWs(env, 'blinky', 'basys2/src/top.vhd');
+  await writeWs(env, 'blinky', 'basys2/src/top.vhd', top.replace('DIV      : integer := 0;', 'DIV      : integer := 208_333;'));
+  assert.match(await checkStepOf(page, 4, 6), /WARNING: src\/top\.vhd has nothing like '[^']*312_\?500[^']*'\nHint: Twice as fast is half/);   // (the lab's path)
+  await writeWs(env, 'blinky', 'basys2/src/top.vhd', top.replace('DIV      : integer := 0;', 'DIV      : integer := 312_500;'));
   assert.match(await checkStepOf(page, 4, 6), /Step done\./);
   assert.equal(await ticks(page), '✓ ✓ ✓ ✓ ·< ·');
   // Implement Design: not run, then run: no warnings, its timing met; the bitstream after it
@@ -289,10 +292,10 @@ uiTest('#3179 the stopwatch lab: the emulator (a step to try), the test bench, t
     assert.ok(out.includes(`Lab "The emulator", step ${k} of 5: ${title}`) && /Step done\./.test(out) && !/WARNING/.test(out), out);
   }
   // the reset on SW6 (wrong), then on SW7
-  const ucf = await readWs(env, 'stopwatch-fpga', 'constraints/top.ucf');
-  await writeWs(env, 'stopwatch-fpga', 'constraints/top.ucf', ucf.replace('NET "sw<0>"  LOC = "P11"', 'NET "sw<0>"  LOC = "E2"'));
+  const ucf = await readWs(env, 'stopwatch-fpga', 'basys2/constraints/top.ucf');
+  await writeWs(env, 'stopwatch-fpga', 'basys2/constraints/top.ucf', ucf.replace('NET "sw<0>"  LOC = "P11"', 'NET "sw<0>"  LOC = "E2"'));
   assert.match(await checkStepOf(page, 4, 5), /WARNING: sw<0> is on the pin E2, not N3\nHint: On the Basys2, SW7 is the pin N3/);
-  await writeWs(env, 'stopwatch-fpga', 'constraints/top.ucf', ucf.replace('NET "sw<0>"  LOC = "P11"', 'NET "sw<0>"  LOC = "N3"'));
+  await writeWs(env, 'stopwatch-fpga', 'basys2/constraints/top.ucf', ucf.replace('NET "sw<0>"  LOC = "P11"', 'NET "sw<0>"  LOC = "N3"'));
   assert.match(await checkStepOf(page, 4, 5), /Step done\./);
   assert.match(await checkStepOf(page, 5, 5), /Step done\.\nEvery step of the lab "The emulator" is done\./);
   assert.equal(await ticks(page), '✓ ✓ ✓ ✓ ✓<');
@@ -399,7 +402,7 @@ uiTest('#3179 a teacher\'s lab: New Source ▸ Guided Lab (its template, in labs
 }, { timeout: 180000 });
 
 uiTest('#3330 an open Lab document reads its lab file again when it is saved: the new text and check, the steps done kept; a file with problems leaves it as it was', E, async (page) => {
-  const step2 = (text, contains) => ({ id: 'look', title: { en: 'Look', pt: 'Olhar' }, text: { en: text, pt: text }, checks: [{ check: 'file', path: 'src/gates.vhd', contains: [contains] }] });
+  const step2 = (text, contains) => ({ id: 'look', title: { en: 'Look', pt: 'Olhar' }, text: { en: text, pt: text }, checks: [{ check: 'file', path: 'basys2/src/gates.vhd', contains: [contains] }] });
   const lab = { silinxLab: 1, id: 'relab', title: { en: 'Relab', pt: 'Relab' }, steps: [{ id: 'read', title: { en: 'Read', pt: 'Ler' }, text: { en: 'Read it.', pt: 'Leia.' } }, step2('Find the old thing.', '/no such text here/')] };
   await makeProject(env, { name: 'relab', template: 'gates-fpga', files: { 'labs/relab.lab.json': JSON.stringify(lab, null, 2) } });
   await page.openProject('relab');

@@ -16,6 +16,9 @@ import { yosysNode } from '../../packages/silinx-fpga/src/synth-open-node.js';
 import { designOf } from '../compiled-diff.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -60,9 +63,9 @@ const listed = (page) => page.eval((d) => ({
 }), D);
 
 async function openSchematic(page, project) {
-  await makeProject(env, { name: project, files: { 'src/hand.sch.json': JSON.stringify(newDoc('hand', 'vhdl')) } });
+  await makeProject(env, { name: project, files: { 'xc3s250e/src/hand.sch.json': JSON.stringify(newDoc('hand', 'vhdl')) } });
   await page.openProject(project);
-  await page.eval(() => window.SilinxApp.openSch('src/hand.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/hand.sch.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} [data-act=check]`), [ED], { what: 'the schematic editor' });
   // (no Handwritten… in its toolbar: in the Development menu while a preview, #1098)
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} [data-act=ink]`), ED), null);
@@ -109,7 +112,7 @@ uiTest('Handwritten… (schematic): a half adder drawn with the mouse, a finger 
   assert.ok((await page.consoleText()).split('\n').includes(line));
   assert.deepEqual(await page.eval(() => JSON.parse(localStorage.getItem('silinx.ink.samples')).map((x) => x.c)), ['or']);
   // saved, then one Undo: the empty schematic again
-  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/InkSch/file?path=src%2Fhand.sch.json')).text()).symbols.length === 2, [], { what: 'saved', timeout: 15000 });
+  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/InkSch/file?path=xc3s250e%2Fsrc%2Fhand.sch.json')).text()).symbols.length === 2, [], { what: 'saved', timeout: 15000 });
   await page.click(`#toolbar [data-cmd=undo]`);
   await page.waitFor(() => window.Silinx.active.schEditor.getDoc().symbols.length === 0, [], { what: 'undone' });
   // drawn again over a drawing: the dialog says it replaces it

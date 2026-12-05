@@ -7,6 +7,9 @@ import { setupUi, uiTest, makeProject, chromeOnly } from './harness.js';
 import { newDoc, netlist, generateHdl } from '../../core/schdoc.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -26,9 +29,9 @@ function tees() {
 }
 async function open(page, name) {
   const doc = tees();
-  await makeProject(env, { name, files: { 'src/tees.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name, files: { 'xc3s250e/src/tees.sch.json': JSON.stringify(doc) } });
   await page.openProject(name);
-  await page.eval(() => window.SilinxApp.openSch('src/tees.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/tees.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .jdot`).length === 2, [ED], { what: 'the dots drawn' });
   const at = (x, y) => page.eval((ed, px, py) => { const l = document.querySelector(`${ed} svg [data-kind=wire] .whit`); const p = l.ownerSVGElement.createSVGPoint(); p.x = px; p.y = py; const q = p.matrixTransform(l.getScreenCTM()); return { x: q.x, y: q.y }; }, ED, x, y);
   const getDoc = () => page.eval(() => window.Silinx.active.schEditor.getDoc());

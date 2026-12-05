@@ -10,11 +10,14 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
-const FILES = ['src/top.vhd', 'constraints/lock.ucf', 'src/control.sch.json', 'src/lock.fsm.json', 'src/timer.asm.json', 'src/alarm.pn.json', 'src/digit_ok.bool.json', 'src/sync.circ.json'];
+const FILES = ['basys2/src/top.vhd', 'basys2/constraints/lock.ucf', 'basys2/src/control.sch.json', 'basys2/src/lock.fsm.json', 'basys2/src/timer.asm.json', 'basys2/src/alarm.pn.json', 'basys2/src/digit_ok.bool.json', 'basys2/src/sync.circ.json'];
 // the tools that change a document (their tips' beginnings): add, draw, delete, turn, fill, the language's templates, the
 // schematic's graphics; and a drawing's Check (a read-only view is not checked, #5248)
 const EDIT = /^(Add Wire|Add Graphics|Delete|Rotate|Click the drawing to add|Click a place then|Fill the|Draw a wire|Turn the selected part|Language Templates|Check (Schematic|the ))/;
@@ -73,7 +76,7 @@ uiTest('#5121 a tablet (768 px): the same editors edit, no phone notice', E, asy
   }
   // (an editable state diagram checked as it opens: the lock's warnings, its clear taking precedence by design; a
   // read-only one is not checked)
-  const F = 'WARNING:FSM - "src/lock.fsm.json": ';
+  const F = 'WARNING:FSM - "basys2/src/lock.fsm.json": ';
   const both = (s, a, b, when) => `${F}State ${s}: the transitions to ${a[0]} ('${a[1]}') and to ${b[0]} ('${b[1]}') are both true when ${when}; the one listed first (to ${a[0]}) is taken`;
   assert.deepEqual(await page.eval(() => [document.getElementById('warn-count').textContent, ...[...document.querySelectorAll('#console-warnings .diag')].map((d) => d.textContent)]), ['(8)',
     `${F}State ALARM has no exit: once there, the machine stays in it until a reset`,
@@ -87,7 +90,7 @@ uiTest('#5121 phone: the read-only notice in Portuguese', E, async (page) => {
   await makeProject(env, { name: 'PhoneRoPt', template: 'lock-fpga' });
   await page.openProject('PhoneRoPt');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  for (const f of ['src/top.vhd', 'src/timer.asm.json']) {
+  for (const f of ['basys2/src/top.vhd', 'basys2/src/timer.asm.json']) {
     await open(page, f);
     await page.waitFor(() => document.querySelector('.doc:not([hidden]) [data-phone-notice]')?.textContent === 'Só de leitura num telemóvel', [], { what: 'Portuguese' });
     assert.equal(await page.eval(() => document.querySelector('.doc:not([hidden]) [data-phone-notice]').title), 'Edite-o num tablet ou num computador', f);

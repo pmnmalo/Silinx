@@ -12,6 +12,9 @@ import path from 'node:path';
 import { setupUi, uiTest, makeProject, readWs, tick } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -81,10 +84,10 @@ const checkSyntax = async (page, re) => {
 };
 
 uiTest('Rename Symbol (F2): every place of the signal in the file, not the comment; one Undo reverts it; clashes refused; a port follows in the other file', E, async (page) => {
-  await makeProject(env, { name: 'RenamePj', top: 'top', files: { 'src/counter.vhd': COUNTER, 'src/top.vhd': TOP } });
+  await makeProject(env, { name: 'RenamePj', top: 'top', files: { 'xc3s250e/src/counter.vhd': COUNTER, 'xc3s250e/src/top.vhd': TOP } });
   await page.openProject('RenamePj');
-  await page.eval(() => window.SilinxApp.openFile('src/counter.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/counter.vhd' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/counter.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/counter.vhd' && window.Silinx.active.editor);
 
   // ---- F2 on the signal: the dialog with its name and where it is used
   await cursorOn(page, 'cnt', 1);
@@ -117,15 +120,15 @@ uiTest('Rename Symbol (F2): every place of the signal in the file, not the comme
   await cursorOn(page, 'q', 0);
   await page.key('F2');
   await page.waitDialog('Rename Symbol');
-  assert.match(await dlgText(page), /Renames the port 'q' everywhere it is used in this file: 2 places\.\s+Also in the instances of 'counter' in the other files \(src\/top\.vhd\)/);
+  assert.match(await dlgText(page), /Renames the port 'q' everywhere it is used in this file: 2 places\.\s+Also in the instances of 'counter' in the other files \(xc3s250e\/src\/top\.vhd\)/);
   assert.equal(await page.eval(() => document.querySelector('.rename-dlg input[type=checkbox]').checked), true);
   await page.fill('.rename-dlg input[type=text]', 'value');
   await page.dialogButton('Rename');
   await page.waitNoDialog();
   assert.equal(await ed(page), renamed.replace('q   : out', 'value   : out').replace('  q <= std_logic_vector', '  value <= std_logic_vector'));
   const top = TOP.replace('q => led', 'value => led');
-  for (let k = 0; k < 50 && (await readWs(env, 'RenamePj', 'src/top.vhd')) !== top; k++) await tick(100);
-  assert.equal(await readWs(env, 'RenamePj', 'src/top.vhd'), top);
+  for (let k = 0; k < 50 && (await readWs(env, 'RenamePj', 'xc3s250e/src/top.vhd')) !== top; k++) await tick(100);
+  assert.equal(await readWs(env, 'RenamePj', 'xc3s250e/src/top.vhd'), top);
   await checkSyntax(page, /Process "Check Syntax" completed successfully\s*$/m);
   assert.equal(await page.eval(() => document.getElementById('err-count').textContent + document.getElementById('warn-count').textContent), '');
 
@@ -141,7 +144,7 @@ uiTest('Rename Symbol (F2): every place of the signal in the file, not the comme
   await cursorOn(page, 'counter', 0);
   await page.key('F2');
   assert.equal(await page.waitDialog('Rename'), 'Rename');
-  assert.equal(await page.eval(() => [...document.querySelectorAll('.dlg-overlay input[type=text]')].map((i) => i.value).join(' | ')), 'counter | src/counter.vhd');
+  assert.equal(await page.eval(() => [...document.querySelectorAll('.dlg-overlay input[type=text]')].map((i) => i.value).join(' | ')), 'counter | xc3s250e/src/counter.vhd');
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
 
@@ -163,20 +166,20 @@ uiTest('Rename Symbol (F2): every place of the signal in the file, not the comme
 // (#6882) the breakpoints' gutter's module loads after the file opens: its place is held from the start, or the text moved
 // 14 px right under the pointer and a right-click's Rename Symbol… landed off its name ("There is no name to rename here.")
 uiTest('#6882 an HDL file opened: its breakpoints\' gutter there at once, its text where it stays (a right-click on a name stays on it)', E, async (page) => {
-  await makeProject(env, { name: 'GutterV', top: 'blink', files: { 'src/blink.v': BLINK } });
+  await makeProject(env, { name: 'GutterV', top: 'blink', files: { 'xc3s250e/src/blink.v': BLINK } });
   await page.openProject('GutterV');
   // (the editor's text and gutters the moment the editor appears, then once the gutter's module has loaded)
   await page.eval(() => {
     window.__first = null;
     const o = new MutationObserver(() => {
-      const v = window.Silinx.active?.id === 'file:src/blink.v' && window.Silinx.active.editor?.view;
+      const v = window.Silinx.active?.id === 'file:xc3s250e/src/blink.v' && window.Silinx.active.editor?.view;
       if (!v || !v.dom.isConnected || !v.contentDOM.getClientRects().length) return;
       window.__first = { gutters: [...v.dom.querySelectorAll('.cm-gutter')].map((g) => g.className.replace('cm-gutter ', '')), x: v.coordsAtPos(111).left };
       o.disconnect();
     });
     o.observe(document.body, { childList: true, subtree: true });
   });
-  await page.eval(() => window.SilinxApp.openFile('src/blink.v'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/blink.v'));
   await page.waitFor(() => !!window.__first && !!window.Silinx.active.editor.view.dom.querySelector('.cm-bp-gutter .cm-bp-dot'), [], { what: 'the breakpoints\' gutter loaded' });
   const first = await page.eval(() => window.__first);
   assert.deepEqual(first.gutters, ['cm-gutter-lint', 'cm-bp-gutter', 'cm-lineNumbers', 'cm-foldGutter']);
@@ -190,10 +193,10 @@ uiTest('#6882 an HDL file opened: its breakpoints\' gutter there at once, its te
 });
 
 uiTest('Rename Symbol from the right-click menu in Verilog: case-sensitive, not the comment; Undo', E, async (page) => {
-  await makeProject(env, { name: 'RenameV', top: 'blink', files: { 'src/blink.v': BLINK } });
+  await makeProject(env, { name: 'RenameV', top: 'blink', files: { 'xc3s250e/src/blink.v': BLINK } });
   await page.openProject('RenameV');
-  await page.eval(() => window.SilinxApp.openFile('src/blink.v'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/blink.v' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/blink.v'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/blink.v' && window.Silinx.active.editor);
   const p = await cursorOn(page, 'cnt', 2);
   await page.rightClick(p);
   await page.waitFor(() => [...document.querySelectorAll('body > .menu-popup > .mi .lbl')].some((l) => l.textContent === 'Rename Symbol…'), [], { what: 'the menu' });
@@ -277,41 +280,41 @@ end rtl;
 `;
 
 uiTest('Rename Symbol on a declaration of a package (#2558): also in the files that use the package (the open one in its editor, its own Undo; the others written), not a file with its own name; a clash in another file refused; in Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'RenamePkg', top: 'counter', files: { 'src/defs.vhd': DEFS, 'src/counter.vhd': USES, 'src/shower.vhd': USES2, 'src/stepper.vhd': NAMED, 'src/wide.vhd': OWN } });
+  await makeProject(env, { name: 'RenamePkg', top: 'counter', files: { 'xc3s250e/src/defs.vhd': DEFS, 'xc3s250e/src/counter.vhd': USES, 'xc3s250e/src/shower.vhd': USES2, 'xc3s250e/src/stepper.vhd': NAMED, 'xc3s250e/src/wide.vhd': OWN } });
   await page.openProject('RenamePkg');
-  await page.eval(() => window.SilinxApp.openFile('src/counter.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/counter.vhd' && window.Silinx.active.editor);
-  await page.eval(() => window.SilinxApp.openFile('src/defs.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/defs.vhd' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/counter.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/counter.vhd' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/defs.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/defs.vhd' && window.Silinx.active.editor);
 
   // ---- the dialog: the files that use the package, not wide.vhd (its WIDTH is its own)
   await cursorOn(page, 'WIDTH', 1);
   await page.key('F2');
   await page.waitDialog('Rename Symbol');
-  assert.match(await dlgText(page), /Renames the constant 'WIDTH' everywhere it is used in this file: 1 place\.\s+Also in the files that use the package 'defs' \(src\/counter\.vhd, src\/shower\.vhd, src\/stepper\.vhd\)\s*$/);
+  assert.match(await dlgText(page), /Renames the constant 'WIDTH' everywhere it is used in this file: 1 place\.\s+Also in the files that use the package 'defs' \(xc3s250e\/src\/counter\.vhd, xc3s250e\/src\/shower\.vhd, xc3s250e\/src\/stepper\.vhd\)\s*$/);
   assert.equal(await page.eval(() => document.querySelector('.rename-dlg input[type=checkbox]').checked), true);
   // a name of another object in a file that uses the package: refused, the dialog stays
   await page.fill('.rename-dlg input[type=text]', 'N');
   await page.dialogButton('Rename');
   await page.waitFor(() => !!document.querySelector('.rename-dlg .rename-error').textContent);
-  assert.equal(await page.eval(() => document.querySelector('.rename-dlg .rename-error').textContent), "'N' is already used for another object in src/counter.vhd, where 'WIDTH' is visible: choose another name.");
+  assert.equal(await page.eval(() => document.querySelector('.rename-dlg .rename-error').textContent), "'N' is already used for another object in xc3s250e/src/counter.vhd, where 'WIDTH' is visible: choose another name.");
   await page.fill('.rename-dlg input[type=text]', 'N_BITS');
   await page.dialogButton('Rename');
   await page.waitNoDialog();
   assert.equal(await ed(page), DEFS.replace('constant WIDTH', 'constant N_BITS'));
   await page.waitFor(() => [...document.querySelectorAll('.toast')].some((t) => t.textContent === "Renamed 'WIDTH' to 'N_BITS': 1 in this file, and in 3 other files."), [], { what: 'the message' });
   // the open file: in its editor; the others: written; wide.vhd unchanged
-  const counterEd = () => page.eval(() => window.Silinx.docs.find((d) => d.path === 'src/counter.vhd').editor.getValue());
+  const counterEd = () => page.eval(() => window.Silinx.docs.find((d) => d.path === 'xc3s250e/src/counter.vhd').editor.getValue());
   const counter = USES.replace('2 ** WIDTH', '2 ** N_BITS').replace('2 ** Width', '2 ** N_BITS').replace('2 ** width', '2 ** N_BITS');
   assert.equal(await counterEd(), counter);
-  const want = { 'src/shower.vhd': USES2.replace('(WIDTH - 1', '(N_BITS - 1'), 'src/stepper.vhd': NAMED.replaceAll('WIDTH', 'N_BITS') };
+  const want = { 'xc3s250e/src/shower.vhd': USES2.replace('(WIDTH - 1', '(N_BITS - 1'), 'xc3s250e/src/stepper.vhd': NAMED.replaceAll('WIDTH', 'N_BITS') };
   for (const [p, text] of Object.entries(want)) {
     for (let k = 0; k < 50 && (await readWs(env, 'RenamePkg', p)) !== text; k++) await tick(100);
     assert.equal(await readWs(env, 'RenamePkg', p), text);
   }
-  assert.equal(await readWs(env, 'RenamePkg', 'src/wide.vhd'), OWN);
-  await page.eval(() => window.SilinxApp.openFile('src/counter.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/counter.vhd');
+  assert.equal(await readWs(env, 'RenamePkg', 'xc3s250e/src/wide.vhd'), OWN);
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/counter.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/counter.vhd');
   await checkSyntax(page, /Process "Check Syntax" completed successfully\s*$/m);
   assert.equal(await page.eval(() => document.getElementById('err-count').textContent + document.getElementById('warn-count').textContent), '');
   // the open file's own Undo reverts its part
@@ -323,16 +326,16 @@ uiTest('Rename Symbol on a declaration of a package (#2558): also in the files t
 
   // ---- in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  await page.eval(() => window.SilinxApp.openFile('src/defs.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/defs.vhd');
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/defs.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/defs.vhd');
   await cursorOn(page, 'N_BITS', 0);
   await page.key('F2');
   await page.waitDialog('Mudar o Nome do Símbolo');
-  assert.match(await dlgText(page), /Também nos ficheiros que usam o pacote 'defs' \(src\/counter\.vhd, src\/shower\.vhd, src\/stepper\.vhd\)\s*$/);
+  assert.match(await dlgText(page), /Também nos ficheiros que usam o pacote 'defs' \(xc3s250e\/src\/counter\.vhd, xc3s250e\/src\/shower\.vhd, xc3s250e\/src\/stepper\.vhd\)\s*$/);
   await page.fill('.rename-dlg input[type=text]', 'n');
   await page.dialogButton('Mudar o Nome');
   await page.waitFor(() => !!document.querySelector('.rename-dlg .rename-error').textContent);
-  assert.equal(await page.eval(() => document.querySelector('.rename-dlg .rename-error').textContent), "'n' já é usado para outro objeto em src/counter.vhd, onde 'N_BITS' é visível: escolha outro nome.");
+  assert.equal(await page.eval(() => document.querySelector('.rename-dlg .rename-error').textContent), "'n' já é usado para outro objeto em xc3s250e/src/counter.vhd, onde 'N_BITS' é visível: escolha outro nome.");
   await page.dialogButton('Cancelar');
   await page.waitNoDialog();
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
@@ -379,10 +382,10 @@ const lintTooltip = async (page) => {
 };
 
 uiTest('quick fix of a misspelt name: from the lint tooltip (the error gone, one Undo), from the Errors tab, in Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'FixPj', top: 'gate', files: { 'src/gate.vhd': GATE } });
+  await makeProject(env, { name: 'FixPj', top: 'gate', files: { 'xc3s250e/src/gate.vhd': GATE } });
   await page.openProject('FixPj');
-  await page.eval(() => window.SilinxApp.openFile('src/gate.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/gate.vhd' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/gate.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/gate.vhd' && window.Silinx.active.editor);
   const fixed = GATE.replace('if enabel =', 'if enable =');
 
   // ---- the tooltip of the error: the message, its help and the fix
@@ -402,7 +405,7 @@ uiTest('quick fix of a misspelt name: from the lint tooltip (the error gone, one
   // ---- the Errors tab: "Fix: …" in the row of the error
   await checkSyntax(page, /Process "Check Syntax" failed \(1 error\(s\), 0 warning\(s\)\)/);
   await page.waitFor(() => document.querySelector('#console-tabs .tab[data-page=errors]').classList.contains('active'));
-  assert.match(await page.eval(() => document.querySelector('#console-errors .diag').textContent), /^ERROR:HDLCompiler - "src\/gate\.vhd" Line 15: 'enabel' is not declared▸ Explanation and fixFix: Change 'enabel' to 'enable'$/);
+  assert.match(await page.eval(() => document.querySelector('#console-errors .diag').textContent), /^ERROR:HDLCompiler - "xc3s250e\/src\/gate\.vhd" Line 15: 'enabel' is not declared▸ Explanation and fixFix: Change 'enabel' to 'enable'$/);
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor(() => document.querySelector('#console-errors .diag .diag-fix')?.textContent === "Corrigir: Mudar 'enabel' para 'enable'", [], { what: 'the fix in Portuguese' });
@@ -417,10 +420,10 @@ uiTest('quick fix of a misspelt name: from the lint tooltip (the error gone, one
 });
 
 uiTest('quick fix with Ctrl+. (and the right-click menu): a procedural assignment to a wire output becomes a reg; in Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'FixV', top: 'blink', files: { 'src/blink.v': LED } });
+  await makeProject(env, { name: 'FixV', top: 'blink', files: { 'xc3s250e/src/blink.v': LED } });
   await page.openProject('FixV');
-  await page.eval(() => window.SilinxApp.openFile('src/blink.v'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/blink.v' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/blink.v'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/blink.v' && window.Silinx.active.editor);
   await errorMarker(page, 5);
   const tip = await lintTooltip(page);
   assert.match(tip, /^Procedural assignment to a non-register <led> is not permitted/);
@@ -453,10 +456,10 @@ uiTest('quick fix with Ctrl+. (and the right-click menu): a procedural assignmen
 
 uiTest('quick fix of the ";" missing after the attribute specification of a state diagram\'s VHDL: the error on that line, the fix adds it (#183)', E, async (page) => {
   const FSM = GATE.replace("  signal r : std_logic := '0';\n", "  signal r : std_logic := '0';\n  attribute fsm_encoding : string;\n  attribute fsm_encoding of r : signal is \"user\";\n");
-  await makeProject(env, { name: 'FixAttr', top: 'gate', files: { 'src/gate.vhd': FSM.replace('if enabel =', 'if enable =').replace('is "user";', 'is "user"') } });
+  await makeProject(env, { name: 'FixAttr', top: 'gate', files: { 'xc3s250e/src/gate.vhd': FSM.replace('if enabel =', 'if enable =').replace('is "user";', 'is "user"') } });
   await page.openProject('FixAttr');
-  await page.eval(() => window.SilinxApp.openFile('src/gate.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/gate.vhd' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/gate.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/gate.vhd' && window.Silinx.active.editor);
   await errorMarker(page, 12);
   const tip = await lintTooltip(page);
   assert.match(tip, /^expected ';' after "user"\n\nExplanation: A statement or declaration is not finished/);
@@ -494,10 +497,10 @@ begin
   q <= acc;
 end rtl;
 `;
-  await makeProject(env, { name: 'FixPure', top: 'parity', files: { 'src/parity.vhd': PARITY } });
+  await makeProject(env, { name: 'FixPure', top: 'parity', files: { 'xc3s250e/src/parity.vhd': PARITY } });
   await page.openProject('FixPure');
-  await page.eval(() => window.SilinxApp.openFile('src/parity.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/parity.vhd' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/parity.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/parity.vhd' && window.Silinx.active.editor);
   // ---- a warning at the function's end, as XST's: the tooltip with its help and the fix
   await page.waitFor(() => window.Silinx.active.editor.diagnostics().some((d) => d.line === 16 && d.severity === 'warning') && !!document.querySelector('.doc:not([hidden]) .cm-lint-marker-warning'), [], { what: 'the warning marker of line 16' });
   const warnTooltip = async () => {
@@ -514,7 +517,7 @@ end rtl;
   assert.equal(await page.eval(() => document.getElementById('err-count').textContent), '');
   await page.click('#console-tabs .tab[data-page=warnings]');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-warnings .diag')].map((d) => d.textContent)),
-    ["WARNING:HDLParsers:3310 - \"src/parity.vhd\" Line 16: Function next_acc is not pure: it uses signal 'acc' at line 15. VHDL 87 allowed this; VHDL 93 requires the keyword IMPURE.▸ Explanation and fixFix: Declare the function 'next_acc' impure"]);
+    ["WARNING:HDLParsers:3310 - \"xc3s250e/src/parity.vhd\" Line 16: Function next_acc is not pure: it uses signal 'acc' at line 15. VHDL 87 allowed this; VHDL 93 requires the keyword IMPURE.▸ Explanation and fixFix: Declare the function 'next_acc' impure"]);
   // ---- applied from the tooltip: impure, no warning, Check Syntax clean
   await warnTooltip();
   await page.click('.xl-lint-tip .xl-fix');
@@ -546,10 +549,10 @@ begin
 end rtl;
 `;
   const fixed = BLINK.replace('  toggle : process', '  toggle_proc : process').replace('end process toggle;', 'end process toggle_proc;');
-  await makeProject(env, { name: 'FixLabel', top: 'blink', files: { 'src/blink.vhd': BLINK } });
+  await makeProject(env, { name: 'FixLabel', top: 'blink', files: { 'xc3s250e/src/blink.vhd': BLINK } });
   await page.openProject('FixLabel');
-  await page.eval(() => window.SilinxApp.openFile('src/blink.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/blink.vhd' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/blink.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/blink.vhd' && window.Silinx.active.editor);
   // ---- the error at `end process`: the tooltip with its help and the fix
   await errorMarker(page, 17);
   const tip = await lintTooltip(page);
@@ -559,7 +562,7 @@ end rtl;
   await checkSyntax(page, /Process "Check Syntax" failed \(1 error\(s\), 0 warning\(s\)\)/);
   await page.waitFor(() => document.querySelector('#console-tabs .tab[data-page=errors]').classList.contains('active'));
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-errors .diag')].map((d) => d.textContent)),
-    ["ERROR:HDLParsers:1202 - \"src/blink.vhd\" Line 17: Redeclaration of symbol toggle: the label of the process (line 12) is also the name of signal 'toggle' (line 10).▸ Explanation and fixFix: Rename the label 'toggle' to 'toggle_proc'"]);
+    ["ERROR:HDLParsers:1202 - \"xc3s250e/src/blink.vhd\" Line 17: Redeclaration of symbol toggle: the label of the process (line 12) is also the name of signal 'toggle' (line 10).▸ Explanation and fixFix: Rename the label 'toggle' to 'toggle_proc'"]);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor(() => document.querySelector('#console-errors .diag .diag-fix')?.textContent === "Corrigir: Mudar o nome da etiqueta 'toggle' para 'toggle_proc'", [], { what: 'the fix in Portuguese' });
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
@@ -591,23 +594,23 @@ begin
   u_maj : entity work.maj3 port map (a => a, b => b, c => c, f => y);
 end rtl;
 `;
-  const files = { 'src/counter.vhd': COUNTER, 'src/drawn.sch.json': drawn, 'src/bad.sch.json': bad, 'src/maj3.tt.json': maj3, 'src/top.vhd': TOPV };
+  const files = { 'xc3s250e/src/counter.vhd': COUNTER, 'xc3s250e/src/drawn.sch.json': drawn, 'xc3s250e/src/bad.sch.json': bad, 'xc3s250e/src/maj3.tt.json': maj3, 'xc3s250e/src/top.vhd': TOPV };
   await makeProject(env, { name: 'DrawnPj', top: 'drawn', files });
   // every source gets its HDL file (#207), but not over a file of the folder that is not in the project
   // (e.g. its HDL file removed from the project): such a drawing stays a module by itself (#177)
-  for (const m of ['drawn', 'bad', 'maj3']) await fs.writeFile(path.join(env.server.workspace, 'DrawnPj', `src/${m}.vhd`), `-- ${m}: not in the project\n`);
+  for (const m of ['drawn', 'bad', 'maj3']) await fs.writeFile(path.join(env.server.workspace, 'DrawnPj', `xc3s250e/src/${m}.vhd`), `-- ${m}: not in the project\n`);
   await page.openProject('DrawnPj');
   // the drawings are modules of the project (their HDL made in memory)
   await page.waitFor(() => ['drawn', 'bad', 'maj3'].every((m) => window.Silinx.sources.some((s) => s.view && s.text.includes(`entity ${m} is`))), [], { what: 'the drawings as modules' });
-  const unchanged = async () => { for (const f of ['src/drawn.sch.json', 'src/bad.sch.json', 'src/maj3.tt.json']) assert.equal(await readWs(env, 'DrawnPj', f), files[f], `${f} unchanged`); };
+  const unchanged = async () => { for (const f of ['xc3s250e/src/drawn.sch.json', 'xc3s250e/src/bad.sch.json', 'xc3s250e/src/maj3.tt.json']) assert.equal(await readWs(env, 'DrawnPj', f), files[f], `${f} unchanged`); };
 
   // ---- a port of counter, which the schematic instances: renamed in counter.vhd; the drawing is named, not changed
-  await page.eval(() => window.SilinxApp.openFile('src/counter.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/counter.vhd' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/counter.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/counter.vhd' && window.Silinx.active.editor);
   await cursorOn(page, 'q', 0);
   await page.key('F2');
   await page.waitDialog('Rename Symbol');
-  assert.equal(await dlgText(page), "New name:\nRenames the port 'q' everywhere it is used in this file: 2 places.\nNot changed: the instances of 'counter' in src/drawn.sch.json (made from the drawing: change them there).");
+  assert.equal(await dlgText(page), "New name:\nRenames the port 'q' everywhere it is used in this file: 2 places.\nNot changed: the instances of 'counter' in xc3s250e/src/drawn.sch.json (made from the drawing: change them there).");
   assert.equal(await page.eval(() => document.querySelectorAll('.rename-dlg input[type=checkbox]').length), 0);
   await page.fill('.rename-dlg input[type=text]', 'count');
   await page.dialogButton('Rename');
@@ -615,13 +618,13 @@ end rtl;
   const renamed = COUNTER.replace('        q   : out', '        count   : out').replace('  q <= std_logic_vector', '  count <= std_logic_vector');
   assert.equal(await ed(page), renamed);
   await page.key('s', { modifiers: process.platform === 'darwin' ? 4 : 2 });
-  for (let k = 0; k < 50 && (await readWs(env, 'DrawnPj', 'src/counter.vhd')) !== renamed; k++) await tick(100);
-  assert.equal(await readWs(env, 'DrawnPj', 'src/counter.vhd'), renamed);
+  for (let k = 0; k < 50 && (await readWs(env, 'DrawnPj', 'xc3s250e/src/counter.vhd')) !== renamed; k++) await tick(100);
+  assert.equal(await readWs(env, 'DrawnPj', 'xc3s250e/src/counter.vhd'), renamed);
   await unchanged();
 
   // ---- a port of maj3 (a truth table) from the file that instances it: declared in the drawing, not renamed
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/top.vhd' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/top.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/top.vhd' && window.Silinx.active.editor);
   await cursorOn(page, 'a', 1);   // (the formal of the port map)
   await page.key('F2');
   await page.waitConsole(/^INFO: 'a' is a port of 'maj3', declared in another file: rename it there\.$/m);
@@ -634,7 +637,7 @@ end rtl;
   await page.waitConsole(/Process "Check Syntax" failed \(1 error\(s\), 0 warning\(s\)\)/);
   await page.click('#console-tabs .tab[data-page=errors]');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-errors .diag')].map((r) => r.textContent)),
-    ["ERROR:HDLCompiler - \"src/bad.sch.json\" Line 15: module/entity 'countr' not found (instance 'u1')▸ Explanation and fix"]);
+    ["ERROR:HDLCompiler - \"xc3s250e/src/bad.sch.json\" Line 15: module/entity 'countr' not found (instance 'u1')▸ Explanation and fix"]);
   assert.equal(await page.eval(() => document.querySelectorAll('#console-errors .diag-fix').length), 0);
   await unchanged();
 });
@@ -643,25 +646,25 @@ end rtl;
 uiTest('#1176 Rename Symbol never writes the HDL file generated from a drawing (read-only): the dialog names the drawing, its instance not changed', E, async (page) => {
   const { COUNTER, schematicOf } = await import('../drawn-lib.mjs');
   const drawn = JSON.stringify(schematicOf('drawn', 'counter'), null, 1);
-  await makeProject(env, { name: 'GenPj', top: 'drawn', files: { 'src/counter.vhd': COUNTER, 'src/drawn.sch.json': drawn } });
+  await makeProject(env, { name: 'GenPj', top: 'drawn', files: { 'xc3s250e/src/counter.vhd': COUNTER, 'xc3s250e/src/drawn.sch.json': drawn } });
   await page.openProject('GenPj');
   // the schematic gets its HDL file (#207), generated from it
-  await page.waitFor(() => window.Silinx.hdlToSch?.['src/drawn.vhd'] === 'src/drawn.sch.json', [], { what: 'the HDL file of the schematic', timeout: 15000 });
-  const hdl = await readWs(env, 'GenPj', 'src/drawn.vhd'), sch = await readWs(env, 'GenPj', 'src/drawn.sch.json');
+  await page.waitFor(() => window.Silinx.hdlToSch?.['xc3s250e/src/drawn.vhd'] === 'xc3s250e/src/drawn.sch.json', [], { what: 'the HDL file of the schematic', timeout: 15000 });
+  const hdl = await readWs(env, 'GenPj', 'xc3s250e/src/drawn.vhd'), sch = await readWs(env, 'GenPj', 'xc3s250e/src/drawn.sch.json');
   assert.match(hdl, /counter/);
-  await page.eval(() => window.SilinxApp.openFile('src/counter.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/counter.vhd' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/counter.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/counter.vhd' && window.Silinx.active.editor);
   await cursorOn(page, 'q', 0);
   await page.key('F2');
   await page.waitDialog('Rename Symbol');
-  assert.equal(await dlgText(page), "New name:\nRenames the port 'q' everywhere it is used in this file: 2 places.\nNot changed: the instances of 'counter' in src/drawn.sch.json (made from the drawing: change them there).");
+  assert.equal(await dlgText(page), "New name:\nRenames the port 'q' everywhere it is used in this file: 2 places.\nNot changed: the instances of 'counter' in xc3s250e/src/drawn.sch.json (made from the drawing: change them there).");
   assert.equal(await page.eval(() => document.querySelectorAll('.rename-dlg input[type=checkbox]').length), 0);
   await page.fill('.rename-dlg input[type=text]', 'count');
   await page.dialogButton('Rename');
   await page.waitNoDialog();
   await page.key('s', { modifiers: process.platform === 'darwin' ? 4 : 2 });
-  for (let k = 0; k < 50 && !/count {3}: out/.test(await readWs(env, 'GenPj', 'src/counter.vhd')); k++) await tick(100);
-  assert.match(await readWs(env, 'GenPj', 'src/counter.vhd'), /count {3}: out/);
-  assert.equal(await readWs(env, 'GenPj', 'src/drawn.vhd'), hdl);
-  assert.equal(await readWs(env, 'GenPj', 'src/drawn.sch.json'), sch);
+  for (let k = 0; k < 50 && !/count {3}: out/.test(await readWs(env, 'GenPj', 'xc3s250e/src/counter.vhd')); k++) await tick(100);
+  assert.match(await readWs(env, 'GenPj', 'xc3s250e/src/counter.vhd'), /count {3}: out/);
+  assert.equal(await readWs(env, 'GenPj', 'xc3s250e/src/drawn.vhd'), hdl);
+  assert.equal(await readWs(env, 'GenPj', 'xc3s250e/src/drawn.sch.json'), sch);
 });

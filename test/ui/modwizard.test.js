@@ -13,6 +13,9 @@ import { compile, elaborate } from '../../core/compile.js';
 import { generateHdl } from '../../core/schdoc.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -58,13 +61,13 @@ uiTest('Module (HDL) ▸ Wizard >: sequential VHDL module, asynchronous reset, e
   await next(page, 'Summary');
   const preview = await page.eval(() => document.querySelector('.dlg-overlay .mw-preview').textContent);
   assert.match(preview, /process \(clk, reset\)/);
-  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .mw-summary').textContent), /^The wizard will create src\/counter8\.vhd \(VHDL\) and open it\.\n\nModule: counter8 \(architecture rtl\)/);
+  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .mw-summary').textContent), /^The wizard will create xc3s250e\/src\/counter8\.vhd \(VHDL\) and open it\.\n\nModule: counter8 \(architecture rtl\)/);
   assert.match(await page.eval(() => document.querySelector('.dlg-overlay .mw-summary').textContent), /Logic: sequential, clock clk; asynchronous reset reset active high; enable enable/);
   await next(page, null);
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'src/counter8.vhd' && f.role === 'design'), [], { what: 'src/counter8.vhd registered' });
-  await page.waitFor(() => window.Silinx.active?.id === 'src/counter8.vhd' || /counter8\.vhd$/.test(window.Silinx.active?.id || ''), [], { what: 'counter8.vhd open' });
-  const text = await readWs(env, 'MwPj', 'src/counter8.vhd');
+  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/counter8.vhd' && f.role === 'design'), [], { what: 'xc3s250e/src/counter8.vhd registered' });
+  await page.waitFor(() => window.Silinx.active?.id === 'xc3s250e/src/counter8.vhd' || /counter8\.vhd$/.test(window.Silinx.active?.id || ''), [], { what: 'counter8.vhd open' });
+  const text = await readWs(env, 'MwPj', 'xc3s250e/src/counter8.vhd');
   assert.match(text, /-- Description:    An 8-bit counter\.\n--\s+Counts when enable is 1\./);
   assert.match(text, /q\s+: out std_logic_vector\(7 downto 0\);/);
   assert.match(text, /wrap\s+: out std_logic\s+-- the counter wrapped around/);
@@ -111,14 +114,14 @@ uiTest('Schematic ▸ Wizard >: the port table starts empty (no suggested ports)
   assert.deepEqual(await portRows(page), ['sw:in:4', 'led:out:8', 'data:inout:2']);
   await next(page, 'Summary');
   const sum = await page.eval(() => document.querySelector('.dlg-overlay .mw-summary').textContent);
-  assert.match(sum, /^The wizard will create the schematic src\/board_io\.sch\.json and open it in the schematic editor\.\n\nModule: board_io \(its HDL: Verilog\)\n/);
+  assert.match(sum, /^The wizard will create the schematic xc3s250e\/src\/board_io\.sch\.json and open it in the schematic editor\.\n\nModule: board_io \(its HDL: Verilog\)\n/);
   assert.match(sum, /Input markers \(left edge\): sw \[3:0\]\n/);
   assert.match(sum, /Output markers \(right edge\): led \[7:0\]\n/);
   assert.match(sum, /Bidirectional markers \(right edge, below the outputs\): data \[1:0\]\n/);
   assert.doesNotMatch(sum, /Clock/);
   await next(page, null);
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.active?.id === 'sch:src/board_io.sch.json' && window.Silinx.active.schEditor, [], { what: 'schematic editor' });
+  await page.waitFor(() => window.Silinx.active?.id === 'sch:xc3s250e/src/board_io.sch.json' && window.Silinx.active.schEditor, [], { what: 'schematic editor' });
   const doc = await page.eval(() => window.Silinx.active.schEditor.getDoc());
   assert.equal(doc.lang, 'verilog');
   assert.deepEqual(doc.ports.map((p) => `${p.name}:${p.dir}:${p.width}`), ['sw:in:4', 'led:out:8', 'data:inout:2']);
@@ -126,7 +129,7 @@ uiTest('Schematic ▸ Wizard >: the port table starts empty (no suggested ports)
   assert.ok(ins.every((p) => p.x === ins[0].x) && outs.every((p) => p.x === outs[0].x) && ins[0].x < outs[0].x - 800);
   // the description is drawn on the sheet
   assert.match(await page.eval(() => document.querySelector('.doc:not([hidden]) .se-desc')?.textContent || ''), /Switches to LEDs\./);
-  const saved = JSON.parse(await readWs(env, 'SwPj', 'src/board_io.sch.json'));
+  const saved = JSON.parse(await readWs(env, 'SwPj', 'xc3s250e/src/board_io.sch.json'));
   assert.deepEqual(saved.ports.map((p) => p.name), ['sw', 'led', 'data']);
   // the generated HDL: exactly these ports, in VHDL and in Verilog; the expected warnings (nothing drives
   // the outputs yet), no errors
@@ -155,8 +158,8 @@ uiTest('Schematic ▸ Wizard >: finishing with no ports makes a schematic with n
   assert.match(sum, /Input markers \(left edge\): none\nOutput markers \(right edge\): none\n/);
   await next(page, null);
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.active?.id === 'sch:src/empty_sch.sch.json' && window.Silinx.active.schEditor, [], { what: 'schematic editor' });
-  const saved = JSON.parse(await readWs(env, 'SwNone', 'src/empty_sch.sch.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'sch:xc3s250e/src/empty_sch.sch.json' && window.Silinx.active.schEditor, [], { what: 'schematic editor' });
+  const saved = JSON.parse(await readWs(env, 'SwNone', 'xc3s250e/src/empty_sch.sch.json'));
   assert.deepEqual(saved.ports, []);
   for (const lang of ['vhdl', 'verilog']) {
     const r = hdlOf(saved, lang);
@@ -239,7 +242,7 @@ uiTest('New Source: page 1 is only the type; the file name and the location on t
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'File Name and Location');
   // (the same page for every type, #2140: the language too)
   assert.deepEqual(await labels(), ['Source type:', 'File name:', 'Location:', 'Language:']);
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main input[type=text]')].map((i) => i.value)), ['', 'src']);
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main input[type=text]')].map((i) => i.value)), ['', 'xc3s250e/src']);   // (its device's folder's, #7013)
   // an invalid name: refused here, with its message
   await page.dialogButton('Next >');
   await page.waitFor(() => /Enter a valid file name/.test(document.querySelector('.dlg-overlay').innerText));

@@ -11,6 +11,9 @@ import { newPetri } from '../../core/petri.js';
 import { newTable } from '../../core/logic.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -48,10 +51,10 @@ const inView = (page, pts) => page.eval((ed, pts) => {
 const sorted = (a) => [...a].sort();
 
 uiTest('Edit ▸ Cut / Copy / Paste / Delete and the toolbar: the text editor\'s selection', E, async (page) => {
-  await makeProject(env, { name: 'ClipTxt', files: { 'src/inv.vhd': INV }, top: 'inv' });
+  await makeProject(env, { name: 'ClipTxt', files: { 'xc3s250e/src/inv.vhd': INV }, top: 'inv' });
   await page.openProject('ClipTxt');
-  await page.eval(() => window.SilinxApp.openFile('src/inv.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/inv.vhd' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/inv.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/inv.vhd' && window.Silinx.active.editor);
   const ed = (fn, ...a) => page.eval(fn, ...a);
   // nothing selected: Cut, Copy, Delete disabled; Paste enabled where the system clipboard is read (Chromium: it may hold
   // text), off in Firefox and WebKit until something is copied here (#888)
@@ -87,10 +90,10 @@ uiTest('Edit ▸ Cut / Copy / Paste / Delete and the toolbar: the text editor\'s
 });
 
 uiTest('Edit ▸ Cut / Copy / Paste in the schematic: in a blank place in view, selected, fresh names; the keyboard; another schematic; another project', E, async (page) => {
-  await makeProject(env, { name: 'ClipSch', files: { 'src/a.sch.json': JSON.stringify(chain('a')), 'src/b.sch.json': JSON.stringify(newDoc('b', 'vhdl')) } });
-  await makeProject(env, { name: 'ClipSch2', files: { 'src/c.sch.json': JSON.stringify(normalizeDoc({ ...newDoc('c', 'verilog'), symbols: [{ id: 'S1', type: 'inv', x: 600, y: 400, name: 'U1' }] })) } });
+  await makeProject(env, { name: 'ClipSch', files: { 'xc3s250e/src/a.sch.json': JSON.stringify(chain('a')), 'xc3s250e/src/b.sch.json': JSON.stringify(newDoc('b', 'vhdl')) } });
+  await makeProject(env, { name: 'ClipSch2', files: { 'xc3s250e/src/c.sch.json': JSON.stringify(normalizeDoc({ ...newDoc('c', 'verilog'), symbols: [{ id: 'S1', type: 'inv', x: 600, y: 400, name: 'U1' }] })) } });
   await page.openProject('ClipSch');
-  await page.eval(() => window.SilinxApp.openSch('src/a.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/a.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 2, [ED], { what: 'drawn' });
   // nothing selected, nothing copied: all four disabled
   await page.eval((ed) => document.querySelector(ed).focus(), ED);
@@ -131,8 +134,8 @@ uiTest('Edit ▸ Cut / Copy / Paste in the schematic: in a blank place in view, 
   d = await schDoc(page);
   assert.deepEqual(sorted(d.symbols.map((s) => s.name)), ['U1', 'U2', 'inst_1', 'inst_2']);
   // another schematic of the project: in a blank place in view, nothing renamed
-  await page.eval(() => window.SilinxApp.openSch('src/b.sch.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'sch:src/b.sch.json');
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/b.sch.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'sch:xc3s250e/src/b.sch.json');
   await page.menu('Edit', 'Paste');
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 2, [ED], { what: 'pasted into b' });
   d = await schDoc(page);
@@ -141,7 +144,7 @@ uiTest('Edit ▸ Cut / Copy / Paste in the schematic: in a blank place in view, 
   assert.deepEqual(sorted(d.ports.map((p) => p.name)), ['a_1', 'y_1']);
   // another project, opened later: the clipboard is still there
   await page.openProject('ClipSch2');
-  await page.eval(() => window.SilinxApp.openSch('src/c.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/c.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 1, [ED], { what: 'c drawn' });
   await page.eval((ed) => document.querySelector(ed).focus(), ED);
   assert.equal((await editItems(page)).Paste, true);
@@ -152,9 +155,9 @@ uiTest('Edit ▸ Cut / Copy / Paste in the schematic: in a blank place in view, 
 });
 
 uiTest('Edit ▸ Cut / Copy / Paste / Delete in Portuguese: the menu and the toolbar\'s tooltips', E, async (page) => {
-  await makeProject(env, { name: 'ClipPt', files: { 'src/inv.vhd': INV }, top: 'inv' });
+  await makeProject(env, { name: 'ClipPt', files: { 'xc3s250e/src/inv.vhd': INV }, top: 'inv' });
   await page.openProject('ClipPt');
-  await page.eval(() => window.SilinxApp.openFile('src/inv.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/inv.vhd'));
   await page.waitFor(() => window.Silinx.active?.editor);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   try {
@@ -173,8 +176,8 @@ uiTest('Edit ▸ Cut / Copy / Paste / Delete in Portuguese: the menu and the too
 
 uiTest('Edit ▸ Cut / Copy / Paste / Delete in the ASM, FSM and Petri net editors: the menu, the toolbar, the keyboard, another drawing', E, async (page) => {
   await makeProject(env, { name: 'ClipDraw', files: {
-    'src/ctl.asm.json': JSON.stringify(newModel('ctl', 'vhdl')), 'src/ctl2.asm.json': JSON.stringify({ ...newModel('ctl2', 'vhdl'), nodes: [], edges: [], initial: '' }),
-    'src/det.fsm.json': JSON.stringify(newFsm('det', 'vhdl')), 'src/net.pn.json': JSON.stringify(newPetri('net', 'vhdl')) } });
+    'xc3s250e/src/ctl.asm.json': JSON.stringify(newModel('ctl', 'vhdl')), 'xc3s250e/src/ctl2.asm.json': JSON.stringify({ ...newModel('ctl2', 'vhdl'), nodes: [], edges: [], initial: '' }),
+    'xc3s250e/src/det.fsm.json': JSON.stringify(newFsm('det', 'vhdl')), 'xc3s250e/src/net.pn.json': JSON.stringify(newPetri('net', 'vhdl')) } });
   await page.openProject('ClipDraw');
   const D = '.doc:not([hidden])';
   const model = () => page.eval(() => { const d = window.Silinx.active; return (d.asmEditor || d.fsmEditor || d.petriEditor).getModel(); });
@@ -189,8 +192,8 @@ uiTest('Edit ▸ Cut / Copy / Paste / Delete in the ASM, FSM and Petri net edito
     return { x, y };
   };
   // ASM: nothing selected → Cut / Copy / Delete off, nothing to paste; Ctrl+A, Edit ▸ Copy, Edit ▸ Paste
-  await page.eval(() => window.SilinxApp.openAsm('src/ctl.asm.json'));
-  await page.waitFor((d) => window.Silinx.active?.id === 'asm:src/ctl.asm.json' && document.querySelector(`${d} [data-node]`), [D], { what: 'the ASM chart' });
+  await page.eval(() => window.SilinxApp.openAsm('xc3s250e/src/ctl.asm.json'));
+  await page.waitFor((d) => window.Silinx.active?.id === 'asm:xc3s250e/src/ctl.asm.json' && document.querySelector(`${d} [data-node]`), [D], { what: 'the ASM chart' });
   const n0 = (await model()).nodes.length;
   await focus(`${D} .asm-editor`);
   let m = await editItems(page);
@@ -207,8 +210,8 @@ uiTest('Edit ▸ Cut / Copy / Paste / Delete in the ASM, FSM and Petri net edito
   await page.menu('Edit', 'Delete');
   await page.waitFor((n) => window.Silinx.active.asmEditor.getModel().nodes.length === n, [n0], { what: 'the copy deleted' });
   // another chart (empty): the toolbar's Paste, nothing renamed, its initial state the copy's
-  await page.eval(() => window.SilinxApp.openAsm('src/ctl2.asm.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'asm:src/ctl2.asm.json');
+  await page.eval(() => window.SilinxApp.openAsm('xc3s250e/src/ctl2.asm.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'asm:xc3s250e/src/ctl2.asm.json');
   await page.eval(async () => (await import('/js/menus.js')).refreshSteps());
   await page.click('#toolbar .tb-btn[data-cmd=paste]');
   await page.waitFor((n) => window.Silinx.active.asmEditor.getModel().nodes.length === n, [n0], { what: 'pasted into the other chart' });
@@ -216,8 +219,8 @@ uiTest('Edit ▸ Cut / Copy / Paste / Delete in the ASM, FSM and Petri net edito
   assert.ok(a.nodes.some((n) => n.name === 'IDLE') && !a.nodes.some((n) => /_1$/.test(n.name || '')));
   assert.equal(a.nodes.find((n) => n.id === a.initial)?.name, 'IDLE');
   // FSM: a state selected (a click), Ctrl+C, Ctrl+V; a transition: Copy off, Delete on
-  await page.eval(() => window.SilinxApp.openFsm('src/det.fsm.json'));
-  await page.waitFor((d) => window.Silinx.active?.id === 'fsm:src/det.fsm.json' && document.querySelector(`${d} [data-state=s2] .fsm-circle`), [D], { what: 'the FSM' });
+  await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/det.fsm.json'));
+  await page.waitFor((d) => window.Silinx.active?.id === 'fsm:xc3s250e/src/det.fsm.json' && document.querySelector(`${d} [data-state=s2] .fsm-circle`), [D], { what: 'the FSM' });
   await page.click(await settled(`${D} [data-state=s2] .fsm-circle`));
   await page.waitFor(() => window.Silinx.active.fsmEditor.canCopy(), [], { what: 'the state selected' });
   m = await editItems(page);
@@ -232,8 +235,8 @@ uiTest('Edit ▸ Cut / Copy / Paste / Delete in the ASM, FSM and Petri net edito
   await page.key('x', { modifiers: CTRL });
   await page.waitFor(() => window.Silinx.active.fsmEditor.getModel().states.length === 3, [], { what: 'cut with Ctrl+X' });
   // Petri net: a place selected, Edit ▸ Cut, Edit ▸ Paste: it comes back (its arcs do not: they lead to the rest)
-  await page.eval(() => window.SilinxApp.openPetri('src/net.pn.json'));
-  await page.waitFor((d) => window.Silinx.active?.id === 'pn:src/net.pn.json' && document.querySelector(`${d} [data-id=p2] circle`), [D], { what: 'the Petri net' });
+  await page.eval(() => window.SilinxApp.openPetri('xc3s250e/src/net.pn.json'));
+  await page.waitFor((d) => window.Silinx.active?.id === 'pn:xc3s250e/src/net.pn.json' && document.querySelector(`${d} [data-id=p2] circle`), [D], { what: 'the Petri net' });
   await page.click(await settled(`${D} [data-id=p2] circle`));
   await page.waitFor((d) => document.querySelector(`${d} [data-id=p2]`)?.classList.contains('sel'), [D], { what: 'the place selected' });
   assert.equal((await editItems(page)).Cut, true);
@@ -249,10 +252,10 @@ uiTest('Edit ▸ Cut / Copy / Paste / Delete in the ASM, FSM and Petri net edito
 });
 
 uiTest('Edit ▸ Copy / Paste / Delete with a text field of an editor in focus: its selected text, not the drawing (the truth table)', E, async (page) => {
-  await makeProject(env, { name: 'ClipField', files: { 'src/maj.tt.json': JSON.stringify(newTable('maj', ['a', 'b', 'c'], ['f'])) } });
+  await makeProject(env, { name: 'ClipField', files: { 'xc3s250e/src/maj.tt.json': JSON.stringify(newTable('maj', ['a', 'b', 'c'], ['f'])) } });
   await page.openProject('ClipField');
-  await page.eval(() => window.SilinxApp.openTt('src/maj.tt.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'tt:src/maj.tt.json' && document.querySelector('.doc:not([hidden]) .tt-editor .tt-expr-in'), [], { what: 'the truth table' });
+  await page.eval(() => window.SilinxApp.openTt('xc3s250e/src/maj.tt.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'tt:xc3s250e/src/maj.tt.json' && document.querySelector('.doc:not([hidden]) .tt-editor .tt-expr-in'), [], { what: 'the truth table' });
   const F = '.doc:not([hidden]) .tt-expr-in';
   await page.eval((f) => { const el = document.querySelector(f); el.value = 'a·b + c'; el.focus(); el.setSelectionRange(0, 3); }, F);
   const m = await editItems(page);
