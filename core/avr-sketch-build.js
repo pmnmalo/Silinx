@@ -16,6 +16,7 @@ import { firmwareMemory, memoryLines } from './mcu-memory.js';
 export async function buildNodeSketch(gcc, node, sketch, read) {
   const files = {};
   for (const f of sketch.sources) files[relInNode(f, node.id)] = await read(f);
+  for (const u of sketch.extra ?? []) files[u.file] = u.text;   // (the drawn modules it lists from outside its folder, #7193: core/listed-code.js)
   const r = await gcc.buildSketch({ files, main: relInNode(sketch.main, node.id), board: node.board });
   // (a file the compiler names by its path in the sketch: the project's <id>/<path>; the core's headers as they are)
   const fileOf = (p) => (p in files ? `${node.id}/${p}` : null);

@@ -64,3 +64,22 @@ test('#7197 the uart-avr FPGA node with its debounce in src/: missing unlisted; 
   assert.ok(fs.existsSync(path.join(P.projectDir('ua'), 'build/nodes/fpga/src/debounce.vhd')), 'copied into its build');
   assert.ok(fs.existsSync(path.join(P.projectDir('ua'), 'src/debounce.vhd')) && !fs.existsSync(path.join(P.projectDir('ua'), 'fpga/debounce.vhd')), 'its source not moved');
 });
+
+// #7193 step 3: a microcontroller's Modules set by the MCP's edit_circuit as an FPGA's; a bad name refused, as the System's
+test('#7193 a microcontroller\'s Modules: set by edit_circuit on its part, kept; a bad name refused; none removing them', async () => {
+  const P = await import('../server/projects.js');
+  const { handle } = await import('../server/mcp.js');
+  let id = 0;
+  const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result; return { text: r.content[0].text, isError: r.isError }; };
+  assert.equal((await call('new_project_from_example', { example: 'uart-avr', name: 'um' })).isError, false);
+  const bench = () => JSON.parse(fs.readFileSync(path.join(P.projectDir('um'), 'bench/bench.circ.json'), 'utf8'));
+  const uno = bench().parts.find((p) => /arduino-uno/.test(p.type));
+  const set = await call('edit_circuit', { project: 'um', path: 'bench/bench.circ.json', operations: [{ op: 'set', id: uno.id, modules: ['traffic'] }] });
+  assert.equal(set.isError, false, set.text);
+  assert.deepEqual(bench().parts.find((p) => p.id === uno.id).modules, ['traffic']);
+  const bad = await call('edit_circuit', { project: 'um', path: 'bench/bench.circ.json', operations: [{ op: 'set', id: uno.id, modules: ['9bad'] }] });
+  assert.equal(bad.isError, true);
+  assert.match(bad.text, /modules: 9bad: not a module's name/);
+  await call('edit_circuit', { project: 'um', path: 'bench/bench.circ.json', operations: [{ op: 'set', id: uno.id, modules: [] }] });
+  assert.equal('modules' in bench().parts.find((p) => p.id === uno.id), false);
+});

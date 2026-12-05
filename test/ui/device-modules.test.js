@@ -31,3 +31,22 @@ uiTest('#7197 an FPGA board\'s Modules: typed in its Properties, written on its 
   for (let i = 0; i < 50 && !part().modules; i++) await new Promise((r) => setTimeout(r, 100));
   assert.deepEqual(part().modules, ['debounce', 'sevenseg']);
 });
+
+// #7193 step 3: a microcontroller's Modules, its drawn modules' code made in its build for its pins: the same field in its
+// Properties, written on its part
+uiTest('#7193 a microcontroller\'s Modules: typed in its Properties, written on its part', () => env, async (page) => {
+  await makeProject(env, { name: 'McuMods', template: 'uart-avr' });
+  await page.openProject('McuMods');
+  const benchOf = () => JSON.parse(fs.readFileSync(path.join(env.server.workspace, 'McuMods', 'bench', 'bench.circ.json'), 'utf8'));
+  const uno = benchOf().parts.find((p) => /arduino-uno/.test(p.type)).id;
+  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
+  await page.waitFor((ed, id) => document.querySelector(`${ed} [data-id=${id}]`), [ED, uno], { what: 'the Uno drawn', timeout: 30000 });
+  await page.eval((id) => window.Silinx.active.circuitEditor.select({ id }), uno);
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-node-in[data-prop=modules]`), [ED], { what: 'its Modules field' });
+  assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-node-in[data-prop=modules]`).closest('label').querySelector('span').textContent, ED), 'Modules');
+  await page.eval((ed) => { const i = document.querySelector(`${ed} .circ-node-in[data-prop=modules]`); i.value = 'traffic'; i.dispatchEvent(new Event('change', { bubbles: true })); }, ED);
+  await page.waitFor((id) => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.id === id).modules?.join() === 'traffic', [uno], { what: 'its modules set' });
+  await page.eval(() => window.SilinxApp.saveAll());
+  for (let i = 0; i < 50 && !benchOf().parts.find((p) => p.id === uno).modules; i++) await new Promise((r) => setTimeout(r, 100));
+  assert.deepEqual(benchOf().parts.find((p) => p.id === uno).modules, ['traffic']);
+});
