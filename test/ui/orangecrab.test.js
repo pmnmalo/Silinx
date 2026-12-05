@@ -166,7 +166,7 @@ uiTest('#6893 Circuit editor: the OrangeCrab across a breadboard\'s channel, dra
   await page.click(await at(page, 0, 10));
   await page.waitFor(() => window.Silinx.active.circuitEditor.getModel().parts.some((p) => p.type === 'fpga-orangecrab'), [], { what: 'the OrangeCrab placed' });
   await page.key('Escape');
-  assert.deepEqual((await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts)).filter((p) => p.type === 'fpga-orangecrab'), [{ id: 'F1', type: 'fpga-orangecrab', x: 0, y: 10 }]);
+  assert.deepEqual((await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts)).filter((p) => p.type === 'fpga-orangecrab'), [{ id: 'F1', type: 'fpga-orangecrab', x: 0, y: 10, lang: 'vhdl' }]);   // (a device placed takes its kind's language, #7192)
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=F1] .circ-board-art`), [ED], { what: 'its drawing' });
   // its drawing: the ECP5's marking, its RGB LED's three, its button btn0, the emulator's power switch; every pin of the part on a pad
   const look = await page.eval((ed) => {
