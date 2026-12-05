@@ -68,6 +68,19 @@ test('loadFailure: WebKit\'s refused fetch and module import, Firefox\'s failed 
   assert.equal(loadFailure([...load, 'uncaught: TypeError: undefined is not an object (evaluating \'a.b\')'], 'webkit'), false);
   assert.equal(loadFailure(['uncaught: Fetch API cannot load https://example.org/x due to access control checks.'], 'webkit'), false);
   assert.equal(loadFailure(['console.error: Importing a module script failed.'], 'webkit'), false);
+  // (#7173) the same failed import caught by the app and logged by console.error (CI's WebKit job of 2026-12-03); Firefox's
+  // too; alone only, never in Chrome, never another console.error
+  const logged = 'console.error: TypeError: Importing a module script failed.';
+  assert.equal(loadFailure([logged], 'webkit'), true);
+  assert.equal(loadFailure([logged, load[0]], 'webkit'), true);
+  assert.equal(loadFailure([logged, 'console.error: TypeError: undefined is not an object'], 'webkit'), false);
+  assert.equal(loadFailure([logged], 'chrome'), false);
+  assert.equal(loadFailure([logged], 'firefox'), false);
+  assert.equal(loadFailure(['console.error: Fetch API cannot load http://127.0.0.1:35875/api/workspace due to access control checks.'], 'webkit'), false);
+  const ffLogged = 'console.error: TypeError: error loading dynamically imported module: http://127.0.0.1:40213/js/link-hash.js';
+  assert.equal(loadFailure([ffLogged], 'firefox'), true);
+  assert.equal(loadFailure([ffLogged], 'webkit'), false);
+  assert.equal(loadFailure([ffLogged.replace('127.0.0.1:40213', 'example.org')], 'firefox'), false);
 });
 
 // (#2497) a page whose load event does not come: the error names the requests it still waits for, with no rejection left
