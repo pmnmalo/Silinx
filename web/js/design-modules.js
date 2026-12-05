@@ -11,8 +11,10 @@ import { h } from './ui.js';
 import { icon } from './icons.js';
 import { S } from './app.js';
 import { designState } from './state-design.js';
-import { moduleBadges, openModuleSource, select } from './design.js';
-import { moduleUses } from '/core/module-uses.js';
+import { moduleBadges, moduleIcon, openModuleSource, select } from './design.js';
+import { moduleUses, usedModules, ownModule } from '/core/module-uses.js';
+import { projectSystem } from '/core/project-system.js';
+import { filesState } from './state-files.js';
 import { appLog, commandError } from './console.js';
 import { prefKey } from './prefs.js';
 
@@ -27,7 +29,10 @@ function section() {
   if (sec) return sec;
   const divider = h('div', { class: 'design-divider', role: 'separator', 'aria-orientation': 'horizontal', title: 'Drag to share the Design pane between the Hierarchy and the Modules' });
   const tw = h('span', { class: 'twisty', 'aria-hidden': 'true' }, '▾');
-  const cap = h('div', { class: 'caption mods-caption', role: 'button', tabindex: '0', 'aria-expanded': 'true' }, tw, h('span', {}, 'Modules'));
+  // (its [Add Source], #7398: New Source, as a device's row has it)
+  const add = h('button', { type: 'button', class: 'row-tag', tabindex: '-1', title: 'Add Source…', 'data-tag': 'add' }, 'Add Source');
+  add.addEventListener('click', (e) => { e.stopPropagation(); import('./wizards.js').then((w) => w.newSourceWizard({})); });
+  const cap = h('div', { class: 'caption mods-caption', role: 'button', tabindex: '0', 'aria-expanded': 'true' }, tw, add, h('span', {}, 'Modules'));
   const body = h('div', { class: 'body', id: 'mods' });
   sec = h('div', { class: 'mods-section' }, cap, body);
   panel.append(divider, sec);
@@ -66,17 +71,24 @@ export function renderModules() {
   if (!lib) { body.replaceChildren(); return; }
   // (the design's modules, as the Implementation's hierarchy: not a test bench's, Simulate's; not a circuit's ICs')
   const sim = new Set((designState.sources || []).filter((f) => f.role === 'sim').map((f) => f.path));
-  const own = (designState.modules || []).filter((m) => m.kind !== 'package' && !sim.has(m.file) && !designState.partModules?.has(String(m.name).toLowerCase())).map((m) => m.name);
-  const mine = new Set(own.map((n) => n.toLowerCase()));
+  // (the project's own: its files', none of Silinx's own, a palette symbol's composition, ADD8 of ADD4, #7397)
+  const files = new Set([...(filesState.fileTree || []), ...(S.project.files || []).map((f) => f.path)]);
+  // (a drawing's generated HDL its own module only: one more there, an adder made for a schematic's ADD8, Silinx's, #7397)
+  const drawn = designState.hdlToSch || {};
+  const own = (designState.modules || []).filter((m) => m.kind !== 'package' && !sim.has(m.file) && ownModule(m, { files, drawingOf: (f) => drawn[f] ?? null }) && !designState.partModules?.has(String(m.name).toLowerCase())).map((m) => m.name);
   hierarchySide(document.getElementById('hier'));
   usesOf = new Map();
-  const rows = moduleUses(lib, { modules: own, circuits: circuits() }).map((u) => {
-    const uses = u.uses.filter((x) => mine.has(x.in.toLowerCase()) || /\.circ\.json$/i.test(x.in)), n = uses.length;
+  const used = usedModules(lib, topsOf());
+  // (its instances used: in a module under a device's top, or a chip on a circuit, #7396; not one in a module no top uses)
+  const rows = moduleUses(lib, { modules: own, circuits: circuits(), used }).map((u) => {
+    const uses = u.uses, n = uses.length;
     u = { ...u, uses };
     usesOf.set(lc(u.name), n);
     const tip = n ? `Used ${n} time(s): ${u.uses.map((x) => `${x.instance} in ${x.in}`).join(', ')}` : 'Not used: a module of the project no top instantiates';
-    const row = h('div', { class: 'row mod-row', 'data-module': u.name, tabindex: '-1', draggable: 'true' }, icon('module'), h('span', { class: 'lbl', 'data-no-i18n': 'true' }, u.name),
-      h('span', { class: 'badges' }, moduleBadges(u.name).map((b) => h('span', { class: `badge${b.base ? ' base' : ''}` }, b.text))),
+    // (as a Hierarchy row: its twisty's place, its source type's icon, #7393, #7394; its source's own type only, no target
+    // format, which a device's row of it shows, #7395)
+    const row = h('div', { class: 'row mod-row', 'data-module': u.name, tabindex: '-1', draggable: 'true' }, h('span', { class: 'twisty', 'aria-hidden': 'true' }), icon(moduleIcon(u.name)), h('span', { class: 'lbl', 'data-no-i18n': 'true' }, u.name),
+      h('span', { class: 'badges' }, moduleBadges(u.name).filter((b) => b.base).map((b) => h('span', { class: 'badge base' }, b.text))),
       h('span', { class: `mod-uses${n ? '' : ' none'}`, title: tip }, `×${n}`));
     row.addEventListener('click', () => { body.querySelectorAll('.row.sel').forEach((r) => r.classList.remove('sel')); row.classList.add('sel'); select({ type: 'module', module: u.name, file: u.file }); markInstances(u.name); });
     row.addEventListener('dblclick', () => { openModuleSource(u.name); affects(u.name); });
@@ -84,6 +96,11 @@ export function renderModules() {
     return h('li', { role: 'treeitem' }, row);
   });
   body.replaceChildren(h('ul', { class: 'tree mods-list', role: 'tree', 'aria-label': 'Modules' }, rows));
+}
+
+// the tops of the project's devices (#7396): its own, a System's FPGA nodes'
+function topsOf() {
+  try { return [S.project.top, ...(projectSystem(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} }).model?.nodes ?? []).map((n) => n.module)]; } catch { return [S.project.top]; }
 }
 
 const DRAG = 'application/x-silinx-module';

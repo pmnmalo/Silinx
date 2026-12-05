@@ -13,12 +13,14 @@ const CHIP = /^module:(.+)$/;
  * The modules of `lib` (`modules`: their names, the project's own; all of lib's but packages when none) with their uses:
  * [{ name, file, uses: [{ in, instance }] }] by name, `in` the module that holds the instance, or the path of the circuit
  * (`circuits`: { path: model }) whose chip it is (a circuit whose module is in `lib` counted by its HDL's instances).
+ * `used` (usedModules's): only the instances in those modules counted, a chip on a circuit always (#7396).
  */
-export function moduleUses(lib, { modules = null, circuits = {} } = {}) {
+export function moduleUses(lib, { modules = null, circuits = {}, used = null } = {}) {
   const mods = [...lib.modules.values()].filter((m) => m.kind !== 'package' && (!modules || modules.some((n) => lc(n) === lc(m.name))));
   const out = new Map(mods.map((m) => [lc(m.name), { name: m.name, file: m.file, uses: [] }]));
   for (const m of lib.modules.values()) {
-    if (m.kind === 'package') continue;
+    // (`used`, usedModules's: only the instances in a module a top uses, #7396)
+    if (m.kind === 'package' || (used && !used.has(lc(m.name)))) continue;
     for (const i of instancesOf(m)) out.get(lc(i.module))?.uses.push({ in: m.name, instance: i.name });
   }
   for (const [path, c] of Object.entries(circuits)) {
@@ -56,3 +58,24 @@ export function withInstances(tree, lib, { topOf = () => null, chipsOf = () => [
 
 /** A bench's or a circuit's chips (`m` its model): [{ instance (its label, else its id), module }]. */
 export const chipsOfCircuit = (m) => (m?.parts ?? []).flatMap((p) => { const k = CHIP.exec(p.type)?.[1]; return k ? [{ instance: p.label || p.id, module: k }] : []; });
+
+/** The modules the tops `tops` use (#7396): each top and every module under it, to any depth (lower case): a module that no
+ *  top uses, and the instances in it, are no design's. */
+export function usedModules(lib, tops = []) {
+  const out = new Set();
+  const walk = (tree) => { for (const i of tree) { out.add(lc(i.module)); walk(i.children); } };
+  for (const t of tops.filter(Boolean)) { out.add(lc(t)); walk(instanceTree(lib, t)); }
+  return out;
+}
+
+// a drawing's own module: its file's name (traffic.fsm.json: traffic)
+const drawnModule = (path) => lc(String(path).split('/').pop().replace(/\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/i, ''));
+
+/** Whether the module `m` ({ name, file }) is the project's own (#7397): its source one of `files` (the project's paths),
+ *  and, in a drawing's generated HDL (`drawingOf(file)`: its drawing, or null), the drawing's own module: one more there, an
+ *  adder made for a schematic's ADD8 (top_add), and a palette symbol's composition (ADD8 of ADD4) are Silinx's. */
+export function ownModule(m, { files, drawingOf = () => null }) {
+  if (!files.has(m.file)) return false;
+  const d = drawingOf(m.file);
+  return !d || drawnModule(d) === lc(m.name);
+}
