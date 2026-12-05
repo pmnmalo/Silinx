@@ -7,6 +7,8 @@ import { setupUi, uiTest, makeProject, readWs, waitDownload } from './harness.js
 import { newDoc } from '../../core/schdoc.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -16,9 +18,9 @@ uiTest('schematic: gates labelled with their type, no automatic instance ids, th
   const doc = newDoc('lbl', 'vhdl');
   const add = (type, x, y, params = {}, name) => doc.symbols.push({ id: `S${doc.symbols.length + 1}`, type, x, y, rot: 0, mirror: false, name: name || `XLXI_${doc.symbols.length + 1}`, params: { width: 1, ...params } });
   add('and2', 100, 60); add('or3', 260, 60); add('nand2b1', 420, 60); add('inv', 100, 200); add('xor2', 260, 200, { width: 4 }); add('and2', 420, 200, {}, 'my_gate'); add('fdce', 100, 300, {}, 'U7');
-  await makeProject(env, { name: 'Lbl', files: { 'src/lbl.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'Lbl', files: { 'xc3s250e/src/lbl.sch.json': JSON.stringify(doc) } });
   await page.openProject('Lbl');
-  await page.eval(() => window.SilinxApp.openSch('src/lbl.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/lbl.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 7, [ED], { what: 'the symbols drawn' });
   const texts = (cls) => page.eval((ed, c) => [...document.querySelectorAll(`${ed} svg .sym .${c}`)].map((t) => t.textContent), ED, cls);
   assert.deepEqual((await texts('stype')).sort(), ['AND2', 'AND2', 'FDCE', 'INV', 'NAND2B1', 'OR3', 'XOR2']);
@@ -44,9 +46,9 @@ uiTest('schematic: a bus takes the name of its input (A(5:0) on its wires), a bu
   // (saved before #678: converted on opening, the bus split at the tap and at W2's T-junction; its name
   // still once on the bus)
   doc.version = 2;
-  await makeProject(env, { name: 'BusPj', files: { 'src/bus.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'BusPj', files: { 'xc3s250e/src/bus.sch.json': JSON.stringify(doc) } });
   await page.openProject('BusPj');
-  await page.eval(() => window.SilinxApp.openSch('src/bus.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/bus.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 2, [ED], { what: 'drawn' });
   assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} svg .busname`)].map((t) => t.textContent), ED), ['A(5:0)', 'A(5:0)']);
   assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} svg .sym .stext`)].map((t) => t.textContent), ED), ['A(0)']);
@@ -68,9 +70,9 @@ uiTest('schematic: a wire dragged with Keep connections keeps its ends on the ma
   doc.wires.push({ id: 'W1', points: [{ x: 100, y: 100 }, { x: 180, y: 100 }] });
   doc.wires.push({ id: 'W3', points: [{ x: 180, y: 100 }, { x: 250, y: 100 }, { x: 250, y: 200 }, { x: 400, y: 200 }] });
   doc.wires.push({ id: 'W2', points: [{ x: 180, y: 100 }, { x: 180, y: 150 }, { x: 320, y: 150 }, { x: 320, y: 300 }, { x: 400, y: 300 }] });
-  await makeProject(env, { name: 'MvPj', files: { 'src/mv.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'MvPj', files: { 'xc3s250e/src/mv.sch.json': JSON.stringify(doc) } });
   await page.openProject('MvPj');
-  await page.eval(() => window.SilinxApp.openSch('src/mv.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/mv.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .port`).length === 3, [ED], { what: 'drawn' });
   const at = (x, y) => page.eval((ed, px, py) => { const l = document.querySelector(`${ed} svg [data-kind=wire] .whit`); const p = l.ownerSVGElement.createSVGPoint(); p.x = px; p.y = py; const q = p.matrixTransform(l.getScreenCTM()); return { x: q.x, y: q.y }; }, ED, x, y);
   const wire = (id) => page.eval((i) => window.Silinx.active.schEditor.getDoc().wires.find((w) => w.id === i).points.map((p) => [p.x, p.y]), id);
@@ -112,10 +114,10 @@ uiTest('#311 schematic: Names shows every instance and net name (also the automa
   const pin = (s, n) => symbolPins(normalizeDoc({ ...doc, symbols: [s] }).symbols[0], {}).find((p) => p.name === n);
   const o = pin(g1, 'O'), i = pin(g2, 'I');
   doc.wires.push({ id: 'W1', points: [o, { x: (o.x + i.x) / 2, y: o.y }, { x: (o.x + i.x) / 2, y: i.y }, i] });
-  await makeProject(env, { name: 'NamesPj', files: { 'src/nm.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'NamesPj', files: { 'xc3s250e/src/nm.sch.json': JSON.stringify(doc) } });
   await page.openProject('NamesPj');
   await page.eval(() => { try { localStorage.removeItem('xl.sch.names'); } catch { /* none */ } });
-  await page.eval(() => window.SilinxApp.openSch('src/nm.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/nm.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 2, [ED], { what: 'drawn' });
   const names = () => page.eval((ed) => ({ inst: [...document.querySelectorAll(`${ed} svg .sym .iname`)].map((t) => t.textContent).sort(), nets: [...document.querySelectorAll(`${ed} svg .netname`)].map((t) => t.textContent) }), ED);
   assert.deepEqual(await names(), { inst: ['my_inv'], nets: [] }, 'unchecked: as before');
@@ -135,8 +137,8 @@ uiTest('#311 schematic: Names shows every instance and net name (also the automa
   const c = await page.eval((ed) => { const r = document.querySelector(`${ed} .se-svg`).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height - 80 }; }, ED);
   await page.click(c);
   await page.key('Escape');
-  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/NamesPj/file?path=src%2Fnm.sch.json')).text()).symbols.length === 3, [], { what: 'saved' });
-  const saved = await page.eval(async () => JSON.parse(await (await fetch('/api/projects/NamesPj/file?path=src%2Fnm.sch.json')).text()));
+  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/NamesPj/file?path=xc3s250e%2Fsrc%2Fnm.sch.json')).text()).symbols.length === 3, [], { what: 'saved' });
+  const saved = await page.eval(async () => JSON.parse(await (await fetch('/api/projects/NamesPj/file?path=xc3s250e%2Fsrc%2Fnm.sch.json')).text()));
   assert.equal(saved.symbols[2].name, 'inst_2', 'after XLXI_1: inst_2');
   await page.click(`${ED} .se-names input`);
   await page.eval(() => { try { localStorage.removeItem('xl.sch.names'); } catch { /* none */ } });
@@ -149,20 +151,20 @@ uiTest('#681 schematic: an adder placed shows its width (ADD4, 4 by its bus pins
   // (a 4-bit CONSTANT already there: its width by its output)
   const doc = newDoc('aw', 'vhdl');
   doc.symbols.push({ id: 'K1', type: 'constant', x: 100, y: 100, rot: 0, mirror: false, name: 'XLXI_1', params: { value: '5', width: 4 } });
-  await makeProject(env, { name: 'AddW', files: { 'src/aw.sch.json': JSON.stringify(doc) }, top: '' });
+  await makeProject(env, { name: 'AddW', files: { 'xc3s250e/src/aw.sch.json': JSON.stringify(doc) }, top: '' });
   await page.openProject('AddW');
-  await page.eval(() => window.SilinxApp.openSch('src/aw.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/aw.sch.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .se-symrow`), [ED], { what: 'schematic editor' });
   await page.fill(`${ED} .se-search`, 'adder');
   await page.click(`${ED} .se-symrow`, { text: 'ADD' });
   const c = await page.eval((ed) => { const r = document.querySelector(`${ed} .se-svg`).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, ED);
   await page.click(c);
   await page.key('Escape');
-  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/AddW/file?path=src%2Faw.sch.json')).text()).symbols.length === 2, [], { what: 'ADD saved' });
+  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/AddW/file?path=xc3s250e%2Fsrc%2Faw.sch.json')).text()).symbols.length === 2, [], { what: 'ADD saved' });
   const texts = (cls) => page.eval((ed, k) => [...document.querySelectorAll(`${ed} .se-svg g.sym .${k}`)].map((t) => t.textContent), ED, cls);
   // the default width, 8: ADD8, 8 by A, B and S (after the constant's 4)
   assert.deepEqual([await texts('stype'), await texts('pwidth'), await texts('sop')], [['ADD8'], ['4', '8', '8', '8'], ['+']]);
-  const sid = JSON.parse(await readWs(env, 'AddW', 'src/aw.sch.json')).symbols[1].id;
+  const sid = JSON.parse(await readWs(env, 'AddW', 'xc3s250e/src/aw.sch.json')).symbols[1].id;
   await page.click(`${ED} g.sym[data-id="${sid}"] .hitbox`);
   await page.waitFor((ed) => document.querySelector(`${ed} [data-param=width]`), [ED], { what: 'its properties' });
   await page.fill(`${ED} [data-param=width]`, '4');
@@ -171,7 +173,7 @@ uiTest('#681 schematic: an adder placed shows its width (ADD4, 4 by its bus pins
   await page.fill(`${ED} [data-param=width]`, '16');
   await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .se-svg g.sym .stype`)].map((t) => t.textContent).join() === 'ADD16', [ED], { what: 'ADD16 drawn' });
   assert.deepEqual(await texts('pwidth'), ['4', '16', '16', '16']);
-  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/AddW/file?path=src%2Faw.sch.json')).text()).symbols[1].params.width === 16, [], { what: 'width 16 saved' });
+  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/AddW/file?path=xc3s250e%2Fsrc%2Faw.sch.json')).text()).symbols[1].params.width === 16, [], { what: 'width 16 saved' });
   // Symbol Info: its drawing names it ADD16 too
   await page.click(`${ED} .se-props .se-infobtn`);
   await page.waitFor((ed) => document.querySelector(`${ed} .se-symdoc`)?.dataset.type === 'add', [ED], { what: 'ADD datasheet' });
@@ -183,7 +185,7 @@ uiTest('#681 schematic: an adder placed shows its width (ADD4, 4 by its bus pins
   await page.waitDialog('Print — Schematic');
   await page.dialogButton('Save SVG');
   const fs = await import('node:fs/promises');
-  const svg = await fs.readFile(await waitDownload(page, 'Schematic_src_aw.sch.json.svg'), 'utf8');
+  const svg = await fs.readFile(await waitDownload(page, 'Schematic_xc3s250e_src_aw.sch.json.svg'), 'utf8');
   assert.match(svg, />ADD16</);
   assert.equal((svg.match(/>16</g) || []).length, 3, 'the adder\'s three bus widths');
   assert.match(svg, />4</, 'the constant\'s');
@@ -193,9 +195,9 @@ uiTest('#681 schematic: an adder placed shows its width (ADD4, 4 by its bus pins
 uiTest('#1815 schematic: a bus tap\'s Properties refuse an MSB below its LSB (and an LSB above its MSB), saying why; in Portuguese', E, async (page) => {
   const doc = newDoc('tp', 'vhdl');
   doc.symbols.push({ id: 'S1', type: 'slice', x: 300, y: 200, rot: 0, mirror: false, name: 'T1', params: { msb: 2, lsb: 1 } });
-  await makeProject(env, { name: 'TapPj', files: { 'src/tp.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'TapPj', files: { 'xc3s250e/src/tp.sch.json': JSON.stringify(doc) } });
   await page.openProject('TapPj');
-  await page.eval(() => window.SilinxApp.openSch('src/tp.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/tp.sch.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} svg .sym[data-id="S1"]`), [ED], { what: 'drawn' });
   await page.click(`${ED} svg .sym[data-id="S1"] .hitbox`);
   await page.waitFor((ed) => document.querySelector(`${ed} [data-param=msb]`), [ED], { what: 'the tap\'s properties' });
@@ -229,9 +231,9 @@ uiTest('#2041 schematic: the symbol\'s type inside its shape (gates, INV, BUFE, 
   const add = (type, x, y, name, rot = 0, params = {}) => doc.symbols.push({ id: `S${doc.symbols.length + 1}`, type, x, y, rot, mirror: false, name, params: { width: 1, ...params } });
   add('and2', 100, 60, 'u1'); add('inv', 260, 70, 'n1'); add('mux2', 400, 60, 'm1'); add('fdce', 100, 220, 'ff1'); add('or2', 300, 240, 'g2', 90);
   add('nand3b3', 450, 240, 'a_very_long_instance_name'); add('tbuf', 600, 60, 'b1', 0, { enable: 'E' }); add('inv', 620, 220, 'n2', 90);
-  await makeProject(env, { name: 'Inside', files: { 'src/inside.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'Inside', files: { 'xc3s250e/src/inside.sch.json': JSON.stringify(doc) } });
   await page.openProject('Inside');
-  await page.eval(() => window.SilinxApp.openSch('src/inside.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/inside.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 8, [ED], { what: 'the symbols drawn' });
   const where = await page.eval((ed) => [...document.querySelectorAll(`${ed} svg .sym`)].map((g) => {
     const box = g.querySelector('.hitbox').getBBox();

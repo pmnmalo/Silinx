@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -112,11 +114,11 @@ for (const ui of ['silinx', 'tasks']) {
     const saved = await rows(page);
     await choose(page, 0);
     await page.waitDialog('Save Wave Configuration');
-    assert.deepEqual(await dialogText(page), { label: 'File name in the project:', value: 'sim/tb_top.wcfg', options: [], buttons: ['OK', 'Cancel'] });
+    assert.deepEqual(await dialogText(page), { label: 'File name in the project:', value: 'basys2/sim/tb_top.wcfg', options: [], buttons: ['OK', 'Cancel'] });
     await page.dialogButton('OK');
     await page.waitNoDialog();
-    await page.waitFor(() => /^Wave configuration saved to sim\/tb_top\.wcfg$/.test([...document.querySelectorAll('.doc:not([hidden]) .isim-console .isim-ln')].pop()?.textContent || ''), [], { what: 'saved' });
-    const text = await readWs(env, name, 'sim/tb_top.wcfg');
+    await page.waitFor(() => /^Wave configuration saved to basys2\/sim\/tb_top\.wcfg$/.test([...document.querySelectorAll('.doc:not([hidden]) .isim-console .isim-ln')].pop()?.textContent || ''), [], { what: 'saved' });
+    const text = await readWs(env, name, 'basys2/sim/tb_top.wcfg');
     assert.match(text, /^<\?xml version="1\.0" encoding="UTF-8"\?>\n<wave_config>/);
     assert.match(text, /<obj_property name="label">Board<\/obj_property>/);
     assert.match(text, /<obj_property name="Radix">HEXRADIX<\/obj_property>/);
@@ -126,12 +128,12 @@ for (const ui of ['silinx', 'tasks']) {
     assert.deepEqual((await rows(page)).rows, []);
     await choose(page, 1);
     await page.waitDialog('Load Wave Configuration');
-    assert.deepEqual(await dialogText(page), { label: 'Wave configuration:', value: 'sim/tb_top.wcfg', options: ['sim/tb_top.wcfg'], buttons: ['Load', 'Cancel'] });
+    assert.deepEqual(await dialogText(page), { label: 'Wave configuration:', value: 'basys2/sim/tb_top.wcfg', options: ['basys2/sim/tb_top.wcfg'], buttons: ['Load', 'Cancel'] });
     await page.dialogButton('Load');
     await page.waitNoDialog();
     await page.waitFor(() => window.Silinx.active.view.state.rows.length > 0, [], { what: 'loaded' });
     assert.deepEqual(await rows(page), saved);
-    assert.match(await lastIsimLine(page), /^Wave configuration sim\/tb_top\.wcfg loaded: \d+ signals, 2 markers$/);
+    assert.match(await lastIsimLine(page), /^Wave configuration basys2\/sim\/tb_top\.wcfg loaded: \d+ signals, 2 markers$/);
     // the status line: as before, the markers' delta now shown
     assert.deepEqual((await statusLine(page)).fields[0], status.fields[0]);
     // in Portuguese: the ⋮, its entries, the dialogs; saved again over it: asked first
@@ -146,12 +148,12 @@ for (const ui of ['silinx', 'tasks']) {
     await page.waitDialog('Guardar Configuração de Formas de Onda');
     assert.equal((await dialogText(page)).label, 'Nome do ficheiro no projeto:');
     await page.dialogButton('OK');
-    await page.waitFor(() => [...document.querySelectorAll('.dlg-overlay')].pop()?.querySelector('.msg-text')?.textContent === 'sim/tb_top.wcfg já existe. Substituí-lo?', [], { what: 'overwrite asked' });
+    await page.waitFor(() => [...document.querySelectorAll('.dlg-overlay')].pop()?.querySelector('.msg-text')?.textContent === 'basys2/sim/tb_top.wcfg já existe. Substituí-lo?', [], { what: 'overwrite asked' });
     await page.dialogButton('Sim');
     await page.waitNoDialog();
     await choose(page, 1);
     await page.waitDialog('Carregar Configuração de Formas de Onda');
-    assert.deepEqual(await dialogText(page), { label: 'Configuração de formas de onda:', value: 'sim/tb_top.wcfg', options: ['sim/tb_top.wcfg'], buttons: ['Carregar', 'Cancelar'] });
+    assert.deepEqual(await dialogText(page), { label: 'Configuração de formas de onda:', value: 'basys2/sim/tb_top.wcfg', options: ['basys2/sim/tb_top.wcfg'], buttons: ['Carregar', 'Cancelar'] });
     await page.dialogButton('Cancelar');
     await page.waitNoDialog();
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));

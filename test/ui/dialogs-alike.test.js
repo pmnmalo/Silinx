@@ -7,6 +7,8 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -69,7 +71,7 @@ for (const theme of ['light', 'dark']) {
     // the schematic editor's Symbol Info
     await page.openProject(`DlgSch-${theme}`);
     await go(page, 'edit');
-    await page.eval(() => window.SilinxApp.openFile('src/gates.sch.json'));
+    await page.eval(() => window.SilinxApp.openFile('basys2/src/gates.sch.json'));
     await page.waitFor(() => document.querySelector('.doc:not([hidden]) .sch-editor g.sym .hitbox'), [], { what: 'the schematic' });
     await page.click('.doc:not([hidden]) .sch-editor g.sym .hitbox');
     await page.waitFor(() => document.querySelector('.doc:not([hidden]) .se-props .se-infobtn')?.getClientRects().length > 0, [], { what: 'its properties' });
