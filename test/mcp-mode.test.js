@@ -126,7 +126,10 @@ test('#6265 #7301 regression: a Zybo Z7 single device project\'s PS program foll
   await ok('new_project', { name: 'zps', board: 'zybo-z7' });
   await ok('new_source', { project: 'zps', type: 'module', name: 'top', ports: [{ name: 'a' }, { name: 'y', dir: 'out' }] });
   await ok('set_top', { project: 'zps', top: 'top' });
-  await ok('new_source', { project: 'zps', type: 'ps', name: 'main', location: 'ps' });
+  // (its PS program at the project's root, as a Silinx of before left it: New Source puts it in its device's folder, #7341)
+  const { boardPsStarter } = await import('../core/zynq-ps.js');
+  await ok('write_file', { project: 'zps', path: 'ps/main.c', text: boardPsStarter({ board: 'zybo-z7' }) });
+  await P.updateProject('zps', (pj) => ({ ...pj, ps: 'ps/main.c' }));
   assert.equal((await P.readProject('zps')).ps, 'ps/main.c');
   assert.ok(there('zps', 'zybo_z7/src/top.vhd'), 'its HDL in its device\'s folder');
   const up = await ok('set_design_properties', { project: 'zps', mode: 'system' });
