@@ -163,4 +163,5 @@ test('#7410 its folder renamed with its board: basys2 to nexys2, a chip\'s part 
   assert.deepEqual(JSON.parse(renamedBenchDevice(b, 'basys2', 'nexys2')).parts.map((p) => p.label ?? null), ['nexys2', null]);
   assert.equal(renamedBenchDevice(b, 'lab3', 'nexys2'), null);
   assert.equal(folderMovedLine({ from: 'basys2', to: 'nexys2' }), 'Its device\'s folder basys2/ renamed nexys2/ with its board.');
+  assert.equal(folderMovedLine({ from: 'xc3s250e', to: 'xc3s500e' }, false), 'Its device\'s folder xc3s250e/ renamed xc3s500e/ with its device.');
 });

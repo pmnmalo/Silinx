@@ -71,6 +71,6 @@ export async function folderWithBoard(before) {
   const bench = had == null ? null : renamedBenchDevice(had, move.from, move.to);
   if (bench) await api.writeFile(S.project.name, 'bench/bench.circ.json', bench);
   if (!await moveFolder(move.from, move.to)) { if (bench) await api.writeFile(S.project.name, 'bench/bench.circ.json', had); return false; }
-  appLog(folderMovedLine(move), 'info');
+  appLog(folderMovedLine(move, !!S.project.board), 'info');
   return true;
 }

@@ -27,7 +27,7 @@ export const PROJECT_PT_PATTERNS = [
   // (its files moved into its device's folder as it opened, #7013: core/device-folder.js deviceFolderLine)
   [/^Project "(.+)": its files moved into its device's folder, (\S+)\/ \((.+)\), its version before kept\.$/, 'Projeto "$1": os seus ficheiros foram movidos para a pasta do seu dispositivo, $2/ ($3), guardada antes a sua versão.'],
   // (its device's folder renamed with its board, #7410: core/device-folder.js folderMovedLine)
-  [/^Its device's folder (\S+)\/ renamed (\S+)\/ with its board\.$/, 'A pasta do seu dispositivo, $1/, mudou de nome para $2/ com a sua placa.'],
+  [/^Its device's folder (\S+)\/ renamed (\S+)\/ with its (board|device)\.$/, (m, a, b, w) => `A pasta do seu dispositivo, ${a}/, mudou de nome para ${b}/ com ${w === 'board' ? 'a sua placa' : 'o seu dispositivo'}.`],
   // New Source… (web/js/new-source.js): its type, its language
   [/^Created (.+?)(?: \((VHDL(?:-93|-2008)?|Verilog)\))? '(\S+)'\.$/, (m, type, lang, p) => `Nova fonte criada: ${t(type)}${lang ? ` (${lang})` : ''} '${p}'.`],
   // a drawing's HDL made (web/js/drawings.js, core/drawing-sync.js)
