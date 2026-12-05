@@ -62,6 +62,8 @@ uiTest('#5740 Save Version…, Versions…, Restore Project; a version before Re
   await page.leftTab('design');
   const i = await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].findIndex((x) => x.textContent === 'b') + 1, [], { what: 'row b' });
   await page.click('#hier .row .lbl', { index: i - 1, button: 'right' });
+  // (the Design pane's menus a module of their own, loaded on the first right-click, #7198: its menu once it is there, #7271)
+  await page.waitFor(() => [...document.querySelectorAll('body > .menu-popup .mi')].some((m) => m.textContent.trim() === 'Remove…'), [], { what: 'the row\'s menu' });
   await page.click('body > .menu-popup .mi', { text: 'Remove…' });
   await page.waitDialog('Remove Source');
   await page.dialogButton('Remove from Project');
@@ -87,10 +89,12 @@ uiTest('#5740 Save Version…, Versions…, Restore Project; a version before Re
   await page.waitDialog('Versões de Versions');
   assert.deepEqual(await heads(page), ['Versão', 'Hora', 'Autor', 'Feita', 'Nome', 'Ficheiros']);
   assert.equal((await rows(page)).at(-1), '1 | Ana | guardada à mão | before the lab | +3');
-  // (version 4: b in the project again; its file was kept in the folder, only silinx.json written)
+  // (version 4: b in the project again; its file was kept in the folder: silinx.json written, and the bench, its FPGA's
+  // module 'a' again: the remove left no module, the top and the bench's module cleared with it, #6834, #7271)
   await page.dialogButton('Restaurar Projeto');
-  await page.waitConsole(/^Restaurado Versions como a versão 4 o tinha: 0 ficheiro\(s\) escrito\(s\), 0 removido\(s\); o projeto antes disso guardado como versão 5 \(restaure-a para anular\)\.$/m);
+  await page.waitConsole(/^Restaurado Versions como a versão 4 o tinha: 1 ficheiro\(s\) escrito\(s\), 0 removido\(s\); o projeto antes disso guardado como versão 5 \(restaure-a para anular\)\.$/m);
   assert.ok((JSON.parse(await readWs(env, name, 'silinx.json')).files || []).some((f) => f.path === 'src/b.vhd'));
+  assert.equal(JSON.parse(await readWs(env, name, 'bench/bench.circ.json')).parts[0].module, 'a');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual(await warnings(page), []);
 });
