@@ -1,0 +1,70 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// A project's modules and their uses, its instances (#7198, core/module-uses.js): each module once, its uses counted from
+// the HDL's instances and the circuits' chips (a circuit whose HDL is compiled counted once, by its HDL), an unused one
+// none; the instance tree to any depth, a module holding itself a leaf; the examples' tops.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { compile } from '../core/compile.js';
+import { moduleUses, instanceTree, usesLine } from '../core/module-uses.js';
+
+const V = (name, body = 'y <= a;', decl = '') => `library ieee;\nuse ieee.std_logic_1164.all;\nentity ${name} is port (a : in std_logic; y : out std_logic); end ${name};\narchitecture r of ${name} is ${decl}begin ${body} end r;\n`;
+const SRC = [{ path: 'src/top.vhd', text: V('top', 'u1 : entity work.mid port map (a, open); u2 : entity work.mid port map (a, y);') },
+  { path: 'src/mid.vhd', text: V('mid', 'x : entity work.leaf port map (a, y);') }, { path: 'src/leaf.vhd', text: V('leaf') }, { path: 'src/spare.vhd', text: V('spare') }];
+
+test('#7198 moduleUses: each module once, its uses by the HDL\'s instances and the bench\'s chips; an unused one none', () => {
+  const lib = compile(SRC);
+  const bench = { name: 'bench', parts: [{ id: 'U1', type: 'module:mid', x: 0, y: 0 }, { id: 'U2', type: 'module:spare', label: 'sp', x: 0, y: 0 }, { id: 'S1', type: 'logic-switch', x: 0, y: 0 }] };
+  const u = moduleUses(lib, { circuits: { 'bench/bench.circ.json': bench } });
+  assert.deepEqual(u.map(usesLine), ['leaf ×1 (x in mid)', 'mid ×3 (u1 in top, u2 in top, U1 in bench/bench.circ.json)', 'spare ×1 (sp in bench/bench.circ.json)', 'top ×0']);
+  assert.deepEqual(u.find((x) => x.name === 'top'), { name: 'top', file: 'src/top.vhd', uses: [] });
+  // (a circuit whose module is compiled: its chips counted once, by its HDL's instances)
+  const circ = { name: 'top', parts: [{ id: 'U9', type: 'module:leaf', x: 0, y: 0 }] };
+  assert.equal(usesLine(moduleUses(lib, { circuits: { 'src/top.circ.json': circ } }).find((x) => x.name === 'leaf')), 'leaf ×1 (x in mid)');
+  // (the project's own modules only)
+  assert.deepEqual(moduleUses(lib, { modules: ['leaf', 'MID'] }).map((x) => x.name), ['leaf', 'mid']);
+});
+
+test('#7198 instanceTree: the instances to any depth, in the Design pane\'s order; a module holding itself a leaf; an unknown top none', () => {
+  const lib = compile(SRC);
+  assert.deepEqual(instanceTree(lib, 'top'), [
+    { instance: 'u1', module: 'mid', children: [{ instance: 'x', module: 'leaf', children: [] }] },
+    { instance: 'u2', module: 'mid', children: [{ instance: 'x', module: 'leaf', children: [] }] }]);
+  assert.deepEqual(instanceTree(lib, 'nothere'), []);
+  const loop = compile([{ path: 'a.v', text: 'module a(input x); b u(x); endmodule\nmodule b(input x); a v(x); endmodule\n' }]);
+  assert.deepEqual(instanceTree(loop, 'a'), [{ instance: 'u', module: 'b', children: [{ instance: 'v', module: 'a', children: [] }] }]);
+});
+
+test('#7198 the examples: every top\'s tree and every module counted, the top unused', () => {
+  const root = path.join(import.meta.dirname, '..', 'examples');
+  for (const e of ['pong-fpga', 'clock-fpga', 'stopwatch-fpga']) {
+    const pj = JSON.parse(fs.readFileSync(path.join(root, e, 'silinx.json'), 'utf8'));
+    const lib = compile(pj.files.filter((f) => f.role !== 'sim' && /^(vhdl|verilog)$/.test(f.lang)).map((f) => ({ path: f.path, text: fs.readFileSync(path.join(root, e, f.path), 'utf8') })));
+    const u = moduleUses(lib), top = u.find((x) => x.name.toLowerCase() === String(pj.top).toLowerCase());
+    assert.deepEqual(top.uses, [], `${e}: its top unused`);
+    const seen = new Set(), walk = (t) => { for (const r of t) { seen.add(r.module.toLowerCase()); walk(r.children); } };
+    walk(instanceTree(lib, pj.top));
+    for (const m of u.filter((x) => x.uses.length)) assert.ok(seen.has(m.name.toLowerCase()) || m.uses.every((x) => !seen.has(x.in.toLowerCase())), `${e}: ${m.name}`);
+  }
+});
+
+test('#7198 the MCP\'s project_info: the modules with their uses, the instances under the bench (its device\'s top, its chips)', async () => {
+  const fsp = await import('node:fs/promises');
+  const { scratchEnv } = await import('./server-helpers.js');
+  const tmp = await scratchEnv('silinx-module-uses-');
+  try {
+    const { handle } = await import('../server/mcp.js');
+    let id = 0;
+    const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result; assert.equal(r.isError, false, r.content[0].text); return { text: r.content[0].text, data: r.structuredContent }; };
+    await call('new_project_from_example', { name: 'pp', example: 'pong-fpga' });
+    const r = await call('project_info', { project: 'pp' });
+    assert.deepEqual(r.data.modules.map((m) => [m.name, m.uses.length]), [['debounce', 4], ['pong', 0], ['sevenseg', 1]]);
+    const lines = r.text.split('\n');
+    assert.ok(lines.includes('  modules (their uses): debounce ×4; pong ×0; sevenseg ×1'));
+    const at = lines.indexOf('  instances (the Design pane\'s Hierarchy):');
+    assert.deepEqual(lines.slice(at + 1, at + 10), ['    pp (bench.circ.json)', '      Basys2 (xc3s250e-4-cp132)', '        pong (top)', '          db1 : debounce', '          db2 : debounce',
+      '          dbL : debounce', '          dbR : debounce', '          display : sevenseg', '  stored in the folder <workspace>/pp on the disk; last back-up: none recorded']);
+    assert.deepEqual(r.data.instances.children[0].children[0].children.map((x) => `${x.instance}:${x.module}`), ['db1:debounce', 'db2:debounce', 'dbL:debounce', 'dbR:debounce', 'display:sevenseg']);
+  } finally { await fsp.rm(tmp, { recursive: true, force: true }); }
+});

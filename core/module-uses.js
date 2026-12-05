@@ -1,0 +1,58 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// A project's modules and where they are used, and its instances under its bench (#7198, the project model #7189's phase 10:
+// the Design pane's Modules and Hierarchy, the MCP's project_info): each module once with its uses (an instance in another
+// module's HDL; a chip on the bench or in a circuit), an unused one none (a library); the hierarchy the bench's devices,
+// each its top's instances to any depth (a module that comes back to itself a leaf there), and the bench's chips.
+// Isomorphic module.
+import { instancesOf, instanceOrder, naturalCompare } from './hier-order.js';
+
+const lc = (s) => String(s ?? '').toLowerCase();
+const CHIP = /^module:(.+)$/;
+
+/**
+ * The modules of `lib` (`modules`: their names, the project's own; all of lib's but packages when none) with their uses:
+ * [{ name, file, uses: [{ in, instance }] }] by name, `in` the module that holds the instance, or the path of the circuit
+ * (`circuits`: { path: model }) whose chip it is (a circuit whose module is in `lib` counted by its HDL's instances).
+ */
+export function moduleUses(lib, { modules = null, circuits = {} } = {}) {
+  const mods = [...lib.modules.values()].filter((m) => m.kind !== 'package' && (!modules || modules.some((n) => lc(n) === lc(m.name))));
+  const out = new Map(mods.map((m) => [lc(m.name), { name: m.name, file: m.file, uses: [] }]));
+  for (const m of lib.modules.values()) {
+    if (m.kind === 'package') continue;
+    for (const i of instancesOf(m)) out.get(lc(i.module))?.uses.push({ in: m.name, instance: i.name });
+  }
+  for (const [path, c] of Object.entries(circuits)) {
+    if (lib.modules.has(lc(c?.name))) continue;
+    for (const p of c?.parts ?? []) { const k = CHIP.exec(p.type)?.[1]; if (k) out.get(lc(k))?.uses.push({ in: path, instance: p.label || p.id }); }
+  }
+  return [...out.values()].sort((a, b) => naturalCompare(a.name, b.name));
+}
+
+/** The instances under the module `top` of `lib`, to any depth: [{ instance, module, children }], each module's in the Design
+ *  pane's order; a module that holds itself (through others) a leaf where it comes back; none for a module not in `lib`. */
+export function instanceTree(lib, top, above = []) {
+  const m = lib.modules.get(lc(top));
+  if (!m || above.includes(lc(top))) return [];
+  return instanceOrder(instancesOf(m)).map((i) => ({ instance: i.name, module: i.module, children: instanceTree(lib, i.module, [...above, lc(top)]) }));
+}
+
+/** A module's uses as the Modules view says them: `traffic ×4`, its count, its places (in, instance). */
+export const usesLine = (u) => `${u.name} ×${u.uses.length}${u.uses.length ? ` (${u.uses.map((x) => `${x.instance} in ${x.in}`).join(', ')})` : ''}`;
+
+/**
+ * The Design pane's tree `tree` (core/project-nodes.js systemTree's rows) with its instances (the Hierarchy view): under each
+ * device's row its top's instances (`topOf(nodeId)`: its top module, or null), on each bench's row its chips
+ * (`chipsOf(circuitPath)`: [{ instance, module }]); a copy, rows { kind: 'instance' | 'chip', instance, module, children }.
+ */
+export function withInstances(tree, lib, { topOf = () => null, chipsOf = () => [] } = {}) {
+  const inst = (r) => ({ kind: 'instance', instance: r.instance, module: r.module, children: r.children.map(inst) });
+  const walk = (row) => {
+    const top = row.kind === 'node' ? topOf(row.node) : null;
+    const chips = row.kind === 'bench' ? chipsOf(row.circuit).map((c) => ({ kind: 'chip', instance: c.instance, module: c.module, children: [] })) : [];
+    return { ...row, children: [...(top ? [{ kind: 'instance', instance: top, module: top, top: true, children: instanceTree(lib, top).map(inst) }] : []), ...row.children.map(walk), ...chips] };
+  };
+  return walk(tree);
+}
+
+/** A bench's or a circuit's chips (`m` its model): [{ instance (its label, else its id), module }]. */
+export const chipsOfCircuit = (m) => (m?.parts ?? []).flatMap((p) => { const k = CHIP.exec(p.type)?.[1]; return k ? [{ instance: p.label || p.id, module: k }] : []; });
