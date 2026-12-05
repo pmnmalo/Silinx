@@ -7,6 +7,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 let tmp;
 before(async () => { tmp = fs.realpathSync(await scratchEnv('silinx-mcp-kicad-scope-')); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
@@ -33,15 +36,15 @@ test('two projects\' parts/ttl.kicad_sym#X at once: each call\'s check, part inf
     await ok('new_source', { project: p, type: 'circuit', name: 'c', language: 'vhdl' });
     fs.mkdirSync(path.join(tmp, 'ws', p, 'parts'), { recursive: true });
     fs.writeFileSync(path.join(tmp, 'ws', p, 'parts', 'ttl.kicad_sym'), lib(sym));
-    const r = await call('edit_circuit', { project: p, path: 'src/c.circ.json', operations: [{ op: 'add', type: 'parts/ttl.kicad_sym#X', at: [40, 20], id: 'U1' }] });
+    const r = await call('edit_circuit', { project: p, path: 'xc3s250e/src/c.circ.json', operations: [{ op: 'add', type: 'parts/ttl.kicad_sym#X', at: [40, 20], id: 'U1' }] });
     assert.equal(r.text.split('\n')[1], CHECK[p], r.text);
   }
   const runs = [];
   for (let k = 0; k < 12; k++) {
     for (const p of ['a', 'b']) {
-      runs.push(call('check_drawing', { project: p, file: 'src/c.circ.json' }).then((r) => ['check', p, r.text.split('\n')[0]]));
+      runs.push(call('check_drawing', { project: p, file: 'xc3s250e/src/c.circ.json' }).then((r) => ['check', p, r.text.split('\n')[0]]));
       runs.push(call('circuit_parts', { project: p, type: 'parts/ttl.kicad_sym#X' }).then((r) => ['parts', p, r.text.split('\n')[1]]));
-      runs.push(call('edit_circuit', { project: p, path: 'src/c.circ.json', operations: [{ op: 'move', id: 'U1', at: [40, 20 + (k % 2)] }] }).then((r) => ['edit', p, r.text.split('\n')[1]]));
+      runs.push(call('edit_circuit', { project: p, path: 'xc3s250e/src/c.circ.json', operations: [{ op: 'move', id: 'U1', at: [40, 20 + (k % 2)] }] }).then((r) => ['edit', p, r.text.split('\n')[1]]));
     }
   }
   const want = { check: CHECK, parts: { a: 'Behaves as the 7400 of the library (by its part number).', b: 'Drawn only: not simulated, its pins drive nothing.' }, edit: CHECK };

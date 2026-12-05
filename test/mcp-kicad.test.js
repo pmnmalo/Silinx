@@ -7,6 +7,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 
 let tmp, ex;
 const FIX = new URL('./fixtures/kicad/project/parts/', import.meta.url);
@@ -89,21 +92,21 @@ test('import_part: a footprint, then a library and its symbols said, its Silinx 
 });
 
 test('edit_circuit places the project\'s KiCad parts; its check, its HDL file, simulate_drawing', async () => {
-  const e = await ok('edit_circuit', { project: 'k', path: 'src/kc.circ.json', operations: [{ op: 'add', type: T('74HC00'), at: [40, 20] }, { op: 'wire', from: 'U1.14', to: 'BB1.tp30' },
+  const e = await ok('edit_circuit', { project: 'k', path: 'xc3s250e/src/kc.circ.json', operations: [{ op: 'add', type: T('74HC00'), at: [40, 20] }, { op: 'wire', from: 'U1.14', to: 'BB1.tp30' },
     { op: 'wire', from: 'U1.7', to: 'BB1.tn29' }, { op: 'add', type: T('SENSOR'), at: [40, 30] }] });
   // (w5, w6: a new circuit has w1 to w4 already, its supply's two wires and its rails' jumpers, #4929)
   assert.deepEqual(e.text.split('\n'), [`U1 (${T('74HC00')}) added`, 'w5 wired from "U1.14" to "BB1.tp30"', 'w6 wired from "U1.7" to "BB1.tn29"', `U2 (${T('SENSOR')}) added`,
-    'WARNING: U2 (TEST-SENSOR) is drawn only: it is not simulated and its pins drive nothing', 'Process "Check Circuit" of kc.circ.json completed successfully with 1 warning(s).', 'src/kc.vhd updated from src/kc.circ.json']);
+    'WARNING: U2 (TEST-SENSOR) is drawn only: it is not simulated and its pins drive nothing', 'Process "Check Circuit" of kc.circ.json completed successfully with 1 warning(s).', 'xc3s250e/src/kc.vhd updated from xc3s250e/src/kc.circ.json']);
   assert.deepEqual([e.data.errors, e.data.warnings], [[], [{ message: 'U2 (TEST-SENSOR) is drawn only: it is not simulated and its pins drive nothing', item: 'U2' }]]);
-  assert.match(read('src/kc.vhd'), /^-- Parts {7}: U1 \(74HC00, as the SN74LS00\), U2 \(TEST-SENSOR, drawn only\)$/m);
-  assert.match(read('src/kc.vhd'), /^entity kc_sn74ls00 is$/m);
-  assert.equal(JSON.parse(read('src/kc.circ.json')).parts.find((p) => p.id === 'U1').type, T('74HC00'), 'the file names the part by its library and symbol');
-  assert.equal((await ok('check_drawing', { project: 'k', file: 'src/kc.circ.json' })).text,
+  assert.match(read('xc3s250e/src/kc.vhd'), /^-- Parts {7}: U1 \(74HC00, as the SN74LS00\), U2 \(TEST-SENSOR, drawn only\)$/m);
+  assert.match(read('xc3s250e/src/kc.vhd'), /^entity kc_sn74ls00 is$/m);
+  assert.equal(JSON.parse(read('xc3s250e/src/kc.circ.json')).parts.find((p) => p.id === 'U1').type, T('74HC00'), 'the file names the part by its library and symbol');
+  assert.equal((await ok('check_drawing', { project: 'k', file: 'xc3s250e/src/kc.circ.json' })).text,
     'WARNING: U2 (TEST-SENSOR) is drawn only: it is not simulated and its pins drive nothing\nProcess "Check Circuit" of kc.circ.json completed successfully with 1 warning(s).');
-  assert.equal((await ok('simulate_drawing', { project: 'k', file: 'src/kc.circ.json', cycles: [{}] })).text, 'kc.circ.json from time 0, 1 step(s):\nstart: t = 10 ns; LEDs none\nstep 0: inputs none; t = 10 ns; LEDs none');
+  assert.equal((await ok('simulate_drawing', { project: 'k', file: 'xc3s250e/src/kc.circ.json', cycles: [{}] })).text, 'kc.circ.json from time 0, 1 step(s):\nstart: t = 10 ns; LEDs none\nstep 0: inputs none; t = 10 ns; LEDs none');
   // its library removed: the part is no more, the check says it
   fs.rmSync(path.join(tmp, 'ws', 'k', 'parts', 'ttl.kicad_sym'));
-  const gone = await ok('check_drawing', { project: 'k', file: 'src/kc.circ.json' });
+  const gone = await ok('check_drawing', { project: 'k', file: 'xc3s250e/src/kc.circ.json' });
   assert.match(gone.text, new RegExp(`^ERROR: U1: no part '${T('74HC00').replace(/[.#]/g, '\\$&')}' in the library$`, 'm'));
 });
 

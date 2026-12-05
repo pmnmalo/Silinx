@@ -11,6 +11,9 @@ import fs from 'node:fs';
 import { scratchEnv } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 let tmp;
 const { handle } = await import('../server/mcp.js');
 const P = await import('../server/projects.js');
@@ -45,9 +48,9 @@ const HEAD = ['Started : "Verify Equivalence".', 'Verifying \'cnt\' against its 
 before(async () => {
   tmp = await scratchEnv('silinx-mcp-verify-');
   await ok('new_project', { name: 'v' });
-  await ok('write_file', { project: 'v', path: 'src/cnt.vhd', text: CNT });
+  await ok('write_file', { project: 'v', path: 'xc3s250e/src/cnt.vhd', text: CNT });
   await ok('set_top', { project: 'v', top: 'cnt' });
-  await ok('write_file', { project: 'v', path: 'sim/cnt_ref.v', text: REF(9) });
+  await ok('write_file', { project: 'v', path: 'xc3s250e/sim/cnt_ref.v', text: REF(9) });
 });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
@@ -55,7 +58,7 @@ test('verify: a difference: the counterexample written as a test bench, replayed
   for (const [lang, ext, end] of [['vhdl', 'vhd', 'simulation finished ($failure) at 205 ns'], ['verilog', 'v', 'simulation finished ($finish) at 205 ns']]) {
     const r = await call('verify', { project: 'v', reference: 'cnt_ref', ...(lang === 'verilog' ? { language: lang } : {}) });
     assert.equal(r.isError, false, r.text);
-    const bench = `sim/verify_cnt.${ext}`;
+    const bench = `xc3s250e/sim/verify_cnt.${ext}`;
     assert.equal(r.text, [...HEAD, 'ERROR:Verify - \'cnt\' differs from its reference \'cnt_ref\' at clock cycle 11: q = 1010, the reference\'s q = 0000.',
       `The counterexample's test bench: ${bench} (it replays the 11 clock cycle(s) in the simulator, both modules side by side).`,
       'Process "Verify Equivalence" failed', 'Simulation of verify_cnt:', '  clock cycle 11: q = 1010, the reference\'s q = 0000',
@@ -74,23 +77,23 @@ test('verify: written again by the next check; the reference fixed: proved; a de
   await ok('verify', { project: 'v', reference: 'cnt_ref' });
   await ok('verify', { project: 'v', reference: 'cnt_ref', depth: 30 });   // (its own test bench, replaced)
   await ok('verify', { project: 'v', reference: 'cnt_ref', language: 'verilog' });   // (the VHDL one replaced by the Verilog one)
-  assert.deepEqual((await P.readProject('v')).files.filter(f => /verify_cnt/.test(f.path)).map(f => f.path), ['sim/verify_cnt.v']);
+  assert.deepEqual((await P.readProject('v')).files.filter(f => /verify_cnt/.test(f.path)).map(f => f.path), ['xc3s250e/sim/verify_cnt.v']);
   await ok('verify', { project: 'v', reference: 'cnt_ref' });
-  await ok('write_file', { project: 'v', path: 'sim/cnt_ref.v', text: REF(15) });
+  await ok('write_file', { project: 'v', path: 'xc3s250e/sim/cnt_ref.v', text: REF(15) });
   const p = await ok('verify', { project: 'v', module: 'cnt', reference: 'cnt_ref' });
   assert.equal(p.text, [...HEAD, 'Proved: \'cnt\' gives the outputs of \'cnt_ref\' for every input sequence (signal by signal by induction, the signals matched by name).', 'Process "Verify Equivalence" completed successfully'].join('\n'));
   // (the proof's method, #3262)
   assert.deepEqual(p.data, { project: 'v', module: 'cnt', reference: 'cnt_ref', status: 'proved', depth: 20, method: 'structural', errors: [], warnings: [] });
-  await ok('write_file', { project: 'v', path: 'sim/cnt_ref.v', text: REF(9) });
+  await ok('write_file', { project: 'v', path: 'xc3s250e/sim/cnt_ref.v', text: REF(9) });
   const b = await ok('verify', { project: 'v', reference: 'cnt_ref', depth: 5 });
   // (the difference after the depth, ABC's pdr's: its clock cycle, #3262)
   assert.deepEqual([b.data.status, b.data.beyond, b.text.split('\n').slice(2)], ['bounded', 11, ['WARNING:Verify - no difference in the first 5 clock cycle(s), but ABC\'s pdr finds one at clock cycle 11: a depth of 11 shows it.',
     'Process "Verify Equivalence" completed successfully with 1 warning(s)']]);
   // test_bench false: the counterexample only
-  await ok('delete_file', { project: 'v', path: 'sim/verify_cnt.vhd' });
+  await ok('delete_file', { project: 'v', path: 'xc3s250e/sim/verify_cnt.vhd' });
   const n = await ok('verify', { project: 'v', reference: 'cnt_ref', test_bench: false });
   assert.deepEqual([n.data.testBench, n.data.replay], [null, []]);
-  assert.ok(!(await P.readProject('v')).files.some(f => f.path === 'sim/verify_cnt.vhd'));
+  assert.ok(!(await P.readProject('v')).files.some(f => f.path === 'xc3s250e/sim/verify_cnt.vhd'));
 });
 
 test('verify: the refusals', async () => {
@@ -98,10 +101,10 @@ test('verify: the refusals', async () => {
   assert.deepEqual([r.isError, r.text], [true, ['Started : "Verify Equivalence".', 'ERROR:Verify - the reference \'nothing\' is not a module of the project', 'Process "Verify Equivalence" failed'].join('\n')]);
   assert.deepEqual(r.data.errors, ['the reference \'nothing\' is not a module of the project']);
   // a file of the user's where the test bench goes: left as it is
-  await ok('write_file', { project: 'v', path: 'sim/verify_cnt.vhd', text: '-- mine\n' });
+  await ok('write_file', { project: 'v', path: 'xc3s250e/sim/verify_cnt.vhd', text: '-- mine\n' });
   const m = await call('verify', { project: 'v', reference: 'cnt_ref' });
-  assert.deepEqual([m.isError, m.text], [true, 'verify: sim/verify_cnt.vhd exists and is not a test bench of Verify: rename it, or give test_bench false']);
-  assert.equal(await P.readFile('v', 'sim/verify_cnt.vhd'), '-- mine\n');
+  assert.deepEqual([m.isError, m.text], [true, 'verify: xc3s250e/sim/verify_cnt.vhd exists and is not a test bench of Verify: rename it, or give test_bench false']);
+  assert.equal(await P.readFile('v', 'xc3s250e/sim/verify_cnt.vhd'), '-- mine\n');
   const none = await call('verify', { project: 'v' });
   assert.deepEqual([none.isError, none.text], [true, ['Started : "Verify Assertions".', 'ERROR:Verify - \'cnt\' has no assertion to prove (VHDL: assert … severity warning, error or failure; Verilog: assert (…) or assert property (@(posedge clk) …))', 'Process "Verify Assertions" failed'].join('\n')]);
   assert.equal((await call('verify', { project: 'nope', reference: 'x' })).text, 'verify: no project \'nope\' in the workspace');
@@ -110,19 +113,19 @@ test('verify: the refusals', async () => {
 test('verify with no reference: the module\'s assertions; one that fails replayed, its message; fixed: proved', async () => {
   await ok('new_project', { name: 'a' });
   const text = CNT.replace('    if rising_edge(clk) then\n', '    if rising_edge(clk) then\n      assert c /= 9 report "c reached 9" severity error;\n');
-  await ok('write_file', { project: 'a', path: 'src/cnt.vhd', text });
+  await ok('write_file', { project: 'a', path: 'xc3s250e/src/cnt.vhd', text });
   await ok('set_top', { project: 'a', top: 'cnt' });
   const r = await ok('verify', { project: 'a' });
   assert.equal(r.text, ['Started : "Verify Assertions".', 'Proving the 1 assertion(s) of \'cnt\': Yosys\'s SAT solver, at most 20 clock cycle(s), then a proof by induction.',
-    'ERROR:Verify - an assertion of \'cnt\' fails at clock cycle 10: src/cnt.vhd:8: c reached 9.',
-    'The counterexample\'s test bench: sim/verify_cnt.vhd (it replays the 10 clock cycle(s) in the simulator).', 'Process "Verify Assertions" failed',
+    'ERROR:Verify - an assertion of \'cnt\' fails at clock cycle 10: xc3s250e/src/cnt.vhd:8: c reached 9.',
+    'The counterexample\'s test bench: xc3s250e/sim/verify_cnt.vhd (it replays the 10 clock cycle(s) in the simulator).', 'Process "Verify Assertions" failed',
     'Simulation of verify_cnt:', '  c reached 9', '  VERIFY: 10 clock cycle(s) replayed'].join('\n'));
   assert.deepEqual([r.data.reference, r.data.status, r.data.cycle, r.data.failure, r.data.asserts, r.data.assumes, r.data.testBench, r.data.counterexample.length, r.data.warnings],
-    [null, 'failed', 10, { file: 'src/cnt.vhd', line: 8, text: 'c reached 9' }, 1, 0, 'sim/verify_cnt.vhd', 10, []]);
+    [null, 'failed', 10, { file: 'xc3s250e/src/cnt.vhd', line: 8, text: 'c reached 9' }, 1, 0, 'xc3s250e/sim/verify_cnt.vhd', 10, []]);
   const s = await ok('simulate', { project: 'a', top: 'verify_cnt', time_ns: 1000, signals: ['q'] });
   assert.deepEqual(s.data.log.map(l => l.text), r.data.replay);
   // saturating at 9: proved
-  await ok('write_file', { project: 'a', path: 'src/cnt.vhd', text: text.replace("elsif en = '1' then", "elsif en = '1' and c /= 9 then").replace('assert c /= 9 report "c reached 9"', 'assert c <= 9 report "c above 9"') });
+  await ok('write_file', { project: 'a', path: 'xc3s250e/src/cnt.vhd', text: text.replace("elsif en = '1' then", "elsif en = '1' and c /= 9 then").replace('assert c /= 9 report "c reached 9"', 'assert c <= 9 report "c above 9"') });
   const p = await ok('verify', { project: 'a', module: 'cnt', depth: 8 });
   assert.deepEqual(p.data, { project: 'a', module: 'cnt', reference: null, status: 'proved', depth: 8, asserts: 1, assumes: 0, induction: 2, errors: [], warnings: [] });
   assert.equal(p.text.split('\n')[2], 'Proved: the assertions of \'cnt\' hold for every input sequence (by induction over 2 clock cycle(s)).');
@@ -132,9 +135,9 @@ test('verify with a property: a state diagram\'s state never reached (failed, re
   await ok('new_project_from_example', { example: 'traffic-fpga', name: 'tp' });
   const r = await ok('verify', { project: 'tp', module: 'traffic', property: 'never', state: 'NIGHT' });
   assert.equal(r.text, ['Started : "Verify Property".', 'Proving that \'traffic\' never reaches state NIGHT: Yosys\'s SAT solver, at most 20 clock cycle(s), then a proof by induction.',
-    'ERROR:Verify - \'traffic\' reaches state NIGHT at clock cycle 2.', 'The counterexample\'s test bench: sim/verify_traffic.vhd (it replays the 2 clock cycle(s) in the simulator).',
+    'ERROR:Verify - \'traffic\' reaches state NIGHT at clock cycle 2.', 'The counterexample\'s test bench: basys2/sim/verify_traffic.vhd (it replays the 2 clock cycle(s) in the simulator).',
     'Process "Verify Property" failed', 'Simulation of verify_traffic:', '  traffic reaches state NIGHT', '  VERIFY: 2 clock cycle(s) replayed'].join('\n'));
-  assert.deepEqual([r.data.status, r.data.holds, r.data.cycle, r.data.testBench, r.data.property, r.data.warnings], ['failed', false, 2, 'sim/verify_traffic.vhd', { kind: 'never', state: 'NIGHT' }, []]);
+  assert.deepEqual([r.data.status, r.data.holds, r.data.cycle, r.data.testBench, r.data.property, r.data.warnings], ['failed', false, 2, 'basys2/sim/verify_traffic.vhd', { kind: 'never', state: 'NIGHT' }, []]);
   const s = await ok('simulate', { project: 'tp', top: 'verify_traffic', time_ns: 1000, signals: ['phase'] });
   assert.deepEqual(s.data.log.map(l => l.text), r.data.replay);
   const w = await ok('verify', { project: 'tp', module: 'traffic', property: 'reach', state: 'WALK' });
@@ -152,7 +155,7 @@ test('#3261 verify\'s time_limit: blinky\'s ASM chart stopped after 3 s (timeout
   const asm = JSON.parse(fs.readFileSync(new URL('../examples/blinky-fpga/src/speed_ctrl.asm.json', import.meta.url), 'utf8'));
   asm.generics.find(g => g.name === 'DEBOUNCE').default = 1000000;
   for (const x of asm.registers) if (/^cnt_/.test(x.name)) x.width = 22;
-  await ok('write_file', { project: 'bt', path: 'src/speed_ctrl.asm.json', text: JSON.stringify(asm, null, 2) + '\n' });
+  await ok('write_file', { project: 'bt', path: 'basys2/src/speed_ctrl.asm.json', text: JSON.stringify(asm, null, 2) + '\n' });
   const t0 = Date.now();
   const r = await ok('verify', { project: 'bt', module: 'speed_ctrl', property: 'reach', state: 'WAIT_RELEASE', depth: 200, time_limit: 3 });
   assert.ok(Date.now() - t0 < 8000, 'stopped at its limit');
