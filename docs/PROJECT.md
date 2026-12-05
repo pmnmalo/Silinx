@@ -73,7 +73,8 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   `logic` (a circuit) or `fpga` (its device back) for a project that is not multi-device, and `new_project`'s `profile`
   is a deprecated name of `start`.
 * `ps` (#4686): a single device project on a Zynq board's (the Zybo Z7, the Arty Z7) processing system's program, a C file of
-  its `ps/` (`ps/main.c`), as a System's FPGA node's `ps` is (`<id>/ps/main.c`, `core/zynq-ps.js`); the PL's build leaves
+  its device's folder's `ps/` (`zybo_z7/ps/main.c`, #7200), as a System's FPGA node's `ps` is (`<id>/ps/main.c`,
+  `core/zynq-ps.js`; a project of before not moved into its folder yet, its `ps/` at its root); the PL's build leaves
   `ps/` out, and Silinx HLS does not take its C. New Source's PS Program (Zynq) writes one (its starter), the first
   one the project's `ps`; the Design pane shows it under the PS (Cortex-A9), whose [Import] copies a program's files
   into `ps/` (its `.c`, `.h`, `.s`, `.S`, `.ld`, #6100; the MCP's `import_source` with `ps`), the first `.c` the `ps` when

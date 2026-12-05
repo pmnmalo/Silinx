@@ -1,6 +1,6 @@
 // Any project's System (roadmap #5416's phase 3: every project a System), read only: the model of a System document
 // (core/system-doc.js: format, version, name, nodes, links) for every project. A multi-device project's is its System document
-// as it reads (its top: one of the Embedded / SoC or System profile with no module as its top, #5440); any other's is implicit, derived here from its silinx.json and
+// as it reads (its top: one of the Embedded / SoC or System profile with no module as its top, #5440); any other's is derived here from its silinx.json (its node a System's, #7200) and
 // nothing written (no .sys.json; silinx.json as it is): one node, no link. The FPGA node carries its project's board (its
 // variant the board's for the device), device, top module and constraints as silinx.json says them; a design project's node
 // (kind design: drawings simulated, no board) its top module. core/project-nodes.js reads its nodes from here.
@@ -26,7 +26,7 @@ function singleNode(pj) {
   const variant = variantOf(pj.board, pj.device);
   // (its id its device's folder, its bench's part's label, when its files are in one (#7013, #7200's step 2: a single
   // device's node a real one, as a multi-device project's, core/bench-system.js); else fpga, a project of before at its root)
-  // (a Zynq board's PS's program, in its folder's ps/, or at the project's root, ps/…, #4686)
+  // (a Zynq board's PS's program, in its device's folder's ps/, #4686, #7200)
   return { id: deviceDir(pj) ?? 'fpga', kind: 'fpga', module: pj.top || null, board: pj.board ?? null, ...(variant != null ? { variant: String(variant) } : {}),
     device: pj.device ?? null, constraints: pj.constraints ?? null, ...(pj.ps ? { ps: String(pj.ps) } : {}), ...(pj.psClocks ? { psClocks: pj.psClocks } : {}), lang: baseLang({ kind: 'fpga' }, pj.preferredLanguage), ...at };
 }
