@@ -794,8 +794,9 @@ keeps the System's name. A System document of before (`<name>.sys.json`, #4697) 
 onto its bench (#6477, below).
 
 Any project has a System (#5437, #5416's phase 3, `core/project-system.js`, read only): a multi-device project's is its
-bench's; an FPGA or a design project's is implicit, derived from its `silinx.json` with nothing written, one node (its
-board, device, top module and constraints) and no link. The MCP's `project_info` gives it (`system`), and
+bench's; a single device project's or a design project's is derived from its `silinx.json` with nothing written, one node
+(its board, device, top module and constraints) and no link, a node like a System's (#7200): a single device's named by its
+device's folder (`basys2`), where its files are. The MCP's `project_info` gives it (`system`), and
 `core/project-nodes.js` gives any project's nodes (#5414, #5416's phase 2).
 
 - **Its canvas is the bench**, in the Circuit editor: the Parts panel places the boards and the instruments, the Cable
@@ -1478,8 +1479,9 @@ installer's `/Applications/ArmGNUToolchain/<version>/arm-none-eabi/bin`. Or, as 
 this computer's own Docker. The MCP's `toolchain_info` says which one is used and why the other is not. The browser edition has no compiler: it needs a server (clang and lld in
 WebAssembly: #5904).
 
-- The program: the C (`.c`, `.h`) and assembly (`.s`, `.S`) of the node's `ps/` (a single device project's `ps/` at its root), copied
-  into its build folder (`build/nodes/<id>/ps/`, a single device project's `build/ps/`) and linked there to `out/<id>.elf` (`out/ps.elf`).
+- The program: the C (`.c`, `.h`) and assembly (`.s`, `.S`) of the node's `ps/` (a single device project's node's too, its device's
+  folder's, #7200; a project of before not moved yet, its root's), copied into its build folder (`build/nodes/<id>/ps/`) and linked
+  there to `out/<id>.elf`.
 - Bare metal on CPU 0, in the on-chip memory (no DDR): Silinx's startup code (the vectors at 0, the Supervisor mode with
   the interrupts off, the stack, the `.bss` zeroed, `main` called) and linker script (the OCM's low 192 KB,
   0x00000000–0x0002FFFF, where the boot ROM leaves it after a reset; its 16 KB stack at the top), unless `ps/` has its own
@@ -2125,7 +2127,8 @@ The existing `program_board` and `capture` serve the FPGA nodes.
      FPGA node on a board with a `ps` (the Zybo Z7, the Arty Z7), its PL built as any FPGA board's, its processing
      system's program its `ps`, a C file of its folder's `ps/` (`core/zynq-ps.js`: its place, its checks, its starter
      program, its description; the PL's build leaves `ps/` out), set by edit_circuit's `set` of its part's `ps` (its starter written when the
-     project has none); a single device project on a Zynq board the same, its silinx.json's `ps` at the root (`ps/main.c`);
+     project has none); a single device project on a Zynq board the same, its silinx.json's `ps` in its device's folder
+     (`zybo_z7/ps/main.c`, #7200);
      in the interface (part 2b) the node's Properties' PS program and New PS Program (its starter written when the
      System is saved), New Source's PS Program (Zynq) in a single device project (the MCP's new_source `ps`), the Design pane's
      PS (Cortex-A9) row with its program; a PS's C is never a Silinx HLS source; its program compiled by the user's

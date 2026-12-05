@@ -1,6 +1,6 @@
 // A project's nodes (#5414, roadmap #5416's phase 2: every project a System): what the Design pane shows as branches and
 // the MCP server's project_info says, from one function. Read from the project's System (core/project-system.js, #5416's
-// phase 3): an FPGA project or a design and simulation project has one node, implicit (derived, nothing written: no
+// phase 3): an FPGA project or a design and simulation project has one node, derived (nothing written: no
 // .sys.json); a multi-device project's nodes are its System document's (its .sys.json, core/system-doc.js), each with the files
 // it uses. Isomorphic module (browser + Node).
 import { projectSystem } from './project-system.js';

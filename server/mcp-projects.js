@@ -310,7 +310,7 @@ export const PROJECT_TOOLS = [
       // (shared live by share_project, #4643: its mode, its followers and their paths)
       // (where it is kept and its last back-up, #4971: the application's own, as its Start page's)
       const shared = async r => (await import('./mcp-collab.js')).withSharing(name, withBackup(name, await withFormats(name, pj, r)));
-      // (its nodes, #5414, #5416: one, implicit, for an FPGA or a design project; a System's, each with its files; and its
+      // (its nodes, #5414, #5416: one for an FPGA or a design project, a System's node like any other, #7200; a System's, each with its files; and its
       // System, the model of a System document, implicit for those: #5416's phase 3)
       // (its benches, #6314, #6466: a circuit holding its boards, the devices on it)
       const { system, nodes, benches, tree } = await systemOf(name, pj);

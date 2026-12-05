@@ -123,7 +123,7 @@ export const NEW_SOURCE_TOOLS = [
       const loc = inDeviceLocation(pj, sourceLocation(location ?? place?.location ?? deviceSub(pj, t.dir)));   // (a device's folder, #7013; one typed outside it there, #7341)
       const why = newSourceRefusal(file, loc, { lab: type === 'lab' });   // (the interface's check, #6271)
       if (why) throw toolError(why);
-      // (a Zynq board's PS's program, #4686: a single device project's, in ps/)
+      // (a Zynq board's PS's program, #4686: a single device project's, in its device's folder's ps/, #7200)
       if (type === 'ps') { const why = (await import('../core/zynq-ps.js')).boardPsRefusal(pj, `${loc}/${file}${t.ext}`); if (why) throw toolError(why); }
       // (the four choices, #6801: what it is given, else its node's HDL, else the project's)
       const choice = asSourceChoice(pj, language ?? (['vhdl', 'verilog'].includes(place?.lang) ? place.lang : ''));
