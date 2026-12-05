@@ -9,6 +9,7 @@ import { existsSync } from 'node:fs';
 import { isDesignOnly, isSystemProject } from '../core/project-kind.js';
 import { setBuildChannel } from '../core/build-channel.js';
 import { newProjectJson, projectJsonText } from '../core/project-defaults.js';
+import { DOCUMENTS } from '../core/doc-envelope.js';
 
 setBuildChannel('dev');
 after(() => setBuildChannel('dev'));
@@ -30,9 +31,11 @@ test('#5440 a project\'s profile read from today\'s silinx.json; written only wh
   // (an FPGA project back from any profile; a design project kept a design project: its fields in their places)
   for (const to of IDS) assert.equal(projectJsonText('p', withProfile(withProfile(FPGA, to), 'fpga')), projectJsonText('p', FPGA), to);
   assert.equal(projectJsonText('d', withProfile(LOGIC, 'logic')), projectJsonText('d', LOGIC));
-  // (a new project's: its profile, #5907; no kind)
+  // (a new project's: its profile, #5907; no kind; today's format, 3 since #7191, #7251)
+  const V = DOCUMENTS.find(d => d.type === 'project').version;
+  assert.ok(V >= 3, `${V}`);
   assert.deepEqual(['design', 'logic', 'embedded', 'system', undefined].map(k => newProjectJson('n', { kind: k })).map(j => [j.profile, 'kind' in j, j.version]),
-    [['logic', false, 2], ['logic', false, 2], ['embedded', false, 2], ['system', false, 2], ['fpga', false, 2]]);
+    [['logic', false, V], ['logic', false, V], ['embedded', false, V], ['system', false, V], ['fpga', false, V]]);
 });
 
 test('#5910 #6906 the System profile allows the MQTT broker; no profile change nor node kind refused by a profile any more', () => {
