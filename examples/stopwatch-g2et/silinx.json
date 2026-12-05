@@ -1,0 +1,23 @@
+{
+  "name": "stopwatch-g2et",
+  "version": 2,
+  "profile": "embedded",
+  "device": {
+    "family": "spartan3e",
+    "part": "xc3s250e",
+    "package": "cp132",
+    "speed": "-4"
+  },
+  "board": "msp-exp430g2et",
+  "top": "",
+  "simTop": "",
+  "files": [],
+  "constraints": null,
+  "stimuli": {},
+  "impl": {
+    "optMode": "Speed",
+    "optLevel": 1,
+    "startupClk": "JtagClk"
+  },
+  "vhdlStandard": "2008"
+}
