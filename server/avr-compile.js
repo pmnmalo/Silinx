@@ -16,6 +16,7 @@ import { projectSystem } from '../core/project-system.js';
 import { systemFileOf, readSystem, systemFileText } from '../core/system-doc.js';
 import { changeNode } from '../core/system-edit.js';
 import { buildNodeSketch } from '../core/avr-sketch-build.js';
+import { listedCode } from '../core/listed-code.js';
 import { debugElfPath, elfText } from '../core/c-debug.js';
 import { AVR_GCC_NAME } from '../core/avr-gcc-pin.js';
 import { AVR_CORE, AVR_FQBN, assembleNode, compilerMessages, firmwareRefusal, nodeAssembly, nodeSketch, sketchFileOf } from '../core/avr-compile.js';
@@ -93,7 +94,7 @@ async function systemOf(name) {
   const r = projectSystem(pj, { files, texts: file ? { [file]: text } : {} });
   if (r.error) throw new P.HttpError(400, `${r.system}: ${r.error}`);
   if (!r.model || r.implicit) throw new P.HttpError(400, `the project '${name}' has no System as its top: a firmware is compiled for a System's microcontroller node`);
-  return { files, file, text, nodes: r.model.nodes };
+  return { files, file, text, nodes: r.model.nodes, preferred: pj.preferredLanguage ?? null };
 }
 
 // the node's folder made a sketch in build/nodes/<id>/firmware/<name>/ (arduino-cli's: its folder named as its main .ino)
@@ -106,6 +107,7 @@ async function sketchDir(name, node, sketch) {
     await fs.mkdir(path.dirname(to), { recursive: true });
     await fs.copyFile(P.safeJoin(P.projectDir(name), f), to);
   }
+  for (const u of sketch.extra ?? []) await fs.writeFile(path.join(dir, u.file), u.text);   // (its listed modules' code, #7193)
   return { root, dir };
 }
 
@@ -128,9 +130,14 @@ export async function compileOne(job, name, sys, node, bin) {
   if (asm) return assembleOne(job, name, node, asm, files);
   const sketch = nodeSketch(node, files);
   if (sketch.error) throw new Error(sketch.error);
+  // (the drawn modules it lists from outside its folder, #7193: their code made for its pins, beside its sketch's files)
+  const listed = await listedCode(node, files, (f) => P.readFile(name, f), sys.preferred);
+  for (const l of [...listed.lines, ...listed.errors]) job.log(l);
+  if (listed.errors.length) throw new Error(`${node.id}: a module it lists is not made (${listed.errors.length} error(s))`);
+  sketch.extra = listed.units;
   await sayUncalled(job, name, node, files);
-  // (what its .hex is built from, for the System's build plan, #5489: its sources as they are now)
-  const record = await takeBuildRecord(name, { ...node, firmware: node.firmware || sketch.hex }, sketchSources(files, node.id));
+  // (what its .hex is built from, for the System's build plan, #5489: its sources as they are now, its listed drawings too)
+  const record = await takeBuildRecord(name, { ...node, firmware: node.firmware || sketch.hex }, [...sketchSources(files, node.id), ...listed.units.map((u) => u.from)]);
   if (!bin) {
     // (no arduino-cli named: Silinx's avr-gcc, #5934)
     const r = await buildWithAvrGcc(job, name, node, sketch);

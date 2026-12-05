@@ -236,6 +236,9 @@ function normalNode(n) {
   } else if (out.kind === 'mcu') {
     out.board = n.board ?? null; out.firmware = n.firmware ?? null;
     if (n.runtime) out.runtime = String(n.runtime);
+    // (the modules placed in it from outside its folder, #7193: their drawings' code in its language, with its own)
+    const mods = nodeModules(n.modules);
+    if (mods.length) out.modules = mods;
   } else if (out.kind === 'circuit') {
     out.circuit = n.circuit ?? null;
     // (the System's bench, #6328: its boards' circuit, run with them, not a node to tick in the runs' properties)
@@ -332,7 +335,7 @@ const UART_DEFAULTS = { baud: 9600, frame: '8N1' };
  *  start-up (#6440). */
 const PART_KINDS = {
   fpga: { props: ['module', 'variant', 'constraints', 'pins', 'ps', 'psClocks', 'psMap', 'lang', 'vhdlStandard', 'modules', 'usb', 'interfaces'], board: true, interfaces: () => [] },
-  mcu: { props: ['firmware', 'runtime', 'lang', 'usb', 'interfaces'], board: true, mcu: true,
+  mcu: { props: ['firmware', 'runtime', 'lang', 'modules', 'usb', 'interfaces'], board: true, mcu: true,
     interfaces: (board) => { const b = mcuBoard(board); return [...Object.keys(b?.uarts ?? {}).map((name) => ({ name, kind: 'uart', ...UART_DEFAULTS })), ...(b?.network ? [{ name: 'mqtt', kind: 'mqtt' }] : [])]; },
     lang: (board) => mcuBoard(board)?.langs?.[0] ?? null },
   terminal: { props: ['interfaces'], part: 'terminal', prefix: 'T', interfaces: () => [{ name: 'serial', kind: 'uart', ...UART_DEFAULTS }] },

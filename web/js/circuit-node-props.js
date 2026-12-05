@@ -43,7 +43,8 @@ const FIELDS = {
     ['ps', 'PS program'], ['psMap', 'PS register map'], ['lang', 'HDL language', null, (p, set) => fpgaLanguage(p, set)],
     ['modules', 'Modules', null, (p, set) => modulesField(p, set)]],
   mcu: [['firmware', 'Firmware'], ['lang', 'Base language', (b) => (mcuBoard(b)?.langs ?? nodeLangs('mcu')).map((l) => [l, LANG_NAMES[l]])],
-    ['runtime', 'Python firmware', (b) => (mcuBoard(b)?.runtimes ?? []).map((r) => [r, RUNTIME_NAMES[r] ?? r])]],
+    ['runtime', 'Python firmware', (b) => (mcuBoard(b)?.runtimes ?? []).map((r) => [r, RUNTIME_NAMES[r] ?? r])],
+    ['modules', 'Modules', null, (p, set) => modulesField(p, set)]],   // (#7193: a drawn module's code in its language)
 };
 
 /** The node settings' fields of the part `p` (`d` its definition), each changed by `set(fields)` (a promise of
