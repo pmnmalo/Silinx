@@ -51,7 +51,7 @@ const simulateAll = async (page, tb) => {
 };
 
 uiTest('Test Bench Wizard: exhaustive test of a combinational adder, expected values from the design; a changed value fails', E, async (page) => {
-  await makeProject(env, { name: 'TbwAdd', top: 'adder', files: { 'src/adder.vhd': ADDER } });
+  await makeProject(env, { name: 'TbwAdd', top: 'adder', files: { 'xc3s250e/src/adder.vhd': ADDER } });
   await page.openProject('TbwAdd');
   await openTbw(page, 'tb_adder');
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main input[type=text]').value), 'tb_adder');
@@ -73,13 +73,13 @@ uiTest('Test Bench Wizard: exhaustive test of a combinational adder, expected va
   assert.match(await page.eval(() => document.querySelector('.dlg-overlay pre').textContent), /Vectors: 32[\s\S]*Expected values: 32 vector/);
   await next(page, null);
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.project.simTop === 'tb_adder' && window.Silinx.project.files.some((f) => f.path === 'sim/tb_adder.vhd' && f.role === 'sim'));
-  assert.match(await readWs(env, 'TbwAdd', 'sim/tb_adder.vhd'), /constant VEXP/);
+  await page.waitFor(() => window.Silinx.project.simTop === 'tb_adder' && window.Silinx.project.files.some((f) => f.path === 'xc3s250e/sim/tb_adder.vhd' && f.role === 'sim'));
+  assert.match(await readWs(env, 'TbwAdd', 'xc3s250e/sim/tb_adder.vhd'), /constant VEXP/);
   assert.match(await simulateAll(page, 'tb_adder'), /TEST PASSED: 32 vector/);
 });
 
 uiTest('Test Bench Wizard: sequential counter (Verilog) with clock and reset, vectors typed in; a wrong expected value is reported', E, async (page) => {
-  await makeProject(env, { name: 'TbwCnt', top: 'counter', files: { 'src/counter.v': COUNTER } });
+  await makeProject(env, { name: 'TbwCnt', top: 'counter', files: { 'xc3s250e/src/counter.v': COUNTER } });
   await page.openProject('TbwCnt');
   await openTbw(page, 'tb_counter');
   await next(page, 'Clock and Reset');
@@ -106,7 +106,7 @@ uiTest('Test Bench Wizard: sequential counter (Verilog) with clock and reset, ve
 });
 
 uiTest('New Source ▸ Test Bench in VHDL and in Verilog, Module (HDL) in Verilog: files registered, extension follows the language, test bench is the simulation top', E, async (page) => {
-  await makeProject(env, { name: 'TbwNs', top: 'adder', files: { 'src/adder.vhd': ADDER } });
+  await makeProject(env, { name: 'TbwNs', top: 'adder', files: { 'xc3s250e/src/adder.vhd': ADDER } });
   await page.openProject('TbwNs');
   const newSource = async (type, name, lang) => {
     await page.menu('Project', 'Add Source…');
@@ -126,15 +126,15 @@ uiTest('New Source ▸ Test Bench in VHDL and in Verilog, Module (HDL) in Verilo
     await page.waitNoDialog();
   };
   await newSource('Test Bench', 'tb_skel', 'vhdl');
-  await page.waitFor(() => window.Silinx.project.simTop === 'tb_skel' && window.Silinx.project.files.some((f) => f.path === 'sim/tb_skel.vhd' && f.role === 'sim'), [], { what: 'tb_skel registered' });
+  await page.waitFor(() => window.Silinx.project.simTop === 'tb_skel' && window.Silinx.project.files.some((f) => f.path === 'xc3s250e/sim/tb_skel.vhd' && f.role === 'sim'), [], { what: 'tb_skel registered' });
   const pj = JSON.parse(await readWs(env, 'TbwNs', 'silinx.json'));
-  assert.ok(pj.files.some((f) => f.path === 'sim/tb_skel.vhd' && f.role === 'sim'), JSON.stringify(pj.files));
+  assert.ok(pj.files.some((f) => f.path === 'xc3s250e/sim/tb_skel.vhd' && f.role === 'sim'), JSON.stringify(pj.files));
   await newSource('Test Bench', 'tb_skel_v', 'verilog');
-  await page.waitFor(() => window.Silinx.project.simTop === 'tb_skel_v' && window.Silinx.project.files.some((f) => f.path === 'sim/tb_skel_v.v' && f.role === 'sim'), [], { what: 'tb_skel_v registered' });
-  assert.match(await readWs(env, 'TbwNs', 'sim/tb_skel_v.v'), /module tb_skel_v;/);
+  await page.waitFor(() => window.Silinx.project.simTop === 'tb_skel_v' && window.Silinx.project.files.some((f) => f.path === 'xc3s250e/sim/tb_skel_v.v' && f.role === 'sim'), [], { what: 'tb_skel_v registered' });
+  assert.match(await readWs(env, 'TbwNs', 'xc3s250e/sim/tb_skel_v.v'), /module tb_skel_v;/);
   await newSource('Module (HDL)', 'blk', 'verilog');
-  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'src/blk.v' && f.role === 'design'), [], { what: 'src/blk.v registered' });
-  assert.match(await readWs(env, 'TbwNs', 'src/blk.v'), /module blk/);
+  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/blk.v' && f.role === 'design'), [], { what: 'xc3s250e/src/blk.v registered' });
+  assert.match(await readWs(env, 'TbwNs', 'xc3s250e/src/blk.v'), /module blk/);
   // no simulation top: the new test bench is selected in the Simulation view (Simulate runs it), and
   // neither the Project menu nor the right-click menu offers a "simulation top" (the Silinx interface: no views, the
   // new test bench the one Simulate runs, #1161)
@@ -150,7 +150,7 @@ uiTest('New Source ▸ Test Bench in VHDL and in Verilog, Module (HDL) in Verilo
 });
 
 uiTest('Test Bench Wizard: "No vectors" makes a skeleton (clock, reset, the module): the vectors page is skipped, the bench simulates', E, async (page) => {
-  await makeProject(env, { name: 'TbwNone', top: 'counter', files: { 'src/counter.v': COUNTER } });
+  await makeProject(env, { name: 'TbwNone', top: 'counter', files: { 'xc3s250e/src/counter.v': COUNTER } });
   await page.openProject('TbwNone');
   await openTbw(page, 'tb_counter');
   await next(page, 'Clock and Reset');
@@ -162,7 +162,7 @@ uiTest('Test Bench Wizard: "No vectors" makes a skeleton (clock, reset, the modu
   await next(page, null);
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project.simTop === 'tb_counter', [], { what: 'tb_counter selected in the Simulation view' });
-  const text = await readWs(env, 'TbwNone', 'sim/tb_counter.vhd');
+  const text = await readWs(env, 'TbwNone', 'xc3s250e/sim/tb_counter.vhd');
   assert.match(text, /stimulus: set the inputs, wait, check the outputs/);
   assert.doesNotMatch(text, /VIN/);
   assert.match(text, /clk <= '1'; wait for CLK_PERIOD \/ 2;/);

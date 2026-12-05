@@ -55,11 +55,11 @@ for (const theme of ['light', 'dark']) {
       await page.waitFor((b) => [...document.querySelectorAll('#workspace > .doc')].some((d) => d.getClientRects().length && d.querySelector(b)), [BARS], { what: `${name}'s toolbar` });
       bars[name] = await toolbar(page);
     };
-    await open(`Blinky-${theme}`, 'src/knight.vhd', 'hdl');
-    await open(`Blinky-${theme}`, 'src/speed_ctrl.asm.json', 'asm');
-    await open(`Gates-${theme}`, 'src/gates.sch.json', 'schematic');
-    await open(`Traffic-${theme}`, 'src/lamps.bool.json', 'truth table');
-    await open(`Traffic-${theme}`, 'src/traffic.fsm.json', 'fsm');
+    await open(`Blinky-${theme}`, 'basys2/src/knight.vhd', 'hdl');
+    await open(`Blinky-${theme}`, 'basys2/src/speed_ctrl.asm.json', 'asm');
+    await open(`Gates-${theme}`, 'basys2/src/gates.sch.json', 'schematic');
+    await open(`Traffic-${theme}`, 'basys2/src/lamps.bool.json', 'truth table');
+    await open(`Traffic-${theme}`, 'basys2/src/traffic.fsm.json', 'fsm');
     await page.openProject(`Blinky-${theme}`);
     await go(page, 'sim');
     await page.click('#task-sim-panel .task-sim-bench .row');
@@ -103,7 +103,7 @@ uiTest('#1409 SSim\'s toolbar line as high as the other toolbars', E, async (pag
   await page.setViewport(1440, 900);
   await boot(page);
   await page.openProject('SimLine');
-  await page.eval(() => window.SilinxApp.openFile('src/knight.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/knight.vhd'));
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .editor-bar')?.getClientRects().length > 0, [], { what: 'the HDL' });
   const hdl = await page.eval(() => Math.round(document.querySelector('.doc:not([hidden]) .editor-bar').getBoundingClientRect().height));
   await go(page, 'sim');
@@ -119,7 +119,7 @@ uiTest('#1409 a touch screen: every button 40 px, the rows 32 px, a document\'s 
   await makeProject(env, { name: 'Touch', template: 'blinky-fpga' });
   await boot(page);
   await page.openProject('Touch');
-  await page.eval(() => window.SilinxApp.openFile('src/knight.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/knight.vhd'));
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .editor-bar')?.getClientRects().length > 0, [], { what: 'the HDL' });
   assert.deepEqual(await page.eval(() => {
     const hs = (s) => [...new Set([...document.querySelectorAll(s)].filter((e) => e.getClientRects().length).map((e) => Math.round(e.getBoundingClientRect().height)))];

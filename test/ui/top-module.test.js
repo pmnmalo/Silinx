@@ -44,8 +44,8 @@ uiTest('the processes on the top module (#223): with another module selected, Ge
   assert.equal(await page.eval(() => window.Silinx.project.top), 'top');
 
   // the top selected: no question
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/top.vhd');
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/top.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/top.vhd');
   await page.treeRow('#hier', 'top', { exact: true });
   await page.waitFor(() => window.Silinx.sel?.module === 'top');
   await page.treeRow('#procs', 'Emulate', { dbl: true, exact: true });
