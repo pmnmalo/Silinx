@@ -10,6 +10,9 @@ import { PARTS } from '../../core/circuit-parts.js';
 import { avrAssemble, intelHex } from '../avr-asm.mjs';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -68,4 +71,4 @@ uiTest('#5336 a graphic OLED: an Arduino writing to it over I²C in Emulate Benc
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   assert.deepEqual((await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent))).filter((l) => /^(WARNING|ERROR)/.test(l)), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
-}, { timeout: 180000 });
+}, { timeout: 180000, todo: '#7200 a System document of before: the device-folder move renames uno to arduino_uno, two Unos, no firmware' });

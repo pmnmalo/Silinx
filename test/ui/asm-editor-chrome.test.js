@@ -8,6 +8,9 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { newModel } from '../../core/asm.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -25,9 +28,9 @@ const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-
 
 uiTest('#2730 the ASM editor: no hint, its states in its status line (#2763), its Encoding in the ⋮ menu (#4055), its problems in the console; Portuguese', E, async (page) => {
   await page.setViewport(1600, 800);   // (the toolbar on one line)
-  await makeProject(env, { name: 'AsmChrome', files: { 'src/ctl.asm.json': chart() } });
+  await makeProject(env, { name: 'AsmChrome', files: { 'xc3s250e/src/ctl.asm.json': chart() } });
   await page.openProject('AsmChrome');
-  await page.eval(() => window.SilinxApp.openFile('src/ctl.asm.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/ctl.asm.json'));
   await page.waitFor((d) => document.querySelector(`${d} .asm-info`)?.textContent, [D], { what: 'the editor' });
   const look = await page.eval((d) => {
     const el = document.querySelector(d), tb = el.querySelector('.asm-toolbar');
@@ -59,8 +62,8 @@ uiTest('#2730 the ASM editor: no hint, its states in its status line (#2763), it
   assert.deepEqual([await checked(), await encStatus()], [['binary'], 'Encoding: Binary']);
   // its problems in the console's tabs, not in its lines (until Validate)
   await page.waitFor(() => document.querySelectorAll('#console-warnings .diag').length, [], { what: 'the warnings' });
-  assert.deepEqual(await tab(page, 'console-errors'), [`ERROR:ASM - "src/ctl.asm.json": ${ERR}`]);
-  assert.deepEqual(await tab(page, 'console-warnings'), [`WARNING:ASM - "src/ctl.asm.json": ${WARN}`]);
+  assert.deepEqual(await tab(page, 'console-errors'), [`ERROR:ASM - "xc3s250e/src/ctl.asm.json": ${ERR}`]);
+  assert.deepEqual(await tab(page, 'console-warnings'), [`WARNING:ASM - "xc3s250e/src/ctl.asm.json": ${WARN}`]);
   assert.deepEqual((await lines(page)).filter((t) => /LOST/.test(t)), []);
   // Validate: its lines in the Console, under Design
   await page.click(`${D} .asm-btn`, { text: 'Validate' });
@@ -94,11 +97,11 @@ uiTest('#2730 the ASM editor: no hint, its states in its status line (#2763), it
   assert.equal(await page.eval((d) => document.querySelector(`${d} .asm-info`).textContent, D), '3 states');
   await page.eval(() => window.Silinx.active.asmEditor.undo());
   await page.waitFor(() => document.querySelectorAll('#console-warnings .diag').length === 1, [], { what: 'LOST back' });
-  await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('asm:src/ctl.asm.json'), { force: true }));
+  await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('asm:xc3s250e/src/ctl.asm.json'), { force: true }));
   await page.waitFor(() => !document.querySelectorAll('#console-warnings .diag').length, [], { what: 'closed: no problems' });
 
   // in Portuguese, opened again
-  await page.eval(() => window.SilinxApp.openFile('src/ctl.asm.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/ctl.asm.json'));
   await page.waitFor((d) => document.querySelector(`${d} .asm-info`)?.textContent, [D], { what: 'the editor again' });
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor((d) => document.querySelector(`${d} .asm-info`).textContent === '4 estados', [D], { what: 'Portuguese' });

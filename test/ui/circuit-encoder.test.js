@@ -7,6 +7,9 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -22,10 +25,10 @@ const probes = (page) => page.eval(() => Object.values(window.Silinx.active.circ
 const mark = (page) => page.eval((ed) => document.querySelector(`${ed} .circ-canvas [data-id=ENC1] .circ-enc-mark`).getAttribute('transform'), ED);
 
 uiTest('#5451 Circuit editor: a rotary encoder turned with ↻ and ↺ in Try it, its knob pushed; Check; its Part info in Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircEnc', top: '', files: { 'src/enc.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'CircEnc', top: '', files: { 'xc3s250e/src/enc.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircEnc');
-  await page.eval(() => window.SilinxApp.openFile('src/enc.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/enc.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=ENC1]`), [ED], { what: 'the circuit editor' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
   // the Parts panel's Inputs: the encoder after the keypad
