@@ -103,12 +103,12 @@ test('the Spartan-6: a PLL\'s outputs and phases, a dual-port block RAM in halve
   await ok('new_project', { name: 's6' });
   await ok('set_design_properties', { project: 's6', board: 'nexys3' });
   const c = await ok('clock_manager', { project: 's6', input_mhz: 100, outputs: [{ port: 'c200', mhz: 200 }, { port: 'c50', mhz: 50, phase: 90 }] });
-  assert.equal(c.text, 'Clocking Wizard: created xc3s250e/src/clkgen.vhd, the module clkgen: c200 200 MHz, c50 50 MHz.\nVCO: 100.000 MHz x 10 / 1 = 1000.000 MHz (its range 400 to 1080 MHz).');
+  assert.equal(c.text, 'Clocking Wizard: created nexys3/src/clkgen.vhd, the module clkgen: c200 200 MHz, c50 50 MHz.\nVCO: 100.000 MHz x 10 / 1 = 1000.000 MHz (its range 400 to 1080 MHz).');
   assert.equal(c.data.primitive, 'PLL_BASE');
   // (its feedback used, #2716)
   assert.match(await checks('s6', 'clkgen'), /^Process "Check Syntax" of <clkgen> completed successfully \(\d+ signals?, \d+ process(?:es)?\)\.$/);
   const m = await ok('block_memory', { project: 's6', ports: 'dual', width: 16, depth: 2048 });
-  assert.equal(m.text, 'Block Memory: created xc3s250e/src/bram.vhd, the module bram: 2048 x 16, 2 RAMB16BWER.\nBlock RAMs: 2 RAMB16BWER (4 of the 64 halves of 9 Kbit on this device); RAMB16BWER of 2048 x 9, 2 side by side.');
+  assert.equal(m.text, 'Block Memory: created nexys3/src/bram.vhd, the module bram: 2048 x 16, 2 RAMB16BWER.\nBlock RAMs: 2 RAMB16BWER (4 of the 64 halves of 9 Kbit on this device); RAMB16BWER of 2048 x 9, 2 side by side.');
   assert.match(await checks('s6', 'bram'), /^Process "Check Syntax" of <bram> completed successfully \(\d+ signals?, \d+ process(?:es)?\)\.$/);
   await fails('clock_manager', { project: 's6', name: 'k', divide_input_by_2: true }, 'divide_input_by_2 and phase_shift: a Spartan-3E DCM\'s (a Spartan-6 PLL output has its own phase)');
 });
@@ -138,16 +138,16 @@ test('#5385 xadc_wizard: on a Basys 3, the temperature and VAUX6 read; Check Syn
   await ok('new_project', { name: 'b3' });
   await ok('set_design_properties', { project: 'b3', board: 'basys3' });
   const r = await ok('xadc_wizard', { project: 'b3', channels: [{ id: 'temp' }, { id: 'vaux6', port: 'pot' }] });
-  assert.equal(r.text, 'XADC Wizard: created xc3s250e/src/xadc_read.vhd, the module xadc_read: temp, pot.\nADCCLK 25 MHz (DCLK / 4): a conversion every 26 cycles, 961.5 kSPS in all, 480.8 kSPS a channel.');
+  assert.equal(r.text, 'XADC Wizard: created basys3/src/xadc_read.vhd, the module xadc_read: temp, pot.\nADCCLK 25 MHz (DCLK / 4): a conversion every 26 cycles, 961.5 kSPS in all, 480.8 kSPS a channel.');
   assert.deepEqual([r.data.clkdiv, r.data.init.INIT_48, r.data.init.INIT_49], [4, 0x0100, 0x0040]);
   assert.match(await checks('b3', 'xadc_read'), /^Process "Check Syntax" of <xadc_read> completed successfully \(\d+ signals?, \d+ process(?:es)?\)\.$/);
-  const e = await ok('xadc_wizard', { project: 'b3', edit: 'xc3s250e/src/xadc_read.vhd', dclk_mhz: 50, channels: [{ id: 'temp' }, { id: 'vaux6', port: 'pot' }, { id: 'vccint' }] });
-  assert.equal(e.text.split('\n')[0], 'XADC Wizard: wrote again xc3s250e/src/xadc_read.vhd, the module xadc_read: temp, pot, vccint.');
+  const e = await ok('xadc_wizard', { project: 'b3', edit: 'basys3/src/xadc_read.vhd', dclk_mhz: 50, channels: [{ id: 'temp' }, { id: 'vaux6', port: 'pot' }, { id: 'vccint' }] });
+  assert.equal(e.text.split('\n')[0], 'XADC Wizard: wrote again basys3/src/xadc_read.vhd, the module xadc_read: temp, pot, vccint.');
   assert.equal(e.data.clkdiv, 2);
   await fails('xadc_wizard', { project: 'b3', name: 'x2', channels: [{ id: 'vaux16' }] }, 'channels: each id one of temp, vccint, vccaux, vpvn, vccbram, vaux0, vaux1, vaux2, vaux3, vaux4, vaux5, vaux6, vaux7, vaux8, vaux9, vaux10, vaux11, vaux12, vaux13, vaux14, vaux15');
   await fails('xadc_wizard', { project: 'b3', name: 'x3', dclk_mhz: 300 }, 'DCLK: from 8 to 250 MHz (UG480).');
   await fails('xadc_wizard', { project: 'b3', name: 'x4', channels: [{ id: 'vaux1', port: 'a' }, { id: 'vaux2', port: 'a_p' }] }, 'Two ports have the same name.');
-  await fails('xadc_wizard', { project: 'b3', edit: 'xc3s250e/src/xadc_read.vhd', name: 'other' }, 'edit: the module\'s name, language and location stay its own');
+  await fails('xadc_wizard', { project: 'b3', edit: 'basys3/src/xadc_read.vhd', name: 'other' }, 'edit: the module\'s name, language and location stay its own');
   await fails('xadc_wizard', { project: 'p' }, 'The XADC Wizard makes a module for the XADC of the 7-series devices (Artix-7, Spartan-7, Kintex-7, Zynq-7000): choose one as the target device (set_design_properties).');
 });
 
