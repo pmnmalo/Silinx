@@ -10,6 +10,8 @@ import { scratchEnv } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 
 let tmp;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { tmp = await scratchEnv('silinx-mcp-check-file-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
@@ -56,17 +58,17 @@ test('#6128 an Arduino\'s sketch, #6129 a Zynq PS program: their processor\'s C,
 
 test('#6130 an FPGA\'s C by Silinx HLS as before: its top function, <xc.h> refused; an HDL file and a missing one refused', async () => {
   await ok('new_project_from_example', { name: 'hls', example: 'isqrt-fpga' });
-  const r = await ok('check_syntax', { project: 'hls', file: 'src/isqrt.c' });
-  assert.deepEqual(r.text.split('\n'), ['Analyzing Silinx HLS file "src/isqrt.c"', 'Top function: isqrt', 'Process "Check Syntax" of src/isqrt.c completed successfully']);
+  const r = await ok('check_syntax', { project: 'hls', file: 'basys2/src/isqrt.c' });
+  assert.deepEqual(r.text.split('\n'), ['Analyzing Silinx HLS file "basys2/src/isqrt.c"', 'Top function: isqrt', 'Process "Check Syntax" of basys2/src/isqrt.c completed successfully']);
   assert.equal(r.data.checker, 'Silinx HLS');
-  await ok('write_file', { project: 'hls', path: 'src/pic.c', text: '#include <xc.h>\nint f(int a) { return a; }\n' });
-  const x = await ok('check_syntax', { project: 'hls', file: 'src/pic.c' });
+  await ok('write_file', { project: 'hls', path: 'basys2/src/pic.c', text: '#include <xc.h>\nint f(int a) { return a; }\n' });
+  const x = await ok('check_syntax', { project: 'hls', file: 'basys2/src/pic.c' });
   assert.deepEqual([x.data.ok, x.data.errors.map(d => d.message), x.data.warnings], [false, ["the header 'xc.h' is not one of Silinx HLS's (ap_int.h, ap_fixed.h, stdint.h, stdbool.h, stdio.h, stdlib.h, string.h, math.h, stddef.h, limits.h, assert.h)"], []]);
-  const v = await call('check_syntax', { project: 'hls', file: 'src/isqrt_top.vhd' });
+  const v = await call('check_syntax', { project: 'hls', file: 'basys2/src/isqrt_top.vhd' });
   assert.equal(v.isError, true);
-  assert.match(v.text, /file: a C or C\+\+ source .*not 'src\/isqrt_top\.vhd'; the HDL is checked with its design/);
-  const m = await call('check_syntax', { project: 'hls', file: 'src/none.c' });
-  assert.deepEqual([m.isError, /no file 'src\/none\.c' in the project 'hls'/.test(m.text)], [true, true]);
+  assert.match(v.text, /file: a C or C\+\+ source .*not 'basys2\/src\/isqrt_top\.vhd'; the HDL is checked with its design/);
+  const m = await call('check_syntax', { project: 'hls', file: 'basys2/src/none.c' });
+  assert.deepEqual([m.isError, /no file 'basys2\/src\/none\.c' in the project 'hls'/.test(m.text)], [true, true]);
 });
 
 test('#6465 check_syntax of an AVR\'s and a PIC24\'s assembly program: their assembler\'s, clean; its errors and warning said', async () => {

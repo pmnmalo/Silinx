@@ -22,6 +22,8 @@ async function call(name, args = {}) {
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 const fails = async (name, args, message) => { const r = await call(name, args); assert.equal(r.isError, true); assert.equal(r.text, `${name}: ${message}`); };
 
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => {
   tmp = fs.realpathSync(await scratchEnv('silinx-mcp-git-'));
   ws = process.env.SILINX_WORKSPACE;
@@ -47,10 +49,10 @@ test('git_clone, git_status, git_commit, git_push, git_pull, git_log: a Classroo
   assert.equal((await ok('project_info', { project: 'lab1' })).data.top, 'top');
   assert.equal((await ok('git', { action: 'status', project: 'lab1' })).text, 'lab1: main, 0 commit(s) ahead of and 0 behind origin/main (GitHub: local/lab1); no change since the last commit.');
   await fails('git', { action: 'commit', project: 'lab1', message: 'x' }, 'nothing to commit: the project has no change since the last commit');
-  await ok('write_file', { project: 'lab1', path: 'src/extra.v', text: 'module extra; endmodule\n' });
-  assert.equal((await ok('git', { action: 'status', project: 'lab1' })).text, 'lab1: main, 0 commit(s) ahead of and 0 behind origin/main (GitHub: local/lab1); 2 change(s):\n  silinx.json (changed)\n  src/extra.v (new)');
+  await ok('write_file', { project: 'lab1', path: 'basys2/src/extra.v', text: 'module extra; endmodule\n' });
+  assert.equal((await ok('git', { action: 'status', project: 'lab1' })).text, 'lab1: main, 0 commit(s) ahead of and 0 behind origin/main (GitHub: local/lab1); 2 change(s):\n  basys2/src/extra.v (new)\n  silinx.json (changed)');
   const m = await ok('git', { action: 'commit', project: 'lab1', message: 'Lab 1 done' });
-  assert.equal(m.text, `Committed ${m.data.commit.slice(0, 7)} on main: 3 file(s).\n  .gitignore (new)\n  silinx.json (changed)\n  src/extra.v (new)`);
+  assert.equal(m.text, `Committed ${m.data.commit.slice(0, 7)} on main: 3 file(s).\n  .gitignore (new)\n  basys2/src/extra.v (new)\n  silinx.json (changed)`);
   assert.equal((await ok('project_info', { project: 'lab1' })).data.lastBackup, null);
   // (#6982: a project the MCP cloned pushed only to a repository of mcp.remotes: the clone's named, what to add said)
   const cfg = path.join(process.env.SILINX_CONFIG_DIR, 'config.json');
@@ -66,26 +68,26 @@ test('git_clone, git_status, git_commit, git_push, git_pull, git_log: a Classroo
   assert.deepEqual([upToDate.text, upToDate.data.untrusted], ['Already up to date: main has every commit of GitHub\'s.', undefined]);
   const log = await ok('git', { action: 'log', project: 'lab1' });
   const [last, first] = log.data.commits;
-  assert.equal(log.text.split('\n')[0], `${last.commit.slice(0, 7)} ${last.date} Ana Aluna: Lab 1 done (.gitignore, silinx.json, src/extra.v)`);
+  assert.equal(log.text.split('\n')[0], `${last.commit.slice(0, 7)} ${last.date} Ana Aluna: Lab 1 done (.gitignore, basys2/src/extra.v, silinx.json)`);
   assert.equal(first.message, 'Starter');
-  const was = await ok('git', { action: 'log', project: 'lab1', commit: last.commit, path: 'src/extra.v' });
-  assert.deepEqual([was.text, was.data.path], ['module extra; endmodule\n', 'src/extra.v']);
+  const was = await ok('git', { action: 'log', project: 'lab1', commit: last.commit, path: 'basys2/src/extra.v' });
+  assert.deepEqual([was.text, was.data.path], ['module extra; endmodule\n', 'basys2/src/extra.v']);
   await fails('git', { action: 'log', project: 'lab1', commit: last.commit }, 'give both commit and path: a file as it was in a commit');
-  await fails('git', { action: 'log', project: 'lab1', commit: first.commit, path: 'src/extra.v' }, `no file 'src/extra.v' in the commit ${first.commit.slice(0, 7)}`);
+  await fails('git', { action: 'log', project: 'lab1', commit: first.commit, path: 'basys2/src/extra.v' }, `no file 'basys2/src/extra.v' in the commit ${first.commit.slice(0, 7)}`);
   // a pull's files pass the import gate (#3359): a tool's output, another spelling of silinx.json out of the folder, a
   // WARNING each; a hidden file, left out by the clone's sparse checkout, says nothing
   const other = path.join(tmp, 'other');
   sh(tmp, 'clone', '--quiet', bare, other);
-  for (const [f, t] of [['build/top.bit', 'bits'], ['src/SILINX.JSON', '{}\n'], ['src/more.v', 'module more; endmodule\n'], ['.envrc', 'export X=1\n']]) {
+  for (const [f, t] of [['build/top.bit', 'bits'], ['basys2/src/SILINX.JSON', '{}\n'], ['basys2/src/more.v', 'module more; endmodule\n'], ['.envrc', 'export X=1\n']]) {
     fs.mkdirSync(path.dirname(path.join(other, f)), { recursive: true });
     fs.writeFileSync(path.join(other, f), t);
   }
   sh(other, 'add', '-A', '-f'); sh(other, 'commit', '--quiet', '-m', 'Theirs'); sh(other, 'push', '--quiet');
   const p = await ok('git', { action: 'pull', project: 'lab1' });
-  assert.equal(p.text, 'Pulled into main: 1 file(s) changed.\n  src/more.v\nWARNING: build/top.bit: not pulled into the project: a tool\'s output, made again from the sources\nWARNING: src/SILINX.JSON: not pulled into the project: another spelling of silinx.json, the project\'s description (\'SILINX.JSON\')');
+  assert.equal(p.text, 'Pulled into main: 1 file(s) changed.\n  basys2/src/more.v\nWARNING: basys2/src/SILINX.JSON: not pulled into the project: another spelling of silinx.json, the project\'s description (\'SILINX.JSON\')\nWARNING: build/top.bit: not pulled into the project: a tool\'s output, made again from the sources');
   // (the pulled files' names and the warnings, which name them: labelled, #4174)
   assert.equal(p.data.untrusted.content, 'the pulled files\' names and the warnings, which name them');
-  assert.deepEqual(['build', 'src/SILINX.JSON', '.envrc'].filter(f => fs.existsSync(path.join(ws, 'lab1', f))), []);
+  assert.deepEqual(['build', 'basys2/src/SILINX.JSON', '.envrc'].filter(f => fs.existsSync(path.join(ws, 'lab1', f))), []);
   assert.equal((await ok('git', { action: 'status', project: 'lab1' })).text, 'lab1: main, 0 commit(s) ahead of and 0 behind origin/main (GitHub: local/lab1); no change since the last commit.');
   // .git stays out of the file tools (#3035)
   await fails('read_file', { project: 'lab1', path: '.git/config' }, '\'.git/config\': a hidden file or folder cannot be read');
@@ -111,17 +113,17 @@ test('git_init and the failures: their message and hint; a URL that is not GitHu
   // a conflict: another author changed the same line
   const theirs = path.join(tmp, 'theirs');
   sh(tmp, 'clone', '--quiet', bare, theirs);
-  fs.writeFileSync(path.join(theirs, 'src', 'extra.v'), 'module extra(); endmodule\n');
+  fs.writeFileSync(path.join(theirs, 'basys2/src', 'extra.v'), 'module extra(); endmodule\n');
   sh(theirs, 'commit', '--quiet', '-am', 'Theirs'); sh(theirs, 'push', '--quiet');
-  await ok('write_file', { project: 'lab1', path: 'src/extra.v', text: 'module extra (); endmodule\n' });
+  await ok('write_file', { project: 'lab1', path: 'basys2/src/extra.v', text: 'module extra (); endmodule\n' });
   await ok('git', { action: 'commit', project: 'lab1', message: 'Mine' });
   // (a clone of the MCP's: its repository in mcp.remotes, #6982)
   const cfg = path.join(process.env.SILINX_CONFIG_DIR, 'config.json');
   fs.writeFileSync(cfg, JSON.stringify({ mcp: { remotes: ['local/*'] } }));
   await fails('git', { action: 'push', project: 'lab1' }, 'git push: rejected by GitHub (fetch first)\nHint: GitHub has commits that this project does not: Pull first, then Push again.');
   fs.rmSync(cfg, { force: true });
-  await fails('git', { action: 'pull', project: 'lab1' }, 'git pull: a conflict in src/extra.v: nothing was pulled, the project\'s files are as they were\n  src/extra.v: h1 (line 1): mine "module extra (); endmodule", theirs "module extra(); endmodule"\nHint: The same lines of a file changed here and on GitHub: choose mine, theirs or both for each conflict, or write its lines, then Pull again.');
-  assert.equal(fs.readFileSync(path.join(ws, 'lab1', 'src', 'extra.v'), 'utf8'), 'module extra (); endmodule\n');
+  await fails('git', { action: 'pull', project: 'lab1' }, 'git pull: a conflict in basys2/src/extra.v: nothing was pulled, the project\'s files are as they were\n  basys2/src/extra.v: h1 (line 1): mine "module extra (); endmodule", theirs "module extra(); endmodule"\nHint: The same lines of a file changed here and on GitHub: choose mine, theirs or both for each conflict, or write its lines, then Pull again.');
+  assert.equal(fs.readFileSync(path.join(ws, 'lab1', 'basys2/src', 'extra.v'), 'utf8'), 'module extra (); endmodule\n');
   await fails('git', { action: 'status', project: 'nope' }, 'no project \'nope\' in the workspace');
   process.env.SILINX_GIT = 'off';
   try { await fails('git', { action: 'status', project: 'lab1' }, 'git is turned off on this server (SILINX_GIT=off)'); } finally { delete process.env.SILINX_GIT; }
@@ -132,7 +134,7 @@ test('git_init and the failures: their message and hint; a URL that is not GitHu
 test('#4581 git_status: the files in conflict first and counted, as Changes… lists them', async () => {
   await ok('new_project_from_example', { name: 'clash', example: 'gates-fpga' });
   await ok('git', { action: 'init', project: 'clash' });
-  const dir = path.join(ws, 'clash'), vhd = path.join(dir, 'src', 'gates.vhd');
+  const dir = path.join(ws, 'clash'), vhd = path.join(dir, 'basys2/src', 'gates.vhd');
   const text = fs.readFileSync(vhd, 'utf8');
   sh(dir, 'add', '-A'); sh(dir, 'commit', '--quiet', '-m', 'First');
   sh(dir, 'checkout', '--quiet', '-b', 'other');
@@ -140,13 +142,13 @@ test('#4581 git_status: the files in conflict first and counted, as Changes… l
   sh(dir, 'checkout', '--quiet', 'main');
   fs.writeFileSync(vhd, `-- mine\n${text}`); sh(dir, 'commit', '--quiet', '-am', 'Mine');
   assert.throws(() => sh(dir, 'merge', '--quiet', 'other'));
-  fs.writeFileSync(path.join(dir, 'src', 'a_new.v'), 'module a_new; endmodule\n');
+  fs.writeFileSync(path.join(dir, 'basys2/src', 'a_new.v'), 'module a_new; endmodule\n');
   const st = await ok('git', { action: 'status', project: 'clash' });
-  assert.equal(st.text, 'clash: main, not pushed yet (no GitHub repository); 2 change(s), 1 in conflict:\n  src/gates.vhd (in conflict)\n  src/a_new.v (new)');
-  assert.deepEqual(st.data.files, [{ path: 'src/a_new.v', state: 'new' }, { path: 'src/gates.vhd', state: 'conflict' }]);
+  assert.equal(st.text, 'clash: main, not pushed yet (no GitHub repository); 2 change(s), 1 in conflict:\n  basys2/src/gates.vhd (in conflict)\n  basys2/src/a_new.v (new)');
+  assert.deepEqual(st.data.files, [{ path: 'basys2/src/a_new.v', state: 'new' }, { path: 'basys2/src/gates.vhd', state: 'conflict' }]);
   // (none in conflict: no count)
   sh(dir, 'merge', '--abort');
-  assert.equal((await ok('git', { action: 'status', project: 'clash' })).text, 'clash: main, not pushed yet (no GitHub repository); 1 change(s):\n  src/a_new.v (new)');
+  assert.equal((await ok('git', { action: 'status', project: 'clash' })).text, 'clash: main, not pushed yet (no GitHub repository); 1 change(s):\n  basys2/src/a_new.v (new)');
 });
 
 test('#3363 git_init sets only a remote the user\'s settings name (mcp.remotes); a clone\'s and a file\'s text labelled untrusted', async () => {
@@ -180,11 +182,11 @@ test('#3363 git_init sets only a remote the user\'s settings name (mcp.remotes);
   const note = noteOf;   // (#4738: its nonce as 'N')
   const log = await raw('git', { action: 'log', project: 'lab1' });
   assert.deepEqual([noteN(log.content[1].text), log.content.length, unlabelled(log.structuredContent).untrusted], [note('the commits\' messages and authors'), 2, { content: 'the commits\' messages and authors', nonce: 'N', note: note('the commits\' messages and authors') }]);
-  const file = await raw('read_file', { project: 'lab1', path: 'src/extra.v' });
-  assert.deepEqual([file.content[0].text, noteN(file.content[1].text), file.structuredContent.untrusted.content], ['module extra (); endmodule\n', note('the file src/extra.v'), 'the file src/extra.v']);
-  await ok('write_file', { project: 'lab1', path: 'src/extra.v', text: 'module extra (); endmodule\n// changed\n' });
-  const diff = await raw('git', { action: 'diff', project: 'lab1', path: 'src/extra.v' });
-  assert.equal(noteN(diff.content[1].text), note('the changes of src/extra.v'));
+  const file = await raw('read_file', { project: 'lab1', path: 'basys2/src/extra.v' });
+  assert.deepEqual([file.content[0].text, noteN(file.content[1].text), file.structuredContent.untrusted.content], ['module extra (); endmodule\n', note('the file basys2/src/extra.v'), 'the file basys2/src/extra.v']);
+  await ok('write_file', { project: 'lab1', path: 'basys2/src/extra.v', text: 'module extra (); endmodule\n// changed\n' });
+  const diff = await raw('git', { action: 'diff', project: 'lab1', path: 'basys2/src/extra.v' });
+  assert.equal(noteN(diff.content[1].text), note('the changes of basys2/src/extra.v'));
   // (the files' and the branches' names, a clone's: labelled, #4174)
   const status = await raw('git', { action: 'status', project: 'lab1' });
   assert.match(status.content[0].text, /src\/extra\.v/);
@@ -243,7 +245,7 @@ test('#6982 a project the MCP cloned: pushed by the MCP only to a repository of 
   const own = path.join(tmp, 'lab9.git'), other = path.join(tmp, 'Other7.git');
   for (const b of [own, other]) { fs.mkdirSync(b); sh(b, 'init', '--quiet', '--bare'); }
   sh(path.join(tmp, 'seed'), 'push', '--quiet', own, 'HEAD:main');
-  const commit = async name => { await ok('write_file', { project: name, path: 'src/x.v', text: `module x; // ${Date.now()}\nendmodule\n` }); await ok('git', { action: 'commit', project: name, message: 'x' }); };
+  const commit = async name => { await ok('write_file', { project: name, path: 'basys2/src/x.v', text: `module x; // ${Date.now()}\nendmodule\n` }); await ok('git', { action: 'commit', project: name, message: 'x' }); };
   const refused = (name, from, reaches = null) => `'${name}' was cloned by the MCP server from ${from}${reaches ? `; its push now reaches ${reaches}` : ''}: the MCP pushes such a project only to a repository of mcp.remotes in config.json; add "${reaches || from}" to mcp.remotes to let the MCP push this clone, or push it from the interface (File ▸ Git ▸ Push)`;
   try {
     await ok('git', { action: 'clone', url: own, name: 'lab9' });

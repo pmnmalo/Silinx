@@ -19,6 +19,8 @@ import { memStorage } from './fixtures/mem-storage.js';
 import { scratchEnv } from './server-helpers.js';
 
 let tmp, P, V, handle;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => {
   tmp = await scratchEnv('silinx-project-bench-');
   P = await import('../server/projects.js');
@@ -106,7 +108,7 @@ test('the local server: a new Circuit and FPGA project made with their bench, an
   await P.createProject({ name: 'Lock', template: 'lock-circuit', kind: 'design' });
   await P.createProject({ name: 'Blinky', template: 'blinky-fpga' });
   for (const n of ['NewC', 'NewF', 'Lock', 'Blinky']) assert.ok((await P.fileTree(n)).includes(BENCH_PATH), n);
-  assert.deepEqual(parts(await P.readFile('Blinky', BENCH_PATH)), ['F1 fpga-basys2 fpga']);
+  assert.deepEqual(parts(await P.readFile('Blinky', BENCH_PATH)), ['F1 fpga-basys2 basys2']);   // (its part named by its device's folder, #7013)
   // (a Circuit example's: its top module a chip on a full breadboard, its ports' parts around it, #7044)
   assert.deepEqual(parts(await P.readFile('Lock', BENCH_PATH)).filter((p) => /breadboard|supply|module:/.test(p)), ['P1 supply', 'BB1 breadboard-full', 'U1 module:safe safe']);
   // (a project of before: no bench till it opens, then its bench, its version 'before-migrate' kept first, holding no bench)
@@ -117,7 +119,7 @@ test('the local server: a new Circuit and FPGA project made with their bench, an
   const [v, ...more] = await V.serverVersions(P).list('Blinky');
   assert.deepEqual([v.reason, more], ['before-migrate', []]);
   const kept = (await V.serverVersions(P).read('Blinky', v.id)).files;
-  assert.ok(!(BENCH_PATH in kept) && 'src/top.vhd' in kept, Object.keys(kept).join(', '));
+  assert.ok(!(BENCH_PATH in kept) && 'basys2/src/top.vhd' in kept, Object.keys(kept).join(', '));
   assert.equal(await migrateOnOpen(P, 'Blinky'), null);
   assert.equal((await V.serverVersions(P).list('Blinky')).length, 1);   // (opened again: nothing more)
   // (the MCP's tools open it the same way: its versions said by its versions tool)
@@ -210,7 +212,7 @@ test('#6838 the MCP\'s set_design_properties on another board: the bench\'s boar
   const r = await call('set_design_properties', { project: 'ToNexys', board: 'nexys2' });
   assert.equal(r.isError, false, r.text);
   assert.ok(r.text.split('\n').includes(`its bench ${BENCH_PATH}: its Digilent Basys2 the Digilent Nexys2 now, where it was`), r.text);
-  assert.deepEqual(parts(await P.readFile('ToNexys', BENCH_PATH)), ['F1 fpga-nexys2 fpga']);
+  assert.deepEqual(parts(await P.readFile('ToNexys', BENCH_PATH)), ['F1 fpga-nexys2 basys2']);   // (its part named by its device's folder, #7013: basys2's still)
   // (the same board again: nothing said, nothing written)
   const again = await call('set_design_properties', { project: 'ToNexys', board: 'nexys2' });
   assert.doesNotMatch(again.text, /its bench/);

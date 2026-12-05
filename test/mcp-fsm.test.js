@@ -14,6 +14,8 @@ import { scratchEnv } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 
 let tmp;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { tmp = await scratchEnv('silinx-mcp-fsm-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
@@ -24,18 +26,18 @@ async function call(name, args = {}) {
   return { text: r.content[0].text, data: unlabelled(r.structuredContent), isError: r.isError };
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
-const PATH = 'src/traffic.fsm.json';
+const PATH = 'basys2/src/traffic.fsm.json';
 const read = async (path) => (await ok('read_file', { project: 't', path })).text;
 const fsm = async () => JSON.parse(await read(PATH));
 
 test('set_fsm: a state\'s value set (its HDL made again), cleared (the default), refused; a transition\'s (Mealy)', async () => {
   await ok('new_project_from_example', { name: 't', example: 'traffic-fpga' });
-  const hdl0 = await read('src/traffic.vhd');
+  const hdl0 = await read('basys2/src/traffic.vhd');
   assert.match(hdl0, /when S_NIGHT =>\n\s+phase <= "110";/);
   const r = await ok('set_fsm', { action: 'outputs', project: 't', path: PATH, state: 'NIGHT', values: { phase: '7' } });
-  assert.deepEqual(r, { isError: false, text: 'State NIGHT: outputs set: phase = 7\nsrc/traffic.vhd updated from src/traffic.fsm.json',
-    data: { project: 't', path: PATH, state: 'NIGHT', outputs: { phase: '7' }, kind: 'moore', hdl: { file: 'src/traffic.vhd', written: true } } });
-  assert.match(await read('src/traffic.vhd'), /when S_NIGHT =>\n\s+phase <= "111";/);
+  assert.deepEqual(r, { isError: false, text: 'State NIGHT: outputs set: phase = 7\nbasys2/src/traffic.vhd updated from basys2/src/traffic.fsm.json',
+    data: { project: 't', path: PATH, state: 'NIGHT', outputs: { phase: '7' }, kind: 'moore', hdl: { file: 'basys2/src/traffic.vhd', written: true } } });
+  assert.match(await read('basys2/src/traffic.vhd'), /when S_NIGHT =>\n\s+phase <= "111";/);
   // the same again: nothing written
   assert.deepEqual(await ok('set_fsm', { action: 'outputs', project: 't', path: PATH, state: 'NIGHT', values: { phase: '7' } }), { isError: false,
     text: 'State NIGHT: its outputs are already these: phase = 7', data: { project: 't', path: PATH, state: 'NIGHT', outputs: { phase: '7' }, kind: 'moore' } });
@@ -49,18 +51,18 @@ test('set_fsm: a state\'s value set (its HDL made again), cleared (the default),
   assert.equal(await read(PATH), before);
   // cleared: left out of the file (the default, 0)
   const c = await ok('set_fsm', { action: 'outputs', project: 't', path: PATH, state: 'NIGHT', values: { phase: '' } });
-  assert.equal(c.text, 'State NIGHT: outputs set: phase = (0: default)\nsrc/traffic.vhd updated from src/traffic.fsm.json');
+  assert.equal(c.text, 'State NIGHT: outputs set: phase = (0: default)\nbasys2/src/traffic.vhd updated from basys2/src/traffic.fsm.json');
   assert.deepEqual((await fsm()).states.find(s => s.name === 'NIGHT').outputs, {});
-  assert.doesNotMatch(await read('src/traffic.vhd'), /when S_NIGHT =>\n\s+phase/);
+  assert.doesNotMatch(await read('basys2/src/traffic.vhd'), /when S_NIGHT =>\n\s+phase/);
   // a transition's: the machine Mealy; cleared: Moore again
   const t = await ok('set_fsm', { action: 'outputs', project: 't', path: PATH, transition: 't1', values: { phase: "3'b110" } });
-  assert.equal(t.text, "Transition CARS → NIGHT: outputs set: phase = 3'b110\nsrc/traffic.vhd updated from src/traffic.fsm.json");
+  assert.equal(t.text, "Transition CARS → NIGHT: outputs set: phase = 3'b110\nbasys2/src/traffic.vhd updated from basys2/src/traffic.fsm.json");
   assert.deepEqual([t.data.outputs, t.data.kind], [{ phase: "3'b110" }, 'mealy']);
   const u = await ok('set_fsm', { action: 'outputs', project: 't', path: PATH, transition: 't1', values: { phase: '' } });
   assert.deepEqual([u.text.split('\n')[0], u.data.kind], ["Transition CARS → NIGHT: outputs set: phase = (the state's)", 'moore']);
   // back to the example's values: its HDL as it was
   await ok('set_fsm', { action: 'outputs', project: 't', path: PATH, state: 'NIGHT', values: { phase: '6' } });
-  assert.equal(await read('src/traffic.vhd'), hdl0);
+  assert.equal(await read('basys2/src/traffic.vhd'), hdl0);
 });
 
 test('set_fsm: a state or a transition not there, both or neither given, not a state diagram', async () => {
@@ -69,17 +71,17 @@ test('set_fsm: a state or a transition not there, both or neither given, not a s
   await no({ transition: 't99' }, `no transition 't99' in ${PATH}`);
   await no({}, 'give either state (its name) or transition (its id)');
   await no({ state: 'NIGHT', transition: 't1' }, 'give either state (its name) or transition (its id)');
-  await no({ path: 'src/traffic.vhd', state: 'NIGHT' }, 'src/traffic.vhd: not a state diagram (.fsm.json)');
-  await no({ path: 'src/none.fsm.json', state: 'NIGHT' }, "no file 'src/none.fsm.json' in the project 't'");
+  await no({ path: 'basys2/src/traffic.vhd', state: 'NIGHT' }, 'basys2/src/traffic.vhd: not a state diagram (.fsm.json)');
+  await no({ path: 'basys2/src/none.fsm.json', state: 'NIGHT' }, "no file 'basys2/src/none.fsm.json' in the project 't'");
 });
 
 test('#3883 set_fsm_look: a state\'s and a transition\'s look set (the HDL unchanged), the same again, refused, back to the default', async () => {
-  const hdl0 = await read('src/traffic.vhd');
+  const hdl0 = await read('basys2/src/traffic.vhd');
   const r = await ok('set_fsm', { action: 'look', project: 't', path: PATH, state: 'NIGHT', look: { fill: '#FC0', fontSize: 16, textStyle: 'bold-italic', strokeWidth: '1.6' } });
   assert.deepEqual(r, { isError: false, text: 'State NIGHT: look set: fill colour #ffcc00, text size 16, text style bold-italic',
-    data: { project: 't', path: PATH, state: 'NIGHT', look: { fill: '#ffcc00', fontSize: 16, textStyle: 'bold-italic' }, hdl: { file: 'src/traffic.vhd', written: false } } });
+    data: { project: 't', path: PATH, state: 'NIGHT', look: { fill: '#ffcc00', fontSize: 16, textStyle: 'bold-italic' }, hdl: { file: 'basys2/src/traffic.vhd', written: false } } });
   assert.deepEqual((await fsm()).states.find(s => s.name === 'NIGHT').look, { fill: '#ffcc00', fontSize: 16, textStyle: 'bold-italic' });
-  assert.equal(await read('src/traffic.vhd'), hdl0);
+  assert.equal(await read('basys2/src/traffic.vhd'), hdl0);
   const t = await ok('set_fsm', { action: 'look', project: 't', path: PATH, transition: 't1', look: { stroke: '#c00', dash: 'dashed', strokeWidth: 3, color: '#008000', font: 'serif' } });
   assert.equal(t.text, 'Transition CARS → NIGHT: look set: line colour #cc0000, line width 3, line style dashed, text colour #008000, font serif');
   assert.deepEqual((await fsm()).transitions.find(x => x.id === 't1').look, { stroke: '#cc0000', strokeWidth: 3, dash: 'dashed', color: '#008000', font: 'serif' });
@@ -108,7 +110,7 @@ test('#3883 set_fsm_look: a state\'s and a transition\'s look set (the HDL uncha
   await ok('set_fsm', { action: 'look', project: 't', path: PATH, transition: 't1', look: { stroke: null, strokeWidth: null, dash: null, color: null, font: null } });
   const m = await fsm();
   assert.ok([...m.states, ...m.transitions].every(x => !('look' in x)));
-  assert.equal(await read('src/traffic.vhd'), hdl0);
+  assert.equal(await read('basys2/src/traffic.vhd'), hdl0);
 });
 
 test('#3883 a look not valid written by write_file: Check\'s error (check_drawing), on its state', async () => {

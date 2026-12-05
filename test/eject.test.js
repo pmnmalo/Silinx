@@ -34,6 +34,8 @@ test('#7193 ejectHdl: its module renamed, its sync line gone, its source said; a
 });
 
 let tmp, P, handle;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { tmp = await scratchEnv('silinx-eject-'); P = await import('../server/projects.js'); ({ handle } = await import('../server/mcp.js')); });
 after(() => tmp && fs.rm(tmp, { recursive: true, force: true }));
 let rpc = 0;
@@ -42,23 +44,23 @@ const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', i
 test('#7193 the MCP: eject traffic\'s state diagram\'s VHDL, by the drawing then by its file: a source of its own, compiled; the drawing as it was', async () => {
   await P.createProject({ name: 'Ej', template: 'traffic-fpga' });
   await P.trustProject('Ej');
-  const drawing0 = await P.readFile('Ej', 'src/traffic.fsm.json'), hdl0 = await P.readFile('Ej', 'src/traffic.vhd');
-  const r = await call('eject', { project: 'Ej', path: 'src/traffic.fsm.json' });
+  const drawing0 = await P.readFile('Ej', 'basys2/src/traffic.fsm.json'), hdl0 = await P.readFile('Ej', 'basys2/src/traffic.vhd');
+  const r = await call('eject', { project: 'Ej', path: 'basys2/src/traffic.fsm.json' });
   assert.equal(r.isError, false, r.text);
-  assert.equal(r.text, 'src/traffic.vhd ejected as src/traffic_copy.vhd: the module traffic_copy, a source of its own, no longer made from src/traffic.fsm.json (rename it with rename_module).');
+  assert.equal(r.text, 'basys2/src/traffic.vhd ejected as basys2/src/traffic_copy.vhd: the module traffic_copy, a source of its own, no longer made from basys2/src/traffic.fsm.json (rename it with rename_module).');
   const { untrusted, ...data } = r.data;   // eslint-disable-line no-unused-vars
-  assert.deepEqual(data, { project: 'Ej', from: 'src/traffic.vhd', drawing: 'src/traffic.fsm.json', path: 'src/traffic_copy.vhd', module: 'traffic_copy' });
-  assert.ok((await P.readProject('Ej')).files.some((f) => f.path === 'src/traffic_copy.vhd' && f.role === 'design'), 'registered');
-  assert.equal(await P.readFile('Ej', 'src/traffic.fsm.json'), drawing0);
-  assert.equal(await P.readFile('Ej', 'src/traffic.vhd'), hdl0);
-  const lib = compile([{ path: 'src/traffic_copy.vhd', text: await P.readFile('Ej', 'src/traffic_copy.vhd') }]);
+  assert.deepEqual(data, { project: 'Ej', from: 'basys2/src/traffic.vhd', drawing: 'basys2/src/traffic.fsm.json', path: 'basys2/src/traffic_copy.vhd', module: 'traffic_copy' });
+  assert.ok((await P.readProject('Ej')).files.some((f) => f.path === 'basys2/src/traffic_copy.vhd' && f.role === 'design'), 'registered');
+  assert.equal(await P.readFile('Ej', 'basys2/src/traffic.fsm.json'), drawing0);
+  assert.equal(await P.readFile('Ej', 'basys2/src/traffic.vhd'), hdl0);
+  const lib = compile([{ path: 'basys2/src/traffic_copy.vhd', text: await P.readFile('Ej', 'basys2/src/traffic_copy.vhd') }]);
   assert.deepEqual(lib.errors, []);
   assert.ok(lib.modules.has('traffic_copy'));
   const c = await call('check_syntax', { project: 'Ej' });
   assert.doesNotMatch(c.text, /ERROR/, c.text);
   // (again: _copy2)
-  assert.equal((await call('eject', { project: 'Ej', path: 'src/traffic.vhd' })).data.module, 'traffic_copy2');
-  const no = await call('eject', { project: 'Ej', path: 'src/top.vhd' });
+  assert.equal((await call('eject', { project: 'Ej', path: 'basys2/src/traffic.vhd' })).data.module, 'traffic_copy2');
+  const no = await call('eject', { project: 'Ej', path: 'basys2/src/top.vhd' });
   assert.equal(no.isError, true);
-  assert.equal(no.text, "eject: src/top.vhd: no drawing's HDL to eject (give a drawing, or the HDL file made from it)");
+  assert.equal(no.text, "eject: basys2/src/top.vhd: no drawing's HDL to eject (give a drawing, or the HDL file made from it)");
 });
