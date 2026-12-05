@@ -79,7 +79,8 @@ uiTest('#5934 an Arduino node\'s sketch built by Silinx\'s avr-gcc, no arduino-c
     await compile(page);
     await nth(page, DONE, 3);
     assert.ok((await lines(page)).includes('System node uno: its modules from outside its folder, made for its pins: traffic.c (src/traffic.fsm.json)'), (await lines(page)).join('\n'));
-    assert.deepEqual(fs.readdirSync(path.join(dir, 'src')), ['traffic.fsm.json'], 'nothing beside the drawing');
+    // (its C nowhere beside the drawing: the build's alone; its HDL the design's, as any drawing's)
+    assert.deepEqual(fs.readdirSync(path.join(dir, 'src')).filter((f) => /\.(c|cpp|h)$/.test(f)), [], 'no C beside the drawing');
     // Portuguese
     await page.eval(async () => { const { api } = await import('/js/api.js'); delete api.standalone; delete api.githubSignedIn; (await import('/js/i18n.js')).setLanguage('pt'); });
     await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Construir'), [], { what: 'Portuguese' });

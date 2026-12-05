@@ -4,7 +4,8 @@
 // outside every device's folder). A microcontroller's build makes each listed drawing's code for its own pins (its node's
 // interfaces, its board: core/drawing-code.js drawingC, nodeCodeOpts) in its build folder, beside its own sources; nothing
 // is written beside the drawing, as the code differs per device. Isomorphic module (browser + Node).
-import { drawingC, nodeCodeOpts, isCpuLang } from './drawing-code.js';
+import { drawingC, nodeCodeOpts, isCpuLang, pyBoardOf } from './drawing-code.js';
+import { mcuBoard } from './system-doc.js';
 import { baseLang, relInNode } from './system-layout.js';
 import { VIEW_RE } from './view-hdl.js';
 import { isPythonNode } from './python-build.js';
@@ -38,6 +39,8 @@ export async function listedCode(node, files, read, preferred = null) {
   for (const m of missing) lines.push(`WARNING: System node ${node.id}: its module ${m} (its Modules) is no drawing of the project`);
   // (CircuitPython's: a drawing's code for it not made yet, #7388)
   if (node.runtime === 'circuitpython') return { units, lines, errors: drawings.map((p) => `ERROR: System node ${node.id}: ${p}: a drawing's code for CircuitPython is not made yet: only MicroPython's is`) };
+  // (a MicroPython board whose pins the generator does not know, a micro:bit's: not made, not the ESP32's code on its pins)
+  if (lang === 'micropython' && !pyBoardOf(node.board)) return { units, lines, errors: drawings.map((p) => `ERROR: System node ${node.id}: ${p}: a drawing's MicroPython for the ${mcuBoard(node.board)?.name ?? node.board} is not made yet: only an ESP32's and a Pico's are`) };
   for (const p of drawings) {
     const r = drawingC(p, await read(p), { lang, ...nodeCodeOpts(node) });
     if (r.errors.length) { errors.push(...r.errors.map((e) => `ERROR: System node ${node.id}: ${e}`)); continue; }

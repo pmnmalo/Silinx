@@ -2,7 +2,7 @@
 // Memory Report under it, Program, off before its Build (said why); Build run: its console's lines exactly (its program
 // checked, its memory against its 20 KiB file system, its .hex made of MicroPython's firmware and its files), no warning;
 // its .hex in its folder's build/; Program then on; a drawing its bench part lists from outside its folder made into its
-// .hex too (#7388). Portuguese (its rows). The firmware's file from the tests' shared folder
+// .hex: not made for its pins yet, said (#7388). Portuguese (its rows). The firmware's file from the tests' shared folder
 // (SILINX_MICROBIT_CACHE).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -56,7 +56,8 @@ uiTest('#6646 a micro:bit\'s Implement: Program off before its Build; Build make
   await page.waitFor(() => !document.querySelector('#procs .row.disabled'), [], { what: 'Program on' });
   assert.deepEqual((await rows(page)).slice(4), ['    Build', '      View Memory Report', '    Program']);
   assert.deepEqual(await warnings(page), []);
-  // a state diagram outside its folder its bench part lists (#7388): its MicroPython made, said, in the .hex's file system
+  // a state diagram outside its folder its bench part lists (#7388): its MicroPython not made for a micro:bit's pins yet,
+  // said, the Build failed (not the ESP32's code on its pins)
   const fsm = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8'));
   delete fsm.generatedFile;
   await page.eval(async (t) => {
@@ -69,12 +70,8 @@ uiTest('#6646 a micro:bit\'s Implement: Program off before its Build; Build make
   }, JSON.stringify(fsm, null, 2));
   await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((l) => l.textContent === 'Build'), [], { what: 'its Implement again' });
   await run(page, 'Build');
-  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].filter((l) => l.textContent === 'Process "Build (System node microbit)" completed successfully').length >= 2, [], { what: 'the second Build', timeout: 120000 });
-  const again = await runLines(page, 'Build (System node microbit)');
-  assert.ok(again.includes('System node microbit: its modules from outside its folder, made for its pins: traffic.py (src/traffic.fsm.json)'), again.join('\n'));
-  assert.ok(again.some((l) => / and main\.py, traffic\.fsm\.json as traffic\.py in its file system /.test(l)), again.join('\n'));
-  assert.deepEqual(readMicrobitFiles(await readFile(page, 'MbImpl', 'microbit/build/microbit.hex')).map((f) => f.name), ['main.py', 'traffic.py']);
-  assert.deepEqual(await warnings(page), []);
+  await page.waitConsole(/^Process failed/m, { timeout: 120000 });
+  assert.ok((await warnings(page)).includes('ERROR: System node microbit: src/traffic.fsm.json: a drawing\'s MicroPython for the BBC micro:bit v2 is not made yet: only an ESP32\'s and a Pico\'s are'), (await warnings(page)).join('\n'));
   // in Portuguese: its tree's rows
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
