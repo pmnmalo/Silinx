@@ -10,6 +10,9 @@ import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -54,7 +57,7 @@ uiTest('#6834 an FPGA single device project is its bench: the board\'s device un
   assert.deepEqual((await rows(page)).slice(0, 3), ['BlinkyBench (bench.circ.json)', '  Basys2 (xc3s250e-4-cp132)', '    top (top.vhd)']);
   await page.eval(() => document.querySelector('#hier .row[data-key="project"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
   await page.waitFor(() => window.Silinx.active?.path === 'bench/bench.circ.json' && !!window.Silinx.active.circuitEditor, [], { what: 'the bench opened' });
-  assert.deepEqual(await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts.map(p => [p.id, p.type, p.label])), [['F1', 'fpga-basys2', 'fpga']]);
+  assert.deepEqual(await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts.map(p => [p.id, p.type, p.label])), [['F1', 'fpga-basys2', 'basys2']]);
   assert.deepEqual(await problems(page), []);
 });
 
@@ -78,17 +81,18 @@ uiTest('#6838 Design Properties on another board: the bench\'s board the new one
   await makeProject(env, { name: 'BoardSwap', board: 'basys2' });
   await page.openProject('BoardSwap');
   const benchParts = () => page.eval(async () => JSON.parse(await (await fetch('/api/projects/BoardSwap/file?path=bench%2Fbench.circ.json')).text()).parts.map((p) => [p.id, p.type, p.label]));
-  assert.deepEqual(await benchParts(), [['F1', 'fpga-basys2', 'fpga']]);
+  // (the board's label its device's folder, kept when the board changes: #7013)
+  assert.deepEqual(await benchParts(), [['F1', 'fpga-basys2', 'basys2']]);
   await page.menu('Project', 'Design Properties…');
   await page.waitDialog('Design Properties');
   await page.fill('.dlg-overlay select', 'nexys2', { index: 0 });
   await page.dialogButton('OK');
   await page.waitNoDialog();
   await page.waitFor((l) => window.__console().split('\n').some((x) => x.includes(l)), ['its bench bench/bench.circ.json: its Digilent Basys2 the Digilent Nexys2 now, where it was'], { what: 'the console\'s line' });
-  assert.deepEqual(await benchParts(), [['F1', 'fpga-nexys2', 'fpga']]);
+  assert.deepEqual(await benchParts(), [['F1', 'fpga-nexys2', 'basys2']]);
   await page.menu('Edit', 'Undo Design Properties');
   await page.waitFor(() => window.Silinx.project.board === 'basys2', [], { what: 'undo design properties' });
-  assert.deepEqual(await benchParts(), [['F1', 'fpga-basys2', 'fpga']]);
+  assert.deepEqual(await benchParts(), [['F1', 'fpga-basys2', 'basys2']]);
   assert.deepEqual(await problems(page), []);
 });
 

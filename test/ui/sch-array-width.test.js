@@ -9,6 +9,9 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { normalizeDoc, symbolPins } from '../../core/schdoc.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -25,13 +28,13 @@ function top() {
     wires.push({ id: `w_${p.name}`, points: [{ x: p.x, y: p.y }, b] });
     ports.push({ id: `m_${p.name}`, name: p.name.toLowerCase(), dir: p.dir === 'out' ? 'out' : 'in', width: p.name === 'D' || p.name === 'Q' ? 8 : 1, x: b.x, y: b.y });
   }
-  return normalizeDoc({ version: 4, name: 'top', lang: 'vhdl', generatedFile: 'src/top.vhd', symbols: [s], wires, ports, labels: [] });
+  return normalizeDoc({ version: 4, name: 'top', lang: 'vhdl', generatedFile: 'xc3s250e/src/top.vhd', symbols: [s], wires, ports, labels: [] });
 }
 
 uiTest('#3950 Width 8 on a REG1bit\'s instance: r(7:0), drawn as the array, its D and Q bus pins; Undo; the errors said', E, async (page) => {
-  await makeProject(env, { name: 'SchArrW', top: 'top', files: { 'src/REG1bit.vhd': REG, 'src/top.vhd': 'entity top is end top;\narchitecture a of top is begin end a;\n', 'src/top.sch.json': JSON.stringify(top()) } });
+  await makeProject(env, { name: 'SchArrW', top: 'top', files: { 'xc3s250e/src/REG1bit.vhd': REG, 'xc3s250e/src/top.vhd': 'entity top is end top;\narchitecture a of top is begin end a;\n', 'xc3s250e/src/top.sch.json': JSON.stringify(top()) } });
   await page.openProject('SchArrW');
-  await page.eval(() => window.SilinxApp.openSch('src/top.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/top.sch.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} svg .sym[data-id="U"]`), [ED], { what: 'drawn' });
   const log0 = () => page.eval(() => document.getElementById('console-log').textContent.length);
   const since = (n) => page.eval((k) => document.getElementById('console-log').textContent.slice(k), n);

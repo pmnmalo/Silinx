@@ -12,6 +12,9 @@ import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { waitBound } from './collab-helpers.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -50,13 +53,13 @@ async function open(link, name, { pt = false } = {}) {
 }
 
 uiTest('#4850 the owner\'s page reloaded, then the editor\'s: the share and the follow resume, the same links, edits continue both ways; stopped on purpose, a reload resumes nothing', E, async (page) => {
-  await makeProject(env, { name: 'Reload', top: 'top', files: { 'src/top.vhd': TOP } });
+  await makeProject(env, { name: 'Reload', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP } });
   await page.openProject('Reload');
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/top.vhd'));
   const [view, edit] = await page.eval(async () => { const m = await import('/js/collab-share.js'); await m.startSharing('Ana'); return [m.sharedLink(), m.editorsLink()]; });
   const ep = await open(edit, 'Rui');
   try {
-    await ep.waitFor(() => window.Silinx.active?.path === 'src/top.vhd', [], { what: 'the owner\'s editor followed' });
+    await ep.waitFor(() => window.Silinx.active?.path === 'xc3s250e/src/top.vhd', [], { what: 'the owner\'s editor followed' });
     await page.waitConsole(/^Rui edits your project "Reload" with you\.$/m);
     await Promise.all([waitBound(page, 'bound at the owner\'s'), waitBound(ep, 'bound at the editor\'s')]);   // (#6284)
     await recordLabels(ep);
@@ -75,27 +78,27 @@ uiTest('#4850 the owner\'s page reloaded, then the editor\'s: the share and the 
     assert.equal(await count(ep, AWAY('Reload')), 1);   // (one line, not a stream)
     assert.equal(await count(page, 'Rui edits your project "Reload" with you.'), 0);   // (its console new: the followers it knew not said again)
     // edits continue, both ways
-    await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
+    await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/top.vhd'));
     await type(page, 0, 0, '-- by Ana\n');
     await ep.waitFor((t) => window.Silinx.active?.editor?.getValue() === t, [`-- by Ana\n${TOP}`], { what: 'the owner\'s change at the editor\'s' });
     await Promise.all([waitBound(page, 'bound at the owner\'s'), waitBound(ep, 'bound at the editor\'s')]);   // (bound again on both sides, #6284)
     await type(ep, 12, 0, '-- by Rui\n');
     const both = `-- by Ana\n${TOP}-- by Rui\n`;
     await page.waitFor((t) => window.Silinx.active.editor.getValue() === t, [both], { what: 'the editor\'s change at the owner\'s' });
-    await disk('Reload', 'src/top.vhd', both);
+    await disk('Reload', 'xc3s250e/src/top.vhd', both);
 
     // the editor's page reloaded: no dialog, an editor still
     await ep.reload();
     await ep.waitConsole(exactly('Editing Ana\'s project "Reload" with them again after the page was reloaded.'), 30000);
     assert.equal(await ep.eval(() => !!document.querySelector('.dlg-overlay')), false);
-    await ep.waitFor((t) => window.Silinx.active?.path === 'src/top.vhd' && window.Silinx.active.editor.getValue() === t, [both], { what: 'the project as it is now, the owner\'s editor followed' });
+    await ep.waitFor((t) => window.Silinx.active?.path === 'xc3s250e/src/top.vhd' && window.Silinx.active.editor.getValue() === t, [both], { what: 'the project as it is now, the owner\'s editor followed' });
     await page.waitConsole(/^Rui no longer follows your project\.$/m);
     await page.waitFor(() => (document.querySelector('.collab-presence .collab-btn')?.textContent || '') === 'Sharing (1)', [], { what: 'Sharing (1) after the editor\'s reload' });
     await waitBound(ep, 'the reloaded editor\'s page bound');   // (#6284)
     await type(ep, 0, 0, '-- Rui again\n');
     const three = `-- Rui again\n${both}`;
     await page.waitFor((t) => window.Silinx.active.editor.getValue() === t, [three], { what: 'the reloaded editor\'s change, once' });
-    await disk('Reload', 'src/top.vhd', three);
+    await disk('Reload', 'xc3s250e/src/top.vhd', three);
     await type(page, 1, 0, '-- Ana again\n');
     const four = `-- Rui again\n-- Ana again\n-- by Ana\n${TOP}-- by Rui\n`;
     await ep.waitFor((t) => window.Silinx.active.editor.getValue() === t, [four], { what: 'the owner\'s change at the reloaded editor\'s' });
@@ -113,9 +116,9 @@ uiTest('#4850 the owner\'s page reloaded, then the editor\'s: the share and the 
 });
 
 uiTest('#4850 a follower\'s page in Portuguese: A religar a Ana… while the owner\'s page reloads, A seguir Ana once it is back', E, async (page) => {
-  await makeProject(env, { name: 'ReloadPt', top: 'top', files: { 'src/top.vhd': TOP } });
+  await makeProject(env, { name: 'ReloadPt', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP } });
   await page.openProject('ReloadPt');
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/top.vhd'));
   const link = await page.eval(async () => { const m = await import('/js/collab-share.js'); await m.startSharing('Ana'); return m.sharedLink(); });
   const fp = await open(link, 'Rui', { pt: true });
   try {
@@ -126,7 +129,7 @@ uiTest('#4850 a follower\'s page in Portuguese: A religar a Ana… while the own
     await fp.waitConsole(exactly(BACK('ReloadPt')), 30000);
     await fp.waitFor(() => document.querySelector('.collab-presence .collab-btn')?.textContent === 'A seguir Ana', [], { what: 'A seguir Ana again' });
     assert.deepEqual(await fp.eval(() => window.__labels), ['A seguir Ana', 'A religar a Ana…', 'A seguir Ana']);
-    await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
+    await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/top.vhd'));
     await type(page, 0, 0, '-- by Ana\n');
     await fp.waitFor((t) => window.Silinx.active?.editor?.getValue() === t, [`-- by Ana\n${TOP}`], { what: 'the owner\'s change after its reload' });
     assert.deepEqual(await warnings(fp), [AWAY('ReloadPt')]);
