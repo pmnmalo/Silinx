@@ -19,7 +19,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { EXAMPLES, S6_EXAMPLES, S3E_TARGETS as TARGETS, S6_TARGETS, ROOT, targetName, exampleProject, BOARD_WARNINGS } from '../examples-lib.mjs';
 import { iseExamplesConfig } from '../ise-examples-config.mjs';
-import { micro80S3eWarnings, MICRO80_S6_WARNINGS, MICRO80_LX9_WARNINGS } from '../ise-micro80-warnings.mjs';
+import { micro80S3eWarnings, micro80S3aWarnings, MICRO80_S6_WARNINGS, MICRO80_LX9_WARNINGS } from '../ise-micro80-warnings.mjs';
 import { s3aHeaderWarnings } from '../s3a-header-warnings.mjs';
 
 const IMAGE = process.env.SILINX_ISE_IMAGE || 'xilinx/ise:14.7';
@@ -48,8 +48,8 @@ const ISE_WARNINGS = {
 };
 // on the Spartan-6, micro80's are fewer (XST's) and map's and par's on its register bank, as in ISE's project flow (#2679)
 const ISE_S6_WARNINGS = { 'micro80-fpga': MICRO80_S6_WARNINGS };
-// a board's own (its part's XST, #7337): the Mimas V2's XC6SLX9
-const ISE_BOARD_WARNINGS = { 'mimas-v2': { 'micro80-fpga': MICRO80_LX9_WARNINGS } };
+// a board's own (its part's XST, #7337): the Mimas V2's XC6SLX9; the Spartan-3A Starter Kit's XC3S700A (map's, #7376)
+const ISE_BOARD_WARNINGS = { 'mimas-v2': { 'micro80-fpga': MICRO80_LX9_WARNINGS }, 's3a-starter': { 'micro80-fpga': micro80S3aWarnings('/work/src/src') } };
 // ISE's warnings on the clock on the Mimas V2 (#3709)
 const MIMAS_V2_CLOCK_WARNINGS = [];
 // ISE's warnings on the clock on the Elbert V2 (#3741, #3847)
