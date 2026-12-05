@@ -11,7 +11,7 @@
 // levels follow the parts, active high (BTN_LOW, SW_LOW, AN_LOW false: core/board-generics.js). Shared by the server's
 // New Project (server/projects.js), the browser edition's (web/js/project-store.js) and so the MCP's. Isomorphic module.
 import { normalizeCircuit } from './circuit.js';
-import { partDef, partPins, CLOCK_HZ } from './circuit-parts.js';
+import { partPins, CLOCK_HZ, partDefOf } from './circuit-parts.js';
 import { circuitNets } from './circuit-net.js';
 import { setGenericDefaults, topFileOf } from './board-generics.js';
 import { hdlLanguageOf } from './preferred-language.js';
@@ -38,7 +38,7 @@ export function portBits(p) {
  * the chip's for it) }.
  */
 export function chipCircuit(chip, ports, locs) {
-  const size = partDef(chip.type)?.size ?? { x0: 0, y0: 0, x1: 0, y1: 0 };
+  const size = partDefOf(chip)?.size ?? { x0: 0, y0: 0, x1: 0, y1: 0 };
   const pinAt = new Map(partPins(chip).map((q) => [String(q.name).toUpperCase(), [q.x, q.y]]));
   const at = (key) => pinAt.get(String(locs[key] ?? '').toUpperCase()) ?? null;
   const parts = [chip], wires = [], unwired = [], ids = {};
@@ -121,9 +121,9 @@ export function chipBench(pj, chip, ports, constraints, sources = []) {
 /** What a bench made around a chip holds, said (the console's line, the MCP's): its chip, its parts on the top's ports,
  *  those not wired to it (their pins not its); null for a bench with no chip. */
 export function chipBenchLine(m) {
-  const chip = m?.parts?.find((p) => partDef(p.type)?.kind === 'chip');
+  const chip = m?.parts?.find((p) => partDefOf(p)?.kind === 'chip');
   if (!chip) return null;
-  const { nets, pinNet } = circuitNets(m), title = partDef(chip.type)?.title ?? chip.type;
+  const { nets, pinNet } = circuitNets(m), title = partDefOf(chip)?.title ?? chip.type;
   const onChip = new Set(nets.map((n, i) => (n.pins.some((q) => q.part === chip.id) ? i : -1)).filter((i) => i >= 0));
   const placed = m.parts.filter((p) => p !== chip && p.label);
   const unwired = placed.filter((p) => ![...pinNet].some(([k, i]) => k.startsWith(`${p.id}.`) && onChip.has(i))).map((p) => p.label);

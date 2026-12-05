@@ -3,7 +3,7 @@
 // core/circuit-parts.js; its nets: core/circuit-net.js; its checks: core/circuit-check.js; its simulation:
 // core/circuit-sim.js; its HDL: core/circuit-hdl.js. Isomorphic module (browser + Node).
 import { modelStandard } from './preferred-language.js';
-import { partDef, onStep, LED_COLORS, WIRE_COLORS, CLOCK_HZ, BB_COLS, BB_RAILS } from './circuit-parts.js';
+import { partDef, onStep, LED_COLORS, WIRE_COLORS, CLOCK_HZ, BB_COLS, BB_RAILS, partDefOf } from './circuit-parts.js';
 import { portName, partInputs, partLamps } from './circuit-io.js';
 import { isName } from './ident.js';
 import { LM75_TEMP } from './circuit-lm75.js';
@@ -28,7 +28,7 @@ export function normalizeCircuit(m = {}) {
     const out = { id: String(p.id ?? ''), type: String(p.type ?? ''), x: int(p.x), y: int(p.y) };
     const r = ((int(p.rot) % 4) + 4) % 4;
     if (r) out.rot = r;
-    const d = partDef(out.type);
+    const d = partDefOf(out);
     if (p.label != null && p.label !== '') out.label = String(p.label);
     const levels = (d?.inputs || []).filter((x) => x.kind === 'level').length;
     if (levels === 1) out.on = !!p.on;
@@ -116,7 +116,7 @@ export function circuitPorts(m) {
 /** The circuit's counts, as its status line says them: "2 ICs · 3 switches · 2 LEDs · 9 wires". */
 export function circuitCounts(m) {
   const n = (f) => m.parts.filter(f).length;
-  const ics = n((p) => ['ic', 'drawn', 'model'].includes(partDef(p.type)?.kind)), sw = n((p) => partDef(p.type)?.kind === 'input'), leds = n((p) => ['output', 'lcd', 'oled'].includes(partDef(p.type)?.kind));
+  const ics = n((p) => ['ic', 'drawn', 'model'].includes(partDefOf(p)?.kind)), sw = n((p) => partDefOf(p)?.kind === 'input'), leds = n((p) => ['output', 'lcd', 'oled'].includes(partDefOf(p)?.kind));
   return `${ics} IC(s) · ${sw} input(s) · ${leds} display(s) · ${m.wires.length} wire(s)`;
 }
 

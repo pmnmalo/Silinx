@@ -35,13 +35,13 @@ async function projectSystemOf(name) {
 // a board added on a System's bench (#6328's third step): its node added to the System, the part labelled with it
 // (core/circuit-cables.js placeBoard, as the Circuit editor's); { model, system, line } or null
 async function boardNode(m, sys, partId, bench = null) {
-  const [{ placeBoard, boardNodeText }, { partDef }, { addNode, freeId }] = await Promise.all([import('../core/circuit-cables.js'), import('../core/circuit-parts.js'),
+  const [{ placeBoard, boardNodeText }, { partDef, partDefOf }, { addNode, freeId }] = await Promise.all([import('../core/circuit-cables.js'), import('../core/circuit-parts.js'),
     import('../core/system-edit.js')]);
   const r = placeBoard(m, sys, partId, { defOf: partDef, addNode, freeId, bench });
   if (!r || r.error) return r;
   // (every node kind allowed, #6906's phase 4: no profile limits it; an Embedded / SoC project's Terminal too)
   const p = r.model.parts.find((x) => x.id === partId);
-  return { ...r, line: boardNodeText(r.id, partDef(p.type).title, partId) };
+  return { ...r, line: boardNodeText(r.id, partDefOf(p).title, partId) };
 }
 
 const POINT = { description: 'A place: a grid point [x, y] (0.1 inch steps), a breadboard\'s hole (BB1.f10, BB1.tp3) or a part\'s pin (U1.3, S1.out, D1.A).' };
@@ -255,7 +255,7 @@ export const CIRCUIT_TOOLS = [
         if (benchOnly && k) sys = D.readSystem(JSON.stringify(m), { path: rel, project: name }).system ?? sys;
         const had = new Set(m.parts.map((p) => p.id));
         const part = benchOnly && op?.op === 'set' && 'label' in op ? m.parts.find((p) => p.id.toLowerCase() === String(op.id).toLowerCase()) : null;
-        if (part && D.partNodeKind(part, (await import('../core/circuit-parts.js')).partDef(part.type))) {
+        if (part && D.partNodeKind(part, (await import('../core/circuit-parts.js')).partDefOf(part))) {
           const { renameNode } = await import('../core/bench-node.js');
           const rn = renameNode(m, op.id, op.label, { path: rel });
           if (rn.error) throw toolError(`operation ${k} (set): ${rn.error} (nothing written)`);

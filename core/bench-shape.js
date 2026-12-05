@@ -6,7 +6,7 @@
 // (core/mode-change.js): a circuit's first board its single device's (Circuit → Board), a second device its multi-device
 // (Board → System, the first device's files into its folder). A device taken off the bench changes nothing: it stays in the
 // project, no file nor device deleted (Pedro's correction, 2026-12-02). Isomorphic module.
-import { partDef } from './circuit-parts.js';
+import { partDefOf } from './circuit-parts.js';
 import { mcuBoard } from './system-doc.js';
 import { modeOf } from './project-mode.js';
 import { modeChange } from './mode-change.js';
@@ -26,7 +26,7 @@ const modelOf = (m) => { if (m && typeof m === 'object') return m; try { return 
 export function benchDevices(m) {
   const out = [];
   for (const p of modelOf(m)?.parts ?? []) {
-    const d = partDef(p.type);
+    const d = partDefOf(p);
     const kind = d?.kind === 'chip' ? 'chip' : d?.kind === 'node' ? 'instrument' : d?.kind === 'board' ? (mcuBoard(d.board) ? 'mcu' : 'fpga') : null;
     if (kind) out.push({ id: p.id, type: p.type, label: p.label ?? null, kind, board: d.board ?? null });
   }
@@ -68,7 +68,7 @@ export function benchChange(pj, before, after, ctx = {}) {
   // (a circuit's first device: its board, or its chip's device)
   if (from === 'circuit' && to === 'single') {
     const d = now[0];
-    if (d.kind === 'mcu') return { from, to, added, plan: { error: `${partDef(d.type)?.title ?? d.type} is a processor board: a circuit's drawings go to an FPGA (a processor board's project: New Project ▸ Single device)` } };
+    if (d.kind === 'mcu') return { from, to, added, plan: { error: `${partDefOf(d)?.title ?? d.type} is a processor board: a circuit's drawings go to an FPGA (a processor board's project: New Project ▸ Single device)` } };
     opts = { ...opts, board: d.kind === 'fpga' ? d.board : null, device: d.kind === 'chip' ? chipDevice(d.type) : null };
     // (its constraints file's format the device's: a 7-series' XDC, an iCE40's PCF…)
     const dev = opts.device ?? (opts.board ? resolveBoard(opts.board)?.device : null);

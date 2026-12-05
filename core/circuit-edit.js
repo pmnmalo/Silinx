@@ -1,7 +1,7 @@
 // A circuit's edits (#3897, docs/CIRCUITS.md), the editor's and the MCP server's edit_circuit's: one function each, the
 // same checks and messages. A place is a grid point [x, y], a breadboard's hole ('BB1.f10'), or a part's pin ('U1.3',
 // 'S1.out', 'D1.A'). Each edit returns { model } (a new one) or { error }. Isomorphic module.
-import { partDef, onStep, partPins, partHoles, LED_COLORS, WIRE_COLORS, CLOCK_HZ } from './circuit-parts.js';
+import { partDef, onStep, partPins, partHoles, LED_COLORS, WIRE_COLORS, CLOCK_HZ, partDefOf } from './circuit-parts.js';
 import { normalizeCircuit, newId } from './circuit.js';
 import { circuitNets } from './circuit-net.js';
 import { clone } from './util.js';
@@ -21,9 +21,9 @@ export function pointOf(m, at) {
   if (!r) return { error: `'${s}': a place is a grid point [x, y], a breadboard's hole (BB1.f10) or a part's pin (U1.3, S1.out)` };
   const p = m.parts.find((x) => x.id.toLowerCase() === r[1].toLowerCase());
   if (!p) return { error: `'${s}': no part ${r[1]} in the circuit` };
-  if (partDef(p.type)?.kind === 'breadboard') {
+  if (partDefOf(p)?.kind === 'breadboard') {
     const h = partHoles(p).find((x) => x.name.toLowerCase() === r[2].toLowerCase());
-    const n = partDef(p.type).cols;   // (a full breadboard's 63, #3974)
+    const n = partDefOf(p).cols;   // (a full breadboard's 63, #3974)
     return h ? [h.x, h.y] : { error: `'${s}': ${p.id} has no hole ${r[2]} (a1 to j${n}, its rails tp, tn, bn, bp 1 to ${n})` };
   }
   const q = partPins(p).find((x) => String(x.n) === r[2] || x.name.toLowerCase() === r[2].toLowerCase());
@@ -37,7 +37,7 @@ const partIn = (c, id) => c.parts.find((p) => p.id.toLowerCase() === String(id ?
 function snapped(c, type, pt, rot = 0) {
   const d = partDef(type);
   if (d?.kind !== 'shield') return pt;
-  const b = c.parts.find((x) => shieldFits(d, partDef(x.type)) && (x.rot || 0) === (rot || 0) && Math.abs(x.x - pt[0]) <= SNAP && Math.abs(x.y - pt[1]) <= SNAP);
+  const b = c.parts.find((x) => shieldFits(d, partDefOf(x)) && (x.rot || 0) === (rot || 0) && Math.abs(x.x - pt[0]) <= SNAP && Math.abs(x.y - pt[1]) <= SNAP);
   return b ? [b.x, b.y] : pt;
 }
 
@@ -65,10 +65,10 @@ export function addPart(m, { type, at, rot = 0, label, id, props = null } = {}) 
 // ------------------------------------------------------------------ moves that keep the connections (#4059, #4065)
 // a part and what it carries: a breadboard's, the parts with a pin in one of its holes; a board's, the shields on it (#6321)
 function carried(c, p) {
-  if (partDef(p.type)?.kind === 'board') return [p, ...c.parts.filter((x) => shieldFits(partDef(x.type), partDef(p.type)) && x.x === p.x && x.y === p.y && (x.rot || 0) === (p.rot || 0))];
-  if (partDef(p.type)?.kind !== 'breadboard') return [p];
+  if (partDefOf(p)?.kind === 'board') return [p, ...c.parts.filter((x) => shieldFits(partDefOf(x), partDefOf(p)) && x.x === p.x && x.y === p.y && (x.rot || 0) === (p.rot || 0))];
+  if (partDefOf(p)?.kind !== 'breadboard') return [p];
   const holes = new Set(partHoles(p).map((q) => `${q.x},${q.y}`));
-  return [p, ...c.parts.filter((x) => x !== p && partDef(x.type)?.kind !== 'breadboard' && partPins(x).some((q) => holes.has(`${q.x},${q.y}`)))];
+  return [p, ...c.parts.filter((x) => x !== p && partDefOf(x)?.kind !== 'breadboard' && partPins(x).some((q) => holes.has(`${q.x},${q.y}`)))];
 }
 // the parts `ps` moved by f (a grid point's new place), `rot` quarter turns more; the wires' ends on their pins and holes
 // follow when `keep` (a wire with both ends there moved whole, its bends too, kept or not: it goes with them)
@@ -88,11 +88,11 @@ function carry(c, ps, f, rot, keep) {
 // goes on it); none when a lead stays where it was; a shield's pin on its board's header pin of the same name is how it
 // goes on the board (#6321)
 function landsOn(c, ps, f) {
-  const lead = (p) => partDef(p.type)?.kind === 'breadboard' ? partHoles(p) : partPins(p);
+  const lead = (p) => partDefOf(p)?.kind === 'breadboard' ? partHoles(p) : partPins(p);
   const at = new Map();   // a moved lead's new point -> { part, pin }
   for (const p of ps) for (const q of lead(p)) { const n = f([q.x, q.y]); if (n[0] !== q.x || n[1] !== q.y) at.set(n.join(','), { p, q }); }
-  const header = (a, qa, b, qb) => qa.name === qb.name && (shieldFits(partDef(a.type), partDef(b.type)) || shieldFits(partDef(b.type), partDef(a.type)));
-  return c.parts.filter((x) => !ps.includes(x) && partDef(x.type)?.kind !== 'breadboard' && partPins(x).some((q) => { const o = at.get(`${q.x},${q.y}`); return o && !header(o.p, o.q, x, q); })).map((x) => x.id);
+  const header = (a, qa, b, qb) => qa.name === qb.name && (shieldFits(partDefOf(a), partDefOf(b)) || shieldFits(partDefOf(b), partDefOf(a)));
+  return c.parts.filter((x) => !ps.includes(x) && partDefOf(x)?.kind !== 'breadboard' && partPins(x).some((q) => { const o = at.get(`${q.x},${q.y}`); return o && !header(o.p, o.q, x, q); })).map((x) => x.id);
 }
 // the parts `ps` carried by f, refused when they land on other parts' leads: the message, or null
 function carryOff(c, p, f, rot, keep, what) {
@@ -144,7 +144,7 @@ export function pasteParts(m, clip, by = [2, 2]) {
   const r = edit(m, (c) => {
     if (!Array.isArray(by) || by.length !== 2 || !by.every(Number.isInteger)) return 'by: a move [dx, dy] in grid steps';
     for (const q of clip.parts) {
-      if (!partDef(q.type)) return `no part '${q.type}' in the library`;
+      if (!partDefOf(q)) return `no part '${q.type}' in the library`;
       const p = { ...clone(q), id: newId(c, q.type), x: q.x + by[0], y: q.y + by[1] };
       // (a label another part has left out: its ports named by its id)
       if (p.label && c.parts.some((x) => String(x.label ?? '').toLowerCase() === p.label.toLowerCase())) delete p.label;
@@ -212,7 +212,7 @@ export function addWire(m, { from, to, via = [], color, id } = {}) {
 export const setPartProps = (m, id, props = {}) => edit(m, (c) => {
   const p = partIn(c, id);
   if (!p) return `no part ${id} in the circuit`;
-  const d = partDef(p.type);
+  const d = partDefOf(p);
   const levels = (d?.inputs || []).filter((x) => x.kind === 'level').length;
   const has = ['label', ...(d?.kind === 'output' && !d.kicad ? ['color'] : []), ...(levels ? ['on'] : []), ...(d?.type === 'clock' ? ['hz'] : []), ...(d?.kind === 'sensor' ? ['temp'] : []), ...(d?.sense || []).map((s) => s.prop), ...(d?.values || []).map((s) => s.prop), ...(d?.choices || []).map((s) => s.prop), ...(d?.type === 'oscilloscope' ? SCOPE_PROPS : []), ...(d?.kind === 'pir' ? ['hold', 'retrigger'] : [])];
   for (const [k, v] of Object.entries(props)) {

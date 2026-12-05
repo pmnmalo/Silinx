@@ -4,14 +4,14 @@
 // of its four sides to its pins; a BGA's (CP132, FT256, FG320) balls its pins, over its body, its rows' letters and its
 // columns' numbers along its edges. Drawn on the part's grid, turned whole as every part (web/js/circuit-draw.js).
 import { sv } from './dom.js';
-import { partDef, bgaRow } from '/core/circuit-parts.js';
+import { bgaRow, partDefOf } from '/core/circuit-parts.js';
 
 const P = 20;
 const txt = (x, y, s, cls) => sv('text', { x, y, 'text-anchor': 'middle', class: cls, 'data-no-i18n': 'true' }, s);
 
 /** The body of a device's chip appended to g (its pins' places `pins`, turned: partPins'), false for another part. */
 export function drawChip(g, p, box, pins) {
-  const d = partDef(p.type);
+  const d = partDefOf(p);
   if (d?.kind !== 'chip') return false;
   const qfp = d.form === 'qfp';
   // (a QFP's body inside its leads, half a step off them; a BGA's round its balls, a step out)

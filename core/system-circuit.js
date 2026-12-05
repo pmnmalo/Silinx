@@ -5,7 +5,7 @@
 // both ways (an AVR's pin is an input or an output as its program says); an FPGA board's the port of its node's module on
 // that package pin (its UCF's), the way the port goes (an output drives the circuit, an input reads it). One resolution
 // for the System's check (core/system-check-circuit.js) and its plan (core/system-build.js). Isomorphic module.
-import { partDef } from './circuit-parts.js';
+import { partDefOf } from './circuit-parts.js';
 import { circuitNets } from './circuit-net.js';
 import { mcuBoard } from './system-doc.js';
 
@@ -27,7 +27,7 @@ export function circuitNodePins(sys, n, m, { ports = null } = {}) {
   const err = (message) => problems.push({ severity: 'error', message }), warn = (message) => problems.push({ severity: 'warning', message });
   const nets = circuitNets(m), seen = new Set();
   for (const p of m.parts) {
-    const d = partDef(p.type);
+    const d = partDefOf(p);
     if (d?.kind !== 'board') continue;
     const id = boardNodeId(p), T = sys.nodes.find((x) => x.id === id);
     if (!T) { err(`${n.id}: its circuit's ${p.id} (${d.title}) names no node: its label, ${id}, is to be a node's id`); continue; }
@@ -82,7 +82,7 @@ const isSpiPart = (d) => !!d && (d.spi || d.pins.some((q) => /^(SCK|SCLK)$/.test
  * Properties), else CIRCUIT_SPI_HZ. A circuit with no such part keeps a wire's 1 µs (unless its spiHz is set).
  */
 export function circuitLatency(n, m) {
-  const parts = (m?.parts ?? []).filter((p) => isSpiPart(partDef(p.type))).map((p) => p.id);
+  const parts = (m?.parts ?? []).filter((p) => isSpiPart(partDefOf(p))).map((p) => p.id);
   const set = Number(n.spiHz) > 0;
   if (!parts.length && !set) return { latency: null, hz: null, parts, set };
   const hz = set ? Number(n.spiHz) : CIRCUIT_SPI_HZ;

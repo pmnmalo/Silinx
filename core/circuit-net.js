@@ -3,7 +3,7 @@
 // hole, the pins and the other wires' ends on its point; two wires that cross are not joined; a part's pins joined inside
 // it (a display's two commons) are one net. A contact (a button's, a switch's, a DIP switch's levers) joins its two nets
 // only while closed: its nets are kept apart here (core/circuit-sim.js joins them). Isomorphic module.
-import { partDef, partPins, partHoles } from './circuit-parts.js';
+import { partPins, partHoles, partDefOf } from './circuit-parts.js';
 
 const key = (x, y) => `${x},${y}`;
 
@@ -26,7 +26,7 @@ export function circuitNets(m) {
   for (const p of m.parts) {
     for (const q of partPins(p)) { spot(q.x, q.y).pins.push({ part: p.id, n: q.n, name: q.name, dir: q.dir, ...(q.tri ? { tri: true } : {}), ...(q.io ? { io: true } : {}), ...(q.supply ? { supply: true } : {}) }); join(`p:${key(q.x, q.y)}`, `pin:${p.id}.${q.n}`); }
   }
-  for (const p of m.parts) for (const [x, y] of partDef(p.type)?.bridges || []) join(`pin:${p.id}.${x}`, `pin:${p.id}.${y}`);
+  for (const p of m.parts) for (const [x, y] of partDefOf(p)?.bridges || []) join(`pin:${p.id}.${x}`, `pin:${p.id}.${y}`);
   for (const w of m.wires) {
     const a = w.points[0], b = w.points[w.points.length - 1];
     spot(a[0], a[1]).ends.push({ wire: w.id, end: 0 });
@@ -49,7 +49,7 @@ export function circuitNets(m) {
     for (const q of s.pins) { n.pins.push(q); pinNet.set(`${q.part}.${q.n}`, index.get(find(`p:${k}`))); }
     for (const e of s.ends) if (!n.wires.includes(e.wire)) n.wires.push(e.wire);
   }
-  const contacts = m.parts.flatMap((p) => (partDef(p.type)?.contacts || []).map((c) => ({ part: p.id, a: pinNet.get(`${p.id}.${c.a}`), b: pinNet.get(`${p.id}.${c.b}`), input: c.input, when: c.when })));
+  const contacts = m.parts.flatMap((p) => (partDefOf(p)?.contacts || []).map((c) => ({ part: p.id, a: pinNet.get(`${p.id}.${c.a}`), b: pinNet.get(`${p.id}.${c.b}`), input: c.input, when: c.when })));
   return { nets, pinNet, at, contacts };
 }
 

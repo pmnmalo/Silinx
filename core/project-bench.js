@@ -10,7 +10,7 @@ import { isSystemProject } from './project-kind.js';
 import { modeOf } from './project-mode.js';
 import { newCircuit, normalizeCircuit } from './circuit.js';
 import { BOARD_PARTS } from './circuit-boards.js';
-import { partDef, chipType, partPins } from './circuit-parts.js';
+import { partDef, chipType, partPins, partDefOf } from './circuit-parts.js';
 import { hdlLanguageOf } from './preferred-language.js';
 import { resolveBoard } from './devices.js';
 import { deviceDir } from './import-source.js';
@@ -62,7 +62,7 @@ export function benchText(pj) {
 const read = (text) => { try { return normalizeCircuit(JSON.parse(text)); } catch { return null; } };
 const write = (m) => `${JSON.stringify(normalizeCircuit(m), null, 2)}\n`;
 // (a board, or a device's own chip, #6840)
-const isBoard = (p) => ['board', 'chip'].includes(partDef(p.type)?.kind);
+const isBoard = (p) => ['board', 'chip'].includes(partDefOf(p)?.kind);
 
 /** The bench `text` with the FPGA board `board`'s part (its device `device`) placed on it, below its parts (Circuit →
  *  Board, #6834): its text, or null (it cannot be read, the board has no part, or a board is on it already). */
@@ -75,7 +75,7 @@ export function benchWithBoard(text, board, device = null) {
   let n = 1;
   while (ids.has(`${pre}${n}`)) n++;
   // (below the breadboard and its bottom rails, as a processor board's under its bench's, core/processor-shield.js)
-  const y = m.parts.some((p) => partDef(p.type)?.kind === 'breadboard') ? Math.ceil(17 - (partDef(part.type).size?.y0 ?? 0)) : 0;
+  const y = m.parts.some((p) => partDefOf(p)?.kind === 'breadboard') ? Math.ceil(17 - (partDefOf(part).size?.y0 ?? 0)) : 0;
   return write({ ...m, parts: [...m.parts, { ...part, id: `${pre}${n}`, y }] });
 }
 
@@ -108,7 +108,7 @@ export function benchForTarget(text, pj) {
   const m = read(text);
   if (!m) return null;
   const old = m.parts.find(isBoard), part = fpgaBenchPart(pj.board, pj.device);
-  const was = old ? partDef(old.type)?.title ?? old.type : null;
+  const was = old ? partDefOf(old)?.title ?? old.type : null;
   // (one with no part of its own, its device's chip none either (a package not known): the old one taken off, said)
   if (!part) return old ? { text: write({ ...m, parts: m.parts.filter((p) => p !== old) }), line: `its bench ${BENCH_PATH}: its ${was} taken off, the ${pj.board ? `board ${pj.board}` : `device ${String(pj.device?.part ?? '').toUpperCase()}`} having no part of its own` } : null;
   if (old && old.type === part.type && (old.variant ?? null) === (part.variant ?? null)) return null;
@@ -124,7 +124,7 @@ export function benchForTarget(text, pj) {
   const at = (p) => new Set(partPins(p).map((q) => `${q.x},${q.y}`));
   const before = old ? at(old) : new Set(), after = at(out.parts.find((p) => p.id === id));
   const loose = out.wires.flatMap((w) => [w.points[0], w.points.at(-1)]).filter(([x, y]) => before.has(`${x},${y}`) && !after.has(`${x},${y}`)).length;
-  const now = partDef(part.type).title;
+  const now = partDefOf(part).title;
   // (the same board, another variant: its variant said)
   const what = !old ? `the ${now} placed on it` : old.type === part.type ? `its ${was} the ${part.variant ?? 'board'} variant now` : `its ${was} the ${now} now, where it was`;
   return { text: write(out), line: `${loose ? 'WARNING: ' : ''}its bench ${BENCH_PATH}: ${what}${loose ? `; ${loose} wire end(s) no longer on one of its pins` : ''}` };

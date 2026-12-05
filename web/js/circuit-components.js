@@ -8,7 +8,7 @@
 // one with data-kind cable (a click selects it, as in the parts view). Loaded on first use (circuit-editor.js). Its
 // look: web/css/circuit-editor.css.
 import { sv } from './dom.js';
-import { partDef } from '/core/circuit-parts.js';
+import { partDef, partDefOf } from '/core/circuit-parts.js';
 import { benchSystem, partNodeKind, linkEnd } from '/core/system-doc.js';
 
 const P = 20;   // (circuit-draw.js's grid step)
@@ -18,7 +18,7 @@ const lc = (s) => String(s ?? '').toLowerCase();
 // a part's footprint on the bench, in the drawing's units ({ x, y, w, h }: its definition's size turned as it is, a
 // quarter turn clockwise about its origin each, circuit-draw.js's), or null
 const footprint = (p) => {
-  const z = partDef(p.type)?.size;
+  const z = partDefOf(p)?.size;
   if (!z) return null;
   const r = (((p.rot ?? 0) % 4) + 4) % 4;
   const [x0, x1, y0, y1] = [[z.x0, z.x1, z.y0, z.y1], [-z.y1, -z.y0, z.x0, z.x1], [-z.x1, -z.x0, -z.y1, -z.y0], [z.y0, z.y1, -z.x1, -z.x0]][r];
@@ -37,7 +37,7 @@ export function componentsOf(m, { path, labels = {} } = {}) {
   const sys = benchSystem(m, { path, defOf: partDef });
   const nodes = [];
   for (const p of m.parts) {
-    const kind = partNodeKind(p, partDef(p.type));
+    const kind = partNodeKind(p, partDefOf(p));
     const n = kind && sys.nodes.find((x) => lc(x.id) === lc(p.label || p.id));
     if (n) nodes.push({ part: p, node: n, kind });
   }
@@ -63,7 +63,7 @@ export function drawComponents(c, { sel = null } = {}) {
     const b = sv('g', { transform: `translate(${x},${y}) scale(${+k.toFixed(4)})` });
     b.append(sv('rect', { x: 0, y: 0, width: W, height: h, rx: 6, class: 'circ-comp-box' }),
       sv('text', { x: 8, y: ROW - 3, class: 'circ-comp-id', 'data-no-i18n': 'true' }, n.id),
-      sv('text', { x: 8, y: 2 * ROW - 3, class: 'circ-comp-kind' }, n.board ? partDef(p.type).title : KIND[kind]),
+      sv('text', { x: 8, y: 2 * ROW - 3, class: 'circ-comp-kind' }, n.board ? partDefOf(p).title : KIND[kind]),
       sv('text', { x: 8, y: 3 * ROW - 3, class: 'circ-comp-key', ...(own ? { 'data-no-i18n': 'true' } : {}) }, key),
       sv('line', { x1: 0, y1: HEAD + 2, x2: W, y2: HEAD + 2, class: 'circ-comp-rule' }));
     ifs.forEach((f, i) => {

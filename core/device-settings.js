@@ -13,7 +13,7 @@
 import { partNodeKind, mcuBoard } from './system-doc.js';
 import { isSystemProject, isDesignOnly } from './project-kind.js';
 import { benchDevices } from './bench-shape.js';
-import { partDef } from './circuit-parts.js';
+import { partDefOf } from './circuit-parts.js';
 
 /** silinx.json's fields a single device's part holds (#7191), and the part's name of each. */
 export const DEVICE_SETTINGS = Object.freeze({ top: 'module', constraints: 'constraints', preferredLanguage: 'lang', vhdlStandard: 'vhdlStandard' });
@@ -26,7 +26,7 @@ export function settingsPart(m) {
   const devs = m ? benchDevices(m) : [];
   if (devs.length !== 1 || !['fpga', 'chip'].includes(devs[0].kind)) return null;
   const p = m.parts.find((x) => x.id === devs[0].id);
-  return p && partNodeKind(p, partDef(p.type)) === 'fpga' ? p : null;
+  return p && partNodeKind(p, partDefOf(p)) === 'fpga' ? p : null;
 }
 
 /**

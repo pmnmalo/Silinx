@@ -17,7 +17,7 @@ import { boardWiring, boardOutputs } from './emulate.js';
 import { resolveBoard } from './devices.js';
 import { mcuBoard } from './system-doc.js';
 import { partInputs } from './circuit-io.js';
-import { partDef, sensePin } from './circuit-parts.js';
+import { sensePin, partDefOf } from './circuit-parts.js';
 import { explorerBoard, explorerState, setExplorerInput } from './system-emu-explorer.js';
 import { headerInputs, setHeaderPin } from './system-emu-pins.js';
 import { engineOf } from './system-contract.js';
@@ -64,7 +64,7 @@ const EMU_BOARDS = {
     // (a temperature sensor's temperature, #5342: its id, a value in °C)
     for (const p of c.model.parts.filter(x => x.type === 'lm75')) ins.push({ pin: p.id, part: p.id, index: 0, kind: 'temp' });
     // (what a part senses, #5456: an ultrasonic sensor's distance, its id, a value in its unit)
-    for (const p of c.model.parts) for (const x of partDef(p.type)?.sense ?? []) ins.push({ pin: sensePin(p, x), part: p.id, index: 0, kind: 'sense', prop: x.prop });
+    for (const p of c.model.parts) for (const x of partDefOf(p)?.sense ?? []) ins.push({ pin: sensePin(p, x), part: p.id, index: 0, kind: 'sense', prop: x.prop });
     return { id: n.id, kind: 'circuit', model: c.model, inputs: ins, outputs: [] };
   },
   // (an Arduino's)

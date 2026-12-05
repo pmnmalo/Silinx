@@ -14,7 +14,7 @@ import { ownBench as isOwnBench } from '/core/project-kind.js';
 import { partModeRefusal } from '/core/mode-parts.js';
 import { writeSystem, isSystemFile, readSystem, BENCH_PATH } from '/core/system-doc.js';
 import { modulesFromLibrary } from '/core/schdoc.js';
-import { setModuleParts, partDef } from '/core/circuit-parts.js';
+import { setModuleParts, partDefOf } from '/core/circuit-parts.js';
 import { moduleParts } from '/core/circuit-modules.js';
 import { docsState } from './state-docs.js';
 import { modelRunners, withDrawingModels } from '/core/circuit-live-model.js';
@@ -464,7 +464,7 @@ export async function openCircuit(path) {
         partRefusal: (type, m) => partModeRefusal(modeOf(S.project), type, m, path),   // (the bench's alone holds a board, #6809)
         // (a single device's bench holding its device: its Boards folded at first, #6906, a second one a click away; their
         // drawings not made while the project opens)
-        foldedParts: path === BENCH_PATH && modeOf(S.project) === 'board' && model.parts?.some((p) => ['board', 'chip'].includes(partDef(p.type)?.kind)) ? ['Boards'] : [],
+        foldedParts: path === BENCH_PATH && modeOf(S.project) === 'board' && model.parts?.some((p) => ['board', 'chip'].includes(partDefOf(p)?.kind)) ? ['Boards'] : [],
         // (a multi-device project's bench: drawn as its components at first, #6590)
         componentView: modeOf(S.project) === 'system' && shownSystem()?.file === path,
         bench: () => ({ path, system: shownSystem()?.system ?? null, texts: designState.viewTexts, own: ownBench(),   // (its nodes renamed, #6683)

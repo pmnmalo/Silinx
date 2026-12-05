@@ -7,7 +7,7 @@
 // three-state output's level while it is enabled. No 'Z', no 'X', no delays,
 // no power: a circuit with errors (a short, an unpowered IC) has no HDL. A lamp's port is its anode and not its cathode.
 // Isomorphic module.
-import { partDef, supplyPins } from './circuit-parts.js';
+import { partDef, supplyPins, partDefOf } from './circuit-parts.js';
 import { circuitNets } from './circuit-net.js';
 import { partInputs, partLamps, portRef, portDecls } from './circuit-io.js';
 import { circuitPorts } from './circuit.js';
@@ -30,7 +30,7 @@ export function digitalTop(m, V, entityOf) {
   // what drives each net: its gates (inlined), its MSI / sequential ICs' outputs, its sources, its contacts
   const gatesOut = new Map(), icOut = new Map(), sources = new Map(), contacts = new Map(), insts = [];
   for (const p of m.parts) {
-    const d = partDef(p.type);
+    const d = partDefOf(p);
     if (!d) continue;
     for (const x of supplyPins(d)) sources.set(netOf(p.id, x.n), lit(x.value));   // (a board's 5V and GND too, #5215)
     for (const s of d.sources || []) sources.set(netOf(p.id, s.pin), portRef(partInputs(p)[s.input].port, V));
@@ -61,11 +61,11 @@ export function digitalTop(m, V, entityOf) {
   const name = new Map(), queue = [];
   // (a net's name none of the module's: its ports', its own, its ICs' entities'; a label n1 its port, the net n1_2, #5407)
   const taken = new Set([m.name, ...portDecls(circuitPorts(m)).map((x) => x.name),
-    ...m.parts.map((p) => partDef(p.type)).filter((d) => d?.kind === 'ic' || d?.kind === 'model').map((d) => entityOf(d))].map((x) => String(x).toLowerCase()));
+    ...m.parts.map((p) => partDefOf(p)).filter((d) => d?.kind === 'ic' || d?.kind === 'model').map((d) => entityOf(d))].map((x) => String(x).toLowerCase()));
   const netName = (k) => { let s = `n${k}`, j = 1; while (taken.has(s.toLowerCase())) s = `n${k}_${++j}`; taken.add(s.toLowerCase()); return s; };
   // (a net a switch or a clock drives: its port itself, no signal copying it, so that synthesis names the clock's net after
   // its port, as the constraints do)
-  const ports = new Set(m.parts.flatMap((p) => (partDef(p.type)?.sources || []).map((x) => netOf(p.id, x.pin))));
+  const ports = new Set(m.parts.flatMap((p) => (partDefOf(p)?.sources || []).map((x) => netOf(p.id, x.pin))));
   const ref = (i) => {
     if (ports.has(i)) return sources.get(i);
     if (!name.has(i)) { name.set(i, netName(name.size + 1)); queue.push(i); }

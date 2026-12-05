@@ -39,7 +39,7 @@ import { menuChoice, toolbarMenu } from './toolbar-menu.js';
 import { sv } from './dom.js';
 import { drawCircuit } from './circuit-draw.js';
 import { encoderTurn } from '/core/circuit-encoder.js';
-import { partDef, nudged, sensePin } from '/core/circuit-parts.js';
+import { nudged, sensePin, partDefOf } from '/core/circuit-parts.js';
 import { realBoardControl } from './system-serial-ui.js';
 import { headerPins } from './system-emu-pins.js';
 import { mountEmuDebugger } from './system-emu-debug.js';
@@ -134,7 +134,7 @@ export function mountSystemEmulator(host, opts) {
       if (i.dataset.input === 'temp-up' || i.dataset.input === 'temp-down') { const t = cur?.sensors?.[id]?.temp ?? 25; ready?.set(b.id, id, t + (i.dataset.input === 'temp-up' ? 1 : -1)); }
       // (what a part senses, its − and +: an ultrasonic sensor's distance, #5456, a DHT's temperature and humidity, #5470)
       else if (i.dataset.input === 'sense-up' || i.dataset.input === 'sense-down') {
-        const p = b.model.parts.find((q) => q.id === id), x = partDef(p.type).sense[Number(i.dataset.lever) || 0];
+        const p = b.model.parts.find((q) => q.id === id), x = partDefOf(p).sense[Number(i.dataset.lever) || 0];
         const v = cur?.sonars?.[id]?.[x.prop] ?? cur?.dhts?.[id]?.[x.prop] ?? p[x.prop] ?? x.default;
         ready?.set(b.id, sensePin(p, x), nudged(x, v, i.dataset.input === 'sense-up' ? 1 : -1));
       }
