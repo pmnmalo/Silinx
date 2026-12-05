@@ -11,6 +11,9 @@ import { newFsm } from '../../core/fsm.js';
 import { newPetri } from '../../core/petri.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -30,9 +33,9 @@ async function still(page, sel) {
 uiTest('schematic editor: a click on a symbol selects it and keeps the keyboard focus, Delete removes it', E, async (page) => {
   const doc = newDoc('focus', 'vhdl');
   doc.symbols.push({ id: 'S1', type: 'fdce', x: 300, y: 200, rot: 0, mirror: false, name: 'U1', params: { init: '0' } });
-  await makeProject(env, { name: 'FocusSch', files: { 'src/focus.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'FocusSch', files: { 'xc3s250e/src/focus.sch.json': JSON.stringify(doc) } });
   await page.openProject('FocusSch');
-  await page.eval(() => window.SilinxApp.openSch('src/focus.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/focus.sch.json'));
   const ED = '.doc:not([hidden]) .sch-editor';
   await page.waitFor((sel) => document.querySelector(`${sel} g.sym[data-id="S1"]`), [ED], { what: 'the symbol' });
   // (the element under the pointer is replaced on the press)
@@ -46,7 +49,7 @@ uiTest('schematic editor: a click on a symbol selects it and keeps the keyboard 
 uiTest('ASM chart editor: a click on a block selects it and keeps the keyboard focus, Delete removes it', E, async (page) => {
   await makeProject(env, { name: 'FocusAsm', template: 'blinky-fpga' });
   await page.openProject('FocusAsm');
-  await page.eval(() => window.SilinxApp.openAsm('src/speed_ctrl.asm.json'));
+  await page.eval(() => window.SilinxApp.openAsm('basys2/src/speed_ctrl.asm.json'));
   await page.waitFor(() => window.Silinx.active?.asmEditor && document.querySelector('.doc:not([hidden]) [data-node]'), [], { what: 'ASM chart' });
   const before = await page.eval(() => window.Silinx.active.asmEditor.getModel().nodes.length);
   const id = await page.eval(() => window.Silinx.active.asmEditor.getModel().nodes.find((n) => n.type !== 'start' && n.kind !== 'start')?.id ?? window.Silinx.active.asmEditor.getModel().nodes[1].id);
@@ -58,9 +61,9 @@ uiTest('ASM chart editor: a click on a block selects it and keeps the keyboard f
 });
 
 uiTest('state diagram (FSM) editor: a click on a state selects it and keeps the keyboard focus, Delete removes it', E, async (page) => {
-  await makeProject(env, { name: 'FocusFsm', files: { 'src/m.fsm.json': JSON.stringify(newFsm('m')) } });
+  await makeProject(env, { name: 'FocusFsm', files: { 'xc3s250e/src/m.fsm.json': JSON.stringify(newFsm('m')) } });
   await page.openProject('FocusFsm');
-  await page.eval(() => window.SilinxApp.openFsm('src/m.fsm.json'));
+  await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/m.fsm.json'));
   const ED = '.doc:not([hidden]) .fsm-editor';
   await page.waitFor((ed) => window.Silinx.active?.fsmEditor && document.querySelector(`${ed} [data-state="s2"]`), [ED], { what: 'state diagram' });
   await page.click(await still(page, `${ED} [data-state="s2"] .fsm-circle`));
@@ -73,13 +76,13 @@ uiTest('state diagram (FSM) editor: a click on a state selects it and keeps the 
 uiTest('the diagram editors (schematic, ASM, FSM, Petri net) keep their view (zoom, pan) when their tab is activated again (#233)', E, async (page) => {
   const sch = newDoc('vw', 'vhdl');
   sch.symbols.push({ id: 'S1', type: 'fdce', x: 300, y: 200, rot: 0, mirror: false, name: 'U1', params: { init: '0' } });
-  await makeProject(env, { name: 'ViewKept', template: 'blinky-fpga', files: { 'src/vw.sch.json': JSON.stringify(sch), 'src/m.fsm.json': JSON.stringify(newFsm('m')), 'src/ctl.pn.json': JSON.stringify(newPetri('ctl')) } });
+  await makeProject(env, { name: 'ViewKept', template: 'blinky-fpga', files: { 'basys2/src/vw.sch.json': JSON.stringify(sch), 'basys2/src/m.fsm.json': JSON.stringify(newFsm('m')), 'basys2/src/ctl.pn.json': JSON.stringify(newPetri('ctl')) } });
   await page.openProject('ViewKept');
   const editors = [
-    { open: 'openSch', file: 'src/vw.sch.json', vp: '.se-vp', title: 'vw.sch.json' },
-    { open: 'openAsm', file: 'src/speed_ctrl.asm.json', vp: '.asm-vp', title: 'speed_ctrl.asm.json' },
-    { open: 'openFsm', file: 'src/m.fsm.json', vp: '.fsm-vp', title: 'm.fsm.json' },
-    { open: 'openPetri', file: 'src/ctl.pn.json', vp: '.pn-world', title: 'ctl.pn.json' },
+    { open: 'openSch', file: 'basys2/src/vw.sch.json', vp: '.se-vp', title: 'vw.sch.json' },
+    { open: 'openAsm', file: 'basys2/src/speed_ctrl.asm.json', vp: '.asm-vp', title: 'speed_ctrl.asm.json' },
+    { open: 'openFsm', file: 'basys2/src/m.fsm.json', vp: '.fsm-vp', title: 'm.fsm.json' },
+    { open: 'openPetri', file: 'basys2/src/ctl.pn.json', vp: '.pn-world', title: 'ctl.pn.json' },
   ];
   const view = (vp) => page.eval((v) => document.querySelector(`.doc:not([hidden]) ${v}`)?.getAttribute('transform') ?? null, vp);
   const tab = (title) => page.click('#doc-tabs .tab', { text: title });
@@ -118,11 +121,11 @@ uiTest('the diagram editors (schematic, ASM, FSM, Petri net) keep their view (zo
 // shown and a state / block pressed at once, the frames (its ResizeObserver, its first fit) passed with the
 // press held, moved, released: the view as it was, the item moved with the pointer.
 uiTest('#339 the FSM and ASM editors: a first fit coming after the press (the canvas sized late) does not move the drawing under a drag', E, async (page) => {
-  await makeProject(env, { name: 'LateFit', template: 'blinky-fpga', files: { 'src/m.fsm.json': JSON.stringify(newFsm('m')) } });
+  await makeProject(env, { name: 'LateFit', template: 'blinky-fpga', files: { 'basys2/src/m.fsm.json': JSON.stringify(newFsm('m')) } });
   await page.openProject('LateFit');
   const editors = [
-    { what: 'FSM', open: 'openFsm', file: 'src/m.fsm.json', ed: 'fsmEditor', item: '[data-state="s1"] .fsm-circle', vp: '.fsm-vp' },
-    { what: 'ASM', open: 'openAsm', file: 'src/speed_ctrl.asm.json', ed: 'asmEditor', item: '[data-node]', vp: '.asm-vp' },
+    { what: 'FSM', open: 'openFsm', file: 'basys2/src/m.fsm.json', ed: 'fsmEditor', item: '[data-state="s1"] .fsm-circle', vp: '.fsm-vp' },
+    { what: 'ASM', open: 'openAsm', file: 'basys2/src/speed_ctrl.asm.json', ed: 'asmEditor', item: '[data-node]', vp: '.asm-vp' },
   ];
   for (const e of editors) {
     await page.eval(() => { document.getElementById('workspace').style.display = 'none'; });
