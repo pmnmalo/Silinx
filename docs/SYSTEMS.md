@@ -653,6 +653,9 @@ node whose program is C or assembly (#6648). Its node kind is `mcu:msp430`.
   says so). A browser does not reach the eZ-FET: the browser edition's Program, and the local server's with neither
   tool, offer the node's .hex to load with UniFlash. MCP: `program_board` with `node`; `toolchain_info` says which tool
   is there.
+- **Its examples** (`blinky-g2et` … `uart-g2et`, `blinky-fr2433` … `uart-fr2433`): the STM32 boards' programs in C on
+  a shield of LEDs, buttons, switches and an LCD, the LEDs and the LCD on two 74HC595s (the processor boards' examples,
+  below).
 
 ### Network links and the MQTT broker
 
@@ -1994,6 +1997,16 @@ PA8. Their `.hex` comes with them, clang's build; `uart-nucleo` runs on the ST-L
 `nucleo.usb`), `uart-bluepill` on a USB-serial adapter on USART1 (`bluepill.usb`). A circuit sends a pin's level back
 to the part that drives it a few microseconds later: the STM32 node takes a level it drove in the last 50 µs as its own
 echo, not a short circuit (the LCD's E pulsed in microseconds).
+The MSP430 LaunchPads' (`blinky-g2et` … `uart-g2et`, `blinky-fr2433` … `uart-fr2433`, #6648) are the STM32 boards'
+programs (their `main.c`, TI's `msp430.h` for `stm32.h`; stopwatch's laps in 16 bits, the G2553's 512 bytes of RAM) on the
+ESP32-C3's shield (`scripts/msp430-examples.mjs`: the G2553 has 16 port pins, the FR2433 19): LD0..LD7 and the LCD on two
+74HC595s in a chain, SER on P2.0, SRCLK on P2.1, RCLK on P2.2 (U2's QA..QH the LEDs, U1's QA..QF the LCD's RS, E and
+D4..D7); `shield.c` counts Timer0_A's milliseconds with the CPU in LPM0 between them, and `board.c` holds each LaunchPad's
+clock (8 MHz: the G2553's DCO by its calibration constants, the FR2433's locked by its FLL to REFO), inputs and UART. On
+the G2ET: BTN0..BTN3 on P1.4..P1.7 (pulled down, as the shield), SW0..SW3 on P2.3, P2.4, P2.5 and P1.0 (P1.3 left to S1
+and its pull-up). On the FR2433: BTN0..BTN3 on P1.0..P1.3, SW0..SW3 on P1.6, P1.7, P2.4, P2.5. Their `.hex` comes with
+them, msp430-elf-gcc's build; `uart-g2et` and `uart-fr2433` run on the eZ-FET's backchannel UART (UCA0, `g2et.usb`,
+`fr2433.usb`).
 `test/processor-examples.test.js` runs each one,
 `test/ui/processor-examples.test.js` makes them in New Project.
 

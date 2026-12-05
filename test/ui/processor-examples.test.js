@@ -59,9 +59,9 @@ uiTest('#5874 New Project: Start from\'s examples by Board Type: the FPGA\'s; th
   assert.ok(fpga.includes('gates-fpga') && fpga.includes('lock-fpga') && !fpga.some(v => /-pic24$/.test(v) || v === 'uart-avr'), fpga.join());
   await cancel(page);
   // (each type's first board chosen: its own examples, the ESP32 DevKitC's not the S3's nor the C3's, #6645; the Nucleo's not
-  // the Blue Pill's, #6647)
+  // the Blue Pill's, #6647; the G2ET's not the FR2433's, #6648)
   for (const [type, all] of Object.entries(PROCESSOR_EXAMPLES)) {
-    const names = all.filter(n => !/-(esp32[sc]3|bluepill)$/.test(n));
+    const names = all.filter(n => !/-(esp32[sc]3|bluepill|fr2433)$/.test(n));
     await toName(page, type);
     assert.deepEqual(await startFrom(page), ['empty', ...names], type);
     assert.deepEqual(await startFrom(page, 'text'), ['Empty project', ...names.map(n => `Example: ${n}`)]);
