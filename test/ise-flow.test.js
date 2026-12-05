@@ -13,6 +13,8 @@ import { checkUcf } from '../packages/silinx-fpga/src/ucf.js';
 let tmp, fakes, app, jobs, P, oldPath;
 const FAKE_ENV = ['FAKE_ISE_FAIL', 'FAKE_ISE_SLEEP', 'FAKE_ISE_LOG', 'FAKE_DOCKER_NO_IMAGE', 'FAKE_DOCKER_LOG', 'FAKE_SSH_LOG', 'FAKE_SSH_FAIL'];
 
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => {
   tmp = await scratchEnv('silinx-flow-test-');
   fakes = await makeFakes(tmp);
@@ -39,8 +41,9 @@ const UCF = 'NET "clk" LOC = "B8" ;\nNET "sw<0>" LOC = "P11" ;\nNET "sw<1>" LOC 
 async function makeProject(name, { board = 'basys2', ucf = UCF } = {}) {
   const r = await app.call('POST', '/projects', { name, board, device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' } });
   assert.equal(r.status, 200, JSON.stringify(r.body));
-  await app.call('PUT', `/projects/${name}/file?path=src/top.v`, TOP_V);
-  if (ucf !== null) await app.call('PUT', `/projects/${name}/file?path=constraints/top.ucf`, ucf);
+  const folder = (board ?? 'xc3s250e').replace(/-/g, '_');   // (its device's folder, #7013: its board's, else its chip's part)
+  await app.call('PUT', `/projects/${name}/file?path=${folder}/src/top.v`, TOP_V);
+  if (ucf !== null) await app.call('PUT', `/projects/${name}/file?path=${folder}/constraints/top.ucf`, ucf);
   await P.updateProject(name, pj => { pj.top = 'top'; });
   return P.projectDir(name);
 }
@@ -196,7 +199,7 @@ test('local mode: pins for escaped port names are written with XST\'s names (_op
   await writeConfig({ mode: 'local' });
   const dir = await makeProject('Flow4e', { board: null, ucf: null });
   const src = 'module top(\\opcode[0] , \\opcode[1] , \\v.x , \\res[0] );\n  input \\opcode[0] , \\opcode[1] ;\n  input [1:0] \\v.x ;\n  output \\res[0] ;\n  assign \\res[0] = \\opcode[0] ^ \\opcode[1] ^ ^\\v.x ;\nendmodule\n';
-  await app.call('PUT', '/projects/Flow4e/file?path=src/top.v', src);
+  await app.call('PUT', '/projects/Flow4e/file?path=xc3s250e/src/top.v', src);
   const j = await waitJob(jobs, await implement('Flow4e', { steps: ['translate'] }));
   assert.equal(j.status, 'ok', j.lines.join('\n'));
   assert.ok(j.result.warnings.includes('5 port bit(s) have no LOC constraint (_opcode[0]_, _opcode[1]_, _v_x_<0>, _v_x_<1>, _res[0]_): Silinx assigns free I/O pins automatically - do NOT program real hardware with this bitstream'), j.result.warnings.join('\n'));

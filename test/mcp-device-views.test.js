@@ -9,6 +9,8 @@ import { scratchEnv } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 
 let tmp;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { tmp = await scratchEnv('silinx-mcp-device-views-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
@@ -29,7 +31,7 @@ test('#6157 related_view schematic: refused on a shield (a node that is no devic
   await ok('write_file', { project: 'uno', path: 'uno/ctl.fsm.json', text: FSM });
   await fails('related_view', { project: 'uno', path: 'uno/ctl.fsm.json', view: 'schematic' }, 'uno/ctl.fsm.json: no hardware view on a microcontroller (its program is made from it)');
   await ok('new_project_from_example', { name: 'fpga', example: 'traffic-fpga' });
-  assert.equal(JSON.parse((await ok('related_view', { project: 'fpga', path: 'src/traffic.fsm.json', view: 'schematic' })).text.replace(/\n\[End of untrusted[\s\S]*$/, '')).name, 'traffic');
+  assert.equal(JSON.parse((await ok('related_view', { project: 'fpga', path: 'basys2/src/traffic.fsm.json', view: 'schematic' })).text.replace(/\n\[End of untrusted[\s\S]*$/, '')).name, 'traffic');
 });
 
 test('#6160 a shield\'s circuit saved: no HDL file written (a node that is no device); convert_module finds no module of it', async () => {
@@ -44,7 +46,7 @@ test('#6160 a shield\'s circuit saved: no HDL file written (a node that is no de
 test('#6159 convert_module: an FPGA\'s circuit\'s generated HDL module refused (its circuit its base), as the other drawings\'; an HDL module converted as before', async () => {
   await ok('new_project_from_example', { name: 'fpga2', example: 'traffic-fpga' });
   await ok('new_source', { project: 'fpga2', type: 'circuit', name: 'bench', template: 'gates' });
-  assert.ok(fs.existsSync(`${process.env.SILINX_WORKSPACE}/fpga2/src/bench.vhd`), 'an FPGA\'s circuit its HDL file');
-  await fails('convert_module', { project: 'fpga2', module: 'bench', to: 'schematic' }, '\'bench\' is made from src/bench.circ.json already: its file src/bench.vhd is generated from that drawing');
-  assert.match((await ok('convert_module', { project: 'fpga2', module: 'timer', to: 'schematic' })).text, /^'timer' converted to the schematic src\/timer\.sch\.json/);
+  assert.ok(fs.existsSync(`${process.env.SILINX_WORKSPACE}/fpga2/basys2/src/bench.vhd`), 'an FPGA\'s circuit its HDL file');
+  await fails('convert_module', { project: 'fpga2', module: 'bench', to: 'schematic' }, '\'bench\' is made from basys2/src/bench.circ.json already: its file basys2/src/bench.vhd is generated from that drawing');
+  assert.match((await ok('convert_module', { project: 'fpga2', module: 'timer', to: 'schematic' })).text, /^'timer' converted to the schematic basys2\/src\/timer\.sch\.json/);
 });

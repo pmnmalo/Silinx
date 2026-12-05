@@ -21,6 +21,8 @@ const q = encodeURIComponent;
 const put = (rel, text) => { const f = path.join(ws, 'p', rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, text); };
 const has = rel => fs.existsSync(path.join(ws, 'p', rel));
 
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => {
   tmp = fs.realpathSync(await scratchEnv('silinx-hidden-routes-'));
   ws = process.env.SILINX_WORKSPACE;
@@ -29,21 +31,21 @@ before(async () => {
   put('.env', 'KEY=1\n');
   put('sub/.git/config', '[core]\n');
   put('sub/a.txt', 'a\n');
-  fs.symlinkSync(path.join(ws, 'p', '.git'), path.join(ws, 'p', 'src', 'g'));
+  fs.symlinkSync(path.join(ws, 'p', '.git'), path.join(ws, 'p', 'basys2/src', 'g'));
   app = await startApp();
 });
 after(async () => { await app.close(); fs.rmSync(tmp, { recursive: true, force: true }); });
 
 test('readFile, renameFile, deleteFile: a hidden path refused, by its name, a short name or a link, with its message', async () => {
-  for (const [rel, seg] of [['.git/config', '.git'], ['.env', '.env'], ['GIT~1/config', 'GIT~1'], ['src/g/config', '.git'], ['sub/.git/config', '.git']]) {
+  for (const [rel, seg] of [['.git/config', '.git'], ['.env', '.env'], ['GIT~1/config', 'GIT~1'], ['basys2/src/g/config', '.git'], ['sub/.git/config', '.git']]) {
     await assert.rejects(P.readFile('p', rel), { status: 400, message: `'${rel}': not read: hidden file or folder ('${seg}')` }, rel);
-    await assert.rejects(P.renameFile('p', rel, 'src/x.txt'), { status: 400, message: `'${rel}': not renamed: hidden file or folder ('${seg}')` }, rel);
+    await assert.rejects(P.renameFile('p', rel, 'basys2/src/x.txt'), { status: 400, message: `'${rel}': not renamed: hidden file or folder ('${seg}')` }, rel);
     await assert.rejects(P.deleteFile('p', rel), { status: 400, message: `'${rel}': not deleted: hidden file or folder ('${seg}')` }, rel);
   }
   // a new name through a link to a hidden folder (the import gate checks its name only)
-  await assert.rejects(P.renameFile('p', 'sub/a.txt', 'src/g/a.txt'), { status: 400, message: '\'src/g/a.txt\': not renamed: hidden file or folder (\'.git\')' });
+  await assert.rejects(P.renameFile('p', 'sub/a.txt', 'basys2/src/g/a.txt'), { status: 400, message: '\'basys2/src/g/a.txt\': not renamed: hidden file or folder (\'.git\')' });
   for (const rel of ['.git/config', '.env', 'sub/.git/config', 'sub/a.txt']) assert.ok(has(rel), rel);
-  assert.equal(has('src/x.txt'), false);
+  assert.equal(has('basys2/src/x.txt'), false);
 });
 
 test('the routes: the same refusals', async () => {
@@ -77,7 +79,7 @@ test('the MCP\'s tools: a folder that holds a hidden one, refused with the same 
   await fails('delete_file', { project: 'p', path: 'sub' }, '\'sub\': not deleted: the folder holds a hidden file or folder (\'sub/.git\')');
   await fails('rename_file', { project: 'p', from: '.git', to: 'git' }, '\'.git\': a hidden file or folder cannot be renamed');
   await fails('delete_file', { project: 'p', path: '.git' }, '\'.git\': a hidden file or folder cannot be deleted');
-  await fails('read_file', { project: 'p', path: 'src/g/config' }, '\'src/g/config\': a hidden file or folder cannot be read');
+  await fails('read_file', { project: 'p', path: 'basys2/src/g/config' }, '\'basys2/src/g/config\': a hidden file or folder cannot be read');
   assert.ok(has('sub/.git/config'));
   // a Mac's .DS_Store is no reason to keep a folder
   put('mac/.DS_Store', 'x');

@@ -11,6 +11,8 @@ import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 
 let tmp;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => {
   tmp = fs.realpathSync(await scratchEnv('silinx-project-copy-'));
   fs.mkdirSync(path.join(tmp, 'exchange'));
@@ -68,18 +70,18 @@ test('Import of a copy: an id of its own, its origin and ancestor kept (not a pr
   assert.ok(!(await P.fileTree('ana')).includes(ANCESTOR_FILE) && !r.extra.includes(ANCESTOR_FILE));
   assert.deepEqual(await readSnapshot(P, 'ana', origin.rev), await parseSnapshot(z[ANCESTOR_FILE]));
   // ana's work given out (back to the teacher, or to a colleague): the first origin, the first ancestor
-  fs.appendFileSync(path.join(P.projectDir('ana'), 'src/timer.vhd'), '-- ana\n');
+  fs.appendFileSync(path.join(P.projectDir('ana'), 'basys2/src/timer.vhd'), '-- ana\n');
   const back = await unzip((await exportProjectZip(P, 'ana', 'silinx', { copy: true })).zip);
   assert.deepEqual(JSON.parse(back['silinx.json']).origin, origin);
   assert.equal(back[ANCESTOR_FILE], z[ANCESTOR_FILE]);
-  assert.match(back['src/timer.vhd'], /-- ana\n$/);
+  assert.match(back['basys2/src/timer.vhd'], /-- ana\n$/);
   assert.equal(raw('ana').id, ana.id);
 });
 
 test('Import of a copy whose ancestor is not its origin\'s, or tampered: warned, not kept, the project imported', async () => {
   const z = await unzip((await exportProjectZip(P, 'traffic', 'silinx', { copy: true })).zip);
   const anc = JSON.parse(z[ANCESTOR_FILE]);
-  anc.files['src/timer.vhd'] += '-- changed\n';
+  anc.files['basys2/src/timer.vhd'] += '-- changed\n';
   const entries = Object.entries({ ...z, [ANCESTOR_FILE]: JSON.stringify(anc) }).map(([p, t]) => ({ path: p, data: Buffer.from(t) }));
   const r = await importGated('bea', await createZip(entries, NODE_CODEC));
   assert.deepEqual(r.warnings, [`${ANCESTOR_FILE}: its files are not its revision's: not kept (a merge of this project back is two-way)`]);

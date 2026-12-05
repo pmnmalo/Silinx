@@ -11,6 +11,8 @@ import { scratchEnv } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 
 let tmp;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { tmp = await scratchEnv('silinx-mcp-timing-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
@@ -26,9 +28,9 @@ const fails = async (name, args, message) => { const r = await call(name, args);
 
 const stage = (kind, inst, pin, delay, arrival, extra = {}) => ({ kind, inst, pin, site: `S_${inst}`, delay, arrival, sources: [], ...extra });
 const PATHS = { top: 'top', paths: [
-  { clock: 'clk', port: 'clk', required: 20, delay: 3.3, period: 3.3, half: false, slack: 16.7, lines: [{ file: 'src/a.vhd', line: 12 }, { file: 'src/b.v', line: 4 }],
-    stages: [stage('clock-to-out', 'a', 'XQ', 1, 1, { sources: [{ file: 'src/a.vhd', line: 12, block: 'process_12' }] }), stage('net', 'b', 'F1', 2, 3, { net: 'n1' }),
-      stage('setup', 'b', 'F1', 0.3, 3.3, { sources: [{ file: 'src/b.v', line: 4, block: 'always_4' }] })] },
+  { clock: 'clk', port: 'clk', required: 20, delay: 3.3, period: 3.3, half: false, slack: 16.7, lines: [{ file: 'basys2/src/a.vhd', line: 12 }, { file: 'basys2/src/b.v', line: 4 }],
+    stages: [stage('clock-to-out', 'a', 'XQ', 1, 1, { sources: [{ file: 'basys2/src/a.vhd', line: 12, block: 'process_12' }] }), stage('net', 'b', 'F1', 2, 3, { net: 'n1' }),
+      stage('setup', 'b', 'F1', 0.3, 3.3, { sources: [{ file: 'basys2/src/b.v', line: 4, block: 'always_4' }] })] },
   { clock: 'clk', port: null, required: null, delay: 1.5, period: 1.5, half: false, slack: null, lines: [],
     stages: [stage('clock-to-out', 'c', 'YQ', 1, 1), stage('net', 'd', 'BY', 0.2, 1.2, { net: 'n2' }), stage('setup', 'd', 'BY', 0.3, 1.5)] }] };
 
@@ -58,27 +60,27 @@ test('timing_paths: the list, one path\'s stages and highlight, count; none befo
   const one = await ok('timing_paths', { project: 't1', path: 1 });
   assert.equal(one.text, [
     'path 1: a.XQ -> b.F1, clock clk: 3.300 ns, required 20.000 ns, slack 16.700 ns',
-    '  clock-to-out   1.000    1.000  a.XQ (S_a)  <- src/a.vhd:12',
+    '  clock-to-out   1.000    1.000  a.XQ (S_a)  <- basys2/src/a.vhd:12',
     '  net            2.000    3.000  b.F1 (S_b), net n1',
-    '  setup          0.300    3.300  b.F1 (S_b)  <- src/b.v:4'].join('\n'));
+    '  setup          0.300    3.300  b.F1 (S_b)  <- basys2/src/b.v:4'].join('\n'));
   assert.equal(one.data.path.number, 1);
   assert.equal(one.data.untrusted.content, 'the paths\' names, the design\'s');
-  assert.deepEqual(one.data.highlight, { files: { 'src/a.vhd': [12], 'src/b.v': [4] }, insts: ['a', 'b'], sites: ['S_a', 'S_b'], nets: ['n1'], drawings: {} });
+  assert.deepEqual(one.data.highlight, { files: { 'basys2/src/a.vhd': [12], 'basys2/src/b.v': [4] }, insts: ['a', 'b'], sites: ['S_a', 'S_b'], nets: ['n1'], drawings: {} });
   await fails('timing_paths', { project: 't1', path: 3 }, 'path: from 1 to 2');
   await fails('timing_paths', { project: 't1', path: 0 }, 'path: from 1 to 2');
   await fails('timing_paths', { project: 't1', count: 0 }, 'count: a whole number from 1');
   // a path through the module generated from gates' schematic: its wire and the symbol that drives it, as
   // core/path-drawing.js finds them (by the net p1, in the module of src/gates.vhd); a drawing none of whose names is on it
   const { drawingPath, pathNames } = await import('../core/path-drawing.js');
-  const SCH_PATH = { ...PATHS.paths[0], lines: [{ file: 'src/gates.vhd', line: 44 }], stages: [stage('clock-to-out', 'a', 'XQ', 1, 1),
-    stage('net', 'b', 'F1', 2, 3, { net: 'p1' }), stage('setup', 'b', 'F1', 0.3, 3.3, { sources: [{ file: 'src/gates.vhd', line: 44, block: 'assign_44' }] })] };
+  const SCH_PATH = { ...PATHS.paths[0], lines: [{ file: 'basys2/src/gates.vhd', line: 44 }], stages: [stage('clock-to-out', 'a', 'XQ', 1, 1),
+    stage('net', 'b', 'F1', 2, 3, { net: 'p1' }), stage('setup', 'b', 'F1', 0.3, 3.3, { sources: [{ file: 'basys2/src/gates.vhd', line: 44, block: 'assign_44' }] })] };
   fs.writeFileSync(path.join(P.projectDir('t1'), 'build', 'open', 'paths.json'), JSON.stringify({ top: 'gates', paths: [SCH_PATH, { ...SCH_PATH, stages: SCH_PATH.stages.map(x => (x.net ? { ...x, net: 'n7' } : x)) }] }));
   const sch = await ok('timing_paths', { project: 't1', path: 1 });
-  const want = drawingPath('sch', JSON.parse(fs.readFileSync(path.join(P.projectDir('t1'), 'src', 'gates.sch.json'), 'utf8')), pathNames(SCH_PATH, 'src/gates.vhd'));
+  const want = drawingPath('sch', JSON.parse(fs.readFileSync(path.join(P.projectDir('t1'), 'basys2/src', 'gates.sch.json'), 'utf8')), pathNames(SCH_PATH, 'basys2/src/gates.vhd'));
   assert.deepEqual(want.map(x => `${x.type} ${x.label}`), ['sym and_p1', 'wire p1']);
-  assert.deepEqual(sch.data.highlight.drawings, { 'src/gates.sch.json': want });
-  assert.equal(sch.text.split('\n').at(-1), '  in src/gates.sch.json: symbol and_p1; wire p1');
-  assert.equal((await ok('timing_paths', { project: 't1', path: 2 })).text.split('\n').at(-1), '  in src/gates.sch.json: none of its elements by name');
+  assert.deepEqual(sch.data.highlight.drawings, { 'basys2/src/gates.sch.json': want });
+  assert.equal(sch.text.split('\n').at(-1), '  in basys2/src/gates.sch.json: symbol and_p1; wire p1');
+  assert.equal((await ok('timing_paths', { project: 't1', path: 2 })).text.split('\n').at(-1), '  in basys2/src/gates.sch.json: none of its elements by name');
   // between two registers: the pairs' worst paths from one and / or into one, by its name or its last part
   const pair = (from, to, delay) => ({ ...PATHS.paths[0], from, to, delay, period: delay, slack: +(20 - delay).toFixed(3) });
   const PAIRS = { top: 'top', paths: PATHS.paths, points: ['u_a.cnt', 'u_a.q', 'u_b.cnt'],
@@ -124,10 +126,10 @@ test('timing_paths on blinky after run_process timing: the timing report\'s crit
   assert.ok(Object.keys(one.data.highlight.files).every(f => fs.existsSync(path.join(P.projectDir('b1'), f))), 'the highlighted files are the project\'s');
   assert.ok(one.data.highlight.nets.length && one.data.highlight.sites.length);
   // (through speed_ctrl, generated from its ASM chart: the boxes of level and ticks, the comparison's among them)
-  const asm = one.data.highlight.drawings['src/speed_ctrl.asm.json'];
-  assert.deepEqual(Object.keys(one.data.highlight.drawings), ['src/speed_ctrl.asm.json']);
+  const asm = one.data.highlight.drawings['basys2/src/speed_ctrl.asm.json'];
+  assert.deepEqual(Object.keys(one.data.highlight.drawings), ['basys2/src/speed_ctrl.asm.json']);
   assert.ok(asm.some(x => x.type === 'node' && x.label === 'ticks >= (1 << level) - 1'), JSON.stringify(asm));
-  assert.match(one.text, /^ {2}in src\/speed_ctrl\.asm\.json: box level != 0; .*box ticks >= \(1 << level\) - 1; /m);
+  assert.match(one.text, /^ {2}in basys2\/src\/speed_ctrl\.asm\.json: box level != 0; .*box ticks >= \(1 << level\) - 1; /m);
   // between two of its registers: speed_ctrl's level into its ticks, the slowest path's (the same delay)
   assert.ok(list.data.registers.includes('u_speed.level') && list.data.registers.includes('u_speed.ticks'));
   const lt = await ok('timing_paths', { project: 'b1', from: 'level', to: 'ticks' });
@@ -157,11 +159,11 @@ test('timing_paths after an ISE run: trce\'s paths, back to the project\'s proce
   assert.ok(list.data.paths.every(p => p.lines.length && p.fromRegister && p.toRegister), 'every path back to the HDL');
   assert.match(list.text.split('\n')[0], /^path 1: \S+ -> \S+ \(SLICE_\w+\.\w+ -> SLICE_\w+\.\w+\), clock clk_BUFGP: [\d.]+ ns, required 20\.000 ns, slack [\d.]+ ns$/);
   // a path through speed_ctrl (its HDL generated from its ASM chart): its boxes
-  const n = list.data.paths.findIndex(p => p.lines.some(l => l.file === 'src/speed_ctrl.vhd'));
+  const n = list.data.paths.findIndex(p => p.lines.some(l => l.file === 'basys2/src/speed_ctrl.vhd'));
   assert.ok(n >= 0);
   const one = await ok('timing_paths', { project: 'i1', path: n + 1 });
-  assert.ok(one.data.highlight.drawings['src/speed_ctrl.asm.json'].length);
-  assert.match(one.text, /^ {2}in src\/speed_ctrl\.asm\.json: box /m);
+  assert.ok(one.data.highlight.drawings['basys2/src/speed_ctrl.asm.json'].length);
+  assert.match(one.text, /^ {2}in basys2\/src\/speed_ctrl\.asm\.json: box /m);
   assert.ok(Object.keys(one.data.highlight.files).every(f => fs.existsSync(path.join(P.projectDir('i1'), f))));
   await fails('timing_paths', { project: 'i1', from: 'level' }, 'from: Xilinx ISE\'s timing paths name no registers: the paths between two are the Silinx toolchain\'s (run_process timing with toolchain silinx)');
   // both analyses there: the newer one's
@@ -192,8 +194,8 @@ test('timing_paths after a Vivado run: report_timing_summary\'s paths, back to t
   assert.equal(list.data.paths[0].slack, Math.min(...list.data.paths.map(p => p.slack)), 'the slowest first');
   assert.match(list.text.split('\n')[0], /^path 1: u_speed\/step_reg_reg -> u_count\/thousands_reg\[\d\] \(u_speed\/step_reg_reg\.Q -> u_count\/thousands_reg\[\d\]\.R\), clock clk: [\d.]+ ns, required 10\.000 ns, slack 5\.071 ns$/);
   const one = await ok('timing_paths', { project: 'v1', path: 1 });
-  assert.deepEqual(Object.keys(one.data.highlight.files).sort(), ['src/bcd_counter.vhd', 'src/speed_ctrl.vhd']);
-  assert.ok(one.data.highlight.drawings['src/speed_ctrl.asm.json'].length, 'speed_ctrl\'s ASM chart: step');
+  assert.deepEqual(Object.keys(one.data.highlight.files).sort(), ['basys2/src/bcd_counter.vhd', 'basys2/src/speed_ctrl.vhd']);
+  assert.ok(one.data.highlight.drawings['basys2/src/speed_ctrl.asm.json'].length, 'speed_ctrl\'s ASM chart: step');
   await fails('timing_paths', { project: 'v1', to: 'tens' }, 'to: AMD Vivado\'s timing paths name no registers: the paths between two are the Silinx toolchain\'s (run_process timing with toolchain silinx)');
   // (the Silinx toolchain's paths written after it: theirs)
   fs.mkdirSync(path.join(build, 'open'), { recursive: true });
@@ -217,5 +219,5 @@ test('timing_paths after a timing run with a capture: every path back to the clo
   const list = await ok('timing_paths', { project: 'c1', count: 20 });
   assert.equal(list.data.paths.length, 20);
   for (const p of list.data.paths) assert.ok(p.lines.length, `${p.to} traced back`);
-  assert.ok(list.data.paths.some(p => p.lines.some(l => /^src\//.test(l.file))), 'the design\'s own files');
+  assert.ok(list.data.paths.some(p => p.lines.some(l => /^basys2\/src\//.test(l.file))), 'the design\'s own files');
 });

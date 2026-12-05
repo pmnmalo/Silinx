@@ -9,6 +9,8 @@ import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 
 let tmp;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { tmp = fs.realpathSync(await scratchEnv('silinx-merge-tx-')); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
@@ -35,7 +37,7 @@ async function setup(teacher) {
   const student = `${teacher}Copy`;
   await importProjectEntries(P, student, await gateZip(copy, NODE_CODEC), (m) => new Error(m));
   // (two text files no drawing makes: the test bench, the constraints)
-  const srcs = ['sim/tb_gates.vhd', 'constraints/gates.ucf'];
+  const srcs = ['basys2/sim/tb_gates.vhd', 'basys2/constraints/gates.ucf'];
   for (const f of srcs) put(student, f, `${file(student, f)}${f.endsWith('.ucf') ? '#' : '--'} the student's\n`);
   return { back: (await exportProjectZip(P, student, 'silinx', { copy: true })).zip, srcs };
 }
@@ -94,7 +96,7 @@ test('#4757 a merge holds the project\'s lock: another write waits for it to end
   const slow = { ...S, write: async (name, rel, text) => { order.push(`merge ${rel}`); await paused; return S.write(name, rel, text); } };
   const merging = applyMerge(slow, 'Locked', await contribution(back));
   while (!order.length) await new Promise((r) => setTimeout(r, 5));
-  const other = P.writeFile('Locked', 'src/other.vhd', '-- another tab\n').then(() => order.push('other write'));
+  const other = P.writeFile('Locked', 'basys2/src/other.vhd', '-- another tab\n').then(() => order.push('other write'));
   await new Promise((r) => setTimeout(r, 100));
   assert.deepEqual(order.filter((x) => x === 'other write'), [], 'waiting while the merge holds the project');
   go();

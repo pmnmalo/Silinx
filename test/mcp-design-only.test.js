@@ -9,6 +9,8 @@ import path from 'node:path';
 import { scratchEnv, ROOT } from './server-helpers.js';
 
 let tmp;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => {
   tmp = await scratchEnv('silinx-mcp-design-only-');
   fs.mkdirSync(path.join(tmp, 'exchange'));
@@ -137,7 +139,7 @@ test('set_design_properties: a board makes a design project an FPGA project, des
 test('set_design_properties design_only: refused with HDL sources of the user\'s own, or with a board', async () => {
   await ok('new_project_from_example', { name: 'e1', example: 'traffic-fpga' });
   await fails('set_design_properties', { project: 'e1', design_only: true },
-    'the project \'e1\' cannot become a design and simulation project: its HDL and C sources are not drawings (src/timer.vhd, src/sevenseg.v, src/top.vhd)');
+    'the project \'e1\' cannot become a design and simulation project: its HDL and C sources are not drawings (basys2/src/timer.vhd, basys2/src/sevenseg.v, basys2/src/top.vhd)');
   await fails('set_design_properties', { project: 'e1', design_only: true, board: 'basys2' }, 'kind: a design and simulation project has no board');
   assert.equal((await P.readProject('e1')).profile, 'fpga', 'unchanged');
 });
