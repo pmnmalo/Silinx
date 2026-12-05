@@ -13,6 +13,8 @@ import { QR_MAX_BYTES } from '../core/qr.js';
 import { kicadPartsProject } from './link-parts-helpers.js';
 
 let tmp;
+// (its files in the device's folder, as the product's: #7013, #7200; an example's link opened again over its project, #7300)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { tmp = fs.realpathSync(await scratchEnv('silinx-mcp-link-')); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
@@ -34,8 +36,8 @@ test('project_link / open_link: gates (a schematic) round trip into Try it, the 
   const r = await ok('link', { action: 'make', project: 'gates', view: 'try', base: 'http://localhost:3000/' });
   const link = r.data.link;
   assert.match(link, /^http:\/\/localhost:3000\/#design=[A-Za-z0-9_-]+&view=try$/);
-  assert.equal(r.text, `WARNING: the link is ${link.length} characters long: some slide tools cut a link longer than 2000 (a zip hosted elsewhere makes a short one)\nThe link of 'gates', opening Try it (${link.length} characters; src/gates.vhd made again from its drawing):\n${link}`);
-  assert.deepEqual(r.data.left, ['src/gates.vhd']);
+  assert.equal(r.text, `WARNING: the link is ${link.length} characters long: some slide tools cut a link longer than 2000 (a zip hosted elsewhere makes a short one)\nThe link of 'gates', opening Try it (${link.length} characters; basys2/src/gates.vhd made again from its drawing):\n${link}`);
+  assert.deepEqual(r.data.left, ['basys2/src/gates.vhd']);
   // into a new project: every file as it was
   const o = await ok('link', { action: 'open', link, name: 'gates_link' });
   assert.equal(o.text, 'Opened the link as the new project \'gates_link\': top gates, basys2; the link opens Try it (Try it is the interface\'s: a schematic\'s or a circuit\'s live simulation, a state diagram\'s, a Petri net\'s or an ASM chart\'s simulation).');
@@ -48,9 +50,9 @@ test('project_link / open_link: gates (a schematic) round trip into Try it, the 
   assert.equal(again.text, 'The link\'s design is the project \'gates_link\' already (unchanged): top gates, basys2; the link opens Try it (Try it is the interface\'s: a schematic\'s or a circuit\'s live simulation, a state diagram\'s, a Petri net\'s or an ASM chart\'s simulation).');
   assert.equal(again.data.created, false);
   // changed: never replaced (#2829)
-  await P.writeFile('gates_link', 'sim/tb_gates.vhd', '-- the student\'s work\n');
+  await P.writeFile('gates_link', 'basys2/sim/tb_gates.vhd', '-- the student\'s work\n');
   await fails('link', { action: 'open', link, name: 'gates_link' }, 'project \'gates_link\' exists and differs from the link\'s design: it is not replaced (give another name, or delete_project first)');
-  assert.equal(await P.readFile('gates_link', 'sim/tb_gates.vhd'), '-- the student\'s work\n');
+  assert.equal(await P.readFile('gates_link', 'basys2/sim/tb_gates.vhd'), '-- the student\'s work\n');
   // named after the design: 'gates', the same as the example's project
   assert.equal((await ok('link', { action: 'open', link: new URL(link).hash })).data.created, false);
 });
@@ -60,8 +62,8 @@ test('#4119 regression: project_link with view try on a circuit (the breadboard 
   const r = await ok('link', { action: 'make', project: 'breadboard', view: 'try', base: 'http://localhost:3000/' });
   const link = r.data.link;
   assert.match(link, /^http:\/\/localhost:3000\/#design=[A-Za-z0-9_-]+&view=try$/);
-  assert.equal(r.text, `WARNING: the link is ${link.length} characters long: some slide tools cut a link longer than 2000 (a zip hosted elsewhere makes a short one)\nThe link of 'breadboard', opening Try it (${link.length} characters; src/breadboard.vhd made again from its drawing):\n${link}`);
-  assert.deepEqual(r.data.left, ['src/breadboard.vhd']);
+  assert.equal(r.text, `WARNING: the link is ${link.length} characters long: some slide tools cut a link longer than 2000 (a zip hosted elsewhere makes a short one)\nThe link of 'breadboard', opening Try it (${link.length} characters; basys2/src/breadboard.vhd made again from its drawing):\n${link}`);
+  assert.deepEqual(r.data.left, ['basys2/src/breadboard.vhd']);
   assert.match((await ok('link', { action: 'make', project: 'breadboard', view: 'try', top: 'breadboard' })).data.link, /&top=breadboard&view=try$/);
   const o = await ok('link', { action: 'open', link, name: 'breadboard_link' });
   assert.equal(o.text, 'Opened the link as the new project \'breadboard_link\': top breadboard, basys2; the link opens Try it (Try it is the interface\'s: a schematic\'s or a circuit\'s live simulation, a state diagram\'s, a Petri net\'s or an ASM chart\'s simulation).');
@@ -75,13 +77,13 @@ test('#4573 regression: project_link of a project whose imported KiCad libraries
   for (const [p, t] of Object.entries(parts)) await P.writeFile('kparts', p, t);
   const r = await ok('link', { action: 'make', project: 'kparts', base: 'http://localhost:3000/' });
   const link = r.data.link;
-  assert.equal(r.text, `WARNING: the link is ${link.length} characters long: some slide tools cut a link longer than 2000 (a zip hosted elsewhere makes a short one)\nThe link of 'kparts' (${link.length} characters; src/breadboard.vhd made again from its drawing; 61 files of its KiCad parts that no drawing uses left out (parts/)):\n${link}`);
+  assert.equal(r.text, `WARNING: the link is ${link.length} characters long: some slide tools cut a link longer than 2000 (a zip hosted elsewhere makes a short one)\nThe link of 'kparts' (${link.length} characters; basys2/src/breadboard.vhd made again from its drawing; 61 files of its KiCad parts that no drawing uses left out (parts/)):\n${link}`);
   assert.deepEqual(r.data.parts, left);
   assert.deepEqual(r.data.warnings, [`WARNING: the link is ${link.length} characters long: some slide tools cut a link longer than 2000 (a zip hosted elsewhere makes a short one)`]);
   const o = await ok('link', { action: 'open', link, name: 'kparts_link' });
   assert.deepEqual(o.data.warnings, []);
   const mine = await files('kparts'), back = await files('kparts_link');
-  for (const p of [...kept, 'parts/README.md', 'src/kicad-parts.json', 'src/breadboard.circ.json']) assert.equal(back[p], mine[p], p);
+  for (const p of [...kept, 'parts/README.md', 'basys2/src/kicad-parts.json', 'basys2/src/breadboard.circ.json']) assert.equal(back[p], mine[p], p);
   for (const p of left) assert.equal(back[p], undefined, p);
   // (an example with no KiCad parts: none left out, nothing said)
   assert.deepEqual((await ok('link', { action: 'make', project: 'kparts_link' })).data.parts, []);
@@ -91,7 +93,7 @@ test('link: the views a design has, the default base, the errors', async () => {
   await ok('new_project_from_example', { name: 'traffic', example: 'traffic-fpga' });
   const s = await ok('link', { action: 'make', project: 'traffic', view: 'simulate', top: 'tb_traffic' });
   assert.match(s.data.link, /^https:\/\/pmnmalo\.github\.io\/Silinx\/#design=[A-Za-z0-9_-]+&top=tb_traffic&view=simulate$/);
-  assert.deepEqual(s.data.left.sort(), ['src/lamps.vhd', 'src/traffic.vhd']);
+  assert.deepEqual(s.data.left.sort(), ['basys2/src/lamps.vhd', 'basys2/src/traffic.vhd']);
   const e = await ok('link', { action: 'make', project: 'traffic' });
   assert.doesNotMatch(e.data.link, /view=|top=/);
   // a state diagram's module (traffic's FSM, #2869): its Simulate
@@ -116,7 +118,7 @@ test('link: the views a design has, the default base, the errors', async () => {
 test('link: a project too large for a link', async () => {
   await ok('new_project', { name: 'big' });
   const noise = Array.from({ length: 60000 }, (_, i) => ((i * 2654435761) >>> 0).toString(36)).join(' ');
-  await P.writeFile('big', 'src/noise.txt', noise);
+  await P.writeFile('big', 'basys2/src/noise.txt', noise);
   const r = await call('link', { action: 'make', project: 'big' });
   assert.equal(r.isError, true);
   assert.match(r.text, /^link: the design is too large for a link \(\d+ characters, at most 64000\): export it as a \.zip \(Export Project \(\.zip\)…, Silinx\) and link to that$/);
@@ -132,7 +134,7 @@ test('link: an example, on its board and on another (its pins the board\'s), in 
   for (const pj of ['pong-fpga', 'blinky_n2']) assert.deepEqual([(await P.readProject(pj)).trusted, (await P.readProject(pj)).madeBy], [false, 'mcp'], pj);
   // opened again: the example's project as it is
   assert.equal((await ok('link', { action: 'open', link: '#open=example:pong-fpga' })).data.created, false);
-  await P.writeFile('pong-fpga', 'src/extra.vhd', '-- mine\n');
+  await P.writeFile('pong-fpga', 'basys2/src/extra.vhd', '-- mine\n');
   await fails('link', { action: 'open', link: '#open=example:pong-fpga' }, 'project \'pong-fpga\' exists and differs from the link\'s design: it is not replaced (give another name, or delete_project first)');
   await fails('link', { action: 'open', link: '#open=example:nothere' }, 'the link names no example \'nothere\' (list_examples)');
   await fails('link', { action: 'open', link: '#open=example:pong-fpga&board=zx81', name: 'p2' }, 'the link\'s board \'zx81\' is not a board (list_devices)');
@@ -163,13 +165,13 @@ test('#2894 project_link / open_link of every example with constraints: the same
     await ok('new_project_from_example', { name: o, example: ex });
     const src = await P.readProject(o);
     // the project only, and a module's link (the top's first other module; Share Module…)
-    const mod = (await Promise.all(src.files.filter(f => f.role !== 'sim').map(f => P.readFile(o, f.path)))).join('\n')
+    const mod = (await Promise.all(src.files.filter(f => f.role !== 'basys2/sim').map(f => P.readFile(o, f.path)))).join('\n')
       .match(/^\s*(?:entity|module)\s+(\w+)/gim).map(m => m.trim().split(/\s+/)[1]).find(m => m.toLowerCase() !== src.top.toLowerCase());
     for (const [args, as] of [[{}, l], [{ top: mod }, `${l}m`], [{ view: 'emulate' }, `${l}e`]]) {
       const r = await ok('link', { action: 'open', link: (await ok('link', { action: 'make', project: o, ...args })).data.link, name: as });
       assert.deepEqual(r.data.warnings, [], `${as}`);
       const got = await P.readProject(as);
-      for (const k of ['constraints', 'board', 'device', 'top', 'simTop', 'files']) assert.deepEqual(got[k], src[k], `${as}: ${k}`);
+      for (const k of ['basys2/constraints', 'board', 'device', 'top', 'simTop', 'files']) assert.deepEqual(got[k], src[k], `${as}: ${k}`);
       assert.equal(await P.readFile(as, got.constraints), await P.readFile(o, src.constraints), `${as}: the same ${src.constraints}`);
       assert.deepEqual(await files(as), await files(o), as);
     }

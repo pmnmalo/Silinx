@@ -30,14 +30,7 @@ const deviceSettings = () => import('../../core/device-settings.js');
 
 // an example's copy (`json`, `files`: its texts by path, its bench among them) moved into its device's folder (#7013, as the
 // server's: core/device-folder.js singleDeviceLayout), or as it is
-async function intoDeviceFolder(json, files) {
-  const plan = (await import('../../core/device-folder.js')).singleDeviceLayout(json, Object.keys(files), files);
-  if (!plan) return { json, files };
-  const at = (f) => { for (const m of plan.moves) if (f === m.from || f.startsWith(`${m.from}/`)) return m.to + f.slice(m.from.length); return f; };
-  const out = Object.fromEntries(Object.entries(files).map(([f, t]) => [at(f), t]));
-  for (const w of plan.writes) out[w.path] = w.text;
-  return { json: plan.project, files: out };
-}
+const intoDeviceFolder = async (json, files) => (await import('../../core/device-folder.js')).inDeviceFolder(json, files);
 
 // a new project's files with its bench (a Circuit project's, an FPGA single device project's, #6834: core/project-bench.js)
 const withBench = async (json, files) => {
