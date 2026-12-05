@@ -6,7 +6,7 @@
 //   placementOf(json, phys, device) -> { site, tile, pos } by phys.insts
 //   routedDesignS6(json, placed, device) -> the routed design for writeXdl
 import { routing } from '../nextpnr-xdl.js';
-import { arcsS6, S6_CLOCK_PIN } from './timing.js';
+import { arcsS6, speedModelS6, S6_CLOCK_PIN } from './timing.js';
 import { routingResources, netEndpointsS6 } from './route-nets.js';
 import { mountRoutedS6 } from './route-output.js';
 
@@ -59,7 +59,7 @@ const str = s => `${s} `;
  */
 export function siteNetlist(design, { top = design.name, fixed = new Map(), chains = [], generalOk = new Set(), device }) {
   const cells = {}, netnames = {};
-  const arcs = arcsS6(design);
+  const arcs = arcsS6(design, speedModelS6(design.part));   // (the part's grade's delays, #7066)
   const ins = new Map();
   for (const inst of design.insts) {
     cells[inst.name] = { type: cellType(inst.type), port_directions: {}, connections: {}, attributes: {}, parameters: {} };

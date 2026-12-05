@@ -1,18 +1,27 @@
 // Silinx toolchain - the Spartan-6's static timing (#731, #732): fpga/timing.js's timing graph and analysis (the
 // clocks' periods, the pads' paths, the paths between clocks) on the Spartan-6's arcs (fpga/s6/timing-arcs.js) and
-// delays, the model fitted to ISE's trce and reportgen on routed designs (fpga/s6/timing-model.js, research/s6):
-// a connection's delay by its routed path's nodes (their classes and wire types, its load pin's kind, its fanout),
-// the clock's arrival at each flip-flop from its global buffer's routed tree, the pads' Tiopi and Tioop.
+// delays, the model fitted to ISE's trce and reportgen on routed designs (fpga/s6/timing-model.js; the -2 grade's
+// timing-model-2.js, #7066; research/s6): a connection's delay by its routed path's nodes (their classes and wire
+// types, its load pin's kind, its fanout), the clock's arrival at each flip-flop from its global buffer's routed tree, the pads' Tiopi and Tioop.
 //
 //   analyzeTimingS6(design, device, opts) -> analyzeTiming's result (fpga/timing.js): { period, clocks, cross, crit,
 //     slack, conns, pads }
 import { netTree, treePath, timingGraph } from '../timing.js';
 import { sliceArcs6, hardArcs6, siteClass } from './timing-arcs.js';
 import { S6_SPEED_3 } from './timing-model.js';
+import { S6_SPEED_2 } from './timing-model-2.js';
 
 // a connection not routed (or not found): base + perTile x the Manhattan distance in tiles (ns; a -3 part's order of
 // magnitude, DS162: the estimate of Silinx's placer, fpga/s6/place-timing.js, removed with it, #4776)
 const S6_ESTIMATE = { base: 0.45, perTile: 0.06 };
+
+// the models by speed grade: -3's fitted on the Nexys3's and the Atlys's designs (#732), -2's the Mimas V2's (#7066)
+const S6_SPEEDS = { 3: S6_SPEED_3, 2: S6_SPEED_2 };
+
+/** A part's timing model by its speed grade ('xc6slx9csg324-2', 'xc6slx9-2csg324'); -3's for a part with none or another. */
+export function speedModelS6(part) {
+  return S6_SPEEDS[String(part ?? '').match(/-(\d)(?=[a-z]|$)/i)?.[1]] ?? S6_SPEED_3;
+}
 
 /** The classes of a Spartan-6 node, by the name of its first wire. */
 export const CLASSES6 = ['site', 'logicout', 'single', 'double', 'quad', 'logicin', 'fan', 'clock', 'other'];
@@ -141,10 +150,11 @@ export function clockArrivalsS6(design, device, model = S6_SPEED_3) {
 /**
  * The static timing of a placed and routed Spartan-6 design (parseXdl's): fpga/timing.js's analysis on the
  * Spartan-6's arcs and delays, with the clocks' skew in the periods and their arrivals from the pads in the pads'
- * paths. Its result is analyzeTiming's (the open flow's reports read it as they read the Spartan-3E's).
+ * paths, by the model of the design's speed grade (speedModelS6, opts.model else). Its result is analyzeTiming's (the
+ * open flow's reports read it as they read the Spartan-3E's).
  */
 export function analyzeTimingS6(design, device, opts = {}) {
-  const model = opts.model || S6_SPEED_3;
+  const model = opts.model || speedModelS6(design.part);
   const tg = timingGraph(design, model, { arcs: arcsS6(design, model), clockPin: S6_CLOCK_PIN });
   const connDelay = connDelaysS6(design, device, tg, model), clk = clockArrivalsS6(design, device, model);
   const r = tg.analyze(connDelay, clk.net);
