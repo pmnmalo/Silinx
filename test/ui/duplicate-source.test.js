@@ -11,13 +11,15 @@ import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { newFsm } from '../../core/fsm.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
 const CTRL = process.platform === 'darwin' ? 4 : 2;
 const vhdl = (name) => `library ieee; use ieee.std_logic_1164.all;\nentity ${name} is port (x : in std_logic; y : out std_logic); end ${name};\narchitecture rtl of ${name} is begin y <= x; end rtl;\n`;
-const FILES = { 'src/a.vhd': vhdl('a'), 'src/b.vhd': vhdl('b'), 'src/st.fsm.json': JSON.stringify(newFsm('st', 'vhdl'), null, 2), 'data/notes.txt': 'notes\n' };
+const FILES = { 'device/src/a.vhd': vhdl('a'), 'device/src/b.vhd': vhdl('b'), 'device/src/st.fsm.json': JSON.stringify(newFsm('st', 'vhdl'), null, 2), 'data/notes.txt': 'notes\n' };
 
 const project = (name) => env.server.api('GET', `/api/projects/${encodeURIComponent(name)}`);
 const pjFiles = async (name) => (await project(name)).files.map((f) => f.path).sort();
@@ -43,7 +45,7 @@ const typeName = (page, v) => page.eval((x) => { const i = [...document.querySel
 async function open(page, name) {
   await makeProject(env, { name, top: 'a', files: FILES });
   await page.openProject(name);
-  await page.waitFor(() => window.Silinx.hdlToSch?.['src/st.vhd'] === 'src/st.fsm.json', [], { what: 'the state diagram linked to its HDL' });
+  await page.waitFor(() => window.Silinx.hdlToSch?.['device/src/st.vhd'] === 'device/src/st.fsm.json', [], { what: 'the state diagram linked to its HDL' });
   await waitModules(page, ['a', 'b', 'st']);
 }
 
@@ -59,15 +61,15 @@ uiTest('#5862 Duplicate… of a module: its window prefilled with name_copy, the
   await page.dialogButton('Duplicate');
   await page.waitNoDialog();
   await waitModules(page, ['a', 'b', 'b_copy', 'st']);
-  assert.deepEqual(await consoleLines(page, /^Duplicate: /), ['Duplicate: src/b.vhd → src/b_copy.vhd; module \'b\' copied as \'b_copy\'.']);
-  assert.equal(await readWs(env, name, 'src/b_copy.vhd'), vhdl('b_copy'));
-  assert.deepEqual(await pjFiles(name), ['src/a.vhd', 'src/b.vhd', 'src/b_copy.vhd', 'src/st.vhd']);
+  assert.deepEqual(await consoleLines(page, /^Duplicate: /), ['Duplicate: device/src/b.vhd → device/src/b_copy.vhd; module \'b\' copied as \'b_copy\'.']);
+  assert.equal(await readWs(env, name, 'device/src/b_copy.vhd'), vhdl('b_copy'));
+  assert.deepEqual(await pjFiles(name), ['device/src/a.vhd', 'device/src/b.vhd', 'device/src/b_copy.vhd', 'device/src/st.vhd']);
   assert.equal((await project(name)).top, 'a');
   // Undo: the copy gone
   await page.menu('Edit', 'Undo Duplicate');
   await waitModules(page, ['a', 'b', 'st']);
-  assert.equal(onDisk(name, 'src/b_copy.vhd'), false);
-  assert.deepEqual(await pjFiles(name), ['src/a.vhd', 'src/b.vhd', 'src/st.vhd']);
+  assert.equal(onDisk(name, 'device/src/b_copy.vhd'), false);
+  assert.deepEqual(await pjFiles(name), ['device/src/a.vhd', 'device/src/b.vhd', 'device/src/st.vhd']);
   assert.deepEqual(await warnings(page), []);
 });
 
@@ -82,13 +84,13 @@ uiTest('#5862 a drawing duplicated under the name typed (its HDL made for it); a
   await page.dialogButton('Duplicate');
   await page.waitNoDialog();
   await waitModules(page, ['a', 'b', 'blink', 'st']);
-  await page.waitFor(() => window.Silinx.hdlToSch?.['src/blink.vhd'] === 'src/blink.fsm.json', [], { what: 'the copy linked to its HDL' });
+  await page.waitFor(() => window.Silinx.hdlToSch?.['device/src/blink.vhd'] === 'device/src/blink.fsm.json', [], { what: 'the copy linked to its HDL' });
   assert.deepEqual(await consoleLines(page, /^Duplicate: |blink\.vhd/), [
-    'Duplicate: src/st.fsm.json → src/blink.fsm.json; module \'st\' copied as \'blink\' (src/blink.vhd with it).',
-    'src/blink.vhd updated from src/blink.fsm.json',
+    'Duplicate: device/src/st.fsm.json → device/src/blink.fsm.json; module \'st\' copied as \'blink\' (device/src/blink.vhd with it).',
+    'device/src/blink.vhd updated from device/src/blink.fsm.json',
   ]);
-  assert.equal(JSON.parse(await readWs(env, name, 'src/blink.fsm.json')).name, 'blink');
-  assert.match(await readWs(env, name, 'src/blink.vhd'), /^entity blink is/m);
+  assert.equal(JSON.parse(await readWs(env, name, 'device/src/blink.fsm.json')).name, 'blink');
+  assert.match(await readWs(env, name, 'device/src/blink.vhd'), /^entity blink is/m);
   // a name taken: said in the console, nothing written
   const before = await pjFiles(name);
   await rowClick(page, 'b', { button: 'right' });
@@ -122,8 +124,8 @@ uiTest('#5862 a selection\'s Duplicate: each source under its own name; the File
   await pick(page, 'Duplicate');
   await waitModules(page, ['a', 'b', 'b_copy', 'st', 'st_copy']);
   assert.deepEqual(await consoleLines(page, /^Duplicate: /), [
-    'Duplicate: src/b.vhd → src/b_copy.vhd; module \'b\' copied as \'b_copy\'.',
-    'Duplicate: src/st.fsm.json → src/st_copy.fsm.json; module \'st\' copied as \'st_copy\' (src/st_copy.vhd with it).',
+    'Duplicate: device/src/b.vhd → device/src/b_copy.vhd; module \'b\' copied as \'b_copy\'.',
+    'Duplicate: device/src/st.fsm.json → device/src/st_copy.fsm.json; module \'st\' copied as \'st_copy\' (device/src/st_copy.vhd with it).',
   ]);
   // the Files view: a plain file, its path prefilled
   await page.leftTab('files');
@@ -162,7 +164,7 @@ uiTest('#5862 in Portuguese: the menus, the window, the console\'s lines', E, as
     assert.deepEqual(await page.eval(() => [...[...document.querySelectorAll('.dlg-overlay')].pop().querySelectorAll('.dlg-buttons .btn')].map((b) => b.textContent)), ['Duplicar', 'Cancelar']);
     await page.dialogButton('Duplicar');
     await page.waitNoDialog();
-    await page.waitConsole(/^Duplicar: src\/b\.vhd → src\/b_copy\.vhd; módulo 'b' copiado como 'b_copy'\.$/m);
+    await page.waitConsole(/^Duplicar: device\/src\/b\.vhd → device\/src\/b_copy\.vhd; módulo 'b' copiado como 'b_copy'\.$/m);
     await rowClick(page, 'b');
     await rowClick(page, 'st', { modifiers: CTRL });
     await rowClick(page, 'b', { button: 'right' });
@@ -202,12 +204,12 @@ uiTest('#5862 in a project shared live: an editor\'s Duplicate… on the owner\'
     await ep.waitDialog('Duplicate');
     await ep.dialogButton('Duplicate');
     await ep.waitNoDialog();
-    await ep.waitConsole(/^Duplicate: src\/b\.vhd → src\/b_copy\.vhd; module 'b' copied as 'b_copy'\.$/m);
+    await ep.waitConsole(/^Duplicate: device\/src\/b\.vhd → device\/src\/b_copy\.vhd; module 'b' copied as 'b_copy'\.$/m);
     await waitModules(page, ['a', 'b', 'b_copy', 'st']);
-    assert.equal(await readWs(env, name, 'src/b_copy.vhd'), vhdl('b_copy'));
+    assert.equal(await readWs(env, name, 'device/src/b_copy.vhd'), vhdl('b_copy'));
     await ep.menu('Edit', 'Undo Duplicate');
     await waitModules(page, ['a', 'b', 'st']);
-    assert.equal(onDisk(name, 'src/b_copy.vhd'), false);
+    assert.equal(onDisk(name, 'device/src/b_copy.vhd'), false);
     assert.deepEqual(await warnings(ep), []);
   } finally { await ep.close(); await page.eval(async () => (await import('/js/collab-share.js')).stopSharing()); }
 });

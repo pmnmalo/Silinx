@@ -872,7 +872,8 @@ function initScripts({ updateCheck, build, ui, deviceFolders = false }) {
     ...(build ? [`window.__SILINX_BUILD__ = ${JSON.stringify(build)};`] : []),
     // the Console's lines, every one: the Silinx interface's message centre hides those of the other tasks (#1149)
     // (projects of before not moved into their device's folder as they open, #7013: the tests of before, written with
-    // their files at their roots; a page's deviceFolders: true moves them, as the product's)
+    // their files at their roots; a page's deviceFolders: true moves them, as the product's; a test file that sets SILINX_DEVICE_FOLDERS=1
+    // before setupUi has its server and its pages on, #7200)
     ...(deviceFolders ? [] : ['window.SILINX_DEVICE_FOLDERS = false;']),
     "window.__console = () => [...(document.getElementById('console-log')?.children || [])].map((l) => l.textContent).join('\\n');",
     // SILINX_UI_INTERFACE, `ui`: the interface the tests run in (the Silinx one, the only one since #6331: test/ui/interface.js)
@@ -918,7 +919,7 @@ export async function setupUi({ server = true, offline = false, root = ROOT, fil
   env.chromeProc = proc;
   env.cdp = cdp;
   env.pageSeq = 0;
-  env.newPage = async (url = env.server?.url, { updateCheck = false, build = null, tablet = null, ui = null, sibling = null, deviceFolders = false } = {}) => {
+  env.newPage = async (url = env.server?.url, { updateCheck = false, build = null, tablet = null, ui = null, sibling = null, deviceFolders = process.env.SILINX_DEVICE_FOLDERS === '1' } = {}) => {
     // (sibling: a page whose browser context the new one shares: its storage, its BroadcastChannels)
     const { browserContextId } = sibling ? { browserContextId: sibling.contextId } : await cdp.send('Target.createBrowserContext', { disposeOnDetach: true });
     const downloadDir = sibling ? sibling.downloadDir : path.join(tmp, `downloads-${++env.pageSeq}`);
@@ -979,7 +980,7 @@ async function setupPlaywright({ server, offline }) {
   const browser = await type.launch({ executablePath, ...(proxy ? { proxy: { server: proxy.url } } : {}) });
   env.pw = browser;
   env.pageSeq = 0;
-  env.newPage = async (url = env.server?.url, { updateCheck = false, build = null, tablet = null, ui = null, sibling = null, deviceFolders = false } = {}) => {
+  env.newPage = async (url = env.server?.url, { updateCheck = false, build = null, tablet = null, ui = null, sibling = null, deviceFolders = process.env.SILINX_DEVICE_FOLDERS === '1' } = {}) => {
     const downloadDir = sibling ? sibling.downloadDir : path.join(tmp, `downloads-${++env.pageSeq}`);
     await fsp.mkdir(downloadDir, { recursive: true });
     // (a tablet, #1130: its screen with touch; WebKit as an iPad's Safari, Firefox as an Android tablet's)
