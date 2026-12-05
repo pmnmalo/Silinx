@@ -1869,7 +1869,7 @@ uiTest('#2826 browser edition (the Pages site): a design\'s link and an example\
   await page.waitConsole(/Opened 'gates-fpga' from a link: the simulation\./);
   assert.equal(await page.dialogCount(), 0);
   assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /WARNING|ERROR/.test(l)), []);
-}, { url: () => 'about:blank', timeout: 180000, todo: '#7200 an example link with view=try opens the example root drawing src/gates.sch.json, the project made in basys2/: not found (web/js/link-open.js openView, the example files)' });
+}, { url: () => 'about:blank', timeout: 180000, todo: '#7350 an example link with view=try opens the example root drawing src/gates.sch.json, the project made in basys2/: not found (web/js/link-open.js openView, the example files)' });
 
 uiTest('#2894 regression, browser edition (the Pages site): a link opened in a new browser keeps constraints/top.ucf: the project only and a module\'s link, the emulator with every top port on its pin, Generate Programming File with no warnings', E, async (page) => {
   const boot = () => page.waitFor(() => window.SilinxApp && window.Silinx.linkOpened, [], { what: 'the link opened', timeout: 60000 });

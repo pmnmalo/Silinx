@@ -73,4 +73,4 @@ uiTest('#5347 Emulate Bench: an Arduino\'s Timer1 PWM moving a circuit node\'s s
   const s = await page.eval((id) => window.SilinxApp.findDoc(id).emulator.state(), `sysemu:${BENCH}`);
   assert.deepEqual([s.boards.bench.servos.M1.target, s.warnings, s.errors], [135, [], []]);
   assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
-}, { timeout: 180000, todo: '#7200 a System of before whose bench holds one Arduino: moved into arduino_uno/ as it opens, basys2/ nested in it, fw/servo.hex left at the root: no firmware' });
+}, { timeout: 180000, todo: '#7348 a System of before whose bench holds one Arduino: moved into arduino_uno/ as it opens, basys2/ nested in it, fw/servo.hex left at the root: no firmware' });
