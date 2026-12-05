@@ -40,11 +40,11 @@ test('#5755 set_design_properties mode: Circuit → Board with a board, its cons
   await ok('write_file', { project: 'c1', path: 'src/traffic.fsm.json', text: fs.readFileSync('examples/traffic-fpga/src/traffic.fsm.json', 'utf8') });
   await ok('set_top', { project: 'c1', top: 'traffic' });
   const r = await ok('set_design_properties', { project: 'c1', mode: 'board', board: 'basys2' });
-  assert.deepEqual(lines(r.text), ['c1: a single device now (nothing lost).', '  its board basys2', '  its board placed on its bench bench/bench.circ.json', '  its constraints file constraints/top.ucf, to be written']);
+  assert.deepEqual(lines(r.text), ['c1: a single device now (nothing lost).', '  its board basys2', '  its board placed on its bench bench/bench.circ.json', '  its files moved into its device\'s folder, basys2/ (src)', '  its constraints file basys2/constraints/top.ucf, to be written']);   // (its device's folder, #7316)
   const pj = await P.readProject('c1');
-  assert.deepEqual([pj.kind, pj.board, pj.constraints, (await ok('project_info', { project: 'c1' })).data.mode], [undefined, 'basys2', 'constraints/top.ucf', 'board']);
-  assert.ok(there('c1', 'constraints/top.ucf'), 'its constraints written');
-  assert.deepEqual([r.data.lost, r.data.moved, r.data.system], [[], [], null]);
+  assert.deepEqual([pj.kind, pj.board, pj.constraints, (await ok('project_info', { project: 'c1' })).data.mode], [undefined, 'basys2', 'basys2/constraints/top.ucf', 'board']);
+  assert.ok(there('c1', 'basys2/constraints/top.ucf') && !there('c1', 'constraints') && !there('c1', 'src'), 'its constraints written in its device\'s folder, nothing at the root');
+  assert.deepEqual([r.data.lost, r.data.moved, r.data.system], [[], [{ from: 'src', to: 'basys2/src' }], null]);
   // (the same mode again; a board going elsewhere; an unknown mode)
   await fails('set_design_properties', { project: 'c1', mode: 'board' }, 'the project \'c1\' is a single device project already');
   await fails('set_design_properties', { project: 'c1', mode: 'system', board: 'basys2' }, 'board, variant: given going up from Circuit only (to a single device, or to a multi-device project, #6730)');
@@ -164,11 +164,11 @@ test('#6268 regression: a Circuit project given a board, by mode board or by boa
     await ok('new_project_from_example', { name: p, example: 'traffic-circuit' });
     const r = await ok('set_design_properties', { project: p, ...args });
     const pj = await P.readProject(p);
-    results.push({ text: lines(r.text).map(l => l.replace(p, 'P')), data: { ...r.data, project: null, untrusted: null }, pj: { ...pj, name: null }, ucf: fs.readFileSync(path.join(P.projectDir(p), 'constraints/top.ucf'), 'utf8') });
+    results.push({ text: lines(r.text).map(l => l.replace(p, 'P')), data: { ...r.data, project: null, untrusted: null }, pj: { ...pj, name: null }, ucf: fs.readFileSync(path.join(P.projectDir(p), 'basys2/constraints/top.ucf'), 'utf8') });
   }
   assert.deepEqual(results[1], results[0]);
-  assert.deepEqual(results[0].text, ['P: a single device now (nothing lost).', '  its board basys2', '  its board placed on its bench bench/bench.circ.json', '  its constraints file constraints/top.ucf, to be written']);
-  assert.deepEqual([results[0].pj.profile, results[0].pj.board, results[0].pj.constraints], ['fpga', 'basys2', 'constraints/top.ucf']);
+  assert.deepEqual(results[0].text, ['P: a single device now (nothing lost).', '  its board basys2', '  its board placed on its bench bench/bench.circ.json', '  its files moved into its device\'s folder, basys2/ (sim, src)', '  its constraints file basys2/constraints/top.ucf, to be written']);   // (its device's folder, #7316)
+  assert.deepEqual([results[0].pj.profile, results[0].pj.board, results[0].pj.constraints], ['fpga', 'basys2', 'basys2/constraints/top.ucf']);
   // (a device, a synthesis tool or a language with it: refused, mode board first, as the interface shows no more on a Circuit project)
   await ok('new_project_from_example', { name: 'tc3', example: 'traffic-circuit' });
   await fails('set_design_properties', { project: 'tc3', board: 'basys2', synth_tool: 'silinx' }, 'synth_tool: the project \'tc3\' is a circuit: give its board first (or place it on its bench, edit_circuit), then it');
