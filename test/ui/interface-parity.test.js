@@ -17,21 +17,23 @@ import { actionKey, collectActions, paletteCommands, runCommands } from './inter
 import { UI_INTERFACES } from './interface.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
 const FILES = {
-  'src/net.pn.json': JSON.stringify(newPetri('net')),
-  'src/maj.tt.json': JSON.stringify(newTable('maj', ['a', 'b', 'c'], ['f'])),
-  'src/ctrl.asm.json': JSON.stringify(newModel('ctrl')),
-  'src/glue.sch.json': JSON.stringify(newDoc('glue')),
-  'src/isqrt.c': fs.readFileSync(`${ROOT}/examples/isqrt-fpga/src/isqrt.c`, 'utf8'),
+  'basys2/src/net.pn.json': JSON.stringify(newPetri('net')),
+  'basys2/src/maj.tt.json': JSON.stringify(newTable('maj', ['a', 'b', 'c'], ['f'])),
+  'basys2/src/ctrl.asm.json': JSON.stringify(newModel('ctrl')),
+  'basys2/src/glue.sch.json': JSON.stringify(newDoc('glue')),
+  'basys2/src/isqrt.c': fs.readFileSync(`${ROOT}/examples/isqrt-fpga/src/isqrt.c`, 'utf8'),
 };
 // a document of each kind of editor: FSM, Boolean algebra, Petri net, truth table, ASM, schematic, C, VHDL, Verilog,
 // UCF, test bench; the Design Summary, iMPACT and the pin planner
-const OPEN = ['src/traffic.fsm.json', 'src/lamps.bool.json', 'src/net.pn.json', 'src/maj.tt.json', 'src/ctrl.asm.json',
-  'src/glue.sch.json', 'src/isqrt.c', 'src/traffic.vhd', 'src/sevenseg.v', 'constraints/traffic.ucf', 'sim/tb_traffic.vhd',
+const OPEN = ['basys2/src/traffic.fsm.json', 'basys2/src/lamps.bool.json', 'basys2/src/net.pn.json', 'basys2/src/maj.tt.json', 'basys2/src/ctrl.asm.json',
+  'basys2/src/glue.sch.json', 'basys2/src/isqrt.c', 'basys2/src/traffic.vhd', 'basys2/src/sevenseg.v', 'basys2/constraints/traffic.ucf', 'basys2/sim/tb_traffic.vhd',
   { open: 'openSummary' }, { open: 'openImpact' }, { open: 'openPinPlanner' }];
 
 // the same action under another label in another interface: [its key there, the key it is reached by here] (the ISE style

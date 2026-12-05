@@ -10,6 +10,8 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { UI_INTERFACES } from './interface.js';   // (each interface the app has: the Silinx one alone since #6331)
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -134,8 +136,8 @@ uiTest('#1024 Program FPGA with no programming file, or an old one: implement fi
   assert.equal((await programmed(page)).length, 2);
   await fsp.rename(path.join(env.server.workspace, 'ProgImpl', 'build/gates.bit.away'), path.join(env.server.workspace, 'ProgImpl', 'build/gates.bit'));
   // the sources changed (the constraints): older than the sources, asked; No
-  await page.eval(() => window.SilinxApp.openFile('constraints/gates.ucf'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:constraints/gates.ucf' && !!window.Silinx.active.editor, [], { what: 'the constraints' });
+  await page.eval(() => window.SilinxApp.openFile('basys2/constraints/gates.ucf'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/constraints/gates.ucf' && !!window.Silinx.active.editor, [], { what: 'the constraints' });
   await page.eval(async () => { const ed = window.Silinx.active.editor; ed.setCursor({ line: 0, ch: 0 }); ed.replaceSelection('# changed\n'); await window.SilinxApp.saveAll(); });
   await page.waitFor(() => window.Silinx.status.bitgen === 'stale', [], { what: 'out of date' });
   await page.eval(() => window.SilinxApp.openImpact());

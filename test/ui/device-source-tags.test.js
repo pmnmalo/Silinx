@@ -12,6 +12,8 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { importTab, importFiles } from './new-source-helpers.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -72,7 +74,7 @@ uiTest('#5873 #6417 an FPGA project: [Add Source] on its device row, none above 
   const [[device, texts, tips], ...others] = await tags(page);
   assert.deepEqual([texts, tips, others], [['Add Source'], ['Add Source…'], []]);
   assert.equal(await page.eval(() => document.querySelector('#hier .row-tags').closest('.row').dataset.key), 'device');
-  assert.deepEqual(await newSourceOf(page, device), { list: FPGA, at: ['src', true] });
+  assert.deepEqual(await newSourceOf(page, device), { list: FPGA, at: ['basys2/src', true] });
   assert.deepEqual(await importOf(page, device), { title: 'Add Source', accept: '.v,.sv,.vh,.vhd,.vhdl,.ucf,.mem,.hex,.c,.cpp,.h,.hpp,.json' });
   // the menu's Add Source: the same types
   await page.menu('Project', 'Add Source…');
@@ -81,7 +83,7 @@ uiTest('#5873 #6417 an FPGA project: [Add Source] on its device row, none above 
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
   // a VHDL file imported by its [Add Source]: in src/, a design source; Finish with no file picked refused on the page
-  assert.equal(await importByTag(page, device, 'extra.vhd', 'entity extra is end extra;\narchitecture a of extra is begin end a;\n'), 'src/extra.vhd');
+  assert.equal(await importByTag(page, device, 'extra.vhd', 'entity extra is end extra;\narchitecture a of extra is begin end a;\n'), 'basys2/src/extra.vhd');
   await page.waitConsole(/^Added 1 source file\(s\)\.$/m);
   await clickTag(page, device, 'add');
   await importTab(page);

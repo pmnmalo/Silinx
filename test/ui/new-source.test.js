@@ -12,6 +12,8 @@ import { newSourceWizardOf, pickSourceType, waitNewSourcePage, addPort, importTa
 import { compile, elaborate } from '../../core/compile.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -46,7 +48,7 @@ const listed = (page) => page.eval(() => [...document.querySelectorAll('.dlg-ove
 const h3 = (page) => page.eval(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent);
 
 uiTest('New Source (#958, #2082): no "(Wizard)" types; Wizard > | < Back | Next > | Cancel on File Name and Location only; Wizard > disabled for a type with none, Next > for a wizard-only type', E, async (page) => {
-  await makeProject(env, { name: 'NsWiz', top: 'adder', files: { 'src/adder.vhd': ADDER } });
+  await makeProject(env, { name: 'NsWiz', top: 'adder', files: { 'xc3s250e/src/adder.vhd': ADDER } });
   await page.openProject('NsWiz');
   for (const type of TYPES) {
     await page.menu('Project', 'Add Source…');
@@ -101,18 +103,18 @@ uiTest('New Source (#958): Next > keeps the plain path (Module (HDL): Define Mod
   await waitNewSourcePage(page, 'Summary');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'src/plain.vhd'), [], { what: 'src/plain.vhd registered' });
-  const text = await readWs(env, 'NsPlain', 'src/plain.vhd');
+  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/plain.vhd'), [], { what: 'xc3s250e/src/plain.vhd registered' });
+  const text = await readWs(env, 'NsPlain', 'xc3s250e/src/plain.vhd');
   assert.match(text, /entity plain is/);
   assert.match(text, /architecture Behavioral of plain is/);
   assert.doesNotMatch(text, /silinx-wizard|Wizard/);
-  const lib = compile([{ path: 'src/plain.vhd', lang: 'vhdl', text }]);
+  const lib = compile([{ path: 'xc3s250e/src/plain.vhd', lang: 'vhdl', text }]);
   const d = elaborate(lib, 'plain');
   assert.deepEqual([...lib.errors, ...d.diags].map((x) => `${x.severity}: ${x.message}`), []);
 });
 
 uiTest('New Source (#958, #2082): Wizard > opens each type\'s wizard at its own pages, no "Name and Language"', E, async (page) => {
-  await makeProject(env, { name: 'NsOpen', top: 'adder', files: { 'src/adder.vhd': ADDER } });
+  await makeProject(env, { name: 'NsOpen', top: 'adder', files: { 'xc3s250e/src/adder.vhd': ADDER } });
   await page.openProject('NsOpen');
   await page.treeRow('#hier', 'adder');   // (the Test Bench Wizard's module)
   for (const [type, title] of Object.entries(WIZARD)) {
@@ -123,7 +125,7 @@ uiTest('New Source (#958, #2082): Wizard > opens each type\'s wizard at its own 
     // the Test Bench Wizard's own first page has the name and the location typed (the others': their summaries,
     // modwizard, petri, chart-wizards, clock-wizard and bram-wizard.test.js)
     if (type === 'Test Bench') {
-      assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main input[type=text]')].map((i) => i.value).filter((v) => v === 'w_one' || v === 'sim')), ['w_one', 'sim']);
+      assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main input[type=text]')].map((i) => i.value).filter((v) => v === 'w_one' || v === 'xc3s250e/sim')), ['w_one', 'xc3s250e/sim']);
     }
     // < Back on its first page: New Source again, at File Name and Location, the type, the name and the location kept
     assert.ok((await buttons(page)).includes('< Back'), `${type}: < Back enabled`);
@@ -132,12 +134,12 @@ uiTest('New Source (#958, #2082): Wizard > opens each type\'s wizard at its own 
     await waitNewSourcePage(page, 'File Name and Location');
     assert.equal(await page.dialogCount(), 1, type);
     assert.deepEqual(await page.eval(() => [[...document.querySelectorAll('.dlg-overlay .wiz-main .form-grid > label')].find((l) => l.textContent === 'Source type:')?.nextElementSibling.textContent,
-      ...[...document.querySelectorAll('.dlg-overlay .wiz-main input[type=text]')].slice(0, 2).map((i) => i.value)]), [type, 'w_one', type === 'Test Bench' ? 'sim' : 'src'], type);
+      ...[...document.querySelectorAll('.dlg-overlay .wiz-main input[type=text]')].slice(0, 2).map((i) => i.value)]), [type, 'w_one', type === 'Test Bench' ? 'xc3s250e/sim' : 'xc3s250e/src'], type);
     await page.dialogButton('Cancel');
     await page.waitNoDialog();
   }
   // nothing written by a cancelled wizard
-  assert.deepEqual(await page.eval(() => window.Silinx.project.files.map((f) => f.path)), ['src/adder.vhd']);
+  assert.deepEqual(await page.eval(() => window.Silinx.project.files.map((f) => f.path)), ['xc3s250e/src/adder.vhd']);
 });
 
 uiTest('New Source (#958, #2082) in Portuguese: Assistente > | < Anterior | Seguinte > | Cancelar, the types translated', E, async (page) => {
@@ -163,7 +165,7 @@ uiTest('New Source (#958, #2082) in Portuguese: Assistente > | < Anterior | Segu
     assert.equal(await h3(page), 'Memória');
     await page.dialogButton('Seguinte >');
     await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Resumo', [], { what: 'the summary' });
-    assert.match(await page.eval(() => document.querySelector('.dlg-overlay .bw-summary').textContent), /src\/mem_pt\.vhd/);
+    assert.match(await page.eval(() => document.querySelector('.dlg-overlay .bw-summary').textContent), /xc3s250e\/src\/mem_pt\.vhd/);
     await page.dialogButton('Cancelar');
     await page.waitNoDialog();
   } finally {

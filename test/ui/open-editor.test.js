@@ -12,6 +12,8 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { buildSite } from './site-lib.js';
 
 let env, fake, log, site;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => {
   env = await setupUi();
   if (env.skip) return;
@@ -31,7 +33,7 @@ const WIN = process.platform === 'win32' ? 'the fake editor is a POSIX shell scr
 const config = (cfg) => fs.writeFile(path.join(env.server.configDir, 'config.json'), JSON.stringify({ mode: 'local', ...cfg }));
 const A = 'library ieee; use ieee.std_logic_1164.all;\nentity a is port (x : in std_logic; y : out std_logic); end a;\narchitecture r of a is begin\n  y <= x;\nend r;\n';
 const warnings = (page) => page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text);
-const doc = 'window.SilinxApp.S.docs.find((d) => d.path === "src/a.vhd")';
+const doc = 'window.SilinxApp.S.docs.find((d) => d.path === "xc3s250e/src/a.vhd")';
 // the fake editor's arguments, once it ran
 async function ran() {
   for (let i = 0; i < 300; i++) {
@@ -62,23 +64,23 @@ async function tabMenu(page, title) {
 }
 
 uiTest('#4017 Open in VS Code: a module, the tab at its line, the project\'s folder; a save there reloads the editor, or asks which to keep', E, async (page) => {
-  const dir = await makeProject(env, { name: 'EdPj', top: 'a', files: { 'src/a.vhd': A } })
+  const dir = await makeProject(env, { name: 'EdPj', top: 'a', files: { 'xc3s250e/src/a.vhd': A } })
     .then(() => path.join(env.server.workspace, 'EdPj'));
   await page.openProject('EdPj');
   // a module's menu: after Open
   const mod = await rowMenu(page, 'm:a');
   assert.equal(mod[mod.indexOf('Open') + 1], 'Open in VS Code');
   await page.click('body > .menu-popup .mi', { text: 'Open in VS Code' });
-  assert.deepEqual(await ran(), [dir, '--goto', `${path.join(dir, 'src', 'a.vhd')}:1`]);
-  await page.waitConsole(/Opened src\/a\.vhd in VS Code\./);
+  assert.deepEqual(await ran(), [dir, '--goto', `${path.join(dir, 'xc3s250e/src', 'a.vhd')}:1`]);
+  await page.waitConsole(/Opened xc3s250e\/src\/a\.vhd in VS Code\./);
   // its tab's menu: at the cursor's line
-  await page.eval(() => window.SilinxApp.openFile('src/a.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/a.vhd'));
   await page.waitFor(new Function(`return !!${doc}?.editor`), [], { what: 'the editor' });
   await page.eval(new Function(`${doc}.editor.setCursor({ line: 3, ch: 2 })`));
   const tab = await tabMenu(page, 'a.vhd');
   assert.deepEqual(tab.slice(-1), ['Open in VS Code']);
   await page.click('body > .menu-popup .mi', { text: 'Open in VS Code' });
-  assert.deepEqual(await ran(), [dir, '--goto', `${path.join(dir, 'src', 'a.vhd')}:4`]);
+  assert.deepEqual(await ran(), [dir, '--goto', `${path.join(dir, 'xc3s250e/src', 'a.vhd')}:4`]);
   // the project's menu: its folder
   assert.ok((await rowMenu(page, 'project')).includes('Open Folder in VS Code'));
   await page.click('body > .menu-popup .mi', { text: 'Open Folder in VS Code' });
@@ -86,12 +88,12 @@ uiTest('#4017 Open in VS Code: a module, the tab at its line, the project\'s fol
   await page.waitConsole(/Opened EdPj in VS Code\./);
   // saved in VS Code: the editor reloaded
   const saved = A.replace('y <= x;', 'y <= not x;');
-  await fs.writeFile(path.join(dir, 'src', 'a.vhd'), saved);
+  await fs.writeFile(path.join(dir, 'xc3s250e/src', 'a.vhd'), saved);
   await page.waitFor(new Function('t', `return ${doc}.editor.getValue() === t`), [saved], { what: 'the editor reloaded' });
-  await page.waitConsole(/src\/a\.vhd reloaded: changed outside Silinx\./);
+  await page.waitConsole(/xc3s250e\/src\/a\.vhd reloaded: changed outside Silinx\./);
   // saved there with changes not saved here: which to keep asked
   await page.eval(new Function(`const d = ${doc}; d.editor.setValue(d.editor.getValue() + '-- here\\n'); clearTimeout(d._autosave);`));
-  await fs.writeFile(path.join(dir, 'src', 'a.vhd'), `${saved}-- there\n`);
+  await fs.writeFile(path.join(dir, 'xc3s250e/src', 'a.vhd'), `${saved}-- there\n`);
   assert.equal(await page.waitDialog('File Changed on Disk'), 'File Changed on Disk');
   await page.dialogButton('Load from Disk');
   await page.waitNoDialog();
@@ -100,10 +102,10 @@ uiTest('#4017 Open in VS Code: a module, the tab at its line, the project\'s fol
 }, { skip: WIN });
 
 uiTest('#4722 Open in VS Code with a document that cannot be saved: not opened, an ERROR naming it, the changes kept', E, async (page) => {
-  const dir = await makeProject(env, { name: 'EdFail', top: 'a', files: { 'src/a.vhd': A } })
+  const dir = await makeProject(env, { name: 'EdFail', top: 'a', files: { 'xc3s250e/src/a.vhd': A } })
     .then(() => path.join(env.server.workspace, 'EdFail'));
   await page.openProject('EdFail');
-  await page.eval(() => window.SilinxApp.openFile('src/a.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/a.vhd'));
   await page.waitFor(new Function(`return !!${doc}?.editor`), [], { what: 'the editor' });
   // the server refuses every write; an edit, its autosave held back
   await page.eval(async () => { const { api } = await import('/js/api.js'); window.__writeFile = api.writeFile; api.writeFile = async () => { throw new Error('the disk is full'); }; });
@@ -111,29 +113,29 @@ uiTest('#4722 Open in VS Code with a document that cannot be saved: not opened, 
   await tabMenu(page, 'a.vhd');
   await page.click('body > .menu-popup .mi', { text: 'Open in VS Code' });
   const lines = async () => (await page.consoleText()).split('\n').map((l) => l.trim()).filter((l) => /^(WARNING|ERROR)/.test(l));
-  await page.waitFor((m) => window.__console().includes('src/a.vhd could not be saved'), [], { what: 'the stop' });
+  await page.waitFor((m) => window.__console().includes('xc3s250e/src/a.vhd could not be saved'), [], { what: 'the stop' });
   const said = await lines();
-  assert.equal(said[0], 'ERROR: cannot save src/a.vhd: the disk is full. Your changes are kept and saved as soon as it is possible again.');
+  assert.equal(said[0], 'ERROR: cannot save xc3s250e/src/a.vhd: the disk is full. Your changes are kept and saved as soon as it is possible again.');
   assert.equal(said.length, 2, said.join('\n'));
-  assert.match(said[1], /^ERROR: src\/a\.vhd could not be saved: stopped, so as not to use the older file on disk$/);
+  assert.match(said[1], /^ERROR: xc3s250e\/src\/a\.vhd could not be saved: stopped, so as not to use the older file on disk$/);
   assert.equal(await fs.access(log).then(() => true, () => false), false, 'the editor not run');
-  assert.equal(await fs.readFile(path.join(dir, 'src', 'a.vhd'), 'utf8'), A);
+  assert.equal(await fs.readFile(path.join(dir, 'xc3s250e/src', 'a.vhd'), 'utf8'), A);
   assert.equal(await page.eval(new Function(`return ${doc}.dirty`)), true);
   // the server writes again: saved, then opened
   await page.eval(async () => { const { api } = await import('/js/api.js'); api.writeFile = window.__writeFile; });
   await tabMenu(page, 'a.vhd');
   await page.click('body > .menu-popup .mi', { text: 'Open in VS Code' });
-  assert.deepEqual(await ran(), [dir, '--goto', `${path.join(dir, 'src', 'a.vhd')}:1`]);
-  assert.equal(await fs.readFile(path.join(dir, 'src', 'a.vhd'), 'utf8'), `${A}-- here\n`);
+  assert.deepEqual(await ran(), [dir, '--goto', `${path.join(dir, 'xc3s250e/src', 'a.vhd')}:1`]);
+  assert.equal(await fs.readFile(path.join(dir, 'xc3s250e/src', 'a.vhd'), 'utf8'), `${A}-- here\n`);
   assert.deepEqual(await lines(), said);
   assert.deepEqual(warnings(page), []);
 }, { skip: WIN });
 
 uiTest('#4017 Open in VS Code: a file of the Files page, none for a drawing\'s module; in Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'EdPt', top: 'a', files: { 'src/a.vhd': A, 'constraints/top.ucf': 'NET "x" LOC = "P11";\n' } });
+  await makeProject(env, { name: 'EdPt', top: 'a', files: { 'xc3s250e/src/a.vhd': A, 'xc3s250e/constraints/top.ucf': 'NET "x" LOC = "P11";\n' } });
   await page.openProject('EdPt');
   await page.leftTab('files');
-  const i = await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].findIndex((tr) => tr.dataset.file === 'constraints/top.ucf') + 1, [], { what: 'the UCF' });
+  const i = await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].findIndex((tr) => tr.dataset.file === 'xc3s250e/constraints/top.ucf') + 1, [], { what: 'the UCF' });
   await page.rightClick('#files-page tr', { index: i - 1 });
   await page.waitForSelector('body > .menu-popup');
   const file = await items(page);
@@ -153,7 +155,7 @@ uiTest('#4017 Open in VS Code: a file of the Files page, none for a drawing\'s m
     assert.equal(mod[mod.indexOf('Abrir') + 1], 'Abrir no VS Code');
     await page.click('body > .menu-popup .mi', { text: 'Abrir no VS Code' });
     await ran();
-    await page.waitConsole(/src\/a\.vhd aberto no VS Code\./);
+    await page.waitConsole(/xc3s250e\/src\/a\.vhd aberto no VS Code\./);
     assert.ok((await rowMenu(page, 'project')).includes('Abrir a Pasta no VS Code'));
     await closeMenu(page);
   } finally {
@@ -167,7 +169,7 @@ uiTest('#4017 Open in VS Code turned off in config.json: no item', E, async (pag
   try {
     await page.goto(env.server.url);
     await page.waitFor(() => window.SilinxApp && window.Silinx?.startupChecked, [], { what: 'app boot' });
-    await makeProject(env, { name: 'EdOff', top: 'a', files: { 'src/a.vhd': A } });
+    await makeProject(env, { name: 'EdOff', top: 'a', files: { 'xc3s250e/src/a.vhd': A } });
     await page.openProject('EdOff');
     assert.equal((await rowMenu(page, 'm:a')).some((l) => /^Open in /.test(l)), false);
     await closeMenu(page);

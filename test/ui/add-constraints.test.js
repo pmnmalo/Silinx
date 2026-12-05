@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -25,30 +27,30 @@ const warnings = async (page) => (await page.consoleText()).split('\n').filter((
 
 uiTest('#4733 Add to Project: a PCF, an XDC is the project\'s constraints when it has none; Remove from Project leaves none', E, async (page) => {
   const A = 'library ieee; use ieee.std_logic_1164.all;\nentity a is port (x : in std_logic; y : out std_logic); end a;\narchitecture r of a is begin y <= x; end r;\n';
-  await makeProject(env, { name: 'PcfPj', board: 'icebreaker', top: 'a', constraints: 'pins.pcf', files: { 'src/a.vhd': A, 'pins.pcf': 'set_io x 10\nset_io y 11\n', 'other.xdc': '' } });
+  await makeProject(env, { name: 'PcfPj', board: 'icebreaker', top: 'a', constraints: 'icebreaker/pins.pcf', files: { 'icebreaker/src/a.vhd': A, 'icebreaker/pins.pcf': 'set_io x 10\nset_io y 11\n', 'icebreaker/other.xdc': '' } });
   await page.openProject('PcfPj');
   await page.leftTab('files');
-  assert.equal(await constraints(page), 'pins.pcf');
-  await fileMenu(page, 'pins.pcf', 'Remove…');
+  assert.equal(await constraints(page), 'icebreaker/pins.pcf');
+  await fileMenu(page, 'icebreaker/pins.pcf', 'Remove…');
   await page.waitDialog('Remove Source');
   await page.dialogButton('Remove from Project');
   await page.waitFor(() => !window.Silinx.project.constraints, [], { what: 'no constraints' });
-  await page.waitFor(() => document.querySelector('#files-page tr[data-file="pins.pcf"] td:nth-child(2)')?.textContent === 'Not in project', [], { what: 'not in the project' });
-  await fileMenu(page, 'pins.pcf', 'Add to Project');
-  await page.waitFor(() => window.Silinx.project.constraints === 'pins.pcf', [], { what: 'the PCF the constraints again' });
-  await association(page, 'pins.pcf', false);
+  await page.waitFor(() => document.querySelector('#files-page tr[data-file="icebreaker/pins.pcf"] td:nth-child(2)')?.textContent === 'Not in project', [], { what: 'not in the project' });
+  await fileMenu(page, 'icebreaker/pins.pcf', 'Add to Project');
+  await page.waitFor(() => window.Silinx.project.constraints === 'icebreaker/pins.pcf', [], { what: 'the PCF the constraints again' });
+  await association(page, 'icebreaker/pins.pcf', false);
   assert.deepEqual((await env.server.api('GET', '/api/projects/PcfPj')).excluded || [], []);
   // (an XDC, the project with none)
-  await fileMenu(page, 'pins.pcf', 'Remove…');
+  await fileMenu(page, 'icebreaker/pins.pcf', 'Remove…');
   await page.waitDialog('Remove Source');
   await page.dialogButton('Remove from Project');
   await page.waitFor(() => !window.Silinx.project.constraints, [], { what: 'no constraints' });
-  await association(page, 'pins.pcf', true);
-  await fileMenu(page, 'other.xdc', 'Remove…');
+  await association(page, 'icebreaker/pins.pcf', true);
+  await fileMenu(page, 'icebreaker/other.xdc', 'Remove…');
   await page.waitDialog('Remove Source');
   await page.dialogButton('Remove from Project');
-  await page.waitFor(() => document.querySelector('#files-page tr[data-file="other.xdc"] td:nth-child(2)')?.textContent === 'Not in project', [], { what: 'the XDC not in the project' });
-  await fileMenu(page, 'other.xdc', 'Add to Project');
-  await page.waitFor(() => window.Silinx.project.constraints === 'other.xdc', [], { what: 'the XDC the constraints' });
+  await page.waitFor(() => document.querySelector('#files-page tr[data-file="icebreaker/other.xdc"] td:nth-child(2)')?.textContent === 'Not in project', [], { what: 'the XDC not in the project' });
+  await fileMenu(page, 'icebreaker/other.xdc', 'Add to Project');
+  await page.waitFor(() => window.Silinx.project.constraints === 'icebreaker/other.xdc', [], { what: 'the XDC the constraints' });
   assert.deepEqual(await warnings(page), []);
 });
