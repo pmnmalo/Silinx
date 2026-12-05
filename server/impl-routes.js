@@ -31,6 +31,7 @@ import { isTrusted, untrustedMessage } from '../core/trust.js';
 import { iseOnlyDevice, iseOnlyMessage } from '../core/family-profile.js';
 import { normalizePath } from '../core/import-gate.js';
 import { foldName } from '../core/fold-name.js';
+import { defaultUcf } from '../core/import-source.js';
 import { familyProfile } from '../core/family-profile.js';
 import { checkBody, pathFree, IMPLEMENT_BODY, CAPTURE_BODY, FIRMWARE_BODY, TRY_C_BODY, PS_BODY, PROGRAM_SYSTEM_BODY } from './http-errors.js';
 
@@ -456,7 +457,8 @@ export async function importXiseProject(P, name, xiseText, provided) {
       if (!files.some(f => f.path === r.hdl)) files.push({ path: r.hdl, lang: r.lang, role: roles[r.sch] || 'design' });
     }
   }
-  let constraints = 'constraints/top.ucf';
+  // (no UCF in the .xise: its default, in the folder its sources share when they are in a device's folder, #7013, #7317)
+  let constraints = defaultUcf(files);
   if (parsed.constraints) {
     const c = safeRel(parsed.constraints, 'constraints');
     if (c.reason) warnings.push(`${parsed.constraints}: not imported: ${c.reason}`);

@@ -32,6 +32,7 @@ import { promAdept, PROM_OPS } from '../../core/xcf.js';
 import { noWebUsb, usbError } from '../../core/webusb-support.js';
 import { browserGit } from './git-browser.js';
 import { renamedMessage } from '../../core/project-rename.js';
+import { defaultUcf } from '../../core/import-source.js';
 import { backupKey, backupRecord, sawProject, recordProjectBackup, moveProjectBackup, forgetProjectBackup } from './backup-record.js';
 import { browserStore, folderStore, projectOps, copyProjects, emptyProjectJson, projectFromZip, bundleEntries, safePath, saveBuildResults, readBuildResults, BUILD_VIEW, DEV_SITE } from './project-store.js';
 
@@ -291,7 +292,8 @@ function xiseProject(name, xise, files = {}) {
       if (!out.some(f => f.path === r.hdl)) out.push({ path: r.hdl, lang: r.lang, role: roles[r.sch] || 'design' });
     }
   }
-  let constraints = 'constraints/top.ucf';
+  // (no UCF in the .xise: its default, in the folder its sources share when they are in a device's folder, #7013, #7317)
+  let constraints = defaultUcf(out);
   if (parsed.constraints) {
     constraints = safe(parsed.constraints, 'constraints');
     const text = lookup(parsed.constraints);
