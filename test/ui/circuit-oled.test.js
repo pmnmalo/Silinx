@@ -35,10 +35,13 @@ const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'oled', 
   { id: 'bench', kind: 'circuit', circuit: 'bench/bench.circ.json', interfaces: [], x: 300, y: 0 }], links: [] }, null, 2);
 
 uiTest('#5336 a graphic OLED: an Arduino writing to it over I²C in Emulate Bench, its pixels lit; its row, Part info, Check; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CoOled', template: 'uart-fpga', files: { 'oled.sys.json': SYS, [BENCH]: JSON.stringify(CIRC, null, 2), 'fw/oled.hex': intelHex(avrAssemble(PROG)) } });
+  // (its bench written once it is a System: an FPGA project's bench holding the Uno alone, opened, would be a single
+  // device's, its files moved into the Uno's folder, #7013)
+  await makeProject(env, { name: 'CoOled', template: 'uart-fpga', files: { 'oled.sys.json': SYS, 'fw/oled.hex': intelHex(avrAssemble(PROG)) } });
   const pj = await env.server.api('GET', '/api/projects/CoOled');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/CoOled', { ...pj, profile: 'system', board: null, constraints: null, top: null });
+  await env.server.api('PUT', `/api/projects/CoOled/file?path=${encodeURIComponent(BENCH)}`, JSON.stringify(CIRC, null, 2));
   await page.setViewport(1440, 900);
   await page.openProject('CoOled');
   await page.eval(() => import('/js/system-emulate-ui.js').then((m) => m.emulateSystem()));
@@ -71,4 +74,4 @@ uiTest('#5336 a graphic OLED: an Arduino writing to it over I²C in Emulate Benc
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   assert.deepEqual((await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent))).filter((l) => /^(WARNING|ERROR)/.test(l)), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
-}, { timeout: 180000, todo: '#7200 a System document of before: the device-folder move renames uno to arduino_uno, two Unos, no firmware' });
+}, { timeout: 180000 });
