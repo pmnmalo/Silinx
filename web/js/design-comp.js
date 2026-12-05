@@ -40,7 +40,7 @@ export function compositionRows(parentUl, { blk, instName, path, depth, treeItem
     });
     ul.append(it.li);
     if (!kids.length) it.setLeaf();
-    for (const s of [...kids].sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }))) add(it.ul, s.params.module, `${s.name} - ${s.params.module}`, [...at, s.name], `${key}/${s.name}`, d + 1);
+    for (const s of [...kids].sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }))) add(it.ul, s.params.module, `${s.name} : ${s.params.module}`, [...at, s.name], `${key}/${s.name}`, d + 1);
   };
-  add(parentUl, comp.top, instName ? `${instName} - ${comp.symbol}` : comp.symbol, [], `m:${path}`, depth);
+  add(parentUl, comp.top, instName ? `${instName} : ${comp.symbol}` : comp.symbol, [], `m:${path}`, depth);
 }

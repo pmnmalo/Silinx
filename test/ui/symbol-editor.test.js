@@ -37,7 +37,7 @@ uiTest('#3755 Edit Symbol: the symbol made and opened; pins moved, by the Proper
   await page.setViewport(1440, 900);
   await page.openProject('SymEd');
   // the Design pane: Edit Symbol of reg1 (its instance's row under top)
-  await page.treeRow('#hier', 'u1 - reg1', { right: true });
+  await page.treeRow('#hier', 'u1 : reg1', { right: true });
   await page.waitFor(() => document.querySelector('body > .menu-popup'), [], { what: 'the menu' });
   await page.click('body > .menu-popup .mi', { text: 'Edit Symbol' });
   await page.waitFor((s) => document.querySelector(`${s} .sy-pin`), [SY], { what: 'the Symbol Editor' });

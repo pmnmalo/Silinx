@@ -32,7 +32,7 @@ const rows = async (page) => {
   const root = Math.min(...all.map((r) => r.d));
   return all.map((r) => `${'  '.repeat(r.d - root)}${r.label}`);
 };
-const IMPL = ['top', '  u_1 - x_1', '  u_2 - x_2', '  u_10 - x_10', 'y_1', 'y_2', 'y_10'];
+const IMPL = ['top', '  u_1 : x_1', '  u_2 : x_2', '  u_10 : x_10', 'y_1', 'y_2', 'y_10'];
 
 uiTest('#3819 the Design pane\'s roots in natural order (x_2 before x_10), the top first; the Simulation\'s too; a module\'s instances too', E, async (page) => {
   await makeProject(env, { name: 'HierOrder', top: 'top', simTop: 'tb_1', files: FILES, roles: ROLES });
@@ -55,6 +55,6 @@ uiTest('#3819 the Design pane\'s roots in natural order (x_2 before x_10), the t
   await page.click('body > .menu-popup .mi', { text: 'Set as Top Module' });
   await page.waitFor(() => window.Silinx.project.top === 'y_10', [], { what: 'y_10 the top' });
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].find((l) => /^(top|y_\d+)$/.test(l.textContent))?.textContent === 'y_10', [], { what: 'y_10 first' });
-  assert.deepEqual(await rows(page), ['y_10', 'top', '  u_1 - x_1', '  u_2 - x_2', '  u_10 - x_10', 'y_1', 'y_2']);
+  assert.deepEqual(await rows(page), ['y_10', 'top', '  u_1 : x_1', '  u_2 : x_2', '  u_10 : x_10', 'y_1', 'y_2']);
   assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
 });

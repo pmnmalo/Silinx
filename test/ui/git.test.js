@@ -85,7 +85,7 @@ uiTest('#3195 Open from GitHub Repository…, the marks, Commit…, Push and Pul
   // a change and a new file: their rows marked; the project's row too
   await writeFile(page, 'src/counter.v', `${await readWs(env, 'lab1', 'src/counter.v')}// changed\n`);
   await page.waitFor(() => !!document.querySelector('#hier .git-mark'), [], { what: 'a mark' });
-  assert.deepEqual(await marks(page), ['lab1 M Changed since the last commit', 'u_pre - prescaler M Changed since the last commit']);
+  assert.deepEqual(await marks(page), ['lab1 M Changed since the last commit', 'u_pre : prescaler M Changed since the last commit']);
   // Commit…: an empty message said beside its field; then committed, the marks gone
   await page.menu('File', 'Commit…');
   await page.waitDialog('Commit');

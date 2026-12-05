@@ -285,7 +285,7 @@ for (const [lang, said] of [['en', "src/traffic.fsm.json is in VHDL-2008, its pr
       assert.equal(JSON.parse(await readWs(env, name, 'src/traffic.fsm.json')).vhdlStandard, '2008');
       // (no warning: the console's warnings none)
       assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /WARNING|AVISO/.test(l)), []);
-      assert.deepEqual(await badges(page, 'u_fsm - traffic'), ['FSM', lang === 'pt' ? 'Esquemático' : 'Schematic', 'VHDL-2008']);
+      assert.deepEqual(await badges(page, 'u_fsm : traffic'), ['FSM', lang === 'pt' ? 'Esquemático' : 'Schematic', 'VHDL-2008']);
     } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   });
 }

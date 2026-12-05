@@ -79,7 +79,7 @@ uiTest('FPGA view: chip, modules, a site\'s logic and connections, nets, clock n
   assert.match(det, /initial value 1/);
   assert.match(det, /XORF u1\/Madd_cnt_xor<0> carry chain/);
   assert.match(det, /Connections[\s\S]*CLK\s+clk_BUFGP/);
-  await page.waitFor(() => document.querySelector('#hier .row.sel .lbl')?.textContent === 'u1 - sub', [], { what: 'u1 selected in the hierarchy' });
+  await page.waitFor(() => document.querySelector('#hier .row.sel .lbl')?.textContent === 'u1 : sub', [], { what: 'u1 selected in the hierarchy' });
   // inside the slice: LUT F and FFX used (in the module's colour), LUT G and FFY not; the carry chain; pins with signals
   const inside = await page.eval((v) => ({
     on: [...document.querySelectorAll(`${v} .fv-slice .fv-sb.on`)].map((g) => g.dataset.bel),
@@ -151,7 +151,7 @@ uiTest('FPGA view: chip, modules, a site\'s logic and connections, nets, clock n
   await page.treeRow('#hier', 'top', { exact: false });
   await impl();
   await page.waitFor((v) => !document.querySelector(`${v} .fv-svg`).classList.contains('fv-dim'), [V]);
-  await page.treeRow('#hier', 'u1 - sub');
+  await page.treeRow('#hier', 'u1 : sub');
   await impl();
   await page.waitFor((v) => document.querySelectorAll(`${v} .fv-site.hl`).length === 2 && document.querySelector(`${v} .fv-svg`).classList.contains('fv-dim'), [V], { what: 'u1 highlighted' });
   assert.match(await page.eval((v) => document.querySelector(`${v} .fv-mod.sel .fv-mod-name`).textContent, V), /^u1 — sub$/);

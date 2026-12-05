@@ -193,7 +193,7 @@ uiTest('#5779 New Project ▸ Circuit ▸ traffic-circuit: a Circuit project, it
   const pj = await page.eval(() => window.Silinx.project);
   assert.deepEqual([pj.profile, pj.board, pj.constraints, pj.top, pj.simTop], ['logic', null, null, 'crossing', 'tb_crossing']);
   // (its top a schematic, its controller a state diagram, its lamps a truth table, its timer the palette's counter)
-  await page.waitFor(() => ['crossing', 'fsm - traffic', 'lights - lamps'].every(t => [...document.querySelectorAll('#hier .row .lbl')].some(e => e.textContent === t)), [], { what: 'its rows' });
+  await page.waitFor(() => ['crossing', 'fsm : traffic', 'lights : lamps'].every(t => [...document.querySelectorAll('#hier .row .lbl')].some(e => e.textContent === t)), [], { what: 'its rows' });
   assert.deepEqual(await fpgaShown(page), NOTHING);
   assert.deepEqual(await warnings(page), []);
 });

@@ -97,7 +97,7 @@ export function renderHierarchy() {
     if (blk) { compositionRows(parentUl, { blk, instName, path, depth, treeItem, select: () => select({ type: 'module', module: modName, file: info.file, path, instName }) }); return; }
     const file = info?.file || '?';
     // "label - module" like ISE; just the name when the instance is labelled with the module name
-    const label = instName && instName.toLowerCase() !== String(modName).toLowerCase() ? `${instName} - ${modName}` : modName;
+    const label = instName && instName.toLowerCase() !== String(modName).toLowerCase() ? `${instName} : ${modName}` : modName;
     // a drawn source without an HDL file (#177): the module is the drawing itself
     const drawn = info && /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/.test(file) ? file : null;
     const sch = drawn || (info && viewOfModule(info.name, file));

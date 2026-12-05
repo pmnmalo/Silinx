@@ -40,7 +40,7 @@ for (const [board, device] of [
     await makeProject(env, { name, top: 'mem', board, device, files: { 'src/mem.sch.json': JSON.stringify(doc), 'src/clk_top.v': VLOG, 'src/dcm_top.vhd': VHDL } });
     const before = (await warnings(page)).length;   // (the machine's own: no ISE, no programmer)
     await page.openProject(name);
-    const want = ['u1 - BUFG (primitive)', ...(device.family === 'spartan3e' ? ['u2 - RAMB16_S9 (primitive)'] : []), 'ub - BUFG (primitive)', 'ux - gone (missing)', 'ud - DCM_SP (primitive)'];
+    const want = ['u1 : BUFG (primitive)', ...(device.family === 'spartan3e' ? ['u2 : RAMB16_S9 (primitive)'] : []), 'ub : BUFG (primitive)', 'ux : gone (missing)', 'ud : DCM_SP (primitive)'];
     const text = () => page.eval(() => [...document.querySelectorAll('#hier .row')].filter((r) => /^u/.test(r.querySelector('.lbl').textContent))
       .map((r) => `${r.querySelector('.lbl').textContent} ${r.querySelector('.meta')?.textContent}`));
     await page.waitFor((n) => [...document.querySelectorAll('#hier .row .lbl')].filter((l) => /^u/.test(l.textContent)).length === n, [want.length], { what: 'the instances\' rows' });
@@ -50,9 +50,9 @@ for (const [board, device] of [
       .map((r) => [r.querySelector('.lbl').textContent, { leaf: r.querySelector('.twisty').textContent, ico: r.children[1].outerHTML }])));
     for (const [k, v] of Object.entries(look)) {
       assert.equal(v.leaf, '', `${k}: a leaf`);
-      assert.equal(v.ico.includes('fill="#444"'), k !== 'ux - gone', `${k}: its icon`);
+      assert.equal(v.ico.includes('fill="#444"'), k !== 'ux : gone', `${k}: its icon`);
       // (#5777: the chip's icon has no "X" in it, which read as an error's mark; the missing module keeps its cross)
-      if (k !== 'ux - gone') assert.ok(!/<text\b/.test(v.ico), `${k}: no "X" in the chip's icon`);
+      if (k !== 'ux : gone') assert.ok(!/<text\b/.test(v.ico), `${k}: no "X" in the chip's icon`);
       else assert.ok(v.ico.includes('fill="#d42020"') && v.ico.includes('M5.3 5.3l5.4 5.4'), `${k}: the error's red cross`);
     }
     // (#5777: the device's row, the same plain chip; named by its board, its device beside it since #6903)
