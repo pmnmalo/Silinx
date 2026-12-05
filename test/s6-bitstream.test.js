@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
-import { S6_DEVICES, FRAME_WORDS, REG6, bitFormat6, fdriLayout, frameOffset, emptyFdri, crc6Update, cor1Value, writeBit6, readBit6, readHeader6, packetLine6 }
+import { S6_DEVICES, FRAME_WORDS, REG6, bitFormat6, fdriLayout, frameOffset, emptyFdri, crc6Update, cor1Value, writeBit6, readBit6, readHeader6, packetLine6, bitBinary }
   from '../packages/silinx-fpga/src/fpga/s6/bitstream.js';
 import { checkBit, recordBit } from '../packages/silinx-fpga/research/s6/check-writer6.mjs';
 
@@ -170,6 +170,16 @@ test('readBit6: a word changed breaks its CRC; the configuration data alone; err
   const alone = readBit6(bytes.subarray(start));
   assert.equal(alone.header, null);
   assert.equal(alone.fdri.length, LX16.fdriWords);
+  // (#6956) the .bin of a board's flash tool (bitgen's Binary:yes): the same bytes after the header, its length field's
+  // count of them, from the dummy words and the sync word on; the XC6SLX9's, its PROM bitstream's (StartUpClk Cclk)
+  const prom = writeBit6({ fdri: emptyFdri(LX9), name: 'x.ncd', startupClk: 'Cclk', device: LX9 });
+  const bin = bitBinary(prom), e = readHeader6(prom).start - 4;
+  assert.deepEqual([...bin], [...prom.subarray(prom.length - bin.length)]);
+  assert.equal(bin.length, ((prom[e] << 24) | (prom[e + 1] << 16) | (prom[e + 2] << 8) | prom[e + 3]) >>> 0);
+  assert.deepEqual([...bin.subarray(0, 4)], [0xff, 0xff, 0xff, 0xff]);
+  assert.ok(Buffer.from(bin).indexOf(Buffer.from([0xaa, 0x99, 0x55, 0x66])) > 0);
+  assert.deepEqual([readBit6(bin).header, readBit6(bin).startupClk, readBit6(bin).device], [null, 'Cclk', LX9]);
+  assert.throws(() => bitBinary(Uint8Array.from([0, 9, ...new Array(11).fill(0)])), /no field e/);
   assert.throws(() => readBit6(Uint8Array.from([0xff, 0xff, 0x12, 0x34])), /no sync word AA995566/);
   assert.throws(() => readHeader6(Uint8Array.from([0, 9, ...new Array(11).fill(0), 0x7a, 0, 1, 0])), /not a \.bit header \(field 'z' at byte 13\)/);
   assert.throws(() => readHeader6(Uint8Array.from([0, 9, ...new Array(11).fill(0)])), /no field e/);

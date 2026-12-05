@@ -1,6 +1,7 @@
 // Silinx toolchain - the open flow's timing, bitstream and reports (#405: out of runOpenFlow in
 // open-flow-core.js): the static timing and its report, the bitstream written, the pins back-annotated
 // (pin2ucf) and the power estimate (#123).
+import { bitBinary } from './fpga/s6/bitstream.js';
 import { ESTIMATE_ERROR_PERCENT, estimatePower, powerReport } from './power.js';
 import { checkCross, checkOffsets, checkPeriods, clockPort, parseOffsets, switchingLine, timingReport } from './fpga/timing.js';
 import { timingPaths } from './fpga/timing-paths.js';
@@ -79,11 +80,13 @@ export function mountFlowReports(ctx) {
     log(nFailed ? `${nFailed} constraint(s) not met.` : constraints.length || offsets.length ? 'All constraints were met.' : 'No timing constraints (PERIOD) in the UCF.');
   }
 
-  function bitfile(name, startupClk) {
+  // (bin: its configuration data alone written too, as bitgen -g Binary:yes, the .bin of a board's flash tool, #6956)
+  function bitfile(name, startupClk, { bin = null } = {}) {
     routedOrEarlier();
     const sc = /^cclk$/i.test(startupClk) ? 'Cclk' : /^userclk$/i.test(startupClk) ? 'UserClk' : 'JtagClk';
     const { bytes } = reports.bitstream(ctx, sc);
-    return { path: io.write(name, bytes), size: bytes.length };
+    const data = bin && bitBinary(bytes);
+    return { path: io.write(name, bytes), size: bytes.length, ...(bin && { bin: { path: io.write(bin, data), size: data.length } }) };
   }
   // Back-annotate Pin Locations: the pads of the ports in the placed design, as Xilinx pin2ucf
   // writes them (build/<top>_pins.ucf); the application adds them to the project's UCF

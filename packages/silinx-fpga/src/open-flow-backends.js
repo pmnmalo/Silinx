@@ -103,9 +103,11 @@ function xilinxSteps(ctx, runMap, runPar, r) {
       report.bit = r.bitfile(`${top}.bit`, spec.startupClk);
       log(`Bitstream: build/${top}.bit (${report.bit.size} bytes, every feature in the bit database)`);
     },
+    // (spec.promBin: a board whose maker's tool writes its flash, #6956: the PROM bitstream as a .bin too)
     prombit: () => {
-      report.prom = r.bitfile(`${top}_prom.bit`, 'Cclk');
+      report.prom = r.bitfile(`${top}_prom.bit`, 'Cclk', { bin: spec.promBin ? `${top}_prom.bin` : null });
       log(`PROM bitstream (StartUpClk Cclk): build/${top}_prom.bit`);
+      if (report.prom.bin) log(`PROM bitstream as a binary, for the board's flash (bitgen's Binary:yes): build/${top}_prom.bin (${report.prom.bin.size} bytes)`);
     },
   };
 }

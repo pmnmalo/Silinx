@@ -102,7 +102,7 @@ else {
   ssh(`rm -rf ${remote} && mkdir -p ${remote}`);
   run('rsync', ['-a', '-e', remoteSsh.rsyncShell, `${work}/`, `${HOST}:${remote}/`]);
   out = ssh(`docker run --rm ${DOCKER_ISOLATION.join(' ')} -v "${mount}":/w ${IMAGE} bash /w/ise-open-check.sh /w ${names.join(' ')}`);
-  run('rsync', ['-a', '-e', remoteSsh.rsyncShell, '--include=*/', '--include=ise*.bit', '--include=drc.log', '--include=xdl2ncd.log', '--include=routed.twr', '--include=routed.dly', '--exclude=*', `${HOST}:${remote}/`, `${work}/`]);
+  run('rsync', ['-a', '-e', remoteSsh.rsyncShell, '--include=*/', '--include=ise*.bit', '--include=ise*.bin', '--include=drc.log', '--include=xdl2ncd.log', '--include=routed.twr', '--include=routed.dly', '--exclude=*', `${HOST}:${remote}/`, `${work}/`]);
   ssh(`rm -rf ${remote}`);
 }
 process.stdout.write(out.split('\n').map(l => (l ? `  ISE ${l}` : l)).join('\n'));
@@ -110,7 +110,7 @@ process.stdout.write(out.split('\n').map(l => (l ? `  ISE ${l}` : l)).join('\n')
 // the Spartan-6's (#732): bitstreamS6 of the routed.xdl with ISE's header and options, against each of ISE's .bit, as
 // check-writer.mjs reports it ({ stdout }: BYTE-IDENTICAL, or how they differ)
 async function checkS6(d) {
-  const { compareBit } = await import('../packages/silinx-fpga/research/s6/check-bitgen6.mjs');
+  const { compareBit, compareBin } = await import('../packages/silinx-fpga/research/s6/check-bitgen6.mjs');
   const { loadDeviceCache, loadBitDbS6 } = await import('../packages/silinx-fpga/src/node.js');
   const text = fs.readFileSync(path.join(d, 'routed.xdl'), 'utf8');
   const part = text.match(/^design "[^"]*" (\S+)/m)[1].replace(/^(xc6slx\d+)-?(csg\d+)(-\d)?$/, '$1$2-3');
@@ -120,6 +120,11 @@ async function checkS6(d) {
     if (!fs.existsSync(path.join(d, b))) { out.push(`${b}: not written by ISE`); continue; }
     const r = compareBit(text, fs.readFileSync(path.join(d, b)), device, db);
     out.push(r.same ? `${b}: BYTE-IDENTICAL` : `${b}: ${r.diff} bytes differ from ${r.first} (sizes ${r.sizes.join(' / ')})${r.unknown.size ? `; not in the bit databases: ${[...r.unknown.keys()].slice(0, 10).join(', ')}` : ''}`);
+  }
+  // (#6956) the PROM bitstream's .bin (StartUpClk Cclk, bitgen's Binary:yes), the configuration data of Silinx's
+  if (fs.existsSync(path.join(d, 'ise-prom.bin')) && fs.existsSync(path.join(d, 'ise-prom.bit'))) {
+    const r = compareBin(text, fs.readFileSync(path.join(d, 'ise-prom.bit')), fs.readFileSync(path.join(d, 'ise-prom.bin')), device, db);
+    out.push(r.same ? 'ise-prom.bin: BIN-IDENTICAL' : `ise-prom.bin: ${r.diff} bytes differ from ${r.first} (sizes ${r.sizes.join(' / ')})`);
   }
   return { stdout: out.join('\n') };
 }
@@ -135,10 +140,12 @@ for (const name of names) {
   const check = s6.has(name) ? await checkS6(d) : spawnSync(process.execPath, [path.join(ROOT, 'packages/silinx-fpga/research/s3e-bitstream/check-writer.mjs'),
     path.join(d, 'routed.xdl'), path.join(d, 'ise.bit'), path.join(d, 'routed.xdl'), path.join(d, 'ise-nocrc.bit')], { encoding: 'utf8' });
   const same = (check.stdout.match(/BYTE-IDENTICAL/g) || []).length === 2;
-  console.log(`${name}: DRC ${drcOk ? '0 errors' : 'ERRORS'}, ${Number.isNaN(drcWarn) ? '?' : drcWarn} warnings; xdl2ncd ${x2nWarn} warnings; .bit vs ISE's bitgen: ${same ? 'byte-identical (CRC on and off)' : 'DIFFERENT'}`);
-  if (!same) console.log(check.stdout.trim());
+  // (the Spartan-6's PROM .bin, #6956: compared when ISE wrote it)
+  const bin = /^ise-prom\.bin: (.*)$/m.exec(check.stdout)?.[1], binSame = !bin || bin === 'BIN-IDENTICAL';
+  console.log(`${name}: DRC ${drcOk ? '0 errors' : 'ERRORS'}, ${Number.isNaN(drcWarn) ? '?' : drcWarn} warnings; xdl2ncd ${x2nWarn} warnings; .bit vs ISE's bitgen: ${same ? 'byte-identical (CRC on and off)' : 'DIFFERENT'}${bin ? `; PROM .bin: ${binSame ? 'byte-identical' : 'DIFFERENT'}` : ''}`);
+  if (!same || !binSame) console.log(check.stdout.trim());
   if (x2nWarn) console.log(x2n.split('\n').filter(l => /^WARNING/.test(l)).join('\n'));
-  if (!drcOk || drcWarn !== 0 || x2nWarn || !same) failed++;
+  if (!drcOk || drcWarn !== 0 || x2nWarn || !same || !binSame) failed++;
 }
 if (!process.env.SILINX_KEEP) fs.rmSync(work, { recursive: true, force: true }); else console.log(`kept: ${work}`);
 console.log(failed ? `${failed} design(s) failed` : 'the open flow matches ISE');

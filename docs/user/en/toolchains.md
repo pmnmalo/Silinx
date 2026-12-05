@@ -25,7 +25,10 @@ Silinx also places and routes (nextpnr) and writes the bitstream: the device des
 Silinx, and the bitstreams it writes for the tested designs are byte for byte those ISE's bitgen writes for the same routing (ISE's DRC finds no error in them). The same holds in the
 local server for the Spartan-6 boards, the **Nexys3, the Atlys and the Mimas V2** (XC6SLX16 / XC6SLX45-CSG324,
 XC6SLX9-2CSG324; the Atlys's seven-segment display and VGA on its VHDCI connector; the Mimas V2's display has three
-digits, a fourth's enable on a header pin), and in the browser edition (#2103, #7337). The toolchain
+digits, a fourth's enable on a header pin), and in the browser edition (#2103, #7337). The Mimas V2 is programmed over
+its USB by Numato's MimasV2Config, which writes its SPI flash: *Generate Programming File* writes the flash's
+bitstream as a binary too (`build/<top>_prom.bin`, StartUpClk Cclk, byte for byte ISE's `bitgen -g Binary:yes`), and the
+console's last line says how to program it (#6956). The toolchain
 is the project's: its device offers the toolchains that implement it (*Project ▸ Design Properties ▸ Toolchain*, or
 *This project* in *Tools ▸ Toolchain Settings*, with the project's programmer and cable), and the Silinx toolchain is a new
 project's on these boards, so students need nothing else for them; a device the Silinx toolchain does not implement (the
