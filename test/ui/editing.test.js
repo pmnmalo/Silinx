@@ -199,7 +199,7 @@ uiTest('Check Syntax: errors in the Errors tab with file and line, click jumps t
   await page.eval(() => { const ed = window.Silinx.active.editor; ed.setValue(ed.getValue().replace('end process\n', 'end process;\n')); });
   await page.treeRow('#hier', 'top');
   await page.treeRow('#procs', 'Check Syntax', { dbl: true, exact: true });
-  await page.waitConsole(/Process "Check Syntax" completed successfully/);
+  await page.waitConsole(/Process "Check Syntax" completed successfully(?! with)/);
   await page.waitFor(() => document.getElementById('err-count').textContent === '');
   assert.match(await page.eval(() => document.getElementById('console-errors').innerText), /No messages\./);
   // the process shows its status icon
@@ -276,7 +276,7 @@ uiTest('processes that need no ISE: RTL schematic, constraints, pin planning, su
   // (the constraints: I/O Pin Planning alone, its Check button Check Constraints' and its Text view the UCF, #5642)
   await run('I/O Pin Planning', () => window.Silinx.active?.id === 'pins' && document.querySelectorAll('.pin-planner tr').length > 5);
   await page.click('.doc:not([hidden]) .pp-check');
-  await page.waitConsole(/Process "Check Constraints" completed successfully/);
+  await page.waitConsole(/Process "Check Constraints" completed successfully(?! with)/);
   await run('Design Summary/Reports', () => window.Silinx.active?.id === 'summary' && /ProcPj Project Status/.test(document.querySelector('.doc:not([hidden])').innerText));
   await run('Manage Configuration Project (iMPACT)', () => window.Silinx.active?.id === 'impact');
   await run('Emulate Behavioral Model (RTL)', () => window.Silinx.active?.id === 'emulator' && document.querySelector('.doc:not([hidden]) .emu-pcb'));
@@ -302,7 +302,7 @@ uiTest('processes that need no ISE: RTL schematic, constraints, pin planning, su
   // Simulation view processes
   await page.setView('sim');
   await page.treeRow('#hier', 'tb_top');
-  await run('Behavioral Check Syntax', () => /Process "Check Syntax" completed successfully/.test(window.__console().split('Behavioral Check Syntax').pop()), 'behavioral check');
+  await run('Behavioral Check Syntax', () => /Process "Check Syntax" completed successfully(?! with)/.test(window.__console().split('Behavioral Check Syntax').pop()), 'behavioral check');
   await run('View RTL Schematic', () => window.Silinx.active?.id === 'rtl:tb_top');
 });
 
@@ -431,7 +431,7 @@ uiTest('I/O Pin Planning: assign from the board resources, auto-assign, saved UC
   await page.eval(() => window.SilinxApp.openFile('basys2/constraints/top.ucf'));
   await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/constraints/top.ucf');
   await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Check Syntax' });
-  await page.waitConsole(/Process "Check Constraints" completed successfully/);
+  await page.waitConsole(/Process "Check Constraints" completed successfully(?! with)/);
   // Clear All empties the assignments
   await page.eval(() => window.SilinxApp.openPinPlanner('top'));
   await page.waitFor(() => window.Silinx.active?.id === 'pins' && document.querySelector('.pp-status')?.textContent === '9/9 I/Os assigned');
@@ -532,7 +532,7 @@ uiTest('I/O Pin Planning and Check Constraints: VHDL extended identifiers (\\Mix
   await page.eval(() => window.SilinxApp.openFile('basys2/constraints/top.ucf'));
   await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/constraints/top.ucf');
   await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Check Syntax' });
-  await page.waitConsole(/Process "Check Constraints" completed successfully/);
+  await page.waitConsole(/Process "Check Constraints" completed successfully(?! with)/);
   await page.eval(() => window.SilinxApp.openFile('basys2/constraints/bad.ucf'));
   await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/constraints/bad.ucf');
   await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Check Syntax' });

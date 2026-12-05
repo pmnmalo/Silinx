@@ -111,7 +111,7 @@ uiTest('#5376 Design Properties: the DE boards, experimental; the DE0-CV\'s pins
     { severity: 'warning', line: 3, message: 'set_location_assignment sw[0]: the pin PIN_A1 is on no resource of the Terasic DE0-CV' }]);
   assert.deepEqual(r.bad, [{ severity: 'error', line: 2, message: 'WEAK_PULL_UP_RESISTOR maybe: ON or OFF' }]);
   await page.eval(async () => (await import('/js/implement.js')).checkUcfFile());
-  await page.waitConsole(/Process "Check Constraints" completed successfully/);
+  await page.waitConsole(/Process "Check Constraints" completed successfully(?! with)/);
   assert.deepEqual((await page.consoleText()).split('\n').filter(l => /ConstraintSystem/.test(l)), []);
 });
 

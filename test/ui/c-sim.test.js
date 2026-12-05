@@ -43,11 +43,11 @@ uiTest('#1528 the C editor: C Simulation (main()\'s output), C/RTL Co-simulation
   await page.waitFor(() => window.Silinx.active?.id === 'file:src/gcd.c' && window.Silinx.active.editor);
   const btn = (t) => page.click('.doc:not([hidden]) .editor-bar .btn', { text: t });
   await btn('C Simulation');
-  await page.waitConsole(/Process "C Simulation" completed successfully/);
+  await page.waitConsole(/Process "C Simulation" completed successfully(?! with)/);
   let log = await page.consoleText();
   assert.match(log, /Started : "C Simulation" of src\/gcd\.c\.\n[\s\S]*gcd\(48, 18\) = 6\ngcd\(100, 75\) = 25\nmain\(\) returned 0; 2 call\(s\) of 'gcd'\./);
   await btn('C/RTL Co-simulation');
-  await page.waitConsole(/Process "C\/RTL Co-simulation" completed successfully/, { timeout: 60000 });
+  await page.waitConsole(/Process "C\/RTL Co-simulation" completed successfully(?! with)/, { timeout: 60000 });
   log = await page.consoleText();
   assert.match(log, /C simulation: 2 call\(s\) of 'gcd' replayed on its VHDL\.\nLatency: \d+ to \d+ cycles \(average [\d.]+\)\.\n\nC\/RTL co-simulation PASS: 2 call\(s\), the same results/);
   // a C simulation that fails: where and why
@@ -87,7 +87,7 @@ uiTest('#1531 a C module\'s processes (C Synthesis (HLS)): View C Synthesis Repo
   await page.showMessages();
   await page.treeRow('#hier', 'sum');
   await page.treeRow('#procs', 'View C Synthesis Report', { dbl: true, exact: true });
-  await page.waitConsole(/Process "View C Synthesis Report" completed successfully/);
+  await page.waitConsole(/Process "View C Synthesis Report" completed successfully(?! with)/);
   const log = await page.consoleText();
   assert.match(log, /C Synthesis Report of 'sum' \(src\/sum\.c, VHDL\)\n\nModule: sequential, ap_ctrl_hs \(ap_clk, ap_rst, ap_start \/ ap_done \/ ap_idle \/ ap_ready\), \d+ states, \d+ register bits\n/);
   assert.match(log, /Ports:\n {2}ap_clk {11}in {4}1 bit\n[\s\S]* {2}a_address0 {7}out {3}3 bits\n {2}a_ce0 {12}out {3}1 bit\n {2}a_q0 {13}in {3}32 bits\n/);
@@ -98,12 +98,12 @@ uiTest('#1531 a C module\'s processes (C Synthesis (HLS)): View C Synthesis Repo
   assert.match(log, /\nMultipliers: 1 unit, \d+ multiplier blocks?\n {2}mul_0 {11}\d+ x \d+ bits, \d+ blocks?; 1 use, 1 input multiplexed\n/);
   assert.match(log, /WARNING:SilinxC - "src\/sum\.c" line 4: #pragma HLS PIPELINE II=1: II=2 made \(the memory 'a' has one port, accessed 2 times an iteration\)/);
   await page.treeRow('#procs', 'C Simulation', { dbl: true, exact: true });
-  await page.waitConsole(/Process "C Simulation" completed successfully/);
+  await page.waitConsole(/Process "C Simulation" completed successfully(?! with)/);
   assert.match(await page.consoleText(), /\n58 100\nmain\(\) returned 0; 2 call\(s\) of 'sum'\./);
   // the Simulation view: the same group
   await page.setView('sim');
   await page.treeRow('#procs', 'C/RTL Co-simulation', { dbl: true, exact: true });
-  await page.waitConsole(/Process "C\/RTL Co-simulation" completed successfully/, { timeout: 60000 });
+  await page.waitConsole(/Process "C\/RTL Co-simulation" completed successfully(?! with)/, { timeout: 60000 });
   assert.match(await page.consoleText(), /C\/RTL co-simulation PASS: 2 call\(s\), the same results/);
   await page.setView('impl');
   // in Portuguese: the group and its processes
@@ -136,7 +136,7 @@ uiTest('#1965 View C Synthesis Report of a module with ap_ctrl_chain: its block 
   await page.showMessages();
   await page.treeRow('#hier', 'inc');
   await page.treeRow('#procs', 'View C Synthesis Report', { dbl: true, exact: true });
-  await page.waitConsole(/Process "View C Synthesis Report" completed successfully/);
+  await page.waitConsole(/Process "View C Synthesis Report" completed successfully(?! with)/);
   const log = await page.consoleText();
   assert.match(log, /ap_ctrl_chain \(ap_clk, ap_rst, ap_start \/ ap_done \/ ap_continue \/ ap_idle \/ ap_ready\)/);
   assert.match(log, /Ports:\n {2}ap_clk {11}in {4}1 bit\n[\s\S]* {2}ap_continue {6}in {4}1 bit\n/);
@@ -150,7 +150,7 @@ uiTest('#1960 View C Synthesis Report of a function not inlined: its calls, late
   await page.showMessages();
   await page.treeRow('#hier', 'top');
   await page.treeRow('#procs', 'View C Synthesis Report', { dbl: true, exact: true });
-  await page.waitConsole(/Process "View C Synthesis Report" completed successfully/);
+  await page.waitConsole(/Process "View C Synthesis Report" completed successfully(?! with)/);
   const log = await page.consoleText();
   assert.match(log, /Functions \(the module's latency: \d+ cycles\):\n {2}sum_U0 {11}sum: 2 calls; latency \d+ cycles, \d+ states, \d+ register bits\n/);
   assert.doesNotMatch(log, /WARNING:SilinxC/);
@@ -162,7 +162,7 @@ uiTest('#1707 View C Synthesis Report of a DATAFLOW module: its processes (each 
   await page.showMessages();
   await page.treeRow('#hier', 'diamond');
   await page.treeRow('#procs', 'View C Synthesis Report', { dbl: true, exact: true });
-  await page.waitConsole(/Process "View C Synthesis Report" completed successfully/);
+  await page.waitConsole(/Process "View C Synthesis Report" completed successfully(?! with)/);
   const log = await page.consoleText();
   assert.match(log, /\nModule: DATAFLOW, ap_ctrl_hs \(ap_clk, ap_rst, ap_start \/ ap_done \/ ap_idle \/ ap_ready\), 2 processes running at once\n/);
   assert.match(log, /Processes \(the region's latency: [^;]*cycles; its interval: [^)]*cycles\):\n {2}scale_U0 {9}scale: \d+ states, \d+ register bits, latency [^\n]*cycles\n {2}add_U1 {11}add: \d+ states, \d+ register bits, latency [^\n]*cycles; starts once scale is done\n/);
@@ -170,7 +170,7 @@ uiTest('#1707 View C Synthesis Report of a DATAFLOW module: its processes (each 
   assert.doesNotMatch(log, /WARNING:SilinxC/);
   await page.setView('sim');
   await page.treeRow('#procs', 'C/RTL Co-simulation', { dbl: true, exact: true });
-  await page.waitConsole(/Process "C\/RTL Co-simulation" completed successfully/, { timeout: 60000 });
+  await page.waitConsole(/Process "C\/RTL Co-simulation" completed successfully(?! with)/, { timeout: 60000 });
   assert.match(await page.consoleText(), /C\/RTL co-simulation PASS: 1 call\(s\), the same results/);
   await page.setView('impl');
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
@@ -200,13 +200,13 @@ uiTest('#1900 View C Synthesis Report of a module with ap_ctrl_none: ap_clk and 
   await page.showMessages();
   await page.treeRow('#hier', 'free_run');
   await page.treeRow('#procs', 'View C Synthesis Report', { dbl: true, exact: true });
-  await page.waitConsole(/Process "View C Synthesis Report" completed successfully/);
+  await page.waitConsole(/Process "View C Synthesis Report" completed successfully(?! with)/);
   const log = await page.consoleText();
   assert.match(log, /\nModule: DATAFLOW, ap_ctrl_none \(ap_clk, ap_rst: running by itself\), 2 processes running at once\nTarget clock: 20 ns \(the board's oscillator\)\n\nPorts:\n {2}ap_clk {11}in {4}1 bit\n {2}ap_rst {11}in {4}1 bit\n {2}src_dout /);
   assert.doesNotMatch(log, /ap_start|WARNING:SilinxC/);
   await page.setView('sim');
   await page.treeRow('#procs', 'C/RTL Co-simulation', { dbl: true, exact: true });
-  await page.waitConsole(/Process "C\/RTL Co-simulation" completed successfully/, { timeout: 60000 });
+  await page.waitConsole(/Process "C\/RTL Co-simulation" completed successfully(?! with)/, { timeout: 60000 });
   assert.match(await page.consoleText(), /C\/RTL co-simulation PASS: 3 call\(s\), the same results/);
   await page.setView('impl');
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
@@ -220,7 +220,7 @@ uiTest('#1852 C Simulation with the Console\'s filter on Design: its lines shown
   await page.waitFor(() => window.Silinx.active?.id === 'file:src/gcd.c' && window.Silinx.active.editor);
   await page.click('#mc-filters .filt[data-src="check"]');
   await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'C Simulation' });
-  await page.waitConsole(/Process "C Simulation" completed successfully/);
+  await page.waitConsole(/Process "C Simulation" completed successfully(?! with)/);
   const st = await page.eval(() => ({
     hidden: [...document.getElementById('console-log').children].filter((l) => /gcd\(48, 18\) = 6|C Simulation/.test(l.textContent) && l.classList.contains('mc-off')).length,
     pressed: [...document.querySelectorAll('#mc-filters .filt[aria-pressed="true"]')].map((b) => b.dataset.src),
@@ -293,12 +293,12 @@ uiTest('#1897 C Simulation of a test bench with files: the project\'s data files
   await page.waitFor(() => window.Silinx.active?.id === 'file:src/twice.c' && window.Silinx.active.editor);
   const btn = (t) => page.click('.doc:not([hidden]) .editor-bar .btn', { text: t });
   await btn('C Simulation');
-  await page.waitConsole(/Process "C Simulation" completed successfully/);
+  await page.waitConsole(/Process "C Simulation" completed successfully(?! with)/);
   const log = await page.consoleText();
   assert.match(log, /\n3 values, Results are good\n2 file\(s\) written by the test bench, in memory \(not saved to the project\): out\.dat, trace\.dat\nmain\(\) returned 0; 3 call\(s\) of 'twice'\./);
   assert.doesNotMatch(log, /ERROR:SilinxC|WARNING:SilinxC/);
   await btn('C/RTL Co-simulation');
-  await page.waitConsole(/Process "C\/RTL Co-simulation" completed successfully/, { timeout: 60000 });
+  await page.waitConsole(/Process "C\/RTL Co-simulation" completed successfully(?! with)/, { timeout: 60000 });
   assert.match(await page.consoleText(), /C\/RTL co-simulation PASS: 3 call\(s\), the same results/);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 });
@@ -314,7 +314,7 @@ uiTest('#1924 View C Synthesis Report: the target clock the board\'s (20 ns), th
   for (const [top, module] of [['sum3', 'combinational'], ['sum4', 'sequential, ap_ctrl_hs \\(ap_clk, ap_rst, ap_start \\/ ap_done \\/ ap_idle \\/ ap_ready\\), 4 states, \\d+ register bits']]) {
     await page.treeRow('#hier', top);
     await page.treeRow('#procs', 'View C Synthesis Report', { dbl: true, exact: true });
-    await page.waitConsole(new RegExp(`C Synthesis Report of '${top}'[\\s\\S]*Process "View C Synthesis Report" completed successfully`));
+    await page.waitConsole(new RegExp(`C Synthesis Report of '${top}'[\\s\\S]*Process "View C Synthesis Report" completed successfully(?! with)`));
     const log = await page.consoleText();
     assert.match(log, new RegExp(`C Synthesis Report of '${top}' \\(src\\/${top}\\.c, VHDL\\)\\n\\nModule: ${module}\\nTarget clock: 20 ns \\(the board's oscillator\\)\\n`));
     assert.doesNotMatch(log, /WARNING|ERROR/);
@@ -334,11 +334,11 @@ uiTest('#2783 View C Synthesis Report: the multiplications within the device\'s 
     await page.treeRow('#procs', 'View C Synthesis Report', { dbl: true, exact: true });
     // (the lines of this project's run: the Console keeps the other's)
     const since = `Project "${name}" opened`;
-    await page.waitConsole(new RegExp(`${since}[\\s\\S]*Process "View C Synthesis Report" completed successfully`));
+    await page.waitConsole(new RegExp(`${since}[\\s\\S]*Process "View C Synthesis Report" completed successfully(?! with)`));
     const mine = async () => (await page.consoleText()).split(since)[1];
     assert.match(await mine(), new RegExp(`\\nMultipliers: ${n} units, ${n} multiplier blocks\\n`), part);
     await page.treeRow('#procs', 'C/RTL Co-simulation', { dbl: true, exact: true });
-    await page.waitConsole(new RegExp(`${since}[\\s\\S]*Process "C\\/RTL Co-simulation" completed successfully`), { timeout: 60000 });
+    await page.waitConsole(new RegExp(`${since}[\\s\\S]*Process "C\\/RTL Co-simulation" completed successfully(?! with)`), { timeout: 60000 });
     assert.match(await mine(), /C\/RTL co-simulation PASS: 1 call\(s\), the same results/);
     assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
   }
@@ -353,11 +353,11 @@ uiTest('#2080 #2182 View C Synthesis Report: a pipelined loop too slow for the b
   await page.showMessages();
   await page.treeRow('#hier', 'calm');
   await page.treeRow('#procs', 'View C Synthesis Report', { dbl: true, exact: true });
-  await page.waitConsole(/C Synthesis Report of 'calm'[\s\S]*Process "View C Synthesis Report" completed successfully/);
+  await page.waitConsole(/C Synthesis Report of 'calm'[\s\S]*Process "View C Synthesis Report" completed successfully(?! with)/);
   assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
   await page.treeRow('#hier', 'slow');
   await page.treeRow('#procs', 'View C Synthesis Report', { dbl: true, exact: true });
-  await page.waitConsole(/C Synthesis Report of 'slow'[\s\S]*Process "View C Synthesis Report" completed successfully/);
+  await page.waitConsole(/C Synthesis Report of 'slow'[\s\S]*Process "View C Synthesis Report" completed successfully(?! with)/);
   const log = await page.consoleText();
   assert.match(log, /line 3 +100 iterations; II=1 \(an iteration over 2 cycles\), 101 cycles; pipelined, II=1 asked/);
   assert.doesNotMatch(log, /WARNING|ERROR/);
@@ -377,7 +377,7 @@ for (const [mod, file, output, latency] of [['gcd', 'src/gcd.c', 'gcd(48, 18) = 
     await page.waitFor((f) => window.Silinx.active?.id === `file:${f}` && window.Silinx.active.editor, [file]);
     const btn = (t) => page.click('.doc:not([hidden]) .editor-bar .btn', { text: t });
     await btn('C Simulation');
-    await page.waitConsole(/Process "C Simulation" completed successfully/);
+    await page.waitConsole(/Process "C Simulation" completed successfully(?! with)/);
     await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /Process "C Simulation" completed/.test(l.textContent) && l.dataset.src), [], { what: 'the lines tagged' });
     let shown = await shownLines(page);
     assert.ok(shown.includes(output), 'the program\'s output shown');
@@ -385,7 +385,7 @@ for (const [mod, file, output, latency] of [['gcd', 'src/gcd.c', 'gcd(48, 18) = 
     assert.deepEqual(await pressedFilter(page), ['sim']);
     NO_WARNINGS(shown);
     await btn('C/RTL Co-simulation');
-    await page.waitConsole(/Process "C\/RTL Co-simulation" completed successfully/, { timeout: 60000 });
+    await page.waitConsole(/Process "C\/RTL Co-simulation" completed successfully(?! with)/, { timeout: 60000 });
     await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /Process "C\/RTL Co-simulation" completed/.test(l.textContent) && l.dataset.src), [], { what: 'the lines tagged' });
     shown = await shownLines(page);
     assert.ok(shown.some((l) => latency.test(l)), 'the latency shown');
@@ -395,7 +395,7 @@ for (const [mod, file, output, latency] of [['gcd', 'src/gcd.c', 'gcd(48, 18) = 
     await page.leftTab('design');
     await page.treeRow('#hier', mod);
     await page.treeRow('#procs', 'View C Synthesis Report', { dbl: true, exact: true });
-    await page.waitConsole(/Process "View C Synthesis Report" completed successfully/);
+    await page.waitConsole(/Process "View C Synthesis Report" completed successfully(?! with)/);
     await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /Process "View C Synthesis Report" completed/.test(l.textContent) && l.dataset.src), [], { what: 'the lines tagged' });
     shown = await shownLines(page);
     assert.ok(shown.includes('Process "View C Synthesis Report" completed successfully'));

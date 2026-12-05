@@ -111,7 +111,7 @@ test('#2924 write_file of a truth table with its Karnaugh maps\' order: kept, it
   const w = await ok('write_file', { project: 'k', path: 'basys2/src/lamps.bool.json', text });
   assert.equal(w.text, `Wrote basys2/src/lamps.bool.json (${text.length} characters).`);
   assert.deepEqual([JSON.parse(read('k', 'basys2/src/lamps.bool.json')).kmapOrder, read('k', 'basys2/src/lamps.vhd')], ['rows', hdl]);
-  assert.match((await ok('check_syntax', { project: 'k' })).text, /completed successfully/);
+  assert.match((await ok('check_syntax', { project: 'k' })).text, /completed successfully(?! with)/);
   const { tools } = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/list', params: {} })).result;
   assert.match(tools.find(t => t.name === 'write_file').description, /"kmapOrder": "rows" lays its Karnaugh maps' variables out MSB → LSB by rows, then columns/);
 });
@@ -206,7 +206,7 @@ test('#6801 a VHDL-2008 drawing generates process(all): the project\'s standard 
   assert.deepEqual(p.data.warnings, []);
   assert.deepEqual(procs('basys2/src/traffic.vhd'), ALL);
   assert.equal(JSON.parse(read('pa', 'basys2/src/traffic.fsm.json')).vhdlStandard, '2008');
-  assert.match((await ok('check_syntax', { project: 'pa', simulation: true })).text, /^Process "Check Syntax" of <tb_traffic> completed successfully/);
+  assert.match((await ok('check_syntax', { project: 'pa', simulation: true })).text, /^Process "Check Syntax" of <tb_traffic> completed successfully(?! with)/);
   await passes('pa', ['Simulation finished OK']);
   // its own VHDL-93: the lists again, the project's VHDL-2008 kept
   await ok('set_source_properties', { project: 'pa', path: 'basys2/src/traffic.fsm.json', language: 'vhdl-93' });

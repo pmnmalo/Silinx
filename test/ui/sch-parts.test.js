@@ -86,7 +86,7 @@ uiTest('#405 schematic editor parts: the toolbar, the palette, Select All and De
   // ---- Check: no errors
   await page.click(`${ED} .se-btn[data-act=check]`);
   // (in the console, in both interfaces: tasks.test.js #993, #2805)
-  await page.waitConsole(/Process "Check Schematic" completed successfully/);
+  await page.waitConsole(/Process "Check Schematic" completed successfully(?! with)/);
   // ---- Try it: entered (its mode), the gate's output follows its inputs; Escape leaves it
   await page.click(`${ED} .se-btn[data-act=sim]`);
   await page.waitFor((ed) => document.querySelector(ed).classList.contains('sim-mode') && document.querySelector(`${ed} .se-simlayer .lv-ctl`), [ED], { what: 'Try it' });

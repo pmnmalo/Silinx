@@ -49,12 +49,12 @@ uiTest('#7195 a circuit holding a circuit: Try it through it; its Check with no 
   assert.equal(await lit(), '01');
   await page.click(`${ED} .circ-sim-btn`);
   await page.click(`${ED} .circ-check`);
-  await page.waitConsole(/completed successfully/);
+  await page.waitConsole(/completed successfully(?! with)/);
   assert.deepEqual(await problems(page), []);
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     await page.click(`${ED} .circ-check`);
-    await page.waitConsole(/concluído com sucesso|completed successfully/);
+    await page.waitConsole(/concluído com sucesso|completed successfully(?! with)/);
     assert.deepEqual(await problems(page), []);
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));

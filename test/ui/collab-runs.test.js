@@ -46,7 +46,7 @@ uiTest('#4002 a viewer follows the owner\'s runs: the marks, the run\'s lines on
     // the run's lines in the viewer's console, each once
     const started = /^Started : "Synthesize/;
     await fp.waitFor(() => /Started : "Synthesize/.test(window.__console()), [], { what: 'the run\'s lines' });
-    const end = await page.waitFor(() => !window.SilinxApp.S.busy && window.__console().split('\n').filter((l) => /^Process "Synthesize.*" completed successfully/.test(l)).pop(), [], { what: 'the owner\'s run\'s last line', timeout: 30000 });
+    const end = await page.waitFor(() => !window.SilinxApp.S.busy && window.__console().split('\n').filter((l) => /^Process "Synthesize.*" completed successfully(?! with)/.test(l)).pop(), [], { what: 'the owner\'s run\'s last line', timeout: 30000 });
     await fp.waitFor((e) => window.__console().split('\n').includes(e), [end], { what: 'the run\'s last line' });
     assert.equal(count(await fp.consoleText(), started), 1);
     // the owner's Design Summary, and the report it opens

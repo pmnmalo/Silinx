@@ -102,7 +102,7 @@ for (const [example, top, id, issue] of [['blinky-fpga', 'top', 'basys3', 3143],
       /Clock clk: [\d.]+ MHz \(met, 100 MHz asked; nextpnr's estimate\)/, /=== SILINX STEP bitgen ===/,
       // (compressed: the board's XDC sets BITSTREAM.GENERAL.COMPRESS, #3876)
       new RegExp(`Bitstream: build/${top}\\.bit \\(\\d{6} bytes, compressed, from nextpnr's FASM on Project X-Ray's database\\)`),
-      /=== SILINX DONE ===/, /Process "Generate Programming File" completed successfully/]) assert.match(log, re);
+      /=== SILINX DONE ===/, /Process "Generate Programming File" completed successfully(?! with)/]) assert.match(log, re);
     // no warnings: none in the flow's lines, none in the Errors and Warnings
     assert.deepEqual(log.split('\n').filter((l) => /WARNING|ERROR/.test(l)), []);
     assert.deepEqual(await page.eval(() => window.Silinx.diags.filter((d) => d.severity !== 'info').map((d) => d.message)), []);

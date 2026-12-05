@@ -96,7 +96,7 @@ uiTest('#3142 #1649 Design Properties: the Basys 3, experimental; the pins as an
   assert.deepEqual(r.bad, [{ severity: 'error', line: 2, message: 'SLEW quick: SLOW or FAST' }]);
   // Check Constraints on the project's XDC: completed, no warning
   await page.eval(async () => (await import('/js/implement.js')).checkUcfFile());
-  await page.waitConsole(/Process "Check Constraints" completed successfully/);
+  await page.waitConsole(/Process "Check Constraints" completed successfully(?! with)/);
   assert.deepEqual((await page.consoleText()).split('\n').filter(l => /ConstraintSystem/.test(l)), []);
 });
 

@@ -107,12 +107,12 @@ uiTest('open mode: Generate Programming File of blinky without ISE; the Design S
   await page.treeRow('#procs', 'Generate Programming File', { dbl: true, exact: true });
   await page.waitConsole(DONE('Generate Programming File'), { timeout: 120000 });
   const text = await page.consoleText();
-  assert.match(text, /Process "Generate Programming File" completed successfully/, text.slice(-3000));
+  assert.match(text, /Process "Generate Programming File" completed successfully(?! with)/, text.slice(-3000));
   assert.match(text, /Silinx implementation with the Silinx toolchain \(no ISE\)/);
   assert.match(text, /All signals are completely routed\./);
   assert.match(text, /Bitstream: build\/top\.bit \(\d+ bytes, every feature in the bit database\)/);
   const st = await page.eval(() => window.SilinxApp.S.status);
-  for (const id of ['synth', 'translate', 'map', 'par', 'impl', 'bitgen']) assert.ok(['ok', 'warn'].includes(st[id]), `${id}: ${st[id]}`);
+  for (const id of ['synth', 'translate', 'map', 'par', 'impl', 'bitgen']) assert.equal(st[id], 'ok', id);   // (no warnings, #6289)
   // the Design Summary (its cards' titles in capitals: matched in any case)
   await page.eval(() => window.SilinxApp.openSummary());
   await page.waitFor(() => [...document.querySelectorAll('.page')].some((p) => /Silinx toolchain, no ISE/.test(p.innerText)), [], { what: 'summary of the open run' });
@@ -329,7 +329,7 @@ async function checkTechSchematic(page, { top, blocks, message, inside }) {
   await page.treeRow('#procs', 'View Technology Schematic', { dbl: true, exact: true });
   await waitTech(page, top);
   const log = await page.consoleText();
-  assert.match(log, /Process "Synthesize - Yosys" completed successfully/);
+  assert.match(log, /Process "Synthesize - Yosys" completed successfully(?! with)/);
   assert.ok(log.includes(message), log.slice(-1500));
   let v = await techView(page);
   assert.equal(v.title, `${top} (Technology)`);
@@ -503,8 +503,8 @@ uiTest('#121 open mode: Simulate Post-Translate / Post-Map Model of blinky gener
   await simulateNewModel(page, 'Simulate Post-Map Model', 'SSim (tb_top, Post-Map)');
   await page.waitConsole(/Post-Map simulation model: /, { timeout: 30000 });
   const text = (await page.consoleText()).slice(before);
-  assert.match(text, /Process "Generate Post-Translate Simulation Model" completed successfully/, text.slice(-3000));
-  assert.match(text, /Process "Generate Post-Map Simulation Model" completed successfully/, text.slice(-3000));
+  assert.match(text, /Process "Generate Post-Translate Simulation Model" completed successfully(?! with)/, text.slice(-3000));
+  assert.match(text, /Process "Generate Post-Map Simulation Model" completed successfully(?! with)/, text.slice(-3000));
   assert.match(text, /^Post-Translate Simulation Model: build\/netgen\/translate\/top_translate\.vhd \(VHDL, SIMPRIM primitives\) and build\/netgen\/translate\/top_translate\.v \(Verilog\), \d+ primitives$/m);
   assert.match(text, /^Post-Map Simulation Model: build\/netgen\/map\/top_map\.vhd \(VHDL, SIMPRIM primitives\) and build\/netgen\/map\/top_map\.v \(Verilog\), \d+ primitives$/m);
   assert.match(text, /Post-Map simulation model: build\/netgen\/map\/top_map\.vhd \(simulate it in the Simulation view, or emulate it on the board\)\./);
@@ -547,7 +547,7 @@ uiTest('#122 open mode: Simulate Post-Place & Route Model of blinky generates it
   await simulateNewModel(page, 'Simulate Post-Place & Route Model', 'SSim (tb_top, Post-Place & Route)');
   await page.waitConsole(/Post-Place & Route simulation model: /, { timeout: 30000 });
   const text = (await page.consoleText()).slice(before);
-  assert.match(text, /Process "Generate Post-Place & Route Simulation Model" completed successfully/, text.slice(-3000));
+  assert.match(text, /Process "Generate Post-Place & Route Simulation Model" completed successfully(?! with)/, text.slice(-3000));
   assert.match(text, /^Post-Place & Route Simulation Model: build\/netgen\/par\/top_timesim\.vhd \(VHDL, SIMPRIM primitives\), build\/netgen\/par\/top_timesim\.v \(Verilog\) and build\/netgen\/par\/top_timesim\.sdf \(SDF, the static timing's delays\), \d+ primitives, minimum period [\d.]+ ns$/m);
   assert.deepEqual(text.split('\n').filter((l) => /WARNING|ERROR/.test(l)), []);
   assert.match(await readWs(env, 'OpenPostPar', 'build/netgen/par/top_timesim.sdf'), /^\(DELAYFILE\n\(SDFVERSION "3\.0"\)\n\(DESIGN "top"\)/);
@@ -841,7 +841,7 @@ uiTest('#280 open mode: Generate Programming File after a change of the pins onl
   const synthRuns = (log) => /=== SILINX STEP synth ===|Writing <top> as one flat module for Yosys/.test(log);
   const UPTODATE = 'Process "Synthesize - Yosys" is up to date: its netlist build/open/top.json is used.';
   let log = await run('Generate Programming File');
-  assert.match(log, /Process "Generate Programming File" completed successfully/, log.slice(-3000));
+  assert.match(log, /Process "Generate Programming File" completed successfully(?! with)/, log.slice(-3000));
   assert.ok(synthRuns(log), 'the first run synthesizes');
   const synth1 = (await env.server.api('GET', '/api/projects/OpenAgain/reports')).synthesis;
   assert.ok(synth1?.utilization?.length, JSON.stringify(synth1));
@@ -850,17 +850,17 @@ uiTest('#280 open mode: Generate Programming File after a change of the pins onl
   assert.match(ucf, /NET "led<7>" LOC = "G1"/);
   await env.server.api('PUT', `/api/projects/OpenAgain/file?path=${encodeURIComponent('basys2/constraints/top.ucf')}`, ucf.replace('"P4"', '"XX"').replace('"G1"', '"P4"').replace('"XX"', '"G1"'));
   log = await run('Generate Programming File');
-  assert.match(log, /Process "Generate Programming File" completed successfully/, log.slice(-3000));
+  assert.match(log, /Process "Generate Programming File" completed successfully(?! with)/, log.slice(-3000));
   assert.ok(!synthRuns(log), log.slice(0, 3000));
   assert.ok(log.includes(UPTODATE), log.slice(0, 3000));
   const st = await page.eval(() => window.SilinxApp.S.status);
-  for (const id of ['synth', 'translate', 'map', 'par', 'impl', 'bitgen']) assert.ok(['ok', 'warn'].includes(st[id]), `${id}: ${st[id]}`);
+  for (const id of ['synth', 'translate', 'map', 'par', 'impl', 'bitgen']) assert.equal(st[id], 'ok', id);   // (no warnings, #6289)
   assert.deepEqual((await env.server.api('GET', '/api/projects/OpenAgain/reports')).synthesis, synth1);
   // reopened: still up to date, the processes' status restored once the project is open (#346: restored
   // after it, the Processes panel was drawn again under the double-click on Implement Design, which never started)
   const reopened = await page.eval(async () => { await window.SilinxApp.openProject('OpenAgain'); const S = window.SilinxApp.S; return { synthDone: S.synthDone, status: { ...S.status } }; });
   assert.ok(reopened.synthDone?.fingerprint, JSON.stringify(reopened));
-  for (const id of ['synth', 'translate', 'map', 'par', 'impl', 'bitgen']) assert.ok(['ok', 'warn'].includes(reopened.status[id]), `${id}: ${JSON.stringify(reopened.status)}`);
+  for (const id of ['synth', 'translate', 'map', 'par', 'impl', 'bitgen']) assert.equal(reopened.status[id], 'ok', `${id}: ${JSON.stringify(reopened.status)}`);
   log = await run('Implement Design');
   assert.ok(!synthRuns(log) && log.includes(UPTODATE), log.slice(0, 3000));
   // Synthesize itself runs it
@@ -871,7 +871,7 @@ uiTest('#280 open mode: Generate Programming File after a change of the pins onl
   await env.server.api('PUT', `/api/projects/OpenAgain/file?path=${encodeURIComponent('basys2/src/counter.v')}`, `${v}// changed\n`);
   log = await run('Implement Design');
   assert.ok(synthRuns(log) && !log.includes(UPTODATE), log.slice(0, 3000));
-  assert.match(log, /Process "Implement Design" completed successfully/);
+  assert.match(log, /Process "Implement Design" completed successfully(?! with)/);
 }, { timeout: 300000 });
 
 // #282, #2470: the Optimization with the Silinx toolchain: Fast (every project before it: Speed, Normal) synthesizes once,
@@ -892,7 +892,7 @@ uiTest('#282 #2470 open mode: Optimization Fast (an example\'s) synthesizes once
   const FAST = 'Optimization Fast: one mapping, none of the mappings for speed but for a design limited by its logic depth; one placement, no register replication.';
   const HIGH = 'Optimization Effort High: the mappings for speed tried too, the fastest kept.';
   let log = await run('Synthesize - Yosys');
-  assert.match(log, /Process "Synthesize - Yosys" completed successfully/, log.slice(-2000));
+  assert.match(log, /Process "Synthesize - Yosys" completed successfully(?! with)/, log.slice(-2000));
   assert.ok(log.includes(FAST) && !log.includes(HIGH), log.slice(0, 2000));
   // (Fast: not even a small design's mappings for speed, #652)
   assert.doesNotMatch(log, /a small design \(\d+ LUTs\)/);
@@ -976,7 +976,7 @@ uiTest('#2137 open mode: no place and route engine to choose; a project saved wi
   await page.treeRow('#procs', 'Implement Design', { dbl: true, exact: true });
   await page.waitFor((b) => /Process "Implement Design" (completed successfully|failed)/.test(window.__console().slice(b)), [before], { what: 'Implement Design', timeout: 240000 });
   const log = (await page.consoleText()).slice(before);
-  assert.match(log, /Process "Implement Design" completed successfully/, log.slice(-3000));
+  assert.match(log, /Process "Implement Design" completed successfully(?! with)/, log.slice(-3000));
   assert.doesNotMatch(log, /WARNING|ERROR/, log.slice(-3000));
   assert.ok(log.includes('Map: nextpnr packs the design itself, at Place & Route (the nextpnr engine).'), log.slice(0, 3000));
   assert.match(log, /Placed and routed by nextpnr in \d/);
@@ -1033,7 +1033,7 @@ uiTest('#3138 #3140 open mode: a Spartan-6 project\'s Map (nextpnr, the default,
   await page.treeRow('#procs', 'Implement Design', { dbl: true, exact: true });
   await page.waitFor((b) => /Process "Implement Design" (completed successfully|failed)/.test(window.__console().slice(b)), [before], { what: 'Implement Design', timeout: 240000 });
   const log = (await page.consoleText()).slice(before);
-  assert.match(log, /Process "Implement Design" completed successfully/, log.slice(-3000));
+  assert.match(log, /Process "Implement Design" completed successfully(?! with)/, log.slice(-3000));
   assert.doesNotMatch(log, /WARNING|ERROR/, log.slice(-3000));
   assert.match(log, /Packed and placed \d+ sites by nextpnr in \d/, log.slice(-3000));
   assert.ok(log.includes('All signals are completely routed.'), log.slice(-3000));

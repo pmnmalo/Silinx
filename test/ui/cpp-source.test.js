@@ -39,7 +39,7 @@ uiTest('#1590 a C++ source: its Design row [C++] and its HDL, its C Simulation (
   assert.deepEqual(await page.eval(() => window.SilinxApp.S.lib.modules.get('twice').ports.map((p) => p.name)), ['ap_rst', 'ap_start', 'ap_done', 'ap_idle', 'ap_ready', 'x', 'y', 'y_ap_vld']);
   await page.treeRow('#hier', 'twice');
   await page.treeRow('#procs', 'C Simulation', { dbl: true, exact: true });
-  await page.waitConsole(/Process "C Simulation" completed successfully/);
+  await page.waitConsole(/Process "C Simulation" completed successfully(?! with)/);
   assert.match(await page.consoleText(), /\ny=42\nmain\(\) returned 0; 1 call\(s\) of 'twice'\./);
   // New Source ▸ C++ Function (HLS): a .cpp from the template, a module at once, opened in the editor; its C simulation
   await page.menu('Project', 'Add Source…');

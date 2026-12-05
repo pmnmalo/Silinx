@@ -221,7 +221,7 @@ test('release zip: a bitstream with the Silinx toolchain, from the unzipped app,
     assert.deepEqual([config.mode, config.legacy.toolchain], ['docker', 'silinx']);
     await page.treeRow('#procs', 'Generate Programming File', { dbl: true, exact: true });
     await page.waitConsole(/Process "Generate Programming File" (completed successfully|failed|stopped)/, { timeout: 180000 });
-    assert.match(await page.consoleText(), /Process "Generate Programming File" completed successfully/, (await page.consoleText()).slice(-2000));
+    assert.match(await page.consoleText(), /Process "Generate Programming File" completed successfully(?! with)/, (await page.consoleText()).slice(-2000));
     assert.ok(fs.existsSync(path.join(srv.workspace, 'OpenSynth', 'build', 'top.bit')), 'the bitstream');
     // (Synthesize - Yosys (open), the open synthesis in the browser beside XST in ISE's tree, is gone with XST, #6940)
     const errs = page.errors.filter((e) => !/api\.github\.com|Failed to fetch|NetworkError|Load failed/.test(e));

@@ -953,7 +953,7 @@ uiTest('#3952 two tabs on two projects: a save in one and a build in the other s
     await other.treeRow('#procs', 'Synthesize - Yosys', { dbl: true });
     await other.waitFor((c) => /Process "Synthesize - Yosys" (completed successfully|failed)/.test(window.__console().slice(c)), [beforeB], { what: 'B\'s synthesis', timeout: 240000 });
     const outB = await other.eval((c) => window.__console().slice(c), beforeB);
-    assert.match(outB, /Process "Synthesize - Yosys" completed successfully/);
+    assert.match(outB, /Process "Synthesize - Yosys" completed successfully(?! with)/);
     assert.equal(await readWs(env, 'TabSaveB', src), textB);   // (A's save not in B's project)
     assert.ok(await readWs(env, 'TabSaveB', 'build/open/top.json'));
     await assert.rejects(readWs(env, 'TabSaveA', 'build/open/top.json'));   // (B's build not in A's project)

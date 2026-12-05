@@ -34,7 +34,7 @@ for (const lang of ['en', 'pt']) {
     assert.deepEqual(await pressed(page), [design]);
     const before = (await consoleLines(page)).length;
     await page.eval(async () => (await import('/js/processes.js')).checkSyntax('traffic'));
-    await page.waitConsole(/Process "Check Design" completed successfully/);
+    await page.waitConsole(/Process "Check Design" completed successfully(?! with)/);
     const run = (await consoleLines(page)).slice(before);
     assert.deepEqual(run, [
       ['Started : "Check Design".', 'check', true],

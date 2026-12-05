@@ -58,7 +58,7 @@ test('#6801 new_source: the four choices of its language; the choice kept as the
   const t = await ok('new_source', { project: 'p4', type: 'test_bench', name: 'tb_m_08', language: 'vhdl-93', module: 'm_08' });
   assert.equal(t.text, 'Created Test Bench (VHDL-93) \'basys2/sim/tb_m_08.vhd\'.');
   assert.equal((await entry('basys2/sim/tb_m_08.vhd')).vhdlStandard, '93');
-  assert.match((await ok('check_syntax', { project: 'p4', top: 'tb_m_08', simulation: true })).text, /^Process "Check Syntax" of <tb_m_08> completed successfully/);
+  assert.match((await ok('check_syntax', { project: 'p4', top: 'tb_m_08', simulation: true })).text, /^Process "Check Syntax" of <tb_m_08> completed successfully(?! with)/);
   const sim = await ok('simulate', { project: 'p4', top: 'tb_m_08', time_ns: 1000, signals: [] });
   assert.deepEqual([sim.data.failed, sim.data.warnings], [false, []]);
   const p = await call('new_source', { project: 'p4', type: 'package', name: 'pk', language: 'verilog' });

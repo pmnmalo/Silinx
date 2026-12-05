@@ -368,7 +368,7 @@ uiTest('#799 Tasks ▸ Edit: one design tree (the design, no constraints: #1250)
   // Check of the selected module, no error
   await page.treeRow('#hier', 'top', { exact: true });
   await taskAction(page);
-  await page.waitConsole(/Process "Check Syntax" completed successfully/);
+  await page.waitConsole(/Process "Check Syntax" completed successfully(?! with)/);
   assert.equal(await page.eval(() => document.getElementById('err-count').textContent), '');
   await noWarnings(page);
 }, { build: DEV });
@@ -384,7 +384,7 @@ uiTest('#991 Tasks: a task\'s dot explained by its button\'s tooltip; in Portugu
   await page.click('#task-switch .task-btn[data-task="edit"]');
   await page.treeRow('#hier', 'gates', { exact: true });
   await taskAction(page);
-  await page.waitConsole(/Process "Check Syntax" completed successfully/);
+  await page.waitConsole(/Process "Check Syntax" completed successfully(?! with)/);
   await page.waitFor(() => document.querySelector('#task-switch .task-btn[data-task="edit"] .task-dot').dataset.state === 'ok', [], { what: 'Edit\'s dot' });
   assert.equal(await tip('edit'), 'Design — done, no warnings');
   assert.equal(await tip('emu'), 'Emulate', 'no dot: the task\'s name');
@@ -1066,7 +1066,7 @@ uiTest('Tasks: the message centre: every line\'s source, the filter following th
   // under every filter), no other source's
   await page.waitFor(() => document.querySelector('#toolbar .m-step[data-step="check"]')._enabled(), [], { what: 'Check enabled' });
   await taskAction(page);
-  await page.waitConsole(/Process "Check Syntax" completed successfully/);
+  await page.waitConsole(/Process "Check Syntax" completed successfully(?! with)/);
   assert.deepEqual(await pressed(page), ['check']);
   let lines = await shownLines(page);
   assert.ok(lines.filter(([src]) => src === 'check').length >= 4 && lines.every(([src]) => src === 'check' || src === 'app'), JSON.stringify(lines));
@@ -1365,7 +1365,7 @@ uiTest('#1329 #1330 #5939 Tasks ▸ Design: Check Design in the project\'s and t
   await page.eval(() => document.querySelectorAll('#hier .row.sel').forEach(r => r.classList.remove('sel')));
   await page.rightClick('#hier .row .lbl', { text: dev });
   await page.click('body > .menu-popup .mi', { text: 'Check Design' });
-  await page.waitConsole(/Process "Check Syntax" completed successfully/);
+  await page.waitConsole(/Process "Check Syntax" completed successfully(?! with)/);
   // a module's right-click menu: Check Syntax and the others, no Create Test Bench (Wizard)
   const top = await page.eval(() => window.Silinx.project.top);
   await page.treeRow('#hier', top, { right: true });

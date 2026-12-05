@@ -43,7 +43,7 @@ uiTest('#6839 a project\'s modules in the Parts panel, a circuit holding one: dr
   assert.match(await page.eval((ed) => document.querySelector(`${ed} [data-id="U1"] title`)?.textContent ?? '', ED), /^U1 {2}inc2: its module inc2$/);
   // (its Check: no warning)
   await page.click(`${ED} .circ-check`);
-  await page.waitConsole(/Check Circuit|Verificar circuito|completed successfully/);
+  await page.waitConsole(/Check Circuit|Verificar circuito|completed successfully(?! with)/);
   assert.deepEqual(await problems(page), []);
   // (Try it: the module run, its outputs y = a + 1, c on 3)
   await page.click(`${ED} .circ-sim-btn`);
@@ -77,6 +77,6 @@ uiTest('#6839 #6834 a project of HDL alone: its bench (the project\'s row) offer
   await page.eval(() => { const ed = window.Silinx.active.circuitEditor, m = ed.getModel(); m.parts.push({ id: 'U1', type: 'module:inc2', x: 50, y: 0 }); ed.setModel(m); });
   await page.waitFor((ed) => !!document.querySelector(`${ed} [data-id="U1"]`), [ED], { what: 'the module on the bench' });
   await page.click(`${ED} .circ-check`);
-  await page.waitConsole(/completed successfully/);
+  await page.waitConsole(/completed successfully(?! with)/);
   assert.deepEqual(await problems(page), []);
 });

@@ -71,7 +71,7 @@ uiTest('#3177 Verify Equivalence: the reference asked, a counterexample simulate
   assert.deepEqual([again.options, again.reference], [['cnt_ref', 'hex'], 'cnt_ref']);
   await page.eval(() => { const s = [...document.querySelectorAll('.dlg-overlay')].pop().querySelector('select'); s.value = 'hex'; });
   await page.click('.dlg-buttons .btn.primary');
-  await page.waitConsole(/Proved: 'cnt' gives the outputs of 'hex' for every input sequence \(signal by signal by induction, the signals matched by name\)\.\n\nProcess "Verify Equivalence" completed successfully/, { timeout: 60000 });
+  await page.waitConsole(/Proved: 'cnt' gives the outputs of 'hex' for every input sequence \(signal by signal by induction, the signals matched by name\)\.\n\nProcess "Verify Equivalence" completed successfully(?! with)/, { timeout: 60000 });
   // Portuguese: the menu's item and the dialog
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   const pt = await openVerify(page, 'Verificar Equivalência…');
@@ -106,7 +106,7 @@ uiTest('#3177 Verify Assertions: the depth asked, an assertion that fails replay
   // the saturating counter: proved
   await openVerify(page, 'Verify Assertions…', 'sat9');
   await page.click('.dlg-buttons .btn.primary');
-  await page.waitConsole(/Proved: the assertions of 'sat9' hold for every input sequence \(by induction over 1 clock cycle\(s\)\)\.\n\nProcess "Verify Assertions" completed successfully/, { timeout: 60000 });
+  await page.waitConsole(/Proved: the assertions of 'sat9' hold for every input sequence \(by induction over 1 clock cycle\(s\)\)\.\n\nProcess "Verify Assertions" completed successfully(?! with)/, { timeout: 60000 });
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   const pt = await openVerify(page, 'Verificar Asserções…');
   assert.deepEqual([pt.title, pt.labels, pt.buttons], ['Verificar Asserções', ['Prova que as asserções do módulo se verificam para qualquer sequência de entradas, ou mostra o primeiro ciclo de relógio em que uma falha.',

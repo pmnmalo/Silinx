@@ -349,7 +349,7 @@ for (const theme of ['dark', 'light']) {
       const { check, bad } = await themed(page, theme);
       await page.openProject(`Built_${theme}`);
       await page.treeRow('#procs', 'Generate Programming File', { dbl: true, exact: true });
-      await page.waitConsole(/Process "Generate Programming File" completed successfully/, { timeout: 200000 });
+      await page.waitConsole(/Process "Generate Programming File" completed successfully(?! with)/, { timeout: 200000 });
       await check('built');
       await page.eval(() => window.SilinxApp.openSummary());
       await page.waitFor(() => /Programming File Generated/.test(document.querySelector('.doc:not([hidden])')?.innerText));

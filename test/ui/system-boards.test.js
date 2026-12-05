@@ -35,7 +35,7 @@ async function implement(page) {
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Connected Boards'), [], { what: 'the Implement task\'s Connected Boards' });
 }
 const runBoards = (page) => page.treeRow('#procs', 'Connected Boards', { exact: true, dbl: true });
-const runs = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].filter((l) => /^Process "Connected Boards" completed successfully/.test(l.textContent)).length);
+const runs = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].filter((l) => /^Process "Connected Boards" completed successfully(?! with)/.test(l.textContent)).length);
 
 uiTest('#5489 Connected Boards: the System\'s nodes and their boards by USB id; a node\'s USB serial on its bench part; Portuguese; the browser edition', E, async (page) => {
   if (process.platform === 'win32') return;   // (the stand-ins are scripts run by their #! line)

@@ -32,7 +32,7 @@ uiTest('#2692 a UCF\'s Check Syntax and Check Constraints: their lines in the Im
   await page.eval(() => window.SilinxApp.openFile('src/top.v'));
   await page.waitFor(() => window.Silinx.active?.id === 'file:src/top.v' && window.Silinx.active.editor);
   await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Check Syntax' });
-  await page.waitConsole(/Process "Check Syntax" completed successfully/);
+  await page.waitConsole(/Process "Check Syntax" completed successfully(?! with)/);
   assert.deepEqual([...new Set((await linesFrom(page, 'Started : "Check Syntax"')).map(([s]) => s))], ['check']);
   // the UCF's Check Syntax, the filter on Design: its lines Implementation's, the filter turned to Implementation
   await page.click('#mc-filters .filt[data-src="check"]');

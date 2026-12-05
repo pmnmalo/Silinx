@@ -289,6 +289,7 @@ export const REPO_WIDE = [
   'test/old-name.test.js',              // 0.5 s: the tracked files, the old name (#2624)
   'test/private-data.test.js',          // 17 s: the tracked files, no private data, secrets or Xilinx files
   'test/safe-output.test.js',           // 0.4 s: web/js, the pages, core/ and server/: markup from a value
+  'test/success-patterns.test.js',     // 0.2 s: the tests' patterns of a run's success, none that a run with warnings passes (#6288)
   'test/toolchain-boundary.test.js',    // 0.3 s: every source's imports (the package's API, #1678)
   'test/unused-exports.test.js',        // 0.6 s: every module's exports used elsewhere, a dynamic import's names (#3734)
   'test/url-pathname.test.js',          // 1 s: the tests', research's and code's paths, no file URL's pathname (#3732, #6794)

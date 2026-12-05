@@ -126,7 +126,7 @@ test('convert_drawing: a state diagram to an ASM chart and back, and to its Bool
   for (const m of ['traffic_asm', 'traffic_asm_fsm']) assert.equal((await ok('check_syntax', { project: 'd', top: m })).text, `Process "Check Syntax" of <${m}> completed successfully (8 signals, 3 processes).`);
   assert.equal((await ok('convert_drawing', { project: 'd', path: 'basys2/src/traffic.fsm.json', to: 'boolean' })).text,
     'State diagram \'basys2/src/traffic.fsm.json\' -> Boolean algebra basys2/src/traffic_next.bool.json, basys2/src/traffic_out.bool.json (next-state and output logic of the binary encoding; unused codes are don\'t cares).');
-  assert.match((await ok('check_syntax', { project: 'd', top: 'traffic_next' })).text, /^Process "Check Syntax" of <traffic_next> completed successfully/);
+  assert.match((await ok('check_syntax', { project: 'd', top: 'traffic_next' })).text, /^Process "Check Syntax" of <traffic_next> completed successfully(?! with)/);
 });
 
 test('convert_module: a Verilog state machine to a state diagram and a schematic', async () => {
@@ -137,11 +137,11 @@ test('convert_module: a Verilog state machine to a state diagram and a schematic
   const d = JSON.parse(read('v', 'xc3s250e/src/seq.fsm.json'));
   assert.deepEqual(d.states.map(s => s.name).sort(), ['A', 'B', 'C']);
   await ok('write_file', { project: 'v', path: 'xc3s250e/src/seq.fsm.json', text: read('v', 'xc3s250e/src/seq.fsm.json') });
-  assert.match((await ok('check_syntax', { project: 'v', top: 'seq' })).text, /^Process "Check Syntax" of <seq> completed successfully/);
+  assert.match((await ok('check_syntax', { project: 'v', top: 'seq' })).text, /^Process "Check Syntax" of <seq> completed successfully(?! with)/);
   await ok('write_file', { project: 'v', path: 'xc3s250e/src/and2.v', text: 'module and2(input a, input b, output y);\n  assign y = a & b;\nendmodule\n' });
   const s = await ok('convert_module', { project: 'v', module: 'and2', to: 'schematic' });
   assert.match(s.text, /^'and2' converted to the schematic xc3s250e\/src\/and2\.sch\.json \(\d+ symbols? drawn, \d+ HDL blocks? keeping the HDL that is not drawn\): it is now the module's base, xc3s250e\/src\/and2\.v generated from it\.$/);
-  assert.match((await ok('check_syntax', { project: 'v', top: 'and2' })).text, /^Process "Check Syntax" of <and2> completed successfully/);
+  assert.match((await ok('check_syntax', { project: 'v', top: 'and2' })).text, /^Process "Check Syntax" of <and2> completed successfully(?! with)/);
 });
 
 test('the converters\' refusals', async () => {

@@ -66,7 +66,7 @@ uiTest('#3146 Design Properties: the Basys 3\'s synthesis tool, Vivado or Silinx
   await page.eval(async () => (await import('/js/implement.js')).runImpl('top', ['postsynth']));
   await page.waitConsole(/Process "Generate Post-Synthesis Simulation Model" (completed successfully|failed)/, { timeout: 300000 });
   const model = await page.consoleText();
-  assert.match(model, /Process "Generate Post-Synthesis Simulation Model" completed successfully/);
+  assert.match(model, /Process "Generate Post-Synthesis Simulation Model" completed successfully(?! with)/);
   assert.match(model, /Post-Synthesis Simulation Model: build\/netgen\/synthesis\/top_synthesis\.v \(Verilog, the 7-series cells\), \d+ cells/);
   assert.deepEqual(model.split('\n').filter(l => /WARNING|ERROR/.test(l)), []);
   assert.match(await readWs(env, 'Xc7Open', 'build/netgen/synthesis/top_synthesis.v'), /\n {2}FDRE #\(/);
@@ -75,7 +75,7 @@ uiTest('#3146 Design Properties: the Basys 3\'s synthesis tool, Vivado or Silinx
 
   // Generate Programming File: Yosys, nextpnr, the .bit from its FASM; no warning
   await page.eval(async () => (await import('/js/implement.js')).runImpl('top', ['synth', 'translate', 'map', 'par', 'bitgen']));
-  await page.waitConsole(/Process "Generate Programming File" completed successfully/, { timeout: 300000 });
+  await page.waitConsole(/Process "Generate Programming File" completed successfully(?! with)/, { timeout: 300000 });
   const text = await page.consoleText();
   assert.deepEqual(text.split('\n').filter(l => /WARNING|ERROR/.test(l)), []);
   assert.match(text, /Bitstream: build\/top\.bit \(\d+ bytes, from nextpnr's FASM on Project X-Ray's database\)/);
@@ -87,7 +87,7 @@ uiTest('#3146 Design Properties: the Basys 3\'s synthesis tool, Vivado or Silinx
   await page.eval(async () => (await import('/js/implement.js')).runImpl('top', ['postpar']));
   await page.waitConsole(/Process "Generate Post-Place & Route Simulation Model" (completed successfully|failed)/, { timeout: 300000 });
   const routed = await page.consoleText();
-  assert.match(routed, /Process "Generate Post-Place & Route Simulation Model" completed successfully/);
+  assert.match(routed, /Process "Generate Post-Place & Route Simulation Model" completed successfully(?! with)/);
   assert.match(routed, /Post-Place & Route Simulation Model: build\/netgen\/par\/top_timesim\.v \(Verilog, the 7-series cells\), \d+ cells/);
   assert.deepEqual(routed.split('\n').filter(l => /WARNING|ERROR/.test(l)), []);
   const timesim = await readWs(env, 'Xc7Open', 'build/netgen/par/top_timesim.v');

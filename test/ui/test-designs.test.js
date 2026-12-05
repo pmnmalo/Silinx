@@ -70,7 +70,7 @@ uiTest('#1746 the test design gcd (C) opened: its C Simulation passes', E, async
   await page.eval(() => window.SilinxApp.openFile('src/gcd.c'));
   await page.waitFor(() => window.Silinx.active?.id === 'file:src/gcd.c' && window.Silinx.active.editor);
   await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'C Simulation' });
-  await page.waitConsole(/Process "C Simulation" completed successfully/);
+  await page.waitConsole(/Process "C Simulation" completed successfully(?! with)/);
   const log = await page.consoleText();
   assert.match(log, /gcd\(48, 18\) = 6\n[\s\S]*gcd\(81, 27\) = 27\nPASS\nmain\(\) returned 0; 6 call\(s\) of 'gcd'\./);
   assert.doesNotMatch(log, /WARNING|ERROR/);

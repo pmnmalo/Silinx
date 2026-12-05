@@ -86,7 +86,7 @@ uiTest('#2103 browser edition: Generate Programming File of blinky on the Nexys3
   for (const re of [/device=xc6slx16csg324-3/, /Loading the device description of xc6slx16csg324-3 and its bit database…/,
     /=== SILINX STEP synth ===/, /=== SILINX STEP map ===/, / {2}Number of Slice LUTs: \d+ out of 9112 \d+%/, / {2}Number of occupied Slices: \d+ out of 2278 \d+%/,
     /=== SILINX STEP par ===/, /constraint PERIOD 10 ns on clk: met \(period \d+\.\d{3} ns, slack \d+\.\d{3} ns\)/, /All constraints were met\./,
-    /=== SILINX STEP bitgen ===/, /Bitstream: build\/top\.bit/, /=== SILINX DONE ===/, /Process "Generate Programming File" completed successfully/])
+    /=== SILINX STEP bitgen ===/, /Bitstream: build\/top\.bit/, /=== SILINX DONE ===/, /Process "Generate Programming File" completed successfully(?! with)/])
     assert.match(log, re);
   // no warnings: none in the flow's lines, none in the Errors and Warnings
   assert.deepEqual(log.split('\n').filter((l) => /^\s*(WARNING|ERROR)/.test(l)), []);

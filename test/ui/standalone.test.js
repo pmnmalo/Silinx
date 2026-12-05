@@ -781,14 +781,14 @@ uiTest('#280 browser edition: Generate Programming File again, the design unchan
   };
   let log = await run();
   assert.match(log, /=== SILINX STEP synth ===/);
-  assert.match(log, /Process "Generate Programming File" completed successfully/);
+  assert.match(log, /Process "Generate Programming File" completed successfully(?! with)/);
   log = await run();
   assert.doesNotMatch(log, /=== SILINX STEP synth ===/);
   assert.match(log, /Process "Synthesize - Yosys" is up to date: its netlist build\/open\/top\.json is used\./);
   assert.match(log, /=== SILINX STEP translate ===[\s\S]*=== SILINX STEP bitgen ===/);
-  assert.match(log, /Process "Generate Programming File" completed successfully/);
+  assert.match(log, /Process "Generate Programming File" completed successfully(?! with)/);
   const st = await page.eval(() => window.SilinxApp.S.status);
-  for (const id of ['synth', 'translate', 'map', 'par', 'impl', 'bitgen']) assert.ok(['ok', 'warn'].includes(st[id]), `${id}: ${st[id]}`);
+  for (const id of ['synth', 'translate', 'map', 'par', 'impl', 'bitgen']) assert.equal(st[id], 'ok', id);   // (no warnings, #6289)
 }, { url: () => 'about:blank', timeout: 240000 });
 
 // (#2497: on CI only, this test's and Open Workspace Folder's reload timed out waiting for the load event: the harness's
@@ -869,7 +869,7 @@ uiTest('#967 #4628 browser edition: what Implement needs is downloaded once the 
   assert.match(log, /Loading Yosys \(WebAssembly, kept by this browser\)…/);
   assert.match(log, /Placed and routed by nextpnr in \d/);
   assert.match(log, /=== SILINX STEP synth ===[\s\S]*=== SILINX DONE ===/);
-  assert.match(log, /Process "Generate Programming File" completed successfully/);
+  assert.match(log, /Process "Generate Programming File" completed successfully(?! with)/);
   assert.doesNotMatch(log, /WARNING|ERROR|Downloading/);
   assert.deepEqual(versioned(), []);
   // a reload (a new flow worker, new Yosys workers): still from the cache
@@ -881,7 +881,7 @@ uiTest('#967 #4628 browser edition: what Implement needs is downloaded once the 
   log = await run();
   assert.match(log, /Loading Yosys \(WebAssembly, kept by this browser\)…/);
   assert.match(log, /=== SILINX STEP synth ===/);
-  assert.match(log, /Process "Generate Programming File" completed successfully/);
+  assert.match(log, /Process "Generate Programming File" completed successfully(?! with)/);
   assert.deepEqual(versioned(), []);
   // an empty cache and no prefetch: the run says what it waits for, downloads them and keeps them
   await page.send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.SILINX_PREPARE_DELAY = 1e9;' });
@@ -903,7 +903,7 @@ uiTest('#967 #4628 browser edition: what Implement needs is downloaded once the 
   assert.ok(log.indexOf('(100%)') < log.indexOf('Loading Yosys (WebAssembly, kept by this browser)…'), 'downloaded before the run');
   assert.doesNotMatch(log, /Downloading Yosys/);
   assert.doesNotMatch(log, /WARNING|ERROR/);
-  assert.match(log, /Process "Generate Programming File" completed successfully/);
+  assert.match(log, /Process "Generate Programming File" completed successfully(?! with)/);
   assert.ok(versioned().some((p) => p.endsWith('yosys.core.wasm')) && versioned().some((p) => p.endsWith('.json.gz')));
   assert.ok(versioned().some((p) => p.endsWith('nextpnr-himbaechel-spartan3e.core.wasm')) && versioned().some((p) => p.endsWith('chipdb-xc3s250e.bin.gz')), versioned().join('\n'));
   await page.waitFor(() => caches.open('silinx-assets').then((c) => c.keys()).then((ks) => ks.length >= 8), [], { what: 'kept by the run' });
@@ -973,7 +973,7 @@ uiTest('#1051 the site installable as an app: its manifest, icons and service wo
     await page.waitFor(() => !window.Silinx.busy, [], { what: 'flow finished' });
     const log = await page.consoleText();
     assert.match(log, /Loading Yosys \(WebAssembly, kept by this browser\)…/);
-    assert.match(log, /Process "Generate Programming File" completed successfully/);
+    assert.match(log, /Process "Generate Programming File" completed successfully(?! with)/);
     assert.match(log, /Placed and routed by nextpnr in \d/);   // (the default engine, from the cache too, #2136)
     assert.doesNotMatch(log, /WARNING|ERROR|Downloading/);
     // asked, unanswered: the page (the network first) and the browser's check for a newer worker; nothing of the flow's
@@ -1208,7 +1208,7 @@ uiTest('browser edition: File ▸ Open Workspace Folder… keeps the projects in
   const IMPL = ['synth', 'translate', 'map', 'par', 'impl', 'bitgen'];
   const status = () => page.eval((ids) => ids.map((id) => window.SilinxApp.S.status[id]), IMPL);
   const builtStatus = await status();
-  assert.ok(builtStatus.every((s) => ['ok', 'warn'].includes(s)), builtStatus.join(' '));
+  assert.deepEqual(builtStatus, IMPL.map(() => 'ok'), 'no warnings (#6289)');
   // reloaded (the browser still gives the permission): the same Design Summary and process states,
   // read back from build/ (no new run)
   await page.eval(() => localStorage.setItem('__fakefs.permission', 'granted'));
@@ -1911,7 +1911,7 @@ uiTest('#2894 regression, browser edition (the Pages site): a link opened in a n
   await page.treeRow('#procs', 'Generate Programming File', { dbl: true, exact: true });
   await page.waitFor((b) => /Process "Generate Programming File" (completed successfully|failed)/.test(window.__console().slice(b)), [before], { what: 'the flow', timeout: 180000 });
   const log = (await page.consoleText()).slice(before);
-  assert.match(log, /Process "Generate Programming File" completed successfully/);
+  assert.match(log, /Process "Generate Programming File" completed successfully(?! with)/);
   assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /WARNING|ERROR/.test(l)), []);
 }, { url: () => 'about:blank', timeout: 360000 });
 
