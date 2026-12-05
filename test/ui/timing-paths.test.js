@@ -13,6 +13,8 @@ import { setupUi, uiTest, makeProject, ROOT } from './harness.js';
 import { TEXTS, untranslated } from './i18n-check.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -37,13 +39,13 @@ end rtl;
 `;
 const st = (kind, inst, pin, site, delay, arrival, extra = {}) => ({ kind, inst, pin, site, delay, arrival, sources: [], ...extra });
 const PATHS = { top: 'top', paths: [
-  { clock: 'clk_BUFGP', port: 'clk', required: 2, delay: 2.5, period: 2.5, half: false, slack: -0.5, lines: [{ file: 'src/top.vhd', line: 7 }],
-    stages: [st('clock-to-out', 'u1/q', 'XQ', 'SLICE_X1Y5', 0.6, 0.6, { sources: [{ file: 'src/top.vhd', line: 7, block: 'assign_7' }] }),
+  { clock: 'clk_BUFGP', port: 'clk', required: 2, delay: 2.5, period: 2.5, half: false, slack: -0.5, lines: [{ file: 'xc3s250e/src/top.vhd', line: 7 }],
+    stages: [st('clock-to-out', 'u1/q', 'XQ', 'SLICE_X1Y5', 0.6, 0.6, { sources: [{ file: 'xc3s250e/src/top.vhd', line: 7, block: 'assign_7' }] }),
       st('net', 'y_and', 'F1', 'SLICE_X3Y4', 1.5, 2.1, { net: 'u1/q' }), st('setup', 'y_and', 'F1', 'SLICE_X3Y4', 0.4, 2.5)] },
-  { clock: 'clk_BUFGP', port: 'clk', required: 2, delay: 1.9, period: 1.9, half: false, slack: 0.1, lines: [{ file: 'src/sub.vhd', line: 6 }],
-    stages: [st('clock-to-out', 'u1/r', 'YQ', 'SLICE_X0Y4', 0.6, 0.6, { sources: [{ file: 'src/sub.vhd', line: 6, block: 'process_6' }] }),
+  { clock: 'clk_BUFGP', port: 'clk', required: 2, delay: 1.9, period: 1.9, half: false, slack: 0.1, lines: [{ file: 'xc3s250e/src/sub.vhd', line: 6 }],
+    stages: [st('clock-to-out', 'u1/r', 'YQ', 'SLICE_X0Y4', 0.6, 0.6, { sources: [{ file: 'xc3s250e/src/sub.vhd', line: 6, block: 'process_6' }] }),
       st('net', 'u1/q', 'F2', 'SLICE_X1Y5', 0.9, 1.5, { net: 'a_IBUF' }),
-      st('setup', 'u1/q', 'F2', 'SLICE_X1Y5', 0.4, 1.9, { sources: [{ file: 'src/sub.vhd', line: 6, block: 'process_6' }] })] },
+      st('setup', 'u1/q', 'F2', 'SLICE_X1Y5', 0.4, 1.9, { sources: [{ file: 'xc3s250e/src/sub.vhd', line: 6, block: 'process_6' }] })] },
   { clock: 'clk_BUFGP', port: null, required: null, delay: 1.2, period: 1.2, half: false, slack: null, lines: [],
     stages: [st('clock-to-out', 'u1/r', 'XQ', 'SLICE_X0Y4', 0.6, 0.6), st('net', 'u1/r', 'BY', 'SLICE_X0Y4', 0.2, 0.8, { net: 'unused_net' }), st('setup', 'u1/r', 'BY', 'SLICE_X0Y4', 0.4, 1.2)] }] };
 
@@ -52,7 +54,7 @@ PATHS.points = ['u1.q', 'u1.r', 'y_reg'];
 PATHS.pairs = [{ ...PATHS.paths[0], from: 'u1.q', to: 'y_reg' }, { ...PATHS.paths[1], from: 'u1.r', to: 'u1.q' }];
 
 async function timedProject(name) {
-  await makeProject(env, { name, files: { 'src/top.vhd': TOP, 'src/sub.vhd': SUB }, top: 'top' });
+  await makeProject(env, { name, files: { 'xc3s250e/src/top.vhd': TOP, 'xc3s250e/src/sub.vhd': SUB }, top: 'top' });
   const build = path.join(env.server.workspace, name, 'build');
   await fs.mkdir(path.join(build, 'open'), { recursive: true });
   await fs.writeFile(path.join(build, 'top.ncd'), 'NCD');
@@ -102,14 +104,14 @@ uiTest('#3178 the timing report\'s Paths panel: the paths, a path\'s stages agai
   assert.deepEqual(L.segs, ['tp-clock-to-out 30', 'tp-net 45', 'tp-setup 20', 'tp-slack 5']);
   // Show Path: sub.vhd's process marked; then path 1's: top.vhd's assignment, sub.vhd's unmarked
   await page.click(`${R} .tp-actions .btn`, { text: 'Show Path' });
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/sub.vhd', [], { what: 'sub.vhd in front' });
-  assert.deepEqual(await marked(page, 'src/sub.vhd'), [6]);
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/sub.vhd', [], { what: 'sub.vhd in front' });
+  assert.deepEqual(await marked(page, 'xc3s250e/src/sub.vhd'), [6]);
   await page.eval(() => window.SilinxApp.openFile('build/open/timing.txt'));
   await page.click(`${R} .tp-row`, { text: '1' });
   await page.click(`${R} .tp-actions .btn`, { text: 'Show Path' });
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/top.vhd', [], { what: 'top.vhd in front' });
-  assert.deepEqual(await marked(page, 'src/top.vhd'), [7]);
-  assert.deepEqual(await marked(page, 'src/sub.vhd'), []);
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/top.vhd', [], { what: 'top.vhd in front' });
+  assert.deepEqual(await marked(page, 'xc3s250e/src/top.vhd'), [7]);
+  assert.deepEqual(await marked(page, 'xc3s250e/src/sub.vhd'), []);
   assert.equal(await page.eval(() => document.querySelectorAll('.doc:not([hidden]) .xl-path-line').length), 1);
   // Show in FPGA View: its two sites lit, its net drawn
   await page.eval(() => window.SilinxApp.openFile('build/open/timing.txt'));
@@ -124,7 +126,7 @@ uiTest('#3178 the timing report\'s Paths panel: the paths, a path\'s stages agai
   assert.deepEqual(L.sums, ['u1/r.XQ → u1/r.BY', 'Delay 1.200 ns, no PERIOD constraint']);
   await page.click(`${R} .tp-actions .btn`, { text: 'Show Path' });
   await page.waitFor(() => /The logic of the path to u1\/r\.BY could not be traced back to its source lines\./.test(window.__console()), [], { what: 'the console\'s line' });
-  assert.deepEqual(await marked(page, 'src/top.vhd'), []);
+  assert.deepEqual(await marked(page, 'xc3s250e/src/top.vhd'), []);
 });
 
 uiTest('#3178 the Paths panel: folded to a strip and remembered, over the report from ☰ Paths on a narrow window; Portuguese', E, async (page) => {
@@ -179,31 +181,32 @@ uiTest('#3178 the Paths panel: folded to a strip and remembered, over the report
 // core/path-drawing.js finds them, kept over a redraw; the next path's Show Path takes them off
 const TRAFFIC = path.join(ROOT, 'examples', 'traffic-fpga', 'src');
 const FSM_PATHS = { top: 'traffic', paths: [
-  { clock: 'clk_BUFGP', port: 'clk', required: 20, delay: 3.1, period: 3.1, half: false, slack: 16.9, lines: [{ file: 'src/traffic.vhd', line: 77 }, { file: 'src/traffic.vhd', line: 89 }],
-    stages: [st('clock-to-out', 'u_s', 'XQ', 'SLICE_X1Y5', 0.6, 0.6, { sources: [{ file: 'src/traffic.vhd', line: 77, block: 'state_register' }], signals: ['state_reg'] }),
+  { clock: 'clk_BUFGP', port: 'clk', required: 20, delay: 3.1, period: 3.1, half: false, slack: 16.9, lines: [{ file: 'xc3s250e/src/traffic.vhd', line: 77 }, { file: 'xc3s250e/src/traffic.vhd', line: 89 }],
+    stages: [st('clock-to-out', 'u_s', 'XQ', 'SLICE_X1Y5', 0.6, 0.6, { sources: [{ file: 'xc3s250e/src/traffic.vhd', line: 77, block: 'state_register' }], signals: ['state_reg'] }),
       st('net', 'u_n', 'F1', 'SLICE_X2Y5', 0.8, 1.4, { net: 'night' }),
-      st('logic', 'u_n', 'X', 'SLICE_X2Y5', 0.7, 2.1, { sources: [{ file: 'src/traffic.vhd', line: 89, block: 'next_state_logic' }], signals: ['state_next'] }),
+      st('logic', 'u_n', 'X', 'SLICE_X2Y5', 0.7, 2.1, { sources: [{ file: 'xc3s250e/src/traffic.vhd', line: 89, block: 'next_state_logic' }], signals: ['state_next'] }),
       st('net', 'u_s', 'BX', 'SLICE_X1Y5', 0.6, 2.7, { net: 'state_next[0]' }),
-      st('setup', 'u_s', 'BX', 'SLICE_X1Y5', 0.4, 3.1, { sources: [{ file: 'src/traffic.vhd', line: 77, block: 'state_register' }], signals: ['state_reg'] })] },
+      st('setup', 'u_s', 'BX', 'SLICE_X1Y5', 0.4, 3.1, { sources: [{ file: 'xc3s250e/src/traffic.vhd', line: 77, block: 'state_register' }], signals: ['state_reg'] })] },
   { clock: 'clk_BUFGP', port: 'clk', required: 20, delay: 1.2, period: 1.2, half: false, slack: 18.8, lines: [],
     stages: [st('clock-to-out', 'u_r', 'XQ', 'SLICE_X0Y4', 0.6, 0.6), st('net', 'u_r', 'BY', 'SLICE_X0Y4', 0.2, 0.8, { net: 'n9' }), st('setup', 'u_r', 'BY', 'SLICE_X0Y4', 0.4, 1.2)] }] };
 
 uiTest('#3178 Show Path in a state diagram: its states and the transitions on the path marked, kept over a redraw, cleared by the next path', E, async (page) => {
   const fsm = await fs.readFile(path.join(TRAFFIC, 'traffic.fsm.json'), 'utf8');
-  await makeProject(env, { name: 'PathsFsm', files: { 'src/traffic.fsm.json': fsm, 'src/traffic.vhd': await fs.readFile(path.join(TRAFFIC, 'traffic.vhd'), 'utf8') }, top: 'traffic' });
+  // (the example's diagram in the device's folder: its HDL file's path there too, as the product's move relinks it, #7013)
+  await makeProject(env, { name: 'PathsFsm', files: { 'xc3s250e/src/traffic.fsm.json': fsm.replace('"src/traffic.vhd"', '"xc3s250e/src/traffic.vhd"'), 'xc3s250e/src/traffic.vhd': await fs.readFile(path.join(TRAFFIC, 'traffic.vhd'), 'utf8') }, top: 'traffic' });
   const build = path.join(env.server.workspace, 'PathsFsm', 'build');
   await fs.mkdir(path.join(build, 'open'), { recursive: true });
   await fs.writeFile(path.join(build, 'open', 'timing.txt'), 'Static timing analysis of traffic (Silinx toolchain)\n\nclock clk_BUFGP: minimum period 3.100 ns (322.6 MHz)\n');
   await fs.writeFile(path.join(build, 'open', 'paths.json'), JSON.stringify(FSM_PATHS));
   const { drawingPath, pathNames } = await import('../../core/path-drawing.js');
-  const want = drawingPath('fsm', JSON.parse(fsm), pathNames(FSM_PATHS.paths[0], 'src/traffic.vhd'));
+  const want = drawingPath('fsm', JSON.parse(fsm), pathNames(FSM_PATHS.paths[0], 'xc3s250e/src/traffic.vhd'));
   assert.deepEqual(want.filter((x) => x.type === 'trans').map((x) => x.label), ['CARS -> NIGHT (night)', 'CARS -> CARS_YELLOW (!night && req && done)', 'NIGHT -> CARS (!night)']);
   assert.equal(want.filter((x) => x.type === 'state').length, 7);
   await page.setViewport(1600, 800);
   await page.openProject('PathsFsm');
   await openReport(page);
   await page.click(`${R} .tp-actions .btn`, { text: 'Show Path' });
-  await page.waitFor(() => window.Silinx.active?.id === 'fsm:src/traffic.fsm.json' && document.querySelectorAll('.doc:not([hidden]) .on-path').length, [], { what: 'the state diagram in front, marked' });
+  await page.waitFor(() => window.Silinx.active?.id === 'fsm:xc3s250e/src/traffic.fsm.json' && document.querySelectorAll('.doc:not([hidden]) .on-path').length, [], { what: 'the state diagram in front, marked' });
   const onPath = () => page.eval(() => {
     const el = document.querySelector('.doc:not([hidden])');
     return { states: [...el.querySelectorAll('.fsm-state.on-path')].map((x) => x.dataset.state), trans: [...el.querySelectorAll('.fsm-edge.on-path')].map((x) => x.dataset.trans) };
@@ -212,9 +215,9 @@ uiTest('#3178 Show Path in a state diagram: its states and the transitions on th
   let on = await onPath();
   assert.deepEqual([on.states.sort(), on.trans.sort()], [ids('state'), ids('trans')]);
   // its HDL's two processes marked too, behind it
-  assert.deepEqual(await marked(page, 'src/traffic.vhd'), [77, 89]);
+  assert.deepEqual(await marked(page, 'xc3s250e/src/traffic.vhd'), [77, 89]);
   // drawn again (a selection): still marked
-  await page.eval(() => { const ed = window.SilinxApp.findDoc('fsm:src/traffic.fsm.json').fsmEditor; ed.setModel(ed.getModel()); });
+  await page.eval(() => { const ed = window.SilinxApp.findDoc('fsm:xc3s250e/src/traffic.fsm.json').fsmEditor; ed.setModel(ed.getModel()); });
   on = await onPath();
   assert.deepEqual([on.states.sort(), on.trans.sort()], [ids('state'), ids('trans')]);
   // the next path (no source line): the diagram's marks taken off
@@ -222,8 +225,8 @@ uiTest('#3178 Show Path in a state diagram: its states and the transitions on th
   await page.click(`${R} .tp-row`, { text: '2' });
   await page.click(`${R} .tp-actions .btn`, { text: 'Show Path' });
   await page.waitFor(() => /The logic of the path to u_r\.BY could not be traced back to its source lines\./.test(window.__console()), [], { what: 'the console\'s line' });
-  assert.equal(await page.eval(() => window.SilinxApp.findDoc('fsm:src/traffic.fsm.json').el.querySelectorAll('.on-path').length), 0);
-  assert.deepEqual(await marked(page, 'src/traffic.vhd'), []);
+  assert.equal(await page.eval(() => window.SilinxApp.findDoc('fsm:xc3s250e/src/traffic.fsm.json').el.querySelectorAll('.on-path').length), 0);
+  assert.deepEqual(await marked(page, 'xc3s250e/src/traffic.vhd'), []);
 });
 
 uiTest('#3178 the Paths panel between two registers: From and To choose the pairs\' paths, Show Path on one; none between two', E, async (page) => {
@@ -240,8 +243,8 @@ uiTest('#3178 the Paths panel between two registers: From and To choose the pair
   assert.deepEqual(L.rows, ['1 0.100 1.900 u1/q *']);
   assert.deepEqual(L.sums, ['u1/r.YQ → u1/q.F2', 'Delay 1.900 ns of 2.000 ns, slack 0.100 ns']);
   await page.click(`${R} .tp-actions .btn`, { text: 'Show Path' });
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/sub.vhd', [], { what: 'sub.vhd in front' });
-  assert.deepEqual(await marked(page, 'src/sub.vhd'), [6]);
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/sub.vhd', [], { what: 'sub.vhd in front' });
+  assert.deepEqual(await marked(page, 'xc3s250e/src/sub.vhd'), [6]);
   // to u1.r: none reaches it
   await page.eval(() => window.SilinxApp.openFile('build/open/timing.txt'));
   await choose(0, ''); await choose(1, 'u1.r');
@@ -319,14 +322,14 @@ uiTest('#3337 Show Path\'s marks after an edit: faint, following the text; a new
   await openReport(page);
   await page.click(`${R} .tp-row`, { text: '2' });
   await page.click(`${R} .tp-actions .btn`, { text: 'Show Path' });
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/sub.vhd', [], { what: 'sub.vhd in front' });
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/sub.vhd', [], { what: 'sub.vhd in front' });
   const state = () => page.eval(async () => {
-    const d = window.SilinxApp.findDoc('file:src/sub.vhd'), m = await import('/js/editor.js');
+    const d = window.SilinxApp.findDoc('file:xc3s250e/src/sub.vhd'), m = await import('/js/editor.js');
     const line = d.el.querySelector('.xl-path-line');
     return { lines: m.markedLines(d.editor), stale: m.marksStale(d.editor), faint: line?.classList.contains('xl-path-stale') ?? null, title: line?.title ?? null };
   });
   assert.deepEqual(await state(), { lines: [6], stale: false, faint: false, title: '' });
-  const edit = () => page.eval(() => { const v = window.SilinxApp.findDoc('file:src/sub.vhd').editor.view; v.dispatch({ changes: { from: 0, insert: '-- edited\n' } }); });
+  const edit = () => page.eval(() => { const v = window.SilinxApp.findDoc('file:xc3s250e/src/sub.vhd').editor.view; v.dispatch({ changes: { from: 0, insert: '-- edited\n' } }); });
   await edit();
   assert.deepEqual(await state(), { lines: [7], stale: true, faint: true, title: 'From the timing analysis before this edit' });
   await edit();
@@ -334,7 +337,7 @@ uiTest('#3337 Show Path\'s marks after an edit: faint, following the text; a new
   // Show Path again: plain marks, at the analysis's lines; in Portuguese, the tooltip of an edit after it
   await page.eval(() => window.SilinxApp.openFile('build/open/timing.txt'));
   await page.click(`${R} .tp-actions .btn`, { text: 'Show Path' });
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/sub.vhd', [], { what: 'sub.vhd in front' });
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/sub.vhd', [], { what: 'sub.vhd in front' });
   assert.deepEqual(await state(), { lines: [6], stale: false, faint: false, title: '' });
   await page.eval(() => import('/js/i18n.js').then((m) => m.setLanguage('pt')));
   await edit();

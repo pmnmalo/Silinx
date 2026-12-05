@@ -9,6 +9,8 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { newDoc } from '../../core/schdoc.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -47,10 +49,10 @@ async function waitFitted(page, what, before) {
 }
 
 uiTest('#1203 Schematic editor: Full View when the side panel, the messages or the document maximized are toggled', E, async (page) => {
-  await makeProject(env, { name: 'LayoutFit', files: { 'src/fitted.sch.json': JSON.stringify(design()) } });
+  await makeProject(env, { name: 'LayoutFit', files: { 'xc3s250e/src/fitted.sch.json': JSON.stringify(design()) } });
   await page.setViewport(1366, 768);
   await page.openProject('LayoutFit');
-  await page.eval(() => window.SilinxApp.openSch('src/fitted.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/fitted.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 2, [ED], { what: 'drawn' });
   const scale = async () => +(await transform(page)).match(/scale\(([\d.]+)\)/)[1];
   for (const [what, act] of [['side panel hidden', '#task-view [data-act="side"]'], ['side panel shown', '#task-view [data-act="side"]'],

@@ -12,6 +12,8 @@ import { newDoc } from '../../core/schdoc.js';
 import { halfAdder } from '../circuit-helpers.mjs';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -62,12 +64,12 @@ async function away(page, sel, opts) {
 
 uiTest('#4524 IEC thumbnails with their qualifiers, all distinct; the tips\' cards in the Symbols and Parts panels; Portuguese', E, async (page) => {
   const doc = newDoc('tips', 'vhdl');
-  await makeProject(env, { name: 'Tips', top: '', files: { 'src/tips.sch.json': JSON.stringify(doc), 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
+  await makeProject(env, { name: 'Tips', top: '', files: { 'xc3s250e/src/tips.sch.json': JSON.stringify(doc), 'xc3s250e/src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('Tips');
   await standard(page, 'iec');
   try {
-    await page.eval(() => window.SilinxApp.openFile('src/tips.sch.json'));
+    await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/tips.sch.json'));
     await page.waitFor((ed) => document.querySelector(`${ed} .se-symrow`), [SE], { what: 'the Symbols panel' });
     const ROW = `${SE} .se-symrow`;
     // ---- the Symbols panel in IEC: each logic thumbnail its qualifier, in its box, 8 px or more; all seven different
@@ -104,7 +106,7 @@ uiTest('#4524 IEC thumbnails with their qualifiers, all distinct; the tips\' car
     await page.waitFor((s) => document.querySelector(`${s} .se-pv .pv-q`), [ROW], { what: 'the IEC thumbnails again' });
 
     // ---- the circuit editor's Parts panel in IEC: the gate ICs', an AND-OR-INVERT's, the MSI ICs' qualifiers
-    await page.eval(() => window.SilinxApp.openFile('src/half_adder.circ.json'));
+    await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/half_adder.circ.json'));
     await page.waitFor((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="7400"] .pv-q`), [CE], { what: 'the Parts panel' });
     const PART = `${CE} .circ-lib-part`;
     const parts = await thumbs(page, PART, ['7400', '7402', '7486', '7404', '7408', '7432', '7451', '74161', '74138', '74151', '7447', '4021', '74147']);
@@ -141,7 +143,7 @@ uiTest('#4524 IEC thumbnails with their qualifiers, all distinct; the tips\' car
       assert.deepEqual(pt.lines, ['NOR: OR com a saída invertida, 1 quando todas as suas entradas são 0', 'IEC 60617-12: uma caixa com ≥1, uma bolha na saída']);
       assert.match(pt.how, /clique nela/);
       await away(page, PART, { part: '7402' });
-      await page.eval(() => window.SilinxApp.openFile('src/tips.sch.json'));
+      await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/tips.sch.json'));
       await page.waitFor((ed) => document.querySelector(`${ed} .se-symrow`), [SE], { what: 'the Symbols panel' });
       assert.deepEqual((await card(page, ROW, { text: 'INV' })).lines, ['Inversor (NOT): a sua entrada invertida', 'IEC 60617-12: uma caixa com 1, uma bolha na saída']);
       await away(page, ROW, { text: 'INV' });

@@ -8,6 +8,8 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { normalizeDoc, symbolPins } from '../../core/schdoc.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -25,13 +27,13 @@ function top(name = 'r', open = []) {
     wires.push({ id: `w_${p.name}`, points: [{ x: p.x, y: p.y }, b] });
     ports.push({ id: `m_${p.name}`, name: p.name === 'c' ? 'clk' : p.name, dir: p.dir === 'out' ? 'out' : 'in', width: p.name === 'c' ? 1 : 4, x: b.x, y: b.y });
   }
-  return normalizeDoc({ version: 4, name: 'top', lang: 'vhdl', generatedFile: 'src/top.vhd', symbols: [s], wires, ports, labels: [] });
+  return normalizeDoc({ version: 4, name: 'top', lang: 'vhdl', generatedFile: 'xc3s250e/src/top.vhd', symbols: [s], wires, ports, labels: [] });
 }
 
 uiTest('#3755 an instance renamed reg(3:0): 4 copies on its buses, the check clean, its HDL the copies', E, async (page) => {
-  await makeProject(env, { name: 'SchArr', top: 'top', files: { 'src/reg1.vhd': REG, 'src/top.vhd': 'entity top is end top;\narchitecture a of top is begin end a;\n', 'src/top.sch.json': JSON.stringify(top()) } });
+  await makeProject(env, { name: 'SchArr', top: 'top', files: { 'xc3s250e/src/reg1.vhd': REG, 'xc3s250e/src/top.vhd': 'entity top is end top;\narchitecture a of top is begin end a;\n', 'xc3s250e/src/top.sch.json': JSON.stringify(top()) } });
   await page.openProject('SchArr');
-  await page.eval(() => window.SilinxApp.openSch('src/top.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/top.sch.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} svg .sym[data-id="U"]`), [ED], { what: 'drawn' });
   // Check Schematic: what it adds to the console
   const check = async () => {
@@ -56,8 +58,8 @@ uiTest('#3755 an instance renamed reg(3:0): 4 copies on its buses, the check cle
   // saved: its HDL the 4 copies
   await page.key('s', { modifiers: 2 });
   await page.waitFor(() => !window.Silinx.active.dirty, [], { what: 'saved' });
-  await page.waitFor(async () => /reg_0 : entity work\.reg1/.test(await (await fetch(`/api/projects/SchArr/file?path=${encodeURIComponent('src/top.vhd')}`)).text()), [], { what: 'its HDL made' });
-  const hdl = await env.server.api('GET', `/api/projects/SchArr/file?path=${encodeURIComponent('src/top.vhd')}`);
+  await page.waitFor(async () => /reg_0 : entity work\.reg1/.test(await (await fetch(`/api/projects/SchArr/file?path=${encodeURIComponent('xc3s250e/src/top.vhd')}`)).text()), [], { what: 'its HDL made' });
+  const hdl = await env.server.api('GET', `/api/projects/SchArr/file?path=${encodeURIComponent('xc3s250e/src/top.vhd')}`);
   assert.deepEqual(hdl.match(/reg_\d : entity work\.reg1/g), ['reg_3 : entity work.reg1', 'reg_2 : entity work.reg1', 'reg_1 : entity work.reg1', 'reg_0 : entity work.reg1']);
   assert.match(hdl, /d => d\(1\),\n {6}c => clk,\n {6}q => q\(1\)/);
   // one instance again: the mismatch back
@@ -67,9 +69,9 @@ uiTest('#3755 an instance renamed reg(3:0): 4 copies on its buses, the check cle
 }, { timeout: 120000 });
 
 uiTest('#3827 Try it on reg(3:0), its Q open: the instance\'s pins its copies\' values side by side, its clock shared', E, async (page) => {
-  await makeProject(env, { name: 'SchArrLive', top: 'top', files: { 'src/reg1.vhd': REG, 'src/top.vhd': 'entity top is end top;\narchitecture a of top is begin end a;\n', 'src/top.sch.json': JSON.stringify(top('reg(3:0)', ['q'])) } });
+  await makeProject(env, { name: 'SchArrLive', top: 'top', files: { 'xc3s250e/src/reg1.vhd': REG, 'xc3s250e/src/top.vhd': 'entity top is end top;\narchitecture a of top is begin end a;\n', 'xc3s250e/src/top.sch.json': JSON.stringify(top('reg(3:0)', ['q'])) } });
   await page.openProject('SchArrLive');
-  await page.eval(() => window.SilinxApp.openSch('src/top.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/top.sch.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .se-btn[data-act=sim]`) && document.querySelector(`${ed} svg .sym[data-id="U"]`), [ED], { what: 'drawn' });
   await page.click(`${ED} .se-btn[data-act=sim]`);
   await page.waitFor((ed) => document.querySelector(`${ed} .se-simlayer .lv-ctl`), [ED], { what: 'Try it' });
