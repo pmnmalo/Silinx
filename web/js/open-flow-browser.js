@@ -12,7 +12,7 @@ import { synthEffort, synthGoal, s6OpenStatus } from '/packages/silinx-fpga/src/
 import { modulesFromLibrary } from '/core/schdoc.js';
 import { OPEN_STEPS, engineOf, s6MapOf, xc7SeedsOf, orderOpenSteps, orderSteps, deviceFamily, openFamilyOf, constraintsFormatOf } from '/packages/silinx-fpga/src/parts.js';
 import { familyProfile } from '/core/family-profile.js';
-import { hierarchySources, leftOutWarning } from '/core/top-hierarchy.js';
+import { hierarchySources, leftOutWarning, notBuiltLine } from '/core/top-hierarchy.js';
 import { loadPrimitives, primitivesLoaded } from '/core/unisim-lazy.js';
 
 // the devices whose device description and bit database are published (packages/silinx-fpga/devices,
@@ -190,8 +190,9 @@ export async function runBrowserFlow({ project, files, steps, resources = null, 
   // (only the top's hierarchy, as ISE: a file with errors outside it left out, a warning saying so, #4421)
   const headers = Object.keys(files).filter(p => /\.(vh|svh|h|inc|vinc)$/i.test(p) && typeof files[p] === 'string').map(p => ({ path: p, text: files[p] }));   // (the sources' `include)
   primitivesLoaded() || await loadPrimitives();   // (hierarchySources's primitives' libraries, loaded on first use, #7107: no tick once loaded)
-  const { sources: used, left } = hierarchySources(sources, top, { headers });
+  const { sources: used, left, notBuilt } = hierarchySources(sources, top, { headers });
   for (const l of left) onLine(`WARNING:Silinx - ${leftOutWarning(l, top)}`);
+  if (notBuiltLine(notBuilt, top)) onLine(notBuiltLine(notBuilt, top));   // (its top's modules not built, #7197)
   sources.splice(0, sources.length, ...used);
   const ucf = project.constraints && typeof files[project.constraints] === 'string' ? files[project.constraints] : null;
   // the port bits without a pin: on a board they would go to arbitrary pins (refused, as the server does)

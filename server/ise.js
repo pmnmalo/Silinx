@@ -19,7 +19,7 @@ import { FAMILY_INFO, deviceFamily, isIseFamily, constraintsFormatOf, openOnlyDe
 import { compile, elaborate } from '../core/compile.js';
 import { clocksOf, latchGates } from '../core/schematic.js';
 import { primitiveSources } from '../core/unisim.js';
-import { hierarchySources, leftOutWarning } from '../core/top-hierarchy.js';
+import { hierarchySources, leftOutWarning, notBuiltLine } from '../core/top-hierarchy.js';
 import { loadPrimitives } from '../core/unisim-lazy.js';
 import { spawn } from 'node:child_process';
 import { runCommand, JobCancelled } from './jobs.js';
@@ -438,9 +438,11 @@ export async function generateBuild(project, projectDir, { steps, sourcesOnly = 
   const headers = [];
   for (const rel of (await walkFiles(projectDir)).filter(r => HEADER.test(r) && !/^build\//.test(r))) { try { headers.push({ path: rel, text: await fs.readFile(path.join(projectDir, rel), 'utf8') }); } catch { /* unreadable */ } }
   await loadPrimitives();   // (#7107)
-  const { left } = hierarchySources([...hdlTexts, ...drawn.filter(v => v.text).map(v => ({ path: v.path, lang: v.lang, text: v.text }))], top, { headers });
+  const { left, notBuilt } = hierarchySources([...hdlTexts, ...drawn.filter(v => v.text).map(v => ({ path: v.path, lang: v.lang, text: v.text }))], top, { headers });
   const leftPaths = new Set(left.map(l => l.path));
   for (const l of left) warnings.push(leftOutWarning(l, top));
+  // (a module of the device's its top does not instantiate: not built, said, #7197)
+  const notes = notBuiltLine(notBuilt, top) ? [notBuiltLine(notBuilt, top)] : [];
   const kept = f => !leftPaths.has(f.path);
 
   const buildDir = path.join(projectDir, 'build');
@@ -489,7 +491,7 @@ export async function generateBuild(project, projectDir, { steps, sourcesOnly = 
   if (!ise) {
     const name = !sourcesOnly && project.constraints && fss.existsSync(inside(project.constraints)) ? path.basename(noSettingsScript(project.constraints)) : null;
     if (name) await fs.copyFile(inside(project.constraints), path.join(buildDir, name));
-    return { buildDir, top, device, files: name ? [name] : [], sources, hasUcf: !!name, constraintsFile: name, warnings, steps: [] };
+    return { buildDir, top, device, files: name ? [name] : [], sources, hasUcf: !!name, constraintsFile: name, warnings, notes, steps: [] };
   }
   await forXst(buildDir, sources);
 
@@ -534,7 +536,7 @@ export async function generateBuild(project, projectDir, { steps, sourcesOnly = 
   for (const [name, text] of Object.entries(files)) await fs.writeFile(path.join(buildDir, name), text);
   await fs.chmod(path.join(buildDir, 'run.sh'), 0o755);
   await fs.mkdir(path.join(buildDir, 'xst', 'projnav.tmp'), { recursive: true });
-  return { buildDir, top, device, files: Object.keys(files).concat(hasUcf ? [`${top}.ucf`] : []), sources, hasUcf, warnings, steps: defaultSteps };
+  return { buildDir, top, device, files: Object.keys(files).concat(hasUcf ? [`${top}.ucf`] : []), sources, hasUcf, warnings, notes, steps: defaultSteps };
 }
 
 // A file copied into the build folder is never named as a settings script (settings64.sh, settings32.sh, any case): the
@@ -595,6 +597,7 @@ export async function runImplementation(job, { project, projectDir, steps, gener
   job.log(`Silinx implementation: ${project.name} top=${project.top} device=${partStrings(project.device || {}).xst}`);
   const gen = await generateBuild(project, projectDir, { steps: st });
   for (const w of gen.warnings) job.log(`WARNING: ${w}`);
+  for (const n of gen.notes ?? []) job.log(n);
   job.log(`Generated ${gen.files.join(', ')} in ${gen.buildDir}`);
   const result = { buildDir: gen.buildDir, generated: gen.files, steps: st, warnings: gen.warnings, mode: null, reports: null, completedSteps: [], failedStep: null };
   if (generateOnly) {
