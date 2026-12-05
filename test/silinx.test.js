@@ -222,8 +222,9 @@ test('index.html: one page for both interfaces (header, activity bar icons, empt
   assert.match(head, /prefers-color-scheme: dark/);
   // (the theme in both interfaces, the ISE style one dark too: #2676)
   assert.match(head, /d\.setAttribute\('data-theme', dark \? 'dark' : 'light'\);/);
-  for (const page of ['start', 'design', 'files', 'libraries', 'teaching', 'collab']) assert.match(html, new RegExp(`data-page="${page}" role="tab"`), page);   // (Teaching, #3533; Collaboration, #4215)
-  assert.equal((html.match(/class="ico-inline tab-ico" data-icon="m\w+"/g) || []).length, 6);
+  for (const page of ['start', 'design', 'files', 'teaching', 'collab']) assert.match(html, new RegExp(`data-page="${page}" role="tab"`), page);   // (Teaching, #3533; Collaboration, #4215)
+  assert.doesNotMatch(html, /data-page="libraries"|id="libs-page"/);   // (the Libraries pane removed, #7387)
+  assert.equal((html.match(/class="ico-inline tab-ico" data-icon="m\w+"/g) || []).length, 5);
 });
 
 test('silinx.css: the Silinx look applies only under data-ui="silinx"; the ISE style look hides its parts', () => {

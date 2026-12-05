@@ -731,8 +731,8 @@ export function showLeftPage(page, { save = true } = {}) {
   if (page === 'collab') renderCollabPage();
 }
 
-import { renderFilesPage, moveFolder, dropFolder, renderLibsPage } from './files-page.js';
-export { renderFilesPage, moveFolder, dropFolder, renderLibsPage };   // (moved, #6281)
+import { renderFilesPage, moveFolder, dropFolder } from './files-page.js';
+export { renderFilesPage, moveFolder, dropFolder };   // (moved, #6281)
 
 // ------------------------------------------------------------------ menus & toolbar (web/js/menus.js)
 

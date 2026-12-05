@@ -1,6 +1,6 @@
-// Silinx - the Files and Libraries pages of the left panel (#6281: moved from web/js/app.js as they were): the project's
-// files by path, each folder a row of its own (Rename Folder…, Delete Folder…: moveFolder, dropFolder, a System node's
-// folder too, #5488), and its library's modules and packages.
+// Silinx - the Files page of the left panel (#6281: moved from web/js/app.js as it was; the Libraries page removed, #7387):
+// the project's files by path, each folder a row of its own (Rename Folder…, Delete Folder…: moveFolder, dropFolder, a
+// System node's folder too, #5488).
 import { api } from './api.js';
 import { icon } from './icons.js';
 import { h, confirmDlg, promptDlg, popupMenu, longPressMenu } from './ui.js';
@@ -8,10 +8,9 @@ import { commandError, uiLog } from './console.js';
 import { reloadProject } from './project.js';
 import { saveAll } from './processes.js';
 import { designOnly, shownFiles } from './design-only.js';
-import { fileContextMenu, filesPageItems, treeItem } from './design.js';
+import { fileContextMenu, filesPageItems } from './design.js';
 import { filesState } from './state-files.js';
 import { docsState } from './state-docs.js';
-import { designState } from './state-design.js';
 import { S, openFile, flushDoc, closeDoc } from './app.js';   // (read inside the functions only: no cycle at load time)
 
 const $ = id => document.getElementById(id);
@@ -119,22 +118,4 @@ export async function dropFolder(dir) {
     uiLog(`Folder ${dir} deleted (${files.length} file(s)${r?.trashed ? `; moved to the workspace's .trash folder: ${r.trashed}` : ''}).`, 'ok');
   } catch (e) { uiLog(`ERROR: cannot delete folder ${dir}: ${e.message}`, 'err'); }
   await reloadProject();
-}
-
-export function renderLibsPage() {
-  const host = $('libs-page');
-  host.innerHTML = '';
-  if (!designState.lib) return;
-  const tree = h('ul', { class: 'tree', role: 'tree', 'aria-label': 'Libraries' });
-  const work = treeItem({ label: 'work', ico: 'folder', open: true, key: 'lib:work' });
-  tree.append(work.li);
-  for (const m of designState.modules) {
-    const it = treeItem({ label: m.name, meta: `(${m.file})`, ico: m.lang === 'vhdl' ? 'vhdl' : 'verilog', key: `lib:${m.name}`, onOpen: () => openFile(m.file, m.line) });
-    it.setLeaf(); work.ul.append(it.li);
-  }
-  for (const p of designState.lib.packages.values()) {
-    const it = treeItem({ label: p.name, meta: '(package)', ico: 'vhdl', key: `lib:p:${p.name}`, onOpen: () => openFile(p.file, p.loc?.line) });
-    it.setLeaf(); work.ul.append(it.li);
-  }
-  host.append(tree);
 }

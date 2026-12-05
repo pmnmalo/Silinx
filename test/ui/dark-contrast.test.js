@@ -2,7 +2,7 @@
 // Silinx interface) has its text readable — no text with a contrast ratio below 3 against what is
 // behind it (a light background left in the code, a dark grey on the dark background), fields
 // included. The Start page, the menus, the command palette, the toasts, the dialogs of Help and
-// Tools, the New Project wizard; a project (gates): the Design / Files / Libraries panes, the HDL
+// Tools, the New Project wizard; a project (gates): the Design / Files panes, the HDL
 // editor and its lint tooltip (also with a quick fix), Check Syntax with the help of a warning, the
 // Errors / Warnings tabs (a quick fix), the schematic editor (its fields, Symbol Info, View HDL, the
 // live simulation and its bus editor), the Design Summary, the pin planner, iMPACT, Design
@@ -154,7 +154,7 @@ for (const theme of ['dark', 'light']) {
     assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#hier .badge')].map((b) => b.textContent)), ['Circuit', 'VHDL-2008', 'Schematic', 'VHDL-2008', 'VHDL-2008']);
     await page.treeRow('#hier', 'gates', { exact: true });
     await check('Design pane, the badges of the selected row');
-    for (const p of ['files', 'libs']) { await page.eval((x) => window.SilinxApp.showLeftPage(x), p); await check(`${p} pane`); }
+    for (const p of ['files']) { await page.eval((x) => window.SilinxApp.showLeftPage(x), p); await check(`${p} pane`); }
     await page.eval(() => window.SilinxApp.showLeftPage('design'));
     // the HDL editor: Check Syntax of the latch, its warning with the help, the lint tooltip
     await page.eval(() => window.SilinxApp.openFile('basys2/src/latch.vhd'));

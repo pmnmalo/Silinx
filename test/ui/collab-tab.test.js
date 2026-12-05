@@ -1,6 +1,6 @@
 // UI: the Collaboration tab of the Design pane's row (#4215, web/js/collab-tab.js) in the server editions, against local
 // bare repositories (no network: https://github.com/test/<repo> mapped to one, SILINX_UI_GIT_REMOTES of
-// test/ui/serve.js): the tab after Libraries, before Teaching (#4577); no project open: the Start and Collaboration tabs
+// test/ui/serve.js): the tab after Files, before Teaching (#4577, #7387); no project open: the Start and Collaboration tabs
 // (#4257, #4322, #4619: Open from GitHub Repository… from the tab); a project opened from a repository: its GitHub repository and branch, Changes…
 // (#4581: how many, its window with the Design pane's marks, the conflicts first, a click comparing one with the last commit, following
 // git's status while open; no Changes box), Commit…, Push to GitHub, Pull from GitHub, History… run from the tab, the File menu's items kept; a project with no repository: Store Project in a GitHub Repository… from the
@@ -130,9 +130,9 @@ uiTest('#4215 #4257 #4322 #4581 #4619 the Collaboration tab: shown with no proje
   await page.dialogButton('Open');
   await page.waitNoDialog();
   await waitLog(page, /Project 'collab1' opened from the GitHub repository test\/collab1\./);
-  // the tab after Libraries, before Teaching (#4577), its label and icon
+  // the tab after Files, before Teaching (#4577; Libraries removed, #7387), its label and icon
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#left-tabs .tab[data-page]')].map((t) => t.dataset.page).filter((p) => !['procs', 'emu'].includes(p))),
-    ['start', 'design', 'files', 'libraries', 'collab', 'teaching']);
+    ['start', 'design', 'files', 'collab', 'teaching']);
   assert.deepEqual(await page.eval(() => { const t = document.querySelector('#left-tabs .tab[data-page=collab]'); return [t.querySelector('.tab-lbl').textContent, !!t.querySelector('.tab-ico svg'), t.hidden]; }), ['Collaboration', true, false]);
   // (every tab in the row, none cut: the Silinx interface's icons)
   assert.deepEqual(await page.eval(() => { const row = document.getElementById('left-tabs').getBoundingClientRect();

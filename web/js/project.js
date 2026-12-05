@@ -7,7 +7,7 @@ import * as wiz from './wizards.js';
 import { PRODUCT, VERSION_LABEL } from '/core/version.js';
 import { OUTSIDE_SANDBOX, isTrusted, untrustedNotice } from '/core/trust.js';
 import { retiredToolchainNote } from '/core/family-profile.js';
-import { S, closeAllDocs, compileProject, renderFilesPage, renderLibsPage, showLeftPage, fixMissingTops,
+import { S, closeAllDocs, compileProject, renderFilesPage, showLeftPage, fixMissingTops,
   restoreViewState, openSummary } from './app.js';
 import { appLog, commandError, log, logError, logWarning, renderDiagnostics, trustAction, uiLog } from './console.js';
 import { newerProject } from '/core/doc-format.js';
@@ -231,7 +231,6 @@ async function reloadProjectNow(render = true, depth = 0) {
   updateTitle();
   renderHierarchy();
   renderFilesPage();
-  renderLibsPage();
   setKindFlag(S.project);   // (the editors' flag, #3780)
   refreshSteps();   // (a design and simulation project's toolbar: no Implement, Emulate or Program, #3780)
   if (!render) return;
@@ -267,7 +266,7 @@ async function closeProjectNow() {
   resetProjectState();
   try { localStorage.removeItem(prefKey('silinx.lastProject')); } catch { /* ignore */ }
   try { sessionStorage.setItem(prefKey('silinx.lastProject'), ''); } catch { /* ignore */ }   // (this tab's: none)
-  updateTitle(); renderHierarchy(); renderProcesses(); renderFilesPage(); renderLibsPage();
+  updateTitle(); renderHierarchy(); renderProcesses(); renderFilesPage();
   showLeftPage('start');
   dispatchEvent(new Event('silinx:project-closed'));   // (the side panel shown again, the Start page in it, #2169)
 }

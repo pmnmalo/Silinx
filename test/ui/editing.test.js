@@ -254,9 +254,6 @@ uiTest('Design hierarchy: modules, instances, files; set top by right-click; col
   await page.click('body > .menu-popup .mi', { text: 'Set as Top Module' });
   await page.waitConsole(/Top-level module set to 'sub'/);
   assert.equal((await env.server.api('GET', '/api/projects/HierPj')).top, 'sub');
-  // the Libraries view lists the compiled units
-  await page.leftTab('libraries');
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#libs-page .lbl')].map((e) => e.textContent)), ['work', 'top', 'sub', 'tb_top']);
 });
 
 uiTest('processes that need no ISE: RTL schematic, constraints, pin planning, summary, emulator, iMPACT, properties', E, async (page) => {
