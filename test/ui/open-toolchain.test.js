@@ -19,6 +19,8 @@ let env;
 // the server's bit database: the shipped one, plus the (empty) pads of the XC3S250E in the TQ144
 // package, whose device description does not ship (the case where Silinx offers to build it)
 const dbDir = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-ui-bitdb-'));
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => {
   // (with its folders: the Spartan-6's databases, bitdb/s6, #732)
   fs.cpSync(DB_DIR, dbDir, { recursive: true });
@@ -135,8 +137,9 @@ uiTest('open mode: Generate Programming File of blinky without ISE; the Design S
 
 uiTest('open mode: a device without a bit database or without a shipped description fails clearly (no offer to build it, #8)', E, async (page) => {
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
-  const V = { 'src/top.v': 'module top(input a, output y);\n  assign y = ~a;\nendmodule\n' };
-  await makeProject(env, { name: 'Open1600', template: 'empty', device: { family: 'spartan3e', part: 'xc3s1600e', package: 'fg320', speed: '-4' }, files: V, top: 'top' });
+  // (in its device's folder, its chip's part: #7013, #7200)
+  const V = (dir) => ({ [`${dir}/src/top.v`]: 'module top(input a, output y);\n  assign y = ~a;\nendmodule\n' });
+  await makeProject(env, { name: 'Open1600', template: 'empty', device: { family: 'spartan3e', part: 'xc3s1600e', package: 'fg320', speed: '-4' }, files: V('xc3s1600e'), top: 'top' });
   await page.openProject('Open1600');
   await reloadToolchain(page);
   await page.treeRow('#procs', 'Implement Design', { dbl: true, exact: true });
@@ -147,7 +150,7 @@ uiTest('open mode: a device without a bit database or without a shipped descript
   assert.equal(await page.eval(() => window.SilinxApp.S.status.impl), 'err');
   // the same chip in another package (its pads in this test's bit database): no description ships; no dialog
   await makeProject(env, { name: 'OpenTq', template: 'empty', device: { family: 'spartan3e', part: 'xc3s250e', package: 'tq144', speed: '-4' },
-    files: V, top: 'top' });
+    files: V('xc3s250e'), top: 'top' });
   await page.openProject('OpenTq');
   await page.treeRow('#procs', 'Implement Design', { dbl: true, exact: true });
   await page.waitConsole(/no device description of xc3s250etq144-4 ships with Silinx/, { timeout: 30000 });
@@ -205,7 +208,7 @@ const baPins = (pinsUcf) => {
 };
 uiTest('open mode: Back-annotate Pin Locations writes the pins the placer chose into the UCF; Portuguese', E, async (page) => {
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
-  await makeProject(env, { name: 'OpenPins', template: 'blinky-fpga', board: null, files: { 'constraints/top.ucf': BA_UCF } });
+  await makeProject(env, { name: 'OpenPins', template: 'blinky-fpga', board: null, files: { 'xc3s250e/constraints/top.ucf': BA_UCF } });
   await page.openProject('OpenPins');
   await reloadToolchain(page);
   await page.setView('impl');
@@ -219,18 +222,18 @@ uiTest('open mode: Back-annotate Pin Locations writes the pins the placer chose 
   const text = await page.consoleText();
   // (a dialog that disagrees with the run's pin file: both and the run's log in the failure, #1822)
   const dialog = await msg();
-  assert.equal(dialog, `Add the 5 pin location(s) chosen by the tools to constraints/top.ucf?\n\n${BA_PINS.join('\n')}`,
+  assert.equal(dialog, `Add the 5 pin location(s) chosen by the tools to xc3s250e/constraints/top.ucf?\n\n${BA_PINS.join('\n')}`,
     `the dialog:\n${dialog}\nbuild/top_pins.ucf:\n${pinsUcf}\nthe run:\n${text.slice(text.lastIndexOf('Started : "Back-annotate Pin Locations"'))}`);
   assert.match(text, /=== SILINX STEP pin2ucf ===/);
   assert.match(text, /Pin locations of 27 port bit\(s\), 5 of them chosen by the placer \(no LOC in the constraints\): build\/top_pins\.ucf/);
   assert.deepEqual(text.split('\n').filter((l) => /warning/i.test(l)),
-    ['WARNING:ConstraintSystem - "constraints/top.ucf" Line 34: 5 port bit(s) of \'top\' have no LOC: sw<3>, led<4>, led<5>, led<6>, led<7>',
+    ['WARNING:ConstraintSystem - "xc3s250e/constraints/top.ucf" Line 34: 5 port bit(s) of \'top\' have no LOC: sw<3>, led<4>, led<5>, led<6>, led<7>',
       'WARNING: 5 port bit(s) have no LOC constraint (sw<3>, led<4>, led<5>, led<6>, led<7>): Silinx assigns free I/O pins automatically - do NOT program real hardware with this bitstream',
       'Process "Back-annotate Pin Locations" completed successfully with 2 warning(s)']);
   // the constraints' warning: the process's own (after its Started line), counted with the others,
   // in the Warnings tab once; the process's icon a warning (#129)
   const run = text.slice(text.lastIndexOf('Started : "Back-annotate Pin Locations"'));
-  assert.match(run, /^Started : "Back-annotate Pin Locations"\.\n+WARNING:ConstraintSystem - "constraints\/top\.ucf" Line 34: 5 port bit\(s\) of 'top' have no LOC/);
+  assert.match(run, /^Started : "Back-annotate Pin Locations"\.\n+WARNING:ConstraintSystem - "xc3s250e\/constraints\/top\.ucf" Line 34: 5 port bit\(s\) of 'top' have no LOC/);
   assert.equal(await page.eval(() => document.querySelectorAll('#console-warnings .diag').length), 2);
   assert.equal(await page.eval(() => document.getElementById('warn-count').textContent), '(2)');
   assert.equal(await page.eval(() => window.SilinxApp.S.status.pin2ucf), 'warn');
@@ -240,11 +243,11 @@ uiTest('open mode: Back-annotate Pin Locations writes the pins the placer chose 
   await setLang('en'); const en = await page.eval(() => window.__uiTexts(document.querySelector('.dlg-overlay')));
   await setLang('pt'); const pt = await page.eval(() => window.__uiTexts(document.querySelector('.dlg-overlay')));
   assert.deepEqual(untranslated(en, pt), []);
-  assert.equal(await msg(), `Adicionar a constraints/top.ucf as 5 localizações de pinos escolhidas pelas ferramentas?\n\n${BA_PINS.join('\n')}`);
+  assert.equal(await msg(), `Adicionar a xc3s250e/constraints/top.ucf as 5 localizações de pinos escolhidas pelas ferramentas?\n\n${BA_PINS.join('\n')}`);
   await setLang('en');
   await page.dialogButton('Yes');
-  await page.waitConsole(/Back-annotated 5 pin location\(s\) into constraints\/top\.ucf\./);
-  const ucf = await env.server.api('GET', '/api/projects/OpenPins/file?path=constraints%2Ftop.ucf');
+  await page.waitConsole(/Back-annotated 5 pin location\(s\) into xc3s250e\/constraints\/top\.ucf\./);
+  const ucf = await env.server.api('GET', '/api/projects/OpenPins/file?path=xc3s250e%2Fconstraints%2Ftop.ucf');
   assert.equal(ucf, `${BA_UCF.replace(/\s*$/, '\n')}\n# Back-annotated pin locations (Silinx toolchain, ${new Date().toISOString().slice(0, 10)})\n${BA_PINS.join('\n')}\n`);
   // again: built from the back-annotated UCF (no warning about pins), nothing more to add
   await page.treeRow('#procs', 'Back-annotate Pin Locations', { dbl: true, exact: true });
@@ -261,7 +264,7 @@ uiTest('open mode: Back-annotate Pin Locations writes the pins the placer chose 
 // Synthesize's icon (#129)
 uiTest('open mode: Synthesize counts the constraints\' warnings printed before it runs (#129)', E, async (page) => {
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
-  await makeProject(env, { name: 'OpenUcfWarn', template: 'blinky-fpga', board: null, files: { 'constraints/top.ucf': BA_UCF } });
+  await makeProject(env, { name: 'OpenUcfWarn', template: 'blinky-fpga', board: null, files: { 'xc3s250e/constraints/top.ucf': BA_UCF } });
   await page.openProject('OpenUcfWarn');
   await reloadToolchain(page);
   await page.setView('impl');
@@ -270,7 +273,7 @@ uiTest('open mode: Synthesize counts the constraints\' warnings printed before i
   const text = await page.consoleText();
   const run = text.slice(text.lastIndexOf('Started : "Synthesize - Yosys"'));
   assert.deepEqual(run.split('\n').filter((l) => /warning/i.test(l)),
-    ['WARNING:ConstraintSystem - "constraints/top.ucf" Line 34: 5 port bit(s) of \'top\' have no LOC: sw<3>, led<4>, led<5>, led<6>, led<7>',
+    ['WARNING:ConstraintSystem - "xc3s250e/constraints/top.ucf" Line 34: 5 port bit(s) of \'top\' have no LOC: sw<3>, led<4>, led<5>, led<6>, led<7>',
       'WARNING: 5 port bit(s) have no LOC constraint (sw<3>, led<4>, led<5>, led<6>, led<7>): Silinx assigns free I/O pins automatically - do NOT program real hardware with this bitstream',
       'Process "Synthesize - Yosys" completed successfully with 2 warning(s)']);
   assert.equal(text.split('\n').filter((l) => /warning/i.test(l)).length, 3, 'printed once');
@@ -784,9 +787,9 @@ uiTest('#561 open mode: the vga example\'s Post-Synthesis Model runs on the comp
 uiTest('#695 #698 open mode: blinky\'s Post-Map Model on the event-driven engine: its LEDs move, and again after a Power cycle', E, async (page) => {
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
   await makeProject(env, { name: 'EventModel', template: 'blinky-fpga' });
-  const top = await readWs(env, 'EventModel', 'src/top.vhd');
+  const top = await readWs(env, 'EventModel', 'basys2/src/top.vhd');
   assert.match(top, /DIV {6}: integer := 0;/);   // (0: CLK_HZ / 80, 625 000 at 50 MHz, #3710)
-  await writeWs(env, 'EventModel', 'src/top.vhd', top.replace(/DIV {6}: integer := 0;/, 'DIV      : integer := 625;'));
+  await writeWs(env, 'EventModel', 'basys2/src/top.vhd', top.replace(/DIV {6}: integer := 0;/, 'DIV      : integer := 625;'));
   await page.openProject('EventModel');
   await reloadToolchain(page);
   await page.treeRow('#procs', 'Emulate Post-Map Model', { dbl: true, exact: true });
@@ -843,9 +846,9 @@ uiTest('#280 open mode: Generate Programming File after a change of the pins onl
   const synth1 = (await env.server.api('GET', '/api/projects/OpenAgain/reports')).synthesis;
   assert.ok(synth1?.utilization?.length, JSON.stringify(synth1));
   // the pins of two LEDs swapped: from Translate on
-  const ucf = await file('constraints/top.ucf');
+  const ucf = await file('basys2/constraints/top.ucf');
   assert.match(ucf, /NET "led<7>" LOC = "G1"/);
-  await env.server.api('PUT', `/api/projects/OpenAgain/file?path=${encodeURIComponent('constraints/top.ucf')}`, ucf.replace('"P4"', '"XX"').replace('"G1"', '"P4"').replace('"XX"', '"G1"'));
+  await env.server.api('PUT', `/api/projects/OpenAgain/file?path=${encodeURIComponent('basys2/constraints/top.ucf')}`, ucf.replace('"P4"', '"XX"').replace('"G1"', '"P4"').replace('"XX"', '"G1"'));
   log = await run('Generate Programming File');
   assert.match(log, /Process "Generate Programming File" completed successfully/, log.slice(-3000));
   assert.ok(!synthRuns(log), log.slice(0, 3000));
@@ -864,8 +867,8 @@ uiTest('#280 open mode: Generate Programming File after a change of the pins onl
   log = await run('Synthesize - Yosys');
   assert.ok(synthRuns(log), log.slice(0, 3000));
   // an HDL file changed (a comment): the synthesis runs
-  const v = await file('src/counter.v');
-  await env.server.api('PUT', `/api/projects/OpenAgain/file?path=${encodeURIComponent('src/counter.v')}`, `${v}// changed\n`);
+  const v = await file('basys2/src/counter.v');
+  await env.server.api('PUT', `/api/projects/OpenAgain/file?path=${encodeURIComponent('basys2/src/counter.v')}`, `${v}// changed\n`);
   log = await run('Implement Design');
   assert.ok(synthRuns(log) && !log.includes(UPTODATE), log.slice(0, 3000));
   assert.match(log, /Process "Implement Design" completed successfully/);
