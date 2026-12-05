@@ -3,7 +3,8 @@
 // uart-avr example's uno node's sketch compiled to its .hex (its folder, the node's firmware; set when it had none), the
 // job's exact lines (the compiler's errors and warnings by the project's file and line, no warning when there is none);
 // the refusals; the MCP's run_process firmware and toolchain_info. With the real arduino-cli and its core, a sketch
-// compiled and its .hex read as the Board Emulator reads it (skipped, said why, when they are not on this computer).
+// compiled and its .hex read as the Board Emulator reads it (skipped, said why, when they are not on this computer). Silinx's
+// avr-gcc's failed build leaves process.exitCode as it was (#7383).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -264,4 +265,24 @@ test('#7193 a drawing the uno node lists from src/: its C made in its build for 
     assert.deepEqual(g.lines.filter((l) => /^(ERROR|WARNING)/.test(l)), ['WARNING: System node uno: its module gone (its Modules) is no drawing of the project']);
     assert.deepEqual((await P.fileTree(d)).filter((f) => !before.includes(f) && !/^build\//.test(f) && !/\.hex$/.test(f)), [], 'nothing beside the drawing');
   } finally { await writeConfig({ mode: 'silinx', paths: { 'arduino-cli': STUB } }); }
+});
+
+test('#7383 Silinx\'s avr-gcc: a failed build leaves process.exitCode as it was (Emscripten\'s runtime sets it to a tool\'s exit)', { timeout: 300000 }, async () => {
+  const { serverAvrGcc } = await import('../server/avr-gcc.js');
+  const gcc = await serverAvrGcc();
+  const was = process.exitCode;
+  try {
+    for (const before of [undefined, 3]) {
+      process.exitCode = before;
+      const r = await gcc.buildSketch({ files: { 'a.ino': 'void setup() { x = 1; }\nvoid loop() {}\n' } });
+      assert.equal(r.ok, false);
+      assert.deepEqual(r.log.trimEnd().split('\n'), [
+        'a.ino: In function \'void setup()\':',
+        'a.ino:1:16: error: \'x\' was not declared in this scope',
+        ' void setup() { x = 1; }',
+        '                ^',
+      ]);
+      assert.equal(process.exitCode, before, `process.exitCode ${before} before the build`);
+    }
+  } finally { process.exitCode = was; }
 });
