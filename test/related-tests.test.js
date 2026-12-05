@@ -59,6 +59,34 @@ test('related tests: the unit tests that import a changed module, directly or th
   assert.deepEqual(relatedTests(reads, ['.github/workflows/ci.yml']), { unit: ['test/wf.test.js'], ui: [] });
   assert.deepEqual(relatedTests(reads, ['README.md']), { unit: ['test/docs.test.js'], ui: ['test/ui/notes.test.js'] });
   assert.deepEqual(relatedTests(reads, ['docs/CLAUDE.mdx']), { unit: [], ui: [] }, 'the whole name, not a part of it');
+  // a module's name that another source has too (#7167): a quoted path names that module only ('../core/asm.js' is not the
+  // MSP430's asm.js); the test of its name only when it imports no other module of that name
+  const twins = { ...files, 'core/asm.js': '', 'packages/silinx-msp430/src/asm.js': '', 'test/asm.test.js': "import { a } from '../core/asm.js';",
+    'test/asm-chain.test.js': "import { a } from '../core/asm.js';", 'test/ui/asm-render.test.js': "await page.eval(() => import('/core/asm.js'));",
+    'test/msp430-asm.test.js': "import { a } from '../packages/silinx-msp430/src/asm.js';", 'test/asm-list.test.js': "const NAMES = ['asm.js'];" };
+  assert.deepEqual(relatedTests(twins, ['packages/silinx-msp430/src/asm.js']), { unit: ['test/asm-list.test.js', 'test/msp430-asm.test.js'], ui: [] });
+  assert.deepEqual(relatedTests(twins, ['core/asm.js']), { unit: ['test/asm-chain.test.js', 'test/asm-list.test.js', 'test/asm.test.js'], ui: ['test/ui/asm-render.test.js'] });
+  // (a page script whose name a server module has too: its own UI test, and the UI tests that import it in the page,
+  // '/js/git.js'; not server/git.js's)
+  const pages = { ...files, 'web/js/git.js': '', 'server/git.js': '', 'web/js/silinx.js': '', 'bin/silinx.js': '',
+    'test/ui/git.test.js': "await page.eval(async () => (await import('/js/api.js')).api);", 'test/ui/stm32-program.test.js': "await import('/js/git.js');",
+    'test/git-server.test.js': "import { status } from '../server/git.js';", 'test/ui/silinx.test.js': "await import('/js/silinx.js');",
+    'test/ui/skins.test.js': "page.eval(() => import('/js/silinx.js'))", 'test/cli.test.js': "spawn(path.join(ROOT, 'bin', 'silinx.js'))" };
+  assert.deepEqual(relatedTests(pages, ['web/js/git.js']), { unit: [], ui: ['test/ui/git.test.js', 'test/ui/stm32-program.test.js'] });
+  assert.deepEqual(relatedTests(pages, ['server/git.js']), { unit: ['test/git-server.test.js'], ui: [] });
+  assert.deepEqual(relatedTests(pages, ['web/js/silinx.js']), { unit: ['test/cli.test.js'], ui: ['test/ui/silinx.test.js', 'test/ui/skins.test.js'] });
+  // (a page script served at a path a template or a message gives: `${siteUrl}sw.js`, 'unreachable /sw.js'; not after a
+  // word, an apostrophe's "app.js's")
+  const served = { ...files, 'web/js/sw.js': '', 'web/js/app.js': '', 'test/ui/standalone.test.js': 'assert.equal(url, `${siteUrl}sw.js`);',
+    'test/ui/offline.test.js': "assert.deepEqual(served, ['unreachable /sw.js']);", 'test/instances.test.js': "// the same as app.js's of before" };
+  assert.deepEqual(relatedTests(served, ['web/js/sw.js']).ui, ['test/ui/offline.test.js', 'test/ui/standalone.test.js']);
+  assert.deepEqual(relatedTests(served, ['web/js/app.js']).unit, []);
+  // (a path in a comment, after a parenthesis: that module's, not its twin's)
+  const noted = { ...twins, 'test/asm-notes.test.js': "// (core/asm.js's errors)" };
+  assert.ok(relatedTests(noted, ['core/asm.js']).unit.includes('test/asm-notes.test.js'));
+  assert.ok(!relatedTests(noted, ['packages/silinx-msp430/src/asm.js']).unit.includes('test/asm-notes.test.js'));
+  // (a data file's name in a path served elsewhere, as before; the whole name)
+  assert.deepEqual(relatedTests({ ...reads, 'test/ui/x.test.js': "open('/NOTCLAUDE.md')" }, ['CLAUDE.md']).ui, []);
   // nothing related: documentation, a file no test reads; a deleted file is no test
   assert.deepEqual(relatedTests(files, ['README.md', 'changes/1-x.md', 'core/gone.js']), { unit: [], ui: [] });
   // the size of the sources (#405): test/code-size.test.js for any source of core/, web/js/, server/, scripts/

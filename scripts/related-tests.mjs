@@ -217,10 +217,22 @@ export function relatedTests(files, changed, { hubs = HUBS } = {}) {
   // a test that names a changed file it reads ('CLAUDE.md', '.github/workflows/ci.yml', 'ci.yml')
   const quoted = n => new RegExp(`['"\`/]${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}['"\`]`);
   // (a hub's name in a UI test is its import in the page, import('/js/i18n.js'): no UI test of it, #4166)
+  // (a module's quoted name with a path names that module only, #7167: '../core/asm.js' is not packages/silinx-msp430/src/asm.js;
+  // a bare name, 'asm.js', or a path that ends the module's, './src/index.js', '/js/git.js', names any module of that name; a
+  // data file's name, 'README.md' in '/notes/README.md', a file served or read elsewhere, as before)
+  const names = f => {
+    const base = path.posix.basename(f), at = f.split('/');
+    const re = new RegExp(`(['"\`]|[\\s(])([^'"\`\\s(]*?)${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}['"\`]`, 'g');
+    const its = q => !/\.m?js$/.test(f) || q.split('/').filter(p => p && p !== '.' && p !== '..' && !/[${}:]/.test(p)).every((p, i, ps) => at[at.length - ps.length + i] === p);
+    // (a quote's whole name, its path's ('../core/asm.js', `${url}/sw.js`, `${siteUrl}sw.js`), or a path in a message or a
+    // comment, 'unreachable /sw.js', "(core/c-pragma.js's constArgs)")
+    const begins = m => /[\s(]/.test(m[1]) ? /\/$/.test(m[2]) : /(^|[/}])$/.test(m[2]);
+    return text => [...text.matchAll(re)].some(m => begins(m) && its(m[2] + base));
+  };
   for (const f of changed) {
-    const names = [quoted(f), quoted(path.posix.basename(f))];
+    const named = names(f);
     for (const [t, text] of Object.entries(files))
-      if ((isUnit(t) || (isUi(t) && !hub(f))) && t !== f && names.some(r => r.test(text))) (isUnit(t) ? unit : ui).add(t);
+      if ((isUnit(t) || (isUi(t) && !hub(f))) && t !== f && named(text)) (isUnit(t) ? unit : ui).add(t);
   }
   // the MCP tests that call a changed module's tool by name (#5951: New Source's change broke five, which reach
   // server/mcp-new-source.js through server/mcp.js, no import of theirs)
@@ -247,7 +259,9 @@ export function relatedTests(files, changed, { hubs = HUBS } = {}) {
   for (const f of ch) {
     if (!/\.m?js$/.test(f) || inTests(f)) continue;
     const name = path.posix.basename(f).replace(/\.m?js$/, '');
-    for (const dir of UNIT_DIRS) if (files[`${dir}/${name}.test.js`] != null) unit.add(`${dir}/${name}.test.js`);
+    // (not a test of its name that imports another file of that name, #7167: test/asm.test.js is core/asm.js's, not the MSP430's)
+    const other = t => deps[t].some(d => d !== f && path.posix.basename(d) === path.posix.basename(f)) && !deps[t].includes(f);
+    for (const dir of UNIT_DIRS) if (files[`${dir}/${name}.test.js`] != null && !other(`${dir}/${name}.test.js`)) unit.add(`${dir}/${name}.test.js`);
     // (a hub's own UI test when it changed itself, not when it only re-exports a changed module, #4166)
     if (f.startsWith('web/js/') && files[`test/ui/${name}.test.js`] != null && (!hub(f) || changed.includes(f))) ui.add(`test/ui/${name}.test.js`);
   }
