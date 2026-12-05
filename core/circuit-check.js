@@ -21,7 +21,35 @@ const part = (id) => ({ kind: 'part', id });
 /** The circuit's problems: [{ severity: 'error' | 'warning', message, ref: { kind: 'part' | 'wire', id } }]. */
 // (`modules`: the project's, a KiCad part modelled by one of them checked against it, #4283; `runner`: their live models,
 // one that cannot run in Try it said, #4284; `path`: its file's, a board in a circuit other than the bench said, #6809)
-export function checkCircuit(m, nets = circuitNets(m), { modules = null, runner = null, path = null } = {}) {
+/** The path of circuits from the module `from` back to the circuit `to` through the chips of the project's circuits
+ *  (`chips`: { circuit's module, lower case: [its chips' modules] }): [from, …, to], or null (none: no cycle). */
+export function circuitCycle(from, to, chips) {
+  const target = String(to ?? '').toLowerCase(), seen = new Set();
+  const walk = (name, path) => {
+    const k = String(name).toLowerCase();
+    if (k === target) return path;
+    if (seen.has(k)) return null;
+    seen.add(k);
+    for (const next of chips[k] ?? []) { const r = walk(next, [...path, next]); if (r) return r; }
+    return null;
+  };
+  return walk(from, [from]);
+}
+
+/** The chips' modules of each circuit (`circuits`: { path: text }, the project's .circ.json): { its module, lower case:
+ *  [the modules of its parts module:<name>] } (#7195, checkCircuit's circuitChips). */
+export function circuitChipsOf(circuits = {}) {
+  const out = {};
+  for (const text of Object.values(circuits)) {
+    let c;
+    try { c = JSON.parse(text); } catch { continue; }
+    if (!c?.name || !Array.isArray(c.parts)) continue;
+    out[String(c.name).toLowerCase()] = c.parts.filter((x) => /^module:/i.test(String(x.type ?? ''))).map((x) => String(x.type).slice(7).toLowerCase());
+  }
+  return out;
+}
+
+export function checkCircuit(m, nets = circuitNets(m), { modules = null, runner = null, path = null, circuitChips = null } = {}) {
   const out = [];
   const say = { err: (message, ref) => out.push({ severity: 'error', message, ref }), warn: (message, ref) => out.push({ severity: 'warning', message, ref }) };
   const ids = checkNames(m, say);
@@ -42,6 +70,8 @@ export function checkCircuit(m, nets = circuitNets(m), { modules = null, runner 
     // (a project's KiCad part with no logic, #4280: drawn only)
     // (a module's part, #6839: never its own circuit's module, a circuit holding itself)
     else if (d?.fromModule && d.module.toLowerCase() === String(m.name ?? '').toLowerCase()) say.err(`${p.id} (${d.module}): a circuit cannot hold its own module`, part(p.id));
+    // (#7195: nor itself through other circuits, at any depth: `circuitChips` the project's circuits' chips' modules)
+    else if (d?.fromModule && circuitChips && circuitCycle(d.module, m.name, circuitChips)) say.err(`${p.id} (${d.module}): a circuit cannot hold itself: ${[m.name, ...circuitCycle(d.module, m.name, circuitChips)].join(' → ')}`, part(p.id));
     else if (d?.kind === 'model') continue;   // (checkModels, below)
     // (a part package's bits work, #6394: its switches drive their pins, its LEDs light)
     else if (d?.kind === 'drawn' && !d.pkgBits?.length) say.warn(`${p.id} (${d.kicad.value}) is drawn only: it is not simulated and its pins drive nothing`, part(p.id));

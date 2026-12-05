@@ -21,6 +21,7 @@ import { deviceKind, deviceViews } from './source-types.js';
 import { checkSymbols } from './symbol-sync.js';
 
 import { hdlOf, ownLanguage, parseSourceLanguage, sourceLanguageIn, withFileChoice } from './preferred-language.js';
+import { circuitChipsOf } from './circuit-check.js';
 const kindOf = path => VIEW_RE.exec(path)?.[1].toLowerCase();
 const indent = path => (kindOf(path) === 'sch' ? 1 : 2);
 const isVerilog = file => /\.s?v$/i.test(file);
@@ -50,7 +51,10 @@ export async function projectHdl(P, name) {
   // chip, core/circuit-live-model.js)
   const fsms = {};
   for (const f of (await P.fileTree(name)).filter((x) => /\.(fsm|asm|tt|bool|pn)\.json$/i.test(x))) fsms[f] = await P.readFile(name, f).catch(() => '');
-  return { modules: await projectModules(P, name), runner: withDrawingModels(modelRunners(lib), fsms) };
+  // (the project's circuits' chips, #7195: a circuit holding itself through others refused by its Check)
+  const circs = {};
+  for (const f of (await P.fileTree(name)).filter((x) => /\.circ\.json$/i.test(x))) circs[f] = await P.readFile(name, f).catch(() => '');
+  return { modules: await projectModules(P, name), runner: withDrawingModels(modelRunners(lib), fsms), circuitChips: circuitChipsOf(circs) };
 }
 
 /** The project's symbol files: { path: text }. */

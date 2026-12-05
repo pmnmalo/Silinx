@@ -604,6 +604,7 @@ export const CIRCUIT_PT_PATTERNS = [
   [/^The palette's symbol (\w+), the project's module (\w+) \((.+)\): simulated by it, in Try it and in the HDL\.$/, 'O símbolo $1 da paleta, o módulo $2 do projeto ($3): simulado por ele, no Experimentar e no HDL.'],
   [/^A level of the (\w+) symbol's composition: simulated by its own HDL, in Try it and in the circuit's HDL\.$/, 'Um nível da composição do símbolo $1: simulado pelo seu próprio HDL, no Experimentar e no HDL do circuito.'],
   [/^(\w+) \((\w+)\): a circuit cannot hold its own module$/, '$1 ($2): um circuito não pode conter o seu próprio módulo'],
+  [/^(\w+) \((\w+)\): a circuit cannot hold itself: (.+)$/, '$1 ($2): um circuito não pode conter-se a si próprio: $3'],   // (through others, #7195)
   [/^(\w+), the project's module \((.+)\): click it, then the drawing \(Esc: done\)$/, '$1, módulo do projeto ($2): clique nele e depois no desenho (Esc: terminar)'],
   [/^(\w+), the project's module: click it, then the drawing \(Esc: done\)$/, '$1, o módulo do projeto: clique nele e depois no desenho (Esc: terminar)'],
   // (a schematic's palette block, a level of its composition, #7052)
