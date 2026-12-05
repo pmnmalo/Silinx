@@ -78,7 +78,7 @@ uiTest('#2298 browser edition: the Tang Nano 9K\'s .fs made in the browser, load
   await page.treeRow('#procs', 'Configure Target Device', { dbl: true, exact: true });
   await page.waitFor(() => /^Configuration file: build\/\w+\.fs \(2069320 bytes\)$/.test(document.querySelector('.doc:not([hidden]) .imp-file')?.textContent || ''), [], { what: 'the program page' });
   const texts = await pageTexts(page);
-  assert.deepEqual(texts.slice(0, 5), ['Program the Gowin GW1N — SRAM', 'Board:', 'Sipeed Tang Nano 9K', 'Programmer:', 'the board\'s USB (BL702), from the browser (WebUSB)']);
+  assert.deepEqual(texts.slice(0, 5), ['Program the Gowin GW1NR-9C — SRAM', 'Board:', 'Sipeed Tang Nano 9K', 'Programmer:', 'the board\'s USB (BL702), from the browser (WebUSB)']);
   const before = (await page.consoleText()).length;
   await page.click('.doc:not([hidden]) .open-program');
   await page.waitConsole(/FPGA programmed: the design runs until the board is powered off\.|Programming the FPGA failed/, { timeout: 120000 });
@@ -99,7 +99,7 @@ uiTest('#2298 browser edition: the Tang Nano 9K\'s .fs made in the browser, load
     await page.waitFor(() => window.Silinx.project?.name === 'WebTang', [], { what: 'WebTang' });
     await page.eval(() => window.SilinxApp.openImpact());
     await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .open-program'), [], { what: 'the program page' });
-    assert.deepEqual((await pageTexts(page)).slice(0, 7), ['Programar o Gowin GW1N — SRAM', 'Placa:', 'Sipeed Tang Nano 9K', 'Programador:', 'a USB da placa (BL702), a partir do browser (WebUSB)',
+    assert.deepEqual((await pageTexts(page)).slice(0, 7), ['Programar o Gowin GW1NR-9C — SRAM', 'Placa:', 'Sipeed Tang Nano 9K', 'Programador:', 'a USB da placa (BL702), a partir do browser (WebUSB)',
       'Ficheiro de configuração (.fs):', 'build/top.fs']);
   } finally { await page.eval(() => localStorage.removeItem('silinx.lang')); }
 }, { url: () => 'about:blank', timeout: 400000 });
@@ -118,7 +118,7 @@ uiTest('#7043 browser edition: the Tang Primer 25K\'s .fs made in the browser, l
   await page.treeRow('#procs', 'Configure Target Device', { dbl: true, exact: true });
   await page.waitFor(() => /^Configuration file: build\/\w+\.fs \(\d+ bytes\)$/.test(document.querySelector('.doc:not([hidden]) .imp-file')?.textContent || ''), [], { what: 'the program page' });
   const texts = await pageTexts(page);
-  assert.deepEqual(texts.slice(2, 5), ['Sipeed Tang Primer 25K', 'Programmer:', 'the board\'s USB (BL616), from the browser (WebUSB)']);
+  assert.deepEqual(texts.slice(0, 5), ['Program the Gowin GW5A-25A — SRAM', 'Board:', 'Sipeed Tang Primer 25K', 'Programmer:', 'the board\'s USB (BL616), from the browser (WebUSB)']);
   const before = (await page.consoleText()).length;
   await page.click('.doc:not([hidden]) .open-program');
   await page.waitConsole(/FPGA programmed: the design runs until the board is powered off\.|Programming the FPGA failed/, { timeout: 180000 });
@@ -137,7 +137,7 @@ uiTest('#7134 browser edition: the Tang Nano 20K\'s program page offers its BL61
   await newProject(page, 'WebTang20', 'blinky-fpga', 'tangnano20k');
   await page.eval(() => window.SilinxApp.openImpact());
   await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .open-program'), [], { what: 'the program page' });
-  assert.deepEqual((await pageTexts(page)).slice(0, 5), ['Program the Gowin GW1N — SRAM', 'Board:', 'Sipeed Tang Nano 20K', 'Programmer:', 'the board\'s USB (BL616), from the browser (WebUSB)']);
+  assert.deepEqual((await pageTexts(page)).slice(0, 5), ['Program the Gowin GW2AR-18C — SRAM', 'Board:', 'Sipeed Tang Nano 20K', 'Programmer:', 'the board\'s USB (BL616), from the browser (WebUSB)']);
   await page.eval(() => localStorage.setItem('silinx.lang', 'pt'));
   try {
     await boot(page);
@@ -146,7 +146,7 @@ uiTest('#7134 browser edition: the Tang Nano 20K\'s program page offers its BL61
     await page.waitFor(() => window.Silinx.project?.name === 'WebTang20', [], { what: 'WebTang20' });
     await page.eval(() => window.SilinxApp.openImpact());
     await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .open-program'), [], { what: 'the program page' });
-    assert.deepEqual((await pageTexts(page)).slice(0, 5), ['Programar o Gowin GW1N — SRAM', 'Placa:', 'Sipeed Tang Nano 20K', 'Programador:', 'a USB da placa (BL616), a partir do browser (WebUSB)']);
+    assert.deepEqual((await pageTexts(page)).slice(0, 5), ['Programar o Gowin GW2AR-18C — SRAM', 'Placa:', 'Sipeed Tang Nano 20K', 'Programador:', 'a USB da placa (BL616), a partir do browser (WebUSB)']);
   } finally { await page.eval(() => localStorage.removeItem('silinx.lang')); }
 }, { url: () => 'about:blank', timeout: 120000 });
 

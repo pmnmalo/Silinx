@@ -12,6 +12,7 @@ import { countEvent } from './analytics.js';
 import { runImpl } from './implement.js';
 import { projectTool } from './processes.js';
 import { deviceFamily, familyName } from '/packages/silinx-fpga/src/parts.js';
+import { familyProfile } from '/core/family-profile.js';
 import { refusedProject, isTrusted } from '/core/trust.js';
 import { noWebUsb } from '/core/webusb-support.js';
 
@@ -70,7 +71,10 @@ export function mountOpenProgram(page) {
     finally { busy = false; }
   };
 
-  const fam = familyName(deviceFamily(pj?.device));
+  // (a Gowin board by its part: the family's name, GW1N, is not the Tang Nano 20K's GW2AR nor the Tang Primer 25K's GW5A, #7188)
+  const family = deviceFamily(pj?.device);
+  const { programTitle } = familyProfile(family);
+  const fam = programTitle && pj?.device?.part ? programTitle(pj.device.part) : familyName(family);
   page.append(
     h('h2', {}, `Program the ${fam} — ${flash ? 'SPI flash' : 'SRAM'}`),
     h('div', { class: 'form-grid imp-settings', style: { maxWidth: '760px' } },

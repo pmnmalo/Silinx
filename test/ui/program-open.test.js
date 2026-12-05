@@ -24,7 +24,7 @@ const CASES = {
   gowin: { board: 'tangnano9k', boardName: 'Sipeed Tang Nano 9K', device: { family: 'gowin', part: 'gw1nr-9c', package: 'qn88', speed: '-6' }, ext: '.fs', usb: 'BL702', fpgaBoard: 'tangnano9k',
     constraints: ['constraints/top.cst', 'IO_LOC "clk" 52;\nIO_LOC "led[0]" 10;\nIO_LOC "led[1]" 11;\n'],
     file: () => gowinFs(), other: () => gowinFs({ idcode: 0x0900281b }),
-    refused: "bitstream is for the IDCODE 0x0900281b but the target device 'GW1NR-9C' is 0x1100481b: not programmed", fam: 'Gowin GW1N', ptFam: 'Gowin GW1N' },
+    refused: "bitstream is for the IDCODE 0x0900281b but the target device 'GW1NR-9C' is 0x1100481b: not programmed", fam: 'Gowin GW1NR-9C', ptFam: 'Gowin GW1NR-9C' },
   // (#6200) the MachXO3LF Starter Kit's FT2232H; the STEP-MXO2's STEP-FT232H module on its JTAG header, not the board's USB
   machxo3: { board: 'machxo3-sk', boardName: 'Lattice MachXO3LF Starter Kit', device: { family: 'machxo3', part: 'lcmxo3lf-6900c', package: 'bg256', speed: '-5' }, ext: '.bit', usb: 'FT2232H', fpgaBoard: 'machXO3SK',
     constraints: ['constraints/top.lpf', 'LOCATE COMP "clk" SITE "C8";\nLOCATE COMP "led[0]" SITE "H11";\nLOCATE COMP "led[1]" SITE "J13";\nFREQUENCY PORT "clk" 12 MHZ;\n'],
