@@ -210,7 +210,9 @@ test('the allow-list (#5009, #5142): the made-up home folders of two tests, in t
 test("the allow-list (#6648): TI's MSP430-GCC versions, read as addresses, in its package's files and any commit's message only", () => {
   const ti = `TI's MSP430-GCC ${dot(9, 3, 1, 2)}, its GCC ${dot(9, 3, 1, 11)}`;
   for (const f of ['packages/silinx-msp430-gcc/build/build.sh', 'test/silinx-msp430-gcc-package.test.js', 'test/check-pins.test.js',
-    '.github/workflows/silinx-msp430-gcc.yml', '(message of 1983a9e)', '(message of 0000000)']) assert.deepEqual(kinds(f, ti), [], f);
+    '.github/workflows/silinx-msp430-gcc.yml', '(message of 1983a9e)', '(message of 0000000)',
+    // (the package's SOURCES.md in its licences' text and in the notices, the pin's)
+    'scripts/licences/@silinx__msp430-gcc.txt', 'THIRD-PARTY-NOTICES.md']) assert.deepEqual(kinds(f, ti), [], f);
   // (a rebase merge changes a commit's hash: any message, not one named by its hash)
   assert.deepEqual(kinds('scripts/other.mjs', ti), [`IP address: ${dot(9, 3, 1, 2)}`, `IP address: ${dot(9, 3, 1, 11)}`]);
   assert.deepEqual(kinds('(message of 0000000)', `see ${dot(9, 3, 1, 3)}`), [`IP address: ${dot(9, 3, 1, 3)}`]);

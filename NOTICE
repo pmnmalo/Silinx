@@ -43,6 +43,11 @@ and GNU binutils 2.26, GPL-3.0-or-later, their sources at the URLs packages/sili
 with the GCC Runtime Library Exception; avr-libc, BSD-3-Clause; the Arduino AVR core, LGPL-2.1-or-later; its JavaScript,
 Silinx's, AGPL-3.0-only, its LICENSE): Silinx does not ship it, it downloads it from npm's registry on the first
 build of a sketch.
+A LaunchPad's C program is built by Texas Instruments' MSP430 toolchain in WebAssembly, the package @silinx/msp430-gcc
+(msp430-gcc 9.3.1: GCC and GNU binutils 2.34 with TI's changes, GPL-3.0-or-later, their sources at the URLs
+packages/silinx-msp430-gcc/build/build.sh pins; libgcc with the GCC Runtime Library Exception; newlib and libgloss, their
+BSD-style licences; TI's support files, BSD-3-Clause; its JavaScript, Silinx's, AGPL-3.0-only, its LICENSE): Silinx does
+not ship it, it downloads it from npm's registry on the first build of a LaunchPad's program.
 A System's Raspberry Pi Pico runs MicroPython's firmware (MIT) or CircuitPython's (Adafruit's, MIT) and the RP2040's
 bootrom (Raspberry Pi's, BSD-3-Clause; its float library mufplib for the RP2040 alone, or GPL-2.0): Silinx does not ship
 them, the local server downloads them on their first use. A System's ESP32 on JSPI runs Silinx's own build of
