@@ -226,7 +226,11 @@ export const SYSTEM_PT_PATTERNS = [
   // (an FPGA node's model, #5612)
   [/^(Emulate Bench|Emulate Node \S+): (\S+)'s (.+) model is not made yet: its flow makes it first\.$/, '$1: o modelo $3 de $2 ainda não está feito: o seu fluxo fá-lo primeiro.'],
   [/^(Emulate Bench|Emulate Node \S+): (\S+)'s (.+) model could not be made$/, '$1: o modelo $3 de $2 não pôde ser feito'],
-  [/^(Emulate Bench|Emulate Node \S+): (\S+)'s flow made no (.+) model$/, '$1: o fluxo de $2 não fez nenhum modelo $3'], [/^(\d+)% of real time$/, '$1% do tempo real'],
+  [/^(Emulate Bench|Emulate Node \S+): (\S+)'s flow made no (.+) model$/, '$1: o fluxo de $2 não fez nenhum modelo $3'],
+  // (the emulation's load, #7199: core/emulation-load.js)
+  [/^(\d+) (devices?): emulation at ([\d.]+)× real time$/, (m, n, d, r) => `${n} ${d === 'device' ? 'dispositivo' : 'dispositivos'}: emulação a ${r}× o tempo real`],
+  [/^Emulate Bench: the emulation runs at ([\d.]+)× real time \((\d+) (devices?)\), slowed down to keep up(: Silinx on your computer \(its release's zip, run with Node\.js\) runs it faster)?$/,
+    (m, r, n, d, more) => `Emular a Bancada: a emulação corre a ${r}× o tempo real (${n} ${d === 'device' ? 'dispositivo' : 'dispositivos'}), abrandada para acompanhar${more ? ': o Silinx no seu computador (o zip da sua versão, corrido com Node.js) corre-a mais depressa' : ''}`],
   // (a node's Implement in the browser edition: web/js/system-implement-ui.js, #5446)
   [/^(.+): a System's node is implemented by the local server for now \(the browser edition implements an FPGA project\)$/,
     '$1: um nó de um Sistema é implementado pelo servidor local, por agora (a edição do browser implementa um projeto FPGA)'],
