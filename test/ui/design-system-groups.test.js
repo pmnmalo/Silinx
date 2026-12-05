@@ -47,7 +47,7 @@ uiTest('#5488 the Design pane grouped by node: each node\'s folder\'s rows under
   await page.leftTab('design');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'misc'), [], { what: 'the rows' });
   // (the example on its bench, #6328: its nodes under the project's row, its bench, the top row, #6633, #6834)
-  assert.deepEqual(await groups(page), [['uno', ['lock', 'hello.asm', 'uno.ino', 'hello.hex']], ['fpga', ['uart', 'extra', 'consts']], 'misc']);   // (its constraints file Implement's Files page's, #6316)
+  assert.deepEqual(await groups(page), [['uno', ['lock', 'hello.asm', 'hello.hex']], ['fpga', ['uart', 'extra', 'consts']], 'misc']);   // (its constraints file Implement's Files page's, #6316; no sketch made for the drawing, #7197, #7271)
   // (the Arduino's drawing: its badge first, then its node's language, C, its generated C (#5486), no schematic of it; the FPGA node's module: its HDL's)
   const badges = (label) => page.eval((l) => [...[...document.querySelectorAll('#hier .row')].find((r) => r.querySelector('.lbl')?.textContent.trim() === l).querySelectorAll('.badge')].map((b) => [b.textContent, b.title]), label);
   assert.deepEqual(await badges('lock'), [['FSM', 'Open'], ['C', 'Generated from the state diagram']]);
