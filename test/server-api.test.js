@@ -755,7 +755,8 @@ test('pages carry a Content-Security-Policy: scripts only from the server and th
   const demo = await fetch(app.origin + '/asm-demo.html'), demoHtml = await demo.text();
   const styles = [...new Set([...demoHtml.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map(m => `'sha256-${crypto.createHash('sha256').update(m[1]).digest('base64')}'`))];
   assert.ok(styles.length >= 1);
-  assert.match(demo.headers.get('content-security-policy'), new RegExp(`(^|; )style-src 'self' ${styles.map(x => x.replace(/[+/]/g, '\\$&')).join(' ')}(;|$)`));
+  // (its directive compared as text, not through a RegExp built of the hashes, #7295)
+  assert.deepEqual(demo.headers.get('content-security-policy').split(/;\s*/).filter(d => d.startsWith('style-src ')), [`style-src 'self' ${styles.join(' ')}`]);
   assert.equal(r.headers.get('content-security-policy-report-only'), "require-trusted-types-for 'script'; trusted-types silinx");
   assert.equal((await fetch(app.origin + '/js/app.js')).headers.get('content-security-policy-report-only'), null);
   // #1236: every response (a page, a script, the API, an error) typed as it says, no referrer, no X-Powered-By
