@@ -480,6 +480,8 @@ export async function createProject({ name, template: given = 'empty', device, b
     const ext = constraintsExtOf(pj.device);
     if (pj.constraints && !pj.constraints.toLowerCase().endsWith(ext)) {
       await fs.rm(safeJoin(dir, pj.constraints), { force: true });
+      // (its folder left empty taken away: the board's file is written where the project says, its device's folder's, #7303)
+      await fs.rmdir(path.dirname(safeJoin(dir, pj.constraints))).catch(() => {});
       pj.constraints = pj.constraints.replace(/\.[^./]*$/, '') + ext;
     }
     if (fromOutside) pj.trusted = false;

@@ -14,6 +14,8 @@ import { QSF, boardAutoAssign, boardConstraintsText, constraintsFormatOf, experi
 import { constraintsDiagnostics } from '../core/constraints-check.js';
 
 let tmp;
+// (its files in the device's folder, as the product's: #7013, #7200; a board's constraints of another format there too, #7303)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { tmp = await scratchEnv('silinx-boards-intel-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
@@ -130,13 +132,17 @@ test('an empty project and blinky\'s on the DE0-CV: their constraints file top.q
   const P = await import('../server/projects.js');
   const r = dev.resolveBoard('de0-cv');
   await P.createProject({ name: 'emptyde0', device: r.device, board: 'de0-cv' });
-  assert.equal((await P.readProject('emptyde0')).constraints, 'constraints/top.qsf');
+  assert.equal((await P.readProject('emptyde0')).constraints, 'de0_cv/constraints/top.qsf');
   await P.createProject({ name: 'blinkyde0', template: 'blinky-fpga', device: r.device, board: 'de0-cv' });
   const pj = await P.readProject('blinkyde0');
-  assert.equal(pj.constraints, 'constraints/top.qsf');
+  // (#7303: the board's QSF in the device's folder, with its sources, no constraints folder at the project's root)
+  assert.equal(pj.constraints, 'de0_cv/constraints/top.qsf');
+  assert.ok(pj.files.some(f => f.path === 'de0_cv/src/top.vhd'));
   const dir = P.projectDir('blinkyde0');
-  assert.equal(fs.existsSync(path.join(dir, 'constraints/top.ucf')), false);
-  const text = fs.readFileSync(path.join(dir, 'constraints/top.qsf'), 'utf8');
+  assert.equal(fs.existsSync(path.join(dir, 'de0_cv/constraints/top.ucf')), false);
+  assert.ok(fs.existsSync(path.join(dir, 'de0_cv/constraints/top.qsf')));
+  assert.equal(fs.existsSync(path.join(dir, 'constraints')), false);
+  const text = fs.readFileSync(path.join(dir, 'de0_cv/constraints/top.qsf'), 'utf8');
   assert.match(text.split('\n')[0], /^# QSF for top 'top' on Terasic DE0-CV/);
   const m = QSF.read(text);
   assert.deepEqual([m.assignments.clk, m.assignments['led<0>']], [{ loc: 'PIN_M9', iostandard: '3.3-V LVTTL' }, { loc: 'PIN_AA2', iostandard: '3.3-V LVTTL' }]);
