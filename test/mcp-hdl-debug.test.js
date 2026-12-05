@@ -36,8 +36,6 @@ begin
 end;
 `;
 
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 // the board-less project d's device folder (its chip's, #7297) and its test bench there: a test bench by its folder (#7310)
 let D;
 before(async () => {

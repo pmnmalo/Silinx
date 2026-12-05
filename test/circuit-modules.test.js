@@ -18,8 +18,6 @@ import { partDef } from '../core/circuit-parts.js';
 import { halfAdder } from './circuit-helpers.mjs';
 import { scratchEnv } from './server-helpers.js';
 
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 
 const ASSEMBLIES = CIRCUIT_TEMPLATES.filter((t) => !['boards', 'io'].includes(t.id)).map((t) => t.id);
 const chipsOf = (m) => [...new Set(m.parts.map((p) => partDef(p.type)).filter((d) => d?.kind === 'ic').map((d) => `${m.name}_${d.chip.toLowerCase()}`))].sort();

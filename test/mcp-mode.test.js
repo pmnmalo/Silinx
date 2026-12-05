@@ -11,8 +11,6 @@ import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 
 let tmp;
-// (its files in the device's folder, as the product's: #7013, #7200; Board → System's node its folder, #7301)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { tmp = await scratchEnv('silinx-mcp-mode-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 

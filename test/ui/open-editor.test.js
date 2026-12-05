@@ -12,8 +12,6 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { buildSite } from './site-lib.js';
 
 let env, fake, log, site;
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => {
   env = await setupUi();
   if (env.skip) return;

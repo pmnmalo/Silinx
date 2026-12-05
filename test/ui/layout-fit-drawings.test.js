@@ -14,8 +14,6 @@ import { setupUi, uiTest, makeProject, toggleSplitEditor } from './harness.js';
 import { newPetri } from '../../core/petri.js';
 
 let env;
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;

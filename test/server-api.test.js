@@ -19,8 +19,6 @@ const codec = { deflate: d => zlib.deflateRawSync(d), inflate: d => zlib.inflate
 const zip = async files => Buffer.from(await createZip(files, codec));
 const unzip = async buf => Object.fromEntries((await readZip(new Uint8Array(buf), codec)).map(e => [e.path, textOf(e)]));
 
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 
 let tmp, app, P;
 before(async () => {

@@ -8,8 +8,6 @@ import { escRegExp } from '../core/escape.js';
 import { scratchEnv } from './server-helpers.js';
 
 let tmp;
-// (its files in the device's folder, as the product's: #7013, #7200; a new project's default constraints there, #7308)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { tmp = await scratchEnv('silinx-project-zip-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 

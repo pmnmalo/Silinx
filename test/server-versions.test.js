@@ -10,8 +10,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, startApp, sleep } from './server-helpers.js';
 
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 
 let tmp;
 before(async () => { tmp = fs.realpathSync(await scratchEnv('silinx-versions-')); });

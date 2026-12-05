@@ -12,8 +12,6 @@ import { partModeRefusal, downRefusal, benchOnlyWarnings } from '../core/mode-pa
 import { checkCircuit } from '../core/circuit-check.js';
 import { normalizeCircuit } from '../core/circuit.js';
 
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-mode-parts-'); setBuildChannel('dev'); });

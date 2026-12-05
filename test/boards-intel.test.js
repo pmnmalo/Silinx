@@ -14,8 +14,6 @@ import { QSF, boardAutoAssign, boardConstraintsText, constraintsFormatOf, experi
 import { constraintsDiagnostics } from '../core/constraints-check.js';
 
 let tmp;
-// (its files in the device's folder, as the product's: #7013, #7200; a board's constraints of another format there too, #7303)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { tmp = await scratchEnv('silinx-boards-intel-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 

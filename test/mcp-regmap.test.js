@@ -11,8 +11,6 @@ import { unlabelled } from './mcp-label.js';
 import { readRegmap, writeRegmap } from '../core/regmap.js';
 import { regmapHeader } from '../core/regmap-c.js';
 
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-mcp-regmap-'); });

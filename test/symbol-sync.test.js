@@ -11,8 +11,6 @@ import { scratchEnv } from './server-helpers.js';
 import { interfaceHash } from '../core/symbol-sync.js';
 import { normalizeSymbol } from '../core/symbol-layout.js';
 
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-symbol-sync-'); });

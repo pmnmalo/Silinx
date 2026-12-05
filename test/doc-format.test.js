@@ -17,8 +17,6 @@ import { browserStore, folderStore, projectOps } from '../web/js/project-store.j
 import { fakeDirectory } from './fixtures/fs-access-fake.js';
 import { memStorage } from './fixtures/mem-storage.js';
 import { scratchEnv } from './server-helpers.js';
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 
 let tmp, P;
 before(async () => { tmp = await scratchEnv('silinx-doc-format-'); P = await import('../server/projects.js'); });

@@ -24,8 +24,6 @@ import { normalizeDoc, generateHdl } from '../core/schdoc.js';
 import { unlabelled } from './mcp-label.js';
 import { readStamp } from '../core/hdl-cache.js';   // (the HDL files' silinx-sync line aside, #5872)
 
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const until = async (fn, what, ms = 5000) => { const t0 = Date.now(); for (;;) { const v = await fn(); if (v) return v; if (Date.now() - t0 > ms) throw new Error(`timed out: ${what}`); await sleep(25); } };
