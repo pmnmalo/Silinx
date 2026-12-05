@@ -7,6 +7,7 @@
 import { drawingC, nodeCodeOpts, isCpuLang } from './drawing-code.js';
 import { baseLang, relInNode } from './system-layout.js';
 import { VIEW_RE } from './view-hdl.js';
+import { isPythonNode } from './python-build.js';
 
 // a drawing's module by its file's name (traffic.fsm.json: traffic), as a module's drawing is named
 const moduleOf = (path) => String(path).split('/').pop().replace(VIEW_RE, '');
@@ -24,16 +25,19 @@ export function listedDrawings(node, files = []) {
 
 /**
  * The code of the drawings the microcontroller node `node` lists, made for its pins in its base language (`preferred`: the
- * project's Preferred Language, baseLang's): { units: [{ file (its name in the build: <module>.c, .cpp or .py), text,
+ * project's Preferred Language, baseLang's; a MicroPython board's in MicroPython, #7388): { units: [{ file (its name in the build: <module>.c, .cpp or .py), text,
  * from (the drawing) }], lines (what its build says), errors (each a line) }. `files` the project's paths, `read(path)`
  * a file's text. None for a node that is not a CPU's, or lists nothing.
  */
 export async function listedCode(node, files, read, preferred = null) {
-  const lang = baseLang(node, preferred);
+  // (a MicroPython board's in MicroPython, #7388: its program's language, whatever the project's)
+  const lang = isPythonNode(node) ? 'micropython' : baseLang(node, preferred);
   if (!isCpuLang(lang) || !node?.modules?.length) return { units: [], lines: [], errors: [] };
   const { drawings, missing } = listedDrawings(node, files);
   const units = [], lines = [], errors = [];
   for (const m of missing) lines.push(`WARNING: System node ${node.id}: its module ${m} (its Modules) is no drawing of the project`);
+  // (CircuitPython's: a drawing's code for it not made yet, #7388)
+  if (node.runtime === 'circuitpython') return { units, lines, errors: drawings.map((p) => `ERROR: System node ${node.id}: ${p}: a drawing's code for CircuitPython is not made yet: only MicroPython's is`) };
   for (const p of drawings) {
     const r = drawingC(p, await read(p), { lang, ...nodeCodeOpts(node) });
     if (r.errors.length) { errors.push(...r.errors.map((e) => `ERROR: System node ${node.id}: ${e}`)); continue; }

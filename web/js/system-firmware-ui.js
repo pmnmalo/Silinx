@@ -162,7 +162,7 @@ async function checkHere(node, files, what) {
   procState.busy = true;
   try {
     const { checkPython } = await import('/core/py-check.js');
-    const r = await buildPythonNode(node, files, f => api.readFile(S.project.name, f), (t, f) => checkPython(t, f).catch(() => null));
+    const r = await buildPythonNode(node, files, f => api.readFile(S.project.name, f), (t, f) => checkPython(t, f).catch(() => null), S.project?.preferredLanguage);
     for (const l of r.lines) R.log(l, cls(l));
     if (!r.ok) { R.log(`ERROR: System node ${node.id}: ${r.error}`, 'err'); R.log(`\nProcess failed: the System node(s) ${node.id} failed`, 'err', { diag: true }); return false; }
     await api.writeFile(S.project.name, memoryReportPath(node.id), memoryReportText(r.memory));

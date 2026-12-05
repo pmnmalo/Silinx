@@ -7,6 +7,7 @@
 import { mcuBoard } from './system-doc.js';
 import { relInNode } from './system-layout.js';
 import { pythonNodeFiles } from './python-build.js';
+import { listedCode } from './listed-code.js';
 import { microbitHex } from './microbit-hex.js';
 import { MICROBIT_FIRMWARE } from './microbit-firmware.js';
 import { microbitHexPath } from './system-plan.js';
@@ -36,10 +37,17 @@ export function microbitFiles(node, files) {
 export async function buildMicrobitHex(node, files, read, firmware) {
   const path = microbitHexPath(node), m = microbitFiles(node, files);
   if (m.error) return { ok: false, lines: [`ERROR: ${m.error}`], error: m.error };
+  // (the drawn modules it lists from outside its folder, #7388: their MicroPython in its file system beside its files;
+  // their lines its Build's, buildPythonNode's)
+  const listed = await listedCode(node, files, read);
+  if (listed.errors.length) return { ok: false, lines: listed.errors, error: `${node.id}: a module it lists is not made (${listed.errors.length} error(s))` };
+  const clash = listed.units.find(u => m.files.some(f => f.name === u.file));
+  if (clash) return { ok: false, lines: [`ERROR: ${node.id}: its module ${clash.from} is ${clash.file} in its file system, and its folder has one too: rename one`], error: `${node.id}: two ${clash.file}` };
+  for (const u of listed.units) m.files.push({ path: u.from, name: u.file, text: u.text });
   let text;
   try { text = await firmware(); } catch (e) { return { ok: false, lines: [`ERROR: ${node.id}: ${e.message}`], error: `${node.id}: its .hex needs MicroPython's firmware: ${e.message}` }; }
   try {
-    const r = microbitHex(text, await Promise.all(m.files.map(async f => ({ name: f.name, data: await read(f.path) }))));
+    const r = microbitHex(text, await Promise.all(m.files.map(async f => ({ name: f.name, data: f.text ?? await read(f.path) }))));
     return { ok: true, path, hex: r.hex, lines: [`System node ${node.id}: its .hex for the micro:bit's USB drive, ${path}: ${MICROBIT_FIRMWARE.what} and ${m.files.map(f => (f.name === f.path.split('/').pop() ? f.name : `${f.path.split('/').pop()} as ${f.name}`)).join(', ')} in its file system (${r.used} of ${r.size} bytes).`] };
   } catch (e) { return { ok: false, lines: [`ERROR: ${node.id}: ${e.message}`], error: `${node.id}: ${e.message}` }; }
 }

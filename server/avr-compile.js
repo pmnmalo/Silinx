@@ -16,7 +16,7 @@ import { projectSystem } from '../core/project-system.js';
 import { systemFileOf, readSystem, systemFileText } from '../core/system-doc.js';
 import { changeNode } from '../core/system-edit.js';
 import { buildNodeSketch } from '../core/avr-sketch-build.js';
-import { listedCode } from '../core/listed-code.js';
+import { listedCode, listedDrawings } from '../core/listed-code.js';
 import { debugElfPath, elfText } from '../core/c-debug.js';
 import { AVR_GCC_NAME } from '../core/avr-gcc-pin.js';
 import { AVR_CORE, AVR_FQBN, assembleNode, compilerMessages, firmwareRefusal, nodeAssembly, nodeSketch, sketchFileOf } from '../core/avr-compile.js';
@@ -274,13 +274,13 @@ export async function startFirmwareCompile(name, { node } = {}) {
 // from recorded); its result (a micro:bit's: { node, hex }) or null
 async function pythonOne(j, name, sys, n) {
   const { checkPython } = await import('../core/py-check.js');
-  const r = await buildPythonNode(n, sys.files, f => P.readFile(name, f), checkPython);
+  const r = await buildPythonNode(n, sys.files, f => P.readFile(name, f), checkPython, sys.preferred);
   for (const l of r.lines) j.log(l);
   if (!r.ok) throw new Error(r.error);
   await writeMemoryReport(name, r.memory);
   if (!isMicrobitNode(n)) return null;
   const { microbitFirmwareText } = await import('./microbit-firmware.js');
-  const record = await takeBuildRecord(name, n, microbitSources(n, sys.files));
+  const record = await takeBuildRecord(name, n, [...microbitSources(n, sys.files), ...listedDrawings(n, sys.files).drawings]);   // (its listed drawings too, #7388)
   const h = await buildMicrobitHex(n, sys.files, f => P.readFile(name, f), microbitFirmwareText);
   for (const l of h.lines) j.log(l);
   if (!h.ok) throw new Error(h.error);

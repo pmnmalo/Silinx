@@ -57,6 +57,7 @@ export async function prepareHere(sys, { emulate = false, stimulus = null, model
     firmware: async p => (/\.elf$/i.test(p) ? api.readFileBytes(S.project.name, p) : api.readFile(S.project.name, p)),   // (an .elf's bytes, #5198)
     circuit: p => designState.viewTexts?.[p] ?? api.readFile(S.project.name, p),   // (a circuit node's, #5215)
     nodeFiles: id => (filesState.fileTree || []).filter(f => relInNode(f, id) != null),   // (a CircuitPython node's drive's, #5697)
+    projectFiles: () => filesState.fileTree || [],   // (the drawings a MicroPython node lists, #7388)
     regmap: m => regmapFor(designState.viewTexts, designs[m] ? hierModules(designs[m].top) : [m]),   // (a module made from a register map, or one instancing it: its accesses, #5288)
     breakpoints,   // (a Simulate run's: its processors' programs', #6565)
     debug: emulate,   // (Emulate's Pause: a Pico's MicroPython hooked, #6649)

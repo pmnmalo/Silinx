@@ -16,6 +16,7 @@ import { mcuBoard } from './system-doc.js';
 import { RUNTIME_NAMES } from './rp2040-firmware.js';
 import { relInNode } from './system-layout.js';
 import { isNodeFile } from './micropython-files.js';
+import { listedCode } from './listed-code.js';
 import { programDebug } from './program-vars.js';
 import { nodeBreaks } from './system-breaks.js';
 import { termsSince } from './system-report-delta.js';
@@ -53,11 +54,12 @@ export const runTimeText = ps => (ps >= 1e12 ? `${+(ps / 1e12).toFixed(3)} s` : 
  * does not compile, a firmware not read). ports: { module: [{ name, dir, width }] }; regmap(module): the register map
  * the module is made from or instances (core/regmap.js regmapFor), or null (#5288: its link's accesses said); circuit(path):
  * a circuit node's .circ.json's text (#5215); nodeFiles(id): the paths of a node's folder (a CircuitPython node's other
- * files, read with `firmware` into its firmware's `files`, its drive's, #5697; an assembly program's source, its
+ * files, read with `firmware` into its firmware's `files`, its drive's, #5697; projectFiles(): the project's paths, where the
+ * drawings a MicroPython node lists are, #7388, nodeFiles' when none; an assembly program's source, its
  * firmware's `vars`, `debug` and `breaks`, #6558, #6565); breakpoints: the Simulation Properties' [{ file, line }]; debug:
  * a run that may be paused with no breakpoint (Emulate Bench's, the MCP's pause or steps: a Pico's MicroPython hooked, #6649).
  */
-export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap = null, circuit = null, nodeFiles = null, breakpoints = [], debug: pausable = false, chips = null }) {
+export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap = null, circuit = null, nodeFiles = null, projectFiles = null, breakpoints = [], debug: pausable = false, chips = null }) {
   let circuits = {};
   for (const n of sys.nodes.filter(x => x.kind === 'circuit' && x.circuit)) {
     try { circuits[n.id] = normalizeCircuit(JSON.parse(await circuit(n.circuit))); } catch (e) { return { error: `${n.id}: its circuit ${n.circuit} cannot be read: ${e.message}` }; }
@@ -103,6 +105,12 @@ export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap 
       const files = fw[n.id].files = [];
       for (const p of (await nodeFiles(n.id)).filter(p => p !== n.firmware && relInNode(p, n.id) != null && mine(relInNode(p, n.id)))) {
         try { files.push({ name: relInNode(p, n.id), data: await firmware(p) }); } catch (e) { return { error: `${n.id}: its file ${p} cannot be read: ${e.message}` }; }
+      }
+      // (the drawn modules it lists from outside its folder, #7388: their MicroPython beside its files, as on its board)
+      if (n.modules?.length) {
+        const listed = await listedCode(n, await (projectFiles ?? nodeFiles)(n.id), firmware);
+        if (listed.errors.length) return { error: listed.errors.map(e => e.replace(/^ERROR: /, '')).join('; ') };
+        for (const u of listed.units) if (!files.some(f => f.name === u.file)) files.push({ name: u.file, data: u.text });
       }
     }
   }
