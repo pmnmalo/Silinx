@@ -31,7 +31,8 @@ uiTest('#3533 #3699 #4257 #4322 the Teaching tab: the labs and the exercises (no
   await page.leftTab('start');
   await page.waitFor(() => document.querySelector('#start-page .start-box h3'), [], { what: 'the Start page' });
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#start-page .start-box h3')].map((e) => e.textContent).filter((t) => t === 'Teaching')), []);
-  // a project open: the tab last, after Libraries and the Collaboration tab (#4215, #4577), its label and icon; its commands, each its dialog
+  // a project open: the tab last, after the Collaboration tab (#4215, #4577), its label and icon; its commands, each its dialog (the
+  // development build's: a release hides it, #7391, test/ui/teaching-release.test.js)
   await makeProject(env, { name: 'TeachTab', template: 'gates-fpga' });
   await page.openProject('TeachTab');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#left-tabs .tab[data-page]')].map((t) => t.dataset.page).filter((p) => !['procs', 'emu'].includes(p))),
