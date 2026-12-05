@@ -11,7 +11,8 @@ import { nodeMoves, ownedOf, moved, relinked } from './mode-change.js';
 import { renameEntries } from './project-entries.js';
 import { relInNode } from './system-layout.js';
 import { isName } from './ident.js';
-import { BENCH_PATH } from './system-doc.js';
+import { BENCH_PATH, isSystemFile } from './system-doc.js';
+import { isSystemProject } from './project-kind.js';
 
 export { folderBase } from './import-source.js';
 
@@ -44,6 +45,9 @@ const read = (text) => { try { return JSON.parse(text); } catch { return null; }
  * part's label when its folder holds the project's files already, else its default (deviceFolderName).
  */
 export function singleDeviceLayout(pj, files = [], texts = {}) {
+  // (a System's, a multi-device project's or one with a System document of before, never a single device's however many
+  // devices its bench holds: its nodes' folders as they are, #7348)
+  if (isSystemProject(pj) || files.some(isSystemFile)) return null;
   const bench = read(texts[BENCH_PATH] ?? '');
   const devs = bench ? benchDevices(bench) : [];
   if (devs.length !== 1 || devs[0].kind === 'instrument') return null;
