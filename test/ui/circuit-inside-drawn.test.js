@@ -12,6 +12,8 @@ import { partPins } from '../../core/circuit-parts.js';
 import { checkCircuit } from '../../core/circuit-check.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const ED = '.doc:not([hidden]) .circuit-editor';
@@ -51,11 +53,11 @@ const inside = (page, id) => page.eval((ed, u) => {
 uiTest('#4934 Show inside: the 7475\'s four latches as its datasheet draws them, their enables shared by pairs; the 74375\'s; IEEE and IEC, Portuguese', () => env, async (page) => {
   const m = circuit();
   assert.deepEqual(checkCircuit(m).map((x) => `${x.severity}: ${x.message}`), []);
-  await makeProject(env, { name: 'LatchPj', top: '', files: { 'src/latches.circ.json': JSON.stringify(m, null, 2) } });
+  await makeProject(env, { name: 'LatchPj', top: '', files: { 'xc3s250e/src/latches.circ.json': JSON.stringify(m, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('LatchPj');
   await page.eval(() => { for (const k of ['silinx.circuit.inside', 'silinx.symbols', 'silinx.circuit.hops']) try { localStorage.removeItem(k); } catch { /* none */ } });
-  await page.eval(() => window.SilinxApp.openFile('src/latches.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/latches.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=U2]`), [ED], { what: 'the circuit editor' });
   await page.click(`${ED} .circ-inside`);
   await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-block`).length === 8, [ED], { what: 'the latches' });

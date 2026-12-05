@@ -14,15 +14,17 @@ import { setupUi, uiTest, makeProject, toggleSplitEditor } from './harness.js';
 import { newPetri } from '../../core/petri.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const warnings = page => page.console.filter(m => /^warn|^error/.test(m.type)).map(m => m.text);
 
-const FSM = 'fsm:src/traffic.fsm.json', ASM = 'asm:src/speed_ctrl.asm.json', PN = 'pn:src/ctl.pn.json';
+const FSM = 'fsm:basys2/src/traffic.fsm.json', ASM = 'asm:basys2/src/speed_ctrl.asm.json', PN = 'pn:basys2/src/ctl.pn.json';
 const asm = JSON.parse(fs.readFileSync(new URL('../../examples/blinky-fpga/src/speed_ctrl.asm.json', import.meta.url), 'utf8'));
 delete asm.generatedFile;
-const files = { 'src/speed_ctrl.asm.json': JSON.stringify(asm, null, 2), 'src/ctl.pn.json': JSON.stringify(newPetri('ctl', 'vhdl'), null, 2) };
+const files = { 'basys2/src/speed_ctrl.asm.json': JSON.stringify(asm, null, 2), 'basys2/src/ctl.pn.json': JSON.stringify(newPetri('ctl', 'vhdl'), null, 2) };
 
 // a drawing's view (its transform), and whether it is the Full View at the current size (its own fit changes nothing)
 const VP = '.fsm-vp, .asm-vp, .pn-world';
@@ -104,7 +106,7 @@ uiTest('#3804 Split editor: the drawing fitted when split and unsplit, each view
   // the ASM chart opened on the right (the side worked in): both shown
   await open(page, ASM);
   assert.ok(await shown(page, FSM) && await shown(page, ASM), 'side by side');
-  assert.ok(await page.eval(() => window.Silinx.docs.find(d => d.id === 'asm:src/speed_ctrl.asm.json').el.classList.contains('pane-b')));
+  assert.ok(await page.eval(() => window.Silinx.docs.find(d => d.id === 'asm:basys2/src/speed_ctrl.asm.json').el.classList.contains('pane-b')));
   // the room changed (the side panel, or the signal): each view fitted
   const ta = await zoomIn(page, FSM), tb = await zoomIn(page, ASM);
   await page.click('#task-view [data-act="side"]');
@@ -114,18 +116,18 @@ uiTest('#3804 Split editor: the drawing fitted when split and unsplit, each view
   // unsplit: the ASM chart in front fitted to its whole room; the state diagram behind it fitted once shown
   t = await zoomIn(page, ASM);
   const behind = await zoomIn(page, FSM);
-  await page.eval(() => window.SilinxApp.activateDoc(window.Silinx.docs.find(d => d.id === 'asm:src/speed_ctrl.asm.json')));
+  await page.eval(() => window.SilinxApp.activateDoc(window.Silinx.docs.find(d => d.id === 'asm:basys2/src/speed_ctrl.asm.json')));
   await toggleSplitEditor(page);
   await page.waitFor(() => !document.getElementById('workspace').classList.contains('split'), [], { what: 'unsplit' });
   await expectFitted(page, ASM, 'unsplit', t);
   assert.equal(await shown(page, FSM), false);
   assert.equal(await view(page, FSM), behind, 'hidden: left as it is');
-  await page.eval(() => window.SilinxApp.activateDoc(window.Silinx.docs.find(d => d.id === 'fsm:src/traffic.fsm.json')));
+  await page.eval(() => window.SilinxApp.activateDoc(window.Silinx.docs.find(d => d.id === 'fsm:basys2/src/traffic.fsm.json')));
   await expectFitted(page, FSM, 'shown in its new room', behind);
 
   // a text editor: its scroll as it was
-  await page.eval(() => window.SilinxApp.openFile('src/traffic.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/traffic.vhd' && window.Silinx.active.el.querySelector('.cm-scroller'), [], { what: 'the VHDL' });
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/traffic.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/traffic.vhd' && window.Silinx.active.el.querySelector('.cm-scroller'), [], { what: 'the VHDL' });
   const top = await page.eval(() => { const s = window.Silinx.active.el.querySelector('.cm-scroller'); s.scrollTop = 120; return s.scrollTop; });
   assert.ok(top > 0, 'scrolled');
   await page.click('#task-view [data-act="console"]');

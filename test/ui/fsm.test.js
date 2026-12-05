@@ -17,6 +17,8 @@ import { simulate } from '../../core/compile.js';
 
 const ACT = { Fit: 'fit', '+': 'zin', '−': 'zout' };
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -78,7 +80,7 @@ const statePos = (page, id) => page.eval((ed, sid) => {
 const diagRows = (page, file) => page.eval((f) => ['console-errors', 'console-warnings'].map((id) => [...document.querySelectorAll(`#${id} .diag`)].map((r) => r.textContent).filter((t) => t.includes(`"${f}"`))), file);
 
 uiTest('State diagram (FSM): New Source, states and transitions drawn and edited, tables, truth tables, linked HDL following it (read-only, #1176)', E, async (page) => {
-  await makeProject(env, { name: 'FsmPj', files: { 'src/det.fsm.json': JSON.stringify(newFsm('det'), null, 2) } });
+  await makeProject(env, { name: 'FsmPj', files: { 'xc3s250e/src/det.fsm.json': JSON.stringify(newFsm('det'), null, 2) } });
   await page.openProject('FsmPj');
   await page.menu('Project', 'Add Source…');
   await page.waitDialog('Add Source');
@@ -86,14 +88,14 @@ uiTest('State diagram (FSM): New Source, states and transitions drawn and edited
   assert.equal(types.indexOf('Finite State Machine (FSM)') + 1, types.indexOf('Algorithmic State Machine (ASM)'), types.join(' | '));   // FSM listed just before ASM
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
-  await page.eval(() => window.SilinxApp.openFsm('src/det.fsm.json'));
-  await page.waitFor((ed) => window.Silinx.active?.id === 'fsm:src/det.fsm.json' && document.querySelector(ed), [ED], { what: 'state diagram editor' });
+  await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/det.fsm.json'));
+  await page.waitFor((ed) => window.Silinx.active?.id === 'fsm:xc3s250e/src/det.fsm.json' && document.querySelector(ed), [ED], { what: 'state diagram editor' });
   // the example machine: S0 -> S1 -> S2 (z = 1), the initial state with a double circle
   assert.equal(await page.eval((ed) => document.querySelectorAll(`${ed} .fsm-state`).length, ED), 3);
   assert.ok(await page.eval((ed) => !!document.querySelector(`${ed} [data-state=s1].initial .fsm-circle-in`), ED));
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} [data-state=s3] .fsm-outs`).textContent, ED), 'z=1');
   // no problems: nothing in the console's Errors and Warnings (#2737), no Problems panel
-  assert.deepEqual(await diagRows(page, 'src/det.fsm.json'), [[], []]);
+  assert.deepEqual(await diagRows(page, 'xc3s250e/src/det.fsm.json'), [[], []]);
   assert.equal(await page.eval((ed) => document.querySelectorAll(`${ed} .fsm-problems, ${ed} .asm-prob`).length, ED), 0);
   // the hierarchy lists the diagram
   await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((r) => /det\.fsm\.json/.test(r.textContent)), [], { what: 'det.fsm.json in the hierarchy' });
@@ -114,9 +116,9 @@ uiTest('State diagram (FSM): New Source, states and transitions drawn and edited
   const sid = await page.eval((ed) => [...document.querySelectorAll(`${ed} .fsm-state`)].find((g) => g.querySelector('.fsm-name').textContent === 'S3').dataset.state, ED);
   // two warnings in the console's Warnings: S3 cannot be reached and has no exit; a click on one selects S3 (#2737)
   await page.waitFor(() => document.querySelectorAll('#console-warnings .diag').length === 2, [], { what: 'the warnings' });
-  assert.deepEqual(await diagRows(page, 'src/det.fsm.json'), [[], [
-    'WARNING:FSM - "src/det.fsm.json": State S3 cannot be reached from the initial state S0',
-    'WARNING:FSM - "src/det.fsm.json": State S3 has no exit: once there, the machine stays in it until a reset',
+  assert.deepEqual(await diagRows(page, 'xc3s250e/src/det.fsm.json'), [[], [
+    'WARNING:FSM - "xc3s250e/src/det.fsm.json": State S3 cannot be reached from the initial state S0',
+    'WARNING:FSM - "xc3s250e/src/det.fsm.json": State S3 has no exit: once there, the machine stays in it until a reset',
   ]]);
   await page.eval(async () => (await import('/js/console.js')).showConsolePage('warnings'));
   await page.click('#console-warnings .diag');
@@ -136,7 +138,7 @@ uiTest('State diagram (FSM): New Source, states and transitions drawn and edited
   // the save reaches the disk a moment after the tab is marked clean: wait for the new state in the file
   let m;
   for (let i = 0; i < 100; i++) {
-    m = await fsmFile('FsmPj', 'src/det.fsm.json');
+    m = await fsmFile('FsmPj', 'xc3s250e/src/det.fsm.json');
     if (m.states.some((s) => s.id === sid) && m.transitions.find((t) => t.id === 't6')?.to === sid) break;
     await new Promise((r) => setTimeout(r, 50));
   }
@@ -159,63 +161,63 @@ uiTest('State diagram (FSM): New Source, states and transitions drawn and edited
   assert.equal(await page.eval((ed) => document.querySelectorAll(`${ed} .fsm-etable tr`).length - 2, ED), 8);
   // truth tables of the next-state bits and of the output
   await page.click(`${ED} .fsm-mktt`);
-  await page.waitFor(() => window.Silinx.fileTree?.includes('src/det_next.bool.json') && window.Silinx.fileTree.includes('src/det_out.bool.json'), [], { what: 'truth tables', timeout: 15000 });
-  await page.waitFor(() => window.Silinx.active?.id === 'tt:src/det_next.bool.json' && window.Silinx.docs.some((d) => d.id === 'tt:src/det_out.bool.json'), [], { what: 'truth tables opened', timeout: 15000 });
-  const ttn = await fsmFile('FsmPj', 'src/det_next.bool.json');
+  await page.waitFor(() => window.Silinx.fileTree?.includes('xc3s250e/src/det_next.bool.json') && window.Silinx.fileTree.includes('xc3s250e/src/det_out.bool.json'), [], { what: 'truth tables', timeout: 15000 });
+  await page.waitFor(() => window.Silinx.active?.id === 'tt:xc3s250e/src/det_next.bool.json' && window.Silinx.docs.some((d) => d.id === 'tt:xc3s250e/src/det_out.bool.json'), [], { what: 'truth tables opened', timeout: 15000 });
+  const ttn = await fsmFile('FsmPj', 'xc3s250e/src/det_next.bool.json');
   const et = encodedTable(m);
   assert.deepEqual(ttn.inputs, ['q1', 'q0', 'x']);
   assert.equal(ttn.table.d1, et.rows.map((r) => r.d[0]).join(''));
   assert.equal(ttn.table.d0, et.rows.map((r) => r.d[1]).join(''));
-  assert.equal((await fsmFile('FsmPj', 'src/det_out.bool.json')).table.z, '00001111'.replace(/./g, (c, i) => et.rows[i].out));
+  assert.equal((await fsmFile('FsmPj', 'xc3s250e/src/det_out.bool.json')).table.z, '00001111'.replace(/./g, (c, i) => et.rows[i].out));
 
   // ---- its HDL, generated from it (no Generate HDL any more, #220): linked to the diagram, simulates like it
-  await page.eval(() => window.SilinxApp.openFsm('src/det.fsm.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'fsm:src/det.fsm.json');
+  await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/det.fsm.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'fsm:xc3s250e/src/det.fsm.json');
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .fsm-gen`), ED), null);
-  await page.waitFor(() => window.Silinx.hdlToSch?.['src/det.vhd'] === 'src/det.fsm.json', [], { what: 'linked HDL', timeout: 15000 });
-  await page.eval(() => window.SilinxApp.openFile('src/det.vhd'));
-  assert.equal((await fsmFile('FsmPj', 'src/det.fsm.json')).generatedFile, 'src/det.vhd');
-  let vhd = await readWs(env, 'FsmPj', 'src/det.vhd');
-  let r = hdlVsModel(vhd, await fsmFile('FsmPj', 'src/det.fsm.json'));
+  await page.waitFor(() => window.Silinx.hdlToSch?.['xc3s250e/src/det.vhd'] === 'xc3s250e/src/det.fsm.json', [], { what: 'linked HDL', timeout: 15000 });
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/det.vhd'));
+  assert.equal((await fsmFile('FsmPj', 'xc3s250e/src/det.fsm.json')).generatedFile, 'xc3s250e/src/det.vhd');
+  let vhd = await readWs(env, 'FsmPj', 'xc3s250e/src/det.vhd');
+  let r = hdlVsModel(vhd, await fsmFile('FsmPj', 'xc3s250e/src/det.fsm.json'));
   assert.deepEqual(r.got, r.want);
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/det.vhd' && /^Read-only, generated from det\.fsm\.json$/.test(document.querySelector('.doc:not([hidden]) [data-sync-banner]')?.textContent || ''), [], { what: 'HDL editor banner' });
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/det.vhd' && /^Read-only, generated from det\.fsm\.json$/.test(document.querySelector('.doc:not([hidden]) [data-sync-banner]')?.textContent || ''), [], { what: 'HDL editor banner' });
   assert.equal(await page.eval(() => window.Silinx.active.editor.readOnly()), true);
   // the hierarchy shows the module with its diagram the base, its views as badges (#207)
   await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((x) => x.querySelector('.lbl').textContent === 'det' && x.querySelector('.meta')?.textContent === '(det.fsm.json)' && [...x.querySelectorAll('.badge')].map((b) => b.textContent).join(' ') === 'FSM Schematic VHDL-93'), [], { what: 'det [FSM] [Schematic] [VHDL-93] (det.fsm.json)' });   // (its schematic's badge, #4910)
 
   // ---- diagram -> HDL: an edited condition rewrites the module
-  await page.eval(() => window.SilinxApp.openFsm('src/det.fsm.json'));
-  await page.waitFor((ed) => window.Silinx.active?.id === 'fsm:src/det.fsm.json' && document.querySelector(`${ed} .fsm-link`).dataset.hdl === 'det.vhd' && !document.querySelector(`${ed} .gen-banner`), [ED]);
+  await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/det.fsm.json'));
+  await page.waitFor((ed) => window.Silinx.active?.id === 'fsm:xc3s250e/src/det.fsm.json' && document.querySelector(`${ed} .fsm-link`).dataset.hdl === 'det.vhd' && !document.querySelector(`${ed} .gen-banner`), [ED]);
   await selectTrans(page, 't1');
   await page.fill(`${ED} .fsm-cond`, 'x and x');
-  await page.waitFor(async () => /S0 +: x and x -> S1/.test(await (await fetch('/api/projects/FsmPj/file?path=src%2Fdet.vhd')).text()), [], { what: 'HDL regenerated', timeout: 15000 });
-  vhd = await readWs(env, 'FsmPj', 'src/det.vhd');
-  r = hdlVsModel(vhd, await fsmFile('FsmPj', 'src/det.fsm.json'));
+  await page.waitFor(async () => /S0 +: x and x -> S1/.test(await (await fetch('/api/projects/FsmPj/file?path=xc3s250e%2Fsrc%2Fdet.vhd')).text()), [], { what: 'HDL regenerated', timeout: 15000 });
+  vhd = await readWs(env, 'FsmPj', 'xc3s250e/src/det.vhd');
+  r = hdlVsModel(vhd, await fsmFile('FsmPj', 'xc3s250e/src/det.fsm.json'));
   assert.deepEqual(r.got, r.want);
 
   // ---- a condition with an error: the HDL stays as it was, out of sync; the HDL editor's banner says why
   await selectTrans(page, 't1');
   await page.fill(`${ED} .fsm-cond`, 'x and');
   await page.waitFor((ed) => /Not in sync with det\.vhd/.test(document.querySelector(`${ed} .fsm-link`).textContent), [ED], { what: 'out of sync', timeout: 15000 });
-  assert.match(await readWs(env, 'FsmPj', 'src/det.vhd'), /S0 +: x and x -> S1/);
-  await page.eval(() => window.SilinxApp.openFile('src/det.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/det.vhd' && /^Read-only, not in sync with det\.fsm\.json — the state diagram has errors: ./.test(document.querySelector('.doc:not([hidden]) [data-sync-banner]')?.textContent || ''), [], { what: 'out-of-sync banner' });
-  await page.eval(() => window.SilinxApp.openFsm('src/det.fsm.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'fsm:src/det.fsm.json');
+  assert.match(await readWs(env, 'FsmPj', 'xc3s250e/src/det.vhd'), /S0 +: x and x -> S1/);
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/det.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/det.vhd' && /^Read-only, not in sync with det\.fsm\.json — the state diagram has errors: ./.test(document.querySelector('.doc:not([hidden]) [data-sync-banner]')?.textContent || ''), [], { what: 'out-of-sync banner' });
+  await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/det.fsm.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'fsm:xc3s250e/src/det.fsm.json');
   // editing the diagram again rewrites the HDL: back in sync, and said so only once the file is
   // written (the save is slowed down here: a slow disk / server, as on CI)
   await page.eval(() => {
     const f = window.fetch;
-    window.fetch = (url, init) => (init?.method === 'PUT' && /path=src%2Fdet\.vhd/.test(String(url)) ? new Promise((r) => setTimeout(r, 1500)).then(() => f(url, init)) : f(url, init));
+    window.fetch = (url, init) => (init?.method === 'PUT' && /path=xc3s250e%2Fsrc%2Fdet\.vhd/.test(String(url)) ? new Promise((r) => setTimeout(r, 1500)).then(() => f(url, init)) : f(url, init));
     window.__restoreFetch = () => { window.fetch = f; };
   });
   await selectTrans(page, 't1');
   await page.fill(`${ED} .fsm-cond`, 'x');
   await page.waitFor((ed) => document.querySelector(`${ed} .fsm-link`).dataset.hdl === 'det.vhd' && !document.querySelector(`${ed} .gen-banner`), [ED], { what: 'back in sync', timeout: 15000 });
-  vhd = await readWs(env, 'FsmPj', 'src/det.vhd');
+  vhd = await readWs(env, 'FsmPj', 'xc3s250e/src/det.vhd');
   await page.eval(() => window.__restoreFetch());
   assert.match(vhd, /S0 +: x -> S1/);
-  r = hdlVsModel(vhd, await fsmFile('FsmPj', 'src/det.fsm.json'));
+  r = hdlVsModel(vhd, await fsmFile('FsmPj', 'xc3s250e/src/det.fsm.json'));
   assert.deepEqual(r.got, r.want);
 
   // ---- rename the module: the diagram follows (file, name, link) and the HDL is regenerated
@@ -226,10 +228,10 @@ uiTest('State diagram (FSM): New Source, states and transitions drawn and edited
   await page.fill('.dlg-overlay input[type=text]', 'det2', { index: 0 });
   await page.dialogButton('Rename');
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.hdlToSch?.['src/det2.vhd'] === 'src/det2.fsm.json', [], { what: 'link after the rename', timeout: 15000 });
-  const d2 = await fsmFile('FsmPj', 'src/det2.fsm.json');
-  assert.deepEqual([d2.name, d2.generatedFile], ['det2', 'src/det2.vhd']);
-  assert.match(await readWs(env, 'FsmPj', 'src/det2.vhd'), /entity det2 is/);
+  await page.waitFor(() => window.Silinx.hdlToSch?.['xc3s250e/src/det2.vhd'] === 'xc3s250e/src/det2.fsm.json', [], { what: 'link after the rename', timeout: 15000 });
+  const d2 = await fsmFile('FsmPj', 'xc3s250e/src/det2.fsm.json');
+  assert.deepEqual([d2.name, d2.generatedFile], ['det2', 'xc3s250e/src/det2.vhd']);
+  assert.match(await readWs(env, 'FsmPj', 'xc3s250e/src/det2.vhd'), /entity det2 is/);
 });
 
 uiTest('State diagram (FSM): step-by-step simulation, Mealy labels, module -> diagram, diagram -> ASM chart, undo', E, async (page) => {
@@ -238,10 +240,10 @@ uiTest('State diagram (FSM): step-by-step simulation, Mealy labels, module -> di
     states: [{ id: 'a', name: 'A', x: 100, y: 100 }, { id: 'b', name: 'B', x: 300, y: 100 }],
     transitions: [{ id: 't1', from: 'a', to: 'b', cond: 'x' }, { id: 't2', from: 'b', to: 'a', cond: '!x', outputs: { z: '1' } }], initial: 'a',
   });
-  await makeProject(env, { name: 'FsmSim', files: { 'src/seq.vhd': generateFsm(mealy, 'vhdl').code, 'src/m.fsm.json': JSON.stringify(mealy, null, 2) } });
+  await makeProject(env, { name: 'FsmSim', files: { 'xc3s250e/src/seq.vhd': generateFsm(mealy, 'vhdl').code, 'xc3s250e/src/m.fsm.json': JSON.stringify(mealy, null, 2) } });
   await page.openProject('FsmSim');
-  await page.eval(() => window.SilinxApp.openFsm('src/m.fsm.json'));
-  await page.waitFor((ed) => window.Silinx.active?.id === 'fsm:src/m.fsm.json' && document.querySelector(ed), [ED]);
+  await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/m.fsm.json'));
+  await page.waitFor((ed) => window.Silinx.active?.id === 'fsm:xc3s250e/src/m.fsm.json' && document.querySelector(ed), [ED]);
   // Mealy label "condition /" and its outputs, one per line (#3882)
   assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} [data-trans=t2] .fsm-label tspan`)].map((t) => t.textContent), ED), ['!x /', 'z=1']);   // (as typed, #4888)
   // ---- simulation: x = 1, clock -> B; x = 0: z = 1 (Mealy) and the transition back to A is shown
@@ -297,20 +299,20 @@ uiTest('State diagram (FSM): step-by-step simulation, Mealy labels, module -> di
   await page.click(`${ED} .tb-more-btn`);
   assert.equal((await menu()).open, true);
   await page.click(`${ED} .asm-btn`, { text: 'Convert to ASM chart' });
-  await page.waitFor(() => window.Silinx.active?.id === 'asm:src/seq_asm.asm.json', [], { what: 'ASM chart opened', timeout: 15000 });
-  const asm = JSON.parse(await readWs(env, 'FsmSim', 'src/seq_asm.asm.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'asm:xc3s250e/src/seq_asm.asm.json', [], { what: 'ASM chart opened', timeout: 15000 });
+  const asm = JSON.parse(await readWs(env, 'FsmSim', 'xc3s250e/src/seq_asm.asm.json'));
   assert.deepEqual(asm.nodes.filter((n) => n.type === 'state').map((n) => n.name), ['A', 'B']);
   // ---- HDL module -> state diagram (module context menu), linked to the module
   await page.treeRow('#hier', 'seq', { right: true, exact: true });
   await page.waitForSelector('body > .menu-popup');
   await page.click('body > .menu-popup .mi', { text: 'Convert to State Diagram (FSM)…' });
-  await page.waitFor(() => window.Silinx.active?.id === 'fsm:src/seq.fsm.json', [], { what: 'diagram of seq', timeout: 15000 });
-  const d = JSON.parse(await readWs(env, 'FsmSim', 'src/seq.fsm.json'));
-  assert.equal(d.generatedFile, 'src/seq.vhd');
+  await page.waitFor(() => window.Silinx.active?.id === 'fsm:xc3s250e/src/seq.fsm.json', [], { what: 'diagram of seq', timeout: 15000 });
+  const d = JSON.parse(await readWs(env, 'FsmSim', 'xc3s250e/src/seq.fsm.json'));
+  assert.equal(d.generatedFile, 'xc3s250e/src/seq.vhd');
   assert.equal(d.type, 'mealy');
   // (its conditions in the Settings' Boolean notation, the tests' /, #3915)
   assert.deepEqual(d.transitions.map((t) => [t.cond, t.outputs]), [['x', {}], ['/x', { z: '1' }]]);
-  await page.waitFor(() => window.Silinx.hdlToSch?.['src/seq.vhd'] === 'src/seq.fsm.json', [], { what: 'linked' });
+  await page.waitFor(() => window.Silinx.hdlToSch?.['xc3s250e/src/seq.vhd'] === 'xc3s250e/src/seq.fsm.json', [], { what: 'linked' });
 });
 
 uiTest('State diagram (FSM) in Portuguese: every label of the editor, the panels and the problems is translated', E, async (page) => {
@@ -319,10 +321,10 @@ uiTest('State diagram (FSM) in Portuguese: every label of the editor, the panels
     states: [{ id: 'a', name: 'A', x: 100, y: 100 }, { id: 'b', name: 'B', x: 300, y: 100 }, { id: 'c', name: 'C', x: 300, y: 300 }],
     transitions: [{ id: 't1', from: 'a', to: 'b', cond: 'x' }, { id: 't2', from: 'a', to: 'c', cond: 'y == 1' }, { id: 't3', from: 'b', to: 'a', cond: '', outputs: { z: '1' } }], initial: 'a',
   });
-  await makeProject(env, { name: 'FsmPt', files: { 'src/pt.fsm.json': JSON.stringify(m, null, 2) } });
+  await makeProject(env, { name: 'FsmPt', files: { 'xc3s250e/src/pt.fsm.json': JSON.stringify(m, null, 2) } });
   await page.openProject('FsmPt');
-  await page.eval(() => window.SilinxApp.openFsm('src/pt.fsm.json'));
-  await page.waitFor((ed) => window.Silinx.active?.id === 'fsm:src/pt.fsm.json' && document.querySelector(ed), [ED]);
+  await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/pt.fsm.json'));
+  await page.waitFor((ed) => window.Silinx.active?.id === 'fsm:xc3s250e/src/pt.fsm.json' && document.querySelector(ed), [ED]);
   await page.eval(TEXTS);
   const setLang = (l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
   const missing = [];
@@ -334,7 +336,7 @@ uiTest('State diagram (FSM) in Portuguese: every label of the editor, the panels
   };
   await check('editor');
   // problems (an overlap warning) in the console's Warnings (#2737), a state, a transition
-  assert.match((await diagRows(page, 'src/pt.fsm.json'))[1].join('\n'), /Estado A: as transições para B \('x'\) e para C \('y == 1'\) são ambas verdadeiras quando x=1, y=01/);
+  assert.match((await diagRows(page, 'xc3s250e/src/pt.fsm.json'))[1].join('\n'), /Estado A: as transições para B \('x'\) e para C \('y == 1'\) são ambas verdadeiras quando x=1, y=01/);
   await page.click(`${ED} [data-state=a] .fsm-circle`);
   // (a state with no comment: no text "null" in its properties, #2722)
   assert.doesNotMatch(await page.eval((ed) => document.querySelector(ed).textContent, ED), /null/);
@@ -372,34 +374,34 @@ uiTest('State diagram (FSM): Create Boolean Algebra with more than 4 output bits
     transitions: [{ id: 't1', from: 'i', to: 'r', cond: 'go' }, { id: 't2', from: 'r', to: 'd', cond: '' }, { id: 't3', from: 'd', to: 'i', cond: '!go' }],
     initial: 'i',
   });
-  await makeProject(env, { name: 'FsmWide', files: { 'src/wide.fsm.json': JSON.stringify(m, null, 2) } });
+  await makeProject(env, { name: 'FsmWide', files: { 'xc3s250e/src/wide.fsm.json': JSON.stringify(m, null, 2) } });
   await page.openProject('FsmWide');
-  await page.eval(() => window.SilinxApp.openFsm('src/wide.fsm.json'));
+  await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/wide.fsm.json'));
   const ED = '.doc:not([hidden]) .fsm-editor';
   await page.waitFor((ed) => document.querySelector(`${ed} .fsm-tab-btn`), [ED], { what: 'FSM editor' });
   await page.click(`${ED} .fsm-tab-btn`, { text: 'Tables' });
   await page.waitForSelector(`${ED} .fsm-mktt`);
   await page.eval((ed) => document.querySelector(`${ed} .fsm-mktt`).scrollIntoView(), ED);   // (below the tables, in the panel's scroll)
   await page.click(`${ED} .fsm-mktt`);
-  await page.waitFor(() => window.Silinx.fileTree?.includes('src/wide_next.bool.json') && window.Silinx.fileTree.includes('src/wide_out.bool.json'), [], { what: 'truth tables', timeout: 15000 });
-  assert.deepEqual(await page.eval(() => window.Silinx.fileTree.filter((f) => /^src\/wide.*\.bool\.json$/.test(f)).sort()), ['src/wide_next.bool.json', 'src/wide_out.bool.json']);
+  await page.waitFor(() => window.Silinx.fileTree?.includes('xc3s250e/src/wide_next.bool.json') && window.Silinx.fileTree.includes('xc3s250e/src/wide_out.bool.json'), [], { what: 'truth tables', timeout: 15000 });
+  assert.deepEqual(await page.eval(() => window.Silinx.fileTree.filter((f) => /^xc3s250e\/src\/wide.*\.bool\.json$/.test(f)).sort()), ['xc3s250e/src/wide_next.bool.json', 'xc3s250e/src/wide_out.bool.json']);
   // each table has its HDL at once, generated from it (every source has its HDL, #207, #220)
   for (const t of ['wide_next', 'wide_out']) {
-    await page.waitFor((f, h) => window.Silinx.hdlToSch?.[h] === f, [`src/${t}.bool.json`, `src/${t}.vhd`], { what: `${t}.bool.json linked to its HDL`, timeout: 15000 });
-    assert.equal((await fsmFile('FsmWide', `src/${t}.bool.json`)).generatedFile, `src/${t}.vhd`);
-    await page.waitConsole(new RegExp(`src/${t}\\.vhd generated from src/${t}\\.bool\\.json \\(every source has its HDL\\)`));
+    await page.waitFor((f, h) => window.Silinx.hdlToSch?.[h] === f, [`xc3s250e/src/${t}.bool.json`, `xc3s250e/src/${t}.vhd`], { what: `${t}.bool.json linked to its HDL`, timeout: 15000 });
+    assert.equal((await fsmFile('FsmWide', `xc3s250e/src/${t}.bool.json`)).generatedFile, `xc3s250e/src/${t}.vhd`);
+    await page.waitConsole(new RegExp(`xc3s250e/src/${t}\\.vhd generated from xc3s250e/src/${t}\\.bool\\.json \\(every source has its HDL\\)`));
   }
-  const out = await fsmFile('FsmWide', 'src/wide_out.bool.json');
+  const out = await fsmFile('FsmWide', 'xc3s250e/src/wide_out.bool.json');
   assert.deepEqual(out.inputs, ['q1', 'q0', 'go']);
   assert.deepEqual(out.outputs, ['busy', 'sel_1', 'sel_0', 'led_2', 'led_1', 'led_0']);
   // the table is the machine's: each state's outputs (unused code 11: don't cares)
   const et = encodedTable(m);
   for (const [k, o] of out.outputs.entries()) assert.equal(out.table[o], et.rows.map((r) => r.unused ? 'X' : r.out[k]).join(''), o);
   // opened: its 6 outputs in the editor
-  await page.waitFor(() => window.Silinx.docs.some((d) => d.id === 'tt:src/wide_out.bool.json'), [], { what: 'the output table opened' });
-  await page.eval(() => window.SilinxApp.openTt('src/wide_out.bool.json'));
+  await page.waitFor(() => window.Silinx.docs.some((d) => d.id === 'tt:xc3s250e/src/wide_out.bool.json'), [], { what: 'the output table opened' });
+  await page.eval(() => window.SilinxApp.openTt('xc3s250e/src/wide_out.bool.json'));
   // (its own document, whichever is in front: another one, e.g. a generated HDL file, may open after it)
-  await page.waitFor(() => window.Silinx.docs.find((d) => d.id === 'tt:src/wide_out.bool.json')?.el.querySelectorAll('.tt-editor .tt-cell[data-out=led_0]').length === 8, [], { what: 'led_0 column', timeout: 30000 });
+  await page.waitFor(() => window.Silinx.docs.find((d) => d.id === 'tt:xc3s250e/src/wide_out.bool.json')?.el.querySelectorAll('.tt-editor .tt-cell[data-out=led_0]').length === 8, [], { what: 'led_0 column', timeout: 30000 });
 });
 
 uiTest('State diagram (FSM): priority (▼ Later), Straighten, Export CSV, simulator ⟲ Reset / Clock ↑, a state / transition deleted (toolbar, Delete key; no button in Properties, #3882), + Input / + Output, Zoom / Fit, ↶ ↷ and Edit ▸ Undo / Redo (#195)', E, async (page) => {
@@ -409,10 +411,10 @@ uiTest('State diagram (FSM): priority (▼ Later), Straighten, Export CSV, simul
     transitions: [{ id: 't1', from: 'a', to: 'b', cond: 'x', bend: 40 }, { id: 't2', from: 'a', to: 'c', cond: 'y' },
       { id: 't3', from: 'b', to: 'a', cond: '' }, { id: 't4', from: 'c', to: 'a', cond: '', outputs: { z: '1' } }], initial: 'a',
   });
-  await makeProject(env, { name: 'FsmEd', files: { 'src/pri.fsm.json': JSON.stringify(m0, null, 2) } });
+  await makeProject(env, { name: 'FsmEd', files: { 'xc3s250e/src/pri.fsm.json': JSON.stringify(m0, null, 2) } });
   await page.openProject('FsmEd');
-  await page.eval(() => window.SilinxApp.openFsm('src/pri.fsm.json'));
-  await page.waitFor((ed) => window.Silinx.active?.id === 'fsm:src/pri.fsm.json' && document.querySelector(`${ed} [data-trans=t1] .fsm-label`), [ED], { what: 'FSM editor' });
+  await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/pri.fsm.json'));
+  await page.waitFor((ed) => window.Silinx.active?.id === 'fsm:xc3s250e/src/pri.fsm.json' && document.querySelector(`${ed} [data-trans=t1] .fsm-label`), [ED], { what: 'FSM editor' });
   const model = () => page.eval(() => window.Silinx.active.fsmEditor.getModel());
   const warnings = () => page.eval(() => window.Silinx.active.fsmEditor.validate().map((d) => `${d.severity}: ${d.message}`));
   // (Undo / Redo: the main toolbar's buttons, #220)
@@ -420,7 +422,7 @@ uiTest('State diagram (FSM): priority (▼ Later), Straighten, Export CSV, simul
   const side = (label) => page.click(`${ED} .fsm-selection .asm-btn`, { text: label });
   const zoom = () => page.eval((ed) => document.querySelector(`${ed} .asm-zoom`).textContent, ED);
   const order = async () => (await model()).transitions.map((t) => t.id).join(',');
-  const savedOrder = () => page.eval(async () => (await (await fetch('/api/projects/FsmEd/file?path=src%2Fpri.fsm.json')).json()).transitions.map((t) => t.id).join(','));
+  const savedOrder = () => page.eval(async () => (await (await fetch('/api/projects/FsmEd/file?path=xc3s250e%2Fsrc%2Fpri.fsm.json')).json()).transitions.map((t) => t.id).join(','));
   // x and y both true in A: a warning
   assert.deepEqual(await warnings(), WARN_FSM('B'));
 
@@ -459,7 +461,7 @@ uiTest('State diagram (FSM): priority (▼ Later), Straighten, Export CSV, simul
   assert.equal(await order(), 't2,t1,t3,t4');
   assert.equal((await model()).transitions.find((t) => t.id === 't1').bend, 40);
   // saved with the new priority
-  await page.waitFor(async () => (await (await fetch('/api/projects/FsmEd/file?path=src%2Fpri.fsm.json')).json()).transitions.map((t) => t.id).join(',') === 't2,t1,t3,t4', [], { what: 'priority saved', timeout: 15000 });
+  await page.waitFor(async () => (await (await fetch('/api/projects/FsmEd/file?path=xc3s250e%2Fsrc%2Fpri.fsm.json')).json()).transitions.map((t) => t.id).join(',') === 't2,t1,t3,t4', [], { what: 'priority saved', timeout: 15000 });
 
   // ---- simulator: x = y = 1 in A: C (y, now first); Clock ↑ three times, ⟲ Reset back to A with no trace
   await page.click(`${ED} .fsm-tab-btn`, { text: 'Try it' });
@@ -547,7 +549,7 @@ uiTest('State diagram (FSM): priority (▼ Later), Straighten, Export CSV, simul
   // the redo history is kept: ↷ deletes t3 again, and that is saved
   await tool('↷');
   assert.equal(await order(), 't2,t1,t4');
-  await page.waitFor(async () => (await (await fetch('/api/projects/FsmEd/file?path=src%2Fpri.fsm.json')).json()).transitions.map((t) => t.id).join(',') === 't2,t1,t4', [], { what: 'saved', timeout: 15000 });
+  await page.waitFor(async () => (await (await fetch('/api/projects/FsmEd/file?path=xc3s250e%2Fsrc%2Fpri.fsm.json')).json()).transitions.map((t) => t.id).join(',') === 't2,t1,t4', [], { what: 'saved', timeout: 15000 });
   assert.equal(await savedOrder(), 't2,t1,t4');
-  assert.deepEqual(await fsmFile('FsmEd', 'src/pri.fsm.json'), await model());
+  assert.deepEqual(await fsmFile('FsmEd', 'xc3s250e/src/pri.fsm.json'), await model());
 });

@@ -10,6 +10,8 @@ import path from 'node:path';
 import { setupUi, uiTest, makeProject, readWs, ROOT } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -31,7 +33,8 @@ async function preferLanguage(page, lang) {
   await page.waitNoDialog();
 }
 const exists = (project, rel) => fs.existsSync(path.join(env.server.workspace, project, rel));
-const shipped = (rel) => fs.readFileSync(path.join(ROOT, 'examples', 'traffic-fpga', rel), 'utf8');
+// (the example's files at its root, the project's in basys2/: #7013)
+const shipped = (rel) => fs.readFileSync(path.join(ROOT, 'examples', 'traffic-fpga', rel.replace(/^basys2\//, '')), 'utf8');
 // the project's state: its preference, its files (silinx.json), the drawings' links, its top, its constraints, the errors
 const state = (page) => page.eval(() => ({
   lang: window.Silinx.project.preferredLanguage,
@@ -46,26 +49,26 @@ uiTest('Design Properties, Preferred Language Verilog: the state diagram and the
   await makeProject(env, { name: 'PrefLang', template: 'traffic-fpga' });
   await page.openProject('PrefLang');
   // the state diagram open in its editor: it follows
-  await page.eval(async () => (await import('/js/drawings.js')).openFsm('src/traffic.fsm.json'));
+  await page.eval(async () => (await import('/js/drawings.js')).openFsm('basys2/src/traffic.fsm.json'));
   // (its editor mounted: the toolbar has no Language select since #2257, #2395)
   await page.waitFor(() => window.Silinx.docs.some((d) => d.fsmEditor), [], { what: 'the state diagram editor' });
   const before = await rows(page);
   const was = await state(page);
-  assert.deepEqual(was.links, { 'src/traffic.vhd': 'src/traffic.fsm.json', 'src/lamps.vhd': 'src/lamps.bool.json' });
-  const hand = { 'src/top.vhd': await readWs(env, 'PrefLang', 'src/top.vhd'), 'src/timer.vhd': await readWs(env, 'PrefLang', 'src/timer.vhd'), 'src/sevenseg.v': await readWs(env, 'PrefLang', 'src/sevenseg.v') };
+  assert.deepEqual(was.links, { 'basys2/src/traffic.vhd': 'basys2/src/traffic.fsm.json', 'basys2/src/lamps.vhd': 'basys2/src/lamps.bool.json' });
+  const hand = { 'basys2/src/top.vhd': await readWs(env, 'PrefLang', 'basys2/src/top.vhd'), 'basys2/src/timer.vhd': await readWs(env, 'PrefLang', 'basys2/src/timer.vhd'), 'basys2/src/sevenseg.v': await readWs(env, 'PrefLang', 'basys2/src/sevenseg.v') };
 
   await preferLanguage(page, 'verilog');
   await page.waitConsole(/^Preferred Language: Verilog \(2 drawing\(s\) now in it, their HDL made again in it\)\.$/m);
-  await page.waitFor(() => window.Silinx.hdlToSch?.['src/traffic.v'] && window.Silinx.hdlToSch?.['src/lamps.v'], [], { what: 'the drawings linked to their Verilog' });
+  await page.waitFor(() => window.Silinx.hdlToSch?.['basys2/src/traffic.v'] && window.Silinx.hdlToSch?.['basys2/src/lamps.v'], [], { what: 'the drawings linked to their Verilog' });
   const now = await state(page);
   assert.deepEqual(now, {
     lang: 'verilog',
-    files: was.files.map((f) => f.replace(/^src\/(traffic|lamps)\.vhd:vhdl$/, 'src/$1.v:verilog')).sort(),
-    links: { 'src/traffic.v': 'src/traffic.fsm.json', 'src/lamps.v': 'src/lamps.bool.json' },
+    files: was.files.map((f) => f.replace(/^basys2\/src\/(traffic|lamps)\.vhd:vhdl$/, 'basys2/src/$1.v:verilog')).sort(),
+    links: { 'basys2/src/traffic.v': 'basys2/src/traffic.fsm.json', 'basys2/src/lamps.v': 'basys2/src/lamps.bool.json' },
     top: 'top', ucf: true, errors: [],
   });
-  assert.deepEqual(['src/traffic.vhd', 'src/lamps.vhd'].map((f) => exists('PrefLang', f)), [false, false], 'the VHDL files removed');
-  for (const [f, hdl] of [['src/traffic.fsm.json', 'src/traffic.v'], ['src/lamps.bool.json', 'src/lamps.v']]) {
+  assert.deepEqual(['basys2/src/traffic.vhd', 'basys2/src/lamps.vhd'].map((f) => exists('PrefLang', f)), [false, false], 'the VHDL files removed');
+  for (const [f, hdl] of [['basys2/src/traffic.fsm.json', 'basys2/src/traffic.v'], ['basys2/src/lamps.bool.json', 'basys2/src/lamps.v']]) {
     const d = JSON.parse(await readWs(env, 'PrefLang', f));
     assert.deepEqual([d.lang, d.generatedFile], ['verilog', hdl], f);
     assert.match(await readWs(env, 'PrefLang', hdl), /^\s*module \w+/m);
@@ -81,15 +84,15 @@ uiTest('Design Properties, Preferred Language Verilog: the state diagram and the
   // (a state diagram's row: its Schematic badge between, #4910, #4977)
   assert.ok(before.some((r) => /^fsm .*\[FSM\*\] (\[Schematic\] )?\[VHDL-2008\]/.test(r)) && before.some((r) => /^algebra .*\[VHDL-2008\]/.test(r)), before.join('\n'));
   // the open editor follows: its model in Verilog, linked to the Verilog file (its next edit keeps them)
-  assert.deepEqual(await page.eval(() => { const m = window.Silinx.docs.find((d) => d.fsmEditor).fsmEditor.getModel(); return [m.lang, m.generatedFile]; }), ['verilog', 'src/traffic.v']);
+  assert.deepEqual(await page.eval(() => { const m = window.Silinx.docs.find((d) => d.fsmEditor).fsmEditor.getModel(); return [m.lang, m.generatedFile]; }), ['verilog', 'basys2/src/traffic.v']);
 
   // back to VHDL: the files shipped with the example
   await preferLanguage(page, 'vhdl-2008');   // (the examples' VHDL-2008, #6841)
   await page.waitConsole(/^Preferred Language: VHDL-2008 \(2 drawing\(s\) now in it, their HDL made again in it\)\.$/m);
-  await page.waitFor(() => window.Silinx.hdlToSch?.['src/traffic.vhd'] && window.Silinx.hdlToSch?.['src/lamps.vhd'], [], { what: 'the drawings linked to their VHDL' });
+  await page.waitFor(() => window.Silinx.hdlToSch?.['basys2/src/traffic.vhd'] && window.Silinx.hdlToSch?.['basys2/src/lamps.vhd'], [], { what: 'the drawings linked to their VHDL' });
   assert.deepEqual(await state(page), was);
-  assert.deepEqual(['src/traffic.v', 'src/lamps.v'].map((f) => exists('PrefLang', f)), [false, false], 'the Verilog files removed');
-  for (const f of ['src/traffic.vhd', 'src/lamps.vhd']) assert.equal(await readWs(env, 'PrefLang', f), shipped(f), f);
+  assert.deepEqual(['basys2/src/traffic.v', 'basys2/src/lamps.v'].map((f) => exists('PrefLang', f)), [false, false], 'the Verilog files removed');
+  for (const f of ['basys2/src/traffic.vhd', 'basys2/src/lamps.vhd']) assert.equal(await readWs(env, 'PrefLang', f), shipped(f), f);
   await page.waitFor((n) => document.querySelectorAll('#hier .row').length === n && ![...document.querySelectorAll('#hier .badge')].some((b) => b.textContent === 'Verilog' && /fsm|algebra/.test(b.closest('.row').querySelector('.ico')?.dataset.ico)), [before.length], { what: 'the Design pane in VHDL' });
   assert.deepEqual(await rows(page), before);
   assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
@@ -100,11 +103,11 @@ uiTest('Design Properties, Preferred Language Verilog: the top schematic gets it
   await page.openProject('PrefLangSch');
   await preferLanguage(page, 'verilog');
   await page.waitConsole(/^Preferred Language: Verilog \(1 drawing\(s\) now in it, their HDL made again in it\)\.$/m);
-  await page.waitFor(() => window.Silinx.hdlToSch?.['src/gates.v'] === 'src/gates.sch.json', [], { what: 'the schematic linked to its Verilog' });
+  await page.waitFor(() => window.Silinx.hdlToSch?.['basys2/src/gates.v'] === 'basys2/src/gates.sch.json', [], { what: 'the schematic linked to its Verilog' });
   const s = await state(page);
-  assert.deepEqual([s.top, s.ucf, s.errors, s.files], ['gates', true, [], ['sim/tb_gates.vhd:vhdl', 'src/gates.v:verilog']]);
-  assert.equal(exists('PrefLangSch', 'src/gates.vhd'), false);
-  assert.equal(JSON.parse(await readWs(env, 'PrefLangSch', 'src/gates.sch.json')).lang, 'verilog');
+  assert.deepEqual([s.top, s.ucf, s.errors, s.files], ['gates', true, [], ['basys2/sim/tb_gates.vhd:vhdl', 'basys2/src/gates.v:verilog']]);
+  assert.equal(exists('PrefLangSch', 'basys2/src/gates.vhd'), false);
+  assert.equal(JSON.parse(await readWs(env, 'PrefLangSch', 'basys2/src/gates.sch.json')).lang, 'verilog');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((r) => r.querySelector('.ico')?.dataset.ico === 'moduleTop' && r.querySelector('.lbl').textContent === 'gates' && [...r.querySelectorAll('.badge')].map((b) => b.textContent).join(' ') === 'Schematic Verilog'), [], { what: 'the top row gates [Schematic] [Verilog]' });
   // Verilog again: nothing to do, nothing said but the device
   const lines = (await page.consoleText()).split('\n').length;
@@ -117,7 +120,7 @@ uiTest('Design Properties, Preferred Language Verilog: the top schematic gets it
 uiTest('Reloading the project keeps the drawings linked to their HDL while it reads them (#1543)', E, async (page) => {
   await makeProject(env, { name: 'ReloadLinks', template: 'traffic-fpga' });
   await page.openProject('ReloadLinks');
-  await page.waitFor(() => window.Silinx.hdlToSch?.['src/traffic.vhd'], [], { what: 'the drawings linked' });
+  await page.waitFor(() => window.Silinx.hdlToSch?.['basys2/src/traffic.vhd'], [], { what: 'the drawings linked' });
   // the links as they are at every file the project reads again, and after
   const seen = await page.eval(async () => {
     const { api } = await import('/js/api.js');
@@ -127,6 +130,6 @@ uiTest('Reloading the project keeps the drawings linked to their HDL while it re
     seen.add(Object.keys(window.Silinx.hdlToSch).sort().join(' '));
     return [...seen];
   });
-  assert.deepEqual(seen, ['src/lamps.vhd src/traffic.vhd']);
+  assert.deepEqual(seen, ['basys2/src/lamps.vhd basys2/src/traffic.vhd']);
   assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
 });

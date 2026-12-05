@@ -11,6 +11,8 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, toggleSplitEditor } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -47,12 +49,12 @@ const noWarnings = async (page) => {
   assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 };
-const SCH = 'sch:src/gates.sch.json', VHD = 'file:src/gates.vhd';
+const SCH = 'sch:basys2/src/gates.sch.json', VHD = 'file:basys2/src/gates.vhd';
 
 uiTest('#1619 a schematic and its generated VHDL side by side: the HDL follows the schematic, a pane clicked, the divider dragged, kept, closed', E, async (page) => {
   await makeProject(env, { name: 'Split', template: 'gates-fpga' });
   await page.openProject('Split');
-  await page.eval(() => window.SilinxApp.openSch('src/gates.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('basys2/src/gates.sch.json'));
   await page.waitFor((id) => window.Silinx.active?.id === id && window.Silinx.active.schEditor, [SCH], { what: 'the schematic' });
   assert.deepEqual(await ids(page), [`-:${SCH}*`]);
 
@@ -60,7 +62,7 @@ uiTest('#1619 a schematic and its generated VHDL side by side: the HDL follows t
   const m = await tabMenu(page, 'gates.sch.json');
   assert.deepEqual(m.slice(-3), ['Close All', 'Show VHDL Beside', 'Show Verilog Beside']);
   await page.click('body > .menu-popup .mi', { text: 'Show VHDL Beside' });
-  await page.waitFor(() => document.getElementById('workspace').classList.contains('split') && window.Silinx.docs.find((d) => d.id === 'file:src/gates.vhd')?.editor, [], { what: 'split' });
+  await page.waitFor(() => document.getElementById('workspace').classList.contains('split') && window.Silinx.docs.find((d) => d.id === 'file:basys2/src/gates.vhd')?.editor, [], { what: 'split' });
   // the schematic left, in front; its VHDL right, read-only; the divider between them
   let s = await shown(page);
   assert.deepEqual(await ids(page), [`a:${SCH}*`, `b:${VHD}`]);
@@ -68,19 +70,19 @@ uiTest('#1619 a schematic and its generated VHDL side by side: the HDL follows t
   assert.equal(s.divider, true);
   assert.ok(s.docs[0].right <= s.docs[1].left && s.docs[1].left - s.docs[0].right <= 8, JSON.stringify(s.docs));
   assert.ok(Math.abs(s.docs[0].width - s.docs[1].width) <= 4, 'halves');
-  assert.equal(await page.eval(() => window.Silinx.docs.find((d) => d.id === 'file:src/gates.vhd').editor.readOnly()), true);
+  assert.equal(await page.eval(() => window.Silinx.docs.find((d) => d.id === 'file:basys2/src/gates.vhd').editor.readOnly()), true);
   // each side its tabs (the Design Summary, opened with the project, behind the schematic), over its pane
   assert.deepEqual(await tabRows(page), { a: ['Design Summary', 'gates.sch.json*'], b: ['gates.vhd+'] });
   const bar = await page.eval(() => [...document.querySelectorAll('#doc-tabs > .tab-group')].map((g) => { const r = g.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right) }; }));
   assert.ok(Math.abs(bar[0].left - s.docs[0].left) <= 4 && Math.abs(bar[1].right - s.docs[1].right) <= 4 && Math.abs(bar[1].left - s.docs[1].left) <= 8, JSON.stringify({ bar, docs: s.docs }));
-  assert.match(await page.eval(() => window.Silinx.docs.find((d) => d.id === 'file:src/gates.vhd').editor.getValue()), /entity gates is/);
+  assert.match(await page.eval(() => window.Silinx.docs.find((d) => d.id === 'file:basys2/src/gates.vhd').editor.getValue()), /entity gates is/);
 
   // an edit of the schematic (its description) reaches the HDL beside it
   await page.waitFor(() => document.querySelector('.doc.pane-a .se-props textarea'), [], { what: 'the sheet properties' });
   await page.fill('.doc.pane-a .se-props textarea', 'Side by side.');
-  await page.waitFor(() => /^-- Side by side\.$/m.test(window.Silinx.docs.find((d) => d.id === 'file:src/gates.vhd').editor.getValue()), [], { what: 'the HDL beside updated', timeout: 15000 });
+  await page.waitFor(() => /^-- Side by side\.$/m.test(window.Silinx.docs.find((d) => d.id === 'file:basys2/src/gates.vhd').editor.getValue()), [], { what: 'the HDL beside updated', timeout: 15000 });
   assert.deepEqual(await ids(page), [`a:${SCH}*`, `b:${VHD}`]);
-  assert.equal(!!(await page.eval(() => window.Silinx.docs.find((d) => d.id === 'file:src/gates.vhd').dirty)), false);
+  assert.equal(!!(await page.eval(() => window.Silinx.docs.find((d) => d.id === 'file:basys2/src/gates.vhd').dirty)), false);
 
   // a click in the HDL's pane: it is in front, both still shown
   await page.click('.doc.pane-b .cm-content');
@@ -96,30 +98,30 @@ uiTest('#1619 a schematic and its generated VHDL side by side: the HDL follows t
 
   // kept with the project: a reload comes back split, the HDL in front
   await page.reload();
-  await page.waitFor(() => document.getElementById('workspace').classList.contains('split') && window.Silinx.docs.some((d) => d.id === 'file:src/gates.vhd'), [], { what: 'split again after a reload', timeout: 20000 });
+  await page.waitFor(() => document.getElementById('workspace').classList.contains('split') && window.Silinx.docs.some((d) => d.id === 'file:basys2/src/gates.vhd'), [], { what: 'split again after a reload', timeout: 20000 });
   assert.deepEqual(await ids(page), [`a:${SCH}`, `b:${VHD}*`]);
   s = await shown(page);
   assert.ok(Math.abs(s.docs[0].width - ws.w / 3) <= 8, 'the divider where it was');
   assert.deepEqual(await tabRows(page), { a: ['Design Summary', 'gates.sch.json+'], b: ['gates.vhd*'] });
 
   // a document opened goes to the side worked in (the HDL's), a tab of its own there
-  await page.eval(() => window.SilinxApp.openFile('sim/tb_gates.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:sim/tb_gates.vhd', [], { what: 'the test bench' });
-  assert.deepEqual(await ids(page), [`a:${SCH}`, 'b:file:sim/tb_gates.vhd*']);
+  await page.eval(() => window.SilinxApp.openFile('basys2/sim/tb_gates.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/sim/tb_gates.vhd', [], { what: 'the test bench' });
+  assert.deepEqual(await ids(page), [`a:${SCH}`, 'b:file:basys2/sim/tb_gates.vhd*']);
   assert.deepEqual(await tabRows(page), { a: ['Design Summary', 'gates.sch.json+'], b: ['gates.vhd', 'tb_gates.vhd*'] });
   await page.click(await tab(page, 'gates.vhd'));
   await page.waitFor((id) => window.Silinx.active?.id === id, [VHD]);
   assert.deepEqual(await ids(page), [`a:${SCH}`, `b:${VHD}*`]);
   // (a document of the side closed: the side's next one)
   await page.click(await tab(page, 'tb_gates.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:sim/tb_gates.vhd');
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/sim/tb_gates.vhd');
   await page.click('#doc-tabs .tab.active .tclose');
-  await page.waitFor(() => !window.Silinx.docs.some((d) => d.id === 'file:sim/tb_gates.vhd'), [], { what: 'the test bench closed' });
+  await page.waitFor(() => !window.Silinx.docs.some((d) => d.id === 'file:basys2/sim/tb_gates.vhd'), [], { what: 'the test bench closed' });
   assert.deepEqual(await ids(page), [`a:${SCH}`, `b:${VHD}*`]);
 
   // the right side's last document closed: the schematic alone, in front
   await page.click('#doc-tabs .tab.active .tclose');
-  await page.waitFor(() => !window.Silinx.docs.some((d) => d.id === 'file:src/gates.vhd'), [], { what: 'the HDL closed' });
+  await page.waitFor(() => !window.Silinx.docs.some((d) => d.id === 'file:basys2/src/gates.vhd'), [], { what: 'the HDL closed' });
   s = await shown(page);
   assert.deepEqual(await ids(page), [`-:${SCH}*`]);
   assert.equal(s.split, false);
@@ -135,9 +137,9 @@ uiTest('#1652 the Split button: the right side empty, a document opened there, a
   await page.openProject('SplitAny');
   // (the Design Summary, opened with the project in the background, its module loaded first: before the test bench, #2603)
   await page.waitFor(() => window.Silinx.docs.some((d) => d.id === 'summary'), [], { what: 'the Design Summary' });
-  await page.eval(() => window.SilinxApp.openFile('sim/tb_gates.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:sim/tb_gates.vhd' && window.Silinx.active.editor);
-  await page.eval(() => window.SilinxApp.openFile('src/gates.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('basys2/sim/tb_gates.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/sim/tb_gates.vhd' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/gates.vhd'));
   await page.waitFor((id) => window.Silinx.active?.id === id && window.Silinx.active.editor, [VHD]);
   const viewItems = () => page.eval(() => window.SilinxApp.S.menus.find((m) => m.label === 'View').items().filter((x) => x && x !== '-' && /Split|Beside/.test(x.label))
     .map((x) => `${x.label}${x.checked ? ' (checked)' : ''}${x.disabled?.() ? ' (disabled)' : ''}`));
@@ -164,21 +166,21 @@ uiTest('#1652 the Split button: the right side empty, a document opened there, a
   assert.equal(await page.eval(() => document.getElementById('split-btn').getAttribute('aria-pressed')), 'true');
   assert.deepEqual(await viewItems(), ['Split Editor (checked)', 'Show Schematic Beside', 'Show Verilog Beside']);
   // a document opened (the Design pane's schematic): there
-  await page.eval(() => window.SilinxApp.openSch('src/gates.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('basys2/src/gates.sch.json'));
   await page.waitFor((id) => window.Silinx.active?.id === id && window.Silinx.active.schEditor, [SCH], { what: 'the schematic' });
   assert.deepEqual(await ids(page), [`a:${VHD}`, `b:${SCH}*`]);
   assert.deepEqual((await tabRows(page)).b, ['gates.sch.json*']);
   // a tab dragged to the other side's pane: moved there, in front
   const into = await page.eval(() => { const r = document.querySelector('#workspace > .doc.pane-b').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
   await page.drag(await tab(page, 'tb_gates.vhd'), into, { steps: 12 });
-  await page.waitFor(() => window.Silinx.active?.id === 'file:sim/tb_gates.vhd', [], { what: 'the test bench moved' });
-  assert.deepEqual(await ids(page), [`a:${VHD}`, 'b:file:sim/tb_gates.vhd*']);
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/sim/tb_gates.vhd', [], { what: 'the test bench moved' });
+  assert.deepEqual(await ids(page), [`a:${VHD}`, 'b:file:basys2/sim/tb_gates.vhd*']);
   assert.deepEqual((await tabRows(page)).b, ['gates.sch.json', 'tb_gates.vhd*']);
   // its menu: Move to the Other Side, Close Split
   assert.deepEqual((await tabMenu(page, 'tb_gates.vhd')).slice(-4), ['Move to the Other Side', 'Show Verilog Beside', 'Show Unit Under Test Beside', 'Close Split']);
   await page.click('body > .menu-popup .mi', { text: 'Move to the Other Side' });
   await page.waitFor(() => document.querySelector('#doc-tabs > .tab-group[data-side="a"] .tab.active')?.textContent.includes('tb_gates'), [], { what: 'moved back' });
-  assert.deepEqual(await ids(page), ['a:file:sim/tb_gates.vhd*', `b:${SCH}`]);
+  assert.deepEqual(await ids(page), ['a:file:basys2/sim/tb_gates.vhd*', `b:${SCH}`]);
 
   // a narrow workspace: one above the other, each side's tabs over it
   await page.setViewport(600, 900);
@@ -200,7 +202,7 @@ uiTest('#1652 the Split button: the right side empty, a document opened there, a
   await page.closeMenus();
   assert.deepEqual(await page.eval(() => [document.getElementById('split-btn')?.isConnected ? document.getElementById('split-btn').title : null, document.getElementById('split-divider').title]),
     ['Dividir o editor: dois documentos lado a lado, cada lado com os seus separadores', 'Arraste para mudar o tamanho dos lados (duplo clique: metades)']);
-  await page.eval(() => window.SilinxApp.closeDoc(window.Silinx.docs.find((d) => d.id === 'sch:src/gates.sch.json')));
+  await page.eval(() => window.SilinxApp.closeDoc(window.Silinx.docs.find((d) => d.id === 'sch:basys2/src/gates.sch.json')));
   await page.waitFor(() => !document.getElementById('workspace').classList.contains('split'), [], { what: 'the right side\'s last closed' });
   await toggleSplitEditor(page, { pt: true });
   await page.waitFor(() => !document.getElementById('split-empty')?.hidden && document.querySelector('#split-empty p')?.textContent.startsWith('Arraste'), [], { what: 'the empty side in Portuguese' });
@@ -209,27 +211,27 @@ uiTest('#1652 the Split button: the right side empty, a document opened there, a
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   await page.waitFor(() => !document.getElementById('workspace').classList.contains('split'), [], { what: 'one side' });
   assert.equal(await page.eval(() => document.getElementById('split-btn').getAttribute('aria-pressed')), 'false');
-  assert.deepEqual(await ids(page), ['-:file:sim/tb_gates.vhd*']);
+  assert.deepEqual(await ids(page), ['-:file:basys2/sim/tb_gates.vhd*']);
   await noWarnings(page);
 });
 
 const C = 'int mac(int a, int b, int *acc) {\n  int p = a * b;\n  *acc = *acc + p;\n  return p;\n}\n';
 uiTest('#1619 a C source and its generated VHDL side by side: made again as the C is saved', E, async (page) => {
-  await makeProject(env, { name: 'SplitC', top: '', files: { 'src/mac.c': C } });
+  await makeProject(env, { name: 'SplitC', top: '', files: { 'xc3s250e/src/mac.c': C } });
   await page.openProject('SplitC');
   await page.waitFor(() => window.SilinxApp.S.modules.some((m) => m.name === 'mac'), [], { what: 'the module mac' });
-  await page.eval(() => window.SilinxApp.openFile('src/mac.c'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/mac.c' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/mac.c'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/mac.c' && window.Silinx.active.editor);
   await page.menu('View', 'Show VHDL Beside');
-  await page.waitFor(() => document.getElementById('workspace').classList.contains('split') && window.Silinx.docs.find((d) => d.id === 'chdl:src/mac.c')?.editor, [], { what: 'the C and its VHDL' });
-  assert.deepEqual(await ids(page), ['a:file:src/mac.c*', 'b:chdl:src/mac.c']);
-  const hdl = () => page.eval(() => window.Silinx.docs.find((d) => d.id === 'chdl:src/mac.c').editor.getValue());
+  await page.waitFor(() => document.getElementById('workspace').classList.contains('split') && window.Silinx.docs.find((d) => d.id === 'chdl:xc3s250e/src/mac.c')?.editor, [], { what: 'the C and its VHDL' });
+  assert.deepEqual(await ids(page), ['a:file:xc3s250e/src/mac.c*', 'b:chdl:xc3s250e/src/mac.c']);
+  const hdl = () => page.eval(() => window.Silinx.docs.find((d) => d.id === 'chdl:xc3s250e/src/mac.c').editor.getValue());
   assert.match(await hdl(), /entity mac is/);
   // the C edited and saved: its VHDL beside it made again
   await page.eval(() => { const ed = window.Silinx.active.editor; ed.setValue(ed.getValue().replace('int mac(', 'int mac2(')); });
   await page.eval(() => window.SilinxApp.saveAll());
-  await page.waitFor(async () => /entity mac2 is/.test(await (window.Silinx.docs.find((d) => d.id === 'chdl:src/mac.c')?.editor.getValue() || '')), [], { what: 'the VHDL beside made again', timeout: 15000 });
-  assert.deepEqual(await ids(page), ['a:file:src/mac.c*', 'b:chdl:src/mac.c']);
+  await page.waitFor(async () => /entity mac2 is/.test(await (window.Silinx.docs.find((d) => d.id === 'chdl:xc3s250e/src/mac.c')?.editor.getValue() || '')), [], { what: 'the VHDL beside made again', timeout: 15000 });
+  assert.deepEqual(await ids(page), ['a:file:xc3s250e/src/mac.c*', 'b:chdl:xc3s250e/src/mac.c']);
   await noWarnings(page);
 });
 
@@ -240,7 +242,7 @@ uiTest('#1619 Tasks interface: the schematic and its VHDL side by side in Design
   try {
     await page.reload();
     await page.openProject('SplitTasks');
-    await page.eval(() => window.SilinxApp.openSch('src/gates.sch.json'));
+    await page.eval(() => window.SilinxApp.openSch('basys2/src/gates.sch.json'));
     await page.waitFor((id) => window.Silinx.active?.id === id && window.Silinx.active.schEditor, [SCH], { what: 'the schematic' });
     // (the Split button in the header's layout buttons, before Maximize: #1657)
     assert.deepEqual(await page.eval(() => [...document.getElementById('task-view').children].map((b) => b.id || b.dataset.act)), ['side', 'console', 'split-btn', 'max']);
@@ -251,7 +253,7 @@ uiTest('#1619 Tasks interface: the schematic and its VHDL side by side in Design
     await page.eval(() => window.SilinxApp.openSummary());
     await page.waitFor(() => window.Silinx.active?.id === 'summary', [], { what: 'the summary' });
     assert.deepEqual(await ids(page), ['-:summary*']);
-    await page.eval(() => window.SilinxApp.openSch('src/gates.sch.json'));
+    await page.eval(() => window.SilinxApp.openSch('basys2/src/gates.sch.json'));
     await page.waitFor(() => document.getElementById('workspace').classList.contains('split'), [], { what: 'split again in Design' });
     assert.deepEqual(await ids(page), [`a:${SCH}*`, `b:${VHD}`]);
     await noWarnings(page);

@@ -13,6 +13,8 @@ import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { newCircuit } from '../../core/circuit.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -38,11 +40,11 @@ async function importPart(page, file, into = 'project') {
 uiTest('#6394 part packages: the panel, placed and drawn, Part info; hostile files refused; your library; New Part…; ⋮ Remove…; Portuguese', E, async (page) => {
   const m = newCircuit('pk', 'vhdl');
   m.parts.push({ id: 'U1', type: M3, x: 40, y: 20 }, { id: 'M1', type: SN, x: 40, y: 30 });
-  await makeProject(env, { name: 'CircPkg', top: '', files: { 'src/pk.circ.json': JSON.stringify(m, null, 2), [M3]: MAJ3, [SN]: pkg('sensor', `"drawing": "${SVG}", `), [TG]: TOGGLE } });
+  await makeProject(env, { name: 'CircPkg', top: '', files: { 'xc3s250e/src/pk.circ.json': JSON.stringify(m, null, 2), [M3]: MAJ3, [SN]: pkg('sensor', `"drawing": "${SVG}", `), [TG]: TOGGLE } });
   await page.setViewport(1440, 900);
   await page.eval(() => localStorage.removeItem('silinx.parts.library'));
   await page.openProject('CircPkg');
-  await page.eval(() => window.SilinxApp.openFile('src/pk.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/pk.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-lib-part[data-group="Project parts"]`), [ED], { what: 'the project\'s parts' });
   // the panel: Project parts, its actions under its heading, each part its number and name, how it behaves
   assert.deepEqual(await rows(page, 'Project parts'), [
@@ -108,7 +110,7 @@ uiTest('#6394 part packages: the panel, placed and drawn, Part info; hostile fil
   await page.waitNoDialog();
   await page.waitConsole(/^parts\/my_part\.silinx-part\.json written: MY-PART, My part: a truth table of 2 input\(s\) and 1 output\(s\), its delay 10 ns$/m);
   await page.waitFor(() => window.Silinx.active?.path === 'parts/my_part.silinx-part.json', [], { what: 'the Part editor' });
-  await page.eval(() => window.SilinxApp.openFile('src/pk.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/pk.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="parts/my_part.silinx-part.json"]`), [ED], { what: 'its row' });
 
   // its ⋮ menu: Edit Part…, Export Part…, Save to Your Library, Remove… (clicked as a user does: clear of an overlay scrollbar)
@@ -156,10 +158,10 @@ uiTest('#6394 a part package\'s bits: drawn on its body, played in Try it (a swi
   m.parts.push({ id: 'M1', type: 'parts/board.silinx-part.json', x: 10, y: 10, label: 'brd' }, { id: 'P1', type: 'supply', x: 2, y: 10 });
   // (GND and COM on the supply's −, B on the segment a's pin)
   m.wires.push({ id: 'w1', points: [[2, 11], [10, 10]] }, { id: 'w2', points: [[2, 11], [20, 11], [20, 10]] }, { id: 'w3', points: [[12, 10], [12, 12], [13, 12], [13, 10]] });
-  await makeProject(env, { name: 'CircBits', top: '', files: { 'src/pb.circ.json': JSON.stringify(m, null, 2), 'parts/board.silinx-part.json': JSON.stringify(BOARD, null, 2) } });
+  await makeProject(env, { name: 'CircBits', top: '', files: { 'xc3s250e/src/pb.circ.json': JSON.stringify(m, null, 2), 'parts/board.silinx-part.json': JSON.stringify(BOARD, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircBits');
-  await page.eval(() => window.SilinxApp.openFile('src/pb.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/pb.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=M1] [data-bit=sw]`), [ED], { what: 'its bits drawn' });
   assert.deepEqual(await page.eval((ed) => [...new Set([...document.querySelectorAll(`${ed} [data-id=M1] [data-bit]`)].map((x) => x.dataset.bit))], ED), ['sw', 'go', 'on', 'd', 'st']);
   // its text display (#6503): its first text, dim, while not trying it
@@ -207,10 +209,10 @@ uiTest('#6513 a part package\'s potentiometer: its knob and − + on its body; i
   const m = newCircuit('kn', 'vhdl', { breadboard: false });
   m.parts.push({ id: 'M1', type: 'parts/knob.silinx-part.json', x: 10, y: 10 }, { id: 'P1', type: 'supply', x: 2, y: 10 }, { id: 'VM1', type: 'voltmeter', x: 11, y: 14 });
   m.wires.push({ id: 'w1', points: [[2, 10], [10, 10]] }, { id: 'w2', points: [[2, 11], [2, 13], [12, 13], [12, 10]] }, { id: 'w3', points: [[11, 10], [11, 14]] }, { id: 'w4', points: [[12, 14], [12, 16], [2, 16], [2, 11]] });
-  await makeProject(env, { name: 'CircKnob', top: '', files: { 'src/kn.circ.json': JSON.stringify(m, null, 2), 'parts/knob.silinx-part.json': JSON.stringify(KNOB, null, 2) } });
+  await makeProject(env, { name: 'CircKnob', top: '', files: { 'xc3s250e/src/kn.circ.json': JSON.stringify(m, null, 2), 'parts/knob.silinx-part.json': JSON.stringify(KNOB, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircKnob');
-  await page.eval(() => window.SilinxApp.openFile('src/kn.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/kn.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=M1] [data-bit=pos]`), [ED], { what: 'its knob drawn' });
   const val = () => page.eval((ed) => document.querySelector(`${ed} [data-id=M1] .circ-an-val[data-prop=pos]`).textContent, ED);
   assert.equal(await val(), '50 %');
@@ -235,10 +237,10 @@ uiTest('#6504 a part package\'s serial display: its lines on its body, empty; in
   const m = newCircuit('st', 'vhdl', { breadboard: false });
   m.parts.push({ id: 'M1', type: 'parts/term.silinx-part.json', x: 10, y: 10 }, { id: 'P1', type: 'supply', x: 2, y: 10 });
   m.wires.push({ id: 'w1', points: [[2, 11], [10, 10]] }, { id: 'w2', points: [[11, 10], [11, 12], [12, 12], [12, 10]] });
-  await makeProject(env, { name: 'CircSerial', top: '', files: { 'src/st.circ.json': JSON.stringify(m, null, 2), 'parts/term.silinx-part.json': JSON.stringify(TERM, null, 2) } });
+  await makeProject(env, { name: 'CircSerial', top: '', files: { 'xc3s250e/src/st.circ.json': JSON.stringify(m, null, 2), 'parts/term.silinx-part.json': JSON.stringify(TERM, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircSerial');
-  await page.eval(() => window.SilinxApp.openFile('src/st.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/st.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=M1] [data-bit=term]`), [ED], { what: 'its serial display drawn' });
   const shown = () => page.eval((ed) => [...document.querySelectorAll(`${ed} [data-id=M1] .circ-pkg-serial-line`)].map((t) => [t.textContent, t.children.length]), ED);
   assert.deepEqual(await shown(), [['', 0], ['', 0]], 'its two lines, empty while not trying it');

@@ -8,6 +8,8 @@ import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const firmware = (pj) => JSON.parse(fs.readFileSync(path.join(env.server.workspace, pj, 'bench/bench.circ.json'), 'utf8')).parts.find((p) => p.firmware)?.firmware;
@@ -44,5 +46,5 @@ uiTest('#7197 an FPGA project\'s C source: no Set as Top Module', () => env, asy
   await makeProject(env, { name: 'HlsTop', template: 'isqrt-fpga' });
   await page.openProject('HlsTop');
   await page.leftTab('files');
-  assert.ok(!(await fileMenu(page, 'src/isqrt.c')).includes('Set as Top Module'));
+  assert.ok(!(await fileMenu(page, 'basys2/src/isqrt.c')).includes('Set as Top Module'));
 });

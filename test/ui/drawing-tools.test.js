@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -34,7 +36,7 @@ uiTest('#3971 the state diagram: the arrow first, the State tool kept pressed (t
   await makeProject(env, { name: 'ToolsFsm', template: 'traffic-fpga' });
   await page.setViewport(1440, 900);
   await page.openProject('ToolsFsm');
-  await page.eval(() => window.SilinxApp.openFsm('src/traffic.fsm.json'));
+  await page.eval(() => window.SilinxApp.openFsm('basys2/src/traffic.fsm.json'));
   await page.waitFor(() => window.Silinx.active?.fsmEditor?.fitted(), [], { what: 'the FSM editor' });
   const ed = () => page.eval(() => window.Silinx.active.fsmEditor.getModel());
   const n0 = (await ed()).states.length, t0 = (await ed()).transitions.length;
@@ -91,7 +93,7 @@ uiTest('#3971 the ASM chart: the arrow first, each add tool kept pressed (three 
   await makeProject(env, { name: 'ToolsAsm', template: 'blinky-fpga' });
   await page.setViewport(1440, 900);
   await page.openProject('ToolsAsm');
-  await page.eval(() => window.SilinxApp.openFile('src/speed_ctrl.asm.json'));
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/speed_ctrl.asm.json'));
   await page.waitFor((d) => window.Silinx.active?.asmEditor && document.querySelector(`${d} [data-node]`), [D], { what: 'the ASM editor' });
   await page.click(`${D} [data-act=fit]`);
   const model = () => page.eval(() => window.Silinx.active.asmEditor.getModel());
