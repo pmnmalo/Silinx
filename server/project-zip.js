@@ -12,6 +12,8 @@ import fss from 'node:fs';
 import path from 'node:path';
 import { createZip } from '../core/zip.js';
 import { isDefaultConstraints } from '../core/project-defaults.js';
+import { constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';
+import { deviceDir } from '../core/import-source.js';
 import { gateMessages, normalizePath, requireGated } from '../core/import-gate.js';
 import { markUntrusted } from '../core/trust.js';
 import { PROJECT_FILE } from '../core/fold-name.js';
@@ -183,12 +185,24 @@ async function importInto(P, name, gated, entries, bad) {
       if (Array.isArray(saved.files)) saved.files = saved.files.filter(f => keep(f?.path, 'file'));
       if (typeof saved.constraints === 'string' && saved.constraints && !keep(saved.constraints, 'constraints')) delete saved.constraints;
       const exists = p => { try { return fss.existsSync(P.safeJoin(P.projectDir(name), p)); } catch { return false; } };
+      // (its constraints path dropped, or none: its device's default where its sources are, at the root or in the device's
+      // folder they share, never the empty project's made first, xc3s250e/, #7330)
+      const made = project.constraints, defaulted = !xiseEntry && !(typeof saved.constraints === 'string' && saved.constraints);
+      if (defaulted) {
+        const d = deviceDir({ files: Array.isArray(saved.files) ? saved.files : [] });
+        saved.constraints = `${d ? `${d}/` : ''}constraints/top${constraintsExtOf(saved.device ?? project.device)}`;
+      }
       project = await P.updateProject(name, cur => ({ ...(xiseEntry || !format3 ? cur : withoutDeviceSettings(cur, saved)), ...(xiseEntry ? { board: saved.board ?? cur.board, stimuli: saved.stimuli || {}, preferredLanguage: saved.preferredLanguage, ...(saved.vhdlStandard === '2008' ? { vhdlStandard: '2008' } : {}), impl: { ...cur.impl, ...saved.impl } } : { ...saved, name, trusted: false }) }));
+      // (the empty project's own device folder, made first and left empty: taken away, #7330)
+      const first = typeof made === 'string' && made.includes('/constraints/') ? made.split('/')[0] : null;
+      if (!xiseEntry && first && project.constraints?.split('/')[0] !== first) {
+        for (const sub of ['src', 'sim', 'constraints', '']) await fs.rmdir(P.safeJoin(P.projectDir(name), sub ? `${first}/${sub}` : first)).catch(() => {});
+      }
       if (!xiseEntry) {
         for (const f of Array.isArray(saved.files) ? saved.files : []) if (f?.path && !exists(f.path)) result.missing.push(f.path);
         // (a constraints file not in the zip is missing, but the device's default, a new project's not written yet, #4288, #4356)
         const c = saved.constraints;
-        if (typeof c === 'string' && c && !isDefaultConstraints(c, saved.device) && !exists(c) && !result.missing.includes(c)) result.missing.push(c);
+        if (typeof c === 'string' && c && !defaulted && !isDefaultConstraints(c, saved.device) && !exists(c) && !result.missing.includes(c)) result.missing.push(c);
       }
     }
   }
