@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import http from 'node:http';
 import path from 'node:path';
-import { ROOT, BROWSER, findChrome, missingDependencies, dependenciesMessage, setupUi, uiTest, loadFailure } from './harness.js';
+import { ROOT, BROWSER, findChrome, missingDependencies, dependenciesMessage, setupUi, uiTest, loadFailure, reportOnlyMessage } from './harness.js';
 
 const skip = BROWSER === 'chrome' && !findChrome() ? 'Google Chrome / Chromium not found (set CHROME_PATH): UI tests skipped' : undefined;
 
@@ -24,6 +24,24 @@ test('one UI test alone with --test-name-pattern (the second of hints.test.js)',
   assert.match(out, /^# pass 1$/m, out);
   assert.match(out, /^# fail 0$/m, out);
   assert.doesNotMatch(out, /reading 'fold'|page errors/, out);
+});
+
+// (#7240, #7241) a report-only policy's own console lines, as CI's WebKit and Firefox logs said them (the local server's
+// Trusted Types, #6926): not page errors; an enforced policy's violation, and any other console error, still one
+test('reportOnlyMessage: WebKit\'s and Firefox\'s lines of a report-only policy, never an enforced one\'s', () => {
+  for (const text of [
+    '[Report Only] This requires a TrustedHTML value else it violates the following Content Security Policy directive: "require-trusted-types-for \'script\'"',
+    'The Content Security Policy \'require-trusted-types-for \'script\'; trusted-types silinx\' was delivered in report-only mode, but does not specify a \'report-to\'; the policy will have no effect. Please either add a \'report-to\' directive, or deliver the policy via the \'Content-Security-Policy\' header.',
+    '[JavaScript Error: "Content-Security-Policy: (Report-Only policy) The page’s settings would block assigning to an injection sink because it violates the following directive: “require-trusted-types-for ’script’“" {file: "http://127.0.0.1:37749/js/app.js" line: 780}]',
+    '[JavaScript Error: "Content-Security-Policy: Prevented too many CSP reports from being sent within a short period of time." {file: "http://127.0.0.1:55189/js/icons.js" line: 113}]',
+  ]) assert.equal(reportOnlyMessage(text), true, text);
+  for (const text of [
+    'Refused to apply a stylesheet because its hash, its nonce, or \'unsafe-inline\' does not appear in the style-src directive of the Content Security Policy.',
+    'Content-Security-Policy violation: style-src-elem blocked inline',
+    '[JavaScript Error: "Content-Security-Policy: The page’s settings blocked an inline script (script-src-elem) from being executed because it violates the following directive: “script-src \'self\'”"]',
+    'This requires a TrustedHTML value else it violates the following Content Security Policy directive: "require-trusted-types-for \'script\'"',
+    'TypeError: x is undefined',
+  ]) assert.equal(reportOnlyMessage(text), false, text);
 });
 
 // (#4428) WebKit's failed loads from the local server (as CI's log said them): run once more, as a crashed page; any other

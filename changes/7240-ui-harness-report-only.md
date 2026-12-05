@@ -1,0 +1,2 @@
+In detail:
+- The UI tests in WebKit and Firefox take the browser's own console lines of a report-only Content-Security-Policy for no page error (Fixes #7240, #7241): the local server's Trusted Types policy, report-only since #6926, is reported by WebKit ("[Report Only] …", and its note that a report-only policy with no report-to has no effect) and by Firefox ("(Report-Only policy)", "Prevented too many CSP reports…") as console errors, which failed every test; an enforced policy's violation still fails the test (test/ui/harness.js reportOnlyMessage).
