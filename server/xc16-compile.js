@@ -131,6 +131,13 @@ async function assembleOne(job, name, node, asm, files) {
   return { node: node.id, hex: asm.hex, size: r.words, warnings: r.warnings, set: !node.firmware };
 }
 
+// a drawing's unit its program does not call (#7197, core/node-units.js): said by its build
+async function sayUncalled(job, name, node, files) {
+  const { uncalledUnits, uncalledLine, unitSources } = await import('../core/node-units.js');
+  const texts = Object.fromEntries(await Promise.all(unitSources(files, node.id).map(async (f) => [f, await P.readFile(name, f).catch(() => '')])));
+  for (const u of uncalledUnits(texts)) job.log(uncalledLine(u, node.id));
+}
+
 /** One PIC24 node's firmware compiled (the System `sys`: server/avr-compile.js systemOf's; XC16 `tool`: detectXc16's):
  *  its lines logged, its .hex written; its result, as an Arduino node's (Build All's too). */
 export async function compilePic24(job, name, sys, node, tool = null) {
@@ -140,6 +147,7 @@ export async function compilePic24(job, name, sys, node, tool = null) {
   const asm = nodePic24Assembly(node, files);
   if (asm?.error) throw new Error(asm.error);
   if (asm) return assembleOne(job, name, node, asm, files);
+  await sayUncalled(job, name, node, files);
   return xc16Build(job, name, node, files, tool);
 }
 
