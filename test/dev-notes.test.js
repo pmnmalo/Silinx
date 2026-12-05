@@ -3,7 +3,9 @@
 // section), never a released version's.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { parseChangelog } from '../core/changelog.js';
 import { devNotes, LIMIT, FULL_LIST } from '../scripts/dev-notes.mjs';
 import { readFragments } from '../scripts/changelog-release.mjs';
 
@@ -70,13 +72,28 @@ test('dev notes: under the limit, the text unchanged', () => {
   assert.equal(devNotes({ commit: 'abc1234', date: 'd', changelog: CL, tags, fragments: F, limit: Buffer.byteLength(t) }), t);
 });
 
+// CI's checkouts fetch no tags (#7252): the script then takes CHANGELOG.md's newest section for one not released yet, and
+// its "In short" items alone may pass the limit; the development build's job (dev-release.yml) fetches every tag, so the
+// limit is checked on the notes as it writes them, with the released versions' tags
 test('scripts/dev-notes.mjs: runs on the repository and lists its fragments, no warnings', () => {
   const r = spawnSync(process.execPath, ['scripts/dev-notes.mjs'], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stderr, '', 'no warnings');
   assert.match(r.stdout, /^\*\*Development build\*\* of main, commit [0-9a-f]+ /);
-  assert.ok(Buffer.byteLength(r.stdout) <= LIMIT, 'within the limit (#2411)');
+  const git = (...a) => spawnSync('git', a, { encoding: 'utf8' }).stdout.trim();
+  const changelog = fs.readFileSync('CHANGELOG.md', 'utf8'), tags = git('tag').split('\n'), fragments = readFragments();
+  const args = { commit: git('rev-parse', '--short', 'HEAD'), date: git('log', '-1', '--format=%ci'), changelog, fragments };
+  assert.equal(r.stdout, devNotes({ ...args, tags }), 'the repository\'s commit, changelog, tags and fragments');
+  const released = [...tags, `v${parseChangelog(changelog)[0].version}`];
+  const t = devNotes({ ...args, tags: released });
+  assert.ok(Buffer.byteLength(t) <= LIMIT, 'within the limit (#2411)');
   // every fragment's issue, unless its entries were left out for the limit
-  if (!/older entr(y|ies) of "In detail" left out/.test(r.stdout))
-    for (const f of readFragments()) assert.ok(r.stdout.includes(`#${parseInt(f.name, 10)}`), f.name);
+  if (!/older entr(y|ies) of "In detail" left out/.test(t))
+    for (const f of fragments) assert.ok(t.includes(`#${parseInt(f.name, 10)}`), f.name);
+});
+
+test('scripts/dev-notes.mjs: in a checkout with no tags, CHANGELOG.md\'s newest section taken for one not released (#7252)', () => {
+  const t = devNotes({ commit: 'abc1234', date: 'd', changelog: CL, tags: [''], fragments: F });
+  assert.match(t, /## Not released yet \(15\.10\.9\)/);
+  assert.match(devNotes({ commit: 'abc1234', date: 'd', changelog: CL, tags: ['', 'v15.10.9'], fragments: F }), /## Not released yet\n/);
 });
