@@ -76,7 +76,7 @@ async function designOf(source) {
     const name = exampleName(source.name);   // (an example's old name, #5894)
     if (!(await api.templates()).includes(name)) throw fail(`no example '${name}'`);
     const ex = await api.exampleFiles(name);
-    return { name, project: ex.project, files: ex.files, make: (as = name) => api.createProject({ name: as, template: name }) };
+    return { name, ...await asMade(ex.project, ex.files), make: (as = name) => api.createProject({ name: as, template: name }) };
   }
   if (source.kind === 'design') {
     const { entries, name, project, warnings } = await decodeDesign(source.design);
@@ -92,6 +92,18 @@ async function designOf(source) {
   const file = decodeURIComponent(new URL(source.url).pathname.split('/').pop() || '').replace(/\.zip$/i, '').replace(/-silinx$/i, '');
   const name = String(pj?.name || file).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 64) || 'linked';
   return { name, project: null, files: null, make: (as = name) => api.importZip(as, new Blob([z.bytes], { type: 'application/zip' })) };
+}
+
+// an example's files as its project is made (#7013, #7350, as the local server's link, #7300): in its device's folder (its
+// store's, web/js/project-store.js, unless a test's page keeps them at the root), its bench read for the layout then left
+// out of the comparison (core/design-link.js sameFiles' rule: a project's bench carries its device's settings)
+async function asMade(project, files) {
+  if (globalThis.SILINX_DEVICE_FOLDERS === false) return { project, files };
+  const [{ missingBench }, { inDeviceFolder }] = await Promise.all([import('/core/project-bench.js'), import('/core/device-folder.js')]);
+  const b = missingBench(project, Object.keys(files));
+  const r = inDeviceFolder(project, b ? { ...files, [b.path]: b.text } : files);
+  if (b) delete r.files[b.path];
+  return { project: r.json, files: r.files };
 }
 
 /** Open the link's design (linkOptions) and its view; errors in the console, the workspace left as it was. prepare(d):
