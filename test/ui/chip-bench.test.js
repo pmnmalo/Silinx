@@ -6,6 +6,9 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -41,7 +44,7 @@ uiTest('#6898 New Project from blinky with no board: its bench the chip and the 
   const kinds = {};
   for (const p of m.parts) kinds[p.type] = (kinds[p.type] ?? 0) + 1;
   assert.deepEqual(kinds, { 'chip:xc3s250e-cp132': 1, supply: 2, clock: 1, 'logic-switch': 4, button: 2, 'pull-down': 2, led: 8, 'seg7-ca': 4 });
-  assert.deepEqual(m.parts.filter((p) => p.label).map((p) => p.label).slice(0, 8), ['fpga', 'clk', 'sw[0]', 'sw[1]', 'sw[2]', 'sw[3]', 'btn[0]', 'btn[1]']);
+  assert.deepEqual(m.parts.filter((p) => p.label).map((p) => p.label).slice(0, 8), ['xc3s250e', 'clk', 'sw[0]', 'sw[1]', 'sw[2]', 'sw[3]', 'btn[0]', 'btn[1]']);   // (the chip's label its device's folder, #7013)
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent.includes('ChipUi: its bench')), [], { what: 'the console\'s line' });
   assert.ok((await consoleLines(page)).includes('ChipUi: its bench bench/bench.circ.json: the XC3S250E CP132 and around it 19 part(s) on its ports, as a board would give them.'));
   // (the Design pane: the device's row, no board)

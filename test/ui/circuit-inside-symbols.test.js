@@ -10,6 +10,9 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { halfAdder } from '../circuit-helpers.mjs';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -53,11 +56,11 @@ const lines = (page, id) => page.eval((ed, u) => {
 const LINES = { lines: [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13].map((n) => [n, true, true]), names: ['GND', 'VCC'] };
 
 uiTest('#4220 Show inside: the ICs\' gates in Settings ▸ Schematic Symbols\' standard, drawn again when it changes', E, async (page) => {
-  await makeProject(env, { name: 'CircSyms', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
+  await makeProject(env, { name: 'CircSyms', top: '', files: { 'xc3s250e/src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircSyms');
   await page.eval(() => { for (const k of ['silinx.circuit.inside', 'silinx.symbols']) try { localStorage.removeItem(k); } catch { /* none */ } });
-  await page.eval(() => window.SilinxApp.openFile('src/half_adder.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/half_adder.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=BB1]`), [ED], { what: 'the circuit editor' });
   await page.click(`${ED} .circ-inside`);
   // IEEE Std 91-1984, the default: the 7408's ANDs a D (its arc), the 7486's XORs a shield and a second back

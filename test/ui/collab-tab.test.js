@@ -53,6 +53,9 @@ function theirs(name, file, text) {
   sh(dir, 'push', '--quiet');
 }
 
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => {
   tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-ui-collab-')));
   remotes = path.join(tmp, 'remotes');
@@ -149,7 +152,8 @@ uiTest('#4215 #4257 #4322 #4581 #4619 the Collaboration tab: shown with no proje
   await page.dialogButton('Close');
   await page.waitNoDialog();
   assert.deepEqual(await page.eval(() => { const a = document.querySelector('#collab-page .collab-remote'); return [a.href, a.target, a.rel]; }), ['https://github.com/local/collab1', '_blank', 'noopener noreferrer']);
-  // a change and a new file (silinx.json lists it): listed with the Design pane's marks and their tips
+  // a change and a new file (silinx.json lists it): listed with the Design pane's marks and their tips (a project cloned,
+  // not trusted, opened as it is: its files at its root, not moved into its device's folder, #7013)
   const counter = await page.eval(async () => (await (await import('/js/api.js')).api.readFile('collab1', 'src/counter.v')));
   await writeFile(page, 'src/counter.v', `${counter}// changed\n`);
   await writeFile(page, 'src/extra.v', 'module extra; endmodule\n');
@@ -276,7 +280,7 @@ uiTest('#4581 the Collaboration tab: Changes…, the conflicts first, the window
   await page.waitNoDialog();
   await waitLog(page, /Repository made for 'CollabClash'; \.gitignore written\./);
   // (a merge of another branch that changed the same line, by git outside Silinx)
-  const dir = path.join(env.server.workspace, 'CollabClash'), vhd = path.join(dir, 'src', 'gates.vhd');
+  const dir = path.join(env.server.workspace, 'CollabClash'), vhd = path.join(dir, 'basys2', 'src', 'gates.vhd');
   const text = fs.readFileSync(vhd, 'utf8');
   shLocked(dir, 'add', '-A'); shLocked(dir, 'commit', '--quiet', '-m', 'First');
   shLocked(dir, 'checkout', '--quiet', '-b', 'other');
@@ -284,7 +288,7 @@ uiTest('#4581 the Collaboration tab: Changes…, the conflicts first, the window
   shLocked(dir, 'checkout', '--quiet', 'main');
   fs.writeFileSync(vhd, `-- mine\n${text}`); shLocked(dir, 'commit', '--quiet', '-am', 'Mine');
   assert.throws(() => shLocked(dir, 'merge', '--quiet', 'other'));
-  fs.writeFileSync(path.join(dir, 'src', 'a_new.v'), 'module a_new; endmodule\n');
+  fs.writeFileSync(path.join(dir, 'basys2', 'src', 'a_new.v'), 'module a_new; endmodule\n');
   await page.eval(async () => (await import('/js/git.js')).refreshGitStatus());
   // the Git Repository box: the conflicts counted, Changes… with how many
   const REPO_BOX = (n, c) => [SERVER_GITHUB, 'No GitHub repository (origin).', 'Branch: main', 'Not pushed yet', ...(c ? [`${c} file(s) in conflict`] : []), ...REPO(n), 'Store Project in a GitHub Repository…'];
@@ -294,26 +298,26 @@ uiTest('#4581 the Collaboration tab: Changes…, the conflicts first, the window
   await page.waitDialog('Changes');
   const CONFLICT = '1 file(s) in conflict: resolve each, then commit.';
   await waitChanges(page, { title: 'Changes', lines: ['2 change(s) on main: a click compares a file with the last commit.', CONFLICT],
-    files: ['C src/gates.vhd (in conflict)', 'N src/a_new.v (new)'] }, 'the conflict first');
-  assert.deepEqual(await page.eval(() => window.SilinxApp.S.git.files.map((f) => f.path)), ['src/a_new.v', 'src/gates.vhd']);
+    files: ['C basys2/src/gates.vhd (in conflict)', 'N basys2/src/a_new.v (new)'] }, 'the conflict first');
+  assert.deepEqual(await page.eval(() => window.SilinxApp.S.git.files.map((f) => f.path)), ['basys2/src/a_new.v', 'basys2/src/gates.vhd']);
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .git-change')].map((li) => [li.dataset.state, getComputedStyle(li).fontWeight, li.querySelector('.git-mark').title])),
     [['conflict', '700', 'In conflict'], ['new', '400', 'New: not committed yet']]);
   // while it is open: a file written (silinx.json lists it), the window follows
-  await writeFile(page, 'src/b_new.v', 'module b_new; endmodule\n');
+  await writeFile(page, 'basys2/src/b_new.v', 'module b_new; endmodule\n');
   await waitChanges(page, { title: 'Changes', lines: ['4 change(s) on main: a click compares a file with the last commit.', CONFLICT],
-    files: ['C src/gates.vhd (in conflict)', 'M silinx.json (changed)', 'N src/a_new.v (new)', 'N src/b_new.v (new)'] }, 'the window following');
+    files: ['C basys2/src/gates.vhd (in conflict)', 'N basys2/src/a_new.v (new)', 'N basys2/src/b_new.v (new)', 'M silinx.json (changed)'] }, 'the window following');
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await waitChanges(page, { title: 'Alterações', lines: ['4 alteração(ões) em main: um clique compara um ficheiro com o último commit.', '1 ficheiro(s) em conflito: resolva cada um e depois registe (commit).'],
-      files: ['C src/gates.vhd (em conflito)', 'M silinx.json (alterado)', 'N src/a_new.v (novo)', 'N src/b_new.v (novo)'] }, 'the window in Portuguese');
+      files: ['C basys2/src/gates.vhd (em conflito)', 'N basys2/src/a_new.v (novo)', 'N basys2/src/b_new.v (novo)', 'M silinx.json (alterado)'] }, 'the window in Portuguese');
     await page.waitFor(() => [...document.querySelectorAll('#collab-page .entry')].some((e) => e.textContent === '1 ficheiro(s) em conflito'), [], { what: 'the conflicts in Portuguese' });
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }
   // the merge aborted, the new files removed: no change, its line; the Repository box without the conflicts
   shLocked(dir, 'merge', '--abort');
-  for (const f of ['a_new.v', 'b_new.v']) fs.rmSync(path.join(dir, 'src', f));
+  for (const f of ['a_new.v', 'b_new.v']) fs.rmSync(path.join(dir, 'basys2', 'src', f));
   shLocked(dir, 'checkout', '--quiet', '--', '.');
   await page.eval(async () => (await import('/js/git.js')).refreshGitStatus());
   await waitChanges(page, { title: 'Changes', lines: ['No change since the last commit.'], files: [] }, 'no change any more');
