@@ -631,8 +631,12 @@ node whose program is C or assembly (#6648). Its node kind is `mcu:msp430`.
   in the browser's Cache Storage) into its ELF, written as `<id>/<id>.hex` (the node's firmware) and kept for its
   debugger (`core/msp430-node-build.js`, the same on both). Nothing native runs. Check Bench warns while its .hex is not
   built yet.
-- **Its debugger**: its breakpoints, steps and call stack (`core/msp430-debug.js`: CALL, CALLA and the interrupts'
-  frames), its variables and registers in a Simulate run's waves, as an STM32's.
+- **Its debugger** (#7071): its breakpoints, steps and call stack (`core/msp430-debug.js`: CALL, CALLA and the interrupts'
+  frames), its variables and registers (R4..R15, SP, SR) in a Simulate run's waves, as an STM32's. A Simulate run reads
+  its Build's ELF when its loaded bytes are the .hex's (`msp430HexDebug`): a C program's lines, functions and globals; an
+  assembly program's lines (as runs with `-g`) and labels, its data's in the RAM (each up to the next label) and its
+  routines'. The editor of its `.c` and `.s` / `.S` has the breakpoint gutter; the MCP's `simulate` stops and steps
+  (`debug`).
 - **Its single device project** (New Project's Board Type MSP430 LaunchPad; the MCP's `new_project` with `board:
   msp-exp430g2et` or `msp-exp430fr2433`) starts with a `main.c` that blinks the board's LED about every half second, the
   watchdog an interval timer waking the CPU from LPM0.

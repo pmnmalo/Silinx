@@ -28,6 +28,8 @@ import { readRegmap } from './regmap.js';
 import { isNodePart } from './bench-system.js';
 import { pyVariables } from './micropython-vars.js';
 import { stm32NodeDebug } from './stm32-debug.js';
+import { msp430NodeDebug } from './msp430-debug.js';
+import { isMsp430 } from './system-plan.js';
 
 import { sdText } from './circuit-sd.js';
 import { displayText } from './circuit-shields.js';
@@ -89,9 +91,9 @@ export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap 
     try { fw[n.id] = { name: n.firmware, data: await firmware(n.firmware) }; } catch (e) { return { error: `${n.id}: its firmware ${n.firmware} cannot be read: ${e.message}` }; }
     // (an assembly program's variables, its source's data labels: a Simulate run's waves, #6558)
     // (and its lines' addresses, its breakpoints on them, #6565: core/system-breaks.js)
-    // (an STM32's ELF its own debug information, #7068: core/stm32-debug.js)
+    // (an STM32's ELF its own debug information, #7068: core/stm32-debug.js; an MSP430's, #7071: core/msp430-debug.js)
     const debug = !nodeFiles ? null : typeof fw[n.id].data === 'string' ? await programDebug(n, await nodeFiles(n.id), firmware, fw[n.id].data)
-      : /\.elf$/i.test(String(n.firmware ?? '')) ? stm32NodeDebug(n, await nodeFiles(n.id), fw[n.id].data) : null;
+      : /\.elf$/i.test(String(n.firmware ?? '')) ? (isMsp430(n) ? msp430NodeDebug(n, await nodeFiles(n.id), fw[n.id].data, mcuBoard(n.board).chip) : stm32NodeDebug(n, await nodeFiles(n.id), fw[n.id].data)) : null;
     if (debug) Object.assign(fw[n.id], { vars: debug.vars, debug: { file: debug.file, code: debug.code, lines: debug.lines, data: debug.data, routines: debug.routines }, breaks: nodeBreaks(debug, breakpoints) });   // (its data and routines: the debugger's memory and call stack, #6609)
     // (a MicroPython program's breakpoints: its lines, #6619, its engine stopping there itself)
     else if (/\.py$/i.test(String(n.firmware ?? ''))) Object.assign(fw[n.id], { vars: typeof fw[n.id].data === 'string' ? pyVariables(fw[n.id].data) : [], breaks: breakpoints.filter(b => b?.file === n.firmware).map(b => Number(b.line)), ...(pausable ? { debug: true } : {}) });   // (debug: a run that may be paused, a Pico's program hooked, #6649)
