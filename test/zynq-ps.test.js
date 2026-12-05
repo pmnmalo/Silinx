@@ -25,6 +25,9 @@ test('#4686 a board\'s PS: the Zybo Z7\'s and the Arty Z7\'s, none on the Basys 
   assert.deepEqual([psProgramPath('zybo'), psProgramPath(null)], ['zybo/ps/main.c', 'ps/main.c']);
   assert.deepEqual(['ps/main.c', 'PS/x.c', 'src/ps/main.c', 'psx/main.c'].map(isPsPath), [true, true, false, false]);
   assert.deepEqual([psProgramError('zybo/ps/main.c', 'zybo'), psProgramError('ps/blink.c', null)], [null, null]);
+  // (#7309: a single device's in its device's folder's ps/, never deeper nor in src/)
+  assert.deepEqual([psProgramError('zybo_z7/ps/main.c', null), psProgramError('a/b/ps/main.c', null), psProgramError('zybo_z7/src/main.c', null)],
+    [null, 'its PS\'s program a/b/ps/main.c is not in ps/', 'its PS\'s program zybo_z7/src/main.c is not in ps/']);
   assert.deepEqual([psProgramError('zybo/src/main.c', 'zybo'), psProgramError('other/ps/main.c', 'zybo'), psProgramError('zybo/ps/main.cpp', 'zybo'), psProgramError('../ps/main.c', null)], [
     'its PS\'s program zybo/src/main.c is not in zybo/ps/', 'its PS\'s program other/ps/main.c is not in zybo/ps/',
     'its PS\'s program zybo/ps/main.cpp is not a .c (C)', 'its PS\'s program ../ps/main.c is not in ps/']);

@@ -10,6 +10,8 @@ import { scratchEnv } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 
 let tmp;
+// (its files in the device's folder, as the product's: #7013, #7200; a single device's PS program there, #7309)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { tmp = await scratchEnv('silinx-mcp-zynq-ps-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
@@ -65,11 +67,11 @@ test('#4686 edit_circuit: a PS program refused on a board with no PS and out of 
 
 test('#4686 new_source ps: a single device project on a Zynq board, its PS program in ps/ (the first one its silinx.json\'s `ps`), refused on another board', async () => {
   await ok('new_project', { name: 'zb', board: 'zybo-z7' });
-  assert.equal((await ok('new_source', { project: 'zb', type: 'ps', name: 'main' })).text, 'Created PS Program (Zynq) \'ps/main.c\'.');
-  assert.equal((await ok('new_source', { project: 'zb', type: 'ps', name: 'blink' })).text, 'Created PS Program (Zynq) \'ps/blink.c\'.');
-  assert.match((await ok('read_file', { project: 'zb', path: 'ps/main.c' })).text, /Hello from the Cortex-A9 of Digilent Zybo Z7/);
+  assert.equal((await ok('new_source', { project: 'zb', type: 'ps', name: 'main' })).text, 'Created PS Program (Zynq) \'zybo_z7/ps/main.c\'.');
+  assert.equal((await ok('new_source', { project: 'zb', type: 'ps', name: 'blink' })).text, 'Created PS Program (Zynq) \'zybo_z7/ps/blink.c\'.');
+  assert.match((await ok('read_file', { project: 'zb', path: 'zybo_z7/ps/main.c' })).text, /Hello from the Cortex-A9 of Digilent Zybo Z7/);
   const pj = JSON.parse((await ok('read_file', { project: 'zb', path: 'silinx.json' })).text);
-  assert.deepEqual([pj.ps, pj.files], ['ps/main.c', []]);
+  assert.deepEqual([pj.ps, pj.files], ['zybo_z7/ps/main.c', []]);
   await ok('new_project', { name: 'b3', board: 'basys3' });
   const r = await call('new_source', { project: 'b3', type: 'ps', name: 'main' });
   assert.deepEqual([r.isError, r.text], [true, 'new_source: a PS program is a Zynq board\'s (the Zybo Z7, the Arty Z7): this project\'s board is basys3']);
@@ -97,13 +99,13 @@ test('#6100 import_source with ps: a Zynq PS program\'s C, header, assembly and 
   put('startup.S', '.global _start\n_start:\n  b main\n'); put('led.s', '.global led\nled:\n  bx lr\n'); put('ocm.ld', 'SECTIONS { . = 0; .text : { *(.text*) } }\n'); put('top.vhd', '-- x\n');
   await ok('new_project', { name: 'zps', board: 'zybo-z7' });
   const r = await ok('import_source', { project: 'zps', files: ['main.c', 'led.h', 'startup.S', 'led.s', 'ocm.ld'], ps: true });
-  assert.deepEqual(r.data.added.map(a => a.path), ['ps/main.c', 'ps/led.h', 'ps/startup.S', 'ps/led.s', 'ps/ocm.ld']);
+  assert.deepEqual(r.data.added.map(a => a.path), ['zybo_z7/ps/main.c', 'zybo_z7/ps/led.h', 'zybo_z7/ps/startup.S', 'zybo_z7/ps/led.s', 'zybo_z7/ps/ocm.ld']);
   const P = await import('../server/projects.js');
   const pj = await P.readProject('zps');
-  assert.deepEqual([pj.ps, pj.constraints], ['ps/main.c', 'constraints/top.xdc']);   // (its constraints its board's, as they were)
+  assert.deepEqual([pj.ps, pj.constraints], ['zybo_z7/ps/main.c', 'zybo_z7/constraints/top.xdc']);   // (its constraints its board's, as they were)
   const { psProgram } = await import('../core/zynq-ps-compile.js');
   const prog = psProgram({ implicit: true, board: 'zybo-z7' }, await P.fileTree('zps'));
-  assert.deepEqual([prog.units, prog.startup, prog.script], [['ps/led.s', 'ps/main.c', 'ps/startup.S'], 'ps/startup.S', 'ps/ocm.ld']);
+  assert.deepEqual([prog.units, prog.startup, prog.script], [['zybo_z7/ps/led.s', 'zybo_z7/ps/main.c', 'zybo_z7/ps/startup.S'], 'zybo_z7/ps/startup.S', 'zybo_z7/ps/ocm.ld']);
   const fails = async (args, message) => { const f = await call('import_source', args); assert.deepEqual([f.isError, f.text], [true, `import_source: ${message}`]); };
   await fails({ project: 'zps', files: ['top.vhd'], ps: true }, 'files: top.vhd: not a file of a Zynq\'s PS program (.c, .h, .s, .S, .ld)');
   await ok('new_project', { name: 'nops', board: 'basys2' });
