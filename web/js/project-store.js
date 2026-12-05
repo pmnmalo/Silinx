@@ -13,7 +13,7 @@ import { DEV_SITE } from './prefs.js';
 import { constraintsExtOf } from '../../packages/silinx-fpga/src/parts.js';
 import { topForBoard } from '../../core/board-generics.js';
 import { resolveBoard } from '../../core/devices.js';
-import { DEFAULT_DEVICE, newProjectJson, newProjectDirs, projectJsonText } from '../../core/project-defaults.js';
+import { DEFAULT_DEVICE, newProjectJson, newProjectDirs, projectJsonText, isDefaultConstraints } from '../../core/project-defaults.js';
 import { clone } from '../../core/util.js';   // (a relative path: Node imports this module too, as api-local.js)
 import { PROJECT_NAME_RE, projectNameError, sameProject } from '../../core/project-name.js';
 import { renameProblem, renamedFile } from '../../core/project-rename.js';
@@ -193,7 +193,7 @@ export function projectFromZip(name, gated, { xiseProject, textOf }) {
         for (const f of n.json.files) if (p.files[f.path] === undefined) missing.push(f.path);
         // (a constraints file not in the zip is missing, but the device's default, a new project's not written yet, #4288, #4356)
         const c = n.json.constraints;
-        if (c && c !== `constraints/top${constraintsExtOf(n.json.device)}` && p.files[c] === undefined && !missing.includes(c)) missing.push(c);
+        if (c && !isDefaultConstraints(c, n.json.device) && p.files[c] === undefined && !missing.includes(c)) missing.push(c);
       }
     }
   }

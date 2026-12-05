@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 
 let tmp;
 before(async () => {
@@ -40,9 +42,9 @@ test('export_project / import_project: traffic as a Xilinx ISE project and back,
   assert.equal(x.text, `Exported 'traffic' as a Xilinx ISE project: ${shown('traffic.zip')} (${fs.statSync(out('traffic.zip')).size} bytes).`);
   assert.deepEqual(x.data.warnings, []);
   // the .xise and the sources; no Silinx-only file (silinx.json, the FSM and the truth table)
-  assert.deepEqual(await entryNames(out('traffic.zip')), ['constraints/traffic.ucf', 'sim/tb_traffic.vhd', 'src/lamps.vhd', 'src/sevenseg.v', 'src/timer.vhd', 'src/top.vhd', 'src/traffic.vhd', 'traffic.xise']);
+  assert.deepEqual(await entryNames(out('traffic.zip')), ['basys2/constraints/traffic.ucf', 'basys2/sim/tb_traffic.vhd', 'basys2/src/lamps.vhd', 'basys2/src/sevenseg.v', 'basys2/src/timer.vhd', 'basys2/src/top.vhd', 'basys2/src/traffic.vhd', 'traffic.xise']);
   // (its VHDL-2008 state diagram's HDL with its sensitivity lists written out: XST does not parse process(all), #6870)
-  const fsm = Buffer.from((await readZip(fs.readFileSync(out('traffic.zip')), NODE_CODEC)).find(e => e.path === 'src/traffic.vhd').data).toString('utf8');
+  const fsm = Buffer.from((await readZip(fs.readFileSync(out('traffic.zip')), NODE_CODEC)).find(e => e.path === 'basys2/src/traffic.vhd').data).toString('utf8');
   assert.doesNotMatch(fsm, /process\s*\(\s*all\s*\)/i);
   assert.match(fsm, /next_state_logic : process \(state_reg, night, req, done\)/);
   const i = await ok('import_project', { name: 'traffic_x', from: out('traffic.zip') });
@@ -67,13 +69,13 @@ test('export_project / import_project: a Silinx project, its drawings and board 
   const i = await ok('import_project', { name: 'gates_s', from: out('gates-silinx.zip') });
   // (the other files: neither the sources nor the constraints, #5253; its bench, #6834)
   assert.equal(i.text, 'Imported the Silinx project as \'gates_s\': top gates, test bench tb_gates, basys2 (xc3s250ecp132-4), 2 source(s), 2 other file(s).');
-  assert.deepEqual(i.data.extra, ['bench/bench.circ.json', 'src/gates.sch.json']);
+  assert.deepEqual(i.data.extra, ['basys2/src/gates.sch.json', 'bench/bench.circ.json']);
   assert.equal((await ok('check_syntax', { project: 'gates_s' })).text, 'Process "Check Syntax" of <gates> completed successfully (22 signals, 21 processes).');
   // a project folder (a workspace's, copied into the exchange folder)
   fs.cpSync(P.projectDir('gates'), out('gates-folder'), { recursive: true });
   const d = await ok('import_project', { name: 'gates_f', from: 'gates-folder' });
   assert.equal(d.text, 'Imported the Silinx project as \'gates_f\': top gates, test bench tb_gates, basys2 (xc3s250ecp132-4), 2 source(s), 2 other file(s).');
-  assert.deepEqual(d.data.extra, ['bench/bench.circ.json', 'src/gates.sch.json']);
+  assert.deepEqual(d.data.extra, ['basys2/src/gates.sch.json', 'bench/bench.circ.json']);
   assert.deepEqual((await P.readProject('gates_f')).files, (await P.readProject('gates')).files);
 });
 
@@ -103,13 +105,13 @@ test('import_project: a Silinx project folder as its .zip, its build folder and 
 });
 
 test('import_project: a hostile zip, what is sound imported, what was dropped said', async () => {
-  const pj = { top: 'top', files: [{ path: '../evil.vhd', lang: 'vhdl' }, { path: 'src/top.vhd', lang: 'vhdl' }, { path: 'src/gone.vhd', lang: 'vhdl' }], constraints: '../x.ucf' };
+  const pj = { top: 'top', files: [{ path: '../evil.vhd', lang: 'vhdl' }, { path: 'basys2/src/top.vhd', lang: 'vhdl' }, { path: 'basys2/src/gone.vhd', lang: 'vhdl' }], constraints: '../x.ucf' };
   fs.writeFileSync(out('hostile.zip'), await createZip([{ path: 'silinx.json', data: enc(JSON.stringify(pj)) },
-    { path: 'src/top.vhd', data: enc('entity top is end;\narchitecture a of top is begin end;\n') }, { path: '.git/config', data: enc('[core]') }], NODE_CODEC));
+    { path: 'basys2/src/top.vhd', data: enc('entity top is end;\narchitecture a of top is begin end;\n') }, { path: '.git/config', data: enc('[core]') }], NODE_CODEC));
   const r = await ok('import_project', { name: 'hostile', from: out('hostile.zip') });
   // (the import gate's refusals first, #2830; src/top.vhd a source, not another file too, #5253)
   assert.equal(r.text, ["WARNING: .git/config: not imported: hidden file or folder ('.git')", 'WARNING: silinx.json: file path outside the project dropped (../evil.vhd)', 'WARNING: silinx.json: constraints path outside the project dropped (../x.ucf)',
-    'WARNING: src/gone.vhd: listed by the project, not found', 'Imported the Silinx project as \'hostile\': top top, test bench (none), no board (xc3s250ecp132-4), 2 source(s).'].join('\n'));
+    'WARNING: basys2/src/gone.vhd: listed by the project, not found', 'Imported the Silinx project as \'hostile\': top top, test bench (none), no board (xc3s250ecp132-4), 2 source(s).'].join('\n'));
   assert.ok(!fs.existsSync(path.join(P.projectDir('hostile'), '.git')));
   assert.ok(!fs.existsSync(path.join(P.workspaceDir(), 'evil.vhd')));
   assert.deepEqual(r.data.warnings, [".git/config: not imported: hidden file or folder ('.git')", 'silinx.json: file path outside the project dropped (../evil.vhd)',
@@ -117,8 +119,8 @@ test('import_project: a hostile zip, what is sound imported, what was dropped sa
 });
 
 test('import_project: the project is from outside (#2830): no programming for it, and no tool trusts it (only the user, in the interface)', async () => {
-  const pj = { top: 'top', files: [{ path: 'src/top.vhd', lang: 'vhdl' }], trusted: true };
-  fs.writeFileSync(out('outside.zip'), await createZip([{ path: 'silinx.json', data: enc(JSON.stringify(pj)) }, { path: 'src/top.vhd', data: enc('entity top is end;\narchitecture a of top is begin end;\n') }], NODE_CODEC));
+  const pj = { top: 'top', files: [{ path: 'basys2/src/top.vhd', lang: 'vhdl' }], trusted: true };
+  fs.writeFileSync(out('outside.zip'), await createZip([{ path: 'silinx.json', data: enc(JSON.stringify(pj)) }, { path: 'basys2/src/top.vhd', data: enc('entity top is end;\narchitecture a of top is begin end;\n') }], NODE_CODEC));
   await ok('import_project', { name: 'outside', from: 'outside.zip' });
   assert.equal((await P.readProject('outside')).trusted, false);
   await fails('program_board', { project: 'outside' },
@@ -142,9 +144,9 @@ test('import_project: the import gate (#2830): a zip bomb, an XXE .xise, a scrip
   assert.ok(!fs.existsSync(P.projectDir('bomb')));
   fs.writeFileSync(out('xxe.zip'), await createZip([{ path: 'p.xise', data: enc('<?xml version="1.0"?><!DOCTYPE p [<!ENTITY x SYSTEM "file:///etc/passwd">]><project>&x;</project>') }], NODE_CODEC));
   await fails('import_project', { name: 'xxe', from: 'xxe.zip' }, 'p.xise: not imported: XML with a DTD (<!DOCTYPE>): external entities and entity expansion are not accepted');
-  fs.writeFileSync(out('xss.zip'), await createZip([{ path: 'silinx.json', data: enc('{}') }, { path: 'src/<img src=x onerror=alert(1)>.vhd', data: enc('x') }], NODE_CODEC));
+  fs.writeFileSync(out('xss.zip'), await createZip([{ path: 'silinx.json', data: enc('{}') }, { path: 'basys2/src/<img src=x onerror=alert(1)>.vhd', data: enc('x') }], NODE_CODEC));
   const x = await ok('import_project', { name: 'xss', from: 'xss.zip' });
-  assert.deepEqual(x.data.warnings, ['src/<img src=x onerror=alert(1)>.vhd: not imported: character not allowed in a name (< > : " | ? *): \'<img src=x onerror=alert(1)>.vhd\'']);
+  assert.deepEqual(x.data.warnings, ['basys2/src/<img src=x onerror=alert(1)>.vhd: not imported: character not allowed in a name (< > : " | ? *): \'<img src=x onerror=alert(1)>.vhd\'']);
   assert.deepEqual(x.data.extra, []);
 });
 
@@ -213,7 +215,7 @@ test('#2981 a project the MCP server makes is untrusted: no programming for it u
     const pj = await P.readProject(name);
     assert.deepEqual([pj.trusted, pj.madeBy], [false, 'mcp'], name);
   }
-  await ok('write_file', { project: 'byai', path: 'src/top.vhd', text: 'entity top is end;\narchitecture a of top is begin end;\n' });
+  await ok('write_file', { project: 'byai', path: 'device/src/top.vhd', text: 'entity top is end;\narchitecture a of top is begin end;\n' });
   await ok('set_top', { project: 'byai', top: 'top' });
   await fails('program_board', { project: 'byai' },
     "project 'byai' was made through the MCP server (by an assistant): programming the board runs only once you trust it (Trust Project, in the console when the project opens)");
@@ -250,12 +252,12 @@ test('#4132 import_project / export_project: their descriptions name the File me
 // #4276 regression: a new project's constraints file, not written yet: not in the .xise, the import back warns of nothing
 test('#4276 export_project of a new project with no constraints file written: imported back with no warnings', async () => {
   await ok('new_project', { name: 'nouc' });
-  await ok('write_file', { project: 'nouc', path: 'src/top.vhd', text: 'entity top is end;\narchitecture a of top is begin end;\n' });
+  await ok('write_file', { project: 'nouc', path: 'device/src/top.vhd', text: 'entity top is end;\narchitecture a of top is begin end;\n' });
   await ok('set_top', { project: 'nouc', top: 'top' });
   const x = await ok('export_project', { project: 'nouc', path: out('nouc.zip') });
   assert.deepEqual(x.data.warnings, []);
   const zip = await readZip(fs.readFileSync(out('nouc.zip')), NODE_CODEC);
-  assert.deepEqual(zip.map(e => e.path).sort(), ['nouc.xise', 'src/top.vhd']);
+  assert.deepEqual(zip.map(e => e.path).sort(), ['device/src/top.vhd', 'nouc.xise']);
   assert.doesNotMatch(Buffer.from(zip.find(e => e.path === 'nouc.xise').data).toString('utf8'), /FILE_UCF/);
   const i = await ok('import_project', { name: 'nouc_x', from: out('nouc.zip') });
   assert.deepEqual([i.data.kind, i.data.missing, i.data.warnings], ['xilinx', [], []]);
@@ -265,14 +267,14 @@ test('#4276 export_project of a new project with no constraints file written: im
 // no warnings
 test('#4288 export_project kind silinx of a new project with no constraints file written: imported back with no warnings', async () => {
   await ok('new_project', { name: 'nouc_s' });
-  await ok('write_file', { project: 'nouc_s', path: 'src/top.vhd', text: 'entity top is end;\narchitecture a of top is begin end;\n' });
+  await ok('write_file', { project: 'nouc_s', path: 'device/src/top.vhd', text: 'entity top is end;\narchitecture a of top is begin end;\n' });
   await ok('set_top', { project: 'nouc_s', top: 'top' });
   const x = await ok('export_project', { project: 'nouc_s', kind: 'silinx', path: out('nouc_s.zip') });
   assert.deepEqual(x.data.warnings, []);
   const zip = await readZip(fs.readFileSync(out('nouc_s.zip')), NODE_CODEC);
-  assert.deepEqual(zip.map(e => e.path).sort(), ['bench/bench.circ.json', 'silinx.base.json', 'silinx.json', 'src/top.vhd']);   // (a copy given out: its ancestor, #4205; its bench, #6834)
+  assert.deepEqual(zip.map(e => e.path).sort(), ['bench/bench.circ.json', 'device/src/top.vhd', 'silinx.base.json', 'silinx.json']);   // (a copy given out: its ancestor, #4205; its bench, #6834)
   // (its constraints on its bench's part, #7191)
-  assert.match(Buffer.from(zip.find(e => e.path === 'bench/bench.circ.json').data).toString('utf8'), /"constraints": "constraints\/top\.ucf"/);
+  assert.match(Buffer.from(zip.find(e => e.path === 'bench/bench.circ.json').data).toString('utf8'), /"constraints": "device\/constraints\/top\.ucf"/);
   const i = await ok('import_project', { name: 'nouc_s_x', from: out('nouc_s.zip') });
   assert.deepEqual([i.data.kind, i.data.missing, i.data.warnings], ['silinx', [], []]);
 });
