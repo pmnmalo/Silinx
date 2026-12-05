@@ -43,7 +43,9 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   project of before, its files at its root, moves into it when it opens (`server/bench-migrate.js`, the browser
   edition's store: `core/device-folder.js` singleDeviceLayout; its list, constraints and drawings' links following, its
   bench's part named by the folder), one version of it as it was kept first (`before-migrate`), the console saying it
-  once; a project not trusted is left as it is. A circuit (no device), a multi-device project and a processor board's
+  once; a project not trusted is left as it is. Its board changed (Design Properties, the MCP's `set_design_properties`), its folder
+  follows it (#7410: `basys2/` renamed `nexys2/`, its list, constraints, drawings' links and bench's part with it, one
+  Undo, the console saying it: `core/device-folder.js` folderForTarget); a folder the user renamed keeps its name. A circuit (no device), a multi-device project and a processor board's
   (its folder already) keep their layout. Both layouts are kept (Pedro, #7013): the product's is the device's folder,
   `bin/silinx.js` setting `SILINX_DEVICE_FOLDERS` to 1 (0 turns it off) and the browser edition's on but on a test's
   page (`window.SILINX_DEVICE_FOLDERS` false); the tests of before run on the root's, the examples are kept in it (a

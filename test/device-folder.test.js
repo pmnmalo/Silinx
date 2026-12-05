@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { folderBase, deviceFolderName, singleDeviceLayout } from '../core/device-folder.js';
+import { folderBase, deviceFolderName, singleDeviceLayout, folderForTarget, renamedBenchDevice, folderMovedLine } from '../core/device-folder.js';
 import { missingBench } from '../core/project-bench.js';
 import { benchDevices } from '../core/bench-shape.js';
 import { VIEW_RE } from '../core/view-hdl.js';
@@ -140,4 +140,27 @@ test('#7386 a stray file at the root src/ of a project in its device\'s folder: 
   const r = singleDeviceLayout(pj, files, { [BENCH]: bench(part('F1', 'fpga-basys2', 'basys2')) });
   assert.deepEqual(r.moves, [{ from: 'src/mine.vhd', to: 'basys2/src/mine.vhd' }]);
   assert.deepEqual(r.project.files.map((f) => f.path), ['basys2/src/top.vhd', 'basys2/src/mine.vhd', 'src/top.vhd']);
+});
+
+// #7410 (the maintainer's decision, 2026-12-05): a device's folder renamed with its board, one with its target's default
+// name only (one the user renamed keeps its name), a name taken at the root suffixed; its bench's device named as it
+test('#7410 its folder renamed with its board: basys2 to nexys2, a chip\'s part to another; a folder renamed by hand, a project of before, the same name: none', () => {
+  const pj = (board, part, dir = board || part) => ({ board, device: { part }, constraints: `${dir}/constraints/top.ucf`, files: [{ path: `${dir}/src/top.vhd` }] });
+  const files = ['basys2/src/top.vhd', 'basys2/constraints/top.ucf', BENCH];
+  assert.deepEqual(folderForTarget(pj('basys2', 'xc3s100e'), { board: 'nexys2', device: { part: 'xc3s500e' } }, files), { from: 'basys2', to: 'nexys2' });
+  // (a board of another id's characters: arty-a7-35's arty_a7_35; no board, a chip's part)
+  assert.deepEqual(folderForTarget(pj('basys2', 'xc3s100e'), { board: 'arty-a7-35', device: { part: 'xc7a35t' } }, files), { from: 'basys2', to: 'arty_a7_35' });
+  assert.deepEqual(folderForTarget(pj(null, 'xc3s250e'), { board: null, device: { part: 'xc3s500e' } }, ['xc3s250e/src/top.vhd']), { from: 'xc3s250e', to: 'xc3s500e' });
+  assert.deepEqual(folderForTarget(pj('basys2', 'xc3s100e'), { board: null, device: { part: 'xc3s100e' } }, files), { from: 'basys2', to: 'xc3s100e' });
+  // (its name taken at the root by a folder of the user's: suffixed)
+  assert.deepEqual(folderForTarget(pj('basys2', 'xc3s100e'), { board: 'nexys2' }, [...files, 'nexys2/notes.txt']), { from: 'basys2', to: 'nexys2_2' });
+  assert.equal(folderForTarget(pj('basys2', 'xc3s100e', 'lab3'), { board: 'nexys2' }, ['lab3/src/top.vhd']), null, 'renamed by hand: kept');
+  assert.equal(folderForTarget({ board: 'basys2', constraints: 'top.ucf', files: [{ path: 'top.vhd' }] }, { board: 'nexys2' }, ['top.vhd']), null, 'a project of before');
+  assert.equal(folderForTarget(pj('basys2', 'xc3s100e'), { board: 'basys2', device: { part: 'xc3s250e' } }, files), null, 'the same board: its variant');
+  assert.equal(folderForTarget(pj('Basys2', 'xc3s100e', 'BASYS2'), { board: 'nexys2' }, ['BASYS2/src/top.vhd']).to, 'nexys2', 'in any case');
+  // its bench's device named as its folder; a bench with none of that name, null
+  const b = bench(part('B1', 'fpga-basys2', 'basys2'), part('R1', 'resistor'));
+  assert.deepEqual(JSON.parse(renamedBenchDevice(b, 'basys2', 'nexys2')).parts.map((p) => p.label ?? null), ['nexys2', null]);
+  assert.equal(renamedBenchDevice(b, 'lab3', 'nexys2'), null);
+  assert.equal(folderMovedLine({ from: 'basys2', to: 'nexys2' }), 'Its device\'s folder basys2/ renamed nexys2/ with its board.');
 });
