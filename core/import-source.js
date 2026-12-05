@@ -108,3 +108,13 @@ export const newDeviceFolder = (board, device) => folderBase(board || device?.pa
 /** An imported ISE project's constraints file when its .xise lists none (#7317): constraints/top.ucf in the device's
  *  folder its sources (`files`: [{ path }]) share (basys2/constraints/top.ucf, #7013), else at its root. */
 export const defaultUcf = (files) => { const d = deviceDir({ files }); return `${d ? `${d}/` : ''}constraints/top.ucf`; };
+
+/** A New Source's Location (`loc`, as typed) in the project `pj` (#7341): one outside its single device's folder (fsm,
+ *  rtl/alu) resolved in that folder (basys2/fsm), as the open-time move would take its file there (core/device-folder.js);
+ *  its folder's own, a guided lab's labs/ (the project's, #7299), and build/ or one that leaves the project (refused by its check) as
+ *  typed. A project with no device's folder (one of before, a System's) as typed. */
+export function inDeviceLocation(pj, loc) {
+  const d = deviceDir(pj), s = String(loc ?? '').trim().replace(/\/+$/, ''), first = s.split('/')[0].toLowerCase();
+  if (!d || first === d.toLowerCase() || ['labs', 'build', '..'].includes(first) || s.startsWith('/')) return s;
+  return s ? `${d}/${s}` : d;
+}

@@ -283,3 +283,19 @@ test('new_source: the wizard\'s refusals; an existing file not replaced', async 
   await ok('write_file', { project: 'p', path: 'basys2/src/spare.vhd', text: '-- a file\n' });
   await fails({ type: 'asm', name: 'spare' }, 'basys2/src/spare.vhd already exists: the HDL generated from the new source would be written there. Choose another name.');
 });
+
+// #7341: a Location typed outside the single device's folder (fsm): the file in the folder (basys2/fsm/), where the open-time
+// move would take it; not moved again as the project opens; labs/ and build/ as typed
+test('#7341 new_source with a Location outside the device\'s folder: its file in the folder, not moved again; a lab in labs/, build/ refused', async () => {
+  await ok('new_project_from_example', { name: 'loc', example: 'blinky-fpga' });
+  const r = await ok('new_source', { project: 'loc', type: 'fsm', name: 'det', location: 'fsm' });
+  assert.match(r.text, /basys2\/fsm\/det\.fsm\.json/, r.text);
+  assert.ok((await P.fileTree('loc')).includes('basys2/fsm/det.fsm.json'));
+  assert.ok(!(await P.fileTree('loc')).some((f) => f.startsWith('fsm/')));
+  await ok('project_info', { project: 'loc' });
+  assert.ok((await P.fileTree('loc')).includes('basys2/fsm/det.fsm.json'), 'not moved again');
+  const lab = await ok('new_source', { project: 'loc', type: 'lab', name: 'l1', location: 'labs' });
+  assert.match(lab.text, /labs\/l1\.lab\.json/, lab.text);
+  const b = await call('new_source', { project: 'loc', type: 'module', name: 'm', location: 'build' });
+  assert.deepEqual([b.isError, b.text], [true, 'new_source: build/ is written by Silinx itself.']);
+});
