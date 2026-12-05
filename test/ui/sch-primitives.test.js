@@ -9,6 +9,8 @@ import { TEXTS, untranslated } from './i18n-check.js';
 import { newDoc } from '../../core/schdoc.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -21,10 +23,10 @@ uiTest('Device Primitives: the palette of the project\'s family, a RAMB16 placed
   const doc = newDoc('mem', 'vhdl');
   doc.symbols.push({ id: 'S1', type: 'ramb16_s', x: 300, y: 200, rot: 0, mirror: false, name: 'U1', params: { portWidth: '9' } });
   doc.symbols.push({ id: 'S2', type: 'ramb16_s_s', x: 700, y: 200, rot: 0, mirror: false, name: 'U2', params: { widthA: '9', widthB: '18' } });
-  await makeProject(env, { name: 'PrimPj', board: 'basys2', device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, files: { 'src/mem.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'PrimPj', board: 'basys2', device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, files: { 'basys2/src/mem.sch.json': JSON.stringify(doc) } });
   await page.openProject('PrimPj');
-  await page.eval(() => window.SilinxApp.openSch('src/mem.sch.json'));
-  await page.waitFor((sel) => window.Silinx.active?.id === 'sch:src/mem.sch.json' && document.querySelector(`${sel} .se-symrow`), [ED]);
+  await page.eval(() => window.SilinxApp.openSch('basys2/src/mem.sch.json'));
+  await page.waitFor((sel) => window.Silinx.active?.id === 'sch:basys2/src/mem.sch.json' && document.querySelector(`${sel} .se-symrow`), [ED]);
 
   // ---- the palette: the Spartan-3E's primitives, in their category
   assert.ok((await page.eval((sel) => [...document.querySelectorAll(`${sel} .se-cat option`)].map((o) => o.value), ED)).includes('Device Primitives'));
@@ -87,7 +89,7 @@ uiTest('Device Primitives: the palette of the project\'s family, a RAMB16 placed
     await window.SilinxApp.saveProjectJson();
     await window.SilinxApp.reloadProject();
   });
-  await page.eval(() => window.SilinxApp.openSch('src/mem.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('basys2/src/mem.sch.json'));
   await page.fill(`${ED} .se-cat`, 'Device Primitives');
   await page.waitFor((sel) => document.querySelector(`${sel} .se-cathead`)?.textContent === 'Device Primitives (7)'
     && document.querySelector(`${sel} .se-symrow .nm`)?.textContent === 'RAMB8BWER', [ED], { what: 'the Spartan-6 primitives' });
@@ -110,9 +112,9 @@ uiTest('#1122 schematic: a VCC and a GND of 8 bits drawn with a bus stem (as eve
   doc.symbols.push({ id: 'S1', type: 'vcc', x: 100, y: 100, params: { width: 8 } }, { id: 'S2', type: 'gnd', x: 200, y: 100, params: { width: 8 } },
     { id: 'S3', type: 'vcc', x: 300, y: 100, params: { width: 1 } }, { id: 'S4', type: 'gnd', x: 400, y: 100, params: { width: 1 } },
     { id: 'S5', type: 'and2', x: 500, y: 100, params: { width: 8 } });
-  await makeProject(env, { name: 'PwPj', files: { 'src/pw.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'PwPj', files: { 'xc3s250e/src/pw.sch.json': JSON.stringify(doc) } });
   await page.openProject('PwPj');
-  await page.eval(() => window.SilinxApp.openSch('src/pw.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/pw.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 5, [ED], { what: 'drawn' });
   // the stem's (each VCC / GND's one lead) stroke width, and the 8-bit AND2's pins' (the bus width every symbol has)
   const widths = await page.eval((ed) => Object.fromEntries([...document.querySelectorAll(`${ed} svg .sym`)].map((g) => [g.dataset.id,
