@@ -270,6 +270,11 @@ export async function useProjectParts(P, name) {
     // (a schematic's palette blocks by their symbols, their compositions' levels parts too, #7052: its HDL's texts)
     const sources = Object.fromEntries((await P.readSources(name).catch(() => [])).filter((s) => !s.missing).map((s) => [s.path, s.text]));
     setModuleParts((await import('./circuit-modules.js')).moduleParts(mods, { sources }).defs);
+    // (a module's instance with parameters, #7194: its own pins, its module elaborated with them)
+    const hdl = (await P.readSources(name).catch(() => [])).filter((x) => !x.missing && (x.lang === 'vhdl' || x.lang === 'verilog'));
+    let lib = null;
+    try { lib = (await import('./compile.js')).compile(hdl); } catch { /* none */ }
+    (await import('./circuit-parts.js')).setInstanceDefs(lib ? (await import('./circuit-live-model.js')).instanceDefs(lib) : null);
   }
   return r;
 }

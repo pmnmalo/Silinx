@@ -7,6 +7,7 @@
 import { compile, elaborate } from './compile.js';
 import { Simulator } from './simulator.js';
 import * as V from './values.js';
+import { modulePart } from './circuit-modules.js';
 import { normalizeFsm, fsmErrors, stepFsm } from './fsm.js';
 import { prepareAsmSim, asmSimReset, asmSimEval, asmSimStep, asmResetActive } from './asm-sim.js';
 import { normalizeTable, validateTable, outputForm, exprColumn } from './logic.js';
@@ -42,9 +43,9 @@ export const PACKAGE_BUDGET = Object.freeze({ ms: 50, steps: 100_000 });
  * starts). Each call makes a copy of its own. `budget` ({ ms, steps }: a part package's, #6394): each run bounded, one
  * past it stopped (its outputs X from then on, stopped() its reason).
  */
-export function liveModel(lib, name, budget = null) {
+export function liveModel(lib, name, budget = null, generics = null) {
   let design;
-  try { design = elaborate(lib, name); } catch (e) { return { reason: e.message }; }
+  try { design = elaborate(lib, name, generics ? { generics } : {}); } catch (e) { return { reason: e.message }; }
   const bad = (design.diags || []).find((d) => (d.severity || 'error') === 'error');
   if (bad) return { reason: bad.message };
   if (!design.top) return { reason: `${name} cannot be elaborated` };
@@ -101,7 +102,8 @@ export function modelRunners(lib) {
   const tried = new Map();
   return (name) => {
     const k = String(name).toLowerCase();
-    if (!tried.has(k)) { const r = liveModel(lib, name); tried.set(k, r.reason ? { reason: r.reason } : { make: () => liveModel(lib, name) }); }
+    // (make(generics): an instance's parameters, #7194, its module elaborated with them)
+    if (!tried.has(k)) { const r = liveModel(lib, name); tried.set(k, r.reason ? { reason: r.reason } : { make: (generics = null) => liveModel(lib, name, null, generics) }); }
     return tried.get(k);
   };
 }
@@ -340,7 +342,10 @@ export function withDrawingModels(runner, drawings = {}) {
     if (CHIP_MODELS[d.kind].nested) return { make: () => { const c = circuitChips?.(d.m, self, holding) ?? { reason: 'no circuit simulation' }; return c.reason ? runner(name)?.make?.() ?? c : c; }, engine: d.kind };
     const make = () => CHIP_MODELS[d.kind].make(d.m);
     if (!tried.has(k)) tried.set(k, make().reason ? null : { make, engine: d.kind });
-    return tried.get(k) ?? runner(name);
+    // (an instance with parameters, #7194: its HDL's, elaborated with them; the drawings' engines run their defaults)
+    const own = tried.get(k);
+    if (!own) return runner(name);
+    return { ...own, make: (generics = null) => (generics && Object.keys(generics).length ? runner(name)?.make?.(generics) ?? make() : make()) };
   };
   return self;
 }
@@ -352,6 +357,29 @@ export function chipRunner({ hdl = [], drawings = {} } = {}) {
   let lib;
   try { lib = compile(hdl.filter((s) => /\.(vhdl?|v|sv)$/i.test(s.path))); } catch { lib = null; }
   return withDrawingModels(lib ? modelRunners(lib) : () => ({ reason: 'the project\'s HDL does not compile' }), drawings);
+}
+/** The definitions of the module parts' instances with parameters (#7194, core/circuit-parts.js setInstanceDefs'
+ *  resolver): its module (`lib`: the project's compiled HDL) elaborated with its `generics`, its pins its ports' bits then
+ *  (core/circuit-modules.js modulePart), its file `files[module]`; null when it does not elaborate (its type's then).
+ *  Cached by module and values. */
+export function instanceDefs(lib, files = {}) {
+  const cache = new Map();
+  return (p) => {
+    if (!/^module:/i.test(String(p?.type ?? '')) || !lib) return null;
+    const key = `${String(p.type).toLowerCase()}|${JSON.stringify(p.generics)}`;
+    if (!cache.has(key)) {
+      let def = null;
+      try {
+        const name = String(p.type).slice(7), d = elaborate(lib, name, { generics: p.generics });
+        const tOf = (x) => x.t ?? x.sig.t;
+        const ports = d.top.ports.map((x) => ({ name: x.name, dir: x.dir, width: tOf(x).w, ...(tOf(x).w > 1 ? { type: `(${tOf(x).left} ${tOf(x).desc ? 'downto' : 'to'} ${tOf(x).right})` } : {}) }));
+        const r = modulePart({ name: d.top.name ?? name, ports }, files[name.toLowerCase()] ?? '');
+        def = r.def ? { ...r.def, type: p.type, instance: p.generics } : null;
+      } catch { def = null; }
+      cache.set(key, def);
+    }
+    return cache.get(key);
+  };
 }
 const CHIP_MODELS = { fsm: { re: /\.fsm\.json$/i, make: (m) => fsmChipModel(m) }, asm: { re: /\.asm\.json$/i, make: (m) => asmChipModel(m) },
   table: { re: /\.(tt|bool)\.json$/i, make: (m) => tableChipModel(m) }, petri: { re: /\.pn\.json$/i, make: (m) => petriChipModel(m) },

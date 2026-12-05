@@ -189,7 +189,10 @@ state diagram's, an ASM chart's, a truth table's or a Petri net's chip is an *id
 drawing's own engine, the one its Simulate panel steps (a table: the expression its results show; a net: its clock step),
 as its HDL would run (its state from its reset state, its next one on its clock pin's rising edge, its reset
 synchronous or not as the diagram says); its clock and reset are pins wired on the bench like any other, nothing
-driving them for it. A
+driving them for it. A module's chip with generics (or Verilog parameters) takes them as its instance's own
+(#7194): its Properties list them, each an integer (empty: its default), and `edit_circuit`'s `set` sets `generics`; its pins
+are its module's ports with them (a counter's `N=8` its eight bits), Try it runs it with them and the circuit's HDL writes
+them as its generic map. A
 circuit cannot hold its own module: Check Circuit says *U2 (lab): a circuit cannot hold its own module*. The MCP's
 `circuit_parts` lists the project's modules (`module:<name>`, its file) and `edit_circuit` places one.
 

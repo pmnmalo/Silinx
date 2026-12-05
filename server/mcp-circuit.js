@@ -154,7 +154,7 @@ async function apply(E, m, op, sys = null) {
         const r = setNodeProps(m, op.id, Object.fromEntries(nodeKeys.map((k) => [k, op[k]])), { path: op.path, sources: op.sources ?? null });
         return r.error ? r : { model: r.model, line: `${op.id} (node ${r.node.id}): ${nodeKeys.map((k) => `${k} ${JSON.stringify(op[k])}`).join(', ')}` };
       }
-      const props = Object.fromEntries(['label', 'color', 'on', 'hz', 'temp', 'hum', 'cm', 'hold', 'retrigger', 'ohms', 'farads', 'pos', 'lux', 'tdiv', 'vdiv', 'source', 'level', 'edge', 'mode', 'vhigh', 'vlow', 'duty', 'wave'].filter((k) => k in op).map((k) => [k, op[k]]));
+      const props = Object.fromEntries(['label', 'generics', 'color', 'on', 'hz', 'temp', 'hum', 'cm', 'hold', 'retrigger', 'ohms', 'farads', 'pos', 'lux', 'tdiv', 'vdiv', 'source', 'level', 'edge', 'mode', 'vhigh', 'vlow', 'duty', 'wave'].filter((k) => k in op).map((k) => [k, op[k]]));
       const r = E.setProps(m, op.id, props);   // (a part's, or a wire's colour, #4121)
       return r.error ? r : { model: r.model, line: `${op.id}: ${Object.entries(props).map(([k, v]) => `${k} ${JSON.stringify(v)}`).join(', ')}` };
     }

@@ -52,6 +52,13 @@ const genericsOf = (p, V) => {
   return g.map(([n, v]) => (V ? `${n} => ${v}` : `.${n.toUpperCase()}(${v})`)).join(', ');
 };
 
+// a module's instance's parameters (#7194: its part's generics): VHDL's generic map, Verilog's #(…); none: ''
+const instanceGenerics = (p, V) => {
+  const g = partDefOf(p)?.fromModule && p.generics ? Object.entries(p.generics) : [];
+  if (!g.length) return '';
+  return V ? ` generic map (${g.map(([n, v]) => `${n} => ${v}`).join(', ')})` : ` #(${g.map(([n, v]) => `.${n}(${v})`).join(', ')})`;
+};
+
 /** The circuit's HDL: { filename, code, module }, or an Error with its diagnostics when it has errors. */
 export function generateCircuit(model, lang, { source } = {}) {
   const m = normalizeCircuit(model);
@@ -149,7 +156,7 @@ export function generateCircuit(model, lang, { source } = {}) {
     if (plan.watched.length) L.push('  -- silinx: ignore unused-signal (watched by a logic probe)', `  signal ${plan.watched.join(', ')} : std_logic := 'X';`);
     L.push('begin');
     for (const [n, e, why] of plan.assigns) L.push(`  ${n} <= ${e};   -- ${why}`);
-    for (const p of m.parts) if (plan.inst.has(p.id)) L.push(`  ${plan.inst.get(p.id)} : entity work.${lcdOf(m, p) ?? entityOf(m, partDefOf(p))}${lcdOf(m, p) ? ` generic map (${genericsOf(p, true)})` : ''} port map (${joinBits(icMap(p), 'vhdl').map(([a, b]) => `${a} => ${b}`).join(', ')});`);
+    for (const p of m.parts) if (plan.inst.has(p.id)) L.push(`  ${plan.inst.get(p.id)} : entity work.${lcdOf(m, p) ?? entityOf(m, partDefOf(p))}${lcdOf(m, p) ? ` generic map (${genericsOf(p, true)})` : instanceGenerics(p, true)} port map (${joinBits(icMap(p), 'vhdl').map(([a, b]) => `${a} => ${b}`).join(', ')});`);
     for (const [o, a, k] of lamps) L.push(`  ${o} <= '1' when to_x01(${a}) = '1' and to_x01(${k}) = '0' else '0';`);
     L.push('end architecture circuit;', ON);
   } else {
@@ -158,7 +165,7 @@ export function generateCircuit(model, lang, { source } = {}) {
     if (plan.signals.length) L.push(`  wire ${plan.signals.join(', ')};`);
     if (plan.watched.length) L.push('  // silinx: ignore unused-signal (watched by a logic probe)', `  wire ${plan.watched.join(', ')};`);
     for (const [n, e, why] of plan.assigns) L.push(`  assign ${n} = ${e};   // ${why}`);
-    for (const p of m.parts) if (plan.inst.has(p.id)) L.push(`  ${lcdOf(m, p) ?? entityOf(m, partDefOf(p))}${lcdOf(m, p) ? ` #(${genericsOf(p, false)})` : ''} ${plan.inst.get(p.id)} (${joinBits(icMap(p), 'verilog', partDefOf(p).vectors).map(([a, b]) => `.${a}(${b})`).join(', ')});`);
+    for (const p of m.parts) if (plan.inst.has(p.id)) L.push(`  ${lcdOf(m, p) ?? entityOf(m, partDefOf(p))}${lcdOf(m, p) ? ` #(${genericsOf(p, false)})` : instanceGenerics(p, false)} ${plan.inst.get(p.id)} (${joinBits(icMap(p), 'verilog', partDefOf(p).vectors).map(([a, b]) => `.${a}(${b})`).join(', ')});`);
     for (const [o, a, k] of lamps) L.push(`  assign ${o} = (${a} === 1'b1) && (${k} === 1'b0);`);
     L.push('`else', ...dig.decl.map((x) => `  ${x}`), ...dig.body.map((x) => `  ${x}`), '`endif', 'endmodule');
   }

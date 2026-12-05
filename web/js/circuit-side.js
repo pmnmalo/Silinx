@@ -46,7 +46,7 @@ function kicadRows(k, v, pkg = null) {
 
 /** { renderSide } of mountCircuitEditor (M(), sel(): its current values; setM(m) and commit() an edit; status(msg, err)). */
 export function mountCircuitSide(ctx) {
-  const { M, setM, sel, commit, status, selSection, circBody, readOnly, trying = () => false, cableLabel = () => null, cableWiring = () => null, benchPath = () => undefined, benchOwn = () => false } = ctx;
+  const { M, setM, sel, commit, status, selSection, circBody, readOnly, trying = () => false, cableLabel = () => null, cableWiring = () => null, benchPath = () => undefined, benchOwn = () => false, hdl = () => ({}) } = ctx;
   const field = (label, input) => h('label', { class: 'asm-field' }, h('span', {}, label), input);
   const apply = (r) => { if (r.error) { status(r.error, true); renderSide(); return; } setM(r.model); commit(); };
   // a node's settings set (#6433); its language changed (#7192): its sources written by hand checked, its drawings made again
@@ -140,6 +140,15 @@ export function mountCircuitSide(ctx) {
       }
       if (d?.dip && d.kind !== 'input' && d.pins.length === d.dip) kids.push(h('div', { class: 'circ-pinout' }, h('div', { class: 'circ-lib-title' }, `${d.kicad?.value ?? (d.chip || d.title)}: pinout`),
         h('table', {}, ...Array.from({ length: d.dip / 2 }, (_, i) => { const a = d.pins[i], b = d.pins[d.dip - 1 - i]; return h('tr', {}, h('td', { 'data-no-i18n': '' }, a.name), h('td', { class: 'n' }, String(a.n)), h('td', { class: 'n' }, String(b.n)), h('td', { 'data-no-i18n': '' }, b.name)); }))));
+      // (a module's instance's parameters, #7194: its module's generics, each an integer, empty its default)
+      if (d?.fromModule) {
+        const mod = Object.entries(hdl().modules ?? {}).find(([k]) => k.toLowerCase() === String(d.module).toLowerCase())?.[1];
+        for (const g of mod?.generics ?? []) {
+          const inp = h('input', { type: 'number', step: '1', class: 'circ-generic', 'data-generic': g.name, value: p.generics?.[g.name] ?? '', placeholder: String(g.default ?? ''), 'data-no-i18n': '' });
+          inp.addEventListener('change', () => apply(setPartProps(M(), p.id, { generics: { [g.name]: inp.value.trim() } })));
+          kids.push(field(g.name, inp));
+        }
+      }
       // (a board's node settings, #6433: the System made from its bench)
       kids.push(...nodeFields(p, d, async (fields) => setNode(p.id, fields), field,
         async (op) => apply((await import('/core/bench-node.js')).editInterface(M(), p.id, op, { path: benchPath() })),

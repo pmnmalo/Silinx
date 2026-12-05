@@ -28,6 +28,10 @@ export function normalizeCircuit(m = {}) {
     const out = { id: String(p.id ?? ''), type: String(p.type ?? ''), x: int(p.x), y: int(p.y) };
     const r = ((int(p.rot) % 4) + 4) % 4;
     if (r) out.rot = r;
+    // (a module's instance's parameters, #7194: its generics' integer values, its definition then its own)
+    const gen = /^module:/i.test(out.type) && p.generics && typeof p.generics === 'object' && !Array.isArray(p.generics)
+      ? Object.fromEntries(Object.entries(p.generics).filter(([k, v]) => /^[A-Za-z]\w*$/.test(k) && Number.isInteger(Number(v)) && v !== '' && v !== null).map(([k, v]) => [k, Number(v)])) : null;
+    if (gen && Object.keys(gen).length) out.generics = gen;
     const d = partDefOf(out);
     if (p.label != null && p.label !== '') out.label = String(p.label);
     const levels = (d?.inputs || []).filter((x) => x.kind === 'level').length;

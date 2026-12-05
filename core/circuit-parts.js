@@ -181,9 +181,14 @@ export const nudged = (x, v, dir) => Math.min(x.max, Math.max(x.min, onStep(v + 
 export const sensePin = (p, x) => (partDefOf(p).sense.length > 1 ? `${p.id}.${x.prop}` : p.id);
 // (a device's chip, chip:<part>-<package>, #6840: made from its package, below)
 export const partDef = (type) => (Object.hasOwn(PARTS, String(type)) ? PARTS[type] : theParts().get(String(type)) ?? chipPartDef(type));
-/** A part's (`p`: { type, … } on a circuit) definition: its type's (#7194: an instance's own, by its parameters, once its
- *  generics change its pins; every reader of a placed part's pins asks this). */
-export const partDefOf = (p) => partDef(p?.type);
+// an instance's own definition by its parameters (#7194): setInstanceDefs's resolver, (part) → its definition or null
+let instanceDef = null;
+/** The resolver of a module part's instance with parameters (`p.generics`: { NAME: integer }), its definition its module
+ *  elaborated with them (core/circuit-live-model.js instanceDefs: its pins as its ports are then); null: none. */
+export const setInstanceDefs = (fn) => { instanceDef = fn; };
+/** A part's (`p`: { type, … } on a circuit) definition: its type's, or, a module's instance with parameters (#7194: its
+ *  generics), its own (its pins its module's ports with them). Every reader of a placed part's pins asks this. */
+export const partDefOf = (p) => (p?.generics && instanceDef ? instanceDef(p) ?? partDef(p?.type) : partDef(p?.type));
 
 /** The pins a part drives as a supply's terminals: [{ n, value: '1' | '0', volts }] (the supply's + and −, a board's 5V, 3V3 and
  *  GND, #5215). */

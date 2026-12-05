@@ -14,10 +14,10 @@ import { ownBench as isOwnBench } from '/core/project-kind.js';
 import { partModeRefusal } from '/core/mode-parts.js';
 import { writeSystem, isSystemFile, readSystem, BENCH_PATH } from '/core/system-doc.js';
 import { modulesFromLibrary } from '/core/schdoc.js';
-import { setModuleParts, partDefOf } from '/core/circuit-parts.js';
+import { setModuleParts, partDefOf, setInstanceDefs } from '/core/circuit-parts.js';
 import { moduleParts } from '/core/circuit-modules.js';
 import { docsState } from './state-docs.js';
-import { modelRunners, withDrawingModels } from '/core/circuit-live-model.js';
+import { modelRunners, withDrawingModels, instanceDefs } from '/core/circuit-live-model.js';
 import { circuitChipsOf } from '/core/circuit-check.js';
 import { S, activateDoc, closeDocByPath, compileProject, findDoc, flushDoc, hdlInProject, moduleInfo, openDoc,
   openFile, setDirty } from './app.js';
@@ -420,6 +420,7 @@ function circuitModules() {
     const own = Object.fromEntries(Object.entries(circuitHdl.modules ?? {}).filter(([n]) => !designState.partModules?.has(n.toLowerCase())));
     // (a schematic's palette blocks by their symbols, their compositions' levels parts too, #7052)
     setModuleParts(moduleParts(own, { sources: Object.fromEntries(designState.sources.map((s) => [s.path, s.text])) }).defs);
+    setInstanceDefs(instanceDefs(designState.lib));   // (a module's instance with parameters, #7194: its own pins)
   }
   return circuitHdl;
 }
