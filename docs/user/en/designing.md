@@ -71,7 +71,10 @@ module no top instantiates shows `×0`, a library of the project. Selecting one,
 instances in the hierarchy; opening one used several times says in the console how many instances the change affects.
 Drag a module onto the project's (the bench's) row to place a chip of it on the bench, or onto an FPGA's row of a
 multi-device project to add it to that FPGA's Modules (the modules it uses from outside its folder; several devices can use
-the same module, its source never moved). The divider's place and the
+the same module, its source never moved). A microcontroller's **Modules** (its Properties) lists the drawn modules its program
+uses from outside its folder: each drawing's code is made for that device's pins in its build, beside its own sources, and
+nothing is written beside the drawing (an Arduino's and a PIC24's in C, an ESP32's, a Pico's and a micro:bit's in
+MicroPython; an STM32's and CircuitPython's are not made yet, said by the build). The divider's place and the
 section folded or not are kept for each project in your browser. The MCP's `project_info` reports the same modules and
 uses.
 
