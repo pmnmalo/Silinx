@@ -54,6 +54,17 @@ test('sta6: a block RAM\'s and a DSP48A1\'s arcs on the pins in use; the site cl
   assert.deepEqual(dsp('1').setup.map(x => x[0]), ['A3', 'B1']);
   assert.deepEqual(dsp('1').clkToOut.map(x => x[0]), ['P5']);
   assert.deepEqual(pins(dsp('0').comb), ['A3>P5', 'B1>P5']);
+  // #7329: an input into its own register (B0REG), that register's setup (trce's Tdspdck_B_B0REG), not the MREG's; its
+  // other inputs as before (the stopwatch on the Mimas V2: 9.23 ns by the model, 5.93 ns by trce, 5.89 ns now)
+  const Tt = { ...T, types: { Tdspdck_B_MREG: 3.626, Tdspdck_B_B0REG: 0.172, Tdspcko_P_MREG: 1.6 } };
+  const regs = (cfg, ins) => hardArcs6({ type: 'DSP48A1', cfg: Object.entries(cfg).map(([attr, value]) => ({ attr, value })) }, ins, ['P5'], Tt);
+  assert.deepEqual(regs({ MREG: '1', B0REG: '1', A0REG: '0' }, ['A3', 'B1']).setup, [['B1', 0.172], ['A3', 3.626]]);
+  assert.deepEqual(regs({ MREG: '1', B1REG: '1' }, ['B1']).setup, [['B1', 0.172]]);
+  assert.deepEqual(regs({ MREG: '1', B0REG: '1' }, ['B1']).clkToOut, [['P5', 1.6]]);
+  // (a type trce did not report: the default; C's and D's own registers, CREG and DREG)
+  assert.deepEqual(regs({ MREG: '0', PREG: '0', A0REG: '1', CREG: '1', DREG: '1' }, ['A2', 'C4', 'D0']).setup, [['A2', 0.15], ['C4', 0.15], ['D0', 0.15]]);
+  // (no register: through it to P, as before)
+  assert.deepEqual(pins(regs({ MREG: '0', PREG: '0', A0REG: '1' }, ['A2', 'B1']).comb), ['B1>P5']);
   assert.equal(siteClass({ tile: 'CLEXM_X3Y4', site: 'SLICE_X5Y8' }), 'CLEXM x');
   assert.equal(siteClass({ tile: 'CLEXL_X3Y4', site: 'SLICE_X4Y8' }), 'CLEXL lm');
   // the classes' medians from trce's paths: a Tilo on a MUX output apart
