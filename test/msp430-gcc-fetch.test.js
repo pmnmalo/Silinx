@@ -3,7 +3,7 @@
 // SHA256SUMS): downloaded once, its SHA-512 checked, kept and used again; a kept file changed, downloaded again; a wrong
 // SHA-512, an offline first run, a package without its sums: the errors; the pins declared for the monthly Pins workflow.
 // And the package pinned itself, downloaded from npm's registry (a folder the tests share): a LaunchPad's program built for
-// both devices.
+// both devices; a failed build leaves process.exitCode as it was (#7372).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -86,4 +86,27 @@ test('#6648 the package pinned, downloaded from npm\'s registry: a LaunchPad\'s 
     assert.match(r.hex, /:00000001FF\r?\n$/);
   }
   assert.equal(await serverMsp430Gcc(), gcc, 'one toolchain a process');
+});
+
+test('#7372 a failed build leaves process.exitCode as it was (Emscripten\'s runtime sets it to a tool\'s exit)', async () => {
+  delete process.env.SILINX_CONFIG_DIR;
+  process.env.SILINX_MSP430_GCC_DIR = SHARED ?? path.join(os.tmpdir(), 'silinx-msp430-gcc-tests', MSP430_GCC.version);
+  const { serverMsp430Gcc } = await import('../server/msp430-gcc.js');
+  const gcc = await serverMsp430Gcc();
+  const was = process.exitCode;
+  try {
+    for (const before of [undefined, 3]) {
+      process.exitCode = before;
+      const r = await gcc.build({ files: { 'main.c': 'int main(void)\n{\n    return x;\n}\n' }, device: 'msp430g2553' });
+      assert.equal(r.ok, false);
+      assert.deepEqual(r.log.trim().split('\n'), [
+        'main.c: In function \'main\':',
+        'main.c:3:12: error: \'x\' undeclared (first use in this function)',
+        '    3 |     return x;',
+        '      |            ^',
+        'main.c:3:12: note: each undeclared identifier is reported only once for each function it appears in',
+      ]);
+      assert.equal(process.exitCode, before, `process.exitCode ${before} before the build`);
+    }
+  } finally { process.exitCode = was; }
 });
