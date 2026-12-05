@@ -17,6 +17,8 @@ import { parseExercise, limitsOf, testsOf, localize, pointsOf } from '../core/gr
 import { summarize } from '../core/grade.js';
 import { gateEntries, gateZip } from '../core/import-gate.js';
 import { hiddenIn, within } from './paths.js';
+import { projectFromBench } from '../core/device-settings.js';
+import { BENCH_PATH } from '../core/system-doc.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
@@ -111,6 +113,8 @@ export async function readSubmission(p) {
   if (pj === undefined) return err(name, 'no Silinx project (silinx.json not found)');
   try { sub.project = JSON.parse(pj); } catch (e) { return err(name, `silinx.json is not JSON: ${e.message}`); }
   if (!sub.project || typeof sub.project !== 'object') return err(name, 'silinx.json is not a project');
+  // (a single device's settings on its bench part, #7191: read into its project)
+  sub.project = projectFromBench(sub.project, sub.files.get(BENCH_PATH) ?? null);
   return sub;
 }
 

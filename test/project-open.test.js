@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { openMigration } from '../core/project-open.js';
+import { benchFromProject } from '../core/device-settings.js';
 import { BENCH_PATH, OLD_BENCH_PATH } from '../core/system-doc.js';
 import { newProjectJson } from '../core/project-defaults.js';
 import { asSystemProject } from '../core/project-kind.js';
@@ -27,7 +28,8 @@ function memIo(name, project, texts, { deviceFolders = true, older = false } = {
     read: async (f) => { if (!(f in files)) throw new Error('none'); return files[f]; },
     older: async () => older,
     keepVersion: async () => { log.push('version'); },
-    writeProject: async (j) => { log.push('silinx.json'); io.saved = j; },
+    // (as the stores write it, #7191: a single device's settings onto its bench's part)
+    writeProject: async (j) => { log.push('silinx.json'); io.saved = j; const sp = benchFromProject(j, files[BENCH_PATH] ?? null); if (sp?.bench) files[BENCH_PATH] = sp.bench; },
     writeFile: async (f, t) => { log.push(`write ${f}`); files[f] = t; },
     renameFile: async (from, to) => {
       log.push(`rename ${from}`);
@@ -75,7 +77,7 @@ test('#7201 a single device project of before: its bench made, its files moved i
   const r = await openMigration(run.io);
   assert.deepEqual(r, { migrated: [BENCH_PATH], removed: [], refused: null,
     moved: 'Project "T": its files moved into its device\'s folder, basys2/ (constraints, sim, src), its version before kept.' });
-  assert.deepEqual(run.log.slice(0, 3), ['version', 'silinx.json', `write ${BENCH_PATH}`]);
+  assert.deepEqual([...run.log.slice(0, 2), run.log.at(-1)], ['version', `write ${BENCH_PATH}`, 'silinx.json']);   // (its description last, #7191)
   assert.equal(run.io.saved.constraints, 'basys2/constraints/traffic.ucf');
   assert.equal(JSON.parse(run.files['basys2/src/traffic.fsm.json']).generatedFile, 'basys2/src/traffic.vhd');
   assert.deepEqual(JSON.parse(run.files[BENCH_PATH]).parts.filter((p) => p.type === 'fpga-basys2').map((p) => p.label), ['basys2']);

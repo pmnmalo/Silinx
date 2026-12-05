@@ -183,6 +183,8 @@ function normalNode(n) {
     // (its PS's clocks of its own, #5896: core/zynq-ps-clocks.js)
     if (n.psClocks && typeof n.psClocks === 'object') out.psClocks = Object.fromEntries(['cpu', 'fclk0'].filter((k) => n.psClocks[k] != null).map((k) => [k, Number(n.psClocks[k])]));
     if (n.psMap) out.psMap = String(n.psMap);   // (its PS–PL register map, #4688: core/zynq-ps-map.js)
+    // (its VHDL standard, #7191: VHDL-2008, else VHDL-93, the project's of before, #6147)
+    if (String(n.vhdlStandard ?? '') === '2008') out.vhdlStandard = '2008';
   } else if (out.kind === 'mcu') {
     out.board = n.board ?? null; out.firmware = n.firmware ?? null;
     if (n.runtime) out.runtime = String(n.runtime);
@@ -281,7 +283,7 @@ const UART_DEFAULTS = { baud: 9600, frame: '8N1' };
  *  language: the Pico's MicroPython). Here, as the circuit's normal form keeps a part's node settings on the page's
  *  start-up (#6440). */
 const PART_KINDS = {
-  fpga: { props: ['module', 'variant', 'constraints', 'pins', 'ps', 'psClocks', 'psMap', 'lang', 'usb', 'interfaces'], board: true, interfaces: () => [] },
+  fpga: { props: ['module', 'variant', 'constraints', 'pins', 'ps', 'psClocks', 'psMap', 'lang', 'vhdlStandard', 'usb', 'interfaces'], board: true, interfaces: () => [] },
   mcu: { props: ['firmware', 'runtime', 'lang', 'usb', 'interfaces'], board: true, mcu: true,
     interfaces: (board) => { const b = mcuBoard(board); return [...Object.keys(b?.uarts ?? {}).map((name) => ({ name, kind: 'uart', ...UART_DEFAULTS })), ...(b?.network ? [{ name: 'mqtt', kind: 'mqtt' }] : [])]; },
     lang: (board) => mcuBoard(board)?.langs?.[0] ?? null },

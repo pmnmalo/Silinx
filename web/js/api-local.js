@@ -72,7 +72,9 @@ const ops = projectOps(() => store, EXAMPLES, { beforeMigrate: (name, { json } =
 let versionsMod = null;
 const versionsOf = async () => (versionsMod ||= (await import('./versions-local.js')).localVersions({ store: () => store, ops, snapshots: snapshotsOf }));
 const changedProject = (name, r) => { versionsOf().then(v => v.changed(name)).catch(() => {}); return r; };
-const projectJson = async name => (await store.load(name)).json;
+// (read as the project is: a single device's settings from its bench's part, #7191: core/device-settings.js through the store's
+// operations)
+const projectJson = async name => (await ops.load(name)).json;
 // the logic analyzer's captures of this session (#3176), as build/capture.json by project
 const sessionCaptures = new Map();
 
@@ -422,7 +424,7 @@ export const api = {
   saveToolchain: async () => api.toolchain(),
   openStatus: async name => browserOpenStatus((await projectJson(name)).device || {}),
   implement: async (name, { steps, synthUpToDate = false } = {}) => {
-    const p = await store.load(name);
+    const p = await ops.load(name);   // (its top and constraints read as the project's, #7191)
     // (a design and simulation project, #3780: no flow, the server's message)
     if (isDesignOnly(p.json)) return fakeJob('implement', [`ERROR: ${DESIGN_ONLY_MESSAGES.flow(name)}`], 'error', DESIGN_ONLY_MESSAGES.flow(name));
     // (the Artix-7's: the Silinx toolchain's 7-series back end, #3143)

@@ -6,6 +6,7 @@
 // network but GitHub's API): the client downloads it into the exchange folder and imports it (import_project). A short
 // link (#3223, core/gist-link.js): project_link short makes one (a secret gist of the account of the server's GH_TOKEN),
 // open_link opens one (its gist read through GitHub's API, no token needed).
+import { BENCH_PATH } from '../core/system-doc.js';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
@@ -150,7 +151,8 @@ const LINK_ACTIONS = [
         };
         if (other) project = { ...project, board };
       }
-      const problem = viewProblem(project, files, { view, top });
+      // (a single device's top on its bench's part, #7191: the link's project read as it is)
+      const problem = viewProblem((await import('../core/device-settings.js')).projectFromBench(project, files?.[BENCH_PATH] ?? null), files, { view, top });
       if (problem) throw toolError(problem);
       let created = false;
       if (fs.existsSync(P.projectDir(pjName))) {

@@ -44,9 +44,9 @@ test('a drawing a newer Silinx saved: known, said; the same or an older one: not
   assert.equal(newerDrawing('m.fsm.json', { version: '2' }).version, 2);
   assert.equal(newerProject({ version: PROJECT_VERSION }), null);
   assert.equal(newerProject({}), null);
-  assert.equal(newerProject({ version: 3 }), 'a project of a newer Silinx version (its format 3; this one reads up to 2): opened read-only, nothing of it written here: update Silinx to change it');
+  assert.equal(newerProject({ version: 4 }), 'a project of a newer Silinx version (its format 4; this one reads up to 3): opened read-only, nothing of it written here: update Silinx to change it');
   // (#7190: its writes refused, said)
-  assert.equal(newerProjectRefusal('P', { version: 3 }), "'P' is a project of a newer Silinx version (its format 3; this one writes 2): not written, which would lose what that Silinx added: update Silinx to change it");
+  assert.equal(newerProjectRefusal('P', { version: 4 }), "'P' is a project of a newer Silinx version (its format 4; this one writes 3): not written, which would lose what that Silinx added: update Silinx to change it");
   for (const pj of [{ version: PROJECT_VERSION }, { version: 1 }, {}, null, undefined]) assert.equal(newerProjectRefusal('P', pj), null);
 });
 

@@ -271,7 +271,8 @@ test('#4288 export_project kind silinx of a new project with no constraints file
   assert.deepEqual(x.data.warnings, []);
   const zip = await readZip(fs.readFileSync(out('nouc_s.zip')), NODE_CODEC);
   assert.deepEqual(zip.map(e => e.path).sort(), ['bench/bench.circ.json', 'silinx.base.json', 'silinx.json', 'src/top.vhd']);   // (a copy given out: its ancestor, #4205; its bench, #6834)
-  assert.match(Buffer.from(zip.find(e => e.path === 'silinx.json').data).toString('utf8'), /"constraints": "constraints\/top\.ucf"/);
+  // (its constraints on its bench's part, #7191)
+  assert.match(Buffer.from(zip.find(e => e.path === 'bench/bench.circ.json').data).toString('utf8'), /"constraints": "constraints\/top\.ucf"/);
   const i = await ok('import_project', { name: 'nouc_s_x', from: out('nouc_s.zip') });
   assert.deepEqual([i.data.kind, i.data.missing, i.data.warnings], ['silinx', [], []]);
 });

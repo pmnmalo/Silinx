@@ -42,7 +42,9 @@ uiTest('#4726 a file the MCP server registered while the page was stale: kept wh
   await page.eval(() => window.SilinxApp.setTop('b', false));
   await page.eval(() => import('/js/design.js').then((m) => m.projectSaved()));
   assert.deepEqual(await page.eval(() => window.__puts), [412, 200]);
-  const disk = JSON.parse(await readWs(env, 'StalePj', 'silinx.json'));
+  // (its top on its bench's part, #7191: read as the project is)
+  const read = async () => (await import('../../core/device-settings.js')).projectFromBench(JSON.parse(await readWs(env, 'StalePj', 'silinx.json')), await readWs(env, 'StalePj', 'bench/bench.circ.json').catch(() => null));
+  const disk = await read();
   assert.equal(disk.top, 'b');
   assert.deepEqual(disk.files.map((f) => f.path).sort(), ['src/a.vhd', 'src/b.vhd', 'src/mcp.vhd']);
   // and the page's description is the one written
@@ -52,7 +54,7 @@ uiTest('#4726 a file the MCP server registered while the page was stale: kept wh
   await page.eval(() => window.SilinxApp.setTop('a', false));
   await page.eval(() => import('/js/design.js').then((m) => m.projectSaved()));
   assert.deepEqual(await page.eval(() => window.__puts), [412, 200, 200]);
-  const disk2 = JSON.parse(await readWs(env, 'StalePj', 'silinx.json'));
+  const disk2 = await read();
   assert.equal(disk2.top, 'a');
   assert.ok(disk2.files.some((f) => f.path === 'src/mcp.vhd'));
   await page.waitConsole(/Top-level module set to 'a'\./);

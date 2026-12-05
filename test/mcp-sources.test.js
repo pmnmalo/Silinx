@@ -338,7 +338,8 @@ test('#4733 add_to_project: a constraints file of every format is the project\'s
     assert.equal((await P.readProject(name)).constraints, `pins.${f}`, f);
     assert.equal((await ok('add_to_project', { project: name, path: `pins.${f}` })).text, `pins.${f} is in the project already.`, f);
     assert.equal((await ok('remove_from_project', { project: name, path: `pins.${f}` })).text, `Removed pins.${f} from the project (the file is kept in the project folder).`, f);
-    assert.deepEqual([(await P.readProject(name)).constraints, (await P.readProject(name)).excluded], ['', [`pins.${f}`]], f);
+    // (none: '' as it was written, or null once on its bench's part, #7191)
+    assert.deepEqual([(await P.readProject(name)).constraints || '', (await P.readProject(name)).excluded], ['', [`pins.${f}`]], f);
   }
 });
 

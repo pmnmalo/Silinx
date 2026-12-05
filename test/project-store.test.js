@@ -9,6 +9,8 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { scratchEnv, HERE } from './server-helpers.js';
+import { projectFromBench, benchFromProject } from '../core/device-settings.js';
+import { BENCH_PATH } from '../core/system-doc.js';
 import { fakeDirectory, dump } from './fixtures/fs-access-fake.js';
 import { byLastUsed, browserStore, folderStore, projectOps, copyProjects, projectJsonText, saveBuildResults, readBuildResults, BUILD_REPORTS, BUILD_VIEW } from '../web/js/project-store.js';
 
@@ -84,7 +86,7 @@ test('folder: a new empty project is the server\'s (silinx.json text, src/ sim/ 
   const server = diskTree(P.projectDir('Empty'));
   assert.deepEqual(under(await dump(root), 'Empty'), sorted(server));
   assert.deepEqual(Object.keys(server).sort(), ['bench/', 'bench/bench.circ.json', 'constraints/', 'silinx.json', 'sim/', 'src/']);
-  assert.equal(server['silinx.json'], projectJsonText('Empty', pj));
+  assert.equal(server['silinx.json'], projectJsonText('Empty', benchFromProject(pj, server[BENCH_PATH]).json));   // (its device's settings on its bench's part, #7191)
   // (modified: its project file's date, #1156)
   const [listed] = await ops.list();
   assert.ok(listed.modified > Date.now() - 60e3 && listed.modified <= Date.now());
@@ -169,7 +171,7 @@ test('folder: writing, renaming (files and folders), deleting and saving keep si
   const tree = under(await dump(root), 'Edit');
   assert.deepEqual(tree, sorted(diskTree(P.projectDir('Edit'))));
   assert.deepEqual(JSON.parse(tree['silinx.json']).files, [{ path: 'src/b.vhd', lang: 'vhdl', role: 'design' }, { path: 'lib/deep/er/x.v', lang: 'verilog', role: 'design' }]);
-  assert.equal(JSON.parse(tree['silinx.json']).constraints, 'ucf/top.ucf');
+  assert.equal(projectFromBench(JSON.parse(tree['silinx.json']), tree[BENCH_PATH]).constraints, 'ucf/top.ucf');   // (on its bench's part, #7191)
   assert.equal(await ops.readFile('Edit', 'lib/deep/er/x.v'), 'module x; endmodule\n');
   assert.deepEqual((await ops.sources('Edit')).map((s) => [s.path, s.text, !!s.missing]), [['src/b.vhd', 'entity a is end;\n', false], ['lib/deep/er/x.v', 'module x; endmodule\n', false]]);
   // a file written again leaves the excluded list; a folder deleted with everything in it
@@ -457,7 +459,7 @@ test('#483 normalizeProjectJson: the examples\' descriptions unchanged (but migr
     'silinx.json: constraints path outside the project dropped (["not","a","string"])',
   ]);
   assert.deepEqual(r.json, {
-    name: 'P', version: 2, profile: 'fpga', device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, board: null, top: '', simTop: '',
+    name: 'P', version: 3, profile: 'fpga', device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, board: null, top: '', simTop: '',
     files: [{ path: 'src/top.vhd', lang: 'vhdl', role: 'design' }, { path: 'sim/tb.v', lang: 'verilog', role: 'sim' }, { path: 'docs/notes.txt', lang: 'text', role: 'design' }],
     constraints: null, excluded: ['src/old.vhd'], stimuli: {}, impl: { optMode: 'Speed', optLevel: 1, startupClk: 'JtagClk' },
   });
@@ -670,6 +672,8 @@ test('#2894 a link round trip of every example with constraints in the browser\'
     assert.deepEqual(r.missing, [], ex);
     await ops.put(`${ex}_link`, r.json, r.files);
     const got = await store.load(`${ex}_link`);
+    // (a single device's settings on its bench's part, #7191: read as the project is)
+    for (const x of [src, got]) x.json = projectFromBench(x.json, x.files[BENCH_PATH]);
     const ucf = src.json.constraints;
     assert.match(ucf, /\.ucf$/, ex);
     assert.equal(got.json.constraints, ucf, ex);
