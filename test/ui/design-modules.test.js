@@ -7,7 +7,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { setupUi, uiTest, makeProject } from './harness.js';
+import { setupUi, uiTest, makeProject, ROOT } from './harness.js';
 import { newDoc, normalizeDoc, symbolPins } from '../../core/schdoc.js';
 
 let env;
@@ -86,15 +86,22 @@ uiTest('#7198 the Design pane\'s Modules: each module once with its uses; select
 });
 
 
-uiTest('#7197 a module dropped on a multi-device project\'s FPGA: in its Modules, its source where it is; the Arduino refuses it; Portuguese', () => env, async (page) => {
-  await makeProject(env, { name: 'ModsSys', template: 'uart-avr', files: { 'src/extra.vhd': 'library ieee;\nuse ieee.std_logic_1164.all;\nentity extra is port (a : in std_logic; y : out std_logic); end extra;\narchitecture r of extra is begin y <= a; end r;\n' } });
+uiTest('#7197 #7413 a module dropped on a multi-device project\'s FPGA: in its Modules, its source where it is; the Arduino refuses an HDL module; Portuguese', () => env, async (page) => {
+  const fsm = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8'));
+  delete fsm.generatedFile;
+  await makeProject(env, { name: 'ModsSys', template: 'uart-avr', files: { 'src/traffic.fsm.json': JSON.stringify(fsm, null, 2), 'src/extra.vhd': 'library ieee;\nuse ieee.std_logic_1164.all;\nentity extra is port (a : in std_logic; y : out std_logic); end extra;\narchitecture r of extra is begin y <= a; end r;\n' } });
   await page.openProject('ModsSys');
   await page.leftTab('design');
   await page.waitFor(() => document.querySelector('#mods .mod-row[data-module="extra"]') && document.querySelector('#hier .row[data-key$=":uno"]'), [], { what: 'the modules and the devices', timeout: 30000 });
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     await drop(page, 'extra', '#hier .row[data-key$=":uno"]');
-    await page.waitConsole(/extra: uno não tem lista de módulos \(uma FPGA tem\): ponha o módulo na sua pasta$/m);
+    // (a microcontroller lists drawn modules only, #7413: an HDL module refused, said)
+    await page.waitConsole(/extra: uno só lista módulos desenhados \(o seu código feito para os seus pinos\): um módulo em HDL vai para uma FPGA$/m);
+    // (a drawn one listed: its code made for the Uno's pins in its build)
+    await page.waitFor(() => document.querySelector('#mods .mod-row[data-module="traffic"]'), [], { what: 'the drawn module' });
+    await drop(page, 'traffic', '#hier .row[data-key$=":uno"]');
+    await page.waitConsole(/^traffic colocado em uno: os seus Módulos agora traffic$/m);
     await drop(page, 'extra', '#hier .row[data-key$=":fpga"]');
     await page.waitConsole(/^extra colocado em fpga: os seus Módulos agora extra$/m);
   } finally {
@@ -102,6 +109,7 @@ uiTest('#7197 a module dropped on a multi-device project\'s FPGA: in its Modules
   }
   const bench = JSON.parse(fs.readFileSync(path.join(env.server.workspace, 'ModsSys', 'bench', 'bench.circ.json'), 'utf8'));
   assert.deepEqual(bench.parts.find((p) => p.label === 'fpga').modules, ['extra']);
+  assert.deepEqual(bench.parts.find((p) => p.label === 'uno').modules, ['traffic']);
   assert.ok(fs.existsSync(path.join(env.server.workspace, 'ModsSys', 'src', 'extra.vhd')), 'its source where it is');
   assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
 });
@@ -129,14 +137,26 @@ uiTest('#7393-#7398 the Modules: rows as the Hierarchy\'s, its own type only, th
   assert.equal(await ico('#mods .mod-row[data-module="traffic"]'), await ico('#hier .row[data-module="traffic"]'));
   // (its source's own type alone: [FSM], no ⁞VHDL-93⁞)
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#mods [data-module="traffic"] .badge')].map((b) => [b.textContent, b.classList.contains('base')])), [['FSM', true]]);
-  // (its [Add Source] in front of its title: New Source)
-  assert.deepEqual(await page.eval(() => [...document.querySelector('.mods-caption').children].map((c) => c.textContent)), ['▾', 'Add Source', 'Modules']);
+  // (its [Add Source] the device row's, #7412: the same element, class and look, right of its title as the device's is
+  // right of its name; New Source)
+  assert.deepEqual(await page.eval(() => [...document.querySelector('.mods-caption').children].map((c) => c.textContent)), ['▾', 'Modules', 'Add Source']);
+  const sameTag = () => page.eval(() => {
+    const mine = document.querySelector('.mods-caption .row-tags > .row-tag[data-tag=add]'), dev = document.querySelector('#hier .row-tags > .row-tag[data-tag=add]');
+    const look = (b) => { const c = getComputedStyle(b); return [b.tagName, b.className, b.parentElement.className, b.textContent, c.backgroundColor, c.color, c.fontSize, c.fontWeight, c.textTransform, c.borderRadius]; };
+    const left = (b) => b.getBoundingClientRect().left > b.parentElement.previousElementSibling.getBoundingClientRect().right;
+    return { mine: look(mine), dev: look(dev), right: [left(mine), left(dev)], text: mine.innerText };
+  });
+  const t = await sameTag();
+  assert.deepEqual(t.mine, t.dev);
+  assert.deepEqual([t.right, t.text, t.mine[1], t.mine[2]], [[true, true], 'ADD SOURCE', 'row-tag', 'row-tags']);
   await page.click('.mods-caption [data-tag=add]');
   await page.waitDialog('Add Source');
   await page.dialogButton('Cancel');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await page.waitFor(() => document.querySelector('.mods-caption [data-tag=add]')?.textContent === 'Adicionar Fonte', [], { what: 'its button in Portuguese' });
+    const p = await sameTag();
+    assert.deepEqual([p.mine, p.right, p.text], [p.dev, [true, true], 'ADICIONAR FONTE']);
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   // (its count the instances a top uses: leaf in top twice, and once in orphan, which no top uses: ×2)
   await makeProject(env, { name: 'ModsUsed', top: 'top', files: {

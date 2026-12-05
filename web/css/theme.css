@@ -143,10 +143,10 @@ button, input, select, textarea { font: inherit; }
 /* a device's [New] [Import] [I/O Pins] (#5873, #5878): after its name, set apart from the modules' badges (#6155): in
    capitals, the text's colour their background and the panel's their text (black and white in the light themes,
    inverted in the dark ones) */
-.tree .row-tags { display: inline-flex; gap: 3px; margin-left: 4px; flex: none; }
-.tree .row-tag { font: inherit; font-size: 9px; font-weight: bold; letter-spacing: .04em; text-transform: uppercase; line-height: 13px;
+.tree .row-tags, .mods-caption .row-tags { display: inline-flex; gap: 3px; margin-left: 4px; flex: none; }
+.tree .row-tag, .mods-caption .row-tag { font: inherit; font-size: 9px; font-weight: bold; letter-spacing: .04em; text-transform: uppercase; line-height: 13px;
   padding: 0 4px; border: 1px solid var(--fg); border-radius: 3px; background: var(--fg); color: var(--panel); cursor: pointer; }
-.tree .row-tag:hover { opacity: .75; }
+.tree .row-tag:hover, .mods-caption .row-tag:hover { opacity: .75; }
 /* git's mark of a row (#3195): M changed, N new, C in conflict since the last commit, at the row's end */
 .tree .git-mark { flex: none; margin-left: auto; padding: 0 4px; font-size: 10px; font-weight: bold; color: var(--warning); }
 .tree .git-mark.git-new { color: var(--success); }
