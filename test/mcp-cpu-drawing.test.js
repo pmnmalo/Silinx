@@ -85,7 +85,9 @@ test('a drawing whose HDL file was made before its node was a C one gets its C i
   await ok('write_file', { project: 'r', path: 'uart_avr.sys.json', text: JSON.stringify(withUno({ lang: 'cpp' }), null, 2) });
   const d = await write('uno/waits.fsm.json', TRAFFIC.replace('"name": "traffic"', '"name": "waits"').replace(/\bdone\b/g, 'delay'));
   assert.equal(d.text.split('\n').slice(1).join('\n'), ["uno/waits.cpp generated from uno/waits.fsm.json",
-    "WARNING: uno/waits.fsm.json: 'delay' is a word of C or of the Arduino API, or a name of the sketch's: it is delay_v in the sketch"].join('\n'));
+    "WARNING: uno/waits.fsm.json: 'delay' is a word of C or of the Arduino API, or a name of the sketch's: it is delay_v in the sketch",
+    // (an output pin of one drawing another one's: said, #7239)
+    "WARNING: uno: D5 D6 D7 are timer's secs and waits's phase: give one of them its pins (a GPIO interface of the node named as its port)"].join('\n'));
   assert.equal((await call('read_file', { project: 'r', path: 'uno/uno.ino' })).isError, true, 'no sketch made');
 });
 
@@ -115,7 +117,9 @@ test('#5487 write_file: a drawing in a MicroPython node gets its program (<modul
   await write('uno/blink.fsm.json', changed);
   await ok('write_file', { project: 'r', path: 'uart_avr.sys.json', text: JSON.stringify(withUno({ lang: 'c' }), null, 2) });
   const c = await write('uno/blink.fsm.json', changed);
-  assert.equal(c.text.split('\n').slice(1).join('\n'), "uno/blink.fsm.json: its node's language is C: its file is now uno/blink.c (uno/blink.py removed)");
+  const clash = (a, b) => `WARNING: uno: D5 D6 D7 are ${a} and ${b}: give one of them its pins (a GPIO interface of the node named as its port)`;
+  assert.equal(c.text.split('\n').slice(1).join('\n'), ["uno/blink.fsm.json: its node's language is C: its file is now uno/blink.c (uno/blink.py removed)",
+    clash("blink's phase", "timer's secs"), clash("blink's phase", "waits's phase")].join('\n'));   // (#7239)
   assert.equal((await call('read_file', { project: 'r', path: 'uno/blink.py' })).isError, true);
   await ok('write_file', { project: 'r', path: 'uart_avr.sys.json', text: JSON.stringify(withUno({ lang: 'micropython' }), null, 2) });
   const back = await write('uno/blink.fsm.json', await read('uno/blink.fsm.json'));

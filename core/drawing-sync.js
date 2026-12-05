@@ -241,7 +241,18 @@ function editedWarning(target, path, kept, design) {
 // a drawing's code made again (its file the C or the MicroPython, or its HDL from before its node's language was C,
 // or its other language's code: its node's language's instead); the node's program its user's, which calls it (no
 // sketch made from the drawings since #7197)
-const syncCode = (P, name, path, link, at) => codeAgain(P, name, path, link, at);
+const syncCode = async (P, name, path, link, at) => withClashes(P, name, at, await codeAgain(P, name, path, link, at));
+
+// the result's messages followed by the pins two of the node's drawings take, one writing it, when the drawing's code was
+// written (#7239: the generated sketch's warning until #7197, core/node-units.js pinClashes)
+async function withClashes(P, name, at, r) {
+  if (!r?.written || (at.lang !== 'c' && at.lang !== 'cpp')) return r;   // (a MicroPython node's program: no C units')
+  const U = await import('./node-units.js');
+  const files = U.unitSources(await P.fileTree(name), at.node.id);
+  const units = U.unitsOf(Object.fromEntries(await Promise.all(files.map(async (f) => [f, await P.readFile(name, f).catch(() => '')]))));
+  const warn = U.pinClashes(at.node.id, units).map((w) => `WARNING: ${w}`);
+  return warn.length ? { ...r, messages: [...r.messages, ...warn] } : r;
+}
 
 async function codeAgain(P, name, path, { m, target, tree }, at) {
   const r = drawingC(path, JSON.stringify(m), { lang: at.lang, ...nodeCodeOpts(at.node) });
@@ -299,7 +310,7 @@ export async function adoptDrawing(P, name, path) {
     if (isCpuLang(at?.lang) || (tree.includes(m.generatedFile) && (isCodeFile(m.generatedFile) || (pj.files || []).some(f => f.path === m.generatedFile)))) return null;
   }
   const lost = m.generatedFile || null;
-  if (isCpuLang(at?.lang)) return adoptCode(P, name, path, m, at);   // (in a CPU node: its C, #5486)
+  if (isCpuLang(at?.lang)) return withClashes(P, name, at, await adoptCode(P, name, path, m, at));   // (in a CPU node: its C, #5486)
   const r = viewHdl(path, JSON.stringify(m), { modules: kindOf(path) === 'sch' ? await projectModules(P, name) : {}, linked: () => false });
   if (r?.errors.length) {
     // (with errors: a module by itself until it has none, said, #5799; Check Syntax says them too)

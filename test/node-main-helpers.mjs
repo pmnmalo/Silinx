@@ -4,6 +4,7 @@
 // drawings until #7197 (core/reactive-c-main.js, core/node-main-sync.js, retired: the node's program is the user's, set as
 // its top); the tests that run the drawings' C on the chips still call them so, as a student's program would.
 import { TICK_MS } from '../core/reactive-c.js';
+import { pinClashes } from '../core/node-units.js';
 import { PIC24_FCY } from '../core/reactive-c-pic24.js';
 
 /** The first line of a sketch Silinx made from its node's drawings (one that is not is hand-written). */
@@ -13,10 +14,6 @@ export const isNodeMain = (text) => String(text ?? '').split('\n', 1)[0].include
 /** The node's sketch's path. */
 export const nodeMainPath = (id) => `${id}/${id}.ino`;
 
-// a unit's pins, from its header's lines (`// Inputs: a D2, k D3 D4.`): [pin, port, out]
-const unitPins = (code) => String(code).split('\n').filter((l) => /^\/\/ (Inputs|Outputs): /.test(l))
-  .flatMap((l) => l.replace(/^\/\/ \w+: /, '').replace(/\.$/, '').split(', ').flatMap((x) => { const [port, ...pins] = x.split(' '); return pins.map((p) => [p, port, l.startsWith('// Outputs')]); }));
-
 /**
  * The node's sketch: { code, warnings } (warnings: a pin two drawings take, one of them writing it), or null (no unit). `id` the node's, `units`
  * [{ module, file (its drawing), code, cpp (its C a .cpp: else C, its functions declared extern "C", the .ino being
@@ -24,17 +21,9 @@ const unitPins = (code) => String(code).split('\n').filter((l) => /^\/\/ (Inputs
  */
 export function nodeMain(id, units, { tickMs = TICK_MS } = {}) {
   if (!units.length) return null;
-  // (a pin two drawings read: both read it; one that one of them writes: said)
-  // (a pin two drawings read: both read it; one that one of them writes: said, the pins of the same two ports at once)
-  const owners = new Map(), clashes = new Map();
-  for (const u of units) {
-    for (const [pin, port, out] of unitPins(u.code)) {
-      const os = owners.get(pin) ?? [], o = os.find((x) => x.module !== u.module && (x.out || out));
-      if (o) { const k = `${o.module}'s ${o.port} and ${u.module}'s ${port}`; clashes.set(k, [...(clashes.get(k) ?? []), pin]); }
-      owners.set(pin, [...os, { module: u.module, port, out }]);
-    }
-  }
-  const warnings = [...clashes].map(([k, pins]) => `${id}: ${pins.join(' ')} ${pins.length > 1 ? 'are' : 'is'} ${k}: give one of them its pins (a GPIO interface of the node named as its port)`);
+  // (a pin two drawings read: both read it; one that one of them writes: said, the pins of the same two ports at once:
+  // core/node-units.js pinClashes, #7239)
+  const warnings = pinClashes(id, units);
   const decl = (u) => [`void ${u.module}_init(void);`, `void ${u.module}_tick(void);`];
   const c = units.filter((u) => !u.cpp), cpp = units.filter((u) => u.cpp);
   const L = [

@@ -109,11 +109,13 @@ async function sketchDir(name, node, sketch) {
   return { root, dir };
 }
 
-// a drawing's unit its program does not call (#7197, core/node-units.js): said by its build
+// a drawing's unit its program does not call (#7197, core/node-units.js), a pin two of them take (#7239): said by its build
 async function sayUncalled(job, name, node, files) {
-  const { uncalledUnits, uncalledLine, unitSources } = await import('../core/node-units.js');
+  const { uncalledUnits, uncalledLine, unitSources, pinClashes, unitsOf } = await import('../core/node-units.js');
   const texts = Object.fromEntries(await Promise.all(unitSources(files, node.id).map(async (f) => [f, await P.readFile(name, f).catch(() => '')])));
   for (const u of uncalledUnits(texts)) job.log(uncalledLine(u, node.id));
+  // (a pin two of its drawings take, one writing it, #7239)
+  for (const w of pinClashes(node.id, unitsOf(texts))) job.log(`WARNING: ${w}`);
 }
 
 /** One node's firmware compiled (the System `sys`: systemOf's; arduino-cli `bin`, or none: Silinx's avr-gcc, #5934): its

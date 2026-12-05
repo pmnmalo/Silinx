@@ -106,11 +106,12 @@ async function buildHere({ node, sys, asm, sketch, pic, py, stm32 }, file) {
   procState.busy = true;
   try {
     const read = f => api.readFile(S.project.name, f);
-    // (a drawing's unit its sketch does not call, #7197: said)
+    // (a drawing's unit its sketch does not call, #7197, a pin two of them take, #7239: said)
     if (sketch) {
       const U = await import('/core/node-units.js');
       const texts = Object.fromEntries(await Promise.all(U.unitSources(sketch.sources, node.id).map(async f => [f, await read(f).catch(() => '')])));
       for (const u of U.uncalledUnits(texts)) R.log(U.uncalledLine(u, node.id));
+      for (const w of U.pinClashes(node.id, U.unitsOf(texts))) R.log(`WARNING: ${w}`, 'warn');   // (#7239)
     }
     const r = stm32 ? await (await import('/core/stm32-node-build.js')).buildStm32Node(node, stm32, read, clangRunner(R))
       : pic ? (await import('/core/pic24-asm-node.js')).assemblePic24Node(node, pic, await read(pic.main))
