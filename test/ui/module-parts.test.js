@@ -7,6 +7,9 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -27,14 +30,14 @@ const modulesGroup = (page) => page.eval((ed) => {
 }, ED);
 
 uiTest('#6839 a project\'s modules in the Parts panel, a circuit holding one: drawn, checked with no warning, Try it running it; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'ModParts', files: { 'src/inc2.vhd': INC2, 'src/lab.circ.json': JSON.stringify(LAB, null, 2) } });
+  await makeProject(env, { name: 'ModParts', files: { 'xc3s250e/src/inc2.vhd': INC2, 'xc3s250e/src/lab.circ.json': JSON.stringify(LAB, null, 2) } });
   await page.openProject('ModParts');
-  await page.eval(() => window.SilinxApp.openFile('src/lab.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/lab.circ.json'));
   await page.waitFor(() => window.Silinx.active?.circuitEditor && document.querySelector('.doc:not([hidden]) .circuit-editor .circ-lib-part[data-part="module:inc2"]'), [], { what: 'the module\'s part in the panel' });
   // (the first group, its rows the project's modules: lab's own one too, inc2's)
   const [title, rows] = await modulesGroup(page);
   assert.match(title, /^Project modules \(\d+\)$/);
-  assert.deepEqual(rows.find((r) => r[0] === 'module:inc2'), ['module:inc2', 'inc2', 'inc2, the project\'s module (src/inc2.vhd): click it, then the drawing (Esc: done)']);
+  assert.deepEqual(rows.find((r) => r[0] === 'module:inc2'), ['module:inc2', 'inc2', 'inc2, the project\'s module (xc3s250e/src/inc2.vhd): click it, then the drawing (Esc: done)']);
   // (a click: its placing tool)
   await page.click(`${ED} .circ-lib-part[data-part="module:inc2"]`);
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="module:inc2"]`)?.classList.contains('active'), [ED], { what: 'its placing tool' });
@@ -59,7 +62,7 @@ uiTest('#6839 a project\'s modules in the Parts panel, a circuit holding one: dr
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     await page.waitFor((ed) => /^Módulos do projeto/.test([...document.querySelectorAll(`${ed} .circ-lib-title`)][0]?.textContent ?? ''), [ED], { what: 'Módulos do projeto' });
-    assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="module:inc2"]`).getAttribute('title'), ED), 'inc2, módulo do projeto (src/inc2.vhd): clique nele e depois no desenho (Esc: terminar)');
+    assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="module:inc2"]`).getAttribute('title'), ED), 'inc2, módulo do projeto (xc3s250e/src/inc2.vhd): clique nele e depois no desenho (Esc: terminar)');
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }
@@ -67,7 +70,7 @@ uiTest('#6839 a project\'s modules in the Parts panel, a circuit holding one: dr
 });
 
 uiTest('#6839 #6834 a project of HDL alone: its bench (the project\'s row) offers its modules, holds one, checked with no warning', E, async (page) => {
-  await makeProject(env, { name: 'BenchMods', board: 'basys2', files: { 'src/inc2.vhd': INC2 } });
+  await makeProject(env, { name: 'BenchMods', board: 'basys2', files: { 'basys2/src/inc2.vhd': INC2 } });
   await page.openProject('BenchMods');
   await page.leftTab('design');
   await page.waitFor(() => document.querySelector('#hier .row[data-key="project"] .meta')?.textContent.includes('bench.circ.json'), [], { what: 'the project its bench' });

@@ -15,6 +15,9 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -66,10 +69,10 @@ function cuttableMeeting() {
 }
 
 uiTest('#3227 the meeting point: a follower opens the link and is in, an impostor ignored; with no owner there, the codes after 15 s', E, async (page) => {
-  await makeProject(env, { name: 'Met', top: 'top', files: { 'src/top.vhd': TOP } });
+  await makeProject(env, { name: 'Met', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP } });
   await page.openProject('Met');
   await local(page);
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/top.vhd'));
   const link = await page.eval(async () => { const m = await import('/js/collab-share.js'); await m.startSharing('Ana', { via: 'host' }); return m.sharedLink(); });
   assert.match(link, /^http:\/\/[^/]+\/#view=[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}\.host\.[A-Za-z0-9_-]{86}&owner=[A-Za-z0-9_-]{86}$/);
   // an impostor at the meeting point: a page with the link, its proof forged (another key's), sent to every peer
@@ -86,7 +89,7 @@ uiTest('#3227 the meeting point: a follower opens the link and is in, an imposto
   // the follower opens the link: the owner found, the project read only, the owner's editor followed
   const fp = await follow(page, link, 'Rui', 'Follow');
   try {
-    await fp.waitFor(() => window.Silinx?.project?.name === 'Met' && window.Silinx.active?.path === 'src/top.vhd', [], { what: 'the project open, the owner\'s editor followed', timeout: 30000 });
+    await fp.waitFor(() => window.Silinx?.project?.name === 'Met' && window.Silinx.active?.path === 'xc3s250e/src/top.vhd', [], { what: 'the project open, the owner\'s editor followed', timeout: 30000 });
     await fp.waitConsole(/^Follow a shared project: the owner was found at the meeting point\.$/m);
     assert.equal(await fp.eval(() => window.Silinx.active.editor.getValue()), TOP);
     assert.equal(await fp.eval(() => window.Silinx.active.editor.readOnly()), true);
@@ -124,14 +127,14 @@ uiTest('#3227 the meeting point: a follower opens the link and is in, an imposto
 }, { timeout: 150000 });
 
 uiTest('#3835 a follower\'s connection to the owner\'s page lost: Reconnecting to Ana… meanwhile, the owner found again at the meeting point, its change made meanwhile arriving', E, async (page) => {
-  await makeProject(env, { name: 'MetAgain', top: 'top', files: { 'src/top.vhd': TOP } });
+  await makeProject(env, { name: 'MetAgain', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP } });
   await page.openProject('MetAgain');
   await local(page);
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/top.vhd'));
   const link = await page.eval(async () => { const m = await import('/js/collab-share.js'); await m.startSharing('Ana', { via: 'host' }); return m.sharedLink(); });
   const fp = await follow(page, link, 'Rui', 'Follow', { cuttable: true });
   try {
-    await fp.waitFor(() => window.Silinx?.project?.name === 'MetAgain' && window.Silinx.active?.path === 'src/top.vhd', [], { what: 'the project open', timeout: 30000 });
+    await fp.waitFor(() => window.Silinx?.project?.name === 'MetAgain' && window.Silinx.active?.path === 'xc3s250e/src/top.vhd', [], { what: 'the project open', timeout: 30000 });
     await page.waitConsole(/^Rui follows your project "MetAgain"\.$/m);
     await fp.waitFor(() => document.querySelector('.collab-presence .collab-btn')?.textContent === 'Following Ana', [], { what: 'Following Ana' });
     await fp.eval(() => window.__cut());

@@ -6,6 +6,9 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { newDoc } from '../../core/schdoc.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -18,9 +21,9 @@ uiTest('#2042 schematic: VCC and GND in every orientation, their label clear of 
     k++;
     doc.symbols.push({ id: `S${k}`, type, x: 100 + 80 * ((k - 1) % 8), y: type === 'vcc' ? 100 : 300, rot, mirror, name: `X${k}`, params: { width: 1 } });
   }
-  await makeProject(env, { name: 'PwrPj', files: { 'src/pwr.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'PwrPj', files: { 'xc3s250e/src/pwr.sch.json': JSON.stringify(doc) } });
   await page.openProject('PwrPj');
-  await page.eval(() => window.SilinxApp.openSch('src/pwr.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/pwr.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 16, [ED], { what: 'drawn' });
   const clash = await page.eval((ed) => [...document.querySelectorAll(`${ed} svg .sym`)].map((g) => {
     // (on the screen: the bars are drawn in the symbol's turned frame, the label upright; their box grown by 2 px)
