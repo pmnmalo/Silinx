@@ -1,8 +1,9 @@
 // UI: several sources selected in the Design pane (#5720), as ISE's and a file manager's trees: Ctrl+click (Cmd+click on
 // a Mac) adds a row or takes it out, Shift+click selects a range, a plain click or Esc goes back to one row; the rows
 // marked and aria-selected, the tree aria-multiselectable, the Processes pane following the row clicked last. The menu
-// of a selection: Open, Remove from Project and Duplicate (#5862) for all, the commands of one source disabled; Delete removes the
-// selection. Remove from Project's question names the sources and offers to keep the files in the project folder (the
+// of a selection: Open, Duplicate (#5862), Remove from Project and Remove and Delete Files… (#7399) for all, the commands of
+// one source disabled; Delete removes the selection. The menu's Remove from Project acts at once, its Remove and Delete
+// Files… asks first; Delete's question names the sources and offers to keep the files in the project folder (the
 // default) or to delete them too (into the workspace's .trash): a drawing's HDL file goes with it, the console says what
 // was removed and what was deleted, Undo brings it all back (the deleted files written again). In Portuguese too.
 import { before, after } from 'node:test';
@@ -114,16 +115,22 @@ uiTest('#5720 Remove from Project of a selection (its menu): the files kept in t
   await rowClick(page, 'st', { modifiers: CTRL });
   // the selection's menu: the commands of several sources; those of one disabled
   await rowClick(page, 'c', { button: 'right' });
-  assert.deepEqual(await menuItems(page), ['Open', 'Duplicate', 'Remove…', 'Rename… (disabled)', 'Set as Top Module (disabled)', 'Source Properties… (disabled)']);
-  await page.click('body > .menu-popup .mi', { text: 'Remove…' });
+  assert.deepEqual(await menuItems(page), ['Open', 'Duplicate', 'Remove from Project', 'Remove and Delete Files…', 'Rename… (disabled)', 'Set as Top Module (disabled)', 'Source Properties… (disabled)']);
+  await page.closeMenus();
+  // (the Delete key's question: its three choices, the default the files kept; Cancel: nothing removed)
+  await page.key('Delete');
   await page.waitDialog('Remove Source');
   assert.equal(await question(page), "Remove these 3 sources from the project?\n'xc3s250e/src/b.vhd'\n'xc3s250e/src/c.vhd'\n'xc3s250e/src/st.fsm.json' and its HDL file 'xc3s250e/src/st.vhd'\n(The files stay in the project folder: Undo or Add to Project in the Files view brings them back.)\n\nRemove and Delete Files moves them to the workspace's .trash folder.");
   assert.deepEqual(await badButtons(page), []);
   assert.deepEqual(await buttons(page), ['Remove from Project*', 'Remove and Delete Files', 'Cancel']);
-  // (the default: Enter, the files kept)
-  await page.key('Enter');
+  await page.dialogButton('Cancel');
   await page.waitNoDialog();
+  assert.deepEqual(await pjFiles(name), ['xc3s250e/src/a.vhd', 'xc3s250e/src/b.vhd', 'xc3s250e/src/c.vhd', 'xc3s250e/src/st.vhd']);
+  // the menu's Remove from Project: at once, no question (#7399)
+  await rowClick(page, 'c', { button: 'right' });
+  await page.click('body > .menu-popup .mi', { text: 'Remove from Project' });
   await page.waitFor(() => document.querySelectorAll('#hier .row[data-key^="m:"]').length === 1, [], { what: 'one module left' });
+  assert.equal(await page.dialogCount(), 0, 'no question (#7399)');
   assert.deepEqual(await modules(page), ['a']);
   assert.deepEqual(await pjFiles(name), ['xc3s250e/src/a.vhd']);
   assert.deepEqual(await excluded(name), ['xc3s250e/src/st.fsm.json']);
@@ -144,11 +151,15 @@ uiTest('#5720 Remove from Project of a selection (its menu): the files kept in t
   await rowClick(page, 'b');
   await rowClick(page, 'c', { modifiers: CTRL });
   await rowClick(page, 'b', { button: 'right' });
-  await page.click('body > .menu-popup .mi', { text: 'Remove…' });
+  // (Remove and Delete Files…: asked first, its one choice and Cancel, #7399)
+  await page.click('body > .menu-popup .mi', { text: 'Remove and Delete Files…' });
   await page.waitDialog('Remove Source');
+  assert.equal(await question(page), "Remove these 2 sources from the project?\n'xc3s250e/src/b.vhd'\n'xc3s250e/src/c.vhd'\nRemove and Delete Files moves them to the workspace's .trash folder (Undo writes them back).");
+  assert.deepEqual(await buttons(page), ['Remove and Delete Files*', 'Cancel']);
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
   assert.deepEqual(await pjFiles(name), ['xc3s250e/src/a.vhd', 'xc3s250e/src/b.vhd', 'xc3s250e/src/c.vhd', 'xc3s250e/src/st.vhd']);
+  for (const [f, text] of Object.entries(before)) assert.equal(await readWs(env, name, f), text, `${f} kept as it was`);
   assert.deepEqual(await warnings(page), []);
 });
 
@@ -209,12 +220,12 @@ uiTest('#5720 in Portuguese: a selection\'s menu, the question and its buttons, 
     await rowClick(page, 'a');
     await rowClick(page, 'c', { modifiers: SHIFT });
     await rowClick(page, 'b', { button: 'right' });
-    assert.deepEqual(await menuItems(page), ['Abrir', 'Duplicar', 'Remover…', 'Mudar o Nome… (disabled)', 'Definir como Módulo de Topo (disabled)', 'Propriedades da Fonte… (disabled)']);
-    await page.click('body > .menu-popup .mi', { text: 'Remover…' });
+    assert.deepEqual(await menuItems(page), ['Abrir', 'Duplicar', 'Remover do Projeto', 'Remover e Apagar Ficheiros…', 'Mudar o Nome… (disabled)', 'Definir como Módulo de Topo (disabled)', 'Propriedades da Fonte… (disabled)']);
+    await page.click('body > .menu-popup .mi', { text: 'Remover e Apagar Ficheiros…' });
     await page.waitDialog('Remover Fonte');
-    assert.equal(await question(page), "Remover estas 3 fontes do projeto?\n'xc3s250e/src/a.vhd'\n'xc3s250e/src/b.vhd'\n'xc3s250e/src/c.vhd'\n(Os ficheiros ficam na pasta do projeto: Anular ou Acrescentar ao Projeto na vista Ficheiros repõe-nos.)\n\nRemover e Apagar Ficheiros move-os para a pasta .trash da área de trabalho.");
+    assert.equal(await question(page), "Remover estas 3 fontes do projeto?\n'xc3s250e/src/a.vhd'\n'xc3s250e/src/b.vhd'\n'xc3s250e/src/c.vhd'\nRemover e Apagar Ficheiros move-os para a pasta .trash da área de trabalho (Anular repõe-nos).");
     assert.deepEqual(await badButtons(page), []);
-  assert.deepEqual(await buttons(page), ['Remover do Projeto*', 'Remover e Apagar Ficheiros', 'Cancelar']);
+    assert.deepEqual(await buttons(page), ['Remover e Apagar Ficheiros*', 'Cancelar']);   // (the menu's Remover e Apagar Ficheiros…: its one choice, #7399)
     await page.dialogButton('Remover e Apagar Ficheiros');
     await page.waitNoDialog();
     await page.waitFor(() => document.querySelectorAll('#hier .row[data-key^="m:"]').length === 1, [], { what: 'st left' });

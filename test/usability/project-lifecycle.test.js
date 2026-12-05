@@ -78,9 +78,7 @@ async function lifecycle(page, title) {
   await s.act('Set as Top Module', { row: 'cnt' }, () => s.a.setTop('cnt'), { update: (m) => m.setTop('cnt'), lines: ["Top-level module set to 'cnt'."] });
   // the Petri net removed (its drawing and its HDL out of the project, left in the folder), Undo, Redo
   await s.act('Remove from Project', { row: 'net' }, async () => {
-    const q = await s.a.remove('net');
-    const [want] = await s.trs(["Remove 'src/net.pn.json' and its HDL file 'src/net.vhd' from the project?\n(The files stay in the project folder: Undo or Add to Project in the Files view brings them back.)\n\nRemove and Delete Files moves them to the workspace's .trash folder."]);   // (its second button, #5720)
-    assert.equal(q, want);
+    assert.equal(await s.a.remove('net'), 0, 'no question (#7399)');
   }, { update: (m) => m.remove('net'), lines: ['Removed src/net.pn.json and its HDL file src/net.vhd from the project (the files are kept in the project folder).'] });
   await s.act('Edit ▸ Undo', {}, () => s.a.editMenu('Undo'), { update: (m) => m.restore('net'), lines: ['Undo: Remove from Project.'] });
   await s.act('Edit ▸ Redo', {}, () => s.a.editMenu('Redo'), { update: (m) => m.remove('net'), lines: ['Redo: Remove from Project.'] });
@@ -187,7 +185,7 @@ uiTest('usability: project: the console\'s lines of New Source, Remove from Proj
   const n = await consoleCount(page);
   await a.newSource({ type: 'Schematic', name: 'sheet', file: 'src/sheet.sch.json' });
   await a.remove('sheet');
-  // (Undo right after the question, New Source's end may still be running: it waits for the removal, #5263; each one's
+  // (Undo right after the removal, New Source's end may still be running: it waits for the removal, #5263; each one's
   // line written, the page settled, before the next)
   const step = async (which, line) => { await a.editMenu(which); await page.waitFor((l) => [...document.querySelectorAll('#console-log .ln')].some((x) => x.textContent === l), [line], { what: `${which}'s line` }); await pageState(page); };
   await step('Undo', 'Anular: Remover do Projeto.');

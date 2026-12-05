@@ -7,7 +7,7 @@
 // menu has the commands that apply to several sources (Open, Remove from Project, Duplicate: #5862), the others shown disabled; Delete
 // removes the selection from the project (web/js/design-remove.js), or the row selected.
 import { popupMenu, runAction } from './ui.js';
-import { removal, removeSources } from './design-remove.js';
+import { removal, removeSources, removeItems } from './design-remove.js';
 
 let keys = new Set(), anchor = null;
 const inHier = row => !!row?.closest('#hier');
@@ -75,7 +75,7 @@ export function selectionMenu(e, row) {
     { label: 'Open', action: () => { for (const r of rows) r.openIt?.(); } },
     // (each one under its own name, #5862)
     { label: 'Duplicate', action: () => import('./design-duplicate.js').then(m => m.duplicateSources(sourcesOf(rows).map(r => r.file))) },
-    { label: 'Remove…', command: 'Remove from Project', action: () => removeSources(sourcesOf(rows)) },   // (after Duplicate, #5897)
+    ...removeItems((how) => removeSources(sourcesOf(rows), how)),   // (after Duplicate, #5897)
     '-',
     { label: 'Rename…', disabled: true },
     { label: 'Set as Top Module', disabled: true },

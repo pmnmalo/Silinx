@@ -17,6 +17,7 @@ import { following, followNotice } from './collab-state.js';
 import { phoneOnly } from './phone-readonly.js';
 import { designState } from './state-design.js';
 import { readRegmap, writeRegmap, checkRegmap } from '/core/regmap.js';
+import { removeItems } from './design-remove.js';   // (its two removals, #7399)
 
 // where the editor's Header button writes the map's header (`path`: the map's): its System's first microcontroller's
 // folder (#5488, <id>/<name>.h), else firmware/<name>.h; an AXI4-Lite map's its Zynq node's ps/ (#4688: the node whose
@@ -87,7 +88,7 @@ export function regsContextMenu(e, file) {
     topMenuItem(drawnTop(file), () => setViewAsTop(file), file),
     { label: 'Rename…', action: () => renameDialog(file) },
     { label: 'Duplicate…', action: () => import('./design-duplicate.js').then(m => m.duplicateDialog(file)) },   // (#5862)
-    { label: 'Remove…', command: 'Remove from Project', action: () => removeModule(file) },   // (after Duplicate, #5897)
+    ...removeItems((how) => removeModule(file, how)),   // (after Duplicate, #5897)
     clashItem(file),
   ].filter(Boolean), e.clientX, e.clientY);
 }

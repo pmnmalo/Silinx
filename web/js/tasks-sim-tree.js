@@ -4,6 +4,7 @@
 
 import { newBench } from './tasks-sim.js';
 import { isDesignOnly } from '../../core/project-kind.js';   // (a relative path: Node imports this module too)
+import { removeItems } from './design-remove.js';   // (its two removals, #7399)
 
 // (a design and simulation project, #3780: no HDL test bench imported, Check Syntax is Check Design)
 const design = app => isDesignOnly(app.S.project);
@@ -25,7 +26,7 @@ export function benchItems(app, name) {
     '-',
     { label: 'New Test Bench…', action: () => newBench(app) },
     design(app) ? null : { label: 'Import Test Bench…', action: addCopy },
-    { label: 'Remove…', command: 'Remove from Project', action: () => import('./design.js').then(d => d.removeModule(file())) },   // (as the Design pane's, #5897, #5992)
+    ...removeItems((how) => import('./design.js').then(d => d.removeModule(file(), how))),   // (as the Design pane's, #5897, #5992)
     ...(design(app) ? [] : ['-', { label: 'Source Properties…', action: () => wizards().then(w => w.sourceProperties(file())) }]),
   ].filter(Boolean);
 }
