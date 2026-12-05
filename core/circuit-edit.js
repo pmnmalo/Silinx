@@ -214,11 +214,20 @@ export const setPartProps = (m, id, props = {}) => edit(m, (c) => {
   if (!p) return `no part ${id} in the circuit`;
   const d = partDefOf(p);
   const levels = (d?.inputs || []).filter((x) => x.kind === 'level').length;
-  const has = ['label', ...(d?.kind === 'output' && !d.kicad ? ['color'] : []), ...(levels ? ['on'] : []), ...(d?.type === 'clock' ? ['hz'] : []), ...(d?.kind === 'sensor' ? ['temp'] : []), ...(d?.sense || []).map((s) => s.prop), ...(d?.values || []).map((s) => s.prop), ...(d?.choices || []).map((s) => s.prop), ...(d?.type === 'oscilloscope' ? SCOPE_PROPS : []), ...(d?.kind === 'pir' ? ['hold', 'retrigger'] : [])];
+  const has = ['label', ...(d?.kind === 'output' && !d.kicad ? ['color'] : []), ...(levels ? ['on'] : []), ...(d?.type === 'clock' ? ['hz'] : []), ...(d?.kind === 'sensor' ? ['temp'] : []), ...(d?.sense || []).map((s) => s.prop), ...(d?.values || []).map((s) => s.prop), ...(d?.choices || []).map((s) => s.prop), ...(d?.type === 'oscilloscope' ? SCOPE_PROPS : []), ...(d?.kind === 'pir' ? ['hold', 'retrigger'] : []), ...(d?.fromModule ? ['generics'] : [])];
   for (const [k, v] of Object.entries(props)) {
     const named = d?.inputs || d?.lamps || d?.kind === 'probe';   // (a probe's label: its row's name in the waveforms)
     if (!has.includes(k) || (k === 'label' && !named)) return `${p.id} (${p.type}) has no property '${k}' (${has.filter((x) => x !== 'label' || named).join(', ') || 'none'})`;
     if (k === 'label') { if (v == null || v === '') delete p.label; else p.label = String(v); }
+    // (a module's instance's parameters, #7194: { NAME: integer }, a value null or '' its default again)
+    else if (k === 'generics') {
+      if (!v || typeof v !== 'object' || Array.isArray(v)) return 'generics: { NAME: an integer } (its module\'s generics or parameters)';
+      const bad = Object.entries(v).find(([g, x]) => !/^[A-Za-z]\w*$/.test(g) || (x != null && x !== '' && !Number.isInteger(Number(x))));
+      if (bad) return `generics: ${bad[0]}: an integer, not '${bad[1]}'`;
+      const g = { ...(p.generics ?? {}) };
+      for (const [n, x] of Object.entries(v)) { if (x == null || x === '') delete g[n]; else g[n] = Number(x); }
+      if (Object.keys(g).length) p.generics = g; else delete p.generics;
+    }
     else if (k === 'color') { if (!LED_COLORS.includes(v)) return `color: one of ${LED_COLORS.join(', ')}`; p.color = v; }
     else if (d?.sense?.some((s) => s.prop === k)) {   // (a sensed value, #5456: in its range, a step's multiple)
       const s = d.sense.find((x) => x.prop === k), n = Number(v);

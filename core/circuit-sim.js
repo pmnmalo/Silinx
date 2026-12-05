@@ -50,7 +50,8 @@ export function createCircuitSim(m, { nets = circuitNets(m), onLevel = null, onU
     // (a KiCad part modelled by a module of the project, #4284: its own copy of the module, run live; its outputs after
     // its delay; none to run: its pins drive nothing)
     // (a composition's level, #7052: its own HDL's)
-    const live = d.kind === 'model' && (d.hdls ? levelRunner(d) : runner?.(d.module))?.make?.();
+    // (an instance's parameters, #7194: its module elaborated with them)
+    const live = d.kind === 'model' && (d.hdls ? levelRunner(d) : runner?.(d.module))?.make?.(p.generics ?? null);
     if (live && !live.reason) {
       const ic = { part: p, def: d, live, ins: d.pins.filter((q) => q.dir === 'in').map((q) => ({ port: pinKey(q), net: netOfPin(p.id, q.n) })),   // (a module part's bit its port[bit], #6839)
         outs: d.pins.filter((q) => q.dir === 'out').map((q) => ({ port: pinKey(q), d: addDriver(netOfPin(p.id, q.n), 'X', 's', MODEL_TPD) })) };
