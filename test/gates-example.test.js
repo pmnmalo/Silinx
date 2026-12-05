@@ -96,7 +96,8 @@ test('gates: the board pins, sw(3:0) on the switches and led(1:0) on LD0 / LD1, 
   for (const t of TARGETS) {
     const u = exampleUcf('gates-fpga', t);
     assert.deepEqual(u.unmatched, [], `${targetName(t)}`);
-    for (const p of ['sw<0>', 'sw<1>', 'sw<2>', 'sw<3>', 'led<0>', 'led<1>']) assert.match(u.text, new RegExp(`NET "${p}" +LOC = "\\w+" ;`), `${targetName(t)} ${p}`);
+    // (a board's attributes after the pin: the Mimas V2's switches' PULLUP, its LEDs' DRIVE and SLEW, #7337)
+    for (const p of ['sw<0>', 'sw<1>', 'sw<2>', 'sw<3>', 'led<0>', 'led<1>']) assert.match(u.text, new RegExp(`NET "${p}" +LOC = "\\w+"(?: \\| [^;]+)? ;`), `${targetName(t)} ${p}`);
     assert.doesNotMatch(u.text, /clk|PERIOD|unassigned/);
   }
   // the Basys2: SW0 = P11 ... SW3 = B4, LD0 = M5, LD1 = M11
