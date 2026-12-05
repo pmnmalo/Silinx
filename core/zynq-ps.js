@@ -32,6 +32,10 @@ export function psOfBoard(board, variant) {
   try { return resolveBoard(board, { variant })?.board?.ps ?? null; } catch { return null; }
 }
 
+/** Where a node's PS program is (#7200's step 3): its folder, the node's id; null, the project's root, for a project of before
+ *  not moved into its device's folder yet (no file of `files`, the project's paths, in its folder, a ps/ at its root). */
+export const psNodeRoot = (n, files = null) => (files && !files.some((f) => relInNode(f, n.id) != null) && files.some((f) => isPsPath(f)) ? null : n.id);
+
 /** Why the PS's program `path` cannot be node `id`'s (in its folder's ps/, a .c), or null. A single device's (no `id`):
  *  in ps/ at the project's root or in its device's folder (zybo_z7/ps/main.c). */
 export function psProgramError(path, id) {
@@ -52,7 +56,7 @@ export function psProblems(n, files = null) {
   if (!n?.ps) return out;
   const ps = nodePs(n);
   if (n.board && !ps) out.push(`${n.id}: the board ${n.board} has no processing system (its PS's program ${n.ps})`);
-  const where = psProgramError(n.ps, n.implicit ? null : n.id);
+  const where = psProgramError(n.ps, psNodeRoot(n, files));
   if (where) out.push(`${n.id}: ${where}`);
   else if (files && !files.includes(n.ps)) out.push(`${n.id}: no PS's program ${n.ps} in the project`);
   const init = ps && ps7Init(ps);
@@ -161,7 +165,7 @@ export const withBoardPs = (pj, path) => (pj?.ps ? pj : { ...pj, ps: path });
 export function psWrites(system, files = []) {
   const out = [];
   for (const n of system?.nodes || []) {
-    if (n.kind !== 'fpga' || !n.ps || files.includes(n.ps) || psProgramError(n.ps, n.implicit ? null : n.id)) continue;
+    if (n.kind !== 'fpga' || !n.ps || files.includes(n.ps) || psProgramError(n.ps, psNodeRoot(n, files))) continue;
     const ps = psOfBoard(n.board, n.variant);
     if (ps) out.push({ path: n.ps, text: psStarter(ps, resolveBoard(n.board, { variant: n.variant }).board.name) });
   }

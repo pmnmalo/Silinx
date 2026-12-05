@@ -118,8 +118,8 @@ test('#6096 an FPGA\'s constraints file: its device\'s family\'s format only, ea
   }
   // (a design project's, a microcontroller's: no constraints, the device not asked)
   assert.deepEqual(importsOf('avr', findBoard('basys2').device), importsOf('avr'));
-  // a node's device: a project's implicit one's own, a System's FPGA node's board's (its variant's), none for the others
-  assert.equal(deviceOf({ kind: 'fpga', implicit: true, device: findBoard('basys2').device }), findBoard('basys2').device);
+  // a node's device: a single device project's node's own (silinx.json's), a System's FPGA node's board's (its variant's), none for the others
+  assert.equal(deviceOf({ id: 'basys2', kind: 'fpga', board: 'basys2', device: findBoard('basys2').device }), findBoard('basys2').device);
   assert.deepEqual(deviceOf({ kind: 'fpga', board: 'icebreaker' }), findBoard('icebreaker').device);
   for (const n of [{ kind: 'fpga' }, { kind: 'fpga', board: 'nope' }, { kind: 'mcu', board: 'arduino-uno' }, null]) assert.equal(deviceOf(n), null);
 });

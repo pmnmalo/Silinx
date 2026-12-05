@@ -1,5 +1,6 @@
 // The MCP server's project_info gives a project's nodes (#5414, #5416's phase 2), as the Design pane shows them, from
-// core/project-nodes.js: one implicit node for an FPGA project and for a design and simulation project, its text as before;
+// core/project-nodes.js: one node for an FPGA project (a System's, its device's folder, #7200's step 3) and for a design and
+// simulation project, its text as before;
 // a multi-device project's nodes from its System document, each with its board, module and files, said in a line of its own.
 // And its System (#5416's phase 3, core/project-system.js): a multi-device project's document's model, an FPGA or a design
 // project's implicit one (one node as silinx.json says, no link), nothing written. And its tree (#6537): the rows every view
@@ -38,14 +39,15 @@ test('#5414 project_info of a multi-device project: its nodes, each with its boa
   assert.ok(r.text.split('\n').includes('  nodes: uno (mcu, arduino-uno: uno/hello.hex; uno/: 2 file(s)); fpga (fpga, basys2: module uart: fpga/uart.ucf; fpga/: 6 file(s)); bench (circuit: bench/bench.circ.json; bench/: 1 file(s))'), r.text);
 });
 
-test('#5414 project_info of an FPGA project and of a design project: its one implicit node; no nodes line', async () => {
+test('#5414 project_info of an FPGA project and of a design project: its one node (no implicit one, #7200\'s step 3); no nodes line', async () => {
   await P.createProject({ name: 'bl', template: 'blinky-fpga' });
   const f = await call('project_info', { project: 'bl' });
-  assert.deepEqual(f.data.nodes.map(n => [n.id, n.kind, n.implicit, n.board, n.module, n.files]), [['basys2', 'fpga', true, 'basys2', 'top', ['basys2/constraints/top.ucf']]]);
+  assert.deepEqual(f.data.nodes.map(n => [n.id, n.kind, 'implicit' in n, n.board, n.module, n.files, n.folder]), [['basys2', 'fpga', false, 'basys2', 'top', ['basys2/constraints/top.ucf'], 'basys2']]);
+  assert.ok(f.data.nodes[0].inFolder.includes('basys2/constraints/top.ucf'), String(f.data.nodes[0].inFolder));
   assert.doesNotMatch(f.text, /nodes:/);
   await P.createProject({ name: 'dl', kind: 'design' });
   const d = await call('project_info', { project: 'dl' });
-  assert.deepEqual(d.data.nodes, [{ id: 'design', kind: 'design', implicit: true, board: null, device: null, module: null, lang: 'vhdl', files: [] }]);
+  assert.deepEqual(d.data.nodes, [{ id: 'design', kind: 'design', board: null, module: null, lang: 'vhdl', files: [] }]);
   assert.doesNotMatch(d.text, /nodes:/);
 });
 
@@ -67,10 +69,10 @@ test('#5416 project_info\'s system: a multi-device project\'s document, an FPGA 
   const bl = await call('project_info', { project: 'bl' });
   const pj = JSON.parse(desc);
   assert.deepEqual(bl.data.system, { format: 'silinx-system', version: 2, name: 'bl', links: [], nodes: [{ id: 'basys2', kind: 'fpga', module: 'top', board: 'basys2', variant: '250',
-    device: pj.device, constraints: 'basys2/constraints/top.ucf', lang: 'vhdl', pins: {}, interfaces: [], x: 0, y: 0, implicit: true }] });
+    device: pj.device, constraints: 'basys2/constraints/top.ucf', lang: 'vhdl', pins: {}, interfaces: [], x: 0, y: 0 }] });
   assert.deepEqual([fs.readdirSync(P.projectDir('bl'), { recursive: true }).sort(), fs.readFileSync(path.join(P.projectDir('bl'), 'silinx.json'), 'utf8')], [before, desc]);
   const dl = await call('project_info', { project: 'dl' });
-  assert.deepEqual(dl.data.system.nodes.map(n => [n.id, n.kind, n.implicit, n.board]), [['design', 'design', true, null]]);
+  assert.deepEqual(dl.data.system.nodes.map(n => [n.id, n.kind, 'implicit' in n, n.board]), [['design', 'design', false, null]]);
   const sx = await call('project_info', { project: 'sx' });
   assert.equal(sx.data.system, null);
 });

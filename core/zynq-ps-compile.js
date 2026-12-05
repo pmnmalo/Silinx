@@ -11,7 +11,7 @@
 // vectors), in the Supervisor mode, its stack at the top of the 192 KB; its .data is loaded where it runs (no copy), its
 // .bss zeroed by the startup. A ps/ startup.S (or crt0.S) of the user's replaces Silinx's, a ps/ .ld its linker script.
 // Isomorphic ES module, no DOM.
-import { psOfBoard, isPsPath } from './zynq-ps.js';
+import { psOfBoard, isPsPath, psNodeRoot } from './zynq-ps.js';
 import { relInNode } from './system-layout.js';
 import { projectSystem } from './project-system.js';
 import { isTrusted, untrustedMessage } from './trust.js';
@@ -97,32 +97,31 @@ export const PS_LINKER_SCRIPT = [
 ].join('\n');
 
 /**
- * The PS program of the node `node` (a System's FPGA node, or a single device project's implicit node, `node.implicit`), `files`
+ * The PS program of the node `node` (a System's FPGA node, a single device project's too: its device's folder, #7200's step 3), `files`
  * the project's: { dir (its ps/ folder's path in the project), sources (its C, headers, assembly and linker script), units
  * (those compiled), startup (the user's startup, or null: Silinx's), script (the user's linker script, or null: Silinx's),
  * elf (its ELF's path in the build folder) } or { error }.
  */
 export function psProgram(node, files = []) {
-  const id = node?.implicit ? null : node?.id;
-  if (!psOfBoard(node?.board, node?.variant)) return { error: `${id || 'the project'}: its board ${node?.board || '(none)'} has no processing system (a Zynq board's: the Zybo Z7, the Arty Z7)` };
-  // (a single device's ps/: at the project's root, or in its device's folder, zybo_z7/ps/, #7013, #7309: its program's
-  // folder, else the one folder whose ps/ holds files when the root's holds none)
-  const own = id ?? (/^[^/]+\/ps\//i.test(String(node?.ps ?? '')) ? String(node.ps).split('/')[0]
-    : files.some((f) => isPsPath(f)) ? null : files.find((f) => /^[^/]+\/ps\//i.test(f))?.split('/')[0] ?? null);
+  const id = node?.id;
+  if (!psOfBoard(node?.board, node?.variant)) return { error: `${id}: its board ${node?.board || '(none)'} has no processing system (a Zynq board's: the Zybo Z7, the Arty Z7)` };
+  // (its node's folder's ps/, a single device's its device's folder, #7013, #7309; a project of before, its files at its
+  // root, not moved yet: its ps/ there)
+  const own = psNodeRoot(node, files);
   const rel = (f) => (own ? relInNode(f, own) : f);
   const dir = `${own ? `${own}/` : ''}ps`;
   const sources = files.filter((f) => SOURCE.test(f) && isPsPath(rel(f))).sort();
   const units = sources.filter((f) => UNIT.test(f));
-  if (!units.some((f) => /\.c$/.test(f))) return { error: `${id || 'the project'}: no C in its ${dir}/ (its PS program: a .c, Add Source's PS Program)` };
+  if (!units.some((f) => /\.c$/.test(f))) return { error: `${id}: no C in its ${dir}/ (its PS program: a .c, Add Source's PS Program)` };
   const scripts = sources.filter((f) => /\.ld$/.test(f));
-  if (scripts.length > 1) return { error: `${id || 'the project'}: two linker scripts in its ${dir}/ (${scripts.join(', ')}): one, or none for Silinx's` };
+  if (scripts.length > 1) return { error: `${id}: two linker scripts in its ${dir}/ (${scripts.join(', ')}): one, or none for Silinx's` };
   const startup = units.find((f) => STARTUP.test(f.split('/').pop())) || null;
-  return { dir, sources, units, startup, script: scripts[0] || null, elf: `out/${id || 'ps'}.elf` };
+  return { dir, sources, units, startup, script: scripts[0] || null, elf: `out/${id}.elf` };
 }
 
 /**
  * The project's node whose PS program is compiled or run (the local server's and the browser edition's): a System's FPGA
- * node on a Zynq board (`node`, its id), a single device project's implicit node (no `node`), of the project `name` (`pj` its
+ * node on a Zynq board (`node`, its id), a single device project's one node (no `node`), of the project `name` (`pj` its
  * silinx.json, `files` its paths, `texts` its System document's text): { node } or { status (403, 400), error }. `tool`:
  * the program the refusal of an untrusted project names.
  */
@@ -146,8 +145,8 @@ export function psNodeOfProject(name, pj, files, texts, node, tool) {
   return { node: n };
 }
 
-/** The build folder of a node's PS program (the project's path): build/nodes/<id>/ps/, a single device project's build/ps/. */
-export const psBuildDir = (node) => (node?.implicit ? 'build/ps' : `build/nodes/${node.id}/ps`);
+/** The build folder of a node's PS program (the project's path): build/nodes/<id>/ps/, a single device project's node's too (#7200's step 3). */
+export const psBuildDir = (node) => `build/nodes/${node.id}/ps`;
 
 /**
  * The command that makes the program's ELF in its build folder, from its sources copied into src/ (`units`, their paths
@@ -160,7 +159,7 @@ export function psCommand({ gcc, prog, units }) {
     '-o', prog.elf, `-Wl,-Map=${prog.elf.replace(/\.elf$/, '.map')}`]];
 }
 
-const whoOf = (node) => (node.implicit ? 'The project' : `System node ${node.id}`);
+const whoOf = (node) => `System node ${node.id}`;   // (a single device's node's too, #7200's step 3)
 
 /** The job's first line: the program, its compiler (`by`), its startup code and linker script, its build folder. */
 export const psStartLine = (node, prog, by) => `${whoOf(node)}: its PS program (${prog.units.length} C and assembly file(s) of ${prog.dir}/) for the Cortex-A9, by ${by}, `

@@ -6,7 +6,7 @@
 // its checks and its description here. Isomorphic module (browser + Node).
 import { relInNode, relPathError } from './system-layout.js';
 import { isRegmapFile, readRegmap } from './regmap.js';
-import { psOfBoard } from './zynq-ps.js';
+import { psOfBoard, psNodeRoot } from './zynq-ps.js';
 
 /** The top Silinx builds for a node with a map: its module's, `<module>_zynq`. */
 export const psTopName = (module) => `${module}_zynq`;
@@ -25,7 +25,7 @@ export function psMapProblems(n, files = null, texts = null) {
   if (!n?.psMap) return [];
   const out = [];
   if (!psOfBoard(n.board, n.variant)) out.push(`${n.id}: the board ${n.board ?? '(none)'} has no processing system (its PS–PL register map ${n.psMap})`);
-  const where = psMapError(n.psMap, n.implicit ? null : n.id);
+  const where = psMapError(n.psMap, psNodeRoot(n, files));
   if (where) out.push(`${n.id}: ${where}`);
   else if (files && !files.includes(n.psMap)) out.push(`${n.id}: no register map ${n.psMap} in the project`);
   else if (texts?.[n.psMap] != null) {

@@ -114,9 +114,9 @@ async function compilePs(job, name, files, node, tool) {
   let code;
   if (tool.via !== 'local') {
     await fs.writeFile(path.join(root, 'build.sh'), psScript({ prog, units }));
-    const who = node.implicit ? 'the project' : node.id;
+    const who = node.id;
     if (tool.via === 'docker') code = await runInLocalImage(quiet, { root, image: tool.image, docker: tool.docker }, onLine);
-    else code = await runInImage(quiet, await loadConfig(), { remote: `${name}.${node.implicit ? 'ps' : node.id}.arm`, root, image: tool.image, who, tool: GCC }, onLine, (l) => job.log(l));
+    else code = await runInImage(quiet, await loadConfig(), { remote: `${name}.${node.id}.arm`, root, image: tool.image, who, tool: GCC }, onLine, (l) => job.log(l));
   } else {
     const [cmd, args] = psCommand({ gcc: tool.path, prog, units });
     code = await runCommand(quiet, cmd, args, { cwd: root, echo: false, onLine });
@@ -135,7 +135,7 @@ async function compilePs(job, name, files, node, tool) {
   if (elf.error) throw new Error(elf.error);
   const at = `${psBuildDir(node)}/${prog.elf}`;
   job.log(psDoneLine(node, at, elf));
-  return { node: node.implicit ? null : node.id, elf: at, entry: elf.entry, size: elf.size, memsz: elf.memsz, warnings: warnings.length };
+  return { node: node.id, elf: at, entry: elf.entry, size: elf.size, memsz: elf.memsz, warnings: warnings.length };
 }
 
 /**
@@ -152,7 +152,7 @@ export async function startPsCompile(name, { node } = {}) {
   const key = name.toLowerCase();
   const was = running.get(key);
   if (was && getJob(was)?.status === 'running') throw new P.HttpError(409, `a PS program of '${name}' is already being compiled (job ${was}); wait for it or cancel it`);
-  const job = createJob('ps', (j) => compilePs(j, name, files, n, tool), { meta: { project: name, node: n.implicit ? null : n.id, toolchain: GCC, via: tool.via } });
+  const job = createJob('ps', (j) => compilePs(j, name, files, n, tool), { meta: { project: name, node: n.id, toolchain: GCC, via: tool.via } });
   running.set(key, job.id);
   return job;
 }

@@ -17,10 +17,11 @@ function variantOf(board, device) {
   try { return resolveBoard(board, { part: device?.part })?.variant?.id ?? null; } catch { return null; }
 }
 
-/** The implicit node of a project with one (#5416): an FPGA project's or a design and simulation project's. */
-function implicitNode(pj) {
+/** The one node of a project that is no multi-device System (#5416, #7200's step 3: a node as a System's, no `implicit` of its
+ *  own): an FPGA project's, its id its device's folder, or a design and simulation project's. */
+function singleNode(pj) {
   // (its base language the project's preferred HDL, #5488)
-  const at = { pins: {}, interfaces: [], x: 0, y: 0, implicit: true };
+  const at = { pins: {}, interfaces: [], x: 0, y: 0 };
   if (isDesignOnly(pj)) return { id: 'design', kind: 'design', module: pj.top || null, board: null, device: null, constraints: null, lang: baseLang({ kind: 'design' }, pj.preferredLanguage), ...at };
   const variant = variantOf(pj.board, pj.device);
   // (its id its device's folder, its bench's part's label, when its files are in one (#7013, #7200's step 2: a single
@@ -38,7 +39,7 @@ export function projectSystem(pj, { files = [], texts = {} } = {}) {
   const p = pj || {};
   // (a System document the project's System when it is its top: a multi-device project's with no module as its top, #5440)
   if (!isSystemProject(p) || p.top) {
-    return { model: { format: SYSTEM_FORMAT, version: SYSTEM_VERSION, name: String(p.name ?? 'system'), nodes: [implicitNode(p)], links: [] },
+    return { model: { format: SYSTEM_FORMAT, version: SYSTEM_VERSION, name: String(p.name ?? 'system'), nodes: [singleNode(p)], links: [] },
       implicit: true, system: null, error: null };
   }
   const system = systemFileOf(files) || null;

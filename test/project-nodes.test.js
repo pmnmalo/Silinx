@@ -1,5 +1,5 @@
-// A project's nodes (#5414, #5416's phase 2, core/project-nodes.js): one implicit node for an FPGA project and for a
-// design and simulation project (nothing written), a multi-device project's nodes from its System document, each with its files.
+// A project's nodes (#5414, #5416's phase 2, core/project-nodes.js): one node for an FPGA project, as a System's (its device's
+// folder, #7200's step 3), and for a design and simulation project (nothing written), a multi-device project's nodes from its System document, each with its files.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -17,18 +17,25 @@ const example = name => {
 };
 const short = r => r.nodes.map(n => [n.id, n.kind, n.board, n.module, n.files]);
 
-test('#5414 an FPGA project: one implicit node, its board, top module and constraints; nothing else', () => {
-  const r = projectNodes({ name: 'p', board: 'nexys2', device: { part: 'xc3s500e' }, top: 'blink', constraints: 'c/top.ucf' });
-  assert.deepEqual(r, { system: null, error: null, owned: ['c/top.ucf'],
-    nodes: [{ id: 'fpga', kind: 'fpga', implicit: true, board: 'nexys2', device: { part: 'xc3s500e' }, module: 'blink', lang: 'vhdl', files: ['c/top.ucf'] }] });
+test('#5414 an FPGA project: one node as a System\'s, its board, top module and constraints, its device\'s folder; nothing else', () => {
+  const pj = { name: 'p', board: 'nexys2', device: { part: 'xc3s500e' }, top: 'blink', constraints: 'nexys2_500/constraints/top.ucf' };
+  const r = projectNodes(pj, { files: ['nexys2_500/src/blink.vhd', 'nexys2_500/constraints/top.ucf', 'notes.txt'] });
+  assert.deepEqual(r, { system: null, error: null, owned: ['nexys2_500/constraints/top.ucf'],
+    nodes: [{ id: 'nexys2_500', kind: 'fpga', board: 'nexys2', variant: '500', device: { part: 'xc3s500e' }, module: 'blink', lang: 'vhdl', files: ['nexys2_500/constraints/top.ucf'],
+      folder: 'nexys2_500', inFolder: ['nexys2_500/src/blink.vhd', 'nexys2_500/constraints/top.ucf'] }] });
+  // (a project of before, its files at its root: its node fpga, none in its folder)
+  assert.deepEqual(projectNodes({ ...pj, constraints: 'c/top.ucf' }), { system: null, error: null, owned: ['c/top.ucf'],
+    nodes: [{ id: 'fpga', kind: 'fpga', board: 'nexys2', variant: '500', device: { part: 'xc3s500e' }, module: 'blink', lang: 'vhdl', files: ['c/top.ucf'], folder: 'fpga', inFolder: [] }] });
   // (no board, no top, no constraints: still its one node)
   assert.deepEqual(short(projectNodes({ name: 'q' })), [['fpga', 'fpga', null, null, []]]);
   assert.deepEqual(short(projectNodes(null)), [['fpga', 'fpga', null, null, []]]);
 });
 
-test('#5414 a design and simulation project: one implicit node, no board', () => {
-  const r = projectNodes({ name: 'd', kind: 'design', top: 'adder' });
-  assert.deepEqual(r.nodes, [{ id: 'design', kind: 'design', implicit: true, board: null, device: null, module: 'adder', lang: 'vhdl', files: [] }]);
+test('#5414 a design and simulation project: one node, no board, no device; no folder when its files are at its root', () => {
+  const r = projectNodes({ name: 'd', kind: 'design', top: 'adder' }, { files: ['src/adder.vhd'] });
+  assert.deepEqual(r.nodes, [{ id: 'design', kind: 'design', board: null, module: 'adder', lang: 'vhdl', files: [] }]);
+  assert.deepEqual(projectNodes({ name: 'd', kind: 'design', top: 'adder' }, { files: ['design/adder.vhd'] }).nodes,
+    [{ id: 'design', kind: 'design', board: null, module: 'adder', lang: 'vhdl', files: [], folder: 'design', inFolder: ['design/adder.vhd'] }]);
   // (its base language the project's preferred HDL, #5488)
   assert.equal(projectNodes({ name: 'd', kind: 'design', preferredLanguage: 'verilog' }).nodes[0].lang, 'verilog');
   assert.equal(projectNodes({ name: 'f', preferredLanguage: 'verilog' }).nodes[0].lang, 'verilog');
@@ -60,12 +67,12 @@ test('#5414 a multi-device project with no System document, or one that cannot b
   assert.match(projectNodes({ name: 's', kind: 'system' }, { files: ['s.sys.json'] }).error, /^not a System document/);
 });
 
-test('#5414 the examples: every FPGA example one implicit node on its board; the System examples their nodes', () => {
+test('#5414 the examples: every FPGA example one node on its board (no implicit one, #7200\'s step 3); the System examples their nodes', () => {
   for (const name of [...EXAMPLE_ORDER, ...SYSTEM_ORDER]) {
     const r = example(name);
     assert.equal(r.error, null, name);
     if (r.system) continue;
-    assert.deepEqual(r.nodes.map(n => [n.kind, n.implicit, n.board]), [['fpga', true, 'basys2']], name);
+    assert.deepEqual(r.nodes.map(n => [n.kind, 'implicit' in n, n.board]), [['fpga', false, 'basys2']], name);
   }
   assert.deepEqual(short(example('uart-avr')), [['uno', 'mcu', 'arduino-uno', null, ['uno/hello.hex']], ['fpga', 'fpga', 'basys2', 'uart', ['fpga/uart.ucf']], ['bench', 'circuit', null, null, ['bench/bench.circ.json']]]);   // (its bench, #6328)
   assert.deepEqual(short(example('spi-avr')), [['uno', 'mcu', 'arduino-uno', null, ['uno/spi.hex']], ['fpga', 'fpga', 'basys2', 'spi_echo', ['fpga/spi_echo.ucf']], ['bench', 'circuit', null, null, ['bench/bench.circ.json']]]);   // (its bench, #6328)

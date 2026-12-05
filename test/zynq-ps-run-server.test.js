@@ -3,7 +3,7 @@
 // the ELF Compile PS Program made (by the stand-in arm-none-eabi-gcc) run from its build folder's run/ (the Tcl from its
 // checked plan, the segments' files); the job's exact lines, OpenOCD's warnings and errors; the refusals before OpenOCD
 // runs (no ELF, an old one, a board with no PS, an untrusted project, no OpenOCD); the MCP's program_board ps and
-// toolchain_info.
+// toolchain_info. A single device project's PS program its node's, its device's folder's (zybo_z7/ps/, #7200's step 3).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -29,7 +29,7 @@ let made = 0;
 async function boardProject({ compile = true, board = 'zybo-z7' } = {}) {
   const name = `zr${++made}`;
   await P.createProject({ name, template: 'empty', board });
-  await P.writeFile(name, 'ps/main.c', MAIN);
+  await P.writeFile(name, `${board.replace(/-/g, '_')}/ps/main.c`, MAIN);   // (its device's folder's ps/)
   if (compile) assert.equal((await waitJob(jobs, (await startPsCompile(name, {})).id)).status, 'ok');
   return name;
 }
@@ -41,17 +41,17 @@ test('#4687 OpenOCD found: its version; not found, said why (Silinx does not ins
   assert.deepEqual(await detectOpenocd({ paths: { openocd: path.join(tmp, 'none') } }), { available: false, path: null, version: null, reason: NONE });
 });
 
-test('#4687 Run PS Program on a single device project: the ELF loaded by OpenOCD from build/ps/run/, its lines exact; its warning said', { skip: WIN }, async () => {
+test('#4687 Run PS Program on a single device project: the ELF loaded by OpenOCD from build/nodes/zybo_z7/ps/run/, its lines exact; its warning said', { skip: WIN }, async () => {
   const name = await boardProject();
   const j = await run(name);
   assert.equal(j.status, 'ok', j.lines.join('\n'));
   assert.deepEqual(j.lines, [
-    'The project: its PS program build/ps/out/ps.elf (8 bytes) loaded over JTAG by OpenOCD 0.12.0, after ps7_init (26 register operations of the SLCR), CPU 0 started at 0x00000000; its script build/ps/run/run.tcl.',
+    'System node zybo_z7: its PS program build/nodes/zybo_z7/ps/out/zybo_z7.elf (8 bytes) loaded over JTAG by OpenOCD 0.12.0, after ps7_init (26 register operations of the SLCR), CPU 0 started at 0x00000000; its script build/nodes/zybo_z7/ps/run/run.tcl.',
     'WARNING: OpenOCD: zynq.cpu1: ran after reset and before halt ...',
-    'The project: its PS program runs on CPU 0 (its UART on the board\'s USB serial port).',
+    'System node zybo_z7: its PS program runs on CPU 0 (its UART on the board\'s USB serial port).',
   ]);
-  assert.deepEqual(j.result, { node: null, elf: 'build/ps/out/ps.elf', bytes: 8, entry: 0, warnings: 1 });
-  const dir = path.join(P.projectDir(name), 'build/ps/run');
+  assert.deepEqual(j.result, { node: 'zybo_z7', elf: 'build/nodes/zybo_z7/ps/out/zybo_z7.elf', bytes: 8, entry: 0, warnings: 1 });
+  const dir = path.join(P.projectDir(name), 'build/nodes/zybo_z7/ps/run');
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'args.json'), 'utf8')), { args: ['-f', 'run.tcl'], images: [{ file: 'ps-0.bin', addr: '0x00000000', size: 8 }] });
   assert.match(fs.readFileSync(path.join(dir, 'run.tcl'), 'utf8'), /\nresume 0x00000000\nshutdown\n$/);
   // (no board: OpenOCD's error, said, the job failed)
@@ -67,11 +67,11 @@ test('#4687 Run PS Program on a single device project: the ELF loaded by OpenOCD
 test('#4687 the refusals before OpenOCD runs: no ELF, an old one, a board with no PS, an untrusted project, no OpenOCD', { skip: WIN }, async () => {
   const refused = (name, args, message) => assert.rejects(startPsRun(name, args), { message });
   const fresh = await boardProject({ compile: false });
-  await refused(fresh, {}, 'no build/ps/out/ps.elf yet: compile the PS program first (Compile PS Program)');
+  await refused(fresh, {}, 'no build/nodes/zybo_z7/ps/out/zybo_z7.elf yet: compile the PS program first (Compile PS Program)');
   const old = await boardProject();
   const later = new Date(Date.now() + 5000);
-  fs.utimesSync(path.join(P.projectDir(old), 'ps/main.c'), later, later);
-  await refused(old, {}, 'build/ps/out/ps.elf is older than ps/main.c: compile the PS program again (Compile PS Program)');
+  fs.utimesSync(path.join(P.projectDir(old), 'zybo_z7/ps/main.c'), later, later);
+  await refused(old, {}, 'build/nodes/zybo_z7/ps/out/zybo_z7.elf is older than zybo_z7/ps/main.c: compile the PS program again (Compile PS Program)');
   const b3 = await boardProject({ compile: false, board: 'basys3' });
   await refused(b3, {}, `the project '${b3}' is not on a Zynq board (the Zybo Z7, the Arty Z7): its board basys3 has no processing system`);
   const un = await boardProject();
@@ -80,15 +80,15 @@ test('#4687 the refusals before OpenOCD runs: no ELF, an old one, a board with n
   const ok = await boardProject();
   await config({ 'arm-none-eabi-gcc': GCC, openocd: path.join(tmp, 'none') });
   try { await refused(ok, {}, `Run PS Program needs OpenOCD on the local server: ${NONE}`); } finally { await config(); }
-  assert.equal(fs.existsSync(path.join(P.projectDir(ok), 'build/ps/run')), false, 'nothing written');
+  assert.equal(fs.existsSync(path.join(P.projectDir(ok), 'build/nodes/zybo_z7/ps/run')), false, 'nothing written');
 });
 
 test('#4687 MCP: program_board ps starts the PS program, its lines; its refusals; toolchain_info says OpenOCD', { skip: WIN }, async () => {
   const name = await boardProject();
   const r = await tool('program_board').run({ project: name, ps: true });
   assert.equal(r.isError, false, r.text);
-  assert.equal(r.text.split('\n')[0], 'Started the PS program (build/ps/out/ps.elf).');
-  assert.deepEqual([r.data.ok, r.data.elf, r.data.bytes], [true, 'build/ps/out/ps.elf', 8]);
+  assert.equal(r.text.split('\n')[0], 'Started the PS program (build/nodes/zybo_z7/ps/out/zybo_z7.elf).');
+  assert.deepEqual([r.data.ok, r.data.elf, r.data.bytes], [true, 'build/nodes/zybo_z7/ps/out/zybo_z7.elf', 8]);
   await assert.rejects(tool('program_board').run({ project: name, ps: true, tool: 'openFPGALoader' }), { message: 'ps: a PS program is loaded by OpenOCD over the board\'s JTAG (no tool, position or connected)' });
   await assert.rejects(tool('program_board').run({ project: await boardProject({ compile: false }), ps: true }), { message: /compile the PS program first/ });
   const t = await tool('toolchain_info').run({});
