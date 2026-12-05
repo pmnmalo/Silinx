@@ -12,6 +12,9 @@ import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { BOARDS } from '../../server/boards.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -38,6 +41,7 @@ const dragTo = async (page, from, target) => {
 const ports = (page) => page.eval((p) => [...document.querySelectorAll(`${p} .pp-ports-side .pp-port`)].map((e) => `${e.classList.contains('pp-bit') ? '  ' : ''}${e.textContent}`), P);
 // the console's lines of I/O Pin Planning, since the last read
 let seen = 0;
+let folder = '';   // (the board's, its files in its folder: #7013)
 const said = async (page) => {
   const lines = (await page.consoleText()).split('\n').filter((l) => /Pin Planning:/.test(l));
   const r = lines.slice(seen);
@@ -48,7 +52,8 @@ const ucfLocs = (ucf) => [...ucf.matchAll(/NET "([^"]+)"\s+LOC = "([^"]+)"/g)].m
 const menu = (page) => page.eval(() => [...document.querySelectorAll('.menu-popup .mi .lbl')].map((e) => e.textContent));
 
 async function openBoard(page, name, board) {
-  await makeProject(env, { name, board, files: { 'src/top.vhd': TOP }, top: 'top' });
+  await makeProject(env, { name, board, files: { [`${board}/src/top.vhd`]: TOP }, top: 'top' });
+  folder = board;
   await page.setViewport(1366, 900);
   await page.eval(async () => {
     const [{ prefKey }, { PORTS_KEY, RESOURCES_KEY }] = await Promise.all([import('/js/prefs.js'), import('/js/narrow.js')]);
@@ -66,7 +71,7 @@ async function openPlanner(page) {
 }
 const saved = async (page, name) => {
   await page.waitFor(() => !window.Silinx.active.tab.classList.contains('dirty'), [], { what: 'pin planning saved' });
-  return readWs(env, name, 'constraints/top.ucf');
+  return readWs(env, name, `${folder}/constraints/top.ucf`);
 };
 
 uiTest('#2694 #2715 I/O Pin Planning on the Basys2: the Ports panel; ports onto the switches, LEDs, digits, the clock\'s and VGA\'s rows; a bus\'s bits one by one; bits taken off; folded; the table and the UCF', E, async (page) => {

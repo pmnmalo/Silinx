@@ -11,6 +11,9 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -52,9 +55,9 @@ async function tryEdits(page) {
 uiTest('#1176 the HDL generated from a schematic opens read-only: nothing typed reaches it, the bar links to the schematic, no editing commands; it follows an edit of the schematic', E, async (page) => {
   await makeProject(env, { name: 'GenRo', template: 'gates-fpga' });
   await page.openProject('GenRo');
-  const shipped = await readWs(env, 'GenRo', 'src/gates.vhd');
-  await page.eval(() => window.SilinxApp.openFile('src/gates.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/gates.vhd' && window.Silinx.active.editor, [], { what: 'the HDL editor' });
+  const shipped = await readWs(env, 'GenRo', 'basys2/src/gates.vhd');
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/gates.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/gates.vhd' && window.Silinx.active.editor, [], { what: 'the HDL editor' });
   assert.equal(await page.eval(() => window.Silinx.active.editor.readOnly()), true);
   assert.equal(await page.eval((d) => document.querySelector(`${d} .cm-content`).getAttribute('aria-readonly'), D), 'true');
 
@@ -69,7 +72,7 @@ uiTest('#1176 the HDL generated from a schematic opens read-only: nothing typed 
   assert.equal(was, shipped);
   assert.equal(!!(await page.eval(() => window.Silinx.active.dirty)), false);
   await new Promise((r) => setTimeout(r, 1000));   // (an autosave would have written by now)
-  assert.equal(await readWs(env, 'GenRo', 'src/gates.vhd'), shipped);
+  assert.equal(await readWs(env, 'GenRo', 'basys2/src/gates.vhd'), shipped);
   // F2 (Rename Symbol) and Ctrl+. (Quick Fix) do nothing
   await page.key('F2');
   await page.key('.', { modifiers: process.platform === 'darwin' ? 4 : 2 });
@@ -81,23 +84,23 @@ uiTest('#1176 the HDL generated from a schematic opens read-only: nothing typed 
 
   // an edit of the schematic (its description, a comment of the HDL) reaches it, shown by the open editor
   await page.click(`${D} [data-sync-banner] a`);
-  await page.waitFor(() => window.Silinx.active?.id === 'sch:src/gates.sch.json' && window.Silinx.active.schEditor, [], { what: 'the schematic opened by the link' });
+  await page.waitFor(() => window.Silinx.active?.id === 'sch:basys2/src/gates.sch.json' && window.Silinx.active.schEditor, [], { what: 'the schematic opened by the link' });
   await page.waitFor((d) => document.querySelector(`${d} .se-props textarea`), [D], { what: 'the sheet properties' });
   await page.fill(`${D} .se-props textarea`, 'A new description.');
-  await page.waitFor(async () => /^-- A new description\.$/m.test(await (await fetch('/api/projects/GenRo/file?path=src%2Fgates.vhd')).text()), [], { what: 'the HDL regenerated', timeout: 15000 });
-  await page.eval(() => window.SilinxApp.openFile('src/gates.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/gates.vhd' && /^-- A new description\.$/m.test(window.Silinx.active.editor.getValue()), [], { what: 'the open editor updated' });
-  assert.equal(await page.eval(() => window.Silinx.active.editor.getValue()), await readWs(env, 'GenRo', 'src/gates.vhd'));
+  await page.waitFor(async () => /^-- A new description\.$/m.test(await (await fetch('/api/projects/GenRo/file?path=basys2%2Fsrc%2Fgates.vhd')).text()), [], { what: 'the HDL regenerated', timeout: 15000 });
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/gates.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/gates.vhd' && /^-- A new description\.$/m.test(window.Silinx.active.editor.getValue()), [], { what: 'the open editor updated' });
+  assert.equal(await page.eval(() => window.Silinx.active.editor.getValue()), await readWs(env, 'GenRo', 'basys2/src/gates.vhd'));
   assert.equal(await page.eval(() => window.Silinx.active.editor.readOnly()), true);
   assert.equal(!!(await page.eval(() => window.Silinx.active.dirty)), false);
   assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
 });
 
 uiTest('#1176 a module written in HDL stays editable; converted to a schematic while open, its editor becomes read-only', E, async (page) => {
-  await makeProject(env, { name: 'HdlRw', top: 'inv', files: { 'src/inv.vhd': INV } });
+  await makeProject(env, { name: 'HdlRw', top: 'inv', files: { 'xc3s250e/src/inv.vhd': INV } });
   await page.openProject('HdlRw');
-  await page.eval(() => window.SilinxApp.openFile('src/inv.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/inv.vhd' && window.Silinx.active.editor, [], { what: 'the HDL editor' });
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/inv.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/inv.vhd' && window.Silinx.active.editor, [], { what: 'the HDL editor' });
   assert.equal(await page.eval(() => window.Silinx.active.editor.readOnly()), false);
   assert.equal(await banner(page), null);
   assert.deepEqual(await barButtons(page), ['Find (Ctrl+F)', 'Language Templates', 'Check Syntax of this file', M]);   // (no Undo / Redo of its own, #2514)
@@ -108,17 +111,17 @@ uiTest('#1176 a module written in HDL stays editable; converted to a schematic w
   await page.eval(() => { const ed = window.Silinx.active.editor; ed.focus(); ed.setCursor({ line: 0, ch: 0 }); });
   await page.type('-- mine\n');
   assert.ok((await page.eval(() => window.Silinx.active.editor.getValue())).startsWith('-- mine\n'));
-  await page.waitFor(async () => (await (await fetch('/api/projects/HdlRw/file?path=src%2Finv.vhd')).text()).startsWith('-- mine\n'), [], { what: 'saved', timeout: 15000 });
+  await page.waitFor(async () => (await (await fetch('/api/projects/HdlRw/file?path=xc3s250e%2Fsrc%2Finv.vhd')).text()).startsWith('-- mine\n'), [], { what: 'saved', timeout: 15000 });
 
   // converted to a schematic, its editor open: read-only now, its bar so
   await page.treeRow('#hier', 'inv', { right: true, exact: true });
   await page.click('body > .menu-popup .mi', { text: 'Convert to Schematic (editable)…' });
-  await page.waitFor(() => window.Silinx.hdlToSch?.['src/inv.vhd'] === 'src/inv.sch.json' && window.Silinx.active?.id === 'sch:src/inv.sch.json', [], { what: 'converted, linked, open', timeout: 20000 });
-  await page.eval(() => window.SilinxApp.openFile('src/inv.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/inv.vhd' && window.Silinx.active.editor.readOnly(), [], { what: 'the HDL editor read-only' });
+  await page.waitFor(() => window.Silinx.hdlToSch?.['xc3s250e/src/inv.vhd'] === 'xc3s250e/src/inv.sch.json' && window.Silinx.active?.id === 'sch:xc3s250e/src/inv.sch.json', [], { what: 'converted, linked, open', timeout: 20000 });
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/inv.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/inv.vhd' && window.Silinx.active.editor.readOnly(), [], { what: 'the HDL editor read-only' });
   assert.equal(await banner(page), 'Read-only, generated from inv.sch.json');
   assert.deepEqual(await barButtons(page), ['Find (Ctrl+F)', 'Check Syntax of this file', M]);
-  assert.equal(await page.eval(() => window.Silinx.active.editor.getValue()), await readWs(env, 'HdlRw', 'src/inv.vhd'));
+  assert.equal(await page.eval(() => window.Silinx.active.editor.getValue()), await readWs(env, 'HdlRw', 'xc3s250e/src/inv.vhd'));
   const [was, now] = await tryEdits(page);
   assert.equal(now, was);
   assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
@@ -132,8 +135,8 @@ uiTest('#1176 Tasks interface: the HDL generated from a schematic is read-only t
   try {
     await page.waitFor(() => window.SilinxApp && window.Silinx?.startupChecked && document.documentElement.dataset.layout === 'tasks', [], { what: 'the Tasks interface' });
     await page.openProject('GenTasks');
-    await page.eval(() => window.SilinxApp.openFile('src/gates.vhd'));
-    await page.waitFor(() => window.Silinx.active?.id === 'file:src/gates.vhd' && window.Silinx.active.editor, [], { what: 'the HDL editor' });
+    await page.eval(() => window.SilinxApp.openFile('basys2/src/gates.vhd'));
+    await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/gates.vhd' && window.Silinx.active.editor, [], { what: 'the HDL editor' });
     assert.equal(await page.eval(() => window.Silinx.active.editor.readOnly()), true);
     assert.equal(await banner(page), 'Read-only, generated from gates.sch.json');
     assert.deepEqual(await barButtons(page), ['Find (Ctrl+F)', 'Check Syntax of this file', M]);
@@ -141,7 +144,7 @@ uiTest('#1176 Tasks interface: the HDL generated from a schematic is read-only t
     const [was, now] = await tryEdits(page);
     assert.equal(now, was);
     await page.click(`${D} [data-sync-banner] a`);
-    await page.waitFor(() => window.Silinx.active?.id === 'sch:src/gates.sch.json', [], { what: 'the schematic opened by the link' });
+    await page.waitFor(() => window.Silinx.active?.id === 'sch:basys2/src/gates.sch.json', [], { what: 'the schematic opened by the link' });
   } finally {
     await page.eval((u) => { if (u) localStorage.setItem('silinx.ui', u); else localStorage.removeItem('silinx.ui'); }, ui);
     await page.reload();

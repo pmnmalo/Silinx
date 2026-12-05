@@ -8,6 +8,9 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -32,11 +35,11 @@ const has = (page, sel) => page.eval((s) => !!document.querySelector(`.doc:not([
 const marks = (page) => page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .cm-scroll-mark')].map((m) => `${m.className.replace('cm-scroll-mark ', '')}:${m.dataset.line}`));
 
 uiTest('#6426 the text editor: multiple cursors, the scrollbar\'s marks, its ⋮ menu\'s settings, each editor\'s own; Python\'s 4 spaces; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'ViewText', top: 'top', files: { 'src/top.vhd': VHD, 'src/other.vhd': OTHER, 'main.py': 'def f():\n    return 1\n' } });
+  await makeProject(env, { name: 'ViewText', top: 'top', files: { 'xc3s250e/src/top.vhd': VHD, 'xc3s250e/src/other.vhd': OTHER, 'main.py': 'def f():\n    return 1\n' } });
   await page.openProject('ViewText');
   await page.showMessages();
   await page.eval(() => { for (const k of Object.keys(localStorage)) if (/editor\..*\.view$/.test(k)) localStorage.removeItem(k); });
-  await open(page, 'src/top.vhd');
+  await open(page, 'xc3s250e/src/top.vhd');
   // its ⋮ menu, at the bar's right end, its defaults
   // (after the bar's tools, before its notices: drawn at its right end, the read-only notice its last element, #6524)
   assert.equal(await page.eval(() => { const b = document.querySelector('.doc:not([hidden]) .editor-bar'); return [...b.children].filter((e) => e.tagName === 'BUTTON').at(-1).nextElementSibling?.classList.contains('tb-more'); }), true);
@@ -89,11 +92,11 @@ uiTest('#6426 the text editor: multiple cursors, the scrollbar\'s marks, its ⋮
   assert.equal(await has(page, '.cm-content.cm-lineWrapping'), true);
   assert.deepEqual(await menu(page), ['Indentation', 'Spaces: 2', 'Spaces: 4', 'Tabs ✓', 'Show Whitespace ✓', 'Indent Guides', 'Word Wrap ✓', 'Format Document']);
   // the next VHDL editor: the last settings; changed there, the first editor's unchanged
-  await open(page, 'src/other.vhd');
+  await open(page, 'xc3s250e/src/other.vhd');
   assert.deepEqual(await menu(page), ['Indentation', 'Spaces: 2', 'Spaces: 4', 'Tabs ✓', 'Show Whitespace ✓', 'Indent Guides', 'Word Wrap ✓', 'Format Document']);
   await choose(page, 'Word Wrap');
   assert.equal(await has(page, '.cm-content.cm-lineWrapping'), false);
-  await open(page, 'src/top.vhd');
+  await open(page, 'xc3s250e/src/top.vhd');
   assert.equal(await has(page, '.cm-content.cm-lineWrapping'), true);
   assert.deepEqual(await menu(page), ['Indentation', 'Spaces: 2', 'Spaces: 4', 'Tabs ✓', 'Show Whitespace ✓', 'Indent Guides', 'Word Wrap ✓', 'Format Document']);
   // Python: its own language's settings, 4 spaces
@@ -109,7 +112,7 @@ uiTest('#6426 the text editor: multiple cursors, the scrollbar\'s marks, its ⋮
   try {
     await page.waitFor(() => [...document.querySelectorAll('.doc:not([hidden]) .doc-status .ds-f')].some((f) => f.textContent === 'Espaços: 4'), [], { what: 'Espaços: 4' });
     assert.deepEqual(await menu(page), ['Indentação', 'Espaços: 2', 'Espaços: 4 ✓', 'Tabulações', 'Mostrar os Espaços', 'Guias de Indentação ✓', 'Quebra de Linha', 'Ir para um Símbolo…', 'Formatar o Documento']);
-    await open(page, 'src/top.vhd');
+    await open(page, 'xc3s250e/src/top.vhd');
     await page.waitFor(() => [...document.querySelectorAll('.doc:not([hidden]) .doc-status .ds-f')].some((f) => f.textContent === 'Tabulações'), [], { what: 'Tabulações' });
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);

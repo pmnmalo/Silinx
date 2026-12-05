@@ -6,6 +6,9 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -49,7 +52,7 @@ for (const [lang, l] of Object.entries(L)) {
       assert.deepEqual((await make(page, l, { mode: 'board', type: 'avr', example: 'clock-arduino', name: `OpUno${sfx}` }))[0], 'circ:bench/bench.circ.json');
       // (its program open behind it)
       assert.ok(await page.eval(() => window.SilinxApp.findDoc('file:uno/clock.ino') != null));
-      assert.deepEqual((await make(page, l, { mode: 'board', example: 'breadboard-fpga', name: `OpBb${sfx}` }))[0], 'circ:src/breadboard.circ.json');
+      assert.deepEqual((await make(page, l, { mode: 'board', example: 'breadboard-fpga', name: `OpBb${sfx}` }))[0], 'circ:basys2/src/breadboard.circ.json');
       // (an FPGA example with no circuit: its bench, every project's since #6834, its board on it)
       const [id] = await make(page, l, { mode: 'board', example: 'blinky-fpga', name: `OpBlinky${sfx}` });
       assert.equal(id, 'circ:bench/bench.circ.json');

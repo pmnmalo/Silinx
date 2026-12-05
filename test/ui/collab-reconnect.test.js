@@ -11,6 +11,9 @@ import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { waitBound } from './collab-helpers.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -45,13 +48,13 @@ async function open(link, name, { pt = false } = {}) {
 const cut = (fp) => fp.eval(() => { window.__down = true; window.__socks.at(-1).close(); });
 
 uiTest('#3835 an editor\'s connection lost is made again: Reconnecting to Ana… meanwhile; its change made offline and the owner\'s on both sides, on the disk', E, async (page) => {
-  await makeProject(env, { name: 'Flaky', top: 'top', files: { 'src/top.vhd': TOP } });
+  await makeProject(env, { name: 'Flaky', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP } });
   await page.openProject('Flaky');
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/top.vhd'));
   const edit = await page.eval(async () => { const m = await import('/js/collab-share.js'); await m.startSharing('Ana'); return m.editorsLink(); });
   const ep = await open(edit, 'Rui');
   try {
-    await ep.waitFor(() => window.Silinx.active?.path === 'src/top.vhd', [], { what: 'the owner\'s editor followed' });
+    await ep.waitFor(() => window.Silinx.active?.path === 'xc3s250e/src/top.vhd', [], { what: 'the owner\'s editor followed' });
     await page.waitConsole(/^Rui edits your project "Flaky" with you\.$/m);
     assert.equal(await label(ep), 'Following Ana');
     await Promise.all([waitBound(page, 'bound at the owner\'s'), waitBound(ep, 'bound at the editor\'s')]);   // (#6284)
@@ -68,8 +71,8 @@ uiTest('#3835 an editor\'s connection lost is made again: Reconnecting to Ana…
     const both = `-- by Ana\n${TOP}-- by Rui, offline\n`;
     await page.waitFor((t) => window.Silinx.active.editor.getValue() === t, [both], { what: 'both changes at the owner\'s' });
     await ep.waitFor((t) => window.Silinx.active.editor.getValue() === t, [both], { what: 'both changes at the editor\'s' });
-    for (let t = Date.now(); Date.now() - t < 8000 && await readWs(env, 'Flaky', 'src/top.vhd') !== both;) await new Promise((r) => setTimeout(r, 100));
-    assert.equal(await readWs(env, 'Flaky', 'src/top.vhd'), both);
+    for (let t = Date.now(); Date.now() - t < 8000 && await readWs(env, 'Flaky', 'xc3s250e/src/top.vhd') !== both;) await new Promise((r) => setTimeout(r, 100));
+    assert.equal(await readWs(env, 'Flaky', 'xc3s250e/src/top.vhd'), both);
     await ep.waitFor(() => document.querySelector('.collab-presence .collab-btn')?.textContent === 'Following Ana', [], { what: 'Following Ana again' });
     await ep.waitFor(() => [...document.querySelectorAll('.collab-presence .collab-badge')].map((b) => b.title).join() === 'Ana,Rui', [], { what: 'who is in, again' });
     // (the owner sees the editor again)
@@ -84,9 +87,9 @@ uiTest('#3835 an editor\'s connection lost is made again: Reconnecting to Ana…
 });
 
 uiTest('#3835 a follower\'s page in Portuguese: A religar a Ana… while lost, A seguir Ana again once back', E, async (page) => {
-  await makeProject(env, { name: 'FlakyPt', top: 'top', files: { 'src/top.vhd': TOP } });
+  await makeProject(env, { name: 'FlakyPt', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP } });
   await page.openProject('FlakyPt');
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/top.vhd'));
   const link = await page.eval(async () => { const m = await import('/js/collab-share.js'); await m.startSharing('Ana'); return m.sharedLink(); });
   const fp = await open(link, 'Rui', { pt: true });
   try {
@@ -111,9 +114,9 @@ const exactly = (line) => new RegExp(`^${line.replace(/[.*+?^${}()|[\]\\]/g, '\\
 const BACK = (p) => new RegExp(`^Sharing "${p}": reconnected to the relay: your followers see your changes made meanwhile\\.$`, 'm');
 
 uiTest('#3835 the owner\'s connection lost: Reconnecting… in its toolbar, its room resumed; its change made meanwhile at the follower\'s, who is told only that Ana was away and is back (#4850)', E, async (page) => {
-  await makeProject(env, { name: 'Resumed', top: 'top', files: { 'src/top.vhd': TOP } });
+  await makeProject(env, { name: 'Resumed', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP } });
   await page.openProject('Resumed');
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/top.vhd'));
   await watch(page);
   const link = await page.eval(async () => { const m = await import('/js/collab-share.js'); await m.startSharing('Ana'); return m.sharedLink(); });
   const fp = await open(link, 'Rui');
@@ -138,7 +141,7 @@ uiTest('#3835 the owner\'s connection lost: Reconnecting… in its toolbar, its 
 });
 
 uiTest('#3835 the owner\'s page in Portuguese: A religar… while lost, A partilhar again once its room is resumed', E, async (page) => {
-  await makeProject(env, { name: 'ResumedPt', top: 'top', files: { 'src/top.vhd': TOP } });
+  await makeProject(env, { name: 'ResumedPt', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP } });
   const op = await env.newPage(env.server.url);
   try {
     await op.waitFor(() => window.SilinxApp && window.Silinx?.startupChecked, [], { what: 'app boot' });

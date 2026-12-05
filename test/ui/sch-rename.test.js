@@ -9,6 +9,9 @@ import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { newDoc, netlist, generateHdl } from '../../core/schdoc.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -36,9 +39,9 @@ uiTest('#1546 schematic: Rename… in the right-click menu of a symbol, an I/O m
   doc.wires.push({ id: 'W1', points: [P(60, 100), P(80, 100)] }, { id: 'W2', points: [P(160, 100), P(240, 100), P(240, 120), P(300, 120)] },
     { id: 'W3', points: [P(420, 120), P(480, 120)] });
   doc.labels.push({ id: 'L1', x: 200, y: 100, net: 's' });
-  await makeProject(env, { name: 'RenSymPj', top: 'top', files: { 'src/sub.vhd': SUB, 'src/top.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'RenSymPj', top: 'top', files: { 'xc3s250e/src/sub.vhd': SUB, 'xc3s250e/src/top.sch.json': JSON.stringify(doc) } });
   await page.openProject('RenSymPj');
-  await page.eval(() => window.SilinxApp.openSch('src/top.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/top.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 2, [ED], { what: 'drawn' });
   const getDoc = () => page.eval(() => window.Silinx.active.schEditor.getDoc());
   const MODS = { sub: { name: 'sub', lang: 'vhdl', ports: [{ name: 'i', dir: 'in', width: 1 }, { name: 'o', dir: 'out', width: 1 }] } };
@@ -49,8 +52,8 @@ uiTest('#1546 schematic: Rename… in the right-click menu of a symbol, an I/O m
     for (const lang of ['vhdl', 'verilog']) assert.deepEqual(generateHdl(d, { lang, modules: MODS }).diagnostics.map((x) => x.message), [], `${what}: no ${lang} warnings`);
   };
   await clean('as opened');
-  const hdl = () => readWs(env, 'RenSymPj', 'src/top.vhd');
-  const hdlHas = (re, what) => page.waitFor(async (src) => new RegExp(src).test(await (await fetch('/api/projects/RenSymPj/file?path=src%2Ftop.vhd')).text()), [re.source], { what, timeout: 15000 });
+  const hdl = () => readWs(env, 'RenSymPj', 'xc3s250e/src/top.vhd');
+  const hdlHas = (re, what) => page.waitFor(async (src) => new RegExp(src).test(await (await fetch('/api/projects/RenSymPj/file?path=xc3s250e%2Fsrc%2Ftop.vhd')).text()), [re.source], { what, timeout: 15000 });
   const menuItems = () => page.eval(() => [...document.querySelectorAll('body > .menu-popup .mi .lbl')].map((e) => e.textContent));
   const dialog = () => page.eval(() => { const d = [...document.querySelectorAll('.dlg-overlay')].pop(); return d && { title: d.querySelector('.dlg-title span').textContent, value: d.querySelector('.dlg-body input').value, err: d.querySelector('.se-rename-err').textContent, buttons: [...d.querySelectorAll('.dlg-buttons .btn')].map((b) => b.textContent.trim()) }; });
   const type = (v) => page.eval((x) => { const i = [...document.querySelectorAll('.dlg-overlay')].pop().querySelector('.dlg-body input'); i.value = x; i.dispatchEvent(new Event('input', { bubbles: true })); }, v);
@@ -171,9 +174,9 @@ uiTest('#3300 schematic: an instance\'s name cleared, in Properties and in Renam
   doc.wires.push({ id: 'W1', points: [P(60, 100), P(80, 100)] }, { id: 'W2', points: [P(160, 100), P(240, 100), P(240, 120), P(300, 120)] },
     { id: 'W3', points: [P(420, 120), P(480, 120)] }, { id: 'W4', points: [P(60, 300), P(80, 300)] }, { id: 'W5', points: [P(160, 300), P(200, 300)] });
   doc.labels.push({ id: 'L1', x: 200, y: 100, net: 's' });
-  await makeProject(env, { name: 'RenAutoPj', top: 'top', files: { 'src/sub.vhd': SUB, 'src/top.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'RenAutoPj', top: 'top', files: { 'xc3s250e/src/sub.vhd': SUB, 'xc3s250e/src/top.sch.json': JSON.stringify(doc) } });
   await page.openProject('RenAutoPj');
-  await page.eval(() => window.SilinxApp.openSch('src/top.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/top.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 3, [ED], { what: 'drawn' });
   const MODS = { sub: { name: 'sub', lang: 'vhdl', ports: [{ name: 'i', dir: 'in', width: 1 }, { name: 'o', dir: 'out', width: 1 }] } };
   const getDoc = () => page.eval(() => window.Silinx.active.schEditor.getDoc());
@@ -184,7 +187,7 @@ uiTest('#3300 schematic: an instance\'s name cleared, in Properties and in Renam
   };
   const names = async () => (await getDoc()).symbols.map((s) => s.name);
   const drawn = (id, name) => page.eval((ed, i, n) => [...document.querySelectorAll(`${ed} svg .sym[data-id="${i}"] text`)].some((t) => t.textContent === n), ED, id, name);
-  const hdlHas = (re, what) => page.waitFor(async (src) => new RegExp(src).test(await (await fetch('/api/projects/RenAutoPj/file?path=src%2Ftop.vhd')).text()), [re.source], { what, timeout: 15000 });
+  const hdlHas = (re, what) => page.waitFor(async (src) => new RegExp(src).test(await (await fetch('/api/projects/RenAutoPj/file?path=xc3s250e%2Fsrc%2Ftop.vhd')).text()), [re.source], { what, timeout: 15000 });
   // the Properties panel's field of that label: its value, or set (change)
   const propField = (label) => page.eval((ed, l) => [...document.querySelectorAll(`${ed} .se-props .se-field`)].find((f) => f.querySelector('label')?.textContent === l)?.querySelector('input')?.value, ED, label);
   const setField = (label, v) => page.eval((ed, l, x) => { const i = [...document.querySelectorAll(`${ed} .se-props .se-field`)].find((f) => f.querySelector('label')?.textContent === l).querySelector('input'); i.value = x; i.dispatchEvent(new Event('change', { bubbles: true })); }, ED, label, v);
