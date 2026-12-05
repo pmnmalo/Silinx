@@ -105,7 +105,7 @@ uiTest('#2082 FSM Wizard: inputs and outputs, no Moore / Mealy choice, states an
   assert.deepEqual(diags('fsm/det.v', await readWs(env, 'FwPj', 'fsm/det.v'), 'det'), []);
   assert.match(await page.eval(() => document.querySelector('#console, .console-page')?.textContent || ''), /FSM Wizard: created fsm\/det\.fsm\.json with 1 input\(s\), 1 output\(s\) and 3 state\(s\)\./);
   assert.deepEqual(await logWarnings(page), []);
-}, { todo: '#7200 a New Source location outside the device\'s folder (fsm/): its file moved into xc3s250e/ as the project reloads, the wizard opens fsm/det.fsm.json, not found' });
+}, { todo: '#7341 a New Source location outside the device\'s folder (fsm/): its file moved into xc3s250e/ as the project reloads, the wizard opens fsm/det.fsm.json, not found' });
 
 uiTest('#2082 ASM Wizard:inputs and outputs, the states chained; the chart opened, its VHDL compiling with no warnings', E, async (page) => {
   await makeProject(env, { name: 'AwPj', top: '' });
