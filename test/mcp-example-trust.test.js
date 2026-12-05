@@ -8,6 +8,9 @@ import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { scratchEnv } from './server-helpers.js';
 
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 let tmp;
 before(async () => { tmp = fs.realpathSync(await scratchEnv('silinx-mcp-example-trust-')); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
@@ -36,7 +39,7 @@ test('#3413 new_project_from_example: silinx.json never read from disk without t
   assert.ok(reads > 0, 'the watcher read the file at least once');
   // (the example's files all there, and its description written once: no temporary file left)
   const src = path.join(P.projectDir('Ex0'));
-  assert.ok(fs.existsSync(path.join(src, 'src')));
+  assert.ok(fs.existsSync(path.join(src, 'nexys2/src')));
   assert.deepEqual(fs.readdirSync(src).filter(f => f.endsWith('.tmp')), []);
 });
 

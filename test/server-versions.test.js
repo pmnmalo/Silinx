@@ -10,6 +10,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, startApp, sleep } from './server-helpers.js';
 
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 let tmp;
 before(async () => { tmp = fs.realpathSync(await scratchEnv('silinx-versions-')); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
@@ -17,7 +20,7 @@ after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 const P = await import('../server/projects.js');
 const { handle } = await import('../server/mcp.js');
 const { serverVersions, startAutoVersions, folderBackend } = await import('../server/versions.js');
-const T = 'src/timer.vhd';
+const T = 'basys2/src/timer.vhd';
 const file = (name, rel) => fs.readFileSync(path.join(P.projectDir(name), rel), 'utf8');
 let rpc = 0;
 const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: ++rpc, method: 'tools/call', params: { name, arguments: args } })).result; return { text: r.content[0].text, data: r.structuredContent, isError: r.isError }; };
@@ -34,12 +37,12 @@ test('save_version, list_versions, restore_version: the whole project, one file;
   assert.ok(fs.existsSync(path.join(P.projectDir('tv'), '.silinx', 'versions', 'index.json')));
   assert.ok(!(await P.fileTree('tv')).some(f => f.includes('.silinx')));
   await P.writeFile('tv', T, '-- broken\n');
-  await P.writeFile('tv', 'src/extra.vhd', '-- extra\n');
+  await P.writeFile('tv', 'basys2/src/extra.vhd', '-- extra\n');
   const r = await call('versions', { action: 'restore', project: 'tv', version: '1' });
-  assert.equal(plain(r.text), "Restored 'tv' as version 1 had it: 1 file(s) written, 1 removed, silinx.json written; the project before it kept as version 2.\n  written src/timer.vhd\n  removed src/extra.vhd");
+  assert.equal(plain(r.text), "Restored 'tv' as version 1 had it: 1 file(s) written, 1 removed, silinx.json written; the project before it kept as version 2.\n  written basys2/src/timer.vhd\n  removed basys2/src/extra.vhd");
   assert.equal(file('tv', T), orig);
-  assert.equal(fs.existsSync(path.join(P.projectDir('tv'), 'src/extra.vhd')), false);
-  assert.equal((await P.readProject('tv')).files.some(f => f.path === 'src/extra.vhd'), false);
+  assert.equal(fs.existsSync(path.join(P.projectDir('tv'), 'basys2/src/extra.vhd')), false);
+  assert.equal((await P.readProject('tv')).files.some(f => f.path === 'basys2/src/extra.vhd'), false);
   const l = await call('versions', { action: 'list', project: 'tv' });
   assert.equal(plain(l.text), [
     "3 version(s) of 'tv', newest first:",
@@ -49,26 +52,26 @@ test('save_version, list_versions, restore_version: the whole project, one file;
   ].join('\n'));
   assert.deepEqual(l.data.versions.map(v => v.reason), ['restore', 'before-restore', 'manual']);
   // (#6529) a file's versions: those that changed it, each with what it did to it; none for a file no version has
-  const fx = await call('versions', { action: 'list', project: 'tv', path: 'src/extra.vhd' });
+  const fx = await call('versions', { action: 'list', project: 'tv', path: 'basys2/src/extra.vhd' });
   assert.equal(plain(fx.text), [
-    "2 version(s) of 'tv' changed src/extra.vhd, newest first:",
-    '  3  TIME  MCP  restored version 1  (~1 -1)  [src/extra.vhd removed]',
-    '  2  TIME  MCP  before a restore  (+1 ~1)  [src/extra.vhd added]',
+    "2 version(s) of 'tv' changed basys2/src/extra.vhd, newest first:",
+    '  3  TIME  MCP  restored version 1  (~1 -1)  [basys2/src/extra.vhd removed]',
+    '  2  TIME  MCP  before a restore  (+1 ~1)  [basys2/src/extra.vhd added]',
   ].join('\n'));
-  assert.deepEqual([fx.data.path, fx.data.versions.map(v => [v.id, v.state])], ['src/extra.vhd', [['3', 'removed'], ['2', 'added']]]);
-  assert.equal(plain((await call('versions', { action: 'list', project: 'tv', path: 'src/none.vhd' })).text), "No version of 'tv' changed src/none.vhd.");
+  assert.deepEqual([fx.data.path, fx.data.versions.map(v => [v.id, v.state])], ['basys2/src/extra.vhd', [['3', 'removed'], ['2', 'added']]]);
+  assert.equal(plain((await call('versions', { action: 'list', project: 'tv', path: 'basys2/src/none.vhd' })).text), "No version of 'tv' changed basys2/src/none.vhd.");
   // undone: version 2 restored, one file of it
   const one = await call('versions', { action: 'restore', project: 'tv', version: '2', path: T });
-  assert.equal(plain(one.text), "Restored src/timer.vhd of 'tv' as version 2 had it: 1 file(s) written, 0 removed; the project before it kept as version 3.\n  written src/timer.vhd");
+  assert.equal(plain(one.text), "Restored basys2/src/timer.vhd of 'tv' as version 2 had it: 1 file(s) written, 0 removed; the project before it kept as version 3.\n  written basys2/src/timer.vhd");
   assert.equal(file('tv', T), '-- broken\n');
-  assert.equal(fs.existsSync(path.join(P.projectDir('tv'), 'src/extra.vhd')), false);
+  assert.equal(fs.existsSync(path.join(P.projectDir('tv'), 'basys2/src/extra.vhd')), false);
   // already so: nothing
-  assert.equal(plain((await call('versions', { action: 'restore', project: 'tv', version: '2', path: T })).text), "Src/timer.vhd of 'tv' is as version 2 has it already: nothing restored.");
+  assert.equal(plain((await call('versions', { action: 'restore', project: 'tv', version: '2', path: T })).text), "Basys2/src/timer.vhd of 'tv' is as version 2 has it already: nothing restored.");
   // errors
   const no = await call('versions', { action: 'restore', project: 'tv', version: '99' });
   assert.deepEqual([no.isError, no.text], [true, "versions: no version 99 of 'tv' (versions list: the versions kept)"]);
-  const none = await call('versions', { action: 'restore', project: 'tv', version: '1', path: 'src/none.vhd' });
-  assert.deepEqual([none.isError, none.text], [true, "versions: 'src/none.vhd' is in neither the version nor the project"]);
+  const none = await call('versions', { action: 'restore', project: 'tv', version: '1', path: 'basys2/src/none.vhd' });
+  assert.deepEqual([none.isError, none.text], [true, "versions: 'basys2/src/none.vhd' is in neither the version nor the project"]);
   // (the project as the latest version has it: none saved; changed, one with no name)
   assert.equal(plain((await call('versions', { action: 'save', project: 'tv' })).text), "Version 4 of 'tv' has it already: no version saved.");
   await P.writeFile('tv', T, '-- c\n');
@@ -81,11 +84,11 @@ test('a version before a tool that replaces or removes files (none before the ot
   await call('read_file', { project: 'tr', path: T });
   await call('write_file', { project: 'tr', path: T, text: '-- a\n' });
   assert.deepEqual(await serverVersions(P).list('tr'), []);
-  const d = await call('delete_file', { project: 'tr', path: 'src/sevenseg.v' });
+  const d = await call('delete_file', { project: 'tr', path: 'basys2/src/sevenseg.v' });
   assert.equal(d.isError, false);
   const l = await serverVersions(P).list('tr');
   assert.deepEqual(l.map(v => [v.id, v.reason, v.author]), [['1', 'before-delete', 'MCP']]);
-  assert.equal((await serverVersions(P).read('tr', '1')).files['src/sevenseg.v'], fs.readFileSync(path.join(import.meta.dirname, '..', 'examples', 'traffic-fpga', 'src', 'sevenseg.v'), 'utf8'));
+  assert.equal((await serverVersions(P).read('tr', '1')).files['basys2/src/sevenseg.v'], fs.readFileSync(path.join(import.meta.dirname, '..', 'examples', 'traffic-fpga', 'src', 'sevenseg.v'), 'utf8'));
   assert.equal((await serverVersions(P).read('tr', '1')).files[T], '-- a\n');
   // the tool's own error on a project that is not there: no version, no warning
   const x = await call('delete_file', { project: 'none', path: 'a' });
@@ -107,7 +110,7 @@ test('the routes: listed, one by hand (the page\'s reasons only), read, restored
     await P.writeFile('rt', T, '-- b\n');
     assert.equal((await app.call('POST', '/projects/rt/versions', { reason: 'before-remove' })).body.version.reason, 'before-remove');
     const r1 = await app.call('GET', '/projects/rt/versions/1');
-    assert.equal(r1.body.files[T], fs.readFileSync(path.join(import.meta.dirname, '..', 'examples', 'traffic-fpga', T), 'utf8'));
+    assert.equal(r1.body.files[T], fs.readFileSync(path.join(import.meta.dirname, '..', 'examples', 'traffic-fpga', 'src/timer.vhd'), 'utf8'));
     assert.equal((await app.call('GET', '/projects/rt/versions/7')).status, 404);
     // (#6529) a file's versions
     assert.deepEqual((await app.call('GET', `/projects/rt/versions?path=${encodeURIComponent(T)}`)).body.versions.map(v => [v.id, v.state]), [['2', 'changed'], ['1', 'added']]);
@@ -159,30 +162,30 @@ test('the folder\'s texts by their hash only: a name that is no hash refused', a
 
 test('#5741 version_diff: the files that differ from now; one file\'s change, a text file\'s lines, a drawing\'s objects', async () => {
   await P.createProject({ name: 'vd', template: 'traffic-fpga' });
-  const F = 'src/traffic.fsm.json';
+  const F = 'basys2/src/traffic.fsm.json';
   await call('versions', { action: 'save', project: 'vd', name: 'v1' });
   assert.equal(plain((await call('versions', { action: 'diff', project: 'vd', version: '1' })).text), "'vd' is as version 1 has it.");
   await P.writeFile('vd', T, file('vd', T).replace(/^/, '-- a line\n'));
   const m = JSON.parse(file('vd', F));
   m.states[0].x += 40;
   await P.writeFile('vd', F, `${JSON.stringify(m, null, 2)}\n`);
-  await P.writeFile('vd', 'src/extra.vhd', '-- extra\n');
+  await P.writeFile('vd', 'basys2/src/extra.vhd', '-- extra\n');
   const all = await call('versions', { action: 'diff', project: 'vd', version: '1' });
   assert.equal(plain(all.text), [
     "'vd' against version 1: 4 file(s) differ.",
-    '  src/extra.vhd: added since',
+    '  basys2/src/extra.vhd: added since',
     `  ${T}: changed since`,
     `  ${F}: changed since`,
     '  silinx.json: changed since',
   ].join('\n'));
   assert.deepEqual(all.data.files.map(f => f.state), ['added', 'changed', 'changed']);
   const text = await call('versions', { action: 'diff', project: 'vd', version: '1', path: T });
-  assert.match(plain(text.text), /^--- src\/timer\.vhd \(version 1\)\n\+\+\+ src\/timer\.vhd \(now\)\n@@ [^\n]+\n\+-- a line\n/);
+  assert.match(plain(text.text), /^--- basys2\/src\/timer\.vhd \(version 1\)\n\+\+\+ basys2\/src\/timer\.vhd \(now\)\n@@ [^\n]+\n\+-- a line\n/);
   const id = JSON.parse(file('vd', F)).states[0].id;
   assert.equal(plain((await call('versions', { action: 'diff', project: 'vd', version: '1', path: F })).text), `${F}, version 1 to now: 1 change(s).\n  moved states/${id} (${m.states[0].name})`);
-  assert.equal(plain((await call('versions', { action: 'diff', project: 'vd', version: '1', path: 'src/sevenseg.v' })).text), 'src/sevenseg.v, version 1 to now: no change.');
-  const no = await call('versions', { action: 'diff', project: 'vd', version: '1', path: 'src/none.vhd' });
-  assert.deepEqual([no.isError, no.text], [true, "versions: 'src/none.vhd' is in neither version 1 nor the project"]);
+  assert.equal(plain((await call('versions', { action: 'diff', project: 'vd', version: '1', path: 'basys2/src/sevenseg.v' })).text), 'basys2/src/sevenseg.v, version 1 to now: no change.');
+  const no = await call('versions', { action: 'diff', project: 'vd', version: '1', path: 'basys2/src/none.vhd' });
+  assert.deepEqual([no.isError, no.text], [true, "versions: 'basys2/src/none.vhd' is in neither version 1 nor the project"]);
   const bad = await call('versions', { action: 'diff', project: 'vd', version: '9' });
   assert.deepEqual([bad.isError, bad.text], [true, "versions: no version 9 of 'vd' (versions list: the versions kept)"]);
 });

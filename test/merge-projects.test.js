@@ -14,6 +14,9 @@ import { scratchEnv } from './server-helpers.js';
 import { normalizeFsm, generateFsm } from '../core/fsm.js';
 import { randomVectors, runHdl, runModel } from './fsm-sim.js';
 
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 let tmp;
 before(async () => {
   tmp = fs.realpathSync(await scratchEnv('silinx-merge-'));
@@ -31,7 +34,7 @@ const { gateZip } = await import('../core/import-gate.js');
 const { readZip, createZip } = await import('../core/zip.js');
 const { NODE_CODEC } = await import('../server/impl-routes.js');
 const { handle } = await import('../server/mcp.js');
-const FSM = 'src/traffic.fsm.json';
+const FSM = 'basys2/src/traffic.fsm.json';
 const S = mergeStorage(P);
 const file = (name, rel) => fs.readFileSync(path.join(P.projectDir(name), rel), 'utf8');
 const put = (name, rel, text) => fs.writeFileSync(path.join(P.projectDir(name), rel), text);
@@ -49,12 +52,12 @@ const setup = () => (made ||= (async () => {
   await importProjectEntries(P, 'ana', await gateZip(copy, NODE_CODEC), (m) => new Error(m));
   // ana: a state and its transition, the seven-segment decoder (Verilog)
   fsm('ana', (m) => { m.states.push({ id: 's8', name: 'S0', x: 900, y: 600, outputs: {} }); m.transitions.push({ id: 't9', from: 's8', to: 's1', cond: 'done', outputs: {} }); });
-  put('ana', 'src/sevenseg.v', `${file('ana', 'src/sevenseg.v')}// ana\n`);
+  put('ana', 'basys2/src/sevenseg.v', `${file('ana', 'basys2/src/sevenseg.v')}// ana\n`);
   back = (await exportProjectZip(P, 'ana', 'silinx', { copy: true })).zip;
   fs.writeFileSync(path.join(tmp, 'exchange', 'ana.zip'), back);
   // the teacher meanwhile: another state moved, the timer (VHDL)
   fsm('teacher', (m) => { m.states[0].x += 40; });
-  put('teacher', 'src/timer.vhd', `${file('teacher', 'src/timer.vhd')}-- teacher\n`);
+  put('teacher', 'basys2/src/timer.vhd', `${file('teacher', 'basys2/src/timer.vhd')}-- teacher\n`);
 })());
 
 test('three-way through the ancestor the copy carries: both sides\' work kept, the state diagram merged and its HDL made again, simulating as its model; untrusted', async () => {
@@ -64,7 +67,7 @@ test('three-way through the ancestor the copy carries: both sides\' work kept, t
   assert.equal(p.source, 'carried');
   assert.deepEqual([p.warnings, p.left], [[], []]);
   const r = await applyMerge(S, 'teacher', await contribution(back));
-  assert.deepEqual([r.written, r.removed, r.taken, r.regenerated, r.untrusted], [['src/sevenseg.v', FSM], [], ['src/sevenseg.v', FSM], ['src/traffic.vhd'], true]);
+  assert.deepEqual([r.written, r.removed, r.taken, r.regenerated, r.untrusted], [['basys2/src/sevenseg.v', FSM], [], ['basys2/src/sevenseg.v', FSM], ['basys2/src/traffic.vhd'], true]);
   assert.deepEqual(mergeLines('teacher', 'ana.zip', r), [
     "Merged ana.zip into 'teacher' (three-way, through the ancestor the contribution carries): 2 file(s) written, 1 HDL file(s) made again from their drawings.",
     'Project "teacher" had a contribution merged into it (Merge Contribution): it is edited, checked, simulated and implemented with the Silinx toolchain; AMD Vivado, Intel Quartus Prime and programming a board or a PROM run only once you trust it.',
@@ -72,16 +75,16 @@ test('three-way through the ancestor the copy carries: both sides\' work kept, t
   const m = JSON.parse(file('teacher', FSM));
   assert.ok(m.states.some((x) => x.id === 's8') && m.transitions.some((x) => x.id === 't9'));
   assert.equal(m.states[0].x, JSON.parse(before[FSM]).states[0].x);
-  assert.match(file('teacher', 'src/timer.vhd'), /-- teacher\n$/);
-  assert.match(file('teacher', 'src/sevenseg.v'), /\/\/ ana\n$/);
+  assert.match(file('teacher', 'basys2/src/timer.vhd'), /-- teacher\n$/);
+  assert.match(file('teacher', 'basys2/src/sevenseg.v'), /\/\/ ana\n$/);
   const pj = await P.readProject('teacher');
   assert.deepEqual([pj.trusted, pj.madeBy], [false, 'merge']);
   const fm = normalizeFsm(m);
   const vectors = randomVectors(fm, 80, 4);
-  assert.deepEqual(runHdl(file('teacher', 'src/traffic.vhd'), 'vhdl', fm, vectors), runModel(fm, vectors));
+  assert.deepEqual(runHdl(file('teacher', 'basys2/src/traffic.vhd'), 'vhdl', fm, vectors), runModel(fm, vectors));
   assert.deepEqual(runHdl(generateFsm(fm, 'verilog').code, 'verilog', fm, vectors), runModel(fm, vectors));
   // Undo Merge: the project as it was, byte for byte (still untrusted: the user trusts it)
-  assert.deepEqual(await undoMerge(S, 'teacher'), { restored: ['src/sevenseg.v', FSM, 'src/traffic.vhd'], removed: [] });
+  assert.deepEqual(await undoMerge(S, 'teacher'), { restored: ['basys2/src/sevenseg.v', FSM, 'basys2/src/traffic.vhd'], removed: [] });
   assert.deepEqual(await tree('teacher'), before);
   assert.equal((await P.readProject('teacher')).trusted, false);
   await assert.rejects(undoMerge(S, 'teacher'), { status: 404, message: "project 'teacher': no merge to undo" });
@@ -95,7 +98,7 @@ test('a contribution that carries no ancestor: the project\'s own snapshot; neit
   const other = { ...bare, json: { ...bare.json, origin: { ...bare.json.origin, id: crypto.randomUUID() } } };
   const p = await previewMerge(S, 'teacher', other);
   assert.deepEqual([p.source, p.warnings], [null, ['the contribution is a copy of another project (its origin is not this project): a two-way merge, each file that differs is a choice']]);
-  assert.deepEqual(p.left.map((x) => x.path).sort(), ['src/sevenseg.v', 'src/timer.vhd', FSM]);
+  assert.deepEqual(p.left.map((x) => x.path).sort(), ['basys2/src/sevenseg.v', 'basys2/src/timer.vhd', FSM]);
   const { origin, ...none } = bare.json;   // eslint-disable-line no-unused-vars
   assert.equal((await previewMerge(S, 'teacher', { ...bare, json: none })).warnings[0], 'the contribution names no origin (a copy made before Silinx recorded it, or no copy of this project): a two-way merge, each file that differs is a choice');
 });
@@ -103,7 +106,7 @@ test('a contribution that carries no ancestor: the project\'s own snapshot; neit
 test('Undo Merge refused once the project changed since the merge', async () => {
   await setup();
   await applyMerge(S, 'teacher', await contribution(back));
-  put('teacher', 'src/top.vhd', `${file('teacher', 'src/top.vhd')}-- later\n`);
+  put('teacher', 'basys2/src/top.vhd', `${file('teacher', 'basys2/src/top.vhd')}-- later\n`);
   await assert.rejects(undoMerge(S, 'teacher'), { status: 409, message: "project 'teacher' changed since the merge: Undo Merge would lose those changes (it is not undone)" });
 });
 
@@ -117,11 +120,11 @@ test('the MCP: merge_preview lists the conflicts, merge_contribution refuses wit
   const p = await call('contribution', { action: 'preview', project: 'base2', from: 'bea.zip' });
   assert.equal(p.isError, false, p.text);
   // (export_project made bea's HDL again from its state diagram changed on disk first, #5872: its traffic.vhd taken)
-  assert.match(p.text, /^Merge of bea\.zip into 'base2': three-way, 2 file\(s\) differ, 1 conflict\(s\) to choose\.\n {2}src\/traffic\.fsm\.json: changed on both sides: choose \(transitions\/t1: mine changed \(cond\), theirs changed \(cond\)\)\n {2}src\/traffic\.vhd: changed there: taken$/);
+  assert.match(p.text, /^Merge of bea\.zip into 'base2': three-way, 2 file\(s\) differ, 1 conflict\(s\) to choose\.\n {2}basys2\/src\/traffic\.fsm\.json: changed on both sides: choose \(transitions\/t1: mine changed \(cond\), theirs changed \(cond\)\)\n {2}basys2\/src\/traffic\.vhd: changed there: taken$/);
   assert.ok(p.data.untrusted.note);
   assert.deepEqual(p.data.left, [{ path: FSM, id: 'transitions/t1' }]);
   const refused = await call('contribution', { action: 'merge', project: 'base2', from: 'bea.zip' });
-  assert.deepEqual([refused.isError, refused.text], [true, 'contribution: not every conflict is resolved: src/traffic.fsm.json transitions/t1']);
+  assert.deepEqual([refused.isError, refused.text], [true, 'contribution: not every conflict is resolved: basys2/src/traffic.fsm.json transitions/t1']);
   const before = await tree('base2');
   const r = await call('contribution', { action: 'merge', project: 'base2', from: 'bea.zip', resolve: { [FSM]: { 'transitions/t1': 'theirs' } } });
   assert.equal(r.isError, false, r.text);
@@ -140,31 +143,31 @@ test('#4214 the MCP: a text file\'s conflict per hunk in merge_preview, resolved
   await P.createProject({ name: 'base3', template: 'traffic-fpga' });
   fs.writeFileSync(path.join(tmp, 'exchange', 'base3.zip'), (await exportProjectZip(P, 'base3', 'silinx', { copy: true })).zip);
   assert.equal((await call('import_project', { name: 'cris', from: 'base3.zip' })).isError, false);
-  const T = file('base3', 'src/timer.vhd'), L = file('base3', 'src/lamps.vhd');
-  put('cris', 'src/timer.vhd', T.replace('CARS_S   : integer := 5;', 'CARS_S   : integer := 6;'));
-  put('base3', 'src/timer.vhd', T.replace('CARS_S   : integer := 5;', 'CARS_S   : integer := 8;'));
+  const T = file('base3', 'basys2/src/timer.vhd'), L = file('base3', 'basys2/src/lamps.vhd');
+  put('cris', 'basys2/src/timer.vhd', T.replace('CARS_S   : integer := 5;', 'CARS_S   : integer := 6;'));
+  put('base3', 'basys2/src/timer.vhd', T.replace('CARS_S   : integer := 5;', 'CARS_S   : integer := 8;'));
   // (lamps.vhd: renamed in the contribution, changed here)
   fs.mkdirSync(path.join(P.projectDir('cris'), 'rtl'));
   put('cris', 'rtl/lamps.vhd', L);
-  fs.rmSync(path.join(P.projectDir('cris'), 'src/lamps.vhd'));
-  put('base3', 'src/lamps.vhd', `-- base3\n${L}`);
+  fs.rmSync(path.join(P.projectDir('cris'), 'basys2/src/lamps.vhd'));
+  put('base3', 'basys2/src/lamps.vhd', `-- base3\n${L}`);
   assert.equal((await call('export_project', { project: 'cris', kind: 'silinx', path: 'cris.zip' })).isError, false);
   const p = await call('contribution', { action: 'preview', project: 'base3', from: 'cris.zip' });
   assert.equal(p.isError, false, p.text);
   const lines = p.text.split('\n');
   assert.equal(lines[0], "Merge of cris.zip into 'base3': three-way, 3 file(s) differ, 1 conflict(s) to choose.");
   assert.deepEqual(lines.filter((l) => /lamps|timer/.test(l)), [
-    '  rtl/lamps.vhd: changed on both sides, merged (a drawing by its objects, a text file by its lines) (renamed from src/lamps.vhd there)',
-    '  src/lamps.vhd: renamed to rtl/lamps.vhd',
-    '  src/timer.vhd: changed on both sides: choose',
-    '    src/timer.vhd: h1 (line 36): mine "    constant CARS_S   : integer := 8;                -- cars green: at least 5 s", theirs "    constant CARS_S   : integer := 6;                -- cars green: at least 5 s"']);
-  assert.deepEqual(p.data.files.find((f) => f.path === 'src/timer.vhd').hunks.map((h) => h.id), ['h1']);
-  const refused = await call('contribution', { action: 'merge', project: 'base3', from: 'cris.zip', resolve: { 'src/timer.vhd': {} } });
-  assert.deepEqual([refused.isError, refused.text], [true, 'contribution: not every conflict is resolved: src/timer.vhd h1']);
-  const r = await call('contribution', { action: 'merge', project: 'base3', from: 'cris.zip', resolve: { 'src/timer.vhd': { h1: { text: '    constant CARS_S   : integer := 7;\n' } } } });
+    '  basys2/src/lamps.vhd: renamed to rtl/lamps.vhd',
+    '  basys2/src/timer.vhd: changed on both sides: choose',
+    '    basys2/src/timer.vhd: h1 (line 36): mine "    constant CARS_S   : integer := 8;                -- cars green: at least 5 s", theirs "    constant CARS_S   : integer := 6;                -- cars green: at least 5 s"',
+    '  rtl/lamps.vhd: changed on both sides, merged (a drawing by its objects, a text file by its lines) (renamed from basys2/src/lamps.vhd there)']);
+  assert.deepEqual(p.data.files.find((f) => f.path === 'basys2/src/timer.vhd').hunks.map((h) => h.id), ['h1']);
+  const refused = await call('contribution', { action: 'merge', project: 'base3', from: 'cris.zip', resolve: { 'basys2/src/timer.vhd': {} } });
+  assert.deepEqual([refused.isError, refused.text], [true, 'contribution: not every conflict is resolved: basys2/src/timer.vhd h1']);
+  const r = await call('contribution', { action: 'merge', project: 'base3', from: 'cris.zip', resolve: { 'basys2/src/timer.vhd': { h1: { text: '    constant CARS_S   : integer := 7;\n' } } } });
   assert.equal(r.isError, false, r.text);
-  assert.deepEqual([r.data.written.sort(), r.data.removed], [['rtl/lamps.vhd', 'src/timer.vhd'], ['src/lamps.vhd']]);
-  assert.equal(file('base3', 'src/timer.vhd'), T.replace(/^ {4}constant CARS_S {3}: integer := 5;.*$/m, '    constant CARS_S   : integer := 7;'));
+  assert.deepEqual([r.data.written.sort(), r.data.removed], [['basys2/src/timer.vhd', 'rtl/lamps.vhd'], ['basys2/src/lamps.vhd']]);
+  assert.equal(file('base3', 'basys2/src/timer.vhd'), T.replace(/^ {4}constant CARS_S {3}: integer := 5;.*$/m, '    constant CARS_S   : integer := 7;'));
   assert.equal(file('base3', 'rtl/lamps.vhd'), `-- base3\n${L}`);
-  assert.equal(fs.existsSync(path.join(P.projectDir('base3'), 'src/lamps.vhd')), false);
+  assert.equal(fs.existsSync(path.join(P.projectDir('base3'), 'basys2/src/lamps.vhd')), false);
 });

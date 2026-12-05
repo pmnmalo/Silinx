@@ -10,6 +10,9 @@ import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { unlabelled, noteN, NOTE as noteOf } from './mcp-label.js';
 
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 let tmp;
 before(async () => {
   tmp = fs.realpathSync(await scratchEnv('silinx-mcp-import-source-'));
@@ -40,32 +43,32 @@ test('import_source: a source, a constraints file (the project\'s, it had none) 
   const r = await ok('import_source', { project: 'p', files: ['inv.vhd', 'pins.ucf', '<exchange folder>/rom.mem'] });
   assert.equal(r.text, 'Added 3 source file(s).');
   assert.equal(r.note, NOTE);
-  assert.deepEqual(r.data, { project: 'p', added: [{ path: 'src/inv.vhd', role: 'design' }, { path: 'constraints/pins.ucf', role: null }, { path: 'src/rom.mem', role: null }], refused: [], constraints: 'constraints/pins.ucf',
+  assert.deepEqual(r.data, { project: 'p', added: [{ path: 'basys2/src/inv.vhd', role: 'design' }, { path: 'basys2/constraints/pins.ucf', role: null }, { path: 'basys2/src/rom.mem', role: null }], refused: [], constraints: 'basys2/constraints/pins.ucf',
     untrusted: { content: 'the names of the files copied', nonce: 'N', note: NOTE } });
-  assert.equal(await P.readFile('p', 'src/inv.vhd'), INV);
+  assert.equal(await P.readFile('p', 'basys2/src/inv.vhd'), INV);
   await ok('set_top', { project: 'p', top: 'inv' });
   assert.equal((await ok('check_syntax', { project: 'p' })).text, 'Process "Check Syntax" of <inv> completed successfully (2 signals, 1 process).');
 });
 
-test('import_source: Import Test Bench (association sim) to sim/; Implementation only; a file the project has, replaced only with replace', async () => {
+test('import_source: Import Test Bench (association sim) to basys2/sim/; Implementation only; a file the project has, replaced only with replace', async () => {
   put('tb_inv.vhd', TB);
   assert.equal((await ok('import_source', { project: 'p', files: ['tb_inv.vhd'], association: 'sim' })).text, 'Added 1 source file(s).');
-  assert.equal((await roles('p'))['sim/tb_inv.vhd'], 'sim');
+  assert.equal((await roles('p'))['basys2/sim/tb_inv.vhd'], 'sim');
   await ok('set_top', { project: 'p', top: 'inv', sim_top: 'tb_inv' });
   assert.equal((await ok('check_syntax', { project: 'p', simulation: true })).text, 'Process "Check Syntax" of <tb_inv> completed successfully (2 signals, 2 processes).');
   // already there: left as it is, a warning
   const again = await call('import_source', { project: 'p', files: ['inv.vhd'], association: 'impl' });
   assert.equal(again.isError, true);
-  assert.equal(again.text, 'WARNING: src/inv.vhd already exists in the project: not replaced with the copy of inv.vhd (replace: true replaces it).\nNo source file added.');
-  assert.deepEqual(again.data.refused, [{ path: 'src/inv.vhd', message: 'src/inv.vhd already exists in the project: not replaced with the copy of inv.vhd (replace: true replaces it).' }]);
-  assert.equal((await roles('p'))['src/inv.vhd'], 'design');
+  assert.equal(again.text, 'WARNING: basys2/src/inv.vhd already exists in the project: not replaced with the copy of inv.vhd (replace: true replaces it).\nNo source file added.');
+  assert.deepEqual(again.data.refused, [{ path: 'basys2/src/inv.vhd', message: 'basys2/src/inv.vhd already exists in the project: not replaced with the copy of inv.vhd (replace: true replaces it).' }]);
+  assert.equal((await roles('p'))['basys2/src/inv.vhd'], 'design');
   put('inv.vhd', INV.replace('not a', 'a'));
   assert.equal((await ok('import_source', { project: 'p', files: ['inv.vhd'], association: 'impl', replace: true })).text, 'Added 1 source file(s).');
-  assert.equal(await P.readFile('p', 'src/inv.vhd'), INV.replace('not a', 'a'));
-  assert.equal((await roles('p'))['src/inv.vhd'], 'impl');
+  assert.equal(await P.readFile('p', 'basys2/src/inv.vhd'), INV.replace('not a', 'a'));
+  assert.equal((await roles('p'))['basys2/src/inv.vhd'], 'impl');
   // a second constraints file: the project's own kept
   put('more.ucf', 'NET "a" LOC = "L3" ;\n');
-  assert.equal((await ok('import_source', { project: 'p', files: ['more.ucf'] })).data.constraints, 'constraints/pins.ucf');
+  assert.equal((await ok('import_source', { project: 'p', files: ['more.ucf'] })).data.constraints, 'basys2/constraints/pins.ucf');
 });
 
 test('import_source: a drawing, its HDL made; the gate\'s refusal and warning; a drawing and a module named with a reserved word', async () => {
@@ -79,16 +82,16 @@ test('import_source: a drawing, its HDL made; the gate\'s refusal and warning; a
   put('reg.vhd', 'entity reg is end reg;\narchitecture a of reg is begin end a;\n');
   const r = await ok('import_source', { project: 'p', files: ['gates.sch.json', 'bin.vhd', 'latin.vhd', 'and.fsm.json', 'reg.vhd'] });
   assert.equal(r.text, [
-    'WARNING: src/bin.vhd: not imported: binary content (a NUL byte) in a text file',
-    'WARNING: src/latin.vhd: not valid UTF-8 (the invalid bytes replaced)',
+    'WARNING: basys2/src/bin.vhd: not imported: binary content (a NUL byte) in a text file',
+    'WARNING: basys2/src/latin.vhd: not valid UTF-8 (the invalid bytes replaced)',
     'ERROR: and.fsm.json: \'and\' is a reserved word of VHDL and Verilog: rename the module in the file first.',
-    'src/gates.vhd generated from src/gates.sch.json',
+    'basys2/src/gates.vhd generated from basys2/src/gates.sch.json',
     'Added 3 source file(s).',
-    'WARNING:Silinx - "src/reg.vhd" Line 1: The module name \'reg\' is a reserved word of Verilog: rename it (Rename in the Design pane), or its HDL may not compile.'].join('\n'));
-  assert.deepEqual(r.data.added.map(a => a.path), ['src/gates.sch.json', 'src/latin.vhd', 'src/reg.vhd']);
-  assert.deepEqual(r.data.refused.map(a => a.path), ['src/bin.vhd', 'src/and.fsm.json']);
-  assert.ok((await P.fileTree('p')).includes('src/gates.vhd'));
-  assert.ok(!(await P.fileTree('p')).includes('src/bin.vhd'));
+    'WARNING:Silinx - "basys2/src/reg.vhd" Line 1: The module name \'reg\' is a reserved word of Verilog: rename it (Rename in the Design pane), or its HDL may not compile.'].join('\n'));
+  assert.deepEqual(r.data.added.map(a => a.path), ['basys2/src/gates.sch.json', 'basys2/src/latin.vhd', 'basys2/src/reg.vhd']);
+  assert.deepEqual(r.data.refused.map(a => a.path), ['basys2/src/bin.vhd', 'basys2/src/and.fsm.json']);
+  assert.ok((await P.fileTree('p')).includes('basys2/src/gates.vhd'));
+  assert.ok(!(await P.fileTree('p')).includes('basys2/src/bin.vhd'));
 });
 
 // #5764: a drawing imported with its generatedFile, that file not in the project: its HDL file made, said
@@ -98,14 +101,14 @@ test('#5764 import_source and write_file: a drawing whose generatedFile does not
   assert.equal(JSON.parse(asm).generatedFile, 'src/speed_ctrl.vhd');
   put('speed_ctrl.asm.json', asm);
   const r = await ok('import_source', { project: 'lost', files: ['speed_ctrl.asm.json'] });
-  assert.equal(r.text, ['src/speed_ctrl.vhd generated from src/speed_ctrl.asm.json (its HDL file src/speed_ctrl.vhd is no longer in the project folder)', 'Added 1 source file(s).'].join('\n'));
-  assert.equal(fs.readFileSync(path.join(P.projectDir('lost'), 'src/speed_ctrl.vhd'), 'utf8'), fs.readFileSync(path.join(import.meta.dirname, '..', 'examples', 'blinky-fpga', 'src', 'speed_ctrl.vhd'), 'utf8'));
-  assert.equal((await roles('lost'))['src/speed_ctrl.vhd'], 'design');
+  assert.equal(r.text, ['basys2/src/speed_ctrl.vhd generated from basys2/src/speed_ctrl.asm.json (its HDL file src/speed_ctrl.vhd is no longer in the project folder)', 'Added 1 source file(s).'].join('\n'));
+  assert.equal(fs.readFileSync(path.join(P.projectDir('lost'), 'basys2/src/speed_ctrl.vhd'), 'utf8'), fs.readFileSync(path.join(import.meta.dirname, '..', 'examples', 'blinky-fpga', 'src', 'speed_ctrl.vhd'), 'utf8'));
+  assert.equal((await roles('lost'))['basys2/src/speed_ctrl.vhd'], 'design');
   // write_file the same: a state machine written with a generatedFile no file is
-  const w = await ok('write_file', { project: 'lost', path: 'src/ctrl.asm.json', text: asm.replace(/"speed_ctrl"/g, '"ctrl"').replace('src/speed_ctrl.vhd', 'src/control.vhd') });
-  assert.deepEqual(w.text.split('\n').slice(1), ['src/ctrl.vhd generated from src/ctrl.asm.json (its HDL file src/control.vhd is no longer in the project folder)']);
-  assert.deepEqual(w.data.hdl, { file: 'src/ctrl.vhd', written: true, removed: null, stale: null });
-  assert.equal(JSON.parse(fs.readFileSync(path.join(P.projectDir('lost'), 'src/ctrl.asm.json'), 'utf8')).generatedFile, 'src/ctrl.vhd');
+  const w = await ok('write_file', { project: 'lost', path: 'basys2/src/ctrl.asm.json', text: asm.replace(/"speed_ctrl"/g, '"ctrl"').replace('src/speed_ctrl.vhd', 'basys2/src/control.vhd') });
+  assert.deepEqual(w.text.split('\n').slice(1), ['basys2/src/ctrl.vhd generated from basys2/src/ctrl.asm.json (its HDL file basys2/src/control.vhd is no longer in the project folder)']);
+  assert.deepEqual(w.data.hdl, { file: 'basys2/src/ctrl.vhd', written: true, removed: null, stale: null });
+  assert.equal(JSON.parse(fs.readFileSync(path.join(P.projectDir('lost'), 'basys2/src/ctrl.asm.json'), 'utf8')).generatedFile, 'basys2/src/ctrl.vhd');
   // Check Syntax of both: no warnings
   for (const top of ['speed_ctrl', 'ctrl']) assert.match((await ok('check_syntax', { project: 'lost', top })).text, /^Process "Check Syntax" of <\w+> completed successfully \([^)]*\)\.$/);
 });
@@ -165,7 +168,7 @@ test('#6096 import_source on an FPGA: its family\'s constraints file only (a Zyb
   put('pins.ucf', 'NET "a" LOC = "P11" ;\n'); put('pins.xdc', 'set_property PACKAGE_PIN G15 [get_ports a]\nset_property IOSTANDARD LVCMOS33 [get_ports a]\n'); put('pins.pcf', 'set_io a 1\n');
   await fails('import_source', { project: 'zy', files: ['pins.ucf'] }, 'files: pins.ucf: not a file of an FPGA (.v, .sv, .vh, .vhd, .vhdl, .xdc, .mem, .hex, .c, .cpp, .h, .hpp, .json)');
   const r = await ok('import_source', { project: 'zy', files: ['pins.xdc'] });
-  assert.deepEqual([r.data.added, r.data.constraints], [[{ path: 'constraints/pins.xdc', role: null }], 'constraints/pins.xdc']);
+  assert.deepEqual([r.data.added, r.data.constraints], [[{ path: 'zybo_z7/constraints/pins.xdc', role: null }], 'zybo_z7/constraints/pins.xdc']);
   assert.deepEqual((await P.fileTree('zy')).filter(f => /pins\.ucf/.test(f)), []);
   // (a System's FPGA node on a Basys2: its UCF; its iCE40's PCF refused)
   await P.createProject({ name: 'sys6096', template: 'uart-avr' });
@@ -179,7 +182,7 @@ test('#6097 import_source on an FPGA: SystemVerilog with its Verilog header, an 
   put('top.sv', '`include "defs.vh"\nmodule top(input logic clk, input logic [`W-1:0] sw, output logic [`W-1:0] led);\n  always_ff @(posedge clk) led <= sw;\nendmodule\n');
   put('add.c', 'int add(int a, int b) { return a + b; }\n'); put('add.h', 'int add(int a, int b);\n');
   const r = await ok('import_source', { project: 'sv6097', files: ['defs.vh', 'top.sv', 'add.c', 'add.h'] });
-  assert.deepEqual(r.data.added.map(a => a.path), ['src/defs.vh', 'src/top.sv', 'src/add.c', 'src/add.h']);
+  assert.deepEqual(r.data.added.map(a => a.path), ['basys2/src/defs.vh', 'basys2/src/top.sv', 'basys2/src/add.c', 'basys2/src/add.h']);
   await ok('set_top', { project: 'sv6097', top: 'top' });
   assert.equal((await ok('check_syntax', { project: 'sv6097' })).text, 'Process "Check Syntax" of <top> completed successfully (3 signals, 1 process).');   // (no warning)
 });

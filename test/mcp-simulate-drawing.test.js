@@ -6,6 +6,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { scratchEnv } from './server-helpers.js';
 
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-mcp-simdraw-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
@@ -38,8 +41,8 @@ const small = () => ({
 
 test('simulate_drawing: an ASM chart, cycle by cycle (its path, its Mealy outputs, its register, the reset)', async () => {
   await ok('new_project', { name: 'a' });
-  await ok('write_file', { project: 'a', path: 'src/tiny.asm.json', text: JSON.stringify(small()) });
-  const r = await ok('simulate_drawing', { project: 'a', file: 'src/tiny.asm.json', cycles: [{ go: 1, d: 2 }, {}, { go: 1 }, { d: '101' }, { rst_n: 0 }] });
+  await ok('write_file', { project: 'a', path: 'device/src/tiny.asm.json', text: JSON.stringify(small()) });
+  const r = await ok('simulate_drawing', { project: 'a', file: 'device/src/tiny.asm.json', cycles: [{ go: 1, d: 2 }, {}, { go: 1 }, { d: '101' }, { rst_n: 0 }] });
   assert.equal(r.text, [
     'tiny.asm.json from its reset, 5 clock cycle(s):',
     'cycle 0: state IDLE; inputs go=1 d=010 rst_n=1; outputs busy=0 y=01; registers n=000; path go → 1, [y = 1, n = d]; next state BUSY',
@@ -55,17 +58,17 @@ test('simulate_drawing: an ASM chart, cycle by cycle (its path, its Mealy output
 
 test('simulate_drawing: the examples\' charts, as core/asm-sim.js and core/fsm.js simulate them', async () => {
   await ok('new_project_from_example', { name: 'b', example: 'blinky-fpga' });
-  const chart = JSON.parse((await ok('read_file', { project: 'b', path: 'src/speed_ctrl.asm.json' })).text);
+  const chart = JSON.parse((await ok('read_file', { project: 'b', path: 'basys2/src/speed_ctrl.asm.json' })).text);
   const cycles = Array.from({ length: 40 }, (_, k) => ({ faster: k % 7 < 4 ? 1 : 0, slower: k % 11 < 2 ? 1 : 0, tick: k % 3 === 0 ? 1 : 0 }));
-  const r = await ok('simulate_drawing', { project: 'b', file: 'src/speed_ctrl.asm.json', cycles });
+  const r = await ok('simulate_drawing', { project: 'b', file: 'basys2/src/speed_ctrl.asm.json', cycles });
   const json = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, asmSimValue(v)]));
   assert.deepEqual(r.data.cycles.map((c) => [c.state, c.outputs, c.registers, c.next]),
     simulateAsm(chart, cycles).map((c) => [c.state, json(c.outputs), json(c.registers), c.next]));
   assert.equal(r.text.split('\n').length, 41);
   await ok('new_project_from_example', { name: 't', example: 'traffic-fpga' });
-  const f = JSON.parse((await ok('read_file', { project: 't', path: 'src/traffic.fsm.json' })).text);
+  const f = JSON.parse((await ok('read_file', { project: 't', path: 'basys2/src/traffic.fsm.json' })).text);
   const v = [{}, { req: 1, done: 1 }, { done: 1 }, { done: 1 }, { night: 1 }];
-  const t = await ok('simulate_drawing', { project: 't', file: 'src/traffic.fsm.json', cycles: v });
+  const t = await ok('simulate_drawing', { project: 't', file: 'basys2/src/traffic.fsm.json', cycles: v });
   assert.equal(t.data.kind, 'fsm');
   const name = (sid) => f.states.find((s) => s.id === sid).name;
   assert.deepEqual(t.data.cycles.map((c) => [c.state, c.outputs.phase, c.next]), simulateFsm(f, v).map((c) => [name(c.state), Number(c.outputs.phase), name(c.next)]));
@@ -77,17 +80,17 @@ test('simulate_drawing: a drawing with errors is not simulated; inputs that are 
   await ok('new_project', { name: 'e' });
   const m = small();
   m.edges = m.edges.filter((e) => !(e.from === 'd1' && e.port === 'false'));
-  await ok('write_file', { project: 'e', path: 'src/bad.asm.json', text: JSON.stringify(m) });
-  await fails({ project: 'e', file: 'src/bad.asm.json', cycles: [{}] }, "The chart cannot be simulated: correct its errors first\nERROR: Decision 'go' has no 0 (false) branch");
-  await ok('write_file', { project: 'e', path: 'src/tiny.asm.json', text: JSON.stringify(small()) });
-  const f = { project: 'e', file: 'src/tiny.asm.json' };
+  await ok('write_file', { project: 'e', path: 'device/src/bad.asm.json', text: JSON.stringify(m) });
+  await fails({ project: 'e', file: 'device/src/bad.asm.json', cycles: [{}] }, "The chart cannot be simulated: correct its errors first\nERROR: Decision 'go' has no 0 (false) branch");
+  await ok('write_file', { project: 'e', path: 'device/src/tiny.asm.json', text: JSON.stringify(small()) });
+  const f = { project: 'e', file: 'device/src/tiny.asm.json' };
   await fails({ ...f, cycles: [{ go: 1 }, { stop: 1 }] }, "cycle 1: 'stop' is not an input (the inputs: go, d, rst_n)");
   await fails({ ...f, cycles: [{ d: 8 }] }, 'cycle 0: d = 8 does not fit in 3 bit(s)');
   await fails({ ...f, cycles: [{ d: -1 }] }, 'cycle 0: d = -1: a non-negative integer or binary digits ("0101")');
   await fails({ ...f, cycles: [] }, 'cycles: one object of inputs per clock cycle, e.g. [{ "go": 1 }, { "go": 0 }]');
-  await fails({ project: 'e', file: 'src/x.vhd', cycles: [{}] }, "'src/x.vhd' is not an ASM chart, a state diagram, a schematic or a circuit (.asm.json, .fsm.json, .sch.json, .circ.json)");
-  await fails({ project: 'e', file: 'src/none.asm.json', cycles: [{}] }, "no drawing 'src/none.asm.json' in the project 'e'");
+  await fails({ project: 'e', file: 'device/src/x.vhd', cycles: [{}] }, "'device/src/x.vhd' is not an ASM chart, a state diagram, a schematic or a circuit (.asm.json, .fsm.json, .sch.json, .circ.json)");
+  await fails({ project: 'e', file: 'device/src/none.asm.json', cycles: [{}] }, "no drawing 'device/src/none.asm.json' in the project 'e'");
   const fsm = { name: 'z', inputs: [], outputs: [], states: [{ id: 's1', name: '', x: 0, y: 0, outputs: {} }], transitions: [], initial: 's1' };
-  await ok('write_file', { project: 'e', path: 'src/z.fsm.json', text: JSON.stringify(fsm) });
-  await fails({ project: 'e', file: 'src/z.fsm.json', cycles: [{}] }, 'ERROR: State has no name\nCorrect the errors of the diagram to simulate it.');
+  await ok('write_file', { project: 'e', path: 'device/src/z.fsm.json', text: JSON.stringify(fsm) });
+  await fails({ project: 'e', file: 'device/src/z.fsm.json', cycles: [{}] }, 'ERROR: State has no name\nCorrect the errors of the diagram to simulate it.');
 });

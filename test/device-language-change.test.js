@@ -13,6 +13,9 @@ import { normalizeCircuit } from '../core/circuit.js';
 import { BENCH_PATH } from '../core/system-doc.js';
 import { scratchEnv } from './server-helpers.js';
 
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 test('#7192 langChangeRefusal: a microcontroller\'s sources in a language the new one does not join, named; an FPGA\'s HDL mixes', () => {
   assert.equal(langChangeRefusal('uno', 'micropython', ['uno/blinky.ino', 'uno/a.c', 'uno/notes.txt']), 'uno: its sources uno/blinky.ino, uno/a.c cannot run in MicroPython: not changed (rewrite them, or remove them, first)');
   assert.equal(langChangeRefusal('uno', 'cpp', ['uno/blinky.ino', 'uno/a.c', 'uno/b.S']), null, 'C, C++ and assembly join');
@@ -53,14 +56,14 @@ test('#7192 the MCP: a single device\'s language changed to Verilog: its drawing
   await P.createProject({ name: 'Tr', template: 'traffic-fpga' });
   await P.trustProject('Tr');
   await P.updateProject('Tr', (pj) => ({ ...pj }));   // (its settings on its board's part, #7191)
-  const top0 = await P.readFile('Tr', 'src/top.vhd');
+  const top0 = await P.readFile('Tr', 'basys2/src/top.vhd');
   const id = JSON.parse(await P.readFile('Tr', BENCH_PATH)).parts.find((p) => p.type === 'fpga-basys2').id;
   const r = await call('edit_circuit', { project: 'Tr', path: BENCH_PATH, operations: [{ op: 'set', id, lang: 'verilog' }] });
   assert.equal(r.isError, false, r.text);
   assert.match(r.text, /its drawings' HDL made again in verilog: .*src\/traffic\.fsm\.json/);
   const files = await P.fileTree('Tr');
-  assert.ok(files.includes('src/traffic.v') && !files.includes('src/traffic.vhd'), files.join(', '));
-  assert.equal(await P.readFile('Tr', 'src/top.vhd'), top0, 'its top written by hand: VHDL as it was');
+  assert.ok(files.includes('basys2/src/traffic.v') && !files.includes('basys2/src/traffic.vhd'), files.join(', '));
+  assert.equal(await P.readFile('Tr', 'basys2/src/top.vhd'), top0, 'its top written by hand: VHDL as it was');
   assert.equal((await P.readProject('Tr')).preferredLanguage, 'verilog');
   const c = await call('check_syntax', { project: 'Tr' });
   assert.doesNotMatch(c.text, /ERROR/, c.text);
