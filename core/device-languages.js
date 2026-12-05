@@ -32,22 +32,26 @@ export function deviceLanguagesError(raw) {
   return null;
 }
 
+// (which parts each kind is, #7219: the node kind a part makes, and for a microcontroller board the language its board
+// takes, the first kind that matches; its part's fields from its default: asked of these, not of the kinds' names, #6051)
+const KIND_PARTS = [{ id: 'fpga', node: 'fpga' }, { id: 'python', node: 'mcu', boardLang: 'micropython' }, { id: 'c', node: 'mcu' }];
+const KIND_FIELDS = {
+  fpga: (v) => (v === 'verilog' ? { lang: 'verilog' } : { lang: 'vhdl', ...(v === 'vhdl-2008' ? { vhdlStandard: '2008' } : {}) }),
+  python: (v, d) => (v === 'circuitpython' && (mcuBoard(d.board)?.runtimes ?? []).includes('circuitpython') ? { runtime: 'circuitpython' } : {}),
+  c: (v) => (v === 'cpp' ? { lang: 'cpp' } : {}),
+};
+
 /** The kind of device a part is (`d` its definition, core/circuit-parts.js partDef's): 'fpga', 'python', 'c', or null
  *  (no device: a Terminal, a broker, any other part). */
 function deviceLanguageKind(p, d) {
-  const kind = partNodeKind(p, d);
-  if (kind === 'fpga') return 'fpga';
-  if (kind !== 'mcu') return null;
-  return (mcuBoard(d.board)?.langs ?? []).includes('micropython') ? 'python' : 'c';
+  const node = partNodeKind(p, d), langs = mcuBoard(d.board)?.langs ?? [];
+  return KIND_PARTS.find((k) => k.node === node && (!k.boardLang || langs.includes(k.boardLang)))?.id ?? null;
 }
 
 /** The fields a device's part takes when it is added (`defaults` deviceLanguagesOf's): an FPGA's language and standard, a
  *  Python board's firmware (CircuitPython where its board runs it), a C board's language; {} for a part that is no
  *  device, or a default its board does not take. */
 export function partLanguage(defaults, p, d) {
-  const kind = deviceLanguageKind(p, d), v = deviceLanguagesOf(defaults)[kind];
-  if (kind === 'fpga') return v === 'verilog' ? { lang: 'verilog' } : { lang: 'vhdl', ...(v === 'vhdl-2008' ? { vhdlStandard: '2008' } : {}) };
-  if (kind === 'python') return v === 'circuitpython' && (mcuBoard(d.board)?.runtimes ?? []).includes('circuitpython') ? { runtime: 'circuitpython' } : {};
-  if (kind === 'c') return v === 'cpp' ? { lang: 'cpp' } : {};
-  return {};
+  const kind = deviceLanguageKind(p, d);
+  return kind ? KIND_FIELDS[kind](deviceLanguagesOf(defaults)[kind], d) : {};
 }
