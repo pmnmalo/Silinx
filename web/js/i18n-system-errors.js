@@ -89,7 +89,7 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
     (m, id, w, l) => `${id}: ${{ 'UARTs are': 'as UARTs de um microcontrolador são', 'SPI bus is': 'o barramento SPI de um microcontrolador é', 'I²C bus is': 'o barramento I²C de um microcontrolador é' }[w]} os da sua placa (${l === 'none' ? 'nenhum' : l})`],
   [/^([A-Za-z]\w*): a serial terminal has one UART, its own$/, '$1: um terminal série tem uma UART, a sua'],
   [/^([A-Za-z]\w*): an MQTT broker has one interface, its own$/, '$1: um broker MQTT tem uma interface, a sua'],
-  [/^([A-Za-z]\w*): an MQTT interface is a network's: a Pico W's$/, '$1: uma interface MQTT é de uma rede: a de um Pico W'],
+  [/^([A-Za-z]\w*): an MQTT interface is a network's: a Pico W's or a Pico 2 W's$/, '$1: uma interface MQTT é de uma rede: a de um Pico W ou de um Pico 2 W'],
   [/^([A-Za-z]\w*): a circuit node has no interfaces: its boards' pins it wires are its links$/, '$1: um nó circuito não tem interfaces: os pinos das placas que liga são as suas ligações'],
   [/^([A-Za-z]\w*)\.(\S+): this interface has no field '(.+)' to change \((.+)\)$/, "$1.$2: esta interface não tem o campo '$3' para mudar ($4)"],
   [/^([A-Za-z]\w*)\.(\S+): the (board's|terminal's) UART stays \(remove the node instead\)$/,

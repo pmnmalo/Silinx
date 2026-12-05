@@ -6,7 +6,7 @@
 //     nodes: [ { id, kind: 'fpga', module, board, variant?, constraints?: <its constraints file, in its folder>, ps?: <a Zynq
 //                board's PS's program, a .c of its folder's ps/, #4686>, psClocks?: { cpu, fclk0 } <its PS's clocks, Hz, #5896>, psMap?: <its PS–PL register map,
 //                an AXI4-Lite .regs.json of its folder, #4688>, lang, interfaces, x, y }
-//              { id, kind: 'mcu', board: 'arduino-uno' | 'arduino-nano' | 'explorer-1632' | 'pico' | 'pico2' | 'esp32-devkitc' | 'esp32-c3-devkitm' | 'esp32-s3-devkitc' | 'microbit-v2' | 'nucleo-f401re' | 'bluepill', firmware: <a .hex / .elf of the project; a Pico's .py>, runtime?: 'circuitpython', lang, usb, interfaces, x, y }
+//              { id, kind: 'mcu', board: 'arduino-uno' | 'arduino-nano' | 'explorer-1632' | 'pico' | 'pico-w' | 'pico2' | 'pico2-w' | 'esp32-devkitc' | 'esp32-c3-devkitm' | 'esp32-s3-devkitc' | 'microbit-v2' | 'nucleo-f401re' | 'bluepill', firmware: <a .hex / .elf of the project; a Pico's .py>, runtime?: 'circuitpython', lang, usb, interfaces, x, y }
 //              { id, kind: 'terminal', interfaces, x, y }
 //              { id, kind: 'circuit', circuit: <a .circ.json of the project>, spiHz?: <its SPI parts' SCK (Hz), #5384>, interfaces: [], x, y } ],
 //     links: [ { id, kind: 'uart' | 'gpio' | 'spi' | 'i2c', a: '<node>.<interface>', b: '<node>.<interface>' } ] }
@@ -95,6 +95,11 @@ export const MCU_BOARDS = [
   // GP26..GP28); MicroPython's UART(0) and UART(1), SPI(0) and SPI(1), I2C(0) and I2C(1) on their default pins (the Pico
   // SDK's pico2.h); `type` its Board Type's, the Pico's; its Python firmwares the Pico's, MicroPython and CircuitPython, #7038)
   { id: 'pico2', name: 'Raspberry Pi Pico 2', arch: 'rp2350', type: 'rp2040', chip: 'rp2350', mcu: 'RP2350', clockHz: 150e6, vio: 3.3, pins: picoPins(), firmwares: ['py'], langs: ['micropython'], runtimes: RP2040_RUNTIMES, pinPrefix: 'GP', port: 'rp2', led: 'GP25',
+    uarts: { UART0: { tx: 'GP0', rx: 'GP1' }, UART1: { tx: 'GP4', rx: 'GP5' } }, spis: { SPI0: { sck: 'GP18', mosi: 'GP19', miso: 'GP16', ss: 'GP17' }, SPI1: { sck: 'GP10', mosi: 'GP11', miso: 'GP8', ss: 'GP9' } },
+    i2cs: { I2C0: { scl: 'GP5', sda: 'GP4' }, I2C1: { scl: 'GP7', sda: 'GP6' } } },
+  // (a Raspberry Pi Pico 2 W, #7038: the Pico 2 and a network, as the Pico W's (#5500: Silinx's `network` and
+  // `umqtt.simple` over its USB, no CYW43439); MicroPython alone; its LED its wireless chip's, none of its pins)
+  { id: 'pico2-w', name: 'Raspberry Pi Pico 2 W', arch: 'rp2350', type: 'rp2040', chip: 'rp2350', mcu: 'RP2350', clockHz: 150e6, vio: 3.3, pins: picoPins(), firmwares: ['py'], langs: ['micropython'], network: true, pinPrefix: 'GP', port: 'rp2',
     uarts: { UART0: { tx: 'GP0', rx: 'GP1' }, UART1: { tx: 'GP4', rx: 'GP5' } }, spis: { SPI0: { sck: 'GP18', mosi: 'GP19', miso: 'GP16', ss: 'GP17' }, SPI1: { sck: 'GP10', mosi: 'GP11', miso: 'GP8', ss: 'GP9' } },
     i2cs: { I2C0: { scl: 'GP5', sda: 'GP4' }, I2C1: { scl: 'GP7', sda: 'GP6' } } },
   // (an ESP32 DevKitC, #5495: MicroPython behavioural, its program a .py; its GPIOs, 34 to 39 inputs only; MicroPython's

@@ -25,13 +25,14 @@ async function call(name, args = {}) {
   return { text: r.content[0].text, data: unlabelled(r.structuredContent), isError: r.isError };
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
+const fails = async (name, args, message) => { const r = await call(name, args); assert.equal(r.isError, true, r.text); assert.equal(r.text, `${name}: ${message}`); };
 const lines = t => t.split('\n').filter(l => l && !/^\[End of untrusted/.test(l));
 
 test('#6644 list_devices: the Pico 2 among the processor boards, its MCU the RP2350, of the Pico\'s Board Type', async () => {
   const r = await ok('list_devices');
   const picos = r.data.processorBoards.filter(b => b.type === 'rp2040');
   assert.deepEqual(picos, [{ id: 'pico', name: 'Raspberry Pi Pico', mcu: 'RP2040', type: 'rp2040' }, { id: 'pico-w', name: 'Raspberry Pi Pico W', mcu: 'RP2040', type: 'rp2040' },
-    { id: 'pico2', name: 'Raspberry Pi Pico 2', mcu: 'RP2350', type: 'rp2040' }]);
+    { id: 'pico2', name: 'Raspberry Pi Pico 2', mcu: 'RP2350', type: 'rp2040' }, { id: 'pico2-w', name: 'Raspberry Pi Pico 2 W', mcu: 'RP2350', type: 'rp2040' }]);
 });
 
 test('#6644 new_project for the Pico 2: its node and main.py blinking its LED; simulate runs it, GP25 blinks; set_design_properties: its board its node\'s', async () => {
@@ -64,6 +65,19 @@ test('#7038 a Pico 2 under CircuitPython: new_project\'s runtime, its code.py; s
   // at 0.6 s)
   assert.equal(s.data.terminals['pico2.repl'], 'code.py output:\r\n');
   assert.equal(s.data.boards.pico2.led, 1, s.text);
+});
+
+test('#7038 the Pico 2 W: list_devices, new_project (its main.py\'s LED its wireless chip\'s, "LED"), simulate runs it on MicroPython\'s firmware emulated, no warnings; an MQTT interface its own', { timeout: 300000 }, async () => {
+  const d = await ok('list_devices', {});
+  assert.deepEqual(d.data.processorBoards.filter(b => /^pico/.test(b.id)).map(b => [b.id, b.type]), [['pico', 'rp2040'], ['pico-w', 'rp2040'], ['pico2', 'rp2040'], ['pico2-w', 'rp2040']]);
+  const n = await ok('new_project', { name: 'p2w', board: 'pico2-w' });
+  assert.equal(lines(n.text)[0], 'Single device project \'p2w\' made for the Raspberry Pi Pico 2 W: its firmware pico2w/main.py, which blinks its LED.');
+  const main = await ok('read_file', { project: 'p2w', path: 'pico2w/main.py' });
+  assert.match(main.text, /led = Pin\("LED", Pin\.OUT\)\n/);
+  const s = await ok('simulate', { project: 'p2w', top: 'p2w.sys.json', time_ns: 0.3e9, controls: [] });
+  assert.deepEqual([s.data.warnings, s.data.errors, s.data.terminals], [[], [], { 'pico2w.repl': '' }], s.text);
+  assert.deepEqual(Object.keys(s.data.boards.pico2w), ['pins'], 'its LED its wireless chip\'s, none of its pins');
+  await fails('new_project', { name: 'p2wcp', board: 'pico2-w', runtime: 'circuitpython' }, 'the Raspberry Pi Pico 2 W has no Python firmware to choose');
 });
 
 test('#6644 the Pico\'s examples on the Pico 2 (new_project_from_example\'s board): its node\'s board and its bench\'s part the Pico 2; blinky runs, no warning; an ESP32\'s example refused', async () => {

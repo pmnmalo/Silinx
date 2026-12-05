@@ -1,13 +1,13 @@
-// Silinx - the Raspberry Pi Pico, Pico W and Pico 2 drawn (#5898, #6644): the boards as they are (docs/UI-GUIDELINES.md, #5636), seen
+// Silinx - the Raspberry Pi Pico, Pico W, Pico 2 and Pico 2 W drawn (#5898, #6644, #7038): the boards as they are (docs/UI-GUIDELINES.md, #5636), seen
 // from above and turned on their side, the micro-USB socket on the left: the green PCB (51 x 21 mm), its 40 castellated
 // pads along its long edges (pins 1–20 along the bottom, 21–40 back along the top, each with its name beside it), the
 // micro-USB socket, the BOOTSEL button and the LED by it, the RP2040 in the middle, its flash, its crystal, its regulator,
 // the three SWD pads at the right end and the silkscreen (a Pico 2's its RP2350, its 4 MB flash, its buck-boost
-// regulator, RT6154, and its inductor); a Pico W's wireless module (its shield can) and its antenna at
-// the right end instead of the SWD pads, which move to the middle. Its pins are where the circuit's part has them
+// regulator, RT6154, and its inductor); a Pico W's (and a Pico 2 W's) wireless module (its shield can) and its antenna
+// at the right end instead of the SWD pads, which move to the middle. Its pins are where the circuit's part has them
 // (core/circuit-boards.js: BOARD_ART, the part's pins), and this drawing is the circuit editor's (web/js/circuit-draw-board.js).
 // The System Emulator draws it too (#5909, picoLayout): each pad's level shown (lit high, dark low, hollow floating), the
-// Pico's (and the Pico 2's) LED lit by GP25; a Pico W's LED is its wireless chip's, not shown.
+// Pico's (and the Pico 2's) LED lit by GP25; a Pico W's (and a Pico 2 W's) LED is its wireless chip's, not shown.
 import { boardFrame, svgText, ic } from './emulator-pcb.js';
 import { ledLook } from './emulator-paint.js';
 import { BOARD_ART, BOARD_PARTS } from '/core/circuit-boards.js';
@@ -15,9 +15,11 @@ import { BOARD_ART, BOARD_PARTS } from '/core/circuit-boards.js';
 // the board's own colours: its green solder mask, its gold pads, its silver parts, its white silkscreen
 const C = { pcb: '#1e7a3e', edge: '#0f4d24', pad: '#d4b25a', hole: '#0f3d1f', metal: '#c7ccd0', metalEdge: '#868c91', silk: '#f4f6f2', button: '#f2f2ee', led: '#7bd88f', can: '#3a3d40' };
 
-/** The board's drawing (`id` pico, pico-w or pico2): { art (an SVG's body), W, H, at(pin) its place, l its LED's place }. */
+/** The board's drawing (`id` pico, pico-w, pico2 or pico2-w): { art (an SVG's body), W, H, at(pin) its place, l its LED's
+ *  place }. */
 export function picoArt(id = 'pico') {
-  const a = BOARD_ART[id], part = BOARD_PARTS.find(p => p.type === id), w = id === 'pico-w', two = id === 'pico2';
+  const a = BOARD_ART[id], part = BOARD_PARTS.find(p => p.type === id);
+  const w = id === 'pico-w' || id === 'pico2-w', two = id === 'pico2' || id === 'pico2-w';
   const W = a.w, H = a.h, xy = (dx, dy) => ({ x: a.pin1[0] + dx * a.pitch, y: a.pin1[1] + dy * a.pitch });
   const at = (name) => { const q = part.pins.find(p => p.name === name); return xy(q.dx, q.dy); };
   // the castellated pads: a half hole on the edge, its gold pad around it; each pin's name toward the board's middle
@@ -48,7 +50,7 @@ export function picoArt(id = 'pico') {
     : swd(452, 77) + svgText(428, 99, 'DEBUG', { size: 7, fill: C.silk, rotate: true });
   const art = `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="8" fill="${C.pcb}" stroke="${C.edge}" stroke-width="2"/>`
     + pads + usb + bootsel + led + chips + end
-    + svgText(w ? 230 : 330, 158, w ? 'Raspberry Pi Pico W' : two ? 'Raspberry Pi Pico 2' : 'Raspberry Pi Pico', { size: 10, fill: C.silk })
+    + svgText(w ? 230 : 330, 158, w ? (two ? 'Raspberry Pi Pico 2 W' : 'Raspberry Pi Pico W') : two ? 'Raspberry Pi Pico 2' : 'Raspberry Pi Pico', { size: 10, fill: C.silk })
     + labels;
   return { art, W, H, at, l };
 }
@@ -69,7 +71,7 @@ export function picoLayout({ h, board, title }) {
     dots.set(p, dot);
     put(dot, x, y - 6);
   }
-  const led = board.id !== 'pico-w' ? h('div', { class: 'emu-led sys-pico-led', title: 'LED (GP25)' }) : null;
+  const led = !board.network ? h('div', { class: 'emu-led sys-pico-led', title: 'LED (GP25)' }) : null;   // (a W's its wireless chip's)
   if (led) put(led, l.x, l.y - 8);
   let shownKey = '';
   return {
