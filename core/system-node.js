@@ -60,13 +60,25 @@ export function nodeConstraints(node, ports) {
   return { path: `${node.id}${constraintsExtOf(d)}`, text };
 }
 
+/** The files of the modules placed in the node `node` from outside its folder (#7197: its `modules`), `modules` the
+ *  project's ([{ name, file }]): their files, once each, none in its folder; and the names of those not in the project. */
+export function listedFiles(node, modules) {
+  const by = new Map(modules.map(m => [String(m.name).toLowerCase(), m.file])), files = [], missing = [];
+  for (const name of node.modules || []) {
+    const f = by.get(String(name).toLowerCase());
+    if (!f) missing.push(name);
+    else if (relInNode(f, node.id) == null && !files.includes(f)) files.push(f);
+  }
+  return { files, missing };
+}
+
 /** The project `pj` as the FPGA node `node` implements it: an FPGA project, its top the node's module, its board and
  *  device the node's, its constraints `constraints` (nodeConstraints's path), its files those of the node's folder
- *  (#5488); nothing else changed. */
-export function nodeProject(pj, node, constraints) {
+ *  (#5488) and those of the modules placed in it from outside it (`listed`: listedFiles's, #7197); nothing else changed. */
+export function nodeProject(pj, node, constraints, listed = []) {
   const board = nodeBoard(node);
   // (its PS's program not the PL's, #4686)
-  const files = (pj.files || []).filter(f => relInNode(f.path, node.id) != null && !isPsPath(relInNode(f.path, node.id)));
+  const files = (pj.files || []).filter(f => (relInNode(f.path, node.id) != null && !isPsPath(relInNode(f.path, node.id))) || listed.includes(f.path));
   // (psDir: its PS's folder, whose C its build leaves to the Cortex-A9, not Silinx HLS: core/drawing-code.js inCpuNode, #4687)
   return { ...withProfile(pj, 'fpga'), top: node.module, board: node.board, device: { ...board.device }, constraints, files,
     ...(psOfBoard(node.board, node.variant) ? { psDir: `${node.id}/ps` } : {}) };

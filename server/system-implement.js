@@ -12,7 +12,7 @@ import { runOpenImplementation, openSteps } from './open-flow.js';
 import { openFamilyOf, deviceFamily } from '../packages/silinx-fpga/src/parts.js';
 import { projectSystem } from '../core/project-system.js';
 import { systemFileOf } from '../core/system-doc.js';
-import { nodeConstraints, nodeProject, nodeRefusal } from '../core/system-node.js';
+import { nodeConstraints, nodeProject, nodeRefusal, listedFiles } from '../core/system-node.js';
 import { ucfPort } from '../core/board-constraints.js';
 import { relInNode } from '../core/system-layout.js';
 import { fpgaSources } from '../core/system-plan.js';
@@ -109,7 +109,12 @@ export async function implementOne(job, name, pj, node, steps) {
   const own = P.safeJoin(src, node.id);
   if (await fs.stat(own).then(st => st.isDirectory(), () => false)) await fs.cp(own, P.safeJoin(dir, node.id), { recursive: true });
   if (!c.own) await fs.writeFile(P.safeJoin(dir, c.path), c.text);
-  const plain = nodeProject(pj, node, c.path), ps = await psMapTop(name, pj, node, dir);
+  // (the modules placed in it from outside its folder, #7197: their files with it, at their paths)
+  const listed = node.modules?.length ? listedFiles(node, await (await import('../core/rename-module.js')).projectModules(P, name)) : { files: [], missing: [] };
+  for (const f of listed.files) { const to = P.safeJoin(dir, f); await fs.mkdir(path.dirname(to), { recursive: true }); await fs.copyFile(P.safeJoin(src, f), to); }
+  for (const m of listed.missing) job.log(`WARNING: System node ${node.id}: its module ${m} (its Modules) is in no source of the project`);
+  if (listed.files.length) job.log(`System node ${node.id}: its modules from outside its folder: ${listed.files.join(', ')}`);
+  const plain = nodeProject(pj, node, c.path, listed.files), ps = await psMapTop(name, pj, node, dir);
   const project = ps ? { ...plain, top: ps.top, files: [...plain.files, { path: ps.file, lang: ps.lang, role: 'design' }] } : plain;
   job.log(`System node ${node.id}: its module ${node.module} on ${node.board}${node.variant ? ` (${node.variant})` : ''}, its constraints ${c.path}${c.own ? '' : ' from its pins'}, built in build/nodes/${node.id}/.`);
   if (ps) job.log(`System node ${node.id}: its PL's top ${ps.top} (${ps.file}), written by Silinx: the PS7, its M_AXI_GP0 on the registers of ${node.psMap}, and ${node.module}.`);

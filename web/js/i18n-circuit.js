@@ -392,6 +392,7 @@ export const CIRCUIT_PT = {
     'Um broker MQTT na bancada: as placas cuja interface MQTT o nomeia publicam e subscrevem através dele, uma rede (sem cabo). Sem pinos.',
   Instruments: 'Instrumentos',
   // (a board's node settings in its Properties, #6433)
+  'counter, decoder': 'contador, descodificador',   // (an FPGA's Modules' example, #7197)
   'Top module': 'Módulo de topo', 'Variant': 'Variante', 'Constraints file': 'Ficheiro de restrições', 'PS program': 'Programa do PS',
   'PS register map': 'Mapa de registos do PS', 'Firmware': 'Firmware', 'Python firmware': 'Firmware Python', '(default)': '(predefinido)', 'Base language': 'Linguagem de base', 'HDL language': 'Linguagem HDL', 'Its language: change it in its Properties, on the bench': 'A sua linguagem: mude-a nas suas Propriedades, na bancada',
 };

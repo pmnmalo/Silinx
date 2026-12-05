@@ -28,10 +28,20 @@ function fpgaLanguage(p, set) {
   return sel;
 }
 
+// an FPGA's modules placed in it from outside its folder (#7197: a module several devices use, each listing it), their
+// names comma-separated
+function modulesField(p, set) {
+  const was = (p.modules ?? []).join(', ');
+  const input = h('input', { type: 'text', class: 'circ-node-in', 'data-prop': 'modules', value: was, spellcheck: 'false', 'data-no-i18n': 'true', placeholder: 'counter, decoder' });
+  input.addEventListener('change', () => { if (input.value.trim() !== was) set({ modules: input.value.split(',').map((x) => x.trim()).filter(Boolean) }); });
+  return input;
+}
+
 // each field: its setting, its label, its choices (none: a text), its own field (its input, `own(p, set)`) if any
 const FIELDS = {
   fpga: [['module', 'Top module'], ['variant', 'Variant', (b) => (BOARDS.find((x) => x.id === b)?.variants ?? []).map((v) => [v.id, v.id])], ['constraints', 'Constraints file'],
-    ['ps', 'PS program'], ['psMap', 'PS register map'], ['lang', 'HDL language', null, (p, set) => fpgaLanguage(p, set)]],
+    ['ps', 'PS program'], ['psMap', 'PS register map'], ['lang', 'HDL language', null, (p, set) => fpgaLanguage(p, set)],
+    ['modules', 'Modules', null, (p, set) => modulesField(p, set)]],
   mcu: [['firmware', 'Firmware'], ['lang', 'Base language', (b) => (mcuBoard(b)?.langs ?? nodeLangs('mcu')).map((l) => [l, LANG_NAMES[l]])],
     ['runtime', 'Python firmware', (b) => (mcuBoard(b)?.runtimes ?? []).map((r) => [r, RUNTIME_NAMES[r] ?? r])]],
 };

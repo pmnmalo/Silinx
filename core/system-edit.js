@@ -2,7 +2,7 @@
 // System editor does them and the MCP server's edit_system (one set of rules and messages, #2674); a System described,
 // as check_system says it before its check. Each edit takes the System and returns a new one ({ system, id }) or { error }: the System given
 // is never changed. Isomorphic module (browser + Node).
-import { NODE_KINDS, INTERFACE_KINDS, FRAME_RE, MCU_BOARDS, SPI_HZ, I2C_HZ, mcuBoard, linkEnd, normalizeSystem } from './system-doc.js';
+import { NODE_KINDS, INTERFACE_KINDS, FRAME_RE, MCU_BOARDS, SPI_HZ, I2C_HZ, mcuBoard, linkEnd, normalizeSystem, nodeModules } from './system-doc.js';
 import { isName } from './ident.js';
 import { nodeLangs, langError, LANG_NAMES, relInNode, renamedPath } from './system-layout.js';
 import { usbError } from './usb-id.js';
@@ -93,7 +93,7 @@ function renameEnds(sys, { node, to, iface = null, toIface = null }) {
 export function changeNode(sys, id, fields = {}) {
   const out = copy(sys), n = nodeOf(out, id);
   if (!n) return { error: `no node '${id}' in the System` };
-  const allowed = [...({ fpga: ['id', 'module', 'board', 'variant', 'pins', 'constraints', 'ps', 'psClocks', 'psMap', 'vhdlStandard', 'usb', 'x', 'y'], mcu: ['id', 'board', 'firmware', 'runtime', 'usb', 'x', 'y'], terminal: ['id', 'x', 'y'], circuit: ['id', 'circuit', 'spiHz', 'x', 'y'] }[n.kind] || ['id', 'x', 'y']),
+  const allowed = [...({ fpga: ['id', 'module', 'board', 'variant', 'pins', 'constraints', 'ps', 'psClocks', 'psMap', 'vhdlStandard', 'modules', 'usb', 'x', 'y'], mcu: ['id', 'board', 'firmware', 'runtime', 'usb', 'x', 'y'], terminal: ['id', 'x', 'y'], circuit: ['id', 'circuit', 'spiHz', 'x', 'y'] }[n.kind] || ['id', 'x', 'y']),
     ...(nodeLangs(n.kind).length ? ['lang'] : [])];
   for (const k of Object.keys(fields)) if (!allowed.includes(k)) return { error: `${id}: a ${NODE_KIND_NAMES[n.kind] || n.kind} node has no field '${k}' (${allowed.join(', ')})` };
   if (fields.id != null && fields.id !== n.id) {
@@ -135,6 +135,13 @@ export function changeNode(sys, id, fields = {}) {
     const v = String(fields.vhdlStandard ?? '');
     if (!['', '93', '2008'].includes(v)) return { error: `${id}: vhdlStandard: '93' or '2008', not '${v}'` };
     if (v === '2008') n.vhdlStandard = '2008'; else delete n.vhdlStandard;
+  }
+  // (an FPGA's modules placed in it from outside its folder, #7197: names, once each; none removing them)
+  if (fields.modules !== undefined) {
+    const mods = nodeModules(fields.modules);
+    const bad = (Array.isArray(fields.modules) ? fields.modules : String(fields.modules ?? '').split(',')).map((x) => String(x ?? '').trim()).filter((x) => x && !isName(x));
+    if (bad.length) return { error: `${id}: modules: ${bad.join(', ')}: not a module's name` };
+    if (mods.length) n.modules = mods; else delete n.modules;
   }
   for (const k of ['firmware', 'circuit', 'constraints']) {
     if (fields[k] === undefined) continue;
