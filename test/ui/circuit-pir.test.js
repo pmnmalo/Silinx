@@ -7,6 +7,9 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -20,10 +23,10 @@ const shown = (page) => page.eval((ed) => { const g = document.querySelector(`${
 const state = (page) => page.eval(() => window.Silinx.active.circuitEditor.sim().pirs().PIR1);
 
 uiTest('#5463 Circuit editor: a PIR\'s dome held in Try it, its OUT lighting an LED for its hold time; its Properties; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircPir', top: '', files: { 'src/pir.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'CircPir', top: '', files: { 'xc3s250e/src/pir.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircPir');
-  await page.eval(() => window.SilinxApp.openFile('src/pir.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/pir.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=PIR1] .circ-pir-dome`), [ED], { what: 'the PIR drawn' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
   assert.deepEqual(await page.eval((ed) => { const b = document.querySelector(`${ed} .circ-lib-part[data-part="hc-sr501"]`); return [b?.dataset.group, b?.textContent]; }, ED), ['Inputs', 'Motion sensor (PIR, HC-SR501)']);

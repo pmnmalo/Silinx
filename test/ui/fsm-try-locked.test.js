@@ -9,6 +9,9 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { normalizeFsm } from '../../core/fsm.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -36,10 +39,10 @@ const tools = (page) => page.eval((ed) => {
 }, ED);
 
 uiTest('#3793 FSM editor: the diagram locked while Try it is open, unlocked when it is closed', E, async (page) => {
-  await makeProject(env, { name: 'FsmLk', files: { 'src/lk.fsm.json': JSON.stringify(machine(), null, 2) } });
+  await makeProject(env, { name: 'FsmLk', files: { 'xc3s250e/src/lk.fsm.json': JSON.stringify(machine(), null, 2) } });
   await page.openProject('FsmLk');
-  await page.eval(() => window.SilinxApp.openFsm('src/lk.fsm.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'fsm:src/lk.fsm.json' && window.Silinx.active.fsmEditor?.fitted(), [], { what: 'the editor, fitted' });
+  await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/lk.fsm.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'fsm:xc3s250e/src/lk.fsm.json' && window.Silinx.active.fsmEditor?.fitted(), [], { what: 'the editor, fitted' });
   assert.deepEqual(await tools(page), { state: false, del: true, menu: [false] });
 
   // ---- Try it opened: the diagram locked

@@ -12,11 +12,14 @@ import { newPetri, normalizePetri, generatePetri } from '../../core/petri.js';
 import { readStamp } from '../../core/hdl-cache.js';   // (the HDL files' silinx-sync line aside, #5872)
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
-const F = 'src/ctl.pn.json', ED = '.doc:not([hidden]) .petri-editor';
+const F = 'xc3s250e/src/ctl.pn.json', ED = '.doc:not([hidden]) .petri-editor';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const warnings = async (page) => (await page.consoleText()).split('\n').map((l) => l.trim()).filter((l) => /^(WARNING|AVISO|ERROR|ERRO)/.test(l));
 const model = (page) => page.eval(() => window.Silinx.active.petriEditor.getModel());
@@ -27,8 +30,8 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const byId = (l, id) => l.find((x) => x.id === id);
 
 uiTest('#3183 a Petri net edited live by the owner and an editor: a place moved and a transition renamed at once on both sides, written with its HDL, each one\'s Undo their own; Portuguese', E, async (page) => {
-  const net = { ...newPetri('ctl', 'vhdl'), generatedFile: 'src/ctl.vhd' };
-  await makeProject(env, { name: 'LivePn', top: '', files: { [F]: JSON.stringify(net, null, 2), 'src/ctl.vhd': generatePetri(net, 'vhdl', { source: 'ctl.pn.json' }).code } });
+  const net = { ...newPetri('ctl', 'vhdl'), generatedFile: 'xc3s250e/src/ctl.vhd' };
+  await makeProject(env, { name: 'LivePn', top: '', files: { [F]: JSON.stringify(net, null, 2), 'xc3s250e/src/ctl.vhd': generatePetri(net, 'vhdl', { source: 'ctl.pn.json' }).code } });
   await page.openProject('LivePn');
   await page.eval((p) => window.SilinxApp.openPetri(p), F);
   await page.waitFor(() => !!window.Silinx.active?.petriEditor, [], { what: 'the net open' });
@@ -62,7 +65,7 @@ uiTest('#3183 a Petri net edited live by the owner and an editor: a place moved 
     assert.deepEqual(await model(ep), merged);
     // the owner's page writes it to the disk, and its HDL made again from it
     await until(async () => same(await disk(), merged), 'the merge on the disk');
-    await until(async () => readStamp(await readWs(env, 'LivePn', 'src/ctl.vhd')).body === generatePetri(merged, 'vhdl', { source: 'ctl.pn.json' }).code, 'the HDL made again');
+    await until(async () => readStamp(await readWs(env, 'LivePn', 'xc3s250e/src/ctl.vhd')).body === generatePetri(merged, 'vhdl', { source: 'ctl.pn.json' }).code, 'the HDL made again');
     // each one's Undo: their own change only, on both sides
     await ep.eval(() => window.Silinx.active.petriEditor.undo());
     await until(async () => { const m = await model(page); return byId(m.transitions, 't1').name === 'start' && byId(m.places, 'p1').y === byId(merged.places, 'p1').y; }, 'Rui\'s change undone at the owner\'s');

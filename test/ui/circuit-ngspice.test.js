@@ -7,6 +7,9 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -22,10 +25,10 @@ const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-
 const NOTE = 'osc.circ.json: ngspice: one way — the digital outputs, as Silinx simulated them, drive ngspice\'s analog circuit; ngspice\'s waveforms change nothing of the digital side';
 
 uiTest('#5386 Circuit editor: Try it\'s ngspice on an RC oscillator: its button, the run again by ngspice, one way, its scope\'s ranges in the console; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircSpice', top: '', files: { 'src/osc.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'CircSpice', top: '', files: { 'xc3s250e/src/osc.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircSpice');
-  await page.eval(() => window.SilinxApp.openFile('src/osc.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/osc.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=OSC1]`), [ED], { what: 'the circuit' });
   // Try it: the bar's ngspice (an analog circuit), after a few milliseconds of the oscillator
   await page.click(`${ED} .circ-sim-btn`);
