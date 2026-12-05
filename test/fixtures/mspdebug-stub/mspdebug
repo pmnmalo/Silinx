@@ -1,0 +1,49 @@
+#!/usr/bin/env node
+// A stand-in for mspdebug (#6648's phase 4c, test/msp430-program-server.test.js): `tilib "prog <file>" "verify <file>"`,
+// its arguments and the .hex's size written to mspdebug-args.json in its folder (the project's); mspdebug's lines of a
+// LaunchPad's eZ-FET found, its .hex written and verified. STUB_MSPDEBUG_NO_BOARD=1: no eZ-FET (its library's
+// communication error), exit 1; STUB_MSPDEBUG_VERIFY_FAIL=1: its verify fails, exit 1.
+// Each command is split into its words as mspdebug's own parser splits it (util/util.c get_arg: double quotes with \ escapes,
+// single quotes verbatim), its words in mspdebug-args.json's `words`, the file `prog` names found there.
+import fs from 'node:fs';
+const a = process.argv.slice(2);
+function words(text) {
+  const out = [];
+  let i = 0;
+  for (;;) {
+    while (i < text.length && /\s/.test(text[i])) i++;
+    if (i >= text.length) return out;
+    let w = '', q = 0;
+    for (; i < text.length; i++) {
+      const c = text[i];
+      if (q === 0) { if (/\s/.test(c)) break; if (c === '"') q = 1; else if (c === "'") q = 2; else w += c; }
+      else if (q === 1) { if (c === '"') q = 0; else if (c === "'") q = 3; else if (c === '\\') q = 4; else w += c; }
+      else if (q === 2 || q === 3) { if (c === "'") q -= 2; else w += c; }
+      else { w += { n: '\n', r: '\r', t: '\t' }[c] ?? c; q = 1; }
+    }
+    out.push(w);
+  }
+}
+const commands = a.slice(1).map(words);
+const file = commands.find((c) => c[0] === 'prog')?.[1];
+fs.writeFileSync('mspdebug-args.json', JSON.stringify({ args: a, words: commands, size: file ? fs.statSync(file).size : null }));
+console.log('MSPDebug version 0.25 - debugging tool for MSP430 MCUs');
+console.log('Using new (SLAC460L+) API');
+console.log('MSP430_GetNumberOfUsbIfs');
+if (process.env.STUB_MSPDEBUG_NO_BOARD === '1') {
+  console.error('tilib: MSP430_Initialize: Interface Communication error (error = 35)');
+  console.error('tilib: device initialization failed');
+  process.exit(1);
+}
+console.log('Found FET: ttyACM0');
+console.log('MSP430_Initialize: ttyACM0');
+console.log('Firmware version is 31501001');
+console.log('Device: MSP430G2553 (id = 0x0003)');
+console.log('Erasing...');
+console.log('Programming...');
+console.log('Writing  128 bytes at c000 [section: .text]...');
+console.log('Writing   32 bytes at ffe0 [section: __interrupt_vector_1]...');
+console.log('Done, 160 bytes total');
+if (process.env.STUB_MSPDEBUG_VERIFY_FAIL === '1') { console.error('verify: mismatch at c010 (read 3f, expected 40)'); process.exit(1); }
+console.log('Verifying  128 bytes at c000 [section: .text]...');
+console.log('Verifying   32 bytes at ffe0 [section: __interrupt_vector_1]...');

@@ -86,7 +86,7 @@ function toolchainLines(supported, own) {
 export const BOARD_TOOLS = [
   {
     name: 'program_board', title: 'Program the board',
-    description: 'Program the project\'s board (Configure Target Device) with the file run_process bitstream made: a .bit into the FPGA\'s SRAM (Spartan-3E / 6, 7-series, the ULX3S\'s ECP5), a Gowin\'s .fs into its SRAM, an iCE40\'s .bin into the board\'s SPI flash, by its programmer (openFPGALoader, djtgcfg, adepttool, xc3sprog, iMPACT: tool). Another device\'s file is refused unless force. node: a System\'s, each on its board by USB id (Program All / Program Node), an FPGA over JTAG, an Arduino by arduino-cli upload, an STM32 board by OpenOCD over its ST-Link; each node\'s outcome, its board and what its programmer said (data.nodes). A trusted project only. Returns the log.',
+    description: 'Program the project\'s board (Configure Target Device) with the file run_process bitstream made: a .bit into the FPGA\'s SRAM (Spartan-3E / 6, 7-series, the ULX3S\'s ECP5), a Gowin\'s .fs into its SRAM, an iCE40\'s .bin into the board\'s SPI flash, by its programmer (openFPGALoader, djtgcfg, adepttool, xc3sprog, iMPACT: tool). Another device\'s file is refused unless force. node: a System\'s, each on its board by USB id (Program All / Program Node), an FPGA over JTAG, an Arduino by arduino-cli upload, an STM32 by OpenOCD, an MSP430 by mspdebug or MSP430Flasher; each node\'s outcome, its board and what its programmer said (data.nodes). A trusted project only. Returns the log.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT,
       tool: { type: 'string', enum: TOOLS, description: 'The programmer (default: the board\'s, else Toolchain Settings\').' },
@@ -205,6 +205,9 @@ export const BOARD_TOOLS = [
       // (… and its run's, #4687: OpenOCD)
       const o = await (await import('./zynq-ps-run.js')).detectOpenocd();
       const openocd = { available: o.available, version: o.version, reason: said(o.reason) };
+      // (an MSP430 LaunchPad's Program, #6648: mspdebug or MSP430Flasher)
+      const m = await (await import('./msp430-program.js')).detectMsp430Programmer();
+      const msp430Programmer = { available: m.available, name: m.name, reason: said(m.reason) };
       const armGcc = { available: g.available, via: g.via, version: g.version, reason: said(g.reason), local: said(g.local.reason), remote: said(g.remote.reason) };
       // (#6800: how ISE runs, the families each toolchain implements, the project's device's toolchains and programmer)
       const iseRun = clean(t.iseRun);
@@ -221,7 +224,8 @@ export const BOARD_TOOLS = [
         `PIC24 assembly (Build of a .s / .asm): available: silinx-pic24's assembler, built in.`,
         `arm-none-eabi-gcc${armGcc.version ? ` ${armGcc.version}` : ''} (a Zynq's Compile PS Program): ${armGcc.available ? `available, ${WHERE[armGcc.via]}` : 'not available'}: ${armGcc.reason}.`,
         `OpenOCD${openocd.version ? ` ${openocd.version}` : ''} (a Zynq's Run PS Program): ${openocd.available ? 'available' : 'not available'}: ${openocd.reason}.`,
-        ...toolchainLines(supported, own)].join('\n'), data: { silinx, ise, vivado, arduino, avrAsm, xc16, pic24Asm: { available: true, builtin: true }, armGcc, openocd, iseRun, supported, ...(own ? { project: own } : {}) } };
+        `mspdebug / MSP430Flasher (an MSP430 LaunchPad's Program): ${msp430Programmer.available ? 'available' : 'not available'}: ${msp430Programmer.reason}.`,
+        ...toolchainLines(supported, own)].join('\n'), data: { silinx, ise, vivado, arduino, avrAsm, xc16, pic24Asm: { available: true, builtin: true }, armGcc, openocd, msp430Programmer, iseRun, supported, ...(own ? { project: own } : {}) } };
     },
   },
   {

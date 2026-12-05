@@ -2,7 +2,7 @@ In short:
 
 - The MSP430 LaunchPads, the MSP-EXP430G2ET and the MSP-EXP430FR2433, are processor boards: New Project's Board Type
   MSP430 LaunchPad, their programs in C and assembly built by TI's msp430-elf-gcc (in the browser too, nothing to
-  install), emulated with their LEDs and buttons, drawn as they are, debugged; Program comes next.
+  install), emulated with their LEDs and buttons, drawn as they are, debugged.
 
 In detail:
 
@@ -12,7 +12,7 @@ In detail:
   nodeMsp430, core/msp430-node-build.js: their folder's C and assembly by @silinx/msp430-gcc with -g, the .hex and the ELF
   kept for the debugger, the memory report; server/msp430-node-build.js on the local server, web/js/msp430-gcc-browser.js
   and its worker in the browser, embedded in the single-file edition), the build plan's lines, Check Bench's warning
-  while not built, Program's refusal until the next phase. Their System node reads an ELF too and has its debugger
+  while not built. Their System node reads an ELF too and has its debugger
   (core/msp430-debug.js: breakpoints, steps, the call stack; variables and registers in the waves). Their starter's
   main.c blinks the LED by the watchdog's interval interrupt. Their drawings (web/js/emulator-msp430.js) in the System
   Emulator (each LED by its name, the buttons) and the Circuit editor (parts msp-exp430g2et, msp-exp430fr2433). New

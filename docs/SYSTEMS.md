@@ -645,8 +645,14 @@ node whose program is C or assembly (#6648). Its node kind is `mcu:msp430`.
   their silkscreen names, J3's 5V and GND; the G2ET's MSP430G2553 in its DIP-20 socket, S1 on its left edge, its crystal,
   D1 with J6, the RGB D3 with J8, D2 with J7; the FR2433's MSP430FR2433, S1 and S2 on its edges, its crystal, LED1, LED2
   and the supercapacitor's place. The circuit editor's parts are `msp-exp430g2et` and `msp-exp430fr2433` (J1, J2, J3).
-- **Programming** is #6648's next phase (its eZ-FET, by mspdebug or TI's MSP430Flasher on the local server): until
-  then Program says so, its .hex for UniFlash.
+- **Programming** (#6648, `core/msp430-program.js`, `server/msp430-program.js`): Program All and Program Node program
+  the node's .hex over the board's eZ-FET by the local server's mspdebug (its `tilib` driver: TI's MSP430 library, which
+  mspdebug needs beside it) or else TI's MSP430Flasher, written and verified; `config.json`'s `paths.mspdebug` or
+  `paths.msp430flasher` name one, else the PATH's is used; Silinx installs neither. Both LaunchPads have the eZ-FET's
+  USB id (2047:0013), and neither tool picks a board by its serial number: the first one found is programmed (a NOTE
+  says so). A browser does not reach the eZ-FET: the browser edition's Program, and the local server's with neither
+  tool, offer the node's .hex to load with UniFlash. MCP: `program_board` with `node`; `toolchain_info` says which tool
+  is there.
 
 ### Network links and the MQTT broker
 
