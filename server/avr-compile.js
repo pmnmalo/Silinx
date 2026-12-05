@@ -109,6 +109,13 @@ async function sketchDir(name, node, sketch) {
   return { root, dir };
 }
 
+// a drawing's unit its program does not call (#7197, core/node-units.js): said by its build
+async function sayUncalled(job, name, node, files) {
+  const { uncalledUnits, uncalledLine, unitSources } = await import('../core/node-units.js');
+  const texts = Object.fromEntries(await Promise.all(unitSources(files, node.id).map(async (f) => [f, await P.readFile(name, f).catch(() => '')])));
+  for (const u of uncalledUnits(texts)) job.log(uncalledLine(u, node.id));
+}
+
 /** One node's firmware compiled (the System `sys`: systemOf's; arduino-cli `bin`, or none: Silinx's avr-gcc, #5934): its
  *  lines logged, its .hex written; its result (Build All's too, server/system-build-all.js). */
 export async function compileOne(job, name, sys, node, bin) {
@@ -119,6 +126,7 @@ export async function compileOne(job, name, sys, node, bin) {
   if (asm) return assembleOne(job, name, node, asm, files);
   const sketch = nodeSketch(node, files);
   if (sketch.error) throw new Error(sketch.error);
+  await sayUncalled(job, name, node, files);
   // (what its .hex is built from, for the System's build plan, #5489: its sources as they are now)
   const record = await takeBuildRecord(name, { ...node, firmware: node.firmware || sketch.hex }, sketchSources(files, node.id));
   if (!bin) {
