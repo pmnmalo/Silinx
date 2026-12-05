@@ -41,7 +41,7 @@ test('#5414 project_info of a multi-device project: its nodes, each with its boa
 test('#5414 project_info of an FPGA project and of a design project: its one implicit node; no nodes line', async () => {
   await P.createProject({ name: 'bl', template: 'blinky-fpga' });
   const f = await call('project_info', { project: 'bl' });
-  assert.deepEqual(f.data.nodes.map(n => [n.id, n.kind, n.implicit, n.board, n.module, n.files]), [['fpga', 'fpga', true, 'basys2', 'top', ['basys2/constraints/top.ucf']]]);
+  assert.deepEqual(f.data.nodes.map(n => [n.id, n.kind, n.implicit, n.board, n.module, n.files]), [['basys2', 'fpga', true, 'basys2', 'top', ['basys2/constraints/top.ucf']]]);
   assert.doesNotMatch(f.text, /nodes:/);
   await P.createProject({ name: 'dl', kind: 'design' });
   const d = await call('project_info', { project: 'dl' });
@@ -66,7 +66,7 @@ test('#5416 project_info\'s system: a multi-device project\'s document, an FPGA 
   const desc = fs.readFileSync(path.join(P.projectDir('bl'), 'silinx.json'), 'utf8');
   const bl = await call('project_info', { project: 'bl' });
   const pj = JSON.parse(desc);
-  assert.deepEqual(bl.data.system, { format: 'silinx-system', version: 2, name: 'bl', links: [], nodes: [{ id: 'fpga', kind: 'fpga', module: 'top', board: 'basys2', variant: '250',
+  assert.deepEqual(bl.data.system, { format: 'silinx-system', version: 2, name: 'bl', links: [], nodes: [{ id: 'basys2', kind: 'fpga', module: 'top', board: 'basys2', variant: '250',
     device: pj.device, constraints: 'basys2/constraints/top.ucf', lang: 'vhdl', pins: {}, interfaces: [], x: 0, y: 0, implicit: true }] });
   assert.deepEqual([fs.readdirSync(P.projectDir('bl'), { recursive: true }).sort(), fs.readFileSync(path.join(P.projectDir('bl'), 'silinx.json'), 'utf8')], [before, desc]);
   const dl = await call('project_info', { project: 'dl' });
@@ -110,6 +110,6 @@ test('#6537 project_info: a System\'s and a single device project\'s tree, the r
   assert.match(ba.text, /\n {2}tree \(the rows of the Design pane and of Simulate, Emulate and Implement\):\n {4}ba \(bench\.circ\.json\)\n {6}uno\n/);
   const bl = await call('project_info', { project: 'bl' });
   // (an FPGA project's: its bench, its board's node under it, #6834)
-  assert.deepEqual(bl.data.tree, { kind: 'bench', node: 'bench', circuit: 'bench/bench.circ.json', children: [{ kind: 'node', node: 'fpga', label: 'Basys2 (xc3s250e-4-cp132)', children: [] }] });
+  assert.deepEqual(bl.data.tree, { kind: 'bench', node: 'bench', circuit: 'bench/bench.circ.json', children: [{ kind: 'node', node: 'basys2', label: 'Basys2 (xc3s250e-4-cp132)', children: [] }] });
   assert.match(bl.text, /\n {2}tree \(the rows of the Design pane and of Simulate, Emulate and Implement\):\n {4}bl \(bench\.circ\.json\)\n {6}Basys2 \(xc3s250e-4-cp132\)\n/);
 });

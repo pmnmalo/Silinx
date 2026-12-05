@@ -9,6 +9,7 @@ import { isDesignOnly, isSystemProject } from './project-kind.js';
 import { SYSTEM_FORMAT, SYSTEM_VERSION, systemFileOf, readSystem } from './system-doc.js';
 import { resolveBoard } from './devices.js';
 import { baseLang } from './system-layout.js';
+import { deviceDir } from './import-source.js';
 
 // the board's variant for the project's device (the Basys2's 100 or 250), none when the board has none or is not known
 function variantOf(board, device) {
@@ -22,8 +23,10 @@ function implicitNode(pj) {
   const at = { pins: {}, interfaces: [], x: 0, y: 0, implicit: true };
   if (isDesignOnly(pj)) return { id: 'design', kind: 'design', module: pj.top || null, board: null, device: null, constraints: null, lang: baseLang({ kind: 'design' }, pj.preferredLanguage), ...at };
   const variant = variantOf(pj.board, pj.device);
-  // (a Zynq board's PS's program, at the project's root, ps/…, #4686)
-  return { id: 'fpga', kind: 'fpga', module: pj.top || null, board: pj.board ?? null, ...(variant != null ? { variant: String(variant) } : {}),
+  // (its id its device's folder, its bench's part's label, when its files are in one (#7013, #7200's step 2: a single
+  // device's node a real one, as a multi-device project's, core/bench-system.js); else fpga, a project of before at its root)
+  // (a Zynq board's PS's program, in its folder's ps/, or at the project's root, ps/…, #4686)
+  return { id: deviceDir(pj) ?? 'fpga', kind: 'fpga', module: pj.top || null, board: pj.board ?? null, ...(variant != null ? { variant: String(variant) } : {}),
     device: pj.device ?? null, constraints: pj.constraints ?? null, ...(pj.ps ? { ps: String(pj.ps) } : {}), ...(pj.psClocks ? { psClocks: pj.psClocks } : {}), lang: baseLang({ kind: 'fpga' }, pj.preferredLanguage), ...at };
 }
 
