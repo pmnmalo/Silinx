@@ -8,6 +8,8 @@ import path from 'node:path';
 import { setupUi, uiTest, makeProject, ROOT } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -18,13 +20,13 @@ const empty = (page) => page.eval(() => document.querySelector('#console-errors'
 const dlgError = (page) => page.eval(() => document.querySelector('.dlg-overlay .hint[style*="error-fg"]').textContent);
 
 uiTest('the empty Errors tab and the Rename dialog\'s error in Portuguese, and in English (#3539)', E, async (page) => {
-  await makeProject(env, { name: 'I18nMsg', top: 'blink', files: { 'src/blink.v': BLINK } });
+  await makeProject(env, { name: 'I18nMsg', top: 'blink', files: { 'xc3s250e/src/blink.v': BLINK } });
   await page.openProject('I18nMsg');
   await page.waitFor(() => document.querySelector('#console-errors')?.textContent === 'No messages.', [], { what: 'the empty Errors tab' });
   await setLang(page, 'pt');
   await page.waitFor(() => document.querySelector('#console-errors').textContent === 'Sem mensagens.', [], { what: 'the empty Errors tab in Portuguese' });
   // Rename with a path out of the project: the check's error beside the field
-  const open = () => page.eval(() => { import('/js/rename.js').then((m) => m.renameDialog('src/blink.v')); });
+  const open = () => page.eval(() => { import('/js/rename.js').then((m) => m.renameDialog('xc3s250e/src/blink.v')); });
   const outside = async (title, button) => {
     await open();
     assert.equal(await page.waitDialog(title), title);
@@ -50,9 +52,9 @@ uiTest('the empty Errors tab and the Rename dialog\'s error in Portuguese, and i
 uiTest('#3931 a text box\'s placeholder in Portuguese, and back in English; its text, the user\'s, not translated', E, async (page) => {
   const fsm = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8'));
   delete fsm.description;
-  await makeProject(env, { name: 'I18nBox', top: 'traffic', files: { 'src/traffic.fsm.json': JSON.stringify(fsm) } });
+  await makeProject(env, { name: 'I18nBox', top: 'traffic', files: { 'xc3s250e/src/traffic.fsm.json': JSON.stringify(fsm) } });
   await page.openProject('I18nBox');
-  await page.eval(() => window.SilinxApp.openFile('src/traffic.fsm.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/traffic.fsm.json'));
   const box = () => page.waitFor(() => { const t = [...document.querySelectorAll('.doc:not([hidden]) textarea')].find((x) => /machine|máquina/.test(x.placeholder)); return t ? [t.placeholder, t.value] : null; }, [], { what: 'the description box' });
   assert.deepEqual(await box(), ['What the machine does (written in the HDL header)', '']);
   // (its text: a word the dictionary has, kept as typed)

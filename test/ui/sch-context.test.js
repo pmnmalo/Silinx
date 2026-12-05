@@ -8,6 +8,8 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { newDoc, netlist, generateHdl } from '../../core/schdoc.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -36,9 +38,9 @@ uiTest('#1556 schematic: Duplicate, Rotate, Mirror, Delete in the right-click me
   doc.wires.push({ id: 'W1', points: [P(60, 100), P(80, 100)] }, { id: 'W2', points: [P(160, 100), P(240, 100), P(240, 120), P(300, 120)] },
     { id: 'W3', points: [P(420, 120), P(480, 120)] });
   doc.labels.push({ id: 'L1', x: 200, y: 100, net: 's' });
-  await makeProject(env, { name: 'CtxPj', top: 'top', files: { 'src/sub.vhd': SUB, 'src/top.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'CtxPj', top: 'top', files: { 'xc3s250e/src/sub.vhd': SUB, 'xc3s250e/src/top.sch.json': JSON.stringify(doc) } });
   await page.openProject('CtxPj');
-  await page.eval(() => window.SilinxApp.openSch('src/top.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/top.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 2, [ED], { what: 'drawn' });
   const getDoc = () => page.eval(() => window.Silinx.active.schEditor.getDoc());
   const doc0 = JSON.stringify(await getDoc());
@@ -193,7 +195,7 @@ uiTest('#2953 a read-only schematic: a symbol\'s right-click menu has Symbol Inf
   doc.symbols.push({ id: 'S1', type: 'inv', name: 'U1', x: 80, y: 90, rot: 0, mirror: false, params: { width: 1 } });
   doc.ports.push({ id: 'P1', name: 'a', dir: 'in', width: 1, x: 60, y: 100 });
   doc.wires.push({ id: 'W1', points: [P(60, 100), P(80, 100)] });
-  await makeProject(env, { name: 'CtxRo', files: { 'src/ro.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'CtxRo', files: { 'xc3s250e/src/ro.sch.json': JSON.stringify(doc) } });
   await page.openProject('CtxRo');
   await page.eval(async (d) => {
     const { mountSchEditor } = await import('/js/sch-editor.js');

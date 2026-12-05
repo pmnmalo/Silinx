@@ -11,6 +11,8 @@ import { generateFsm } from '../../core/fsm-hdl.js';
 
 const ACT = { Fit: 'fit', '+': 'zin', '−': 'zout' };
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -23,12 +25,12 @@ uiTest('#405 FSM editor parts: the view, the history, the inline editing, the po
     transitions: [{ id: 't1', from: 'a', to: 'b', cond: 'x' }, { id: 't2', from: 'a', to: 'c', cond: '!x & y' },
       { id: 't3', from: 'b', to: 'a', cond: '' }, { id: 't4', from: 'c', to: 'a', cond: '', outputs: { z: '1' } }], initial: 'a',
   });
-  await makeProject(env, { name: 'FsmParts', files: { 'src/pri.fsm.json': JSON.stringify(m0, null, 2) } });
+  await makeProject(env, { name: 'FsmParts', files: { 'xc3s250e/src/pri.fsm.json': JSON.stringify(m0, null, 2) } });
   await page.openProject('FsmParts');
   // (#2589: the toolbar's Undo follows the editor at once, opened without a click: it was greyed out until the next click
   // or second, and an Undo clicked meanwhile was lost)
-  assert.equal(await page.eval(async () => { await window.SilinxApp.openFsm('src/pri.fsm.json'); return document.querySelector('#toolbar [data-cmd=undo]').disabled; }), false);
-  await page.waitFor((ed) => window.Silinx.active?.id === 'fsm:src/pri.fsm.json' && document.querySelector(`${ed} [data-trans=t1] .fsm-label`), [ED], { what: 'FSM editor' });
+  assert.equal(await page.eval(async () => { await window.SilinxApp.openFsm('xc3s250e/src/pri.fsm.json'); return document.querySelector('#toolbar [data-cmd=undo]').disabled; }), false);
+  await page.waitFor((ed) => window.Silinx.active?.id === 'fsm:xc3s250e/src/pri.fsm.json' && document.querySelector(`${ed} [data-trans=t1] .fsm-label`), [ED], { what: 'FSM editor' });
   await new Promise((r) => setTimeout(r, 300));   // (the fit when it opened)
   const model = () => page.eval(() => window.Silinx.active.fsmEditor.getModel());
   const tool = async (label) => (label === 'Arrange' && await page.click(`${ED} .tb-more-btn`), /^[↶↷]$/.test(label) ? page.click(`#toolbar [data-cmd=${label === '↶' ? 'undo' : 'redo'}]`) : (ACT[label] ? page.click(`${ED} [data-act=${ACT[label]}]`) : page.click(`${ED} .asm-toolbar .asm-btn`, { text: label })));
