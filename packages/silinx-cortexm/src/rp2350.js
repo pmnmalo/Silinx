@@ -59,6 +59,8 @@ export class Rp2350 {
     this.flash.bytes.fill(0xff);
     bus.alias(0x14000000, 'flash');
     bus.alias(0x1c000000, 'flash');
+    // (the XIP cache's maintenance writes, 0x18000000-0x1bffffff, by set and way: no cache, nothing to do)
+    bus.device('XIP_MAINTENANCE', 0x18000000, 0x4000000, { read: () => 0, write: () => {} });
     this.sram = bus.memory('sram', SRAM, SRAM_SIZE);
     this.bootram = bus.memory('bootram', 0x400e0000, 0x400);
     this.cpu = new Cpu({ bus, core: 'cortex-m33', irqs: 52, priorityBits: 4, log });

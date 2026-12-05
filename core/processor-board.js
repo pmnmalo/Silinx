@@ -91,7 +91,7 @@ while True:
 `;
 // (the boards' starters that are no blinking LED's, by their architecture: their main.py and what it does)
 const OWN_STARTERS = { nrf52: { text: MICROBIT, does: 'beats a heart on its display' } };
-const CIRCUITPYTHON = `# code.py: the starter program of a Raspberry Pi Pico's project (CircuitPython): its LED on and off every half second.
+const CIRCUITPYTHON = (name) => `# code.py: the starter program of a ${name}'s project (CircuitPython): its LED on and off every half second.
 import board
 import digitalio
 import time
@@ -143,7 +143,7 @@ int main(void) {
 export function starterFiles(board, id, runtime = null) {
   const b = mcuBoard(board);
   if (b.arch === 'avr') return { firmware: `${id}/blink.hex`, files: [{ path: `${id}/blink.asm`, text: AVR_ASM }, { path: `${id}/blink.hex`, text: AVR_BLINK_HEX }] };
-  if (b.arch === 'rp2040' && (runtime ?? b.runtimes?.[0]) === 'circuitpython') return { firmware: `${id}/code.py`, files: [{ path: `${id}/code.py`, text: CIRCUITPYTHON }] };
+  if ((runtime ?? b.runtimes?.[0]) === 'circuitpython' && b.runtimes?.includes('circuitpython')) return { firmware: `${id}/code.py`, files: [{ path: `${id}/code.py`, text: CIRCUITPYTHON(b.name) }] };
   if (b.arch === 'rp2040') return { firmware: `${id}/main.py`, files: [{ path: `${id}/main.py`, text: MICROPYTHON(b.name, board === 'pico-w' ? '"LED"' : 25) }] };
   // (a Pico 2's, #6644: its MicroPython's port the RP2's, #7038 its own firmware's; its LED GP25, "LED" there)
   if (b.port === 'rp2') return { firmware: `${id}/main.py`, files: [{ path: `${id}/main.py`, text: MICROPYTHON(b.name, '"LED"') }] };

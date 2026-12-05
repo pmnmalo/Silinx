@@ -415,7 +415,15 @@ Pico's runs on rp2040js: its REPL is its USB serial port, the program typed into
 are its firmware's (its boot, about 30 ms to its USB, as the Pico's). PWM, ADC, SPI, I²C, PIO, DMA and the second core
 are not modelled yet: a program that reaches one is told so (a warning).
 
-Where the firmware cannot be read (the static site: no local server), the node is **behavioural**, as it was before
+Its Python firmware is the Pico's choice (`runtime`, New Project's and its Properties' **Python Firmware**, the MCP's
+`new_project` `runtime`): MicroPython, its default, or **CircuitPython** (#7038, phase 5: Adafruit's 10.3.2 for the
+Pico 2, MIT, pinned and downloaded as MicroPython's), run as the Pico's: its program `code.py` on its CIRCUITPY drive
+(1 MiB from 1 MiB into its flash, as the Pico's, with its folder's other files, `lib/`), its console its serial output
+from `code.py output:` on, a traceback its error; its starter `code.py` blinks its LED with `digitalio`. CircuitPython
+for the RP2350 waits by polling its timer (`time.sleep` too), so it runs about ten times slower than real time here.
+A CircuitPython node whose firmware cannot be read is an error, as the Pico's.
+
+Where MicroPython's firmware cannot be read (the static site: no local server), the node is **behavioural**, as it was before
 (#6644, `core/system-sim-rp2350.js`), and each run says so (a warning): its program runs on the ESP32's engine
 (MicroPython's WebAssembly port, each line 1 µs, a sleep its time) with the RP2 port's `machine`
 (`core/esp32-python.js`'s `rp2` flavour), as below:

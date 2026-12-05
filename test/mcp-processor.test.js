@@ -55,7 +55,7 @@ test('#5756 a Pico under CircuitPython; list_devices\' processor boards; refusal
     '  esp32-c3-devkitm: ESP32-C3-DevKitM-1 (ESP32-C3-MINI-1)', '  esp32-s3-devkitc: ESP32-S3-DevKitC-1 (ESP32-S3-WROOM-1)', '  microbit-v2: BBC micro:bit v2 (nRF52833)', '  nucleo-f401re: Nucleo-F401RE (STM32F401RE)', '  bluepill: Blue Pill (STM32F103C8)']);
   await fails('new_project', { name: 'r1', board: 'arduino-uno', runtime: 'circuitpython' }, 'the Arduino Uno has no Python firmware to choose');
   await fails('new_project', { name: 'r2', board: 'pico', language: 'vhdl' }, 'language: a processor board\'s project has none (its firmware is its program)');
-  await fails('new_project', { name: 'r3', runtime: 'micropython' }, 'runtime: a Raspberry Pi Pico\'s Python firmware: give a processor board (board pico or pico-w)');
+  await fails('new_project', { name: 'r3', runtime: 'micropython' }, 'runtime: a Raspberry Pi Pico\'s Python firmware: give a processor board (board pico, pico-w or pico2)');
   await fails('new_project', { name: 'r4', board: 'pico', start: 'circuit' }, 'a Circuit project (start circuit) has no board: give start circuit or a board, not both');
   const names = (await P.listProjects()).map(x => x.name);
   for (const n of ['r1', 'r2', 'r3', 'r4']) assert.ok(!names.includes(n), `${n} not made`);

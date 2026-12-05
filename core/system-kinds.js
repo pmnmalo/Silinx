@@ -120,13 +120,21 @@ export const NODE_KIND_LIST = [
   {
     // (a Raspberry Pi Pico 2: its RP2350 emulated by silinx-cortexm on MicroPython's own firmware, #7038, its REPL a
     // terminal of its own, `<id>.repl`; where the firmware cannot be read (the static site: no local server), its
-    // MicroPython behavioural, on the ESP32's engine with the RP2 port's machine, #6644, said)
+    // MicroPython behavioural, on the ESP32's engine with the RP2 port's machine, #6644, said; on CircuitPython's firmware
+    // too, as the Pico's, none behavioural)
     id: 'mcu:rp2350', kind: 'mcu', arch: 'rp2350', saves: 'replay', repl: true,
     async load(nodes, { esp32 = null } = {}) {
-      try { await loadRp2350(); rp2350Unread = null; } catch (e) { rp2350Unread = e.message; await prepareEsp32(nodes.map(n => n.id), { backend: esp32 }); }
+      const cp = nodes.filter(n => n.runtime === 'circuitpython'), mp = nodes.filter(n => n.runtime !== 'circuitpython');
+      if (cp.length) await loadRp2350(['circuitpython']);
+      if (!mp.length) return;
+      try { await loadRp2350(); rp2350Unread = null; } catch (e) { rp2350Unread = e.message; await prepareEsp32(mp.map(n => n.id), { backend: esp32 }); }
     },
     create(n, ctx) {
       const opts = { board: n.board, program: program(n, ctx), files: program(n, ctx)?.files };
+      if (n.runtime === 'circuitpython') {
+        const node = rp2350Contract({ ...opts, runtime: 'circuitpython' });
+        return { node, terminal: replOf({ node }) };
+      }
       if (rp2350Loaded()) {
         const node = rp2350Contract(opts);
         return { node, terminal: replOf({ node }) };

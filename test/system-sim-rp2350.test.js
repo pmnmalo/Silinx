@@ -40,7 +40,7 @@ async function run(py, ms, { type = null, sys = SYS() } = {}) {
 test('#6644 the Pico 2: an RP2350 board of the Pico\'s Board Type, its pins the Pico\'s, its node MicroPython behavioural', () => {
   const b = mcuBoard('pico2');
   assert.deepEqual([b.name, b.arch, mcuType(b), b.mcu, b.clockHz, b.vio, b.pinPrefix, b.port, b.firmwares, b.langs, b.runtimes],
-    ['Raspberry Pi Pico 2', 'rp2350', 'rp2040', 'RP2350', 150e6, 3.3, 'GP', 'rp2', ['py'], ['micropython'], undefined]);
+    ['Raspberry Pi Pico 2', 'rp2350', 'rp2040', 'RP2350', 150e6, 3.3, 'GP', 'rp2', ['py'], ['micropython'], ['micropython', 'circuitpython']]);   // (its Python firmwares the Pico's, #7038)
   assert.deepEqual(b.pins, mcuBoard('pico').pins);
   assert.deepEqual([b.uarts, b.spis, b.i2cs], [{ UART0: { tx: 'GP0', rx: 'GP1' }, UART1: { tx: 'GP4', rx: 'GP5' } },
     { SPI0: { sck: 'GP18', mosi: 'GP19', miso: 'GP16', ss: 'GP17' }, SPI1: { sck: 'GP10', mosi: 'GP11', miso: 'GP8', ss: 'GP9' } },

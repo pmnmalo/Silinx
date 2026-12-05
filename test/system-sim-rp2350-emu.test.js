@@ -4,19 +4,21 @@
 // its raw REPL over its USB serial port: its LED's edges at its sleeps' times, its prints its console's, a traceback its
 // error; its folder's other files as modules; an input pin read, its pull-up a weak level; UART(0) on GP0 and GP1 to a
 // terminal both ways, as its frames on the pins; its state saved and restored (replayed); the debugger's breakpoint and
-// steps (borrowed from the Pico's node); a System's run on it says nothing (no warnings). (The behavioural fallback where
+// steps (borrowed from the Pico's node); a System's run on it says nothing (no warnings). On CircuitPython's firmware
+// (phase 5: its raspberry_pi_pico2 .uf2, from the same folder): code.py on its CIRCUITPY drive with its folder's lib/,
+// its console from "code.py output:" on, GP25 by digitalio at time.sleep's times, its traceback its error. (The behavioural fallback where
 // the firmware cannot be read: test/system-sim-rp2350.test.js.)
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
-import { loadRp2350, rp2350Contract, RP2350_EMU_FIDELITY } from '../core/system-sim-rp2350-emu.js';
+import { loadRp2350, rp2350Contract, RP2350_EMU_FIDELITY, RP2350_CP_FIDELITY } from '../core/system-sim-rp2350-emu.js';
 import { contractProblems, engineOf } from '../core/system-contract.js';
 import { prepareSystem, systemReport, disposeSystem } from '../core/system-run.js';
 import { stackText } from '../core/system-debug.js';
 
 process.env.SILINX_RP2040_CACHE ??= path.join(os.tmpdir(), 'silinx-rp2040');
-before(async () => { await import('../server/rp2040-firmware.js'); await loadRp2350(); });
+before(async () => { await import('../server/rp2040-firmware.js'); await loadRp2350(['micropython', 'circuitpython']); });
 const runs = [];
 after(() => runs.forEach(disposeSystem));
 
@@ -92,4 +94,19 @@ test('#7038 the debugger on the Pico 2: its program stopped at its breakpoint, I
   assert.deepEqual(on({ mode: 'continue' }), [10, 'main (pico2/main.py:10)']);
   assert.deepEqual(state().vars, [{ name: 'count', value: '1' }]);
   assert.deepEqual([r.sim.messages('error'), r.sim.messages('warning')], [[], []]);
+});
+
+test('#7038 CircuitPython on the Pico 2: code.py on its drive with lib/, its console from "code.py output:", GP25 by digitalio every 100 ms, its traceback its error', { timeout: 180000 }, () => {
+  const py = ['import board, digitalio, time', 'import util', 'led = digitalio.DigitalInOut(board.LED)', 'led.direction = digitalio.Direction.OUTPUT',
+    'for i in range(3):', '    led.value = not led.value', '    print("tick", util.twice(i))', '    time.sleep(0.1)', 'print(1 / 0)', ''].join('\n');
+  const node = rp2350Contract({ runtime: 'circuitpython', program: { name: 'pico2/code.py', data: py }, files: [{ name: 'lib/util.py', data: 'def twice(x):\n    return 2 * x\n' }] });
+  assert.deepEqual(node.fidelity, RP2350_CP_FIDELITY);
+  const r = node.run(650 * MS, []);
+  // (GP25 CircuitPython's status LED too, before code.py and after its error: the program's an output at 0, then its
+  // three toggles)
+  const edges = r.outputs.filter((x) => x.pin === 'GP25' && x.t > 250 * MS && x.t < 550 * MS);
+  assert.deepEqual(edges.map((e) => e.value), [0, 1, 0, 1]);
+  for (let i = 2; i < edges.length; i++) assert.ok(Math.abs((edges[i].t - edges[i - 1].t) / MS - 100) < 1, `100 ms: ${(edges[i].t - edges[i - 1].t) / MS}`);
+  assert.match(text(node), /^code\.py output:\r\ntick 0\r\ntick 2\r\ntick 4\r\nTraceback \(most recent call last\):\r\n {2}File "code\.py", line 9, in <module>\r\nZeroDivisionError: division by zero\r\n/);
+  assert.deepEqual(node.messages().map((m) => [m.kind, m.text]), [['error', 'its program: Traceback (most recent call last): | File "code.py", line 9, in <module> | ZeroDivisionError: division by zero']]);
 });
