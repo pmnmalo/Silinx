@@ -1014,9 +1014,10 @@ async function setupPlaywright({ server, offline }) {
 // an engine failure as a crashed page is, when it is all the page errors said (its address as CI's log said it too,
 // "http: /127.0.0.1:…", which the first pattern did not take, #4464)
 // Firefox's the same (#4471): a module's dynamic import from the local server failed
+// (a failed import the app caught and logged, console.error's, as its uncaught one, #7173)
 const LOAD_FAILURE = {
-  webkit: /^uncaught: (\w*: )?(Fetch API cannot load http:(\/\/| \/)127\.0\.0\.1:\d+\/.* due to access control checks\.|(Unhandled Promise Rejection: )?TypeError: Importing a module script failed\.)$/,
-  firefox: /^uncaught: (TypeError: )?error loading dynamically imported module: http:(\/\/| \/)127\.0\.0\.1:\d+\/\S+$/,
+  webkit: /^(uncaught: (\w*: )?(Fetch API cannot load http:(\/\/| \/)127\.0\.0\.1:\d+\/.* due to access control checks\.|(Unhandled Promise Rejection: )?TypeError: Importing a module script failed\.)|console\.error: TypeError: Importing a module script failed\.)$/,
+  firefox: /^(uncaught: (TypeError: )?|console\.error: TypeError: )error loading dynamically imported module: http:(\/\/| \/)127\.0\.0\.1:\d+\/\S+$/,
 };
 // a report-only Content-Security-Policy's own console lines (#7240, #7241): WebKit's reports ("[Report Only] …") and its
 // note that a report-only policy without report-to has no effect; Firefox's ("… (Report-Only policy) …", and its note that
