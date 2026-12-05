@@ -12,8 +12,6 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env, P;
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => {
   env = await setupUi();
   // (another process's writes: the MCP server's own functions, on the server's workspace)

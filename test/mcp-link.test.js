@@ -13,8 +13,6 @@ import { QR_MAX_BYTES } from '../core/qr.js';
 import { kicadPartsProject } from './link-parts-helpers.js';
 
 let tmp;
-// (its files in the device's folder, as the product's: #7013, #7200; an example's link opened again over its project, #7300)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { tmp = fs.realpathSync(await scratchEnv('silinx-mcp-link-')); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 

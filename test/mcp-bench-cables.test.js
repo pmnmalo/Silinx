@@ -8,8 +8,6 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 import { setBuildChannel } from '../core/build-channel.js';
 import { EDIT_SYSTEM_GONE } from '../server/mcp-system.js';
 

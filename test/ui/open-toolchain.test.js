@@ -19,8 +19,6 @@ let env;
 // the server's bit database: the shipped one, plus the (empty) pads of the XC3S250E in the TQ144
 // package, whose device description does not ship (the case where Silinx offers to build it)
 const dbDir = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-ui-bitdb-'));
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => {
   // (with its folders: the Spartan-6's databases, bitdb/s6, #732)
   fs.cpSync(DB_DIR, dbDir, { recursive: true });

@@ -14,8 +14,6 @@ import { scratchEnv } from './server-helpers.js';
 import { normalizeFsm, generateFsm } from '../core/fsm.js';
 import { randomVectors, runHdl, runModel } from './fsm-sim.js';
 
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 
 let tmp;
 before(async () => {

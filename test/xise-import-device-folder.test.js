@@ -11,8 +11,6 @@ import { exportXise } from '../core/xise.js';
 import { defaultUcf } from '../core/import-source.js';
 
 let tmp;
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => { tmp = await scratchEnv('silinx-xise-import-folder-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 

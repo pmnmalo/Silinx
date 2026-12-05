@@ -23,8 +23,6 @@ const filesOf = (dir, base = '') => Object.fromEntries(fs.readdirSync(path.join(
 }));
 
 let env, site, gh;
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => {
   env = await setupUi({ server: false });
   if (env.skip) return;

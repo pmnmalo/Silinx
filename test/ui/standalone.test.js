@@ -52,8 +52,6 @@ let env, plain, html, site, server, siteUrl, build, skip = null;
 const served = [];   // (the paths the site served, #967)
 const servedAt = new Map();   // (when each was first served, #4628: Date.now())
 let unreachable = false;   // (the site out of reach: its connections closed unanswered, #1051)
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => {
   env = await setupUi({ server: false });
   if (env.skip) return;

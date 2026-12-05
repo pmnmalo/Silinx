@@ -26,8 +26,6 @@ import { fakeDirectory } from './fixtures/fs-access-fake.js';
 import { memStorage } from './fixtures/mem-storage.js';
 import { scratchEnv, ROOT } from './server-helpers.js';
 
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 
 let tmp, P, V, handle;
 before(async () => {

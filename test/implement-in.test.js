@@ -10,8 +10,6 @@ import { setModuleParts, partPins } from '../core/circuit-parts.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { boardPinLocs } from '../core/system-constraints.js';
 
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 
 const port = (name, dir, width = 1) => ({ name, dir, width });
 setModuleParts([modulePart({ name: 'g', ports: [port('a', 'in'), port('led', 'out', 2)] }, 'src/g.vhd').def]);

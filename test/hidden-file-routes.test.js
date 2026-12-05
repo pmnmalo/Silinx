@@ -21,8 +21,6 @@ const q = encodeURIComponent;
 const put = (rel, text) => { const f = path.join(ws, 'p', rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, text); };
 const has = rel => fs.existsSync(path.join(ws, 'p', rel));
 
-// (its files in the device's folder, as the product's: #7013, #7200)
-process.env.SILINX_DEVICE_FOLDERS = '1';
 before(async () => {
   tmp = fs.realpathSync(await scratchEnv('silinx-hidden-routes-'));
   ws = process.env.SILINX_WORKSPACE;
