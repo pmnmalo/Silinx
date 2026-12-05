@@ -107,7 +107,13 @@ async function moduleViews(name, pj, nodes, tree) {
   for (const f of (await P.fileTree(name)).filter((x) => /\.circ\.json$/i.test(x) && !/^build\//.test(x))) { try { circuits[f] = JSON.parse(await P.readFile(name, f)); } catch { /* not read */ } }
   const own = isSystemProject(pj) ? null : pj.top || null;
   const topOf = (id) => nodes.find((n) => n.id === id)?.module || (nodes.length === 1 ? own : null);
-  return { modules: U.moduleUses(lib, { circuits }), instances: tree ? U.withInstances(tree, lib, { topOf, chipsOf: (c) => U.chipsOfCircuit(circuits[c]) }) : null };
+  // (the project's own modules, none of Silinx's (#7397), and the instances a device's top uses (#7396), as the Design
+  // pane's Modules)
+  const files = new Set([...(await P.fileTree(name)), ...(pj.files || []).map((f) => f.path)]);
+  const { VIEW_RE } = await import('../core/view-hdl.js');
+  const mods = [...lib.modules.values()].filter((m) => m.kind !== 'package' && U.ownModule(m, { files, drawingOf: (f) => (VIEW_RE.test(f) ? f : null) })).map((m) => m.name);
+  const used = U.usedModules(lib, [pj.top, ...nodes.map((n) => n.module)]);
+  return { modules: U.moduleUses(lib, { modules: mods, circuits, used }), instances: tree ? U.withInstances(tree, lib, { topOf, chipsOf: (c) => U.chipsOfCircuit(circuits[c]) }) : null };
 }
 // its instances' tree said: a device's row as the tree's, an instance `name : module`, a chip's `[chip]` (#7198)
 const instanceLines = (top, name) => treeText(top, (r) => (r.kind === 'chip' ? `${r.instance} : ${r.module} [chip]` : r.kind === 'instance' ? (r.top ? `${r.module} (top)` : `${r.instance} : ${r.module}`)

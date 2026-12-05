@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { compile } from '../core/compile.js';
-import { moduleUses, instanceTree, usesLine } from '../core/module-uses.js';
+import { moduleUses, instanceTree, usesLine, usedModules, ownModule } from '../core/module-uses.js';
 
 const V = (name, body = 'y <= a;', decl = '') => `library ieee;\nuse ieee.std_logic_1164.all;\nentity ${name} is port (a : in std_logic; y : out std_logic); end ${name};\narchitecture r of ${name} is ${decl}begin ${body} end r;\n`;
 const SRC = [{ path: 'src/top.vhd', text: V('top', 'u1 : entity work.mid port map (a, open); u2 : entity work.mid port map (a, y);') },
@@ -66,5 +66,40 @@ test('#7198 the MCP\'s project_info: the modules with their uses, the instances 
     assert.deepEqual(lines.slice(at + 1, at + 10), ['    pp (bench.circ.json)', '      Basys2 (xc3s250e-4-cp132)', '        pong (top)', '          db1 : debounce', '          db2 : debounce',
       '          dbL : debounce', '          dbR : debounce', '          display : sevenseg', '  stored in the folder <workspace>/pp on the disk; last back-up: none recorded']);
     assert.deepEqual(r.data.instances.children[0].children[0].children.map((x) => `${x.instance}:${x.module}`), ['db1:debounce', 'db2:debounce', 'dbL:debounce', 'dbR:debounce', 'display:sevenseg']);
+  } finally { await fsp.rm(tmp, { recursive: true, force: true }); }
+});
+
+// #7396: only the instances in a module a top uses counted; #7397: a project's own module, none of Silinx's
+test('#7396 #7397 usedModules: a top and every module under it; moduleUses\'s used counts their instances alone; ownModule: the project\'s', () => {
+  const lib = compile([{ path: 'src/leaf.vhd', text: V('leaf') },
+    { path: 'src/top.vhd', text: V('top', 'u1 : entity work.leaf port map (a, open); u2 : entity work.leaf port map (a, y);') },
+    { path: 'src/orphan.vhd', text: V('orphan', 'u3 : entity work.leaf port map (a, y);') }]);
+  const used = usedModules(lib, ['top', null]);
+  assert.deepEqual([...used].sort(), ['leaf', 'top']);
+  assert.deepEqual(moduleUses(lib, { used }).map(usesLine), ['leaf ×2 (u1 in top, u2 in top)', 'orphan ×0', 'top ×0']);
+  assert.deepEqual(moduleUses(lib).map((u) => u.uses.length), [3, 0, 0], 'none given: every instance, as before');
+  const files = new Set(['src/top.vhd', 'src/top.sch.json']);
+  assert.equal(ownModule({ name: 'top', file: 'src/top.vhd' }, { files }), true);
+  assert.equal(ownModule({ name: 'ADD8', file: 'lib/ADD8.vhd' }, { files }), false, 'a palette symbol\'s composition: not a project file');
+  const drawingOf = (f) => (f === 'src/top.vhd' ? 'src/top.sch.json' : null);
+  assert.deepEqual(['top', 'top_add'].map((name) => ownModule({ name, file: 'src/top.vhd' }, { files, drawingOf })), [true, false], 'a drawing\'s HDL: its own module only');
+});
+
+test('#7396 #7397 the MCP\'s project_info: the instances a top uses, none of Silinx\'s modules, as the Design pane\'s Modules', async () => {
+  const fsp = await import('node:fs/promises');
+  const { scratchEnv } = await import('./server-helpers.js');
+  const tmp = await scratchEnv('silinx-module-uses-7396-');
+  try {
+    const P = await import('../server/projects.js');
+    const { handle } = await import('../server/mcp.js');
+    let id = 0;
+    const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result; assert.equal(r.isError, false, r.content[0].text); return { text: r.content[0].text, data: r.structuredContent }; };
+    await call('new_project', { name: 'ou', board: 'basys2' });
+    await P.writeFile('ou', 'basys2/src/leaf.vhd', V('leaf'));
+    await P.writeFile('ou', 'basys2/src/top.vhd', V('top', 'u1 : entity work.leaf port map (a, open); u2 : entity work.leaf port map (a, y);'));
+    await P.writeFile('ou', 'basys2/src/orphan.vhd', V('orphan', 'u3 : entity work.leaf port map (a, y);'));
+    await call('set_top', { project: 'ou', top: 'top' });
+    const r = await call('project_info', { project: 'ou' });
+    assert.ok(r.text.split('\n').includes('  modules (their uses): leaf ×2; orphan ×0; top ×0'), r.text);
   } finally { await fsp.rm(tmp, { recursive: true, force: true }); }
 });

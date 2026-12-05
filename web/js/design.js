@@ -272,6 +272,14 @@ export function moduleBadges(name) {
   return withoutHdlBadges([sch ? { text: viewBadge(sch), base: true } : null, views.gates && (isTt(sch) || isCirc(sch)) ? { text: 'Schematic' } : null, isPn(sch) ? { text: 'FSM' } : null, wz ? { text: wz, base: true } : null,
     drawn || (sch && !views.hdl) ? null : { text: hdlBadge(info.lang, info.file), base: !sch && !wz }].filter(Boolean));
 }
+/** A module's icon as its Hierarchy row's (#7394): its drawing's, else its C's, else its HDL's language. */
+export function moduleIcon(name) {
+  const info = moduleInfo(name);
+  if (!info) return 'module';
+  const drawn = /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/.test(info.file) ? info.file : null;
+  const sch = drawn || viewOfModule(info.name, info.file);
+  return sch ? viewIcon(sch) : isC(info.file) ? 'file' : info.lang === 'vhdl' ? 'vhdl' : 'verilog';
+}
 /** A module's source opened as its Design row's double-click opens it: its drawing, its wizard, else its HDL (SSim's Go
  *  To Source in the Tasks interface, #1385). */
 export function openModuleSource(name) {

@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { newDoc, normalizeDoc, symbolPins } from '../../core/schdoc.js';
 
 let env;
 // (its files in the device's folder, as the product's: #7013, #7200)
@@ -103,4 +104,51 @@ uiTest('#7197 a module dropped on a multi-device project\'s FPGA: in its Modules
   assert.deepEqual(bench.parts.find((p) => p.label === 'fpga').modules, ['extra']);
   assert.ok(fs.existsSync(path.join(env.server.workspace, 'ModsSys', 'src', 'extra.vhd')), 'its source where it is');
   assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
+});
+
+// a schematic of one ADD8 (its HDL with Silinx's own adder module, top_add, beside top's)
+function adderDoc() {
+  const doc = newDoc('top', 'vhdl');
+  const sy = { id: 'S1', type: 'add', x: 400, y: 300, rot: 0, mirror: false, name: 'U1', params: { width: 8, cin: true, cout: true, bits: false } };
+  doc.symbols.push(sy);
+  for (const q of symbolPins(sy)) { const dx = q.dir === 'in' ? -80 : 80; doc.ports.push({ id: `P${q.name}`, name: q.name, dir: q.dir, width: q.width || 1, x: q.x + dx, y: q.y }); doc.wires.push({ id: `W${q.name}`, points: [{ x: q.x + dx, y: q.y }, { x: q.x, y: q.y }] }); }
+  return normalizeDoc(doc);
+}
+const V = (n, body = '') => `library ieee; use ieee.std_logic_1164.all;\nentity ${n} is port (a : in std_logic; y : out std_logic); end ${n};\narchitecture rtl of ${n} is\n${body ? 'begin\n' + body : 'begin y <= a;'}\nend rtl;\n`;
+
+// #7393 #7394 #7395 #7396 #7397 #7398: the Modules' rows as the Hierarchy's (its twisty's place, its source type's icon), its
+// source's own type alone, its count the instances a top uses, none of Silinx's own modules, its [Add Source]; Portuguese
+uiTest('#7393-#7398 the Modules: rows as the Hierarchy\'s, its own type only, the instances used, no module of Silinx\'s, [Add Source]; Portuguese', () => env, async (page) => {
+  await makeProject(env, { name: 'ModsLook', template: 'traffic-fpga' });
+  await page.openProject('ModsLook');
+  await page.leftTab('design');
+  await page.waitFor(() => document.querySelector('#mods .mod-row[data-module="traffic"]'), [], { what: 'the modules', timeout: 30000 });
+  // (its twisty's place first, as a Hierarchy row's; its icon its Hierarchy row's: the state diagram's)
+  assert.equal(await page.eval(() => document.querySelector('#mods .mod-row[data-module="traffic"]').firstElementChild.className), 'twisty');
+  const ico = (sel) => page.eval((s) => document.querySelector(s)?.children[1]?.outerHTML, sel);
+  assert.equal(await ico('#mods .mod-row[data-module="traffic"]'), await ico('#hier .row[data-module="traffic"]'));
+  // (its source's own type alone: [FSM], no ⁞VHDL-93⁞)
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#mods [data-module="traffic"] .badge')].map((b) => [b.textContent, b.classList.contains('base')])), [['FSM', true]]);
+  // (its [Add Source] in front of its title: New Source)
+  assert.deepEqual(await page.eval(() => [...document.querySelector('.mods-caption').children].map((c) => c.textContent)), ['▾', 'Add Source', 'Modules']);
+  await page.click('.mods-caption [data-tag=add]');
+  await page.waitDialog('Add Source');
+  await page.dialogButton('Cancel');
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    await page.waitFor(() => document.querySelector('.mods-caption [data-tag=add]')?.textContent === 'Adicionar Fonte', [], { what: 'its button in Portuguese' });
+  } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
+  // (its count the instances a top uses: leaf in top twice, and once in orphan, which no top uses: ×2)
+  await makeProject(env, { name: 'ModsUsed', top: 'top', files: {
+    'xc3s250e/src/leaf.vhd': V('leaf'),
+    'xc3s250e/src/top.vhd': V('top', 'u1 : entity work.leaf port map (a => a, y => open);\nu2 : entity work.leaf port map (a => a, y => y);'),
+    'xc3s250e/src/orphan.vhd': V('orphan', 'u3 : entity work.leaf port map (a => a, y => y);') } });
+  await page.openProject('ModsUsed');
+  await page.waitFor(() => document.querySelector('#mods .mod-row[data-module="leaf"]'), [], { what: 'its modules', timeout: 30000 });
+  assert.deepEqual(await mods(page), ['leaf ×2', 'orphan ×0', 'top ×0']);
+  // (none of Silinx's own: the adder made for a schematic's ADD8, top_add, not listed)
+  await makeProject(env, { name: 'ModsAdd', top: 'top', files: { 'xc3s250e/src/top.sch.json': JSON.stringify(adderDoc()) } });
+  await page.openProject('ModsAdd');
+  await page.waitFor(() => document.querySelector('#mods .mod-row[data-module="top"]'), [], { what: 'its module', timeout: 30000 });
+  assert.deepEqual(await mods(page), ['top ×0']);
 });
