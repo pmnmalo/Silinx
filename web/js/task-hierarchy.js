@@ -35,7 +35,7 @@ export function hierarchyDefs(pj, rows, task) {
 /** The top module `top`'s row (no source's badge), its processes `procs` under it. */
 export const topDef = (top, procs, task) => row(`${task}-top`, top, 'moduleTop', procs);
 
-/** The objects of the module `name`: its instances (`inst - module`, as the Design pane names them), each with its own
+/** The objects of the module `name`: its instances (`inst : module`, as the Design pane names them, #7198), each with its own
  *  under it; a circuit's parts none (#4216). `app`: web/js/app.js's (its moduleInfo, instancesOf: not imported, this
  *  module loads in Node too). */
 export function objectsOf(app, name, depth = 0) {
@@ -43,7 +43,7 @@ export function objectsOf(app, name, depth = 0) {
   const info = moduleInfo(name);
   if (!info?.mod || depth > 30) return [];
   return instanceOrder(instancesOf(info.mod)).filter(k => !designState.partModules?.has(String(k.module).toLowerCase())).map(k => ({
-    label: String(k.name).toLowerCase() !== String(k.module).toLowerCase() ? `${k.name} - ${k.module}` : k.module,
+    label: String(k.name).toLowerCase() !== String(k.module).toLowerCase() ? `${k.name} : ${k.module}` : k.module,
     ico: 'module', raw: true, children: objectsOf(app, k.module, depth + 1),
   }));
 }

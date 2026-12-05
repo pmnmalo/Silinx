@@ -84,7 +84,7 @@ uiTest('New Project wizard: every device family (no board), the device list foll
   // from the blinky example: its sources, hierarchy and constraints
   const r = await newProject(page, { name: 'FromExample', template: 'blinky-fpga', board: 'basys2' });
   assert.equal(r.project.top, 'top');
-  await page.waitFor(() => [...document.querySelectorAll('#hier .lbl')].some((e) => e.textContent === 'u_knight - knight'));
+  await page.waitFor(() => [...document.querySelectorAll('#hier .lbl')].some((e) => e.textContent === 'u_knight : knight'));
   const files = r.project.files.map((x) => x.path).sort();
   assert.ok(files.includes('src/top.vhd') && files.includes('sim/tb_top.vhd'), files.join(','));
   assert.equal(await readWs(env, 'FromExample', 'src/counter.v').then((t) => /module prescaler/.test(t)), true);
@@ -762,7 +762,7 @@ uiTest('Silinx and Xilinx zip: export, import as a new project, and a failing im
   const ise = await env.server.api('GET', '/api/projects/FromIse');
   assert.equal(ise.top, 'top');
   for (const f of ['src/top.vhd', 'src/knight.vhd', 'src/counter.v', 'constraints/top.ucf']) assert.ok(ise.fileTree.includes(f), `${f} imported: ${ise.fileTree}`);
-  assert.ok(await page.eval(() => [...document.querySelectorAll('#hier .lbl')].some((e) => e.textContent === 'u_knight - knight')));
+  assert.ok(await page.eval(() => [...document.querySelectorAll('#hier .lbl')].some((e) => e.textContent === 'u_knight : knight')));
 
   // a broken zip imported over an existing (open) project: error, and the existing project is still there
   await page.openProject('ZipCopy');

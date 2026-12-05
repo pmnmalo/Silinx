@@ -231,9 +231,9 @@ const hierRows = (page) => page.eval(() => [...document.querySelectorAll('#hier 
 }));
 // a badge of a composition's row under the ADD4 U1 (its FA1 U2)
 const faBadge = (page, text) => page.eval((t) => {
-  const u1 = [...document.querySelectorAll('#hier li')].find((li) => li.querySelector(':scope > .row .lbl')?.textContent === 'U1 - ADD4');
+  const u1 = [...document.querySelectorAll('#hier li')].find((li) => li.querySelector(':scope > .row .lbl')?.textContent === 'U1 : ADD4');
   if (u1.querySelector(':scope > .row .twisty')?.textContent === '▸') u1.querySelector(':scope > .row .twisty').click();
-  [...[...u1.querySelectorAll('li > .row')].find((r) => r.querySelector('.lbl').textContent === 'U2 - FA1').querySelectorAll('.badge')].find((b) => b.textContent === t).click();
+  [...[...u1.querySelectorAll('li > .row')].find((r) => r.querySelector('.lbl').textContent === 'U2 : FA1').querySelectorAll('.badge')].find((b) => b.textContent === t).click();
 }, text);
 
 // #4984: the Design pane shows a palette symbol's block as its composition (ADD8, then its ADD4s, then their FA1s), not
@@ -242,14 +242,14 @@ const faBadge = (page, text) => page.eval((t) => {
 uiTest('#4984 #5033 the Design pane: an ADD8 as its composition, [Schematic] and its HDL; an FDCE no row; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'CompHier', files: { 'src/top.sch.json': JSON.stringify(adderFfDoc()) }, top: 'top' });
   await page.openProject('CompHier');
-  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent === 'u1 - ADD8'), [], { what: 'its composition\'s row' });
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent === 'u1 : ADD8'), [], { what: 'its composition\'s row' });
   const all = await hierRows(page);
-  const at = all.findIndex((r) => r.trim().startsWith('u1 - ADD8'));
-  const fa = (i) => `    U${i} - FA1 [Schematic*] [VHDL-93] (composition)`;
+  const at = all.findIndex((r) => r.trim().startsWith('u1 : ADD8'));
+  const fa = (i) => `    U${i} : FA1 [Schematic*] [VHDL-93] (composition)`;
   assert.deepEqual(all.slice(at).map((r) => r.slice(all[at].indexOf('u1'))), [
-    'u1 - ADD8 [Schematic*] [VHDL-93] (composition)',
-    '  U0 - ADD4 [Schematic*] [VHDL-93] (composition)', fa(0), fa(1), fa(2), fa(3),
-    '  U1 - ADD4 [Schematic*] [VHDL-93] (composition)', fa(0), fa(1), fa(2), fa(3)], 'the FDCE\'s block no row');
+    'u1 : ADD8 [Schematic*] [VHDL-93] (composition)',
+    '  U0 : ADD4 [Schematic*] [VHDL-93] (composition)', fa(0), fa(1), fa(2), fa(3),
+    '  U1 : ADD4 [Schematic*] [VHDL-93] (composition)', fa(0), fa(1), fa(2), fa(3)], 'the FDCE\'s block no row');
   assert.ok(!all.some((r) => /top_add|top_fdce/i.test(r)), 'not the HDL generated for them');
   // its schematic badge: the composition at U1 › U2
   await faBadge(page, 'Schematic');
@@ -262,7 +262,7 @@ uiTest('#4984 #5033 the Design pane: an ADD8 as its composition, [Schematic] and
   assert.equal(await page.eval(() => document.querySelector('.doc:not([hidden]) .gen-banner').textContent), 'Read-only, generated from FA1 (composition)');
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((r) => r.querySelector('.lbl').textContent === 'u1 - ADD8' && /Esquemático/.test(r.textContent) && /\(composição\)/.test(r.textContent)), [], { what: 'its rows in Portuguese' });
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((r) => r.querySelector('.lbl').textContent === 'u1 : ADD8' && /Esquemático/.test(r.textContent) && /\(composição\)/.test(r.textContent)), [], { what: 'its rows in Portuguese' });
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
 });
 
@@ -270,9 +270,9 @@ uiTest('#4984 #5033 the Design pane: an ADD8 as its composition, [Schematic] and
 uiTest('#5033 a design project: a composition\'s rows [Schematic] only, no HDL badge', E, async (page) => {
   await makeProject(env, { name: 'CompHierD', kind: 'design', files: { 'src/top.sch.json': JSON.stringify(adderFfDoc()) } });
   await page.openProject('CompHierD');
-  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent === 'u1 - ADD8'), [], { what: 'its composition\'s row' });
-  const all = await hierRows(page), at = all.findIndex((r) => r.trim().startsWith('u1 - ADD8'));
-  assert.equal(all[at].trim(), 'u1 - ADD8 [Schematic*] (composition)');
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent === 'u1 : ADD8'), [], { what: 'its composition\'s row' });
+  const all = await hierRows(page), at = all.findIndex((r) => r.trim().startsWith('u1 : ADD8'));
+  assert.equal(all[at].trim(), 'u1 : ADD8 [Schematic*] (composition)');
   assert.ok(all.filter((r) => /\(composition\)/.test(r)).every((r) => !/VHDL|Verilog/.test(r)), 'no HDL badge');
   assert.ok(!all.some((r) => /fdce/i.test(r)), 'the FDCE no row');
 });

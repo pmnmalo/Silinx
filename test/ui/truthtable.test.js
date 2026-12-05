@@ -587,7 +587,7 @@ end rtl;
     assert.deepEqual(simTable(code, `fa.${ext}`, 'fa'), fa.table);
     // the Design pane: top instances it, its row [Algebra*] [Schematic] [B]
     await page.waitFor((l) => [...document.querySelectorAll('#hier .row')].some((r) => /fa$/.test(r.querySelector('.lbl').textContent) && [...r.querySelectorAll('.badge')].some((b) => b.textContent === l)), [B], { what: `the row of fa with [${B}]` });
-    assert.deepEqual(await row('u_fa - fa'), ['Algebra', 'Schematic', B]);
+    assert.deepEqual(await row('u_fa : fa'), ['Algebra', 'Schematic', B]);
     await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
     await page.waitFor(() => window.Silinx.active?.id === 'file:src/top.vhd');
     assert.deepEqual(await problemRows(page), []);
@@ -616,7 +616,7 @@ end rtl;
     '✓Como nas Definições', 'Eletrónica / Engenharia: a\u0305.b + c', 'Só texto: /a.b + c', 'Lógica / Teoria de conjuntos: ¬a ∧ b ∨ c', 'VHDL: (not a and b) or c', 'Verilog: (~a & b) | c']);   // (its notation, #3939)
   assert.deepEqual(await page.eval((t) => [...document.querySelectorAll(`${t} .tt-nand b, ${t} .tt-nor b, ${t} .tt-nand .tt-cost`)].map((b) => b.textContent), T), ['Forma NAND', '4 termo(s), 12 literal(is); portas: 3 NAND2, 4 NAND3, 1 NAND4', 'Forma NOR']);
   // the Design pane's badges and the schematic's bar
-  assert.deepEqual(await page.eval(() => [...[...document.querySelectorAll('#hier .row')].find((r) => r.querySelector('.lbl').textContent === 'u_fa - fa').querySelectorAll('.badge')].map((b) => b.textContent)), ['Álgebra', 'Esquemático', 'VHDL-93']);
+  assert.deepEqual(await page.eval(() => [...[...document.querySelectorAll('#hier .row')].find((r) => r.querySelector('.lbl').textContent === 'u_fa : fa').querySelectorAll('.badge')].map((b) => b.textContent)), ['Álgebra', 'Esquemático', 'VHDL-93']);
   assert.equal(await page.eval(() => window.Silinx.docs.find((d) => d.id === 'ttsch:src/fa.bool.json').el.querySelector('.se-banner').textContent), 'Só de leitura, gerado a partir de fa.bool.json');
   assert.equal(await page.eval((t) => document.querySelector(`${t} .tt-expr-in`).title, T), "Operadores: / ' ~ (NOT), . · * (AND), ⊕ ^ ou xor (XOR), xnor, + (OR)");
   await setLang('en');

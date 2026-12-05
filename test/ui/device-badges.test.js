@@ -63,21 +63,21 @@ uiTest('#6157 #6158 a Pico\'s single device project: its shield [Circuit] alone,
 });
 
 uiTest('#6157 an FPGA single device project (as before): a state diagram [FSM] [Schematic] [VHDL], its tip the base\'s; its menu Set as Top Module', E, async (page) => {
-  await open(page, { name: 'BadgesFpga', template: 'traffic-fpga' }, 'u_fsm - traffic (traffic.fsm.json)');
-  assert.deepEqual(await badges(page, ['u_fsm - traffic (traffic.fsm.json)']), { 'u_fsm - traffic (traffic.fsm.json)': [['FSM', 'Base: its HDL is generated from it'],
+  await open(page, { name: 'BadgesFpga', template: 'traffic-fpga' }, 'u_fsm : traffic (traffic.fsm.json)');
+  assert.deepEqual(await badges(page, ['u_fsm : traffic (traffic.fsm.json)']), { 'u_fsm : traffic (traffic.fsm.json)': [['FSM', 'Base: its HDL is generated from it'],
     ['Schematic', 'Its gate-level implementation: the state flip-flops and the logic in gates'], ['VHDL-2008', 'Generated from the state diagram']] });
-  assert.ok((await menu(page, 'u_fsm - traffic')).includes('Set as Top Module'));
+  assert.ok((await menu(page, 'u_fsm : traffic')).includes('Set as Top Module'));
   assert.deepEqual(await problems(page), []);
 });
 
 uiTest('#6157 a Circuit project (as before): a state diagram [FSM] [Schematic], no HDL', E, async (page) => {
-  await open(page, { name: 'BadgesCircuit', template: 'traffic-circuit' }, 'fsm - traffic (traffic.fsm.json)');
-  assert.deepEqual(await badges(page, ['fsm - traffic (traffic.fsm.json)']), { 'fsm - traffic (traffic.fsm.json)': [['FSM', 'Open'], ['Schematic', 'Its gate-level implementation: the state flip-flops and the logic in gates']] });
+  await open(page, { name: 'BadgesCircuit', template: 'traffic-circuit' }, 'fsm : traffic (traffic.fsm.json)');
+  assert.deepEqual(await badges(page, ['fsm : traffic (traffic.fsm.json)']), { 'fsm : traffic (traffic.fsm.json)': [['FSM', 'Open'], ['Schematic', 'Its gate-level implementation: the state flip-flops and the logic in gates']] });
   assert.deepEqual(await problems(page), []);
 });
 
 uiTest('#6157 a System\'s FPGA node (as before): its modules [VHDL]', E, async (page) => {
   await open(page, { name: 'BadgesSys', template: 'uart-avr' }, 'uart (uart.vhd)');
-  assert.deepEqual(await badges(page, ['uart (uart.vhd)', 'button - debounce (debounce.vhd)']), { 'uart (uart.vhd)': [['VHDL-2008', 'Open']], 'button - debounce (debounce.vhd)': [['VHDL-2008', 'Open']] });
+  assert.deepEqual(await badges(page, ['uart (uart.vhd)', 'button : debounce (debounce.vhd)']), { 'uart (uart.vhd)': [['VHDL-2008', 'Open']], 'button : debounce (debounce.vhd)': [['VHDL-2008', 'Open']] });
   assert.deepEqual(await problems(page), []);
 });

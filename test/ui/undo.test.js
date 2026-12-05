@@ -30,7 +30,7 @@ const editMenu = async (page) => { const m = (await page.openMenu('Edit')).map((
 uiTest('Undo / Redo: Convert to Schematic (the schematic file and its link go and come back, the HDL as written by hand)', E, async (page) => {
   await makeProject(env, { name: 'UndoSch', files: { 'src/top.vhd': TOP, 'src/inv.vhd': INV }, top: 'top' });
   await page.openProject('UndoSch');
-  await page.treeRow('#hier', 'u_inv - inv', { right: true });
+  await page.treeRow('#hier', 'u_inv : inv', { right: true });
   await page.click('body > .menu-popup .mi', { text: 'Convert to Schematic (editable)…' });
   // (the conversion ends with its schematic open, after the link: the next file is opened once it is,
   // else the schematic opened late takes the editor area from it, #232)
@@ -64,7 +64,7 @@ uiTest('Undo / Redo: Rename (module and file, the instances), Design Properties,
   await page.eval(() => window.SilinxApp.openFile('src/inv.vhd'));
   await page.waitFor(() => window.Silinx.active?.id === 'file:src/inv.vhd');
   // Rename the module inv -> neg (the file follows)
-  await page.treeRow('#hier', 'u_inv - inv', { right: true });
+  await page.treeRow('#hier', 'u_inv : inv', { right: true });
   await page.click('body > .menu-popup .mi', { text: 'Rename…' });
   await page.waitDialog('Rename');
   await page.fill('.dlg-overlay .form-grid input[type=text]', 'neg', { index: 0 });
@@ -77,7 +77,7 @@ uiTest('Undo / Redo: Rename (module and file, the instances), Design Properties,
   assert.equal(readStamp(await readWs(env, 'UndoRen', 'src/top.vhd')).body, TOP);
   assert.equal(readStamp(await readWs(env, 'UndoRen', 'src/inv.vhd')).body, INV);
   assert.equal(await exists('UndoRen', 'src/neg.vhd'), false);
-  await page.waitFor(() => [...document.querySelectorAll('#hier .lbl')].some((e) => e.textContent === 'u_inv - inv'), [], { what: 'hierarchy back' });
+  await page.waitFor(() => [...document.querySelectorAll('#hier .lbl')].some((e) => e.textContent === 'u_inv : inv'), [], { what: 'hierarchy back' });
   await page.menu('Edit', 'Redo Rename');
   await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'src/neg.vhd'), [], { what: 'redo rename' });
   assert.match(await readWs(env, 'UndoRen', 'src/top.vhd'), /entity work\.neg/);

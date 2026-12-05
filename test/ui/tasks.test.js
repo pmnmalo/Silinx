@@ -362,7 +362,7 @@ uiTest('#799 Tasks ▸ Edit: one design tree (the design, no constraints: #1250)
   const at = (label) => rows.findIndex((r) => r === label || r.startsWith(`${label} `));
   // the design first (its top, its modules with their drawings' badges), then the groups
   assert.ok(at('TasksTree') === 0 && at('Basys2') === 1 && at('top') === 2, rows.join(' | '));
-  assert.ok(rows.includes('u_speed - speed_ctrl ASM VHDL-2008'), 'a drawing\'s badge first, its HDL last');
+  assert.ok(rows.includes('u_speed : speed_ctrl ASM VHDL-2008'), 'a drawing\'s badge first, its HDL last');
   assert.ok(at('Test Benches') === -1 && at('tb_top') === -1, rows.join(' | '));   // (Simulate's, #1161)
   assert.ok(at('Constraints') === -1 && !rows.some((r) => /\.ucf\b/.test(r)), rows.join(' | '));   // (#1250)
   // Check of the selected module, no error
@@ -984,7 +984,7 @@ uiTest('#917 #1378 Tasks ▸ Simulate: no test bench, the module and the model c
   assert.deepEqual(await page.eval(() => [document.documentElement.dataset.task, window.Silinx.active.task]), ['sim', 'sim']);
   await page.eval(() => window.SilinxApp.closeDoc(window.Silinx.active));
   await page.waitFor(() => document.querySelector('#task-sim-panel .task-sim-bench .row.sel .lbl')?.textContent === 'tb_and2', [], { what: 'its row' });
-  assert.deepEqual(await panel(), { tab: 'Simulation', rows: ['TasksBench', 'xc3s250e-4-cp132', 'tb_and2*', 'uut - and2'], beside: true, side: true });
+  assert.deepEqual(await panel(), { tab: 'Simulation', rows: ['TasksBench', 'xc3s250e-4-cp132', 'tb_and2*', 'uut : and2'], beside: true, side: true });
   assert.notEqual(await page.eval(() => document.querySelector('#task-empty p').textContent), 'The project has no test bench yet: create one with the wizard, or choose a module to simulate with stimuli drawn in SSim.');
   // its row clicked: simulated
   await page.click('#task-sim-panel .task-sim-bench .row.sel');

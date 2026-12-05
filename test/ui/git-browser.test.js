@@ -123,7 +123,7 @@ uiTest('#3196 the browser edition: Open from GitHub Repository…, Sign in with 
   const counter = gh.filesAt('pmalo/lab1', 'main')['src/counter.v'];
   await edit(page, 'src/counter.v', `${counter}// changed\n`);
   await page.waitFor(() => !!document.querySelector('#hier .git-mark'), [], { what: 'a mark' });
-  assert.deepEqual(await marks(page), ['lab1 M', 'u_pre - prescaler M']);
+  assert.deepEqual(await marks(page), ['lab1 M', 'u_pre : prescaler M']);
   const before = gh.head('pmalo/lab1');
   await commit(page, 'Counter changed');
   await page.waitConsole(/Committed [0-9a-f]{7} on main: 1 file\(s\)\.\n {2}src\/counter\.v \(changed\)\nPushed main to pmalo\/lab1\./);

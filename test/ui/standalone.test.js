@@ -153,7 +153,7 @@ uiTest('standalone edition (dist build): loads from file://, creates a project f
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.project?.name === 'Solo' && [...document.querySelectorAll('#hier .lbl')].some((e) => e.textContent === 'u_knight - knight'));
+  await page.waitFor(() => window.Silinx.project?.name === 'Solo' && [...document.querySelectorAll('#hier .lbl')].some((e) => e.textContent === 'u_knight : knight'));
   // the project lives in localStorage
   assert.ok(await page.eval(() => Object.keys(localStorage).some((k) => (localStorage.getItem(k) || '').includes('"Solo"'))));
   await page.menu('File', 'Share Project…');
@@ -250,7 +250,7 @@ uiTest('standalone edition (dist build): loads from file://, creates a project f
   await page.eval((t) => window.Silinx.active.editor.setValue(t), kept);
   await page.waitFor(() => !document.querySelector('.doc:not([hidden]) .cm-lint-marker-error') && !window.Silinx.active.tab.classList.contains('dirty'), [], { what: 'as it was' });
   // live schematic simulation without a server: knight converted to a schematic (linked to knight.vhd)
-  await page.treeRow('#hier', 'u_knight - knight', { right: true });
+  await page.treeRow('#hier', 'u_knight : knight', { right: true });
   await page.click('body > .menu-popup .mi', { text: 'Convert to Schematic (editable)…' });
   const ED = '.doc:not([hidden]) .sch-editor';
   await page.waitFor((sel) => window.Silinx.active?.id === 'sch:src/knight.sch.json' && document.querySelector(`${sel} .se-btn[data-act=sim]`), [ED], { what: 'converted schematic open' });

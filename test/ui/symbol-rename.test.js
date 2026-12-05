@@ -33,7 +33,7 @@ uiTest('#3829 Rename… of a module with a symbol file: the file renamed with it
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} svg .sym[data-id="U"]`).classList.contains('stale'), ED), false, 'up to date');
   // Rename… of reg1 in the Design pane, in Portuguese: the dialog's labels translated
   await setLang(page, 'pt');
-  await page.treeRow('#hier', 'u1 - reg1', { right: true });
+  await page.treeRow('#hier', 'u1 : reg1', { right: true });
   await page.waitFor(() => document.querySelector('body > .menu-popup'), [], { what: 'the menu' });
   await page.click('body > .menu-popup .mi', { text: 'Mudar o Nome…' });
   assert.equal(await page.waitDialog('Mudar o Nome'), 'Mudar o Nome');

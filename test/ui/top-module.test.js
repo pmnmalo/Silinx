@@ -22,7 +22,7 @@ const processLabels = (page) => page.eval(() => [...document.querySelectorAll('#
 uiTest('the processes on the top module (#223): with another module selected, Generate Programming File, Synthesize, Implement Design and Emulate say they work on the top (Cancel: nothing; OK: the top)', E, async (page) => {
   await makeProject(env, { name: 'TopSel', template: 'traffic-fpga' });
   await page.openProject('TopSel');
-  await page.treeRow('#hier', 'u_timer - timer', { exact: true });
+  await page.treeRow('#hier', 'u_timer : timer', { exact: true });
   await page.waitFor(() => window.Silinx.sel?.module === 'timer');
   const synth = (await processLabels(page)).find((l) => /^Synthesize - /.test(l));
   for (const [proc, verb] of [['Generate Programming File', 'implements'], [synth, 'synthesizes'], ['Implement Design', 'implements'], ['Emulate', 'emulates']]) {
@@ -58,7 +58,7 @@ uiTest('the processes on the top module (#223): with another module selected, Ge
 uiTest('the processes on the top module (#223): the Silinx header\'s Implement and Emulate say so too; in Portuguese', E, async (page) => {
   await makeProject(env, { name: 'TopSelPt', template: 'traffic-fpga' });
   await page.openProject('TopSelPt');
-  await page.treeRow('#hier', 'u_timer - timer', { exact: true });
+  await page.treeRow('#hier', 'u_timer : timer', { exact: true });
   await page.waitFor(() => window.Silinx.sel?.module === 'timer');
   // the header's buttons (the Silinx interface's)
   if (await page.eval(() => document.querySelector('#toolbar .m-step')?.getClientRects().length > 0)) {

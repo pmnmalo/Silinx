@@ -136,10 +136,10 @@ uiTest('#2693 a Verilog source in a VHDL project: [Verilog*] [VHDL-93], the VHDL
   await page.waitFor(() => window.SilinxApp.S.modules.some((m) => m.name === 'prio'), [], { what: 'the modules' });
   // the badges: the VHDL module its own only; the Verilog ones [VHDL] too, after their own
   assert.deepEqual(await row(page, 'top'), ['VHDL-93* (Open)']);
-  assert.deepEqual(await row(page, 'u_cnt - cnt'), ['Verilog* (Open)', 'VHDL-93 (Translated to VHDL (read-only))']);
+  assert.deepEqual(await row(page, 'u_cnt : cnt'), ['Verilog* (Open)', 'VHDL-93 (Translated to VHDL (read-only))']);
   assert.deepEqual(await row(page, 'prio'), ['Verilog* (Open)', 'VHDL-93 (Translated to VHDL (read-only))']);
   // [VHDL]: the translation, read-only
-  await badge(page, 'u_cnt - cnt', 'VHDL-93');
+  await badge(page, 'u_cnt : cnt', 'VHDL-93');
   await page.waitFor(() => window.Silinx.active?.id === 'tr:src/cnt.v' && window.Silinx.active.editor, [], { what: 'the translation' });
   assert.deepEqual(await shown(page), { id: 'tr:src/cnt.v', ro: true, text: CNT_VHDL, banner: 'Read-only, translated from cnt.v' });
   assert.equal(await page.eval(() => window.Silinx.active.title), 'cnt.vhd');
@@ -163,9 +163,9 @@ uiTest('#2693 a Verilog source in a VHDL project: [Verilog*] [VHDL-93], the VHDL
     text: "-- prio.v cannot be translated to VHDL:\n--   line 3: a casez with don't-care bits cannot be translated to VHDL" });
   // in Portuguese: the tip and the banner
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  await badge(page, 'u_cnt - cnt', 'VHDL-93');
+  await badge(page, 'u_cnt : cnt', 'VHDL-93');
   await page.waitFor(() => window.Silinx.active?.id === 'tr:src/cnt.v' && window.Silinx.active.editor, [], { what: 'the translation again' });
-  assert.deepEqual(await row(page, 'u_cnt - cnt'), ['Verilog* (Abrir)', 'VHDL-93 (Traduzido para VHDL (só de leitura))']);
+  assert.deepEqual(await row(page, 'u_cnt : cnt'), ['Verilog* (Abrir)', 'VHDL-93 (Traduzido para VHDL (só de leitura))']);
   assert.equal((await shown(page)).banner, 'Só de leitura, traduzido de cnt.v');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   await noWarnings(page);
@@ -177,7 +177,7 @@ uiTest('#2693 a VHDL source in a Verilog project: [VHDL-93*] [Verilog], the Veri
   await page.leftTab('design');
   await page.waitFor(() => window.SilinxApp.S.modules.some((m) => m.name === 'cnt'), [], { what: 'the modules' });
   assert.deepEqual(await row(page, 'top'), ['VHDL-93* (Open)', 'Verilog (Translated to Verilog (read-only))']);
-  assert.deepEqual(await row(page, 'u_cnt - cnt'), ['Verilog* (Open)']);
+  assert.deepEqual(await row(page, 'u_cnt : cnt'), ['Verilog* (Open)']);
   await badge(page, 'top', 'Verilog');
   await page.waitFor(() => window.Silinx.active?.id === 'tr:src/top.vhd' && window.Silinx.active.editor, [], { what: 'the translation' });
   assert.deepEqual(await shown(page), { id: 'tr:src/top.vhd', ro: true, text: TOP_VERILOG, banner: 'Read-only, translated from top.vhd' });

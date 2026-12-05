@@ -31,8 +31,8 @@ uiTest('#7195 a circuit holding a circuit: Try it through it; its Check with no 
   await page.openProject('Nested');
   await page.leftTab('design');
   // (the Design pane: mid, its chip of leaf, leaf's of g)
-  await page.waitFor(() => document.querySelector('#hier .row[data-key="m:mid/u_u1/u_u1"]')?.textContent.includes('u_u1 - g'), [], { what: 'g under leaf under mid' });
-  assert.match(await page.eval(() => document.querySelector('#hier .row[data-key="m:mid/u_u1"]').textContent), /u_u1 - leaf.*\(leaf\.circ\.json\)/);
+  await page.waitFor(() => document.querySelector('#hier .row[data-key="m:mid/u_u1/u_u1"]')?.textContent.includes('u_u1 : g'), [], { what: 'g under leaf under mid' });
+  assert.match(await page.eval(() => document.querySelector('#hier .row[data-key="m:mid/u_u1"]').textContent), /u_u1 : leaf.*\(leaf\.circ\.json\)/);
   await page.eval(() => window.SilinxApp.openFile('src/mid.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=U1]`), [ED], { what: 'mid drawn' });
   const sw = await page.eval((ed) => Object.fromEntries(window.Silinx.active.circuitEditor.getModel().parts.filter((p) => p.label).map((p) => [p.label, p.id])), ED);
