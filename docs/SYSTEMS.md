@@ -1677,7 +1677,12 @@ The Board Emulator gets a **system** mode.
   went elsewhere, an exception taken between two instructions, a return the PC back at a frame's return address); it
   checks a breakpoint before an instruction, never in a WFI's sleep, and its SRAM's rows from its SP (a full
   descending stack's). `systemInputs` gives an STM32 node's firmware its variables, debug information and breakpoints.
-  The node's kind in a System document, so the Simulate view and the MCP's `simulate`, comes with #6647's boards.
+  A board's node (the Nucleo-F401RE, the Blue Pill) runs the `.hex` its Build makes, its ELF kept beside it in
+  `build/nodes/<id>/firmware.elf.b64` (the server's arm-none-eabi-gcc's and the browser's clang's, as an Arduino's):
+  `programDebug` (`core/program-vars.js`, `core/stm32-debug.js` stm32HexDebug) reads it when its loaded bytes are the
+  `.hex`'s (none for a source edited and not built since). The editor of the node's `.c` has the breakpoint gutter;
+  Simulate Node stops at its lines, shows its registers, call stack and SRAM, and its globals in the waves; the MCP's
+  `simulate` does the same (`debug`'s steps, its globals and registers in the VCD).
 - **A PIC24's C** (#7069, `core/pic24-c-debug.js`): XC16 compiles with `-g` (its `.hex` the same), and its Build keeps
   `out/<id>.elf` as the sketch's is kept (`build/nodes/<id>/firmware.elf.b64`, when it is XC16's ELF, elf32-pic30, its
   machine EM_DSPIC30F). XC16's ELF keeps a program word in 4 bytes (its 24 bits and a phantom byte) at its PC, and its

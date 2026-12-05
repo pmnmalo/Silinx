@@ -9,6 +9,7 @@
 // instructions (its return to where it came); a return, the PC back at a frame's return address. Isomorphic module.
 import { elfSymbols, dwarfLines } from './elf-dwarf.js';
 import { ProgramDebug } from './system-debug.js';
+import { debugElfPath, elfFromText } from './c-debug.js';
 
 // the SRAM's base, every STM32's (silinx-cortexm's SRAM_BASE, not imported: this module is a System run's, loaded where
 // no STM32 runs)
@@ -72,4 +73,26 @@ export function stm32NodeDebug(node, files, bytes) {
   const names = Object.fromEntries(files.filter(f => f.startsWith(pre)).map(f => [`src/${f.slice(pre.length)}`, f]));
   const d = stm32Debug(b, names);
   return d && { file: d.file, vars: d.data.filter(v => v.size <= 4), data: d.data, routines: d.routines, code: {}, lines: d.lines };
+}
+
+// an image's bytes by their addresses ({ address, bytes } runs, an ELF's segments or an Intel HEX's)
+function imageBytes(segments) {
+  const m = new Map();
+  for (const s of segments) s.bytes.forEach((x, i) => m.set(s.address + i, x));
+  return m;
+}
+
+/** What a debugger knows of a System's STM32 node running its Build's firmware, the Intel HEX `hex` (#7068): its Build's
+ *  ELF (build/nodes/<id>/firmware.elf.b64, core/c-debug.js debugElfPath; `read(path)` a file's text) read if its loaded
+ *  bytes are the .hex's; stm32NodeDebug's, or null (no ELF, or another firmware's: a source edited and not built since). */
+export async function stm32HexDebug(node, files, read, hex) {
+  let elf;
+  try { elf = elfFromText(await read(debugElfPath(node.id))); } catch { return null; }
+  if (!elf || !isArmElf(elf)) return null;
+  const { readElf, readHex } = await import('../packages/silinx-cortexm/src/image.js');
+  try {
+    const [a, b] = [imageBytes(readElf(elf).segments), imageBytes(readHex(String(hex)).segments)];
+    if (a.size !== b.size || [...a].some(([k, x]) => b.get(k) !== x)) return null;
+  } catch { return null; }
+  return stm32NodeDebug(node, files, elf);
 }
