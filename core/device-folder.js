@@ -72,7 +72,12 @@ export function singleDeviceLayout(pj, files = [], texts = {}) {
   if (isName(label) && owned.every((f) => relInNode(f, label) != null)) return null;
   const roots = [...new Set(files.map((f) => String(f).split('/')[0]))];
   const folder = deviceFolderName(dev, roots.filter((r) => !owned.some((f) => f.split('/')[0] === r)));
-  const moves = nodeMoves(files, folder, owned);
+  // (a root folder whose place in the device's folder is there already, a stray src/mine.vhd beside basys2/src/, #7386: its
+  // files moved one by one into it; one whose own place is taken left where it is, never written over)
+  const there = (p) => files.some((f) => f === p || f.startsWith(`${p}/`));
+  const moves = nodeMoves(files, folder, owned).flatMap((m) => (there(m.to)
+    ? files.filter((f) => f.startsWith(`${m.from}/`) && !there(`${folder}/${f}`)).map((f) => ({ from: f, to: `${folder}/${f}` }))
+    : [m]));
   if (!moves.length) return null;   // (no file of the project's on the disk yet: nothing to move, its part named as it is)
   let project = structuredClone(pj);
   for (const m of moves) project = renameEntries(project, m.from, m.to);

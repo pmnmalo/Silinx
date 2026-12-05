@@ -130,3 +130,14 @@ test('#7349 a single device with an exercise: its reference and test benches sta
   // (an exercise whose text is not read: as before, its listed files moved)
   assert.deepEqual(singleDeviceLayout(pj, files, { [BENCH]: bench(part('F1', 'fpga-basys2')) }).moves.map((m) => m.from), ['ref', 'src', 'tb']);
 });
+
+// #7386: a project already in its device's folder with a stray file at the root src/ (an MCP write_file, an outside edit):
+// its file moved into basys2/src/ by itself, never the whole src/ onto basys2/src/; one whose place is taken left at the root
+test('#7386 a stray file at the root src/ of a project in its device\'s folder: moved by itself, the folder kept; a taken place left', () => {
+  const pj = { name: 'o', profile: 'fpga', board: 'basys2', constraints: 'basys2/constraints/top.ucf',
+    files: [{ path: 'basys2/src/top.vhd', lang: 'vhdl' }, { path: 'src/mine.vhd', lang: 'vhdl' }, { path: 'src/top.vhd', lang: 'vhdl' }] };
+  const files = ['basys2/src/top.vhd', 'basys2/constraints/top.ucf', 'src/mine.vhd', 'src/top.vhd', BENCH];
+  const r = singleDeviceLayout(pj, files, { [BENCH]: bench(part('F1', 'fpga-basys2', 'basys2')) });
+  assert.deepEqual(r.moves, [{ from: 'src/mine.vhd', to: 'basys2/src/mine.vhd' }]);
+  assert.deepEqual(r.project.files.map((f) => f.path), ['basys2/src/top.vhd', 'basys2/src/mine.vhd', 'src/top.vhd']);
+});
