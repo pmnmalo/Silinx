@@ -66,7 +66,7 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(\w+) \((\S+)\): not built: (\S+)'s program calls neither (\w+)\(\) nor (\w+)\(\)$/, "$1 ($2): não construído: o programa de $3 não chama $4() nem $5()"],
   // (a module's uses, the Design pane's Modules' tip, #7198)
   [/^(\w+): this change affects (\d+) instances$/, '$1: esta alteração afeta $2 instâncias'],
-  [/^(\w+): its chip (\S+) placed on the bench$/, '$1: o seu chip $2 colocado na bancada'],
+  [/^(\w+): its virtual chip (\S+) placed on the bench$/, '$1: o seu chip virtual $2 colocado na bancada'],
   [/^Drop Module: (.+)$/, 'Largar Módulo: $1'],
   [/^Used (\d+) time\(s\): (.+)$/, (m, n, l) => `Usado ${n} vez(es): ${l.replace(/ in /g, ' em ')}`],
   [/^(\S+) stopped at (\S+), at (.+?)\.$/, '$1 parado em $2, aos $3.'],

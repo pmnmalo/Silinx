@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// A state diagram as an ideal chip on the bench (#7194, core/circuit-live-model.js fsmChipModel): run by its own engine, it gives
+// A state diagram as a virtual chip on the bench (#7194, core/circuit-live-model.js fsmChipModel): run by its own engine, it gives
 // what its generated HDL gives, run live (core/circuit-live-model.js, the reference). Every state diagram of the
 // repository (and one each of a synchronous and an asynchronous reset, active low, with a Mealy output and a don't care),
 // in VHDL and in Verilog, over random input vectors, its clock toggled and its reset pulsed: the same outputs at every

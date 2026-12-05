@@ -166,7 +166,7 @@ async function dropModule(name, key) {
   try { await api.writeFile(pj.name, BENCH_PATH, JSON.stringify(r.model, null, 2)); } catch (e) { return commandError(what, e.message); }
   designState.viewTexts = { ...designState.viewTexts, [BENCH_PATH]: JSON.stringify(r.model, null, 2) };
   await reopenSystemDoc(BENCH_PATH);
-  appLog(`${name}: its chip ${r.id} placed on the bench`, 'info');
+  appLog(`${name}: its virtual chip ${r.id} placed on the bench`, 'info');
 }
 
 // the module `name` placed in the bench's device `id`: its Modules (an FPGA's), the bench written and opened again on it

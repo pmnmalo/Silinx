@@ -34,7 +34,7 @@ export function benchDevices(m) {
  */
 export function implementInPlan(m, chip, device, { source }) {
   const c = m.parts.find((p) => p.id === chip || String(p.label ?? '') === chip);
-  if (!c || !/^module:/.test(c.type)) return { error: `${chip}: no chip of a module of the project on the bench` };
+  if (!c || !/^module:/.test(c.type)) return { error: `${chip}: no virtual chip of a module of the project on the bench` };
   const d = partDef(c.type);
   if (!d) return { error: `${chip}: no part '${c.type}' in the library` };
   const devs = benchDevices(m), dev = devs.find((x) => x.id === device || x.part === device);

@@ -326,9 +326,9 @@ export const CIRCUIT_TOOLS = [
     },
   },
   {
-    name: 'implement_in', title: 'Implement a chip of the bench in a device',
-    description: 'Implement in…, as the Circuit editor\'s: a chip of the project\'s bench (a module of the project) moved into a device of the bench (an FPGA or a microcontroller, its node\'s id): the chip and the wires on its pins leave the bench; an FPGA\'s constraints get each port on the package pin of the board\'s pin its wire reaches (wire each pin to one of the board\'s pins first); in a multi-device project the module\'s file moves into the device\'s folder, a drawing\'s code made again in the device\'s language. Drawings go in any device; a hand-written VHDL or Verilog module in an FPGA. The device\'s top is not changed: instantiate the module in it.',
-    inputSchema: { type: 'object', properties: { project: PROJECT, chip: STR('The chip on the bench (its part\'s id or label).'), device: STR('The device on the bench (its node\'s id, or its part\'s id).') }, required: ['project', 'chip', 'device'], additionalProperties: false },
+    name: 'implement_in', title: 'Implement a virtual chip of the bench in a device',
+    description: 'Implement in…, as the Circuit editor\'s: a virtual chip of the project\'s bench (a module of the project) moved into a device of the bench (an FPGA or a microcontroller, its node\'s id): the chip and the wires on its pins leave the bench; an FPGA\'s constraints get each port on the package pin of the board\'s pin its wire reaches (wire each pin to one of the board\'s pins first); in a multi-device project the module\'s file moves into the device\'s folder, a drawing\'s code made again in the device\'s language. Drawings go in any device; a hand-written VHDL or Verilog module in an FPGA. The device\'s top is not changed: instantiate the module in it.',
+    inputSchema: { type: 'object', properties: { project: PROJECT, chip: STR('The virtual chip on the bench (its part\'s id or label).'), device: STR('The device on the bench (its node\'s id, or its part\'s id).') }, required: ['project', 'chip', 'device'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true },
     async run({ project: name, chip, device }) {
       await readProject(name);

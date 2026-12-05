@@ -46,11 +46,17 @@ uiTest('#7198 the Design pane\'s Modules: each module once with its uses; select
   // (a Hierarchy's instance selected: its module's others marked too)
   await page.click('#hier .row[data-module="sevenseg"]');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.row.same-mod')].map((r) => r.dataset.module)), ['sevenseg', 'sevenseg']);
-  // (dragged onto the bench's row: its chip on the bench)
+  // (dragged onto the bench's row: its virtual chip on the bench, #7418)
   await drop(page, 'sevenseg', '#hier .row[data-key="project"]');
-  await page.waitConsole(/^sevenseg: its chip U1 placed on the bench$/m);
+  await page.waitConsole(/^sevenseg: its virtual chip U1 placed on the bench$/m);
+  // (a virtual chip, #7418: in Portuguese a chip virtual)
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    await drop(page, 'sevenseg', '#hier .row[data-key="project"]');
+    await page.waitConsole(/^sevenseg: o seu chip virtual U2 colocado na bancada$/m);
+  } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   const bench = JSON.parse(fs.readFileSync(path.join(env.server.workspace, 'ModsPj', 'bench', 'bench.circ.json'), 'utf8'));
-  assert.deepEqual(bench.parts.filter((p) => p.type === 'module:sevenseg').map((p) => p.id), ['U1']);
+  assert.deepEqual(bench.parts.filter((p) => p.type === 'module:sevenseg').map((p) => p.id), ['U1', 'U2']);
   // (its divider dragged up: taller; folded; both kept across a reload)
   const h0 = await page.eval(() => document.querySelector('.mods-section').getBoundingClientRect().height);
   const d = await page.eval(() => { const r = document.querySelector('.design-divider').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + 2 }; });

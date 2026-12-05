@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// A Petri net as an ideal chip on the bench (#7194, core/circuit-live-model.js petriChipModel): run by its own engine
+// A Petri net as a virtual chip on the bench (#7194, core/circuit-live-model.js petriChipModel): run by its own engine
 // (core/petri.js's clock step, its Simulate panel's), the same as its generated controller's HDL run live, in VHDL and in
 // Verilog: every Petri net of the repository over random inputs with its clock toggled and its reset pulsed, the same
 // outputs (its marked places' and its fired transitions' pulses) at every step; the server's runners.
