@@ -43,6 +43,8 @@ import { nudged, sensePin, partDefOf } from '/core/circuit-parts.js';
 import { realBoardControl } from './system-serial-ui.js';
 import { headerPins } from './system-emu-pins.js';
 import { mountEmuDebugger } from './system-emu-debug.js';
+import { api } from './api.js';
+import { loadText, slowWarning, slowWatch } from '/core/emulation-load.js';
 
 // the boards drawn by their own layout, with their emulated board and its pins' setter (a micro:bit's buttons, #6646; an
 // STM32 board's, its Nucleo's B1, #6647)
@@ -59,6 +61,8 @@ export function mountSystemEmulator(host, opts) {
   let ready = null, boards = [], views = new Map(), shown = {}, report = null, running = false, busy = false, destroyed = false;
   const reals = new Map();   // (each terminal's Real Board, #5449)
   const pinsOf = new Map();  // (each processor board's header pins as inputs, #5885)
+  // (its devices, the bench's boards; its slowness watched, #7199)
+  const slow = slowWatch(), devices = () => boards.filter(b => b.board).length;   // (a device: a board; a circuit none)
   let wall0 = 0, sim0 = 0, rate = null, rateAt = { wall: 0, sim: 0 }, said = new Map(), factor = 1, preparing = null, pausedSay = false, flight = null;   // (factor: the run's rate against real time, #5613)
   const say = (text, level = 'info') => opts.onMessage?.(text, level);
   // (a button let go held down until the design saw a real press, as the Board Emulator's, #3109; the boards' time)
@@ -198,7 +202,7 @@ export function mountSystemEmulator(host, opts) {
   function paint() {
     for (const [id, v] of views) v.paint(shown[id]);
     for (const [id, text] of Object.entries(report?.terminals || {})) { if (reals.get(id)?.connected()) continue; const el = terms.querySelector(`[data-term="${CSS.escape(id)}"]`); if (el && el.textContent !== text) { el.textContent = text; el.scrollTop = el.scrollHeight; } }
-    info.set([report && `t = ${runTimeText(report.now)}`, rate != null && running && { text: `${Math.round(rate * 100)}% of real time`, cls: 'sysemu-rate' },
+    info.set([report && `t = ${runTimeText(report.now)}`, rate != null && running && { text: loadText(devices(), rate), cls: 'sysemu-rate' },   // (its load, #7199)
       ...boards.filter(b => b.kind === 'fpga').map(b => ({ text: `${b.id}: ${modelName(b.id)}`, cls: 'sysemu-model' }))]);
     // (each line once: the report's lists rebuilt every time, a new one not always last, #6248)
     const lines = [...(report?.errors || []).map(e => ['ERROR', e, 'error']), ...(report?.warnings || []).map(w => ['WARNING', w, 'warn'])];
@@ -251,7 +255,11 @@ export function mountSystemEmulator(host, opts) {
     // (paused while it ran, #6254: its time and boards shown, the next Step from there, the pause said at it)
     if (!running) { paint(); if (pausedSay) { pausedSay = false; say(`Emulate Bench: paused at ${runTimeText(report.now)}.`); } return; }
     const wall = performance.now();
-    if (wall - rateAt.wall > 500) { rate = (report.now - rateAt.sim) / 1e9 / (wall - rateAt.wall); rateAt = { wall, sim: report.now }; }
+    if (wall - rateAt.wall > 500) {
+      rate = (report.now - rateAt.sim) / 1e9 / (wall - rateAt.wall); rateAt = { wall, sim: report.now };
+      // (slowed down to keep up, said once, #7199: never refused)
+      if (slow.feed(rate / factor, wall)) say(`WARNING: Emulate Bench: ${slowWarning(devices(), rate, { browser: !!api.standalone })}`, 'warn');
+    }
     paint();
     if (st.finished) { pause(); return; }
     schedule();
@@ -261,7 +269,7 @@ export function mountSystemEmulator(host, opts) {
     // (on from a stopped processor, #6627)
     if (D.stopped()) { await ready.resume({ mode: 'continue' }); D.hideStop(); }
     running = true; runBtn.textContent = '⏸ Pause';
-    wall0 = performance.now(); sim0 = report.now; rateAt = { wall: wall0, sim: sim0 }; rate = null;
+    wall0 = performance.now(); sim0 = report.now; rateAt = { wall: wall0, sim: sim0 }; rate = null; slow.reset();
     schedule();
   }
   function pause() {
@@ -276,6 +284,7 @@ export function mountSystemEmulator(host, opts) {
   function setFactor(f) {
     factor = f > 0 ? f : 1;
     if (running && report) { wall0 = performance.now(); sim0 = report.now; rateAt = { wall: wall0, sim: sim0 }; rate = null; }
+    slow.reset();
   }
   // Step: one clock cycle of its one FPGA node, else one step of the scheduler (Pedro's, #5613); paused first
   async function step() {
