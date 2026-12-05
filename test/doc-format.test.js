@@ -17,6 +17,8 @@ import { browserStore, folderStore, projectOps } from '../web/js/project-store.j
 import { fakeDirectory } from './fixtures/fs-access-fake.js';
 import { memStorage } from './fixtures/mem-storage.js';
 import { scratchEnv } from './server-helpers.js';
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 
 let tmp, P;
 before(async () => { tmp = await scratchEnv('silinx-doc-format-'); P = await import('../server/projects.js'); });
@@ -68,12 +70,12 @@ test('downgradeRefusal: a newer drawing written over in an older format, refused
 test('#4756 the local server: a newer drawing not written over in an older format (409), the file kept; its own format written', async () => {
   await P.createProject({ name: 'Newer' });
   const newer = `${JSON.stringify({ ...newFsm('m'), version: 3, lanes: ['a future field'] }, null, 2)}\n`;
-  await fs.writeFile(path.join(P.projectDir('Newer'), 'src', 'm.fsm.json'), newer);
+  await fs.writeFile(path.join(P.projectDir('Newer'), 'device', 'src', 'm.fsm.json'), newer);
   const older = JSON.stringify(normalizeFsm(JSON.parse(newer)));
-  await assert.rejects(P.writeFile('Newer', 'src/m.fsm.json', older), (e) => e.status === 409 && /^'src\/m\.fsm\.json' was saved by a newer Silinx \(its format 3; this one writes 1\)/.test(e.message));
-  assert.equal(await fs.readFile(path.join(P.projectDir('Newer'), 'src', 'm.fsm.json'), 'utf8'), newer, 'kept');
-  await P.writeFile('Newer', 'src/m.fsm.json', newer.replace('a future field', 'changed'));
-  await P.writeFile('Newer', 'src/n.fsm.json', older);
+  await assert.rejects(P.writeFile('Newer', 'device/src/m.fsm.json', older), (e) => e.status === 409 && /^'device\/src\/m\.fsm\.json' was saved by a newer Silinx \(its format 3; this one writes 1\)/.test(e.message));
+  assert.equal(await fs.readFile(path.join(P.projectDir('Newer'), 'device', 'src', 'm.fsm.json'), 'utf8'), newer, 'kept');
+  await P.writeFile('Newer', 'device/src/m.fsm.json', newer.replace('a future field', 'changed'));
+  await P.writeFile('Newer', 'device/src/n.fsm.json', older);
 });
 
 test('#4756 the browser edition\'s stores: a newer drawing not written over in an older format', async () => {

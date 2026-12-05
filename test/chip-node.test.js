@@ -14,6 +14,8 @@ import { checkSystem } from '../core/system-check.js';
 import { nodeRefusal } from '../core/system-node.js';
 import { setNodeProps } from '../core/bench-node.js';
 import { scratchEnv } from './server-helpers.js';
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 
 const CHIP = 'chip:xc3s250e-cp132';
 const NOT_RUN = 'fpga: the device\'s own chip (XC3S250E-CP132), not run in the System: its pins are not simulated yet; a board on the bench is';
@@ -62,7 +64,7 @@ test('#7189 the MCP: an FPGA example with no board, its chip\'s settings set by 
   assert.equal(JSON.parse(await P.readFile('Chip', BENCH_PATH)).parts[0].type, CHIP);
   const set = await call('edit_circuit', { project: 'Chip', path: BENCH_PATH, operations: [{ op: 'set', id: 'U1', module: 'top', lang: 'vhdl' }] });
   assert.equal(set.isError, false, set.text);
-  assert.equal(set.text, 'U1 (node fpga): module "top", lang "vhdl"\nProcess "Check Circuit" of bench.circ.json completed successfully.');
+  assert.equal(set.text, 'U1 (node xc3s250e): module "top", lang "vhdl"\nProcess "Check Circuit" of bench.circ.json completed successfully.');
   const part = JSON.parse(await P.readFile('Chip', BENCH_PATH)).parts[0];
   assert.deepEqual([part.module, part.lang], ['top', 'vhdl']);
   const check = await call('check_drawing', { project: 'Chip', file: BENCH_PATH });

@@ -9,6 +9,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
 import { cacheState, drawingHash, hashText, readStamp, sameBody, stampHdl } from '../core/hdl-cache.js';
 import { compile, elaborate } from '../core/compile.js';
 import { Simulator } from '../core/simulator.js';
@@ -57,17 +59,17 @@ test('the examples\' HDL files carry their drawing\'s line: nothing to make, not
 
 test('Pedro\'s case: a state diagram replaced in the folder with other ports: its HDL made again, said; the HDL compiled and simulated in VHDL and in Verilog', async () => {
   await P.createProject({ name: 'tr', template: 'traffic-fpga' });
-  const fsm = JSON.parse(read('tr', 'src/traffic.fsm.json'));
+  const fsm = JSON.parse(read('tr', 'basys2/src/traffic.fsm.json'));
   // (an input more, hold: the walk phase held while it is 1)
   fsm.inputs.push({ name: 'hold', width: 1 });
   const t3 = fsm.transitions.find(t => t.id === 't3');
   t3.cond = 'done && !hold';
-  put('tr', 'src/traffic.fsm.json', JSON.stringify(fsm, null, 2));
-  assert.doesNotMatch(read('tr', 'src/traffic.vhd'), /\bhold\b/);
-  assert.deepEqual(await D.checkDrawings(P, 'tr'), { results: [{ path: 'src/traffic.fsm.json', target: 'src/traffic.vhd', written: 'src/traffic.vhd', removed: null, stale: null,
-    messages: ['src/traffic.vhd updated from src/traffic.fsm.json (the drawing was changed outside Silinx)'] }], written: ['src/traffic.vhd'], messages: ['src/traffic.vhd updated from src/traffic.fsm.json (the drawing was changed outside Silinx)'] });
-  assert.match(read('tr', 'src/traffic.vhd'), /hold\s+: in\s+std_logic;/);
-  assert.equal(await cacheState(read('tr', 'src/traffic.vhd'), fsm), 'fresh');
+  put('tr', 'basys2/src/traffic.fsm.json', JSON.stringify(fsm, null, 2));
+  assert.doesNotMatch(read('tr', 'basys2/src/traffic.vhd'), /\bhold\b/);
+  assert.deepEqual(await D.checkDrawings(P, 'tr'), { results: [{ path: 'basys2/src/traffic.fsm.json', target: 'basys2/src/traffic.vhd', written: 'basys2/src/traffic.vhd', removed: null, stale: null,
+    messages: ['basys2/src/traffic.vhd updated from basys2/src/traffic.fsm.json (the drawing was changed outside Silinx)'] }], written: ['basys2/src/traffic.vhd'], messages: ['basys2/src/traffic.vhd updated from basys2/src/traffic.fsm.json (the drawing was changed outside Silinx)'] });
+  assert.match(read('tr', 'basys2/src/traffic.vhd'), /hold\s+: in\s+std_logic;/);
+  assert.equal(await cacheState(read('tr', 'basys2/src/traffic.vhd'), fsm), 'fresh');
   // (checked again: nothing)
   assert.deepEqual((await D.checkDrawings(P, 'tr')).results, []);
   const phaseOf = id => Number(fsm.states.find(s => s.id === id).outputs.phase);
@@ -99,69 +101,69 @@ endmodule
     assert.deepEqual(log.filter(l => /ERROR/.test(l)), [], lang);
     assert.ok(log.includes('Simulation finished OK'), `${lang}: ${log.slice(-3).join('\n')}`);
   };
-  simulate(read('tr', 'src/traffic.vhd'), 'vhdl');
+  simulate(read('tr', 'basys2/src/traffic.vhd'), 'vhdl');
   // in Verilog: its line a Verilog comment, the same checks
-  await D.setSourceLanguage(P, 'tr', 'src/traffic.fsm.json', 'verilog');
-  const v = read('tr', 'src/traffic.v');
+  await D.setSourceLanguage(P, 'tr', 'basys2/src/traffic.fsm.json', 'verilog');
+  const v = read('tr', 'basys2/src/traffic.v');
   assert.match(v.split('\n').at(-2), LINE);
   assert.ok(v.split('\n').at(-2).startsWith('//'));
   assert.deepEqual((await D.checkDrawings(P, 'tr')).results, []);
   simulate(v, 'verilog');
   const edited = v.replace('module traffic', '// a line of mine\nmodule traffic');
-  put('tr', 'src/traffic.v', edited);
+  put('tr', 'basys2/src/traffic.v', edited);
   const r = await D.checkDrawings(P, 'tr');
-  assert.deepEqual(r.messages, ['WARNING: src/traffic.v was changed outside Silinx: made again from src/traffic.fsm.json, the drawing being its source; the changed file is kept in version 1 ("src/traffic.v changed outside Silinx").']);
-  assert.equal(read('tr', 'src/traffic.v'), v);
+  assert.deepEqual(r.messages, ['WARNING: basys2/src/traffic.v was changed outside Silinx: made again from basys2/src/traffic.fsm.json, the drawing being its source; the changed file is kept in version 1 ("basys2/src/traffic.v changed outside Silinx").']);
+  assert.equal(read('tr', 'basys2/src/traffic.v'), v);
 });
 
 test('an HDL file edited by hand: kept in a version, made again from its drawing, a warning; the version holds the edit', async () => {
   await P.createProject({ name: 'ed', template: 'traffic-fpga' });
-  const was = read('ed', 'src/lamps.vhd');
+  const was = read('ed', 'basys2/src/lamps.vhd');
   const edited = was.replace('library', '-- my own fix\nlibrary');
-  put('ed', 'src/lamps.vhd', edited);
-  assert.deepEqual(await D.checkDrawings(P, 'ed'), { results: [{ path: 'src/lamps.bool.json', target: 'src/lamps.vhd', written: 'src/lamps.vhd', removed: null, stale: null, kept: '1',
-    messages: ['WARNING: src/lamps.vhd was changed outside Silinx: made again from src/lamps.bool.json, the drawing being its source; the changed file is kept in version 1 ("src/lamps.vhd changed outside Silinx").'] }],
-  written: ['src/lamps.vhd'], messages: ['WARNING: src/lamps.vhd was changed outside Silinx: made again from src/lamps.bool.json, the drawing being its source; the changed file is kept in version 1 ("src/lamps.vhd changed outside Silinx").'] });
-  assert.equal(read('ed', 'src/lamps.vhd'), was);
+  put('ed', 'basys2/src/lamps.vhd', edited);
+  assert.deepEqual(await D.checkDrawings(P, 'ed'), { results: [{ path: 'basys2/src/lamps.bool.json', target: 'basys2/src/lamps.vhd', written: 'basys2/src/lamps.vhd', removed: null, stale: null, kept: '1',
+    messages: ['WARNING: basys2/src/lamps.vhd was changed outside Silinx: made again from basys2/src/lamps.bool.json, the drawing being its source; the changed file is kept in version 1 ("basys2/src/lamps.vhd changed outside Silinx").'] }],
+  written: ['basys2/src/lamps.vhd'], messages: ['WARNING: basys2/src/lamps.vhd was changed outside Silinx: made again from basys2/src/lamps.bool.json, the drawing being its source; the changed file is kept in version 1 ("basys2/src/lamps.vhd changed outside Silinx").'] });
+  assert.equal(read('ed', 'basys2/src/lamps.vhd'), was);
   const [v] = await serverVersions(P).list('ed');
-  assert.deepEqual([v.id, v.reason, v.label, v.author], ['1', 'before-regenerate', 'src/lamps.vhd changed outside Silinx', 'Silinx']);
-  assert.equal((await serverVersions(P).read('ed', '1')).files['src/lamps.vhd'], edited);
+  assert.deepEqual([v.id, v.reason, v.label, v.author], ['1', 'before-regenerate', 'basys2/src/lamps.vhd changed outside Silinx', 'Silinx']);
+  assert.equal((await serverVersions(P).read('ed', '1')).files['basys2/src/lamps.vhd'], edited);
   // (its line alone changed by hand: its text the drawing's, made again, said the same)
-  put('ed', 'src/lamps.vhd', was.replace(/hdl:[0-9a-f]{16}/, 'hdl:0000000000000000'));
-  assert.deepEqual((await D.checkDrawings(P, 'ed')).results.map(r => [r.stamped, r.written, r.messages]), [['src/lamps.vhd', 'src/lamps.vhd', []]]);
-  assert.equal(read('ed', 'src/lamps.vhd'), was);
+  put('ed', 'basys2/src/lamps.vhd', was.replace(/hdl:[0-9a-f]{16}/, 'hdl:0000000000000000'));
+  assert.deepEqual((await D.checkDrawings(P, 'ed')).results.map(r => [r.stamped, r.written, r.messages]), [['basys2/src/lamps.vhd', 'basys2/src/lamps.vhd', []]]);
+  assert.equal(read('ed', 'basys2/src/lamps.vhd'), was);
   // with no versions (a store without them): made again all the same, said
   const noVersions = { ...P, saveVersion: undefined };
-  put('ed', 'src/lamps.vhd', edited);
-  assert.deepEqual((await D.checkDrawings(noVersions, 'ed')).messages, ['WARNING: src/lamps.vhd was changed outside Silinx: made again from src/lamps.bool.json, the drawing being its source; the changed file could not be kept in a version: no versions here.']);
-  assert.equal(read('ed', 'src/lamps.vhd'), was);
+  put('ed', 'basys2/src/lamps.vhd', edited);
+  assert.deepEqual((await D.checkDrawings(noVersions, 'ed')).messages, ['WARNING: basys2/src/lamps.vhd was changed outside Silinx: made again from basys2/src/lamps.bool.json, the drawing being its source; the changed file could not be kept in a version: no versions here.']);
+  assert.equal(read('ed', 'basys2/src/lamps.vhd'), was);
 });
 
 test('a drawing replaced with one with errors: its HDL left as it was, stale, never used (#5799)', async () => {
   await P.createProject({ name: 'bad', template: 'traffic-fpga' });
-  const hdl = read('bad', 'src/traffic.vhd');
-  const fsm = JSON.parse(read('bad', 'src/traffic.fsm.json'));
+  const hdl = read('bad', 'basys2/src/traffic.vhd');
+  const fsm = JSON.parse(read('bad', 'basys2/src/traffic.fsm.json'));
   fsm.transitions[0].to = 's99';
-  put('bad', 'src/traffic.fsm.json', JSON.stringify(fsm, null, 2));
+  put('bad', 'basys2/src/traffic.fsm.json', JSON.stringify(fsm, null, 2));
   const why = 'A transition starts or ends at a state that does not exist';
-  assert.deepEqual(await D.checkDrawings(P, 'bad'), { results: [{ path: 'src/traffic.fsm.json', target: 'src/traffic.vhd', written: null, removed: null, stale: why, messages: [`WARNING: src/traffic.vhd not updated: src/traffic.fsm.json has errors: ${why}`] }],
-    written: [], messages: [`WARNING: src/traffic.vhd not updated: src/traffic.fsm.json has errors: ${why}`] });
-  assert.equal(read('bad', 'src/traffic.vhd'), hdl);
-  assert.deepEqual(await D.staleDrawings(P, 'bad'), [{ target: 'src/traffic.vhd', from: 'src/traffic.fsm.json', why: `it has errors: ${why}` }]);
+  assert.deepEqual(await D.checkDrawings(P, 'bad'), { results: [{ path: 'basys2/src/traffic.fsm.json', target: 'basys2/src/traffic.vhd', written: null, removed: null, stale: why, messages: [`WARNING: basys2/src/traffic.vhd not updated: basys2/src/traffic.fsm.json has errors: ${why}`] }],
+    written: [], messages: [`WARNING: basys2/src/traffic.vhd not updated: basys2/src/traffic.fsm.json has errors: ${why}`] });
+  assert.equal(read('bad', 'basys2/src/traffic.vhd'), hdl);
+  assert.deepEqual(await D.staleDrawings(P, 'bad'), [{ target: 'basys2/src/traffic.vhd', from: 'basys2/src/traffic.fsm.json', why: `it has errors: ${why}` }]);
   assert.deepEqual(await serverVersions(P).list('bad'), []);
 });
 
 test('a project of before the line: stamped quietly when its text is the drawing\'s, else kept in a version and made again', async () => {
   await P.createProject({ name: 'old', template: 'traffic-fpga' });
-  const was = read('old', 'src/lamps.vhd');
+  const was = read('old', 'basys2/src/lamps.vhd');
   const legacy = readStamp(was).body;
-  put('old', 'src/lamps.vhd', legacy);
-  assert.deepEqual(await D.checkDrawings(P, 'old'), { results: [{ path: 'src/lamps.bool.json', target: 'src/lamps.vhd', written: 'src/lamps.vhd', removed: null, stale: null, messages: [], stamped: 'src/lamps.vhd' }], written: ['src/lamps.vhd'], messages: [] });
-  assert.equal(read('old', 'src/lamps.vhd'), was);
+  put('old', 'basys2/src/lamps.vhd', legacy);
+  assert.deepEqual(await D.checkDrawings(P, 'old'), { results: [{ path: 'basys2/src/lamps.bool.json', target: 'basys2/src/lamps.vhd', written: 'basys2/src/lamps.vhd', removed: null, stale: null, messages: [], stamped: 'basys2/src/lamps.vhd' }], written: ['basys2/src/lamps.vhd'], messages: [] });
+  assert.equal(read('old', 'basys2/src/lamps.vhd'), was);
   assert.deepEqual(await serverVersions(P).list('old'), []);
-  put('old', 'src/lamps.vhd', legacy.replace('library', '-- before\nlibrary'));
-  assert.deepEqual((await D.checkDrawings(P, 'old')).messages, ['src/lamps.vhd updated from src/lamps.bool.json (its text before, from a file with no silinx-sync line, is kept in version 1)']);
-  assert.equal(read('old', 'src/lamps.vhd'), was);
+  put('old', 'basys2/src/lamps.vhd', legacy.replace('library', '-- before\nlibrary'));
+  assert.deepEqual((await D.checkDrawings(P, 'old')).messages, ['basys2/src/lamps.vhd updated from basys2/src/lamps.bool.json (its text before, from a file with no silinx-sync line, is kept in version 1)']);
+  assert.equal(read('old', 'basys2/src/lamps.vhd'), was);
   assert.equal((await serverVersions(P).list('old'))[0].reason, 'before-regenerate');
 });
 
@@ -194,10 +196,10 @@ test('every kind of drawing (Petri net, truth table, state diagram, circuit, ASM
 
 test('a drawing with no HDL file: adoptDrawing gives it one with its line; checkDrawings leaves it as it is', async () => {
   await P.createProject({ name: 'adopt', template: 'traffic-fpga' });
-  const fsm = JSON.parse(read('adopt', 'src/traffic.fsm.json'));
+  const fsm = JSON.parse(read('adopt', 'basys2/src/traffic.fsm.json'));
   const { generatedFile, ...alone } = { ...fsm, name: 'walk' };   // eslint-disable-line no-unused-vars
-  await P.writeFile('adopt', 'src/walk.fsm.json', JSON.stringify(alone, null, 2));
-  assert.deepEqual(await D.checkDrawings(P, 'adopt', { only: ['src/walk.fsm.json'] }), { results: [], written: [], messages: [] });
-  assert.equal((await D.adoptDrawing(P, 'adopt', 'src/walk.fsm.json')).written, 'src/walk.vhd');
-  assert.equal(await cacheState(read('adopt', 'src/walk.vhd'), JSON.parse(read('adopt', 'src/walk.fsm.json'))), 'fresh');
+  await P.writeFile('adopt', 'basys2/src/walk.fsm.json', JSON.stringify(alone, null, 2));
+  assert.deepEqual(await D.checkDrawings(P, 'adopt', { only: ['basys2/src/walk.fsm.json'] }), { results: [], written: [], messages: [] });
+  assert.equal((await D.adoptDrawing(P, 'adopt', 'basys2/src/walk.fsm.json')).written, 'basys2/src/walk.vhd');
+  assert.equal(await cacheState(read('adopt', 'basys2/src/walk.vhd'), JSON.parse(read('adopt', 'basys2/src/walk.fsm.json'))), 'fresh');
 });
