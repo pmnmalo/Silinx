@@ -5,7 +5,8 @@
 // made elsewhere, has none), each { name, addr, size } of up to 4 bytes (a wave of 8, 16 or 32 bits; a larger one, a
 // buffer, left out). The adapters record their changes (core/system-sim-avr.js, core/system-sim-pic24.js watchVars). An
 // Arduino sketch's are its globals, from its Build's ELF (#6618: core/c-debug.js); a PIC24's C program's, from XC16's
-// (#7069: core/pic24-c-debug.js). Isomorphic module.
+// (#7069: core/pic24-c-debug.js); an STM32's C program's, from its Build's ELF (#7068: core/stm32-debug.js). Isomorphic
+// module.
 import { nodeAssembly, nodeSketch } from './avr-compile.js';
 import { sketchDebug, debugElfPath, elfFromText } from './c-debug.js';
 import { relInNode } from './system-layout.js';
@@ -14,6 +15,8 @@ import { nodePic24Assembly } from './pic24-asm-program.js';
 import { isPic24, nodeProgram } from './xc16-compile.js';
 import { pic24CDebug } from './pic24-c-debug.js';
 import { mcuBoard } from './system-doc.js';
+import { isStm32, nodeStm32 } from './system-plan.js';
+import { stm32HexDebug } from './stm32-debug.js';
 
 /** The largest variable a wave shows (bytes). */
 export const VAR_MAX = 4;
@@ -36,6 +39,13 @@ export async function programDebug(node, files, read, hex) {
   if (!mcuBoard(node?.board) || !/\.hex$/i.test(String(node.firmware ?? '')) || typeof hex !== 'string') return null;
   let r, file;
   try {
+    // (an STM32's C, #7068: its Build's ELF, the .hex's)
+    if (isStm32(node)) {
+      const prog = nodeStm32(node, files);
+      if (prog.error || prog.hex !== node.firmware) return null;
+      const d = await stm32HexDebug(node, files, read, hex);
+      return d && { ...d, vars: d.data.filter(v => v.size <= VAR_MAX) };
+    }
     if (isPic24(node)) {
       const prog = nodePic24Assembly(node, files);
       // (a C program's, #7069: its Build's ELF, XC16's)
