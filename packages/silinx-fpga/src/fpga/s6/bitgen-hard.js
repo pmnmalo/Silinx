@@ -42,8 +42,11 @@ export function predictHard(inst, device, dev, hard, pins = new Set(), bases = {
     for (const x of o.set) on.add(x);
     for (const [e] of parts) done.add(e);
   }
+  // (an inverter #OFF, an unused port's in ISE's XDL: its base's bits, #7364: micro80's RAMB8BWER on the Mimas V2, its
+  // port B's six #OFF, byte-identical with ISE's bitgen)
+  const offInverter = c => /INV$/.test(c.attr) && String(c.value) === '#OFF';
   for (const c of inst.cfg) {
-    if (!base.has(c.attr) || done.has(c.attr) || /^(INIT|SRVAL)/.test(c.attr) || String(c.value) === base.get(c.attr)) continue;
+    if (!base.has(c.attr) || done.has(c.attr) || /^(INIT|SRVAL)/.test(c.attr) || String(c.value) === base.get(c.attr) || offInverter(c)) continue;
     const o = options[`${c.attr}=${c.value}`];
     if (!o) { unknown.push(`${inst.type} ${c.attr}=${c.value}`); continue; }
     for (const x of o.clear) on.delete(x);

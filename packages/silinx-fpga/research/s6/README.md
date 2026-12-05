@@ -147,6 +147,26 @@ node research/s6/summarize-night1.mjs ~/s6-edge-night0 research/s6/measured/nigh
   the CSG324's database's for the same site (`db/xc6slx9-iob.json`, its pads renamed by the site's index in the two
   descriptions): no database of its own, the CSG324's by the package's names (phase 1).
 
+### The EDGE Spartan 6's phase 1 (#7364): its device and pads
+
+- **The device:** `packages/silinx-fpga/devices/xc6slx9tqg144-3.json.gz`, from night 0's report.
+- **The pads by the CSG324's** (`package-pads6.mjs xc6slx9tqg144-3 xc6slx9csg324-3`: `db/xc6slx9tqg144-pads.json`, its 102
+  bonded pads named by the CSG324's pad of the same site, the two descriptions' sites checked one by one): `fpga/s6/bitdb.js`
+  reads the pads' and the clock pads' databases (`xc6slx9-iob`, `s6-clocks`) by the TQG144's pins through it.
+- **ISE's own routings** (`check-bitgen6.mjs` on night 0's 12 examples, with and without CRC): first 2 of 24
+  byte-identical, then
+  - the switches no database had (27: `gen-flowdrop6.mjs` on ISE's XDL, 32 designs, `ise-xdl-bits.sh` in the night's
+    subfolder, 7 minutes; `ana-cmtdrop6.mjs`, merged into `db/s6-pips-flow.json`): the clock's global line 7 from P84 (the
+    spine's top buffers, the block RAM column's feedthrough, the right BUFH, bitless as line 15's and the bottom's), the
+    left terminators' route-throughs (`IOI_LTERM`), the I/O logic's;
+  - a block RAM's inverter `#OFF` (its unused port's, in ISE's XDL only) its base's bits (`bitgen-hard.js`; the Mimas
+    V2's micro80, its RAMB8BWER's six, byte-identical already);
+  - the REGC frame of a clock pad and of a CMT by the device (`bitgen.js`: by `xc6slx9tqg144-3`, a part whose package is
+    not a CSG, none: bit `1275,984`, the clock pad P84's, missing);
+
+  20 of 24 byte-identical: lock and breadboard left, their buttons' flip-flops in the input logic (`IFFTYPE::FF`, #7218),
+  as on the Mimas V2.
+
 ### The XC6SLX9's phase 2 (#7066): its bit databases
 
 The same stages as the XC6SLX16's and XC6SLX45's, on the Mimas V2's part (2026-12-05; ISE on the Mac mini, 2 containers):

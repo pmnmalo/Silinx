@@ -113,7 +113,7 @@ async function checkS6(d) {
   const { compareBit, compareBin } = await import('../packages/silinx-fpga/research/s6/check-bitgen6.mjs');
   const { loadDeviceCache, loadBitDbS6 } = await import('../packages/silinx-fpga/src/node.js');
   const text = fs.readFileSync(path.join(d, 'routed.xdl'), 'utf8');
-  const part = text.match(/^design "[^"]*" (\S+)/m)[1].replace(/^(xc6slx\d+)-?(csg\d+)(-\d)?$/, '$1$2-3');
+  const part = text.match(/^design "[^"]*" (\S+)/m)[1].replace(/^(xc6slx\d+)-?([a-z]+\d+)(-\d)?$/, '$1$2-3');
   const device = loadDeviceCache(part), db = loadBitDbS6(part);
   const out = [];
   for (const b of ['ise.bit', 'ise-nocrc.bit']) {

@@ -6,6 +6,17 @@
 
 /** The device of a part ('xc6slx16csg324-3' -> 'xc6slx16'). */
 const deviceOf = part => part.match(/^xc6slx\d+/)[0];
+// the packages whose pads are another package's of the same die, by site (#7364: the XC6SLX9's TQG144, the EDGE Spartan
+// 6's, measured as its CSG324's): their pads' databases read by the measured package's names, through
+// <device><package>-pads.json (research/s6/package-pads6.mjs)
+const PACKAGE_PADS = new Set(['xc6slx9tqg144']);
+const padsFile = part => (PACKAGE_PADS.has(part.replace(/-\d$/, '')) ? `${part.replace(/-\d$/, '')}-pads` : null);
+
+/** The pads' databases (iob, clocks: { pads: { pad: … } }) by a package's pads (map: its pad -> the measured package's). */
+function renamePads(db, map) {
+  if (!db?.pads || !map) return db;
+  return { ...db, pads: Object.fromEntries(Object.entries(map).filter(([, from]) => db.pads[from]).map(([pad, from]) => [pad, db.pads[from]])) };
+}
 
 /** The names (without .json) of the files a part's databases read, the shared ones and its device's. */
 export function s6DbNames(part) {
@@ -14,6 +25,7 @@ export function s6DbNames(part) {
     ...['lut', 'pips-cmt', 'iob', 'hard', 'cmt-settings', 'cmt-input'].map(n => `${device}-${n}`),
     ...['slice-full', 'slice-nets', 'slice', 'slice-full-clexl13', 'slice-full-clexm', 'int', 'int-cover', 'int-own'].map(n => `xc6slx16-${n}`),
     ...['pips-other', 'pips-io', 'pips-clock', 'pips-probe', 'pips-bscan', 'pips-flow', 'clocks', 'hard-base', 'ologic', 'bscan'].map(n => `s6-${n}`),
+    ...(padsFile(part) ? [padsFile(part)] : []),
   ].filter((n, i, all) => all.indexOf(n) === i);
 }
 
@@ -25,6 +37,7 @@ export function s6DbNames(part) {
 export function bitDbS6(read, part, { cmtInput = true } = {}) {
   const dev = n => read(`${deviceOf(part)}-${n}`);
   const pips = n => read(n)?.pips ?? {};
+  const map = padsFile(part) && read(padsFile(part))?.pads;
   return {
     part,
     slices: {
@@ -36,7 +49,7 @@ export function bitDbS6(read, part, { cmtInput = true } = {}) {
     // the other tiles' PIPs (the PIP drop), the I/O path's, the clocks', the probed ones, the CMT paths', the BSCANs'
     // (#3176) and the open flow's (#732) one at a time
     other: { pips: { ...pips('s6-pips-other'), ...pips('s6-pips-io'), ...pips('s6-pips-clock'), ...pips('s6-pips-probe'), ...(dev('pips-cmt')?.pips ?? {}), ...pips('s6-pips-bscan'), ...pips('s6-pips-flow') } },
-    iob: dev('iob'), clocks: read('s6-clocks'), hard: dev('hard'), hardBase: read('s6-hard-base'),
+    iob: renamePads(dev('iob'), map), clocks: renamePads(read('s6-clocks'), map), hard: dev('hard'), hardBase: read('s6-hard-base'),
     cmtSettings: dev('cmt-settings'), cmtInput: cmtInput ? dev('cmt-input') : null, ologic: read('s6-ologic'),
     bscan: read('s6-bscan'),
   };
