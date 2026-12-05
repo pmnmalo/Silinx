@@ -107,6 +107,20 @@ test('db: the XC6SLX45\'s settings in its CMT column, each kind the same at all 
   for (const [, p] of Object.entries(s.patterns).filter(([k]) => k.startsWith('PLL_ADV'))) for (const b of [`${CMT_FRAME.xc6slx45},416`, `${CMT_FRAME.xc6slx45},604`]) assert.ok(!p.bits.includes(b), b);
 });
 
+test('db: the XC6SLX9\'s settings in its CMT column (frames 236 to 266), each kind the same at its two sites and as the XC6SLX45\'s (#7066)', () => {
+  const s = db('xc6slx9-cmt-settings');
+  assert.equal(s.column, 236);
+  assert.deepEqual(columnOf(S6_DEVICES.xc6slx9, CMT_FRAME.xc6slx9), [236, 31]);
+  const many = Object.values(s.patterns).filter(p => p.sites.length > 1);
+  assert.deepEqual([...new Set(many.map(p => p.sites.join(' ')))].sort(), ['DCM_X0Y0 DCM_X0Y2', 'DCM_X0Y1 DCM_X0Y3', 'PLL_ADV_X0Y0 PLL_ADV_X0Y1']);
+  const all = Object.values(s.patterns).flatMap(p => p.bits);
+  assert.ok(all.length && all.every(x => /^2(3[6-9]|[45]\d|6[0-6]),\d+$/.test(x)));
+  // its eight kinds the XC6SLX45's, each one's bits the same in the column (299 frames before)
+  const s45 = db('xc6slx45-cmt-settings').patterns;
+  assert.deepEqual(Object.keys(s.patterns).sort(), Object.keys(s45).sort());
+  for (const [k, p] of Object.entries(s.patterns)) assert.deepEqual([...p.bits].sort(), s45[k].bits.map(x => { const [f, b] = x.split(','); return `${f - 299},${b}`; }).sort(), k);
+});
+
 test('gen-cmtsites6 --outputs: each output of a CMT alone, the pad and the BUFGMUX fixed per site', () => {
   const ds = cmtOutputDesigns('xc6slx16csg324-3');
   assert.equal(ds.length, 4 * DCM_ALL.length + 2 * PLL_ALL.length);

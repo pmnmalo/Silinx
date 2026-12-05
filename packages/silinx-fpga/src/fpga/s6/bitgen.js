@@ -40,7 +40,9 @@ export function padBit(pad, off) {
  * A pad's bits from its IOB's settings (db/<device>-iob.json's pad): an output's base, an input's, both for a
  * bidirectional one; the variants' changes for its drive, slew, standards and pull; an output on a net also the bit
  * 15 before its first (its path from the OLOGIC: every routed output of the examples, both boards, has it; the pads'
- * designs had no nets); unknown: the settings not measured.
+ * designs had no nets); an input inverted in the IOB (IMUX::I_B, the Mimas V2's active-low switches and buttons) the bit
+ * 3 before its input's first, 13 before the output's (#7066: every inverted input of the examples on the XC6SLX9, 34
+ * pads, the input's first always 10 after the output's on the three parts); unknown: the settings not measured.
  */
 export function predictIob(pad, cfg, { routed = true } = {}) {
   const by = new Map(cfg.filter(c => c.value !== '#OFF').map(c => [c.attr, c.value])), out = by.has('OUSED'), inb = by.has('IMUX') || by.has('BYPASS_MUX');
@@ -58,6 +60,7 @@ export function predictIob(pad, cfg, { routed = true } = {}) {
     if (s && !['LVCMOS25', 'LVCMOS33', 'LVTTL'].includes(s)) apply(`in${s} (from in)`);
     if (by.get('PULLTYPE')) apply(`in${by.get('PULLTYPE')} (from in)`);
   }
+  if (inb && by.get('IMUX') === 'I_B') bits.add(padBit(pad, -13));
   return { bits, unknown };
 }
 

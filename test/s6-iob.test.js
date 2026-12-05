@@ -71,3 +71,28 @@ test('the pads in the residual: a pad\'s bits from its IOB\'s settings, an outpu
   assert.ok(Object.values(big.pads).every(p => p.base.length === 6 && p.input.length === 9));
   assert.ok(big.globals.includes('8411,527') && big.globals.length === 9);
 });
+
+test('#7066 the XC6SLX9\'s pads, measured as the others\'; an input inverted in the IOB (IMUX::I_B) sets the bit 3 before its input\'s first', async () => {
+  const { predictIob, padBit } = await import('../packages/silinx-fpga/research/s6/residual6.mjs');
+  const db = JSON.parse(fs.readFileSync(new URL('../packages/silinx-fpga/bitdb/s6/xc6slx9-iob.json', import.meta.url), 'utf8'));
+  const pads = Object.values(db.pads);
+  // its 200 pads, 6 bits an output and 9 an input; the I/O's bit any pad sets, 10 frames before row 0's end (507 frames)
+  assert.equal(pads.length, 200);
+  assert.ok(pads.every(p => p.base.length === 6 && p.input.length === 9));
+  assert.deepEqual(db.globals, ['497,988']);
+  assert.ok(pads.every(p => [...p.base, ...p.input].every(x => +x.split(',')[0] >= 4 * 507 + 576)));
+  for (const n of ['drive2', 'slewFAST', 'outLVCMOS33', 'inPULLUP (from in)', 'inout']) assert.equal(new Set(pads.map(p => `${p.variants[n]?.set.length}+${p.variants[n]?.clear.length}`)).size, 1, n);
+  // the Mimas V2's first switch (C17): an input with a pull-up, inverted in the IOB as ISE packs an active-low input
+  const cfg = s => s.split(' ').map(x => { const [attr, name, value] = x.split(':'); return { attr, name, value }; });
+  const pad = db.pads.C17, plain = predictIob(pad, cfg('BYPASS_MUX::I IMUX:p:I PULLTYPE::PULLUP ISTANDARD::LVCMOS25'));
+  const inv = predictIob(pad, cfg('BYPASS_MUX::I IMUX:p:I_B PULLTYPE::PULLUP ISTANDARD::LVCMOS25'));
+  assert.equal(padBit(pad, -13), '2614,98');
+  assert.deepEqual([...inv.bits].sort(), [...plain.bits, '2614,98'].sort());
+  assert.ok(!plain.bits.has('2614,98'));
+  // (13 before the output's first on every pad of the three parts: the input's first is 10 after it)
+  const n = x => { const [f, b] = x.split(',').map(Number); return f * 1040 + b; };
+  for (const d of ['xc6slx9', 'xc6slx16', 'xc6slx45']) {
+    const all = Object.values(JSON.parse(fs.readFileSync(new URL(`../packages/silinx-fpga/bitdb/s6/${d}-iob.json`, import.meta.url), 'utf8')).pads);
+    assert.ok(all.every(p => Math.min(...p.input.map(n)) - Math.min(...p.base.map(n)) === -10), d);
+  }
+});

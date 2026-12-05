@@ -7,6 +7,7 @@ import { primitiveDefs } from '../packages/silinx-fpga/research/s6/prim-defs6.mj
 import { baseSettings, sliceVariants, sliceXdl, oneSlicePerTile, sliceDesign, harnessNets, designName, tileFilter } from '../packages/silinx-fpga/research/s6/gen-slice6.mjs';
 import { columnOf, sliceBits, sliceSettings } from '../packages/silinx-fpga/research/s6/ana-slice6.mjs';
 import { S6_DEVICES, emptyFdri, FRAME_WORDS } from '../packages/silinx-fpga/src/fpga/s6/bitstream.js';
+import { s6Device } from './s6-lib.mjs';
 
 const DEFS = JSON.parse(fs.readFileSync(new URL('../packages/silinx-fpga/research/s6/measured/prim-defs.json', import.meta.url), 'utf8'));
 
@@ -166,6 +167,21 @@ test('the XC6SLX16\'s slice settings, measured: the flip-flops\', the SLICEX\'s 
   const xb = db.kinds.X.base.filter(([f]) => f === -1).map(([, x]) => x);
   assert.deepEqual(xb, [9, 10, 15, 33, 47]);
   assert.deepEqual(['A', 'B', 'C', 'D'].map(p => v('X', `${p}FFMUX=${p}X`).set), [[[-1, 45]], [[-1, 44]], [[-1, 30]], [[-1, 29]]]);
+});
+
+test('#7066 the XC6SLX9\'s LUT map, measured: every slice, its LUTs\' bits ordered as the XC6SLX16\'s, a slice\'s word in its column as there', () => {
+  const read = d => JSON.parse(fs.readFileSync(new URL(`../packages/silinx-fpga/bitdb/s6/${d}-lut.json`, import.meta.url), 'utf8'));
+  const l9 = read('xc6slx9'), l16 = read('xc6slx16');
+  assert.deepEqual(l9.kinds, l16.kinds);
+  const { device } = s6Device('xc6slx9csg324-3');
+  const sites = device.sites().filter(x => /^SLICE/.test(x.type)).map(x => x.name).sort();
+  assert.equal(sites.length, 1430);
+  assert.deepEqual(Object.keys(l9.slices).sort(), sites);
+  // every frame in the four rows of 507 frames; a slice the XC6SLX16 has too at the same bit of its frame
+  assert.ok(Object.values(l9.slices).every(([f]) => f >= 0 && f < 4 * 507));
+  const both = Object.keys(l9.slices).filter(k => l16.slices[k]);
+  assert.ok(both.length > 1400);
+  for (const k of both) assert.equal(l9.slices[k][1], l16.slices[k][1], k);
 });
 
 test('the XC6SLX16\'s slice settings with nets on the pins, measured: CLKINV, CE and SR used, the outputs\' muxes', () => {

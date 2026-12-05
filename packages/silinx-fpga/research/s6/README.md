@@ -121,6 +121,40 @@ Docker mounts as it is (a folder Docker shares when the home is not).
   since fixed: XST was given a VHDL-2008 drawing's `process(all)`, not the C module's HDL nor the `.vhdl` files, and the
   netlists' UCF named a one-bit vector port `btn<0>`, a scalar `btn` in the EDIF).
 
+### The XC6SLX9's phase 2 (#7066): its bit databases
+
+The same stages as the XC6SLX16's and XC6SLX45's, on the Mimas V2's part (2026-12-05; ISE on the Mac mini, 2 containers):
+night 1 (`night1.mjs --boards mimas-v2`, record [measured/night1-xc6slx9.json](measured/night1-xc6slx9.json): its 12
+examples from their HDL and from the open synthesis's netlists, all routed, 787 s), then each database from its own
+designs.
+- **The LUTs** (`gen-lutmap6.mjs`, `ana-lutmap6.mjs`: `db/xc6slx9-lut.json`): its 1 430 slices, 5 720 LUTs, no problem;
+  the three kinds' bit orders the XC6SLX16's, every slice the two parts share at the same bit of its frame.
+- **The pads** (`gen-iob6.mjs`, `ana-iob6.mjs`: `db/xc6slx9-iob.json`): 200 pads, 6 bits an output, 9 an input, each
+  variant the same count on every pad; the I/O's own bit `497,988`. Every pad's input and output paths known
+  (`padPathsS6`). An input inverted in the IOB, as ISE packs an active-low button (`IMUX::I_B`), sets one more bit, 13
+  before the output's first (the input's first is 10 after it on every pad of the three parts): #7207.
+- **The block RAM and the DSP48A1** (`gen-hard6.mjs`, `ana-hard6.mjs`: `db/xc6slx9-hard.json`): the XC6SLX16's offsets,
+  options, fields and contents' orders on its 32 RAMB16BWER, 64 RAMB8BWER and 16 DSP48A1 sites, no bit outside. The clock
+  pins from 18 designs ISE implemented (`gen-brampins6.mjs`: a block RAM at its type's first and last sites, its clock on
+  port A, B or both; a RAMB16BWER's unused port of width 0, ISE's DRC wanting a port of a width its control pins used),
+  the same as the other parts', 0 problems (`ana-hard6.mjs --pins` subtracts the block RAMs' base settings,
+  `s6-hard-base.json`, as the bitstream does).
+- **The CMTs** (`gen-cmtsites6.mjs` and its `--outputs` and `--muxes`: 92 designs, 2 871 s; `gen-cmtdrop6.mjs`: 553
+  drops of 87 of them, 640 XDL in 2 batches, 4 462 s): `db/xc6slx9-pips-cmt.json` (553 PIPs, 221 with bits; the near
+  bits the XC6SLX16's, the CMT column's and the REGC frame's moved with the column), `db/xc6slx9-cmt-settings.json` (its
+  column frames 236 to 266, the XC6SLX45's eight kinds, each the same at its two sites), `db/xc6slx9-cmt-input.json`
+  (four DCMs, two PLLs). `CMT_FRAME` 266 (the CENTER column at 236, minor 30, as the XC6SLX16's 327 + 30), the REGC frame
+  1 275 (the clock row's, row 2: 2 × 507 + 261) and `CMT_REGC` the other parts'. **All 92 CMT designs exact** in the
+  residual.
+- **The shared databases checked:** `check-slice6.mjs` 621 slice tiles as ISE writes them (with #7206's carry out
+  through DMUX), `check-pips6.mjs` 2 219 INT tiles, 22 823 PIPs, none differing. The PIPs no database had (16, dropped
+  one at a time from night 1's designs by `gen-flowdrop6.mjs`, `ana-cmtdrop6.mjs … s6-pips-flow`): a right I/O tile's
+  clock to its ILOGIC2s (the BIOI's chain, its last frames one further) and a right HCLK row's GCLK12, into
+  `db/s6-pips-flow.json`.
+- **The residual** (`residual6.mjs`, night 1's 12 designs from HDL): 10 exact. Lock and breadboard leave 17 and 7 bits:
+  ISE packs their buttons' flip-flops into the right pads' ILOGIC2s (`IFFTYPE::FF`), settings no database has; the open
+  flow puts no flip-flop there (#7218).
+
 ## Results of night 1 (2026-10-21)
 
 Run on the Mac mini with ISE 14.7 (09:32–11:10, with the measurement queue's other jobs waiting: next time take a

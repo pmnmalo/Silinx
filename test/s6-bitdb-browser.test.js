@@ -21,7 +21,7 @@ const site = (dir = S6_DB_DIR) => {
   return { asked, fetchJson };
 };
 
-for (const part of ['xc6slx16csg324-3', 'xc6slx45csg324-3']) {
+for (const part of ['xc6slx16csg324-3', 'xc6slx45csg324-3', 'xc6slx9csg324-3']) {
   test(`#2103 ${part}: fetchBitDbS6 gives loadBitDbS6's object, each file asked once`, async () => {
     const { asked, fetchJson } = site();
     const db = await fetchBitDbS6(part, fetchJson);
@@ -48,7 +48,7 @@ for (const part of ['xc6slx16csg324-3', 'xc6slx45csg324-3']) {
 const NOT_THE_FLOWS = ['xc6slx16-cmt'];
 test('#2103 every file of bitdb/s6 is one a part reads: the browser fetches them all', () => {
   const files = fs.readdirSync(S6_DB_DIR).filter(f => f.endsWith('.json') && !/ \d+\.json$/.test(f)).map(f => f.slice(0, -5)).filter(f => !NOT_THE_FLOWS.includes(f)).sort();
-  const read = [...new Set(['xc6slx16csg324-3', 'xc6slx45csg324-3'].flatMap(s6DbNames))].sort();
+  const read = [...new Set(['xc6slx16csg324-3', 'xc6slx45csg324-3', 'xc6slx9csg324-3'].flatMap(s6DbNames))].sort();
   assert.deepEqual(read, files);
 });
 

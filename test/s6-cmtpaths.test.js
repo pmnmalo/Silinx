@@ -81,7 +81,11 @@ test('cmt6: a CMT-fed BUFGMUX\'s REGC bit, from the bottom or the top by the CMT
   assert.deepEqual(cmtRegcBits(atlys, atlys.insts[0], 'xc6slx45', 5104), ['5104,1008', '5104,1023']);
   // a BUFG not driven by the CMT, or a part not measured
   assert.deepEqual(cmtRegcBits(bot, bot.insts[3], 'xc6slx16', 1840), []);
-  assert.equal(cmtRegcBits(bot, bot.insts[0], 'xc6slx9', 1840), null);
+  assert.equal(cmtRegcBits(bot, bot.insts[0], 'xc6slx150', 1840), null);
+  // the XC6SLX9's the same too (#7066: its 92 CMT designs, every bit exact), in its REGC frame (its clock row's, 2 × 507 + 261)
+  const mimas = design('CMT_DCM_BOT_X9Y8');
+  assert.equal(CMT_REGC.xc6slx9, r);
+  assert.deepEqual(cmtRegcBits(mimas, mimas.insts[0], 'xc6slx9', 1275), ['1275,1008', '1275,1023']);
 });
 
 test('cmt6 / ana-cmtinput6: what a CMT uses; its site\'s, outputs\' and BUFIO2\'s bits; the table from leftovers', () => {
@@ -182,6 +186,32 @@ test('db: the XC6SLX45\'s CMTs\' input table, its eight DCMs and four PLLs (#202
   for (const [site, row] of [['PLL_ADV_X0Y0', 1], ['PLL_ADV_X0Y3', 7]]) assert.deepEqual(t.sites[site].outputs.CLKOUT0, [`${frame(row)}416`]);
 });
 
+test('db: the XC6SLX9\'s CMTs (#7066): its paths\' PIPs in its own CMT column, its input table, its four DCMs and two PLLs', () => {
+  const p16 = db('xc6slx16-pips-cmt').pips, p9 = db('xc6slx9-pips-cmt').pips;
+  assert.ok(Object.values(p9).filter(b => b.length).length > 200);
+  // the near bits as the XC6SLX16's; the CMT column's frame and its REGC frame moved with the column
+  const col = { [CMT_FRAME.xc6slx16]: CMT_FRAME.xc6slx9, [CMT_FRAME.xc6slx16 - 5]: CMT_FRAME.xc6slx9 - 5 };
+  let same = 0;
+  for (const [k, b] of Object.entries(p9)) {
+    if (!p16[k]?.length || !b.length || /^REG_[BT] /.test(k)) continue;
+    assert.deepEqual([...b].sort(), p16[k].map(x => { const [f, i] = x.split(','); return `${col[f] ?? f},${i}`; }).sort(), k);
+    same++;
+  }
+  assert.ok(same > 150);
+  assert.deepEqual(p9['CLKC CLKC_PLL_L0 -> CLKC_GCLK0'], ['261,47']);
+  assert.deepEqual(loadBitDbS6('xc6slx9csg324-3').other.pips['CLKC CLKC_PLL_L0 -> CLKC_GCLK0'], ['261,47']);
+  // the input table: the DCMs in rows 0 and 2, the PLLs in rows 1 and 3, each output's bits in its row's CMT frame
+  const t = db('xc6slx9-cmt-input'), frame = row => `${CMT_FRAME.xc6slx9 + row * S6_DEVICES.xc6slx9.rowFrames},`;
+  assert.deepEqual(Object.keys(t.sites), ['DCM_X0Y0', 'DCM_X0Y1', 'DCM_X0Y2', 'DCM_X0Y3', 'PLL_ADV_X0Y0', 'PLL_ADV_X0Y1']);
+  for (const [site, row] of [['DCM_X0Y0', 0], ['DCM_X0Y3', 2]]) {
+    const s = t.sites[site];
+    assert.deepEqual(Object.keys(s.outputs), ['CLK180', 'CLK270', 'CLK2X', 'CLK2X180', 'CLK90', 'CLKDV', 'CLKFX']);
+    for (const [o, b] of Object.entries(s.outputs)) { assert.equal(b.length, o === 'CLKFX' ? 3 : 1); assert.ok(b.every(x => x.startsWith(frame(row))), `${site} ${o}`); }
+  }
+  for (const [site, row] of [['PLL_ADV_X0Y0', 1], ['PLL_ADV_X0Y1', 3]]) assert.deepEqual(t.sites[site].outputs.CLKOUT0, [`${frame(row)}416`]);
+  assert.deepEqual(t.bufio2.BUFIO2_X1Y7, ['2605,537']);
+});
+
 test('residual6: a bitstream\'s bits set against the empty one, the block RAM\'s frames only when asked', () => {
   const dev = S6_DEVICES.xc6slx16, fdri = emptyFdri(dev).slice(), bram = dev.rows * dev.rowFrames;
   flip(fdri, 3, 64);
@@ -214,6 +244,21 @@ test('db: the I/O logic\'s clock PIPs, the CMTs\' HCLK outputs and BUFIO2 inputs
   const { device } = s6Device('xc6slx16csg324-3'), dev = S6_DEVICES.xc6slx16, all = loadBitDbS6('xc6slx16csg324-3');
   const xdl = `design "d" xc6slx16csg324-3 v3.2 ,\n  cfg "";\nnet "n" ,\n  pip BIOI_INNER_X23Y1 IOI_CLKDIST_CLK0_OLOGIC_M -> CLK0_OLOGIC_SITE ,\n  pip REG_B_X28Y0 REGB_CLKPIN3 -> I_BUFIO2_BOT_SITE3 ,\n  ;\n`;
   assert.deepEqual([...unknownPips([['a', xdl]], device, dev, all)], []);
+});
+
+// #7066: ISE's designs on the XC6SLX9 clock an ILOGIC2 in a right I/O tile (RIOI) and feed a right HCLK row from the
+// global clock: PIPs no database had, dropped one at a time from night 1's designs (gen-flowdrop6.mjs)
+test('db: the right I/O tiles\' ILOGIC2 clock PIPs and the right HCLK rows\' GCLK12, near bits as the bottom tiles\' (#7066)', () => {
+  const flow = db('s6-pips-flow').pips;
+  // the same chain as a BIOI tile's (#2025), the RIOI's last frames one further (24 for 23, 29 for 26)
+  assert.deepEqual(flow['RIOI IOI_CLK1INTER_M -> IOI_CLKDIST_CLK0_ILOGIC_M'], ['22,47', '24,46']);
+  assert.deepEqual(flow['RIOI IOI_CLKDIST_CLK0_ILOGIC_M -> CLK0_ILOGIC_SITE'], ['22,47', '24,46', '29,20']);
+  assert.deepEqual(flow['BIOI_INNER IOI_CLKDIST_CLK0_ILOGIC_M -> CLK0_ILOGIC_SITE'], ['22,47', '23,46', '26,20']);
+  assert.deepEqual(flow['RIOI IOI_CLKDIST_CLK0_ILOGIC_S -> CLK0_ILOGIC_SITE_S'], ['22,11', '24,17', '29,23']);
+  assert.deepEqual(flow['HCLK_IOIR_INT HCLK_GCLK12_INT -> HCLK_GCLK12'], ['12,14']);
+  assert.deepEqual(flow['HCLK_IOIR_INT HCLK_GCLK12_INT -> HCLK_GCLK_UP12'], ['12,15']);
+  // the ILOGIC2's fabric output and its reset: no bits
+  for (const k of ['RIOI Q4_ILOGIC_SITE -> IOI_INTER_LOGICOUT4', 'RIOI IOI_INTER_LOGICOUT4 -> IOI_LOGICOUT4', 'RIOI IOI_SR1 -> SR_ILOGIC_SITE_S']) assert.deepEqual(flow[k], [], k);
 });
 
 // Regression (#2025): a BUFIO2's own bit was in the input table's (CMT site, BUFIO2) entries only, so a CMT fed by a
