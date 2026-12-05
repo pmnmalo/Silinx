@@ -7,6 +7,9 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { newDoc, netlist, generateHdl } from '../../core/schdoc.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -22,9 +25,9 @@ uiTest('#689 schematic: a net name another net has asks to connect them by name;
   doc.wires.push({ id: 'W1', points: [P(60, 100), P(80, 100)] }, { id: 'W2', points: [P(160, 100), P(220, 100)] },
     { id: 'W3', points: [P(40, 300), P(80, 300)] }, { id: 'W4', points: [P(160, 300), P(220, 300)] });
   doc.labels.push({ id: 'L1', x: 200, y: 100, net: 's' });
-  await makeProject(env, { name: 'ByNamePj', files: { 'src/byname.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'ByNamePj', files: { 'xc3s250e/src/byname.sch.json': JSON.stringify(doc) } });
   await page.openProject('ByNamePj');
-  await page.eval(() => window.SilinxApp.openSch('src/byname.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/byname.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 2, [ED], { what: 'drawn' });
   const at = (x, y) => page.eval((ed, px, py) => { const l = document.querySelector(`${ed} svg [data-kind=wire] .whit`); const p = l.ownerSVGElement.createSVGPoint(); p.x = px; p.y = py; const q = p.matrixTransform(l.getScreenCTM()); return { x: q.x, y: q.y }; }, ED, x, y);
   const getDoc = () => page.eval(() => window.Silinx.active.schEditor.getDoc());
@@ -78,9 +81,9 @@ uiTest('#734 schematic: renaming a net name renames the whole net connected by n
   doc.wires.push({ id: 'W1', points: [P(60, 100), P(80, 100)] }, { id: 'W2', points: [P(160, 100), P(220, 100)] },
     { id: 'W3', points: [P(40, 300), P(80, 300)] }, { id: 'W4', points: [P(160, 300), P(220, 300)] }, { id: 'W5', points: [P(300, 100), P(360, 100)] });
   doc.labels.push({ id: 'L1', x: 200, y: 100, net: 's' }, { id: 'L2', x: 60, y: 300, net: 'S' }, { id: 'L3', x: 320, y: 100, net: 'a' });
-  await makeProject(env, { name: 'RenamePj', files: { 'src/rename.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'RenamePj', files: { 'xc3s250e/src/rename.sch.json': JSON.stringify(doc) } });
   await page.openProject('RenamePj');
-  await page.eval(() => window.SilinxApp.openSch('src/rename.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/rename.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 2, [ED], { what: 'drawn' });
   const getDoc = () => page.eval(() => window.Silinx.active.schEditor.getDoc());
   // a net name selected, its Name field set (as typed, then Enter)
@@ -126,9 +129,9 @@ uiTest('#754 schematic: a wire between two named nets is refused with a note; to
   doc.wires.push({ id: 'W1', points: [P(60, 100), P(80, 100)] }, { id: 'W2', points: [P(160, 100), P(220, 100)] },
     { id: 'W3', points: [P(40, 300), P(80, 300)] }, { id: 'W4', points: [P(160, 300), P(220, 300)] }, { id: 'W6', points: [P(40, 500), P(80, 500)] });
   doc.labels.push({ id: 'L1', x: 200, y: 100, net: 's' }, { id: 'L2', x: 60, y: 300, net: 't' });
-  await makeProject(env, { name: 'ShortPj', files: { 'src/short.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'ShortPj', files: { 'xc3s250e/src/short.sch.json': JSON.stringify(doc) } });
   await page.openProject('ShortPj');
-  await page.eval(() => window.SilinxApp.openSch('src/short.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/short.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 3, [ED], { what: 'drawn' });
   const at = (x, y) => page.eval((ed, px, py) => { const l = document.querySelector(`${ed} svg [data-kind=wire] .whit`); const p = l.ownerSVGElement.createSVGPoint(); p.x = px; p.y = py; const q = p.matrixTransform(l.getScreenCTM()); return { x: q.x, y: q.y }; }, ED, x, y);
   const getDoc = () => page.eval(() => window.Silinx.active.schEditor.getDoc());
@@ -168,9 +171,9 @@ uiTest('#806 schematic: a segment dragged, a marker moved or a paste onto anothe
   doc.wires.push({ id: 'W1', points: [P(60, 100), P(80, 100)] }, { id: 'W2', points: [P(160, 100), P(220, 100)] },
     { id: 'W7', points: [P(220, 160), P(280, 160)] }, { id: 'W11', points: [P(140, 60), P(180, 60)] });
   doc.labels.push({ id: 'L1', x: 200, y: 100, net: 's' }, { id: 'L7', x: 260, y: 160, net: 't' }, { id: 'L11', x: 160, y: 60, net: 'u' });
-  await makeProject(env, { name: 'MovesPj', files: { 'src/moves.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'MovesPj', files: { 'xc3s250e/src/moves.sch.json': JSON.stringify(doc) } });
   await page.openProject('MovesPj');
-  await page.eval(() => window.SilinxApp.openSch('src/moves.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/moves.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .port`).length === 2, [ED], { what: 'drawn' });
   const at = (x, y) => page.eval((ed, px, py) => { const l = document.querySelector(`${ed} svg [data-kind=wire] .whit`); const p = l.ownerSVGElement.createSVGPoint(); p.x = px; p.y = py; const q = p.matrixTransform(l.getScreenCTM()); return { x: q.x, y: q.y }; }, ED, x, y);
   const getDoc = () => page.eval(() => window.Silinx.active.schEditor.getDoc());

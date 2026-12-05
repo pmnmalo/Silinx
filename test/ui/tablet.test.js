@@ -8,6 +8,9 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, TABLET, chromeOnly } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -64,8 +67,8 @@ for (const orientation of ['landscape', 'portrait']) {
     await makeProject(env, { name: `Tab${orientation}`, template: 'blinky-fpga' });
     await page.openProject(`Tab${orientation}`);
     assert.deepEqual(await fits(page), { page: true, over: [] }, 'a project open');
-    await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
-    await page.waitFor(() => window.Silinx.active?.id === 'file:src/top.vhd' && window.Silinx.active.editor, [], { what: 'the editor' });
+    await page.eval(() => window.SilinxApp.openFile('basys2/src/top.vhd'));
+    await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/top.vhd' && window.Silinx.active.editor, [], { what: 'the editor' });
     assert.deepEqual(await fits(page), { page: true, over: [] }, 'a file open');
   }, { tablet: orientation });
 
@@ -135,7 +138,7 @@ const placing = (page) => page.eval(() => ({ tool: document.querySelector('.doc:
 async function openGates(page, name) {
   await makeProject(env, { name, template: 'gates-fpga' });
   await page.openProject(name);
-  await page.eval(() => window.SilinxApp.openSch('src/gates.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('basys2/src/gates.sch.json'));
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .sch-editor .se-symrow'), [], { what: 'the schematic editor' });
   return page.eval(() => { const r = document.querySelector('.doc:not([hidden]) .sch-editor .se-canvas').getBoundingClientRect(); return { x: r.left + r.width * 0.75, y: r.top + r.height * 0.75 }; });
 }

@@ -10,13 +10,16 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
 const TOP = 'library ieee;\nuse ieee.std_logic_1164.all;\n\nentity top is\n  port (a : in std_logic; y : out std_logic);\nend top;\n\narchitecture rtl of top is\nbegin\n  y <= not a;\nend rtl;\n';
 const PASS = 'library ieee;\nuse ieee.std_logic_1164.all;\n\nentity pass1 is\n  port (a : in std_logic; y : out std_logic);\nend pass1;\n\narchitecture rtl of pass1 is\nbegin\n  y <= a;\nend rtl;\n';
-const P = 'src/pass1.vhd';
+const P = 'xc3s250e/src/pass1.vhd';
 const warnings = async (page) => (await page.consoleText()).split('\n').map((l) => l.trim()).filter((l) => /^(WARNING|AVISO|ERROR|ERRO)/.test(l));
 const type = (page, line, ch, s) => page.eval((l, c, t) => { const ed = window.Silinx.active.editor; ed.setCursor({ line: l, ch: c }); ed.replaceSelection(t); }, line, ch, s);
 // a command of the owner's (recorded as Rename… is: one step of the project's history) writing the file
@@ -27,7 +30,7 @@ const command = (page, text) => page.eval(async (p, t) => {
 const until = async (fn, what, ms = 20000) => { for (let t = Date.now(); Date.now() - t < ms;) { if (await fn()) return; await new Promise((r) => setTimeout(r, 100)); } assert.fail(`timed out: ${what}`); };
 
 uiTest('#5739 the owner\'s Undo of a command in a project an editor edits live: the command\'s change only, the editor\'s kept; an overlap refused, said; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'Undo', top: 'top', files: { 'src/top.vhd': TOP, [P]: PASS } });
+  await makeProject(env, { name: 'Undo', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP, [P]: PASS } });
   await page.openProject('Undo');
   const edit = await page.eval(async () => { const m = await import('/js/collab-share.js'); await m.startSharing('Ana'); return m.editorsLink(); });
   const ep = await env.newPage(env.server.url);
@@ -44,7 +47,7 @@ uiTest('#5739 the owner\'s Undo of a command in a project an editor edits live: 
     await command(page, ana);
     // (the file opened at Ana's: following brings it to Rui's, bound there before he types; a state, not a timer, #5790)
     await page.eval((p) => window.SilinxApp.openFile(p), P);
-    await ep.waitFor((t) => window.Silinx.active?.path === 'src/pass1.vhd' && window.Silinx.active.liveBound && window.Silinx.active.editor.getValue() === t, [ana], { what: 'Ana\'s command at Rui\'s, his editor bound', timeout: 30000 });
+    await ep.waitFor((t) => window.Silinx.active?.path === 'xc3s250e/src/pass1.vhd' && window.Silinx.active.liveBound && window.Silinx.active.editor.getValue() === t, [ana], { what: 'Ana\'s command at Rui\'s, his editor bound', timeout: 30000 });
     await type(ep, 10, 0, '  -- by Rui\n');
     const both = ana.replace('  y <= a;\n', '  -- by Rui\n  y <= a;\n');
     await until(async () => await readWs(env, 'Undo', P) === both, 'Rui\'s line on the disk');
@@ -65,20 +68,20 @@ uiTest('#5739 the owner\'s Undo of a command in a project an editor edits live: 
     await until(async () => await readWs(env, 'Undo', P) === theirs, 'Rui\'s second line on the disk');
     // (a change next to hers: the same place, as git's merge has it)
     await page.menu('Edit', 'Undo Rename');
-    const refused = 'WARNING: Undo: Rename: not undone: src/pass1.vhd changed since in the same places; the project kept as it is.';
-    await page.waitConsole(/^WARNING: Undo: Rename: not undone: src\/pass1\.vhd changed since in the same places; the project kept as it is\.$/m);
+    const refused = 'WARNING: Undo: Rename: not undone: xc3s250e/src/pass1.vhd changed since in the same places; the project kept as it is.';
+    await page.waitConsole(/^WARNING: Undo: Rename: not undone: xc3s250e\/src\/pass1\.vhd changed since in the same places; the project kept as it is\.$/m);
     assert.equal(await readWs(env, 'Undo', P), theirs);
     assert.equal(await ep.eval(() => window.Silinx.active.editor.getValue()), theirs);
     // in Portuguese
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     await page.menu('Editar', 'Anular Mudar o Nome');
-    await page.waitConsole(/^WARNING: Anular: Mudar o Nome: não anulado: src\/pass1\.vhd alterado desde então nos mesmos sítios; o projeto mantido como está\.$/m);
+    await page.waitConsole(/^WARNING: Anular: Mudar o Nome: não anulado: xc3s250e\/src\/pass1\.vhd alterado desde então nos mesmos sítios; o projeto mantido como está\.$/m);
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
     // the owner's save of the file open in her editor, its text read before Rui's next line arrived: the shared text
     // (with his line) kept, on the disk and at both, never the save's over it
     await page.eval((p) => window.SilinxApp.openFile(p), P);
-    await page.waitFor((t) => window.Silinx.active?.path === 'src/pass1.vhd' && window.Silinx.active.liveBound && window.Silinx.active.editor.getValue() === t, [theirs], { what: 'the file open at Ana\'s, bound' });
-    await ep.waitFor(() => window.Silinx.active?.path === 'src/pass1.vhd' && window.Silinx.active.liveBound, [], { what: 'the file at Rui\'s, bound' });
+    await page.waitFor((t) => window.Silinx.active?.path === 'xc3s250e/src/pass1.vhd' && window.Silinx.active.liveBound && window.Silinx.active.editor.getValue() === t, [theirs], { what: 'the file open at Ana\'s, bound' });
+    await ep.waitFor(() => window.Silinx.active?.path === 'xc3s250e/src/pass1.vhd' && window.Silinx.active.liveBound, [], { what: 'the file at Rui\'s, bound' });
     await type(ep, 0, 0, '-- Rui\'s header\n');
     const last = `-- Rui's header\n${theirs}`;
     await page.waitFor((t) => window.Silinx.active.editor.getValue() === t, [last], { what: 'Rui\'s header at Ana\'s' });
@@ -100,7 +103,7 @@ uiTest('#5739 the owner\'s Undo of a command in a project an editor edits live: 
 });
 
 uiTest('#5760 an editor\'s own command undone on its page: its change only, the owner\'s later one kept; Redo; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'EdUndo', top: 'top', files: { 'src/top.vhd': TOP, [P]: PASS } });
+  await makeProject(env, { name: 'EdUndo', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP, [P]: PASS } });
   await page.openProject('EdUndo');
   const edit = await page.eval(async () => { const m = await import('/js/collab-share.js'); await m.startSharing('Ana'); return m.editorsLink(); });
   const ep = await env.newPage(env.server.url);

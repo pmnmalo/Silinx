@@ -11,6 +11,9 @@ import { compile, elaborate } from '../../core/compile.js';
 import { FSM_TEMPLATES, ASM_TEMPLATES, PETRI_TEMPLATES } from '../../core/chart-templates.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -73,11 +76,11 @@ uiTest('#2149 FSM Wizard templates: a counter of 5 (its pages filled in), N refu
   assert.match(await page.eval(() => document.querySelector('.dlg-overlay .mw-summary').textContent), /\nModule: cnt \(Verilog\), Mealy machine\nTemplate: Sequence detector\nInputs: x\nOutputs: z\n/);
   await go(page, 'Finish');
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.active?.id === 'fsm:src/cnt.fsm.json', [], { what: 'the diagram opened' });
-  const m = JSON.parse(await readWs(env, 'FtPj', 'src/cnt.fsm.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'fsm:xc3s250e/src/cnt.fsm.json', [], { what: 'the diagram opened' });
+  const m = JSON.parse(await readWs(env, 'FtPj', 'xc3s250e/src/cnt.fsm.json'));
   assert.deepEqual([m.type, m.states.map((s) => s.name), m.transitions.filter((t) => t.outputs?.z).map((t) => `${t.from}>${t.to}:${t.cond}`)], ['mealy', ['S0', 'S1', 'GOT10'], ['s3>s2:x']]);
-  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'src/cnt.v'), [], { what: 'its Verilog', timeout: 15000 });
-  assert.deepEqual(await diags('FtPj', 'src/cnt.v', 'cnt'), []);
+  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/cnt.v'), [], { what: 'its Verilog', timeout: 15000 });
+  assert.deepEqual(await diags('FtPj', 'xc3s250e/src/cnt.v', 'cnt'), []);
   assert.deepEqual(await logWarnings(page), []);
 });
 
@@ -98,11 +101,11 @@ uiTest('#2149 ASM Wizard template: the start/done controller, its states renamed
   assert.match(await page.eval(() => document.querySelector('.dlg-overlay .mw-summary').textContent), /\nTemplate: Start\/done controller\n[\s\S]*\nStates: IDLE, WORK, FINISH \(initial: IDLE\)\n/);
   await go(page, 'Finish');
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.active?.id === 'asm:src/ctl.asm.json', [], { what: 'the chart opened' });
-  const m = JSON.parse(await readWs(env, 'AtPj', 'src/ctl.asm.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'asm:xc3s250e/src/ctl.asm.json', [], { what: 'the chart opened' });
+  const m = JSON.parse(await readWs(env, 'AtPj', 'xc3s250e/src/ctl.asm.json'));
   assert.deepEqual(m.nodes.map((n) => (n.type === 'state' ? `${n.name}:${n.actions.join(',')}` : `?${n.cond}`)), ['IDLE:ready = 1', '?start', 'WORK:busy = 1', '?done', 'FINISH:ready = 1']);
-  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'src/ctl.vhd'), [], { what: 'its VHDL', timeout: 15000 });
-  assert.deepEqual(await diags('AtPj', 'src/ctl.vhd', 'ctl'), []);
+  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/ctl.vhd'), [], { what: 'its VHDL', timeout: 15000 });
+  assert.deepEqual(await diags('AtPj', 'xc3s250e/src/ctl.vhd', 'ctl'), []);
   assert.deepEqual(await logWarnings(page), []);
 });
 
@@ -118,12 +121,12 @@ uiTest('#2149 Petri Net Wizard template: mutual exclusion; the net created with 
   assert.match(await page.eval(() => document.querySelector('.dlg-overlay .mw-summary').textContent), /\nTemplate: Mutual exclusion \(5 places, 4 transitions\)\n[\s\S]*\nThen change it in the editor as you wish;/);
   await go(page, 'Finish');
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.active?.id === 'pn:src/arb.pn.json', [], { what: 'the net opened' });
-  const m = JSON.parse(await readWs(env, 'PtPj', 'src/arb.pn.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'pn:xc3s250e/src/arb.pn.json', [], { what: 'the net opened' });
+  const m = JSON.parse(await readWs(env, 'PtPj', 'xc3s250e/src/arb.pn.json'));
   assert.deepEqual([m.places.map((p) => `${p.name}:${p.tokens}`), m.transitions.map((t) => `${t.name}:${t.guard}`), m.arcs.length],
     [['idle1:1', 'cs1:0', 'free:1', 'idle2:1', 'cs2:0'], ['enter1:req1', 'leave1:!req1', 'enter2:req2', 'leave2:!req2'], 12]);
-  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'src/arb.vhd'), [], { what: 'its VHDL', timeout: 15000 });
-  assert.deepEqual(await diags('PtPj', 'src/arb.vhd', 'arb'), []);
+  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/arb.vhd'), [], { what: 'its VHDL', timeout: 15000 });
+  assert.deepEqual(await diags('PtPj', 'xc3s250e/src/arb.vhd', 'arb'), []);
   assert.deepEqual(await logWarnings(page), []);
 });
 
@@ -160,11 +163,11 @@ uiTest('#4902 FSM Wizard: a sequence detector of a regular expression, its error
   assert.match(await page.eval(() => document.querySelector('.dlg-overlay .mw-summary').textContent), /\nModule: det \(VHDL\), Moore machine\nTemplate: Sequence detector\nInputs: x\nOutputs: z\n/);
   await go(page, 'Finish');
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.active?.id === 'fsm:src/det.fsm.json', [], { what: 'the diagram opened' });
-  const m = JSON.parse(await readWs(env, 'RePj', 'src/det.fsm.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'fsm:xc3s250e/src/det.fsm.json', [], { what: 'the diagram opened' });
+  const m = JSON.parse(await readWs(env, 'RePj', 'xc3s250e/src/det.fsm.json'));
   assert.deepEqual([m.type, m.states.filter((st) => st.outputs?.z === '1').map((st) => st.name)], ['moore', ['S3']]);
-  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'src/det.vhd'), [], { what: 'its VHDL', timeout: 15000 });
-  assert.deepEqual(await diags('RePj', 'src/det.vhd', 'det'), []);
+  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/det.vhd'), [], { what: 'its VHDL', timeout: 15000 });
+  assert.deepEqual(await diags('RePj', 'xc3s250e/src/det.vhd', 'det'), []);
   assert.deepEqual(await logWarnings(page), []);
 });
 

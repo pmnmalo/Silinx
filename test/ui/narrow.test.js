@@ -9,6 +9,9 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, chromeOnly } from './harness.js';
 
 let env;
+// (its files in the device's folder, as the product's: #7013, #7200)
+process.env.SILINX_DEVICE_FOLDERS = '1';
+
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -94,7 +97,7 @@ uiTest('narrow screen 820×1180: the FSM and Petri net editors, their properties
   await makeProject(env, { name: 'Narrow_fsm', template: 'traffic-fpga' });
   await page.setViewport(820, 1180);
   await page.openProject('Narrow_fsm');
-  await page.eval(() => window.SilinxApp.openFsm('src/traffic.fsm.json'));
+  await page.eval(() => window.SilinxApp.openFsm('basys2/src/traffic.fsm.json'));
   await page.waitFor((d) => document.querySelector(`${d} .fsm-editor .asm-side`), [DOC], { what: 'the FSM editor' });
   // (the Silinx interface: its side panel docked, #1463, folded for the canvas's width)
   await sideButton(page);
@@ -158,7 +161,7 @@ for (const [w, h] of [[1180, 820], [1400, 900]]) {
     // the FSM editor: its side panel beside the canvas
     await makeProject(env, { name: `${pj}_t`, template: 'traffic-fpga' });
     await page.openProject(`${pj}_t`);
-    await page.eval(() => window.SilinxApp.openFsm('src/traffic.fsm.json'));
+    await page.eval(() => window.SilinxApp.openFsm('basys2/src/traffic.fsm.json'));
     await page.waitFor((d) => document.querySelector(`${d} .fsm-editor .asm-side`)?.getClientRects().length, [DOC], { what: 'the FSM editor' });
     const fc = await rect(page, `${DOC} .fsm-editor .asm-canvas-wrap`), fs = await rect(page, `${DOC} .fsm-editor .asm-side`);
     assert.ok(fc.right <= fs.left, JSON.stringify({ fc, fs }));
@@ -293,7 +296,7 @@ uiTest('narrow screen 820×1180: Emulate with no board shows Emulate; the board 
   // the console: the Check Syntax and the emulator's lines, nothing else
   assert.deepEqual(log, ['Started : "Check Syntax".', ...['v:counter', 'vhd:knight', 'vhd:speed_ctrl', 'vhd:bcd_counter', 'v:sevenseg', 'vhd:top'].map((f) => {
     const [x, n] = f.split(':');
-    return x === 'v' ? `Analyzing Verilog file "src/${n}.v" into library work` : `Parsing VHDL file "src/${n}.vhd" into library work`;
+    return x === 'v' ? `Analyzing Verilog file "basys2/src/${n}.v" into library work` : `Parsing VHDL file "basys2/src/${n}.vhd" into library work`;
   }), 'Elaborating top module <top>: 53 signals, 26 processes.', 'Process "Check Syntax" completed successfully',
   "Board Emulator: 'top' (RTL, compiled) on Digilent Basys2 — 27 port bit(s) on board resources.",
   "Board Emulator: the design is compiled (its netlist, by Yosys) and runs at up to the board's clock rate; registers without an initial value start at 0, as on the FPGA; the event-driven engine shows X values and the design's messages. Each display digit keeps the last pattern it showed between its refreshes, as your eye does on the real board."]);
