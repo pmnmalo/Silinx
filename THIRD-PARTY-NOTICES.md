@@ -11908,6 +11908,8 @@ The MIT License (MIT)
 
 Copyright (c) 2016 British Broadcasting Corporation.
 This software is provided by Lancaster University by arrangement with the BBC.
+Copyright (c) 2017 Lancaster University.
+Copyright (c) 2020 Lancaster University.
 
 Permission is hereby granted, free of charge, to any person obtaining a
 copy of this software and associated documentation files (the "Software"),
@@ -11928,7 +11930,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-core/microbit-sounds.js holds the ten built-in sounds (giggle, happy, hello, mysterious, sad, slide, soaring, spring, twinkle, yawn) of its source/SoundExpressions.cpp at commit c849b8688144b44afe82406a21bbf5a374626249, their sound expressions' strings as they are; core/microbit-audio.js reads them as its SoundExpressions::parseSoundExpression does.
+core/microbit-sounds.js holds the ten built-in sounds (giggle, happy, hello, mysterious, sad, slide, soaring, spring, twinkle, yawn) of its source/SoundExpressions.cpp at commit c849b8688144b44afe82406a21bbf5a374626249, their sound expressions' strings as they are; core/microbit-audio.js reads them as its SoundExpressions::parseSoundExpression does, and ports, at the same commit, the algorithms of its synthesizer (#7187: source/SoundSynthesizerEffects.cpp's interpolations and progressions, Copyright (c) 2020 Lancaster University; source/SoundEmojiSynthesizer.cpp's steps' timing, Copyright (c) 2017 Lancaster University).
 
 ## content-disposition 2.0.1 — MIT
 

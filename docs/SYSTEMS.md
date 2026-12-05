@@ -533,10 +533,13 @@ MicroPython, **behavioural and said so**, as the ESP32 is: no Cortex-M4 instruct
     `MYSTERIOUS`, `SAD`, `SLIDE`, `SOARING`, `SPRING`, `TWINKLE`, `YAWN`: CODAL's sound expressions, copied from
     codal-microbit-v2, `core/microbit-sounds.js`), of an `audio.SoundEffect` (its fields, defaults and constants as
     MicroPython's, `copy`) or of a list of them; `wait=False` by a timer, `is_playing`, `stop`; `pin` as music's
-    (pin0 by default, `None` the speaker alone). An effect sweeps its frequency along its shape and its volume from its
-    start to its end; the speaker's model being a tone at a time, it plays a tone each 10 ms, silent where its volume
-    is 0. Approximated: the shapes' curves but the linear one, and the arpeggios (their scale's notes from the start
-    frequency); not modelled: the randomness, the waveform and the fx. Emulate says the sound playing with its tone,
+    (pin0 by default, `None` the speaker alone). An effect plays as CODAL's synthesizer plays it (#7187, its algorithms
+    ported from codal-microbit-v2): its shape's interpolation (linear, curve, exponential rising and falling,
+    logarithmic, or an arpeggio up or down CODAL's major, minor, diminished, chromatic or whole-tone progression) sets its
+    frequency at each of its steps, at the sample (44.1 kHz) CODAL starts it, and its volume ramps in 36 steps. The
+    speaker's model being a tone at a time, in whole ms, a step's frequency is its samples' (past 22.05 kHz folded back,
+    as sampled: `TWINKLE`'s and `HAPPY`'s high notes), silent where its volume is 0; not modelled: the randomness, the
+    waveform and the fx. Emulate says the sound playing with its tone,
     the MCP's `simulate` the sound playing and how many were played on the board's line. An `AudioFrame` is refused
     with its reason.
   - **The emulator** has, under the board, the sound level's slider and the speaker's tone, and the radio's channel,

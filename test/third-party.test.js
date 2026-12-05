@@ -34,6 +34,8 @@ test('every component has a known licence and its full text; the editor\'s modul
     ['adepttool:MIT', 'avr-libc:BSD-3-Clause', 'codal-microbit-v2:MIT', 'elkjs:EPL-2.0 OR GPL-3.0-or-later', 'SparkFun-KiCad-Libraries:CC-BY-4.0', ...cm.map(p => `${p}:MIT`)].sort());
   // (the micro:bit's built-in sounds, #7098: CODAL's, its notice kept, the commit named)
   assert.match(md, /## codal-microbit-v2 c849b86 — MIT[\s\S]*Copyright \(c\) 2016 British Broadcasting Corporation[\s\S]*core\/microbit-sounds\.js holds the ten built-in sounds[\s\S]*c849b8688144b44afe82406a21bbf5a374626249/);
+  // (its synthesizer's algorithms ported, #7187: Lancaster University's notices kept, the files named)
+  assert.match(md, /## codal-microbit-v2 c849b86 — MIT[\s\S]*Copyright \(c\) 2017 Lancaster University\.[\s\S]*Copyright \(c\) 2020 Lancaster University\.[\s\S]*SoundSynthesizerEffects\.cpp[\s\S]*SoundEmojiSynthesizer\.cpp/);
   // (the AVR assembler's ATmega328P names, #5933: avr-libc's iom328p.h's, its notice kept)
   assert.match(md, /## avr-libc 2\.0\.0 — BSD-3-Clause[\s\S]*Copyright \(c\) 2007 Atmel Corporation[\s\S]*core\/avr-m328p\.js holds the ATmega328P/);
   // (the KiCad catalogue's previews, #4346: drawings derived from SparkFun's footprints, CC-BY-4.0)
