@@ -120,6 +120,7 @@ test('constraints_wizard: a module\'s ports on the board\'s pins; with no board,
   await ok('set_design_properties', { project: 'n', board: 'none', part: 'ice40hx1k', package: 'vq100' });
   // (an iCE40: the PCF Wizard, its pins numbered, #2296: test/mcp-constraints.test.js)
   const c = await ok('constraints_wizard', { project: 'n', module: 'a', name: 'c', pins: { clk: '21' } });
-  assert.equal(c.text, 'PCF Wizard: created xc3s250e/constraints/c.pcf for a: 1 of 5 net(s) on a pin.\nWARNING: no pin for sw<1>, sw<0>, led<1>, led<0>.\nxc3s250e/constraints/c.pcf is the project\'s constraints file.');
+  // (its device's folder renamed with its part, #7410)
+  assert.equal(c.text, 'PCF Wizard: created ice40hx1k/constraints/c.pcf for a: 1 of 5 net(s) on a pin.\nWARNING: no pin for sw<1>, sw<0>, led<1>, led<0>.\nice40hx1k/constraints/c.pcf is the project\'s constraints file.');
   await fails('constraints_wizard', { project: 'n', module: 'a', name: 'd', pins: { clk: 'P1' } }, 'set_io clk: P1 is not a pin of the vq100 package (1…100).');
 });

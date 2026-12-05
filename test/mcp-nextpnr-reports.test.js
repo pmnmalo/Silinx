@@ -25,18 +25,19 @@ async function call(name, args = {}) {
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 
 // each board's: nextpnr's name, the part, the utilization's rows, the warnings of the timing process (the iCEBreaker's PCF has no pin
-// for three of the LEDs; the Gowin's nets nextpnr routes through the general routing), the clock's constraint
+// for three of the LEDs; the Gowin's nets nextpnr routes through the general routing), the clock's constraint; its device's folder,
+// renamed with its board (#7410)
 const IO = ['Critical path from the inputs to clock clk', 'Critical path from clock clk to the outputs', 'Critical path from the inputs to the outputs'];
 const BOARDS = [
-  { board: 'icebreaker', tool: 'nextpnr-ice40', part: 'ice40up5ksg48', mhz: 12, util: ['ICESTORM_LC', 'SB_GB', 'SB_IO'], io: IO,
+  { board: 'icebreaker', dir: 'icebreaker', tool: 'nextpnr-ice40', part: 'ice40up5ksg48', mhz: 12, util: ['ICESTORM_LC', 'SB_GB', 'SB_IO'], io: IO,
     warnings: [...[5, 6, 7].map(i => `WARNING:Place - the port led[${i}] has no pin (set_io in the PCF): nextpnr places it anywhere.`),
       ...[7, 6, 5].map(i => `WARNING:Place - IO 'led[${i}]' is unconstrained in PCF and will be automatically placed`)] },
-  { board: 'ulx3s', tool: 'nextpnr-ecp5', part: 'lfe5u-85f-6cabga381', mhz: 25, util: ['DCCA', 'TRELLIS_COMB', 'TRELLIS_FF', 'TRELLIS_IO'], io: IO, warnings: [] },
-  { board: 'tangnano9k', tool: 'nextpnr-himbaechel-gowin', part: 'gw1nr-9c-6qn88', mhz: 27, util: ['ALU', 'DFF', 'IOB', 'LUT4', 'MUX2_LUT5'], io: [],
+  { board: 'ulx3s', dir: 'ulx3s', tool: 'nextpnr-ecp5', part: 'lfe5u-85f-6cabga381', mhz: 25, util: ['DCCA', 'TRELLIS_COMB', 'TRELLIS_FF', 'TRELLIS_IO'], io: IO, warnings: [] },
+  { board: 'tangnano9k', dir: 'tangnano9k', tool: 'nextpnr-himbaechel-gowin', part: 'gw1nr-9c-6qn88', mhz: 27, util: ['ALU', 'DFF', 'IOB', 'LUT4', 'MUX2_LUT5'], io: [],
     // (the switches read through swOn, #3710: before, sw_IBUF_I_O[2]'s; the sinks Yosys 0.71's netlist places, #5634. Its critical
     // path from the prescaler's counter, in counter.v, to the speed control, its chart's boxes on it: with Yosys 0.70 all in
     // counter.v, since the debouncers count ticks in 2 bits, #4377)
-    files: ['basys2/src/counter.v', 'basys2/src/speed_ctrl.vhd'],
+    files: ['tangnano9k/src/counter.v', 'tangnano9k/src/speed_ctrl.vhd'],
     warnings: ['X11Y26/C5', 'X11Y26/C4', 'X10Y26/C7', 'X9Y26/C6', 'X9Y26/C7', 'X8Y26/C3', 'X8Y26/C6', 'X11Y26/C6'].map(t => `WARNING:Place - Failed to route net 'swon[1]' from X28Y28/F6 to ${t} using dedicated routing.`) },
 ];
 
@@ -78,14 +79,14 @@ for (const b of BOARDS) {
     const stages = one.data.path.stages;
     assert.deepEqual([stages[0].kind, stages.at(-1).kind], ['clock-to-out', 'setup']);
     const files = Object.keys(one.data.highlight.files);
-    assert.ok(files.length && files.every(f => /^basys2\/src\/\w+\.(vhd|v)$/.test(f)), files.join());
+    assert.ok(files.length && files.every(f => new RegExp(`^${b.dir}/src/\\w+\\.(vhd|v)$`).test(f)), files.join());
     assert.ok(one.data.highlight.sites.every(s => /^X\d+Y\d+$/.test(s)));
     if (b.files) assert.deepEqual(files, b.files);
     // (the path goes through the speed control, whose VHDL is generated from its ASM chart: the chart's boxes on it)
-    assert.deepEqual(Object.keys(one.data.highlight.drawings), ['basys2/src/speed_ctrl.asm.json']);
-    assert.ok(one.data.highlight.drawings['basys2/src/speed_ctrl.asm.json'].length);
+    assert.deepEqual(Object.keys(one.data.highlight.drawings), [`${b.dir}/src/speed_ctrl.asm.json`]);
+    assert.ok(one.data.highlight.drawings[`${b.dir}/src/speed_ctrl.asm.json`].length);
     assert.equal(one.text.split('\n').length, 1 + stages.length + 1);
-    assert.match(one.text.split('\n').at(-1), /^ {2}in basys2\/src\/speed_ctrl\.asm\.json: box /);
+    assert.match(one.text.split('\n').at(-1), new RegExp(`^ {2}in ${b.dir}/src/speed_ctrl\\.asm\\.json: box `));
     // (between two registers: the path's own)
     const [from] = one.data.registers;
     const between = await ok('timing_paths', { project: name, from });
