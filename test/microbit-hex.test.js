@@ -105,10 +105,10 @@ test('#6646 a node\'s Build: its program main.py, its folder\'s other files at t
   assert.deepEqual(readMicrobitFiles(r.hex).map(f => [f.name, new TextDecoder().decode(f.data)]), [['main.py', 'print(1)\n'], ['util.py', 'X = 2\n']]);
   // (a drawing outside its folder it lists, #7388: its MicroPython not made for a micro:bit's pins yet, said, no .hex)
   const fsm = (await import('node:fs')).readFileSync(new URL('../examples/traffic-fpga/src/traffic.fsm.json', import.meta.url), 'utf8');
-  const withFsm = { ...texts, 'src/traffic.fsm.json': fsm };
+  const withFsm = { ...texts, 'lib/traffic.fsm.json': fsm };
   const l = await buildMicrobitHex({ ...n, modules: ['traffic'] }, Object.keys(withFsm), f => withFsm[f], firmware);
   assert.deepEqual([l.ok, l.error, l.lines], [false, 'mb: a module it lists is not made (1 error(s))',
-    ['ERROR: System node mb: src/traffic.fsm.json: a drawing\'s MicroPython for the BBC micro:bit v2 is not made yet: only an ESP32\'s and a Pico\'s are']]);
+    ['ERROR: System node mb: lib/traffic.fsm.json: a drawing\'s MicroPython for the BBC micro:bit v2 is not made yet: only an ESP32\'s and a Pico\'s are']]);
   const off = await buildMicrobitHex(n, Object.keys(texts), f => texts[f], async () => { throw new Error('offline'); });
   assert.deepEqual([off.ok, off.error], [false, 'mb: its .hex needs MicroPython\'s firmware: offline']);
   // (its plan: built into mb/build/mb.hex, programmed onto its MICROBIT drive; not buildable with no .py)
