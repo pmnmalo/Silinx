@@ -160,7 +160,8 @@ export async function syncDrawing(P, name, path, modules = null, { fast = false,
  *  the schematics' instances of the modules made again flagged when out of date (core/symbol-sync.js). { results: [{
  *  path, ...syncDrawing's }] (those that did or said something; a symbol file's, a schematic's flagged instances:
  *  instances), written: [the files written], messages }. */
-export async function checkDrawings(P, name, { only = null } = {}) {
+export async function checkDrawings(store, name, { only = null } = {}) {
+  const P = readOnce(store);
   const pj = await P.readProject(name);   // (not its bench: no HDL, #6834)
   const drawings = (await P.fileTree(name)).filter(f => kindOf(f) && (!only || only.includes(f)) && !ownBench(pj, f))
     .sort((a, b) => (kindOf(a) === 'sch') - (kindOf(b) === 'sch') || a.localeCompare(b));
@@ -185,6 +186,29 @@ export async function checkDrawings(P, name, { only = null } = {}) {
     for (const f of s.written) { out.written.push(f); out.results.push({ path: f, target: f, written: f, removed: null, stale: null, messages: s.messages.filter(m => m.startsWith(`${f} `)) }); }
     for (const x of s.stale) out.results.push({ path: x.path, target: null, written: null, removed: null, stale: null, instances: { module: x.module, ids: x.instances }, messages: s.messages.filter(m => m.startsWith(`WARNING: ${x.path}: `) && m.includes(` of ${x.module} `)) });
     out.messages.push(...s.messages);
+  }
+  return out;
+}
+
+// The store P of one check (#7571): the project, its file tree and its sources read once, not again for each drawing (four
+// reads of the whole project a drawing, each a request of the page's, walking the whole project in a workspace folder of
+// the browser edition's); what writes (a file written, removed, renamed, the project or a version saved) reads them again.
+// Each read gets a copy of its own, as the store's.
+const READS = new Set(['readProject', 'fileTree', 'readSources']);
+const PASSING = new Set(['readFile', 'readFileBytes']);
+const copy = (v) => { try { return structuredClone(v); } catch { return v; } };
+function readOnce(P) {
+  const kept = new Map();
+  const once = (k) => (n) => {
+    const key = `${k}\0${n}`;
+    if (!kept.has(key)) kept.set(key, Promise.resolve(P[k](n)).catch((e) => { kept.delete(key); throw e; }));
+    return kept.get(key).then(copy);
+  };
+  const writes = (k) => async (...a) => { kept.clear(); try { return await P[k](...a); } finally { kept.clear(); } };
+  const out = {};
+  for (const k of Object.keys(P)) {
+    const f = P[k];
+    out[k] = typeof f !== 'function' ? f : READS.has(k) ? once(k) : PASSING.has(k) ? (...a) => P[k](...a) : writes(k);
   }
   return out;
 }
