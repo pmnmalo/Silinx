@@ -47,8 +47,8 @@ toolchain, give byte for byte the bitstream ISE's bitgen writes for the same rou
 in (`npm run check:open-flow` on a Nexys3, Atlys, Mimas V2 or EDGE Spartan 6 project, and the nightly ISE tests), and its static timing is fitted to ISE's trce (each constraint within 5 % of its slack or 2.5 % of the period,
 #731). The same bitstream comparison cannot tell a design implemented wrongly from a right one (ISE's bitgen writes
 whatever the XDL says), so the routed design is also simulated against its netlist: every flip-flop and output alike
-on random inputs, its slices, distributed RAMs, shift registers, block RAMs and DSP48A1s (`test/examples-s6-sim.test.js`, the
-Nexys3's examples; `packages/silinx-fpga/test/fpga-sim-s6.js`,
+on random inputs, its slices, distributed RAMs, shift registers, block RAMs and DSP48A1s (`test/examples-s6-sim*.test.js`, the
+examples on the Nexys3, the Atlys and the EDGE Spartan 6, #7577; `packages/silinx-fpga/test/fpga-sim-s6.js`,
 #7512), which found the wide multiplexers' inverted selects (#7491) and a carry's constant input left unrouted (#7515).
 The Atlys has no seven-segment display or VGA of its own: Silinx puts them on its VHDCI connector, as a
 Digilent VmodBB wires them. What it does not cover yet: a DCM's or PLL's configurations beyond the ones measured
