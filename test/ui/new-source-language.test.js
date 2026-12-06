@@ -36,7 +36,8 @@ uiTest('#7483 New Source: a device\'s source its Language, its device\'s; the be
   assert.ok(!bench.labels.includes('Language:'), bench.labels.join(', '));
   assert.deepEqual(bench.choices, []);
   // (a Library source: its Add Source's place lib/, no Language either)
-  await page.eval(async () => (await import('/js/wizards.js')).newSourceWizard({ node: 'lib' }));
+  // (not waited for: the wizard's promise is its dialog's)
+  await page.eval(async () => { (await import('/js/wizards.js')).newSourceWizard({ node: 'lib' }); });
   await page.waitDialog();
   await page.dialogButton('Next >');
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .form-grid'), [], { what: 'its page' });
