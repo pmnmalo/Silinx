@@ -127,7 +127,9 @@ export function changeNode(sys, id, fields = {}) {
     if (r && !runs?.includes(r)) return { error: `${id}: ${runs ? `the ${mcuBoard(n.board).name}'s firmware is ${runs.join(' or ')}, not ${r}` : `the ${mcuBoard(n.board)?.name ?? n.board} has no Python firmware to choose`}` };
     if (!r || r === runs[0]) delete n.runtime; else n.runtime = r;
   } else if (n.runtime && !runs?.includes(n.runtime)) delete n.runtime;
-  if (fields.lang !== undefined) {
+  // (none, '' or null: its own taken off, its default followed, #7629: an FPGA's the project's Preferred Language)
+  if (fields.lang === '' || fields.lang === null) delete n.lang;
+  else if (fields.lang !== undefined) {
     const why = langError(n.kind, fields.lang);
     if (why) return { error: `${id}: ${why}` };
     // (one its board runs, #7645: an Explorer 16/32's PIC24 C alone, XC16's)

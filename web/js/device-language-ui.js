@@ -15,6 +15,9 @@ import { settingsPart } from '/core/device-settings.js';
 import { relInNode } from '/core/system-layout.js';
 import { isSystemProject } from '/core/project-kind.js';
 import { VIEW_RE } from '/core/view-hdl.js';
+import { mcuBoard } from '/core/system-doc.js';
+import { partDefOf } from '/core/circuit-parts.js';
+import { deviceLanguage } from '/core/preferred-language.js';
 
 /** The sources written by hand of the bench `m`'s part `id`'s node: its folder's, but the drawings' HDL Silinx makes. */
 export const uiNodeSources = (m, id) => nodeSources(m, id, filesState.fileTree || [], new Set(Object.keys(designState.hdlToSch || {})));
@@ -34,6 +37,7 @@ export async function afterLanguage(m, id, own) {
     return;
   }
   const node = String(p.label || p.id), inNode = (f) => relInNode(f, node) != null;
-  if (p.lang === 'vhdl' || p.lang === 'verilog') { await drawingsInLanguage(lang, { only: inNode }); return; }
+  // (an FPGA's: its own language, or with none (its (default), #7629) the project's)
+  if (p.lang === 'vhdl' || p.lang === 'verilog' || (p.lang == null && !mcuBoard(partDefOf(p)?.board))) { await drawingsInLanguage(deviceLanguage(p, S.project), { only: inNode }); return; }
   for (const f of (filesState.fileTree || []).filter((x) => VIEW_RE.test(x) && inNode(x))) await syncDrawingHdl(f);
 }
