@@ -16,6 +16,7 @@ import { gitMenuItems, gitStartItems, hasGit } from './git.js';
 import { checkLabel, designOnly, shownFiles } from './design-only.js';
 import { editorItem, projectEditorItem } from './open-editor.js';
 import { hdlSideFile } from '/core/project-kind.js';
+import { addedMessage } from '/core/project-entries.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
 import { docsState } from './state-docs.js';
@@ -108,7 +109,7 @@ const textFile = file => !/\.(json|png|jpe?g|gif|bmp|svg|pdf|zip|bit|bin|wcfg|xi
 export function fileContextMenu(e, file, { files = false } = {}) {
   if (!filesState.fileTree.includes(file)) {   // a file of the folder that is not in the project
     popupMenu([
-      { label: 'Add to Project', action: () => addToProject(file).then(added => added !== false && uiLog(`${file} added to the project.`, 'ok')) },
+      { label: 'Add to Project', action: () => addToProject(file).then(added => added !== false && uiLog(addedMessage(file, designOnly() ? null : added), 'ok')) },
       isSystemFile(file) && !systemProject() && systemsOn() ? { label: 'Set as Top Module', action: async () => (await import('./system-top-ui.js')).makeSystemTop(file) } : null,
       { label: 'Open', action: () => openFile(file) },
       textFile(file) ? editorItem(file) : null,
@@ -175,8 +176,8 @@ export async function addFromFolderDialog() {
   });
   if (!r) return;
   for (const b of boxes.filter(x => x.checked)) {
-    await addToProject(b.value);
-    uiLog(`${b.value} added to the project.`, 'ok');
+    const added = await addToProject(b.value);
+    if (added !== false) uiLog(addedMessage(b.value, designOnly() ? null : added), 'ok');
   }
 }
 /** The project's row's menu (the Tasks interface's hierarchies' too, #5878: `extra`, the task's own items, first). */

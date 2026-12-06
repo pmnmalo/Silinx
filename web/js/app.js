@@ -6,7 +6,7 @@ import { instTemplate, snippetsFor } from './editor-templates.js';
 import { typeText } from '/core/type-text.js';
 import { cRunButtons, cpuDiagnostics, cpuOf, cpuOfFile, debuggable, hlsClock, hlsFamily, hlsMults, isC, noteFailedC } from './c-source.js';
 import { compile, implRoots, topCandidates } from '/core/compile.js';
-import { addToProject as addEntry, declares, missingTops } from '/core/project-entries.js';
+import { addToProject as addEntry, declares, drawnHdlOf, missingTops } from '/core/project-entries.js';
 import { primitiveSources, loadPrimitives } from '/core/unisim-lazy.js';
 import * as wiz from './wizards.js';
 import { PRODUCT, VERSION_LABEL } from '/core/version.js';
@@ -379,11 +379,16 @@ export const pasteAny = () => clipEditor(docsState.active)?.paste();
 export const deleteAny = () => clipEditor(docsState.active)?.deleteSelection();
 
 // put a file of the project folder (back) into the project
+/** Add to Project of `file`: false when refused, else the HDL file of a drawing added back with it (#7530), or null. */
 export function addToProject(file) { return refusedHere(file) ? Promise.resolve(false) : serialOp(() => addNow(file)); }   // (no HDL in a design project, #3780)
 async function addNow(file) {
-  addEntry(S.project, file);   // (core/project-entries.js, as the MCP's add_to_project, #4733)
+  // (a drawing: its HDL file with it, as Remove from Project took them both, #7530)
+  const text = /\.json$/i.test(file) ? await api.readFile(S.project.name, file).catch(() => null) : null;
+  const hdl = text == null ? null : drawnHdlOf(S.project, file, text, filesState.diskTree || []);
+  addEntry(S.project, file, { hdl });   // (core/project-entries.js, as the MCP's add_to_project, #4733)
   await saveProjectJson();
   await reloadProject();
+  return hdl;
 }
 
 // ------------------------------------------------------------------ processes panel, Check Syntax, process status (web/js/processes.js)
