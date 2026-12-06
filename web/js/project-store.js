@@ -372,8 +372,13 @@ async function emptyTrash(trash, now = Date.now()) {
   for (const name of old) await trash.removeEntry(name, { recursive: true }).catch(() => {});
 }
 // the project's files (server/projects.js fileTree: no hidden entries, no build/ at the top, no silinx.json). seen: the
-// last walk's stamps (path -> { at, size, text }), a file of the same date and size not read again (#7578: a project's
+// last walk's stamps (path -> { at, size, read, text }), a file of the same date and size not read again (#7578: a project's
 // every file was read again at each of its reads, four as it opens); stamps: this walk's, filled
+// a kept text used again (#7578, #7585): the file's date and size unchanged since, and that date 2 s or more before it was
+// read (a disk's dates may be as coarse as 2 s: a file written just then may change again with no new date, git's racy files)
+export const RACY_MS = 2000;
+const unchanged = (was, f) => !!was && was.at === f.lastModified && was.size === f.size && was.at <= was.read - RACY_MS;
+const stampOf = (f, text) => ({ at: f.lastModified, size: f.size, read: Date.now(), text });
 async function walk(dir, base = '', out = {}, { seen = null, stamps = new Map() } = {}) {
   for await (const [name, h] of dir.entries()) {
     if (name.startsWith('.') || (base === '' && name === 'build')) continue;
@@ -381,8 +386,8 @@ async function walk(dir, base = '', out = {}, { seen = null, stamps = new Map() 
     if (h.kind === 'directory') await walk(h, rel, out, { seen, stamps });
     else if (!isDescriptor(rel)) {
       const f = await h.getFile(), was = seen?.get(rel);
-      out[rel] = was && was.at === f.lastModified && was.size === f.size ? was.text : await f.text();
-      stamps.set(rel, { at: f.lastModified, size: f.size, text: out[rel] });
+      out[rel] = unchanged(was, f) ? was.text : await f.text();
+      stamps.set(rel, unchanged(was, f) ? was : stampOf(f, out[rel]));
     }
   }
   return out;
@@ -411,8 +416,8 @@ export function folderStore(root) {
   // (name: its stamp kept, the file read again only when its date or size changed, #7585; returns { json, at })
   const readJsonAt = async (dir, name) => {
     const f = await (await dir.getFileHandle(PROJECT_FILE)).getFile(), was = jsonStamps.get(name);
-    const text = was && was.at === f.lastModified && was.size === f.size ? was.text : await f.text();
-    jsonStamps.set(name, { at: f.lastModified, size: f.size, text });
+    const text = unchanged(was, f) ? was.text : await f.text();
+    jsonStamps.set(name, unchanged(was, f) ? was : stampOf(f, text));
     return { json: parseDescription(text, { migrate: false }), at: f.lastModified || 0 };
   };
   const readJson = async (dir, name) => (await readJsonAt(dir, name)).json;
