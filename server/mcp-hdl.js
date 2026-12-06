@@ -140,16 +140,18 @@ function applyForces(sim, design, list) {
 // interface's (core/simulator.js: maxWaveEvents, maxDeltas); the changes returned are bounded
 export const SIM_LIMITS = Object.freeze({ timeoutS: 60, maxTimeoutS: 600, steps: 20_000_000, maxChanges: 1000, changes: 100_000 });
 const SIM_CHUNK = 20_000;   // time steps between two looks at the clock and at a cancellation
-/** The tests' hooks: onRun() when a simulation starts running (its design elaborated), onYield() at each of its yields. */
-export const SIM_TESTING = { onRun: null, onYield: null };
+/** The tests' hooks: onRun() when a simulation starts running (its design elaborated), onYield() at each of its yields;
+ *  yieldMs, the longest a yield waits on for another call's file system request (null: YIELD_MS). */
+export const SIM_TESTING = { onRun: null, onYield: null, yieldMs: null };
 const nth = n => n.toLocaleString('en-US');
 
 // a simulation's yield: a timer's wait, and more while the file system has a request of another call's (#7462: on Windows a
-// read takes longer than the timer, and another call's reads went through one a yield), up to YIELD_MS
+// read takes longer than the timer, and another call's reads went through one a yield), up to YIELD_MS (a read slower than
+// that, as on a loaded runner, goes through one a yield still: the tests set a longer one, #7596)
 const YIELD_MS = 10;
 const fsWaiting = () => process.getActiveResourcesInfo().some(r => r.startsWith('FSReq'));
 async function simYield() {
-  const end = Date.now() + YIELD_MS;
+  const end = Date.now() + (SIM_TESTING.yieldMs ?? YIELD_MS);
   do await new Promise(r => setTimeout(r, 1));
   while (fsWaiting() && Date.now() < end);
 }

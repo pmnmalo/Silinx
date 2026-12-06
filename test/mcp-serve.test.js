@@ -137,6 +137,7 @@ test('#5065 while a simulation runs, another call\'s reads go through several at
 
 // #7462: on Windows a read takes longer than the yield's timer (1 ms), and the reads went through one a yield again
 // (project_info not answered in 10 s). Reads as slow here, of 64 MB each: a yield waits on while another read is pending.
+// (#7596: the yield's longest wait set to 5 s, past any read's time: a loaded runner's reads took longer than its 10 ms)
 test('#7462 while a simulation runs, reads slower than its yield\'s timer go through several at one of its yields', async () => {
   const big = `${tmp}/big.bin`, size = 64 << 20;
   fs.writeFileSync(big, Buffer.alloc(size, 1));
@@ -145,6 +146,7 @@ test('#7462 while a simulation runs, reads slower than its yield\'s timer go thr
   let running = false, yields = 0;
   SIM_TESTING.onRun = () => { running = true; };
   SIM_TESTING.onYield = () => { yields++; };
+  SIM_TESTING.yieldMs = 5000;
   s.send(call(1, 'simulate', { project: 'd', time_ns: 1e9, timeout_s: 600 }));
   try {
     assert.ok(await s.until(() => running || s.got.some(a => a.id === 1)) && running, JSON.stringify(s.got.find(a => a.id === 1)));
@@ -158,7 +160,7 @@ test('#7462 while a simulation runs, reads slower than its yield\'s timer go thr
     assert.ok(!s.got.some(a => a.id === 1), 'the simulation still running');
     assert.equal(most, 2, `one read a yield: ${[...at.values()].join(' ')}`);
   } finally {
-    SIM_TESTING.onRun = SIM_TESTING.onYield = null;
+    SIM_TESTING.onRun = SIM_TESTING.onYield = SIM_TESTING.yieldMs = null;
     await fh.close();
     s.send({ method: 'notifications/cancelled', params: { requestId: 1 } });
     await s.end();
