@@ -146,7 +146,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   // the same page for every type (#2140): its type, the file name, the location and the language (an HDL file's, the
   // extension follows it, or a drawing's HDL; the project's preferred language by default); the rest on the next
   // pages or in the type's wizard
-  const fileGrid = h('div', { class: 'form-grid' }, ...field('Source type:', typeShown), ...field('File name:', fname), ...field('Location:', loc), ...(device === 'fpga' ? field('Language:', langSel) : []));
+  const fileGrid = h('div', { class: 'form-grid' }, ...field('Source type:', typeShown), ...field('File name:', fname), ...field('Location:', loc), ...(['fpga', 'bench'].includes(device) ? field('Language:', langSel) : []));
   const typeShownAt = () => { typeShown.textContent = st.label; };
   const pFile = {
     title: 'File Name and Location',
@@ -302,7 +302,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   await api.writeFile(pj.name, path, text);   // registers the new file in silinx.json
   // reload first: saving the project settings from the old copy would drop that registration
   await app.reloadProject();
-  if (device === 'fpga') await (await import('./drawings-lang.js')).keepLanguage(path, langSel.value);   // (its Language's choice kept, #6801)
+  if (['fpga', 'bench'].includes(device)) await (await import('./drawings-lang.js')).keepLanguage(path, langSel.value);   // (its Language's choice kept, #6801; the bench's HDL too, #7427)
   // (a Zynq board's PS program: the project's first its PS's, #4686)
   if (st.id === 'ps' && !S.project.ps) { Object.assign(S.project, withBoardPs(S.project, path)); await app.saveProjectJson(); await app.reloadProject(); }
   if (st.id === 'tb') app.showInSim(n);   // selected in the Simulation view, ready to simulate
