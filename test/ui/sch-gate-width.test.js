@@ -17,9 +17,9 @@ uiTest('#1486 schematic: a bus-wide AND and INV show their width at their pins, 
   const add = (id, type, x, y, params) => doc.symbols.push({ id, type, x, y, rot: 0, mirror: false, name: `XLXI_${id}`, params });
   add('A8', 'and2', 100, 60, { width: 8 }); add('N4', 'inv', 300, 60, { width: 4 }); add('A1', 'and2', 100, 200, { width: 1 });
   add('T8', 'tbuf', 300, 200, { width: 8, enable: 'T' }); add('K4', 'constant', 500, 60, { value: '5', width: 4 });
-  await makeProject(env, { name: 'GateW', files: { 'src/gw.sch.json': JSON.stringify(doc) }, top: '' });
+  await makeProject(env, { name: 'GateW', files: { 'xc3s250e/src/gw.sch.json': JSON.stringify(doc) }, top: '' });
   await page.openProject('GateW');
-  await page.eval(() => window.SilinxApp.openSch('src/gw.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/gw.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} .se-svg g.sym`).length === 5, [ED], { what: 'the symbols drawn' });
   // each symbol's widths, and whether one of its texts but the type sits inside its shape
   const drawn = () => page.eval((ed) => Object.fromEntries([...document.querySelectorAll(`${ed} .se-svg g.sym`)].map((g) => {
@@ -51,7 +51,7 @@ uiTest('#1486 schematic: a bus-wide AND and INV show their width at their pins, 
   await page.waitDialog('Print — Schematic');
   await page.dialogButton('Save SVG');
   const fs = await import('node:fs/promises');
-  const svg = await fs.readFile(await waitDownload(page, 'Schematic_src_gw.sch.json.svg'), 'utf8');
+  const svg = await fs.readFile(await waitDownload(page, 'Schematic_xc3s250e_src_gw.sch.json.svg'), 'utf8');
   // (its texts' styles inlined: the widths the 8 px numbers (the types inside the gates 8 px too, #2041), each 10 px in
   // from its pin's end)
   const widths = [...svg.matchAll(/<text x="([\d.]+)" y="([\d.]+)"[^>]*font-size:8px[^>]*>(\d+)</g)].map((m) => `${m[3]} at ${m[1]},${m[2]}`);
@@ -64,9 +64,9 @@ uiTest('#1488 #1800 #1908 schematic: the bus join shows its output\'s width, eac
   const add = (id, type, x, y, rot, params) => doc.symbols.push({ id, type, x, y, rot, mirror: false, name: `XLXI_${id}`, params });
   add('J', 'busjoin', 100, 60, 0, { widths: '4,4' }); add('J1', 'busjoin', 300, 60, 0, { widths: '1,7' }); add('J90', 'busjoin', 500, 60, 90, { widths: '2,1,5' });
   add('T', 'slice', 100, 200, 0, { msb: 7, lsb: 4 }); add('T90', 'slice', 300, 200, 90, { msb: 7, lsb: 4 }); add('T1', 'slice', 500, 200, 0, { msb: 3, lsb: 3 });
-  await makeProject(env, { name: 'BusW', files: { 'src/bj.sch.json': JSON.stringify(doc) }, top: '' });
+  await makeProject(env, { name: 'BusW', files: { 'xc3s250e/src/bj.sch.json': JSON.stringify(doc) }, top: '' });
   await page.openProject('BusW');
-  await page.eval(() => window.SilinxApp.openSch('src/bj.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/bj.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} .se-svg g.sym`).length === 6, [ED], { what: 'the symbols drawn' });
   // each symbol's widths, the same style as a constant's; its labels (the tap's range, the join's indices) with the
   // same halo, clear of the widths and of each other

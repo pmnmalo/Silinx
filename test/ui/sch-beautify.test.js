@@ -31,9 +31,9 @@ function design() {
 const DETOUR1 = design().wires[0].points, DETOUR2 = design().wires[1].points;
 
 uiTest('#1730 schematic: Rearrange Wires draws the wires again (the selected ones), the markers where they are; Rearrange Schematic moves them; one undo step each; in Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'TidyPj', files: { 'src/tidy.sch.json': JSON.stringify(design()) } });
+  await makeProject(env, { name: 'TidyPj', files: { 'xc3s250e/src/tidy.sch.json': JSON.stringify(design()) } });
   await page.openProject('TidyPj');
-  await page.eval(() => window.SilinxApp.openSch('src/tidy.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/tidy.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .port`).length === 4, [ED], { what: 'drawn' });
   const getDoc = () => page.eval(() => window.Silinx.active.schEditor.getDoc());
   const wires = async () => (await getDoc()).wires.map((w) => w.points);
@@ -142,9 +142,9 @@ function channel() {
 }
 
 uiTest('#1994 schematic: Rearrange Wires orders a channel\'s wires with no crossing (no hop-over drawn) and spreads them evenly; one undo step', E, async (page) => {
-  await makeProject(env, { name: 'ChanPj', files: { 'src/chan.sch.json': JSON.stringify(channel()) } });
+  await makeProject(env, { name: 'ChanPj', files: { 'xc3s250e/src/chan.sch.json': JSON.stringify(channel()) } });
   await page.openProject('ChanPj');
-  await page.eval(() => window.SilinxApp.openSch('src/chan.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/chan.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .port`).length === 4, [ED], { what: 'drawn' });
   const wires = async () => (await page.eval(() => window.Silinx.active.schEditor.getDoc())).wires.map((w) => w.points);
   const hops = () => page.eval((ed) => [...document.querySelectorAll(`${ed} svg .wire path.wline`)].reduce((n, e) => n + (e.getAttribute('d').match(/ A/g) || []).length, 0), ED);

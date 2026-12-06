@@ -289,7 +289,7 @@ uiTest('#1297 the Start page of the application: Where Projects Are Kept, the wo
 
 uiTest('open, switch and close projects (Open Project dialog, Recent Projects, Start page)', E, async (page) => {
   for (const n of ['Alpha', 'Beta']) {
-    await makeProject(env, { name: n, files: { [`src/${n.toLowerCase()}.vhd`]: `library ieee; use ieee.std_logic_1164.all;\nentity ${n.toLowerCase()} is port (a : in std_logic; y : out std_logic); end;\narchitecture r of ${n.toLowerCase()} is begin y <= not a; end r;\n` }, top: n.toLowerCase() });
+    await makeProject(env, { name: n, files: { [`xc3s250e/src/${n.toLowerCase()}.vhd`]: `library ieee; use ieee.std_logic_1164.all;\nentity ${n.toLowerCase()} is port (a : in std_logic; y : out std_logic); end;\narchitecture r of ${n.toLowerCase()} is begin y <= not a; end r;\n` }, top: n.toLowerCase() });
   }
   // Open Project dialog (#196): the list of the workspace's projects (name, device, board, where it is kept: no top, #4314), as the server lists them,
   // by when each was last used (its last change, or its last opening here when later), the newest first, that date last (#1156)
@@ -327,8 +327,8 @@ uiTest('open, switch and close projects (Open Project dialog, Recent Projects, S
   await page.waitFor(() => window.Silinx.project?.name === 'Alpha' && document.querySelector('#hier .row .lbl')?.textContent === 'Alpha');
   assert.match(await page.eval(() => document.title), /^Alpha — Silinx/);
   await page.waitFor(() => window.SilinxApp.findDoc('summary'));
-  await page.eval(() => window.SilinxApp.openFile('src/alpha.vhd'));
-  await page.waitFor(() => window.SilinxApp.findDoc('file:src/alpha.vhd')?.editor);
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/alpha.vhd'));
+  await page.waitFor(() => window.SilinxApp.findDoc('file:xc3s250e/src/alpha.vhd')?.editor);
   // switch: double-click the other project; the documents of the first one are closed
   await page.menu('File', 'Open Project…');
   await page.waitDialog('Open Project');
@@ -396,11 +396,11 @@ uiTest('open, switch and close projects (Open Project dialog, Recent Projects, S
 });
 
 uiTest('Close Project while the project is still opening: closed after the opening, the Start page stays shown (#375)', E, async (page) => {
-  await makeProject(env, { name: 'Gamma', files: { 'src/gamma.vhd': 'library ieee; use ieee.std_logic_1164.all;\nentity gamma is port (a : in std_logic; y : out std_logic); end;\narchitecture r of gamma is begin y <= not a; end r;\n' }, top: 'gamma' });
+  await makeProject(env, { name: 'Gamma', files: { 'xc3s250e/src/gamma.vhd': 'library ieee; use ieee.std_logic_1164.all;\nentity gamma is port (a : in std_logic; y : out std_logic); end;\narchitecture r of gamma is begin y <= not a; end r;\n' }, top: 'gamma' });
   // opened once with a file: its view (the Design page, the file open) is restored when it is opened again
   await page.openProject('Gamma');
-  await page.eval(() => window.SilinxApp.openFile('src/gamma.vhd'));
-  await page.waitFor(() => window.SilinxApp.findDoc('file:src/gamma.vhd')?.editor);
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/gamma.vhd'));
+  await page.waitFor(() => window.SilinxApp.findDoc('file:xc3s250e/src/gamma.vhd')?.editor);
   await page.menu('File', 'Close Project');
   await page.waitFor(() => window.Silinx.project === null && !document.querySelector('[data-page=start]').hidden);
   const closedState = () => page.eval(() => ({ project: window.Silinx.project?.name ?? null, docs: window.Silinx.docs.length, start: !document.querySelector('[data-page=start]').hidden, design: !document.querySelector('[data-page=design]').hidden }));
@@ -485,21 +485,21 @@ uiTest('Import Source (Add Copy of Source): new files, association, overwrite co
 });
 
 uiTest('#2973 Files view: Rename to a name the import gate refuses (CON.vhd): the error, the file as it was', E, async (page) => {
-  await makeProject(env, { name: 'GateRen', top: 'a', files: { 'src/a.vhd': 'entity a is end;\narchitecture r of a is begin end r;\n' } });
+  await makeProject(env, { name: 'GateRen', top: 'a', files: { 'xc3s250e/src/a.vhd': 'entity a is end;\narchitecture r of a is begin end r;\n' } });
   await page.openProject('GateRen');
   await page.leftTab('files');
-  const i = await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].findIndex((tr) => tr.cells[0]?.textContent === 'src/a.vhd') + 1) - 1;
+  const i = await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].findIndex((tr) => tr.cells[0]?.textContent === 'xc3s250e/src/a.vhd') + 1) - 1;
   await page.rightClick('#files-page tr', { index: i });
   await page.waitForSelector('body > .menu-popup');
   await page.click('body > .menu-popup .mi', { text: 'Rename…' });
   await page.waitDialog('Rename');
-  await page.fill('.dlg-overlay input[type=text]', 'src/CON.vhd', { index: 1 });
+  await page.fill('.dlg-overlay input[type=text]', 'xc3s250e/src/CON.vhd', { index: 1 });
   await page.dialogButton('Rename');
   // (the refusal in the console, no box, #4747)
-  await page.waitConsole(/^ERROR: Rename: could not rename src\/a\.vhd → src\/CON\.vhd: 'src\/CON\.vhd': not renamed: reserved name \('CON\.vhd'\)\. Nothing was changed\./m);
+  await page.waitConsole(/^ERROR: Rename: could not rename xc3s250e\/src\/a\.vhd → xc3s250e\/src\/CON\.vhd: 'xc3s250e\/src\/CON\.vhd': not renamed: reserved name \('CON\.vhd'\)\. Nothing was changed\./m);
   await page.waitNoDialog();
-  assert.match(await readWs(env, 'GateRen', 'src/a.vhd'), /entity a is/);
-  assert.deepEqual(await page.eval(() => window.Silinx.project.files.map((f) => f.path)), ['src/a.vhd']);
+  assert.match(await readWs(env, 'GateRen', 'xc3s250e/src/a.vhd'), /entity a is/);
+  assert.deepEqual(await page.eval(() => window.Silinx.project.files.map((f) => f.path)), ['xc3s250e/src/a.vhd']);
 });
 
 uiTest('Files view: rename a file into another folder, remove a file (right-click)', E, async (page) => {
@@ -783,12 +783,12 @@ uiTest('Silinx and Xilinx zip: export, import as a new project, and a failing im
 // #4276 regression: a new project's constraints file, not written yet, is not listed in the exported .xise; the zip
 // imported back with no warnings, its constraints file not written either
 uiTest('#4276 Export Project (.zip)… to Xilinx ISE of a new project with no constraints file: the .xise lists none, imported back with no warnings', E, async (page) => {
-  await makeProject(env, { name: 'NoUcf', board: 'basys2', top: 'top', files: { 'src/top.vhd': 'entity top is end top;\narchitecture a of top is begin end a;\n' } });
+  await makeProject(env, { name: 'NoUcf', board: 'basys2', top: 'top', files: { 'basys2/src/top.vhd': 'entity top is end top;\narchitecture a of top is begin end a;\n' } });
   await page.openProject('NoUcf');
   await exportZip(page, 'xilinx');
   const zip = await waitDownload(page, 'NoUcf.zip');
   const entries = await readZip(new Uint8Array(await fs.readFile(zip)), { inflate: (d) => zlib.inflateRawSync(d) });
-  assert.deepEqual(entries.map((e) => e.path).sort(), ['NoUcf.xise', 'src/top.vhd']);
+  assert.deepEqual(entries.map((e) => e.path).sort(), ['NoUcf.xise', 'basys2/src/top.vhd']);
   assert.doesNotMatch(Buffer.from(entries.find((e) => e.path === 'NoUcf.xise').data).toString('utf8'), /FILE_UCF/);
   await openImport(page, 'xilinx');
   await page.setFiles(FILE, [zip]);
@@ -798,7 +798,7 @@ uiTest('#4276 Export Project (.zip)… to Xilinx ISE of a new project with no co
   await page.waitConsole(/Imported Xilinx ISE project 'NoUcfBack'/);
   assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /^(WARNING|ERROR)/.test(l)), [], 'no warnings');
   const back = await env.server.api('GET', '/api/projects/NoUcfBack');
-  assert.deepEqual([back.top, back.fileTree], ['top', ['src/top.vhd']]);
+  assert.deepEqual([back.top, back.fileTree], ['top', ['basys2/src/top.vhd']]);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 });
 
@@ -1058,18 +1058,18 @@ uiTest('#5786 New Project wizard: no Top-Level Source Type: its settings\' field
 
 uiTest('Remove from Project of a diagram (ASM chart): it leaves the hierarchy, the file stays; Undo brings it back', E, async (page) => {
   const { newModel } = await import('../../core/asm.js');
-  await makeProject(env, { name: 'ExclPj', files: { 'src/ctl.asm.json': JSON.stringify(newModel('ctl', 'vhdl'), null, 2) } });
+  await makeProject(env, { name: 'ExclPj', files: { 'xc3s250e/src/ctl.asm.json': JSON.stringify(newModel('ctl', 'vhdl'), null, 2) } });
   await page.openProject('ExclPj');
   const inHier = () => page.eval(() => [...document.querySelectorAll('#hier .row')].some((r) => r.textContent.includes('ctl.asm.json')));
   await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((r) => r.textContent.includes('ctl.asm.json')), [], { what: 'chart in the hierarchy' });
   await page.leftTab('files');
-  const idx = await page.waitFor(() => { const i = [...document.querySelectorAll('#files-page tr')].findIndex((tr) => tr.cells[0]?.textContent === 'src/ctl.asm.json'); return i >= 0 ? i + 1 : 0; }) - 1;
+  const idx = await page.waitFor(() => { const i = [...document.querySelectorAll('#files-page tr')].findIndex((tr) => tr.cells[0]?.textContent === 'xc3s250e/src/ctl.asm.json'); return i >= 0 ? i + 1 : 0; }) - 1;
   await page.rightClick('#files-page tr', { index: idx });
   await page.waitForSelector('body > .menu-popup');
   await page.click('body > .menu-popup .mi', { text: 'Remove from Project' });
-  await page.waitFor(() => (window.Silinx.project.excluded || []).includes('src/ctl.asm.json'), [], { what: 'chart excluded' });
+  await page.waitFor(() => (window.Silinx.project.excluded || []).includes('xc3s250e/src/ctl.asm.json'), [], { what: 'chart excluded' });
   assert.equal(await page.dialogCount(), 0, 'no question (#7399)');
-  await fs.access(path.join(env.server.workspace, 'ExclPj', 'src/ctl.asm.json'));
+  await fs.access(path.join(env.server.workspace, 'ExclPj', 'xc3s250e/src/ctl.asm.json'));
   await page.leftTab('design');
   await page.waitFor(() => ![...document.querySelectorAll('#hier .row')].some((r) => r.textContent.includes('ctl.asm.json')), [], { what: 'chart left the hierarchy' });
   // the Edit menu has one Undo, which now undoes the removal; Ctrl+Z (outside an editor) does it
@@ -1079,7 +1079,7 @@ uiTest('Remove from Project of a diagram (ASM chart): it leaves the hierarchy, t
   await page.closeMenus();
   await page.eval(() => document.activeElement?.blur?.());
   await page.key('z', { modifiers: 2 });
-  await page.waitFor(() => !(window.Silinx.project.excluded || []).includes('src/ctl.asm.json'), [], { what: 'undo' });
+  await page.waitFor(() => !(window.Silinx.project.excluded || []).includes('xc3s250e/src/ctl.asm.json'), [], { what: 'undo' });
   await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((r) => r.textContent.includes('ctl.asm.json')), [], { what: 'chart back in the hierarchy' });
   assert.ok(await inHier());
 });

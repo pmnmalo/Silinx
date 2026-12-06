@@ -42,42 +42,42 @@ async function renamed(page, line) {
 const active = (page) => page.eval(() => window.Silinx.active?.id);
 
 uiTest('#6006 Rename…: a document brought to the front while the rename still reads the project stays in front, the renamed file\'s editor reopened behind it; the renamed file in front alone: in front again; no warnings', E, async (page) => {
-  await makeProject(env, { name: 'RenFront', files: { 'src/top.vhd': TOP, 'src/inv.vhd': INV }, top: 'top', board: 'basys2' });
+  await makeProject(env, { name: 'RenFront', files: { 'basys2/src/top.vhd': TOP, 'basys2/src/inv.vhd': INV }, top: 'top', board: 'basys2' });
   await page.openProject('RenFront');
   await page.waitFor(() => window.Silinx.active?.id === 'summary', [], { what: 'the Design Summary in front' });
   const n = (await page.consoleText()).split('\n').length;
 
   // the Design Summary in front; top.vhd opened while the rename's reload is held, its new file already in the project
-  await holdSources(page, 'RenFront', 'src/inv_r.vhd');
-  await rename(page, 'src/inv.vhd', 'src/inv_r.vhd');
-  await page.waitFor(() => window.__held.length >= 1 && window.Silinx.project.files.some((f) => f.path === 'src/inv_r.vhd'), [], { what: 'the reload held, the new file in' });
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/top.vhd' && window.Silinx.active.editor);
+  await holdSources(page, 'RenFront', 'basys2/src/inv_r.vhd');
+  await rename(page, 'basys2/src/inv.vhd', 'basys2/src/inv_r.vhd');
+  await page.waitFor(() => window.__held.length >= 1 && window.Silinx.project.files.some((f) => f.path === 'basys2/src/inv_r.vhd'), [], { what: 'the reload held, the new file in' });
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/top.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/top.vhd' && window.Silinx.active.editor);
   await letGo(page);
-  await renamed(page, 'Rename: src/inv.vhd → src/inv_r.vhd.');
-  assert.equal(await active(page), 'file:src/top.vhd', 'top.vhd stays in front, not the Design Summary');
+  await renamed(page, 'Rename: basys2/src/inv.vhd → basys2/src/inv_r.vhd.');
+  assert.equal(await active(page), 'file:basys2/src/top.vhd', 'top.vhd stays in front, not the Design Summary');
   assert.ok(await page.eval(() => !!window.Silinx.active.editor.getValue), 'its editor');
 
   // the renamed file's editor in front; top.vhd brought forward while the reload is held: top.vhd in front, the
   // renamed file's editor reopened behind it
-  await page.eval(() => window.SilinxApp.openFile('src/inv_r.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/inv_r.vhd' && window.Silinx.active.editor);
-  await holdSources(page, 'RenFront', 'src/inv2.vhd');
-  await rename(page, 'src/inv_r.vhd', 'src/inv2.vhd');
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/inv_r.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/inv_r.vhd' && window.Silinx.active.editor);
+  await holdSources(page, 'RenFront', 'basys2/src/inv2.vhd');
+  await rename(page, 'basys2/src/inv_r.vhd', 'basys2/src/inv2.vhd');
   await page.waitFor(() => window.__held.length >= 1, [], { what: 'the reload held' });
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/top.vhd');
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/top.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/top.vhd');
   await letGo(page);
-  await renamed(page, 'Rename: src/inv_r.vhd → src/inv2.vhd.');
-  assert.equal(await active(page), 'file:src/top.vhd', 'top.vhd stays in front');
-  assert.deepEqual(await page.eval(() => window.Silinx.docs.map((d) => d.id)), ['summary', 'file:src/top.vhd', 'file:src/inv2.vhd'], 'inv2.vhd reopened where its tab was');
+  await renamed(page, 'Rename: basys2/src/inv_r.vhd → basys2/src/inv2.vhd.');
+  assert.equal(await active(page), 'file:basys2/src/top.vhd', 'top.vhd stays in front');
+  assert.deepEqual(await page.eval(() => window.Silinx.docs.map((d) => d.id)), ['summary', 'file:basys2/src/top.vhd', 'file:basys2/src/inv2.vhd'], 'inv2.vhd reopened where its tab was');
 
   // nothing brought forward meanwhile: the renamed file's editor in front again (#5250)
-  await page.eval(() => window.SilinxApp.openFile('src/inv2.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/inv2.vhd' && window.Silinx.active.editor);
-  await rename(page, 'src/inv2.vhd', 'src/inv3.vhd');
-  await renamed(page, 'Rename: src/inv2.vhd → src/inv3.vhd.');
-  assert.equal(await active(page), 'file:src/inv3.vhd', 'the renamed file in front again');
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/inv2.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/inv2.vhd' && window.Silinx.active.editor);
+  await rename(page, 'basys2/src/inv2.vhd', 'basys2/src/inv3.vhd');
+  await renamed(page, 'Rename: basys2/src/inv2.vhd → basys2/src/inv3.vhd.');
+  assert.equal(await active(page), 'file:basys2/src/inv3.vhd', 'the renamed file in front again');
 
   assert.deepEqual((await page.consoleText()).split('\n').slice(n - 1).filter((l) => /^(WARNING|ERROR)/.test(l)), [], 'no warnings');
 });
