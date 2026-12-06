@@ -25,8 +25,6 @@ import { CLOCKING_PT, CLOCKING_PT_PATTERNS } from './i18n-clocking.js';
 import { WIZARDS_PT, WIZARDS_PT_PATTERNS } from './i18n-wizards.js';
 import { LINK_PT, LINK_PT_PATTERNS } from './i18n-link.js';
 import { VERIFY_PT, VERIFY_PT_PATTERNS } from './i18n-verify.js';
-import { GIT_PT, GIT_PT_PATTERNS } from './i18n-git.js';
-import { MERGE_PT, MERGE_PT_PATTERNS } from './i18n-merge.js';
 import { COLLAB_PT, COLLAB_PT_PATTERNS } from './i18n-collab.js';
 import { MEMORY_PT, MEMORY_PT_PATTERNS } from './i18n-memory.js';
 import { RESOURCES_PT, RESOURCES_PT_PATTERNS } from './i18n-resources.js';
@@ -517,8 +515,13 @@ PT_PATTERNS.unshift(...CLOCKING_PT_PATTERNS,
 keep(WIZARDS_PT, WIZARDS_PT_PATTERNS);   // the FSM and ASM wizards (#2082)
 keep(LINK_PT, LINK_PT_PATTERNS);   // a design's link (#2826)
 keep(VERIFY_PT, VERIFY_PT_PATTERNS);   // Verify Equivalence (#3177)
-keep(GIT_PT, GIT_PT_PATTERNS);   // git (#3195)
-keep(MERGE_PT, MERGE_PT_PATTERNS);   // Merge Contribution… (#4206)
+// (git's, #3195, and Merge Contribution…'s, #4206: their dialogs' alone, loaded after start-up, #7555, and merged where they
+// were, as the circuit editor's: their labels but those translated before them, their patterns behind the ones that came
+// after them, ahead of the ones before)
+const lateAt = [];
+const lateHere = (name) => lateAt.push({ name, before: new Set(Object.keys(PT)), mark: PT_PATTERNS.length });
+lateHere('git');
+lateHere('merge');
 keep(COLLAB_PT, COLLAB_PT_PATTERNS);   // a shared project (#3181)
 keep(RESOURCES_PT, RESOURCES_PT_PATTERNS);   // the device's resources checked against the design (#796)
 keep(PINS_PT, PINS_PT_PATTERNS);   // I/O Pin Planning's Board view (#2694)
@@ -533,6 +536,8 @@ keep(PROJECT_PT, PROJECT_PT_PATTERNS);   // the project's lifecycle's applicatio
 keep(VERSIONS_PT, VERSIONS_PT_PATTERNS);   // a project's versions (#5740)
 keep({}, [...EXPR_PT_PATTERNS, ...ASM_EXPR_PT_PATTERNS]);
    // the drawings' expression parser's errors, alone and in an ASM chart's checks (#5196)
+// (each late dictionary's place: the patterns unshifted after it, #7555)
+const lateAhead = new Map(lateAt.map(({ name, mark }) => [name, PT_PATTERNS.length - mark]));
 
 export const LOCALES = {
   en: { name: 'English', strings: {}, patterns: [] },
@@ -651,7 +656,17 @@ export function onLanguageChange(fn) { langListeners.add(fn); return () => langL
  *  start, #5093; the circuit editor's, #6596, where it was), merged when they come, after every other module's patterns (the console's catch-alls, "Board
  *  Emulator: …", "… saved.", last); the page's texts and the console's lines drawn again then. Resolves once merged (the
  *  tests wait for it). */
-export const lateDictionaries = Promise.all([import('./i18n-system-errors.js'), import('./i18n-console.js'), import('./i18n-circuit.js')]).then(([e, c, circ]) => {
+export const lateDictionaries = Promise.all([import('./i18n-system-errors.js'), import('./i18n-console.js'), import('./i18n-circuit.js'), import('./i18n-git.js'), import('./i18n-merge.js')]).then(([e, c, circ, git, merge]) => {
+  // (git's and Merge Contribution's, #7555: the later one first, each at its place counted from the front, the patterns
+  // unshifted after it ahead of it; then the circuit's, counted from the end)
+  const late = { git: [git.GIT_PT, git.GIT_PT_PATTERNS], merge: [merge.MERGE_PT, merge.MERGE_PT_PATTERNS] };
+  let inFront = 0;
+  for (const { name, before, mark } of [...lateAt].reverse()) {
+    const [strings, patterns] = late[name];
+    for (const [k, v] of Object.entries(strings)) if (!before.has(k)) PT[k] = v;
+    PT_PATTERNS.splice(lateAhead.get(name) + inFront, 0, ...patterns);
+    inFront += patterns.length;
+  }
   for (const [k, v] of Object.entries(circ.CIRCUIT_PT)) if (!circuitBefore.has(k)) PT[k] = v;
   PT_PATTERNS.splice(PT_PATTERNS.length - circuitTail, 0, ...circ.CIRCUIT_PT_PATTERNS);
   for (const [strings, patterns] of [[e.SYSTEM_ERRORS_PT, e.SYSTEM_ERRORS_PT_PATTERNS], [c.CONSOLE_PT, c.CONSOLE_PT_PATTERNS]]) {
