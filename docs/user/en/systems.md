@@ -18,7 +18,9 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   an FPGA over SPI and I²C, the last through a register map), **uart-fpga-pic24** (the Explorer 16/32 and an FPGA),
   **adc-pmod** (a Basys2 reading a Pmod AD1 and a potentiometer on its bench), **uart-fpga-pico** (a Pico in
   CircuitPython), **uart-fpga-esp32** (an ESP32 in MicroPython), **uart-fpga-microbit** (a BBC micro:bit in MicroPython), **uart-zynq** and **regs-zynq** (a Zybo Z7 alone: its
-  Cortex-A9's C program and its programmable logic, the second through a register map on AXI4-Lite).
+  Cortex-A9's C program and its programmable logic, the second through a register map on AXI4-Lite), **uart-two-fpga**
+  (a Basys2 sending to a Nexys2 over a UART cable, the UART receiver and the display the project's Library modules,
+  `lib/`, one file both boards list in their Modules).
 - **Its bench is the System.** It opens in the **Circuit editor** (`bench.circ.json`). Each board and instrument
   on it is a part of the System, a **node**, named by its part's label (`uno`, `fpga`, `term`): its files are in the
   folder of that name. The other parts on the bench (a breadboard, LEDs, switches, a level shifter, a sensor) are

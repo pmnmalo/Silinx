@@ -1,0 +1,55 @@
+{
+  "name": "uart-two-fpga",
+  "version": 1,
+  "kind": "system",
+  "device": {
+    "family": "spartan3e",
+    "part": "xc3s250e",
+    "package": "cp132",
+    "speed": "-4"
+  },
+  "board": null,
+  "top": "",
+  "simTop": "",
+  "files": [
+    {
+      "path": "lib/uart_rx.vhd",
+      "lang": "vhdl",
+      "role": "design"
+    },
+    {
+      "path": "lib/sevenseg.vhd",
+      "lang": "vhdl",
+      "role": "design"
+    },
+    {
+      "path": "sender/uart_tx.vhd",
+      "lang": "vhdl",
+      "role": "design"
+    },
+    {
+      "path": "sender/debounce.vhd",
+      "lang": "vhdl",
+      "role": "design"
+    },
+    {
+      "path": "sender/uart.vhd",
+      "lang": "vhdl",
+      "role": "design"
+    },
+    {
+      "path": "receiver/show.vhd",
+      "lang": "vhdl",
+      "role": "design"
+    }
+  ],
+  "constraints": null,
+  "stimuli": {},
+  "impl": {
+    "optMode": "Speed",
+    "optLevel": 1,
+    "startupClk": "JtagClk"
+  },
+  "preferredLanguage": "vhdl",
+  "vhdlStandard": "2008"
+}

@@ -1321,7 +1321,7 @@ node of the System, its Arduino Uno (A1, labelled uno)`); a part already labelle
 `renamedInBench`, said: `bench.circ.json: its boards and cables follow uno → avr`) and its folder.
 
 **The examples on a bench** (#6328's fourth step): the System examples (uart-avr, spi-avr, i2c-avr, regs-avr,
-uart-fpga-esp32, uart-fpga-microbit, uart-fpga-pic24, uart-fpga-pico, adc-pmod, uart-zynq, regs-zynq) hold their boards and instruments on
+uart-fpga-esp32, uart-fpga-microbit, uart-fpga-pic24, uart-fpga-pico, adc-pmod, uart-zynq, regs-zynq, uart-two-fpga) hold their boards and instruments on
 their bench (`bench.circ.json`), their links its cables (the old links' ids). `check_drawing` describes the cables
 among the links.
 
@@ -1989,6 +1989,12 @@ The local server does the same for the MCP's `serial_terminal` (`server/serial-m
     top, `counter_zynq` (the PS7, its M_AXI_GP0 on the map's slave, the counter); Simulate runs both sides, the counts
     on the terminal (#4689: with a shorter period and delay, as its tests do). It teaches memory-mapped
     registers between a processor and the logic, the Zynq's way.
+14. **`uart-two-fpga`** (#7431). Two FPGA boards joined by a UART cable: a Basys2 (`sender/`, uart-avr's FPGA module:
+    BTN0 sends "Hello from Silinx!") and a Nexys2 (`receiver/show.vhd`: each byte received on its LEDs, the count and
+    the byte on its display). The modules both use, the UART receiver and the display, are the project's Library
+    modules (`lib/uart_rx.vhd`, `lib/sevenseg.vhd`), each board listing them in its Modules: one file built into both.
+    Simulate Bench carries the message from one board to the other. It teaches the two scopes of modules: a device's own
+    and the Library's (docs/PROJECT.md).
 
 The processor boards alone have examples of their own (#5874, `core/examples.js` `PROCESSOR_EXAMPLES`): the FPGA
 examples' designs (blinky, traffic, stopwatch, clock, lock) with the same behaviour on the board's own parts, Board
