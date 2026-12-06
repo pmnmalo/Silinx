@@ -190,6 +190,13 @@ export const setInstanceDefs = (fn) => { instanceDef = fn; };
  *  generics), its own (its pins its module's ports with them). Every reader of a placed part's pins asks this. */
 export const partDefOf = (p) => (p?.generics && instanceDef ? instanceDef(p) ?? partDef(p?.type) : partDef(p?.type));
 
+/** What Try it says of a circuit `m`'s boards and devices' chips (#7550: it runs the circuit's own parts, their designs and
+ *  programs run in Emulate Bench), or null when it holds none: Try it's console line and simulate_drawing's. */
+export function boardsNote(m) {
+  const boards = (Array.isArray(m?.parts) ? m.parts : []).filter((p) => ['board', 'chip'].includes(partDefOf(p)?.kind)).map((p) => p.label || p.id);
+  return boards.length ? `Try it runs the circuit's own parts; its boards (${boards.join(', ')}) and their designs run in Emulate Bench (the Emulate task: Bench ▸ Emulate Bench)` : null;
+}
+
 /** The pins a part drives as a supply's terminals: [{ n, value: '1' | '0', volts }] (the supply's + and −, a board's 5V, 3V3 and
  *  GND, #5215). */
 export function supplyPins(d) {

@@ -4,6 +4,7 @@
 // live as its steps (web/js/collab-try.js, #4244).
 import { adoptOps, recordCircuit, replayCircuit, replayPlan, tryOps } from '/core/collab-try.js';
 import { checkCircuit } from '/core/circuit-check.js';
+import { boardsNote } from '/core/circuit-parts.js';
 import { createCircuitSim, runMessages } from '/core/circuit-sim.js';
 import { intervalWhileSeen } from './when-hidden.js';
 import { encoderTurn, ENCODER_STEP_NS } from '/core/circuit-encoder.js';
@@ -113,7 +114,10 @@ export function mountCircuitTry({ M, opts, root, status, render, destroyed }) {
     runSim();
     return plan;
   }
-  function toggleSim() { if (sim) stopSim(); else startSim(); }
+  function toggleSim() { if (sim) stopSim(); else { startSim(); if (sim) sayBoards(); } }
+  // (a bench's boards and devices' chips are not run by Try it, #7550: their designs and programs run in Emulate Bench; said
+  // once as it starts, their names)
+  function sayBoards() { const note = boardsNote(M()); if (note) status(note); }
   // an oscilloscope while trying it (#5383): each one's screen now
   function scopes() {
     if (!sim || !rec) return null;

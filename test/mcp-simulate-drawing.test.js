@@ -92,3 +92,12 @@ test('simulate_drawing: a drawing with errors is not simulated; inputs that are 
   await ok('write_file', { project: 'e', path: 'xc3s250e/src/z.fsm.json', text: JSON.stringify(fsm) });
   await fails({ project: 'e', file: 'xc3s250e/src/z.fsm.json', cycles: [{}] }, 'ERROR: State has no name\nCorrect the errors of the diagram to simulate it.');
 });
+
+test('#7550 simulate_drawing of a bench with boards: its second line says they run in Emulate Bench, as Try it\'s console; none without', async () => {
+  await ok('new_project_from_example', { example: 'uart-fpga-pico', name: 'try7550', start: 'multi' });
+  const s = await ok('simulate_drawing', { project: 'try7550', file: 'bench.circ.json', cycles: [{}] });
+  assert.equal(s.text.split('\n')[1], 'Try it runs the circuit\'s own parts; its boards (pico, fpga) and their designs run in Emulate Bench (the Emulate task: Bench ▸ Emulate Bench)');
+  await ok('new_project_from_example', { example: 'gates-circuit', name: 'try7550c', start: 'circuit' });
+  const c = await ok('simulate_drawing', { project: 'try7550c', file: 'bench.circ.json', cycles: [{}] });
+  assert.doesNotMatch(c.text, /Emulate Bench/);
+});
