@@ -12,7 +12,11 @@
 //   const v = mountSystemSim(host, { system: () => model, prepare(model) -> run (startSystemRun's) | { error }, onMessage(text, level),
 //     openWaves(design, now, name), ms() (its run's time, #5581), name() (Simulate Bench, Simulate Node <id>), status (a
 //     document's status line, its time there), cursor(file) (its editor's cursor's line, #6609) });
-//   v.restart(); v.runFor(ps); v.step(mode); v.pause(); v.state(); v.destroy();
+//   v.restart(); v.runFor(ps); v.step(mode); v.pause(); v.state(); v.held(); v.stats(); v.destroy();
+//
+// Its run (#6255): the worker's slices one after another, the panel redrawn once a frame at most (a wire's section only
+// when its traffic changed), held while the view is not seen (another document tab, the page hidden) with the Board
+// Emulator's When hidden setting at Pause (web/js/when-hidden.js), as the System Emulator's.
 import { h } from './ui.js';
 import { t as tr } from './i18n.js';
 import { bytesText, runTimeText, termCaption, esp32EngineText } from '/core/system-run.js';
@@ -21,8 +25,9 @@ import { unsaid } from '/core/system-said.js';
 import { stopText } from '/core/system-breaks.js';
 import { stackText } from '/core/system-debug.js';
 import { stepButtons, registerSections, debugSections } from './system-debug-view.js';
+import { nextFrame, watchSeen } from './when-hidden.js';
 
-const SLICE = 5e9;        // a slice of the run between two frames (ps): 5 ms
+const SLICE = 5e9;        // a slice of the run, the worker's (ps): 5 ms
 const SHOWN = 200;        // a wire's last bytes shown
 
 export function mountSystemSim(host, opts) {
@@ -47,6 +52,14 @@ export function mountSystemSim(host, opts) {
   const dbg = h('div', { class: 'sys-regs sys-dbg' });   // (the stopped processor's call stack and memory, #6609)
   host.replaceChildren(h('div', { class: 'sys-sim-bar' }, runBtn, stepBtn, ...steps, resetBtn, wavesBtn, timeEl), h('div', { class: 'sys-sim-body' }, terms, wires, regs, dbg));
   const say = (text, level = 'info') => opts.onMessage?.(text, level);
+  // (the panel's next redraw, a frame's cancel; the run waiting to be seen again, its wake; the slices run and the
+  // panel's redraws, stats())
+  let frame = null, wake = null, slices = 0, draws = 0;
+  const seen = watchSeen(host, () => { if (!seen.held()) { wake?.(); wake = null; } });
+  const draw = () => { frame ??= nextFrame(() => { frame = null; refresh(); }); };
+  const flush = () => { frame?.(); frame = null; refresh(); };
+  // (each wire's section and what it shows, drawn again only when that changed)
+  const wireEls = new Map();
 
   // the System made ready (once, again after Restart): its terminals' and wires' places
   async function prepare() {
@@ -81,10 +94,15 @@ export function mountSystemSim(host, opts) {
     const rep = report;
     setTime(`t = ${runTimeText(rep.now)}`);
     for (const [id, text] of Object.entries(rep.terminals)) { const el = terms.querySelector(`[data-term="${CSS.escape(id)}"]`); if (el && el.textContent !== text) { el.textContent = text; el.scrollTop = el.scrollHeight; } }
-    wires.replaceChildren(...rep.traffic.map(t => h('section', { class: 'sys-wire', 'data-wire': t.wire },
-      h('div', { class: 'sys-wire-cap' }, `${t.wire}: ${t.from} → ${t.to} · ${t.kind === 'uart' ? `${t.baud} ${t.frame} · ${t.total ?? t.bytes.length} B` : `${t.changes} ${tr('change(s)')}`}`),
-      t.kind === 'uart' ? h('div', { class: 'sys-wire-text' }, bytesText(t.bytes.slice(-SHOWN))) : null,
-      t.kind === 'uart' ? h('div', { class: 'sys-wire-bytes' }, ...t.bytes.slice(-SHOWN).map(b => h('span', { class: `sys-byte${b.error ? ' err' : ''}`, title: `${usText(b.t)}${b.error ? `: a ${b.error} error` : ''}` }, byteText(b.byte)))) : null)));
+    draws++;
+    const els = rep.traffic.map(t => {
+      const key = `${t.total ?? t.bytes?.length}/${t.bytes?.length}/${t.bytes?.at(-1)?.t}/${t.changes}`, was = wireEls.get(t.wire);
+      if (was?.key === key) return was.el;
+      const el = wireSection(t);
+      wireEls.set(t.wire, { key, el });
+      return el;
+    });
+    if (els.length !== wires.children.length || els.some((el, i) => wires.children[i] !== el)) wires.replaceChildren(...els);
     // (the nodes' errors and warnings, each once, wherever the rebuilt lists have them, #6248; then the decoders' once each)
     // (the stimulus's assertions in the order they were checked, #6555: one that did not hold an ERROR, not twice)
     const asserts = rep.asserts || [];
@@ -92,6 +110,12 @@ export function mountSystemSim(host, opts) {
     for (const [tag, text, level] of unsaid(lines, said)) say(`${tag ? `${tag}: ` : ''}${NAME()}: ${text}`, level);
     for (const w of rep.traffic.flatMap(t => t.decoded)) if (!saidDecoded.has(w)) { saidDecoded.add(w); say(`WARNING: ${NAME()}: ${w}`, 'warn'); }
   }
+
+  // a wire's section: its caption, a UART's last bytes (their text, each byte with its time)
+  const wireSection = t => h('section', { class: 'sys-wire', 'data-wire': t.wire },
+    h('div', { class: 'sys-wire-cap' }, `${t.wire}: ${t.from} → ${t.to} · ${t.kind === 'uart' ? `${t.baud} ${t.frame} · ${t.total ?? t.bytes.length} B` : `${t.changes} ${tr('change(s)')}`}`),
+    t.kind === 'uart' ? h('div', { class: 'sys-wire-text' }, bytesText(t.bytes.slice(-SHOWN))) : null,
+    t.kind === 'uart' ? h('div', { class: 'sys-wire-bytes' }, ...t.bytes.slice(-SHOWN).map(b => h('span', { class: `sys-byte${b.error ? ' err' : ''}`, title: `${usText(b.t)}${b.error ? `: a ${b.error} error` : ''}` }, byteText(b.byte)))) : null);
 
   /** Run for `ps` from now (Infinity: until Pause), in slices. */
   async function runFor(ps, { mode = 'continue', line = null } = {}) {
@@ -107,11 +131,14 @@ export function mountSystemSim(host, opts) {
     const run = ready;
     timer = true;
     while (timer && !destroyed && ready === run) {
+      // (not seen, its When hidden Pause: held, on from where it was when seen again)
+      if (seen.held()) { await new Promise(r => { wake = r; }); continue; }
       let st;
       try { st = await run.run(Math.min(target, report.now + SLICE)); } catch (e) { say(`ERROR: ${NAME()}: ${e.message}`, 'error'); break; }
       if (ready !== run) return;
       report = st.report;
-      refresh();
+      slices++;
+      draw();
       if (st.stopped) { stopped = st.stopped; break; }
       if (st.finished || report.now >= target) break;
     }
@@ -129,7 +156,7 @@ export function mountSystemSim(host, opts) {
   async function pauseRun() {
     if (!timer) return;
     const r = await ready?.pause?.().catch(() => null);
-    if (!r?.node) timer = null;
+    if (!r?.node) { timer = null; wake?.(); wake = null; }
   }
   // (a run stopped: each SPI and I²C link's transfers and a register map's accesses, the MCP's lines, #5288; a circuit
   // node's lamps, #5215)
@@ -137,6 +164,7 @@ export function mountSystemSim(host, opts) {
   function stop() {
     timer = null; runBtn.textContent = '▶ Run';
     if (!report) return;
+    flush();
     for (const l of busLines(report)) say(`${NAME()}: ${l}`);
     // (a processor at a breakpoint, #6565: said, its steps offered, its call stack said; #6609)
     // (its line a link of the console's, to the source: the view stays in front)
@@ -148,12 +176,16 @@ export function mountSystemSim(host, opts) {
   // the stopped processor's call stack and memory, or its variables (#6609, #6619); each processor's registers (#6558)
   const showDebug = d => dbg.replaceChildren(...debugSections(d));
   const showRegisters = rep => regs.replaceChildren(...registerSections(rep));
-  function pause() { if (timer) timer = null; }
-  async function restart() { pause(); ready?.close(); ready = null; report = null; terms.replaceChildren(); wires.replaceChildren(); regs.replaceChildren(); dbg.replaceChildren(); stopped = null; showSteps(false); setTime(''); runBtn.textContent = '▶ Run'; await prepare(); }
+  function pause() { if (timer) timer = null; wake?.(); wake = null; }
+  async function restart() { pause(); ready?.close(); ready = null; report = null; terms.replaceChildren(); wires.replaceChildren(); wireEls.clear(); regs.replaceChildren(); dbg.replaceChildren(); stopped = null; showSteps(false); setTime(''); runBtn.textContent = '▶ Run'; await prepare(); }
 
   return {
     runFor, pause, restart, refresh, step,
     state: () => (report ? { ...report, running: !!timer, stopped } : null),
-    destroy() { destroyed = true; timer = null; ready?.close(); host.replaceChildren(); },
+    /** Whether its run is held now (not seen, its When hidden Pause). */
+    held: () => !!timer && seen.held(),
+    /** The slices run and the panel's redraws since it was mounted (#6255: a redraw a frame at most). */
+    stats: () => ({ slices, draws }),
+    destroy() { destroyed = true; timer = null; frame?.(); frame = null; wake?.(); wake = null; seen.destroy(); ready?.close(); host.replaceChildren(); },
   };
 }
