@@ -16,16 +16,20 @@ import { deviceByName } from '../packages/silinx-msp430/src/devices.js';
 const PINS = [1, 2, 3, 4].flatMap(p => Array.from({ length: 8 }, (_, b) => `P${p}.${b}`));
 
 /** An assembly program's routines, from its text: the labels of its code (its .text, or no section yet), its data's
- *  (.data, .bss, a .section of neither code nor text) left out; in their order. */
+ *  (.data, .bss, a .section of neither code nor text) left out; in their order. A .S's (#7432: msp430-elf-gcc's
+ *  preprocessed assembly) without its preprocessor's lines (#include, #define…), the names it #defines (not labels once
+ *  preprocessed), its C comments and its macros' bodies. */
 export function msp430AsmLabels(source) {
-  const out = [];
-  let code = true;
-  for (const line of String(source ?? '').split('\n')) {
+  const out = [], defined = new Set([...String(source ?? '').matchAll(/^\s*#\s*define\s+([A-Za-z_]\w*)/gm)].map(m => m[1]));
+  let code = true, macro = false;
+  for (const line of String(source ?? '').replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, ' ')).split('\n')) {
     const t = line.replace(/(;|\/\/).*$/, '').trim();
+    if (/^\.macro\b/.test(t)) macro = true;
+    if (macro || t.startsWith('#')) { if (/^\.endm\b/.test(t)) macro = false; continue; }
     const sec = /^\.(text|data|bss)\b|^\.section\s+([.\w]+)/.exec(t);
     if (sec) code = sec[1] ? sec[1] === 'text' : /^\.(text|init|fini|crt|lowtext|upper\.text|lower\.text)/.test(sec[2]);
     const m = /^([A-Za-z_]\w*):/.exec(t);
-    if (m && code && !out.includes(m[1])) out.push(m[1]);
+    if (m && code && !defined.has(m[1]) && !out.includes(m[1])) out.push(m[1]);
   }
   return out;
 }

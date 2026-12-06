@@ -53,6 +53,41 @@ test('#7082 an MSP430 program\'s routines from its text: its code\'s labels, its
   assert.deepEqual(parseRegisters('R12=5, r13=0x1F'), { regs: { r12: 5, r13: 31 } });
 });
 
+// a .S (#7432): msp430-elf-gcc's preprocessed assembly, <msp430.h>'s names, its #defines, a macro, C comments
+const DOT_S = `#include <msp430.h>
+#define LED BIT0   /* D1 */
+#define DELAY 3
+/* a comment's
+   fake: label */
+        .macro  pause n
+wait:   dec.w   \\n
+        jnz     wait
+        .endm
+        .section .data
+count:  .word 0
+        .section .text,"ax",@progbits
+        .global main
+main:   mov.w   #WDTPW|WDTHOLD, &WDTCTL
+hold:   jmp     hold
+on:     bis.b   #LED, &P1DIR        ; the LED's pin an output
+        bis.b   #LED, &P1OUT
+        mov.w   #DELAY, R12
+        inc.w   &count
+        ret
+#ifdef __MSP430G2553__
+off:    bic.b   #LED, &P1OUT
+        ret
+#endif
+`;
+
+test('#7432 a .S\'s routines: its code\'s labels, not its preprocessor\'s lines, its macros\' nor its comments\'; built and called', { timeout: 120000 }, async () => {
+  assert.deepEqual(msp430AsmLabels(DOT_S), ['main', 'hold', 'on', 'off']);
+  assert.deepEqual(msp430AsmLabels('#define X 1\nX: nop\n/* y: */ z: ret\n'), ['z']);
+  const r = await tryRoutine({ board: 'msp-exp430g2et', source: DOT_S, file: 'g2et/main.S', label: 'on', regs: {}, build: async () => (await serverMsp430Gcc({ log: () => {} })).build({ files: { 'main.S': DOT_S }, device: 'msp430g2553', debug: true }) });
+  assert.equal(r.error, undefined, r.error);
+  assert.deepEqual([r.returned, r.regs.R12, r.memory, r.pins, r.warnings], [true, [0, 3], [{ addr: 0x200, before: 0, after: 1 }], [{ pin: 'P1.0', before: null, after: 1 }], []]);
+});
+
 test('#7082 a routine called on the emulated MSP430: its registers, SR\'s flags, the RAM by its labels, its cycles; the pins', { timeout: 120000 }, async () => {
   const r = await tryRoutine({ board: 'msp-exp430g2et', source: ASM, file: 'g2et/main.s', label: 'add', regs: { r12: 0xfff0, R13: 0x20 }, build: build(ASM) });
   assert.equal(r.error, undefined, r.error);
