@@ -31,9 +31,9 @@ uiTest('#680 schematic: I/O markers placed on empty space (the next free name), 
   const pin = n => symbolPins(normalizeDoc({ ...doc, symbols: [inv] }).symbols[0], {}).find((p) => p.name === n);
   const I = pin('I'), O = pin('O');
   const A = { x: I.x - 40, y: I.y + 60 }, Y = { x: O.x + 40, y: O.y + 60 };   // empty space, both sides
-  await makeProject(env, { name: 'VoidPj', files: { 'src/vd.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'VoidPj', files: { 'xc3s250e/src/vd.sch.json': JSON.stringify(doc) } });
   await page.openProject('VoidPj');
-  await page.eval(() => window.SilinxApp.openSch('src/vd.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/vd.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 1, [ED], { what: 'drawn' });
   await page.click(`${ED} .se-btn[data-act=io]`);
   assert.equal(await hint(page), 'Add I/O Marker: click a wire end, a pin or empty space to add a port marker (a wire to its tip connects it later); drag a rectangle to add one to every open pin and wire end in it.');
@@ -68,8 +68,8 @@ uiTest('#680 schematic: I/O markers placed on empty space (the next free name), 
   assert.deepEqual((await getDoc(page)).ports.map((p) => [p.name, p.dir]), [['in1', 'in'], ['out1', 'out']]);
   assert.deepEqual(await problems(page), []);
   // the HDL generated from it: the two ports, the inverter between them
-  await page.waitFor(async () => /out1 <= not in1;/.test(await (await fetch('/api/projects/VoidPj/file?path=src%2Fvd.vhd')).text()), [], { what: 'the HDL follows the schematic', timeout: 15000 });
-  assert.match(await readWs(env, 'VoidPj', 'src/vd.vhd'), /in1 : in std_logic;\s*out1 : out std_logic/);
+  await page.waitFor(async () => /out1 <= not in1;/.test(await (await fetch('/api/projects/VoidPj/file?path=xc3s250e%2Fsrc%2Fvd.vhd')).text()), [], { what: 'the HDL follows the schematic', timeout: 15000 });
+  assert.match(await readWs(env, 'VoidPj', 'xc3s250e/src/vd.vhd'), /in1 : in std_logic;\s*out1 : out std_logic/);
   // in Portuguese: the hint and the prompt; Escape places nothing
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   try {
@@ -100,9 +100,9 @@ uiTest('#1109 schematic: an input marker wired to an inverter\'s output becomes 
   // the markers the wrong way round, on empty space: an input on the output's side, an output on the input's
   const Y = { x: O.x + 60, y: O.y }, A = { x: I.x - 60, y: I.y };
   doc.ports.push({ id: 'P1', name: 'y', dir: 'in', width: 1, ...Y }, { id: 'P2', name: 'a', dir: 'out', width: 1, ...A });
-  await makeProject(env, { name: 'DirPj', files: { 'src/dr.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'DirPj', files: { 'xc3s250e/src/dr.sch.json': JSON.stringify(doc) } });
   await page.openProject('DirPj');
-  await page.eval(() => window.SilinxApp.openSch('src/dr.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/dr.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 1, [ED], { what: 'drawn' });
   const dirs = async () => (await getDoc(page)).ports.map((p) => [p.name, p.dir]);
   await page.click(`${ED} .se-btn[data-act=wire]`);
@@ -115,8 +115,8 @@ uiTest('#1109 schematic: an input marker wired to an inverter\'s output becomes 
   await page.waitFor(() => window.Silinx.active.schEditor.getDoc().wires.length === 2, [], { what: 'the wire from a' });
   assert.deepEqual(await dirs(page), [['y', 'out'], ['a', 'in']]);
   assert.deepEqual(await problems(page), []);
-  await page.waitFor(async () => /y <= not a;/.test(await (await fetch('/api/projects/DirPj/file?path=src%2Fdr.vhd')).text()), [], { what: 'the HDL follows the schematic', timeout: 15000 });
-  assert.match(await readWs(env, 'DirPj', 'src/dr.vhd'), /a : in std_logic;\s*y : out std_logic|y : out std_logic;\s*a : in std_logic/);
+  await page.waitFor(async () => /y <= not a;/.test(await (await fetch('/api/projects/DirPj/file?path=xc3s250e%2Fsrc%2Fdr.vhd')).text()), [], { what: 'the HDL follows the schematic', timeout: 15000 });
+  assert.match(await readWs(env, 'DirPj', 'xc3s250e/src/dr.vhd'), /a : in std_logic;\s*y : out std_logic|y : out std_logic;\s*a : in std_logic/);
   // one Undo: the last wire and a's direction together
   await page.eval(() => window.Silinx.active.schEditor.undo());
   await page.waitFor(() => window.Silinx.active.schEditor.getDoc().wires.length === 1, [], { what: 'undone' });

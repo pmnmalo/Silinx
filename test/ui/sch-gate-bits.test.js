@@ -15,9 +15,9 @@ uiTest('#2079 schematic: AND2 and NOR2, Width 3 and Pins per bit in their proper
   const doc = newDoc('gb', 'vhdl');
   doc.symbols.push({ id: 'S1', type: 'and2', x: 100, y: 100, rot: 0, mirror: false, name: 'U1', params: { width: 1 } },
     { id: 'S2', type: 'nor2', x: 300, y: 100, rot: 0, mirror: false, name: 'U2', params: { width: 1 } });
-  await makeProject(env, { name: 'GateBits', files: { 'src/gb.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'GateBits', files: { 'xc3s250e/src/gb.sch.json': JSON.stringify(doc) } });
   await page.openProject('GateBits');
-  await page.eval(() => window.SilinxApp.openSch('src/gb.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/gb.sch.json'));
   await page.waitFor((d) => document.querySelectorAll(`${d} .se-svg g.sym`).length === 2, [D], { what: 'drawn' });
   for (const id of ['S1', 'S2']) {
     await page.click(`${D} g.sym[data-id="${id}"] .hitbox`);
@@ -26,7 +26,7 @@ uiTest('#2079 schematic: AND2 and NOR2, Width 3 and Pins per bit in their proper
     await page.fill(`${D} [data-param=width]`, '3');
     await page.waitFor((d) => document.querySelector(`${d} [data-param=bits]`), [D], { what: 'Pins per bit again' });
     await page.click(`${D} [data-param=bits]`);
-    await page.waitFor(async (i) => JSON.parse(await (await fetch('/api/projects/GateBits/file?path=src%2Fgb.sch.json')).text()).symbols.find((s) => s.id === i).params.bits === true, [id], { what: `${id}: bits saved` });
+    await page.waitFor(async (i) => JSON.parse(await (await fetch('/api/projects/GateBits/file?path=xc3s250e%2Fsrc%2Fgb.sch.json')).text()).symbols.find((s) => s.id === i).params.bits === true, [id], { what: `${id}: bits saved` });
     // three gate shapes (NOR: a bubble each), the type inside each (#2122)
     assert.equal(await page.eval((d, i) => document.querySelectorAll(`${d} .se-svg g.sym[data-id="${i}"] path.gate:not(.nofill)`).length, D, id), 3, id);
     assert.equal(await page.eval((d, i) => document.querySelectorAll(`${d} .se-svg g.sym[data-id="${i}"] circle.gate`).length, D, id), id === 'S2' ? 3 : 0, id);

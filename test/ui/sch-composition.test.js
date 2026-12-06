@@ -35,9 +35,9 @@ const comp = (page) => page.eval(() => {
 });
 
 uiTest('#4808 an ADD8 pushed into: its composition, level by level, read-only; during a Try it, its values; Symbol Info; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'Comp', files: { 'src/top.sch.json': JSON.stringify(adderDoc()) } });
+  await makeProject(env, { name: 'Comp', files: { 'xc3s250e/src/top.sch.json': JSON.stringify(adderDoc()) } });
   await page.openProject('Comp');
-  await page.eval(() => window.SilinxApp.openSch('src/top.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/top.sch.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} svg .sym[data-id="S1"]`), [ED], { what: 'drawn' });
   // Properties' Push into
   await page.click(`${ED} svg .sym[data-id="S1"] .hitbox`);
@@ -61,7 +61,7 @@ uiTest('#4808 an ADD8 pushed into: its composition, level by level, read-only; d
   await page.waitFor(() => window.Silinx.active?.composition?.path.join('/') === 'ADD8', [], { what: 'Backspace: up' });
 
   // a Try it of the schematic: A = 5F, B = 21, CI = 1; the ADD8 double-clicked: its composition with those values
-  await page.eval(() => window.SilinxApp.openSch('src/top.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/top.sch.json'));
   const setInputs = (a, b, ci) => page.eval(async (v) => {
     const ed = window.Silinx.active.schEditor;
     await ed.tryWith({ PA: { width: 8, value: BigInt(v[0]) }, PB: { width: 8, value: BigInt(v[1]) }, PCI: { width: 1, value: BigInt(v[2]) } });
@@ -78,7 +78,7 @@ uiTest('#4808 an ADD8 pushed into: its composition, level by level, read-only; d
   await page.waitFor(() => window.Silinx.active?.composition?.path.join('/') === 'ADD8/ADD4', [], { what: 'into U1, simulated' });
   await page.waitFor(async () => { const d = window.Silinx.active, L = d.viewer.liveSim; return L && L.portValue(d.viewer.getDoc().ports.find((p) => p.name === 'S').id)?.v === 8n; }, [], { what: 'U1: S = 8' });
   // the schematic's inputs changed (A = 0F, B = 01, CI = 0): U1's follow, A = 0, B = 0 and the carry: S = 1
-  await page.eval(() => window.SilinxApp.openSch('src/top.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/top.sch.json'));
   await setInputs(0x0f, 0x01, 0);
   await page.waitFor(() => { const d = window.Silinx.docs.find((x) => x.id === 'comp:ADD8'), L = d?.viewer?.liveSim; return L && L.portValue(d.viewer.getDoc().ports.find((p) => p.name === 'S').id)?.v === 1n; }, [], { what: 'U1 follows: S = 1' });
   // the schematic's Try it ended: the composition keeps its own, no longer the symbol's
@@ -86,7 +86,7 @@ uiTest('#4808 an ADD8 pushed into: its composition, level by level, read-only; d
   await page.waitFor(() => !/Try it of top/.test(window.Silinx.docs.find((x) => x.id === 'comp:ADD8')?.el?.querySelector('.se-banner')?.textContent || 'Try it of top'), [], { what: 'its notice without the Try it' });
 
   // the right-click menu's Push into, after Symbol Info…
-  await page.eval(() => window.SilinxApp.openSch('src/top.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/top.sch.json'));
   await page.rightClick(`${ED} svg .sym[data-id="S1"] .hitbox`);
   await page.waitFor(() => document.querySelector('body > .menu-popup'), [], { what: 'the menu' });
   const items = await page.eval(() => [...document.querySelectorAll('body > .menu-popup .mi .lbl')].map((m) => m.textContent));
@@ -94,7 +94,7 @@ uiTest('#4808 an ADD8 pushed into: its composition, level by level, read-only; d
   await page.click('body > .menu-popup > .mi', { index: 1 });
   await page.waitFor(() => window.Silinx.active?.id === 'comp:ADD8' && window.Silinx.active.composition?.path.join('/') === 'ADD8', [], { what: 'opened from the menu' });
   assert.equal((await comp(page)).banner, 'Read-only, how ADD8 is built: ADD8', 'not from a Try it');
-  await page.eval(() => window.SilinxApp.openSch('src/top.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/top.sch.json'));
   // Symbol Info: its Composition section; its button opens it
   await page.click(`${ED} svg .sym[data-id="S1"] .hitbox`);
   await page.key('F1');
@@ -120,9 +120,9 @@ uiTest('#4809 an M4_1 pushed into: three M2_1, then the gates; its values from t
     doc.ports.push({ id: `P${q.name}`, name: q.name, dir: q.dir, width: 1, x: q.x + dx, y: q.y + dy });
     doc.wires.push({ id: `W${q.name}`, points: [{ x: q.x + dx, y: q.y + dy }, { x: q.x, y: q.y }] });
   }
-  await makeProject(env, { name: 'CompMux', files: { 'src/top.sch.json': JSON.stringify(normalizeDoc(doc)) } });
+  await makeProject(env, { name: 'CompMux', files: { 'xc3s250e/src/top.sch.json': JSON.stringify(normalizeDoc(doc)) } });
   await page.openProject('CompMux');
-  await page.eval(() => window.SilinxApp.openSch('src/top.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/top.sch.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} svg .sym[data-id="S1"]`), [ED], { what: 'drawn' });
   // a Try it: D2 = 1, the others 0, S = 2 (S1 = 1, S0 = 0)
   await page.eval(async () => {
@@ -154,12 +154,12 @@ uiTest('#4811 a CB4CE pushed into: its count the symbol\'s in the Try it, its IN
     doc.ports.push({ id: `P${q.name}`, name: q.name, dir: q.dir, width: q.width || 1, x: q.x + dx, y: q.y });
     doc.wires.push({ id: `W${q.name}`, points: [{ x: q.x + dx, y: q.y }, { x: q.x, y: q.y }] });
   }
-  await makeProject(env, { name: 'CompCnt', files: { 'src/top.sch.json': JSON.stringify(normalizeDoc(doc)) } });
+  await makeProject(env, { name: 'CompCnt', files: { 'xc3s250e/src/top.sch.json': JSON.stringify(normalizeDoc(doc)) } });
   await page.openProject('CompCnt');
-  await page.eval(() => window.SilinxApp.openSch('src/top.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/top.sch.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} svg .sym[data-id="S1"]`), [ED], { what: 'drawn' });
   // a Try it, CE = 1, three clock edges: Q = 3
-  const edges = (k) => page.eval(async (n) => { const d = window.Silinx.docs.find((x) => x.id === 'sch:src/top.sch.json'), L = d.schEditor.liveSim; for (let i = 0; i < n; i++) L.cycle('PC'); d.schEditor.tryState?.(); }, k);
+  const edges = (k) => page.eval(async (n) => { const d = window.Silinx.docs.find((x) => x.id === 'sch:xc3s250e/src/top.sch.json'), L = d.schEditor.liveSim; for (let i = 0; i < n; i++) L.cycle('PC'); d.schEditor.tryState?.(); }, k);
   await page.eval(async () => { await window.Silinx.active.schEditor.tryWith({ PCE: { width: 1, value: 1n }, PCLR: { width: 1, value: 0n } }); });
   await page.waitFor(() => window.Silinx.active?.schEditor?.simulating, [], { what: 'Try it' });
   await edges(3);
@@ -173,7 +173,7 @@ uiTest('#4811 a CB4CE pushed into: its count the symbol\'s in the Try it, its IN
   assert.equal(await val('A'), '3');
   // two more edges in the schematic's Try it: A = 5, S = 6
   await edges(2);
-  await page.eval(async () => (await import('/js/sch-composition.js')).liveUpdated(window.Silinx.docs.find((x) => x.id === 'sch:src/top.sch.json').schEditor));
+  await page.eval(async () => (await import('/js/sch-composition.js')).liveUpdated(window.Silinx.docs.find((x) => x.id === 'sch:xc3s250e/src/top.sch.json').schEditor));
   await page.waitFor(async () => { const d = window.Silinx.active, L = d.viewer.liveSim; return L?.portValue(d.viewer.getDoc().ports.find((x) => x.name === 'A').id)?.v === 5n; }, [], { what: 'A follows: 5' });
   assert.equal(await val('S'), '6');
 });
@@ -183,11 +183,11 @@ uiTest('#4811 a CB4CE pushed into: its count the symbol\'s in the Try it, its IN
 uiTest('#4981 a double-click on an ADD8 enters its composition; on a gate, its Properties; Portuguese', E, async (page) => {
   const doc = adderDoc();
   doc.symbols.push({ id: 'S2', type: 'and2', x: 400, y: 600, rot: 0, mirror: false, name: 'G1', params: { width: 1, bits: false } });
-  await makeProject(env, { name: 'CompDbl', files: { 'src/top.sch.json': JSON.stringify(normalizeDoc(doc)) } });
+  await makeProject(env, { name: 'CompDbl', files: { 'xc3s250e/src/top.sch.json': JSON.stringify(normalizeDoc(doc)) } });
   await page.openProject('CompDbl');
   for (const lang of ['en', 'pt']) {
     await page.eval(async (l) => (await import('/js/i18n.js')).setLanguage(l), lang);
-    await page.eval(() => window.SilinxApp.openSch('src/top.sch.json'));
+    await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/top.sch.json'));
     await page.waitFor((ed) => document.querySelector(`${ed} svg .sym[data-id="S1"]`), [ED], { what: 'drawn' });
     // a click: its Properties, with its Push into
     await page.click(`${ED} svg .sym[data-id="S1"] .hitbox`);
@@ -201,11 +201,11 @@ uiTest('#4981 a double-click on an ADD8 enters its composition; on a gate, its P
   }
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   // a gate: no composition, its first field in focus, the tab the schematic's
-  await page.eval(() => window.SilinxApp.openSch('src/top.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/top.sch.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} svg .sym[data-id="S2"]`), [ED], { what: 'drawn again' });
   await page.dblclick(`${ED} svg .sym[data-id="S2"] .hitbox`);
   await page.waitFor((ed) => document.activeElement?.closest?.(`${ed} .se-props`) && document.activeElement.tagName === 'INPUT', [ED], { what: 'the gate\'s first field' });
-  assert.equal(await page.eval(() => window.Silinx.active.id), 'sch:src/top.sch.json');
+  assert.equal(await page.eval(() => window.Silinx.active.id), 'sch:xc3s250e/src/top.sch.json');
 });
 
 // #4984: the Design pane shows a palette symbol's block as its composition (ADD8, then its ADD4s, then their FA1s), not

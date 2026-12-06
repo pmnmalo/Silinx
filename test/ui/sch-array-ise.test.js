@@ -46,9 +46,10 @@ const check = async (page) => {
 };
 
 uiTest('#3828 #4275 Export Project to Xilinx ISE and Import Project back: reg(3:0) arrayed (as reg_1(3:0)), drawn with its module\'s symbol, up to date', E, async (page) => {
+  // (moved into the board's folder as the project is read, the schematic's link to its HDL with it, #7200)
   await makeProject(env, { name: 'ArrIse', top: 'top', board: 'basys2', files: { 'src/reg1.vhd': REG, 'src/reg1.sym.json': symbolText(SYM), 'src/top.vhd': 'entity top is end top;\narchitecture a of top is begin end a;\n', 'src/top.sch.json': JSON.stringify(top()) } });
   await page.openProject('ArrIse');
-  await page.eval(() => window.SilinxApp.openSch('src/top.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('basys2/src/top.sch.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} svg .sym[data-id="U"]`), [ED], { what: 'drawn' });
   assert.doesNotMatch(await check(page), /ERROR|WARNING/);
   // to ISE: the .sch with the block reg(3:0), the module's .sym with D on the top; no .sym.json
@@ -57,16 +58,16 @@ uiTest('#3828 #4275 Export Project to Xilinx ISE and Import Project back: reg(3:
   const zip = await waitDownload(page, 'ArrIse.zip');
   const entries = await readZip(new Uint8Array(await fs.readFile(zip)), codec);
   const text = (p) => Buffer.from(entries.find((e) => e.path === p).data).toString('utf8');
-  assert.deepEqual(entries.map((e) => e.path).filter((p) => /^src\//.test(p)).sort(), ['src/reg1.sym', 'src/reg1.vhd', 'src/top.sch', 'src/top.vhd']);
-  assert.match(text('src/top.sch'), /<block symbolname="reg1" name="reg_1\(3:0\)">\n {12}<blockpin signalname="q\(3:0\)" name="q" \/>/);
+  assert.deepEqual(entries.map((e) => e.path).filter((p) => /^basys2\/src\//.test(p)).sort(), ['basys2/src/reg1.sym', 'basys2/src/reg1.vhd', 'basys2/src/top.sch', 'basys2/src/top.vhd']);
+  assert.match(text('basys2/src/top.sch'), /<block symbolname="reg1" name="reg_1\(3:0\)">\n {12}<blockpin signalname="q\(3:0\)" name="q" \/>/);
   // (reg, a reserved word, written as reg_1(3:0): ISE's sch2hdl refuses it, #3870; the console's exact lines; its
   // top.vhd the schematic's HDL, made from it as the project was opened, not the stub written, #5872: 3 KB)
   assert.deepEqual((await page.consoleText()).slice(c0).split('\n').filter(Boolean), [
     'Exported ArrIse.zip: Xilinx ISE project ArrIse.xise + its sources (3 KB).',
-    "WARNING: src/top.sch: instance 'reg(3:0)' written as 'reg_1(3:0)': 'reg' is a reserved word of Verilog, which ISE's schematic refuses as a block's name",
-    "WARNING: src/top.sch: 'reg1': project module — ISE uses its HDL source and the reg1.sym symbol (or regenerate it with Create Schematic Symbol)"]);
+    "WARNING: basys2/src/top.sch: instance 'reg(3:0)' written as 'reg_1(3:0)': 'reg' is a reserved word of Verilog, which ISE's schematic refuses as a block's name",
+    "WARNING: basys2/src/top.sch: 'reg1': project module — ISE uses its HDL source and the reg1.sym symbol (or regenerate it with Create Schematic Symbol)"]);
   const c1 = (await page.consoleText()).length;
-  assert.match(text('src/reg1.sym'), /<pin polarity="Input" x="192" y="-320" name="d" \/>/);
+  assert.match(text('basys2/src/reg1.sym'), /<pin polarity="Input" x="192" y="-320" name="d" \/>/);
 
   // and back, as a new project
   await openImport(page, 'xilinx');
@@ -75,9 +76,9 @@ uiTest('#3828 #4275 Export Project to Xilinx ISE and Import Project back: reg(3:
   await page.dialogButton('Import');
   await page.waitFor(() => window.Silinx.project?.name === 'ArrBack', [], { timeout: 30000 });   // (an import, slow on CI, #4462)
   await page.waitConsole(/Imported Xilinx ISE project 'ArrBack'/);
-  assert.deepEqual(JSON.parse(await readWs(env, 'ArrBack', 'src/reg1.sym.json')).pins, SYM.pins);
-  await page.eval(() => window.SilinxApp.openSch('src/top.sch.json'));
-  await page.waitFor((ed) => window.Silinx.active?.path === 'src/top.sch.json' && document.querySelector(`${ed} svg .sym`), [ED], { what: 'the imported schematic' });
+  assert.deepEqual(JSON.parse(await readWs(env, 'ArrBack', 'basys2/src/reg1.sym.json')).pins, SYM.pins);
+  await page.eval(() => window.SilinxApp.openSch('basys2/src/top.sch.json'));
+  await page.waitFor((ed) => window.Silinx.active?.path === 'basys2/src/top.sch.json' && document.querySelector(`${ed} svg .sym`), [ED], { what: 'the imported schematic' });
   const s = await page.eval(() => window.Silinx.active.schEditor.getDoc().symbols.find((x) => x.type === 'module'));
   assert.deepEqual([s.name, s.params.ports.map((q) => `${q.name}:${q.side}`)], ['reg_1(3:0)', ['q:W', 'ce:W', 'd:N', 'c:S']]);
   assert.equal(await page.eval((ed, id) => document.querySelector(`${ed} svg .sym[data-id="${id}"]`).classList.contains('stale'), ED, s.id), false, 'up to date');

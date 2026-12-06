@@ -36,9 +36,9 @@ uiTest('#2593 schematic: text, rectangle, circle and arc drawn to annotate the s
   doc.symbols.push({ id: 'S1', type: 'inv', x: 400, y: 300, rot: 0, mirror: false, name: 'XLXI_1', params: {} });
   // (a line the file has: drawn when it opens, the view fitted to it too)
   doc.graphics = [{ id: 'G1', kind: 'line', x1: 100, y1: 700, x2: 1000, y2: 700 }];
-  await makeProject(env, { name: 'AnnPj', files: { 'src/ann.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'AnnPj', files: { 'xc3s250e/src/ann.sch.json': JSON.stringify(doc) } });
   await page.openProject('AnnPj');
-  await page.eval(() => window.SilinxApp.openSch('src/ann.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/ann.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 1, [ED], { what: 'drawn' });
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .se-content .g-line .gline`)?.getAttribute('d'), ED), 'M100,700 L1000,700');
   const problems0 = await problems(page);
@@ -106,8 +106,8 @@ uiTest('#2593 schematic: text, rectangle, circle and arc drawn to annotate the s
   await page.menu('Edit', 'Undo');
   await count(page, 6, 'undone');
   // saved with the schematic; its HDL as it was
-  await page.waitFor(async () => ((JSON.parse(await (await fetch('/api/projects/AnnPj/file?path=src%2Fann.sch.json')).text()).graphics) || []).length === 6, [], { what: 'saved', timeout: 15000 });
-  assert.deepEqual(JSON.parse(await readWs(env, 'AnnPj', 'src/ann.sch.json')).graphics.map((g) => g.kind), ['line', 'rect', 'circle', 'arc', 'text', 'rect']);
+  await page.waitFor(async () => ((JSON.parse(await (await fetch('/api/projects/AnnPj/file?path=xc3s250e%2Fsrc%2Fann.sch.json')).text()).graphics) || []).length === 6, [], { what: 'saved', timeout: 15000 });
+  assert.deepEqual(JSON.parse(await readWs(env, 'AnnPj', 'xc3s250e/src/ann.sch.json')).graphics.map((g) => g.kind), ['line', 'rect', 'circle', 'arc', 'text', 'rect']);
   assert.deepEqual(await problems(page), problems0);
   // in Portuguese: the menu and a hint
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
