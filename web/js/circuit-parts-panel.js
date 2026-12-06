@@ -90,23 +90,25 @@ function partInfo(type) {
 // a part's drawing, small (an IC's symbol in Settings ▸ Schematic Symbols' standard, kept for each standard: the editor
 // draws the panel again when it changes, #4242)
 const previews = new Map();
+// a kept preview's copy (one still waiting to be measured: its fit given to the copy too when it is, #7611)
+const copyOf = (key) => { const c = previews.get(key).cloneNode(true); unfitted.get(previews.get(key))?.push(c); return c; };
 function preview(type) {
   const d = partDef(type);
   // (a project's KiCad part, #4281: by what it is, its file read again may change it)
   const id = d?.kicad ? `${type}:${d.behaves ?? d.kind}:${d.pins.length}${d.pkg ? `:${d.pkg.sha256}` : ''}` : type;   // (a package's, #6394: its file's hash)
   const key = symbolOfPart(type) ? `${getSymbolStandard()}:${id}` : id;
-  if (previews.has(key)) return previews.get(key).cloneNode(true);
-  if (symbolOfPart(type)) { previews.set(key, symbolPreviewOf(symbolOfPart(type), partInfo(type).qualifier)); return previews.get(key).cloneNode(true); }
+  if (previews.has(key)) return copyOf(key);
+  if (symbolOfPart(type)) { previews.set(key, symbolPreviewOf(symbolOfPart(type), partInfo(type).qualifier)); return copyOf(key); }
   // (a latch, #4505: no symbol of the schematic's, a level-enabled storage box)
   if (!symbolOfPart(type) && isLatch(d)) {
     const k = `${getSymbolStandard()}:latch`;
     if (!previews.has(k)) previews.set(k, latchPreview(getSymbolStandard() === 'iec' ? partInfo(type).qualifier : null));
-    return previews.get(k).cloneNode(true);
+    return copyOf(k);
   }
   if (d?.gates?.[0].fn === 'aoi') {
     const k = `${getSymbolStandard()}:aoi:${d.gates[0].terms.join(',')}`;
     if (!previews.has(k)) previews.set(k, aoiPreview(d.gates[0].terms));
-    return previews.get(k).cloneNode(true);
+    return copyOf(k);
   }
   // (a board whose drawing is not loaded yet: its outline, not kept, drawn again when it has loaded, #6815)
   const keep = d?.kind !== 'board' || boardArtLoaded(d);
@@ -153,23 +155,37 @@ function latchPreview(q = null) {
   return s;
 }
 
-// a part's drawing fitted to a preview, kept by key (unless `keep` is false)
+// a part's drawing fitted to a preview, kept by key (unless `keep` is false). Its box is measured with every other preview
+// drawn meanwhile, at once (#7611: measured one by one, each a layout of the whole page, the panel's 291 parts took a
+// second and more as a circuit opened, at each refresh)
+const unfitted = new Map();   // a preview waiting to be measured -> its copies given meanwhile
 function fitted(g, key, keep = true) {
   // (its name and tips left out, the row's name says it; its marks kept: the supply's +5V and GND, a pull's arrow; its
   // print left out, too small there: a DIP switch's numbers and ON, a module's, the servo's, #5367, a shield's, #6321)
   for (const x of g.querySelectorAll('text.circ-label, text.circ-ic-text, text.circ-dip-num, text.circ-dip-on, text.circ-silk, text.circ-servo-text, text.circ-key-text, text.circ-keypad-pin, text.circ-enc-pin, .circ-enc-turn, text.circ-buzz-plus, text.circ-step-pin, text.circ-step-chip-text, text.circ-step-angle, text.circ-sd-card-text, text.circ-sd-pin, text.circ-sonar-tx, text.circ-sonar-name, text.circ-sonar-pin, text.circ-pir-pin, text.circ-dht-name, text.circ-dht-val, .circ-dht-btn, .circ-sonar-btn, text.circ-sonar-cm, text.circ-meter-text, text.circ-an-val, .circ-an-btn, text.circ-scope-title, text.circ-scope-text, .circ-scope-btn, text.circ-scope-legend, text.circ-scope-unmeasured, text.circ-bench-text, text.circ-bench-legend, .circ-bench-btn, text.circ-pmod-name, text.circ-pmod-chip, text.circ-sh-silk, title')) x.remove();   // (a KiCad part's id and number too, #4281)
-  // (fitted to its drawing's box, measured off the page once: its body as drawn, not its pins', #4124; a small part not
-  // magnified past MAX)
-  const m = sv('svg', { width: 0, height: 0, style: 'position:absolute;visibility:hidden' }, g);
-  document.body.append(m);
-  const b = g.getBBox();
-  m.remove();
-  const k = Math.min((W - 6) / (b.width || 1), (H - 6) / (b.height || 1), MAX);
-  g.setAttribute('transform', `translate(${r2((W - b.width * k) / 2 - b.x * k)},${r2((H - b.height * k) / 2 - b.y * k)}) scale(${r2(k * 100) / 100})`);
   const s = sv('svg', { class: 'circ-pv', viewBox: `0 0 ${W} ${H}`, width: W, height: H }, g);
+  if (!unfitted.size) queueMicrotask(fitAll);
+  unfitted.set(s, []);
   if (!keep) { s.classList.add('circ-pv-outline'); return s; }
   previews.set(key, s);
-  return s.cloneNode(true);
+  return copyOf(key);
+}
+// the previews drawn since, fitted to their drawings' boxes, measured off the page together (one layout): its body as drawn,
+// not its pins', #4124; a small part not magnified past MAX. Before the page is drawn again (a microtask)
+function fitAll() {
+  const waiting = [...unfitted];
+  unfitted.clear();
+  const gs = waiting.map(([s]) => s.firstChild);
+  const m = sv('svg', { width: 0, height: 0, style: 'position:absolute;visibility:hidden' }, ...gs);
+  document.body.append(m);
+  const boxes = gs.map((g) => g.getBBox());
+  m.remove();
+  waiting.forEach(([s, copies], i) => {
+    const b = boxes[i], k = Math.min((W - 6) / (b.width || 1), (H - 6) / (b.height || 1), MAX);
+    const t = `translate(${r2((W - b.width * k) / 2 - b.x * k)},${r2((H - b.height * k) / 2 - b.y * k)}) scale(${r2(k * 100) / 100})`;
+    s.append(gs[i]);
+    for (const x of [s, ...copies]) x.firstChild.setAttribute('transform', t);
+  });
 }
 
 // a KiCad catalogue's part's preview (#4346): its IC's, or drawn as it will be once imported (its footprint's drawing
@@ -177,7 +193,7 @@ function fitted(g, key, keep = true) {
 function cataloguePreview(e) {
   if (e.as && partDef(e.as).kind === 'ic') return preview(e.as);
   const key = `catalogue:${e.id}`;
-  if (previews.has(key)) return previews.get(key).cloneNode(true);
+  if (previews.has(key)) return copyOf(key);
   const d = catalogueDrawing(e);
   return d ? fitted(drawnPartSvg(d), key) : sv('svg', { class: 'circ-pv', viewBox: `0 0 ${W} ${H}`, width: W, height: H }, sv('rect', { x: 8, y: 9, width: W - 16, height: H - 18, rx: 2, class: 'circ-pv-cat' }));
 }
@@ -185,7 +201,7 @@ function cataloguePreview(e) {
 // a part of your library's preview (#6394): drawn as it will be once placed
 function libraryPreview(d) {
   const key = `library:${d.kicad.symbol}:${d.pkg.behaviour}:${d.pins.map((q) => `${q.n}${q.dir}`).join()}:${d.drawing ?? ''}`;
-  return previews.has(key) ? previews.get(key).cloneNode(true) : fitted(drawnPartSvg(d), key);
+  return previews.has(key) ? copyOf(key) : fitted(drawnPartSvg(d), key);
 }
 
 // a function in the interface's language (#4495): Silinx's title as the interface translates it, KiCad's function in
