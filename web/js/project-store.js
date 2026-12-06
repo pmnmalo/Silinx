@@ -392,6 +392,8 @@ async function walk(dir, base = '', out = {}, { seen = null, stamps = new Map() 
 export function folderStore(root) {
   const cache = new Map();   // name -> { json, files } (read when first used, again when opened)
   const stamped = new Map();   // name -> its last walk's stamps (walk's), its unchanged files not read again (#7578)
+  const jsonStamps = new Map();   // name -> its silinx.json's { at, size, text }, read again only when changed (#7585)
+  const forget = (...names) => { for (const n of names) { cache.delete(n); stamped.delete(n); jsonStamps.delete(n); } };
   const locks = new Map();   // one operation at a time per project (autosave, several calls)
   const locked = (name, fn) => {
     const key = name.toLowerCase();
@@ -406,11 +408,18 @@ export function folderStore(root) {
     try { return await root.getDirectoryHandle(name, { create }); } catch (e) { if (notFound(e)) fail(`project '${name}' not found`); throw e; }
   };
   // (as stored, its byte order mark skipped as the local server's, #5914; its migration is projectOps', #5907)
-  const readJson = async dir => parseDescription(await (await (await dir.getFileHandle(PROJECT_FILE)).getFile()).text(), { migrate: false });
+  // (name: its stamp kept, the file read again only when its date or size changed, #7585; returns { json, at })
+  const readJsonAt = async (dir, name) => {
+    const f = await (await dir.getFileHandle(PROJECT_FILE)).getFile(), was = jsonStamps.get(name);
+    const text = was && was.at === f.lastModified && was.size === f.size ? was.text : await f.text();
+    jsonStamps.set(name, { at: f.lastModified, size: f.size, text });
+    return { json: parseDescription(text, { migrate: false }), at: f.lastModified || 0 };
+  };
+  const readJson = async (dir, name) => (await readJsonAt(dir, name)).json;
   async function read(name) {
     const dir = await projectDir(name);
     let json;
-    try { json = await readJson(dir); } catch { fail(`project '${name}' not found`); }
+    try { json = await readJson(dir, name); } catch { fail(`project '${name}' not found`); }
     json.name = name;
     // (#4735: trusted only with this browser's record of it, the folder's projects recorded once the first time)
     await trustRecords.migrateOnce(root.name, () => store.list());
@@ -430,7 +439,7 @@ export function folderStore(root) {
       for await (const [name, h] of root.entries()) {
         if (h.kind !== 'directory' || name.startsWith('.') || !NAME_RE.test(name)) continue;
         // (modified: its project file's date, #1156)
-        try { out.push({ ...await readJson(h), name, modified: (await (await h.getFileHandle(PROJECT_FILE)).getFile()).lastModified || 0 }); } catch { /* not a project */ }
+        try { const { json, at } = await readJsonAt(h, name); out.push({ ...json, name, modified: at }); } catch { /* not a project */ }
       }
       return out.sort((a, b) => a.name.localeCompare(b.name));
     },
@@ -444,11 +453,13 @@ export function folderStore(root) {
       for (const d of dirs) await dirAt(dir, d.split('/'), true);
       for (const [path, data] of Object.entries(files)) if (!isDescriptor(cleanPath(path))) await writeAt(dir, path, data);
       await writeAt(dir, PROJECT_FILE, projectJsonText(name, trustRecords.unmarked(json)));
+      jsonStamps.delete(name);
       return read(name);
     }),
     saveJson: (name, json) => locked(name, async () => {
       const p = await get(name);
       await writeAt(await projectDir(name), PROJECT_FILE, projectJsonText(name, trustRecords.unmarked(json)));
+      jsonStamps.delete(name);
       p.json = trustRecords.marked(root.name, name, JSON.parse(projectJsonText(name, trustRecords.unmarked(json))));
     }),
     writeFile: (name, path, text) => locked(name, async () => {
@@ -507,7 +518,7 @@ export function folderStore(root) {
       // (its build's outputs not kept, #4758: a run makes them again)
       await copyDir(dir, await trash.getDirectoryHandle(`${name}-${Date.now()}`, { create: true }), { skip: (n, h) => n === 'build' && h.kind === 'directory' });
       await root.removeEntry(name, { recursive: true });
-      cache.delete(name); stamped.delete(name);
+      forget(name);
       await emptyTrash(trash);
     }),
     // Rename Project… (#4641): its folder copied under the new name, then the old one removed (no move of a folder in the
@@ -545,8 +556,8 @@ export function folderStore(root) {
         try { await src.removeEntry(PROJECT_FILE); } catch (e) { if (!notFound(e)) return { kept: e }; }
         try { await root.removeEntry(from, { recursive: true }); return {}; } catch (e) { return notFound(e) ? {} : { left: e }; }
       };
-      const json = await readJson(src);
-      cache.delete(from); cache.delete(to); stamped.delete(from); stamped.delete(to);
+      const json = await readJson(src, from);
+      forget(from, to);
       if (!caseOnly) {
         if (await store.exists(to)) fail(`a project named '${to}' already exists: choose another name`);
         await copy(src, to, json);

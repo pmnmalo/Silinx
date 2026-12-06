@@ -985,3 +985,38 @@ test('a workspace folder\'s project read again reads only its files changed sinc
     assert.match(await ops.readFile('Walk', vhd), /^LIBRARY/m);
   } finally { proto.getFile = getFile; }
 });
+
+// #7585: a workspace folder's silinx.json was read again at every project read (four as it opens) and at every list
+// of the projects; now only when its date or size changed, Silinx's own save and another program's edit still seen
+test('a workspace folder\'s silinx.json read again only when changed: a project read, a list; a save, another program\'s edit seen', async () => {
+  const { root, ops } = folder();
+  await ops.create({ name: 'Desc', template: 'gates-fpga' });
+  const dir = await root.getDirectoryHandle('Desc');
+  const proto = Object.getPrototypeOf(await dir.getFileHandle('silinx.json'));
+  const getFile = proto.getFile;
+  let read = 0;
+  proto.getFile = async function () { const f = await getFile.call(this); const name = this.name; return { ...f, text: async () => { if (name === 'silinx.json') read++; return f.text(); } }; };
+  try {
+    await ops.project('Desc');
+    await ops.list();
+    read = 0;
+    for (let i = 0; i < 4; i++) await ops.project('Desc');
+    await ops.list(); await ops.list();
+    assert.equal(read, 0);
+    // (Silinx's own save: read again once, then kept)
+    await ops.saveProject('Desc', { ...await ops.project('Desc'), simTop: 'tb_other' });
+    read = 0;
+    assert.equal((await ops.project('Desc')).simTop, 'tb_other');
+    await ops.project('Desc');
+    assert.equal(read, 1);
+    // (another program's edit)
+    await new Promise((r) => setTimeout(r, 5));
+    const text = await (await getFile.call(await dir.getFileHandle('silinx.json'))).text();
+    const w = await (await dir.getFileHandle('silinx.json')).createWritable();
+    await w.write(text.replace('tb_other', 'tb_third')); await w.close();
+    read = 0;
+    await ops.list();   // (the list reads it, the project's read then uses that: one stamp for both)
+    assert.equal((await ops.project('Desc')).simTop, 'tb_third');
+    assert.equal(read, 1);
+  } finally { proto.getFile = getFile; }
+});
