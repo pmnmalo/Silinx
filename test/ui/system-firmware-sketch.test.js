@@ -70,6 +70,7 @@ uiTest('#5934 an Arduino node\'s sketch built by Silinx\'s avr-gcc, no arduino-c
     const fsm = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8'));
     delete fsm.generatedFile;
     fs.mkdirSync(path.join(dir, 'src'), { recursive: true });
+    fs.mkdirSync(path.join(dir, 'lib'), { recursive: true });   // (the Library, #7428)
     fs.writeFileSync(path.join(dir, 'lib/traffic.fsm.json'), JSON.stringify(fsm, null, 2));
     const bench = JSON.parse(fs.readFileSync(path.join(dir, 'bench.circ.json'), 'utf8'));
     bench.parts.find((x) => /arduino-uno/.test(x.type)).modules = ['traffic'];
