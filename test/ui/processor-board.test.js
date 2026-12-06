@@ -5,7 +5,7 @@
 // Portuguese. Both interfaces, no warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { setupUi, uiTest } from './harness.js';
+import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -142,5 +142,19 @@ uiTest('#6104 New Project: an Explorer 16/32 alone, no firmware yet: the console
       await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
     }
   }
+  assert.deepEqual(await warnings(page), []);
+});
+
+// #7631: Open Project's row of a processor board's single device project (its embedded profile a System's too): its board, no
+// FPGA device, not "Multi-device"
+uiTest('#7631 Open Project: a processor board\'s project its board, no device, not Multi-device', E, async (page) => {
+  await makeProject(env, { name: 'PicoRow', template: 'blinky-pico' });
+  const cells = () => page.eval(() => [...document.querySelectorAll('.dlg-overlay tr[data-project="PicoRow"] td')].slice(1, 3).map((c) => c.textContent));
+  await page.menu('File', 'Open Project…');
+  await page.waitDialog('Open Project');
+  await page.waitFor(() => !!document.querySelector('.dlg-overlay tr[data-project="PicoRow"]'), [], { what: 'its row' });
+  assert.deepEqual(await cells(), ['', 'pico']);
+  await page.dialogButton('Cancel');
+  await page.waitNoDialog();
   assert.deepEqual(await warnings(page), []);
 });

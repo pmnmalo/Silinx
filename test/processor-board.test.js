@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { processorProject, processorProjectText, processorBoardOf, processorNodeOf, AVR_BLINK_HEX, PROCESSOR_BOARDS } from '../core/processor-board.js';
+import { processorProject, processorProjectText, processorBoardOf, processorNodeOf, isMultiDevice, AVR_BLINK_HEX, PROCESSOR_BOARDS } from '../core/processor-board.js';
 import { modeOf } from '../core/project-mode.js';
 import { modeChange } from '../core/mode-change.js';
 import { readSystem, BENCH_PATH, FOLDER_BENCH_PATH } from '../core/system-doc.js';
@@ -144,4 +144,16 @@ test('#6477 a bench-only System kept to its Arduino: its bench rewritten with th
   assert.deepEqual([bench.parts.filter(p => p.label).map(p => [p.label, p.type]), readSystem(down.write.text, { path: BENCH_PATH }).system.nodes.map(n => n.id)], [[['uno', 'arduino-uno']], ['uno', 'bench']]);
   assert.ok(down.lost.includes(`its bench ${BENCH_PATH} rewritten with the node alone`), down.lost.join('\n'));
   assert.equal(modeOf(down.project), 'board');
+});
+
+// #7631: a processor board's single device project (its embedded profile a System's too) is no multi-device project; one of a
+// System's profile with no processor board is; an FPGA's, a design project's, none is
+test('#7631 isMultiDevice: a System profile\'s project that is no processor board\'s', () => {
+  assert.equal(isMultiDevice({ profile: 'embedded', board: 'pico-w' }), false);
+  assert.equal(isMultiDevice({ profile: 'embedded', board: 'arduino-uno' }), false);
+  assert.equal(isMultiDevice({ profile: 'system', board: null }), true);
+  assert.equal(isMultiDevice({ profile: 'system' }), true);
+  assert.equal(isMultiDevice({ profile: 'fpga', board: 'basys2' }), false);
+  assert.equal(isMultiDevice({ profile: 'design' }), false);
+  assert.equal(isMultiDevice(null), false);
 });

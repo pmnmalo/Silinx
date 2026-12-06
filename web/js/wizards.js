@@ -22,6 +22,7 @@ import { addProcessorBoards, processorFields, processorSummary, createProcessorP
 import { deviceLabel } from '/packages/silinx-fpga/src/parts.js';
 import { projectToolchain } from '/core/family-profile.js';
 import { DESIGN_KIND, DESIGN_ONLY_LABEL, isDesignOnly, isSystemProject } from '/core/project-kind.js';
+import { isMultiDevice, processorBoardOf } from '/core/processor-board.js';
 import { modeOf } from '/core/project-mode.js';
 import { placeLines, placeText } from '/core/project-place.js';
 import { designOnly, refusedHere } from './design-only.js';
@@ -358,11 +359,13 @@ export async function openProjectDialog() {
   const rows = [];
   for (const p of list) {
     // (a design project's: no device, its kind for a board, #3891)
-    const design = isDesignOnly(p), multi = !design && isSystemProject(p);   // (a multi-device one's: its boards on its bench, none of its own, #7547)
+    // (a multi-device one's: its boards on its bench, none of its own, #7547; a processor board's single device project its
+    // board, no FPGA device, #7631)
+    const design = isDesignOnly(p), multi = !design && isMultiDevice(p), proc = !!processorBoardOf(p);
     const tr = h('tr', { 'data-project': p.name }, h('td', { 'data-no-i18n': '' }, p.name),   // (its name: not translated, 'clock' not 'relógio', #4705)
       // (a damaged one, its silinx.json unreadable: said in its row, why in its tip; opened, the console says it, #4755)
       p.damaged ? h('td', { class: 'pj-damaged', colspan: 2, title: p.damaged }, 'Damaged: silinx.json cannot be read')
-        : h('td', {}, p.device && !design && !multi ? `${p.device.part}${p.device.speed}-${p.device.package}` : ''), p.damaged ? null : h('td', {}, design ? DESIGN_ONLY_LABEL : multi ? 'Multi-device' : p.board || ''),
+        : h('td', {}, p.device && !design && !multi && !proc ? `${p.device.part}${p.device.speed}-${p.device.package}` : ''), p.damaged ? null : h('td', {}, design ? DESIGN_ONLY_LABEL : multi ? 'Multi-device' : p.board || ''),
       // (where it is kept: the workspace folder or this browser's storage, its GitHub repository, #4314)
       h('td', { class: 'pj-place', title: placeText(p) }, ...placeLines(p).map((l, i) => h('div', i ? { 'data-no-i18n': '' } : {}, l))),
       h('td', { class: 'pj-used', 'data-no-i18n': '' }, p.used ? dateText(p.used) : ''));
