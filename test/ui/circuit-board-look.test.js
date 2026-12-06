@@ -3,7 +3,8 @@
 // Explorer 16/32 (#5484: its Part info in both languages) the System Emulator's;
 // each pin of the part (where the wires join it) on a pin of the drawing (a Pmod's, a header's), the board turned too;
 // a board selected by a click on its drawing, its outline lit; Fit shows them all; the print's snapshot has the
-// drawings (all SVG); Portuguese (the boards' silkscreen is data, not translated). No warnings. Both interfaces.
+// drawings (all SVG); Portuguese (the boards' silkscreen is data, not translated). No warnings. Both interfaces. The Uno's
+// and the Pico's mounting holes and the Uno's outline (#6275): where their reference drawings have them.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -119,3 +120,41 @@ uiTest('#6568 the Explorer 16/32 in a circuit: its PCB, its edge, its silkscreen
   await page.eval(async () => (await import('/js/silinx.js')).setTheme('light'));
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 120000 });
+
+uiTest('#6275 the Uno and the Pico drawn with their mounting holes, the Uno with its outline: inside the board, off its pins', E, async (page) => {
+  const circ = { ...newCircuit('holes'), parts: [{ id: 'A1', type: 'arduino-uno', x: 0, y: 0 }, { id: 'P1', type: 'pico', x: 0, y: 32 }, { id: 'P2', type: 'pico2-w', x: 0, y: 48 }], wires: [] };
+  await makeProject(env, { name: 'CircHoles', top: '', files: { 'bench/bench.circ.json': JSON.stringify(circ, null, 2) } });
+  await page.openProject('CircHoles');
+  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
+  await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-canvas .circ-board-art`).length === 3, [ED], { what: 'the boards drawn' });
+  // (each hole: its middle in the board's art's units, inside its outline; the nearest pin's middle, a pitch away at least)
+  const holes = (id) => page.eval((ed, pid) => {
+    const a = document.querySelector(`${ed} [data-id=${pid}] .circ-board-art`);
+    const edge = a.querySelector('path[d^="M1 1"], rect[x="1"][y="1"]');
+    return { outline: edge.tagName === 'path' ? edge.getAttribute('d') : 'rect', holes: [...a.querySelectorAll('circle.emu-hole')].map((c) => {
+      const x = Number(c.getAttribute('cx')), y = Number(c.getAttribute('cy')), p = a.ownerSVGElement?.createSVGPoint?.() ?? new DOMPoint(x, y);
+      p.x = x; p.y = y;
+      return [x, y, edge.isPointInFill(p)];
+    }) };
+  }, ED, id);
+  const uno = await holes('A1');
+  assert.equal(uno.outline, 'M1 1 H457.2 L467 10.8 V91.8 L485 109.8 V342 L467 360 V377 H1 Z');
+  assert.deepEqual(uno.holes, [[99, 360, true], [108, 18, true], [468, 324, true], [468, 126, true]]);
+  for (const id of ['P1', 'P2']) {
+    const pico = await holes(id);
+    assert.deepEqual([pico.outline, pico.holes], ['rect', [[18.9, 45.4, true], [463.1, 45.4, true], [18.9, 152.6, true], [463.1, 152.6, true]]], id);
+  }
+  // (off the pins: no pin of the part within 9 px, a hole's ring and a pin's pad apart)
+  const near = await page.eval(async (ed) => {
+    const { BOARD_ART, BOARD_PARTS } = await import('/core/circuit-boards.js');
+    return ['arduino-uno', 'pico'].map((t) => {
+      const a = BOARD_ART[t], pins = BOARD_PARTS.find((p) => p.type === t).pins.map((q) => [a.pin1[0] + q.dx * a.pitch, a.pin1[1] + q.dy * a.pitch]);
+      const id = t === 'pico' ? 'P1' : 'A1';
+      const hs = [...document.querySelector(`${ed} [data-id=${id}] .circ-board-art`).querySelectorAll('circle.emu-hole')].map((c) => [Number(c.getAttribute('cx')), Number(c.getAttribute('cy'))]);
+      return Math.min(...hs.flatMap(([x, y]) => pins.map(([px, py]) => Math.hypot(px - x, py - y))));
+    });
+  }, ED);
+  assert.ok(near.every((d) => d >= 20), JSON.stringify(near));
+  assert.deepEqual(await warnings(page), []);
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
+});
