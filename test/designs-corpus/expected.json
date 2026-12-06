@@ -699,10 +699,10 @@
   },
   "quality": {
    "part": "xc3s250ecp132-4",
-   "slices": 194,
-   "luts": 384,
-   "ffs": 206,
-   "period": 11.592
+   "slices": 517,
+   "luts": 1031,
+   "ffs": 236,
+   "period": 17.057
   }
  },
  "nandland-spi-verilog": {
