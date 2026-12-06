@@ -66,7 +66,9 @@ export function inCpuNode(pj, { files = [], texts = {} } = {}) {
   // (a Zynq board's PS's program, its node's ps/, a single device project's at its root: 'ps', #4686)
   const zynq = model.nodes.filter((n) => n.kind === 'fpga' && psOfBoard(n.board, n.variant));
   // (a node's project, core/system-node.js nodeProject: its PS's folder, psDir, <id>/ps, #4687)
-  const inPs = (path) => zynq.some((n) => (psNodeRoot(n, files) == null ? isPsPath(path) : isPsPath(relInNode(path, n.id))));   // (its node's folder's ps/, a single device's too; a project of before's at its root, #7200's step 3)
+  // (its node's folder's ps/, a single device's too; a project of before's at its root, #7200's step 3; a node's project's
+  // psDir, nodeProject's, as it names it)
+  const inPs = (path) => (pj?.psDir != null && relInNode(path, pj.psDir) != null) || zynq.some((n) => (psNodeRoot(n, files) == null ? isPsPath(path) : isPsPath(relInNode(path, n.id))));
   const ids = implicit ? [] : model.nodes.filter((n) => isCpuLang(baseLang(n, pj?.preferredLanguage))).map((n) => n.id);
   if (!ids.length && !zynq.length) return () => false;
   return (path) => (inPs(path) ? 'ps' : ids.length > 0 && nodeOfPath(path, ids) != null);
