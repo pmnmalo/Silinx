@@ -86,7 +86,7 @@ C with C++. A node is a **folder** of the one multi-device project, never a sub-
 project's files by node (#5488). A module two nodes share lives in the project's **Library**, `lib/` (#7428): each node
 lists it among its **Modules** (its bench part's `modules`), an FPGA building its HDL as it is, a microcontroller its
 drawing's code made for its own pins; Move to Library and Make Local Copy move a module between a node and the Library
-(#7430, docs/PROJECT.md's two scopes).
+(#7430, docs/PROJECT.md's two scopes), Move to ▸ between the nodes, the bench and the Library, both ways (#7603).
 
 **The link kinds:**
 

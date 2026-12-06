@@ -1,0 +1,161 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// Move to ▸ (#7603, the maintainer's): a module moved between the project's places (core/module-places.js), each device
+// (its folder), the bench (the root's src/ and sim/) and the Library (lib/), both ways. Its files move into the place's folder (its HDL file, its
+// drawing, its symbol, its tb_<module> test benches into the place's sim/), the drawing's link followed (Rename's,
+// core/rename-module.js); the Library's own move is Move to Library's (core/library-moves.js). A module its place still
+// uses (instantiated in another of its files, its top, a device listing a Library module) is not moved but said, its users
+// named (`inUse`), unless `keep` says what to do instead: 'copy', the place keeping its module and the target getting a
+// copy named <module>_<target> (module names are the project's, one each; a Library module's, Make Local Copy); 'library',
+// the module into the Library, the target device listing it. Into a microcontroller a drawing alone (its code made in its
+// language). The Design pane's Move to ▸ and a row dragged (web/js/module-moves-ui.js) and the MCP's move_module run it on
+// the store `P`: one command, one Undo in the interface. Isomorphic module (browser + Node).
+import { projectModules, renameModule } from './rename-module.js';
+import { duplicateSource } from './duplicate-source.js';
+import { renameModuleInSource, renameModuleInSchematic } from './rename.js';
+import { syncDrawing } from './drawing-sync.js';
+import { VIEW_RE } from './view-hdl.js';
+import { BENCH_PATH } from './system-doc.js';
+import { normalizeCircuit } from './circuit.js';
+import { listModule } from './module-drop.js';
+import { setNodeProps } from './bench-node.js';
+import { moveToLibrary, makeLocalCopy } from './library-moves.js';
+import { BENCH, LIBRARY, placeOfFile, placeText, devicesOf } from './module-places.js';
+import { nodeLangs } from './system-layout.js';
+
+const eq = (a, b) => String(a ?? '').toLowerCase() === String(b ?? '').toLowerCase();
+const base = (p) => String(p).split('/').pop();
+const HDL_RE = /\.(vhd|vhdl|v|sv)$/i;
+const extOf = (p) => (VIEW_RE.exec(base(p))?.[0] ?? /\.[^.]*$/.exec(base(p))?.[0] ?? '');
+const fail = (message, more = {}) => Object.assign(new Error(message), { rename: true, ...more });
+// a device that takes hand-written HDL (an FPGA's), by its node's languages
+const hdlDevice = (d) => nodeLangs(d?.kind).includes('vhdl');
+
+// the module `module`'s files: its HDL file (none for a drawing alone), its drawing, its test benches; its place
+async function moduleFiles(P, name, module) {
+  const tree = await P.fileTree(name);
+  const m = (await projectModules(P, name)).find((x) => eq(x.name, module));
+  const views = tree.filter((f) => VIEW_RE.test(f) && !/^build\//.test(f));
+  let drawing = null;
+  if (m && VIEW_RE.test(m.file)) drawing = m.file;
+  else if (m) { for (const f of views) { try { if (JSON.parse(await P.readFile(name, f))?.generatedFile === m.file) { drawing = f; break; } } catch { /* not read */ } } }
+  else drawing = views.find((f) => eq(base(f).replace(VIEW_RE, ''), module)) ?? null;
+  const mod = m?.name ?? (drawing ? base(drawing).replace(VIEW_RE, '') : module), hdl = m && !VIEW_RE.test(m.file) ? m.file : null;
+  const own = drawing || hdl, from = own ? placeOfFile(own) : null;
+  const tbs = tree.filter((f) => HDL_RE.test(f) && eq(base(f).replace(/\.[^.]*$/, ''), `tb_${mod}`) && placeOfFile(f) === from);
+  return { tree, module: mod, hdl, drawing, tbs, from };
+}
+
+// the bench's model, or null
+async function benchOf(P, name, tree) {
+  if (!tree.includes(BENCH_PATH)) return null;
+  try { return normalizeCircuit(JSON.parse(await P.readFile(name, BENCH_PATH))); } catch { return null; }
+}
+
+/**
+ * Who uses the module `mod` (its files `own`) where it is, `from`, the target `to` aside: the files of its place (all of the
+ * project's for a Library module) that instantiate it (an HDL file, a schematic), its device's top, the devices listing it.
+ */
+async function moduleUsers(P, name, { mod, own, from, to, tree, devices }) {
+  const mine = new Set(own), out = [];
+  const where = (f) => !mine.has(f) && placeOfFile(f) !== to && (from === LIBRARY ? true : placeOfFile(f) === from);
+  const other = `${mod}_silinx_use`;   // (a name its instances would be renamed to: renamed, they are instances)
+  for (const s of (await P.readSources(name)).filter((x) => !x.missing && (x.lang === 'vhdl' || x.lang === 'verilog') && where(x.path))) {
+    if (renameModuleInSource(s.text, s.lang, mod, other) !== s.text) out.push(s.path);
+  }
+  for (const f of tree.filter((x) => /\.sch\.json$/i.test(x) && where(x))) {
+    try { if (renameModuleInSchematic(JSON.parse(await P.readFile(name, f)), mod, other, { linked: false })) out.push(f); } catch { /* not read */ }
+  }
+  const dev = devices.find((d) => d.id === from);
+  if (dev && eq(dev.module, mod)) out.push(`${from}'s top`);
+  if (from === LIBRARY) for (const d of devices) if (d.id !== to && (d.modules ?? []).some((x) => eq(x, mod))) out.push(`${d.id}'s modules`);
+  return out;
+}
+
+/** The message of a module still used where it is (`inUse`): what uses it, what can be done. */
+const inUseText = (mod, from, users) => `${mod} is still used in ${placeText(from)} (${users.join(', ')}): leave a copy there, or move it to the Library`;
+
+// the folder a place's sources go in (its src/; a device's sources at its folder's top, uart-avr's: there; a
+// microcontroller's, its folder), and its test benches'
+function dirsOf(to, tree, dev) {
+  if (to === BENCH) return { dir: 'src', sim: 'sim' };
+  const top = (f) => { const s = f.split('/'); return s.length === 2 && s[0] === to && (HDL_RE.test(f) || VIEW_RE.test(f)); };
+  const dir = tree.some((f) => f.startsWith(`${to}/src/`)) ? `${to}/src` : !hdlDevice(dev) || tree.some(top) ? to : `${to}/src`;
+  return { dir, sim: `${to}/sim` };
+}
+
+// the bench changed by `fn(model)` (a { model } or nothing), written
+async function editBench(P, name, fn) {
+  const tree = await P.fileTree(name), m = await benchOf(P, name, tree);
+  const r = m ? fn(m) : null;
+  if (r?.model) await P.writeFile(name, BENCH_PATH, JSON.stringify(r.model, null, 2));
+  return r;
+}
+
+/**
+ * Move to ▸: the module `module` moved to the place `to` (a device's id, 'bench', 'lib'); `keep` ('copy' | 'library')
+ * when its place still uses it. Returns { module, to, moved ([from, to]), message }; an Error (`inUse`: its users, when
+ * the place still uses it and no `keep` says what to do) with nothing changed.
+ */
+export async function moveModule(P, name, module, to, { keep = null } = {}) {
+  const pj = await P.readProject(name);
+  const { tree, module: mod, hdl, drawing, tbs, from } = await moduleFiles(P, name, module);
+  if (!from) throw fail(`no module '${module}' in the project`);
+  const devices = devicesOf(pj, await benchOf(P, name, tree)), dev = devices.find((d) => d.id === to);
+  if (to !== BENCH && to !== LIBRARY && !dev) throw fail(`no place '${to}' in the project: a device's name, bench or lib`);
+  if (to === from) throw fail(`${mod} is in ${placeText(to)} already`);
+  if (keep && !['copy', 'library'].includes(keep)) throw fail(`keep: copy or library, not '${keep}'`);
+  // (a microcontroller takes a drawing alone, its code made in its language: Implement in's rule)
+  if (dev && !hdlDevice(dev) && !drawing) throw fail(`${mod} is a hand-written HDL module: it goes in an FPGA, not in ${to} (a microcontroller takes a drawing, its code made in its language)`);
+  if (to === LIBRARY) return { ...(await moveToLibrary(P, name, mod)), to };
+  const own = [drawing, hdl, ...tbs].filter(Boolean);
+  const users = keep ? [] : await moduleUsers(P, name, { mod, own, from, to, tree, devices });
+  if (users.length) throw fail(`${inUseText(mod, from, users)}.`, { inUse: users });
+  if (keep === 'library') return libraryInstead(P, name, mod, from, to, hdl);
+  if (keep === 'copy') return copyInto(P, name, { mod, from, to, src: drawing || hdl, dirs: dirsOf(to, tree, dev) });
+  const { dir, sim } = dirsOf(to, tree, dev);
+  const plan = [...new Set([drawing, hdl].filter(Boolean))].map((f) => [f, `${dir}/${base(f)}`]).concat(tbs.map((f) => [f, `${sim}/${base(f)}`]));
+  for (const [, t] of plan) if (tree.some((f) => eq(f, t))) throw fail(`${t} already exists: ${placeText(to)} has a file of that name`);
+  // (its HDL file first, Rename's: the drawing's link and the symbol follow it; then the drawing and the test benches)
+  const moved = [];
+  if (hdl) moved.push(...(await renameModule(P, name, mod, mod, { to: `${dir}/${base(hdl)}` })).moved);
+  for (const [a, b] of plan) if (a !== hdl) { await P.renameFile(name, a, b); moved.push([a, b]); }
+  const lines = [];
+  // (a Library module now the device's own: its listing dropped)
+  if (from === LIBRARY && dev) {
+    const r = await editBench(P, name, (m) => { const p = m.parts.find((x) => String(x.label || x.id) === to); return p?.modules?.some((x) => eq(x, mod)) ? setNodeProps(m, p.id, { modules: p.modules.filter((x) => !eq(x, mod)) }) : null; });
+    if (r?.model) lines.push(`${to} no longer lists it in its Modules`);
+  }
+  // (a drawing in its new device's language: an FPGA's VHDL or Verilog; a microcontroller's code made from it)
+  const at = drawing ? moved.find(([a]) => a === drawing)?.[1] ?? drawing : null;
+  if (at && dev) {
+    const lang = hdlDevice(dev) && (dev.lang === 'verilog' || dev.lang === 'vhdl') ? dev.lang : null;
+    const d = JSON.parse(await P.readFile(name, at));
+    if (lang && d.lang && d.lang !== lang) { await P.writeFile(name, at, JSON.stringify({ ...d, lang }, null, 2)); lines.push(`its HDL now in ${lang === 'verilog' ? 'Verilog' : 'VHDL'}, ${to}'s language`); }
+    await syncDrawing(P, name, at);
+  }
+  const message = `Move to ${placeText(to)}: ${mod} (${moved.map(([a, b]) => `${a} → ${b}`).join(', ')})${lines.length ? `; ${lines.join('; ')}` : ''}.`;
+  return { module: mod, to, moved, message };
+}
+
+// keep 'library': the module into the Library (Move to Library's), the target device listing it
+async function libraryInstead(P, name, mod, from, to, hdl) {
+  const r = await moveToLibrary(P, name, mod);
+  let listed = false;
+  if (to !== BENCH) listed = !!(await editBench(P, name, (m) => listModule(m, to, mod, { drawn: !hdl, library: true })))?.model;
+  return { ...r, to, message: `${r.message.replace(/\.$/, '')}${listed ? `; ${to} lists it in its Modules` : ''}.` };
+}
+
+// keep 'copy': the place keeping its module, the target a copy of it named <module>_<target> (a Library module's: Make
+// Local Copy, its instances in the device renamed)
+async function copyInto(P, name, { mod, from, to, src, dirs }) {
+  if (from === LIBRARY && to !== BENCH) return { ...(await makeLocalCopy(P, name, mod, to)), to, moved: [] };
+  const copy = `${mod}_${to}`;
+  if ((await projectModules(P, name, { parts: true })).some((x) => eq(x.name, copy))) throw fail(`a module named '${copy}' exists already: rename it first`);
+  const path = `${dirs.dir}/${copy}${extOf(src)}`;
+  const dup = await duplicateSource(P, name, src, { to: path, module: copy });
+  // (a drawing's HDL copied beside its own: moved into the target's folder, the drawing's link with it)
+  const stray = dup.files.find((f) => HDL_RE.test(f) && !f.startsWith(`${dirs.dir}/`));
+  if (stray) await renameModule(P, name, copy, copy, { to: `${dirs.dir}/${base(stray)}` });
+  const message = `Move to ${placeText(to)}: ${mod} copied into ${placeText(to)} as ${copy} (${path}); ${placeText(from)} keeps ${mod}.`;
+  return { module: copy, to, moved: [], files: dup.files.map((f) => (f === stray ? `${dirs.dir}/${base(stray)}` : f)), message };
+}

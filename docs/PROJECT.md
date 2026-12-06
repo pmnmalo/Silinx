@@ -75,7 +75,11 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   - **Moves** (#7430, `core/library-moves.js`): Move to Library (a module, its drawing, HDL file, symbol and `tb_` test
     benches into `lib/`, its device listing it) and Make Local Copy (a device's own copy of a Library module,
     `<module>_<device>`, its instances renamed, its listing dropped), each one command with one Undo; the MCP's
-    `move_to_library` and `make_local_copy`.
+    `move_to_library` and `make_local_copy`. **Move to ▸** (#7603, `core/module-moves.js`, `core/module-places.js`): a
+    module moved to another device, the bench (the root's `src/`) or the Library, both ways, from its row's menu or its
+    row dragged onto the place's row; a module its place still uses (instantiated there, its top, listed by another
+    device) is asked about first: a copy left there (`<module>_<target>`), or the Library instead; a microcontroller
+    takes a drawing alone. One command, one Undo; the MCP's `move_module`.
   - **The Design pane** (#7429) shows one tree: the project's row, the Library's (its modules' uses, ×N), each device's
     (its top's tree, then its modules no top instantiates, greyed); a Library module's rows tagged Library.
 * `synthTool`: `'silinx'` (the Silinx toolchain: Yosys, nextpnr's place & route, Silinx's bitstream),

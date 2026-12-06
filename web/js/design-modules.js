@@ -3,9 +3,10 @@
 // module's row says its uses (`common ×2`: its tip says where; an unused one ×0), from core/module-uses.js as the MCP's
 // project_info says them. A module's row selected marks its instances in the tree; opened, the console says how many
 // instances its change affects. A module's row dragged onto the bench's row: a virtual chip of it placed on the bench
-// (core/module-drop.js); onto a device's: the Library module in its Modules (#7197, #7428). Loaded after the tree is drawn,
-// not at the page's start-up.
-import { h } from './ui.js';
+// (core/module-drop.js); onto a device's: the Library module in its Modules (#7197, #7428). Onto another place's row (a
+// device's, the bench's, the Library's): Move to ▸ there (#7603, web/js/library-moves-ui.js), asked in a menu when the
+// drop has another meaning there too. Loaded after the tree is drawn, not at the page's start-up.
+import { h, popupMenu, runAction } from './ui.js';
 import { S } from './app.js';
 import { designState } from './state-design.js';
 import { moduleUses, usedModules, ownModule, deviceTops, useText } from '/core/module-uses.js';
@@ -80,7 +81,7 @@ function affects(name) {
 function hierarchySide(hier) {
   if (hier.dataset.modsSide) return;
   hier.dataset.modsSide = '1';
-  const target = (e) => e.target.closest?.('.row[data-key="project"], .row[data-key="device"], .row[data-key^="node:"]');
+  const target = (e) => e.target.closest?.('.row[data-key="project"], .row[data-key="device"], .row[data-key^="node:"], .row[data-key="library"]');
   hier.addEventListener('click', (e) => { const r = e.target.closest?.('.row[data-module]'); if (r) markInstances(r.dataset.module); });
   hier.addEventListener('dblclick', (e) => { const r = e.target.closest?.('.row[data-module]'); if (r) affects(r.dataset.module); });
   hier.addEventListener('dragstart', (e) => { const r = e.target.closest?.('.row[data-module]'); if (!r) return; e.dataTransfer.setData(DRAG, r.dataset.module); e.dataTransfer.effectAllowed = 'copyMove'; });
@@ -97,9 +98,26 @@ function hierarchySide(hier) {
     hier.querySelectorAll('.row.drop-target').forEach((r) => r.classList.remove('drop-target'));
     if (!t || !name) return;
     e.preventDefault();
-    dropModule(name, t.dataset.key);
+    dropped(name, t.dataset.key, e);
   });
 }
+
+// the module `name` dropped on the row `key` (at the event `e`'s place): moved there (#7603) when it is another place, the
+// row's own drop (a chip on the bench, a Library module listed by a device) otherwise, or both offered in a menu
+async function dropped(name, key, e) {
+  const [{ placeOfFile, placeText, BENCH, LIBRARY }, { deviceDir }] = await Promise.all([import('/core/module-places.js'), import('/core/import-source.js')]);
+  const m = (designState.modules || []).find((x) => lc(x.name) === lc(name));
+  const from = m ? placeOfFile(designState.hdlToSch?.[m.file] || m.file) : null;
+  const to = key === 'library' ? LIBRARY : key === 'project' ? BENCH : key === 'device' ? deviceDir(S.project) : key.split(':').pop();
+  const move = from && to && from !== to ? { label: `Move to ${placeText(to)}`, action: () => moveTo(name, to) } : null;
+  if (key === 'library') return move ? runAction(move.label, move.action) : null;
+  // (the row's own drop: a chip of it on the bench; a Library module listed by a device; a single device's own, said)
+  const own = key === 'project' || from === LIBRARY || key === 'device' ? { label: key === 'project' ? 'Place on the Bench as a Chip' : 'List in Its Modules', action: () => dropModule(name, key) } : null;
+  if (!move) return dropModule(name, key);
+  if (!own || key === 'device') return runAction(move.label, move.action);
+  popupMenu([move, own], e.clientX, e.clientY);
+}
+const moveTo = (name, to) => import('./library-moves-ui.js').then((m) => (to === 'lib' ? m.moveToLibraryCmd(name) : m.moveModuleCmd(name, to)));
 
 /** The module `name` dropped on the Hierarchy's row `key`: the bench's ('project'), a chip of it placed on the bench; a
  *  multi-device project's FPGA's ('node:<file>:<id>'), the module in its Modules, its source where it is (#7197: a module

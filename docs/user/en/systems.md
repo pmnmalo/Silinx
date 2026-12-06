@@ -69,6 +69,10 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   **Compile PS Program** builds it with the Arm GNU Toolchain's `arm-none-eabi-gcc` (installed by you, with the local
   server), **Run PS Program** loads it over JTAG, and Simulate Bench simulates both sides together, the PS's UART on a
   serial terminal.
+- **Moving a module** (right-click its row ▸ **Move to ▸** another device or the bench, or **Move to Library**; or drag its
+  row onto a device's, the bench's or the Library's row) moves its files into that place's folder, its drawing and test
+  benches with it, open tabs following them; one Undo puts it back. When its device still instantiates it, Silinx asks
+  first: leave a copy there (the copy named `<module>_<place>`), or move it to the Library so that both use it.
 - **Deleting a device** (Delete on its row in the Design pane, on its part in the Circuit editor, or the Delete key) takes it
   off the bench and out of the project's hierarchy. When its folder holds sources, a question names them first: they
   leave the project (no longer compiled), but its folder stays on the disk and in the Files view. One Undo brings it all
