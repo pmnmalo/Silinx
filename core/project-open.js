@@ -2,7 +2,8 @@
 // A project of before migrated when it opens, in one place for the server (server/bench-migrate.js: the project's opening,
 // GET /projects/:p, and the MCP's tools) and the browser's store (web/js/project-store.js), #7201: the steps the project
 // model's phases (#7189) add go here only. In order: a bench of format 3, bench/bench.circ.json, moved to the root
-// (#7426, format 4); a device named as one of the root's own folders renamed (#7426, core/reserved-names.js); a Circuit
+// (#7426, format 4), and the modules its devices list from outside lib/ moved into its Library (#7428,
+// core/library-migrate.js); a device named as one of the root's own folders renamed (#7426, core/reserved-names.js); a Circuit
 // project or an FPGA single device project with no bench gets
 // its bench (#6834, core/project-bench.js); a single device's project of before, its files at its root, moved into its
 // device's folder (#7013, core/device-folder.js singleDeviceLayout); a multi-device project of before migrated onto its
@@ -19,6 +20,7 @@ import { migrateToBench } from './bench-migrate.js';
 import { VIEW_RE } from './view-hdl.js';
 import { reservedRenames } from './reserved-names.js';
 import { newerProject } from './doc-format.js';
+import { libraryPlan, libraryLines } from './library-migrate.js';
 
 // the files a System document's migration reads (its document, circuits, stimuli, constraints)
 const SYSTEM_READ = /\.(sys\.json|circ\.json|stim\.json|ucf|xdc|pcf|lpf|cst|qsf|ccf)$/i;
@@ -42,12 +44,16 @@ export async function openMigration(io) {
   io = { ...io, keepVersion: async () => { if (!kept) { kept = true; await keep(); } } };
   // (format 4's root, #7426: a bench of format 3, bench/bench.circ.json, moved to the root first)
   const rooted = await rootBench(io);
-  // (a device named as one of the root's own folders renamed, #7426; then the layout's steps; a microcontroller's program
-  // made from its drawings before, the user's now, #7197: once the steps before are done)
-  const rest = (await reservedStep(io)) ?? (await layoutSteps(io)) ?? (await ownPrograms(io));
-  if (!rooted) return rest;
-  return rest ? { ...rest, migrated: [...new Set([BENCH_PATH, ...rest.migrated])], moved: [rooted, rest.moved].filter(Boolean).join('\n') }
-    : { migrated: [BENCH_PATH], removed: [], refused: null, moved: rooted };
+  // (a device named as one of the root's own folders renamed, #7426; the modules its devices list from outside lib/ moved
+  // into its Library, #7428, once no device is named lib; then the layout's steps; a microcontroller's program made from
+  // its drawings before, the user's now, #7197: once the steps before are done)
+  const reserved = await reservedStep(io);
+  const lib = reserved ? null : await libraryStep(io);
+  const rest = reserved ?? (await layoutSteps(io)) ?? (await ownPrograms(io));
+  if (!rooted && !lib) return rest;
+  const migrated = rooted ? [BENCH_PATH] : [], moved = [rooted, lib].filter(Boolean).join('\n');
+  return rest ? { ...rest, migrated: [...new Set([...migrated, ...rest.migrated])], moved: [moved, rest.moved].filter(Boolean).join('\n') }
+    : { migrated, removed: [], refused: null, moved };
 }
 
 // a bench of format 3 in its folder bench/ moved to the project's root (#7426), its version kept first: the line that says
@@ -58,6 +64,22 @@ async function rootBench(io) {
   await io.renameFile(FOLDER_BENCH_PATH, BENCH_PATH);
   io.files = io.files.map((f) => (f === FOLDER_BENCH_PATH ? BENCH_PATH : f));
   return `Project "${io.name}": its bench moved to its root, ${BENCH_PATH} (${FOLDER_BENCH_PATH} before), its version before kept.`;
+}
+
+// the modules a project of before's devices list from outside lib/ moved into its Library (#7428: a device's Modules the
+// Library's alone since format 4, core/library-migrate.js), its version kept first: its lines, or null
+async function libraryStep(io) {
+  if (!io.files.includes(BENCH_PATH) || (io.version ? await io.version() : 1) >= 4) return null;
+  const bench = await io.read(BENCH_PATH).catch(() => '');
+  const first = libraryPlan(bench, io.files);
+  if (!first) return null;
+  // (the moved drawings' texts read, their link to their HDL file followed)
+  const plan = libraryPlan(bench, io.files, await texts(io, first.moves.map((m) => m.from).filter((f) => VIEW_RE.test(f))));
+  await io.keepVersion();
+  for (const m of plan.moves) await io.renameFile(m.from, m.to);
+  for (const w of plan.writes) await io.writeFile(w.path, w.text);
+  io.files = io.files.map((f) => plan.moves.find((m) => m.from === f)?.to ?? f);
+  return libraryLines(io.name, plan);
 }
 
 // a device named src, sim, lib or constraints renamed <name>_2, its folder and its drawings' links to their HDL with it,

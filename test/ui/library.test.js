@@ -1,9 +1,12 @@
 // UI (#7428, the two scopes' phase C): the project's Library (lib/). A Library module's row in the Design pane, and its
 // uses, tagged Library (its tip what the Library is); in Portuguese Biblioteca. New Source refuses a Library module's name
-// for a device's module, the message naming its file, in English and in Portuguese.
+// for a device's module, the message naming its file, in English and in Portuguese. A project of before whose Arduino lists
+// a drawing of the root's src/: moved into lib/ as it opens, said once, in English and in Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { setupUi, uiTest, makeProject } from './harness.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { setupUi, uiTest, makeProject, ROOT } from './harness.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -50,4 +53,39 @@ uiTest('#7428 a Library module tagged Library in the Design pane, where it is us
     await lang(page, 'en');
   }
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
+});
+
+// a multi-device project of before (format 3) whose Arduino lists the traffic state diagram of the root's src/: made from
+// the uart-avr example by the server, then written as an older Silinx left it (never opened since)
+async function before3(name) {
+  await makeProject(env, { name, template: 'uart-avr' });
+  const dir = path.join(env.server.workspace, name);
+  const bench = JSON.parse(fs.readFileSync(path.join(dir, 'bench.circ.json'), 'utf8'));
+  bench.parts.find((p) => p.type === 'arduino-uno').modules = ['traffic'];
+  fs.writeFileSync(path.join(dir, 'bench.circ.json'), JSON.stringify(bench, null, 2));
+  fs.mkdirSync(path.join(dir, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'src/traffic.fsm.json'), fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8'));
+  const pj = JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8'));
+  fs.writeFileSync(path.join(dir, 'silinx.json'), JSON.stringify({ ...pj, version: 3 }, null, 2));
+  return dir;
+}
+const MOVED = (n) => `Project "${n}": the modules its devices list moved into its Library, lib/ (traffic), its version before kept.`;
+const MOVED_PT = (n) => `Projeto "${n}": os módulos que os seus dispositivos listam foram movidos para a sua Biblioteca, lib/ (traffic), guardada antes a sua versão.`;
+
+uiTest('#7428 a project of before: the drawing its Arduino lists moved into its Library as it opens, said once; Portuguese', E, async (page) => {
+  const dir = await before3('LibOld');
+  await page.openProject('LibOld');
+  await page.waitConsole(new RegExp(MOVED('LibOld').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  assert.ok(fs.existsSync(path.join(dir, 'lib/traffic.fsm.json')) && !fs.existsSync(path.join(dir, 'src/traffic.fsm.json')));
+  // (opened again: nothing said)
+  await page.openProject('LibOld');
+  assert.equal((await page.consoleText()).split(MOVED('LibOld')).length - 1, 1);
+  try {
+    await lang(page, 'pt');
+    await before3('LibVelho');
+    await page.openProject('LibVelho');
+    await page.waitFor((t) => document.querySelector('#console-log').textContent.includes(t), [MOVED_PT('LibVelho')], { what: 'the move in Portuguese' });
+  } finally {
+    await lang(page, 'en');
+  }
 });

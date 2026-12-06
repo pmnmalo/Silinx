@@ -213,3 +213,27 @@ test('#7426 a device named lib: renamed lib_2 as it opens, its folder and links 
   const r2 = await openMigration(again.io);
   assert.ok(!r2?.moved?.includes('reserved'), JSON.stringify(r2));
 });
+
+// #7428: a multi-device project of format 3 whose Arduino lists a drawing of the root's src/ and its FPGA an HDL module of
+// another device's folder: both moved into the Library, lib/, the drawing's link to its HDL followed, said with the bench's
+// own move; its version kept once. One of format 4: its listing as it is (its build says what is no Library module)
+test('#7428 a project of format 3: the modules its devices list from outside lib/ moved into its Library, said; one of format 4 as it is', async () => {
+  const bench = JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', parts: [
+    { id: 'U1', type: 'arduino-uno', x: 0, y: 0, label: 'uno', modules: ['traffic'] }, { id: 'F1', type: 'fpga-basys2', x: 80, y: 0, label: 'fpga', module: 'top', modules: ['debounce'] }], wires: [] });
+  const fsm = JSON.stringify({ name: 'traffic', generatedFile: 'src/traffic.vhd' }, null, 2);
+  const texts = { [FOLDER_BENCH_PATH]: bench, 'src/traffic.fsm.json': fsm, 'src/traffic.vhd': '-- traffic\n', 'other/debounce.vhd': '-- debounce\n', 'fpga/top.vhd': '-- top\n', 'uno/uno.ino': '' };
+  const pj = asSystemProject({ name: 'L', version: 3 });
+  const run = memIo('L', pj, texts, { version: 3 });
+  const r = await openMigration(run.io);
+  assert.deepEqual(r.moved.split('\n'), ['Project "L": its bench moved to its root, bench.circ.json (bench/bench.circ.json before), its version before kept.',
+    'Project "L": the modules its devices list moved into its Library, lib/ (traffic, debounce), its version before kept.']);
+  assert.deepEqual(run.log.filter((l) => l === 'version'), ['version']);
+  assert.deepEqual(Object.keys(run.files).sort(), [BENCH_PATH, 'fpga/top.vhd', 'lib/debounce.vhd', 'lib/traffic.fsm.json', 'lib/traffic.vhd', 'uno/uno.ino']);
+  assert.equal(JSON.parse(run.files['lib/traffic.fsm.json']).generatedFile, 'lib/traffic.vhd');
+  // (of format 4: nothing moved)
+  const four = memIo('L4', { ...pj, version: 4 }, { ...texts, [BENCH_PATH]: bench, [FOLDER_BENCH_PATH]: undefined }, { version: 4 });
+  delete four.files[FOLDER_BENCH_PATH];
+  four.io.files = Object.keys(four.files);
+  assert.equal(await openMigration(four.io), null);
+  assert.deepEqual(four.log, []);
+});
