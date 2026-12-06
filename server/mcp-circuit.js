@@ -123,10 +123,10 @@ async function nodeSourcesOf(name, m, id) {
   return (await import('../core/bench-node.js')).nodeSources(m, id, files, made);
 }
 
-// a device's drawings once its language changed (#7192): a single device's (the project's language, its part's) every
+// a device's drawings once its language changed (#7192; change_device's too, #7604): a single device's (the project's language, its part's) every
 // drawing's HDL in it; a multi-device project's FPGA node's those of its folder; a microcontroller's its drawings' code
 // made again in its language. The lines that say it.
-async function drawingsAfterLanguage(name, m, id) {
+export async function drawingsAfterLanguage(name, m, id) {
   const p = m.parts.find((x) => x.id.toLowerCase() === String(id).toLowerCase());
   if (!p) return [];
   const node = String(p.label || p.id);

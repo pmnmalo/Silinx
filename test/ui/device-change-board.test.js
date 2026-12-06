@@ -1,5 +1,6 @@
 // UI (#7604, the maintainer's decisions): Change… a device. A multi-device project's FPGA (uart-fpga-pico's Basys2): its
-// Design pane row's Change… opens the dialog, the boards it can become (not itself), what changes; a Nexys2: its part the
+// Design pane row's Change… opens the dialog, New Project's fields (its board, its device's, its language: a board's device
+// locked but a board of variants' Device; None Specified, all enabled), what changes; a Nexys2: its part the
 // new board's on the bench, its cable kept, its constraints remapped, the console's lines; one Undo gives the Basys2 and
 // its constraints back. A single device (gates-fpga's Basys2): its part's menu on the bench, Change… a Nexys2, its folder
 // renamed with its board, its constraints the new board's. In Portuguese: the menu's item, the dialog, the console's line.
@@ -26,15 +27,20 @@ async function rowMenu(page, row, item) {
   await page.waitForSelector('body > .menu-popup');
   await page.click('body > .menu-popup .mi', { text: item });
 }
-// the dialog: its board chosen by its option's text, what changes read
-async function chooseBoard(page, re) {
-  await page.waitFor(() => !!document.querySelector('.dlg-overlay select.chg-board'), [], { what: 'the Change dialog' });
-  return page.eval((src) => {
-    const s = document.querySelector('.dlg-overlay select.chg-board'), o = [...s.options].find((x) => new RegExp(src).test(x.textContent));
-    s.value = o.value;
-    s.dispatchEvent(new Event('change'));
-    return { options: [...s.options].map((x) => x.textContent), said: [...document.querySelectorAll('.dlg-overlay .chg-lines li')].map((l) => l.textContent), title: document.querySelector('.dlg-overlay .dlg-title span')?.textContent };
-  }, re.source);
+// the dialog (New Project's fields): its board, its device's part (a board of variants'), its language chosen; its fields'
+// labels, which are enabled, what changes read
+async function choose(page, { board, part = null, lang = null }) {
+  await page.waitFor(() => document.querySelectorAll('.dlg-overlay .form-grid select').length === 6, [], { what: 'the Change dialog' });
+  return page.eval((b, pt, l) => {
+    const [bs, , ps, , , ls] = document.querySelectorAll('.dlg-overlay .form-grid select');
+    const set = (s, v) => { s.value = v; s.dispatchEvent(new Event('change')); };
+    set(bs, b);
+    if (pt) set(ps, pt);
+    if (l) set(ls, l);
+    return { boards: [...bs.options].map((x) => x.textContent), labels: [...document.querySelectorAll('.dlg-overlay .form-grid label')].map((x) => x.textContent),
+      enabled: [...document.querySelectorAll('.dlg-overlay .form-grid select')].map((x) => !x.disabled),
+      said: [...document.querySelectorAll('.dlg-overlay .chg-lines li')].map((x) => x.textContent), title: document.querySelector('.dlg-overlay .dlg-title span')?.textContent };
+  }, board, part, lang);
 }
 
 uiTest('#7604 Change… a device: a multi-device FPGA from its row, one Undo; a single device from its part, its folder; Portuguese', E, async (page) => {
@@ -44,11 +50,15 @@ uiTest('#7604 Change… a device: a multi-device FPGA from its row, one Undo; a 
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'uart'), [], { what: 'its rows' });
   const ucf = read('ChgMd', 'fpga/uart.ucf');
   await rowMenu(page, 'fpga', 'Change…');
-  const d = await chooseBoard(page, /^Nexys2-500/);
+  const d = await choose(page, { board: 'nexys2' });
   assert.equal(d.title, 'Change Device');
-  assert.ok(d.options.includes('Basys2-100 (XC3S100E)') && !d.options.includes('Basys2-250 (XC3S250E)'), 'its other variant, not itself');
-  assert.ok(d.options.includes('Digilent Basys 3') && !d.options.some((o) => /Pico|Arduino/.test(o)), 'FPGA boards only');
+  assert.deepEqual(d.labels, ['Evaluation Development Board:', 'Family:', 'Device:', 'Package:', 'Speed:', 'Preferred Language:']);
+  assert.deepEqual(d.enabled, [true, false, true, false, false, true], 'a board of variants: its Device says which');
+  assert.ok(d.boards.includes('None Specified') && d.boards.includes('Digilent Basys 3 (experimental)') && !d.boards.some((o) => /Pico|Arduino/.test(o)), 'New Project\'s FPGA boards');
   assert.deepEqual(d.said, ['its constraints remapped onto the Digilent Nexys2\'s pins by their names, the others by Auto-assign from Board']);
+  // (None Specified: its device's fields enabled, on its own chip; then the Nexys2 again)
+  assert.deepEqual((await choose(page, { board: '' })).enabled, [true, true, true, true, true, true]);
+  await choose(page, { board: 'nexys2' });
   await page.click('.dlg-overlay button', { text: 'Change' });
   await page.waitConsole(/^fpga: fpga\/uart\.ucf written for the Digilent Nexys2: 23 I\/O\(s\) on the pins of the same names, 1 by Auto-assign from Board$/m);
   assert.ok((await lines(page)).includes('fpga: its Digilent Basys2 the Digilent Nexys2 (500) now, where it was'));
@@ -70,7 +80,7 @@ uiTest('#7604 Change… a device: a multi-device FPGA from its row, one Undo; a 
   await page.waitForSelector('body > .menu-popup');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('body > .menu-popup .mi .lbl')].map((m) => m.textContent.trim())), ['Properties…', 'Change…', 'Delete']);
   await page.click('body > .menu-popup .mi', { text: 'Change…' });
-  await chooseBoard(page, /^Nexys2-500/);
+  await choose(page, { board: 'nexys2' });
   await page.click('.dlg-overlay button', { text: 'Change' });
   await page.waitConsole(/^nexys2: nexys2\/constraints\/gates\.ucf written for the Digilent Nexys2: 6 I\/O\(s\) on the pins of the same names, 0 by Auto-assign from Board$/m);
   await until(() => !!read('ChgSd', 'nexys2/constraints/gates.ucf') && !fs.existsSync(disk('ChgSd', 'basys2')), 'its folder renamed');
@@ -80,8 +90,9 @@ uiTest('#7604 Change… a device: a multi-device FPGA from its row, one Undo; a 
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     await rowMenu(page, 'Nexys2', 'Alterar…');   // (its row its board's name)
-    const p = await chooseBoard(page, /^Nexys2-1200/);
+    const p = await choose(page, { board: 'nexys2', part: 'xc3s1200e' });
     assert.equal(p.title, 'Mudar o Dispositivo');
+    assert.deepEqual(p.labels.slice(0, 2), ['Placa de Desenvolvimento:', 'Família:']);
     assert.deepEqual(p.said, ['as suas restrições passadas para os pinos da Digilent Nexys2 pelos seus nomes, as outras pela Atribuição Automática da Placa']);
     await page.click('.dlg-overlay button', { text: 'Mudar' });
     await page.waitConsole(/^nexys2: a sua Digilent Nexys2 é agora a Digilent Nexys2 \(1200\), onde estava$/m);

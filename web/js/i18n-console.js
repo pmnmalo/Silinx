@@ -9,7 +9,8 @@ export const CONSOLE_PT = {
   // (a device deleted from the bench, #7570: its confirmation's title)
   'Delete Device': 'Apagar Dispositivo',
   // (a device changed for another board, #7604: its menus' item, its dialog's)
-  'Change': 'Mudar', 'What changes:': 'O que muda:',   // (its item, Alterar…, Sharing's; its title, Mudar o Dispositivo, Device Change's)
+  'Change': 'Mudar', 'What changes:': 'O que muda:',
+  'The device database could not be loaded (is the Silinx server running?).': 'A base de dados dos dispositivos não pôde ser carregada (o servidor Silinx está a correr?).',   // (its item, Alterar…, Sharing's; its title, Mudar o Dispositivo, Device Change's)
   'A version of the project is kept first; one Undo brings it back.': 'Uma versão do projeto é guardada antes; um Anular trá-lo de volta.',
   // (a device placed on the bench, its command's name: its Undo's, #7536)
   'Make Single Device': 'Tornar Dispositivo Único', 'Make Multi-Device Project': 'Tornar Projeto Multidispositivo',

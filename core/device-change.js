@@ -11,7 +11,8 @@
 // board (nexys2), as Design Properties renames a single device's folder (#7410). The interface's (web/js/device-change-ui.js)
 // and the MCP server's change_device (server/mcp-device-change.js); one set of messages. Isomorphic module.
 import { BOARD_PARTS } from './circuit-boards.js';
-import { partDefOf, partPins } from './circuit-parts.js';
+import { partDef, partDefOf, partPins, chipType } from './circuit-parts.js';
+import { languageName } from './preferred-language.js';
 import { mcuBoard } from './system-doc.js';
 import { resolveBoard } from './devices.js';
 import { resourceOfPin } from './pin-board.js';
@@ -19,6 +20,7 @@ import { readPins } from './constraints-format.js';
 import { planPins } from './pin-planning.js';
 import { folderBase } from './import-source.js';
 import { constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';
+import { chipDevice } from './bench-shape.js';
 
 const lc = (s) => String(s ?? '').toLowerCase();
 const UP = (s) => String(s ?? '').toUpperCase();
@@ -31,37 +33,32 @@ export const isFpgaDevice = (p) => !!p && fpgaDef(partDefOf(p));
 /** The board (its id) of an FPGA device's part, or null (a device's own chip). */
 export const partBoard = (p) => partDefOf(p)?.board ?? null;
 
-/** The FPGA boards a device can become (#7604, decision 1: any family's): [{ board, variant (its id, or null), label }],
- *  one per board and variant, in the bench's order (its Parts panel's), its own (board and variant) left out. */
-export function fpgaTargets(p = null) {
-  const now = partBoard(p), was = p?.variant != null ? String(p.variant) : null, out = [];
-  for (const d of BOARD_PARTS.filter((x) => x.board && fpgaDef(x))) {
-    const r = resolveBoard(d.board, {});
-    const variants = r?.board.variants?.length > 1 ? r.board.variants : [null];
-    for (const v of variants) {
-      const variant = v ? String(v.id) : null;
-      if (d.board === now && (variant === null || variant === (was ?? String(r.variant?.id ?? '')))) continue;
-      out.push({ board: d.board, variant, label: v ? v.label : d.title });
-    }
-  }
-  return out;
-}
+/** A device's own target (its board and variant, or its chip's device): its language alone changed. */
+export const ownTarget = (p) => (partBoard(p) ? { board: partBoard(p), variant: p.variant ?? null } : { device: chipDevice(p.type) });
 
-/** The target `{ board, variant }` resolved: { board (resolveBoard's, with its device and resources), variant, part (its
- *  bench part's definition) }, or { error }. */
-export function resolveTarget({ board, variant = null } = {}) {
-  const d = BOARD_PARTS.find((x) => x.board === board);
-  if (!d || !fpgaDef(d)) return { error: `'${board}' is no FPGA board of the bench (list_devices: an FPGA board)` };
-  const r = resolveBoard(board, { variant: variant ?? undefined });
-  if (!r) return { error: `unknown board '${board}'` };
-  if (variant != null && String(r.variant?.id) !== String(variant)) return { error: `the ${d.title} has no variant '${variant}' (${(r.board.variants ?? []).map((v) => v.id).join(', ') || 'none'})` };
-  return { board: { ...r.board, device: r.device, resources: r.resources }, variant: r.variant?.id != null && r.board.variants?.length > 1 ? String(r.variant.id) : null, part: d };
+/** The target of a Change… resolved (#7604, decision 1: any FPGA, as New Project and Design Properties choose it): a board
+ *  (`board`, its variant `variant` or the one of its device's `part`), or with none a device (`device`: { part, package,
+ *  speed }) on its own chip (#6840). { board (resolveBoard's, with its device and resources; null: a chip), device,
+ *  variant, part (its bench part's definition) }, or { error }. */
+export function resolveTarget({ board = null, variant = null, part = null, device = null } = {}) {
+  if (!board) {
+    const t = device?.part && device?.package ? chipType(device.part, device.package) : null, d = t ? partDef(t) : null;
+    if (!d) return { error: `no FPGA ${device?.part ? `${UP(device.part)} in a ${UP(device.package)} package` : 'device'} to place on the bench (list_devices)` };
+    return { board: null, device: { ...device }, variant: null, part: d };
+  }
+  const r = resolveBoard(board, { variant: variant ?? undefined, part: part ?? undefined });
+  if (!r || mcuBoard(board)) return { error: `'${board}' is no FPGA board (list_devices)` };
+  if (variant != null && String(r.variant?.id) !== String(variant)) return { error: `the ${r.board.name} has no variant '${variant}' (${(r.board.variants ?? []).map((v) => v.id).join(', ') || 'none'})` };
+  if (part && lc(r.device.part) !== lc(part)) return { error: `the ${r.board.name} has no ${UP(part)} (${(r.board.variants ?? []).map((v) => UP(v.device.part)).join(', ') || UP(r.device.part)})` };
+  const d = BOARD_PARTS.find((x) => x.board === r.board.id && fpgaDef(x)) ?? partDef(chipType(r.device.part, r.device.package));
+  if (!d) return { error: `the ${r.board.name} has no part on the bench` };
+  return { board: { ...r.board, device: r.device, resources: r.resources }, device: r.device, variant: r.variant?.id != null && r.board.variants?.length > 1 ? String(r.variant.id) : null, part: d };
 }
 
 // ------------------------------------------------------------------ connectors
 
 // a board's connector pins as its bench part names them (JA1…): Map name → package pin, upper case
-const pinLocs = (board) => new Map((BOARD_PARTS.find((x) => x.board === board)?.pins ?? []).filter((q) => q.loc).map((q) => [UP(q.name), UP(q.loc)]));
+const pinLocs = (board) => new Map(((board && BOARD_PARTS.find((x) => x.board === board)?.pins) || []).filter((q) => q.loc).map((q) => [UP(q.name), UP(q.loc)]));
 // a connector pin's name split: { conn: JA, n: 2 }, or null
 const split = (name) => { const m = /^(.*?)(\d+)$/.exec(UP(name)); return m && m[1] ? { conn: m[1], n: Number(m[2]) } : null; };
 
@@ -110,10 +107,10 @@ export function remapInterfaces(interfaces = [], from, to) {
 
 // ------------------------------------------------------------------ the bench
 
-/** The wires of the bench `m` once its part `old` is `now` (the same id): a wire's end on a pin of `old` on the pin of
- *  `now` of the same name (an elbow added to keep it square), else the wire removed (#7604, decision 5). { wires, moved,
- *  removed } (their counts). */
-export function movedWires(m, old, now) {
+// the wires of the bench `m` once its part `old` is `now` (the same id): a wire's end on a pin of `old` on the pin of
+// `now` of the same name (an elbow added to keep it square), else the wire removed (#7604, decision 5). { wires, moved,
+// removed } (their counts).
+function movedWires(m, old, now) {
   const at = (p) => new Map(partPins(p).map((q) => [`${q.x},${q.y}`, q.name]));
   const byName = new Map(partPins(now).map((q) => [UP(q.name), [q.x, q.y]]));
   const before = at(old);
@@ -158,36 +155,50 @@ export const movedPath = (path, from, to) => (from && to && from !== to && Strin
 /** The constraints path `path` of a device in the format of the device `device` (uart.ucf → uart.xdc); itself when it is. */
 export const constraintsFor = (path, device) => (path ? String(path).replace(/\.[^./]*$/, '') + constraintsExtOf(device) : path);
 
+/** A part's language (an FPGA's: its part's, else `was`, a single device's project's): vhdl-93, vhdl-2008 or verilog. */
+export const partLanguage = (p, was) => (p.lang === 'verilog' ? 'verilog' : p.lang === 'vhdl' ? (String(p.vhdlStandard) === '2008' ? 'vhdl-2008' : 'vhdl-93') : was ?? 'vhdl-93');
+const langFields = (lang) => (lang === 'verilog' ? { lang: 'verilog' } : { lang: 'vhdl', ...(lang === 'vhdl-2008' ? { vhdlStandard: '2008' } : {}) });
+
 /**
- * The bench `m` with its FPGA device's part `id` the board `target` ({ board, variant }) now (#7604): { model, part (the
- * new one), was (the old), interfaces (remapInterfaces'), wires (movedWires' counts), cables (the ids removed), lines (what
- * is said, a WARNING for what could not be kept) } or { error }.
+ * The bench `m` with its FPGA device's part `id` the device `target` now (#7604; resolveTarget's: a board, or a device on
+ * its own chip), in the language `lang` (vhdl-93, vhdl-2008 or verilog; default its own: its part's, else `wasLang`, a
+ * single device's project's): { model, part (the new one), was (the old), target, lang (the new one when it changed, else
+ * null), interfaces (remapInterfaces'), wires (movedWires' counts), cables (the ids removed), lines (what is said, a
+ * WARNING for what could not be kept) } or { error }.
  */
-export function changedBenchPart(m, id, target) {
+export function changedBenchPart(m, id, target, { lang = null, wasLang = null } = {}) {
   const old = (m.parts ?? []).find((p) => p.id === id);
   if (!old) return { error: `no part ${id} on the bench` };
   if (!isFpgaDevice(old)) return { error: `${old.label || old.id} (${partDefOf(old)?.title ?? old.type}) is no FPGA device: Change… changes an FPGA board for another` };
   const t = resolveTarget(target);
   if (t.error) return t;
-  const from = partBoard(old);
-  if (from === t.board.id && String(old.variant ?? '') === String(t.variant ?? '')) return { error: `${old.label || old.id} is a ${t.part.title}${t.variant ? ` (${t.variant})` : ''} already` };
-  const name = String(old.label || old.id);
-  const f = remapInterfaces(old.interfaces ?? [], from, t.board.id);
-  const keep = Object.fromEntries(Object.entries(old).filter(([k]) => !['type', 'variant', 'interfaces', 'constraints'].includes(k)));
-  const part = { ...keep, type: t.part.type, ...(t.variant ? { variant: t.variant } : {}),
-    ...(old.constraints ? { constraints: constraintsFor(old.constraints, t.board.device) } : {}), ...(f.interfaces.length || old.interfaces ? { interfaces: f.interfaces } : {}) };
+  const from = partBoard(old), name = String(old.label || old.id), was = partLanguage(old, wasLang), to = lang ?? was;
+  const same = old.type === t.part.type && String(old.variant ?? '') === String(t.variant ?? '');
+  if (same && to === was) return { error: `${name} is a ${t.part.title}${t.variant ? ` (${t.variant})` : ''} in ${languageName(was)} already` };
+  const f = same ? { interfaces: old.interfaces ?? [], moved: [], removed: [], connectors: new Map() } : remapInterfaces(old.interfaces ?? [], from, t.board?.id);
+  const keep = Object.fromEntries(Object.entries(old).filter(([k]) => !['type', 'variant', 'interfaces', 'constraints', ...(to !== was ? ['lang', 'vhdlStandard'] : [])].includes(k)));
+  const part = { ...keep, type: t.part.type, ...(t.variant ? { variant: t.variant } : {}), ...(to !== was ? langFields(to) : {}),
+    ...(old.constraints ? { constraints: constraintsFor(old.constraints, t.device) } : {}), ...(f.interfaces.length || old.interfaces ? { interfaces: f.interfaces } : {}) };
   // (the cables that reach a removed interface, removed with it)
   const ends = new Set(f.removed.map((x) => lc(`${name}.${x}`)));
   const cables = (m.cables ?? []).filter((c) => ends.has(lc(c.a)) || ends.has(lc(c.b)));
-  const w = movedWires(m, old, part);
+  const w = same ? { wires: m.wires, moved: 0, removed: 0 } : movedWires(m, old, part);
   const model = { ...m, parts: m.parts.map((p) => (p === old ? part : p)), wires: w.wires, ...(m.cables ? { cables: m.cables.filter((c) => !cables.includes(c)) } : {}) };
-  const was = partDefOf(old)?.title ?? old.type, now = `${t.part.title}${t.variant ? ` (${t.variant})` : ''}`;
-  const lines = [`${name}: its ${was} the ${now} now, where it was`];
+  const now = `${t.part.title}${t.variant ? ` (${t.variant})` : ''}`, lines = [];
+  if (!same) lines.push(`${name}: its ${partDefOf(old)?.title ?? old.type} the ${now} now, where it was`);
+  if (to !== was) lines.push(`${name}: its language ${languageName(to)} now`);
   for (const x of f.moved) lines.push(`${name}: its ${x.name} on the ${t.part.title}'s ${x.to} (its ${x.from} has not its pins)`);
   for (const x of f.removed) lines.push(`WARNING: ${name}: its ${x} removed, no connector of the ${t.part.title} has its pins${cables.some((c) => [c.a, c.b].some((e) => lc(e) === lc(`${name}.${x}`))) ? `, and its cable ${cables.filter((c) => [c.a, c.b].some((e) => lc(e) === lc(`${name}.${x}`))).map((c) => c.id).join(', ')}` : ''}`);
   if (w.moved) lines.push(`${name}: ${w.moved} wire(s) moved to the ${t.part.title}'s pins of the same names`);
   if (w.removed) lines.push(`WARNING: ${name}: ${w.removed} wire(s) removed, the ${t.part.title} has no pin of their names`);
-  return { model, part, was: old, target: t, interfaces: f, wires: w, cables: cables.map((c) => c.id), lines };
+  return { model, part, was: old, target: t, same, lang: to !== was ? to : null, interfaces: f, wires: w, cables: cables.map((c) => c.id), lines };
+}
+
+/** The bench of `r` (changedBenchPart's) with its part's language as it was (a single device's: its project's, #7191, which
+ *  Design Properties then changes with its drawings' HDL). */
+export function withOldLanguage(r) {
+  const { lang, vhdlStandard, ...rest } = r.part, old = Object.fromEntries(['lang', 'vhdlStandard'].filter((k) => r.was[k] != null).map((k) => [k, r.was[k]]));
+  return { ...r.model, parts: r.model.parts.map((p) => (p === r.part ? { ...rest, ...old } : p)) };
 }
 
 // ------------------------------------------------------------------ the constraints
@@ -228,6 +239,11 @@ export function remapConstraints({ text = null, fromDevice = null, from = null, 
   const kept = Object.keys(pins);
   return { text: r.text, kept, auto: Object.keys(r.assignments).filter((n) => !kept.includes(n)), unassigned: r.unassigned };
 }
+
+/** A device made its own chip's (no board: a board's pin names mean nothing there): its constraints kept, said, as Design
+ *  Properties says it (`oldPath` its file, `path` the new format's). */
+export const chipConstraintsLine = (label, oldPath, path, device) => (oldPath === path ? `WARNING: check the pin locations in ${path} — they must exist on the ${UP(device.package)} package.`
+  : `WARNING: ${label}: ${oldPath} not converted to ${path} (I/O Pin Planning)`);
 
 /** What remapConstraints did, said: its lines (the bits left on no pin a WARNING). */
 export function constraintsLines(name, path, r, boardName) {
