@@ -950,3 +950,38 @@ test('#6077 normalizeProjectJson: a System\'s Simulation and Emulation Propertie
   assert.deepEqual(normalizeProjectJson({ name: 'p', profile: 'embedded', top: '', board: 'pico', system }, 'p').json.system, system);
   assert.equal(normalizeProjectJson({ name: 'p', profile: 'embedded', top: '', board: 'pico', system: 'x' }, 'p').json.system, undefined);
 });
+
+// #7578: a project read again (the browser edition's api.project, four as it opens) read every file of a workspace
+// folder's project again; now only those whose date or size changed since, a change by another program still seen
+test('a workspace folder\'s project read again reads only its files changed since; another program\'s edit, a file added or removed seen', async () => {
+  const { root, ops } = folder();
+  await ops.create({ name: 'Walk', template: 'gates-fpga' });
+  const dir = await root.getDirectoryHandle('Walk');
+  const proto = Object.getPrototypeOf(await dir.getFileHandle('silinx.json'));
+  const getFile = proto.getFile;
+  let read = [];
+  proto.getFile = async function () { const f = await getFile.call(this); const name = this.name; return { ...f, text: async () => { read.push(name); return f.text(); } }; };
+  const at = async (rel) => { const parts = rel.split('/'); let d = dir; for (const p of parts.slice(0, -1)) d = await d.getDirectoryHandle(p); return { d, name: parts.at(-1) }; };
+  const write = async (rel, text) => { const { d, name } = await at(rel); const w = await (await d.getFileHandle(name, { create: true })).createWritable(); await w.write(text); await w.close(); };
+  try {
+    const first = await ops.project('Walk');
+    const vhd = first.fileTree.find((f) => /\/gates\.vhd$/.test(f));
+    assert.ok(vhd && first.fileTree.length > 3);
+    read = [];
+    assert.deepEqual((await ops.project('Walk')).fileTree, first.fileTree);
+    assert.deepEqual(read.filter((n) => n !== 'silinx.json'), []);
+    // (another program's edit, the same size: its date says it; a file added; one removed)
+    const old = await ops.readFile('Walk', vhd);
+    await new Promise((r) => setTimeout(r, 5));
+    await write(vhd, old.replace('library', 'LIBRARY'));
+    await write('notes.txt', 'mine');
+    const gone = first.fileTree.find((f) => /\.ucf$|\.xdc$|\.pcf$/.test(f));
+    const g = await at(gone);
+    await g.d.removeEntry(g.name);
+    read = [];
+    const again = await ops.project('Walk');
+    assert.deepEqual(read.filter((n) => n !== 'silinx.json').sort(), ['gates.vhd', 'notes.txt']);
+    assert.ok(again.fileTree.includes('notes.txt') && !again.fileTree.includes(gone));
+    assert.match(await ops.readFile('Walk', vhd), /^LIBRARY/m);
+  } finally { proto.getFile = getFile; }
+});
