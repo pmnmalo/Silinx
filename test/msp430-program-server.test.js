@@ -31,8 +31,9 @@ const config = (paths) => writeConfig({ mode: 'silinx', paths: { 'usb-devices': 
 
 before(async () => {
   // (its workspace's path with a space, a double quote and a single quote: each project's .hex path too, as a student's
-  // projects folder may be; mspdebug's commands quote it)
-  tmp = await scratchEnv('silinx msp430 "prog\'-');
+  // projects folder may be; mspdebug's commands quote it; Windows allows no double quote in a name, #7424: its space and
+  // single quote there, the double quote's quoting tested by mspdebugQuoted below)
+  tmp = await scratchEnv(process.platform === 'win32' ? 'silinx msp430 \'prog-' : 'silinx msp430 "prog\'-');
   oldPath = process.env.PATH;
   process.env.PATH = isolatedPath(path.dirname(process.execPath));
   await config({ mspdebug: MSPDEBUG });

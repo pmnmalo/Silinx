@@ -120,3 +120,21 @@ test('#7415 the MCP\'s project_info: each module\'s source, its drawing or its H
     assert.ok(r.text.split('\n').includes('  modules (their uses): lamps (lamps.bool.json) ×1; sevenseg (sevenseg.v) ×1; timer (timer.vhd) ×1; top (top.vhd) ×0; traffic (traffic.fsm.json) ×1'), r.text);
   } finally { await fsp.rm(tmp, { recursive: true, force: true }); }
 });
+
+// #7418: a module's chip on the bench a virtual chip, its row in project_info's instances `[virtual]` (was [chip])
+test('#7418 the MCP\'s project_info: a virtual chip on the bench, its row [virtual]', async () => {
+  const fsp = await import('node:fs/promises');
+  const { scratchEnv } = await import('./server-helpers.js');
+  const tmp = await scratchEnv('silinx-module-uses-7418-');
+  try {
+    const { handle } = await import('../server/mcp.js');
+    let id = 0;
+    const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result; assert.equal(r.isError, false, r.content[0].text); return { text: r.content[0].text, data: r.structuredContent }; };
+    await call('new_project_from_example', { name: 'vc', example: 'traffic-fpga' });
+    await call('project_info', { project: 'vc' });
+    await call('edit_circuit', { project: 'vc', path: 'bench/bench.circ.json', operations: [{ op: 'add', type: 'module:lamps', at: [0, 60] }] });
+    const r = await call('project_info', { project: 'vc' });
+    const row = r.text.split('\n').find((l) => / : lamps \[/.test(l));
+    assert.match(row ?? '', /^ +U\d+ : lamps \[virtual\]$/, r.text);
+  } finally { await fsp.rm(tmp, { recursive: true, force: true }); }
+});

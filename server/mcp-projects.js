@@ -121,8 +121,9 @@ async function moduleViews(name, pj, nodes, tree) {
   const withSource = (u) => ({ ...u, source: VIEW_RE.test(u.file ?? '') ? u.file : drawnOf[u.file] ?? u.file ?? null });
   return { modules: U.moduleUses(lib, { modules: mods, circuits, used }).map(withSource), instances: tree ? U.withInstances(tree, lib, { topOf, chipsOf: (c) => U.chipsOfCircuit(circuits[c]) }) : null };
 }
-// its instances' tree said: a device's row as the tree's, an instance `name : module`, a chip's `[chip]` (#7198)
-const instanceLines = (top, name) => treeText(top, (r) => (r.kind === 'chip' ? `${r.instance} : ${r.module} [chip]` : r.kind === 'instance' ? (r.top ? `${r.module} (top)` : `${r.instance} : ${r.module}`)
+// its instances' tree said: a device's row as the tree's, an instance `name : module`, a virtual chip's `[virtual]` (#7198,
+// #7418)
+const instanceLines = (top, name) => treeText(top, (r) => (r.kind === 'chip' ? `${r.instance} : ${r.module} [virtual]` : r.kind === 'instance' ? (r.top ? `${r.module} (top)` : `${r.instance} : ${r.module}`)
   : r === top && r.kind === 'bench' ? `${name} (${r.circuit.split('/').pop()})` : treeLabel(r))).map((l) => `    ${l}`);
 // (its source's file after its name, as its Modules row's, #7415)
 const usesLine = (u) => `${u.name}${u.source ? ` (${u.source.split('/').pop()})` : ''} ×${u.uses.length}`;
