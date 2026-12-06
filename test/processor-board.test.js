@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { processorProject, processorProjectText, processorBoardOf, processorNodeOf, AVR_BLINK_HEX, PROCESSOR_BOARDS } from '../core/processor-board.js';
 import { modeOf } from '../core/project-mode.js';
 import { modeChange } from '../core/mode-change.js';
-import { readSystem, BENCH_PATH } from '../core/system-doc.js';
+import { readSystem, BENCH_PATH, FOLDER_BENCH_PATH } from '../core/system-doc.js';
 import { migrateToBench } from '../core/bench-migrate.js';
 import { projectNodes } from '../core/project-nodes.js';
 import { newProjectJson } from '../core/project-defaults.js';
@@ -114,8 +114,8 @@ test('#5756 a processor board\'s mode changes: up to System, a System down to it
   // (the uart-avr System kept to its Arduino: its System its node alone, rewritten; the FPGA node said lost)
   const dir = path.join(ROOT, 'examples', 'uart-avr');
   const pj = JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8'));
-  // (its System its bench's, #6477)
-  const benchText = fs.readFileSync(path.join(dir, BENCH_PATH), 'utf8');
+  // (its System its bench's, #6477; the example's in bench/, format 3's, its copy's at the root, #7426)
+  const benchText = fs.readFileSync(path.join(dir, FOLDER_BENCH_PATH), 'utf8');
   // (refused while its bench holds the FPGA too, and the cable, #6590; the Uno alone on it: kept)
   assert.match(modeChange(pj, 'board', { files: [BENCH_PATH], texts: { [BENCH_PATH]: benchText }, keep: 'uno' }).error, /^the project 'uart-avr' cannot go down to a single device: it holds 2 boards \(uno, fpga\)/);
   const m = JSON.parse(benchText), unoAlone = JSON.stringify({ ...m, parts: m.parts.filter(p => p.label !== 'fpga'), cables: [] });
@@ -129,8 +129,10 @@ test('#5756 a processor board\'s mode changes: up to System, a System down to it
 test('#6477 a bench-only System kept to its Arduino: its bench rewritten with the Uno alone (no System document written into it), said', () => {
   const dir = path.join(ROOT, 'examples', 'uart-avr');
   const pj = JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8'));
-  const files = fs.readdirSync(dir, { recursive: true }).map(f => String(f).replaceAll('\\', '/')).filter(f => fs.statSync(path.join(dir, f)).isFile());
-  const texts = Object.fromEntries(files.filter(f => /\.(json|ucf)$/.test(f)).map(f => [f, fs.readFileSync(path.join(dir, f), 'utf8')]));
+  // (as its copy has them: its bench at the root, #7426)
+  const at = f => (f === FOLDER_BENCH_PATH ? BENCH_PATH : f);
+  const raw = fs.readdirSync(dir, { recursive: true }).map(f => String(f).replaceAll('\\', '/')).filter(f => fs.statSync(path.join(dir, f)).isFile());
+  const files = raw.map(at), texts = Object.fromEntries(raw.filter(f => /\.(json|ucf)$/.test(f)).map(f => [at(f), fs.readFileSync(path.join(dir, f), 'utf8')]));
   // (the example bench-only, #6477: nothing to migrate)
   assert.equal(migrateToBench(files, texts), null);
   // (its Uno alone on its bench, #6590: the FPGA and the cable taken off)

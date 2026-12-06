@@ -44,17 +44,18 @@ test('version 1 → 2: each shape of before its profile, no kind, its files a li
   assert.deepEqual(projectV1toV2({ version: 1, files: [{ path: 'a.vhd' }] }), { version: 1, files: [{ path: 'a.vhd' }], profile: 'fpga' });
 });
 
-test('migrateProject: version 1 or none to 3 (#7191: 2 to 3 as it is); the current, a newer one, what is no description: as they are', () => {
-  assert.equal(PROJECT_VERSION, 3);
-  assert.deepEqual(migrateProject({ version: 1, name: 'd', kind: 'design' }), { version: 3, name: 'd', profile: 'logic', files: [] });
-  assert.deepEqual(migrateProject({ name: 'n' }), { name: 'n', profile: 'fpga', files: [], version: 3 });
-  assert.deepEqual(migrateProject({ version: 2, profile: 'logic', files: [], top: 't' }), { version: 3, profile: 'logic', files: [], top: 't' }, '2 to 3: as it is');
-  for (const same of [{ version: 3, profile: 'logic', files: [] }, { version: 4, kind: 'design' }]) assert.equal(migrateProject(same), same);
+test('migrateProject: version 1 or none to 4 (#7191: 2 to 3 as it is; #7426: 3 to 4 as it is, its files moved as it opens); the current, a newer one, what is no description: as they are', () => {
+  assert.equal(PROJECT_VERSION, 4);
+  assert.deepEqual(migrateProject({ version: 1, name: 'd', kind: 'design' }), { version: 4, name: 'd', profile: 'logic', files: [] });
+  assert.deepEqual(migrateProject({ name: 'n' }), { name: 'n', profile: 'fpga', files: [], version: 4 });
+  assert.deepEqual(migrateProject({ version: 2, profile: 'logic', files: [], top: 't' }), { version: 4, profile: 'logic', files: [], top: 't' }, '2 to 4: as it is');
+  assert.deepEqual(migrateProject({ version: 3, profile: 'logic', files: [], top: 't' }), { version: 4, profile: 'logic', files: [], top: 't' }, '3 to 4: as it is');
+  for (const same of [{ version: 4, profile: 'logic', files: [] }, { version: 5, kind: 'design' }]) assert.equal(migrateProject(same), same);
   for (const x of [null, 'x', [1]]) assert.equal(migrateProject(x), x);
-  assert.deepEqual([olderProject({ version: 1 }), olderProject({}), olderProject({ version: 2 }), olderProject({ version: 3 }), olderProject(null)], [true, true, true, false, false]);
+  assert.deepEqual([olderProject({ version: 1 }), olderProject({}), olderProject({ version: 2 }), olderProject({ version: 3 }), olderProject({ version: 4 }), olderProject(null)], [true, true, true, true, false, false]);
   // (read migrated, or as stored)
   const text = '﻿{"version":1,"kind":"design"}';
-  assert.deepEqual(parseDescription(text), { version: 3, profile: 'logic', files: [] });
+  assert.deepEqual(parseDescription(text), { version: 4, profile: 'logic', files: [] });
   assert.deepEqual(parseDescription(text, { migrate: false }), { version: 1, kind: 'design' });
 });
 
