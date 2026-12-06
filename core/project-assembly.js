@@ -5,7 +5,7 @@
 // (a board labelled `uno` the node uno; no label, its id, as core/system-circuit.js boardNodeId) when the node is on that
 // board. The Design pane draws each one as the row its devices sit under (web/js/design-system.js), and the MCP's
 // project_info says them (`assemblies`). Isomorphic module (browser + Node), light: the page's start-up loads it.
-import { mcuBoard } from './system-doc.js';
+import { mcuBoard, BENCH_PATH } from './system-doc.js';
 
 // the board a circuit's part is (core/circuit-boards.js BOARD_PARTS: a microcontroller's board its board's id, an FPGA
 // board `fpga-<board>`), or null
@@ -34,7 +34,9 @@ export function projectAssemblies(nodes = [], texts = {}, { board = null } = {})
       const d = id ? nodes.find(x => x.id === id && x !== n && x.board === board) : null;
       if (d && !placed.has(id) && !on.includes(id)) on.push(id);
     }
-    if (!on.length) continue;
+    // (a multi-device project's bench at its root holding no board yet, #7547: its assembly still, the Design pane's top as
+    // once it holds one)
+    if (!on.length && (board || circuit !== BENCH_PATH || !Array.isArray(m?.parts))) continue;
     if (board && m.parts.length === 1 && m.parts[0].type === board && !(m.wires ?? []).length) continue;
     on.forEach(id => placed.add(id));
     out.push({ node: n.id, circuit, devices: on });

@@ -106,7 +106,10 @@ async function openProjectNow(name, { startup = false } = {}) {
   // (a design project's: no device, #3891)
   // (a processor board's single device project, #5756: its board, not the internal device)
   const proc = mcuBoard(processorBoardOf(S.project));
-  appLog(isDesignOnly(S.project) ? `Project "${name}" opened (a design and simulation project, no FPGA).` : proc ? `Project "${name}" opened (the ${proc.name} board).` : `Project "${name}" opened (${S.project.device.part}${S.project.device.speed}-${S.project.device.package}).`, 'info');
+  // (a multi-device project's: its devices, not a device of its own, #7547)
+  const devices = isSystemProject(S.project) ? (await import('./design-system.js')).systemDevices() : null;
+  appLog(isDesignOnly(S.project) ? `Project "${name}" opened (a design and simulation project, no FPGA).` : devices ? (devices.length ? `Project "${name}" opened (a multi-device project: ${devices.join(', ')}).` : `Project "${name}" opened (a multi-device project, no device on its bench yet).`)
+    : proc ? `Project "${name}" opened (the ${proc.name} board).` : `Project "${name}" opened (${S.project.device.part}${S.project.device.speed}-${S.project.device.package}).`, 'info');
   // (a project that synthesized with XST, which Silinx no longer runs, #6940: the Silinx toolchain's now, or none for its device)
   // (its lines: a device of a reserved name renamed, warned, #7426)
   if (moved) for (const l of String(moved).split('\n')) appLog(l, /^WARNING: /.test(l) ? 'warn' : 'info');
