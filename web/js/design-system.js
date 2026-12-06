@@ -30,14 +30,14 @@ import { projectNodes, systemTree } from '/core/project-nodes.js';
 // (a multi-device project's bench opened, #6633: its System's storage; an old System document's, not migrated yet, as a text
 // file, #6678)
 const openBench = f => (isSystemFile(f) ? openFile(f) : openCircuit(f));
-// the System's row's menu: Open (its bench), Check Bench (its lines in the Console), Emulate Bench; a node's row's
-// (`items`, its device's: web/js/device-menu.js, #5878) before them (its check and run, web/js/system-open.js, loaded
-// when first used, #5093); a node's row (`bench` false): Open alone, the bench's Check and Emulate its own row's (#7567)
-const systemContextMenu = async (e, file, items = [], { bench = true } = {}) => (await import('./ui.js')).popupMenu([
+// the System's row's menu: its processes (`items`), Open (its bench), Check Bench (its lines in the Console), Emulate Bench
+// (its check and run, web/js/system-open.js, loaded when first used, #5093); a node's row's its device's (nodeMenu, #7567:
+// the bench's Check and Emulate its own row's)
+const systemContextMenu = async (e, file, items = []) => (await import('./ui.js')).popupMenu([
   ...items, ...(items.length ? ['-'] : []),
   { label: 'Open', action: () => openBench(file) },
-  ...(bench ? [{ label: 'Check Bench', action: async () => (await import('./system-open.js')).checkBench(file) },
-    { label: 'Emulate Bench', action: async () => (await import('./system-emulate-ui.js')).emulateSystem() }] : []),
+  { label: 'Check Bench', action: async () => (await import('./system-open.js')).checkBench(file) },
+  { label: 'Emulate Bench', action: async () => (await import('./system-emulate-ui.js')).emulateSystem() },
 ], e.clientX, e.clientY);
 // (a bench's circuit, #6314: drawings.js's, loaded when first used)
 const openCircuit = async f => (await import('./drawings.js')).openCircuit(f);
@@ -241,9 +241,10 @@ function systemRow(treeItem, select, project = null) {
   // (a node's row: its device's items first, #5878: Add Source… (#6417); its I/O Pin Planning the Tasks' trees', #6808)
   // (a single device project's board: its device's items alone, no System's, #6322; its processes no task's tree shows first:
   // the Processes pane is not shown in the Silinx interface, #6423)
-  const nodeMenu = (e, n) => Promise.all([import('./device-menu.js'), import('./processes.js')]).then(async ([m, p]) => {
-    const extra = p.rowMenuProcesses(nodeSel(f, n));
-    return single ? (await import('./ui.js')).popupMenu(m.deviceItems({ node: n, extra, pins: false, remove: true }), e.clientX, e.clientY) : systemContextMenu(e, f, m.deviceItems({ node: n, extra, pins: false, remove: true }), { bench: false });
+  // (#7606: a multi-device project's node's Open (the bench) first, its processes last)
+  const nodeMenu = (e, n) => Promise.all([import('./device-menu.js'), import('./processes.js'), import('./ui.js')]).then(([m, p, ui]) => {
+    const open = single ? null : { label: 'Open', action: () => openBench(f) };
+    ui.popupMenu(m.deviceItems({ node: n, open, processes: p.rowMenuProcesses(nodeSel(f, n)), pins: false, remove: true }), e.clientX, e.clientY);
   });
   // (its rows as every view's, #6537: core/project-nodes.js systemTree; a processor board's single device project, #5756: its one node the top
   // row, its board's, no System row, its shield's Bench its top, #5898, #6314; a bench, a circuit node holding boards, its
