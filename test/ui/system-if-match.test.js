@@ -21,9 +21,9 @@ const errors = async (page) => (await page.consoleText()).split('\n').filter((l)
 uiTest('#5915 the bench\'s Save (a node\'s firmware) over a bench changed meanwhile: refused, said; saved again, written; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'SysTag', template: 'uart-avr' });
   const file = path.join(env.server.workspace, 'SysTag', F);
+  // (opened to its end: a multi-device project, no top module, opens no Design Summary to come in front of the bench
+  // later, #7468)
   await page.openProject('SysTag');
-  // (opened to its end, its Design Summary in front, before the bench is: else it comes in front of the bench later)
-  await page.waitFor(() => !!window.SilinxApp.findDoc('summary'), [], { what: 'the project opened' });
   await page.eval((f) => import('/js/drawings.js').then((m) => m.openCircuit(f)), F);
   await page.waitFor((f) => window.Silinx.active?.id === `circ:${f}` && !!window.Silinx.active.circuitEditor, [F], { what: 'the bench in the Circuit editor' });
   const rename = (n) => page.eval((x) => { const d = window.Silinx.active, m = d.circuitEditor.getModel(); m.parts.find((q) => q.label === 'uno').firmware = `uno/${x}.hex`; d.circuitEditor.setModel(m); window.SilinxApp.setDirty(d, true); return window.SilinxApp.saveAll(); }, n);
@@ -67,7 +67,6 @@ uiTest('#6686 two Save Alls of a changed bench at once: both finish, the bench w
   await makeProject(env, { name: 'TwoSaves', template: 'uart-avr' });
   const file = path.join(env.server.workspace, 'TwoSaves', F);
   await page.openProject('TwoSaves');
-  await page.waitFor(() => !!window.SilinxApp.findDoc('summary'), [], { what: 'the project opened' });
   await page.eval((f) => import('/js/drawings.js').then((m) => m.openCircuit(f)), F);
   await page.waitFor((f) => window.Silinx.active?.id === `circ:${f}` && !!window.Silinx.active.circuitEditor, [F], { what: 'the bench in the Circuit editor' });
   const both = await page.eval(() => {

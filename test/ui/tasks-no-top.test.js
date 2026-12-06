@@ -82,3 +82,20 @@ uiTest('#1422 Tasks ▸ Emulate with no top module: said so in its side panel, S
   assert.equal(await emuNote(), null, 'no note with a top');
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { build: DEV });
+
+// #7468: a project with no top module (a multi-device one's) opens no Design Summary, not even for the moment before the
+// Processes panel closed it (#1295): a test waiting for it as the open's end passed only when it looked in time
+uiTest('#7468 a multi-device project (no top module) opened: no Design Summary, not even for a moment', E, async (page) => {
+  await makeProject(env, { name: 'NoTopSys', template: 'uart-avr' });
+  // (the documents' tabs watched from before the open to a second after it)
+  await page.eval(() => {
+    window.summarySeen = false;
+    window.summaryWatch = new MutationObserver(() => { if (window.SilinxApp.findDoc('summary')) window.summarySeen = true; });
+    window.summaryWatch.observe(document.getElementById('doc-tabs'), { childList: true, subtree: true });
+  });
+  await page.openProject('NoTopSys');
+  await page.eval(() => new Promise((r) => setTimeout(r, 1500)));
+  assert.deepEqual(await page.eval(() => { window.summaryWatch.disconnect(); return [window.SilinxApp.S.project.name, window.SilinxApp.S.project.top, window.summarySeen, !!window.SilinxApp.findDoc('summary')]; }),
+    ['NoTopSys', '', false, false]);
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+});
