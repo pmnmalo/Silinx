@@ -62,6 +62,10 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(\w+): no Library module: a device lists those of the Library \(lib\/\) alone; move its file into lib\/ first$/, '$1: não é um módulo da Biblioteca: um dispositivo só lista os da Biblioteca (lib/); mova primeiro o seu ficheiro para lib/'],
   [/^(\w+) is the device's already: instantiate it in its top$/, '$1 já é do dispositivo: instancie-o no seu topo'],
   [/^no device '(.+)' on the bench$/, "nenhum dispositivo '$1' na bancada"],
+  // (a single device renamed, its folder with it, #7529: core/device-folder.js deviceRename)
+  [/^The device (\S+) renamed (\S+), its folder with it\.$/, 'O dispositivo $1 renomeado $2, a sua pasta com ele.'],
+  [/^'(.*)' is no device's name: a letter, then letters, digits and _$/, "'$1' não é um nome de dispositivo: uma letra, depois letras, algarismos e _"],
+  [/^(\S+)\/ exists already in the project: name the device otherwise$/, '$1/ já existe no projeto: dê outro nome ao dispositivo'],
   [/^System node (\S+): its Library modules: (.+)$/, 'Nó do Sistema $1: os seus módulos da Biblioteca: $2'],
   [/^System node (\S+): its module (\w+) \(its Modules\) is no module of the Library \(lib\/\)$/, 'Nó do Sistema $1: o seu módulo $2 (os seus Módulos) não é um módulo da Biblioteca (lib/)'],
   [/^(\w+) \((\S+)\): not built: (\S+)'s program calls neither (\w+)\(\) nor (\w+)\(\)$/, "$1 ($2): não construído: o programa de $3 não chama $4() nem $5()"],

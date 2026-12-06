@@ -204,3 +204,31 @@ test('#7427 new_source node bench: the bench\'s module in src/, its test bench i
     assert.deepEqual([r.isError, r.text], [true, `new_source: ${label}: not a source of the bench${NOTE}`]);
   }
 });
+
+// #7529: a single device renamed by edit_circuit's set label on its part: its folder with it, its files, constraints and
+// drawings' links following, the bench part's label and paths; a reserved name, a taken one and no name refused, nothing
+// written; Check Syntax as before
+test('#7529 edit_circuit renames a single device: its folder with it; refusals', async () => {
+  await ok('new_project_from_example', { name: 'R7529', example: 'traffic-fpga' });
+  const bench = JSON.parse(await P.readFile('R7529', 'bench.circ.json'));
+  const dev = bench.parts.find((p) => p.label === 'basys2');
+  const r = await ok('edit_circuit', { project: 'R7529', path: 'bench.circ.json', operations: [{ op: 'set', id: dev.id, label: 'crossing' }] });
+  assert.match(r.text, /^The device basys2 renamed crossing, its folder with it\.$/m);
+  const tree = await P.fileTree('R7529');
+  assert.ok(tree.includes('crossing/src/traffic.fsm.json') && !tree.some((f) => f.startsWith('basys2/')), tree.join(', '));
+  assert.equal((await P.readProject('R7529')).constraints, 'crossing/constraints/traffic.ucf');
+  assert.equal(JSON.parse(await P.readFile('R7529', 'crossing/src/traffic.fsm.json')).generatedFile, 'crossing/src/traffic.vhd');
+  const part = JSON.parse(await P.readFile('R7529', 'bench.circ.json')).parts.find((p) => p.id === dev.id);
+  assert.equal(part.label, 'crossing');
+  const s = await ok('check_syntax', { project: 'R7529' });
+  assert.doesNotMatch(s.text, /ERROR|WARNING/, s.text);
+  for (const [to, msg] of [['lib', 'lib is a reserved name of the project (its root\'s src, sim, lib, constraints): name the device otherwise'],
+    ['9x', '\'9x\' is no device\'s name: a letter, then letters, digits and _']]) {
+    const x = await call('edit_circuit', { project: 'R7529', path: 'bench.circ.json', operations: [{ op: 'set', id: dev.id, label: to }] });
+    assert.deepEqual([x.isError, x.text], [true, `edit_circuit: operation 0 (set): ${msg} (nothing written)`]);
+  }
+  await ok('write_file', { project: 'R7529', path: 'other/x.txt', text: 'x\n' });
+  const t = await call('edit_circuit', { project: 'R7529', path: 'bench.circ.json', operations: [{ op: 'set', id: dev.id, label: 'other' }] });
+  assert.deepEqual([t.isError, t.text], [true, 'edit_circuit: operation 0 (set): other/ exists already in the project: name the device otherwise (nothing written)']);
+  assert.ok((await P.fileTree('R7529')).includes('crossing/src/traffic.fsm.json'), 'nothing moved');
+});

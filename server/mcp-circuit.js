@@ -255,11 +255,30 @@ export const CIRCUIT_TOOLS = [
       const D = await import('../core/system-doc.js');
       // (a bench-only project's, #6477: a board's label its node's id, renamed with its folder; a board deleted, its node)
       const benchOnly = bench && S.file === rel && !D.isSystemFile(S.file), renames = [];
+      // (a single device's renamed: its folder with it, #7529, as a node's)
+      let singleMove = null;
       for (const [k, op] of operations.entries()) {
         // (a bench-only project's System its bench's as edited so far: an interface added or a node renamed by an operation
         // before, a cable's end, #6590)
         if (benchOnly && k) sys = D.readSystem(JSON.stringify(m), { path: rel, project: name }).system ?? sys;
         const had = new Set(m.parts.map((p) => p.id));
+        if (!benchOnly && rel === D.BENCH_PATH && op?.op === 'set' && 'label' in op) {
+          const { deviceDir } = await import('../core/import-source.js');
+          const pj = await P.readProject(name), dev = deviceDir(pj);
+          const p = dev ? m.parts.find((x) => x.id.toLowerCase() === String(op.id).toLowerCase() && String(x.label) === dev) : null;
+          if (p) {
+            const r = (await import('../core/device-folder.js')).deviceRename(pj, op.label, await P.fileTree(name));
+            if (r?.error) throw toolError(`operation ${k} (set): ${r.error} (nothing written)`);
+            if (r) {
+              // (its label, and its settings' paths on it, #7191: its constraints, its PS program…, with its folder)
+              Object.assign(p, (await import('../core/device-folder.js')).renamedDevicePart(p, r.from, r.to));
+              singleMove = r; lines.push(`The device ${r.from} renamed ${r.to}, its folder with it.`);
+            }
+            const rest = Object.fromEntries(Object.entries(op).filter(([x]) => x !== 'label'));
+            if (Object.keys(rest).length <= 2) continue;   // (op and id alone)
+            Object.assign(op, rest); delete op.label;
+          }
+        }
         const part = benchOnly && op?.op === 'set' && 'label' in op ? m.parts.find((p) => p.id.toLowerCase() === String(op.id).toLowerCase()) : null;
         if (part && D.partNodeKind(part, (await import('../core/circuit-parts.js')).partDefOf(part))) {
           const { renameNode } = await import('../core/bench-node.js');
@@ -313,6 +332,13 @@ export const CIRCUIT_TOOLS = [
         const { layoutPlan } = await import('../core/system-layout.js');
         const plan = layoutPlan(D.readSystem(text, { path: rel }).system, D.readSystem(JSON.stringify(m), { path: rel }).system, renames);
         try { lines.push(...await (await import('./system-folders.js')).applyNodeFolders(name, plan, { deleteFolders })); } catch (e) { throw toolError(`${e.message} (the bench not written)`); }
+      }
+      if (singleMove) {
+        try { await P.renameFile(name, singleMove.from, singleMove.to); } catch (e) { throw toolError(`${singleMove.from}/ cannot be renamed ${singleMove.to}/: ${e.message} (the bench not written)`); }
+        await (await import('./system-folders.js')).followLinks(name, singleMove.from, singleMove.to);
+        // (its description's paths with it: its constraints, its excluded files, its PS program, #7529)
+        const { renameEntries } = await import('../core/project-entries.js'), { from: a, to: b } = singleMove;
+        await P.updateProject(name, (pj) => ({ ...renameEntries(pj, a, b), ...(String(pj.ps ?? '').startsWith(`${a}/`) ? { ps: b + pj.ps.slice(a.length) } : {}) }));
       }
       await P.writeFile(name, rel, JSON.stringify(m, null, 2));
       if (shape) lines.push(...await applyShape(name, shape));

@@ -1,9 +1,10 @@
 // UI (#7522): a device's row's menu in the Design tree, its Properties…: the bench opened in the Circuit editor, the
 // device's part selected, its side panel the device's properties: its language (an FPGA's VHDL-93, VHDL-2008 or Verilog;
-// a microcontroller's base language) and, a multi-device project's device, its Id (its name, its folder's; a single
-// device's folder follows its board, #7410). In Portuguese.
+// a microcontroller's base language) and its Id (its name, its folder's: a single device's renamed moves its folder,
+// #7529, a reserved name refused). In Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
@@ -29,7 +30,26 @@ uiTest('#7522 a device\'s Properties…: its part selected on the bench, its Id 
   const items = await choose(page, '#hier .row[data-key="device"]', 'Properties…');
   assert.ok(items.includes('Properties…') && items.includes('Design Properties…'), items.join(', '));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-node-in[data-prop=lang]`), [CED], { what: 'its Properties', timeout: 30000 });
-  assert.deepEqual(await fields(page), { id: null, lang: 'vhdl-93' });   // (a single device's name its board's folder's, #7410)
+  assert.deepEqual(await fields(page), { id: 'basys2', lang: 'vhdl-93' });
+  // (its name changed: its folder renamed with it, #7529; a reserved name refused, said)
+  const rename = (to) => page.eval(({ ed, to }) => { const i = document.querySelector(`${ed} .circ-node-in[data-prop=id]`); i.value = to; i.dispatchEvent(new Event('change', { bubbles: true })); }, { ed: CED, to });
+  await rename('src');
+  await page.waitConsole(/^ERROR: Rename: src is a reserved name of the project/m);
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-node-in[data-prop=id]`), [CED], { what: 'its Properties again' });
+  await rename('mydev');
+  await page.waitConsole(/^The device basys2 renamed mydev, its folder with it\.$/m);
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-node-in[data-prop=id]`)?.value === 'mydev', [CED], { what: 'its new name', timeout: 30000 });
+  const dir = `${env.server.workspace}/DevProps`;
+  assert.ok(fs.existsSync(`${dir}/mydev`) && !fs.existsSync(`${dir}/basys2`), fs.readdirSync(dir).join(', '));
+  assert.equal((await env.server.api('GET', '/api/projects/DevProps')).constraints, 'mydev/constraints/top.ucf');
+  // (in Portuguese, back to its name: the console's line)
+  try {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+    await rename('basys2');
+    await page.waitFor(() => document.querySelector('#console-log').textContent.includes('O dispositivo mydev renomeado basys2, a sua pasta com ele.'), [], { what: 'the line in Portuguese', timeout: 30000 });
+  } finally {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  }
   // (a multi-device project's microcontroller: its base language)
   await makeProject(env, { name: 'DevPropsUno', template: 'uart-avr' });
   await page.openProject('DevPropsUno');
