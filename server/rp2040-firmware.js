@@ -28,24 +28,38 @@ function keptWhole(f, to) {
 }
 
 /** The path of the file `file` (one of RP2040_FILES, or of `files`: a test's), downloaded (`fetch`) and checked first when
- *  it is not kept yet; throws why not (no such file, the download failed, its SHA-256 not the pinned one). */
-export function rp2040Path(file, { files = RP2040_FILES, fetch = globalThis.fetch } = {}) {
+ *  it is not kept yet; throws why not (no such file, the download failed, its SHA-256 not the pinned one). A download
+ *  refused for a while (HTTP 429, 5xx) tried again after `wait(ms)` (#7461). */
+export function rp2040Path(file, { files = RP2040_FILES, fetch = globalThis.fetch, wait = sleep } = {}) {
   const f = files === RP2040_FILES ? rp2040File(file) : files.find(x => x.file === file);
   if (!f) return Promise.reject(new Error(`no RP2040 firmware file '${file}' (${files.map(x => x.file).join(', ')})`));
   const to = path.join(rp2040Dir(), f.file);
   if (verified.has(to)) return Promise.resolve(to);
   if (fs.existsSync(to) && keptWhole(f, to)) { verified.add(to); return Promise.resolve(to); }
-  if (!pending.has(file)) pending.set(file, download(f, to, fetch).finally(() => pending.delete(file)));
+  if (!pending.has(file)) pending.set(file, download(f, to, fetch, wait).finally(() => pending.delete(file)));
   return pending.get(file);
 }
 
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// a download refused for a while (#7461: GitHub's raw files answered HTTP 429, too many requests, to a CI job): tried
+// again, TRIES in all, after its Retry-After's seconds (at most RETRY_MAX_MS) or 2 s, then 4 s
+const TRIES = 3, RETRY_MAX_MS = 30_000;
+const transient = status => status === 429 || status >= 500;
+function retryAfter(r, n) {
+  const s = Number(r.headers?.get?.('retry-after'));
+  return Math.min(RETRY_MAX_MS, Number.isFinite(s) && s > 0 ? s * 1000 : 2000 * 2 ** n);
+}
+
 // the file downloaded, checked, and written whole (then renamed: a download stopped half way leaves nothing)
-async function download(f, to, fetch) {
+async function download(f, to, fetch, wait) {
   let data;
   try {
-    const r = await fetch(f.url);
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    data = new Uint8Array(await r.arrayBuffer());
+    for (let n = 0; ; n++) {
+      const r = await fetch(f.url);
+      if (r.ok) { data = new Uint8Array(await r.arrayBuffer()); break; }
+      if (!transient(r.status) || n + 1 >= TRIES) throw new Error(`HTTP ${r.status}`);
+      await wait(retryAfter(r, n));
+    }
   } catch (e) { throw new Error(`${f.what} could not be downloaded from ${f.url} (${e.message}): the RP2040 node needs it once`); }
   const sha = sha256(data);
   if (sha !== f.sha256) throw new Error(`${f.what} downloaded from ${f.url} is not the one Silinx expects (its SHA-256 ${sha}, not ${f.sha256}): not used`);
