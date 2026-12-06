@@ -33,7 +33,10 @@ uiTest('#7575 the bench\'s row: its virtual chips tagged Virtual, its own module
   assert.deepEqual(await rows(page), ['BenchRows [Circuit, Add]', '  Basys2 [VHDL-2008, Add]', '    gates [Schematic, VHDL-2008]', '  helper [Verilog]', '  Library [Add]', '    shared [Verilog, Library]']);
   await drop(page, 'helper', '#hier .row[data-key="project"]');
   await page.waitConsole(/^helper: its virtual chip U1 placed on the bench$/m);
+  // (a Library module's: a menu, its chip or the module moved to the bench, #7603)
   await drop(page, 'shared', '#hier .row[data-key="project"]');
+  await page.waitForSelector('body > .menu-popup');
+  await page.click('body > .menu-popup .mi', { text: 'Place on the Bench as a Chip' });
   await page.waitConsole(/^shared: its virtual chip U2 placed on the bench$/m);
   // (its chips, each its row; helper used by one, no row of its own then)
   await page.waitFor(() => document.querySelector('#hier .row[data-key="m:chip:U2"]') && !document.querySelector('#hier .row[data-key="m:bench:helper"]'), [], { what: 'the chips\' rows' });
