@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The BBC micro:bit v2's six examples' benches (#6646's phase 5): each examples/<name>-microbit's silinx.json and
-// bench/bench.circ.json, the micro:bit plugged into its edge connector's breakout (its part, microbit-v2) with its shield:
+// bench.circ.json, the micro:bit plugged into its edge connector's breakout (its part, microbit-v2) with its shield:
 // LD0..LD7 on P0, P1, P2, P8, P9, P12, P13, P14 (lit by a 1) and SW0..SW3 on P15, P16, P19, P20 (1 when on), its display's
 // pins (P3, P4, P6, P7, P10) and buttons A and B's (P5, P11) left to the board, each wire from a pin of its part down to
 // a lane of its own below the shield, along it, and up to the other pin (as the ESP32 boards' benches,
@@ -62,7 +62,7 @@ export function microbitExamples() {
   const files = {};
   for (const n of NAMES) {
     files[`examples/${n}-microbit/silinx.json`] = `${JSON.stringify(projectJson(n), null, 2)}\n`;
-    files[`examples/${n}-microbit/bench/bench.circ.json`] = `${JSON.stringify(bench(n), null, 2)}\n`;
+    files[`examples/${n}-microbit/bench.circ.json`] = `${JSON.stringify(bench(n), null, 2)}\n`;
   }
   return files;
 }

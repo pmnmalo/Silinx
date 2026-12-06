@@ -127,7 +127,7 @@ export function chipBenchLine(m) {
   const onChip = new Set(nets.map((n, i) => (n.pins.some((q) => q.part === chip.id) ? i : -1)).filter((i) => i >= 0));
   const placed = m.parts.filter((p) => p !== chip && p.label);
   const unwired = placed.filter((p) => ![...pinNet].some(([k, i]) => k.startsWith(`${p.id}.`) && onChip.has(i))).map((p) => p.label);
-  return `its bench bench/bench.circ.json: the ${title} and around it ${placed.length} part(s) on its ports, as a board would give them`
+  return `its bench bench.circ.json: the ${title} and around it ${placed.length} part(s) on its ports, as a board would give them`
     + (unwired.length ? `; not wired, their pins not the ${title}'s: ${unwired.join(', ')}` : '');
 }
 

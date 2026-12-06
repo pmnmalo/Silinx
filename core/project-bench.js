@@ -1,6 +1,6 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // Every project's bench (#6834; Pedro: every mode has a top bench, a circuit standing for the bench where things are
-// assembled, tested and experimented with, as in reality): `bench/bench.circ.json`. A Circuit project's is its top, a
+// assembled, tested and experimented with, as in reality): `bench.circ.json`. A Circuit project's is its top, a
 // breadboard and its supply as a new circuit's, where the rest is developed (no Design device); a single device project's on an
 // FPGA board holds the board's part; a multi-device project's and a processor board's single device project's are theirs already
 // (#6477, #6788). A project with none gets it when it opens (server/bench-migrate.js, the browser's store), one made new

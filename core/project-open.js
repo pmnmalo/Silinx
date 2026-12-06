@@ -1,17 +1,18 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A project of before migrated when it opens, in one place for the server (server/bench-migrate.js: the project's opening,
 // GET /projects/:p, and the MCP's tools) and the browser's store (web/js/project-store.js), #7201: the steps the project
-// model's phases (#7189) add go here only. In order: a device named as one of the root's own folders renamed (#7426,
-// core/reserved-names.js); a Circuit project or an FPGA single device project with no bench gets
+// model's phases (#7189) add go here only. In order: a bench of format 3, bench/bench.circ.json, moved to the root
+// (#7426, format 4); a device named as one of the root's own folders renamed (#7426, core/reserved-names.js); a Circuit
+// project or an FPGA single device project with no bench gets
 // its bench (#6834, core/project-bench.js); a single device's project of before, its files at its root, moved into its
 // device's folder (#7013, core/device-folder.js singleDeviceLayout); a multi-device project of before migrated onto its
 // bench (#6477, core/bench-migrate.js), or a single device project's bench of before, shield/shield.circ.json, renamed
-// bench/bench.circ.json (#6788). Then a microcontroller's program Silinx made from its drawings before is the user's,
+// bench.circ.json (#6788). Then a microcontroller's program Silinx made from its drawings before is the user's,
 // its node's top (#7197: none made since). Each step keeps the project's version first ('before-migrate'). A project not trusted
 // (imported, cloned: the user's to open as it is) is left as it is, and so are one a newer Silinx saved (read-only, #7190)
 // and one the migration refuses (a board with no bench part). The files are the caller's: `io` reads and writes them.
 import { isSystemProject } from './project-kind.js';
-import { isSystemFile, OLD_BENCH_PATH, BENCH_PATH } from './system-doc.js';
+import { isSystemFile, OLD_BENCH_PATH, BENCH_PATH, FOLDER_BENCH_PATH } from './system-doc.js';
 import { missingBench } from './project-bench.js';
 import { singleDeviceLayout, deviceFolderLine, EXERCISE_RE } from './device-folder.js';
 import { migrateToBench } from './bench-migrate.js';
@@ -35,11 +36,28 @@ export async function openMigration(io) {
   const pj = io.project;
   // (not trusted, or a project of a newer Silinx version, read-only: #7190)
   if (pj?.trusted === false || newerProject(pj)) return null;
-  // (a device named as one of the root's own folders renamed first, #7426; then the layout's steps; a microcontroller's
-  // program made from its drawings before, the user's now, #7197: once the steps before are done)
-  const reserved = await reservedStep(io);
-  if (reserved) return reserved;
-  return (await layoutSteps(io)) ?? ownPrograms(io);
+  // (its version kept once, whichever steps run)
+  const keep = io.keepVersion;
+  let kept = false;
+  io = { ...io, keepVersion: async () => { if (!kept) { kept = true; await keep(); } } };
+  // (format 4's root, #7426: a bench of format 3, bench/bench.circ.json, moved to the root first)
+  const rooted = await rootBench(io);
+  // (a device named as one of the root's own folders renamed, #7426; then the layout's steps; a microcontroller's program
+  // made from its drawings before, the user's now, #7197: once the steps before are done)
+  const rest = (await reservedStep(io)) ?? (await layoutSteps(io)) ?? (await ownPrograms(io));
+  if (!rooted) return rest;
+  return rest ? { ...rest, migrated: [...new Set([BENCH_PATH, ...rest.migrated])], moved: [rooted, rest.moved].filter(Boolean).join('\n') }
+    : { migrated: [BENCH_PATH], removed: [], refused: null, moved: rooted };
+}
+
+// a bench of format 3 in its folder bench/ moved to the project's root (#7426), its version kept first: the line that says
+// it, or null (none there, or one at the root already); `io.files` its paths after
+async function rootBench(io) {
+  if (!io.files.includes(FOLDER_BENCH_PATH) || io.files.includes(BENCH_PATH)) return null;
+  await io.keepVersion();
+  await io.renameFile(FOLDER_BENCH_PATH, BENCH_PATH);
+  io.files = io.files.map((f) => (f === FOLDER_BENCH_PATH ? BENCH_PATH : f));
+  return `Project "${io.name}": its bench moved to its root, ${BENCH_PATH} (${FOLDER_BENCH_PATH} before), its version before kept.`;
 }
 
 // a device named src, sim, lib or constraints renamed <name>_2, its folder and its drawings' links to their HDL with it,
@@ -128,7 +146,9 @@ async function ownPrograms(io) {
 // the plan that moves a single device's project of before into its device's folder (#7013, its bench `bench`'s when it
 // has none yet), or null (nothing to move, or the device folders off)
 async function folderPlan(io, bench) {
-  if (!io.deviceFolders) return null;
+  // (a project of format 4 keeps its root: its src/ and sim/ the bench's, #7426; one stored before, its device's files
+  // there moved into its folder)
+  if (!io.deviceFolders || (io.version ? await io.version() : 1) >= 4) return null;
   const t = await texts(io, io.files.filter((f) => f === BENCH_PATH || VIEW_RE.test(f) || EXERCISE_RE.test(f)));   // (an exercise's: its files with it, #7349)
   if (bench) t[bench.path] = bench.text;
   return singleDeviceLayout(io.project, bench ? [...io.files, bench.path] : io.files, t);

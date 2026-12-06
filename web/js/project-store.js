@@ -24,12 +24,18 @@ import { ANCESTOR_FILE, isProjectId, originOf } from '../../core/project-rev.js'
 import { SYSTEM_KIND, DESIGN_KIND, boardRefusal, circuitExample, createRefusal, isDesignOnly, isSystemProject, newSystemKind } from '../../core/project-kind.js';
 import { exampleName } from '../../core/examples.js';
 import { profileOf } from '../../core/project-profile.js';
-import { newSystemFiles, BENCH_PATH } from '../../core/system-doc.js';
+import { newSystemFiles, BENCH_PATH, FOLDER_BENCH_PATH } from '../../core/system-doc.js';
 // (a single device's settings on its bench's part, #7191: loaded on first use, not at start-up, #5093)
 const deviceSettings = () => import('../../core/device-settings.js');
 
 // an example's copy (`json`, `files`: its texts by path, its bench among them) moved into its device's folder (#7013, as the
 // server's: core/device-folder.js singleDeviceLayout), or as it is
+// an example's files with its bench at the root (#7426, format 4's; an example's of format 3 in bench/), as the server's copy
+const rootedBench = (files) => {
+  if (files[FOLDER_BENCH_PATH] === undefined || files[BENCH_PATH] !== undefined) return files;
+  const { [FOLDER_BENCH_PATH]: bench, ...rest } = files;
+  return { ...rest, [BENCH_PATH]: bench };
+};
 const intoDeviceFolder = async (json, files) => (await import('../../core/device-folder.js')).inDeviceFolder(json, files);
 
 // a new project's files with its bench (a Circuit project's, an FPGA single device project's, #6834: core/project-bench.js)
@@ -672,11 +678,11 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null, devi
         if (noBoard) fail(noBoard);
         // (a Circuit example, #5757: a design project, no board, its constraints file left out, as the server's)
         if (kind === DESIGN_KIND) {
-          const c = circuitExample(json), files = clone(ex.files);
+          const c = circuitExample(json), files = rootedBench(clone(ex.files));
           for (const f of c.drop) delete files[f];
           // (its bench its top module as a chip on a breadboard, its ports on switches, buttons, LEDs, as the server's, #7044)
           const mb = await (await import('../../core/circuit-module-bench.js')).exampleModuleBench(c.project, files);
-          if (mb) files['bench/bench.circ.json'] = mb.text;
+          if (mb) files['bench.circ.json'] = mb.text;
           await recordOwn(name);
           await create(name, migrateProject(c.project), await withBench(c.project, files));
           return clone(c.project);
@@ -686,7 +692,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null, devi
         json.files ||= [];
         // a device whose constraints are of another format (the 7-series' XDC, #3142): the example's file left out, the
         // board's written when the project opens (implement.js boardUcf), as the server does
-        const files = clone(ex.files), ext = constraintsExtOf(json.device);
+        const files = rootedBench(clone(ex.files)), ext = constraintsExtOf(json.device);
         if (json.constraints && !json.constraints.toLowerCase().endsWith(ext)) {
           delete files[json.constraints];
           json.constraints = json.constraints.replace(/\.[^./]*$/, '') + ext;
@@ -702,7 +708,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null, devi
         // server's, #6898: core/chip-bench.js)
         if (!json.board) {
           const c = await (await import('../../core/chip-bench.js')).exampleChipBench(json, files, { from: ex.json.device });
-          if (c) { files['bench/bench.circ.json'] = c.text; if (c.top) files[c.top.path] = c.top.text; }
+          if (c) { files['bench.circ.json'] = c.text; if (c.top) files[c.top.path] = c.top.text; }
         }
         // (in its device's folder, #7063, as the server's: its files moved, its bench's part named by the folder)
         let made = { json, files: await withBench(json, files) };
@@ -741,6 +747,8 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null, devi
           name, project: p.json, files: Object.keys(p.files), deviceFolders: !!deviceFolders(),
           read: async (f) => p.files[f] ?? '',
           older: async () => olderProject((await S().load(name).catch(() => null))?.json),
+          // (its format as stored, #7426: its layout's migration by it)
+          version: async () => versionField((await S().load(name).catch(() => null))?.json) ?? 1,
           keepVersion: async () => { if (beforeMigrate) await Promise.resolve().then(() => beforeMigrate(name)).catch(() => {}); },
           writeProject: (j) => saveJson(name, j), writeFile: (f, t) => S().writeFile(name, f, t),
           renameFile: (from, to) => ops.renameFile(name, from, to), deleteFile: (f) => S().removePath(name, f),

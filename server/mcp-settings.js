@@ -295,17 +295,17 @@ export const SETTINGS_TOOLS = [
       if (move) {
         await P.renameFile(name, move.from, move.to);
         await followLinks(name, move.from, move.to);
-        const bench = (await P.fileTree(name)).includes('bench/bench.circ.json') ? renamedBenchDevice(await P.readFile(name, 'bench/bench.circ.json'), move.from, move.to) : null;
-        if (bench) await P.writeFile(name, 'bench/bench.circ.json', bench);
+        const bench = (await P.fileTree(name)).includes('bench.circ.json') ? renamedBenchDevice(await P.readFile(name, 'bench.circ.json'), move.from, move.to) : null;
+        if (bench) await P.writeFile(name, 'bench.circ.json', bench);
         languageLines.push(folderMovedLine(move, !!nextBoard));
         // (the lines said before it, a constraints file's, at their new place)
         for (const [i, w] of warnings.entries()) warnings[i] = w.split(`${move.from}/`).join(`${move.to}/`);
       }
       const after = await P.readProject(name);
       // (its bench's board the new one's, #6838: core/project-bench.js benchForTarget, as the dialog does)
-      if (changed && (await P.fileTree(name)).includes('bench/bench.circ.json')) {
-        const b = (await import('../core/project-bench.js')).benchForTarget(await P.readFile(name, 'bench/bench.circ.json'), after);
-        if (b) { if (b.text !== undefined) await P.writeFile(name, 'bench/bench.circ.json', b.text); (/^WARNING: /.test(b.line) ? warnings : languageLines).push(b.line); }
+      if (changed && (await P.fileTree(name)).includes('bench.circ.json')) {
+        const b = (await import('../core/project-bench.js')).benchForTarget(await P.readFile(name, 'bench.circ.json'), after);
+        if (b) { if (b.text !== undefined) await P.writeFile(name, 'bench.circ.json', b.text); (/^WARNING: /.test(b.line) ? warnings : languageLines).push(b.line); }
       }
       // another board: its clock and its inputs' levels as the defaults of the top's generics (#3710), as the dialog does
       const generics = changed && nextBoard && nextBoard !== (pj.board || null) ? await P.boardGenerics(P.projectDir(name), after) : null;

@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// A System as a project's top (#5402): a multi-device project's top is its System, its bench (bench/bench.circ.json, #6590).
+// A System as a project's top (#5402): a multi-device project's top is its System, its bench (bench.circ.json, #6590).
 // Set as Top Module on it (the MCP's set_top) keeps it so; on a System document (.sys.json) of a project that is no System
 // project it is refused (#6714: before, it made the project a multi-device project through a document; a multi-device project is made
 // by a second device placed on its bench, #6906, core/bench-shape.js). Set as Top Module on a module of a
@@ -21,7 +21,7 @@ export const systemFlowRefusal = name => `the project '${name}' has its System a
 export function systemTopRefusal(pj) {
   if (!systemsOn()) return SYSTEMS_OFF;
   if (isDesignOnly(pj)) return 'a design and simulation project\'s top is a drawing: a System is a multi-device project\'s top (New Project ▸ System)';
-  if (!isSystemProject(pj)) return `the project '${pj.name}' is no multi-device project: a multi-device project's top is its bench (bench/bench.circ.json), a second device placed on it makes it one (#6906; the MCP's edit_circuit)`;
+  if (!isSystemProject(pj)) return `the project '${pj.name}' is no multi-device project: a multi-device project's top is its bench (bench.circ.json), a second device placed on it makes it one (#6906; the MCP's edit_circuit)`;
   return null;
 }
 
