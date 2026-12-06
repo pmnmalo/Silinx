@@ -34,7 +34,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
 - **Internationalised interface**: English and Portuguese (*Settings ▸ Language*; the browser language
   is used by default). Translations live in `web/js/i18n.js`: adding a language is adding a
   dictionary. Code, tool output and design names are never translated.
-- **Add Source** (*Project ▸ Add Source…*, a device's *[Add Source]*): its *New Source* tab's types: *Boolean Algebra*, *Digital Electronic Circuit*, *Module (HDL)* (the ISE Define Module page: language, entity/module and
+- **Add Source** (*Project ▸ Add Source…*, a device's *[Add]*): its *New Source* tab's types: *Boolean Algebra*, *Digital Electronic Circuit*, *Module (HDL)* (the ISE Define Module page: language, entity/module and
   architecture names, a port table), *Schematic* (a blank sheet), *Finite State Machine (FSM)*, *Algorithmic State
   Machine (ASM)*, *Petri Net*, *Clock Manager (DCM / PLL)*, *Block Memory*, *XADC (analog inputs)* (a 7-series device's: the XADC
   Wizard, #5385: the channels chosen, each one's last 12-bit code on an output), *Test Bench*, *Implementation

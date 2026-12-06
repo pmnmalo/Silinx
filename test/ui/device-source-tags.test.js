@@ -73,7 +73,7 @@ uiTest('#5873 #6417 an FPGA project: [Add Source] on its device row, none above 
   assert.equal(await page.eval(() => document.getElementById('task-src-bar')), null);
   // (the project's row, its bench's: its own modules' [Add Source], #7427; the device's row its own)
   const [[project, ptexts], [device, texts, tips], ...others] = await tags(page);
-  assert.deepEqual([ptexts, texts, tips, others], [['Add Source'], ['Add Source'], ['Add Source…'], []]);
+  assert.deepEqual([ptexts, texts, tips, others], [['Add'], ['Add'], ['Add Source…'], []]);
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#hier .row-tags')].map((t) => t.closest('.row').dataset.key)), ['project', 'device']);
   // (the bench's own modules: a design's types, HDL modules, test benches and packages too, at the project's root, #7427)
   // (the bench's: no Language, a module's language its device's when it is part of one, #7483)
@@ -98,8 +98,8 @@ uiTest('#5873 #6417 an FPGA project: [Add Source] on its device row, none above 
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
-    await page.waitFor(() => document.querySelector('#hier .row-tag')?.textContent === 'Adicionar Fonte', [], { what: 'Portuguese' });
-    assert.deepEqual((await tags(page)).map(([, t, ti]) => [t, ti]), [[['Adicionar Fonte'], ['Adicionar Fonte…']], [['Adicionar Fonte'], ['Adicionar Fonte…']]]);
+    await page.waitFor(() => document.querySelector('#hier .row-tag')?.textContent === 'Adicionar', [], { what: 'Portuguese' });
+    assert.deepEqual((await tags(page)).map(([, t, ti]) => [t, ti]), [[['Adicionar'], ['Adicionar Fonte…']], [['Adicionar'], ['Adicionar Fonte…']]]);
     // (its tabs; the Import Files tab's)
     await clickTag(page, device, 'add');
     await page.waitDialog('Adicionar Fonte');
@@ -128,7 +128,7 @@ uiTest('#5873 #6417 #6834 a Circuit project: its project\'s row\'s [Add Source] 
   await page.openProject('TagsCircuit');
   await page.leftTab('design');
   await page.waitFor(() => !!document.querySelector('#hier .row-tags'), [], { what: 'the tags' });
-  assert.deepEqual(await tags(page), [['TagsCircuit', ['Add Source'], ['Add Source…']]]);
+  assert.deepEqual(await tags(page), [['TagsCircuit', ['Add'], ['Add Source…']]]);
   assert.deepEqual(await newSourceOf(page, 'TagsCircuit'), { list: CIRCUIT, at: ['src', false] });
   assert.deepEqual((await importOf(page, 'TagsCircuit')).accept, '.json');
   assert.deepEqual(await lines(page), []);
@@ -139,7 +139,7 @@ uiTest('#5873 #6417 a System: its FPGA node\'s and its Arduino\'s [Add Source], 
   await page.openProject('TagsSys');
   await page.leftTab('design');
   await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length === 2, [], { what: 'the nodes\' tags' });
-  assert.deepEqual(await tags(page), [['uno', ['Add Source'], ['Add Source…']], ['fpga', ['Add Source'], ['Add Source…']]]);   // (the System's row none)
+  assert.deepEqual(await tags(page), [['uno', ['Add'], ['Add Source…']], ['fpga', ['Add'], ['Add Source…']]]);   // (the System's row none)
   assert.deepEqual(await newSourceOf(page, 'uno'), { list: AVR, at: ['uno', false] });
   assert.deepEqual(await newSourceOf(page, 'fpga'), { list: FPGA, at: ['fpga', true] });
   assert.deepEqual((await importOf(page, 'uno')).accept, '.ino,.c,.cc,.cpp,.cxx,.h,.hh,.hpp,.S,.asm,.hex,.json');
@@ -182,7 +182,7 @@ uiTest('#6093 #6417 a PIC24 node: [Add Source], its C, assembly, headers and dra
   await page.openProject('TagsPic');
   await page.leftTab('design');
   await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length === 2, [], { what: 'the nodes\' tags' });
-  assert.deepEqual(await tags(page), [['pic', ['Add Source'], ['Add Source…']], ['fpga', ['Add Source'], ['Add Source…']]]);
+  assert.deepEqual(await tags(page), [['pic', ['Add'], ['Add Source…']], ['fpga', ['Add'], ['Add Source…']]]);
   assert.deepEqual(await newSourceOf(page, 'pic'), { list: PIC24, at: ['pic', false] });
   assert.deepEqual((await importOf(page, 'pic')).accept, '.c,.h,.s,.asm,.hex,.json');
   // an Assembly: pic/blink.s, xc16-as's; a C Header: pic/io.h
@@ -209,7 +209,7 @@ uiTest('#6093 #6417 a single device project on the Explorer 16/32: its row\'s [A
   await page.openProject('TagsBoard');
   await page.leftTab('design');
   await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length === 1, [], { what: 'its row\'s tags' });
-  assert.deepEqual(await tags(page), [['pic', ['Add Source'], ['Add Source…']]]);
+  assert.deepEqual(await tags(page), [['pic', ['Add'], ['Add Source…']]]);
   assert.deepEqual(await newSourceOf(page, 'pic'), { list: PIC24, at: ['pic', false] });
   assert.match(await makeSource(page, 'pic', 'C Source', 'main'), /Source Type: C Source\nSource Name: main\.c/);
   await page.waitConsole(/Created C Source/);
@@ -262,7 +262,7 @@ uiTest('#6155 #6417 a device\'s [Add Source] set apart from the badges: in capit
       await setTheme(t);
       const [fg, panel] = await theme();
       assert.notEqual(fg, panel, t);
-      assert.deepEqual(await tagLook(page), [['ADD SOURCE', 'Add Source', fg, panel, '700'], ['ADD SOURCE', 'Add Source', fg, panel, '700']], t);   // (the bench's and the device's, #7427)
+      assert.deepEqual(await tagLook(page), [['ADD', 'Add', fg, panel, '700'], ['ADD', 'Add', fg, panel, '700']], t);   // (the bench's and the device's, #7427)
       // (a module's badge stays as it was: not filled)
       assert.notEqual(await page.eval(() => getComputedStyle(document.querySelector('#hier .badge')).backgroundColor), fg, t);
     }
@@ -272,8 +272,8 @@ uiTest('#6155 #6417 a device\'s [Add Source] set apart from the badges: in capit
   // in Portuguese: its labels in capitals
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
-    await page.waitFor(() => document.querySelector('#hier .row-tag')?.textContent === 'Adicionar Fonte', [], { what: 'Portuguese' });
-    assert.deepEqual((await tagLook(page)).map(([shown, label]) => [shown, label]), [['ADICIONAR FONTE', 'Adicionar Fonte'], ['ADICIONAR FONTE', 'Adicionar Fonte']]);   // (the bench's and the device's, #7427)
+    await page.waitFor(() => document.querySelector('#hier .row-tag')?.textContent === 'Adicionar', [], { what: 'Portuguese' });
+    assert.deepEqual((await tagLook(page)).map(([shown, label]) => [shown, label]), [['ADICIONAR', 'Adicionar'], ['ADICIONAR', 'Adicionar']]);   // (the bench's and the device's, #7427)
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

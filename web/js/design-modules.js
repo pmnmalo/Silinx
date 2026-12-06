@@ -120,7 +120,10 @@ async function dropModule(name, key) {
   designState.viewTexts = { ...designState.viewTexts, [BENCH_PATH]: JSON.stringify(r.model, null, 2) };
   await reopenSystemDoc(BENCH_PATH);
   appLog(`${name}: its virtual chip ${r.id} placed on the bench`, 'info');
+  redraw();
 }
+// (the tree drawn again at once, the bench's new chip or a device's new listing in it, #7516)
+const redraw = () => import('./design.js').then((m) => m.renderHierarchy());
 
 // the module `name` placed in the bench's device `id`: its Modules (an FPGA's), the bench written and opened again on it
 async function listInDevice(what, name, id) {
@@ -147,4 +150,5 @@ async function listInDevice(what, name, id) {
     await reopenSystemDoc(BENCH_PATH);
   }
   appLog(r.line, 'info');
+  redraw();
 }
