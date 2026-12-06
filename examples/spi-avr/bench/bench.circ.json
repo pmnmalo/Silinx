@@ -38,6 +38,7 @@
       "variant": "250",
       "constraints": "fpga/spi_echo.ucf",
       "lang": "vhdl",
+      "vhdlStandard": "2008",
       "interfaces": [
         {
           "name": "bus",

@@ -15,6 +15,7 @@
       "variant": "250",
       "constraints": "sender/uart.ucf",
       "lang": "vhdl",
+      "vhdlStandard": "2008",
       "interfaces": [
         {
           "name": "uart",
@@ -40,6 +41,7 @@
       "variant": "500",
       "constraints": "receiver/show.ucf",
       "lang": "vhdl",
+      "vhdlStandard": "2008",
       "modules": [
         "uart_rx",
         "sevenseg"

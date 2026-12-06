@@ -32,6 +32,7 @@
       "variant": "250",
       "constraints": "fpga/uart.ucf",
       "lang": "vhdl",
+      "vhdlStandard": "2008",
       "interfaces": [
         {
           "name": "uart",

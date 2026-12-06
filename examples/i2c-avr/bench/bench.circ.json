@@ -31,6 +31,7 @@
       "variant": "250",
       "constraints": "fpga/i2c_leds.ucf",
       "lang": "vhdl",
+      "vhdlStandard": "2008",
       "interfaces": [
         {
           "name": "bus",
