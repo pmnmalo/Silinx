@@ -218,11 +218,32 @@ The per-cone choice beats both whole flows on four of the eleven EPFL circuits: 
 
 Most windows are proved infeasible: the solver shows that no network with one LUT fewer exists, so `&satlut` has already left 4-LUT windows locally optimal. The gains are 0–2%, except where the mapping leaves local slack (adder 7.5%, LEKU-CB 7.4%, cavlc 5.3%, int2float 4.7%). They do not close the gap to the records: those need windows of tens of LUTs and hours of SAT [@reichl2024eslim]. LEKU-CB gains 7.4% (94 to 87 LUTs, 1.24× its bound instead of 1.34×): the collapsed mapping leaves slack there. Each flow of the first mapping runs under a 600 s limit, and a flow that passes it is skipped (#7472): without the limit, collapsing LEKO(G1296) ran for a day. LEKU-CD' (25 separate parts) was not run.
 
+**Lower bounds on LUT count (2026, this study, #7478).** The gaps above are against best-known results, not against the optimum. `scripts/lut-bound.mjs` gives a proved lower bound instead, from three counting arguments. First, every distinct output function that is not trivial needs a LUT of its own, since one LUT computes one function. Second, an output that depends on n inputs needs ⌈(n−1)/(K−1)⌉ K-LUTs. Third, L LUTs have at most K·L input pins, and every input of the support U is read, as is every LUT except the m outputs' ones, so L ≥ ⌈(|U|−m)/(K−1)⌉. The facts they use are proved by simulation, never assumed: a dependence by two vectors one input apart, a difference by one vector. The simulation is exhaustive up to 16 inputs and uses 1024 random vectors beyond, so a fact the vectors miss is left out and the bound can only fall. All of the EPFL suite takes 8 s:
+
+| Circuit | Inputs | Outputs | Bound | Best known | Best / bound |
+|---|---|---|---|---|---|
+| EPFL adder | 256 | 129 | 129 | 129 | **1.00** |
+| EPFL ctrl | 7 | 26 | 25 | 25 | **1.00** |
+| EPFL dec | 8 | 256 | 256 | 264 | 1.03 |
+| EPFL i2c | 147 | 142 | 127 | 173 | 1.36 |
+| EPFL arbiter | 256 | 129 | 128 | 259 | 2.02 |
+| EPFL mem_ctrl | 1204 | 1231 | 705 | 1669 | 2.37 |
+| EPFL int2float | 11 | 7 | 7 | 17 | 2.43 |
+| EPFL bar | 135 | 128 | 128 | 512 | 4.00 |
+| EPFL cavlc | 10 | 11 | 11 | 46 | 4.18 |
+| EPFL router | 60 | 30 | 3 | 18 | 6.00 |
+| EPFL priority | 128 | 8 | 4 | 86 | 21.5 |
+| LEKO(G25) | 25 | 25 | 25 | 70 (optimum) | 2.80 |
+| LEKO(G216) | 216 | 216 | 200 | 1080 (optimum) | 5.40 |
+| LEKO(G1296) | 1296 | 1296 | 1134 | 8640 (optimum) | 7.62 |
+
+The bound proves two EPFL records optimal, adder's and ctrl's: each needs one LUT per distinct output function, and the record has exactly that many. dec's is within 3%. Silinx's flows are therefore at most 1.43× from the optimum on adder (185 after exact resynthesis) and 1.12× on ctrl (28). Elsewhere these cheap bounds are weak: on LEKO, where the optimum is known, they sit 2.8–7.6× below it, so a large "best / bound" ratio says little about the real gap. Tight bounds on the remaining circuits need the LP or SAT relaxations of open problem 1.
+
 **Recipe choice is a gap of its own.** Different recipes change QoR by double-digit percentages: 13% average for DRiLLS (p. 1) [@hosny2020drills] and ~30% area on some designs for FlowTune (p. 10) [@neto2023flowtune]. A fixed default script, such as the one an open flow runs, therefore sits at a design-dependent distance from the best reachable recipe. That distance is itself only bounded empirically.
 
 ## 5. Open problems
 
-1. **No lower bounds on realistic designs.** All proven bounds in the table are local: depth on a fixed structure, small windows, 4–5-input databases, or constructed suites. A scalable lower bound on LUT count (LP or SAT relaxations over choice networks) would turn "best known" into "gap ≤ x%".
+1. **No lower bounds on realistic designs.** All proven bounds in the table are local: depth on a fixed structure, small windows, 4–5-input databases, or constructed suites. A scalable lower bound on LUT count (LP or SAT relaxations over choice networks) would turn "best known" into "gap ≤ x%". Counting bounds (#7478) already prove two EPFL records optimal (adder, ctrl) and dec's within 3%, but sit 2.8–7.6× below LEKO's known optima.
 2. **LEKU's structural gap is still open.** The rerun above (2026) shows the 2007 gaps on current tools: 2–3% on LEKO at best, 1.2× on LEKU-CB, and 4.6× on LEKU-CD' only by collapsing, 150× or more by rewriting. No flow finds the bound. Choosing collapsing or rewriting per group of cones (#6624) gains up to 19% on EPFL circuits where neither whole flow fits, but leaves the gap to exact resynthesis (1.0–5.4× on the EPFL suite) and LEKU-CB's (1.34×) open; exact resynthesis of windows of up to 4 LUTs (#7336) gains 0–7.5% and leaves it open too.
 3. **Exact synthesis is limited to small windows.** It is practical up to about 5–6 inputs and for 2-input gates [@haaswijk2020sat; @amaru2017enabling]. Native K-LUT and carry-chain exact encodings, and their use at scale, are only beginning (eSLIM's partitioning, p. 1) [@reichl2024eslim]. On mapped netlists, 4-LUT windows are already locally optimal after `&satlut` (#7336). The gain lies in much larger windows, where the encodings above stop scaling.
 4. **Delay and routing gaps are unmeasured.** Ling et al. excluded timing (p. 427) [@ling2005optimality]. The exact-delay result covers gate delay without interconnect [@amaru2017enabling]. WireMap shows that mapping choices change wirelength by 8.5% (p. 1) [@jang2009wiremap], but no study bounds the delay gap after place and route.
