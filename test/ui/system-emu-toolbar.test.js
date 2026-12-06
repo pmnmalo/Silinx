@@ -67,3 +67,25 @@ uiTest('#5613 the System Emulator\'s toolbar: Run, Step (one FPGA clock), Power 
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR)/.test(l))), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { build: DEV, timeout: 240000 });
+
+// (a narrow window, #7546: its side panel behind ☰ Terminals, which sits before its ⋮ and never under it; a tablet's
+// touch-sized buttons and a 768 px window)
+uiTest('#7546 the System Emulator\'s toolbar on a tablet and at 768 px: ☰ Terminals before its ⋮, not overlapping it', E, async (page) => {
+  await makeProject(env, { name: 'SysEmuNarrow', template: 'uart-avr' });
+  await page.openProject('SysEmuNarrow');
+  await page.waitFor(() => window.SilinxApp.S.project?.name === 'SysEmuNarrow' && window.SilinxApp.S.modules?.length, [], { what: 'the project' });
+  await page.eval(async () => (await import('/js/system-emulate-ui.js')).emulateSystem());
+  await page.waitFor((e) => document.querySelector(`${e} [data-node=fpga] .emu-pcb`), [EMU], { what: 'the boards', timeout: 60000 });
+  const rects = () => page.eval((e) => {
+    const bar = document.querySelector(`${e} .asm-toolbar`), more = bar.querySelector('.tb-more-btn').getBoundingClientRect();
+    const side = [...bar.querySelectorAll('button')].find((b) => /Terminals/.test(b.textContent)).getBoundingClientRect();
+    return { shown: side.width > 0, sideRight: Math.round(side.right), moreLeft: Math.round(more.left), sameLine: Math.abs(side.top - more.top) < more.height };
+  }, EMU);
+  for (const [w, h] of [[820, 1180], [768, 1024]]) {
+    await page.setViewport(w, h);
+    await page.waitFor((e) => [...document.querySelectorAll(`${e} .asm-toolbar button`)].some((b) => /Terminals/.test(b.textContent) && b.getClientRects().length), [EMU], { what: `☰ Terminals at ${w} px` });
+    const r = await rects();
+    assert.ok(r.shown && (!r.sameLine || r.sideRight <= r.moreLeft), `${w} px: ☰ Terminals ends at ${r.sideRight}, the ⋮ starts at ${r.moreLeft}`);
+  }
+  assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+}, { tablet: 'portrait', timeout: 180000 });

@@ -392,7 +392,7 @@ html[data-ui="silinx"] :is(.tt-menu-item, .tb-menu-item:not(:disabled), .tt-tool
 html[data-ui="silinx"] :is(.editor-bar, .doc-toolbar, .isim-toolbar, .tt-toolbar, .sch-editor .se-toolbar, .asm-editor .asm-toolbar, .emu-bar, .pin-planner .pp-bar) .tb-btn, html[data-ui="silinx"] .sch-editor .se-toolbar .se-btn:not(.wide) { width: var(--m-tool-h); min-width: var(--m-tool-h); height: var(--m-tool-h); }
 html[data-ui="silinx"] .sch-editor .se-toolbar .se-btn.wide, html[data-ui="silinx"] .isim-toolbar .tb-btn:has(.tb-label) { width: auto; height: var(--m-tool-h); }
 /* the toolbar's menu (#2208): at the right of the first line, its place kept free */
-html[data-ui="silinx"] :is(.sch-editor .se-toolbar, .tt-toolbar, .asm-toolbar.pn-toolbar, .asm-toolbar.fsm-toolbar, .asm-toolbar.asm-chart-toolbar, .emu-bar, .isim-toolbar.has-more) { padding-right: calc(var(--m-tool-h) + 12px); }
+html[data-ui="silinx"] :is(.sch-editor .se-toolbar, .tt-toolbar, .asm-toolbar.pn-toolbar, .asm-toolbar.fsm-toolbar, .asm-toolbar.asm-chart-toolbar, .sys-emu > .asm-toolbar, .emu-bar, .isim-toolbar.has-more) { padding-right: calc(var(--m-tool-h) + 12px); }   /* (the System Emulator's too, #7546: its ☰ Terminals not under its ⋮) */
 html[data-ui="silinx"] .tb-more { top: 6px; right: 8px; }
 html[data-ui="silinx"] .editor-bar:has(> .tb-more) { padding-right: calc(var(--m-tool-h) + 12px); }   /* (the text editor's ⋮, #6426: its room; its bar lower than a drawing's) */
 html[data-ui="silinx"] .editor-bar .tb-more { top: 2px; }
