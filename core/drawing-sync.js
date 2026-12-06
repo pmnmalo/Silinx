@@ -381,27 +381,32 @@ export async function staleDrawings(P, name) {
   return out;
 }
 
-// a drawing in that language (drawings-lang.js drawingToLanguage): the drawing written in it, its link as it is, then
-// its HDL file made in it; the messages, or null when it is in that language already
-async function drawingToLanguage(P, name, path, lang) {
+// a drawing in that language: the drawing written in it, its link as it is, then its HDL file made in it; the messages,
+// or null when it is in that language already. The interface's hooks (web/js/drawings-lang.js, #6272: the same
+// conversion as the MCP's): before(path) its editor's last edits saved first, written(path, model, text) its editor
+// given the drawing in its language, sync(path) its HDL made again where the user works (syncDrawing's result)
+async function drawingToLanguage(P, name, path, lang, { before = null, written = null, sync = null } = {}) {
+  await before?.(path);
   let r;
   try { r = drawingInLanguage(path, await P.readFile(name, path), lang); } catch { return null; }
   if (!r || r.model.base === 'hdl') return null;
-  await P.writeFile(name, path, JSON.stringify({ ...r.model, generatedFile: r.from || undefined }, null, indent(path)));
-  const s = r.from ? await syncDrawing(P, name, path) : null;
+  const m = { ...r.model, generatedFile: r.from || undefined }, text = JSON.stringify(m, null, indent(path));
+  await P.writeFile(name, path, text);
+  await written?.(path, m, text);
+  const s = r.from ? await (sync ? sync(path) : syncDrawing(P, name, path)) : null;
   return s?.messages || [];
 }
 
 /** The project's drawings in its Preferred Language `lang`, but those with a language of their own (Source Properties):
  *  { changed: [drawing], messages }. `only(path)`: those of a device alone (its folder's: #7192, a device's language
- *  changed). */
-export async function drawingsInLanguage(P, name, lang, { only = null } = {}) {
+ *  changed). `hooks`: the interface's (drawingToLanguage's before, written, sync). */
+export async function drawingsInLanguage(P, name, lang, { only = null, ...hooks } = {}) {
   const own = (await P.readProject(name)).sourceLanguage || {};
   const changed = [], messages = [];
   const pj = await P.readProject(name);
   for (const f of (await P.fileTree(name)).filter(p => kindOf(p))) {
     if (own[f] || ownBench(pj, f) || (only && !only(f))) continue;   // (a project's bench: no HDL, #6834)
-    const r = await drawingToLanguage(P, name, f, lang);
+    const r = await drawingToLanguage(P, name, f, lang, hooks);
     if (r) { changed.push(f); messages.push(...r); }
   }
   return { changed, messages };
@@ -409,8 +414,9 @@ export async function drawingsInLanguage(P, name, lang, { only = null } = {}) {
 
 /** Source Properties' language of a drawing (#6801): one of LANGUAGE_IDS (its own, kept when the Preferred Language
  *  changes; a VHDL one's standard its HDL file's), or '' (the project's, following it); its HDL file made again in its
- *  HDL: { changed, language: 'vhdl' | 'verilog', id: the language it is in now (LANGUAGE_IDS), messages }. */
-export async function setSourceLanguage(P, name, drawing, choice) {
+ *  HDL (`hooks`: the interface's, drawingToLanguage's): { changed, language: 'vhdl' | 'verilog', id: the language it is
+ *  in now (LANGUAGE_IDS), messages }. */
+export async function setSourceLanguage(P, name, drawing, choice, hooks = {}) {
   const own = parseSourceLanguage(choice) ?? '';
   await P.updateProject(name, pj => {
     const all = { ...pj.sourceLanguage };
@@ -419,7 +425,7 @@ export async function setSourceLanguage(P, name, drawing, choice) {
     return pj;
   });
   const pj = await P.readProject(name), id = sourceLanguageIn(pj, own);
-  const messages = await drawingToLanguage(P, name, drawing, id);
+  const messages = await drawingToLanguage(P, name, drawing, id, hooks);
   return { changed: !!messages, language: hdlOf(id), id, messages: messages || [] };
 }
 

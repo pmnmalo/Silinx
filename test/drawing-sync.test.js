@@ -79,6 +79,28 @@ test('drawingsInLanguage / setSourceLanguage: the drawings in Verilog, their HDL
   assert.equal((await P.readProject('tl')).sourceLanguage, undefined);
 });
 
+test('#6272 drawingsInLanguage / setSourceLanguage with the interface\'s hooks: its editor saved first, given the drawing in its language, its HDL made by the interface\'s sync', async () => {
+  await P.createProject({ name: 'tlh', template: 'traffic-fpga' });
+  const calls = [];
+  const hooks = {
+    before: async f => { calls.push(['before', f]); },
+    written: async (f, m, text) => { calls.push(['written', f, m.lang ?? 'vhdl', JSON.parse(text).generatedFile, text === read('tlh', f)]); },
+    sync: async f => { calls.push(['sync', f]); return D.syncDrawing(P, 'tlh', f); },
+  };
+  await P.updateProject('tlh', p => ({ ...p, preferredLanguage: 'verilog' }));
+  const r = await D.drawingsInLanguage(P, 'tlh', 'verilog', { only: f => f.endsWith('traffic.fsm.json'), ...hooks });
+  assert.deepEqual(r, { changed: ['basys2/src/traffic.fsm.json'], messages: ['basys2/src/traffic.fsm.json: its HDL is now in Verilog, basys2/src/traffic.v (basys2/src/traffic.vhd removed)'] });
+  assert.deepEqual(calls, [['before', 'basys2/src/traffic.fsm.json'], ['written', 'basys2/src/traffic.fsm.json', 'verilog', 'basys2/src/traffic.vhd', true], ['sync', 'basys2/src/traffic.fsm.json']]);
+  // (one in its language already: saved first, nothing written nor made)
+  calls.length = 0;
+  assert.deepEqual(await D.drawingsInLanguage(P, 'tlh', 'verilog', { only: f => f.endsWith('traffic.fsm.json'), ...hooks }), { changed: [], messages: [] });
+  assert.deepEqual(calls, [['before', 'basys2/src/traffic.fsm.json']]);
+  // Source Properties' choice through them too
+  calls.length = 0;
+  const own = await D.setSourceLanguage(P, 'tlh', 'basys2/src/lamps.bool.json', 'verilog', hooks);
+  assert.deepEqual([own.changed, own.id, calls.map(c => c[0])], [true, 'verilog', ['before', 'written', 'sync']]);
+});
+
 test('adoptDrawing: a drawing whose HDL file is in the way says why, a design project\'s naming its module (#4693)', async () => {
   const same = { kind: 'same', path: 'src/m.sch.json', module: 'm', target: 'src/m.vhd', file: 'src/m.vhd' };
   const other = { kind: 'other', path: 'src/m.sch.json', module: 'm', target: 'src/m.vhd', file: 'src/m.vhd', free: 'src/m_sch.vhd' };
