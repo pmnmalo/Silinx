@@ -1,5 +1,6 @@
 // iMPACT-like device configuration: JTAG chain view, scan, program the FPGA (SRAM, volatile)
-// or the board's Platform Flash PROM (non-volatile: the design loads at power-up).
+// or the board's Platform Flash PROM (non-volatile: the design loads at power-up), or its SPI flash behind the FPGA
+// (openFPGALoader's SPI-over-JTAG bridge: the EDGE Spartan 6's, #7480).
 import { api, followJob } from './api.js';
 import { jobLog } from './job-log.js';
 import { h, toast, confirmDlg, dialog } from './ui.js';
@@ -21,6 +22,14 @@ import { procState } from './state-proc.js';
 // (#4683: a Zynq-7000's ARM DAP, the processing system's debug port, kept in BYPASS)
 const roleOf = name => (/^arm_dap/i.test(name) ? 'dap' : /^xcf/i.test(name) ? 'prom' : /^(xc)?(3s|6s|4v|5v|6v|7[akvz])/i.test(name) ? 'fpga' : /^(xc)?(2c|95)/i.test(name) ? 'cpld' : 'other');
 
+// (a board's SPI flash behind its FPGA, written by openFPGALoader on the local server, #7480: shown after the chain's
+// devices, not a JTAG device of its own; not the browser edition's)
+const spiFlashOf = b => (!api.standalone && b?.programmer?.tools?.openFPGALoader?.spiFlash ? (b.flash?.part || 'SPI flash') : null);
+const chainOf = (b, pj) => {
+  const spi = spiFlashOf(b);
+  return [...(b?.jtagChain || [{ name: pj?.device.part || 'xc3s250e', role: 'fpga' }]), ...(spi ? [{ name: spi, role: 'spi' }] : [])];
+};
+
 export function mountImpact(el) {
   const page = h('div', { class: 'page' });
   el.append(page);
@@ -30,7 +39,7 @@ export function mountImpact(el) {
   const pj = S.project;
   const db = S.devices;
   let board = db?.boards.find(b => b.id === pj?.board) || null;
-  let chain = board?.jtagChain || [{ name: pj?.device.part || 'xc3s250e', role: 'fpga' }];
+  let chain = chainOf(board, pj);
   let selPos = Math.max(0, chain.findIndex(d => d.role === 'fpga'));
   let busy = false;
   const sel = () => chain[selPos] || chain[0];
@@ -46,6 +55,8 @@ export function mountImpact(el) {
   const verify = h('input', { type: 'checkbox', checked: true });
   const reload = h('input', { type: 'checkbox' });
   const promBox = h('div', { class: 'prom-box' });
+  const spiVerify = h('input', { type: 'checkbox', checked: true });
+  const spiBox = h('div', { class: 'spi-box' });
   const fpgaBox = h('div', { class: 'imp-fpga' });
   const help = h('div', { class: 'note-box' });
   // the browser edition: a .bit from the disk (its bytes go to the board over WebUSB)
@@ -66,11 +77,11 @@ export function mountImpact(el) {
     chainHost.innerHTML = '';
     chain.forEach((d, i) => {
       if (i) chainHost.append(h('div', { class: 'impact-link' }));
-      const file = d.role === 'fpga' ? fpgaFile : d.role === 'prom' ? promFile : '';
-      const dev = h('div', { class: `impact-dev${i === selPos ? ' sel' : ''}`, title: d.role === 'prom' ? 'Platform Flash PROM: holds the design across power cycles' : d.role === 'fpga' ? 'FPGA (configuration is lost at power-off)' : '' },
+      const file = d.role === 'fpga' ? fpgaFile : d.role === 'prom' || d.role === 'spi' ? promFile : '';
+      const dev = h('div', { class: `impact-dev${i === selPos ? ' sel' : ''}`, title: d.role === 'prom' ? 'Platform Flash PROM: holds the design across power cycles' : d.role === 'spi' ? 'SPI flash behind the FPGA: holds the design across power cycles' : d.role === 'fpga' ? 'FPGA (configuration is lost at power-off)' : '' },
         h('div', { class: 'chipbox' }, d.name.toUpperCase()),
         h('div', {}, file && i === selPos ? h('b', {}, bitfile.value.split('/').pop() || '(no file)') : file ? h('span', {}, file.split('/').pop()) : h('span', { class: 'bypass' }, 'bypass')),
-        h('div', { style: { color: 'var(--grey-6)', fontSize: '11px' } }, `${d.role === 'prom' ? 'PROM' : d.role === 'fpga' ? 'FPGA' : d.role === 'dap' ? 'ARM DAP' : d.role} · position ${i + 1}`));
+        h('div', { style: { color: 'var(--grey-6)', fontSize: '11px' } }, d.role === 'spi' ? 'SPI flash · behind the FPGA' : `${d.role === 'prom' ? 'PROM' : d.role === 'fpga' ? 'FPGA' : d.role === 'dap' ? 'ARM DAP' : d.role} · position ${i + 1}`));
       dev.addEventListener('click', () => selectDevice(i));
       chainHost.append(dev);
     });
@@ -80,15 +91,16 @@ export function mountImpact(el) {
     selPos = i;
     const d = sel();
     bitData = null;   // (a .bit chosen for the other device)
-    bitfile.value = d.role === 'prom' ? promFile : fpgaFile;
+    bitfile.value = d.role === 'prom' || d.role === 'spi' ? promFile : fpgaFile;
     promBox.hidden = d.role !== 'prom';
-    fpgaBox.hidden = d.role === 'prom';
+    spiBox.hidden = d.role !== 'spi';
+    fpgaBox.hidden = d.role === 'prom' || d.role === 'spi';
     renderChain(); loadBitInfo();
   };
 
   boardSel.addEventListener('change', () => {
     board = db.boards.find(b => b.id === boardSel.value) || null;
-    chain = board?.jtagChain || [{ name: pj?.device.part || 'fpga', role: 'fpga' }];
+    chain = chainOf(board, pj);
     selectDevice(Math.max(0, chain.findIndex(d => d.role === 'fpga')));
     renderHelp();
   });
@@ -201,6 +213,19 @@ export function mountImpact(el) {
     } catch { /* ignore */ }
   };
 
+  // (the SPI flash behind the FPGA, openFPGALoader's: program, verified unless unticked, #7480)
+  const programSpi = async () => {
+    const name = sel().name.toUpperCase(), file = bitfile.value.trim();
+    if (!await confirmDlg('Program Flash', `Write ${file} into the ${name} SPI flash?\n\nThe FPGA then loads the design from it at every power-up.`)) return;
+    await runJob(`Programming the ${name} SPI flash`, () => api.prom({ project: pj?.name, board: board?.id, op: 'program', bitfile: file, verify: spiVerify.checked }),
+      `${name} SPI flash programmed${spiVerify.checked ? ' and verified' : ''}.`);
+  };
+  spiBox.append(
+    h('div', { style: { display: 'flex', gap: '16px', margin: '4px 0 8px' } }, h('label', { style: { margin: 0 } }, spiVerify, ' Verify after programming')),
+    h('div', { style: { display: 'flex', gap: '8px' } }, h('button', { class: 'btn primary', onclick: programSpi }, 'Program Flash')),
+    h('div', { style: { color: 'var(--grey-4)', marginTop: '6px' } },
+      'The flash image is build/<top>_prom.bit (generated with StartUpClk:CCLK by "Generate Programming File"), written by openFPGALoader through the FPGA (its SPI-over-JTAG bridge) over the board\'s USB; the FPGA loads it at every power-up.'));
+
   fpgaBox.append(h('div', { style: { display: 'flex', gap: '8px' } },
     h('button', { class: 'btn primary', onclick: programFpga }, 'Program FPGA'),
     h('span', { style: { color: 'var(--grey-4)', alignSelf: 'center' } }, 'Loads the FPGA directly (volatile: lost at power-off). Select the PROM in the chain to store the design in flash.')));
@@ -229,7 +254,7 @@ export function mountImpact(el) {
       h('label', {}, 'Configuration file (.bit):'), bitRow),
     info, chainHost,
     h('div', { class: 'imp-scan', style: { margin: '6px 0' } }, h('button', { class: 'btn', onclick: scan }, 'Initialize Chain (Scan)')),
-    fpgaBox, promBox,
+    fpgaBox, promBox, spiBox,
     help);
   renderHelp();
   selectDevice(selPos);

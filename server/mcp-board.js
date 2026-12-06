@@ -117,7 +117,7 @@ export const BOARD_TOOLS = [
   },
   {
     name: 'program_prom', title: 'Program, verify, back up or erase the PROM',
-    description: 'The board\'s Platform Flash PROM (the Basys2\'s XCF02S, the Nexys2\'s XCF04S), through adepttool and the board\'s USB: op program (the PROM erased and the project\'s build/<top>_prom.bit written, run_process bitstream first; verified unless verify false; the FPGA then loaded from it with reconfigure), verify (its contents against that file), read (a backup into build/prom-backup/), erase (the board then boots no design from flash), reconfigure (the FPGA loaded from the PROM: the mode jumper on ROM). Another device\'s file is refused unless force. A trusted project only. Returns the log.',
+    description: 'The board\'s Platform Flash PROM (the Basys2\'s XCF02S, the Nexys2\'s XCF04S), through adepttool and the board\'s USB, or the EDGE Spartan 6\'s SPI flash through openFPGALoader (program only, #7480): op program (the PROM erased and the project\'s build/<top>_prom.bit written, run_process bitstream first; verified unless verify false; the FPGA then loaded from it with reconfigure), verify (its contents against that file), read (a backup into build/prom-backup/), erase (the board then boots no design from flash), reconfigure (the FPGA loaded from the PROM: the mode jumper on ROM). Another device\'s file is refused unless force. A trusted project only. Returns the log.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT,
       op: { type: 'string', enum: PROM_OPS, description: 'What to do: program, verify, read (a backup), erase, reconfigure.' },
@@ -132,7 +132,8 @@ export const BOARD_TOOLS = [
       const job = await waited(() => startProm({ project: name, op, verify, reconfigure, force }), signal, `the PROM's ${op}`);
       // (the log's commands with no path of this computer's: the programmer's, its scripts')
       const redact = await redactor(), lines = job.lines.map(l => pathless(redact(l))), ok = job.status === 'ok', backup = buildFile(job.result?.outfile);
-      const done = { program: `The PROM programmed${verify ? ' and verified' : ''}${reconfigure ? '; FPGA loaded from the PROM (DONE)' : ''}.`, verify: 'The PROM verified: contents match.',
+      const flash = job.result?.flash;
+      const done = { program: flash ? `The SPI flash (${flash}) programmed${verify ? ' and verified' : ''}.` : `The PROM programmed${verify ? ' and verified' : ''}${reconfigure ? '; FPGA loaded from the PROM (DONE)' : ''}.`, verify: 'The PROM verified: contents match.',
         read: `PROM backup saved in ${backup}.`, erase: 'The PROM erased.', reconfigure: 'FPGA loaded from the PROM (DONE).' }[op];
       return { text: [ok ? done : `The PROM's ${op} failed: ${redact(job.error || 'see the log')}`, '', ...lines.slice(-40)].join('\n'), isError: !ok,
         data: { project: name, op, ok, ...(op === 'read' && ok ? { backup } : {}), log: lines },

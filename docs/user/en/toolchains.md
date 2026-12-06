@@ -295,3 +295,12 @@ On the **iMPACT** page, select the PROM in the JTAG chain (Basys2: XCF02S) for *
 (Basys2: JP3). Uses `scripts/xcf_prog.py` (adepttool) over the board's USB; the browser edition does
 the same over WebUSB (`core/xcf.js`, Chrome / Edge, Chrome on Android), its backup downloaded as `prom-<date>.bin`.
 
+### SPI flash behind the FPGA: the EDGE Spartan 6
+
+The EDGE Spartan 6's W25Q80DV SPI flash is not a JTAG device of its own: the iMPACT page shows it after the FPGA
+(*SPI flash · behind the FPGA*); selected, *Program Flash* writes `build/<top>_prom.bit` into it, verified unless *Verify
+after programming* is unticked, with openFPGALoader through the FPGA's SPI-over-JTAG bridge over the board's USB
+(`openFPGALoader -c ft2232 --fpga-part xc6slx9tqg144 -f --verify`, #7480). The FPGA loads it at every power-up (its mode
+pins are fixed to Master SPI). Running Silinx locally only; writing is all openFPGALoader does there (no verify, erase,
+back-up or reload of its own).
+

@@ -226,6 +226,9 @@ export const PT = {
   'Another operation is running': 'Outra operação está em curso', 'Scan finished.': 'Scan concluído.',
   // (the open families' Configure Target Device, #2298: web/js/i18n-program.js)
   'Program Flash': 'Programar Flash',
+  // (a board's SPI flash behind its FPGA, openFPGALoader's: the EDGE Spartan 6's, #7480)
+  'SPI flash · behind the FPGA': 'Flash SPI · atrás da FPGA', 'SPI flash behind the FPGA: holds the design across power cycles': 'Flash SPI atrás da FPGA: guarda o projeto quando a placa é desligada',
+  'The flash image is build/<top>_prom.bit (generated with StartUpClk:CCLK by "Generate Programming File"), written by openFPGALoader through the FPGA (its SPI-over-JTAG bridge) over the board\'s USB; the FPGA loads it at every power-up.': 'A imagem da flash é build/<top>_prom.bit (gerada com StartUpClk:CCLK por "Generate Programming File"), escrita pelo openFPGALoader através da FPGA (a sua ponte SPI sobre JTAG) pelo USB da placa; a FPGA carrega-a sempre que é ligada.',
   '(no board)': '(sem placa)', '(missing)': '(em falta)', '(primitive)': '(primitiva)', '(no top module)': '(sem módulo de topo)', 'No top module: set one in the Design pane first.': 'Sem módulo de topo: defina-o primeiro no painel Design.',
   'Not yet tested on a real board.': 'Ainda não testado numa placa real.', 'No board selected: choose one in Design Properties.': 'Nenhuma placa selecionada: escolha uma nas Propriedades do Desenho.',
   // editor

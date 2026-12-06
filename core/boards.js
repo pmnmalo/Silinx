@@ -482,7 +482,7 @@ export const BOARDS = [
       preferred: 'openFPGALoader',
       tools: {
         impact: { cable: 'auto', position: 1, onboard: true, verified: false, note: 'On-board USB JTAG through an FT2232H (U14; USB Type-B, micro-USB before 2019; JTAG also on header J3), works with iMPACT and ChipScope Pro per the EDGE User Manual v3.1 (FTDI driver needed). Loads over JTAG are lost at power-off or PROG.' },
-        openFPGALoader: { cable: 'ft2232', position: 0, onboard: true, verified: true, note: 'The on-board FT2232H (U14) with the generic ft2232 cable: detect, SRAM load and SPI flash (with --fpga-part xc6slx9tqg144) checked on a real board; the FT2232H also carries the USB-UART.' },
+        openFPGALoader: { cable: 'ft2232', position: 0, onboard: true, verified: true, spiFlash: { fpgaPart: 'xc6slx9tqg144' }, note: 'The on-board FT2232H (U14) with the generic ft2232 cable: detect, SRAM load and SPI flash (with --fpga-part xc6slx9tqg144) checked on a real board; the FT2232H also carries the USB-UART.' },
       },
     },
     source: 'EDGE Spartan 6 Master UCF rev 3.2 (Invent Logics)',

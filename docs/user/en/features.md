@@ -414,7 +414,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   logic, SRLs, distributed and block RAM, multipliers, clock buffers and DCMs (CLK0/90/180/270,
   CLK2X, CLKDV and CLKFX at their real frequencies).
 - **Programming** (iMPACT-like): the FPGA (volatile) or the board's Platform Flash PROM (boots at
-  power-up). In the browser over USB (WebUSB: Chrome or Edge on a computer, Chrome on an Android
+  power-up), or the EDGE Spartan 6's SPI flash with openFPGALoader (#7480). In the browser over USB (WebUSB: Chrome or Edge on a computer, Chrome on an Android
   tablet), with no programming tool to install (see the [guide](getting-started.md) for the
   Windows driver and the Linux rule); running Silinx locally also with openFPGALoader,
   xc3sprog, Digilent Adept (`djtgcfg`), ISE iMPACT or **adepttool** (Basys2 on macOS).
