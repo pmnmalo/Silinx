@@ -3,13 +3,20 @@
 // dark low, hollow floating: a pin no program drives and nothing links), its LED L (D13) and its power LED. The pins'
 // names are data (the board's, core/system-doc.js MCU_BOARDS). Its headers are where the circuit's part has its pins
 // (core/circuit-boards.js: BOARD_ART, the part's pins), and its drawing (arduinoArt) is the circuit editor's too (#5366).
-import { boardFrame, svgText, ic } from './emulator-pcb.js';
+import { boardFrame, svgText, ic, mountingHoles } from './emulator-pcb.js';
 import { ledLook } from './emulator-paint.js';
 import { BOARD_ART, BOARD_PARTS } from '/core/circuit-boards.js';
 
 const C = { pcb: '#00748a', edge: '#004f5e', metal: '#b9bec2', metalEdge: '#7d8286', black: '#151515', dark: '#202020', silk: '#eaf6f8' };
 // an Uno's headers, [first, last, row] on the grid (its power header's first pin not connected)
 const UNO_HEADERS = [[0, 9, 0], [11, 18, 0], [4, 11, 19], [13, 18, 19]];
+
+// the Uno's outline and its mounting holes (#6275, #5636), 180 px an inch, its digital headers at the top: its outline
+// KiCad's Arduino_UNO_R3 footprint's (68.58 x 53.34 mm, the right edge out 2.54 mm from 10.8 to 342 px, its corners cut
+// at 45°), its four holes of 3.2 mm Arduino's reference drawing's (14.0, 2.5), (15.3, 50.7), (66.1, 7.6), (66.1, 35.5)
+// mm from its bottom left corner; 1 px in, for the edge's stroke
+const UNO_OUTLINE = 'M1 1 H457.2 L467 10.8 V91.8 L485 109.8 V342 L467 360 V377 H1 Z';
+const UNO_HOLES = [[99, 360], [108, 18], [468, 324], [468, 126]];
 
 /** The board's drawing: { art (an SVG's body), W, H, at(pin) its place, l and on its LEDs' places }. */
 export function arduinoArt(board) {
@@ -30,7 +37,8 @@ export function arduinoArt(board) {
       + Array.from({ length: x1 - x0 + 1 }, (_, i) => `<rect x="${s.x + i * a.pitch - 3}" y="${s.y - 3}" width="6" height="6" fill="${C.metalEdge}"/>`).join(''); }).join('');
   const mhz = `${board.clockHz / 1e6} MHz`;
   const l = nano ? { x: 340, y: 56 } : { x: at('D13').x, y: 62 }, on = nano ? { x: 340, y: 118 } : { x: 405, y: 100 };
-  const art = `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="${nano ? 6 : 12}" fill="${C.pcb}" stroke="${C.edge}" stroke-width="2"/>`
+  const art = (nano ? `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="6" fill="${C.pcb}" stroke="${C.edge}" stroke-width="2"/>`
+    : `<path d="${UNO_OUTLINE}" fill="${C.pcb}" stroke="${C.edge}" stroke-width="2"/>` + mountingHoles(UNO_HOLES, 11.3, 14))
     + pins
     + (nano
       // a Nano: its mini-USB by D12 and D13, its microcontroller in the middle, its reset button

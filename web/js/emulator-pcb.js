@@ -28,7 +28,10 @@ export function svgEl(w, hgt, body) {
   return s;
 }
 
-export const holes4 = (W, H) => [[22, 22], [W - 22, 22], [22, H - 22], [W - 22, H - 22]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9" fill="#d8c67e"/><circle cx="${x}" cy="${y}" r="5" fill="#1b1b1b"/>`).join('');
+export const holes4 = (W, H) => mountingHoles([[22, 22], [W - 22, 22], [22, H - 22], [W - 22, H - 22]], 5, 9);
+/** Mounting holes at `at` ([[x, y]]): each a hole of radius `r` in a gold ring of radius `ring` (#6275: where its board's
+ *  reference drawing has them, #5636). */
+export const mountingHoles = (at, r, ring) => at.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${ring}" fill="#d8c67e" class="emu-hole"/><circle cx="${x}" cy="${y}" r="${r}" fill="#1b1b1b"/>`).join('');
 
 // "<board> — <design> · <clock note>": the names are data (not translated), the note is UI text
 const boardNote = (h, board, title, clockNote) => h('div', { class: 'emu-board-note' },

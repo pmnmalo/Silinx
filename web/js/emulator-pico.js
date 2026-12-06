@@ -8,12 +8,16 @@
 // (core/circuit-boards.js: BOARD_ART, the part's pins), and this drawing is the circuit editor's (web/js/circuit-draw-board.js).
 // The System Emulator draws it too (#5909, picoLayout): each pad's level shown (lit high, dark low, hollow floating), the
 // Pico's (and the Pico 2's) LED lit by GP25; a Pico W's (and a Pico 2 W's) LED is its wireless chip's, not shown.
-import { boardFrame, svgText, ic } from './emulator-pcb.js';
+import { boardFrame, svgText, ic, mountingHoles } from './emulator-pcb.js';
 import { ledLook } from './emulator-paint.js';
 import { BOARD_ART, BOARD_PARTS } from '/core/circuit-boards.js';
 
 // the board's own colours: its green solder mask, its gold pads, its silver parts, its white silkscreen
 const C = { pcb: '#1e7a3e', edge: '#0f4d24', pad: '#d4b25a', hole: '#0f3d1f', metal: '#c7ccd0', metalEdge: '#868c91', silk: '#f4f6f2', button: '#f2f2ee', led: '#7bd88f', can: '#3a3d40' };
+
+// its four mounting holes (#6275, #5636): 2.1 mm, 47 mm apart along its length and 11.4 mm across, 2 mm from its ends
+// and 4.8 mm from its long edges (Raspberry Pi's Pico and Pico 2 datasheets' drawings), 240 px an inch
+const PICO_HOLES = [[18.9, 45.4], [463.1, 45.4], [18.9, 152.6], [463.1, 152.6]];
 
 /** The board's drawing (`id` pico, pico-w, pico2 or pico2-w): { art (an SVG's body), W, H, at(pin) its place, l its LED's
  *  place }. */
@@ -49,7 +53,7 @@ export function picoArt(id = 'pico') {
       + `<path d="M464 50v98M472 58v82" fill="none" stroke="${C.pad}" stroke-width="4"/>` + swd(272, 70)
     : swd(452, 77) + svgText(428, 99, 'DEBUG', { size: 7, fill: C.silk, rotate: true });
   const art = `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="8" fill="${C.pcb}" stroke="${C.edge}" stroke-width="2"/>`
-    + pads + usb + bootsel + led + chips + end
+    + pads + usb + bootsel + led + chips + end + mountingHoles(PICO_HOLES, 9.9, 12)
     + svgText(w ? 230 : 330, 158, w ? (two ? 'Raspberry Pi Pico 2 W' : 'Raspberry Pi Pico W') : two ? 'Raspberry Pi Pico 2' : 'Raspberry Pi Pico', { size: 10, fill: C.silk })
     + labels;
   return { art, W, H, at, l };
