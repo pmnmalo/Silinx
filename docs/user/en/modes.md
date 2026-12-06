@@ -60,7 +60,7 @@ no menu to change it.
   are a terminal of their own (a Pico's and an ESP32's console is their REPL's), and a click on a header pin no shield
   uses holds it at 0 or 1 or makes it a push button.
 - **Multi-device**: an empty bench, or a System example (uart-avr, spi-avr, i2c-avr, regs-avr, uart-fpga-pic24, adc-pmod,
-  uart-fpga-pico, uart-fpga-esp32, uart-fpga-microbit, uart-zynq, regs-zynq; uart-fpga-pic24 was named uart-pic24 before, a name that still
+  uart-fpga-pico, uart-fpga-esp32, uart-fpga-microbit, uart-zynq, regs-zynq, uart-two-fpga; uart-fpga-pic24 was named uart-pic24 before, a name that still
   opens it, in a link too; uart-pico and uart-esp32 are now the Pico's and the ESP32's own Board examples).
 
 Systems, and with them the processor boards, are in the development build until they are stable.

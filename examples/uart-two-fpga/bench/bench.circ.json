@@ -1,0 +1,67 @@
+{
+  "format": "silinx-circuit",
+  "version": 1,
+  "name": "bench",
+  "lang": "vhdl",
+  "system": "uart_two_fpga",
+  "parts": [
+    {
+      "id": "F1",
+      "type": "fpga-basys2",
+      "x": 40,
+      "y": 0,
+      "label": "sender",
+      "module": "uart",
+      "variant": "250",
+      "constraints": "sender/uart.ucf",
+      "lang": "vhdl",
+      "interfaces": [
+        {
+          "name": "uart",
+          "kind": "uart",
+          "tx": "JA2",
+          "rx": "JA3",
+          "baud": 9600,
+          "frame": "8N1"
+        }
+      ],
+      "modules": [
+        "uart_rx",
+        "sevenseg"
+      ]
+    },
+    {
+      "id": "F2",
+      "type": "fpga-nexys2",
+      "x": 120,
+      "y": 0,
+      "label": "receiver",
+      "module": "show",
+      "variant": "500",
+      "constraints": "receiver/show.ucf",
+      "lang": "vhdl",
+      "modules": [
+        "uart_rx",
+        "sevenseg"
+      ],
+      "interfaces": [
+        {
+          "name": "uart",
+          "kind": "uart",
+          "rx": "JA3",
+          "baud": 9600,
+          "frame": "8N1"
+        }
+      ]
+    }
+  ],
+  "wires": [],
+  "cables": [
+    {
+      "id": "serial",
+      "a": "sender.uart",
+      "b": "receiver.uart"
+    }
+  ],
+  "vhdlStandard": "2008"
+}
