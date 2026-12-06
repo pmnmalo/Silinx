@@ -67,6 +67,59 @@ test('a folder renamed or deleted (its files), and the settings the backend chan
   assert.equal(files.get('src/b.v'), 'B');
 });
 
+// #7411: a backend whose folders are kept on their own, as a disk's: made by a write or a move, left by a deletion
+function folderBackend() {
+  const b = backend(), dirs = new Set(['src', 'lib']);
+  const parents = p => p.split('/').slice(0, -1).map((_, i, a) => a.slice(0, i + 1).join('/'));
+  const { writeFile, deleteFile, renameFile } = b.api;
+  b.api.writeFile = async (n, p, t) => { for (const d of parents(p)) dirs.add(d); return writeFile(n, p, t); };
+  b.api.deleteFile = async (n, p) => { for (const d of [...dirs]) if (d === p || d.startsWith(`${p}/`)) dirs.delete(d); return deleteFile(n, p); };
+  b.api.renameFile = async (n, from, to) => {
+    for (const d of parents(to)) dirs.add(d);
+    for (const d of [...dirs]) if (d === from || d.startsWith(`${from}/`)) { dirs.delete(d); dirs.add(to + d.slice(from.length)); }
+    if (b.files.has(from)) dirs.delete(from);
+    return renameFile(n, from, to);
+  };
+  return { ...b, dirs };
+}
+
+test('#7411 a folder renamed: its Undo removes its new folder (its empty sub-folders), its Redo its old one', async () => {
+  const b = folderBackend();
+  const h = createHistory(b.api, { project: () => 'P', files: () => [...b.files.keys()], flush: async () => {} });
+  await b.api.writeFile('P', 'lib/sim/t.vhd', 'T');
+  await h.run('Rename Folder', () => b.api.renameFile('P', 'lib', 'nexys2'));
+  assert.deepEqual([...b.dirs].sort(), ['nexys2', 'nexys2/sim', 'src']);
+  await h.undo();
+  assert.deepEqual([...b.files.keys()].sort(), ['lib/sim/t.vhd', 'lib/x.vhd', 'lib/y.vhd', 'src/a.vhd', 'src/b.v']);
+  assert.deepEqual([...b.dirs].sort(), ['lib', 'lib/sim', 'src'], 'no empty folder left of nexys2');
+  await h.redo();
+  assert.deepEqual([...b.files.keys()].sort(), ['nexys2/sim/t.vhd', 'nexys2/x.vhd', 'nexys2/y.vhd', 'src/a.vhd', 'src/b.v']);
+  assert.deepEqual([...b.dirs].sort(), ['nexys2', 'nexys2/sim', 'src'], 'no empty folder left of lib');
+  // a file another command put in it since: the folder kept (its own empty sub-folder too: only the folder renamed goes)
+  await h.undo();
+  await b.api.writeFile('P', 'nexys2/notes.txt', 'n');
+  await h.redo();
+  await h.undo();
+  assert.deepEqual([...b.dirs].sort(), ['lib', 'lib/sim', 'nexys2', 'nexys2/sim', 'src']);
+  assert.equal(b.files.get('nexys2/notes.txt'), 'n');
+});
+
+test('#7411 the folders a command makes otherwise stay: a new project\'s empty device folders, a file renamed into a new folder', async () => {
+  const b = folderBackend();
+  for (const d of ['basys2', 'basys2/src', 'basys2/sim', 'basys2/constraints']) b.dirs.add(d);
+  const h = createHistory(b.api, { project: () => 'P', files: () => [...b.files.keys()], flush: async () => {} });
+  // (New Source: the first file of the new project's basys2/src; its Undo keeps the device's folder and its empty sub-folders)
+  await h.run('New Source', () => b.api.writeFile('P', 'basys2/src/top.vhd', 'T'));
+  await h.undo();
+  assert.equal(b.files.has('basys2/src/top.vhd'), false);
+  assert.deepEqual([...b.dirs].sort(), ['basys2', 'basys2/constraints', 'basys2/sim', 'basys2/src', 'lib', 'src']);
+  // (a file renamed, not a folder: as before)
+  await h.run('Rename', () => b.api.renameFile('P', 'lib/x.vhd', 'src/x.vhd'));
+  await h.undo();
+  await h.redo();
+  assert.deepEqual([...b.dirs].sort(), ['basys2', 'basys2/constraints', 'basys2/sim', 'basys2/src', 'lib', 'src']);
+});
+
 test('nested commands make one step; no change, no step; a new command clears Redo; the build folder and the documents\' saves are left out', async () => {
   const { api, files, h } = setup();
   await h.run('Outer', async () => { await api.writeFile('P', 'src/a.vhd', '1'); await h.run('Inner', () => api.writeFile('P', 'src/b.v', '2')); });

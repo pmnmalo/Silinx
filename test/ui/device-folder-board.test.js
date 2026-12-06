@@ -1,6 +1,6 @@
 // UI (#7410, the maintainer's decision, 2026-12-05): a single device's folder renamed with its board. traffic-fpga in its
 // basys2/ given the Nexys2 in Design Properties: its folder nexys2/, said in the console, its drawings' links and its bench's
-// device following, the project checking as before; one Undo brings basys2/ and the Basys2 back. In Portuguese, its line.
+// device following, the project checking as before; one Undo brings basys2/ and the Basys2 back, no empty nexys2/ left on disk (#7411). In Portuguese, its line.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -49,6 +49,8 @@ uiTest('#7410 Design Properties: basys2/ renamed nexys2/ with its board, its lin
   await page.waitFor(() => window.Silinx.project.board === 'basys2', [], { what: 'the Basys2 back' });
   await page.waitFor(() => (window.Silinx.project.constraints || '').startsWith('basys2/'), [], { what: 'basys2/ back' });
   assert.deepEqual(await page.eval(async () => [...new Set((await import('/js/state-files.js')).filesState.fileTree.map((f) => f.split('/')[0]))].filter((f) => /^(basys2|nexys2)$/.test(f))), ['basys2']);
+  // (on disk too: no empty folder of nexys2/ left, #7411)
+  assert.deepEqual(roots('Fold7410').filter((f) => /^(basys2|nexys2)$/.test(f)), ['basys2']);
   // in Portuguese: its line
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
