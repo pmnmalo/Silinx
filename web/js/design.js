@@ -143,7 +143,8 @@ export function renderHierarchy() {
     // drawing's views kept, #7516: a device's row its language)
     badges.splice(0, badges.length, ...withoutHdlBadges(badges).filter(b => !inLib || b.base || !isHdlBadge(b.text)));
     const it = treeItem({
-      label, meta: info ? `(${(sch || file).split('/').pop()})` : prim ? '(primitive)' : '(missing)', ico: isTop ? 'moduleTop' : sch ? viewIcon(sch) : cSrc ? 'file' : info ? (info.lang === 'vhdl' ? 'vhdl' : 'verilog') : prim ? 'chip' : 'err',
+      // (its file in its tip, not on the row: its badges say what it is drawn as, #7576; a primitive's, a missing one's said)
+      label, meta: info ? null : prim ? '(primitive)' : '(missing)', title: info ? (sch || file) : null, ico: isTop ? 'moduleTop' : sch ? viewIcon(sch) : cSrc ? 'file' : info ? (info.lang === 'vhdl' ? 'vhdl' : 'verilog') : prim ? 'chip' : 'err',
       cls: isTop ? 'top-mod' : !instName && depth === 0 && hasTops && !inLibrary(file) ? 'unused' : '', key: `m:${path}`, open: depth < 2, badges, tags: info && inLibrary(sch || file) ? [LIBRARY_TAG] : [], module: modName, mark: info ? gitMark([sch, file]) : null, source: info ? { file: drawn || file, pair: true } : null,
       onSelect: () => select(drawn ? { type: viewKind(drawn), file: drawn, module: modName, path, instName } : { type: 'module', module: modName, file, path, instName, sch, wizard: wz }),
       // (a design project's test bench, its HDL hidden: simulated, #3780)
@@ -213,7 +214,8 @@ export function renderHierarchy() {
   for (const [f, c] of Object.entries(cState.cFailed || {})) {
     if (designState.modules.some(m => m.file === f)) continue;
     const at = c.diagnostics[0], menu = e => fileContextMenu(e, f);
-    const it = treeItem({ label: c.module || f.split('/').pop(), meta: `(${f.split('/').pop()})`, ico: 'err', cls: c.module && isTopName(c.module) ? 'top-mod' : '', key: `c:${f}`, source: { file: f, pair: false }, mark: gitMark([f]),
+    // (its file its tip, as a module's row's, #7576; a C file with no module named, its name its label)
+    const it = treeItem({ label: c.module || f.split('/').pop(), meta: null, title: f, ico: 'err', cls: c.module && isTopName(c.module) ? 'top-mod' : '', key: `c:${f}`, source: { file: f, pair: false }, mark: gitMark([f]),
       badges: [{ text: cBadge(f), base: true, title: 'Open', open: () => openFile(f), context: menu },
         { text: 'No HDL', warn: true, title: 'Its HDL cannot be made: its errors are in the Console', open: () => openFile(at?.file || f, at?.line), context: menu }],
       onSelect: () => select({ type: 'file', file: f }), onOpen: () => openFile(f), onContext: menu });
@@ -286,7 +288,8 @@ function fileRow(f) {
 function cpuRow(f, lang, node) {
   const menu = e => viewContextMenu(e, f);
   const badges = cpuBadges(f, { lang, node, badge: viewBadge(f), noun: viewNoun(f), open: () => openView(f), openCode: c => openFile(c), menu });
-  const it = treeItem({ label: cpuModule(f), meta: `(${f.split('/').pop()})`, ico: viewIcon(f), key: `cpu:${f}`, source: { file: f, pair: true }, badges, mark: gitMark([f]), onSelect: () => select({ type: viewKind(f), file: f }), onOpen: () => openView(f), onContext: menu });
+  const it = treeItem({ label: cpuModule(f), meta: null, title: f, ico: viewIcon(f),   // (its file its tip, #7576)
+    key: `cpu:${f}`, source: { file: f, pair: true }, badges, mark: gitMark([f]), onSelect: () => select({ type: viewKind(f), file: f }), onOpen: () => openView(f), onContext: menu });
   it.setLeaf();
   return it;
 }

@@ -67,7 +67,7 @@ const EXAMPLES = {
     rows: [
       'circuit H_gates-fpga [Circuit*] (bench.circ.json)',
       '  chip Basys2 [VHDL-2008] (xc3s250e-4-cp132)',
-      '    moduleTop gates [Schematic*] [VHDL-2008] (gates.sch.json)',
+      '    moduleTop gates [Schematic*] [VHDL-2008]',
     ],
     tips: ['H_gates-fpga: Circuit (Open)', 'Basys2: VHDL-2008 (Its language: change it in its Properties, on the bench)', 'gates: Schematic (Base: its HDL is generated from it) VHDL-2008 (Generated from the schematic)'],
   },
@@ -75,11 +75,11 @@ const EXAMPLES = {
     rows: [
       'circuit H_traffic-fpga [Circuit*] (bench.circ.json)',
       '  chip Basys2 [VHDL-2008] (xc3s250e-4-cp132)',
-      '    moduleTop top [VHDL-2008*] (top.vhd)',
-      '      verilog u_display : sevenseg [Verilog*] [VHDL-2008] (sevenseg.v)',
-      '      fsm u_fsm : traffic [FSM*] [Schematic] [VHDL-2008] (traffic.fsm.json)',
-      '      algebra u_lamps : lamps [Algebra*] [Schematic] [VHDL-2008] (lamps.bool.json)',
-      '      vhdl u_timer : timer [VHDL-2008*] (timer.vhd)',
+      '    moduleTop top [VHDL-2008*]',
+      '      verilog u_display : sevenseg [Verilog*] [VHDL-2008]',
+      '      fsm u_fsm : traffic [FSM*] [Schematic] [VHDL-2008]',
+      '      algebra u_lamps : lamps [Algebra*] [Schematic] [VHDL-2008]',
+      '      vhdl u_timer : timer [VHDL-2008*]',
     ],
     tips: [
       'H_traffic-fpga: Circuit (Open)',   // (the project's row: its bench, #6834)
@@ -95,12 +95,12 @@ const EXAMPLES = {
     rows: [
       'circuit H_blinky-fpga [Circuit*] (bench.circ.json)',
       '  chip Basys2 [VHDL-2008] (xc3s250e-4-cp132)',
-      '    moduleTop top [VHDL-2008*] (top.vhd)',
-      '      vhdl u_count : bcd_counter [VHDL-2008*] (bcd_counter.vhd)',
-      '      verilog u_display : sevenseg [Verilog*] [VHDL-2008] (sevenseg.v)',
-      '      vhdl u_knight : knight [VHDL-2008*] (knight.vhd)',
-      '      verilog u_pre : prescaler [Verilog*] [VHDL-2008] (counter.v)',
-      '      asm u_speed : speed_ctrl [ASM*] [VHDL-2008] (speed_ctrl.asm.json)',
+      '    moduleTop top [VHDL-2008*]',
+      '      vhdl u_count : bcd_counter [VHDL-2008*]',
+      '      verilog u_display : sevenseg [Verilog*] [VHDL-2008]',
+      '      vhdl u_knight : knight [VHDL-2008*]',
+      '      verilog u_pre : prescaler [Verilog*] [VHDL-2008]',
+      '      asm u_speed : speed_ctrl [ASM*] [VHDL-2008]',
     ],
     tips: [
       'H_blinky-fpga: Circuit (Open)',   // (the project's row: its bench, #6834)
@@ -141,7 +141,7 @@ uiTest('Design pane (#1303): a module defined again in another file keeps the fi
   await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((r) => r.querySelector('.ico')?.dataset.ico === 'warn'), [], { what: 'the redefined row' });
   const r = (await rows(page)).filter((x) => /xxx/.test(x));
   assert.equal(r.length, 2, r.join(' | '));
-  assert.ok(r.some((x) => /^\s*vhdl xxx \[VHDL-93\*\] \(second\.vhd\)$/.test(x)), r.join(' | '));
+  assert.ok(r.some((x) => /^\s*vhdl xxx \[VHDL-93\*\]$/.test(x)), r.join(' | '));   // (its file its tip, #7576)
   assert.ok(r.some((x) => /^\s*warn xxx \(first\.vhd, redefined in second\.vhd\)$/.test(x)), r.join(' | '));
   // (the library's warning, as before)
   assert.deepEqual(await page.eval(() => window.SilinxApp.S.lib.errors.map((e) => `${e.severity} ${e.file}: ${e.message}`)), ["warning xc3s250e/src/second.vhd: module 'xxx' redefined (previous in xc3s250e/src/first.vhd)"]);
@@ -254,7 +254,7 @@ uiTest('every source has its HDL (#207): a schematic without an HDL file gets it
   assert.deepEqual(await rows(page), [
     'circuit teste [Circuit*] (bench.circ.json)',
     '  chip xc3s250e-4-cp132 [VHDL-93]',
-    '    moduleTop esq [Schematic*] [VHDL-93] (esq.sch.json)',
+    '    moduleTop esq [Schematic*] [VHDL-93]',
     // (the decoder's block: its composition, not the HDL entity generated for it, esq_d2_4e, #4984)
     '      schematic xlxi_1 : D2_4E [Schematic*] [VHDL-93] (composition)',
     '        schematic U0 : D1_2E [Schematic*] [VHDL-93] (composition)',
@@ -309,7 +309,7 @@ for (const [lang, L, ext] of [['vhdl', 'VHDL-93', 'vhd'], ['verilog', 'Verilog',
       assert.equal(readStamp(await readWs(env, pj, hdl)).body, viewHdl(k.file, JSON.stringify({ ...d, generatedFile: undefined })).text, hdl);
       await page.waitFor((n) => [...document.querySelectorAll('#hier .row')].some((r) => r.querySelector('.lbl').textContent === n), [k.name]);
       const row = (await rows(page)).find((r) => r.trim().startsWith(`${k.ico} ${k.name} `));
-      assert.equal(row?.trim(), `${k.ico} ${k.name} [${k.badge}*]${k.views || ''} [${L}] (${k.file.split('/').pop()})`);
+      assert.equal(row?.trim(), `${k.ico} ${k.name} [${k.badge}*]${k.views || ''} [${L}]`);   // (its file its tip, #7576)
     }
     assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
   });
@@ -486,7 +486,7 @@ uiTest('drawings whose base was their HDL (before #220) that cannot be made agai
   assert.deepEqual(await rows(page), [
     'circuit H_mig_sch [Circuit*] (bench.circ.json)',
     '  chip Basys2 [VHDL-2008] (xc3s250e-4-cp132)',
-    '    moduleTop gates [VHDL-2008*] (gates.vhd)',
+    '    moduleTop gates [VHDL-2008*]',
   ]);
   await page.openProject('H_mig_sch');
   assert.deepEqual(await consoleAfterOpen(page), []);
@@ -513,11 +513,11 @@ end architecture rtl;
   assert.deepEqual(await rows(page), [
     'circuit H_mig_plain [Circuit*] (bench.circ.json)',
     '  chip Basys2 [VHDL-2008] (xc3s250e-4-cp132)',
-    '    moduleTop top [VHDL-2008*] (top.vhd)',
-    '      verilog u_display : sevenseg [Verilog*] [VHDL-2008] (sevenseg.v)',
-    '      vhdl u_fsm : traffic [VHDL-2008*] (traffic.vhd)',
-    '      algebra u_lamps : lamps [Algebra*] [Schematic] [VHDL-2008] (lamps.bool.json)',
-    '      vhdl u_timer : timer [VHDL-2008*] (timer.vhd)',
+    '    moduleTop top [VHDL-2008*]',
+    '      verilog u_display : sevenseg [Verilog*] [VHDL-2008]',
+    '      vhdl u_fsm : traffic [VHDL-2008*]',
+    '      algebra u_lamps : lamps [Algebra*] [Schematic] [VHDL-2008]',
+    '      vhdl u_timer : timer [VHDL-2008*]',
   ]);
 });
 
@@ -552,7 +552,7 @@ uiTest('a drawing\'s HDL language changed (a schematic\'s Language; a Petri net\
       await page.waitFor((n, l) => [...document.querySelectorAll('#hier .row')].some((r) => r.querySelector('.lbl').textContent === n
         && [...r.querySelectorAll('.badge')].some((b) => b.textContent === l)), [k.name, B], { what: `the row of ${k.name} with [${B}]` });
       const row = (await rows(page)).find((r) => r.trim().startsWith(`${k.ico} ${k.name} `));
-      assert.equal(row?.trim(), `${k.ico} ${k.name} [${k.badge}*]${k.views || ''} [${B}] (${k.file.split('/').pop()})`);
+      assert.equal(row?.trim(), `${k.ico} ${k.name} [${k.badge}*]${k.views || ''} [${B}]`);   // (its file its tip, #7576)
     }
   }
   assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
@@ -568,7 +568,7 @@ uiTest('#2877 Set as Top Module on an instantiated module: it is the first root,
   await page.openProject('H_nested_top');
   await page.leftTab('design');
   const head = ['circuit H_nested_top [Circuit*] (bench.circ.json)', '  chip xc3s250e-4-cp132 [VHDL-93]'];
-  const before = [...head, '    moduleTop a [VHDL-93*] (a.vhd)', '      verilog u_b : b [Verilog*] [VHDL-93] (b.v)'];
+  const before = [...head, '    moduleTop a [VHDL-93*]', '      verilog u_b : b [Verilog*] [VHDL-93]'];
   const tops = () => page.eval(() => [...document.querySelectorAll('#hier .row.top-mod')].map((r) => r.querySelector('.lbl').textContent));
   const setTop = async (label) => {
     await page.treeRow('#hier', label, { right: true, exact: true });
@@ -581,7 +581,7 @@ uiTest('#2877 Set as Top Module on an instantiated module: it is the first root,
   // b, under a, the top: the first root, its icon and its style; a a root after it, b a plain instance under it
   await setTop('u_b : b');
   await page.waitFor(() => window.Silinx.project.top === 'b', [], { what: 'b the top' });
-  const after = [...head, '    moduleTop b [Verilog*] [VHDL-93] (b.v)', '    vhdl a [VHDL-93*] (a.vhd)', '      verilog u_b : b [Verilog*] [VHDL-93] (b.v)'];
+  const after = [...head, '    moduleTop b [Verilog*] [VHDL-93]', '    vhdl a [VHDL-93*]', '      verilog u_b : b [Verilog*] [VHDL-93]'];
   await page.waitFor((n) => document.querySelectorAll('#hier .row').length === n, [after.length], { what: 'b a root' });
   assert.deepEqual(await rows(page), after);
   assert.deepEqual(await tops(page), ['b']);
@@ -613,9 +613,9 @@ uiTest('#3500 a generate chain of 20 000 branches: its instances in the Design p
   await makeProject(env, { name: 'H_gen_chain', top: 'top', files: { 'xc3s250e/src/top.v': TOP, 'xc3s250e/src/chain.v': V, 'xc3s250e/src/vchain.vhd': H, 'xc3s250e/src/leaf.v': LEAF } });
   await page.openProject('H_gen_chain');
   await page.leftTab('design');
-  const want = ['circuit H_gen_chain [Circuit*] (bench.circ.json)', '  chip xc3s250e-4-cp132 [VHDL-93]', '    moduleTop top [Verilog*] [VHDL-93] (top.v)',
-    '      verilog u_c : chain [Verilog*] [VHDL-93] (chain.v)', '        verilog last.u_leaf : leaf [Verilog*] [VHDL-93] (leaf.v)', '        verilog u_other : leaf [Verilog*] [VHDL-93] (leaf.v)',
-    '      vhdl u_v : vchain [VHDL-93*] (vchain.vhd)', '        verilog g.u_leaf : leaf [Verilog*] [VHDL-93] (leaf.v)', '        verilog u_other : leaf [Verilog*] [VHDL-93] (leaf.v)'];
+  const want = ['circuit H_gen_chain [Circuit*] (bench.circ.json)', '  chip xc3s250e-4-cp132 [VHDL-93]', '    moduleTop top [Verilog*] [VHDL-93]',
+    '      verilog u_c : chain [Verilog*] [VHDL-93]', '        verilog last.u_leaf : leaf [Verilog*] [VHDL-93]', '        verilog u_other : leaf [Verilog*] [VHDL-93]',
+    '      vhdl u_v : vchain [VHDL-93*]', '        verilog g.u_leaf : leaf [Verilog*] [VHDL-93]', '        verilog u_other : leaf [Verilog*] [VHDL-93]'];
   await page.waitFor((n) => document.querySelectorAll('#hier .row').length === n, [want.length], { what: 'the hierarchy', timeout: 30000 });
   assert.deepEqual(await rows(page), want);
   await page.treeRow('#hier', 'top', { exact: true });

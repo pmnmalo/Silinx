@@ -102,7 +102,7 @@ uiTest('#4119 regression, view=try on a circuit: the breadboard example opened i
 uiTest('#2869 a Petri net: Share Module… chooses Try it; the link opens the net in its Try it panel', E, async (page) => {
   await makeProject(env, { name: 'PnLink', top: 'ctl', files: { 'xc3s250e/src/ctl.pn.json': JSON.stringify(newPetri('ctl', 'vhdl'), null, 2) } });
   await page.openProject('PnLink');
-  const row = await page.waitFor(() => { const i = [...document.querySelectorAll('#hier .row')].findIndex((r) => /\bctl\b/.test(r.textContent)); return i > 0 ? i : null; }, [], { what: 'the net\'s row' });
+  const row = await page.waitFor(() => { const i = [...document.querySelectorAll('#hier .row')].findIndex((r) => /\bctl\b/.test(r.querySelector('.lbl')?.textContent)); return i > 0 ? i : null; }, [], { what: 'the net\'s row' });
   await shareModule(page, row);
   await page.waitDialog('Share Module');
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay select[data-field=view]').value), 'try');
@@ -141,7 +141,7 @@ uiTest('#2826 Copy Link…: the project\'s and a module\'s menus, the File menu,
   await page.waitConsole(/Share Project: the link of 'traffic-fpga' \(Simulation, tb_traffic\) copied, \d+ characters\./);
   assert.deepEqual(await consoleWarnings(page), [`WARNING: Share Project: the link is ${link.length} characters long: some slide tools cut a link longer than 2000.`]);
   // a module's menu: its module chosen (the Start page's command: the same dialog)
-  const row = await page.eval(() => [...document.querySelectorAll('#hier .row')].findIndex((r) => /\btimer\b/.test(r.textContent)));
+  const row = await page.eval(() => [...document.querySelectorAll('#hier .row')].findIndex((r) => /\btimer\b/.test(r.querySelector('.lbl')?.textContent)));
   assert.ok(row > 0);
   await shareModule(page, row);
   await page.waitDialog('Share Module');

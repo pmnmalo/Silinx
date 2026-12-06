@@ -96,7 +96,7 @@ uiTest('State diagram (FSM): New Source, states and transitions drawn and edited
   assert.deepEqual(await diagRows(page, 'xc3s250e/src/det.fsm.json'), [[], []]);
   assert.equal(await page.eval((ed) => document.querySelectorAll(`${ed} .fsm-problems, ${ed} .asm-prob`).length, ED), 0);
   // the hierarchy lists the diagram
-  await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((r) => /det\.fsm\.json/.test(r.textContent)), [], { what: 'det.fsm.json in the hierarchy' });
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((r) => /det\.fsm\.json/.test(r.textContent + r.title)), [], { what: 'det.fsm.json in the hierarchy' });
 
   // ---- a new state: double-click the drawing, name and Moore output typed in place (once the view is fitted: the
   // point read before the fit could be on a state after it, #2397; checked to be the empty background)
@@ -181,7 +181,7 @@ uiTest('State diagram (FSM): New Source, states and transitions drawn and edited
   await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/det.vhd' && /^Read-only, generated from det\.fsm\.json$/.test(document.querySelector('.doc:not([hidden]) [data-sync-banner]')?.textContent || ''), [], { what: 'HDL editor banner' });
   assert.equal(await page.eval(() => window.Silinx.active.editor.readOnly()), true);
   // the hierarchy shows the module with its diagram the base, its views as badges (#207)
-  await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((x) => x.querySelector('.lbl').textContent === 'det' && x.querySelector('.meta')?.textContent === '(det.fsm.json)' && [...x.querySelectorAll('.badge')].map((b) => b.textContent).join(' ') === 'FSM Schematic VHDL-93'), [], { what: 'det [FSM] [Schematic] [VHDL-93] (det.fsm.json)' });   // (its schematic's badge, #4910)
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((x) => x.querySelector('.lbl').textContent === 'det' && !x.querySelector('.meta') && /det\.fsm\.json$/.test(x.title) && [...x.querySelectorAll('.badge')].map((b) => b.textContent).join(' ') === 'FSM Schematic VHDL-93'), [], { what: 'det [FSM] [Schematic] [VHDL-93], its file in its tip (#7576)' });   // (its schematic's badge, #4910)
 
   // ---- diagram -> HDL: an edited condition rewrites the module
   await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/det.fsm.json'));

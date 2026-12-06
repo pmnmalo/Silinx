@@ -55,7 +55,7 @@ uiTest('#230 regression, a Petri net whose HDL file exists and defines its modul
   assert.deepEqual(await rows(page), [
     'circuit C_pn [Circuit*] (bench.circ.json)',
     '  chip xc3s250e-4-cp132 [VHDL-93]',
-    '    moduleTop ctl [VHDL-93*] (ctl.vhd)',
+    '    moduleTop ctl [VHDL-93*]',
     '    petri ctl.pn.json [No HDL!]',
   ]);
   assert.equal(await warnTip(page), TIP_PN);
@@ -88,7 +88,7 @@ uiTest('#230 regression, a Petri net whose HDL file exists and defines its modul
   assert.deepEqual(await rows(page), [
     'circuit C_pn [Circuit*] (bench.circ.json)',
     '  chip xc3s250e-4-cp132 [VHDL-93]',
-    '    moduleTop ctl [Petri*] [FSM] [VHDL-93] (ctl.pn.json)',
+    '    moduleTop ctl [Petri*] [FSM] [VHDL-93]',
   ]);
   assert.deepEqual(await warnings(page), [W_PN]);
   // opened again: nothing to say
@@ -105,8 +105,8 @@ uiTest('#230 regression, a truth table whose HDL file name holds another module:
   assert.deepEqual(await rows(page), [
     'circuit C_tt [Circuit*] (bench.circ.json)',
     '  chip xc3s250e-4-cp132 [VHDL-93]',
-    '    algebra maj [Algebra*] [Schematic] [No HDL!] (maj.tt.json)',
-    '    vhdl parity [VHDL-93*] (maj.vhd)',
+    '    algebra maj [Algebra*] [Schematic] [No HDL!]',
+    '    vhdl parity [VHDL-93*]',
   ]);
   assert.equal(await warnTip(page), TIP_TT);
   await page.treeRow('#hier', 'maj', { right: true, exact: true });
@@ -123,8 +123,8 @@ uiTest('#230 regression, a truth table whose HDL file name holds another module:
   assert.deepEqual(await rows(page), [
     'circuit C_tt [Circuit*] (bench.circ.json)',
     '  chip xc3s250e-4-cp132 [VHDL-93]',
-    '    algebra maj [Algebra*] [Schematic] [VHDL-93] (maj.tt.json)',
-    '    vhdl parity [VHDL-93*] (maj.vhd)',
+    '    algebra maj [Algebra*] [Schematic] [VHDL-93]',
+    '    vhdl parity [VHDL-93*]',
   ]);
   assert.deepEqual(await warnings(page), [W_TT]);
 });
@@ -139,7 +139,7 @@ uiTest('#230 two drawings of the same module: the second has no HDL file, warned
   assert.deepEqual(await rows(page), [
     'circuit C_two [Circuit*] (bench.circ.json)',
     '  chip xc3s250e-4-cp132 [VHDL-93]',
-    '    moduleTop ctl [Petri*] [FSM] [VHDL-93] (ctl.pn.json)',
+    '    moduleTop ctl [Petri*] [FSM] [VHDL-93]',
     '    algebra other.tt.json [No HDL!]',
   ]);
   assert.equal(await warnTip(page), 'No HDL file: its module ctl is the module of xc3s250e/src/ctl.pn.json. Rename one of them.');
@@ -240,7 +240,7 @@ uiTest('#230 in Portuguese: the [Sem HDL] badge and its tip, Gerar Ficheiro HDL�
 // ---- #231: a drawing whose HDL file (generatedFile) is gone: deleted from the folder, or removed from the project
 const LINKED_PN = JSON.stringify({ ...JSON.parse(PN), generatedFile: 'xc3s250e/src/ctl.vhd' }, null, 2);
 const CTL_HDL = viewHdl('xc3s250e/src/ctl.pn.json', PN).text;
-const LINKED_ROWS = (pj) => [`circuit ${pj} [Circuit*] (bench.circ.json)`, '  chip xc3s250e-4-cp132 [VHDL-93]', '    moduleTop ctl [Petri*] [FSM] [VHDL-93] (ctl.pn.json)'];
+const LINKED_ROWS = (pj) => [`circuit ${pj} [Circuit*] (bench.circ.json)`, '  chip xc3s250e-4-cp132 [VHDL-93]', '    moduleTop ctl [Petri*] [FSM] [VHDL-93]'];
 const W_RM = 'WARNING: xc3s250e/src/ctl.pn.json has no HDL file: its HDL file xc3s250e/src/ctl.vhd was removed from the project (it is still in the project folder). Generate HDL File… (its right-click menu in the Design pane) makes it again from xc3s250e/src/ctl.pn.json; Add to Project (Files) brings it back as it is.';
 const TIP_RM = 'No HDL file: its HDL file xc3s250e/src/ctl.vhd was removed from the project. Generate HDL File… (right-click) makes it again from the drawing.';
 const pjFiles = async (name) => (await env.server.api('GET', `/api/projects/${encodeURIComponent(name)}`)).files.map((f) => f.path);
@@ -280,7 +280,7 @@ uiTest('#231 a truth table whose HDL file is gone when the project is opened: ma
   await page.waitConsole(/xc3s250e\/src\/maj\.vhd generated from xc3s250e\/src\/maj\.tt\.json \(its HDL file xc3s250e\/src\/maj\.vhd is no longer in the project folder\)/);
   await page.waitFor(() => window.Silinx.hdlToSch?.['xc3s250e/src/maj.vhd'] === 'xc3s250e/src/maj.tt.json', [], { what: 'linked' });
   assert.equal(readStamp(await readWs(env, 'L_open', 'xc3s250e/src/maj.vhd')).body, viewHdl('xc3s250e/src/maj.tt.json', TT).text);
-  assert.deepEqual(await rows(page), ['circuit L_open [Circuit*] (bench.circ.json)', '  chip xc3s250e-4-cp132 [VHDL-93]', '    algebra maj [Algebra*] [Schematic] [VHDL-93] (maj.tt.json)']);
+  assert.deepEqual(await rows(page), ['circuit L_open [Circuit*] (bench.circ.json)', '  chip xc3s250e-4-cp132 [VHDL-93]', '    algebra maj [Algebra*] [Schematic] [VHDL-93]']);
   assert.deepEqual(await warnings(page), []);
   // gone (it was src/maj_tt.vhd), src/maj.vhd holding another module: as #230
   await makeProject(env, { name: 'L_taken', top: '', files: { 'xc3s250e/src/maj.tt.json': linked('xc3s250e/src/maj_tt.vhd'), 'xc3s250e/src/maj.vhd': OTHER } });
@@ -290,8 +290,8 @@ uiTest('#231 a truth table whose HDL file is gone when the project is opened: ma
   assert.deepEqual(await rows(page), [
     'circuit L_taken [Circuit*] (bench.circ.json)',
     '  chip xc3s250e-4-cp132 [VHDL-93]',
-    '    algebra maj [Algebra*] [Schematic] [No HDL!] (maj.tt.json)',
-    '    vhdl parity [VHDL-93*] (maj.vhd)',
+    '    algebra maj [Algebra*] [Schematic] [No HDL!]',
+    '    vhdl parity [VHDL-93*]',
   ]);
   assert.equal(await warnTip(page), TIP_TT);
   await page.click('#hier .badge.warn');
@@ -310,7 +310,7 @@ uiTest('#231 regression, a Petri net whose HDL file is removed from the project 
   await page.waitFor(() => !!document.querySelector('#hier .badge.warn'), [], { what: 'the [No HDL] badge' });
   assert.deepEqual(await warnings(page), [W_RM]);
   assert.equal(await page.dialogCount(), 0);
-  assert.deepEqual(await rows(page), ['circuit L_rm [Circuit*] (bench.circ.json)', '  chip xc3s250e-4-cp132 [VHDL-93]', '    moduleTop ctl [Petri*] [FSM] [No HDL!] (ctl.pn.json)']);
+  assert.deepEqual(await rows(page), ['circuit L_rm [Circuit*] (bench.circ.json)', '  chip xc3s250e-4-cp132 [VHDL-93]', '    moduleTop ctl [Petri*] [FSM] [No HDL!]']);
   assert.equal(await warnTip(page), TIP_RM);
   // nothing written: the file in the folder, out of the project; the net still names it
   assert.equal(readStamp(await readWs(env, 'L_rm', 'xc3s250e/src/ctl.vhd')).body, CTL_HDL);
@@ -359,7 +359,7 @@ uiTest('#231 a schematic whose HDL file is removed from the project (the Files v
   await page.waitFor(() => !!document.querySelector('#hier .badge.warn'), [], { what: 'the [No HDL] badge' });
   const W = 'WARNING: xc3s250e/src/gate.sch.json has no HDL file: its HDL file xc3s250e/src/gate.vhd was removed from the project (it is still in the project folder). Generate HDL File… (its right-click menu in the Design pane) makes it again from xc3s250e/src/gate.sch.json; Add to Project (Files) brings it back as it is.';
   assert.deepEqual(await warnings(page), [W]);
-  assert.deepEqual(await rows(page), ['circuit L_sch [Circuit*] (bench.circ.json)', '  chip xc3s250e-4-cp132 [VHDL-93]', '    moduleTop gate [Schematic*] [No HDL!] (gate.sch.json)']);
+  assert.deepEqual(await rows(page), ['circuit L_sch [Circuit*] (bench.circ.json)', '  chip xc3s250e-4-cp132 [VHDL-93]', '    moduleTop gate [Schematic*] [No HDL!]']);
   // the schematic opened, changed (a port: its HDL different) and saved
   await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/gate.sch.json'));
   await page.waitFor(() => window.Silinx.active?.id === 'sch:xc3s250e/src/gate.sch.json' && window.Silinx.active.schEditor, [], { what: 'the schematic open' });

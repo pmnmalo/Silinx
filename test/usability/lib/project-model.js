@@ -115,7 +115,8 @@ export class ProjectModel {
     const lone = live.filter((s) => KINDS[s.kind].lone).sort((a, b) => KINDS[a.kind].lone - KINDS[b.kind].lone || natural(a.name, b.name));
     const row = (s) => {
       const k = KINDS[s.kind];
-      return [`${s.name === top ? '▲' : ''}${s.name} ${k.badges.map((b) => `[${b}]`).join(' ')} (${base(k.file(s.name))})`, ...(k.kids || []).map((x) => `  ${x}`)];
+      // (its file in its tip, not on the row, #7576)
+      return [`${s.name === top ? '▲' : ''}${s.name} ${k.badges.map((b) => `[${b}]`).join(' ')}`, ...(k.kids || []).map((x) => `  ${x}`)];
     };
     return [...mods.flatMap(row), ...lone.map((s) => base(ProjectModel.fileOf(s)))];
   }

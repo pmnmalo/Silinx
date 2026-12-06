@@ -72,7 +72,7 @@ const DRAWN = [
 const QUESTION = (d, hdl) => `Remove '${d}' and its HDL file '${hdl}' from the project?\nRemove and Delete Files moves them to the workspace's .trash folder (Undo writes them back).`;
 const QUESTION1 = (f) => `Remove '${f}' from the project?\nRemove and Delete File moves it to the workspace's .trash folder (Undo writes it back).`;
 const REMOVED = (d, hdl) => `Removed ${d} and its HDL file ${hdl} from the project (the files are kept in the project folder).`;
-const ROWS = (name, k) => [`circuit ${name} [Circuit*] (bench.circ.json)`, '  chip xc3s250e-4-cp132 [VHDL-93]', `    moduleTop ${k.mod} [${k.badge}*]${k.views || ''} [VHDL-93] (${k.file.split('/').pop()})`];
+const ROWS = (name, k) => [`circuit ${name} [Circuit*] (bench.circ.json)`, '  chip xc3s250e-4-cp132 [VHDL-93]', `    moduleTop ${k.mod} [${k.badge}*]${k.views || ''} [VHDL-93]`];   // (its file in its tip, #7576)
 
 // the drawing alone in the project: its HDL file generated and linked when the project is opened (#207)
 async function openDrawn(page, name, k) {
@@ -182,7 +182,7 @@ uiTest('#234 Remove from Project from the drawing\'s badge and from the HDL\'s b
   await page.click('body > .menu-popup .mi', { text: 'Remove from Project' });
   await page.leftTab('design');
   await page.waitFor(() => !Object.keys(window.Silinx.hdlToSch || {}).length, [], { what: 'the drawing out' });
-  assert.deepEqual(await rows(page), ['circuit R_badges [Circuit*] (bench.circ.json)', '  chip xc3s250e-4-cp132 [VHDL-93]', '    moduleTop ctl [VHDL-93*] (ctl.vhd)']);
+  assert.deepEqual(await rows(page), ['circuit R_badges [Circuit*] (bench.circ.json)', '  chip xc3s250e-4-cp132 [VHDL-93]', '    moduleTop ctl [VHDL-93*]']);
   assert.deepEqual(await pjFiles('R_badges'), [hdl]);
   assert.deepEqual(await excluded('R_badges'), [k.file]);
   assert.deepEqual(await consoleLines(page, /^(Removed|Undo:|Redo:) /), [

@@ -50,7 +50,7 @@ uiTest('#6314 a single device project with a shield: the project row its bench, 
 uiTest('#6314 a System with a bench (adc-pmod): the project row its bench (#6633, #6834), its board under it; a board with no shield: no bench row', E, async (page) => {
   await open(page, 'AsmBench', 'adc-pmod', 'fpga');
   const r = await rows(page);
-  assert.deepEqual(r.slice(0, 3), ['AsmBench (bench.circ.json)', '  fpga (Digilent Basys2)', '    adc_display (adc_display.vhd)'], r.join('\n'));
+  assert.deepEqual(r.slice(0, 3), ['AsmBench (bench.circ.json)', '  fpga (Digilent Basys2)', '    adc_display'], r.join('\n'));
   assert.ok(!r.some(l => /^\s*(bench|Bench)\b/.test(l)), r.join('\n'));
   await open(page, 'AsmPic', 'clock-pic24', 'pic');
   assert.ok(!(await rows(page)).some(l => l.includes('Bench')));
