@@ -20,7 +20,7 @@ import { exampleSystemText } from './example-system.mjs';
 
 const DIR = path.join(ROOT, 'examples/adc-pmod');
 const read = (f) => fs.readFileSync(path.join(DIR, f), 'utf8');
-const UCF = 'fpga/adc_display.ucf', CIRC = 'bench/bench.circ.json';
+const UCF = 'fpga/adc_display.ucf', CIRC = 'bench.circ.json', EX_CIRC = 'bench/bench.circ.json';   // (its copy's bench at its root, #7426; the example's in bench/)
 // (its System its bench's, #6477, as the System document it had)
 const { system: SYS, problems } = withNodePins(normalizeSystem(JSON.parse(exampleSystemText('adc-pmod'))), { [UCF]: read(UCF) });
 const PORTS = { adc_display: [['clk', 'in', 1], ['cs', 'out', 1], ['sck', 'out', 1], ['d0', 'in', 1], ['led', 'out', 8], ['seg', 'out', 7], ['dp', 'out', 1], ['an', 'out', 4]].map(([name, dir, width]) => ({ name, dir, width })) };
@@ -30,7 +30,7 @@ const SEGS = ['1000000', '1111001', '0100100', '0110000', '0011001', '0010010', 
 
 // the example's circuit, its potentiometer at pos %; the System run for `ms`, the displays read: each anode's digit
 async function run(pos, ms = 1.4) {
-  const c = JSON.parse(read(CIRC));
+  const c = JSON.parse(read(EX_CIRC));
   c.parts.find((p) => p.id === 'RV1').pos = pos;
   const inputs = await systemInputs(SYS, { ports: PORTS, netlist: () => netlist, circuit: async () => JSON.stringify(c) });
   assert.equal(inputs.error, undefined);
@@ -50,7 +50,7 @@ async function run(pos, ms = 1.4) {
 test('#5384 the adc-pmod example: its System and its circuit checked, no warning; its pins from its constraints file', () => {
   assert.deepEqual(problems, []);
   assert.deepEqual([SYS.nodes[0].pins.cs, SYS.nodes[0].pins.d0, SYS.nodes[0].pins.sck], ['B2', 'A3', 'B5']);
-  const { diags } = analyzeSystem(SYS, { modules: PORTS, files: [CIRC, UCF], circuits: { [CIRC]: normalizeCircuit(JSON.parse(read(CIRC))) }, constraints: { [UCF]: read(UCF) } });
+  const { diags } = analyzeSystem(SYS, { modules: PORTS, files: [CIRC, UCF], circuits: { [CIRC]: normalizeCircuit(JSON.parse(read(EX_CIRC))) }, constraints: { [UCF]: read(UCF) } });
   assert.deepEqual(diags.map((d) => `${d.severity}: ${d.message}`), []);
 });
 

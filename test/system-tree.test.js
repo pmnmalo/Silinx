@@ -29,23 +29,23 @@ test('#6537 a System: its nodes under it in its order; a bench where its circuit
 
 test('#6633 a multi-device project\'s bench its top: its devices and the other nodes under it, no System row; a bench elsewhere a row under the System still', () => {
   const nodes = [N('term', 'terminal'), N('uno', 'mcu'), N('bench', 'circuit'), N('fpga', 'fpga'), N('leds', 'circuit')];
-  const t = systemTree({ name: 's', nodes, assemblies: [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: ['fpga', 'uno'] }, { node: 'leds', circuit: 'leds.circ.json', devices: [] }] });
-  assert.deepEqual(text(t), ['Bench (bench/bench.circ.json)', '  term', '  uno', '  fpga', '  Bench (leds.circ.json)']);
+  const t = systemTree({ name: 's', nodes, assemblies: [{ node: 'bench', circuit: 'bench.circ.json', devices: ['fpga', 'uno'] }, { node: 'leds', circuit: 'leds.circ.json', devices: [] }] });
+  assert.deepEqual(text(t), ['Bench (bench.circ.json)', '  term', '  uno', '  fpga', '  Bench (leds.circ.json)']);
   assert.deepEqual([t.system, t.name, t.board], [true, 's', undefined]);
-  // (its only bench elsewhere than bench/bench.circ.json: the System's row still)
+  // (its only bench elsewhere than bench.circ.json: the System's row still)
   assert.deepEqual(text(systemTree({ name: 's', nodes: [N('b', 'circuit'), N('uno', 'mcu')], assemblies: [{ node: 'b', circuit: 'b.circ.json', devices: ['uno'] }] })), ['s (System)', '  Bench (b.circ.json)', '    uno']);
 });
 
 test('#6537 a single device project: its bench the top, its board under it; no bench, its board the top; no System row', () => {
   const nodes = [N('uno', 'mcu'), N('bench', 'circuit')];
-  const t = systemTree({ name: 'b', nodes, assemblies: [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: ['uno'] }], board: 'arduino-uno' });
-  assert.deepEqual(text(t), ['Bench (bench/bench.circ.json)', '  uno']);
+  const t = systemTree({ name: 'b', nodes, assemblies: [{ node: 'bench', circuit: 'bench.circ.json', devices: ['uno'] }], board: 'arduino-uno' });
+  assert.deepEqual(text(t), ['Bench (bench.circ.json)', '  uno']);
   assert.equal(t.board, 'uno');
   // (a shield not read yet, or holding no board: the board the top, the circuit under it)
   assert.deepEqual(text(systemTree({ name: 'b', nodes, board: 'arduino-uno' })), ['uno', '  bench']);
   assert.deepEqual(text(systemTree({ name: 'b', nodes: [N('pico', 'mcu')], board: 'pico' })), ['pico']);
   // (its bench holding its board alone, no assembly yet: no row, #6477; a shield or another circuit its row still)
-  assert.deepEqual(text(systemTree({ name: 'b', nodes: [N('pico', 'mcu'), { ...N('bench', 'circuit'), files: ['bench/bench.circ.json'] }], board: 'pico' })), ['pico']);
+  assert.deepEqual(text(systemTree({ name: 'b', nodes: [N('pico', 'mcu'), { ...N('bench', 'circuit'), files: ['bench.circ.json'] }], board: 'pico' })), ['pico']);
   // (two microcontrollers, or an FPGA beside it: a System's tree, as the Design pane's)
   assert.deepEqual(text(systemTree({ name: 'b', nodes: [N('uno', 'mcu'), N('fpga', 'fpga')], board: 'arduino-uno' })), ['b (System)', '  uno', '  fpga']);
   assert.deepEqual(text(systemTree({ name: 'b', nodes: [N('a', 'mcu'), N('b', 'mcu')], board: 'arduino-uno' })), ['b (System)', '  a', '  b']);
@@ -61,8 +61,11 @@ test('#6537 treeRows: each row, its depth and its parent, in drawing order', () 
 function exampleTree(name) {
   const dir = new URL(`../examples/${name}/`, import.meta.url);
   const pj = JSON.parse(fs.readFileSync(new URL('silinx.json', dir), 'utf8'));
-  const files = fs.readdirSync(dir, { recursive: true }).map(f => String(f).replaceAll('\\', '/')).filter(f => fs.statSync(new URL(f, dir)).isFile());
-  const texts = Object.fromEntries(files.filter(f => /\.(sys|circ)\.json$/.test(f)).map(f => [f, fs.readFileSync(new URL(f, dir), 'utf8')]));
+  let files = fs.readdirSync(dir, { recursive: true }).map(f => String(f).replaceAll('\\', '/')).filter(f => fs.statSync(new URL(f, dir)).isFile());
+  // (as its copy has them: its bench at the root, #7426, the example's in bench/)
+  const at = f => (f === 'bench/bench.circ.json' ? 'bench.circ.json' : f);
+  const texts = Object.fromEntries(files.filter(f => /\.(sys|circ)\.json$/.test(f)).map(f => [at(f), fs.readFileSync(new URL(f, dir), 'utf8')]));
+  files = files.map(at);
   const { nodes } = projectNodes(pj, { files, texts });
   return { nodes, tree: systemTree({ name: projectSystem(pj, { files, texts }).model?.name, nodes, assemblies: projectAssemblies(nodes, texts), board: processorBoardOf(pj) }), pj };
 }
@@ -81,9 +84,9 @@ test('#6537 the System examples and the processor boards\' single device project
     }
   }
   // (a multi-device project's bench its top, #6633: no System row)
-  assert.deepEqual(text(exampleTree('uart-avr').tree), ['Bench (bench/bench.circ.json)', '  uno', '  fpga']);
-  assert.deepEqual(text(exampleTree('uart-fpga-pico').tree), ['Bench (bench/bench.circ.json)', '  pico', '  fpga']);
+  assert.deepEqual(text(exampleTree('uart-avr').tree), ['Bench (bench.circ.json)', '  uno', '  fpga']);
+  assert.deepEqual(text(exampleTree('uart-fpga-pico').tree), ['Bench (bench.circ.json)', '  pico', '  fpga']);
   assert.equal(exampleTree('uart-avr').tree.system, true);
   for (const name of SYSTEM_ORDER) assert.equal(exampleTree(name).tree.kind, 'bench', `${name}: its bench its top`);
-  assert.deepEqual(text(exampleTree('blinky-arduino').tree), ['Bench (bench/bench.circ.json)', '  uno']);
+  assert.deepEqual(text(exampleTree('blinky-arduino').tree), ['Bench (bench.circ.json)', '  uno']);
 });

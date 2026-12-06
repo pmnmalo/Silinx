@@ -81,7 +81,7 @@ test('#7190 the browser edition\'s store: a newer project read, never written; b
   await store.create('Br', { name: 'Br', version: NEWER, profile: 'logic', files: [{ path: 'a.vhd', lang: 'vhdl' }], future: 1 }, { 'a.vhd': 'x\n' });
   const p = await ops.project('Br');
   assert.equal(p.future, 1);
-  assert.ok(!p.fileTree.includes('bench/bench.circ.json'), 'not migrated');
+  assert.ok(!p.fileTree.includes('bench.circ.json'), 'not migrated');
   assert.equal(await ops.readFile('Br', 'a.vhd'), 'x\n');
   for (const [what, fn] of [
     ['saveProject', () => ops.saveProject('Br', { ...p, top: 'a' })],

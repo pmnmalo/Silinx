@@ -232,7 +232,7 @@ uiTest('Example traffic (New Project…), the third example: the state diagram a
   const shipped = (f) => fs.readFile(path.join(ROOT, 'examples/traffic-fpga', f), 'utf8');
   assert.equal(await readWs(env, 'Traffic', 'basys2/constraints/traffic.ucf'), await shipped('constraints/traffic.ucf'));
   // (New Project opens it on its bench, #6834: waited for, the diagram then opened over it, #6868)
-  await page.waitFor(() => window.Silinx.active?.path === 'bench/bench.circ.json', [], { what: 'its bench open' });
+  await page.waitFor(() => window.Silinx.active?.path === 'bench.circ.json', [], { what: 'its bench open' });
   // the state diagram: its 7 states drawn, CARS the initial one, no problem, synchronized with traffic.vhd
   await page.eval(() => window.SilinxApp.openFsm('basys2/src/traffic.fsm.json'));
   const FSM = '.doc:not([hidden]) .fsm-editor';
@@ -821,7 +821,7 @@ uiTest('#4288 Export Project (.zip)… to Silinx of a new project with no constr
   assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /^(WARNING|ERROR)/.test(l)), [], 'no warnings');
   const back = await env.server.api('GET', '/api/projects/NoUcfSBack');
   // (its bench made with it, every project's, #6834)
-  assert.deepEqual([back.top, back.constraints, back.fileTree], ['top', 'basys2/constraints/top.ucf', ['basys2/src/top.vhd', 'bench/bench.circ.json']]);
+  assert.deepEqual([back.top, back.constraints, back.fileTree], ['top', 'basys2/constraints/top.ucf', ['basys2/src/top.vhd', 'bench.circ.json']]);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 });
 
@@ -1039,7 +1039,7 @@ uiTest('#5786 New Project wizard: no Top-Level Source Type: its settings\' field
   assert.doesNotMatch(r.summary, /Top-Level Source/);
   assert.match(r.summary, /\n {2}Preferred Language: Verilog$/);
   // (its top and language on its device's part of the bench, the project's format 3, #7191)
-  const pj = projectFromBench(JSON.parse(await readWs(env, 'NoTopType', 'silinx.json')), await readWs(env, 'NoTopType', 'bench/bench.circ.json').catch(() => null));
+  const pj = projectFromBench(JSON.parse(await readWs(env, 'NoTopType', 'silinx.json')), await readWs(env, 'NoTopType', 'bench.circ.json').catch(() => null));
   assert.deepEqual(['topSourceType' in pj, pj.top, pj.preferredLanguage, pj.files], [false, '', 'verilog', []]);
   assert.deepEqual(await fs.readdir(path.join(env.server.workspace, 'NoTopType', 'xc3s250e', 'src')), []);
   // (the page's fields: the name's, then the FPGA's, the Top-Level Source Type's none; one page since #6143, no synthesis

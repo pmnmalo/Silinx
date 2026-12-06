@@ -103,7 +103,7 @@ test('the examples, a new project from one (for another board too), the projects
   assert.deepEqual(ex.structuredContent.examples.find(e => e.name === 'blinky-fpga'), { name: 'blinky-fpga', top: 'top', simTop: 'tb_top', board: 'basys2', device: 'xc3s250ecp132-4', files: 7, modes: ['board'], boardType: 'fpga' });
   assert.equal((await srv.call('list_projects')).content[0].text, 'No project in the workspace (new_project_from_example makes one).');
   const made = await srv.call('new_project_from_example', { name: 'Blinky', example: 'blinky-fpga' });
-  assert.equal(made.content[0].text, 'Project \'Blinky\' made from the example blinky-fpga: top top, basys2 (xc3s250ecp132-4). New Project opens it on bench/bench.circ.json. It is untrusted, as every project an assistant makes: AMD Vivado, Intel Quartus Prime and programming a board or a PROM wait until the user trusts it in the interface (Trust Project); the Silinx toolchain runs.');
+  assert.equal(made.content[0].text, 'Project \'Blinky\' made from the example blinky-fpga: top top, basys2 (xc3s250ecp132-4). New Project opens it on bench.circ.json. It is untrusted, as every project an assistant makes: AMD Vivado, Intel Quartus Prime and programming a board or a PROM wait until the user trusts it in the interface (Trust Project); the Silinx toolchain runs.');
   assert.ok(fs.existsSync(path.join(ws, 'Blinky', 'silinx.json')));
   // for the Nexys2-500: its device and its pins
   const nx = await srv.call('new_project_from_example', { name: 'TrafficN', example: 'traffic-fpga', board: 'nexys2', variant: '500' });
@@ -288,7 +288,7 @@ test('new_project and set_top: an empty project for a board, its source written,
   await srv.call('write_file', { project: 'Bare', path: 'src/inv.v', text: 'module inv(input a, output y); assign y = ~a; endmodule\n' });
   assert.equal((await srv.call('set_top', { project: 'Bare', top: 'inv', update_constraints: true })).content[0].text, 'set_top: the project \'Bare\' has no board: its constraints cannot come from a board\'s pins');
   // (its top on its bench's part, #7191: read as the project is)
-  const bare0 = JSON.parse(fs.readFileSync(path.join(ws, 'Bare', 'silinx.json'), 'utf8')), bareBench = fs.existsSync(path.join(ws, 'Bare', 'bench', 'bench.circ.json')) ? fs.readFileSync(path.join(ws, 'Bare', 'bench', 'bench.circ.json'), 'utf8') : null;
+  const bare0 = JSON.parse(fs.readFileSync(path.join(ws, 'Bare', 'silinx.json'), 'utf8')), bareBench = fs.existsSync(path.join(ws, 'Bare', 'bench.circ.json')) ? fs.readFileSync(path.join(ws, 'Bare', 'bench.circ.json'), 'utf8') : null;
   assert.equal((await import('../core/device-settings.js')).projectFromBench(bare0, bareBench).top, '', 'nothing changed');
   // the top and the test bench, the constraints from the Basys2's pins
   const set = await srv.call('set_top', { project: 'Counter4', top: 'counter', sim_top: 'tb_counter', update_constraints: true });

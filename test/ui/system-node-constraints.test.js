@@ -52,10 +52,10 @@ uiTest('#5581 #5642 an FPGA node\'s constraints file: a document of before moved
   await tasks(page);
   await page.openProject('SysPins');
   // its pins moved into the node's file, said; the file the example's, the document the example's
-  await page.waitConsole(/^bench\/bench\.circ\.json: fpga: its pins written to its constraints file fpga\/uart\.ucf \(a System's pins are in its FPGA nodes' constraints files now\)\.$/m);
+  await page.waitConsole(/^bench\.circ\.json: fpga: its pins written to its constraints file fpga\/uart\.ucf \(a System's pins are in its FPGA nodes' constraints files now\)\.$/m);
   assert.equal(fs.readFileSync(file('SysPins', 'fpga/uart.ucf'), 'utf8'), UCF);
   // (its bench, its document moved onto it, #6477: its FPGA part's constraints file, no pins left in it)
-  const fp = JSON.parse(fs.readFileSync(file('SysPins', 'bench/bench.circ.json'), 'utf8')).parts.find((x) => x.label === 'fpga');
+  const fp = JSON.parse(fs.readFileSync(file('SysPins', 'bench.circ.json'), 'utf8')).parts.find((x) => x.label === 'fpga');
   assert.deepEqual([fp.constraints, fp.pins ?? null], ['fpga/uart.ucf', null]);
   // its I/O Pin Planning: in the Emulate tree (the Silinx interface)
   await page.click('#task-switch .task-btn[data-task="emu"]');
@@ -86,15 +86,15 @@ uiTest('#5581 #5642 an FPGA node\'s constraints file: a document of before moved
   assert.match(fs.readFileSync(file('SysPins', 'fpga/uart.ucf'), 'utf8'), /^NET "tx" +LOC = "B4" ;$/m);
   assert.equal(nodePinsOf(DOC.nodes[1], fs.readFileSync(file('SysPins', 'fpga/uart.ucf'), 'utf8')).pins.rx, 'J3', 'the others kept');
   // the bench: its FPGA board part's Properties name the node's file
-  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
-  await page.waitFor(() => window.SilinxApp.findDoc('circ:bench/bench.circ.json')?.circuitEditor, [], { what: 'the bench' });
-  await page.eval(() => { const ed = window.SilinxApp.findDoc('circ:bench/bench.circ.json').circuitEditor; ed.select({ kind: 'part', id: ed.getModel().parts.find((p) => p.label === 'fpga').id }); });
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  await page.waitFor(() => window.SilinxApp.findDoc('circ:bench.circ.json')?.circuitEditor, [], { what: 'the bench' });
+  await page.eval(() => { const ed = window.SilinxApp.findDoc('circ:bench.circ.json').circuitEditor; ed.select({ kind: 'part', id: ed.getModel().parts.find((p) => p.label === 'fpga').id }); });
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .circ-selection .circ-node-in[data-prop=constraints]')?.value === 'fpga/uart.ucf', [], { what: 'its file named' });
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.click('#task-switch .task-btn[data-task="emu"]');
   await page.waitFor((b) => [...document.querySelectorAll(`${b} .task-emu-tree .lbl`)].some((l) => l.textContent === 'Planeamento de Pinos de E/S'), [BOX], { what: 'Portuguese' });
-  assert.ok(await page.eval(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /^bench\/bench\.circ\.json: fpga: os seus pinos escritos no seu ficheiro de restrições fpga\/uart\.ucf/.test(l.textContent))), 'the console\'s line in Portuguese');
+  assert.ok(await page.eval(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /^bench\.circ\.json: fpga: os seus pinos escritos no seu ficheiro de restrições fpga\/uart\.ucf/.test(l.textContent))), 'the console\'s line in Portuguese');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual(await problems(page), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
@@ -120,7 +120,7 @@ uiTest('#5581 #5642 I/O Pin Planning\'s Text view of an FPGA node with no constr
   const made = fs.readFileSync(file('SysPinsNew', 'fpga/uart.ucf'), 'utf8');
   assert.equal(made, shown);
   assert.deepEqual(nodePinsOf(DOC.nodes[1], made).pins, {});
-  assert.equal(JSON.parse(fs.readFileSync(file('SysPinsNew', 'bench/bench.circ.json'), 'utf8')).parts.find((x) => x.label === 'fpga').constraints, 'fpga/uart.ucf');
+  assert.equal(JSON.parse(fs.readFileSync(file('SysPinsNew', 'bench.circ.json'), 'utf8')).parts.find((x) => x.label === 'fpga').constraints, 'fpga/uart.ucf');
   assert.deepEqual(await problems(page), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { build: DEV, timeout: 180000 });

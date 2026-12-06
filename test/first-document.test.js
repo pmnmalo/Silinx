@@ -16,17 +16,17 @@ before(async () => { tmp = await scratchEnv('silinx-first-document-'); });
 after(() => tmp && fs.rmSync(tmp, { recursive: true, force: true }));
 
 test('the top\'s circuit first, then the bench (a System\'s, a single device project\'s, one of before; every project\'s, #6834), then a Circuit project\'s first', () => {
-  assert.equal(firstDocument(['bench/bench.circ.json', 'src/top.circ.json', 'src/top.vhd'], { top: 'top' }), 'src/top.circ.json');
-  assert.equal(firstDocument(['bench/bench.circ.json', 'src/sync.circ.json', 'src/safe.sch'], { top: 'safe', circuitProject: true }), 'bench/bench.circ.json');
-  assert.equal(firstDocument(['bench/bench.circ.json', 'src/top.vhd'], { top: 'bench' }), 'bench/bench.circ.json');
+  assert.equal(firstDocument(['bench.circ.json', 'src/top.circ.json', 'src/top.vhd'], { top: 'top' }), 'src/top.circ.json');
+  assert.equal(firstDocument(['bench.circ.json', 'src/sync.circ.json', 'src/safe.sch'], { top: 'safe', circuitProject: true }), 'bench.circ.json');
+  assert.equal(firstDocument(['bench.circ.json', 'src/top.vhd'], { top: 'bench' }), 'bench.circ.json');
   assert.equal(firstDocument(['uno/clock.ino', 'shield/shield.circ.json'], { top: '' }), 'shield/shield.circ.json');
-  assert.equal(firstDocument(['old.sys.json', 'bench/bench.circ.json'], {}), 'bench/bench.circ.json');   // (a System document's project: its bench)
+  assert.equal(firstDocument(['old.sys.json', 'bench.circ.json'], {}), 'bench.circ.json');   // (a System document's project: its bench)
   assert.equal(firstDocument(['src/b.circ.json', 'src/top.circ.json'], { top: 'top' }), 'src/top.circ.json');
   assert.equal(firstDocument(['src/sync.circ.json', 'src/safe.sch'], { top: 'safe' }), null);   // (an FPGA project's: only its top's)
   assert.equal(firstDocument(['src/sync.circ.json', 'src/safe.sch'], { top: 'safe', circuitProject: true }), 'src/sync.circ.json');
   assert.equal(firstDocument(['src/top.vhd', 'src/top.ucf'], { top: 'top' }), null);
   assert.equal(firstDocument(), null);
-  assert.deepEqual([opensText('bench/bench.circ.json'), opensText(null)], [' New Project opens it on bench/bench.circ.json.', '']);
+  assert.deepEqual([opensText('bench.circ.json'), opensText(null)], [' New Project opens it on bench.circ.json.', '']);
 });
 
 // each example's: its bench when it has one, its circuit when it is its top's or a Circuit project's, else none
@@ -53,9 +53,9 @@ async function call(name, args = {}) {
 }
 
 test('new_project_from_example says the document New Project opens it on: a System\'s bench, a single device project\'s, an FPGA example\'s circuit, else its bench (#6834)', async () => {
-  const cases = [[{ name: 'f1', example: 'adc-pmod' }, 'bench/bench.circ.json'], [{ name: 'f2', example: 'clock-arduino' }, 'bench/bench.circ.json'],
-    [{ name: 'f3', example: 'breadboard-fpga' }, 'basys2/src/breadboard.circ.json'], [{ name: 'f4', example: 'lock-circuit' }, 'bench/bench.circ.json'],
-    [{ name: 'f5', example: 'blinky-fpga' }, 'bench/bench.circ.json']];
+  const cases = [[{ name: 'f1', example: 'adc-pmod' }, 'bench.circ.json'], [{ name: 'f2', example: 'clock-arduino' }, 'bench.circ.json'],
+    [{ name: 'f3', example: 'breadboard-fpga' }, 'basys2/src/breadboard.circ.json'], [{ name: 'f4', example: 'lock-circuit' }, 'bench.circ.json'],
+    [{ name: 'f5', example: 'blinky-fpga' }, 'bench.circ.json']];
   for (const [args, opens] of cases) {
     const r = await call('new_project_from_example', args);
     assert.equal(r.isError, false, r.text);

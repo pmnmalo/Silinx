@@ -16,7 +16,7 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const CED = '.doc:not([hidden]) .circuit-editor';
-const BENCH = 'bench/bench.circ.json';
+const BENCH = 'bench.circ.json';
 const types = (page) => page.eval(() => [...document.querySelectorAll('.dlg-overlay .src-types .st')].map((e) => e.lastChild.textContent.trim()));
 const rows = (page) => page.eval(() => [...document.querySelectorAll('#hier .row .lbl')].map((l) => l.textContent.trim()));
 const problems = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR)/.test(l)));
@@ -112,7 +112,7 @@ uiTest('#4686 a System\'s Zynq node: its PS program in its board part\'s Propert
   await page.waitFor(() => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.label === 'zybo').ps === 'zybo/ps/main.c', [], { what: 'its PS program named' });
   // (saved on the bench: its starter program written, as the System editor's save wrote it, #6674)
   await page.eval(() => window.SilinxApp.saveAll());
-  await page.waitConsole(/^bench\/bench\.circ\.json: zybo\/ps\/main\.c: the PS's starter program written$/m);
+  await page.waitConsole(/^bench\.circ\.json: zybo\/ps\/main\.c: the PS's starter program written$/m);
   assert.match(await readWs(env, 'ZynqSys', 'zybo/ps/main.c'), /Hello from the Cortex-A9/);
   for (let i = 0; i < 100 && !(await readWs(env, 'ZynqSys', BENCH)).includes('zybo/ps/main.c'); i++) await new Promise((r) => setTimeout(r, 100));
   assert.equal((await benchSaved(await readWs(env, 'ZynqSys', BENCH))).nodes.find((n) => n.id === 'zybo').ps, 'zybo/ps/main.c');

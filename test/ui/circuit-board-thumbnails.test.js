@@ -21,7 +21,7 @@ const thumbs = (page) => page.eval((q) => Object.fromEntries([...document.queryS
 uiTest('#6815 every board part\'s thumbnail its drawing, the FPGA boards\' once loaded, the + VGA ones too; its card the drawing enlarged', E, async (page) => {
   await makeProject(env, { name: 'Thumbs', template: 'adc-pmod' });
   await page.openProject('Thumbs');
-  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   await page.waitFor(() => !!window.Silinx.active?.circuitEditor, [], { what: 'the bench open' });
   // (the Boards group open)
   if (!await page.eval((q) => !!document.querySelector(q), ROWS)) {

@@ -25,10 +25,10 @@ const unmatched = (page, id) => page.eval((ed, pid) => {
 }, ED, id);
 
 uiTest('#6748 Circuit editor: the GateMate Evaluation Board drawn alone as the Board Emulator draws it, its Pmods\' pins on the drawing\'s; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircGateMate', top: '', files: { 'bench/bench.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'CircGateMate', top: '', files: { 'bench.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircGateMate');
-  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   // (its drawing loaded when first drawn: its outline till then)
   await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-canvas .circ-board-art`).length === 1, [ED], { what: 'the board drawn' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());

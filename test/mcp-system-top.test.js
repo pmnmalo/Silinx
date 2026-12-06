@@ -12,7 +12,7 @@ import { setBuildChannel, SYSTEMS_OFF } from '../core/build-channel.js';
 import { unlabelled } from './mcp-label.js';
 import { readSystem } from '../core/system-doc.js';
 
-const BENCH = 'bench/bench.circ.json';
+const BENCH = 'bench.circ.json';
 
 let tmp;
 before(async () => {
@@ -49,7 +49,7 @@ test('#6714 regression: set_top on a System document of an FPGA project refused 
   await ok('new_project', { name: 's7', board: 'nexys2' });
   await ok('write_file', { project: 's7', path: 'lab.sys.json', text: JSON.stringify({ format: 'silinx-system', version: 2, name: 'lab', nodes: [], links: [] }) });
   const before = await P.readProject('s7');
-  await fails('set_top', { project: 's7', top: 'lab.sys.json' }, 'the project \'s7\' is no multi-device project: a multi-device project\'s top is its bench (bench/bench.circ.json), a second device placed on it makes it one (#6906; the MCP\'s edit_circuit)');
+  await fails('set_top', { project: 's7', top: 'lab.sys.json' }, 'the project \'s7\' is no multi-device project: a multi-device project\'s top is its bench (bench.circ.json), a second device placed on it makes it one (#6906; the MCP\'s edit_circuit)');
   assert.deepEqual(await P.readProject('s7'), before, 'not changed');
   await P.deleteFile('s7', 'lab.sys.json');
   await ok('set_design_properties', { project: 's7', mode: 'system' });
@@ -82,8 +82,8 @@ test('#5583 set_top / unset_top in a multi-device project: a module of an FPGA n
   pj = await P.readProject('s2');
   assert.deepEqual([pj.profile, pj.top || '', sysText().nodes[1].module], ['system', '', 'uart']);
   // (its System its top: as it is; its System its bench's, #6477)
-  const b = await ok('set_top', { project: 's2', top: 'bench/bench.circ.json' });
-  assert.deepEqual([b.text.split('\n')[0], b.data.kind, b.data.system], ['s2: its System bench/bench.circ.json its top.', 'system', 'bench/bench.circ.json']);
+  const b = await ok('set_top', { project: 's2', top: 'bench.circ.json' });
+  assert.deepEqual([b.text.split('\n')[0], b.data.kind, b.data.system], ['s2: its System bench.circ.json its top.', 'system', 'bench.circ.json']);
   await fails('set_top', { project: 's2', top: 'x/other.circ.json' }, 'no entity or module \'x/other.circ.json\' in the project\'s design sources');
   await fails('set_top', { project: 's2', top: 'none.sys.json' }, 'none.sys.json: no such file in the project \'s2\'');
 });
@@ -95,15 +95,15 @@ test('#6477 set_top in a bench-only multi-device project: its FPGA board part\'s
   const ent = n => `library ieee;\nuse ieee.std_logic_1164.all;\nentity ${n} is\n  port (clk : in std_logic; led : out std_logic);\nend ${n};\narchitecture rtl of ${n} is\nbegin\n  led <= clk;\nend rtl;\n`;
   await ok('write_file', { project: 'sb', path: 'fpga/other.vhd', text: ent('other') });
   const r = await ok('set_top', { project: 'sb', top: 'other' });
-  assert.deepEqual([r.text.split('\n')[0], r.data.top, r.data.changed], ['sb: \'other\' is now fpga\'s top module (the System uart_avr stays the project\'s top).', 'bench/bench.circ.json', true]);
-  const bench = JSON.parse(fs.readFileSync(path.join(P.projectDir('sb'), 'bench/bench.circ.json'), 'utf8'));
+  assert.deepEqual([r.text.split('\n')[0], r.data.top, r.data.changed], ['sb: \'other\' is now fpga\'s top module (the System uart_avr stays the project\'s top).', 'bench.circ.json', true]);
+  const bench = JSON.parse(fs.readFileSync(path.join(P.projectDir('sb'), 'bench.circ.json'), 'utf8'));
   assert.deepEqual([bench.format, bench.parts.find(x => x.label === 'fpga').module, bench.cables.map(c => c.id)], ['silinx-circuit', 'other', ['serial']]);
   assert.deepEqual(fs.readdirSync(P.projectDir('sb')).filter(f => f.endsWith('.sys.json')), []);
 });
 
 test('#5402 #5786 new_project mode system: a multi-device project, its System its top; refused in a release', async () => {
   const r = await ok('new_project', { name: 's3', start: 'multi' });
-  assert.deepEqual([r.data.kind, r.data.system], ['system', 'bench/bench.circ.json']);   // (its System its bench's, #6477)
+  assert.deepEqual([r.data.kind, r.data.system], ['system', 'bench.circ.json']);   // (its System its bench's, #6477)
   assert.equal('topSourceType' in await P.readProject('s3'), false);
   setBuildChannel('release');
   try {

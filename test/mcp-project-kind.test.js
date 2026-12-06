@@ -60,10 +60,10 @@ test('#6906 new_project profile, kind and design_only: deprecated names of start
 test('#4702 #5440 #6477 #6906 new_project start multi (profile system or embedded, said): an empty multi-device project, its bench, no board; refused with a board; no profile in its schema', async () => {
   const r = await call('new_project', { name: 'c1', start: 'multi' });
   assert.equal(r.isError, false, r.text);
-  assert.match(r.text, /^Empty multi-device project 'c1' made: its System its bench bench\/bench\.circ\.json \(#6477\)\. Place its boards on the bench \(edit_circuit add: each a board of the bench\)/);
+  assert.match(r.text, /^Empty multi-device project 'c1' made: its System its bench bench\.circ\.json \(#6477\)\. Place its boards on the bench \(edit_circuit add: each a board of the bench\)/);
   const pj = await P.readProject('c1');
   assert.deepEqual([pj.kind, pj.profile, pj.board, pj.constraints, pj.top], [undefined, 'system', null, null, '']);   // (its profile, #5440)
-  const sys = await call('check_drawing', { project: 'c1', file: 'bench/bench.circ.json' });
+  const sys = await call('check_drawing', { project: 'c1', file: 'bench.circ.json' });
   assert.equal(sys.text.split('\n')[0], 'System c1: 1 node, 0 links');   // (its bench, #6328)
   assert.deepEqual(sys.data.warnings, []);
   await fails('new_project', { name: 'c2', profile: 'system', board: 'basys2' }, 'a multi-device project (start multi) has no board nor top document: its bench\'s boards are its nodes (edit_circuit add)');
@@ -73,7 +73,7 @@ test('#4702 #5440 #6477 #6906 new_project start multi (profile system or embedde
   assert.equal(np.inputSchema.properties.profile, undefined);
   // (Embedded / SoC, a name of before: a multi-device project, its profile its start's, its bench made, #6477)
   const e = await ok('new_project', { name: 'e1', profile: 'embedded' });
-  assert.deepEqual([e.data.profile, (await P.readProject('e1')).profile, fs.existsSync(path.join(P.projectDir('e1'), 'bench/bench.circ.json'))], ['system', 'system', true]);
+  assert.deepEqual([e.data.profile, (await P.readProject('e1')).profile, fs.existsSync(path.join(P.projectDir('e1'), 'bench.circ.json'))], ['system', 'system', true]);
   assert.match(np.description, / start circuit: no board, device or constraints; /);
 });
 
@@ -143,7 +143,7 @@ test('#5754 new_project mode: circuit, board, system, each its profile and its k
   const b = await ok('new_project', { name: 'm2', start: 'single', board: 'nexys2' });
   assert.deepEqual([b.data.mode, (await P.readProject('m2')).kind, (await P.readProject('m2')).profile, (await P.readProject('m2')).board], ['board', undefined, 'fpga', 'nexys2']);
   const s = await ok('new_project', { name: 'm3', start: 'multi' });
-  assert.deepEqual([s.data.mode, s.data.profile, (await P.readProject('m3')).profile, fs.existsSync(path.join(P.projectDir('m3'), 'bench/bench.circ.json'))], ['system', 'system', 'system', true]);
+  assert.deepEqual([s.data.mode, s.data.profile, (await P.readProject('m3')).profile, fs.existsSync(path.join(P.projectDir('m3'), 'bench.circ.json'))], ['system', 'system', 'system', true]);
   const e = await ok('new_project', { name: 'm4', start: 'multi' });
   assert.deepEqual([e.data.mode, (await P.readProject('m4')).profile], ['system', 'system']);
   // (refused: a profile with its start, a mode not of the three, a board in Circuit, a System top in Board; nothing made)
@@ -172,7 +172,7 @@ test('#5757 the examples by mode: list_examples\' modes; new_project_from_exampl
   assert.deepEqual([modes['gates-fpga'], modes['breadboard-fpga'], modes['gates-circuit'], modes['blinky-fpga'], modes['uart-avr']], [['board'], ['board'], ['circuit'], ['board'], ['system']]);
   assert.ok(!l.text.includes('a Circuit example too'), l.text);
   const r = await ok('new_project_from_example', { name: 'ce1', example: 'traffic-circuit', start: 'circuit' });
-  assert.match(r.text, /^Circuit project 'ce1' made from the example traffic-circuit: top crossing, no board\. Its bench bench\/bench\.circ\.json: the module crossing as a chip on a breadboard, 2 clocks, 1 button, 2 switches, 8 LEDs on its ports\. New Project opens it on bench\/bench\.circ\.json\. It is untrusted/);
+  assert.match(r.text, /^Circuit project 'ce1' made from the example traffic-circuit: top crossing, no board\. Its bench bench\.circ\.json: the module crossing as a chip on a breadboard, 2 clocks, 1 button, 2 switches, 8 LEDs on its ports\. New Project opens it on bench\.circ\.json\. It is untrusted/);
   const pj = await P.readProject('ce1');
   assert.deepEqual([pj.profile, pj.board, pj.constraints, (await ok('project_info', { project: 'ce1' })).data.mode], ['logic', null, null, 'circuit']);
   assert.ok(!fs.existsSync(path.join(P.projectDir('ce1'), 'constraints')) || !fs.readdirSync(path.join(P.projectDir('ce1'), 'constraints')).length, 'its constraints file not copied');

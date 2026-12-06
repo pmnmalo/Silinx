@@ -8,19 +8,21 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { projectSystem } from '../core/project-system.js';
 import { withNodePins } from '../core/system-constraints.js';
-import { writeSystem } from '../core/system-doc.js';
+import { writeSystem, BENCH_PATH, FOLDER_BENCH_PATH } from '../core/system-doc.js';
 
 const EX = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'examples');
 
-/** The example `name`'s files (posix paths) and its JSON and constraints files' texts. */
+/** The example `name`'s files (posix paths) and its JSON and constraints files' texts, as its copy has them: its bench at
+ *  the root (#7426, the example's of format 3 in bench/). */
 export function exampleFiles(name) {
   const dir = path.join(EX, name);
   const files = fs.readdirSync(dir, { recursive: true }).map((f) => String(f).split(path.sep).join('/')).filter((f) => fs.statSync(path.join(dir, f)).isFile());
-  const texts = Object.fromEntries(files.filter((f) => /\.(json|ucf|xdc|pcf|lpf|cst)$/.test(f)).map((f) => [f, fs.readFileSync(path.join(dir, f), 'utf8')]));
-  return { pj: JSON.parse(texts['silinx.json']), files, texts };
+  const at = (f) => (f === FOLDER_BENCH_PATH ? BENCH_PATH : f);
+  const texts = Object.fromEntries(files.filter((f) => /\.(json|ucf|xdc|pcf|lpf|cst)$/.test(f)).map((f) => [at(f), fs.readFileSync(path.join(dir, f), 'utf8')]));
+  return { pj: JSON.parse(texts['silinx.json']), files: files.map(at), texts };
 }
 
-/** The example `name`'s System as its bench gives it: { file (its bench's path), system }. */
+/** The example `name`'s System as its bench gives it: { file (its bench's path, its copy's), system }. */
 export function exampleSystem(name) {
   const { pj, files, texts } = exampleFiles(name);
   const r = projectSystem(pj, { files, texts });

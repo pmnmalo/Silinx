@@ -16,8 +16,8 @@ const SRC = [{ path: 'src/top.vhd', text: V('top', 'u1 : entity work.mid port ma
 test('#7198 moduleUses: each module once, its uses by the HDL\'s instances and the bench\'s chips; an unused one none', () => {
   const lib = compile(SRC);
   const bench = { name: 'bench', parts: [{ id: 'U1', type: 'module:mid', x: 0, y: 0 }, { id: 'U2', type: 'module:spare', label: 'sp', x: 0, y: 0 }, { id: 'S1', type: 'logic-switch', x: 0, y: 0 }] };
-  const u = moduleUses(lib, { circuits: { 'bench/bench.circ.json': bench } });
-  assert.deepEqual(u.map(usesLine), ['leaf ×1 (x in mid)', 'mid ×3 (u1 in top, u2 in top, U1 in bench/bench.circ.json)', 'spare ×1 (sp in bench/bench.circ.json)', 'top ×0']);
+  const u = moduleUses(lib, { circuits: { 'bench.circ.json': bench } });
+  assert.deepEqual(u.map(usesLine), ['leaf ×1 (x in mid)', 'mid ×3 (u1 in top, u2 in top, U1 in bench.circ.json)', 'spare ×1 (sp in bench.circ.json)', 'top ×0']);
   assert.deepEqual(u.find((x) => x.name === 'top'), { name: 'top', file: 'src/top.vhd', uses: [] });
   // (a circuit whose module is compiled: its chips counted once, by its HDL's instances)
   const circ = { name: 'top', parts: [{ id: 'U9', type: 'module:leaf', x: 0, y: 0 }] };
@@ -132,7 +132,7 @@ test('#7418 the MCP\'s project_info: a virtual chip on the bench, its row [virtu
     const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result; assert.equal(r.isError, false, r.content[0].text); return { text: r.content[0].text, data: r.structuredContent }; };
     await call('new_project_from_example', { name: 'vc', example: 'traffic-fpga' });
     await call('project_info', { project: 'vc' });
-    await call('edit_circuit', { project: 'vc', path: 'bench/bench.circ.json', operations: [{ op: 'add', type: 'module:lamps', at: [0, 60] }] });
+    await call('edit_circuit', { project: 'vc', path: 'bench.circ.json', operations: [{ op: 'add', type: 'module:lamps', at: [0, 60] }] });
     const r = await call('project_info', { project: 'vc' });
     const row = r.text.split('\n').find((l) => / : lamps \[/.test(l));
     assert.match(row ?? '', /^ +U\d+ : lamps \[virtual\]$/, r.text);

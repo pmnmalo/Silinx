@@ -73,7 +73,7 @@ uiTest('#6839 #6834 a project of HDL alone: its bench (the project\'s row) offer
   await page.leftTab('design');
   await page.waitFor(() => document.querySelector('#hier .row[data-key="project"] .meta')?.textContent.includes('bench.circ.json'), [], { what: 'the project its bench' });
   await page.eval(() => document.querySelector('#hier .row[data-key="project"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
-  await page.waitFor(() => window.Silinx.active?.path === 'bench/bench.circ.json' && document.querySelector('.doc:not([hidden]) .circuit-editor .circ-lib-part[data-part="module:inc2"]'), [], { what: 'the bench\'s Project modules' });
+  await page.waitFor(() => window.Silinx.active?.path === 'bench.circ.json' && document.querySelector('.doc:not([hidden]) .circuit-editor .circ-lib-part[data-part="module:inc2"]'), [], { what: 'the bench\'s Project modules' });
   // (placed on the bench beside its board: drawn, its Check with no warning)
   await page.eval(() => { const ed = window.Silinx.active.circuitEditor, m = ed.getModel(); m.parts.push({ id: 'U1', type: 'module:inc2', x: 50, y: 0 }); ed.setModel(m); });
   await page.waitFor((ed) => !!document.querySelector(`${ed} [data-id="U1"]`), [ED], { what: 'the module on the bench' });

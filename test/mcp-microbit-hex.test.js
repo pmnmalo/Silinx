@@ -39,7 +39,7 @@ test('#6646 run_process firmware: the micro:bit\'s .hex (its program main.py, it
   const mem = await ok('get_report', { project: 'mbh', report: 'memory' });
   assert.match(lines(mem.text)[3], /^File system: \d+ of 20480 bytes \(\d+%\), 2 file\(s\) on MicroPython's file system$/);
   // (its plan: up to date, then out of date once its program changes)
-  const state = async () => (await ok('check_drawing', { project: 'mbh', file: 'bench/bench.circ.json' })).data.plan.nodes.find(e => e.id === 'microbit');
+  const state = async () => (await ok('check_drawing', { project: 'mbh', file: 'bench.circ.json' })).data.plan.nodes.find(e => e.id === 'microbit');
   const s1 = await state();
   assert.deepEqual([s1.state, s1.image, s1.programmer], ['up to date', 'microbit/build/microbit.hex', 'microbit']);
   await P.writeFile('mbh', 'microbit/main.py', 'from microbit import *\ndisplay.show(Image.YES)\n');

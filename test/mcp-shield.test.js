@@ -24,7 +24,7 @@ async function call(name, args = {}) {
   return { error: r.isError, text: r.content[0].text, data: r.structuredContent };
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.error, false, r.text); return r; };
-const CIRC = 'bench/bench.circ.json';
+const CIRC = 'bench.circ.json';
 
 test('#6321 circuit_parts: the Multi-function Shield, a shield, what it holds and where', async () => {
   const r = await ok('circuit_parts', { type: 'mfs' });

@@ -15,7 +15,7 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const CED = '.doc:not([hidden]) .circuit-editor';
 const SIM = '.doc:not([hidden])';
-const BENCH = 'bench/bench.circ.json';
+const BENCH = 'bench.circ.json';
 // the example's System with no I²C link yet: the Uno, the FPGA node on i2c_leds with its pins, their I²C interfaces (as
 // the System editor's + I²C made them)
 const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'i2c_avr', nodes: [

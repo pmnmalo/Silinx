@@ -17,7 +17,7 @@ const E = () => env;
 const EMU = '.doc:not([hidden]) .sys-emu';
 const warnings = async page => (await page.consoleText()).split('\n').filter(l => /^(WARNING|ERROR|AVISO|ERRO)/.test(l.trim()));
 // (a processor board's single device project's System its bench's, #6477)
-const emu = page => page.eval(() => window.SilinxApp.findDoc('sysemu:bench/bench.circ.json')?.emulator?.state() ?? null);
+const emu = page => page.eval(() => window.SilinxApp.findDoc('sysemu:bench.circ.json')?.emulator?.state() ?? null);
 const dot = (sel, pin, type, button = 0) => document.querySelector(`${sel} .sys-pin[data-pin="${pin}"]`).dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, button, clientX: 100, clientY: 100 }));
 const menuItems = page => page.eval(() => [...document.querySelectorAll('.menu-popup .mi')].map(m => [m.querySelector('.lbl').textContent, m.getAttribute('aria-checked')]));
 const pick = (page, label) => page.eval(l => [...document.querySelectorAll('.menu-popup .mi')].find(m => m.querySelector('.lbl').textContent === l).click(), label);
@@ -48,7 +48,7 @@ uiTest('#5885 an Arduino Uno alone: its Serial a USB terminal, a line typed echo
     [['D0', 'D0: a link\'s, a shield\'s or the USB serial port\'s'], ['D1', 'D1: a link\'s, a shield\'s or the USB serial port\'s']]);
   assert.equal(await page.eval(b => document.querySelector(`${b} .sys-pin[data-pin="D2"]`).title, B), 'D2: click to drive it (Held at 0 or 1, a push button); right-click for its menu');
   // (D7 the firmware's copy of D2: its pull-up's 1)
-  await page.waitFor(() => window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state()?.boards.uno?.pins.D7 === 1, [], { what: 'D7 high', timeout: 30000 });
+  await page.waitFor(() => window.SilinxApp.findDoc('sysemu:bench.circ.json').emulator.state()?.boards.uno?.pins.D7 === 1, [], { what: 'D7 high', timeout: 30000 });
   // (a click on D2, not driven: its menu; Push button to 0)
   await page.eval(dot, B, 'D2', 'pointerdown');
   assert.deepEqual(await menuItems(page), [['Not driven', 'true'], ['Held at 0', 'false'], ['Held at 1', 'false'], ['Push button to 0 (GND)', 'false'], ['Push button to 1 (5 V)', 'false']]);
@@ -56,10 +56,10 @@ uiTest('#5885 an Arduino Uno alone: its Serial a USB terminal, a line typed echo
   await page.waitConsole(/Emulate Bench: uno's D2 a push button to 0\./);
   // (held down: D2 at 0, D7 0; let go: floating, its pull-up again)
   await page.eval(dot, B, 'D2', 'pointerdown');
-  await page.waitFor(() => { const s = window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state()?.boards.uno; return s?.pinsIn?.D2 === 0 && s.pins.D7 === 0; }, [], { what: 'D2 pressed, D7 low', timeout: 30000 });
+  await page.waitFor(() => { const s = window.SilinxApp.findDoc('sysemu:bench.circ.json').emulator.state()?.boards.uno; return s?.pinsIn?.D2 === 0 && s.pins.D7 === 0; }, [], { what: 'D2 pressed, D7 low', timeout: 30000 });
   assert.equal(await page.eval(b => document.querySelector(`${b} .sys-pin[data-pin="D2"]`).className, B), 'sys-pin sys-pin-free sys-pin-in sys-pin-btn pressed low');
   await page.eval(() => window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1 })));
-  await page.waitFor(() => { const s = window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state()?.boards.uno; return s && !s.pinsIn && s.pins.D7 === 1; }, [], { what: 'D2 let go, D7 high', timeout: 30000 });
+  await page.waitFor(() => { const s = window.SilinxApp.findDoc('sysemu:bench.circ.json').emulator.state()?.boards.uno; return s && !s.pinsIn && s.pins.D7 === 1; }, [], { what: 'D2 let go, D7 high', timeout: 30000 });
   // (its menu by a right click: Held at 1; a click turns it over to 0)
   await page.eval(b => document.querySelector(`${b} .sys-pin[data-pin="D2"]`).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 100, clientY: 100 })), B);
   assert.deepEqual((await menuItems(page)).find(m => m[1] === 'true'), ['Push button to 0 (GND)', 'true']);
@@ -67,7 +67,7 @@ uiTest('#5885 an Arduino Uno alone: its Serial a USB terminal, a line typed echo
   await page.waitConsole(/Emulate Bench: uno's D2 held at 1\./);
   await page.eval(dot, B, 'D2', 'pointerdown');
   await page.waitConsole(/Emulate Bench: uno's D2 held at 0\./);
-  await page.waitFor(() => { const s = window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state()?.boards.uno; return s?.pinsIn?.D2 === 0 && s.pins.D7 === 0; }, [], { what: 'D2 held at 0', timeout: 30000 });
+  await page.waitFor(() => { const s = window.SilinxApp.findDoc('sysemu:bench.circ.json').emulator.state()?.boards.uno; return s?.pinsIn?.D2 === 0 && s.pins.D7 === 0; }, [], { what: 'D2 held at 0', timeout: 30000 });
   // (D0, the USB serial port's: no menu)
   await page.eval(dot, B, 'D0', 'pointerdown');
   assert.equal(await page.eval(() => document.querySelectorAll('.menu-popup').length), 0);
@@ -87,7 +87,7 @@ uiTest('#6172 an Arduino Uno on its bench, Add Bench completing it (#6322, #6539
   await page.treeRow('#hier', 'uno', { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(l => ['Add Bench', 'Criar Bancada'].includes(l.textContent.trim())), [], { what: 'Add Bench' });
   await page.eval(() => [...document.querySelectorAll('#procs .row')].find(r => ['Add Bench', 'Criar Bancada'].includes(r.querySelector('.lbl')?.textContent.trim())).dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
-  await page.waitConsole(/UnoShield: a bench for its Arduino Uno, bench\/bench\.circ\.json/);
+  await page.waitConsole(/UnoShield: a bench for its Arduino Uno, bench\.circ\.json/);
   await page.waitFor(() => document.querySelector('#hier .row[data-key="project"] .meta')?.textContent.includes('bench.circ.json'), [], { what: 'the project\'s row its bench (#6314, #6834)' });
   await page.treeRow('#hier', 'uno', { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(l => ['Emulate Node', 'Emular Nó'].includes(l.textContent.trim())), [], { what: 'its processes' });
@@ -114,7 +114,7 @@ uiTest('#5885 a Raspberry Pi Pico alone: its REPL its USB console, no USB serial
   await pick(page, 'Push button to 1 (3.3 V)');
   await page.waitConsole(/Emulate Bench: pico's GP15 a push button to 1\./);
   await page.eval(dot, B, 'GP15', 'pointerdown');
-  await page.waitFor(() => window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state()?.boards.pico?.pinsIn?.GP15 === 1, [], { what: 'GP15 pressed', timeout: 30000 });
+  await page.waitFor(() => window.SilinxApp.findDoc('sysemu:bench.circ.json').emulator.state()?.boards.pico?.pinsIn?.GP15 === 1, [], { what: 'GP15 pressed', timeout: 30000 });
   await page.eval(() => window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1 })));
   // (in Portuguese: its menu and its pins' titles)
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));

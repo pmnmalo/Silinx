@@ -30,7 +30,7 @@ test('#6651 try_routine node: a bench node\'s program tried; its refusals', asyn
   assert.equal(await err({}), 'try_routine: file or node: the program\'s file, or the node whose program is tried');
   assert.equal(await err({ node: 'nope' }), 'try_routine: node: no node \'nope\' in the project \'nt\' (uno, fpga, bench)');
   assert.equal(await err({ node: 'fpga' }), 'try_routine: fpga: its top module uart is no drawing (a schematic, a state diagram, a Petri net, an ASM chart or a circuit): Simulate Node runs it');
-  assert.equal(await err({ node: 'bench' }), 'try_routine: node bench: its Try it is its drawing\'s live simulation: simulate_drawing file bench/bench.circ.json');
+  assert.equal(await err({ node: 'bench' }), 'try_routine: node bench: its Try it is its drawing\'s live simulation: simulate_drawing file bench.circ.json');
   assert.equal(await err({ node: 'fpga', file: 'uno/hello.asm' }), 'try_routine: file: uno/hello.asm is node uno\'s, not node fpga\'s');
   // (an FPGA node whose top is a drawing: simulate_drawing's)
   await P.writeFile('nt', 'fpga/uart.sch.json', JSON.stringify({ name: 'uart' }));

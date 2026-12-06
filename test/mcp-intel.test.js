@@ -69,14 +69,14 @@ test('set_design_properties: the DE10-Lite, its pins written as a QSF, the examp
   // (#5377: on a Cyclone V part of nextpnr-mistral's, the Silinx toolchain may be its synthesis tool, kept until another is given;
   // not on the others)
   const c = await ok('set_design_properties', { project: 'n1', part: '5ceba4', package: 'f23', speed: 'c7', synth_tool: 'silinx' });
-  assert.equal(c.text, 'Its device\'s folder xc3s250e/ renamed device_5ceba4/ with its device.\nits bench bench/bench.circ.json: its XC3S250E CP132 the 5CEBA4 F23 now, where it was\nDevice set to 5CEBA4F23C7; synthesis tool silinx.');   // (an Intel package, F23, its chip by its size since #6901)
-  assert.equal((await ok('set_design_properties', { project: 'n1', part: '5csema5', package: 'f31', speed: 'c6' })).text, 'Its device\'s folder device_5ceba4/ renamed device_5csema5/ with its device.\nits bench bench/bench.circ.json: its 5CEBA4 F23 the 5CSEMA5 F31 now, where it was\nDevice set to 5CSEMA5F31C6; synthesis tool silinx.');
+  assert.equal(c.text, 'Its device\'s folder xc3s250e/ renamed device_5ceba4/ with its device.\nits bench bench.circ.json: its XC3S250E CP132 the 5CEBA4 F23 now, where it was\nDevice set to 5CEBA4F23C7; synthesis tool silinx.');   // (an Intel package, F23, its chip by its size since #6901)
+  assert.equal((await ok('set_design_properties', { project: 'n1', part: '5csema5', package: 'f31', speed: 'c6' })).text, 'Its device\'s folder device_5ceba4/ renamed device_5csema5/ with its device.\nits bench bench.circ.json: its 5CEBA4 F23 the 5CSEMA5 F31 now, where it was\nDevice set to 5CSEMA5F31C6; synthesis tool silinx.');
   assert.equal((await ok('set_design_properties', { project: 'n1', synth_tool: 'quartus' })).text, 'Device set to 5CSEMA5F31C6; synthesis tool quartus.');
   await fails('set_design_properties', { project: 'n1', part: 'ep4ce22', package: 'f17', speed: 'c6', synth_tool: 'silinx' },
     'the Silinx toolchain has no back end for the EP4CE22 (Cyclone IV E): Intel Quartus Prime implements it (Synthesis Tool: Quartus, on the local server): no Silinx synthesis tool');
   await fails('set_design_properties', { project: 'n1', synth_tool: 'vivado' }, 'the 5CSEMA5 is implemented by Intel Quartus Prime: no Vivado');
   const d = await ok('set_design_properties', { project: 'n1', part: 'ep4ce22', package: 'f17', speed: 'c6' });
-  assert.equal(d.text, 'Its device\'s folder device_5csema5/ renamed ep4ce22/ with its device.\nits bench bench/bench.circ.json: its 5CSEMA5 F31 the EP4CE22 F17 now, where it was\nDevice set to EP4CE22F17C6; synthesis tool quartus.');
+  assert.equal(d.text, 'Its device\'s folder device_5csema5/ renamed ep4ce22/ with its device.\nits bench bench.circ.json: its 5CSEMA5 F31 the EP4CE22 F17 now, where it was\nDevice set to EP4CE22F17C6; synthesis tool quartus.');
   assert.equal((await P.readProject('n1')).constraints, 'ep4ce22/constraints/top.qsf');
   const bad = await call('set_design_properties', { project: 'n1', part: 'ep4ce22', package: 'f17', speed: 'c8' });
   assert.equal(bad.isError, true);
@@ -124,10 +124,10 @@ test('new_source, constraints_wizard and check_constraints on the DE1-SoC: QSF f
 test('#6876 set_design_properties takes an Intel part\'s ordering code (its package and grade read from it); its chip on the bench by its package, its balls Quartus\'s', async () => {
   await ok('new_project', { name: 'oc1' });
   const r = await ok('set_design_properties', { project: 'oc1', part: '5CEBA4F23C7', synth_tool: 'quartus' });
-  assert.equal(r.text, 'Its device\'s folder xc3s250e/ renamed device_5ceba4/ with its device.\nits bench bench/bench.circ.json: its XC3S250E CP132 the 5CEBA4 F23 now, where it was\nDevice set to 5CEBA4F23C7; synthesis tool quartus.');
+  assert.equal(r.text, 'Its device\'s folder xc3s250e/ renamed device_5ceba4/ with its device.\nits bench bench.circ.json: its XC3S250E CP132 the 5CEBA4 F23 now, where it was\nDevice set to 5CEBA4F23C7; synthesis tool quartus.');
   assert.deepEqual((await P.readProject('oc1')).device, { family: 'cyclone5', part: '5ceba4', package: 'f23', speed: 'c7' });
   assert.equal((await ok('set_design_properties', { project: 'oc1', part: '10M50DAF484C7G' })).text,
-    'Its device\'s folder device_5ceba4/ renamed device_10m50da/ with its device.\nits bench bench/bench.circ.json: its 5CEBA4 F23 the 10M50DA F484 now, where it was\nDevice set to 10M50DAF484C7G; synthesis tool quartus.');
+    'Its device\'s folder device_5ceba4/ renamed device_10m50da/ with its device.\nits bench bench.circ.json: its 5CEBA4 F23 the 10M50DA F484 now, where it was\nDevice set to 10M50DAF484C7G; synthesis tool quartus.');
   // (a part with its package or speed given is a part's name, as before; an unknown code the database's error)
   await fails('set_design_properties', { project: 'oc1', part: '5CEBA4F23C7', package: 'f23' }, 'unknown part \'5CEBA4F23C7\' (list_devices)');
   await fails('set_design_properties', { project: 'oc1', part: '5CEBA9F23C7' }, 'unknown part \'5CEBA9F23C7\' (list_devices)');

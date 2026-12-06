@@ -28,7 +28,7 @@ uiTest('#6433 a System\'s bench: the Terminal and the MQTT broker placed from th
   await page.openProject('Instr');
   await page.leftTab('design');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'bench'), [], { what: 'the bench\'s node' });
-  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="terminal"]`), [ED], { what: 'the Instruments' });
   // (a multi-device project's bench opens on its components, #6590: its parts and wires drawn here)
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-comp-btn.active`), [ED], { what: 'its components' });

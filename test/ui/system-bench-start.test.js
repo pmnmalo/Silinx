@@ -25,7 +25,7 @@ uiTest('#6328 a new multi-device project on its bench: an Uno placed on it adds 
   await page.openProject('Bench');
   await page.leftTab('design');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'bench'), [], { what: 'the bench\'s node' });
-  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas`), [ED], { what: 'the bench open' });
   await placeUno(page, 0.3, 0.4);
   await page.waitConsole(/^bench\.circ\.json: uno: on the bench, its Arduino Uno \(A1, labelled uno\)$/m);

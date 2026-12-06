@@ -64,7 +64,7 @@ test('a bench\'s System: its boards and instruments, its own circuit node, its b
     { id: 'T1', type: 'terminal', label: 'term' },
     { id: 'MB1', type: 'mqtt-broker', label: 'mb', links: [{ id: 'net', a: 'pico.mqtt', b: 'mb.mqtt' }] },
   ], { cables: [{ id: 'c1', a: 'uno.Serial', b: 'term.serial' }, { id: 'c2', a: 'pico.UART0', b: 'nobody.serial' }] });
-  const s = benchSystem(m, { path: 'bench/bench.circ.json', name: 'lab', defOf: partDef });
+  const s = benchSystem(m, { path: 'bench.circ.json', name: 'lab', defOf: partDef });
   assert.equal(s.name, 'lab');
   assert.deepEqual(s.nodes.map((n) => `${n.id}:${n.kind}`), ['uno:mcu', 'pico:mcu', 'term:terminal', 'mb:broker', 'bench:circuit']);
   const [uno, pico, term, mb, bench] = s.nodes;
@@ -74,7 +74,7 @@ test('a bench\'s System: its boards and instruments, its own circuit node, its b
   assert.equal(pico.lang, 'micropython');
   assert.deepEqual(term.interfaces, [{ name: 'serial', kind: 'uart', baud: 9600, frame: '8N1' }]);
   assert.deepEqual(mb.interfaces, [{ name: 'mqtt', kind: 'mqtt' }]);
-  assert.deepEqual(bench, { id: 'bench', kind: 'circuit', circuit: 'bench/bench.circ.json', bench: true, interfaces: [], x: 0, y: 260 });   // (below its parts' nodes in the block view)
+  assert.deepEqual(bench, { id: 'bench', kind: 'circuit', circuit: 'bench.circ.json', bench: true, interfaces: [], x: 0, y: 260 });   // (below its parts' nodes in the block view)
   // (a cable to an interface of no node left out, as the run does)
   assert.deepEqual(s.links, [{ id: 'net', kind: 'mqtt', a: 'pico.mqtt', b: 'mb.mqtt' }]);
   // (its cables the bench's, links as the run takes them: one to an interface of no node left out)
@@ -94,16 +94,16 @@ test('every example\'s System as a document, migrated onto its bench then derive
     if (isDesignOnly(JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8')))) continue;
     // (its System as the document it had, #6477: the examples bench-only)
     const sys = readSystem(exampleSystemText(ex)).system;
-    const circuits = Object.fromEntries(sys.nodes.filter((x) => x.circuit).map((x) => [x.id, normalizeCircuit(JSON.parse(fs.readFileSync(path.join(dir, x.circuit), 'utf8')))]));
+    const circuits = Object.fromEntries(sys.nodes.filter((x) => x.circuit).map((x) => [x.id, normalizeCircuit(JSON.parse(exampleFiles(ex).texts[x.circuit]))]));   // (its copy's: its bench at the root, #7426)
     const r = benchFromSystem(sys, circuits, opts);
     assert.ok(!r.error, `${ex}: ${r.error}`);
     assert.deepEqual(r.warnings, [], ex);
     const had = sys.nodes.find((x) => x.kind === 'circuit');
-    assert.equal(r.path, had?.circuit ?? 'bench/bench.circ.json', ex);
+    assert.equal(r.path, had?.circuit ?? 'bench.circ.json', ex);
     const m = normalizeCircuit(JSON.parse(JSON.stringify(r.model)));
     const back = benchSystem(m, { path: r.path, name: sys.name, defOf: partDef });
     // (a System with no bench gets one: its circuit node, the rest as it was)
-    const want = had ? sys : { ...sys, nodes: [...sys.nodes, { id: 'bench', kind: 'circuit', circuit: 'bench/bench.circ.json', bench: true, interfaces: [], x: 0, y: 0 }] };
+    const want = had ? sys : { ...sys, nodes: [...sys.nodes, { id: 'bench', kind: 'circuit', circuit: 'bench.circ.json', bench: true, interfaces: [], x: 0, y: 0 }] };
     assert.deepEqual(nodesOf(back), nodesOf(want), ex);
     // (its links and its bench's cables, as the run takes them: core/circuit-cables.js withCableLinks, #6328)
     const runLinks = (s, c) => withCableLinks(s, c, { isBoard: (t) => isNodePart(partDef(t)) }).links.map((l) => JSON.stringify(l)).sort();
@@ -123,13 +123,13 @@ test('a migration: a board on the bench given its settings, the others placed be
     { id: 'pw', kind: 'mcu', board: 'pico-w', firmware: 'pw/main.py', interfaces: [{ name: 'mqtt', kind: 'mqtt' }] },
     { id: 'term', kind: 'terminal', interfaces: [{ name: 'serial', kind: 'uart', baud: 115200, frame: '8N1' }] },
     { id: 'mb', kind: 'broker', interfaces: [{ name: 'mqtt', kind: 'mqtt' }] },
-    { id: 'bench', kind: 'circuit', circuit: 'bench/bench.circ.json', bench: true, interfaces: [] },
+    { id: 'bench', kind: 'circuit', circuit: 'bench.circ.json', bench: true, interfaces: [] },
     { id: 'leds', kind: 'circuit', circuit: 'leds/leds.circ.json', interfaces: [] },
   ], links: [{ id: 's1', kind: 'uart', a: 'uno.Serial', b: 'term.serial' }, { id: 'n1', kind: 'mqtt', a: 'pw.mqtt', b: 'mb.mqtt' }] })).system;
   const bench = circuit([{ id: 'A1', type: 'arduino-uno', x: 0, y: 0, label: 'uno' }, { id: 'D1', type: 'led', x: 30, y: 2 }]);
   const r = benchFromSystem(sys, { bench, leds: circuit([]) }, opts);
   assert.deepEqual(r.warnings, ['leds: a circuit of no board, not on the bench (leds/leds.circ.json)']);
-  assert.equal(r.path, 'bench/bench.circ.json');
+  assert.equal(r.path, 'bench.circ.json');
   const m = normalizeCircuit(r.model);
   assert.deepEqual(m.parts.map((p) => `${p.id}:${p.type}:${p.label ?? ''}`), ['A1:arduino-uno:uno', 'D1:led:', 'RP1:pico-w:pw', 'T1:terminal:term', 'MB1:mqtt-broker:mb']);
   assert.deepEqual(m.parts[0], { id: 'A1', type: 'arduino-uno', x: 0, y: 0, label: 'uno', firmware: 'uno/a.hex', lang: 'c', interfaces: [{ name: 'Serial', kind: 'uart', baud: 115200, frame: '8N1' }] });

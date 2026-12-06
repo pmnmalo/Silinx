@@ -59,11 +59,11 @@ uiTest('#5342 Circuit editor: the LM75\'s + and − in Try it, its OS lighting a
 }, { timeout: 180000 });
 
 const EMU = '.doc:not([hidden]) .sys-emu';
-const BENCH = 'bench/bench.circ.json';
+const BENCH = 'bench.circ.json';
 // (the project's System document of before, moved onto its bench when it opens, #6477)
 const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'emu', nodes: [
   { id: 'term', kind: 'terminal', interfaces: [{ name: 'serial', kind: 'uart', baud: 9600, frame: '8N1' }], x: 0, y: 0 },
-  { id: 'bench', kind: 'circuit', circuit: 'bench/bench.circ.json', interfaces: [], x: 300, y: 0 }], links: [] }, null, 2);
+  { id: 'bench', kind: 'circuit', circuit: 'bench.circ.json', interfaces: [], x: 300, y: 0 }], links: [] }, null, 2);
 
 uiTest('#5342 Emulate Bench: a circuit node\'s LM75, its + clicked, its temperature the run\'s', E, async (page) => {
   await makeProject(env, { name: 'CoTemp', template: 'uart-fpga', files: { 'emu.sys.json': SYS, [BENCH]: JSON.stringify(CIRC, null, 2) } });

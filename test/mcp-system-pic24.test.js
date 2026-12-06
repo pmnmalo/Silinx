@@ -22,7 +22,7 @@ async function call(name, args = {}) {
   return { text: r.content[0].text, data: unlabelled(r.structuredContent), isError: r.isError };
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
-const SYS = 'uart_avr.sys.json', BENCH = 'bench/bench.circ.json';
+const SYS = 'uart_avr.sys.json', BENCH = 'bench.circ.json';
 
 test('#5484 edit_circuit places an Explorer 16/32 cabled to a terminal; check_drawing describes it, its ports at 3.3 V; simulate runs its .hex', async () => {
   await ok('new_project', { name: 'pb', profile: 'system' });
@@ -35,7 +35,7 @@ test('#5484 edit_circuit places an Explorer 16/32 cabled to a terminal; check_dr
     'pc: on the bench, its Terminal (T1, labelled pc)', 'usb: a cable from pic.UART to pc.serial', 'Process "Check Circuit" of bench.circ.json completed successfully.']);
   const c = await ok('check_drawing', { project: 'pb', file: BENCH });
   assert.deepEqual(c.text.split('\n'), ['System pb: 3 nodes, 1 link', 'node pic: Explorer 16/32, firmware pic/echo.hex, in C', '  UART: UART 9600 baud 8N1, TX RF5, RX RF4',
-    'node pc: Serial terminal', '  serial: UART 9600 baud 8N1', 'node bench: the bench, circuit bench/bench.circ.json', 'link usb: UART pic.UART ↔ pc.serial',
+    'node pc: Serial terminal', '  serial: UART 9600 baud 8N1', 'node bench: the bench, circuit bench.circ.json', 'link usb: UART pic.UART ↔ pc.serial',
     'usb TX: pic RF5 → pc serial.rx', 'usb TX: pc serial.tx → pic RF4', 'Process "Check Bench" of bench.circ.json completed successfully.']);
   assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
   assert.deepEqual(c.data.ports.pic, [{ name: 'RF5', dir: 'out', kind: 'pin', volts: 3.3, width: 1, protocol: null, role: null }, { name: 'RF4', dir: 'in', kind: 'pin', volts: 3.3, width: 1, protocol: null, role: null }]);

@@ -17,7 +17,7 @@ const CIRC = { format: 'silinx-circuit', version: 1, name: 'bench', lang: 'vhdl'
   parts: [{ id: 'A1', type: 'arduino-uno', x: 0, y: 0, label: 'uno', firmware: 'uno/blinky.hex', lang: 'c', interfaces: [{ name: 'Serial', kind: 'uart', baud: 9600, frame: '8N1' }] }, { id: 'SH1', type: 'mfs', x: 0, y: 0 }], wires: [] };
 const problems = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR|AVISO|ERRO)/.test(l)));
 async function open(page, name) {
-  await makeProject(env, { name, template: 'blinky-arduino', files: { 'bench/bench.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name, template: 'blinky-arduino', files: { 'bench.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject(name);
 }
@@ -26,7 +26,7 @@ const press = (page, at, i, type) => page.eval((a, k, t) => document.querySelect
 
 uiTest('#6321 Circuit editor: the Multi-function Shield on the Uno: the Parts panel\'s Shields, drawn, Check, a button held in Try it, its Part info; Portuguese', E, async (page) => {
   await open(page, 'ShieldEd');
-  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=SH1]`), [ED], { what: 'the circuit editor' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
   assert.deepEqual(await page.eval((ed) => { const b = document.querySelector(`${ed} .circ-lib-part[data-part="mfs"]`); return [b?.dataset.group, b?.textContent]; }, ED), ['Shields', 'Multi-function Shield']);

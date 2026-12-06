@@ -21,7 +21,7 @@ async function call(name, args = {}) {
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 
-const BENCH = 'bench/bench.circ.json';
+const BENCH = 'bench.circ.json';
 // a multi-device project, its bench holding a Zybo Z7 (F1, node zybo) and a Basys2 (F2, node b2), both of the module uart
 const zynqBench = async (name) => {
   await ok('new_project', { name, profile: 'system' });

@@ -114,7 +114,7 @@ test('#5503 the compiler\'s errors and warnings: the job\'s ERROR and WARNING li
 
 test('#5503 a node with no firmware gets the one made: its System document written', { skip: WIN }, async () => {
   const name = await project({ 'uno/blink.ino': SKETCH });
-  const file = 'bench/bench.circ.json';
+  const file = 'bench.circ.json';
   const old = await P.readFile(name, file);
   const sys = readSystem(old, { path: file }).system;
   sys.nodes.find(n => n.id === 'uno').firmware = null;
@@ -122,7 +122,7 @@ test('#5503 a node with no firmware gets the one made: its System document writt
   const j = await run(name);
   assert.equal(j.status, 'ok', j.lines.join('\n'));
   assert.deepEqual(j.lines.slice(-5), ['System node uno: its firmware uno/blink.hex, 2 bytes of the flash.', 'Memory of System node uno (ATmega328P, Arduino Uno):',
-    '  Flash: 2 of 32256 bytes (0%)', '  RAM: 0 of 2048 bytes (0%), its static data (its global variables)', 'System node uno: its firmware set to uno/blink.hex in bench/bench.circ.json.']);
+    '  Flash: 2 of 32256 bytes (0%)', '  RAM: 0 of 2048 bytes (0%), its static data (its global variables)', 'System node uno: its firmware set to uno/blink.hex in bench.circ.json.']);
   assert.equal(readSystem(await P.readFile(name, file), { path: file }).system.nodes.find(n => n.id === 'uno').firmware, 'uno/blink.hex');
 });
 
@@ -254,10 +254,10 @@ test('#7193 a drawing the uno node lists from src/: its C made in its build for 
     delete fsm.generatedFile;
     await P.writeFile(d, 'src/traffic.fsm.json', JSON.stringify(fsm, null, 2));
     await P.writeFile(d, 'uno/uno.ino', nodeMain('uno', [{ module: 'traffic', file: 'src/traffic.fsm.json', code: '', cpp: false }]).code);
-    const bench = JSON.parse(await P.readFile(d, 'bench/bench.circ.json'));
+    const bench = JSON.parse(await P.readFile(d, 'bench.circ.json'));
     const uno = bench.parts.find((p) => /arduino-uno/.test(p.type));
     uno.modules = ['traffic', 'gone'];
-    await P.writeFile(d, 'bench/bench.circ.json', JSON.stringify(bench, null, 2));
+    await P.writeFile(d, 'bench.circ.json', JSON.stringify(bench, null, 2));
     const before = await P.fileTree(d);
     const g = await waitJob(jobs, (await startFirmwareCompile(d, { node: 'uno' })).id, { timeoutMs: 280000 });
     assert.equal(g.status, 'ok', g.lines.join('\n'));

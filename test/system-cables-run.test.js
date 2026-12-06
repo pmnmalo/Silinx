@@ -14,7 +14,7 @@ import { echoProgram, intelHex } from './avr-asm.mjs';
 const HEX = intelHex(echoProgram());
 const uno = (id, x) => ({ id, kind: 'mcu', board: 'arduino-uno', firmware: `${id}/echo.hex`, lang: 'c', interfaces: [{ name: 'Serial', kind: 'uart', baud: 9600, frame: '8N1' }], x, y: 0 });
 const bench = (cables) => ({ format: 'silinx-circuit', version: 1, name: 'bench', parts: [{ id: 'A1', type: 'arduino-uno', x: 0, y: 0, label: 'u1' }, { id: 'A2', type: 'arduino-uno', x: 40, y: 0, label: 'u2' }], wires: [], cables });
-const SYS = (links = []) => ({ format: 'silinx-system', version: 2, name: 'two', nodes: [uno('u1', 0), uno('u2', 300), { id: 'bench', kind: 'circuit', circuit: 'bench/bench.circ.json', interfaces: [], x: 0, y: 300 }], links });
+const SYS = (links = []) => ({ format: 'silinx-system', version: 2, name: 'two', nodes: [uno('u1', 0), uno('u2', 300), { id: 'bench', kind: 'circuit', circuit: 'bench.circ.json', interfaces: [], x: 0, y: 300 }], links });
 const isBoard = (t) => partDef(t)?.kind === 'board';
 // the run for 30 ms (each Uno's `Hi` at 9600 baud, echoed back), its traffic by link: [link, from, to, text]
 async function run(sys, cables) {

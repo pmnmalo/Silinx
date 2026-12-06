@@ -13,7 +13,7 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const ED = '.doc:not([hidden]) .circuit-editor';
-const BENCH = 'bench/bench.circ.json';
+const BENCH = 'bench.circ.json';
 const HOT = 'serial: uno\'s D1, a 5 V output, drives fpga\'s rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards';
 const press = (page, sel) => page.eval((ed, s) => { const g = document.querySelector(`${ed} .circ-canvas ${s}`), r = g.getBoundingClientRect(); g.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 })); }, ED, sel);
 // the cable's wires in the parts view, each [its start's part and pin name, its end's], by their paths' ends on the parts' pins

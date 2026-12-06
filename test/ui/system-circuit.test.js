@@ -17,7 +17,7 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const SIM = '.doc:not([hidden])';
-const BENCH = 'bench/bench.circ.json';
+const BENCH = 'bench.circ.json';
 // the example's bench (its Uno M1 at 0,0) with an LED from its D8 to its GND
 const uno = (name) => { const q = PARTS['arduino-uno'].pins.find((x) => x.name === name); return [q.dx, q.dy]; };
 const EX = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', 'uart-avr', BENCH), 'utf8'));

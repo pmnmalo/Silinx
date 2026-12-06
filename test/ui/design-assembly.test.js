@@ -37,7 +37,7 @@ uiTest('#6314 a single device project with a shield: the project row its bench, 
   await page.treeRow('#hier', 'uno', { exact: true, dbl: true });
   await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /clock\.ino/.test(t.textContent)), [], { what: 'clock.ino open' });
   assert.ok(!(await tabs(page)).some(t => /\.sys\.json|System/.test(t)), (await tabs(page)).join(' | '));
-  // (the project's row: the bench, bench/bench.circ.json as a System's, #6788)
+  // (the project's row: the bench, bench.circ.json as a System's, #6788)
   await page.treeRow('#hier', 'AsmUno', { exact: true, dbl: true });
   await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /bench\.circ\.json/.test(t.textContent)), [], { what: 'the bench open' });
   assert.ok(!(await tabs(page)).some(t => /\.sys\.json|System/.test(t)), (await tabs(page)).join(' | '));

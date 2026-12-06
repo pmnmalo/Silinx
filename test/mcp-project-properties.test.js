@@ -36,12 +36,12 @@ test('#6906 no Project Mode: set_project_properties and set_design_properties ta
   await ok('new_project', { name: 'pc', start: 'circuit' });
   await fails('set_project_properties', { project: 'pc', mode: 'board', board: 'basys2' }, 'unknown mode, board');
   await fails('set_design_properties', { project: 'pc', mode: 'board' }, 'unknown mode');
-  const r = await ok('edit_circuit', { project: 'pc', path: 'bench/bench.circ.json', operations: [{ op: 'add', type: 'fpga-basys2', at: [0, 30] }] });
+  const r = await ok('edit_circuit', { project: 'pc', path: 'bench.circ.json', operations: [{ op: 'add', type: 'fpga-basys2', at: [0, 30] }] });
   assert.ok(lines(r.text).includes('pc: a single device now.'), r.text);
   assert.equal((await P.readProject('pc')).board, 'basys2');
   assert.equal((await ok('project_info', { project: 'pc' })).data.mode, 'board');
   // (taken off its bench: it stays in the project, nothing deleted, Pedro's correction)
-  const off = await ok('edit_circuit', { project: 'pc', path: 'bench/bench.circ.json', operations: [{ op: 'delete', id: 'F1' }] });
+  const off = await ok('edit_circuit', { project: 'pc', path: 'bench.circ.json', operations: [{ op: 'delete', id: 'F1' }] });
   assert.deepEqual(lines(off.text).filter((l) => / now\b/.test(l)), []);
   const pj = await P.readProject('pc');
   assert.deepEqual([pj.board, pj.constraints, (await ok('project_info', { project: 'pc' })).data.mode], ['basys2', 'basys2/constraints/top.ucf', 'board']);

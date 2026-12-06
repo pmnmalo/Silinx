@@ -21,7 +21,7 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const ED = '.doc:not([hidden]) .circuit-editor', SIM = '.doc:not([hidden])';
 // (a System document migrated onto its bench when it opens, #6477: the System as the bench saves it)
-const DOC = 'pico.sys.json', FILE = 'bench/bench.circ.json';
+const DOC = 'pico.sys.json', FILE = 'bench.circ.json';
 const PY = ['from machine import UART, Pin', 'import time', 'u = UART(0, 9600, tx=Pin(0), rx=Pin(1))', 'u.write(b">")', 'print("ready")',
   'while True:', '    if u.any():', '        u.write(u.read(1).upper())', '    time.sleep_ms(1)', ''].join('\n');
 
@@ -73,12 +73,12 @@ const nodeProps = (page) => page.eval((ed) => [...document.querySelectorAll(`${e
 const pressPart = (page, id) => page.eval((ed, i) => { const g = document.querySelector(`${ed} .circ-canvas [data-id="${i}"]`), r = g.getBoundingClientRect(); g.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 })); }, ED, id);
 const menu = (page) => page.waitFor(() => { const m = document.querySelector('body > .menu-popup'); return m && [...m.querySelectorAll('.mi')].map((x) => [x.textContent.trim(), x.classList.contains('disabled')]); }, [], { what: 'the menu' });
 const choose = (page, label) => page.eval((l) => [...document.querySelectorAll('body > .menu-popup .mi')].find((x) => x.textContent.trim() === l).click(), label);
-// Simulate Bench: its simulation in a document of its own (syssim:bench/bench.circ.json), its state
+// Simulate Bench: its simulation in a document of its own (syssim:bench.circ.json), its state
 async function simulateBench(page) {
   await page.eval((f) => import('/js/system-sim-open.js').then((m) => { m.openSystemSimulation(f); }), FILE);
-  await page.waitFor((d) => window.Silinx.active?.id === 'syssim:bench/bench.circ.json' && document.querySelector(`${d} .sys-run-for`), [SIM], { what: 'the simulation view' });
+  await page.waitFor((d) => window.Silinx.active?.id === 'syssim:bench.circ.json' && document.querySelector(`${d} .sys-run-for`), [SIM], { what: 'the simulation view' });
 }
-const simState = (page) => page.eval(() => window.SilinxApp.findDoc('syssim:bench/bench.circ.json')?.sim?.state() ?? null);
+const simState = (page) => page.eval(() => window.SilinxApp.findDoc('syssim:bench.circ.json')?.sim?.state() ?? null);
 const term = (page, id) => page.eval((d, id) => document.querySelector(`${d} .sys-term-out[data-term="${id}"]`)?.textContent ?? null, SIM, id);
 
 uiTest('#5494 the Pico on a System\'s bench: placed from the Parts panel, its .py in its Properties, cabled to a terminal; Simulate Bench runs it on MicroPython, its REPL a terminal; Portuguese', E, async (page) => {
@@ -128,14 +128,14 @@ uiTest('#5494 the Pico on a System\'s bench: placed from the Parts panel, its .p
   // Simulate Bench: MicroPython boots, the program's > on the terminal, its print on the REPL's console; a line typed, echoed
   await simulateBench(page);
   await page.click(`${SIM} .sys-run-for`);
-  await page.waitFor((d) => document.querySelector(`${d} .sys-term-out[data-term="term"]`)?.textContent === '>' && !window.SilinxApp.findDoc('syssim:bench/bench.circ.json').sim.state()?.running, [SIM], { what: 'its prompt', timeout: 120000 });
+  await page.waitFor((d) => document.querySelector(`${d} .sys-term-out[data-term="term"]`)?.textContent === '>' && !window.SilinxApp.findDoc('syssim:bench.circ.json').sim.state()?.running, [SIM], { what: 'its prompt', timeout: 120000 });
   assert.equal(await term(page, 'pico.repl'), 'ready\r\n');
   assert.deepEqual(await page.eval((d) => [...document.querySelectorAll(`${d} .sys-term-cap`)].map((c) => c.textContent), SIM), ['pico · MicroPython REPL (USB)', 'term · 9600 8N1']);
   await page.click(`${SIM} .sys-term:has([data-term="term"]) .sys-term-in`);
   await page.type('hi');
   await page.key('Enter');
   await page.waitFor((d) => document.querySelector(`${d} .sys-term-out[data-term="term"]`)?.textContent === '>HI\n', [SIM], { what: 'the echo', timeout: 120000 });
-  await page.waitFor(() => !window.SilinxApp.findDoc('syssim:bench/bench.circ.json').sim.state()?.running, [], { what: 'the run ended', timeout: 120000 });
+  await page.waitFor(() => !window.SilinxApp.findDoc('syssim:bench.circ.json').sim.state()?.running, [], { what: 'the run ended', timeout: 120000 });
   const s = await simState(page);
   assert.deepEqual([s.warnings, s.errors, s.traffic.map((t) => [t.wire, t.from, t.to])], [[], [], [['c1_pico', 'pico.GP0', 'term.rx'], ['c1_term', 'term.tx', 'pico.GP1']]]);
   const lines = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()).filter(Boolean));
@@ -177,7 +177,7 @@ uiTest('#5697 the Pico\'s Python firmware CircuitPython in its Properties: saved
   // (CircuitPython starts in about 280 ms of the System's time: Run For, 100 ms each, until its prompt)
   for (let k = 0; k < 6 && await term(page, 'term') !== '>'; k++) {
     await page.click(`${SIM} .sys-run-for`);
-    await page.waitFor((t) => { const s = window.SilinxApp.findDoc('syssim:bench/bench.circ.json').sim.state(); return s?.running === false && s.now >= t; }, [(k + 1) * 100e9], { what: `run ${k + 1}`, timeout: 120000 });
+    await page.waitFor((t) => { const s = window.SilinxApp.findDoc('syssim:bench.circ.json').sim.state(); return s?.running === false && s.now >= t; }, [(k + 1) * 100e9], { what: `run ${k + 1}`, timeout: 120000 });
   }
   assert.equal(await term(page, 'term'), '>');
   assert.equal(await term(page, 'mcu.repl'), 'code.py output:\r\nready lib\r\n');
@@ -186,7 +186,7 @@ uiTest('#5697 the Pico\'s Python firmware CircuitPython in its Properties: saved
   await page.type('hi');
   await page.key('Enter');
   await page.waitFor((d) => document.querySelector(`${d} .sys-term-out[data-term="term"]`)?.textContent === '>HI\n', [SIM], { what: 'the echo', timeout: 120000 });
-  await page.waitFor(() => !window.SilinxApp.findDoc('syssim:bench/bench.circ.json').sim.state()?.running, [], { what: 'the run ended', timeout: 120000 });
+  await page.waitFor(() => !window.SilinxApp.findDoc('syssim:bench.circ.json').sim.state()?.running, [], { what: 'the run ended', timeout: 120000 });
   const s = await simState(page);
   assert.deepEqual([s.warnings, s.errors], [[], []]);
   const lines = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()).filter(Boolean));
@@ -206,15 +206,15 @@ uiTest('#5909 regression: Emulate Bench draws a Pico and a Pico W, each pad its 
   await page.eval(async () => (await import('/js/system-emulate-ui.js')).emulateSystem());
   const EMU = '.doc:not([hidden]) .sys-emu';
   await page.waitFor((e) => document.querySelector(`${e} [data-node=pico] .emu-pcb`) && document.querySelector(`${e} [data-node=picow] .emu-pcb`), [EMU], { what: 'the boards', timeout: 120000 });
-  assert.equal(await page.eval(() => window.Silinx.active.id), 'sysemu:bench/bench.circ.json');
+  assert.equal(await page.eval(() => window.Silinx.active.id), 'sysemu:bench.circ.json');
   const drawn = await page.eval((e) => ['pico', 'picow'].map((n) => { const b = document.querySelector(`${e} [data-node=${n}]`); return [b.querySelectorAll('.sys-pin').length, !!b.querySelector('.sys-pico-led'), b.querySelector('.emu-board-note').textContent]; }), EMU);
   assert.deepEqual(drawn, [[26, true, 'Raspberry Pi Pico — pico · RP2040, MicroPython (its firmware on rp2040js)'], [26, false, 'Raspberry Pi Pico W — picow · RP2040, MicroPython (its firmware on rp2040js)']]);
   if (await page.eval((e) => document.querySelector(`${e} .sysemu-run`)?.textContent !== '⏸ Pause', EMU)) await page.click(`${EMU} .sysemu-run`);
   // (its pads' levels and its LED, painted from the run)
   await page.waitFor((e) => ['pico', 'picow'].every((n) => { const pin = (p) => document.querySelector(`${e} [data-node=${n}] .sys-pin[data-pin=${p}]`).classList; return pin('GP2').contains('high') && pin('GP3').contains('low'); }), [EMU], { what: 'GP2 high, GP3 low', timeout: 120000 });
-  await page.waitFor(() => window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state()?.boards.pico.led > 0.9, [], { what: 'the LED lit', timeout: 60000 });
+  await page.waitFor(() => window.SilinxApp.findDoc('sysemu:bench.circ.json').emulator.state()?.boards.pico.led > 0.9, [], { what: 'the LED lit', timeout: 60000 });
   await page.waitFor((e) => getComputedStyle(document.querySelector(`${e} [data-node=pico] .sys-pico-led`)).boxShadow !== 'none', [EMU], { what: 'the LED drawn lit', timeout: 30000 });
-  const s = await page.eval(() => window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state());
+  const s = await page.eval(() => window.SilinxApp.findDoc('sysemu:bench.circ.json').emulator.state());
   assert.deepEqual([Object.keys(s.boards.pico), Object.keys(s.boards.picow), s.warnings, s.errors], [['pins', 'led'], ['pins'], [], []]);
   await page.click(`${EMU} .sysemu-run`);
   // in Portuguese

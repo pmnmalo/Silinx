@@ -64,7 +64,7 @@ test('#7013 the browser edition: a project made from an FPGA example in its devi
   assert.equal((await ops.load('ExT')).json.constraints, 'basys2/constraints/traffic.ucf');   // (on its bench's part, #7191)
   assert.ok(Object.keys(p.files).includes('basys2/src/traffic.fsm.json') && !Object.keys(p.files).some((f) => /^(src|sim|constraints)\//.test(f)));
   assert.equal(JSON.parse(p.files['basys2/src/traffic.fsm.json']).generatedFile, 'basys2/src/traffic.vhd');
-  assert.deepEqual(JSON.parse(p.files['bench/bench.circ.json']).parts.map((x) => [x.type, x.label]), [['fpga-basys2', 'basys2']]);
+  assert.deepEqual(JSON.parse(p.files['bench.circ.json']).parts.map((x) => [x.type, x.label]), [['fpga-basys2', 'basys2']]);
   assert.equal((await ops.project('ExT')).moved, undefined);
   assert.deepEqual(calls, []);
   // (with deviceFolders off, a test's page: at its root as before)

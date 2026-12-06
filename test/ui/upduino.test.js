@@ -115,10 +115,10 @@ async function draw(page, n, ...pts) {
 }
 
 uiTest('#6638 Circuit editor: the UPduino v3 across a breadboard\'s channel, drawn as the Board Emulator draws it, its 5V and GND on the rails; Part info; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircUp', top: '', files: { 'bench/bench.circ.json': JSON.stringify(newCircuit('up'), null, 2) } });
+  await makeProject(env, { name: 'CircUp', top: '', files: { 'bench.circ.json': JSON.stringify(newCircuit('up'), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircUp');
-  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="fpga-upduino"]`), [ED], { what: 'the Boards' });
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="fpga-upduino"]`).title, ED), 'tinyVision.ai UPduino v3: click it, then the drawing (Esc: done)');
   // its place (J3's pin 24) in row h, J2 in row c: 0.7 inch across the channel, as a Pico

@@ -13,7 +13,7 @@ import { benchDevices } from '../core/bench-shape.js';
 import { VIEW_RE } from '../core/view-hdl.js';
 
 const ROOT = path.join(import.meta.dirname, '..');
-const BENCH = 'bench/bench.circ.json';
+const BENCH = 'bench.circ.json';
 const part = (id, type, label = null) => ({ id, type, x: 0, y: 0, ...(label ? { label } : {}) });
 const bench = (...parts) => JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', parts, wires: [] });
 

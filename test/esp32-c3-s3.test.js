@@ -93,7 +93,7 @@ test('#6645 their memories: the C3\'s 400 KiB, the S3\'s 512 KiB; MicroPython\'s
 test('#6645 the ESP32 DevKitC\'s examples, wired to its pins, not on the C3\'s nor the S3\'s DevKit, which have their own (refused, said); an Uno\'s on the Nano, a Pico\'s on the Pico W still', () => {
   assert.deepEqual([['esp32-devkitc', 'esp32-c3-devkitm'], ['esp32-devkitc', 'esp32-s3-devkitc'], ['esp32-devkitc', 'esp32-devkitc'], ['arduino-uno', 'arduino-nano'], ['pico', 'pico-w'], ['esp32-devkitc', 'pico'], ['basys2', 'pico']].map(([a, b]) => examplesFit(a, b)),
     [false, false, true, true, true, false, false]);
-  const pj = { name: 'blinky-esp32', board: 'esp32-devkitc' }, bench = { path: 'bench/bench.circ.json', text: '{"format":"silinx-circuit","version":1,"name":"bench","parts":[],"wires":[]}' };
+  const pj = { name: 'blinky-esp32', board: 'esp32-devkitc' }, bench = { path: 'bench.circ.json', text: '{"format":"silinx-circuit","version":1,"name":"bench","parts":[],"wires":[]}' };
   assert.deepEqual(exampleOnBoard(pj, bench, 'esp32-c3-devkitm'), { error: 'blinky-esp32 is wired to the ESP32 DevKitC\'s pins, not the ESP32-C3-DevKitM-1\'s: its own is blinky-esp32c3' });
   assert.deepEqual(exampleOnBoard(pj, bench, 'esp32-s3-devkitc'), { error: 'blinky-esp32 is wired to the ESP32 DevKitC\'s pins, not the ESP32-S3-DevKitC-1\'s: its own is blinky-esp32s3' });
   // (a board with no examples of its own takes another's that fits it: the Uno's on the Nano)

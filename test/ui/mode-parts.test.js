@@ -33,8 +33,8 @@ uiTest('#6590 #6906 the Parts panel: a circuit not the bench no boards, shields 
   for (const g of ['Boards', 'Shields', 'Instruments']) assert.ok(!c.includes(g), `${g}: ${c.join(', ')}`);
   assert.ok(c.includes('Breadboards'), c.join(', '));
   // (a circuit's bench: its boards and instruments too, a board placed making the project a single device, #6906)
-  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
-  await page.waitFor(() => window.Silinx.active?.path === 'bench/bench.circ.json' && document.querySelector('.doc:not([hidden]) .circuit-editor .circ-lib-part'), [], { what: 'its bench' });
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  await page.waitFor(() => window.Silinx.active?.path === 'bench.circ.json' && document.querySelector('.doc:not([hidden]) .circuit-editor .circ-lib-part'), [], { what: 'its bench' });
   const cb = await groups(page);
   for (const g of ['Boards', 'Instruments']) assert.ok(cb.includes(g), `${g}: ${cb.join(', ')}`);
   // (a single device project's bench holding its board: a second one offered, a multi-device project's, #6906)
@@ -42,8 +42,8 @@ uiTest('#6590 #6906 the Parts panel: a circuit not the bench no boards, shields 
   await openCircuit(page, 'ModeB', 'basys2/src/c.circ.json');
   const b = await groups(page);
   assert.ok(!b.includes('Boards') && !b.includes('Instruments'), b.join(', '));
-  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
-  await page.waitFor(() => window.Silinx.active?.path === 'bench/bench.circ.json' && document.querySelector('.doc:not([hidden]) .circuit-editor .circ-lib-part'), [], { what: 'its bench' });
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  await page.waitFor(() => window.Silinx.active?.path === 'bench.circ.json' && document.querySelector('.doc:not([hidden]) .circuit-editor .circ-lib-part'), [], { what: 'its bench' });
   assert.deepEqual(await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts.map((p) => p.type)), ['fpga-basys2']);
   const bb = await groups(page);
   for (const g of ['Boards', 'Instruments']) assert.ok(bb.includes(g), `${g}: ${bb.join(', ')}`);

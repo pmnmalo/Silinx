@@ -129,12 +129,12 @@ test('#4688 regs-zynq made with the MCP server: checked (no warning), simulated 
   const ex = await ok('list_examples', {});
   assert.equal(ex.text.split('\n').at(-1), 'regs-zynq: a System example (FPGA and microcontroller nodes in a System), 1 file(s)');
   await ok('new_project_from_example', { name: 'rz', example: 'regs-zynq' });
-  const c = await ok('check_drawing', { project: 'rz', file: 'bench/bench.circ.json' });
+  const c = await ok('check_drawing', { project: 'rz', file: 'bench.circ.json' });
   // (its System its bench's, #6477: the bench a node, the link its cable)
   assert.deepEqual(c.text.split('\n'), ['System regs_zynq: 3 nodes, 1 link',
     'node zybo: FPGA, module counter on zybo-z7-20, in VHDL; its PS\'s program zybo/ps/main.c: the Cortex-A9 at 666.7 MHz, UART1 on MIO 48 (TX) and 49 (RX), FCLK0 50 MHz; its PL built as counter_zynq: the PS7, its M_AXI_GP0 on the registers of zybo/cnt_regs.regs.json, and counter',
     '  PS_UART1: UART 115200 baud 8N1, its PS\'s UART1: TX MIO 48, RX MIO 49, the board\'s USB serial port',
-    'node term: Serial terminal', '  serial: UART 115200 baud 8N1', 'node bench: the bench, circuit bench/bench.circ.json', 'link serial: UART zybo.PS_UART1 ↔ term.serial',
+    'node term: Serial terminal', '  serial: UART 115200 baud 8N1', 'node bench: the bench, circuit bench.circ.json', 'link serial: UART zybo.PS_UART1 ↔ term.serial',
     'No wires: no link joins two resolved interfaces.', 'Process "Check Bench" of bench.circ.json completed successfully.']);
   const s = await ok('simulate', { project: 'rz', time_ns: 7e6 });
   // (its PS's program run, #4689: its first line on the terminal, 63 bytes in 5.5 ms; its counts after its delay)

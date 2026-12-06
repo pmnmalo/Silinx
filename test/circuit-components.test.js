@@ -32,7 +32,7 @@ const BENCH = normalizeCircuit({ format: 'silinx-circuit', version: 1, name: 'be
   wires: [], cables: [{ id: 'serial', a: 'uno.Serial', b: 'fpga.uart' }] });
 
 test('#6590 a bench\'s components: its boards and instruments, its cables, the other parts counted', () => {
-  const c = componentsOf(BENCH, { path: 'bench/bench.circ.json', labels: { serial: 'UART · 9600 8N1' } });
+  const c = componentsOf(BENCH, { path: 'bench.circ.json', labels: { serial: 'UART · 9600 8N1' } });
   assert.deepEqual(c.nodes.map((n) => [n.part.id, n.node.id, n.kind]), [['A1', 'uno', 'mcu'], ['F1', 'fpga', 'fpga'], ['T1', 'term', 'terminal']]);
   assert.deepEqual(c.links, [{ id: 'serial', a: 'uno.Serial', b: 'fpga.uart', label: 'UART · 9600 8N1', cable: true }]);
   assert.equal(c.hidden, 1, 'the LED');
@@ -41,7 +41,7 @@ test('#6590 a bench\'s components: its boards and instruments, its cables, the o
 });
 
 test('#6590 drawn: a block each where its part is, its lines and ports; the cable a link with its label; selection; counts and bounds', () => {
-  const c = componentsOf(BENCH, { path: 'bench/bench.circ.json', labels: { serial: 'UART · 9600 8N1' } });
+  const c = componentsOf(BENCH, { path: 'bench.circ.json', labels: { serial: 'UART · 9600 8N1' } });
   const d = drawComponents(c, { sel: { kind: 'part', id: 'F1' } });
   const blocks = all(d.g).filter((e) => e.attrs['data-kind'] === 'part');
   assert.deepEqual(blocks.map((b) => [b.attrs['data-id'], b.attrs.class]), [['A1', 'circ-comp circ-comp-mcu'], ['F1', 'circ-comp circ-comp-fpga circ-sel'], ['T1', 'circ-comp circ-comp-terminal']]);
@@ -69,11 +69,11 @@ test('#6590 drawn: a block each where its part is, its lines and ports; the cabl
   const r = Math.max(...at.map(([x, , k]) => x + 180 * k)), b = Math.max(...at.map(([, y, k]) => y + 78 * k));
   assert.deepEqual(d.box, { l: Math.min(...at.map(([x]) => x)) - 40, t: Math.min(...at.map(([, y]) => y)) - 40, r: r + 40, b: b + 40 });
   // (plurals: two other parts)
-  const two = componentsOf(normalizeCircuit({ ...BENCH, parts: [...BENCH.parts, { id: 'D2', type: 'led', x: 20, y: -4 }] }), { path: 'bench/bench.circ.json' });
+  const two = componentsOf(normalizeCircuit({ ...BENCH, parts: [...BENCH.parts, { id: 'D2', type: 'led', x: 20, y: -4 }] }), { path: 'bench.circ.json' });
   assert.deepEqual(drawComponents(two).counts.at(-1), '2 other parts: Components again shows them');
   // (a cable selected; a node with no setting yet, no interface)
   const sel = drawComponents(c, { sel: { kind: 'cable', id: 'serial' } });
   assert.equal(all(sel.g).find((e) => e.attrs['data-kind'] === 'cable').attrs.class, 'circ-comp-link circ-sel');
-  const bare = componentsOf(normalizeCircuit({ name: 'b', parts: [{ id: 'F1', type: 'fpga-basys2', x: 0, y: 0, label: 'fpga' }], wires: [] }), { path: 'bench/bench.circ.json' });
+  const bare = componentsOf(normalizeCircuit({ name: 'b', parts: [{ id: 'F1', type: 'fpga-basys2', x: 0, y: 0, label: 'fpga' }], wires: [] }), { path: 'bench.circ.json' });
   assert.deepEqual(texts(drawComponents(bare).g), ['fpga', 'Digilent Basys2', 'no top module yet', 'no interface']);
 });
