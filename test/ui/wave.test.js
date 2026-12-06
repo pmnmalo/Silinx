@@ -41,6 +41,15 @@ const waveAt = (page, t, row) => page.eval((tt, r) => {
   return { x: c.left + (tt - s.t0) / s.scale, y: c.top + (r < 0 ? 15 : 30 + r * 20 + 10 - s.scrollY) };
 }, t, row);
 const menuItem = (page, label) => page.click('.isim-menu-item', { text: label });
+// a name asked by the app's dialog (#6277: not the browser's prompt): its title, label and value kept in `asked`, `text`
+// typed and OK pressed (null: Escape)
+async function answer(page, asked, text) {
+  await page.waitFor(() => !!document.querySelector('.dlg input'), [], { what: 'the name\'s dialog' });
+  asked.push(await page.eval(() => { const d = document.querySelector('.dlg'); return [d.querySelector('.dlg-title span').textContent, d.querySelector('.dlg-body label').textContent, d.querySelector('input').value]; }));
+  if (text == null) await page.key('Escape');
+  else { await page.fill('.dlg input', text); await page.click('.dlg .btn.primary'); }
+  await page.waitFor(() => !document.querySelector('.dlg'), [], { what: 'the dialog closed' });
+}
 // the texts drawn on the names / values canvas
 const drawnNames = (page) => page.eval(() => {
   const c = document.querySelector('.doc:not([hidden]) .isim-names'), ctx = c.getContext('2d'), out = [];
@@ -202,14 +211,21 @@ Finished circuit initialization process.
   assert.equal((await page.eval(() => window.Silinx.active.view.getState().forces)).length, 2);
 
   // ---- dividers: New Divider above the selected q row (named through the prompt), Rename Divider
-  await page.eval(() => { window.__prompts = ['Counter', 'Counter out']; window.__asked = []; window.prompt = (m, d) => { window.__asked.push([m, d]); return window.__prompts.shift(); }; });
+  const asked = [];
   await page.rightClick(await waveAt(page, 50000, 1));
   await menuItem(page, 'New Divider');
+  await answer(page, asked, 'Counter');
   assert.deepEqual(await rows(page), ['tb/clk', '-- Counter', 'tb/q']);
   await page.rightClick(await waveAt(page, 50000, 1));
   await menuItem(page, 'Rename Divider...');
+  await answer(page, asked, 'Counter out');
   assert.deepEqual(await rows(page), ['tb/clk', '-- Counter out', 'tb/q']);
-  assert.deepEqual(await page.eval(() => window.__asked), [['Divider name:', 'New Divider'], ['Divider name:', 'Counter']]);
+  // (Escape: its name as it was)
+  await page.rightClick(await waveAt(page, 50000, 1));
+  await menuItem(page, 'Rename Divider...');
+  await answer(page, asked, null);
+  assert.deepEqual(await rows(page), ['tb/clk', '-- Counter out', 'tb/q']);
+  assert.deepEqual(asked, [['Rename Divider', 'Divider name:', 'New Divider'], ['Rename Divider', 'Divider name:', 'Counter'], ['Rename Divider', 'Divider name:', 'Counter out']]);
 
   // ---- Add to Wave Window (Recursive) from the instance tree: a divider per instance and its signals
   await page.showSide();
@@ -316,7 +332,7 @@ uiTest('ISim Wave window (#341): New Group, open / close, Rename Group, drag int
   await page.rightClick('.doc:not([hidden]) .isim-tree .row', { text: '' });
   await menuItem(page, 'Add to Wave Window (Recursive)');
   const st = () => page.eval(() => window.Silinx.active.view.state.rows.map((r) => (r.kind === 'group' ? `[${r.name}${r.expanded ? '' : ' +'}]` : `${r.group != null ? '  ' : ''}${r.kind === 'div' ? `-- ${r.name}` : r.sig.path.replace(/\./g, '/')}`)));
-  await page.eval(() => { window.__prompts = ['Counter', 'Counter out', 'Bad']; window.__asked = []; window.prompt = (m, d) => { window.__asked.push([m, d]); return window.__prompts.shift(); }; });
+  const asked = [];
   const nameAt = (row) => page.eval((r) => { const c = document.querySelector('.doc:not([hidden]) .isim-names').getBoundingClientRect(); return { x: c.left + 60, y: c.top + 30 + r * 20 + 10 }; }, row);
   const twisty = (row) => page.eval((r) => { const c = document.querySelector('.doc:not([hidden]) .isim-names').getBoundingClientRect(); return { x: c.left + 8, y: c.top + 30 + r * 20 + 10 }; }, row);
   assert.deepEqual(await st(), ['tb/clk', 'tb/q', '-- /tb', 'tb/clk', 'tb/q', '-- /tb/u', 'tb/clk', 'tb/q', 'tb/u/r']);
@@ -325,6 +341,7 @@ uiTest('ISim Wave window (#341): New Group, open / close, Rename Group, drag int
   await page.click(await nameAt(1), { modifiers: 2 });
   await page.rightClick(await nameAt(1));
   await menuItem(page, 'New Group');
+  await answer(page, asked, 'Counter');
   assert.deepEqual((await st()).slice(0, 4), ['[Counter]', '  tb/clk', '  tb/q', '-- /tb']);
   const drawn = await drawnNames(page);
   assert.ok(drawn.includes('Counter') && drawn.includes('(2)'), drawn.join(' '));
@@ -340,6 +357,7 @@ uiTest('ISim Wave window (#341): New Group, open / close, Rename Group, drag int
   // ---- Rename Group...
   await page.rightClick(await nameAt(0));
   await menuItem(page, 'Rename Group...');
+  await answer(page, asked, 'Counter out');
   assert.equal((await st())[0], '[Counter out]');
   // ---- u/r (the last row, 9) dragged between clk and q: in the group; then q (row 3 now) dragged to the top: out of it
   await page.click(await nameAt(9));
@@ -368,11 +386,15 @@ uiTest('ISim Wave window (#341): New Group, open / close, Rename Group, drag int
   await page.click(await nameAt(1));
   await page.click(await nameAt(2), { modifiers: 2 });
   await page.rightClick(await nameAt(2));
-  await menuItem(page, 'New Group');
+  // (in Portuguese: its dialog's title and label)
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
+  await menuItem(page, 'Novo Grupo');
+  await answer(page, asked, 'Bad');
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   assert.deepEqual((await st()).slice(0, 4), ['tb/q', '[Bad]', '  tb/clk', '  tb/u/r']);
   await page.click(await nameAt(1));
   await page.key('Delete');
   assert.deepEqual((await st()).slice(0, 2), ['tb/q', '-- /tb']);
-  assert.deepEqual(await page.eval(() => window.__asked), [['Group name:', 'New Group'], ['Group name:', 'Counter'], ['Group name:', 'New Group']]);
+  assert.deepEqual(asked, [['New Group', 'Group name:', 'New Group'], ['Rename Group', 'Group name:', 'Counter'], ['Novo Grupo', 'Nome do grupo:', 'Novo Grupo']]);
   assert.deepEqual(page.dialogs, []);
 });

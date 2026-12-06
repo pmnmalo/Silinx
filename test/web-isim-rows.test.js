@@ -18,6 +18,9 @@ const SRC = `module top;
   always #10 c = c + 1;
 endmodule
 `;
+// (the names asked, #6277: the app's dialog in the page, here an answer given; what was asked kept)
+let answer = null;
+const asked = [];
 function windowOf() {
   const design = elaborate(compile([{ path: 'top.v', lang: 'verilog', text: SRC }]), 'top');
   const sim = new Simulator(design);
@@ -26,7 +29,8 @@ function windowOf() {
   const seen = [];
   const rec = (name) => (...a) => { seen.push([name, ...a.map((x) => x?.name ?? x)]); };
   const r = mountRows({ st, sim, onOpenSource: () => {}, updateVScroll: () => {}, invalidate: () => {}, renderObjects: rec('renderObjects'),
-    forceDialog: rec('forceDialog'), isForced: (s) => s.name === 'c', removeForces: rec('removeForces'), openSource: rec('openSource') });
+    forceDialog: rec('forceDialog'), isForced: (s) => s.name === 'c', removeForces: rec('removeForces'), openSource: rec('openSource'),
+    askName: async (title, label, value) => { asked.push([title, label, value]); return answer; } });
   const sig = (n) => design.signals.find((s) => s.path === `top.${n}`);
   return { design, sim, st, seen, sig, ...r };
 }
@@ -73,15 +77,15 @@ test('#405 ISim rows: a bus expanded into its bits, in display order; each bit\'
   assert.deepEqual([...w.st.sel], ['2']);
 });
 
-test('#405 ISim rows: groups and dividers, Delete, the radix and the rows\' menu', () => {
+test('#405 ISim rows: groups and dividers, Delete, the radix and the rows\' menu', async () => {
   const w = windowOf();
-  globalThis.prompt = () => 'G1';
+  answer = 'G1'; asked.length = 0;
   w.addSignals([w.sig('c'), w.sig('d'), w.sig('e')]);
   // New Group of d and e: the group where d was, its members after it
   w.st.sel = new Set(['2', '3']);
   assert.deepEqual(labels(w.waveRowMenu()), ['Radix', 'Expand Bus', '-', 'Force Constant... (disabled)', 'Force Clock... (disabled)', 'Remove Force (disabled)',
     '-', 'New Divider', 'Rename Divider... (disabled)', 'New Group', 'Rename Group... (disabled)', 'Ungroup (disabled)', 'Go To Source Code (disabled)', '-', 'Delete']);
-  w.waveRowMenu().find((it) => it.label === 'New Group').action();
+  await w.waveRowMenu().find((it) => it.label === 'New Group').action();
   assert.deepEqual(w.st.rows.map((r) => r.name), ['c', 'G1', 'd', 'e']);
   assert.deepEqual(w.flat().map((f) => f.depth), [0, 0, 1, 1]);
   assert.deepEqual([...w.st.sel], ['4']);
@@ -90,8 +94,8 @@ test('#405 ISim rows: groups and dividers, Delete, the radix and the rows\' menu
   assert.deepEqual(keys(w), ['1', '4']);
   w.st.rows[1].expanded = true; w.rebuildFlat();
   // a divider before the selected group, renamed
-  globalThis.prompt = () => 'Outputs';
-  w.waveRowMenu().find((it) => it.label === 'New Divider').action();
+  answer = 'Outputs';
+  await w.waveRowMenu().find((it) => it.label === 'New Divider').action();
   assert.deepEqual(w.st.rows.map((r) => r.name), ['c', 'Outputs', 'G1', 'd', 'e']);
   // the radix of c, the only signal selected; its menu: c forced
   w.st.sel = new Set(['1']);
@@ -114,15 +118,16 @@ test('#405 ISim rows: groups and dividers, Delete, the radix and the rows\' menu
   assert.deepEqual(w.flat().map((f) => f.depth), [0, 0, 0, 0]);
   // a group deleted with its signals
   w.st.sel = new Set(['2', '3']);
-  globalThis.prompt = () => '';
-  w.waveRowMenu().find((it) => it.label === 'New Group').action();
+  answer = '';
+  await w.waveRowMenu().find((it) => it.label === 'New Group').action();
   assert.equal(w.st.rows.find((r) => r.kind === 'group').name, 'New Group');
   w.removeSelectedRows();
   assert.deepEqual(w.st.rows.map((r) => r.name), ['c', 'Outputs']);
   assert.deepEqual(w.seen.splice(0), [['renderObjects']]);
   // the instance's signals, each once
   assert.deepEqual(w.instSignals(w.design.top).map((o) => o.sig.name), ['c', 'd', 'e']);
-  delete globalThis.prompt;
+  // (each asked by the app's dialog, #6277: its title, its label, the name proposed)
+  assert.deepEqual(asked, [['New Group', 'Group name:', 'New Group'], ['Rename Divider', 'Divider name:', 'New Divider'], ['New Group', 'Group name:', 'New Group']]);
 });
 
 test('#1519 ISim rows: the wave window as a simulation opens: a module\'s ports in their order, a test bench\'s signals', () => {
