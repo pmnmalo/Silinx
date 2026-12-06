@@ -28,11 +28,19 @@ export class Msp430Node {
     this.out = [];
     this.logN = 0;
     this.logged = [];
-    this.cpu.ports.onChange((pin, value) => this.out.push({ pin: sysPin(pin), t: this.time, value }));
+    // (a change a peripheral's clock event makes at its own time, not at the end of the instruction it waited for: an
+    // SPI clock's edges at their rate, #7360)
+    this.cpu.ports.onChange((pin, value) => this.out.push({ pin: sysPin(pin), t: this.changeTime(), value }));
   }
 
   /** Its time (ps) since its power-on. */
   get time() { return Math.round(this.cpu.clocks.seconds() * 1e12); }
+
+  // a pin's change's time (ps): a clock event's own, else now
+  changeTime() {
+    const at = this.cpu.eventAt;
+    return at == null ? this.time : Math.round(this.cpu.clocks.secondsAt(at) * 1e12);
+  }
 
   /** A pin's level now (what the device drives, else from outside, else its pull), null floating. */
   value(pin) { return this.cpu.ports.level(devPin(pin)); }

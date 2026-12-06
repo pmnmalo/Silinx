@@ -612,12 +612,18 @@ node whose program is C or assembly (#6648). Its node kind is `mcu:msp430`.
 
 - **Its engine** is silinx-msp430 (`packages/silinx-msp430`, `core/system-sim-msp430.js`): the MSP430G2553's MSP430 CPU or
   the MSP430FR2433's CPUXv2 instruction by instruction, with TI's cycle tables, and the device's clocks, watchdog, ports,
-  Timer_A, UARTs, ADC, (the FR2433's) RTC counter and MPY32. Its SPI and I²C are not emulated yet (#7360). Both boards'
+  Timer_A, UARTs, ADC, (the FR2433's) RTC counter and MPY32, and its SPI and I²C masters (#7360). Both boards'
   32 kHz crystals are fitted but not connected (their resistors are moved to connect them): the G2553's ACLK from LFXT1
   then has no clock (its program uses the VLO), the FR2433 takes its REFO.
 - **Its pins** are its BoosterPack headers' port pins, J1 and J2, at 3.3 V, named as Energia names them: `P1_0` is the
   device's P1.0 (a System's references are `node.pin`, so a pin's name has no dot; the drawings' silkscreen says P1.0).
   The G2ET's headers hold P1.0-P1.7 and P2.0-P2.7; the FR2433's every port pin but P2.3 (its S1) and P3.0.
+- **Its SPI and I²C** (#7360) are its BoosterPack's, the interfaces an SPI or I²C link takes (the LaunchPad the master,
+  its program's): the G2ET's USCI_B0, `UCB0`, for both (SPI's UCB0CLK P1_5, UCB0SIMO P1_7, UCB0SOMI P1_6, its chip
+  select P2_5, J2.13's, the program's pin; I²C's SCL P1_6, SDA P1_7); the FR2433's eUSCI_A1, `UCA1`, for SPI (UCA1CLK
+  P2_4, UCA1SIMO P2_6, UCA1SOMI P2_5, its chip select P3_1) and eUSCI_B0, `UCB0`, for I²C (SCL P1_3, SDA P1_2). SPI's
+  four modes, MSB or LSB first; I²C's 7-bit addresses, repeated STARTs, the eUSCI's automatic STOP; not their slave
+  modes.
 - **Its LEDs and buttons**:
   - the G2ET's D1 green on P1.0 and D2 red on P1.6, its RGB D3 on P2.1, P2.3 and P2.5, and S1 on P1.3, pulled up by the
     board (0 while pressed);

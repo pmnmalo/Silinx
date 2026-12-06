@@ -13,16 +13,20 @@
 //
 //   const u = cpu.uarts[0]        u.onTransmit(fn(byte, { baud, bits }))    u.receive(byte)    u.baud
 //
-// Not modelled: SPI mode (UCSYNC; the eUSCI_B and the USCI_B: I2C and SPI), the idle-line and address-bit
-// multiprocessor modes, automatic baud rate detection, IrDA, UCDORM, the receiver's majority vote of three samples
-// (one sample a bit), the parity of a character received (not checked).
+// With UCSYNC set the module is an SPI master instead (#7360, spi.js): TXBUF's bytes shifted out on its SIMO (TXD's pin),
+// SOMI (RXD's) read, UCLK on its CLK pin (the G2553's UCA0CLK P1.4, the FR2433's UCA0CLK P1.6 and UCA1CLK P2.4).
+//
+// Not modelled: the idle-line and address-bit multiprocessor modes, automatic baud rate detection, IrDA, UCDORM, the
+// receiver's majority vote of three samples (one sample a bit), the parity of a character received (not checked).
 
-const USCI = [{ name: 'USCI_A0', ctl0: 0x60, ctl1: 0x61, br: 0x62, mctl: 0x64, stat: 0x65, rxbuf: 0x66, txbuf: 0x67, txd: 'UCA0TXD', rxd: 'UCA0RXD', pins: ['P1.2', 'P1.1'] }];
+import { spiEngine } from './spi.js';
+
+const USCI = [{ name: 'USCI_A0', ctl0: 0x60, ctl1: 0x61, br: 0x62, mctl: 0x64, stat: 0x65, rxbuf: 0x66, txbuf: 0x67, txd: 'UCA0TXD', rxd: 'UCA0RXD', pins: ['P1.2', 'P1.1'], clk: ['P1.4', 'UCA0CLK/UCB0STE'], spi: 'UCA0' }];
 const EUSCI = [
-  { name: 'eUSCI_A0', base: 0x0500, txd: 'UCA0TXD', rxd: 'UCA0RXD', pins: ['P1.4', 'P1.5'] },
-  { name: 'eUSCI_A1', base: 0x0520, txd: 'UCA1TXD', rxd: 'UCA1RXD', pins: ['P2.6', 'P2.5'] },
+  { name: 'eUSCI_A0', base: 0x0500, txd: 'UCA0TXD', rxd: 'UCA0RXD', pins: ['P1.4', 'P1.5'], clk: ['P1.6', 'UCA0CLK'], spi: 'UCA0' },
+  { name: 'eUSCI_A1', base: 0x0520, txd: 'UCA1TXD', rxd: 'UCA1RXD', pins: ['P2.6', 'P2.5'], clk: ['P2.4', 'UCA1CLK'], spi: 'UCA1' },
 ];
-const SWRST = 0x0001, UCOE = 0x20, UCFE = 0x40, BUSY = 0x01;
+const SWRST = 0x0001, SYNC = 0x0100, UCOE = 0x20, UCFE = 0x40, BUSY = 0x01;
 const hex2 = (b) => `0x${b.toString(16).toUpperCase().padStart(2, '0')}`;
 
 // what both share: the frame, the baud rate, the shift register
@@ -34,7 +38,14 @@ function uart(cpu, u, regs) {
   const baud = () => { const f = cpu.clocks.freq(clockOf()); const n = divider(); return f && n ? f / n : 0; };
   // (the frame's bits: start, data, parity, stop)
   const bits = () => 1 + (s.ctl & regs.SEVEN ? 7 : 8) + (s.ctl & regs.PEN ? 1 : 0) + (s.ctl & regs.SPB ? 2 : 1);
-  const reset = () => { s.ctl = SWRST; s.br = 0; s.mctl = 0; s.stat = 0; s.tx = null; s.shifting = false; if (s.event) cpu.clearClockEvent(s.event); s.event = null; regs.flags(false, true); };
+  // (UCSYNC: an SPI master on the same registers, #7360)
+  const spi = spiEngine(cpu, {
+    name: u.name, s, flags: regs.flags, rxFlag: regs.rxFlag,
+    pins: { clk: u.clk[0], simo: u.pins[0], somi: u.pins[1] }, fns: { clk: u.clk[1], simo: u.txd, somi: u.rxd },
+    labels: { clk: `${u.spi}CLK`, simo: `${u.spi}SIMO`, somi: `${u.spi}SOMI` },
+  });
+  const sync = () => !!(s.ctl & SYNC);
+  const reset = () => { spi.reset(); s.ctl = SWRST; s.br = 0; s.mctl = 0; s.stat = 0; s.tx = null; s.shifting = false; if (s.event) cpu.clearClockEvent(s.event); s.event = null; regs.flags(false, true); };
   const enabled = () => !(s.ctl & SWRST);
   cpu.ports.drive(u.txd, 1);   // (the transmit line idles high)
   // a character's frame on the line: start (0), its data bits (LSB first, or MSB with UCMSB), its parity (UCPAR: even, else
@@ -81,7 +92,7 @@ function uart(cpu, u, regs) {
     regs.flags(true, null);
   };
   cpu.ports.onLevel((pin, level) => {
-    if (pin !== u.pins[1] || level !== 0 || rx.busy || !enabled() || cpu.ports.selected(pin) !== u.rxd) return;
+    if (pin !== u.pins[1] || level !== 0 || rx.busy || !enabled() || sync() || cpu.ports.selected(pin) !== u.rxd) return;
     const rate = baud();
     if (!rate) return;
     rx.busy = true;
@@ -99,6 +110,7 @@ function uart(cpu, u, regs) {
   const api = {
     name: u.name,
     get baud() { return baud(); },
+    spi,
     onTransmit(fn) { s.listeners.push(fn); },
     /** A character from outside into RXBUF (its pin the UART's): the receive flag, UCOE when the last was not read. */
     receive(byte) {
@@ -112,10 +124,11 @@ function uart(cpu, u, regs) {
   };
   // the registers both share by meaning
   const shared = {
-    readStat: () => s.stat | (s.shifting || s.tx !== null ? BUSY : 0),
+    readStat: () => s.stat | (s.shifting || s.tx !== null || spi.busy() ? BUSY : 0),
     writeStat: (v) => { s.stat = v & 0xfe; },
     readRx: () => { if (enabled()) { regs.flags(false, null); s.stat &= ~UCOE; } return s.rx; },
     writeTx: (v) => {
+      if (sync()) { spi.write(v); return; }
       if (!enabled()) return;
       regs.flags(null, false);
       s.tx = v & 0xff;
@@ -124,7 +137,8 @@ function uart(cpu, u, regs) {
     ctl: (v) => {
       const was = s.ctl;
       s.ctl = v;
-      if (s.ctl & SWRST && !(was & SWRST)) { s.stat = 0; s.tx = null; s.shifting = false; if (s.event) cpu.clearClockEvent(s.event); s.event = null; regs.flags(false, true); }
+      if (s.ctl & SWRST && !(was & SWRST)) { spi.reset(); s.stat = 0; s.tx = null; s.shifting = false; if (s.event) cpu.clearClockEvent(s.event); s.event = null; regs.flags(false, true); }
+      else if (!(s.ctl & SWRST) && sync()) spi.idle();
     },
     s,
   };
