@@ -7,7 +7,7 @@
 // a part of the circuits' (#6839), below. Isomorphic module.
 import { dip } from './circuit-ics.js';
 import { blockMarkOf } from './schdoc-hdl.js';
-import { composition, moduleHdls } from './symlib.js';
+import { composition } from './symlib.js';
 
 // (a description of several lines, its others indented, #6315)
 const HEADER = /^(?:--|\/\/)=+\r?\n(?:--|\/\/) (?:Entity|Module) +: ([A-Za-z][A-Za-z0-9_]*)\r?\n(?:--|\/\/) Description : the digital circuit [^\n]*\r?\n(?:(?:--|\/\/) {2,}[^\n]*\r?\n)*(?:--|\/\/) Generator +: Silinx circuit editor\b/;
@@ -83,67 +83,41 @@ export function modulePart(mod, file = '') {
 }
 
 // a palette block's composition (#7052): the composition of the symbol a module of `file`'s text was drawn as
-// (core/schdoc-hdl.js blockMarkOf: CNT2 for a schematic's counter), or null
+// (core/schdoc-hdl.js blockMarkOf: CNT2 for a schematic's counter), or null: Silinx's, no part of the project's (#7488)
 function blockComposition(name, text) {
   const blk = text ? blockMarkOf(text, name) : null;
   return blk ? composition(blk.type, blk.params) : null;
 }
 
-// the levels of a composition below its top (INC2, HA under CNT2), each a part (#7052): its module the level's, its HDL
-// generated from the composition (every level it holds, the lowest first), written into the circuit's HDL by core/circuit-hdl.js
-function levelParts(comp) {
-  const out = [];
-  const below = (name, seen = new Set()) => {
-    if (seen.has(name)) return seen;
-    seen.add(name);
-    for (const s of comp.modules.find((m) => m.name === name).doc.symbols) if (s.type === 'module') below(s.params.module, seen);
-    return seen;
-  };
-  let hdl = null;
-  const hdlOf = () => (hdl ??= { vhdl: moduleHdls(comp, 'vhdl'), verilog: moduleHdls(comp, 'verilog') });
-  for (const m of comp.modules.filter((x) => x.name !== comp.top)) {
-    const r = modulePart({ name: m.name, ports: m.ports.map(({ side, ...q }) => q) });   // eslint-disable-line no-unused-vars
-    if (r.error) continue;
-    const names = below(m.name);
-    Object.assign(r.def, { fromModule: `${comp.symbol}'s composition`, level: comp.symbol });
-    r.def.kicad = { value: m.name, description: `${m.name}, a level of the ${comp.symbol} symbol's composition` };
-    // (its HDL and its levels', the lowest first: each { name, vhdl, verilog }, made when the circuit's HDL is)
-    Object.defineProperty(r.def, 'hdls', { enumerable: true, get: () => hdlOf().vhdl.filter((x) => names.has(x.name)).map((x) => ({ name: x.name, vhdl: x.code, verilog: hdlOf().verilog.find((y) => y.name === x.name).code })) });
-    out.push(r.def);
-  }
-  return out;
-}
 
 /**
  * The parts of a project's modules (`modules`: { name: { ports, file? } }, modulesFromLibrary's): { defs, skipped: [{
  * module, reason }] }. `exclude`: the modules left out (a circuit's own module: a circuit never holds itself), by name in
- * lower case. `sources` ({ path: text }, its HDL files' texts): a palette block of a schematic (#7052, as the Design pane
- * shows it) named by its symbol (CNT2: what is placed is its module), its composition's levels below it (INC2, HA) parts
- * of their own, after the modules (a project's module of the same name kept).
+ * lower case. `sources` ({ path: text }, its HDL files' texts): a palette block of a schematic left out, its HDL Silinx's,
+ * and its composition's levels (#7488, the Modules' rule, #7397; #7052 listed them).
  */
 /** Why a C / C++ source's module is no part of a bench or a circuit (#7194, the project model #7189's Compatibility: it runs in a
  *  microcontroller, or in an FPGA through HLS). */
 export const C_ON_BENCH = 'a C / C++ source runs in a microcontroller, or in an FPGA through HLS: not on a bench nor in a circuit';
 const C_SOURCE = /\.(c|cpp|cc|cxx)$/i;
 
+/** Why a palette block's module is no project module's part (#7488): its HDL Silinx's, made for a schematic's symbol. */
+const PALETTE_BLOCK = 'a palette block of a schematic: its HDL is Silinx\'s, made for its symbol';
+
 export function moduleParts(modules = {}, { exclude = [], sources = null } = {}) {
-  const out = new Set(exclude.map((x) => String(x).toLowerCase())), defs = [], skipped = [], levels = new Map();
+  const out = new Set(exclude.map((x) => String(x).toLowerCase())), defs = [], skipped = [];
   for (const [name, mod] of Object.entries(modules).sort(([a], [b]) => a.localeCompare(b))) {
     if (out.has(name.toLowerCase())) continue;
     // (a C / C++ source's: not a chip of the bench, #7194)
     if (C_SOURCE.test(String(mod.file ?? ''))) { skipped.push({ module: name, reason: C_ON_BENCH }); continue; }
     const r = modulePart({ ...mod, name: mod.name ?? name }, mod.file ?? '');
     if (r.error) { skipped.push({ module: name, reason: r.error }); continue; }
-    const comp = sources ? blockComposition(mod.name ?? name, sources[mod.file]) : null;
-    if (comp) {
-      Object.assign(r.def, { title: comp.symbol, palette: { symbol: comp.symbol, module: r.def.module } });
-      r.def.kicad = { value: comp.symbol, description: `${comp.symbol}, the palette's symbol, the project's module ${r.def.module}${mod.file ? ` (${mod.file})` : ''}` };
-      for (const d of levelParts(comp)) if (!levels.has(d.type)) levels.set(d.type, d);
-    }
+    // (a palette block of a schematic, its HDL Silinx's: no part of the project's, nor its composition's levels, #7488: the
+    // Modules' rule, #7397)
+    if (sources && blockComposition(mod.name ?? name, sources[mod.file])) { skipped.push({ module: name, reason: PALETTE_BLOCK }); continue; }
     defs.push(r.def);
   }
-  const taken = new Set(defs.map((d) => d.type));
-  return { defs: [...defs, ...[...levels.values()].filter((d) => !taken.has(d.type))], skipped };
+  return { defs, skipped };
 }
 
 /** A module part's pin's key in its live model's inputs and outputs: its port, or port[bit]. */
