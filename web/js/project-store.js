@@ -371,13 +371,19 @@ async function emptyTrash(trash, now = Date.now()) {
   for await (const [name] of trash.entries()) if (expiredTrash(name, now)) old.push(name);
   for (const name of old) await trash.removeEntry(name, { recursive: true }).catch(() => {});
 }
-// the project's files (server/projects.js fileTree: no hidden entries, no build/ at the top, no silinx.json)
-async function walk(dir, base = '', out = {}) {
+// the project's files (server/projects.js fileTree: no hidden entries, no build/ at the top, no silinx.json). seen: the
+// last walk's stamps (path -> { at, size, text }), a file of the same date and size not read again (#7578: a project's
+// every file was read again at each of its reads, four as it opens); stamps: this walk's, filled
+async function walk(dir, base = '', out = {}, { seen = null, stamps = new Map() } = {}) {
   for await (const [name, h] of dir.entries()) {
     if (name.startsWith('.') || (base === '' && name === 'build')) continue;
     const rel = base ? `${base}/${name}` : name;
-    if (h.kind === 'directory') await walk(h, rel, out);
-    else if (!isDescriptor(rel)) out[rel] = await (await h.getFile()).text();
+    if (h.kind === 'directory') await walk(h, rel, out, { seen, stamps });
+    else if (!isDescriptor(rel)) {
+      const f = await h.getFile(), was = seen?.get(rel);
+      out[rel] = was && was.at === f.lastModified && was.size === f.size ? was.text : await f.text();
+      stamps.set(rel, { at: f.lastModified, size: f.size, text: out[rel] });
+    }
   }
   return out;
 }
@@ -385,6 +391,7 @@ async function walk(dir, base = '', out = {}) {
 /** Projects in the folder `root` (a FileSystemDirectoryHandle): <root>/<name>/silinx.json + files. */
 export function folderStore(root) {
   const cache = new Map();   // name -> { json, files } (read when first used, again when opened)
+  const stamped = new Map();   // name -> its last walk's stamps (walk's), its unchanged files not read again (#7578)
   const locks = new Map();   // one operation at a time per project (autosave, several calls)
   const locked = (name, fn) => {
     const key = name.toLowerCase();
@@ -409,7 +416,9 @@ export function folderStore(root) {
     await trustRecords.migrateOnce(root.name, () => store.list());
     trustRecords.marked(root.name, name, json);
     if (!Array.isArray(json.files)) json.files = [];
-    const p = { json, files: await walk(dir) };
+    const stamps = new Map();
+    const p = { json, files: await walk(dir, '', {}, { seen: stamped.get(name), stamps }) };
+    stamped.set(name, stamps);
     cache.set(name, p);
     return p;
   }
@@ -498,7 +507,7 @@ export function folderStore(root) {
       // (its build's outputs not kept, #4758: a run makes them again)
       await copyDir(dir, await trash.getDirectoryHandle(`${name}-${Date.now()}`, { create: true }), { skip: (n, h) => n === 'build' && h.kind === 'directory' });
       await root.removeEntry(name, { recursive: true });
-      cache.delete(name);
+      cache.delete(name); stamped.delete(name);
       await emptyTrash(trash);
     }),
     // Rename Project… (#4641): its folder copied under the new name, then the old one removed (no move of a folder in the
@@ -537,7 +546,7 @@ export function folderStore(root) {
         try { await root.removeEntry(from, { recursive: true }); return {}; } catch (e) { return notFound(e) ? {} : { left: e }; }
       };
       const json = await readJson(src);
-      cache.delete(from); cache.delete(to);
+      cache.delete(from); cache.delete(to); stamped.delete(from); stamped.delete(to);
       if (!caseOnly) {
         if (await store.exists(to)) fail(`a project named '${to}' already exists: choose another name`);
         await copy(src, to, json);
