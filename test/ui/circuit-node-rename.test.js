@@ -91,7 +91,7 @@ uiTest('#6683 a board\'s node renamed in its Properties on the bench: its folder
   try {
     await ed(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     await select('M1', 'Nó avr');
-    assert.ok(await ed((e) => [...document.querySelectorAll(`${e} .circ-selection label span`)].some((s) => s.textContent === 'Identificador'), ED));
+    assert.ok(await ed((e) => [...document.querySelectorAll(`${e} .circ-selection label span`)].some((s) => s.textContent === 'Nome'), ED));   // (its Name, #7594: Id before)
     await setId('fpga');
     await page.waitFor(() => window.__console().includes("bench.circ.json: o identificador 'fpga' já está a ser usado"), [], { what: 'its refusal in Portuguese' });
     await setId('sim');

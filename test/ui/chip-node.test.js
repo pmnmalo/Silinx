@@ -26,7 +26,7 @@ uiTest('#7189 a device\'s own chip: its Properties its node\'s settings, its top
   };
   const props = () => page.eval((e) => [...document.querySelectorAll(`${e} .circ-selection .circ-node-in[data-prop]`)].map((x) => x.dataset.prop), ED);
   await select('Node xc3s250e');
-  assert.deepEqual(await props(), ['lang']);   // (#7594: its top by Set as Top Module, its constraints by I/O Pin Planning)
+  assert.deepEqual(await props(), ['id', 'lang']);   // (its Name; #7594: its top by Set as Top Module, its constraints by I/O Pin Planning)
   await page.eval(async () => (await import('/js/design.js')).setTop('top', false));
   const fs = await import('node:fs'), path = await import('node:path');
   for (let i = 0; i < 100 && JSON.parse(fs.readFileSync(path.join(env.server.workspace, 'ChipNode', BENCH_PATH), 'utf8')).parts.find((p) => p.id === 'U1').module !== 'top'; i++) await new Promise((r) => setTimeout(r, 100));
@@ -35,7 +35,7 @@ uiTest('#7189 a device\'s own chip: its Properties its node\'s settings, its top
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await select('Nó xc3s250e');
-    assert.deepEqual(await props(), ['lang']);
+    assert.deepEqual(await props(), ['id', 'lang']);
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }
