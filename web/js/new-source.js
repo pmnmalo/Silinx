@@ -1,12 +1,11 @@
 // The Add Source dialog (#6417: New Source and Import Source in one; moved from wizards.js, #405). Its New Source tab:
-// the source type, its file name and location, then the type's pages; Finish writes the skeleton source. The Wizard >
-// button of the File Name and Location page opens the type's wizard instead (#958), at its own pages: the name, the
-// location and the language are this page's (#2082). Its Import Files tab: the files picked, the device's kinds only,
+// one panel (#7615): the source type and its file name under it, then the type's own pages (a module's, a test bench's);
+// Finish writes the skeleton source, in the place of the [Add] used, else the selected row's, else the default. The
+// Wizard > button opens the type's wizard instead (#958), at its own pages, with the name typed (#2082). Its Import Files tab: the files picked, the device's kinds only,
 // copied in through the import gate (wizards.js importSources).
 import { api } from './api.js';
 import { icons, icon } from './icons.js';
 import { h } from './ui.js';
-import { locationField, moreOptions } from './new-source-location.js';
 import { uutInfo } from '/core/uut-info.js';
 import { S, app } from './app.js';
 import { appLog, commandError } from './console.js';
@@ -27,7 +26,7 @@ import { takenMessage } from '/core/system-layout.js';
 export { cTemplate, cppTemplate } from './c-templates.js';
 
 const SOURCE_TYPES = [
-  // ext null: VHDL or Verilog, the language of the File Name and Location page (the extension follows it)
+  // ext null: VHDL or Verilog, the place's language (the extension follows it)
   // wiz: the wizard the Wizard > button opens (#958); only: no plain source, Next > disabled
   { id: 'tt', label: 'Boolean Algebra', ico: 'algebra', ext: '.bool.json', dir: 'src', wiz: 'boolean' },
   // (ICs on a breadboard, #3897; second, its wizard's typical assemblies, #4061)
@@ -65,7 +64,7 @@ const SOURCE_TYPES = [
 // a microcontroller's program's files: no HDL, no language asked
 const FIRMWARE = ['sketch', 'c_source', 'cpp_source', 'assembly', 'c_header', 'python'];
 
-// name, location, lang, atFile: a wizard's < Back (#2082): New Source again at the File Name and Location page, as left
+// name, location, lang: a wizard's < Back (#2082): New Source again, its name and its place as left
 // New Source's types as core/new-source-text.js (the MCP's new_source) names them
 // (and core/source-types.js's, which says what each device takes: the wizards' too)
 const KIND_OF = { hdl: 'module', 'vhdl-pkg': 'package', tb: 'test_bench', mem: 'mem', lab: 'lab', c: 'c', cpp: 'cpp', ps: 'ps', sch: 'schematic', asm: 'asm',
@@ -75,7 +74,7 @@ const KIND_OF = { hdl: 'module', 'vhdl-pkg': 'package', tb: 'test_bench', mem: '
 /** Add Source (`node`: a System's node, an [Add Source] tag's, #5873: else the selected one, else the project's first;
  *  `tab` 'import': its Import Files tab first; `ps`: a Zynq's PS row's, #6100: its files imported into its ps/, a System
  *  node's PS imported only). */
-export async function newSourceWizard({ type, name = '', location = null, lang = null, choice = null, atFile = false, node = null, tab = 'new', ps = false } = {}) {
+export async function newSourceWizard({ type, name = '', location = null, lang = null, choice = null, node = null, tab = 'new', ps = false } = {}) {
   if (!S.project) return;
   // old type ids (vhdl, verilog, vhdl-tb, verilog-tb) still accepted: they preset the language; the old wizard types
   // (modwiz, schwiz, pnwiz, tbwiz) select the type whose Wizard button opens that wizard (#958)
@@ -103,15 +102,11 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   const guard = replaceGuard('Add Source');
   const fname = h('input', { type: 'text', placeholder: 'file name', value: name });
   const dirOf = t => placeOf(t)?.location ?? (t?.dir ? deviceSub(S.project, t.dir) : '');   // (a single device's folder, #7013)
-  // the Location, a list of the project's places, and More options' Language (#7592: new-source-location.js)
-  const locField = locationField({ at, device, design, dirOf, langOf: t => placeOf(t)?.lang, ownOnly: t => FIRMWARE.includes(t.id) || t.id === 'ps', type: () => st });
-  const { loc } = locField, placeNow = locField.place, kindNow = locField.kind;
-  // (its language the place's: a device's own, else the project's Preferred Language with its VHDL standard, #6147)
-  const placeLang = () => { if (!lang && !choice && !LEGACY[type]?.[1]) langSel.value = hdl(placeNow()?.lang) || ''; };
-  locField.onChange(placeLang);
-  const fillPlaces = locField.fill;
-  fillPlaces(st, location ?? dirOf(st));
-  const where = () => loc.value;
+  // (no Location, #7615, the maintainer's: the source goes where Add Source was asked from, a device's, the bench's or the
+  // Library's [Add Source] (#7593), else the selected row's place, else the project's default place, its type's folder there;
+  // a wizard's < Back's as it was)
+  const kindNow = () => device;
+  const where = () => location ?? dirOf(st);
   const list = h('div', { class: 'src-types' });
   let refresh = () => {};   // the wizard's steps and buttons for the type now (bound by the wizard)
   const renderList = () => {
@@ -119,7 +114,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
     for (const t of shown()) {
       const row = h('div', { class: `st${t === st ? ' sel' : ''}` }, icon(t.ico), t.label);
       // the pages, the steps and the buttons follow the type (their number depends on it)
-      row.addEventListener('click', () => { st = t; fillPlaces(t, dirOf(t)); placeLang(); renderList(); refresh(); });
+      row.addEventListener('click', () => { st = t; renderList(); refresh(); });
       row.addEventListener('dblclick', () => { st = t; refresh(); list.closest('.dlg')?.querySelector('.dlg-buttons .btn.primary')?.click(); });
       list.append(row);
     }
@@ -127,7 +122,9 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   renderList();
   // the Import Files tab (#6417): the files to copy in
   const files = h('input', { type: 'file', multiple: true, accept: ps ? PS_IMPORTS.join(',') : importAcceptOf(device, part) });
-  const newPane = h('div', { class: 'add-source-new' }, h('div', { class: 'hint' }, 'Select the type of the new source; its name and location come next.'), list);
+  // (its File name under the list, #7615: one panel)
+  const newPane = h('div', { class: 'add-source-new' }, h('div', { class: 'hint' }, 'Select the type of the new source and name its file.'), list,
+    h('div', { class: 'form-grid add-source-name' }, ...field('File name:', fname)));
   const importPane = h('div', { class: 'add-source-import' }, h('div', { class: 'hint' }, 'Select the files to copy into the project.'), h('div', { class: 'form-grid' }, ...field('Files:', files)));
   const tabs = h('div', { class: 'add-source-tabs', role: 'tablist' });
   const showMode = () => {
@@ -144,29 +141,17 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
     title: 'Select Source Type',
     // (the tabs when the device has both: a PIC24's or a System node's PS's imports only)
     render: () => h('div', {}, offered.length && imports ? tabs : null, newPane, importPane),
-    validate: () => (mode === 'import' && !files.files.length ? 'Select the files to import.' : null),
+    onShow: () => setTimeout(() => (mode === 'new' ? fname : null)?.focus(), 0),
+    noNext: () => mode === 'new' && !!st.only,   // a wizard-only type: Wizard >
+    validate: () => (mode === 'import' ? (!files.files.length ? 'Select the files to import.' : null) : fileOk()),
   };
   // the file name and the location; Wizard (#958) opens the type's wizard with them (it asks the rest on its pages)
   const nameOf = () => sourceBase(fname.value);
   // (the MCP's new_source's check, #6271: a guided lab in the project's labs folder, the file's name its id, core/labs.js isLabFile)
-  const fileError = () => newSourceRefusal(nameOf(), loc.value, { lab: st.id === 'lab' });
-  const typeShown = h('span');   // (the page is drawn once: the type set on show)
-  // the same page for every type (#2140): its type, the file name, the location and the language (an HDL file's, the
-  // extension follows it, or a drawing's HDL; the project's preferred language by default; a device's alone, #7483: the
-  // bench's and the Library's none, their HDL the project's); the rest on the next pages or in the type's wizard
-  // (no Language asked, #7592: the place's, a device's own, else the project's Preferred Language, changed afterwards in
-  // Source Properties; More options, folded, its Language preset to it, the other one for a device's source, "Mais opções":
-  // folded again each time the dialog opens, nothing kept)
-  const fileGrid = h('div', { class: 'form-grid' }, ...field('Source type:', typeShown), ...field('File name:', fname), ...field('Location:', loc));
-  const more = moreOptions(langSel, kindNow), showMore = more.show;
-  locField.onChange(showMore);
-  const typeShownAt = () => { typeShown.textContent = st.label; };
-  const pFile = {
-    title: 'File Name and Location',
-    render: () => h('div', {}, fileGrid, more.button, more.body),   // (a new source is always in the project: no Add to project box, #3890)
-    onShow: () => { typeShownAt(); showMore(); setTimeout(() => fname.focus(), 0); },
-    noNext: () => !!st.only,   // a wizard-only type: Wizard
-    validate: async () => {
+  const fileError = () => newSourceRefusal(nameOf(), where(), { lab: st.id === 'lab' });
+  // the file name's check (#7615: the panel's; a module's and a test bench's next page then)
+  const fileOk = async () => {
+    {
       const n = nameOf();
       const e = fileError();
       if (e) return e;
@@ -188,7 +173,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
       const r = await guard(p);
       if (r) setTimeout(() => { fname.focus(); fname.select(); }, 0);   // Cancel: the name kept, to edit (#1467)
       return r;
-    },
+    }
   };
   // Wizard > (#2082): the wizard has no page of the name any more, so the name is checked here as the module the wizard
   // names after it (a test bench's is asked on its wizard's first page; a UCF names no module)
@@ -270,36 +255,22 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
     render: () => { renderUut(); return h('div', {}, h('div', { class: 'hint' }, 'Select the source (Unit Under Test) to associate with the new test bench.'), uutList); },
     validate: () => (designState.modules.some(m => m.name === uutName) ? null : 'Select a module.'),
   };
-  const summary = h('pre', { class: 'code-box' });
-  const pSum = {
-    title: 'Summary',
-    render: () => summary,
-    onShow: () => {
-      const n = nameOf();
-      const lg = languageName(sourceLanguageIn(S.project, langSel.value));
-      summary.textContent = `Project Navigator will create a new skeleton source with the following specifications.\n\nAdd to Project: Yes\nSource Directory: ${where()}\nSource Type: ${st.label}${st.ext ? '' : ` (${lg})`}\nSource Name: ${n}${extOf(st)}\n` +
-        (st.id === 'hdl' ? `\nEntity name: ${entName.value}\n${L() === 'vhdl' ? `Architecture name: ${archName.value}\n` : ''}\nPort Definitions:\n${ports.map(p => `    ${p.name.padEnd(12)} ${p.bus ? `Bus[${p.msb}:${p.lsb}]` : 'Pin'.padEnd(8)}  ${p.dir}`).join('\n')}` : '') +
-        (st.id === 'tb' ? `\nAssociated Source: ${uutName}` : '');
-    },
-  };
+  // (one panel, #7615: no steps list, no Summary; a module's ports and a test bench's unit under test after it, a wizard's
+  // own pages from its Wizard >)
   const pages = () => {
     if (mode === 'import') return [p1];   // (Finish imports them)
-    if (st.id === 'hdl') return [p1, pFile, p2, pSum];
-    if (st.id === 'tb') return [p1, pFile, p2tb, pSum];
-    if (st.only) return [p1, pFile];   // the wizard only: Wizard on the File Name page
-    return [p1, pFile, pSum];
+    if (st.id === 'hdl') return [p1, p2];
+    if (st.id === 'tb') return [p1, p2tb];
+    return [p1];
   };
-  // the language (extension) may have changed after page 1; the name as on the File Name page (#1467: x.fsm.json was
-  // checked there as src/x.fsm.json and written as src/x.fsm.json.fsm.json)
-  pSum.validate = () => guard(`${where()}/${nameOf()}${extOf(st)}`);
   const ok = await wizard('Add Source', pages, {
-    width: 760, bind: r => { refresh = r; }, start: atFile ? 1 : 0,
-    extra: { label: 'Wizard >', value: 'wizard', shown: p => p === pFile, disabled: () => !st?.wiz, validate: wizardError },
+    width: 760, bind: r => { refresh = r; }, steps: false,
+    extra: { label: 'Wizard >', value: 'wizard', shown: p => p === p1 && mode === 'new', disabled: () => !st?.wiz, validate: wizardError },
   });
   if (!ok) return;
   if (mode === 'import') return importSources([...files.files], { node, ps });
   if (ok === 'wizard') return openWizard(st.wiz, { name: nameOf(), location: where(), lang: L(), choice: langSel.value, ext: st.ext,
-    back: () => newSourceWizard({ type: st.id, name: fname.value.trim(), location: loc.value, choice: langSel.value, atFile: true, node }) });
+    back: () => newSourceWizard({ type: st.id, name: fname.value.trim(), location, node }) });
   const n = nameOf();
   const path = `${where()}/${n}${extOf(st)}`;
   const pj = S.project;

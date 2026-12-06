@@ -19,10 +19,8 @@ uiTest('a reserved word refused: New Source (a schematic named AND) and Rename (
   await page.menu('Project', 'Add Source…');
   await page.waitDialog('Add Source');
   await page.eval(() => [...document.querySelectorAll('.dlg-overlay .src-types .st')].find((e) => e.lastChild.textContent.trim() === 'Schematic').click());
-  await page.dialogButton('Next >');
-  await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'File Name and Location');
   await page.fill('.dlg-overlay input[placeholder="file name"]', 'AND');
-  await page.dialogButton('Next >');
+  await page.dialogButton('Finish');
   await page.waitFor(() => /reserved word/.test(document.querySelector('.dlg-overlay .wiz-main').nextElementSibling.textContent));
   assert.equal(await wizErr(page), "'AND' is a reserved word of VHDL and Verilog: choose another name.");
   await setLang(page, 'pt');
@@ -31,14 +29,12 @@ uiTest('a reserved word refused: New Source (a schematic named AND) and Rename (
   await setLang(page, 'en');
   // another letter case, a word of one language only: refused too; nothing was created
   await page.fill('.dlg-overlay input[placeholder="file name"]', 'Module');
-  await page.dialogButton('Next >');
+  await page.dialogButton('Finish');
   await page.waitFor(() => /'Module'/.test(document.querySelector('.dlg-overlay .wiz-main').nextElementSibling.textContent));
   assert.equal(await wizErr(page), "'Module' is a reserved word of Verilog: choose another name.");
   assert.ok(!(await page.eval(() => window.Silinx.fileTree.some((f) => /^xc3s250e\/src\/(AND|Module)\./.test(f)))));
   // a near miss is fine
   await page.fill('.dlg-overlay input[placeholder="file name"]', 'and1');
-  await page.dialogButton('Next >');
-  await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Summary');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.modules.some((m) => m.name === 'and1'), [], { what: 'module and1' });

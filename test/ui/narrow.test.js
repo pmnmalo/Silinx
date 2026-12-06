@@ -121,9 +121,7 @@ uiTest('narrow screen 820×1180: the FSM and Petri net editors, their properties
   // a new Petri net (Tools ▸ Petri Net Editor…)
   await page.menu('Tools', 'Petri Net Editor…');
   await page.waitDialog('Add Source');
-  await page.dialogButton('Next >');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'ctl');
-  await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor((d) => document.querySelector(`${d} .petri-editor .pn-link`)?.dataset.hdl === 'ctl.vhd', [DOC], { what: 'the Petri net editor' });

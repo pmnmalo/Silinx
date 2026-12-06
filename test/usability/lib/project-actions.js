@@ -3,7 +3,7 @@
 // module's row of the Design pane right-clicked (Set as Top Module, Rename…, Remove from Project), Edit ▸ Undo / Redo,
 // File ▸ Export Project (.zip)… and Import Project… (the zip picked), File ▸ Close Project and Open Project… (its row
 // double-clicked). Its readers: what the Design pane, the documents' tabs and the console show.
-import { pickSourceType, waitNewSourcePage } from '../../ui/new-source-helpers.js';
+import { pickSourceType } from '../../ui/new-source-helpers.js';
 import { waitDownload } from '../../ui/harness.js';
 import { tr } from './hdl-actions.js';
 
@@ -70,23 +70,15 @@ export function projectActions(page, env) {
       return summary;
     },
 
-    /** Project ▸ New Source…: the type, Next >, its file name (another language: More options), Next > through its pages (a module's
-     *  ports typed in the blank row; a test bench's unit under test clicked), Finish; the file in the project. */
+    /** Project ▸ New Source…: the type and its file name on its one panel (#7615), then Next > through a module's and a test
+     *  bench's pages (a module's ports typed in the blank row; a test bench's unit under test clicked), Finish; the file in
+     *  the project. No language asked (#7592, #7615): the place's; `lang` the language it is in. */
     async newSource({ type, name, lang, ports = [], uut, file, wizard }) {
-      const [projL, itemL, dlgL, nextL, finishL, fileL, typeL, uutL, wizL, wizardL] = await L(['Project', 'Add Source…', 'Add Source', 'Next >', 'Finish', 'File Name and Location', type, 'Associate Source', 'Wizard >', wizard || 'Wizard']);
+      const [projL, itemL, dlgL, nextL, finishL, typeL, uutL, wizL, wizardL] = await L(['Project', 'Add Source…', 'Add Source', 'Next >', 'Finish', type, 'Associate Source', 'Wizard >', wizard || 'Wizard']);
       await page.menu(projL, itemL);
       await page.waitDialog(dlgL);
       await pickSourceType(page, typeL);
-      await page.dialogButton(nextL);
-      await waitNewSourcePage(page, fileL);
-      await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
-      // (no language asked by default, #7592: the place's; `lang` another: More options opened, its Language chosen, as a
-      // student would, "Mais opções"; vhdl the project's in a VHDL project, else VHDL-93)
-      if (lang && lang !== await page.eval(() => (window.Silinx.project.preferredLanguage === 'verilog' ? 'verilog' : 'vhdl'))) {
-        await page.click('.dlg-overlay .more-options');
-        await page.waitFor(() => !document.querySelector('.dlg-overlay .more-options-body')?.hidden, [], { what: 'More options' });
-        await page.fill('.dlg-overlay .more-options-body select', lang === 'vhdl' ? 'vhdl-93' : lang);
-      }
+      await page.fill('.dlg-overlay .add-source-name input[type=text]', name);
       // (a wizard's type: Wizard >, its own window, its pages as it proposes them)
       if (wizard) { await page.dialogButton(wizL); await page.waitDialog(wizardL); }
       for (let k = 0; k < 8; k++) {

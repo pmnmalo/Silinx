@@ -30,8 +30,6 @@ uiTest('#4216 a circuit one row of the Design pane, its ICs none; the Test Bench
   await page.menu('Project', 'Add Source…');
   await page.waitDialog('Add Source');
   await pickSourceType(page, 'Test Bench');
-  await page.dialogButton('Next >');
-  await waitNewSourcePage(page, 'File Name and Location');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'tb_disp');
   await page.dialogButton('Next >');
   await waitNewSourcePage(page, 'Associate Source');

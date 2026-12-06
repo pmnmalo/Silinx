@@ -58,10 +58,9 @@ uiTest('Handwritten expressions: a truth table from the New Source wizard, the e
   await page.openProject('Ink');
   await page.menu('Tools', 'Boolean Algebra / Karnaugh Map…');
   await page.waitDialog('Add Source');
-  await page.dialogButton('Next >');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'hand');
-  // the expression: in the Boolean Algebra Wizard (#2140; New Source's page the same for every type)
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main .form-grid > label')].map((l) => l.textContent)), ['Source type:', 'File name:', 'Location:', 'Language:']);
+  // the expression: in the Boolean Algebra Wizard (#2140; New Source's one panel its type and its File name alone, #7615)
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main .add-source-name label')].map((l) => l.textContent)), ['File name:']);
   await page.dialogButton('Wizard >');
   await page.waitDialog('Boolean Algebra Wizard');
   // (typed: written by hand from the Development menu only while a preview, #1098)

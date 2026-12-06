@@ -26,14 +26,11 @@ uiTest('A device\'s folder: New Source and the Test Bench Wizard offer basys2/sr
   try {
     for (const [l, next, cancel, title, tbTitle] of [['en', 'Next >', 'Cancel', 'Add Source', 'Test Bench Wizard'], ['pt', 'Seguinte >', 'Cancelar', 'Adicionar Fonte', 'Assistente de Bancada de Teste']]) {
       await lang(page, l);
-      // New Source: a Boolean Algebra's location, basys2/src
+      // New Source: a Boolean Algebra made in basys2/src (no Location shown, #7615: the device's place)
       await page.eval(async () => { (await import('/js/new-source.js')).newSourceWizard({ type: 'tt' }); });
       await page.waitDialog(title);
-      await page.dialogButton(next);
-      assert.equal(await locationShown(page), 'basys2/src', `${l}: New Source's location`);
       if (l === 'en') {
         await page.fill('.dlg-overlay .wiz-main input[type=text]', 'maj3');
-        await page.dialogButton(next);
         await page.dialogButton('Finish');
         await page.waitNoDialog();
         await page.waitFor(() => window.Silinx.active?.id === 'tt:basys2/src/maj3.bool.json', [], { what: 'the new source in basys2/src' });

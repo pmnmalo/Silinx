@@ -286,9 +286,7 @@ async function newOrOpen(page, k) {
   else {
     await page.eval(async (t) => { (await import('/js/wizards.js')).newSourceWizard({ type: t }); }, k.type);
     await page.waitDialog('Add Source');
-    await page.dialogButton('Next >');
     await page.fill('.dlg-overlay .wiz-main input[type=text]', k.name);
-    await page.dialogButton('Next >');
     await page.dialogButton('Finish');
     await page.waitNoDialog();
   }
@@ -321,9 +319,7 @@ uiTest('#2176 #207 New Source of an empty ASM chart or state diagram: no HDL fil
   for (const k of KINDS.filter((x) => CHART[x.type])) {
     await page.eval(async (t) => { (await import('/js/wizards.js')).newSourceWizard({ type: t }); }, k.type);
     await page.waitDialog('Add Source');
-    await page.dialogButton('Next >');
     await page.fill('.dlg-overlay .wiz-main input[type=text]', k.name);
-    await page.dialogButton('Next >');
     await page.dialogButton('Finish');
     await page.waitNoDialog();
     await page.waitFor((id) => window.Silinx.active?.id === id, [k.id], { what: `the editor of ${k.file}` });

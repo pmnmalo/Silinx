@@ -242,13 +242,6 @@ html:root .dlg-overlay .hint.kind-refused { color: var(--danger); }
 .add-source-tabs { display: flex; gap: 2px; margin-bottom: 8px; border-bottom: 1px solid var(--frame); }
 .add-source-tabs .tab { font: inherit; padding: 4px 12px; border: 1px solid transparent; border-bottom: none; background: none; color: inherit; cursor: pointer; margin-bottom: -1px; }
 .add-source-tabs .tab.active { border-color: var(--frame); background: var(--panel, #fff); font-weight: 600; }
-/* New Source's More options (#7592): a disclosure line, folded; its Language under it */
-.more-options { font: inherit; display: inline-flex; align-items: center; gap: 4px; margin-top: 10px; padding: 2px 0; border: none; background: none; color: inherit; cursor: pointer; }
-.more-options-twisty { display: inline-block; width: 1em; }
-.more-options-body { display: grid; grid-template-columns: 170px 1fr; gap: 6px 10px; align-items: center; margin-top: 6px; }
-.more-options-body[hidden] { display: none; }
-.more-options-body > label { margin: 0; }
-.more-options-body select { width: 100%; }
 .add-source-import { min-height: 286px; }   /* (the New Source tab's height: the dialog keeps its size) */
 .add-source-import .form-grid { margin-top: 8px; }
 table.grid { border-collapse: collapse; width: 100%; background: #fff; }

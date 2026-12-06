@@ -9,7 +9,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs, writeWs } from './harness.js';
 import { generateFsm } from '../../core/fsm-hdl.js';
-import { pickSourceType, waitNewSourcePage, chooseLocation } from './new-source-helpers.js';
+import { pickSourceType, waitNewSourcePage } from './new-source-helpers.js';
 
 let env;
 
@@ -327,27 +327,16 @@ uiTest('#3179 a teacher\'s lab: New Source ▸ Guided Lab (its template, in labs
   await makeProject(env, { name: 'teach', template: 'gates-fpga' });
   await page.setViewport(1366, 768);
   await page.openProject('teach');
-  const newLab = async (name, location = null) => {
+  // (its labs/ folder: no Location to choose, #7615)
+  const newLab = async (name) => {
     await page.menu('Project', 'Add Source…');
     await page.waitDialog('Add Source');
     await pickSourceType(page, 'Guided Lab');
-    await page.dialogButton('Next >');
-    await waitNewSourcePage(page, 'File Name and Location');
-    // (its Location's list, #7592: labs/ alone, New folder… one in it)
-    assert.deepEqual(await page.eval(() => [...document.querySelector('.dlg-overlay .wiz-main select').options].map((o) => o.value).slice(0, -1)), ['labs'], 'its folder');
     await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
-    if (location !== null) await chooseLocation(page, location);
-    await page.dialogButton('Next >');
+    await page.dialogButton('Finish');
   };
-  // another folder: refused
-  await newLab('w0', 'src');
-  await page.waitFor(() => /A guided lab is in the labs folder: Location labs\./.test(document.querySelector('.dlg-overlay').innerText), [], { what: 'the folder refused' });
-  await page.dialogButton('Cancel');
-  await page.waitNoDialog();
   // labs/week1.lab.json: the template, opened in the editor, with its Check Syntax
   await newLab('week1');
-  await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent !== 'File Name and Location', [], { what: 'the summary' });
-  await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.active?.id === 'file:labs/week1.lab.json' && window.Silinx.active.editor, [], { what: 'the lab file opened' });
   await page.waitConsole(/Created Guided Lab 'labs\/week1\.lab\.json'\./);

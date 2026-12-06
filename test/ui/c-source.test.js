@@ -65,11 +65,7 @@ uiTest('#1531 Silinx HLS: a .c file a module of the project (its Design row, its
   await page.menu('Project', 'Add Source…');
   await page.waitDialog('Add Source');
   await pickSourceType(page, 'C Function (HLS)');
-  await page.dialogButton('Next >');
-  await waitNewSourcePage(page, 'File Name and Location');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'adder4');
-  await page.dialogButton('Next >');
-  await waitNewSourcePage(page, 'Summary');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project && window.SilinxApp.S.fileTree.includes('xc3s250e/src/adder4.c') && window.SilinxApp.S.modules.some((m) => m.name === 'adder4'), [], { what: 'adder4.c and its module' });

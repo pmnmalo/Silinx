@@ -15,7 +15,7 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
 // New Source ▸ <type>, the file name, Wizard (#958): the wizard `title` opens with that name
-const openWizard = (page, type, name, title, lang = null) => newSourceWizardOf(page, type, name, title, { lang });   // (at its first page, #2082)
+const openWizard = (page, type, name, title) => newSourceWizardOf(page, type, name, title);   // (at its first page, #2082)
 const next = async (page, title) => {
   await page.dialogButton(title === null ? 'Finish' : 'Next >');
   if (title) await page.waitFor((t) => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === t, [title], { what: `wizard page ${title}` });
@@ -29,11 +29,13 @@ const noErrors = (text, lang, top) => {
 };
 
 uiTest('Module Wizard: bidirectional ports (data[7:0] and a typed inout row), tri-state template, opened and compiling', E, async (page) => {
-  await makeProject(env, { name: 'IoMw' });
-  await page.openProject('IoMw');
   for (const lang of ['vhdl', 'verilog']) {
+    // (its language the project's: none asked, #7615)
+    const pj = `IoMw_${lang}`;
+    await makeProject(env, { name: pj, ...(lang === 'verilog' ? { preferredLanguage: 'verilog' } : {}) });
+    await page.openProject(pj);
     const name = `busctl_${lang}`;
-    await openWizard(page, 'Module (HDL)', name, 'Module Wizard', lang);
+    await openWizard(page, 'Module (HDL)', name, 'Module Wizard');
     for (const [n, d, w] of [['a', 'in', 8], ['data', 'inout', 8], ['y', 'out', 1]]) await addPort(page, n, d, w);
     await page.click('.dlg-overlay .mw-add');
     await page.fill('.dlg-overlay .mw-pname', 'ack', { index: 3 });
@@ -57,7 +59,7 @@ uiTest('Module Wizard: bidirectional ports (data[7:0] and a typed inout row), tr
     await page.waitNoDialog();
     const path = `xc3s250e/src/${name}.${lang === 'vhdl' ? 'vhd' : 'v'}`;
     await page.waitFor((p) => window.Silinx.project.files.some((f) => f.path === p && f.role === 'design'), [path], { what: `${path} registered` });
-    const text = await readWs(env, 'IoMw', path);
+    const text = await readWs(env, pj, path);
     assert.match(text, lang === 'vhdl' ? /data : inout std_logic_vector\(7 downto 0\)/ : /inout\s+wire \[7:0\] data/);
     assert.match(text, lang === 'vhdl' ? /ack <= ack_out when ack_oe = '1' else 'Z';/ : /assign ack = ack_oe \? ack_out : 1'bz;/);
     const d = noErrors(text, lang, name);

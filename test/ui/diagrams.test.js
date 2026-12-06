@@ -21,7 +21,6 @@ async function newSource(page, type, name) {
   await page.menu('Project', 'Add Source…');
   await page.waitDialog('Add Source');
   await page.click('.dlg-overlay .src-types .st', { text: type });
-  await page.dialogButton('Next >');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
   for (let i = 0; i < 4; i++) {
     const last = await page.eval(() => [...document.querySelectorAll('.dlg-overlay .dlg-buttons .btn')].some((b) => b.textContent === 'Finish'));

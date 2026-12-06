@@ -33,11 +33,7 @@ uiTest('#4686 a single device project on the Zybo Z7: Add Source\'s PS Program, 
   await page.menu('Project', 'Add Source…');
   await page.waitDialog('Add Source');
   await pickSourceType(page, 'PS Program (Zynq)');
-  await page.dialogButton('Next >');
-  await waitNewSourcePage(page, 'File Name and Location');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'main');
-  await page.dialogButton('Next >');
-  await waitNewSourcePage(page, 'Summary');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   // (New Source's line, after the project's save and reload: silinx.json written, not only the page's project)

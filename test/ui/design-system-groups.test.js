@@ -8,6 +8,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { pickSourceType, waitNewSourcePage } from './new-source-helpers.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -27,19 +28,21 @@ const groups = (page) => page.eval(() => {
   const row = (li) => (isNode(li) ? [lbl(li), [...li.querySelectorAll(':scope > ul > li')].map(lbl)] : lbl(li));
   return kids.map(row);
 });
-// (its Location, the list of places, and its language, More options' preset to the place's, #7592)
-const fileGrid = (page) => page.eval(() => [document.querySelector('.dlg-overlay .form-grid select').value, document.querySelector('.dlg-overlay .more-options-body select')?.value]);
 const warnings = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR)/.test(l)));
 
-async function newSourcePlace(page) {
+// New Source of a module `name` (no Location, #7615: the place the selected row's): the folder and the extension of the file made
+async function newSourcePlace(page, name) {
   await page.menu('Project', 'Add Source…');
   await page.waitDialog('Add Source');
+  await pickSourceType(page, 'Module (HDL)');
+  await page.fill('.dlg-overlay .add-source-name input[type=text]', name);
   await page.dialogButton('Next >');
-  await page.waitFor(() => !!document.querySelector('.dlg-overlay .form-grid'), [], { what: 'the File Name and Location page' });
-  const at = await fileGrid(page);
-  await page.dialogButton('Cancel');
+  await waitNewSourcePage(page, 'Define Module');
+  await page.dialogButton('Finish');
   await page.waitNoDialog();
-  return at;
+  await page.waitFor((n) => (window.Silinx.fileTree || []).some((f) => f.split('/').pop().startsWith(`${n}.`)), [name], { what: name });
+  const f = await page.eval((n) => window.Silinx.fileTree.find((x) => x.split('/').pop().startsWith(`${n}.`)), name);
+  return [f.slice(0, f.lastIndexOf('/')), f.slice(f.lastIndexOf('.') + 1)];
 }
 
 uiTest('#5488 the Design pane grouped by node: each node\'s folder\'s rows under it, the others under the System; New Source in the selected node\'s folder and language', E, async (page) => {
@@ -59,7 +62,7 @@ uiTest('#5488 the Design pane grouped by node: each node\'s folder\'s rows under
   // New Source: the first FPGA node's folder by default (nothing of a node selected), then the selected node's in its language
   // (its language the project's Preferred Language, VHDL, the choice '' since the four choices, #6801)
   await page.treeRow('#hier', 'misc', { exact: true });
-  assert.deepEqual(await newSourcePlace(page), ['fpga', '']);
+  assert.deepEqual(await newSourcePlace(page, 'n1'), ['fpga', 'vhd']);
   // (the FPGA node's language its board part's on the bench, #6477)
   const bench = JSON.parse(await env.server.api('GET', `/api/projects/Groups/file?path=${encodeURIComponent('bench.circ.json')}`, undefined, { text: true }));
   bench.parts.find((x) => x.label === 'fpga').lang = 'verilog';
@@ -67,10 +70,10 @@ uiTest('#5488 the Design pane grouped by node: each node\'s folder\'s rows under
   await page.openProject('Groups');
   await page.leftTab('design');
   await page.treeRow('#hier', 'fpga', { exact: true });
-  assert.deepEqual(await newSourcePlace(page), ['fpga', 'verilog']);
+  assert.deepEqual(await newSourcePlace(page, 'n2'), ['fpga', 'v']);
   // (a row of a file in the node's folder: its node's)
   await page.treeRow('#hier', 'extra', { exact: true });
-  assert.deepEqual(await newSourcePlace(page), ['fpga', 'verilog']);
+  assert.deepEqual(await newSourcePlace(page, 'n3'), ['fpga', 'v']);
   assert.deepEqual(await warnings(page), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 });

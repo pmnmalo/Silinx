@@ -168,11 +168,10 @@ uiTest('#230 New Source: a Petri net, a truth table and the Petri Net Wizard ref
     await page.menu('Project', 'Add Source…');
     await page.waitDialog('Add Source');
     await pickType(type);
-    await page.dialogButton('Next >');
     await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
-    await page.dialogButton('Next >');
+    await page.dialogButton('Finish');
     await page.waitFor((m) => document.querySelector('.dlg-overlay .wiz').innerText.includes(m), [msg], { what: msg });
-    assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent), 'File Name and Location');
+    assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent), 'Select Source Type');   // (its one panel, #7615)
     await page.dialogButton('Cancel');
     await page.waitNoDialog();
   }
@@ -180,11 +179,10 @@ uiTest('#230 New Source: a Petri net, a truth table and the Petri Net Wizard ref
   await page.menu('Project', 'Add Source…');
   await page.waitDialog('Add Source');
   await pickType('Petri Net');
-  await page.dialogButton('Next >');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'maj');
   await page.dialogButton('Wizard >');
   await page.waitFor(() => /xc3s250e\/src\/maj\.vhd already exists: the HDL generated from the new source would be written there\. Choose another name\./.test(document.querySelector('.dlg-overlay .wiz').innerText), [], { what: 'refused' });
-  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent), 'File Name and Location');
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent), 'Select Source Type');   // (its one panel, #7615)
   assert.equal(await page.dialogCount(), 1);
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
@@ -192,9 +190,7 @@ uiTest('#230 New Source: a Petri net, a truth table and the Petri Net Wizard ref
   await page.menu('Project', 'Add Source…');
   await page.waitDialog('Add Source');
   await pickType('Petri Net');
-  await page.dialogButton('Next >');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'maj2');
-  await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitConsole(/xc3s250e\/src\/maj2\.vhd generated from xc3s250e\/src\/maj2\.pn\.json \(every source has its HDL\)/);
@@ -223,12 +219,11 @@ uiTest('#230 in Portuguese: the [Sem HDL] badge and its tip, Gerar Ficheiro HDL�
     // New Source: the refusal
     await page.eval(async () => { (await import('/js/wizards.js')).newSourceWizard({ type: 'petri' }); });
     await page.waitDialog();
-    await page.dialogButton('Seguinte >');
     await page.fill('.dlg-overlay .wiz-main input[type=text]', 'notes');
-    await page.dialogButton('Seguinte >');
+    await page.dialogButton('Concluir');
     await page.waitFor(() => document.querySelector('.dlg-overlay .wiz').innerText.includes('xc3s250e/src/notes.vhd já existe: o HDL gerado a partir da nova fonte seria escrito aí. Escolha outro nome.'), [], { what: 'the refusal in Portuguese' });
     await page.fill('.dlg-overlay .wiz-main input[type=text]', 'maj');
-    await page.dialogButton('Seguinte >');
+    await page.dialogButton('Concluir');
     await page.waitFor(() => document.querySelector('.dlg-overlay .wiz').innerText.includes("Já existe um módulo chamado 'maj'."), [], { what: 'the module refusal in Portuguese' });
     await page.dialogButton('Cancelar');
     await page.waitNoDialog();

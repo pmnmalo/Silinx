@@ -259,8 +259,6 @@ uiTest('Clocking Wizard: another family than the Spartan-3E or the Spartan-6 ref
   await page.menu('Project', 'Add Source…');
   await page.waitDialog('Add Source');
   await pickSourceType(page, 'Clock Manager (DCM / PLL)');
-  await page.dialogButton('Next >');
-  await waitNewSourcePage(page, 'File Name and Location');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'clkgen');
   await page.dialogButton('Wizard >');
   await page.waitNoDialog();

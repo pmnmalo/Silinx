@@ -44,11 +44,10 @@ uiTest('#2140 Boolean Algebra Wizard: the inputs and outputs named (Verilog), ba
   await page.fill('.dlg-overlay .tw-outputs', '');
   await refused(page, 'Outputs: at least one.');
   await page.fill('.dlg-overlay .tw-outputs', 'x, y');
-  // < Back: New Source again, the name and the Location as left (#7592: its list)
+  // < Back: New Source again, its type and its name as left (no Location, #7615)
   await page.dialogButton('< Back');
   await page.waitDialog('Add Source');
-  await waitNewSourcePage(page, 'File Name and Location');
-  assert.deepEqual(await page.eval(() => [document.querySelector('.dlg-overlay .wiz-main input[type=text]').value, document.querySelector('.dlg-overlay .wiz-main select').value]), ['logic1', 'xc3s250e/src']);
+  assert.deepEqual(await page.eval(() => [document.querySelector('.dlg-overlay .src-types .st.sel')?.lastChild.textContent.trim(), document.querySelector('.dlg-overlay .wiz-main input[type=text]').value, document.querySelectorAll('.dlg-overlay .wiz-main select').length]), ['Boolean Algebra', 'logic1', 0]);
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'logic2');
   await page.dialogButton('Wizard >');
   await page.waitDialog('Boolean Algebra Wizard');
@@ -85,12 +84,8 @@ uiTest('#2140 Boolean Algebra Wizard: a bad expression refused; New Source\'s Ne
   await page.menu('Project', 'Add Source…');
   await page.waitDialog('Add Source');
   await pickSourceType(page, 'Boolean Algebra');
-  await page.dialogButton('Next >');
-  await waitNewSourcePage(page, 'File Name and Location');
   assert.equal(await page.eval(() => document.querySelectorAll('.dlg-overlay .tw-expr, .dlg-overlay .ns-tt-expr').length), 0);
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'plain');
-  await page.dialogButton('Next >');
-  await waitNewSourcePage(page, 'Summary');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.active?.id === 'tt:xc3s250e/src/plain.bool.json', [], { what: 'the editor' });
