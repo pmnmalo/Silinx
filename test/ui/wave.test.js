@@ -68,7 +68,7 @@ async function cmd(page, text) {
 const waveOf = (page, path) => page.eval((p) => { const w = window.Silinx.active.view.state.rows.find((r) => r.sig?.path.replace(/\./g, '/') === p).sig.wave; return { t: [...w.t], n: w.t.length }; }, path);
 
 uiTest('ISim Wave window: zoom, markers, radix, force constant / clock / remove, dividers, add to wave (recursive), copy path, restart, go to source', E, async (page) => {
-  await makeProject(env, { name: 'WavePj', top: 'cnt', files: { 'src/cnt.vhd': CNT, 'sim/tb.vhd': TB }, roles: { 'sim/tb.vhd': 'sim' } });
+  await makeProject(env, { name: 'WavePj', top: 'cnt', files: { 'xc3s250e/src/cnt.vhd': CNT, 'xc3s250e/sim/tb.vhd': TB }, roles: { 'xc3s250e/sim/tb.vhd': 'sim' } });
   await page.openProject('WavePj');
   await page.setView('sim');
   await page.treeRow('#hier', 'tb');
@@ -243,7 +243,7 @@ Finished circuit initialization process.
   await page.rightClick(await waveAt(page, 50000, 2));
   await menuItem(page, 'Go To Source Code');
   await page.waitFor(() => !/^isim:/.test(window.Silinx.active?.id || ''), [], { what: 'source opened' });
-  assert.equal(await page.eval(() => window.Silinx.active.id), 'file:sim/tb.vhd');
+  assert.equal(await page.eval(() => window.Silinx.active.id), 'file:xc3s250e/sim/tb.vhd');
   await page.waitFor(() => window.Silinx.active.editor?.view, [], { what: 'editor ready' });
   await page.waitFor(() => window.Silinx.active.editor.getCursor().line + 1 === 5, [], { what: 'cursor on line 5 (signal q)' });
   assert.doesNotMatch(await page.eval(() => document.querySelector('#console')?.innerText || ''), /error/i);

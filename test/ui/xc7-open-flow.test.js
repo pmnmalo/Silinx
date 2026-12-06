@@ -28,7 +28,7 @@ const synthField = (page, label = 'Toolchain:') => page.eval(l => {
 const procLabels = page => page.eval(() => [...document.querySelectorAll('#procs .row')].map(x => x.textContent.trim().replace(/^▾/, '')));
 
 uiTest('#3146 Design Properties: the Basys 3\'s synthesis tool, Vivado or Silinx; Silinx\'s 7-series flow from HDL to the .bit, nextpnr\'s timing in the summary', E, async (page) => {
-  await makeProject(env, { name: 'Xc7Open', board: 'basys3', files: { 'src/top.v': TOP, 'constraints/top.xdc': XDC }, top: 'top', constraints: 'constraints/top.xdc' });
+  await makeProject(env, { name: 'Xc7Open', board: 'basys3', files: { 'basys3/src/top.v': TOP, 'basys3/constraints/top.xdc': XDC }, top: 'top', constraints: 'basys3/constraints/top.xdc' });
   await page.openProject('Xc7Open');
   await page.menu('Project', 'Design Properties…');
   await page.waitDialog('Design Properties');
