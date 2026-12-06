@@ -17,7 +17,7 @@ network), any node to any node:
 - **circuits** assembled by hand in the lab: a breadboard's parts, wired.
 
 **Where a System is drawn** (the bench-only design, #6431, #6590): a multi-device project's System is its **bench**,
-`bench/bench.circ.json`, edited in the Circuit editor. Its board and instrument parts are the nodes (a part's label its
+`bench.circ.json`, edited in the Circuit editor. Its board and instrument parts are the nodes (a part's label its
 node's id), its **cables** the links, drawn with the Cable tool; a part's Properties hold its node's settings and
 interfaces, a cable's its wiring pin by pin; the editor's **component view** draws the bench as blocks and links. Its
 processes are Check Bench, Simulate Bench, Emulate Bench, Implement Bench, Build All and Program All. There is no System
@@ -83,7 +83,10 @@ converts nothing; widening it allows more kinds.
 
 Each node has its own base language. Languages mix only where the toolchain joins them naturally: C with assembly,
 C with C++. A node is a **folder** of the one multi-device project, never a sub-project, and the Design pane groups the
-project's files by node (#5488).
+project's files by node (#5488). A module two nodes share lives in the project's **Library**, `lib/` (#7428): each node
+lists it among its **Modules** (its bench part's `modules`), an FPGA building its HDL as it is, a microcontroller its
+drawing's code made for its own pins; Move to Library and Make Local Copy move a module between a node and the Library
+(#7430, docs/PROJECT.md's two scopes).
 
 **The link kinds:**
 
@@ -772,7 +775,7 @@ it needs the emulation.
 
 A **multi-device project** is a project kind of Silinx (#5041): New Project asks the mode first; its System choice makes one,
 empty on its bench (#6328) or from a System example (`uart-avr`, #4702). Its System is its **bench**,
-`bench/bench.circ.json`, a circuit of the project edited in the Circuit editor (the bench-only design, #6431; #6590): no
+`bench.circ.json`, a circuit of the project edited in the Circuit editor (the bench-only design, #6431; #6590): no
 System document and no System editor any more (#6678). What the System is made of:
 
 - **the nodes are the bench's board and instrument parts** (#6433): an FPGA board, an Arduino Uno or Nano, the
@@ -923,7 +926,7 @@ are:
 - Implement uses the file as it is. It is one of the node's folder's sources, so a change to it puts the node out of
   date.
 - A System document of before, with its FPGA nodes' `pins` in it, has them moved into the files when its project opens
-  and migrates onto its bench. The console says so: `bench/bench.circ.json: fpga: its pins written to its
+  and migrates onto its bench. The console says so: `bench.circ.json: fpga: its pins written to its
   constraints file fpga/uart.ucf (…)`.
 - The MCP's `check_constraints` with a node's file checks it against that node's module and board (`edit_system`, which
   set a node's `pins`, is gone, #6590: #6700).
@@ -1309,17 +1312,17 @@ pressed; the MCP's `simulate` takes its switches and buttons as controls (`S1`, 
 lamps are lit. Its SPI parts' clock (`spiHz`, #5384) is the bench's own setting, in its Properties (SPI clock).
 
 **A multi-device project starts on a bench** (#6328's third step): a new multi-device project's one node is its bench (its circuit
-`bench/bench.circ.json`, empty: `core/system-doc.js` `newSystemFiles`, both stores and the MCP's `new_project`). A board
+`bench.circ.json`, empty: `core/system-doc.js` `newSystemFiles`, both stores and the MCP's `new_project`). A board
 placed on the bench (the Circuit editor's Parts panel, the MCP's `edit_circuit` `add`) is a node of the System
 (`core/circuit-cables.js` `placeBoard`: a microcontroller's, its UARTs its interfaces, or an FPGA's; its id the part's
 label when free, else its board's: `uno`, `esp32`, `fpga`…), the part labelled with it, said in the console (`uno: a
 node of the System, its Arduino Uno (A1, labelled uno)`); a part already labelled with its node, nothing. A node renamed
 (its part's label, in its Properties or by the MCP's `edit_circuit` `set` of its `label`) renames its cables' ends (`core/circuit-cables.js`
-`renamedInBench`, said: `bench/bench.circ.json: its boards and cables follow uno → avr`) and its folder.
+`renamedInBench`, said: `bench.circ.json: its boards and cables follow uno → avr`) and its folder.
 
 **The examples on a bench** (#6328's fourth step): the System examples (uart-avr, spi-avr, i2c-avr, regs-avr,
 uart-fpga-esp32, uart-fpga-microbit, uart-fpga-pic24, uart-fpga-pico, adc-pmod, uart-zynq, regs-zynq) hold their boards and instruments on
-their bench (`bench/bench.circ.json`), their links its cables (the old links' ids). `check_drawing` describes the cables
+their bench (`bench.circ.json`), their links its cables (the old links' ids). `check_drawing` describes the cables
 among the links.
 
 **Old projects migrate onto their bench** (#6477, `core/bench-migrate.js` `migrateToBench`, `server/bench-migrate.js`):
@@ -1333,11 +1336,11 @@ document, which opens as a text file, the console saying in one line why it is n
 
 **A processor board's bench** (#5898, `core/processor-shield.js`): a single device project of an Arduino, a Pico or an ESP32
 alone (#5756) may have one circuit around its board: the circuit node `bench` of its System, its circuit
-`bench/bench.circ.json` as a multi-device project's (#6788: `shield/shield.circ.json` and its node `shield` before, renamed when
+`bench.circ.json` as a multi-device project's (#6788: `shield/shield.circ.json` and its node `shield` before, renamed when
 the project opens, its stimuli's node with it, a version kept first: `core/bench-migrate.js` `renameOldBench`), whose board part is the project's board labelled with its node's id (the board's row's Add
 Bench, #6466, Create Assembly and Add Shield before, #6322; the MCP's `run_process` `add_bench`, #6590: a half
 breadboard, its supply and the board below it). A new single device project opens on its bench, its board alone on it
-(`bench/bench.circ.json`, #6494): Add Bench completes that bench, its half breadboard and supply around the board, the
+(`bench.circ.json`, #6494): Add Bench completes that bench, its half breadboard and supply around the board, the
 board's part and its settings kept (#6539). The project stays a single device project: its bench has no cables and no component
 view, its Design pane's top row is its Bench (#6314: the shield's circuit, the bench), the board under it and the
 board's program under the board, the board's double-click opening its program, not the bench; the board's Emulate Node

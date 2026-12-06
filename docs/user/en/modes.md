@@ -53,7 +53,7 @@ no menu to change it.
   Select the board's row in the Design pane for its **Emulate Node**,
   **Simulate Node**, and Implement's **Build** (its **View Memory Report** under it: its flash and RAM against the
   device's) and **Program** ([the four steps](designing.md#the-four-steps-try-it-simulate-emulate-implement)). An Arduino, a Pico or an ESP32 has no buttons, switches or display of its own:
-  its row's menu's **Add Bench** (a right-click on the board's row) puts a bench around it (`bench/bench.circ.json`, as a multi-device project's: a breadboard, its supply and the
+  its row's menu's **Add Bench** (a right-click on the board's row) puts a bench around it (`bench.circ.json`, as a multi-device project's: a breadboard, its supply and the
   board), the Design pane's **Bench**, where its buttons, switches, 7-segment displays, LCD and LEDs are wired to its
   pins, or a shield placed on it (the Multi-function Shield on an Uno); its row's and the Bench's Emulate Node and
   Simulate Node then run the board with its bench. In the emulator, an Arduino's `Serial` and the Explorer's USB-UART
@@ -65,7 +65,7 @@ no menu to change it.
 
 Systems, and with them the processor boards, are in the development build until they are stable.
 
-In every mode, boards, shields and instruments go on the project's bench (`bench/bench.circ.json`) alone. A circuit
+In every mode, boards, shields and instruments go on the project's bench (`bench.circ.json`) alone. A circuit
 inside a device, such as an FPGA design's module (breadboard-fpga's), offers none of them in its Parts panel and refuses
 one pasted into it. One already there stays, and its Check Circuit warns of it.
 

@@ -1,0 +1,2 @@
+In detail:
+- The two scopes of modules in the docs (#7431, phase F): docs/PROJECT.md's project root (the bench at it, format 4; the bench's own src/ and sim/; the Library, lib/ and lib/sim/; each device's folder), the device's and the Library's modules, a device's Modules, the moves and the Design pane's one tree; its format's versions; docs/SYSTEMS.md's nodes sharing a Library module; the bench's path in the docs and the user guide (bench.circ.json at the project's root); the MCP server's instructions name move_to_library and make_local_copy.

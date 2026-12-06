@@ -69,7 +69,7 @@ Every project is a System (roadmap #5416, done; the general model: roadmap #5479
 digital or an analog circuit, a terminal, an instrument, a network) joined by typed links (a digital pin, a transaction
 bus, a memory-mapped bus, an analog signal, a network). The project kinds are its special cases, its **profiles**
 (`core/project-profile.js`, #5440): Digital Logic ⊂ FPGA ⊂ Embedded / SoC ⊂ System, each only limiting the node kinds its
-System may hold. A multi-device project's System is its bench (`bench/bench.circ.json`, `core/bench-system.js`, the model of
+System may hold. A multi-device project's System is its bench (`bench.circ.json`, `core/bench-system.js`, the model of
 `core/system-doc.js`, #6590; a `<name>.sys.json` of before migrated onto it, #6477); a single device project's or a design
 project's is derived from its `silinx.json`, one node, a System's like any other (#7200): a single device's node named by its
 device's folder (`basys2`), where its files are, a design project's `design` (`core/project-system.js`, `core/project-nodes.js`).
