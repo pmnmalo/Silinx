@@ -65,18 +65,20 @@ A drawing's HDL is made from the drawing and is not edited by hand. **Eject**, i
 it a source of its own, `<module>_copy` (`_copy2`… when taken), beside it: a variant you edit, no longer tied to the
 drawing, while the drawing and its own HDL stay as they were.
 
-Under the hierarchy, past a divider you drag to share the pane, **Modules** lists each module of the design once, with
-its badges and how many times it is used: `debounce ×4`. Hovering the count says where (`db1 in pong, db2 in pong…`); a
-module no top instantiates shows `×0`, a library of the project. Selecting one, here or in the hierarchy, marks its
-instances in the hierarchy; opening one used several times says in the console how many instances the change affects.
-Drag a module onto the project's (the bench's) row to place a chip of it on the bench, or onto an FPGA's row of a
-multi-device project to add it to that FPGA's Modules (the modules it uses from outside its folder; several devices can use
-the same module, its source never moved). A microcontroller's **Modules** (its Properties) lists the drawn modules its program
-uses from outside its folder: each drawing's code is made for that device's pins in its build, beside its own sources, and
-nothing is written beside the drawing (an Arduino's and a PIC24's in C, an ESP32's and a Pico's in MicroPython;
-an STM32's, a micro:bit's and CircuitPython's are not made yet, said by the build). The divider's place and the
-section folded or not are kept for each project in your browser. The MCP's `project_info` reports the same modules and
-uses.
+The project's **Library**, `lib/` at its root (its test benches in `lib/sim/`), holds the modules its devices and its bench
+share: one file, changed for all. Its row comes first under the project's row in the hierarchy, its **Add Source** making a
+Library module, each of its modules with how many times it is used: `debounce ×4`. Hovering the count says where (`db1 in
+pong, db2 in pong…`); a Library module no top instantiates shows `×0`. A Library module's rows, and its uses, are tagged
+**Library**. Under each device's row come its own modules: its top's tree, then the modules no top instantiates, greyed.
+Selecting a module's row marks its instances in the tree; opening one used several times says in the console how many
+instances the change affects. Drag a module's row onto the project's (the bench's) row to place a chip of it on the bench,
+or a Library module's onto a device's row of a multi-device project to add it to that device's **Modules** (its Properties:
+the Library modules it uses). An FPGA builds a listed module's HDL as it is; a microcontroller lists drawn modules, each
+drawing's code made for that device's pins in its build, beside its own sources, nothing written beside the drawing (an
+Arduino's and a PIC24's in C, an ESP32's and a Pico's in MicroPython; an STM32's, a micro:bit's and CircuitPython's are
+not made yet, said by the build). A device's or the bench's module cannot take a Library module's name. A project of
+before whose devices listed modules from elsewhere has them moved into `lib/` as it opens. The MCP's `project_info`
+reports the same modules and uses.
 
 ## The four steps: Try it, Simulate, Emulate, Implement
 

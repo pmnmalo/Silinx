@@ -640,8 +640,8 @@ export function startI18n() {
 const langListeners = new Set();
 /** Call fn(lang) after every language change; returns the function that removes the listener. */
 // a name a tree gives a row of its own (#6314), its labels never translated as text (#hier .lbl: the user's names): the
-// Design pane's Bench (#6466; not a test bench, 'Bancada de Teste')
-const TREE_PT = { Bench: 'Bancada' };
+// Design pane's Bench (#6466; not a test bench, 'Bancada de Teste'), its Library (#7429)
+const TREE_PT = { Bench: 'Bancada', Library: 'Biblioteca' };
 /** A tree's own row name in the current language. */
 export const treeName = text => (lang === 'pt' && TREE_PT[text]) || text;
 

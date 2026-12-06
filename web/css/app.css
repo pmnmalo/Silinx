@@ -588,16 +588,10 @@ th.th-expected { background: var(--expected-bg); }   /* … and the expected out
 .try-routine-close { margin-left: auto; }
 .try-routine-out { overflow: auto; padding: 4px 8px; font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; }
 .try-routine-btn.active { background: var(--try-it-bar); border-color: var(--try-it-line); }
-/* the Design pane's Modules under its Hierarchy (#7198, web/js/design-modules.js): a divider dragged, a fold */
-#design-panel { display: flex; flex-direction: column; }
-#design-panel > #hier { flex: 1; min-height: 24px; }
-.design-divider { flex: none; height: 5px; cursor: row-resize; border-top: 1px solid var(--m-border); touch-action: none; }
-.mods-section { flex: none; display: flex; flex-direction: column; height: 35%; min-height: 24px; }
-.mods-section.folded { height: auto !important; }
-.mods-section.folded > #mods { display: none; }
-.mods-caption { cursor: pointer; user-select: none; }
-#mods { flex: 1; overflow: auto; }
-#mods .mod-uses { margin-left: auto; padding: 0 6px; opacity: 0.75; font-variant-numeric: tabular-nums; }
-#mods .mod-uses.none { opacity: 0.45; }
-#hier .row.same-mod .lbl, #mods .row.same-mod .lbl { text-decoration: underline; text-decoration-color: var(--m-accent); text-underline-offset: 2px; }
+/* the Design pane's one tree (#7429, web/js/design-modules.js): a Library module's uses (×N), a device's module no top
+   instantiates greyed, a module's instances marked, a module dragged onto the bench or a device */
+#hier .row .mod-uses { padding: 0 6px; opacity: 0.75; font-variant-numeric: tabular-nums; }
+#hier .row .mod-uses.none { opacity: 0.45; }
+#hier .row.unused:not(.sel, .msel) .lbl { color: var(--m-muted); }
+#hier .row.same-mod .lbl { text-decoration: underline; text-decoration-color: var(--m-accent); text-underline-offset: 2px; }
 #hier .row.drop-target { outline: 1px dashed var(--m-accent); outline-offset: -1px; }
