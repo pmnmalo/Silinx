@@ -45,9 +45,27 @@ export function deviceItems({ node = null, task, extra = [], pins = true } = {})
     sourceTypesOf(kind).length || importsOf(kind).length ? { label: 'Add Source…', action: wizard('newSourceWizard', { node: at }) } : null,
     pins ? pinsItem({ node, task }) : null,
     node ? null : checkItem(),
+    // (its Properties, #7522: its name and its language, its bench part's in the Circuit editor's side panel)
+    isDesignOnly(S.project) ? null : { label: 'Properties…', action: () => deviceProperties(node) },
     // (an FPGA's: Design Properties are the device's, #6808; a Circuit project's its Project Properties, the project's row's)
     ...(node || isDesignOnly(S.project) ? [] : ['-', { label: 'Design Properties…', action: wizard('projectProperties') }]),
   ].filter(Boolean);
+}
+
+// a device's Properties (#7522): the bench opened in the Circuit editor, its part selected: its side panel's language (an
+// FPGA's VHDL-93, VHDL-2008 or Verilog; a microcontroller's base language, #7192) and, a multi-device project's device, its
+// Id (its name, its folder's: core/bench-node.js renameNode, the reserved names refused; a single device's folder follows
+// its board, #7410). `node`: a System's node, else the single device's
+async function deviceProperties(node) {
+  const [{ BENCH_PATH, partNodeKind }, { partDef }, { deviceDir }, { openCircuit }] = await Promise.all([import('/core/system-doc.js'),
+    import('/core/circuit-parts.js'), import('/core/import-source.js'), import('./drawings.js')]);
+  await openCircuit(BENCH_PATH);
+  const ed = findDoc(`circ:${BENCH_PATH}`)?.circuitEditor;
+  if (!ed) return;
+  const parts = ed.getModel().parts ?? [], id = node?.id ?? deviceDir(S.project);
+  const isDevice = (p) => !!partNodeKind(p, partDef(p.type)) && partNodeKind(p, partDef(p.type)) !== 'circuit';
+  const p = parts.find((x) => String(x.label || x.id) === id) ?? parts.find(isDevice);
+  if (p) ed.select({ id: p.id });
 }
 
 // Implement's Program FPGA (its bar's before #5939: iMPACT's, opened beside; one opened before without its Program FPGA to

@@ -56,7 +56,7 @@ export const PT = {
   'Design Summary': 'Resumo do Projeto', 'Import Files': 'Importar Ficheiros', 'Select the files to copy into the project.': 'Selecione os ficheiros a copiar para o projeto.', 'Select the files to import.': 'Selecione os ficheiros a importar.',
   'Set as Top Module': 'Definir como Módulo de Topo', 'Unset as Top Module': 'Retirar como Módulo de Topo', 'Set Top Module…': 'Definir Módulo de Topo…', 'The module the design is implemented from:': 'O módulo a partir do qual o projeto é implementado:',
   'No top module is set: the design is implemented from its top module, so set one to see its processes.': 'Não está definido nenhum módulo de topo: o projeto é implementado a partir do seu módulo de topo, por isso defina um para ver os seus processos.', 'The project has no module that can be the top yet': 'O projeto ainda não tem nenhum módulo que possa ser o topo',
-  'Design Properties…': 'Propriedades do Desenho…',
+  'Design Properties…': 'Propriedades do Desenho…', 'Properties…': 'Propriedades…',
   'Implement Top Module': 'Implementar Módulo de Topo', 'Run': 'Executar', 'Check Syntax': 'Verificar Sintaxe',
   'Simulate Behavioral Model': 'Simular Modelo Comportamental', 'ASM State Machine Editor…': 'Editor de Máquinas de Estados ASM…',
   'I/O Pin Planning': 'Planeamento de Pinos de E/S', 'Pins not set': 'Pinos por definir',
