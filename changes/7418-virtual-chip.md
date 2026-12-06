@@ -3,3 +3,4 @@ In short:
 
 In detail:
 - "Ideal chip" renamed "virtual chip" (pt "chip virtual"): the console's line when a module is dropped on the bench, Implement in's refusal, the MCP's implement_in title and project_info's instance rows ([virtual], [chip] before), the docs (#7418).
+- The standalone edition's UI test: its assets list with the EDGE Spartan 6's device description (#7419).
