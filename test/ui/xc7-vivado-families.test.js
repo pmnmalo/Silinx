@@ -149,7 +149,7 @@ uiTest('#3895 Design Properties: the Arty S7 and the Zybo Z7, experimental; the 
   await page.waitNoDialog();
   await page.waitConsole(/top\.xdc regenerated for Digilent Arty S7/);
   const lines = (await page.consoleText()).split('\n').filter(l => /WARNING|ERROR|Device set|regenerated/.test(l));
-  assert.deepEqual(lines, ['Device set to xc7s50-1-csga324 (board arty-s7).', 'basys3/constraints/top.xdc regenerated for Digilent Arty S7: clk, sw, led']);
+  assert.deepEqual(lines, ['Device set to xc7s50-1-csga324 (board arty-s7).', 'arty_s7/constraints/top.xdc regenerated for Digilent Arty S7: clk, sw, led']);
   const pj = await page.eval(() => window.Silinx.project);
   assert.deepEqual([pj.board, pj.device, pj.synthTool], ['arty-s7', { family: 'spartan7', part: 'xc7s50', package: 'csga324', speed: '-1' }, 'vivado']);
 });
@@ -172,7 +172,7 @@ uiTest('#4682 Design Properties: the Arty Z7 chosen: its XC7Z020, Vivado or the 
   await page.waitNoDialog();
   await page.waitConsole(/top\.xdc regenerated for Digilent Arty Z7/);
   const lines = (await page.consoleText()).split('\n').filter(l => /WARNING|ERROR|Device set|regenerated/.test(l));
-  assert.deepEqual(lines, ['Device set to xc7z020-1-clg400 (board arty-z7).', 'basys3/constraints/top.xdc regenerated for Digilent Arty Z7: clk, sw, led']);
+  assert.deepEqual(lines, ['Device set to xc7z020-1-clg400 (board arty-z7).', 'arty_z7/constraints/top.xdc regenerated for Digilent Arty Z7: clk, sw, led']);
   const pj = await page.eval(() => window.Silinx.project);
   assert.deepEqual([pj.board, pj.device, pj.synthTool], ['arty-z7', { family: 'zynq', part: 'xc7z020', package: 'clg400', speed: '-1' }, 'vivado']);
 });
