@@ -33,17 +33,17 @@ const consoleAfterOpen = async (page) => {
 const moduleHas = (page, f, re) => page.waitFor(async (f, src) => new RegExp(src).test(await (await fetch(`/api/projects/TtQm/file?path=${encodeURIComponent(f)}`)).text()), [f, re.source], { what: `${f}: ${re}`, timeout: 15000 });
 
 uiTest('#3939 the K-map\'s and Quine-McCluskey\'s results: SOP or POS as clicked, the steps, the tick boxes; 7 and 16 inputs; the console; Portuguese', E, async (page) => {
-  const cyc = normalizeTable({ ...newTable('cyc', ['a', 'b', 'c'], ['f']), table: { f: '11100111' }, generatedFile: 'src/cyc.vhd' });
+  const cyc = normalizeTable({ ...newTable('cyc', ['a', 'b', 'c'], ['f']), table: { f: '11100111' }, generatedFile: 'xc3s250e/src/cyc.vhd' });
   const seven = normalizeTable({ ...newTable('seven', ins(7), ['y']), table: { y: '0110'.repeat(32) } });
   let seed = 3, col = '';
   for (let i = 0; i < 2 ** 16; i++) { seed = (seed * 1103515245 + 12345) & 0x7fffffff; col += seed >> 16 & 1 ? '1' : '0'; }
   const big = normalizeTable({ ...newTable('big', ins(16), ['f']), table: { f: col } });
   await makeProject(env, { name: 'TtQm', files: {
-    'src/cyc.bool.json': JSON.stringify(cyc, null, 2), 'src/cyc.vhd': generateTableHdl(cyc, 'vhdl', { source: 'cyc.bool.json' }).code,
-    'src/seven.bool.json': JSON.stringify(seven, null, 2), 'src/big.bool.json': JSON.stringify(big),
+    'xc3s250e/src/cyc.bool.json': JSON.stringify(cyc, null, 2), 'xc3s250e/src/cyc.vhd': generateTableHdl(cyc, 'vhdl', { source: 'cyc.bool.json' }).code,
+    'xc3s250e/src/seven.bool.json': JSON.stringify(seven, null, 2), 'xc3s250e/src/big.bool.json': JSON.stringify(big),
   } });
   await page.openProject('TtQm');
-  await open(page, 'src/cyc.bool.json');
+  await open(page, 'xc3s250e/src/cyc.bool.json');
 
   // ---- the order: least gates and delay, the Karnaugh map's, Quine-McCluskey's, then the others
   assert.deepEqual((await ev(page, (t) => [...document.querySelectorAll(`${t} .tt-results > .tt-res`)].map((r) => r.classList[1]))).slice(0, 5),
@@ -92,17 +92,17 @@ uiTest('#3939 the K-map\'s and Quine-McCluskey\'s results: SOP or POS as clicked
   await click(page, '.tt-qm .tt-hdl');
   await page.waitFor((t) => document.querySelector(`${t} .tt-qm .tt-hdl`)?.checked, [T], { what: 'Quine-McCluskey ticked' });
   assert.equal(await page.eval(() => window.Silinx.active.ttEditor.getModel().forms?.f ?? window.Silinx.active.ttEditor.getModel().form), 'qpos');
-  await moduleHas(page, 'src/cyc.vhd', /\(Quine-McCluskey POS, 6 literal\(s\), /);
-  assert.match(await readWs(env, 'TtQm', 'src/cyc.vhd'), /f <= \(a or not b or not c\) and \(not a or b or c\);/);
+  await moduleHas(page, 'xc3s250e/src/cyc.vhd', /\(Quine-McCluskey POS, 6 literal\(s\), /);
+  assert.match(await readWs(env, 'TtQm', 'xc3s250e/src/cyc.vhd'), /f <= \(a or not b or not c\) and \(not a or b or c\);/);
   const form = () => page.eval(() => window.Silinx.active.ttEditor.getModel().forms?.f ?? window.Silinx.active.ttEditor.getModel().form);
   await click(page, '.tt-qm .tt-kind-sop');
   await page.waitFor((t) => document.querySelector(`${t} .tt-qm .tt-kind-sop`)?.classList.contains('active'), [T], { what: 'its SOP' });
   assert.deepEqual([await ticked(page), await form(), await kinds(page, 'tt-qm'), await expr(page, 'tt-qm')], [['tt-qm'], 'qsop', ['SOP*', 'POS'], 'f = /a./b + b./c + a.c']);
-  await moduleHas(page, 'src/cyc.vhd', /\(Quine-McCluskey SOP, 6 literal\(s\), /);
+  await moduleHas(page, 'xc3s250e/src/cyc.vhd', /\(Quine-McCluskey SOP, 6 literal\(s\), /);
   await click(page, '.tt-qm .tt-kind-pos');
   await page.waitFor((t) => document.querySelector(`${t} .tt-qm .tt-kind-pos`)?.classList.contains('active'), [T], { what: 'its POS' });
   assert.deepEqual([await ticked(page), await form()], [['tt-qm'], 'qpos']);
-  await moduleHas(page, 'src/cyc.vhd', /\(Quine-McCluskey POS, 6 literal\(s\), /);
+  await moduleHas(page, 'xc3s250e/src/cyc.vhd', /\(Quine-McCluskey POS, 6 literal\(s\), /);
   // ---- Portuguese: the results' labels and the steps
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
@@ -119,14 +119,14 @@ uiTest('#3939 the K-map\'s and Quine-McCluskey\'s results: SOP or POS as clicked
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
 
   // ---- 7 inputs: no Karnaugh map (no result of it, no button to show it; no caption of its own since #4057), Quine-McCluskey's; the console says so, once
-  await open(page, 'src/seven.bool.json');
+  await open(page, 'xc3s250e/src/seven.bool.json');
   assert.deepEqual(await ev(page, (t) => [!!document.querySelector(`${t} .tt-cap-kmap`), !!document.querySelector(`${t} svg.tt-kmap`), !!document.querySelector(`${t} .tt-kmap-res`), !!document.querySelector(`${t} .tt-kmap-on`)]), [false, false, false, false]);
   assert.equal(await expr(page, 'tt-qm'), 'y = /x5.x6 + x5./x6');
   // (the least gates: that SOP, its expression beside the label, no form's name, #4091)
   assert.deepEqual(await ev(page, (t) => ['.tt-expr', '.tt-cost', '.tt-circuit', '.tt-best-form'].map((s) => document.querySelector(`${t} .tt-gates ${s}`)?.textContent ?? null)),
     ['y = /x5.x6 + x5./x6', '2 term(s), 4 literal(s); gates: 2 AND2B1, 1 OR2', 'As a circuit: 3 gate(s), delay 2', null]);
   // ---- 16 inputs: 65536 rows, those in view drawn; the last one reached by scrolling and clicked
-  await open(page, 'src/big.bool.json');
+  await open(page, 'xc3s250e/src/big.bool.json');
   const rows = () => ev(page, (t) => [...document.querySelectorAll(`${t} .tt-table tbody tr:not(.tt-spacer)`)].map((tr) => +tr.firstElementChild.textContent));
   const first = await rows();
   assert.ok(first.length < 200 && first[0] === 0, `${first.length} rows drawn`);

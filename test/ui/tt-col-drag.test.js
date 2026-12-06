@@ -19,10 +19,10 @@ const ALT_SHIFT = 9;   // (CDP's modifier bits: Alt 1, Shift 8)
 const TABLE = normalizeTable({ ...newTable('order', ['a', 'b', 'c'], ['f', 'g']), table: { f: '0X0X1010', g: '01010101' } });
 
 uiTest('#5863 Boolean algebra: the columns reordered by dragging their headers, the keys, Undo / Redo', E, async (page) => {
-  await makeProject(env, { name: 'ColOrder', files: { 'src/order.bool.json': JSON.stringify(TABLE, null, 2) } });
+  await makeProject(env, { name: 'ColOrder', files: { 'xc3s250e/src/order.bool.json': JSON.stringify(TABLE, null, 2) } });
   await page.openProject('ColOrder');
-  await page.eval((f) => window.SilinxApp.openTt(f), 'src/order.bool.json');
-  await page.waitFor((t) => window.Silinx.active?.id === 'tt:src/order.bool.json' && document.querySelector(`${t} th.tt-col`), [T], { what: 'the table' });
+  await page.eval((f) => window.SilinxApp.openTt(f), 'xc3s250e/src/order.bool.json');
+  await page.waitFor((t) => window.Silinx.active?.id === 'tt:xc3s250e/src/order.bool.json' && document.querySelector(`${t} th.tt-col`), [T], { what: 'the table' });
   const state = () => page.eval((t) => {
     const q = (s) => document.querySelector(`${t} ${s}`);
     const m = window.Silinx.active.ttEditor.getModel();
@@ -43,10 +43,10 @@ uiTest('#5863 Boolean algebra: the columns reordered by dragging their headers, 
   assert.deepEqual(s1.table, { f: '0011XX00', g: '00001111' });
   // saved, and its HDL's ports in the new order
   await page.waitFor(() => !window.Silinx.active.dirty, [], { what: 'saved' });
-  assert.deepEqual(JSON.parse(await readWs(env, 'ColOrder', 'src/order.bool.json')).inputs, ['c', 'a', 'b']);
+  assert.deepEqual(JSON.parse(await readWs(env, 'ColOrder', 'xc3s250e/src/order.bool.json')).inputs, ['c', 'a', 'b']);
   const PORTS = /\bc, a, b : in\b/;
-  await page.waitFor(async (re) => new RegExp(re).test(await (await fetch('/api/projects/ColOrder/file?path=src%2Forder.vhd')).text()), [PORTS.source], { what: 'the HDL\'s ports in the new order', timeout: 15000 });
-  assert.match(await readWs(env, 'ColOrder', 'src/order.vhd'), PORTS);
+  await page.waitFor(async (re) => new RegExp(re).test(await (await fetch('/api/projects/ColOrder/file?path=xc3s250e%2Fsrc%2Forder.vhd')).text()), [PORTS.source], { what: 'the HDL\'s ports in the new order', timeout: 15000 });
+  assert.match(await readWs(env, 'ColOrder', 'xc3s250e/src/order.vhd'), PORTS);
 
   // an input dragged onto the outputs: it stays among the inputs (the last of them)
   const g = await head('g'), a1 = await head('a');
@@ -106,7 +106,7 @@ uiTest('#5863 Boolean algebra: the columns reordered by dragging their headers, 
 });
 
 uiTest('#5863 Boolean algebra: a read-only table refuses to move its columns; a shared one pushes the move', E, async (page) => {
-  await makeProject(env, { name: 'ColOrderRo', files: { 'src/order.bool.json': JSON.stringify(TABLE, null, 2) } });
+  await makeProject(env, { name: 'ColOrderRo', files: { 'xc3s250e/src/order.bool.json': JSON.stringify(TABLE, null, 2) } });
   await page.openProject('ColOrderRo');
   const mount = (readOnly) => page.eval(async (m, ro) => {
     const { mountTtEditor } = await import('/js/truthtable.js');

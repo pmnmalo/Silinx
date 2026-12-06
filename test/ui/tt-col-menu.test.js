@@ -15,10 +15,10 @@ const T = '.doc:not([hidden]) .tt-editor';
 const TABLE = normalizeTable({ ...newTable('cols', ['a', 'b'], ['f']), table: { f: '0110' }, exprs: { f: 'a ^ b' } });
 
 uiTest('#5869 Boolean algebra: a column header\'s right-click menu: Rename, Duplicate, Insert, Delete, Move; Undo', E, async (page) => {
-  await makeProject(env, { name: 'ColMenu', files: { 'src/cols.bool.json': JSON.stringify(TABLE, null, 2) } });
+  await makeProject(env, { name: 'ColMenu', files: { 'xc3s250e/src/cols.bool.json': JSON.stringify(TABLE, null, 2) } });
   await page.openProject('ColMenu');
-  await page.eval((f) => window.SilinxApp.openTt(f), 'src/cols.bool.json');
-  await page.waitFor((t) => window.Silinx.active?.id === 'tt:src/cols.bool.json' && document.querySelector(`${t} th.tt-col`), [T], { what: 'the table' });
+  await page.eval((f) => window.SilinxApp.openTt(f), 'xc3s250e/src/cols.bool.json');
+  await page.waitFor((t) => window.Silinx.active?.id === 'tt:xc3s250e/src/cols.bool.json' && document.querySelector(`${t} th.tt-col`), [T], { what: 'the table' });
   const th = (name) => page.eval((t, n) => { const e = [...document.querySelectorAll(`${t} th.tt-col`)].find((x) => x.textContent === n); const b = e.getBoundingClientRect(); return { x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) }; }, T, name);
   const state = () => page.eval((t) => {
     const m = window.Silinx.active.ttEditor.getModel(), q = (s) => document.querySelector(`${t} ${s}`).value;

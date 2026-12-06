@@ -43,11 +43,11 @@ const model = (page) => page.eval(() => window.Silinx.active.ttEditor.getModel()
 
 uiTest('#2950 several minimal solutions: the selector on the Karnaugh map; the one chosen used (results, NAND form, groups, the table and its HDL); a cell changed: the first; printed; Undo; Portuguese', E, async (page) => {
   // the cyclic chart Σm(0,1,2,5,6,7): two minimal SOPs, one POS; in minimal SOP, its module linked
-  const doc = table('cyc', ['a', 'b', 'c'], '11100111', { form: 'sop', generatedFile: 'src/cyc.vhd' });
-  await makeProject(env, { name: 'TtSol', files: { 'src/cyc.bool.json': JSON.stringify(doc, null, 2), 'src/cyc.vhd': generateTableHdl(doc, 'vhdl', { source: 'cyc.bool.json' }).code } });
+  const doc = table('cyc', ['a', 'b', 'c'], '11100111', { form: 'sop', generatedFile: 'xc3s250e/src/cyc.vhd' });
+  await makeProject(env, { name: 'TtSol', files: { 'xc3s250e/src/cyc.bool.json': JSON.stringify(doc, null, 2), 'xc3s250e/src/cyc.vhd': generateTableHdl(doc, 'vhdl', { source: 'cyc.bool.json' }).code } });
   await page.openProject('TtSol');
   await capturePrints(page);
-  await open(page, 'src/cyc.bool.json');
+  await open(page, 'xc3s250e/src/cyc.bool.json');
   const s1 = await shownOf(page);
   assert.deepEqual([s1.expr, s1.count, s1.sol, s1.notes, s1.inResults, s1.shownCount], ['f = /a./b + b./c + a.c', '2 minimal solutions exist.', 'Solution 1 of 2', [], false, false]);
   assert.deepEqual(s1.groups, ['/a./b', 'b./c', 'a.c'], 'the map\'s groups: the first solution');
@@ -62,9 +62,9 @@ uiTest('#2950 several minimal solutions: the selector on the Karnaugh map; the o
   assert.notEqual(await groupRects(page), flat1, 'the flat map\'s groups changed');
   assert.notEqual(s2.nand, s1.nand, 'the NAND form of the solution used');
   assert.deepEqual((await model(page)).solutions, { f: { sop: 1 } });
-  await page.waitFor(async (p) => /f <= \(not a and not c\) or \(not b and c\) or \(a and b\);/.test(await (await fetch(`/api/projects/TtSol/file?path=${encodeURIComponent(p)}`)).text()), ['src/cyc.vhd'], { what: 'the module in solution 2', timeout: 15000 });
-  assert.deepEqual(JSON.parse(await readWs(env, 'TtSol', 'src/cyc.bool.json')).solutions, { f: { sop: 1 } });
-  assert.match(await readWs(env, 'TtSol', 'src/cyc.vhd'), /\(minimal SOP \(solution 2 of 2\), 6 literal\(s\)/);
+  await page.waitFor(async (p) => /f <= \(not a and not c\) or \(not b and c\) or \(a and b\);/.test(await (await fetch(`/api/projects/TtSol/file?path=${encodeURIComponent(p)}`)).text()), ['xc3s250e/src/cyc.vhd'], { what: 'the module in solution 2', timeout: 15000 });
+  assert.deepEqual(JSON.parse(await readWs(env, 'TtSol', 'xc3s250e/src/cyc.bool.json')).solutions, { f: { sop: 1 } });
+  assert.match(await readWs(env, 'TtSol', 'xc3s250e/src/cyc.vhd'), /\(minimal SOP \(solution 2 of 2\), 6 literal\(s\)/);
   // printed as shown: the second solution and its number, not the map's selector
   await page.click('#toolbar .tb-btn[data-cmd=print]');
   await confirmPrint(page);
@@ -117,9 +117,9 @@ uiTest('#2950 several minimal solutions: the selector on the Karnaugh map; the o
 });
 
 uiTest('#2928 #2950 the cap: "Many" minimal solutions, the first 64 browsed; the 3D map\'s groups follow the solution', E, async (page) => {
-  await makeProject(env, { name: 'TtMany', files: { 'src/many.bool.json': JSON.stringify(table('many', ['a', 'b', 'c', 'd', 'e'], '0X1X1X1X1101XXX0X11XX0X0X1X0011X'), null, 2) } });
+  await makeProject(env, { name: 'TtMany', files: { 'xc3s250e/src/many.bool.json': JSON.stringify(table('many', ['a', 'b', 'c', 'd', 'e'], '0X1X1X1X1101XXX0X11XX0X0X1X0011X'), null, 2) } });
   await page.openProject('TtMany');
-  await open(page, 'src/many.bool.json');
+  await open(page, 'xc3s250e/src/many.bool.json');
   const s1 = await shownOf(page);
   assert.deepEqual([s1.count, s1.sol, s1.shownCount], ['Many minimal solutions exist; the first 64 can be browsed.', 'Solution 1 of 64', false]);
   await solClick(page, 'prev');

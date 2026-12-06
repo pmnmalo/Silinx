@@ -18,10 +18,10 @@ const T = '.doc:not([hidden]) .tt-editor';
 
 uiTest('#3218 #3939 truth table editor parts: the results, their notation and their tick boxes', E, async (page) => {
   const doc = normalizeTable({ ...newTable('maj', ['a', 'b', 'c'], ['f']), table: { f: '00010111' } });
-  await makeProject(env, { name: 'TtParts', files: { 'src/maj.bool.json': JSON.stringify(doc, null, 2) } });
+  await makeProject(env, { name: 'TtParts', files: { 'xc3s250e/src/maj.bool.json': JSON.stringify(doc, null, 2) } });
   await page.openProject('TtParts');
-  await page.eval(() => window.SilinxApp.openTt('src/maj.bool.json'));
-  await page.waitFor((t) => window.Silinx.active?.id === 'tt:src/maj.bool.json' && document.querySelector(`${t} .tt-results .tt-hdl`), [T], { what: 'the truth table' });
+  await page.eval(() => window.SilinxApp.openTt('xc3s250e/src/maj.bool.json'));
+  await page.waitFor((t) => window.Silinx.active?.id === 'tt:xc3s250e/src/maj.bool.json' && document.querySelector(`${t} .tt-results .tt-hdl`), [T], { what: 'the truth table' });
   const ev = (fn, ...a) => page.eval(fn, T, ...a);
   // ---- the Karnaugh map (#4057): hidden when the table opens, shown under its result by its Show K-map button, hidden again
   const kbtn = () => ev((t) => { const b = document.querySelector(`${t} .tt-results > .tt-kmap-res > button.tt-show.tt-kmap-on`);
@@ -99,18 +99,18 @@ uiTest('#3218 #3939 truth table editor parts: the results, their notation and th
 
 uiTest('#4057 the Karnaugh map shown in one table, the other\'s still hidden (its view is its own, #3074)', E, async (page) => {
   const mk = (name, f) => JSON.stringify(normalizeTable({ ...newTable(name, ['a', 'b'], ['f']), table: { f } }), null, 2);
-  await makeProject(env, { name: 'TtParts2', files: { 'src/t1.bool.json': mk('t1', '0110'), 'src/t2.bool.json': mk('t2', '0001') } });
+  await makeProject(env, { name: 'TtParts2', files: { 'xc3s250e/src/t1.bool.json': mk('t1', '0110'), 'xc3s250e/src/t2.bool.json': mk('t2', '0001') } });
   await page.openProject('TtParts2');
   const open = async (p) => {
     await page.eval((x) => window.SilinxApp.openTt(x), p);
     await page.waitFor((t, x) => window.Silinx.active?.id === `tt:${x}` && document.querySelector(`${t} .tt-kmap-res .tt-kmap-on`), [T, p], { what: p });
   };
   const state = () => page.eval((t) => [document.querySelector(`${t} .tt-kmap-on`).getAttribute('aria-pressed'), !!document.querySelector(`${t} svg.tt-kmap`)], T);
-  await open('src/t1.bool.json');
+  await open('xc3s250e/src/t1.bool.json');
   await showKmap(page, T);
-  await open('src/t2.bool.json');
+  await open('xc3s250e/src/t2.bool.json');
   assert.deepEqual(await state(), ['false', false], 'the second table\'s map hidden');
-  await open('src/t1.bool.json');
+  await open('xc3s250e/src/t1.bool.json');
   assert.deepEqual(await state(), ['true', true], 'the first\'s still shown');
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 });

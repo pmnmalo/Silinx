@@ -30,11 +30,11 @@ const order = (page) => page.eval((t) => [...document.querySelectorAll(`${t} .tt
 
 uiTest('#2927 #2952 Truth Table: the canonical SOP and POS in full, in the notation chosen, each with its list (Σm, ΠM); a constant; 8 inputs wrapped; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'TtCanon', files: {
-    'src/m.bool.json': table('m', ['a', 'b', 'c'], ['f', 'z'], { f: '01X10X10', z: '00000000' }),
-    'src/w.bool.json': table('w', ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'], ['y'], { y: '1'.repeat(255) + '0' }),
+    'xc3s250e/src/m.bool.json': table('m', ['a', 'b', 'c'], ['f', 'z'], { f: '01X10X10', z: '00000000' }),
+    'xc3s250e/src/w.bool.json': table('w', ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'], ['y'], { y: '1'.repeat(255) + '0' }),
   } });
   await page.openProject('TtCanon');
-  await open(page, 'src/m.bool.json');
+  await open(page, 'xc3s250e/src/m.bool.json');
   // the least gates and delay first, the Karnaugh map's and Quine-McCluskey's, then the canonical ones, then the rest (#3065, #3939)
   assert.deepEqual((await order(page)).slice(0, 5), ['tt-gates', 'tt-delay', 'tt-kmap-res', 'tt-qm', 'tt-canon']);
   // the / notation by default
@@ -92,7 +92,7 @@ uiTest('#2927 #2952 Truth Table: the canonical SOP and POS in full, in the notat
   // (back to the Settings', /: the table's own notation is this table's only, #3939)
   await notation('');
   // 8 inputs: 255 minterms of 8 literals, one maxterm; the expressions wrap, the panel does not scroll sideways
-  await open(page, 'src/w.bool.json');
+  await open(page, 'xc3s250e/src/w.bool.json');
   const w = await page.eval((t) => {
     const r = document.querySelector(`${t} .tt-results`), sop = document.querySelector(`${t} .tt-canon-sop .tt-expr`);
     return { terms: sop.textContent.split(' + ').length, pos: document.querySelector(`${t} .tt-canon-pos .tt-expr`).textContent,

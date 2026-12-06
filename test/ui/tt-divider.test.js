@@ -15,13 +15,13 @@ const T = '.doc:not([hidden]) .tt-editor';
 
 uiTest('#4099 Boolean algebra: the divider between the table and the expressions moved left and right, remembered', E, async (page) => {
   const table = (name) => JSON.stringify(normalizeTable({ ...newTable(name, ['a', 'b', 'c'], ['f']), table: { f: '00010111' } }), null, 2);
-  await makeProject(env, { name: 'Divider', files: { 'src/t1.bool.json': table('t1'), 'src/t2.bool.json': table('t2') } });
+  await makeProject(env, { name: 'Divider', files: { 'xc3s250e/src/t1.bool.json': table('t1'), 'xc3s250e/src/t2.bool.json': table('t2') } });
   await page.openProject('Divider');
   const open = async (p) => {
     await page.eval((f) => window.SilinxApp.openTt(f), p);
     await page.waitFor((f, t) => window.Silinx.active?.id === `tt:${f}` && document.querySelector(`${t} .tt-split`), [p, T], { what: p });
   };
-  await open('src/t1.bool.json');
+  await open('xc3s250e/src/t1.bool.json');
   const geo = () => page.eval((t) => {
     const l = document.querySelector(`${t} .tt-left`), d = document.querySelector(`${t} .tt-split`), r = document.querySelector(`${t} .tt-right`);
     const b = (e) => e.getBoundingClientRect();
@@ -54,7 +54,7 @@ uiTest('#4099 Boolean algebra: the divider between the table and the expressions
   const g4 = await geo();
   assert.ok(Math.abs(g4.left - (g3.left + 20)) <= 2, JSON.stringify([g3, g4]));
   // remembered: the next table opened as wide
-  await open('src/t2.bool.json');
+  await open('xc3s250e/src/t2.bool.json');
   assert.ok(Math.abs((await geo()).left - g4.left) <= 2, 'the next table as wide');
   // the print view leaves it out
   await capturePrints(page);

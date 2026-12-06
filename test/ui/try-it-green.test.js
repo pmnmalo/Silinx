@@ -15,9 +15,9 @@ const E = () => env;
 
 const DOC = '.doc:not([hidden])';
 const EDITORS = [
-  { kind: 'fsm', file: 'src/m.fsm.json', model: newFsm('m'), panel: '.fsm-panel', api: 'fsmEditor', other: 'tables' },
-  { kind: 'asm', file: 'src/c.asm.json', model: newModel('c'), panel: '.asm-simpanel' },
-  { kind: 'petri', file: 'src/n.pn.json', model: newPetri('n'), panel: '.pn-panel', api: 'petriEditor', other: 'analysis' },
+  { kind: 'fsm', file: 'xc3s250e/src/m.fsm.json', model: newFsm('m'), panel: '.fsm-panel', api: 'fsmEditor', other: 'tables' },
+  { kind: 'asm', file: 'xc3s250e/src/c.asm.json', model: newModel('c'), panel: '.asm-simpanel' },
+  { kind: 'petri', file: 'xc3s250e/src/n.pn.json', model: newPetri('n'), panel: '.pn-panel', api: 'petriEditor', other: 'analysis' },
 ];
 /** The panel's title bar's background and its title's colour and weight. */
 const look = (page, p) => page.eval((doc, sel) => {

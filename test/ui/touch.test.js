@@ -115,10 +115,10 @@ uiTest('touch (#264): a finger moves the waveform viewer\'s cursor; the mouse st
 
 uiTest('touch (#265): a finger drags a state of the FSM editor and a place of the Petri net editor (their canvases touch-action: none)', E, async (page) => {
   await makeProject(env, { name: 'TouchDiag', top: '', files: {
-    'src/det.fsm.json': JSON.stringify(newFsm('det'), null, 2), 'src/ctl.pn.json': JSON.stringify(newPetri('ctl', 'vhdl'), null, 2) } });
+    'xc3s250e/src/det.fsm.json': JSON.stringify(newFsm('det'), null, 2), 'xc3s250e/src/ctl.pn.json': JSON.stringify(newPetri('ctl', 'vhdl'), null, 2) } });
   await page.openProject('TouchDiag');
   // a state diagram
-  await page.eval(() => window.SilinxApp.openFsm('src/det.fsm.json'));
+  await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/det.fsm.json'));
   const FSM = '.doc:not([hidden]) .fsm-editor';
   await page.waitFor((ed) => document.querySelector(`${ed} [data-state=s1] .fsm-circle`)?.getBoundingClientRect().width > 10, [FSM], { what: 'the state diagram editor' });
   assert.equal(await touchAction(page, `${FSM} .fsm-canvas`), 'none');
@@ -130,7 +130,7 @@ uiTest('touch (#265): a finger drags a state of the FSM editor and a place of th
   near(a1.y - a0.y, 40, 15, 'the state dragged by a finger (y)');
 
   // a Petri net
-  await page.eval(() => window.SilinxApp.openPetri('src/ctl.pn.json'));
+  await page.eval(() => window.SilinxApp.openPetri('xc3s250e/src/ctl.pn.json'));
   const PN = '.doc:not([hidden]) .petri-editor';
   await page.waitFor((ed) => document.querySelector(`${ed} .pn-place .pn-circle`)?.getBoundingClientRect().width > 10, [PN], { what: 'the Petri net editor' });
   assert.equal(await touchAction(page, `${PN} .pn-canvas`), 'none');

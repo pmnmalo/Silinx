@@ -22,11 +22,11 @@ uiTest('#3074 Karnaugh map: the 3D box each table\'s own; a click on a flat map 
     d5: { ...newTable('d5', ['a', 'b', 'c', 'd', 'e'], ['f']), table: { f: '0'.repeat(31) + '1' } },
     e6: { ...newTable('e6', ['a', 'b', 'c', 'd', 'e', 'g'], ['f']), table: { f: '0'.repeat(63) + '1' } },
   };
-  await makeProject(env, { name: 'Tt3dEach', files: Object.fromEntries(Object.entries(tables).map(([k, v]) => [`src/${k}.bool.json`, JSON.stringify(v)])) });
+  await makeProject(env, { name: 'Tt3dEach', files: Object.fromEntries(Object.entries(tables).map(([k, v]) => [`xc3s250e/src/${k}.bool.json`, JSON.stringify(v)])) });
   await page.openProject('Tt3dEach');
   const open = async (k) => {
-    await page.eval((p) => window.SilinxApp.openTt(p), `src/${k}.bool.json`);
-    await page.waitFor((p) => window.Silinx.active?.id === `tt:${p}` && document.querySelector('.doc:not([hidden]) .tt-editor .tt-kmap-res'), [`src/${k}.bool.json`], { what: k });
+    await page.eval((p) => window.SilinxApp.openTt(p), `xc3s250e/src/${k}.bool.json`);
+    await page.waitFor((p) => window.Silinx.active?.id === `tt:${p}` && document.querySelector('.doc:not([hidden]) .tt-editor .tt-kmap-res'), [`xc3s250e/src/${k}.bool.json`], { what: k });
     await showKmap(page, T);   // (the map under its result, shown by its Show K-map, #4057; kept shown when the table is in front again)
   };
   /** The shown map: 3D or flat, its box ticked or not. */

@@ -54,12 +54,12 @@ uiTest('#3059 #3077 Karnaugh map: at the section\'s left, the legend right after
     k5: { ...newTable('k5', ['a', 'b', 'c', 'd', 'e'], ['f']), table: { f: '10X11X0101X0011X10X11X0101X0011X' } },
     k6: { ...newTable('k6', ['a', 'b', 'c', 'd', 'e', 'h'], ['f']), table: { f: Array.from({ length: 64 }, (_, m) => (m % 3 ? '1' : '0')).join('') } },
   };
-  const files = Object.fromEntries(Object.entries(tables).map(([k, v]) => [`src/${k}.bool.json`, JSON.stringify(v)]));
+  const files = Object.fromEntries(Object.entries(tables).map(([k, v]) => [`xc3s250e/src/${k}.bool.json`, JSON.stringify(v)]));
   await makeProject(env, { name: 'TtKmapLayout', files });
   await page.openProject('TtKmapLayout');
   const open = async (k) => {
-    await page.eval((p) => window.SilinxApp.openTt(p), `src/${k}.bool.json`);
-    await page.waitFor((p) => window.Silinx.active?.id === `tt:${p}` && document.querySelector('.doc:not([hidden]) .tt-editor .tt-kmap-res'), [`src/${k}.bool.json`], { what: k });
+    await page.eval((p) => window.SilinxApp.openTt(p), `xc3s250e/src/${k}.bool.json`);
+    await page.waitFor((p) => window.Silinx.active?.id === `tt:${p}` && document.querySelector('.doc:not([hidden]) .tt-editor .tt-kmap-res'), [`xc3s250e/src/${k}.bool.json`], { what: k });
     await showKmap(page, T);   // (#4057)
   };
   const several = () => page.eval((t) => !!document.querySelector(`${t} .tt-kmap-host .tt-sol`), T);
@@ -121,11 +121,11 @@ uiTest('#3063 #4057 Karnaugh map: Order and 3D on one line (wide), the map under
     k3: { ...newTable('k3', ['a', 'b', 'c'], ['f']), table: { f: '1XX0XXX1' } },
     k6: { ...newTable('k6', ['a', 'b', 'c', 'd', 'e', 'h'], ['f']), table: { f: Array.from({ length: 64 }, (_, m) => (m % 3 ? '1' : '0')).join('') } },
   };
-  await makeProject(env, { name: 'TtKmapOptions', files: Object.fromEntries(Object.entries(tables).map(([k, v]) => [`src/${k}.bool.json`, JSON.stringify(v)])) });
+  await makeProject(env, { name: 'TtKmapOptions', files: Object.fromEntries(Object.entries(tables).map(([k, v]) => [`xc3s250e/src/${k}.bool.json`, JSON.stringify(v)])) });
   await page.openProject('TtKmapOptions');
   const open = async (k) => {
-    await page.eval((p) => window.SilinxApp.openTt(p), `src/${k}.bool.json`);
-    await page.waitFor((p) => window.Silinx.active?.id === `tt:${p}` && document.querySelector('.doc:not([hidden]) .tt-editor .tt-kmap-res'), [`src/${k}.bool.json`], { what: k });
+    await page.eval((p) => window.SilinxApp.openTt(p), `xc3s250e/src/${k}.bool.json`);
+    await page.waitFor((p) => window.Silinx.active?.id === `tt:${p}` && document.querySelector('.doc:not([hidden]) .tt-editor .tt-kmap-res'), [`xc3s250e/src/${k}.bool.json`], { what: k });
     await showKmap(page, T);
   };
   // (Order then 3D: on one line when wide, no SOP / POS radio buttons above them any more, #4057; narrow: 3D may wrap,

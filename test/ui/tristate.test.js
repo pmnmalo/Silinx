@@ -39,10 +39,10 @@ const waitWire = (page, id, lv) => page.waitFor((sel, w, l) => document.querySel
 
 uiTest('tri-state buffers: palette (BUFE / BUFT only, a BUFE made BUFE4), live simulation of two BUFE on a bus to an inout marker, Symbol Info of BUFT in Portuguese', E, async (page) => {
   const doc = sheet();
-  await makeProject(env, { name: 'TriPj', files: { 'src/tri.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'TriPj', files: { 'xc3s250e/src/tri.sch.json': JSON.stringify(doc) } });
   await page.openProject('TriPj');
-  await page.eval(() => window.SilinxApp.openSch('src/tri.sch.json'));
-  await page.waitFor((sel) => window.Silinx.active?.id === 'sch:src/tri.sch.json' && document.querySelector(`${sel} .se-symrow`), [ED]);
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/tri.sch.json'));
+  await page.waitFor((sel) => window.Silinx.active?.id === 'sch:xc3s250e/src/tri.sch.json' && document.querySelector(`${sel} .se-symrow`), [ED]);
   // the symbols are drawn as triangles with the enable line; the check finds no problem
   assert.equal(await page.eval((sel) => document.querySelectorAll(`${sel} g.sym .gate`).length >= 4, ED), true);
 
