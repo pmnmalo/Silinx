@@ -218,10 +218,10 @@ uiTest('Truth Table with many outputs (#176): 4 -> 16 outputs, cells of output 6
   // a schematic made by the former Generate Schematic (#694): a module of its own, not linked to the table
   const old = schematicFromTable(four, { form: 'nand', name: 'many_sch' });
   delete old.fallbacks;
-  await makeProject(env, { name: 'TtMany', files: { 'src/many.bool.json': JSON.stringify(four, null, 2), 'src/many_sch.sch.json': JSON.stringify(old, null, 1) } });
+  await makeProject(env, { name: 'TtMany', files: { 'xc3s250e/src/many.bool.json': JSON.stringify(four, null, 2), 'xc3s250e/src/many_sch.sch.json': JSON.stringify(old, null, 1) } });
   await page.openProject('TtMany');
-  await page.eval(() => window.SilinxApp.openTt('src/many.bool.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'tt:src/many.bool.json' && document.querySelector('.doc:not([hidden]) .tt-editor'), [], { what: 'truth table editor' });
+  await page.eval(() => window.SilinxApp.openTt('xc3s250e/src/many.bool.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'tt:xc3s250e/src/many.bool.json' && document.querySelector('.doc:not([hidden]) .tt-editor'), [], { what: 'truth table editor' });
   const T = '.doc:not([hidden]) .tt-editor';
   // no outputs: refused
   assert.equal(await refusedWith(page, () => page.fill(`${T} .tt-outputs`, ' ')), 'At least 1 output');
@@ -267,33 +267,33 @@ uiTest('Truth Table with many outputs (#176): 4 -> 16 outputs, cells of output 6
   await page.click(`${T} .tt-cell[data-out=y15][data-row="2"]`);
   assert.equal(await page.eval((t) => [...document.querySelectorAll(`${t} .tt-cell[data-out=y15]`)].map((c) => c.textContent).join(''), T), '00100000');
   // saved: 16 outputs
-  await page.waitFor(async () => (await (await fetch('/api/projects/TtMany/file?path=src%2Fmany.bool.json')).json()).table?.y15 === '00100000', [], { what: 'saved' });
-  const saved = await ttFile('TtMany', 'src/many.bool.json');
+  await page.waitFor(async () => (await (await fetch('/api/projects/TtMany/file?path=xc3s250e%2Fsrc%2Fmany.bool.json')).json()).table?.y15 === '00100000', [], { what: 'saved' });
+  const saved = await ttFile('TtMany', 'xc3s250e/src/many.bool.json');
   assert.deepEqual(saved.outputs, outs);
   assert.deepEqual([saved.table.y3, saved.table.y5, saved.table.y15, saved.table.y9], ['00010111', '1X000011', '00100000', '00000000']);
 
   // ---- its VHDL module (linked, following it, read-only: #1176): 16 outputs, simulates to the table
-  await page.waitFor(() => window.Silinx.hdlToSch?.['src/many.vhd'] === 'src/many.bool.json', [], { what: 'linked HDL' });
-  await page.waitFor(async () => /y15 = Σm\(2\)/.test(await (await fetch('/api/projects/TtMany/file?path=src%2Fmany.vhd')).text()), [], { what: 'the HDL follows the table', timeout: 15000 });
-  const vhd = await readWs(env, 'TtMany', 'src/many.vhd');
+  await page.waitFor(() => window.Silinx.hdlToSch?.['xc3s250e/src/many.vhd'] === 'xc3s250e/src/many.bool.json', [], { what: 'linked HDL' });
+  await page.waitFor(async () => /y15 = Σm\(2\)/.test(await (await fetch('/api/projects/TtMany/file?path=xc3s250e%2Fsrc%2Fmany.vhd')).text()), [], { what: 'the HDL follows the table', timeout: 15000 });
+  const vhd = await readWs(env, 'TtMany', 'xc3s250e/src/many.vhd');
   assert.deepEqual(await consoleAfterOpen(page), ['ERROR: At least 1 output']);   // (the refused shape's, above: the console's, #4747)
   // the old schematic: a module of its own, beside the table's (Table, Schematic, VHDL)
   const rows = await page.eval(() => Object.fromEntries([...document.querySelectorAll('#hier .row')].filter((r) => /^many/.test(r.querySelector('.lbl').textContent)).map((r) => [r.querySelector('.lbl').textContent, [...r.querySelectorAll('.badge')].map((b) => `${b.textContent}${b.classList.contains('base') ? '*' : ''}`)])));
   assert.deepEqual(rows, { many: ['Algebra*', 'Schematic', 'VHDL-93'], many_sch: ['Schematic*', 'VHDL-93'] });
-  await page.eval(() => window.SilinxApp.openFile('src/many.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/many.vhd'));
   assert.deepEqual(await problemRows(page), ['ERROR:Silinx - At least 1 output']);   // (the refused shape's only, #4747)
   assert.match(vhd, /y0, y1, y2, y3, y4, y5, y6, y7, y8, y9, y10, y11, y12, y13, y14, y15 : out std_logic/);
   const st = simTable(vhd, 'many.vhd', 'many');
   assert.deepEqual(Object.keys(st), outs);
   assert.deepEqual([st.y3, st.y5, st.y15, st.y9], ['00010111', '11000011', '00100000', '00000000']);
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/many.vhd' && window.Silinx.active.editor?.readOnly(), [], { what: 'HDL editor, read-only' });
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/many.vhd' && window.Silinx.active.editor?.readOnly(), [], { what: 'HDL editor, read-only' });
 
   // ---- its schematic (#694), from its row's badge: 16 output markers, simulates to the table
-  await page.eval(() => window.SilinxApp.openTt('src/many.bool.json'));
-  await page.waitFor((t) => window.Silinx.active?.id === 'tt:src/many.bool.json' && [...document.querySelectorAll(`${t} .tt-cell[data-out=y5]`)].map((c) => c.textContent).join('') === '1X000011', [T], { what: 'the table' });
+  await page.eval(() => window.SilinxApp.openTt('xc3s250e/src/many.bool.json'));
+  await page.waitFor((t) => window.Silinx.active?.id === 'tt:xc3s250e/src/many.bool.json' && [...document.querySelectorAll(`${t} .tt-cell[data-out=y5]`)].map((c) => c.textContent).join('') === '1X000011', [T], { what: 'the table' });
   await page.eval(() => { const r = [...document.querySelectorAll('#hier .row')].find((e) => e.querySelector('.lbl').textContent === 'many'); [...r.querySelectorAll('.badge')].find((b) => b.textContent === 'Schematic').click(); });
-  await page.waitFor(() => window.Silinx.active?.id === 'ttsch:src/many.bool.json' && window.Silinx.active.viewer, [], { what: 'schematic opened' });
-  const sch = await ttSchematic(page, 'src/many.bool.json');
+  await page.waitFor(() => window.Silinx.active?.id === 'ttsch:xc3s250e/src/many.bool.json' && window.Silinx.active.viewer, [], { what: 'schematic opened' });
+  const sch = await ttSchematic(page, 'xc3s250e/src/many.bool.json');
   assert.deepEqual(netlist(sch).diagnostics, []);
   assert.deepEqual(await problemRows(page), ['ERROR:Silinx - At least 1 output']);   // (the refused shape's only, #4747)
   assert.deepEqual(sch.ports.filter((p) => p.dir === 'out').map((p) => p.name), outs);
@@ -301,15 +301,15 @@ uiTest('Truth Table with many outputs (#176): 4 -> 16 outputs, cells of output 6
   assert.deepEqual([ss.y3, ss.y15, ss.y9], ['00010111', '00100000', '00000000']);
   assert.ok([...'1X000011'].every((c, i) => c === 'X' || c === ss.y5[i]), ss.y5);
   // the old schematic unchanged
-  assert.deepEqual(JSON.parse(await readWs(env, 'TtMany', 'src/many_sch.sch.json')).symbols.map((x) => x.type), old.symbols.map((x) => x.type));
+  assert.deepEqual(JSON.parse(await readWs(env, 'TtMany', 'xc3s250e/src/many_sch.sch.json')).symbols.map((x) => x.type), old.symbols.map((x) => x.type));
   assert.doesNotMatch((await page.consoleText()).replace('ERROR: At least 1 output', ''), /WARNING|ERROR/);   // (but the refused shape's, #4747)
 });
 
 uiTest("Truth Table expressions (#180): '/' NOT and '.' AND typed in the Expression field fill the XOR's column; the operators shown", E, async (page) => {
-  await makeProject(env, { name: 'TtOps', files: { 'src/ops.bool.json': JSON.stringify({ version: 1, name: 'ops', inputs: ['a', 'b', 'c'], outputs: ['f'], table: { f: '00000000' }, exprs: {}, notes: '', form: 'sop', lang: 'vhdl' }, null, 2) } });
+  await makeProject(env, { name: 'TtOps', files: { 'xc3s250e/src/ops.bool.json': JSON.stringify({ version: 1, name: 'ops', inputs: ['a', 'b', 'c'], outputs: ['f'], table: { f: '00000000' }, exprs: {}, notes: '', form: 'sop', lang: 'vhdl' }, null, 2) } });
   await page.openProject('TtOps');
-  await page.eval(() => window.SilinxApp.openTt('src/ops.bool.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'tt:src/ops.bool.json' && document.querySelector('.doc:not([hidden]) .tt-editor'), [], { what: 'truth table editor' });
+  await page.eval(() => window.SilinxApp.openTt('xc3s250e/src/ops.bool.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'tt:xc3s250e/src/ops.bool.json' && document.querySelector('.doc:not([hidden]) .tt-editor'), [], { what: 'truth table editor' });
   const T = '.doc:not([hidden]) .tt-editor';
   // (the operators: the field's tip, no hint line, #4747)
   assert.equal(await page.eval((t) => document.querySelector(`${t} .tt-expr-in`).title, T), "Operators: / ' ~ (NOT), . · * (AND), ⊕ ^ or xor (XOR), xnor, + (OR)");
@@ -327,7 +327,7 @@ uiTest("Truth Table expressions (#180): '/' NOT and '.' AND typed in the Express
     await page.fill(`${T} .tt-expr-in`, 'a..b');
     await page.click(`${T} .tt-btn`, { text: 'Fill Table' });
   }), "expected a variable, 0, 1 or ( but found '.' (at position 3)");
-  await page.waitFor(async () => (await (await fetch('/api/projects/TtOps/file?path=src%2Fops.bool.json')).json()).exprs?.f === '/a.b + a./b', [], { what: 'saved' });
+  await page.waitFor(async () => (await (await fetch('/api/projects/TtOps/file?path=xc3s250e%2Fsrc%2Fops.bool.json')).json()).exprs?.f === '/a.b + a./b', [], { what: 'saved' });
 });
 
 uiTest('Algebra from Module: a vector adder read into a table (exhaustive simulation); the table has its HDL; no truth table from a module\'s context menu (#220)', E, async (page) => {
@@ -479,10 +479,10 @@ begin
   u_fa : fa port map (a => x, b => y, c => z, s => s, co => co, x => w);
 end rtl;
 `;
-  await makeProject(env, { name: 'TtXor', top: 'top', files: { 'src/fa.bool.json': JSON.stringify(fa, null, 2), 'src/top.vhd': top } });
+  await makeProject(env, { name: 'TtXor', top: 'top', files: { 'xc3s250e/src/fa.bool.json': JSON.stringify(fa, null, 2), 'xc3s250e/src/top.vhd': top } });
   await page.openProject('TtXor');
-  await page.eval(() => window.SilinxApp.openTt('src/fa.bool.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'tt:src/fa.bool.json' && document.querySelector('.doc:not([hidden]) .tt-editor'), [], { what: 'truth table editor' });
+  await page.eval(() => window.SilinxApp.openTt('xc3s250e/src/fa.bool.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'tt:xc3s250e/src/fa.bool.json' && document.querySelector('.doc:not([hidden]) .tt-editor'), [], { what: 'truth table editor' });
   const T = '.doc:not([hidden]) .tt-editor';
   await showKmap(page, T);   // (its groups' legend, #4057)
   const texts = () => page.eval((t) => ({
@@ -538,35 +538,35 @@ end rtl;
   assert.equal((await texts()).xor, 'co = a.b + c.(a ⊕ b)');
 
   // ---- the HDL: the table's minimal SOP; the XOR form ticked (s, co; x has none simpler, #2951) puts it in the module
-  await page.waitFor(() => window.Silinx.hdlToSch?.['src/fa.vhd'] === 'src/fa.bool.json', [], { what: 'linked HDL' });
-  await page.waitFor(async () => /co = Σm\(3, 5, 6, 7\)/.test(await (await fetch('/api/projects/TtXor/file?path=src%2Ffa.vhd')).text()), [], { what: 'the HDL of the table', timeout: 15000 });
-  assert.doesNotMatch(await readWs(env, 'TtXor', 'src/fa.vhd'), /xor/);
+  await page.waitFor(() => window.Silinx.hdlToSch?.['xc3s250e/src/fa.vhd'] === 'xc3s250e/src/fa.bool.json', [], { what: 'linked HDL' });
+  await page.waitFor(async () => /co = Σm\(3, 5, 6, 7\)/.test(await (await fetch('/api/projects/TtXor/file?path=xc3s250e%2Fsrc%2Ffa.vhd')).text()), [], { what: 'the HDL of the table', timeout: 15000 });
+  assert.doesNotMatch(await readWs(env, 'TtXor', 'xc3s250e/src/fa.vhd'), /xor/);
   await tickForm(page, 'xor', ['s', 'co']);
-  await page.waitFor(async () => /s <= a xor b xor c;/.test(await (await fetch('/api/projects/TtXor/file?path=src%2Ffa.vhd')).text()), [], { what: 'the HDL with the XOR form', timeout: 15000 });
-  const vhd = await readWs(env, 'TtXor', 'src/fa.vhd');
+  await page.waitFor(async () => /s <= a xor b xor c;/.test(await (await fetch('/api/projects/TtXor/file?path=xc3s250e%2Fsrc%2Ffa.vhd')).text()), [], { what: 'the HDL with the XOR form', timeout: 15000 });
+  const vhd = await readWs(env, 'TtXor', 'xc3s250e/src/fa.vhd');
   assert.match(vhd, /^ {4}co <= \(a and b\) or \(c and \(a xor b\)\);$/m);
   assert.match(vhd, /^ {4}x <= c or \(a and b\);$/m);
   assert.match(vhd, /^-- co = a·b \+ c·\(a ⊕ b\) {3}\(XOR form, 5 literal\(s\), 4 gate\(s\), delay 3\)$/m);
   assert.deepEqual(simTable(vhd, 'fa.vhd', 'fa'), fa.table);
-  await page.waitFor(async () => JSON.stringify((await (await fetch('/api/projects/TtXor/file?path=src%2Ffa.bool.json')).json()).forms) === '{"s":"xor","co":"xor"}', [], { what: 'saved' });
-  await page.eval(() => window.SilinxApp.openFile('src/fa.vhd'));
+  await page.waitFor(async () => JSON.stringify((await (await fetch('/api/projects/TtXor/file?path=xc3s250e%2Fsrc%2Ffa.bool.json')).json()).forms) === '{"s":"xor","co":"xor"}', [], { what: 'saved' });
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/fa.vhd'));
   assert.deepEqual(await problemRows(page), []);
   // its schematic in the XOR form too (#694): s an XOR3; then NOR gates only, the HDL and the schematic
-  await page.eval(() => window.SilinxApp.openTtSchematic('src/fa.bool.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'ttsch:src/fa.bool.json' && window.Silinx.active.viewer, [], { what: 'schematic opened' });
-  let sch = await ttSchematic(page, 'src/fa.bool.json');
+  await page.eval(() => window.SilinxApp.openTtSchematic('xc3s250e/src/fa.bool.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'ttsch:xc3s250e/src/fa.bool.json' && window.Silinx.active.viewer, [], { what: 'schematic opened' });
+  let sch = await ttSchematic(page, 'xc3s250e/src/fa.bool.json');
   assert.deepEqual(netlist(sch).diagnostics, []);
   assert.deepEqual(symTypes(sch), ['and2', 'or2', 'xor2', 'xor3']);
   assert.deepEqual(simTable(generateHdl(sch).code, 'fa.vhd', 'fa'), fa.table);
-  await page.eval(() => window.SilinxApp.openTt('src/fa.bool.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'tt:src/fa.bool.json');
+  await page.eval(() => window.SilinxApp.openTt('xc3s250e/src/fa.bool.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'tt:xc3s250e/src/fa.bool.json');
   await tickForm(page, 'nor', ['s', 'co', 'x']);
-  await page.waitFor(async () => /\(NOR gates only, from the minimal POS/.test(await (await fetch('/api/projects/TtXor/file?path=src%2Ffa.vhd')).text()), [], { what: 'the NOR-only HDL', timeout: 15000 });
-  const nor = await readWs(env, 'TtXor', 'src/fa.vhd');
+  await page.waitFor(async () => /\(NOR gates only, from the minimal POS/.test(await (await fetch('/api/projects/TtXor/file?path=xc3s250e%2Fsrc%2Ffa.vhd')).text()), [], { what: 'the NOR-only HDL', timeout: 15000 });
+  const nor = await readWs(env, 'TtXor', 'xc3s250e/src/fa.vhd');
   assert.doesNotMatch(nor.slice(nor.indexOf('begin')), /\b(and|nand|xor|xnor)\b/);
   assert.deepEqual(simTable(nor, 'fa.vhd', 'fa'), fa.table);
-  await page.waitFor((p) => window.Silinx.docs.find((d) => d.id === `ttsch:${p}`)?.viewer?.getDoc().symbols.every((x) => /^nor/.test(x.type)), ['src/fa.bool.json'], { what: 'the schematic in NOR gates' });
-  sch = await ttSchematic(page, 'src/fa.bool.json');
+  await page.waitFor((p) => window.Silinx.docs.find((d) => d.id === `ttsch:${p}`)?.viewer?.getDoc().symbols.every((x) => /^nor/.test(x.type)), ['xc3s250e/src/fa.bool.json'], { what: 'the schematic in NOR gates' });
+  sch = await ttSchematic(page, 'xc3s250e/src/fa.bool.json');
   assert.deepEqual(netlist(sch).diagnostics, []);
   assert.deepEqual(simTable(generateHdl(sch).code, 'fa.vhd', 'fa'), fa.table);
 
@@ -574,33 +574,33 @@ end rtl;
   // badge follows, the instance in top and the schematic keep working
   const row = (n) => page.eval((m) => { const r = [...document.querySelectorAll('#hier .row')].find((e) => e.querySelector('.lbl').textContent === m); return r && [...r.querySelectorAll('.badge')].map((b) => b.textContent); }, n);
   for (const [lang, L, ext, other, B] of [['verilog', 'Verilog', 'v', 'vhd', 'Verilog'], ['vhdl', 'VHDL', 'vhd', 'v', 'VHDL-93']]) {
-    await page.eval(() => window.SilinxApp.openTt('src/fa.bool.json'));
-    await page.waitFor(() => window.Silinx.active?.id === 'tt:src/fa.bool.json');
+    await page.eval(() => window.SilinxApp.openTt('xc3s250e/src/fa.bool.json'));
+    await page.waitFor(() => window.Silinx.active?.id === 'tt:xc3s250e/src/fa.bool.json');
     await page.eval(async (l) => { await (await import('/js/drawings-lang.js')).drawingsInLanguage(l); }, lang);
-    await page.waitFor((h, o) => window.Silinx.hdlToSch?.[h] === 'src/fa.bool.json' && !window.Silinx.fileTree.includes(o), [`src/fa.${ext}`, `src/fa.${other}`], { what: `fa in ${L}`, timeout: 15000 });
-    await page.waitConsole(new RegExp(`src/fa\\.bool\\.json: its HDL is now in ${L}, src/fa\\.${ext} \\(src/fa\\.${other} removed\\)`));
-    const d = await ttFile('TtXor', 'src/fa.bool.json');
-    assert.deepEqual([d.lang, d.generatedFile, d.forms], [lang, `src/fa.${ext}`, { s: 'nor', co: 'nor', x: 'nor' }]);
-    const code = await readWs(env, 'TtXor', `src/fa.${ext}`);
+    await page.waitFor((h, o) => window.Silinx.hdlToSch?.[h] === 'xc3s250e/src/fa.bool.json' && !window.Silinx.fileTree.includes(o), [`xc3s250e/src/fa.${ext}`, `xc3s250e/src/fa.${other}`], { what: `fa in ${L}`, timeout: 15000 });
+    await page.waitConsole(new RegExp(`xc3s250e/src/fa\\.bool\\.json: its HDL is now in ${L}, xc3s250e/src/fa\\.${ext} \\(xc3s250e/src/fa\\.${other} removed\\)`));
+    const d = await ttFile('TtXor', 'xc3s250e/src/fa.bool.json');
+    assert.deepEqual([d.lang, d.generatedFile, d.forms], [lang, `xc3s250e/src/fa.${ext}`, { s: 'nor', co: 'nor', x: 'nor' }]);
+    const code = await readWs(env, 'TtXor', `xc3s250e/src/fa.${ext}`);
     assert.match(code, lang === 'verilog' ? /^module fa \(/m : /^entity fa is/m);
     assert.match(code, /\(NOR gates only, from the minimal POS/);
     assert.deepEqual(simTable(code, `fa.${ext}`, 'fa'), fa.table);
     // the Design pane: top instances it, its row [Algebra*] [Schematic] [B]
     await page.waitFor((l) => [...document.querySelectorAll('#hier .row')].some((r) => /fa$/.test(r.querySelector('.lbl').textContent) && [...r.querySelectorAll('.badge')].some((b) => b.textContent === l)), [B], { what: `the row of fa with [${B}]` });
     assert.deepEqual(await row('u_fa : fa'), ['Algebra', 'Schematic', B]);
-    await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
-    await page.waitFor(() => window.Silinx.active?.id === 'file:src/top.vhd');
+    await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/top.vhd'));
+    await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/top.vhd');
     assert.deepEqual(await problemRows(page), []);
     // the schematic: in the language of the table, the same gates, simulates to the table
-    await page.eval(() => window.SilinxApp.openTtSchematic('src/fa.bool.json'));
-    await page.waitFor((l) => window.Silinx.active?.id === 'ttsch:src/fa.bool.json' && window.Silinx.active.viewer?.getDoc().lang === l, [lang], { what: `the schematic in ${L}` });
-    sch = await ttSchematic(page, 'src/fa.bool.json');
+    await page.eval(() => window.SilinxApp.openTtSchematic('xc3s250e/src/fa.bool.json'));
+    await page.waitFor((l) => window.Silinx.active?.id === 'ttsch:xc3s250e/src/fa.bool.json' && window.Silinx.active.viewer?.getDoc().lang === l, [lang], { what: `the schematic in ${L}` });
+    sch = await ttSchematic(page, 'xc3s250e/src/fa.bool.json');
     assert.deepEqual(netlist(sch).diagnostics, []);
     assert.deepEqual(simTable(generateHdl(sch, { lang }).code, `fa.${ext}`, 'fa'), fa.table);
   }
   assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
-  await page.eval(() => window.SilinxApp.openTt('src/fa.bool.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'tt:src/fa.bool.json');
+  await page.eval(() => window.SilinxApp.openTt('xc3s250e/src/fa.bool.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'tt:xc3s250e/src/fa.bool.json');
 
   // ---- in Portuguese: every label of the editor (the XOR form shown) translated
   await page.click(`${T} .tt-tab[data-out=s]`);
@@ -617,7 +617,7 @@ end rtl;
   assert.deepEqual(await page.eval((t) => [...document.querySelectorAll(`${t} .tt-nand b, ${t} .tt-nor b, ${t} .tt-nand .tt-cost`)].map((b) => b.textContent), T), ['Forma NAND', '4 termo(s), 12 literal(is); portas: 3 NAND2, 4 NAND3, 1 NAND4', 'Forma NOR']);
   // the Design pane's badges and the schematic's bar
   assert.deepEqual(await page.eval(() => [...[...document.querySelectorAll('#hier .row')].find((r) => r.querySelector('.lbl').textContent === 'u_fa : fa').querySelectorAll('.badge')].map((b) => b.textContent)), ['Álgebra', 'Esquemático', 'VHDL-93']);
-  assert.equal(await page.eval(() => window.Silinx.docs.find((d) => d.id === 'ttsch:src/fa.bool.json').el.querySelector('.se-banner').textContent), 'Só de leitura, gerado a partir de fa.bool.json');
+  assert.equal(await page.eval(() => window.Silinx.docs.find((d) => d.id === 'ttsch:xc3s250e/src/fa.bool.json').el.querySelector('.se-banner').textContent), 'Só de leitura, gerado a partir de fa.bool.json');
   assert.equal(await page.eval((t) => document.querySelector(`${t} .tt-expr-in`).title, T), "Operadores: / ' ~ (NOT), . · * (AND), ⊕ ^ ou xor (XOR), xnor, + (OR)");
   await setLang('en');
 });
@@ -625,9 +625,9 @@ end rtl;
 uiTest('#1120 Truth Table: solid lines between the row number, the inputs and the outputs, in the header and every row', E, async (page) => {
   const { newTable } = await import('../../core/logic.js');
   const t = newTable('maj', ['a', 'b', 'c'], ['y', 'z'], 'vhdl');
-  await makeProject(env, { name: 'TtLines', files: { 'src/maj.bool.json': JSON.stringify(t) } });
+  await makeProject(env, { name: 'TtLines', files: { 'xc3s250e/src/maj.bool.json': JSON.stringify(t) } });
   await page.openProject('TtLines');
-  await page.eval(() => window.SilinxApp.openTt('src/maj.bool.json'));
+  await page.eval(() => window.SilinxApp.openTt('xc3s250e/src/maj.bool.json'));
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .tt-table tr:nth-child(2)'), [], { what: 'the table' });
   // each row's cells' left borders: width and style (# a b c | y z)
   const rows = await page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .tt-table tr')].map((tr) => [...tr.children].map((c) => {
@@ -642,10 +642,10 @@ uiTest('#1120 Truth Table: solid lines between the row number, the inputs and th
 // two forms with theirs; the module in the form chosen; in Portuguese
 uiTest('#1427 Truth Table: Least gates and Least delay, every form\'s gates and delay; the HDL in the one chosen; Portuguese', E, async (page) => {
   const fa = { version: 1, name: 'fa', inputs: ['a', 'b', 'c'], outputs: ['s', 'co'], table: { s: '01101001', co: '00010111' }, exprs: {}, notes: '', form: 'sop', lang: 'vhdl' };
-  await makeProject(env, { name: 'TtCost', files: { 'src/fa.bool.json': JSON.stringify(fa, null, 2) } });
+  await makeProject(env, { name: 'TtCost', files: { 'xc3s250e/src/fa.bool.json': JSON.stringify(fa, null, 2) } });
   await page.openProject('TtCost');
-  await page.eval(() => window.SilinxApp.openTt('src/fa.bool.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'tt:src/fa.bool.json' && document.querySelector('.doc:not([hidden]) .tt-editor .tt-gates'), [], { what: 'truth table editor' });
+  await page.eval(() => window.SilinxApp.openTt('xc3s250e/src/fa.bool.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'tt:xc3s250e/src/fa.bool.json' && document.querySelector('.doc:not([hidden]) .tt-editor .tt-gates'), [], { what: 'truth table editor' });
   const T = '.doc:not([hidden]) .tt-editor';
   const circuits = () => page.eval((t) => Object.fromEntries(['kmap-res', 'qm', 'xor', 'nand', 'nor', 'gates', 'delay']
     .map((c) => [c, document.querySelector(`${t} .tt-${c} .tt-circuit`)?.textContent ?? null])), T);
@@ -660,8 +660,8 @@ uiTest('#1427 Truth Table: Least gates and Least delay, every form\'s gates and 
       ['Least delay', 's = a ⊕ b ⊕ c', true, 0, ['tt-cost: 1 term(s), 3 literal(s); gates: 1 XOR3', 'tt-circuit: As a circuit: 1 gate(s), delay 1']]]);
   // the module in the form of the fewest gates: s its XOR, co its minimal SOP; it simulates to the table
   await tickForm(page, 'gates', ['co', 's']);
-  await page.waitFor(async () => /least gates/.test(await (await fetch('/api/projects/TtCost/file?path=src%2Ffa.vhd')).text()), [], { what: 'the HDL of least gates', timeout: 15000 });
-  const vhd = await readWs(env, 'TtCost', 'src/fa.vhd');
+  await page.waitFor(async () => /least gates/.test(await (await fetch('/api/projects/TtCost/file?path=xc3s250e%2Fsrc%2Ffa.vhd')).text()), [], { what: 'the HDL of least gates', timeout: 15000 });
+  const vhd = await readWs(env, 'TtCost', 'xc3s250e/src/fa.vhd');
   assert.match(vhd, /^-- s = a ⊕ b ⊕ c {3}\(least gates: XOR form, 3 literal\(s\), 1 gate\(s\), delay 1\)$/m);
   assert.match(vhd, /^-- co = .* {3}\(least gates: minimal SOP, 6 literal\(s\), 4 gate\(s\), delay 2\)$/m);
   assert.deepEqual(simTable(vhd, 'fa.vhd', 'fa'), fa.table);
@@ -676,13 +676,13 @@ uiTest('#1427 Truth Table: Least gates and Least delay, every form\'s gates and 
 // #1492: the Notes box under a long table (5 or 6 inputs: 32, 64 rows) kept its rows, not squeezed by the scrolling column
 uiTest('#1492 Truth Table: the Notes box keeps its height under a table of 5 or 6 inputs, the column scrolling to it', E, async (page) => {
   const tt = (name, n) => JSON.stringify({ version: 1, name, inputs: ['a', 'b', 'c', 'd', 'e', 'g'].slice(0, n), outputs: ['f'], table: { f: '0'.repeat(2 ** n) }, exprs: {}, notes: '', form: 'sop', lang: 'vhdl' });
-  await makeProject(env, { name: 'TtNotes', files: { 'src/n3.bool.json': tt('n3', 3), 'src/n5.bool.json': tt('n5', 5), 'src/n6.bool.json': tt('n6', 6) } });
+  await makeProject(env, { name: 'TtNotes', files: { 'xc3s250e/src/n3.bool.json': tt('n3', 3), 'xc3s250e/src/n5.bool.json': tt('n5', 5), 'xc3s250e/src/n6.bool.json': tt('n6', 6) } });
   await page.setViewport(1366, 768);
   await page.openProject('TtNotes');
   const heights = {};
   for (const n of [3, 5, 6]) {
-    await page.eval((p) => window.SilinxApp.openTt(p), `src/n${n}.bool.json`);
-    await page.waitFor((p) => window.Silinx.active?.id === `tt:${p}` && document.querySelector('.doc:not([hidden]) .tt-notes'), [`src/n${n}.bool.json`], { what: `n${n}` });
+    await page.eval((p) => window.SilinxApp.openTt(p), `xc3s250e/src/n${n}.bool.json`);
+    await page.waitFor((p) => window.Silinx.active?.id === `tt:${p}` && document.querySelector('.doc:not([hidden]) .tt-notes'), [`xc3s250e/src/n${n}.bool.json`], { what: `n${n}` });
     heights[n] = await page.eval(() => {
       const t = document.querySelector('.doc:not([hidden]) .tt-notes'), lh = parseFloat(getComputedStyle(t).lineHeight) || 16;
       return Math.round(t.getBoundingClientRect().height) >= 3 * lh - 1 && t.getBoundingClientRect().width >= 220;
@@ -706,7 +706,7 @@ uiTest('#1407 Truth Table: the Karnaugh map of 5 or 6 inputs in 3D, its groups a
   const k2 = { version: 1, name: 'k2', inputs: ['a', 'b'], outputs: ['f'], table: { f: '0111' }, exprs: {}, notes: '', form: 'sop', lang: 'vhdl' };
   const col6 = Array.from({ length: 64 }, (_, m) => ((m & 0b000101) === 0b000101 ? '1' : '0')).join('');
   const k6 = { version: 1, name: 'k6', inputs: ['a', 'b', 'c', 'd', 'e', 'g'], outputs: ['f'], table: { f: col6 }, exprs: {}, notes: '', form: 'sop', lang: 'vhdl' };
-  await makeProject(env, { name: 'Tt3d', files: { 'src/k5.bool.json': JSON.stringify(k5), 'src/k2.bool.json': JSON.stringify(k2), 'src/k6.bool.json': JSON.stringify(k6) } });
+  await makeProject(env, { name: 'Tt3d', files: { 'xc3s250e/src/k5.bool.json': JSON.stringify(k5), 'xc3s250e/src/k2.bool.json': JSON.stringify(k2), 'xc3s250e/src/k6.bool.json': JSON.stringify(k6) } });
   await page.openProject('Tt3d');
   const T = '.doc:not([hidden]) .tt-editor';
   const open = async (f) => {
@@ -715,10 +715,10 @@ uiTest('#1407 Truth Table: the Karnaugh map of 5 or 6 inputs in 3D, its groups a
     await showKmap(page, T);   // (the map under its result, #4057)
   };
   // under 3 inputs: no 3D box
-  await open('src/k2.bool.json');
+  await open('xc3s250e/src/k2.bool.json');
   assert.equal(await page.eval((t) => document.querySelectorAll(`${t} .tt-k3d-on`).length, T), 0);
   // 5 inputs: flat at first; ticked, 2 layers, the group on both and a box (its 4 sides) between them
-  await open('src/k5.bool.json');
+  await open('xc3s250e/src/k5.bool.json');
   assert.ok(await page.eval((t) => !!document.querySelector(`${t} svg.tt-kmap`) && !document.querySelector(`${t} .tt-k3d`), T), 'flat at first');
   await page.click(`${T} .tt-k3d-on`);
   await page.waitFor((t) => !!document.querySelector(`${t} .tt-k3d`), [T], { what: '3D' });
@@ -760,7 +760,7 @@ uiTest('#1407 Truth Table: the Karnaugh map of 5 or 6 inputs in 3D, its groups a
   await page.click(`${T} .tt-k3d-cell[data-row="0"]`);
   await page.waitFor((t) => document.querySelector(`${t} .tt-k3d-cell[data-row="0"]`)?.classList.contains('v0'), [T], { what: 'cell 0 back to 0' });
   // 6 inputs: 4 layers in Gray order, the group on all four, a box between each neighbouring pair
-  await open('src/k6.bool.json');
+  await open('xc3s250e/src/k6.bool.json');
   // (each table its own 3D box, #3074: k6 opened flat, put in 3D)
   assert.ok(await page.eval((t) => !document.querySelector(`${t} .tt-k3d`) && !document.querySelector(`${t} .tt-k3d-on`).checked, T), 'k6 flat at first');
   await page.click(`${T} .tt-k3d-on`);
@@ -780,10 +780,10 @@ uiTest('#1407 Truth Table: the Karnaugh map of 5 or 6 inputs in 3D, its groups a
 uiTest('#2206 Truth Table: the 3D Karnaugh map stays inside the page and off the list of groups at any rotation', E, async (page) => {
   const col6 = Array.from({ length: 64 }, (_, m) => (m % 3 ? '1' : '0')).join('');
   const k6 = { version: 1, name: 'k6', inputs: ['a', 'b', 'c', 'd', 'e', 'g'], outputs: ['f'], table: { f: col6 }, exprs: {}, notes: '', form: 'sop', lang: 'vhdl' };
-  await makeProject(env, { name: 'Tt3dFit', files: { 'src/k6.bool.json': JSON.stringify(k6) } });
+  await makeProject(env, { name: 'Tt3dFit', files: { 'xc3s250e/src/k6.bool.json': JSON.stringify(k6) } });
   await page.openProject('Tt3dFit');
   const T = '.doc:not([hidden]) .tt-editor';
-  await page.eval((p) => window.SilinxApp.openTt(p), 'src/k6.bool.json');
+  await page.eval((p) => window.SilinxApp.openTt(p), 'xc3s250e/src/k6.bool.json');
   await page.waitFor((t) => document.querySelector(`${t} .tt-kmap-res`), [T], { what: 'K-map' });
   await showKmap(page, T);   // (#4057)
   await page.eval((t) => document.querySelector(`${t} .tt-k3d-on`).scrollIntoView({ block: 'center' }), T);   // (centred first: at the column's bottom edge its horizontal scroll bar may cover it)
@@ -818,7 +818,7 @@ uiTest('#1491 Truth Table: the 3D Karnaugh map draws each group as its exact sha
     ends: table('ends', I6, (m) => !(m & 0b010000) && !!(m & 0b000100)),      // b'·d: the first and last of four layers
     sides: table('sides', I6, (m) => !(m & 0b100000) && !(m & 0b000100)),     // a'·d': the left and right edges of layers 0 and 1 (c d the columns, #2924)
   };
-  await makeProject(env, { name: 'Tt3dShape', files: Object.fromEntries(Object.entries(tables).map(([k, d]) => [`src/${k}.bool.json`, JSON.stringify(d)])) });
+  await makeProject(env, { name: 'Tt3dShape', files: Object.fromEntries(Object.entries(tables).map(([k, d]) => [`xc3s250e/src/${k}.bool.json`, JSON.stringify(d)])) });
   await page.openProject('Tt3dShape');
   const T = '.doc:not([hidden]) .tt-editor';
   const open = async (f) => {
@@ -837,19 +837,19 @@ uiTest('#1491 Truth Table: the 3D Karnaugh map draws each group as its exact sha
   const cellsOf = (d, map) => [...d.table.f].flatMap((v, m) => (v === '1' && m >> 4 === [0, 1, 3, 2][map] ? [m] : []));
   // 5 inputs, c'·e': on each layer the four corners apart (each open on its two edges), joined by their 8 walls (b c on
   // the columns, d e on the rows, #2924: cell 2, d e = 10, at the bottom left)
-  await open('src/corners.bool.json');
+  await open('xc3s250e/src/corners.bool.json');
   const c = await solid();
   assert.deepEqual(c.pieces, ['0@0:0:TopLeft', '0@0:10:BottomRight', '0@0:2:BottomLeft', '0@0:8:TopRight', '0@1:16:TopLeft', '0@1:18:BottomLeft', '0@1:24:TopRight', '0@1:26:BottomRight']);
   assert.deepEqual([0, 1].map((m) => c.pieces.filter((p) => p.startsWith(`0@${m}:`)).map((p) => +p.split(':')[1]).sort((a, b) => a - b)), [cellsOf(tables.corners, 0), cellsOf(tables.corners, 1)]);
   assert.deepEqual(c.walls, ['0@0-1:0-0,0-0:bottom', '0@0-1:0-0,0-0:right', '0@0-1:0-0,3-3:bottom', '0@0-1:0-0,3-3:left', '0@0-1:3-3,0-0:right', '0@0-1:3-3,0-0:top', '0@0-1:3-3,3-3:left', '0@0-1:3-3,3-3:top']);
   // 6 inputs, b'·d: on the first and last layers (neighbours in Gray order), no walls through the two between
-  await open('src/ends.bool.json');
+  await open('xc3s250e/src/ends.bool.json');
   const e = await solid();
   assert.deepEqual(e.pieces.map((p) => p.split(':').slice(0, 1).concat(p.split(':')[2]).join(':')), ['0@0:', '0@3:']);
   assert.deepEqual(e.pieces.map((p) => p.split(':')[1]), [0, 3].map((m) => cellsOf(tables.ends, m).join(',')));
   assert.deepEqual(e.walls, []);
   // 6 inputs, a'·d': on layers 0 and 1 the left and right columns apart, each open on its edge, joined by 3 walls each
-  await open('src/sides.bool.json');
+  await open('xc3s250e/src/sides.bool.json');
   const s = await solid();
   assert.deepEqual(s.pieces.map((p) => p.replace(/:[\d,]+:/, ':')), ['0@0:Left', '0@0:Right', '0@1:Left', '0@1:Right']);
   assert.deepEqual([0, 1].map((m) => s.pieces.filter((p) => p.startsWith(`0@${m}:`)).flatMap((p) => p.split(':')[1].split(',').map(Number)).sort((a, b) => a - b)), [cellsOf(tables.sides, 0), cellsOf(tables.sides, 1)]);
@@ -860,10 +860,10 @@ uiTest('#1491 Truth Table: the 3D Karnaugh map draws each group as its exact sha
 // only what is typed after, never the undone text again; a shape typed in the other box then, with the table's outputs
 uiTest('#5268 Truth Table: Undo and Redo with a names box focused show the table\'s names in it, leaving it keeps the undone table', E, async (page) => {
   const d = { version: 1, name: 'lamps', inputs: ['a', 'b'], outputs: ['f', 'g'], table: { f: '0001', g: '0111' }, exprs: {}, notes: '', form: 'sop', lang: 'vhdl' };
-  await makeProject(env, { name: 'TtBoxUndo', files: { 'src/lamps.bool.json': JSON.stringify(d) } });
+  await makeProject(env, { name: 'TtBoxUndo', files: { 'xc3s250e/src/lamps.bool.json': JSON.stringify(d) } });
   await page.openProject('TtBoxUndo');
-  await page.eval(() => window.SilinxApp.openTt('src/lamps.bool.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'tt:src/lamps.bool.json' && document.querySelector('.doc:not([hidden]) .tt-editor'), [], { what: 'truth table editor' });
+  await page.eval(() => window.SilinxApp.openTt('xc3s250e/src/lamps.bool.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'tt:xc3s250e/src/lamps.bool.json' && document.querySelector('.doc:not([hidden]) .tt-editor'), [], { what: 'truth table editor' });
   const T = '.doc:not([hidden]) .tt-editor';
   const state = () => page.eval((t) => ({ focused: document.activeElement?.className, inputs: document.querySelector(`${t} .tt-inputs`).value, outputs: document.querySelector(`${t} .tt-outputs`).value, tabs: [...document.querySelectorAll(`${t} .tt-tab`)].map((x) => x.dataset.out) }), T);
   const retype = async (box, text) => {

@@ -8,6 +8,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { resolveBoard } from '../../server/devices.js';
+import { folderBase } from '../../core/import-source.js';
 import { TEXTS, untranslated } from './i18n-check.js';
 
 let env;
@@ -67,7 +68,7 @@ const TOP = { 'de1-soc': 'de1', 'de10-nano': 'dn', 'de2-115': 'd2', 'de2-115-hex
 
 /** The emulator open on `board` with its design. */
 async function emulatorOn(page, board, name, design = board) {
-  const file = `src/${TOP[design]}.vhd`;
+  const file = `${folderBase(board)}/src/${TOP[design]}.vhd`;   // (in the board's folder, #7200)
   await makeProject(env, { name, board, device: resolveBoard(board).device, files: { [file]: DESIGN[design] }, top: TOP[design] });
   await page.openProject(name);
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);

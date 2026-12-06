@@ -25,11 +25,11 @@ int f(int n) {
 `;
 
 uiTest('#1524 Silinx HLS: a .c file in the editor (C highlighting, the checks as lint marks), Check Syntax with the top function, the errors and their help; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CPj', files: { 'src/adder.c': GOOD, 'src/bad.c': BAD } });
+  await makeProject(env, { name: 'CPj', files: { 'xc3s250e/src/adder.c': GOOD, 'xc3s250e/src/bad.c': BAD } });
   await page.openProject('CPj');
   await page.showMessages();
-  await page.eval(() => window.SilinxApp.openFile('src/adder.c'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/adder.c' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/adder.c'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/adder.c' && window.Silinx.active.editor);
   // C's highlighting: the keywords and the types
   await page.waitFor(() => document.querySelectorAll('.doc:not([hidden]) .cm-content .tok-keyword, .doc:not([hidden]) .cm-content .tok-type').length > 0, [], { what: 'C highlighting' });
   // the printf warning marked in the editor
@@ -38,12 +38,12 @@ uiTest('#1524 Silinx HLS: a .c file in the editor (C highlighting, the checks as
   await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Check Syntax' });
   await page.waitConsole(/Process "Check Syntax" completed successfully with 1 warning\(s\)/);
   const log = await page.consoleText();
-  assert.match(log, /Analyzing Silinx HLS file "src\/adder\.c"/);
+  assert.match(log, /Analyzing Silinx HLS file "xc3s250e\/src\/adder\.c"/);
   assert.match(log, /Top function: adder/);
-  assert.match(log, /WARNING:SilinxC - "src\/adder\.c" Line 4: printf is ignored by synthesis \(it only prints in C simulation\)/);
+  assert.match(log, /WARNING:SilinxC - "xc3s250e\/src\/adder\.c" Line 4: printf is ignored by synthesis \(it only prints in C simulation\)/);
   // the bad file: its errors, each with its help, the editor marking them
-  await page.eval(() => window.SilinxApp.openFile('src/bad.c'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/bad.c' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/bad.c'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/bad.c' && window.Silinx.active.editor);
   await page.waitForSelector('.doc:not([hidden]) .cm-lint-marker-error', { timeout: 8000 });
   await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Check Syntax' });
   await page.waitConsole(/Process "Check Syntax" failed \(4 error\(s\), 0 warning\(s\)\)/);

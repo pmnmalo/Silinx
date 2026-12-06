@@ -31,7 +31,7 @@ const warnings = async (page) => {
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
   // (the console's: the Check Syntax the emulator runs first, its inputs the design does not read)
   assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /WARNING|ERROR/.test(l)), [
-    'WARNING:Silinx:647 - "src/emu7.vhd" Line 3: Input <clk> is never used.', 'WARNING:Silinx:647 - "src/emu7.vhd" Line 3: Input <btn<4:1>> is never used.']);
+    'WARNING:Silinx:647 - "basys3/src/emu7.vhd" Line 3: Input <clk> is never used.', 'WARNING:Silinx:647 - "basys3/src/emu7.vhd" Line 3: Input <btn<4:1>> is never used.']);
 };
 // what the board shows: the LEDs (rounded), the rightmost digit's lit segments (a..g)
 const settled = (page, want, what) => page.waitFor((w) => {
@@ -44,10 +44,10 @@ const LEDS = (...on) => Array.from({ length: 8 }, (_, k) => (on.includes(k) ? 1 
 
 /** A Basys 3 project with the design, its XDC the board's pins (Update Constraints). */
 async function basys3(page, name) {
-  await makeProject(env, { name, board: 'basys3', device: resolveBoard('basys3').device, files: { 'src/emu7.vhd': TOP }, top: 'emu7', constraints: 'constraints/emu7.xdc' });
+  await makeProject(env, { name, board: 'basys3', device: resolveBoard('basys3').device, files: { 'basys3/src/emu7.vhd': TOP }, top: 'emu7', constraints: 'basys3/constraints/emu7.xdc' });
   await page.openProject(name);
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
-  assert.match(await readWs(env, name, 'constraints/emu7.xdc'), /set_property -dict \{ PACKAGE_PIN V17 IOSTANDARD LVCMOS33 \} \[get_ports \{sw\[0\]\}\]/);
+  assert.match(await readWs(env, name, 'basys3/constraints/emu7.xdc'), /set_property -dict \{ PACKAGE_PIN V17 IOSTANDARD LVCMOS33 \} \[get_ports \{sw\[0\]\}\]/);
 }
 
 /** The emulator running, and reacting: SW0 and SW2 on, BTNC held; then all released. */
