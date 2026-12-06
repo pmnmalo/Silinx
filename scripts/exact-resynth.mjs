@@ -15,7 +15,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { EPFL_CIRCUITS, flows } from './collapse-cone.mjs';
+import { EPFL_CIRCUITS, flows, yosys } from './collapse-cone.mjs';
 
 const PY = path.join(path.dirname(fileURLToPath(import.meta.url)), 'exact-resynth.py');
 
@@ -185,13 +185,14 @@ export function sameOutputs(a, b, vectors = 4096) {
   return true;
 }
 
-/** A circuit mapped by #6624's best whole flow: its LUT netlist. */
+/** A circuit mapped by #6624's best whole flow: its LUT netlist. Each flow runs under collapse-cone's time limit
+ * (collapsing a big circuit's BDDs may never end: LEKO(G1296)'s ran for a day, #7472); one that fails or passes it is
+ * skipped. */
 async function mapped(blif, k) {
-  const { runYosys } = await import('@yowasp/yosys');
   let best = null;
   for (const cmd of Object.values(flows(k))) {
-    let f = null;
-    try { f = await runYosys(['-q', '-p', `read_blif in.blif; ${cmd}; opt_clean; write_blif out.blif`], { 'in.blif': blif }, { stdout: null, stderr: null, decodeASCII: false, fetchProgress: () => {} }); } catch { continue; }
+    const f = await yosys(blif, `${cmd}; opt_clean; write_blif out.blif`);
+    if (!f) continue;
     const net = readLuts(new TextDecoder().decode(f['out.blif']));
     if (!best || lutCount(net) < lutCount(best)) best = net;
   }

@@ -99,3 +99,10 @@ test('a changed circuit is caught by the simulation', () => {
   bad.nodes.get('y').tt = [0, 1, 1, 0];
   assert.equal(sameOutputs(net, bad), false);
 });
+
+test('#7472 regression: the first mapping runs under a time limit, a flow that passes it skipped', async () => {
+  const { yosys } = await import('../scripts/collapse-cone.mjs');
+  assert.equal(await yosys(XOR3, 'opt; write_blif out.blif', 0.001), null);
+  const f = await yosys(XOR3, 'write_blif out.blif', 120);
+  assert.ok(sameOutputs(readLuts(XOR3), readLuts(new TextDecoder().decode(f['out.blif']))));
+});

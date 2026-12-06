@@ -201,7 +201,9 @@ The per-cone choice beats both whole flows on four of the eleven EPFL circuits: 
 | LEKO(G125) | 525 | 564 | 558 | 1.1% |
 | LEKO(G625) | 3500 | 3858 | 3813 | 1.2% |
 | LEKO(G36) | 120 | 125 | 124 | 0.8% |
-| LEKO(G216) | 1080 | 1147 | 1141 | 0.5% |
+| LEKO(G216) | 1080 | 1147 | 1140 | 0.6% |
+| LEKO(G1296) | 8640 | 9283 | 9219 | 0.7% |
+| LEKU-CB | 70 | 94 | 87 | 7.4% |
 | EPFL arbiter | 259 | 1392 | 1385 | 0.5% |
 | EPFL cavlc | 46 | 114 | 108 | 5.3% |
 | EPFL ctrl | 25 | 28 | 28 | 0% |
@@ -214,7 +216,7 @@ The per-cone choice beats both whole flows on four of the eleven EPFL circuits: 
 | EPFL adder | 129 | 200 | 185 | 7.5% |
 | EPFL bar | 512 | 512 | 512 | 0% |
 
-Most windows are proved infeasible: the solver shows that no network with one LUT fewer exists, so `&satlut` has already left 4-LUT windows locally optimal. The gains are 0–2%, except where the mapping leaves local slack (adder 7.5%, cavlc 5.3%, int2float 4.7%). They do not close the gap to the records: those need windows of tens of LUTs and hours of SAT [@reichl2024eslim]. LEKO(G1296) and LEKU were not measured, because their first mapping did not finish within a day.
+Most windows are proved infeasible: the solver shows that no network with one LUT fewer exists, so `&satlut` has already left 4-LUT windows locally optimal. The gains are 0–2%, except where the mapping leaves local slack (adder 7.5%, LEKU-CB 7.4%, cavlc 5.3%, int2float 4.7%). They do not close the gap to the records: those need windows of tens of LUTs and hours of SAT [@reichl2024eslim]. LEKU-CB gains 7.4% (94 to 87 LUTs, 1.24× its bound instead of 1.34×): the collapsed mapping leaves slack there. Each flow of the first mapping runs under a 600 s limit, and a flow that passes it is skipped (#7472): without the limit, collapsing LEKO(G1296) ran for a day. LEKU-CD' (25 separate parts) was not run.
 
 **Recipe choice is a gap of its own.** Different recipes change QoR by double-digit percentages: 13% average for DRiLLS (p. 1) [@hosny2020drills] and ~30% area on some designs for FlowTune (p. 10) [@neto2023flowtune]. A fixed default script, such as the one an open flow runs, therefore sits at a design-dependent distance from the best reachable recipe. That distance is itself only bounded empirically.
 
