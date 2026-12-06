@@ -144,6 +144,16 @@ const SIM_CHUNK = 20_000;   // time steps between two looks at the clock and at 
 export const SIM_TESTING = { onRun: null, onYield: null };
 const nth = n => n.toLocaleString('en-US');
 
+// a simulation's yield: a timer's wait, and more while the file system has a request of another call's (#7462: on Windows a
+// read takes longer than the timer, and another call's reads went through one a yield), up to YIELD_MS
+const YIELD_MS = 10;
+const fsWaiting = () => process.getActiveResourcesInfo().some(r => r.startsWith('FSReq'));
+async function simYield() {
+  const end = Date.now() + YIELD_MS;
+  do await new Promise(r => setTimeout(r, 1));
+  while (fsWaiting() && Date.now() < end);
+}
+
 /** The simulation run to `until` (ps) in chunks: its status, and the limit that stopped it (null: none; steps: the
  *  time steps' limit, SIM_LIMITS.steps). */
 export async function runBounded(sim, until, { timeoutS, signal, steps: maxSteps = SIM_LIMITS.steps }) {
@@ -164,7 +174,7 @@ export async function runBounded(sim, until, { timeoutS, signal, steps: maxSteps
     // (the server reads a cancellation between two chunks; a timer's wait, not setImmediate's, so that the event loop
     // waits for the file system there and another project's call goes on through its reads at once, not one read a
     // chunk, #5065: 1 s, not 5, to answer project_info during a simulation; no slower a simulation)
-    if (Date.now() - lastYield > 50) { await new Promise(r => setTimeout(r, 1)); lastYield = Date.now(); SIM_TESTING.onYield?.(); }
+    if (Date.now() - lastYield > 50) { await simYield(); lastYield = Date.now(); SIM_TESTING.onYield?.(); }
     if (signal?.aborted) throw toolError('cancelled');
   }
 }
