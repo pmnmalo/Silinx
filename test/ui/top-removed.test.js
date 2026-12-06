@@ -31,7 +31,7 @@ const NOW = (old, top) => `The top-level module '${old}' is no longer in the pro
 const SET = (old) => `The top-level module '${old}' is no longer in the project: set the top module (a module's right-click menu: Set as Top Module).`;
 
 uiTest('#253 Remove from Project of the top module: the module left becomes the top (I/O Pin Planning shows its buses); one Undo brings the old top back', E, async (page) => {
-  await makeProject(env, { name: 'TopGone', top: 'top', board: 'basys2', files: { 'src/top.vhd': TOP, 'src/conv.vhd': CONV } });
+  await makeProject(env, { name: 'TopGone', top: 'top', board: 'basys2', files: { 'basys2/src/top.vhd': TOP, 'basys2/src/conv.vhd': CONV } });
   await page.openProject('TopGone');
   await page.treeRow('#hier', 'top', { right: true, exact: true });
   await page.click('body > .menu-popup .mi', { text: 'Remove from Project' });
@@ -50,7 +50,7 @@ uiTest('#253 Remove from Project of the top module: the module left becomes the 
   await page.menu('Edit', 'Undo Remove from Project');
   await page.waitFor(() => window.Silinx.project?.top === 'top', [], { what: 'top the top again' });
   await savedTop(page, 'TopGone', 'top');
-  assert.deepEqual((await project('TopGone')).files.map((f) => f.path).sort(), ['src/conv.vhd', 'src/top.vhd']);
+  assert.deepEqual((await project('TopGone')).files.map((f) => f.path).sort(), ['basys2/src/conv.vhd', 'basys2/src/top.vhd']);
 });
 
 uiTest('#253 a project saved with a top it no longer has: mended when opened (the one module left), or none and a warning when several are left', E, async (page) => {

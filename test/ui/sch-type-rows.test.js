@@ -20,9 +20,9 @@ uiTest('#2122 schematic: pins per bit, the type inside each row\'s shape (gates,
     sym('S5', 'buf', 250, 400, { width: 3, bits: true }), sym('S6', 'tbuf', 400, 400, { width: 5, bits: true, enable: 'E' }),
     sym('S7', 'tbuf', 550, 400, { width: 3, bits: true, enable: 'T' }), sym('S8', 'mux2', 700, 100, { width: 3, bits: true }),
     sym('S9', 'inv', 700, 400, { width: 4, bits: true }, 90));
-  await makeProject(env, { name: 'TypeRows', files: { 'src/tr.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'TypeRows', files: { 'xc3s250e/src/tr.sch.json': JSON.stringify(doc) } });
   await page.openProject('TypeRows');
-  await page.eval(() => window.SilinxApp.openSch('src/tr.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/tr.sch.json'));
   await page.waitFor((d) => document.querySelectorAll(`${d} .se-svg g.sym`).length === 9, [D], { what: 'drawn' });
   // each symbol's labels, and in how many of its shapes (filled paths: the gates, triangles, trapezoids) each one's
   // centre is

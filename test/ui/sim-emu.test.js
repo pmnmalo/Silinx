@@ -104,7 +104,7 @@ const digit = (page, k) => page.eval((i) => window.Silinx.active.view.outputs?.d
 // = FALSE): the emulator does not drive the clk port at 50 MHz, LD0 takes SW0 only at a press of BTN0
 uiTest('board emulator: a manual clock on a button (BTN0) — the flip-flop takes the switch only at a press', E, async (page) => {
   const fx = (f) => fs.readFileSync(path.join(ROOT, 'test/fixtures/open-flow/feat_manual_clock', f), 'utf8');
-  await makeProject(env, { name: 'EmuManual', board: 'basys2', top: 'top', constraints: 'constraints/manual.ucf', files: { 'src/top.vhd': fx('top.vhd'), 'constraints/manual.ucf': fx('manual.ucf') } });
+  await makeProject(env, { name: 'EmuManual', board: 'basys2', top: 'top', constraints: 'basys2/constraints/manual.ucf', files: { 'basys2/src/top.vhd': fx('top.vhd'), 'basys2/constraints/manual.ucf': fx('manual.ucf') } });
   await page.openProject('EmuManual');
   await page.menu('Tools', 'Board Emulator');
   await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view && document.querySelector('.doc:not([hidden]) .emu-pcb'), [], { what: 'emulator open' });
@@ -464,7 +464,7 @@ const NOSIG_SHOWN = () => { const e = document.querySelector('.doc:not([hidden])
 const pixel = (page, x, y) => page.eval((px, py) => [...document.querySelector('.doc:not([hidden]) .emu-vga canvas').getContext('2d').getImageData(px, py, 1, 1).data.slice(0, 3)], x, y);
 uiTest('board emulator: the VGA monitor draws the picture the design scans out, its timing measured; the event-driven engine cannot (and in Portuguese)', E, async (page) => {
   const bars = fs.readFileSync(path.join(ROOT, 'test/fixtures/compiled-sim/vga_bars.vhd'), 'utf8');
-  await makeProject(env, { name: 'EmuVga', board: 'basys2', top: 'vga_bars', constraints: 'constraints/vga.ucf', files: { 'src/vga_bars.vhd': bars, 'constraints/vga.ucf': VGA_UCF } });
+  await makeProject(env, { name: 'EmuVga', board: 'basys2', top: 'vga_bars', constraints: 'basys2/constraints/vga.ucf', files: { 'basys2/src/vga_bars.vhd': bars, 'basys2/constraints/vga.ucf': VGA_UCF } });
   await page.openProject('EmuVga');
   await page.menu('Tools', 'Board Emulator');
   await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running' });

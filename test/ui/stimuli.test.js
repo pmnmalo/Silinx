@@ -56,7 +56,7 @@ const simulate = async (page, mod) => {
 };
 
 uiTest('ISim stimuli (#336): Edit Stimuli, timing, clicks on the inputs, a bus value, expected outputs checked and filled in, saved, Save as Test Bench, Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'StimPj', top: 'ctr', files: { 'src/ctr.vhd': CTR } });
+  await makeProject(env, { name: 'StimPj', top: 'ctr', files: { 'xc3s250e/src/ctr.vhd': CTR } });
   await page.openProject('StimPj');
   await page.setView('sim');
   await simulate(page, 'ctr');
@@ -172,7 +172,7 @@ uiTest('ISim stimuli (#336): Edit Stimuli, timing, clicks on the inputs, a bus v
   await page.waitFor(() => [...document.querySelectorAll('.dlg-overlay')].pop()?.querySelector('input'), [], { what: 'test bench name' });
   assert.equal(await page.eval(() => [...document.querySelectorAll('.dlg-overlay')].pop().querySelector('input').value), 'tb_ctr');
   await page.click('.dlg-overlay .dlg-buttons button', { text: 'OK' });
-  await page.waitFor(async () => (await (await fetch('/api/projects/StimPj')).json()).files.some((f) => f.path === 'src/tb_ctr.vhd' && f.role === 'sim'), [], { what: 'tb_ctr.vhd, simulation', timeout: 20000 });
+  await page.waitFor(async () => (await (await fetch('/api/projects/StimPj')).json()).files.some((f) => f.path === 'xc3s250e/src/tb_ctr.vhd' && f.role === 'sim'), [], { what: 'tb_ctr.vhd, simulation', timeout: 20000 });
   // the open simulation's tree lists it at once, no reload of the page (#1364)
   await page.waitFor((d) => [...document.querySelectorAll(`${d} .isim-tree > li > .row .lbl`)].some((e) => e.textContent === 'tb_ctr'), [DOC], { what: 'tb_ctr in the tree', timeout: 5000 });
   await simulate(page, 'tb_ctr');
@@ -198,7 +198,7 @@ end sim;
 `;
 uiTest('ISim stimuli (#336) of a test bench: the inputs of its unit under test, forced over the bench in that simulation only (#1380)', E, async (page) => {
   // (stimuli kept for the bench before #1380: dropped, not applied)
-  await makeProject(env, { name: 'StimTb', top: 'ctr', files: { 'src/ctr.vhd': CTR, 'sim/tb_ctr.vhd': TB }, roles: { 'sim/tb_ctr.vhd': 'sim' } });
+  await makeProject(env, { name: 'StimTb', top: 'ctr', files: { 'xc3s250e/src/ctr.vhd': CTR, 'xc3s250e/sim/tb_ctr.vhd': TB }, roles: { 'xc3s250e/sim/tb_ctr.vhd': 'sim' } });
   const j0 = JSON.parse(await readWs(env, 'StimTb', 'silinx.json'));
   await writeWs(env, 'StimTb', 'silinx.json', JSON.stringify({ ...j0, stimuli: { tb_ctr: { version: 1, clock: null, periodNs: 20, stepNs: 10, cycles: 2, inputs: { en: ['1', '1'] }, expected: {} } } }));
   await page.openProject('StimTb');
@@ -226,7 +226,7 @@ uiTest('ISim stimuli (#336) of a test bench: the inputs of its unit under test, 
   await page.waitFor(() => [...document.querySelectorAll('.dlg-overlay')].pop()?.querySelector('input'), [], { what: 'test bench name' });
   assert.equal(await page.eval(() => [...document.querySelectorAll('.dlg-overlay')].pop().querySelector('input').value), 'tb_ctr_2');
   await page.click('.dlg-overlay .dlg-buttons button', { text: 'OK' });
-  await page.waitFor(async () => (await (await fetch('/api/projects/StimTb')).json()).files.some((f) => f.path === 'src/tb_ctr_2.vhd' && f.role === 'sim'), [], { what: 'tb_ctr_2.vhd', timeout: 20000 });
+  await page.waitFor(async () => (await (await fetch('/api/projects/StimTb')).json()).files.some((f) => f.path === 'xc3s250e/src/tb_ctr_2.vhd' && f.role === 'sim'), [], { what: 'tb_ctr_2.vhd', timeout: 20000 });
   await simulate(page, 'tb_ctr_2');
   await page.waitFor((d) => /TEST PASSED: 6 vector/.test(Array.from(document.querySelector(`${d} .isim-console`)?.children || [], (e) => e.textContent).join('\n')), [DOC], { what: 'TEST PASSED', timeout: 20000 });
   // tb_ctr simulated again: its own inputs (en 0: q stays 0000), no stimuli
@@ -286,7 +286,7 @@ async function editBits(page) {
 }
 
 uiTest('#919 ISim stimuli: a bus expanded, its bits clicked one at a time (an input\'s, an expected output\'s), the bus whole again, saved, Save as Test Bench, Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'StimBits', top: 'ctr', files: { 'src/ctr.vhd': CTR } });
+  await makeProject(env, { name: 'StimBits', top: 'ctr', files: { 'xc3s250e/src/ctr.vhd': CTR } });
   await page.openProject('StimBits');
   await page.setView('sim');
   await simulate(page, 'ctr');
@@ -328,7 +328,7 @@ uiTest('#919 ISim stimuli: a bus expanded, its bits clicked one at a time (an in
   await page.click(`${DOC} .isim-stimbar [data-stim=save]`);
   await page.waitFor(() => [...document.querySelectorAll('.dlg-overlay')].pop()?.querySelector('input'), [], { what: 'test bench name' });
   await page.click('.dlg-overlay .dlg-buttons button', { text: 'OK' });
-  await page.waitFor(async () => (await (await fetch('/api/projects/StimBits')).json()).files.some((f) => f.path === 'src/tb_ctr.vhd' && f.role === 'sim'), [], { what: 'tb_ctr.vhd', timeout: 20000 });
+  await page.waitFor(async () => (await (await fetch('/api/projects/StimBits')).json()).files.some((f) => f.path === 'xc3s250e/src/tb_ctr.vhd' && f.role === 'sim'), [], { what: 'tb_ctr.vhd', timeout: 20000 });
   await simulate(page, 'tb_ctr');
   await page.waitFor((d) => /TEST PASSED: 8 vector/.test(Array.from(document.querySelector(`${d} .isim-console`)?.children || [], (e) => e.textContent).join('\n')), [DOC], { what: 'TEST PASSED', timeout: 20000 });
   assert.doesNotMatch(await consoleText(page), /Error|Warning/);

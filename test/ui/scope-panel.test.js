@@ -39,10 +39,10 @@ const panel = (page) => page.eval((o, keys) => ({
 const shown = (page, re) => page.waitFor((o, src) => [...document.querySelectorAll(`${o} text`)].some((t) => new RegExp(src).test(t.textContent)), [OSC, re.source], { what: String(re) });
 
 uiTest('#6803 the oscilloscope\'s front panel: each key\'s legend and tip, its own colours; each key does its job while trying it; the generator\'s DUTY; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'ScopePanel', top: '', files: { 'src/osc.circ.json': JSON.stringify(CIRC, null, 2), 'src/fg.circ.json': JSON.stringify(FG, null, 2) } });
+  await makeProject(env, { name: 'ScopePanel', top: '', files: { 'xc3s250e/src/osc.circ.json': JSON.stringify(CIRC, null, 2), 'xc3s250e/src/fg.circ.json': JSON.stringify(FG, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('ScopePanel');
-  await page.eval(() => window.SilinxApp.openFile('src/osc.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/osc.circ.json'));
   await page.waitFor((o) => document.querySelector(`${o} .circ-scope-screen`), [OSC], { what: 'the scope drawn' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
   // not trying it: every key labelled, its legend over it, its tip; each channel's line, nothing measured yet
@@ -87,7 +87,7 @@ uiTest('#6803 the oscilloscope\'s front panel: each key\'s legend and tip, its o
   await page.key('Escape');
   await page.waitFor((ed) => !document.querySelector(ed).classList.contains('circ-simulating'), [ED], { what: 'stopped' });
   // the function generator: its duty cycle's DUTY legend and its keys' tips
-  await page.eval(() => window.SilinxApp.openFile('src/fg.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/fg.circ.json'));
   const FG1 = `${ED} .circ-canvas [data-id=FG1]`;
   await page.waitFor((f) => document.querySelector(`${f} .circ-bench-legend`), [FG1], { what: 'the generator drawn' });
   const gen = () => page.eval((f) => [document.querySelector(`${f} .circ-bench-legend`).textContent, ...['sense-down', 'sense-up'].map((k) => document.querySelector(`${f} [data-input="${k}"] title`).textContent)], FG1);

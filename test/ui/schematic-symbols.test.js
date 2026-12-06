@@ -71,9 +71,9 @@ uiTest('#4113 Settings ▸ Schematic Symbols: IEEE by default; IEC chosen with a
   }), 'ieee');
   const doc = design();
   doc.wires.push({ id: 'W1', points: [P(180, 120), P(300, 130)] });
-  await makeProject(env, { name: 'GateSymbols', files: { 'src/gs.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'GateSymbols', files: { 'xc3s250e/src/gs.sch.json': JSON.stringify(doc) } });
   await page.openProject('GateSymbols');
-  await page.eval(() => window.SilinxApp.openSch('src/gs.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/gs.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym[data-kind=sym]`).length === 4, [ED], { what: 'drawn' });
   const doc0 = await page.eval(() => window.Silinx.active.schEditor.getDoc());
   const ieee = await drawn(page);
