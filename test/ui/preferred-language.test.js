@@ -75,10 +75,10 @@ uiTest('Design Properties, Preferred Language Verilog: the state diagram and the
   // the Design pane: the drawings' HDL badge [Verilog], last; the HDL modules as they were, but their translation badge
   // (#2693): [Verilog] on a VHDL module's row, none on the Verilog one's
   await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((r) => r.querySelector('.lbl').textContent.endsWith('traffic') && [...r.querySelectorAll('.badge')].some((b) => b.textContent === 'Verilog')), [], { what: 'the row of traffic with [Verilog]' });
-  assert.ok(before.includes('verilog u_display : sevenseg [Verilog*] [VHDL-2008] (sevenseg.v)'), before.join('\n'));
+  assert.ok(before.includes('verilog u_display : sevenseg [Verilog*] [VHDL-2008]'), before.join('\n'));
   // (the device's row its language, Verilog, #7192)
   assert.deepEqual(await rows(page), before.map((r) => (/^(fsm|algebra|chip) /.test(r) ? r.replace('[VHDL-2008]', '[Verilog]')
-    : r.replace('[VHDL-2008*] (', '[VHDL-2008*] [Verilog] (').replace('[Verilog*] [VHDL-2008] (', '[Verilog*] ('))));
+    : r.replace(/\[VHDL-2008\*\]$/, '[VHDL-2008*] [Verilog]').replace(/\[Verilog\*\] \[VHDL-2008\]$/, '[Verilog*]'))));   // (a row's badges last, its file its tip, #7576)
   // (a state diagram's row: its Schematic badge between, #4910, #4977)
   assert.ok(before.some((r) => /^fsm .*\[FSM\*\] (\[Schematic\] )?\[VHDL-2008\]/.test(r)) && before.some((r) => /^algebra .*\[VHDL-2008\]/.test(r)), before.join('\n'));
   // the open editor follows: its model in Verilog, linked to the Verilog file (its next edit keeps them)

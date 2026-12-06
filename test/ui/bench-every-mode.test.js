@@ -32,7 +32,7 @@ uiTest('#6834 a Circuit project is its bench: the top row the project\'s, its mo
   await open(page, 'LockBench', { template: 'lock-circuit', kind: 'design' });
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some(x => x.textContent.trim() === 'safe'), [], { what: 'the modules' });
   const r = await rows(page);
-  assert.deepEqual(r.slice(0, 2), ['LockBench (bench.circ.json)', '  safe (safe.sch.json)']);
+  assert.deepEqual(r.slice(0, 2), ['LockBench (bench.circ.json)', '  safe']);
   assert.ok(!r.some(x => /^\s*(Design|Bench|bench)\b/.test(x)), r.join('\n'));
   // (its badge, Circuit; opened: the bench in the Circuit editor)
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#hier .row[data-key="project"] .badge')].map(b => b.textContent)), ['Circuit']);
@@ -52,7 +52,7 @@ uiTest('#6834 a Circuit project is its bench: the top row the project\'s, its mo
 uiTest('#6834 an FPGA single device project is its bench: the board\'s device under the project\'s row, its modules under that; the bench holds the board, no warning', E, async (page) => {
   await open(page, 'BlinkyBench', { template: 'blinky-fpga' });
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some(x => x.textContent.trim() === 'top'), [], { what: 'the top' });
-  assert.deepEqual((await rows(page)).slice(0, 3), ['BlinkyBench (bench.circ.json)', '  Basys2 (xc3s250e-4-cp132)', '    top (top.vhd)']);
+  assert.deepEqual((await rows(page)).slice(0, 3), ['BlinkyBench (bench.circ.json)', '  Basys2 (xc3s250e-4-cp132)', '    top']);
   await page.eval(() => document.querySelector('#hier .row[data-key="project"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
   await page.waitFor(() => window.Silinx.active?.path === 'bench.circ.json' && !!window.Silinx.active.circuitEditor, [], { what: 'the bench opened' });
   assert.deepEqual(await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts.map(p => [p.id, p.type, p.label])), [['F1', 'fpga-basys2', 'basys2']]);

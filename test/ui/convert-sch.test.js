@@ -43,7 +43,8 @@ uiTest('Convert to Schematic of a behavioural Verilog module whose file holds an
   await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((r) => r.querySelector('.lbl').textContent === 'proc' && r.querySelector('.badge.base')?.textContent === 'Schematic'), [], { what: 'the [Schematic] badge' });
   assert.equal(await badgesOf(page, 'proc'), '[Schematic*] [Verilog]');
   assert.equal(await badgesOf(page, 'u_add : adder'), '[Verilog*] [VHDL-93]');
-  assert.equal(await page.eval(() => [...document.querySelectorAll('#hier .row')].find((r) => r.querySelector('.lbl').textContent === 'u_add : adder').querySelector('.meta').textContent), '(adder.v)');
+  // (its file its row's tip, #7576)
+  assert.equal(await page.eval(() => [...document.querySelectorAll('#hier .row')].find((r) => r.querySelector('.lbl').textContent === 'u_add : adder').title), 'xc3s250e/src/adder.v');
   // the files
   assert.equal(await readWs(env, 'Conv_v', 'xc3s250e/src/adder.v'), '`timescale 1ns / 1ps\n`define WORD 8\nmodule adder #(parameter N = 4) (input [N-1:0] a, b, output [N:0] s);\n  assign s = a + b;\nendmodule\n');
   const gen = await readWs(env, 'Conv_v', 'xc3s250e/src/proc.v');

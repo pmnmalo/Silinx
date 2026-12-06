@@ -253,7 +253,7 @@ uiTest('a schematic alone in the project (#177) gets its HDL file when the proje
   await page.openProject('SchTop');
   await page.waitConsole(/src\/gate\.vhd generated from xc3s250e\/src\/gate\.sch\.json \(every source has its HDL\)/);
   // the hierarchy: the module gate, drawn (its schematic's icon, the file in brackets), its HDL and schematic badges
-  await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((r) => r.querySelector('.lbl')?.textContent === 'gate' && /gate\.sch\.json/.test(r.textContent) && r.querySelectorAll('.badge').length === 2), [], { what: 'gate, a module of the project' });
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((r) => r.querySelector('.lbl')?.textContent === 'gate' && /gate\.sch\.json/.test(r.textContent + r.title) && r.querySelectorAll('.badge').length === 2), [], { what: 'gate, a module of the project' });
   assert.equal(JSON.parse(await readWs(env, 'SchTop', 'xc3s250e/src/gate.sch.json')).generatedFile, 'xc3s250e/src/gate.vhd');
   assert.equal(readStamp(await readWs(env, 'SchTop', 'xc3s250e/src/gate.vhd')).body, viewHdl('xc3s250e/src/gate.sch.json', JSON.stringify(doc)).text);
   await page.treeRow('#hier', 'gate', { right: true, exact: true });

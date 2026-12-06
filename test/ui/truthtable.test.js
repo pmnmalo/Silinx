@@ -132,7 +132,7 @@ uiTest('Truth Table: new table, cells, K-map and SOP, linked VHDL module followi
   assert.equal(simTable(vhd, 'maj3.vhd', 'maj3').f, '00010111');
   // the hierarchy shows the module with its table, its views as badges: the table the base, its
   // schematic (#694), the HDL (#207)
-  await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((r) => /maj3/.test(r.textContent) && /maj3\.bool\.json/.test(r.textContent)), [], { what: 'maj3 (maj3.bool.json) in the hierarchy' });
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((r) => /maj3/.test(r.textContent) && /maj3\.bool\.json/.test(r.textContent + r.title)), [], { what: 'maj3 (maj3.bool.json) in the hierarchy' });
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#hier .row')].filter((r) => r.querySelector('.lbl').textContent === 'maj3').map((r) => [...r.querySelectorAll('.badge')].map((b) => `${b.textContent}${b.classList.contains('base') ? '*' : ''}`))), [['Algebra*', 'Schematic', 'VHDL-93']]);
   // the HDL editor (opened) is read-only, its banner says so and links to the table (#1176)
   await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/maj3.vhd' && /^Read-only, generated from maj3\.bool\.json$/.test(document.querySelector('.doc:not([hidden]) [data-sync-banner]')?.textContent || ''), [], { what: 'HDL editor banner' });

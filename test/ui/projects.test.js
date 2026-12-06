@@ -1081,8 +1081,8 @@ uiTest('Remove from Project of a diagram (ASM chart): it leaves the hierarchy, t
   const { newModel } = await import('../../core/asm.js');
   await makeProject(env, { name: 'ExclPj', files: { 'xc3s250e/src/ctl.asm.json': JSON.stringify(newModel('ctl', 'vhdl'), null, 2) } });
   await page.openProject('ExclPj');
-  const inHier = () => page.eval(() => [...document.querySelectorAll('#hier .row')].some((r) => r.textContent.includes('ctl.asm.json')));
-  await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((r) => r.textContent.includes('ctl.asm.json')), [], { what: 'chart in the hierarchy' });
+  const inHier = () => page.eval(() => [...document.querySelectorAll('#hier .row')].some((r) => (r.textContent + r.title).includes('ctl.asm.json')));
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((r) => (r.textContent + r.title).includes('ctl.asm.json')), [], { what: 'chart in the hierarchy' });
   await page.leftTab('files');
   const idx = await page.waitFor(() => { const i = [...document.querySelectorAll('#files-page tr')].findIndex((tr) => tr.cells[0]?.textContent === 'xc3s250e/src/ctl.asm.json'); return i >= 0 ? i + 1 : 0; }) - 1;
   await page.rightClick('#files-page tr', { index: idx });
@@ -1092,7 +1092,7 @@ uiTest('Remove from Project of a diagram (ASM chart): it leaves the hierarchy, t
   assert.equal(await page.dialogCount(), 0, 'no question (#7399)');
   await fs.access(path.join(env.server.workspace, 'ExclPj', 'xc3s250e/src/ctl.asm.json'));
   await page.leftTab('design');
-  await page.waitFor(() => ![...document.querySelectorAll('#hier .row')].some((r) => r.textContent.includes('ctl.asm.json')), [], { what: 'chart left the hierarchy' });
+  await page.waitFor(() => ![...document.querySelectorAll('#hier .row')].some((r) => (r.textContent + r.title).includes('ctl.asm.json')), [], { what: 'chart left the hierarchy' });
   // the Edit menu has one Undo, which now undoes the removal; Ctrl+Z (outside an editor) does it
   const items = await page.openMenu('Edit');
   assert.ok(items.some((i) => i.label === 'Undo Remove from Project' && !i.disabled), items.map((i) => i.label).join(' | '));
@@ -1101,7 +1101,7 @@ uiTest('Remove from Project of a diagram (ASM chart): it leaves the hierarchy, t
   await page.eval(() => document.activeElement?.blur?.());
   await page.key('z', { modifiers: 2 });
   await page.waitFor(() => !(window.Silinx.project.excluded || []).includes('xc3s250e/src/ctl.asm.json'), [], { what: 'undo' });
-  await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((r) => r.textContent.includes('ctl.asm.json')), [], { what: 'chart back in the hierarchy' });
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((r) => (r.textContent + r.title).includes('ctl.asm.json')), [], { what: 'chart back in the hierarchy' });
   assert.ok(await inHier());
 });
 

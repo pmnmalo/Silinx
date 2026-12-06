@@ -258,10 +258,10 @@ test('usability: the project\'s model: a source of each kind: the Design pane\'s
   assert.deepEqual(KIND_NAMES.length, 16);
   // (one row per module by name, the drawing's badge first, [VHDL] last; the wizards' instances under theirs; the empty
   // ASM chart and state diagram rows of their files)
-  assert.deepEqual(m.rows(), ['add [C*] [VHDL-93] (add.c)', 'alu [VHDL-93*] (alu.vhd)', 'board [Circuit*] [Schematic] [VHDL-93] (board.circ.json)',
-    'clkgen [Clocking Wizard*] [VHDL-93] (clkgen.vhd)', '  u_bufg_clk0 : BUFG (primitive)', '  u_dcm : DCM_SP (primitive)', '  u_ibufg : IBUFG (primitive)',
-    'cnt [Verilog*] [VHDL-93] (cnt.v)', 'dec [Algebra*] [Schematic] [VHDL-93] (dec.bool.json)', 'mul [C++*] [VHDL-93] (mul.cpp)', 'net [Petri*] [FSM] [VHDL-93] (net.pn.json)',
-    'ram [Block Memory*] [VHDL-93] (ram.vhd)', '  u_ram_0_0 : RAMB16_S9 (primitive)', 'sheet [Schematic*] [VHDL-93] (sheet.sch.json)', 'seq.asm.json', 'ctl.fsm.json']);
+  assert.deepEqual(m.rows(), ['add [C*] [VHDL-93]', 'alu [VHDL-93*]', 'board [Circuit*] [Schematic] [VHDL-93]',
+    'clkgen [Clocking Wizard*] [VHDL-93]', '  u_bufg_clk0 : BUFG (primitive)', '  u_dcm : DCM_SP (primitive)', '  u_ibufg : IBUFG (primitive)',
+    'cnt [Verilog*] [VHDL-93]', 'dec [Algebra*] [Schematic] [VHDL-93]', 'mul [C++*] [VHDL-93]', 'net [Petri*] [FSM] [VHDL-93]',
+    'ram [Block Memory*] [VHDL-93]', '  u_ram_0_0 : RAMB16_S9 (primitive)', 'sheet [Schematic*] [VHDL-93]', 'seq.asm.json', 'ctl.fsm.json']);
   // (a single device's files in its folder, basys2/, #7200; the bench's file and a guided lab's at the root, #7426, #7299)
   assert.deepEqual(m.tree(), ['basys2/constraints/pins.ucf', 'basys2/sim/tb_alu.vhd', 'basys2/src/add.c', 'basys2/src/alu.vhd', 'basys2/src/board.circ.json',
     'basys2/src/board.vhd', 'basys2/src/clkgen.vhd', 'basys2/src/cnt.v', 'basys2/src/ctl.fsm.json', 'basys2/src/dec.bool.json', 'basys2/src/dec.vhd', 'basys2/src/mul.cpp',
@@ -282,7 +282,7 @@ test('usability: the project\'s model: a source of each kind: the Design pane\'s
 test('usability: the project\'s model: the top first, a source removed and back, a module renamed (its file, its editor, the bench\'s unit under test), a clone', () => {
   const m = everyKind();
   m.setTop('cnt');
-  assert.equal(m.rows()[0], '▲cnt [Verilog*] [VHDL-93] (cnt.v)');
+  assert.equal(m.rows()[0], '▲cnt [Verilog*] [VHDL-93]');
   m.closeDoc('file:labs/lab1.lab.json');
   assert.equal(m.active, 'file:basys2/src/mul.cpp', 'the tab before it in front');
   m.remove('net');

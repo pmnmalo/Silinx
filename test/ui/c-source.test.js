@@ -22,7 +22,7 @@ int mac(ap_int<8> a, ap_int<8> b, int *acc) {
 `;
 const row = (page, name) => page.eval((n) => {
   const r = [...document.querySelectorAll('#hier .row')].find((x) => x.querySelector('.lbl')?.textContent.trim() === n);
-  return r ? { badges: [...r.querySelectorAll('.badge')].map((b) => `${b.textContent}${b.classList.contains('base') ? '*' : ''}`), meta: r.querySelector('.meta')?.textContent } : null;
+  return r ? { badges: [...r.querySelectorAll('.badge')].map((b) => `${b.textContent}${b.classList.contains('base') ? '*' : ''}`), file: r.title.split('/').pop(), meta: r.querySelector('.meta')?.textContent ?? null } : null;   // (its file its tip, no meta, #7576)
 }, name);
 
 // the index among the Design pane's badges of text `text` of the row `name`'s
@@ -35,7 +35,7 @@ uiTest('#1531 Silinx HLS: a .c file a module of the project (its Design row, its
   await page.leftTab('design');
   // the module, from its top function: the C its base, its VHDL generated
   await page.waitFor(() => window.SilinxApp.S.modules.some((m) => m.name === 'mac'), [], { what: 'the module mac' });
-  assert.deepEqual(await row(page, 'mac'), { badges: ['C*', 'VHDL-93'], meta: '(mac.c)' });
+  assert.deepEqual(await row(page, 'mac'), { badges: ['C*', 'VHDL-93'], file: 'mac.c', meta: null });
   assert.deepEqual(await page.eval(() => window.SilinxApp.S.lib.modules.get('mac').ports.map((p) => p.name)),
     ['ap_rst', 'ap_start', 'ap_done', 'ap_idle', 'ap_ready', 'a', 'b', 'acc_i', 'acc_o', 'acc_o_ap_vld', 'ap_return']);
   // its VHDL, read-only, from the badge
@@ -194,7 +194,7 @@ uiTest('#2995 Silinx HLS: an RTL blackbox refused: the C\'s Design row marked, i
   await page.showMessages();
   await page.leftTab('design');
   await page.waitFor(() => window.SilinxApp.S.modules.some((m) => m.name === 'top'), [], { what: 'the C\'s module' });
-  assert.deepEqual(await row(page, 'top'), { badges: ['C++*', 'ASM', 'VHDL-93'], meta: '(top.cpp)' });
+  assert.deepEqual(await row(page, 'top'), { badges: ['C++*', 'ASM', 'VHDL-93'], file: 'top.cpp', meta: null });
   const save = async (path, text) => {
     await page.eval((f) => window.SilinxApp.openFile(f), path);
     await page.waitFor((f) => window.Silinx.active?.id === `file:${f}` && window.Silinx.active.editor, [path]);
@@ -207,7 +207,7 @@ uiTest('#2995 Silinx HLS: an RTL blackbox refused: the C\'s Design row marked, i
   await save('xc3s250e/src/msum.v', MSUM_V.split('m_q0').join('m_qq'));
   await page.waitFor(() => !window.SilinxApp.S.modules.some((m) => m.name === 'top'), [], { what: 'the C\'s module not made' });
   await page.leftTab('design');
-  assert.deepEqual(await row(page, 'top'), { badges: ['C++*', 'No HDL'], meta: '(top.cpp)' });
+  assert.deepEqual(await row(page, 'top'), { badges: ['C++*', 'No HDL'], file: 'top.cpp', meta: null });
   assert.equal(await page.eval(() => [...document.querySelectorAll('#hier .row')].find((x) => x.querySelector('.lbl')?.textContent.trim() === 'top').querySelectorAll('.badge')[1].title), 'Its HDL cannot be made: its errors are in the Console');
   assert.equal(await said(), 1);
   assert.equal(await page.eval(() => window.SilinxApp.S.project.top), 'top');
@@ -232,7 +232,7 @@ uiTest('#2995 Silinx HLS: an RTL blackbox refused: the C\'s Design row marked, i
   await save('xc3s250e/src/msum.v', MSUM_V);
   await page.waitFor(() => window.SilinxApp.S.modules.some((m) => m.name === 'top'), [], { what: 'the C\'s module again' });
   await page.leftTab('design');
-  assert.deepEqual(await row(page, 'top'), { badges: ['C++*', 'ASM', 'VHDL-93'], meta: '(top.cpp)' });
+  assert.deepEqual(await row(page, 'top'), { badges: ['C++*', 'ASM', 'VHDL-93'], file: 'top.cpp', meta: null });
   assert.equal(await said(), 1);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });
@@ -246,7 +246,7 @@ uiTest('#3022 Silinx HLS: a C source that calls no RTL blackbox made in a projec
   await page.showMessages();
   await page.leftTab('design');
   await page.waitFor(() => window.SilinxApp.S.modules.some((m) => m.name === 'f'), [], { what: 'the C\'s module' });
-  assert.deepEqual(await row(page, 'f'), { badges: ['C*', 'VHDL-93'], meta: '(other.c)' });
+  assert.deepEqual(await row(page, 'f'), { badges: ['C*', 'VHDL-93'], file: 'other.c', meta: null });
   const W = `WARNING:SilinxC - "xc3s250e/src/msum.json" Line 1: syn.blackbox: msum.json: the function 'msum' is not declared in the C sources: not used`;
   const check = async () => {
     const at = (await page.consoleText()).length;
