@@ -20,7 +20,7 @@ const SIM = '.doc:not([hidden])';
 const BENCH = 'bench.circ.json';
 // the example's bench (its Uno M1 at 0,0) with an LED from its D8 to its GND
 const uno = (name) => { const q = PARTS['arduino-uno'].pins.find((x) => x.name === name); return [q.dx, q.dy]; };
-const EX = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', 'uart-avr', BENCH), 'utf8'));
+const EX = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', 'uart-avr', 'bench/bench.circ.json'), 'utf8'));
 const WITH_LED = { ...EX, parts: [...EX.parts, { id: 'D1', type: 'led', x: 9, y: -4, color: 'green' }],
   wires: [{ id: 'w1', points: [uno('D8'), [9, -4]], color: 'blue' }, { id: 'w2', points: [[10, -4], uno('GND')], color: 'black' }] };
 const consoleLines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()).filter(Boolean));
