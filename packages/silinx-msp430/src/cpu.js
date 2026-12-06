@@ -40,6 +40,7 @@ export class Msp430 {
     this.interrupts = [];
     this.clockEvents = [];
     this.eventAt = null;          // (the cycle the clock event running was due at)
+    this.holdInterrupts = null;   // () → true while no interrupt may be taken (flash.js)
     this.onReset = null;          // (cause) after a reset
     this.resetCause = null;
     this.pendingReset = null;     // a PUC asked during an instruction (a wrong password), done after it
@@ -159,6 +160,8 @@ export class Msp430 {
   /** The interrupt accepted now, if one is pending (the highest vector first; a maskable one when GIE is set):
    *  its cycles, else 0. */
   acceptInterrupt() {
+    // (none while the G2553's flash is written or erased: SLAU144 §7.3.4)
+    if (this.holdInterrupts?.()) return 0;
     const gie = this.r[SR] & GIE;
     let best = null;
     for (const s of this.interrupts) {

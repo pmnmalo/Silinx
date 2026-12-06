@@ -1,5 +1,5 @@
 // The MSP430 emulator's devices (#6648): their memory maps (SLAS735J table 8, SLASE59F table 6-23), the G2553's flash
-// that the CPU cannot write, the FR2433's FRAM that SYSCFG0 protects and its vacant memory read as 0x3FFF, the resets
+// that the CPU writes only through its controller (locked at the reset: test/msp430-flash.test.js, #7362), the FR2433's FRAM that SYSCFG0 protects and its vacant memory read as 0x3FFF, the resets
 // (a power-on's, a PUC's: WDTCTL's and FRCTL0's wrong passwords, the PC out of range), the G2553 in LPM4 with its reset
 // vector erased; each said in the CPU's log, exactly. The loaders: Intel HEX and TI-TXT, their errors.
 import { test } from 'node:test';
@@ -52,11 +52,12 @@ for (const device of DEVICES) {
   });
 }
 
-test('#6648 the G2553\'s flash: the CPU\'s write is lost, said once; its information memory too; an erased reset vector: LPM4', () => {
+test('#6648 the G2553\'s flash: the CPU\'s write while its controller locks it is lost (an access violation, #7362), said once; its information memory too; an erased reset vector: LPM4', () => {
   const { cpu } = cpuWith(G2553, '\tmov #0x1234, &0xE000\n\tmov #0x5678, &0xE002\n\tmov #1, &0x1000\n\tjmp $');
   cpu.step(); cpu.step(); cpu.step();
   assert.deepEqual([cpu.bus.read16(0xe000), cpu.bus.read16(0xe002), cpu.bus.read16(0x1000)], [0xffff, 0xffff, 0xffff]);
-  assert.deepEqual(cpu.log, ['a write to the flash at 0xE000 by the CPU, lost (the flash controller writes it)']);
+  assert.deepEqual(cpu.log, ['a flash access violation (ACCVIFG): a write to the flash at 0xE000 while it is locked (FCTL3\'s LOCK): lost']);
+  assert.equal(cpu.bus.read16(0x012c), 0x965c, 'FCTL3: LOCKA, LOCK, WAIT, ACCVIFG');
   const blank = new Msp430('MSP430G2553');
   assert.deepEqual([blank.pc, blank.sr, blank.sleeping, blank.step()], [0xfffe, 0xf0, true, 0]);
   assert.deepEqual(blank.log, []);

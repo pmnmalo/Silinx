@@ -19,6 +19,9 @@ The core (phase 1 of #6648):
 - the low-power modes: the CPU off until an interrupt;
 - the memory maps: the G2553's flash written by its flash controller only, the FR2433's FRAM written unless
   SYSCFG0's PFWP and DFWP protect it, its vacant memory read as 0x3FFF;
+- the G2553's flash controller (#7362): FCTL1-FCTL3 with their password (KEYV's PUC), byte, word and block writes,
+  segment and mass erases, LOCK and LOCKA (segment A's calibration constants), the timing generator (fFTG, the
+  operations' times, BUSY and WAIT, the flash read as 0x3FFF meanwhile), the access violations (ACCVIFG, its NMI), EMEX;
 - the resets: power-on, and a PUC on the PC out of range, an illegal instruction, a wrong password in WDTCTL or
   FRCTL0; the G2553 in LPM4 when its reset vector is erased;
 - programs from Intel HEX and TI-TXT, and a small assembler (TI's and GNU's syntax).
@@ -59,7 +62,7 @@ time, not the end of the instruction under way), its messages with their times; 
 `crystal: false` is a G2553 whose LFXT1 has no crystal, as on the LaunchPad (ACLK from it stopped, OFIFG set again);
 `parseElf(bytes)` loads a program from its ELF, as objcopy writes it.
 
-Not yet: the G2553's flash controller; SPI's and I²C's slave modes.
+Not yet: SPI's and I²C's slave modes.
 
 ```js
 import { Msp430, assemble } from 'silinx-msp430';
