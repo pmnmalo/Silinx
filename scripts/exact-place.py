@@ -4,7 +4,9 @@ others and the carry chains fixed, minimising the critical path under a delay mo
 routed paths, then the HPWL; improvements are kept, and sweeps repeat until no window improves. Driven by
 scripts/exact-place.mjs, which places, routes and times the result with nextpnr.
 
-  python3 exact-place.py placed.json out.json [W] [seconds per window] [sweeps]
+  python3 exact-place.py placed.json out.json [W] [seconds per window] [sweeps] [grid|path]
+    grid: every window, sweep after sweep; path (#7481): windows centred on the critical path's LCs, the path found again
+    after every gain, at most [sweeps] rounds
   python3 exact-place.py --crit placed.json      the model's critical path (ps) and HPWL, no solver needed
 
 Copyright 2026 Pedro Maló. AGPL-3.0-only."""
@@ -14,6 +16,7 @@ if sys.argv[1] == '--crit':
 else:
     j = json.load(open(sys.argv[1])); OUT = sys.argv[2]
     W = int(sys.argv[3]) if len(sys.argv) > 3 else 3; TW = float(sys.argv[4]) if len(sys.argv) > 4 else 10; SW = int(sys.argv[5]) if len(sys.argv) > 5 else 3
+    MODE = sys.argv[6] if len(sys.argv) > 6 else 'grid'
 m = next(iter(j['modules'].values())); cells = m['cells']
 pos = lambda b: (lambda g: (int(g[0]), int(g[1]), int(g[2] or 0)))(re.match(r'X(\d+)/Y(\d+)/[a-z]*(\d*)$', b).groups())
 TILES = [(x, y) for x in range(1, 13) if x not in (3, 10) for y in range(1, 17)]
@@ -54,6 +57,33 @@ for n in lcs:
 carcs = [(cdrv[b], c) for c in lcs for b in (cells[c]['connections'].get('CIN') or []) if isinstance(b, int) and b in cdrv]
 # a carry-out into a LUT input (the chain's feed-out LC)
 coarcs = [(cdrv[b], c) for c in lcs for pin in ('I0', 'I1', 'I2', 'I3') for b in (cells[c]['connections'].get(pin) or []) if isinstance(b, int) and b in cdrv]
+# a combinational loop (a latch, a ring through a mux or a carry chain) has no arrival time: its closing arcs are
+# dropped, found by a depth-first search over the arrivals' graph (an LC's LUT output A and its carry C, unregistered)
+def _back_edges():
+    succ = collections.defaultdict(list)
+    for p, c, pin in parcs:
+        if key[p] is None:
+            succ[p, 'A'].append(((c, 'A'), ('p', p, c, pin)))
+            if pin in ('I1', 'I2'): succ[p, 'A'].append(((c, 'C'), ('p', p, c, pin)))
+    for p, c in carcs: succ[p, 'C'] += [((c, 'C'), ('c', p, c)), ((c, 'A'), ('c', p, c))]
+    for p, c in coarcs: succ[p, 'C'].append(((c, 'A'), ('o', p, c)))
+    state, back = {}, set()
+    for root in list(succ):
+        if root in state: continue
+        state[root] = 1; stack = [(root, iter(succ[root]))]
+        while stack:
+            n, it = stack[-1]
+            e = next(it, None)
+            if e is None: state[n] = 2; stack.pop(); continue
+            t, arc = e
+            if state.get(t) == 1: back.add(arc)
+            elif t not in state: state[t] = 1; stack.append((t, iter(succ[t])))
+    return back
+_back = _back_edges()
+parcs = [a for a in parcs if ('p',) + a not in _back]
+carcs = [a for a in carcs if ('c',) + a not in _back]
+coarcs = [a for a in coarcs if ('o',) + a not in _back]
+arcs = [(p, c) for p, c, _ in parcs]
 cin = collections.defaultdict(list)
 for p, c in carcs: cin[c].append(p)
 def wire(dx, dy):
@@ -87,6 +117,34 @@ def crit(P):
         if not ch: break
     ends = [A[n] for n in lcs if key[n] is not None] + [out(p) + wire(abs(P[p][0] - P[c][0]), abs(P[p][1] - P[c][1])) + 1130 for p, c in ctrlarcs]
     return max(ends)
+def critpath(P):
+    """The LCs of the model's critical path, from its endpoint back to its start (crit's arrivals, each node's latest
+    fan-in followed back)."""
+    A = {n: 0 for n in lcs}; C = {n: 0 for n in lcs}; pa = {}; pc = {}
+    out = lambda p: 540 if key[p] is not None else A[p]
+    for _ in range(len(lcs) + 2):
+        ch = False
+        for p, c, pin in parcs:
+            v = out(p) + wire(abs(P[p][0] - P[c][0]), abs(P[p][1] - P[c][1]))
+            if v + LOGIC[pin] > A[c]: A[c] = v + LOGIC[pin]; pa[c] = (p, 'A'); ch = True
+            if pin in ('I1', 'I2') and v + 260 > C[c]: C[c] = v + 260; pc[c] = (p, 'A'); ch = True
+        for p, c in carcs:
+            if C[p] + 130 > C[c]: C[c] = C[p] + 130; pc[c] = (p, 'C'); ch = True
+            if C[p] + LOGIC['I3'] > A[c]: A[c] = C[p] + LOGIC['I3']; pa[c] = (p, 'C'); ch = True
+        for p, c in coarcs:
+            if C[p] + 260 + LOGIC['I3'] > A[c]: A[c] = C[p] + 260 + LOGIC['I3']; pa[c] = (p, 'C'); ch = True
+        if not ch: break
+    ends = [(A[n], n, 'A') for n in lcs if key[n] is not None]
+    ends += [(out(p) + wire(abs(P[p][0] - P[c][0]), abs(P[p][1] - P[c][1])) + 1130, c, ('ctrl', p)) for p, c in ctrlarcs]
+    _, n, k = max(ends, key=lambda e: e[0])
+    path = [n]
+    if k != 'A': n, k = k[1], 'A'; path.append(n)
+    while True:
+        if k == 'A' and key[n] is not None and len(path) > 1: break     # (a register: the path's start)
+        nxt = (pa if k == 'A' else pc).get(n)
+        if not nxt or nxt[0] in path: break
+        n, k = nxt; path.append(n)
+    return path
 def hpwl(P): return sum(max(P[c][0] for c in s) - min(P[c][0] for c in s) + max(P[c][1] for c in s) - min(P[c][1] for c in s) for s in nets)
 def window(P, win, T):
     from ortools.sat.python import cp_model
@@ -170,7 +228,34 @@ P = {**fixed, **{n: slot0[n][:2] for n in lcs}}
 c0, h0 = crit(P), hpwl(P); t0 = time.time()
 if OUT is None:
     print(json.dumps({'lcs': len(lcs), 'crit_ps': c0, 'hpwl': h0})); sys.exit(0)
+def write(P, out):
+    # slots: chains keep theirs, the others fill their tile's free slots
+    usedslots = {slot0[n] for n in chained}; bel = {n: slot0[n] for n in chained}
+    for n in lcs:
+        if n in bel: continue
+        t = P[n]; s = next((t[0], t[1], z) for z in range(8) if (t[0], t[1], z) not in usedslots); usedslots.add(s); bel[n] = s
+    for n, (a, b, z) in bel.items(): cells[n]['attributes']['NEXTPNR_BEL'] = f'X{a}/Y{b}/lc{z}'
+    for nn in m['netnames'].values(): nn.get('attributes', {}).pop('ROUTING', None)
+    json.dump(j, open(out, 'w'))
 used = {P[n] for n in lcs}
+if MODE == 'path':
+    # windows centred on the critical path's tiles, the path found again after every gain, until none of its windows gains
+    seen = set(); rounds = 0
+    while True:
+        path = critpath(P); better = 0; rounds += 1
+        centres = list(dict.fromkeys(P[n] for n in path))
+        for cx, cy in centres:
+            win = [t for t in TILES if abs(t[0] - cx) <= W // 2 and abs(t[1] - cy) <= W // 2]
+            k = (tuple(sorted(win)), tuple(sorted(P[n] for n in lcs if P[n] in win)))
+            if k in seen: continue
+            seen.add(k)
+            r = window(P, win, TW)
+            if r and (crit(r[0]), hpwl(r[0])) < (crit(P), hpwl(P)): P = r[0]; better = 1; break
+        # every round's placement kept (OUT.<round>), for the router to choose among them (#7481)
+        if better: write(P, f'{OUT}.{rounds}')
+        print(json.dumps({'round': rounds, 'path': len(path), 'crit_ps': crit(P), 'hpwl': hpwl(P)}), flush=True)
+        if not better or rounds >= SW: break
+    SW = 0
 xs = sorted({t[0] for t in used}); ys = sorted({t[1] for t in used})
 for sweep in range(SW):
     better = 0; optimal = 0; nwin = 0
@@ -185,11 +270,4 @@ for sweep in range(SW):
     print(json.dumps({'sweep': sweep + 1, 'windows': nwin, 'optimal': optimal, 'improved': better, 'crit_ps': crit(P), 'hpwl': hpwl(P)}), flush=True)
     if not better: break
 print(json.dumps({'lcs': len(lcs), 'nextpnr': {'crit_ps': c0, 'hpwl': h0}, 'windowed': {'crit_ps': crit(P), 'hpwl': hpwl(P)}, 'seconds': round(time.time() - t0)}))
-# slots: chains keep theirs, the others fill their tile's free slots
-usedslots = {slot0[n] for n in chained}; bel = {n: slot0[n] for n in chained}
-for n in lcs:
-    if n in bel: continue
-    t = P[n]; s = next((t[0], t[1], z) for z in range(8) if (t[0], t[1], z) not in usedslots); usedslots.add(s); bel[n] = s
-for n, (a, b, z) in bel.items(): cells[n]['attributes']['NEXTPNR_BEL'] = f'X{a}/Y{b}/lc{z}'
-for nn in m['netnames'].values(): nn.get('attributes', {}).pop('ROUTING', None)
-json.dump(j, open(OUT, 'w'))
+write(P, OUT)

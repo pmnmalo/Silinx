@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { ORTOOLS, PINNED, exactPlace, fmax, hasOrTools, placeAndRoute, route, stripRouting } from '../scripts/exact-place.mjs';
+import { ORTOOLS, PINNED, exactPlace, exampleVerilog, fmax, hasOrTools, measure, placeAndRoute, route, stripRouting } from '../scripts/exact-place.mjs';
 
 const COUNTER = 'module cnt(input clk, input en, output [7:0] q);\n  reg [7:0] r = 0; always @(posedge clk) if (en) r <= r + 1; assign q = r;\nendmodule\n';
 const FSM = `module fsm(input clk, input [3:0] i, output reg [3:0] o);
@@ -84,4 +84,48 @@ test('the windowed re-placement is legal, routes, and is never worse in the mode
     const again = await route(fs.readFileSync(out, 'utf8'));
     assert.ok(fmax(again.report) > 0);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('#7481 regression: the delay model times vga-fpga\'s combinational loops through its carry chains, their closing arcs cut', { skip: !python && 'no python3' }, async () => {
+  const dir = tmp();
+  try {
+    const v = await exampleVerilog('vga-fpga');
+    const base = await placeAndRoute(v.verilog, v.top);
+    const file = path.join(dir, 'p.json');
+    fs.writeFileSync(file, base.placed);
+    const m = exactPlace(file);
+    assert.ok(m.crit_ps < 2 * 1e6 / fmax(base.report),   // (before: 388 ns, 49 times nextpnr's)
+      `model ${m.crit_ps} ps, nextpnr ${(1e6 / fmax(base.report)).toFixed(0)} ps`);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('#7481: an example as Verilog, a VHDL one too, placed and routed by Yosys and nextpnr', async () => {
+  const v = await exampleVerilog('isqrt-fpga');
+  assert.equal(v.top, 'isqrt_top');
+  const t = await exampleVerilog('traffic-fpga');
+  const base = await placeAndRoute(t.verilog, t.top);
+  assert.ok(fmax(base.report) > 50, `${fmax(base.report)} MHz`);
+});
+
+test('#7481: the windows on the critical path are legal, route, and are never worse in the model', { skip: !(python && hasOrTools()) && 'OR-Tools not installed' }, async () => {
+  const dir = tmp();
+  try {
+    const base = await placeAndRoute(FSM, 'fsm');
+    const inp = path.join(dir, 'p.json'), out = path.join(dir, 'w.json');
+    fs.writeFileSync(inp, base.placed);
+    const r = exactPlace(inp, out, { window: 5, seconds: 3, sweeps: 2, mode: 'path' });
+    assert.ok(r.windowed.crit_ps <= r.nextpnr.crit_ps);
+    const cells = Object.values(Object.values(JSON.parse(fs.readFileSync(out, 'utf8')).modules)[0].cells);
+    const bels = cells.map(c => c.attributes.NEXTPNR_BEL);
+    assert.equal(new Set(bels).size, bels.length, 'one cell per BEL');
+    assert.ok(fmax((await route(fs.readFileSync(out, 'utf8'))).report) > 0);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('#7481: route-verified, the result is never slower than nextpnr\'s, each gaining round a candidate', { skip: !(python && hasOrTools()) && 'OR-Tools not installed' }, async () => {
+  const r = await measure('fsm', FSM, 'fsm', 1, { window: 5, seconds: 3, sweeps: 3, mode: 'path' });
+  assert.ok(!r.failed, r.failed);
+  assert.ok(r.verified.mhz >= r.nextpnr.mhz && r.verified.mhz >= r.windowed.mhz, JSON.stringify(r));
+  assert.ok(r.verified.candidates >= 1);
+  assert.equal(r.verified.kept, r.verified.mhz > r.nextpnr.mhz ? 'windows' : 'nextpnr');
 });
