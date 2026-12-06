@@ -46,6 +46,9 @@ that costs nothing between its events:
   reply)`, `cpu.usciB0.i2c.attach(0x48, { start, write, read, stop })`;
 - the ADC (the G2553's ADC10, the FR2433's ADC): a pin's voltage (`cpu.adc.setInput('P1.4', 1.65)`), the temperature
   sensor, the references;
+- the G2553's Comparator_A+ (#7361): CA0..CA7 against each other or an internal reference (0.25 VCC, 0.5 VCC, the
+  diode's), CAEX, CASHORT, CAF's filter, CAIFG and its interrupt, CAOUT on P1.3 or P1.7 and as Timer0_A3's CCI1B
+  (`cpu.comparator.setInput('P1.1', 1.2)`, the ADC's voltages too, `cpu.comparator.out`);
 - the FR2433's RTC counter and its 32-bit hardware multiplier, MPY32 (the one msp430-gcc's code for it calls, libmul_f5).
 
 A System's node (phase 4a): `new Msp430Node({ device, image, crystal })`, its time in ps, `run(t1, inputEvents)` with
@@ -56,7 +59,7 @@ time, not the end of the instruction under way), its messages with their times; 
 `crystal: false` is a G2553 whose LFXT1 has no crystal, as on the LaunchPad (ACLK from it stopped, OFIFG set again);
 `parseElf(bytes)` loads a program from its ELF, as objcopy writes it.
 
-Not yet: the comparator, the G2553's flash controller; SPI's and I²C's slave modes.
+Not yet: the G2553's flash controller; SPI's and I²C's slave modes.
 
 ```js
 import { Msp430, assemble } from 'silinx-msp430';

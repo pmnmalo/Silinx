@@ -19,9 +19,9 @@ import { Msp430Calls, msp430Memory } from './msp430-debug.js';
 /** What silinx-msp430 models and what it does not (the node contract's fidelity notes, #5499). */
 export const MSP430_FIDELITY = [
   { kind: 'models', text: 'the MSP430 or MSP430X CPU instruction by instruction at MCLK, each instruction\'s cycles by TI\'s tables, its interrupts and low-power modes' },
-  { kind: 'models', text: 'the device\'s clocks, watchdog, ports with their pin interrupts and functions, Timer_A (PWM, compare, capture), UARTs, SPI and I²C masters, ADC, (the FR2433\'s) RTC counter and MPY32' },
+  { kind: 'models', text: 'the device\'s clocks, watchdog, ports with their pin interrupts and functions, Timer_A (PWM, compare, capture), UARTs, SPI and I²C masters, ADC, (the G2553\'s) Comparator_A+, (the FR2433\'s) RTC counter and MPY32' },
   { kind: 'approximates', text: 'the DCO at its calibrated or typical frequency (no spread, no drift), the FLL locked at once, a UART\'s received bit sampled once at its middle, an I²C slave answering in time (no clock stretching)' },
-  { kind: 'omits', text: 'SPI\'s and I²C\'s slave modes, the comparator, the G2553\'s flash controller, the FR2433\'s CRC, the LPMx.5 modes' },
+  { kind: 'omits', text: 'SPI\'s and I²C\'s slave modes, the G2553\'s flash controller, the FR2433\'s CRC, the LPMx.5 modes' },
 ];
 
 /** A firmware { name, data } as a program's bytes: an ELF (bytes), an Intel HEX or a TI-TXT (text); an Error when it is

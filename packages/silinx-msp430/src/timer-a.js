@@ -156,6 +156,9 @@ function timerA(cpu, t) {
     /** Its count now, and its outputs' levels (the output units'). */
     get count() { sync(); return s.r; },
     get outputs() { return [...s.out]; },
+    /** An internal capture input's level (the G2553's CAOUT on Timer0_A3's CCI1B, #7361): unit n's input A or B, an
+     *  edge captured when CCIS selects it. */
+    input(n, which, level) { if (n < t.units && ((s.cctl[n] >> 12) & 3) === (which === 'A' ? 0 : 1)) edge(n, level); },
     reset() { if (s.event) cpu.clearClockEvent(s.event); s.event = null; s.ticks = ticker.ticks(); },
   };
   return api;
