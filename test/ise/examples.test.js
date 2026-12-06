@@ -48,8 +48,9 @@ const ISE_WARNINGS = {
 };
 // on the Spartan-6, micro80's are fewer (XST's) and map's and par's on its register bank, as in ISE's project flow (#2679)
 const ISE_S6_WARNINGS = { 'micro80-fpga': MICRO80_S6_WARNINGS };
-// a board's own (its part's XST, #7337): the Mimas V2's XC6SLX9; the Spartan-3A Starter Kit's XC3S700A (map's, #7376)
-const ISE_BOARD_WARNINGS = { 'mimas-v2': { 'micro80-fpga': MICRO80_LX9_WARNINGS }, 's3a-starter': { 'micro80-fpga': micro80S3aWarnings('/work/src/src') } };
+// a board's own (its part's XST, #7337): the Mimas V2's XC6SLX9, the EDGE Spartan 6's the same die (#7364); the Spartan-3A
+// Starter Kit's XC3S700A (map's, #7376)
+const ISE_BOARD_WARNINGS = { 'mimas-v2': { 'micro80-fpga': MICRO80_LX9_WARNINGS }, 'edge-spartan6': { 'micro80-fpga': MICRO80_LX9_WARNINGS }, 's3a-starter': { 'micro80-fpga': micro80S3aWarnings('/work/src/src') } };
 // ISE's warnings on the clock on the Mimas V2 (#3709)
 const MIMAS_V2_CLOCK_WARNINGS = [];
 // ISE's warnings on the clock on the Elbert V2 (#3741, #3847)

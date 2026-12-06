@@ -208,10 +208,10 @@ test('docs: the boards the Silinx toolchain supports are the ones the code suppo
   }
   assert.match(read('docs/user/en/getting-started.md'), /For the Basys2 and Nexys2 boards, nothing/);
   // the Spartan-6 boards (#732)
-  assert.match(read('docs/user/en/getting-started.md'), /\*\*The Spartan-6 boards, the Nexys3, the\s+Atlys and the Mimas V2, too\*\*, in the browser and with Silinx running locally;/);
+  assert.match(read('docs/user/en/getting-started.md'), /\*\*The Spartan-6 boards, the Nexys3, the\s+Atlys, the Mimas V2 and the EDGE Spartan 6, too\*\*, in the browser and with Silinx running locally;/);
   // the Spartan-6 boards (#732: no developer flag), in the browser edition too (#2103, nextpnr the one engine since #2824), which is said so
   assert.deepEqual(SUPPORTED.filter(b => ['nexys3', 'atlys'].includes(b.board)).map(b => b.name), ['Nexys3', 'Atlys']);
-  assert.match(section, /the \*\*Nexys3, the Atlys and the Mimas V2\*\* [^.]*and in the browser edition \(#2103, #7337\)/);
+  assert.match(section, /the \*\*Nexys3, the Atlys, the Mimas V2 and the EDGE Spartan 6\*\* [^.]*and in the browser edition \(#2103, #7337, #7364\)/);
 });
 
 test('docs test: the interface\'s labels are read past comments with quotes in them (#127)', () => {

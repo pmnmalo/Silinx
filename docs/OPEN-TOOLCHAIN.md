@@ -37,12 +37,14 @@ switch). It is built by black-box observation, as described below.
 **Devices.** The Silinx toolchain is developed for the Spartan-3E: the XC3S250E (Basys2-250) first,
 then the other Spartan-3E boards (XC3S100E, XC3S500E, XC3S1200E: their bit databases share the
 tile types' bits with the XC3S250E's; packages/silinx-fpga/research/s3e-bitstream/README.md, stage F). **The Spartan-6 boards** (Nexys3,
-Atlys, Mimas V2) are in the Silinx toolchain of the local server and the browser (the browser too, #2103; nextpnr places and routes, #2824): it synthesizes, maps, places, routes, times and writes the
+Atlys, Mimas V2, EDGE Spartan 6) are in the Silinx toolchain of the local server and the browser (the browser too, #2103; nextpnr places and routes, #2824): it synthesizes, maps, places, routes, times and writes the
 bitstream of a design for the XC6SLX16 and the XC6SLX45 (#732), and for the Mimas V2's XC6SLX9 at its -2 speed grade
-(#7066, #7337: its own die's description, bit databases and chip database, and a -2 timing model fitted to ISE's trce). Its bit database (`packages/silinx-fpga/bitdb/s6`)
+(#7066, #7337: its own die's description, bit databases and chip database, and a -2 timing model fitted to ISE's trce), and for
+the EDGE Spartan 6's, the same die in the TQG144 (#7364: its own device description and chip database, its pads' bits the
+CSG324's by site). Its bit database (`packages/silinx-fpga/bitdb/s6`)
 was measured the same way against ISE 14.7's bitgen; the examples on every board, routed by the Silinx
 toolchain, give byte for byte the bitstream ISE's bitgen writes for the same routing, which ISE's DRC finds no error
-in (`npm run check:open-flow` on a Nexys3, Atlys or Mimas V2 project, and the nightly ISE tests), and its static timing is fitted to ISE's trce (each constraint within 5 % of its slack or 2.5 % of the period,
+in (`npm run check:open-flow` on a Nexys3, Atlys, Mimas V2 or EDGE Spartan 6 project, and the nightly ISE tests), and its static timing is fitted to ISE's trce (each constraint within 5 % of its slack or 2.5 % of the period,
 #731). The Atlys has no seven-segment display or VGA of its own: Silinx puts them on its VHDCI connector, as a
 Digilent VmodBB wires them. What it does not cover yet: a DCM's or PLL's configurations beyond the ones measured
 (#2025; the plan and the results:

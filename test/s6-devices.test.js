@@ -20,11 +20,12 @@ import { loadDeviceCache } from '../packages/silinx-fpga/src/fpga/device-node.js
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DEV = (part, pkg = 'csg324') => ({ family: 'spartan6', part, package: pkg, speed: '-3' });
 
-test('S6_DEVICES: the parts of the Nexys3, the Atlys and the Mimas V2 (their boards\' devices, #7337), UG380\'s IDCODE, frame length and configuration size', () => {
+test('S6_DEVICES: the parts of the Nexys3, the Atlys, the Mimas V2 and the EDGE Spartan 6 (their boards\' devices, #7337, #7364), UG380\'s IDCODE, frame length and configuration size', () => {
   assert.deepEqual(Object.keys(S6_DEVICES), ['xc6slx16', 'xc6slx45', 'xc6slx9']);
-  for (const [board, dev] of [['nexys3', 'xc6slx16'], ['atlys', 'xc6slx45'], ['mimas-v2', 'xc6slx9']]) {
+  assert.deepEqual(Object.values(S6_DEVICES).map(d => d.boards), [{ csg324: 'Nexys3' }, { csg324: 'Atlys' }, { csg324: 'Mimas V2', tqg144: 'EDGE Spartan 6' }]);
+  for (const [board, dev, pkg] of [['nexys3', 'xc6slx16', 'csg324'], ['atlys', 'xc6slx45', 'csg324'], ['mimas-v2', 'xc6slx9', 'csg324'], ['edge-spartan6', 'xc6slx9', 'tqg144']]) {
     const d = resolveBoard(board).device;
-    assert.deepEqual([d.family, d.part, d.package], ['spartan6', dev, S6_DEVICES[dev].pkg], board);
+    assert.deepEqual([d.family, d.part, d.package], ['spartan6', dev, pkg], board);
   }
   assert.deepEqual(Object.values(S6_DEVICES).map(d => [d.part, d.idcode.toString(16).padStart(8, '0'), d.frameWords, d.configBits, d.measured]),
     [['6slx16csg324', '04002093', 65, 3731264, false], ['6slx45csg324', '04008093', 65, 11939296, false], ['6slx9csg324', '04001093', 65, 2742528, false]]);
@@ -41,9 +42,14 @@ test('openStatus: the boards\' Spartan-6 parts available for the steps the toolc
   // (the Mimas V2's XC6SLX9, #7337: its grade -2's, the board's)
   const lx9 = OF.openStatus({ ...DEV('xc6slx9'), speed: '-2' });
   assert.deepEqual([lx9.available, lx9.part, lx9.steps], [true, 'xc6slx9csg324-2', S6_OPEN_STEPS]);
+  // (the EDGE Spartan 6's, #7364: the same die in the TQG144, its shipped description)
+  const edge = OF.openStatus({ ...DEV('xc6slx9', 'tqg144'), speed: '-2' });
+  assert.deepEqual([edge.available, edge.part, edge.steps, edge.shipped], [true, 'xc6slx9tqg144-2', S6_OPEN_STEPS, true]);
+  assert.match(edge.graph, /xc6slx9tqg144-3\.json\.gz$/);
+  assert.equal(OF.openStatus(DEV('xc6slx9', 'ftg256')).reason, 'the Silinx toolchain for the Spartan-6 has the xc6slx9 in the csg324 and tqg144 packages only: not the ftg256');
   const lx25 = OF.openStatus(DEV('xc6slx25'));
   assert.equal(lx25.available, false);
-  assert.equal(lx25.reason, 'the Silinx toolchain for the Spartan-6 is for the XC6SLX16 (CSG324, Nexys3), XC6SLX45 (CSG324, Atlys), XC6SLX9 (CSG324, Mimas V2) only: not the xc6slx25');
+  assert.equal(lx25.reason, 'the Silinx toolchain for the Spartan-6 is for the XC6SLX16 (CSG324, Nexys3), XC6SLX45 (CSG324, Atlys), XC6SLX9 (CSG324, Mimas V2; TQG144, EDGE Spartan 6) only: not the xc6slx25');
   const ftg = OF.openStatus(DEV('xc6slx16', 'ftg256'));
   assert.equal(ftg.available, false);
   assert.equal(ftg.reason, 'the Silinx toolchain for the Spartan-6 has the xc6slx16 in the csg324 package only: not the ftg256');
@@ -100,7 +106,7 @@ test('runOpenImplementation: the gates example on the Nexys3, synthesized for th
   try {
     const j = job();
     await assert.rejects(OF.runOpenImplementation(j, { project: { ...p2, device: { ...p2.device, part: 'xc6slx25' } }, projectDir: d2, steps: ['synth'] }),
-      /Silinx toolchain not available for xc6slx25csg324-3: the Silinx toolchain for the Spartan-6 is for the XC6SLX16 \(CSG324, Nexys3\), XC6SLX45 \(CSG324, Atlys\), XC6SLX9 \(CSG324, Mimas V2\) only: not the xc6slx25/);
+      /Silinx toolchain not available for xc6slx25csg324-3: the Silinx toolchain for the Spartan-6 is for the XC6SLX16 \(CSG324, Nexys3\), XC6SLX45 \(CSG324, Atlys\), XC6SLX9 \(CSG324, Mimas V2; TQG144, EDGE Spartan 6\) only: not the xc6slx25/);
   } finally { fs.rmSync(d2, { recursive: true, force: true }); }
 });
 
