@@ -1,6 +1,6 @@
 // UI: New Source without the wizard (#2176): an FSM, an ASM chart and a Petri net start with an empty drawing and no
-// ports, with only the problem of an empty drawing and nothing in the log; the first state drawn becomes the initial
-// state.
+// ports, with no problem and nothing in the log as they open, the Errors tab not in front (#7540: the problem of an empty
+// drawing listed once it is checked); the first state drawn becomes the initial state.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
@@ -27,6 +27,10 @@ async function create(page, type, name, id) {
   await page.waitFor((i) => window.Silinx.active?.id === i, [id], { what: id });
 }
 const logProblems = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((t) => /^(WARNING|ERROR)/.test(t)));
+const tab = (page) => page.eval(() => document.querySelector('#console-tabs .tab.active')?.dataset.page);
+const diagRows = (page) => page.eval(() => [...document.querySelectorAll('#console-errors .diag')].map((r) => r.textContent));
+// its Check (Validate) button clicked
+const check = (page, label) => page.click(`${DOC} button`, { text: label });
 const problems = (page) => page.eval((d) => [...document.querySelectorAll(`${d} .asm-prob`)].map((li) => li.textContent), DOC);
 
 uiTest('#2176 New Source without the wizard: the FSM empty, its first state drawn', E, async (page) => {
@@ -35,12 +39,18 @@ uiTest('#2176 New Source without the wizard: the FSM empty, its first state draw
   await create(page, 'Finite State Machine (FSM)', 'det', 'fsm:xc3s250e/src/det.fsm.json');
   const m = JSON.parse(await readWs(env, 'EmptyFsm', 'xc3s250e/src/det.fsm.json'));
   assert.deepEqual([m.name, m.states, m.transitions, m.inputs, m.outputs, m.initial], ['det', [], [], [], [], '']);
-  // (its problems in the console's Errors, not in its lines nor in the editor, #2737)
-  await page.waitFor(() => document.querySelectorAll('#console-errors .diag').length === 1, [], { what: 'its problems' });
+  // (no problem as it opens, the Errors tab not in front, #7540; checked, its problem in the console's Errors, not in the
+  // editor, #2737)
+  await page.waitFor((d) => document.querySelector(`${d} .fsm-canvas`), [DOC], { what: 'the editor' });
+  await new Promise((r) => setTimeout(r, 1000));
   assert.equal(await page.eval((d) => document.querySelectorAll(`${d} .fsm-state`).length, DOC), 0);
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-errors .diag')].map((r) => r.textContent)), ['ERROR:FSM - "xc3s250e/src/det.fsm.json": The diagram has no states: double-click the drawing to add one']);
+  assert.deepEqual([await diagRows(page), await logProblems(page)], [[], []]);
+  assert.notEqual(await tab(page), 'errors');
+  await check(page, 'Check');
+  await page.waitFor(() => document.querySelectorAll('#console-errors .diag').length === 1, [], { what: 'its problems' });
+  assert.deepEqual(await diagRows(page), ['ERROR:FSM - "xc3s250e/src/det.fsm.json": The diagram has no states: double-click the drawing to add one']);
+  assert.equal(await tab(page), 'errors');
   assert.deepEqual(await problems(page), []);
-  assert.deepEqual(await logProblems(page), []);
   // the first state, double-clicked on the drawing
   await page.waitFor((d) => document.querySelector(`${d} .fsm-canvas`)?.getBoundingClientRect().width > 100, [DOC], { what: 'the drawing' });
   const c = await page.eval((d) => { const r = document.querySelector(`${d} .fsm-canvas`).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, DOC);
@@ -61,12 +71,16 @@ uiTest('#2176 New Source without the wizard: the ASM chart empty, its first stat
   assert.deepEqual([m.name, m.nodes, m.edges, m.inputs, m.outputs, m.initial], ['ctl', [], [], [], [], '']);
   await page.waitForSelector(`${DOC} .asm-add`);
   assert.equal(await page.eval((d) => document.querySelectorAll(`${d} [data-node]`).length, DOC), 0);
-  // (its problems in the console's Errors, not in its lines nor in the editor, #2730)
+  // (no problem as it opens, the Errors tab not in front, #7540; validated, its problems in the console's Errors, not in
+  // the editor, #2730)
+  await new Promise((r) => setTimeout(r, 1000));
+  assert.deepEqual([await diagRows(page), await logProblems(page)], [[], []]);
+  assert.notEqual(await tab(page), 'errors');
+  await check(page, 'Validate');
   await page.waitFor(() => document.querySelectorAll('#console-errors .diag').length === 2, [], { what: 'its problems' });
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-errors .diag')].map((r) => r.textContent)),
+  assert.deepEqual(await diagRows(page),
     ['ERROR:ASM - "xc3s250e/src/ctl.asm.json": The chart has no states', 'ERROR:ASM - "xc3s250e/src/ctl.asm.json": No initial (reset) state selected']);
   assert.deepEqual(await problems(page), []);
-  assert.deepEqual(await logProblems(page), []);
   // (the State tool, then a click on the drawing, #3971)
   await page.click(`${DOC} .asm-add`);
   await page.click(await page.eval((d) => { const r = document.querySelector(`${d} .asm-canvas`).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, DOC));

@@ -273,8 +273,8 @@ test('usability: the project\'s model: a source of each kind: the Design pane\'s
   assert.deepEqual([m.top, m.simTop, m.constraints, m.excluded()], ['', 'tb_alu', 'basys2/constraints/pins.ucf', []]);
   // (the wizards' modules open no editor: the guided lab's still in front)
   assert.deepEqual([m.docs.length, m.active], [14, 'file:labs/lab1.lab.json']);
-  assert.deepEqual(m.errors(), [['ERROR:FSM - "basys2/src/ctl.fsm.json": ', 'The diagram has no states: double-click the drawing to add one'],
-    ['ERROR:ASM - "basys2/src/seq.asm.json": ', 'The chart has no states'], ['ERROR:ASM - "basys2/src/seq.asm.json": ', 'No initial (reset) state selected']]);
+  // (an empty state diagram's and ASM chart's emptiness: not an error while they open, #7540)
+  assert.deepEqual(m.errors(), []);
   assert.throws(() => m.add('vhdl2', 'x'), /no kind vhdl2/);
   assert.throws(() => m.setTop('nothing'), /no source nothing/);
 });
