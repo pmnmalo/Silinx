@@ -46,7 +46,8 @@ uiTest('#2843 a source written and one made outside the page: its editor and the
   await page.waitFor(() => window.SilinxApp.S.modules.find((m) => m.name === 'a')?.portList?.some((p) => p.name === 'z'), [], { what: 'the module\'s new port' });
   // a new source (new_source): its row in the Design pane
   await P.writeFile('WatchPj', 'xc3s250e/src/c.v', C);
-  await page.waitFor(() => /\bc\b/.test(document.getElementById('hier').textContent) && window.SilinxApp.S.modules.some((m) => m.name === 'c'), [], { what: 'the new module\'s row' });
+  // (its row by its label: the row names no file since #7576, its label next to its badges in the pane's text, #7598)
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'c') && window.SilinxApp.S.modules.some((m) => m.name === 'c'), [], { what: 'the new module\'s row' });
   await page.waitConsole(/Changed outside Silinx: .*src\/c\.v \(created\)/);
   // deleted outside (delete_file), not changed in the editor: closed
   await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/c.v'));
