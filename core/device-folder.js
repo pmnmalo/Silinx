@@ -9,7 +9,7 @@ import { benchDevices, chipDevice } from './bench-shape.js';
 import { folderBase, deviceDir } from './import-source.js';
 import { nodeMoves, ownedOf, moved, relinked } from './mode-change.js';
 import { renameEntries } from './project-entries.js';
-import { relInNode } from './system-layout.js';
+import { relInNode, RESERVED_NAMES } from './system-layout.js';
 import { isName } from './ident.js';
 import { BENCH_PATH, isSystemFile } from './system-doc.js';
 import { isSystemProject } from './project-kind.js';
@@ -26,7 +26,8 @@ const lc = (s) => String(s ?? '').toLowerCase();
  *  part, else device; its second copy _2, its third _3… */
 export function deviceFolderName(dev, taken = []) {
   const base = folderBase(dev?.board ?? chipDevice(dev?.type)?.part ?? 'device');
-  const used = new Set([...taken].map(lc));
+  // (none of the root's own folders, #7426)
+  const used = new Set([...taken, ...RESERVED_NAMES].map(lc));
   if (!used.has(lc(base))) return base;
   let i = 2;
   while (used.has(lc(`${base}_${i}`))) i++;

@@ -73,6 +73,12 @@ export function relPathError(rel) {
   return null;
 }
 
+/** The project root's own folders (#7426, the maintainer's decision on #7189): the bench's sources and test benches, the
+ *  Library, a device's constraints; no device's folder (its node's id) may take one of these names, in any case. */
+export const RESERVED_NAMES = ['src', 'sim', 'lib', 'constraints'];
+/** Why `id` cannot name a device (its folder), being one of the root's own folders, or null. */
+export const reservedNameError = (id) => (RESERVED_NAMES.includes(String(id ?? '').toLowerCase()) ? `${String(id).toLowerCase()} is a reserved name of the project (its root's ${RESERVED_NAMES.join(', ')}): name the device otherwise` : null);
+
 /** A node's folder (its id), or throws when the id is no identifier (#5446: a node's id names its folders). */
 export function nodeDir(id) {
   if (!isName(String(id ?? ''))) throw new Error(`'${id}' is not a node's id: a letter, then letters, digits and _`);

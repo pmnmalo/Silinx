@@ -1,7 +1,7 @@
 // UI (#6683, part of #6590): a board's node renamed in its Properties on a bench-only project's bench, as the System
 // editor's id field did: uart-avr's Uno renamed uno → avr (core/bench-node.js renameNode: its firmware's path, its cable's
 // end), its folder moved when the bench is saved (web/js/circuit-node-rename.js), the console's lines; a name that is no
-// identifier and one used already refused with the System's words in the console; Undo and Redo; Portuguese.
+// identifier, one used already and one of the root's own folders (#7426) refused with the System's words in the console; Undo and Redo; Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
@@ -14,6 +14,9 @@ const E = () => env;
 const ED = '.doc:not([hidden]) .circuit-editor';
 const BAD_ID = "'1x' is not an id: a letter, then letters, digits and _";
 const USED_ID = "the id 'fpga' is used already";
+// (a name of the root's own folders, #7426)
+const RESERVED = "lib is a reserved name of the project (its root's src, sim, lib, constraints): name the device otherwise";
+const RESERVED_PT = 'sim é um nome reservado do projeto (as pastas src, sim, lib e constraints da sua raiz): dê outro nome ao dispositivo';
 
 uiTest('#6683 a board\'s node renamed in its Properties on the bench: its folder, firmware and cable follow when saved; refusals in the console; Undo; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'BenchRename', template: 'uart-avr' });   // (its bench its System's, #6477)
@@ -52,6 +55,8 @@ uiTest('#6683 a board\'s node renamed in its Properties on the bench: its folder
   await page.waitFor((w) => window.__console().includes(w), [BAD_ID], { what: 'its refusal' });
   await setId('fpga');
   await page.waitFor((w) => window.__console().includes(w), [USED_ID], { what: 'its refusal' });
+  await setId('lib');
+  await page.waitFor((w) => window.__console().includes(w), [RESERVED], { what: 'its refusal' });
   assert.equal((await uno()).label, 'uno');
   assert.equal(await idIn(), 'uno');
 
@@ -89,11 +94,13 @@ uiTest('#6683 a board\'s node renamed in its Properties on the bench: its folder
     assert.ok(await ed((e) => [...document.querySelectorAll(`${e} .circ-selection label span`)].some((s) => s.textContent === 'Identificador'), ED));
     await setId('fpga');
     await page.waitFor(() => window.__console().includes("bench.circ.json: o identificador 'fpga' já está a ser usado"), [], { what: 'its refusal in Portuguese' });
+    await setId('sim');
+    await page.waitFor((w) => window.__console().includes(w), [RESERVED_PT], { what: 'a reserved name refused in Portuguese' });
   } finally {
     await ed(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }
   // (the console's problems: the refusals alone, their exact lines)
   assert.deepEqual(await ed(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR)/.test(l))),
-    [`WARNING: bench.circ.json: ${BAD_ID}`, `WARNING: bench.circ.json: ${USED_ID}`, "WARNING: bench.circ.json: o identificador 'fpga' já está a ser usado"]);   // (its tag kept, i18n-console.js)
+    [`WARNING: bench.circ.json: ${BAD_ID}`, `WARNING: bench.circ.json: ${USED_ID}`, `WARNING: bench.circ.json: ${RESERVED}`, "WARNING: bench.circ.json: o identificador 'fpga' já está a ser usado", `WARNING: bench.circ.json: ${RESERVED_PT}`]);   // (its tag kept, i18n-console.js)
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });

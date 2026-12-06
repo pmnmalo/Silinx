@@ -53,6 +53,12 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   folder: every FPGA example built there as at its root, the same warnings, its `.bit` byte for byte
   (`test/device-folder-examples.test.js`), the MCP's tools (`test/mcp-device-folder.test.js`), the interface
   (`test/ui/device-folder*.test.js`).
+* **Reserved names** (#7426): `src`, `sim`, `lib` and `constraints` are the project root's own folders (the bench's sources
+  and test benches, the Library, a device's constraints), so no device's folder (its node's id) may take one of them: a
+  rename to one, a new device so named and the MCP's `edit_circuit` are refused with a console message
+  (`core/system-layout.js` reservedNameError); a default name skips them (`basys2`, `basys2_2`). A project of before with a
+  device so named has it renamed `<name>_2` as it opens, its folder, files and bench with it, the console warning
+  (`core/reserved-names.js`).
 * `synthTool`: `'silinx'` (the Silinx toolchain: Yosys, nextpnr's place & route, Silinx's bitstream),
   `'quartus'` (Intel Quartus Prime, the Intel FPGAs of the local server, #5378) or `'vivado'` (AMD Vivado, the 7-series devices of the local server: the Artix-7's and the
   Zynq-7000's XC7Z010 / XC7Z020's and the Spartan-7's XC7S50's default, #4680, #6842, the Kintex-7's and the other Spartan-7 and Zynq-7000 parts' only one, #3895); without it, its device's default. `'xst'` (Xilinx ISE's XST), a project's before #6940, is read

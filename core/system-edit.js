@@ -4,7 +4,7 @@
 // is never changed. Isomorphic module (browser + Node).
 import { NODE_KINDS, INTERFACE_KINDS, FRAME_RE, MCU_BOARDS, SPI_HZ, I2C_HZ, mcuBoard, linkEnd, normalizeSystem, nodeModules } from './system-doc.js';
 import { isName } from './ident.js';
-import { nodeLangs, langError, LANG_NAMES, relInNode, renamedPath } from './system-layout.js';
+import { nodeLangs, langError, LANG_NAMES, relInNode, renamedPath, reservedNameError } from './system-layout.js';
 import { usbError } from './usb-id.js';
 import { RUNTIME_NAMES } from './rp2040-firmware.js';
 import { psOfBoard, psProgramError, psSummary } from './zynq-ps.js';
@@ -51,7 +51,8 @@ export function addNode(sys, { kind, id = null, board = null, module = null, cir
   if (lang != null && langError(kind, lang)) return { error: langError(kind, lang) };
   const out = copy(sys);
   const nid = id ?? freeId(out, kind === 'mcu' ? 'mcu' : kind === 'terminal' ? 'term' : kind === 'circuit' ? 'circuit' : kind === 'broker' ? 'broker' : 'fpga');
-  const bad = idError(out, nid);
+  // (a device's id names its folder: not one of the root's own, #7426)
+  const bad = idError(out, nid) ?? reservedNameError(nid);
   if (bad) return { error: bad };
   let n;
   if (kind === 'fpga') n = { id: nid, kind, module, board: board ?? 'basys2', interfaces: [] };   // (its pins in its constraints file, #5581)
@@ -97,7 +98,7 @@ export function changeNode(sys, id, fields = {}) {
     ...(nodeLangs(n.kind).length ? ['lang'] : [])];
   for (const k of Object.keys(fields)) if (!allowed.includes(k)) return { error: `${id}: a ${NODE_KIND_NAMES[n.kind] || n.kind} node has no field '${k}' (${allowed.join(', ')})` };
   if (fields.id != null && fields.id !== n.id) {
-    const bad = idError(out, fields.id, n);
+    const bad = idError(out, fields.id, n) ?? reservedNameError(fields.id);   // (#7426)
     if (bad) return { error: bad };
     renameEnds(out, { node: n.id, to: fields.id });
     // (its files with its folder, #5488)
