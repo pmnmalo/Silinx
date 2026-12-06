@@ -13,7 +13,7 @@ import * as DEVICE_VIEWS_MODULE from '../core/source-types.js';
 const WIZARDS = ['clock_manager', 'block_memory', 'xadc'];   // (their own tools in the MCP server: New Source's Wizard >)
 
 test('the table: every kind of device, every type a source New Source makes (or a wizard of an FPGA), no constraints file', () => {
-  assert.deepEqual(Object.keys(DEVICE_SOURCES), ['fpga', 'design', 'avr', 'rp2040', 'esp32', 'rp2350', 'nrf52', 'pic24', 'stm32', 'msp430']);
+  assert.deepEqual(Object.keys(DEVICE_SOURCES), ['fpga', 'design', 'bench', 'avr', 'rp2040', 'esp32', 'rp2350', 'nrf52', 'pic24', 'stm32', 'msp430']);   // (the bench's, #7427)
   assert.deepEqual(Object.keys(DEVICE_IMPORTS), Object.keys(DEVICE_SOURCES));
   for (const [kind, types] of Object.entries(DEVICE_SOURCES)) {
     assert.equal(new Set(types).size, types.length, kind);
@@ -144,4 +144,22 @@ test('#6157 deviceViews: an FPGA a drawing\'s gate-level schematic and its HDL, 
   assert.deepEqual(deviceViews('fpga'), { gates: true, hdl: true });
   assert.deepEqual(deviceViews('design'), { gates: true, hdl: false });
   for (const k of ['avr', 'rp2040', 'esp32', 'nrf52', 'pic24', 'stm32', null, undefined, 'nope', '__proto__']) assert.deepEqual(deviceViews(k), { gates: false, hdl: false }, String(k));
+});
+
+// #7427 (the two scopes' phase B): the bench's own modules, its node (bench: true) a kind of its own: HDL modules, their
+// test benches and packages, drawings; no constraints, IP nor C (a device's); placed at the project's root, src/ and sim/
+test('#7427 the bench\'s sources: its kind, its types and imports, its place at the root', () => {
+  const bench = { id: 'bench', kind: 'circuit', circuit: 'bench.circ.json', bench: true };
+  assert.equal(deviceKind(bench), 'bench');
+  assert.deepEqual(sourceTypesOf('bench'), ['boolean', 'circuit', 'module', 'schematic', 'fsm', 'asm', 'petri', 'test_bench', 'package', 'lab']);
+  assert.deepEqual(importsOf('bench'), ['.v', '.sv', '.vh', '.vhd', '.vhdl', '.json']);   // (HDL and drawings, no constraints file)
+  assert.match(sourceTypeRefusal('bench', 'clock_manager', 'Clock Manager (DCM / PLL)'), /Clock Manager/);
+  const sys = { nodes: [{ id: 'basys2', kind: 'fpga', board: 'basys2' }, bench] };
+  assert.deepEqual(['src', 'sim'].map((dir) => devicePlace(sys, { id: 'bench', dir, preferred: 'verilog' })), [
+    { node: 'bench', location: 'src', lang: 'verilog', kind: 'bench', device: null },
+    { node: 'bench', location: 'sim', lang: 'verilog', kind: 'bench', device: null }]);
+  // (another circuit node, a sub-circuit's: no sources of its own, as before)
+  assert.equal(deviceKind({ id: 'c1', kind: 'circuit', circuit: 'c1/c1.circ.json' }), null);
+  // (no node given: the device's, as before)
+  assert.equal(devicePlace(sys, {}).node, 'basys2');
 });

@@ -148,3 +148,20 @@ test('#7410 set_design_properties: basys2/ renamed nexys2/ with its board, its l
   assert.ok(!k.text.includes('Its device\'s folder'), k.text);
   assert.ok((await P.fileTree('T7410')).some((f) => f.startsWith('lab3/src/')));
 });
+
+// #7427 (the two scopes' phase B): the bench's own modules at the project's root, src/ and sim/: new_source's node bench, in
+// a single device project as in a multi-device one; the device's sources in its folder as before
+test('#7427 new_source node bench: the bench\'s module in src/, its test bench in sim/; the device\'s in its folder', async () => {
+  await ok('new_project', { name: 'B7427', board: 'basys2' });
+  await ok('project_info', { project: 'B7427' });
+  const m = await ok('new_source', { project: 'B7427', type: 'module', name: 'blink', language: 'vhdl', node: 'bench' });
+  assert.match(m.text, /src\/blink\.vhd/);
+  const tb = await ok('test_bench_wizard', { project: 'B7427', module: 'blink' });
+  assert.ok(tb.text, tb.text);
+  const d = await ok('new_source', { project: 'B7427', type: 'module', name: 'core', language: 'vhdl' });
+  const tree = await P.fileTree('B7427');
+  assert.ok(tree.includes('src/blink.vhd'), tree.join(', '));
+  assert.ok(tree.includes('basys2/src/core.vhd'), d.text);
+  assert.ok(tree.includes('sim/tb_blink.vhd'), tree.join(', '));   // (its test bench the bench's, at the root's sim/)
+  assert.ok(!tree.includes('basys2/src/blink.vhd') && !tree.includes('basys2/sim/tb_blink.vhd'));
+});

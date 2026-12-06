@@ -157,8 +157,10 @@ export function layoutPlan(before, after, renames = []) {
  *  the System has no such node. New Source's and the MCP's new_source's. */
 export function sourcePlace(sys, { id = null, dir = 'src', preferred = null } = {}) {
   const nodes = sys?.nodes ?? [];
-  const n = nodes.find(x => x.id === id && nodeLangs(x.kind).length) ?? nodes.find(x => x.kind === 'fpga' || x.kind === 'design');
+  const n = nodes.find(x => x.id === id && (nodeLangs(x.kind).length || x.bench === true)) ?? nodes.find(x => x.kind === 'fpga' || x.kind === 'design');
   if (!n) return null;
+  // (the bench's own modules at the project's root, its src/ and sim/, in a design's languages, #7427)
+  if (n.bench === true) return { node: n.id, location: dir === 'labs' ? 'labs' : dir || 'src', lang: baseLang({ kind: 'design' }, preferred) };
   const location = dir === 'labs' ? 'labs' : !dir || dir === 'src' ? n.id : `${n.id}/${dir}`;
   return { node: n.id, location, lang: baseLang(n, preferred) };
 }
