@@ -34,14 +34,18 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
 - **Internationalised interface**: English and Portuguese (*Settings ▸ Language*; the browser language
   is used by default). Translations live in `web/js/i18n.js`: adding a language is adding a
   dictionary. Code, tool output and design names are never translated.
-- **Add Source** (*Project ▸ Add Source…*, a device's *[Add]*): its *New Source* tab's types: *Boolean Algebra*, *Digital Electronic Circuit*, *Module (HDL)* (the ISE Define Module page: language, entity/module and
+- **Add Source** (*Project ▸ Add Source…*, the *[Add]* of the bench's, a device's or the Library's row in the Design
+  pane): its *New Source* tab's types, those the place takes: *Boolean Algebra*, *Digital Electronic Circuit*, *Module (HDL)* (the ISE Define Module page: language, entity/module and
   architecture names, a port table), *Schematic* (a blank sheet), *Finite State Machine (FSM)*, *Algorithmic State
-  Machine (ASM)*, *Petri Net*, *Clock Manager (DCM / PLL)*, *Block Memory*, *XADC (analog inputs)* (a 7-series device's: the XADC
-  Wizard, #5385: the channels chosen, each one's last 12-bit code on an output), *Test Bench*, *Implementation
-  Constraints File*, *Memory Initialization File (.mem)*, *C Function (HLS)*, *C++ Function (HLS)*. Page 2 is the same for every type: the file name, the
-  location and the language (VHDL / Verilog, the project's preferred language by default), with the buttons
+  Machine (ASM)*, *Petri Net*, *Register Map*, *Clock Manager (DCM / PLL)*, *Block Memory*, *XADC (analog inputs)* (a 7-series device's: the XADC
+  Wizard, #5385: the channels chosen, each one's last 12-bit code on an output), *Test Bench*, *Memory
+  Initialization File (.mem)*, *Guided Lab*, *C Function (HLS)*, *C++ Function (HLS)* (a microcontroller's: its program,
+  C, assembly or Python). A constraints file is I/O Pin Planning's. Page 2 is the same for every type: the file name and
+  the location, a list of the project's places (the bench's `src/`, each device's folder and its folders, the Library's
+  `lib/`, *New folder…*), preset to the place whose [Add] was clicked; the source takes that place's language (its
+  device's, else the project's Preferred Language), *More options* choosing another; with the buttons
   *Wizard > | < Back | Next > | Cancel*: *Next >* makes the plain source, *Wizard >* opens the type's wizard (Boolean
-  Algebra, Module, Schematic, FSM, ASM, Petri Net, Test Bench, Clocking Wizard, Block Memory, UCF) at its own pages,
+  Algebra, Module, Schematic, FSM, ASM, Petri Net, Test Bench, Clocking Wizard, Block Memory) at its own pages,
   with that name, location and language, and its *< Back* on the first page goes back to Add Source to change them;
   *Wizard >* is disabled for a type that has none, and *Next >* for a type that has only the wizard (Clock Manager,
   Block Memory, XADC).
@@ -276,8 +280,8 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
 
 ## Wizards
 
-- **Module Wizard** (*Add Source ▸ Module (HDL) ▸ Wizard >*), for beginners: the name, the location and the
-  language typed on Add Source; the inputs, outputs and bidirectional ports
+- **Module Wizard** (*Add Source ▸ Module (HDL) ▸ Wizard >*), for beginners: the name and the location chosen on Add
+  Source, in its place's language; the inputs, outputs and bidirectional ports
   in a friendly table (name, input/output/bidirectional, width — 1 is a single bit, N a bus N-1
   downto 0 — and a description per port; only the user's own ports, added with *Add Port*) and checks (valid identifiers, no reserved word of the chosen language, no
   duplicates); the kind of logic: **combinational** (one assignment per output, or one process /

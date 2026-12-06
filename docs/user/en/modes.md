@@ -23,7 +23,8 @@ no menu to change it.
   **traffic-circuit** (the crossing's state diagram and lamps' truth table, its timer a counter of the palette) and
   **lock-circuit** (the combination lock: a state diagram, a truth table, an ASM chart, a Petri net and a 74LS175 on a
   breadboard), each with a test bench that checks it.
-- **Single device**: its card asks the **Device Type**, FPGA, Arduino, PIC24, Raspberry Pi Pico or ESP32, and the settings page
+- **Single device**: its card asks the **Device Type**, FPGA, Arduino, PIC24, Raspberry Pi Pico, ESP32, micro:bit, STM32 or MSP430
+  LaunchPad, and the settings page
   lists that type's boards (the ESP32's: the ESP32 DevKitC, the ESP32-C3-DevKitM-1 and the ESP32-S3-DevKitC-1). An FPGA board makes the FPGA project of every release before (start it empty or from any
   FPGA example, blinky, pong, uart…). A processor board needs no FPGA field, and the project starts with a firmware that
   blinks the board's LED
@@ -45,7 +46,14 @@ no menu to change it.
   of LEDs and switches on its edge connector, its own buttons A and B and its touch logo for the buttons, its display and
   its console for the LCD. The Nucleo-F401RE and the Blue Pill have the same six in C (blinky-nucleo … uart-nucleo,
   blinky-bluepill … uart-bluepill) on the Pico's shield wired to their pins, each program's `.hex` with it; their uart
-  runs on the Nucleo's ST-Link's virtual COM port, or on a USB-serial adapter on the Blue Pill's PA9 and PA10. The Arduino Uno has the same six (blinky-arduino …
+  runs on the Nucleo's ST-Link's virtual COM port, or on a USB-serial adapter on the Blue Pill's PA9 and PA10. The MSP430
+  LaunchPads, the MSP-EXP430G2ET and the MSP-EXP430FR2433, have the same six in C (blinky-g2et … uart-g2et,
+  blinky-fr2433 … uart-fr2433) on a shield of LEDs, buttons, switches and an LCD; their C and assembly are built by TI's
+  msp430-elf-gcc (in the browser too, nothing to install), emulated with their LEDs and buttons, simulated with
+  breakpoints, their registers and their globals in the waves, and **Try it** calls one C function or assembly routine;
+  Program writes the board by mspdebug or MSP430Flasher with the local server, else offers the `.hex` for UniFlash. In a
+  multi-device project their SPI and I²C (the BoosterPack's buses) are a master's, and the G2553's comparator and flash
+  run as on the chip. The Arduino Uno has the same six (blinky-arduino …
   uart-arduino) as Arduino sketches on its shield, its LEDs on a 74HC595 shift register; each sketch's `.hex` comes with
   it, and Implement's **Build** makes it again with Silinx's avr-gcc (downloaded on first use; arduino-cli when Toolchain
   Settings name it). Its uart runs on its USB serial port's terminal.
@@ -71,9 +79,11 @@ one pasted into it. One already there stays, and its Check Circuit warns of it.
 
 ## The bench's devices: their settings, languages and tops
 
-Each device on the bench carries its own settings on its part, in its **Properties**: an FPGA's top module, its
-constraints file, its language and VHDL standard; a microcontroller's firmware and language. A single device project
-keeps them there too: the project's description holds what no device holds.
+Each device on the bench carries its own settings on its part, in its **Properties** (double-click its row in the
+Design pane, or **Properties…** in its menu): its **Name** (its folder's: renaming it renames the folder), an FPGA's
+**Variant** and **HDL language**, a microcontroller's firmware, its USB and its interfaces. Its top module is set by Set as
+Top Module, its constraints by I/O Pin Planning, and its modules are its folder's and the Library's. A single device
+project keeps them there too: the project's description holds what no device holds.
 
 **Device Languages…** (in the Settings menu, and in View) sets the language each kind of device takes when it is
 placed: an FPGA's VHDL-93, VHDL-2008 or Verilog; a MicroPython board's MicroPython or CircuitPython; a C board's C or
@@ -83,7 +93,8 @@ a file written by hand in the other language would break is refused, said, nothi
 
 Every device has exactly one top:
 
-- an FPGA's is a module: **Set as Top Module** on it;
+- an FPGA's is a module: **Set as Top Module** on it (**Unset as Top Module** on the top leaves that device with none,
+  the other devices keeping theirs);
 - a microcontroller's is its program, a file you write (`main.py`, a sketch's `.ino`, the PIC24's `main.c`, an
   assembly program): **Set as Top Module** on it in the Files page, and its firmware is built from it.
 
@@ -99,16 +110,20 @@ fine; nothing is wrong.
 A project saved by a newer Silinx opens **read-only**: its editors show it, but nothing of it is written, and the
 console says so, with the project's format and the one this Silinx reads.
 
+## Placing and deleting devices
 
-Open the project's bench (the project's top row in the Design pane) and use its Parts panel:
+Open the project's bench (double-click the project's row in the Design pane) and use its Parts panel:
 
 - **Place a board or a chip on a circuit's bench** and the project becomes a single device: its board is the one
   placed (a chip: its device), and its constraints file is written from the board's pins.
 - **Place a second device** and it becomes a multi-device project: its first device's files move into that device's
   folder (`fpga/`), and the bench is its System. Cable the devices there. (Multi-device projects are in the development
   build only.)
-- **Take a device off the bench** and nothing else changes: the device stays in the project, with its files; no file
-  and no device is deleted.
+- **Delete a device** (**Delete** on its row in the Design pane or on its part in the Circuit editor, or the Delete
+  key): when its folder holds sources, a question names them first. They leave the project (no longer compiled, its top
+  module and test bench unset with them), but its folder stays on the disk and in the Files view, nothing deleted; the
+  Library's modules are not touched. One Undo brings it all back; later, a device placed again with the folder's name
+  takes the folder back, its sources and its top module with it.
 
 Each change is said in the console, line by line.
 

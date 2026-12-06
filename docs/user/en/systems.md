@@ -4,7 +4,7 @@
 
 A **multi-device project** is a bench of boards cabled together, designed and simulated as one: an FPGA module of the
 project on its board, a microcontroller running its firmware (an Arduino Uno or Nano, an Explorer 16/32 with its PIC24,
-a Raspberry Pi Pico or Pico W, an ESP32 DevKitC, ESP32-C3-DevKitM-1 or ESP32-S3-DevKitC-1), a Zynq board's processor and programmable logic, the parts on the
+a Raspberry Pi Pico or Pico W, an ESP32 DevKitC, ESP32-C3-DevKitM-1 or ESP32-S3-DevKitC-1, an MSP430 LaunchPad), a Zynq board's processor and programmable logic, the parts on the
 breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO, SPI, I²C and MQTT. Its design is in
 [SYSTEMS.md](../../SYSTEMS.md); its roadmap is #4695.
 
@@ -25,10 +25,13 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   on it is a part of the System, a **node**, named by its part's label (`uno`, `fpga`, `term`): its files are in the
   folder of that name. The other parts on the bench (a breadboard, LEDs, switches, a level shifter, a sensor) are
   wired to the boards' pins as in any circuit.
-- **The Design pane**: the project's row on top, the **Bench** under it, and each board under the Bench with its files:
-  an FPGA board with its module's hierarchy, an Arduino with its firmware. Right-click the Bench for **Open**, **Check
-  Bench** and **Emulate Bench**; select a board for its own processes (an FPGA's Check Syntax, RTL schematic, and
-  Synthesize, Implement Design and Generate Programming File on its own board, built in `build/nodes/<id>/`, #5446).
+- **The Design pane**: the project's row on top is the bench, each board under it with its files (an FPGA board with
+  its module's hierarchy, an Arduino with its firmware), and the Library, `lib/`, last. Right-click the project's row for
+  **Implement Bench**, **Check Bench** and **Emulate Bench** (a device's row does not have them); double-click it to open
+  the bench. A board's row opens the bench with that board selected (a double-click, or **Open** in its menu); select it
+  for its own processes (an FPGA's Check Syntax, RTL schematic, and Synthesize, Implement Design and Generate
+  Programming File on its own board, built in `build/nodes/<id>/`, #5446). Each row's **[Add]** adds a source there: the
+  bench's own modules, a device's, the Library's ([Add Source](designing.md)).
 - **Place the boards** from the Parts panel's **Boards**: an FPGA board, an Arduino Uno or Nano, an Explorer 16/32, a
   Raspberry Pi **Pico** or **Pico W**, an **ESP32** DevKitC, a Zynq board; and from its **Instruments**, a **Terminal**
   (a computer's serial terminal) or an **MQTT Broker**. Each placed board is labelled with its node's name, said in the
