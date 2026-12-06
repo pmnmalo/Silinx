@@ -67,6 +67,12 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   **Compile PS Program** builds it with the Arm GNU Toolchain's `arm-none-eabi-gcc` (installed by you, with the local
   server), **Run PS Program** loads it over JTAG, and Simulate Bench simulates both sides together, the PS's UART on a
   serial terminal.
+- **Deleting a device** (Delete on its row in the Design pane, on its part in the Circuit editor, or the Delete key) takes it
+  off the bench and out of the project's hierarchy. When its folder holds sources, a question names them first: they
+  leave the project (no longer compiled), but its folder stays on the disk and in the Files view. One Undo brings it all
+  back, its top module too; later, Add to Project brings the sources back, and a device placed again with the folder's
+  name takes the folder back, its sources and its top module (its folder's one root) with it. The Library's modules are
+  not touched.
 - **Check Bench** says its errors and warnings in the console (as it is edited too): a module's port that is no port of
   it, TX and RX crossed, different bauds at the two ends of a cable, a board that joins nothing, and a 5 V output on a
   3.3 V FPGA input (an Arduino's TX on an FPGA's RX: on the real boards, a level shifter or a divider).

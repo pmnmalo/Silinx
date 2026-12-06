@@ -5,7 +5,7 @@
 // check_drawing's, its simulation simulate_drawing's (server/mcp-simulate-circuit.js). A project's KiCad parts (#4280,
 // core/circuit-kicad.js): import_part (server/mcp-kicad.js), and circuit_parts and edit_circuit with them.
 import * as P from './projects.js';
-import { toolError, readProject, STR, PROJECT, projectText } from './mcp-util.js';
+import { toolError, readProject, STR, PROJECT, projectText, viewSourcesOf } from './mcp-util.js';
 import { isNodePart } from '../core/bench-system.js';
 
 // the bench's change of the project `name` (#6906, core/bench-shape.js), its bench `before` its text, `after` its model
@@ -20,6 +20,27 @@ async function applyShape(name, r) {
   const { benchChangeText } = await import('../core/bench-shape.js');
   const tops = await applyPlan(name, await readProject(name), r.plan);
   return [...benchChangeText(name, r).split('\n').map((l) => l.trim()).filter(Boolean), ...tops];
+}
+
+// the nodes of the bench `after` not on `before` (a node renamed not one): each one's folder's sources back in the project, its
+// top module its folder's one root (#7570, core/device-remove.js, as the interface's); their lines
+async function placedBack(name, before, after, renames) {
+  const R = await import('../core/device-remove.js'), lines = [];
+  const was = new Set((before?.nodes ?? []).map((n) => n.id));
+  for (const n of (after?.nodes ?? []).filter((x) => !was.has(x.id) && !renames.some((r) => r.to === x.id))) {
+    const r = R.addDeviceSourcesBack(await readProject(name), await P.fileTree(name), n.id);
+    if (!r.files.length) continue;
+    await P.updateProject(name, (pj) => ({ ...pj, files: r.pj.files, excluded: r.pj.excluded }));
+    const pj = await readProject(name), { compile } = await import('../core/compile.js'), { hierarchyRoots } = await import('../core/hier-order.js');
+    let lib = null;
+    try { lib = compile(await viewSourcesOf(name, pj, false)); } catch { /* none */ }
+    const roots = lib ? hierarchyRoots(lib, { top: '' }) : [], fileOf = (mod) => [...(lib?.modules.values() ?? [])].find((x) => String(x.name).toLowerCase() === String(mod).toLowerCase())?.file;
+    // (a node with a top module, nodeTop's: an FPGA's; another's refused, no top said)
+    let top = n.module ? null : R.folderTop(roots, fileOf, n.id);
+    if (top) { try { await (await import('./mcp-system-top.js')).makeNodeTop(name, top, fileOf(top)); } catch { top = null; } }
+    lines.push(R.addedBackText(n.id, r.files, top));
+  }
+  return lines;
 }
 
 // a multi-device project's System (its .sys.json read, #6328): { file, system }, or null (a Circuit or an FPGA project's bench
@@ -348,6 +369,8 @@ export const CIRCUIT_TOOLS = [
       }
       await P.writeFile(name, rel, JSON.stringify(m, null, 2));
       if (shape) lines.push(...await applyShape(name, shape));
+      // (a device placed again in a folder of its name: its sources back, its top its folder's one root, #7570)
+      if (benchOnly) lines.push(...await placedBack(name, D.readSystem(text, { path: rel }).system, D.readSystem(JSON.stringify(m), { path: rel }).system, renames));
       // (a Zynq node's PS program named and not in the project: its starter, as the bench's save writes it, #6674, #6590)
       if (bench) {
         const now = benchOnly ? D.readSystem(JSON.stringify(m), { path: rel }).system : sys;

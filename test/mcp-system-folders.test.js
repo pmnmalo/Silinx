@@ -161,3 +161,22 @@ test('#6093 new_source on a PIC24 node: its C (main.c XC16\'s starter), its asse
   const fh = await call('new_source', { project: 'pns', type: 'c_header', name: 'x', node: 'fpga' });
   assert.deepEqual([fh.isError, fh.text], [true, 'new_source: C Header: not a source of an FPGA']);
 });
+
+test('#7570 an FPGA board deleted: its sources out of the project, its folder kept, said; placed again: its sources back, its top found', async () => {
+  await P.createProject({ name: 'uc', template: 'uart-avr' });
+  await ok('project_info', { project: 'uc' });
+  const listed = async () => (await P.readProject('uc')).files.map((f) => f.path).sort();
+  const SRC = ['fpga/debounce.vhd', 'fpga/sevenseg.vhd', 'fpga/uart.vhd', 'fpga/uart_rx.vhd', 'fpga/uart_tx.vhd'];
+  assert.deepEqual(await listed(), SRC);
+  const del = await circ('uc', [{ op: 'delete', id: 'serial' }, { op: 'delete', id: 'F1' }]);
+  assert.equal(del.isError, false, del.text);
+  assert.ok(del.text.split('\n').includes(`fpga: its sources ${SRC.join(', ')} leave the project; its folder fpga/ stays on the disk and in the Files view (Add to Project, or a device named fpga placed again, brings them back) (delete_folders moves it to the trash)`), del.text);
+  assert.deepEqual(await listed(), []);
+  assert.ok((await tree('uc')).includes('fpga/uart.vhd'), 'its folder kept');
+  // (placed again, its default label fpga: its sources back, uart its top)
+  const add = await circ('uc', [{ op: 'add', type: 'fpga-basys2', at: [40, 0] }]);
+  assert.equal(add.isError, false, add.text);
+  assert.ok(add.text.split('\n').includes(`fpga: its folder's sources ${SRC.join(', ')} back in the project, uart its top module`), add.text);
+  assert.deepEqual(await listed(), SRC);
+  assert.equal(JSON.parse(await P.readFile('uc', BENCH)).parts.find((p) => p.label === 'fpga').module, 'uart');
+});

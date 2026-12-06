@@ -38,7 +38,7 @@ function pinsItem({ node = null, task } = {}) {
 /** The items of a device's menu: `node` a System's node ({ id, kind, board }), else the project's own device; `extra` a
  *  task's own first (taskItems); `pins` false: no I/O Pin Planning (the Design pane's rows, #6808: the Processes pane's User
  *  Constraints and the Tasks' trees have it). */
-export function deviceItems({ node = null, task, extra = [], pins = true } = {}) {
+export function deviceItems({ node = null, task, extra = [], pins = true, remove = false } = {}) {
   const n = node ?? implicitNode(), kind = deviceKind(n), at = node ? node.id : null;
   return [
     ...extra, ...(extra.length ? ['-'] : []),
@@ -49,6 +49,8 @@ export function deviceItems({ node = null, task, extra = [], pins = true } = {})
     // (its Properties, #7522: its name and its language, its bench part's in the Circuit editor's side panel; a project with
     // a bench, not a processor board's before its Add Bench)
     isDesignOnly(S.project) || !(filesState.fileTree || []).includes(BENCH_PATH) ? null : { label: 'Properties…', action: () => deviceProperties(node) },
+    // (a System's node deleted from the bench: its sources asked about, #7570; the Design pane's (`remove`), not a task's tree's)
+    remove && node && (filesState.fileTree || []).includes(BENCH_PATH) ? { label: 'Delete', action: () => import('./device-remove-ui.js').then((m) => m.deleteDeviceRow(node)) } : null,
     // (an FPGA's: Design Properties are the device's, #6808; a Circuit project's its Project Properties, the project's row's)
     ...(node || isDesignOnly(S.project) ? [] : ['-', { label: 'Design Properties…', action: wizard('projectProperties') }]),
   ].filter(Boolean);
