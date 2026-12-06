@@ -44,6 +44,8 @@ export const HEAVY = [
   'test/examples-nextpnr-s3e-2.test.js', 'test/examples-nextpnr-s3e.test.js', 'test/examples-nextpnr-s6-pack-atlys-clock.test.js',
   'test/examples-nextpnr-s6-pack-atlys.test.js', 'test/examples-nextpnr-s6-pack.test.js',
   'test/examples-nextpnr-s6.test.js', 'test/examples-nexys2.test.js', 'test/examples-nexys3.test.js',
+  // (every example implemented, then its routed design simulated against its netlist: 4 to 6 minutes a board, #7583)
+  'test/examples-s6-sim-atlys.test.js', 'test/examples-s6-sim-edge-spartan6.test.js', 'test/examples-s6-sim.test.js',
   'test/examples.test.js', 'test/ice40-routed-vga.test.js', 'test/ice40-routed.test.js', 'test/lut-resynth.test.js',
   'test/nextpnr-size.test.js', 'test/nextpnr-xc7-cyinit.test.js', 'test/nextpnr-xc7-micro80.test.js',
   'test/open-flow-clocks-dcm.test.js', 'test/open-flow-clocks.test.js', 'test/open-flow-core.test.js', 'test/open-flow-features.test.js',
