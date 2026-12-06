@@ -2,9 +2,11 @@
 // fpga-sim.js does for the Spartan-3E, without ISE.
 //
 //   netlistSimS6(nl)    the Yosys netlist (src/fpga/netlist.js) as its cells work: LUT1 .. LUT6, INV, MUXF7 / MUXF8,
-//                       CARRY4, the FD* / LD* flip-flops and latches, IBUF / OBUF / OBUFT / BUFG
+//                       CARRY4, the FD* / LD* flip-flops and latches, IBUF / OBUF / OBUFT / BUFG, the distributed RAMs
+//                       (RAM32X1S … RAM256X1S, RAM32X1D … RAM128X1D, RAM32M, RAM64M) and shift registers (SRL16, SRL16E,
+//                       SRLC16E, SRLC32E)
 //   xdlSimS6(design)    the routed design (src/xdl.js parseXdl of open/routed.xdl): each SLICEX / SLICEL / SLICEM as UG384
-//                       describes its elements, read from its configuration strings, and the nets of its site pins; the
+//                       describes its elements (a SLICEM's LUTs as RAMs and shift registers too, slicemMem), read from its configuration strings, and the nets of its site pins; the
 //                       IOBs (a port bit by its PAD) and BUFGs; the routing's own sites (route-throughs, TIEOFFs) left out
 //   compareS6(nl, design, { cycles, starts, seed, clock })   first the site pins a setting reads that no net drives
 //                       (the carry's DI or a flip-flop's D from AX … DX, a wide multiplexer's select, CE, SR, CLK): a
@@ -36,9 +38,10 @@ export function netlistSimS6(nl) {
   for (const c of nl.cells) {
     const m = /^(FDRE|FDSE|FDCE|FDPE|LDCE|LDPE)(_1)?$/.exec(c.type);
     if (m) { ffs.push({ c, kind: m[1], neg: !!m[2], q: paramBits(c.params.INIT)?.[0] ?? (/^(FDSE|FDPE|LDPE)$/.test(m[1]) ? 1 : 0), prev: null }); continue; }
-    if (!/^(LUT[1-6]|INV|MUXF[78]|CARRY4|IBUF|IBUFG|OBUF|OBUFT|BUFG)$/.test(c.type)) throw new NotModelled(`the netlist's ${c.type} ${c.name}`);
+    if (!/^(LUT[1-6]|INV|MUXF[78]|CARRY4|IBUF|IBUFG|OBUF|OBUFT|BUFG)$/.test(c.type) && !MEM_CELL.test(c.type)) throw new NotModelled(`the netlist's ${c.type} ${c.name}`);
   }
   const p = (c, k) => v[c.pins[k]] ?? 0;
+  const mems = nl.cells.filter(c => MEM_CELL.test(c.type)).map(c => netlistMem(c, p));
   const inv = (c, k) => p(c, k) ^ paramInt(c.params[`IS_${k}_INVERTED`]);
   const comb = () => {
     for (let it = 0; it < 500; it++) {
@@ -52,6 +55,7 @@ export function netlistSimS6(nl) {
         else if (/^MUXF[78]$/.test(c.type)) put(c.pins.O, p(c, 'S') ? p(c, 'I1') : p(c, 'I0'));
         else if (/^(IBUF|IBUFG|OBUF|BUFG)$/.test(c.type)) put(c.pins.O, p(c, 'I'));
         else if (c.type === 'OBUFT') put(c.pins.O, p(c, 'T') ? 'z' : p(c, 'I'));
+        else if (MEM_CELL.test(c.type)) continue;
         else if (c.type === 'CARRY4') {
           // (the CARRY4's carry in: CI or CYINIT, the other one tied low)
           let ci = p(c, 'CI') | p(c, 'CYINIT');
@@ -63,6 +67,7 @@ export function netlistSimS6(nl) {
           }
         }
       }
+      for (const m of mems) m.read(put);
       if (changed) continue;
       for (const f of ffs) if (f.kind[0] === 'L') {
         const c = f.c, g = inv(c, 'G') ^ (f.neg ? 1 : 0), ge = c.pins.GE === undefined ? 1 : inv(c, 'GE');
@@ -74,7 +79,7 @@ export function netlistSimS6(nl) {
     throw new Error('netlistSimS6: a combinational loop');
   };
   const edge = () => {
-    const next = [];
+    const next = [], writes = mems.map(m => m.edge());
     for (const f of ffs) if (f.kind[0] === 'F') {
       const c = f.c, clk = inv(c, 'C') ^ (f.neg ? 1 : 0), rise = f.prev === 0 && clk === 1;
       f.prev = clk;
@@ -90,6 +95,7 @@ export function netlistSimS6(nl) {
     }
     let changed = false;
     for (const [f, q] of next) if (f.q !== q) { f.q = q; changed = true; }
+    for (const w of writes) if (w()) changed = true;
     return changed;
   };
   return {
@@ -104,6 +110,48 @@ export function netlistSimS6(nl) {
     // (the flip-flops with no initial value, Yosys's INIT x: whatever the implementation starts them at is right)
     noInit: ffs.filter(f => /x/i.test(String(f.c.params.INIT ?? 'x'))).map(f => f.c.name),
     setFfs(state) { for (const f of ffs) if (f.c.name in state) f.q = state[f.c.name]; comb(); },
+  };
+}
+
+// the distributed RAMs and shift registers (UNISIM's models): a RAMnX1S / D, RAM32M (two bits a word, INIT_x's bits 2a and
+// 2a + 1), RAM64M (written at ADDRD, each port read at its own address); an SRL16 / SRL16E / SRLC16E / SRLC32E shifting D in
+// at address 0 on its clock's rising edge (with CE), Q the stage at A, Q15 / Q31 the last
+const MEM_CELL = /^(RAM(32|64|128|256)X1[SD]|RAM32M|RAM64M|SRL16E?|SRLC16E|SRLC32E)$/;
+const initBits = (x, n) => { const b = paramBits(x) || []; return Array.from({ length: n }, (_, i) => b[i] || 0); };
+function netlistMem(c, p) {
+  // (an address bit by its pin's two spellings: A3, A<3>)
+  const bit = (pfx, i) => (c.pins[`${pfx}${i}`] !== undefined ? p(c, `${pfx}${i}`) : p(c, `${pfx}<${i}>`));
+  const addr = (pfx, k) => { let a = 0; for (let i = 0; i < k; i++) a |= bit(pfx, i) << i; return a; };
+  const clkPin = c.pins.WCLK !== undefined ? 'WCLK' : 'CLK', inv = paramInt(c.params[`IS_${clkPin}_INVERTED`]);
+  let prev = null;
+  const rise = () => { const clk = p(c, clkPin) ^ inv, r = prev === 0 && clk === 1; prev = clk; return r; };
+  let m;
+  if ((m = /^RAM(\d+)X1([SD])$/.exec(c.type))) {
+    const n = +m[1], k = Math.log2(n), mem = initBits(c.params.INIT, n);
+    return {
+      read(put) { put(c.pins[m[2] === 'S' ? 'O' : 'SPO'], mem[addr('A', k)]); if (m[2] === 'D') put(c.pins.DPO, mem[addr('DPRA', k)]); },
+      edge() { const r = rise(), a = addr('A', k), d = p(c, 'D'), we = p(c, 'WE'); return () => (r && we && mem[a] !== d ? ((mem[a] = d), true) : false); },
+    };
+  }
+  if (c.type === 'RAM32M' || c.type === 'RAM64M') {
+    const w = c.type === 'RAM32M' ? 2 : 1, k = c.type === 'RAM32M' ? 5 : 6, mem = Object.fromEntries(POS.map(x => [x, initBits(c.params[`INIT_${x}`], 64)]));
+    const pin = (base, x, j) => (w === 1 ? `${base}${x}` : `${base}${x}<${j}>`);
+    return {
+      read(put) { for (const x of POS) { const a = addr(`ADDR${x}`, k); for (let j = 0; j < w; j++) put(c.pins[pin('DO', x, j)], mem[x][a * w + j]); } },
+      edge() {
+        const r = rise(), a = addr('ADDRD', k), we = p(c, 'WE');
+        const d = POS.map(x => Array.from({ length: w }, (_, j) => (c.pins[pin('DI', x, j)] === undefined ? 0 : p(c, pin('DI', x, j)))));
+        return () => { if (!r || !we) return false; let ch = false; POS.forEach((x, i) => d[i].forEach((b, j) => { if (mem[x][a * w + j] !== b) { mem[x][a * w + j] = b; ch = true; } })); return ch; };
+      },
+    };
+  }
+  const n = c.type === 'SRLC32E' ? 32 : 16, k = Math.log2(n), mem = initBits(c.params.INIT, n);
+  return {
+    read(put) { put(c.pins.Q, mem[addr('A', k)]); put(c.pins[n === 32 ? 'Q31' : 'Q15'], mem[n - 1]); },
+    edge() {
+      const r = rise(), d = p(c, 'D'), ce = c.pins.CE === undefined ? 1 : p(c, 'CE');
+      return () => { if (!r || !ce) return false; mem.unshift(d); mem.length = n; return true; };
+    },
   };
 }
 
@@ -169,7 +217,7 @@ export function xdlSimS6(design) {
 // a slice: its LUTs, carry, wide multiplexers, output and storage element multiplexers, flip-flops and latches (UG384)
 function sliceModel(inst, cfg, val, netOfPin) {
   const at = pin => netOfPin(pin);
-  for (const p of POS) for (const l of ['6LUT', '5LUT']) if (/^#(RAM|SHIFT|SRL)/.test(val(`${p}${l}`))) throw new NotModelled(`the SLICEM ${inst.name}'s ${p}${l} ${val(`${p}${l}`)}`);
+  const mem = slicemMem(inst, val, at);
   const lut = (p, k) => { const s = val(`${p}${k}LUT`); return s === '#OFF' ? null : s.replace(/^#LUT:/, ''); };
   const carry = cfg.has('CARRY4');
   // a storage element: its D's multiplexer, its kind, its value at configuration and on SR (SRINIT)
@@ -201,6 +249,7 @@ function sliceModel(inst, cfg, val, netOfPin) {
   if (elems.some(e => !e.gate)) needs('CLK', 'the storage elements');
   if (ceUsed) needs('CE', 'CEUSED');
   if (srUsed) needs('SR', 'SRUSED');
+  for (const [pin, why] of mem.reads) needs(pin, why);
   let w = {};   // the settled values inside the slice (comb's), which the edges read
   const inputs = get => {
     const pin = name => { const n = at(name); return n === undefined ? undefined : get(n); };
@@ -212,8 +261,11 @@ function sliceModel(inst, cfg, val, netOfPin) {
     const { pin, lin } = inputs(get), o = {};
     for (const p of POS) {
       const l = lin(p), e6 = lut(p, 6), e5 = lut(p, 5);
-      o[`${p}O6`] = e6 === null ? 0 : evalLut(e6, l);
-      o[`${p}O5`] = e5 === null ? 0 : evalLut(e5, l);
+      if (mem.has(p)) Object.assign(o, mem.read(p, l));
+      else {
+        o[`${p}O6`] = e6 === null ? 0 : evalLut(e6, l);
+        o[`${p}O5`] = e5 === null ? 0 : evalLut(e5, l);
+      }
       o[`${p}X`] = pin(`${p}X`) ?? 0;
     }
     if (carry) {
@@ -240,6 +292,7 @@ function sliceModel(inst, cfg, val, netOfPin) {
       case 'CY': return o[`${p}CY`];
       case 'F7': return p === 'A' || p === 'B' ? o.F7A : o.F7B;
       case 'F8': return o.F8;
+      case 'MC31': return o.AMC31 ?? 0;   // (the slice's shift register cascade: A's, by DMUX)
       case 'AX': case 'BX': case 'CX': case 'DX': case 'IN_B': return o[`${p}X`];
       case 'IN_A': return o[`${p}O5`];
       default: throw new NotModelled(`the slice ${inst.name}'s multiplexer setting ${p}: ${m}`);
@@ -277,6 +330,7 @@ function sliceModel(inst, cfg, val, netOfPin) {
     // the flip-flops' next values at this step: SR (synchronous on the edge, or at once), then CE and D on a rising edge
     edge(get) {
       const { clk, ce, sr } = control(get);
+      mem.sample(inputs(get).pin, w, clk);
       return elems.map(e => {
         if (e.latch || e.gate) return e.q;
         const rise = e.prev === 0 && clk === 1;
@@ -285,9 +339,94 @@ function sliceModel(inst, cfg, val, netOfPin) {
         return rise && ce ? sel(w, e.p, e.mux) : e.q;
       });
     },
-    apply(next) { let changed = false; elems.forEach((e, k) => { if (e.q !== next[k]) { e.q = next[k]; changed = true; } }); return changed; },
+    apply(next) { let changed = mem.write(); elems.forEach((e, k) => { if (e.q !== next[k]) { e.q = next[k]; changed = true; } }); return changed; },
     ffs() { return Object.fromEntries(elems.filter(e => !e.gate).map(e => [e.name, e.q])); },
     setFfs(state) { for (const e of elems) if (e.name in state) e.q = state[e.name]; },
+  };
+}
+
+// A SLICEM's LUTs as RAMs and shift registers, as ISE configures them (research/s6/measured/mem.json, each primitive's
+// XDL; fpga-sim-s6.test.js simulates every one of them against its primitive): a position's mode (<p>6RAMMODE) SPRAM64 /
+// DPRAM64 (64 bits by A1 … A6), SPRAM32 / DPRAM32 (two halves of 32 by A1 … A5: O6's the #RAM value's bits 32 … 63, O5's
+// its O5 value), SRL32 (32 stages, its address on A2 … A6, MC31 the last), SRL16 (O6's 16 stages the value's bits 0 … 15,
+// O5's its O5 value's, on A2 … A5). Every position written at D's address (D1 … D6; CX the 7th bit with WA7USED: A, C
+// written when it is 1, B, D when 0; BX the 8th with WA8USED: A, B when 1), on the clock's rising edge with WE (WEMUX: CE).
+// The data: a 64-bit mode's and O5's from DX (D) or <p>DI1MUX's input (AX … DX, BDI1: B's, <q>MC31: the next one's
+// cascade); O6's half in a 32-bit mode from the position's own <p>I.
+const RAM_MODE = /^(SPRAM64|DPRAM64|SPRAM32|DPRAM32|SRL32|SRL16)$/;
+function slicemMem(inst, val, at) {
+  const mode = {}, hi = {}, lo = {}, reads = [];
+  const hexBits = (s, n, from = 0) => { const m = /=0x([0-9A-F]+)$/i.exec(s || ''); let x = BigInt(`0x${m ? m[1] : '0'}`) >> BigInt(from); return Array.from({ length: n }, () => { const b = Number(x & 1n); x >>= 1n; return b; }); };
+  for (const p of POS) {
+    const v6 = val(`${p}6LUT`), v5 = val(`${p}5LUT`);
+    if (!/^#RAM:/.test(v6) && !/^#RAM:/.test(v5)) continue;
+    const m = val(`${p}6RAMMODE`) !== '#OFF' ? val(`${p}6RAMMODE`) : val(`${p}5RAMMODE`);
+    if (!RAM_MODE.test(m)) throw new NotModelled(`the SLICEM ${inst.name}'s ${p} LUT as ${m}`);
+    mode[p] = m;
+    if (/64$/.test(m)) hi[p] = hexBits(v6, 64);
+    else if (m === 'SRL32') hi[p] = hexBits(v6, 32);
+    else if (/32$/.test(m)) { hi[p] = hexBits(v6, 32, 32); lo[p] = hexBits(v5, 32); }
+    else { hi[p] = hexBits(v6, 16); lo[p] = hexBits(v5, 16); }
+  }
+  const ps = Object.keys(mode);
+  const wa7 = val('WA7USED') !== '#OFF', wa8 = val('WA8USED') !== '#OFF', we = val('WEMUX');
+  if (ps.length) {
+    if (we !== 'CE') throw new NotModelled(`the SLICEM ${inst.name}'s WEMUX ${we}`);
+    reads.push(['CLK', 'the RAMs'], ['CE', 'WEMUX']);
+    if (wa7) reads.push(['CX', 'WA7USED']);
+    if (wa8) reads.push(['BX', 'WA8USED']);
+    for (const p of ps) {
+      // (DI1: a 64-bit mode's or an SRL32's data, or the O5 half's when O5 is a RAM or a shift register)
+      const d1 = p === 'D' ? 'DX' : val(`${p}DI1MUX`), usesDi1 = /64$/.test(mode[p]) || mode[p] === 'SRL32' || /^#RAM:/.test(val(`${p}5LUT`));
+      if (usesDi1 && /^[A-D]X$/.test(d1)) reads.push([d1, p === 'D' ? 'D\'s DI1' : `${p}DI1MUX`]);
+      if (/32$|16$/.test(mode[p]) && mode[p] !== 'SRL32') reads.push([`${p}I`, `${p}'s O6 half`]);
+    }
+  }
+  const num = (l, from, k) => { let a = 0; for (let i = 0; i < k; i++) a |= l[`A${from + i}`] << i; return a; };
+  let pending = null, prev = null;
+  return {
+    reads,
+    has: p => p in mode,
+    // O6, O5 and the cascade out of a position, read at its own address pins (l: A1 … A6)
+    read(p, l) {
+      const m = mode[p], o = {};
+      if (/64$/.test(m)) o[`${p}O6`] = hi[p][num(l, 1, 6)];
+      else if (/32$/.test(m) && m !== 'SRL32') { o[`${p}O6`] = hi[p][num(l, 1, 5)]; o[`${p}O5`] = lo[p][num(l, 1, 5)]; }
+      else if (m === 'SRL32') { o[`${p}O6`] = hi[p][num(l, 2, 5)]; o[`${p}MC31`] = hi[p][31]; }
+      else { o[`${p}O6`] = hi[p][num(l, 2, 4)]; o[`${p}O5`] = lo[p][num(l, 2, 4)]; o[`${p}MC31`] = hi[p][15]; }
+      o[`${p}O6`] ??= 0; o[`${p}O5`] ??= 0;
+      return o;
+    },
+    // at a step, before the edge: the writes the rising edge makes (applied by write(), after every slice sampled)
+    sample(pin, w, clk) {
+      const rise = prev === 0 && clk === 1;
+      prev = clk;
+      pending = null;
+      if (!ps.length || !rise || !pin('CE')) return;
+      const di1 = p => { const s = p === 'D' ? 'DX' : val(`${p}DI1MUX`); const m = /^([B-D])(DI1|MC31)$/.exec(s); return m ? (m[2] === 'DI1' ? di1(m[1]) : w[`${m[1]}MC31`] ?? 0) : pin(s) ?? 0; };
+      let wa = 0;
+      for (let i = 0; i < 6; i++) wa |= (pin(`D${i + 1}`) ?? 1) << i;
+      const w7 = wa7 ? pin('CX') ?? 0 : null, w8 = wa8 ? pin('BX') ?? 0 : null;
+      pending = ps.map(p => {
+        const on = (w7 === null || w7 === +(p === 'A' || p === 'C')) && (w8 === null || w8 === +(p === 'A' || p === 'B'));
+        return { p, on, d1: di1(p), d2: pin(`${p}I`) ?? 0 };
+      });
+      pending.wa = wa;
+    },
+    write() {
+      if (!pending) return false;
+      const wa = pending.wa;
+      for (const { p, on, d1, d2 } of pending) {
+        const m = mode[p];
+        if (m === 'SRL32') { hi[p].unshift(d1); hi[p].length = 32; }
+        else if (m === 'SRL16') { hi[p].unshift(d2); hi[p].length = 16; lo[p].unshift(d1); lo[p].length = 16; }
+        else if (!on) continue;
+        else if (/64$/.test(m)) hi[p][wa & 63] = d1;
+        else { hi[p][wa & 31] = d2; lo[p][wa & 31] = d1; }
+      }
+      pending = null;
+      return true;
+    },
   };
 }
 

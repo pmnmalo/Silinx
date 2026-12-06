@@ -1,8 +1,9 @@
 // The Spartan-6's implemented design simulated against its netlist (#7512, test/fpga-sim-s6.js): the slice's wide
 // multiplexers as ISE places the wide RAMs' halves (research/s6/measured/mem.json, #7491); a design of MUXF7s and a MUXF8
 // packed by Silinx's Map agreeing with its netlist, and the same design with #7491's order (an F7's two LUTs swapped)
-// caught; a wrong LUT equation caught; a setting that reads a site pin no net drives reported (#7515); what neither
-// simulator models refused by name.
+// caught; a wrong LUT equation caught; a setting that reads a site pin no net drives reported (#7515); every distributed RAM
+// and shift register as ISE writes its SLICEM (research/s6/measured/mem.json) simulated as its primitive, and a wrong half,
+// data pin or address caught; what neither simulator models refused by name.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -12,6 +13,7 @@ import { physS6 } from '../src/fpga/s6/phys.js';
 import { placedXdlS6 } from '../src/fpga/s6/xdl.js';
 import { parseXdl, writeXdl } from '../src/xdl.js';
 import { xdlSimS6, netlistSimS6, compareS6, NotModelled } from './fpga-sim-s6.js';
+import { MEM_DESIGNS } from '../research/s6/gen-mem6.mjs';
 
 // one SLICEL by hand: LUT A … D the inputs a1 … a4 (on A1, B2, C3, D4: each LUT's equation names its inputs A1 … A6), its F7AMUX and F7BMUX out on AMUX and CMUX, its F8MUX
 // on BMUX, the selects on AX, CX, BX; each net an IOB's
@@ -97,12 +99,60 @@ test('a wrong LUT equation, a setting that reads an undriven site pin (#7515): e
   assert.deepEqual(xdlSimS6(parseXdl(text)).undriven, []);
 });
 
-test('what neither simulator models is refused by name: a SLICEM\'s RAM, a netlist\'s RAM32M', () => {
-  const d = slice().insts.find(i => i.name === 's');
-  d.type = 'SLICEM';
-  d.cfg.find(c => c.attr === 'A6LUT').value = '#RAM:O6=0x0000000000000000';
-  assert.throws(() => xdlSimS6({ insts: [d], nets: [] }), e => e instanceof NotModelled && e.message === 'the SLICEM s\'s A6LUT #RAM:O6=0x0000000000000000');
-  assert.throws(() => xdlSimS6({ insts: [{ name: 'r', type: 'RAMB16BWER', cfg: [] }], nets: [] }), { message: 'the RAMB16BWER r' });
-  const nl = { ports: [], nets: [{}, {}], cells: [{ type: 'RAM32M', name: 'rf', params: {}, pins: {} }] };
-  assert.throws(() => netlistSimS6(nl), e => e instanceof NotModelled && e.message === 'the netlist\'s RAM32M rf');
+// ISE's measured design of a distributed RAM or shift register (research/s6/gen-mem6.mjs, its primitive with every pin on a
+// pad) as a netlist, and its SLICEM as ISE wrote it (mem.json: its configuration, its pins' signals) with an IOB a port bit
+const MEM = JSON.parse(fs.readFileSync(new URL('../research/s6/measured/mem.json', import.meta.url), 'utf8'));
+const literal = x => { const m = /^(\d+)'h([0-9A-Fa-f_]+)$/.exec(x.trim()); return BigInt(`0x${m[2].replace(/_/g, '')}`).toString(2).padStart(+m[1], '0'); };
+function memDesign(name) {
+  const text = MEM_DESIGNS[name];
+  const ports = [...text.matchAll(/(input|output) (?:\[(\d+):0\] )?(\w+)/g)].map(m => ({ dir: m[1], name: m[3], n: m[2] ? +m[2] + 1 : 1 }));
+  const u = /\n {2}(\w+) (?:#\((.*?)\) )?u \((.*)\);/.exec(text);
+  const bits = {};
+  let k = 2;
+  for (const p of ports) bits[p.name] = Array.from({ length: p.n }, () => k++);
+  const connections = {};
+  for (const [, pin, sig, i] of u[3].matchAll(/\.(\w+)\((\w+)(?:\[(\d+)\])?\)/g)) connections[pin] = i === undefined ? bits[sig] : [bits[sig][+i]];
+  const dirs = Object.fromEntries(Object.keys(connections).map(pin => [pin, /^(O|SPO|DPO|Q|Q15|Q31|DO[A-D])$/.test(pin) ? 'output' : 'input']));
+  const nl = readYosysJson({ modules: { top: { attributes: { top: '1' }, cells: { u: { type: u[1], parameters: Object.fromEntries([...(u[2] || '').matchAll(/\.(\w+)\(([^)]+)\)/g)].map(m => [m[1], literal(m[2])])), port_directions: dirs, connections } },
+    ports: Object.fromEntries(ports.map(p => [p.name, { direction: p.dir, bits: bits[p.name] }])), netnames: {} } } }, { top: 'top' });
+  const clock = ports.find(p => /^w?clk$/.test(p.name)).name;
+  const all = ports.flatMap(p => Array.from({ length: p.n }, (_, i) => ({ n: p.n > 1 ? `${p.name}<${i}>` : p.name, out: p.dir === 'output' })));
+  const lines = ['design "t" xc6slx16csg324-3, cfg "";', ...all.map(b => `inst "${b.n}" "IOB", unplaced, cfg " ${b.out ? `OUTBUF:${b.n}: OUSED::0` : `INBUF:${b.n}: IMUX::I`} PAD:${b.n}: " ;`),
+    `inst "s" "SLICEM", unplaced, cfg " ${MEM[name].cfg.join(' ')} " ;`];
+  const nets = new Map();
+  for (const [pin, sig] of Object.entries(MEM[name].pins)) { const n = sig === 'clock' ? clock : sig; nets.set(n, [...(nets.get(n) || []), pin]); }
+  for (const [n, pins] of nets) {
+    const b = all.find(x => x.n === n);
+    if (n === 'vcc' || n === 'gnd') lines.push(`net "${n}" ${n} , ${pins.map(p => `inpin "s" ${p}`).join(' , ')} ;`);
+    else lines.push(b.out ? `net "${n}" , ${pins.map(p => `outpin "s" ${p}`).join(' , ')} , inpin "${n}" O ;` : `net "${n}" , outpin "${n}" I , ${pins.map(p => `inpin "s" ${p}`).join(' , ')} ;`);
+  }
+  return { nl, design: parseXdl(lines.join('\n')), clock };
+}
+
+test('#7512 every distributed RAM and shift register as ISE writes its SLICEM simulated as its primitive (mem.json\'s 21 designs)', () => {
+  assert.equal(Object.keys(MEM).length, 21);
+  for (const name of Object.keys(MEM)) {
+    const { nl, design, clock } = memDesign(name);
+    assert.deepEqual(xdlSimS6(design).undriven, [], name);
+    assert.equal(differs(compareS6(nl, design, { cycles: 400, starts: 0, clock })), null, name);
+  }
+});
+
+test('#7512 a SLICEM\'s wrong half, data pin or address caught: a RAM128X1S\'s halves swapped, a RAM32M\'s two data bits, an SRLC32E\'s address a pin off', () => {
+  const caught = (name, mutate) => { const { nl, design, clock } = memDesign(name); mutate(design); return compareS6(nl, design, { cycles: 400, starts: 0, clock })?.what; };
+  const cfg = (d, a) => d.insts.find(i => i.name === 's').cfg.find(c => c.attr === a);
+  const repin = (d, re, to) => { for (const n of d.nets) for (const q of n.inpins) if (q.inst === 's' && re.test(q.pin)) q.pin = to(q.pin); };
+  assert.equal(caught('ram128x1s_i', d => { const c = cfg(d, 'C6LUT'), e = cfg(d, 'D6LUT'); [c.value, e.value] = [e.value, c.value]; }), 'outputs');
+  assert.equal(caught('ram32m_i', d => repin(d, /^A[XI]$/, p => (p === 'AX' ? 'AI' : 'AX'))), 'outputs');
+  assert.equal(caught('srlc32e', d => repin(d, /^A[2-6]$/, p => `A${+p[1] - 1}`)), 'outputs');
+});
+
+test('what neither simulator models is refused by name: a block RAM, a DSP48A1, a SLICEM\'s WEMUX other than CE, a netlist\'s RAMB16BWER', () => {
+  assert.throws(() => xdlSimS6({ insts: [{ name: 'r', type: 'RAMB16BWER', cfg: [] }], nets: [] }), e => e instanceof NotModelled && e.message === 'the RAMB16BWER r');
+  assert.throws(() => xdlSimS6({ insts: [{ name: 'm', type: 'DSP48A1', cfg: [] }], nets: [] }), { message: 'the DSP48A1 m' });
+  const d = memDesign('ram64x1s').design;
+  d.insts.find(i => i.name === 's').cfg.find(c => c.attr === 'WEMUX').value = 'SR';
+  assert.throws(() => xdlSimS6(d), { message: 'the SLICEM s\'s WEMUX SR' });
+  const nl = { ports: [], nets: [{}, {}], cells: [{ type: 'RAMB16BWER', name: 'rom', params: {}, pins: {} }] };
+  assert.throws(() => netlistSimS6(nl), e => e instanceof NotModelled && e.message === 'the netlist\'s RAMB16BWER rom');
 });

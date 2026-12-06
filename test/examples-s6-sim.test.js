@@ -1,8 +1,7 @@
 // Every example implemented by the Silinx toolchain on a Spartan-6 board (the Nexys3), its routed design simulated against
 // its netlist (#7512, packages/silinx-fpga/test/fpga-sim-s6.js): every flip-flop and output alike on random inputs, from
-// the configuration's state and from random states. What it does not model yet is named (the SLICEM's RAMs and shift
-// registers: micro80, stopwatch); a setting that reads a site pin no net drives is a difference of its own (a carry's
-// constant DI on AX … DX when its position's O5 is taken: uart, pong, #7515, recorded here until it is fixed).
+// the configuration's state and from random states. What it does not model yet is named (the block RAMs: micro80; the
+// DSP48A1s: stopwatch); a setting that reads a site pin no net drives is a difference of its own (#7515's, fixed).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -14,13 +13,11 @@ import { readYosysJson } from '../packages/silinx-fpga/src/fpga/netlist.js';
 import { compareS6 } from '../packages/silinx-fpga/test/fpga-sim-s6.js';
 
 const TARGET = { board: 'nexys3' };
-// the examples whose routed design is not simulated alike, and why: #7515's inputs read undriven ([pin, setting] of each
-// slice, the number of slices), the cells not modelled yet
+// the examples whose routed design is not simulated, and why: the sites not modelled yet (its distributed RAMs and shift
+// registers are, #7512)
 const KNOWN = {
-  'uart-fpga': { undriven: [['AX', 'ACY0'], ['BX', 'BCY0'], ['CX', 'CCY0'], ['DX', 'DCY0']], slices: 2 },
-  'pong-fpga': { undriven: [['CX', 'CCY0']], slices: 1 },
-  'micro80-fpga': { refused: /^the SLICEM cpu\.rbank\.0\.0's A6LUT #RAM:O6=0x0+$/ },
-  'stopwatch-fpga': { refused: /^the SLICEM .*'s D6LUT #RAM:O6=0x0+$/ },
+  'micro80-fpga': { refused: /^the RAMB16BWER cpu\.rom\.0\.0$/ },
+  'stopwatch-fpga': { refused: /^the DSP48A1 / },
 };
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-s6-sim-'));
@@ -37,11 +34,6 @@ for (const name of EXAMPLES) {
     const known = KNOWN[name];
     if (known?.refused) { assert.throws(() => compareS6(nl, design, { cycles: 1, starts: 0 }), { message: known.refused }); return; }
     const r = compareS6(nl, design, { cycles: 100, starts: 10 });
-    if (known?.undriven) {
-      const pins = [...new Set(r?.undriven?.map(u => `${u.pin} ${u.why}`))].sort();
-      assert.deepEqual([pins, new Set(r?.undriven?.map(u => u.inst)).size], [known.undriven.map(u => u.join(' ')).sort(), known.slices], r?.what);
-      return;
-    }
     assert.equal(r && `${r.what} at cycle ${r.cycle} of start ${r.start}`, null);
     fs.rmSync(dir, { recursive: true, force: true });
   });
