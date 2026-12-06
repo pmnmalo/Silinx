@@ -28,7 +28,7 @@ async function timer(page, title) {
   await makeProject(env, { name, template: 'lock-fpga' });
   await page.openProject(name);
   const s = new Session(page, env, { file: FILE, title, kit: KIT });
-  await s.open('src/timer.asm.json');
+  await s.open('basys2/src/timer.asm.json');
   return s;
 }
 const box = (d, id) => d.nodes.find((x) => x.id === id);

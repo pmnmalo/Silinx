@@ -22,7 +22,7 @@ async function session(page, title, seed, quiet = false) {
   await makeProject(env, { name, template: 'gates-fpga' });
   await page.openProject(name);
   const s = new SchSession(page, env, { file: FILE, title, seed, quiet, tolerate: widthOnly });
-  await s.open('src/gates.sch.json');
+  await s.open('basys2/src/gates.sch.json');
   return s;
 }
 

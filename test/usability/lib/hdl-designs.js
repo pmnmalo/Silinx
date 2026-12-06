@@ -9,7 +9,7 @@ const L = (indent, line, more = {}) => ({ indent, line, ...more });
 
 export const DESIGNS = {
   vhdl: {
-    file: 'src/counter.vhd',
+    file: 'xc3s250e/src/counter.vhd',
     lines: [
       L(0, 'library ieee;'),
       L(0, 'use [[ieee.std|_logic_1164.all]];'),
@@ -41,7 +41,7 @@ export const DESIGNS = {
     fix: { line: 21, type: ';' },
   },
   verilog: {
-    file: 'src/counter.v',
+    file: 'xc3s250e/src/counter.v',
     lines: [
       L(0, 'module counter (input clk, input rst, input en, output reg [3:0] q);'),
       L(2, 'always @([[pose|dge]] clk) begin'),

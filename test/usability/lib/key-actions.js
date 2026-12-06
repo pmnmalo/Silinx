@@ -45,10 +45,10 @@ export function keyActions(page) {
       prep: async () => { if (await page.eval(() => !!document.activeElement?.closest('.cm-editor'))) await page.key('Escape'); },
     }),
     /** The Design tree focused (Tab), its selection moved by ↓ (↑: `up`) to the row named `label` (an instance's:
-     *  'u_fsm - traffic'), once the tree shows it. */
+     *  'u_fsm : traffic', #7429), once the tree shows it. */
     async treeTo(label, { up = false } = {}) {
-      const named = (l) => { const t = document.querySelector('#hier .row.sel .lbl')?.textContent || ''; return t === l || t.startsWith(`${l} - `); };
-      await page.waitFor((l) => [...document.querySelectorAll('#hier .row .lbl')].some((e) => e.textContent === l || e.textContent.startsWith(`${l} - `)), [label], { what: `the Design row ${label}` });
+      const named = (l) => { const t = document.querySelector('#hier .row.sel .lbl')?.textContent || ''; return t === l || t.startsWith(`${l} : `); };
+      await page.waitFor((l) => [...document.querySelectorAll('#hier .row .lbl')].some((e) => e.textContent === l || e.textContent.startsWith(`${l} : `)), [label], { what: `the Design row ${label}` });
       await k.tabTo('#hier .tree');
       await pressUntil(page, up ? 'ArrowUp' : 'ArrowDown', () => page.eval(named, label),
         { max: 30, what: `the Design row ${label}`, where: () => page.eval(() => document.querySelector('#hier .row.sel .lbl')?.textContent || 'none') });

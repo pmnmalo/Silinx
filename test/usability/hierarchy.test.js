@@ -29,7 +29,7 @@ const E = () => env;
 
 const CELL = (ports, expr) => `module cell (\n  ${ports}\n  output y\n);\n  assign y = ${expr};\nendmodule\n`;
 const PORTS = (names) => [...names.map((n) => ({ name: n, dir: 'in', width: 1 })), { name: 'y', dir: 'out', width: 1 }];
-const HIER = ['▲top', '  u_c2 - cell', '  u_mid - mid', '    u_cell - cell'];
+const HIER = ['▲top', '  u_c2 : cell', '  u_mid : mid', '    u_cell : cell'];
 const OUT = { W: [-60, 0], E: [60, 0], S: [0, 60], N: [0, -60] };
 
 /** A schematic `name` in `lang` holding the instances `insts` ([instance, module, its inputs, its y, the suffix of

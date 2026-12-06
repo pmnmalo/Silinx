@@ -27,7 +27,7 @@ const E = () => env;
 const NOTE = "Board Emulator: the design is compiled (its netlist, by Yosys) and runs at up to the board's clock rate; registers without an initial value start at 0, as on the FPGA; the event-driven engine shows X values and the design's messages.";
 const COMPILED = `${NOTE} Each display digit keeps the last pattern it showed between its refreshes, as your eye does on the real board.`;
 /** The lines of the Check Syntax the emulator runs first: its files parsed, its top elaborated. */
-const checked = (files, top, signals, processes) => ['Started : "Check Syntax".', ...files.map((f) => `Parsing VHDL file "src/${f}.vhd" into library work`),
+const checked = (files, top, signals, processes) => ['Started : "Check Syntax".', ...files.map((f) => `Parsing VHDL file "basys2/src/${f}.vhd" into library work`),
   `Elaborating top module <${top}>: ${signals} signals, ${processes} processes.`, 'Process "Check Syntax" completed successfully'];
 const same = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${what}: got ${JSON.stringify(a)}, expected ${JSON.stringify(b)}`); };
 

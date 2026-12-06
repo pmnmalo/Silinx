@@ -24,7 +24,7 @@ async function gates(page, title) {
   await makeProject(env, { name, template: 'gates-fpga' });
   await page.openProject(name);
   const s = new SchSession(page, env, { file: FILE, title });
-  await s.open('src/gates.sch.json');
+  await s.open('basys2/src/gates.sch.json');
   return s;
 }
 const hasNet = (net) => (d) => assert.ok(nets(d).includes(net), `no net '${net}' (${nets(d).filter((x) => x.includes('inst_')).join(' | ')})`);

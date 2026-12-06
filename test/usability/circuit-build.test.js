@@ -24,7 +24,7 @@ async function breadboard(page, title) {
   await makeProject(env, { name, template: 'breadboard-fpga' });
   await page.openProject(name);
   const s = new Session(page, env, { file: FILE, title, kit: CIRC_KIT });
-  await s.open('src/breadboard.circ.json');
+  await s.open('basys2/src/breadboard.circ.json');
   return s;
 }
 const sameNets = (d, b) => {

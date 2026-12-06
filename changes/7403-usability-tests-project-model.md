@@ -1,0 +1,2 @@
+In detail:
+- The usability tests (test/usability) brought up to the current project model (#7403): a project's bench file at its root (bench.circ.json, #7426) in the lifecycle's model and its Import Project count (one other file), a single device's files in its folder (#7200: an example's in basys2/, a project with no board's in xc3s250e/, a guided lab's at the root, labs/), the Design pane's instance rows as `u_mid : mid` (#7429), the Test Bench Wizard's VHDL choice VHDL-93 (#6801). All 25 files pass, project-lifecycle in Portuguese too.

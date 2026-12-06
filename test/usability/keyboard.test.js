@@ -47,8 +47,8 @@ async function keyProject(page, name, files) {
 // Check Syntax of the counter, from the Process menu: its lines with the mistake (a ';' left out: not elaborated), and
 // once fixed
 const D = DESIGNS.vhdl;
-const CHECKED = ['Started : "Check Syntax".', 'Parsing VHDL file "src/counter.vhd" into library work'];
-const FAILED = [...CHECKED, 'ERROR:HDLCompiler - "src/counter.vhd" Line 21: expected \';\' after \'1\'', 'Process "Check Syntax" failed (1 error(s), 0 warning(s))'];
+const CHECKED = ['Started : "Check Syntax".', 'Parsing VHDL file "xc3s250e/src/counter.vhd" into library work'];
+const FAILED = [...CHECKED, 'ERROR:HDLCompiler - "xc3s250e/src/counter.vhd" Line 21: expected \';\' after \'1\'', 'Process "Check Syntax" failed (1 error(s), 0 warning(s))'];
 const CLEAN = [...CHECKED, 'Elaborating top module <counter>: 5 signals, 2 processes.', 'Process "Check Syntax" completed successfully'];
 
 uiTest('usability: keyboard: the counter typed in its file, Check Syntax from the Process menu, the mistake fixed by the arrows, Undo to the start and Redo; no mouse', E, async (page) => {
@@ -161,7 +161,7 @@ uiTest('usability: keyboard: the traffic\'s state diagram: opened from the Desig
 // the gates' bench simulated: its Check Syntax, the model built, SSim's lines (the Silinx interface's Simulate: the bench
 // its top first)
 const GATES_SIM = ["Top-level simulation module set to 'tb_gates'.", 'Started : "Behavioral Check Syntax".',
-  'Parsing VHDL file "src/gates.vhd" into library work', 'Parsing VHDL file "sim/tb_gates.vhd" into library work', 'Elaborating top module <tb_gates>: 22 signals, 22 processes.',
+  'Parsing VHDL file "basys2/src/gates.vhd" into library work', 'Parsing VHDL file "basys2/sim/tb_gates.vhd" into library work', 'Elaborating top module <tb_gates>: 22 signals, 22 processes.',
   'Process "Check Syntax" completed successfully', 'Started : "Simulate Behavioral Model".', "Building simulation model for top 'tb_gates'...",
   'Simulation model ready: 22 signals, 22 processes. Launching SSim view.', 'SSim (Silinx behavioural simulator)', 'Time resolution is 1 ps',
   'Simulator is doing circuit initialization process.', 'Finished circuit initialization process.', 'SSim> run 1 us', 'at 160 ns: Note: Simulation finished OK (tb_gates.vhd:49)'];

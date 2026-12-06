@@ -33,14 +33,14 @@ const E = () => env;
 // the module, a 2-to-1 multiplexer: its HDL, the lines a person changes (b renamed c, an enable en added) and how
 const PICK = {
   vhdl: {
-    file: 'src/pick.vhd',
+    file: 'xc3s250e/src/pick.vhd',
     text: (ports, sel) => `library ieee;\nuse ieee.std_logic_1164.all;\n\nentity pick is\n  port (\n    ${ports}\n    y : out std_logic\n  );\nend entity pick;\n\narchitecture rtl of pick is\nbegin\n  ${sel}\nend architecture rtl;\n`,
     before: ['a, b, s : in std_logic;', "y <= b when s = '1' else a;"],
     after: ['a, c, s, en : in std_logic;', "y <= c when s = '1' and en = '1' else a;"],
     lines: [6, 13],
   },
   verilog: {
-    file: 'src/pick.v',
+    file: 'xc3s250e/src/pick.v',
     text: (ports, sel) => `module pick (\n  ${ports}\n  output y\n);\n  ${sel}\nendmodule\n`,
     before: ['input a, b, s,', 'assign y = s ? b : a;'],
     after: ['input a, c, s, en,', 'assign y = s & en ? c : a;'],
@@ -56,7 +56,7 @@ async function wireOut(s, at, names, out) {
   }
 }
 const pins = (sym) => sym.pins.map((q) => `${q.name}:${q.side}`);
-const MADE = "src/pick.sym.json: the symbol of module 'pick' made (its default one): its pins' order and sides edited in the Symbol Editor";
+const MADE = "xc3s250e/src/pick.sym.json: the symbol of module 'pick' made (its default one): its pins' order and sides edited in the Symbol Editor";
 
 // the Symbol Editor's edits once the HDL changed ([action, pin, its argument, the pins after it]): c moved up (◀
 // Earlier), en dragged above it (the left side's pins: en where b was, a moved down a place); or en to the bottom
@@ -70,7 +70,7 @@ let k = 0;
 async function symbols(page, lang, { title, v }) {
   const P = PICK[lang];
   const name = `UsabSym${++k}`;
-  await makeProject(env, { name, top: 'top', files: { [P.file]: P.text(...P.before), 'src/top.sch.json': JSON.stringify(newDoc('top', lang)) } });
+  await makeProject(env, { name, top: 'top', files: { [P.file]: P.text(...P.before), 'xc3s250e/src/top.sch.json': JSON.stringify(newDoc('top', lang)) } });
   await page.setViewport(1440, 900);
   await page.openProject(name);
   const ctx = { modules: {}, sources: {} };
@@ -91,14 +91,14 @@ async function symbols(page, lang, { title, v }) {
   await sym.step('Width', { width: 100 }, () => sa.size('width', 100), { expect: async (d) => { same([d.width, /^100 × \d+$/.test((await sa.status())[1])], [100, true], 'the width, the status line\'s'); } });
   await sym.undoRedo();
   await mark();
-  await sym.step('save', {}, () => sa.save(), { changes: false, expect: async (d) => { same(JSON.parse(await readWs(env, name, 'src/pick.sym.json')), d, 'the symbol on disk'); await lines([])(); } });
+  await sym.step('save', {}, () => sa.save(), { changes: false, expect: async (d) => { same(JSON.parse(await readWs(env, name, 'xc3s250e/src/pick.sym.json')), d, 'the symbol on disk'); await lines([])(); } });
   await sa.exit();
   await lines([])();
 
   // the top's schematic: the module placed from its palette (its symbol's layout), a wire from each pin to an I/O
   // marker named as the pin
   const sch = new DiskSession(page, env, { file: FILE, title: `${title}: schematic`, ctx, project: name, kit: { ...hierSchKit(ctx), actions: hierActions } });
-  await sch.open('src/top.sch.json');
+  await sch.open('xc3s250e/src/top.sch.json');
   const a = sch.a;
   await sch.step('place', { symbol: 'pick', x: 300, y: 200 }, () => a.place('pick', 300, 200), {
     expect: (d) => same(d.symbols.map((x) => `${x.name}:${x.params.module}:${x.params.ports.map((q) => `${q.name}${q.side}`).join(',')}`), ['inst_1:pick:bW,aW,yE,sS'], 'the instance'),
@@ -140,7 +140,7 @@ async function symbols(page, lang, { title, v }) {
   }
   await sym2.undoRedo();
   await mark();
-  await sym2.step('save', {}, () => sym2.a.save(), { changes: false, expect: async (d) => { same(JSON.parse(await readWs(env, name, 'src/pick.sym.json')), d, 'the symbol on disk'); await lines([])(); } });
+  await sym2.step('save', {}, () => sym2.a.save(), { changes: false, expect: async (d) => { same(JSON.parse(await readWs(env, name, 'xc3s250e/src/pick.sym.json')), d, 'the symbol on disk'); await lines([])(); } });
   await sym2.a.exit();
   await lines([])();
 

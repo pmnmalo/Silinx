@@ -42,7 +42,7 @@ uiTest('usability: flow: the gates example implemented, its schematic edited, im
   assert.deepEqual(warningsOf(first.text), [], 'no warnings');
   // the schematic edited: an inverter dragged (its wires follow), the drawing checked as a step; its HDL made again
   const s = new SchSession(page, env, { file: FILE, title: 'flow: edit' });
-  await s.open('src/gates.sch.json');
+  await s.open('basys2/src/gates.sch.json');
   await s.step('moveSymbol', { name: 'inv_b', dx: 20 }, () => s.a.moveSymbol('inv_b', 20, 0));
   // (the HDL the same after a move, nor its instances' names in it: the results still current; the net c_n renamed
   // with the Net Name tool on its name changes it, saved by itself)

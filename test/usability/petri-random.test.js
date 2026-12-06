@@ -26,7 +26,7 @@ async function session(page, title, seed, quiet = false) {
   await makeProject(env, { name, template: 'lock-fpga' });
   await page.openProject(name);
   const s = new Session(page, env, { file: FILE, title, seed, quiet, kit: KIT });
-  await s.open('src/alarm.pn.json');
+  await s.open('basys2/src/alarm.pn.json');
   return s;
 }
 

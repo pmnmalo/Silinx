@@ -259,20 +259,22 @@ test('usability: the project\'s model: a source of each kind: the Design pane\'s
   // (one row per module by name, the drawing's badge first, [VHDL] last; the wizards' instances under theirs; the empty
   // ASM chart and state diagram rows of their files)
   assert.deepEqual(m.rows(), ['add [C*] [VHDL-93] (add.c)', 'alu [VHDL-93*] (alu.vhd)', 'board [Circuit*] [Schematic] [VHDL-93] (board.circ.json)',
-    'clkgen [Clocking Wizard*] [VHDL-93] (clkgen.vhd)', '  u_bufg_clk0 - BUFG (primitive)', '  u_dcm - DCM_SP (primitive)', '  u_ibufg - IBUFG (primitive)',
+    'clkgen [Clocking Wizard*] [VHDL-93] (clkgen.vhd)', '  u_bufg_clk0 : BUFG (primitive)', '  u_dcm : DCM_SP (primitive)', '  u_ibufg : IBUFG (primitive)',
     'cnt [Verilog*] [VHDL-93] (cnt.v)', 'dec [Algebra*] [Schematic] [VHDL-93] (dec.bool.json)', 'mul [C++*] [VHDL-93] (mul.cpp)', 'net [Petri*] [FSM] [VHDL-93] (net.pn.json)',
-    'ram [Block Memory*] [VHDL-93] (ram.vhd)', '  u_ram_0_0 - RAMB16_S9 (primitive)', 'sheet [Schematic*] [VHDL-93] (sheet.sch.json)', 'seq.asm.json', 'ctl.fsm.json']);
-  assert.deepEqual(m.tree(), ['constraints/pins.ucf', 'labs/lab1.lab.json', 'sim/tb_alu.vhd', 'src/add.c', 'src/alu.vhd', 'src/board.circ.json', 'src/board.vhd', 'src/clkgen.vhd',
-    'src/cnt.v', 'src/ctl.fsm.json', 'src/dec.bool.json', 'src/dec.vhd', 'src/mul.cpp', 'src/net.pn.json', 'src/net.vhd', 'src/ram.vhd', 'src/rom.mem', 'src/seq.asm.json',
-    'src/sheet.sch.json', 'src/sheet.vhd']);
-  assert.deepEqual(m.files(), ['sim/tb_alu.vhd:sim', 'src/alu.vhd:design', 'src/board.vhd:design', 'src/clkgen.vhd:design', 'src/cnt.v:design', 'src/dec.vhd:design',
-    'src/net.vhd:design', 'src/ram.vhd:design', 'src/sheet.vhd:design']);
+    'ram [Block Memory*] [VHDL-93] (ram.vhd)', '  u_ram_0_0 : RAMB16_S9 (primitive)', 'sheet [Schematic*] [VHDL-93] (sheet.sch.json)', 'seq.asm.json', 'ctl.fsm.json']);
+  // (a single device's files in its folder, basys2/, #7200; the bench's file and a guided lab's at the root, #7426, #7299)
+  assert.deepEqual(m.tree(), ['basys2/constraints/pins.ucf', 'basys2/sim/tb_alu.vhd', 'basys2/src/add.c', 'basys2/src/alu.vhd', 'basys2/src/board.circ.json',
+    'basys2/src/board.vhd', 'basys2/src/clkgen.vhd', 'basys2/src/cnt.v', 'basys2/src/ctl.fsm.json', 'basys2/src/dec.bool.json', 'basys2/src/dec.vhd', 'basys2/src/mul.cpp',
+    'basys2/src/net.pn.json', 'basys2/src/net.vhd', 'basys2/src/ram.vhd', 'basys2/src/rom.mem', 'basys2/src/seq.asm.json', 'basys2/src/sheet.sch.json', 'basys2/src/sheet.vhd',
+    'bench.circ.json', 'labs/lab1.lab.json']);
+  assert.deepEqual(m.files(), ['basys2/sim/tb_alu.vhd:sim', 'basys2/src/alu.vhd:design', 'basys2/src/board.vhd:design', 'basys2/src/clkgen.vhd:design', 'basys2/src/cnt.v:design', 'basys2/src/dec.vhd:design',
+    'basys2/src/net.vhd:design', 'basys2/src/ram.vhd:design', 'basys2/src/sheet.vhd:design']);
   assert.deepEqual(m.modules(), ['alu', 'board', 'clkgen', 'cnt', 'dec', 'net', 'ram', 'sheet', 'tb_alu']);
-  assert.deepEqual([m.top, m.simTop, m.constraints, m.excluded()], ['', 'tb_alu', 'constraints/pins.ucf', []]);
+  assert.deepEqual([m.top, m.simTop, m.constraints, m.excluded()], ['', 'tb_alu', 'basys2/constraints/pins.ucf', []]);
   // (the wizards' modules open no editor: the guided lab's still in front)
   assert.deepEqual([m.docs.length, m.active], [14, 'file:labs/lab1.lab.json']);
-  assert.deepEqual(m.errors(), [['ERROR:FSM - "src/ctl.fsm.json": ', 'The diagram has no states: double-click the drawing to add one'],
-    ['ERROR:ASM - "src/seq.asm.json": ', 'The chart has no states'], ['ERROR:ASM - "src/seq.asm.json": ', 'No initial (reset) state selected']]);
+  assert.deepEqual(m.errors(), [['ERROR:FSM - "basys2/src/ctl.fsm.json": ', 'The diagram has no states: double-click the drawing to add one'],
+    ['ERROR:ASM - "basys2/src/seq.asm.json": ', 'The chart has no states'], ['ERROR:ASM - "basys2/src/seq.asm.json": ', 'No initial (reset) state selected']]);
   assert.throws(() => m.add('vhdl2', 'x'), /no kind vhdl2/);
   assert.throws(() => m.setTop('nothing'), /no source nothing/);
 });
@@ -282,16 +284,16 @@ test('usability: the project\'s model: the top first, a source removed and back,
   m.setTop('cnt');
   assert.equal(m.rows()[0], '▲cnt [Verilog*] [VHDL-93] (cnt.v)');
   m.closeDoc('file:labs/lab1.lab.json');
-  assert.equal(m.active, 'file:src/mul.cpp', 'the tab before it in front');
+  assert.equal(m.active, 'file:basys2/src/mul.cpp', 'the tab before it in front');
   m.remove('net');
   assert.ok(!m.rows().some((r) => r.startsWith('net ')));
-  assert.deepEqual([m.excluded(), m.files().includes('src/net.vhd:design'), m.tree().includes('src/net.vhd'), m.docs.includes('pn:src/net.pn.json')], [['src/net.pn.json'], false, true, false]);
+  assert.deepEqual([m.excluded(), m.files().includes('basys2/src/net.vhd:design'), m.tree().includes('basys2/src/net.vhd'), m.docs.includes('pn:basys2/src/net.pn.json')], [['basys2/src/net.pn.json'], false, true, false]);
   m.restore('net');
-  assert.deepEqual([m.excluded(), m.files().includes('src/net.vhd:design')], [[], true]);
-  m.openDoc('file:src/alu.vhd');
+  assert.deepEqual([m.excluded(), m.files().includes('basys2/src/net.vhd:design')], [[], true]);
+  m.openDoc('file:basys2/src/alu.vhd');
   m.rename('alu', 'alu2');
-  assert.deepEqual([m.active, m.docs.includes('file:src/alu.vhd'), m.source('tb_alu').uut, m.files().includes('src/alu2.vhd:design'), m.modules().includes('alu2')],
-    ['file:src/alu2.vhd', false, 'alu2', true, true]);
+  assert.deepEqual([m.active, m.docs.includes('file:basys2/src/alu.vhd'), m.source('tb_alu').uut, m.files().includes('basys2/src/alu2.vhd:design'), m.modules().includes('alu2')],
+    ['file:basys2/src/alu2.vhd', false, 'alu2', true, true]);
   m.rename('cnt', 'cnt2');
   assert.equal(m.top, 'cnt2');
   const c = m.clone('Q');
