@@ -74,5 +74,24 @@ export function nodeTop(sys, mod, file) {
   return top(sys, n, mod, file);
 }
 
-/** Why Unset as Top Module is refused in a multi-device project (#5583): each FPGA node always has its top module. */
-export const NODE_UNSET_REFUSAL = 'a multi-device project\'s top is its System, and each FPGA node always has a top module: Set as Top Module on another module of its folder changes it';
+/** The FPGA nodes whose top module is `mod` (#7533: a device's top, its Unset as Top Module offered): their ids (an FPGA
+ *  node's `module`, no other kind's). */
+export const nodesWithTop = (sys, mod) => (sys?.nodes ?? []).filter(n => n.module && String(n.module).toLowerCase() === String(mod ?? '').toLowerCase()).map(n => n.id);
+
+/**
+ * Unset as Top Module of the module `mod` (its file `file`) in a multi-device project (#7533): the FPGA node whose folder
+ * holds it, it its top module, has none then; the other nodes keep theirs (another node's module of the same name too), the
+ * System stays the project's top. With no file: the one node whose top module it is. { system, node, text }, or { error }.
+ */
+export function nodeUntop(sys, mod, file = null) {
+  const id = file ? nodeOfPath(file, sys.nodes.map(y => y.id)) : null;
+  const ids = nodesWithTop(sys, mod).filter(x => !file || x === id);
+  if (!ids.length) return { error: `'${mod}' is the top module of no FPGA board of the bench: ${NODE_UNSET_REFUSAL}` };
+  if (ids.length > 1) return { error: `'${mod}' is the top module of ${ids.join(', ')}: give its file, in the folder of the board whose top it is no longer` };
+  const r = changeNode(sys, ids[0], { module: null });
+  return r.error ? r : { system: r.system, node: ids[0], text: `'${mod}' is no longer ${ids[0]}'s top module: ${ids[0]} has none (Set as Top Module makes one; the System ${sys.name} stays the project's top)` };
+}
+
+/** What a multi-device project's Unset as Top Module unsets (#5583, #7533): a board's top module, never the project's top,
+ *  its System. */
+export const NODE_UNSET_REFUSAL = 'a multi-device project\'s top is its bench: Unset as Top Module unsets an FPGA board\'s top module';

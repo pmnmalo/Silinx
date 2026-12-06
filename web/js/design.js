@@ -30,7 +30,7 @@ import { designState } from './state-design.js';
 import { openFocused } from './doc-focus.js';
 import { inSelection, multiClick, paint, selectionKeys, selectionMenu, selectOne } from './design-select.js';
 import { removal, removeSources } from './design-remove.js';
-import { systemProject, topRow, psBranch, fileDevices } from './design-system.js';
+import { systemProject, topRow, psBranch, fileDevices, isDeviceTop } from './design-system.js';
 import { deviceViews } from '/core/source-types.js';
 import { deviceMenu } from './device-menu.js';
 import { cpuBadges, cpuModule } from './design-cpu.js';
@@ -458,11 +458,20 @@ export function inView(role, sim) {
 
 // Set as Top Module, or on the top module Unset as Top Module (#1220): the project has no top then; in the one design
 // tree whatever the view a test bench made left (#6161); none for a drawing (`file`) on a device with no top: a
-// microcontroller's, a node that is no device (#6157)
+// microcontroller's, a node that is no device (#6157); a device's top in a multi-device project (`file` its module's or its
+// drawing's): Unset as Top Module of that device's (#7533)
 export const topMenuItem = (mod, set, file = null) => (file && !deviceViews(fileDevices()(file)).gates ? null
   : mod && S.project?.top && mod.toLowerCase() === S.project.top.toLowerCase()
-    ? { label: 'Unset as Top Module', action: () => unsetTop() } : { label: 'Set as Top Module', action: set });
-export async function unsetTop() {
+    ? { label: 'Unset as Top Module', action: () => unsetTop() }
+    : isDeviceTop(mod, file ?? moduleInfo(mod)?.file) ? { label: 'Unset as Top Module', action: () => unsetTop(mod, file ?? moduleInfo(mod)?.file) }
+    : { label: 'Set as Top Module', action: set });
+/** Unset as Top Module (#1220): the project's top; in a multi-device project the top module `mod` (its file `file`) of the
+ *  FPGA device whose folder holds it (#7533: web/js/system-top-ui.js). */
+export async function unsetTop(mod = null, file = null) {
+  if (systemProject()) return (await import('./system-top-ui.js')).unsetNodeTop(mod ?? panes.sel?.module, file ?? moduleInfo(mod ?? panes.sel?.module)?.file ?? null);
+  return unsetProjectTop();
+}
+async function unsetProjectTop() {
   const old = S.project?.top;
   if (!old) return;
   S.project.top = '';

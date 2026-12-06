@@ -115,4 +115,10 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^the device (\S+): (\S+) is a reserved name of the project, and it could not be renamed: (.+)$/, (m, a, b, c) => `o dispositivo ${a}: ${b} é um nome reservado do projeto, e não foi possível mudar-lhe o nome: ${t(c)}`],
   [/^the node (\S+) renamed (\S+): its folder cannot be renamed, '(.+)' already exists$/, "o nó $1 mudado para $2: a sua pasta não pode mudar de nome, '$3' já existe"],
   [/^the node (\S+) renamed (\S+): its folder (\S+) could not be renamed$/, 'o nó $1 mudado para $2: a sua pasta $3 não pôde mudar de nome'],
+  // (a device's top unset, #7533)
+  [/^(Unset as Top Module: )?'(.+)' is no longer (\S+)'s top module: (\S+) has none \(Set as Top Module makes one; the System (\S+) stays the project's top\)\.?$/,
+    (m, p, mod, n, n2, sys) => `${p ? 'Retirar como Módulo de Topo: ' : ''}'${mod}' deixou de ser o módulo de topo de ${n}: ${n2} não tem nenhum (Definir como Módulo de Topo define um; o Sistema ${sys} continua o topo do projeto)${m.endsWith('.') ? '.' : ''}`],
+  [/^'(.+)' is the top module of no FPGA board of the bench: (.+)$/, (m, mod, why) => `'${mod}' não é o módulo de topo de nenhuma placa FPGA da bancada: ${t(why)}`],
+  [/^'(.+)' is the top module of (.+): give its file, in the folder of the board whose top it is no longer$/, "'$1' é o módulo de topo de $2: indique o seu ficheiro, na pasta da placa de que deixa de ser o topo"],
+  [/^a multi-device project's top is its bench: Unset as Top Module unsets an FPGA board's top module$/, 'o topo de um projeto multidispositivo é a sua bancada: Retirar como Módulo de Topo retira o módulo de topo de uma placa FPGA'],
 ];
