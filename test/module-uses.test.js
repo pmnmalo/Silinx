@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { compile } from '../core/compile.js';
-import { moduleUses, instanceTree, usesLine, usedModules, ownModule } from '../core/module-uses.js';
+import { moduleUses, instanceTree, usesLine, usedModules, ownModule, deviceTops, useText } from '../core/module-uses.js';
 
 const V = (name, body = 'y <= a;', decl = '') => `library ieee;\nuse ieee.std_logic_1164.all;\nentity ${name} is port (a : in std_logic; y : out std_logic); end ${name};\narchitecture r of ${name} is ${decl}begin ${body} end r;\n`;
 const SRC = [{ path: 'src/top.vhd', text: V('top', 'u1 : entity work.mid port map (a, open); u2 : entity work.mid port map (a, y);') },
@@ -59,9 +59,11 @@ test('#7198 the MCP\'s project_info: the modules with their uses, the instances 
     const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result; assert.equal(r.isError, false, r.content[0].text); return { text: r.content[0].text, data: r.structuredContent }; };
     await call('new_project_from_example', { name: 'pp', example: 'pong-fpga' });
     const r = await call('project_info', { project: 'pp' });
-    assert.deepEqual(r.data.modules.map((m) => [m.name, m.uses.length]), [['debounce', 4], ['pong', 0], ['sevenseg', 1]]);
+    // (pong the device's top: used there, #7531)
+    assert.deepEqual(r.data.modules.map((m) => [m.name, m.uses.length]), [['debounce', 4], ['pong', 1], ['sevenseg', 1]]);
+    assert.deepEqual(r.data.modules.find((m) => m.name === 'pong').uses, [{ in: 'basys2', instance: null, top: true }]);
     const lines = r.text.split('\n');
-    assert.ok(lines.includes('  modules (their uses): debounce (debounce.v) ×4; pong (pong.v) ×0; sevenseg (sevenseg.v) ×1'), lines.join('\n'));
+    assert.ok(lines.includes('  modules (their uses): debounce (debounce.v) ×4; pong (pong.v) ×1; sevenseg (sevenseg.v) ×1'), lines.join('\n'));
     const at = lines.indexOf('  instances (the Design pane\'s Hierarchy):');
     assert.deepEqual(lines.slice(at + 1, at + 10), ['    pp (bench.circ.json)', '      Basys2 (xc3s250e-4-cp132)', '        pong (top)', '          db1 : debounce', '          db2 : debounce',
       '          dbL : debounce', '          dbR : debounce', '          display : sevenseg', '  stored in the folder <workspace>/pp on the disk; last back-up: none recorded']);
@@ -70,6 +72,37 @@ test('#7198 the MCP\'s project_info: the modules with their uses, the instances 
 });
 
 // #7396: only the instances in a module a top uses counted; #7397: a project's own module, none of Silinx's
+// #7531 (the maintainer's decision, "devia ser ×3"): a Library module bool, the top of two devices (xc3s250e, F2) and a chip
+// U2 of the bench: one use per place, each named; a device counted once; the instances inside modules as before
+test('#7531 moduleUses with the devices\' tops: bool the top of xc3s250e and F2 and a chip U2 on the bench, ×3', () => {
+  const BOOL = { path: 'lib/bool.vhd', lang: 'vhdl', text: 'entity bool is port (a, b : in bit; y : out bit); end bool;\narchitecture r of bool is begin y <= a and b; end r;\n' };
+  const WRAP = { path: 'F2/src/wrap.vhd', lang: 'vhdl', text: 'entity wrap is port (a : in bit; y : out bit); end wrap;\narchitecture r of wrap is begin u : entity work.bool port map (a, a, y); end r;\n' };
+  const lib = compile([BOOL, WRAP]);
+  const bench = { parts: [{ id: 'U2', type: 'module:bool', label: 'U2' }, { id: 'F1', type: 'fpga-basys2', label: 'xc3s250e', module: 'bool' }, { id: 'F2', type: 'fpga-basys2', label: 'F2', module: 'bool' }] };
+  const tops = deviceTops([{ id: 'xc3s250e', module: 'bool' }, { id: 'F2', module: 'bool' }]);
+  assert.deepEqual(tops, [{ node: 'xc3s250e', module: 'bool' }, { node: 'F2', module: 'bool' }]);
+  const used = usedModules(lib, tops.map((t) => t.module));
+  const bool = (opts) => moduleUses(lib, { used, circuits: { 'bench.circ.json': bench }, ...opts }).find((u) => u.name === 'bool');
+  assert.equal(usesLine(bool({ tops })), 'bool ×3 (top of xc3s250e, top of F2, U2 in bench.circ.json)');
+  assert.deepEqual(bool({ tops }).uses.map(useText), ['top of xc3s250e', 'top of F2', 'U2 in bench.circ.json']);
+  // (before: its chip alone, ×1)
+  assert.equal(bool({}).uses.length, 1);
+  // (a device named twice counted once; a node with no top none; a single device's own top; F2's top wrap: bool inside it)
+  assert.equal(bool({ tops: [...tops, { node: 'F2', module: 'bool' }, { node: 'X', module: null }] }).uses.length, 3);
+  assert.deepEqual(deviceTops([{ id: 'basys2' }], 'top'), [{ node: 'basys2', module: 'top' }]);
+  assert.deepEqual(deviceTops([{ id: 'a' }, { id: 'b', module: 'm' }], 'top'), [{ node: 'b', module: 'm' }]);
+  const t2 = deviceTops([{ id: 'xc3s250e', module: 'bool' }, { id: 'F2', module: 'wrap' }]);
+  const u2 = moduleUses(lib, { used: usedModules(lib, t2.map((t) => t.module)), circuits: { 'bench.circ.json': bench }, tops: t2 });
+  assert.deepEqual(u2.map(usesLine), ['bool ×3 (u in wrap, top of xc3s250e, U2 in bench.circ.json)', 'wrap ×1 (top of F2)']);
+  // (the bench's own HDL compiled, as the interface's, #7531: no device's top, its chips counted once, as its circuit's)
+  const withBench = compile([BOOL, WRAP, { path: 'bench.vhd', lang: 'vhdl', text: 'entity bench is end bench;\narchitecture r of bench is signal a, y : bit; begin U2 : entity work.bool port map (a, a, y); end r;\n' }]);
+  assert.ok(withBench.modules.has('bench'));
+  const b = (u) => moduleUses(withBench, { used: usedModules(withBench, u), circuits: { 'bench.circ.json': { ...bench, name: 'bench' } }, tops: tops.slice(0, 1) }).find((x) => x.name === 'bool');
+  assert.equal(usesLine(b(['bool'])), 'bool ×2 (top of xc3s250e, U2 in bench.circ.json)');
+  // (the bench a top: its HDL's instance counted, its circuit not again)
+  assert.equal(usesLine(b(['bool', 'bench'])), 'bool ×2 (u2 in bench, top of xc3s250e)');
+});
+
 test('#7396 #7397 usedModules: a top and every module under it; moduleUses\'s used counts their instances alone; ownModule: the project\'s', () => {
   const lib = compile([{ path: 'src/leaf.vhd', text: V('leaf') },
     { path: 'src/top.vhd', text: V('top', 'u1 : entity work.leaf port map (a, open); u2 : entity work.leaf port map (a, y);') },
@@ -100,7 +133,7 @@ test('#7396 #7397 the MCP\'s project_info: the instances a top uses, none of Sil
     await P.writeFile('ou', 'basys2/src/orphan.vhd', V('orphan', 'u3 : entity work.leaf port map (a, y);'));
     await call('set_top', { project: 'ou', top: 'top' });
     const r = await call('project_info', { project: 'ou' });
-    assert.ok(r.text.split('\n').includes('  modules (their uses): leaf (leaf.vhd) ×2; orphan (orphan.vhd) ×0; top (top.vhd) ×0'), r.text);
+    assert.ok(r.text.split('\n').includes('  modules (their uses): leaf (leaf.vhd) ×2; orphan (orphan.vhd) ×0; top (top.vhd) ×1'), r.text);
   } finally { await fsp.rm(tmp, { recursive: true, force: true }); }
 });
 
@@ -117,7 +150,7 @@ test('#7415 the MCP\'s project_info: each module\'s source, its drawing or its H
     await call('new_project_from_example', { name: 'tf', example: 'traffic-fpga' });
     const r = await call('project_info', { project: 'tf' });
     assert.deepEqual(r.data.modules.map((m) => [m.name, m.source.split('/').pop()]), [['lamps', 'lamps.bool.json'], ['sevenseg', 'sevenseg.v'], ['timer', 'timer.vhd'], ['top', 'top.vhd'], ['traffic', 'traffic.fsm.json']]);
-    assert.ok(r.text.split('\n').includes('  modules (their uses): lamps (lamps.bool.json) ×1; sevenseg (sevenseg.v) ×1; timer (timer.vhd) ×1; top (top.vhd) ×0; traffic (traffic.fsm.json) ×1'), r.text);
+    assert.ok(r.text.split('\n').includes('  modules (their uses): lamps (lamps.bool.json) ×1; sevenseg (sevenseg.v) ×1; timer (timer.vhd) ×1; top (top.vhd) ×1; traffic (traffic.fsm.json) ×1'), r.text);
   } finally { await fsp.rm(tmp, { recursive: true, force: true }); }
 });
 
@@ -155,8 +188,8 @@ test('#7429 the MCP\'s project_info: the Library\'s modules apart, with their us
     const r = await call('project_info', { project: 'pl' });
     const lines = r.text.split('\n');
     assert.ok(lines.includes('  library (lib/, its modules\' uses): debounce (debounce.v) ×4'), lines.join('\n'));
-    assert.ok(lines.includes('  modules (their uses): pong (pong.v) ×0; sevenseg (sevenseg.v) ×1'), lines.join('\n'));
-    assert.deepEqual(r.data.modules.map((m) => [m.name, m.uses.length, !!m.library]), [['debounce', 4, true], ['pong', 0, false], ['sevenseg', 1, false]]);
+    assert.ok(lines.includes('  modules (their uses): pong (pong.v) ×1; sevenseg (sevenseg.v) ×1'), lines.join('\n'));
+    assert.deepEqual(r.data.modules.map((m) => [m.name, m.uses.length, !!m.library]), [['debounce', 4, true], ['pong', 1, false], ['sevenseg', 1, false]]);
   } finally { await fsp.rm(tmp, { recursive: true, force: true }); }
 });
 

@@ -8,7 +8,7 @@
 import { h } from './ui.js';
 import { S } from './app.js';
 import { designState } from './state-design.js';
-import { moduleUses, usedModules, ownModule } from '/core/module-uses.js';
+import { moduleUses, usedModules, ownModule, deviceTops, useText } from '/core/module-uses.js';
 import { projectSystem } from '/core/project-system.js';
 import { filesState } from './state-files.js';
 import { appLog, commandError } from './console.js';
@@ -34,13 +34,15 @@ export function renderModules() {
   const files = new Set([...(filesState.fileTree || []), ...(S.project.files || []).map((f) => f.path)]);
   const drawn = designState.hdlToSch || {};
   const own = (designState.modules || []).filter((m) => m.kind !== 'package' && !sim.has(m.file) && ownModule(m, { files, drawingOf: (f) => drawn[f] ?? null }) && !designState.partModules?.has(String(m.name).toLowerCase())).map((m) => m.name);
-  // (its instances used: in a module under a device's top, or a chip on a circuit, #7396; not one in a module no top uses)
-  const uses = moduleUses(lib, { modules: own, circuits: circuits(), used: usedModules(lib, topsOf()) });
+  // (its instances used: in a module under a device's top, or a chip on a circuit, #7396; not one in a module no top uses;
+  // a device's top used there, #7531)
+  const tops = devicesTops();
+  const uses = moduleUses(lib, { modules: own, circuits: circuits(), used: usedModules(lib, [S.project.top, ...tops.map((t) => t.module)]), tops });
   for (const u of uses) usesOf.set(lc(u.name), u.uses);
   // (a Library module's row its uses, #7429: the Library's row's own rows)
   for (const row of hier.querySelectorAll('.row[data-key="library"] + ul > li > .row[data-module]')) {
     const us = usesOf.get(lc(row.dataset.module)) ?? [], n = us.length;
-    const tip = n ? `Used ${n} time(s): ${us.map((x) => `${x.instance} in ${x.in}`).join(', ')}` : 'Not used: a module of the project no top instantiates';
+    const tip = n ? `Used ${n} time(s): ${us.map(useText).join(', ')}` : 'Not used: a module of the project no top instantiates';
     row.querySelector('.mod-uses')?.remove();
     const meta = row.querySelector('.meta');
     const el = h('span', { class: `mod-uses${n ? '' : ' none'}`, title: tip }, `×${n}`);
@@ -52,9 +54,9 @@ export function renderModules() {
   if (marked) markInstances(marked);
 }
 
-// the tops of the project's devices (#7396): its own, a System's FPGA nodes'
-function topsOf() {
-  try { return [S.project.top, ...(projectSystem(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} }).model?.nodes ?? []).map((n) => n.module)]; } catch { return [S.project.top]; }
+// the project's devices and their tops (#7396, #7531): a single device's, a System's FPGA nodes'
+function devicesTops() {
+  try { return deviceTops(projectSystem(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} }).model?.nodes ?? [], S.project.top || null); } catch { return []; }
 }
 
 const DRAG = 'application/x-silinx-module';

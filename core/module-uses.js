@@ -13,9 +13,12 @@ const CHIP = /^module:(.+)$/;
  * The modules of `lib` (`modules`: their names, the project's own; all of lib's but packages when none) with their uses:
  * [{ name, file, uses: [{ in, instance }] }] by name, `in` the module that holds the instance, or the path of the circuit
  * (`circuits`: { path: model }) whose chip it is (a circuit whose module is in `lib` counted by its HDL's instances).
- * `used` (usedModules's): only the instances in those modules counted, a chip on a circuit always (#7396).
+ * `used` (usedModules's): only the instances in those modules counted, a chip on a circuit always (#7396). `tops`
+ * ([{ node, module }]: each device and its top, deviceTops's): a module that is a device's top used there too, one use per
+ * device ({ in: the device, top: true }; #7531, the maintainer's decision: bool the top of two devices and a chip of the
+ * bench, ×3).
  */
-export function moduleUses(lib, { modules = null, circuits = {}, used = null } = {}) {
+export function moduleUses(lib, { modules = null, circuits = {}, used = null, tops = [] } = {}) {
   const mods = [...lib.modules.values()].filter((m) => m.kind !== 'package' && (!modules || modules.some((n) => lc(n) === lc(m.name))));
   const out = new Map(mods.map((m) => [lc(m.name), { name: m.name, file: m.file, uses: [] }]));
   for (const m of lib.modules.values()) {
@@ -23,8 +26,16 @@ export function moduleUses(lib, { modules = null, circuits = {}, used = null } =
     if (m.kind === 'package' || (used && !used.has(lc(m.name)))) continue;
     for (const i of instancesOf(m)) out.get(lc(i.module))?.uses.push({ in: m.name, instance: i.name });
   }
+  const seen = new Set();
+  for (const t of tops) {
+    if (!t?.node || !t.module || seen.has(lc(t.node))) continue;
+    seen.add(lc(t.node));
+    out.get(lc(t.module))?.uses.push({ in: t.node, instance: null, top: true });
+  }
   for (const [path, c] of Object.entries(circuits)) {
-    if (lib.modules.has(lc(c?.name))) continue;
+    // (a circuit whose module's instances are counted above: not again; the bench's own, compiled in the interface and no
+    // device's top, its chips counted here, #7531)
+    if (lib.modules.has(lc(c?.name)) && (!used || used.has(lc(c.name)))) continue;
     for (const p of c?.parts ?? []) { const k = CHIP.exec(p.type)?.[1]; if (k) out.get(lc(k))?.uses.push({ in: path, instance: p.label || p.id }); }
   }
   return [...out.values()].sort((a, b) => naturalCompare(a.name, b.name));
@@ -38,8 +49,15 @@ export function instanceTree(lib, top, above = []) {
   return instanceOrder(instancesOf(m)).map((i) => ({ instance: i.name, module: i.module, children: instanceTree(lib, i.module, [...above, lc(top)]) }));
 }
 
-/** A module's uses as the Modules view says them: `traffic ×4`, its count, its places (in, instance). */
-export const usesLine = (u) => `${u.name} ×${u.uses.length}${u.uses.length ? ` (${u.uses.map((x) => `${x.instance} in ${x.in}`).join(', ')})` : ''}`;
+/** A use as its tip names it: an instance `u_lamps in top`, a device's top `top of F2` (#7531). */
+export const useText = (x) => (x.top ? `top of ${x.in}` : `${x.instance} in ${x.in}`);
+
+/** A module's uses as the Modules view says them: `traffic ×4`, its count, its places (useText's). */
+export const usesLine = (u) => `${u.name} ×${u.uses.length}${u.uses.length ? ` (${u.uses.map(useText).join(', ')})` : ''}`;
+
+/** The project's devices and their tops (moduleUses's `tops`, #7531): `nodes` ([{ id, module }]: its nodes, a System's or a
+ *  single device's), a single device's top `own` (its silinx.json's) when its node names none. */
+export const deviceTops = (nodes = [], own = null) => nodes.map((n) => ({ node: n.id, module: n.module || (nodes.length === 1 ? own : null) })).filter((t) => t.node && t.module);
 
 /**
  * The Design pane's tree `tree` (core/project-nodes.js systemTree's rows) with its instances (the Hierarchy view): under each
