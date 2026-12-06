@@ -9,7 +9,7 @@ import { benchDevices, chipDevice } from './bench-shape.js';
 import { folderBase, deviceDir } from './import-source.js';
 import { nodeMoves, ownedOf, moved, relinked } from './mode-change.js';
 import { renameEntries } from './project-entries.js';
-import { relInNode, RESERVED_NAMES } from './system-layout.js';
+import { relInNode, RESERVED_NAMES, reservedNameError } from './system-layout.js';
 import { isName } from './ident.js';
 import { BENCH_PATH, isSystemFile } from './system-doc.js';
 import { isSystemProject } from './project-kind.js';
@@ -141,6 +141,23 @@ export function folderForTarget(before, after, files = []) {
   const to = deviceFolderName({ board: targetBase(after) }, roots);
   return lc(to) === lc(from) ? null : { from, to };
 }
+
+/** A single device's renamed (#7529, the maintainer's decision: its name its folder's, as a multi-device project's node's,
+ *  #6683): the project `pj` (`files` its paths) its device's folder renamed `to`: { from, to }, null when it has no folder
+ *  or keeps its name, or { error } (no device's name, a reserved one, one taken at the project's root). */
+export function deviceRename(pj, to, files = []) {
+  const from = deviceDir(pj), name = String(to ?? '').trim();
+  if (!from || name === from) return null;
+  if (!isName(name)) return { error: `'${name}' is no device's name: a letter, then letters, digits and _` };
+  const reserved = reservedNameError(name);
+  if (reserved) return { error: reserved };
+  if (lc(name) !== lc(from) && files.some((f) => lc(String(f).split('/')[0]) === lc(name))) return { error: `${name}/ exists already in the project: name the device otherwise` };
+  return { from, to: name };
+}
+
+/** The part `p` of a single device renamed `from` → `to` (#7529): its label and its settings' paths on it (#7191: its
+ *  constraints, its PS program…) with its folder; a copy. */
+export const renamedDevicePart = (p, from, to) => ({ ...Object.fromEntries(Object.entries(p).map(([k, v]) => [k, typeof v === 'string' && v.startsWith(`${from}/`) ? to + v.slice(from.length) : v])), label: to });
 
 /** The bench `text` with its device's part named `from` (its label, its folder's name) named `to`; null when none is. */
 export function renamedBenchDevice(text, from, to) {

@@ -46,7 +46,7 @@ function kicadRows(k, v, pkg = null) {
 
 /** { renderSide } of mountCircuitEditor (M(), sel(): its current values; setM(m) and commit() an edit; status(msg, err)). */
 export function mountCircuitSide(ctx) {
-  const { M, setM, sel, count = () => 1, commit, status, selSection, circBody, readOnly, trying = () => false, cableLabel = () => null, cableWiring = () => null, benchPath = () => undefined, benchOwn = () => false, hdl = () => ({}) } = ctx;
+  const { M, setM, sel, count = () => 1, commit, status, selSection, circBody, readOnly, trying = () => false, cableLabel = () => null, cableWiring = () => null, benchPath = () => undefined, benchOwn = () => false, deviceRename = () => null, hdl = () => ({}) } = ctx;
   const field = (label, input) => h('label', { class: 'asm-field' }, h('span', {}, label), input);
   const apply = (r) => { if (r.error) { status(r.error, true); renderSide(); return; } setM(r.model); commit(); };
   // a node's settings set (#6433); its language changed (#7192): its sources written by hand checked, its drawings made again
@@ -154,7 +154,9 @@ export function mountCircuitSide(ctx) {
       // (a board's node settings, #6433: the System made from its bench)
       kids.push(...nodeFields(p, d, async (fields) => setNode(p.id, fields), field,
         async (op) => apply((await import('/core/bench-node.js')).editInterface(M(), p.id, op, { path: benchPath() })),
-        benchOwn() ? async (to) => apply((await import('/core/bench-node.js')).renameNode(M(), p.id, to, { path: benchPath() })) : null));   // (its node's id, #6683)
+        benchOwn() ? async (to) => apply((await import('/core/bench-node.js')).renameNode(M(), p.id, to, { path: benchPath() }))
+          // (a single device's: its folder with it, #7529)
+          : deviceRename()?.(p) ?? null));   // (its node's id, #6683)
       // (a chip of the project's bench: Implement in… one of its devices, #7196)
       if (/^module:/.test(p.type) && benchPath() === 'bench.circ.json' && !readOnly) kids.push(implementInRow(p));
       if (d) kids.push(infoBlock(partInfo(p.type)));

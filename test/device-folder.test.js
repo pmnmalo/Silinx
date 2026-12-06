@@ -183,3 +183,16 @@ test('#7426 a device\'s default folder never src, sim, lib nor constraints', () 
   assert.equal(deviceFolderName({ board: 'Constraints' }), 'Constraints_2');
   assert.equal(deviceFolderName({ board: 'basys2' }, ['basys2']), 'basys2_2');
 });
+
+test('#7529 deviceRename: a single device\'s new name its folder\'s; refused: no name, reserved, taken; renamedDevicePart: its label and paths', async () => {
+  const { deviceRename, renamedDevicePart } = await import('../core/device-folder.js');
+  const pj = { files: [{ path: 'basys2/src/a.vhd' }] }, files = ['basys2/src/a.vhd', 'src/b.vhd', 'other/x.txt'];
+  assert.deepEqual(deviceRename(pj, 'mydev', files), { from: 'basys2', to: 'mydev' });
+  assert.equal(deviceRename(pj, 'basys2', files), null);
+  assert.equal(deviceRename({ files: [] }, 'x', []), null);
+  assert.match(deviceRename(pj, 'Sim', files).error, /^Sim is a reserved name|^sim is a reserved name/);
+  assert.equal(deviceRename(pj, '9x', files).error, '\'9x\' is no device\'s name: a letter, then letters, digits and _');
+  assert.equal(deviceRename(pj, 'Other', files).error, 'Other/ exists already in the project: name the device otherwise');
+  assert.deepEqual(renamedDevicePart({ id: 'F1', label: 'basys2', constraints: 'basys2/constraints/top.ucf', module: 'top', x: 1 }, 'basys2', 'mydev'),
+    { id: 'F1', label: 'mydev', constraints: 'mydev/constraints/top.ucf', module: 'top', x: 1 });
+});

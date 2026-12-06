@@ -13,6 +13,7 @@ import { modeOf } from '/core/project-mode.js';
 import { ownBench as isOwnBench } from '/core/project-kind.js';
 import { partModeRefusal } from '/core/mode-parts.js';
 import { writeSystem, isSystemFile, readSystem, BENCH_PATH } from '/core/system-doc.js';
+import { deviceDir } from '/core/import-source.js';
 import { modulesFromLibrary } from '/core/schdoc.js';
 import { setModuleParts, partDefOf, setInstanceDefs } from '/core/circuit-parts.js';
 import { moduleParts } from '/core/circuit-modules.js';
@@ -470,6 +471,8 @@ export async function openCircuit(path) {
         // (a multi-device project's bench: drawn as its components at first, #6590)
         componentView: modeOf(S.project) === 'system' && shownSystem()?.file === path,
         bench: () => ({ path, system: shownSystem()?.system ?? null, texts: designState.viewTexts, own: ownBench(),   // (its nodes renamed, #6683)
+          // (a single device's part renamed, its folder with it, #7529: its label its folder's)
+          deviceRename: modeOf(S.project) === 'board' && path === BENCH_PATH ? (p) => (deviceDir(S.project) && String(p.label) === deviceDir(S.project) ? (to) => import('./device-rename.js').then((m) => m.renameSingleDevice(p, to)) : null) : null,
           saveSystem: async (sys) => { const s = shownSystem(); if (!s) return;
             // (a bench-only project's System its bench's, #6433: the board placed is its node, the bench saved now, as a
             // System document was written, so the Design pane has it, #6477)
