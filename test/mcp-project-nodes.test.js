@@ -35,8 +35,8 @@ test('#5414 project_info of a multi-device project: its nodes, each with its boa
   assert.deepEqual(r.data.nodes, [{ id: 'uno', kind: 'mcu', board: 'arduino-uno', module: null, lang: 'c', files: ['uno/hello.hex'], folder: 'uno', inFolder: ['uno/hello.asm', 'uno/hello.hex'] },
     { id: 'fpga', kind: 'fpga', board: 'basys2', variant: '250', module: 'uart', lang: 'vhdl', files: ['fpga/uart.ucf'],
     folder: 'fpga', inFolder: ['fpga/debounce.vhd', 'fpga/sevenseg.vhd', 'fpga/uart.ucf', 'fpga/uart.vhd', 'fpga/uart_rx.vhd', 'fpga/uart_tx.vhd'] },
-    { id: 'bench', kind: 'circuit', board: null, module: null, files: ['bench.circ.json'], folder: 'bench', inFolder: ['bench.circ.json'] }]);
-  assert.ok(r.text.split('\n').includes('  nodes: uno (mcu, arduino-uno: uno/hello.hex; uno/: 2 file(s)); fpga (fpga, basys2: module uart: fpga/uart.ucf; fpga/: 6 file(s)); bench (circuit: bench.circ.json; bench/: 1 file(s))'), r.text);
+    { id: 'bench', kind: 'circuit', board: null, module: null, files: ['bench.circ.json'] }]);   // (the bench's at the root: no folder of its own, #7426)
+  assert.ok(r.text.split('\n').includes('  nodes: uno (mcu, arduino-uno: uno/hello.hex; uno/: 2 file(s)); fpga (fpga, basys2: module uart: fpga/uart.ucf; fpga/: 6 file(s)); bench (circuit: bench.circ.json)'), r.text);
 });
 
 test('#5414 project_info of an FPGA project and of a design project: its one node (no implicit one, #7200\'s step 3); no nodes line', async () => {

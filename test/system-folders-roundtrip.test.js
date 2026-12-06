@@ -51,10 +51,10 @@ const UA = ['bench.circ.json', 'fpga/debounce.vhd', 'fpga/sevenseg.vhd', 'fpga/u
 const WARN = "WARNING: serial: uno's D1, a 5 V output, drives fpga's rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards";
 const checked = async (project, file = 'bench.circ.json') => (await ok('check_drawing', { project, file })).text.split('\n').filter(l => /^(WARNING|ERROR)/.test(l));
 const nodes = async (project) => (await ok('project_info', { project })).data.nodes.map(n => [n.id, n.folder, n.inFolder]);
-const NODES = [['uno', 'uno', ['uno/hello.asm', 'uno/hello.hex']], ['fpga', 'fpga', ['fpga/debounce.vhd', 'fpga/sevenseg.vhd', 'fpga/uart.ucf', 'fpga/uart.vhd', 'fpga/uart_rx.vhd', 'fpga/uart_tx.vhd']], ['bench', 'bench', ['bench.circ.json']]];
+const NODES = [['uno', 'uno', ['uno/hello.asm', 'uno/hello.hex']], ['fpga', 'fpga', ['fpga/debounce.vhd', 'fpga/sevenseg.vhd', 'fpga/uart.ucf', 'fpga/uart.vhd', 'fpga/uart_rx.vhd', 'fpga/uart_tx.vhd']], ['bench', undefined, undefined]];   // (the bench's at the root: no folder of its own, #7426)
 // (a clone of the example, format 3's: not trusted, left as it is, its bench in bench/, #7426)
 const OLD = (f) => (f === 'bench.circ.json' ? 'bench/bench.circ.json' : f);
-const UA_OLD = UA.map(OLD).sort(), NODES_OLD = NODES.map(([id, folder, files]) => [id, folder, files.map(OLD)]);
+const UA_OLD = UA.map(OLD).sort(), NODES_OLD = NODES.map(([id, folder, files]) => (id === 'bench' ? [id, 'bench', ['bench/bench.circ.json']] : [id, folder, files.map(OLD)]));   // (a clone not trusted keeps its bench of format 3 in bench/)
 
 test('#5488 a multi-device project exported as a zip and imported: its files in the same node folders, its System the same, checked as before', async () => {
   await ok('new_project_from_example', { name: 'ua', example: 'uart-avr' });

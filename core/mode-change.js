@@ -35,8 +35,9 @@ export const goesDown = (from, to) => RANK[to] < RANK[from];
 
 // the files and folders at a project's root that stay there when its node gets a folder: its silinx.json, its builds, its
 // hidden folders (git's, Silinx's), its labs (a System's are at its root: core/system-layout.js sourcePlace), its read-me,
-// licence and git files, its System documents, its bench (bench/, #6834: the System's then)
-const STAYS = /^(silinx\.json|build|labs|bench|\..*|readme(\..*)?|licen[sc]e(\..*)?|notice(\..*)?)$/i;
+// licence and git files, its System documents, its bench (bench.circ.json at the root, format 4's, #7426; bench/ of format
+// 3, #6834: the System's then), its Library (lib/, #7426)
+const STAYS = /^(silinx\.json|build|labs|bench|bench\.circ\.json|lib|\..*|readme(\..*)?|licen[sc]e(\..*)?|notice(\..*)?)$/i;
 
 /** The moves that put a project's files in the node `id`'s folder: one per entry of its root that holds a file of the
  *  project's (`owned`: its sources, its constraints, its drawings and wave configurations; a folder moved whole),

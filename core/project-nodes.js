@@ -19,9 +19,9 @@ const shown = (n, tree) => {
   const inFolder = nodeFilesOf(tree, n.id);
   return { id: n.id, kind: n.kind, board: n.board ?? null, ...(n.variant != null ? { variant: n.variant } : {}), ...(n.device ? { device: n.device } : {}),
     module: n.kind === 'fpga' || n.kind === 'design' ? n.module ?? null : null, ...(n.lang != null ? { lang: n.lang } : {}), files: nodeFiles(n),
-    // (a design project's node, the one of no device, device null: no folder of its own while it has no file there; by its
-    // fields, not its kind's name, #6051)
-    ...(n.device === null && !inFolder.length ? {} : { folder: n.id, inFolder }) };
+    // (a design project's node, the one of no device, device null, and the bench's, its circuit at the project's root (#7426):
+    // no folder of their own while they have no file there; by their fields, not their kind's name, #6051)
+    ...((n.device === null || n.circuit === BENCH_PATH) && !inFolder.length ? {} : { folder: n.id, inFolder }) };
 };
 
 /** A project's nodes: { system (its System document's path, or null), nodes: [{ id, kind, implicit?, board, variant?,

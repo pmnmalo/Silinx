@@ -53,7 +53,7 @@ test('#5874 the ESP32\'s examples: single device projects of the ESP32 with its 
   for (const n of ESP) {
     const pj = JSON.parse(fs.readFileSync(path.join(EX(n), 'silinx.json'), 'utf8'));
     assert.deepEqual([pj.name, modeOf(pj), pj.board, pj.top], [n, 'board', 'esp32-devkitc', ''], n);
-    const sys = readSystem(fs.readFileSync(path.join(EX(n), 'bench/bench.circ.json'), 'utf8'), { path: sysName(n) })   // (the example's, format 3's, read as its copy's at the root, #7426).system;
+    const sys = readSystem(fs.readFileSync(path.join(EX(n), 'bench/bench.circ.json'), 'utf8'), { path: sysName(n) }).system;   // (the example's, format 3's, read as its copy's at the root, #7426)
     assert.deepEqual(sys.nodes.map(x => [x.id, x.kind, x.board ?? x.circuit, x.firmware ?? null]), [['esp32', 'mcu', 'esp32-devkitc', 'esp32/main.py'], ['bench', 'circuit', 'bench.circ.json', null]], n);
     const m = normalizeCircuit(JSON.parse(fs.readFileSync(path.join(EX(n), 'bench/bench.circ.json'), 'utf8')));
     assert.deepEqual(m.parts.map(p => p.id), ['E1', ...[...Array(8).keys()].map(i => `LD${i}`), ...[0, 1, 2, 3].flatMap(i => [`BTN${i}`, `RB${i}`]), 'SW0', 'SW1', 'SW2', 'SW3', 'LCD1'], n);
