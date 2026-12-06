@@ -1,5 +1,5 @@
 // Silinx - the checks of the constraints of the families nextpnr implements (#2296): a PCF (iCE40), an LPF (ECP5), a CST
-// (Gowin), a CCF (GateMate, #2431), an XDC (7-series, #3142) and a QSF (the Intel families, #5376), as Check Constraints, the editor's live check and the Constraints Wizard make them,
+// (Gowin), a CCF (GateMate, #2431), an XDC (7-series, #3142) and a QSF (the Intel families, #5376), as Check Constraints, the editor's live check and I/O Pin Planning (core/pin-planning.js) make them,
 // in the interface (web/js/constraints-format.js) and in the MCP server (server/mcp-constraints.js); a UCF's are ucf.js
 // checkUcf's. What each format writes of a pin (PIN_ATTRS: its I/O standards, drive, slew, pull) and the checks:
 //   error    the line the back end would stop at; a pin that is no pin of the device's package; a pin given to two ports;

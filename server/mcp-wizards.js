@@ -2,11 +2,10 @@
 // make their modules (web/js/clock-wizard.js, bram-wizard.js): a DCM (Spartan-3E) or a PLL (Spartan-6) for the
 // frequencies asked (core/clocking.js), a block RAM or ROM (core/blockram.js), its settings kept in the module's header
 // (`-- silinx-wizard: {...}`) so that a module made by a wizard is made again from them with the settings changed, as
-// editing it reopens the wizard; the UCF Wizard's constraints file, a module's ports on the board's pins
-// (web/js/ucf-wizard.js); the XADC Wizard's module (core/xadc-wizard.js, #5385). The wizards' checks and their messages.
+// editing it reopens the wizard (the Constraints Wizard's of before: I/O Pin Planning's pin_planning,
+// server/mcp-pin-planning.js, #5877); the XADC Wizard's module (core/xadc-wizard.js, #5385). The wizards' checks and their messages.
 import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT, projectText } from './mcp-util.js';
-import { FILE_RE } from '../core/ident.js';
 
 import { SOURCE_LANGUAGE_VALUES, asSourceChoice, hdlOf, sourceLanguageIn } from '../core/preferred-language.js';
 import { deviceSub } from '../core/import-source.js';
@@ -202,77 +201,6 @@ export const WIZARD_TOOLS = [
       return { text: [`Block Memory: ${did} ${t.path}, the module ${spec.name}: ${spec.depth} x ${spec.width}, ${spec.style === 'inferred' ? 'inferable HDL' : `${plan.blocks} ${plan.primName}`}.`,
         `Block RAMs: ${used}; ${plan.primName} of ${plan.shape.depth} x ${plan.shape.width}, ${plan.cols} side by side${plan.rows > 1 ? `, ${plan.rows} deep` : ''}.`].join('\n'),
       data: { project: name, path: t.path, module: spec.name, blocks: plan.blocks, primitive: plan.primName, halves: plan.halves, deviceBlocks: have } };
-    },
-  },
-  {
-    name: 'constraints_wizard', title: 'Constraints Wizard (UCF, PCF, LPF, CST, CCF, XDC, QSF)',
-    description: 'Write a constraints file for a module\'s ports in the device\'s format (the UCF, PCF, LPF, CST, CCF, XDC or QSF Wizard): each port bit on a board pin by its name (clk, led, sw, btn, seg, an…) and direction, the clock\'s period from the board; pins given override them (x, or x<3>), and with no board all are given. A PCF, LPF or CST takes its format\'s attributes, refused with a pin not of the package or an I/O standard off its bank\'s voltage. It becomes the project\'s constraints file when it has none. An existing file is kept (set_top with update_constraints writes the project\'s again).',
-    inputSchema: { type: 'object', properties: {
-      project: PROJECT, module: STR('The module (default: the project\'s top).'), name: STR('The file\'s name (default: the module\'s).'), location: STR('Its folder (default constraints).'),
-      pins: { type: 'object', additionalProperties: { type: 'string' }, description: 'Pins given: { net: pin }, e.g. { "led<0>": "M5", "clk": "B8" }.' },
-      attributes: { type: 'object', additionalProperties: { type: 'object', properties: { iostandard: STR('The I/O standard (LVCMOS33…).'), pull: STR('up, down, keeper or none.'), drive: STR('The drive, mA.'), slew: STR('slow or fast.') }, additionalProperties: false },
-        description: 'A PCF\'s, an LPF\'s or a CST\'s attributes of nets on a pin: { net: { iostandard, pull, drive, slew } }, e.g. { "led<0>": { "drive": "8" } }; "none" takes one off.' },
-    }, required: ['project'], additionalProperties: false },
-    annotations: { readOnlyHint: false, destructiveHint: false },
-    async run({ project: name, module, name: file, location, pins = {}, attributes }) {
-      const pj = await readProject(name);
-      const { constraintsFormatOf, constraintsExtOf, bitName, boardAutoAssign } = await import('../packages/silinx-fpga/src/parts.js');
-      const { wizardTitle, wizardText, wizardError, applyAttributes, article } = await import('../core/constraints-wizard.js');
-      // (the device's format, #2296: the interface's wizard's title, text and checks)
-      const format = constraintsFormatOf(pj.device), ext = constraintsExtOf(pj.device), title = wizardTitle(pj.device);
-      if (attributes && ['ucf', 'xdc', 'qsf'].includes(format)) throw toolError(`attributes: ${article(format.toUpperCase())} ${format.toUpperCase()}'s are I/O Pin Planning's (write_file), not the wizard's`);
-      const { compile, elaborate } = await import('../core/compile.js');
-      const { primitiveSources } = await import('../core/unisim.js');
-      const { viewSourcesOf } = await import('./mcp-util.js');
-      const design = (await viewSourcesOf(name, pj, false)).filter(x => (x.role || 'design') === 'design');
-      const lib = compile([...primitiveSources(design), ...design]);
-      // (a circuit's ICs' modules are the circuit's, #4216)
-      const mods = (await import('../core/circuit-modules.js')).projectModulesOf(lib, design).filter(m => design.some(x => x.path === m.file) && m.kind !== 'package');
-      const top = mods.find(m => m.name.toLowerCase() === String(module ?? pj.top ?? '').toLowerCase())?.name || (module ? null : mods[0]?.name);
-      if (!top) throw toolError(module ? `no design module '${module}' in the project` : 'The project has no design module.');
-      // its ports as I/O Pin Planning reads them, a net a bit
-      const d = elaborate(lib, top);
-      if (!d.top) throw toolError(`The ports of '${top}' cannot be read: ${(d.diags || []).find(x => x.severity === 'error')?.message || 'it does not elaborate'}.`);
-      const ports = d.top.ports.map(p => { const t = p.sig.t; const bus = t.w > 1 || (t.kind === 'logic' && !t.scalar); return { name: p.name, dir: p.dir, width: t.w, msb: bus ? t.left : null, lsb: bus ? t.right : null, bus }; });
-      const nets = [];
-      for (const p of ports) {
-        if (!p.bus) { nets.push(bitName(p.name)); continue; }
-        const step = p.msb >= p.lsb ? -1 : 1;
-        for (let i = p.msb; ; i += step) { nets.push(bitName(p.name, i)); if (i === p.lsb) break; }
-      }
-      const { resolveBoard } = await import('./devices.js');
-      const board = pj.board ? resolveBoard(pj.board, { part: pj.device.part }) : null;
-      let asg = {}, clocks = [], unmatched = [];
-      if (board) ({ assignments: asg, clocks, unmatched } = boardAutoAssign(ports, { ...board.board, device: board.device, resources: board.resources }, { byDirection: true }));
-      const brd = board ? { ...board.board, resources: board.resources } : null;
-      // (a CST's I/O standard: its pin's on the board, as the interface's wizard sets it)
-      const standardOf = pin => { const r = brd?.resources.find(x => x.pins.includes(pin)); return r ? r.pinIostandards?.[pin] || r.iostandard : null; };
-      if (format === 'cst') for (const a of Object.values(asg)) a.iostandard ||= standardOf(a.loc) || undefined;
-      for (const [net, pin] of Object.entries(pins)) {
-        if (!nets.includes(net)) throw toolError(`pins: '${net}' is not a net of ${top} (${nets.slice(0, 12).join(', ')}${nets.length > 12 ? '…' : ''})`);
-        const loc = String(pin).trim().toUpperCase();
-        // (an own property: a port named __proto__ is a net as any other, #3553)
-        const value = { ...(Object.hasOwn(asg, net) ? asg[net] : {}), loc, ...(format === 'cst' && standardOf(loc) ? { iostandard: standardOf(loc) } : {}) };
-        if (pin) Object.defineProperty(asg, net, { value, enumerable: true, writable: true, configurable: true }); else delete asg[net];
-      }
-      try { applyAttributes(pj.device, asg, attributes); } catch (e) { throw toolError(e.message); }
-      const loc = String(location ?? deviceSub(pj, 'constraints')).trim().replace(/\/+$/, '');
-      const base = String(file ?? top).trim().replace(new RegExp(`\\${ext}$`, 'i'), '');
-      if (!FILE_RE.test(base)) throw toolError('Enter a valid file name (letters, digits, _ and -).');
-      if (!/^[A-Za-z0-9_/-]+$/.test(loc) || loc.split('/').some(x => !x || x.startsWith('.')) || /^build(\/|$)/i.test(loc)) throw toolError('Invalid location.');
-      const path = `${loc}/${base}${ext}`;
-      const tree = await P.fileTree(name);
-      if (tree.includes(path)) throw toolError(`${path} already exists: choose another name.`);
-      const text = wizardText({ device: pj.device, board: brd, ports, assignments: asg, clocks, top });
-      const bad = wizardError({ device: pj.device, board: brd, assignments: asg, text });
-      if (bad) throw toolError(bad);
-      const noConstraints = !pj.constraints || !tree.includes(pj.constraints);
-      await P.writeFile(name, path, text);
-      if (noConstraints) await P.updateProject(name, x => ({ ...x, constraints: path }));
-      const free = nets.filter(n => !asg[n]);
-      return { text: [`${title}: created ${path} for ${top}: ${Object.keys(asg).length} of ${nets.length} net(s) on a pin${board ? ` of the ${board.board.name}` : ''}${clocks.length ? `, the period of ${clocks.map(c => c.net || c.port || c.name).join(', ')}` : ''}.`,
-        ...(free.length ? [`WARNING: no pin for ${free.join(', ')}${board && unmatched.length ? ' (not on the board by its name)' : ''}.`] : []), ...(noConstraints ? [`${path} is the project's constraints file.`] : [])].join('\n'),
-      data: { project: name, path, module: top, assigned: Object.keys(asg).length, nets: nets.length, unassigned: free, constraints: (await P.readProject(name)).constraints } };
     },
   },
 ];

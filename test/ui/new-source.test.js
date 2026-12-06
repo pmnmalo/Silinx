@@ -32,7 +32,7 @@ const STEPS = {
   'Module Wizard': ['Inputs and Outputs', 'Kind of Logic', 'Summary'], 'Schematic Wizard': ['Template', 'Inputs and Outputs', 'Summary'],
   'FSM Wizard': ['Template', 'Inputs and Outputs', 'States and Transitions', 'Summary'], 'ASM Wizard': ['Template', 'Inputs and Outputs', 'States', 'Summary'],
   'Petri Net Wizard': ['Template', 'Inputs and Outputs', 'Summary'], 'Digital Electronic Circuit Wizard': ['Template', 'Summary'], 'Clocking Wizard': ['Input Clock', 'Output Clocks', 'Summary'], 'Block Memory': ['Memory', 'Summary'],
-  'Test Bench Wizard': ['Unit Under Test', 'Clock and Reset', 'Input Vectors', 'Vectors and Expected Outputs', 'Summary'], 'UCF Wizard': ['Ports and Pins', 'Summary'],
+  'Test Bench Wizard': ['Unit Under Test', 'Clock and Reset', 'Input Vectors', 'Vectors and Expected Outputs', 'Summary'],
 };
 // the File Name and Location page: the same for every type (#2140)
 const FILE_LABELS = ['Source type:', 'File name:', 'Location:', 'Language:'];

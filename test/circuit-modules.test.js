@@ -2,8 +2,7 @@
 // circuit's module and its ICs' (<circuit>_sn74ls47…); only the circuit is a module of the project. Every assembly of the
 // wizard with its chips, and an older circuit (the half adder of a 7486 and a 7408): its header's module, its part
 // modules, the project's modules without them; the HDL still compiled and elaborated with no warnings. The MCP server's
-// lists: the Test Bench Wizard's module to test (the first module of the file was a part's), the Constraints Wizard's
-// top, rename_module and convert_module (a part refused as no module of the project, its name still taken), the
+// lists: the Test Bench Wizard's module to test (the first module of the file was a part's), rename_module and convert_module (a part refused as no module of the project, its name still taken), the
 // schematic's modules.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';

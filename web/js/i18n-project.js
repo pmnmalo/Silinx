@@ -98,7 +98,7 @@ export const PROJECT_PT_PATTERNS = [
   [/^files listed in silinx\.json but not in the (folder|zip): (.+)$/, (m, w, f) => `ficheiros listados em silinx.json mas não ${w === 'zip' ? 'no zip' : 'na pasta'}: ${f}`],
   [/^files referenced by the \.xise but not found: (.+)$/, 'ficheiros referidos pelo .xise mas não encontrados: $1'],
   // the wizards' sources (web/js/clock-wizard.js, bram-wizard.js, modwizard.js, chart-wizards.js, tt-wizard.js,
-  // petri-wizard.js, circuit-wizard.js, ucf-wizard.js) and Save as Test Bench (web/js/viewers.js)
+  // petri-wizard.js, circuit-wizard.js) and Save as Test Bench (web/js/viewers.js)
   [/^Clocking Wizard: (created|wrote again) (\S+), the module (\S+): (.+)\.$/, (m, w, p, n, o) => `Assistente de Relógio: ${w === 'created' ? 'criou' : 'reescreveu'} ${p}, o módulo ${n}: ${o}.`],
   [/^Block Memory: (created|wrote again) (\S+), the module (\S+): (\d+) x (\d+), (.+)\.$/, (m, w, p, n, d, b, s) => `Memória de Bloco: ${w === 'created' ? 'criou' : 'reescreveu'} ${p}, o módulo ${n}: ${d} x ${b}, ${s === 'inferable HDL' ? 'HDL inferível' : s}.`],
   [/^Module Wizard: created (\S+) \((VHDL|Verilog), (sequential|combinational)\)\. Fill in the TODO comments with the logic\.$/,

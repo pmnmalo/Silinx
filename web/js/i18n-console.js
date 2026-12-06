@@ -236,8 +236,7 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(\S+): the Classroom template of (\S+) \((\d+) files: the starter project in (VHDL|Verilog), the visible tests, README\.md, the workflow\)\.$/,
     '$1: o modelo do Classroom de $2 ($3 ficheiros: o projeto inicial em $4, os testes visíveis, o README.md, o workflow).'],
   [/^(\S+): the reference, the project's design: (.+)$/, '$1: a referência, o projeto atual: $2'],
-  // the wizards' (web/js/ucf-wizard.js, xadc-wizard.js) and a System's constraints (system-constraints-ui.js)
-  [/^(.+?): created (\S+) for '(.+)', (\d+) net\(s\) on pins\.$/, (m, w, p, top, n) => `${t(w)}: criado ${p} para '${top}', ${n} sinal(is) em pinos.`],
+  // a System's constraints (system-constraints-ui.js)
   [/^(\S+): ([\s\S]+) \(a System's pins are in its FPGA nodes' constraints files now\)\.$/, (m, f, l) => `${f}: ${t(l)} (os pinos de um Sistema estão agora nos ficheiros de restrições dos seus nós FPGA).`],
   // the System's runs (web/js/system-emu-view.js, system-sim-view.js, system-serial-ui.js: their say(), the console's through
   // system-open.js's and system-emu-open.js's onMessage; the runs' names, paused and ready: i18n-system.js's)

@@ -100,7 +100,7 @@ export const MENU_PARITY = {
   'View > Skin > Export Skin…': { view: VIEW },
   'View > Skin > Remove Skin…': { view: VIEW },
   // (New Source… and Import Source… in one, #6417: its New Source tab's tools, its Import Files tab's import_source)
-  'Project > Add Source…': ['new_source', 'clock_manager', 'block_memory', 'test_bench_wizard', 'constraints_wizard', 'import_source'],
+  'Project > Add Source…': ['new_source', 'clock_manager', 'block_memory', 'test_bench_wizard', 'import_source'],
   'Project > Add to Project…': ['add_to_project'],
   // (a source's or a file's copy, its modules renamed, #5862: rename_file's copy)
   'Project > Duplicate…': ['rename_file'],
@@ -127,7 +127,7 @@ export const MENU_PARITY = {
   'Tools > Boolean Algebra / Karnaugh Map…': ['new_source', 'write_file', 'related_view', 'set_output_logic'],
   'Tools > Petri Net Editor…': ['new_source', 'write_file', 'simulate_drawing'],
   'Tools > RTL Schematic': { view: VIEW },
-  'Tools > I/O Pin Planning': ['constraints_wizard', 'check_constraints'],
+  'Tools > I/O Pin Planning': ['pin_planning', 'check_constraints'],
   'Tools > Implemented Design (FPGA View)': { view: VIEW, tools: ['timing_paths'] },
   'Tools > Board Emulator': { exception: EXCEPTIONS.emulator, tools: ['simulate', 'simulate_drawing'] },
   'Tools > iMPACT (Configure Target Device)': ['program_board', 'program_prom', 'jtag_scan', 'bitstream_info'],

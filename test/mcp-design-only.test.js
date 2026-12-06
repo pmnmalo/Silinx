@@ -77,7 +77,7 @@ test('a design project: its drawings, Check Syntax, the Test Bench Wizard and th
 test('a design project: the flow\'s tools refused', async () => {
   await designProject('d2');
   for (const [tool, args] of [['run_process', { process: 'synthesize' }], ['get_report', {}], ['timing_paths', {}], ['check_constraints', {}],
-    ['constraints_wizard', {}], ['set_process_properties', { optimization: 'fast' }], ['capture_settings', {}], ['clock_manager', { name: 'clk0' }]]) {
+    ['pin_planning', {}], ['constraints_wizard', {}], ['set_process_properties', { optimization: 'fast' }], ['capture_settings', {}], ['clock_manager', { name: 'clk0' }]]) {
     const r = await call(tool, { project: 'd2', ...args });
     assert.equal(r.isError, true, tool);
     assert.match(r.text, new RegExp(`^${tool}: `), tool);

@@ -1516,7 +1516,6 @@
   "test/ui/console-not-dialogs.test.js": 7.2,
   "test/ui/console-runs.test.js": 5.3,
   "test/ui/console-time.test.js": 5.5,
-  "test/ui/constraints-wizard.test.js": 8.7,
   "test/ui/convert-sch.test.js": 20.6,
   "test/ui/cpp-source.test.js": 5.8,
   "test/ui/cpu-c-editor.test.js": 8.3,

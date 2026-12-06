@@ -511,7 +511,7 @@ keep(CLOCKING_PT);   // the Clocking Wizard (#793)
 keep(MEMORY_PT, MEMORY_PT_PATTERNS);   // the Block Memory wizard (#794)
 PT_PATTERNS.unshift(...CLOCKING_PT_PATTERNS,
   [/^(Input port|Reset input|LOCKED output|Output (\w+)): (.*)\.$/, (m, w, o, e) => `${{ 'Input port': 'Porto de entrada', 'Reset input': 'Entrada de reset', 'LOCKED output': 'Saída LOCKED' }[w] || `Saída ${o}`}: ${ptIdent(e)}.`]);
-keep(WIZARDS_PT, WIZARDS_PT_PATTERNS);   // the FSM, ASM and UCF wizards (#2082)
+keep(WIZARDS_PT, WIZARDS_PT_PATTERNS);   // the FSM and ASM wizards (#2082)
 keep(LINK_PT, LINK_PT_PATTERNS);   // a design's link (#2826)
 keep(VERIFY_PT, VERIFY_PT_PATTERNS);   // Verify Equivalence (#3177)
 keep(GIT_PT, GIT_PT_PATTERNS);   // git (#3195)

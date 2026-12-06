@@ -270,7 +270,7 @@ test('#5254 the project\'s lines: opened, New Source, the HDL made, Remove, Undo
     'Block Memory: created src/ram.vhd, the module ram: 1024 x 8, 1 RAMB16_S9.', 'Block Memory: wrote again src/ram.v, the module ram: 16 x 4, inferable HDL.',
     'Module Wizard: created src/m.vhd (VHDL, sequential). Fill in the TODO comments with the logic.', 'Schematic Wizard: created src/s.sch.json with 3 I/O marker(s).',
     'FSM Wizard: created src/f.fsm.json with 1 input(s), 2 output(s) and 4 state(s).', 'Petri Net Wizard: created src/p.pn.json with 2 input(s) and 1 output(s).',
-    'Boolean Algebra Wizard: created src/b.bool.json with 3 input(s) and 2 output(s).', 'UCF Wizard: created constraints/top.ucf for \'top\', 5 net(s) on pins.',
+    'Boolean Algebra Wizard: created src/b.bool.json with 3 input(s) and 2 output(s).',
     "Save as Test Bench: created sim/tb_m.vhd from the stimuli of 'm' (8 cycle(s)); run Simulate Behavioral Model on tb_m to check the design.",
   ].map(t), [
     'Projeto "UsabLife" aberto (xc3s250e-4-cp132).', 'Projeto "d" aberto (um projeto de desenho e simulação, sem FPGA).',
@@ -294,7 +294,7 @@ test('#5254 the project\'s lines: opened, New Source, the HDL made, Remove, Undo
     'Memória de Bloco: criou src/ram.vhd, o módulo ram: 1024 x 8, 1 RAMB16_S9.', 'Memória de Bloco: reescreveu src/ram.v, o módulo ram: 16 x 4, HDL inferível.',
     'Assistente de Módulo: criou src/m.vhd (VHDL, sequencial). Preencha os comentários TODO com a lógica.', 'Assistente de Esquemático: criou src/s.sch.json com 3 marcador(es) de E/S.',
     'Assistente de FSM: criou src/f.fsm.json com 1 entrada(s), 2 saída(s) e 4 estado(s).', 'Assistente de Rede de Petri: criou src/p.pn.json com 2 entrada(s) e 1 saída(s).',
-    'Assistente de Álgebra Booleana: criou src/b.bool.json com 3 entrada(s) e 2 saída(s).', "Assistente de UCF: criou constraints/top.ucf para 'top', 5 rede(s) em pinos.",
+    'Assistente de Álgebra Booleana: criou src/b.bool.json com 3 entrada(s) e 2 saída(s).',
     "Guardar como Bancada de Teste: criou sim/tb_m.vhd a partir dos estímulos de 'm' (8 ciclo(s)); execute Simular Modelo Comportamental em tb_m para verificar o projeto.",
   ]);
   // (a folder's import: its missing files)
@@ -505,27 +505,21 @@ test('#1405 literalsOf: strings, a template\'s parts, comments and regular expre
   assert.deepEqual(templates, [['in ', ''], ['Open ', ' now']]);
 });
 
-test('#2082 the FSM, ASM and UCF wizards\' messages in Portuguese', () => {
+test('#2082 the FSM and ASM wizards\' messages in Portuguese (the UCF Wizard\'s gone, #5877)', () => {
   const T = {
     'Wizard >': 'Assistente >',
     "'x' is used twice (the clock and input)": "'x' é usado duas vezes (o relógio e entrada)",
     "'rst' is used twice (the reset and output)": "'rst' é usado duas vezes (o reset e saída)",
     "Two states are named 'idle'.": "Há dois estados com o nome 'idle'.",
-    'Not assigned: s[2..].': 'Por atribuir: s[2..].',
-    'The pin P11 is given to a and s<0>.': 'O pino P11 está dado a a e a s<0>.',
-    "The wizard will create constraints/pins.ucf, the project's constraints file:": 'O assistente vai criar constraints/pins.ucf, o ficheiro de restrições do projeto:',
-    'The wizard will create constraints/more.ucf:': 'O assistente vai criar constraints/more.ucf:',
-    'Each bit of the module\'s ports on a pin of the Digilent Basys2: assigned from the board by their names (clk, led, sw, btn…) and directions; change them at will.':
-      'Cada bit dos portos do módulo num pino da Digilent Basys2: atribuído pela placa pelos nomes (clk, led, sw, btn…) e pelas direções; mude-os à vontade.',
+    'The wizard will create src/f.fsm.json:': 'O assistente vai criar src/f.fsm.json:',
   };
   for (const [en, pt] of Object.entries(T)) assert.equal(t(en), pt, en);
   // the old label of the button: gone with it
   assert.equal(PT.strings.Wizard, undefined);
 });
 
-test('#2296 the PCF, LPF and CST wizards\' names and refusals in Portuguese', () => {
+test('#2296 the PCF, LPF and CST constraints\' refusals in Portuguese (Check Constraints\')', () => {
   const T = {
-    'PCF Wizard': 'Assistente de PCF', 'LPF Wizard': 'Assistente de LPF', 'CST Wizard': 'Assistente de CST', 'XDC Wizard': 'Assistente de XDC',
     'set_io led[0]: 50 is not a pin of the sg48 package (1…48).': 'set_io led[0]: 50 não é um pino do encapsulamento sg48 (1…48).',
     'LOCATE COMP led[0]: 12 is not a pin of the cabga381 package (its balls look like A1, B12, AA3).': 'LOCATE COMP led[0]: 12 não é um pino do encapsulamento cabga381 (as suas esferas são como A1, B12, AA3).',
     'IO_TYPE=LVCMOS33 of led_n[0]: the pin 10 (led_n<0>) is in a bank at 1.8 V on the Sipeed Tang Nano 9K (LVCMOS18), not 3.3 V.':

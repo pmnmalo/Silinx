@@ -16,9 +16,7 @@ const FORMATS = [...new Set(['ucf', ...Object.values(FAMILY_INFO).map(f => f.con
 // the subsets on purpose: 'file: formats' → why
 const SUBSETS = new Map([
   ['web/js/project-zip-dialogs.js: cst,lpf,pcf,ucf', 'Import Project\'s Xilinx ISE choice (#3548): its accept as written then (why PCF, LPF and CST and not the others: to review)'],
-  ['web/js/ucf-wizard.js: qsf,ucf,xdc', 'the formats whose pins I/O Pin Planning writes with no attribute columns'],
-  ['server/mcp-wizards.js: qsf,ucf,xdc', 'the same formats: their attributes are I/O Pin Planning\'s, not the wizard\'s'],
-  ['core/constraints-wizard.js: ccf,cst,lpf,pcf,qsf', 'the formats whose text constraintsDiagnostics checks'],
+  ['core/pin-planning.js: ccf,cst,lpf,pcf,qsf', 'the formats whose text constraintsDiagnostics checks'],
 ]);
 const IDS = FORMATS.join('|');
 // a run of three format ids or more joined by | or , (each quoted or not, with its dot or not)

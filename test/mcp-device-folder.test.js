@@ -76,7 +76,10 @@ test('#7013 the MCP\'s new files in the device\'s folder: New Source, the wizard
   await added('new_source', { type: 'fsm', name: 'ctl' }, 'basys2/src/ctl.fsm.json');
   await added('test_bench_wizard', { module: 'knight' }, 'basys2/sim/tb_knight.vhd');
   await added('clock_manager', { name: 'clkgen' }, 'basys2/src/clkgen.vhd');
-  await added('constraints_wizard', { module: 'top', name: 'wiz' }, 'basys2/constraints/wiz.ucf');
+  // (I/O Pin Planning, #5877: a project with no constraints file, its file made in the device's folder)
+  await P.updateProject('C', (x) => ({ ...x, constraints: null }));
+  fs.rmSync(path.join(P.projectDir('C'), 'basys2/constraints/top.ucf'));
+  await added('pin_planning', { auto: true }, 'basys2/constraints/top.ucf');
   fs.writeFileSync(path.join(tmp, 'exchange', 'inv.vhd'), 'library ieee; use ieee.std_logic_1164.all;\nentity inv is port (a : in std_logic; y : out std_logic); end inv;\narchitecture rtl of inv is begin y <= not a; end rtl;\n');
   fs.writeFileSync(path.join(tmp, 'exchange', 'pins.ucf'), 'NET "led<0>" LOC = "M5";\n');
   const imp = await added('import_source', { files: ['inv.vhd', 'pins.ucf'] }, 'basys2/src/inv.vhd');
