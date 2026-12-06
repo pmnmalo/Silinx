@@ -23,3 +23,8 @@ export function projectV1toV2(pj) {
  *  there on its first save (core/device-settings.js benchFromProject), a version of the project kept first; read as they
  *  are till then. */
 export const projectV2toV3 = (pj) => ({ ...pj });
+
+/** A description of version 3 as version 4 (#7426, the two scopes' phase A): as it is. Format 4's root is the project's:
+ *  its bench at the root (bench.circ.json), its src/ and sim/ the bench's, lib/ the Library, one folder per device; a
+ *  description alone cannot move files: the project's opening does (core/project-open.js), by the version stored. */
+export const projectV3toV4 = (pj) => ({ ...pj });

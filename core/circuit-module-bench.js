@@ -106,7 +106,7 @@ export function moduleBenchText(m) {
   const n = (x, one, many) => (x ? `${x} ${x === 1 ? one : many}` : null);
   const what = [n(count('clock'), 'clock', 'clocks'), n(count('button'), 'button', 'buttons'), n(count('logic-switch'), 'switch', 'switches'),
     n(count('led'), 'LED', 'LEDs'), n(count('seg7-ca'), 'display', 'displays')].filter(Boolean);
-  return `its bench bench/bench.circ.json: the module ${chip.label ?? chip.type.slice(7)} as a chip on a breadboard, ${what.join(', ')} on its ports`;
+  return `its bench bench.circ.json: the module ${chip.label ?? chip.type.slice(7)} as a chip on a breadboard, ${what.join(', ')} on its ports`;
 }
 
 /**

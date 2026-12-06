@@ -2,7 +2,7 @@
 // A processor board's shield (#5898): what an Arduino, a Raspberry Pi Pico or an ESP32 alone has not, its buttons,
 // switches, displays and LEDs, a circuit around the board in its single device project (#5756: core/processor-board.js). Kept as
 // the way a System wires a board into a circuit (core/system-circuit.js, #5215): a circuit node of the project's System,
-// `bench`, its circuit `bench/bench.circ.json` as a multi-device project's (#6788: `shield/shield.circ.json` before, renamed when
+// `bench`, its circuit `bench.circ.json` as a multi-device project's (#6788: `shield/shield.circ.json` before, renamed when
 // the project opens, core/bench-migrate.js), whose board part is the project's board, labelled with its node's id.
 // The project stays a single device project (core/project-mode.js modeOf: its board named in silinx.json); its Emulate Node and
 // Simulate Node run the board with its shield. The Explorer 16/32 has its own buttons and display: no shield (its part

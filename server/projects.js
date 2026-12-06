@@ -22,7 +22,7 @@ import { mapLimit, filesOf } from './concurrent.js';
 import { PROJECT_NAME_RE, projectNameError, sameProject } from '../core/project-name.js';
 import { DESIGN_KIND, boardRefusal, circuitExample, createRefusal, newSystemKind } from '../core/project-kind.js';
 import { exampleName } from '../core/examples.js';
-import { newSystemFiles, BENCH_PATH } from '../core/system-doc.js';
+import { newSystemFiles, BENCH_PATH, FOLDER_BENCH_PATH } from '../core/system-doc.js';
 import { projectFromBench, benchFromProject, benchSettingsKey, leftSettings } from '../core/device-settings.js';
 import { DEFAULT_DEVICE, newProjectJson, newProjectDirs, projectJsonText } from '../core/project-defaults.js';
 import { renameProblem, renamedFile } from '../core/project-rename.js';
@@ -459,6 +459,8 @@ export async function createProject({ name, template: given = 'empty', device, b
     if (noBoard) throw new HttpError(400, noBoard);
     pj.files ||= [];
     await copyDir(src, dir, { skipRoot: PROJECT_FILE });
+    // (its bench at the project's root, format 4's, #7426: an example's of format 3 in bench/ moved)
+    await fs.rename(safeJoin(dir, FOLDER_BENCH_PATH), safeJoin(dir, BENCH_PATH)).then(() => fs.rmdir(safeJoin(dir, 'bench')).catch(() => {}), () => {});
     // (a Circuit example, #5757: a design project, no board, its constraints file left out of the copy)
     if (kind === DESIGN_KIND) {
       const c = circuitExample(pj);

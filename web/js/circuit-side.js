@@ -55,7 +55,7 @@ export function mountCircuitSide(ctx) {
     const L = lang ? await import('./device-language-ui.js') : null;
     const r = (await import('/core/bench-node.js')).setNodeProps(M(), id, fields, { path: benchPath(), sources: L ? L.uiNodeSources(M(), id) : null });
     apply(r);
-    if (L && !r.error) await L.afterLanguage(M(), id, benchPath() === 'bench/bench.circ.json');
+    if (L && !r.error) await L.afterLanguage(M(), id, benchPath() === 'bench.circ.json');
   };
 
   // a chip's Implement in…: the bench's devices, the one chosen its implementation (web/js/implement-in-ui.js)
@@ -154,7 +154,7 @@ export function mountCircuitSide(ctx) {
         async (op) => apply((await import('/core/bench-node.js')).editInterface(M(), p.id, op, { path: benchPath() })),
         benchOwn() ? async (to) => apply((await import('/core/bench-node.js')).renameNode(M(), p.id, to, { path: benchPath() })) : null));   // (its node's id, #6683)
       // (a chip of the project's bench: Implement in… one of its devices, #7196)
-      if (/^module:/.test(p.type) && benchPath() === 'bench/bench.circ.json' && !readOnly) kids.push(implementInRow(p));
+      if (/^module:/.test(p.type) && benchPath() === 'bench.circ.json' && !readOnly) kids.push(implementInRow(p));
       if (d) kids.push(infoBlock(partInfo(p.type)));
       if (d?.inputs || d?.lamps) kids.push(h('div', { class: 'circ-note' }, `${d.inputs ? 'Input' : 'Output'} ${portName(p)}${(d.inputs || d.lamps).length > 1 ? '_…' : ''} of the HDL`));
       selSection.replaceChildren(...kids.filter(Boolean));

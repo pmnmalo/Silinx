@@ -1,6 +1,6 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A project is what its bench holds (roadmap #6906, its phase 1; Pedro: no project modes, all of Silinx always; a project
-// starts as a circuit, a single device or several): its shape read from its bench (bench/bench.circ.json), no device a
+// starts as a circuit, a single device or several): its shape read from its bench (bench.circ.json), no device a
 // circuit, one a single device, two or more (or an instrument: a Terminal, an MQTT broker, a System's node) a multi-device
 // project. A device placed on the bench changes the project at once, by the plans Change Mode made
 // (core/mode-change.js): a circuit's first board its single device's (Circuit → Board), a second device its multi-device
@@ -63,7 +63,7 @@ export function benchChange(pj, before, after, ctx = {}) {
   const added = now.filter((d) => !was.some((w) => w.id === d.id));
   const RANK = { circuit: 0, single: 1, multi: 2 };
   if (!added.length || RANK[to] <= RANK[from]) return null;
-  const texts = { ...(ctx.texts ?? {}), 'bench/bench.circ.json': typeof after === 'string' ? after : JSON.stringify(after) };
+  const texts = { ...(ctx.texts ?? {}), 'bench.circ.json': typeof after === 'string' ? after : JSON.stringify(after) };
   let opts = { ...ctx, texts };
   // (a circuit's first device: its board, or its chip's device)
   if (from === 'circuit' && to === 'single') {

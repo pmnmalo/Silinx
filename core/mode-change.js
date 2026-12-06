@@ -2,7 +2,7 @@
 // A project's mode changed (roadmap #5753, its phase 2 #5755: core/project-mode.js), the plan of it, one for Project ▸
 // Change Mode… and the MCP's set_design_properties mode. Going up loses nothing: Circuit → Board gives it a board (or a device), as Design
 // Properties' board does; Board → System makes its board the System's first node: its files moved into the node's folder
-// (a System builds each node from its own folder, #5488), its bench (bench/bench.circ.json, the System's, #6590) made
+// (a System builds each node from its own folder, #5488), its bench (bench.circ.json, the System's, #6590) made
 // with its board's part on it, labelled with the node's id and carrying its settings (top module, constraints…); no
 // System document written (#6714), but for a board with no bench part yet (its System document then, as before). Circuit
 // → System is refused: a bench holds boards, not a Circuit project's drawings (Board first). Going down is allowed with a warning that says what is lost, each item: System

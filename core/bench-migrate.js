@@ -57,7 +57,7 @@ export function migrateToBench(files, texts) {
 export const benchOnly = (files) => !files.some(isSystemFile) && !!systemFileOf(files);
 
 /**
- * A processor board's single device project's bench of before, shield/shield.circ.json, moved to bench/bench.circ.json as a System
+ * A processor board's single device project's bench of before, shield/shield.circ.json, moved to bench.circ.json as a System
  * project's (#6788), its circuit named bench, its node's stimuli (a .stim.json's controls on the node `shield`) the node
  * `bench`'s: { writes, removes, warnings } as migrateToBench's, or null (none, or a bench there already: kept as it is).
  */

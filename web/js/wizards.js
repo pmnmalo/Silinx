@@ -334,7 +334,7 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
     if (api.standalone && tplSel.value !== 'empty' && !asSystem) await app.boardUcf();   // (the chosen board's pins, as the server's, #2430)
     // (an example with no board: its bench the chip and the parts around it, said, #6898)
     if (tplSel.value !== 'empty' && !design && !asSystem && !pj.board) {
-      const line = (await import('/core/chip-bench.js')).chipBenchLine(JSON.parse(await api.readFile(pj.name, 'bench/bench.circ.json').catch(() => 'null')));
+      const line = (await import('/core/chip-bench.js')).chipBenchLine(JSON.parse(await api.readFile(pj.name, 'bench.circ.json').catch(() => 'null')));
       if (line) { const warn = / not wired/.test(line); appLog(`${warn ? 'WARNING: ' : ''}${pj.name}: ${line}.`, warn ? 'warn' : 'info'); }
     }
     app.showLeftPage('design');
@@ -583,9 +583,9 @@ export async function projectProperties() {
   if (await folderWithBoard(before)) pj = await currentProject();
   // (its bench's board the new one's, #6838: core/project-bench.js benchForTarget, as the MCP's set_design_properties)
   const written = [];
-  if ((pj.board !== oldBoard || `${pj.device.part}-${pj.device.package}` !== oldDev) && filesState.fileTree.includes('bench/bench.circ.json')) {
-    const b = (await import('/core/project-bench.js')).benchForTarget(await api.readFile(pj.name, 'bench/bench.circ.json'), pj);
-    if (b) { await api.writeFile(pj.name, 'bench/bench.circ.json', b.text); written.push('bench/bench.circ.json'); appLog(b.line.replace(/^WARNING: /, ''), /^WARNING: /.test(b.line) ? 'warn' : 'info'); }
+  if ((pj.board !== oldBoard || `${pj.device.part}-${pj.device.package}` !== oldDev) && filesState.fileTree.includes('bench.circ.json')) {
+    const b = (await import('/core/project-bench.js')).benchForTarget(await api.readFile(pj.name, 'bench.circ.json'), pj);
+    if (b) { await api.writeFile(pj.name, 'bench.circ.json', b.text); written.push('bench.circ.json'); appLog(b.line.replace(/^WARNING: /, ''), /^WARNING: /.test(b.line) ? 'warn' : 'info'); }
   }
   // (the bench open: opened again from its file, its new board or chip shown, #6896)
   await app.reopenFiles(written, () => app.reloadProject());

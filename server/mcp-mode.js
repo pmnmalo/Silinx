@@ -2,7 +2,7 @@
 // The MCP's set_design_properties mode (#5755, roadmap #5753; a field of that tool, not a tool of its own: tools/list's
 // budget, #4752, #5520): a project's mode changed as Project ▸ Change Mode… does it, by the same plan
 // (core/mode-change.js) and the same messages. Up: Circuit → Board (its board, or its device), Board → System (its board
-// the first node, its files moved into the node's folder, its bench bench/bench.circ.json made with its board's part on
+// the first node, its files moved into the node's folder, its bench bench.circ.json made with its board's part on
 // it, #6714: a board with no bench part its System document); Circuit → System, its board given: Board then System in one
 // step (#6730). Down: refused unless
 // `confirm` is given, the refusal saying what would be lost; with it, done and each loss said as a WARNING line. Nothing

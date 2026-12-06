@@ -17,7 +17,7 @@ import { simModelsOf, toolOf } from '../core/tool-descriptors.js';
 
 const SIM_MODELS = { postsynth: 'Post-Synthesis', posttrans: 'Post-Translate', postmap: 'Post-Map', postpar: 'Post-Place & Route' };
 // the process that makes each model (run_process), and the stage it comes after
-// the System `simulate` runs (#4701): `top` its bench (bench/bench.circ.json, #6433; a .sys.json of before, migrated), or a System
+// the System `simulate` runs (#4701): `top` its bench (bench.circ.json, #6433; a .sys.json of before, migrated), or a System
 // project's with no top given
 async function systemOf(name, top) {
   const { isSystemFile, isSystemSource, systemFileOf } = await import('../core/system-doc.js');
@@ -27,7 +27,7 @@ async function systemOf(name, top) {
   if (top && !top.startsWith('#')) { const f = top.replace(/#.*$/, ''); return isSystemFile(f) || (isSystemSource(f) && isSystemProject(pj)) ? top : null; }
   if (!isSystemProject(pj)) { if (top) throw toolError(`top: ${top}: the project '${name}' is not a multi-device project`); return null; }
   const f = systemFileOf(await P.fileTree(name));
-  if (!f) throw toolError(`the multi-device project '${name}' has no bench (bench/bench.circ.json)`);
+  if (!f) throw toolError(`the multi-device project '${name}' has no bench (bench.circ.json)`);
   return f + (top || '');
 }
 
@@ -205,7 +205,7 @@ export const HDL_TOOLS = [
     name: 'simulate', title: 'Simulate Behavioral Model',
     description: 'Run the simulation of the project\'s test bench (or another top) for a time, behavioural or against a model of the flow (post-synthesis, -translate, -map, -place & route with its timing): its messages (report / $display, assertions), where it stopped, and the signals\' values (the bench\'s by default; paths as tb/uut/count) with their changes.',
     inputSchema: { type: 'object', properties: {
-      project: PROJECT, top: STR('The simulation top (default: the project\'s test bench); a System (its bench, bench/bench.circ.json, a multi-device project\'s default; #a,b: nodes a, b alone): its links\' bytes, build/<name>.vcd.'),
+      project: PROJECT, top: STR('The simulation top (default: the project\'s test bench); a System (its bench, bench.circ.json, a multi-device project\'s default; #a,b: nodes a, b alone): its links\' bytes, build/<name>.vcd.'),
       type: { type: 'object', description: 'A System\'s terminals: { terminal: text }.' },
       pause: { type: 'boolean', description: 'Pause at the run\'s end: a System\'s processor where it runs (its call stack, memory); a test bench at its next statement (its variables, calls). A test bench stops at its project\'s breakpoints too (set_process_properties simulation).' },
       debug: { type: 'array', items: { type: 'string' }, description: 'The steps after each stop, in order: into, over, out, continue, cursor:N, N a line (Step Into, Step Over, Step Out, Continue, Run to Cursor); a test bench\'s cursor:FILE:N too.' },

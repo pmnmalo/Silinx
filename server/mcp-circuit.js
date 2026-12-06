@@ -217,7 +217,7 @@ export const CIRCUIT_TOOLS = [
         info.delay && `Typical delay ${info.delay} ns`, info.openCollector && 'Outputs: open collector', info.openInput && `An input left open reads ${info.openInput}`,
         `Pins: ${info.pins.map((q) => `${q.n} ${q.name} (${q.role})`).join(', ')}`,
         // (a board, a shield, an instrument: on a project's bench alone, #6809, as edit_circuit and the Parts panel)
-        ['board', 'node', 'shield'].includes(list[0].kind) && 'Placed on a project\'s bench (bench/bench.circ.json) alone, never in a circuit inside a device'].filter(Boolean);
+        ['board', 'node', 'shield'].includes(list[0].kind) && 'Placed on a project\'s bench (bench.circ.json) alone, never in a circuit inside a device'].filter(Boolean);
       return { text: [text[0], ...lines].join('\n'), data: { parts: list, info, ...extra }, untrusted };
     },
   },

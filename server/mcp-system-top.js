@@ -44,7 +44,7 @@ export async function makeSystemTop(name, file = null) {
  *  holds it, written in its System document; the System stays the project's top. */
 export async function makeNodeTop(name, mod, file) {
   const sys = await projectSystem(name);
-  if (!sys) throw toolError(`the multi-device project '${name}' has no bench (bench/bench.circ.json)`);
+  if (!sys) throw toolError(`the multi-device project '${name}' has no bench (bench.circ.json)`);
   const old = await fsp.readFile(await projectPath(name, sys), 'utf8');
   const r0 = readSystem(old, { path: sys, project: name });
   if (r0.error) throw toolError(`${sys}: ${r0.error}`);

@@ -116,7 +116,7 @@ export async function openFromLink(opts, { prepare = null } = {}) {
     if (!d) { app.log('Open from a link: cancelled.', 'info'); return false; }
     if (d.project) {   // (a zip's: its view checked once it is open)
       // (a single device's top on its bench's part, #7191: the link's project read as it is)
-      const problem = viewProblem((await import('/core/device-settings.js')).projectFromBench(d.project, d.files?.['bench/bench.circ.json'] ?? null), d.files || {}, { view, top });
+      const problem = viewProblem((await import('/core/device-settings.js')).projectFromBench(d.project, d.files?.['bench.circ.json'] ?? null), d.files || {}, { view, top });
       if (problem) throw fail(problem);
     }
     const go = prepare ? await prepare(d) : true;

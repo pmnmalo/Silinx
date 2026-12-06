@@ -312,10 +312,13 @@ export function linkEnd(end) {
  *  (no node yet): a processor board's single device project's first step, an FPGA project made a multi-device project. */
 export const newSystemFile = name => ({ path: `${name}.sys.json`, text: writeSystem(newSystem(name)) });
 
-/** A new multi-device project's bench's circuit (#6328's third step, the assembly model), its node's id `bench`. */
-export const BENCH_PATH = 'bench/bench.circ.json';
+/** A project's bench's circuit (#6328's third step, the assembly model), its node's id `bench`, at the project's root (#7426). */
+export const BENCH_PATH = 'bench.circ.json';
+/** A project's bench of format 3 (#6477 to #7426), in its folder bench/: moved to the root (BENCH_PATH) as the project
+ *  opens (core/project-open.js); read as its bench till then. */
+export const FOLDER_BENCH_PATH = 'bench/bench.circ.json';
 const BENCH_ID = 'bench';
-/** A new multi-device project's files (#6328, #6477): its bench, `bench/bench.circ.json`, empty, its System its bench's (no
+/** A new multi-device project's files (#6328, #6477): its bench, `bench.circ.json`, empty, its System its bench's (no
  *  System document), its boards placed on it by the user (each a node of the System);
  *  `bench` false: the System document alone, no node (a processor board's single device project's first step). */
 export function newSystemFiles(name, lang = 'vhdl', { bench: withBench = true } = {}) {
@@ -384,14 +387,14 @@ const SCALE = 20;
  *  Terminal, an MQTT broker). */
 export const isNodePart = (d) => d?.kind === 'board' || d?.kind === 'node' || d?.kind === 'chip';
 
-/** The node id of a bench at `path`: its folder's name (`bench/bench.circ.json`: bench; a single device project's
- *  `shield/shield.circ.json`: shield), or `bench`. */
+/** The node id of a bench at `path`: its folder's name (`bench/bench.circ.json` of format 3: bench; a single device
+ *  project's `shield/shield.circ.json`: shield), or `bench` (the project's at its root, `bench.circ.json`, #7426). */
 export const benchNodeId = (path) => /^([^/]+)\//.exec(String(path ?? ''))?.[1] ?? 'bench';
 
 /**
  * The System of a bench `m` (a circuit, normalized) at `path`, named `name`: core/system-doc.js's model (normalized),
  * made from the bench alone. Its nodes: each board part's and instrument part's, in the bench's order, then the bench's
- * own (a circuit node, `bench: true` at `bench/bench.circ.json`); its links: its brokers' MQTT links. Its cables stay
+ * own (a circuit node, `bench: true` at `bench.circ.json`); its links: its brokers' MQTT links. Its cables stay
  * the bench's, the System's links as the run and the check take a bench's (core/circuit-cables.js withCableLinks,
  * core/system-check-circuit.js withBenchCables). `defOf(type)`: a part's definition.
  */
@@ -407,7 +410,7 @@ export function benchSystem(m, { path = BENCH_PATH, name = 'system', defOf }) {
       interfaces: settings.interfaces ?? k.interfaces(d?.board), x: (p.x ?? 0) * SCALE, y: (p.y ?? 0) * SCALE });
     if (links) mqtt.push(...links.map((l) => ({ id: l.id, kind: 'mqtt', a: l.a, b: l.b })));
   }
-  // (a System's bench, `bench/bench.circ.json`, marked so, #6328: run with its boards; a single device project's assembly not)
+  // (a System's bench, `bench.circ.json`, marked so, #6328: run with its boards; a single device project's assembly not)
   nodes.push({ id: benchNodeId(path), kind: 'circuit', circuit: path, ...(path === BENCH_PATH ? { bench: true } : {}), ...(m?.spiHz ? { spiHz: m.spiHz } : {}), interfaces: [],
     // (in the block view below its parts' nodes)
     x: 0, y: nodes.length ? Math.max(...nodes.map((n) => n.y)) + 200 : 0 });
@@ -425,8 +428,8 @@ function benchNodeOf(sys, circuits, defOf) {
 /**
  * A System document `sys` (normalized) migrated onto its bench (#6431): { path (the bench's), model (the bench, its parts
  * carrying their nodes' settings), warnings } or { error }. `circuits`: { node id: its circuit, normalized } (its circuit
- * nodes'). The bench is the circuit node at `bench/bench.circ.json`, else the one whose circuit holds the System's boards,
- * else a new one at `bench/bench.circ.json`. Each FPGA and microcontroller node's settings go onto its board part (the
+ * nodes'). The bench is the circuit node at `bench.circ.json`, else the one whose circuit holds the System's boards,
+ * else a new one at `bench.circ.json`. Each FPGA and microcontroller node's settings go onto its board part (the
  * part labelled with its id on its board), a board not on the bench placed to the right of its parts; a terminal or a
  * broker node becomes its part; each link a cable (an MQTT link its broker's). `defOf(type)`: a part's definition;
  * `boardType(board)`: the part type of a board, or null when it has none; `lang`: a new bench's language.
@@ -487,15 +490,15 @@ function readBench(m, path, project) {
 }
 
 /** Whether `path` is a System's source: a System document, or a bench-only project's bench (#6433). */
-export const isSystemSource = (path) => isSystemFile(path) || path === BENCH_PATH || path === OLD_BENCH_PATH;
-/** A processor board's single device project's bench of before (#5898, #6477): renamed bench/bench.circ.json when the project
+export const isSystemSource = (path) => isSystemFile(path) || path === BENCH_PATH || path === FOLDER_BENCH_PATH || path === OLD_BENCH_PATH;
+/** A processor board's single device project's bench of before (#5898, #6477): renamed bench.circ.json when the project
  *  opens (#6788, core/bench-migrate.js renameOldBench); read as its bench till then. */
 export const OLD_BENCH_PATH = 'shield/shield.circ.json';
 
-/** The System document's file of a project (`files` its paths): its `.sys.json`, else its bench (`bench/bench.circ.json`):
+/** The System document's file of a project (`files` its paths): its `.sys.json`, else its bench (`bench.circ.json`):
  *  a bench-only project's System is its bench's (#6431, #6433), a processor board's single device project's the same (its bench
  *  of before, `shield/shield.circ.json`, #6477, till it opens, #6788); null when it has neither. */
-export const systemFileOf = (files = []) => files.find(isSystemFile) ?? [BENCH_PATH, OLD_BENCH_PATH].find((p) => files.includes(p)) ?? null;
+export const systemFileOf = (files = []) => files.find(isSystemFile) ?? [BENCH_PATH, FOLDER_BENCH_PATH, OLD_BENCH_PATH].find((p) => files.includes(p)) ?? null;
 
 /** A System's text as written to its file `path` (#6477): a System document's (writeSystem), or a bench-only project's
  *  bench's (`text` the bench's now; the System editor's save on it till it is retired): each node's settings written onto
