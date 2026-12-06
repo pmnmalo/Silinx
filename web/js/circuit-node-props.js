@@ -1,13 +1,14 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The circuit editor's Properties of a bench part that is a System's node (#6433, the bench-only design #6431): its node's
-// settings as the part's properties: an FPGA board's top module, variant and constraints file, a Zynq's PS program and
-// register map, its language; a microcontroller board's firmware, its language and, a Pico's, its Python firmware. Each
+// settings as the part's properties: an FPGA board's variant, a Zynq's PS program and register map, its language; a
+// microcontroller board's firmware, its language and, a Pico's, its Python firmware (#7594, the maintainer's: no top module,
+// constraints file, modules nor Try it here: its top by Set as Top Module, its constraints by I/O Pin Planning, its modules
+// its folder's and the Library's, Try it the bench's; old projects' still read, edit_circuit's set still sets them). Each
 // set through core/bench-node.js setNodeProps (the System's checks and words: a refusal in the console); an FPGA's
 // and a microcontroller's interfaces edited (#6656, web/js/circuit-node-ifaces.js); a Zynq's PS clocks and a board's USB id
 // and serial number (#6675, as the System editor's side panel had them); on a bench-only project's bench, its node's id
-// (#6683: core/bench-node.js renameNode, its folder moved when saved). Its pins: edit_circuit's set.
+// (#6683: core/bench-node.js renameNode, its folder moved when saved), its Name (#7594). Its pins: edit_circuit's set.
 import { h } from './ui.js';
-import { t } from './i18n.js';
 import { partNodeKind, mcuBoard } from '/core/system-doc.js';
 import { nodeLangs, LANG_NAMES } from '/core/system-layout.js';
 import { RUNTIME_NAMES } from '/core/rp2040-firmware.js';
@@ -17,7 +18,6 @@ import { interfaceFields } from './circuit-node-ifaces.js';
 import { psOfBoard } from '/core/zynq-ps.js';
 import { NODE_FIELDS } from '/core/bench-node.js';
 import { readUsbId, usbIdText } from '/core/usb-id.js';
-import { nodeTryRow } from './node-try-button.js';
 
 // an FPGA's language field (#7192): its part's lang and VHDL standard as one choice, VHDL-93, VHDL-2008 or Verilog; a
 // change sets both (core/bench-node.js setNodeProps), the same choice nothing
@@ -29,23 +29,12 @@ function fpgaLanguage(p, set) {
   return sel;
 }
 
-// the Library modules a device uses (#7197: a module several devices use, each listing it; the Library's alone, lib/, #7428),
-// their names comma-separated
-function modulesField(p, set) {
-  const was = (p.modules ?? []).join(', ');
-  const input = h('input', { type: 'text', class: 'circ-node-in', 'data-prop': 'modules', value: was, spellcheck: 'false', 'data-no-i18n': 'true', placeholder: 'counter, decoder', title: t('The Library modules (lib/) it uses, their names comma-separated') });   // (its names never translated, its tip so)
-  input.addEventListener('change', () => { if (input.value.trim() !== was) set({ modules: input.value.split(',').map((x) => x.trim()).filter(Boolean) }); });
-  return input;
-}
-
 // each field: its setting, its label, its choices (none: a text), its own field (its input, `own(p, set)`) if any
 const FIELDS = {
-  fpga: [['module', 'Top module'], ['variant', 'Variant', (b) => (BOARDS.find((x) => x.id === b)?.variants ?? []).map((v) => [v.id, v.id])], ['constraints', 'Constraints file'],
-    ['ps', 'PS program'], ['psMap', 'PS register map'], ['lang', 'HDL language', null, (p, set) => fpgaLanguage(p, set)],
-    ['modules', 'Modules', null, (p, set) => modulesField(p, set)]],
+  fpga: [['variant', 'Variant', (b) => (BOARDS.find((x) => x.id === b)?.variants ?? []).map((v) => [v.id, v.id])],
+    ['ps', 'PS program'], ['psMap', 'PS register map'], ['lang', 'HDL language', null, (p, set) => fpgaLanguage(p, set)]],
   mcu: [['firmware', 'Firmware'], ['lang', 'Base language', (b) => (mcuBoard(b)?.langs ?? nodeLangs('mcu')).map((l) => [l, LANG_NAMES[l]])],
-    ['runtime', 'Python firmware', (b) => (mcuBoard(b)?.runtimes ?? []).map((r) => [r, RUNTIME_NAMES[r] ?? r])],
-    ['modules', 'Modules', null, (p, set) => modulesField(p, set)]],   // (#7193: a drawn module's code in its language)
+    ['runtime', 'Python firmware', (b) => (mcuBoard(b)?.runtimes ?? []).map((r) => [r, RUNTIME_NAMES[r] ?? r])]],
 };
 
 /** The node settings' fields of the part `p` (`d` its definition), each changed by `set(fields)` (a promise of
@@ -57,7 +46,7 @@ export function nodeFields(p, d, set, field, editIface = null, rename = null) {
   if (rename && FIELDS[kind]) {
     const id = h('input', { type: 'text', class: 'circ-node-in', 'data-prop': 'id', value: p.label || p.id, spellcheck: 'false', 'data-no-i18n': 'true' });
     id.addEventListener('change', () => rename(id.value.trim()));
-    out.push(field('Id', id));
+    out.push(field('Name', id));   // (its node's name, its folder's, #7594: Id before)
   }
   for (const [k, label, choices, own] of FIELDS[kind] ?? []) {
     // (a field of its own: an FPGA's language, #7192, its lang and its VHDL standard set together)
@@ -74,7 +63,6 @@ export function nodeFields(p, d, set, field, editIface = null, rename = null) {
     input.addEventListener('change', () => { if (input.value.trim() !== was) set({ [k]: input.value.trim() }); });
     out.push(field(label, input));
   }
-  if (FIELDS[kind]) out.push(nodeTryRow(p, d, kind, field));   // (its Try it, #6651: web/js/node-try-button.js)
   if (NODE_FIELDS[kind]?.includes('usb')) out.push(...boardFields(p, d, kind, set, field));   // (the node kinds a USB id is a field of)
   // (its interfaces, an FPGA's or a microcontroller's, #6656: added, changed, removed, as the System editor's side panel did)
   if (editIface) out.push(...interfaceFields(p, d, editIface, field));

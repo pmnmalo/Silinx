@@ -103,7 +103,7 @@ uiTest('#6433 a bench-only project\'s board: its node settings in the Circuit ed
   await select('M1');
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-node-in`), [ED], { what: 'the Uno\'s node settings' });
   // (its node's id, #6677, then its settings, then its USB id and serial number, empty: its board's)
-  assert.deepEqual(await fields(), [['id', 'uno'], ['firmware', 'uno/hello.hex'], ['lang', 'c'], ['modules', ''], [null, ''], [null, '']]);
+  assert.deepEqual(await fields(), [['id', 'uno'], ['firmware', 'uno/hello.hex'], ['lang', 'c'], [null, ''], [null, '']]);
   assert.ok(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === 'Node uno'), ED));
   await page.fill(`${ED} .circ-selection .circ-node-in[data-prop=firmware]`, 'uno/other.hex');
   await page.eval((ed) => document.querySelector(`${ed} .circ-selection .circ-node-in[data-prop=firmware]`).dispatchEvent(new Event('change', { bubbles: true })), ED);
@@ -113,17 +113,17 @@ uiTest('#6433 a bench-only project\'s board: its node settings in the Circuit ed
   await page.eval((ed) => document.querySelector(`${ed} .circ-selection .circ-node-in[data-prop=firmware]`).dispatchEvent(new Event('change', { bubbles: true })), ED);
   await page.waitFor(() => /uno: its firmware 'fpga\/x\.hex' is not in its folder uno\//.test(window.__console()), [], { what: 'its refusal' });
   assert.equal(await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.id === 'M1').firmware), 'uno/other.hex');
-  // the Basys2: its top module, its variant, its constraints file, its language
+  // the Basys2: its name, its variant, its language (#7594: no top module, constraints file nor modules)
   await select('F1');
-  await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-node-in[data-prop=module]`), [ED], { what: 'the FPGA\'s node settings' });
-  assert.deepEqual((await fields()).map(([k]) => k), ['id', 'module', 'variant', 'constraints', 'lang', 'modules', null, null]);
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-node-in[data-prop=variant]`), [ED], { what: 'the FPGA\'s node settings' });
+  assert.deepEqual((await fields()).map(([k]) => k), ['id', 'variant', 'lang', null, null]);
   // (its interfaces, edited there since #6656: uart-avr's UART on its board's pins JA2 and JA3, migrated from its module's ports, #6477)
   assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-iface-in[data-iface=uart]`)].map((e) => `${e.dataset.field} ${e.value}`), ED),
     ['name uart', 'tx JA2', 'rx JA3', 'baud 9600', 'frame 8N1']);
   // in Portuguese: its fields' names
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-    await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-selection label span`)].some((s) => s.textContent === 'Módulo de topo'), [ED], { what: 'Portuguese' });
+    await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-selection label span`)].some((s) => s.textContent === 'Variante'), [ED], { what: 'Portuguese' });
     assert.ok(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === 'Nó fpga'), ED));
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));

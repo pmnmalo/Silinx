@@ -1,8 +1,8 @@
 // UI (#6651, #6541's "On the bench"): Try it a node from the bench. uart-avr's Uno: its row's Try it in the Processes
 // opens its program (uno/hello.asm) with the Try it panel, a routine called there; the FPGA node's Try it refused (its top
 // module uart is HDL, no drawing: Simulate Node runs it), said in the console; the Uno's board part's Properties in the
-// Circuit editor have its Try it, which opens the program's panel again; in Portuguese, the row, its line and the button. The
-// console's warnings and errors: that refusal alone.
+// Circuit editor have no Try it (#7594: the row's); in Portuguese, the row and its line. The console's warnings and errors:
+// that refusal alone.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -44,17 +44,14 @@ uiTest('#6651 Try it a node from the bench: its row\'s, its board part\'s; an HD
   await page.waitConsole(/top module uart is no drawing/);
   assert.deepEqual(await bad(page), [FPGA_NO]);
 
-  // the board part's Properties on the bench: its Try it (the program's tab closed first), none on a LED's
-  await page.eval(async () => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('file:uno/hello.asm')));
+  // the board part's Properties on the bench: no Try it (#7594), its node's fields there
   await page.eval((f) => import('/js/drawings.js').then((m) => m.openCircuit(f)), BENCH_PATH);
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=M1]`), [ED], { what: 'the bench' });
   await page.eval(() => window.Silinx.active.circuitEditor.select({ id: 'M1' }));
-  await page.waitFor((ed) => !!document.querySelector(`${ed} .circ-selection .circ-node-try`), [ED], { what: 'its Try it' });
-  assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-selection .circ-node-try`).textContent, ED), 'Try it');
-  await page.click(`${ED} .circ-selection .circ-node-try`);
-  await page.waitFor((x) => window.Silinx.active?.id === 'file:uno/hello.asm' && !!document.querySelector(`${x} .try-routine-pick option`), [P], { what: 'its program, its Try it panel again' });
+  await page.waitFor((ed) => !!document.querySelector(`${ed} .circ-selection .circ-node-in[data-prop=firmware]`), [ED], { what: 'its node\'s fields' });
+  assert.equal(await page.eval((ed) => document.querySelectorAll(`${ed} .circ-selection .circ-node-try`).length, ED), 0);
 
-  // Portuguese: the row's and the button's
+  // Portuguese: the row's
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.treeRow('#hier', 'uno', { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((e) => e.textContent === 'Experimentar'), [], { what: 'Experimentar' });
@@ -63,11 +60,7 @@ uiTest('#6651 Try it a node from the bench: its row\'s, its board part\'s; an HD
   await page.eval(async () => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('file:uno/hello.asm')));
   await page.treeRow('#procs', 'Experimentar', { dbl: true, exact: true });
   await page.waitFor((x) => window.Silinx.active?.id === 'file:uno/hello.asm' && !!document.querySelector(`${x} .try-routine-pick option`), [P], { what: 'its program again' });
-  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].filter((l) => l.textContent === 'Experimentar: nó uno: uno/hello.asm').length === 3, [], { what: 'its line in Portuguese' });
-  await page.eval((f) => import('/js/drawings.js').then((m) => m.openCircuit(f)), BENCH_PATH);
-  await page.waitFor(() => !!window.Silinx.active?.circuitEditor, [], { what: 'the bench again' });
-  await page.eval(() => window.Silinx.active.circuitEditor.select({ id: 'M1' }));
-  await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-node-try`)?.textContent === 'Experimentar', [ED], { what: 'its button in Portuguese' });
+  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].filter((l) => l.textContent === 'Experimentar: nó uno: uno/hello.asm').length === 2, [], { what: 'its line in Portuguese' });
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual(await bad(page), [FPGA_NO]);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);

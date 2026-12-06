@@ -3,8 +3,9 @@
 // example's, line for line); the node's I/O Pin Planning (the Silinx interface's Emulate tree, opened in Emulate;
 // alone since #5642, no User Constraints folder): its board, its module's ports, a pin changed written
 // to its file; its Check, Check Constraints (its module, its board); its Text view (the file; a node with none: the
-// table's text, the file made by its Check, the node told it; Edit Constraints (Text) of before); its board part's
-// Properties on the bench name the file (the System editor gone, #6678); in Portuguese. The warnings asserted.
+// table's text, the file made by its Check, the node told it; Edit Constraints (Text) of before); its board
+// part on the bench names the file (the System editor gone, #6678; not in its Properties since #7594); in Portuguese. The
+// warnings asserted.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -85,11 +86,8 @@ uiTest('#5581 #5642 an FPGA node\'s constraints file: a document of before moved
   for (let k = 0; k < 50 && !/NET "tx" +LOC = "B4"/.test(fs.readFileSync(file('SysPins', 'fpga/uart.ucf'), 'utf8')); k++) await new Promise((r) => setTimeout(r, 100));
   assert.match(fs.readFileSync(file('SysPins', 'fpga/uart.ucf'), 'utf8'), /^NET "tx" +LOC = "B4" ;$/m);
   assert.equal(nodePinsOf(DOC.nodes[1], fs.readFileSync(file('SysPins', 'fpga/uart.ucf'), 'utf8')).pins.rx, 'J3', 'the others kept');
-  // the bench: its FPGA board part's Properties name the node's file
-  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
-  await page.waitFor(() => window.SilinxApp.findDoc('circ:bench.circ.json')?.circuitEditor, [], { what: 'the bench' });
-  await page.eval(() => { const ed = window.SilinxApp.findDoc('circ:bench.circ.json').circuitEditor; ed.select({ kind: 'part', id: ed.getModel().parts.find((p) => p.label === 'fpga').id }); });
-  await page.waitFor(() => document.querySelector('.doc:not([hidden]) .circ-selection .circ-node-in[data-prop=constraints]')?.value === 'fpga/uart.ucf', [], { what: 'its file named' });
+  // the bench: its FPGA board part names the node's file (its Properties no longer show it, #7594: I/O Pin Planning's)
+  assert.equal(JSON.parse(fs.readFileSync(file('SysPins', 'bench.circ.json'), 'utf8')).parts.find((p) => p.label === 'fpga').constraints, 'fpga/uart.ucf');
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.click('#task-switch .task-btn[data-task="emu"]');
