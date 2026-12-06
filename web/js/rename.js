@@ -95,7 +95,7 @@ export async function renameDialog(file, mod = null) {
 
 // close the editors of the files that move or change: their places, to open them again there (#5250): the tabs' order
 // (each closed one by the path it is opened again at), the one in front, a closed one's side and task, its cursor
-async function closeTouched(paths, moved) {
+export async function closeTouched(paths, moved) {
   const pj = S.project.name, keep = { order: [], active: null, reopen: [] };
   for (const d of [...docsState.docs]) {
     if (d.path && (paths.has(d.path) || moved.has(d.path))) {
@@ -119,7 +119,7 @@ async function closeTouched(paths, moved) {
 const unwatch = (keep) => keep && removeEventListener('silinx:doc-activated', keep.seen);
 
 // the closed editors opened again where their tabs were, the one in front before in front again
-async function reopenTouched(keep) {
+export async function reopenTouched(keep) {
   keep.reopening = true;
   try { for (const p of keep.reopen) await openFile(p); } finally { unwatch(keep); }
   const docs = keep.order.map(o => {
