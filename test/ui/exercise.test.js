@@ -297,8 +297,10 @@ uiTest('#3841 an exercise packaged for the students: Export Student Copy and Cla
 uiTest('Classroom Template…: a visible test\'s file that is the starter project\'s top makes no template, its error in the console', E, async (page) => {
   const ex = JSON.parse(read('counter4.exercise.json'));
   ex.tests[2] = { ...ex.tests[2], visible: true, files: [{ path: 'tb/tb_counter4.vhd', file: 'src/counter4.vhd' }] };
+  // (the project's top in its device's folder, #7200; the test's file beside the exercise named as the starter's top,
+  // src/counter4.vhd: the starter project's layout)
   await makeProject(env, { name: 'packx', board: 'basys2', top: 'counter4',
-    files: { 'src/counter4.vhd': RIGHT, 'counter4.exercise.json': JSON.stringify(ex, null, 2), 'tests/count.vec': read('tests/count.vec'), 'ref/counter4.vhd': RIGHT } });
+    files: { 'basys2/src/counter4.vhd': RIGHT, 'src/counter4.vhd': RIGHT, 'counter4.exercise.json': JSON.stringify(ex, null, 2), 'tests/count.vec': read('tests/count.vec'), 'ref/counter4.vhd': RIGHT } });
   await page.openProject('packx');
   await page.menu('Project', 'Exercise…');
   await page.waitFor((d) => window.Silinx.active?.id === 'exercise:counter4.exercise.json' && document.querySelector(d)?.dataset.ready === '1', [D], { what: 'the exercise' });

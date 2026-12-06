@@ -15,7 +15,7 @@ const E = () => env;
 
 const TOP = 'module top(input sw, output led);\n  assign led = sw;\nendmodule\n';
 const UCF = 'NET "led" LOC = "M5" ;\n';
-const WARN = 'WARNING:ConstraintSystem - "constraints/top.ucf" Line 1: 1 port bit(s) of \'top\' have no LOC: sw';
+const WARN = 'WARNING:ConstraintSystem - "basys2/constraints/top.ucf" Line 1: 1 port bit(s) of \'top\' have no LOC: sw';
 const D = '.doc:not([hidden])';
 
 // the Console's lines from the last `header` on (the blank ones left out)
@@ -44,7 +44,7 @@ async function openPins(page) {
 }
 
 uiTest('#5642 Implement: I/O Pin Planning alone in the tree; its Table, Board and Text views; Check before Clear All, its console lines; the text and the table each other\'s; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'PinText', top: 'top', board: 'basys2', constraints: 'constraints/top.ucf', files: { 'src/top.v': TOP, 'constraints/top.ucf': UCF } });
+  await makeProject(env, { name: 'PinText', top: 'top', board: 'basys2', constraints: 'basys2/constraints/top.ucf', files: { 'basys2/src/top.v': TOP, 'basys2/constraints/top.ucf': UCF } });
   await page.openProject('PinText');
   await page.showMessages();
   await page.setView('impl');
@@ -64,7 +64,7 @@ uiTest('#5642 Implement: I/O Pin Planning alone in the tree; its Table, Board an
   await page.click(`${D} .pp-check`);
   await page.waitConsole(/Process "Check Constraints" completed successfully with 1 warning\(s\)/);
   assert.deepEqual(await linesFrom(page, 'Started : "Check Constraints"'),
-    ['Started : "Check Constraints" of constraints/top.ucf.', WARN, 'Process "Check Constraints" completed successfully with 1 warning(s)']);
+    ['Started : "Check Constraints" of basys2/constraints/top.ucf.', WARN, 'Process "Check Constraints" completed successfully with 1 warning(s)']);
   // Text: the UCF as it is in the file, in the text editor, its status line the one shown
   await page.click(`${D} .pp-view[data-view=text]`);
   await page.waitFor((d) => document.querySelector(`${d} .pp-text .cm-content`), [D], { what: 'the Text view' });
@@ -80,10 +80,10 @@ uiTest('#5642 Implement: I/O Pin Planning alone in the tree; its Table, Board an
   await page.click(`${D} .pp-view[data-view=table]`);
   assert.deepEqual([await tableLoc(page, 'sw'), await tableLoc(page, 'led')], ['P11', 'M5']);
   await page.waitFor(() => !window.Silinx.active.dirty, [], { what: 'saved' });
-  assert.equal(await page.eval(async () => (await import('/js/api.js')).api.readFile('PinText', 'constraints/top.ucf')), `${UCF}NET "sw" LOC = "P11" ;\n`, 'the text as typed');
+  assert.equal(await page.eval(async () => (await import('/js/api.js')).api.readFile('PinText', 'basys2/constraints/top.ucf')), `${UCF}NET "sw" LOC = "P11" ;\n`, 'the text as typed');
   await page.click(`${D} .pp-check`);
   await page.waitFor(() => /Started : "Check Constraints"[^]*Started : "Check Constraints"[^]*Process "Check Constraints" completed successfully\s*$/.test(window.__console()), [], { what: 'Check again' });
-  assert.deepEqual(await linesFrom(page, 'Started : "Check Constraints"'), ['Started : "Check Constraints" of constraints/top.ucf.', 'Process "Check Constraints" completed successfully']);
+  assert.deepEqual(await linesFrom(page, 'Started : "Check Constraints"'), ['Started : "Check Constraints" of basys2/constraints/top.ucf.', 'Process "Check Constraints" completed successfully']);
   // a pin changed in the table: the text written from the table
   await page.fill(`${D} .pp-table tr:nth-child(3) td:nth-child(4) input`, 'G12');
   await page.click(`${D} .pp-view[data-view=text]`);
@@ -117,7 +117,7 @@ const emuRow = (page, label) => page.eval((l) => {
 }, label);
 
 uiTest('#5642 #5878 Tasks ▸ Emulate: I/O Pin Planning (its device\'s [I/O Pins], its tree\'s) opens in Emulate, not in Implement; from Implement, in Implement; its Text view there', E, async (page) => {
-  await makeProject(env, { name: 'PinEmu', top: 'top', board: 'basys2', constraints: 'constraints/top.ucf', files: { 'src/top.v': TOP, 'constraints/top.ucf': UCF } });
+  await makeProject(env, { name: 'PinEmu', top: 'top', board: 'basys2', constraints: 'basys2/constraints/top.ucf', files: { 'basys2/src/top.v': TOP, 'basys2/constraints/top.ucf': UCF } });
   await page.setViewport(1680, 1050);
   await tasksInterface(page);
   await page.openProject('PinEmu');

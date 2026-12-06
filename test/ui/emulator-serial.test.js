@@ -33,7 +33,7 @@ const type = (page, text) => page.eval((d, t) => {
 }, DOC, text);
 
 uiTest('#2536 the serial terminal: a line typed comes back from a UART echo, its rate, its pins; shown or hidden; in Portuguese; the event-driven engine cannot', E, async (page) => {
-  await makeProject(env, { name: 'EmuSerial', board: 'nexys2', top: 'uart_echo', constraints: 'constraints/echo.ucf', files: { 'src/uart_echo.vhd': ECHO, 'constraints/echo.ucf': UCF } });
+  await makeProject(env, { name: 'EmuSerial', board: 'nexys2', top: 'uart_echo', constraints: 'nexys2/constraints/echo.ucf', files: { 'nexys2/src/uart_echo.vhd': ECHO, 'nexys2/constraints/echo.ucf': UCF } });
   await page.openProject('EmuSerial');
   await open(page);
   assert.equal(await page.eval(() => window.Silinx.active.view.engine), 'compiled');
@@ -93,10 +93,10 @@ uiTest('#2536 the serial terminal: a line typed comes back from a UART echo, its
 
 uiTest('#2536 no serial port in the UCF: no terminal', E, async (page) => {
   const RTL = 'library ieee; use ieee.std_logic_1164.all;\nentity top is port (sw : in std_logic_vector(1 downto 0); led : out std_logic_vector(1 downto 0)); end top;\narchitecture r of top is begin led <= sw; end r;\n';
-  await makeProject(env, { name: 'EmuNoSerial', board: 'nexys2', files: { 'src/top.vhd': RTL }, top: 'top' });
+  await makeProject(env, { name: 'EmuNoSerial', board: 'nexys2', files: { 'nexys2/src/top.vhd': RTL }, top: 'top' });
   await page.openProject('EmuNoSerial');
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('nexys2/src/top.vhd'));
   await open(page);
   assert.equal(await page.eval((d) => document.querySelector(`${d} .emu-serial`), DOC), null);
   assert.doesNotMatch(await page.eval((d) => document.querySelector(`${d} .emu-bar`).textContent, DOC), /Serial terminal/);

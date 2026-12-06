@@ -26,7 +26,7 @@ end rtl;
 `;
 // the Basys2's pins
 const BASYS2 = 'NET "clk" LOC = "B8";\nNET "sw<0>" LOC = "P11";\nNET "sw<1>" LOC = "L3";\nNET "led<0>" LOC = "M5";\nNET "led<1>" LOC = "M11";\n';
-const BAD = 'WARNING: Board Emulator: constraints/top.ucf uses 4 pin(s) that are not on the Numato Mimas V2 (constraints made for another board): sw<0>=P11, sw<1>=L3, led<0>=M5, led<1>=M11';
+const BAD = 'WARNING: Board Emulator: mimas_v2/constraints/top.ucf uses 4 pin(s) that are not on the Numato Mimas V2 (constraints made for another board): sw<0>=P11, sw<1>=L3, led<0>=M5, led<1>=M11';
 // the emulator's notes on a compiled design: the engine's only (no display wired: nothing of its digits, #5292), no warning
 const COMPILED = ['the design is compiled (its netlist, by Yosys) and runs at up to the board\'s clock rate; registers without an initial value start at 0, as on the FPGA; '
   + 'the event-driven engine shows X values and the design\'s messages.'];
@@ -34,11 +34,11 @@ const TITLE = 'Constraints do not match the board';
 const DOC = '.doc:not([hidden])';
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
 const emulator = (page) => page.eval(() => !!window.Silinx.docs.find((d) => d.id === 'emulator'));
-const readUcf = (pj) => env.server.api('GET', `/api/projects/${pj}/file?path=${encodeURIComponent('constraints/top.ucf')}`);
+const readUcf = (pj) => env.server.api('GET', `/api/projects/${pj}/file?path=${encodeURIComponent('mimas_v2/constraints/top.ucf')}`);
 const setLang = (page, l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
 
 uiTest('#3742 the Board Emulator on another board\'s constraints: said, their regeneration offered; declined, not run; accepted, run on the board\'s pins', E, async (page) => {
-  await makeProject(env, { name: 'EmuOtherBoard', board: 'mimas-v2', top: 'top', constraints: 'constraints/top.ucf', files: { 'src/top.vhd': RTL, 'constraints/top.ucf': BASYS2 } });
+  await makeProject(env, { name: 'EmuOtherBoard', board: 'mimas-v2', top: 'top', constraints: 'mimas_v2/constraints/top.ucf', files: { 'mimas_v2/src/top.vhd': RTL, 'mimas_v2/constraints/top.ucf': BASYS2 } });
   await page.openProject('EmuOtherBoard');
   // declined: said in the console, not run
   await page.menu('Tools', 'Board Emulator');
@@ -53,7 +53,7 @@ uiTest('#3742 the Board Emulator on another board\'s constraints: said, their re
   await page.waitConsole(/Board Emulator: not run: /);
   const said = (await lines(page)).filter((t) => /Board Emulator|WARNING|ERROR/.test(t));
   assert.deepEqual(said, [BAD,
-    'Board Emulator: not run: constraints/top.ucf is another board\'s; regenerate it for the Numato Mimas V2 (Update Constraints) or set its pins in I/O Pin Planning.']);
+    'Board Emulator: not run: mimas_v2/constraints/top.ucf is another board\'s; regenerate it for the Numato Mimas V2 (Update Constraints) or set its pins in I/O Pin Planning.']);
   assert.equal(await emulator(page), false);
   assert.equal(await readUcf('EmuOtherBoard'), BASYS2);
   // accepted: regenerated from the Mimas V2's pin table, then run on it, every port on a resource, no serial terminal
@@ -67,7 +67,7 @@ uiTest('#3742 the Board Emulator on another board\'s constraints: said, their re
   await waitEmuNote(page, /^the design is compiled/);
   assert.equal(await page.eval(() => window.Silinx.active.view.engine), 'compiled');
   const after = (await lines(page)).filter((t) => /Board Emulator|WARNING|ERROR|regenerated/.test(t)).slice(2);
-  assert.deepEqual(after, [BAD, 'constraints/top.ucf regenerated for Numato Mimas V2: clk, sw, led',
+  assert.deepEqual(after, [BAD, 'mimas_v2/constraints/top.ucf regenerated for Numato Mimas V2: clk, sw, led',
     'Board Emulator: \'top\' (RTL, compiled) on Numato Mimas V2 — 5 port bit(s) on board resources.', ...COMPILED.map((t) => `Board Emulator: ${t}`)]);
   assert.deepEqual(await emuNotes(page), COMPILED);
   assert.equal(await page.eval((d) => document.querySelector(`${d} .emu-serial`), DOC), null);
@@ -77,7 +77,7 @@ uiTest('#3742 the Board Emulator on another board\'s constraints: said, their re
 uiTest('#3742 an input on the board\'s serial TX pin is not the serial terminal\'s RX: no terminal', E, async (page) => {
   // the Mimas V2's own clock, and an input on its USB-UART TX pin (B8, an output of the FPGA)
   const ucf = 'NET "clk" LOC = "V10";\nNET "sw<0>" LOC = "B8";\nNET "sw<1>" LOC = "C18";\nNET "led<0>" LOC = "P15";\nNET "led<1>" LOC = "P16";\n';
-  await makeProject(env, { name: 'EmuTxInput', board: 'mimas-v2', top: 'top', constraints: 'constraints/top.ucf', files: { 'src/top.vhd': RTL, 'constraints/top.ucf': ucf } });
+  await makeProject(env, { name: 'EmuTxInput', board: 'mimas-v2', top: 'top', constraints: 'mimas_v2/constraints/top.ucf', files: { 'mimas_v2/src/top.vhd': RTL, 'mimas_v2/constraints/top.ucf': ucf } });
   await page.openProject('EmuTxInput');
   await page.menu('Tools', 'Board Emulator');
   await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running', timeout: 60000 });

@@ -34,8 +34,8 @@ uiTest('#6184 Design Properties: the MachXO2 and the MachXO3, their parts, packa
 });
 
 uiTest('#6184 a MachXO3 project: its processes, Generate Programming File to its .bit with no warnings, the Design Summary; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'XoRun', device: { family: 'machxo3', part: 'lcmxo3lf-6900c', package: 'bg256', speed: '-5' }, files: { 'src/blinky.v': BLINKY, 'constraints/top.lpf': PINS },
-    top: 'blinky', constraints: 'constraints/top.lpf', synthTool: 'silinx' });
+  await makeProject(env, { name: 'XoRun', device: { family: 'machxo3', part: 'lcmxo3lf-6900c', package: 'bg256', speed: '-5' }, files: { 'lcmxo3lf_6900c/src/blinky.v': BLINKY, 'lcmxo3lf_6900c/constraints/top.lpf': PINS },
+    top: 'blinky', constraints: 'lcmxo3lf_6900c/constraints/top.lpf', synthTool: 'silinx' });
   await page.openProject('XoRun');
   await page.setView('impl');
   await page.treeRow('#hier', 'blinky');

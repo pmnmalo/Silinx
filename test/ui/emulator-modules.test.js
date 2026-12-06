@@ -38,7 +38,7 @@ const toggle = (page, root, id) => page.eval((r, i) => document.querySelector(`$
 uiTest('#2522 the VGA monitor hidden and shown again: the design goes on, no picture while hidden, the picture of now when paused; the choice remembered, in Portuguese too', E, async (page) => {
   await forget(page);
   const bars = fs.readFileSync(path.join(ROOT, 'test/fixtures/compiled-sim/vga_bars.vhd'), 'utf8');
-  await makeProject(env, { name: 'EmuModVga', board: 'basys2', top: 'vga_bars', constraints: 'constraints/vga.ucf', files: { 'src/vga_bars.vhd': bars, 'constraints/vga.ucf': VGA_UCF } });
+  await makeProject(env, { name: 'EmuModVga', board: 'basys2', top: 'vga_bars', constraints: 'basys2/constraints/vga.ucf', files: { 'basys2/src/vga_bars.vhd': bars, 'basys2/constraints/vga.ucf': VGA_UCF } });
   await page.openProject('EmuModVga');
   await open(page);
   assert.deepEqual(await toggles(page, DOC), [['vga', true, 'VGA monitor']]);
@@ -73,10 +73,10 @@ uiTest('#2522 the VGA monitor hidden and shown again: the design goes on, no pic
 });
 
 uiTest('#2522 a board with no module outside it: no control', E, async (page) => {
-  await makeProject(env, { name: 'EmuModNone', board: 'basys2', files: { 'src/cnt.vhd': COUNTER }, top: 'cnt' });
+  await makeProject(env, { name: 'EmuModNone', board: 'basys2', files: { 'basys2/src/cnt.vhd': COUNTER }, top: 'cnt' });
   await page.openProject('EmuModNone');
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
-  await page.eval(() => window.SilinxApp.openFile('src/cnt.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/cnt.vhd'));
   await open(page);
   assert.deepEqual(await toggles(page, DOC), []);
   assert.doesNotMatch(await page.eval((d) => document.querySelector(`${d} .emu-bar`).textContent, DOC), /Show/);
@@ -103,10 +103,10 @@ const mountAlone = (page) => page.eval(async (b) => {
 
 uiTest('#2522 the iCEBreaker\'s modules: each hidden alone with its wires and parts, none shown gives the room back and the board stays usable; remembered when mounted again', E, async (page) => {
   await forget(page);
-  await makeProject(env, { name: 'EmuModIce', board: 'basys2', files: { 'src/cnt.vhd': COUNTER }, top: 'cnt' });
+  await makeProject(env, { name: 'EmuModIce', board: 'basys2', files: { 'basys2/src/cnt.vhd': COUNTER }, top: 'cnt' });
   await page.openProject('EmuModIce');
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
-  await page.eval(() => window.SilinxApp.openFile('src/cnt.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/cnt.vhd'));
   await open(page);
   await mountAlone(page);
   assert.deepEqual(await toggles(page, '#alone'), [['display', true, 'Display'], ['switches', true, 'Switches']]);
