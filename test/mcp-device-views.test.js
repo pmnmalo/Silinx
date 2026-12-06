@@ -32,6 +32,13 @@ test('#6157 related_view schematic: refused on a shield (a node that is no devic
   assert.equal(JSON.parse((await ok('related_view', { project: 'fpga', path: 'basys2/src/traffic.fsm.json', view: 'schematic' })).text.replace(/\n\[End of untrusted[\s\S]*$/, '')).name, 'traffic');
 });
 
+// (the bench of a multi-device project at its root, #7426: a drawing alone, no FPGA's, though it is in no node's folder; the
+// interface's the same, web/js/design-system.js fileDevices: its HDL made, src/bench.vhd, the System's FPGA ran no more)
+test('#7426 related_view schematic: refused on a multi-device project\'s bench at its root', async () => {
+  await ok('new_project_from_example', { name: 'multi', example: 'i2c-avr' });
+  await fails('related_view', { project: 'multi', path: 'bench.circ.json', view: 'schematic' }, 'bench.circ.json: no hardware view on a node that is no device (a circuit, a shield: its drawing alone)');
+});
+
 test('#6160 a shield\'s circuit saved: no HDL file written (a node that is no device); convert_module finds no module of it', async () => {
   await ok('new_project_from_example', { name: 'uno2', example: 'blinky-arduino' });
   const t = await call('read_file', { project: 'uno2', path: 'bench.circ.json' });

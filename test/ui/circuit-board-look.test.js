@@ -123,9 +123,9 @@ uiTest('#6568 the Explorer 16/32 in a circuit: its PCB, its edge, its silkscreen
 
 uiTest('#6275 the Uno and the Pico drawn with their mounting holes, the Uno with its outline: inside the board, off its pins', E, async (page) => {
   const circ = { ...newCircuit('holes'), parts: [{ id: 'A1', type: 'arduino-uno', x: 0, y: 0 }, { id: 'P1', type: 'pico', x: 0, y: 32 }, { id: 'P2', type: 'pico2-w', x: 0, y: 48 }], wires: [] };
-  await makeProject(env, { name: 'CircHoles', top: '', files: { 'bench/bench.circ.json': JSON.stringify(circ, null, 2) } });
+  await makeProject(env, { name: 'CircHoles', top: '', files: { 'bench.circ.json': JSON.stringify(circ, null, 2) } });
   await page.openProject('CircHoles');
-  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-canvas .circ-board-art`).length === 3, [ED], { what: 'the boards drawn' });
   // (each hole: its middle in the board's art's units, inside its outline; the nearest pin's middle, a pitch away at least)
   const holes = (id) => page.eval((ed, pid) => {

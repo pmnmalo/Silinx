@@ -35,7 +35,7 @@ function top() {
     wires.push({ id: `w_${p.name}`, points: [{ x: p.x, y: p.y }, b] });
     ports.push({ id: `m_${p.name}`, name: p.name === 'c' ? 'clk' : p.name, dir: p.dir === 'out' ? 'out' : 'in', width: p.name === 'd' || p.name === 'q' ? 4 : 1, x: b.x, y: b.y });
   }
-  return normalizeDoc({ version: 4, name: 'top', lang: 'vhdl', generatedFile: 'src/top.vhd', symbols: [s], wires, ports, labels: [] }, { modules: MODS });
+  return normalizeDoc({ version: 4, name: 'top', lang: 'vhdl', generatedFile: 'basys2/src/top.vhd', symbols: [s], wires, ports, labels: [] }, { modules: MODS });
 }
 const check = async (page) => {
   const n0 = await page.eval(() => document.getElementById('console-log').textContent.length);
