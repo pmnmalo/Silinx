@@ -217,35 +217,35 @@ uiTest('#4291 the editors\' view gestures are the schematic\'s: smooth wheel and
   const doc = newDoc('vg', 'vhdl');
   doc.symbols.push({ id: 'S1', type: 'and2', x: 200, y: 120, rot: 0, mirror: false, name: 'XLXI_1', params: { width: 1 } });
   await makeProject(env, { name: 'ViewGestures', top: '', files: {
-    'src/vg.sch.json': JSON.stringify(doc),
-    'src/half_adder.circ.json': JSON.stringify(halfAdder()),
-    'src/ctl.asm.json': JSON.stringify(newModel('ctl', 'vhdl')),
-    'src/det.fsm.json': JSON.stringify(newFsm('det')),
-    'src/pn.pn.json': JSON.stringify(newPetri('pn', 'vhdl')),
+    'xc3s250e/src/vg.sch.json': JSON.stringify(doc),
+    'xc3s250e/src/half_adder.circ.json': JSON.stringify(halfAdder()),
+    'xc3s250e/src/ctl.asm.json': JSON.stringify(newModel('ctl', 'vhdl')),
+    'xc3s250e/src/det.fsm.json': JSON.stringify(newFsm('det')),
+    'xc3s250e/src/pn.pn.json': JSON.stringify(newPetri('pn', 'vhdl')),
   } });
   await page.openProject('ViewGestures');
 
-  await page.eval(() => window.SilinxApp.openSch('src/vg.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/vg.sch.json'));
   const SE = `${D} .sch-editor`;
   await page.waitFor((s) => document.querySelector(s)?.getBoundingClientRect().width > 5, [`${SE} svg .sym[data-id=S1]`], { what: 'the schematic' });
   await gestures(page, { what: 'schematic', kind: 'transform', svg: `${SE} .se-canvas svg`, vp: `${SE} .se-vp`, item: `${SE} svg .sym[data-id=S1]`, selected: `${SE} svg .sym.sel`, limits: [0.08, 6], space: true, middle: true });
 
-  await page.eval(() => window.SilinxApp.openFile('src/half_adder.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/half_adder.circ.json'));
   const CE = `${D} .circuit-editor`;
   await page.waitFor((s) => document.querySelector(s)?.getBoundingClientRect().width > 5, [`${CE} [data-id=BB1]`], { what: 'the circuit' });
   await gestures(page, { what: 'circuit', kind: 'transform', svg: `${CE} .circ-canvas`, vp: `${CE} .circ-world`, item: `${CE} .circ-world [data-id]`, selected: `${CE} .circ-world .sel`, limits: [0.2, 4], space: true, middle: true });
 
-  await page.eval(() => window.SilinxApp.openAsm('src/ctl.asm.json'));
+  await page.eval(() => window.SilinxApp.openAsm('xc3s250e/src/ctl.asm.json'));
   const AE = `${D} .asm-editor`;
   await page.waitFor((s) => document.querySelector(s)?.getBoundingClientRect().width > 10, [`${AE} [data-node=s1]`], { what: 'the ASM chart' });
   await gestures(page, { what: 'ASM chart', kind: 'transform', svg: `${AE} .asm-canvas`, vp: `${AE} .asm-vp`, item: `${AE} [data-node=s1]`, selected: `${AE} [data-node].sel`, limits: [0.2, 4], space: true, middle: true });
 
-  await page.eval(() => window.SilinxApp.openFsm('src/det.fsm.json'));
+  await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/det.fsm.json'));
   const FE = `${D} .fsm-editor`;
   await page.waitFor((s) => document.querySelector(s)?.getBoundingClientRect().width > 10, [`${FE} [data-state=s1] .fsm-circle`], { what: 'the state diagram' });
   await gestures(page, { what: 'state diagram', kind: 'transform', svg: `${FE} .fsm-canvas`, vp: `${FE} .fsm-vp`, item: `${FE} [data-state=s1] .fsm-circle`, selected: `${FE} .fsm-state.sel`, limits: [0.2, 4], space: true, middle: true });
 
-  await page.eval(() => window.SilinxApp.openPetri('src/pn.pn.json'));
+  await page.eval(() => window.SilinxApp.openPetri('xc3s250e/src/pn.pn.json'));
   const PE = `${D} .petri-editor`;
   await page.waitFor((s) => document.querySelector(s)?.getBoundingClientRect().width > 10, [`${PE} .pn-place .pn-circle`], { what: 'the Petri net' });
   await gestures(page, { what: 'Petri net', kind: 'transform', svg: `${PE} .pn-canvas`, vp: `${PE} .pn-world`, item: `${PE} .pn-place .pn-circle`, selected: `${PE} .pn-world .sel`, limits: [0.25, 4], space: true, middle: true });
