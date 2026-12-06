@@ -25,7 +25,10 @@ const TAKEN = (m, f) => `'${m}' is a Library module (${f}): a device's or the be
 
 test('#7428 new_source node lib: a Library module in lib/, its test bench in lib/sim/; a device\'s and the bench\'s module refused its name', async () => {
   await ok('new_project', { name: 'L7428', board: 'basys2' });
-  const m = await ok('new_source', { project: 'L7428', type: 'module', name: 'common', language: 'vhdl', node: 'lib' });
+  // (no language for a Library source, #7483)
+  const nl = await call('new_source', { project: 'L7428', type: 'module', name: 'common', language: 'vhdl', node: 'lib' });
+  assert.deepEqual([nl.isError, nl.text], [true, 'new_source: language: a Library source has no language: a module takes its device\'s when it is part of one']);
+  const m = await ok('new_source', { project: 'L7428', type: 'module', name: 'common', node: 'lib' });
   assert.match(m.text, /lib\/common\.vhd/);
   await ok('test_bench_wizard', { project: 'L7428', module: 'common' });
   const tree = await P.fileTree('L7428');
@@ -33,7 +36,7 @@ test('#7428 new_source node lib: a Library module in lib/, its test bench in lib
   assert.ok(!tree.some((f) => /^(basys2\/)?(src|sim)\/(tb_)?common\.vhd$/.test(f)), tree.join(', '));
   // (a device's module, the bench's, a drawing's: the Library's name refused, its file named)
   await fails('new_source', { project: 'L7428', type: 'module', name: 'common', language: 'vhdl' }, 'new_source: ' + TAKEN('common', 'lib/common.vhd'));
-  await fails('new_source', { project: 'L7428', type: 'module', name: 'Common', language: 'vhdl', node: 'bench' }, 'new_source: ' + TAKEN('Common', 'lib/common.vhd'));
+  await fails('new_source', { project: 'L7428', type: 'module', name: 'Common', node: 'bench' }, 'new_source: ' + TAKEN('Common', 'lib/common.vhd'));
   await fails('new_source', { project: 'L7428', type: 'fsm', name: 'common' }, 'new_source: ' + TAKEN('common', 'lib/common.vhd'));
   // (renamed to it: refused the same way; another module's name as before)
   await ok('new_source', { project: 'L7428', type: 'module', name: 'own', language: 'vhdl' });

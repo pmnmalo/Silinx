@@ -157,7 +157,12 @@ test('#7410 set_design_properties: basys2/ renamed nexys2/ with its board, its l
 test('#7427 new_source node bench: the bench\'s module in src/, its test bench in sim/; the device\'s in its folder', async () => {
   await ok('new_project', { name: 'B7427', board: 'basys2' });
   await ok('project_info', { project: 'B7427' });
-  const m = await ok('new_source', { project: 'B7427', type: 'module', name: 'blink', language: 'vhdl', node: 'bench' });
+  // (no language for the bench's: a module takes its device's when it is part of one, #7483; the project's, VHDL, its file's)
+  const no = await call('new_source', { project: 'B7427', type: 'fsm', name: 'ctl', language: 'verilog', node: 'bench' });
+  assert.deepEqual([no.isError, no.text], [true, 'new_source: language: the bench\'s source has no language: a module takes its device\'s when it is part of one']);
+  const nh = await call('new_source', { project: 'B7427', type: 'module', name: 'blink', language: 'vhdl', node: 'bench' });
+  assert.equal(nh.isError, true, nh.text);
+  const m = await ok('new_source', { project: 'B7427', type: 'module', name: 'blink', node: 'bench' });
   assert.match(m.text, /src\/blink\.vhd/);
   const tb = await ok('test_bench_wizard', { project: 'B7427', module: 'blink' });
   assert.ok(tb.text, tb.text);
