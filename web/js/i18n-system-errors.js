@@ -109,6 +109,10 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   // (a node or a link renamed, core/system-edit.js idError; its folder moved, web/js/system-folders-ui.js, #6683)
   [/^'(.*)' is not an id: a letter, then letters, digits and _$/, "'$1' não é um identificador: uma letra, depois letras, algarismos e _"],
   [/^the id '(.+)' is used already$/, "o identificador '$1' já está a ser usado"],
+  // (a device's name one of the root's own folders, #7426: core/system-layout.js reservedNameError, core/reserved-names.js)
+  [/^(\S+) is a reserved name of the project \(its root's src, sim, lib, constraints\): name the device otherwise$/, '$1 é um nome reservado do projeto (as pastas src, sim, lib e constraints da sua raiz): dê outro nome ao dispositivo'],
+  [/^the device (\S+) renamed (\S+): (\S+) is a reserved name of the project \(its root's src, sim, lib, constraints\); its folder (\S+)\/ is (\S+)\/ now$/, 'o dispositivo $1 passou a chamar-se $2: $3 é um nome reservado do projeto (as pastas src, sim, lib e constraints da sua raiz); a sua pasta $4/ é agora $5/'],
+  [/^the device (\S+): (\S+) is a reserved name of the project, and it could not be renamed: (.+)$/, (m, a, b, c) => `o dispositivo ${a}: ${b} é um nome reservado do projeto, e não foi possível mudar-lhe o nome: ${t(c)}`],
   [/^the node (\S+) renamed (\S+): its folder cannot be renamed, '(.+)' already exists$/, "o nó $1 mudado para $2: a sua pasta não pode mudar de nome, '$3' já existe"],
   [/^the node (\S+) renamed (\S+): its folder (\S+) could not be renamed$/, 'o nó $1 mudado para $2: a sua pasta $3 não pôde mudar de nome'],
 ];

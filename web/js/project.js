@@ -108,7 +108,8 @@ async function openProjectNow(name, { startup = false } = {}) {
   const proc = mcuBoard(processorBoardOf(S.project));
   appLog(isDesignOnly(S.project) ? `Project "${name}" opened (a design and simulation project, no FPGA).` : proc ? `Project "${name}" opened (the ${proc.name} board).` : `Project "${name}" opened (${S.project.device.part}${S.project.device.speed}-${S.project.device.package}).`, 'info');
   // (a project that synthesized with XST, which Silinx no longer runs, #6940: the Silinx toolchain's now, or none for its device)
-  if (moved) appLog(moved, 'info');
+  // (its lines: a device of a reserved name renamed, warned, #7426)
+  if (moved) for (const l of String(moved).split('\n')) appLog(l, /^WARNING: /.test(l) ? 'warn' : 'info');
   const retired = retiredToolchainNote(S.project);
   if (retired) appLog(retired, 'info');
   // a project from outside (#2830): what waits for the user's trust, and the button that gives it

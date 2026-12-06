@@ -1,7 +1,8 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A project of before migrated when it opens, in one place for the server (server/bench-migrate.js: the project's opening,
 // GET /projects/:p, and the MCP's tools) and the browser's store (web/js/project-store.js), #7201: the steps the project
-// model's phases (#7189) add go here only. In order: a Circuit project or an FPGA single device project with no bench gets
+// model's phases (#7189) add go here only. In order: a device named as one of the root's own folders renamed (#7426,
+// core/reserved-names.js); a Circuit project or an FPGA single device project with no bench gets
 // its bench (#6834, core/project-bench.js); a single device's project of before, its files at its root, moved into its
 // device's folder (#7013, core/device-folder.js singleDeviceLayout); a multi-device project of before migrated onto its
 // bench (#6477, core/bench-migrate.js), or a single device project's bench of before, shield/shield.circ.json, renamed
@@ -15,6 +16,7 @@ import { missingBench } from './project-bench.js';
 import { singleDeviceLayout, deviceFolderLine, EXERCISE_RE } from './device-folder.js';
 import { migrateToBench } from './bench-migrate.js';
 import { VIEW_RE } from './view-hdl.js';
+import { reservedRenames } from './reserved-names.js';
 import { newerProject } from './doc-format.js';
 
 // the files a System document's migration reads (its document, circuits, stimuli, constraints)
@@ -33,8 +35,34 @@ export async function openMigration(io) {
   const pj = io.project;
   // (not trusted, or a project of a newer Silinx version, read-only: #7190)
   if (pj?.trusted === false || newerProject(pj)) return null;
-  // (a microcontroller's program made from its drawings before, the user's now, #7197: once the steps before are done)
+  // (a device named as one of the root's own folders renamed first, #7426; then the layout's steps; a microcontroller's
+  // program made from its drawings before, the user's now, #7197: once the steps before are done)
+  const reserved = await reservedStep(io);
+  if (reserved) return reserved;
   return (await layoutSteps(io)) ?? ownPrograms(io);
+}
+
+// a device named src, sim, lib or constraints renamed <name>_2, its folder and its drawings' links to their HDL with it,
+// said as warnings (#7426: core/reserved-names.js); its version kept first; null when none is
+async function reservedStep(io) {
+  if (!io.files.includes(BENCH_PATH)) return null;
+  const r = reservedRenames(await io.read(BENCH_PATH).catch(() => ''), io.files, BENCH_PATH);
+  if (!r?.renames.length) return r ? { migrated: [], removed: [], refused: null, moved: r.lines.join('\n') } : null;
+  await io.keepVersion();
+  for (const { from, to } of r.renames) {
+    if (io.files.some((f) => f.startsWith(`${from}/`))) await io.renameFile(from, to);
+    // (a drawing's link to its HDL file of the folder: followed, as a renamed node's, server/system-folders.js)
+    const views = io.files.filter((f) => VIEW_RE.test(f)).map((f) => (f.startsWith(`${from}/`) ? `${to}${f.slice(from.length)}` : f));
+    for (const [f, t] of Object.entries(await texts(io, views))) {
+      let d;
+      try { d = JSON.parse(t); } catch { continue; }
+      if (!d?.generatedFile?.startsWith(`${from}/`)) continue;
+      d.generatedFile = to + d.generatedFile.slice(from.length);
+      await io.writeFile(f, JSON.stringify(d, null, /\.(asm|tt|bool|fsm|regs)\.json$/i.test(f) ? 2 : 1));
+    }
+  }
+  await io.writeFile(BENCH_PATH, r.text);
+  return { migrated: [], removed: [], refused: null, moved: r.lines.join('\n') };
 }
 
 // the steps of the project's layout: its bench, its device's folder, its System document onto its bench

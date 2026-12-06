@@ -66,6 +66,16 @@ test('#5488 #6477 a folder that cannot be renamed (one of that name there): an e
   assert.deepEqual((await tree('ua')).filter(f => /^(avr|mcu)\//.test(f)), ['avr/hello.asm', 'avr/hello.hex', 'mcu/notes.txt']);
 });
 
+test('#7426 a board renamed src, sim, lib or constraints: refused with its message, nothing written', async () => {
+  const before = await P.readFile('ua', BENCH);
+  for (const label of ['lib', 'Src']) {
+    const r = await circ('ua', [{ op: 'set', id: 'M1', label }]);
+    assert.equal(r.isError, true, r.text);
+    assert.match(r.text, new RegExp(`${label.toLowerCase()} is a reserved name of the project \\(its root's src, sim, lib, constraints\\): name the device otherwise`));
+  }
+  assert.equal(await P.readFile('ua', BENCH), before);
+});
+
 test('#5488 #6477 a board deleted: its node removed, its folder kept and said, or moved to the trash (delete_folders)', async () => {
   const kept = await circ('ua', [{ op: 'delete', id: 'serial' }, { op: 'delete', id: 'M1' }]);
   assert.equal(kept.isError, false, kept.text);

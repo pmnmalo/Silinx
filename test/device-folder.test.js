@@ -165,3 +165,10 @@ test('#7410 its folder renamed with its board: basys2 to nexys2, a chip\'s part 
   assert.equal(folderMovedLine({ from: 'basys2', to: 'nexys2' }), 'Its device\'s folder basys2/ renamed nexys2/ with its board.');
   assert.equal(folderMovedLine({ from: 'xc3s250e', to: 'xc3s500e' }, false), 'Its device\'s folder xc3s250e/ renamed xc3s500e/ with its device.');
 });
+
+// #7426: a default name never one of the root's own folders (src, sim, lib, constraints): the next free one
+test('#7426 a device\'s default folder never src, sim, lib nor constraints', () => {
+  assert.equal(deviceFolderName({ board: 'lib' }), 'lib_2');
+  assert.equal(deviceFolderName({ board: 'Constraints' }), 'Constraints_2');
+  assert.equal(deviceFolderName({ board: 'basys2' }, ['basys2']), 'basys2_2');
+});
