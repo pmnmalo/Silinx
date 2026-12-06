@@ -18,7 +18,7 @@ const E = () => env;
 const FILES = ['basys2/src/top.vhd', 'basys2/constraints/lock.ucf', 'basys2/src/control.sch.json', 'basys2/src/lock.fsm.json', 'basys2/src/timer.asm.json', 'basys2/src/alarm.pn.json', 'basys2/src/digit_ok.bool.json', 'basys2/src/sync.circ.json'];
 // the tools that change a document (their tips' beginnings): add, draw, delete, turn, fill, the language's templates, the
 // schematic's graphics; and a drawing's Check (a read-only view is not checked, #5248)
-const EDIT = /^(Add Wire|Add Graphics|Delete|Rotate|Click the drawing to add|Click a place then|Fill the|Draw a wire|Turn the selected part|Language Templates|Check (Schematic|the ))/;
+const EDIT = /^(Add Wire|Add Graphics|Delete|Rotate|Click the drawing to add|Click a place then|Fill the|Draw a wire|Turn the selected part|Turn the selection|Language Templates|Check (Schematic|the ))/;
 
 // the document in front: its read-only notices (text, tip, whether nothing of its toolbar's line is right of it but a ⋮
 // menu), its editing tools shown, a text editor's read-only state

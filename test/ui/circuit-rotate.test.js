@@ -80,7 +80,7 @@ uiTest('#4114 Circuit editor: every kind of part turned 90°, 180° and 270° dr
   }, [ED], { what: 'fitted', interval: 150 });
   await page.click(`${ED} [data-id=U1] .circ-ic-body`);
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=U1].circ-sel`), [ED], { what: 'selected' });
-  await page.click(`${ED} button[title^="Turn the selected part"]`);
+  await page.click(`${ED} button[title^="Turn the selection"]`);
   await page.waitFor(() => !window.Silinx.active.circuitEditor.getModel().parts[0].rot, [], { what: 'turned' });
   const m2 = await measure(page);
   assert.ok(near(m2.U1.box, m.P0_0.box), JSON.stringify([m2.U1.box, m.P0_0.box]));
