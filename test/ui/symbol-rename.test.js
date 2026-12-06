@@ -26,9 +26,9 @@ function top() {
 const setLang = (page, l) => page.eval(async (x) => (await import('/js/i18n.js')).setLanguage(x), l);
 
 uiTest('#3829 Rename… of a module with a symbol file: the file renamed with it, its instance keeps its layout (in Portuguese too)', E, async (page) => {
-  await makeProject(env, { name: 'SymRen', top: 'top', files: { 'src/reg1.vhd': REG, 'src/reg1.sym.json': symbolText(SYM), 'src/top.sch.json': JSON.stringify(top()) } });
+  await makeProject(env, { name: 'SymRen', top: 'top', files: { 'xc3s250e/src/reg1.vhd': REG, 'xc3s250e/src/reg1.sym.json': symbolText(SYM), 'xc3s250e/src/top.sch.json': JSON.stringify(top()) } });
   await page.openProject('SymRen');
-  await page.eval(() => window.SilinxApp.openSch('src/top.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/top.sch.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} svg .sym[data-id="U"]`), [ED], { what: 'drawn' });
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} svg .sym[data-id="U"]`).classList.contains('stale'), ED), false, 'up to date');
   // Rename… of reg1 in the Design pane, in Portuguese: the dialog's labels translated
@@ -38,21 +38,21 @@ uiTest('#3829 Rename… of a module with a symbol file: the file renamed with it
   await page.click('body > .menu-popup .mi', { text: 'Mudar o Nome…' });
   assert.equal(await page.waitDialog('Mudar o Nome'), 'Mudar o Nome');
   await page.eval(() => { const i = document.querySelector('.dlg-overlay input[type=text]'); i.value = 'bit_reg'; i.dispatchEvent(new Event('input')); });
-  assert.equal(await page.eval(() => [...document.querySelectorAll('.dlg-overlay input[type=text]')][1].value), 'src/bit_reg.vhd', 'its file follows');
+  assert.equal(await page.eval(() => [...document.querySelectorAll('.dlg-overlay input[type=text]')][1].value), 'xc3s250e/src/bit_reg.vhd', 'its file follows');
   await page.dialogButton('Mudar o Nome');
   await page.waitNoDialog();
-  await page.waitFor(() => window.SilinxApp.S.fileTree.includes('src/bit_reg.sym.json'), [], { what: 'its symbol file renamed' });
+  await page.waitFor(() => window.SilinxApp.S.fileTree.includes('xc3s250e/src/bit_reg.sym.json'), [], { what: 'its symbol file renamed' });
   await setLang(page, 'en');
-  await page.waitConsole(/Rename: module 'reg1' renamed to 'bit_reg' \(\d+ file\(s\) updated\); src\/reg1\.vhd → src\/bit_reg\.vhd; src\/reg1\.sym\.json → src\/bit_reg\.sym\.json\./);
+  await page.waitConsole(/Rename: module 'reg1' renamed to 'bit_reg' \(\d+ file\(s\) updated\); xc3s250e\/src\/reg1\.vhd → xc3s250e\/src\/bit_reg\.vhd; xc3s250e\/src\/reg1\.sym\.json → xc3s250e\/src\/bit_reg\.sym\.json\./);
   const tree = await page.eval(() => window.SilinxApp.S.fileTree.filter((f) => /sym\.json$/.test(f)));
-  assert.deepEqual(tree, ['src/bit_reg.sym.json']);
-  const sym = JSON.parse(await env.server.api('GET', `/api/projects/SymRen/file?path=${encodeURIComponent('src/bit_reg.sym.json')}`));
+  assert.deepEqual(tree, ['xc3s250e/src/bit_reg.sym.json']);
+  const sym = JSON.parse(await env.server.api('GET', `/api/projects/SymRen/file?path=${encodeURIComponent('xc3s250e/src/bit_reg.sym.json')}`));
   // (its interface's hash, given as the project was opened, #5872: its ports, the module's name apart, the same)
   const { interface: iface, ...rest } = sym;
   assert.match(iface, /^[0-9a-f]{16}$/);
   assert.deepEqual(rest, { ...SYM, module: 'bit_reg' });
   // the schematic (reopened by the rename): its instance of bit_reg with the symbol's layout, up to date
-  await page.eval(() => window.SilinxApp.openSch('src/top.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/top.sch.json'));
   await page.waitFor((ed) => window.Silinx.active?.schEditor?.getDoc().symbols[0]?.params.module === 'bit_reg' && document.querySelector(`${ed} svg .sym[data-id="U"]`), [ED], { what: 'the schematic' });
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} svg .sym[data-id="U"]`).classList.contains('stale'), ED), false, 'its instance up to date');
   assert.deepEqual(await page.eval(() => window.Silinx.active.schEditor.getDoc().symbols[0].params.ports.map((q) => `${q.name}:${q.side}`)), ['c:S', 'q:W', 'd:W', 'ce:W']);

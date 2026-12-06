@@ -41,9 +41,9 @@ uiTest('#5202 a release: New Project\'s System card disabled with its reason, no
 });
 
 uiTest('#5215 a release: the Circuit editor\'s Parts panel has no Boards (the Systems\')', E, async (page) => {
-  await makeProject(env, { name: 'CircRel', top: '', files: { 'src/c.circ.json': JSON.stringify(newCircuit('c'), null, 2) } });
+  await makeProject(env, { name: 'CircRel', top: '', files: { 'xc3s250e/src/c.circ.json': JSON.stringify(newCircuit('c'), null, 2) } });
   await page.openProject('CircRel');
-  await page.eval(() => window.SilinxApp.openFile('src/c.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/c.circ.json'));
   const ed = '.doc:not([hidden]) .circuit-editor';
   await page.waitFor((e) => document.querySelector(`${e} .circ-lib-part[data-part="supply"]`), [ed], { what: 'the Parts panel' });
   assert.deepEqual(await page.eval((e) => [document.querySelectorAll(`${e} .circ-lib-part[data-group="Boards"]`).length, [...document.querySelectorAll(`${e} .circ-lib-title > span:first-child`)].map((t) => t.textContent).includes('Boards')], ed), [0, false]);

@@ -31,11 +31,11 @@ const state = (page) => page.eval((ed) => {
 }, ED);
 
 uiTest('#1713 the schematic\'s Symbols and Properties panels fold to a strip and expand; remembered; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'FoldSch', files: { 'src/fold.sch.json': JSON.stringify(schematic()) } });
+  await makeProject(env, { name: 'FoldSch', files: { 'xc3s250e/src/fold.sch.json': JSON.stringify(schematic()) } });
   await page.openProject('FoldSch');
   const open = async () => {
-    await page.eval(() => window.SilinxApp.openSch('src/fold.sch.json'));
-    await page.waitFor((ed) => window.Silinx.active?.id === 'sch:src/fold.sch.json' && document.querySelector(`${ed} .se-fold`), [ED], { what: 'the schematic editor' });
+    await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/fold.sch.json'));
+    await page.waitFor((ed) => window.Silinx.active?.id === 'sch:xc3s250e/src/fold.sch.json' && document.querySelector(`${ed} .se-fold`), [ED], { what: 'the schematic editor' });
   };
   await open();
   const s0 = await state(page);
@@ -55,7 +55,7 @@ uiTest('#1713 the schematic\'s Symbols and Properties panels fold to a strip and
   assert.ok(Math.abs(s1.canvas - (s0.canvas + s0.left + s0.right - 48)) <= 2, `${s0.canvas} -> ${s1.canvas}`);
   // remembered: the schematic closed and opened again, still folded
   await page.eval(() => window.Silinx.active.close?.() ?? window.SilinxApp.closeDoc?.(window.Silinx.active));
-  await page.waitFor(() => window.Silinx.active?.id !== 'sch:src/fold.sch.json', [], { what: 'the schematic closed' });
+  await page.waitFor(() => window.Silinx.active?.id !== 'sch:xc3s250e/src/fold.sch.json', [], { what: 'the schematic closed' });
   await open();
   assert.deepEqual((await state(page)).folded, ['sym-folded', 'props-folded']);
   // a click on the Symbols strip (not on its button) expands it; Properties by its button

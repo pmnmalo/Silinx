@@ -27,9 +27,9 @@ uiTest('#678 schematic: a wire drawn over a pin connects at its ends only; a T-j
     { id: 'P3', name: 'y', dir: 'out', width: 1, x: 500, y: 400 }, { id: 'P4', name: 'z', dir: 'out', width: 1, x: 500, y: 250 },
     { id: 'P5', name: 'w', dir: 'out', width: 1, x: 400, y: 480 });
   doc.wires.push({ id: 'W1', points: [P(60, 100), P(80, 100)] }, { id: 'W2', points: [P(200, 250), P(220, 250)] }, { id: 'W4', points: [P(300, 250), P(500, 250)] });
-  await makeProject(env, { name: 'WiresPj', files: { 'src/wires.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'WiresPj', files: { 'xc3s250e/src/wires.sch.json': JSON.stringify(doc) } });
   await page.openProject('WiresPj');
-  await page.eval(() => window.SilinxApp.openSch('src/wires.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/wires.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 2, [ED], { what: 'drawn' });
   const at = (x, y) => page.eval((ed, px, py) => { const l = document.querySelector(`${ed} svg [data-kind=wire] .whit`); const p = l.ownerSVGElement.createSVGPoint(); p.x = px; p.y = py; const q = p.matrixTransform(l.getScreenCTM()); return { x: q.x, y: q.y }; }, ED, x, y);
   const getDoc = () => page.eval(() => window.Silinx.active.schEditor.getDoc());
@@ -74,8 +74,8 @@ uiTest('#678 schematic: a wire drawn over a pin connects at its ends only; a T-j
   assert.deepEqual(await dots(), ['300,160', '400,400']);
   assert.deepEqual(messages(nl), [], 'no warnings');
   // saved so: the project file has the same nets
-  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/WiresPj/file?path=src%2Fwires.sch.json')).text()).symbols.length === 3, [], { what: 'saved' });
-  const saved = await page.eval(async () => JSON.parse(await (await fetch('/api/projects/WiresPj/file?path=src%2Fwires.sch.json')).text()));
+  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/WiresPj/file?path=xc3s250e%2Fsrc%2Fwires.sch.json')).text()).symbols.length === 3, [], { what: 'saved' });
+  const saved = await page.eval(async () => JSON.parse(await (await fetch('/api/projects/WiresPj/file?path=xc3s250e%2Fsrc%2Fwires.sch.json')).text()));
   assert.deepEqual(nets(netlist(saved)), nets(nl));
 });
 
@@ -85,9 +85,9 @@ uiTest('#948 schematic: a wire drawn along another wire, over a marker and throu
   doc.ports.push({ id: 'P1', name: 'a', dir: 'in', width: 1, x: 60, y: 100 }, { id: 'P2', name: 'y', dir: 'out', width: 1, x: 200, y: 300, side: 'S' },
     { id: 'P3', name: 'b', dir: 'in', width: 1, x: 60, y: 40 }, { id: 'P4', name: 'z', dir: 'out', width: 1, x: 400, y: 400 });
   doc.wires.push({ id: 'W1', points: [P(60, 100), P(200, 100), P(200, 300)] });
-  await makeProject(env, { name: 'OverPj', files: { 'src/over.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'OverPj', files: { 'xc3s250e/src/over.sch.json': JSON.stringify(doc) } });
   await page.openProject('OverPj');
-  await page.eval(() => window.SilinxApp.openSch('src/over.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/over.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg [data-kind=wire]`).length === 1, [ED], { what: 'drawn' });
   const at = (x, y) => page.eval((ed, px, py) => { const l = document.querySelector(`${ed} svg [data-kind=wire] .whit`); const p = l.ownerSVGElement.createSVGPoint(); p.x = px; p.y = py; const q = p.matrixTransform(l.getScreenCTM()); return { x: q.x, y: q.y }; }, ED, x, y);
   // Add Wire from b: right to x = 200, then down (along W1, over its bend, over y and through its body) to z
@@ -104,5 +104,5 @@ uiTest('#948 schematic: a wire drawn along another wire, over a marker and throu
   assert.deepEqual(nl.diagnostics.map(x => `${x.severity}: ${x.message}`), [], 'no warnings');
   // it crosses W1 at a right angle: a hop-over there, no dot
   assert.deepEqual(await page.eval((ed) => document.querySelectorAll(`${ed} svg .junction`).length, ED), 0);
-  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/OverPj/file?path=src%2Fover.sch.json')).text()).wires.length === 2, [], { what: 'saved' });
+  await page.waitFor(async () => JSON.parse(await (await fetch('/api/projects/OverPj/file?path=xc3s250e%2Fsrc%2Fover.sch.json')).text()).wires.length === 2, [], { what: 'saved' });
 });

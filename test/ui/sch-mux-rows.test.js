@@ -15,9 +15,9 @@ uiTest('#2127 schematic: MUX and DEMUX with pins per bit, the select names on ea
   const doc = newDoc('mr', 'vhdl');
   doc.symbols.push({ id: 'S1', type: 'mux4', x: 100, y: 100, rot: 0, mirror: false, name: 'U1', params: { width: 3, bits: true } },
     { id: 'S2', type: 'demux', x: 400, y: 100, rot: 0, mirror: false, name: 'U2', params: { width: 2, bits: true, en: true } });
-  await makeProject(env, { name: 'MuxRows', files: { 'src/mr.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'MuxRows', files: { 'xc3s250e/src/mr.sch.json': JSON.stringify(doc) } });
   await page.openProject('MuxRows');
-  await page.eval(() => window.SilinxApp.openSch('src/mr.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/mr.sch.json'));
   await page.waitFor((d) => document.querySelectorAll(`${d} .se-svg g.sym`).length === 2, [D], { what: 'drawn' });
   const seen = await page.eval((d) => Object.fromEntries([...document.querySelectorAll(`${d} .se-svg g.sym`)].map((g) => {
     const bodies = [...g.querySelectorAll('path.gate:not(.nofill)')];
