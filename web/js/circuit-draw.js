@@ -5,7 +5,7 @@
 // Each part and wire is a group with data-kind and data-id (data-input on a switch or a button: a click while
 // simulating). Its look: web/css/circuit-editor.css.
 import { sv } from './dom.js';
-import { partDef, partPins, partHoles, BB_COLS, BB_ROWS, BB_RAILS, partDefOf } from '/core/circuit-parts.js';
+import { partDef, partPins, partHoles, partCorners, BB_COLS, BB_ROWS, BB_RAILS, partDefOf } from '/core/circuit-parts.js';
 import { portName } from '/core/circuit.js';
 import { drawPart2 } from './circuit-draw-parts.js';
 import { drawPkgBits } from './circuit-draw-bits.js';
@@ -59,6 +59,17 @@ export function drawCircuit(m, { sel = null, levels = null, leds = null, lcds = 
   if (draft?.length >= 2) g.append(draftSvg(m, draft));
   if (ghost) { const e = partSvg(ghost, false, {}); e.classList.add('circ-ghost'); g.append(e); }
   return g;
+}
+
+/** The circuit m's drawing's bounds { l, r, t, b } (its pins, holes, bodies and wires, a margin around), the editor's Fit
+ *  and Print (moved from mountCircuitEditor as it was, #7521); null for an empty circuit. */
+export function circuitBounds(m) {
+  const xs = [], ys = [];
+  for (const p of m.parts) for (const q of [...partPins(p), ...partHoles(p)]) { xs.push(q.x); ys.push(q.y); }
+  // (a board's, an LCD's body larger than its pins, #5330)
+  for (const p of m.parts) for (const [x, y] of partCorners(p)) { xs.push(x); ys.push(y); }
+  for (const w of m.wires) for (const [x, y] of w.points) { xs.push(x); ys.push(y); }
+  return xs.length ? { l: (Math.min(...xs) - 4) * P, r: (Math.max(...xs) + 3) * P, t: (Math.min(...ys) - 3) * P, b: (Math.max(...ys) + 3) * P } : null;
 }
 
 // (turned, #4065: drawn unturned, then turned about its hole a1)
