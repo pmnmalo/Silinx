@@ -1,6 +1,6 @@
 // UI (#4701): the System's simulation view. A multi-device project (the uart example's modules, an AVR's echo program as a
 // .hex): its System, an Arduino Uno linked by UART to the FPGA node, on its bench (migrated from its System document);
-// Simulate Bench opens its simulation in a document of its own (syssim:bench/bench.circ.json), Run 100 ms:
+// Simulate Bench opens its simulation in a document of its own (syssim:bench.circ.json), Run 100 ms:
 // the FPGA node's module compiled (Yosys), the AVR's "Hi" and the FPGA's echo of each byte (and the AVR's answers plus
 // one) in the link inspector, its time in the document's status line; the waves in the waveform viewer, a scope a node;
 // the FPGA's every output and each link's bytes there too, on one time scale (#6651); the console's lines, no warnings. A
@@ -18,7 +18,7 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const ED = '.doc:not([hidden])';
-const BENCH = 'bench/bench.circ.json';
+const BENCH = 'bench.circ.json';
 const FPGA = { id: 'fpga', kind: 'fpga', module: 'uart', board: 'basys2', variant: '250', pins: { rx: 'J3', tx: 'A3' }, interfaces: [{ name: 'uart', kind: 'uart', tx: 'tx', rx: 'rx', baud: 9600, frame: '8N1' }], x: 300, y: 0 };
 const UNO = { id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'fw/echo.hex', interfaces: [{ name: 'Serial', kind: 'uart', baud: 9600, frame: '8N1' }], x: 0, y: 0 };
 const TERM = { id: 'term', kind: 'terminal', interfaces: [{ name: 'serial', kind: 'uart', baud: 9600, frame: '8N1' }], x: 0, y: 200 };
@@ -34,9 +34,9 @@ async function systemProject(name, system) {
 async function simulateBench(page, name) {
   await page.openProject(name);
   await page.eval((b) => import('/js/system-sim-open.js').then((m) => { m.openSystemSimulation(b); }), BENCH);
-  await page.waitFor((ed) => window.Silinx.active?.id === 'syssim:bench/bench.circ.json' && document.querySelector(`${ed} .sys-run-for`), [ED], { what: 'the simulation view' });
+  await page.waitFor((ed) => window.Silinx.active?.id === 'syssim:bench.circ.json' && document.querySelector(`${ed} .sys-run-for`), [ED], { what: 'the simulation view' });
 }
-const state = (page) => page.eval(() => window.SilinxApp.findDoc('syssim:bench/bench.circ.json').sim?.state() ?? null);
+const state = (page) => page.eval(() => window.SilinxApp.findDoc('syssim:bench.circ.json').sim?.state() ?? null);
 const consoleLines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()).filter(Boolean));
 
 uiTest('#4701 Simulate Bench: an AVR and the FPGA by UART, their bytes in the link inspector, the waves; Portuguese', E, async (page) => {
@@ -47,7 +47,7 @@ uiTest('#4701 Simulate Bench: an AVR and the FPGA by UART, their bytes in the li
   // (the Try it panel's look, its lighter green: the document's host, #5194; the System editor's Try it button gone with it)
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .sys-sim-host`).classList.contains('try-it-body'), ED), true);
   await page.click(`${ED} .sys-run-for`);
-  await page.waitFor(() => { const s = window.SilinxApp.findDoc('syssim:bench/bench.circ.json').sim?.state(); return s && !s.running && s.now >= 100e9; }, [], { what: '100 ms run', timeout: 60000 });
+  await page.waitFor(() => { const s = window.SilinxApp.findDoc('syssim:bench.circ.json').sim?.state(); return s && !s.running && s.now >= 100e9; }, [], { what: '100 ms run', timeout: 60000 });
   const s = await state(page);
   const text = (w) => String.fromCharCode(...s.traffic.find((t) => t.wire === w).bytes.map((b) => b.byte));
   assert.deepEqual(s.traffic.map((t) => [t.wire, t.from, t.to]), [['serial_uno', 'uno.D1', 'fpga.rx'], ['serial_fpga', 'fpga.tx', 'uno.D0']]);
@@ -79,7 +79,7 @@ uiTest('#4701 Simulate Bench: an AVR and the FPGA by UART, their bytes in the li
   await page.eval(() => { const v = window.SilinxApp.findDoc('syswaves:CoSim').view, st = v.getState(); v.setState({ ...st, rows: [...st.rows, { kind: 'sig', path: 'uart_avr.uno.regs.r24' }] }); });
   assert.equal((await page.eval(() => window.SilinxApp.findDoc('syswaves:CoSim').view.getState().rows.map((r) => r.path))).at(-1), 'uart_avr.uno.regs.r24');
   // in Portuguese
-  await page.eval(() => window.SilinxApp.activateDoc(window.SilinxApp.findDoc('syssim:bench/bench.circ.json')));
+  await page.eval(() => window.SilinxApp.activateDoc(window.SilinxApp.findDoc('syssim:bench.circ.json')));
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor((ed) => document.querySelector(`${ed} .sys-run-for`)?.textContent === 'Correr 100 ms' && document.querySelector(`${ed} .sys-waves`)?.textContent === 'Ondas', [ED], { what: 'Portuguese' });
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .sys-restart`)?.textContent ?? null, ED), 'Reiniciar');
@@ -91,12 +91,12 @@ uiTest('#4701 Simulate Bench: a terminal typing to the FPGA, its echo read back;
   await systemProject('CoTerm', doc([FPGA, TERM], [{ id: 'console', kind: 'uart', a: 'term.serial', b: 'fpga.uart' }]));
   await simulateBench(page, 'CoTerm');
   await page.click(`${ED} .sys-run-for`);
-  await page.waitFor((ed) => document.querySelector(`${ed} .sys-term-in`) && !window.SilinxApp.findDoc('syssim:bench/bench.circ.json').sim.state()?.running, [ED], { what: 'the terminal', timeout: 60000 });
+  await page.waitFor((ed) => document.querySelector(`${ed} .sys-term-in`) && !window.SilinxApp.findDoc('syssim:bench.circ.json').sim.state()?.running, [ED], { what: 'the terminal', timeout: 60000 });
   await page.click(`${ED} .sys-term-in`);
   await page.type('OK');
   await page.key('Enter');
   await page.waitFor((ed) => document.querySelector(`${ed} .sys-term-out`)?.textContent === 'OK\n', [ED], { what: 'the echo', timeout: 30000 });
-  await page.waitFor(() => !window.SilinxApp.findDoc('syssim:bench/bench.circ.json').sim.state()?.running, [], { what: 'the run ended', timeout: 30000 });
+  await page.waitFor(() => !window.SilinxApp.findDoc('syssim:bench.circ.json').sim.state()?.running, [], { what: 'the run ended', timeout: 30000 });
   assert.deepEqual((await state(page)).warnings, []);
   await page.click(`${ED} .sys-restart`);
   await page.waitFor((ed) => document.querySelector(`${ed} .doc-status`)?.textContent === 't = 0 ms' && document.querySelector(`${ed} .sys-term-out`)?.textContent === '', [ED], { what: 'restarted', timeout: 60000 });
@@ -108,7 +108,7 @@ uiTest('#5198 Simulate Bench with an .elf firmware: its bytes read by the page, 
   await fsp.writeFile(path.join(env.server.workspace, 'CoElf', 'fw', 'echo.elf'), avrElf(echoProgram()));
   await simulateBench(page, 'CoElf');
   await page.click(`${ED} .sys-run-for`);
-  await page.waitFor(() => { const s = window.SilinxApp.findDoc('syssim:bench/bench.circ.json').sim?.state(); return s && !s.running && s.now >= 100e9; }, [], { what: '100 ms run', timeout: 60000 });
+  await page.waitFor(() => { const s = window.SilinxApp.findDoc('syssim:bench.circ.json').sim?.state(); return s && !s.running && s.now >= 100e9; }, [], { what: '100 ms run', timeout: 60000 });
   const s = await state(page);
   const text = (w) => String.fromCharCode(...s.traffic.find((t) => t.wire === w).bytes.map((b) => b.byte));
   assert.equal(text('serial_uno').slice(0, 6), 'HiIjJk');

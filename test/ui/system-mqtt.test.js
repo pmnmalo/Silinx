@@ -33,23 +33,23 @@ uiTest('#5500 the MQTT broker on the bench, the Pico Ws linked to it; Simulate B
   await env.server.api('PUT', '/api/projects/NetSys', { ...pj, profile: 'system', board: null, constraints: null, top: null, system: { simulate: { ms: 1500 } } });
   await page.openProject('NetSys');
   // (on its bench: the Pico Ws' parts, the broker's part with both links, #6477)
-  const bench = JSON.parse(await fsp.readFile(path.join(env.server.workspace, 'NetSys', 'bench', 'bench.circ.json'), 'utf8'));
+  const bench = JSON.parse(await fsp.readFile(path.join(env.server.workspace, 'NetSys', 'bench.circ.json'), 'utf8'));
   assert.deepEqual(bench.parts.map((p) => [p.id, p.type, p.links ?? null]), [['RP1', 'pico-w', null], ['RP2', 'pico-w', null],
     ['MB1', 'mqtt-broker', [{ id: 'wa', a: 'a.mqtt', b: 'broker.mqtt' }, { id: 'mqtt', a: 'b.mqtt', b: 'broker.mqtt' }]]]);
   // Simulate Bench: b's publication through the broker to a
-  await page.eval(() => import('/js/system-sim-open.js').then((m) => { m.openSystemSimulation('bench/bench.circ.json'); }));
-  await page.waitFor((ed) => window.Silinx.active?.id === 'syssim:bench/bench.circ.json' && document.querySelector(`${ed} .sys-run-for`), [ED], { what: 'the simulation view' });
+  await page.eval(() => import('/js/system-sim-open.js').then((m) => { m.openSystemSimulation('bench.circ.json'); }));
+  await page.waitFor((ed) => window.Silinx.active?.id === 'syssim:bench.circ.json' && document.querySelector(`${ed} .sys-run-for`), [ED], { what: 'the simulation view' });
   await page.click(`${ED} .sys-run-for`);
-  await page.waitFor((ed) => /broker -> a: message room\/t "21"/.test(document.querySelector(`${ed} .sys-term-out[data-term="broker"]`)?.textContent || '') && !window.SilinxApp.findDoc('syssim:bench/bench.circ.json').sim.state()?.running, [ED], { what: 'the message through the broker', timeout: 240000 });
+  await page.waitFor((ed) => /broker -> a: message room\/t "21"/.test(document.querySelector(`${ed} .sys-term-out[data-term="broker"]`)?.textContent || '') && !window.SilinxApp.findDoc('syssim:bench.circ.json').sim.state()?.running, [ED], { what: 'the message through the broker', timeout: 240000 });
   assert.equal(await term(page, 'a.repl'), 'got b\'room/t\' b\'21\'\r\n');
   assert.ok((await page.eval((ed) => [...document.querySelectorAll(`${ed} .sys-term-cap`)].map((c) => c.textContent), ED)).includes('broker · MQTT broker'));
   // a line typed to the broker's view: published, a gets it
   await page.click(`${ED} .sys-term:has([data-term="broker"]) .sys-term-in`);
   await page.type('room/door open');
   await page.key('Enter');
-  await page.waitFor((ed) => /got b'room\/door' b'open'/.test(document.querySelector(`${ed} .sys-term-out[data-term="a.repl"]`)?.textContent || '') && !window.SilinxApp.findDoc('syssim:bench/bench.circ.json').sim.state()?.running, [ED], { what: 'the typed message at a', timeout: 240000 });
+  await page.waitFor((ed) => /got b'room\/door' b'open'/.test(document.querySelector(`${ed} .sys-term-out[data-term="a.repl"]`)?.textContent || '') && !window.SilinxApp.findDoc('syssim:bench.circ.json').sim.state()?.running, [ED], { what: 'the typed message at a', timeout: 240000 });
   assert.match(await term(page, 'broker'), /you -> broker: publish room\/door "open"\nbroker -> a: message room\/door "open"\n$/);
-  const s = await page.eval(() => window.SilinxApp.findDoc('syssim:bench/bench.circ.json').sim.state());
+  const s = await page.eval(() => window.SilinxApp.findDoc('syssim:bench.circ.json').sim.state());
   assert.deepEqual([s.warnings, s.errors], [[], []]);
   const lines = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()).filter(Boolean));
   assert.deepEqual(lines.filter((l) => /^(ERROR|WARNING)/.test(l)), []);

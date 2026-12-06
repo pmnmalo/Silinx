@@ -25,10 +25,10 @@ async function draw(page, n, ...pts) {
 }
 
 uiTest('#5215 Circuit editor: a Nano placed from the Parts panel\'s Boards powers the breadboard; Check, Try it, Part info; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircBoards', top: '', files: { 'bench/bench.circ.json': JSON.stringify(newCircuit('nb'), null, 2) } });
+  await makeProject(env, { name: 'CircBoards', top: '', files: { 'bench.circ.json': JSON.stringify(newCircuit('nb'), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircBoards');
-  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="arduino-nano"]`), [ED], { what: 'the Boards' });
   const group = (g) => page.eval((ed, t) => [...document.querySelectorAll(`${ed} .circ-lib-part[data-group="${t}"]`)].map((b) => [b.dataset.part, b.title]), ED, g);
   assert.deepEqual(await group('Boards'), [['arduino-uno', 'Arduino Uno: click it, then the drawing (Esc: done)'], ['arduino-nano', 'Arduino Nano: click it, then the drawing (Esc: done)'], ['esp32-devkitc', 'ESP32 DevKitC: click it, then the drawing (Esc: done)'], ['esp32-c3-devkitm', 'ESP32-C3-DevKitM-1: click it, then the drawing (Esc: done)'], ['esp32-s3-devkitc', 'ESP32-S3-DevKitC-1: click it, then the drawing (Esc: done)'], ['pico', 'Raspberry Pi Pico: click it, then the drawing (Esc: done)'], ['pico-w', 'Raspberry Pi Pico W: click it, then the drawing (Esc: done)'], ['pico2', 'Raspberry Pi Pico 2: click it, then the drawing (Esc: done)'], ['pico2-w', 'Raspberry Pi Pico 2 W: click it, then the drawing (Esc: done)'], ['microbit-v2', 'BBC micro:bit v2: click it, then the drawing (Esc: done)'],

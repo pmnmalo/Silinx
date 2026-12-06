@@ -32,10 +32,10 @@ const INFO = {
 };
 
 uiTest('#6645 Circuit editor: the ESP32-C3\'s and ESP32-S3\'s DevKits drawn, their pins on their pads; Check; Part info in English and Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'EspC3S3', top: '', files: { 'bench/bench.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'EspC3S3', top: '', files: { 'bench.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('EspC3S3');
-  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-canvas .circ-board-art`).length === 2, [ED], { what: 'the boards drawn' });
   await page.click(`${ED} [data-act=fit]`).catch(() => page.eval(() => window.Silinx.active.circuitEditor.fit()));
   await page.screenshot(`${env.shotDir}/esp32-c3-s3.png`);

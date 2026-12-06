@@ -17,7 +17,7 @@ const E = () => env;
 const CED = '.doc:not([hidden]) .circuit-editor';
 const SIM = '.doc:not([hidden])';
 // (its System document migrated onto its bench when it opens, #6477: the System as the bench saves it)
-const DOC = 'pic.sys.json', BENCH = 'bench/bench.circ.json', SIMDOC = `syssim:${BENCH}`;
+const DOC = 'pic.sys.json', BENCH = 'bench.circ.json', SIMDOC = `syssim:${BENCH}`;
 
 async function untilSaved(ok, what, timeout = 15000) {
   const t0 = Date.now();

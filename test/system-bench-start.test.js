@@ -21,7 +21,7 @@ test('#6328 #6477 a new multi-device project\'s files: its bench alone, its Syst
   assert.deepEqual(f.map((x) => x.path), [BENCH_PATH]);
   const { system, error } = readSystem(f[0].text, { path: f[0].path });
   assert.equal(error, undefined);
-  assert.deepEqual(system.nodes.map((n) => [n.id, n.kind, n.circuit, n.bench]), [['bench', 'circuit', 'bench/bench.circ.json', true]]);
+  assert.deepEqual(system.nodes.map((n) => [n.id, n.kind, n.circuit, n.bench]), [['bench', 'circuit', 'bench.circ.json', true]]);
   assert.deepEqual(system.links, []);
   // (a processor board's single device project's first step: a System document alone)
   assert.deepEqual(newSystemFiles('lab', 'vhdl', { bench: false }).map((x) => x.path), ['lab.sys.json']);

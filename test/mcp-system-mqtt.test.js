@@ -23,7 +23,7 @@ async function call(name, args = {}) {
   return { text: r.content[0].text, data: unlabelled(r.structuredContent), isError: r.isError };
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
-const BENCH = 'bench/bench.circ.json';
+const BENCH = 'bench.circ.json';
 const SUB = 'from umqtt.simple import MQTTClient\nc = MQTTClient("sub", "broker")\nc.set_callback(lambda t, m: print(t, m))\nc.connect()\nc.subscribe(b"lab/#")\nwhile True:\n    c.wait_msg()\n';
 const PUB = 'import time\nfrom umqtt.simple import MQTTClient\nc = MQTTClient("pub", "broker")\nc.connect()\ntime.sleep_ms(200)\nc.publish(b"lab/door", b"open", retain=True)\n';
 
@@ -59,7 +59,7 @@ test('#5500 edit_circuit places a broker and two Pico Ws; check_drawing describe
   const c = await ok('check_drawing', { project: 'm', file: BENCH });
   assert.equal(c.text.split('\n').at(-1), `Process "Check Bench" of bench.circ.json completed successfully.`);
   assert.deepEqual(c.text.split('\n').filter(l => /^(node|link|  mqtt)/.test(l)), ['node sub: Raspberry Pi Pico W, program sub/main.py, in MicroPython', '  mqtt: MQTT', 'node pub: Raspberry Pi Pico W, program pub/main.py, in MicroPython', '  mqtt: MQTT',
-    'node broker: MQTT broker', '  mqtt: MQTT', 'node bench: the bench, circuit bench/bench.circ.json', 'link mqtt: MQTT sub.mqtt ↔ broker.mqtt', 'link mqtt2: MQTT pub.mqtt ↔ broker.mqtt']);
+    'node broker: MQTT broker', '  mqtt: MQTT', 'node bench: the bench, circuit bench.circ.json', 'link mqtt: MQTT sub.mqtt ↔ broker.mqtt', 'link mqtt2: MQTT pub.mqtt ↔ broker.mqtt']);
   assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
   const s = await ok('simulate', { project: 'm', top: BENCH, time_ns: 1200e6 });
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
@@ -79,7 +79,7 @@ test('#5500 a Pico\'s MQTT interface refused by edit_circuit (nothing written)',
 
 test('#5910 #6906 no profile limits a bench: an Embedded / SoC project\'s takes a Terminal and an MQTT broker, as a multi-device project\'s', async () => {
   await ok('new_project', { name: 'emb', profile: 'embedded' });
-  const BENCH = 'bench/bench.circ.json';
+  const BENCH = 'bench.circ.json';
   const r = await ok('edit_circuit', { project: 'emb', path: BENCH, operations: [{ op: 'add', type: 'arduino-uno', at: [0, 0] }, { op: 'add', type: 'terminal', at: [40, 0] }, { op: 'add', type: 'mqtt-broker', at: [60, 0] }] });
   assert.match(r.text, /^uno: on the bench, its.*\n[\s\S]*^term: on the bench, its.*\n[\s\S]*^broker: on the bench, its/m);
   await ok('new_project', { name: 'sys', profile: 'system' });

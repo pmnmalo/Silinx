@@ -35,8 +35,8 @@ test('#5414 project_info of a multi-device project: its nodes, each with its boa
   assert.deepEqual(r.data.nodes, [{ id: 'uno', kind: 'mcu', board: 'arduino-uno', module: null, lang: 'c', files: ['uno/hello.hex'], folder: 'uno', inFolder: ['uno/hello.asm', 'uno/hello.hex'] },
     { id: 'fpga', kind: 'fpga', board: 'basys2', variant: '250', module: 'uart', lang: 'vhdl', files: ['fpga/uart.ucf'],
     folder: 'fpga', inFolder: ['fpga/debounce.vhd', 'fpga/sevenseg.vhd', 'fpga/uart.ucf', 'fpga/uart.vhd', 'fpga/uart_rx.vhd', 'fpga/uart_tx.vhd'] },
-    { id: 'bench', kind: 'circuit', board: null, module: null, files: ['bench/bench.circ.json'], folder: 'bench', inFolder: ['bench/bench.circ.json'] }]);
-  assert.ok(r.text.split('\n').includes('  nodes: uno (mcu, arduino-uno: uno/hello.hex; uno/: 2 file(s)); fpga (fpga, basys2: module uart: fpga/uart.ucf; fpga/: 6 file(s)); bench (circuit: bench/bench.circ.json; bench/: 1 file(s))'), r.text);
+    { id: 'bench', kind: 'circuit', board: null, module: null, files: ['bench.circ.json'], folder: 'bench', inFolder: ['bench.circ.json'] }]);
+  assert.ok(r.text.split('\n').includes('  nodes: uno (mcu, arduino-uno: uno/hello.hex; uno/: 2 file(s)); fpga (fpga, basys2: module uart: fpga/uart.ucf; fpga/: 6 file(s)); bench (circuit: bench.circ.json; bench/: 1 file(s))'), r.text);
 });
 
 test('#5414 project_info of an FPGA project and of a design project: its one node (no implicit one, #7200\'s step 3); no nodes line', async () => {
@@ -54,7 +54,7 @@ test('#5414 project_info of an FPGA project and of a design project: its one nod
 test('#5414 project_info of a multi-device project with no System document nor bench: no node, said', async () => {
   await P.createProject({ name: 'sx', kind: 'system' });
   // (a new one's its bench alone, #6477: removed, none)
-  fs.rmSync(path.join(P.projectDir('sx'), 'bench'), { recursive: true });
+  fs.rmSync(path.join(P.projectDir('sx'), 'bench.circ.json'));
   const r = await call('project_info', { project: 'sx' });
   assert.deepEqual(r.data.nodes, []);
   assert.ok(r.text.split('\n').includes('  nodes: (none)'), r.text);
@@ -80,15 +80,15 @@ test('#5416 project_info\'s system: a multi-device project\'s document, an FPGA 
 test('#6314 project_info\'s benches (#6466): a circuit holding boards, the devices on it; a line of them; none for the others', async () => {
   await P.createProject({ name: 'ca', template: 'clock-arduino' });
   const ca = await call('project_info', { project: 'ca' });
-  assert.deepEqual(ca.data.benches, [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: ['uno'] }]);
-  assert.ok(ca.text.split('\n').includes('  benches: bench/bench.circ.json (bench): uno'), ca.text);
+  assert.deepEqual(ca.data.benches, [{ node: 'bench', circuit: 'bench.circ.json', devices: ['uno'] }]);
+  assert.ok(ca.text.split('\n').includes('  benches: bench.circ.json (bench): uno'), ca.text);
   await P.createProject({ name: 'ap', template: 'adc-pmod' });
   const ap = await call('project_info', { project: 'ap' });
-  assert.deepEqual(ap.data.benches, [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: ['fpga'] }]);
+  assert.deepEqual(ap.data.benches, [{ node: 'bench', circuit: 'bench.circ.json', devices: ['fpga'] }]);
   // (uart-avr on its bench, #6328: its two boards)
   const ua = await call('project_info', { project: 'ua' });
-  assert.deepEqual(ua.data.benches, [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: ['uno', 'fpga'] }]);
-  assert.ok(ua.text.split('\n').includes('  benches: bench/bench.circ.json (bench): uno, fpga'), ua.text);
+  assert.deepEqual(ua.data.benches, [{ node: 'bench', circuit: 'bench.circ.json', devices: ['uno', 'fpga'] }]);
+  assert.ok(ua.text.split('\n').includes('  benches: bench.circ.json (bench): uno, fpga'), ua.text);
   // (an FPGA project, a design project: none, no line)
   for (const p of ['bl', 'dl']) {
     const r = await call('project_info', { project: p });
@@ -100,7 +100,7 @@ test('#6314 project_info\'s benches (#6466): a circuit holding boards, the devic
 test('#6537 project_info: a System\'s and a single device project\'s tree, the rows every view of the interface draws; an FPGA project\'s its bench (#6834)', async () => {
   const ua = await call('project_info', { project: 'ua' });
   // (its bench its top, #6633: no System row)
-  assert.deepEqual(ua.data.tree, { kind: 'bench', node: 'bench', circuit: 'bench/bench.circ.json', system: true, name: 'uart_avr', children: [
+  assert.deepEqual(ua.data.tree, { kind: 'bench', node: 'bench', circuit: 'bench.circ.json', system: true, name: 'uart_avr', children: [
     { kind: 'node', node: 'uno', children: [] }, { kind: 'node', node: 'fpga', children: [] }] });
   const lines = ua.text.split('\n');
   const at = lines.indexOf('  tree (the rows of the Design pane and of Simulate, Emulate and Implement):');
@@ -108,10 +108,10 @@ test('#6537 project_info: a System\'s and a single device project\'s tree, the r
   // (a processor board's single device project: its shield its Bench, its board under it; no System, no shield row)
   await P.createProject({ name: 'ba', template: 'blinky-arduino' });
   const ba = await call('project_info', { project: 'ba' });
-  assert.deepEqual(ba.data.tree, { kind: 'bench', node: 'bench', circuit: 'bench/bench.circ.json', board: 'uno', children: [{ kind: 'node', node: 'uno', children: [] }] });
+  assert.deepEqual(ba.data.tree, { kind: 'bench', node: 'bench', circuit: 'bench.circ.json', board: 'uno', children: [{ kind: 'node', node: 'uno', children: [] }] });
   assert.match(ba.text, /\n {2}tree \(the rows of the Design pane and of Simulate, Emulate and Implement\):\n {4}ba \(bench\.circ\.json\)\n {6}uno\n/);
   const bl = await call('project_info', { project: 'bl' });
   // (an FPGA project's: its bench, its board's node under it, #6834)
-  assert.deepEqual(bl.data.tree, { kind: 'bench', node: 'bench', circuit: 'bench/bench.circ.json', children: [{ kind: 'node', node: 'basys2', label: 'Basys2 (xc3s250e-4-cp132)', children: [] }] });
+  assert.deepEqual(bl.data.tree, { kind: 'bench', node: 'bench', circuit: 'bench.circ.json', children: [{ kind: 'node', node: 'basys2', label: 'Basys2 (xc3s250e-4-cp132)', children: [] }] });
   assert.match(bl.text, /\n {2}tree \(the rows of the Design pane and of Simulate, Emulate and Implement\):\n {4}bl \(bench\.circ\.json\)\n {6}Basys2 \(xc3s250e-4-cp132\)\n/);
 });

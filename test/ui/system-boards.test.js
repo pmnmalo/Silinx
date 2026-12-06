@@ -26,7 +26,7 @@ before(async () => {
 });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
-const BENCH = 'bench/bench.circ.json';
+const BENCH = 'bench.circ.json';
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
 // the Implement task's tree (#5581): Connected Boards under the bench, run
 const procs = (page) => page.eval(() => [...document.querySelectorAll('#procs .row .lbl')].map((l) => l.textContent.trim()));

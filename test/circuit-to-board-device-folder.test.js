@@ -30,7 +30,7 @@ test('#7316 Circuit → Board with device folders: its files and its board\'s co
   await ok('write_file', { project: 'c1', path: 'src/traffic.fsm.json', text: fs.readFileSync('examples/traffic-fpga/src/traffic.fsm.json', 'utf8') });
   await ok('set_top', { project: 'c1', top: 'traffic' });
   const r = await setMode({ project: 'c1', mode: 'board', board: 'basys2' });
-  assert.deepEqual(lines(r.text), ['c1: a single device now (nothing lost).', '  its board basys2', '  its board placed on its bench bench/bench.circ.json',
+  assert.deepEqual(lines(r.text), ['c1: a single device now (nothing lost).', '  its board basys2', '  its board placed on its bench bench.circ.json',
     '  its files moved into its device\'s folder, basys2/ (src)', '  its constraints file basys2/constraints/top.ucf, to be written']);
   assert.deepEqual([r.data.moved, r.data.lost], [[{ from: 'src', to: 'basys2/src' }], []]);
   const pj = await P.readProject('c1');
@@ -38,7 +38,7 @@ test('#7316 Circuit → Board with device folders: its files and its board\'s co
   assert.ok(there('c1', 'basys2/constraints/top.ucf') && there('c1', 'basys2/src/traffic.fsm.json'), 'its files in basys2/');
   assert.ok(!there('c1', 'src') && !there('c1', 'constraints'), 'nothing at the root');
   assert.equal(JSON.parse(fs.readFileSync(path.join(P.projectDir('c1'), 'basys2/src/traffic.fsm.json'), 'utf8')).generatedFile, 'basys2/src/traffic.vhd', 'its HDL path followed');
-  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(P.projectDir('c1'), 'bench/bench.circ.json'), 'utf8')).parts.filter((p) => p.type === 'fpga-basys2').map((p) => p.label), ['basys2']);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(P.projectDir('c1'), 'bench.circ.json'), 'utf8')).parts.filter((p) => p.type === 'fpga-basys2').map((p) => p.label), ['basys2']);
   // (opened again: not moved again)
   const again = await ok('project_info', { project: 'c1' });
   assert.equal(again.data.mode, 'board');
@@ -52,10 +52,10 @@ test('#7316 Circuit → Board with device folders: its files and its board\'s co
 test('#7342 Circuit → Board of an empty circuit with device folders: its constraints in its device\'s folder, its bench\'s part named by it', async () => {
   await ok('new_project', { name: 'c2', start: 'circuit' });
   const r = await setMode({ project: 'c2', mode: 'board', board: 'basys2' });
-  assert.deepEqual(lines(r.text), ['c2: a single device now (nothing lost).', '  its board basys2', '  its board placed on its bench bench/bench.circ.json', '  its constraints file basys2/constraints/top.ucf, to be written']);
+  assert.deepEqual(lines(r.text), ['c2: a single device now (nothing lost).', '  its board basys2', '  its board placed on its bench bench.circ.json', '  its constraints file basys2/constraints/top.ucf, to be written']);
   assert.deepEqual([r.data.moved, r.data.lost], [[], []]);
   assert.equal((await P.readProject('c2')).constraints, 'basys2/constraints/top.ucf');
-  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(P.projectDir('c2'), 'bench/bench.circ.json'), 'utf8')).parts.filter((p) => p.type === 'fpga-basys2').map((p) => p.label), ['basys2']);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(P.projectDir('c2'), 'bench.circ.json'), 'utf8')).parts.filter((p) => p.type === 'fpga-basys2').map((p) => p.label), ['basys2']);
   assert.ok(!there('c2', 'constraints'), 'nothing at the root');
   await ok('project_info', { project: 'c2' });
   assert.equal((await P.readProject('c2')).constraints, 'basys2/constraints/top.ucf', 'not moved as it opens');

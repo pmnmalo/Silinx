@@ -1,4 +1,4 @@
-// Every project mode has a bench (#6834, core/project-bench.js): a Circuit project's, bench/bench.circ.json, its top (a
+// Every project mode has a bench (#6834, core/project-bench.js): a Circuit project's, bench.circ.json, its top (a
 // breadboard and its supply), an FPGA single device project's holding its board's part; a multi-device project's and a processor
 // board's as before. Made with the project (the local server, the browser edition, the MCP's new_project), written when
 // a project of before opens (not an untrusted one), carried through Change Mode; never a module nor made into HDL; its
@@ -110,7 +110,7 @@ test('the local server: a new Circuit and FPGA project made with their bench, an
   // (a Circuit example's: its top module a chip on a full breadboard, its ports' parts around it, #7044)
   assert.deepEqual(parts(await P.readFile('Lock', BENCH_PATH)).filter((p) => /breadboard|supply|module:/.test(p)), ['P1 supply', 'BB1 breadboard-full', 'U1 module:safe safe']);
   // (a project of before: no bench till it opens, then its bench, its version 'before-migrate' kept first, holding no bench)
-  await fs.rm(path.join(P.projectDir('Blinky'), 'bench'), { recursive: true });
+  await fs.rm(path.join(P.projectDir('Blinky'), BENCH_PATH));
   const { migrateOnOpen } = await import('../server/bench-migrate.js');
   assert.deepEqual(await migrateOnOpen(P, 'Blinky'), { migrated: [BENCH_PATH], removed: [], refused: null });
   assert.ok((await P.fileTree('Blinky')).includes(BENCH_PATH));
@@ -121,7 +121,7 @@ test('the local server: a new Circuit and FPGA project made with their bench, an
   assert.equal(await migrateOnOpen(P, 'Blinky'), null);
   assert.equal((await V.serverVersions(P).list('Blinky')).length, 1);   // (opened again: nothing more)
   // (the MCP's tools open it the same way: its versions said by its versions tool)
-  await fs.rm(path.join(P.projectDir('Lock'), 'bench'), { recursive: true });
+  await fs.rm(path.join(P.projectDir('Lock'), BENCH_PATH));
   const opened = await call('project_info', { project: 'Lock' });
   assert.equal(opened.isError, false, opened.text);
   assert.ok((await P.fileTree('Lock')).includes(BENCH_PATH));

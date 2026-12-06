@@ -37,7 +37,7 @@ test('set_design_properties: the evaluation board, its pins written as a CCF; ne
   const r = await ok('set_design_properties', { project: 'b1', board: 'gatemate-evb', update_constraints: true });
   assert.equal(r.text, 'WARNING: this device\'s constraints are CCF: gatemate_evb/constraints/top.ccf is the project\'s now, gatemate_evb/constraints/top.ucf was not converted.\n'
     + 'Its device\'s folder basys2/ renamed gatemate_evb/ with its board.\n'
-    + 'its bench bench/bench.circ.json: its Digilent Basys2 the Cologne Chip GateMate FPGA Evaluation Board now, where it was\n'
+    + 'its bench bench.circ.json: its Digilent Basys2 the Cologne Chip GateMate FPGA Evaluation Board now, where it was\n'
     // (its 10 MHz clock as the top's CLK_HZ, #3710)
     + 'gatemate_evb/src/top.vhd: CLK_HZ = 10_000_000, the Cologne Chip GateMate FPGA Evaluation Board\'s clock and inputs (the defaults of its generics).\n'
     + 'Device set to ccgm1a1-fbga324 (board gatemate-evb); synthesis tool silinx; gatemate_evb/constraints/top.ccf written from the gatemate-evb\'s pins.');

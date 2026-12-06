@@ -71,9 +71,9 @@ uiTest('#5934 an Arduino node\'s sketch built by Silinx\'s avr-gcc, no arduino-c
     delete fsm.generatedFile;
     fs.mkdirSync(path.join(dir, 'src'), { recursive: true });
     fs.writeFileSync(path.join(dir, 'src/traffic.fsm.json'), JSON.stringify(fsm, null, 2));
-    const bench = JSON.parse(fs.readFileSync(path.join(dir, 'bench/bench.circ.json'), 'utf8'));
+    const bench = JSON.parse(fs.readFileSync(path.join(dir, 'bench.circ.json'), 'utf8'));
     bench.parts.find((x) => /arduino-uno/.test(x.type)).modules = ['traffic'];
-    fs.writeFileSync(path.join(dir, 'bench/bench.circ.json'), JSON.stringify(bench, null, 2));
+    fs.writeFileSync(path.join(dir, 'bench.circ.json'), JSON.stringify(bench, null, 2));
     fs.writeFileSync(path.join(dir, 'uno/hello.ino'), nodeMain('uno', [{ module: 'traffic', file: 'src/traffic.fsm.json', code: '', cpp: false }]).code);
     await page.eval(async () => { await (await import('/js/project.js')).reloadProject(); });
     await compile(page);

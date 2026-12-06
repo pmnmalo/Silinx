@@ -94,12 +94,12 @@ test('#5202 the MCP server in a release: new_project kind system, the System exa
     const refused = async (name, args) => { const r = await call(name, args); assert.deepEqual([r.isError, r.text], [true, `${name}: ${OFF}`], name); };
     await refused('new_project', { name: 'c1', profile: 'system' });
     await refused('new_project_from_example', { name: 'c2', example: 'uart-avr' });
-    await refused('check_drawing', { project: 'ua', file: 'bench/bench.circ.json' });
+    await refused('check_drawing', { project: 'ua', file: 'bench.circ.json' });
     // (edit_system gone, #6590: its error, in a release too)
-    const gone = await call('edit_system', { project: 'ua', file: 'bench/bench.circ.json', edits: [{ action: 'remove_link', link: 'serial' }] });
+    const gone = await call('edit_system', { project: 'ua', file: 'bench.circ.json', edits: [{ action: 'remove_link', link: 'serial' }] });
     assert.deepEqual([gone.isError, gone.text], [true, `edit_system: ${EDIT_SYSTEM_GONE}`]);
     await refused('simulate', { project: 'ua' });
-    await refused('simulate', { project: 'ua', top: 'bench/bench.circ.json' });
+    await refused('simulate', { project: 'ua', top: 'bench.circ.json' });
     const ex = await call('list_examples');
     assert.deepEqual(ex.data.examples.map(e => e.name), OFFERED);
     assert.doesNotMatch(ex.text, /uart-avr|multi-device project/);
@@ -113,7 +113,7 @@ test('#5202 the MCP server in a release: new_project kind system, the System exa
     const added = await call('edit_circuit', { project: 'f1', path: 'xc3s250e/src/c.circ.json', operations: [{ op: 'add', type: 'arduino-uno', at: [0, 30] }] });
     assert.deepEqual([added.isError, added.text.includes(`arduino-uno: ${OFF}`)], [true, true], added.text);
   } finally { setBuildChannel('dev'); }
-  const c = await call('check_drawing', { project: 'ua', file: 'bench/bench.circ.json' });
+  const c = await call('check_drawing', { project: 'ua', file: 'bench.circ.json' });
   assert.equal(c.isError, false, c.text);
   assert.equal(c.text.split('\n').at(-1), 'Process "Check Bench" of bench.circ.json completed successfully with 1 warning(s).');
 });

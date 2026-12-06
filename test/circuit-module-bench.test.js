@@ -40,7 +40,7 @@ test('#7044 a module\'s bench: its module\'s chip, a part on each port bit wired
     const { pj, files, mods } = example(name);
     const r = await exampleModuleBench(pj, files);
     assert.ok(r, name);
-    assert.equal(r.line, `its bench bench/bench.circ.json: ${WANT[name]} on its ports`, name);
+    assert.equal(r.line, `its bench bench.circ.json: ${WANT[name]} on its ports`, name);
     const m = JSON.parse(r.text);
     setModuleParts(moduleParts(mods).defs);
     assert.deepEqual(checkCircuit(m).map((d) => `${d.severity}: ${d.message}`), [], `${name}: no errors nor warnings`);
@@ -71,7 +71,7 @@ test('#7044 what drives each input and shows each output: clocks, buttons, switc
   assert.deepEqual(by('led').map(([l]) => l), ['running']);
   assert.deepEqual(by('seg7-ca').map(([l]) => l), ['tenths', 'secs']);
   assert.equal(m.parts.filter((p) => p.type === '7447').length, 2);
-  assert.equal(r.line, 'its bench bench/bench.circ.json: the module watch as a chip on a breadboard, 2 clocks, 2 buttons, 2 switches, 1 LED, 2 displays on its ports');
+  assert.equal(r.line, 'its bench bench.circ.json: the module watch as a chip on a breadboard, 2 clocks, 2 buttons, 2 switches, 1 LED, 2 displays on its ports');
   setModuleParts([modulePart(watch).def]);
   assert.deepEqual(checkCircuit(m).map((d) => d.message), []);
 });
@@ -81,7 +81,7 @@ test('#7044 the lock\'s bench: its switches on its sw bits, its buttons, its LED
   assert.deepEqual(lm.parts.filter((p) => p.type === 'logic-switch').map((p) => p.label), ['sw[0]', 'sw[1]', 'sw[2]', 'sw[3]']);
   assert.deepEqual(lm.parts.filter((p) => p.type === 'button').map((p) => p.label), ['rst', 'enter', 'clear']);
   assert.deepEqual([...new Set(lm.parts.filter((p) => p.type === 'led').map((p) => p.y))].length, 2, 'two rows');
-  assert.equal(moduleBenchText(lm), `its bench bench/bench.circ.json: ${WANT['lock-circuit']} on its ports`);
+  assert.equal(moduleBenchText(lm), `its bench bench.circ.json: ${WANT['lock-circuit']} on its ports`);
 });
 
 test('#7044 no bench: a port neither in nor out, no port, too many for a breadboard, no top, a board, a top that does not compile', async () => {

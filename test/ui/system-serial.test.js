@@ -1,6 +1,6 @@
 // UI (#5449): a System terminal joined to a real board over Web Serial, a fake port in the page (navigator.serial). A
 // System (an Arduino Uno and a serial terminal linked by UART, 19200 baud 7E1, on its bench): Emulate Bench's System
-// Emulator (sysemu:bench/bench.circ.json), its terminal's Real
+// Emulator (sysemu:bench.circ.json), its terminal's Real
 // Board… asks for a port among the Uno's USB ids, opens it at the link's baud and frame, shows what the board sends (the
 // simulation's text) and sends the line typed to the board; Disconnect gives it back to the emulation; the board
 // unplugged said; a browser with no Web Serial said in the console. Portuguese; both interfaces.
@@ -40,7 +40,7 @@ uiTest('#5449 a System terminal on a real board over Web Serial: its link\'s set
   await env.server.api('PUT', '/api/projects/CoSer', { ...pj, profile: 'system', board: null, constraints: null, top: null });
   await page.openProject('CoSer');
   // (Emulate Bench: the System Emulator of the bench, its System document migrated onto it)
-  await page.eval(() => import('/js/system-emu-open.js').then((m) => { m.openSystemEmulator('bench/bench.circ.json'); }));
+  await page.eval(() => import('/js/system-emu-open.js').then((m) => { m.openSystemEmulator('bench.circ.json'); }));
   await page.waitFor(e => document.querySelector(`${e} .sys-term-real`), [EMU], { what: 'the terminal', timeout: 60000 });
   assert.equal(await page.eval(e => document.querySelector(`${e} .sys-term-real`).textContent, EMU), 'Real Board…');
   // (no Web Serial: said in the console, nothing joined)

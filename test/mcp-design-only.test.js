@@ -41,7 +41,7 @@ test('new_project design_only: no board, no device, no constraints; refused with
   const r = await ok('new_project', { name: 'd0', design_only: true });
   // (design_only, kind's deprecated name: kind design, said, #4752)
   assert.equal(r.text, 'WARNING: design_only is deprecated (#4103): give start (true is start circuit, false start single).\nEmpty Digital Logic project \'d0\' made (a design and simulation project). Add its drawings with new_source, then set_top.');
-  assert.deepEqual(r.data, { project: 'd0', kind: 'design', mode: 'circuit', board: null, device: null, bench: 'bench/bench.circ.json', trusted: false });
+  assert.deepEqual(r.data, { project: 'd0', kind: 'design', mode: 'circuit', board: null, device: null, bench: 'bench.circ.json', trusted: false });
   const pj = await P.readProject('d0');
   assert.deepEqual([pj.kind, pj.profile, pj.board, pj.constraints], [undefined, 'logic', null, null]);
   assert.equal(fs.existsSync(path.join(P.projectDir('d0'), 'constraints')), false, 'no constraints folder');
@@ -65,12 +65,12 @@ test('a design project: its drawings, Check Syntax, the Test Bench Wizard and th
   assert.doesNotMatch(sim.text, /ERROR|WARNING/);
   const info = await ok('project_info', { project: 'd1' });
   // (where it is stored and its last back-up, #4971)
-  assert.equal(info.text, 'd1: a design and simulation project (no FPGA), top traffic, test bench tb_traffic\n  bench/bench.circ.json\n  src/traffic.fsm.json\n  tree (the rows of the Design pane: its bench its top, #6834):\n    d1 (bench.circ.json)\n  stored in the folder <workspace>/d1 on the disk; last back-up: none recorded');
-  assert.deepEqual(info.data, { project: 'd1', kind: 'design', top: 'traffic', simTop: 'tb_traffic', device: null, board: null, constraints: null, files: ['bench/bench.circ.json', 'src/traffic.fsm.json'], untrusted: info.data.untrusted, mode: 'circuit',   // (its mode, #5754)
+  assert.equal(info.text, 'd1: a design and simulation project (no FPGA), top traffic, test bench tb_traffic\n  bench.circ.json\n  src/traffic.fsm.json\n  tree (the rows of the Design pane: its bench its top, #6834):\n    d1 (bench.circ.json)\n  stored in the folder <workspace>/d1 on the disk; last back-up: none recorded');
+  assert.deepEqual(info.data, { project: 'd1', kind: 'design', top: 'traffic', simTop: 'tb_traffic', device: null, board: null, constraints: null, files: ['bench.circ.json', 'src/traffic.fsm.json'], untrusted: info.data.untrusted, mode: 'circuit',   // (its mode, #5754)
     nodes: [{ id: 'design', kind: 'design', board: null, module: 'traffic', lang: 'vhdl', files: [] }],   // (its one node, #5414: no implicit one, its files at its root no folder, #7200's step 3)
     system: { format: 'silinx-system', version: 2, name: 'd1', links: [], nodes: [{ id: 'design', kind: 'design', module: 'traffic', board: null, device: null, constraints: null, lang: 'vhdl', pins: {}, interfaces: [], x: 0, y: 0 }] },   // (its System, derived, #5416)
     benches: [],   // (none: no circuit holding boards, #6314, #6466)
-    tree: { kind: 'bench', node: 'bench', circuit: 'bench/bench.circ.json', children: [] },   // (its bench its top, #6834)
+    tree: { kind: 'bench', node: 'bench', circuit: 'bench.circ.json', children: [] },   // (its bench its top, #6834)
     stored: { kind: 'folder', folder: '<workspace>/d1' }, lastBackup: null });
 });
 
@@ -114,7 +114,7 @@ test('set_design_properties: a board makes a design project an FPGA project, des
   await designProject('d4');
   const r = await ok('set_design_properties', { project: 'd4', board: 'basys2', update_constraints: true });
   // (Change Mode's plan, as mode board, #6268: its constraints written from the board's pins)
-  assert.equal(r.text, 'd4: a single device now (nothing lost).\n  its board basys2\n  its board placed on its bench bench/bench.circ.json\n  its files moved into its device\'s folder, basys2/ (src)\n  its constraints file basys2/constraints/top.ucf, to be written');   // (its device's folder, #7316)
+  assert.equal(r.text, 'd4: a single device now (nothing lost).\n  its board basys2\n  its board placed on its bench bench.circ.json\n  its files moved into its device\'s folder, basys2/ (src)\n  its constraints file basys2/constraints/top.ucf, to be written');   // (its device's folder, #7316)
   let pj = await P.readProject('d4');
   assert.deepEqual([pj.kind, pj.profile, pj.board, pj.constraints], [undefined, 'fpga', 'basys2', 'basys2/constraints/top.ucf']);
   assert.ok(fs.existsSync(path.join(P.projectDir('d4'), 'basys2/constraints/top.ucf')));
@@ -130,7 +130,7 @@ test('set_design_properties: a board makes a design project an FPGA project, des
   await fails('set_design_properties', { project: 'd4', part: 'xc3s500e', package: 'fg320', speed: '-4' }, 'part, package, speed: the project \'d4\' is a circuit: give its board first (or place it on its bench, edit_circuit), then these');
   await ok('set_design_properties', { project: 'd4', profile: 'fpga' });
   const d = await ok('set_design_properties', { project: 'd4', part: 'xc3s500e', package: 'fg320', speed: '-4' });
-  assert.match(d.text, /^its bench bench\/bench\.circ\.json: its Digilent Basys2 the XC3S500E FG320 now, where it was\nDevice set to xc3s500e-4-fg320; /);
+  assert.match(d.text, /^its bench bench\.circ\.json: its Digilent Basys2 the XC3S500E FG320 now, where it was\nDevice set to xc3s500e-4-fg320; /);
   assert.equal((await P.readProject('d4')).profile, 'fpga');
 });
 

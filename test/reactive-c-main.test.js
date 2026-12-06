@@ -69,7 +69,7 @@ test('#7197 a sketch Silinx made from the drawings before: the user\'s when the 
   const { openMigration } = await import('../core/project-open.js');
   const made = nodeMain('uno', [{ module: 'traffic', file: 'uno/traffic.fsm.json', code: '', cpp: false }]).code;
   const bench = { format: 'silinx-circuit', version: 1, name: 'bench', parts: [{ id: 'A1', type: 'arduino-uno', x: 0, y: 0, label: 'uno', firmware: 'uno/blink.hex' }], wires: [] };
-  const F = new Map([['bench/bench.circ.json', JSON.stringify(bench)], ['uno/uno.ino', made], ['uno/traffic.c', '// traffic\n'], ['uno/mine.c', '// mine\n']]);
+  const F = new Map([['bench.circ.json', JSON.stringify(bench)], ['uno/uno.ino', made], ['uno/traffic.c', '// traffic\n'], ['uno/mine.c', '// mine\n']]);
   let kept = 0;
   const io = (pj = { name: 'p', profile: 'embedded', board: 'arduino-uno' }) => ({ name: 'p', project: pj, files: [...F.keys()], read: async (f) => F.get(f), keepVersion: async () => { kept++; },
     writeFile: async (f, t) => F.set(f, t), older: async () => false, writeProject: async () => {}, renameFile: async () => {}, deleteFile: async () => {} });
@@ -80,7 +80,7 @@ test('#7197 a sketch Silinx made from the drawings before: the user\'s when the 
   assert.equal(lines[0], '// uno: its program, made by Silinx from its drawings (traffic.fsm.json) before, yours now: it calls each drawing\'s <module>_init() and <module>_tick().');
   assert.deepEqual(lines.slice(1), made.split('\n').slice(1), 'the rest as it was: it builds the same');
   assert.equal(isNodeMain(F.get('uno/uno.ino')), false);
-  assert.equal(JSON.parse(F.get('bench/bench.circ.json')).parts[0].firmware, 'uno/uno.hex', 'its node\'s top: its firmware named after it');
+  assert.equal(JSON.parse(F.get('bench.circ.json')).parts[0].firmware, 'uno/uno.hex', 'its node\'s top: its firmware named after it');
   // (opened again: nothing to do; a hand-written one, an untrusted project: left as they are)
   assert.equal(await openMigration(io()), null);
   F.set('uno/uno.ino', made);

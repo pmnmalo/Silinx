@@ -169,7 +169,7 @@ test('#6948 the bench migration\'s record: .silinx/bench-migrated.json a link re
   await P.writeFile('Mig', 'a.sys.json', JSON.stringify({ format: 'silinx-system', version: 2, name: 'a', nodes: [{ id: 'uno', kind: 'mcu', board: 'arduino-uno', interfaces: [] }], links: [] }));
   const dir = P.projectDir('Mig'), rec = path.join(dir, '.silinx', 'bench-migrated.json'), out = outside('mig');
   link(path.join(out, 'file.json'), rec);
-  assert.deepEqual(await migrateOnOpen(P, 'Mig'), { migrated: ['bench/bench.circ.json'], removed: ['a.sys.json'], refused: null });
+  assert.deepEqual(await migrateOnOpen(P, 'Mig'), { migrated: ['bench.circ.json'], removed: ['a.sys.json'], refused: null });
   assert.equal(fs.readFileSync(path.join(out, 'file.json'), 'utf8'), 'mine\n');
   assert.ok(fs.lstatSync(rec).isFile());
   assert.deepEqual(await migratedFrom(P, 'Mig'), ['a.sys.json']);

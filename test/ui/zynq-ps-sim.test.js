@@ -1,5 +1,5 @@
 // UI (#4689, part 5b of #4688): a Zynq's PS simulated in the local server's page (cross-origin isolated): the uart-zynq
-// example's bench, Simulate Bench (syssim:bench/bench.circ.json): its PS's program run by the C interpreter in a Worker
+// example's bench, Simulate Bench (syssim:bench.circ.json): its PS's program run by the C interpreter in a Worker
 // (web/js/zynq-ps-worker.js), its hello on the terminal its PS UART is linked to, the wire's bytes said; no warnings.
 // Emulate Bench: the same hello on its terminal. The regs-zynq example (part 5c): its PS drives its PL's counter through
 // the register map, the counts it reads back on the terminal.
@@ -17,7 +17,7 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const ED = '.doc:not([hidden])';
-const BENCH = 'bench/bench.circ.json', SIM = `syssim:${BENCH}`;
+const BENCH = 'bench.circ.json', SIM = `syssim:${BENCH}`;
 const HELLO = 'Hello from the Cortex-A9 of Digilent Zybo Z7\r\n';
 const state = (page) => page.eval((id) => window.SilinxApp.findDoc(id)?.sim?.state() ?? null, SIM);
 

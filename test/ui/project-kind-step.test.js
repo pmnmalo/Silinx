@@ -165,7 +165,7 @@ uiTest('#5757 New Project: a Circuit project from the gates example, no board, n
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.project?.name === 'GatesC' && window.Silinx.active?.id?.endsWith('bench/bench.circ.json') && [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent === 'GatesC'), [], { what: 'GatesC open on its bench, its row' });
+  await page.waitFor(() => window.Silinx.project?.name === 'GatesC' && window.Silinx.active?.id?.endsWith('bench.circ.json') && [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent === 'GatesC'), [], { what: 'GatesC open on its bench, its row' });
   const pj = await page.eval(() => window.Silinx.project);
   // (its tasks drawn again once its design is read: a bench alone has no top module's row to wait for)
   await page.waitFor(() => !document.querySelector('.task-btn[data-task=impl]')?.getClientRects().length, [], { what: 'its tasks, no Implement' });

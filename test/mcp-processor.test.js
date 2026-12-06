@@ -103,12 +103,12 @@ test('#6111 regression: a processor board\'s single device project, and a new mu
   await ok('new_project', { name: 'd6111_pico', board: 'pico' });
   assert.deepEqual(dirs('d6111_pico'), ['pico']);
   await ok('new_project', { name: 'd6111_sys', start: 'multi' });
-  assert.deepEqual(dirs('d6111_sys'), ['bench']);   // (its bench, its one node, #6328)
+  assert.deepEqual(dirs('d6111_sys'), []);   // (its bench, its one node, #6328, at its root, #7426)
   await ok('new_project', { name: 'd6111_fpga', board: 'basys2' });
-  assert.deepEqual(dirs('d6111_fpga'), ['basys2', 'bench']);   // (its bench, #6834; its files in its device's folder, #7013)
+  assert.deepEqual(dirs('d6111_fpga'), ['basys2']);   // (its bench at its root, #6834, #7426; its files in its device's folder, #7013)
   assert.deepEqual(fs.readdirSync(path.join(P.projectDir('d6111_fpga'), 'basys2'), { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name).sort(), ['constraints', 'sim', 'src']);
   await ok('new_project', { name: 'd6111_circ', start: 'circuit' });
-  assert.deepEqual(dirs('d6111_circ'), ['bench', 'sim', 'src']);
+  assert.deepEqual(dirs('d6111_circ'), ['sim', 'src']);   // (its bench at its root, #7426)
   // (the Uno's project still made, compiled and simulated: its files in its node's folder)
   const s = await ok('simulate', { project: 'd6111_uno', top: 'd6111_uno.sys.json', time_ns: 1e6 });
   assert.deepEqual([s.data.errors, s.data.warnings], [[], []]);

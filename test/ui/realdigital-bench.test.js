@@ -19,10 +19,10 @@ const at = (page, x, y) => page.eval((ed, gx, gy) => {
 
 /** The part `type` (its library tip `title`'s) placed at 20, 20 (under the bench's breadboard) in a new project's bench, its drawing loaded and fitted. */
 async function placed(page, type, title, name) {
-  await makeProject(env, { name, top: '', files: { 'bench/bench.circ.json': JSON.stringify(newCircuit('rd'), null, 2) } });
+  await makeProject(env, { name, top: '', files: { 'bench.circ.json': JSON.stringify(newCircuit('rd'), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject(name);
-  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   const lib = `${ED} .circ-lib-part[data-part="${type}"]`;
   await page.waitFor((s) => document.querySelector(s), [lib], { what: 'the Boards' });
   assert.equal(await page.eval((s) => document.querySelector(s).title, lib), `${title}: click it, then the drawing (Esc: done)`);

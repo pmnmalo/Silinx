@@ -54,7 +54,7 @@ test('#7194 a circuit node with its chips\' runner: a buffer\'s chip lights the 
 
 test('#7194 systemInputs: the chips\' sources asked for a circuit holding a module\'s chip only, carried by its plan', async () => {
   const m = bench();
-  const sys = { name: 's', nodes: [{ id: 'bench', kind: 'circuit', circuit: 'bench/bench.circ.json', bench: true, interfaces: [] }], links: [] };
+  const sys = { name: 's', nodes: [{ id: 'bench', kind: 'circuit', circuit: 'bench.circ.json', bench: true, interfaces: [] }], links: [] };
   let asked = 0;
   const chips = async () => { asked++; return { hdl: [{ path: 'src/inv.vhd', text: INV }], drawings: {} }; };
   const r = await systemInputs(sys, { netlist: async () => null, firmware: async () => '', circuit: async () => JSON.stringify(m), chips });

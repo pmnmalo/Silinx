@@ -20,7 +20,7 @@ async function call(name, args = {}) {
 const read = (...p) => fs.readFileSync(path.join(...p), 'utf8');
 const example = (...p) => read(ROOT, 'examples', 'stopwatch-fpga', ...p);
 // (a single device project's bench, its Basys2 on it: made with it, #6834)
-const BENCH = 'bench/bench.circ.json';
+const BENCH = 'bench.circ.json';
 // (its board's part holding its device's settings, #7191: its top, constraints, language, VHDL standard)
 const bench = `${JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', lang: 'vhdl', parts: [{ id: 'F1', type: 'fpga-basys2', x: 0, y: 0, label: 'basys2', variant: '250', module: 'stopwatch', constraints: 'basys2/constraints/top.ucf', lang: 'vhdl', vhdlStandard: '2008' }], wires: [] }, null, 2)}\n`;
 // every file of a folder, its path with '/'

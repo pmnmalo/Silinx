@@ -21,7 +21,7 @@ const head = (page) => page.eval((ed) => [...document.querySelectorAll(`${ed} .c
 uiTest('#6657 a cable\'s Properties: its wires pin by pin, the 5 V output into a 3.3 V input marked; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'CableWiring', template: 'uart-avr' });
   await page.openProject('CableWiring');
-  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   await page.waitFor((ed) => window.Silinx.active?.circuitEditor && document.querySelector(ed), [ED], { what: 'the bench' });
   const id = await page.eval(() => window.Silinx.active.circuitEditor.getModel().cables?.[0]?.id);
   assert.equal(id, 'serial');

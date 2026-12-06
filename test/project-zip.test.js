@@ -28,7 +28,7 @@ test('exportProjectZip: a Xilinx ISE project (the schematic as an ISE schematic)
   assert.ok(!xn.includes('silinx.json') && !xn.includes('basys2/src/gates.sch.json'));
   const s = await exportProjectZip(P, 'gates', 'silinx');
   assert.equal(s.file, 'gates-silinx.zip');
-  assert.deepEqual(await names(s.zip), ['basys2/constraints/gates.ucf', 'basys2/sim/tb_gates.vhd', 'basys2/src/gates.sch.json', 'basys2/src/gates.vhd', 'bench/bench.circ.json', 'silinx.json']);
+  assert.deepEqual(await names(s.zip), ['basys2/constraints/gates.ucf', 'basys2/sim/tb_gates.vhd', 'basys2/src/gates.sch.json', 'basys2/src/gates.vhd', 'bench.circ.json', 'silinx.json']);
   assert.deepEqual(Object.keys(await sourcesOf(P, 'gates', await P.readProject('gates'))).sort(), ['basys2/sim/tb_gates.vhd', 'basys2/src/gates.vhd']);
 });
 
@@ -127,7 +127,7 @@ test('#4288 exportProjectZip silinx: a new project with no constraints file writ
   assert.ok(!(await P.fileTree('freshs')).includes('basys2/constraints/top.ucf'));
   const x = await exportProjectZip(P, 'freshs', 'silinx');
   assert.deepEqual(x.warnings, []);
-  assert.deepEqual((await readZip(x.zip, NODE_CODEC)).map(e => e.path).sort(), ['basys2/src/top.vhd', 'bench/bench.circ.json', 'silinx.json']);
+  assert.deepEqual((await readZip(x.zip, NODE_CODEC)).map(e => e.path).sort(), ['basys2/src/top.vhd', 'bench.circ.json', 'silinx.json']);
   const b = await importProjectEntries(P, 'freshs_x', await gateZip(x.zip, NODE_CODEC), m => new Error(m));
   assert.deepEqual([b.project.top, b.project.constraints, b.missing, b.warnings], ['top', 'basys2/constraints/top.ucf', [], []]);
   assert.ok(!(await P.fileTree('freshs_x')).includes('basys2/constraints/top.ucf'));
@@ -183,11 +183,11 @@ test('#5253 importProjectEntries: the other files are neither the sources nor th
   fs.writeFileSync(`${P.projectDir('cnt5253')}/notes.txt`, 'notes\n');
   const back = async (to, kind) => importProjectEntries(P, to, await gateZip((await exportProjectZip(P, 'cnt5253', kind)).zip, NODE_CODEC), m => new Error(m));
   const count = r => [r.project.files.map(f => f.path).sort(), r.project.constraints, r.extra.sort(), r.missing, r.warnings];
-  assert.deepEqual(count(await back('cnt5253_s', 'silinx')), [['basys2/sim/tb_gates.vhd', 'basys2/src/gates.vhd'], 'basys2/constraints/gates.ucf', ['basys2/src/gates.sch.json', 'bench/bench.circ.json', 'notes.txt'], [], []]);
+  assert.deepEqual(count(await back('cnt5253_s', 'silinx')), [['basys2/sim/tb_gates.vhd', 'basys2/src/gates.vhd'], 'basys2/constraints/gates.ucf', ['basys2/src/gates.sch.json', 'bench.circ.json', 'notes.txt'], [], []]);
   // (a project folder: its files as its zip's)
   const dir = P.projectDir('cnt5253');
   const folder = (await P.fileTree('cnt5253')).concat('silinx.json').map(p => ({ path: `cnt5253/${p}`, data: new Uint8Array(fs.readFileSync(`${dir}/${p}`)) }));
-  assert.deepEqual(count(await importProjectEntries(P, 'cnt5253_f', gateEntries(folder), m => new Error(m))), [['basys2/sim/tb_gates.vhd', 'basys2/src/gates.vhd'], 'basys2/constraints/gates.ucf', ['basys2/src/gates.sch.json', 'bench/bench.circ.json', 'notes.txt'], [], []]);
+  assert.deepEqual(count(await importProjectEntries(P, 'cnt5253_f', gateEntries(folder), m => new Error(m))), [['basys2/sim/tb_gates.vhd', 'basys2/src/gates.vhd'], 'basys2/constraints/gates.ucf', ['basys2/src/gates.sch.json', 'bench.circ.json', 'notes.txt'], [], []]);
   // (an ISE zip: its schematic made a Silinx one again, its HDL a source; the ISE schematic copied as it is)
   assert.deepEqual(count(await back('cnt5253_x', 'xilinx')), [['basys2/sim/tb_gates.vhd', 'basys2/src/gates.vhd'], 'basys2/constraints/gates.ucf', ['basys2/src/gates.sch', 'notes.txt'], [], []]);
 });

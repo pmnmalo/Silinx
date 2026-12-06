@@ -21,7 +21,7 @@ const ED = '.doc:not([hidden]) .circuit-editor';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SYS = JSON.parse(exampleSystemText('uart-fpga-esp32'));
 SYS.links = [];
-SYS.nodes.push({ id: 'bench', kind: 'circuit', circuit: 'bench/bench.circ.json', interfaces: [], x: 0, y: 300 });
+SYS.nodes.push({ id: 'bench', kind: 'circuit', circuit: 'bench.circ.json', interfaces: [], x: 0, y: 300 });
 const BENCH = { format: 'silinx-circuit', version: 1, name: 'bench', lang: 'vhdl',
   parts: [{ id: 'E1', type: 'esp32-devkitc', x: 0, y: 0, label: 'esp' }, { id: 'B1', type: 'fpga-basys2', x: 40, y: 0, label: 'fpga' }], wires: [],
   cables: [{ id: 'c1', a: 'esp.UART2', b: 'fpga.uart' }] };
@@ -33,10 +33,10 @@ const menu = (page) => page.waitFor(() => { const m = document.querySelector('bo
 const choose = (page, label) => page.eval((l) => [...document.querySelectorAll('body > .menu-popup .mi')].find((x) => x.textContent.trim() === l).click(), label);
 
 async function openBench(page, name) {
-  await makeProject(env, { name, template: 'uart-fpga-esp32', files: { 'uart_fpga_esp32.sys.json': JSON.stringify(SYS, null, 2), 'bench/bench.circ.json': JSON.stringify(BENCH, null, 2) } });
+  await makeProject(env, { name, template: 'uart-fpga-esp32', files: { 'uart_fpga_esp32.sys.json': JSON.stringify(SYS, null, 2), 'bench.circ.json': JSON.stringify(BENCH, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject(name);
-  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=c1]`), [ED], { what: 'the cable drawn' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
 }
@@ -86,10 +86,10 @@ uiTest('#6328 a bench\'s cable: drawn, its Properties, deleted, made again with 
 uiTest('#6701 an MQTT link drawn with the Cable tool: a Pico W\'s MQTT interface to the broker\'s, kept by the broker\'s part; two boards\' refused; Portuguese', E, async (page) => {
   const NET = { format: 'silinx-circuit', version: 1, name: 'bench', lang: 'vhdl', wires: [],
     parts: [{ id: 'RP1', type: 'pico-w', x: 0, y: 0, label: 'w' }, { id: 'RP2', type: 'pico-w', x: 0, y: 40, label: 'v' }, { id: 'MB1', type: 'mqtt-broker', x: 60, y: 0, label: 'broker' }] };
-  await makeProject(env, { name: 'MqttLink', template: 'uart-fpga-esp32', files: { 'bench/bench.circ.json': JSON.stringify(NET, null, 2) } });
+  await makeProject(env, { name: 'MqttLink', template: 'uart-fpga-esp32', files: { 'bench.circ.json': JSON.stringify(NET, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('MqttLink');
-  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=MB1]`), [ED], { what: 'the bench' });
   await page.eval(() => { const ed = window.Silinx.active.circuitEditor; if (ed.componentView?.()) ed.setComponentView?.(false); ed.fit(); });
   // (refused: two boards' MQTT interfaces, the broker's words in the console)

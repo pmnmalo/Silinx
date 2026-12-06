@@ -58,7 +58,7 @@ test('#5449 a System node\'s port: its board by its USB id, its UART\'s baud and
   assert.deepEqual(await serialPortOf({ project: 'ser', node: 'fpga', port: '/dev/cu.usbserial-1' }), { port: '/dev/cu.usbserial-1', link: { baud: 9600, frame: '8N1' }, node: 'fpga' });
   // (a terminal node: the board at its link's other end, at the terminal's settings)
   // (its System its bench's, #6477: the terminal a part of it, its link a cable, the bench's only one)
-  const BENCH = 'bench/bench.circ.json', file = path.join(P.projectDir('ser'), BENCH), text = fs.readFileSync(file, 'utf8');
+  const BENCH = 'bench.circ.json', file = path.join(P.projectDir('ser'), BENCH), text = fs.readFileSync(file, 'utf8');
   const sys = readSystem(text, { path: BENCH }).system;
   sys.nodes.push({ id: 'term', kind: 'terminal', interfaces: [{ name: 'serial', kind: 'uart', baud: 19200, frame: '8N2' }], x: 0, y: 300 });
   sys.links = [{ id: 'console', kind: 'uart', a: 'term.serial', b: 'uno.Serial' }];

@@ -43,7 +43,7 @@ uiTest('#4726 a file the MCP server registered while the page was stale: kept wh
   await page.eval(() => import('/js/design.js').then((m) => m.projectSaved()));
   assert.deepEqual(await page.eval(() => window.__puts), [412, 200]);
   // (its top on its bench's part, #7191: read as the project is)
-  const read = async () => (await import('../../core/device-settings.js')).projectFromBench(JSON.parse(await readWs(env, 'StalePj', 'silinx.json')), await readWs(env, 'StalePj', 'bench/bench.circ.json').catch(() => null));
+  const read = async () => (await import('../../core/device-settings.js')).projectFromBench(JSON.parse(await readWs(env, 'StalePj', 'silinx.json')), await readWs(env, 'StalePj', 'bench.circ.json').catch(() => null));
   const disk = await read();
   assert.equal(disk.top, 'b');
   assert.deepEqual(disk.files.map((f) => f.path).sort(), ['xc3s250e/src/a.vhd', 'xc3s250e/src/b.vhd', 'xc3s250e/src/mcp.vhd']);

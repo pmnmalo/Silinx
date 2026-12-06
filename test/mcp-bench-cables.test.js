@@ -26,7 +26,7 @@ async function call(name, args = {}) {
   return { error: r.isError, text: r.content[0].text, data: r.structuredContent };
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.error, false, r.text); return r; };
-const SYS = 'uart_fpga_esp32.sys.json', BENCH = 'bench/bench.circ.json';
+const SYS = 'uart_fpga_esp32.sys.json', BENCH = 'bench.circ.json';
 // a project's nodes as project_info says them (a bench-only project's, its bench's parts then the bench, #6477)
 const nodesOf = async (project) => (await ok('project_info', { project })).data.nodes.map((n) => [n.id, n.kind, n.board ?? null]);
 

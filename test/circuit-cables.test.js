@@ -21,7 +21,7 @@ const CONS = { 'fpga/uart.ucf': ex('fpga/uart.ucf') };
 function setup(cables = []) {
   const s = readSystem(exampleSystemText('uart-fpga-esp32')).system;
   // (the example's own bench left out, #6328: this one's in its place)
-  const sys = { ...s, links: [], nodes: [...s.nodes.filter((n) => !n.circuit), { id: 'bench', kind: 'circuit', circuit: 'bench/bench.circ.json', interfaces: [], x: 0, y: 300 }] };
+  const sys = { ...s, links: [], nodes: [...s.nodes.filter((n) => !n.circuit), { id: 'bench', kind: 'circuit', circuit: 'bench.circ.json', interfaces: [], x: 0, y: 300 }] };
   const m = normalizeCircuit({ name: 'bench', parts: [{ id: 'E1', type: 'esp32-devkitc', x: 0, y: 0, label: 'esp' }, { id: 'B1', type: 'fpga-basys2', x: 40, y: 0, label: 'fpga' }], wires: [], cables });
   return { sys, m };
 }
@@ -80,7 +80,7 @@ test('#6701 an MQTT link: a board\'s MQTT interface to the broker\'s, kept by th
 test('#6328 its wires: the UART\'s TX crossed with RX, on the ESP32\'s and the Basys2\'s pins, as the System\'s wiring resolves them', () => {
   const { sys, m } = setup([{ id: 'c1', a: 'esp.UART2', b: 'fpga.uart' }]);
   assert.deepEqual(benchLinks(sys, m), [{ id: 'c1', kind: 'uart', a: 'esp.UART2', b: 'fpga.uart' }]);
-  const r = analyzeSystem(sys, { circuits: { 'bench/bench.circ.json': m }, constraints: CONS });
+  const r = analyzeSystem(sys, { circuits: { 'bench.circ.json': m }, constraints: CONS });
   assert.deepEqual(r.diags.filter((d) => d.severity === 'error'), []);
   const ws = r.wires.filter((w) => w.link === 'c1');
   assert.deepEqual(ws.map((w) => [w.signal, `${w.from.node}.${w.from.pin}`, `${w.to.node}.${w.to.pin}`, w.to.loc ?? w.from.loc]), [['TX', 'esp.GPIO17', 'fpga.rx', 'J3'], ['TX', 'fpga.tx', 'esp.GPIO16', 'A3']]);
@@ -96,7 +96,7 @@ test('#6328 its wires: the UART\'s TX crossed with RX, on the ESP32\'s and the B
 test('#6328 the System\'s check: a refused cable said as its bench\'s error, not a link', () => {
   const { sys, m } = setup([{ id: 'c1', a: 'esp.UART2', b: 'fpga.nope' }, { id: 'serial', a: 'esp.UART2', b: 'fpga.uart' }]);
   const stored = { ...sys, links: [{ id: 'serial', kind: 'gpio', a: 'x.y', b: 'z.w' }] };
-  const r = analyzeSystem(stored, { circuits: { 'bench/bench.circ.json': m }, constraints: CONS });
+  const r = analyzeSystem(stored, { circuits: { 'bench.circ.json': m }, constraints: CONS });
   const mine = r.diags.filter((d) => d.ref?.id === 'bench').map((d) => d.message);
   assert.ok(mine.includes('bench: its cable c1: fpga: no interface \'nope\''), mine.join('\n'));
   assert.ok(mine.includes('bench: its cable serial: the System has a link named serial'), mine.join('\n'));

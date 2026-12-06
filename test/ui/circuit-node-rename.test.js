@@ -78,9 +78,9 @@ uiTest('#6683 a board\'s node renamed in its Properties on the bench: its folder
   assert.deepEqual(files.filter((f) => f.startsWith('uno/')), []);
   await page.waitFor(() => !document.querySelector('.doc-tab.dirty, .tab.dirty'), [], { what: 'saved' }).catch(() => null);
   assert.deepEqual(await ed(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /Folder|follow/.test(l))), [
-    'Folder uno renamed to avr.', 'bench/bench.circ.json: its boards and cables follow uno → avr',
-    'Folder avr renamed to uno.', 'bench/bench.circ.json: its boards and cables follow avr → uno',
-    'Folder uno renamed to avr.', 'bench/bench.circ.json: its boards and cables follow uno → avr']);
+    'Folder uno renamed to avr.', 'bench.circ.json: its boards and cables follow uno → avr',
+    'Folder avr renamed to uno.', 'bench.circ.json: its boards and cables follow avr → uno',
+    'Folder uno renamed to avr.', 'bench.circ.json: its boards and cables follow uno → avr']);
 
   // in Portuguese: its field, a refusal
   try {

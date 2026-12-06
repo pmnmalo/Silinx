@@ -27,10 +27,10 @@ const unmatched = (page, id) => page.eval((ed, pid) => {
 }, ED, id);
 
 uiTest('#6610 Circuit editor: the Spartan-3 boards drawn as the Board Emulator draws them, their headers\' pins on the drawings\'; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircS3', top: '', files: { 'bench/bench.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'CircS3', top: '', files: { 'bench.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircS3');
-  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   // (their drawings loaded when first drawn: their outlines till then)
   await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-canvas .circ-board-art`).length === 5, [ED], { what: 'the boards drawn' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
@@ -69,6 +69,6 @@ uiTest('#6610 Circuit editor: the Spartan-3 boards drawn as the Board Emulator d
   // (the boards' silkscreen is data: as it is)
   assert.deepEqual(await look('F1'), ['SPARTAN-3A', 8, 5, 4, 0]);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
-  assert.deepEqual((await warnings(page)).map((l) => l.replace('WARNING:Circuit - "bench/bench.circ.json": ', 'WARNING: ')).filter((l) => !said.includes(l)), [], 'no other since');
+  assert.deepEqual((await warnings(page)).map((l) => l.replace('WARNING:Circuit - "bench.circ.json": ', 'WARNING: ')).filter((l) => !said.includes(l)), [], 'no other since');
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });

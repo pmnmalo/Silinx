@@ -93,7 +93,7 @@ uiTest('#5740 Save Version…, Versions…, Restore Project; a version before Re
   await page.dialogButton('Restaurar Projeto');
   await page.waitConsole(/^Restaurado Versions como a versão 4 o tinha: 1 ficheiro\(s\) escrito\(s\), 0 removido\(s\); o projeto antes disso guardado como versão 5 \(restaure-a para anular\)\.$/m);
   assert.ok((JSON.parse(await readWs(env, name, 'silinx.json')).files || []).some((f) => f.path === 'xc3s250e/src/b.vhd'));
-  assert.equal(JSON.parse(await readWs(env, name, 'bench/bench.circ.json')).parts[0].module, 'a');
+  assert.equal(JSON.parse(await readWs(env, name, 'bench.circ.json')).parts[0].module, 'a');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual(await warnings(page), []);
 });

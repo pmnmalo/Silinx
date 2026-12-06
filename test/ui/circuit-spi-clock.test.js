@@ -12,7 +12,7 @@ let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
-const ED = '.doc:not([hidden]) .circuit-editor', F = 'bench/bench.circ.json';
+const ED = '.doc:not([hidden]) .circuit-editor', F = 'bench.circ.json';
 const spiHz = (file) => JSON.parse(fs.readFileSync(file, 'utf8')).spiHz;
 
 uiTest('#6658 a System bench\'s SPI clock in its Properties: set, saved, its default again; refused out of range; Portuguese', E, async (page) => {

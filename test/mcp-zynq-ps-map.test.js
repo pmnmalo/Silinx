@@ -61,7 +61,7 @@ test('#4688 a node\'s PS–PL map: its place, its problems, its summary', () => 
 
 test('#4688 #6477 a Zynq board\'s psMap set and removed on its part (edit_circuit set); refused on a board with no PS, out of its folder, not a map; check_system says it', async () => {
   await project('m', 'vhdl');
-  const BENCH = 'bench/bench.circ.json';
+  const BENCH = 'bench.circ.json';
   await ok('project_info', { project: 'm' });   // (its System document migrated onto its bench, #6477)
   const part = (node) => JSON.parse(fs.readFileSync(path.join(P.projectDir('m'), BENCH), 'utf8')).parts.find((p) => p.label === node);
   const [ZY, B2] = [part('zybo').id, part('b2').id];

@@ -71,7 +71,7 @@ test('a single device project with a device and no board: its bench its chip, ch
   assert.equal(fpgaBenchPart(null, { ...PQ208, package: 'zz9' }), null);   // (a package not known: none)
   // (as a board: on the bench alone; no mode refuses it there, #6906, the bench deciding what the project is)
   assert.equal(partModeRefusal('circuit', 'chip:xc3s250e-pq208'), null);
-  assert.equal(partModeRefusal('board', 'fpga-basys2', JSON.parse(b.text), 'bench/bench.circ.json'), null);
+  assert.equal(partModeRefusal('board', 'fpga-basys2', JSON.parse(b.text), 'bench.circ.json'), null);
   assert.match(partModeRefusal('board', 'chip:xc3s250e-pq208', null, 'src/x.circ.json'), /^XC3S250E PQ208: only the project's bench/);
   // (Change Mode: off the bench going down to Circuit; placed on it going up with a device and no board)
   assert.deepEqual(benchWithoutBoards(b.text).gone, ['U1']);
@@ -85,30 +85,30 @@ test('the MCP: circuit_parts gives a chip by its type; a project with no board, 
   assert.match(one.text, /^chip:xc3s250e-vq100: XC3S250E VQ100; pins 1 P1 nc, 2 P2 nc, /);
   assert.match(one.text, /^The XILINX XC3S250E in its VQ100 package \(its pins on its four sides\): a device with no board on its bench; its pins are not simulated yet\.$/m);
   await P.createProject({ name: 'NoBoard', device: PQ208, board: null });
-  assert.deepEqual(JSON.parse(await P.readFile('NoBoard', 'bench/bench.circ.json')).parts.map((p) => p.type), ['chip:xc3s250e-pq208']);
-  const c = await call('check_drawing', { project: 'NoBoard', file: 'bench/bench.circ.json' });
+  assert.deepEqual(JSON.parse(await P.readFile('NoBoard', 'bench.circ.json')).parts.map((p) => p.type), ['chip:xc3s250e-pq208']);
+  const c = await call('check_drawing', { project: 'NoBoard', file: 'bench.circ.json' });
   assert.equal(c.isError, false, c.text);
   assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
 });
 
 test('#6898 New Project from an example with no board: its bench the chip and the parts its top needs, wired, checked clean; its top active high; the MCP\'s board none the same', async () => {
   await P.createProject({ name: 'ChipBlinky', template: 'blinky-fpga', board: null });
-  const bench = JSON.parse(await P.readFile('ChipBlinky', 'bench/bench.circ.json'));
+  const bench = JSON.parse(await P.readFile('ChipBlinky', 'bench.circ.json'));
   const kinds = {};
   for (const p of bench.parts) kinds[p.type] = (kinds[p.type] ?? 0) + 1;
   assert.deepEqual(kinds, { 'chip:xc3s250e-cp132': 1, supply: 2, clock: 1, 'logic-switch': 4, button: 2, 'pull-down': 2, led: 8, 'seg7-ca': 4 });
   assert.equal(bench.wires.length, 63);
   assert.match(await P.readFile('ChipBlinky', 'xc3s250e/src/top.vhd'), /BTN_LOW : boolean := false;[\s\S]*SW_LOW  : boolean := false;[\s\S]*AN_LOW  : boolean := false \);/);
-  const c = await call('check_drawing', { project: 'ChipBlinky', file: 'bench/bench.circ.json' });
+  const c = await call('check_drawing', { project: 'ChipBlinky', file: 'bench.circ.json' });
   assert.deepEqual([c.isError, c.data.errors, c.data.warnings], [false, [], []]);
   // (a board's: its board alone, as before)
   await P.createProject({ name: 'BoardBlinky', template: 'blinky-fpga' });
-  assert.deepEqual(JSON.parse(await P.readFile('BoardBlinky', 'bench/bench.circ.json')).parts.map((p) => p.type), ['fpga-basys2']);
+  assert.deepEqual(JSON.parse(await P.readFile('BoardBlinky', 'bench.circ.json')).parts.map((p) => p.type), ['fpga-basys2']);
   // the MCP: board none, the example's device (its chip named by its device's folder, #7013)
   const r = await call('new_project_from_example', { name: 'ChipGates', example: 'gates-fpga', board: 'none' });
   assert.equal(r.isError, false, r.text);
-  assert.match(r.text, /^Project 'ChipGates' made from the example gates-fpga: top gates, no board \(xc3s250ecp132-4\)\. Its bench bench\/bench\.circ\.json: the XC3S250E CP132 and around it 6 part\(s\) on its ports, as a board would give them\./);
-  assert.deepEqual(JSON.parse(await P.readFile('ChipGates', 'bench/bench.circ.json')).parts.map((p) => [p.type, p.label ?? null]),
+  assert.match(r.text, /^Project 'ChipGates' made from the example gates-fpga: top gates, no board \(xc3s250ecp132-4\)\. Its bench bench\.circ\.json: the XC3S250E CP132 and around it 6 part\(s\) on its ports, as a board would give them\./);
+  assert.deepEqual(JSON.parse(await P.readFile('ChipGates', 'bench.circ.json')).parts.map((p) => [p.type, p.label ?? null]),
     [['chip:xc3s250e-cp132', 'xc3s250e'], ...[0, 1, 2, 3].map((i) => ['logic-switch', `sw[${i}]`]), ['supply', null], ['led', 'led[0]'], ['led', 'led[1]']]);
   const v = await call('new_project_from_example', { name: 'ChipGates2', example: 'gates-fpga', board: 'none', variant: '250' });
   assert.deepEqual([v.isError, v.text], [true, 'new_project_from_example: board none: no board, so no variant']);
@@ -116,12 +116,12 @@ test('#6898 New Project from an example with no board: its bench the chip and th
 
 test('#6898 an example with no board on another package: its parts placed, not wired (their pins not the package\'s), each said', async () => {
   await P.createProject({ name: 'ChipGatesPq', template: 'gates-fpga', board: null, device: PQ208 });
-  const bench = JSON.parse(await P.readFile('ChipGatesPq', 'bench/bench.circ.json'));
+  const bench = JSON.parse(await P.readFile('ChipGatesPq', 'bench.circ.json'));
   assert.equal(bench.parts[0].type, 'chip:xc3s250e-pq208');
   assert.deepEqual(bench.wires.map((w) => w.color), ['black', 'black']);
-  assert.equal((await import('../core/chip-bench.js')).chipBenchLine(bench), 'its bench bench/bench.circ.json: the XC3S250E PQ208 and around it 6 part(s) on its ports, as a board would give them; not wired, their pins not the XC3S250E PQ208\'s: sw[0], sw[1], sw[2], sw[3], led[0], led[1]');
+  assert.equal((await import('../core/chip-bench.js')).chipBenchLine(bench), 'its bench bench.circ.json: the XC3S250E PQ208 and around it 6 part(s) on its ports, as a board would give them; not wired, their pins not the XC3S250E PQ208\'s: sw[0], sw[1], sw[2], sw[3], led[0], led[1]');
   // (Check Circuit: the switches joining nothing; the LEDs on GND)
-  const c = await call('check_drawing', { project: 'ChipGatesPq', file: 'bench/bench.circ.json' });
+  const c = await call('check_drawing', { project: 'ChipGatesPq', file: 'bench.circ.json' });
   assert.deepEqual([c.data.errors, c.data.warnings.map((w) => w.message)], [[], [1, 2, 3, 4].map((i) => `S${i} (Logic switch) joins nothing`)]);
 });
 

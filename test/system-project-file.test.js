@@ -18,7 +18,7 @@ const listing = () => fs.readdirSync(tmp, { recursive: true }).sort();
 test('#5344 #6477 a multi-device project: in its own folder, its bench (its System, no System document)', async () => {
   await P.createProject({ name: 'cd1', kind: 'system' });
   const dir = P.projectDir('cd1');
-  assert.deepEqual([fs.existsSync(path.join(dir, 'bench', 'bench.circ.json')), fs.existsSync(path.join(dir, 'cd1.sys.json'))], [true, false]);
+  assert.deepEqual([fs.existsSync(path.join(dir, 'bench.circ.json')), fs.existsSync(path.join(dir, 'cd1.sys.json'))], [true, false]);
   const pj = await P.readProject('cd1');
   assert.deepEqual([pj.kind, pj.profile], [undefined, 'system']);   // (its profile, #5440)
 });

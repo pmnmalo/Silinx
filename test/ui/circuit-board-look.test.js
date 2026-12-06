@@ -29,10 +29,10 @@ const unmatched = (page, id) => page.eval((ed, pid) => {
 }, ED, id);
 
 uiTest('#5366 Circuit editor: the boards drawn as the emulators draw them, their pins on the drawings\' pins; selected, turned, fitted, printed', E, async (page) => {
-  await makeProject(env, { name: 'CircBoards', top: '', files: { 'bench/bench.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'CircBoards', top: '', files: { 'bench.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircBoards');
-  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-canvas .circ-board-art`).length === 7, [ED], { what: 'the boards drawn' });
   await page.click(`${ED} [data-act=fit]`).catch(() => page.eval(() => window.Silinx.active.circuitEditor.fit()));
   await page.screenshot(`${env.shotDir}/circuit-board-look.png`);
@@ -92,17 +92,17 @@ uiTest('#5366 Circuit editor: the boards drawn as the emulators draw them, their
   assert.equal(await page.eval((ed) => [...document.querySelectorAll(`${ed} [data-id=F1] .circ-bd-silk`)].map((t) => t.textContent).slice(0, 2).join(' '), ED), 'LD7 (G1)');
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   // (no other since; the Design's own Check, in the background, says them too)
-  assert.deepEqual((await warnings(page)).map((l) => l.replace('WARNING:Circuit - "bench/bench.circ.json": ', 'WARNING: ')).filter((l) => !said.includes(l)), [], 'no other since');
+  assert.deepEqual((await warnings(page)).map((l) => l.replace('WARNING:Circuit - "bench.circ.json": ', 'WARNING: ')).filter((l) => !said.includes(l)), [], 'no other since');
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });
 
 // #6568: the Explorer 16/32's drawing, whose colours are CSS variables, has them in the circuit too (they were the
 // System Emulator's alone: its board all black), its board's own colours in light and dark, as the emulator's
 uiTest('#6568 the Explorer 16/32 in a circuit: its PCB, its edge, its silkscreen and its LCD the emulator\'s colours, in light and dark', E, async (page) => {
-  await makeProject(env, { name: 'CircExplorer', top: '', files: { 'bench/bench.circ.json': JSON.stringify({ ...newCircuit('ex'), parts: [{ id: 'X1', type: 'explorer-1632', x: 0, y: 0 }], wires: [] }, null, 2) } });
+  await makeProject(env, { name: 'CircExplorer', top: '', files: { 'bench.circ.json': JSON.stringify({ ...newCircuit('ex'), parts: [{ id: 'X1', type: 'explorer-1632', x: 0, y: 0 }], wires: [] }, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircExplorer');
-  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=X1] .circ-board-art svg`), [ED], { what: 'the Explorer drawn' });
   // (its PCB: the drawing's first rectangle; its silkscreen's EXPLORER 16/32; a rectangle of each colour of the LCD)
   const colours = () => page.eval((ed) => {

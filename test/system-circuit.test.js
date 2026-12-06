@@ -243,11 +243,11 @@ test('#5484 an Explorer 16/32 in a circuit node: its pins the PIC24\'s (P80 RD13
 
 test('#6328 a node a board of a bench: not removed in the System, its bench\'s (any case of its label); the others, the bench itself and a node of no bench removed', () => {
   const sys = normalizeSystem({ nodes: [{ id: 'uno', kind: 'mcu', board: 'arduino-uno' }, { id: 'fpga', kind: 'fpga', board: 'basys2', module: 'top' }, { id: 'term', kind: 'terminal' },
-    { id: 'bench', kind: 'circuit', circuit: 'bench/bench.circ.json', bench: true }], links: [] });
+    { id: 'bench', kind: 'circuit', circuit: 'bench.circ.json', bench: true }], links: [] });
   const bench = normalizeCircuit({ parts: [{ id: 'M1', type: 'arduino-uno', x: 0, y: 0, label: 'UNO' }, { id: 'F1', type: 'fpga-basys2', x: 40, y: 0, label: 'fpga' }, { id: 'R1', type: 'resistor', x: 0, y: 40, label: 'term' }], wires: [] });
-  const circuits = { 'bench/bench.circ.json': bench };
-  assert.equal(benchBoardRefusal(sys, circuits, 'uno'), 'uno is a board of the bench bench/bench.circ.json: delete it there');
-  assert.equal(benchBoardRefusal(sys, circuits, 'fpga'), 'fpga is a board of the bench bench/bench.circ.json: delete it there');
+  const circuits = { 'bench.circ.json': bench };
+  assert.equal(benchBoardRefusal(sys, circuits, 'uno'), 'uno is a board of the bench bench.circ.json: delete it there');
+  assert.equal(benchBoardRefusal(sys, circuits, 'fpga'), 'fpga is a board of the bench bench.circ.json: delete it there');
   // (a part not a board labelled with a node's id; the bench itself; its circuit not read)
   assert.deepEqual([benchBoardRefusal(sys, circuits, 'term'), benchBoardRefusal(sys, circuits, 'bench'), benchBoardRefusal(sys, {}, 'uno')], [null, null, null]);
 });

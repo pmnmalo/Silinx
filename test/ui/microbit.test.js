@@ -128,9 +128,9 @@ uiTest('#6646 Emulate Bench: its sensors\' controls (the accelerometer tilts it 
 // (#6646's phase 2) the Circuit editor's part: the board on its edge connector's breakout, each pin of the part on a pin
 // of the drawing; its colours; its Part info in both languages
 uiTest('#6646 Circuit editor: the micro:bit on its breakout, its pins on the drawing\'s, its colours, its Part info; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'MbCirc', top: '', files: { 'bench/bench.circ.json': JSON.stringify({ ...newCircuit('mb'), parts: [{ id: 'MB1', type: 'microbit-v2', x: 2, y: 2 }], wires: [] }, null, 2) } });
+  await makeProject(env, { name: 'MbCirc', top: '', files: { 'bench.circ.json': JSON.stringify({ ...newCircuit('mb'), parts: [{ id: 'MB1', type: 'microbit-v2', x: 2, y: 2 }], wires: [] }, null, 2) } });
   await page.openProject('MbCirc');
-  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   await page.waitFor((ed) => !!document.querySelector(`${ed} [data-id=MB1] .circ-board-art`), [ED], { what: 'the micro:bit drawn' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
   assert.deepEqual(await unmatched(page, 'MB1'), []);

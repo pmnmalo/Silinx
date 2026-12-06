@@ -48,7 +48,7 @@ test('#6898 blinky with no board: a clock, its switches, its buttons from +5 V w
   const { pj, files } = example('blinky-fpga');
   const r = await exampleChipBench(pj, files);
   const m = JSON.parse(r.text), ucf = locsOf(files[pj.constraints]);
-  assert.equal(r.line, 'its bench bench/bench.circ.json: the XC3S250E CP132 and around it 19 part(s) on its ports, as a board would give them');
+  assert.equal(r.line, 'its bench bench.circ.json: the XC3S250E CP132 and around it 19 part(s) on its ports, as a board would give them');
   assert.deepEqual(r.unwired, []);
   assert.deepEqual(m.parts.map((p) => [p.type, p.label ?? null]), [['chip:xc3s250e-cp132', 'fpga'], ['supply', null], ['clock', 'clk'],
     ...[0, 1, 2, 3].map((i) => ['logic-switch', `sw[${i}]`]), ['button', 'btn[0]'], ['pull-down', null], ['button', 'btn[1]'], ['pull-down', null],
@@ -101,7 +101,7 @@ test('#6898 another package: the parts placed, none wired, each said', () => {
   const ports = [{ name: 'sw', dir: 'in', width: 2, msb: 1, lsb: 0 }, { name: 'led', dir: 'out', width: 1, msb: null, lsb: null }];
   const r = chipBench({ top: 'top', preferredLanguage: 'vhdl' }, chip, ports, { assignments: { 'sw<0>': { loc: 'B8' }, 'sw<1>': { loc: 'L3' }, led: { loc: 'M5' } } });
   assert.deepEqual(r.unwired, ['sw[0]', 'sw[1]', 'led']);
-  assert.equal(r.line, 'its bench bench/bench.circ.json: the XC3S250E PQ208 and around it 3 part(s) on its ports, as a board would give them; not wired, their pins not the XC3S250E PQ208\'s: sw[0], sw[1], led');
+  assert.equal(r.line, 'its bench bench.circ.json: the XC3S250E PQ208 and around it 3 part(s) on its ports, as a board would give them; not wired, their pins not the XC3S250E PQ208\'s: sw[0], sw[1], led');
   // (a QFP's pins by its own names: P1… wired)
   const q = chipCircuit(chip, ports, { 'sw<0>': 'P2', 'sw<1>': 'p3', led: 'P200' });
   assert.deepEqual(q.unwired, []);
@@ -123,14 +123,14 @@ test('#6898 the browser edition\'s New Project: the same bench and top as the se
   await ops.create({ name: 'WebChip', template: 'blinky-fpga', board: null });
   const made = (await store.load('WebChip')).files, want = await exampleChipBench(pj, files);
   // (its device's settings on its chip's part, #7191: else the server's bench)
-  const { module, constraints, lang, vhdlStandard, ...chip } = JSON.parse(made['bench/bench.circ.json']).parts[0];
+  const { module, constraints, lang, vhdlStandard, ...chip } = JSON.parse(made['bench.circ.json']).parts[0];
   assert.deepEqual([module, constraints, lang, vhdlStandard], ['top', 'constraints/top.ucf', 'vhdl', '2008']);
-  assert.deepEqual({ ...JSON.parse(made['bench/bench.circ.json']), parts: [chip, ...JSON.parse(made['bench/bench.circ.json']).parts.slice(1)] }, JSON.parse(want.text));
+  assert.deepEqual({ ...JSON.parse(made['bench.circ.json']), parts: [chip, ...JSON.parse(made['bench.circ.json']).parts.slice(1)] }, JSON.parse(want.text));
   assert.equal(made['src/top.vhd'], want.top.text);
   await ops.create({ name: 'WebChipPq', template: 'blinky-fpga', board: null, device: { family: 'spartan3e', part: 'xc3s250e', package: 'pq208', speed: '-4' } });
-  const pq = JSON.parse((await store.load('WebChipPq')).files['bench/bench.circ.json']);
+  const pq = JSON.parse((await store.load('WebChipPq')).files['bench.circ.json']);
   assert.equal(pq.parts[0].type, 'chip:xc3s250e-pq208');
   assert.match(chipBenchLine(pq), /; not wired, their pins not the XC3S250E PQ208's: clk, sw\[0\], sw\[1\], sw\[2\], sw\[3\], btn\[0\], btn\[1\], led\[0\], .*, digit3$/);
   await ops.create({ name: 'WebBoard', template: 'blinky-fpga' });
-  assert.deepEqual(JSON.parse((await store.load('WebBoard')).files['bench/bench.circ.json']).parts.map((p) => p.type), ['fpga-basys2']);
+  assert.deepEqual(JSON.parse((await store.load('WebBoard')).files['bench.circ.json']).parts.map((p) => p.type), ['fpga-basys2']);
 });

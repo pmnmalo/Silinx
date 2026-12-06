@@ -63,8 +63,8 @@ test('#5874 the Arduino\'s examples: single device projects of the Uno with its 
   for (const n of UNO) {
     const pj = JSON.parse(fs.readFileSync(path.join(EX(n), 'silinx.json'), 'utf8'));
     assert.deepEqual([pj.name, modeOf(pj), pj.board, pj.top], [n, 'board', 'arduino-uno', ''], n);
-    const sys = readSystem(fs.readFileSync(path.join(EX(n), sysName(n)), 'utf8'), { path: sysName(n) }).system;
-    assert.deepEqual(sys.nodes.map(x => [x.id, x.kind, x.board ?? x.circuit, x.firmware ?? null]), [['uno', 'mcu', 'arduino-uno', `uno/${design(n)}.hex`], ['bench', 'circuit', 'bench/bench.circ.json', null]], n);
+    const sys = readSystem(fs.readFileSync(path.join(EX(n), 'bench/bench.circ.json'), 'utf8'), { path: sysName(n) })   // (the example's, format 3's, read as its copy's at the root, #7426).system;
+    assert.deepEqual(sys.nodes.map(x => [x.id, x.kind, x.board ?? x.circuit, x.firmware ?? null]), [['uno', 'mcu', 'arduino-uno', `uno/${design(n)}.hex`], ['bench', 'circuit', 'bench.circ.json', null]], n);
     assert.deepEqual(fs.readdirSync(path.join(EX(n), 'uno')).sort(), [`${design(n)}.hex`, `${design(n)}.ino`], n);
     const fw = readFirmware(`uno/${design(n)}.hex`, fs.readFileSync(path.join(EX(n), 'uno', `${design(n)}.hex`), 'utf8'));
     assert.ok(!fw.error && fw.size > 2000 && fw.size < 32256, `${n}: a program of the flash (${fw.size} bytes)`);

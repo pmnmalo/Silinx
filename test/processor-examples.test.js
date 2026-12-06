@@ -35,8 +35,9 @@ const ok = async (name, args) => { const r = await call(name, args); assert.equa
 const fails = async (name, args, message) => { const r = await call(name, args); assert.equal(r.isError, true, r.text); assert.equal(r.text.split('\n')[0], `${name}: ${message}`); };
 const lines = t => t.split('\n').filter(l => l && !/^\[End of untrusted/.test(l));
 const EX = name => path.join(ROOT, 'examples', name);
-const sysOf = () => 'bench/bench.circ.json';   // (the examples bench-only, #6477: the System their bench's)
-const firmwareOf = name => readSystem(fs.readFileSync(path.join(EX(name), sysOf(name)), 'utf8'), { path: sysOf(name) }).system.nodes[0].firmware;
+const sysOf = () => 'bench.circ.json';   // (the examples bench-only, #6477: the System their bench's, at their copy's root, #7426)
+const EX_BENCH = 'bench/bench.circ.json';   // (the example's own, format 3's)
+const firmwareOf = name => readSystem(fs.readFileSync(path.join(EX(name), EX_BENCH), 'utf8'), { path: sysOf(name) }).system.nodes[0].firmware;
 // a project made from the example, its System's file
 async function made(example) {
   const name = `${example.replace(/-/g, '_')}_${++id}`;
@@ -93,7 +94,7 @@ test('#5874 each example: a single device project of its board alone (its System
   for (const n of PIC) {
     const pj = JSON.parse(fs.readFileSync(path.join(EX(n), 'silinx.json'), 'utf8'));
     assert.deepEqual([pj.name, modeOf(pj), processorBoardOf(pj), boardType(pj.board), pj.top, pj.constraints], [n, 'board', 'explorer-1632', 'pic24', '', null], n);
-    const r = readSystem(fs.readFileSync(path.join(EX(n), sysOf(n)), 'utf8'), { path: sysOf(n) });
+    const r = readSystem(fs.readFileSync(path.join(EX(n), EX_BENCH), 'utf8'), { path: sysOf(n) });
     assert.deepEqual([fs.readdirSync(EX(n)).filter(isSystemFile), r.system.name, r.system.links, r.system.nodes.map(x => [x.id, x.kind, x.board, x.firmware])], [[], n.replace(/-/g, '_'), [], [['pic', 'mcu', 'explorer-1632', `pic/${n.replace(/-pic24$/, '')}.hex`], ['bench', 'circuit', undefined, undefined]]], n);
     const src = firmwareOf(n).replace(/\.hex$/, '.asm'), built = assembleProgram(fs.readFileSync(path.join(EX(n), src), 'utf8'), { file: src.split('/').pop() });
     assert.deepEqual([built.errors, built.warnings, built.linked], [[], [], true], n);
@@ -130,7 +131,7 @@ test('#5874 list_examples: each one\'s Board Type; filtered by mode and Board Ty
 test('#5874 new_project_from_example: a processor board\'s example made; the refusals, nothing made', async () => {
   const a = await ok('new_project_from_example', { name: 'n1', example: 'clock-pic24' });
   assert.deepEqual(lines(a.text), ['Single device project \'n1\' made from the example clock-pic24 for the Explorer 16/32: its firmware pic/clock.hex.']);   // (its board alone on its bench: opened on its program, #6788)
-  assert.deepEqual(a.data, { project: 'n1', mode: 'board', board: 'explorer-1632', node: 'pic', firmware: 'pic/clock.hex', system: 'bench/bench.circ.json', opens: null, trusted: false });
+  assert.deepEqual(a.data, { project: 'n1', mode: 'board', board: 'explorer-1632', node: 'pic', firmware: 'pic/clock.hex', system: 'bench.circ.json', opens: null, trusted: false });
   const info = (await ok('project_info', { project: 'n1' })).data;
   assert.deepEqual([info.mode, info.board, info.nodes.map(n => [n.id, n.board])], ['board', 'explorer-1632', [['pic', 'explorer-1632'], ['bench', null]]]);
   await fails('new_project_from_example', { name: 'r1', example: 'clock-pic24', board: 'pico' }, 'board: \'pico\' is not a board of its type, PIC24 (explorer-1632)');

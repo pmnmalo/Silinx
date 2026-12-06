@@ -22,7 +22,7 @@ const problems = (page) => page.eval(() => [...document.querySelectorAll('#conso
 uiTest('#7196 Implement in…: a chip of the bench into the Basys2, its ports on its board pins\' package pins; Portuguese', () => env, async (page) => {
   await makeProject(env, { name: 'ImplIn', board: 'basys2', files: { 'basys2/src/g.vhd': G } });
   // (the chip on the bench, its a on JA1, its y on JA2)
-  const file = path.join(env.server.workspace, 'ImplIn', 'bench', 'bench.circ.json');
+  const file = path.join(env.server.workspace, 'ImplIn', 'bench.circ.json');
   setModuleParts([modulePart({ name: 'g', ports: [{ name: 'a', dir: 'in', width: 1 }, { name: 'y', dir: 'out', width: 1 }] }, 'basys2/src/g.vhd').def]);
   let m = addPart(JSON.parse(fs.readFileSync(file, 'utf8')), { type: 'module:g', at: [10, 40], id: 'U1' }).model;
   m = addWire(m, { from: 'U1.1', to: 'F1.JA1' }).model;
@@ -31,7 +31,7 @@ uiTest('#7196 Implement in…: a chip of the bench into the Basys2, its ports on
   await page.openProject('ImplIn');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
-    await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
+    await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
     await page.waitFor((ed) => document.querySelector(`${ed} [data-id=U1]`), [ED], { what: 'the chip drawn' });
     await page.eval(() => window.Silinx.active.circuitEditor.select({ id: 'U1' }));
     await page.waitFor((ed) => document.querySelector(`${ed} .circ-implement-in`), [ED], { what: 'its Implement in' });

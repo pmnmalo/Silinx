@@ -25,7 +25,7 @@ const pick = (page, label, value) => page.eval((l, v) => {
   s.value = v; s.dispatchEvent(new Event('change'));
 }, label, value);
 // (the project as saved, its device's settings read from its bench part: the project's format 3, #7191)
-const saved = async (name) => projectFromBench(JSON.parse(await readWs(env, name, 'silinx.json')), await readWs(env, name, 'bench/bench.circ.json').catch(() => null));
+const saved = async (name) => projectFromBench(JSON.parse(await readWs(env, name, 'silinx.json')), await readWs(env, name, 'bench.circ.json').catch(() => null));
 
 uiTest('#2281 Design Properties: the Preferred Language kept when a reload ends while it is open, or after its OK', E, async (page) => {
   await makeProject(env, { name: 'DlgReload', template: 'empty' });

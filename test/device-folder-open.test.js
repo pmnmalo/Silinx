@@ -48,7 +48,7 @@ test('#7013 a single device\'s project opened: its files into basys2/, its versi
   assert.ok(r.body.fileTree.includes('basys2/src/traffic.fsm.json') && !r.body.fileTree.some((f) => /^(src|sim|constraints)\//.test(f)));
   // (its drawing's link to its HDL file's new path; its bench's device named by its folder)
   assert.equal(JSON.parse(await P.readFile('Tr', 'basys2/src/traffic.fsm.json')).generatedFile, 'basys2/src/traffic.vhd');
-  assert.deepEqual(JSON.parse(await P.readFile('Tr', 'bench/bench.circ.json')).parts.filter((p) => p.type === 'fpga-basys2').map((p) => p.label), ['basys2']);
+  assert.deepEqual(JSON.parse(await P.readFile('Tr', 'bench.circ.json')).parts.filter((p) => p.type === 'fpga-basys2').map((p) => p.label), ['basys2']);
   assert.deepEqual(await reasons('Tr'), ['before-migrate'], 'its version kept first, once (its bench and its folder together)');
   // (opened again: nothing more moved, no line, no other version)
   const again = await srv.call('GET', '/projects/Tr');
@@ -83,10 +83,11 @@ test('#7013 the MCP\'s first tool on a project of before moves it too; a project
 test('#7013 left as they are: a multi-device project, a processor board\'s, a circuit, one not trusted; any project with SILINX_DEVICE_FOLDERS off', async () => {
   for (const [example, name] of [['uart-fpga-esp32', 'Mu'], ['blinky-arduino', 'Ar'], ['blinky-circuit', 'Ci']]) {
     await copyExample(example, name);
-    const before = (await P.fileTree(name)).filter((f) => f !== 'bench/bench.circ.json');
+    // (an example's bench in bench/, format 3's: moved to the root alone, said, #7426)
+    const tree = await P.fileTree(name), before = tree.filter((f) => f !== 'bench/bench.circ.json');
     const r = await srv.call('GET', `/projects/${name}`);
     assert.equal(r.status, 200);
-    assert.equal(r.body.moved, undefined, name);
+    assert.equal(r.body.moved, tree.includes('bench/bench.circ.json') ? `Project "${name}": its bench moved to its root, bench.circ.json (bench/bench.circ.json before), its version before kept.` : undefined, name);
     assert.deepEqual(before.filter((f) => !r.body.fileTree.includes(f)), [], `${name}: no file moved`);
   }
   // (a project from outside, not trusted: the user's to open as it is)
@@ -111,7 +112,7 @@ test('#7013 a new single device\'s project: its constraints, folders and bench\'
   assert.equal(pj.constraints, 'basys2/constraints/top.ucf');
   for (const d of ['basys2/src', 'basys2/sim', 'basys2/constraints']) assert.ok(fs.statSync(path.join(P.projectDir('Nw'), d)).isDirectory(), d);
   assert.ok(!fs.existsSync(path.join(P.projectDir('Nw'), 'src')), 'no src/ at its root');
-  assert.deepEqual(JSON.parse(await P.readFile('Nw', 'bench/bench.circ.json')).parts.map((p) => [p.type, p.label]), [['fpga-basys2', 'basys2']]);
+  assert.deepEqual(JSON.parse(await P.readFile('Nw', 'bench.circ.json')).parts.map((p) => [p.type, p.label]), [['fpga-basys2', 'basys2']]);
   await ok('new_source', { project: 'Nw', type: 'module', name: 'top', language: 'vhdl' });
   assert.ok((await P.fileTree('Nw')).includes('basys2/src/top.vhd'));
   await ok('set_top', { project: 'Nw', top: 'top' });
@@ -132,7 +133,7 @@ test('#7013 a project made from an FPGA example: in its device\'s folder at once
   assert.ok(pj.files.every((f) => /^basys2\/(src|sim)\//.test(f.path)), pj.files.map((f) => f.path).join(', '));
   assert.ok(!(await P.fileTree('ExT')).some((f) => /^(src|sim|constraints)\//.test(f)));
   assert.equal(JSON.parse(await P.readFile('ExT', 'basys2/src/traffic.fsm.json')).generatedFile, 'basys2/src/traffic.vhd');
-  assert.deepEqual(JSON.parse(await P.readFile('ExT', 'bench/bench.circ.json')).parts.map((p) => [p.type, p.label]), [['fpga-basys2', 'basys2']]);
+  assert.deepEqual(JSON.parse(await P.readFile('ExT', 'bench.circ.json')).parts.map((p) => [p.type, p.label]), [['fpga-basys2', 'basys2']]);
   assert.deepEqual(await reasons('ExT'), [], 'a new project: no version of before');
   // (opened: nothing more to move)
   assert.equal((await srv.call('GET', '/projects/ExT')).body.moved, undefined);
@@ -143,7 +144,7 @@ test('#7013 a project made from an FPGA example: in its device\'s folder at once
   assert.equal((await P.readProject('ExN')).constraints, 'nexys2/constraints/gates.ucf');
   await ok('new_project_from_example', { example: 'gates-fpga', name: 'ExC', board: 'none' });
   assert.equal((await P.readProject('ExC')).constraints, 'xc3s250e/constraints/gates.ucf');
-  assert.deepEqual(JSON.parse(await P.readFile('ExC', 'bench/bench.circ.json')).parts.filter((p) => /^chip:/.test(p.type)).map((p) => p.label), ['xc3s250e']);
+  assert.deepEqual(JSON.parse(await P.readFile('ExC', 'bench.circ.json')).parts.filter((p) => /^chip:/.test(p.type)).map((p) => p.label), ['xc3s250e']);
   // (a Circuit example's, a processor board's: as they are)
   await ok('new_project_from_example', { example: 'traffic-circuit', name: 'ExCi', start: 'circuit' });
   assert.ok((await P.fileTree('ExCi')).includes('src/traffic.fsm.json'));
@@ -174,13 +175,22 @@ test('#7331 a project made from a test design whose list names no source: its sr
   assert.equal(r.body.moved, undefined);
 });
 
-// #7386: a stray file written at the root src/ of a project already in its device's folder: it opens, the file moved in
-test('#7386 a project in basys2/ with a file written at the root src/ after: it opens, the file moved into basys2/src/', async () => {
-  await P.createProject({ name: 'Stray', template: 'blinky-fpga' });
-  await P.writeFile('Stray', 'src/mine.vhd', '-- mine\n');
-  const r = await srv.call('GET', '/projects/Stray');
-  assert.equal(r.status, 200, JSON.stringify(r.body));
-  const tree = await P.fileTree('Stray');
-  assert.ok(tree.includes('basys2/src/mine.vhd') && !tree.some((f) => f.startsWith('src/')), tree.join(', '));
-  assert.ok(tree.includes('basys2/src/top.vhd'), 'the folder kept');
+// #7386: a stray file written at the root src/ of a project of format 3 already in its device's folder: it opens, the file
+// moved in; one of format 4 (#7426): its root src/ the bench's, left there
+test('#7386 a project in basys2/ with a file written at the root src/ after: it opens, the file moved into basys2/src/ (format 3), left at the root (format 4)', async () => {
+  for (const [name, version] of [['Stray', 3], ['Stray4', 4]]) {
+    await P.createProject({ name, template: 'blinky-fpga' });
+    await P.writeFile(name, 'src/mine.vhd', '-- mine\n');
+    // (its silinx.json as format 3 stored it)
+    if (version === 3) {
+      const j = path.join(P.projectDir(name), 'silinx.json');
+      fs.writeFileSync(j, JSON.stringify({ ...JSON.parse(fs.readFileSync(j, 'utf8')), version }, null, 2));
+    }
+    const r = await srv.call('GET', `/projects/${name}`);
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    const tree = await P.fileTree(name);
+    if (version === 3) assert.ok(tree.includes('basys2/src/mine.vhd') && !tree.some((f) => f.startsWith('src/')), tree.join(', '));
+    else assert.ok(tree.includes('src/mine.vhd') && !tree.includes('basys2/src/mine.vhd'), tree.join(', '));
+    assert.ok(tree.includes('basys2/src/top.vhd'), 'the folder kept');
+  }
 });

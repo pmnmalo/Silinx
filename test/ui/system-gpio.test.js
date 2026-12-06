@@ -16,7 +16,7 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const CED = '.doc:not([hidden]) .circuit-editor';
 const SIM = '.doc:not([hidden])';
-const BENCH = 'bench/bench.circ.json';
+const BENCH = 'bench.circ.json';
 // (the GPIO interfaces as the System editor's + GPIO made them, their pins and direction set; no GPIO link yet)
 const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'g', nodes: [
   { id: 'fpga', kind: 'fpga', module: 'uart', board: 'basys2', variant: '250', pins: { clk: 'B8', rx: 'J3', tx: 'A3', 'btn<0>': 'G12' }, interfaces: [{ name: 'uart', kind: 'uart', tx: 'tx', rx: 'rx', baud: 9600, frame: '8N1' }, { name: 'gpio1', kind: 'gpio', pins: ['btn'], dir: 'in' }], x: 300, y: 0 },

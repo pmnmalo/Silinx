@@ -170,10 +170,10 @@ async function draw(page, n, ...pts) {
 }
 
 uiTest('#6899 Circuit editor: the Colorlight i5 under a breadboard, drawn as the Board Emulator draws it, every pin on a pad, its 5V and GND on the rails; Part info; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircI5', top: '', files: { 'bench/bench.circ.json': JSON.stringify(newCircuit('i5'), null, 2) } });
+  await makeProject(env, { name: 'CircI5', top: '', files: { 'bench.circ.json': JSON.stringify(newCircuit('i5'), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircI5');
-  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   const lib = `${ED} .circ-lib-part[data-part="fpga-colorlight-i5"]`;
   await page.waitFor((s) => document.querySelector(s), [lib], { what: 'the Boards' });
   assert.equal(await page.eval((s) => document.querySelector(s).title, lib), 'Colorlight i5: click it, then the drawing (Esc: done)');

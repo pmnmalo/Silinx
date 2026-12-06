@@ -10,7 +10,7 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
-const firmware = (pj) => JSON.parse(fs.readFileSync(path.join(env.server.workspace, pj, 'bench/bench.circ.json'), 'utf8')).parts.find((p) => p.firmware)?.firmware;
+const firmware = (pj) => JSON.parse(fs.readFileSync(path.join(env.server.workspace, pj, 'bench.circ.json'), 'utf8')).parts.find((p) => p.firmware)?.firmware;
 const problems = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR|AVISO|ERRO)/.test(l)));
 // a file's menu in the Files view: its items
 async function fileMenu(page, file) {

@@ -23,7 +23,7 @@ uiTest('#6590 a multi-device project\'s bench opens on its components: blocks, p
   await makeProject(env, { name: 'Comps', template: 'uart-avr' });
   await page.setViewport(1440, 900);
   await page.openProject('Comps');
-  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-components .circ-comp`).length === 2, [ED], { what: 'its components' });
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-comp-btn`).classList.contains('active'), ED), true);
   const b = await blocks(page);

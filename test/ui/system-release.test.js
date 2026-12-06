@@ -61,15 +61,15 @@ uiTest('#5202 a release: a multi-device project\'s System not shown, its bench s
   await page.waitFor(() => document.querySelectorAll('#hier .row').length > 0, [], { what: 'the Design pane' });
   assert.equal(await page.eval(() => [...document.querySelectorAll('#hier .row .badge')].some((b) => b.textContent === 'System')), false);
   // (Simulate Bench)
-  await page.eval(async () => { await (await import('/js/system-sim-open.js')).openSystemSimulation('bench/bench.circ.json'); });
-  await page.waitConsole(/^ERROR: cannot simulate bench\/bench\.circ\.json: Systems are not in this release yet/m);
+  await page.eval(async () => { await (await import('/js/system-sim-open.js')).openSystemSimulation('bench.circ.json'); });
+  await page.waitConsole(/^ERROR: cannot simulate bench\.circ\.json: Systems are not in this release yet/m);
   assert.equal(await page.eval(() => !!document.querySelector('.sys-sim-doc') || (window.Silinx.active?.id || '').startsWith('syssim:')), false);
   // (Check Bench)
-  await page.eval(async () => { await (await import('/js/system-open.js')).checkBench('bench/bench.circ.json'); });
-  await page.waitConsole(/^ERROR: cannot check bench\/bench\.circ\.json: Systems are not in this release yet/m);
+  await page.eval(async () => { await (await import('/js/system-open.js')).checkBench('bench.circ.json'); });
+  await page.waitConsole(/^ERROR: cannot check bench\.circ\.json: Systems are not in this release yet/m);
   // (the System Emulator too, #5212)
-  await page.eval(async () => (await import('/js/system-emu-open.js')).openSystemEmulator('bench/bench.circ.json'));
-  await page.waitConsole(/^ERROR: cannot emulate bench\/bench\.circ\.json: Systems are not in this release yet/m);
+  await page.eval(async () => (await import('/js/system-emu-open.js')).openSystemEmulator('bench.circ.json'));
+  await page.waitConsole(/^ERROR: cannot emulate bench\.circ\.json: Systems are not in this release yet/m);
   assert.equal(await page.eval(() => !!document.querySelector('.sys-emu') || (window.Silinx.active?.id || '').startsWith('sysemu:')), false);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });

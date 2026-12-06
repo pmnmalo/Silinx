@@ -85,9 +85,9 @@ test('#6644 the Pico\'s examples on the Pico 2 (new_project_from_example\'s boar
   assert.match(b.text, /^Single device project 'blinky2' made from the example blinky-pico for the Raspberry Pi Pico 2: its firmware pico\/main\.py\./);
   const info = await ok('project_info', { project: 'blinky2' });
   assert.deepEqual(info.data.nodes.map(x => [x.id, x.kind, x.board ?? null]), [['pico', 'mcu', 'pico2'], ['bench', 'circuit', null]]);
-  const bench = JSON.parse((await ok('read_file', { project: 'blinky2', path: 'bench/bench.circ.json' })).text.replace(/\n\[End of untrusted[\s\S]*$/, ''));
+  const bench = JSON.parse((await ok('read_file', { project: 'blinky2', path: 'bench.circ.json' })).text.replace(/\n\[End of untrusted[\s\S]*$/, ''));
   assert.equal(bench.parts.find(p => p.id === 'RP1').type, 'pico2');
-  const s = await ok('simulate', { project: 'blinky2', top: 'bench/bench.circ.json', time_ns: 400e6, controls: [] });
+  const s = await ok('simulate', { project: 'blinky2', top: 'bench.circ.json', time_ns: 400e6, controls: [] });
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []], s.text);
   assert.deepEqual(Object.entries(s.data.boards.bench.leds).filter(([, v]) => v === 'on').map(([k]) => k), ['LD0'], s.text);
   // (an example of another Board Type refused on it)

@@ -67,13 +67,13 @@ test('export_project / import_project: a Silinx project, its drawings and board 
   const i = await ok('import_project', { name: 'gates_s', from: out('gates-silinx.zip') });
   // (the other files: neither the sources nor the constraints, #5253; its bench, #6834)
   assert.equal(i.text, 'Imported the Silinx project as \'gates_s\': top gates, test bench tb_gates, basys2 (xc3s250ecp132-4), 2 source(s), 2 other file(s).');
-  assert.deepEqual(i.data.extra, ['basys2/src/gates.sch.json', 'bench/bench.circ.json']);
+  assert.deepEqual(i.data.extra, ['basys2/src/gates.sch.json', 'bench.circ.json']);
   assert.equal((await ok('check_syntax', { project: 'gates_s' })).text, 'Process "Check Syntax" of <gates> completed successfully (22 signals, 21 processes).');
   // a project folder (a workspace's, copied into the exchange folder)
   fs.cpSync(P.projectDir('gates'), out('gates-folder'), { recursive: true });
   const d = await ok('import_project', { name: 'gates_f', from: 'gates-folder' });
   assert.equal(d.text, 'Imported the Silinx project as \'gates_f\': top gates, test bench tb_gates, basys2 (xc3s250ecp132-4), 2 source(s), 2 other file(s).');
-  assert.deepEqual(d.data.extra, ['basys2/src/gates.sch.json', 'bench/bench.circ.json']);
+  assert.deepEqual(d.data.extra, ['basys2/src/gates.sch.json', 'bench.circ.json']);
   assert.deepEqual((await P.readProject('gates_f')).files, (await P.readProject('gates')).files);
 });
 
@@ -270,9 +270,9 @@ test('#4288 export_project kind silinx of a new project with no constraints file
   const x = await ok('export_project', { project: 'nouc_s', kind: 'silinx', path: out('nouc_s.zip') });
   assert.deepEqual(x.data.warnings, []);
   const zip = await readZip(fs.readFileSync(out('nouc_s.zip')), NODE_CODEC);
-  assert.deepEqual(zip.map(e => e.path).sort(), ['bench/bench.circ.json', 'silinx.base.json', 'silinx.json', 'xc3s250e/src/top.vhd']);   // (a copy given out: its ancestor, #4205; its bench, #6834)
+  assert.deepEqual(zip.map(e => e.path).sort(), ['bench.circ.json', 'silinx.base.json', 'silinx.json', 'xc3s250e/src/top.vhd']);   // (a copy given out: its ancestor, #4205; its bench, #6834)
   // (its constraints on its bench's part, #7191)
-  assert.match(Buffer.from(zip.find(e => e.path === 'bench/bench.circ.json').data).toString('utf8'), /"constraints": "xc3s250e\/constraints\/top\.ucf"/);
+  assert.match(Buffer.from(zip.find(e => e.path === 'bench.circ.json').data).toString('utf8'), /"constraints": "xc3s250e\/constraints\/top\.ucf"/);
   const i = await ok('import_project', { name: 'nouc_s_x', from: out('nouc_s.zip') });
   assert.deepEqual([i.data.kind, i.data.missing, i.data.warnings], ['silinx', [], []]);
 });

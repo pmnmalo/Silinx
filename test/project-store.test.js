@@ -56,7 +56,7 @@ test('#3780 a design and simulation project: the server\'s (silinx.json text, sr
   await P.createProject({ name: 'Drawn', kind: 'design' });
   const server = diskTree(P.projectDir('Drawn'));
   assert.deepEqual(under(await dump(root), 'Drawn'), sorted(server));
-  assert.deepEqual(Object.keys(server).sort(), ['bench/', 'bench/bench.circ.json', 'silinx.json', 'sim/', 'src/']);
+  assert.deepEqual(Object.keys(server).sort(), ['bench.circ.json', 'silinx.json', 'sim/', 'src/']);
   assert.equal(server['silinx.json'], projectJsonText('Drawn', pj));
   assert.deepEqual([pj.kind, pj.profile, pj.board, pj.constraints], [undefined, 'logic', null, null]);
   // (the same refusals, the same messages)
@@ -87,7 +87,7 @@ test('folder: a new empty project is the server\'s (silinx.json text, src/ sim/ 
   await P.createProject({ name: 'Empty', board: 'basys2' });
   const server = diskTree(P.projectDir('Empty'));
   assert.deepEqual(under(await dump(root), 'Empty'), sorted(server));
-  assert.deepEqual(Object.keys(server).sort(), ['basys2/', 'basys2/constraints/', 'basys2/sim/', 'basys2/src/', 'bench/', 'bench/bench.circ.json', 'silinx.json']);
+  assert.deepEqual(Object.keys(server).sort(), ['basys2/', 'basys2/constraints/', 'basys2/sim/', 'basys2/src/', 'bench.circ.json', 'silinx.json']);
   assert.equal(server['silinx.json'], projectJsonText('Empty', benchFromProject(pj, server[BENCH_PATH]).json));   // (its device's settings on its bench's part, #7191)
   // (modified: its project file's date, #1156)
   const [listed] = await ops.list();
@@ -105,7 +105,7 @@ test('#6111 a new System (Embedded / SoC, a processor board\'s single device pro
     await P.createProject({ name, kind });
     const server = diskTree(P.projectDir(name));
     assert.deepEqual(under(await dump(root), name), sorted(server));
-    assert.deepEqual(Object.keys(server).sort(), ['bench/', 'bench/bench.circ.json', 'silinx.json'], kind);   // (its bench, #6328; its bench alone, its System, #6477)
+    assert.deepEqual(Object.keys(server).sort(), ['bench.circ.json', 'silinx.json'], kind);   // (its bench, #6328; its bench alone, its System, #6477)
   }
   // (a processor board's single device project's first step: no bench, its own System written next, #6328)
   const { root, ops } = folder();
@@ -130,7 +130,7 @@ test('folder: a project from each example is the server\'s, file for file', asyn
   // (its System on its bench, #6477: the renamed example's name)
   const old = under(await dump(root), 'Ex_old');
   assert.ok(Object.keys(old).includes('pic/lcd_uart.asm'));
-  assert.equal(JSON.parse(old['bench/bench.circ.json']).system, 'uart_fpga_pic24');
+  assert.equal(JSON.parse(old['bench.circ.json']).system, 'uart_fpga_pic24');
 });
 
 // (#3710) an example made for another board (the Mimas V2: 100 MHz, its buttons and switches active low): its top's
@@ -144,9 +144,9 @@ test('folder: a project from each example for the Mimas V2: its top\'s generics 
     await ops.create({ name, template: t, board: 'mimas-v2', device: { family: 'spartan6', part: 'xc6slx9', package: 'csg324', speed: '-2' } });
     await P.createProject({ name, template: t, board: 'mimas-v2', device: { family: 'spartan6', part: 'xc6slx9', package: 'csg324', speed: '-2' } });
     const mine = under(await dump(root), name), server = diskTree(P.projectDir(name));
-    // (an example's file in the board's folder, #7013: mimas_v2/src/…; its bench where it is)
+    // (an example's file in the board's folder, #7013: mimas_v2/src/…; its bench at the root)
     // (a drawing moved with its generated file's path, written again: the same drawing)
-    const at = (f) => f.startsWith('bench/') ? f : `mimas_v2/${f}`;
+    const at = (f) => (f === 'bench/bench.circ.json' ? 'bench.circ.json' : `mimas_v2/${f}`);   // (an example's bench, format 3's, at the copy's root, #7426)
     const same = (f) => !f.endsWith('.json') ? mine[at(f)] === EXAMPLES[t].files[f]
       : JSON.stringify(JSON.parse(mine[at(f)])) === JSON.stringify(JSON.parse(EXAMPLES[t].files[f].replace(/"generatedFile": "/g, '"generatedFile": "mimas_v2/')));
     const pj = EXAMPLES[t].json, changed = Object.keys(EXAMPLES[t].files).filter(f => !same(f));
@@ -173,7 +173,7 @@ test('folder: writing, renaming (files and folders), deleting and saving keep si
   await both(() => ops.renameFile('Edit', 'xc3s250e/constraints', 'xc3s250e/ucf'), () => P.renameFile('Edit', 'xc3s250e/constraints', 'xc3s250e/ucf'));
   await both(() => ops.deleteFile('Edit', 'xc3s250e/sim/tb_a.vhd'), () => P.deleteFile('Edit', 'xc3s250e/sim/tb_a.vhd'));
   const pj = await ops.project('Edit');
-  assert.deepEqual(pj.fileTree, ['bench/bench.circ.json', 'notes.txt', 'xc3s250e/lib/deep/er/x.v', 'xc3s250e/src/b.vhd', 'xc3s250e/ucf/top.ucf']);
+  assert.deepEqual(pj.fileTree, ['bench.circ.json', 'notes.txt', 'xc3s250e/lib/deep/er/x.v', 'xc3s250e/src/b.vhd', 'xc3s250e/ucf/top.ucf']);
   await both(() => ops.saveProject('Edit', { ...pj, top: 'b' }), async () => P.writeProject('Edit', { ...await P.readProject('Edit'), top: 'b' }));
   const tree = under(await dump(root), 'Edit');
   assert.deepEqual(tree, sorted(diskTree(P.projectDir('Edit'))));
@@ -186,14 +186,14 @@ test('folder: writing, renaming (files and folders), deleting and saving keep si
   await ops.writeFile('Edit', 'notes.txt', 'again');
   assert.equal((await ops.project('Edit')).excluded.length, 0);
   await ops.deleteFile('Edit', 'xc3s250e/lib');
-  assert.deepEqual((await ops.project('Edit')).fileTree, ['bench/bench.circ.json', 'notes.txt', 'xc3s250e/src/b.vhd', 'xc3s250e/ucf/top.ucf']);
+  assert.deepEqual((await ops.project('Edit')).fileTree, ['bench.circ.json', 'notes.txt', 'xc3s250e/src/b.vhd', 'xc3s250e/ucf/top.ucf']);
   assert.deepEqual((await ops.project('Edit')).files, [{ path: 'xc3s250e/src/b.vhd', lang: 'vhdl', role: 'design' }]);
   assert.equal(Object.keys(await dump(root)).some((k) => k.startsWith('Edit/xc3s250e/lib')), false);
   // the build's files: in build/, not in the project's files; read back as bytes
   await store.writeBuild('Edit', 'build/top.bit', new Uint8Array([0, 9, 255]));
   assert.deepEqual([...await store.readBinary('Edit', 'build/top.bit')], [0, 9, 255]);
   assert.equal(await store.readBinary('Edit', 'build/none.bit'), null);
-  assert.deepEqual((await ops.project('Edit')).fileTree, ['bench/bench.circ.json', 'notes.txt', 'xc3s250e/src/b.vhd', 'xc3s250e/ucf/top.ucf']);
+  assert.deepEqual((await ops.project('Edit')).fileTree, ['bench.circ.json', 'notes.txt', 'xc3s250e/src/b.vhd', 'xc3s250e/ucf/top.ucf']);
 });
 
 test('#5198 a file\'s bytes (a firmware\'s .elf): a workspace folder\'s, every byte; the browser storage\'s refused, it keeps text only', async () => {
@@ -466,7 +466,7 @@ test('#483 normalizeProjectJson: the examples\' descriptions unchanged (but migr
     'silinx.json: constraints path outside the project dropped (["not","a","string"])',
   ]);
   assert.deepEqual(r.json, {
-    name: 'P', version: 3, profile: 'fpga', device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, board: null, top: '', simTop: '',
+    name: 'P', version: 4, profile: 'fpga', device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, board: null, top: '', simTop: '',
     files: [{ path: 'src/top.vhd', lang: 'vhdl', role: 'design' }, { path: 'sim/tb.v', lang: 'verilog', role: 'sim' }, { path: 'docs/notes.txt', lang: 'text', role: 'design' }],
     constraints: null, excluded: ['src/old.vhd'], stimuli: {}, impl: { optMode: 'Speed', optLevel: 1, startupClk: 'JtagClk' },
   });
@@ -553,7 +553,7 @@ test('#1228 #1230 a folder renamed or deleted: the files removed from the projec
 
 test('#483 the project operations refuse a path that leaves the project, in both stores, and silinx.json as a file', async () => {
   for (const make of [() => folder(), () => { const s = browserStore(memStorage()); return { ops: projectOps(() => s, EXAMPLES) }; }]) {
-    const { ops, root } = make();
+    const { ops } = make();
     await ops.create({ name: 'Trav', template: 'blinky-fpga' });
     const before = await ops.project('Trav');
     for (const [bad, message] of [['../out.v', "'../out.v': invalid path: path leaves the project ('..')"], ['/etc/passwd', "'/etc/passwd': invalid path: absolute path"],
@@ -577,10 +577,8 @@ test('#483 the project operations refuse a path that leaves the project, in both
     // put: the description normalised, silinx.json among the files ignored
     const put = await ops.put('Put', { ...emptyProjectJson('Put'), top: 'a', files: 'none', constraints: 7, extra: true }, { 'silinx.json': '{}', 'src//a.v': 'module a; endmodule' });
     assert.deepEqual(put, { ...emptyProjectJson('Put'), top: 'a', constraints: null });
-    // (in its device's folder when it opens, #7331: no board, its default chip's; a folder's put not recorded as trusted
-    // there, as it is, #4735)
-    const dir = root ? '' : 'xc3s250e/';
-    assert.deepEqual((await ops.project('Put')).fileTree.filter(f => f !== 'bench/bench.circ.json'), [`${dir}src/a.v`]);
+    // (a project of format 4: its root src/ the bench's, left there when it opens, #7426)
+    assert.deepEqual((await ops.project('Put')).fileTree.filter(f => f !== 'bench.circ.json'), ['src/a.v']);
   }
 });
 
@@ -589,7 +587,7 @@ const DESCRIPTOR_TWINS = ['SILINX.JSON', 'Silinx.json', '\u017filinx.json', '\uf
 
 test('#3034 the project operations refuse every spelling of silinx.json as a file, in both stores; src/silinx.json is a file', async () => {
   for (const make of [() => folder(), () => { const s = browserStore(memStorage()); return { ops: projectOps(() => s, EXAMPLES) }; }]) {
-    const { ops, root } = make();
+    const { ops } = make();
     await ops.create({ name: 'Twin', template: 'blinky-fpga' });
     const before = await ops.project('Twin');
     for (const t of DESCRIPTOR_TWINS) {
@@ -600,9 +598,8 @@ test('#3034 the project operations refuse every spelling of silinx.json as a fil
     assert.deepEqual(await ops.project('Twin'), before, 'nothing changed');
     // put: a twin among the files ignored, as silinx.json is
     await ops.put('Put', emptyProjectJson('Put'), { ...Object.fromEntries(DESCRIPTOR_TWINS.map(t => [t, '{"trusted":true}'])), 'src/silinx.json': '{}', 'src/a.v': 'module a; endmodule' });
-    // (in its device's folder when it opens, #7331; a folder's put not recorded as trusted there, as it is, #4735)
-    const dir = root ? '' : 'xc3s250e/';
-    assert.deepEqual((await ops.project('Put')).fileTree.filter(f => f !== 'bench/bench.circ.json'), [`${dir}src/a.v`, `${dir}src/silinx.json`]);
+    // (a project of format 4: its root src/ the bench's, left there when it opens, #7426)
+    assert.deepEqual((await ops.project('Put')).fileTree.filter(f => f !== 'bench.circ.json'), ['src/a.v', 'src/silinx.json']);
   }
 });
 
@@ -615,7 +612,7 @@ test('#3034 folder: a twin of silinx.json already in a project folder is not one
     await w.write('{"name":"Old","trusted":true}'); await w.close();
   }
   const p = await store.load('Old', { fresh: true });
-  assert.deepEqual(Object.keys(p.files).filter(k => !k.includes('/')), [], 'no file at the top of the project');
+  assert.deepEqual(Object.keys(p.files).filter(k => !k.includes('/')), [BENCH_PATH], 'no file at the top of the project but its bench');
   for (const t of DESCRIPTOR_TWINS) await assert.rejects(ops.readFile('Old', t), { message: `file '${t}' not found` });
 });
 
@@ -848,7 +845,7 @@ test('#4725 two tabs (two stores on one storage) keep each other\'s projects and
   await B.writeFile('One', 'src/d.vhd', '-- d\n');
   for (const s of [a, b, browserStore(ls)]) {
     assert.deepEqual((await s.list()).map(p => p.name), ['One', 'Two']);
-    assert.deepEqual(Object.keys((await s.load('One')).files).sort(), ['bench/bench.circ.json', 'src/a.vhd', 'src/c.vhd', 'src/d.vhd']);
+    assert.deepEqual(Object.keys((await s.load('One')).files).sort(), ['bench.circ.json', 'src/a.vhd', 'src/c.vhd', 'src/d.vhd']);
     assert.equal((await s.load('Two')).files['src/b.vhd'], '-- b\n');
   }
   await A.deleteProject('Two');
@@ -881,7 +878,7 @@ test('#4725 a damaged or unreadable entry is said, never written over; a write t
   await assert.rejects(ops.writeFile('Good', 'src/c.vhd', '-- c\n'), /^Error: browser storage is full or unavailable \(QuotaExceededError\)/);
   await assert.rejects(ops.renameProject('Good', 'Better'), /QuotaExceededError/);
   full = false;
-  assert.deepEqual(Object.keys((await s.load('Good')).files).sort(), ['bench/bench.circ.json', 'src/a.vhd', 'src/b.vhd']);
+  assert.deepEqual(Object.keys((await s.load('Good')).files).sort(), ['bench.circ.json', 'src/a.vhd', 'src/b.vhd']);
   assert.deepEqual((await ops.list()).map(p => p.name), ['Good']);
 });
 

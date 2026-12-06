@@ -27,7 +27,7 @@ const E = () => env;
 const ED = '.doc:not([hidden]) .circuit-editor', SIM = '.doc:not([hidden])';
 // (its System document migrated onto its bench when it opens, #6477: the System as the bench saves it; the other projects
 // made from that bench)
-const DOC = 'esp.sys.json', FILE = 'bench/bench.circ.json';
+const DOC = 'esp.sys.json', FILE = 'bench.circ.json';
 const PY = ['from machine import UART, Pin', 'import time', 'u = UART(2, 9600)', 'u.write(b">")', 'print("ready")',
   'while True:', '    if u.any():', '        u.write(u.read(1).upper())', '    time.sleep_ms(1)', ''].join('\n');
 
@@ -67,12 +67,12 @@ async function place(page, type, x, y) {
 const pressPart = (page, id) => page.eval((ed, i) => { const g = document.querySelector(`${ed} .circ-canvas [data-id="${i}"]`), r = g.getBoundingClientRect(); g.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 })); }, ED, id);
 const menu = (page) => page.waitFor(() => { const m = document.querySelector('body > .menu-popup'); return m && [...m.querySelectorAll('.mi')].map((x) => [x.textContent.trim(), x.classList.contains('disabled')]); }, [], { what: 'the menu' });
 const choose = (page, label) => page.eval((l) => [...document.querySelectorAll('body > .menu-popup .mi')].find((x) => x.textContent.trim() === l).click(), label);
-// Simulate Bench: its simulation in a document of its own (syssim:bench/bench.circ.json), its state
+// Simulate Bench: its simulation in a document of its own (syssim:bench.circ.json), its state
 async function simulateBench(page) {
   await page.eval((f) => import('/js/system-sim-open.js').then((m) => { m.openSystemSimulation(f); }), FILE);
-  await page.waitFor((d) => window.Silinx.active?.id === 'syssim:bench/bench.circ.json' && document.querySelector(`${d} .sys-run-for`), [SIM], { what: 'the simulation view' });
+  await page.waitFor((d) => window.Silinx.active?.id === 'syssim:bench.circ.json' && document.querySelector(`${d} .sys-run-for`), [SIM], { what: 'the simulation view' });
 }
-const simState = (page) => page.eval(() => window.SilinxApp.findDoc('syssim:bench/bench.circ.json')?.sim?.state() ?? null);
+const simState = (page) => page.eval(() => window.SilinxApp.findDoc('syssim:bench.circ.json')?.sim?.state() ?? null);
 const term = (page, id) => page.eval((d, id) => document.querySelector(`${d} .sys-term-out[data-term="${id}"]`)?.textContent ?? null, SIM, id);
 
 uiTest('#5495 #5658 the ESP32 on a System\'s bench: placed from the Parts panel, its .py in its Properties, cabled to a terminal; Simulate Bench runs it on JSPI, its console a terminal; Portuguese', E, async (page) => {
@@ -131,14 +131,14 @@ uiTest('#5495 #5658 the ESP32 on a System\'s bench: placed from the Parts panel,
   // Simulate Bench: the program's > on the terminal, its print on its console; a line typed, echoed
   await simulateBench(page);
   await page.click(`${SIM} .sys-run-for`);
-  await page.waitFor((d) => document.querySelector(`${d} .sys-term-out[data-term="term"]`)?.textContent === '>' && !window.SilinxApp.findDoc('syssim:bench/bench.circ.json').sim.state()?.running, [SIM], { what: 'its prompt', timeout: 120000 });
+  await page.waitFor((d) => document.querySelector(`${d} .sys-term-out[data-term="term"]`)?.textContent === '>' && !window.SilinxApp.findDoc('syssim:bench.circ.json').sim.state()?.running, [SIM], { what: 'its prompt', timeout: 120000 });
   assert.equal(await term(page, 'esp32.repl'), 'ready\n');
   assert.deepEqual(await page.eval((d) => [...document.querySelectorAll(`${d} .sys-term-cap`)].map((c) => c.textContent), SIM), ['esp32 · MicroPython REPL (USB)', 'term · 9600 8N1']);
   await page.click(`${SIM} .sys-term:has([data-term="term"]) .sys-term-in`);
   await page.type('hi');
   await page.key('Enter');
   await page.waitFor((d) => document.querySelector(`${d} .sys-term-out[data-term="term"]`)?.textContent === '>HI\n', [SIM], { what: 'the echo', timeout: 120000 });
-  await page.waitFor(() => !window.SilinxApp.findDoc('syssim:bench/bench.circ.json').sim.state()?.running, [], { what: 'the run ended', timeout: 120000 });
+  await page.waitFor(() => !window.SilinxApp.findDoc('syssim:bench.circ.json').sim.state()?.running, [], { what: 'the run ended', timeout: 120000 });
   const s = await simState(page);
   assert.deepEqual([s.warnings, s.errors, s.traffic.map((t) => [t.wire, t.from, t.to])], [[], [], [['c1_esp32', 'esp32.GPIO17', 'term.rx'], ['c1_term', 'term.tx', 'esp32.GPIO16']]]);
   const lines = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()).filter(Boolean));
@@ -157,11 +157,11 @@ const TICKS = ['from machine import UART, Pin', 'import time', 'u = UART(2, 9600
 async function runOn(page, backend, until = { term: 'esp32.repl', end: 'done\n' }) {
   await page.eval((b) => history.replaceState(null, '', `${location.pathname}${b ? `?esp32=${b}` : ''}${location.hash}`), backend);
   const before = await page.eval(() => document.querySelectorAll('#console-log .ln').length);
-  if (await page.eval((d) => window.Silinx.active?.id === 'syssim:bench/bench.circ.json' && !!document.querySelector(`${d} .sys-restart`), SIM)) await page.click(`${SIM} .sys-restart`);
+  if (await page.eval((d) => window.Silinx.active?.id === 'syssim:bench.circ.json' && !!document.querySelector(`${d} .sys-restart`), SIM)) await page.click(`${SIM} .sys-restart`);
   else await simulateBench(page);
   await page.waitFor((d) => document.querySelector(`${d} .sys-run-for`), [SIM], { what: 'the simulation view' });
   await page.click(`${SIM} .sys-run-for`);
-  await page.waitFor((u) => { const s = window.SilinxApp.findDoc('syssim:bench/bench.circ.json')?.sim?.state(), t = s?.terminals[u.term]; return s && !s.running && t != null && (u.is != null ? t === u.is : u.end != null ? t.endsWith(u.end) : t.includes(u.has)); }, [until], { what: `the run on ${backend ?? 'JSPI'}`, timeout: 120000 });
+  await page.waitFor((u) => { const s = window.SilinxApp.findDoc('syssim:bench.circ.json')?.sim?.state(), t = s?.terminals[u.term]; return s && !s.running && t != null && (u.is != null ? t === u.is : u.end != null ? t.endsWith(u.end) : t.includes(u.has)); }, [until], { what: `the run on ${backend ?? 'JSPI'}`, timeout: 120000 });
   const s = await simState(page);
   const said = await page.eval((n) => [...document.querySelectorAll('#console-log .ln')].slice(n).map((l) => l.textContent.trim()).filter((l) => l.includes('ESP32')), before);
   return { run: { traffic: s.traffic.map((t) => ({ wire: t.wire, bytes: t.bytes })), terminals: s.terminals, warnings: s.warnings, errors: s.errors }, said };
@@ -219,7 +219,7 @@ uiTest('#5881 #5884 regression: Simulate Bench, an ESP32 asking input(): a line 
     await page.type('pedro');
     await page.key('Enter');
     await page.waitFor((d) => document.querySelector(`${d} .sys-term-out[data-term="mcu.repl"]`)?.textContent === 'name? pedro\nhi pedro 1\ndone\n', [SIM], { what: `the answer on ${backend ?? 'JSPI'}`, timeout: 120000 });
-    await page.waitFor(() => !window.SilinxApp.findDoc('syssim:bench/bench.circ.json').sim.state()?.running, [], { what: 'the run ended', timeout: 60000 });
+    await page.waitFor(() => !window.SilinxApp.findDoc('syssim:bench.circ.json').sim.state()?.running, [], { what: 'the run ended', timeout: 60000 });
     const s = await simState(page);
     assert.deepEqual([s.warnings, s.errors], [[], []], backend ?? 'JSPI');
   }
@@ -233,7 +233,7 @@ uiTest('#5495 the uart-fpga-esp32 example: Simulate Bench, its hello echoed by t
   await page.openProject('UartEsp');
   await simulateBench(page);
   await page.click(`${SIM} .sys-run-for`);
-  await page.waitFor((d) => document.querySelector(`${d} .sys-term-out[data-term="esp.repl"]`)?.textContent === 'Hello from ESP32!\r\n' && !window.SilinxApp.findDoc('syssim:bench/bench.circ.json').sim.state()?.running, [SIM], { what: 'the echo', timeout: 240000 });
+  await page.waitFor((d) => document.querySelector(`${d} .sys-term-out[data-term="esp.repl"]`)?.textContent === 'Hello from ESP32!\r\n' && !window.SilinxApp.findDoc('syssim:bench.circ.json').sim.state()?.running, [SIM], { what: 'the echo', timeout: 240000 });
   const s = await simState(page);
   assert.deepEqual([s.warnings, s.errors, s.traffic.map((t) => [t.wire, String.fromCharCode(...t.bytes.map((b) => b.byte))])], [[], [], [['serial_esp', 'Hello from ESP32!\r\n'], ['serial_fpga', 'Hello from ESP32!\r\n']]]);
   const lines = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()).filter(Boolean));
@@ -255,14 +255,14 @@ uiTest('#5495 Emulate Bench: the ESP32 DevKitC drawn, its headers\' pins each it
   await benchProject(page, 'EspEmu', ['from machine import Pin, UART', 'import time', 'u = UART(2, 9600)', 'Pin(2, Pin.OUT).value(1)', 'Pin(4, Pin.OUT).value(0)', 'while True:', '    time.sleep_ms(1)', '    u.any()', ''].join('\n'));
   await page.eval(async () => (await import('/js/system-emulate-ui.js')).emulateSystem());
   await page.waitFor((e) => document.querySelector(`${e} [data-node=esp32] .emu-pcb`) && document.querySelector(`${e} .sys-term-in`), [EMU], { what: 'the board', timeout: 60000 });
-  assert.equal(await page.eval(() => window.Silinx.active.id), 'sysemu:bench/bench.circ.json');
+  assert.equal(await page.eval(() => window.Silinx.active.id), 'sysemu:bench.circ.json');
   assert.deepEqual(await page.eval((e) => { const b = document.querySelector(`${e} [data-node=esp32]`), r = b.querySelector('.emu-pcb').getBoundingClientRect(), svg = b.querySelector('.emu-pcb svg').innerHTML;
     return [b.querySelectorAll('.sys-pin').length, Math.round(r.width), Math.round(r.height), b.querySelector('.emu-board-note').textContent, !!b.querySelector('.sys-esp-power'),
       ['ESP32-WROOM-32', 'ESP32-DevKitC V4', 'EN', 'BOOT', '>VP<', '>TX<', '>CLK<'].filter((t) => !svg.includes(t.startsWith('>') ? t : `>${t}<`))]; }, EMU),
   [26, 514, 264, 'ESP32 DevKitC — esp32 · ESP32-WROOM-32, MicroPython (behavioural)', true, []]);
   await page.waitFor((e) => ['GPIO2', 'GPIO17'].every((p) => document.querySelector(`${e} [data-node=esp32] .sys-pin[data-pin=${p}]`)?.classList.contains('high'))
     && document.querySelector(`${e} [data-node=esp32] .sys-pin[data-pin=GPIO4]`)?.classList.contains('low'), [EMU], { what: 'its pins\' levels', timeout: 60000 });
-  const s = await page.eval(() => window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state());
+  const s = await page.eval(() => window.SilinxApp.findDoc('sysemu:bench.circ.json').emulator.state());
   assert.deepEqual([s.boards.esp32.pins.GPIO2, s.boards.esp32.pins.GPIO4, s.boards.esp32.pins.GPIO5, s.boards.esp32.led, s.warnings, s.errors], [1, 0, null, undefined, [], []]);
   // (a pin's dot under its header's pad: GPIO2 the 15th of J3, along the top edge)
   assert.deepEqual(await page.eval((e) => { const b = document.querySelector(`${e} [data-node=esp32] .emu-pcb`).getBoundingClientRect(), d = document.querySelector(`${e} [data-node=esp32] .sys-pin[data-pin=GPIO2]`).getBoundingClientRect();

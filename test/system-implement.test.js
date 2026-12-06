@@ -112,7 +112,7 @@ test('#5446 a System whose node\'s id would leave build/nodes: Implement refuses
     const name = `bad${k}`;
     await P.createProject({ name, template: 'uart-avr' });
     // (its System its bench's, #6477: the FPGA node's id its part's label)
-    const dir = P.projectDir(name), sysFile = path.join(dir, 'bench', 'bench.circ.json');
+    const dir = P.projectDir(name), sysFile = path.join(dir, 'bench.circ.json');
     const bench = JSON.parse(fs.readFileSync(sysFile, 'utf8'));
     bench.parts.find((p) => p.label === 'fpga').label = id;
     fs.writeFileSync(sysFile, JSON.stringify(bench, null, 2));
@@ -120,7 +120,7 @@ test('#5446 a System whose node\'s id would leave build/nodes: Implement refuses
     fs.mkdirSync(path.join(dir, 'build'), { recursive: true });
     const sentinels = [path.join(dir, 'keep.txt'), path.join(dir, 'build', 'keep.txt'), path.join(path.dirname(dir), `keep-${k}.txt`)];
     for (const f of sentinels) fs.writeFileSync(f, 'keep');
-    for (const node of ['*', id]) await assert.rejects(startNodeImplementation(name, { node }), { status: 400, message: `bench/bench.circ.json: ${idError(id)}` }, `${id} ${node}`);
+    for (const node of ['*', id]) await assert.rejects(startNodeImplementation(name, { node }), { status: 400, message: `bench.circ.json: ${idError(id)}` }, `${id} ${node}`);
     for (const f of sentinels) assert.equal(fs.readFileSync(f, 'utf8'), 'keep', f);
     assert.deepEqual(fs.readdirSync(path.join(dir, 'build')), ['keep.txt'], `${id}: nothing written in build/`);
   }

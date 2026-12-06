@@ -19,8 +19,8 @@ test('#5874 the Pico\'s examples: single device projects of the Pico with its sh
   for (const n of PICO) {
     const pj = JSON.parse(fs.readFileSync(path.join(EX(n), 'silinx.json'), 'utf8'));
     assert.deepEqual([pj.name, modeOf(pj), pj.board, pj.top], [n, 'board', 'pico', ''], n);
-    const sys = readSystem(fs.readFileSync(path.join(EX(n), sysName(n)), 'utf8'), { path: sysName(n) }).system;
-    assert.deepEqual(sys.nodes.map(x => [x.id, x.kind, x.board ?? x.circuit, x.firmware ?? null]), [['pico', 'mcu', 'pico', 'pico/main.py'], ['bench', 'circuit', 'bench/bench.circ.json', null]], n);
+    const sys = readSystem(fs.readFileSync(path.join(EX(n), 'bench/bench.circ.json'), 'utf8'), { path: sysName(n) })   // (the example's, format 3's, read as its copy's at the root, #7426).system;
+    assert.deepEqual(sys.nodes.map(x => [x.id, x.kind, x.board ?? x.circuit, x.firmware ?? null]), [['pico', 'mcu', 'pico', 'pico/main.py'], ['bench', 'circuit', 'bench.circ.json', null]], n);
     const m = normalizeCircuit(JSON.parse(fs.readFileSync(path.join(EX(n), 'bench/bench.circ.json'), 'utf8')));
     assert.deepEqual(m.parts.map(p => p.id), ['RP1', ...[...Array(8).keys()].map(i => `LD${i}`), ...[0, 1, 2, 3].flatMap(i => [`BTN${i}`, `RB${i}`]), 'SW0', 'SW1', 'SW2', 'SW3', 'LCD1'], n);
     assert.equal(m.parts[0].label, 'pico', n);

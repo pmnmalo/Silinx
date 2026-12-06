@@ -20,15 +20,17 @@ import { setBuildChannel, SYSTEMS_OFF } from '../core/build-channel.js';
 setBuildChannel('dev');
 after(() => setBuildChannel('dev'));
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-// an example: its silinx.json, its file tree, its bench's and constraints files' texts (its System its bench's, #6477)
-const BENCH = 'bench/bench.circ.json';
+// an example as its copy: its silinx.json, its file tree, its bench's and constraints files' texts (its System its bench's,
+// #6477; its bench at the root, #7426, the example's in bench/)
+const BENCH = 'bench.circ.json';
 function example(name) {
   const dir = path.join(ROOT, 'examples', name);
   const files = [];
   const walk = (d, rel) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const r = rel ? `${rel}/${e.name}` : e.name; if (e.isDirectory()) walk(path.join(d, e.name), r); else files.push(r); } };
   walk(dir, '');
-  const texts = Object.fromEntries(files.filter(f => /\.(sys\.json|circ\.json|ucf|xdc|pcf|lpf|cst)$/.test(f)).map(f => [f, fs.readFileSync(path.join(dir, f), 'utf8')]));
-  return { pj: JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8')), files: files.sort(), texts };
+  const at = (f) => (f === 'bench/bench.circ.json' ? BENCH : f);
+  const texts = Object.fromEntries(files.filter(f => /\.(sys\.json|circ\.json|ucf|xdc|pcf|lpf|cst)$/.test(f)).map(f => [at(f), fs.readFileSync(path.join(dir, f), 'utf8')]));
+  return { pj: JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8')), files: files.map(at).sort(), texts };
 }
 // the example's texts, its bench's board parts (its nodes) changed by `f`
 const withParts = (texts, f) => ({ ...texts, [BENCH]: JSON.stringify({ ...JSON.parse(texts[BENCH]), parts: JSON.parse(texts[BENCH]).parts.map(f) }) });
@@ -67,7 +69,7 @@ test('#5755 #6714 Board → System: the blinky example\'s board its first node, 
   assert.deepEqual([modeOf(r.project), r.project.profile, r.project.board, r.project.constraints, r.project.top, 'topSourceType' in r.project, r.project.simTop], ['system', 'system', null, null, '', false, 'tb_top']);
   assert.deepEqual(r.project.files.map(f => f.path).sort(), pj.files.map(f => `fpga/${f.path}`).sort());
   assert.deepEqual([r.down, r.lost], [false, []]);
-  assert.equal(modeChangeText('blinky', 'system', r), 'blinky: a multi-device project now (nothing lost).\n  its board the System\'s first node, fpga (basys2)\n  its files moved into the node\'s folder, fpga/ (constraints, sim, src)\n  its bench bench/bench.circ.json made, its board on it as the node fpga');
+  assert.equal(modeChangeText('blinky', 'system', r), 'blinky: a multi-device project now (nothing lost).\n  its board the System\'s first node, fpga (basys2)\n  its files moved into the node\'s folder, fpga/ (constraints, sim, src)\n  its bench bench.circ.json made, its board on it as the node fpga');
   // (the System it reads as: its bench's, the node its board part)
   assert.deepEqual(projectSystem(r.project, { files: [r.write.path], texts: { [r.write.path]: r.write.text } }).model.nodes.map(n => n.id), ['fpga', 'bench']);
   // (a Verilog project: its bench's language Verilog)
@@ -117,7 +119,7 @@ test('#6730 Circuit → System: Board then System in one step, its board asked f
   assert.deepEqual([modeOf(r.project), r.project.board, r.project.top], ['system', null, '']);
   assert.equal(modeChangeText('c', 'system', r), ['c: a multi-device project now (nothing lost).', '  its board nexys2', '  its constraints file constraints/top.ucf, to be written',
     ...r.done.slice(2).map(d => `  ${d}`)].join('\n'));
-  assert.deepEqual(r.done.slice(2), ['its board the System\'s first node, fpga (nexys2)', 'its files moved into the node\'s folder, fpga/ (constraints, src)', 'its bench bench/bench.circ.json made, its board on it as the node fpga']);
+  assert.deepEqual(r.done.slice(2), ['its board the System\'s first node, fpga (nexys2)', 'its files moved into the node\'s folder, fpga/ (constraints, src)', 'its bench bench.circ.json made, its board on it as the node fpga']);
   // (the same as Board, then System)
   const board = modeChange(CIRCUIT, 'board', { board: 'nexys2', device: NEXYS2 }).project;
   const two = modeChange(board, 'system', { files: [...files, board.constraints] });
@@ -136,9 +138,9 @@ test('#5755 #6590 System → Board: refused while its bench holds two boards and
   assert.equal(r.error, undefined);
   assert.deepEqual([modeOf(r.project), r.project.kind, r.project.profile, r.project.board, r.project.device.part, r.project.constraints, r.project.top, r.kept, r.down, r.moves, r.write],
     ['board', undefined, 'fpga', 'basys2', 'xc3s250e', 'fpga/uart.ucf', 'uart', 'fpga', true, [], null]);
-  assert.deepEqual(r.lost, ['its bench bench/bench.circ.json (it stays in the folder, out of the flow)']);
-  assert.equal(modeChangeText('uart-avr', 'board', r), 'uart-avr: a single device now (nothing deleted: what left the project stays on the disk).\n  the node fpga the project\'s (basys2)\nWARNING: lost: its bench bench/bench.circ.json (it stays in the folder, out of the flow)');
-  assert.equal(confirmText('uart-avr', 'board', r), 'going down to a single device loses, in \'uart-avr\': its bench bench/bench.circ.json (it stays in the folder, out of the flow). Give confirm true to do it (nothing is deleted from the disk).');
+  assert.deepEqual(r.lost, ['its bench bench.circ.json (it stays in the folder, out of the flow)']);
+  assert.equal(modeChangeText('uart-avr', 'board', r), 'uart-avr: a single device now (nothing deleted: what left the project stays on the disk).\n  the node fpga the project\'s (basys2)\nWARNING: lost: its bench bench.circ.json (it stays in the folder, out of the flow)');
+  assert.equal(confirmText('uart-avr', 'board', r), 'going down to a single device loses, in \'uart-avr\': its bench bench.circ.json (it stays in the folder, out of the flow). Give confirm true to do it (nothing is deleted from the disk).');
   // (the FPGA node's sources stay the project's)
   assert.deepEqual(r.project.files.map(f => f.path), pj.files.map(f => f.path));
   // (a node to keep that is not, or is no FPGA node: refused, named)
@@ -155,7 +157,7 @@ test('#5755 Board → System → Board: the same board, device, top module, cons
   assert.equal(down.error, undefined);
   assert.deepEqual([down.project.board, down.project.device, down.project.top, down.project.constraints, down.project.simTop], [pj.board, pj.device, pj.top, 'fpga/constraints/top.ucf', pj.simTop]);
   assert.deepEqual(down.project.files.map(f => f.path).sort(), pj.files.map(f => `fpga/${f.path}`).sort());
-  assert.deepEqual(down.lost, ['its bench bench/bench.circ.json (it stays in the folder, out of the flow)']);   // (its bench's, #6714)
+  assert.deepEqual(down.lost, ['its bench bench.circ.json (it stays in the folder, out of the flow)']);   // (its bench's, #6714)
 });
 
 test('#5755 Board → Circuit: the board, the constraints file and its own HDL said lost; a drawing\'s HDL kept', () => {
@@ -231,7 +233,7 @@ test('#6266 System → Board or Circuit: the kept node\'s language the project\'
   assert.equal(r.error, undefined);
   assert.equal(r.project.preferredLanguage, 'verilog');
   assert.equal(modeChangeText('uart-avr', 'board', r).split('\n').slice(0, 3).join('\n'), 'uart-avr: a single device now (nothing deleted: what left the project stays on the disk).\n  the node fpga the project\'s (basys2)\n  its Preferred Language Verilog, the node\'s (Verilog)');
-  assert.deepEqual(r.lost, ['its bench bench/bench.circ.json (it stays in the folder, out of the flow)']);
+  assert.deepEqual(r.lost, ['its bench bench.circ.json (it stays in the folder, out of the flow)']);
   // (a VHDL node in a Verilog project: VHDL, the project's VHDL standard kept; the same language: nothing said)
   const v = modeChange({ ...pj, preferredLanguage: 'verilog', vhdlStandard: '2008' }, 'board', { files, texts });
   assert.deepEqual([v.project.preferredLanguage, v.project.vhdlStandard, v.done], ['vhdl', '2008', ['the node fpga the project\'s (basys2)', 'its Preferred Language VHDL-2008, the node\'s (VHDL)']]);

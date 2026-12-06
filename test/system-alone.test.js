@@ -15,11 +15,11 @@ import { exampleSystemText } from './example-system.mjs';
 // (its System document as it was, #6477: its bench node the System's bench, as the document marked it, #6328)
 const uartAvr = () => {
   const doc = JSON.parse(exampleSystemText('uart-avr'));
-  for (const n of doc.nodes) if (n.circuit === 'bench/bench.circ.json') n.bench = true;
+  for (const n of doc.nodes) if (n.circuit === 'bench.circ.json') n.bench = true;
   return readSystem(JSON.stringify(doc)).system;
 };
 // (its bench, its UART a cable of it, #6328: the circuits a run is given)
-const BENCH = { circuits: { 'bench/bench.circ.json': normalizeCircuit(JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/uart-avr/bench/bench.circ.json'), 'utf8'))) } };
+const BENCH = { circuits: { 'bench.circ.json': normalizeCircuit(JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/uart-avr/bench/bench.circ.json'), 'utf8'))) } };
 
 // a System of every kind of link: an FPGA, a Uno, a terminal on the Uno, a circuit between the Uno and the FPGA
 const mixed = () => ({
