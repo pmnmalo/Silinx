@@ -4,9 +4,10 @@
 //   netlistSimS6(nl)    the Yosys netlist (src/fpga/netlist.js) as its cells work: LUT1 .. LUT6, INV, MUXF7 / MUXF8,
 //                       CARRY4, the FD* / LD* flip-flops and latches, IBUF / OBUF / OBUFT / BUFG, the distributed RAMs
 //                       (RAM32X1S … RAM256X1S, RAM32X1D … RAM128X1D, RAM32M, RAM64M) and shift registers (SRL16, SRL16E,
-//                       SRLC16E, SRLC32E)
+//                       SRLC16E, SRLC32E), the block RAMs (RAMB16BWER, RAMB8BWER) and DSP48A1s (fpga-sim-s6-hard.js)
 //   xdlSimS6(design)    the routed design (src/xdl.js parseXdl of open/routed.xdl): each SLICEX / SLICEL / SLICEM as UG384
-//                       describes its elements (a SLICEM's LUTs as RAMs and shift registers too, slicemMem), read from its configuration strings, and the nets of its site pins; the
+//                       describes its elements (a SLICEM's LUTs as RAMs and shift registers too, slicemMem), its block RAMs
+//                       and DSP48A1s (their settings read back from the XDL, fpga-sim-s6-hard.js), read from its configuration strings, and the nets of its site pins; the
 //                       IOBs (a port bit by its PAD) and BUFGs; the routing's own sites (route-throughs, TIEOFFs) left out
 //   compareS6(nl, design, { cycles, starts, seed, clock })   first the site pins a setting reads that no net drives
 //                       (the carry's DI or a flip-flop's D from AX … DX, a wide multiplexer's select, CE, SR, CLK): a
@@ -23,6 +24,7 @@
 // fpga-sim-s6.test.js checks the two agree).
 import { evalLut } from '../src/xdl.js';
 import { paramBits, paramInt } from '../src/fpga/netlist.js';
+import { hardModel, netlistParam, xdlParam } from './fpga-sim-s6-hard.js';
 
 export class NotModelled extends Error {}
 
@@ -38,10 +40,13 @@ export function netlistSimS6(nl) {
   for (const c of nl.cells) {
     const m = /^(FDRE|FDSE|FDCE|FDPE|LDCE|LDPE)(_1)?$/.exec(c.type);
     if (m) { ffs.push({ c, kind: m[1], neg: !!m[2], q: paramBits(c.params.INIT)?.[0] ?? (/^(FDSE|FDPE|LDPE)$/.test(m[1]) ? 1 : 0), prev: null }); continue; }
-    if (!/^(LUT[1-6]|INV|MUXF[78]|CARRY4|IBUF|IBUFG|OBUF|OBUFT|BUFG)$/.test(c.type) && !MEM_CELL.test(c.type)) throw new NotModelled(`the netlist's ${c.type} ${c.name}`);
+    if (!/^(LUT[1-6]|INV|MUXF[78]|CARRY4|IBUF|IBUFG|OBUF|OBUFT|BUFG)$/.test(c.type) && !MEM_CELL.test(c.type) && !HARD_CELL.test(c.type)) throw new NotModelled(`the netlist's ${c.type} ${c.name}`);
   }
   const p = (c, k) => v[c.pins[k]] ?? 0;
   const mems = nl.cells.filter(c => MEM_CELL.test(c.type)).map(c => netlistMem(c, p));
+  // (the block RAMs and DSP48A1s: fpga-sim-s6-hard.js's model, on the cell's parameters and its pins NAME<i>)
+  const busPin = (c, name, i) => (i === null || i === undefined ? name : c.pins[`${name}<${i}>`] !== undefined ? `${name}<${i}>` : i === 0 ? name : `${name}<${i}>`);
+  const hards = nl.cells.filter(c => HARD_CELL.test(c.type)).map(c => ({ c, m: hardModel(c.type, netlistParam(c), (name, i) => p(c, busPin(c, name, i)), NotModelled) }));
   const inv = (c, k) => p(c, k) ^ paramInt(c.params[`IS_${k}_INVERTED`]);
   const comb = () => {
     for (let it = 0; it < 500; it++) {
@@ -68,6 +73,7 @@ export function netlistSimS6(nl) {
         }
       }
       for (const m of mems) m.read(put);
+      for (const h of hards) h.m.read((name, i, x) => put(h.c.pins[busPin(h.c, name, i)], x));
       if (changed) continue;
       for (const f of ffs) if (f.kind[0] === 'L') {
         const c = f.c, g = inv(c, 'G') ^ (f.neg ? 1 : 0), ge = c.pins.GE === undefined ? 1 : inv(c, 'GE');
@@ -79,7 +85,7 @@ export function netlistSimS6(nl) {
     throw new Error('netlistSimS6: a combinational loop');
   };
   const edge = () => {
-    const next = [], writes = mems.map(m => m.edge());
+    const next = [], writes = [...mems.map(m => m.edge()), ...hards.map(h => h.m.edge())];
     for (const f of ffs) if (f.kind[0] === 'F') {
       const c = f.c, clk = inv(c, 'C') ^ (f.neg ? 1 : 0), rise = f.prev === 0 && clk === 1;
       f.prev = clk;
@@ -117,6 +123,7 @@ export function netlistSimS6(nl) {
 // 2a + 1), RAM64M (written at ADDRD, each port read at its own address); an SRL16 / SRL16E / SRLC16E / SRLC32E shifting D in
 // at address 0 on its clock's rising edge (with CE), Q the stage at A, Q15 / Q31 the last
 const MEM_CELL = /^(RAM(32|64|128|256)X1[SD]|RAM32M|RAM64M|SRL16E?|SRLC16E|SRLC32E)$/;
+const HARD_CELL = /^(RAMB16BWER|RAMB8BWER|DSP48A1)$/;
 const initBits = (x, n) => { const b = paramBits(x) || []; return Array.from({ length: n }, (_, i) => b[i] || 0); };
 function netlistMem(c, p) {
   // (an address bit by its pin's two spellings: A3, A<3>)
@@ -169,7 +176,7 @@ export function xdlSimS6(design) {
   });
   const konst = new Set(design.nets.flatMap((n, k) => (n.type === 'vcc' || n.type === 'gnd' ? [k] : [])));
   const inPorts = new Map(), outPorts = new Map();   // port bit -> net (an output: [net, tristate net])
-  const slices = [], bufgs = [];
+  const slices = [], bufgs = [], hards = [];
   for (const inst of design.insts) {
     if (ROUTING_ONLY(inst)) continue;
     const cfg = new Map(inst.cfg.map(c => [c.attr, c]));
@@ -181,6 +188,11 @@ export function xdlSimS6(design) {
       if (cfg.has('OUTBUF')) outPorts.set(pad, [netOf.get(key(inst.name, 'O')), val('TUSED') === '#OFF' ? null : netOf.get(key(inst.name, 'T'))]);
     } else if (inst.type === 'BUFG' || inst.type === 'BUFGMUX') bufgs.push({ i: netOf.get(key(inst.name, 'I0')), o: netOf.get(key(inst.name, 'O')) });
     else if (/^SLICE[XLM]$/.test(inst.type)) slices.push(sliceModel(inst, cfg, val, pin => netOf.get(key(inst.name, pin))));
+    else if (HARD_CELL.test(inst.type)) {
+      // (its site pins NAMEi, NAME for a scalar)
+      const sp = (name, i) => netOf.get(key(inst.name, i === null || i === undefined ? name : `${name}${i}`));
+      hards.push({ sp, m: hardModel(inst.type, xdlParam(cfg), (name, i) => { const n = sp(name, i); return n === undefined ? 0 : v[n]; }, NotModelled) });
+    }
     else throw new NotModelled(`the ${inst.type} ${inst.name}`);
   }
   const get = n => (n === undefined ? undefined : v[n]);
@@ -190,6 +202,7 @@ export function xdlSimS6(design) {
       const put = (n, x) => { if (n !== undefined && !konst.has(n) && v[n] !== x) { v[n] = x; changed = true; } };
       for (const b of bufgs) put(b.o, get(b.i) ?? 0);
       for (const s of slices) s.comb(get, put);
+      for (const h of hards) h.m.read((name, i, x) => put(h.sp(name, i), x));
       if (changed) continue;
       for (const s of slices) if (s.latches(get)) changed = true;
       if (!changed) return;
@@ -203,8 +216,9 @@ export function xdlSimS6(design) {
       for (const [k, x] of Object.entries(inputs)) if (inPorts.has(k) && inPorts.get(k) !== undefined) v[inPorts.get(k)] = x;
       comb();
       for (let r = 0; r < 4; r++) {
-        const next = slices.map(s => s.edge(get));
-        if (!slices.map((s, k) => s.apply(next[k])).some(Boolean)) break;
+        const next = slices.map(s => s.edge(get)), hn = hards.map(h => h.m.edge());
+        const ch = slices.map((s, k) => s.apply(next[k])).some(Boolean);
+        if (!hn.map(f => f()).some(Boolean) && !ch) break;
         comb();
       }
     },
