@@ -73,7 +73,7 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(\w+): this change affects (\d+) instances$/, '$1: esta alteração afeta $2 instâncias'],
   [/^(\w+): its virtual chip (\S+) placed on the bench$/, '$1: o seu chip virtual $2 colocado na bancada'],
   [/^Drop Module: (.+)$/, 'Largar Módulo: $1'],
-  [/^Used (\d+) time\(s\): (.+)$/, (m, n, l) => `Usado ${n} vez(es): ${l.replace(/ in /g, ' em ')}`],
+  [/^Used (\d+) time\(s\): (.+)$/, (m, n, l) => `Usado ${n} vez(es): ${l.replace(/ in /g, ' em ').replace(/(^|, )top of /g, '$1topo de ')}`],   // (a device's top, #7531)
   [/^(\S+) stopped at (\S+), at (.+?)\.$/, '$1 parado em $2, aos $3.'],
   [/^Breakpoint: (.+)$/, (m, e) => `Ponto de paragem: ${t(e)}`],
   // (the debugger's panels and lines, #6609: web/js/system-sim-view.js)

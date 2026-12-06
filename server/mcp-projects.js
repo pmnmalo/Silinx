@@ -127,7 +127,8 @@ async function moduleViews(name, pj, nodes, tree) {
   for (const f of files) if (inLibrary(f) && VIEW_RE.test(f)) libNames.add(f.split('/').pop().replace(VIEW_RE, '').toLowerCase());
   const listedOf = (id) => (circuits[BENCH_PATH]?.parts ?? []).filter((p) => String(p.label || p.id) === id).flatMap((p) => p.modules ?? []).filter((m) => libNames.has(String(m).toLowerCase()));
   const instances = tree ? U.withInstances(tree, lib, { topOf, chipsOf: (c) => U.chipsOfCircuit(circuits[c]), listedOf }) : null;
-  return { modules: U.moduleUses(lib, { modules: mods, circuits, used }).map(withSource), instances, libNames };
+  // (a device's top used there, #7531: one use per device)
+  return { modules: U.moduleUses(lib, { modules: mods, circuits, used, tops: U.deviceTops(nodes, own) }).map(withSource), instances, libNames };
 }
 // its instances' tree said: a device's row as the tree's, an instance `name : module`, a virtual chip's `[virtual]` (#7198,
 // #7418)
