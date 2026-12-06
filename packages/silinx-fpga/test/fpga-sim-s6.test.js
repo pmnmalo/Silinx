@@ -147,12 +147,12 @@ test('#7512 a SLICEM\'s wrong half, data pin or address caught: a RAM128X1S\'s h
   assert.equal(caught('srlc32e', d => repin(d, /^A[2-6]$/, p => `A${+p[1] - 1}`)), 'outputs');
 });
 
-test('what neither simulator models is refused by name: a block RAM, a DSP48A1, a SLICEM\'s WEMUX other than CE, a netlist\'s RAMB16BWER', () => {
-  assert.throws(() => xdlSimS6({ insts: [{ name: 'r', type: 'RAMB16BWER', cfg: [] }], nets: [] }), e => e instanceof NotModelled && e.message === 'the RAMB16BWER r');
-  assert.throws(() => xdlSimS6({ insts: [{ name: 'm', type: 'DSP48A1', cfg: [] }], nets: [] }), { message: 'the DSP48A1 m' });
+test('what neither simulator models is refused by name: a BSCAN, a SLICEM\'s WEMUX other than CE, a block RAM\'s width, a netlist\'s DCM_SP', () => {
+  assert.throws(() => xdlSimS6({ insts: [{ name: 'j', type: 'BSCAN', cfg: [] }], nets: [] }), e => e instanceof NotModelled && e.message === 'the BSCAN j');
   const d = memDesign('ram64x1s').design;
   d.insts.find(i => i.name === 's').cfg.find(c => c.attr === 'WEMUX').value = 'SR';
   assert.throws(() => xdlSimS6(d), { message: 'the SLICEM s\'s WEMUX SR' });
-  const nl = { ports: [], nets: [{}, {}], cells: [{ type: 'RAMB16BWER', name: 'rom', params: {}, pins: {} }] };
-  assert.throws(() => netlistSimS6(nl), e => e instanceof NotModelled && e.message === 'the netlist\'s RAMB16BWER rom');
+  assert.throws(() => xdlSimS6({ insts: [{ name: 'r', type: 'RAMB8BWER', cfg: [{ attr: 'DATA_WIDTH_A', name: '', value: '3' }] }], nets: [] }), { message: 'the RAMB8BWER\'s DATA_WIDTH_A 3' });
+  const nl = { ports: [], nets: [{}, {}], cells: [{ type: 'DCM_SP', name: 'dcm', params: {}, pins: {} }] };
+  assert.throws(() => netlistSimS6(nl), e => e instanceof NotModelled && e.message === 'the netlist\'s DCM_SP dcm');
 });
