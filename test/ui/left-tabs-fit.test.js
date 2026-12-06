@@ -72,7 +72,8 @@ uiTest('#4625 no project: the Start and Collaboration tabs both whole, sharing t
   await makeProject(env, { name: 'TabsFit', template: 'gates-fpga' });
   await page.openProject('TabsFit');
   await page.waitFor(() => !document.getElementById('left-tabs').hasAttribute('data-fit'), [], { what: 'a project: the tabs as they were' });
-  assert.equal((await row(page)).tabs.length, 6);
+  // (Start, Design, Files, Collaboration: the Libraries' tab removed, #7390; the Teaching tab hidden, #7423)
+  assert.equal((await row(page)).tabs.length, 4);
   await page.eval(() => window.SilinxApp.closeProject());
   await page.waitFor(() => !window.Silinx.project && document.documentElement.hasAttribute('data-no-project'), [], { what: 'closed' });
   await both(page, ['Start', 'Collaboration'], 'closed');
