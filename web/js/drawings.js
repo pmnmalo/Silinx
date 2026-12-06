@@ -534,9 +534,10 @@ export async function openCircuit(path) {
           const B = path === BENCH_PATH ? await import('./bench-shape-ui.js') : null, shape = B ? await B.benchBeforeSave(m) : null;
           if (shape?.refused) return { refused: true };
           // (a device placed that changes what the project is: its write and its plan one command, #7536)
-          if (shape) return B.benchChangeCommand(shape, async () => { const w = await write(m, text); if (w) setDirty(d, false); return w; });
+          if (shape && !shape.placed) return B.benchChangeCommand(shape, async () => { const w = await write(m, text); if (w) setDirty(d, false); return w; });
           if (!await write(m, text)) return { refused: true };
           setDirty(d, false);
+          if (shape?.placed) setTimeout(shape.placed);   // (a single device's sources back, #7570)
           await syncDrawingHdl(path).catch(e => log(hdlWarning(`WARNING: HDL not synchronized: ${e.message}`, path, e.message), 'warn'));
         },
         destroy: () => { problems.clear(); ed.destroy?.(); },

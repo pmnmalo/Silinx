@@ -1,8 +1,9 @@
 // Silinx - The bench decides what the project is (#6906, its phase 1: core/bench-shape.js), in the Circuit editor: the
 // bench saved with a device placed makes a circuit a single device, a second device a multi-device project, by Change
-// Mode's plans (core/mode-change.js, applied below); a device taken off stays in the project, nothing deleted (Pedro's
-// correction). Each line in the console, as the MCP's edit_circuit says it.
-import { benchChange, benchChangeText } from '/core/bench-shape.js';
+// Mode's plans (core/mode-change.js, applied below); a device taken off changes not what the project is, nothing deleted
+// (Pedro's correction; its sources out of the project, its folder kept, #7570: web/js/device-remove-ui.js). Each line in the console, as the MCP's edit_circuit says it.
+import { benchChange, benchChangeText, benchDevices } from '/core/bench-shape.js';
+import { isSystemProject } from '/core/project-kind.js';
 import { relinked } from '/core/mode-change.js';
 import { VIEW_RE } from '/core/view-hdl.js';
 import { BENCH_PATH } from '/core/system-doc.js';
@@ -15,16 +16,23 @@ import { designState } from './state-design.js';
 import { docsState } from './state-docs.js';
 
 /** The bench's change of its model `m` against the bench saved, or null; { refused } when its plan cannot be (said in
- *  the console). */
+ *  the console); { placed } (to run once it is saved) when a single device's empty bench gets a device again (#7570). */
 export async function benchBeforeSave(m) {
   const pj = S.project;
   if (!pj) return null;
   const before = await api.readFile(pj.name, BENCH_PATH).catch(() => null);
   const files = ((await api.project(pj.name).catch(() => null))?.fileTree ?? filesState.fileTree ?? []).filter((f) => !/^build\//.test(f));
   const r = before == null ? null : benchChange(pj, before, m, { files, generated: Object.keys(designState.hdlToSch || {}), deviceFolders: globalThis.SILINX_DEVICE_FOLDERS !== false });   // (#7316: as the store's, web/js/api-local.js)
-  if (!r) return null;
+  if (!r) return before == null ? null : placedAgain(pj, before, m);
   if (r.plan?.error) { appLog(`ERROR: ${BENCH_PATH}: ${r.plan.error}`, 'err'); return { refused: true }; }
   return r;
+}
+
+// a single device's empty bench given a device (its sources taken out with it, #7570): { placed }, its folder's sources back
+function placedAgain(pj, before, m) {
+  const now = benchDevices(m);
+  if (isSystemProject(pj) || benchDevices(before).length || now.length !== 1 || now[0].kind === 'instrument') return null;
+  return { placed: async () => (await import('./device-remove-ui.js')).placedSingle(now[0]) };
 }
 
 /** The plan done on the project (`name`): its files moved, its drawings' HDL paths followed, its bench written, its

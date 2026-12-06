@@ -3,10 +3,13 @@
 // on the disk and in the Files view (nothing deleted): its sources leave silinx.json (no longer compiled nor listed; a
 // drawing's file excluded, as Remove from Project's), the Library's untouched. They come back by Add to Project, or by a
 // device of the folder's name placed again (its sources back, its top when its folder has one root module). The
-// interface's (web/js/device-remove-ui.js) and the MCP server's edit_circuit's; one set of messages. Isomorphic module.
+// interface's (web/js/device-remove-ui.js) and the MCP server's edit_circuit's; one set of messages. A single device's the
+// same (the maintainer's, 2026-12-06): its folder its device's (deviceDir), its project's top modules unset with its sources.
+// Isomorphic module.
 import { fileEntry, addToProject, removeFromProject } from './project-entries.js';
 import { VIEW_RE } from './view-hdl.js';
 import { inLibrary } from './system-layout.js';
+import { deviceDir, folderBase } from './import-source.js';
 
 const under = (p, id) => String(p).startsWith(`${id}/`) && !inLibrary(p);
 // a file of a device's folder that is a source: an HDL file, a drawing
@@ -20,8 +23,8 @@ export function deviceSources(pj, tree, id) {
 }
 
 /** The devices `ids` deleted: the project `pj` (a copy) without their folders' sources; { pj, removed: [{ id, files }] }
- *  (a device with none left out). */
-export function removeDeviceSources(pj, tree, ids) {
+ *  (a device with none left out). `single`: a single device's, its project's top and test bench unset too. */
+export function removeDeviceSources(pj, tree, ids, { single = false } = {}) {
   const next = structuredClone(pj), removed = [];
   for (const id of ids) {
     const files = deviceSources(pj, tree, id);
@@ -29,7 +32,19 @@ export function removeDeviceSources(pj, tree, ids) {
     removeFromProject(next, files);
     removed.push({ id, files });
   }
+  if (single && removed.length) Object.assign(next, { top: '', simTop: '' });
   return { pj: next, removed };
+}
+
+/** A single device's folder (its part's label `label`): its project's device folder (core/import-source.js deviceDir), else
+ *  its label. */
+export const singleFolder = (pj, label) => deviceDir(pj) ?? String(label ?? '');
+
+/** The folder whose sources a single device placed on its empty bench (its part `{ label, board }`) brings back: its label's,
+ *  else its board's default (basys2), when the project's files (`tree`) hold sources there; else null. */
+export function placedFolder(pj, tree, { label, board }) {
+  const has = (id) => !!id && addDeviceSourcesBack(pj, tree, id).files.length > 0;
+  return [label, board ? folderBase(board) : null].find(has) ?? null;
 }
 
 /** The sources of the folder of the device `id` placed again that the project does not hold: { pj (a copy), files }. */

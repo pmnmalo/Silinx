@@ -4,8 +4,9 @@
 // circuit, one a single device, two or more (or an instrument: a Terminal, an MQTT broker, a System's node) a multi-device
 // project. A device placed on the bench changes the project at once, by the plans Change Mode made
 // (core/mode-change.js): a circuit's first board its single device's (Circuit → Board), a second device its multi-device
-// (Board → System, the first device's files into its folder). A device taken off the bench changes nothing: it stays in the
-// project, no file nor device deleted (Pedro's correction, 2026-12-02). Isomorphic module.
+// (Board → System, the first device's files into its folder). A device taken off the bench changes not what the project is:
+// no file deleted (Pedro's correction, 2026-12-02; its sources out of the project, its folder kept, #7570:
+// core/device-remove.js). Isomorphic module.
 import { partDefOf } from './circuit-parts.js';
 import { mcuBoard } from './system-doc.js';
 import { modeOf } from './project-mode.js';

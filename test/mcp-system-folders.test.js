@@ -180,3 +180,24 @@ test('#7570 an FPGA board deleted: its sources out of the project, its folder ke
   assert.deepEqual(await listed(), SRC);
   assert.equal(JSON.parse(await P.readFile('uc', BENCH)).parts.find((p) => p.label === 'fpga').module, 'uart');
 });
+
+test('#7588 a single device\'s board deleted: its folder\'s sources out, its top unset, said; placed again: back, its top found', async () => {
+  await P.createProject({ name: 'sd', template: 'blinky-fpga' });
+  await ok('project_info', { project: 'sd' });
+  const pj0 = await P.readProject('sd'), files0 = pj0.files.map((f) => f.path).sort();
+  assert.ok(files0.length && files0.every((f) => f.startsWith('basys2/')), files0.join(', '));
+  const part = (await bench('sd')).parts.find((p) => p.type === 'fpga-basys2');
+  const del = await circ('sd', [{ op: 'delete', id: part.id }]);
+  assert.equal(del.isError, false, del.text);
+  const line = del.text.split('\n').find((l) => l.startsWith('basys2: its sources '));
+  assert.match(line ?? del.text, /^basys2: its sources basys2\/.+ leave the project; its folder basys2\/ stays on the disk and in the Files view \(Add to Project, or a device named basys2 placed again, brings them back\)$/);
+  const pj1 = await P.readProject('sd');
+  assert.deepEqual([pj1.files, pj1.top, pj1.simTop, pj1.board], [[], '', '', 'basys2'], 'its sources out, its tops unset, still a single device');
+  assert.ok((await tree('sd')).includes('basys2/src/top.vhd'), 'its folder kept');
+  // (placed again, its default label: its board's folder's sources back, top its top)
+  const add = await circ('sd', [{ op: 'add', type: 'fpga-basys2', at: [40, 0] }]);
+  assert.equal(add.isError, false, add.text);
+  assert.ok(add.text.split('\n').some((l) => /^basys2: its folder's sources basys2\/.+ back in the project, top its top module$/.test(l)), add.text);
+  const pj2 = await P.readProject('sd');
+  assert.deepEqual([pj2.files.map((f) => f.path).sort(), pj2.top], [files0, 'top']);
+});

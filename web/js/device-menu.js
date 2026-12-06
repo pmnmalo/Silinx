@@ -49,8 +49,9 @@ export function deviceItems({ node = null, task, extra = [], pins = true, remove
     // (its Properties, #7522: its name and its language, its bench part's in the Circuit editor's side panel; a project with
     // a bench, not a processor board's before its Add Bench)
     isDesignOnly(S.project) || !(filesState.fileTree || []).includes(BENCH_PATH) ? null : { label: 'Properties…', action: () => deviceProperties(node) },
-    // (a System's node deleted from the bench: its sources asked about, #7570; the Design pane's (`remove`), not a task's tree's)
-    remove && node && (filesState.fileTree || []).includes(BENCH_PATH) ? { label: 'Delete', action: () => import('./device-remove-ui.js').then((m) => m.deleteDeviceRow(node)) } : null,
+    // (a device deleted from the bench: its sources asked about, #7570, a single device's too, #7588; the Design pane's
+    // (`remove`), not a task's tree's)
+    remove && !isDesignOnly(S.project) && (filesState.fileTree || []).includes(BENCH_PATH) ? { label: 'Delete', action: () => import('./device-remove-ui.js').then((m) => m.deleteDeviceRow(node)) } : null,
     // (an FPGA's: Design Properties are the device's, #6808; a Circuit project's its Project Properties, the project's row's)
     ...(node || isDesignOnly(S.project) ? [] : ['-', { label: 'Design Properties…', action: wizard('projectProperties') }]),
   ].filter(Boolean);

@@ -5,7 +5,8 @@
 // written back, its top with its part), the bench written without its part and silinx.json without its sources, the
 // console saying so. A device with none: no question, the same command. A device placed again on the bench, its folder's
 // sources back (and its top, its folder's one root module): addedBack. The Circuit editor's Delete, its part's menu's, the
-// Design pane's row's Delete. Loaded when used.
+// Design pane's row's Delete. A single device's the same (the maintainer's, 2026-12-06): its device's folder, its project's
+// top unset with its sources, found again when a device is placed on its empty bench (placedSingle). Loaded when used.
 import { S, findDoc, flushDoc, viewRoots, moduleInfo } from './app.js';
 import { saveProjectJson } from './design.js';
 import { api } from './api.js';
@@ -16,20 +17,22 @@ import { BENCH_PATH, partNodeKind } from '/core/system-doc.js';
 import { isSystemProject } from '/core/project-kind.js';
 import { partDef } from '/core/circuit-parts.js';
 import { deleteItems } from '/core/circuit-group.js';
-import { removeDeviceSources, addDeviceSourcesBack, folderTop, removedText, addedBackText } from '/core/device-remove.js';
+import { removeDeviceSources, addDeviceSourcesBack, folderTop, removedText, addedBackText, singleFolder, placedFolder } from '/core/device-remove.js';
 
 const tree = () => filesState.diskTree || filesState.fileTree || [];
 // a part that is a device of the bench (a board, a microcontroller: its node's folder its label), not a circuit's
 const deviceOf = (p) => { const k = partNodeKind(p, partDef(p.type)); return k && k !== 'circuit' ? String(p.label || p.id) : null; };
+// a device's folder: a System's node's its label, a single device's its project's device folder
+const folderOf = (p) => { const id = deviceOf(p); return id && !isSystemProject(S.project) ? singleFolder(S.project, id) : id; };
 
 /** The bench's parts `ids` deleted (the Circuit editor `ed` of bench.circ.json): handled here (true) when one is a device
  *  (`always`: even with no sources, the Design pane's), else false (the editor's own delete, as any part's). */
 export async function deleteDevices(ed, ids, { always = false } = {}) {
   const parts = (ed.getModel().parts ?? []).filter((p) => ids.includes(p.id));
-  const devices = parts.map(deviceOf).filter(Boolean);
-  // (a multi-device project's: a single device taken off its bench changes nothing, asks nothing, #6906)
-  if (!devices.length || !S.project || !isSystemProject(S.project)) return false;
-  const { removed } = removeDeviceSources(S.project, tree(), devices);
+  if (!S.project) return false;
+  const devices = parts.map(folderOf).filter(Boolean), single = !isSystemProject(S.project);
+  if (!devices.length) return false;
+  const { removed } = removeDeviceSources(S.project, tree(), devices, { single });
   if (!removed.length && !always) return false;
   if (removed.length && !await confirmDlg('Delete Device', `${removed.map(removedText).join('\n')}.\n\nDelete ${devices.join(', ')}? One Undo brings it back.`, { yes: 'Delete', no: 'Cancel' })) return true;
   await runAction(`Delete ${devices.join(', ')}`, async () => {
@@ -39,19 +42,20 @@ export async function deleteDevices(ed, ids, { always = false } = {}) {
     if (r.error) { commandError('Delete', r.error); return; }
     // (written as a command's: its Undo the bench back; the open bench shown what was written, web/js/docs-written.js)
     await api.writeFile(S.project.name, BENCH_PATH, JSON.stringify(r.model, null, 2));
-    const next = removeDeviceSources(S.project, tree(), devices);
-    if (next.removed.length) { Object.assign(S.project, { files: next.pj.files, excluded: next.pj.excluded, constraints: next.pj.constraints }); await saveProjectJson(); }
+    const next = removeDeviceSources(S.project, tree(), devices, { single });
+    if (next.removed.length) { Object.assign(S.project, { files: next.pj.files, excluded: next.pj.excluded, constraints: next.pj.constraints, top: next.pj.top, simTop: next.pj.simTop }); await saveProjectJson(); }
     await (await import('./project.js')).reloadProject();
     for (const x of next.removed) appLog(`Delete: ${removedText(x)}.`, 'info');
   });
   return true;
 }
 
-/** The Design pane's row's Delete of the device `node` (a System's node): its part deleted from the bench, as above. */
+/** The Design pane's row's Delete of the device `node` (a System's node; a single device's: none): its part deleted from the
+ *  bench, as above. */
 export async function deleteDeviceRow(node) {
   const { openCircuit } = await import('./drawings.js');
   await openCircuit(BENCH_PATH);
-  const ed = findDoc(`circ:${BENCH_PATH}`)?.circuitEditor, p = ed?.getModel().parts?.find((x) => deviceOf(x) === node.id);
+  const ed = findDoc(`circ:${BENCH_PATH}`)?.circuitEditor, p = ed?.getModel().parts?.find((x) => (isSystemProject(S.project) ? deviceOf(x) === node?.id : !!deviceOf(x)));
   if (p) await deleteDevices(ed, [p.id], { always: true });
 }
 
@@ -71,4 +75,11 @@ export async function addedBack(ids, setTop = null) {
     changed = true;
   }
   return changed;
+}
+
+/** A single device placed on its empty bench (its part `{ label, board }`; bench-shape-ui.js's, once the bench is saved): the
+ *  sources of its folder (its label's, else its board's) back in the project, its top its folder's one root. */
+export async function placedSingle(dev) {
+  const id = S.project && placedFolder(S.project, tree(), dev);
+  if (id) await addedBack([id], async (_, mod) => (await import('./design.js')).setTop(mod, false));
 }
