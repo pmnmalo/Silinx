@@ -28,14 +28,16 @@ uiTest('#7568 a device\'s Properties…: the bench\'s Properties panel unfolded,
   assert.equal((await state(page)).folded, true);
   await props(page, 'fpga');
   await page.waitFor((ed) => !document.querySelector(ed)?.classList.contains('props-folded'), [ED], { what: 'unfolded' });
-  assert.match((await state(page)).title ?? '', /^F1: /);
+  // (its part selected once the bench has laid out, #7623)
+  await page.waitFor((ed) => /^F1: /.test(document.querySelector(`${ed} .circ-selection h3`)?.textContent ?? ''), [ED], { what: 'F1\'s properties' });
   // a narrow window: its ☰ Properties closed, then opened by Properties…
   await page.setViewport(900, 800);
   await page.eval((ed) => { const r = document.querySelector(ed); if (r.classList.contains('side-open')) r.querySelector('.circ-props-btn').click(); }, ED);
   assert.equal((await state(page)).open, false);
   await props(page, 'uno');
   await page.waitFor((ed) => document.querySelector(ed)?.classList.contains('side-open'), [ED], { what: 'opened over the canvas' });
-  assert.match((await state(page)).title ?? '', /^M1: /);
+  // (its part selected once the bench has laid out, #7623)
+  await page.waitFor((ed) => /^M1: /.test(document.querySelector(`${ed} .circ-selection h3`)?.textContent ?? ''), [ED], { what: 'M1\'s properties' });
   await page.setViewport(1440, 900);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 });
