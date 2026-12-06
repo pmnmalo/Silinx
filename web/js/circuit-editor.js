@@ -21,7 +21,7 @@ import { viewGestures } from './view-gestures.js';
 import { sv } from './dom.js';
 import { mountSideFold } from './side-fold.js';
 import { normalizeCircuit, newCircuit, circuitCounts } from '/core/circuit.js';
-import { partDef, nudged, partPins, partHoles, partCorners } from '/core/circuit-parts.js';
+import { partPins, partHoles } from '/core/circuit-parts.js';
 import { addPart, movePart, rotatePart, deleteItem } from '/core/circuit-edit.js';
 import { mountCircuitOptions } from './circuit-options.js';
 import { mountCircuitClip } from './circuit-clip.js';
@@ -30,9 +30,10 @@ import { mountCircuitTry } from './circuit-try.js';
 import { wireDragStart, wireDragTo, bendRemoved } from './circuit-wire-drag.js';
 import { checkCircuit } from '/core/circuit-check.js';
 import { clone } from '/core/util.js';
-import { drawCircuit, draftSvg, P } from './circuit-draw.js';
+import { drawCircuit, draftSvg, circuitBounds, P } from './circuit-draw.js';
+import { tryInput } from './circuit-try-input.js';
 import { addStyledWire } from '/core/circuit-route.js';
-import { mountCircuitToolbar } from './circuit-toolbar.js';
+import { mountCircuitToolbar, circuitSimBar, readOnlyTools } from './circuit-toolbar.js';
 import { mountCircuitSide } from './circuit-side.js';
 import { mountCircuitParts } from './circuit-parts-panel.js';
 import { mountCircuitCables } from './circuit-cables-ui.js';
@@ -72,13 +73,7 @@ export function mountCircuitEditor(container, opts = {}) {
   });
   // the Try it bar (#4067, as the schematic's): above the canvas while trying it, its Reset (from time 0) and Stop (Esc);
   // its time in the status line
-  const simBar = h('div', { class: 'circ-simbar', hidden: true },
-    h('span', { class: 'circ-sim-badge' }, 'Try it'),
-    btn('Reset', 'Start the simulation again from time 0', () => { if (tryIt.sim()) startSim(); }, 'circ-reset'),
-    // (ngspice, #5386: an analog circuit's run so far, on the local server; its lines in the console)
-    btn('ngspice', 'Simulate the run so far again with ngspice, from time 0: one way (the digital outputs as Silinx simulated them); its voltmeters and oscilloscope channels in the console', () => tryIt.ngspice(), 'circ-ngspice'),
-    h('span', { class: 'asm-spacer' }),
-    btn('Stop', 'Stop trying it out and go back to editing the circuit (Esc)', () => stopSim(), 'circ-stop'));
+  const simBar = circuitSimBar({ btn, reset: () => { if (tryIt.sim()) startSim(); }, ngspice: () => tryIt.ngspice(), stop: () => stopSim() });
   const world = sv('g', { class: 'circ-world' });
   const svg = sv('svg', { class: 'asm-canvas circ-canvas' }, world);
   const canvasWrap = h('div', { class: 'asm-canvas-wrap' }, svg);
@@ -95,15 +90,7 @@ export function mountCircuitEditor(container, opts = {}) {
     h('section', { class: 'asm-section circ-circuit' }, h('h3', {}, 'Circuit'), circBody));
   mountSideFold({ root, side, key: 'silinx.circuit.props.folded' });
   root.append(toolbar, h('div', { class: 'asm-body' }, parts.side, h('div', { class: 'asm-main' }, simBar, canvasWrap), side), info.el);
-  if (readOnly) {
-    root.classList.add('asm-readonly');
-    for (const g of [tools.select.parentElement, tools.select.parentElement.nextElementSibling, rotBtn.parentElement, rotBtn.parentElement.nextElementSibling, tplBtn.parentElement, tplBtn.parentElement.nextElementSibling]) g.hidden = true;
-    keepBox.closest('label').hidden = true;   // (Show inside kept: how it is drawn)
-    parts.side.hidden = true;
-    toolbar.querySelector('.circ-parts-btn').style.display = 'none';
-    for (const g of [toolbar.querySelector('.circ-check').parentElement]) g.hidden = true;
-    if (opts.banner) toolbar.append(opts.banner);
-  }
+  if (readOnly) readOnlyTools({ root, tools, rotBtn, tplBtn, keepBox, parts, toolbar, banner: opts.banner });
 
   // (a multi-device project's bench: its cables drawn, the Cable tool, #6328: circuit-cables-ui.js)
   cables = mountCircuitCables({ M: () => M, bench: opts.bench, applyEdit: (...a) => applyEdit(...a), setTool: (...a) => setTool(...a), status });
@@ -152,7 +139,6 @@ export function mountCircuitEditor(container, opts = {}) {
   function startSim() { tryIt.startSim(); }
   function stopSim() { tryIt.stopSim(); }
   function setInput(...a) { tryIt.setInput(...a); }
-  function runSim() { tryIt.runSim(); }
   function tryState() { return tryIt.tryState(); }
   function setTryState(...a) { return tryIt.setTryState(...a); }
   function toggleSim() { tryIt.toggleSim(); }
@@ -205,21 +191,8 @@ export function mountCircuitEditor(container, opts = {}) {
     root.focus({ preventScroll: true });
     fitted = true;
     const w = toWorld(e.clientX, e.clientY), g = toGrid(w), t = hit(e), sim = tryIt.sim();
-    if (sim && t?.input) {
-      // (a temperature sensor's − and +, #5342: a degree less or more, now)
-      if (t.input === 'temp-up' || t.input === 'temp-down') { sim.setTemp(t.id, sim.sensors()[t.id].temp + (t.input === 'temp-up' ? 1 : -1)); runSim(); }
-      // (what a part senses, its − and +, #5456: an ultrasonic sensor's object 5 cm nearer or farther, a DHT's temperature
-      // and humidity, #5470, its lever which; now)
-      else if (t.input === 'sense-up' || t.input === 'sense-down') { const x = partDef(M.parts.find((q) => q.id === t.id).type).sense[t.lever || 0]; sim.setSensed(t.id, x.prop, nudged(x, sim.sensed(t.id, x.prop), t.input === 'sense-up' ? 1 : -1)); runSim(); }
-      // (a rotary encoder's ↺ and ↻, #5451: a detent each way)
-      else if (t.input === 'enc-cw' || t.input === 'enc-ccw') tryIt.turn(t.id, t.input === 'enc-cw' ? 1 : -1);
-      // (an oscilloscope's knobs, a click on its screen: a cursor, #5383)
-      else if (t.input.startsWith('scope-')) { const r = e.target.closest('[data-input=scope-screen]')?.getBoundingClientRect(); tryIt.scopeInput(t.id, t.input, r ? (e.clientX - r.left) / r.width : 0); }
-      else if (t.input === 'switch') setInput(t.id, !sim.inputs()[t.id]);
-      else if (t.input === 'dip') setInput(t.id, !sim.inputs()[t.id][t.lever], t.lever);
-      else { setInput(t.id, true, t.lever); drag = { kind: 'press', id: t.id, lever: t.lever }; }   // (a button, a keypad's key, #5364)
-      return;
-    }
+    // (an input of the part under the pointer clicked while trying it: circuit-try-input.js; a button held, its press)
+    if (sim && t?.input) { const d = tryInput(t, e, { M, sim, tryIt }); if (d) drag = d; return; }
     if ((readOnly || sim) && tool !== 'select') setTool('select');
     if (tool.startsWith('place:')) { const type = tool.slice(6); const r = addPart(M, { type, at: g, props: placedLanguage(type) }); setTool('select'); if (applyEdit(r, r.id ? { kind: 'part', id: r.id } : null)) cables?.placed(r.id); return; }   // (a board on a bench: its node, #6328)
     if (tool === 'cable') { cables.click(t, e); return; }   // (a board's interface, then the other's, #6328)
@@ -282,13 +255,7 @@ export function mountCircuitEditor(container, opts = {}) {
   mountCircuitKeys({ root, readOnly, sel: () => sel, sim: tryIt.sim, tool: () => tool, draft: () => draft, clip, undo, redo, deleteSelection, stopSim, endWire, setTool, rotateSelection, zoomBtn, fit });
 
   function bounds() {
-    if (comp?.box) return comp.box;   // (the component view's, #6590)
-    const xs = [], ys = [];
-    for (const p of M.parts) for (const q of [...partPins(p), ...partHoles(p)]) { xs.push(q.x); ys.push(q.y); }
-    // (a board's, an LCD's body larger than its pins, #5330)
-    for (const p of M.parts) for (const [x, y] of partCorners(p)) { xs.push(x); ys.push(y); }
-    for (const w of M.wires) for (const [x, y] of w.points) { xs.push(x); ys.push(y); }
-    return xs.length ? { l: (Math.min(...xs) - 4) * P, r: (Math.max(...xs) + 3) * P, t: (Math.min(...ys) - 3) * P, b: (Math.max(...ys) + 3) * P } : null;
+    return comp?.box ?? circuitBounds(M);   // (the component view's, #6590)
   }
   function fit() {
     const r = svg.getBoundingClientRect(), b = bounds();

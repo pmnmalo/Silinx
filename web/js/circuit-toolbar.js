@@ -48,3 +48,27 @@ export function mountCircuitToolbar(ctx) {
     more.el);
   return { tools, delBtn, rotBtn, tplBtn, checkBtn, simBtn, compBtn, zoomLbl, info, toolbar };
 }
+
+/** The Try it bar (#4067, as the schematic's; moved from mountCircuitEditor as it was, #7521): above the canvas while
+ *  trying it, its Reset (from time 0), ngspice and Stop (Esc); its time in the status line. */
+export function circuitSimBar({ btn, reset, ngspice, stop }) {
+  return h('div', { class: 'circ-simbar', hidden: true },
+    h('span', { class: 'circ-sim-badge' }, 'Try it'),
+    btn('Reset', 'Start the simulation again from time 0', () => reset(), 'circ-reset'),
+    // (ngspice, #5386: an analog circuit's run so far, on the local server; its lines in the console)
+    btn('ngspice', 'Simulate the run so far again with ngspice, from time 0: one way (the digital outputs as Silinx simulated them); its voltmeters and oscilloscope channels in the console', () => ngspice(), 'circ-ngspice'),
+    h('span', { class: 'asm-spacer' }),
+    btn('Stop', 'Stop trying it out and go back to editing the circuit (Esc)', () => stop(), 'circ-stop'));
+}
+
+/** A read-only editor's toolbar (moved from mountCircuitEditor as it was, #7521): its editing tools, Keep connections, the
+ *  Parts panel and Check hidden (Show inside kept: how it is drawn), its banner at the toolbar's right end. */
+export function readOnlyTools({ root, tools, rotBtn, tplBtn, keepBox, parts, toolbar, banner }) {
+  root.classList.add('asm-readonly');
+  for (const g of [tools.select.parentElement, tools.select.parentElement.nextElementSibling, rotBtn.parentElement, rotBtn.parentElement.nextElementSibling, tplBtn.parentElement, tplBtn.parentElement.nextElementSibling]) g.hidden = true;
+  keepBox.closest('label').hidden = true;   // (Show inside kept: how it is drawn)
+  parts.side.hidden = true;
+  toolbar.querySelector('.circ-parts-btn').style.display = 'none';
+  for (const g of [toolbar.querySelector('.circ-check').parentElement]) g.hidden = true;
+  if (banner) toolbar.append(banner);
+}
