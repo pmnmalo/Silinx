@@ -95,3 +95,15 @@ test('#6314 every board part of the circuits (core/circuit-boards.js) names a no
   }
   assert.ok(BOARD_PARTS.length >= 8);
 });
+
+test('#7547 a multi-device project\'s bench at its root holding no board yet: its assembly still (the Design pane\'s top); elsewhere, or a single device\'s, none', () => {
+  const bench = JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', parts: [], wires: [] });
+  const nodes = [{ id: 'bench', kind: 'circuit', files: ['bench.circ.json'] }];
+  assert.deepEqual(projectAssemblies(nodes, { 'bench.circ.json': bench }), [{ node: 'bench', circuit: 'bench.circ.json', devices: [] }]);
+  // (a circuit elsewhere with no board, a processor board's single device bench: no assembly, as before)
+  assert.deepEqual(projectAssemblies([{ id: 'leds', kind: 'circuit', files: ['leds/leds.circ.json'] }], { 'leds/leds.circ.json': bench }), []);
+  assert.deepEqual(projectAssemblies(nodes, { 'bench.circ.json': bench }, { board: 'arduino-uno' }), []);
+  // (unreadable: none)
+  assert.deepEqual(projectAssemblies(nodes, { 'bench.circ.json': '{' }), []);
+  assert.deepEqual(projectAssemblies(nodes, { 'bench.circ.json': 'null' }), []);
+});

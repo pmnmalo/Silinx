@@ -76,6 +76,10 @@ export function fileDevices() {
 // the bench's node alone, its place's (#7427: its own modules at the root)
 const BENCH_NODE = { nodes: [{ id: 'bench', kind: 'circuit', circuit: BENCH_PATH, bench: true }] };
 
+/** The devices of the open multi-device project (#7547: the console's line as it opens): their ids, its bench's and
+ *  instruments' left out (a node on a board, or a device's own chip); [] for another project. */
+export const systemDevices = () => (systemProject() ? shownNodes().nodes.filter(n => n.board || n.device).map(n => n.id) : []);
+
 /** The folder of the open multi-device project's first microcontroller node (#5488: its id), or null. */
 export const mcuFolder = () => (systemProject() ? shownNodes().nodes.find(n => n.kind === 'mcu')?.id ?? null : null);
 

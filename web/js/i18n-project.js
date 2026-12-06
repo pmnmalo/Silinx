@@ -26,6 +26,8 @@ export const PROJECT_PT_PATTERNS = [
   [/^Project "(.+)" opened \(a design and simulation project, no FPGA\)\.$/, 'Projeto "$1" aberto (um projeto de desenho e simulação, sem FPGA).'],
   [/^Project "(.+)" opened \((\S+)\)\.$/, 'Projeto "$1" aberto ($2).'],
   [/^Project "(.+)" opened \(the (.+) board\)\.$/, 'Projeto "$1" aberto (a placa $2).'],   // (a processor board's, #5756)
+  [/^Project "(.+)" opened \(a multi-device project: (.+)\)\.$/, 'Projeto "$1" aberto (um projeto multidispositivo: $2).'],   // (#7547)
+  [/^Project "(.+)" opened \(a multi-device project, no device on its bench yet\)\.$/, 'Projeto "$1" aberto (um projeto multidispositivo, ainda sem dispositivos na bancada).'],
   // (its files moved into its device's folder as it opened, #7013: core/device-folder.js deviceFolderLine)
   [/^Project "(.+)": its files moved into its device's folder, (\S+)\/ \((.+)\), its version before kept\.$/, 'Projeto "$1": os seus ficheiros foram movidos para a pasta do seu dispositivo, $2/ ($3), guardada antes a sua versão.'],
   // (its bench moved to its root, format 4's, #7426; the modules its devices list moved into its Library, #7428)
