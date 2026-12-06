@@ -13,8 +13,8 @@ const ATTRIBUTES = { type: 'object', additionalProperties: { type: 'object', pro
   description: 'The attributes of nets on a pin, those the format writes: { net: { iostandard, pull, drive, slew } }, e.g. { "led<0>": { "drive": "8" } }; "none" takes one off.' };
 const GONE = 'WARNING: constraints_wizard is deprecated (#5877): pin_planning edits the project\'s constraints file.';
 
-// the top's ports as I/O Pin Planning reads them, or the error that stops it
-async function topPorts(name, pj, top) {
+// the top's ports as I/O Pin Planning reads them, or the error that stops it (change_device's too, #7604)
+export async function topPorts(name, pj, top) {
   const { compile, elaborate } = await import('../core/compile.js');
   const { primitiveSources } = await import('../core/unisim.js');
   const { viewSourcesOf } = await import('./mcp-util.js');

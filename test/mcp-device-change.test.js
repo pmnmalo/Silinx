@@ -1,0 +1,100 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// The MCP's change_device (#7604, server/mcp-device-change.js, core/device-change.js), as the interface's Change…: a
+// multi-device project's FPGA (uart-fpga-pico's Basys2) another board, its interface, cable and constraints following
+// (the Basys 3: the same connector, its constraints XDC; the ULX3S: no Pmod, its interface and cable removed, a warning);
+// a single device's (gates-fpga's Basys2 a Nexys2): its board, device and folder as Design Properties sets them, its
+// constraints the example's own Nexys2 target's pins (scripts/example-project.mjs exampleUcf, the independent reference),
+// Check Syntax and Check Constraints with no warnings; a version kept first; the refusals.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { scratchEnv } from './server-helpers.js';
+import { exampleUcf } from './examples-lib.mjs';
+import { readPins } from '../core/constraints-format.js';
+import { BOARD_PARTS } from '../core/circuit-boards.js';
+
+let tmp;
+before(async () => { tmp = await scratchEnv('silinx-mcp-device-change-'); });
+after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+
+const { handle } = await import('../server/mcp.js');
+const P = await import('../server/projects.js');
+let id = 0;
+async function call(name, args = {}) {
+  const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
+  return { text: r.content[0].text, data: r.structuredContent, isError: r.isError };
+}
+const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
+const bench = async (name) => JSON.parse(await P.readFile(name, 'bench.circ.json'));
+const locOf = (board, pin) => BOARD_PARTS.find((d) => d.board === board).pins.find((q) => q.name === pin).loc.toUpperCase();
+const locs = (device, text) => Object.fromEntries(Object.entries(readPins(device, text).assignments).map(([k, v]) => [k, v.loc]));
+
+test('#7604 change_device: a multi-device project\'s FPGA on another board, its interface, cable and constraints following; a version kept first', async () => {
+  await ok('new_project_from_example', { example: 'uart-fpga-pico', name: 'Md' });
+  const r = await ok('change_device', { project: 'Md', device: 'fpga', board: 'basys3' });
+  assert.equal(r.text, ['fpga: its Digilent Basys2 the Digilent Basys 3 now, where it was',
+    'fpga: fpga/uart.xdc written for the Digilent Basys 3: 23 I/O(s) on the pins of the same names, 1 by Auto-assign from Board',
+    'fpga: fpga/uart.ucf kept, no longer its constraints file'].join('\n'));
+  const { untrusted, ...data } = r.data;
+  assert.ok(untrusted, 'the project\'s own text marked');
+  assert.deepEqual(data, { project: 'Md', device: 'fpga', board: 'basys3', variant: null, constraints: 'fpga/uart.xdc', warnings: [] });
+  const m = await bench('Md'), f = m.parts.find((p) => p.label === 'fpga');
+  assert.equal(f.type, 'fpga-basys3');
+  assert.equal(f.variant, undefined);
+  assert.equal(f.constraints, 'fpga/uart.xdc');
+  assert.deepEqual(m.cables, [{ id: 'serial', a: 'pico.UART0', b: 'fpga.uart' }]);
+  const pins = locs({ family: 'artix7', part: 'xc7a35t', package: 'cpg236', speed: '-1' }, await P.readFile('Md', 'fpga/uart.xdc'));
+  assert.equal(pins.tx, locOf('basys3', 'JA2'));
+  assert.equal(pins.rx, locOf('basys3', 'JA3'));
+  // (its bench checked: no warning of its interface's pins)
+  const c = await ok('check_drawing', { project: 'Md', file: 'bench.circ.json' });
+  assert.doesNotMatch(c.text, /WARNING: .*(no port of its module|JA2|JA3)/);
+  // (a version kept before it)
+  const v = await ok('versions', { project: 'Md', action: 'list' });
+  assert.match(v.text, /before Change… a device/);
+});
+
+test('#7604 change_device: a board with no Pmod, its interface and its cable removed, said as a warning', async () => {
+  await ok('new_project_from_example', { example: 'uart-fpga-pico', name: 'Mu' });
+  const r = await ok('change_device', { project: 'Mu', device: 'fpga', board: 'ulx3s' });
+  assert.deepEqual(r.data.warnings, ['WARNING: fpga: its uart removed, no connector of the Radiona ULX3S has its pins, and its cable serial']);
+  assert.match(r.text, /^fpga: its Digilent Basys2 the Radiona ULX3S \(85f\) now, where it was\nWARNING: fpga: its uart removed/);
+  const m = await bench('Mu');
+  assert.deepEqual(m.cables, []);
+  assert.deepEqual(m.parts.find((p) => p.label === 'fpga').interfaces, []);
+});
+
+test('#7604 change_device: a single device\'s board, its device, folder and constraints as its own target\'s; no warnings', async () => {
+  await ok('new_project_from_example', { example: 'gates-fpga', name: 'Sd' });
+  const r = await ok('change_device', { project: 'Sd', board: 'nexys2' });
+  assert.equal(r.text, ['basys2: its Digilent Basys2 the Digilent Nexys2 (500) now, where it was',
+    'Its device\'s folder basys2/ renamed nexys2/ with its board.',
+    'Device set to xc3s500e-4-fg320 (board nexys2); synthesis tool of Toolchain Settings.',
+    'nexys2: nexys2/constraints/gates.ucf written for the Digilent Nexys2: 6 I/O(s) on the pins of the same names, 0 by Auto-assign from Board'].join('\n'));
+  const pj = await P.readProject('Sd');
+  assert.equal(pj.board, 'nexys2');
+  assert.equal(pj.constraints, 'nexys2/constraints/gates.ucf');
+  assert.deepEqual((await bench('Sd')).parts.map((p) => [p.type, p.label]), [['fpga-nexys2', 'nexys2']]);
+  // (its pins: those of the example's own Nexys2 target)
+  const want = exampleUcf('gates-fpga', { board: 'nexys2' });
+  assert.deepEqual(locs(pj.device, await P.readFile('Sd', pj.constraints)), locs(want.device, want.text));
+  for (const [tool, args] of [['check_syntax', { project: 'Sd' }], ['check_constraints', { project: 'Sd' }]]) {
+    const c = await ok(tool, args);
+    assert.doesNotMatch(c.text, /WARNING|ERROR/, `${tool}: ${c.text}`);
+  }
+});
+
+test('#7604 change_device: its refusals', async () => {
+  await ok('new_project_from_example', { example: 'uart-fpga-pico', name: 'Mr' });
+  const no = async (args, msg) => { const r = await call('change_device', { project: 'Mr', ...args }); assert.equal(r.isError, true, r.text); assert.match(r.text, msg); };
+  await no({ device: 'pico', board: 'pico-w' }, /pico is no FPGA device: change_device changes an FPGA board for another/);
+  await no({ device: 'zz', board: 'nexys2' }, /no device 'zz' on the bench \(fpga\)/);
+  await no({ device: 'fpga', board: 'pico' }, /'pico' is no FPGA board of the bench/);
+  await no({ device: 'fpga', board: 'basys2' }, /fpga is a Digilent Basys2 \(250\) already/);
+  await ok('new_project_from_example', { example: 'uart-two-fpga', name: 'Two' });
+  const r = await call('change_device', { project: 'Two', board: 'nexys2' });
+  assert.equal(r.isError, true);
+  assert.match(r.text, /device: the bench has 2 FPGA devices \(.+\): name one/);
+  // (the bench unchanged by a refusal)
+  assert.equal((await bench('Mr')).parts.find((p) => p.label === 'fpga').type, 'fpga-basys2');
+});

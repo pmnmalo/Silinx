@@ -1,6 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The Circuit editor's part menu (#7570): a right-click (a long press) on a part selects it and offers its Properties… (its
-// Properties panel shown, #7568) and Delete (the editor's: a bench's device asked about first, web/js/device-remove-ui.js).
+// Properties panel shown, #7568), a bench's device's Change… (another board, #7604: web/js/device-change-ui.js) and Delete
+// (the editor's: a bench's device asked about first, web/js/device-remove-ui.js).
 // Not in a read-only editor, nor while trying it out. A double click on a chip that is a project module's instance (a
 // virtual chip, U2 : bool) opens its module (#7621: `openModule(name)`, its drawing, else its HDL file); a catalogue IC's
 // (74xx) none, nor while trying it out (its inputs').
@@ -8,8 +9,9 @@ import { popupMenu } from './ui.js';
 import { partDef } from '/core/circuit-parts.js';
 
 /** The part menu on the canvas `svg`: select(id) and render() the editor's selection, deleteSelection(), showProperties();
- *  a module's chip opened by `openModule(name)` (`part(id)`: the model's part). */
-export function mountPartMenu({ svg, readOnly, trying, select, render, deleteSelection, showProperties, part = null, openModule = null }) {
+ *  a module's chip opened by `openModule(name)` (`part(id)`: the model's part); `change` the bench's: { can(id) (its
+ *  command's name, or null: no Change…), run(id) } (a device's Change…, #7604), or null. */
+export function mountPartMenu({ svg, readOnly, trying, select, render, deleteSelection, showProperties, part = null, openModule = null, change = null }) {
   // (its second press, as the bend's removal: the editor draws the part again on its first, so no dblclick reaches it)
   svg.addEventListener('mousedown', (e) => {
     if (e.detail !== 2 || e.button !== 0) return;
@@ -26,6 +28,9 @@ export function mountPartMenu({ svg, readOnly, trying, select, render, deleteSel
     e.preventDefault();
     select(g.dataset.id);
     render();
-    popupMenu([{ label: 'Properties…', action: () => showProperties() }, { label: 'Delete', action: () => deleteSelection() }], e.clientX, e.clientY);
+    // (a device's Change…: its command's name, `can`'s, its Undo's and its version's, #7604)
+    const id = g.dataset.id, command = change?.can(id);
+    popupMenu([{ label: 'Properties…', action: () => showProperties() }, command ? { label: 'Change…', command, action: () => change.run(id) } : null,
+      { label: 'Delete', action: () => deleteSelection() }].filter(Boolean), e.clientX, e.clientY);
   });
 }

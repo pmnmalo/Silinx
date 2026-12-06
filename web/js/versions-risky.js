@@ -4,6 +4,8 @@
 const RISKY = [[/^Remove from Project/, 'before-remove'], [/^Delete (File|Folder)/, 'before-delete'], [/^Convert/, 'before-convert'],
   [/^(Add Copy to Project|Add Source|Import Source|Import Test Bench)/, 'before-import'], [/^Merge Contribution/, 'before-merge'], [/^(Pull|Merge Branch|Switch Branch)/, 'before-git'],
   // (a device placed on the bench changing what the project is, #7536: Change Mode's reason, gone since #6906)
-  [/^Make (Single Device|Multi-Device Project)/, 'before-mode']];
+  [/^Make (Single Device|Multi-Device Project)/, 'before-mode'],
+  // (a device changed for another, #7604: its bench, its constraints, its folder)
+  [/^Change Device/, 'before-change']];
 
 export const riskyReason = label => RISKY.find(([re]) => re.test(String(label || '')))?.[1] ?? null;

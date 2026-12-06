@@ -8,7 +8,7 @@ import { S, app, findDoc } from './app.js';
 import { deviceKind, sourceTypesOf, importsOf } from '/core/source-types.js';
 import { projectNodes } from '/core/project-nodes.js';
 import { isDesignOnly } from '/core/project-kind.js';
-import { BENCH_PATH } from '/core/system-doc.js';
+import { BENCH_PATH, mcuBoard } from '/core/system-doc.js';
 import { projectSystem } from '/core/project-system.js';
 import { designState } from './state-design.js';
 import { filesState } from './state-files.js';
@@ -19,6 +19,8 @@ const implicitNode = () => {
   // (a project's System derived, not a multi-device one: its one node, a System's with a module as its top too, #5440, #7200's step 3)
   return projectSystem(S.project, at).implicit ? projectNodes(S.project, at).nodes[0] ?? null : null;
 };
+// a device Change… changes (#7604): an FPGA's, on a board of no microcontroller or on its own chip (by its fields, #6051)
+const changeable = (n) => !!n && (n.board ? !mcuBoard(n.board) : !!n.device);
 const wizard = (f, o) => () => import('./wizards.js').then(w => w[f](o));
 
 /** Check Design: the top module's Check Syntax (disabled with no top); `system` a multi-device project's: Check Bench. */
@@ -52,6 +54,8 @@ export function deviceItems({ node = null, task, extra = [], open = null, proces
     // (its Properties, #7522: its name and its language, its bench part's in the Circuit editor's side panel; a project with
     // a bench, not a processor board's before its Add Bench)
     bench ? { label: 'Properties…', action: () => deviceProperties(node) } : null,
+    // (another board for it, #7604: an FPGA's, any family's; right after its Properties…; the Design pane's, as Delete)
+    remove && bench && changeable(n) ? { label: 'Change…', command: `Change Device ${n.id}`, action: () => import('./device-change-ui.js').then((m) => m.changeDevice(node)) } : null,
     // (a device deleted from the bench: its sources asked about, #7570, a single device's too, #7588; the Design pane's
     // (`remove`), not a task's tree's)
     remove && bench ? { label: 'Delete', action: () => import('./device-remove-ui.js').then((m) => m.deleteDeviceRow(node)) } : null,

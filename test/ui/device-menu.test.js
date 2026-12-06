@@ -41,7 +41,7 @@ uiTest('#5878 #5939 #7606 an FPGA project: the device\'s menu in Design, Impleme
   // a single device's too, #7588, not the tasks' trees')
   // (its Check Design last, #7606)
   const DEVICE = ['Add Source…', 'I/O Pin Planning', 'Properties…', 'Design Properties…', 'Check Design'];   // (its Properties…, #7522)
-  assert.deepEqual(await rowMenu(page, '#hier', dev, { seps: true }), ['Add Source…', 'Properties…', 'Delete', '—', 'Design Properties…', '—', 'Check Design']);
+  assert.deepEqual(await rowMenu(page, '#hier', dev, { seps: true }), ['Add Source…', 'Properties…', 'Change…', 'Delete', '—', 'Design Properties…', '—', 'Check Design']);
   const pjMenu = await rowMenu(page, '#hier', 'DevMenu');
   assert.ok(pjMenu.includes('Check Design'), 'the project\'s Check Design');
   // (the project's row: Project Properties…, its name and mode, no Design Properties…, #6808)
@@ -49,7 +49,7 @@ uiTest('#5878 #5939 #7606 an FPGA project: the device\'s menu in Design, Impleme
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
-    assert.deepEqual(await rowMenu(page, '#hier', dev), ['Adicionar Fonte…', 'Propriedades…', 'Apagar', 'Propriedades do Desenho…', 'Verificar Projeto']);
+    assert.deepEqual(await rowMenu(page, '#hier', dev), ['Adicionar Fonte…', 'Propriedades…', 'Alterar…', 'Apagar', 'Propriedades do Desenho…', 'Verificar Projeto']);
     assert.ok((await rowMenu(page, '#hier', 'DevMenu')).includes('Propriedades do Projeto…'));
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   // the tasks' trees: the same device's menu, each task's own items first (its bar's before #5939: the project's its I/O Pin
@@ -115,11 +115,11 @@ uiTest('#5878 #5939 #7606 a System: each node\'s device items in its menu (an FP
   // processes in no task's tree last (#6423: its module's Check Syntax and View RTL Schematic))
   // (no I/O Pin Planning in the Design pane, #6808: the tasks' trees')
   // (its Delete, the Design pane's, #7570)
-  assert.deepEqual(await rowMenu(page, '#hier', 'fpga', { seps: true }), ['Open', '—', 'Add Source…', 'Properties…', 'Delete', '—', 'Check Syntax', 'View RTL Schematic']);
+  assert.deepEqual(await rowMenu(page, '#hier', 'fpga', { seps: true }), ['Open', '—', 'Add Source…', 'Properties…', 'Change…', 'Delete', '—', 'Check Syntax', 'View RTL Schematic']);
   assert.deepEqual(await rowMenu(page, '#hier', 'uno', { seps: true }), ['Open', '—', 'Add Source…', 'Properties…', 'Delete']);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
-    assert.deepEqual(await rowMenu(page, '#hier', 'fpga', { seps: true }), ['Abrir', '—', 'Adicionar Fonte…', 'Propriedades…', 'Apagar', '—', 'Verificar Sintaxe', 'Ver Esquemático RTL']);
+    assert.deepEqual(await rowMenu(page, '#hier', 'fpga', { seps: true }), ['Abrir', '—', 'Adicionar Fonte…', 'Propriedades…', 'Alterar…', 'Apagar', '—', 'Verificar Sintaxe', 'Ver Esquemático RTL']);
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   assert.ok((await rowMenu(page, '#hier', 'DevSys')).includes('Check Bench'), 'the project\'s Check Bench');
   await go(page, 'emu');
