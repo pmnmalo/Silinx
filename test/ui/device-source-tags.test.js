@@ -76,7 +76,8 @@ uiTest('#5873 #6417 an FPGA project: [Add Source] on its device row, none above 
   assert.deepEqual([ptexts, texts, tips, others], [['Add Source'], ['Add Source'], ['Add Source…'], []]);
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#hier .row-tags')].map((t) => t.closest('.row').dataset.key)), ['project', 'device']);
   // (the bench's own modules: a design's types, HDL modules, test benches and packages too, at the project's root, #7427)
-  assert.deepEqual(await newSourceOf(page, project), { list: BENCH, at: ['src', true] });
+  // (the bench's: no Language, a module's language its device's when it is part of one, #7483)
+  assert.deepEqual(await newSourceOf(page, project), { list: BENCH, at: ['src', false] });
   assert.deepEqual(await newSourceOf(page, device), { list: FPGA, at: ['basys2/src', true] });
   assert.deepEqual(await importOf(page, device), { title: 'Add Source', accept: '.v,.sv,.vh,.vhd,.vhdl,.ucf,.mem,.hex,.c,.cpp,.h,.hpp,.json' });
   // the menu's Add Source: the same types
