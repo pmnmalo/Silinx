@@ -131,6 +131,17 @@ test('#7349 a single device with an exercise: its reference and test benches sta
   assert.deepEqual(singleDeviceLayout(pj, files, { [BENCH]: bench(part('F1', 'fpga-basys2')) }).moves.map((m) => m.from), ['ref', 'src', 'tb']);
 });
 
+// #7455: an exercise's file read from its `file` under another `path` (the name its simulation gives it) stays beside it
+test('#7455 an exercise\'s test bench named by its file under another path: that file kept beside the exercise, not moved', () => {
+  const ex = JSON.parse(fs.readFileSync(path.join(ROOT, 'exercises/counter4/counter4.exercise.json'), 'utf8'));
+  ex.tests[2] = { ...ex.tests[2], files: [{ path: 'tb/tb_counter4.vhd', file: 'benches/tb.vhd' }] };
+  const files = ['src/counter4.vhd', 'ref/counter4.vhd', 'benches/tb.vhd', 'tests/count.vec', 'counter4.exercise.json', BENCH];
+  const pj = { name: 'x', profile: 'fpga', board: 'basys2', top: 'counter4', files: [{ path: 'src/counter4.vhd', lang: 'vhdl' }, { path: 'benches/tb.vhd', lang: 'vhdl', role: 'sim' }] };
+  const r = singleDeviceLayout(pj, files, { [BENCH]: bench(part('F1', 'fpga-basys2')), 'counter4.exercise.json': JSON.stringify(ex) });
+  assert.deepEqual(r.moves, [{ from: 'src', to: 'basys2/src' }]);
+  assert.deepEqual(r.project.files.map((f) => f.path), ['basys2/src/counter4.vhd', 'benches/tb.vhd']);
+});
+
 // #7386: a project already in its device's folder with a stray file at the root src/ (an MCP write_file, an outside edit):
 // its file moved into basys2/src/ by itself, never the whole src/ onto basys2/src/; one whose place is taken left at the root
 test('#7386 a stray file at the root src/ of a project in its device\'s folder: moved by itself, the folder kept; a taken place left', () => {
