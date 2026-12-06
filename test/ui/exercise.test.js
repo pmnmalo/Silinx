@@ -36,11 +36,11 @@ const NO_ENABLE = RIGHT.replace("elsif en = '1' then", 'else');
 
 uiTest('#3192 an exercise: run its visible tests and all of them on a wrong design and a right one; edited by the teacher in its Properties; the panel folded and on a narrow window; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'cnt', board: 'basys2', top: 'counter4',
-    files: { 'src/counter4.vhd': NO_ENABLE, 'counter4.exercise.json': read('counter4.exercise.json'), 'tests/count.vec': read('tests/count.vec'), 'ref/counter4.vhd': RIGHT, 'tb/tb_counter4.vhd': read('tb/tb_counter4.vhd') } });
+    files: { 'basys2/src/counter4.vhd': NO_ENABLE, 'counter4.exercise.json': read('counter4.exercise.json'), 'tests/count.vec': read('tests/count.vec'), 'ref/counter4.vhd': RIGHT, 'tb/tb_counter4.vhd': read('tb/tb_counter4.vhd') } });
   // (the teacher's reference and test bench beside the exercise: files of the folder, not sources of the project)
   const pj = await env.server.api('GET', '/api/projects/cnt');
   delete pj.fileTree;
-  pj.files = pj.files.filter((f) => f.path === 'src/counter4.vhd');
+  pj.files = pj.files.filter((f) => f.path === 'basys2/src/counter4.vhd');
   await env.server.api('PUT', '/api/projects/cnt', pj);
   await page.setViewport(1366, 768);
   await page.eval(async () => {
@@ -85,12 +85,12 @@ uiTest('#3192 an exercise: run its visible tests and all of them on a wrong desi
   // the wrong design (en not read): the visible tests, its first difference in the console; the synthesis test run too (#3216)
   let out = await runTests(false);
   assert.match(out, /Started : "Run Visible Tests" \(counter4\.exercise\.json\)\./);
-  assert.match(out, /cnt: 10 \/ 40 points \(Wrong Answer\), the visible tests\n {2}WARNING: "src\/counter4\.vhd" Line 10: Input <en> is never used\.\n {2}- count \(Counting and the reset\): WA Wrong Answer, 0 \/ 30\n {6}cycle 4 \(vectors line 7\): q is 0100, expected 0011\n/);
+  assert.match(out, /cnt: 10 \/ 40 points \(Wrong Answer\), the visible tests\n {2}WARNING: "basys2\/src\/counter4\.vhd" Line 10: Input <en> is never used\.\n {2}- count \(Counting and the reset\): WA Wrong Answer, 0 \/ 30\n {6}cycle 4 \(vectors line 7\): q is 0100, expected 0011\n/);
   assert.match(out, / {2}\+ impl \(Synthesis: no latch, at most 4 flip-flops\): AC Accepted, 10 \/ 10\nProcess "Run Visible Tests" completed: 10 \/ 40 points\./);
   L = await look();
   assert.deepEqual([L.tests[1], L.tests[4], L.status], ['Counting and the reset | vectors | visible | 0 / 30 | WA', 'Synthesis: no latch, at most 4 flip-flops | synthesis | visible | 10 / 10 | AC', '4 test(s), 2 visible · 10 / 40 points']);
   // the right design: the visible test Accepted; then all of them, the hidden ones too
-  await writeWs(env, 'cnt', 'src/counter4.vhd', RIGHT);
+  await writeWs(env, 'cnt', 'basys2/src/counter4.vhd', RIGHT);
   out = await runTests(false);
   assert.match(out, /Process "Run Visible Tests" completed: 40 \/ 40 points\./);
   assert.doesNotMatch(out, /WARNING/);
@@ -178,10 +178,10 @@ uiTest('#3192 New Exercise: a project with no exercise gets one of its top, its 
 uiTest('#3217 an equivalence test: the design proved equivalent to the reference in the page\'s Yosys, a wrong one\'s first difference; its depth in the Properties', E, async (page) => {
   const ex = JSON.parse(read('counter4.exercise.json'));
   ex.tests = [{ id: 'same', title: 'Equivalent to the reference', visible: true, points: 20, kind: 'equivalence', depth: 12 }];
-  await makeProject(env, { name: 'eqv', board: 'basys2', top: 'counter4', files: { 'src/counter4.vhd': NO_ENABLE, 'counter4.exercise.json': JSON.stringify(ex, null, 2), 'ref/counter4.vhd': RIGHT } });
+  await makeProject(env, { name: 'eqv', board: 'basys2', top: 'counter4', files: { 'basys2/src/counter4.vhd': NO_ENABLE, 'counter4.exercise.json': JSON.stringify(ex, null, 2), 'ref/counter4.vhd': RIGHT } });
   const pj = await env.server.api('GET', '/api/projects/eqv');
   delete pj.fileTree;
-  pj.files = pj.files.filter((f) => f.path === 'src/counter4.vhd');
+  pj.files = pj.files.filter((f) => f.path === 'basys2/src/counter4.vhd');
   await env.server.api('PUT', '/api/projects/eqv', pj);
   await page.openProject('eqv');
   await page.menu('Project', 'Exercise…');
@@ -195,8 +195,8 @@ uiTest('#3217 an equivalence test: the design proved equivalent to the reference
     return page.eval((n) => window.__console().slice(n), before);
   };
   let out = await runVisible();
-  assert.match(out, /eqv: 0 \/ 20 points \(Wrong Answer\), the visible tests\n {2}WARNING: "src\/counter4\.vhd" Line 10: Input <en> is never used\.\n {2}- same \(Equivalent to the reference\): WA Wrong Answer, 0 \/ 20\n {6}cycle 2: q is 0001, expected 0000\n {6}the inputs, cycle by cycle: 1: rst=0 en=0; 2: rst=0 en=0\nProcess "Run Visible Tests" completed: 0 \/ 20 points\./, out);
-  await writeWs(env, 'eqv', 'src/counter4.vhd', RIGHT);
+  assert.match(out, /eqv: 0 \/ 20 points \(Wrong Answer\), the visible tests\n {2}WARNING: "basys2\/src\/counter4\.vhd" Line 10: Input <en> is never used\.\n {2}- same \(Equivalent to the reference\): WA Wrong Answer, 0 \/ 20\n {6}cycle 2: q is 0001, expected 0000\n {6}the inputs, cycle by cycle: 1: rst=0 en=0; 2: rst=0 en=0\nProcess "Run Visible Tests" completed: 0 \/ 20 points\./, out);
+  await writeWs(env, 'eqv', 'basys2/src/counter4.vhd', RIGHT);
   out = await runVisible();
   assert.match(out, /eqv: 20 \/ 20 points \(Accepted\), the visible tests\n {2}\+ same \(Equivalent to the reference\): AC Accepted, 20 \/ 20\n {6}equivalent to the reference for every input sequence \(proved signal by signal by induction, the signals matched by name\)\nProcess "Run Visible Tests" completed: 20 \/ 20 points\./, out);
   assert.doesNotMatch(out, /WARNING|ERROR/);

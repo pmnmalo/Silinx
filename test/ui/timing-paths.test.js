@@ -259,8 +259,8 @@ uiTest('#3178 the Paths panel between two registers: From and To choose the pair
 // back to the project's HDL by XST's names; Show Path marks the prescaler's always block
 uiTest('#3178 the Paths panel beside ISE\'s timing report: trce\'s paths, Show Path in the HDL back through XST\'s names', E, async (page) => {
   const dir = path.join(ROOT, 'examples', 'blinky-fpga'), pj = JSON.parse(await fs.readFile(path.join(dir, 'silinx.json'), 'utf8'));
-  const files = {};
-  for (const f of pj.files.filter((x) => /\.(vhd|v)$/.test(x.path))) files[f.path] = await fs.readFile(path.join(dir, f.path), 'utf8');
+  const files = {};   // (in its device's folder, where a single device's files are: #7454)
+  for (const f of pj.files.filter((x) => /\.(vhd|v)$/.test(x.path))) files[`xc3s250e/${f.path}`] = await fs.readFile(path.join(dir, f.path), 'utf8');
   await makeProject(env, { name: 'PathsIse', files, top: pj.top });
   const build = path.join(env.server.workspace, 'PathsIse', 'build');
   await fs.mkdir(build, { recursive: true });
@@ -288,8 +288,8 @@ uiTest('#3178 the Paths panel beside ISE\'s timing report: trce\'s paths, Show P
 // Vivado 2025.2's: test/fixtures/vivado) back to the project's HDL by Vivado's names; Show Path marks their lines
 uiTest('#3178 the Paths panel beside Vivado\'s timing summary: its paths, Show Path in the HDL back through Vivado\'s names', E, async (page) => {
   const dir = path.join(ROOT, 'examples', 'blinky-fpga'), pj = JSON.parse(await fs.readFile(path.join(dir, 'silinx.json'), 'utf8'));
-  const files = {};
-  for (const f of pj.files.filter((x) => /\.(vhd|v)$/.test(x.path))) files[f.path] = await fs.readFile(path.join(dir, f.path), 'utf8');
+  const files = {};   // (in its device's folder, where a single device's files are: #7454)
+  for (const f of pj.files.filter((x) => /\.(vhd|v)$/.test(x.path))) files[`xc3s250e/${f.path}`] = await fs.readFile(path.join(dir, f.path), 'utf8');
   await makeProject(env, { name: 'PathsVivado', files, top: pj.top });
   const build = path.join(env.server.workspace, 'PathsVivado', 'build');
   await fs.mkdir(build, { recursive: true });
