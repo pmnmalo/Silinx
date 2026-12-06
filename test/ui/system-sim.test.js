@@ -5,7 +5,8 @@
 // one) in the link inspector, its time in the document's status line; the waves in the waveform viewer, a scope a node;
 // the FPGA's every output and each link's bytes there too, on one time scale (#6651); the console's lines, no warnings. A
 // terminal linked to the FPGA instead: a line typed, its echo read back. The AVR's firmware an .elf instead (#5198): its
-// bytes read by the page, the same run. Portuguese.
+// bytes read by the page, the same run. Portuguese. Its run (#6255): the panel redrawn once a frame at most, a wire's
+// section kept while its traffic stays the same; held while the page is hidden, on from where it was when shown.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -117,5 +118,41 @@ uiTest('#5198 Simulate Bench with an .elf firmware: its bytes read by the page, 
   const lines = await consoleLines(page);
   assert.ok(lines.includes('Simulate Bench: uno, fpga ready, 2 wire(s).'), lines.join('\n'));
   assert.deepEqual(lines.filter((l) => /^(ERROR|WARNING)/.test(l)), []);
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
+});
+
+const setHidden = (page, on) => page.eval((x) => {
+  if (x) Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+  else delete document.hidden;
+  document.dispatchEvent(new Event('visibilitychange'));
+}, on);
+
+uiTest('#6255 Simulate Bench\'s run: redrawn once a frame at most, a wire\'s section kept while its traffic stays; held while hidden, on when shown', E, async (page) => {
+  await systemProject('CoPace', doc([UNO, FPGA], [{ id: 'serial', kind: 'uart', a: 'uno.Serial', b: 'fpga.uart' }]));
+  await simulateBench(page, 'CoPace');
+  const sim = () => page.eval(() => { const v = window.SilinxApp.findDoc('syssim:bench/bench.circ.json').sim; return { ...v.stats(), now: v.state()?.now ?? 0, running: !!v.state()?.running, held: v.held() }; });
+  await page.click(`${ED} .sys-run`);
+  await page.waitFor(() => (window.SilinxApp.findDoc('syssim:bench/bench.circ.json').sim.state()?.now ?? 0) > 30e9, [], { what: 'running', timeout: 60000 });
+  // the page hidden: held, its time standing still; shown: on from there
+  await setHidden(page, true);
+  await page.waitFor(() => window.SilinxApp.findDoc('syssim:bench/bench.circ.json').sim.held(), [], { what: 'held' });
+  await new Promise((r) => setTimeout(r, 300));   // (a slice in flight let in)
+  const t0 = (await sim()).now;
+  await new Promise((r) => setTimeout(r, 800));
+  assert.deepEqual([(await sim()).now, (await sim()).running], [t0, true]);
+  await setHidden(page, false);
+  await page.waitFor((t) => window.SilinxApp.findDoc('syssim:bench/bench.circ.json').sim.state().now > t + 20e9, [t0], { what: 'on again', timeout: 30000 });
+  assert.equal((await sim()).held, false);
+  await page.click(`${ED} .sys-run`);   // (Pause)
+  await page.waitFor(() => !window.SilinxApp.findDoc('syssim:bench/bench.circ.json').sim.state().running, [], { what: 'paused' });
+  // (a redraw a frame at most, and one when it stops: never one per slice and more)
+  const s = await sim();
+  assert.ok(s.slices > 10 && s.draws <= s.slices + 1, JSON.stringify(s));
+  // the wires' sections kept by a redraw that finds their traffic the same
+  await page.eval((ed) => { for (const w of document.querySelectorAll(`${ed} .sys-wire`)) w.__kept = true; }, ED);
+  await page.eval(() => window.SilinxApp.findDoc('syssim:bench/bench.circ.json').sim.refresh());
+  assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .sys-wire`)].map((w) => [w.dataset.wire, w.__kept === true]), ED), [['serial_uno', true], ['serial_fpga', true]]);
+  assert.match(await page.eval((ed) => document.querySelector(`${ed} .sys-wire-text`).textContent, ED), /^HiIjJ/);
+  assert.deepEqual((await consoleLines(page)).filter((l) => /^(ERROR|WARNING)/.test(l)), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });
