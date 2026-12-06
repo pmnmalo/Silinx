@@ -161,6 +161,14 @@ test('#7409 rename_file into another folder typed outside the device\'s folder: 
   const tree = await P.fileTree('R7409');
   assert.ok(tree.includes(`${folder}/rtl/core/knight.vhd`) && !tree.includes('rtl/core/knight.vhd'), tree.join(', '));
   assert.ok((await P.readProject('R7409')).files.some((f) => f.path === `${folder}/rtl/core/knight.vhd`));
+  // (the path as typed checked first, as the other file tools check it, then in the device's folder, #7556: the project's
+  // folder, silinx.json by any spelling, a path leaving the project refused with their own messages, nothing renamed)
+  for (const [to, message] of [['./', "'./': invalid path: the project's folder, not a file's path"], ['silinx.json', "silinx.json is the project's description"],
+    ['\u017Filinx.json', "silinx.json is the project's description"], ['../x.vhd', "'../x.vhd': invalid path: path leaves the project ('..')"]]) {
+    const r = await call('rename_file', { project: 'R7409', from: `${folder}/rtl/core/knight.vhd`, to });
+    assert.deepEqual([r.isError, r.text], [true, `rename_file: ${message}`], to);
+  }
+  assert.ok((await P.fileTree('R7409')).includes(`${folder}/rtl/core/knight.vhd`));
   // (one typed in lib/, the shared scope: as typed, #7428)
   const l = await ok('rename_file', { project: 'R7409', from: `${folder}/src/sevenseg.v`, to: 'lib/sevenseg.v' });
   assert.equal(l.text, `Rename: ${folder}/src/sevenseg.v → lib/sevenseg.v.`);
