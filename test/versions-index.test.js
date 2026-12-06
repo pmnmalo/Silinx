@@ -174,6 +174,31 @@ test('the local server: each version a record v/<id>.json; a damaged index set a
   assert.ok(!(await P.fileTree('Ix')).some(f => f.includes('.silinx')));
 });
 
+// #7298: a file written at the project's root, outside its device's folder (src/b.vhd beside the empty xc3s250e/src/ a new
+// project has): moved once as the project opens, never again; the move's version repairs a damaged index and the next list
+// says it, once
+test('a file outside its device\'s folder moved once as the project opens; the repair its version made said by the next list', async () => {
+  await P.createProject({ name: 'Moved' });
+  const dir = path.join(P.projectDir('Moved'), '.silinx', 'versions');
+  assert.ok(fs.statSync(path.join(P.projectDir('Moved'), 'xc3s250e', 'src')).isDirectory(), 'its empty src/');
+  await SV.saveVersion(P, 'Moved', { reason: 'manual', label: 'one' });
+  await P.writeFile('Moved', 'src/b.vhd', '-- b\n');
+  fs.writeFileSync(path.join(dir, 'index.json'), '{"version":1,');
+  const { handle } = await import('../server/mcp.js');
+  const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } })).result; return { text: r.content[0].text, data: r.structuredContent }; };
+  const l = await call('versions', { action: 'list', project: 'Moved' });
+  assert.match(l.data.warning, /^the versions' index of 'Moved' was damaged \(not JSON\): set aside as \.silinx\/versions\/index\.json\.damaged-[\dTZ-]+ and rebuilt, 1 version\(s\) taken from their own records; no version that could be read is lost$/);
+  assert.match(l.text, /^(\[[^\n]*\]\n)?WARNING: the versions' index of 'Moved' was damaged[^\n]*\n2 version\(s\) of 'Moved', newest first:/);
+  assert.deepEqual((await SV.serverVersions(P).list('Moved')).map(v => `${v.id} ${v.reason}`), ['2 before-migrate', '1 manual']);
+  assert.deepEqual((await P.fileTree('Moved')).filter(f => f.endsWith('.vhd')), ['xc3s250e/src/b.vhd']);
+  // (opened again: nothing moved, no version kept, the repair said once)
+  const again = await call('versions', { action: 'list', project: 'Moved' });
+  assert.equal(again.data.warning, undefined);
+  assert.match(again.text, /^(\[[^\n]*\]\n)?2 version\(s\) of 'Moved', newest first:/);
+  assert.deepEqual((await P.fileTree('Moved')).filter(f => f.endsWith('.vhd')), ['xc3s250e/src/b.vhd']);
+  assert.equal(fs.readdirSync(dir).filter(f => f.startsWith('index.json.damaged-')).length, 1);
+});
+
 // a child process saving versions of a project at the same time as this one: the project's lock across processes
 const N = 20;
 const CHILD = `

@@ -7,7 +7,7 @@
 import * as P from './projects.js';
 import { actionTool } from './mcp-actions.js';
 import { toolError, readProject, STR, PROJECT } from './mcp-util.js';
-import { serverVersions, saveVersion, restoreServerVersion, versionBefore, diffServerVersion } from './versions.js';
+import { serverVersions, saveVersion, restoreServerVersion, versionBefore, diffServerVersion, versionsWarning } from './versions.js';
 import { mergeStorage } from './merge-projects.js';
 import { fileDiff } from './mcp-file-diff.js';
 import { versionLine } from '../core/versions.js';
@@ -56,7 +56,7 @@ const VERSION_ACTIONS = [
       await readProject(name);
       const list = await serverVersions(P).list(name, { path });
       // (a damaged index's repair said first, as the History's console says it, #5908)
-      const warning = await serverVersions(P).warning(name);
+      const warning = await versionsWarning(P, name);
       const head = path ? `${list.length} version(s) of '${name}' changed ${path}, newest first:` : `${list.length} version(s) of '${name}', newest first:`;
       const none = path ? `No version of '${name}' changed ${path}.` : `No versions of '${name}' yet (versions save keeps one).`;
       const text = [...(warning ? [`WARNING: ${warning}`] : []), list.length ? [head, ...list.map(v => `  ${versionLine(v)}${path ? `  [${path} ${v.state}]` : ''}`)].join('\n') : none].join('\n');

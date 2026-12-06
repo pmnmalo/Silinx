@@ -7,7 +7,7 @@
 //   POST /projects/:p/versions/:id/restore       (JSON: { path, author }) -> { written, removed, json, version, before }
 // A restore's writes are told to the page as another process's (server/server.js TOLD): its open documents read again.
 import express from 'express';
-import { serverVersions, saveVersion, restoreServerVersion, diffServerVersion } from './versions.js';
+import { serverVersions, saveVersion, restoreServerVersion, diffServerVersion, versionsWarning } from './versions.js';
 
 // (the reasons a page asks for: a version by hand, or before one of its own risky commands; the others are the server's)
 const PAGE_REASONS = /^(manual|before-(remove|delete|convert|import|merge|git|mode|regenerate))$/;
@@ -19,7 +19,7 @@ export function mountVersionRoutes({ P, api, wrap, bad }) {
   api.get('/projects/:p/versions', wrap(async req => {
     await P.readProject(req.params.p);
     // (a damaged index's repair said, #5908: the History's console)
-    const v = serverVersions(P), warning = await v.warning(req.params.p);
+    const v = serverVersions(P), warning = await versionsWarning(P, req.params.p);
     const path = str(req.query?.path, 'path') || null;
     return { versions: await v.list(req.params.p, { path }), ...(warning ? { warning } : {}) };
   }));
