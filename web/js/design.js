@@ -35,6 +35,7 @@ import { deviceViews } from '/core/source-types.js';
 import { deviceMenu } from './device-menu.js';
 import { cpuBadges, cpuModule } from './design-cpu.js';
 import { inLibrary } from '/core/system-layout.js';
+import { treeName } from './i18n.js';
 const $ = id => document.getElementById(id);
 // (the context menus, web/js/design-menus.js, #7198: loaded once the pane is drawn, not at the page's start-up)
 // (loaded once the Design pane is drawn, kept: a menu then opened in its right-click's own handler, as before, #7274)
@@ -80,7 +81,10 @@ export function renderHierarchy() {
   const isTopName = n => (!!topName && String(n).toLowerCase() === String(topName).toLowerCase()) || !!sysRow?.tops?.has(String(n).toLowerCase());
   // (the top first, then in natural order: x_2 before x_10, #3819)
   // (the bench none of them, its top row's, #6834)
-  const roots = sysRow ? [] : hierarchyOrder(viewRoots(false), topName).filter(r => !top.owned.includes(moduleInfo(r)?.file));
+  // (the Library's modules none of a device's, #7429: the Library's row's)
+  const roots = sysRow ? [] : hierarchyOrder(viewRoots(false), topName).filter(r => !top.owned.includes(moduleInfo(r)?.file) && !inLibrary(moduleInfo(r)?.file));
+  // (a device's modules no top instantiates greyed, under its top's tree, #7429: a device with a top, not a design project's)
+  const hasTops = !designOnly() && (!!topName || !!sysRow?.tops?.size);
   // (a source's kind of device, its node's: the views its drawing shows beside it, #6157)
   const deviceOf = fileDevices();
   // (cpu: a CPU node's base language's name, #5488: its drawing's last badge that language's, not its HDL's, and no
@@ -134,7 +138,7 @@ export function renderHierarchy() {
     badges.splice(0, badges.length, ...withoutHdlBadges(badges));   // (no HDL in a design project, #3780)
     const it = treeItem({
       label, meta: info ? `(${(sch || file).split('/').pop()})` : prim ? '(primitive)' : '(missing)', ico: isTop ? 'moduleTop' : sch ? viewIcon(sch) : cSrc ? 'file' : info ? (info.lang === 'vhdl' ? 'vhdl' : 'verilog') : prim ? 'chip' : 'err',
-      cls: isTop ? 'top-mod' : '', key: `m:${path}`, open: depth < 2, badges, tags: info && inLibrary(sch || file) ? [LIBRARY_TAG] : [], module: modName, mark: info ? gitMark([sch, file]) : null, source: info ? { file: drawn || file, pair: true } : null,
+      cls: isTop ? 'top-mod' : !instName && depth === 0 && hasTops && !inLibrary(file) ? 'unused' : '', key: `m:${path}`, open: depth < 2, badges, tags: info && inLibrary(sch || file) ? [LIBRARY_TAG] : [], module: modName, mark: info ? gitMark([sch, file]) : null, source: info ? { file: drawn || file, pair: true } : null,
       onSelect: () => select(drawn ? { type: viewKind(drawn), file: drawn, module: modName, path, instName } : { type: 'module', module: modName, file, path, instName, sch, wizard: wz }),
       // (a design project's test bench, its HDL hidden: simulated, #3780)
       onOpen: () => info && (sch ? openView(sch) : wz ? openWizardModule(file) : designOnly() ? runSimulation(modName) : openFile(file, info.line)),
@@ -154,7 +158,16 @@ export function renderHierarchy() {
   if (ps) devItem.ul.append(ps.li);
   // (a multi-device project's nodes, each its branch: its module's rows, its files', #5414)
   // (grouped by node, #5488: each node's folder's root modules under it, the others' under the System)
-  sysRow?.fill(addModule, fileRow, f => designState.modules.find(m => m.file === f)?.name, sysRow ? hierarchyOrder(viewRoots(false), null) : [], cpuRow);
+  sysRow?.fill(addModule, fileRow, f => designState.modules.find(m => m.file === f)?.name, sysRow ? hierarchyOrder(viewRoots(false), null).filter(r => !inLibrary(moduleInfo(r)?.file)) : [], cpuRow);
+  // (the Library's row, #7429: its modules, shared by the devices and the bench, each with its uses; its [Add Source] a
+  // Library module's; first under the project's row)
+  const libMods = (designState.modules || []).filter(m => m.kind !== 'package' && inLibrary(m.file)).map(m => m.name);
+  if (libMods.length) {
+    const libItem = treeItem({ label: treeName('Library'), meta: '(lib/)', ico: 'folder', open: true, key: 'library', onSelect: project.select,
+      tags: [{ id: 'add', text: 'Add Source', title: 'Add Source…', run: () => wiz.newSourceWizard({ node: 'lib' }) }] });
+    for (const m of hierarchyOrder(libMods, null)) addModule(libItem.ul, m, null, 0, m);
+    root.ul.prepend(libItem.li);
+  }
   // (a row under its file's node in a multi-device project, #5488, else under the top row)
   const under = f => sysRow?.ulOf(f) ?? devItem.ul;
 
@@ -272,21 +285,6 @@ export function moduleBadges(name) {
   const views = deviceViews(fileDevices()(sch || info.file));   // (its device's, #6157)
   return withoutHdlBadges([sch ? { text: viewBadge(sch), base: true } : null, views.gates && (isTt(sch) || isCirc(sch)) ? { text: 'Schematic' } : null, isPn(sch) ? { text: 'FSM' } : null, wz ? { text: wz, base: true } : null,
     drawn || (sch && !views.hdl) ? null : { text: hdlBadge(info.lang, info.file), base: !sch && !wz }].filter(Boolean));
-}
-/** A module's icon as its Hierarchy row's (#7394): its drawing's, else its C's, else its HDL's language. */
-export function moduleIcon(name) {
-  const info = moduleInfo(name);
-  if (!info) return 'module';
-  const drawn = /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/.test(info.file) ? info.file : null;
-  const sch = drawn || viewOfModule(info.name, info.file);
-  return sch ? viewIcon(sch) : isC(info.file) ? 'file' : info.lang === 'vhdl' ? 'vhdl' : 'verilog';
-}
-/** A module's source as its Hierarchy row names it (its "(file)"): its drawing, else its HDL file; null when unknown
- *  (the Modules' rows, #7415). */
-export function moduleSourceFile(name) {
-  const info = moduleInfo(name);
-  if (!info) return null;
-  return (/\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/.test(info.file) ? info.file : null) || viewOfModule(info.name, info.file) || info.file;
 }
 /** A module's source opened as its Design row's double-click opens it: its drawing, its wizard, else its HDL (SSim's Go
  *  To Source in the Tasks interface, #1385). */

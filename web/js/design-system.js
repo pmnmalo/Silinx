@@ -47,7 +47,8 @@ const circuitMenu = async (e, f) => (await import('./drawings.js')).circuitConte
 let assembliesOf = null, assembliesLoading = null;
 const loadAssemblies = () => (assembliesLoading ??= import('/core/project-assembly.js').then(m => { assembliesOf = m.projectAssemblies; import('./design.js').then(d => d.renderHierarchy()); import('./processes.js').then(p => p.renderProcesses()); }));   // (the task trees' benches too, #6537)
 // (the Bench's row named again in the new language, #6314)
-onLanguageChange(() => { if (systemProject()) import('./design.js').then(m => m.renderHierarchy()); });
+// (its rows named by the tree, the bench's and the Library's, #7429: drawn again in the new language)
+onLanguageChange(() => { if (systemProject() || document.querySelector('#hier .row[data-key="library"]')) import('./design.js').then(m => m.renderHierarchy()); });
 
 /** Whether the project open is a multi-device project (and Systems are on in this build, #5202). */
 export const systemProject = () => isSystemProject(S.project) && systemsOn();

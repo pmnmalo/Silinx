@@ -118,7 +118,9 @@ async function moduleViews(name, pj, nodes, tree) {
   for (const f of [...files].filter((x) => VIEW_RE.test(x) && !/^build\//.test(x))) {
     try { const g = JSON.parse(await P.readFile(name, f))?.generatedFile; if (g) drawnOf[g] = f; } catch { /* not read */ }
   }
-  const withSource = (u) => ({ ...u, source: VIEW_RE.test(u.file ?? '') ? u.file : drawnOf[u.file] ?? u.file ?? null });
+  // (a Library module's said so, #7429: the Design pane's Library row's)
+  const { inLibrary } = await import('../core/system-layout.js');
+  const withSource = (u) => ({ ...u, source: VIEW_RE.test(u.file ?? '') ? u.file : drawnOf[u.file] ?? u.file ?? null, ...(inLibrary(u.file) ? { library: true } : {}) });
   return { modules: U.moduleUses(lib, { modules: mods, circuits, used }).map(withSource), instances: tree ? U.withInstances(tree, lib, { topOf, chipsOf: (c) => U.chipsOfCircuit(circuits[c]) }) : null };
 }
 // its instances' tree said: a device's row as the tree's, an instance `name : module`, a virtual chip's `[virtual]` (#7198,
@@ -340,7 +342,9 @@ export const PROJECT_TOOLS = [
         ...(isSystemProject(pj) ? [`  nodes: ${nodes.map(nodeText).join('; ') || '(none)'}`] : []),
         ...(benches.length ? [`  benches: ${benches.map(benchText).join('; ')}`] : []),
         ...(tree ? ['  tree (the rows of the Design pane and of Simulate, Emulate and Implement):', ...treeLines(tree, name)] : []),
-        ...(views.modules.length ? [`  modules (their uses): ${views.modules.map(usesLine).join('; ')}`] : []),
+        // (the Library's modules apart, its row's in the Design pane, #7429; the devices' and the bench's own)
+        ...(views.modules.some((u) => u.library) ? [`  library (lib/, its modules' uses): ${views.modules.filter((u) => u.library).map(usesLine).join('; ')}`] : []),
+        ...(views.modules.some((u) => !u.library) ? [`  modules (their uses): ${views.modules.filter((u) => !u.library).map(usesLine).join('; ')}`] : []),
         ...(views.instances ? ['  instances (the Design pane\'s Hierarchy):', ...instanceLines(views.instances, name)] : [])].join('\n'), data,
       // (its silinx.json's fields and its files' names: the project's own text, #3528)
       untrusted: 'the project\'s settings and files\' names' });

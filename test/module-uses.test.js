@@ -138,3 +138,24 @@ test('#7418 the MCP\'s project_info: a virtual chip on the bench, its row [virtu
     assert.match(row ?? '', /^ +U\d+ : lamps \[virtual\]$/, r.text);
   } finally { await fsp.rm(tmp, { recursive: true, force: true }); }
 });
+
+// #7429: the MCP's project_info as the Design pane's one tree: the Library's modules on a line of their own, with their
+// uses, the devices' and the bench's on theirs; data's modules say which are the Library's
+test('#7429 the MCP\'s project_info: the Library\'s modules apart, with their uses; the device\'s as before', async () => {
+  const fsp = await import('node:fs/promises');
+  const { scratchEnv } = await import('./server-helpers.js');
+  const tmp = await scratchEnv('silinx-module-uses-lib-');
+  try {
+    const { handle } = await import('../server/mcp.js');
+    const P = await import('../server/projects.js');
+    let id = 0;
+    const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result; assert.equal(r.isError, false, r.content[0].text); return { text: r.content[0].text, data: r.structuredContent }; };
+    await call('new_project_from_example', { name: 'pl', example: 'pong-fpga' });
+    await P.renameFile('pl', 'basys2/src/debounce.v', 'lib/debounce.v');
+    const r = await call('project_info', { project: 'pl' });
+    const lines = r.text.split('\n');
+    assert.ok(lines.includes('  library (lib/, its modules\' uses): debounce (debounce.v) ×4'), lines.join('\n'));
+    assert.ok(lines.includes('  modules (their uses): pong (pong.v) ×0; sevenseg (sevenseg.v) ×1'), lines.join('\n'));
+    assert.deepEqual(r.data.modules.map((m) => [m.name, m.uses.length, !!m.library]), [['debounce', 4, true], ['pong', 0, false], ['sevenseg', 1, false]]);
+  } finally { await fsp.rm(tmp, { recursive: true, force: true }); }
+});
