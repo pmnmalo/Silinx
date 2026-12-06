@@ -22,6 +22,8 @@ uiTest('#7197 an FPGA board\'s Modules: typed in its Properties, written on its 
     await page.eval(() => window.Silinx.active.circuitEditor.select({ id: 'F1' }));
     await page.waitFor((ed) => document.querySelector(`${ed} .circ-node-in[data-prop=modules]`), [ED], { what: 'its Modules field' });
     assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-node-in[data-prop=modules]`).closest('label').querySelector('span').textContent, ED), 'Módulos');
+    // (its tip: the Library's modules, #7428)
+    assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-node-in[data-prop=modules]`).title, ED), 'Os módulos da Biblioteca (lib/) que usa, os seus nomes separados por vírgulas');
     await page.eval((ed) => { const i = document.querySelector(`${ed} .circ-node-in[data-prop=modules]`); i.value = 'debounce, Debounce, sevenseg'; i.dispatchEvent(new Event('change', { bubbles: true })); }, ED);
     await page.waitFor((ed) => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.id === 'F1').modules?.join() === 'debounce,sevenseg', [ED], { what: 'its modules set' });
     await page.eval(() => window.SilinxApp.saveAll());

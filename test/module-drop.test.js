@@ -36,4 +36,7 @@ test('#7197 #7413 listModule: the module in an FPGA\'s Modules, once; a microcon
   assert.equal(u.line, 'traffic placed in uno: its Modules now traffic');
   assert.deepEqual(u.model.parts.find((p) => p.label === 'uno').modules, ['traffic']);
   assert.deepEqual(listModule(m, 'zz', 'extra'), { error: 'no device \'zz\' on the bench' });
+  // (a module that is no Library module refused, #7428: a device lists the Library's alone)
+  assert.deepEqual(listModule(m, 'fpga', 'extra', { library: false }), { error: 'extra: no Library module: a device lists those of the Library (lib/) alone; move its file into lib/ first' });
+  assert.deepEqual(listModule(m, 'uno', 'traffic', { drawn: true, library: false }).error, 'traffic: no Library module: a device lists those of the Library (lib/) alone; move its file into lib/ first');
 });

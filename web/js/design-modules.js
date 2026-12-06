@@ -181,7 +181,12 @@ async function listInDevice(what, name, id) {
   // (a drawn module's: a microcontroller lists those only, #7413; its drawing by its module's name, core/listed-code.js's)
   const { VIEW_RE } = await import('/core/view-hdl.js');
   const drawn = (filesState.fileTree || []).some((f) => VIEW_RE.test(f) && f.split('/').pop().replace(VIEW_RE, '').toLowerCase() === String(name).toLowerCase());
-  try { r = listModule(normalizeCircuit(JSON.parse(await api.readFile(S.project.name, BENCH_PATH))), id, name, { drawn }); } catch (e) { return commandError(what, e.message); }
+  // (a Library module's alone, #7428: its drawing or its HDL file in lib/)
+  const { inLibrary } = await import('/core/system-layout.js');
+  const same = (n) => String(n).toLowerCase() === String(name).toLowerCase();
+  const library = (filesState.fileTree || []).some((f) => inLibrary(f) && VIEW_RE.test(f) && same(f.split('/').pop().replace(VIEW_RE, '')))
+    || (designState.modules || []).some((m) => same(m.name) && inLibrary(m.file));
+  try { r = listModule(normalizeCircuit(JSON.parse(await api.readFile(S.project.name, BENCH_PATH))), id, name, { drawn, library }); } catch (e) { return commandError(what, e.message); }
   if (r.error) return commandError(what, r.error);
   if (r.model) {
     try { await api.writeFile(S.project.name, BENCH_PATH, JSON.stringify(r.model, null, 2)); } catch (e) { return commandError(what, e.message); }
