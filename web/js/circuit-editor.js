@@ -309,7 +309,7 @@ export function mountCircuitEditor(container, opts = {}) {
   setTool('select');
   problems();
   requestAnimationFrame(initialFit);
-  if (opts.componentView && cables.available()) toggleComponents(true, true);   // (a multi-device project's bench: its default view, #6590)
+  const ready = opts.componentView && cables.available() ? toggleComponents(true, true) : Promise.resolve();   // (a multi-device project's bench: its default view, #6590; `ready` once it is drawn and fitted, #7623)
   // (its drawing's words in the interface's language again: an SD card's state, #5477)
   const offLang = onLanguageChange(() => { if (!root.isConnected) offLang(); else render(); });
   // (a board's drawing loaded when first drawn, #6433: drawn again)
@@ -335,7 +335,7 @@ export function mountCircuitEditor(container, opts = {}) {
     canCopy: copyable, canPaste: () => !readOnly && !trying() && clip.has(), canDelete: () => !readOnly && !trying() && !!sel, deleteSelection: () => deleteSelection(),
     // its HDL file linked (generatedFile, #245): nothing else changes, Undo / Redo keep the link
     setLink(file) { M.generatedFile = file; hist.forEach((x, i) => { hist[i] = JSON.stringify(normalizeCircuit({ ...JSON.parse(x), generatedFile: file })); }); },
-    fit, print, simulating: () => !!tryIt.sim(), toggleSim, sim: tryIt.sim, partsChanged: () => { if (!destroyed) render(); },   // (partsChanged: its Parts panel drawn again, the project's modules' parts changed, #6839)
+    fit, ready, print, simulating: () => !!tryIt.sim(), toggleSim, sim: tryIt.sim, partsChanged: () => { if (!destroyed) render(); },   // (partsChanged: its Parts panel drawn again, the project's modules' parts changed, #6839)
     select(ref) { if (!ref?.id || !itemOf(ref.id)) return; pick.set({ kind: ref.kind || 'part', id: ref.id }); render(); },
     // (a part selected and brought to the middle of the view, the parts' or the components', #7569)
     reveal(ref) {
