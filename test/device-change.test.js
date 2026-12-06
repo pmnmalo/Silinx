@@ -1,6 +1,6 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// Change… a device (#7604, core/device-change.js): an FPGA board of the bench replaced by another, its adaptations. The
-// boards it can become (any family's, its own left out); its interfaces on the same connector of the new board, else its
+// Change… a device (#7604, core/device-change.js): an FPGA of the bench made another, its adaptations. Its target, as New
+// Project chooses it (a board, its variant; or a device on its own chip), and its language; its interfaces on the same connector of the new board, else its
 // first free Pmod, else removed with their cables; its wires' ends on the new board's pins of the same names, else the
 // wire removed; a name that is its old board's default following the new one; its constraints remapped by its pins'
 // names, then Auto-assign; the refusals. The pins compared with the boards' own descriptions (core/circuit-boards.js,
@@ -21,15 +21,41 @@ const bench = () => normalizeCircuit(JSON.parse(fs.readFileSync(new URL('bench/b
 const locOf = (board, name) => BOARD_PARTS.find((d) => d.board === board).pins.find((q) => q.name === name).loc.toUpperCase();
 const pinAt = (p, name) => { const q = partPins(p).find((x) => x.name === name); return [q.x, q.y]; };
 
-test('#7604 the boards an FPGA device can become: every FPGA board of the bench and its variants, its own left out; none of a processor', () => {
-  const p = bench().parts.find((x) => x.label === 'fpga'), t = C.fpgaTargets(p);
-  assert.ok(t.some((x) => x.board === 'basys2' && x.variant === '100'), 'its other variant');
-  assert.ok(!t.some((x) => x.board === 'basys2' && x.variant === '250'), 'not itself');
-  for (const b of ['nexys2', 'basys3', 'arty-a7', 'icebreaker', 'ulx3s', 'tangnano9k', 'de10-lite']) assert.ok(t.some((x) => x.board === b), b);
-  assert.ok(!t.some((x) => ['pico', 'arduino-uno', 'esp32-devkitc'].includes(x.board)), 'no processor board');
-  assert.deepEqual(t.filter((x) => x.board === 'nexys2').map((x) => [x.variant, x.label]), [['500', 'Nexys2-500 (XC3S500E)'], ['1200', 'Nexys2-1200 (XC3S1200E)']]);
+test('#7604 its target as New Project chooses it: a board (its variant, or its device\'s part), or a device on its own chip; no processor', () => {
+  const p = bench().parts.find((x) => x.label === 'fpga');
+  assert.equal(C.isFpgaDevice(p), true);
   assert.equal(C.isFpgaDevice(bench().parts.find((x) => x.label === 'pico')), false);
   assert.equal(C.isFpgaDevice({ id: 'U1', type: 'chip:xc3s250e-cp132' }), true, 'a device\'s own chip');
+  const n = C.resolveTarget({ board: 'nexys2', part: 'xc3s1200e' });
+  assert.deepEqual([n.board.id, n.variant, n.device.part, n.part.type], ['nexys2', '1200', 'xc3s1200e', 'fpga-nexys2']);
+  assert.equal(C.resolveTarget({ board: 'nexys2' }).variant, '500', 'its default');
+  assert.equal(C.resolveTarget({ board: 'basys3' }).variant, null, 'a board of one device');
+  const c = C.resolveTarget({ device: { part: 'xc3s500e', package: 'fg320', speed: '-4' } });
+  assert.deepEqual([c.board, c.device.part, c.part.type], [null, 'xc3s500e', 'chip:xc3s500e-fg320']);
+  assert.deepEqual(C.ownTarget(p), { board: 'basys2', variant: '250' });
+  assert.deepEqual(C.ownTarget({ id: 'U1', type: 'chip:xc3s250e-cp132' }).device.part, 'xc3s250e');
+  assert.deepEqual(C.resolveTarget({ board: 'pico' }), { error: '\'pico\' is no FPGA board (list_devices)' });
+  assert.deepEqual(C.resolveTarget({ board: 'nexys2', part: 'xc3s250e' }), { error: 'the Digilent Nexys2 has no XC3S250E (XC3S500E, XC3S1200E)' });
+  assert.deepEqual(C.resolveTarget({ device: { part: 'xc3s500e', package: 'zz99' } }), { error: 'no FPGA XC3S500E in a ZZ99 package to place on the bench (list_devices)' });
+});
+
+test('#7604 its language: its part\'s, VHDL-93, VHDL-2008 or Verilog; alone, on the same board; a single device\'s its project\'s', () => {
+  const m = bench(), old = m.parts.find((p) => p.label === 'fpga');
+  const r = C.changedBenchPart(m, old.id, C.ownTarget(old), { lang: 'verilog' });
+  assert.deepEqual(r.lines, ['fpga: its language Verilog now']);
+  assert.equal(r.same, true);
+  assert.equal(r.lang, 'verilog');
+  const p = r.model.parts.find((x) => x.id === old.id);
+  assert.deepEqual([p.type, p.variant, p.lang, p.vhdlStandard, p.interfaces], [old.type, old.variant, 'verilog', undefined, old.interfaces]);
+  // (another board and VHDL-2008)
+  const b = C.changedBenchPart(m, old.id, { board: 'nexys2' }, { lang: 'vhdl-2008' }).model.parts.find((x) => x.id === old.id);
+  assert.deepEqual([b.type, b.lang, b.vhdlStandard], ['fpga-nexys2', 'vhdl', '2008']);
+  // (a single device's part with no language of its own: its project's, `wasLang`; withOldLanguage leaves it so)
+  const single = normalizeCircuit({ name: 'bench', lang: 'vhdl', parts: [{ id: 'F1', type: 'fpga-basys2', x: 0, y: 0, label: 'basys2', variant: '250' }], wires: [] });
+  const s = C.changedBenchPart(single, 'F1', { board: 'basys2', variant: '250' }, { lang: 'verilog', wasLang: 'vhdl-93' });
+  assert.equal(s.lang, 'verilog');
+  assert.equal(C.withOldLanguage(s).parts[0].lang, undefined);
+  assert.deepEqual(C.changedBenchPart(single, 'F1', { board: 'basys2', variant: '250' }, { lang: 'vhdl-93', wasLang: 'vhdl-93' }), { error: 'basys2 is a Digilent Basys2 (250) in VHDL-93 already' });
 });
 
 test('#7604 the connectors and the Pmods of a board', () => {
@@ -141,7 +167,7 @@ test('#7604 its refusals: no such part, no FPGA, the board it is, no FPGA board,
   const m = bench();
   assert.deepEqual(C.changedBenchPart(m, 'Z9', { board: 'nexys2' }), { error: 'no part Z9 on the bench' });
   assert.deepEqual(C.changedBenchPart(m, 'M1', { board: 'nexys2' }), { error: 'pico (Raspberry Pi Pico) is no FPGA device: Change… changes an FPGA board for another' });
-  assert.deepEqual(C.changedBenchPart(m, 'F1', { board: 'basys2' }), { error: 'fpga is a Digilent Basys2 (250) already' });
-  assert.deepEqual(C.changedBenchPart(m, 'F1', { board: 'pico' }), { error: '\'pico\' is no FPGA board of the bench (list_devices: an FPGA board)' });
+  assert.match(C.changedBenchPart(m, 'F1', { board: 'basys2' }).error, /^fpga is a Digilent Basys2 \(250\) in VHDL-(93|2008) already$/);
+  assert.deepEqual(C.changedBenchPart(m, 'F1', { board: 'pico' }), { error: '\'pico\' is no FPGA board (list_devices)' });
   assert.deepEqual(C.changedBenchPart(m, 'F1', { board: 'nexys2', variant: '9' }), { error: 'the Digilent Nexys2 has no variant \'9\' (500, 1200)' });
 });

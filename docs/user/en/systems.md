@@ -84,12 +84,14 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   not touched. A single device's project does the same with its device's folder: its top module and test bench are unset
   with its sources, and a device placed again on its empty bench brings them back.
 - **Changing a device for another board** (Change… on its row in the Design pane or on its part in the Circuit editor, #7604):
-  an FPGA board becomes any other FPGA board, of any family. Its part takes the new board's place on the bench, where the old
+  its dialog has New Project's fields (Evaluation Development Board, Family, Device, Package, Speed, Preferred Language), so an
+  FPGA board becomes any other FPGA board, of any family (a board of variants, as the Basys2's 100 and 250, by its Device),
+  or with None Specified the device itself on its own chip, in the language chosen. Its part takes the new board's place on the bench, where the old
   one was; its interfaces go to the same connectors of the new board (a UART on JA2 and JA3 stays there), else to its first
   free Pmod, else they and their cables are removed; a wire on one of its pins goes to the new board's pin of that name,
   else it is removed. Its constraints are written again in the new board's format, each port on the pin of the same name
   (a connector's, an LED's, a switch's), the others by Auto-assign from Board; the ports left with no pin are listed. Its
-  language is kept and its toolchain is the new device's. The dialog says what will change; the console says what was
+  toolchain is the new device's, and a new language makes its drawings' HDL again in it. The dialog says what will change; the console says what was
   done, a warning for what could not be kept. A version of the project is kept first, and one Undo brings it all back. A
   single device project's board changes the same way (its folder renamed with its board, as Design Properties does). The
   MCP's `change_device` does the same.

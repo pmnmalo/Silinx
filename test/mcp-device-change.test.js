@@ -37,7 +37,7 @@ test('#7604 change_device: a multi-device project\'s FPGA on another board, its 
     'fpga: fpga/uart.ucf kept, no longer its constraints file'].join('\n'));
   const { untrusted, ...data } = r.data;
   assert.ok(untrusted, 'the project\'s own text marked');
-  assert.deepEqual(data, { project: 'Md', device: 'fpga', board: 'basys3', variant: null, constraints: 'fpga/uart.xdc', warnings: [] });
+  assert.deepEqual(data, { project: 'Md', device: 'fpga', board: 'basys3', constraints: 'fpga/uart.xdc', warnings: [] });
   const m = await bench('Md'), f = m.parts.find((p) => p.label === 'fpga');
   assert.equal(f.type, 'fpga-basys3');
   assert.equal(f.variant, undefined);
@@ -84,13 +84,37 @@ test('#7604 change_device: a single device\'s board, its device, folder and cons
   }
 });
 
+test('#7604 change_device: none for a board, a device on its own chip; its language alone; a single device\'s language, its drawings\' HDL made again', async () => {
+  await ok('new_project_from_example', { example: 'uart-fpga-pico', name: 'Mc' });
+  const r = await ok('change_device', { project: 'Mc', device: 'fpga', board: 'none', part: 'xc3s500e', package: 'fg320', speed: '-4' });
+  assert.equal(r.text, ['fpga: its Digilent Basys2 the XC3S500E FG320 now, where it was', 'WARNING: fpga: its uart removed, no connector of the XC3S500E FG320 has its pins, and its cable serial',
+    'WARNING: check the pin locations in fpga/uart.ucf — they must exist on the FG320 package.'].join('\n'));
+  assert.equal((await bench('Mc')).parts.find((p) => p.label === 'fpga').type, 'chip:xc3s500e-fg320');
+  // (its language alone: Verilog, on the same chip)
+  const l = await ok('change_device', { project: 'Mc', device: 'fpga', preferred_language: 'verilog' });
+  assert.equal(l.text, 'fpga: its language Verilog now');
+  assert.deepEqual([(await bench('Mc')).parts.find((p) => p.label === 'fpga').lang, (await bench('Mc')).parts.find((p) => p.label === 'fpga').vhdlStandard], ['verilog', undefined]);
+  // (a single device's: its project's language, its drawing's HDL made again in it)
+  await ok('new_project_from_example', { example: 'gates-fpga', name: 'Sl' });
+  const s = await ok('change_device', { project: 'Sl', board: 'nexys2', preferred_language: 'verilog' });
+  assert.match(s.text, /^basys2: its Digilent Basys2 the Digilent Nexys2 \(500\) now, where it was\n/);
+  assert.match(s.text, /\nPreferred Language: Verilog \(1 drawing\(s\) now in it, their HDL made again in it\)\.\n/);
+  assert.equal(s.data.warnings.length, 0, s.text);
+  assert.ok((await P.fileTree('Sl')).includes('nexys2/src/gates.v'), (await P.fileTree('Sl')).join(', '));
+  assert.equal((await P.readProject('Sl')).preferredLanguage, 'verilog');
+});
+
 test('#7604 change_device: its refusals', async () => {
   await ok('new_project_from_example', { example: 'uart-fpga-pico', name: 'Mr' });
   const no = async (args, msg) => { const r = await call('change_device', { project: 'Mr', ...args }); assert.equal(r.isError, true, r.text); assert.match(r.text, msg); };
-  await no({ device: 'pico', board: 'pico-w' }, /pico is no FPGA device: change_device changes an FPGA board for another/);
+  await no({ device: 'pico', board: 'pico-w' }, /pico is no FPGA device: change_device changes an FPGA for another/);
   await no({ device: 'zz', board: 'nexys2' }, /no device 'zz' on the bench \(fpga\)/);
-  await no({ device: 'fpga', board: 'pico' }, /'pico' is no FPGA board of the bench/);
-  await no({ device: 'fpga', board: 'basys2' }, /fpga is a Digilent Basys2 \(250\) already/);
+  await no({ device: 'fpga', board: 'pico' }, /'pico' is no FPGA board \(list_devices\)/);
+  await no({ device: 'fpga', board: 'basys2' }, /fpga is a Digilent Basys2 \(250\) in VHDL-2008 already|fpga is a Digilent Basys2 \(250\) in VHDL-93 already/);
+  await no({ device: 'fpga', board: 'nexys2', variant: '500', part: 'xc3s1200e' }, /the Digilent Nexys2 has no XC3S1200E|has no variant/);
+  await no({ device: 'fpga', board: 'nexys2', package: 'fg320' }, /give a board or a device \(part, package, speed\), not both/);
+  await no({ device: 'fpga' }, /give board \(or none, then part and package\), or preferred_language/);
+  await no({ device: 'fpga', board: 'none', part: 'xc3s500e', package: 'zz99' }, /no FPGA XC3S500E in a ZZ99 package to place on the bench/);
   await ok('new_project_from_example', { example: 'uart-two-fpga', name: 'Two' });
   const r = await call('change_device', { project: 'Two', board: 'nexys2' });
   assert.equal(r.isError, true);
