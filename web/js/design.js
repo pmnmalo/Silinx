@@ -35,6 +35,7 @@ import { deviceViews } from '/core/source-types.js';
 import { deviceMenu } from './device-menu.js';
 import { cpuBadges, cpuModule } from './design-cpu.js';
 import { inLibrary } from '/core/system-layout.js';
+import { BENCH_PATH } from '/core/system-doc.js';
 import { treeName } from './i18n.js';
 const $ = id => document.getElementById(id);
 // (the context menus, web/js/design-menus.js, #7198: loaded once the pane is drawn, not at the page's start-up)
@@ -167,6 +168,7 @@ export function renderHierarchy() {
       tags: [{ id: 'add', text: 'Add Source', title: 'Add Source…', run: () => wiz.newSourceWizard({ node: 'lib' }) }] });
     for (const m of hierarchyOrder(libMods, null)) addModule(libItem.ul, m, null, 0, m);
     root.ul.prepend(libItem.li);
+    libraryUses(new Set(libMods.map(m => m.toLowerCase())), { ulOf: id => (sysRow ? sysRow.ulOf(`${id}/x`) : devItem.ul), bench: root.ul, add: addModule });
   }
   // (a row under its file's node in a multi-device project, #5488, else under the top row)
   const under = f => sysRow?.ulOf(f) ?? devItem.ul;
@@ -244,6 +246,22 @@ export function renderHierarchy() {
   // (its Modules under it, #7198: web/js/design-modules.js, loaded now, not at the page's start-up)
   import('./design-modules.js').then(m => m.renderModules(), () => {});
   if (!menusLoaded) menusModule().catch(() => {});   // (its menus ready before the first right-click, #7274)
+}
+
+// a Library module where it is used (#7492): one a device lists in its Modules and its top does not instantiate (a
+// microcontroller's drawn module) a row under the device; a virtual chip of one on the bench a row under the bench (its
+// label : its module); each its Library row's (tagged, its file lib/'s). `lib` the Library's modules (lower case);
+// ulOf(device's id) the device's branch, `bench` the bench's, add the tree's addModule
+function libraryUses(lib, { ulOf, bench, add }) {
+  let m = null;
+  try { m = JSON.parse(designState.viewTexts?.[BENCH_PATH] ?? ''); } catch { return; }
+  const shown = (ul, name) => [...ul.querySelectorAll('.row[data-module]')].some(r => r.dataset.module.toLowerCase() === name.toLowerCase());
+  for (const p of m?.parts ?? []) {
+    const id = String(p.label || p.id), chip = /^module:(.+)$/.exec(String(p.type ?? ''))?.[1];
+    if (chip && lib.has(chip.toLowerCase())) { add(bench, chip, id, 1, `chip:${id}`); continue; }
+    const ul = (p.modules ?? []).length ? ulOf(id) : null;
+    for (const name of ul ? p.modules.filter(x => lib.has(String(x).toLowerCase()) && !shown(ul, x)) : []) add(ul, name, null, 1, `${id}:${name}`);
+  }
 }
 
 // a drawing without its HDL file because a file is in the way (#230): a warning badge, its tip says
