@@ -175,9 +175,10 @@ function packSlices(nl, combine) {
   const placeF7 = (si, half, f7) => {
     const s = slices[si], [p, q] = half === 'A' ? ['A', 'B'] : ['C', 'D'];
     s.f7[half] = f7; put(f7, si);
-    // (MUXF7's I1 is the upper LUT's: F7AMUX takes A on I0? UG384: F7AMUX selects between LUT A and LUT B)
-    placeLut(si, p, cells[f7].pins.I0 ?? 0);
-    placeLut(si, q, cells[f7].pins.I1 ?? 0);
+    // (ISE's map's order, #7491: the MUXF7's I1, select 1, on the lower LUT, A or C, its I0 on the upper, B or D, as ISE
+    // puts a RAM128X1S's halves, research/s6/measured/mem.json)
+    placeLut(si, p, cells[f7].pins.I1 ?? 0);
+    placeLut(si, q, cells[f7].pins.I0 ?? 0);
     const sel = cells[f7].pins.S ?? 0;
     if (sel > 1) s.pos[half === 'A' ? 'A' : 'C'].x = sel;
   };
@@ -187,7 +188,8 @@ function packSlices(nl, combine) {
     if (a === null || b === null) throw new PackError(`the MUXF8 ${cells[ci].name}: its inputs must be two MUXF7s`);
     const si = slice('L');
     slices[si].f8 = ci; put(ci, si);
-    placeF7(si, 'A', a); placeF7(si, 'B', b);
+    // (the MUXF8's I1 on F7AMUX, its I0 on F7BMUX, as ISE's map and a RAM256X1S's halves, #7491)
+    placeF7(si, 'A', b); placeF7(si, 'B', a);
     const sel = cells[ci].pins.S ?? 0;
     if (sel > 1) slices[si].pos.B.x = sel;
   }
