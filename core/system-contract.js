@@ -54,7 +54,7 @@ function inputsOf(events, now, t1, inputs) {
     if (!(typeof e?.t === 'number' && e.t >= now && e.t <= t1)) throw new Error(`an input event at ${e?.t} ps: from now (${now} ps) to t1 (${t1} ps)`);
     if (inputs && !inputs.has(e.pin)) throw new Error(`'${e.pin}' is not an input of the node`);
   }
-  return events.map((e, i) => [e, i]).sort((a, b) => a[0].t - b[0].t || a[1] - b[1]).map(([e]) => e);
+  return events.length < 2 ? [...events] : events.map((e, i) => [e, i]).sort((a, b) => a[0].t - b[0].t || a[1] - b[1]).map(([e]) => e);
 }
 
 /** An engine's adapter (core/system-sim.js's: advanceTo, setPin) run to t1 with its input events at their times:

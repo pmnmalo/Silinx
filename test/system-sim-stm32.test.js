@@ -167,3 +167,49 @@ int main(void) { RCC->AHB1ENR |= RCC_AHB1ENR_GPIOBEN; GPIOB->MODER |= GPIO_MODER
   fixed.run(200e6, [{ pin: 'PB1', t: 100e6, value: 0 }]);
   assert.deepEqual(fixed.messages().map((m) => m.text), ['PB1 driven to 1 by the part and to 0 from outside: a short circuit on the board']);
 });
+
+// a busy wait on SysTick's millisecond toggling LD2, TIM2's PWM on PA0 (10 kHz, a quarter high), a byte a millisecond on
+// USART2's TX (PA2): its peripherals told lazily (#7099)
+const BUSY = `#include "stm32.h"
+volatile uint32_t ms;
+void SysTick_Handler(void) { ms++; }
+int main(void) {
+  RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN;
+  RCC->APB1ENR |= RCC_APB1ENR_TIM2EN | RCC_APB1ENR_USART2EN;
+  GPIOA->MODER = (GPIOA->MODER & ~0xC33UL) | 0x422UL;
+  GPIOA->AFR[0] = (GPIOA->AFR[0] & ~0xF0FUL) | 0x701UL;
+  TIM2->PSC = 15; TIM2->ARR = 99; TIM2->CCR1 = 25; TIM2->CCMR1 = 6 << 4; TIM2->CCER = 1; TIM2->CR1 = 1;
+  USART2->BRR = 16000000 / 115200; USART2->CR1 = USART_CR1_UE | USART_CR1_TE;
+  SysTick_Config(SystemCoreClock / 1000);
+  for (;;) {
+    uint32_t t = ms;
+    while (ms == t) {}
+    GPIOA->ODR ^= 1UL << 5;
+    while (!(USART2->SR & USART_SR_TXE)) {}
+    USART2->DR = 'A' + t % 26;
+  }
+}
+`;
+
+test('#7183 a run in fine slices (1 µs, a link\'s quantum) costs no more than one run: its peripherals told only when an event of theirs is due, the same outputs', async () => {
+  const fw = await firmware(BUSY);
+  // (5 ms in slices of `slice` ps: its outputs, and how often its peripherals were told)
+  const run = (slice) => {
+    const node = stm32Contract({ ...NUCLEO, firmware: fw });
+    node.run(0);
+    const soc = node.engine.node.soc, tick = soc.tick.bind(soc);
+    let told = 0;
+    soc.tick = (c) => { told++; tick(c); };
+    const outputs = [];
+    for (let t = slice; ; t += slice) { outputs.push(...node.run(Math.min(t, 5e9)).outputs); if (t >= 5e9) break; }
+    return { outputs, told };
+  };
+  const one = run(5e9), fine = run(1e6), odd = run(37e6);
+  const count = (o) => o.reduce((a, e) => ({ ...a, [e.pin]: (a[e.pin] ?? 0) + 1 }), {});
+  assert.deepEqual(count(one.outputs), { PA0: 102, PA2: 25, PA5: 5 });
+  assert.deepEqual(fine.outputs, one.outputs);
+  assert.deepEqual(odd.outputs, one.outputs);
+  // (told at each of the 5000 slices before, #7183: 10283 times)
+  assert.deepEqual([fine.told, odd.told], [one.told, one.told]);
+  assert.ok(one.told < 400, String(one.told));
+});
