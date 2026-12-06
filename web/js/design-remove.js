@@ -49,10 +49,8 @@ function ask(list, only = null) {
   });
 }
 
-/** A source's two removals in its menus (#7399, the maintainer's: no Remove… of three choices): Remove from Project (its
- *  files kept in the project folder, Undo bringing them back) and Remove and Delete Files… (asked first). `run(how)`:
- *  removeSources's way, 'keep' or 'delete'. */
-export const removeItems = (run) => [{ label: 'Remove from Project', command: 'Remove from Project', action: () => run('keep') }, { label: 'Remove and Delete Files…', action: () => run('delete') }];
+// (a source's two removals in its menus, #7399: web/js/ui.js's, #7451)
+export { removeItems } from './ui.js';
 
 /** Remove from Project of `sources` ({ file, hdl }: removal's): `how` 'keep' (its files in the project folder) or 'delete'
  *  (asked first: deleted too), the menus' (#7399); none: asked which (the Delete key's). */

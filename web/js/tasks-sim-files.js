@@ -3,10 +3,9 @@
 // Project and Source Properties…. Simulate's side panel (web/js/tasks-sim-panel.js) and SSim's tree (web/js/viewers.js)
 // have it, the page in front the same in every one.
 
-import { h, popupMenu } from './ui.js';
+import { h, popupMenu, removeItems } from './ui.js';   // (its two removals, #7399, #7451)
 import { icon, icons } from './icons.js';
 import { designKind } from './project-kind-flag.js';
-import { removeItems } from './design-remove.js';   // (its two removals, #7399)
 
 let page = 'tree';   // ('tree': Simulation; 'files')
 const panels = new Set();

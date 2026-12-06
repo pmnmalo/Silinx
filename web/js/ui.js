@@ -429,3 +429,9 @@ export function downloadText(filename, text, type = 'text/plain') {
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
+
+/** A source's two removals in its menus (#7399, the maintainer's: no Remove… of three choices): Remove from Project (its
+ *  files kept in the project folder, Undo bringing them back) and Remove and Delete Files… (asked first). `run(how)`:
+ *  web/js/design-remove.js removeSources's way, 'keep' or 'delete'. Here, not there, #7451: the Simulate tasks' menus
+ *  use them, and their unit test loads them in Node, where design-remove.js's imports are not found. */
+export const removeItems = (run) => [{ label: 'Remove from Project', command: 'Remove from Project', action: () => run('keep') }, { label: 'Remove and Delete Files…', action: () => run('delete') }];

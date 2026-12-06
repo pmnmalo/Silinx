@@ -4,7 +4,7 @@
 
 import { newBench } from './tasks-sim.js';
 import { isDesignOnly } from '../../core/project-kind.js';   // (a relative path: Node imports this module too)
-import { removeItems } from './design-remove.js';   // (its two removals, #7399)
+import { removeItems } from './ui.js';   // (its two removals, #7399; ui.js's, Node loads it, #7451)
 
 // (a design and simulation project, #3780: no HDL test bench imported, Check Syntax is Check Design)
 const design = app => isDesignOnly(app.S.project);
