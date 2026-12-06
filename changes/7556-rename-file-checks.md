@@ -1,0 +1,2 @@
+In detail:
+- The MCP's rename_file checks the new path as typed first, with the other file tools' rule and messages (the project's folder './', silinx.json by any spelling, a path leaving the project), then the path in the device's folder it resolves to (#7556): since #7409 the path was put in the device's folder before its check, './' becoming the folder itself and silinx.json's other spellings a file of the folder, their own refusals lost.

@@ -155,8 +155,10 @@ export const SOURCE_TOOLS = [
       const pj = await readProject(name);
       if (copy) return duplicate(name, from, to);
       if (typeof to !== 'string' || !to) throw toolError('to: the new path in the project');
-      // (one typed outside its device's folder in it, as the interface's Rename, #7409)
-      const a = await sourcePath(name, from, 'renamed'), b = await sourcePath(name, renamedPath(pj, a, to), null, { last: false });
+      // (the path as typed checked first, as the other file tools do, #3598, #2956; then one typed outside its device's
+      // folder in it, as the interface's Rename, #7409, checked again there, #7556)
+      const a = await sourcePath(name, from, 'renamed'), typed = await sourcePath(name, to, null, { last: false });
+      const b = await sourcePath(name, renamedPath(pj, a, typed), null, { last: false });
       if (/^build(\/|$)/i.test(a) || /^build(\/|$)/i.test(b)) throw toolError('build/ is written by Silinx itself');
       // (the new name by the import gate's rules: P.renameFile, as the interface's Rename, #2973)
       if (a === b) return { text: `${a}: the same path, nothing renamed.`, data: { project: name, from: a, to: b, links: [] } };
