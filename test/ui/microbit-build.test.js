@@ -56,13 +56,13 @@ uiTest('#6646 a micro:bit\'s Implement: Program off before its Build; Build make
   await page.waitFor(() => !document.querySelector('#procs .row.disabled'), [], { what: 'Program on' });
   assert.deepEqual((await rows(page)).slice(4), ['    Build', '      View Memory Report', '    Program']);
   assert.deepEqual(await warnings(page), []);
-  // a state diagram outside its folder its bench part lists (#7388): its MicroPython not made for a micro:bit's pins yet,
+  // a state diagram of the Library (lib/) its bench part lists (#7388, #7200): its MicroPython not made for a micro:bit's pins yet,
   // said, the Build failed (not the ESP32's code on its pins)
   const fsm = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8'));
   delete fsm.generatedFile;
   await page.eval(async (t) => {
     const { api } = await import('/js/api.js');
-    await api.writeFile('MbImpl', 'src/traffic.fsm.json', t);
+    await api.writeFile('MbImpl', 'lib/traffic.fsm.json', t);
     const bench = JSON.parse(await api.readFile('MbImpl', 'bench.circ.json'));
     bench.parts.find((p) => /microbit/.test(p.type)).modules = ['traffic'];
     await api.writeFile('MbImpl', 'bench.circ.json', JSON.stringify(bench, null, 2));
@@ -71,7 +71,7 @@ uiTest('#6646 a micro:bit\'s Implement: Program off before its Build; Build make
   await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((l) => l.textContent === 'Build'), [], { what: 'its Implement again' });
   await run(page, 'Build');
   await page.waitConsole(/^Process failed/m, { timeout: 120000 });
-  assert.ok((await warnings(page)).includes('ERROR: System node microbit: src/traffic.fsm.json: a drawing\'s MicroPython for the BBC micro:bit v2 is not made yet: only an ESP32\'s and a Pico\'s are'), (await warnings(page)).join('\n'));
+  assert.ok((await warnings(page)).includes('ERROR: System node microbit: lib/traffic.fsm.json: a drawing\'s MicroPython for the BBC micro:bit v2 is not made yet: only an ESP32\'s and a Pico\'s are'), (await warnings(page)).join('\n'));
   // in Portuguese: its tree's rows
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
