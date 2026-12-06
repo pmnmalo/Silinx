@@ -106,8 +106,10 @@ async function openProjectNow(name, { startup = false } = {}) {
   // (a design project's: no device, #3891)
   // (a processor board's single device project, #5756: its board, not the internal device)
   const proc = mcuBoard(processorBoardOf(S.project));
-  // (a multi-device project's: its devices, not a device of its own, #7547)
-  const devices = isSystemProject(S.project) ? (await import('./design-system.js')).systemDevices() : null;
+  // (a multi-device project's: its devices, not a device of its own, #7547; one device on its bench a single device's
+  // project, its board's or its device's line, core/bench-shape.js, #7627)
+  const all = isSystemProject(S.project) ? (await import('./design-system.js')).systemDevices() : null;
+  const devices = all?.length === 1 ? null : all;
   appLog(isDesignOnly(S.project) ? `Project "${name}" opened (a design and simulation project, no FPGA).` : devices ? (devices.length ? `Project "${name}" opened (a multi-device project: ${devices.join(', ')}).` : `Project "${name}" opened (a multi-device project, no device on its bench yet).`)
     : proc ? `Project "${name}" opened (the ${proc.name} board).` : `Project "${name}" opened (${S.project.device.part}${S.project.device.speed}-${S.project.device.package}).`, 'info');
   // (a project that synthesized with XST, which Silinx no longer runs, #6940: the Silinx toolchain's now, or none for its device)
