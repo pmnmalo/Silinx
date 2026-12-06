@@ -37,19 +37,26 @@ that costs nothing between its events:
 - Timer_A (two on the G2553, four on the FR2433): up, continuous and up/down modes, compare with the eight output modes
   on their pins (PWM), capture of a pin's edges, TAxIV;
 - the UARTs (the G2553's USCI_A0, the FR2433's eUSCI_A0 and eUSCI_A1): their baud rates and frames on their pins,
-  characters sent and received (`cpu.uarts[0].onTransmit((byte, { baud }) => …)`, `cpu.uarts[0].receive(byte)`);
+  characters sent and received (`cpu.uarts[0].onTransmit((byte, { baud }) => …)`, `cpu.uarts[0].receive(byte)`); with
+  UCSYNC an SPI master (`cpu.uarts[0].spi`);
+- SPI and I²C (#7360): the G2553's USCI_B0 and the FR2433's eUSCI_B0 an SPI or an I²C master on their pins, the UARTs an
+  SPI master: SPI's bytes shifted at UCBRx's rate in its four modes (UCCKPH, UCCKPL), MSB or LSB first, 7 or 8 bits;
+  I²C's START, address, bytes, acknowledges, repeated START and STOP, open drain, the eUSCI's byte counter and automatic
+  STOP; a device on the bus answers by its pins (a System's link's peripheral), or `cpu.usciB0.spi.onTransfer((byte) =>
+  reply)`, `cpu.usciB0.i2c.attach(0x48, { start, write, read, stop })`;
 - the ADC (the G2553's ADC10, the FR2433's ADC): a pin's voltage (`cpu.adc.setInput('P1.4', 1.65)`), the temperature
   sensor, the references;
 - the FR2433's RTC counter and its 32-bit hardware multiplier, MPY32 (the one msp430-gcc's code for it calls, libmul_f5).
 
 A System's node (phase 4a): `new Msp430Node({ device, image, crystal })`, its time in ps, `run(t1, inputEvents)` with
 each input event `{ pin, t, value }` at its time and the pins' changes coming back in time order (the UARTs' frames bit
-by bit on TXD, RXD's frames sampled into RXBUF), its messages with their times; its pins named as Energia names them
+by bit on TXD, RXD's frames sampled into RXBUF; a change a peripheral's clock event makes stamped with the event's own
+time, not the end of the instruction under way), its messages with their times; its pins named as Energia names them
 (`P1_0`: a System's pin names have no dot), its `before` and `after` hooks around each instruction (a debugger's).
 `crystal: false` is a G2553 whose LFXT1 has no crystal, as on the LaunchPad (ACLK from it stopped, OFIFG set again);
 `parseElf(bytes)` loads a program from its ELF, as objcopy writes it.
 
-Not yet: the USCI_B and eUSCI_B (SPI, I2C), the UARTs' SPI mode, the comparator, the G2553's flash controller.
+Not yet: the comparator, the G2553's flash controller; SPI's and I²C's slave modes.
 
 ```js
 import { Msp430, assemble } from 'silinx-msp430';

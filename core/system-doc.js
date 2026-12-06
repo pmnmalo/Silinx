@@ -158,13 +158,16 @@ export const MCU_BOARDS = [
   // "MSP Application UART1"). The MSP-EXP430G2ET (SLAU772): its MSP430G2553 in its DIP-20 socket, D1 green on P1.0, D2
   // red on P1.6, the RGB D3 on P2.1 (red), P2.3 (green), P2.5 (blue), S1 on P1.3. The MSP-EXP430FR2433 (SLAU739): LED1
   // red on P1.0, LED2 green on P1.1, S1 on P2.3 and S2 on P2.7 (no pull-up of the board's: the program's), its backchannel
-  // eUSCI_A0 on P1.4 and P1.5. SPI and I²C are not modelled yet (#7360))
+  // eUSCI_A0 on P1.4 and P1.5. Their SPI and I²C (#7360) the BoosterPack headers': the G2ET's USCI_B0 (SPI's UCB0CLK P1.5,
+  // UCB0SIMO P1.7, UCB0SOMI P1.6, its chip select J2.13's P2.5, the program's; I²C's SCL P1.6, SDA P1.7), the FR2433's
+  // eUSCI_A1 for SPI (UCA1CLK P2.4, UCA1SIMO P2.6, UCA1SOMI P2.5, its chip select J2.13's P3.1) and eUSCI_B0 for I²C (SCL
+  // P1.3, SDA P1.2))
   { id: 'msp-exp430g2et', name: 'MSP-EXP430G2ET', arch: 'msp430', chip: 'msp430g2553', mcu: 'MSP430G2553', clockHz: 16e6, vio: 3.3, pins: [...G2ET_J1, ...G2ET_J2], firmwares: ['elf', 'hex'], langs: ['c'], build: 'msp430', programmer: 'mspdebug',
     leds: { D1: ['P1_0', 'green'], D2: ['P1_6', 'red'], 'D3 red': ['P2_1', 'red'], 'D3 green': ['P2_3', 'green'], 'D3 blue': ['P2_5', 'blue'] }, led: 'P1_0', buttons: { S1: 'P1_3' }, pullups: ['S1'], crystal: false,
-    usbUart: 'UCA0', uarts: { UCA0: { tx: 'P1_2', rx: 'P1_1' } }, spis: {}, i2cs: {} },
+    usbUart: 'UCA0', uarts: { UCA0: { tx: 'P1_2', rx: 'P1_1' } }, spis: { UCB0: { sck: 'P1_5', mosi: 'P1_7', miso: 'P1_6', ss: 'P2_5' } }, i2cs: { UCB0: { scl: 'P1_6', sda: 'P1_7' } } },
   { id: 'msp-exp430fr2433', name: 'MSP-EXP430FR2433', arch: 'msp430', chip: 'msp430fr2433', mcu: 'MSP430FR2433', clockHz: 16e6, vio: 3.3, pins: [...FR2433_J1, ...FR2433_J2], firmwares: ['elf', 'hex'], langs: ['c'], build: 'msp430', programmer: 'mspdebug',
     leds: { LED1: ['P1_0', 'red'], LED2: ['P1_1', 'green'] }, led: 'P1_0', buttons: { S1: 'P2_3', S2: 'P2_7' }, pullups: [], crystal: false,
-    usbUart: 'UCA0', uarts: { UCA0: { tx: 'P1_4', rx: 'P1_5' }, UCA1: { tx: 'P2_6', rx: 'P2_5' } }, spis: {}, i2cs: {} },
+    usbUart: 'UCA0', uarts: { UCA0: { tx: 'P1_4', rx: 'P1_5' }, UCA1: { tx: 'P2_6', rx: 'P2_5' } }, spis: { UCA1: { sck: 'P2_4', mosi: 'P2_6', miso: 'P2_5', ss: 'P3_1' } }, i2cs: { UCB0: { scl: 'P1_3', sda: 'P1_2' } } },
 ];
 /** A microcontroller's board by its id, or null. */
 export const mcuBoard = id => MCU_BOARDS.find(b => b.id === id) || null;

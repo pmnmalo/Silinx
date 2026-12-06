@@ -109,6 +109,9 @@ export function attachClocks(cpu) {
     },
     /** The time since the power-on (s), the MCLK cycles at their frequencies. */
     seconds: () => base.seconds + (cpu.cycles - base.cycles) / src.MCLK(),
+    /** The time (s) of an MCLK cycle not before the clocks' last change (a clock event's, run at the end of the
+     *  instruction under way: its own time, #7360). */
+    secondsAt: (cycles) => base.seconds + (Math.max(cycles, base.cycles) - base.cycles) / src.MCLK(),
     /** A counter of a clock's ticks (name() the clock's name, read at each use). */
     ticker(name) {
       const t = {

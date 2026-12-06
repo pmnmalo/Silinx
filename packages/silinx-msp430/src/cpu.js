@@ -39,6 +39,7 @@ export class Msp430 {
     this.instructions = 0;
     this.interrupts = [];
     this.clockEvents = [];
+    this.eventAt = null;          // (the cycle the clock event running was due at)
     this.onReset = null;          // (cause) after a reset
     this.resetCause = null;
     this.pendingReset = null;     // a PUC asked during an instruction (a wrong password), done after it
@@ -140,8 +141,14 @@ export class Msp430 {
     if (i >= 0) this.clockEvents.splice(i, 1);
   }
 
+  // (eventAt: the cycle the event running was due at, its pins' changes stamped with it: node.js, #7360)
   runClockEvents() {
-    while (this.clockEvents.length && this.clockEvents[0].at <= this.cycles) this.clockEvents.shift().fn();
+    while (this.clockEvents.length && this.clockEvents[0].at <= this.cycles) {
+      const ev = this.clockEvents.shift();
+      this.eventAt = ev.at;
+      ev.fn();
+      this.eventAt = null;
+    }
   }
 
   /** Whether the CPU is off (CPUOFF: LPM0 to LPM4) waiting for an interrupt. */
