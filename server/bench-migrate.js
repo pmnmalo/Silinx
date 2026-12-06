@@ -53,6 +53,7 @@ async function removeIfEmpty(dir, rel) {
     return true;
   };
   if (await empty(full)) await fsp.rm(full, { recursive: true });
+}
 
 // the version of the project `name`'s silinx.json as stored (#7426: its layout's migration by it), 1 when none is said
 async function storedVersion(P, name) {
