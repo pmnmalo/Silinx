@@ -6,6 +6,9 @@
 // (writeFile, deleteFile, renameFile, saveProject) are recorded: the content of each file touched
 // before the command (null: it did not exist) and the project settings. When the command ends,
 // the content after it is read; Undo writes the contents of before back, Redo those of after.
+// A folder a command renamed (Rename Folder, a device's folder renamed with its board, #7411) goes with its files: an
+// Undo removes its new folder, a Redo its old one, each when it holds no file then (not its empty sub-folders left on
+// disk). Only the folder renamed: the other folders a command makes stay (a new project's empty src/, sim/… are its own).
 // The documents' own saves (autosave) are not part of a command; the build folder is not either.
 //
 // The history belongs to one project and is lost when another project is opened.
@@ -53,6 +56,8 @@ export function createHistory(api, hooks) {
     async renameFile(name, from, to) {
       const inside = under(from);
       await note(name, [from, to, ...inside, ...inside.map(f => to + f.slice(from.length))]);
+      // (a folder: its new path made by the rename, its old one removed by it, #7411)
+      if (inside.length && cur && !quiet && name === cur.project) { cur.dirs.after.push(to); cur.dirs.before.push(from); }
       return raw.renameFile(name, from, to);
     },
     saveProject: async (name, pj) => raw.saveProject(name, pj),
@@ -69,7 +74,7 @@ export function createHistory(api, hooks) {
     if (!name) return fn();
     if (name !== project) { project = name; reset(); }
     // (the project settings as the command starts: renaming or deleting a file changes them too)
-    const entry = cur = { label: String(label || 'Change').replace(/…$/, ''), project: name, files: new Map(), pj: null, at: Date.now() };
+    const entry = cur = { label: String(label || 'Change').replace(/…$/, ''), project: name, files: new Map(), pj: null, at: Date.now(), dirs: { before: [], after: [] } };
     let done;
     const end = pending = new Promise(r => { done = r; });
     try {
@@ -94,7 +99,9 @@ export function createHistory(api, hooks) {
     if (e.pj) { try { pjAfter = await settingsOf(e.project); } catch { /* the project was deleted */ } }
     const settings = e.pj && pjAfter && pjAfter !== e.pj ? { before: e.pj, after: pjAfter } : null;
     if (!files.length && !settings) return;
-    undoStack.push({ label: e.label, project: e.project, files, settings, at: e.at });
+    // (the folders renamed: removed when the other side is written, #7411)
+    const folders = e.dirs.after.length ? e.dirs : null;
+    undoStack.push({ label: e.label, project: e.project, files, settings, folders, at: e.at });
     if (undoStack.length > MAX) undoStack.shift();
     redoStack.length = 0;
     hooks.changed?.();
@@ -113,10 +120,22 @@ export function createHistory(api, hooks) {
       // files first (deleting the ones that did not exist on that side), then the settings
       for (const f of e.files) if (f[side] === null && f[other] !== null) { try { await raw.deleteFile(e.project, f.path); } catch { /* gone */ } }
       for (const f of e.files) if (f[side] !== null) await raw.writeFile(e.project, f.path, f[side]);
+      await removeFolders(e.project, e.folders?.[other]);
       if (e.settings) await raw.saveProject(e.project, JSON.parse(e.settings[side]));
     } finally { quiet--; }
     await hooks.restored?.(e, e.files.map(f => f.path));
     return true;
+  }
+
+  // the folders renamed that the side written has not (the deepest first), each one if it holds no file now (#7411)
+  async function removeFolders(name, dirs) {
+    if (!dirs?.length) return;
+    let tree;
+    try { tree = (await raw.project(name))?.fileTree; } catch { return; }
+    if (!Array.isArray(tree)) return;
+    for (const d of [...new Set(dirs)].sort((a, b) => b.split('/').length - a.split('/').length)) {
+      if (!tree.some(f => f === d || f.startsWith(`${d}/`))) { try { await raw.deleteFile(name, d); } catch { /* gone */ } }
+    }
   }
 
   // a step's side merged into the project as it is now (#5739): the others' changes since kept
