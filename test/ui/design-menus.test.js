@@ -31,13 +31,13 @@ uiTest('#7198 the Design pane\'s menus: the project\'s, a module\'s, a file\'s, 
   await page.leftTab('files');
   const i = await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].findIndex((tr) => /\.vhd$/.test(tr.cells[0]?.textContent ?? '')) + 1, [], { what: 'an HDL file' }) - 1;
   const file = await menuOf(page, '#files-page tr', i);
-  for (const x of ['Open', 'Rename…', 'Duplicate…', 'Remove from Project', 'Remove and Delete Files…', 'Check Syntax', 'Source Properties…', 'Add to Project…']) assert.ok(file.includes(x), `${x} in ${file}`);
-  assert.ok(!file.includes('Delete File…'), file.join(' | '));   // (a file of the project: its two removals, #7399)
+  for (const x of ['Open', 'Rename…', 'Duplicate…', 'Remove', 'Check Syntax', 'Source Properties…', 'Add to Project…']) assert.ok(file.includes(x), `${x} in ${file}`);
+  assert.ok(!file.includes('Delete File…') && !file.includes('Remove and Delete Files…'), file.join(' | '));   // (a file of the project: its one Remove, #7625)
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     const pt = await menuOf(page, '#files-page tr', i);
-    assert.ok(pt.includes('Remover e Apagar Ficheiros…') && pt.includes('Propriedades da Fonte…') && !pt.includes('Apagar Ficheiro…'), pt.join(', '));
-    assert.ok(!pt.includes('Remove and Delete Files…'));
+    assert.ok(pt.includes('Remover') && pt.includes('Propriedades da Fonte…') && !pt.includes('Apagar Ficheiro…'), pt.join(', '));
+    assert.ok(!pt.includes('Remove'));
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

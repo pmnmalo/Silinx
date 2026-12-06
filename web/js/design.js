@@ -35,6 +35,7 @@ import { deviceViews } from '/core/source-types.js';
 import { deviceMenu } from './device-menu.js';
 import { cpuBadges, cpuModule } from './design-cpu.js';
 import { inLibrary } from '/core/system-layout.js';
+import { deviceDir } from '/core/import-source.js';
 import { BENCH_PATH } from '/core/system-doc.js';
 import { treeName } from './i18n.js';
 const $ = id => document.getElementById(id);
@@ -152,6 +153,9 @@ export function renderHierarchy() {
       onContext: rowMenu,
     });
     parentUl.append(it.li);
+    // (a Library module's row its use there, #7625: its Remove takes it out of that place alone; its Library row's the module
+    // everywhere, an instance in another module's none)
+    if (info && inLibrary(drawn || file)) it.row.dataset.use = libraryUse(path, inLib, it.li);
     if (info && !above.includes(String(modName).toLowerCase())) {
       // (by their names in natural order, then their modules', #3819; a circuit's ICs none of its rows, #4216)
       const kids = instanceOrder(instancesOf(info.mod)).filter(k => !designState.partModules?.has(String(k.module).toLowerCase()));
@@ -271,6 +275,21 @@ function libraryUses(lib, { ulOf, bench, add }) {
     const ul = (p.modules ?? []).length ? ulOf(id) : null;
     for (const name of ul ? p.modules.filter(x => lib.has(String(x).toLowerCase()) && !shown(ul, x)) : []) add(ul, name, null, 1, `${id}:${name}`);
   }
+}
+
+// a Library module's row's use (#7625, web/js/ui.js removeItems): a chip of the bench's 'chip:<its label>', an instance in
+// another module 'instance', its Library row's '' (the module itself), else (a device's top, a module it lists) 'node:<the
+// device's id>', the row `li`'s device's
+function libraryUse(path, inLib, li) {
+  if (path.startsWith('chip:')) return `chip:${path.slice(5)}`;
+  if (path.includes('/')) return 'instance';
+  if (inLib) return '';
+  for (let x = li.parentElement?.closest('li'); x; x = x.parentElement?.closest('li')) {
+    const key = x.querySelector(':scope > .row')?.dataset.key ?? '';
+    if (key.startsWith('node:')) return `node:${key.split(':').pop()}`;
+    if (key === 'device') return `node:${deviceDir(S.project)}`;
+  }
+  return '';
 }
 
 // a drawing without its HDL file because a file is in the way (#230): a warning badge, its tip says
@@ -543,4 +562,5 @@ export const removeFile = (file, how = null) => removeSources([removal(file, fal
 // Remove from Project of a module in the Design pane (its row, its badges): a drawing and its HDL file,
 // generated from it (#207, #220), leave the project together, one command (one Undo brings both back,
 // linked as before, #234).
-export const removeModule = (file, how = null) => removeSources([removal(file)], how);
+// (`use`: a Library module's use, its row's place, #7625: removed from there alone)
+export const removeModule = (file, how = null, use = null) => removeSources([{ ...removal(file), use }], how);

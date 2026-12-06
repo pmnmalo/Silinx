@@ -34,7 +34,8 @@ uiTest('#253 Remove from Project of the top module: the module left becomes the 
   await makeProject(env, { name: 'TopGone', top: 'top', board: 'basys2', files: { 'basys2/src/top.vhd': TOP, 'basys2/src/conv.vhd': CONV } });
   await page.openProject('TopGone');
   await page.treeRow('#hier', 'top', { right: true, exact: true });
-  await page.click('body > .menu-popup .mi', { text: 'Remove from Project' });
+  await page.click('body > .menu-popup .mi', { text: 'Remove' });
+  await page.dialogButton('Remove from Project');   // (one Remove, its question, #7625)
   await page.waitFor(() => window.Silinx.project?.top === 'conv', [], { what: 'conv the top' });
   assert.equal(await page.dialogCount(), 0, 'no question (#7399)');
   await savedTop(page, 'TopGone', 'conv');
@@ -47,7 +48,7 @@ uiTest('#253 Remove from Project of the top module: the module left becomes the 
   assert.deepEqual(await ppRows(page), ['bcd<0>', 'bcd<1>', 'bcd<2>', 'bcd<3>', 'y<0>', 'y<1>', 'y<2>', 'y<3>', 'y<4>']);
   assert.equal(await page.eval(() => document.querySelector('.pin-planner .doc-status .pp-info').textContent), 'Top: conv');   // (its status line's, #2763)
   // one Undo: top.vhd back, and the top with it
-  await page.menu('Edit', 'Undo Remove from Project');
+  await page.menu('Edit', 'Undo Remove');
   await page.waitFor(() => window.Silinx.project?.top === 'top', [], { what: 'top the top again' });
   await savedTop(page, 'TopGone', 'top');
   assert.deepEqual((await project('TopGone')).files.map((f) => f.path).sort(), ['basys2/src/conv.vhd', 'basys2/src/top.vhd']);

@@ -430,8 +430,13 @@ export function downloadText(filename, text, type = 'text/plain') {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
-/** A source's two removals in its menus (#7399, the maintainer's: no Remove… of three choices): Remove from Project (its
- *  files kept in the project folder, Undo bringing them back) and Remove and Delete Files… (asked first). `run(how)`:
- *  web/js/design-remove.js removeSources's way, 'keep' or 'delete'. Here, not there, #7451: the Simulate tasks' menus
- *  use them, and their unit test loads them in Node, where design-remove.js's imports are not found. */
-export const removeItems = (run) => [{ label: 'Remove from Project', command: 'Remove from Project', action: () => run('keep') }, { label: 'Remove and Delete Files…', action: () => run('delete') }];
+/** A source's removal in its menus (#7625, the maintainer's: one Remove, its question keeping the files or deleting them;
+ *  Remove from Project and Remove and Delete Files… before, #7399). `run(how, use)`: web/js/design-remove.js
+ *  removeSources's way, `how` null (asked); `e` the menu's event: its row's Library use (its data-use, web/js/design.js),
+ *  `use` its place ('node:<id>', 'chip:<label>'), none on an instance in another module (that module's code). Here, not
+ *  there, #7451: the Simulate tasks' menus use it, and their unit test loads it in Node, where design-remove.js's imports
+ *  are not found. */
+export const removeItems = (run, e = null) => {
+  const use = e?.target?.closest?.('.row')?.dataset?.use || null;
+  return use === 'instance' ? [] : [{ label: 'Remove', command: 'Remove', action: () => run(null, use) }];
+};

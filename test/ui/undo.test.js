@@ -158,19 +158,20 @@ uiTest('#5263 Edit ▸ Undo right after Remove from Project\'s question, the com
   await heldReads(page, 1);
   // Remove from Project of top, started while Set as Top Module ends: Yes, its project's reload held
   await page.treeRow('#hier', 'top', { right: true, exact: true });
-  await page.click('body > .menu-popup .mi', { text: 'Remove from Project' });
+  await page.click('body > .menu-popup .mi', { text: 'Remove' });
+  await page.dialogButton('Remove from Project');   // (one Remove, its question, #7625)
   await page.waitNoDialog();   // (no question, #7399)
   await heldReads(page, 2);
   // Set as Top Module's end let go (its step made), the removal still running: Edit ▸ Undo waits for it
   await page.eval(() => window.__held.shift()());
   await new Promise((r) => setTimeout(r, 300));
-  assert.ok((await editMenu(page)).includes('Undo Remove from Project'), 'the removal offered');
-  await page.menu('Edit', 'Undo Remove from Project');
+  assert.ok((await editMenu(page)).includes('Undo Remove'), 'the removal offered');
+  await page.menu('Edit', 'Undo Remove');
   await page.eval(() => { window.__hold = false; for (const r of window.__held.splice(0)) r(); });
-  await page.waitFor(() => document.querySelector('#console-log')?.textContent.includes('Undo: Remove from Project.'), [], { what: 'the removal undone' });
+  await page.waitFor(() => document.querySelector('#console-log')?.textContent.includes('Undo: Remove.'), [], { what: 'the removal undone' });
   await page.waitFor(() => window.Silinx.project?.files?.some((f) => (f.path || f) === 'basys2/src/top.vhd'), [], { what: 'top.vhd back in the project' });
   assert.deepEqual((await page.consoleText()).split('\n').slice(n - 1).filter((l) => /^(Top-level|Removed|Undo:|WARNING|ERROR)/.test(l)), [
-    "Top-level module set to 'other'.", 'Removed basys2/src/top.vhd from the project (the file is kept in the project folder).', 'Undo: Remove from Project.']);
+    "Top-level module set to 'other'.", 'Removed basys2/src/top.vhd from the project (the file is kept in the project folder).', 'Undo: Remove.']);
   // the next Undo: Set as Top Module's
   assert.ok((await editMenu(page)).includes('Undo Set as Top Module'), 'Set as Top Module next');
 });

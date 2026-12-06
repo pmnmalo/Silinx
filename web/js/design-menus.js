@@ -28,7 +28,7 @@ import { systemsOn } from '/core/build-channel.js';
 import { CONSTRAINTS_FILE } from '/core/flow-files.js';
 import { following } from './collab-state.js';
 import { filesPageItems, openModuleSource, removeFile, removeModule, saveProjectJson, serialOp, setTop, topMenuItem, viewOfModule } from './design.js';
-import { removeItems } from './design-remove.js';   // (its two removals, #7399)
+import { removeItems } from './design-remove.js';   // (its one Remove, #7625)
 import { inLibrary } from '/core/system-layout.js';
 import { BENCH, LIBRARY, movePlaces, placeOfFile, placeText } from '/core/module-places.js';
 import { deviceDir } from '/core/import-source.js';
@@ -53,7 +53,7 @@ export function moduleContextMenu(e, mod, file) {
     ...scopeMoves(e, mod, designState.hdlToSch?.[file] || file),
     // (a drawing's HDL made a source of its own, #7193: web/js/eject-ui.js)
     designState.hdlToSch?.[file] && !designOnly() ? { label: 'Eject', action: () => import('./eject-ui.js').then(m => m.ejectFile(file)) } : null,
-    ...removeItems((how) => removeModule(file, how)),   // (after Duplicate, #5897)
+    ...removeItems((how, use) => removeModule(file, how, use), e),   // (after Duplicate, #5897; its row's Library use, #7625)
     { label: checkLabel(), action: () => checkSyntax(mod, isSimView) },
     designOnly() ? null : { label: 'View RTL Schematic', action: () => openSchematic(mod) },   // (none in a design project, #3891)
     // (its symbol in the schematics, the Symbol Editor's: its pins' order and sides, #3755)
@@ -139,7 +139,7 @@ export function fileContextMenu(e, file, { files = false } = {}) {
       ? { label: 'Set as Top Module', action: async () => (await import('./system-top-ui.js')).makeNodeTop(null, file) } : null,
     /\.(vhdl?|v|sv|c)$/i.test(file) && !designOnly() ? { label: 'Check Syntax', action: () => checkFileSyntax(file) } : null,   // (.c: Silinx HLS, #1524)
     CONSTRAINTS_FILE.test(file) ? { label: 'Check Syntax', action: () => checkUcfFile(file) } : null,
-    // (no Delete File… of its own: Remove and Delete Files… above, its two removals only, #7399)
+    // (no Delete File… of its own: Remove above, its question deleting the files too, #7399, #7625)
     versionsItem(file),   // (#6529)
     { label: 'Source Properties…', action: () => wiz.sourceProperties(file), disabled: !S.project.files.some(f => f.path === file) && designState.viewTexts?.[file] === undefined },
     ...(files ? filesPageItems() : []),

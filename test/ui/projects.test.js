@@ -550,7 +550,8 @@ uiTest('Files view: rename a file into another folder (its device\'s, lib/ as ty
   // remove xc3s250e/src/b.v (no question since #7399, the toast's Undo): out of the project, but the file stays in the folder ("Not in project")
   await page.rightClick('#files-page tr', { index: await row('xc3s250e/src/b.v') });
   await page.waitForSelector('body > .menu-popup');
-  await page.click('body > .menu-popup .mi', { text: 'Remove from Project' });
+  await page.click('body > .menu-popup .mi', { text: 'Remove' });
+  await page.dialogButton('Remove from Project');   // (one Remove, its question, #7625)
   await page.waitFor(() => !window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/b.v'));
   assert.equal(await page.dialogCount(), 0, 'no question (#7399)');
   await page.waitConsole(/^Removed xc3s250e\/src\/b\.v from the project \(the file is kept in the project folder\)\.$/m);
@@ -564,16 +565,18 @@ uiTest('Files view: rename a file into another folder (its device\'s, lib/ as ty
   // remove again, then Edit ▸ Undo Remove from Project
   await page.rightClick('#files-page tr', { index: await row('xc3s250e/src/b.v') });
   await page.waitForSelector('body > .menu-popup');
-  await page.click('body > .menu-popup .mi', { text: 'Remove from Project' });
+  await page.click('body > .menu-popup .mi', { text: 'Remove' });
+  await page.dialogButton('Remove from Project');   // (one Remove, its question, #7625)
   await page.waitFor(() => !window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/b.v'));
   assert.equal(await page.dialogCount(), 0, 'no question (#7399)');
-  await page.menu('Edit', 'Undo Remove from Project');
+  await page.menu('Edit', 'Undo Remove');
   await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/b.v'), [], { what: 'Edit undo: b.v back' });
   await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].some((r) => r.cells[0]?.textContent === 'xc3s250e/src/b.v' && r.cells[1]?.textContent === 'All'), [], { what: 'b.v row in the project again' });
   // remove again, then the toolbar's Undo button
   await page.rightClick('#files-page tr', { index: await row('xc3s250e/src/b.v') });
   await page.waitForSelector('body > .menu-popup');
-  await page.click('body > .menu-popup .mi', { text: 'Remove from Project' });
+  await page.click('body > .menu-popup .mi', { text: 'Remove' });
+  await page.dialogButton('Remove from Project');   // (one Remove, its question, #7625)
   await page.waitFor(() => !window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/b.v'));
   assert.equal(await page.dialogCount(), 0, 'no question (#7399)');
   await page.click('#toolbar .tb-btn[title=Undo]');
@@ -591,18 +594,19 @@ uiTest('Files view: rename a file into another folder (its device\'s, lib/ as ty
   await page.key('z', { modifiers: 2 });
   await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/b.v'), [], { what: 'Ctrl+Z: back again' });
   const edit = await page.openMenu('Edit');
-  assert.ok(edit.some((i) => i.label === 'Redo Remove from Project' && !i.disabled), edit.map((i) => i.label).join(' | '));
+  assert.ok(edit.some((i) => i.label === 'Redo Remove' && !i.disabled), edit.map((i) => i.label).join(' | '));
   await page.closeMenus();
   await page.key('y', { modifiers: 2 });
   await page.waitFor(() => !window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/b.v'), [], { what: 'Ctrl+Y: out' });
-  await page.menu('Edit', 'Undo Remove from Project');
+  await page.menu('Edit', 'Undo Remove');
   await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/b.v'), [], { what: 'Edit undo: back' });
   assert.ok(await inPj());
   await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].some((r) => r.cells[0]?.textContent === 'xc3s250e/src/b.v' && r.cells[1]?.textContent === 'All'), [], { what: 'b.v row in the project again' });
   // remove once more, then right-click the "Not in project" row ▸ Add to Project
   await page.rightClick('#files-page tr', { index: await row('xc3s250e/src/b.v') });
   await page.waitForSelector('body > .menu-popup');
-  await page.click('body > .menu-popup .mi', { text: 'Remove from Project' });
+  await page.click('body > .menu-popup .mi', { text: 'Remove' });
+  await page.dialogButton('Remove from Project');   // (one Remove, its question, #7625)
   await page.waitFor(() => !window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/b.v'));
   assert.equal(await page.dialogCount(), 0, 'no question (#7399)');
   await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].some((r) => r.cells[1]?.textContent === 'Not in project'));
@@ -1087,7 +1091,8 @@ uiTest('Remove from Project of a diagram (ASM chart): it leaves the hierarchy, t
   const idx = await page.waitFor(() => { const i = [...document.querySelectorAll('#files-page tr')].findIndex((tr) => tr.cells[0]?.textContent === 'xc3s250e/src/ctl.asm.json'); return i >= 0 ? i + 1 : 0; }) - 1;
   await page.rightClick('#files-page tr', { index: idx });
   await page.waitForSelector('body > .menu-popup');
-  await page.click('body > .menu-popup .mi', { text: 'Remove from Project' });
+  await page.click('body > .menu-popup .mi', { text: 'Remove' });
+  await page.dialogButton('Remove from Project');   // (one Remove, its question, #7625)
   await page.waitFor(() => (window.Silinx.project.excluded || []).includes('xc3s250e/src/ctl.asm.json'), [], { what: 'chart excluded' });
   assert.equal(await page.dialogCount(), 0, 'no question (#7399)');
   await fs.access(path.join(env.server.workspace, 'ExclPj', 'xc3s250e/src/ctl.asm.json'));
@@ -1095,7 +1100,7 @@ uiTest('Remove from Project of a diagram (ASM chart): it leaves the hierarchy, t
   await page.waitFor(() => ![...document.querySelectorAll('#hier .row')].some((r) => (r.textContent + r.title).includes('ctl.asm.json')), [], { what: 'chart left the hierarchy' });
   // the Edit menu has one Undo, which now undoes the removal; Ctrl+Z (outside an editor) does it
   const items = await page.openMenu('Edit');
-  assert.ok(items.some((i) => i.label === 'Undo Remove from Project' && !i.disabled), items.map((i) => i.label).join(' | '));
+  assert.ok(items.some((i) => i.label === 'Undo Remove' && !i.disabled), items.map((i) => i.label).join(' | '));
   assert.ok(!items.some((i) => i.label === 'Undo'), 'a single Undo entry');
   await page.closeMenus();
   await page.eval(() => document.activeElement?.blur?.());

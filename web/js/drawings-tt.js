@@ -18,7 +18,7 @@ import { phoneOnly } from './phone-readonly.js';
 import { syncState } from './state-sync.js';
 import { panes } from './state-panes.js';
 import { designState } from './state-design.js';
-import { removeItems } from './design-remove.js';   // (its two removals, #7399)
+import { removeItems } from './design-remove.js';   // (its one Remove, #7625)
 
 // ---- truth tables (.bool.json, .tt.json): table -> HDL module, synchronized like ASM charts
 // The generated HDL module is linked by generatedFile: every change of the table rewrites it (its HDL
@@ -161,7 +161,7 @@ export function ttContextMenu(e, file) {
     topMenuItem(drawnTop(file), () => setViewAsTop(file), file),
     { label: 'Rename…', action: () => renameDialog(file) },
     { label: 'Duplicate…', action: () => import('./design-duplicate.js').then(m => m.duplicateDialog(file)) },   // (#5862)
-    ...removeItems((how) => removeModule(file, how)),   // (after Duplicate, #5897)
+    ...removeItems((how, use) => removeModule(file, how, use), e),   // (after Duplicate, #5897; its row's Library use, #7625)
     clashItem(file),
   ].filter(Boolean), e.clientX, e.clientY);
 }

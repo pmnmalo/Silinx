@@ -66,7 +66,8 @@ export function paint(tree) {
 const selectedRows = tree => [...tree.querySelectorAll('.row')].filter(r => keys.has(r.dataset.key) && r.source);
 /** Whether `row` is in a selection of several rows (its menu: the selection's). */
 export const inSelection = row => inHier(row) && keys.size > 1 && keys.has(row.dataset.key);
-const sourcesOf = rows => rows.map(r => removal(r.source.file, r.source.pair));
+// (a Library module's use its row's place, #7625: an instance in another module none)
+const sourcesOf = rows => rows.filter(r => r.dataset.use !== 'instance').map(r => ({ ...removal(r.source.file, r.source.pair), use: r.dataset.use || null }));
 
 /** The menu of a selection of several rows: the commands of several sources, the others disabled. */
 export function selectionMenu(e, row) {
@@ -75,7 +76,7 @@ export function selectionMenu(e, row) {
     { label: 'Open', action: () => { for (const r of rows) r.openIt?.(); } },
     // (each one under its own name, #5862)
     { label: 'Duplicate', action: () => import('./design-duplicate.js').then(m => m.duplicateSources(sourcesOf(rows).map(r => r.file))) },
-    ...removeItems((how) => removeSources(sourcesOf(rows), how)),   // (after Duplicate, #5897)
+    ...removeItems((how) => removeSources(sourcesOf(rows), how)),   // (after Duplicate, #5897; one Remove, #7625)
     '-',
     { label: 'Rename…', disabled: true },
     { label: 'Set as Top Module', disabled: true },
@@ -94,7 +95,7 @@ export function selectionKeys(e, tree, cur) {
   }
   if (e.key === 'Delete' || e.key === 'Backspace') {
     const rows = keys.size > 1 ? selectedRows(tree) : pickable(cur) ? [cur] : [];
-    if (rows.length) runAction('Remove from Project', () => removeSources(sourcesOf(rows)));
+    if (rows.length) runAction('Remove', () => removeSources(sourcesOf(rows)));
     return true;
   }
   return false;
