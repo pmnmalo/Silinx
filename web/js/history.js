@@ -23,7 +23,8 @@ const MAX = 100;
  *   restored(entry, paths) → reload the project and its open documents, changed() → menus to update,
  *   shared() → the project is edited by others too (shared live with editors, #5739), merge(step, side, now) → the
  *   step merged into the project as it is now (core/history-merge.js mergeStep), conflict(entry, side, conflicts) →
- *   say an Undo / Redo refused, regenerate(paths) → the drawings' HDL made again }
+ *   say an Undo / Redo refused, regenerate(paths) → the drawings' HDL made again, written(paths) → the open documents of
+ *   the files a command wrote shown them (#7541) }
  *
  * In a project others edit too (#5739), an Undo / Redo reverts (or makes again) the step's own changes only, merged
  * three ways into the project as it is now, through the api as it is then (a shared project's: into the shared
@@ -105,6 +106,8 @@ export function createHistory(api, hooks) {
     if (undoStack.length > MAX) undoStack.shift();
     redoStack.length = 0;
     hooks.changed?.();
+    // (the open documents of the files it wrote: shown what it wrote, #7541)
+    await hooks.written?.(files.map(f => f.path));
   }
 
   // write one side (before / after) of a step

@@ -316,3 +316,17 @@ test('attach / detach: the commands recorded and undone through the backend api 
   await h.undo();
   assert.deepEqual([files.get('src/a.vhd'), room.files.get('src/a.vhd')], ['A2', 'R']);
 });
+
+test('#7541 a command\'s files told once it ends (written): its open documents shown what it wrote; none for no change, nor an Undo', async () => {
+  const told = [];
+  const { api, h } = setup({ written: async (paths) => told.push(paths.sort()) });
+  await h.run('Move to Library', async () => {
+    await api.writeFile('P', 'bench.circ.json', '{"modules":["blink"]}');
+    await api.renameFile('P', 'src/a.vhd', 'lib/a.vhd');
+    await api.writeFile('P', 'src/b.v', 'B');   // (the same text: no change)
+  });
+  assert.deepEqual(told, [['bench.circ.json', 'lib/a.vhd', 'src/a.vhd']]);
+  await h.run('Nothing', async () => {});
+  await h.undo();
+  assert.equal(told.length, 1, 'no command, no change: not told');
+});

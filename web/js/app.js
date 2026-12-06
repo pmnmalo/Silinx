@@ -281,6 +281,8 @@ export const history = createHistory(api, {
   ...sharedUndo(() => S.project?.name),   // (a project shared live with editors: each one's own commands, #5739)
   before: (changed) => confirmDlg('Undo / Redo', `Changed since:\n${changed.slice(0, 12).join('\n')}${changed.length > 12 ? '\n…' : ''}\n\nUndo / Redo anyway (those changes are lost)?`),
   restored: (e, paths) => reopenFiles(paths, reloadProject),
+  // (a command's files: their open documents shown what it wrote, #7541)
+  written: (paths) => import('./docs-written.js').then(m => m.followWritten(paths)),
 });
 // the open documents of the files `paths` a command wrote: closed (without saving), `between` run (the project read
 // again), opened again from the files, the active one in front (Undo / Redo; Design Properties' bench, #6896)
