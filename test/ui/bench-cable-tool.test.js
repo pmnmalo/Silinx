@@ -1,5 +1,5 @@
-// UI (#7632, #7630): a multi-device project's bench opened, fresh and after a refresh (uart-two-fpga): its default view, its
-// components, drawn at once (before, the editor took it for drawn and showed its parts: the Parts panel's lazy board
+// UI (#7632, #7630): a multi-device project's bench opened, fresh (no Parts panel thumbnail loaded) and after a refresh
+// (uart-two-fpga): its default view, its components, drawn at once (before, the editor took it for drawn and showed its parts: the Parts panel's lazy board
 // thumbnails no longer drew the editor again, #7616); flipped to its parts, the Cable tool shown, its cable deleted and
 // drawn again with it (the sender's UART, then the receiver's). No warnings.
 import { before, after } from 'node:test';
@@ -19,8 +19,12 @@ uiTest('#7632 a two-FPGA bench, fresh and after a refresh: its components drawn;
   await makeProject(env, { name: 'TwoCable', template: 'uart-two-fpga' });
   await page.setViewport(1440, 900);
   await page.openProject('TwoCable');
+  // (no Parts panel thumbnail loaded: their observer never told a row is near, #7616; the components drawn all the same)
+  await page.eval(() => { window.__io = window.IntersectionObserver; window.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} }; });
   await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   await comps(page);
+  assert.ok(await page.eval((ed) => document.querySelectorAll(`${ed} .circ-lib .circ-pv-wait`).length > 0, ED), 'the board thumbnails not loaded');
+  await page.eval(() => { window.IntersectionObserver = window.__io; });
   // after a refresh (the bench open again as the page loads)
   await page.reload();
   await page.waitFor(() => !!window.Silinx.active?.circuitEditor, [], { what: 'the bench again', timeout: 30000 });
