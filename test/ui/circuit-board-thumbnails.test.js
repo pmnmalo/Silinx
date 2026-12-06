@@ -1,6 +1,6 @@
 // UI (#6815): the Parts panel's Boards: every board part's thumbnail is its board's drawing (the FPGA boards' loaded when
-// first drawn, #6433: their thumbnails drawn again then, not their outline kept), the + VGA ones too, and the card shown
-// for one is its drawing enlarged. No warnings.
+// first drawn, #6433: their thumbnails drawn again then, not their outline kept; each drawn as its row comes near the list's
+// view, #7616), the + VGA ones too, and the card shown for one is its drawing enlarged. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -30,7 +30,8 @@ uiTest('#6815 every board part\'s thumbnail its drawing, the FPGA boards\' once 
   const { PART_ORDER, PARTS } = await import('../../core/circuit-parts.js');
   const boards = PART_ORDER.filter((t) => PARTS[t].kind === 'board');
   await page.waitFor((q, n) => document.querySelectorAll(q).length === n, [ROWS, boards.length], { what: 'every board\'s row' });
-  // (each one's drawing there, as its own loads: no outline kept)
+  // (each one's drawing there once its row comes near the list's view, #7616, as its own loads: no outline kept)
+  for (const b of boards) await page.eval((q, p) => document.querySelector(`${q}[data-part="${p}"]`).scrollIntoView({ block: 'center' }), ROWS, b);
   await page.waitFor((q) => [...document.querySelectorAll(q)].every((r) => r.querySelector('svg g.circ-board-art')), [ROWS], { what: 'every board drawn', timeout: 60000 });
   const t = await thumbs(page);
   assert.deepEqual(Object.keys(t).sort(), [...boards].sort());

@@ -256,6 +256,16 @@ const MODAL = PART_ORDER.filter((t) => ['board', 'node', 'shield'].includes(PART
 export function mountCircuitParts({ root, tool, setTool, importKicad = null, browseKicad = null, importCatalogue = null, packages = null, nodeAllowed = () => true, partAllowed = () => true, folded: foldedAtFirst = null }) {
   const search = h('input', { type: 'search', class: 'circ-search', placeholder: 'Search parts…', spellcheck: 'false' });
   const list = h('div', { class: 'circ-lib' });
+  // (a board's thumbnail, its board's whole drawing, drawn when its row comes near the list's view, #7616: the 67 boards'
+  // drawings, 22,000 elements of the page's 27,000, drawn at once as a circuit opened made the page's first layout a second
+  // long; till then an empty preview of its size)
+  const near = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver((es) => {
+    for (const e of es) if (e.isIntersecting) { near.unobserve(e.target); e.target.replaceWith(preview(e.target.dataset.part)); }
+  }, { root: list, rootMargin: '400px 0px' });
+  const thumbnail = (t) => {
+    if (!near || !['board', 'node'].includes(partDef(t).kind)) return preview(t);
+    return sv('svg', { class: 'circ-pv circ-pv-wait', viewBox: `0 0 ${W} ${H}`, width: W, height: H, 'data-part': t });
+  };
   // (a project's KiCad parts, #4281: its parts/ folder's libraries)
   const imp = importKicad && h('button', { type: 'button', class: 'circ-import-kicad', title: 'Import a KiCad symbol library or footprint into the project\'s parts/ folder', onclick: () => importKicad() }, 'Import KiCad Part…');
   // (KiCad's libraries fetched by the local server, #4285: not in the browser's edition alone)
@@ -339,7 +349,7 @@ export function mountCircuitParts({ root, tool, setTool, importKicad = null, bro
         const wrap = (row) => (title === MINE && packages ? pkgRow(row, projectMenu(t)) : row);
         rows.push(wrap(tipped(h('button', { type: 'button', class: `circ-lib-part${tool() === `place:${t}` ? ' active' : ''}${partDef(t).kind === 'drawn' ? ' drawn' : ''}`, 'data-part': t, 'data-group': title,
           title: r.tip, onclick: () => setTool(tool() === `place:${t}` ? 'select' : `place:${t}`) },
-        preview(t), typeof r.name === 'string' ? h('span', { class: 'nm', ...(r.noI18n ? { 'data-no-i18n': 'true' } : {}) }, r.name) : r.name), t, () => partInfo(t))));
+        thumbnail(t), typeof r.name === 'string' ? h('span', { class: 'nm', ...(r.noI18n ? { 'data-no-i18n': 'true' } : {}) }, r.name) : r.name), t, () => partInfo(t))));
       }
     }
     // your library's parts (#6394): a click copies one into the project, then places it
@@ -371,7 +381,9 @@ export function mountCircuitParts({ root, tool, setTool, importKicad = null, bro
         cataloguePreview(e), numbered(e.value, catalogueFunction(e))), e.as && partDef(e.as)?.kind === 'ic' ? e.as : null, () => (e.as && partDef(e.as)?.kind === 'ic' ? partInfo(e.as) : {})));
       }
     }
+    near?.disconnect();
     list.replaceChildren(...rows);
+    for (const s of list.querySelectorAll('svg.circ-pv-wait')) near.observe(s);   // (observed once in the list)
   }
   return { side, renderParts };
 }
