@@ -13,6 +13,8 @@ const E = () => env;
 const WARN = "WARNING: serial: uno's D1, a 5 V output, drives fpga's rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards";
 const problems = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR|AVISO|ERRO)/.test(l)));
 // the item `item` of the row `label`'s menu run (test/ui/device-menu.test.js's)
+// (the bench's row, the project's: its Check Bench and Emulate Bench, a device's row none, #7567)
+const benchRow = (page) => page.eval(() => window.Silinx.project.name);
 async function runItem(page, label, item) {
   await page.rightClick('#hier .row .lbl', { text: label });
   await page.waitFor((t) => [...document.querySelectorAll('body > .menu-popup .mi')].some((i) => i.textContent.trim() === t), [item], { what: item });
@@ -48,7 +50,7 @@ uiTest('#6433 a bench-only multi-device project: its nodes from its bench, Check
   // Check Bench (its row's menu: the Processes pane is not the Silinx interface's, #6331): its lines as the document's,
   // but its file
   const checked = async () => {
-    await runItem(page, 'fpga', 'Check Bench');
+    await runItem(page, await benchRow(page), 'Check Bench');
     await page.waitFor(() => /Process "Check Bench" completed/.test(window.__console()), [], { what: 'Check Bench', timeout: 60000 });
     const ls = (await page.consoleText()).split('\n').map((l) => l.trim()).filter(Boolean);
     const from = ls.map((l) => l.startsWith('Started : "Check Bench"')).lastIndexOf(true);
@@ -59,7 +61,7 @@ uiTest('#6433 a bench-only multi-device project: its nodes from its bench, Check
   assert.deepEqual(await problems(page), [WARN]);
   assert.deepEqual(mine[0], 'Started : "Check Bench" of bench.circ.json.');
   // Emulate Bench from its bench: the boards drawn and running
-  await runItem(page, 'fpga', 'Emulate Bench');
+  await runItem(page, await benchRow(page), 'Emulate Bench');
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) [data-node=fpga] .emu-pcb') && document.querySelector('.doc:not([hidden]) [data-node=uno] .sys-pin'), [], { what: 'the boards', timeout: 60000 });
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .sysemu-run')?.textContent === '⏸ Pause', [], { what: 'running', timeout: 60000 });
   assert.deepEqual([...new Set(await problems(page))], [WARN]);
@@ -76,7 +78,7 @@ uiTest('#6433 a bench-only multi-device project: its nodes from its bench, Check
     await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'fpga'), [], { what: 'its nodes' });
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     const before = (await page.consoleText()).length;
-    await runItem(page, 'fpga', 'Verificar a Bancada');
+    await runItem(page, await benchRow(page), 'Verificar a Bancada');
     // (the menu's Portuguese item runs Check Bench)
     await page.waitFor((b) => /Process "Check Bench" completed/.test(window.__console().slice(b)), [before], { what: 'Verificar a Bancada run', timeout: 60000 });
   } finally {

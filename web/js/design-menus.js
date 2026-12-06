@@ -187,7 +187,8 @@ export function projectContextMenu(e, extra = []) {
     { label: 'Add Source…', action: () => wiz.newSourceWizard() },   // (New Source and Import Source in one, #6417)
     projectEditorItem(),   // (its folder in the user's editor, #4017)
     // (Check Design: the top's Check Syntax; a multi-device project's Check Bench; under the tree before, #5939)
-    checkItem({ system: systemTop() ? shownSystem()?.file : null }),
+    // (the bench's Check Bench once: its own processes' before it, #7567)
+    extra.some(x => x?.label === 'Check Bench') ? null : checkItem({ system: systemTop() ? shownSystem()?.file : null }),
     '-',
     // (the project's own properties, its name and mode, #6808: Design Properties are its device's, on the device's row)
     { label: 'Project Properties…', action: () => import('./project-properties.js').then(m => m.projectPropertiesDialog()) },
