@@ -509,26 +509,28 @@ export async function openCircuit(path) {
         if (starters.length) await (await import('./project.js')).reloadProject();
         return true;
       }
+      // the circuit's text written (its model m): whether it was (a System's bench not, changed meanwhile)
+      async function write(m, text) {
+        if (shownSystem()?.file !== path) { await api.writeFile(S.project.name, path, text); tag = textTag(text); return true; }
+        // (a bench-only project's bench: once known unchanged meanwhile, #6655, its renamed nodes' folders moved first,
+        // #6683; one that cannot be, not written)
+        let written = true;
+        const put = async () => { written = await writeBench(text); };
+        if (!ownBench()) await put();
+        else if (await benchChanged()) return false;
+        else await (await import('./circuit-node-rename.js')).saveBench(path, m, put);
+        return written;
+      }
       return {
         save: async () => {
           const m = ed.getModel(), text = JSON.stringify(m, null, 2);
           // (the bench decides what the project is, #6906: a device placed raises it)
           const B = path === BENCH_PATH ? await import('./bench-shape-ui.js') : null, shape = B ? await B.benchBeforeSave(m) : null;
           if (shape?.refused) return { refused: true };
-          if (shownSystem()?.file === path) {
-            // (a bench-only project's bench: once known unchanged meanwhile, #6655, its renamed nodes' folders moved first,
-            // #6683; one that cannot be, not written)
-            let written = true;
-            const write = async () => { written = await writeBench(text); };
-            if (ownBench()) {
-              if (await benchChanged()) return { refused: true };
-              await (await import('./circuit-node-rename.js')).saveBench(path, m, write);
-            } else await write();
-            if (!written) return { refused: true };
-          } else { await api.writeFile(S.project.name, path, text); tag = textTag(text); }
+          // (a device placed that changes what the project is: its write and its plan one command, #7536)
+          if (shape) return B.benchChangeCommand(shape, async () => { const w = await write(m, text); if (w) setDirty(d, false); return w; });
+          if (!await write(m, text)) return { refused: true };
           setDirty(d, false);
-          // (once its save is done: the project opened again closes this document, which waits for its save, #6906)
-          if (shape) { setTimeout(() => B.benchAfterSave(shape).catch(e => log(`ERROR: ${path}: ${e.message}`, 'err'))); return; }
           await syncDrawingHdl(path).catch(e => log(hdlWarning(`WARNING: HDL not synchronized: ${e.message}`, path, e.message), 'warn'));
         },
         destroy: () => { problems.clear(); ed.destroy?.(); },

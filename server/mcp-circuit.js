@@ -324,6 +324,12 @@ export const CIRCUIT_TOOLS = [
       // multi-device project; one taken off stays in the project, nothing deleted)
       const shape = rel === D.BENCH_PATH ? await benchShapeChange(name, text, m) : null;
       if (shape?.plan?.error) throw toolError(`${shape.plan.error} (nothing written)`);
+      // (what the project is changed: a version of it kept first, as the interface's Make Single Device, #7536: `versions`
+      // restores it; a warning line when none could be)
+      if (shape) {
+        const v = await (await import('./versions.js')).versionBefore(P, name, 'before-mode', { author: 'MCP' });
+        if (v?.error) lines.push(`WARNING: no version of '${name}' kept before it: ${v.error}.`);
+      }
       // (a bench-only project's System its bench's, #6433: its new board's node the part itself, nothing else written)
       if (sys !== before && D.isSystemFile(S.file)) await P.writeFile(name, S.file, D.writeSystem(sys));
       // (its nodes' folders first, #5488, #6477: a node renamed its folder renamed, one deleted its folder kept or trashed; one
