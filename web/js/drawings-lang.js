@@ -4,45 +4,47 @@
 // a drawing with errors gets the language, its HDL made in it once it has none. The HDL files written by hand stay
 // as they are. A drawing given its own language in Source Properties (#2254, the project's sourceLanguage: { drawing:
 // 'vhdl-93' | 'vhdl-2008' | 'verilog' }, #6801) keeps it.
+//
+// The conversion is core/drawing-sync.js's (drawingsInLanguage, setSourceLanguage: the MCP's preferred_language and
+// set_source_properties', #6272) on the page's store; the interface adds its editors: each one's last edits saved first,
+// its drawing shown in its language, its HDL made again where the user works (drawings.js syncDrawingHdl).
 import { api } from './api.js';
-import { drawingInLanguage, isView, modelLanguage } from '/core/view-hdl.js';
+import { isView, modelLanguage } from '/core/view-hdl.js';
 import { S, findDoc, flushDoc } from './app.js';
 import { saveProjectJson } from './design.js';
 import { syncDrawingHdl, viewKind } from './drawings.js';
 import { designState } from './state-design.js';
-import { ownBench } from '/core/project-kind.js';
+import { pageStore } from './page-store.js';
 
-import { drawingChoice, fileLanguage, hdlLanguageOf, languageOf, sourceLanguageIn, withFileChoice } from '/core/preferred-language.js';
+import { drawingChoice, fileLanguage, hdlLanguageOf, languageOf, withFileChoice } from '/core/preferred-language.js';
+
+// the interface's part of a drawing's conversion (core/drawing-sync.js drawingToLanguage's hooks)
+const HOOKS = {
+  // (its editor's last edits saved first)
+  async before(f) { const d = findDoc(`${viewKind(f)}:${f}`); if (d) await flushDoc(d); },
+  // (its editor and the design given the drawing in its language)
+  async written(f, m, text) {
+    designState.viewTexts ||= {};
+    designState.viewTexts[f] = text;
+    const d = findDoc(`${viewKind(f)}:${f}`);
+    const ed = d?.schEditor || d?.asmEditor || d?.ttEditor || d?.fsmEditor || d?.petriEditor || d?.circuitEditor;
+    if (ed?.setDoc) ed.setDoc(m); else ed?.setModel?.(m);
+    // (a table's schematic, when open, follows: #2257, this is now the only way to change the table's language)
+    if (viewKind(f) === 'tt') (await import('./drawings-tt.js')).refreshTtSchematic(f, m);
+  },
+  // (its HDL made again, its outcome where the user works: its editor, its banner, the console)
+  sync: f => syncDrawingHdl(f),
+};
+
 // Returns the drawings it changed.
 // `only(path)`: a device's drawings alone (its folder's, #7192: its language changed in its Properties).
 export async function drawingsInLanguage(lang, { only = null } = {}) {
-  const changed = [];
-  for (const f of Object.keys(designState.viewTexts || {})) {
-    if (S.project.sourceLanguage?.[f] || ownBench(S.project, f) || (only && !only(f))) continue;   // (not the project's bench: no HDL, #6834, #6868)
-    if (await drawingToLanguage(f, lang)) changed.push(f);
-  }
-  return changed;
+  const { drawingsInLanguage: inLanguage } = await import('/core/drawing-sync.js');
+  return (await inLanguage(pageStore(), S.project.name, lang, { only, ...HOOKS })).changed;
 }
 
-// The drawing in that language; true when that changed it.
-async function drawingToLanguage(f, lang) {
-  const d = findDoc(`${viewKind(f)}:${f}`);
-  const ed = d?.schEditor || d?.asmEditor || d?.ttEditor || d?.fsmEditor || d?.petriEditor || d?.circuitEditor;
-  if (d) await flushDoc(d);   // (its last edits saved first)
-  let r;
-  try { r = drawingInLanguage(f, await api.readFile(S.project.name, f), lang); } catch { return false; }
-  if (!r || r.model.base === 'hdl') return false;
-  // the drawing in that language, its link as it is: syncDrawingHdl makes its HDL and links it
-  const m = { ...r.model, generatedFile: r.from || undefined };
-  const text = JSON.stringify(m, null, viewKind(f) === 'sch' ? 1 : 2);
-  await api.writeFile(S.project.name, f, text);
-  designState.viewTexts[f] = text;
-  if (ed?.setDoc) ed.setDoc(m); else ed?.setModel?.(m);
-  // (a table's schematic, when open, follows: #2257, this is now the only way to change the table's language)
-  if (viewKind(f) === 'tt') (await import('./drawings-tt.js')).refreshTtSchematic(f, m);
-  if (r.from && designState.schOwners?.[f] === r.from) await syncDrawingHdl(f);
-  return true;
-}
+// The drawing `f` alone in that language (a new drawing following a VHDL-2008 project); true when that changed it.
+const drawingToLanguage = async (f, lang) => (await drawingsInLanguage(lang, { only: p => p === f })).includes(f);
 
 const preferred = () => hdlLanguageOf(S.project);
 
@@ -63,12 +65,10 @@ export async function sourceLanguageChoice(path) {
 
 // Source Properties' choice (#6801): the drawing in that language, or, '', in the project's and following it (a VHDL
 // one's standard its HDL file's: core/preferred-language.js fileStandard).
+// (the project's file written by the core: the page's project read again by the callers, reloadProject)
 export async function setSourceLanguage(drawing, choice) {
-  const pj = S.project, own = { ...pj.sourceLanguage };
-  if (choice) own[drawing] = choice; else delete own[drawing];
-  if (Object.keys(own).length) pj.sourceLanguage = own; else delete pj.sourceLanguage;
-  await saveProjectJson();
-  await drawingToLanguage(drawing, sourceLanguageIn(S.project, choice));   // (its id: a VHDL-2008 one's process(all))
+  const { setSourceLanguage: inLanguage } = await import('/core/drawing-sync.js');
+  await inLanguage(pageStore(), S.project.name, drawing, choice, HOOKS);
 }
 
 // A VHDL file's standard (Source Properties, #6801): its own ('vhdl-93', 'vhdl-2008'), or none ('') to follow the
