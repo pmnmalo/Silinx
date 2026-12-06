@@ -1,8 +1,9 @@
 In short:
 
 - **The Constraints Wizard is gone; I/O Pin Planning does what it did:** each port bit on a board pin by Auto-assign
-  from Board, a pin, an I/O standard, a pull, a drive and a slew, in the device's format. Its file now has the board's
-  I/O standards for the pins with none (an XDC's, a QSF's, a CST's), as the wizard's had. Through the MCP,
+  from Board, a pin, an I/O standard, a pull, a drive and a slew, in the device's format. The XDC and QSF files I/O Pin
+  Planning writes now have the board's I/O standard of every pin that has none (its `IOSTANDARD` / `IO_STANDARD` line),
+  as the board's own file and the wizard's had. Through the MCP,
   `pin_planning` edits the project's constraints file; `constraints_wizard` still answers, deprecated.
 
 In detail:
