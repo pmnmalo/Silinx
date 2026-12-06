@@ -3,7 +3,7 @@
 // constraints and imported files go: its folder's sub-folders, a project of before's root as before.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { deviceDir, deviceSub, inDevice, importSourcePath, importSourceFile, newDeviceFolder, inDeviceLocation } from '../core/import-source.js';
+import { deviceDir, deviceSub, inDevice, importSourcePath, importSourceFile, newDeviceFolder, inDeviceLocation, renamedPath } from '../core/import-source.js';
 import { newProjectJson, newProjectDirs } from '../core/project-defaults.js';
 
 const moved = { files: [{ path: 'basys2/src/top.vhd' }, { path: 'basys2/sim/tb_top.vhd' }], constraints: 'basys2/constraints/top.ucf' };
@@ -74,4 +74,16 @@ test('#7341 a New Source Location typed outside the device\'s folder resolved in
     ['basys2/fsm', 'basys2/rtl/alu', 'basys2/src', 'basys2', 'basys2/src', 'BASYS2/sim', 'labs', 'labs/x', 'Build/rtl', '../out', '/abs']);
   // (a project of before, a System's: as typed)
   assert.deepEqual([inDeviceLocation({ constraints: 'constraints/top.ucf', files: [{ path: 'src/top.vhd' }] }, 'fsm'), inDeviceLocation(null, 'src/')], ['fsm', 'src']);
+});
+
+test('#7409 a rename\'s new path: a file of the device\'s folder typed outside it in it; another, and its own, as typed', () => {
+  const pj = { constraints: 'basys2/constraints/top.ucf', files: [{ path: 'basys2/src/top.vhd' }, { path: 'lib/m.vhd' }] };
+  assert.deepEqual(['rtl/core/a.vhd', './rtl/a.vhd', ' a.vhd ', 'basys2/rtl/a.vhd', 'Basys2/src/a.vhd', 'labs/a.vhd', 'build/a.vhd'].map((t) => renamedPath(pj, 'basys2/src/a.vhd', t)),
+    ['basys2/rtl/core/a.vhd', 'basys2/rtl/a.vhd', 'basys2/a.vhd', 'basys2/rtl/a.vhd', 'Basys2/src/a.vhd', 'labs/a.vhd', 'build/a.vhd']);
+  // (lib/, the project's shared scope, as typed, in any case: the Library, #7428; a folder only named like it in the device's)
+  assert.deepEqual(['lib/a.vhd', 'LIB/x/a.vhd', './lib/a.vhd', 'library/a.vhd', 'libs/a.vhd'].map((t) => renamedPath(pj, 'basys2/src/a.vhd', t)),
+    ['lib/a.vhd', 'LIB/x/a.vhd', 'lib/a.vhd', 'basys2/library/a.vhd', 'basys2/libs/a.vhd']);
+  // (its folder itself, a file outside it (the Library's, the bench's), a project of before: as typed)
+  assert.deepEqual([renamedPath(pj, 'basys2', 'lab3'), renamedPath(pj, 'lib/m.vhd', 'rtl/m.vhd'), renamedPath(pj, 'bench.circ.json', 'x.circ.json'),
+    renamedPath({ constraints: 'constraints/top.ucf', files: [{ path: 'src/top.vhd' }] }, 'src/a.vhd', 'rtl/a.vhd')], ['lab3', 'rtl/m.vhd', 'x.circ.json', 'rtl/a.vhd']);
 });

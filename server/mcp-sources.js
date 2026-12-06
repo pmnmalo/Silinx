@@ -7,6 +7,7 @@
 import * as P from './projects.js';
 import { toolError, projectPath, readProject, viewSourcesOf, STR, PROJECT } from './mcp-util.js';
 import { hdlSideFile, isDesignOnly, isSystemProject } from '../core/project-kind.js';
+import { renamedPath } from '../core/import-source.js';
 import { NODE_UNSET_REFUSAL } from '../core/system-top.js';
 import { addToProject, addsToProject, declares, missingTops, removeFromProject, removedMessage } from '../core/project-entries.js';
 
@@ -141,10 +142,11 @@ export const SOURCE_TOOLS = [
     inputSchema: { type: 'object', properties: { project: PROJECT, from: STR('The file\'s or folder\'s path in the project.'), to: STR('Its new path in the project.'), copy: { type: 'boolean', description: 'A copy (Duplicate): a module named after to.' } }, required: ['project', 'from'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false },
     async run({ project: name, from, to, copy }) {
-      await readProject(name);
+      const pj = await readProject(name);
       if (copy) return duplicate(name, from, to);
       if (typeof to !== 'string' || !to) throw toolError('to: the new path in the project');
-      const a = await sourcePath(name, from, 'renamed'), b = await sourcePath(name, to, null, { last: false });
+      // (one typed outside its device's folder in it, as the interface's Rename, #7409)
+      const a = await sourcePath(name, from, 'renamed'), b = await sourcePath(name, renamedPath(pj, a, to), null, { last: false });
       if (/^build(\/|$)/i.test(a) || /^build(\/|$)/i.test(b)) throw toolError('build/ is written by Silinx itself');
       // (the new name by the import gate's rules: P.renameFile, as the interface's Rename, #2973)
       if (a === b) return { text: `${a}: the same path, nothing renamed.`, data: { project: name, from: a, to: b, links: [] } };
