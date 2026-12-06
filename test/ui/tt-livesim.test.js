@@ -22,8 +22,8 @@ const DEV = { commit: 'abc1234', date: '2026-10-22 12:00' };
 
 async function openTtSch(page, pj) {
   await page.openProject(pj);
-  await page.eval(() => window.SilinxApp.openTtSchematic('src/fadd.tt.json'));
-  await page.waitFor((sel) => window.Silinx.active?.id === 'ttsch:src/fadd.tt.json' && window.Silinx.active.viewer && document.querySelector(`${sel} .se-btn[data-act=sim]`), [ED], { what: 'the schematic of the table' });
+  await page.eval(() => window.SilinxApp.openTtSchematic('xc3s250e/src/fadd.tt.json'));
+  await page.waitFor((sel) => window.Silinx.active?.id === 'ttsch:xc3s250e/src/fadd.tt.json' && window.Silinx.active.viewer && document.querySelector(`${sel} .se-btn[data-act=sim]`), [ED], { what: 'the schematic of the table' });
 }
 const shown = (page, s) => page.eval((x) => { const el = document.querySelector(x); return !!el && getComputedStyle(el).display !== 'none' && el.getClientRects().length > 0; }, s);
 const viewerDoc = (page) => page.eval(() => window.Silinx.active.viewer.getDoc());
@@ -80,7 +80,7 @@ async function notEditable(page, before) {
 }
 
 uiTest('Truth Table schematic: Simulate in the read-only view, outputs as the table for every input, not editable, in Portuguese (#946)', E, async (page) => {
-  await makeProject(env, { name: 'TtLive', files: { 'src/fadd.tt.json': JSON.stringify(ADDER, null, 2) } });
+  await makeProject(env, { name: 'TtLive', files: { 'xc3s250e/src/fadd.tt.json': JSON.stringify(ADDER, null, 2) } });
   await openTtSch(page, 'TtLive');
   assert.equal(await page.eval(() => document.querySelector('.doc:not([hidden]) .se-banner').textContent), 'Read-only, generated from fadd.tt.json');   // (at the end of its toolbar, #1193)
   const before = await simulateTable(page);
@@ -89,15 +89,15 @@ uiTest('Truth Table schematic: Simulate in the read-only view, outputs as the ta
   // a change of the table stops the simulation and redraws the schematic
   await page.click(`${ED} .se-btn[data-act=sim]`);
   await page.waitFor((sel) => document.querySelector(sel)?.classList.contains('sim-mode'), [ED], { what: 'simulating again' });
-  await page.eval(() => window.SilinxApp.openTt('src/fadd.tt.json'));
+  await page.eval(() => window.SilinxApp.openTt('xc3s250e/src/fadd.tt.json'));
   const T = '.doc:not([hidden]) .tt-editor';
   await page.waitFor((t) => document.querySelector(`${t} .tt-cell[data-out=s][data-row="0"]`), [T], { what: 'the table' });
   await page.click(`${T} .tt-cell[data-out=s][data-row="0"]`);
-  await page.waitFor((b) => { const d = window.Silinx.docs.find((x) => x.id === 'ttsch:src/fadd.tt.json')?.viewer; return d && !d.simulating && JSON.stringify(d.getDoc()) !== b; }, [before], { what: 'the schematic redrawn, the simulation stopped' });
+  await page.waitFor((b) => { const d = window.Silinx.docs.find((x) => x.id === 'ttsch:xc3s250e/src/fadd.tt.json')?.viewer; return d && !d.simulating && JSON.stringify(d.getDoc()) !== b; }, [before], { what: 'the schematic redrawn, the simulation stopped' });
 
   // in Portuguese: the button and the simulation strip translated
-  await page.eval(() => window.SilinxApp.openTtSchematic('src/fadd.tt.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'ttsch:src/fadd.tt.json');
+  await page.eval(() => window.SilinxApp.openTtSchematic('xc3s250e/src/fadd.tt.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'ttsch:xc3s250e/src/fadd.tt.json');
   await page.eval(TEXTS);
   const setLang = (l) => page.eval(async (y) => { (await import('/js/i18n.js')).setLanguage(y); }, l);
   await page.click(`${ED} .se-btn[data-act=sim]`);
@@ -128,7 +128,7 @@ uiTest('Truth Table schematic: Simulate in the read-only view, outputs as the ta
 });
 
 uiTest('Truth Table schematic in the Tasks interface: Simulate, the outputs as the table (#946)', E, async (page) => {
-  await makeProject(env, { name: 'TtLiveTasks', files: { 'src/fadd.tt.json': JSON.stringify(ADDER, null, 2) } });
+  await makeProject(env, { name: 'TtLiveTasks', files: { 'xc3s250e/src/fadd.tt.json': JSON.stringify(ADDER, null, 2) } });
   await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
   await page.reload();
   await page.booted({ startup: true });

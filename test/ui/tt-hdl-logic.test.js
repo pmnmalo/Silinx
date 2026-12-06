@@ -29,15 +29,15 @@ const moduleHas = (page, pj, file, re) => page.waitFor(async (pj, f, src) => new
 
 uiTest('#2951 the HDL logic of each output: a tick box on each result, least gates for a new table, the module follows; a table saved before keeps its form; Undo; Portuguese', E, async (page) => {
   // a new table (least gates), its module linked: f = majority, g = the cyclic chart (its XOR form simpler: h)
-  const doc = normalizeTable({ ...newTable('tl', ['a', 'b', 'c'], ['f', 'g', 'h']), table: { f: '00010111', g: '11100111', h: '01101001' }, generatedFile: 'src/tl.vhd' });
-  const old = normalizeTable({ ...newTable('old', ['a', 'b'], ['y', 'z']), table: { y: '0110', z: '0111' }, form: 'pos', generatedFile: 'src/old.vhd' });
+  const doc = normalizeTable({ ...newTable('tl', ['a', 'b', 'c'], ['f', 'g', 'h']), table: { f: '00010111', g: '11100111', h: '01101001' }, generatedFile: 'xc3s250e/src/tl.vhd' });
+  const old = normalizeTable({ ...newTable('old', ['a', 'b'], ['y', 'z']), table: { y: '0110', z: '0111' }, form: 'pos', generatedFile: 'xc3s250e/src/old.vhd' });
   const oldVhd = generateTableHdl(old, 'vhdl', { source: 'old.bool.json' }).code;
   await makeProject(env, { name: 'TtHdl', files: {
-    'src/tl.bool.json': JSON.stringify(doc, null, 2), 'src/tl.vhd': generateTableHdl(doc, 'vhdl', { source: 'tl.bool.json' }).code,
-    'src/old.bool.json': JSON.stringify(old, null, 2), 'src/old.vhd': oldVhd,
+    'xc3s250e/src/tl.bool.json': JSON.stringify(doc, null, 2), 'xc3s250e/src/tl.vhd': generateTableHdl(doc, 'vhdl', { source: 'tl.bool.json' }).code,
+    'xc3s250e/src/old.bool.json': JSON.stringify(old, null, 2), 'xc3s250e/src/old.vhd': oldVhd,
   } });
   await page.openProject('TtHdl');
-  await open(page, 'src/tl.bool.json');
+  await open(page, 'xc3s250e/src/tl.bool.json');
   // no HDL logic in the toolbar
   assert.equal(await page.eval((t) => [document.querySelector(`${t} .tt-form`), [...document.querySelectorAll(`${t} .tt-toolbar label`)].find((l) => /HDL/.test(l.textContent))].filter(Boolean).length, T), 0);
   // a tick box on every result; least gates ticked
@@ -47,8 +47,8 @@ uiTest('#2951 the HDL logic of each output: a tick box on each result, least gat
   await tick(page, '.tt-canon-sop');
   assert.deepEqual(await ticked(page), ['canon-sop']);
   assert.deepEqual(await page.eval(() => window.Silinx.active.ttEditor.getModel().forms), { f: 'csop' });
-  await moduleHas(page, 'TtHdl', 'src/tl.vhd', /f <= \(not a and b and c\) or \(a and not b and c\) or \(a and b and not c\) or \(a and b and c\);/);
-  assert.match(await readWs(env, 'TtHdl', 'src/tl.vhd'), /-- f = a'·b·c \+ a·b'·c \+ a·b·c' \+ a·b·c {3}\(canonical SOP, /);
+  await moduleHas(page, 'TtHdl', 'xc3s250e/src/tl.vhd', /f <= \(not a and b and c\) or \(a and not b and c\) or \(a and b and not c\) or \(a and b and c\);/);
+  assert.match(await readWs(env, 'TtHdl', 'xc3s250e/src/tl.vhd'), /-- f = a'·b·c \+ a·b'·c \+ a·b·c' \+ a·b·c {3}\(canonical SOP, /);
   // a tick box ticked stays so (one form per output)
   await tick(page, '.tt-canon-sop');
   assert.deepEqual(await ticked(page), ['canon-sop']);
@@ -60,10 +60,10 @@ uiTest('#2951 the HDL logic of each output: a tick box on each result, least gat
   await page.click(`${T} .tt-tab[data-out=g]`);
   await tick(page, '.tt-nor');
   assert.deepEqual(await page.eval(() => window.Silinx.active.ttEditor.getModel().forms), { f: 'csop', g: 'nor', h: 'xor' });
-  await moduleHas(page, 'TtHdl', 'src/tl.vhd', /h <= a xor b xor c;/);
-  await moduleHas(page, 'TtHdl', 'src/tl.vhd', /g <= .* nor /);
-  const vhd = readStamp(await readWs(env, 'TtHdl', 'src/tl.vhd')).body;   // (its silinx-sync line aside, #5872, #6028)
-  assert.equal(vhd, generateTableHdl(JSON.parse(await readWs(env, 'TtHdl', 'src/tl.bool.json')), 'vhdl', { source: 'tl.bool.json' }).code);
+  await moduleHas(page, 'TtHdl', 'xc3s250e/src/tl.vhd', /h <= a xor b xor c;/);
+  await moduleHas(page, 'TtHdl', 'xc3s250e/src/tl.vhd', /g <= .* nor /);
+  const vhd = readStamp(await readWs(env, 'TtHdl', 'xc3s250e/src/tl.vhd')).body;   // (its silinx-sync line aside, #5872, #6028)
+  assert.equal(vhd, generateTableHdl(JSON.parse(await readWs(env, 'TtHdl', 'xc3s250e/src/tl.bool.json')), 'vhdl', { source: 'tl.bool.json' }).code);
   // Undo: g in least gates again
   await page.eval(() => window.Silinx.active.ttEditor.undo());
   assert.deepEqual([await ticked(page), await page.eval(() => window.Silinx.active.ttEditor.getModel().forms)], [['tt-gates'], { f: 'csop', h: 'xor' }]);
@@ -73,11 +73,11 @@ uiTest('#2951 the HDL logic of each output: a tick box on each result, least gat
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.equal(tip, 'A lógica do HDL desta saída: o seu módulo e o seu esquemático nesta forma');
   // a table saved before, in minimal POS: the Karnaugh map's, shown in POS and ticked on each output; its module unchanged
-  await open(page, 'src/old.bool.json');
+  await open(page, 'xc3s250e/src/old.bool.json');
   const kmapKind = () => page.eval((t) => [...document.querySelectorAll(`${t} .tt-kmap-res .tt-kind.active`)].map((b) => b.textContent), T);
   assert.deepEqual([await ticked(page), await kmapKind()], [['tt-kmap-res'], ['POS']]);
   await page.click(`${T} .tt-tab[data-out=z]`);
   assert.deepEqual([await ticked(page), await kmapKind()], [['tt-kmap-res'], ['POS']]);
-  assert.equal(readStamp(await readWs(env, 'TtHdl', 'src/old.vhd')).body, oldVhd);   // (its silinx-sync line aside, #5872)
+  assert.equal(readStamp(await readWs(env, 'TtHdl', 'xc3s250e/src/old.vhd')).body, oldVhd);   // (its silinx-sync line aside, #5872)
   assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
 });

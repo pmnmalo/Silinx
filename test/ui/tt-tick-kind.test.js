@@ -14,10 +14,10 @@ const T = '.doc:not([hidden]) .tt-editor';
 
 uiTest('#4092 Boolean algebra: switching a ticked result\'s SOP / POS keeps it ticked, its form the output\'s', E, async (page) => {
   const doc = normalizeTable({ ...newTable('mx', ['s', 'a', 'b'], ['y']), table: { y: '00110101' } });
-  await makeProject(env, { name: 'TickKind', files: { 'src/mx.bool.json': JSON.stringify(doc, null, 2) } });
+  await makeProject(env, { name: 'TickKind', files: { 'xc3s250e/src/mx.bool.json': JSON.stringify(doc, null, 2) } });
   await page.openProject('TickKind');
-  await page.eval(() => window.SilinxApp.openTt('src/mx.bool.json'));
-  await page.waitFor((t) => window.Silinx.active?.id === 'tt:src/mx.bool.json' && document.querySelector(`${t} .tt-results .tt-kmap-res .tt-hdl`), [T], { what: 'the truth table' });
+  await page.eval(() => window.SilinxApp.openTt('xc3s250e/src/mx.bool.json'));
+  await page.waitFor((t) => window.Silinx.active?.id === 'tt:xc3s250e/src/mx.bool.json' && document.querySelector(`${t} .tt-results .tt-kmap-res .tt-hdl`), [T], { what: 'the truth table' });
   const form = () => page.eval(async () => (await import('/core/logic.js')).formOf(window.Silinx.active.ttEditor.getModel(), 'y'));
   const ticked = (cls) => page.eval((t, c) => document.querySelector(`${t} .tt-results > .${c} .tt-hdl`).checked, T, cls);
   const click = async (sel) => { await page.eval((t, s) => document.querySelector(`${t} .tt-results ${s}`).click(), T, sel); };

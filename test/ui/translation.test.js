@@ -130,7 +130,7 @@ const noWarnings = async (page) => {
 };
 
 uiTest('#2693 a Verilog source in a VHDL project: [Verilog*] [VHDL-93], the VHDL its translation, read-only, made again on a save; a source with no translation says why; Portuguese; no warnings', E, async (page) => {
-  await makeProject(env, { name: 'TrVhdl', top: 'top', preferredLanguage: 'vhdl', files: { 'src/top.vhd': TOP, 'src/cnt.v': CNT, 'src/prio.v': PRIO } });
+  await makeProject(env, { name: 'TrVhdl', top: 'top', preferredLanguage: 'vhdl', files: { 'xc3s250e/src/top.vhd': TOP, 'xc3s250e/src/cnt.v': CNT, 'xc3s250e/src/prio.v': PRIO } });
   await page.openProject('TrVhdl');
   await page.leftTab('design');
   await page.waitFor(() => window.SilinxApp.S.modules.some((m) => m.name === 'prio'), [], { what: 'the modules' });
@@ -140,8 +140,8 @@ uiTest('#2693 a Verilog source in a VHDL project: [Verilog*] [VHDL-93], the VHDL
   assert.deepEqual(await row(page, 'prio'), ['Verilog* (Open)', 'VHDL-93 (Translated to VHDL (read-only))']);
   // [VHDL]: the translation, read-only
   await badge(page, 'u_cnt : cnt', 'VHDL-93');
-  await page.waitFor(() => window.Silinx.active?.id === 'tr:src/cnt.v' && window.Silinx.active.editor, [], { what: 'the translation' });
-  assert.deepEqual(await shown(page), { id: 'tr:src/cnt.v', ro: true, text: CNT_VHDL, banner: 'Read-only, translated from cnt.v' });
+  await page.waitFor(() => window.Silinx.active?.id === 'tr:xc3s250e/src/cnt.v' && window.Silinx.active.editor, [], { what: 'the translation' });
+  assert.deepEqual(await shown(page), { id: 'tr:xc3s250e/src/cnt.v', ro: true, text: CNT_VHDL, banner: 'Read-only, translated from cnt.v' });
   assert.equal(await page.eval(() => window.Silinx.active.title), 'cnt.vhd');
   // typing in it changes nothing
   await page.click('.doc:not([hidden]) .cm-content');
@@ -150,21 +150,21 @@ uiTest('#2693 a Verilog source in a VHDL project: [Verilog*] [VHDL-93], the VHDL
   await page.key('Enter');
   assert.equal((await shown(page)).text, CNT_VHDL);
   // the source edited and saved: the translation follows
-  await page.eval(() => window.SilinxApp.openFile('src/cnt.v'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/cnt.v' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/cnt.v'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/cnt.v' && window.Silinx.active.editor);
   await page.eval(() => { const ed = window.Silinx.active.editor; ed.setValue(ed.getValue().replace("q + 4'd1", "q - 4'd1")); });
   await page.eval(() => window.SilinxApp.saveAll());
-  await page.waitFor(() => window.Silinx.docs.find((d) => d.id === 'tr:src/cnt.v').editor.getValue().includes('unsigned(q_i) - 1'), [], { what: 'the translation made again' });
-  assert.equal(await page.eval(() => window.Silinx.docs.find((d) => d.id === 'tr:src/cnt.v').editor.getValue()), CNT_VHDL.replace('unsigned(q_i) + 1', 'unsigned(q_i) - 1'));
+  await page.waitFor(() => window.Silinx.docs.find((d) => d.id === 'tr:xc3s250e/src/cnt.v').editor.getValue().includes('unsigned(q_i) - 1'), [], { what: 'the translation made again' });
+  assert.equal(await page.eval(() => window.Silinx.docs.find((d) => d.id === 'tr:xc3s250e/src/cnt.v').editor.getValue()), CNT_VHDL.replace('unsigned(q_i) + 1', 'unsigned(q_i) - 1'));
   // a source with no translation: why, with its line
   await badge(page, 'prio', 'VHDL-93');
-  await page.waitFor(() => window.Silinx.active?.id === 'tr:src/prio.v' && window.Silinx.active.editor, [], { what: 'the translation of prio.v' });
-  assert.deepEqual(await shown(page), { id: 'tr:src/prio.v', ro: true, banner: 'Cannot be translated from prio.v',
+  await page.waitFor(() => window.Silinx.active?.id === 'tr:xc3s250e/src/prio.v' && window.Silinx.active.editor, [], { what: 'the translation of prio.v' });
+  assert.deepEqual(await shown(page), { id: 'tr:xc3s250e/src/prio.v', ro: true, banner: 'Cannot be translated from prio.v',
     text: "-- prio.v cannot be translated to VHDL:\n--   line 3: a casez with don't-care bits cannot be translated to VHDL" });
   // in Portuguese: the tip and the banner
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await badge(page, 'u_cnt : cnt', 'VHDL-93');
-  await page.waitFor(() => window.Silinx.active?.id === 'tr:src/cnt.v' && window.Silinx.active.editor, [], { what: 'the translation again' });
+  await page.waitFor(() => window.Silinx.active?.id === 'tr:xc3s250e/src/cnt.v' && window.Silinx.active.editor, [], { what: 'the translation again' });
   assert.deepEqual(await row(page, 'u_cnt : cnt'), ['Verilog* (Abrir)', 'VHDL-93 (Traduzido para VHDL (só de leitura))']);
   assert.equal((await shown(page)).banner, 'Só de leitura, traduzido de cnt.v');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
@@ -172,51 +172,51 @@ uiTest('#2693 a Verilog source in a VHDL project: [Verilog*] [VHDL-93], the VHDL
 });
 
 uiTest('#2693 a VHDL source in a Verilog project: [VHDL-93*] [Verilog], the Verilog its translation, read-only; the Verilog module its own badge only; no warnings', E, async (page) => {
-  await makeProject(env, { name: 'TrVerilog', top: 'top', preferredLanguage: 'verilog', files: { 'src/top.vhd': TOP, 'src/cnt.v': CNT } });
+  await makeProject(env, { name: 'TrVerilog', top: 'top', preferredLanguage: 'verilog', files: { 'xc3s250e/src/top.vhd': TOP, 'xc3s250e/src/cnt.v': CNT } });
   await page.openProject('TrVerilog');
   await page.leftTab('design');
   await page.waitFor(() => window.SilinxApp.S.modules.some((m) => m.name === 'cnt'), [], { what: 'the modules' });
   assert.deepEqual(await row(page, 'top'), ['VHDL-93* (Open)', 'Verilog (Translated to Verilog (read-only))']);
   assert.deepEqual(await row(page, 'u_cnt : cnt'), ['Verilog* (Open)']);
   await badge(page, 'top', 'Verilog');
-  await page.waitFor(() => window.Silinx.active?.id === 'tr:src/top.vhd' && window.Silinx.active.editor, [], { what: 'the translation' });
-  assert.deepEqual(await shown(page), { id: 'tr:src/top.vhd', ro: true, text: TOP_VERILOG, banner: 'Read-only, translated from top.vhd' });
+  await page.waitFor(() => window.Silinx.active?.id === 'tr:xc3s250e/src/top.vhd' && window.Silinx.active.editor, [], { what: 'the translation' });
+  assert.deepEqual(await shown(page), { id: 'tr:xc3s250e/src/top.vhd', ro: true, text: TOP_VERILOG, banner: 'Read-only, translated from top.vhd' });
   assert.equal(await page.eval(() => window.Silinx.active.title), 'top.v');
   await page.click('.doc:not([hidden]) .cm-content');
   await page.type('// typed');
   assert.equal((await shown(page)).text, TOP_VERILOG);
   // [VHDL*] still opens the source itself
   await badge(page, 'top', 'VHDL-93');
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/top.vhd', [], { what: 'the source' });
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/top.vhd', [], { what: 'the source' });
   await noWarnings(page);
 });
 
 uiTest('#2711 an HDL source\'s tab menu: Show VHDL Beside (a Verilog source, a VHDL project), its translation on the other side, the source in front; again, where it is; Verilog Beside in a Verilog project; Portuguese; no warnings', E, async (page) => {
-  await makeProject(env, { name: 'TrBeside', top: 'top', preferredLanguage: 'vhdl', files: { 'src/top.vhd': TOP, 'src/cnt.v': CNT } });
+  await makeProject(env, { name: 'TrBeside', top: 'top', preferredLanguage: 'vhdl', files: { 'xc3s250e/src/top.vhd': TOP, 'xc3s250e/src/cnt.v': CNT } });
   await page.openProject('TrBeside');
   await page.waitFor(() => window.SilinxApp.S.modules.some((m) => m.name === 'cnt'), [], { what: 'the modules' });
   // a source in the preferred language: its translation to the other one (#2834)
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/top.vhd' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/top.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/top.vhd' && window.Silinx.active.editor);
   assert.deepEqual((await tabMenu(page, 'top.vhd')).filter((l) => /Beside/.test(l)), ['Show Verilog Beside']);
   await page.closeMenus();
   // the Verilog source: Show VHDL Beside
-  await page.eval(() => window.SilinxApp.openFile('src/cnt.v'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/cnt.v' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/cnt.v'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/cnt.v' && window.Silinx.active.editor);
   assert.equal((await tabMenu(page, 'cnt.v')).at(-1), 'Show VHDL Beside');
   await page.click('body > .menu-popup .mi', { text: 'Show VHDL Beside' });
-  await page.waitFor(() => window.Silinx.docs.find((d) => d.id === 'tr:src/cnt.v')?.el.classList.contains('pane-b'), [], { what: 'the translation beside' });
-  assert.ok((await sides(page)).includes('a:file:src/cnt.v*'));
-  assert.ok((await sides(page)).includes('b:tr:src/cnt.v'));
-  assert.deepEqual(await page.eval(() => { const d = window.Silinx.docs.find((x) => x.id === 'tr:src/cnt.v'); return { ro: d.editor.view.state.readOnly, text: d.editor.getValue() }; }), { ro: true, text: CNT_VHDL });
+  await page.waitFor(() => window.Silinx.docs.find((d) => d.id === 'tr:xc3s250e/src/cnt.v')?.el.classList.contains('pane-b'), [], { what: 'the translation beside' });
+  assert.ok((await sides(page)).includes('a:file:xc3s250e/src/cnt.v*'));
+  assert.ok((await sides(page)).includes('b:tr:xc3s250e/src/cnt.v'));
+  assert.deepEqual(await page.eval(() => { const d = window.Silinx.docs.find((x) => x.id === 'tr:xc3s250e/src/cnt.v'); return { ro: d.editor.view.state.readOnly, text: d.editor.getValue() }; }), { ro: true, text: CNT_VHDL });
   // again (the source edited, not saved): made again, where it is
   await page.eval(() => { const ed = window.Silinx.active.editor; ed.setValue(ed.getValue().replace("q + 4'd1", "q - 4'd1")); });
   await tabMenu(page, 'cnt.v');
   await page.click('body > .menu-popup .mi', { text: 'Show VHDL Beside' });
-  await page.waitFor(() => window.Silinx.docs.find((d) => d.id === 'tr:src/cnt.v').editor.getValue().includes('unsigned(q_i) - 1'), [], { what: 'the translation made again' });
-  assert.ok((await sides(page)).includes('a:file:src/cnt.v*'));
-  assert.ok((await sides(page)).includes('b:tr:src/cnt.v'));
-  assert.equal(await page.eval(() => window.Silinx.docs.filter((d) => d.id === 'tr:src/cnt.v').length), 1);
+  await page.waitFor(() => window.Silinx.docs.find((d) => d.id === 'tr:xc3s250e/src/cnt.v').editor.getValue().includes('unsigned(q_i) - 1'), [], { what: 'the translation made again' });
+  assert.ok((await sides(page)).includes('a:file:xc3s250e/src/cnt.v*'));
+  assert.ok((await sides(page)).includes('b:tr:xc3s250e/src/cnt.v'));
+  assert.equal(await page.eval(() => window.Silinx.docs.filter((d) => d.id === 'tr:xc3s250e/src/cnt.v').length), 1);
   // View ▸ Show VHDL Beside: there for it
   assert.ok(await page.eval(() => window.SilinxApp.S.menus.find((m) => m.label === 'View').items().some((x) => x?.label === 'Show VHDL Beside')));
   // in Portuguese
@@ -228,19 +228,19 @@ uiTest('#2711 an HDL source\'s tab menu: Show VHDL Beside (a Verilog source, a V
 });
 
 uiTest('#2711 a VHDL source\'s tab menu in a Verilog project: Show Verilog Beside, its translation on the other side; no warnings', E, async (page) => {
-  await makeProject(env, { name: 'TrBesideV', top: 'top', preferredLanguage: 'verilog', files: { 'src/top.vhd': TOP, 'src/cnt.v': CNT } });
+  await makeProject(env, { name: 'TrBesideV', top: 'top', preferredLanguage: 'verilog', files: { 'xc3s250e/src/top.vhd': TOP, 'xc3s250e/src/cnt.v': CNT } });
   await page.openProject('TrBesideV');
   await page.waitFor(() => window.SilinxApp.S.modules.some((m) => m.name === 'cnt'), [], { what: 'the modules' });
-  await page.eval(() => window.SilinxApp.openFile('src/cnt.v'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/cnt.v' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/cnt.v'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/cnt.v' && window.Silinx.active.editor);
   assert.deepEqual((await tabMenu(page, 'cnt.v')).filter((l) => /Beside/.test(l)), ['Show VHDL Beside']);
   await page.closeMenus();
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/top.vhd' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/top.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/top.vhd' && window.Silinx.active.editor);
   assert.equal((await tabMenu(page, 'top.vhd')).at(-1), 'Show Verilog Beside');
   await page.click('body > .menu-popup .mi', { text: 'Show Verilog Beside' });
-  await page.waitFor(() => window.Silinx.docs.find((d) => d.id === 'tr:src/top.vhd')?.el.classList.contains('pane-b'), [], { what: 'the translation beside' });
-  assert.ok((await sides(page)).includes('a:file:src/top.vhd*'));
-  assert.equal(await page.eval(() => window.Silinx.docs.find((d) => d.id === 'tr:src/top.vhd').editor.getValue()), TOP_VERILOG);
+  await page.waitFor(() => window.Silinx.docs.find((d) => d.id === 'tr:xc3s250e/src/top.vhd')?.el.classList.contains('pane-b'), [], { what: 'the translation beside' });
+  assert.ok((await sides(page)).includes('a:file:xc3s250e/src/top.vhd*'));
+  assert.equal(await page.eval(() => window.Silinx.docs.find((d) => d.id === 'tr:xc3s250e/src/top.vhd').editor.getValue()), TOP_VERILOG);
   await noWarnings(page);
 });

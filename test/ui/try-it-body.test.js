@@ -27,11 +27,11 @@ function schematic() {
   return doc;
 }
 const EDITORS = [
-  { kind: 'fsm', file: 'src/m.fsm.json', model: newFsm('m'), panel: '.fsm-panel', bar: '.asm-codebar', body: '.fsm-panel-body', api: 'fsmEditor', other: 'tables' },
-  { kind: 'asm', file: 'src/c.asm.json', model: newModel('c'), panel: '.asm-simpanel', bar: '.asm-codebar', body: '.fsm-panel-body' },
-  { kind: 'petri', file: 'src/n.pn.json', model: newPetri('n'), panel: '.pn-panel', bar: '.asm-codebar', body: '.pn-panel-body', api: 'petriEditor', other: 'analysis' },
-  { kind: 'sch', file: 'src/s.sch.json', model: schematic(), panel: '.sch-editor', bar: '.se-simbar', body: '.se-props' },
-  { kind: 'circ', file: 'src/b.circ.json', model: newCircuit('b'), panel: '.circuit-editor', bar: '.circ-simbar', body: '.asm-side' },
+  { kind: 'fsm', file: 'xc3s250e/src/m.fsm.json', model: newFsm('m'), panel: '.fsm-panel', bar: '.asm-codebar', body: '.fsm-panel-body', api: 'fsmEditor', other: 'tables' },
+  { kind: 'asm', file: 'xc3s250e/src/c.asm.json', model: newModel('c'), panel: '.asm-simpanel', bar: '.asm-codebar', body: '.fsm-panel-body' },
+  { kind: 'petri', file: 'xc3s250e/src/n.pn.json', model: newPetri('n'), panel: '.pn-panel', bar: '.asm-codebar', body: '.pn-panel-body', api: 'petriEditor', other: 'analysis' },
+  { kind: 'sch', file: 'xc3s250e/src/s.sch.json', model: schematic(), panel: '.sch-editor', bar: '.se-simbar', body: '.se-props' },
+  { kind: 'circ', file: 'xc3s250e/src/b.circ.json', model: newCircuit('b'), panel: '.circuit-editor', bar: '.circ-simbar', body: '.asm-side' },
 ];
 
 /** The bar's and the body's backgrounds (the body's as painted: blended over what is behind it) and the lowest contrast
@@ -71,12 +71,12 @@ uiTest('#3924 the Try it\'s body a lighter green than its bar in the FSM, ASM, P
   for (const ed of EDITORS) {
     await page.eval((f) => window.SilinxApp.openFile(f), ed.file);
     if (ed.kind === 'sch') {
-      await page.waitFor((doc) => window.Silinx.active?.id === 'sch:src/s.sch.json' && document.querySelector(`${doc} .sch-editor .se-props`), [DOC], { what: 'the schematic editor' });
+      await page.waitFor((doc) => window.Silinx.active?.id === 'sch:xc3s250e/src/s.sch.json' && document.querySelector(`${doc} .sch-editor .se-props`), [DOC], { what: 'the schematic editor' });
       assert.equal((await look(page, ed)).cls, false, 'sch: the Properties, outside Try it, not the Try it\'s body');
       await page.click(`${DOC} .se-btn[data-act=sim]`);
       await page.waitFor((doc) => document.querySelector(`${doc} .sch-editor`)?.classList.contains('sim-mode'), [DOC], { what: 'the schematic\'s Try it' });
     } else if (ed.kind === 'circ') {
-      await page.waitFor((doc) => window.Silinx.active?.id === 'circ:src/b.circ.json' && document.querySelector(`${doc} .circuit-editor .asm-side`), [DOC], { what: 'the circuit editor' });
+      await page.waitFor((doc) => window.Silinx.active?.id === 'circ:xc3s250e/src/b.circ.json' && document.querySelector(`${doc} .circuit-editor .asm-side`), [DOC], { what: 'the circuit editor' });
       assert.equal((await look(page, ed)).cls, false, 'circ: the Properties, outside Try it, not the Try it\'s body');
       await page.click(`${DOC} .circ-toolbar .asm-btn`, { text: 'Try it' });
       await page.waitFor((doc) => document.querySelector(`${doc} .circuit-editor`)?.classList.contains('circ-simulating'), [DOC], { what: 'the circuit\'s Try it' });

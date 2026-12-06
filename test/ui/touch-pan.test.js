@@ -89,9 +89,9 @@ uiTest('touch (#674): in the schematic editor two fingers pan the sheet and a pi
   const doc = newDoc('tp', 'vhdl');
   const add = (type, x, y) => doc.symbols.push({ id: `S${doc.symbols.length + 1}`, type, x, y, rot: 0, mirror: false, name: `XLXI_${doc.symbols.length + 1}`, params: { width: 1 } });
   add('and2', 100, 60); add('or2', 300, 60);
-  await makeProject(env, { name: 'TouchPan', files: { 'src/tp.sch.json': JSON.stringify(doc) } });
+  await makeProject(env, { name: 'TouchPan', files: { 'xc3s250e/src/tp.sch.json': JSON.stringify(doc) } });
   await page.openProject('TouchPan');
-  await page.eval(() => window.SilinxApp.openSch('src/tp.sch.json'));
+  await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/tp.sch.json'));
   const ED = '.doc:not([hidden]) .sch-editor', VP = `${ED} .se-vp`, SEL = `${ED} svg .sym.sel`;
   const S1 = `${ED} svg .sym[data-id=S1]`;
   await page.waitFor((s) => document.querySelector(s)?.getBoundingClientRect().width > 5, [S1], { what: 'the symbols drawn' });
@@ -132,28 +132,28 @@ uiTest('touch (#674): in the schematic editor two fingers pan the sheet and a pi
 
 uiTest('touch (#674): in the ASM chart, state diagram and Petri net editors two fingers pan (moving and selecting nothing) and a pinch zooms', E, async (page) => {
   await makeProject(env, { name: 'TouchPan2', top: '', files: {
-    'src/ctl.asm.json': JSON.stringify(newModel('ctl', 'vhdl')),
-    'src/det.fsm.json': JSON.stringify(newFsm('det')),
-    'src/pn.pn.json': JSON.stringify(newPetri('pn', 'vhdl')),
+    'xc3s250e/src/ctl.asm.json': JSON.stringify(newModel('ctl', 'vhdl')),
+    'xc3s250e/src/det.fsm.json': JSON.stringify(newFsm('det')),
+    'xc3s250e/src/pn.pn.json': JSON.stringify(newPetri('pn', 'vhdl')),
   } });
   await page.openProject('TouchPan2');
 
   // ASM chart
-  await page.eval(() => window.SilinxApp.openAsm('src/ctl.asm.json'));
+  await page.eval(() => window.SilinxApp.openAsm('xc3s250e/src/ctl.asm.json'));
   const AE = '.doc:not([hidden]) .asm-editor';
   await page.waitFor((ed) => document.querySelector(`${ed} [data-node=s1]`)?.getBoundingClientRect().width > 10, [AE], { what: 'the ASM editor' });
   await panOnItem(page, { item: `${AE} [data-node=s1]`, vp: `${AE} .asm-vp`, svg: `${AE} .asm-canvas`, selected: `${AE} [data-node].sel`, what: 'ASM chart' });
   await pinch(page, { vp: `${AE} .asm-vp`, svg: `${AE} .asm-canvas`, ref: plus(await steady(page, `${AE} [data-node=s1]`), 150, 0), what: 'ASM chart' });
 
   // state diagram
-  await page.eval(() => window.SilinxApp.openFsm('src/det.fsm.json'));
+  await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/det.fsm.json'));
   const FE = '.doc:not([hidden]) .fsm-editor', ST = `${FE} [data-state=s1] .fsm-circle`;
   await page.waitFor((s) => document.querySelector(s)?.getBoundingClientRect().width > 10, [ST], { what: 'the state diagram editor' });
   await panOnItem(page, { item: ST, vp: `${FE} .fsm-vp`, svg: `${FE} .fsm-canvas`, selected: `${FE} .fsm-state.sel`, what: 'state diagram' });
   await pinch(page, { vp: `${FE} .fsm-vp`, svg: `${FE} .fsm-canvas`, ref: plus(await steady(page, ST), 0, 100), what: 'state diagram' });
 
   // Petri net
-  await page.eval(() => window.SilinxApp.openPetri('src/pn.pn.json'));
+  await page.eval(() => window.SilinxApp.openPetri('xc3s250e/src/pn.pn.json'));
   const PE = '.doc:not([hidden]) .petri-editor';
   await page.waitFor((ed) => document.querySelector(`${ed} .pn-place .pn-circle`)?.getBoundingClientRect().width > 10, [PE], { what: 'the Petri net editor' });
   const id = await page.eval((ed) => document.querySelector(`${ed} .pn-place`).dataset.id, PE);

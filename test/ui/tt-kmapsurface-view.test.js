@@ -21,7 +21,7 @@ uiTest('#3119 #3120 Truth Table: the 3D Karnaugh map, the cells\' texts where th
   // d2 = 1 at 0 2 3 4 5 7 8 11 13 14 15, X at 9; f = 1 at 0 1 2 5 7
   const tor = table('tor', ['q2', 'q1', 'q0', 'q'], 'd2', '101111011X010111');
   const cyl = table('cyl', ['a', 'b', 'c'], 'f', '11100101');
-  await makeProject(env, { name: 'TtSurfView', files: { 'src/tor.bool.json': JSON.stringify(tor), 'src/cyl.bool.json': JSON.stringify(cyl) } });
+  await makeProject(env, { name: 'TtSurfView', files: { 'xc3s250e/src/tor.bool.json': JSON.stringify(tor), 'xc3s250e/src/cyl.bool.json': JSON.stringify(cyl) } });
   await page.openProject('TtSurfView');
   const open = async (f) => {
     await page.eval((p) => window.SilinxApp.openTt(p), f);
@@ -60,7 +60,7 @@ uiTest('#3119 #3120 Truth Table: the 3D Karnaugh map, the cells\' texts where th
     };
   }, T);
   // the torus as first shown
-  await open('src/tor.bool.json');
+  await open('xc3s250e/src/tor.bool.json');
   await solution(7);
   assert.equal(await page.eval((t) => document.querySelector(`${t} .tt-legend`).innerText.replace(/\s+/g, ' ').trim(), T).then((x) => x.replace(/^.*?of 13 ▶ /, '')),
     'q0.q m(3, 7, 11, 15) q1.q m(5, 7, 13, 15) /q1./q0./q m(0, 8) /q2./q1.q0 m(2, 3) /q2.q1./q0 m(4, 5) q2.q1.q0 m(14, 15)');
@@ -85,7 +85,7 @@ uiTest('#3119 #3120 Truth Table: the 3D Karnaugh map, the cells\' texts where th
   assert.deepEqual(v.texts, { 2: '1', 3: '1', 6: '', 7: '1', 10: '', 11: '1', 14: '1', 15: '1' });
   // the cylinder (by rows): a.c m(5, 7) round the back; its outline there drawn before the faces in front (they hide it),
   // and only its edge on the left, just in front of the silhouette, after them
-  await open('src/cyl.bool.json');
+  await open('xc3s250e/src/cyl.bool.json');
   await page.eval((t) => { const s = document.querySelector(`${t} .tt-kmap-order`); s.value = 'rows'; s.dispatchEvent(new Event('change', { bubbles: true })); }, T);
   await page.waitFor((t) => document.querySelector(`${t} .tt-kmap-order`)?.value === 'rows' && !!document.querySelector(`${t} .tt-ks`), [T], { what: 'by rows' });
   assert.equal(await page.eval((t) => document.querySelector(`${t} .tt-legend`).innerText.replace(/\s+/g, ' ').trim(), T).then((x) => x.replace(/^.*?of 2 ▶ /, '')), '/a./b m(0, 1) /a./c m(0, 2) a.c m(5, 7)');

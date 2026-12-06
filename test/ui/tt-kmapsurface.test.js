@@ -20,7 +20,7 @@ uiTest('#2925 Truth Table: the Karnaugh map of 3 inputs on a cylinder, of 4 on a
   // c' (0 2 4 6) over a b c; b'·d' (0 2 8 10) over a b c d
   const k3 = table('k3', ['a', 'b', 'c'], '10101010');
   const k4 = table('k4', ['a', 'b', 'c', 'd'], '1010000010100000');
-  await makeProject(env, { name: 'TtSurf', files: { 'src/k3.bool.json': JSON.stringify(k3), 'src/k4.bool.json': JSON.stringify(k4) } });
+  await makeProject(env, { name: 'TtSurf', files: { 'xc3s250e/src/k3.bool.json': JSON.stringify(k3), 'xc3s250e/src/k4.bool.json': JSON.stringify(k4) } });
   await page.openProject('TtSurf');
   await capturePrints(page);
   const open = async (f) => {
@@ -41,7 +41,7 @@ uiTest('#2925 Truth Table: the Karnaugh map of 3 inputs on a cylinder, of 4 on a
     };
   }, T);
   // 3 inputs: flat at first, the 3D box's tip the cylinder's
-  await open('src/k3.bool.json');
+  await open('xc3s250e/src/k3.bool.json');
   assert.ok(await page.eval((t) => !!document.querySelector(`${t} svg.tt-kmap`) && !document.querySelector(`${t} .tt-k3d`), T), 'flat at first');
   assert.equal(await page.eval((t) => document.querySelector(`${t} .tt-k3d-on`).closest('label').title, T), 'The map rolled into a cylinder: the cells across its edges joined');
   await page.click(`${T} .tt-k3d-on`);
@@ -92,7 +92,7 @@ uiTest('#2925 Truth Table: the Karnaugh map of 3 inputs on a cylinder, of 4 on a
   await page.click(await seen(m));
   await page.waitFor((t, k) => document.querySelector(`${t} .tt-ks-face[data-row="${k}"]`)?.classList.contains('v0'), [T, m], { what: `m${m} back to 0` });
   // 4 inputs: flat at first (each table its own 3D box, #3074), then the torus, the four corners one patch, its four sides outlined
-  await open('src/k4.bool.json');
+  await open('xc3s250e/src/k4.bool.json');
   assert.ok(await page.eval((t) => !!document.querySelector(`${t} svg.tt-kmap`) && !document.querySelector(`${t} .tt-k3d-on`).checked, T), 'k4 flat at first');
   await page.click(`${T} .tt-k3d-on`);
   await page.waitFor((t) => !!document.querySelector(`${t} .tt-ks`), [T], { what: 'the torus' });
