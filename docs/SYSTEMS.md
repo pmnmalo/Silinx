@@ -1037,7 +1037,15 @@ caller's `main()` calling the function, Silinx's start-up code run as on the boa
 (silinx-cortexm) to the function's entry, then to its return (LR's address at its entry): its result (AAPCS with soft
 float: r0; a double's r1:r0), the globals it changed by their C names (the ELF's objects in the SRAM), the pins, its
 cycles from entry to return, and clang's warnings. `try_routine` with an STM32's `.c` (or its `node`) and `arguments`
-does the same. An STM32's assembly routine (`.s`) is not tried yet (#7288).
+does the same.
+
+**Try it an STM32's assembly routine** (#7288, `core/try-asm-stm32.js`): the editor of an STM32 node's `.s` or `.S` (clang's
+preprocessed assembly) offers its routines, its code's labels, and takes its input registers r0..r12 (`r0=5 r1=0x1F`).
+The node's program is built as its Build builds it, by clang and lld as above, every section kept (a routine no C calls is
+in it too); it runs from its reset to its `main` (the start-up code's `.data`, `.bss` and clock done), then the routine is
+called as a `BL` calls it (LR `main`'s address, its stack `main`'s) until it returns to LR: its registers, xPSR's flags
+(N, Z, C, V), the SRAM it changed by its labels (its stack left out), the pins, its cycles. `try_routine` with an STM32's
+`.s` and `registers` does the same.
 
 **Try it an MSP430's C function or assembly routine** (#7082, #6576 for the MSP430 LaunchPads, `core/try-c-msp430.js`,
 `core/try-asm-msp430.js`, `server/msp430-try.js`): the editor of an MSP-EXP430G2ET's or an MSP-EXP430FR2433's `.c` offers

@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// The MCP server's try_routine (#6577, #6592, #6603, #6652, #7081, #7082, #6541's phase 3): a processor's assembly routine,
+// The MCP server's try_routine (#6577, #6592, #6603, #6652, #7081, #7082, #7288, #6541's phase 3): a processor's assembly routine,
 // a C function of an Arduino's sketch, of a PIC24's, an STM32's or an MSP430's program, or a MicroPython function, tried as
 // the code editor's Try it does (core/try-routine.js tryRoutine, core/try-c.js tryCFunction, core/try-c-pic24.js through
 // server/xc16-try.js, core/try-c-stm32.js through server/stm32-try.js (clang in WebAssembly), an MSP430's through
@@ -75,11 +75,12 @@ async function tryPic24C(name, file, fn, args, maxCycles) {
   return { text: [...lines, ...r.warnings].join('\n'), data: { project: name, file, ...data } };
 }
 
-// a C function of an STM32 node's file tried (#7081): built by clang in WebAssembly here, as the browser's Try it builds it
-async function tryStm32C(name, file, fn, args, maxCycles) {
-  const { tryStm32 } = await import('./stm32-try.js');
+// a C function or an assembly routine (#7288) of an STM32 node's file tried (#7081): built by clang in WebAssembly here, as
+// the browser's Try it builds it
+async function tryStm32(name, file, routine, args, regs, maxCycles) {
+  const m = await import('./stm32-try.js');
   let r;
-  try { r = await tryStm32(name, { file, fn, args, maxCycles }); } catch (e) { throw toolError(e.message); }
+  try { r = /\.c$/i.test(file) ? await m.tryStm32(name, { file, fn: routine, args, maxCycles }) : await m.tryStm32Asm(name, { file, routine, regs, maxCycles }); } catch (e) { throw toolError(e.message); }
   if (r.error) throw toolError(r.error);
   const { lines, ...data } = r;
   return { text: [...lines, ...r.warnings].join('\n'), data: { project: name, file, ...data } };
@@ -116,11 +117,11 @@ async function tryPy(name, n, file, fn, args, ms) {
 export const TRY_TOOLS = [
   {
     name: 'try_routine', title: 'Try it an assembly routine',
-    description: 'Try it, as the code editor\'s Try it: a routine of a processor\'s assembly program (an Arduino\'s .asm, a PIC24\'s .s / .asm, an MSP430\'s .s) with its input registers, a C function of an Arduino\'s sketch (.ino, .c, .cpp), a PIC24\'s (.c, by XC16 where Compile Firmware finds it), an STM32\'s or an MSP430\'s program (.c, by clang or msp430-elf-gcc here) or a MicroPython function of a Pico\'s, an ESP32\'s or a micro:bit\'s .py with its arguments, called on the emulated CPU (a .py: on its node) until it returns; its result or registers and flags, the memory or globals and the pins it changed, its cycles (a .py: what it printed, its time). node: a bench node\'s program tried (no file needed).',
+    description: 'Try it, as the code editor\'s Try it: a routine of a processor\'s assembly program (an Arduino\'s .asm, a PIC24\'s .s / .asm, an MSP430\'s or an STM32\'s .s) with its input registers, a C function of an Arduino\'s sketch (.ino, .c, .cpp), a PIC24\'s (.c, by XC16 where Compile Firmware finds it), an STM32\'s or an MSP430\'s program (.c, by clang or msp430-elf-gcc here) or a MicroPython function of a Pico\'s, an ESP32\'s or a micro:bit\'s .py with its arguments, called on the emulated CPU (a .py: on its node) until it returns; its result or registers and flags, the memory or globals and the pins it changed, its cycles (a .py: what it printed, its time). node: a bench node\'s program tried (no file needed).',
     inputSchema: { type: 'object', properties: {
       project: PROJECT, file: STR('The program\'s file: an assembly program, a C or C++ source or a MicroPython .py (its node\'s folder\'s); none: its node\'s program.'), node: STR('A node of the bench, tried alone: its program (as the Design pane\'s node row\'s Try it); an FPGA\'s or a circuit\'s Try it is its drawing\'s, simulate_drawing\'s.'), routine: STR('Its label, or the function\'s name.'),
       arguments: { type: 'array', items: { type: ['number', 'string'] }, description: 'A C function\'s arguments (numbers), a MicroPython function\'s (each Python\'s text: "[1, 2]", "\'a\'", or a number).' },
-      registers: { type: 'object', description: 'Its input registers: { r24: 200 } (an AVR\'s r0..r31), { W0: 5 } (a PIC24\'s W0..W14), { R12: 5 } (an MSP430\'s R4..R15).' },
+      registers: { type: 'object', description: 'Its input registers: { r24: 200 } (an AVR\'s r0..r31), { W0: 5 } (a PIC24\'s W0..W14), { R12: 5 } (an MSP430\'s R4..R15), { r0: 5 } (an STM32\'s r0..r12).' },
       max_cycles: { type: 'integer', description: `The most cycles it runs (default ${TRY_CYCLES}).` },
       max_ms: { type: 'integer', description: `A MicroPython function's: the most milliseconds of its node's time it runs (default ${TRY_PY_MS}).` },
     }, required: ['project', 'routine'], additionalProperties: false },
@@ -137,7 +138,7 @@ export const TRY_TOOLS = [
       if (node !== undefined && n.id !== node) throw toolError(`file: ${file} is node ${n.id}'s, not node ${node}'s`);
       if (py) return tryPy(name, n, file, routine, args, maxMs);
       if (/\.c$/i.test(file) && isPic24(n)) return tryPic24C(name, file, routine, args, maxCycles);
-      if (/\.c$/i.test(file) && isStm32(n)) return tryStm32C(name, file, routine, args, maxCycles);
+      if (isStm32(n)) return tryStm32(name, file, routine, args, registers, maxCycles);
       if (isMsp430(n)) return tryMsp430(name, file, routine, args, registers, maxCycles);
       if (/\.(ino|c|cpp|cc|cxx)$/i.test(file)) return tryC(name, n, file, routine, args, maxCycles);
       const source = await projectText(name, file, `no file '${file}' in the project '${name}'`);

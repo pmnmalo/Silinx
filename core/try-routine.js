@@ -32,16 +32,22 @@ const MSP430 = {
   regs: Array.from({ length: 12 }, (_, i) => `R${i + 4}`), max: 0xffff, digits: 4, example: 'R12=5 R13=0x1F',
   flags: ['V', 'N', 'Z', 'C'],   // (SR's bits 8, 2, 1, 0)
 };
+// an STM32's (#7288): its registers r0..r12 (r13..r15 the SP, LR and PC), xPSR's flags; its program built by clang
+// (core/try-asm-stm32.js), its SRAM the part's
+const STM32 = {
+  regs: Array.from({ length: 13 }, (_, i) => `r${i}`), max: 0xffffffff, digits: 8, example: 'r0=5 r1=0x1F',
+  flags: ['N', 'Z', 'C', 'V'],   // (xPSR's bits 31..28)
+};
 
 /** The routine `label` of the assembly program `source` (`file` its name) of a processor board `board` called with the
- *  registers `regs` ({ r16: 5 } | { W0: 5 } | { R12: 5 }, any case): { label, cycles, returned, regs: { name: [before,
+ *  registers `regs` ({ r16: 5 } | { W0: 5 } | { R12: 5 } | an STM32's { r0: 5 }, any case): { label, cycles, returned, regs: { name: [before,
  *  after] }, changed (registers), flags: { name: 0 | 1 }, memory: [{ addr, name, before, after }], pins: [{ pin, before,
  *  after }], lines, warnings } or { error }. An MSP430's program is built by `build()` (#7082: its node's, as its Build
- *  builds it, core/try-asm-msp430.js msp430Program's). */
+ *  builds it, core/try-asm-msp430.js msp430Program's), an STM32's too (#7288: core/try-asm-stm32.js). */
 export async function tryRoutine({ board, source, file = '', label, regs = {}, maxCycles = TRY_CYCLES, build }) {
   const b = mcuBoard(board);
   const cpu = CPUS[b?.arch];
-  if (!cpu) return { error: `a routine is tried on an Arduino's, a PIC24's or an MSP430's assembly program (not ${board})` };
+  if (!cpu) return { error: `a routine is tried on an Arduino's, a PIC24's, an MSP430's or an STM32's assembly program (not ${board})` };
   const spec = cpu.spec, given = {};
   for (const [k, v] of Object.entries(regs)) {
     const n = spec.regs.find(x => x.toLowerCase() === k.toLowerCase());
@@ -50,7 +56,7 @@ export async function tryRoutine({ board, source, file = '', label, regs = {}, m
     given[n] = v;
   }
   const missing = r => { const l = codeLabels(r); return l.includes(label) ? null : { error: `no routine '${label}' in ${file || 'the program'} (its labels: ${l.join(', ') || 'none'})` }; };
-  // (an MSP430's labels first from its text: a routine not there needs no build)
+  // (an MSP430's or an STM32's labels first from its text: a routine not there needs no build)
   if (build) { const t = missing(await cpu.program(source, file, { device: b.chip })); if (t) return t; }
   const r = await cpu.program(source, file, { build, device: b.chip });
   if (r.error) return r;
@@ -67,7 +73,7 @@ const codeLabels = r => { const data = new Set((r.data ?? []).map(v => v.name));
 /** The routines Try it offers in the assembly program `source` of the board `board`: its code labels, or { error }. */
 export async function routinesOf(board, source, file = '') {
   const cpu = CPUS[mcuBoard(board)?.arch];
-  if (!cpu) return { error: `not an Arduino's, a PIC24's or an MSP430's (${board})` };
+  if (!cpu) return { error: `not an Arduino's, a PIC24's, an MSP430's or an STM32's (${board})` };
   const r = await cpu.program(source, file, { device: mcuBoard(board).chip });
   return r.error ? r : { routines: codeLabels(r), registers: cpu.spec.regs, example: cpu.spec.example };
 }
@@ -186,4 +192,5 @@ function tryLines(label, run, w, data = []) {
 const CPUS = {
   avr: { spec: AVR, program: avrProgram, call: callAvr }, pic24: { spec: PIC24, program: pic24Program, call: callPic24 },
   msp430: { spec: MSP430, program: async (...a) => (await import('./try-asm-msp430.js')).msp430Program(...a), call: async (...a) => (await import('./try-asm-msp430.js')).callMsp430(...a) },
+  stm32: { spec: STM32, program: async (...a) => (await import('./try-asm-stm32.js')).stm32AsmProgram(...a), call: async (...a) => (await import('./try-asm-stm32.js')).callStm32(...a) },
 };
