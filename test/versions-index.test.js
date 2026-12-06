@@ -181,6 +181,9 @@ test('a file outside its device\'s folder moved once as the project opens; the r
   assert.ok(fs.statSync(path.join(P.projectDir('Moved'), 'xc3s250e', 'src')).isDirectory(), 'its empty src/');
   await SV.saveVersion(P, 'Moved', { reason: 'manual', label: 'one' });
   await P.writeFile('Moved', 'src/b.vhd', '-- b\n');
+  // (a project of format 3, as stored: its root src/ its device's, moved; in format 4 a root src/ is the bench's, #7426)
+  const pjFile = path.join(P.projectDir('Moved'), 'silinx.json');
+  fs.writeFileSync(pjFile, JSON.stringify({ ...JSON.parse(fs.readFileSync(pjFile, 'utf8')), version: 3 }, null, 2));
   fs.writeFileSync(path.join(dir, 'index.json'), '{"version":1,');
   const { handle } = await import('../server/mcp.js');
   const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } })).result; return { text: r.content[0].text, data: r.structuredContent }; };
