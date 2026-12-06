@@ -12,6 +12,7 @@ import { appLog } from './console.js';
 import { runAction } from './ui.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
+import { docsState } from './state-docs.js';
 
 /** The bench's change of its model `m` against the bench saved, or null; { refused } when its plan cannot be (said in
  *  the console). */
@@ -27,8 +28,10 @@ export async function benchBeforeSave(m) {
 }
 
 /** The plan done on the project (`name`): its files moved, its drawings' HDL paths followed, its bench written, its
- *  silinx.json saved; the project opened again. */
+ *  silinx.json saved; the project opened again, the documents of the files moved opened again at their new places (#7539:
+ *  its tabs follow them, the one in front kept). */
 async function apply(name, plan) {
+  const open = new Set(docsState.docs.map((d) => d.path).filter(Boolean)), front = docsState.active?.path ?? null;
   for (const m of plan.moves) await api.renameFile(name, m.from, m.to);
   if (plan.relink) {
     for (const f of ((await api.project(name)).fileTree || []).filter(x => VIEW_RE.test(x))) {
@@ -39,6 +42,11 @@ async function apply(name, plan) {
   if (plan.write) await api.writeFile(name, plan.write.path, plan.write.text);
   await api.saveProject(name, plan.project);
   await app.openProject(name);
+  // (a file moved, or its folder: src/ into the device's)
+  const at = (p) => { const m = plan.moves.find((x) => p === x.from || p.startsWith(`${x.from}/`)); return m ? m.to + p.slice(m.from.length) : null; };
+  for (const p of open) { const to = at(p); if (to && !docsState.docs.some((d) => d.path === to)) await app.openFile(to).catch(() => {}); }
+  const d = front && at(front) && docsState.docs.find((x) => x.path === at(front));
+  if (d) app.activateDoc(d);
 }
 
 /** The command of the bench's change `r` (#7536: its Undo's name): a device placed making the project a single device, or
