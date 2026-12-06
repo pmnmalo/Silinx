@@ -78,11 +78,11 @@ async function lifecycle(page, title) {
   // the top: the Verilog module, from its row's menu
   await s.act('Set as Top Module', { row: 'cnt' }, () => s.a.setTop('cnt'), { update: (m) => m.setTop('cnt'), lines: ["Top-level module set to 'cnt'."] });
   // the Petri net removed (its drawing and its HDL out of the project, left in the folder), Undo, Redo
-  await s.act('Remove from Project', { row: 'net' }, async () => {
-    assert.equal(await s.a.remove('net'), 0, 'no question (#7399)');
+  await s.act('Remove', { row: 'net' }, async () => {
+    assert.equal(await s.a.remove('net'), 0, 'its question answered (#7625)');
   }, { update: (m) => m.remove('net'), lines: ['Removed basys2/src/net.pn.json and its HDL file basys2/src/net.vhd from the project (the files are kept in the project folder).'] });
-  await s.act('Edit ▸ Undo', {}, () => s.a.editMenu('Undo'), { update: (m) => m.restore('net'), lines: ['Undo: Remove from Project.'] });
-  await s.act('Edit ▸ Redo', {}, () => s.a.editMenu('Redo'), { update: (m) => m.remove('net'), lines: ['Redo: Remove from Project.'] });
+  await s.act('Edit ▸ Undo', {}, () => s.a.editMenu('Undo'), { update: (m) => m.restore('net'), lines: ['Undo: Remove.'] });
+  await s.act('Edit ▸ Redo', {}, () => s.a.editMenu('Redo'), { update: (m) => m.remove('net'), lines: ['Redo: Remove.'] });
   // the VHDL module renamed from its row (its editor open behind others): its file and the test bench that instantiates
   // it, their editors in their tabs' places, the one in front kept (#5250)
   await s.act('Rename…', { row: 'alu', to: 'alu2' }, () => s.a.rename('alu', 'alu2'), {
@@ -181,7 +181,7 @@ uiTest('usability: project: Import Project…\'s line counts the sources and the
 });
 
 // in Portuguese the lifecycle's lines are Portuguese, as the simulation's (#5223), and English again in English
-uiTest('usability: project: the console\'s lines of New Source, Remove from Project, Undo / Redo, Rename and Export in Portuguese (#5254)', E, async (page) => {
+uiTest('usability: project: the console\'s lines of New Source, Remove, Undo / Redo, Rename and Export in Portuguese (#5254)', E, async (page) => {
   const a = await small(page, 'UsabLinesPt');
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   const n = await consoleCount(page);
@@ -190,19 +190,19 @@ uiTest('usability: project: the console\'s lines of New Source, Remove from Proj
   // (Undo right after the removal, New Source's end may still be running: it waits for the removal, #5263; each one's
   // line written, the page settled, before the next)
   const step = async (which, line) => { await a.editMenu(which); await page.waitFor((l) => [...document.querySelectorAll('#console-log .ln')].some((x) => x.textContent === l), [line], { what: `${which}'s line` }); await pageState(page); };
-  await step('Undo', 'Anular: Remover do Projeto.');
-  await step('Redo', 'Refazer: Remover do Projeto.');
+  await step('Undo', 'Anular: Remover.');
+  await step('Redo', 'Refazer: Remover.');
   await a.rename('alu', 'alu2');
   const zip = await a.exportZip('UsabLinesPt');
   const kb = Math.round((await fsp.stat(zip)).size / 1024);
   await sleep(500);
   const english = ['basys2/src/sheet.vhd generated from basys2/src/sheet.sch.json (every source has its HDL)', "Created Schematic 'basys2/src/sheet.sch.json'.",
     'Removed basys2/src/sheet.sch.json and its HDL file basys2/src/sheet.vhd from the project (the files are kept in the project folder).',
-    'Undo: Remove from Project.', 'Redo: Remove from Project.', "Rename: module 'alu' renamed to 'alu2' (2 file(s) updated); basys2/src/alu.vhd → basys2/src/alu2.vhd.",
+    'Undo: Remove.', 'Redo: Remove.', "Rename: module 'alu' renamed to 'alu2' (2 file(s) updated); basys2/src/alu.vhd → basys2/src/alu2.vhd.",
     `Exported UsabLinesPt-silinx.zip: the whole Silinx project (silinx.json + all project files, ${kb} KB).`];
   assert.deepEqual(await consoleLines(page, n), ['basys2/src/sheet.vhd gerado a partir de basys2/src/sheet.sch.json (todas as fontes têm o seu HDL)',
     "Nova fonte criada: Esquemático 'basys2/src/sheet.sch.json'.", 'Removidos do projeto basys2/src/sheet.sch.json e o seu ficheiro HDL basys2/src/sheet.vhd (os ficheiros ficam na pasta do projeto).',
-    'Anular: Remover do Projeto.', 'Refazer: Remover do Projeto.', "Mudar o Nome: módulo 'alu' passou a chamar-se 'alu2' (2 ficheiro(s) atualizado(s)); basys2/src/alu.vhd → basys2/src/alu2.vhd.",
+    'Anular: Remover.', 'Refazer: Remover.', "Mudar o Nome: módulo 'alu' passou a chamar-se 'alu2' (2 ficheiro(s) atualizado(s)); basys2/src/alu.vhd → basys2/src/alu2.vhd.",
     `Exportado UsabLinesPt-silinx.zip: o projeto Silinx inteiro (silinx.json + todos os ficheiros do projeto, ${kb} KB).`]);
   // drawn again in English when the language changes
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });

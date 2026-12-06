@@ -2,7 +2,7 @@
 // Files view (its JSON's Add to Project): its HDL file back with it, the console saying both, no [No HDL] on any of its
 // rows (before, one clash on the drawing showed on each: the Library's row, its instance, a chip of it on the bench); in the
 // device's folder (traffic-fpga's lamps, basys2/src/) and in the Library (lib/lamps, a chip U2 of it on the bench, removed
-// from the Library's row) alike. In Portuguese, its console line.
+// from the Library's row, the chip with it, #7625) alike. In Portuguese, its console line.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -20,12 +20,13 @@ const listed = (page) => page.eval(() => window.Silinx.project.files.map((f) => 
 const clashes = (page) => page.eval(() => [...document.querySelectorAll('#hier .row')].filter((r) => [...r.querySelectorAll('.badge.warn')].some((b) => /No HDL|Sem HDL/.test(b.textContent)))
   .map((r) => r.querySelector('.lbl')?.textContent));
 
-// the instance's row's Remove from Project: the drawing and its HDL file out of the project
+// the instance's row's Remove (its question's Remove from Project, #7625): the drawing and its HDL file out of the project
 async function remove(page, hdl) {
   await page.leftTab('design');
   await page.treeRow('#hier', 'u_lamps : lamps', { right: true, exact: true });
   await page.waitForSelector('body > .menu-popup');
-  await page.click('body > .menu-popup .mi', { text: await page.eval(async () => (await import('/js/i18n.js')).t('Remove from Project')) });
+  await page.click('body > .menu-popup .mi', { text: await page.eval(async () => (await import('/js/i18n.js')).t('Remove')) });
+  await page.dialogButton(await page.eval(async () => (await import('/js/i18n.js')).t('Remove from Project')));
   await page.waitFor((f) => !window.Silinx.project.files.some((x) => x.path === f), [hdl], { what: `${hdl} out of the project` });
 }
 // the Files view's row of `file` right-clicked (once it says Not in project in the page's language: the view drawn again after
@@ -68,8 +69,11 @@ uiTest('#7530 a drawing\'s module removed and added back from the Files view: it
   assert.equal(await count(page), '×2', 'u_lamps in top, U2 on the bench');
   await page.rightClick('#hier .row[data-key="m:lamps"] .lbl');
   await page.waitForSelector('body > .menu-popup');
-  await page.click('body > .menu-popup .mi', { text: 'Remove from Project' });
+  await page.click('body > .menu-popup .mi', { text: 'Remove' });
+  await page.dialogButton('Remove from Project');   // (one Remove, its question, #7625)
   await page.waitFor(() => !window.Silinx.project.files.some((f) => f.path === 'lib/lamps.vhd'), [], { what: 'lib/lamps.vhd out of the project' });
+  // (its uses on the bench removed with it, #7625: the chip U2 deleted)
+  assert.ok(!json('bench.circ.json').parts.some((p) => p.id === 'U2'));
   try {
     await lang(page, 'pt');
     await addBack(page, 'lib/lamps.bool.json');
@@ -80,11 +84,11 @@ uiTest('#7530 a drawing\'s module removed and added back from the Files view: it
   await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'lib/lamps.vhd'), [], { what: 'lib/lamps.vhd back' });
   assert.ok((await listed(page)).includes('lib/lamps.vhd'));
   await page.leftTab('design');
-  await page.waitFor(() => document.querySelector('#hier .row[data-key="library"]') && document.querySelector('#hier .row[data-key="m:chip:U2"]') && document.querySelector('#hier .row[data-key="m:top/u_lamps"]'), [], { what: 'lamps\'s rows again' });
+  await page.waitFor(() => document.querySelector('#hier .row[data-key="library"]') && document.querySelector('#hier .row[data-key="m:top/u_lamps"]'), [], { what: 'lamps\'s rows again' });
   // (the clashes found after the load: their badges drawn a moment later, as they were on main, #7530)
   await new Promise((r) => setTimeout(r, 2000));
   assert.deepEqual(await clashes(page), []);
-  assert.equal(await count(page), '×2', 'the same count as before the remove (#7531)');
+  assert.equal(await count(page), '×1', 'u_lamps in top: the chip removed with it (#7625)');
   const said = (await page.consoleText()).split('\n').filter((l) => /^(WARNING|ERROR)/.test(l));
   assert.deepEqual(said, []);
   assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);

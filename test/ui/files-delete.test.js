@@ -1,5 +1,5 @@
 // UI: the Files page.
-// #1215: a file deleted from its menu: a file of the project by Remove and Delete Files… (its menu's two removals, no
+// #1215: a file deleted from its menu: a file of the project by Remove's Remove and Delete File (its menu's one Remove, #7625, no
 // Delete File…, #7399), a file not in the project by Delete File…: asked first (Cancel keeps it), its editor closed, out
 // of the project (the UCF: no constraints file), moved to the workspace's .trash (#3364), said in the console, Undo
 // writing it back; in Portuguese.
@@ -36,24 +36,24 @@ const inTrash = async (pj, f) => {
   return null;
 };
 
-uiTest('#1215 #7399 Files: Remove and Delete Files… (a file of the project) and Delete File… (one not in it) move a file to the workspace\'s .trash (#3364); asked first; in Portuguese', E, async (page) => {
+uiTest('#1215 #7399 #7625 Files: Remove and Delete File (a file of the project) and Delete File… (one not in it) move a file to the workspace\'s .trash (#3364); asked first; in Portuguese', E, async (page) => {
   await makeProject(env, { name: 'DelPj', top: 'a', files: { 'xc3s250e/src/a.vhd': A, 'xc3s250e/src/b.v': B, 'xc3s250e/constraints/top.ucf': 'NET "x" LOC = "P11";\n' } });
   await page.openProject('DelPj');
   await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/b.v'));
   await page.leftTab('files');
-  // in the project: its two removals in its menu, Remove from Project and Remove and Delete Files…, no Delete File… (#7399)
+  // in the project: its one Remove in its menu (#7625; Remove from Project and Remove and Delete Files… before, #7399), no Delete File…
   const own = await fileMenu(page, 'xc3s250e/src/b.v');
-  assert.ok(own.includes('Remove from Project') && own.includes('Remove and Delete Files…') && !own.includes('Delete File…'), own.join(' | '));
+  assert.ok(own.includes('Remove') && !own.includes('Remove from Project') && !own.includes('Remove and Delete Files…') && !own.includes('Delete File…'), own.join(' | '));
   await page.eval(() => document.querySelector('body > .menu-popup')?.remove());
   // Cancel: kept
-  await fileMenu(page, 'xc3s250e/src/b.v', 'Remove and Delete Files…');
+  await fileMenu(page, 'xc3s250e/src/b.v', 'Remove');
   assert.equal(await page.waitDialog('Remove Source'), 'Remove Source');
-  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .msg-text').textContent), "Remove 'xc3s250e/src/b.v' from the project?\nRemove and Delete File moves it to the workspace's .trash folder (Undo writes it back).");
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .msg-text').textContent), "Remove 'xc3s250e/src/b.v' from the project?\n(The file stays in the project folder: Undo or Add to Project in the Files view brings it back.)\n\nRemove and Delete File moves it to the workspace's .trash folder.");
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
   assert.ok(await onDisk('DelPj', 'xc3s250e/src/b.v'));
   // confirmed: its editor closed, out of the project, gone from the disk
-  await fileMenu(page, 'xc3s250e/src/b.v', 'Remove and Delete Files…');
+  await fileMenu(page, 'xc3s250e/src/b.v', 'Remove');
   await page.waitDialog('Remove Source');
   await page.dialogButton('Remove and Delete File');
   await page.waitFor(() => !window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/b.v') && !document.querySelector('#files-page tr[data-file="xc3s250e/src/b.v"]'), [], { what: 'deleted' });
@@ -65,20 +65,20 @@ uiTest('#1215 #7399 Files: Remove and Delete Files… (a file of the project) an
   const line = "Removed xc3s250e/src/b.v from the project and deleted it (moved to the workspace's .trash folder).";
   await page.waitFor((m) => window.__console().includes(m), [line], { what: line });
   // Undo: written back, in the project again
-  await page.menu('Edit', 'Undo Remove and Delete Files');
+  await page.menu('Edit', 'Undo Remove');
   await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/b.v'), [], { what: 'b.v back' });
   assert.equal(await fs.readFile(path.join(env.server.workspace, 'DelPj', 'xc3s250e/src/b.v'), 'utf8'), B);
   // the UCF: no constraints file any more
-  await fileMenu(page, 'xc3s250e/constraints/top.ucf', 'Remove and Delete Files…');
+  await fileMenu(page, 'xc3s250e/constraints/top.ucf', 'Remove');
   await page.waitDialog('Remove Source');
   await page.dialogButton('Remove and Delete File');
   await page.waitFor(() => !document.querySelector('#files-page tr[data-file="xc3s250e/constraints/top.ucf"]'), [], { what: 'the UCF deleted' });
   assert.ok(!(await page.eval(() => window.Silinx.project.constraints)), await page.eval(() => JSON.stringify(window.Silinx.project.constraints)));
   assert.equal(await onDisk('DelPj', 'xc3s250e/constraints/top.ucf'), false);
   // not in the project (removed from it first): Delete File… too
-  await fileMenu(page, 'xc3s250e/src/a.vhd', 'Remove from Project');
+  await fileMenu(page, 'xc3s250e/src/a.vhd', 'Remove');
+  await page.dialogButton('Remove from Project');   // (one Remove, its question, #7625)
   await page.waitFor(() => document.querySelector('#files-page tr[data-file="xc3s250e/src/a.vhd"] td:nth-child(2)')?.textContent === 'Not in project', [], { what: 'not in the project' });
-  assert.equal(await page.dialogCount(), 0, 'no question (#7399)');
   assert.deepEqual(await fileMenu(page, 'xc3s250e/src/a.vhd'), ['Add to Project', 'Open', 'Delete File…', 'Add Copy to Project…']);   // (the Files page's Add Copy to Project…, #5939)
   await page.eval(() => document.querySelector('body > .menu-popup')?.remove());
   // in Portuguese: the question
@@ -119,9 +119,9 @@ uiTest('#1214 #5939 Files: Add to Project… and Add Copy to Project… in a fil
   await page.waitConsole(/^INFO: Add to Project: Every file of the project folder is in the project\.$/m);
   assert.equal(await page.dialogCount(), 0);
   // a file removed from the project: its menu its own Add to Project, no Add to Project… (Add Copy to Project… kept)
-  await fileMenu(page, 'xc3s250e/src/b.v', 'Remove from Project');
+  await fileMenu(page, 'xc3s250e/src/b.v', 'Remove');
+  await page.dialogButton('Remove from Project');   // (one Remove, its question, #7625)
   await page.waitFor(() => document.querySelector('#files-page tr[data-file="xc3s250e/src/b.v"] td:nth-child(2)')?.textContent === 'Not in project', [], { what: 'removed' });
-  assert.equal(await page.dialogCount(), 0, 'no question (#7399)');
   const free = await fileMenu(page, 'xc3s250e/src/b.v');
   await page.closeMenus();
   assert.ok(free.includes('Add to Project') && !free.includes('Add to Project…') && free.at(-1) === 'Add Copy to Project…', free.join(' | '));

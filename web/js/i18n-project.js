@@ -28,6 +28,8 @@ export const PROJECT_PT = {
 // what a move did besides
 const placePt = (p, start = false) => (p === 'the bench' ? `${start ? 'A' : 'a'} bancada` : p === 'the Library' ? `${start ? 'A' : 'a'} Biblioteca` : p);
 const userPt = (u) => u.replace(/^(\S+)'s top$/, 'o topo de $1').replace(/^(\S+)'s modules$/, 'os módulos de $1');
+// a use's words in a Remove's warning (#7625, core/module-remove.js useWords)
+const usePt = (u) => u.replace(/^as (\S+)'s top$/, 'como topo de $1').replace(/^listed in (\S+)$/, 'listado em $1').replace(/^as (\S+) on the bench$/, 'como $1 na bancada').replace(/^as (\S+) in (\S+)$/, 'como $1 em $2');
 const tailPt = (x) => x.replace(/^(\S+) no longer lists it in its Modules$/, '$1 deixa de o listar nos seus Módulos').replace(/^its HDL now in (VHDL|Verilog), (\S+)'s language$/, 'o seu HDL agora em $1, a linguagem de $2');
 
 export const PROJECT_PT_PATTERNS = [
@@ -95,6 +97,13 @@ export const PROJECT_PT_PATTERNS = [
     '$1: $2 instância(s) de $3 desatualizada(s) ($4): Atualizar Símbolo (o seu menu de botão direito) ou update_symbols atualiza-as, mantendo os seus fios.'],
   // Remove from Project (web/js/design.js)
   [/^Removed (\S+) and its HDL file (\S+) from the project \(the files are kept in the project folder\)\.$/, 'Removidos do projeto $1 e o seu ficheiro HDL $2 (os ficheiros ficam na pasta do projeto).'],
+  // (one Remove, #7625: a Library module's uses named, each removed)
+  [/^(\S+) is used (\d+) times?: (.+)\.$/, (m, mod, n, list) => `${mod} é usado ${n} ${n === '1' ? 'vez' : 'vezes'}: ${list.split(', ').map(usePt).join(', ')}.`],
+  [/^(\S+) no longer lists (\S+)\.$/, '$1 deixa de listar $2.'],
+  [/^(\S+) is no longer (\S+)'s top module: (\S+) has none\.$/, '$1 deixa de ser o módulo de topo de $2: $3 fica sem nenhum.'],
+  [/^(\S+) \((\S+)\) deleted from the bench\.$/, '$1 ($2) apagado da bancada.'],
+  [/^Removed (\d+) uses$/, 'Removidos $1 usos'],
+  [/^Removed (\S+) from (\S+)$/, 'Removido $1 de $2'],
   [/^Removed (.+) from the project \(the file is kept in the project folder\)\.$/, 'Removido $1 do projeto (o ficheiro fica na pasta do projeto).'],
   // (the files deleted too, #5720: core/project-entries.js removedMessage)
   [/^Removed (\S+) and its HDL file (\S+) from the project and deleted them( \(moved to the workspace's \.trash folder\))?\.$/, (m, a, b, tr) => `Removidos do projeto ${a} e o seu ficheiro HDL ${b}, e apagados${tr ? ' (movidos para a pasta .trash da área de trabalho)' : ''}.`],

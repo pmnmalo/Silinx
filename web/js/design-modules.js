@@ -62,6 +62,8 @@ function devicesTops() {
 
 const DRAG = 'application/x-silinx-module';
 let usesOf = new Map();   // (each module's uses, by its name in lower case)
+/** The module `name`'s uses (moduleUses's, #7625: its Remove's warning), none before the tree is drawn. */
+export const usesOfModule = (name) => usesOf.get(lc(name)) ?? [];
 const lc = (x) => String(x ?? '').toLowerCase();
 
 // a module's instances marked in the tree, the others' marks cleared (kept across the tree's redrawing)

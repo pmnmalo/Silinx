@@ -130,6 +130,14 @@ async function moduleViews(name, pj, nodes, tree) {
   // (a device's top used there, #7531: one use per device)
   return { modules: U.moduleUses(lib, { modules: mods, circuits, used, tops: U.deviceTops(nodes, own) }).map(withSource), instances, libNames };
 }
+/** The uses of the module `module` of the project `name` (moduleUses's, #7625: remove_from_project's warning): [{ in,
+ *  instance, top }], none when its sources do not compile. */
+export async function moduleUsesOf(name, module) {
+  const pj = await P.readProject(name);
+  const { nodes, tree } = await systemOf(name, pj);
+  const { modules } = await moduleViews(name, pj, nodes, tree);
+  return modules.find((m) => String(m.name).toLowerCase() === String(module).toLowerCase())?.uses ?? [];
+}
 // its instances' tree said: a device's row as the tree's, an instance `name : module`, a virtual chip's `[virtual]` (#7198,
 // #7418)
 // (a Library module's rows said so, where it is used, #7492; one a device lists, not instantiated, its name alone)

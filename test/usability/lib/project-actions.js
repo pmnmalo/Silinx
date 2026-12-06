@@ -137,9 +137,13 @@ export function projectActions(page, env) {
       await page.dialogButton(okL);
       await page.waitNoDialog();
     },
-    /** Remove from Project of a module (its row menu's, at once, no question: #7399): the dialogs then open (none). */
+    /** Remove of a module (its row menu's one Remove, #7625: its question's Remove from Project, the files kept): the
+     *  dialogs then open (none). */
     async remove(label) {
-      await a.rowMenu(label, 'Remove from Project');
+      await a.rowMenu(label, 'Remove');
+      const [keepL] = await L(['Remove from Project']);
+      await page.dialogButton(keepL);
+      await page.waitNoDialog();
       return page.dialogCount();
     },
     /** Edit ▸ the menu's Undo or Redo item (its label names what it undoes): the label clicked. */

@@ -114,6 +114,14 @@ start with the same hierarchy: the project, its device (none in a Circuit projec
 module with their processes under it, or Simulate's test benches, each with its objects (the unit under test, its
 submodules) under it.
 
+A module's **Remove** asks whether to keep its files in the project folder (**Remove from Project**: the Files view adds them
+back) or to delete them too (**Remove and Delete Files**: into the workspace's `.trash`); one Undo takes either back. On a
+Library module's row where it is used, Remove takes it out of that place only, asking nothing: under a device, the device no
+longer lists it (or, its top, the device has none); on the bench, its chip is deleted. On the Library's own row, Remove takes it
+out of the project and out of every place that uses it, naming each use first (`bool is used 3 times: as xc3s250e's top, as
+F2's top, as U2 on the bench.`); an instance of it in another module stays there, shown missing. The MCP's
+`remove_from_project` does the same (`place`, `files`).
+
 ## The four steps: Try it, Simulate, Emulate, Implement
 
 Every device, an FPGA board, a processor board or a System's bench, goes through the same four steps, and each answers
