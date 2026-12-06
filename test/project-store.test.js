@@ -12,7 +12,7 @@ import { scratchEnv, HERE } from './server-helpers.js';
 import { projectFromBench, benchFromProject } from '../core/device-settings.js';
 import { BENCH_PATH } from '../core/system-doc.js';
 import { fakeDirectory, dump } from './fixtures/fs-access-fake.js';
-import { byLastUsed, browserStore, folderStore, projectOps as storeOps, copyProjects, projectJsonText, saveBuildResults, readBuildResults, BUILD_REPORTS, BUILD_VIEW } from '../web/js/project-store.js';
+import { byLastUsed, browserStore, folderStore, projectOps as storeOps, copyProjects, projectJsonText, saveBuildResults, readBuildResults, BUILD_REPORTS, BUILD_VIEW, RACY_MS } from '../web/js/project-store.js';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-store-test-'); });
@@ -951,11 +951,17 @@ test('#6077 normalizeProjectJson: a System\'s Simulation and Emulation Propertie
   assert.equal(normalizeProjectJson({ name: 'p', profile: 'embedded', top: '', board: 'pico', system: 'x' }, 'p').json.system, undefined);
 });
 
+// a clock of the test's own (Date.now, which dates the fake folder's writes too): ahead past folderStore's RACY_MS, the files
+// written before are old enough for their kept texts to be used (#7585)
+const testClock = () => { const real = Date.now; let now = real(); Date.now = () => now; return { ahead: () => { now += RACY_MS + 1000; }, restore: () => { Date.now = real; } }; };
+
 // #7578: a project read again (the browser edition's api.project, four as it opens) read every file of a workspace
 // folder's project again; now only those whose date or size changed since, a change by another program still seen
 test('a workspace folder\'s project read again reads only its files changed since; another program\'s edit, a file added or removed seen', async () => {
   const { root, ops } = folder();
+  const clock = testClock();
   await ops.create({ name: 'Walk', template: 'gates-fpga' });
+  clock.ahead();
   const dir = await root.getDirectoryHandle('Walk');
   const proto = Object.getPrototypeOf(await dir.getFileHandle('silinx.json'));
   const getFile = proto.getFile;
@@ -972,25 +978,28 @@ test('a workspace folder\'s project read again reads only its files changed sinc
     assert.deepEqual(read.filter((n) => n !== 'silinx.json'), []);
     // (another program's edit, the same size: its date says it; a file added; one removed)
     const old = await ops.readFile('Walk', vhd);
-    await new Promise((r) => setTimeout(r, 5));
+    clock.ahead();
     await write(vhd, old.replace('library', 'LIBRARY'));
     await write('notes.txt', 'mine');
     const gone = first.fileTree.find((f) => /\.ucf$|\.xdc$|\.pcf$/.test(f));
     const g = await at(gone);
     await g.d.removeEntry(g.name);
+    clock.ahead();
     read = [];
     const again = await ops.project('Walk');
     assert.deepEqual(read.filter((n) => n !== 'silinx.json').sort(), ['gates.vhd', 'notes.txt']);
     assert.ok(again.fileTree.includes('notes.txt') && !again.fileTree.includes(gone));
     assert.match(await ops.readFile('Walk', vhd), /^LIBRARY/m);
-  } finally { proto.getFile = getFile; }
+  } finally { proto.getFile = getFile; clock.restore(); }
 });
 
 // #7585: a workspace folder's silinx.json was read again at every project read (four as it opens) and at every list
 // of the projects; now only when its date or size changed, Silinx's own save and another program's edit still seen
 test('a workspace folder\'s silinx.json read again only when changed: a project read, a list; a save, another program\'s edit seen', async () => {
   const { root, ops } = folder();
+  const clock = testClock();
   await ops.create({ name: 'Desc', template: 'gates-fpga' });
+  clock.ahead();
   const dir = await root.getDirectoryHandle('Desc');
   const proto = Object.getPrototypeOf(await dir.getFileHandle('silinx.json'));
   const getFile = proto.getFile;
@@ -1005,18 +1014,27 @@ test('a workspace folder\'s silinx.json read again only when changed: a project 
     assert.equal(read, 0);
     // (Silinx's own save: read again once, then kept)
     await ops.saveProject('Desc', { ...await ops.project('Desc'), simTop: 'tb_other' });
+    clock.ahead();
     read = 0;
     assert.equal((await ops.project('Desc')).simTop, 'tb_other');
     await ops.project('Desc');
     assert.equal(read, 1);
     // (another program's edit)
-    await new Promise((r) => setTimeout(r, 5));
+    clock.ahead();
     const text = await (await getFile.call(await dir.getFileHandle('silinx.json'))).text();
     const w = await (await dir.getFileHandle('silinx.json')).createWritable();
     await w.write(text.replace('tb_other', 'tb_third')); await w.close();
+    clock.ahead();
     read = 0;
     await ops.list();   // (the list reads it, the project's read then uses that: one stamp for both)
     assert.equal((await ops.project('Desc')).simTop, 'tb_third');
     assert.equal(read, 1);
-  } finally { proto.getFile = getFile; }
+    // (#4735's case: rewritten at once, in the same millisecond as it was read, of the same size: seen, its date too recent
+    // for the kept text)
+    const write = async (from, to) => { const w = await (await dir.getFileHandle('silinx.json')).createWritable(); await w.write((await (await getFile.call(await dir.getFileHandle('silinx.json'))).text()).replace(from, to)); await w.close(); };
+    await write('tb_third', 'tb_forth');
+    assert.equal((await ops.project('Desc')).simTop, 'tb_forth');
+    await write('tb_forth', 'tb_fifth');
+    assert.equal((await ops.project('Desc')).simTop, 'tb_fifth');
+  } finally { proto.getFile = getFile; clock.restore(); }
 });
