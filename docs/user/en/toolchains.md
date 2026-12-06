@@ -23,9 +23,9 @@ unchanged). For the **Basys2-100 and Basys2-250
 (XC3S100E / XC3S250E-CP132) and the Nexys2-500 and Nexys2-1200 (XC3S500E / XC3S1200E-FG320)**
 Silinx also places and routes (nextpnr) and writes the bitstream: the device descriptions ship with
 Silinx, and the bitstreams it writes for the tested designs are byte for byte those ISE's bitgen writes for the same routing (ISE's DRC finds no error in them). The same holds in the
-local server for the Spartan-6 boards, the **Nexys3, the Atlys and the Mimas V2** (XC6SLX16 / XC6SLX45-CSG324,
-XC6SLX9-2CSG324; the Atlys's seven-segment display and VGA on its VHDCI connector; the Mimas V2's display has three
-digits, a fourth's enable on a header pin), and in the browser edition (#2103, #7337). The Mimas V2 is programmed over
+local server for the Spartan-6 boards, the **Nexys3, the Atlys, the Mimas V2 and the EDGE Spartan 6** (XC6SLX16 / XC6SLX45-CSG324,
+XC6SLX9-2CSG324, XC6SLX9-2TQG144; the Atlys's seven-segment display and VGA on its VHDCI connector; the Mimas V2's display has three
+digits, a fourth's enable on a header pin), and in the browser edition (#2103, #7337, #7364). The Mimas V2 is programmed over
 its USB by Numato's MimasV2Config, which writes its SPI flash: *Generate Programming File* writes the flash's
 bitstream as a binary too (`build/<top>_prom.bin`, StartUpClk Cclk, byte for byte ISE's `bitgen -g Binary:yes`), and the
 console's last line says how to program it (#6956). The toolchain
@@ -66,7 +66,7 @@ needs no ISE at all (the Spartan-3E Starter Kit's XC3S500E-FG320 is the Nexys2-5
 package). Developers can build another package's description from an ISE
 (`packages/silinx-fpga/research/s3e-route/build-device.mjs`, into `~/.silinx/devices/`) once its pads are in the bit
 database. The open
-toolchain also takes **the Spartan-6 boards (Nexys3, Atlys, Mimas V2)** in the local server, to a bitstream ISE's bitgen
+toolchain also takes **the Spartan-6 boards (Nexys3, Atlys, Mimas V2, EDGE Spartan 6)** in the local server, to a bitstream ISE's bitgen
 writes byte for byte for the same routing (in the browser edition too, #2103: [docs/OPEN-TOOLCHAIN.md](../../OPEN-TOOLCHAIN.md)). From the command line: `node packages/silinx-fpga/research/s3e-route/open-flow.mjs <project
 folder> <out folder>`.
 Beyond Xilinx, it takes **the 1BitSquared iCEBreaker** (Lattice iCE40UP5K-SG48): Yosys's `synth_ice40`,

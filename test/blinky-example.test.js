@@ -50,6 +50,8 @@ test('blinky: the display\'s pins in the UCF it ships (Basys2) and in the board 
       atlys: { 'an<0>': 'U11', 'an<3>': 'R8', 'seg<0>': 'U16', 'seg<6>': 'N10', dp: 'M10' },
       // (the Mimas V2's three digits, Numato's pins; the fourth's enable on its header's io_p6<0>, #7337)
       'mimas-v2': { 'an<0>': 'B2', 'an<2>': 'B3', 'an<3>': 'U7', 'seg<0>': 'A3', 'seg<6>': 'C6', dp: 'A5' },
+      // (the EDGE Spartan 6's four digits in TQG144, #7364)
+      'edge-spartan6': { 'an<0>': 'P127', 'an<3>': 'P133', 'seg<0>': 'P143', 'seg<6>': 'P137', dp: 'P134' },
     }[t.board] || { 'an<0>': 'F12', 'an<3>': 'K14', 'seg<0>': 'L14', 'seg<6>': 'M12', dp: 'N13' };
     for (const [net, pin] of Object.entries(want)) assert.equal(loc(u.text, net), pin, `${targetName(t)} ${net}`);
   }

@@ -20,7 +20,7 @@ export const EXAMPLES = EXAMPLE_ORDER;   // gates-fpga, breadboard-fpga, traffic
 export const CIRCUIT_EXAMPLES = ['breadboard-fpga'];
 export const HDL_EXAMPLES = EXAMPLES.filter(n => !CIRCUIT_EXAMPLES.includes(n));
 export const ISE_RECORDED = EXAMPLES.filter(n => n !== 'breadboard-fpga' && n !== 'isqrt-fpga' && n !== 'uart-fpga' && n !== 'micro80-fpga' && n !== 'lock-fpga');
-export const S6_TARGETS = [{ board: 'nexys3' }, { board: 'atlys' }, { board: 'mimas-v2' }];   // (the Mimas V2's XC6SLX9-2, #7066)
+export const S6_TARGETS = [{ board: 'nexys3' }, { board: 'atlys' }, { board: 'mimas-v2' }, { board: 'edge-spartan6' }];   // (the Mimas V2's XC6SLX9-2, #7066; the EDGE Spartan 6's in TQG144, #7364)
 export const TARGETS = [...S3E_TARGETS, ...S6_TARGETS];
 // the warnings of a board with fewer pins than the examples' ports (#7337): the Mimas V2's display has three digits, its
 // fourth's enable (an<3>) on a header pin, as uart's rx (no serial pin of the FPGA's own): the board's constraints say so

@@ -22,7 +22,7 @@ export const FAMILY_PROFILES = {
     // halves of 9 Kbit: RAMB8BWER, and RAMB16BWER as two of them
     blockRam: { resource: 'ramb8bwer', halves: true },
     multiplier: 'dsp48a1',
-    // the Nexys3's, Atlys's and Mimas V2's parts (#7066), the bit databases in bitdb/s6 (#2103), and nextpnr as its engine (nextpnr-himbaechel-spartan6, #2138, #2137)
+    // the Nexys3's, Atlys's, Mimas V2's and EDGE Spartan 6's parts (#7066, #7364), the bit databases in bitdb/s6 (#2103), and nextpnr as its engine (nextpnr-himbaechel-spartan6, #2138, #2137)
     openFlow: { parts: /^xc6slx\d+$/, bitDb: 's6', nextpnr: true },
     // its Map's choice in Process Properties (#3138): nextpnr's packer (the default since #3140), or Silinx's (impl.s6Map)
     mapChoice: true,

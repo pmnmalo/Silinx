@@ -77,7 +77,7 @@ test('nextpnr update: the "versions" command writes the step\'s outputs; a spec 
     assert.equal(r.status, 0, r.stderr);
     assert.equal(r.stdout.trim(), 'spartan6 0.1.3 → 0.1.4');
     // the boards measured: the Spartan-6's, whose package changes (#3030)
-    assert.equal(fs.readFileSync(out, 'utf8'), `changed=true\nbase=${S6}@${url('0.1.3')}\nsummary=spartan6 0.1.3 → 0.1.4\nboards=["nexys3","atlys","mimas-v2"]\n`);
+    assert.equal(fs.readFileSync(out, 'utf8'), `changed=true\nbase=${S6}@${url('0.1.3')}\nsummary=spartan6 0.1.3 → 0.1.4\nboards=["nexys3","atlys","mimas-v2","edge-spartan6"]\n`);
     fs.rmSync(out);
     r = run([files[0], files[1], files[0], files[1]]);
     assert.equal(r.status, 0, r.stderr);
@@ -148,7 +148,7 @@ test('nextpnr update: the boards measured are those whose package changes (#3030
   const boards = (v3, v6) => changedBoards(nextpnrChanges(bp, bl, ...side(v3, v6)));
   assert.deepEqual(boards('1.0.0', '0.1.3'), []);
   assert.deepEqual(boards('1.1.0', '0.1.3'), ['basys2-250']);
-  assert.deepEqual(boards('1.0.0', '0.1.4'), ['nexys3', 'atlys', 'mimas-v2']);
+  assert.deepEqual(boards('1.0.0', '0.1.4'), ['nexys3', 'atlys', 'mimas-v2', 'edge-spartan6']);
   assert.deepEqual(boards('1.1.0', '0.1.4'), Object.keys(BOARDS));
 });
 
@@ -281,7 +281,7 @@ test('nextpnr update: the report of a board\'s runs, both sides alternated in on
     const md = fs.readFileSync(out, 'utf8');
     assert.match(md, /\*\*Summary\*\*: 1 worse \(gates-fpga \(basys2-250\)\); none better\./);
     assert.match(md, /\| gates-fpga \(basys2-250\) \| 40 \| 70 \| 30 \| 5\.100 \| 8\.1 → 10 \(\+23\.5%, noise 2%\) \*\*worse\*\* \|  \|/);
-    assert.match(md, /\nNot measured \(unchanged package, the same code on both sides\): nexys3 \(spartan6\), atlys \(spartan6\), mimas-v2 \(spartan6\)\.\n/);
+    assert.match(md, /\nNot measured \(unchanged package, the same code on both sides\): nexys3 \(spartan6\), atlys \(spartan6\), mimas-v2 \(spartan6\), edge-spartan6 \(spartan6\)\.\n/);
     // no --boards (or an empty one, the check job of a base without it): every board measured
     for (const extra of [[], ['--boards', '']]) {
       const r2 = spawnSync(process.execPath, [path.join(ROOT, 'scripts/nextpnr-update-report.mjs'), 'report', '--base', path.join(dir, 'base'), '--head', path.join(dir, 'head'), '--summary', 'x', ...extra], { encoding: 'utf8' });

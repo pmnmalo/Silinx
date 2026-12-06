@@ -176,11 +176,11 @@ test('the browser\'s open flow asks the profile: the same answers per family as 
   assert.deepEqual(browserSteps(['trce'], { family: 'artix7', synthUpToDate: true }), ['translate', 'par', 'trce']);
   assert.throws(() => browserSteps(['prombit'], { family: 'artix7' }), /no step prombit/);
   assert.deepEqual(browserSteps(['bitgen'], { family: 'gowin' }), ['synth', 'translate', 'par', 'bitgen']);
-  // a family with no open flow, and a Spartan-6 part outside the Nexys3's, Atlys's and Mimas V2's kind: not the Silinx toolchain's
+  // a family with no open flow, and a Spartan-6 part outside the Nexys3's, Atlys's, Mimas V2's and EDGE Spartan 6's kind: not the Silinx toolchain's
   for (const device of [{ family: 'spartan3a', part: 'xc3s200a', package: 'vq100', speed: '-4' }, { family: 'spartan6', part: 'xc6slx45t', package: 'fgg484', speed: '-3' }]) {
     const st = browserOpenStatus(device);
     assert.equal(st.available, false, device.part);
-    assert.match(st.reason, /the Silinx toolchain supports the Spartan-3E and the Nexys3's, Atlys's and Mimas V2's Spartan-6 \(.*\), and the Artix-7, only/);
+    assert.match(st.reason, /the Silinx toolchain supports the Spartan-3E and the Nexys3's, Atlys's, Mimas V2's and EDGE Spartan 6's Spartan-6 \(.*\), and the Artix-7, only/);
   }
   // the iCE40's steps (its own tools'), the others the Silinx toolchain's
   assert.deepEqual(browserSteps(['bitgen'], { family: 'ice40' }), ICE40_STEPS.map(s => s.id).filter(s => !['trce', 'postsynth', 'postpar'].includes(s)));   // (not the models, #2299)

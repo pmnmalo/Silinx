@@ -212,11 +212,16 @@ test('#2103 the Spartan-6 in the browser: the Nexys3\'s and the Atlys\'s parts, 
   // the Mimas V2's XC6SLX9 (#7337), at its -2
   const lx9 = browserOpenStatus({ family: 'spartan6', part: 'xc6slx9', package: 'csg324', speed: '-2' });
   assert.deepEqual([lx9.available, lx9.part, lx9.graph], [true, 'xc6slx9csg324-2', 'xc6slx9csg324-3.json.gz']);
+  // the EDGE Spartan 6's, the same die in the TQG144 (#7364): its own description; another package of it refused
+  const edge = browserOpenStatus({ family: 'spartan6', part: 'xc6slx9', package: 'tqg144', speed: '-2' });
+  assert.deepEqual([edge.available, edge.part, edge.graph], [true, 'xc6slx9tqg144-2', 'xc6slx9tqg144-3.json.gz']);
+  assert.deepEqual(browserOpenStatus({ family: 'spartan6', part: 'xc6slx9', package: 'ftg256', speed: '-2' }).reason,
+    'the Silinx toolchain for the Spartan-6 has the xc6slx9 in the csg324 and tqg144 packages only: not the ftg256');
   // another part, another package: no
   assert.deepEqual(browserOpenStatus({ family: 'spartan6', part: 'xc6slx25', package: 'csg324', speed: '-2' }), { available: false, part: 'xc6slx25csg324-2', family: 'spartan6',
-    reason: 'the Silinx toolchain for the Spartan-6 is for the XC6SLX16 (CSG324, Nexys3), XC6SLX45 (CSG324, Atlys), XC6SLX9 (CSG324, Mimas V2) only: not the xc6slx25' });
+    reason: 'the Silinx toolchain for the Spartan-6 is for the XC6SLX16 (CSG324, Nexys3), XC6SLX45 (CSG324, Atlys), XC6SLX9 (CSG324, Mimas V2; TQG144, EDGE Spartan 6) only: not the xc6slx25' });
   assert.equal(browserOpenStatus({ ...nexys3, package: 'ftg256' }).available, false);
-  assert.match(browserOpenStatus({ family: 'kintex7', part: 'xc7k70t', package: 'fbg484', speed: '-1' }).reason, /^the Silinx toolchain supports the Spartan-3E and the Nexys3's, Atlys's and Mimas V2's Spartan-6 \(xc3s100e cp132, .*xc6slx16 csg324, xc6slx45 csg324, xc6slx9 csg324\), and the Artix-7, only$/);
+  assert.match(browserOpenStatus({ family: 'kintex7', part: 'xc7k70t', package: 'fbg484', speed: '-1' }).reason, /^the Silinx toolchain supports the Spartan-3E and the Nexys3's, Atlys's, Mimas V2's and EDGE Spartan 6's Spartan-6 \(xc3s100e cp132, .*xc6slx16 csg324, xc6slx45 csg324, xc6slx9 csg324, xc6slx9 tqg144\), and the Artix-7, only$/);
   const s6 = { ...project, device: nexys3 };
   const before = live()?.posted.length || 0;
   const r = runBrowserFlow({ project: s6, files, steps: ['bitgen'], onLine: () => {} });
