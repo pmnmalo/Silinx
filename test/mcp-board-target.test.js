@@ -137,6 +137,13 @@ test('#4751 bitstream_info: none yet, a Xilinx .bit\'s header (another device\'s
   const b = await call('bitstream_info', { project: 'Bit' });
   assert.equal(own(b.text), 'Bitstream build/top.bit: design top.ncd, part 3s250ecp132, built 2025/10/01 10:11:20.');
   assert.deepEqual([b.data.part, b.data.warning], ['3s250ecp132', null]);
+  // (the Silinx toolchain's fixed header date: the file's own time, local, #7538)
+  await fs.writeFile(path.join(P.projectDir('Bit'), 'build', 'top.bit'), makeBit({ design: 'top.ncd;UserID=0xFFFFFFFF', part: '3s250ecp132', date: '2026/01/01', time: '00:00:00' }));
+  const at = new Date(2026, 11, 6, 9, 5, 7);
+  await fs.utimes(path.join(P.projectDir('Bit'), 'build', 'top.bit'), at, at);
+  const o = await call('bitstream_info', { project: 'Bit' });
+  assert.equal(own(o.text), 'Bitstream build/top.bit: design top.ncd, part 3s250ecp132, built 2026/12/06 09:05:07.');
+  assert.deepEqual([o.data.date, o.data.time], ['2026/12/06', '09:05:07']);
   await fs.writeFile(path.join(P.projectDir('Bit'), 'build', 'top.bit'), makeBit({ part: '3s500efg320' }));
   const w = await call('bitstream_info', { project: 'Bit' });
   assert.match(own(w.text).split('\n')[1], /^WARNING: .*3s500e/i);

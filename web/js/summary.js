@@ -11,6 +11,7 @@ import { procState } from './state-proc.js';
 import { shownSystem } from './design-system.js';
 import { nodeProject } from '/core/system-node.js';
 import { nodeConstraintsPath } from '/core/system-constraints.js';
+import { bitMadeTime } from '/core/bit-time.js';
 
 // a System's FPGA node as its build sees it (#5632): an FPGA project, its top the node's module, its board and device the
 // node's (core/system-node.js nodeProject); null when the System shown has no such node
@@ -113,7 +114,8 @@ export function mountSummary(el, { node = null } = {}) {
       page.append(h('table', { class: 'summary-table' }, h('caption', {}, 'Programming File'),
         h('tr', {}, h('th', {}, 'Bitstream'), h('td', {}, `build/${pj.top}.bit (${Math.round(rep.bit.size / 1024)} KB)`)),
         h('tr', {}, h('th', {}, 'Part'), h('td', {}, bh.part || '')),
-        h('tr', {}, h('th', {}, 'Generated'), h('td', {}, `${bh.date || ''} ${bh.time || ''}`)),
+        // (the Silinx toolchain's fixed header date: when the file was made, #7538)
+        h('tr', {}, h('th', {}, 'Generated'), h('td', {}, (({ date, time }) => `${date} ${time}`)(bitMadeTime(bh, rep.bit.mtime)))),
         // (the Tasks interface: the next task, Program, from here: #802; hidden in the others, web/css/tasks.css)
         h('tr', { class: 'task-program' }, h('td', { colspan: 2 }, h('button', { class: 'btn', type: 'button', onclick: () => app.openImpact() }, 'Program the board…')))));
     }

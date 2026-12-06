@@ -31,6 +31,7 @@ import { loadConfig, detectIse, resolveTool, which, configDir } from './toolchai
 import { findBoard, resolveBoard } from './devices.js';
 import { splitBitPart, familyOfPart, familyName, deviceFamily, quartusDevice } from '../packages/silinx-fpga/src/parts.js';
 import { openBitInfo, latticeBitFamily, checkOpenBitstream, idHex } from '../core/open-bitstream.js';
+import { bitMadeTime } from '../core/bit-time.js';
 
 import { TOOLS, VALUE } from './programmer-values.js';
 
@@ -115,7 +116,9 @@ export async function readBitInfo(file) {
   try {
     const { buffer, bytesRead } = await fd.read(Buffer.alloc(1024), 0, 1024, 0);
     const st = await fd.stat();
-    return { path: file, size: st.size, mtime: st.mtime.toISOString(), ...parseBitHeader(buffer.subarray(0, bytesRead)) };
+    const header = parseBitHeader(buffer.subarray(0, bytesRead));
+    // (the Silinx toolchain's fixed header date: the file's own time, #7538)
+    return { path: file, size: st.size, mtime: st.mtime.toISOString(), ...header, ...bitMadeTime(header, st.mtime) };
   } finally { await fd.close(); }
 }
 

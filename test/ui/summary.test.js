@@ -315,3 +315,24 @@ uiTest('#4287 Design Summary: opened, its reports as they are now once it resolv
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
   assert.deepEqual(await page.eval(() => [document.getElementById('warn-count').textContent, ...[...document.querySelectorAll('#console-warnings .diag')].map((d) => d.textContent)]), ['']);
 }, { skip: chromeOnly });
+
+// #7538: the Programming File's Generated: the Silinx toolchain's .bit header carries a fixed date (2026/01/01 00:00:00, its
+// writers': the same bitstream from one run to the next): the file's own time said, local, as bitgen writes it; an ISE
+// bitstream's header date as it is
+const GENERATED = () => [...[...document.querySelectorAll('.summary-table')].find((x) => /^(Programming File|Ficheiro de Programação)/.test(x.querySelector('caption')?.textContent || ''))?.querySelectorAll('tr') ?? []]
+  .find((r) => /^(Generated|Gerado)/.test(r.cells[0]?.textContent || ''))?.cells[1]?.textContent ?? null;
+uiTest('#7538 Design Summary\'s Programming File: Generated the bitstream file\'s time, not the Silinx toolchain\'s fixed header date; ISE\'s header as it is', E, async (page) => {
+  await makeProject(env, { name: 'BitTime', template: 'blinky-fpga', board: 'basys2' });
+  const at = new Date(2026, 11, 6, 9, 5, 7);
+  const bit = (date, time) => ({ path: 'build/top.bit', size: 72000, mtime: at.toISOString(), header: { design: 'top.ncd', part: '3s250ecp132', date, time } });
+  await writeWs(env, 'BitTime', 'build/reports.json', reports({ bit: bit('2026/01/01', '00:00:00') }));
+  await page.openProject('BitTime');
+  await page.eval(`window.__generated = ${GENERATED}`);
+  await page.waitFor(() => window.SilinxApp.findDoc('summary') && window.__generated() !== null, [], { what: 'the Programming File' });
+  assert.equal(await page.eval(GENERATED), '2026/12/06 09:05:07');
+  // (an ISE run's: its header's own date)
+  await makeProject(env, { name: 'BitTimeIse', template: 'blinky-fpga', board: 'basys2' });
+  await writeWs(env, 'BitTimeIse', 'build/reports.json', JSON.stringify({ ...JSON.parse(reports({ bit: bit('2025/10/01', '10:11:20') })), source: 'ise' }));
+  await page.openProject('BitTimeIse');
+  await page.waitFor(() => window.SilinxApp.findDoc('summary') && window.__generated() === '2025/10/01 10:11:20', [], { what: 'ISE\'s date' });
+});
