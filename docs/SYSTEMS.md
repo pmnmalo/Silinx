@@ -2183,8 +2183,9 @@ changelog fragment.
   project a multi-device project, its board kept in `fpga` (`core/system-top.js`, #5402). A top module is a device's, not the System's (Pedro, #5583): Set as Top Module (the MCP's `set_top`) on a
   module of an FPGA node's folder makes it that node's top module (its `module`, which Build Node, Implement and
   Program Node use), and the System stays the project's top. A module in no node's folder, or in a microcontroller's, is
-  refused. Unset as Top Module (`unset_top`) is refused, because an FPGA node always has its top module. The Design pane
-  marks each FPGA node's top module as an FPGA project's top.
+  refused. Unset as Top Module (`unset_top` with `top`, and its `path` when two boards have a module of that name) on an
+  FPGA node's top module leaves that node with none, the other nodes keeping theirs (#7533, `core/system-top.js` nodeUntop);
+  one Undo sets it again. The Design pane marks each FPGA node's top module as an FPGA project's top.
 - The AVR comes first; the ESP32 comes in MicroPython.
 - The firmware is a given `.hex` or `.elf` first; a compiler on the server comes later.
 - The System is the model, the circuit its drawing: the boards are the circuit's parts, the bench is a System's node,

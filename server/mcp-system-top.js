@@ -8,7 +8,7 @@ import * as P from './projects.js';
 import { toolError, projectPath, readProject, deviceName } from './mcp-util.js';
 import { isSystemFile, isSystemSource, readSystem, writeSystem, systemFileText, BENCH_PATH } from '../core/system-doc.js';
 import { profileOf } from '../core/project-profile.js';
-import { systemTopRefusal, toSystemTop, nodeTop } from '../core/system-top.js';
+import { systemTopRefusal, toSystemTop, nodeTop, nodeUntop } from '../core/system-top.js';
 
 // the project's System document: the one at its root or in src/, else none
 async function projectSystem(name) {
@@ -53,4 +53,18 @@ export async function makeNodeTop(name, mod, file) {
   // (a bench-only project's: its FPGA part's module, #6477)
   if (r.system) await fsp.writeFile(await projectPath(name, sys, 'write'), isSystemFile(sys) ? writeSystem(r.system) : systemFileText(sys, r.system, old));
   return { text: `${name}: ${r.text}.`, data: { project: name, top: sys, node: r.node, nodeTop: mod ?? file, ...(r.firmware ? { firmware: r.firmware } : {}), changed: !!r.system } };
+}
+
+/** A multi-device project's unset_top of the module `mod` (its file `file`, #7533): the FPGA node whose top module it is has
+ *  none then, written in its bench; the other nodes keep theirs, the System stays the project's top. */
+export async function unsetNodeTop(name, mod, file = null) {
+  const sys = await projectSystem(name);
+  if (!sys) throw toolError(`the multi-device project '${name}' has no bench (bench.circ.json)`);
+  const old = await fsp.readFile(await projectPath(name, sys), 'utf8');
+  const r0 = readSystem(old, { path: sys, project: name });
+  if (r0.error) throw toolError(`${sys}: ${r0.error}`);
+  const r = nodeUntop(r0.system, mod, file);
+  if (r.error) throw toolError(r.error);
+  await fsp.writeFile(await projectPath(name, sys, 'write'), isSystemFile(sys) ? writeSystem(r.system) : systemFileText(sys, r.system, old));
+  return { text: `${name}: ${r.text}.`, data: { project: name, top: sys, node: r.node, unset: mod } };
 }

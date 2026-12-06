@@ -40,7 +40,7 @@ function ownDrawingCommands(mod, file) {
 export function moduleContextMenu(e, mod, file) {
   const isSimView = designState.view === 'sim';
   popupMenu([
-    topMenuItem(mod, () => setTop(mod, false)),
+    topMenuItem(mod, () => setTop(mod, false), file),
     // (what a double-click opens: its drawing, else its HDL, #2872)
     { label: 'Open', action: () => openModuleSource(mod) },
     // (its HDL or C in the user's editor, #4017: not a drawing's, which the drawing makes)

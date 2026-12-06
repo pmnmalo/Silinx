@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setBuildChannel, SYSTEMS_OFF } from '../core/build-channel.js';
-import { systemTopRefusal, toSystemTop, nodeTop, programFirmware, NODE_UNSET_REFUSAL } from '../core/system-top.js';
+import { systemTopRefusal, toSystemTop, nodeTop, nodeUntop, nodesWithTop, programFirmware, NODE_UNSET_REFUSAL } from '../core/system-top.js';
 import { newProjectJson } from '../core/project-defaults.js';
 import { newSystem } from '../core/system-doc.js';
 import { asSystemProject } from '../core/project-kind.js';
@@ -46,7 +46,30 @@ test('#5583 a module of a multi-device project as the top: its FPGA node\'s top 
   assert.deepEqual(nodeTop(sys, 'blinky', 'src/blinky.vhd'), { error: '\'blinky\' is in no board\'s folder of the bench: a multi-device project\'s top is its bench, and an FPGA board\'s top module is a module of its folder' });
   assert.deepEqual(nodeTop(sys, 'blinky', null), { error: '\'blinky\' is in no board\'s folder of the bench: a multi-device project\'s top is its bench, and an FPGA board\'s top module is a module of its folder' });
   assert.deepEqual(nodeTop(sys, 'ctl', 'uno/ctl.vhd'), { error: 'uno/ctl.vhd is no program of uno (an .ino, a C or C++ source, or an assembly program)' });
-  assert.equal(NODE_UNSET_REFUSAL, 'a multi-device project\'s top is its System, and each FPGA node always has a top module: Set as Top Module on another module of its folder changes it');
+  assert.equal(NODE_UNSET_REFUSAL, 'a multi-device project\'s top is its bench: Unset as Top Module unsets an FPGA board\'s top module');
+});
+
+test('#7533 a device\'s top unset: the FPGA node whose folder holds it none then, the others kept (one of the same name too); refusals', () => {
+  setBuildChannel('dev');
+  const sys = { ...newSystem('lab'), nodes: [
+    { id: 'f1', kind: 'fpga', module: 'Bool', board: 'basys2', variant: '100', lang: 'vhdl', interfaces: [] },
+    { id: 'f2', kind: 'fpga', module: 'bool', board: 'nexys2', variant: '500', lang: 'vhdl', interfaces: [] },
+    { id: 'f3', kind: 'fpga', module: 'other', board: 'nexys2', variant: '500', lang: 'vhdl', interfaces: [] },
+    { id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'uno/a.hex', lang: 'c', interfaces: [] }] };
+  const tops = (s) => s.nodes.map((n) => n.module ?? n.firmware ?? null);
+  assert.deepEqual([nodesWithTop(sys, 'BOOL'), nodesWithTop(sys, 'other'), nodesWithTop(sys, 'none')], [['f1', 'f2'], ['f3'], []]);
+  // (by its file: f2's bool, f1's kept)
+  const a = nodeUntop(sys, 'bool', 'f2/bool.vhd');
+  assert.deepEqual([a.node, a.text, tops(a.system)], ['f2', '\'bool\' is no longer f2\'s top module: f2 has none (Set as Top Module makes one; the System lab stays the project\'s top)', ['Bool', null, 'other', 'uno/a.hex']]);
+  assert.deepEqual(tops(sys), ['Bool', 'bool', 'other', 'uno/a.hex'], 'the System given unchanged');
+  // (no file: the one node whose top it is; set again by nodeTop)
+  const b = nodeUntop(sys, 'other');
+  assert.deepEqual([b.node, tops(b.system)], ['f3', ['Bool', 'bool', null, 'uno/a.hex']]);
+  assert.equal(nodeTop(b.system, 'other', 'f3/other.vhd').system.nodes[2].module, 'other');
+  // refused: two nodes' top and no file; a module that is no node's top; a file in another node's folder
+  assert.deepEqual(nodeUntop(sys, 'bool'), { error: '\'bool\' is the top module of f1, f2: give its file, in the folder of the board whose top it is no longer' });
+  assert.deepEqual(nodeUntop(sys, 'none'), { error: `'none' is the top module of no FPGA board of the bench: ${NODE_UNSET_REFUSAL}` });
+  assert.deepEqual(nodeUntop(sys, 'other', 'f1/other.vhd'), { error: `'other' is the top module of no FPGA board of the bench: ${NODE_UNSET_REFUSAL}` });
 });
 
 test('#7197 a microcontroller\'s program as its top: its firmware built from it (an Arduino\'s .hex, a MicroPython\'s .py itself); refused for another file', () => {

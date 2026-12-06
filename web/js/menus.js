@@ -24,6 +24,7 @@ import { checkSyntax, projectTool, runProcess, saveAll, topConfirmed } from './p
 import { hasTask } from './tool-descriptors.js';
 import { checkLabel, designOnly, flowOnly, shownFiles } from './design-only.js';
 import { addFromFolderDialog, setTop, unsetTop } from './design.js';
+import { isDeviceTop } from './design-system.js';
 import { openEmulator, openSchematic, runSimulation } from './viewers.js';
 import { hasGit, hookGitStatus, openFromRepositoryDialog, gitMenuItems } from './git.js';
 import { besideItems, splitState, toggleSplit } from './split-view.js';
@@ -171,8 +172,9 @@ export function setupMenus() {
       '-',
       // the implementation top (the Simulation view has none: Simulate runs the selected module)
       // (the selected module the top: Unset as Top Module, #1220)
-      designState.view === 'sim' ? null : (S.project?.top && (panes.sel?.module || (viewSel() && topOfView(viewSel()))) === S.project.top
-        ? { label: 'Unset as Top Module', action: () => unsetTop() }
+      // (a device's top in a multi-device project, #7533)
+      designState.view === 'sim' ? null : ((S.project?.top && (panes.sel?.module || (viewSel() && topOfView(viewSel()))) === S.project.top) || isDeviceTop(panes.sel?.module || (viewSel() && topOfView(viewSel())), panes.sel?.file || viewSel() || null)
+        ? { label: 'Unset as Top Module', action: () => unsetTop(panes.sel?.module || topOfView(viewSel()), panes.sel?.file || viewSel() || null) }
         : { label: 'Set as Top Module', action: () => (panes.sel?.module ? setTop(panes.sel.module, false) : viewSel() && setViewAsTop(viewSel())), disabled: () => !panes.sel?.module && !viewSel() }),
       { label: 'Design Properties…', action: () => wiz.projectProperties(), disabled: hasPj },
       // (the project's name and mode, #6808)
