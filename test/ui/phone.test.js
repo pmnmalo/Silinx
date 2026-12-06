@@ -102,7 +102,7 @@ for (const [w, h] of [[375, 812], [430, 932]]) {
 
 uiTest('#5121 phone: a new error marks the Console button until the console is shown, its Errors tab the error', E, async (page) => {
   await page.setViewport(390, 844);
-  await makeProject(env, { name: 'PhoneErr', template: 'empty', files: { 'src/bad.vhd': 'library ieee;\nuse ieee.std_logic_1164.all;\nentity bad is port (a : in std_logic; y : out std_logic); end bad;\narchitecture rtl of bad is begin y <= a and ; end rtl;\n' } });
+  await makeProject(env, { name: 'PhoneErr', template: 'empty', files: { 'xc3s250e/src/bad.vhd': 'library ieee;\nuse ieee.std_logic_1164.all;\nentity bad is port (a : in std_logic; y : out std_logic); end bad;\narchitecture rtl of bad is begin y <= a and ; end rtl;\n' } });
   await page.openProject('PhoneErr');
   assert.deepEqual(await panes(page), { pane: 'side', buttons: ['Panels', 'Document', 'Console'], pressed: ['side'], news: [], sideScroll: false });
   await page.eval(async () => (await import('/js/processes.js')).checkSyntax('bad'));
@@ -112,7 +112,7 @@ uiTest('#5121 phone: a new error marks the Console button until the console is s
   await tapPane(page, 'console');
   assert.deepEqual(await panes(page), { pane: 'console', buttons: ['Panels', 'Document', 'Console'], pressed: ['console'], news: [], sideScroll: false });
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-errors .diag')].filter((d) => d.getClientRects().length).map((d) => d.textContent.replace(/▸.*$/, ''))),
-    ['ERROR:HDLCompiler - "src/bad.vhd" Line 4: expected expression but found \';\'']);
+    ['ERROR:HDLCompiler - "xc3s250e/src/bad.vhd" Line 4: expected expression but found \';\'']);
   await noWarnings(page);
 }, { tablet: 'portrait' });
 

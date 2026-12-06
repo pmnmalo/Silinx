@@ -68,7 +68,7 @@ const menuAt = (page, sel = 'body > .menu-popup') => page.eval((s) => { const m 
 const rightMenu = async (page, sel, opts) => { await page.rightClick(sel, opts); const items = await menuItems(page); await page.closeMenus(); return items; };
 
 uiTest('#263 a long press opens the right-click menu of a Design-pane row, its badge, a document tab, the HDL editor, a Processes row and a Files view row; a tap or a moving press does not', E, async (page) => {
-  await makeProject(env, { name: 'TouchPj', top: 'cnt', files: { 'src/cnt.vhd': CNT } });
+  await makeProject(env, { name: 'TouchPj', top: 'cnt', files: { 'xc3s250e/src/cnt.vhd': CNT } });
   await page.openProject('TouchPj');
   const row = '#hier .row .lbl';
   const idx = await page.eval(() => [...document.querySelectorAll('#hier .row .lbl')].findIndex((e) => e.textContent === 'cnt'));
@@ -140,8 +140,8 @@ uiTest('#263 a long press opens the right-click menu of a Design-pane row, its b
 
   // ---- a Files view row
   await page.leftTab('files');
-  await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].some((tr) => tr.dataset.file === 'src/cnt.vhd'), [], { what: 'the Files view' });
-  const fileRow = await page.eval(() => [...document.querySelectorAll('#files-page tr')].findIndex((tr) => tr.dataset.file === 'src/cnt.vhd'));
+  await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].some((tr) => tr.dataset.file === 'xc3s250e/src/cnt.vhd'), [], { what: 'the Files view' });
+  const fileRow = await page.eval(() => [...document.querySelectorAll('#files-page tr')].findIndex((tr) => tr.dataset.file === 'xc3s250e/src/cnt.vhd'));
   const filesRef = await rightMenu(page, '#files-page tr', { index: fileRow });
   assert.ok(filesRef.length > 0);
   await press(page, '#files-page tr', { index: fileRow });
@@ -155,7 +155,7 @@ uiTest('#263 a long press opens the right-click menu of a Design-pane row, its b
 });
 
 uiTest('#263 a long press on the ISim wave window\'s canvas opens its menu (Add Marker Here …) at the press, its names and objects too; a tap or a moving press does not', E, async (page) => {
-  await makeProject(env, { name: 'TouchWave', top: 'cnt', files: { 'src/cnt.vhd': CNT, 'sim/tb.vhd': TB }, roles: { 'sim/tb.vhd': 'sim' } });
+  await makeProject(env, { name: 'TouchWave', top: 'cnt', files: { 'xc3s250e/src/cnt.vhd': CNT, 'xc3s250e/sim/tb.vhd': TB }, roles: { 'xc3s250e/sim/tb.vhd': 'sim' } });
   await page.openProject('TouchWave');
   await page.setView('sim');
   await page.treeRow('#hier', 'tb');

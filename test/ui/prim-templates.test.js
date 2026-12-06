@@ -26,9 +26,9 @@ const selected = (page) => page.eval(() => window.Silinx.active.editor.getSelect
 
 uiTest('Language Templates ▸ Device Primitives: the project\'s family\'s, inserted with the device\'s count, its name selected; the context menu; Portuguese', E, async (page) => {
   const vhd = 'library ieee;\nuse ieee.std_logic_1164.all;\nlibrary UNISIM;\nuse UNISIM.VCOMPONENTS.ALL;\n\nentity top is\n  port (clk : in std_logic);\nend top;\n\narchitecture a of top is\nbegin\n\nend a;\n';
-  await makeProject(env, { name: 'TplS3e', board: 'basys2', device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, files: { 'src/top.vhd': vhd, 'src/m.v': 'module m (input clk);\n\nendmodule\n' } });
+  await makeProject(env, { name: 'TplS3e', board: 'basys2', device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, files: { 'basys2/src/top.vhd': vhd, 'basys2/src/m.v': 'module m (input clk);\n\nendmodule\n' } });
   await page.openProject('TplS3e');
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/top.vhd'));
   await page.waitFor(() => window.Silinx.active?.editor);
   await page.eval(() => { const ed = window.Silinx.active.editor; ed.focus(); ed.setCursor({ line: 11, ch: 0 }); });
   assert.deepEqual(await primMenu(page), ['RAMB16_S9', 'RAMB16_S9_S9', 'MULT18X18SIO', 'DCM_SP', 'BUFG', 'BUFGMUX', 'IBUFG']);
@@ -47,8 +47,8 @@ uiTest('Language Templates ▸ Device Primitives: the project\'s family\'s, inse
   await page.closeMenus();
 
   // a Verilog module: the Verilog template
-  await page.eval(() => window.SilinxApp.openFile('src/m.v'));
-  await page.waitFor(() => window.Silinx.active?.path === 'src/m.v' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/m.v'));
+  await page.waitFor(() => window.Silinx.active?.path === 'basys2/src/m.v' && window.Silinx.active.editor);
   await page.eval(() => { const ed = window.Silinx.active.editor; ed.focus(); ed.setCursor({ line: 1, ch: 0 }); });
   await primMenu(page);
   await page.click('.menu-popup.sub .mi', { text: 'BUFG' });
@@ -65,9 +65,9 @@ uiTest('Language Templates ▸ Device Primitives: the project\'s family\'s, inse
   }
 
   // ---- a Nexys3 (Spartan-6) project: its primitives
-  await makeProject(env, { name: 'TplS6', board: 'nexys3', files: { 'src/top.vhd': vhd } });
+  await makeProject(env, { name: 'TplS6', board: 'nexys3', files: { 'nexys3/src/top.vhd': vhd } });
   await page.openProject('TplS6');
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('nexys3/src/top.vhd'));
   await page.waitFor(() => window.Silinx.active?.editor);
   await page.eval(() => { const ed = window.Silinx.active.editor; ed.focus(); ed.setCursor({ line: 11, ch: 0 }); });
   assert.deepEqual(await primMenu(page), ['RAMB8BWER', 'RAMB16BWER', 'DSP48A1', 'PLL_BASE', 'DCM_SP', 'BUFG', 'BUFIO2']);

@@ -16,7 +16,7 @@ const emulate = (page) => page.eval(() => { import('/js/viewers.js').then((v) =>
 const program = (page) => page.eval(async () => { await window.SilinxApp.openImpact(); window.SilinxApp.findDoc('impact').program(); });
 
 uiTest('#1508 Emulate and Program FPGA with no pins set: "Pins not set", I/O Pin Planning or Cancel; nothing run; a pin placed: on; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'NoPins', board: 'basys2', top: 'inv', files: { 'src/inv.vhd': INV, 'constraints/inv.ucf': '# no pins yet\nNET "a" IOSTANDARD = LVCMOS33;\n' }, constraints: 'constraints/inv.ucf' });
+  await makeProject(env, { name: 'NoPins', board: 'basys2', top: 'inv', files: { 'basys2/src/inv.vhd': INV, 'basys2/constraints/inv.ucf': '# no pins yet\nNET "a" IOSTANDARD = LVCMOS33;\n' }, constraints: 'basys2/constraints/inv.ucf' });
   await page.setViewport(1366, 768);
   await page.openProject('NoPins');
   // Emulate: asked, Cancel: no emulator
@@ -47,7 +47,7 @@ uiTest('#1508 Emulate and Program FPGA with no pins set: "Pins not set", I/O Pin
   await page.waitNoDialog();
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   // a pin placed: Emulate goes on, no question
-  await page.eval(async () => { const S = window.SilinxApp.S; await (await import('/js/api.js')).api.writeFile(S.project.name, 'constraints/inv.ucf', 'NET "a" LOC = "P11";\nNET "y" LOC = "M5";\n'); });
+  await page.eval(async () => { const S = window.SilinxApp.S; await (await import('/js/api.js')).api.writeFile(S.project.name, 'basys2/constraints/inv.ucf', 'NET "a" LOC = "P11";\nNET "y" LOC = "M5";\n'); });
   await emulate(page);
   await page.waitFor(() => !!window.SilinxApp.findDoc('emulator') || !!document.querySelector('.dlg-overlay .pins-unset'), [], { what: 'the emulator', timeout: 20000 });
   assert.equal(await page.eval(() => !!document.querySelector('.dlg-overlay .pins-unset')), false, 'not asked');

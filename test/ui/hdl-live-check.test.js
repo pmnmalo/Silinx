@@ -27,7 +27,7 @@ const diagsOf = async (page, want, what) => {
 };
 
 uiTest('live check: in a Web Worker; a file that does not read: its parse errors only; read again: its elaboration\'s', E, async (page) => {
-  await makeProject(env, { name: 'LivePj', top: 'top', board: 'basys2', files: { 'src/top.v': TOP } });
+  await makeProject(env, { name: 'LivePj', top: 'top', board: 'basys2', files: { 'basys2/src/top.v': TOP } });
   // the workers the page starts, by their script
   await page.eval(() => {
     window.__workers = [];
@@ -35,8 +35,8 @@ uiTest('live check: in a Web Worker; a file that does not read: its parse errors
     window.Worker = class extends W { constructor(url, opts) { super(url, opts); window.__workers.push(String(url)); } };
   });
   await page.openProject('LivePj');
-  await page.eval(() => window.SilinxApp.openFile('src/top.v'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/top.v' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/top.v'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/top.v' && window.Silinx.active.editor);
   // an undeclared name (an elaboration's error) and a line that does not read
   await setText(page, TOP.replace('assign led = r;', 'assign led = rr;\n  assign = ;'));
   await page.waitFor(() => document.querySelectorAll('.doc:not([hidden]) .cm-lint-marker-error').length > 0, [], { what: 'the parse error marked' });
