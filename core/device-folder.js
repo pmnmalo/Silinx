@@ -42,7 +42,8 @@ export const EXERCISE_RE = /\.exercise\.json$/i;
 function exerciseFiles(path, text) {
   const e = read(text), dir = String(path).includes('/') ? String(path).replace(/\/[^/]*$/, '/') : '';
   const named = [...(e?.reference?.files ?? []), ...(e?.tests ?? []).flatMap((t) => [...(t?.files ?? []), ...(t?.file ? [{ path: t.file }] : [])])];
-  return named.map((f) => f?.path).filter((p) => typeof p === 'string' && p).map((p) => `${dir}${p}`);
+  // (a file beside it its `file`, its `path` the name the simulation gives it, #7455: a test bench's file under another name)
+  return named.map((f) => (typeof f?.file === 'string' ? f.file : f?.path)).filter((p) => typeof p === 'string' && p).map((p) => `${dir}${p}`);
 }
 
 // a bench's model from its text, or null
