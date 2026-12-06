@@ -720,6 +720,27 @@ clock-fpga (Silinx's example) & 409 & 106.41 MHz & 108.18 MHz & +1.7 \% & 190 s 
 
 Up to about 100 LCs no 3×3 window improves nextpnr's placement: it is locally optimal under the model, and the routed results agree. On the larger designs it is not: 1.7–6 \% of frequency is left, within one seed's variance for the clock but not for the multiplier. These are local optima, so they bound nextpnr's gap from below only; the absolute gap of a whole-device timing-optimal placement remains open beyond 41 LCs.
 
+\textbf{Windows on the critical path, route-verified (2026, this study, \#7481).} Silinx's examples (\texttt{examples/}, elaborated by Silinx and written as Verilog for Yosys) were placed by nextpnr-ice40 with seeds 1–3; windows of 5×5 tiles centred on the tiles of the model's critical path were then re-placed exactly (10 s each), the path found again after every gain, for at most 20 rounds. Loops through carry chains, which made the model's arrival times diverge, are cut first. Every round's placement is routed and timed by nextpnr, and the fastest is kept, nextpnr's own when none beats it, so the result is never slower than nextpnr's. Each cell gives nextpnr's frequency (MHz), the last round's change and the route-verified change:
+
+{\footnotesize\setlength{\tabcolsep}{2pt}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.207\linewidth}|>{\raggedright\arraybackslash}p{0.085\linewidth}|>{\raggedright\arraybackslash}p{0.211\linewidth}|>{\raggedright\arraybackslash}p{0.226\linewidth}|>{\raggedright\arraybackslash}p{0.210\linewidth}}
+\hline
+\textbf{Design} & \textbf{LCs} & \textbf{Seed 1} & \textbf{Seed 2} & \textbf{Seed 3} \\ \hline
+\endhead
+traffic-fpga & 159 & 108.3 / +5.2 \% / +5.2 \% & 109.3 / +3.5 \% / +3.5 \% & 112.3 / +2.7 \% / +2.7 \% \\ \hline
+blinky-fpga & 190 & 156.5 / 0 / 0 & 166.6 / −2.6 \% / 0 & 166.2 / 0 / 0 \\ \hline
+pong-fpga & 580 & failed & 87.7 / −10.5 \% / 0 & failed \\ \hline
+stopwatch-fpga & 893 & 95.1 / +0.4 \% / +1.0 \% & 90.8 / +0.3 \% / +1.7 \% & 94.8 / −0.4 \% / 0 \\ \hline
+clock-fpga & 381 & 121.8 / +1.8 \% / +1.8 \% & 138.8 / −8.7 \% / 0 & failed \\ \hline
+vga-fpga & 290 & 127.1 / 0 / 0 & 112.8 / +3.7 \% / +3.7 \% & 124.5 / −5.5 \% / +2.0 \% \\ \hline
+isqrt-fpga & 149 & 139.2 / +5.4 \% / +14.4 \% & 153.2 / −4.2 \% / 0 & 150.3 / +3.1 \% / +3.1 \% \\ \hline
+uart-fpga & 246 & 110.5 / 0 / 0 & 110.5 / 0 / 0 & 110.5 / 0 / 0 \\ \hline
+micro80-fpga & 739 & failed & 83.3 / −3.7 \% / +1.9 \% & 82.9 / +1.7 \% / +1.7 \% \\ \hline
+lock-fpga & 292 & 106.3 / +8.6 \% / +8.6 \% & 115.4 / 0 / 0 & 108.7 / −3.8 \% / 0 \\ \hline
+\end{longtable}}
+
+Of the 26 runs that finished, the windows' last placement is slower than nextpnr's in 8 (down to −10.5 \%) and the mean change is −0.1 \%: the model overestimates the routed delays of the larger designs (pong's critical path 17.6 ns against nextpnr's 10.8 ns), and a gain in the model is often a loss once routed. Verified by the router, 13 runs gain, none loses, and the mean gain is +2.0 \% (up to +14.4 \%), at most 6 minutes a run. Seed variance (up to 14 \% between seeds for the clock) is larger than most gains. Four runs failed when OR-Tools 9.15 aborted inside CP-SAT (\texttt{absl::btree\_map::at}, an uncaught C++ exception); the run then keeps nextpnr's placement.
+
 \subsection{Open problems justified by the table}
 
 \begin{enumerate}
@@ -728,7 +749,7 @@ Up to about 100 LCs no 3×3 window improves nextpnr's placement: it is locally o
 \item \textbf{Convergence of timing-driven placement.} Conditions under which the criticality-update loop converges, and how far its fixed point is from timing-optimal, are not known.
 \item \textbf{Packing's share of the gap.} Few works isolate how much QoR is lost to packing before placement; elfPlace-style direct placement suggests it is non-trivial.
 \item \textbf{Statistical rigour.} Many reported 1–5\% improvements are within seed variance; multi-seed reporting with confidence intervals is rare.
-\item \textbf{Small devices.} Contests target UltraScale-sized designs, and small, older devices (Spartan-3E, iCE40) were not studied. On the iCE40, exact placement of whole designs is feasible up to a few tens of LCs and exact windows beyond (\S{}4.5): nextpnr is optimal or locally optimal up to about 100 LCs and leaves 1.7–6 \% of frequency on the larger designs measured. An absolute timing gap for designs of hundreds of LCs, which needs a tighter global bound than the windows give, is still open.
+\item \textbf{Small devices.} Contests target UltraScale-sized designs, and small, older devices (Spartan-3E, iCE40) were not studied. On the iCE40, exact placement of whole designs is feasible up to a few tens of LCs and exact windows beyond (\S{}4.5): nextpnr is optimal or locally optimal up to about 100 LCs and leaves 1.7–6 \% of frequency on the larger designs measured. An absolute timing gap for designs of hundreds of LCs, which needs a tighter global bound than the windows give, is still open. Windows on the critical path, verified by the router, gain 2 \% on average on Silinx's examples (up to 14 \%); a delay model as faithful on designs of hundreds of LCs as on small ones, which would let the windows gain without the router's check, is open too.
 \item \textbf{Learning-based placers} lack independent reproduction for FPGAs; the ASIC controversy \autocite{cheng2023assessment} shows that evaluation against strong annealing baselines is essential.
 \end{enumerate}
 \section{FPGA routing: negotiated congestion, exact methods and the optimality gap}
