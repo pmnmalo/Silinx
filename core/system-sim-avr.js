@@ -28,11 +28,13 @@ import { AvrTwi } from './system-sim-avr-twi.js';
 import { mcuBoard } from './system-doc.js';
 import { ContractNode } from './system-contract.js';
 import { ProgramDebug, memoryRows } from './system-debug.js';
+import { uartFrameBits, lineLevelAt } from './system-decode.js';
 
 /** The ATmega328P's clock on the Uno and the Nano (Hz), and a cycle's time (ps). */
 export const AVR_HZ = 16e6;
 export const CYCLE_PS = 1e12 / AVR_HZ;
 const SRAM = 2048;
+const UPE0 = 0x04;     // (UCSR0A's USART Parity Error)
 const WDTCSR = 0x60;   // (the watchdog's control register, its data address)
 
 // a board's pin: its port and bit (D0..D7: port D; D8..D13: port B 0..5; A0..A5: port C 0..5)
@@ -168,20 +170,16 @@ export class AvrNode {
   }
 
   // D1's level at t from the waveform sent (its bits up to t), idle high
-  txLevel(t) {
-    let v = this.tx.level;
-    for (const b of this.tx.bits) if (b.t <= t) v = b.value;
-    return v;
-  }
+  txLevel(t) { return lineLevelAt(this.tx.bits, t, this.tx.level); }
+
+  // the USART's frame now (its UCSR0C: data bits, parity, stop bits), as parseFrame reads one
+  frame() { const u = this.usart; return { bits: u.bitsPerChar, parity: u.parityEnabled ? (u.parityOdd ? 'O' : 'E') : 'N', stop: u.stopBits }; }
 
   // a byte written to UDR0: its frame on D1 from now (after the one being sent), at the USART's settings
   transmit(byte) {
     const u = this.usart, bit = (u.UBRR + 1) * u.multiplier * CYCLE_PS;
-    const data = Array.from({ length: u.bitsPerChar }, (_, i) => (byte >> i) & 1);
-    const parity = u.parityEnabled ? [data.reduce((a, x) => a ^ x, u.parityOdd ? 1 : 0)] : [];
-    const frame = [0, ...data, ...parity, ...Array(u.stopBits).fill(1)];
     let t = Math.max(this.time, this.tx.end);
-    for (const v of frame) { this.tx.bits.push({ t, value: v }); t += bit; }
+    for (const v of uartFrameBits(byte, this.frame())) { this.tx.bits.push({ t, value: v }); t += bit; }
     this.tx.end = t;
   }
 
@@ -200,16 +198,17 @@ export class AvrNode {
     if (P === this.twi.sda) this.twi.gotSda(this.now, v);
   }
 
-  // a start bit on D0 now: the frame sampled at the middle of each bit, the byte to the USART at its stop bit's middle
+  // a start bit on D0 now: the frame sampled at the middle of each bit, the byte to the USART at its stop bit's middle;
+  // its parity checked (#6263: UPE0 set with a byte of the wrong parity, cleared with one of the right, said)
   receive() {
     const u = this.usart, bitCycles = (u.UBRR + 1) * u.multiplier, n = u.bitsPerChar + (u.parityEnabled ? 1 : 0);
     const start = this.now / CYCLE_PS;
     const rxBit = () => (this.inVals.get('D0') ?? 1);
     this.rx.busy = true;
-    let byte = 0;
+    let byte = 0, ones = 0, par = 0;
     const at = (k, fn) => this.cpu.addClockEvent(fn, Math.max(1, Math.round(start + (k + 0.5) * bitCycles - this.cpu.cycles)));
     at(0, () => { if (rxBit()) this.rx.busy = false; });   // (a glitch, not a start bit)
-    for (let i = 0; i < n; i++) at(i + 1, () => { if (this.rx.busy && i < u.bitsPerChar) byte |= rxBit() << i; });
+    for (let i = 0; i < n; i++) at(i + 1, () => { if (!this.rx.busy) return; const b = rxBit(); if (i < u.bitsPerChar) { byte |= b << i; ones += b; } else par = b; });
     at(n + 1, () => {
       if (!this.rx.busy) return;
       this.rx.busy = false;
@@ -217,6 +216,9 @@ export class AvrNode {
       else if (this.usart.rxEnable) {
         if (this.cpu.data[usart0Config.UCSRA] & 0x80) this.log.push({ kind: 'warning', time: this.time, text: 'D0 (RX): a byte lost (the one before it not read)' });
         this.usart.writeByte(byte, true);
+        const bad = u.parityEnabled && ((ones + par) & 1) !== (u.parityOdd ? 1 : 0), A = usart0Config.UCSRA;
+        this.cpu.data[A] = bad ? this.cpu.data[A] | UPE0 : this.cpu.data[A] & ~UPE0;
+        if (bad) this.log.push({ kind: 'warning', time: this.time, text: `D0 (RX): a parity error (${u.parityOdd ? 'odd' : 'even'} parity) at ${u.baudRate} baud: 0x${byte.toString(16).toUpperCase().padStart(2, '0')} received` });
       }
     });
   }

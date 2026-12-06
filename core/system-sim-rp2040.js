@@ -19,7 +19,7 @@
 // rp2040js: node_modules in Node, the page's import map, a Web Worker's own (SILINX_RP2040JS). Isomorphic ES module.
 import { ContractNode } from './system-contract.js';
 import { mcuBoard } from './system-doc.js';
-import { UartLinkDecoder } from './system-decode.js';
+import { UartLinkDecoder, parseFrame, uartFrameBits, lineLevelAt } from './system-decode.js';
 import { runtimeFiles } from './rp2040-firmware.js';
 import { FRAME_END, FRAME_START, NETWORK_SETUP, frameText } from './micropython-net.js';
 import { driveImage, DRIVE_OFFSET, ConsoleFilter, OUTPUT_START, DONE, tracebackOf } from './circuitpython-drive.js';
@@ -236,11 +236,7 @@ export class Rp2040Node {
     this.out.push({ pin: p, t: Math.max(this.time, this.now), value: v });
   }
 
-  txLevel(s, t) {
-    let v = s.tx.level;
-    for (const b of s.tx.bits) if (b.t <= t) v = b.value;
-    return v;
-  }
+  txLevel(s, t) { return lineLevelAt(s.tx.bits, t, s.tx.level); }
 
   // the UART's format (its LCR_H: word length, parity, stop bits) as a frame's text ('8N1')
   frameOf(u) {
@@ -250,14 +246,12 @@ export class Rp2040Node {
 
   // a byte the program wrote: its frame on the UART's TX pin from now (after the one being sent)
   transmit(s, byte) {
-    const u = s.u, bit = 1e12 / (u.baudRate || 115200), f = this.frameOf(u), n = Number(f[0]);
-    const data = Array.from({ length: n }, (_, i) => (byte >> i) & 1);
-    const parity = f[1] === 'N' ? [] : [data.reduce((a, x) => a ^ x, f[1] === 'O' ? 1 : 0)];
+    const u = s.u, bit = 1e12 / (u.baudRate || 115200), f = parseFrame(this.frameOf(u));
     let t = Math.max(this.time, s.tx.end);
     // (its TX pin not idle yet, its function just given to the UART: idle high for a bit first)
     const pin = this.pins.find(p => { const x = this.uartOf(gpOf(p)); return x?.s === s && x.role === 'tx'; });
     if (pin && this.last.get(pin) !== 1 && !s.tx.bits.length) { this.last.set(pin, 1); this.out.push({ pin, t, value: 1 }); t += bit; }
-    for (const v of [0, ...data, ...parity, ...Array(Number(f[2])).fill(1)]) { s.tx.bits.push({ t, value: v }); t += bit; }
+    for (const v of uartFrameBits(byte, f)) { s.tx.bits.push({ t, value: v }); t += bit; }
     s.tx.end = t;
   }
 

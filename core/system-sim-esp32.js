@@ -17,7 +17,7 @@
 //
 // Isomorphic ES module, no DOM.
 import { mcuBoard } from './system-doc.js';
-import { UartLinkDecoder } from './system-decode.js';
+import { UartLinkDecoder, parseFrame, uartFrameBits, lineLevelAt } from './system-decode.js';
 import { esp32Buffer, hostLink } from './esp32-link.js';
 import { esp32JspiEngine } from './esp32-engine.js';
 import { isolationProblem } from './cross-origin.js';
@@ -168,7 +168,7 @@ export class Esp32Node {
   // what the program drives on a pin at t (a UART's TX: its frames), or null
   levelOf(P, t) {
     if (this.buses.drives(P)) return this.buses.levelOf(P, t);
-    for (const u of this.uarts.values()) if (u.tx === P) { let v = u.level; for (const b of u.bits) if (b.t <= t) v = b.value; return v; }
+    for (const u of this.uarts.values()) if (u.tx === P) return lineLevelAt(u.bits, t, u.level);
     return this.drive.has(P) ? this.drive.get(P) : null;
   }
 
@@ -215,13 +215,9 @@ export class Esp32Node {
   transmit(e) {
     const u = this.uarts.get(e.id);
     if (!u) { this.log.push({ kind: 'warning', time: e.t, text: `UART(${e.id}).write before its init` }); return; }
-    const bit = 1e12 / u.baud, n = Number(u.frame[0]);
+    const bit = 1e12 / u.baud, f = parseFrame(u.frame);
     let t = Math.max(e.t, u.end);
-    for (const byte of e.bytes) {
-      const data = Array.from({ length: n }, (_, i) => (byte >> i) & 1);
-      const parity = u.frame[1] === 'N' ? [] : [data.reduce((a, x) => a ^ x, u.frame[1] === 'O' ? 1 : 0)];
-      for (const v of [0, ...data, ...parity, ...Array(Number(u.frame[2])).fill(1)]) { u.bits.push({ t, value: v }); t += bit; }
-    }
+    for (const byte of e.bytes) for (const v of uartFrameBits(byte, f)) { u.bits.push({ t, value: v }); t += bit; }
     u.end = t;
   }
 
