@@ -139,8 +139,9 @@ uiTest('#5873 #6417 a System: its FPGA node\'s and its Arduino\'s [Add Source], 
   await makeProject(env, { name: 'TagsSys', template: 'uart-avr' });
   await page.openProject('TagsSys');
   await page.leftTab('design');
-  await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length === 2, [], { what: 'the nodes\' tags' });
-  assert.deepEqual(await tags(page), [['uno', ['Add'], ['Add Source…']], ['fpga', ['Add'], ['Add Source…']]]);   // (the System's row none)
+  // (the project's row first: its bench's own [Add Source], #7593)
+  await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length === 3, [], { what: 'the nodes\' tags' });
+  assert.deepEqual(await tags(page), [['TagsSys', ['Add'], ['Add Source…']], ['uno', ['Add'], ['Add Source…']], ['fpga', ['Add'], ['Add Source…']]]);
   assert.deepEqual(await newSourceOf(page, 'uno'), { list: AVR, at: ['uno', false] });
   assert.deepEqual(await newSourceOf(page, 'fpga'), { list: FPGA, at: ['fpga', true] });
   assert.deepEqual((await importOf(page, 'uno')).accept, '.ino,.c,.cc,.cpp,.cxx,.h,.hh,.hpp,.S,.asm,.hex,.json');
@@ -182,8 +183,8 @@ uiTest('#6093 #6417 a PIC24 node: [Add Source], its C, assembly, headers and dra
   await makeProject(env, { name: 'TagsPic', template: 'uart-fpga-pic24' });
   await page.openProject('TagsPic');
   await page.leftTab('design');
-  await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length === 2, [], { what: 'the nodes\' tags' });
-  assert.deepEqual(await tags(page), [['pic', ['Add'], ['Add Source…']], ['fpga', ['Add'], ['Add Source…']]]);
+  await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length === 3, [], { what: 'the nodes\' tags' });
+  assert.deepEqual(await tags(page), [['TagsPic', ['Add'], ['Add Source…']], ['pic', ['Add'], ['Add Source…']], ['fpga', ['Add'], ['Add Source…']]]);   // (the project's first, #7593)
   assert.deepEqual(await newSourceOf(page, 'pic'), { list: PIC24, at: ['pic', false] });
   assert.deepEqual((await importOf(page, 'pic')).accept, '.c,.h,.s,.asm,.hex,.json');
   // an Assembly: pic/blink.s, xc16-as's; a C Header: pic/io.h
@@ -232,14 +233,14 @@ uiTest('#6096 #6095 #6112 #6417 Add Source\'s Import Files takes the device\'s f
   await page.openProject('TagsPico');
   await page.leftTab('design');
   await page.waitFor(() => !!document.querySelector('#hier .row-tags'), [], { what: 'the tags' });
-  const [[pico]] = await tags(page);
+  const [, [pico]] = await tags(page);   // (the project's row first, its bench's [Add Source], #7593)
   assert.equal((await importOf(page, pico)).accept, '.py,.toml,.txt,.csv,.json');
   // (an ESP32's: its MicroPython's file system's data files too, #6112)
   await makeProject(env, { name: 'TagsEsp32', template: 'blinky-esp32' });
   await page.openProject('TagsEsp32');
   await page.leftTab('design');
   await page.waitFor(() => !!document.querySelector('#hier .row-tags'), [], { what: 'the tags' });
-  const [[esp]] = await tags(page);
+  const [, [esp]] = await tags(page);   // (the project's row first, #7593)
   assert.equal((await importOf(page, esp)).accept, '.py,.toml,.txt,.csv,.json');
   assert.deepEqual(await lines(page), []);
 });

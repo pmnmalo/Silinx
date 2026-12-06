@@ -65,7 +65,7 @@ const consoleAfterOpen = async (page) => {
 const EXAMPLES = {
   'gates-fpga': {
     rows: [
-      'circuit H_gates-fpga [Circuit*] (bench.circ.json)',
+      'circuit H_gates-fpga [Circuit*]',
       '  chip Basys2 [VHDL-2008] (xc3s250e-4-cp132)',
       '    moduleTop gates [Schematic*] [VHDL-2008]',
     ],
@@ -73,7 +73,7 @@ const EXAMPLES = {
   },
   'traffic-fpga': {
     rows: [
-      'circuit H_traffic-fpga [Circuit*] (bench.circ.json)',
+      'circuit H_traffic-fpga [Circuit*]',
       '  chip Basys2 [VHDL-2008] (xc3s250e-4-cp132)',
       '    moduleTop top [VHDL-2008*]',
       '      verilog u_display : sevenseg [Verilog*] [VHDL-2008]',
@@ -93,7 +93,7 @@ const EXAMPLES = {
   },
   'blinky-fpga': {
     rows: [
-      'circuit H_blinky-fpga [Circuit*] (bench.circ.json)',
+      'circuit H_blinky-fpga [Circuit*]',
       '  chip Basys2 [VHDL-2008] (xc3s250e-4-cp132)',
       '    moduleTop top [VHDL-2008*]',
       '      vhdl u_count : bcd_counter [VHDL-2008*]',
@@ -252,7 +252,7 @@ uiTest('every source has its HDL (#207): a schematic without an HDL file gets it
   // logged once
   assert.equal((await page.consoleText()).match(/generated from xc3s250e\/src\/esq\.sch\.json/g).length, 1);
   assert.deepEqual(await rows(page), [
-    'circuit teste [Circuit*] (bench.circ.json)',
+    'circuit teste [Circuit*]',
     '  chip xc3s250e-4-cp132 [VHDL-93]',
     '    moduleTop esq [Schematic*] [VHDL-93]',
     // (the decoder's block: its composition, not the HDL entity generated for it, esq_d2_4e, #4984)
@@ -484,7 +484,7 @@ uiTest('drawings whose base was their HDL (before #220) that cannot be made agai
   assert.deepEqual(left, JSON.parse(JSON.stringify({ ...sch, base: undefined, generatedFile: undefined })));   // the drawing, kept
   assert.deepEqual(await page.eval(() => window.Silinx.project.excluded), ['basys2/src/gates.sch.json']);
   assert.deepEqual(await rows(page), [
-    'circuit H_mig_sch [Circuit*] (bench.circ.json)',
+    'circuit H_mig_sch [Circuit*]',
     '  chip Basys2 [VHDL-2008] (xc3s250e-4-cp132)',
     '    moduleTop gates [VHDL-2008*]',
   ]);
@@ -511,7 +511,7 @@ end architecture rtl;
   assert.equal(await readWs(env, 'H_mig_plain', 'basys2/src/traffic.vhd'), plain);
   assert.equal(JSON.parse(await readWs(env, 'H_mig_plain', 'basys2/src/traffic.fsm.json')).generatedFile, undefined);
   assert.deepEqual(await rows(page), [
-    'circuit H_mig_plain [Circuit*] (bench.circ.json)',
+    'circuit H_mig_plain [Circuit*]',
     '  chip Basys2 [VHDL-2008] (xc3s250e-4-cp132)',
     '    moduleTop top [VHDL-2008*]',
     '      verilog u_display : sevenseg [Verilog*] [VHDL-2008]',
@@ -567,7 +567,7 @@ uiTest('#2877 Set as Top Module on an instantiated module: it is the first root,
   await makeProject(env, { name: 'H_nested_top', top: 'a', files: { 'xc3s250e/src/a.vhd': A, 'xc3s250e/src/b.v': B } });
   await page.openProject('H_nested_top');
   await page.leftTab('design');
-  const head = ['circuit H_nested_top [Circuit*] (bench.circ.json)', '  chip xc3s250e-4-cp132 [VHDL-93]'];
+  const head = ['circuit H_nested_top [Circuit*]', '  chip xc3s250e-4-cp132 [VHDL-93]'];
   const before = [...head, '    moduleTop a [VHDL-93*]', '      verilog u_b : b [Verilog*] [VHDL-93]'];
   const tops = () => page.eval(() => [...document.querySelectorAll('#hier .row.top-mod')].map((r) => r.querySelector('.lbl').textContent));
   const setTop = async (label) => {
@@ -613,7 +613,7 @@ uiTest('#3500 a generate chain of 20 000 branches: its instances in the Design p
   await makeProject(env, { name: 'H_gen_chain', top: 'top', files: { 'xc3s250e/src/top.v': TOP, 'xc3s250e/src/chain.v': V, 'xc3s250e/src/vchain.vhd': H, 'xc3s250e/src/leaf.v': LEAF } });
   await page.openProject('H_gen_chain');
   await page.leftTab('design');
-  const want = ['circuit H_gen_chain [Circuit*] (bench.circ.json)', '  chip xc3s250e-4-cp132 [VHDL-93]', '    moduleTop top [Verilog*] [VHDL-93]',
+  const want = ['circuit H_gen_chain [Circuit*]', '  chip xc3s250e-4-cp132 [VHDL-93]', '    moduleTop top [Verilog*] [VHDL-93]',
     '      verilog u_c : chain [Verilog*] [VHDL-93]', '        verilog last.u_leaf : leaf [Verilog*] [VHDL-93]', '        verilog u_other : leaf [Verilog*] [VHDL-93]',
     '      vhdl u_v : vchain [VHDL-93*]', '        verilog g.u_leaf : leaf [Verilog*] [VHDL-93]', '        verilog u_other : leaf [Verilog*] [VHDL-93]'];
   await page.waitFor((n) => document.querySelectorAll('#hier .row').length === n, [want.length], { what: 'the hierarchy', timeout: 30000 });

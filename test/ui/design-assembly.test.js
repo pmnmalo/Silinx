@@ -30,7 +30,7 @@ async function open(page, name, template, first) {
 
 uiTest('#6314 a single device project with a shield: the project row its bench, the board under it, its program under the board', E, async (page) => {
   await open(page, 'AsmUno', 'clock-arduino', 'uno');
-  assert.deepEqual(await rows(page), ['AsmUno (bench.circ.json)', '  uno (Arduino Uno)', '    clock.ino', '    clock.hex']);
+  assert.deepEqual(await rows(page), ['AsmUno', '  uno (Arduino Uno)', '    clock.ino', '    clock.hex']);
   const badges = await page.eval(() => [...document.querySelector('#hier .row[data-key="project"]').querySelectorAll('.badge')].map(b => [b.textContent, b.title]));
   assert.deepEqual(badges, [['Circuit', 'Open']]);
   // (the board's double-click: the bench, its part selected, #7569; no System document)
@@ -50,7 +50,7 @@ uiTest('#6314 a single device project with a shield: the project row its bench, 
 uiTest('#6314 a System with a bench (adc-pmod): the project row its bench (#6633, #6834), its board under it; a board with no shield: no bench row', E, async (page) => {
   await open(page, 'AsmBench', 'adc-pmod', 'fpga');
   const r = await rows(page);
-  assert.deepEqual(r.slice(0, 3), ['AsmBench (bench.circ.json)', '  fpga (Digilent Basys2)', '    adc_display'], r.join('\n'));
+  assert.deepEqual(r.slice(0, 3), ['AsmBench', '  fpga (Digilent Basys2)', '    adc_display'], r.join('\n'));
   assert.ok(!r.some(l => /^\s*(bench|Bench)\b/.test(l)), r.join('\n'));
   await open(page, 'AsmPic', 'clock-pic24', 'pic');
   assert.ok(!(await rows(page)).some(l => l.includes('Bench')));
@@ -63,7 +63,7 @@ uiTest('#6314 in Portuguese: the bench row (the project row) badged Circuito, na
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     await page.waitFor(() => [...document.querySelectorAll('#hier .row[data-key="project"] .badge')].some(x => x.textContent.trim() === 'Circuito'), [], { what: 'Circuito' });
-    assert.deepEqual(await rows(page), ['AsmPt (bench.circ.json)', '  uno (Arduino Uno)', '    clock.ino', '    clock.hex']);
+    assert.deepEqual(await rows(page), ['AsmPt', '  uno (Arduino Uno)', '    clock.ino', '    clock.hex']);
     assert.deepEqual(await badge(), ['Circuito']);
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));

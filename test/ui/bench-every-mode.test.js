@@ -32,7 +32,7 @@ uiTest('#6834 a Circuit project is its bench: the top row the project\'s, its mo
   await open(page, 'LockBench', { template: 'lock-circuit', kind: 'design' });
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some(x => x.textContent.trim() === 'safe'), [], { what: 'the modules' });
   const r = await rows(page);
-  assert.deepEqual(r.slice(0, 2), ['LockBench (bench.circ.json)', '  safe']);
+  assert.deepEqual(r.slice(0, 2), ['LockBench', '  safe']);
   assert.ok(!r.some(x => /^\s*(Design|Bench|bench)\b/.test(x)), r.join('\n'));
   // (its badge, Circuit; opened: the bench in the Circuit editor)
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#hier .row[data-key="project"] .badge')].map(b => b.textContent)), ['Circuit']);
@@ -52,7 +52,7 @@ uiTest('#6834 a Circuit project is its bench: the top row the project\'s, its mo
 uiTest('#6834 an FPGA single device project is its bench: the board\'s device under the project\'s row, its modules under that; the bench holds the board, no warning', E, async (page) => {
   await open(page, 'BlinkyBench', { template: 'blinky-fpga' });
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some(x => x.textContent.trim() === 'top'), [], { what: 'the top' });
-  assert.deepEqual((await rows(page)).slice(0, 3), ['BlinkyBench (bench.circ.json)', '  Basys2 (xc3s250e-4-cp132)', '    top']);
+  assert.deepEqual((await rows(page)).slice(0, 3), ['BlinkyBench', '  Basys2 (xc3s250e-4-cp132)', '    top']);
   await page.eval(() => document.querySelector('#hier .row[data-key="project"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
   await page.waitFor(() => window.Silinx.active?.path === 'bench.circ.json' && !!window.Silinx.active.circuitEditor, [], { what: 'the bench opened' });
   assert.deepEqual(await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts.map(p => [p.id, p.type, p.label])), [['F1', 'fpga-basys2', 'basys2']]);
@@ -64,13 +64,13 @@ uiTest('#6834 a project of before: its bench given when it opens, the project it
   await fs.rm(path.join(env.server.workspace, 'OldBench', 'bench.circ.json'), { force: true });
   await page.openProject('OldBench');
   await page.leftTab('design');
-  await page.waitFor(() => document.querySelector('#hier .row[data-key="project"] .meta')?.textContent.includes('bench.circ.json'), [], { what: 'the project its bench' });
-  assert.deepEqual((await rows(page)).slice(0, 2), ['OldBench (bench.circ.json)', '  Basys2 (xc3s250e-4-cp132)']);
+  await page.waitFor(() => document.querySelector('#hier .row[data-key="project"]')?.title === 'bench.circ.json', [], { what: 'the project its bench' });
+  assert.deepEqual((await rows(page)).slice(0, 2), ['OldBench', '  Basys2 (xc3s250e-4-cp132)']);
   assert.ok((await env.server.api('GET', '/api/projects/OldBench')).fileTree.includes('bench.circ.json'));
   await open(page, 'UartEsp', { template: 'uart-fpga-esp32' });
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some(x => x.textContent.trim() === 'fpga'), [], { what: 'the boards' });
   const r = await rows(page);
-  assert.equal(r[0], 'UartEsp (bench.circ.json)');
+  assert.equal(r[0], 'UartEsp');
   assert.ok(r.includes('  esp (ESP32 DevKitC)') && r.includes('  fpga (Digilent Basys2)'), r.join('\n'));
   assert.deepEqual(await problems(page), []);
 });
@@ -97,7 +97,7 @@ uiTest('#6838 Design Properties on another board: the bench\'s board the new one
 
 uiTest('#6895 #6896 the device row the evaluation board\'s, its device beside it (the device alone with no board; Simulate\'s tree alike: view-trees, tasks); Design Properties\' new board or device on the open bench at once', E, async (page) => {
   await open(page, 'RowSwap', { board: 'basys2' }, 'RowSwap');
-  assert.deepEqual((await rows(page)).slice(0, 2), ['RowSwap (bench.circ.json)', '  Basys2 (xc3s250e-4-cp132)']);
+  assert.deepEqual((await rows(page)).slice(0, 2), ['RowSwap', '  Basys2 (xc3s250e-4-cp132)']);
   // (the bench open: its board)
   await page.eval(() => document.querySelector('#hier .row[data-key="project"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
   const shown = () => page.eval(() => (window.Silinx.active?.path === 'bench.circ.json' ? window.Silinx.active.circuitEditor?.getModel().parts.map((p) => p.type) : null));
@@ -112,7 +112,7 @@ uiTest('#6895 #6896 the device row the evaluation board\'s, its device beside it
   await page.waitFor(() => window.Silinx.active?.path === 'bench.circ.json' && window.Silinx.active.circuitEditor?.getModel().parts[0]?.type === 'chip:xc3s250e-cp132', [], { what: 'the open bench\'s chip' });
   assert.deepEqual(await shown(), ['chip:xc3s250e-cp132']);
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'xc3s250e-4-cp132'), [], { what: 'the device row' });
-  assert.deepEqual((await rows(page)).slice(0, 2), ['RowSwap (bench.circ.json)', '  xc3s250e-4-cp132']);
+  assert.deepEqual((await rows(page)).slice(0, 2), ['RowSwap', '  xc3s250e-4-cp132']);
   // another board again: its name, the open bench its board
   await page.menu('Project', 'Design Properties…');
   await page.waitDialog('Design Properties');

@@ -17,7 +17,7 @@ async function openBench(page, name, pkg, device = { family: 'spartan3e', part: 
   await makeProject(env, { name, board: null, device });
   await page.openProject(name);
   await page.leftTab('design');
-  await page.waitFor(() => document.querySelector('#hier .row[data-key="project"] .meta')?.textContent.includes('bench.circ.json'), [], { what: 'the project its bench' });
+  await page.waitFor(() => document.querySelector('#hier .row[data-key="project"]')?.title === 'bench.circ.json', [], { what: 'the project its bench' });
   await page.eval(() => document.querySelector('#hier .row[data-key="project"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
   await page.waitFor((ed) => window.Silinx.active?.path === 'bench.circ.json' && !!document.querySelector(`${ed} [data-id="U1"] .circ-chip-body`), [ED], { what: 'the chip on the bench' });
 }

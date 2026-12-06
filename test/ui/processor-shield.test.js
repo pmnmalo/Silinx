@@ -40,7 +40,7 @@ uiTest('#5898 #6322 a Pico\'s single device project: Add Bench, its circuit open
   await page.waitConsole(/PicoS: a bench for its Raspberry Pi Pico, bench\.circ\.json: place parts and shields on it and wire them to the board's pins; Emulate Node runs the board with it\./);
   // (the Pico drawn as a part of the circuit: its silkscreen)
   await page.waitFor(() => [...document.querySelectorAll('.circ-board-art text')].some(t => t.textContent === 'Raspberry Pi Pico'), [], { what: 'the Pico drawn' });
-  await page.waitFor(() => document.querySelector('#hier .row[data-key="project"] .meta')?.textContent.includes('bench.circ.json'), [], { what: 'the project row its bench' });
+  await page.waitFor(() => document.querySelector('#hier .row[data-key="project"]')?.title === 'bench.circ.json', [], { what: 'the project row its bench' });
   // (the project's row its bench, its circuit one row, the board under it and its program under the board: no shield
   // folder row, no file row bench.circ.json, #6158, #6223, #6314, #6834)
   assert.deepEqual(await rows(page), ['PicoS', 'pico', 'main.py']);
@@ -83,7 +83,7 @@ uiTest('#6423 an Arduino\'s new single device project: its board row\'s menu off
   await page.click('body > .menu-popup .mi', { text: 'Add Bench' });
   await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /bench\.circ\.json/.test(t.textContent)), [], { what: 'the shield open' });
   await page.waitConsole(/UnoMenu: a bench for its Arduino Uno, bench\.circ\.json: place parts and shields on it and wire them to the board's pins; Emulate Node runs the board with it\./);
-  await page.waitFor(() => document.querySelector('#hier .row[data-key="project"] .meta')?.textContent.includes('bench.circ.json'), [], { what: 'the project row its bench' });
+  await page.waitFor(() => document.querySelector('#hier .row[data-key="project"]')?.title === 'bench.circ.json', [], { what: 'the project row its bench' });
   // (no second one)
   assert.deepEqual(await rowMenu(page, 'uno'), ['Add Source…', 'Properties…', 'Delete', 'Design Summary/Reports']);   // (its bench made: its Properties…, #7522, its Delete, #7588)
   await closeMenu(page);
@@ -107,7 +107,7 @@ uiTest('#5898 #6322 #6466 in Portuguese: an Arduino\'s Add Bench (Criar Bancada)
     // (its circuit opened; the project row its bench, the board under it, #6834; #6466: Bancada, never Montagem)
     const shieldTabs = () => page.eval(() => [...document.querySelectorAll('.tab, .doc-tab')].filter(t => /bench\.circ\.json/.test(t.textContent)).length);
     await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /bench\.circ\.json/.test(t.textContent)), [], { what: 'the bench open' });
-    await page.waitFor(() => document.querySelector('#hier .row[data-key="project"] .meta')?.textContent.includes('bench.circ.json'), [], { what: 'the project row its bench' });
+    await page.waitFor(() => document.querySelector('#hier .row[data-key="project"]')?.title === 'bench.circ.json', [], { what: 'the project row its bench' });
     assert.deepEqual((await rows(page)).slice(0, 2), ['UnoPt', 'uno']);
     assert.ok(!(await rows(page)).some(r => /Montagem|Assembly/.test(r)));
     assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#hier .row[data-key="project"] .badge')].map(b => b.textContent)), ['Circuito']);

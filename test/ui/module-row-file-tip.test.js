@@ -1,6 +1,6 @@
 // UI (#7576, the maintainer's): a module's row in the Design pane (a device's top, an instance, a Library module, a chip of
 // one on the bench) names no file: its badges say what it is drawn as, its file is its tip. The rows a meta alone describes
-// keep it: the project's (its bench's file), a device's (its part or board), the Library's (lib/). In Portuguese the same.
+// keep it: a device's (its part or board), the Library's (lib/); the project's its bench's file in its tip (#7593). In Portuguese the same.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -28,9 +28,10 @@ uiTest('#7576 a module\'s row: no file name, its file its tip; the project\'s, a
   assert.deepEqual([r['m:pong'], r['m:pong/db1'], r['m:pong/display'], r['m:debounce'], r['m:chip:U9']], [
     ['pong', null, 'basys2/src/pong.v'], ['db1 : debounce', null, 'lib/debounce.v'], ['display : sevenseg', null, 'basys2/src/sevenseg.v'],
     ['debounce', null, 'lib/debounce.v'], ['U9 : debounce', null, 'lib/debounce.v']]);
-  assert.deepEqual(Object.values(r).filter(([, meta]) => /\.(v|vhd|json)\)$/.test(meta ?? '') && meta !== '(bench.circ.json)'), [], 'no module row names its file');
+  assert.deepEqual(Object.values(r).filter(([, meta]) => /\.(v|vhd|json)\)$/.test(meta ?? '')), [], 'no row names its file');
   // (the rows a meta alone describes)
-  assert.deepEqual([r.project?.[1], r.device?.[1], r.library?.[1]], ['(bench.circ.json)', '(xc3s250e-4-cp132)', '(lib/)']);
+  // (the project's its bench's file its tip, #7593)
+  assert.deepEqual([r.project?.slice(1), r.device?.[1], r.library?.[1]], [[null, 'bench.circ.json'], '(xc3s250e-4-cp132)', '(lib/)']);
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     await page.waitFor(() => document.querySelector('#hier .row[data-key="library"] .lbl')?.textContent === 'Biblioteca', [], { what: 'Biblioteca' });
