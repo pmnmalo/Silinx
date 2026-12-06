@@ -71,12 +71,12 @@ const closeMenu = async (page) => {
 
 uiTest('#6423 an Arduino\'s new single device project: its board row\'s menu offers Add Bench (Portuguese too), which makes it; then gone', E, async (page) => {
   await made(page, 'UnoMenu', 'arduino-uno');
-  assert.deepEqual(await rowMenu(page, 'uno'), ['Design Summary/Reports', 'Add Bench', 'Add Source…', 'Properties…']);   // (its Properties…, #7522: its board on its bench)
+  assert.deepEqual(await rowMenu(page, 'uno'), ['Add Source…', 'Properties…', 'Delete', 'Design Summary/Reports', 'Add Bench']);   // (its Properties…, #7522: its board on its bench; its Delete, #7588; its processes last, #7606)
   await closeMenu(page);
   // (in Portuguese)
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
-    assert.deepEqual(await rowMenu(page, 'uno'), ['Resumo do Projeto/Relatórios', 'Criar Bancada', 'Adicionar Fonte…', 'Propriedades…']);
+    assert.deepEqual(await rowMenu(page, 'uno'), ['Adicionar Fonte…', 'Propriedades…', 'Apagar', 'Resumo do Projeto/Relatórios', 'Criar Bancada']);
     await closeMenu(page);
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   await rowMenu(page, 'uno');
@@ -85,7 +85,7 @@ uiTest('#6423 an Arduino\'s new single device project: its board row\'s menu off
   await page.waitConsole(/UnoMenu: a bench for its Arduino Uno, bench\.circ\.json: place parts and shields on it and wire them to the board's pins; Emulate Node runs the board with it\./);
   await page.waitFor(() => document.querySelector('#hier .row[data-key="project"] .meta')?.textContent.includes('bench.circ.json'), [], { what: 'the project row its bench' });
   // (no second one)
-  assert.deepEqual(await rowMenu(page, 'uno'), ['Design Summary/Reports', 'Add Source…', 'Properties…']);   // (its bench made: its Properties…, #7522)
+  assert.deepEqual(await rowMenu(page, 'uno'), ['Add Source…', 'Properties…', 'Delete', 'Design Summary/Reports']);   // (its bench made: its Properties…, #7522, its Delete, #7588)
   await closeMenu(page);
   assert.deepEqual(await warnings(page), []);
 });

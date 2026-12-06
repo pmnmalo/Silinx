@@ -35,26 +35,31 @@ function pinsItem({ node = null, task } = {}) {
   return { label: 'I/O Pin Planning', action: () => app.openPinPlanner(undefined, { task }) };
 }
 
+// menu groups, the empty ones left out, a separator between two
+const groups = (...gs) => gs.map((g) => g.filter(Boolean)).filter((g) => g.length).flatMap((g, i) => (i ? ['-', ...g] : g));
+
 /** The items of a device's menu: `node` a System's node ({ id, kind, board }), else the project's own device; `extra` a
- *  task's own first (taskItems); `pins` false: no I/O Pin Planning (the Design pane's rows, #6808: the Processes pane's User
- *  Constraints and the Tasks' trees have it). */
-export function deviceItems({ node = null, task, extra = [], pins = true, remove = false } = {}) {
+ *  task's own first (taskItems); `open` the Design pane's Open first, `processes` its processes (a node's module's Check
+ *  Syntax and View RTL Schematic) last, with the device's Check Design (#7606); `pins` false: no I/O Pin Planning (the
+ *  Design pane's rows, #6808: the Processes pane's User Constraints and the Tasks' trees have it). */
+export function deviceItems({ node = null, task, extra = [], open = null, processes = [], pins = true, remove = false } = {}) {
   const n = node ?? implicitNode(), kind = deviceKind(n), at = node ? node.id : null;
-  return [
-    ...extra, ...(extra.length ? ['-'] : []),
+  const bench = !isDesignOnly(S.project) && (filesState.fileTree || []).includes(BENCH_PATH);
+  return groups(extra, [open], [
     // (New Source… and Import Source… in one, #6417: its New Source tab first, else its Import Files')
     sourceTypesOf(kind).length || importsOf(kind).length ? { label: 'Add Source…', action: wizard('newSourceWizard', { node: at }) } : null,
     pins ? pinsItem({ node, task }) : null,
-    node ? null : checkItem(),
     // (its Properties, #7522: its name and its language, its bench part's in the Circuit editor's side panel; a project with
     // a bench, not a processor board's before its Add Bench)
-    isDesignOnly(S.project) || !(filesState.fileTree || []).includes(BENCH_PATH) ? null : { label: 'Properties…', action: () => deviceProperties(node) },
+    bench ? { label: 'Properties…', action: () => deviceProperties(node) } : null,
     // (a device deleted from the bench: its sources asked about, #7570, a single device's too, #7588; the Design pane's
     // (`remove`), not a task's tree's)
-    remove && !isDesignOnly(S.project) && (filesState.fileTree || []).includes(BENCH_PATH) ? { label: 'Delete', action: () => import('./device-remove-ui.js').then((m) => m.deleteDeviceRow(node)) } : null,
-    // (an FPGA's: Design Properties are the device's, #6808; a Circuit project's its Project Properties, the project's row's)
-    ...(node || isDesignOnly(S.project) ? [] : ['-', { label: 'Design Properties…', action: wizard('projectProperties') }]),
-  ].filter(Boolean);
+    remove && bench ? { label: 'Delete', action: () => import('./device-remove-ui.js').then((m) => m.deleteDeviceRow(node)) } : null,
+  ],
+  // (an FPGA's: Design Properties are the device's, #6808; a Circuit project's its Project Properties, the project's row's)
+  [node || isDesignOnly(S.project) ? null : { label: 'Design Properties…', action: wizard('projectProperties') }],
+  // (its checks last, #7606)
+  [...processes, node ? null : checkItem()]);
 }
 
 // a device's Properties (#7522): the bench opened in the Circuit editor, its part selected: its side panel's language (an
