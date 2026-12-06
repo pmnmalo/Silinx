@@ -22,6 +22,8 @@ detail is in [the reference](circuits-reference.md).
   the analog parts. A chip placed across the breadboard's channel sits on its holes as on the real one.
 - **Wire** draws a wire point by point; it is red to VCC, black to GND and blue otherwise, and its colour can be changed.
   A selected wire's ends and bends can be dragged. **Keep connections** moves the wires with their parts.
+- **Several items**: a box dragged on the empty canvas selects every part and wire within it, and Shift (or Ctrl / Cmd) +
+  click adds or takes off one; the selection is moved, turned, deleted, copied and pasted together.
 
 ## Trying it
 

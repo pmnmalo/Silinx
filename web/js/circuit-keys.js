@@ -1,10 +1,10 @@
 // The circuit editor's keys (#3897, web/js/circuit-editor.js; moved out of its mount as they were, #4945): Undo (Ctrl+Z),
-// Redo (Ctrl+Y, Ctrl+Shift+Z), Delete, Copy and Cut (Ctrl+C, Ctrl+X: a part), Paste (Ctrl+V), Esc (Try it stopped, a
+// Redo (Ctrl+Y, Ctrl+Shift+Z), Delete, Copy and Cut (Ctrl+C, Ctrl+X: a part, or a selection of several items, #7518), Paste (Ctrl+V), Esc (Try it stopped, a
 // wire being drawn ended there, else the Select tool), R (turned), + and − (zoom), F (fit); a field's own keys left alone,
 // a read-only editor's edits ignored, and the circuit's while it is tried out (#5365).
 
 /** The keys on `root`: sel(), sim(), tool(), draft() the editor's current values; the rest its functions. */
-export function mountCircuitKeys({ root, readOnly, sel, sim, tool, draft, clip, undo, redo, deleteSelection, stopSim, endWire, setTool, rotateSelection, zoomBtn, fit }) {
+export function mountCircuitKeys({ root, readOnly, sel, copyable = () => sel()?.kind === 'part', sim, tool, draft, clip, undo, redo, deleteSelection, stopSim, endWire, setTool, rotateSelection, zoomBtn, fit }) {
   root.addEventListener('keydown', (e) => {
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
@@ -13,7 +13,7 @@ export function mountCircuitKeys({ root, readOnly, sel, sim, tool, draft, clip, 
     if (mod && k === 'z' && !e.shiftKey) { e.preventDefault(); e.stopPropagation(); undo(); }
     else if (mod && (k === 'y' || (k === 'z' && e.shiftKey))) { e.preventDefault(); e.stopPropagation(); redo(); }
     else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSelection(); }
-    else if (mod && (k === 'c' || k === 'x')) { if (sel()?.kind === 'part') { e.preventDefault(); clip.copy(k === 'x'); } }
+    else if (mod && (k === 'c' || k === 'x')) { if (copyable()) { e.preventDefault(); clip.copy(k === 'x'); } }
     else if (mod && k === 'v' && !readOnly) clip.pasteKey();
     else if (e.key === 'Escape') { if (sim()) stopSim(); else if (tool() === 'wire' && draft()?.length >= 2) endWire(); else setTool('select'); }
     else if (!mod && k === 'r') rotateSelection();
