@@ -62,7 +62,8 @@ export class Stm32Node {
   /** The program run to t1 (ps; its last instruction may end past it), each input event at its time: the outputs'
    *  changes since the last call, in time order, and the time reached. */
   run(t1, inputEvents = []) {
-    const events = [...inputEvents].sort((a, b) => a.t - b.t);
+    // (no copy, no sort with no input and no output: the scheduler's fine quantum runs it often, #7183)
+    const events = inputEvents.length > 1 ? [...inputEvents].sort((a, b) => a.t - b.t) : inputEvents;
     for (const e of events) {
       this.runTo(e.t);
       // (a level the part drove of late: its echo)
@@ -70,7 +71,8 @@ export class Stm32Node {
       this.soc.setInput(e.pin, e.value, { echo: v != null && this.droveLately(e.pin, e.t, v) });
     }
     this.runTo(t1);
-    return { outputs: this.out.splice(0).sort((a, b) => a.t - b.t), t: this.time };
+    const out = this.out.length ? this.out.splice(0) : [];
+    return { outputs: out.length > 1 ? out.sort((a, b) => a.t - b.t) : out, t: this.time };
   }
 
   runTo(t) {

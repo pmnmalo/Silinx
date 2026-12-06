@@ -196,10 +196,11 @@ export class Rp2350 {
 
   /** The program run until the time `t` (ps); its last instruction may end past it. */
   runTo(t) {
+    // (its next event not asked again at each slice, nor its blocks told the cycles left at its end, #7183: a change from
+    // outside (setInput, the USB host's bytes, a register's read or write) tells them first or asks it again; no event of
+    // theirs falls in the cycles left, each one told when it is due: done at each slice, the fine quantum's cost doubled)
     const cpu = this.cpu;
-    cpu.due = 0;   // (what was changed from outside since may change their next event)
     while (this.ps < t && !cpu.lockup && !cpu.halted) cpu.step(Math.max(1, Math.ceil((t - this.ps) / this.psPerCycle)));
-    cpu.catchUp();
   }
 
   // the pins
