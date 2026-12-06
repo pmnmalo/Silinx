@@ -2,7 +2,7 @@
 // the System's FPGA nodes and the MCP server, #5581): UCF, the iCE40's PCF (#2296), the ECP5's LPF (#2302), the Gowin's
 // CST (#2303), the GateMate's CCF (#2431), the 7-series' XDC (#3142) or the Intel families' QSF (#5376). The interface's model is parseUcf's: a bus's bit
 // written x<1>, as PCF, LPF and XDC write x[1]; PCF's and LPF's own text stays nextpnr's. Isomorphic module.
-import { PCF, LPF, CST, CCF, XDC, QSF, constraintsFormat, constraintsFormatOf, generateUcf, parseUcf } from '../packages/silinx-fpga/src/parts.js';
+import { PCF, LPF, CST, CCF, XDC, QSF, constraintsFormat, constraintsFormatOf, generateUcf, parseUcf, writeXdc, writeQsf } from '../packages/silinx-fpga/src/parts.js';
 
 const toModel = net => net.replace(/\[(\d+)\]$/, '<$1>');
 const toPcf = net => net.replace(/<(\d+)>$/, '[$1]');
@@ -20,12 +20,20 @@ export function readPins(device, text, opts) {
   return { ...m, assignments: renamed(m.assignments, toModel), clocks: m.clocks.map(c => ({ ...c, net: toModel(c.net) })) };
 }
 
-/** The text of the pins, generateUcf's arguments. */
-export function writePins(device, { assignments = {}, clocks = [], header, ...rest }) {
+// a board's pins' I/O standards: { pin: standard }
+const pinStandards = board => Object.fromEntries((board?.resources || []).flatMap(r => r.pins.map(p => [p, r.pinIostandards?.[p] || r.iostandard])).filter(([, s]) => s));
+
+/** The text of the pins, generateUcf's arguments; board (#5877): its pins' I/O standards for the pins with none, as the
+ *  board's own file writes them (an XDC's, a QSF's and a CST's; an LPF's that are not LVCMOS33: parts.js
+ *  boardConstraintsText), an XDC's configuration's properties. */
+export function writePins(device, { assignments = {}, clocks = [], header, board = null, ...rest }) {
   const format = constraintsFormatOf(device);
   if (format === 'ucf') return generateUcf({ assignments, clocks, header, ...rest });
-  if (format === 'xdc') return `${header ? `# ${header}\n` : ''}${XDC.write({ assignments, clocks, ...rest })}`;
-  if (format === 'qsf') return `${header ? `# ${header}\n` : ''}${QSF.write({ assignments, clocks, ...rest })}`;
-  const body = NEXTPNR[format].write({ assignments: renamed(assignments, toPcf), clocks: clocks.map(c => ({ ...c, net: toPcf(c.net) })), ...rest });
+  if (format === 'xdc') return `${header ? `# ${header}\n` : ''}${writeXdc({ assignments, clocks, ...rest }, { board }).text}`;
+  if (format === 'qsf') return `${header ? `# ${header}\n` : ''}${writeQsf({ assignments, clocks, ...rest }, { board }).text}`;
+  const standard = !board ? {} : format === 'cst' ? pinStandards(board)
+    : format === 'lpf' ? Object.fromEntries(Object.entries(pinStandards(board)).filter(([, x]) => x !== 'LVCMOS33')) : {};
+  const pins = Object.fromEntries(Object.entries(assignments).map(([net, a]) => [net, standard[a.loc] && !a.iostandard ? { ...a, iostandard: standard[a.loc] } : a]));
+  const body = NEXTPNR[format].write({ assignments: renamed(pins, toPcf), clocks: clocks.map(c => ({ ...c, net: toPcf(c.net) })), ...rest });
   return `${header ? `${NEXTPNR[format].comment || '#'} ${header}\n` : ''}${body}`;
 }

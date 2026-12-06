@@ -68,7 +68,6 @@ const EXAMPLES = {
   '${what}: cancelled.': 'Open from a link: cancelled.',
   "${s.file}: ${l} (a System's pins are in its FPGA nodes' constraints files now).": "emu.sys.json: fpga: its pins written to its constraints file fpga/uart.ucf (a System's pins are in its FPGA nodes' constraints files now).",
   "ERROR: ${what}: ${unsaved.map(d => d.path || d.title).join(', ')} could not be saved: the link was not opened; your changes are kept.": 'ERROR: Open from a link: src/top.vhd could not be saved: the link was not opened; your changes are kept.',
-  "${title}: created ${path} for '${top}', ${n} net(s) on pins.": "UCF Wizard: created constraints/top.ucf for 'top', 12 net(s) on pins.",
 
   '${PRODUCT} ${VERSION_LABEL} is the version this site serves.': 'Silinx 15.30.0 is the version this site serves.',
   '${PRODUCT} ${VERSION} is up to date (latest release on GitHub: ${latest}).': 'Silinx 15.30.0 is up to date (latest release on GitHub: 15.30.0).',
@@ -173,7 +172,6 @@ const EXAMPLES = {
   'Test bench ${path()} created': 'Test bench sim/tb_top.vhd created',
   'Translated to ${label(lang)} (read-only)': 'Translated to Verilog (read-only)',
   '${made.name} created': 'fa created',
-  "${path.split('/').pop()} created": 'top.ucf created',
   '${named} exists. Replace it?': 'sim/tb_top.vhd exists. Replace it?',
   'Cannot build the design: ${e.message}': 'Cannot build the design: no top',
   'Cannot save the stimuli: ${e.message}': 'Cannot save the stimuli: read only',

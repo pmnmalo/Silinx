@@ -9,7 +9,7 @@ import { PCF } from '../packages/silinx-fpga/src/pcf.js';
 import { LPF } from '../packages/silinx-fpga/src/lpf.js';
 import { CST } from '../packages/silinx-fpga/src/cst.js';
 import { UCF, readConstraints } from '../packages/silinx-fpga/src/constraints.js';
-import { applyAttributes } from '../core/constraints-wizard.js';
+import { applyAttributes } from '../core/pin-planning.js';
 import { resolveBoard } from '../server/devices.js';
 
 const NAMES = ['__proto__', 'constructor', 'toString', 'hasOwnProperty'];
@@ -121,7 +121,7 @@ test('byName and setByName: an own property only, written as one', () => {
   untouched();
 });
 
-test('the wizard\'s attributes (applyAttributes): a net named as an inherited property is its own, or has no pin', () => {
+test('I/O Pin Planning\'s attributes (applyAttributes): a net named as an inherited property is its own, or has no pin', () => {
   const { device } = resolveBoard('icebreaker');
   for (const n of NAMES) {
     assert.throws(() => applyAttributes(device, { x: { loc: '1' } }, JSON.parse(`{"${n}": { "pull": "up" }}`)), { message: `attributes: ${n} has no pin` });

@@ -1,5 +1,5 @@
-// Portuguese strings of the FSM, ASM, Petri net, UCF and Boolean Algebra wizards of New Source (#2082, #2140, #2149:
-// web/js/chart-wizards.js, template-page.js, ucf-wizard.js, tt-wizard.js, core/chart-templates.js; merged into the
+// Portuguese strings of the FSM, ASM, Petri net and Boolean Algebra wizards of New Source (#2082, #2140, #2149:
+// web/js/chart-wizards.js, template-page.js, tt-wizard.js, core/chart-templates.js; merged into the
 // dictionary of i18n.js); a project's name and Replace Project (New Project's, the imports', #3538); Rename Project… (#4641).
 export const WIZARDS_PT = {
   'Check for updates at start-up is off (Help menu); Help > Check for Updates… checks now.': 'A procura de atualizações no arranque está desligada (menu Ajuda); Ajuda > Procurar Atualizações… procura agora.',   // (#6274)
@@ -131,11 +131,8 @@ export const WIZARDS_PT = {
   'A Johnson counter has an even number of states.': 'Um contador Johnson tem um número par de estados.',
   "The template's state boxes, the first one the initial state (after the reset): rename them here; change the chart in the editor.":
     'As caixas de estado do modelo, a primeira o estado inicial (depois do reset): mude-lhes o nome aqui; mude o diagrama no editor.',
-  // the UCF Wizard
-  'UCF Wizard': 'Assistente de UCF', 'Ports and Pins': 'Portos e Pinos', 'Signal': 'Sinal', 'Pin': 'Pino', 'Module:': 'Módulo:',
-  'Assign from Board': 'Atribuir pela Placa', 'e.g. P4': 'p. ex. P4', 'The project has no design module.': 'O projeto não tem módulos de desenho.',
-  'No board selected (Project ▸ Design Properties): type the package pin of each bit of the module\'s ports.':
-    'Nenhuma placa escolhida (Projeto ▸ Propriedades do Desenho): escreva o pino do encapsulamento de cada bit dos portos do módulo.',
+  // (the UCF Wizard's of before, its interface gone, #5877: the others' labels)
+  'Signal': 'Sinal', 'Pin': 'Pino', 'Module:': 'Módulo:',
   // Toolchain Settings (#6800): the project's device's toolchain and programmer, this computer's installed tools
   'Toolchain:': 'Cadeia de ferramentas:', 'This project': 'Este projeto', 'Installed tools (this computer)': 'Ferramentas instaladas (este computador)',
   'Supported devices': 'Dispositivos suportados', 'Xilinx ISE runs:': 'O Xilinx ISE corre:',
@@ -282,18 +279,13 @@ export const WIZARDS_PT_PATTERNS = [
   [/^Inputs: 1 to (\d+) \(there are (\d+)\)\.$/, 'Entradas: 1 a $1 (há $2).'], [/^'(.*)' is not a valid name\.$/, "'$1' não é um nome válido."],
   [/^'(.*)' is used twice\.$/, "'$1' é usado duas vezes."],
   [/^State '(.*)': (.*)\.$/, "Estado '$1': $2."], [/^Two states are named '(.*)'\.$/, "Há dois estados com o nome '$1'."],
-  [/^Each bit of the module's ports on a pin of the (.*): assigned from the board by their names \(clk, led, sw, btn…\) and directions; change them at will\.$/,
-    'Cada bit dos portos do módulo num pino da $1: atribuído pela placa pelos nomes (clk, led, sw, btn…) e pelas direções; mude-os à vontade.'],
   // (a Petri net's places and transitions too, core/petri.js validatePetri, #5185)
   [/^'(.*)' is used twice \((the clock|the reset|input|output|place|transition) and (the clock|the reset|input|output|place|transition)\)$/, (m, n, a, b) => {
     const W = { 'the clock': 'o relógio', 'the reset': 'o reset', input: 'entrada', output: 'saída', place: 'lugar', transition: 'transição' };
     return `'${n}' é usado duas vezes (${W[a]} e ${W[b]})`;
   }],
-  [/^Not assigned: (.*)\.$/, 'Por atribuir: $1.'], [/^The pin (\S+) is given to (\S+) and (\S+)\.$/, 'O pino $1 está dado a $2 e a $3.'],
-  [/^The wizard will create (\S+), the project's constraints file:$/, 'O assistente vai criar $1, o ficheiro de restrições do projeto:'],
   [/^The wizard will create (\S+):$/, 'O assistente vai criar $1:'],
-  // the other families' constraints wizards (#2296): their names, their refusals (core/constraints-wizard.js)
-  [/^(PCF|LPF|CST|CCF|XDC|QSF) Wizard$/, 'Assistente de $1'],
+  // the constraints' refusals of the other families (#2296: core/constraints-check.js, Check Constraints')
   [/^(set_io|LOCATE COMP|IO_LOC) (\S+): (\S+) is not a pin of the (\S+) package \(1…(\d+)\)\.$/, '$1 $2: $3 não é um pino do encapsulamento $4 (1…$5).'],
   [/^(set_io|LOCATE COMP|IO_LOC) (\S+): (\S+) is not a pin of the (\S+) package \(its balls look like A1, B12, AA3\)\.$/, '$1 $2: $3 não é um pino do encapsulamento $4 (as suas esferas são como A1, B12, AA3).'],
   [/^IO_TYPE=(\S+) of (\S+): the pin (\S+) \((\S+)\) is in a bank at ([\d.]+) V on the (.+) \((\S+)\), not ([\d.]+) V\.$/, 'IO_TYPE=$1 de $2: o pino $3 ($4) está num banco a $5 V na $6 ($7), não a $8 V.'],

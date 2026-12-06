@@ -306,14 +306,6 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   or `z`). The generated vectors (exhaustive, random, counting, walking) come in pairs: the bench
   drives the port like an input, then releases it (`Z`) with the same inputs so that the value the
   design drives is checked; any row can be changed by hand.
-- **UCF Wizard** (*Add Source ▸ Implementation Constraints File ▸ Wizard >*): each bit of a module's ports (the
-  top by default) on a pin of the project's board, assigned from the board as I/O Pin Planning's *Auto-assign*
-  (by the names, then the inputs on the switches and the outputs on the LEDs) and changed in a list of the board's
-  pins (with no board: the package pins typed); a pin given twice is refused; it writes the `.ucf`, the project's
-  constraints file when it has none. On the other families it is the device's format's: the **PCF Wizard** (iCE40, a
-  pull-up per pin), the **LPF Wizard** (ECP5), the **CST Wizard** (Gowin, each pin's I/O standard its bank's) and the **CCF Wizard** (GateMate), with
-  the I/O standard, pull and drive their format writes; a pin that is no pin of the package, or an I/O standard at
-  another voltage than its bank's on the board, is refused (Check Constraints says the same of a file edited by hand).
 - **Clocking Wizard** (*Add Source ▸ Clock Manager (DCM / PLL) ▸ Wizard >*): a module with the target device's clock
   manager, a DCM_SP on the Spartan-3E, a PLL_BASE on the Spartan-6, a PLLA on the Gowin GW5A-25A (the Tang Primer 25K:
   up to seven outputs from one VCO, no phase, its outputs on the clock network, no BUFG), for the frequencies asked: the
@@ -385,8 +377,11 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   Sipeed Tang Nano 9K + VGA for VGA); Sipeed Tang Nano 20K (Gowin GW2AR-18C, its pins written as a CST); Sipeed Tang Nano 4K (Gowin GW1NSR-4C, a CST, each pin at its bank's voltage; a Sipeed Tang Nano 4K + VGA for VGA, #6961); Sipeed Tang Nano 1K (Gowin GW1NZ-1, a CST; a Sipeed Tang Nano 1K + VGA for VGA, #6984); Sipeed Tang Primer 20K (Gowin GW2A-18C, a CST; a Sipeed Tang Primer 20K + VGA for VGA) and Sipeed Tang Primer 25K (Gowin GW5A-25A, a CST; a Sipeed Tang Primer 25K + VGA for VGA,
   #6642); Cologne Chip GateMate FPGA Evaluation Board (GateMate, its pins written as a CCF; a Cologne
   Chip GateMate FPGA Evaluation Board + VGA for VGA).
-  Ports are mapped to board resources by name, the UCF is generated, and pins are checked against
-  the board before ISE runs (ISE's bitgen options are the family's: the Elbert V2's and the Spartan-3 Starter Board's
+  Ports are mapped to board resources by name (*Auto-assign from Board*: by the names, then the inputs on the switches
+  and the outputs on the LEDs), each pin, I/O standard, drive, slew and pull set in the table, and the project's
+  constraints file written in its device's format (UCF, PCF, LPF, CST, CCF, XDC, QSF), the board's I/O standards for
+  the pins with none; pins are checked against the board before ISE runs (the Constraints Wizard of before is I/O Pin
+  Planning's, #5877) (ISE's bitgen options are the family's: the Elbert V2's and the Spartan-3 Starter Board's
   bitstreams too, #3869).
 - **ISE processes** beyond the main flow (all of them with the Silinx toolchain too, the Text Power
   Report as an estimate): View

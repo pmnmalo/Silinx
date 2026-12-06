@@ -1,15 +1,15 @@
-// UI: the FSM, ASM and UCF wizards of New Source (#2082), through its Wizard > button: they open at their own pages
+// UI: the FSM and ASM wizards of New Source (#2082), through its Wizard > button: they open at their own pages
 // (no page of the name; the name, the location and the language typed on New Source). FSM: its inputs and outputs,
 // clock and reset (no Moore / Mealy choice: Moore, no output on a transition, #2728), its states and transitions (a state renamed and removed: the transitions follow) -> the
 // diagram opened, its HDL generated, compiled and elaborated with no warnings. ASM: the states chained -> the chart
-// opened, its HDL the same. UCF: the top's bits on the board's pins (assigned from the board, one changed, one
-// given twice refused) -> the project's constraints file; no board: the pins typed. In Portuguese. The plain path
+// opened, its HDL the same. In Portuguese (the UCF
+// Wizard gone, #5877: I/O Pin Planning's). The plain path
 // (Next >) of a drawing in the language chosen on New Source's page.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { TEXTS, untranslated } from './i18n-check.js';
-import { newSourceWizardOf, pickSourceType, waitNewSourcePage, constraintsWizardOf } from './new-source-helpers.js';
+import { newSourceWizardOf, pickSourceType, waitNewSourcePage } from './new-source-helpers.js';
 import { compile, elaborate } from '../../core/compile.js';
 
 let env;
@@ -138,60 +138,6 @@ uiTest('#2082 ASM Wizard:inputs and outputs, the states chained; the chart opene
   assert.deepEqual(await logWarnings(page), []);
 });
 
-uiTest('#2082 UCF Wizard on the Basys2: the top\'s bits on the board\'s pins, one changed, one given twice refused; the project\'s constraints file', E, async (page) => {
-  await makeProject(env, { name: 'UwPj', top: 'adder', board: 'basys2', files: { 'basys2/src/adder.vhd': ADDER } });
-  await page.openProject('UwPj');
-  // (its file in the device's folder, #7200: new-source-helpers.js's constraintsWizardOf writes it at the project's root)
-  page.eval(async () => (await import('/js/ucf-wizard.js')).ucfWizard({ path: 'basys2/constraints/pins.ucf' })).catch(() => {});
-  await page.waitDialog('UCF Wizard');
-  assert.deepEqual(await steps(page), ['Ports and Pins', 'Summary']);
-  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .uw-module').value), 'adder');
-  const rows = () => page.eval(() => [...document.querySelectorAll('.dlg-overlay .uw-pins tr')].slice(1).map((r) => `${r.cells[0].textContent} ${r.cells[1].textContent} ${r.querySelector('.uw-pin')?.value}`));
-  // assigned from the board as I/O Pin Planning's Auto-assign: the inputs on the switches, the outputs on the LEDs
-  const [sw, led] = await page.eval(() => ['Switches', 'LEDs'].map((g) => window.SilinxApp.projectBoard().resources.filter((r) => r.group === g).flatMap((r) => r.pins)));
-  const before = await rows(page);
-  assert.deepEqual(before, [`a in ${sw[0]}`, `b in ${sw[1]}`, `s<1> out ${led[1]}`, `s<0> out ${led[0]}`]);
-  // s<0> on a's pin: refused; then on the third LED
-  const aPin = before[0].split(' ').pop();
-  await page.fill('.dlg-overlay .uw-pin[data-net="s<0>"]', aPin);
-  await page.dialogButton('Next >');
-  await page.waitFor(() => /is given to/.test(document.querySelector('.dlg-overlay .wiz-main').nextElementSibling.textContent), [], { what: 'a pin given twice' });
-  assert.match(await errText(page), new RegExp(`^The pin ${aPin} is given to (a and s<0>|s<0> and a)\\.$`));
-  await page.fill('.dlg-overlay .uw-pin[data-net="s<0>"]', led[2]);
-  await next(page, 'Summary');
-  const preview = await page.eval(() => document.querySelector('.dlg-overlay .uw-preview').textContent);
-  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main').innerText), /^Summary\nThe wizard will create basys2\/constraints\/pins\.ucf, the project's constraints file:/);
-  assert.match(preview, new RegExp(`NET "s<0>"\\s+LOC = "${led[2]}"`));
-  await next(page, null);
-  await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.project.constraints === 'basys2/constraints/pins.ucf', [], { what: 'the constraints file' });
-  assert.equal(await readWs(env, 'UwPj', 'basys2/constraints/pins.ucf'), preview);
-  assert.deepEqual(await logWarnings(page), []);
-});
-
-uiTest('#2082 UCF Wizard with no board: the pins typed; the module chosen', E, async (page) => {
-  await makeProject(env, { name: 'UwNo', top: 'adder', files: { 'xc3s250e/src/adder.vhd': ADDER, 'xc3s250e/constraints/top.ucf': '# mine\n' } });
-  await page.openProject('UwNo');
-  // (its file in the device's folder, #7200: new-source-helpers.js's constraintsWizardOf writes it at the project's root)
-  page.eval(async () => (await import('/js/ucf-wizard.js')).ucfWizard({ path: 'xc3s250e/constraints/more.ucf' })).catch(() => {});
-  await page.waitDialog('UCF Wizard');
-  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main').innerText), /No board selected/);
-  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .uw-assign').disabled), true);
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay input.uw-pin')].map((i) => `${i.dataset.net}=${i.value}`)), ['a=', 'b=', 's<1>=', 's<0>=']);
-  await page.fill('.dlg-overlay .uw-pin[data-net=a]', 'p11');
-  await next(page, 'Summary');
-  const preview = await page.eval(() => document.querySelector('.dlg-overlay .uw-preview').textContent);
-  assert.match(preview, /NET "a"\s+LOC = "P11" ;/);
-  assert.match(preview, /# NET "b"\s+LOC = "" ;  # unassigned/);
-  // the project has a constraints file: this one is added, not made the project's
-  assert.doesNotMatch(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main').innerText), /the project's constraints file/);
-  await next(page, null);
-  await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/constraints/more.ucf', [], { what: 'xc3s250e/constraints/more.ucf opened' });
-  assert.match(await readWs(env, 'UwNo', 'xc3s250e/constraints/more.ucf'), /^# UCF generated by the Silinx UCF Wizard for 'adder' \(xc3s250e-4-cp132\)\n\nNET "a"\s+LOC = "P11" ;\n/);
-  assert.equal(await page.eval(() => window.Silinx.project.constraints), 'xc3s250e/constraints/top.ucf');
-});
-
 uiTest('#2082 New Source ▸ Next > of a drawing: its HDL in the language chosen on the page (an FSM and a Petri net in Verilog; the net, empty, has its HDL at once, #2176)', E, async (page) => {
   await makeProject(env, { name: 'NlPj', top: '' });
   await page.openProject('NlPj');
@@ -223,7 +169,7 @@ uiTest('#2082 New Source ▸ Next > of a drawing: its HDL in the language chosen
   await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/plain_net.v'), [], { what: 'its Verilog', timeout: 15000 });
 });
 
-uiTest('#2082 Portuguese: every page of the FSM, ASM and UCF wizards translated', E, async (page) => {
+uiTest('#2082 Portuguese: every page of the FSM and ASM wizards translated', E, async (page) => {
   await makeProject(env, { name: 'CwPt', top: 'adder', board: 'basys2', files: { 'basys2/src/adder.vhd': ADDER } });
   await page.openProject('CwPt');
   await page.eval(TEXTS);
@@ -235,13 +181,11 @@ uiTest('#2082 Portuguese: every page of the FSM, ASM and UCF wizards translated'
     for (const s of untranslated(en, pt, [/^(x|z|S\d|IDLE|RUN|DONE|clk|rst|in|out)$/, /^\(none\)$/, /·/])) missing.push(`${where}: ${s}`);
     await setLang('en');
   };
-  for (const [type, title] of [['Finite State Machine (FSM)', 'FSM Wizard'], ['Algorithmic State Machine (ASM)', 'ASM Wizard'], [null, 'UCF Wizard']]) {
-    if (type) await newSourceWizardOf(page, type, 'pt_w', title); else await constraintsWizardOf(page, 'pt_w', title);   // (not in New Source, #5873)
-    if (title !== 'UCF Wizard') {
-      await compare(`${title} Template`);
-      await next(page, 'Inputs and Outputs');
-      await ports(page, [['x', 'in', 1], ['z', 'out', 1]]);
-    }
+  for (const [type, title] of [['Finite State Machine (FSM)', 'FSM Wizard'], ['Algorithmic State Machine (ASM)', 'ASM Wizard']]) {
+    await newSourceWizardOf(page, type, 'pt_w', title);
+    await compare(`${title} Template`);
+    await next(page, 'Inputs and Outputs');
+    await ports(page, [['x', 'in', 1], ['z', 'out', 1]]);
     for (;;) {
       const t = await h3(page);
       if (t === 'States and Transitions') { await page.click('.dlg-overlay .cw-tadd'); await compare(`${title} ${t} (a transition)`); await page.click('.dlg-overlay .cw-tdel'); }
