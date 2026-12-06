@@ -782,11 +782,8 @@ async function siteVersion() {
 const servedLabel = v => versionLabel(v.build, v.version);
 const sameBuild = v => servedLabel(v) === VERSION_LABEL;
 
-async function latestRelease() {
-  const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
-  if (!r.ok) throw new Error(r.status === 403 ? 'GitHub rate limit reached, try again later' : `GitHub answered ${r.status}`);
-  return r.json();
-}
+// Silinx's latest release on GitHub (core/silinx-release.js, loaded when the check runs: its own, not a package's, #7537)
+const latestRelease = async () => (await import('/core/silinx-release.js')).latestSilinxRelease(REPO);
 
 // the start-up check's last answer (GitHub allows 60 unauthenticated requests an hour per address:
 // a page reloaded many times would use them up), kept an hour, a failure ten minutes
