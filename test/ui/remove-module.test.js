@@ -241,8 +241,8 @@ uiTest('#7399 a module\'s menu: Remove from Project at once (the file kept, the 
   await page.treeRow('#hier', 'b', { right: true, exact: true });
   const menu = await menuLabels(page);
   assert.ok(!menu.includes('Remove…'), menu.join(' | '));
-  // (Move to Library after Duplicate…, #7430)
-  assert.deepEqual(menu.slice(menu.indexOf('Duplicate…'), menu.indexOf('Duplicate…') + 4), ['Duplicate…', 'Move to Library', 'Remove from Project', 'Remove and Delete Files…']);
+  // (Move to ▸ and Move to Library after Duplicate…, #7430, #7603)
+  assert.deepEqual(menu.slice(menu.indexOf('Duplicate…'), menu.indexOf('Duplicate…') + 5), ['Duplicate…', 'Move to▸', 'Move to Library', 'Remove from Project', 'Remove and Delete Files…']);
   // Remove from Project: at once, no question; the file kept in the project folder, said in the console; the toast's Undo
   await page.click('body > .menu-popup .mi', { text: 'Remove from Project' });
   await page.waitFor(() => ![...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent === 'b'), [], { what: 'b out of the Design pane' });
@@ -287,7 +287,7 @@ uiTest('#7399 a module\'s menu: Remove from Project at once (the file kept, the 
   try {
     await page.treeRow('#hier', 'b', { right: true, exact: true });
     const pt = await menuLabels(page);
-    assert.deepEqual(pt.slice(pt.indexOf('Duplicar…'), pt.indexOf('Duplicar…') + 4), ['Duplicar…', 'Mover para a Biblioteca', 'Remover do Projeto', 'Remover e Apagar Ficheiros…']);
+    assert.deepEqual(pt.slice(pt.indexOf('Duplicar…'), pt.indexOf('Duplicar…') + 5), ['Duplicar…', 'Mover para▸', 'Mover para a Biblioteca', 'Remover do Projeto', 'Remover e Apagar Ficheiros…']);
     assert.ok(!pt.includes('Remover…'), pt.join(' | '));
     await page.click('body > .menu-popup .mi', { text: 'Remover e Apagar Ficheiros…' });
     await page.waitDialog('Remover Fonte');

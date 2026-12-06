@@ -44,6 +44,9 @@ uiTest('#7516 the Library\'s row last, its module its own icon and badge though 
     to.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt }));
     to.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
   });
+  // (a drop that is a move too offers both, #7603: placed as a chip)
+  await page.waitForSelector('body > .menu-popup');
+  await page.click('body > .menu-popup .mi', { text: 'Place on the Bench as a Chip' });
   await page.waitConsole(/^common: its virtual chip U\d+ placed on the bench$/m);
   await page.waitFor(() => [...document.querySelectorAll('#hier .row[data-key^="m:chip:"]')].some((r) => r.dataset.module === 'common'), [], { what: 'the chip\'s row at once' });
   try {
