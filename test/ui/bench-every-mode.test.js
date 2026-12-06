@@ -81,7 +81,7 @@ uiTest('#6838 Design Properties on another board: the bench\'s board the new one
   await makeProject(env, { name: 'BoardSwap', board: 'basys2' });
   await page.openProject('BoardSwap');
   const benchParts = () => page.eval(async () => JSON.parse(await (await fetch('/api/projects/BoardSwap/file?path=bench%2Fbench.circ.json')).text()).parts.map((p) => [p.id, p.type, p.label]));
-  // (the board's label its device's folder, kept when the board changes: #7013)
+  // (the board's label its device's folder, #7013, which follows the board, #7410: back with Undo)
   assert.deepEqual(await benchParts(), [['F1', 'fpga-basys2', 'basys2']]);
   await page.menu('Project', 'Design Properties…');
   await page.waitDialog('Design Properties');
@@ -89,7 +89,8 @@ uiTest('#6838 Design Properties on another board: the bench\'s board the new one
   await page.dialogButton('OK');
   await page.waitNoDialog();
   await page.waitFor((l) => window.__console().split('\n').some((x) => x.includes(l)), ['its bench bench/bench.circ.json: its Digilent Basys2 the Digilent Nexys2 now, where it was'], { what: 'the console\'s line' });
-  assert.deepEqual(await benchParts(), [['F1', 'fpga-nexys2', 'basys2']]);
+  assert.ok(await page.eval(() => window.__console().split('\n').some((x) => x.includes('Its device\'s folder basys2/ renamed nexys2/ with its board.'))), 'the folder\'s rename said');
+  assert.deepEqual(await benchParts(), [['F1', 'fpga-nexys2', 'nexys2']]);
   await page.menu('Edit', 'Undo Design Properties');
   await page.waitFor(() => window.Silinx.project.board === 'basys2', [], { what: 'undo design properties' });
   assert.deepEqual(await benchParts(), [['F1', 'fpga-basys2', 'basys2']]);
