@@ -36,8 +36,9 @@ That's all. Things to know:
   (.zip)…** to load it back, from the zip or from the project's folder, the one with its silinx.json; it also opens a `.silinx.json` project bundle of an earlier version). Clearing the browser's data deletes them.
 - **Or keep them in a folder on your disk** (Chrome or Edge): **File ▸ Open Workspace Folder…**
   (also on the Start page) and choose a folder, for instance a new `Silinx-projects` folder in your
-  Documents. Each project is then an ordinary folder in it (`silinx.json`, `src/`, `sim/`,
-  `constraints/`, and `build/` with the bitstream), the same as Silinx running locally (Way 2): the
+  Documents. Each project is then an ordinary folder in it (`silinx.json`, its bench `bench.circ.json`, a folder
+  per device, `lib/` with the modules they share, and `build/` with the bitstream: [a project's
+  folder](projects.md)), the same as Silinx running locally (Way 2): the
   folder opens there too, and a project's folder can be zipped and handed in. The browser remembers
   the folder; when it asks for permission again, click **Reopen Silinx-projects** on the Start page.
   **File ▸ Copy Browser Projects to the Folder** copies the projects you already had in the browser,

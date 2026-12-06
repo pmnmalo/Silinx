@@ -2,12 +2,13 @@
 // statement checked against the code, so it cannot drift again unseen. A new project's Optimization (docs/PROJECT.md:
 // core/project-defaults.js NEW_IMPL's), the System document's version (core/system-doc.js's header: SYSTEM_VERSION),
 // the PIC24's emulator (docs/ARCHITECTURE.md: the package the code uses), a module the architecture names (one the
-// application imports), the circuit node's fidelity notes (its analog parts are solved).
+// application imports), the circuit node's fidelity notes (its analog parts are solved). The user's guide's project folder
+// (#7549: its bench, a folder per device, lib/).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { NEW_IMPL } from '../core/project-defaults.js';
-import { SYSTEM_VERSION } from '../core/system-doc.js';
+import { SYSTEM_VERSION, BENCH_PATH } from '../core/system-doc.js';
 import { CIRCUIT_FIDELITY } from '../core/system-sim-circuit.js';
 import { UART_DIV, FINE } from '../core/system-sim.js';
 
@@ -58,4 +59,15 @@ test('#5913 docs/SYSTEMS.md: the format\'s version, the windows\' sizes and the 
   assert.doesNotMatch(kinds, /\b(compiledContract|avrContract|circuitContract|terminalContract)\(/);
   assert.doesNotMatch(doc, /its other nodes as the scheduler's adapters/);
   assert.doesNotMatch(doc, /Each engine meets it through its factory/);
+});
+
+test('#7549 the user\'s guide says a project\'s folder as it is: its bench at the root, a folder per device, lib/; not src/, sim/, constraints/ at its root', () => {
+  const one = (f) => read(f).replace(/\s+/g, ' ');
+  const projects = one('docs/user/en/projects.md'), start = one('docs/user/en/getting-started.md');
+  for (const doc of [projects, start]) {
+    assert.ok(doc.includes(`\`${BENCH_PATH}\``), 'its bench named');
+    assert.match(doc, /`lib\/`/);
+    assert.doesNotMatch(doc, /`silinx\.json`[^.]*, its sources in `src\/`|\(`silinx\.json`, `src\/`, `sim\/`/);
+  }
+  assert.match(projects, /`basys2\/src\/`.*`basys2\/sim\/`.*`basys2\/constraints\/`/);
 });

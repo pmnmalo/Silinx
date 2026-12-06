@@ -2,10 +2,14 @@
 
 [User's guide](README.md)
 
-A Silinx project is a folder: its `silinx.json` (the project's settings), its sources in `src/`, its test benches in
-`sim/`, its constraints in `constraints/`, and `build/` with what the tools made, the bitstream among them. This page
-says where projects are kept, how they go from one computer to another, and how their history is kept: by Silinx's own
-versions, or by git and GitHub.
+A Silinx project is a folder. At its root: its `silinx.json` (the project's settings) and its bench, `bench.circ.json`
+(what the project holds: a breadboard and its parts, the boards, the cables between them). Each device on the bench has
+a folder of its own, named after it: a single device project's Basys2 keeps its sources in `basys2/src/`, its test
+benches in `basys2/sim/` and its constraints in `basys2/constraints/`; a multi-device project's boards keep theirs in
+`fpga/`, `pico/`… A Circuit project's drawings are in `src/`. The modules the devices share are in the project's
+**Library**, `lib/` (its test benches in `lib/sim/`; see [the Design pane](designing.md#the-design-pane)), and `build/`
+holds what the tools made, the bitstream among them. This page says where projects are kept, how they go from one
+computer to another, and how their history is kept: by Silinx's own versions, or by git and GitHub.
 
 ## Where projects live
 
