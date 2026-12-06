@@ -333,6 +333,12 @@ export function mountCircuitEditor(container, opts = {}) {
     setLink(file) { M.generatedFile = file; hist.forEach((x, i) => { hist[i] = JSON.stringify(normalizeCircuit({ ...JSON.parse(x), generatedFile: file })); }); },
     fit, print, simulating: () => !!tryIt.sim(), toggleSim, sim: tryIt.sim, partsChanged: () => { if (!destroyed) render(); },   // (partsChanged: its Parts panel drawn again, the project's modules' parts changed, #6839)
     select(ref) { if (!ref?.id || !itemOf(ref.id)) return; pick.set({ kind: ref.kind || 'part', id: ref.id }); render(); },
+    // (a part selected and brought to the middle of the view, the parts' or the components', #7569)
+    reveal(ref) {
+      if (!ref?.id || !itemOf(ref.id)) return; pick.set({ kind: ref.kind || 'part', id: ref.id }); render();
+      const a = world.querySelector(`[data-kind=part][data-id="${CSS.escape(ref.id)}"]`)?.getBoundingClientRect(), b = svg.getBoundingClientRect();
+      if (a && b.width) { fitted = true; view.tx += b.left + b.width / 2 - a.left - a.width / 2; view.ty += b.top + b.height / 2 - a.top - a.height / 2; applyView(); }
+    },
     // (its Properties panel shown: unfolded, over the canvas on a narrow screen, #7568)
     showProperties: () => showSidePanel(root, { fold, button: toolbar.querySelector('.circ-props-btn') }),
     // (several items, #7518: [{ kind, id }…], the first the one its Properties are of)

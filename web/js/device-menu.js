@@ -58,7 +58,9 @@ export function deviceItems({ node = null, task, extra = [], pins = true } = {})
 // FPGA's VHDL-93, VHDL-2008 or Verilog; a microcontroller's base language, #7192) and, a multi-device project's device, its
 // Id (its name, its folder's: core/bench-node.js renameNode, the reserved names refused; a single device's folder follows
 // its board, #7410). `node`: a System's node, else the single device's
-async function deviceProperties(node) {
+/** A device's part on the bench shown (#7569: its row double-clicked; its Properties…, #7568): the bench's Circuit editor
+ *  opened, the part selected and brought into view, its Properties panel shown. */
+export async function deviceProperties(node) {
   const [{ partNodeKind }, { partDef }, { deviceDir }, { openCircuit }] = await Promise.all([import('/core/system-doc.js'),
     import('/core/circuit-parts.js'), import('/core/import-source.js'), import('./drawings.js')]);
   await openCircuit(BENCH_PATH);
@@ -67,8 +69,10 @@ async function deviceProperties(node) {
   const parts = ed.getModel().parts ?? [], id = node?.id ?? deviceDir(S.project);
   const isDevice = (p) => !!partNodeKind(p, partDef(p.type)) && partNodeKind(p, partDef(p.type)) !== 'circuit';
   const p = parts.find((x) => String(x.label || x.id) === id) ?? parts.find(isDevice);
-  if (p) ed.select({ id: p.id });
-  ed.showProperties?.();   // (its Properties panel shown, folded or on a narrow screen, #7568)
+  // (its Properties panel shown first, folded or on a narrow screen, #7568: the canvas as wide as it will be, the part
+  // brought to its middle, #7569)
+  ed.showProperties?.();
+  if (p) (ed.reveal ?? ed.select)({ id: p.id });
 }
 
 // Implement's Program FPGA (its bar's before #5939: iMPACT's, opened beside; one opened before without its Program FPGA to

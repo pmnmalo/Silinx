@@ -33,10 +33,13 @@ uiTest('#6314 a single device project with a shield: the project row its bench, 
   assert.deepEqual(await rows(page), ['AsmUno (bench.circ.json)', '  uno (Arduino Uno)', '    clock.ino', '    clock.hex']);
   const badges = await page.eval(() => [...document.querySelector('#hier .row[data-key="project"]').querySelectorAll('.badge')].map(b => [b.textContent, b.title]));
   assert.deepEqual(badges, [['Circuit', 'Open']]);
-  // (the board's double-click: its program, not the System)
+  // (the board's double-click: the bench, its part selected, #7569; no System document)
   await page.treeRow('#hier', 'uno', { exact: true, dbl: true });
-  await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /clock\.ino/.test(t.textContent)), [], { what: 'clock.ino open' });
+  await page.waitFor(() => window.Silinx.active?.path === 'bench.circ.json' && window.Silinx.active.circuitEditor?.selection().length === 1, [], { what: 'the bench, the board selected' });
   assert.ok(!(await tabs(page)).some(t => /\.sys\.json|System/.test(t)), (await tabs(page)).join(' | '));
+  // (its program: its own row's)
+  await page.treeRow('#hier', 'clock.ino', { exact: true, dbl: true });
+  await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /clock\.ino/.test(t.textContent)), [], { what: 'clock.ino open' });
   // (the project's row: the bench, bench.circ.json as a System's, #6788)
   await page.treeRow('#hier', 'AsmUno', { exact: true, dbl: true });
   await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /bench\.circ\.json/.test(t.textContent)), [], { what: 'the bench open' });

@@ -255,7 +255,8 @@ function systemRow(treeItem, select, project = null) {
   // (a single device project's board opens its program, not the System, #6314: its first row's, a source before its firmware)
   const nodeRow = (n, cls) => { const it = treeItem({ label: n.id, meta: n.board ? `(${boardName(n)})` : '', ico: NODE_ICON[n.kind] || 'system', open: true, key: `node:${f}:${n.id}`, cls, tags: sourceTags(n, n.id), badges: langBadge(n, n.vhdlStandard, (e) => nodeMenu(e, n)),
     onSelect: () => select(nodeSel(f, n)),
-    onOpen: n === single ? () => it.ul.querySelector('.row')?.openIt?.() : () => openBench(f), onContext: e => nodeMenu(e, n) }); return it; };
+    // (its part on the bench, selected and shown, #7569)
+    onOpen: () => import('./device-menu.js').then(m => m.deviceProperties(n)), onContext: e => nodeMenu(e, n) }); return it; };
   // (a bench's row, #6314: its circuit's, named Bench (#6466), its circuit's file beside it)
   // (a multi-device project's, its top, #6633: its menu the System's, its processes; selected, the System's processes)
   const assemblyRow = (a, cls, top = false) => treeItem({ label: treeName('Bench'), meta: `(${a.circuit.split('/').pop()})`, ico: 'circuit', open: true, key: `asm:${a.circuit}`, cls,
