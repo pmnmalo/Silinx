@@ -29,6 +29,7 @@ import { mountCircuitSelect } from './circuit-select.js';
 import { mountCircuitOptions } from './circuit-options.js';
 import { mountCircuitClip } from './circuit-clip.js';
 import { mountCircuitKeys } from './circuit-keys.js';
+import { mountPartMenu } from './circuit-part-menu.js';
 import { mountCircuitTry } from './circuit-try.js';
 import { wireDragStart, wireDragTo, bendRemoved } from './circuit-wire-drag.js';
 import { checkCircuit } from '/core/circuit-check.js';
@@ -134,7 +135,8 @@ export function mountCircuitEditor(container, opts = {}) {
     render();
   }
   // (several items, #7518: deleted together, one Undo)
-  function deleteSelection() { if (!sel || readOnly || trying()) return; const ids = pick.ids(); pick.set(null); applyEdit(ids.length > 1 ? deleteItems(M, ids) : deleteItem(M, ids[0])); }
+  // (a bench's device: its sources asked about, the project's command, #7570: opts.deleteDevices)
+  async function deleteSelection() { if (!sel || readOnly || trying()) return; const ids = pick.ids(); if (await opts.deleteDevices?.(ids)) { pick.set(null); render(); return; } pick.set(null); applyEdit(ids.length > 1 ? deleteItems(M, ids) : deleteItem(M, ids[0])); }
   // (any part, a breadboard with the parts on it, #4065; its wires' ends with it while Keep connections, #4059; several items
   // together about the first part's pin 1, #7518)
   const turnable = () => (pick.many() ? pick.items().some((x) => x.kind !== 'cable') : sel?.kind === 'part');
@@ -197,6 +199,7 @@ export function mountCircuitEditor(container, opts = {}) {
     zoom: (...a) => zoomAt(...a), keyEl: root,
   });
   svg.addEventListener('pointerdown', (e) => {
+    if (e.button === 2) return;   // (the right button: a part's menu, circuit-part-menu.js, #7570; the drawing not drawn again under it)
     root.focus({ preventScroll: true });
     fitted = true;
     const w = toWorld(e.clientX, e.clientY), g = toGrid(w), t = hit(e), sim = tryIt.sim();
@@ -276,6 +279,7 @@ export function mountCircuitEditor(container, opts = {}) {
   }
   function zoomBtn(f) { const r = svg.getBoundingClientRect(); zoomAt(f, r.left + r.width / 2, r.top + r.height / 2); }
   // (its keys, circuit-keys.js)
+  mountPartMenu({ svg, readOnly, trying, select: (id) => pick.set({ kind: 'part', id }), render: () => render(), deleteSelection, showProperties: () => showSidePanel(root, { fold, button: toolbar.querySelector('.circ-props-btn') }) });   // (#7570)
   mountCircuitKeys({ root, readOnly, sel: () => sel, copyable, sim: tryIt.sim, tool: () => tool, draft: () => draft, clip, undo, redo, deleteSelection, stopSim, endWire, setTool, rotateSelection, zoomBtn, fit });
 
   function bounds() {

@@ -6,6 +6,8 @@
 import { t } from './i18n.js';   // (read only inside the patterns' functions: no cycle at load time)
 
 export const CONSOLE_PT = {
+  // (a device deleted from the bench, #7570: its confirmation's title)
+  'Delete Device': 'Apagar Dispositivo',
   // (a device placed on the bench, its command's name: its Undo's, #7536)
   'Make Single Device': 'Tornar Dispositivo Único', 'Make Multi-Device Project': 'Tornar Projeto Multidispositivo',
   // (a processor's breakpoints and Step, #6565: loaded after start-up as this dictionary)
@@ -52,6 +54,11 @@ const serialPin = p => (p === 'not connected in the UCF' ? 'não ligado no UCF' 
 const DIGITS = 'Cada dígito do mostrador mantém o último padrão que mostrou entre os seus refrescamentos, como o seu olho faz na placa real.';
 
 export const CONSOLE_PT_PATTERNS = [
+  // (a device deleted from the bench, its sources out of the project; placed again, back, #7570: core/device-remove.js)
+  [/^(Delete: )?(\S+): its sources (.+) leave the project; its folder (\S+) stays on the disk and in the Files view \(Add to Project, or a device named (\S+) placed again, brings them back\)(\.?)$/,
+    (m, p, id, files, dir, again, dot) => `${p ? 'Apagar: ' : ''}${id}: as suas fontes ${files} saem do projeto; a sua pasta ${dir} fica no disco e na vista Ficheiros (Adicionar ao Projeto, ou um dispositivo chamado ${again} colocado de novo, trá-las de volta)${dot}`],
+  [/^([\s\S]+)\.\n\nDelete (.+)\? One Undo brings it back\.$/, (m, lines, ids) => `${lines.split('\n').map((l) => t(l)).join('\n')}.\n\nApagar ${ids}? Um Anular trá-lo de volta.`],
+  [/^(\S+): its folder's sources (.+) back in the project(?:, (\S+) its top module)?(\.?)$/, (m, id, files, top, dot) => `${id}: as fontes da sua pasta ${files} de volta ao projeto${top ? `, ${top} o seu módulo de topo` : ''}${dot}`],
   // (New Project's lines of a processor board's project, #5756: from web/js/i18n-wizards.js, off the start-up's bundle, #7541)
   // (core/processor-board.js processorProjectText)
   [/^Single device project '(.+)' made for the (.+): its firmware (\S+), which blinks its LED\.$/, "Projeto de dispositivo único '$1' criado para a $2: o seu firmware $3, que faz piscar o seu LED."],

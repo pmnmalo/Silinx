@@ -1,0 +1,94 @@
+// UI (#7570, the maintainer's decision): a device deleted from the bench. With sources (uart-avr's fpga): its row's Delete asks,
+// naming them (they leave the project, its folder stays in the Files view, to be added back); Cancel does nothing; Delete:
+// its part off the bench, its sources out of silinx.json, its folder kept, the console's line; one Undo puts it all back, its
+// top too. With none (its Arduino: its program no HDL source): no question. The Circuit editor's part menu: Properties…
+// and Delete. Placed again: its sources back, its top found. In Portuguese: the question. No warnings.
+import { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { setupUi, uiTest, makeProject } from './harness.js';
+
+let env;
+before(async () => { env = await setupUi(); });
+after(async () => { await env?.teardown?.(); });
+const E = () => env;
+const NAME = 'DevDelete';
+const SRC = ['fpga/debounce.vhd', 'fpga/sevenseg.vhd', 'fpga/uart.vhd', 'fpga/uart_rx.vhd', 'fpga/uart_tx.vhd'];
+const disk = (f) => path.join(env.server.workspace, NAME, f);
+const listed = () => JSON.parse(fs.readFileSync(disk('silinx.json'), 'utf8')).files.map((f) => f.path).sort();
+const part = (label) => JSON.parse(fs.readFileSync(disk('bench.circ.json'), 'utf8')).parts.find((p) => p.label === label) ?? null;
+const until = async (f, what) => { for (let t0 = Date.now(); Date.now() - t0 < 15000; await new Promise((r) => setTimeout(r, 100))) if (f()) return; assert.fail(`timed out waiting for ${what}`); };
+const LINE = `Delete: fpga: its sources ${SRC.join(', ')} leave the project; its folder fpga/ stays on the disk and in the Files view (Add to Project, or a device named fpga placed again, brings them back).`;
+async function rowDelete(page, row, item = 'Delete') {
+  await page.leftTab('design');
+  await page.treeRow('#hier', row, { right: true, exact: true });
+  await page.waitForSelector('body > .menu-popup');
+  await page.click('body > .menu-popup .mi', { text: item });
+}
+const question = (page) => page.eval(() => document.querySelector('.dlg-overlay .msg-text')?.textContent ?? null);
+
+uiTest('#7570 a device deleted from the bench: asked when it has sources, its folder kept, one Undo; none: no question; placed again; Portuguese', E, async (page) => {
+  await makeProject(env, { name: NAME, template: 'uart-avr' });
+  await page.openProject(NAME);
+  await page.leftTab('design');
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'uart'), [], { what: 'its rows' });
+  assert.deepEqual(listed(), SRC);
+  // with sources: asked, naming them; Cancel: nothing done
+  await rowDelete(page, 'fpga');
+  await page.waitFor(() => !!document.querySelector('.dlg-overlay .msg-text'), [], { what: 'the question' });
+  assert.equal(await question(page), `fpga: its sources ${SRC.join(', ')} leave the project; its folder fpga/ stays on the disk and in the Files view (Add to Project, or a device named fpga placed again, brings them back).\n\nDelete fpga? One Undo brings it back.`);
+  await page.click('.dlg-overlay button', { text: 'Cancel' });
+  assert.deepEqual([listed(), part('fpga')?.module], [SRC, 'uart']);
+  // Delete: its part off the bench, its sources out, its folder kept, said
+  await rowDelete(page, 'fpga');
+  await page.waitFor(() => !!document.querySelector('.dlg-overlay .msg-text'), [], { what: 'the question again' });
+  await page.click('.dlg-overlay button', { text: 'Delete' });
+  await page.waitConsole(new RegExp(`^${LINE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm'));
+  await until(() => !part('fpga') && !listed().length, 'deleted');
+  assert.ok(fs.existsSync(disk('fpga/uart.vhd')), 'its folder kept');
+  await page.waitFor(() => ![...document.querySelectorAll('#hier .row .lbl')].some((l) => ['fpga', 'uart'].includes(l.textContent.trim())), [], { what: 'its rows gone' });
+  // one Undo: the device, its sources and its top back
+  await page.menu('Edit', 'Undo Delete fpga');
+  await until(() => part('fpga')?.module === 'uart' && listed().length === SRC.length, 'undone');
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'uart'), [], { what: 'its rows back' });
+  // none (the Arduino: its program, no HDL source): no question
+  await rowDelete(page, 'uno');
+  await until(() => !part('uno'), 'the Arduino deleted');
+  assert.equal(await page.dialogCount(), 0, 'no question');
+  assert.deepEqual(listed(), SRC);
+  await page.menu('Edit', 'Undo Delete uno');
+  await until(() => !!part('uno'), 'the Arduino back');
+  // the Circuit editor's part menu: Properties… and Delete
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .circuit-editor [data-kind=part][data-id=F1]'), [], { what: 'the bench' });
+  const at = await page.eval(() => { const r = document.querySelector('.doc:not([hidden]) .circuit-editor [data-kind=part][data-id=F1]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+  await page.click(at, { button: 'right' });
+  await page.waitForSelector('body > .menu-popup');
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('body > .menu-popup .mi .lbl')].map((m) => m.textContent.trim())), ['Properties…', 'Delete']);
+  await page.click('body > .menu-popup .mi', { text: 'Delete' });
+  await page.waitFor(() => !!document.querySelector('.dlg-overlay .msg-text'), [], { what: 'the part menu\'s question' });
+  await page.click('.dlg-overlay button', { text: 'Delete' });
+  await until(() => !part('fpga') && !listed().length, 'deleted from its part\'s menu');
+  // placed again (its default label fpga, its folder's): its sources back, its top found
+  await page.waitFor(() => { const d = window.SilinxApp.findDoc('circ:bench.circ.json'); return !d?.dirty && d?.circuitEditor && !d.circuitEditor.getModel().parts.some((p) => p.id === 'F1'); }, [], { what: 'the bench shown as written' });
+  await page.eval(async () => {
+    const d = window.SilinxApp.findDoc('circ:bench.circ.json'), m = d.circuitEditor.getModel();
+    d.circuitEditor.applyModel({ ...m, parts: [...m.parts, { id: 'F1', type: 'fpga-basys2', x: 40, y: 0, label: 'fpga' }] }, { mine: true });
+    await (await import('/js/app.js')).flushDoc(d);
+  });
+  await until(() => listed().length === SRC.length && part('fpga')?.module === 'uart', 'its sources and its top back');
+  await page.waitConsole(/^fpga: its folder's sources .+ back in the project, uart its top module\.$/m);
+  // in Portuguese: the question
+  try {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+    await rowDelete(page, 'fpga', 'Apagar');
+    await page.waitFor(() => !!document.querySelector('.dlg-overlay .msg-text'), [], { what: 'a pergunta' });
+    assert.match(await question(page), /^fpga: as suas fontes fpga\/debounce\.vhd, .+ saem do projeto; a sua pasta fpga\/ fica no disco e na vista Ficheiros .+\n\nApagar fpga\? Um Anular trá-lo de volta\.$/);
+    assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .dlg-title span')?.textContent ?? null), 'Apagar Dispositivo');
+    await page.click('.dlg-overlay button', { text: 'Cancelar' });
+  } finally {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  }
+  assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+});

@@ -20,6 +20,10 @@ export async function saveBench(path, m, write) {
   const renames = before ? layoutPlan(sys(before), sys(m), benchRenames(before, m)).renames : [];
   await moveNodeFolders(renames);
   await write();
+  // (a device placed again in a folder of its name: its sources back in the project, its top found, #7570; once the save
+  // is done, the bench no longer changed in its editor when its top is written)
+  const was = new Set(before ? sys(before)?.nodes.map((n) => n.id) ?? [] : []), placed = (sys(m)?.nodes ?? []).filter((n) => !was.has(n.id) && !renames.some((x) => x.to === n.id)).map((n) => n.id);
+  if (placed.length) setTimeout(async () => (await import('./device-remove-ui.js')).addedBack(placed, async (id, mod) => (await import('./system-top-ui.js')).makeNodeTop(mod, (await import('./app.js')).moduleInfo(mod)?.file)));
   if (!renames.length) return;
   uiLog(`${path}: its boards and cables follow ${renames.map((x) => `${x.from} → ${x.to}`).join(', ')}`, 'info');
   await (await import('./project.js')).reloadProject();   // (the Design pane's rows, its nodes')

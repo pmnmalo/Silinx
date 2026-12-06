@@ -1,0 +1,53 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// A device deleted from the bench (#7570, the maintainer's decision): it leaves the project's hierarchy, its folder stays
+// on the disk and in the Files view (nothing deleted): its sources leave silinx.json (no longer compiled nor listed; a
+// drawing's file excluded, as Remove from Project's), the Library's untouched. They come back by Add to Project, or by a
+// device of the folder's name placed again (its sources back, its top when its folder has one root module). The
+// interface's (web/js/device-remove-ui.js) and the MCP server's edit_circuit's; one set of messages. Isomorphic module.
+import { fileEntry, addToProject, removeFromProject } from './project-entries.js';
+import { VIEW_RE } from './view-hdl.js';
+import { inLibrary } from './system-layout.js';
+
+const under = (p, id) => String(p).startsWith(`${id}/`) && !inLibrary(p);
+// a file of a device's folder that is a source: an HDL file, a drawing
+const isSource = (p) => !!fileEntry(p) || VIEW_RE.test(p);
+
+/** The sources the project holds in the folder of the device `id` (`tree`: the project's files): its listed HDL files and
+ *  its drawings not excluded, in the tree's order. */
+export function deviceSources(pj, tree, id) {
+  const listed = new Set((pj.files ?? []).map((f) => f.path)), out = new Set(pj.excluded ?? []);
+  return (tree ?? []).filter((p) => under(p, id) && isSource(p) && (listed.has(p) || (VIEW_RE.test(p) && !out.has(p))));
+}
+
+/** The devices `ids` deleted: the project `pj` (a copy) without their folders' sources; { pj, removed: [{ id, files }] }
+ *  (a device with none left out). */
+export function removeDeviceSources(pj, tree, ids) {
+  const next = structuredClone(pj), removed = [];
+  for (const id of ids) {
+    const files = deviceSources(pj, tree, id);
+    if (!files.length) continue;
+    removeFromProject(next, files);
+    removed.push({ id, files });
+  }
+  return { pj: next, removed };
+}
+
+/** The sources of the folder of the device `id` placed again that the project does not hold: { pj (a copy), files }. */
+export function addDeviceSourcesBack(pj, tree, id) {
+  const next = structuredClone(pj), held = new Set(deviceSources(pj, tree, id));
+  const files = (tree ?? []).filter((p) => under(p, id) && isSource(p) && !held.has(p));
+  for (const p of files) addToProject(next, p);
+  return { pj: next, files };
+}
+
+/** The top module of the device `id` found again: the one root module of the hierarchy (`roots`, the view's roots' names;
+ *  `fileOf(name)` its file) in its folder, or null (none, or several). */
+export function folderTop(roots, fileOf, id) {
+  const mine = roots.filter((r) => under(fileOf(r) ?? '', id));
+  return mine.length === 1 ? mine[0] : null;
+}
+
+/** What a device's deletion does, said (the confirmation's, the console's and the MCP's lines). */
+export const removedText = ({ id, files }) => `${id}: its sources ${files.join(', ')} leave the project; its folder ${id}/ stays on the disk and in the Files view (Add to Project, or a device named ${id} placed again, brings them back)`;
+/** A device placed again, its folder's sources back, said. */
+export const addedBackText = (id, files, top) => `${id}: its folder's sources ${files.join(', ')} back in the project${top ? `, ${top} its top module` : ''}`;

@@ -110,8 +110,9 @@ uiTest('#5878 #5939 a System: each node\'s device items in its menu (an FPGA nod
   const SYS = ['Open'];   // (the bench's Check Bench and Emulate Bench on its own row alone, #7567)
   // (its processes in no task's tree first, #6423: its module's Check Syntax and View RTL Schematic)
   // (no I/O Pin Planning in the Design pane, #6808: the tasks' trees')
-  assert.deepEqual(await rowMenu(page, '#hier', 'fpga'), ['Check Syntax', 'View RTL Schematic', 'Add Source…', 'Properties…', ...SYS]);
-  assert.deepEqual(await rowMenu(page, '#hier', 'uno'), ['Add Source…', 'Properties…', ...SYS]);
+  // (its Delete, the Design pane's, #7570)
+  assert.deepEqual(await rowMenu(page, '#hier', 'fpga'), ['Check Syntax', 'View RTL Schematic', 'Add Source…', 'Properties…', 'Delete', ...SYS]);
+  assert.deepEqual(await rowMenu(page, '#hier', 'uno'), ['Add Source…', 'Properties…', 'Delete', ...SYS]);
   assert.ok((await rowMenu(page, '#hier', 'DevSys')).includes('Check Bench'), 'the project\'s Check Bench');
   await go(page, 'emu');
   await page.waitFor(() => [...document.querySelectorAll('#task-emu-panel .row .lbl')].some((l) => /^fpga /.test(l.textContent)), [], { what: 'Emulate\'s nodes' });

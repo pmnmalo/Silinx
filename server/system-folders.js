@@ -22,6 +22,15 @@ export async function followLinks(name, a, b) {
 
 /** The folders of `plan` ({ renames, removed }) applied to the project `name`: the lines that say what was done. Every
  *  folder named by a node's id (an identifier, nodeDir), joined by the project's safe join (renameFile, deleteFile). */
+// a removed node's folder's sources out of silinx.json (#7570: core/device-remove.js, the interface's): its line, or null
+async function leaveProject(name, tree, id) {
+  const { removeDeviceSources, removedText } = await import('../core/device-remove.js');
+  const r = removeDeviceSources(await P.readProject(name), tree, [id]);
+  if (!r.removed.length) return null;
+  await P.updateProject(name, pj => ({ ...pj, files: r.pj.files, excluded: r.pj.excluded, constraints: r.pj.constraints }));
+  return `${removedText(r.removed[0])} (delete_folders moves it to the trash)`;
+}
+
 export async function applyNodeFolders(name, plan, { deleteFolders = false } = {}) {
   const tree = await P.fileTree(name), lines = [];
   const has = id => tree.some(f => f.toLowerCase().startsWith(`${nodeDir(id).toLowerCase()}/`));
@@ -33,7 +42,8 @@ export async function applyNodeFolders(name, plan, { deleteFolders = false } = {
   }
   for (const id of plan.removed) {
     if (!has(id)) continue;
-    if (!deleteFolders) { lines.push(`folder ${id}/ of the removed node ${id} kept (delete_folders moves it to the trash)`); continue; }
+    // (kept, #7570: its sources out of the project, its folder on the disk to add back)
+    if (!deleteFolders) { lines.push(await leaveProject(name, tree, id) ?? `folder ${id}/ of the removed node ${id} kept (delete_folders moves it to the trash)`); continue; }
     const { trashed } = await P.deleteFile(name, nodeDir(id), { trash: true });
     lines.push(`folder ${id}/ moved to the trash${trashed ? ` (${trashed})` : ''}`);
   }

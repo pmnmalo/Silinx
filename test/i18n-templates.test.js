@@ -43,6 +43,8 @@ const sampled = (tpl) => SAMPLES.some((s) => [0, 1].some((k) => { const x = fill
 
 // a template whose samples do not fit its translation (a closed set of values, a name's form): a real text of it
 const EXAMPLES = {
+  // (a device deleted from the bench, #7570: core/device-remove.js removedText)
+  'Delete: ${removedText(x)}.': 'Delete: fpga: its sources fpga/uart.vhd leave the project; its folder fpga/ stays on the disk and in the Files view (Add to Project, or a device named fpga placed again, brings them back).',
   // (a micro:bit's buttons, #6646)
   'Button ${name} (${pin})': 'Button A (P5)',
   'B1 USER (${pin}, 0 while pressed)': 'B1 USER (PC13, 0 while pressed)',

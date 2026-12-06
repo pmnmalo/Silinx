@@ -813,8 +813,10 @@ device's folder (`basys2`), where its files are. The MCP's `project_info` gives 
 - **A node is a folder** (#5488): its files (an FPGA node's modules, a microcontroller's firmware) in `<id>/`, the
   bench in `bench/`; the edits refuse a firmware outside its node's folder. A node renamed (its part's label, in its
   Properties or by the MCP's `edit_circuit`) renames its folder, its files' entries, the drawings' links and its cables'
-  ends following (#6683); a part removed asks whether its folder goes (to the workspace's `.trash`; the MCP's
-  `delete_folders`), else it is kept. A folder is a path's, in every store (git's and a zip's too): a new node has none
+  ends following (#6683); a part removed keeps its folder on the disk and in the Files view, its sources out of the
+  project (#7570, the maintainer's decision: a question naming them first, one Undo; Add to Project, or a device of the
+  folder's name placed again, brings them back, its top its folder's one root; `core/device-remove.js`); the MCP's
+  `delete_folders` moves the folder to the workspace's `.trash` instead. A folder is a path's, in every store (git's and a zip's too): a new node has none
   until its first file. An FPGA node is built from its folder alone (`build/nodes/<id>/`).
 - **The Design pane** (#5488, #6537): the project's row on top, the **Bench** under it (its circuit's file beside it,
   `bench.circ.json`), and under the Bench one branch per board with its folder's rows: an FPGA node's module and its
