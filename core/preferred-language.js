@@ -27,6 +27,10 @@ export const languageOf = pj => (hdlLanguageOf(pj) === 'verilog' ? 'verilog' : `
 /** A choice's name (VHDL-93, VHDL-2008, Verilog). */
 export const languageName = id => LANGUAGES.find(([x]) => x === id)?.[1] ?? null;
 
+/** An FPGA device's language (#7629): its own (`d`, its part's or its node's `lang` and `vhdlStandard`), else, with none,
+ *  the project `pj`'s Preferred Language (its (default)): vhdl-93, vhdl-2008 or verilog. */
+export const deviceLanguage = (d, pj) => (d?.lang === 'verilog' ? 'verilog' : d?.lang === 'vhdl' ? (String(d.vhdlStandard ?? '') === '2008' ? 'vhdl-2008' : 'vhdl-93') : languageOf(pj));
+
 /** A VHDL source's badge in the project `pj`: VHDL-93 or VHDL-2008. */
 export const vhdlBadge = pj => `VHDL-${vhdlStandard(pj)}`;
 

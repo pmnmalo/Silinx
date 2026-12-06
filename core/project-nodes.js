@@ -5,7 +5,9 @@
 // it uses. Isomorphic module (browser + Node).
 import { projectSystem } from './project-system.js';
 import { nodeFilesOf } from './system-layout.js';
-import { BENCH_PATH } from './system-doc.js';
+import { BENCH_PATH, mcuBoard } from './system-doc.js';
+import { partDefOf } from './circuit-parts.js';
+import { languageOf } from './preferred-language.js';
 
 /** A System node's own files (the project's: its firmware, its circuit; an FPGA node's constraints, an implicit one's
  *  and a System's, #5581), none for the others. */
@@ -21,19 +23,31 @@ const shown = (n, tree) => {
     ...(n.chip ? { chip: n.chip } : {}),   // (a device's own chip, #6840, #7657: its part and package, xc3s250e-cp132)
     module: n.kind === 'fpga' || n.kind === 'design' ? n.module ?? null : null, ...(n.lang != null ? { lang: n.lang } : {}),
     // (its language's details, which its badge says, #7544: an FPGA's VHDL standard, a Python board's runtime)
-    ...(n.vhdlStandard != null ? { vhdlStandard: n.vhdlStandard } : {}), ...(n.runtime != null ? { runtime: n.runtime } : {}), files: nodeFiles(n),
+    ...(n.vhdlStandard != null ? { vhdlStandard: n.vhdlStandard } : {}), ...(n.runtime != null ? { runtime: n.runtime } : {}),
+    ...(n.langDefault ? { langDefault: true } : {}), files: nodeFiles(n),
     // (a design project's node, the one of no device, device null, and the bench's, its circuit at the project's root (#7426):
     // no folder of their own while they have no file there; by their fields, not their kind's name, #6051)
     ...((n.device === null || n.circuit === BENCH_PATH) && !inFolder.length ? {} : { folder: n.id, inFolder }) };
 };
 
+// a bench's parts by their node's id (its text), none when it does not read
+const benchParts = text => { try { return new Map((JSON.parse(text).parts ?? []).map(p => [String(p.label || p.id), p])); } catch { return new Map(); } };
+// an FPGA node whose part has no language of its own (its (default), #7629): the project's Preferred Language, `langDefault`
+// said (a System's normal form gives every FPGA node one, VHDL's); by its part's fields, an FPGA board's or chip's
+function withDefaultLanguage(n, pj, parts) {
+  const p = parts.get(n.id), d = p ? partDefOf(p) : null;
+  if (!p || p.lang != null || !(d?.kind === 'chip' || (d?.kind === 'board' && !mcuBoard(d.board)))) return n;
+  const { vhdlStandard, ...rest } = n, l = languageOf(pj);
+  return { ...rest, lang: l === 'verilog' ? 'verilog' : 'vhdl', ...(l === 'vhdl-2008' ? { vhdlStandard: '2008' } : {}), langDefault: true };
+}
+
 /** A project's nodes: { system (its System document's path, or null), nodes: [{ id, kind, implicit?, board, variant?,
- *  device?, chip? (a device's own chip, #7657), module, lang, vhdlStandard?, runtime?, files, folder and inFolder (a System's node: its folder, the files in it, #5488) }], owned (the files a node uses, shown under it, not among the project's other rows), error
+ *  device?, chip? (a device's own chip, #7657), module, lang, vhdlStandard?, runtime?, langDefault? (#7629: an FPGA's language the project's, none of its own), files, folder and inFolder (a System's node: its folder, the files in it, #5488) }], owned (the files a node uses, shown under it, not among the project's other rows), error
  *  (its System document unreadable, or null) }. `files` the project's paths (its file tree), `texts` their texts (the
  *  System document's at least). A multi-device project with no System document, or one that cannot be read, has no node. */
 export function projectNodes(pj, { files = [], texts = {} } = {}) {
   const { model, system, error } = projectSystem(pj, { files, texts });
-  const nodes = (model?.nodes ?? []).map(n => shown(n, files));
+  const nodes = (model?.nodes ?? []).map(n => shown(withDefaultLanguage(n, pj, benchParts(texts[system])), files));
   return { system, nodes, owned: [...new Set(nodes.flatMap(n => n.files))], error };
 }
 

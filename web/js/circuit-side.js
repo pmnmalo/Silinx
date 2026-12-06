@@ -156,7 +156,7 @@ export function mountCircuitSide(ctx) {
         async (op) => apply((await import('/core/bench-node.js')).editInterface(M(), p.id, op, { path: benchPath() })),
         benchOwn() ? async (to) => apply((await import('/core/bench-node.js')).renameNode(M(), p.id, to, { path: benchPath() }))
           // (a single device's: its folder with it, #7529)
-          : deviceRename()?.(p) ?? null));   // (its node's id, #6683)
+          : deviceRename()?.(p) ?? null, benchOwn()));   // (its node's id, #6683; a multi-device project's device's language its (default), #7629)
       // (a chip of the project's bench: Implement in… one of its devices, #7196)
       if (/^module:/.test(p.type) && benchPath() === 'bench.circ.json' && !readOnly) kids.push(implementInRow(p));
       if (d) kids.push(infoBlock(partInfo(p.type)));

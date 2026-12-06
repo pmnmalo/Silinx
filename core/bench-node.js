@@ -47,6 +47,8 @@ export function setNodeProps(m, id, fields = {}, { path = BENCH_PATH, sources = 
   const out = { ...p };
   // (the settings given, and those the part had, as the node has them now: a default not written)
   for (const k of allowed.filter((x) => x in fields || x in p)) { if (n[k] == null || (typeof n[k] === 'object' && !Object.keys(n[k]).length)) delete out[k]; else out[k] = n[k]; }
+  // (its language taken off, '' or null: none written, though its node has its kind's, #7629: an FPGA's (default))
+  for (const k of ['lang', 'vhdlStandard']) if (fields[k] === '' || fields[k] === null) delete out[k];
   return { model: { ...m, parts: m.parts.map((x, k) => (k === i ? out : x)) }, node: n };
 }
 

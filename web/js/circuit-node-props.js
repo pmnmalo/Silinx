@@ -20,19 +20,25 @@ import { NODE_FIELDS } from '/core/bench-node.js';
 import { readUsbId, usbIdText } from '/core/usb-id.js';
 
 // an FPGA's language field (#7192): its part's lang and VHDL standard as one choice, VHDL-93, VHDL-2008 or Verilog; a
-// change sets both (core/bench-node.js setNodeProps), the same choice nothing
+// change sets both (core/bench-node.js setNodeProps), the same choice nothing. A multi-device project's device's
+// (`inherits`) first (default) (#7629, as Variant's): no language of its own, the project's Preferred Language followed;
+// chosen, its own taken off
 const fpgaLanguageOf = (p) => (p.lang === 'verilog' ? 'verilog' : p.vhdlStandard === '2008' ? 'vhdl-2008' : 'vhdl-93');
-function fpgaLanguage(p, set) {
-  const was = fpgaLanguageOf(p);
-  const sel = h('select', { class: 'circ-node-in', 'data-prop': 'lang' }, ...LANGUAGES.map(([v, t]) => h('option', { value: v, selected: was === v, 'data-no-i18n': 'true' }, t)));
-  sel.addEventListener('change', () => { if (sel.value !== was) set({ lang: sel.value === 'verilog' ? 'verilog' : 'vhdl', vhdlStandard: sel.value === 'vhdl-2008' ? '2008' : '' }); });
+function fpgaLanguage(p, set, inherits = false) {
+  const was = inherits && p.lang == null ? '' : fpgaLanguageOf(p);
+  const sel = h('select', { class: 'circ-node-in', 'data-prop': 'lang' }, ...(inherits ? [h('option', { value: '', selected: was === '' }, '(default)')] : []),
+    ...LANGUAGES.map(([v, t]) => h('option', { value: v, selected: was === v, 'data-no-i18n': 'true' }, t)));
+  sel.addEventListener('change', () => {
+    if (sel.value === was) return;
+    set(sel.value ? { lang: sel.value === 'verilog' ? 'verilog' : 'vhdl', vhdlStandard: sel.value === 'vhdl-2008' ? '2008' : '' } : { lang: '', vhdlStandard: '' });
+  });
   return sel;
 }
 
 // each field: its setting, its label, its choices (none: a text), its own field (its input, `own(p, set)`) if any
 const FIELDS = {
   fpga: [['variant', 'Variant', (b) => (BOARDS.find((x) => x.id === b)?.variants ?? []).map((v) => [v.id, v.id])],
-    ['ps', 'PS program'], ['psMap', 'PS register map'], ['lang', 'HDL language', null, (p, set) => fpgaLanguage(p, set)]],
+    ['ps', 'PS program'], ['psMap', 'PS register map'], ['lang', 'HDL language', null, (p, set, inherits) => fpgaLanguage(p, set, inherits)]],
   mcu: [['firmware', 'Firmware'], ['lang', 'Base language', (b) => (mcuBoard(b)?.langs ?? nodeLangs('mcu')).map((l) => [l, LANG_NAMES[l]])],
     ['runtime', 'Python firmware', (b) => (mcuBoard(b)?.runtimes ?? []).map((r) => [r, RUNTIME_NAMES[r] ?? r])]],
 };
@@ -40,8 +46,9 @@ const FIELDS = {
 /** The node settings' fields of the part `p` (`d` its definition), each changed by `set(fields)` (a promise of
  *  core/bench-node.js's result), its interfaces' by `editIface(op)` (core/bench-node.js editInterface's); none for a part
  *  that is no board's node, or an instrument (its node has no setting here). Its node's id by `rename(id)` when given (a
- *  bench-only project's bench, #6683: its node's id its part's label). */
-export function nodeFields(p, d, set, field, editIface = null, rename = null) {
+ *  bench-only project's bench, #6683: its node's id its part's label); `inherits`: its language may be the project's, a
+ *  multi-device project's device's (#7629: its (default)). */
+export function nodeFields(p, d, set, field, editIface = null, rename = null, inherits = false) {
   const kind = partNodeKind(p, d), out = [];
   if (rename && FIELDS[kind]) {
     const id = h('input', { type: 'text', class: 'circ-node-in', 'data-prop': 'id', value: p.label || p.id, spellcheck: 'false', 'data-no-i18n': 'true' });
@@ -50,7 +57,7 @@ export function nodeFields(p, d, set, field, editIface = null, rename = null) {
   }
   for (const [k, label, choices, own] of FIELDS[kind] ?? []) {
     // (a field of its own: an FPGA's language, #7192, its lang and its VHDL standard set together)
-    if (own) { out.push(field(label, own(p, set))); continue; }
+    if (own) { out.push(field(label, own(p, set, inherits))); continue; }
     const opts = choices?.(d.board) ?? null;
     if (opts && !opts.length) continue;   // (a board with no variants, no Python firmware to choose)
     if ((k === 'ps' || k === 'psMap') && !p[k] && !/zybo|arty-z7|zynq/i.test(d.board)) continue;   // (a Zynq board's alone)

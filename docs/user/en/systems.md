@@ -48,7 +48,9 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
     holds the links of the boards it joins (drawn dashed in the component view). Its program uses `network` and
     `umqtt.simple` as on the real board. Simulate shows the broker's messages, and a line typed there, `topic message`,
     is published.
-- **A board's Properties** (select it) set its node: its **Name** (its folder's), an FPGA's variant and language, a
+- **A board's Properties** (select it) set its node: its **Name** (its folder's), an FPGA's variant and language (its
+  **(default)** first: no language of its own, the project's Preferred Language followed, its badge in the Design pane
+  saying which), a
   microcontroller's firmware (an Intel HEX, `.hex`, or avr-gcc's `.elf`; an `.elf` in the browser edition needs a
   workspace folder, its storage keeping text files only), and its **interfaces**: **+ UART**, **+ GPIO**, **+ SPI**,
   **+ I²C**, each with its fields (a UART's TX and RX, its baud and frame). **Remove Interface** removes one.

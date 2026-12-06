@@ -140,8 +140,11 @@ export async function drawingsAfterLanguage(name, m, id) {
     return r.changed.length ? [`its drawings' HDL made again in ${languageOf(pj)}: ${r.changed.join(', ')}`, ...r.messages] : [];
   }
   const inNode = (f) => relInNode(f, node) != null;
-  if (p.lang === 'vhdl' || p.lang === 'verilog') {
-    const lang = p.lang === 'verilog' ? 'verilog' : p.vhdlStandard === '2008' ? 'vhdl-2008' : 'vhdl-93';
+  // (an FPGA's: its own language, or with none (its (default), #7629) the project's; an FPGA by its board, no processor's)
+  const { mcuBoard } = await import('../core/system-doc.js');
+  const { partDefOf } = await import('../core/circuit-parts.js');
+  if (p.lang === 'vhdl' || p.lang === 'verilog' || (p.lang == null && !mcuBoard(partDefOf(p)?.board))) {
+    const lang = (await import('../core/preferred-language.js')).deviceLanguage(p, pj);
     const r = await DS.drawingsInLanguage(P, name, lang, { only: inNode });
     return r.changed.length ? [`${node}: its drawings' HDL made again in ${lang}: ${r.changed.join(', ')}`, ...r.messages] : [];
   }
@@ -279,7 +282,7 @@ export const CIRCUIT_TOOLS = [
   },
   {
     name: 'edit_circuit', title: 'Edit a digital circuit',
-    description: 'Edit a circuit (.circ.json) as its editor does, operations in order (one refused: none done): add { type, at, rot, label, id } (pin 1 there; a breadboard: hole a1); move { id, at, keep }; rotate { id, by, keep } (wire ends follow unless keep); copy { id, by }; delete { id } (wires stay); wires { style: direct | orthogonal | curved }; wire { from, to, via, color, id }; cable { a, b, id } (node.interface ends); reconnect { id, end, at } (a wire\'s end); reshape { id, via }; set { id, label, color, on, hz, hold, retrigger, temp, circuit_parts\' values, sense, choices, settings (ohms "4k7"), a board\'s settings: firmware, module… }; interface (see op). Written, its HDL remade, its check returned.',
+    description: 'Edit a circuit (.circ.json) as its editor does, operations in order (one refused: none done): add { type, at, rot, label, id } (pin 1 there; a breadboard: hole a1); move { id, at, keep }; rotate { id, by, keep } (wires follow unless keep); copy { id, by }; delete { id } (wires stay); wires { style: direct|orthogonal|curved }; wire { from, to, via, color, id }; cable { a, b, id } (node.interface ends); reconnect { id, end, at }; reshape { id, via }; set { id, label, color, on, hz, hold, retrigger, temp, circuit_parts\' values, sense, choices, settings (ohms "4k7"), a board\'s settings: firmware, module, lang (\'\' its default)… }; interface (see op). Written, its HDL remade, checked.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT, path: STR('The circuit: a .circ.json file of the project.'),
       operations: { type: 'array', maxItems: 200, items: { type: 'object', properties: { op: { type: 'string', enum: OPS, description: 'interface { id, add: { kind, name… } | change: name, fields | remove: name }: a board\'s interface added, changed or removed, as its Properties do; template { template, params }: Templates…, new_source\'s circuit templates, below the rest.' }, at: POINT, from: POINT, to: POINT, ids: { type: 'array', items: { type: 'string' }, description: 'move, rotate, copy, delete: several items together (a selection) for id; move\'s by [dx, dy] for at; turned about the first part\'s pin 1' }, spiHz: { type: ['number', 'null'], description: 'set with no id: a System bench\'s SPI clock, Hz (null: 3.125 MHz)' } } }, description: 'rot, rotate\'s by: quarter turns clockwise; copy\'s by: [dx, dy]; set: a switch\'s on (a DIP\'s a list or { lever, on }), a clock\'s hz, a colour (red, black, blue, green, yellow, orange, white, purple; a wire\'s default red to VCC, black to GND, or blue).' },
