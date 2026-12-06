@@ -110,7 +110,7 @@ export const NEW_SOURCE_TOOLS = [
       project: PROJECT, type: { type: 'string', enum: Object.keys(TYPES), description: 'The source\'s type.' },
       name: STR('Its file name, without the extension (letters, digits, _ and -; a letter first).'),
       location: STR('Its folder in the project (default: src, sim for a test bench).'),
-      node: STR('A System\'s node, the source in its folder (default: the location\'s, else the first FPGA node); bench: the bench\'s own module, at the project\'s root (src/, a test bench sim/), any project\'s; lib: a Library module, shared by every device and the bench (lib/, a test bench lib/sim/).'),
+      node: STR('A System\'s node, the source in its folder (default: the location\'s, else the first FPGA node); bench: the bench\'s own module (src/, sim/); lib: a Library module, shared (lib/, lib/sim/).'),
       language: { type: 'string', enum: SOURCE_LANGUAGE_VALUES, description: 'Its language (a module, a test bench, a drawing), as New Source\'s four (#6801): project (the Preferred Language, the default), vhdl-93, vhdl-2008 or verilog, kept as its own; vhdl and verilog as before (the project\'s when it is its HDL).' },
       module: STR('A module: its name (default: the file name). A test bench: the module it tests (default: the project\'s top).'),
       architecture: STR('A VHDL module: its architecture\'s name (default Behavioral).'),
