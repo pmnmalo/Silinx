@@ -13,6 +13,22 @@ export function parseFrame(frame) {
   return m ? { bits: Number(m[1]), parity: m[2].toUpperCase(), stop: Number(m[3]) } : null;
 }
 
+/** A UART frame's levels on its line, its start bit first (#6263: the AVR's, the RP2040's and the ESP32's transmitters):
+ *  `byte`'s data bits, the least significant first, its parity bit (an even or odd count of ones with it; none for N),
+ *  its stop bits; `f` parseFrame's ({ bits, parity, stop }). */
+export function uartFrameBits(byte, { bits = 8, parity = 'N', stop = 1 } = {}) {
+  const data = Array.from({ length: bits }, (_, i) => (byte >> i) & 1);
+  const par = parity === 'N' ? [] : [data.reduce((a, x) => a ^ x, parity === 'O' ? 1 : 0)];
+  return [0, ...data, ...par, ...Array(stop).fill(1)];
+}
+
+/** A line's level at `t` from the levels sent on it ([{ t, value }] in time order), `idle` before the first. */
+export function lineLevelAt(sent, t, idle = 1) {
+  let v = idle;
+  for (const b of sent) { if (b.t > t) break; v = b.value; }
+  return v;
+}
+
 // a time in ps as the console says it (µs, three decimals)
 export const usText = (ps) => `${(ps / 1e6).toFixed(3)} µs`;
 const hex = (b) => `0x${b.toString(16).toUpperCase().padStart(2, '0')}`;

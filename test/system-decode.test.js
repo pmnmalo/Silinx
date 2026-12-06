@@ -3,7 +3,7 @@
 // glitch, a break, a line unknown; the frames' text; a scheduler's links decoded (an AVR and the uart example's FPGA).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { UartLinkDecoder, decodeUart, parseFrame, uartWarnings, linkTraffic, byteText, usText, decodeSpi, wiredAnd } from '../core/system-decode.js';
+import { UartLinkDecoder, decodeUart, parseFrame, uartWarnings, linkTraffic, byteText, usText, decodeSpi, wiredAnd, uartFrameBits, lineLevelAt } from '../core/system-decode.js';
 import { SystemSim } from '../core/system-sim.js';
 import { AvrNode, loadAvr8js } from '../core/system-sim-avr.js';
 import { echoProgram } from './avr-asm.mjs';
@@ -43,6 +43,23 @@ test('known frames: their bytes at their start bits\' times, 8N1, 7E2, 8O1', () 
   d.flush(1e10);
   assert.deepEqual(d.take().map((b) => b.byte), [1, 2, 3]);
   assert.deepEqual(d.take(), [], 'taken');
+});
+
+test('#6263 a frame\'s levels (the transmitters\' one helper): start, data LSB first, parity, stop; read back by the decoder; a line\'s level at a time', () => {
+  assert.deepEqual(uartFrameBits(0x41, parseFrame('8N1')), [0, 1, 0, 0, 0, 0, 0, 1, 0, 1]);
+  assert.deepEqual(uartFrameBits(0x41, parseFrame('8E1')), [0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 1]);   // (two ones: even, 0)
+  assert.deepEqual(uartFrameBits(0x41, parseFrame('8O2')), [0, 1, 0, 0, 0, 0, 0, 1, 0, 1, 1, 1]);
+  assert.deepEqual(uartFrameBits(0x07, parseFrame('7E1')), [0, 1, 1, 1, 0, 0, 0, 0, 1, 1]);   // (three ones: even, 1)
+  assert.deepEqual(uartFrameBits(0xff, parseFrame('5N1')), [0, 1, 1, 1, 1, 1, 1]);   // (its five low bits)
+  // (every byte in every frame read back as it was sent, no error)
+  for (const frame of ['8N1', '8E1', '8O1', '7E2', '5O2', '6N2']) {
+    const f = parseFrame(frame), bit = 1e12 / 9600, sent = [], changes = [0, 1];
+    let t = bit;
+    const bytes = [0, 37, 74, 111, 148, 185, 222, 255];
+    for (const b of bytes) for (const v of uartFrameBits(b, f)) { sent.push({ t, value: v }); changes.push(t, v); t += bit; }
+    assert.deepEqual(decodeUart(changes, { baud: 9600, frame, now: t + bit }).map(x => [x.byte, x.error]), bytes.map(b => [b & ((1 << f.bits) - 1), null]), frame);
+    assert.deepEqual([lineLevelAt(sent, 0), lineLevelAt(sent, bit), lineLevelAt(sent, bit * 1.5), lineLevelAt(sent, bit * 2), lineLevelAt([], 5, 0)], [1, 0, 0, sent[1].value, 0]);
+  }
 });
 
 test('a framing error, a parity error, a wrong baud: the bytes flagged, their warnings', () => {

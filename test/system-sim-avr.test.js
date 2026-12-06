@@ -11,6 +11,7 @@ import { SystemSim } from '../core/system-sim.js';
 import { UartDecoder, uartFrames } from '../core/uart.js';
 import { avrElf, echoProgram, intelHex } from './avr-asm.mjs';
 import { bytesOf, uartNode } from './system-sim-lib.mjs';
+import { decodeUart } from '../core/system-decode.js';
 
 await loadAvr8js();   // (avr8js, before an AvrNode is made: core/system-sim-avr.js, #4701)
 
@@ -94,6 +95,33 @@ test('a framing error, a byte not read: their warnings', () => {
   deaf.setPin('D0', 1);
   runNode(deaf, 9e9, (x, take) => { take(x.advanceTo(1e9)); for (const s of uartFrames([1, 2], BIT)) { take(x.advanceTo(1e9 + s.dt)); x.setPin('D0', s.level); } });
   assert.deepEqual(deaf.messages().map((m) => m.text), ['D0 (RX): a byte lost (the one before it not read)']);
+});
+
+test('#6263 D0\'s parity checked: UPE0 set with a byte of the wrong parity, said, cleared with one of the right; D1\'s frames sent with its parity', () => {
+  const n = hexNode();
+  n.setPin('D0', 1);
+  n.advanceTo(3e9);
+  // (the program's USART set to 8E1, its UCSR0C's UPM01, after its own set-up)
+  n.cpu.data[usart0Config.UCSRC] |= 0x20;
+  const out = [0, 1];
+  const send = (from, byte, wrong) => {
+    const data = Array.from({ length: 8 }, (_, i) => (byte >> i) & 1), even = data.reduce((a, x) => a ^ x, 0);
+    for (const [i, v] of [0, ...data, wrong ? 1 - even : even, 1].entries()) { for (const c of n.advanceTo(from + i * BIT)) if (c.pin === 'D1') out.push(c.t, c.value); n.setPin('D0', v); }
+  };
+  const upe = () => n.cpu.data[usart0Config.UCSRA] & 0x04;
+  send(3e9, 0x41, false);
+  for (const c of n.advanceTo(5e9)) if (c.pin === 'D1') out.push(c.t, c.value);
+  assert.deepEqual([upe(), n.messages()], [0, []]);
+  send(5e9, 0x43, true);   // (three ones, its parity bit 0: odd)
+  for (const c of n.advanceTo(7e9)) if (c.pin === 'D1') out.push(c.t, c.value);
+  assert.equal(upe(), 0x04);
+  assert.deepEqual(n.messages().map((m) => [m.kind, m.text]), [['warning', 'D0 (RX): a parity error (even parity) at 9615 baud: 0x43 received']]);
+  send(7e9, 0x07, false);
+  for (const c of n.advanceTo(11e9)) if (c.pin === 'D1') out.push(c.t, c.value);
+  assert.deepEqual([upe(), n.messages()], [0, []]);
+  // (each byte echoed plus one in 8E1, its parity right: the decoder finds no error)
+  const got = decodeUart(out, { baud: 9615, frame: '8E1', now: 11e9 }).filter((b) => b.t > 3e9);
+  assert.deepEqual(got.map((b) => [b.byte, b.error]), [[0x42, null], [0x44, null], [0x08, null]]);
 });
 
 test('the pins: the board\'s, each an input and an output; a pull-up, a floating input, an input copied', () => {
