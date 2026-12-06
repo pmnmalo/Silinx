@@ -26,6 +26,9 @@ export const PROJECT_PT_PATTERNS = [
   [/^Project "(.+)" opened \(the (.+) board\)\.$/, 'Projeto "$1" aberto (a placa $2).'],   // (a processor board's, #5756)
   // (its files moved into its device's folder as it opened, #7013: core/device-folder.js deviceFolderLine)
   [/^Project "(.+)": its files moved into its device's folder, (\S+)\/ \((.+)\), its version before kept\.$/, 'Projeto "$1": os seus ficheiros foram movidos para a pasta do seu dispositivo, $2/ ($3), guardada antes a sua versão.'],
+  // (its bench moved to its root, format 4's, #7426; the modules its devices list moved into its Library, #7428)
+  [/^Project "(.+)": its bench moved to its root, (\S+) \((\S+) before\), its version before kept\.$/, 'Projeto "$1": a sua bancada foi movida para a sua raiz, $2 ($3 antes), guardada antes a sua versão.'],
+  [/^Project "(.+)": the modules its devices list moved into its Library, lib\/ \((.+)\), its version before kept\.$/, 'Projeto "$1": os módulos que os seus dispositivos listam foram movidos para a sua Biblioteca, lib/ ($2), guardada antes a sua versão.'],
   // (its device's folder renamed with its board, #7410: core/device-folder.js folderMovedLine)
   [/^Its device's folder (\S+)\/ renamed (\S+)\/ with its (board|device)\.$/, (m, a, b, w) => `A pasta do seu dispositivo, ${a}/, mudou de nome para ${b}/ com ${w === 'board' ? 'a sua placa' : 'o seu dispositivo'}.`],
   // New Source… (web/js/new-source.js): its type, its language
