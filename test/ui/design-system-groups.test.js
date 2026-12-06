@@ -27,7 +27,8 @@ const groups = (page) => page.eval(() => {
   const row = (li) => (isNode(li) ? [lbl(li), [...li.querySelectorAll(':scope > ul > li')].map(lbl)] : lbl(li));
   return kids.map(row);
 });
-const fileGrid = (page) => page.eval(() => { const g = document.querySelector('.dlg-overlay .form-grid'); return [g.querySelectorAll('input')[1].value, g.querySelector('select')?.value]; });
+// (its Location, the list of places, and its language, More options' preset to the place's, #7592)
+const fileGrid = (page) => page.eval(() => [document.querySelector('.dlg-overlay .form-grid select').value, document.querySelector('.dlg-overlay .more-options-body select')?.value]);
 const warnings = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR)/.test(l)));
 
 async function newSourcePlace(page) {

@@ -71,7 +71,7 @@ uiTest('#6839 #6834 a project of HDL alone: its bench (the project\'s row) offer
   await makeProject(env, { name: 'BenchMods', board: 'basys2', files: { 'basys2/src/inc2.vhd': INC2 } });
   await page.openProject('BenchMods');
   await page.leftTab('design');
-  await page.waitFor(() => document.querySelector('#hier .row[data-key="project"] .meta')?.textContent.includes('bench.circ.json'), [], { what: 'the project its bench' });
+  await page.waitFor(() => document.querySelector('#hier .row[data-key="project"]')?.title === 'bench.circ.json', [], { what: 'the project its bench' });
   await page.eval(() => document.querySelector('#hier .row[data-key="project"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
   await page.waitFor(() => window.Silinx.active?.path === 'bench.circ.json' && document.querySelector('.doc:not([hidden]) .circuit-editor .circ-lib-part[data-part="module:inc2"]'), [], { what: 'the bench\'s Project modules' });
   // (placed on the bench beside its board: drawn, its Check with no warning)

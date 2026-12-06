@@ -40,9 +40,9 @@ const FSM = JSON.stringify({ name: 'ctl', lang: 'vhdl', states: [{ id: 's0', nam
   transitions: [{ from: 's0', to: 's1', cond: 'go' }, { from: 's1', to: 's0', cond: '' }], moore: { s1: { led: '1' } } });
 
 uiTest('#6157 #6158 an Arduino\'s single device project: its shield [Circuit] alone (Open), one row (the project\'s, its bench, #6314, #6834), the project\'s menu; its state diagram [FSM] [C]', E, async (page) => {
-  await open(page, { name: 'BadgesUno', template: 'blinky-arduino', files: { 'uno/ctl.fsm.json': FSM } }, 'BadgesUno (bench.circ.json)');
-  assert.deepEqual(await badges(page, ['BadgesUno (bench.circ.json)', 'ctl']), {
-    'BadgesUno (bench.circ.json)': [['Circuit', 'Open']], 'ctl': [['FSM', 'Open'], ['C', 'Generated from the state diagram']] });
+  await open(page, { name: 'BadgesUno', template: 'blinky-arduino', files: { 'uno/ctl.fsm.json': FSM } }, 'BadgesUno');
+  assert.deepEqual(await badges(page, ['BadgesUno', 'ctl']), {
+    'BadgesUno': [['Circuit', 'Open']], 'ctl': [['FSM', 'Open'], ['C', 'Generated from the state diagram']] });
   assert.ok(!(await labels(page)).includes('bench.circ.json'), 'its drawing one row');
   // (no HDL file of the shield written when the project opens, nor said, #6160)
   await page.waitFor(() => document.querySelectorAll('#console-log .ln').length > 0, [], { what: 'the console' });
@@ -56,8 +56,8 @@ uiTest('#6157 #6158 an Arduino\'s single device project: its shield [Circuit] al
 });
 
 uiTest('#6157 #6158 a Pico\'s single device project: its shield [Circuit] alone, one row', E, async (page) => {
-  await open(page, { name: 'BadgesPico', template: 'blinky-pico' }, 'BadgesPico (bench.circ.json)');
-  assert.deepEqual(await badges(page, ['BadgesPico (bench.circ.json)']), { 'BadgesPico (bench.circ.json)': [['Circuit', 'Open']] });
+  await open(page, { name: 'BadgesPico', template: 'blinky-pico' }, 'BadgesPico');
+  assert.deepEqual(await badges(page, ['BadgesPico']), { 'BadgesPico': [['Circuit', 'Open']] });
   assert.ok(!(await labels(page)).includes('bench.circ.json'));
   assert.deepEqual(await problems(page), []);
 });

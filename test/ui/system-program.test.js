@@ -59,7 +59,7 @@ uiTest('#5489 Program All and Program Node: the FPGA, then the Uno on the board 
   await page.openProject('SysProg');
   await page.leftTab('design');
   // (the project its bench, its top row, #6834, #6877)
-  await page.waitFor(() => document.querySelector('#hier .row[data-key="project"] .meta')?.textContent.includes('bench.circ.json'), [], { what: 'the System\'s bench, its top row' });
+  await page.waitFor(() => document.querySelector('#hier .row[data-key="project"]')?.title === 'bench.circ.json', [], { what: 'the System\'s bench, its top row' });
   // (a node's Program Node before its Emulate Node, #5581)
   for (const [row, last, tail] of [['fpga', 'Program Node', ['Program Node', 'Try it', 'Simulate Node', 'Emulate Node', 'Emulate Behavioral Model (RTL)', 'Emulate Post-Synthesis Model', 'Emulate Post-Translate Model', 'Emulate Post-Map Model', 'Emulate Post-Place & Route Model']], ['uno', 'Program', ['Program', 'Try it', 'Simulate Node', 'Emulate Node']], ['SysProg', 'Program All', ['Program All']]]) {
     await page.treeRow('#hier', row, { exact: true });
@@ -128,7 +128,7 @@ uiTest('#5448 Program Node of an Uno the local server does not see: Web Serial c
   await page.openProject('SysWeb');
   await page.leftTab('design');
   // (the project its bench, its top row, #6834, #6877)
-  await page.waitFor(() => document.querySelector('#hier .row[data-key="project"] .meta')?.textContent.includes('bench.circ.json'), [], { what: 'the System\'s bench, its top row' });
+  await page.waitFor(() => document.querySelector('#hier .row[data-key="project"]')?.title === 'bench.circ.json', [], { what: 'the System\'s bench, its top row' });
   await page.eval(FAKE_SERIAL);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await page.treeRow('#hier', 'uno', { exact: true });
@@ -166,7 +166,7 @@ uiTest('#6236 an untrusted project\'s Program Node and Program All refused befor
   await page.openProject('SysTrust');
   await page.leftTab('design');
   // (the project its bench, its top row, #6834, #6877)
-  await page.waitFor(() => document.querySelector('#hier .row[data-key="project"] .meta')?.textContent.includes('bench.circ.json'), [], { what: 'the System\'s bench, its top row' });
+  await page.waitFor(() => document.querySelector('#hier .row[data-key="project"]')?.title === 'bench.circ.json', [], { what: 'the System\'s bench, its top row' });
   await page.eval(FAKE_SERIAL);
   const refusal = 'project \'SysTrust\' came from outside (imported): programming the boards runs only once you trust it (Trust Project, in the console when the project opens)';
   const errs = async () => (await page.consoleText()).split('\n').filter((l) => /^(WARNING|ERROR)/.test(l));

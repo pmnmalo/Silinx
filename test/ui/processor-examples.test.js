@@ -110,11 +110,11 @@ uiTest('#5874 New Project from uart-pico: the Pico with its shield (the project 
   const r = await make(page, { name: 'UartPico', example: 'uart-pico', tab: 'main.py', type: 'rp2040' });
   assert.deepEqual([r.project.board, r.project.system], ['pico', { simulate: { stimulus: 'uart.stim.json', ms: 1200 } }]);
   assert.ok(!r.summary.includes('Python:'), r.summary);
-  await page.waitFor(() => document.querySelector('#hier .row[data-key="project"] .meta')?.textContent.includes('bench.circ.json'), [], { what: 'the project row its bench' });
+  await page.waitFor(() => document.querySelector('#hier .row[data-key="project"]')?.title === 'bench.circ.json', [], { what: 'the project row its bench' });
   // (its rows: the project's, its bench, its circuit one row, the board's node under it and its program: no shield folder
   // row, no file row bench.circ.json, #6158, #6212, #6314)
   const rows = await page.eval(() => [...document.querySelectorAll('#hier .row')].map(r => `${r.querySelector('.lbl')?.textContent.trim()} ${r.querySelector('.meta')?.textContent.trim() || ''}`.trim()));
-  assert.deepEqual(rows, ['UartPico (bench.circ.json)', 'pico (Raspberry Pi Pico)', 'main.py']);
+  assert.deepEqual(rows, ['UartPico', 'pico (Raspberry Pi Pico)', 'main.py']);
   assert.ok((await page.consoleText()).includes('Single device project \'UartPico\' made from the example uart-pico for the Raspberry Pi Pico: its firmware pico/main.py.'));
   assert.deepEqual(await warnings(page), []);
 });

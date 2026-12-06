@@ -109,7 +109,8 @@ uiTest('#5878 #5939 #7606 a System: each node\'s device items in its menu (an FP
   await makeProject(env, { name: 'DevSys', template: 'uart-avr' });
   await page.openProject('DevSys');
   await page.leftTab('design');
-  await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length === 2, [], { what: 'the nodes' });
+  // (the nodes' and the project's, its bench's own [Add Source], #7593)
+  await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length === 3, [], { what: 'the nodes' });
   // (#7606: Open first (the bench; its Check Bench and Emulate Bench on its own row alone, #7567), its device's items, its
   // processes in no task's tree last (#6423: its module's Check Syntax and View RTL Schematic))
   // (no I/O Pin Planning in the Design pane, #6808: the tasks' trees')

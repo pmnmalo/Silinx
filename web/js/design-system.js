@@ -161,7 +161,7 @@ export function topRow(treeItem, select, { dev, menu, project = null }) {
   // (its [Add Source]: a design project's, its device's; another's, the bench's own modules, #7427)
   const benchTags = design ? sourceTags(n) : sourceTags({ bench: true }, 'bench');
   const bench = b && (project ? projectRow(treeItem, project, b, { tags: benchTags, sel: design ? { type: 'device' } : { type: 'circ', file: b } })
-    : treeItem({ label: treeName('Bench'), meta: `(${b.split('/').pop()})`, ico: 'circuit', open: true, key: `asm:${b}`, tags: benchTags,
+    : treeItem({ label: treeName('Bench'), title: b, ico: 'circuit', open: true, key: `asm:${b}`, tags: benchTags,
       badges: [{ text: 'Circuit', base: true, title: 'Open', open: () => openCircuit(b), context: design ? menu : e => circuitMenu(e, b) }], source: { file: b, pair: true },
       onSelect: () => select(design ? { type: 'device' } : { type: 'circ', file: b }), onOpen: () => openCircuit(b), onContext: design ? menu : e => circuitMenu(e, b) }));
   if (bench && design) return { item: bench, outer: bench, project: !!project, owned: [b], fill: null };
@@ -183,7 +183,8 @@ function projectRow(treeItem, project, file, { tags = [], extra = [], sel = null
     const own = sel ? (await import('./processes.js')).rowMenuProcesses(sel) : [];
     project.menu(e, [...own, ...(typeof extra === 'function' ? extra() : extra)]);
   };
-  return treeItem({ label: project.name, meta: `(${file.split('/').pop()})`, ico: 'circuit', open: true, key: 'project', mark: project.mark, tags,
+  // (its file its tip, not on the row, as a module's, #7576, #7593)
+  return treeItem({ label: project.name, title: file, ico: 'circuit', open: true, key: 'project', mark: project.mark, tags,
     // (no source of its own: as the project's row before, never one of several rows selected, #5720, #6877)
     badges: [{ text: 'Circuit', base: true, title: 'Open', open: () => openCircuit(file), context: menu }],
     onSelect: sel ? () => project.as(sel) : project.select, onOpen: () => openCircuit(file), onContext: menu });
@@ -260,14 +261,16 @@ function systemRow(treeItem, select, project = null) {
     onOpen: () => import('./device-menu.js').then(m => m.deviceProperties(n)), onContext: e => nodeMenu(e, n) }); return it; };
   // (a bench's row, #6314: its circuit's, named Bench (#6466), its circuit's file beside it)
   // (a multi-device project's, its top, #6633: its menu the System's, its processes; selected, the System's processes)
-  const assemblyRow = (a, cls, top = false) => treeItem({ label: treeName('Bench'), meta: `(${a.circuit.split('/').pop()})`, ico: 'circuit', open: true, key: `asm:${a.circuit}`, cls,
+  // (its file its tip, #7593; the project's bench's its [Add Source], the bench's own modules, #7427)
+  const assemblyRow = (a, cls, top = false) => treeItem({ label: treeName('Bench'), title: a.circuit, ico: 'circuit', open: true, key: `asm:${a.circuit}`, cls, tags: a.circuit === BENCH_PATH ? sourceTags({ bench: true }, 'bench') : [],
     badges: [{ text: 'Circuit', base: true, title: 'Open', open: () => openCircuit(a.circuit), context: top ? menu : e => circuitMenu(e, a.circuit) }], source: { file: a.circuit, pair: true },
     onSelect: () => select(top ? { type: 'file', file: f, system: true } : { type: 'circ', file: a.circuit, node: a.node }), onOpen: () => openCircuit(a.circuit), onContext: top ? menu : e => circuitMenu(e, a.circuit) });
   const singleAssembly = rows.kind === 'bench' ? assemblies.find(a => a.node === rows.node) : null;
   // (the project its bench, #6834: its row the project's, the System's items in its menu)
   const systemItems = () => [{ label: 'Check Bench', action: async () => (await import('./system-open.js')).checkBench(f) },
     { label: 'Emulate Bench', action: async () => (await import('./system-emulate-ui.js')).emulateSystem() }];
-  const item = singleAssembly && project ? projectRow(treeItem, project, singleAssembly.circuit, { extra: !single && rows.system ? systemItems : [],
+  // (its [Add Source] the bench's own modules', as a single device project's, #7593)
+  const item = singleAssembly && project ? projectRow(treeItem, project, singleAssembly.circuit, { tags: singleAssembly.circuit === BENCH_PATH ? sourceTags({ bench: true }, 'bench') : [], extra: !single && rows.system ? systemItems : [],
     sel: !single && rows.system ? { type: 'file', file: f, system: true } : { type: 'circ', file: singleAssembly.circuit, node: singleAssembly.node } })
     : singleAssembly ? assemblyRow(singleAssembly, 'top-mod', !single && !!rows.system) : single ? nodeRow(single, 'top-mod') : treeItem({ label: sys?.name || f.split('/').pop(), ico: 'system', open: true, key: `sys:${f}`, cls: 'top-mod',
     badges: [{ text: 'System', base: true, title: 'Open', open: () => openBench(f), context: menu }],

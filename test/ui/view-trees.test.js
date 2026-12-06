@@ -61,7 +61,7 @@ async function everyMode(page, pt) {
   // (Design a name, as the Design pane's row's: not translated)
   const B = pt ? 'Bancada' : 'Bench', D = 'Design';
   const p = (n) => `${n}${pt ? 'P' : ''}`;
-  const own = (n) => `${p(n)} (bench.circ.json)`;   // (the project its bench in the Design pane, #6834)
+  const own = (n) => `${p(n)}`;   // (the project its bench in the Design pane, #6834; its file its tip, #7593: the tasks' trees still name it)
   await sameTrees(page, { name: p('VtFpga'), template: 'traffic-fpga', want: [own('VtFpga'), '  Basys2 (xc3s250e-4-cp132)'], tree: [p('VtFpga'), '  Basys2 (xc3s250e-4-cp132)'], tasks: ['sim', 'emu', 'impl'] });
   // (a Circuit project: its modules under the project's row, no Design row)
   await sameTrees(page, { name: p('VtCircuit'), template: 'traffic-circuit', want: [own('VtCircuit')], tree: [p('VtCircuit'), `  ${D}`], tasks: ['sim'] });

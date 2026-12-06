@@ -30,7 +30,8 @@ uiTest('#7547 an empty multi-device project: one row, the project\'s, its bench\
   // (its one row: md1 ▸ md1 [System] ▸ bench ▸ bench [Circuit] before)
   await page.waitFor(() => document.querySelector('#hier .row .lbl')?.textContent.trim() === 'Md7547', [], { what: 'its Design row' });
   assert.deepEqual(await rows(page), [['Md7547', ['Circuit']]]);
-  assert.equal(await page.eval(() => document.querySelector('#hier .row[data-key="project"] .meta')?.textContent), '(bench.circ.json)');
+  // (its bench's file its tip, not on its row, #7593)
+  assert.deepEqual(await page.eval(() => { const r = document.querySelector('#hier .row[data-key="project"]'); return [r.querySelector('.meta')?.textContent ?? null, r.title]; }), [null, 'bench.circ.json']);
   // (the console: no device yet, not the xc3s250e of its silinx.json)
   assert.match((await opened(page)).at(-1), /Project "Md7547" opened \(a multi-device project, no device on its bench yet\)\.$/);
   // a board and a processor board placed: its devices named as it opens again
