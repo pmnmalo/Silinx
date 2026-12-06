@@ -13,7 +13,7 @@
 //   - stopwatch-circuit: a 10 Hz clock ANDed with a switch run (7408) into two 7490s (BCD: tenths, then seconds on the
 //     first one's QD), each on a 7447 and a common anode display; a button clear resets both (press it first: a 7490 starts
 //     at no count, as the Circuit Wizard's counter).
-// Run: node scripts/circuit-example-benches.mjs [--write] (writes examples/<name>/bench.circ.json; without --write
+// Run: node scripts/circuit-example-benches.mjs [--write] (writes examples/<name>/bench/bench.circ.json; without --write
 // it checks that the files are the ones it makes).
 import fs from 'node:fs';
 import path from 'node:path';

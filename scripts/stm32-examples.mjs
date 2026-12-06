@@ -116,7 +116,7 @@ export function stm32Examples() {
     for (const n of NAMES) {
       const dir = `examples/${n}-${k}`;
       out[`${dir}/silinx.json`] = json(projectJson(n, k));
-      out[`${dir}/bench.circ.json`] = json(bench(n, k));
+      out[`${dir}/bench/bench.circ.json`] = json(bench(n, k));
       if (n === 'uart') out[`${dir}/uart.stim.json`] = json(stimulus(k));
       for (const [f, text] of Object.entries(exampleSources(n, k))) out[`${dir}/${k}/${f}`] = text;
     }
