@@ -5,7 +5,7 @@
 import { api } from './api.js';
 import { h } from './dom.js';
 import { S, activateDoc, closeDoc, findDoc, openDoc, setDirty } from './app.js';
-import { log, logError, uiLog } from './console.js';
+import { logError, uiLog } from './console.js';
 import { schModules } from './drawings.js';
 import { reloadProject } from './project.js';
 import { following, followNotice } from './collab-state.js';
@@ -59,7 +59,8 @@ export async function openSymbol(path) {
       const ed = mountSymbolEditor(host, {
         symbol, module, ...(following() ? { readOnly: true, banner: followNotice() } : phoneOnly()),   // (a phone's, #5121)
         onChange: () => setDirty(d, true),
-        onMessage: (msg, warn) => log(warn ? `WARNING: ${msg}` : msg, warn ? 'warn' : 'info'),
+        // (the interface's own lines, drawn in its language, #7495: the Symbol Editor's pins added and removed)
+        onMessage: (msg, warn) => uiLog(warn ? `WARNING: ${msg}` : msg, warn ? 'warn' : 'info'),
         onExit: () => closeDoc(d),   // (as the tab's ×: saved first, asked if it cannot be, #3943)
       });
       d.symEditor = ed;
