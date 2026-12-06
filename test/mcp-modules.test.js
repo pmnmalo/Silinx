@@ -89,7 +89,7 @@ test('the tools: those of the areas, the ones of before the split in their order
   assert.deepEqual(names(SIMULATE_DRAWING_TOOLS), ['simulate_drawing']);
   assert.deepEqual(names(TRY_TOOLS), ['try_routine']);   // (a processor's assembly routine tried, #6577)
   assert.deepEqual(names(SOURCE_TOOLS), ['unset_top', 'remove_from_project', 'add_to_project', 'rename_file', 'rename_module', 'delete_file', 'delete_project', 'rename_project']);
-  assert.deepEqual(names(LIBRARY_MOVE_TOOLS), ['move_to_library', 'make_local_copy']);   // (the moves between the two scopes, #7430)
+  assert.deepEqual(names(LIBRARY_MOVE_TOOLS), ['move_to_library', 'make_local_copy', 'move_module']);   // (the moves between the two scopes, #7430; Move to ▸, #7603)
   assert.deepEqual(names(FORMAT_TOOLS), ['format_file']);
   assert.deepEqual(names(FIND_TOOLS), ['find_in_project']);   // (Find in Project, #3546)
   assert.deepEqual(names(EDITOR_TOOLS), ['open_in_editor']);   // (Open in VS Code, #4017)
