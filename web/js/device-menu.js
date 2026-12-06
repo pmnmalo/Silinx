@@ -8,6 +8,7 @@ import { S, app, findDoc } from './app.js';
 import { deviceKind, sourceTypesOf, importsOf } from '/core/source-types.js';
 import { projectNodes } from '/core/project-nodes.js';
 import { isDesignOnly } from '/core/project-kind.js';
+import { BENCH_PATH } from '/core/system-doc.js';
 import { projectSystem } from '/core/project-system.js';
 import { designState } from './state-design.js';
 import { filesState } from './state-files.js';
@@ -45,8 +46,9 @@ export function deviceItems({ node = null, task, extra = [], pins = true } = {})
     sourceTypesOf(kind).length || importsOf(kind).length ? { label: 'Add Source…', action: wizard('newSourceWizard', { node: at }) } : null,
     pins ? pinsItem({ node, task }) : null,
     node ? null : checkItem(),
-    // (its Properties, #7522: its name and its language, its bench part's in the Circuit editor's side panel)
-    isDesignOnly(S.project) ? null : { label: 'Properties…', action: () => deviceProperties(node) },
+    // (its Properties, #7522: its name and its language, its bench part's in the Circuit editor's side panel; a project with
+    // a bench, not a processor board's before its Add Bench)
+    isDesignOnly(S.project) || !(filesState.fileTree || []).includes(BENCH_PATH) ? null : { label: 'Properties…', action: () => deviceProperties(node) },
     // (an FPGA's: Design Properties are the device's, #6808; a Circuit project's its Project Properties, the project's row's)
     ...(node || isDesignOnly(S.project) ? [] : ['-', { label: 'Design Properties…', action: wizard('projectProperties') }]),
   ].filter(Boolean);
@@ -57,7 +59,7 @@ export function deviceItems({ node = null, task, extra = [], pins = true } = {})
 // Id (its name, its folder's: core/bench-node.js renameNode, the reserved names refused; a single device's folder follows
 // its board, #7410). `node`: a System's node, else the single device's
 async function deviceProperties(node) {
-  const [{ BENCH_PATH, partNodeKind }, { partDef }, { deviceDir }, { openCircuit }] = await Promise.all([import('/core/system-doc.js'),
+  const [{ partNodeKind }, { partDef }, { deviceDir }, { openCircuit }] = await Promise.all([import('/core/system-doc.js'),
     import('/core/circuit-parts.js'), import('/core/import-source.js'), import('./drawings.js')]);
   await openCircuit(BENCH_PATH);
   const ed = findDoc(`circ:${BENCH_PATH}`)?.circuitEditor;
