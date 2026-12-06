@@ -167,4 +167,14 @@ test('#7427 new_source node bench: the bench\'s module in src/, its test bench i
   assert.ok(tree.includes('basys2/src/core.vhd'), d.text);
   assert.ok(tree.includes('sim/tb_blink.vhd'), tree.join(', '));   // (its test bench the bench's, at the root's sim/)
   assert.ok(!tree.includes('basys2/src/blink.vhd') && !tree.includes('basys2/sim/tb_blink.vhd'));
+  // (#7484: its drawings and sub-circuits at the root too; C, constraints and a microcontroller's program refused, said)
+  await ok('new_source', { project: 'B7427', type: 'fsm', name: 'ctl', node: 'bench' });
+  await ok('new_source', { project: 'B7427', type: 'circuit', name: 'sub', node: 'bench' });
+  const t2 = await P.fileTree('B7427');
+  assert.ok(t2.includes('src/ctl.fsm.json') && t2.includes('src/sub.circ.json'), t2.join(', '));
+  const NOTE = ': its drawings and HDL modules (virtual chips), sub-circuits and test benches; C, constraints and programs are a device\'s';
+  for (const [type, label] of [['c', 'C Function (HLS)'], ['sketch', 'Arduino Sketch']]) {
+    const r = await call('new_source', { project: 'B7427', type, name: `x${type}`, node: 'bench' });
+    assert.deepEqual([r.isError, r.text], [true, `new_source: ${label}: not a source of the bench${NOTE}`]);
+  }
 });
