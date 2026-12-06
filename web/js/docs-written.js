@@ -1,0 +1,32 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// The open documents of the files a project command wrote (#7541): web/js/history.js records each command's files, and
+// once it ends an open document with no changes of its own that no longer shows its file is shown it again: a text
+// editor's text set, a drawing opened again from its file (a bench rewritten by Move to Library, while it is open). Its
+// own save is no change (the text it last read or wrote, its diskTag); a document with changes of its own is left as it
+// is. The changes made outside the page: web/js/project-watch.js.
+import { api } from './api.js';
+import { S, activateDoc, closeDoc, openFile, setDirty } from './app.js';
+import { docsState } from './state-docs.js';
+import { textTag } from '/core/text-tag.js';
+
+// (a document's file: its path, or a drawing's in its id, as app.js's docPath)
+const docPath = d => d.path || (/^(file|sch|asm|tt|fsm|pn|circ|regs):/.test(String(d.id || '')) ? String(d.id).replace(/^[a-z]+:/, '') : null);
+
+/** The open documents of `paths` (a command's files) shown what is on disk now, those with no changes of their own. */
+export async function followWritten(paths) {
+  const front = docsState.active;
+  for (const d of [...docsState.docs]) {
+    const p = docPath(d);
+    if (!p || !paths.includes(p) || d.dirty || d._saving || !S.project) continue;
+    let text;
+    try { text = await api.readFile(S.project.name, p); } catch { continue; }
+    if (d.editor && !d.editor.readOnly?.()) {
+      if (d.editor.getValue() !== text) { d.editor.setValue(text); d.editor.markClean(); setDirty(d, false); }
+    } else if (d.diskTag && d.diskTag() !== textTag(text)) {
+      // (a drawing: opened again from its file, the one in front kept)
+      await closeDoc(d);
+      await openFile(p);
+    }
+  }
+  if (front && docsState.active !== front && docsState.docs.includes(front)) activateDoc(front);
+}

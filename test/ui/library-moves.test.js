@@ -58,3 +58,30 @@ uiTest('#7430 Move to Library and Make Local Copy on a module\'s rows: the files
   }
   assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
 });
+
+// (#7541) the bench, open in its editor, rewritten by Move to Library (its device's Modules): shown what was written, its
+// next edit saved over it with no "changed meanwhile" refusal, the device's Modules kept
+const bench = (name) => JSON.parse(fs.readFileSync(path.join(env.server.workspace, name, 'bench.circ.json'), 'utf8'));
+const modulesOf = (m) => m.parts.filter((p) => p.modules).map((p) => [p.label, p.modules]);
+uiTest('#7541 Move to Library with the bench open: its editor shows the device\'s Modules, its next save keeps them, no refusal', E, async (page) => {
+  await makeProject(env, { name: 'MoveBench', template: 'pong-fpga' });
+  await page.openProject('MoveBench');
+  await page.leftTab('design');
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  await page.waitFor(() => window.SilinxApp.findDoc('circ:bench.circ.json')?.circuitEditor, [], { what: 'the bench open' });
+  await choose(page, 'db1 : debounce', 'Move to Library');
+  await page.waitConsole(/^Move to Library: debounce \(basys2\/src\/debounce\.v → lib\/debounce\.v\); basys2 lists it in its Modules\.$/m);
+  assert.deepEqual(modulesOf(bench('MoveBench')), [['basys2', ['debounce']]]);
+  // (its editor shows it: before #7541 it kept the bench it had read)
+  await page.waitFor(() => window.SilinxApp.findDoc('circ:bench.circ.json')?.circuitEditor?.getModel().parts.some((p) => p.modules?.includes('debounce')), [], { what: 'the editor on the bench written' });
+  // an edit of the bench, saved: written, the Modules kept, no error
+  await page.eval(() => { const ed = window.SilinxApp.findDoc('circ:bench.circ.json').circuitEditor; const m = ed.getModel(); m.parts[0].x += 1; ed.applyModel(m, { mine: true }); });
+  await page.waitFor(() => window.SilinxApp.findDoc('circ:bench.circ.json').dirty, [], { what: 'edited' });
+  await page.eval(() => window.SilinxApp.activateDoc(window.SilinxApp.findDoc('circ:bench.circ.json')));
+  await page.key('s', { modifiers: 2 });
+  await page.waitFor(() => !window.SilinxApp.findDoc('circ:bench.circ.json').dirty, [], { what: 'saved' });
+  const b = bench('MoveBench');
+  assert.deepEqual(modulesOf(b), [['basys2', ['debounce']]]);
+  assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(ERROR|WARNING)/.test(l))), []);
+});
