@@ -285,7 +285,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   **sequential** (clock, reset none / synchronous / asynchronous, active high or low, optional
   enable; the registered outputs reset to 0, a TODO comment where the next-state logic goes), and
   optional integer generics; a description (it goes into the header comment); a summary with a preview of the
-  code. The file is written to `src/`, added to the project and opened; it compiles as generated (VHDL: `ieee.numeric_std`, entity,
+  code. The file is written to its location (its device's `src/` by default), added to the project and opened; it compiles as generated (VHDL: `ieee.numeric_std`, entity,
   `architecture rtl`; Verilog: ANSI ports, `reg` for the registered outputs). A **bidirectional
   (inout) port** gets the tri-state pattern, commented: an output enable `<port>_oe` and a value
   `<port>_out` (internal signals, with a TODO for the condition; `'0'` = released until written),
