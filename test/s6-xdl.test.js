@@ -131,6 +131,38 @@ endmodule`);
   assert.equal(g.SRUSED, '#OFF');
 });
 
+// #7515: a carry stage reading its DI from the bypass input (CY0 AX … DX) has a net there: a constant DI the power net
+// of its value (its position's O5 taken by a LUT or a 5FF's route-through, uart's and pong's), a signal its own; one whose
+// DI is a constant never reads O5's LUT unless that LUT is the constant
+test('#7515 every example: each carry stage\'s DI driven, CY0 O5 or a net on its bypass input, a constant DI the power net of its value', async () => {
+  for (const name of EXAMPLES) {
+    const d = await s6Example(name, 'nexys3');
+    const x = placedXdlS6(d.nl, d.packed, d.phys, { site: [], tile: [], pos: [] }, { part: 'xc6slx16csg324-3', name });
+    const back = parseXdl(writeXdl(x));
+    const netOn = new Map(back.nets.flatMap(n => n.inpins.map(q => [`${q.inst}\0${q.pin}`, n])));
+    let stages = 0;
+    d.phys.insts.forEach((inst, k) => {
+      if (inst.kind !== 'slice') return;
+      const s = d.packed.slices[inst.slice];
+      if (s.carry === null) return;
+      const c = Object.fromEntries(back.insts.find(i => i.name === inst.name).cfg.map(a => [a.attr, a.value]));
+      ['A', 'B', 'C', 'D'].forEach((p, i) => {
+        const di = d.nl.cells[s.carry].pins[`DI<${i}>`] ?? 0, isConst = di <= 1;
+        stages++;
+        if (c[`${p}CY0`] === 'O5') {
+          // (O5 gives DI: the constant itself, A6 high, or DI's net through it)
+          if (isConst) assert.equal(c[`${p}5LUT`].replace(/^#LUT:O5=/, ''), String(di), `${name} ${inst.name} ${p}`);
+          return;
+        }
+        const net = netOn.get(`${inst.name}\0${p}X`);
+        assert.ok(net, `${name} ${inst.name}: ${p}CY0 ${c[`${p}CY0`]} with nothing on ${p}X`);
+        if (isConst) assert.equal(net.type, di ? 'vcc' : 'gnd', `${name} ${inst.name} ${p}X`);
+      });
+    });
+    assert.ok(stages > 0 || !d.packed.slices.some(s => s.carry !== null), name);
+  }
+});
+
 test('an adder\'s carry in: PRECYINIT AX, ACY0 O5, A5LUT a route-through of DI<0> on the S LUT\'s own pin, A6 high, as map writes it (#2638)', async () => {
   const nl = await s6Verilog('module m(input clk, input c, input [3:0] a, input [3:0] b, output reg [3:0] q); always @(posedge clk) q <= a + b + c; endmodule');
   const d = s6Phys(nl);
