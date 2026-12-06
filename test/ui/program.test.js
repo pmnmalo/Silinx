@@ -230,3 +230,67 @@ uiTest('#3711 Program: on the Mimas V2, the note says how to program its flash w
   }
   await noWarnings(page);
 }, { build: DEV, timeout: 120000 });
+
+// #7480: the EDGE Spartan 6's SPI flash, behind its FPGA in the chain: selected, Program Flash (verified unless unticked)
+// asks first, then writes build/<top>_prom.bit through the server's PROM job (openFPGALoader's); in every interface; in
+// Portuguese
+uiTest('#7480 Program: the EDGE Spartan 6\'s SPI flash behind the FPGA, Program Flash asked then written; in Portuguese', E, async (page) => {
+  await makeProject(env, { name: 'ProgEdge', template: 'gates-fpga', board: 'edge-spartan6', device: { family: 'spartan6', part: 'xc6slx9', package: 'tqg144', speed: '-2' } });
+  const DOC = '#workspace > .doc:not([hidden])';
+  const view = () => page.eval((d) => {
+    const p = document.querySelector(`${d} > .page`), vis = (e) => e.getClientRects().length > 0;
+    return { chain: [...p.querySelectorAll('.impact-chain .impact-dev')].map((e) => [...e.children].map((c) => c.textContent)),
+      spi: [...p.querySelectorAll('.spi-box .btn, .spi-box label')].filter(vis).map((b) => b.textContent.trim()), prom: [...p.querySelectorAll('.prom-box .btn')].filter(vis).length,
+      file: p.querySelector('.imp-settings input[type=text][style*="360"]')?.value };
+  }, DOC);
+  for (const ui of UI_INTERFACES) {
+    await useInterface(page, ui);
+    await page.openProject('ProgEdge');
+    await page.eval(() => window.SilinxApp.openImpact());
+    await page.waitFor((d) => !!document.querySelector(`${d} .impact-chain .impact-dev`), [DOC], { what: 'iMPACT' });
+    let v = await view();
+    // the FPGA selected (its .bit), then the flash behind it, not a JTAG device
+    assert.deepEqual(v.chain, [['XC6SLX9', 'gates.bit', 'FPGA · position 1'], ['W25Q80DV', 'gates_prom.bit', 'SPI flash · behind the FPGA']], ui);
+    assert.deepEqual([v.spi, v.prom, v.file], [[], 0, 'build/gates.bit'], ui);
+    await page.click(`${DOC} .impact-chain .impact-dev`, { text: 'W25Q80DV' });
+    await page.waitFor((d) => !document.querySelector(`${d} .spi-box`).hidden, [DOC], { what: 'the flash selected' });
+    v = await view();
+    assert.deepEqual([v.spi, v.prom, v.file], [['Verify after programming', 'Program Flash'], 0, 'build/gates_prom.bit'], ui);
+    assert.ok(await page.eval((d) => document.querySelector(`${d} .imp-fpga`).hidden, DOC), ui);
+  }
+  // Program Flash: asked; No writes nothing, Yes the PROM job with the flash's file, verified
+  await page.eval(async () => {
+    const { api } = await import('/js/api.js');
+    const job = api.job;
+    window.__prom = [];
+    api.prom = async (b) => { window.__prom.push(b); return { job: 'prom-stand-in' }; };
+    api.job = (id, since) => (id === 'prom-stand-in' ? Promise.resolve({ status: 'ok', lines: ['(openFPGALoader)'] }) : job(id, since));
+  });
+  const ask = (pt) => (pt ? ['Programar Flash', 'Escrever build/gates_prom.bit na flash SPI W25Q80DV?\n\nA FPGA carrega então o projeto a partir dela sempre que é ligada.', 'Sim', 'Não']
+    : ['Program Flash', 'Write build/gates_prom.bit into the W25Q80DV SPI flash?\n\nThe FPGA then loads the design from it at every power-up.', 'Yes', 'No']);
+  const dlg = () => page.eval(() => { const d = document.querySelector('.dlg-overlay'); return d && [d.querySelector('.dlg-title span').textContent, d.querySelector('.msg-text').innerText.trim(), ...[...d.querySelectorAll('.dlg-buttons .btn')].map((b) => b.textContent)]; });
+  await page.click(`${DOC} .spi-box .btn`, { text: 'Program Flash' });
+  await page.waitDialog('Program Flash');
+  assert.deepEqual(await dlg(), ask(false));
+  await page.dialogButton('No');
+  await page.waitNoDialog();
+  assert.deepEqual(await page.eval(() => window.__prom), []);
+  await page.click(`${DOC} .spi-box .btn`, { text: 'Program Flash' });
+  await page.waitDialog('Program Flash');
+  await page.dialogButton('Yes');
+  await page.waitConsole(/W25Q80DV SPI flash programmed and verified\./);
+  assert.deepEqual(await page.eval(() => window.__prom), [{ project: 'ProgEdge', board: 'edge-spartan6', op: 'program', bitfile: 'build/gates_prom.bit', verify: true }]);
+  assert.match(await page.consoleText(), /Programming the W25Q80DV SPI flash\.\.\.\n/);
+  // in Portuguese
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  await page.waitFor((d) => document.querySelector(`${d} .spi-box .btn`)?.textContent === 'Programar Flash', [DOC], { what: 'Portuguese' });
+  const v = await view();
+  assert.deepEqual([v.chain[1][2], v.spi], ['Flash SPI · atrás da FPGA', ['Verificar após programar', 'Programar Flash']]);
+  await page.click(`${DOC} .spi-box .btn`, { text: 'Programar Flash' });
+  await page.waitDialog('Programar Flash');
+  assert.deepEqual(await dlg(), ask(true));
+  await page.dialogButton('Não');
+  await page.waitNoDialog();
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  await noWarnings(page);
+}, { build: DEV, timeout: 120000 });

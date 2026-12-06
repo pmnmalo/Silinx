@@ -6,6 +6,8 @@
 //                   openFPGALoader -b <board> file.bin                         (the iCE40: the board's SPI flash, #2298)
 //                   openFPGALoader -b <board> -m file.bit|file.fs               (the ECP5's .bit, the Gowin's .fs: the FPGA's SRAM, #2298)
 //                   openFPGALoader [-b <board>] -c <cable> [--probe-firmware hex] file.svf|file.rbf (an Intel FPGA's SRAM, #5379)
+//                   openFPGALoader -c <cable> --fpga-part <part> -f [--verify] file.bit (a board's SPI flash behind its FPGA, through
+//                                  openFPGALoader's SPI-over-JTAG bridge: the EDGE Spartan 6's, #7480)
 //   xc3sprog        xc3sprog -c <cable> -j
 //                   xc3sprog -c <cable> -v -p <pos> file.bit
 //   djtgcfg         djtgcfg enum ; djtgcfg init -d <dev>
@@ -245,6 +247,42 @@ export function resolveOptions(req, cfg, boardId, own = req.own) {
 const XCF_PROG = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'scripts', 'xcf_prog.py');
 const PROM_OPS = ['program', 'verify', 'erase', 'read', 'reconfigure'];
 
+// The flash's image: there, a Xilinx bitstream, built for the project's device (another refused unless force), its name
+// a PROM bitstream's (StartUpClk:Cclk), else warned
+async function checkPromImage(job, req) {
+  const hint = ' (run Generate Programming File first)';
+  if (!req.bitfile || !fss.existsSync(req.bitfile)) throw notFound(req.bitfile, hint);
+  const info = await ifFound(req.bitfile, hint, () => readBitInfo(req.bitfile));
+  job.log(`PROM image ${req.bitfile}: design ${info.designName}, part ${info.part}, built ${info.date} ${info.time}`);
+  const mismatch = checkBitPart(info, req.expectDevice);
+  if (mismatch && !req.force) throw new Error(mismatchRefusal(mismatch));
+  if (mismatch) job.log(`WARNING: ${mismatch}`);
+  if (!/_prom\.bit$/i.test(req.bitfile)) job.log('WARNING: this does not look like a PROM bitstream (built with StartUpClk:Cclk); a JTAG-clock bitstream will not boot from flash.');
+}
+
+/** A board's SPI flash that openFPGALoader writes through the FPGA (its SPI-over-JTAG bridge for the part, the board's
+ *  programmer.tools.openFPGALoader.spiFlash, #7480): { fpgaPart, part }, or null. */
+export function spiFlashOf(board) {
+  const sf = board?.programmer?.tools?.openFPGALoader?.spiFlash;
+  return sf ? { fpgaPart: sf.fpgaPart, part: board.flash?.part || 'SPI flash' } : null;
+}
+
+// The SPI flash written (op program, verified unless verify false): openFPGALoader -c <cable> --fpga-part <part> -f
+// [--verify] <top>_prom.bit; the other operations are not openFPGALoader's here, refused with what it does
+async function spiFlashJob(job, req, sf, cfg) {
+  const op = req.op, verify = req.verify !== false;
+  if (op !== 'program') throw new Error(`the board's ${sf.part} SPI flash is written by openFPGALoader: program only (verified unless verify false), not ${op}`);
+  await checkPromImage(job, req);
+  const o = resolveOptions({ tool: 'openFPGALoader' }, cfg, req.board);
+  const c = { cmd: 'openFPGALoader', args: [...(o.cable ? ['-c', o.cable] : []), '--fpga-part', sf.fpgaPart, '-f', ...(verify ? ['--verify'] : []), req.bitfile] };
+  job.log(`SPI flash ${sf.part}: program${verify ? ' + verify' : ''} with openFPGALoader${o.cable ? ` cable=${o.cable}` : ''} (its SPI-over-JTAG bridge for the ${sf.fpgaPart})`);
+  const code = await execTool(job, c, cfg);
+  const commands = [{ cmd: c.cmd, args: c.args, code }];
+  if (code !== 0) throw Object.assign(new Error(`openFPGALoader exited with code ${code}`), { result: { op, commands } });
+  job.log(`SPI flash ${op} finished.`);
+  return { op, outfile: null, flash: sf.part, commands };
+}
+
 /**
  * Platform Flash (XCF0xS) operations through the board's Adept USB (adepttool + scripts/xcf_prog.py).
  * req: { op, bitfile?, outfile?, verify?, reconfigure?, device?, board?, expectDevice?, force? }
@@ -253,17 +291,13 @@ export async function promJob(job, req) {
   const cfg = await loadConfig();
   const op = req.op;
   if (!PROM_OPS.includes(op)) throw new Error(`unknown PROM operation '${op}' (valid: ${PROM_OPS.join(', ')})`);
+  // (a board's SPI flash behind its FPGA, openFPGALoader's: the EDGE Spartan 6's, #7480)
+  const sf = spiFlashOf(req.board ? findBoard(req.board) : null);
+  if (sf) return spiFlashJob(job, req, sf, cfg);
   if (!adepttoolPaths(cfg).ok) throw new Error('PROM programming uses adepttool, which is not installed: run scripts/install-adepttool.sh');
   const args = ['--device', String(parseInt(req.device, 10) || 0), op];
   if (op === 'program' || op === 'verify') {
-    const hint = ' (run Generate Programming File first)';
-    if (!req.bitfile || !fss.existsSync(req.bitfile)) throw notFound(req.bitfile, hint);
-    const info = await ifFound(req.bitfile, hint, () => readBitInfo(req.bitfile));
-    job.log(`PROM image ${req.bitfile}: design ${info.designName}, part ${info.part}, built ${info.date} ${info.time}`);
-    const mismatch = checkBitPart(info, req.expectDevice);
-    if (mismatch && !req.force) throw new Error(mismatchRefusal(mismatch));
-    if (mismatch) job.log(`WARNING: ${mismatch}`);
-    if (!/_prom\.bit$/i.test(req.bitfile)) job.log('WARNING: this does not look like a PROM bitstream (built with StartUpClk:Cclk); a JTAG-clock bitstream will not boot from flash.');
+    await checkPromImage(job, req);
     args.push(req.bitfile);
     if (op === 'program' && req.verify === false) args.push('--no-verify');
   } else if (op === 'read') {

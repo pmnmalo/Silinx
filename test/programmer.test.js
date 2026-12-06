@@ -934,3 +934,54 @@ test('pure helpers: resolveOptions fallbacks, command builders, scan parsing, ex
   assert.equal(prog.parseBitHeader(new Uint8Array(makeBit({ design: 'top.ncd' }))).userId, null);
   assert.deepEqual(prog.adepttoolPaths({ paths: { adepttool: path.join(tmp, 'x'), adepttoolPython: '/usr/bin/false' } }), { root: path.join(tmp, 'x'), src: path.join(tmp, 'x'), py: '/usr/bin/false', ok: false });
 });
+
+// #7480: the EDGE Spartan 6's SPI flash, behind its FPGA, written by openFPGALoader through its SPI-over-JTAG bridge (-c ft2232
+// --fpga-part xc6slx9tqg144 -f), verified unless verify false; another device's file refused; the other operations refused
+test('#7480 prom: the EDGE Spartan 6\'s SPI flash written with openFPGALoader --fpga-part xc6slx9tqg144 -f [--verify]; the other ops refused', { skip: POSIX_ONLY }, async () => {
+  process.env.FAKE_PROG_LOG = path.join(tmp, 'prom-edge.log');
+  assert.deepEqual(prog.spiFlashOf((await import('../server/devices.js')).findBoard('edge-spartan6')), { fpgaPart: 'xc6slx9tqg144', part: 'W25Q80DV' });
+  assert.equal(prog.spiFlashOf((await import('../server/devices.js')).findBoard('basys2')), null);
+  await P.createProject({ name: 'Edge', board: 'edge-spartan6' });
+  await P.updateProject('Edge', pj => { pj.top = 'top'; pj.device = { family: 'spartan6', part: 'xc6slx9', package: 'tqg144', speed: '-2' }; });
+  const prom = path.join(P.projectDir('Edge'), 'build', 'top_prom.bit');
+  await fs.mkdir(path.dirname(prom), { recursive: true });
+  await fs.writeFile(prom, makeBit({ part: '6slx9tqg144' }));
+  let j = await run('/prom', { project: 'Edge', op: 'program' });
+  assert.equal(j.status, 'ok', j.lines.join('\n'));
+  const args = ['-c', 'ft2232', '--fpga-part', 'xc6slx9tqg144', '-f'];
+  assert.deepEqual(j.result, { op: 'program', outfile: null, flash: 'W25Q80DV', commands: [{ cmd: 'openFPGALoader', args: [...args, '--verify', prom], code: 0 }] });
+  assert.ok(j.lines.includes('SPI flash W25Q80DV: program + verify with openFPGALoader cable=ft2232 (its SPI-over-JTAG bridge for the xc6slx9tqg144)'), j.lines.join('\n'));
+  assert.ok(j.lines.includes('SPI flash program finished.'));
+  assert.ok(!j.lines.some(l => /^WARNING|Platform Flash/.test(l)), j.lines.join('\n'));
+  j = await run('/prom', { project: 'Edge', op: 'program', verify: false });
+  assert.deepEqual(j.result.commands[0].args, [...args, prom]);
+  assert.match(await fs.readFile(process.env.FAKE_PROG_LOG, 'utf8'), /^openFPGALoader -c ft2232 --fpga-part xc6slx9tqg144 -f --verify .*top_prom\.bit\nopenFPGALoader -c ft2232 --fpga-part xc6slx9tqg144 -f .*top_prom\.bit\n$/);
+  // (a JTAG-clock bitstream: warned, written)
+  await fs.writeFile(path.join(P.projectDir('Edge'), 'build', 'top.bit'), makeBit({ part: '6slx9tqg144' }));
+  j = await run('/prom', { project: 'Edge', op: 'program', bitfile: 'build/top.bit' });
+  assert.equal(j.status, 'ok');
+  assert.ok(j.lines.includes('WARNING: this does not look like a PROM bitstream (built with StartUpClk:Cclk); a JTAG-clock bitstream will not boot from flash.'), j.lines.join('\n'));
+  // the other operations: refused, nothing run
+  await fs.rm(process.env.FAKE_PROG_LOG);
+  for (const op of ['verify', 'erase', 'read', 'reconfigure']) {
+    j = await run('/prom', { project: 'Edge', op });
+    assert.equal(j.error, `the board's W25Q80DV SPI flash is written by openFPGALoader: program only (verified unless verify false), not ${op}`, op);
+  }
+  // another device's file (the Mimas V2's CSG324): refused, nothing run; force: warned, written
+  await fs.writeFile(prom, makeBit({ part: '6slx9csg324' }));
+  j = await run('/prom', { project: 'Edge', op: 'program' });
+  assert.equal(j.error, "bitstream was built for '6slx9csg324' but the target device is 'xc6slx9-tqg144': not programmed");
+  assert.ok(!fss.existsSync(process.env.FAKE_PROG_LOG));
+  j = await run('/prom', { project: 'Edge', op: 'program', force: true });
+  assert.equal(j.status, 'ok', j.lines.join('\n'));
+  assert.ok(j.lines.includes("WARNING: bitstream was built for '6slx9csg324' but the target device is 'xc6slx9-tqg144'"), j.lines.join('\n'));
+  // openFPGALoader failing (no cable): the job fails with its code
+  process.env.FAKE_PROG_FAIL = 'openFPGALoader';
+  await fs.writeFile(prom, makeBit({ part: '6slx9tqg144' }));
+  j = await run('/prom', { project: 'Edge', op: 'program' });
+  assert.equal(j.error, 'openFPGALoader exited with code 1');
+  // no adepttool needed (the Platform Flash's)
+  delete process.env.FAKE_PROG_FAIL;
+  await writeConfig({ paths: { adepttool: path.join(tmp, 'no-adepttool') } });
+  assert.equal((await run('/prom', { project: 'Edge', op: 'program' })).status, 'ok');
+});

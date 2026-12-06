@@ -85,6 +85,10 @@ export const MESSAGES_PT_PATTERNS = [
   [/^no module '(.+)' in the project's sources$/, "nenhum módulo '$1' nas fontes do projeto"],
   [/^module '(.+)' has no symbol of its own \(a followed project is read only\)$/, "o módulo '$1' não tem um símbolo seu (um projeto seguido é só de leitura)"],
   [/^(\d+) I\/Os assigned from (.+?)((?:; .*)?)\.?$/, (m, n, b, rest) => `${n} E/S atribuídas a partir de ${b}${rest.replace(/; not assigned: /, '; não atribuídas: ').replace(/ by direction /, ' pela direção ')}.`],
+  // (a board's SPI flash behind its FPGA, #7480)
+  [/^Write (\S+) into the (\S+) SPI flash\?\n\nThe FPGA then loads the design from it at every power-up\.$/, 'Escrever $1 na flash SPI $2?\n\nA FPGA carrega então o projeto a partir dela sempre que é ligada.'],
+  [/^Programming the (\S+) SPI flash(\.\.\.)?$/, 'A programar a flash SPI $1$2'],
+  [/^(\S+) SPI flash programmed( and verified)?\.$/, (m, n, v) => `Flash SPI ${n} programada${v ? ' e verificada' : ''}.`],
   [/^Erase the whole (.+)\? The board will no longer boot a design from flash\.$/, (m, w) => `Apagar toda a ${w === 'SPI flash' ? 'flash SPI' : w}? A placa deixa de arrancar um projeto a partir da flash.`],
   // asked before replacing
   [/^([\s\S]+?)\. Replace the files of the library\?$/, (m, e) => `${tr(e)}. Substituir os ficheiros da biblioteca?`],

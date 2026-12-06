@@ -73,7 +73,8 @@ statistics for the synthesis and the pack and route summaries for map and par), 
 project's file, as *Configure Target Device*: a .bit into the FPGA, an ECP5's, a MachXO2's or a MachXO3's .bit or a Gowin's .fs into its SRAM, an iCE40's .bin
 into its SPI flash; a GateMate's board refused, openFPGALoader's; a trusted project only, the client asking first), `program_prom` (the board's
 Platform Flash PROM, as iMPACT's window: programmed with the project's PROM file and verified, verified, backed up into
-`build/prom-backup/`, erased, the FPGA reloaded from it; a trusted project only), `jtag_scan` (the JTAG chain's devices),
+`build/prom-backup/`, erased, the FPGA reloaded from it; the EDGE Spartan 6's SPI flash programmed by openFPGALoader, verified unless
+told not to, #7480; a trusted project only), `jtag_scan` (the JTAG chain's devices),
 `bitstream_info` (the programming file's header: its design, part and date, another device's warned), `toolchain_info`
 (*Toolchain Settings*' state, read only: ISE's mode, whether ISE and Vivado can run and why not; no host, user or path:
 the settings are changed in the interface only, #4751), `serial_terminal` (a real board's USB serial port, as the System
