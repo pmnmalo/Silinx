@@ -25,7 +25,7 @@ const SHT = [4, 8, 16, 64];
 
 export function attachAdc(cpu) {
   const x = cpu.device.x, d = x ? FR2433 : G2553;
-  const s = { ctl0: 0, ctl1: 0, ctl2: 0x0010, mctl: 0, mem: 0, ie: 0, ifg: 0, event: null, inputs: new Map() };
+  const s = { ctl0: 0, ctl1: 0, ctl2: 0x0010, mctl: 0, mem: 0, ie: 0, ifg: 0, event: null, inputs: new Map() }, listeners = [];
   const vector = Object.keys(cpu.device.interrupts).map(Number).find((v) => cpu.device.interrupts[v] === d.name);
   // the fields, by device
   const f = x ? {
@@ -90,7 +90,11 @@ export function attachAdc(cpu) {
     setInput(pin, v) {
       if (!/^P1\.[0-7]$/.test(pin)) throw new Error(`${d.name}'s inputs are P1.0 to P1.7 (A0 to A7), not ${pin}`);
       s.inputs.set(pin, v);
+      for (const fn of listeners) fn(pin, v);
     },
+    /** A pin's voltage from outside, or undefined (none given): the comparator's too (#7361). */
+    voltage(pin) { return s.inputs.get(pin); },
+    onInput(fn) { listeners.push(fn); },
     reset() { if (s.event) cpu.clearClockEvent(s.event); Object.assign(s, { ctl0: 0, ctl1: 0, ctl2: 0x0010, mctl: 0, mem: 0, ie: 0, ifg: 0, ae: 0, event: null }); },
   };
   cpu.adc = api;

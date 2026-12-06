@@ -612,7 +612,8 @@ node whose program is C or assembly (#6648). Its node kind is `mcu:msp430`.
 
 - **Its engine** is silinx-msp430 (`packages/silinx-msp430`, `core/system-sim-msp430.js`): the MSP430G2553's MSP430 CPU or
   the MSP430FR2433's CPUXv2 instruction by instruction, with TI's cycle tables, and the device's clocks, watchdog, ports,
-  Timer_A, UARTs, ADC, (the FR2433's) RTC counter and MPY32, and its SPI and I²C masters (#7360). Both boards'
+  Timer_A, UARTs, ADC, (the G2553's) Comparator_A+ (#7361: its inputs a pin's level in a System, 0 or 3.3 V, against its
+  references), (the FR2433's) RTC counter and MPY32, and its SPI and I²C masters (#7360). Both boards'
   32 kHz crystals are fitted but not connected (their resistors are moved to connect them): the G2553's ACLK from LFXT1
   then has no clock (its program uses the VLO), the FR2433 takes its REFO.
 - **Its pins** are its BoosterPack headers' port pins, J1 and J2, at 3.3 V, named as Energia names them: `P1_0` is the
