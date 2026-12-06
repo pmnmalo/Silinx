@@ -371,9 +371,9 @@ const NO_WARNINGS = (lines) => assert.deepEqual(lines.filter((l) => /WARNING|ERR
 for (const [mod, file, output, latency] of [['gcd', 'src/gcd.c', 'gcd(48, 18) = 6', /^Latency: 2 to 12 cycles \(average 6\.8\)\.$/], ['stream_sum', 'src/stream_sum.cpp', 'sum[7] = 321', /^Latency: 17 to 17 cycles \(average 17\.0\)\.$/]]) {
   uiTest(`#2262 ${file} in its editor, nothing shown first: C Simulation, C/RTL Co-simulation and View C Synthesis Report show their lines; no warnings`, E, async (page) => {
     const name = `CShown${mod}`;
-    await makeProject(env, { name, top: mod, files: { [file]: readFileSync(new URL(`../../test-designs/${mod}/${file}`, import.meta.url), 'utf8') } });
+    await makeProject(env, { name, top: mod, files: { [`xc3s250e/${file}`]: readFileSync(new URL(`../../test-designs/${mod}/${file}`, import.meta.url), 'utf8') } });
     await page.openProject(name);
-    // (in its device's folder once the project opens)
+    // (in its device's folder: a root src/ is the bench's, #7426)
     await page.eval((f) => window.SilinxApp.openFile(f), `xc3s250e/${file}`);
     await page.waitFor((f) => window.Silinx.active?.id === `file:${f}` && window.Silinx.active.editor, [`xc3s250e/${file}`]);
     const btn = (t) => page.click('.doc:not([hidden]) .editor-bar .btn', { text: t });

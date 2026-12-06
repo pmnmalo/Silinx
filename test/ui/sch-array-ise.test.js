@@ -46,8 +46,8 @@ const check = async (page) => {
 };
 
 uiTest('#3828 #4275 Export Project to Xilinx ISE and Import Project back: reg(3:0) arrayed (as reg_1(3:0)), drawn with its module\'s symbol, up to date', E, async (page) => {
-  // (moved into the board's folder as the project is read, the schematic's link to its HDL with it, #7200)
-  await makeProject(env, { name: 'ArrIse', top: 'top', board: 'basys2', files: { 'src/reg1.vhd': REG, 'src/reg1.sym.json': symbolText(SYM), 'src/top.vhd': 'entity top is end top;\narchitecture a of top is begin end a;\n', 'src/top.sch.json': JSON.stringify(top()) } });
+  // (in the board's folder, the schematic's link to its HDL with it, #7200: a root src/ is the bench's, #7426)
+  await makeProject(env, { name: 'ArrIse', top: 'top', board: 'basys2', files: { 'basys2/src/reg1.vhd': REG, 'basys2/src/reg1.sym.json': symbolText(SYM), 'basys2/src/top.vhd': 'entity top is end top;\narchitecture a of top is begin end a;\n', 'basys2/src/top.sch.json': JSON.stringify(top()) } });
   await page.openProject('ArrIse');
   await page.eval(() => window.SilinxApp.openSch('basys2/src/top.sch.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} svg .sym[data-id="U"]`), [ED], { what: 'drawn' });
