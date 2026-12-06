@@ -655,13 +655,36 @@ Three findings follow. First, the mapping gap has not closed in twenty years: on
 
 The per-cone choice beats both whole flows on four of the eleven EPFL circuits: mem_ctrl by 19% (where whole collapsing fails), priority by 12%, cavlc and int2float by 4–5%. Elsewhere it changes nothing: on LEKO collapsing fails or loses on every cone, and on arbiter and i2c every cut loses the logic the groups share. It does not close the gap to the EPFL records (1.0–5.4×), which come from SAT-based exact resynthesis of subcircuits [@reichl2024eslim] rather than from a better choice of flow.
 
+**Exact resynthesis of small windows (2026, this study, #7336).** The gap was then probed from the other side: can small windows of the mapped netlist be made smaller? `scripts/exact-resynth.mjs` starts from the better of the two whole flows above. It grows a window from each LUT through its neighbours: the LUTs it reads, those that read it, and those that read the same signals. A window holds at most 4 LUTs, 8 inputs and 3 outputs, and is rejected if it would make a loop. CP-SAT (OR-Tools) then searches for a network of K-LUTs with one LUT fewer that computes the window's outputs (`scripts/exact-resynth.py`). The search allows 3 s per window, and a circuit's windows together get 1800 s. Windows that do not overlap are replaced, the passes are repeated while they gain, and random simulation checks the result. The method resembles eSLIM's [@reichl2024eslim], with far smaller windows:
+
+| Circuit | Reference | Mapped | Exact resynthesis | Gain |
+|---|---|---|---|---|
+| LEKO(G25) | 70 | 72 | 72 | 0% |
+| LEKO(G125) | 525 | 564 | 558 | 1.1% |
+| LEKO(G625) | 3500 | 3858 | 3813 | 1.2% |
+| LEKO(G36) | 120 | 125 | 124 | 0.8% |
+| LEKO(G216) | 1080 | 1147 | 1141 | 0.5% |
+| EPFL arbiter | 259 | 1392 | 1385 | 0.5% |
+| EPFL cavlc | 46 | 114 | 108 | 5.3% |
+| EPFL ctrl | 25 | 28 | 28 | 0% |
+| EPFL dec | 264 | 287 | 287 | 0% |
+| EPFL i2c | 173 | 278 | 273 | 1.8% |
+| EPFL int2float | 17 | 43 | 41 | 4.7% |
+| EPFL mem_ctrl | 1669 | 9764 | 9764 | 0% (budget spent) |
+| EPFL priority | 86 | 137 | 137 | 0% |
+| EPFL router | 18 | 33 | 33 | 0% |
+| EPFL adder | 129 | 200 | 185 | 7.5% |
+| EPFL bar | 512 | 512 | 512 | 0% |
+
+Most windows are proved infeasible: the solver shows that no network with one LUT fewer exists, so `&satlut` has already left 4-LUT windows locally optimal. The gains are 0–2%, except where the mapping leaves local slack (adder 7.5%, cavlc 5.3%, int2float 4.7%). They do not close the gap to the records: those need windows of tens of LUTs and hours of SAT [@reichl2024eslim]. LEKO(G1296) and LEKU were not measured, because their first mapping did not finish within a day.
+
 **Recipe choice is a gap of its own.** Different recipes change QoR by double-digit percentages: 13% average for DRiLLS (p. 1) [@hosny2020drills] and ~30% area on some designs for FlowTune (p. 10) [@neto2023flowtune]. A fixed default script, such as the one an open flow runs, therefore sits at a design-dependent distance from the best reachable recipe. That distance is itself only bounded empirically.
 
 ### 3.5 Open problems
 
 1. **No lower bounds on realistic designs.** All proven bounds in the table are local: depth on a fixed structure, small windows, 4–5-input databases, or constructed suites. A scalable lower bound on LUT count (LP or SAT relaxations over choice networks) would turn "best known" into "gap ≤ x%".
-2. **LEKU's structural gap is still open.** The rerun above (2026) shows the 2007 gaps on current tools: 2–3% on LEKO at best, 1.2× on LEKU-CB, and 4.6× on LEKU-CD' only by collapsing, 150× or more by rewriting. No flow finds the bound. Choosing collapsing or rewriting per group of cones (#6624) gains up to 19% on EPFL circuits where neither whole flow fits, but leaves the gap to exact resynthesis (1.0–5.4× on the EPFL suite) and LEKU-CB's (1.34×) open.
-3. **Exact synthesis is limited to small windows.** It is practical up to about 5–6 inputs and for 2-input gates [@haaswijk2020sat; @amaru2017enabling]. Native K-LUT and carry-chain exact encodings, and their use at scale, are only beginning (eSLIM's partitioning, p. 1) [@reichl2024eslim].
+2. **LEKU's structural gap is still open.** The rerun above (2026) shows the 2007 gaps on current tools: 2–3% on LEKO at best, 1.2× on LEKU-CB, and 4.6× on LEKU-CD' only by collapsing, 150× or more by rewriting. No flow finds the bound. Choosing collapsing or rewriting per group of cones (#6624) gains up to 19% on EPFL circuits where neither whole flow fits, but leaves the gap to exact resynthesis (1.0–5.4× on the EPFL suite) and LEKU-CB's (1.34×) open; exact resynthesis of windows of up to 4 LUTs (#7336) gains 0–7.5% and leaves it open too.
+3. **Exact synthesis is limited to small windows.** It is practical up to about 5–6 inputs and for 2-input gates [@haaswijk2020sat; @amaru2017enabling]. Native K-LUT and carry-chain exact encodings, and their use at scale, are only beginning (eSLIM's partitioning, p. 1) [@reichl2024eslim]. On mapped netlists, 4-LUT windows are already locally optimal after `&satlut` (#7336). The gain lies in much larger windows, where the encodings above stop scaling.
 4. **Delay and routing gaps are unmeasured.** Ling et al. excluded timing (p. 427) [@ling2005optimality]. The exact-delay result covers gate delay without interconnect [@amaru2017enabling]. WireMap shows that mapping choices change wirelength by 8.5% (p. 1) [@jang2009wiremap], but no study bounds the delay gap after place and route.
 5. **No common reference for recipe search.** Learned and bandit methods report against different baselines (`resyn2`, expert scripts, default flows) on different suites [@hosny2020drills; @grosnit2022boils; @neto2023flowtune]. There is no "optimal recipe" reference for any benchmark.
 6. **FPGA primitives are missing from optimality studies.** LEKO and LEKU target plain 4-LUTs (pp. 231, 236) [@cong2007optimality]. Carry chains, fracturable LUTs and DSPs are absent from every optimality study in the corpus searched (Appendix A).
