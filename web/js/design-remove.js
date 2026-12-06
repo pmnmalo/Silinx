@@ -11,7 +11,7 @@
 import { api } from './api.js';
 import { h, dialog, toast } from './ui.js';
 import { S, closeDoc, fixMissingTops, projectUndo } from './app.js';
-import { appLog, uiLog } from './console.js';
+import { appLog, commandError, uiLog } from './console.js';
 import { reloadProject } from './project.js';
 import { saveAll } from './processes.js';
 import { designOnly } from './design-only.js';
@@ -80,7 +80,7 @@ async function benchUsesRemoved(jobs) {
   const lines = [], single = singleDevice();
   for (const [mod, place] of jobs) {
     const r = M.removeUses(m, mod, place, { single });
-    if (r.error) { uiLog(`ERROR: Remove: ${r.error}`, 'err'); return null; }
+    if (r.error) { commandError('Remove', r.error); return null; }
     if (r.model) { m = r.model; changed = true; }
     top ||= r.projectTop;
     lines.push(...r.removed.map(u => M.useRemovedLine(mod, u)));
