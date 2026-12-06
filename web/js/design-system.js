@@ -168,7 +168,8 @@ export function topRow(treeItem, select, { dev, menu, project = null }) {
   // (an FPGA project's device: its evaluation board when it has one, its device then its meta, #6895; else the device)
   // (its board's short name, its maker left out: Basys2, #6903)
   const board = !design && n?.board ? boardShortName(S.devices?.boards?.find(b => b.id === n.board) ?? { name: boardName(n) }) : null;
-  const item = treeItem({ label: design ? 'Design' : board ?? dev, ...(board ? { meta: `(${dev})` } : {}), ico: 'chip', open: true, key: 'device', tags: sourceTags(n), badges: design || !n ? [] : langBadge(n, S.project?.vhdlStandard, menu), onSelect: () => select({ type: 'device' }), onContext: menu });
+  const item = treeItem({ label: design ? 'Design' : board ?? dev, ...(board ? { meta: `(${dev})` } : {}), ico: 'chip', open: true, key: 'device', tags: sourceTags(n), badges: design || !n ? [] : langBadge(n, S.project?.vhdlStandard, menu), onSelect: () => select({ type: 'device' }), onContext: menu,
+    ...(b && !design ? { onOpen: () => import('./device-menu.js').then(m => m.deviceProperties(null)) } : {}) });   // (its board on the bench shown, #7569, #7623)
   if (bench) bench.ul.append(item.li);
   return { item, outer: bench || null, project: !!(bench && project), owned: b ? [b] : [], fill: null };
 }

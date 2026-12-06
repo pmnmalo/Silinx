@@ -78,8 +78,11 @@ export async function deviceProperties(node) {
   const isDevice = (p) => !!partNodeKind(p, partDef(p.type)) && partNodeKind(p, partDef(p.type)) !== 'circuit';
   const p = parts.find((x) => String(x.label || x.id) === id) ?? parts.find(isDevice);
   // (its Properties panel shown first, folded or on a narrow screen, #7568: the canvas as wide as it will be, the part
-  // brought to its middle, #7569)
+  // brought to its middle, #7569; a bench just opened, once its editor has laid out and fitted its view, #7623)
+  const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
+  await ed.ready; await frame(); await frame();
   ed.showProperties?.();
+  await frame();
   if (p) (ed.reveal ?? ed.select)({ id: p.id });
 }
 
