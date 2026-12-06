@@ -57,7 +57,8 @@ async function placedBack(name, before, after, renames) {
 async function singleBench(name, before, after) {
   const pj = await readProject(name);
   if ((await import('../core/project-kind.js')).isSystemProject(pj)) return [];
-  const { benchDevices } = await import('../core/bench-shape.js'), R = await import('../core/device-remove.js');
+  const R = await import('../core/device-remove.js');
+  const { benchDevices } = await import('../core/bench-shape.js');
   const dev = (m) => benchDevices(m).filter((d) => d.kind !== 'instrument'), was = dev(before), now = dev(after);
   const gone = was.filter((d) => !now.some((x) => x.id === d.id));
   if (gone.length) {

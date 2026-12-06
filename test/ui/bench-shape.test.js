@@ -87,6 +87,20 @@ uiTest('#6906 #7588 a single device taken off the bench: still a single device, 
   });
   await until(() => listed().length === SRC.length && top() === 'top', 'its sources and its top back');
   await page.waitConsole(/^basys2: its folder's sources basys2\/.+ back in the project, top its top module\.$/m);
+  // in Portuguese: the question, from its row's Apagar; Cancelar: nothing done
+  try {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+    await page.leftTab('design');
+    await page.treeRow('#hier', 'Basys2', { right: true, exact: true });
+    await page.waitForSelector('body > .menu-popup');
+    await page.click('body > .menu-popup .mi', { text: 'Apagar' });
+    await page.waitFor(() => !!document.querySelector('.dlg-overlay .msg-text'), [], { what: 'a pergunta' });
+    assert.match(await page.eval(() => document.querySelector('.dlg-overlay .msg-text').textContent), /^basys2: as suas fontes basys2\/.+ saem do projeto; a sua pasta basys2\/ fica no disco e na vista Ficheiros .+\n\nApagar basys2\? Um Anular trá-lo de volta\.$/);
+    await page.click('.dlg-overlay button', { text: 'Cancelar' });
+    assert.equal(listed().length, SRC.length);
+  } finally {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  }
   assert.deepEqual(await problems(page), []);
 });
 
