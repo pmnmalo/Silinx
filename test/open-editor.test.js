@@ -175,13 +175,13 @@ test('the MCP tool open_in_editor: the same function, its text and data, its ref
   const { handle } = await import('../server/mcp.js');
   let id = 0;
   const call = async args => (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name: 'open_in_editor', arguments: args } })).result;
-  // (the MCP's tools open the project first: its files moved into its device's folder, xc3s250e/, #7200)
-  let r = await call({ project: 'ed', path: 'xc3s250e/src/top.vhd', line: 3 });
+  // (the MCP's tools open the project first; a project of format 4 keeps its root src/, the bench's, #7426)
+  let r = await call({ project: 'ed', path: 'src/top.vhd', line: 3 });
   assert.ok(!r.isError);
-  assert.equal(r.content[0].text, 'Opened xc3s250e/src/top.vhd:3 in fake-editor.');
-  assert.deepEqual(unlabelled(r.structuredContent), { project: 'ed', path: 'xc3s250e/src/top.vhd', line: 3, editor: 'fake-editor' });
+  assert.equal(r.content[0].text, 'Opened src/top.vhd:3 in fake-editor.');
+  assert.deepEqual(unlabelled(r.structuredContent), { project: 'ed', path: 'src/top.vhd', line: 3, editor: 'fake-editor' });
   const dir = P.projectDir('ed');
-  assert.deepEqual(await ran(), [dir, '--goto', `${path.join(dir, 'xc3s250e', 'src', 'top.vhd')}:3`]);
+  assert.deepEqual(await ran(), [dir, '--goto', `${path.join(dir, 'src', 'top.vhd')}:3`]);
   r = await call({ project: 'ed' });
   assert.equal(r.content[0].text, "Opened the project 'ed' in fake-editor.");
   assert.deepEqual(await ran(), [dir]);

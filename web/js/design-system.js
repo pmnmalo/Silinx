@@ -66,8 +66,8 @@ const boardName = n => (n.kind === 'mcu' ? mcuBoard(n.board)?.name : S.devices?.
 export function fileDevices() {
   if (!systemProject()) { const k = designOnly() ? 'design' : 'fpga'; return () => k; }
   const { nodes } = shownNodes(), ids = nodes.map(n => n.id);
-  // (a node's circuit first: the bench's at the project's root, in no folder, #7426)
-  return path => { const id = nodes.find(n => n.circuit === path)?.id ?? nodeOfPath(path, ids); return id == null ? 'fpga' : deviceKind(nodes.find(n => n.id === id)); };
+  // (a node's circuit, the bench's at the project's root among them: a drawing alone, no device's, #7426, #7427)
+  return path => { if (nodes.some(n => n.circuit === path)) return null; const id = nodeOfPath(path, ids); return id == null ? 'fpga' : deviceKind(nodes.find(n => n.id === id)); };
 }
 
 // the bench's node alone, its place's (#7427: its own modules at the root)
