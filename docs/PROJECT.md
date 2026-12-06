@@ -59,12 +59,32 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   (`core/system-layout.js` reservedNameError); a default name skips them (`basys2`, `basys2_2`). A project of before with a
   device so named has it renamed `<name>_2` as it opens, its folder, files and bench with it, the console warning
   (`core/reserved-names.js`).
+* **The two scopes of modules** (#7189, phases #7426–#7431): a module is a device's or the project's.
+  - **The project's root** (format 4, #7426): its bench `bench.circ.json`; the bench's own modules in `src/`, their test
+    benches in `sim/` (#7427: the project's row's Add Source, the MCP's `new_source` node `bench`); the **Library** in
+    `lib/`, its test benches in `lib/sim/` (#7428); each device's folder (`basys2/`, a System's node's id). A project of
+    format 3 has its bench, `bench/bench.circ.json`, moved to the root as it opens (`core/project-open.js`), and a single
+    device's root `src/`, `sim/` and `constraints/` moved into its folder; in format 4 a root `src/` is the bench's.
+  - **A device's modules** are its folder's; **the Library's** are shared by reference, one file for every device and the
+    bench that use them. A device's **Modules** (its bench part's `modules`, #7197) are the Library modules it uses: an
+    FPGA's build takes their HDL as it is, a microcontroller's makes a drawing's code for its pins (`core/system-node.js`
+    listedFiles, `core/listed-code.js`); a module listed from elsewhere is said as no Library module, and a project of
+    before has its listed modules moved into `lib/` as it opens (`core/library-migrate.js`). A device's or the bench's
+    module cannot take a Library module's name (`core/system-layout.js` takenMessage: New Source, the wizards, Rename,
+    the MCP).
+  - **Moves** (#7430, `core/library-moves.js`): Move to Library (a module, its drawing, HDL file, symbol and `tb_` test
+    benches into `lib/`, its device listing it) and Make Local Copy (a device's own copy of a Library module,
+    `<module>_<device>`, its instances renamed, its listing dropped), each one command with one Undo; the MCP's
+    `move_to_library` and `make_local_copy`.
+  - **The Design pane** (#7429) shows one tree: the project's row, the Library's (its modules' uses, ×N), each device's
+    (its top's tree, then its modules no top instantiates, greyed); a Library module's rows tagged Library.
 * `synthTool`: `'silinx'` (the Silinx toolchain: Yosys, nextpnr's place & route, Silinx's bitstream),
   `'quartus'` (Intel Quartus Prime, the Intel FPGAs of the local server, #5378) or `'vivado'` (AMD Vivado, the 7-series devices of the local server: the Artix-7's and the
   Zynq-7000's XC7Z010 / XC7Z020's and the Spartan-7's XC7S50's default, #4680, #6842, the Kintex-7's and the other Spartan-7 and Zynq-7000 parts' only one, #3895); without it, its device's default. `'xst'` (Xilinx ISE's XST), a project's before #6940, is read
   as the Silinx toolchain's (core/family-profile.js projectToolchain), its console saying so when it opens.
-* `version`: 2 since #5907 (`core/doc-envelope.js`); a description of version 1 is read through its migration
-  (`core/project-migrations.js`: its `kind` as its `profile`) and written in version 2
+* `version`: 4 since #7426 (`core/doc-envelope.js`: 2 since #5907, 3 the device's folder, #7013, 4 the bench at the
+  project's root); an older description is read through its migrations (`core/project-migrations.js`: version 1's `kind`
+  as its `profile`; a project's files moved as it opens, `core/project-open.js`) and written in the newest
   on its next save, a version of the project (`before-migrate`) holding it as it was kept first. A newer one is said.
 * `kind` (version 1 only, never written since #5907): `"design"` for a design and simulation project (#3891, #4103),
   `"system"` for a multi-device project of before #5440; absent, an FPGA project. Read as the profile below.
@@ -72,7 +92,7 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   plans make it (#6906): `"logic"` (Digital Logic: a design and simulation project, a circuit), `"fpga"` (a single
   device), `"embedded"` (Embedded / SoC) or `"system"` (System: a multi-device project) (`core/project-profile.js`); it
   limits no node kind any more (#6906's phase 4: before, Embedded / SoC refused a Terminal and an MQTT broker). A project of a System's profile whose top is no module has its bench as its top,
-  `bench/bench.circ.json` (#6590: its board and instrument parts the nodes, its cables the links, `core/bench-system.js`;
+  `bench.circ.json` (#6590: its board and instrument parts the nodes, its cables the links, `core/bench-system.js`;
   checked by `core/system-check.js`, #4697; a `<name>.sys.json` of before migrated onto it when it opens, #6477); it has
   no `board`: each FPGA node is a module of the project on a board of its own (`board`, `variant`, its ports' `pins`).
   The profile changes only as the bench's plans change it (#6906's phase 4): the MCP's `set_design_properties` takes only
@@ -96,7 +116,7 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   changes it, a device placed (`core/bench-shape.js`, by `core/mode-change.js`'s plans): up loses nothing (Board → System moves the project's files
   into its node's folder, its board the System's first), down drops what the lower mode has not (said first), and
   nothing is deleted from the disk.
-* The project's **bench** (#6834, `core/project-bench.js`): every mode has one, `bench/bench.circ.json`, the circuit
+* The project's **bench** (#6834, `core/project-bench.js`): every mode has one, `bench.circ.json`, the circuit
   that stands for the bench where the circuit is assembled, tested and experimented with. The project is its bench: the Design
   pane's top row is the project's, named after it, its bench's `[Circuit]` badge opening it. A Circuit project's (a
   breadboard and its supply when it is made; one made from an example, New Project's Start with Circuit, or the MCP's
