@@ -1,9 +1,12 @@
 // UI (#7516): the Design pane's one tree as the maintainer uses it. The Library's row last, after the device's; a Library
 // module that is the device's top: its row in the Library its own icon and its source's badge alone (no top's icon, no
 // target views), its row under the device the top's; the action tag "Add" (pt "Adicionar"), the Library's tag a note
-// (outlined, no button); a Library module's row dragged onto the bench: its chip's row in the tree at once. Portuguese.
+// (outlined, no button); a Library module's row dragged onto the bench: its chip's row in the tree at once. A drawn Library
+// module (traffic's Boolean algebra, lamps, moved into lib/): in the Library and as a chip on the bench its source's type and
+// its drawing's views, no target language; under the device its language too. Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
@@ -29,7 +32,7 @@ uiTest('#7516 the Library\'s row last, its module its own icon and badge though 
   assert.ok(!/top-mod/.test(inLib.cls), inLib.cls);
   assert.ok(/top-mod/.test(dev.cls), dev.cls);
   assert.notEqual(inLib.ico, dev.ico);
-  assert.deepEqual(inLib.badges, ['VHDL-93']);
+  assert.deepEqual(inLib.badges, ['VHDL-93']);   // (an HDL module's source type its language)
   // (the tags: the device's Add a button, the Library's tag a note)
   assert.deepEqual((await rowOf(page, '#hier .row[data-key="device"]')).tags, [['Add', 'BUTTON']]);
   assert.deepEqual(inLib.tags, [['Library', 'SPAN']]);
@@ -50,5 +53,25 @@ uiTest('#7516 the Library\'s row last, its module its own icon and badge though 
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }
+  assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
+});
+
+uiTest('#7516 a drawn Library module\'s badges: its source\'s type and views in the Library and on the bench, no target language; under the device its language too', E, async (page) => {
+  await makeProject(env, { name: 'TreeBadges', template: 'traffic-fpga' });
+  const dir = `${env.server.workspace}/TreeBadges`;
+  for (const f of ['lamps.bool.json', 'lamps.vhd']) await env.server.api('POST', '/api/projects/TreeBadges/rename', { from: `basys2/src/${f}`, to: `lib/${f}` });
+  const d = JSON.parse(fs.readFileSync(`${dir}/lib/lamps.bool.json`, 'utf8'));
+  fs.writeFileSync(`${dir}/lib/lamps.bool.json`, JSON.stringify({ ...d, generatedFile: 'lib/lamps.vhd' }, null, 2));
+  const bench = JSON.parse(fs.readFileSync(`${dir}/bench.circ.json`, 'utf8'));
+  bench.parts.push({ id: 'U9', type: 'module:lamps', x: 0, y: 500 });
+  fs.writeFileSync(`${dir}/bench.circ.json`, JSON.stringify(bench, null, 2));
+  await page.openProject('TreeBadges');
+  await page.waitFor(() => document.querySelector('#hier .row[data-key="library"] + ul .row[data-module="lamps"] .badge') && document.querySelector('#hier .row[data-key="m:chip:U9"]'), [], { what: 'the Library\'s and the chip\'s rows', timeout: 30000 });
+  const lib = await rowOf(page, '#hier .row[data-key="library"] + ul .row[data-module="lamps"]');
+  const chip = await rowOf(page, '#hier .row[data-key="m:chip:U9"]');
+  const dev = await rowOf(page, '#hier .row[data-key="device"] + ul .row[data-module="lamps"]');
+  assert.deepEqual(lib.badges, ['Algebra', 'Schematic']);
+  assert.deepEqual(chip.badges, ['Algebra', 'Schematic']);
+  assert.deepEqual(dev.badges, ['Algebra', 'Schematic', 'VHDL-2008']);   // (the project's VHDL standard's)
   assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
 });
