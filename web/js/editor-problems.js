@@ -6,6 +6,8 @@
 //   const p = editorProblems({ file, tool: 'ASM', what: 'Validate', goto: (d) => … });
 //   (inLanguage: their messages in the interface's language, the tabs' again when it changes: the FSM's, the Petri
 //   net's, the circuit's, #5185)
+//   (empty: () → whether the drawing is empty, a new one's: its problems, its emptiness's, listed only once it is drawn
+//   or checked, no Errors tab in front as it opens, #7540)
 //   p.set(diags);    // the editor's validation ({ severity, message, … }), as it is now
 //   p.log(diags);    // Validate / Check: its lines in the Console, its Errors (else Warnings, else Console) tab in front
 //   p.clear();       // the editor closed
@@ -17,14 +19,14 @@ import { procState } from './state-proc.js';
 
 const SHOW = 'Show it in the drawing';
 
-export function editorProblems({ file, tool, what = 'Validate', goto, inLanguage = false }) {
+export function editorProblems({ file, tool, what = 'Validate', goto, inLanguage = false, empty = null }) {
   const mine = (d) => d.source === 'editor' && d.file === file;
   const said = (diags) => (inLanguage ? diags.map((x) => ({ ...x, message: t(x.message) })) : diags);
-  let last = [];
+  let last = [], checked = false;
   const offLang = inLanguage ? onLanguageChange(() => set(last)) : () => {};
   const set = (given) => {
     last = given;
-    const diags = said(given);
+    const diags = said(!checked && empty?.() ? [] : given);
     procState.diags = [...procState.diags.filter((d) => !mine(d)), ...diags.filter((d) => d.severity === 'error' || d.severity === 'warning')
       .map((d) => ({ severity: d.severity, tool, message: d.message, file, line: 0, source: 'editor', goto: () => goto(d) }))];
     renderDiagnostics();
@@ -32,6 +34,8 @@ export function editorProblems({ file, tool, what = 'Validate', goto, inLanguage
   return {
     set,
     log(given) {
+      checked = true;
+      set(last);   // (an empty drawing's problems listed from now on, #7540)
       const diags = said(given);
       for (const l of checkLines(what, file.split('/').pop(), diags)) {
         log(l.text, l.cls, { diag: false });   // (the tabs: set's, kept as the chart is edited)

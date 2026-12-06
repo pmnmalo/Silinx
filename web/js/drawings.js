@@ -89,7 +89,9 @@ export async function openAsm(path) {
       const host = h('div', { class: 'doc-body' });
       el.append(host);
       // (its problems in the console's Errors and Warnings, a click selecting the box, #2730)
-      const problems = editorProblems({ file: path, tool: 'ASM', goto: (x) => { activateDoc(d); if (x.nodeId) ed.focusNode(x.nodeId); }, inLanguage: true });   // (its parser's errors in Portuguese, #5196)
+      // (a new, empty chart: no error until it is drawn or validated, #7540)
+      const problems = editorProblems({ file: path, tool: 'ASM', goto: (x) => { activateDoc(d); if (x.nodeId) ed.focusNode(x.nodeId); }, inLanguage: true,
+        empty: () => !((d.asmEditor?.getModel?.() ?? model).nodes ?? []).some((n) => n.type === 'state') });   // (its parser's errors in Portuguese, #5196)
       const ed = mountAsmEditor(host, {
         model, ...followOnly(path, model),
         onChange: () => setDirty(d, true),
@@ -233,7 +235,9 @@ export async function openFsm(path) {
       el.append(host);
       // (its problems in the console's Errors and Warnings, a click selecting the state or the transition, #2737)
       // (in the interface's language, as the panel had them, again when it changes: the console shows a message as given)
-      const problems = editorProblems({ file: path, tool: 'FSM', what: 'Check State Diagram', goto: (x) => { activateDoc(d); ed.focus(x); }, inLanguage: true });
+      // (a new, empty diagram: no error until it is drawn or checked, #7540)
+      const problems = editorProblems({ file: path, tool: 'FSM', what: 'Check State Diagram', goto: (x) => { activateDoc(d); ed.focus(x); }, inLanguage: true,
+        empty: () => !((d.fsmEditor?.getModel?.() ?? model).states ?? []).length });
       const ed = mountFsmEditor(host, {
         model, ...followOnly(path, model),
         onChange: () => { setDirty(d, true); refreshFsmSchematic(path, ed.getModel()); },   // (its schematic, when open, follows: #4910)
