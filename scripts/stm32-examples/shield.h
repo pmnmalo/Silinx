@@ -1,4 +1,4 @@
-/* shield.h: the shield of the STM32 examples (bench.circ.json): LD0..LD7 (lit by a 1), BTN0..BTN3 (1 while
+/* shield.h: the shield of the STM32 examples (bench/bench.circ.json): LD0..LD7 (lit by a 1), BTN0..BTN3 (1 while
  * pressed: pull-downs on the shield), SW0..SW3 (1 when on), the LCD 16x2 (an HD44780, 4-bit, written only), and the
  * board's USB serial port. Its pins and peripherals are the board's, in shield.c; the examples' main.c is the same on
  * every board. Time is SysTick's milliseconds, the core asleep (WFI) between them. */

@@ -2,7 +2,7 @@
 // System editor does them and the MCP server's edit_system (one set of rules and messages, #2674); a System described,
 // as check_system says it before its check. Each edit takes the System and returns a new one ({ system, id }) or { error }: the System given
 // is never changed. Isomorphic module (browser + Node).
-import { NODE_KINDS, INTERFACE_KINDS, FRAME_RE, MCU_BOARDS, SPI_HZ, I2C_HZ, mcuBoard, linkEnd, normalizeSystem, nodeModules } from './system-doc.js';
+import { NODE_KINDS, INTERFACE_KINDS, FRAME_RE, MCU_BOARDS, SPI_HZ, I2C_HZ, mcuBoard, linkEnd, normalizeSystem, nodeModules, BENCH_PATH } from './system-doc.js';
 import { isName } from './ident.js';
 import { nodeLangs, langError, LANG_NAMES, relInNode, renamedPath } from './system-layout.js';
 import { usbError } from './usb-id.js';
@@ -35,7 +35,8 @@ const idError = (sys, id, self = null) => {
   return null;
 };
 // a node's file (its firmware, its circuit) outside its folder, said (#5488: a node's files in `<id>/`)
-const outside = (id, what, f) => (f && relInNode(f, id) == null ? `${id}: its ${what} '${f}' is not in its folder ${id}/` : null);
+// (the bench's own circuit, at the project's root, its node's, #7426)
+const outside = (id, what, f) => (f && relInNode(f, id) == null && !(what === 'circuit' && f === BENCH_PATH) ? `${id}: its ${what} '${f}' is not in its folder ${id}/` : null);
 // the links that reach a node's interface (or any of the node's: `iface` null)
 const reaching = (sys, node, iface = null) => sys.links.filter(l => [l.a, l.b].some(e => { const x = linkEnd(e); return x?.node === node && (iface == null || x.iface === iface); }));
 
