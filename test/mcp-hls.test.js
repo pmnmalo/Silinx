@@ -63,15 +63,16 @@ test('#2783 c_synthesis_report and c_cosimulation: within the device\'s multipli
   await ok('write_file', { project: 'gcd', path: 'xc3s250e/src/six.c', text: `${six}int main() {\n  return six(3, -4, 5, 6, -7, 8) == 3 * -4 + 5 * 6 + -7 * 8 + 3 * 5 + -4 * 6 + -7 * 3 ? 0 : 1;\n}\n` });
   for (const [variant, units, blocks] of [['100', 4, 4], ['250', 6, 6]]) {
     await ok('set_design_properties', { project: 'gcd', board: 'basys2', variant });
-    const r = await ok('hls', { action: 'synthesis_report', project: 'gcd', path: 'xc3s250e/src/six.c' });
+    // (its device's folder, xc3s250e/ with no board, renamed basys2/ with the board, #7410)
+    const r = await ok('hls', { action: 'synthesis_report', project: 'gcd', path: 'basys2/src/six.c' });
     assert.ok(r.text.includes(`\nMultipliers: ${units} units, ${blocks} multiplier blocks\n`), `${variant}: ${r.text}`);
     assert.deepEqual(r.data.warnings, []);
     for (const language of ['vhdl', 'verilog']) {
-      const c = await ok('hls', { action: 'cosimulation', project: 'gcd', path: 'xc3s250e/src/six.c', language });
+      const c = await ok('hls', { action: 'cosimulation', project: 'gcd', path: 'basys2/src/six.c', language });
       assert.deepEqual([c.data.pass, c.data.mismatches], [true, []], `${variant} ${language}`);
     }
   }
-  await ok('delete_file', { project: 'gcd', path: 'xc3s250e/src/six.c' });
+  await ok('delete_file', { project: 'gcd', path: 'basys2/src/six.c' });
 });
 
 // #2273: ALLOCATION of fmul: the three multiplications one unit, a sub-module called three times (its register bits
