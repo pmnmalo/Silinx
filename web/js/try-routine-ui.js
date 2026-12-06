@@ -5,7 +5,7 @@
 // arguments typed (3, 200), Call: the sketch built with a caller by Silinx's avr-gcc in the page's worker
 // (web/js/avr-gcc-browser.js buildTry) and run (core/try-c.js tryCFunction); a PIC24's C (#6652) built by XC16 on the
 // local server and run there (POST /projects/:p/try-c, server/xc16-try.js); an STM32's C (#7081) built by clang in the
-// page's worker, as its Build (core/try-c-stm32.js tryStm32Function); an MSP430's C or assembly (#7082) by msp430-elf-gcc
+// page's worker, as its Build (core/try-c-stm32.js tryStm32Function), and its assembly (#7288, core/try-asm-stm32.js); an MSP430's C or assembly (#7082) by msp430-elf-gcc
 // in the page's worker (core/try-c-msp430.js, core/try-asm-msp430.js). A Pico's, an ESP32's or a micro:bit's MicroPython
 // (.py, #6603, #6576): a function of the file, its arguments typed as Python's (3, [1, 2]), Call: run on its node alone in the page's
 // System worker (core/try-python.js tryPythonFunction, web/js/system-remote.js). The MCP's try_routine does the same; what
@@ -73,28 +73,50 @@ const PIC24_C = {
   },
 };
 
-// an STM32's C (#7081): its file's functions, their arguments, one called (its program built by clang in the page's
-// worker, as its Build builds it: web/js/open-flow-browser.js runBrowserClang)
+// an STM32's program (#7081, #7288): its node's sources as the editors have them (this one's text, the others' saved), clang
+// run in the page's worker, as its Build runs it (web/js/open-flow-browser.js runBrowserClang)
+async function stm32Program(d, node, path) {
+  const { nodeStm32 } = await import('/core/system-plan.js');
+  const { runBrowserClang } = await import('./open-flow-browser.js');
+  const prog = nodeStm32(node, filesState.diskTree || filesState.fileTree || []);
+  if (prog.error) return prog;
+  const read = f => (f === path ? d.editor.getValue() : api.readFile(S.project.name, f));
+  const run = async (tool, args, tree) => {
+    const r = await runBrowserClang({ tool, args, tree, onLine: () => {} });
+    return r.ok ? { ok: r.code === 0, output: r.text, tree: r.files } : { ok: false, output: r.error };
+  };
+  return { prog, read, run };
+}
+
+// an STM32's C (#7081): its file's functions, their arguments, one called (its program built with a caller)
 const STM32_C = {
   title: [C.title[0], C.title[1], 'Build the program with a caller by clang and call the function'],
   list: C.list,
   async call(d, node, path, name, text) {
     const { parseArguments } = await import('/core/try-c.js');
     const { buildStm32Try, tryStm32Function } = await import('/core/try-c-stm32.js');
-    const { nodeStm32 } = await import('/core/system-plan.js');
-    const { runBrowserClang } = await import('./open-flow-browser.js');
     const a = parseArguments(text);
     if (a.error) return a;
-    const prog = nodeStm32(node, filesState.diskTree || filesState.fileTree || []);
-    if (prog.error) return prog;
-    // (its files as the editors have them: this one's text, the others' saved)
-    const read = f => (f === path ? d.editor.getValue() : api.readFile(S.project.name, f));
-    const run = async (tool, args, tree) => {
-      const r = await runBrowserClang({ tool, args, tree, onLine: () => {} });
-      return r.ok ? { ok: r.code === 0, output: r.text, tree: r.files } : { ok: false, output: r.error };
-    };
+    const p = await stm32Program(d, node, path);
+    if (p.error) return p;
     uiLog(`Try it ${path}: ${name} built by clang…`);
-    return tryStm32Function({ build: o => buildStm32Try(node, prog, read, run, o.harness), board: node.board, files: { [relInNode(path, node.id)]: d.editor.getValue() }, file: relInNode(path, node.id), fn: name, args: a.args });
+    return tryStm32Function({ build: o => buildStm32Try(node, p.prog, p.read, p.run, o.harness), board: node.board, files: { [relInNode(path, node.id)]: d.editor.getValue() }, file: relInNode(path, node.id), fn: name, args: a.args });
+  },
+};
+
+// an STM32's assembly (#7288): its routines (its code's labels), its registers r0..r12, one called (its program built as
+// its Build)
+const STM32_ASM = {
+  title: ASM.title,
+  list: ASM.list,
+  async call(d, node, path, name, text) {
+    const { buildStm32Asm } = await import('/core/try-asm-stm32.js');
+    const r = parseRegisters(text);
+    if (r.error) return r;
+    const p = await stm32Program(d, node, path);
+    if (p.error) return p;
+    uiLog(`Try it ${path}: ${name} built by clang…`);
+    return tryRoutine({ board: node.board, source: d.editor.getValue(), file: path, label: name, regs: r.regs, build: () => buildStm32Asm(node, p.prog, p.read, p.run) });
   },
 };
 
@@ -168,7 +190,7 @@ export async function toggleTryRoutine(d, el, path, btn) {
   const node = nodeOf(path);
   if (!node) { logError(`Try it: ${path} is in no processor node's folder`); return; }
   const build = mcuBoard(node.board)?.build;
-  const kind = /\.(asm|s)$/i.test(path) ? (build === 'msp430' ? MSP430_ASM : ASM) : /\.py$/i.test(path) ? PY : isPic24(node) ? PIC24_C : build === 'stm32' ? STM32_C : build === 'msp430' ? MSP430_C : C;
+  const kind = /\.(asm|s)$/i.test(path) ? (build === 'msp430' ? MSP430_ASM : build === 'stm32' ? STM32_ASM : ASM) : /\.py$/i.test(path) ? PY : isPic24(node) ? PIC24_C : build === 'stm32' ? STM32_C : build === 'msp430' ? MSP430_C : C;
   const pick = h('select', { class: 'try-routine-pick', title: kind.title[0], 'data-no-i18n': true });
   const regs = h('input', { type: 'text', class: 'try-routine-regs', spellcheck: 'false', title: kind.title[1] });
   const out = h('div', { class: 'try-routine-out' });
