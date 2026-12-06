@@ -1,0 +1,93 @@
+// UI (#7604, the maintainer's decisions): Change… a device. A multi-device project's FPGA (uart-fpga-pico's Basys2): its
+// Design pane row's Change… opens the dialog, the boards it can become (not itself), what changes; a Nexys2: its part the
+// new board's on the bench, its cable kept, its constraints remapped, the console's lines; one Undo gives the Basys2 and
+// its constraints back. A single device (gates-fpga's Basys2): its part's menu on the bench, Change… a Nexys2, its folder
+// renamed with its board, its constraints the new board's. In Portuguese: the menu's item, the dialog, the console's line.
+// No warnings.
+import { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { setupUi, uiTest, makeProject } from './harness.js';
+
+let env;
+before(async () => { env = await setupUi(); });
+after(async () => { await env?.teardown?.(); });
+const E = () => env;
+const disk = (name, f) => path.join(env.server.workspace, name, f);
+const read = (name, f) => (fs.existsSync(disk(name, f)) ? fs.readFileSync(disk(name, f), 'utf8') : null);
+const part = (name, label) => JSON.parse(read(name, 'bench.circ.json')).parts.find((p) => p.label === label) ?? null;
+const until = async (f, what) => { for (let t0 = Date.now(); Date.now() - t0 < 20000; await new Promise((r) => setTimeout(r, 100))) if (f()) return; assert.fail(`timed out waiting for ${what}`); };
+const loc = (text, net) => new RegExp(`NET "${net.replace(/[<>]/g, '\\$&')}"\\s+LOC = "(\\w+)"`).exec(text)?.[1] ?? null;
+const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
+async function rowMenu(page, row, item) {
+  await page.leftTab('design');
+  await page.treeRow('#hier', row, { right: true, exact: true });
+  await page.waitForSelector('body > .menu-popup');
+  await page.click('body > .menu-popup .mi', { text: item });
+}
+// the dialog: its board chosen by its option's text, what changes read
+async function chooseBoard(page, re) {
+  await page.waitFor(() => !!document.querySelector('.dlg-overlay select.chg-board'), [], { what: 'the Change dialog' });
+  return page.eval((src) => {
+    const s = document.querySelector('.dlg-overlay select.chg-board'), o = [...s.options].find((x) => new RegExp(src).test(x.textContent));
+    s.value = o.value;
+    s.dispatchEvent(new Event('change'));
+    return { options: [...s.options].map((x) => x.textContent), said: [...document.querySelectorAll('.dlg-overlay .chg-lines li')].map((l) => l.textContent), title: document.querySelector('.dlg-overlay .dlg-title span')?.textContent };
+  }, re.source);
+}
+
+uiTest('#7604 Change… a device: a multi-device FPGA from its row, one Undo; a single device from its part, its folder; Portuguese', E, async (page) => {
+  await makeProject(env, { name: 'ChgMd', template: 'uart-fpga-pico' });
+  await page.openProject('ChgMd');
+  await page.leftTab('design');
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'uart'), [], { what: 'its rows' });
+  const ucf = read('ChgMd', 'fpga/uart.ucf');
+  await rowMenu(page, 'fpga', 'Change…');
+  const d = await chooseBoard(page, /^Nexys2-500/);
+  assert.equal(d.title, 'Change Device');
+  assert.ok(d.options.includes('Basys2-100 (XC3S100E)') && !d.options.includes('Basys2-250 (XC3S250E)'), 'its other variant, not itself');
+  assert.ok(d.options.includes('Digilent Basys 3') && !d.options.some((o) => /Pico|Arduino/.test(o)), 'FPGA boards only');
+  assert.deepEqual(d.said, ['its constraints remapped onto the Digilent Nexys2\'s pins by their names, the others by Auto-assign from Board']);
+  await page.click('.dlg-overlay button', { text: 'Change' });
+  await page.waitConsole(/^fpga: fpga\/uart\.ucf written for the Digilent Nexys2: 23 I\/O\(s\) on the pins of the same names, 1 by Auto-assign from Board$/m);
+  assert.ok((await lines(page)).includes('fpga: its Digilent Basys2 the Digilent Nexys2 (500) now, where it was'));
+  await until(() => part('ChgMd', 'fpga')?.type === 'fpga-nexys2', 'the Nexys2 on the bench');
+  assert.deepEqual(JSON.parse(read('ChgMd', 'bench.circ.json')).cables, [{ id: 'serial', a: 'pico.UART0', b: 'fpga.uart' }]);
+  assert.notEqual(loc(read('ChgMd', 'fpga/uart.ucf'), 'tx'), loc(ucf, 'tx'), 'tx on the Nexys2\'s JA2');
+  // one Undo: the Basys2 and its constraints back (once its command is done)
+  await page.waitFor(() => { const h = window.SilinxApp.history; return (h.settled() && h.undoLabel() === 'Change Device fpga'); }, [], { what: 'the command done' });
+  await page.menu('Edit', 'Undo Change Device fpga');
+  await until(() => part('ChgMd', 'fpga')?.type === 'fpga-basys2' && read('ChgMd', 'fpga/uart.ucf') === ucf, 'undone');
+  // a single device, from its part's menu on the bench: its folder renamed with its board
+  await makeProject(env, { name: 'ChgSd', template: 'gates-fpga' });
+  await page.openProject('ChgSd');
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  const sel = '.doc:not([hidden]) .circuit-editor [data-kind=part][data-id=F1]';
+  await page.waitFor((s) => !!document.querySelector(s), [sel], { what: 'the bench' });
+  const at = await page.eval((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, sel);
+  await page.click(at, { button: 'right' });
+  await page.waitForSelector('body > .menu-popup');
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('body > .menu-popup .mi .lbl')].map((m) => m.textContent.trim())), ['Properties…', 'Change…', 'Delete']);
+  await page.click('body > .menu-popup .mi', { text: 'Change…' });
+  await chooseBoard(page, /^Nexys2-500/);
+  await page.click('.dlg-overlay button', { text: 'Change' });
+  await page.waitConsole(/^nexys2: nexys2\/constraints\/gates\.ucf written for the Digilent Nexys2: 6 I\/O\(s\) on the pins of the same names, 0 by Auto-assign from Board$/m);
+  await until(() => !!read('ChgSd', 'nexys2/constraints/gates.ucf') && !fs.existsSync(disk('ChgSd', 'basys2')), 'its folder renamed');
+  assert.deepEqual([part('ChgSd', 'nexys2')?.type, JSON.parse(read('ChgSd', 'silinx.json')).board], ['fpga-nexys2', 'nexys2']);
+  assert.ok((await lines(page)).includes('Its device\'s folder basys2/ renamed nexys2/ with its board.'));
+  // in Portuguese: its item, its dialog, its line
+  try {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+    await rowMenu(page, 'Nexys2', 'Alterar…');   // (its row its board's name)
+    const p = await chooseBoard(page, /^Nexys2-1200/);
+    assert.equal(p.title, 'Mudar o Dispositivo');
+    assert.deepEqual(p.said, ['as suas restrições passadas para os pinos da Digilent Nexys2 pelos seus nomes, as outras pela Atribuição Automática da Placa']);
+    await page.click('.dlg-overlay button', { text: 'Mudar' });
+    await page.waitConsole(/^nexys2: a sua Digilent Nexys2 é agora a Digilent Nexys2 \(1200\), onde estava$/m);
+  } finally {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  }
+  assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR|AVISO|ERRO)/.test(l)), []);
+  assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+}, { timeout: 180000 });

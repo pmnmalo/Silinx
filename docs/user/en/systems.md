@@ -83,6 +83,16 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   name takes the folder back, its sources and its top module (its folder's one root) with it. The Library's modules are
   not touched. A single device's project does the same with its device's folder: its top module and test bench are unset
   with its sources, and a device placed again on its empty bench brings them back.
+- **Changing a device for another board** (Change… on its row in the Design pane or on its part in the Circuit editor, #7604):
+  an FPGA board becomes any other FPGA board, of any family. Its part takes the new board's place on the bench, where the old
+  one was; its interfaces go to the same connectors of the new board (a UART on JA2 and JA3 stays there), else to its first
+  free Pmod, else they and their cables are removed; a wire on one of its pins goes to the new board's pin of that name,
+  else it is removed. Its constraints are written again in the new board's format, each port on the pin of the same name
+  (a connector's, an LED's, a switch's), the others by Auto-assign from Board; the ports left with no pin are listed. Its
+  language is kept and its toolchain is the new device's. The dialog says what will change; the console says what was
+  done, a warning for what could not be kept. A version of the project is kept first, and one Undo brings it all back. A
+  single device project's board changes the same way (its folder renamed with its board, as Design Properties does). The
+  MCP's `change_device` does the same.
 - **Check Bench** says its errors and warnings in the console (as it is edited too): a module's port that is no port of
   it, TX and RX crossed, different bauds at the two ends of a cable, a board that joins nothing, and a 5 V output on a
   3.3 V FPGA input (an Arduino's TX on an FPGA's RX: on the real boards, a level shifter or a divider).

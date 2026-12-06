@@ -8,6 +8,9 @@ import { t } from './i18n.js';   // (read only inside the patterns' functions: n
 export const CONSOLE_PT = {
   // (a device deleted from the bench, #7570: its confirmation's title)
   'Delete Device': 'Apagar Dispositivo',
+  // (a device changed for another board, #7604: its menus' item, its dialog's)
+  'Change': 'Mudar', 'What changes:': 'O que muda:',   // (its item, Alterar…, Sharing's; its title, Mudar o Dispositivo, Device Change's)
+  'A version of the project is kept first; one Undo brings it back.': 'Uma versão do projeto é guardada antes; um Anular trá-lo de volta.',
   // (a device placed on the bench, its command's name: its Undo's, #7536)
   'Make Single Device': 'Tornar Dispositivo Único', 'Make Multi-Device Project': 'Tornar Projeto Multidispositivo',
   // (a processor's breakpoints and Step, #6565: loaded after start-up as this dictionary)
@@ -54,6 +57,19 @@ const serialPin = p => (p === 'not connected in the UCF' ? 'não ligado no UCF' 
 const DIGITS = 'Cada dígito do mostrador mantém o último padrão que mostrou entre os seus refrescamentos, como o seu olho faz na placa real.';
 
 export const CONSOLE_PT_PATTERNS = [
+  // (a device changed for another board, #7604: core/device-change.js, its dialog's and the console's lines)
+  [/^(\S+), its (.+), becomes:$/, '$1, a sua $2, passa a ser:'],
+  [/^(\S+): its (.+) the (.+) now, where it was$/, '$1: a sua $2 é agora a $3, onde estava'],
+  [/^(\S+): its (\S+) on the (.+)'s (\S+) \(its (\S+) has not its pins\)$/, '$1: a sua $2 no $4 da $3 (o seu $5 não tem os seus pinos)'],
+  [/^(\S+): its (\S+) removed, no connector of the (.+) has its pins(?:, and its cable (.+))?$/, (m, id, f, b, c) => `${id}: a sua ${f} removida, nenhum conector da ${b} tem os seus pinos${c ? `, e o seu cabo ${c}` : ''}`],
+  [/^(\S+): (\d+) wire\(s\) moved to the (.+)'s pins of the same names$/, '$1: $2 fio(s) movido(s) para os pinos de mesmo nome da $3'],
+  [/^(\S+): (\d+) wire\(s\) removed, the (.+) has no pin of their names$/, '$1: $2 fio(s) removido(s), a $3 não tem pino com os seus nomes'],
+  [/^its constraints remapped onto the (.+)'s pins by their names, the others by Auto-assign from Board$/, 'as suas restrições passadas para os pinos da $1 pelos seus nomes, as outras pela Atribuição Automática da Placa'],
+  [/^(\S+): (\S+) written for the (.+): (\d+) I\/O\(s\) on the pins of the same names, (\d+) by Auto-assign from Board$/, '$1: $2 escrito para a $3: $4 E/S nos pinos de mesmo nome, $5 pela Atribuição Automática da Placa'],
+  [/^(\S+): no pin of the (.+) for (.+) \(I\/O Pin Planning\)$/, '$1: nenhum pino da $2 para $3 (Planeamento de Pinos de E/S)'],
+  [/^(\S+): (\S+) kept, no longer its constraints file$/, '$1: $2 mantido, já não é o seu ficheiro de restrições'],
+  [/^(\S+): its constraints not written: (.+) \(I\/O Pin Planning\)$/, (m, id, why) => `${id}: as suas restrições não escritas: ${why.replace(/^no top module$/, 'sem módulo de topo').replace(/^the ports of (\S+) cannot be read$/, 'as portas de $1 não podem ser lidas')} (Planeamento de Pinos de E/S)`],
+  [/^(\S+) is a (.+) already$/, '$1 já é uma $2'],
   // (a device deleted from the bench, its sources out of the project; placed again, back, #7570: core/device-remove.js)
   [/^(Delete: )?(\S+): its sources (.+) leave the project; its folder (\S+) stays on the disk and in the Files view \(Add to Project, or a device named (\S+) placed again, brings them back\)(\.?)$/,
     (m, p, id, files, dir, again, dot) => `${p ? 'Apagar: ' : ''}${id}: as suas fontes ${files} saem do projeto; a sua pasta ${dir} fica no disco e na vista Ficheiros (Adicionar ao Projeto, ou um dispositivo chamado ${again} colocado de novo, trá-las de volta)${dot}`],
