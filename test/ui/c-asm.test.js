@@ -33,14 +33,14 @@ const row = (page, name) => page.eval((n) => {
 }, name);
 
 uiTest('#1575 a sequential C module\'s ASM chart, read-only: its [ASM] badge and process, its states and decisions, nothing edited; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CAsm', top: 'gcd', files: { 'src/gcd.c': GCD, 'src/add.c': ADD } });
+  await makeProject(env, { name: 'CAsm', top: 'gcd', files: { 'xc3s250e/src/gcd.c': GCD, 'xc3s250e/src/add.c': ADD } });
   await page.openProject('CAsm');
   await page.leftTab('design');
   await page.waitFor(() => ['gcd', 'add'].every((n) => window.SilinxApp.S.modules.some((m) => m.name === n)), [], { what: 'the modules' });
   assert.deepEqual(await row(page, 'gcd'), ['C*', 'ASM', 'VHDL-93']);
   assert.deepEqual(await row(page, 'add'), ['C*', 'VHDL-93']);
   await page.click('#hier .row .badge', { text: 'ASM' });
-  await page.waitFor(() => window.Silinx.active?.id === 'casm:src/gcd.c' && window.Silinx.active.asmEditor, [], { what: 'the ASM chart' });
+  await page.waitFor(() => window.Silinx.active?.id === 'casm:xc3s250e/src/gcd.c' && window.Silinx.active.asmEditor, [], { what: 'the ASM chart' });
   const view = await page.eval(() => {
     const el = document.querySelector('.doc:not([hidden])');
     const texts = [...el.querySelectorAll('.asm-nodes text')].map((t) => t.textContent);
@@ -72,7 +72,7 @@ uiTest('#1575 a sequential C module\'s ASM chart, read-only: its [ASM] badge and
   // its process
   await page.treeRow('#hier', 'gcd');
   await page.treeRow('#procs', 'View State Machine (ASM)', { dbl: true, exact: true });
-  await page.waitFor(() => window.Silinx.active?.id === 'casm:src/gcd.c');
+  await page.waitFor(() => window.Silinx.active?.id === 'casm:xc3s250e/src/gcd.c');
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .gen-banner')?.textContent === 'Só de leitura, a máquina de estados feita de gcd.c', [], { what: 'Portuguese' });
@@ -94,13 +94,13 @@ void sums(hls::stream<int> &in, hls::stream<int> &out) {
 
 // (#3026: no S7 since a stream's read is made in the state that computes with its value, #2967: 5 states, not 8)
 uiTest('#1927 the ASM chart of a free-running C module (ap_ctrl_none): no ap_start decision, IDLE and DONE setting nothing, its inputs and outputs the module\'s ports', E, async (page) => {
-  await makeProject(env, { name: 'CAsmFree', top: 'sums', files: { 'src/sums.cpp': FREE } });
+  await makeProject(env, { name: 'CAsmFree', top: 'sums', files: { 'xc3s250e/src/sums.cpp': FREE } });
   await page.openProject('CAsmFree');
   await page.leftTab('design');
   await page.waitFor(() => window.SilinxApp.S.modules.some((m) => m.name === 'sums'), [], { what: 'the module' });
   assert.deepEqual(await row(page, 'sums'), ['C++*', 'ASM', 'VHDL-93']);
   await page.click('#hier .row .badge', { text: 'ASM' });
-  await page.waitFor(() => window.Silinx.active?.id === 'casm:src/sums.cpp' && window.Silinx.active.asmEditor, [], { what: 'the ASM chart' });
+  await page.waitFor(() => window.Silinx.active?.id === 'casm:xc3s250e/src/sums.cpp' && window.Silinx.active.asmEditor, [], { what: 'the ASM chart' });
   const view = await page.eval(() => {
     const el = document.querySelector('.doc:not([hidden])');
     const texts = [...el.querySelectorAll('.asm-nodes text')].map((t) => t.textContent);
@@ -130,13 +130,13 @@ void sums(hls::stream<int> &xs, hls::stream<int> &ys) {
 `;
 
 uiTest('#1941 a stream\'s read and write in the ASM chart in the C\'s terms, the wait on the FIFO\'s flag and its handshake drawn (no <fiforead> / <fifowrite>)', E, async (page) => {
-  await makeProject(env, { name: 'CAsmStreams', top: 'sums', files: { 'src/sums.cpp': STREAMS } });
+  await makeProject(env, { name: 'CAsmStreams', top: 'sums', files: { 'xc3s250e/src/sums.cpp': STREAMS } });
   await page.openProject('CAsmStreams');
   await page.leftTab('design');
   await page.waitFor(() => window.SilinxApp.S.modules.some((m) => m.name === 'sums'), [], { what: 'the module' });
   assert.deepEqual(await row(page, 'sums'), ['C++*', 'ASM', 'VHDL-93']);
   await page.click('#hier .row .badge', { text: 'ASM' });
-  await page.waitFor(() => window.Silinx.active?.id === 'casm:src/sums.cpp' && window.Silinx.active.asmEditor, [], { what: 'the ASM chart' });
+  await page.waitFor(() => window.Silinx.active?.id === 'casm:xc3s250e/src/sums.cpp' && window.Silinx.active.asmEditor, [], { what: 'the ASM chart' });
   const view = await page.eval(() => {
     const el = document.querySelector('.doc:not([hidden])');
     const texts = [...el.querySelectorAll('.asm-nodes text')].map((t) => t.textContent);

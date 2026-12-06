@@ -4,6 +4,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { resolveBoard } from '../../server/devices.js';
+import { folderBase } from '../../core/import-source.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -27,10 +28,11 @@ end rtl;
 
 /** The emulator open on `board` with the counter. */
 async function emulatorOn(page, board, name) {
-  await makeProject(env, { name, board, device: resolveBoard(board).device, files: { 'src/blink.vhd': BLINK }, top: 'blink' });
+  // (its file in the board's folder, #7200)
+  await makeProject(env, { name, board, device: resolveBoard(board).device, files: { [`${folderBase(board)}/src/blink.vhd`]: BLINK }, top: 'blink' });
   await page.openProject(name);
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
-  await page.eval(() => window.SilinxApp.openFile('src/blink.vhd'));
+  await page.eval((f) => window.SilinxApp.openFile(f), `${folderBase(board)}/src/blink.vhd`);
   await page.menu('Tools', 'Board Emulator');
   await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running' });
 }
@@ -66,7 +68,7 @@ uiTest('#5118 the emulator\'s board fitted to the window, at the largest zoom in
   // the window made smaller while the HDL file is in front: the emulator fitted again once Emulate is chosen again
   await page.setViewport(2560, 1600);
   await fitted(page, 'a large window');
-  await page.eval(() => window.SilinxApp.openFile('src/blink.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/blink.vhd'));
   await page.waitFor(() => window.Silinx.active?.id !== 'emulator', [], { what: 'the HDL file in front' });
   await page.setViewport(1400, 900);
   await page.click('#task-switch .task-btn[data-task="emu"]');

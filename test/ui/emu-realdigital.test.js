@@ -7,6 +7,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { resolveBoard } from '../../server/devices.js';
+import { folderBase } from '../../core/import-source.js';
 import { TEXTS, untranslated } from './i18n-check.js';
 
 let env;
@@ -41,10 +42,12 @@ end rtl;
 
 /** The emulator open on `board` with the design. */
 async function emulatorOn(page, board, name) {
-  await makeProject(env, { name, board, device: resolveBoard(board).device, files: { 'src/rd8.vhd': DESIGN }, top: 'rd8' });
+  // (its file in the board's folder, #7200)
+  const file = `${folderBase(board)}/src/rd8.vhd`;
+  await makeProject(env, { name, board, device: resolveBoard(board).device, files: { [file]: DESIGN }, top: 'rd8' });
   await page.openProject(name);
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
-  await page.eval(() => window.SilinxApp.openFile('src/rd8.vhd'));
+  await page.eval((f) => window.SilinxApp.openFile(f), file);
   await page.menu('Tools', 'Board Emulator');
   await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running' });
 }

@@ -45,12 +45,12 @@ const LOOK = ['display', 'height', 'paddingLeft', 'paddingRight', 'borderTopWidt
 const look = (page, sel) => page.eval((s, l) => { const e = document.querySelector(s), c = getComputedStyle(e); return { classes: e.classList.contains('tb-menu-item'), ...Object.fromEntries(l.map((k) => [k, c[k]])) }; }, sel, LOOK);
 
 uiTest('#2846 the Board Emulator\'s ⋮ menu: menu items as the other viewers\', Engine and When hidden with a ✓ that follows, the keyboard, in Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'EmuMenu', board: 'basys2', files: { 'src/cnt.vhd': COUNTER, 'src/ops.bool.json': OPS }, top: 'cnt' });
+  await makeProject(env, { name: 'EmuMenu', board: 'basys2', files: { 'basys2/src/cnt.vhd': COUNTER, 'basys2/src/ops.bool.json': OPS }, top: 'cnt' });
   await page.setViewport(1440, 900);
   await page.openProject('EmuMenu');
   await page.eval(() => localStorage.removeItem('silinx.emulator.hidden'));
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
-  await page.eval(() => window.SilinxApp.openFile('src/cnt.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/cnt.vhd'));
   await page.menu('Tools', 'Board Emulator');
   await running(page, 'compiled');
 
@@ -115,8 +115,8 @@ uiTest('#2846 the Board Emulator\'s ⋮ menu: menu items as the other viewers\',
   await page.eval((m) => document.activeElement?.blur(), MENU);
   const emuLook = await look(page, `${MENU} [data-value="event"]`);
   await page.key('Escape');
-  await page.eval(() => window.SilinxApp.openTt('src/ops.bool.json'));
-  await page.waitFor(() => window.Silinx.active?.id === 'tt:src/ops.bool.json' && document.querySelector('.doc:not([hidden]) .tt-editor'), [], { what: 'truth table editor' });
+  await page.eval(() => window.SilinxApp.openTt('basys2/src/ops.bool.json'));
+  await page.waitFor(() => window.Silinx.active?.id === 'tt:basys2/src/ops.bool.json' && document.querySelector('.doc:not([hidden]) .tt-editor'), [], { what: 'truth table editor' });
   await page.click(`${DOC} .tt-toolbar .tb-more-btn`);
   const ttLook = await look(page, `${DOC} .tt-toolbar .tb-more-menu .tt-menu-item`);
   await page.key('Escape');
@@ -124,7 +124,7 @@ uiTest('#2846 the Board Emulator\'s ⋮ menu: menu items as the other viewers\',
   assert.equal(emuLook.classes, true);
 
   // in Portuguese: the titles, the items, their tips
-  await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('tt:src/ops.bool.json')));
+  await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('tt:basys2/src/ops.bool.json')));
   await page.eval(() => window.SilinxApp.S.docs.find((d) => d.id === 'emulator').tab.dispatchEvent(new MouseEvent('mousedown', { button: 0, bubbles: true })));
   await page.eval(TEXTS);
   await openMenu(page);

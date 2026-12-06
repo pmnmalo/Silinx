@@ -58,14 +58,14 @@ const centre = (page, sel) => page.eval((s) => {
 async function warnings(page) {
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
   assert.deepEqual(await page.eval(() => [document.getElementById('warn-count').textContent, ...[...document.querySelectorAll('#console-warnings .diag')].map((d) => d.textContent)]),
-    ['(1)', 'WARNING:Silinx:647 - "src/deb.vhd" Line 4: Input <btn<3:1>> is never used.▸ Explanation and fix']);
+    ['(1)', 'WARNING:Silinx:647 - "basys2/src/deb.vhd" Line 4: Input <btn<3:1>> is never used.▸ Explanation and fix']);
 }
 
 for (const engine of ['compiled', 'event']) for (const by of ['mouse', 'touch']) {
   uiTest(`#5331 Board Emulator, ${engine} engine: BTN0 ${by === 'mouse' ? 'clicked' : 'tapped on the strip'} while paused, kept down until the design ran with it, its press taken on Run`, E, async (page) => {
     if (by === 'touch') await page.setViewport(375, 812);
     const name = `EmuPaused_${engine}_${by}`;
-    await makeProject(env, { name, board: 'basys2', files: { 'src/deb.vhd': DEBOUNCED }, top: 'deb' });
+    await makeProject(env, { name, board: 'basys2', files: { 'basys2/src/deb.vhd': DEBOUNCED }, top: 'deb' });
     await page.openProject(name);
     assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
     await page.eval((e) => localStorage.setItem('silinx.emulator.engine', e), engine);

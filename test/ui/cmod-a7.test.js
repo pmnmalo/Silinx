@@ -79,10 +79,10 @@ const geometry = (page) => page.eval(() => {
 });
 
 uiTest('#6636 the Board Emulator: the Cmod A7 drawn as the real board, its LEDs, its RGB LED and its buttons; BTN0 lights LD1; in Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'EmuCmodA7', board: 'cmod-a7', device: resolveBoard('cmod-a7').device, files: { 'src/cmod.vhd': CMOD }, top: 'cmod' });
+  await makeProject(env, { name: 'EmuCmodA7', board: 'cmod-a7', device: resolveBoard('cmod-a7').device, files: { 'cmod_a7/src/cmod.vhd': CMOD }, top: 'cmod' });
   await page.openProject('EmuCmodA7');
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
-  await page.eval(() => window.SilinxApp.openFile('src/cmod.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('cmod_a7/src/cmod.vhd'));
   await page.menu('Tools', 'Board Emulator');
   await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running' });
   // (its 12 MHz, its period 83.33 ns rounded, #6670)

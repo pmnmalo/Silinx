@@ -36,26 +36,26 @@ int main(void) {
 `;
 
 uiTest('#1528 the C editor: C Simulation (main()\'s output), C/RTL Co-simulation (PASS, the latency); a failing run said; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CSim', top: '', files: { 'src/gcd.c': GCD, 'src/bad.c': BAD } });
+  await makeProject(env, { name: 'CSim', top: '', files: { 'xc3s250e/src/gcd.c': GCD, 'xc3s250e/src/bad.c': BAD } });
   await page.openProject('CSim');
   await page.showMessages();
-  await page.eval(() => window.SilinxApp.openFile('src/gcd.c'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/gcd.c' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/gcd.c'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/gcd.c' && window.Silinx.active.editor);
   const btn = (t) => page.click('.doc:not([hidden]) .editor-bar .btn', { text: t });
   await btn('C Simulation');
   await page.waitConsole(/Process "C Simulation" completed successfully(?! with)/);
   let log = await page.consoleText();
-  assert.match(log, /Started : "C Simulation" of src\/gcd\.c\.\n[\s\S]*gcd\(48, 18\) = 6\ngcd\(100, 75\) = 25\nmain\(\) returned 0; 2 call\(s\) of 'gcd'\./);
+  assert.match(log, /Started : "C Simulation" of xc3s250e\/src\/gcd\.c\.\n[\s\S]*gcd\(48, 18\) = 6\ngcd\(100, 75\) = 25\nmain\(\) returned 0; 2 call\(s\) of 'gcd'\./);
   await btn('C/RTL Co-simulation');
   await page.waitConsole(/Process "C\/RTL Co-simulation" completed successfully(?! with)/, { timeout: 60000 });
   log = await page.consoleText();
   assert.match(log, /C simulation: 2 call\(s\) of 'gcd' replayed on its VHDL\.\nLatency: \d+ to \d+ cycles \(average [\d.]+\)\.\n\nC\/RTL co-simulation PASS: 2 call\(s\), the same results/);
   // a C simulation that fails: where and why
-  await page.eval(() => window.SilinxApp.openFile('src/bad.c'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/bad.c' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/bad.c'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/bad.c' && window.Silinx.active.editor);
   await btn('C Simulation');
   await page.waitConsole(/Process "C Simulation" failed/);
-  assert.match(await page.consoleText(), /ERROR:SilinxC - "src\/bad\.c" line 4: division by zero/);
+  assert.match(await page.consoleText(), /ERROR:SilinxC - "xc3s250e\/src\/bad\.c" line 4: division by zero/);
   // in Portuguese: the buttons
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor(() => [...document.querySelectorAll('.doc:not([hidden]) .editor-bar .btn')].some((b) => b.textContent.trim() === 'Simulação de C'), [], { what: 'Portuguese' });
@@ -82,21 +82,21 @@ int main(void) {
 `;
 
 uiTest('#1531 a C module\'s processes (C Synthesis (HLS)): View C Synthesis Report (the module, its ports, its memories, each loop\'s II, its multipliers), C Simulation and C/RTL Co-simulation, in both views; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CProc', top: 'sum', files: { 'src/sum.c': SUM } });
+  await makeProject(env, { name: 'CProc', top: 'sum', files: { 'xc3s250e/src/sum.c': SUM } });
   await page.openProject('CProc');
   await page.showMessages();
   await page.treeRow('#hier', 'sum');
   await page.treeRow('#procs', 'View C Synthesis Report', { dbl: true, exact: true });
   await page.waitConsole(/Process "View C Synthesis Report" completed successfully(?! with)/);
   const log = await page.consoleText();
-  assert.match(log, /C Synthesis Report of 'sum' \(src\/sum\.c, VHDL\)\n\nModule: sequential, ap_ctrl_hs \(ap_clk, ap_rst, ap_start \/ ap_done \/ ap_idle \/ ap_ready\), \d+ states, \d+ register bits\n/);
+  assert.match(log, /C Synthesis Report of 'sum' \(xc3s250e\/src\/sum\.c, VHDL\)\n\nModule: sequential, ap_ctrl_hs \(ap_clk, ap_rst, ap_start \/ ap_done \/ ap_idle \/ ap_ready\), \d+ states, \d+ register bits\n/);
   assert.match(log, /Ports:\n {2}ap_clk {11}in {4}1 bit\n[\s\S]* {2}a_address0 {7}out {3}3 bits\n {2}a_ce0 {12}out {3}1 bit\n {2}a_q0 {13}in {3}32 bits\n/);
   assert.match(log, /Memories:\n {2}a {16}8 x 32 bits, ap_memory \(outside the module\)\n/);
   // (the second loop pipelined automatically, as Vitis HLS does, #1919)
   assert.match(log, /Loops:\n {2}line 4 {4}8 iterations; II=2 \(an iteration over 4 cycles\), 18 cycles; pipelined, II=1 asked\n {2}line 8 {4}4 iterations; II=1, 5 cycles; pipelined automatically, as Vitis HLS does\n/);
   // (its multiplication a unit, #2125: its widths, its blocks, its uses)
   assert.match(log, /\nMultipliers: 1 unit, \d+ multiplier blocks?\n {2}mul_0 {11}\d+ x \d+ bits, \d+ blocks?; 1 use, 1 input multiplexed\n/);
-  assert.match(log, /WARNING:SilinxC - "src\/sum\.c" line 4: #pragma HLS PIPELINE II=1: II=2 made \(the memory 'a' has one port, accessed 2 times an iteration\)/);
+  assert.match(log, /WARNING:SilinxC - "xc3s250e\/src\/sum\.c" line 4: #pragma HLS PIPELINE II=1: II=2 made \(the memory 'a' has one port, accessed 2 times an iteration\)/);
   await page.treeRow('#procs', 'C Simulation', { dbl: true, exact: true });
   await page.waitConsole(/Process "C Simulation" completed successfully(?! with)/);
   assert.match(await page.consoleText(), /\n58 100\nmain\(\) returned 0; 2 call\(s\) of 'sum'\./);
@@ -131,7 +131,7 @@ int main(void) {
 `;
 
 uiTest('#1965 View C Synthesis Report of a module with ap_ctrl_chain: its block protocol and ap_continue among its ports', E, async (page) => {
-  await makeProject(env, { name: 'CChain', top: 'inc', files: { 'src/inc.c': 'int inc(int a) {\n#pragma HLS INTERFACE ap_ctrl_chain port=return\n  return a + 1;\n}\nint main(void) { return inc(1) == 2 ? 0 : 1; }\n' } });
+  await makeProject(env, { name: 'CChain', top: 'inc', files: { 'xc3s250e/src/inc.c': 'int inc(int a) {\n#pragma HLS INTERFACE ap_ctrl_chain port=return\n  return a + 1;\n}\nint main(void) { return inc(1) == 2 ? 0 : 1; }\n' } });
   await page.openProject('CChain');
   await page.showMessages();
   await page.treeRow('#hier', 'inc');
@@ -145,7 +145,7 @@ uiTest('#1965 View C Synthesis Report of a module with ap_ctrl_chain: its block 
 
 uiTest('#1960 View C Synthesis Report of a function not inlined: its calls, latency and resources; the warnings none', E, async (page) => {
   const src = 'int sum(int n) {\n#pragma HLS INLINE off\n  static int calls = 0;\n  calls = calls + 1;\n  int s = 0;\n  for (int i = 0; i < 8; i++) {\n#pragma HLS PIPELINE off\n    s += n + i;\n  }\n  return s;\n}\nint top(int a) { return sum(a) + sum(a + 1); }\nint main() { return top(1) == 80 ? 0 : 1; }\n';
-  await makeProject(env, { name: 'CSub', top: 'top', files: { 'src/top.c': src } });
+  await makeProject(env, { name: 'CSub', top: 'top', files: { 'xc3s250e/src/top.c': src } });
   await page.openProject('CSub');
   await page.showMessages();
   await page.treeRow('#hier', 'top');
@@ -157,7 +157,7 @@ uiTest('#1960 View C Synthesis Report of a function not inlined: its calls, late
 });
 
 uiTest('#1707 View C Synthesis Report of a DATAFLOW module: its processes (each a module, when each starts), its buffer between them; C/RTL Co-simulation PASS', E, async (page) => {
-  await makeProject(env, { name: 'CDiamond', top: 'diamond', files: { 'src/diamond.c': DIAMOND } });
+  await makeProject(env, { name: 'CDiamond', top: 'diamond', files: { 'xc3s250e/src/diamond.c': DIAMOND } });
   await page.openProject('CDiamond');
   await page.showMessages();
   await page.treeRow('#hier', 'diamond');
@@ -195,7 +195,7 @@ int main() {
 `;
 
 uiTest('#1900 View C Synthesis Report of a module with ap_ctrl_none: ap_clk and ap_rst only (no ap_start / ap_done / ap_idle / ap_ready), running by itself; C/RTL Co-simulation PASS', E, async (page) => {
-  await makeProject(env, { name: 'CFree', top: 'free_run', files: { 'src/free_run.cpp': FREE } });
+  await makeProject(env, { name: 'CFree', top: 'free_run', files: { 'xc3s250e/src/free_run.cpp': FREE } });
   await page.openProject('CFree');
   await page.showMessages();
   await page.treeRow('#hier', 'free_run');
@@ -213,11 +213,11 @@ uiTest('#1900 View C Synthesis Report of a module with ap_ctrl_none: ap_clk and 
 });
 
 uiTest('#1852 C Simulation with the Console\'s filter on Design: its lines shown, the filter turned to Simulation', E, async (page) => {
-  await makeProject(env, { name: 'CSimFilter', top: '', files: { 'src/gcd.c': GCD } });
+  await makeProject(env, { name: 'CSimFilter', top: '', files: { 'xc3s250e/src/gcd.c': GCD } });
   await page.openProject('CSimFilter');
   await page.showMessages();
-  await page.eval(() => window.SilinxApp.openFile('src/gcd.c'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/gcd.c' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/gcd.c'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/gcd.c' && window.Silinx.active.editor);
   await page.click('#mc-filters .filt[data-src="check"]');
   await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'C Simulation' });
   await page.waitConsole(/Process "C Simulation" completed successfully(?! with)/);
@@ -229,14 +229,14 @@ uiTest('#1852 C Simulation with the Console\'s filter on Design: its lines shown
 });
 
 uiTest('#1855 the C editor\'s Templates ▾: Silinx HLS\'s templates (C++\'s in a .cpp source), one inserted at the cursor; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CTpl', top: '', files: { 'src/f.c': 'int f(int a) {\n  return a;\n}\n', 'src/g.cpp': 'int g(int a) {\n  return a;\n}\n' } });
+  await makeProject(env, { name: 'CTpl', top: '', files: { 'xc3s250e/src/f.c': 'int f(int a) {\n  return a;\n}\n', 'xc3s250e/src/g.cpp': 'int g(int a) {\n  return a;\n}\n' } });
   await page.openProject('CTpl');
   const items = () => page.eval(() => [...document.querySelectorAll('.menu-popup .mi .lbl')].map((l) => l.textContent));
   const open = async (path) => {
     await page.eval((p) => window.SilinxApp.openFile(p), path);
     await page.waitFor((p) => window.Silinx.active?.id === `file:${p}` && window.Silinx.active.editor, [path]);
   };
-  await open('src/f.c');
+  await open('xc3s250e/src/f.c');
   await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Templates ▾' });
   await page.waitForSelector('.menu-popup');
   const C = ['includes', 'top function (ports)', 'test bench (main)', 'ap_uint / ap_int', 'bits and ranges', 'ap_fixed', 'for loop (PIPELINE)', 'for loop (UNROLL)',
@@ -246,7 +246,7 @@ uiTest('#1855 the C editor\'s Templates ▾: Silinx HLS\'s templates (C++\'s in 
   await page.eval(() => window.Silinx.active.editor.setCursor({ line: 1, ch: 0 }));
   await page.click('.menu-popup .mi', { text: 'for loop (PIPELINE)' });
   assert.match(await page.eval(() => window.Silinx.active.editor.getValue()), /^int f\(int a\) \{\nfor \(int i = 0; i < 8; i\+\+\) \{\n\s*#pragma HLS PIPELINE II=1\n[\s\S]*\}\s*return a;\n\}\n$/);
-  await open('src/g.cpp');
+  await open('xc3s250e/src/g.cpp');
   await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Templates ▾' });
   await page.waitForSelector('.menu-popup');
   assert.deepEqual(await items(), [...C, 'hls::stream (read, write)', 'DATAFLOW (two processes, a stream)', 'hls::task (data-driven)']);
@@ -286,11 +286,11 @@ int main(void) {
 `;
 
 uiTest('#1897 C Simulation of a test bench with files: the project\'s data files read, its golden file compared (diff), the files it wrote said (in memory); C/RTL Co-simulation PASS', E, async (page) => {
-  await makeProject(env, { name: 'CFiles', top: '', files: { 'src/twice.c': TRACE, 'src/tb_data/in.dat': '3\n-4\n10\n', 'src/tb_data/golden.dat': '6\n-8\n20\n' } });
+  await makeProject(env, { name: 'CFiles', top: '', files: { 'xc3s250e/src/twice.c': TRACE, 'xc3s250e/src/tb_data/in.dat': '3\n-4\n10\n', 'xc3s250e/src/tb_data/golden.dat': '6\n-8\n20\n' } });
   await page.openProject('CFiles');
   await page.showMessages();
-  await page.eval(() => window.SilinxApp.openFile('src/twice.c'));
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/twice.c' && window.Silinx.active.editor);
+  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/twice.c'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/twice.c' && window.Silinx.active.editor);
   const btn = (t) => page.click('.doc:not([hidden]) .editor-bar .btn', { text: t });
   await btn('C Simulation');
   await page.waitConsole(/Process "C Simulation" completed successfully(?! with)/);
@@ -308,7 +308,7 @@ uiTest('#1897 C Simulation of a test bench with files: the project\'s data files
 // (at Vitis HLS's 10 ns on an Artix-7, three fit); the report says the clock. (#3026: the four in a row, not balanced into
 // a tree, #2613's EXPRESSION_BALANCE off: the clock's and the delays' test, not the balancing's)
 uiTest('#1924 View C Synthesis Report: the target clock the board\'s (20 ns), the Spartan-3E\'s delays: three additions combinational there, four sequential', E, async (page) => {
-  await makeProject(env, { name: 'CClock', top: 'sum4', files: { 'src/sum4.c': 'int sum4(int a, int b, int c, int d, int e) {\n#pragma HLS EXPRESSION_BALANCE off\n  return a + b + c + d + e;\n}\n', 'src/sum3.c': 'int sum3(int a, int b, int c, int d) {\n  return a + b + c + d;\n}\n' } });
+  await makeProject(env, { name: 'CClock', top: 'sum4', files: { 'xc3s250e/src/sum4.c': 'int sum4(int a, int b, int c, int d, int e) {\n#pragma HLS EXPRESSION_BALANCE off\n  return a + b + c + d + e;\n}\n', 'xc3s250e/src/sum3.c': 'int sum3(int a, int b, int c, int d) {\n  return a + b + c + d;\n}\n' } });
   await page.openProject('CClock');
   await page.showMessages();
   for (const [top, module] of [['sum3', 'combinational'], ['sum4', 'sequential, ap_ctrl_hs \\(ap_clk, ap_rst, ap_start \\/ ap_done \\/ ap_idle \\/ ap_ready\\), 4 states, \\d+ register bits']]) {
@@ -316,7 +316,7 @@ uiTest('#1924 View C Synthesis Report: the target clock the board\'s (20 ns), th
     await page.treeRow('#procs', 'View C Synthesis Report', { dbl: true, exact: true });
     await page.waitConsole(new RegExp(`C Synthesis Report of '${top}'[\\s\\S]*Process "View C Synthesis Report" completed successfully(?! with)`));
     const log = await page.consoleText();
-    assert.match(log, new RegExp(`C Synthesis Report of '${top}' \\(src\\/${top}\\.c, VHDL\\)\\n\\nModule: ${module}\\nTarget clock: 20 ns \\(the board's oscillator\\)\\n`));
+    assert.match(log, new RegExp(`C Synthesis Report of '${top}' \\(xc3s250e\\/src\\/${top}\\.c, VHDL\\)\\n\\nModule: ${module}\\nTarget clock: 20 ns \\(the board's oscillator\\)\\n`));
     assert.doesNotMatch(log, /WARNING|ERROR/);
   }
 });
@@ -348,7 +348,7 @@ uiTest('#2783 View C Synthesis Report: the multiplications within the device\'s 
 // the report's loops, no warning (was its II kept and its path over the clock, a warning of the report)
 uiTest('#2080 #2182 View C Synthesis Report: a pipelined loop too slow for the board\'s clock made in stages, its iteration\'s cycles said; no warning', E, async (page) => {
   const loop = (name, prag) => `int ${name}(int x) {\n  int s = 0;\n  for (int i = 0; i < 100; i++) {\n#pragma HLS PIPELINE ${prag}\n    s += x * i + x + i + 1;\n  }\n  return s;\n}\n`;
-  await makeProject(env, { name: 'CSlow', top: 'slow', files: { 'src/slow.c': loop('slow', 'II=1'), 'src/calm.c': loop('calm', 'off') } });
+  await makeProject(env, { name: 'CSlow', top: 'slow', files: { 'xc3s250e/src/slow.c': loop('slow', 'II=1'), 'xc3s250e/src/calm.c': loop('calm', 'off') } });
   await page.openProject('CSlow');
   await page.showMessages();
   await page.treeRow('#hier', 'calm');
@@ -373,8 +373,9 @@ for (const [mod, file, output, latency] of [['gcd', 'src/gcd.c', 'gcd(48, 18) = 
     const name = `CShown${mod}`;
     await makeProject(env, { name, top: mod, files: { [file]: readFileSync(new URL(`../../test-designs/${mod}/${file}`, import.meta.url), 'utf8') } });
     await page.openProject(name);
-    await page.eval((f) => window.SilinxApp.openFile(f), file);
-    await page.waitFor((f) => window.Silinx.active?.id === `file:${f}` && window.Silinx.active.editor, [file]);
+    // (in its device's folder once the project opens)
+    await page.eval((f) => window.SilinxApp.openFile(f), `xc3s250e/${file}`);
+    await page.waitFor((f) => window.Silinx.active?.id === `file:${f}` && window.Silinx.active.editor, [`xc3s250e/${file}`]);
     const btn = (t) => page.click('.doc:not([hidden]) .editor-bar .btn', { text: t });
     await btn('C Simulation');
     await page.waitConsole(/Process "C Simulation" completed successfully(?! with)/);

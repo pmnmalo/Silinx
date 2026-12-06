@@ -6,7 +6,6 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { TEXTS, untranslated } from './i18n-check.js';
-import { constraintsWizardOf } from './new-source-helpers.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -25,9 +24,11 @@ const rows = (page) => page.eval(() => [...document.querySelectorAll('.dlg-overl
 const logWarnings = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((t) => /^(WARNING|ERROR)/.test(t)));
 
 uiTest('#2296 CST Wizard on the Tang Nano 9K: the bits on its pins with their banks\' I/O standards, a drive and a pull; a 1.8 V LED at LVCMOS33 refused; the project\'s CST', E, async (page) => {
-  await makeProject(env, { name: 'CwTang', board: 'tangnano9k', device: TANGNANO, top: 'blink', constraints: 'constraints/top.cst', files: { 'src/blink.v': BLINK } });
+  await makeProject(env, { name: 'CwTang', board: 'tangnano9k', device: TANGNANO, top: 'blink', constraints: 'tangnano9k/constraints/top.cst', files: { 'tangnano9k/src/blink.v': BLINK } });
   await page.openProject('CwTang');
-  await constraintsWizardOf(page, 'pins', 'CST Wizard');
+  // (its file in the device's folder, #7200: new-source-helpers.js's constraintsWizardOf writes it at the project's root)
+  page.eval(async () => (await import('/js/ucf-wizard.js')).ucfWizard({ path: 'tangnano9k/constraints/pins.cst' })).catch(() => {});
+  await page.waitDialog('CST Wizard');
   assert.deepEqual(await steps(page), ['Ports and Pins', 'Summary']);
   assert.deepEqual(await heads(page), ['Signal', 'Direction', 'Pin', 'I/O Std.', 'Pull', 'Drive']);
   assert.deepEqual(await rows(page), ['clk in 52 LVCMOS33  ', 'btn_n<1> in 4 LVCMOS18  ', 'btn_n<0> in 3 LVCMOS18  ', 'led_n<1> out 11 LVCMOS18  ', 'led_n<0> out 10 LVCMOS18  ']);
@@ -56,21 +57,23 @@ uiTest('#2296 CST Wizard on the Tang Nano 9K: the bits on its pins with their ba
     + 'IO_LOC "clk" 52;\nIO_PORT "clk" IO_TYPE=LVCMOS33;\nIO_LOC "btn_n[0]" 3;\nIO_PORT "btn_n[0]" IO_TYPE=LVCMOS18;\nIO_LOC "btn_n[1]" 4;\nIO_PORT "btn_n[1]" IO_TYPE=LVCMOS18 PULL_MODE=UP;\n'
     + 'IO_LOC "led_n[0]" 10;\nIO_PORT "led_n[0]" IO_TYPE=LVCMOS18 DRIVE=8;\nIO_LOC "led_n[1]" 25;\nIO_PORT "led_n[1]" IO_TYPE=LVCMOS33;\n'
     + '// create_clock -name clk -period 37.037 [get_ports {clk}]\n');
-  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main').innerText), /^Summary\nThe wizard will create constraints\/pins\.cst, the project's constraints file:/);
+  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main').innerText), /^Summary\nThe wizard will create tangnano9k\/constraints\/pins\.cst, the project's constraints file:/);
   await page.dialogButton('Finish');
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.project.constraints === 'constraints/pins.cst', [], { what: 'the project\'s constraints file' });
-  assert.equal(await readWs(env, 'CwTang', 'constraints/pins.cst'), preview);
+  await page.waitFor(() => window.Silinx.project.constraints === 'tangnano9k/constraints/pins.cst', [], { what: 'the project\'s constraints file' });
+  assert.equal(await readWs(env, 'CwTang', 'tangnano9k/constraints/pins.cst'), preview);
   assert.deepEqual(await logWarnings(page), []);
   // read back by Check Constraints: no warnings
-  const diags = await page.eval(async () => (await import('/js/implement.js')).ucfDiagnostics(await (await import('/js/api.js')).api.readFile('CwTang', 'constraints/pins.cst'), 'constraints/pins.cst'));
+  const diags = await page.eval(async () => (await import('/js/implement.js')).ucfDiagnostics(await (await import('/js/api.js')).api.readFile('CwTang', 'tangnano9k/constraints/pins.cst'), 'tangnano9k/constraints/pins.cst'));
   assert.deepEqual(diags, []);
 });
 
 uiTest('#2296 PCF Wizard on the iCEBreaker: a pull-up only; I/O Pin Planning\'s columns of a PCF; in Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CwIce', board: 'icebreaker', device: UP5K, top: 'blink', constraints: 'constraints/top.pcf', files: { 'src/blink.v': BLINK } });
+  await makeProject(env, { name: 'CwIce', board: 'icebreaker', device: UP5K, top: 'blink', constraints: 'icebreaker/constraints/top.pcf', files: { 'icebreaker/src/blink.v': BLINK } });
   await page.openProject('CwIce');
-  await constraintsWizardOf(page, 'pins', 'PCF Wizard');
+  // (its file in the device's folder, #7200: new-source-helpers.js's constraintsWizardOf writes it at the project's root)
+  page.eval(async () => (await import('/js/ucf-wizard.js')).ucfWizard({ path: 'icebreaker/constraints/pins.pcf' })).catch(() => {});
+  await page.waitDialog('PCF Wizard');
   assert.deepEqual(await heads(page), ['Signal', 'Direction', 'Pin', 'Pull']);
   assert.deepEqual(await page.eval(() => [...document.querySelector('.dlg-overlay .uw-pull').options].map((o) => o.value)), ['', 'up']);
   // (btn_n<1>: no pin on the board, left without one)
@@ -99,7 +102,7 @@ uiTest('#2296 PCF Wizard on the iCEBreaker: a pull-up only; I/O Pin Planning\'s 
     + 'set_frequency clk 12.000048\n');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.project.constraints === 'constraints/pins.pcf', [], { what: 'the project\'s constraints file' });
+  await page.waitFor(() => window.Silinx.project.constraints === 'icebreaker/constraints/pins.pcf', [], { what: 'the project\'s constraints file' });
   // I/O Pin Planning on the PCF: its pull read back; no I/O standard, drive nor slew (a PCF has none)
   await page.eval(() => window.SilinxApp.openPinPlanner());
   await page.waitFor(() => document.querySelectorAll('.pp-table tr').length > 1, [], { what: 'I/O Pin Planning' });

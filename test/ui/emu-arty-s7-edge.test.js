@@ -42,7 +42,7 @@ begin
   seg <= not ("00" & btn); dp <= '1'; an <= "0001";
 end rtl;
 `;
-const DESIGN = { 'arty-s7': ['src/as7.vhd', ARTY, 'as7'], 'edge-spartan6': ['src/es6.vhd', EDGE, 'es6'] };
+const DESIGN = { 'arty-s7': ['arty_s7/src/as7.vhd', ARTY, 'as7'], 'edge-spartan6': ['edge_spartan6/src/es6.vhd', EDGE, 'es6'] };
 
 /** The emulator open on `board` with its design. */
 async function emulatorOn(page, board, name) {
