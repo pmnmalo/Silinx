@@ -52,7 +52,7 @@ try {   // (-q: with ABC's log on, YoWASP's ABC crashes)
 } catch { parentPort.postMessage(null); }`;
 
 /** Yosys in a worker thread, stopped after the time limit: its files, or null when it fails or takes too long. */
-async function yosys(blif, script, seconds = TIMEOUT) {
+export async function yosys(blif, script, seconds = TIMEOUT) {
   const { Worker } = await import('node:worker_threads');
   const w = new Worker(new URL(`data:text/javascript,${encodeURIComponent(WORKER)}`), { workerData: { blif, script: `read_blif in.blif; ${script}`, yosys: import.meta.resolve('@yowasp/yosys') } });
   return new Promise(resolve => {
