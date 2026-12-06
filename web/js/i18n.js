@@ -413,6 +413,7 @@ PT_PATTERNS.push(
   [/^The generic '(.*)' has the name of a port or of the module\.$/, "O genérico '$1' tem o nome de um porto ou do módulo."],
   [/^Generic '(.*)': the default value must be a whole number\.$/, "Genérico '$1': o valor por omissão tem de ser um número inteiro."],
   [/^A module named '(.*)' already exists\.$/, "Já existe um módulo chamado '$1'."],
+  [/^The Library modules \(lib\/\) it uses, their names comma-separated$/, 'Os módulos da Biblioteca (lib/) que usa, os seus nomes separados por vírgulas'],
   [/^A Library module \(lib\/\): one file, shared by the devices and the bench that list it$/, 'Um módulo da Biblioteca (lib/): um só ficheiro, partilhado pelos dispositivos e pela bancada que o listam'],
   [/^'(\w+)' is a Library module \((\S+)\): a device's or the bench's module cannot have its name\. Choose another name\.$/, "'$1' é um módulo da Biblioteca ($2): um módulo de um dispositivo ou da bancada não pode ter o seu nome. Escolha outro nome."],
   [/^(\S+) already exists\.$/, '$1 já existe.'],

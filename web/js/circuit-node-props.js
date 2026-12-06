@@ -7,6 +7,7 @@
 // and serial number (#6675, as the System editor's side panel had them); on a bench-only project's bench, its node's id
 // (#6683: core/bench-node.js renameNode, its folder moved when saved). Its pins: edit_circuit's set.
 import { h } from './ui.js';
+import { t } from './i18n.js';
 import { partNodeKind, mcuBoard } from '/core/system-doc.js';
 import { nodeLangs, LANG_NAMES } from '/core/system-layout.js';
 import { RUNTIME_NAMES } from '/core/rp2040-firmware.js';
@@ -28,11 +29,11 @@ function fpgaLanguage(p, set) {
   return sel;
 }
 
-// an FPGA's modules placed in it from outside its folder (#7197: a module several devices use, each listing it), their
-// names comma-separated
+// the Library modules a device uses (#7197: a module several devices use, each listing it; the Library's alone, lib/, #7428),
+// their names comma-separated
 function modulesField(p, set) {
   const was = (p.modules ?? []).join(', ');
-  const input = h('input', { type: 'text', class: 'circ-node-in', 'data-prop': 'modules', value: was, spellcheck: 'false', 'data-no-i18n': 'true', placeholder: 'counter, decoder' });
+  const input = h('input', { type: 'text', class: 'circ-node-in', 'data-prop': 'modules', value: was, spellcheck: 'false', 'data-no-i18n': 'true', placeholder: 'counter, decoder', title: t('The Library modules (lib/) it uses, their names comma-separated') });   // (its names never translated, its tip so)
   input.addEventListener('change', () => { if (input.value.trim() !== was) set({ modules: input.value.split(',').map((x) => x.trim()).filter(Boolean) }); });
   return input;
 }

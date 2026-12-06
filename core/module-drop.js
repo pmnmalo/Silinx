@@ -22,9 +22,10 @@ export const placeModule = (m, module) => addPart(m, { type: modulePartType(modu
 /**
  * The bench `m` with the module `module` in the Modules of its device `id` (its node's id): { model (null: listed already),
  * line (the console's) } or { error } (no such device; a device with no list; a microcontroller's for a module not drawn,
- * `drawn` false: its code is made from a drawing only, #7413).
+ * `drawn` false: its code is made from a drawing only, #7413; a module that is no Library module, `library` false: a
+ * device lists the Library's alone, #7428).
  */
-export function listModule(m, id, module, { drawn = false } = {}) {
+export function listModule(m, id, module, { drawn = false, library = true } = {}) {
   const p = m.parts.find((x) => String(x.label || x.id) === id);
   if (!p) return { error: `no device '${id}' on the bench` };
   const kind = partNodeKind(p, partDef(p.type));
@@ -32,6 +33,7 @@ export function listModule(m, id, module, { drawn = false } = {}) {
   // (a program's device, a microcontroller's: its drawn modules only, their code made for its pins in its build, #7193; an
   // HDL module an FPGA's; by its fields, not its kind's name, #6051, #7435)
   if (NODE_FIELDS[kind].includes('firmware') && !drawn) return { error: `${module}: ${id} lists drawn modules only (their code made for its pins): an HDL module goes in an FPGA` };
+  if (!library) return { error: `${module}: no Library module: a device lists those of the Library (lib/) alone; move its file into lib/ first` };
   const mods = p.modules ?? [];
   if (mods.some((x) => x.toLowerCase() === String(module).toLowerCase())) return { model: null, line: `${module} is in ${id}'s Modules already` };
   const r = setNodeProps(m, p.id, { modules: [...mods, module] });
