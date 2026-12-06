@@ -471,6 +471,7 @@ export async function openCircuit(path) {
         partRefusal: (type, m) => partModeRefusal(modeOf(S.project), type, m, path),   // (the bench's alone holds a board, #6809)
         // (a device deleted from the bench: its sources asked about, one command, #7570)
         deleteDevices: path === BENCH_PATH ? (ids) => import('./device-remove-ui.js').then((r) => r.deleteDevices(ed, ids)) : null,
+        openModule: (mod) => import('./module-open.js').then((r) => r.openModuleOfChip(mod)),   // (a module's chip double-clicked, #7621)
         // (a single device's bench holding its device: its Boards folded at first, #6906, a second one a click away; their
         // drawings not made while the project opens)
         foldedParts: path === BENCH_PATH && modeOf(S.project) === 'board' && model.parts?.some((p) => ['board', 'chip'].includes(partDefOf(p)?.kind)) ? ['Boards'] : [],

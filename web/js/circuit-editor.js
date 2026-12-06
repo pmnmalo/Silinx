@@ -279,7 +279,7 @@ export function mountCircuitEditor(container, opts = {}) {
   }
   function zoomBtn(f) { const r = svg.getBoundingClientRect(); zoomAt(f, r.left + r.width / 2, r.top + r.height / 2); }
   // (its keys, circuit-keys.js)
-  mountPartMenu({ svg, readOnly, trying, select: (id) => pick.set({ kind: 'part', id }), render: () => render(), deleteSelection, showProperties: () => showSidePanel(root, { fold, button: toolbar.querySelector('.circ-props-btn') }) });   // (#7570)
+  mountPartMenu({ svg, readOnly, trying, select: (id) => pick.set({ kind: 'part', id }), render: () => render(), deleteSelection, showProperties: () => showSidePanel(root, { fold, button: toolbar.querySelector('.circ-props-btn') }), part: (id) => M.parts.find((x) => x.id === id), openModule: opts.openModule });   // (#7570, #7621)
   mountCircuitKeys({ root, readOnly, sel: () => sel, copyable, sim: tryIt.sim, tool: () => tool, draft: () => draft, clip, undo, redo, deleteSelection, stopSim, endWire, setTool, rotateSelection, zoomBtn, fit });
 
   function bounds() {
