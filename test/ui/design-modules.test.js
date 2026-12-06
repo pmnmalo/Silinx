@@ -22,6 +22,11 @@ const drop = (page, name, sel) => page.eval((n, s) => {
   to.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt }));
   to.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
 }, name, sel);
+// the drop's menu's item `item` chosen (#7603: a drop that is a move too offers both)
+async function pick(page, item) {
+  await page.waitForSelector('body > .menu-popup');
+  await page.click('body > .menu-popup .mi', { text: item });
+}
 // the Library's rows: each module's name and its uses' count
 const libRows = (page) => page.eval(() => [...document.querySelectorAll('#hier .row[data-key="library"] + ul > li > .row[data-module]')].map((r) => `${r.dataset.module} ${r.querySelector('.mod-uses')?.textContent}`));
 // the tree's rows from the project's: each one's label, greyed or not, its depth
@@ -63,12 +68,14 @@ uiTest('#7429 one tree: the Library\'s row with its modules\' uses, the device\'
   await page.waitConsole(/^debounce: this change affects 4 instances$/m);
   // (dragged onto the bench's row: its virtual chip on the bench, #7418)
   await drop(page, 'sevenseg', '#hier .row[data-key="project"]');
+  await pick(page, 'Place on the Bench as a Chip');   // (or Move to the bench, #7603)
   await page.waitConsole(/^sevenseg: its virtual chip U1 placed on the bench$/m);
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     await page.waitFor(() => document.querySelector('#hier .row[data-key="library"] .lbl')?.textContent === 'Biblioteca', [], { what: 'Biblioteca' });
     assert.equal(await page.eval(() => document.querySelector('#hier .row[data-key="library"] + ul .mod-uses').title), 'Usado 4 vez(es): dbR em pong, dbL em pong, db1 em pong, db2 em pong');
     await drop(page, 'sevenseg', '#hier .row[data-key="project"]');
+    await pick(page, 'Colocar na Bancada como Chip');
     await page.waitConsole(/^sevenseg: o seu chip virtual U2 colocado na bancada$/m);
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   const bench = JSON.parse(fs.readFileSync(path.join(env.server.workspace, 'OneTree', 'bench.circ.json'), 'utf8'));
@@ -76,7 +83,7 @@ uiTest('#7429 one tree: the Library\'s row with its modules\' uses, the device\'
   assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
 });
 
-uiTest('#7197 #7413 #7428 a Library module dropped on a multi-device project\'s FPGA: in its Modules, its source where it is; the Arduino refuses an HDL module; a module of no Library refused; Portuguese', () => env, async (page) => {
+uiTest('#7197 #7413 #7428 a Library module dropped on a multi-device project\'s FPGA: in its Modules, its source where it is; the Arduino refuses an HDL module; a module of no Library moved in (#7603); Portuguese', () => env, async (page) => {
   const fsm = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8'));
   delete fsm.generatedFile;
   await makeProject(env, { name: 'ModsSys', template: 'uart-avr', files: { 'lib/traffic.fsm.json': JSON.stringify(fsm, null, 2), 'src/stray.vhd': V('stray'), 'lib/extra.vhd': 'library ieee;\nuse ieee.std_logic_1164.all;\nentity extra is port (a : in std_logic; y : out std_logic); end extra;\narchitecture r of extra is begin y <= a; end r;\n' } });
@@ -86,18 +93,21 @@ uiTest('#7197 #7413 #7428 a Library module dropped on a multi-device project\'s 
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     await drop(page, 'extra', '#hier .row[data-key$=":uno"]');
+    await pick(page, 'Listar nos Seus Módulos');   // (or Move to uno, #7603)
     // (a microcontroller lists drawn modules only, #7413: an HDL module refused, said)
     await page.waitConsole(/extra: uno só lista módulos desenhados \(o seu código feito para os seus pinos\): um módulo em HDL vai para uma FPGA$/m);
     // (a drawn one listed: its code made for the Uno's pins in its build)
     await page.waitFor(() => document.querySelector('#hier .row[data-module="traffic"]'), [], { what: 'the drawn module' });
     await drop(page, 'traffic', '#hier .row[data-key$=":uno"]');
+    await pick(page, 'Listar nos Seus Módulos');
     await page.waitConsole(/^traffic colocado em uno: os seus Módulos agora traffic$/m);
     await drop(page, 'extra', '#hier .row[data-key$=":fpga"]');
+    await pick(page, 'Listar nos Seus Módulos');
     await page.waitConsole(/^extra colocado em fpga: os seus Módulos agora extra$/m);
-    // (a module of no Library, the bench's own in src/: refused, said, #7428)
+    // (a module of no Library, the bench's own in src/: not listed (#7428) but moved into the device, #7603)
     await page.waitFor(() => document.querySelector('#hier .row[data-module="stray"]'), [], { what: 'the bench\'s module' });
     await drop(page, 'stray', '#hier .row[data-key$=":fpga"]');
-    await page.waitConsole(/stray: não é um módulo da Biblioteca: um dispositivo só lista os da Biblioteca \(lib\/\); mova primeiro o seu ficheiro para lib\/$/m);
+    await page.waitConsole(/^Mover para fpga: stray \(src\/stray\.vhd → fpga\/stray\.vhd\)\.$/m);
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }
