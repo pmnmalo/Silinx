@@ -1,5 +1,5 @@
 // Usability (#5206, phase 2): a project's lifecycle as a person goes through it: File ▸ New Project… (its wizard, the
-// Basys2 chosen, VHDL), Project ▸ New Source… of each kind it offers (a VHDL module and a Verilog one with their ports,
+// Basys2 chosen, VHDL), Project ▸ New Source… of each kind it offers (a VHDL module and a Verilog one with their ports, the Verilog one by More options' Language, #7592,
 // a schematic, a state diagram, an ASM chart, a Boolean algebra, a Petri net, a circuit, a test bench of the VHDL
 // module, a memory file (no constraints file since #5873: I/O Pin Planning makes it), a C and a C++ function, a guided lab; the Clocking Wizard and the Block
 // Memory through their wizards), the top set from a module's row, one removed (Undo, Redo), one opened and renamed (its
@@ -33,6 +33,7 @@ const DEVICE = 'xc3s250e-4-cp132';
 const made = (f, d) => `${f} generated from ${d} (every source has its HDL)`;
 const SOURCES = [
   { type: 'Module (HDL)', kind: 'vhdl', name: 'alu', lang: 'vhdl', ports: [['a', 'in'], ['y', 'out']], lines: ["Created Module (HDL) (VHDL-93) 'basys2/src/alu.vhd'."] },
+  // (in Verilog in a VHDL project: More options' Language, #7592)
   { type: 'Module (HDL)', kind: 'verilog', name: 'cnt', lang: 'verilog', ports: [['q', 'out']], lines: ["Created Module (HDL) (Verilog) 'basys2/src/cnt.v'."] },
   { type: 'Schematic', kind: 'sch', name: 'sheet', lines: [made('basys2/src/sheet.vhd', 'basys2/src/sheet.sch.json'), "Created Schematic 'basys2/src/sheet.sch.json'."] },
   { type: 'Finite State Machine (FSM)', kind: 'fsm', name: 'ctl', lines: ["Created Finite State Machine (FSM) 'basys2/src/ctl.fsm.json'."] },

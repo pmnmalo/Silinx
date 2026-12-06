@@ -6,6 +6,7 @@
 import { api } from './api.js';
 import { icons, icon } from './icons.js';
 import { h } from './ui.js';
+import { locationField, moreOptions } from './new-source-location.js';
 import { uutInfo } from '/core/uut-info.js';
 import { S, app } from './app.js';
 import { appLog, commandError } from './console.js';
@@ -21,7 +22,7 @@ import { newSourcePlace } from './design-system.js';
 import { psOfBoard, boardPsRefusal, withBoardPs, PS_IMPORTS } from '/core/zynq-ps.js';
 import { sourceTypesOf, noSourcesText, sourceExtOf, importsOf, importAcceptOf } from '/core/source-types.js';
 import { languageName, sourceLanguageIn } from '/core/preferred-language.js';
-import { deviceSub, inDeviceLocation } from '/core/import-source.js';
+import { deviceSub } from '/core/import-source.js';
 import { takenMessage } from '/core/system-layout.js';
 export { cTemplate, cppTemplate } from './c-templates.js';
 
@@ -98,14 +99,19 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   const hdl = l => (l === 'vhdl' || l === 'verilog' ? l : null);
   // (the four choices, #6801: the project's Preferred Language by default; L() the HDL the choice writes)
   const langSel = languageSelect(choice ?? (lang || LEGACY[type]?.[1] || hdl(placeOf(st)?.lang) || '')), L = () => hdlOfChoice(langSel.value);
-  const extOf = t => sourceExtOf(device, KIND_OF[t.id], t.ext) ?? (L() === 'verilog' ? '.v' : '.vhd');
+  const extOf = t => sourceExtOf(kindNow(), KIND_OF[t.id], t.ext) ?? (L() === 'verilog' ? '.v' : '.vhd');
   const guard = replaceGuard('Add Source');
   const fname = h('input', { type: 'text', placeholder: 'file name', value: name });
   const dirOf = t => placeOf(t)?.location ?? (t?.dir ? deviceSub(S.project, t.dir) : '');   // (a single device's folder, #7013)
-  const loc = h('input', { type: 'text', value: location ?? dirOf(st) });
-  // (the Location as written: one typed outside the single device's folder in it, #7341, as the MCP's new_source; the
-  // bench's and the Library's at the project's root as written, #7484)
-  const where = () => (device === 'bench' || device === 'library' ? loc.value.trim().replace(/\/+$/, '') : inDeviceLocation(S.project, loc.value));
+  // the Location, a list of the project's places, and More options' Language (#7592: new-source-location.js)
+  const locField = locationField({ at, device, design, dirOf, langOf: t => placeOf(t)?.lang, ownOnly: t => FIRMWARE.includes(t.id) || t.id === 'ps', type: () => st });
+  const { loc } = locField, placeNow = locField.place, kindNow = locField.kind;
+  // (its language the place's: a device's own, else the project's Preferred Language with its VHDL standard, #6147)
+  const placeLang = () => { if (!lang && !choice && !LEGACY[type]?.[1]) langSel.value = hdl(placeNow()?.lang) || ''; };
+  locField.onChange(placeLang);
+  const fillPlaces = locField.fill;
+  fillPlaces(st, location ?? dirOf(st));
+  const where = () => loc.value;
   const list = h('div', { class: 'src-types' });
   let refresh = () => {};   // the wizard's steps and buttons for the type now (bound by the wizard)
   const renderList = () => {
@@ -113,7 +119,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
     for (const t of shown()) {
       const row = h('div', { class: `st${t === st ? ' sel' : ''}` }, icon(t.ico), t.label);
       // the pages, the steps and the buttons follow the type (their number depends on it)
-      row.addEventListener('click', () => { st = t; loc.value = dirOf(t); renderList(); refresh(); });
+      row.addEventListener('click', () => { st = t; fillPlaces(t, dirOf(t)); placeLang(); renderList(); refresh(); });
       row.addEventListener('dblclick', () => { st = t; refresh(); list.closest('.dlg')?.querySelector('.dlg-buttons .btn.primary')?.click(); });
       list.append(row);
     }
@@ -148,12 +154,17 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   // the same page for every type (#2140): its type, the file name, the location and the language (an HDL file's, the
   // extension follows it, or a drawing's HDL; the project's preferred language by default; a device's alone, #7483: the
   // bench's and the Library's none, their HDL the project's); the rest on the next pages or in the type's wizard
-  const fileGrid = h('div', { class: 'form-grid' }, ...field('Source type:', typeShown), ...field('File name:', fname), ...field('Location:', loc), ...(device === 'fpga' ? field('Language:', langSel) : []));
+  // (no Language asked, #7592: the place's, a device's own, else the project's Preferred Language, changed afterwards in
+  // Source Properties; More options, folded, its Language preset to it, the other one for a device's source, "Mais opções":
+  // folded again each time the dialog opens, nothing kept)
+  const fileGrid = h('div', { class: 'form-grid' }, ...field('Source type:', typeShown), ...field('File name:', fname), ...field('Location:', loc));
+  const more = moreOptions(langSel, kindNow), showMore = more.show;
+  locField.onChange(showMore);
   const typeShownAt = () => { typeShown.textContent = st.label; };
   const pFile = {
     title: 'File Name and Location',
-    render: () => h('div', {}, fileGrid),   // (a new source is always in the project: no Add to project box, #3890)
-    onShow: () => { typeShownAt(); setTimeout(() => fname.focus(), 0); },
+    render: () => h('div', {}, fileGrid, more.button, more.body),   // (a new source is always in the project: no Add to project box, #3890)
+    onShow: () => { typeShownAt(); showMore(); setTimeout(() => fname.focus(), 0); },
     noNext: () => !!st.only,   // a wizard-only type: Wizard
     validate: async () => {
       const n = nameOf();
@@ -288,7 +299,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   if (!ok) return;
   if (mode === 'import') return importSources([...files.files], { node, ps });
   if (ok === 'wizard') return openWizard(st.wiz, { name: nameOf(), location: where(), lang: L(), choice: langSel.value, ext: st.ext,
-    back: () => newSourceWizard({ type: st.id, name: fname.value.trim(), location: loc.value.trim(), choice: langSel.value, atFile: true }) });
+    back: () => newSourceWizard({ type: st.id, name: fname.value.trim(), location: loc.value, choice: langSel.value, atFile: true, node }) });
   const n = nameOf();
   const path = `${where()}/${n}${extOf(st)}`;
   const pj = S.project;
@@ -296,7 +307,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   const kind = KIND_OF[st.id];
   const { sourceText } = await import('/core/new-source-text.js');
   const text = await sourceText(kind, {
-    file: n, lang: L(), pj, device,
+    file: n, lang: L(), pj, device: kindNow(),
     ...(kind === 'module' ? { entity: entName.value.trim(), arch: archName.value.trim(), ports } : {}),
     ...(kind === 'test_bench' ? { uut: uutInfo(designState.modules.find(x => x.name === uutName)) } : {}),
   });
@@ -306,7 +317,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   await app.reloadProject();
   // (its Language's choice kept, #6801: a device's alone; the bench's and the Library's have none, their modules taking their
   // device's when part of one, #7483)
-  if (device === 'fpga') await (await import('./drawings-lang.js')).keepLanguage(path, langSel.value);
+  if (kindNow() === 'fpga') await (await import('./drawings-lang.js')).keepLanguage(path, langSel.value);
   // (a Zynq board's PS program: the project's first its PS's, #4686)
   if (st.id === 'ps' && !S.project.ps) { Object.assign(S.project, withBoardPs(S.project, path)); await app.saveProjectJson(); await app.reloadProject(); }
   if (st.id === 'tb') app.showInSim(n);   // selected in the Simulation view, ready to simulate

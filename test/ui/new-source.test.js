@@ -35,7 +35,7 @@ const STEPS = {
   'Test Bench Wizard': ['Unit Under Test', 'Clock and Reset', 'Input Vectors', 'Vectors and Expected Outputs', 'Summary'],
 };
 // the File Name and Location page: the same for every type (#2140)
-const FILE_LABELS = ['Source type:', 'File name:', 'Location:', 'Language:'];
+const FILE_LABELS = ['Source type:', 'File name:', 'Location:'];   // (no Language, #7592)
 const ONLY = new Set(['Clock Manager (DCM / PLL)', 'Block Memory']);
 const ADDER = 'library ieee;\nuse ieee.std_logic_1164.all;\nentity adder is\n  port (a, b : in std_logic; s : out std_logic);\nend adder;\narchitecture rtl of adder is\nbegin\n  s <= a xor b;\nend rtl;\n';
 
@@ -63,9 +63,9 @@ uiTest('New Source (#958, #2082): no "(Wizard)" types; Wizard > | < Back | Next 
     await waitNewSourcePage(page, 'File Name and Location');
     const last = ONLY.has(type) ? 'Finish' : 'Next >';
     assert.deepEqual(await buttons(page), [`Wizard >${WIZARD[type] ? '' : ' (disabled)'}`, '< Back', `${last}${ONLY.has(type) ? ' (disabled)' : ''}`, 'Cancel'], type);
-    // the same fields for every type (#2140), the language the project's preferred one (#6801: Project Preferred Language)
+    // the same fields for every type (#2140), no language asked (#7592); the Location the device's folder's
     assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main .form-grid > label')].map((l) => l.textContent)), FILE_LABELS, type);
-    assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main select').value), '', type);
+    assert.match(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main select').value), /^(xc3s250e\/(src|sim)|labs)$/, type);
     // an invalid name: Wizard > refuses it on this page too
     if (WIZARD[type]) {
       await page.fill('.dlg-overlay .wiz-main input[type=text]', '9x');
@@ -132,7 +132,7 @@ uiTest('New Source (#958, #2082): Wizard > opens each type\'s wizard at its own 
     await waitNewSourcePage(page, 'File Name and Location');
     assert.equal(await page.dialogCount(), 1, type);
     assert.deepEqual(await page.eval(() => [[...document.querySelectorAll('.dlg-overlay .wiz-main .form-grid > label')].find((l) => l.textContent === 'Source type:')?.nextElementSibling.textContent,
-      ...[...document.querySelectorAll('.dlg-overlay .wiz-main input[type=text]')].slice(0, 2).map((i) => i.value)]), [type, 'w_one', type === 'Test Bench' ? 'xc3s250e/sim' : 'xc3s250e/src'], type);
+      document.querySelector('.dlg-overlay .wiz-main input[type=text]').value, document.querySelector('.dlg-overlay .wiz-main select').value]), [type, 'w_one', type === 'Test Bench' ? 'xc3s250e/sim' : 'xc3s250e/src'], type);
     await page.dialogButton('Cancel');
     await page.waitNoDialog();
   }
@@ -154,7 +154,7 @@ uiTest('New Source (#958, #2082) in Portuguese: Assistente > | < Anterior | Segu
     await page.dialogButton('Seguinte >');
     await waitNewSourcePage(page, 'Nome do Ficheiro e Localização');
     assert.deepEqual(await buttons(page), ['Assistente >', '< Anterior', 'Concluir (disabled)', 'Cancelar']);
-    assert.ok(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main label')].some((l) => l.textContent === 'Linguagem:')));
+    assert.ok(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main label')].some((l) => l.textContent === 'Localização:')));
     await page.dialogButton('Cancelar');
     await page.waitNoDialog();
     await newSourceWizardOf(page, 'Memória de Bloco', 'mem_pt', 'Memória de Bloco', {
@@ -224,23 +224,22 @@ uiTest('#1326 #6417 Add Copy to Project and Add Source\'s Import Files: the File
   await page.setViewport(1366, 768);
 });
 
-uiTest('#2082 < Back on a wizard\'s first page: New Source again, the name and the language changed there, Wizard > once more; in Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'NsBack', top: '' });
+uiTest('#2082 < Back on a wizard\'s first page: New Source again, the name and the Location changed there, Wizard > once more; in Portuguese', E, async (page) => {
+  await makeProject(env, { name: 'NsBack', top: '', preferredLanguage: 'verilog' });
   await page.openProject('NsBack');
-  await newSourceWizardOf(page, 'Module (HDL)', 'first', 'Module Wizard', { location: 'rtl', lang: 'vhdl-2008' });
+  await newSourceWizardOf(page, 'Module (HDL)', 'first', 'Module Wizard', { location: 'rtl' });
   await page.dialogButton('< Back');
   await page.waitDialog('Add Source');
   await waitNewSourcePage(page, 'File Name and Location');
-  // the language kept too (#6801: the choice); < Back once more: the type's list
-  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main select').value), 'vhdl-2008');
+  // the Location kept too (#7592: the folder New folder… made); < Back once more: the type's list
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main select').value), 'xc3s250e/src/rtl');
   await page.dialogButton('< Back');
   await waitNewSourcePage(page, 'Select Source Type');
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .src-types .st.sel')?.lastChild.textContent.trim()), 'Module (HDL)');
   await page.dialogButton('Next >');
   await waitNewSourcePage(page, 'File Name and Location');
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main input[type=text]')].slice(0, 2).map((i) => i.value)), ['first', 'rtl']);
+  assert.deepEqual(await page.eval(() => [document.querySelector('.dlg-overlay .wiz-main input[type=text]').value, document.querySelector('.dlg-overlay .wiz-main select').value]), ['first', 'xc3s250e/src/rtl']);
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'second');
-  await page.fill('.dlg-overlay .wiz-main select', 'verilog');
   await page.dialogButton('Wizard >');
   await page.waitDialog('Module Wizard');
   assert.equal(await h3(page), 'Inputs and Outputs');
@@ -249,7 +248,7 @@ uiTest('#2082 < Back on a wizard\'s first page: New Source again, the name and t
     await page.dialogButton('Next >');
     await page.waitFor((x) => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === x, [t], { what: t });
   }
-  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .mw-summary').textContent), /^The wizard will create xc3s250e\/rtl\/second\.v \(Verilog\) and open it\./);   // (in the device's folder, #7341, #7374)
+  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .mw-summary').textContent), /^The wizard will create xc3s250e\/src\/rtl\/second\.v \(Verilog\) and open it\./);   // (its folder chosen, #7592; Verilog the project's)
   // < Back on a later page: the wizard's previous page, as before
   await page.dialogButton('< Back');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Kind of Logic', [], { what: 'the previous page' });

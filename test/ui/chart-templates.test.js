@@ -34,9 +34,9 @@ const diags = async (pj, path, top) => {
 const logWarnings = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((t) => /^(WARNING|ERROR)/.test(t)));
 
 uiTest('#2149 FSM Wizard templates: a counter of 5 (its pages filled in), N refused, then a Mealy sequence detector instead; the diagram created, its Verilog compiling', E, async (page) => {
-  await makeProject(env, { name: 'FtPj', top: '' });
+  await makeProject(env, { name: 'FtPj', top: '', preferredLanguage: 'verilog' });   // (its Verilog the project's, none asked, #7592)
   await page.openProject('FtPj');
-  await newSourceWizardOf(page, 'Finite State Machine (FSM)', 'cnt', 'FSM Wizard', { lang: 'verilog' });
+  await newSourceWizardOf(page, 'Finite State Machine (FSM)', 'cnt', 'FSM Wizard');
   assert.equal(await h3(page), 'Template');
   assert.deepEqual(await page.eval(() => [...document.querySelector('.dlg-overlay .tp-template').options].map((o) => o.value)), FSM_TEMPLATES.map((t) => t.id));
   await page.fill('.dlg-overlay .tp-template', 'counter');
@@ -85,7 +85,7 @@ uiTest('#2149 FSM Wizard templates: a counter of 5 (its pages filled in), N refu
 uiTest('#2149 ASM Wizard template: the start/done controller, its states renamed (not added or removed); the chart created, its VHDL compiling', E, async (page) => {
   await makeProject(env, { name: 'AtPj', top: '' });
   await page.openProject('AtPj');
-  await newSourceWizardOf(page, 'Algorithmic State Machine (ASM)', 'ctl', 'ASM Wizard', { lang: 'vhdl' });
+  await newSourceWizardOf(page, 'Algorithmic State Machine (ASM)', 'ctl', 'ASM Wizard');
   assert.deepEqual(await page.eval(() => [...document.querySelector('.dlg-overlay .tp-template').options].map((o) => o.value)), ASM_TEMPLATES.map((t) => t.id));
   await page.fill('.dlg-overlay .tp-template', 'startdone');
   assert.equal(await page.eval(() => document.querySelectorAll('.dlg-overlay .tp-n').length), 0, 'no parameters');
@@ -110,7 +110,7 @@ uiTest('#2149 ASM Wizard template: the start/done controller, its states renamed
 uiTest('#2149 Petri Net Wizard template: mutual exclusion; the net created with its places and arcs, its VHDL compiling', E, async (page) => {
   await makeProject(env, { name: 'PtPj', top: '' });
   await page.openProject('PtPj');
-  await newSourceWizardOf(page, 'Petri Net', 'arb', 'Petri Net Wizard', { lang: 'vhdl' });
+  await newSourceWizardOf(page, 'Petri Net', 'arb', 'Petri Net Wizard');
   assert.deepEqual(await page.eval(() => [...document.querySelector('.dlg-overlay .tp-template').options].map((o) => o.value)), PETRI_TEMPLATES.map((t) => t.id));
   await page.fill('.dlg-overlay .tp-template', 'mutex');
   await go(page, 'Next >', 'Inputs and Outputs');
@@ -131,7 +131,7 @@ uiTest('#2149 Petri Net Wizard template: mutual exclusion; the net created with 
 uiTest('#4902 FSM Wizard: a sequence detector of a regular expression, its errors (in Portuguese too); the diagram created, its VHDL compiling', E, async (page) => {
   await makeProject(env, { name: 'RePj', top: '' });
   await page.openProject('RePj');
-  await newSourceWizardOf(page, 'Finite State Machine (FSM)', 'det', 'FSM Wizard', { lang: 'vhdl' });
+  await newSourceWizardOf(page, 'Finite State Machine (FSM)', 'det', 'FSM Wizard');
   await page.fill('.dlg-overlay .tp-template', 'detector');
   assert.match(await page.eval(() => document.querySelector('.dlg-overlay .tp-text').textContent), /or a regular expression over 0 and 1/);
   const refused = async (pattern, message) => {

@@ -17,7 +17,7 @@ architecture rtl of top is begin led <= sw; end rtl;
 const UCF = 'NET "sw<0>" LOC = "P11";\nNET "sw<1>" LOC = "L3";\nNET "led<0>" LOC = "M5";\nNET "led<1>" LOC = "M11";\n';
 const lang = (page, l) => page.eval(async (x) => (await import('/js/i18n.js')).setLanguage(x), l);
 // the wizard's location field (its value), on its page now
-const locationShown = (page) => page.eval(() => [...document.querySelectorAll('.dlg-overlay input[type=text]')].map((i) => i.value).find((v) => /(^|\/)(src|sim)$/.test(v)) ?? null);
+const locationShown = (page) => page.eval(() => [...document.querySelectorAll('.dlg-overlay input[type=text], .dlg-overlay .form-grid select')].map((i) => i.value).find((v) => /(^|\/)(src|sim)$/.test(v)) ?? null);
 
 uiTest('A device\'s folder: New Source and the Test Bench Wizard offer basys2/src and basys2/sim, the source written there (#7013)', E, async (page) => {
   await makeProject(env, { name: 'DevFolder', board: 'basys2', top: 'top', constraints: 'basys2/constraints/top.ucf',

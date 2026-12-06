@@ -21,7 +21,7 @@ async function newFsm(page, key, name, L = { next: 'Next >', finish: 'Finish', f
   await pickSourceType(page, L.fsm ?? 'Finite State Machine (FSM)');
   await page.dialogButton(L.next);
   await waitNewSourcePage(page, L.file);
-  const at = await page.eval(() => document.querySelectorAll('.dlg-overlay .wiz-main input[type=text]')[1].value);
+  const at = await page.eval(() => document.querySelector('.dlg-overlay .wiz-main select').value);
   await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
   for (let i = 0; i < 4 && await page.eval(() => !!document.querySelector('.dlg-overlay')); i++) {
     const labels = await page.eval(() => [...document.querySelectorAll('.dlg-overlay .dlg-buttons button, .dlg-overlay .wiz-buttons button')].map((b) => b.textContent));

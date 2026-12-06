@@ -8,7 +8,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { TEXTS, untranslated } from './i18n-check.js';
-import { newSourceWizardOf, pickSourceType, waitNewSourcePage, addPort } from './new-source-helpers.js';
+import { newSourceWizardOf, pickSourceType, waitNewSourcePage, addPort, chooseLocation } from './new-source-helpers.js';
 import { compile, elaborate } from '../../core/compile.js';
 import { generateHdl } from '../../core/schdoc.js';
 
@@ -20,7 +20,8 @@ const E = () => env;
 
 // New Source ▸ <type>, the file name and the language, Wizard > (#958): the wizard `title` opens at its first own page
 // (#2082; the list: new-source.test.js)
-const openWizard = (page, type, name, title, lang) => newSourceWizardOf(page, type, name, title, { lang });
+// (no language asked, #7592: the project's Preferred Language)
+const openWizard = (page, type, name, title) => newSourceWizardOf(page, type, name, title);
 const steps = (page) => page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-side .step')].map((e) => e.textContent));
 const next = async (page, title) => {
   await page.dialogButton(title === null ? 'Finish' : 'Next >');
@@ -33,7 +34,7 @@ const errText = (page) => page.eval(() => document.querySelector('.dlg-overlay .
 uiTest('Module (HDL) ▸ Wizard >: sequential VHDL module, asynchronous reset, enable and a bus; reserved word refused; opened and compiling', E, async (page) => {
   await makeProject(env, { name: 'MwPj' });
   await page.openProject('MwPj');
-  await openWizard(page, 'Module (HDL)', 'counter8', 'Module Wizard', 'vhdl');
+  await openWizard(page, 'Module (HDL)', 'counter8', 'Module Wizard');
   assert.deepEqual(await steps(page), ['Inputs and Outputs', 'Kind of Logic', 'Summary']);
   // the description (and the architecture's name) at the end of the first page (#2082)
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .mw-arch').value), 'rtl');
@@ -89,9 +90,9 @@ const ED = '.dlg-overlay';
 const portRows = (page) => page.eval((s) => [...document.querySelectorAll(`${s} .mw-pname`)].map((e, k) => `${e.value}:${document.querySelectorAll(`${s} .mw-pdir`)[k].value}:${document.querySelectorAll(`${s} .mw-pwidth`)[k].value}`), ED);
 
 uiTest('Schematic ▸ Wizard >: the port table starts empty (no suggested ports); the ports the user adds, edits and removes are the schematic\'s and its VHDL and Verilog ports (#950)', E, async (page) => {
-  await makeProject(env, { name: 'SwPj' });
+  await makeProject(env, { name: 'SwPj', preferredLanguage: 'verilog' });
   await page.openProject('SwPj');
-  await openWizard(page, 'Schematic', 'board_io', 'Schematic Wizard', 'verilog');
+  await openWizard(page, 'Schematic', 'board_io', 'Schematic Wizard');
   assert.deepEqual(await steps(page), ['Template', 'Inputs and Outputs', 'Summary']);
   await page.fill('.dlg-overlay .mw-desc', 'Switches to LEDs.');
   await next(page, 'Inputs and Outputs');
@@ -145,7 +146,7 @@ uiTest('Schematic ▸ Wizard >: the port table starts empty (no suggested ports)
 uiTest('Schematic ▸ Wizard >: finishing with no ports makes a schematic with no I/O markers and an HDL module with no ports (#950)', E, async (page) => {
   await makeProject(env, { name: 'SwNone' });
   await page.openProject('SwNone');
-  await openWizard(page, 'Schematic', 'empty_sch', 'Schematic Wizard', 'vhdl');
+  await openWizard(page, 'Schematic', 'empty_sch', 'Schematic Wizard');
   await next(page, 'Inputs and Outputs');   // (the template Empty, #2180)
   // a port added and removed again: back to the empty table
   await page.click('.dlg-overlay .mw-add');
@@ -238,29 +239,29 @@ uiTest('New Source: page 1 is only the type; the file name and the location on t
   assert.equal(await page.eval(() => document.querySelectorAll('.dlg-overlay .wiz-main input[type=text]').length), 0, 'no file name, no location on page 1');
   await page.dialogButton('Next >');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'File Name and Location');
-  // (the same page for every type, #2140: the language too)
-  assert.deepEqual(await labels(), ['Source type:', 'File name:', 'Location:', 'Language:']);
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main input[type=text]')].map((i) => i.value)), ['', 'xc3s250e/src']);   // (its device's folder's, #7013)
+  // (the same page for every type, #2140; no language asked, #7592: the place's; the Location a list of the project's places)
+  assert.deepEqual(await labels(), ['Source type:', 'File name:', 'Location:']);
+  assert.deepEqual(await page.eval(() => [[...document.querySelectorAll('.dlg-overlay .wiz-main input[type=text]')].map((i) => i.value), document.querySelector('.dlg-overlay .wiz-main select').value]), [[''], 'xc3s250e/src']);   // (its device's folder's, #7013)
   // an invalid name: refused here, with its message
   await page.dialogButton('Next >');
   await page.waitFor(() => /Enter a valid file name/.test(document.querySelector('.dlg-overlay').innerText));
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'rom');
-  await page.fill('.dlg-overlay .wiz-main input[type=text]', 'data', { index: 1 });
+  await chooseLocation(page, 'data');
   await page.dialogButton('Next >');
-  await page.waitFor(() => /Source Directory: xc3s250e\/data[\s\S]*Source Name: rom\.mem/.test(document.querySelector('.dlg-overlay .code-box')?.textContent || ''), [], { what: 'the summary' });
-  // back to page 1, another type: Wizard > on page 2 opens its wizard with the name, the location and the language
-  // typed (#958), at its own first page (#2082); an invalid location refused on page 2
+  await page.waitFor(() => /Source Directory: xc3s250e\/src\/data[\s\S]*Source Name: rom\.mem/.test(document.querySelector('.dlg-overlay .code-box')?.textContent || ''), [], { what: 'the summary' });
+  // back to page 1, another type: Wizard > on page 2 opens its wizard with the name and the location chosen (#958), at its
+  // own first page (#2082); an invalid folder made by New folder… refused on page 2
   await page.dialogButton('< Back');
   await page.dialogButton('< Back');
   await pick('Module (HDL)');
   await page.dialogButton('Next >');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'File Name and Location');
-  assert.deepEqual(await labels(), ['Source type:', 'File name:', 'Location:', 'Language:']);
-  await page.fill('.dlg-overlay .wiz-main input[type=text]', 'a b', { index: 1 });
+  assert.deepEqual(await labels(), ['Source type:', 'File name:', 'Location:']);
+  await chooseLocation(page, 'a b');
   await page.dialogButton('Wizard >');
   await page.waitFor(() => /Invalid location/.test(document.querySelector('.dlg-overlay').innerText), [], { what: 'location refused' });
-  await page.fill('.dlg-overlay .wiz-main input[type=text]', 'lib', { index: 1 });
-  await page.fill('.dlg-overlay .wiz-main select', 'verilog');
+  // (the Library's place: a Library module, in the project's language, #7592)
+  await chooseLocation(page, 'lib');
   await page.dialogButton('Wizard >');
   await page.waitDialog('Module Wizard');
   assert.equal(await h3(), 'Inputs and Outputs');
@@ -269,7 +270,7 @@ uiTest('New Source: page 1 is only the type; the file name and the location on t
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Kind of Logic');
   await page.dialogButton('Next >');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Summary');
-  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .mw-summary').textContent), /^The wizard will create xc3s250e\/lib\/rom\.v \(Verilog\) and open it\.\n\nModule: rom\n/);
+  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .mw-summary').textContent), /^The wizard will create lib\/rom\.vhd \(VHDL\) and open it\.\n\nModule: rom \(architecture rtl\)\n/);
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
   // in Portuguese
@@ -280,6 +281,6 @@ uiTest('New Source: page 1 is only the type; the file name and the location on t
   await page.click('.dlg-overlay .dlg-buttons .btn.primary');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Nome do Ficheiro e Localização', [], { what: 'page 2 in Portuguese' });
   // (the first type, a truth table: no expression here, #2140: its wizard's)
-  assert.deepEqual(await labels(), ['Tipo de fonte:', 'Nome do ficheiro:', 'Localização:', 'Linguagem:']);
+  assert.deepEqual(await labels(), ['Tipo de fonte:', 'Nome do ficheiro:', 'Localização:']);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
 });

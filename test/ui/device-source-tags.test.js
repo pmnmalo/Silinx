@@ -30,15 +30,16 @@ const clickTag = (page, label, tag) => page.eval((l, t) => [...document.querySel
 const types = (page) => page.eval(() => [...document.querySelectorAll('.dlg-overlay .src-types .st')].map((r) => [...r.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('')));   // (its label, not its icon's)
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR|Created)/.test(l)));
 
-// Add Source opened by a row's [Add Source]: its New Source tab's types; then its File Name and Location page's location and whether it asks a
-// language; cancelled
+// Add Source opened by a row's [Add Source]: its New Source tab's types; then its File Name and Location page's location and whether it offers a
+// language (More options, #7592); cancelled
 async function newSourceOf(page, label) {
   await clickTag(page, label, 'add');
   await page.waitDialog('Add Source');
   const list = await types(page);
   await page.dialogButton('Next >');
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .form-grid'), [], { what: 'the File Name and Location page' });
-  const at = await page.eval(() => { const g = document.querySelector('.dlg-overlay .form-grid'); return [g.querySelectorAll('input')[1].value, !!g.querySelector('select')]; });
+  // (its Location the list's choice, its language More options', a device's only, #7592)
+  const at = await page.eval(() => { const g = document.querySelector('.dlg-overlay .form-grid'); const m = document.querySelector('.dlg-overlay .more-options'); return [g.querySelector('select').value, !!m && !m.hidden]; });
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
   return { list, at };

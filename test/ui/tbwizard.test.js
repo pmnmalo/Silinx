@@ -105,7 +105,7 @@ uiTest('Test Bench Wizard: sequential counter (Verilog) with clock and reset, ve
   assert.match(out, /TEST FAILED: 1 of 4/);
 });
 
-uiTest('New Source ▸ Test Bench in VHDL and in Verilog, Module (HDL) in Verilog: files registered, extension follows the language, test bench is the simulation top', E, async (page) => {
+uiTest('New Source ▸ Test Bench in VHDL and in Verilog, Module (HDL) in Verilog (the project\'s Preferred Language, none asked, #7592): files registered, extension follows the language, test bench is the simulation top', E, async (page) => {
   await makeProject(env, { name: 'TbwNs', top: 'adder', files: { 'xc3s250e/src/adder.vhd': ADDER } });
   await page.openProject('TbwNs');
   const newSource = async (type, name, lang) => {
@@ -114,8 +114,8 @@ uiTest('New Source ▸ Test Bench in VHDL and in Verilog, Module (HDL) in Verilo
     await page.eval((t) => { const r = [...document.querySelectorAll('.dlg-overlay .src-types .st')].find((e) => e.textContent.trim().endsWith(t)); r.scrollIntoView(); r.click(); }, type);
     await page.dialogButton('Next >');
     await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
-    // the language on the File Name and Location page (#2140: the same page for every type)
-    await page.fill('.dlg-overlay .wiz-main select', lang);
+    // (no language on the File Name and Location page, #7592: the project's Preferred Language, set before)
+    assert.equal(await page.eval(() => document.querySelectorAll('.dlg-overlay .wiz-main .form-grid select').length), 1, 'its Location alone');
     await page.dialogButton('Next >');
     await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent !== 'File Name and Location');
     assert.equal(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main select')].filter((x) => [...x.options].some((o) => o.value === 'verilog')).length), 0, 'no language on the next page');
@@ -129,12 +129,15 @@ uiTest('New Source ▸ Test Bench in VHDL and in Verilog, Module (HDL) in Verilo
   await page.waitFor(() => window.Silinx.project.simTop === 'tb_skel' && window.Silinx.project.files.some((f) => f.path === 'xc3s250e/sim/tb_skel.vhd' && f.role === 'sim'), [], { what: 'tb_skel registered' });
   const pj = JSON.parse(await readWs(env, 'TbwNs', 'silinx.json'));
   assert.ok(pj.files.some((f) => f.path === 'xc3s250e/sim/tb_skel.vhd' && f.role === 'sim'), JSON.stringify(pj.files));
+  // (in Verilog: a project whose Preferred Language is Verilog, none asked, #7592)
+  await makeProject(env, { name: 'TbwNsV', top: 'adder', files: { 'xc3s250e/src/adder.vhd': ADDER }, preferredLanguage: 'verilog' });
+  await page.openProject('TbwNsV');
   await newSource('Test Bench', 'tb_skel_v', 'verilog');
   await page.waitFor(() => window.Silinx.project.simTop === 'tb_skel_v' && window.Silinx.project.files.some((f) => f.path === 'xc3s250e/sim/tb_skel_v.v' && f.role === 'sim'), [], { what: 'tb_skel_v registered' });
-  assert.match(await readWs(env, 'TbwNs', 'xc3s250e/sim/tb_skel_v.v'), /module tb_skel_v;/);
+  assert.match(await readWs(env, 'TbwNsV', 'xc3s250e/sim/tb_skel_v.v'), /module tb_skel_v;/);
   await newSource('Module (HDL)', 'blk', 'verilog');
   await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/blk.v' && f.role === 'design'), [], { what: 'xc3s250e/src/blk.v registered' });
-  assert.match(await readWs(env, 'TbwNs', 'xc3s250e/src/blk.v'), /module blk/);
+  assert.match(await readWs(env, 'TbwNsV', 'xc3s250e/src/blk.v'), /module blk/);
   // no simulation top: the new test bench is selected in the Simulation view (Simulate runs it), and
   // neither the Project menu nor the right-click menu offers a "simulation top" (the Silinx interface: no views, the
   // new test bench the one Simulate runs, #1161)
