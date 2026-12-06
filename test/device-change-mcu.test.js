@@ -1,0 +1,67 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// Change… a processor board (#7604's second part, core/device-change-mcu.js): the boards it can become (its type's; its
+// program in MicroPython, the other types' that run it), its interfaces the new board's of their kind in order (core/
+// system-doc.js MCU_BOARDS' buses, the reference), its MQTT on a board with a network, its cables following, its Python
+// firmware, its name its old board's default following the new one; the refusals.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import * as M from '../core/device-change-mcu.js';
+import { mcuBoard } from '../core/system-doc.js';
+import { normalizeCircuit } from '../core/circuit.js';
+
+const bench = (ex) => normalizeCircuit(JSON.parse(fs.readFileSync(new URL(`../examples/${ex}/bench/bench.circ.json`, import.meta.url), 'utf8')));
+const part = (m, label) => m.parts.find((p) => p.label === label);
+
+test('#7604 a processor board\'s targets: its type\'s; a MicroPython program\'s, the other types\' that run it', () => {
+  const uno = part(bench('uart-avr'), 'uno'), pico = part(bench('uart-fpga-pico'), 'pico');
+  assert.equal(M.isProcessorDevice(uno), true);
+  assert.equal(M.isProcessorDevice(part(bench('uart-avr'), 'fpga')), false);
+  assert.equal(M.processorLanguage(uno), 'c');
+  assert.deepEqual(M.processorTargets(uno, 'c').map((t) => [t.id, t.cross]), [['arduino-nano', false]]);
+  assert.deepEqual(M.processorTargets(pico, 'micropython').map((t) => t.id + (t.cross ? '*' : '')), ['pico-w', 'pico2', 'pico2-w', 'esp32-devkitc*', 'esp32-c3-devkitm*', 'esp32-s3-devkitc*', 'microbit-v2*']);
+});
+
+test('#7604 its interfaces: the new board\'s of their kind, in order; MQTT on a network\'s; a GPIO\'s pins the new board\'s', () => {
+  const pico = mcuBoard('pico'), esp = mcuBoard('esp32-devkitc'), pw = mcuBoard('pico-w');
+  const u = (name) => ({ name, kind: 'uart', baud: 9600, frame: '8N1' });
+  assert.deepEqual(M.remapProcessorInterfaces([u('UART0'), u('UART1')], pico, esp), { interfaces: [u(Object.keys(esp.uarts)[0])], renamed: [{ from: 'UART0', to: Object.keys(esp.uarts)[0] }], removed: ['UART1'] });
+  assert.deepEqual(M.remapProcessorInterfaces([u('UART0'), { name: 'mqtt', kind: 'mqtt' }], pw, pico).removed, ['mqtt'], 'no network on the Pico');
+  assert.deepEqual(M.remapProcessorInterfaces([{ name: 'mqtt', kind: 'mqtt' }], pw, mcuBoard('pico2-w')).interfaces, [{ name: 'mqtt', kind: 'mqtt' }]);
+  const g = { name: 'g', kind: 'gpio', pins: ['GP2', 'GP3'] };
+  assert.deepEqual(M.remapProcessorInterfaces([g], pico, mcuBoard('pico2')).interfaces, [g]);
+  assert.deepEqual(M.remapProcessorInterfaces([g], pico, esp).removed, ['g'], 'no GP2 on an ESP32');
+});
+
+test('#7604 the bench\'s processor board changed: in place, its program kept, its cables following, its name its board\'s default following', () => {
+  const m = bench('uart-avr'), uno = part(m, 'uno');
+  const r = M.changedProcessorPart(m, uno.id, 'arduino-nano', { taken: ['fpga'] });
+  const p = r.model.parts.find((x) => x.id === uno.id);
+  assert.deepEqual([p.type, p.label, p.firmware, p.lang], ['arduino-nano', 'uno', uno.firmware, uno.lang], 'its label renamed by the caller (renameNode), its folder with it');
+  assert.equal(r.name, 'nano');
+  assert.deepEqual(r.lines, ['uno: its Arduino Uno the Arduino Nano now, where it was']);
+  assert.deepEqual(r.model.cables, m.cables);
+  // (a Pico in CircuitPython: on a Pico W, MicroPython, said; on an ESP32 its UART renamed, its cable following, its pins said)
+  const q = bench('uart-fpga-pico'), pico = part(q, 'pico');
+  const w = M.changedProcessorPart(q, pico.id, 'pico-w');
+  assert.deepEqual(w.lines, ['pico: its Raspberry Pi Pico the Raspberry Pi Pico W now, where it was', 'pico: its Python firmware MicroPython now (the Raspberry Pi Pico W has no CircuitPython)']);
+  assert.equal(w.model.parts.find((x) => x.id === pico.id).runtime, undefined);
+  const e = M.changedProcessorPart(q, pico.id, 'esp32-devkitc');
+  assert.deepEqual(e.lines, ['pico: its Raspberry Pi Pico the ESP32 DevKitC now, where it was', 'pico: its Python firmware MicroPython now (the ESP32 DevKitC has no CircuitPython)',
+    'WARNING: pico: its program\'s pins are the Raspberry Pi Pico\'s: check them on the ESP32 DevKitC (ESP32)', 'pico: its UART0 the ESP32 DevKitC\'s UART2 now']);
+  assert.deepEqual(e.model.cables, [{ id: 'serial', a: 'pico.UART2', b: 'fpga.uart' }]);
+  assert.equal(e.name, 'esp32');
+  // (its Python firmware alone: CircuitPython kept on a Pico 2, MicroPython chosen)
+  assert.equal(M.changedProcessorPart(q, pico.id, 'pico2').model.parts.find((x) => x.id === pico.id).runtime, 'circuitpython');
+  assert.deepEqual(M.changedProcessorPart(q, pico.id, 'pico', { runtime: 'micropython' }).lines, ['pico: its Python firmware MicroPython now']);
+});
+
+test('#7604 a processor board\'s refusals', () => {
+  const m = bench('uart-avr'), q = bench('uart-fpga-pico');
+  assert.deepEqual(M.changedProcessorPart(m, 'F1', 'arduino-nano'), { error: 'fpga (Digilent Basys2) is no processor board' });
+  assert.deepEqual(M.changedProcessorPart(m, 'M1', 'arduino-uno'), { error: 'uno is a Arduino Uno already' });
+  assert.deepEqual(M.changedProcessorPart(m, 'M1', 'pico'), { error: 'uno: its program in C does not run on the Raspberry Pi Pico (Raspberry Pi Pico): a board of its type, Arduino (arduino-nano), or a MicroPython program on another type' });
+  assert.deepEqual(M.changedProcessorPart(q, 'M1', 'arduino-uno'), { error: 'pico: its program in MicroPython does not run on the Arduino Uno (Arduino): a board of its type, Raspberry Pi Pico (pico-w, pico2, pico2-w)' });
+  assert.deepEqual(M.changedProcessorPart(q, 'M1', 'pico-w', { runtime: 'circuitpython' }), { error: 'the Raspberry Pi Pico W\'s Python firmware is none to choose, not circuitpython' });
+  assert.deepEqual(M.changedProcessorPart(q, 'M1', 'zz'), { error: '\'zz\' is no processor board of the bench (list_devices)' });
+});

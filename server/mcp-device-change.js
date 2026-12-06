@@ -4,8 +4,9 @@
 // language, in place, with its adaptations: its interfaces and its cables, its wires, its constraints remapped by its
 // pins' names, a name that is its old board's default following the new one, its drawings' HDL in its new language. A
 // multi-device project's device on its bench; a single device's through set_design_properties too (its board, device,
-// toolchain and language, its folder renamed with its board, #7410). A version of the project is kept first
-// (server/mcp-versions.js).
+// toolchain and language, its folder renamed with its board, #7410). A processor board another of its type, or a
+// MicroPython program's any board that runs it (#7604's second part, core/device-change-mcu.js), a single device project's
+// board its silinx.json's too. A version of the project is kept first (server/mcp-versions.js).
 import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT } from './mcp-util.js';
 import { LANGUAGE_IDS } from '../core/preferred-language.js';
@@ -20,17 +21,40 @@ async function benchOf(name) {
   try { return normalizeCircuit(JSON.parse(await P.readFile(name, BENCH_PATH))); } catch (e) { throw toolError(`${BENCH_PATH} cannot be read: ${e.message}`); }
 }
 
-// the bench's part of the device `device` (its name, its folder's), else its one FPGA device
-function partOf(m, device, C) {
+// the bench's part of the device `device` (its name, its folder's), else its one device (an FPGA, a processor board)
+function partOf(m, device, isDevice) {
   const named = (p) => String(p.label || p.id);
   if (device != null) {
     const p = (m.parts ?? []).find((x) => lc(named(x)) === lc(device) || lc(x.id) === lc(device));
-    if (!p) throw toolError(`no device '${device}' on the bench (${(m.parts ?? []).filter(C.isFpgaDevice).map(named).join(', ') || 'none'})`);
+    if (!p) throw toolError(`no device '${device}' on the bench (${(m.parts ?? []).filter(isDevice).map(named).join(', ') || 'none'})`);
     return p;
   }
-  const fpgas = (m.parts ?? []).filter(C.isFpgaDevice);
-  if (fpgas.length !== 1) throw toolError(fpgas.length ? `device: the bench has ${fpgas.length} FPGA devices (${fpgas.map(named).join(', ')}): name one` : 'the bench has no FPGA device to change');
-  return fpgas[0];
+  const devs = (m.parts ?? []).filter(isDevice);
+  if (devs.length !== 1) throw toolError(devs.length ? `device: the bench has ${devs.length} devices (${devs.map(named).join(', ')}): name one` : 'the bench has no device to change');
+  return devs[0];
+}
+
+// a processor board changed (#7604's second part, core/device-change-mcu.js): its lines. A single device project's board
+// its silinx.json's too (core/processor-board.js processorBoardOf)
+async function changeProcessor(name, m, p, board, runtime) {
+  const M = await import('../core/device-change-mcu.js'), D = await import('../core/system-doc.js');
+  const label = String(p.label || p.id), roots = (await P.fileTree(name)).map((f) => f.split('/')[0]);
+  const r = M.changedProcessorPart(m, p.id, board, { runtime, taken: [...(m.parts ?? []).filter((x) => x !== p).map((x) => String(x.label || x.id)), ...roots] });
+  if (r.error) throw toolError(r.error);
+  let model = r.model;
+  const lines = [...r.lines];
+  if (r.name !== label) {
+    const rn = (await import('../core/bench-node.js')).renameNode(model, p.id, r.name);
+    if (rn.error) throw toolError(rn.error);
+    model = rn.model;
+  }
+  await P.writeFile(name, D.BENCH_PATH, JSON.stringify(model, null, 2));
+  if (r.name !== label) lines.push(...await (await import('./system-folders.js')).applyNodeFolders(name, { renames: [{ from: label, to: r.name }], removed: [] }));
+  const pj = await readProject(name);
+  if (pj.board && pj.board === r.was.type) await P.updateProject(name, (x) => ({ ...x, board: r.board.id }));
+  const fw = model.parts.find((x) => x.id === p.id)?.firmware;
+  if (fw) lines.push(`${r.name}: its program ${fw} kept`);
+  return { lines, device: r.name, board: r.board.id, constraints: null };
 }
 
 // its constraints remapped onto its new board (`r` changedBenchPart's): the lines that say it. Its language alone changed:
@@ -112,19 +136,29 @@ async function changeSingle(name, m, p, target, lang) {
 export const DEVICE_CHANGE_TOOLS = [
   {
     name: 'change_device', title: 'Change… a device',
-    description: 'Change an FPGA device of the bench, as its Change… does (#7604): its board (list_devices; none, then part, package and speed: the device on its own chip) and its preferred_language, as New Project chooses them, in place. Its interfaces go to the same connectors of the new board, else its first free Pmod, else they and their cables are removed; a wire on one of its pins goes to the pin of that name, else is removed; its constraints are remapped (a port on the pin of the same name, then Auto-assign from Board) in the new format; a name that is the old board\'s default follows the board. A version is kept first.',
+    description: 'Change a device of the bench, as its Change… does (#7604), in place: an FPGA\'s board (list_devices; none, then part, package and speed: on its own chip) and preferred_language, as New Project chooses them; a processor board another of its type (a MicroPython program\'s: any that runs it), its runtime. Its interfaces go to the same connectors of the new board, else its first free Pmod, else they and their cables are removed; a wire on one of its pins goes to the pin of that name, else is removed; its constraints are remapped (a port on the pin of the same name, then Auto-assign from Board) in the new format; a name that is the old board\'s default follows the board. A version is kept first.',
     inputSchema: { type: 'object', properties: {
-      project: PROJECT, device: STR('The device: its name on the bench (a multi-device project\'s node, its folder\'s); default the bench\'s one FPGA device.'),
+      project: PROJECT, device: STR('The device: its name on the bench (a multi-device project\'s node, its folder\'s); default the bench\'s one device.'),
       board: STR('The new board (list_devices), or none: a device on its own chip (part, package, speed).'), variant: STR('Its variant (default the board\'s default).'),
       part: STR('With board none: the device, e.g. xc3s500e.'), package: STR('With board none: its package, e.g. fg320.'), speed: STR('With board none: its speed grade, e.g. -4.'),
-      preferred_language: { type: 'string', enum: LANGUAGE_IDS, description: 'Its language: vhdl-93, vhdl-2008 or verilog (default its own).' },
+      preferred_language: { type: 'string', enum: LANGUAGE_IDS, description: 'An FPGA\'s language: vhdl-93, vhdl-2008 or verilog (default its own).' },
+      runtime: { type: 'string', enum: ['micropython', 'circuitpython'], description: 'A processor board\'s Python firmware, a Pico\'s (default its own when the new board has it).' },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
-    async run({ project: name, device = null, board = null, variant = null, part = null, package: pkg = null, speed = null, preferred_language: lang = null }) {
+    async run({ project: name, device = null, board = null, variant = null, part = null, package: pkg = null, speed = null, preferred_language: lang = null, runtime = null }) {
       const pj = await readProject(name);
-      const C = await import('../core/device-change.js'), { isSystemProject } = await import('../core/project-kind.js');
-      const m = await benchOf(name), p = partOf(m, device, C);
-      if (!C.isFpgaDevice(p)) throw toolError(`${p.label || p.id} is no FPGA device: change_device changes an FPGA for another`);
+      const C = await import('../core/device-change.js'), M = await import('../core/device-change-mcu.js'), { isSystemProject } = await import('../core/project-kind.js');
+      const m = await benchOf(name), p = partOf(m, device, (x) => C.isFpgaDevice(x) || M.isProcessorDevice(x));
+      // (a processor board: another board, its Python firmware, #7604's second part)
+      if (M.isProcessorDevice(p)) {
+        const extra = Object.entries({ variant, part, package: pkg, speed, preferred_language: lang }).filter(([, v]) => v != null).map(([k]) => k);
+        if (extra.length) throw toolError(`${extra.join(', ')}: an FPGA's; ${p.label || p.id} is a processor board (board, runtime)`);
+        if (!board && !runtime) throw toolError('give board (list_devices), or runtime');
+        const r = await changeProcessor(name, m, p, board ?? C.partBoard(p), runtime);
+        return { text: r.lines.join('\n'), data: { project: name, device: r.device, board: r.board, constraints: null, warnings: r.lines.filter((l) => /^WARNING/.test(l)) } };
+      }
+      if (!C.isFpgaDevice(p)) throw toolError(`${p.label || p.id} is no device: change_device changes an FPGA or a processor board for another`);
+      if (runtime) throw toolError(`runtime: a processor board's; ${p.label || p.id} is an FPGA`);
       const none = !board || board === 'none';
       if (!none && (pkg || speed)) throw toolError('give a board or a device (part, package, speed), not both: a board\'s device is its own');
       if (none && !part && !lang) throw toolError('give board (or none, then part and package), or preferred_language');

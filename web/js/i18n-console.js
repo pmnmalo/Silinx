@@ -71,6 +71,17 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(\S+): (\S+) kept, no longer its constraints file$/, '$1: $2 mantido, já não é o seu ficheiro de restrições'],
   [/^(\S+): its constraints not written: (.+) \(I\/O Pin Planning\)$/, (m, id, why) => `${id}: as suas restrições não escritas: ${why.replace(/^no top module$/, 'sem módulo de topo').replace(/^the ports of (\S+) cannot be read$/, 'as portas de $1 não podem ser lidas')} (Planeamento de Pinos de E/S)`],
   [/^(\S+) is a (.+) already$/, '$1 já é uma $2'],
+  // (a processor board changed, #7604's second part: core/device-change-mcu.js)
+  [/^(\S+): its Python firmware (.+) now \(the (.+) has no (.+)\)$/, '$1: o seu firmware Python é agora $2 (a $3 não tem $4)'],
+  [/^(\S+): its Python firmware (.+) now$/, '$1: o seu firmware Python é agora $2'],
+  [/^(\S+): its program's pins are the (.+)'s: check them on the (.+) \((.+)\)$/, '$1: os pinos do seu programa são os da $2: verifique-os na $3 ($4)'],
+  [/^(\S+): its (\S+) the (.+)'s (\S+) now$/, '$1: a sua $2 é agora a $4 da $3'],
+  [/^(\S+): its (\S+) removed, the (.+) has none of its kind(?:, and its cable (.+))?$/, (m, id, f, b, c) => `${id}: a sua ${f} removida, a ${b} não tem nenhuma desse tipo${c ? `, e o seu cabo ${c}` : ''}`],
+  [/^(\S+): its USB id taken off \(the (.+)'s\)$/, '$1: o seu id USB retirado (o da $2)'],
+  [/^(\S+): named (\S+), its folder with it$/, '$1: passa a chamar-se $2, com a sua pasta'],
+  [/^(\S+): its program (\S+) kept$/, '$1: o seu programa $2 mantido'],
+  [/^(\S+): its program in (.+) does not run on the (.+) \((.+)\): a board of its type, (.+) \((.+)\)(, or a MicroPython program on another type)?$/,
+    (m, id, l, b, ty, own, list, other) => `${id}: o seu programa em ${l} não corre na ${b} (${ty}): uma placa do seu tipo, ${own} (${list})${other ? ', ou um programa MicroPython noutro tipo' : ''}`],
   // (a device deleted from the bench, its sources out of the project; placed again, back, #7570: core/device-remove.js)
   [/^(Delete: )?(\S+): its sources (.+) leave the project; its folder (\S+) stays on the disk and in the Files view \(Add to Project, or a device named (\S+) placed again, brings them back\)(\.?)$/,
     (m, p, id, files, dir, again, dot) => `${p ? 'Apagar: ' : ''}${id}: as suas fontes ${files} saem do projeto; a sua pasta ${dir} fica no disco e na vista Ficheiros (Adicionar ao Projeto, ou um dispositivo chamado ${again} colocado de novo, trá-las de volta)${dot}`],

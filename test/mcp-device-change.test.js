@@ -107,8 +107,7 @@ test('#7604 change_device: none for a board, a device on its own chip; its langu
 test('#7604 change_device: its refusals', async () => {
   await ok('new_project_from_example', { example: 'uart-fpga-pico', name: 'Mr' });
   const no = async (args, msg) => { const r = await call('change_device', { project: 'Mr', ...args }); assert.equal(r.isError, true, r.text); assert.match(r.text, msg); };
-  await no({ device: 'pico', board: 'pico-w' }, /pico is no FPGA device: change_device changes an FPGA for another/);
-  await no({ device: 'zz', board: 'nexys2' }, /no device 'zz' on the bench \(fpga\)/);
+  await no({ device: 'zz', board: 'nexys2' }, /no device 'zz' on the bench \(pico, fpga\)/);
   await no({ device: 'fpga', board: 'pico' }, /'pico' is no FPGA board \(list_devices\)/);
   await no({ device: 'fpga', board: 'basys2' }, /fpga is a Digilent Basys2 \(250\) in VHDL-2008 already|fpga is a Digilent Basys2 \(250\) in VHDL-93 already/);
   await no({ device: 'fpga', board: 'nexys2', variant: '500', part: 'xc3s1200e' }, /the Digilent Nexys2 has no XC3S1200E|has no variant/);
@@ -118,7 +117,43 @@ test('#7604 change_device: its refusals', async () => {
   await ok('new_project_from_example', { example: 'uart-two-fpga', name: 'Two' });
   const r = await call('change_device', { project: 'Two', board: 'nexys2' });
   assert.equal(r.isError, true);
-  assert.match(r.text, /device: the bench has 2 FPGA devices \(.+\): name one/);
+  assert.match(r.text, /device: the bench has \d devices \(.+\): name one/);
   // (the bench unchanged by a refusal)
   assert.equal((await bench('Mr')).parts.find((p) => p.label === 'fpga').type, 'fpga-basys2');
+});
+
+test('#7604 change_device: a processor board, another of its type; its name, folder and cable following; a single device project\'s board too', async () => {
+  await ok('new_project_from_example', { example: 'uart-avr', name: 'Pa' });
+  const r = await ok('change_device', { project: 'Pa', device: 'uno', board: 'arduino-nano' });
+  assert.equal(r.text, ['uno: its Arduino Uno the Arduino Nano now, where it was', 'folder uno/ renamed nano/', 'nano: its program nano/hello.hex kept'].join('\n'));
+  assert.deepEqual([r.data.device, r.data.board, r.data.warnings], ['nano', 'arduino-nano', []]);
+  const m = await bench('Pa');
+  assert.deepEqual(m.parts.find((p) => p.label === 'nano').type, 'arduino-nano');
+  assert.deepEqual(m.cables, [{ id: 'serial', a: 'nano.Serial', b: 'fpga.uart' }]);
+  assert.ok((await P.fileTree('Pa')).includes('nano/hello.hex'));
+  // (its bench checked: no new warning)
+  assert.doesNotMatch((await ok('check_drawing', { project: 'Pa', file: 'bench.circ.json' })).text, /ERROR/);
+  // (a single device project: its silinx.json's board the new one, its folder renamed)
+  await ok('new_project_from_example', { example: 'blinky-arduino', name: 'Pb' });
+  const s = await ok('change_device', { project: 'Pb', board: 'arduino-nano' });
+  assert.match(s.text, /^uno: its Arduino Uno the Arduino Nano now, where it was\n/);
+  assert.equal((await P.readProject('Pb')).board, 'arduino-nano');
+  assert.ok((await P.fileTree('Pb')).includes('nano/blinky.ino'), (await P.fileTree('Pb')).join(', '));
+  assert.match((await ok('project_info', { project: 'Pb' })).text, /a single device project on the Arduino Nano/);
+  // (a MicroPython program on another type: its pins said)
+  await ok('new_project_from_example', { example: 'blinky-pico', name: 'Pc' });
+  const e = await ok('change_device', { project: 'Pc', board: 'esp32-devkitc' });
+  assert.ok(e.data.warnings.includes('WARNING: pico: its program\'s pins are the Raspberry Pi Pico\'s: check them on the ESP32 DevKitC (ESP32)'), e.text);
+  assert.equal((await P.readProject('Pc')).board, 'esp32-devkitc');
+});
+
+test('#7604 change_device: a processor board\'s refusals', async () => {
+  await ok('new_project_from_example', { example: 'uart-fpga-pico', name: 'Pr' });
+  const no = async (args, msg) => { const r = await call('change_device', { project: 'Pr', ...args }); assert.equal(r.isError, true, r.text); assert.match(r.text, msg); };
+  await no({ device: 'pico', board: 'arduino-uno' }, /pico: its program in MicroPython does not run on the Arduino Uno/);
+  await no({ device: 'pico', board: 'pico2', preferred_language: 'verilog' }, /preferred_language: an FPGA's; pico is a processor board \(board, runtime\)/);
+  await no({ device: 'pico' }, /give board \(list_devices\), or runtime/);
+  await no({ device: 'fpga', board: 'nexys2', runtime: 'micropython' }, /runtime: a processor board's; fpga is an FPGA/);
+  await no({ board: 'nexys2' }, /device: the bench has 2 devices \(pico, fpga\): name one/);
+  assert.equal((await bench('Pr')).parts.find((p) => p.label === 'pico').type, 'pico', 'the bench unchanged');
 });

@@ -143,11 +143,15 @@ async function choose(m, p) {
   return ok ? { target: target(), lang: lang.value } : null;
 }
 
-/** The bench's part `id` (the Circuit editor `ed` of bench.circ.json) changed for another device (#7604). */
+/** The bench's part `id` (the Circuit editor `ed` of bench.circ.json) changed for another device (#7604): an FPGA's here, a
+ *  processor board's by web/js/device-change-mcu-ui.js. */
 export async function changeDevicePart(ed, id) {
   const d = findDoc(`circ:${BENCH_PATH}`);
   if (d?.dirty) await flushDoc(d);
   const m = ed.getModel(), p = m.parts?.find((x) => x.id === id);
+  // (a processor board's: its own dialog, #7604's second part)
+  const M = await import('/core/device-change-mcu.js');
+  if (S.project && M.isProcessorDevice(p)) { await (await import('./device-change-mcu-ui.js')).changeProcessorPart(ed, p); return; }
   if (!S.project || !C.isFpgaDevice(p)) return;
   const chosen = await choose(m, p);
   if (!chosen) return;
@@ -165,6 +169,7 @@ export async function changeDevice(node) {
   const { openCircuit } = await import('./drawings.js');
   await openCircuit(BENCH_PATH);
   const ed = findDoc(`circ:${BENCH_PATH}`)?.circuitEditor;
-  const p = ed?.getModel().parts?.find((x) => C.isFpgaDevice(x) && (!isSystemProject(S.project) || named(x) === node?.id));
+  const { isProcessorDevice } = await import('/core/device-change-mcu.js');
+  const p = ed?.getModel().parts?.find((x) => (C.isFpgaDevice(x) || isProcessorDevice(x)) && (!isSystemProject(S.project) || named(x) === node?.id));
   if (p) await changeDevicePart(ed, p.id);
 }

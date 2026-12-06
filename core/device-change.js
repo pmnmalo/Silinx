@@ -110,7 +110,7 @@ export function remapInterfaces(interfaces = [], from, to) {
 // the wires of the bench `m` once its part `old` is `now` (the same id): a wire's end on a pin of `old` on the pin of
 // `now` of the same name (an elbow added to keep it square), else the wire removed (#7604, decision 5). { wires, moved,
 // removed } (their counts).
-function movedWires(m, old, now) {
+export function movedWires(m, old, now) {
   const at = (p) => new Map(partPins(p).map((q) => [`${q.x},${q.y}`, q.name]));
   const byName = new Map(partPins(now).map((q) => [UP(q.name), [q.x, q.y]]));
   const before = at(old);
@@ -138,11 +138,11 @@ function movedWires(m, old, now) {
   return { wires, moved, removed };
 }
 
-/** The name a device keeps (#7604, decision 3): its own, unless it is its old board's default (basys2), which follows the
- *  new board (nexys2; a name `taken` (lower case) adds _2…). */
-export function followName(label, from, to, taken = []) {
-  if (!from || lc(label) !== lc(folderBase(from))) return label;
-  const base = folderBase(to), used = new Set(taken.map(lc).filter((x) => x !== lc(label)));
+/** The name a device keeps (#7604, decision 3): its own, unless it is its old board's default (basys2; `base(board)` its
+ *  default name, a processor's uno), which follows the new board (nexys2; a name `taken` (lower case) adds _2…). */
+export function followName(label, from, to, taken = [], base0 = folderBase) {
+  if (!from || lc(label) !== lc(base0(from))) return label;
+  const base = base0(to), used = new Set(taken.map(lc).filter((x) => x !== lc(label)));
   if (!used.has(lc(base))) return base;
   let i = 2;
   while (used.has(lc(`${base}_${i}`))) i++;

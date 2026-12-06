@@ -116,7 +116,7 @@ uiTest('#5878 #5939 #7606 a System: each node\'s device items in its menu (an FP
   // (no I/O Pin Planning in the Design pane, #6808: the tasks' trees')
   // (its Delete, the Design pane's, #7570)
   assert.deepEqual(await rowMenu(page, '#hier', 'fpga', { seps: true }), ['Open', '—', 'Add Source…', 'Properties…', 'Change…', 'Delete', '—', 'Check Syntax', 'View RTL Schematic']);
-  assert.deepEqual(await rowMenu(page, '#hier', 'uno', { seps: true }), ['Open', '—', 'Add Source…', 'Properties…', 'Delete']);
+  assert.deepEqual(await rowMenu(page, '#hier', 'uno', { seps: true }), ['Open', '—', 'Add Source…', 'Properties…', 'Change…', 'Delete']);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     assert.deepEqual(await rowMenu(page, '#hier', 'fpga', { seps: true }), ['Abrir', '—', 'Adicionar Fonte…', 'Propriedades…', 'Alterar…', 'Apagar', '—', 'Verificar Sintaxe', 'Ver Esquemático RTL']);
