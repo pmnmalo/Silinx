@@ -13,6 +13,7 @@ import { markStale, saveAll } from './processes.js';
 import { reservedError } from '/core/reserved.js';
 import { isName } from '/core/ident.js';
 import { hdlSideFile } from '/core/project-kind.js';
+import { renamedPath } from '/core/import-source.js';
 import { designOnly } from './design-only.js';
 import { pageStore, serialDrawings } from './page-store.js';
 import { filesState } from './state-files.js';
@@ -75,8 +76,8 @@ export async function renameDialog(file, mod = null) {
     buttons: [{ label: 'Rename', primary: true, value: true, validate: () => { const m = check(); err.textContent = m || ''; return !m; } }, { label: 'Cancel', value: null }],
   });
   function check() {
-      const to = fIn.value.trim(), nm = mIn?.value.trim();
-      if (!to || to.startsWith('/') || to.split('/').includes('..')) return 'Enter a file path inside the project.';
+      const typed = fIn.value.trim(), to = renamedPath(S.project, file, typed), nm = mIn?.value.trim();
+      if (!typed || typed.startsWith('/') || typed.split('/').includes('..')) return 'Enter a file path inside the project.';
       if (to !== file && filesState.fileTree.some(f => f.toLowerCase() === to.toLowerCase()) && to.toLowerCase() !== file.toLowerCase()) return `${to} already exists.`;
       if (mIn) {
         if (!isName(nm)) return 'The module name must start with a letter and contain only letters, digits and _.';
@@ -88,7 +89,8 @@ export async function renameDialog(file, mod = null) {
       return null;
   }
   if (!r) return;
-  await renameSource(file, fIn.value.trim(), modName, mIn ? mIn.value.trim() : null);
+  // (one typed outside its device's folder in it, where the file goes, #7409)
+  await renameSource(file, renamedPath(S.project, file, fIn.value), modName, mIn ? mIn.value.trim() : null);
 }
 
 // close the editors of the files that move or change: their places, to open them again there (#5250): the tabs' order

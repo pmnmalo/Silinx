@@ -502,7 +502,7 @@ uiTest('#2973 Files view: Rename to a name the import gate refuses (CON.vhd): th
   assert.deepEqual(await page.eval(() => window.Silinx.project.files.map((f) => f.path)), ['xc3s250e/src/a.vhd']);
 });
 
-uiTest('Files view: rename a file into another folder, remove a file (right-click)', E, async (page) => {
+uiTest('Files view: rename a file into another folder (its device\'s, lib/ as typed), remove a file (right-click)', E, async (page) => {
   await makeProject(env, {
     name: 'FilesPj', top: 'a',
     files: {
@@ -513,19 +513,40 @@ uiTest('Files view: rename a file into another folder, remove a file (right-clic
   await page.openProject('FilesPj');
   await page.leftTab('files');
   const row = (text) => page.waitFor((t) => { const r = [...document.querySelectorAll('#files-page tr')].findIndex((tr) => tr.cells[0]?.textContent === t); return r >= 0 ? r + 1 : 0; }, [text]).then((i) => i - 1);
-  // rename xc3s250e/src/a.vhd -> xc3s250e/rtl/core/a.vhd
+  // rename xc3s250e/src/a.vhd -> rtl/core/a.vhd: in its device's folder, xc3s250e/rtl/core/a.vhd, the console naming it (#7409)
   await page.rightClick('#files-page tr', { index: await row('xc3s250e/src/a.vhd') });
   await page.waitForSelector('body > .menu-popup');
   await page.click('body > .menu-popup .mi', { text: 'Rename…' });
   await page.waitDialog('Rename');
-  await page.fill('.dlg-overlay input[type=text]', 'xc3s250e/rtl/core/a.vhd', { index: 1 });
+  await page.fill('.dlg-overlay input[type=text]', 'rtl/core/a.vhd', { index: 1 });
   await page.dialogButton('Rename');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/rtl/core/a.vhd'));
   assert.equal(await page.eval(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/a.vhd')), false);
   assert.match(await readWs(env, 'FilesPj', 'xc3s250e/rtl/core/a.vhd'), /entity a is/);
   await assert.rejects(fs.access(path.join(env.server.workspace, 'FilesPj', 'xc3s250e/src/a.vhd')));
-  await page.waitConsole(/Rename: xc3s250e\/src\/a\.vhd → xc3s250e\/rtl\/core\/a\.vhd\./);
+  await page.waitConsole(/^Rename: xc3s250e\/src\/a\.vhd → xc3s250e\/rtl\/core\/a\.vhd\.$/m);
+  assert.doesNotMatch(await page.consoleText(), /→ rtl\/core\/a\.vhd/, 'not the path as typed');
+  // rename xc3s250e/src/b.v -> lib/b.v: lib/, the shared scope, as typed (#7409, #7428)
+  await page.rightClick('#files-page tr', { index: await row('xc3s250e/src/b.v') });
+  await page.waitForSelector('body > .menu-popup');
+  await page.click('body > .menu-popup .mi', { text: 'Rename…' });
+  await page.waitDialog('Rename');
+  await page.fill('.dlg-overlay input[type=text]', 'lib/b.v', { index: 1 });
+  await page.dialogButton('Rename');
+  await page.waitNoDialog();
+  await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'lib/b.v'), [], { what: 'lib/b.v in the project' });
+  assert.match(await readWs(env, 'FilesPj', 'lib/b.v'), /module b/);
+  await page.waitConsole(/^Rename: xc3s250e\/src\/b\.v → lib\/b\.v\.$/m);
+  // (back in its folder, for the steps below)
+  await page.rightClick('#files-page tr', { index: await row('lib/b.v') });
+  await page.waitForSelector('body > .menu-popup');
+  await page.click('body > .menu-popup .mi', { text: 'Rename…' });
+  await page.waitDialog('Rename');
+  await page.fill('.dlg-overlay input[type=text]', 'xc3s250e/src/b.v', { index: 1 });
+  await page.dialogButton('Rename');
+  await page.waitNoDialog();
+  await page.waitConsole(/^Rename: lib\/b\.v → xc3s250e\/src\/b\.v\.$/m);
   // remove xc3s250e/src/b.v (no question since #7399, the toast's Undo): out of the project, but the file stays in the folder ("Not in project")
   await page.rightClick('#files-page tr', { index: await row('xc3s250e/src/b.v') });
   await page.waitForSelector('body > .menu-popup');

@@ -122,3 +122,13 @@ export function inDeviceLocation(pj, loc) {
   if (!d || first === d.toLowerCase() || ['labs', 'build', '..'].includes(first) || s.startsWith('/')) return s;
   return s ? `${d}/${s}` : d;
 }
+
+/** A file's or a folder's new path, `to` as typed, when `from` is renamed in the project `pj` (#7409, the maintainer's
+ *  decision, 2026-12-06): one in its single device's folder renamed to a path outside it goes in that folder
+ *  (rtl/core/a.vhd: basys2/rtl/core/a.vhd), as inDeviceLocation's; one typed in lib/, the project's shared scope (#7428), as
+ *  typed; another (its folder's own path, a file outside the device's folder) as typed. */
+export function renamedPath(pj, from, to) {
+  const d = deviceDir(pj), s = String(to ?? '').trim().replace(/^(\.\/)+/, '');
+  if (!d || !String(from ?? '').toLowerCase().startsWith(`${d.toLowerCase()}/`) || /^lib(\/|$)/i.test(s)) return s;
+  return inDeviceLocation(pj, s);
+}

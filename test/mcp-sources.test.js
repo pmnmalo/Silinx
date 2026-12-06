@@ -114,25 +114,27 @@ test('remove_from_project: the top\'s file, the tops it leaves (none, or the one
 
 test('rename_file: a file and a folder, the project\'s files, the drawings\' links, Check Syntax as before', async () => {
   await ok('new_project_from_example', { name: 'n', example: 'traffic-fpga' });
+  // (a path typed outside the device's folder: in it, #7409)
   const r = await ok('rename_file', { project: 'n', from: 'basys2/src/lamps.vhd', to: 'hdl/lamps.vhd' });
-  assert.equal(r.text, 'Rename: basys2/src/lamps.vhd → hdl/lamps.vhd (the link of basys2/src/lamps.bool.json updated).');
-  assert.equal(drawingLink('n', 'basys2/src/lamps.bool.json'), 'hdl/lamps.vhd');
-  const f = await ok('rename_file', { project: 'n', from: 'basys2/src', to: 'rtl' });
-  assert.equal(f.text, 'Rename: basys2/src → rtl (the link of rtl/traffic.fsm.json updated).');
-  assert.equal(drawingLink('n', 'rtl/traffic.fsm.json'), 'rtl/traffic.vhd');
-  assert.deepEqual(await files('n'), ['basys2/sim/tb_traffic.vhd', 'hdl/lamps.vhd', 'rtl/sevenseg.v', 'rtl/timer.vhd', 'rtl/top.vhd', 'rtl/traffic.vhd']);
+  assert.equal(r.text, 'Rename: basys2/src/lamps.vhd → basys2/hdl/lamps.vhd (the link of basys2/src/lamps.bool.json updated).');
+  assert.equal(drawingLink('n', 'basys2/src/lamps.bool.json'), 'basys2/hdl/lamps.vhd');
+  const f = await ok('rename_file', { project: 'n', from: 'basys2/src', to: 'basys2/rtl' });
+  assert.equal(f.text, 'Rename: basys2/src → basys2/rtl (the link of basys2/rtl/traffic.fsm.json updated).');
+  assert.equal(drawingLink('n', 'basys2/rtl/traffic.fsm.json'), 'basys2/rtl/traffic.vhd');
+  assert.deepEqual(await files('n'), ['basys2/hdl/lamps.vhd', 'basys2/rtl/sevenseg.v', 'basys2/rtl/timer.vhd', 'basys2/rtl/top.vhd', 'basys2/rtl/traffic.vhd', 'basys2/sim/tb_traffic.vhd']);
   assert.equal((await ok('check_syntax', { project: 'n' })).text, 'Process "Check Syntax" of <top> completed successfully (43 signals, 32 processes).');
   // the constraints file follows
   await ok('rename_file', { project: 'n', from: 'basys2/constraints/traffic.ucf', to: 'basys2/constraints/basys2.ucf' });
   assert.equal((await P.readProject('n')).constraints, 'basys2/constraints/basys2.ucf');
-  assert.equal((await ok('rename_file', { project: 'n', from: 'rtl/top.vhd', to: './rtl/top.vhd' })).text, 'rtl/top.vhd: the same path, nothing renamed.');
-  await fails('rename_file', { project: 'n', from: 'rtl/top.vhd', to: 'rtl/timer.vhd' }, '\'rtl/timer.vhd\' already exists');
-  await fails('rename_file', { project: 'n', from: 'rtl/none.vhd', to: 'rtl/x.vhd' }, 'file \'rtl/none.vhd\' not found');
-  await fails('rename_file', { project: 'n', from: 'rtl', to: 'rtl/inner' }, 'cannot move \'rtl\' into itself');
+  assert.equal((await ok('rename_file', { project: 'n', from: 'basys2/rtl/top.vhd', to: './basys2/rtl/top.vhd' })).text, 'basys2/rtl/top.vhd: the same path, nothing renamed.');
+  assert.equal((await ok('rename_file', { project: 'n', from: 'basys2/rtl/top.vhd', to: './rtl/top.vhd' })).text, 'basys2/rtl/top.vhd: the same path, nothing renamed.');
+  await fails('rename_file', { project: 'n', from: 'basys2/rtl/top.vhd', to: 'rtl/timer.vhd' }, '\'basys2/rtl/timer.vhd\' already exists');
+  await fails('rename_file', { project: 'n', from: 'basys2/rtl/none.vhd', to: 'rtl/x.vhd' }, 'file \'basys2/rtl/none.vhd\' not found');
+  await fails('rename_file', { project: 'n', from: 'basys2/rtl', to: 'basys2/rtl/inner' }, 'cannot move \'basys2/rtl\' into itself');
   await fails('rename_file', { project: 'n', from: 'silinx.json', to: 'x.json' }, 'silinx.json is the project\'s description');
-  await fails('rename_file', { project: 'n', from: 'rtl/top.vhd', to: '../top.vhd' }, "'../top.vhd': invalid path: path leaves the project ('..')");
-  await fails('rename_file', { project: 'n', from: 'rtl/top.vhd', to: 'build/top.vhd' }, 'build/ is written by Silinx itself');
-  await fails('rename_file', { project: 'n', from: 'rtl/top.vhd', to: '.hidden/top.vhd' }, '\'.hidden/top.vhd\': not renamed: hidden file or folder (\'.hidden\')');   // (the import gate's message, as Rename's, #2973)
+  await fails('rename_file', { project: 'n', from: 'basys2/rtl/top.vhd', to: '../top.vhd' }, "'../top.vhd': invalid path: path leaves the project ('..')");
+  await fails('rename_file', { project: 'n', from: 'basys2/rtl/top.vhd', to: 'build/top.vhd' }, 'build/ is written by Silinx itself');
+  await fails('rename_file', { project: 'n', from: 'basys2/rtl/top.vhd', to: '.hidden/top.vhd' }, '\'basys2/.hidden/top.vhd\': not renamed: hidden file or folder (\'.hidden\')');   // (the import gate's message, as Rename's, #2973)
 });
 
 // #3537: a file system error as the HTTP API answers it: the project's path and a plain message, no absolute path

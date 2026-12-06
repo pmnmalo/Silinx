@@ -152,6 +152,27 @@ test('#7410 set_design_properties: basys2/ renamed nexys2/ with its board, its l
   assert.ok((await P.fileTree('T7410')).some((f) => f.startsWith('lab3/src/')));
 });
 
+// #7409: rename_file to a path outside the device's folder: the file in that folder, the message naming where it went
+test('#7409 rename_file into another folder typed outside the device\'s folder: in it, the message its new path', async () => {
+  const { folder } = await movedExample('blinky-fpga', 'R7409');
+  const r = await ok('rename_file', { project: 'R7409', from: `${folder}/src/knight.vhd`, to: 'rtl/core/knight.vhd' });
+  assert.equal(r.text, `Rename: ${folder}/src/knight.vhd → ${folder}/rtl/core/knight.vhd.`);
+  assert.deepEqual([r.data.from, r.data.to], [`${folder}/src/knight.vhd`, `${folder}/rtl/core/knight.vhd`]);
+  const tree = await P.fileTree('R7409');
+  assert.ok(tree.includes(`${folder}/rtl/core/knight.vhd`) && !tree.includes('rtl/core/knight.vhd'), tree.join(', '));
+  assert.ok((await P.readProject('R7409')).files.some((f) => f.path === `${folder}/rtl/core/knight.vhd`));
+  // (one typed in lib/, the shared scope: as typed, #7428)
+  const l = await ok('rename_file', { project: 'R7409', from: `${folder}/src/sevenseg.v`, to: 'lib/sevenseg.v' });
+  assert.equal(l.text, `Rename: ${folder}/src/sevenseg.v → lib/sevenseg.v.`);
+  assert.ok((await P.fileTree('R7409')).includes('lib/sevenseg.v'));
+  await ok('rename_file', { project: 'R7409', from: 'lib/sevenseg.v', to: `${folder}/src/sevenseg.v` });
+  // (one typed in its folder, as typed; the project checking with no warnings)
+  const k = await ok('rename_file', { project: 'R7409', from: `${folder}/rtl/core/knight.vhd`, to: `${folder}/src/knight.vhd` });
+  assert.equal(k.text, `Rename: ${folder}/rtl/core/knight.vhd → ${folder}/src/knight.vhd.`);
+  const c = await ok('check_syntax', { project: 'R7409' });
+  assert.deepEqual(c.data.warnings ?? [], [], c.text);
+});
+
 // #7427 (the two scopes' phase B): the bench's own modules at the project's root, src/ and sim/: new_source's node bench, in
 // a single device project as in a multi-device one; the device's sources in its folder as before
 test('#7427 new_source node bench: the bench\'s module in src/, its test bench in sim/; the device\'s in its folder', async () => {
