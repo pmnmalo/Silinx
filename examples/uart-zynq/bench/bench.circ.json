@@ -26,6 +26,7 @@
       },
       "ps": "zybo/ps/main.c",
       "lang": "vhdl",
+      "vhdlStandard": "2008",
       "interfaces": [
         {
           "name": "PS_UART1",

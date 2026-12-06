@@ -80,3 +80,15 @@ test('#5414 the examples: every FPGA example one node on its board (no implicit 
   assert.deepEqual(short(example('regs-avr')), [['uno', 'mcu', 'arduino-uno', null, ['uno/regs.hex']], ['fpga', 'fpga', 'basys2', 'pwm_top', ['fpga/pwm_top.ucf']], ['bench', 'circuit', null, null, ['bench/bench.circ.json']]]);   // (its bench, #6328)
   assert.deepEqual(short(example('blinky-fpga')), [['fpga', 'fpga', 'basys2', 'top', ['constraints/top.ucf']]]);
 });
+
+test('#7544 a multi-device project\'s nodes keep their language\'s details: an FPGA\'s VHDL standard, a Python board\'s runtime', () => {
+  // (uart-fpga-pico: its fpga VHDL-2008 as the project, its pico CircuitPython; the Design pane's badges read them)
+  const r = example('uart-fpga-pico');
+  assert.deepEqual(r.nodes.filter(n => n.kind !== 'circuit').map(n => [n.id, n.lang, n.vhdlStandard, n.runtime]),
+    [['pico', 'micropython', undefined, 'circuitpython'], ['fpga', 'vhdl', '2008', undefined]]);
+  // (a node of VHDL-93: none, as before)
+  const pj = { name: 'p', profile: 'system' };
+  const bench = { format: 'silinx-circuit', version: 1, name: 'bench', lang: 'vhdl', parts: [{ id: 'F1', type: 'fpga-basys2', x: 0, y: 0, label: 'f', variant: '250', lang: 'vhdl' }], wires: [] };
+  const n = projectNodes(pj, { files: ['bench.circ.json'], texts: { 'bench.circ.json': JSON.stringify(bench) } }).nodes.find(x => x.id === 'f');
+  assert.equal('vhdlStandard' in n, false);
+});

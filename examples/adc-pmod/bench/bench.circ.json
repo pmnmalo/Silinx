@@ -15,6 +15,7 @@
       "variant": "250",
       "constraints": "fpga/adc_display.ucf",
       "lang": "vhdl",
+      "vhdlStandard": "2008",
       "interfaces": []
     },
     {

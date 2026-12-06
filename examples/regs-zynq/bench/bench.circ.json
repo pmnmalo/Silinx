@@ -23,6 +23,7 @@
       "ps": "zybo/ps/main.c",
       "psMap": "zybo/cnt_regs.regs.json",
       "lang": "vhdl",
+      "vhdlStandard": "2008",
       "interfaces": [
         {
           "name": "PS_UART1",

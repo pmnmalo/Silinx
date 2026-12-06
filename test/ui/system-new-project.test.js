@@ -93,3 +93,15 @@ uiTest('#4702 New Project ▸ System, empty: its bench (#6477), its one node (#6
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });
+
+uiTest('#7544 New Project ▸ Multi-device from uart-fpga-pico: its FPGA device\'s badge [VHDL-2008], as its modules\' (the project\'s standard); its Pico\'s [CircuitPython]', E, async (page) => {
+  await newSystemProject(page, 'CoPico', 'uart-fpga-pico');
+  const badges = (label) => page.eval((l) => [...document.querySelectorAll('#hier .row')].find((r) => r.querySelector('.lbl')?.textContent.trim() === l)
+    ?.querySelectorAll('.badge').length ? [...[...document.querySelectorAll('#hier .row')].find((r) => r.querySelector('.lbl')?.textContent.trim() === l).querySelectorAll('.badge')].map((b) => b.textContent) : null, label);
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'uart'), [], { what: 'its Design rows' });
+  // (the device's language badge and its top's HDL badge: the same standard; VHDL-93 the device's before)
+  assert.deepEqual([await badges('fpga'), await badges('uart')], [['VHDL-2008'], ['VHDL-2008']]);
+  // (its Pico's runtime, CircuitPython: MicroPython before, the node's runtime not read)
+  assert.deepEqual(await badges('pico'), ['CircuitPython']);
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
+});

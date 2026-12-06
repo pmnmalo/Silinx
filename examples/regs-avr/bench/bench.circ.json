@@ -32,6 +32,7 @@
       "variant": "250",
       "constraints": "fpga/pwm_top.ucf",
       "lang": "vhdl",
+      "vhdlStandard": "2008",
       "interfaces": [
         {
           "name": "bus",
