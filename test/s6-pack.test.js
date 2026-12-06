@@ -102,12 +102,55 @@ test('the F8MUXes of the traffic example: each with its F7AMUX, F7BMUX and four 
     assert.equal(s.kind, 'L');
     const f7a = nl.cells[s.f7.A], f7b = nl.cells[s.f7.B], f8 = nl.cells[s.f8];
     assert.deepEqual([f7a.type, f7b.type, f8.type], ['MUXF7', 'MUXF7', 'MUXF8']);
-    assert.deepEqual([f8.pins.I0, f8.pins.I1], [f7a.pins.O, f7b.pins.O]);
-    // the F7s' inputs: the O6 of LUTs A, B and C, D (a constant: the LUT of the position set to it, 'const:<net>')
+    // (ISE's order, #7491: the F8's I0 the F7BMUX's, its I1 the F7AMUX's; an F7's I0 the upper LUT's, B or D, its I1 the lower's)
+    assert.deepEqual([f8.pins.I0, f8.pins.I1], [f7b.pins.O, f7a.pins.O]);
+    // the F7s' inputs: the O6 of LUTs B, A and D, C (a constant: the LUT of the position set to it, 'const:<net>')
     const o6 = q => (typeof s.pos[q].o6 === 'number' ? nl.cells[s.pos[q].o6].pins.O : +/^const:(\d)$/.exec(s.pos[q].o6)[1]);
-    assert.deepEqual([f7a.pins.I0, f7a.pins.I1, f7b.pins.I0, f7b.pins.I1], ['A', 'B', 'C', 'D'].map(o6));
+    assert.deepEqual([f7a.pins.I0, f7a.pins.I1, f7b.pins.I0, f7b.pins.I1], ['B', 'A', 'D', 'C'].map(o6));
     assert.deepEqual([s.pos.A.x, s.pos.B.x, s.pos.C.x], [f7a.pins.S, f8.pins.S, f7b.pins.S].map(n => (n > 1 ? n : null)));
   }
+});
+
+// #7491: the wide multiplexers' inputs where ISE's map puts them, read from ISE's own placement of the wide RAMs (the
+// measurement's RAM128X1S and RAM256X1S, research/s6/measured/mem.json: the half of each address range in its LUT, the
+// 7th address bit on the F7's select, the 8th on the F8's): an F7's I0 (select 0) on the upper LUT, B or D, its I1 on the
+// lower, A or C; an F8's I0 the F7BMUX's (C, D), its I1 the F7AMUX's (A, B). The old order inverted every select.
+test('#7491 a MUXF7\'s and a MUXF8\'s inputs on the LUTs ISE\'s map puts them on (its wide RAMs\' halves): I0 upper (B, D), I1 lower (A, C); the F8\'s I0 the F7BMUX', async () => {
+  const mem = JSON.parse(fs.readFileSync(new URL('../packages/silinx-fpga/research/s6/measured/mem.json', import.meta.url), 'utf8'));
+  // the position of each 64-bit half of a wide RAM's INIT (the measurement's halves: 1, 3, 7, F from address 0 up)
+  const at = (r, word) => 'ABCD'.split('').find(p => r.cfg.some(c => c === `${p}6LUT::#RAM:O6=0x${word.toString(16).toUpperCase().padStart(16, '0')}`));
+  const f7Ref = { I0: at(mem.ram128x1s_i, 1), I1: at(mem.ram128x1s_i, 3) };
+  const r256 = mem.ram256x1s_i, f8Ref = { I0: [at(r256, 1), at(r256, 3)], I1: [at(r256, 7), at(r256, 0xf)] };
+  assert.deepEqual([f7Ref, f8Ref], [{ I0: 'D', I1: 'C' }, { I0: ['D', 'C'], I1: ['B', 'A'] }]);
+  // (Yosys's JSON of six LUT6s, two MUXF7s into a MUXF8 and a MUXF7 alone: the front end keeps no instantiated primitive)
+  const bit = { a: [2, 3, 4, 5, 6, 7], s7a: 8, s7b: 9, s8: 10, t: 11, y: 12, z: 13, l: [14, 15, 16, 17, 18, 19], f0: 20, f1: 21 };
+  const lut = (i, init) => ({ type: 'LUT6', parameters: { INIT: init.toString(2).padStart(64, '0') },
+    port_directions: { I0: 'input', I1: 'input', I2: 'input', I3: 'input', I4: 'input', I5: 'input', O: 'output' },
+    connections: { ...Object.fromEntries(bit.a.map((b, k) => [`I${k}`, [b]])), O: [bit.l[i]] } });
+  const mux = (type, i0, i1, sel, o) => ({ type, parameters: {}, port_directions: { I0: 'input', I1: 'input', S: 'input', O: 'output' }, connections: { I0: [i0], I1: [i1], S: [sel], O: [o] } });
+  const nl = readYosysJson({ modules: { m: { attributes: { top: '00000000000000000000000000000001' },
+    ports: { a: { direction: 'input', bits: bit.a }, s7a: { direction: 'input', bits: [bit.s7a] }, s7b: { direction: 'input', bits: [bit.s7b] }, s8: { direction: 'input', bits: [bit.s8] },
+      t: { direction: 'input', bits: [bit.t] }, y: { direction: 'output', bits: [bit.y] }, z: { direction: 'output', bits: [bit.z] } },
+    cells: { ...Object.fromEntries([0x1n, 0x3n, 0x7n, 0xfn, 0x1fn, 0x3fn].map((v, i) => [`u${i}`, lut(i, v)])),
+      m0: mux('MUXF7', bit.l[0], bit.l[1], bit.s7a, bit.f0), m1: mux('MUXF7', bit.l[2], bit.l[3], bit.s7b, bit.f1),
+      m8: mux('MUXF8', bit.f0, bit.f1, bit.s8, bit.y), m2: mux('MUXF7', bit.l[4], bit.l[5], bit.t, bit.z) }, netnames: {} } } }, { top: 'm' });
+  const p = packed(nl);
+  const lutOn = (s, q) => nl.cells[s.pos[q].o6].pins.O, cell = name => nl.cells.findIndex(c => c.name.endsWith(name));
+  // the F8's slice: its I0's F7 (m0) on the F7BMUX, its I1's (m1) on the F7AMUX, each F7's I0 on the upper LUT
+  const s8 = p.slices.find(s => s.f8 !== null);
+  assert.deepEqual([s8.f7.B, s8.f7.A], [cell('m0'), cell('m1')]);
+  const half = { A: ['B', 'A'], B: ['D', 'C'] };   // (an F7's [I0, I1] positions: f7Ref's D, C on F7BMUX, B, A on F7AMUX)
+  for (const h of ['A', 'B']) {
+    const f7 = nl.cells[s8.f7[h]];
+    assert.deepEqual(half[h].map(q => lutOn(s8, q)), [f7.pins.I0, f7.pins.I1], h);
+  }
+  assert.deepEqual([nl.cells[s8.f7.B].pins.I0, nl.cells[s8.f7.B].pins.I1], [f7Ref.I0, f7Ref.I1].map(q => lutOn(s8, q)));
+  // a MUXF7 alone (m2): the same order on F7AMUX, its select on AX
+  const s7 = p.slices.find(s => s.f7.A === cell('m2') || s.f7.B === cell('m2'));
+  const h7 = s7.f7.A === cell('m2') ? 'A' : 'B', m2 = nl.cells[cell('m2')];
+  assert.deepEqual(half[h7].map(q => lutOn(s7, q)), [m2.pins.I0, m2.pins.I1]);
+  assert.equal(s7.pos[h7 === 'A' ? 'A' : 'C'].x, m2.pins.S);
+  assert.deepEqual(p.warnings, []);
 });
 
 test('the SLICEM: distributed RAMs of one write clock, enable and address in a slice, shift registers in another, their flip-flops clocked alike', async () => {
