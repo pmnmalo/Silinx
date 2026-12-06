@@ -1,6 +1,6 @@
 // UI: a source's language, the same four choices everywhere (#6801, core/preferred-language.js SOURCE_LANGUAGES): Source
 // Properties (a drawing's HDL file; a VHDL file written by hand, Verilog disabled), the Schematic editor's Properties
-// (Schematic sheet ▸ Language), New Source's File Name and Location page, the Module, Schematic, Test Bench, Clocking and
+// (Schematic sheet ▸ Language), New Source (none asked: the place's, #7592, #7615), the Module, Schematic, Test Bench, Clocking and
 // Block Memory wizards; a choice applied: the drawing's own language and its badge, a VHDL file's own standard and its
 // badge, a new module's; in Portuguese.
 import { before, after } from 'node:test';
@@ -166,21 +166,14 @@ uiTest('#6801 #7592 New Source asks no language: a module in the project\'s VHDL
   // (its Preferred Language VHDL-2008: VHDL, its vhdlStandard 2008, #6147)
   await writeWs(env, 'Lang4New', 'silinx.json', JSON.stringify({ ...JSON.parse(await readWs(env, 'Lang4New', 'silinx.json')), preferredLanguage: 'vhdl', vhdlStandard: '2008' }, null, 2));
   await page.openProject('Lang4New');
-  // New Source's File Name and Location page
+  // New Source's panel: no Language asked (#7592, no More options, #7615), the project's Preferred Language
   await page.menu('Project', 'Add Source…');
   await page.waitDialog('Add Source');
   await pickSourceType(page, 'Module (HDL)');
-  await page.dialogButton('Next >');
-  await waitNewSourcePage(page, 'File Name and Location');
-  // (no Language asked, #7592: More options', folded, the four choices, the project's Preferred Language preset)
-  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .more-options-body').hidden), true);
-  assert.deepEqual(await langField(page), { value: '', options: FOUR, values: VALUES, disabled: [] });
+  assert.equal(await page.eval(() => document.querySelectorAll('.dlg-overlay select').length), 0);
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'm08');
   await page.dialogButton('Next >');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Define Module', [], { what: 'Define Module' });
-  await page.dialogButton('Next >');
-  await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Summary', [], { what: 'Summary' });
-  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .code-box').textContent), /Source Type: Module \(HDL\) \(VHDL-2008\)\nSource Name: m08\.vhd\n/);
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitConsole(/Created Module \(HDL\) \(VHDL-2008\) 'basys2\/src\/m08\.vhd'\./);
@@ -249,11 +242,7 @@ uiTest('#6801 a VHDL-2008 drawing generates process(all): Source Properties, Des
   await page.menu('Project', 'Add Source…');
   await page.waitDialog('Add Source');
   await pickSourceType(page, 'Finite State Machine (FSM)');
-  await page.dialogButton('Next >');
-  await waitNewSourcePage(page, 'File Name and Location');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'ctl');
-  await page.dialogButton('Next >');
-  await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Summary', [], { what: 'Summary' });
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.fileTree.includes('basys2/src/ctl.fsm.json'), [], { what: 'ctl made' });

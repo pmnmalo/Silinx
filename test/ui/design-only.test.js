@@ -107,9 +107,8 @@ uiTest('#3780 a design project: its HDL opened is its drawing, an HDL file added
   await page.waitDialog('Add Source');
   const types = await page.eval(() => [...document.querySelectorAll('.dlg-overlay .src-types .st')].map(e => e.lastChild.textContent));
   assert.deepEqual(types, ['Boolean Algebra', 'Digital Electronic Circuit', 'Schematic', 'Finite State Machine (FSM)', 'Algorithmic State Machine (ASM)', 'Petri Net', 'Guided Lab']);
-  await page.dialogButton('Next >');
-  const labels = await page.eval(() => [...document.querySelectorAll('.dlg-overlay .form-grid > label')].map(l => l.textContent));
-  assert.deepEqual(labels, ['Source type:', 'File name:', 'Location:']);
+  const labels = await page.eval(() => [...document.querySelectorAll('.dlg-overlay .add-source-name > label')].map(l => l.textContent));
+  assert.deepEqual(labels, ['File name:']);   // (its one panel, #7615)
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
   // Source Properties of the drawing: its file, no language

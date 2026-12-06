@@ -50,14 +50,12 @@ uiTest('usability: wizards: a source of each kind made with its wizard: in the p
   await makeProject(env, { name: 'UsabWiz', top: '' });
   await page.openProject('UsabWiz');
   if (RUN.lang !== 'en') await page.eval(async (l) => { (await import('/js/i18n.js')).setLanguage(l); }, RUN.lang);
-  const [menuL, itemL, dialogL, nextL, wizardL, fileL, finishL] = await tr(page, ['Project', 'Add Source…', 'Add Source', 'Next >', 'Wizard >', 'File Name and Location', 'Finish']);
+  const [menuL, itemL, dialogL, nextL, wizardL, finishL] = await tr(page, ['Project', 'Add Source…', 'Add Source', 'Next >', 'Wizard >', 'Finish']);
   for (const T of TYPES) {
     const [typeL, wizL] = await tr(page, [T.type, T.wizard]);
     await page.menu(menuL, itemL);
     await page.waitDialog(dialogL);
     await pickSourceType(page, typeL);
-    await page.dialogButton(nextL);
-    await page.waitFor((t) => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === t, [fileL], { what: `${T.type}: ${fileL}` });
     await page.fill('.dlg-overlay .wiz-main input[type=text]', T.name);
     await page.dialogButton(wizardL);
     await page.waitDialog(wizL);

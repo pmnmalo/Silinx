@@ -13,15 +13,12 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
 const DOC = '.doc:not([hidden])';
-// New Source ▸ `type`, the name typed, Next > to the Summary, Finish: the drawing `id` open
+// New Source ▸ `type`, the name typed, Finish (its one panel, #7615): the drawing `id` open
 async function create(page, type, name, id) {
   await page.menu('Project', 'Add Source…');
   await page.waitDialog('Add Source');
   await pickSourceType(page, type);
-  await page.dialogButton('Next >');
-  await waitNewSourcePage(page, 'File Name and Location');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
-  await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor((i) => window.Silinx.active?.id === i, [id], { what: id });

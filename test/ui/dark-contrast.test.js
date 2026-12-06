@@ -266,14 +266,11 @@ for (const theme of ['dark', 'light']) {
       await page.waitDialog('Add Source');
       await page.eval((t) => { const r = [...document.querySelectorAll('.dlg-overlay .src-types .st')].find((e) => e.textContent.trim() === t); r.scrollIntoView(); r.click(); }, type);
       if (!wiz) await check(`New Source ${type}`);
-      // the name on the File Name and Location page (a wizard opens with it)
-      let named = false;
-      const name = async () => { if (!named && await page.eval(() => !!document.querySelector('.dlg-overlay .wiz-main input[type=text]'))) { await page.fill('.dlg-overlay .wiz-main input[type=text]', `s${k}`); named = true; } };
-      if (!wiz) while (await nextPage(page)) { await name(); await check(`New Source ${type}, next page`); }
-      // the wizards: Wizard > on the File Name and Location page opens them; every page, the Test Bench wizard's vectors filled in
+      // the name on its one panel (#7615; a wizard opens with it)
+      await page.fill('.dlg-overlay .add-source-name input[type=text]', `s${k}`);
+      if (!wiz) while (await nextPage(page)) await check(`New Source ${type}, next page`);
+      // the wizards: Wizard > on the panel opens them; every page, the Test Bench wizard's vectors filled in
       if (wiz) {
-        await nextPage(page);
-        await name();
         await page.dialogButton('Wizard >');
         await page.waitFor(() => document.querySelector('.dlg-overlay .dlg-title span')?.textContent.endsWith('Wizard') && !/New Source/.test(document.querySelector('.dlg-overlay .dlg-title span').textContent));
         for (let p = 1; ; p++) {
@@ -305,9 +302,7 @@ for (const theme of ['dark', 'light']) {
     for (const [item, sel] of [['ASM State Machine Editor…', '.asm-editor'], ['FSM State Diagram Editor…', '.fsm-editor'], ['Boolean Algebra / Karnaugh Map…', '.tt-editor']]) {
       await page.menu('Tools', item);
       await page.waitDialog('Add Source');
-      await page.dialogButton('Next >');
       await page.fill('.dlg-overlay .wiz-main input[type=text]', sel.slice(1, 4));
-      await page.dialogButton('Next >');
       await page.dialogButton('Finish');
       await page.waitNoDialog();
       await page.waitFor((s) => document.querySelector(`.doc:not([hidden]) ${s}`), [sel], { what: item });

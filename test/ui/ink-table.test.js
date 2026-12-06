@@ -52,9 +52,7 @@ async function newTable(page, name) {
   await page.openProject(name);
   await page.menu('Tools', 'Boolean Algebra / Karnaugh Map…');
   await page.waitDialog('Add Source');
-  await page.dialogButton('Next >');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'drawn');
-  await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.active?.id === 'tt:xc3s250e/src/drawn.bool.json' && document.querySelector('.doc:not([hidden]) .tt-editor'), [], { what: 'truth table editor' });

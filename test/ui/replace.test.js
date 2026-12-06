@@ -30,7 +30,6 @@ uiTest('New Source on an existing file: asks to replace; Cancel keeps it, Replac
     await page.menu('Project', 'Add Source…');
     await page.waitDialog('Add Source');
     await pickType(page, 'Test Bench');
-    await page.dialogButton('Next >');
     await page.fill('.dlg-overlay .wiz-main input[type=text]', 'tb_inv');
     await page.dialogButton('Next >');
     // the replace question, on top of the wizard
@@ -49,8 +48,6 @@ uiTest('New Source on an existing file: asks to replace; Cancel keeps it, Replac
   await start();
   await page.dialogButton('Replace');
   await page.waitFor(() => document.querySelectorAll('.dlg-overlay').length === 1 && document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Associate Source');
-  await page.dialogButton('Next >');
-  await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Summary');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => /Test Bench for module: inv/.test(window.SilinxApp.findDoc('file:xc3s250e/sim/tb_inv.vhd')?.editor?.getValue() || ''), [], { what: 'editor shows the new test bench' });
@@ -65,7 +62,6 @@ uiTest('Test Bench Wizard and Module Wizard on an existing file: replace after c
   await page.menu('Project', 'Add Source…');
   await page.waitDialog('Add Source');
   await pickType(page, 'Test Bench');
-  await page.dialogButton('Next >');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'tb_inv');
   await page.dialogButton('Wizard >');   // (#958)
   await page.waitDialog('Test Bench Wizard');
@@ -87,7 +83,6 @@ uiTest('Test Bench Wizard and Module Wizard on an existing file: replace after c
   await page.menu('Project', 'Add Source…');
   await page.waitDialog('Add Source');
   await pickType(page, 'Module (HDL)');
-  await page.dialogButton('Next >');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'inv');
   await page.dialogButton('Wizard >');   // (#958)
   await page.waitDialog('Module Wizard');
@@ -110,8 +105,6 @@ uiTest('New Source on an existing drawing: Replace / Cancel (in Portuguese too);
   await page.menu('Project', 'Add Source…');
   await page.waitDialog('Add Source');
   await pickType(page, 'Finite State Machine (FSM)');
-  await page.dialogButton('Next >');
-  await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'File Name and Location');
   // the name typed with the drawing's extension: the same file (#1467: it was written as src/ctl.fsm.json.fsm.json)
   await page.fill(fileName, 'ctl.fsm.json');
   const ask = async (next, question, buttons) => {
@@ -126,21 +119,19 @@ uiTest('New Source on an existing drawing: Replace / Cancel (in Portuguese too);
     // the name kept, selected for editing
     await page.waitFor((sel) => { const i = document.querySelector(sel); return document.activeElement === i && i.selectionStart === 0 && i.selectionEnd === i.value.length; }, [fileName], { what: 'the name selected' });
     assert.equal(await page.eval((sel) => document.querySelector(sel).value, fileName), 'ctl.fsm.json');
-    assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main h3').textContent), cancel === 'Cancel' ? 'File Name and Location' : 'Nome do Ficheiro e Localização');
+    assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main h3').textContent), cancel === 'Cancel' ? 'Select Source Type' : 'Selecionar Tipo de Fonte');
     assert.equal(JSON.parse(await readWs(env, 'Repl3', 'xc3s250e/src/ctl.fsm.json')).comment, 'my old FSM');   // kept
   };
-  await ask('Next >', 'xc3s250e/src/ctl.fsm.json already exists.\n\nReplace it? Its current contents will be lost.', ['Replace', 'Cancel']);
+  await ask('Finish', 'xc3s250e/src/ctl.fsm.json already exists.\n\nReplace it? Its current contents will be lost.', ['Replace', 'Cancel']);
   await cancelled('Cancel', 'xc3s250e/src/ctl.fsm.json already exists: choose another name.');
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  await ask('Seguinte >', 'xc3s250e/src/ctl.fsm.json já existe.\n\nSubstituir? O conteúdo atual perde-se.', ['Substituir', 'Cancelar']);
+  await ask('Concluir', 'xc3s250e/src/ctl.fsm.json já existe.\n\nSubstituir? O conteúdo atual perde-se.', ['Substituir', 'Cancelar']);
   await cancelled('Cancelar', 'xc3s250e/src/ctl.fsm.json já existe: escolha outro nome.');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
-  // Replace: asked once (not again on the Summary page), the same file rewritten, one entry in the project
-  await ask('Next >', 'xc3s250e/src/ctl.fsm.json already exists.', ['Replace', 'Cancel']);
+  // Replace: asked once, the same file rewritten, one entry in the project
+  await ask('Finish', 'xc3s250e/src/ctl.fsm.json already exists.', ['Replace', 'Cancel']);
   await page.dialogButton('Replace');
-  await page.waitFor(() => document.querySelectorAll('.dlg-overlay').length === 1 && document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Summary');
-  await page.dialogButton('Finish');
   await page.waitNoDialog();
   let fsm = JSON.parse(OLD_FSM);
   // the new FSM, empty (#2176): the old one's HDL file gone with it, none until it can have one

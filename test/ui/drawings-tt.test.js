@@ -22,9 +22,7 @@ uiTest('Truth tables\' module: a new table, its HDL following it, read-only (#11
   await page.openProject('TtMod');
   await page.menu('Tools', 'Boolean Algebra / Karnaugh Map…');
   await page.waitDialog('Add Source');
-  await page.dialogButton('Next >');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'maj3');
-  await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.active?.id === 'tt:xc3s250e/src/maj3.bool.json' && document.querySelector('.doc:not([hidden]) .tt-editor'), [], { what: 'truth table editor' });

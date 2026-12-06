@@ -79,7 +79,7 @@ uiTest('#4061 the Digital Electronic Circuit Wizard: switches and LEDs, a parame
   // in Portuguese
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await newSourceWizardOf(page, 'Circuito Eletrónico Digital', 'x', 'Assistente de Circuito Eletrónico Digital',
-    { menu: 'Projeto', item: 'Adicionar Fonte…', dialog: 'Adicionar Fonte', next: 'Seguinte >', wizard: 'Assistente >', file: 'Nome do Ficheiro e Localização' });
+    { menu: 'Projeto', item: 'Adicionar Fonte…', dialog: 'Adicionar Fonte', wizard: 'Assistente >' });
   assert.deepEqual(await page.eval(() => [...document.querySelector('.dlg-overlay .tp-template').options].map((o) => o.textContent)), ['Placas de ensaio e uma fonte', 'Interruptores e LEDs',
     'Mostrador de 7 segmentos', 'Contador com mostrador', 'Somador de 4 bits', 'Bancada de teste de portas', 'Comparador', 'Descodificador ou multiplexador', 'Registo de deslocamento', 'Flip-flops']);
   await page.dialogButton('Cancelar');

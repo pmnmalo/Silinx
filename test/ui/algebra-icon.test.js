@@ -27,9 +27,7 @@ uiTest('Boolean Algebra: its own icon in the Tools menu, New Source, the Design 
   await page.waitDialog('Add Source');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .src-types .st')].filter((r) => /^\s*Boolean Algebra\s*$/.test(r.textContent)).map((r) => r.querySelector('.ico')?.dataset.ico)), ['algebra']);
   assert.deepEqual(await ico('.dlg-overlay .src-types .st.sel .ico'), ALG);
-  await page.dialogButton('Next >');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'maj3');
-  await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.active?.id === 'tt:xc3s250e/src/maj3.bool.json', [], { what: 'the algebra editor' });

@@ -113,10 +113,7 @@ uiTest('Circuit editor: New Source ▸ Circuit makes one with its breadboard and
   await page.menu('Project', 'Add Source…');
   await page.waitDialog('Add Source');
   await pickSourceType(page, 'Digital Electronic Circuit');
-  await page.dialogButton('Next >');
-  await waitNewSourcePage(page, 'File Name and Location');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'blinker');
-  await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor((ed) => window.Silinx.active?.id === 'circ:xc3s250e/src/blinker.circ.json' && document.querySelector(ed), [ED], { what: 'the new circuit opened' });

@@ -65,14 +65,15 @@ export const languageNow = (path, lang) => (lang === 'verilog' ? 'verilog' : `vh
 // #2082); start: the page shown first; finish: () -> string|null, Finish's last check (#4747: what the wizard makes,
 // made; its error in the wizard, beside its fields, never a second box after it closed); className: the dialog's
 // class (New Project's: one height for its pages, #6143)
-export function wizard(title, pages, { width = 720, finishLabel = 'Finish', extra = null, bind = null, back = null, start = 0, finish = null, className = '' } = {}) {
+export function wizard(title, pages, { width = 720, finishLabel = 'Finish', extra = null, bind = null, back = null, start = 0, finish = null, className = '', steps = true } = {}) {
   const now = typeof pages === 'function' ? pages : () => pages;
   return new Promise(resolve => {
     let idx = start;
     const side = h('div', { class: 'wiz-side' });
     const main = h('div', { class: 'wiz-main' });
     const err = h('div', { style: { color: 'var(--danger)', minHeight: '16px', marginTop: '6px' } });
-    const body = h('div', {}, h('div', { class: 'wiz' }, side, h('div', { style: { flex: 1, display: 'flex', flexDirection: 'column' } }, main, err)));
+    // (steps false: one panel, no steps list on the left, #7615: Add Source's)
+    const body = h('div', {}, h('div', { class: 'wiz' }, steps ? side : null, h('div', { style: { flex: 1, display: 'flex', flexDirection: 'column' } }, main, err)));
     let ctl;
     // the steps and the buttons of the pages now
     const refresh = () => {

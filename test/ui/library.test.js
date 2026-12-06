@@ -23,13 +23,12 @@ const tagged = (page) => page.eval(() => [...document.querySelectorAll('#hier .r
   .map((r) => [r.querySelector('.lbl').textContent.trim(), [...r.querySelectorAll('.row-tag[data-tag=library]')].map((b) => [b.textContent, b.title])]));
 const lang = (page, l) => page.eval(async (x) => (await import('/js/i18n.js')).setLanguage(x), l);
 
-// New Source of a state diagram (its module named as its file) `name`: the refusal `msg` on its File Name and Location page; cancelled
-async function refused(page, name, msg, { next, cancel }) {
+// New Source of a state diagram (its module named as its file) `name`: the refusal `msg` on its one panel (#7615); cancelled
+async function refused(page, name, msg, { finish, cancel }) {
   await page.eval(async () => { (await import('/js/wizards.js')).newSourceWizard({ type: 'fsm' }); });
   await page.waitDialog();
-  await page.dialogButton(next);
   await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
-  await page.dialogButton(next);
+  await page.dialogButton(finish);
   await page.waitFor((m) => document.querySelector('.dlg-overlay .wiz').innerText.includes(m), [msg], { what: msg });
   await page.dialogButton(cancel);
   await page.waitNoDialog();
@@ -43,12 +42,12 @@ uiTest('#7428 a Library module tagged Library in the Design pane, where it is us
   const rows = await tagged(page);
   assert.ok(rows.length >= 1, JSON.stringify(rows));
   for (const [label, t] of rows) { assert.match(label, /common/); assert.deepEqual(t, [['Library', TIP]]); }
-  await refused(page, 'common', "'common' is a Library module (lib/common.vhd): a device's or the bench's module cannot have its name. Choose another name.", { next: 'Next >', cancel: 'Cancel' });
+  await refused(page, 'common', "'common' is a Library module (lib/common.vhd): a device's or the bench's module cannot have its name. Choose another name.", { finish: 'Finish', cancel: 'Cancel' });
   try {
     await lang(page, 'pt');
     await page.waitFor(() => document.querySelector('#hier .row-tag[data-tag=library]')?.textContent === 'Biblioteca', [], { what: 'Biblioteca' });
     for (const [, t] of await tagged(page)) assert.deepEqual(t, [['Biblioteca', TIP_PT]]);
-    await refused(page, 'Common', "'Common' é um módulo da Biblioteca (lib/common.vhd): um módulo de um dispositivo ou da bancada não pode ter o seu nome. Escolha outro nome.", { next: 'Seguinte >', cancel: 'Cancelar' });
+    await refused(page, 'Common', "'Common' é um módulo da Biblioteca (lib/common.vhd): um módulo de um dispositivo ou da bancada não pode ter o seu nome. Escolha outro nome.", { finish: 'Concluir', cancel: 'Cancelar' });
   } finally {
     await lang(page, 'en');
   }

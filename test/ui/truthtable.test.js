@@ -59,9 +59,7 @@ uiTest('Truth Table: new table, cells, K-map and SOP, linked VHDL module followi
   await page.menu('Tools', 'Boolean Algebra / Karnaugh Map…');
   await page.waitDialog('Add Source');
   assert.match(await page.eval(() => document.querySelector('.dlg-overlay .src-types .st.sel').textContent), /^\s*Boolean Algebra\s*$/);
-  await page.dialogButton('Next >');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'maj3');
-  await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.active?.id === 'tt:xc3s250e/src/maj3.bool.json' && document.querySelector('.doc:not([hidden]) .tt-editor'), [], { what: 'truth table editor' });
@@ -346,9 +344,7 @@ uiTest('Algebra from Module: a vector adder read into a table (exhaustive simula
   await page.menu('Project', 'Add Source…');
   await page.waitDialog('Add Source');
   await page.eval(() => { const r = [...document.querySelectorAll('.dlg-overlay .src-types .st')].find((e) => /Boolean Algebra/.test(e.textContent)); r.scrollIntoView(); r.click(); });
-  await page.dialogButton('Next >');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'blank');
-  await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.active?.id === 'tt:xc3s250e/src/blank.bool.json');
@@ -399,9 +395,7 @@ uiTest('Truth Table (#196, #2107): input / output names applied on leaving the f
   await page.openProject('TtVlog');
   await page.menu('Tools', 'Boolean Algebra / Karnaugh Map…');
   await page.waitDialog('Add Source');
-  await page.dialogButton('Next >');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'tv');
-  await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.active?.id === 'tt:xc3s250e/src/tv.bool.json' && document.querySelector('.doc:not([hidden]) .tt-editor'), [], { what: 'truth table editor' });

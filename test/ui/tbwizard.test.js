@@ -112,16 +112,13 @@ uiTest('New Source ▸ Test Bench in VHDL and in Verilog, Module (HDL) in Verilo
     await page.menu('Project', 'Add Source…');
     await page.waitDialog('Add Source');
     await page.eval((t) => { const r = [...document.querySelectorAll('.dlg-overlay .src-types .st')].find((e) => e.textContent.trim().endsWith(t)); r.scrollIntoView(); r.click(); }, type);
-    await page.dialogButton('Next >');
     await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
-    // (no language on the File Name and Location page, #7592: the project's Preferred Language, set before)
-    assert.equal(await page.eval(() => document.querySelectorAll('.dlg-overlay .wiz-main .form-grid select').length), 1, 'its Location alone');
+    // (no language and no Location on its one panel, #7592, #7615: the project's Preferred Language, set before)
+    assert.equal(await page.eval(() => document.querySelectorAll('.dlg-overlay .wiz-main select').length), 0, 'no list');
     await page.dialogButton('Next >');
-    await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent !== 'File Name and Location');
+    await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent !== 'Select Source Type');
     assert.equal(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main select')].filter((x) => [...x.options].some((o) => o.value === 'verilog')).length), 0, 'no language on the next page');
     if (type === 'Module (HDL)') assert.equal(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main input[type=text]')].find((i) => i.value === 'Behavioral').style.display), lang === 'vhdl' ? '' : 'none');
-    await page.dialogButton('Next >');
-    assert.match(await page.eval(() => document.querySelector('.dlg-overlay pre').textContent), new RegExp(`Source Name: ${name}\\.${lang === 'vhdl' ? 'vhd' : 'v'}`));
     await page.dialogButton('Finish');
     await page.waitNoDialog();
   };

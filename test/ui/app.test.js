@@ -343,7 +343,7 @@ uiTest('Portuguese: View ▸ Language switches the UI; menus, dialogs and the ma
   };
   await compare('main window', () => page.eval(() => window.__uiTexts()));
   const dialogs = [['File', 'New Project…', 3, 'Zz9'], ['File', 'Open Project…'], ['File', 'Import Project…'],
-    ['Project', 'Add Source…', 3, 'zz9'], ['Project', 'Design Properties…'], ['Tools', 'Toolchain Settings…'],
+    ['Project', 'Add Source…', 2, 'zz9'], ['Project', 'Design Properties…'], ['Tools', 'Toolchain Settings…'],
     ['Help', 'About Silinx'], ['Help', 'Keyboard Shortcuts']];
   for (const [m, it, pages = 1, name] of dialogs) {
     await setLang('en');
@@ -353,7 +353,7 @@ uiTest('Portuguese: View ▸ Language switches the UI; menus, dialogs and the ma
       await compare(`dialog '${it}'${pages > 1 ? ` page ${k + 1}` : ''}`, () => page.eval(() => window.__uiTexts(document.querySelector('.dlg-overlay'))));
       if (k < pages - 1) {
         await setLang('en');
-        // the name: on the first page that asks it (New Source: the page after the type)
+        // the name: on the first page that asks it (New Source: its panel, a module's Define Module after it, #7615)
         if (await page.eval(() => { const i = document.querySelector('.dlg-overlay .wiz-main input[type=text]'); return !!i && !i.value; })) await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
         const h3 = await page.eval(() => document.querySelector('.dlg-overlay .wiz-main h3').textContent);
         await page.dialogButton('Next >');

@@ -204,9 +204,7 @@ uiTest('Edit ▸ Undo / Redo reach every editor: text, truth table, pin planner 
   // truth table: a cell clicked, Edit ▸ Undo / Redo
   await page.menu('Tools', 'Boolean Algebra / Karnaugh Map…');
   await page.waitDialog('Add Source');
-  await page.dialogButton('Next >');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'maj');
-  await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   const T = '.doc:not([hidden]) .tt-editor';

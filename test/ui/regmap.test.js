@@ -32,11 +32,7 @@ uiTest('#5288 a register map: New Source ▸ Register Map, + Register, I²C, sav
   await page.menu('Project', 'Add Source…');
   await page.waitDialog('Add Source');
   await pickSourceType(page, 'Register Map');
-  await page.dialogButton('Next >');
-  await waitNewSourcePage(page, 'File Name and Location');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'pwm_regs');
-  await page.dialogButton('Next >');
-  await page.waitFor(() => [...document.querySelectorAll('.dlg-overlay .dlg-buttons .btn')].some((b) => b.textContent.trim() === 'Finish'), [], { what: 'Finish' });
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor((ed) => document.querySelector(`${ed} .regs-row`), [ED], { what: 'the register map editor' });

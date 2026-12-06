@@ -56,13 +56,9 @@ uiTest('#4418 an editor adds, renames, removes and deletes sources: the owner\'s
     await ep.menu('Project', 'Add Source…');
     await ep.waitDialog('Add Source');
     await pickSourceType(ep, 'Module (HDL)');
-    await ep.dialogButton('Next >');
-    await waitNewSourcePage(ep, 'File Name and Location');
     await ep.fill('.dlg-overlay .wiz-main input[type=text]', 'blink');
     await ep.dialogButton('Next >');
     await waitNewSourcePage(ep, 'Define Module');
-    await ep.dialogButton('Next >');
-    await waitNewSourcePage(ep, 'Summary');
     await ep.dialogButton('Finish');
     await ep.waitNoDialog();
     await until(async () => await onDisk('xc3s250e/src/blink.vhd') && await listed('xc3s250e/src/blink.vhd'), 'the new source at the owner\'s');

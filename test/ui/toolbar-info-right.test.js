@@ -76,9 +76,7 @@ uiTest('#2725 a toolbar\'s informational text at its right end, the truth table\
   await page.setViewport(1800, 900);
   await page.menu('Tools', 'Boolean Algebra / Karnaugh Map…');
   await page.waitDialog('Add Source');
-  await page.dialogButton('Next >');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'maj3');
-  await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   const TB = '.doc:not([hidden]) .tt-editor .tt-toolbar';

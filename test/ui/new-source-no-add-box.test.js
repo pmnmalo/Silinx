@@ -1,4 +1,4 @@
-// UI: New Source's File Name and Location page has no "Add to project" checkbox (#3890): a new source is always added
+// UI: New Source's panel (its one, #7615) has no "Add to project" checkbox (#3890): a new source is always added
 // to the project, so a box always checked and disabled said nothing. Every type's page, in English and in Portuguese;
 // the source made is in the project all the same.
 import { before, after } from 'node:test';
@@ -17,14 +17,13 @@ const TYPES = ['Boolean Algebra', 'Module (HDL)', 'Schematic', 'Finite State Mac
   'Clock Manager (DCM / PLL)', 'Block Memory', 'Test Bench', 'Memory Initialization File (.mem)',
   'C Function (HLS)', 'C++ Function (HLS)'];
 
-// the File Name and Location page now: its checkboxes, its labels, its text
+// the panel now: its checkboxes, its labels, its text
 const pageNow = (page) => page.eval(() => {
   const m = [...document.querySelectorAll('.dlg-overlay')].pop().querySelector('.wiz-main');
-  // (its labels the page's fields', not More options', #7592)
-  return { boxes: m.querySelectorAll('input[type=checkbox]').length, labels: [...m.querySelectorAll('.form-grid label')].map((l) => l.textContent.trim()), text: m.textContent };
+  return { boxes: m.querySelectorAll('input[type=checkbox]').length, labels: [...m.querySelectorAll('.add-source-name label')].map((l) => l.textContent.trim()), text: m.textContent };
 });
 
-uiTest('New Source: no Add to project checkbox on any type\'s File Name and Location page, in English and in Portuguese; the source made is in the project', E, async (page) => {
+uiTest('New Source: no Add to project checkbox on any type\'s panel, in English and in Portuguese; the source made is in the project', E, async (page) => {
   await makeProject(env, { name: 'NsNoBox', board: 'basys2' });
   await page.openProject('NsNoBox');
   await page.eval(TEXTS);
@@ -34,13 +33,11 @@ uiTest('New Source: no Add to project checkbox on any type\'s File Name and Loca
     await page.menu('Project', 'Add Source…');
     await page.waitDialog('Add Source');
     await pickSourceType(page, t);
-    await page.dialogButton('Next >');
-    await waitNewSourcePage(page, 'File Name and Location');
     for (const l of ['en', 'pt']) {
       await setLang(l);
       const s = await pageNow(page);
       assert.equal(s.boxes, 0, `${t} (${l}): no checkbox`);
-      if (l === 'en') assert.deepEqual(s.labels, ['Source type:', 'File name:', 'Location:'], `${t}: only the fields' labels (no Language, #7592)`);
+      if (l === 'en') assert.deepEqual(s.labels, ['File name:'], `${t}: only the file name's label (no Location, no Language, #7592, #7615)`);
       assert.doesNotMatch(s.text, /Add to project|Adicionar ao projeto/i, `${t} (${l}): no Add to project`);
     }
     await setLang('en');
@@ -57,11 +54,7 @@ uiTest('New Source: no Add to project checkbox on any type\'s File Name and Loca
   await page.menu('Project', 'Add Source…');
   await page.waitDialog('Add Source');
   await pickSourceType(page, 'Boolean Algebra');
-  await page.dialogButton('Next >');
-  await waitNewSourcePage(page, 'File Name and Location');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'ba1');
-  await page.dialogButton('Next >');
-  await waitNewSourcePage(page, 'Summary');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => (window.Silinx.fileTree || []).includes('basys2/src/ba1.bool.json'), [], { what: 'basys2/src/ba1.bool.json registered' });

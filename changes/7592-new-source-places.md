@@ -1,6 +1,5 @@
 In short:
-- Add Source no longer asks the language: a new source takes its place's (its device's, else the project's Preferred Language); More options, folded, lets you choose another one.
-- Add Source's Location is a list of the project's places: the bench, each device's folder and its folders, the Library (lib/); New folder… adds one.
+- Add Source no longer asks the language: a new source takes its place's (its device's, else the project's Preferred Language).
 
 In detail:
 - New Source asks no language (#7592, the maintainer's decision, "Um só", then "Mais opções"): one Module (HDL) and one Test Bench, in the place's language (its device's, else the project's Preferred Language with its VHDL standard); a folded More options holds a Language choice preset to it, a device's source's only, folded again each time, nothing kept. Changed afterwards in Source Properties or the Preferred Language as before.
