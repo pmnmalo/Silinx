@@ -6,6 +6,8 @@
 import { t } from './i18n.js';   // (read only inside the patterns' functions: no cycle at load time)
 
 export const CONSOLE_PT = {
+  // (a device placed on the bench, its command's name: its Undo's, #7536)
+  'Make Single Device': 'Tornar Dispositivo Único', 'Make Multi-Device Project': 'Tornar Projeto Multidispositivo',
   // (a processor's breakpoints and Step, #6565: loaded after start-up as this dictionary)
   'Breakpoint (a click clears it)': 'Ponto de paragem (um clique tira-o)',
   // (the debugger's steps, #6609)

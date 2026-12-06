@@ -9,6 +9,7 @@ import { BENCH_PATH } from '/core/system-doc.js';
 import { api } from './api.js';
 import { S, app } from './app.js';
 import { appLog } from './console.js';
+import { runAction } from './ui.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
 
@@ -40,8 +41,20 @@ async function apply(name, plan) {
   await app.openProject(name);
 }
 
+/** The command of the bench's change `r` (#7536: its Undo's name): a device placed making the project a single device, or
+ *  a multi-device project. */
+const benchChangeLabel = (r) => (r.to === 'multi' ? 'Make Multi-Device Project' : 'Make Single Device');
+
+/** The bench's change `r` made one command (#7536: one Undo, a version kept before it): the bench written by `write`
+ *  (whether it was), then its plan; started once the save calling it is done (the project opened again closes the bench's
+ *  document, which waits for its save, #6906). */
+export function benchChangeCommand(r, write) {
+  setTimeout(() => Promise.resolve(runAction(benchChangeLabel(r), async () => { if (await write()) await benchAfterSave(r); }))
+    .catch(e => appLog(`ERROR: ${BENCH_PATH}: ${e.message}`, 'err')));
+}
+
 /** The change `r` done once the bench is written: its plan applied, the project opened again; its lines in the console. */
-export async function benchAfterSave(r) {
+async function benchAfterSave(r) {
   const name = S.project.name;
   await apply(name, r.plan);
   // (a circuit's first board: its constraints from the board's pins, as Design Properties writes them)

@@ -147,3 +147,19 @@ test('the local server\'s implementation refuses a design project with the same 
   const { startImplementation } = await import('../server/impl-routes.js');
   await assert.rejects(startImplementation('d5', { steps: ['synth'] }), { status: 400, message: FLOW('d5') });
 });
+
+test('#7536 edit_circuit placing a board on a circuit\'s bench: a version of the project kept first (before Change Mode), versions restore puts the circuit back', async () => {
+  await designProject('d7536');
+  const before = (await P.readProject('d7536')).profile;
+  const r = await ok('edit_circuit', { project: 'd7536', path: 'bench.circ.json', operations: [{ op: 'add', type: 'fpga-basys2', at: [0, 40] }] });
+  assert.match(r.text, /^d7536: a single device now/m);
+  assert.ok(!/WARNING: no version/.test(r.text), r.text);
+  assert.equal((await P.readProject('d7536')).board, 'basys2');
+  const list = await ok('versions', { action: 'list', project: 'd7536' });
+  const v = list.data.versions.find((x) => x.reason === 'before-mode');
+  assert.ok(v, list.text);
+  await ok('versions', { action: 'restore', project: 'd7536', version: String(v.id) });
+  const pj = await P.readProject('d7536');
+  assert.deepEqual([pj.profile, pj.board ?? null], [before, null]);
+  assert.ok(fs.existsSync(path.join(P.projectDir('d7536'), 'src/traffic.fsm.json')), 'its drawing back in src/');
+});
