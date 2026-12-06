@@ -32,6 +32,13 @@ function writeOpen(key, open) { try { localStorage.setItem(key, open ? 'open' : 
 export function initLeftTabs() { watchLeftTabs(); }
 
 // ------------------------------------------------------------------ the editors' side panels
+/** An editor's side panel shown (#7568): unfolded (`fold`: web/js/side-fold.js mountSideFold's), and on a narrow screen
+ *  opened over the canvas by its toolbar's `button` (panelToggle's, `cls` its root's class while open). */
+export function showSidePanel(root, { fold = null, button = null, cls = 'side-open' } = {}) {
+  fold?.setFolded(false);
+  if (isNarrow() && button && !root.classList.contains(cls)) button.click();
+}
+
 /** Makes `button` show / hide a side panel of an editor over its canvas on a narrow screen: `root`
  *  has the class `cls` while it is shown (remembered under `key`; hidden the first time). On a wide
  *  screen the button is not shown (.narrow-only) and the panel is always there; `narrowOnly` false: shown by the

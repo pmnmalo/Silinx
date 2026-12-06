@@ -44,7 +44,7 @@ export function mountCircuitToolbar(ctx) {
     h('div', { class: 'asm-spacer' }),
     // (a narrow screen: the parts and the properties over the canvas, shown by these, #4062)
     h('div', { class: 'asm-group' }, panelToggle(root, btn('☰ Parts', 'Show / hide the parts panel', null, 'circ-parts-btn'), { cls: 'parts-open', key: CIRCUIT_PARTS_KEY }),
-      panelToggle(root, btn('☰ Properties', 'Show / hide the properties panel'), { key: PROPS_KEY })),
+      panelToggle(root, btn('☰ Properties', 'Show / hide the properties panel', null, 'circ-props-btn'), { key: PROPS_KEY })),
     more.el);
   return { tools, delBtn, rotBtn, tplBtn, checkBtn, simBtn, compBtn, zoomLbl, info, toolbar };
 }
