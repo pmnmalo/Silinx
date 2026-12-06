@@ -5,7 +5,8 @@
 // editor's text, not saved), the function run on the emulated MSP430, its result, globals, pins and cycles in the panel,
 // its line and the compiler's warning in the console; the wrong count of arguments said. Its .s's Try it: its routines
 // (its code's labels), its input registers, Call: the node's program built as its Build builds it, the routine's
-// registers, flags and memory. Portuguese.
+// registers, flags and memory. Portuguese. Its .S's Try it (#7432: msp430-elf-gcc's preprocessed assembly, <msp430.h>'s
+// names), a routine built in the page and run; an Arduino's .S none (avr-gcc's, #6769).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest } from './harness.js';
@@ -99,5 +100,59 @@ uiTest('#7082 Try it an MSP430\'s C function and assembly routine: built by msp4
   // (the compiler's warning at each build, by the project's file and line; the one error the count's)
   const said = (await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l));
   assert.deepEqual([...new Set(said)], ['WARNING: g2et/main.c:1:2: #warning check me [-Wcpp]', 'ERROR: Try it: led takes 1 argument(s) (int on), not 2']);
+  assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+}, { timeout: 400000 });
+
+const DOT_S = `#include <msp430.h>
+#define LED BIT0
+        .section .text,"ax",@progbits
+        .global main
+main:   mov.w   #WDTPW|WDTHOLD, &WDTCTL
+hold:   jmp     hold
+led:    mov.w   #WDTPW|WDTHOLD, &WDTCTL
+        bis.b   #LED, &P1DIR
+        bis.b   #LED, &P1OUT
+        mov.b   &P1OUT, R12
+        ret
+`;
+const hasTry = (page) => page.eval(() => !!document.querySelector('.doc:not([hidden]) .try-routine-btn'));
+
+uiTest('#7432 Try it an MSP430\'s .S: its button, a routine of <msp430.h>\'s names built in the page and run, no warnings; an Arduino\'s .S none (#6769)', E, async (page) => {
+  await page.waitFor(() => window.SilinxApp && window.Silinx?.startupChecked, [], { what: 'app boot' });
+  // an Arduino's .S: avr-gcc's, no Try it
+  await page.eval(async (n, b) => (await import('/js/processor-new.js')).createProcessorProject(n, b), 'UnoS', 'arduino-uno');
+  await page.eval(async () => {
+    const { api } = await import('/js/api.js');
+    await api.writeFile('UnoS', 'uno/wait.S', '#include <avr/io.h>\n        .global waitx\nwaitx:  ret\n');
+    await (await import('/js/app.js')).app.reloadProject();
+    await (await import('/js/app.js')).app.openFile('uno/wait.S');
+  });
+  await page.waitFor(() => /waitx:/.test(document.querySelector('.doc:not([hidden]) .cm-content')?.textContent ?? '') && !!document.querySelector('.doc:not([hidden]) .editor-bar'), [], { what: 'the Arduino\'s .S' });
+  assert.equal(await hasTry(page), false);
+  // an MSP430's main.S: its Try it, its routines, a call built and run
+  await page.eval(async (n, b) => (await import('/js/processor-new.js')).createProcessorProject(n, b), 'MspS', 'msp-exp430g2et');
+  await page.eval(async (src) => {
+    const d = window.SilinxApp.findDoc('file:g2et/main.c');
+    if (d) await window.SilinxApp.closeDoc(d);
+    const { api } = await import('/js/api.js');
+    await api.deleteFile('MspS', 'g2et/main.c');
+    await api.writeFile('MspS', 'g2et/main.S', src);
+    await (await import('/js/app.js')).app.reloadProject();
+    await (await import('/js/app.js')).app.openFile('g2et/main.S');
+  }, DOT_S);
+  await page.waitFor(() => /led:/.test(document.querySelector('.doc:not([hidden]) .cm-content')?.textContent ?? '') && !!document.querySelector('.doc:not([hidden]) .try-routine-btn'), [], { what: 'the .S, its Try it' });
+  await page.click('.doc:not([hidden]) .try-routine-btn');
+  await page.waitFor((p) => !!document.querySelector(`${p} .try-routine-pick option`), [P], { what: 'its panel' });
+  assert.deepEqual(await page.eval((p) => [...document.querySelectorAll(`${p} .try-routine-pick option`)].map((o) => o.value), P), ['main', 'hold', 'led']);
+  await page.fill(`${P} .try-routine-pick`, 'led');
+  await page.fill(`${P} .try-routine-regs`, 'R12=0');
+  await page.click(`${P} .try-routine-call`);
+  await page.waitFor((p) => /^led returned/.test(document.querySelector(`${p} .try-routine-line`)?.textContent ?? ''), [P], { what: 'led\'s results', timeout: 240000 })
+    .catch(async (e) => { throw new Error(`${e.message}\n${(await lines(page)).slice(-6).join('\n')}`); });
+  // (MOV #imm, &abs 5; BIS.B #1, &abs 4 each, the constant generator's; MOV.B &abs, Rn 3; RET 3: SLAU144 tables 3-15, 3-16)
+  assert.deepEqual(await shown(page), ['led returned after 19 cycle(s).', 'Registers changed: R12 0x0000 → 0x0001.', 'Flags: V=0 N=0 Z=0 C=0.', 'Memory changed: none.', 'Pins changed: P1.0 z → 1.']);
+  await page.waitConsole(/^Try it g2et\/main\.S: led returned after 19 cycle\(s\)\.$/m);
+  assert.ok((await lines(page)).includes('Try it g2et/main.S: led built by msp430-elf-gcc…'));
+  assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 400000 });
