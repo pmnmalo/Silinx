@@ -83,7 +83,8 @@ export function renderHierarchy() {
   // (the top first, then in natural order: x_2 before x_10, #3819)
   // (the bench none of them, its top row's, #6834)
   // (the Library's modules none of a device's, #7429: the Library's row's)
-  const roots = sysRow ? [] : hierarchyOrder(viewRoots(false), topName).filter(r => !top.owned.includes(moduleInfo(r)?.file) && !inLibrary(moduleInfo(r)?.file));
+  // (a Library module the device's top: its row under the device, the top's, #7516)
+  const roots = sysRow ? [] : hierarchyOrder(viewRoots(false), topName).filter(r => !top.owned.includes(moduleInfo(r)?.file) && (!inLibrary(moduleInfo(r)?.file) || isTopName(r)));
   // (a device's modules no top instantiates greyed, under its top's tree, #7429: a device with a top, not a design project's)
   const hasTops = !designOnly() && (!!topName || !!sysRow?.tops?.size);
   // (a source's kind of device, its node's: the views its drawing shows beside it, #6157)
@@ -91,12 +92,13 @@ export function renderHierarchy() {
   // (cpu: a CPU node's base language's name, #5488: its drawing's last badge that language's, not its HDL's, and no
   // hardware view of it, a schematic; its code is generated from it by #5486)
   // (above: the modules above it, #7195: no depth limit, a module that holds itself a leaf where it comes back)
-  const addModule = (parentUl, modName, instName, depth, path, cpu = null, above = []) => {
+  // (inLib: a module's row in the Library's row, #7516: its own icon, never the top's, and its source's badge alone)
+  const addModule = (parentUl, modName, instName, depth, path, cpu = null, above = [], inLib = false) => {
     const info = moduleInfo(modName);
     // a device primitive (#4188): the device's, a leaf, not a module missing from the project
     const prim = !info && isUnisimPrimitive(modName);
     if (prim) modName = String(modName).toUpperCase();
-    const isTop = !instName && isTopName(modName);   // (the root's row only: the top's instances are plain rows, #2877)
+    const isTop = !inLib && !instName && isTopName(modName);   // (the root's row only: the top's instances are plain rows, #2877)
     // (a palette symbol's block, its HDL generated: shown as its composition, #4984)
     const blk = instName && compositionOf(info);
     if (blk && !blk.comp) return;   // (an atomic symbol's, a flip-flop's: no row, as a gate, #5033)
@@ -136,7 +138,7 @@ export function renderHierarchy() {
       drawn || sch || wz ? null : translationBadge(file, rowMenu),
       drawn ? clashBadge(drawn) : null,
     ].filter(Boolean);
-    badges.splice(0, badges.length, ...withoutHdlBadges(badges));   // (no HDL in a design project, #3780)
+    badges.splice(0, badges.length, ...withoutHdlBadges(badges).filter(b => !inLib || b.base));   // (no HDL in a design project, #3780; the Library's its source's alone, #7516)
     const it = treeItem({
       label, meta: info ? `(${(sch || file).split('/').pop()})` : prim ? '(primitive)' : '(missing)', ico: isTop ? 'moduleTop' : sch ? viewIcon(sch) : cSrc ? 'file' : info ? (info.lang === 'vhdl' ? 'vhdl' : 'verilog') : prim ? 'chip' : 'err',
       cls: isTop ? 'top-mod' : !instName && depth === 0 && hasTops && !inLibrary(file) ? 'unused' : '', key: `m:${path}`, open: depth < 2, badges, tags: info && inLibrary(sch || file) ? [LIBRARY_TAG] : [], module: modName, mark: info ? gitMark([sch, file]) : null, source: info ? { file: drawn || file, pair: true } : null,
@@ -159,15 +161,16 @@ export function renderHierarchy() {
   if (ps) devItem.ul.append(ps.li);
   // (a multi-device project's nodes, each its branch: its module's rows, its files', #5414)
   // (grouped by node, #5488: each node's folder's root modules under it, the others' under the System)
-  sysRow?.fill(addModule, fileRow, f => designState.modules.find(m => m.file === f)?.name, sysRow ? hierarchyOrder(viewRoots(false), null).filter(r => !inLibrary(moduleInfo(r)?.file)) : [], cpuRow);
-  // (the Library's row, #7429: its modules, shared by the devices and the bench, each with its uses; its [Add Source] a
-  // Library module's; first under the project's row)
+  sysRow?.fill(addModule, fileRow, f => designState.modules.find(m => m.file === f)?.name, sysRow ? hierarchyOrder(viewRoots(false), null).filter(r => !inLibrary(moduleInfo(r)?.file) || isTopName(r)) : [], cpuRow);
+  // (the Library's row, #7429: its modules, shared by the devices and the bench, each with its uses; its [Add] a Library
+  // module's; last under the project's row, after the bench's and the devices' rows, #7516)
   const libMods = (designState.modules || []).filter(m => m.kind !== 'package' && inLibrary(m.file)).map(m => m.name);
+  let libRow = null;
   if (libMods.length) {
     const libItem = treeItem({ label: treeName('Library'), meta: '(lib/)', ico: 'folder', open: true, key: 'library', onSelect: project.select,
-      tags: [{ id: 'add', text: 'Add Source', title: 'Add Source…', run: () => wiz.newSourceWizard({ node: 'lib' }) }] });
-    for (const m of hierarchyOrder(libMods, null)) addModule(libItem.ul, m, null, 0, m);
-    root.ul.prepend(libItem.li);
+      tags: [{ id: 'add', text: 'Add', title: 'Add Source…', run: () => wiz.newSourceWizard({ node: 'lib' }) }] });
+    for (const m of hierarchyOrder(libMods, null)) addModule(libItem.ul, m, null, 0, m, null, [], true);
+    libRow = libItem;
     libraryUses(new Set(libMods.map(m => m.toLowerCase())), { ulOf: id => (sysRow ? sysRow.ulOf(`${id}/x`) : devItem.ul), bench: root.ul, add: addModule });
   }
   // (a row under its file's node in a multi-device project, #5488, else under the top row)
@@ -232,6 +235,7 @@ export function renderHierarchy() {
     it.setLeaf(); under(p.file).append(it.li);
   }
   sysRow?.finish();   // (a node's branch with no row: a leaf, #5488)
+  if (libRow) root.ul.append(libRow.li);   // (the Library's row last, #7516)
   host.append(tree);
   // restore selection (a test bench's: the Test page's tree, #1016)
   const key = panes.selKey;
@@ -345,6 +349,8 @@ export function treeItem({ label, meta, ico, title = null, open = false, onSelec
   });
   // (a device's row: its [Add Source], #5873, #6417: Add Source for that device)
   const acts = tags.map(t => {
+    // (an informative tag, nothing to run, the Library's: a note, outlined, no button, #7516)
+    if (!t.run) return h('span', { class: 'row-tag row-note', title: t.title, 'data-tag': t.id }, t.text);
     const el = h('button', { type: 'button', class: 'row-tag', tabindex: '-1', title: t.title, 'data-tag': t.id }, t.text);
     el.addEventListener('click', e => { e.stopPropagation(); selectRow(row, key, onSelect); t.run?.(); });
     el.addEventListener('dblclick', e => e.stopPropagation());

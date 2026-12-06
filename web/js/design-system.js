@@ -183,7 +183,7 @@ function projectRow(treeItem, project, file, { tags = [], extra = [], sel = null
 function sourceTags(n, node = null) {
   const kind = deviceKind(n);
   const wizard = (f, o) => () => import('./wizards.js').then(w => w[f](o));
-  return sourceTypesOf(kind).length || importsOf(kind).length ? [{ id: 'add', text: 'Add Source', title: 'Add Source…', run: wizard('newSourceWizard', { node }) }] : [];
+  return sourceTypesOf(kind).length || importsOf(kind).length ? [{ id: 'add', text: 'Add', title: 'Add Source…', run: wizard('newSourceWizard', { node }) }] : [];
 }
 
 /** A Zynq board's processing system's row (#4686): `PS (Cortex-A9)`, its program's files (ps/'s) under it, the files of
@@ -202,7 +202,7 @@ export function psBranch(treeItem, fileRow, node = null, select = null) {
   // (its [Add Source], #6417: its Import Files into its ps/, #6100; a single device project's New Source too, its PS Program
   // chosen; a System's FPGA node's PS program its Properties', its imports only)
   const wizard = (f, o) => () => import('./wizards.js').then(w => w[f](o));
-  const tags = [{ id: 'add', text: 'Add Source', title: 'Add Source…', run: wizard('newSourceWizard', node ? { node: node.id, ps: true } : { type: 'ps', ps: true }) }];
+  const tags = [{ id: 'add', text: 'Add', title: 'Add Source…', run: wizard('newSourceWizard', node ? { node: node.id, ps: true } : { type: 'ps', ps: true }) }];
   // (its menu: Compile PS Program and Run PS Program, in no task's tree, #6423)
   const onContext = e => Promise.all([import('./processes.js'), import('./ui.js')]).then(([p, u]) => { const items = p.rowMenuProcesses({ type: 'ps', node: node?.id ?? null }); if (items.length) u.popupMenu(items, e.clientX, e.clientY); });
   const it = treeItem({ label: 'PS', meta: '(Cortex-A9)', ico: 'mBoard', open: true, key: `ps:${node?.id ?? ''}`, tags, onSelect: select ? () => select({ type: 'ps', node: node?.id ?? null }) : undefined, onContext });

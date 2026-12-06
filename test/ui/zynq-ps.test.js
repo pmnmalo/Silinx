@@ -219,7 +219,7 @@ uiTest('#6100 #6417 the PS row\'s [Add Source]: a single device project\'s New S
   await page.openProject('ZyboImport');
   await page.leftTab('design');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'PS'), [], { what: 'the PS\'s row' });
-  assert.deepEqual((await rowTags(page)).PS, ['Add Source']);
+  assert.deepEqual((await rowTags(page)).PS, ['Add']);
   assert.deepEqual(await psImport(page), { title: 'Add Source', accept: '.c,.h,.s,.S,.ld', tabs: true });
   // its New Source: its PS Program chosen
   await clickTag(page, 'PS', 'add');
@@ -235,13 +235,13 @@ uiTest('#6100 #6417 the PS row\'s [Add Source]: a single device project\'s New S
   await page.openProject('ZynqImport');
   await page.leftTab('design');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'PS'), [], { what: 'the node\'s PS row' });
-  assert.deepEqual((await rowTags(page)).PS, ['Add Source']);
+  assert.deepEqual((await rowTags(page)).PS, ['Add']);
   assert.deepEqual(await psImport(page), { title: 'Add Source', accept: '.c,.h,.s,.S,.ld', tabs: false });
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
-    await page.waitFor(() => [...document.querySelectorAll('#hier .row-tag')].some((b) => b.textContent === 'Adicionar Fonte'), [], { what: 'Portuguese' });
-    assert.deepEqual((await rowTags(page)).PS, ['Adicionar Fonte']);
+    await page.waitFor(() => [...document.querySelectorAll('#hier .row-tag')].some((b) => b.textContent === 'Adicionar'), [], { what: 'Portuguese' });
+    assert.deepEqual((await rowTags(page)).PS, ['Adicionar']);
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

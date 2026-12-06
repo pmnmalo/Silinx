@@ -3,7 +3,7 @@
 [User's guide](README.md)
 
 A Silinx project is made of modules, and each module is written or drawn the way that suits it best. A drawing is
-the module's source: Silinx generates its VHDL or Verilog from it, always up to date. *[Add Source]* on the device's
+the module's source: Silinx generates its VHDL or Verilog from it, always up to date. *[Add]* on the device's
 row of the Design pane (or *Project ▸ Add Source…*) opens one dialog: its *New Source* tab adds a module of any kind the
 device takes, most of them with a wizard, and its *Import Files* tab copies files in, only those the device takes; on a
 System, each node's row has its own, its sources in its folder: an FPGA's HDL,
@@ -66,7 +66,7 @@ it a source of its own, `<module>_copy` (`_copy2`… when taken), beside it: a v
 drawing, while the drawing and its own HDL stay as they were.
 
 The project's **Library**, `lib/` at its root (its test benches in `lib/sim/`), holds the modules its devices and its bench
-share: one file, changed for all. Its row comes first under the project's row in the hierarchy, its **Add Source** making a
+share: one file, changed for all. Its row comes last under the project's row in the hierarchy, its **Add** making a
 Library module, each of its modules with how many times it is used: `debounce ×4`. Hovering the count says where (`db1 in
 pong, db2 in pong…`); a Library module no top instantiates shows `×0`. A Library module's rows, and its uses, are tagged
 **Library**. Under each device's row come its own modules: its top's tree, then the modules no top instantiates, greyed.

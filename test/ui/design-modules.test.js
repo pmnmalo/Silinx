@@ -39,9 +39,10 @@ uiTest('#7429 one tree: the Library\'s row with its modules\' uses, the device\'
   await page.leftTab('design');
   await page.waitFor(() => document.querySelector('#hier .row[data-key="library"]') && document.querySelector('#hier .mod-uses'), [], { what: 'the Library\'s row', timeout: 30000 });
   assert.equal(await page.eval(() => document.querySelector('#mods, .mods-section, .design-divider')), null, 'no Modules panel');
-  // (the project's row, the Library's first under it, then the device's: its top's tree, then spare, greyed)
+  // (the project's row, the device's under it: its top's tree, then spare, greyed; the Library's last)
   const r = await rows(page);
-  assert.deepEqual(r.slice(0, 3), ['OneTree', '  Library', '    debounce']);
+  // (the Library's row last under the project's, #7516)
+  assert.deepEqual([r[0], ...r.slice(-2)], ['OneTree', '  Library', '    debounce']);
   assert.ok(r.includes('    spare (unused)'), r.join('\n'));
   assert.ok(r.some((x) => /^ {4}pong$/.test(x)), r.join('\n'));
   assert.deepEqual(await libRows(page), ['debounce ×4']);
