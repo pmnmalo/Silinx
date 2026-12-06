@@ -13,15 +13,34 @@ export function fileEntry(path) {
 }
 
 /** Add to Project of `path` (a file of the project folder), on `pj` (changed, and returned): no longer excluded, an HDL
- *  source listed, a constraints file (any family's format) the project's constraints when it has none. */
-export function addToProject(pj, path) {
+ *  source listed, a constraints file (any family's format) the project's constraints when it has none. `hdl`: a drawing's
+ *  HDL file (drawnHdlOf), back in the project with it, as Remove from Project took them both (#7530). */
+export function addToProject(pj, path, { hdl = null } = {}) {
   pj.files ||= [];
-  pj.excluded = (pj.excluded || []).filter(f => f !== path);
-  const entry = fileEntry(path);
-  if (entry && !pj.files.some(f => f.path === path)) pj.files.push(entry);
-  if (isConstraintsFile(path) && !pj.constraints) pj.constraints = path;
+  for (const p of [path, hdl].filter(Boolean)) {
+    pj.excluded = (pj.excluded || []).filter(f => f !== p);
+    const entry = fileEntry(p);
+    if (entry && !pj.files.some(f => f.path === p)) pj.files.push(entry);
+    if (isConstraintsFile(p) && !pj.constraints) pj.constraints = p;
+  }
   return pj;
 }
+
+// a drawing's file (core/view-hdl.js VIEW_RE's kinds: not imported, the stores load this module)
+const DRAWING_RE = /\.(sch|asm|fsm|tt|bool|pn|circ|regs)\.json$/i;
+/** The HDL file a drawing `path` (its JSON `text`) is linked to, when it is one of `disk` (the project folder's paths) and
+ *  out of the project (`pj`'s files): the one Add to Project brings back with it (#7530); else null. */
+export function drawnHdlOf(pj, path, text, disk) {
+  if (!DRAWING_RE.test(String(path))) return null;
+  let link;
+  try { link = JSON.parse(text)?.generatedFile; } catch { return null; }
+  if (typeof link !== 'string' || !link || link === path || !disk.includes(link) || !fileEntry(link)) return null;
+  return (pj.files || []).some(f => f.path === link) ? null : link;
+}
+
+/** The line an Add to Project says (the interface's and the MCP's add_to_project): `file`, with `hdl` its drawing's HDL
+ *  file added with it (null: none, or not named: a design project's, #3891). */
+export const addedMessage = (file, hdl = null) => (hdl ? `${file} and its HDL file ${hdl} added to the project.` : `${file} added to the project.`);
 
 /** Whether Add to Project of `path` would change `pj` (false: it is in the project already). */
 export const addsToProject = (pj, path) => (pj.excluded || []).includes(path) || (!!fileEntry(path) && !(pj.files || []).some(f => f.path === path))

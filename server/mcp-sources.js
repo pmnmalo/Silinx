@@ -9,7 +9,7 @@ import { toolError, projectPath, readProject, viewSourcesOf, STR, PROJECT } from
 import { hdlSideFile, isDesignOnly, isSystemProject } from '../core/project-kind.js';
 import { renamedPath } from '../core/import-source.js';
 import { NODE_UNSET_REFUSAL } from '../core/system-top.js';
-import { addToProject, addsToProject, declares, missingTops, removeFromProject, removedMessage } from '../core/project-entries.js';
+import { addToProject, addsToProject, addedMessage, declares, drawnHdlOf, missingTops, removeFromProject, removedMessage } from '../core/project-entries.js';
 
 const VIEW_RE = /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/i;
 
@@ -130,9 +130,14 @@ export const SOURCE_TOOLS = [
       const file = await sourcePath(name, rel, 'added');
       if (/^build(\/|$)/i.test(file)) throw toolError(`'${file}' is written by Silinx itself`);
       if (!(await P.fileTree(name)).includes(file)) throw toolError(`no file '${file}' in the project folder of '${name}'`);
-      if (!addsToProject(await P.readProject(name), file)) return { text: `${file} is in the project already.`, data: { project: name, added: false } };
-      await P.updateProject(name, pj => addToProject(pj, file));
+      const pj0 = await P.readProject(name);
+      if (!addsToProject(pj0, file)) return { text: `${file} is in the project already.`, data: { project: name, added: false } };
+      // (a drawing: its HDL file with it, as Remove from Project took them both, #7530)
+      const text = /\.json$/i.test(file) ? await P.readFile(name, file).catch(() => null) : null;
+      const hdl = text == null ? null : drawnHdlOf(pj0, file, text, await P.fileTree(name));
+      await P.updateProject(name, pj => addToProject(pj, file, { hdl }));
       const entry = (await P.readProject(name)).files.find(f => f.path === file);
+      if (hdl) return { text: addedMessage(file, isDesignOnly(pj0) ? null : hdl), data: { project: name, added: true, path: file, role: entry?.role || null, hdl } };
       return { text: `${file} added to the project${entry ? ` (${entry.lang}, ${entry.role})` : ''}.`, data: { project: name, added: true, path: file, role: entry?.role || null } };
     },
   },

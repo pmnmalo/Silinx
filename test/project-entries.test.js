@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { hdlLangOf, langOfPath, isConstraintsFile, roleOfPath, HDL_RE, C_RE } from '../core/file-kinds.js';
-import { fileEntry, addToProject, addsToProject, removeFromProject, removedMessage, registerWritten, declares, missingTops, topRefusal } from '../core/project-entries.js';
+import { addToProject, addedMessage, addsToProject, declares, drawnHdlOf, fileEntry, missingTops, registerWritten, removeFromProject, removedMessage, topRefusal } from '../core/project-entries.js';
 import { editablePath } from '../core/collab-doc.js';
 
 const FORMATS = ['ucf', 'pcf', 'lpf', 'cst', 'ccf', 'xdc'];
@@ -43,6 +43,40 @@ test('Add to Project: an HDL source listed with its role, a constraints file of 
   // (a note or a drawing: only no longer excluded)
   const q = addToProject({ files: [], excluded: ['n.txt'] }, 'n.txt');
   assert.deepEqual(q, { files: [], excluded: [] });
+});
+
+// #7530: a drawing added back brings its HDL file with it, as Remove from Project took them both (in a device's folder and
+// in lib/ alike); its link only when that file is on disk and out of the project
+test('#7530 Add to Project of a drawing: its HDL file back with it; drawnHdlOf: the link on disk and out of the project, else none', () => {
+  for (const dir of ['basys2/src', 'lib']) {
+    const draw = `${dir}/bool.bool.json`, hdl = `${dir}/bool.vhd`, text = JSON.stringify({ generatedFile: hdl });
+    const pj = { files: [{ path: 'basys2/src/top.vhd', lang: 'vhdl', role: 'design' }, { path: hdl, lang: 'vhdl', role: 'design' }] };
+    removeFromProject(pj, [draw, hdl]);
+    assert.deepEqual([pj.files.map((f) => f.path), pj.excluded], [['basys2/src/top.vhd'], [draw]]);
+    const disk = ['basys2/src/top.vhd', draw, hdl];
+    assert.equal(drawnHdlOf(pj, draw, text, disk), hdl);
+    addToProject(pj, draw, { hdl: drawnHdlOf(pj, draw, text, disk) });
+    assert.deepEqual([pj.files.map((f) => f.path), pj.excluded], [['basys2/src/top.vhd', hdl], []], dir);
+    // (in the project already: none; idempotent)
+    assert.equal(drawnHdlOf(pj, draw, text, disk), null);
+    addToProject(pj, draw, { hdl });
+    assert.equal(pj.files.length, 2);
+  }
+  const pj = { files: [] };
+  // (its HDL file deleted, no link, a link to itself or to a file that is no HDL source, a file that is no drawing, a JSON
+  // that does not parse: none; the drawing alone, as before)
+  assert.deepEqual([
+    drawnHdlOf(pj, 'src/a.sch.json', JSON.stringify({ generatedFile: 'src/a.vhd' }), ['src/a.sch.json']),
+    drawnHdlOf(pj, 'src/a.sch.json', JSON.stringify({}), ['src/a.sch.json', 'src/a.vhd']),
+    drawnHdlOf(pj, 'src/a.sch.json', JSON.stringify({ generatedFile: 'src/a.sch.json' }), ['src/a.sch.json']),
+    drawnHdlOf(pj, 'src/a.sch.json', JSON.stringify({ generatedFile: 'src/a.txt' }), ['src/a.sch.json', 'src/a.txt']),
+    drawnHdlOf(pj, 'src/a.json', JSON.stringify({ generatedFile: 'src/a.vhd' }), ['src/a.json', 'src/a.vhd']),
+    drawnHdlOf(pj, 'src/a.fsm.json', '{', ['src/a.fsm.json', 'src/a.vhd']),
+  ], [null, null, null, null, null, null]);
+  // (every drawing's kind, Verilog too)
+  for (const k of ['sch', 'asm', 'fsm', 'tt', 'bool', 'pn', 'circ', 'regs']) assert.equal(drawnHdlOf(pj, `src/m.${k}.json`, JSON.stringify({ generatedFile: 'src/m.v' }), ['src/m.v']), 'src/m.v', k);
+  assert.deepEqual([addedMessage('src/a.v'), addedMessage('lib/b.bool.json', 'lib/b.vhd')],
+    ['src/a.v added to the project.', 'lib/b.bool.json and its HDL file lib/b.vhd added to the project.']);
 });
 
 test('Remove from Project: an HDL source leaves the list, another file is excluded, the constraints file leaves none', () => {

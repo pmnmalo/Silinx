@@ -173,6 +173,32 @@ test('#7409 rename_file into another folder typed outside the device\'s folder: 
   assert.deepEqual(c.data.warnings ?? [], [], c.text);
 });
 
+// #7530: a drawing removed from the project and added back (add_to_project): its HDL file with it, in the device's folder
+// and in lib/ (the Library's) alike; the project checking as before, no warnings
+test('#7530 add_to_project of a drawing removed: its HDL file back with it, in the device\'s folder and in lib/', async () => {
+  const { folder } = await movedExample('traffic-fpga', 'A7530');
+  const listed = async () => (await P.readProject('A7530')).files.map((f) => f.path);
+  const back = async (draw, hdl) => {
+    await ok('remove_from_project', { project: 'A7530', path: draw });
+    assert.ok(!(await listed()).includes(hdl));
+    const r = await ok('add_to_project', { project: 'A7530', path: draw });
+    assert.equal(r.text, `${draw} and its HDL file ${hdl} added to the project.`);
+    assert.equal(r.data.hdl, hdl);
+    assert.ok((await listed()).includes(hdl), (await listed()).join(', '));
+    assert.deepEqual((await P.readProject('A7530')).excluded ?? [], []);
+    const c = await ok('check_syntax', { project: 'A7530' });
+    assert.equal(c.text, 'Process "Check Syntax" of <top> completed successfully (43 signals, 32 processes).');
+    assert.deepEqual(c.data.warnings ?? [], [], c.text);
+  };
+  await back(`${folder}/src/lamps.bool.json`, `${folder}/src/lamps.vhd`);
+  await ok('move_to_library', { project: 'A7530', module: 'lamps' });
+  await back('lib/lamps.bool.json', 'lib/lamps.vhd');
+  // (its HDL file in the project already: the drawing alone, as before)
+  await ok('remove_from_project', { project: 'A7530', path: 'lib/lamps.bool.json' });
+  await ok('add_to_project', { project: 'A7530', path: 'lib/lamps.vhd' });
+  assert.equal((await ok('add_to_project', { project: 'A7530', path: 'lib/lamps.bool.json' })).text, 'lib/lamps.bool.json added to the project.');
+});
+
 // #7427 (the two scopes' phase B): the bench's own modules at the project's root, src/ and sim/: new_source's node bench, in
 // a single device project as in a multi-device one; the device's sources in its folder as before
 test('#7427 new_source node bench: the bench\'s module in src/, its test bench in sim/; the device\'s in its folder', async () => {

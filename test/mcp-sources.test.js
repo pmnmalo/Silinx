@@ -46,9 +46,8 @@ test('remove_from_project / add_to_project: a drawing with its HDL file, Check S
   assert.deepEqual((await P.readProject('r')).excluded, ['basys2/src/lamps.bool.json']);
   assert.equal((await ok('check_syntax', { project: 'r' })).text, 'ERROR:HDLCompiler - "basys2/src/top.vhd" Line 105: module/entity \'lamps\' not found (instance \'u_lamps\')\nProcess "Check Syntax" of <top> failed (1 error(s), 0 warning(s)).');
   await fails('remove_from_project', { project: 'r', path: 'basys2/src/lamps.bool.json' }, '\'basys2/src/lamps.bool.json\' is not in the project (add_to_project brings it back)');
-  // back: the drawing, then its HDL file
-  assert.equal((await ok('add_to_project', { project: 'r', path: 'basys2/src/lamps.bool.json' })).text, 'basys2/src/lamps.bool.json added to the project.');
-  assert.equal((await ok('add_to_project', { project: 'r', path: 'basys2/src/lamps.vhd' })).text, 'basys2/src/lamps.vhd added to the project (vhdl, design).');
+  // back: the drawing, its HDL file with it (#7530)
+  assert.equal((await ok('add_to_project', { project: 'r', path: 'basys2/src/lamps.bool.json' })).text, 'basys2/src/lamps.bool.json and its HDL file basys2/src/lamps.vhd added to the project.');
   assert.equal((await ok('add_to_project', { project: 'r', path: 'basys2/src/lamps.vhd' })).text, 'basys2/src/lamps.vhd is in the project already.');
   assert.deepEqual((await P.readProject('r')).excluded, []);
   assert.equal((await ok('check_syntax', { project: 'r' })).text, 'Process "Check Syntax" of <top> completed successfully (43 signals, 32 processes).');
