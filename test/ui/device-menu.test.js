@@ -36,9 +36,10 @@ uiTest('#5878 #5939 an FPGA project: the device\'s menu in Design, Implement, Em
   await page.openProject('DevMenu');
   await page.leftTab('design');
   const dev = await page.waitFor(() => document.querySelector('#hier .row[data-key="device"] .lbl')?.textContent, [], { what: 'the device\'s row' });
-  // (the Design pane's: no I/O Pin Planning, #6808, the Processes' User Constraints and the tasks' trees have it)
+  // (the Design pane's: no I/O Pin Planning, #6808, the Processes' User Constraints and the tasks' trees have it; its Delete,
+  // a single device's too, #7588, not the tasks' trees')
   const DEVICE = ['Add Source…', 'I/O Pin Planning', 'Check Design', 'Properties…', 'Design Properties…'];   // (its Properties…, #7522)
-  assert.deepEqual(await rowMenu(page, '#hier', dev), DEVICE.filter(i => i !== 'I/O Pin Planning'));
+  assert.deepEqual(await rowMenu(page, '#hier', dev), ['Add Source…', 'Check Design', 'Properties…', 'Delete', 'Design Properties…']);
   const pjMenu = await rowMenu(page, '#hier', 'DevMenu');
   assert.ok(pjMenu.includes('Check Design'), 'the project\'s Check Design');
   // (the project's row: Project Properties…, its name and mode, no Design Properties…, #6808)
@@ -46,7 +47,7 @@ uiTest('#5878 #5939 an FPGA project: the device\'s menu in Design, Implement, Em
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
-    assert.deepEqual(await rowMenu(page, '#hier', dev), ['Adicionar Fonte…', 'Verificar Projeto', 'Propriedades…', 'Propriedades do Desenho…']);
+    assert.deepEqual(await rowMenu(page, '#hier', dev), ['Adicionar Fonte…', 'Verificar Projeto', 'Propriedades…', 'Apagar', 'Propriedades do Desenho…']);
     assert.ok((await rowMenu(page, '#hier', 'DevMenu')).includes('Propriedades do Projeto…'));
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   // the tasks' trees: the same device's menu, each task's own items first (its bar's before #5939: the project's its I/O Pin
