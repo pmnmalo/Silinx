@@ -64,16 +64,41 @@ export function serverVersions(P) {
   return stores.get(P);
 }
 
-/** A version of the project as it is now: { version, saved }. */
-export async function saveVersion(P, name, { json = null, ...opts } = {}) {
+// a version of the project as it is now: { version, saved, warning? (a damaged index's repair) }
+async function save(P, name, { json = null, ...opts } = {}) {
   const now = await mergeStorage(P).read(name);
   return serverVersions(P).save(name, json ? { ...now, json } : now, opts);   // (silinx.json as stored before its migration, #5907)
 }
 
+// a damaged index's repair that a version saved on its own made (before a risky command, as the project opened, as it was
+// quiet) and no one said: kept for the next list or save to say, once (#7298)
+const UNSAID = `${DIR}/unsaid-warning.txt`;
+const keepUnsaid = async (P, name, r) => { if (r?.warning) await writeOwn(P.projectDir(name), UNSAID, r.warning).catch(() => {}); return r; };
+async function takeUnsaid(P, name) {
+  let t;
+  try { t = await readOwn(P.projectDir(name), UNSAID, 'utf8'); } catch { return null; }
+  await removeOwn(P.projectDir(name), UNSAID).catch(() => {});
+  return t || null;
+}
+
+/** A version of the project as it is now: { version, saved, warning? (a damaged index's repair, this one's or one a
+ *  version saved on its own made before, #7298) }. */
+export async function saveVersion(P, name, opts = {}) {
+  const r = await save(P, name, opts), before = await takeUnsaid(P, name);
+  return r.warning || before ? { ...r, warning: r.warning ?? before } : r;
+}
+
+/** What a list of the project's versions says first (#5908: the History's console, the MCP's): a damaged index's repair
+ *  to come, else one a version saved on its own made and no one said yet (said once, #7298), or null. */
+export async function versionsWarning(P, name) {
+  return (await serverVersions(P).warning(name)) ?? takeUnsaid(P, name);
+}
+
 /** A version before a risky command (reason: core/versions.js REASONS' before-…): the project as it is, kept; its error
- *  never stops the command (the version is null, the warning said by the caller). */
+ *  never stops the command (the version is null, the warning said by the caller); a damaged index's repair kept for the
+ *  next list (#7298). */
 export async function versionBefore(P, name, reason, { author = '', json = null } = {}) {
-  try { return (await saveVersion(P, name, { reason, author, json })).version; } catch (e) { return { error: e.message }; }
+  try { return (await keepUnsaid(P, name, await save(P, name, { reason, author, json }))).version; } catch (e) { return { error: e.message }; }
 }
 
 /** A version restored (the whole project, or `path`), as core/versions.js restoreVersion. */
@@ -91,7 +116,7 @@ export async function diffServerVersion(P, name, id) {
 /** The automatic versions of a process's projects: a save once a project has been quiet `quiet` ms (at most one every
  *  saveGap: core/versions.js). Returns stop(). */
 export function startAutoVersions(P, { quiet } = {}) {
-  const changed = autoVersions(name => saveVersion(P, name, { reason: 'save' }), { quiet });
+  const changed = autoVersions(async name => keepUnsaid(P, name, await save(P, name, { reason: 'save' })), { quiet });
   const off = onProjectChange(changed);
   return () => { off(); changed.cancel(); };
 }

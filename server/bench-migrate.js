@@ -32,10 +32,27 @@ async function migrate(P, name) {
     deviceFolders: process.env.SILINX_DEVICE_FOLDERS === '1',   // (bin/silinx.js's: the tests of before run with it off)
     read: (f) => P.readFile(name, f), older: () => olderDescription(P, name), keepVersion: versionBefore,
     writeProject: (j) => P.writeProject(name, j), writeFile: (f, t) => P.writeFile(name, f, t),
-    renameFile: (from, to) => P.renameFile(name, from, to), deleteFile: (f) => P.deleteFile(name, f),
+    // (a folder moved onto its empty place, the device's folder's src/ a new project made, never in its file tree: that
+    // place removed first, else the move failed and the project was moved again, a version kept, each time it opened, #7298)
+    renameFile: async (from, to) => { await removeIfEmpty(P.projectDir(name), to); return P.renameFile(name, from, to); },
+    deleteFile: (f) => P.deleteFile(name, f),
     // (the document's name kept, out of the project's files: a tool given it reads the bench, mcp-util.js systemFileArg)
     migrated: (m) => writeOwn(P.projectDir(name), MIGRATED, JSON.stringify(m)),
   });
+}
+
+// the folder `rel` of the project's folder `dir` removed when no file is in it (empty folders only, none followed through a
+// symbolic link); anything else left as it is
+async function removeIfEmpty(dir, rel) {
+  const full = path.join(dir, rel);
+  if (!full.startsWith(dir + path.sep)) return;
+  const empty = async (d) => {
+    const st = await fsp.lstat(d).catch(() => null);
+    if (!st?.isDirectory()) return false;
+    for (const e of await fsp.readdir(d)) if (!await empty(path.join(d, e))) return false;
+    return true;
+  };
+  if (await empty(full)) await fsp.rm(full, { recursive: true });
 }
 
 // whether the project `name`'s silinx.json is in an older format (its first write keeps a version of it, #5907)
