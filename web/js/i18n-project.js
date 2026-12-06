@@ -16,10 +16,19 @@ export const PROJECT_PT = {
   // Duplicate… (#5862, web/js/design-duplicate.js, core/duplicate-source.js)
   // (the moves between the two scopes, #7430)
   'Move to Library': 'Mover para a Biblioteca', 'Make Local Copy': 'Fazer Cópia Local',
+  // (Move to ▸, #7603: core/module-moves.js)
+  'Move to': 'Mover para', 'Bench': 'Bancada', 'Leave a Copy': 'Deixar uma Cópia',
+  'Place on the Bench as a Chip': 'Colocar na Bancada como Chip', 'List in Its Modules': 'Listar nos Seus Módulos',
   'Duplicate…': 'Duplicar…', 'The copy is a module of its own, with this name, added to the project.': 'A cópia é um módulo próprio, com este nome, acrescentado ao projeto.',
   'The copy is added to the project.': 'A cópia é acrescentada ao projeto.', 'Choose a file to duplicate.': 'Escolha um ficheiro a duplicar.',
   'build/ is written by Silinx itself.': 'build/ é escrita pelo próprio Silinx.',
 };
+
+// (Move to ▸'s words, #7603) a place: the bench, the Library, a device's id (`start`: a sentence's start); what uses a module;
+// what a move did besides
+const placePt = (p, start = false) => (p === 'the bench' ? `${start ? 'A' : 'a'} bancada` : p === 'the Library' ? `${start ? 'A' : 'a'} Biblioteca` : p);
+const userPt = (u) => u.replace(/^(\S+)'s top$/, 'o topo de $1').replace(/^(\S+)'s modules$/, 'os módulos de $1');
+const tailPt = (x) => x.replace(/^(\S+) no longer lists it in its Modules$/, '$1 deixa de o listar nos seus Módulos').replace(/^its HDL now in (VHDL|Verilog), (\S+)'s language$/, 'o seu HDL agora em $1, a linguagem de $2');
 
 export const PROJECT_PT_PATTERNS = [
   // a project opened (web/js/project.js)
@@ -40,6 +49,14 @@ export const PROJECT_PT_PATTERNS = [
   [/^(\S+) already exists: the Library has a file of that name$/, '$1 já existe: a Biblioteca tem um ficheiro com esse nome'],
   [/^(\w+) is no Library module: its file is (\S+)$/, '$1 não é um módulo da Biblioteca: o seu ficheiro é $2'],
   [/^no device '(.*)' with a folder in the project$/, "nenhum dispositivo '$1' com uma pasta no projeto"],
+  // (Move to ▸, #7603: core/module-moves.js; a place said: a device's id, the bench, the Library)
+  [/^Move to (the bench|the Library|\S+)$/, (m, p) => `Mover para ${placePt(p)}`],
+  [/^Move to (the bench|\S+): (\w+) \((.+?)\)((?:; .+)?)\.$/, (m, p, mod, files, tail) => `Mover para ${placePt(p)}: ${mod} (${files})${tail.split('; ').slice(1).map((x) => `; ${tailPt(x)}`).join('')}.`],
+  [/^Move to (the bench|\S+): (\w+) copied into (?:the bench|\S+) as (\w+) \((\S+)\); (the bench|\S+) keeps \w+\.$/, (m, p, mod, copy, path, from) => `Mover para ${placePt(p)}: ${mod} copiado para ${placePt(p)} como ${copy} (${path}); ${placePt(from, true)} mantém ${mod}.`],
+  [/^(\w+) is still used in (the bench|the Library|\S+) \((.+)\): leave a copy there, or move it to the Library(\.?)$/, (m, mod, p, users, dot) => `${mod} ainda é usado ${p === 'the bench' ? 'na bancada' : p === 'the Library' ? 'na Biblioteca' : `em ${p}`} (${users.split(', ').map(userPt).join(', ')}): deixe lá uma cópia, ou mova-o para a Biblioteca${dot}`],
+  [/^(\w+) is a hand-written HDL module: it goes in an FPGA, not in (\S+) \(a microcontroller takes a drawing, its code made in its language\)$/, '$1 é um módulo HDL escrito à mão: vai para uma FPGA, não para $2 (um microcontrolador recebe um desenho, o seu código feito na sua linguagem)'],
+  [/^(\w+) is in (the bench|the Library|\S+) already$/, (m, mod, p) => `${mod} já está ${p === 'the bench' ? 'na bancada' : p === 'the Library' ? 'na Biblioteca' : `em ${p}`}`],
+  [/^(\S+) already exists: (the bench|\S+) has a file of that name$/, (m, f, p) => `${f} já existe: ${placePt(p, true)} tem um ficheiro com esse nome`],
   [/^a module named '(\w+)' exists already: rename it first$/, "já existe um módulo chamado '$1': mude-lhe primeiro o nome"],
   [/^Project "(.+)": its bench moved to its root, (\S+) \((\S+) before\), its version before kept\.$/, 'Projeto "$1": a sua bancada foi movida para a sua raiz, $2 ($3 antes), guardada antes a sua versão.'],
   [/^Project "(.+)": the modules its devices list moved into its Library, lib\/ \((.+)\), its version before kept\.$/, 'Projeto "$1": os módulos que os seus dispositivos listam foram movidos para a sua Biblioteca, lib/ ($2), guardada antes a sua versão.'],

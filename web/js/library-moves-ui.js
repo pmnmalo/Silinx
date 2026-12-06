@@ -3,7 +3,9 @@
 // make_local_copy): Move to Library on a device's or the bench's module, Make Local Copy on a Library module's use by a
 // device. Each one command (its Undo the project's: web/js/history.js records its files), the open documents saved first,
 // those of its files closed and opened again where they are then (#7539: a module moved, its tabs following it, as
-// Rename's), the console saying what was done. Loaded when one is chosen.
+// Rename's), the console saying what was done. Move to ▸ (#7603, core/module-moves.js, the MCP's move_module): a module
+// moved to another device, the bench or the Library; one its place still uses asked about first (a copy left there, the
+// Library instead, or nothing done). Loaded when one is chosen.
 import { S } from './app.js';
 import { appLog, commandError } from './console.js';
 import { reloadProject } from './project.js';
@@ -28,10 +30,15 @@ function follow(keep, moved) {
   return keep;
 }
 
-async function run(what, fn, keep) {
+// `fn(choice)` run (choice: null, then what `ask(error)` answered when it refuses a module still used, `inUse`)
+async function run(what, fn, keep, ask = null) {
   let r;
   const { reopenTouched } = await import('./rename.js');
-  try { r = await serialDrawings(fn); } catch (e) { commandError(what, e.message); await reopenTouched(keep); return; }
+  try { r = await serialDrawings(() => fn(null)); } catch (e) {
+    const choice = e.inUse && ask ? await ask(e) : null;
+    if (!choice) { if (!e.inUse || !ask) commandError(what, e.message); await reopenTouched(keep); return; }
+    try { r = await serialDrawings(() => fn(choice)); } catch (x) { commandError(what, x.message); await reopenTouched(keep); return; }
+  }
   await reloadProject(false);
   markStale();
   appLog(r.message, 'ok');
@@ -50,4 +57,16 @@ export async function makeLocalCopyCmd(mod, node) {
   const { makeLocalCopy } = await import('/core/library-moves.js');
   const keep = await closeOf(mod);
   await run('Make Local Copy', () => makeLocalCopy(pageStore(), S.project.name, mod, node), keep);
+}
+
+/** Move to ▸: the module `mod` moved to the place `to` (a device's id, 'bench', 'lib'); one its place still uses asked
+ *  about first: a copy left there, or the Library instead (core/module-moves.js keep), or nothing done. */
+export async function moveModuleCmd(mod, to) {
+  const { moveModule } = await import('/core/module-moves.js');
+  const { placeText } = await import('/core/module-places.js');
+  const { dialog, h } = await import('./ui.js');
+  const what = `Move to ${placeText(to)}`;
+  const ask = (e) => dialog({ title: what, width: 460, body: h('div', { class: 'msg msg-question' }, h('div', { class: 'msg-icon' }, '?'), h('div', { class: 'msg-text' }, e.message)), buttons: [{ label: 'Leave a Copy', value: 'copy', primary: true }, { label: 'Move to Library', value: 'library' }, { label: 'Cancel', value: null }] });
+  const keep = await closeOf(mod);
+  await run(what, (choice) => moveModule(pageStore(), S.project.name, mod, to, { keep: choice }), keep, ask);
 }

@@ -1,7 +1,8 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The MCP's moves between the two scopes of modules (#7430, core/library-moves.js, as the Design pane's Move to Library and
 // Make Local Copy): move_to_library, a device's or the bench's module into the project's Library (lib/); make_local_copy, a
-// device's use of a Library module turned into a copy of its own.
+// device's use of a Library module turned into a copy of its own; move_module (#7603, core/module-moves.js, the Design pane's
+// Move to ▸), a module moved between the devices, the bench and the Library, both ways.
 import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT } from './mcp-util.js';
 
@@ -32,6 +33,19 @@ export const LIBRARY_MOVE_TOOLS = [
       let r;
       try { r = await makeLocalCopy(P, name, String(module ?? ''), node); } catch (e) { throw toolError(e.message); }
       return { text: r.message, data: { project: name, module: r.module, files: r.files, changed: r.changed } };
+    },
+  },
+  {
+    name: 'move_module', title: 'Move a module to another place',
+    description: 'Move to ▸, as the Design pane\'s: a module moved to another place of the project, a device (its name: its folder), the bench (bench: the root\'s src/) or the Library (lib), both ways: its HDL file, drawing, symbol and tb_<module> test benches into the place\'s folder, the drawing\'s link followed; a Library module moved into a device no longer listed in its modules. A module its place still uses (instantiated there, its top, listed by another device) is refused, its users named, unless keep says what to do: copy (the place keeps it, the target gets a copy named <module>_<target>) or library (into the Library, the target device listing it). A microcontroller takes a drawing alone.',
+    inputSchema: { type: 'object', properties: { project: PROJECT, module: MODULE, to: STR('The place: a device\'s name, bench or lib.'), keep: { type: 'string', enum: ['copy', 'library'], description: 'When its place still uses it: copy, or library.' } }, required: ['project', 'module', 'to'], additionalProperties: false },
+    annotations: { readOnlyHint: false, destructiveHint: false },
+    async run({ project: name, module, to, keep }) {
+      await readProject(name);
+      const { moveModule } = await import('../core/module-moves.js');
+      let r;
+      try { r = await moveModule(P, name, String(module ?? ''), String(to ?? ''), { keep: keep ?? null }); } catch (e) { throw toolError(e.message); }
+      return { text: r.message, data: { project: name, module: r.module, to: r.to, moved: (r.moved ?? []).map(([from, t]) => ({ from, to: t })) } };
     },
   },
 ];

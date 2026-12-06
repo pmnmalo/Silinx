@@ -22,7 +22,7 @@ import { designState } from './state-design.js';
 import { docsState } from './state-docs.js';
 import { systemProject, systemTop, shownSystem } from './design-system.js';
 import { checkItem } from './device-menu.js';
-import { isSystemFile } from '/core/system-doc.js';
+import { isSystemFile, BENCH_PATH } from '/core/system-doc.js';
 import { inCpuNode } from '/core/drawing-code.js';
 import { systemsOn } from '/core/build-channel.js';
 import { CONSTRAINTS_FILE } from '/core/flow-files.js';
@@ -30,6 +30,7 @@ import { following } from './collab-state.js';
 import { filesPageItems, openModuleSource, removeFile, removeModule, saveProjectJson, serialOp, setTop, topMenuItem, viewOfModule } from './design.js';
 import { removeItems } from './design-remove.js';   // (its two removals, #7399)
 import { inLibrary } from '/core/system-layout.js';
+import { BENCH, LIBRARY, movePlaces, placeOfFile, placeText } from '/core/module-places.js';
 import { deviceDir } from '/core/import-source.js';
 
 // the commands of a module's own drawing (its view, not a block of a drawing's HDL), or none
@@ -79,16 +80,22 @@ export function moduleContextMenu(e, mod, file) {
     { label: 'Source Properties…', action: () => wiz.sourceProperties(file) },
   ].filter(Boolean), e.clientX, e.clientY);
 }
-// a module's moves between the two scopes (#7430): Move to Library, a module not the Library's (not a design project's);
-// Make Local Copy, a Library module's, for the device whose branch its row is in, else for one of the devices chosen
+// a module's moves (#7430, #7603): Move to ▸ the project's other places, each device and the bench (core/module-places.js),
+// beside Move to Library, the Library's (not a design project's); Make Local Copy, a Library module's, for the device whose
+// branch its row is in, else for one of the devices chosen
 function scopeMoves(e, mod, src) {
   if (designOnly()) return [];
   const moves = () => import('./library-moves-ui.js');
-  if (!inLibrary(src)) return [{ label: 'Move to Library', action: () => moves().then(m => m.moveToLibraryCmd(mod)) }];
+  let bench = null;
+  try { bench = JSON.parse(designState.viewTexts?.[BENCH_PATH] ?? 'null'); } catch { /* none */ }
+  const places = movePlaces(S.project, bench, placeOfFile(src)).filter(p => p.id !== LIBRARY).map(p => ({ label: p.label, raw: p.id !== BENCH, command: `Move to ${placeText(p.id)}`,
+    action: () => moves().then(m => m.moveModuleCmd(mod, p.id)) }));
+  const out = [{ label: 'Move to', submenu: places }];
+  if (!inLibrary(src)) return [...out, { label: 'Move to Library', action: () => moves().then(m => m.moveToLibraryCmd(mod)) }];
   const node = deviceOfRow(e?.target);
-  if (node) return [{ label: 'Make Local Copy', action: () => moves().then(m => m.makeLocalCopyCmd(mod, node)) }];
+  if (node) return [...out, { label: 'Make Local Copy', action: () => moves().then(m => m.makeLocalCopyCmd(mod, node)) }];
   const devices = [...new Set((filesState.fileTree || []).map(f => f.split('/')).filter(s => s.length > 1 && !/^(src|sim|constraints|lib|labs|build)$/i.test(s[0])).map(s => s[0]))].sort();
-  return devices.length ? [{ label: 'Make Local Copy', submenu: devices.map(d => ({ label: d, raw: true, action: () => moves().then(m => m.makeLocalCopyCmd(mod, d)) })) }] : [];
+  return devices.length ? [...out, { label: 'Make Local Copy', submenu: devices.map(d => ({ label: d, raw: true, action: () => moves().then(m => m.makeLocalCopyCmd(mod, d)) })) }] : out;
 }
 // the device whose branch of the tree the element `el` is in: a System's node's id, a single device's folder; null (the
 // Library's row, the project's)
