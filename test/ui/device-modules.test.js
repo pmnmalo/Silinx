@@ -10,14 +10,14 @@ let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const ED = '.doc:not([hidden]) .circuit-editor';
-const part = () => JSON.parse(fs.readFileSync(path.join(env.server.workspace, 'DevMods', 'bench', 'bench.circ.json'), 'utf8')).parts.find((p) => p.id === 'F1');
+const part = () => JSON.parse(fs.readFileSync(path.join(env.server.workspace, 'DevMods', 'bench.circ.json'), 'utf8')).parts.find((p) => p.id === 'F1');
 
 uiTest('#7197 an FPGA board\'s Modules: typed in its Properties, written on its part; Portuguese', () => env, async (page) => {
   await makeProject(env, { name: 'DevMods', template: 'uart-avr' });
   await page.openProject('DevMods');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
-    await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
+    await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
     await page.waitFor((ed) => document.querySelector(`${ed} [data-id=F1]`), [ED], { what: 'the FPGA board drawn', timeout: 30000 });
     await page.eval(() => window.Silinx.active.circuitEditor.select({ id: 'F1' }));
     await page.waitFor((ed) => document.querySelector(`${ed} .circ-node-in[data-prop=modules]`), [ED], { what: 'its Modules field' });
@@ -37,9 +37,9 @@ uiTest('#7197 an FPGA board\'s Modules: typed in its Properties, written on its 
 uiTest('#7193 a microcontroller\'s Modules: typed in its Properties, written on its part', () => env, async (page) => {
   await makeProject(env, { name: 'McuMods', template: 'uart-avr' });
   await page.openProject('McuMods');
-  const benchOf = () => JSON.parse(fs.readFileSync(path.join(env.server.workspace, 'McuMods', 'bench', 'bench.circ.json'), 'utf8'));
+  const benchOf = () => JSON.parse(fs.readFileSync(path.join(env.server.workspace, 'McuMods', 'bench.circ.json'), 'utf8'));
   const uno = benchOf().parts.find((p) => /arduino-uno/.test(p.type)).id;
-  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   await page.waitFor((ed, id) => document.querySelector(`${ed} [data-id=${id}]`), [ED, uno], { what: 'the Uno drawn', timeout: 30000 });
   await page.eval((id) => window.Silinx.active.circuitEditor.select({ id }), uno);
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-node-in[data-prop=modules]`), [ED], { what: 'its Modules field' });

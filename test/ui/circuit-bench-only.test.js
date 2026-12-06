@@ -14,8 +14,8 @@ const ED = '.doc:not([hidden])';
 const F = 'basys2/src/breadboard.circ.json';
 const warnings = async (page) => (await page.consoleText()).split('\n').filter((l) => /WARNING|ERROR/.test(l));
 const groups = (page) => page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-parts-side .asm-cap, ${ed} .circ-lib-title > span:first-child`)].map((e) => e.textContent.replace(/\s*\(\d+\)$/, '')), ED);
-const ONLY = "only the project's bench (bench/bench.circ.json) holds boards, shields and instruments, not another circuit (breadboard.circ.json)";
-const SO = 'só a bancada do projeto (bench/bench.circ.json) tem placas, shields e instrumentos, não outro circuito (breadboard.circ.json)';
+const ONLY = "only the project's bench (bench.circ.json) holds boards, shields and instruments, not another circuit (breadboard.circ.json)";
+const SO = 'só a bancada do projeto (bench.circ.json) tem placas, shields e instrumentos, não outro circuito (breadboard.circ.json)';
 // a board on the editor's clipboard, then Paste
 const pasteUno = (page) => page.eval(async () => {
   (await import('/js/clipboard.js')).writeClip('circuit', { from: 'other', parts: [{ id: 'A1', type: 'arduino-uno', x: 0, y: 0 }], wires: [] });
@@ -59,13 +59,13 @@ for (const lang of ['en', 'pt']) {
 uiTest('#6809 the bench still offers them: a System\'s its boards, shields and instruments; an Arduino\'s single device project its shields (its one board placed)', E, async (page) => {
   await makeProject(env, { name: 'BenchSys', template: 'adc-pmod' });
   await page.openProject('BenchSys');
-  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   await page.waitFor(() => !!window.Silinx.active?.circuitEditor, [], { what: 'the bench open' });
   const g = await groups(page);
   assert.ok(['Boards', 'Shields', 'Instruments'].every((x) => g.includes(x)), g.join(', '));
   await makeProject(env, { name: 'BenchUno', template: 'clock-arduino' });
   await page.openProject('BenchUno');
-  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   await page.waitFor(() => window.Silinx.project?.name === 'BenchUno' && !!window.Silinx.active?.circuitEditor, [], { what: 'the Uno\'s bench open' });
   await page.waitFor(() => [...document.querySelectorAll('.doc:not([hidden]) .circ-lib-title > span:first-child')].some((e) => /^Shields/.test(e.textContent)), [], { what: 'its Shields' });
   assert.deepEqual(await warnings(page), []);

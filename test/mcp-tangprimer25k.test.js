@@ -37,7 +37,7 @@ test('#6642 new_project on the Tang Primer 25K; set_design_properties: an exampl
   const s = await ok('set_design_properties', { project: 'g1', board: 'tangprimer25k', update_constraints: true });
   assert.equal(s.text, "WARNING: this device's constraints are CST: tangprimer25k/constraints/gates.cst is the project's now, tangprimer25k/constraints/gates.ucf was not converted.\n"
     + 'Its device\'s folder basys2/ renamed tangprimer25k/ with its board.\n'
-    + 'its bench bench/bench.circ.json: its Digilent Basys2 the Sipeed Tang Primer 25K now, where it was\n'   // (its Dock's part, #6902)
+    + 'its bench bench.circ.json: its Digilent Basys2 the Sipeed Tang Primer 25K now, where it was\n'   // (its Dock's part, #6902)
     + 'Device set to gw5a-25a-1-mg121 (board tangprimer25k); synthesis tool silinx; tangprimer25k/constraints/gates.cst written from the tangprimer25k\'s pins.');
   const cst = fs.readFileSync(path.join(P.projectDir('g1'), 'tangprimer25k/constraints/gates.cst'), 'utf8');
   const io = (port, pins) => pins.map((p, i) => `IO_LOC "${port}[${i}]" ${p};\nIO_PORT "${port}[${i}]" IO_TYPE=LVCMOS33;\n`).join('');

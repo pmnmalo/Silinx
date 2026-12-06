@@ -103,9 +103,9 @@ test('#7388 a drawing the pic node lists from src/: its C made in its build, com
   const fsm = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8'));
   delete fsm.generatedFile;
   await P.writeFile(name, 'src/traffic.fsm.json', JSON.stringify(fsm, null, 2));
-  const bench = JSON.parse(await P.readFile(name, 'bench/bench.circ.json'));
+  const bench = JSON.parse(await P.readFile(name, 'bench.circ.json'));
   bench.parts.find((p) => p.type === 'explorer-1632').modules = ['traffic', 'gone'];
-  await P.writeFile(name, 'bench/bench.circ.json', JSON.stringify(bench, null, 2));
+  await P.writeFile(name, 'bench.circ.json', JSON.stringify(bench, null, 2));
   const before = await P.fileTree(name);
   const j = await run(name);
   assert.equal(j.status, 'ok', j.lines.join('\n'));
@@ -169,14 +169,14 @@ test('#5482 XC16\'s errors and warnings: gcc\'s, the assembler\'s, the linker\'s
 test('#5482 a node with no firmware gets the one made, <id>/<id>.hex: its System document written', { skip: WIN }, async () => {
   const name = await project();
   // (its System its bench's, #6477: the node's firmware its part's property)
-  const file = 'bench/bench.circ.json';
+  const file = 'bench.circ.json';
   const bench = JSON.parse(await P.readFile(name, file));
   delete bench.parts.find(p => p.label === 'pic').firmware;
   await P.writeFile(name, file, `${JSON.stringify(bench, null, 2)}\n`);
   assert.equal(readSystem(await P.readFile(name, file), { path: file }).system.nodes.find(n => n.id === 'pic').firmware ?? null, null);
   const j = await run(name);
   assert.equal(j.status, 'ok', j.lines.join('\n'));
-  assert.deepEqual(j.lines.slice(-5), [`System node pic: its firmware pic/pic.hex, ${WORDS} program word(s).`, ...MEMORY, 'System node pic: its firmware set to pic/pic.hex in bench/bench.circ.json.']);
+  assert.deepEqual(j.lines.slice(-5), [`System node pic: its firmware pic/pic.hex, ${WORDS} program word(s).`, ...MEMORY, 'System node pic: its firmware set to pic/pic.hex in bench.circ.json.']);
   const after = JSON.parse(await P.readFile(name, file));
   assert.equal(after.format, 'silinx-circuit', 'still a circuit');
   assert.equal(after.parts.find(p => p.label === 'pic').firmware, 'pic/pic.hex');
@@ -335,7 +335,7 @@ test('#5552 a drawing in the pic node: its C made (MCP write_file), compiled wit
   assert.ok(r.text.includes('System node pic: its program (2 C and assembly file(s) of pic/) for the PIC24FJ1024GB610 (Explorer 16/32), by XC16 2.10 on this computer, -O1 (XC16\'s free licence: -O0 to -O2), in build/nodes/pic/firmware/.'), r.text);
   const args = JSON.parse(fs.readFileSync(path.join(P.projectDir(name), 'build/nodes/pic/firmware/xc16-gcc.json'), 'utf8'));
   assert.deepEqual(args.filter(a => a.startsWith('src/')), ['src/lock.c', 'src/main.c']);
-  const c = await tool('check_drawing').run({ project: name, file: 'bench/bench.circ.json' })   // (migrated onto its bench when the MCP opened it, #6477);
+  const c = await tool('check_drawing').run({ project: name, file: 'bench.circ.json' })   // (migrated onto its bench when the MCP opened it, #6477);
   assert.deepEqual(c.data.plan.nodes.find(e => e.id === 'pic').sources, ['pic/lock.c', 'pic/lock.fsm.json', 'pic/main.c']);
   assert.equal(c.data.plan.lines.find(l => /^ {2}pic:/.test(l)), '  pic: up to date; compiled by XC16 to pic/lcd_uart.hex, programmed by a PICkit (MPLAB IPE)');
   // (the drawing, its C and the main.c deleted: nothing left to compile but its assembly)

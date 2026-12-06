@@ -109,10 +109,10 @@ const at = (page, x, y) => page.eval((ed, gx, gy) => {
 }, ED, x, y);
 
 uiTest('#6641 Circuit editor: the Tang Nano 20K drawn as the Board Emulator draws it, every pin on a pad; Part info; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircTn20', top: '', files: { 'bench/bench.circ.json': JSON.stringify(newCircuit('tn'), null, 2) } });
+  await makeProject(env, { name: 'CircTn20', top: '', files: { 'bench.circ.json': JSON.stringify(newCircuit('tn'), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircTn20');
-  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   const lib = `${ED} .circ-lib-part[data-part="fpga-tangnano20k"]`;
   await page.waitFor((s) => document.querySelector(s), [lib], { what: 'the Boards' });
   assert.equal(await page.eval((s) => document.querySelector(s).title, lib), 'Sipeed Tang Nano 20K: click it, then the drawing (Esc: done)');

@@ -11,7 +11,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { openMigration } from '../core/project-open.js';
 import { benchFromProject } from '../core/device-settings.js';
-import { BENCH_PATH, OLD_BENCH_PATH } from '../core/system-doc.js';
+import { BENCH_PATH, FOLDER_BENCH_PATH, OLD_BENCH_PATH } from '../core/system-doc.js';
 import { newProjectJson } from '../core/project-defaults.js';
 import { asSystemProject } from '../core/project-kind.js';
 import { browserStore, projectOps } from '../web/js/project-store.js';
@@ -21,12 +21,14 @@ import { scratchEnv } from './server-helpers.js';
 const EX = path.join(import.meta.dirname, '..', 'examples');
 
 // an in-memory project's io: its files' texts by path, what was done in order (`log`)
-function memIo(name, project, texts, { deviceFolders = true, older = false } = {}) {
+function memIo(name, project, texts, { deviceFolders = true, older = false, version } = {}) {
   const log = [], files = { ...texts };
   const io = {
     name, project, files: Object.keys(files), deviceFolders,
     read: async (f) => { if (!(f in files)) throw new Error('none'); return files[f]; },
     older: async () => older,
+    // (its format as stored, #7426: none said, a project of before)
+    ...(version ? { version: async () => version } : {}),
     keepVersion: async () => { log.push('version'); },
     // (as the stores write it, #7191: a single device's settings onto its bench's part)
     writeProject: async (j) => { log.push('silinx.json'); io.saved = j; const sp = benchFromProject(j, files[BENCH_PATH] ?? null); if (sp?.bench) files[BENCH_PATH] = sp.bench; },
@@ -50,8 +52,9 @@ function example(name) {
   return { json: JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8')), texts };
 }
 
-// an example as a project of before (#6834, #7013): no bench; a single device's files at its root, as the examples' are
-const ofBefore = ({ json, texts }) => ({ json, texts: Object.fromEntries(Object.entries(texts).filter(([f]) => f !== BENCH_PATH)) });
+// an example as a project of before (#6834, #7013): no bench (the examples' in bench/, format 3's); a single device's files
+// at its root, as the examples' are
+const ofBefore = ({ json, texts }) => ({ json, texts: Object.fromEntries(Object.entries(texts).filter(([f]) => f !== BENCH_PATH && f !== FOLDER_BENCH_PATH)) });
 
 test('#7201 untrusted: left as it is, nothing read nor written', async () => {
   const { io, log } = memIo('U', { ...newProjectJson('U', { board: 'basys2' }), trusted: false }, { 'top.vhd': '' });
@@ -107,6 +110,49 @@ test('#7201 a processor board project\'s bench of before renamed, recorded; a Sy
   assert.deepEqual([r.migrated, r.removed, bad.log], [[], [], []]);
   // (a multi-device project with neither: nothing)
   assert.equal(await openMigration(memIo('S', pj, { 'uno/main.c': '' }).io), null);
+});
+
+// an example as a single device's project of before with its bench at `at` (made by the opening, the device folders off)
+async function withBench(name, at) {
+  const old = ofBefore(example(name)), made = memIo(name, old.json, old.texts, { deviceFolders: false });
+  await openMigration(made.io);
+  return { json: old.json, texts: { ...old.texts, [at]: made.files[BENCH_PATH] } };
+}
+
+test('#7426 a project of format 3: its bench, bench/bench.circ.json, moved to its root, said; its version kept once with its files moved into its device\'s folder', async () => {
+  const pj = asSystemProject({ name: 'B', version: 3 });
+  const bench = JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', parts: [], wires: [] });
+  const line = 'Project "B": its bench moved to its root, bench.circ.json (bench/bench.circ.json before), its version before kept.';
+  const run = memIo('B', pj, { [FOLDER_BENCH_PATH]: bench, 'uno/main.c': '' }, { version: 3 });
+  assert.deepEqual(await openMigration(run.io), { migrated: [BENCH_PATH], removed: [], refused: null, moved: line });
+  assert.deepEqual(run.log, ['version', `rename ${FOLDER_BENCH_PATH}`]);
+  assert.deepEqual(Object.keys(run.files).sort(), [BENCH_PATH, 'uno/main.c']);
+  assert.equal(run.files[BENCH_PATH], bench);
+  // (opened again: nothing)
+  const again = memIo('B', pj, run.files, { version: 4 });
+  assert.equal(await openMigration(again.io), null);
+  assert.deepEqual(again.log, []);
+  // a single device's project of format 3 (an example's: its bench in bench/, its files at its root): its bench rooted, its
+  // files moved into basys2/, both said, its version kept once
+  const ex = await withBench('traffic-fpga', FOLDER_BENCH_PATH);
+  const one = memIo('T', ex.json, ex.texts, { version: 3 });
+  const r = await openMigration(one.io);
+  assert.deepEqual(r.moved.split('\n'), ['Project "T": its bench moved to its root, bench.circ.json (bench/bench.circ.json before), its version before kept.',
+    'Project "T": its files moved into its device\'s folder, basys2/ (constraints, sim, src), its version before kept.']);
+  assert.ok(r.migrated.includes(BENCH_PATH), r.migrated.join(', '));
+  assert.deepEqual(one.log.filter((l) => l === 'version'), ['version']);
+  assert.equal(one.log[1], `rename ${FOLDER_BENCH_PATH}`);
+  assert.ok(BENCH_PATH in one.files && !(FOLDER_BENCH_PATH in one.files));
+  assert.ok(!Object.keys(one.files).some((f) => /^(src|sim|constraints)\//.test(f)), Object.keys(one.files).join(', '));
+});
+
+test('#7426 a project of format 4 with one device: its root src/ the bench\'s, nothing moved', async () => {
+  const { json, texts } = await withBench('traffic-fpga', BENCH_PATH);
+  const run = memIo('F', { ...json, version: 4 }, texts, { version: 4 });
+  assert.equal(await openMigration(run.io), null);
+  assert.deepEqual(run.log, []);
+  assert.deepEqual(Object.keys(run.files).sort(), Object.keys(texts).sort());
+  assert.ok(Object.keys(run.files).some((f) => f.startsWith('src/')));
 });
 
 let tmp, P;

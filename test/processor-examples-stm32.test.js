@@ -29,7 +29,7 @@ async function call(name, args = {}) {
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 const lines = t => t.split('\n').filter(l => l && !/^\[End of untrusted/.test(l));
-const SYS = 'bench/bench.circ.json';
+const SYS = 'bench.circ.json', EX_SYS = 'bench/bench.circ.json';   // (a copy's bench at its root, #7426; the example's own in bench/)
 async function made(example) {
   const name = `${example.replace(/-/g, '_')}_${++id}`;
   await ok('new_project_from_example', { name, example });
@@ -54,9 +54,9 @@ test('#6647 the STM32 examples: single device projects of the board with its shi
     assert.equal(exampleBoardOf(ex), BOARDS[k].board, ex);
     const pj = JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8'));
     assert.deepEqual([pj.name, modeOf(pj), pj.board, pj.top], [ex, 'board', BOARDS[k].board, ''], ex);
-    const sys = readSystem(fs.readFileSync(path.join(dir, SYS), 'utf8'), { path: SYS }).system;
+    const sys = readSystem(fs.readFileSync(path.join(dir, EX_SYS), 'utf8'), { path: SYS }).system;
     assert.deepEqual(sys.nodes.map(x => [x.id, x.kind, x.board ?? x.circuit, x.firmware ?? null]), [[k, 'mcu', BOARDS[k].board, `${k}/${k}.hex`], ['bench', 'circuit', SYS, null]], ex);
-    const m = normalizeCircuit(JSON.parse(fs.readFileSync(path.join(dir, SYS), 'utf8')));
+    const m = normalizeCircuit(JSON.parse(fs.readFileSync(path.join(dir, EX_SYS), 'utf8')));
     assert.deepEqual(m.parts.map(p => p.id), [BOARDS[k].id, ...[...Array(8).keys()].map(i => `LD${i}`), ...[0, 1, 2, 3].flatMap(i => [`BTN${i}`, `RB${i}`]), 'SW0', 'SW1', 'SW2', 'SW3', 'LCD1'], ex);
     // (its firmware: clang's build of its C, no warning)
     const n = ex.slice(0, ex.lastIndexOf('-'));

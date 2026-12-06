@@ -32,7 +32,7 @@ const run = (page, label, k = 0) => page.eval((b, l, i) => {
 }, BOX, label, k);
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
 const nodes = (page) => page.eval((e) => [...document.querySelectorAll(`${e} [data-node]`)].map((n) => n.dataset.node), EMU);
-const title = (page) => page.eval(() => window.SilinxApp.findDoc('sysemu:bench/bench.circ.json')?.title ?? null);
+const title = (page) => page.eval(() => window.SilinxApp.findDoc('sysemu:bench.circ.json')?.title ?? null);
 // (the Design pane's rows, #6537: the project, its System, its Bench, its boards on it)
 const EN = ['SysEmuTree', '  Bench (bench.circ.json)', '    Emulation Properties…', '    Emulate Bench', '    uno (Arduino Uno)', '      Emulate Node', '    fpga (Digilent Basys2)', '      I/O Pin Planning', '      Emulate Node', '        Emulate Behavioral Model (RTL)', '        Emulate Post-Synthesis Model', '        Emulate Post-Translate Model', '        Emulate Post-Map Model', '        Emulate Post-Place & Route Model'];
 

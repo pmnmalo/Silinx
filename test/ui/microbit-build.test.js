@@ -63,9 +63,9 @@ uiTest('#6646 a micro:bit\'s Implement: Program off before its Build; Build make
   await page.eval(async (t) => {
     const { api } = await import('/js/api.js');
     await api.writeFile('MbImpl', 'src/traffic.fsm.json', t);
-    const bench = JSON.parse(await api.readFile('MbImpl', 'bench/bench.circ.json'));
+    const bench = JSON.parse(await api.readFile('MbImpl', 'bench.circ.json'));
     bench.parts.find((p) => /microbit/.test(p.type)).modules = ['traffic'];
-    await api.writeFile('MbImpl', 'bench/bench.circ.json', JSON.stringify(bench, null, 2));
+    await api.writeFile('MbImpl', 'bench.circ.json', JSON.stringify(bench, null, 2));
     await (await import('/js/project.js')).reloadProject();
   }, JSON.stringify(fsm, null, 2));
   await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((l) => l.textContent === 'Build'), [], { what: 'its Implement again' });

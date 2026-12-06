@@ -83,7 +83,7 @@ uiTest('Circuit editor: the half adder opened, a part placed and undone, a wire 
   assert.match(await readWs(env, 'CircPj', 'xc3s250e/src/half_adder.vhd'), /^entity half_adder is$/m);
   // the Parts panel's groups (#6496: Project parts, the project's part packages, before the KiCad catalogue; no Instruments
   // in a Circuit project, a System's nodes, #6590; Project modules first, the project's modules each a part, #6839; no
-  // Boards nor Shields: the half adder is not the project's bench, bench/bench.circ.json since #6834, and they are the
+  // Boards nor Shields: the half adder is not the project's bench, bench.circ.json since #6834, and they are the
   // bench's alone, #6809)
   assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-parts-side .asm-cap, ${ed} .circ-lib-title > span:first-child`)].map((e) => e.textContent), ED),
     ['Parts', 'Project modules', 'Breadboards', 'Power', 'Inputs', 'Outputs', 'Analog', 'Gates (74LS)', 'Gates (4000)', 'MSI (74LS, 4000)', 'Sequential (74LS, 4000)', 'Project parts', 'KiCad catalogue']);

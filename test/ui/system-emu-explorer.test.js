@@ -21,7 +21,7 @@ const emulateBench = async (page) => {
   await page.waitFor(async () => !!(await import('/js/design-system.js')).shownSystem()?.system, [], { what: 'the System read' });
   await page.eval(async () => (await import('/js/system-emulate-ui.js')).emulateSystem());
 };
-const state = (page) => page.eval(() => window.SilinxApp.findDoc('sysemu:bench/bench.circ.json')?.emulator?.state() ?? null);
+const state = (page) => page.eval(() => window.SilinxApp.findDoc('sysemu:bench.circ.json')?.emulator?.state() ?? null);
 const press = (page, part, type) => page.eval((e, p, t) => document.querySelector(`${e} [data-node=pic] .sys-exp-btn[data-part=${p}]`).dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 1 })), EMU, part, type);
 
 uiTest('#5484 Emulate: the Explorer 16/32 drawn, its LCD\'s rows, S3 held lights D3, R6 and the temperature set; Portuguese', E, async (page) => {
@@ -70,17 +70,17 @@ uiTest('#5484 Emulate: the Explorer 16/32 drawn, its LCD\'s rows, S3 held lights
   // Run: the LCD's rows; D4 (RD13 pulled up by S4) and D5 (RD8 floating, read 0) lit
   await page.waitFor((e) => document.querySelector(`${e} .sysemu-run`)?.textContent === '⏸ Pause', [EMU], { what: 'running once ready (#5619)', timeout: 60000 });
   await page.waitFor((e) => [...document.querySelectorAll(`${e} [data-node=pic] .sys-exp-lcd-row`)].map((r) => r.textContent).join('|') === 'Silinx PIC24    |Explorer 16/32  ', [EMU], { what: 'the LCD\'s rows', timeout: 60000 });
-  await page.waitFor(() => { const b = window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state()?.boards.pic; return b && b.leds.D4 > 0.9 && b.leds.D5 > 0.9 && b.leds.D3 < 0.1; }, [], { what: 'D4 and D5 lit', timeout: 30000 });
+  await page.waitFor(() => { const b = window.SilinxApp.findDoc('sysemu:bench.circ.json').emulator.state()?.boards.pic; return b && b.leds.D4 > 0.9 && b.leds.D5 > 0.9 && b.leds.D3 < 0.1; }, [], { what: 'D4 and D5 lit', timeout: 30000 });
   // S3 held down: D3 lit, the button drawn down; let go: off
   await press(page, 'S3', 'pointerdown');
-  await page.waitFor(() => { const b = window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state()?.boards.pic; return b?.held.S3 && b.leds.D3 > 0.9; }, [], { what: 'S3 lighting D3', timeout: 30000 });
+  await page.waitFor(() => { const b = window.SilinxApp.findDoc('sysemu:bench.circ.json').emulator.state()?.boards.pic; return b?.held.S3 && b.leds.D3 > 0.9; }, [], { what: 'S3 lighting D3', timeout: 30000 });
   assert.equal(await page.eval((e) => document.querySelector(`${e} [data-node=pic] .sys-exp-btn[data-part=S3]`).classList.contains('on'), EMU), true);
   if (process.env.SILINX_SHOT) await page.screenshot(process.env.SILINX_SHOT);
   await press(page, 'S3', 'pointerup');
-  await page.waitFor(() => { const b = window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state()?.boards.pic; return b && !b.held.S3 && b.leds.D3 < 0.1; }, [], { what: 'D3 off', timeout: 30000 });
+  await page.waitFor(() => { const b = window.SilinxApp.findDoc('sysemu:bench.circ.json').emulator.state()?.boards.pic; return b && !b.held.S3 && b.leds.D3 < 0.1; }, [], { what: 'D3 off', timeout: 30000 });
   // R6's slider and the temperature: on the board's model
   await page.eval((e) => { const p = document.querySelector(`${e} [data-node=pic] .sys-exp-pot`); p.value = '20'; p.dispatchEvent(new Event('input', { bubbles: true })); const t = document.querySelector(`${e} [data-node=pic] .sys-exp-temp`); t.value = '40'; t.dispatchEvent(new Event('change', { bubbles: true })); }, EMU);
-  await page.waitFor(() => { const a = window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state()?.boards.pic.analog; return a?.R6 === 0.2 && a.TC1047A === 40; }, [], { what: 'R6 and the temperature', timeout: 30000 });
+  await page.waitFor(() => { const a = window.SilinxApp.findDoc('sysemu:bench.circ.json').emulator.state()?.boards.pic.analog; return a?.R6 === 0.2 && a.TC1047A === 40; }, [], { what: 'R6 and the temperature', timeout: 30000 });
   const s = await state(page);
   assert.deepEqual([s.warnings, s.errors], [[], []]);
   await page.click(`${EMU} .sysemu-run`);
@@ -106,8 +106,8 @@ uiTest('#5484 the uart-fpga-pic24 example emulated: the PIC24\'s hello echoed by
   // BTN0 on the FPGA's board: its message on the LCD's second row (its first 16 characters), LF on the LEDs (D4, D6)
   await page.eval((e) => { const b = [...document.querySelectorAll(`${e} [data-node=fpga] .emu-btn`)].find((x) => /^BTN0:/.test(x.title)); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 })); b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1 })); }, EMU);
   await page.waitFor((e, t) => [...document.querySelectorAll(`${e} [data-node=pic] .sys-exp-lcd-row`)].map((r) => r.textContent).join('|') === t, [EMU, 'PIC24 + FPGA    |Hello from Silin'], { what: 'BTN0\'s message on the LCD', timeout: 60000 });
-  await page.waitFor(() => { const b = window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state()?.boards.pic; return b && Object.entries(b.leds).filter(([, v]) => v > 0.5).map(([d]) => d).join() === 'D4,D6'; }, [], { what: 'LF on the LEDs', timeout: 30000 });
-  const s = await page.eval(() => window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state());
+  await page.waitFor(() => { const b = window.SilinxApp.findDoc('sysemu:bench.circ.json').emulator.state()?.boards.pic; return b && Object.entries(b.leds).filter(([, v]) => v > 0.5).map(([d]) => d).join() === 'D4,D6'; }, [], { what: 'LF on the LEDs', timeout: 30000 });
+  const s = await page.eval(() => window.SilinxApp.findDoc('sysemu:bench.circ.json').emulator.state());
   assert.deepEqual([s.warnings, s.errors], [[], []]);
   await page.click(`${EMU} .sysemu-run`);
   const lines = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()));
@@ -127,10 +127,10 @@ uiTest('#5618 regression: the Explorer 16/32\'s buttons S3 to S6 clicked, then h
   await emulateBench(page);
   await page.waitFor((e) => document.querySelector(`${e} [data-node=pic] .sys-exp-btn`), [EMU], { what: 'the board', timeout: 60000 });
   await page.waitFor((e) => document.querySelector(`${e} .sysemu-run`)?.textContent === '⏸ Pause', [EMU], { what: 'running once ready (#5619)', timeout: 60000 });
-  await page.waitFor(() => window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state()?.now > 20e9, [], { what: 'running', timeout: 60000 });
+  await page.waitFor(() => window.SilinxApp.findDoc('sysemu:bench.circ.json').emulator.state()?.now > 20e9, [], { what: 'running', timeout: 60000 });
   const LED = { S3: 'D3', S4: 'D4', S6: 'D6', S5: 'D7' };
   // (none of them lit; D10 is S5's pin, RA7, an input here: its pull-up)
-  assert.deepEqual(await page.eval((ds) => ds.filter((d) => window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state().boards.pic.leds[d] > 0.5), Object.values(LED)), [], 'no button\'s LED lit');
+  assert.deepEqual(await page.eval((ds) => ds.filter((d) => window.SilinxApp.findDoc('sysemu:bench.circ.json').emulator.state().boards.pic.leds[d] > 0.5), Object.values(LED)), [], 'no button\'s LED lit');
   for (const theme of ['light', 'dark']) {
     await page.eval(async (x) => (await import('/js/silinx.js')).setTheme(x), theme);
     for (const [s, d] of Object.entries(LED)) {
@@ -140,25 +140,25 @@ uiTest('#5618 regression: the Explorer 16/32\'s buttons S3 to S6 clicked, then h
       await page.mouse('mouseMoved', at.x, at.y);
       // a click (pressed and let go at once): held down until the PIC24 had it, its LED lit a while, then off (on the old
       // code both reached the worker before its next run: the PIC24 never saw it, #5618); its LED sampled every 5 ms
-      await page.eval((x) => { window.__lit = 0; window.__sample = setInterval(() => { const b = window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state()?.boards.pic; window.__lit = Math.max(window.__lit, b?.leds[x] ?? 0); }, 5); }, d);
+      await page.eval((x) => { window.__lit = 0; window.__sample = setInterval(() => { const b = window.SilinxApp.findDoc('sysemu:bench.circ.json').emulator.state()?.boards.pic; window.__lit = Math.max(window.__lit, b?.leds[x] ?? 0); }, 5); }, d);
       await page.mouse('mousePressed', at.x, at.y);
       await page.mouse('mouseReleased', at.x, at.y);
       await page.waitFor(() => window.__lit > 0.5, [], { what: `${theme}: ${s} clicked, ${d} lit`, timeout: 10000 });
-      await page.waitFor((x) => { const b = window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state()?.boards.pic; return b && !b.held[x[0]] && b.leds[x[1]] < 0.1; }, [[s, d]], { what: `${theme}: ${s} clicked, ${d} off again`, timeout: 30000 });
+      await page.waitFor((x) => { const b = window.SilinxApp.findDoc('sysemu:bench.circ.json').emulator.state()?.boards.pic; return b && !b.held[x[0]] && b.leds[x[1]] < 0.1; }, [[s, d]], { what: `${theme}: ${s} clicked, ${d} off again`, timeout: 30000 });
       await page.eval(() => clearInterval(window.__sample));
       // held down, then let go
       await page.mouse('mousePressed', at.x, at.y);
-      await page.waitFor((x) => { const b = window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state()?.boards.pic; return b?.held[x[0]] && b.leds[x[1]] > 0.9; }, [[s, d]], { what: `${theme}: ${s} held, ${d} lit`, timeout: 30000 });
+      await page.waitFor((x) => { const b = window.SilinxApp.findDoc('sysemu:bench.circ.json').emulator.state()?.boards.pic; return b?.held[x[0]] && b.leds[x[1]] > 0.9; }, [[s, d]], { what: `${theme}: ${s} held, ${d} lit`, timeout: 30000 });
       assert.equal(await page.eval((e, p) => document.querySelector(`${e} [data-node=pic] .sys-exp-btn[data-part=${p}]`).classList.contains('on'), EMU, s), true, `${s} drawn down`);
       // (#5880: S5 holds RA7, D10's pin too, at 0: D10 off, drawn as D9, an LED off; lit again by RA7's pull-up once let go)
-      if (s === 'S5') await page.waitFor((e) => { const l = (p) => getComputedStyle(document.querySelector(`${e} [data-node=pic] .sys-exp-led[data-part=${p}]`)).backgroundColor; return window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state().boards.pic.leds.D10 === 0 && l('D10') === l('D9'); }, [EMU], { what: `${theme}: S5 held, D10 off and drawn as D9`, timeout: 10000 });
+      if (s === 'S5') await page.waitFor((e) => { const l = (p) => getComputedStyle(document.querySelector(`${e} [data-node=pic] .sys-exp-led[data-part=${p}]`)).backgroundColor; return window.SilinxApp.findDoc('sysemu:bench.circ.json').emulator.state().boards.pic.leds.D10 === 0 && l('D10') === l('D9'); }, [EMU], { what: `${theme}: S5 held, D10 off and drawn as D9`, timeout: 10000 });
       await page.mouse('mouseReleased', at.x, at.y);
-      if (s === 'S5') await page.waitFor(() => window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state()?.boards.pic.leds.D10 === 1, [], { what: `${theme}: S5 let go, D10 lit by the pull-up`, timeout: 30000 });
-      await page.waitFor((x) => { const b = window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state()?.boards.pic; return b && !b.held[x[0]] && b.leds[x[1]] < 0.1; }, [[s, d]], { what: `${theme}: ${s} let go, ${d} off`, timeout: 30000 });
+      if (s === 'S5') await page.waitFor(() => window.SilinxApp.findDoc('sysemu:bench.circ.json').emulator.state()?.boards.pic.leds.D10 === 1, [], { what: `${theme}: S5 let go, D10 lit by the pull-up`, timeout: 30000 });
+      await page.waitFor((x) => { const b = window.SilinxApp.findDoc('sysemu:bench.circ.json').emulator.state()?.boards.pic; return b && !b.held[x[0]] && b.leds[x[1]] < 0.1; }, [[s, d]], { what: `${theme}: ${s} let go, ${d} off`, timeout: 30000 });
     }
   }
   await page.eval(async () => (await import('/js/silinx.js')).setTheme('light'));
-  const st = await page.eval(() => window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state());
+  const st = await page.eval(() => window.SilinxApp.findDoc('sysemu:bench.circ.json').emulator.state());
   assert.deepEqual([st.warnings, st.errors], [[], []]);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });

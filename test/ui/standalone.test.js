@@ -1059,7 +1059,7 @@ uiTest('browser edition: File ▸ Open Workspace Folder… keeps the projects in
   // a project created and edited in the folder: a project folder as the full application's
   await newProject(page, 'Disk', 'stopwatch-fpga');
   // (New Project opens it on its bench, #6834: waited for, the file then opened over it)
-  await page.waitFor(() => window.Silinx.active?.path === 'bench/bench.circ.json', [], { what: 'its bench open' });
+  await page.waitFor(() => window.Silinx.active?.path === 'bench.circ.json', [], { what: 'its bench open' });
   await page.eval(() => window.SilinxApp.openFile('basys2/src/stopwatch.vhd'));
   await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/stopwatch.vhd' && window.Silinx.active.editor);
   await page.eval(() => { const ed = window.Silinx.active.editor; ed.focus(); ed.setCursor({ line: 0, ch: 0 }); ed.replaceSelection('-- kept in the folder\n'); });
@@ -1070,7 +1070,7 @@ uiTest('browser edition: File ▸ Open Workspace Folder… keeps the projects in
   const pj = JSON.parse(tree['Disk/silinx.json']);
   assert.equal(tree['Disk/silinx.json'], `${JSON.stringify(pj, null, 2)}\n`);
   // (its top and constraints on its bench's part, #7191: read as the project is)
-  const pjRead = (await import('../../core/device-settings.js')).projectFromBench(pj, tree['Disk/bench/bench.circ.json'] ?? null);
+  const pjRead = (await import('../../core/device-settings.js')).projectFromBench(pj, tree['Disk/bench.circ.json'] ?? null);
   assert.deepEqual({ name: pj.name, board: pj.board, top: pjRead.top, files: pj.files, constraints: pjRead.constraints },
     // (the example's files at its root, the project's in basys2/: #7013)
     { name: 'Disk', board: 'basys2', top: example.top, files: example.files.map((f) => ({ ...f, path: `basys2/${f.path}` })), constraints: `basys2/${example.constraints}` });

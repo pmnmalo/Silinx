@@ -27,10 +27,10 @@ const look = (page, id) => page.eval((ed, pid) => {
 }, ED, id);
 
 uiTest('#6753 Circuit editor: the + VGA boards, their base board drawn with their VGA module over the pins it covers; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircVga', top: '', files: { 'bench/bench.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'CircVga', top: '', files: { 'bench.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircVga');
-  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-canvas .circ-board-art`).length === 6, [ED], { what: 'the boards drawn' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
   await page.screenshot(`${env.shotDir}/circuit-board-look-vga.png`);

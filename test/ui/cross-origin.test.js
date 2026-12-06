@@ -28,8 +28,8 @@ uiTest('#5648 the page cross-origin isolated: SharedArrayBuffer and Atomics.wait
   // the app's System worker under COEP: the uart-avr example simulated (Simulate Bench, its own document)
   await makeProject(env, { name: 'Coi', template: 'uart-avr' });
   await page.openProject('Coi');
-  await page.eval(() => import('/js/system-sim-open.js').then((m) => { m.openSystemSimulation('bench/bench.circ.json'); }));
-  await page.waitFor((ed) => window.Silinx.active?.id === 'syssim:bench/bench.circ.json' && document.querySelector(`${ed} .sys-run-for`), [ED], { what: 'the simulation view' });
+  await page.eval(() => import('/js/system-sim-open.js').then((m) => { m.openSystemSimulation('bench.circ.json'); }));
+  await page.waitFor((ed) => window.Silinx.active?.id === 'syssim:bench.circ.json' && document.querySelector(`${ed} .sys-run-for`), [ED], { what: 'the simulation view' });
   await page.click(`${ED} .sys-run-for`);
   await page.waitFor(() => { const s = window.Silinx.active.sim.state(); return s && !s.running && s.traffic.some((t) => t.bytes.length); }, [], { what: 'its run', timeout: 120000 });
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);

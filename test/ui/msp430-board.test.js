@@ -126,9 +126,9 @@ uiTest('#6648 Emulate Bench: the G2ET drawn, D1 blinking; S1 held read by the pr
 }, { timeout: 300000 });
 
 uiTest('#6648 Circuit editor: the MSP-EXP430G2ET and the MSP-EXP430FR2433, each pin on the drawing\'s', E, async (page) => {
-  await makeProject(env, { name: 'LpCirc', top: '', files: { 'bench/bench.circ.json': JSON.stringify({ ...newCircuit('s'), parts: [{ id: 'LP1', type: 'msp-exp430g2et', x: 4, y: 20 }, { id: 'LF1', type: 'msp-exp430fr2433', x: 40, y: 20 }], wires: [] }) } });
+  await makeProject(env, { name: 'LpCirc', top: '', files: { 'bench.circ.json': JSON.stringify({ ...newCircuit('s'), parts: [{ id: 'LP1', type: 'msp-exp430g2et', x: 4, y: 20 }, { id: 'LF1', type: 'msp-exp430fr2433', x: 40, y: 20 }], wires: [] }) } });
   await page.openProject('LpCirc');
-  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   await page.waitFor((ed) => !!document.querySelector(`${ed} [data-id=LP1] .circ-board-art`) && !!document.querySelector(`${ed} [data-id=LF1] .circ-board-art`), [ED], { what: 'the boards drawn' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
   assert.deepEqual([await unmatched(page, 'LP1'), await unmatched(page, 'LF1')], [[], []]);

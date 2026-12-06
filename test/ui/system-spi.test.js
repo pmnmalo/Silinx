@@ -15,7 +15,7 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const CED = '.doc:not([hidden]) .circuit-editor';
 const SIM = '.doc:not([hidden])';
-const BENCH = 'bench/bench.circ.json';
+const BENCH = 'bench.circ.json';
 // the example's System with no SPI link yet: the Uno, the FPGA node on spi_echo with its pins, their SPI interfaces (as
 // the System editor's + SPI made them)
 const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'spi_avr', nodes: [

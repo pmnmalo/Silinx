@@ -138,7 +138,7 @@ test('#7410 set_design_properties: basys2/ renamed nexys2/ with its board, its l
   assert.match(pj.constraints, /^nexys2\/constraints\//);
   assert.ok(pj.files.every((f) => !f.path.startsWith('basys2/')), pj.files.map((f) => f.path).join(', '));
   assert.equal(JSON.parse(await P.readFile('T7410', 'nexys2/src/traffic.fsm.json')).generatedFile, 'nexys2/src/traffic.vhd');
-  const dev = JSON.parse(await P.readFile('T7410', 'bench/bench.circ.json')).parts.find((p) => /^fpga-/.test(p.type));
+  const dev = JSON.parse(await P.readFile('T7410', 'bench.circ.json')).parts.find((p) => /^fpga-/.test(p.type));
   assert.deepEqual([dev.type, dev.label], ['fpga-nexys2', 'nexys2']);
   const c = await ok('check_syntax', { project: 'T7410' });
   assert.deepEqual(c.data.warnings ?? [], [], c.text);

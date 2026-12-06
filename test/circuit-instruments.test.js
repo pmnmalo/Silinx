@@ -65,7 +65,7 @@ test('placed on a bench, a Terminal is a terminal node and a broker a broker nod
   assert.deepEqual(c.model.cables, [{ id: 'c1', a: 'uno.Serial', b: 'term.serial' }]);
   assert.equal(cableRefusal(sys, m, { a: 'uno.Serial', b: 'cloud.mqtt' }, { isBoard }), 'uno.Serial is UART, cloud.mqtt is MQTT: a cable joins two interfaces of one kind');
   // (the System made from that bench: the Terminal's and the broker's nodes, the cable its link)
-  const s = benchSystem(c.model, { path: 'bench/bench.circ.json', name: 's', defOf: partDef });
+  const s = benchSystem(c.model, { path: 'bench.circ.json', name: 's', defOf: partDef });
   assert.deepEqual(s.nodes.map((n) => `${n.id}:${n.kind}`), ['uno:mcu', 'term:terminal', 'cloud:broker', 'bench:circuit']);
   assert.deepEqual(s.links, []);
   assert.deepEqual(withCableLinks(s, { bench: c.model }, { isBoard }).links, [{ id: 'c1', kind: 'uart', a: 'uno.Serial', b: 'term.serial' }]);

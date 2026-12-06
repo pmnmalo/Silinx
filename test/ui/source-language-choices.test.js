@@ -29,12 +29,12 @@ async function before6820(name, std, template = 'traffic-fpga', drawings = TRAFF
   delete pj.vhdlStandard;
   await writeWs(env, name, 'silinx.json', JSON.stringify(std ? { ...pj, vhdlStandard: std } : pj, null, 2));
   // (and on its device's part of the bench, where the project's format 3 keeps it, #7191: the part's wins)
-  const bench = JSON.parse(await readWs(env, name, 'bench/bench.circ.json'));
+  const bench = JSON.parse(await readWs(env, name, 'bench.circ.json'));
   const part = settingsPart(bench);
   if (part) {
     delete part.vhdlStandard;
     if (std) part.vhdlStandard = std;
-    await writeWs(env, name, 'bench/bench.circ.json', JSON.stringify(bench, null, 2));
+    await writeWs(env, name, 'bench.circ.json', JSON.stringify(bench, null, 2));
   }
 }
 

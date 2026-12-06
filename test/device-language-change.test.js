@@ -23,7 +23,7 @@ test('#7192 langChangeRefusal: a microcontroller\'s sources in a language the ne
 
 test('#7192 nodeSources and setNodeProps: the node\'s folder\'s sources but those Silinx makes; a change they cannot run in refused', () => {
   const m = normalizeCircuit({ parts: [{ id: 'M1', type: 'arduino-uno', x: 0, y: 0, label: 'uno', lang: 'c' }], wires: [] });
-  const files = ['uno/blinky.ino', 'uno/traffic.vhd', 'uno/traffic.fsm.json', 'other/x.c', 'bench/bench.circ.json'];
+  const files = ['uno/blinky.ino', 'uno/traffic.vhd', 'uno/traffic.fsm.json', 'other/x.c', 'bench.circ.json'];
   assert.deepEqual(nodeSources(m, 'M1', files, new Set(['uno/traffic.vhd'])), ['uno/blinky.ino']);
   const sources = nodeSources(m, 'M1', files, new Set(['uno/traffic.vhd']));
   assert.equal(setNodeProps(m, 'M1', { lang: 'micropython' }, { sources }).error, 'uno: its sources uno/blinky.ino cannot run in MicroPython: not changed (rewrite them, or remove them, first)');

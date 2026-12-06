@@ -29,12 +29,12 @@ async function call(name, args = {}) {
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 const fails = async (name, args, message) => { const r = await call(name, args); assert.equal(r.isError, true, r.text); assert.equal(r.text, `${name}: ${message}`); };
-const BENCH = 'bench/bench.circ.json';
+const BENCH = 'bench.circ.json';
 const ICS = 'its bench its top (a circuit of ICs alone), no board.';
 const SAID = {
   'gates-circuit': ICS, 'breadboard-circuit': ICS, 'blinky-circuit': ICS, 'stopwatch-circuit': ICS,
-  'traffic-circuit': 'top crossing, no board. Its bench bench/bench.circ.json: the module crossing as a chip on a breadboard, 2 clocks, 1 button, 2 switches, 8 LEDs on its ports.',
-  'lock-circuit': 'top safe, no board. Its bench bench/bench.circ.json: the module safe as a chip on a breadboard, 2 clocks, 3 buttons, 4 switches, 9 LEDs on its ports.',
+  'traffic-circuit': 'top crossing, no board. Its bench bench.circ.json: the module crossing as a chip on a breadboard, 2 clocks, 1 button, 2 switches, 8 LEDs on its ports.',
+  'lock-circuit': 'top safe, no board. Its bench bench.circ.json: the module safe as a chip on a breadboard, 2 clocks, 3 buttons, 4 switches, 9 LEDs on its ports.',
 };
 const project = (ex) => ex.replace('-', '_');
 // a circuit's steps' LEDs (or a display's segments), each step's line's
@@ -49,14 +49,14 @@ test('#7044 the Circuit examples: gates and breadboard, the crossing, the knight
   for (const ex of ['gates-circuit', 'breadboard-circuit', 'blinky-circuit', 'stopwatch-circuit']) {
     const files = fs.readdirSync(path.join(ROOT, 'examples', ex), { recursive: true }).filter((f) => !fs.statSync(path.join(ROOT, 'examples', ex, f)).isDirectory())
       .map((f) => f.split(path.sep).join('/')).sort();   // (#7117: Windows' readdirSync names them with \)
-    assert.deepEqual(files, ['bench/bench.circ.json', 'silinx.json'], ex);
+    assert.deepEqual(files, ['bench/bench.circ.json', 'silinx.json'], ex);   // (an example's of format 3: its copies' at their root, #7426)
   }
 });
 
 test('#7044 new_project_from_example start circuit: each made, said, its bench checked with no warnings', async () => {
   for (const ex of CIRCUIT_EXAMPLES) {
     const r = await ok('new_project_from_example', { example: ex, name: project(ex), start: 'circuit' });
-    assert.ok(r.text.startsWith(`Circuit project '${project(ex)}' made from the example ${ex}: ${SAID[ex]} New Project opens it on bench/bench.circ.json.`), r.text);
+    assert.ok(r.text.startsWith(`Circuit project '${project(ex)}' made from the example ${ex}: ${SAID[ex]} New Project opens it on bench.circ.json.`), r.text);
     const c = await ok('check_drawing', { project: project(ex), file: BENCH });
     assert.equal(c.text, 'Process "Check Circuit" of bench.circ.json completed successfully.', ex);
   }
@@ -102,5 +102,5 @@ test('#7044 the browser edition: the lock\'s bench its module, the gates\' its o
   const b = JSON.parse((await store.load('Lk')).files[BENCH]);
   assert.deepEqual(b.parts.map((p) => p.type), JSON.parse(await P.readFile('lock_circuit', BENCH)).parts.map((p) => p.type), 'the server\'s');
   await ops.create({ name: 'Gc', template: 'gates-circuit', kind: 'design' });
-  assert.equal((await store.load('Gc')).files[BENCH], fs.readFileSync(path.join(ROOT, 'examples/gates-circuit', BENCH), 'utf8'));
+  assert.equal((await store.load('Gc')).files[BENCH], fs.readFileSync(path.join(ROOT, 'examples/gates-circuit/bench/bench.circ.json'), 'utf8'));
 });

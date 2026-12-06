@@ -11,7 +11,7 @@ let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
-const DOC = 'sysemu:bench/bench.circ.json';
+const DOC = 'sysemu:bench.circ.json';
 const emu = (page, fn, ...a) => page.eval((d, f, args) => window.SilinxApp.findDoc(d).emulator[f](...args), DOC, fn, a);
 const state = (page) => page.eval((d) => window.SilinxApp.findDoc(d)?.emulator?.state() ?? null, DOC);
 // (the page's System run workers: made and terminated, from now on)
@@ -25,7 +25,7 @@ const countWorkers = (page) => page.eval(() => {
   };
 });
 const workers = (page) => page.eval(() => ({ ...window.__workers }));
-const open = (page) => page.eval(async () => (await import('/js/system-emu-open.js')).openSystemEmulator('bench/bench.circ.json', null, { nodes: ['fpga'] }));
+const open = (page) => page.eval(async () => (await import('/js/system-emu-open.js')).openSystemEmulator('bench.circ.json', null, { nodes: ['fpga'] }));
 
 uiTest('#6249 Run, Step and Power cycle while it compiles: one worker; a tab closed while it compiles: its worker closed', E, async (page) => {
   await makeProject(env, { name: 'SysWorkers', template: 'uart-avr' });

@@ -13,7 +13,7 @@ const ED = '.doc:not([hidden]) .circuit-editor';
 async function groups(page, name, profile) {
   await makeProject(env, { name, kind: profile });
   await page.openProject(name);
-  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="arduino-uno"]`), [ED], { what: 'the Parts panel' });
   return page.eval((ed) => ['Boards', 'Instruments'].map((g) => document.querySelectorAll(`${ed} .circ-lib-part[data-group="${g}"]`).length), ED);
 }

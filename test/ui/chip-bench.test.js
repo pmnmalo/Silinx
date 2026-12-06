@@ -37,14 +37,14 @@ const problems = async (page) => (await consoleLines(page)).filter((l) => /^(WAR
 uiTest('#6898 New Project from blinky with no board: its bench the chip and the parts around it, wired, opened first; the console says it; no warning', E, async (page) => {
   await newProject(page, 'ChipUi', 'blinky-fpga');
   assert.equal(await page.eval(() => window.Silinx.project.board), null);
-  await page.waitFor(() => window.Silinx.active?.path === 'bench/bench.circ.json' && !!window.Silinx.active.circuitEditor, [], { what: 'the bench opened' });
+  await page.waitFor(() => window.Silinx.active?.path === 'bench.circ.json' && !!window.Silinx.active.circuitEditor, [], { what: 'the bench opened' });
   const m = await page.eval(() => window.Silinx.active.circuitEditor.getModel());
   const kinds = {};
   for (const p of m.parts) kinds[p.type] = (kinds[p.type] ?? 0) + 1;
   assert.deepEqual(kinds, { 'chip:xc3s250e-cp132': 1, supply: 2, clock: 1, 'logic-switch': 4, button: 2, 'pull-down': 2, led: 8, 'seg7-ca': 4 });
   assert.deepEqual(m.parts.filter((p) => p.label).map((p) => p.label).slice(0, 8), ['xc3s250e', 'clk', 'sw[0]', 'sw[1]', 'sw[2]', 'sw[3]', 'btn[0]', 'btn[1]']);   // (the chip's label its device's folder, #7013)
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent.includes('ChipUi: its bench')), [], { what: 'the console\'s line' });
-  assert.ok((await consoleLines(page)).includes('ChipUi: its bench bench/bench.circ.json: the XC3S250E CP132 and around it 19 part(s) on its ports, as a board would give them.'));
+  assert.ok((await consoleLines(page)).includes('ChipUi: its bench bench.circ.json: the XC3S250E CP132 and around it 19 part(s) on its ports, as a board would give them.'));
   // (the Design pane: the device's row, no board)
   assert.ok(await page.eval(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'xc3s250e-4-cp132')));
   assert.deepEqual(await problems(page), []);
@@ -53,5 +53,5 @@ uiTest('#6898 New Project from blinky with no board: its bench the chip and the 
 uiTest('#6898 the same on another package: the parts placed, not wired, said as a warning', E, async (page) => {
   await newProject(page, 'ChipUiPq', 'gates-fpga', 'pq208');
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent.includes('ChipUiPq: its bench')), [], { what: 'the console\'s line' });
-  assert.deepEqual(await problems(page), ['WARNING: ChipUiPq: its bench bench/bench.circ.json: the XC3S250E PQ208 and around it 6 part(s) on its ports, as a board would give them; not wired, their pins not the XC3S250E PQ208\'s: sw[0], sw[1], sw[2], sw[3], led[0], led[1].']);
+  assert.deepEqual(await problems(page), ['WARNING: ChipUiPq: its bench bench.circ.json: the XC3S250E PQ208 and around it 6 part(s) on its ports, as a board would give them; not wired, their pins not the XC3S250E PQ208\'s: sw[0], sw[1], sw[2], sw[3], led[0], led[1].']);
 });

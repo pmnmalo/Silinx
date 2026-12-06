@@ -123,9 +123,9 @@ uiTest('#6647 Emulate Bench: the Nucleo drawn, LD2 blinking; B1 held read by the
 }, { timeout: 300000 });
 
 uiTest('#6647 Circuit editor: the Blue Pill and the Nucleo-F401RE, each pin on the drawing\'s', E, async (page) => {
-  await makeProject(env, { name: 'StmCirc', top: '', files: { 'bench/bench.circ.json': JSON.stringify({ ...newCircuit('s'), parts: [{ id: 'BP1', type: 'bluepill', x: 2, y: 2 }, { id: 'NU1', type: 'nucleo-f401re', x: 2, y: 30 }], wires: [] }, null, 2) } });
+  await makeProject(env, { name: 'StmCirc', top: '', files: { 'bench.circ.json': JSON.stringify({ ...newCircuit('s'), parts: [{ id: 'BP1', type: 'bluepill', x: 2, y: 2 }, { id: 'NU1', type: 'nucleo-f401re', x: 2, y: 30 }], wires: [] }, null, 2) } });
   await page.openProject('StmCirc');
-  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   await page.waitFor((ed) => !!document.querySelector(`${ed} [data-id=BP1] .circ-board-art`) && !!document.querySelector(`${ed} [data-id=NU1] .circ-board-art`), [ED], { what: 'the boards drawn' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
   assert.deepEqual([await unmatched(page, 'BP1'), await unmatched(page, 'NU1')], [[], []]);

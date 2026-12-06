@@ -16,7 +16,7 @@ const rows = (page) => page.eval(() => [...document.querySelectorAll('.circ-lib-
 uiTest('#7052 Project modules: the palette block CNT2, its levels INC2 and HA, as the Design pane names them; English and Portuguese', E, async (page) => {
   await env.server.api('POST', '/api/projects', { name: 'Crossing', template: 'traffic-circuit', kind: 'design' });
   await page.openProject('Crossing');
-  await page.eval(async () => (await import('/js/drawings.js')).openCircuit('bench/bench.circ.json'));
+  await page.eval(async () => (await import('/js/drawings.js')).openCircuit('bench.circ.json'));
   await page.waitFor(() => document.querySelectorAll('.circ-lib-part[data-group="Project modules"]').length >= 6, [], { what: 'the Project modules' });
   const en = await rows(page);
   assert.deepEqual(en.map(([t, n]) => [t, n]), [['module:crossing', 'crossing'], ['module:crossing_cnt', 'CNT2'], ['module:lamps', 'lamps'], ['module:traffic', 'traffic'],

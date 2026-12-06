@@ -46,7 +46,7 @@ uiTest('#5581 a System\'s Simulate: its tree, a node simulated alone in a docume
   // the FPGA alone, for 100 ms, in the Simulate task
   await page.waitFor((d) => document.querySelector(d)?.closest('.doc')?.querySelector('.doc-status')?.textContent === 't = 100 ms', [DOC], { what: 'its run', timeout: 60000 });
   assert.deepEqual(await page.eval(() => [window.SilinxApp.S.active.id, window.SilinxApp.S.active.title, document.documentElement.dataset.task ?? null]),
-    ['syssim:bench/bench.circ.json', 'Simulate (uart_avr: fpga)', 'sim']);
+    ['syssim:bench.circ.json', 'Simulate (uart_avr: fpga)', 'sim']);
   assert.deepEqual(await problems(page), [WARN]);
   assert.equal(await page.eval((d) => document.querySelector(`${d} .sys-run-for`).textContent, DOC), 'Run 100 ms');
   // the Simulation Properties: the FPGA alone, 30 ms, a new stimulus file

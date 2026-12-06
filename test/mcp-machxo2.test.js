@@ -46,7 +46,7 @@ test('#6184 set_design_properties: the STEP-MXO2, its pins written as an LPF, it
   const r = await ok('set_design_properties', { project: 'b1', board: 'step-mxo2', update_constraints: true });
   assert.equal(r.text, 'WARNING: this device\'s constraints are LPF: step_mxo2/constraints/top.lpf is the project\'s now, step_mxo2/constraints/top.ucf was not converted.\n'
     + 'Its device\'s folder basys2/ renamed step_mxo2/ with its board.\n'
-    + 'its bench bench/bench.circ.json: its Digilent Basys2 the STEP-MXO2 V1.1 now, where it was\n'
+    + 'its bench bench.circ.json: its Digilent Basys2 the STEP-MXO2 V1.1 now, where it was\n'
     + 'step_mxo2/src/top.vhd: CLK_HZ = 25_000_000, the STEP-MXO2 V1.1\'s clock and inputs (the defaults of its generics).\n'
     + 'Device set to lcmxo2-1200hc-4-mg132 (board step-mxo2); synthesis tool silinx; step_mxo2/constraints/top.lpf written from the step-mxo2\'s pins.');
   const pj = await P.readProject('b1');
@@ -58,11 +58,11 @@ test('#6184 set_design_properties: the STEP-MXO2, its pins written as an LPF, it
   await fails('set_design_properties', { project: 'b1', synth_tool: 'xst' }, 'synth_tool: one of silinx, vivado, quartus');   // (XST no more, #6940)
   const l = await ok('set_design_properties', { project: 'b1', board: 'machxo3-sk', variant: 'l', update_constraints: true });
   assert.equal(l.text, 'Its device\'s folder step_mxo2/ renamed machxo3_sk/ with its board.\n'
-    + 'its bench bench/bench.circ.json: its STEP-MXO2 V1.1 the Lattice MachXO3LF Starter Kit now, where it was\n'
+    + 'its bench bench.circ.json: its STEP-MXO2 V1.1 the Lattice MachXO3LF Starter Kit now, where it was\n'
     + 'machxo3_sk/src/top.vhd: CLK_HZ = 12_000_000, the Lattice MachXO3LF Starter Kit\'s clock and inputs (the defaults of its generics).\n'
     + 'Device set to lcmxo3l-6900c-5-bg256 (board machxo3-sk); synthesis tool silinx; machxo3_sk/constraints/top.lpf written from the machxo3-sk\'s pins.');
   await ok('new_project', { name: 'e' });
-  assert.equal((await ok('set_design_properties', { project: 'e', board: 'none', part: 'lcmxo2-1200ze', package: 'tg100', speed: '-2' })).text, 'Its device\'s folder xc3s250e/ renamed lcmxo2_1200ze/ with its device.\nits bench bench/bench.circ.json: its XC3S250E CP132 the LCMXO2-1200ZE TG100 now, where it was\nDevice set to lcmxo2-1200ze-2-tg100; synthesis tool silinx.');   // (its bench's chip the new device's, #6838, #6840)
+  assert.equal((await ok('set_design_properties', { project: 'e', board: 'none', part: 'lcmxo2-1200ze', package: 'tg100', speed: '-2' })).text, 'Its device\'s folder xc3s250e/ renamed lcmxo2_1200ze/ with its device.\nits bench bench.circ.json: its XC3S250E CP132 the LCMXO2-1200ZE TG100 now, where it was\nDevice set to lcmxo2-1200ze-2-tg100; synthesis tool silinx.');   // (its bench's chip the new device's, #6838, #6840)
   await fails('set_design_properties', { project: 'e', board: 'none', part: 'lcmxo2-1200hc', package: 'uwg25', speed: '-4' }, 'lcmxo2-1200hc is not available in package \'uwg25\' (valid: sg32, tg100, tg144, mg132) (list_devices)');
   // (the Xilinx primitives' wizards refuse it)
   await fails('clock_manager', { project: 'e' }, 'The Clocking Wizard makes a DCM for the Spartan-3E, a PLL for the Spartan-6 and for the Gowin GW5A-25A: choose one of them as the target device (set_design_properties).');

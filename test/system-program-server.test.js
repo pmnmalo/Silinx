@@ -53,7 +53,7 @@ async function built(name, opts = {}) {
   fs.writeFileSync(path.join(dir, 'uart.bit'), makeBit({ design: 'uart.ncd;UserID=0xFFFFFFFF' }));
   const { takeBuildRecord, writeBuildRecord } = await import('../server/system-plan.js');
   // (its System its bench's, #6477)
-  const sys = readSystem(fs.readFileSync(path.join(P.projectDir(name), 'bench', 'bench.circ.json'), 'utf8'), { path: 'bench/bench.circ.json' }).system;
+  const sys = readSystem(fs.readFileSync(path.join(P.projectDir(name), 'bench.circ.json'), 'utf8'), { path: 'bench.circ.json' }).system;
   const node = sys.nodes.find(n => n.id === 'fpga');
   await writeBuildRecord(name, node, await takeBuildRecord(name, node, fpgaSources(await P.fileTree(name), 'fpga')));
 }
@@ -183,7 +183,7 @@ test('#5581 the Implement tree\'s, by the MCP: each node\'s plan state (its mark
   await P.createProject({ name: 'pic', template: 'uart-fpga-pic24' });
   // (its PIC24's .hex given: no .asm to assemble, #5932, the programming this test is about)
   await P.deleteFile('pic', 'pic/lcd_uart.asm');
-  const sys = await TOOLS.find(t => t.name === 'check_drawing').run({ project: 'pic', file: 'bench/bench.circ.json' });
+  const sys = await TOOLS.find(t => t.name === 'check_drawing').run({ project: 'pic', file: 'bench.circ.json' });
   assert.deepEqual(sys.data.plan.nodes.map(e => [e.id, e.state]), [['fpga', 'not built'], ['pic', 'given']]);
   boards([ADEPT], []);
   const r = await TOOLS.find(t => t.name === 'program_board').run({ project: 'pic', node: 'pic' });

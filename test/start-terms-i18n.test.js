@@ -17,7 +17,7 @@ test('#7094 the starts\' words: a circuit, a single device, a multi-device proje
   assert.equal(modeChangeText('p', 'board', plan), 'p: a single device now (nothing lost).');
   assert.equal(modeChangeText('p', 'system', plan), 'p: a multi-device project now (nothing lost).');
   assert.equal(modeChangeText('p', 'circuit', { ...plan, down: true }), 'p: a circuit now (nothing deleted: what left the project stays on the disk).');
-  assert.match(confirmText('p', 'board', { ...plan, lost: ['its bench bench/bench.circ.json'] }), /^going down to a single device loses, in 'p': its bench bench\/bench\.circ\.json\./);
+  assert.match(confirmText('p', 'board', { ...plan, lost: ['its bench bench.circ.json'] }), /^going down to a single device loses, in 'p': its bench bench\.circ\.json\./);
 });
 
 test('#7094 their Portuguese, from the messages themselves', () => {

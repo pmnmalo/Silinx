@@ -101,7 +101,7 @@ test('#7194 the MCP: a module\'s chip placed on the bench, its parameter set by 
     const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: ++rpc, method: 'tools/call', params: { name, arguments: args } })).result; return { text: r.content[0].text, isError: r.isError }; };
     await P.createProject({ name: 'Bl', template: 'blinky-fpga' });
     await P.trustProject('Bl');
-    const B = 'bench/bench.circ.json';
+    const B = 'bench.circ.json';
     const add = await call('edit_circuit', { project: 'Bl', path: B, operations: [{ op: 'add', type: 'module:speed_ctrl', at: [60, 60], id: 'U9' }, { op: 'set', id: 'U9', generics: { DEBOUNCE: 2 } }] });
     assert.equal(add.isError, false, add.text);
     assert.deepEqual(JSON.parse(await P.readFile('Bl', B)).parts.find((p) => p.id === 'U9').generics, { DEBOUNCE: 2 });

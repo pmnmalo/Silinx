@@ -25,7 +25,7 @@ async function call(name, args = {}) {
   return { text: r.content[0].text, data: unlabelled(r.structuredContent), isError: r.isError };
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
-const BENCH = 'bench/bench.circ.json';
+const BENCH = 'bench.circ.json';
 // (MicroPython boots in about 0.3 s of the System's time: what the terminal types before is lost, as on the board)
 const PY = 'from machine import UART, Pin\nu = UART(0, 9600, tx=Pin(0), rx=Pin(1))\nu.write(b"HI")\nprint("ready")\n';
 
@@ -40,7 +40,7 @@ test('#5494 edit_circuit places a Pico cabled to a terminal; check_drawing descr
     'pc: on the bench, its Terminal (T1, labelled pc)', 'usb: a cable from pico.UART0 to pc.serial', 'Process "Check Circuit" of bench.circ.json completed successfully.']);
   const c = await ok('check_drawing', { project: 'p', file: BENCH });
   assert.deepEqual(c.text.split('\n'), ['System p: 3 nodes, 1 link', 'node pico: Raspberry Pi Pico, program pico/main.py, in MicroPython', '  UART0: UART 9600 baud 8N1, TX GP0, RX GP1', '  UART1: UART 9600 baud 8N1, TX GP4, RX GP5',
-    'node pc: Serial terminal', '  serial: UART 9600 baud 8N1', 'node bench: the bench, circuit bench/bench.circ.json', 'link usb: UART pico.UART0 ↔ pc.serial',
+    'node pc: Serial terminal', '  serial: UART 9600 baud 8N1', 'node bench: the bench, circuit bench.circ.json', 'link usb: UART pico.UART0 ↔ pc.serial',
     'usb TX: pico GP0 → pc serial.rx', 'usb TX: pc serial.tx → pico GP1', 'Process "Check Bench" of bench.circ.json completed successfully.']);
   assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
   assert.deepEqual(c.data.ports.pico.slice(0, 2), [{ name: 'GP0', dir: 'out', kind: 'pin', volts: 3.3, width: 1, protocol: null, role: null }, { name: 'GP1', dir: 'in', kind: 'pin', volts: 3.3, width: 1, protocol: null, role: null }]);
@@ -108,10 +108,10 @@ const BUTTON_TO_GND = { format: 'silinx-circuit', version: 1, name: 'shield', sy
 test('#6072 regression: a Pico\'s input with its pull-up is a weak 1 in its shield\'s circuit: a button to GND pressed reads 0, no short', async () => {
   const p = 'pull6072';
   await ok('new_project_from_example', { name: p, example: 'blinky-pico' });
-  await ok('write_file', { project: p, path: 'bench/bench.circ.json', text: JSON.stringify(BUTTON_TO_GND) });
+  await ok('write_file', { project: p, path: 'bench.circ.json', text: JSON.stringify(BUTTON_TO_GND) });
   await ok('write_file', { project: p, path: 'pico/main.py', text: 'from machine import Pin\nimport time\nb = Pin(14, Pin.IN, Pin.PULL_UP)\nled = Pin(0, Pin.OUT)\nwhile True:\n    led.value(1 - b.value())\n    time.sleep_ms(1)\n' });
   const run = async (controls) => {
-    const s = await ok('simulate', { project: p, top: 'bench/bench.circ.json', time_ns: 900e6, controls });
+    const s = await ok('simulate', { project: p, top: 'bench.circ.json', time_ns: 900e6, controls });
     assert.deepEqual([s.data.warnings, s.data.errors], [[], []], 'a short circuit on the old code');
     return s.data.boards.bench.leds.LD0;
   };

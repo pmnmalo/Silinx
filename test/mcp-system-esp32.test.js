@@ -22,7 +22,7 @@ async function call(name, args = {}) {
   return { text: r.content[0].text, data: unlabelled(r.structuredContent), isError: r.isError };
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
-const SYS = 'bench/bench.circ.json';
+const SYS = 'bench.circ.json';
 const PY = 'from machine import UART\nu = UART(2, 9600)\nu.write(b"HI")\nprint("ready")\nwhile True:\n    if u.any():\n        u.write(u.read(1).upper())\n';
 
 test('#5495 edit_circuit places an ESP32 cabled to a terminal; check_drawing describes it, its ports at 3.3 V; simulate runs its .py', async () => {
@@ -36,7 +36,7 @@ test('#5495 edit_circuit places an ESP32 cabled to a terminal; check_drawing des
     'pc: on the bench, its Terminal (T1, labelled pc)', 'usb: a cable from esp.UART2 to pc.serial', 'Process "Check Circuit" of bench.circ.json completed successfully.']);
   const c = await ok('check_drawing', { project: 'p', file: SYS });
   assert.deepEqual(c.text.split('\n'), ['System p: 3 nodes, 1 link', 'node esp: ESP32 DevKitC, program esp/main.py, in MicroPython', '  UART2: UART 9600 baud 8N1, TX GPIO17, RX GPIO16',
-    'node pc: Serial terminal', '  serial: UART 9600 baud 8N1', 'node bench: the bench, circuit bench/bench.circ.json', 'link usb: UART esp.UART2 ↔ pc.serial',
+    'node pc: Serial terminal', '  serial: UART 9600 baud 8N1', 'node bench: the bench, circuit bench.circ.json', 'link usb: UART esp.UART2 ↔ pc.serial',
     'usb TX: esp GPIO17 → pc serial.rx', 'usb TX: pc serial.tx → esp GPIO16', 'Process "Check Bench" of bench.circ.json completed successfully.']);
   assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
   assert.deepEqual(c.data.ports.esp.slice(0, 2), [{ name: 'GPIO17', dir: 'out', kind: 'pin', volts: 3.3, width: 1, protocol: null, role: null }, { name: 'GPIO16', dir: 'in', kind: 'pin', volts: 3.3, width: 1, protocol: null, role: null }]);

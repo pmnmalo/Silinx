@@ -18,8 +18,8 @@ const warnings = (page) => page.eval(() => [...document.querySelectorAll('#conso
 // (its profile, #5440: a multi-device project's written as profile)
 const project = (page) => page.eval(() => { const p = window.Silinx.project; return [p.profile ?? p.kind ?? null, p.board, p.top]; });
 
-const REFUSED = 'the project \'SysTop\' is no multi-device project: a multi-device project\'s top is its bench (bench/bench.circ.json), a second device placed on it makes it one (#6906; the MCP\'s edit_circuit)';
-const REFUSED_PT = 'o projeto \'SysTop\' não é um projeto multidispositivo: o topo de um projeto multidispositivo é a sua bancada (bench/bench.circ.json), um segundo dispositivo colocado nela torna-o um (#6906; o edit_circuit do MCP)';
+const REFUSED = 'the project \'SysTop\' is no multi-device project: a multi-device project\'s top is its bench (bench.circ.json), a second device placed on it makes it one (#6906; the MCP\'s edit_circuit)';
+const REFUSED_PT = 'o projeto \'SysTop\' não é um projeto multidispositivo: o topo de um projeto multidispositivo é a sua bancada (bench.circ.json), um segundo dispositivo colocado nela torna-o um (#6906; o edit_circuit do MCP)';
 const escape = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 uiTest('#5402 #6714 the Files view\'s Set as Top Module on a System document of an FPGA project: refused, said, in Portuguese too; Design Properties with no Top-Level Source Type (#5786)', E, async (page) => {
@@ -57,7 +57,7 @@ uiTest('#5402 #6714 the Files view\'s Set as Top Module on a System document of 
 // a module's row of the Design pane: whether it is marked as a top (the top module's icon and class)
 const marked = (page, name) => page.eval((n) => document.querySelector(`#hier .row[data-module="${n}"]`)?.classList.contains('top-mod') ?? null, name);
 // (its node's settings its board part's on its bench, #6477)
-const nodeModule = () => JSON.parse(fs.readFileSync(path.join(env.server.workspace, 'SysNodeTop/bench/bench.circ.json'), 'utf8')).parts.find((p) => p.label === 'fpga').module;
+const nodeModule = () => JSON.parse(fs.readFileSync(path.join(env.server.workspace, 'SysNodeTop/bench.circ.json'), 'utf8')).parts.find((p) => p.label === 'fpga').module;
 
 uiTest('#5583 Set as Top Module on a module of an FPGA node\'s folder: that node\'s top module, the System still the project\'s top; marked in the Design pane; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'SysNodeTop', template: 'uart-avr', files: { 'fpga/other.vhd': BLINK.replace(/blink/g, 'other'), 'lone.vhd': BLINK.replace(/blink/g, 'lone') } });
@@ -79,15 +79,15 @@ uiTest('#5583 Set as Top Module on a module of an FPGA node\'s folder: that node
   // (its Bench its top row, #6633: no System row)
   assert.ok(await page.eval(() => [...document.querySelectorAll('#hier .badge')].every((b) => b.textContent !== 'System')), 'no System row');
   // its bench open in the Circuit editor (the System editor gone, #6678): opened again on what is written
-  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
-  await page.waitFor(() => window.SilinxApp.findDoc('circ:bench/bench.circ.json')?.circuitEditor, [], { what: 'the bench' });
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  await page.waitFor(() => window.SilinxApp.findDoc('circ:bench.circ.json')?.circuitEditor, [], { what: 'the bench' });
   // in Portuguese: uart its top again
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await page.eval(() => window.SilinxApp.setTop('uart', false));
   await page.waitConsole(/^Definir como Módulo de Topo: 'uart' é agora o módulo de topo de fpga \(o Sistema uart_avr continua o topo do projeto\)\.$/m);
   assert.equal(nodeModule(), 'uart');
-  await page.waitFor(() => window.SilinxApp.findDoc('circ:bench/bench.circ.json')?.circuitEditor?.getModel().parts.find((p) => p.label === 'fpga')?.module === 'uart', [], { what: 'the bench open on it' });
-  assert.equal(await page.eval(() => !!window.SilinxApp.findDoc('circ:bench/bench.circ.json').dirty), false);
+  await page.waitFor(() => window.SilinxApp.findDoc('circ:bench.circ.json')?.circuitEditor?.getModel().parts.find((p) => p.label === 'fpga')?.module === 'uart', [], { what: 'the bench open on it' });
+  assert.equal(await page.eval(() => !!window.SilinxApp.findDoc('circ:bench.circ.json').dirty), false);
   await page.eval(() => window.SilinxApp.setTop('uart', false));
   await page.waitConsole(/^Definir como Módulo de Topo: 'uart' já é o módulo de topo de fpga\.$/m);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });

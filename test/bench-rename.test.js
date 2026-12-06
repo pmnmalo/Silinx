@@ -1,4 +1,4 @@
-// A single device project's bench of before, shield/shield.circ.json, renamed bench/bench.circ.json as a multi-device project's (#6788,
+// A single device project's bench of before, shield/shield.circ.json, renamed bench.circ.json as a multi-device project's (#6788,
 // core/bench-migrate.js renameOldBench): its circuit named bench, its stimuli on the node bench; when it opens on the local
 // server (its version kept first) and in the browser edition's stores.
 import { test, before, after } from 'node:test';
@@ -46,14 +46,14 @@ test('the local server: an old single device project\'s bench renamed when it op
   const dir = P.projectDir('OldUno'), stim = (await fs.readdir(dir)).find((f) => f.endsWith('.stim.json'));
   // (as it was before #6788)
   await fs.mkdir(path.join(dir, 'shield'));
-  await fs.rename(path.join(dir, 'bench', 'bench.circ.json'), path.join(dir, 'shield', 'shield.circ.json'));
+  await fs.rename(path.join(dir, 'bench.circ.json'), path.join(dir, 'shield', 'shield.circ.json'));
   const was = await fs.readFile(path.join(dir, 'shield', 'shield.circ.json'), 'utf8');
   await fs.writeFile(path.join(dir, 'shield', 'shield.circ.json'), was.replace('"name": "bench"', '"name": "shield"'));
   await fs.writeFile(path.join(dir, stim), (await fs.readFile(path.join(dir, stim), 'utf8')).replaceAll('"node": "bench"', '"node": "shield"'));
   const info = await call('project_info', { project: 'OldUno' });
   assert.equal(info.isError, false, info.text);
   assert.deepEqual(info.data.nodes.map((n) => n.id), ['uno', 'bench']);
-  assert.equal(JSON.parse(await fs.readFile(path.join(dir, 'bench', 'bench.circ.json'), 'utf8')).name, 'bench');
+  assert.equal(JSON.parse(await fs.readFile(path.join(dir, 'bench.circ.json'), 'utf8')).name, 'bench');
   await assert.rejects(fs.stat(path.join(dir, 'shield', 'shield.circ.json')));
   assert.doesNotMatch(await fs.readFile(path.join(dir, stim), 'utf8'), /"node": "shield"/);
   assert.deepEqual((await V.serverVersions(P).list('OldUno')).map((v) => v.reason), ['before-migrate']);

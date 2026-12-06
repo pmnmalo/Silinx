@@ -29,7 +29,7 @@ async function call(name, args = {}) {
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 const lines = t => t.split('\n').filter(l => l && !/^\[End of untrusted/.test(l));
 const EX = name => path.join(ROOT, 'examples', name);
-const SYS = 'bench/bench.circ.json';
+const SYS = 'bench.circ.json', EX_SYS = 'bench/bench.circ.json';   // (a copy's bench at its root, #7426; the example's own in bench/)
 async function made(example) {
   const name = `${example.replace(/-/g, '_')}_${++id}`;
   await ok('new_project_from_example', { name, example });
@@ -58,9 +58,9 @@ test('#6646 the micro:bit\'s examples: Board projects of the micro:bit with its 
   for (const n of MB) {
     const pj = JSON.parse(fs.readFileSync(path.join(EX(n), 'silinx.json'), 'utf8'));
     assert.deepEqual([pj.name, modeOf(pj), pj.board, pj.top], [n, 'board', 'microbit-v2', ''], n);
-    const sys = readSystem(fs.readFileSync(path.join(EX(n), SYS), 'utf8'), { path: SYS }).system;
+    const sys = readSystem(fs.readFileSync(path.join(EX(n), EX_SYS), 'utf8'), { path: SYS }).system;
     assert.deepEqual(sys.nodes.map(x => [x.id, x.kind, x.board ?? x.circuit, x.firmware ?? null]), [['microbit', 'mcu', 'microbit-v2', 'microbit/main.py'], ['bench', 'circuit', SYS, null]], n);
-    const m = normalizeCircuit(JSON.parse(fs.readFileSync(path.join(EX(n), SYS), 'utf8')));
+    const m = normalizeCircuit(JSON.parse(fs.readFileSync(path.join(EX(n), EX_SYS), 'utf8')));
     assert.deepEqual(m.parts.map(p => p.id), ['MB1', ...[...Array(8).keys()].map(i => `LD${i}`), 'SW0', 'SW1', 'SW2', 'SW3'], n);
     assert.equal(m.parts[0].label, 'microbit', n);
     const name = await made(n);

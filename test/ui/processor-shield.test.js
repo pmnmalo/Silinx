@@ -1,5 +1,5 @@
 // UI: a processor board's shield (#5898; a new single device project's starts on its bench, which Add Bench completes: its
-// half breadboard and supply around its board, bench/bench.circ.json, #6539, web/js/processor-shield-ui.js, core/processor-shield.js): a Pico's single device project's
+// half breadboard and supply around its board, bench.circ.json, #6539, web/js/processor-shield-ui.js, core/processor-shield.js): a Pico's single device project's
 // board row offers Add Bench (#6322: Add Shield before); run, its circuit written and opened in the Circuit editor, the Pico drawn on it, the line in
 // the console; an Arduino's board row's menu offers it too (#6423: the Silinx interface's way, its Processes pane not
 // shown), Portuguese; the Design pane's top row the project's, its bench (#6834), the board and its program under it (#6314); Add
@@ -37,7 +37,7 @@ uiTest('#5898 #6322 a Pico\'s single device project: Add Bench, its circuit open
   assert.deepEqual(await procs(page), ['Build', 'View Memory Report', 'Program', 'Add Bench', 'Try it', 'Simulate Node', 'Emulate Node']);   // (no View/Edit Bench, #6322)
   await page.treeRow('#procs', 'Add Bench', { exact: true, dbl: true });
   await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /bench\.circ\.json/.test(t.textContent)), [], { what: 'the shield open' });
-  await page.waitConsole(/PicoS: a bench for its Raspberry Pi Pico, bench\/bench\.circ\.json: place parts and shields on it and wire them to the board's pins; Emulate Node runs the board with it\./);
+  await page.waitConsole(/PicoS: a bench for its Raspberry Pi Pico, bench\.circ\.json: place parts and shields on it and wire them to the board's pins; Emulate Node runs the board with it\./);
   // (the Pico drawn as a part of the circuit: its silkscreen)
   await page.waitFor(() => [...document.querySelectorAll('.circ-board-art text')].some(t => t.textContent === 'Raspberry Pi Pico'), [], { what: 'the Pico drawn' });
   await page.waitFor(() => document.querySelector('#hier .row[data-key="project"] .meta')?.textContent.includes('bench.circ.json'), [], { what: 'the project row its bench' });
@@ -82,7 +82,7 @@ uiTest('#6423 an Arduino\'s new single device project: its board row\'s menu off
   await rowMenu(page, 'uno');
   await page.click('body > .menu-popup .mi', { text: 'Add Bench' });
   await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /bench\.circ\.json/.test(t.textContent)), [], { what: 'the shield open' });
-  await page.waitConsole(/UnoMenu: a bench for its Arduino Uno, bench\/bench\.circ\.json: place parts and shields on it and wire them to the board's pins; Emulate Node runs the board with it\./);
+  await page.waitConsole(/UnoMenu: a bench for its Arduino Uno, bench\.circ\.json: place parts and shields on it and wire them to the board's pins; Emulate Node runs the board with it\./);
   await page.waitFor(() => document.querySelector('#hier .row[data-key="project"] .meta')?.textContent.includes('bench.circ.json'), [], { what: 'the project row its bench' });
   // (no second one)
   assert.deepEqual(await rowMenu(page, 'uno'), ['Design Summary/Reports', 'Add Source…']);
@@ -103,7 +103,7 @@ uiTest('#5898 #6322 #6466 in Portuguese: an Arduino\'s Add Bench (Criar Bancada)
     await made(page, 'UnoPt', 'arduino-uno');
     await boardRow(page, 'uno', 'Criar Bancada');
     await page.treeRow('#procs', 'Criar Bancada', { exact: true, dbl: true });
-    await page.waitFor(() => /UnoPt: uma bancada para a sua Arduino Uno, bench\/bench\.circ\.json: coloque peças e shields nela e ligue-os aos pinos da placa; o Emular o Nó corre a placa com ela\./.test(window.__console()), [], { what: 'its line' });
+    await page.waitFor(() => /UnoPt: uma bancada para a sua Arduino Uno, bench\.circ\.json: coloque peças e shields nela e ligue-os aos pinos da placa; o Emular o Nó corre a placa com ela\./.test(window.__console()), [], { what: 'its line' });
     // (its circuit opened; the project row its bench, the board under it, #6834; #6466: Bancada, never Montagem)
     const shieldTabs = () => page.eval(() => [...document.querySelectorAll('.tab, .doc-tab')].filter(t => /bench\.circ\.json/.test(t.textContent)).length);
     await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /bench\.circ\.json/.test(t.textContent)), [], { what: 'the bench open' });

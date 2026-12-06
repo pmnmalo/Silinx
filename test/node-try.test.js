@@ -49,7 +49,7 @@ test('an FPGA node\'s top module\'s drawing, by its name or its generated HDL\'s
 });
 
 test('a circuit node\'s circuit; a terminal, a broker and a board that is no processor\'s refused', () => {
-  assert.deepEqual(nodeTry({ id: 'bench', kind: 'circuit', circuit: 'bench/bench.circ.json' }), { file: 'bench/bench.circ.json', how: 'drawing' });
+  assert.deepEqual(nodeTry({ id: 'bench', kind: 'circuit', circuit: 'bench.circ.json' }), { file: 'bench.circ.json', how: 'drawing' });
   assert.deepEqual(nodeTry({ id: 'c', kind: 'circuit' }), { error: 'c: no circuit to try' });
   assert.deepEqual(nodeTry({ id: 'term', kind: 'terminal' }), { error: 'term: a terminal has no Try it' });
   assert.deepEqual(nodeTry({ id: 'mqtt', kind: 'broker' }), { error: 'mqtt: a broker has no Try it' });

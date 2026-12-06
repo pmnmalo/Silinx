@@ -30,7 +30,7 @@ const BOARDS = { esp32s3: 'esp32-s3-devkitc', esp32c3: 'esp32-c3-devkitm' };
 async function made(example) {
   const name = `${example.replace(/-/g, '_')}_${++id}`;
   await ok('new_project_from_example', { name, example });
-  return { name, sys: 'bench/bench.circ.json' };
+  return { name, sys: 'bench.circ.json' };
 }
 // the board and its shield emulated to `ms`, [control, at ms, on (default true)] each: the LEDs lit, the LCD's rows; no
 // warning nor error
@@ -118,5 +118,5 @@ test('#6645 new_project_from_example: the DevKitC\'s on the C3\'s refused, its o
   const r = await call('new_project_from_example', { name: 'x1', example: 'blinky-esp32', board: 'esp32-c3-devkitm' });
   assert.deepEqual([r.isError, r.text], [true, 'new_project_from_example: board: blinky-esp32 is wired to the ESP32 DevKitC\'s pins, not the ESP32-C3-DevKitM-1\'s: its own is blinky-esp32c3']);
   const s = await ok('new_project_from_example', { name: 'x2', example: 'lock-esp32s3' });
-  assert.equal(lines(s.text)[0], 'Single device project \'x2\' made from the example lock-esp32s3 for the ESP32-S3-DevKitC-1: its firmware esp32s3/main.py. New Project opens it on bench/bench.circ.json.');
+  assert.equal(lines(s.text)[0], 'Single device project \'x2\' made from the example lock-esp32s3 for the ESP32-S3-DevKitC-1: its firmware esp32s3/main.py. New Project opens it on bench.circ.json.');
 });

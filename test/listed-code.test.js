@@ -9,7 +9,7 @@ import path from 'node:path';
 import { listedDrawings, listedCode } from '../core/listed-code.js';
 
 const FSM = fs.readFileSync(path.join(import.meta.dirname, '..', 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8');
-const files = ['src/traffic.fsm.json', 'src/traffic.vhd', 'uno/clock.ino', 'uno/lamp.fsm.json', 'bench/bench.circ.json'];
+const files = ['src/traffic.fsm.json', 'src/traffic.vhd', 'uno/clock.ino', 'uno/lamp.fsm.json', 'bench.circ.json'];
 const read = async (p) => (p.endsWith('.fsm.json') ? FSM : '');
 
 test('#7193 the drawings a node lists: outside its folder, by their module\'s name in any case; its own folder\'s and an unknown name apart', () => {

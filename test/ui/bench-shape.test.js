@@ -17,7 +17,7 @@ async function openBench(page, name) {
   await page.leftTab('design');
   await page.waitFor(() => !!document.querySelector('#hier .row[data-key="project"]'), [], { what: 'the project\'s row' });
   await page.eval(() => document.querySelector('#hier .row[data-key="project"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
-  await page.waitFor(() => window.Silinx.active?.path === 'bench/bench.circ.json' && !!window.Silinx.active.circuitEditor, [], { what: 'the bench opened' });
+  await page.waitFor(() => window.Silinx.active?.path === 'bench.circ.json' && !!window.Silinx.active.circuitEditor, [], { what: 'the bench opened' });
 }
 const types = (page) => page.eval(() => window.Silinx.active.circuitEditor.getModel().parts.map((p) => p.type));
 const files = async (name) => (await env.server.api('GET', `/api/projects/${name}`)).fileTree;

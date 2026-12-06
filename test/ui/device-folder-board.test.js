@@ -39,7 +39,7 @@ uiTest('#7410 Design Properties: basys2/ renamed nexys2/ with its board, its lin
   await page.waitConsole(/^Its device's folder basys2\/ renamed nexys2\/ with its board\.$/m);
   assert.deepEqual(roots('Fold7410').filter((f) => /^(basys2|nexys2)$/.test(f)), ['nexys2']);
   assert.equal(JSON.parse(read('Fold7410', 'nexys2/src/traffic.fsm.json')).generatedFile, 'nexys2/src/traffic.vhd');
-  const dev = JSON.parse(read('Fold7410', 'bench/bench.circ.json')).parts.find((p) => /^fpga-/.test(p.type));
+  const dev = JSON.parse(read('Fold7410', 'bench.circ.json')).parts.find((p) => /^fpga-/.test(p.type));
   assert.deepEqual([dev.type, dev.label], ['fpga-nexys2', 'nexys2']);
   assert.deepEqual(await page.eval(() => [window.Silinx.project.board, window.Silinx.project.constraints.split('/')[0]]), ['nexys2', 'nexys2']);
   const said = (await page.consoleText()).split('\n').filter((l) => /^(WARNING|ERROR)/.test(l));

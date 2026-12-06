@@ -20,7 +20,7 @@ async function call(name, args = {}) {
   return { text: r.content[0].text, data: r.structuredContent, isError: r.isError };
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
-const firmware = (pj) => JSON.parse(fs.readFileSync(path.join(tmp, 'ws', pj, 'bench', 'bench.circ.json'), 'utf8')).parts.find((p) => p.firmware)?.firmware;
+const firmware = (pj) => JSON.parse(fs.readFileSync(path.join(tmp, 'ws', pj, 'bench.circ.json'), 'utf8')).parts.find((p) => p.firmware)?.firmware;
 
 test('#7197 set_top on a Pico\'s .py: its program, its firmware; again: already; a C file refused, nothing written', async () => {
   await ok('new_project_from_example', { example: 'blinky-pico', name: 'pt' });

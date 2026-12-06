@@ -36,10 +36,10 @@ test('#7056 edit_circuit template: a breadboard and its supply, a display\'s ass
   assert.equal(after.find((p) => p.id === 'BB2').type, 'breadboard-full');
   assert.ok(after.find((p) => p.id === 'BB2').y > Math.max(...before.map((p) => p.y)), 'below');
   // (on the bench too: a Circuit project's)
-  const b = await ok('edit_circuit', { project: 'c', path: 'bench/bench.circ.json', operations: [{ op: 'template', template: 'gates', params: { chip: '7486' } }] });
+  const b = await ok('edit_circuit', { project: 'c', path: 'bench.circ.json', operations: [{ op: 'template', template: 'gates', params: { chip: '7486' } }] });
   assert.match(b.text, /^Gate test bench: \d+ part\(s\) and \d+ wire\(s\) added/);
-  assert.ok((await parts('c', 'bench/bench.circ.json')).some((p) => p.type === '7486'));
-  assert.equal((await ok('check_drawing', { project: 'c', file: 'bench/bench.circ.json' })).text, 'Process "Check Circuit" of bench.circ.json completed successfully.');
+  assert.ok((await parts('c', 'bench.circ.json')).some((p) => p.type === '7486'));
+  assert.equal((await ok('check_drawing', { project: 'c', file: 'bench.circ.json' })).text, 'Process "Check Circuit" of bench.circ.json completed successfully.');
 });
 
 test('#7056 edit_circuit template not known: refused, nothing written', async () => {

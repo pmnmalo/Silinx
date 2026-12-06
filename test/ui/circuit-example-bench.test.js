@@ -23,8 +23,8 @@ async function fromExample(page, name, ex, t) {
   await page.dialogButton(t.next);
   await page.dialogButton(t.finish);
   await page.waitNoDialog();
-  await page.waitFor((n) => window.Silinx.project?.name === n && window.Silinx.active?.id?.endsWith('bench/bench.circ.json'), [name], { what: `${name} open on its bench` });
-  const m = JSON.parse(await env.server.api('GET', `/api/projects/${name}/file?path=bench%2Fbench.circ.json`));
+  await page.waitFor((n) => window.Silinx.project?.name === n && window.Silinx.active?.id?.endsWith('bench.circ.json'), [name], { what: `${name} open on its bench` });
+  const m = JSON.parse(await env.server.api('GET', `/api/projects/${name}/file?path=bench.circ.json`));
   // (every part drawn in the editor: the module's chip among them)
   await page.waitFor((n) => document.querySelectorAll('.doc.active [data-part], .doc:not([hidden]) [data-part]').length >= n, [m.parts.length - 1], { what: 'its parts drawn' });
   return m;

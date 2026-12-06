@@ -47,7 +47,7 @@ test('#3536 the local server: written, renamed, read and deleted by the project\
   assert.deepEqual(fs.readdirSync(path.join(dir, 'src')).sort(), ['a.vhd', 'extra.vhd']);
   assert.deepEqual(fs.readdirSync(dir).filter(n => /^src$/i.test(n)), ['src'], 'one folder');
   assert.deepEqual((await P.readProject('Cases')).files.map(f => f.path), ['src/a.vhd', 'src/extra.vhd']);
-  assert.deepEqual(await P.fileTree('Cases'), ['bench/bench.circ.json', 'src/a.vhd', 'src/extra.vhd']);
+  assert.deepEqual(await P.fileTree('Cases'), ['bench.circ.json', 'src/a.vhd', 'src/extra.vhd']);
   assert.equal(await P.readFile('Cases', 'SRC/A.VHD'), 'entity a is end; -- again\n');
   // a rename into a folder by another spelling, to a name taken in another case (refused), of a file's own case
   fs.mkdirSync(path.join(dir, 'sim'), { recursive: true });
@@ -62,12 +62,12 @@ test('#3536 the local server: written, renamed, read and deleted by the project\
   assert.deepEqual((await P.readProject('Cases')).files.map(f => f.path), ['Src/A.vhd', 'sim/tb_extra.vhd', 'Src/b.vhd']);
   // the exported zip: its silinx.json names the files it holds
   const z = await zipOf('Cases');
-  assert.deepEqual(Object.keys(z).sort(), ['Src/A.vhd', 'Src/b.vhd', 'bench/bench.circ.json', 'silinx.json', 'sim/tb_extra.vhd']);
+  assert.deepEqual(Object.keys(z).sort(), ['Src/A.vhd', 'Src/b.vhd', 'bench.circ.json', 'silinx.json', 'sim/tb_extra.vhd']);
   for (const f of JSON.parse(z['silinx.json']).files) assert.ok(f.path in z, f.path);
   // deleted by another spelling: gone from the description too
   await P.deleteFile('Cases', 'SIM');
   assert.deepEqual((await P.readProject('Cases')).files.map(f => f.path), ['Src/A.vhd', 'Src/b.vhd']);
-  assert.deepEqual(await P.fileTree('Cases'), ['Src/A.vhd', 'Src/b.vhd', 'bench/bench.circ.json']);
+  assert.deepEqual(await P.fileTree('Cases'), ['Src/A.vhd', 'Src/b.vhd', 'bench.circ.json']);
   // the build folder in another case: still refused (the import gate's rule)
   await assert.rejects(P.writeFile('Cases', 'BUILD/x.vhd', '-- x\n'), { status: 400, message: "'BUILD/x.vhd': not written: the project's build folder (build/) is Silinx's own" });
 });
@@ -84,7 +84,7 @@ test('#3536 the browser\'s stores: the same paths as the server\'s', async () =>
     await ops.writeFile('Cases', 'Src/A.vhd', 'entity a is end; -- again\n');
     let pj = await ops.project('Cases');
     assert.deepEqual(pj.files.map(f => f.path), ['src/a.vhd', 'src/extra.vhd'], kind);
-    assert.deepEqual(pj.fileTree, ['bench/bench.circ.json', 'src/a.vhd', 'src/extra.vhd'], kind);
+    assert.deepEqual(pj.fileTree, ['bench.circ.json', 'src/a.vhd', 'src/extra.vhd'], kind);
     assert.equal(await ops.readFile('Cases', 'SRC/A.VHD'), 'entity a is end; -- again\n', kind);
     await ops.writeFile('Cases', 'sim/keep.txt', '');
     await ops.renameFile('Cases', 'SRC/extra.vhd', 'SIM/tb_extra.vhd');
@@ -94,11 +94,11 @@ test('#3536 the browser\'s stores: the same paths as the server\'s', async () =>
     await ops.renameFile('Cases', 'src', 'Src');
     pj = await ops.project('Cases');
     assert.deepEqual(pj.files.map(f => f.path), ['Src/A.vhd', 'sim/tb_extra.vhd', 'Src/b.vhd'], kind);
-    assert.deepEqual(pj.fileTree, ['Src/A.vhd', 'Src/b.vhd', 'bench/bench.circ.json', 'sim/keep.txt', 'sim/tb_extra.vhd'], kind);
+    assert.deepEqual(pj.fileTree, ['Src/A.vhd', 'Src/b.vhd', 'bench.circ.json', 'sim/keep.txt', 'sim/tb_extra.vhd'], kind);
     assert.equal(await ops.readFile('Cases', 'Src/A.vhd'), 'entity a is end; -- again\n', kind);
     await ops.deleteFile('Cases', 'SIM');
     pj = await ops.project('Cases');
     assert.deepEqual(pj.files.map(f => f.path), ['Src/A.vhd', 'Src/b.vhd'], kind);
-    assert.deepEqual(pj.fileTree, ['Src/A.vhd', 'Src/b.vhd', 'bench/bench.circ.json'], kind);
+    assert.deepEqual(pj.fileTree, ['Src/A.vhd', 'Src/b.vhd', 'bench.circ.json'], kind);
   }
 });

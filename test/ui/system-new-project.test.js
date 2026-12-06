@@ -16,7 +16,7 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const ED = '.doc:not([hidden])';
-const BENCH = 'bench/bench.circ.json';
+const BENCH = 'bench.circ.json';
 const NOTE = 'A multi-device project has no board of its own: its boards are on its bench, each FPGA with its pins, each microcontroller with its firmware.';
 
 const openWizard = async (page) => {
@@ -42,7 +42,7 @@ async function newSystemProject(page, name, template) {
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   // (its bench open, #6477: a multi-device project's System its bench's, edited in the Circuit editor, #6678)
-  await page.waitFor(() => window.Silinx.active?.id === 'circ:bench/bench.circ.json', [], { what: 'its bench open' });
+  await page.waitFor(() => window.Silinx.active?.id === 'circ:bench.circ.json', [], { what: 'its bench open' });
 }
 
 uiTest('#4702 New Project ▸ System from uart-avr: its bench open, its Design rows (the project row its bench, #6633, #6834), Simulate Bench: the Arduino\'s hello echoed', E, async (page) => {
@@ -51,7 +51,7 @@ uiTest('#4702 New Project ▸ System from uart-avr: its bench open, its Design r
   await page.waitFor(() => ['CoNew', 'uart'].every(n => [...document.querySelectorAll('#hier .row .lbl')].some(l => l.textContent.trim() === n)), [], { what: 'its Design rows' });
   assert.equal(await page.eval(() => document.querySelector('#hier .row[data-key="project"] .meta')?.textContent), '(bench.circ.json)');
   await page.eval((b) => import('/js/system-sim-open.js').then((m) => { m.openSystemSimulation(b); }), BENCH);
-  await page.waitFor((ed) => window.Silinx.active?.id === 'syssim:bench/bench.circ.json' && document.querySelector(`${ed} .sys-run-for`), [ED], { what: 'the simulation view' });
+  await page.waitFor((ed) => window.Silinx.active?.id === 'syssim:bench.circ.json' && document.querySelector(`${ed} .sys-run-for`), [ED], { what: 'the simulation view' });
   await page.click(`${ED} .sys-run-for`);
   await page.waitFor(() => { const s = window.Silinx.active.sim?.state(); return s && !s.running && s.now >= 100e9; }, [], { what: '100 ms run', timeout: 60000 });
   const s = await page.eval(() => window.Silinx.active.sim.state());

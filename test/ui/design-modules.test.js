@@ -53,7 +53,7 @@ uiTest('#7198 the Design pane\'s Modules: each module once with its uses; select
     await drop(page, 'sevenseg', '#hier .row[data-key="project"]');
     await page.waitConsole(/^sevenseg: o seu chip virtual U2 colocado na bancada$/m);
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
-  const bench = JSON.parse(fs.readFileSync(path.join(env.server.workspace, 'ModsPj', 'bench', 'bench.circ.json'), 'utf8'));
+  const bench = JSON.parse(fs.readFileSync(path.join(env.server.workspace, 'ModsPj', 'bench.circ.json'), 'utf8'));
   assert.deepEqual(bench.parts.filter((p) => p.type === 'module:sevenseg').map((p) => p.id), ['U1', 'U2']);
   // (its divider dragged up: taller; folded; both kept across a reload)
   const h0 = await page.eval(() => document.querySelector('.mods-section').getBoundingClientRect().height);
@@ -111,7 +111,7 @@ uiTest('#7197 #7413 a module dropped on a multi-device project\'s FPGA: in its M
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }
-  const bench = JSON.parse(fs.readFileSync(path.join(env.server.workspace, 'ModsSys', 'bench', 'bench.circ.json'), 'utf8'));
+  const bench = JSON.parse(fs.readFileSync(path.join(env.server.workspace, 'ModsSys', 'bench.circ.json'), 'utf8'));
   assert.deepEqual(bench.parts.find((p) => p.label === 'fpga').modules, ['extra']);
   assert.deepEqual(bench.parts.find((p) => p.label === 'uno').modules, ['traffic']);
   assert.ok(fs.existsSync(path.join(env.server.workspace, 'ModsSys', 'src', 'extra.vhd')), 'its source where it is');

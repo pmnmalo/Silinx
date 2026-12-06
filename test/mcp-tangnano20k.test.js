@@ -35,7 +35,7 @@ test('#6641 new_project on the Tang Nano 20K; set_design_properties: an example\
   const s = await ok('set_design_properties', { project: 'b1', board: 'tangnano20k', update_constraints: true });
   assert.equal(s.text, "WARNING: this device's constraints are CST: tangnano20k/constraints/top.cst is the project's now, tangnano20k/constraints/top.ucf was not converted.\n"
     + 'Its device\'s folder basys2/ renamed tangnano20k/ with its board.\n'
-    + 'its bench bench/bench.circ.json: its Digilent Basys2 the Sipeed Tang Nano 20K now, where it was\n'
+    + 'its bench bench.circ.json: its Digilent Basys2 the Sipeed Tang Nano 20K now, where it was\n'
     + "tangnano20k/src/top.vhd: CLK_HZ = 27_000_000, the Sipeed Tang Nano 20K's clock and inputs (the defaults of its generics).\n"
     + "Device set to gw2ar-18c-8-qn88 (board tangnano20k); synthesis tool silinx; tangnano20k/constraints/top.cst written from the tangnano20k's pins.");
   const pins = [['clk', 4], ...[55, 49, 86, 72].map((p, i) => [`sw[${i}]`, p]), ['btn[0]', 88], ['btn[1]', 87], ...[76, 80, 42, 41, 56, 54, 51, 48].map((p, i) => [`led[${i}]`, p]),
