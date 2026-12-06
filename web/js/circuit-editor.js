@@ -20,6 +20,7 @@ import { h } from './ui.js';
 import { viewGestures } from './view-gestures.js';
 import { sv } from './dom.js';
 import { mountSideFold } from './side-fold.js';
+import { showSidePanel } from './narrow.js';
 import { normalizeCircuit, newCircuit, circuitCounts } from '/core/circuit.js';
 import { partPins, partHoles } from '/core/circuit-parts.js';
 import { addPart, movePart, rotatePart, deleteItem } from '/core/circuit-edit.js';
@@ -92,7 +93,7 @@ export function mountCircuitEditor(container, opts = {}) {
     nodeAllowed: (kind) => !opts.bench?.()?.nodeRefusal?.(kind), partAllowed: (type) => !opts.partRefusal?.(type, M), folded: opts.foldedParts });   // (its mode's, #6590; #6906)
   const side = h('aside', { class: 'asm-side' }, h('div', { class: 'asm-cap' }, 'Properties'), selSection,
     h('section', { class: 'asm-section circ-circuit' }, h('h3', {}, 'Circuit'), circBody));
-  mountSideFold({ root, side, key: 'silinx.circuit.props.folded' });
+  const fold = mountSideFold({ root, side, key: 'silinx.circuit.props.folded' });
   root.append(toolbar, h('div', { class: 'asm-body' }, parts.side, h('div', { class: 'asm-main' }, simBar, canvasWrap), side), info.el);
   if (readOnly) readOnlyTools({ root, tools, rotBtn, tplBtn, keepBox, parts, toolbar, banner: opts.banner });
 
@@ -332,6 +333,8 @@ export function mountCircuitEditor(container, opts = {}) {
     setLink(file) { M.generatedFile = file; hist.forEach((x, i) => { hist[i] = JSON.stringify(normalizeCircuit({ ...JSON.parse(x), generatedFile: file })); }); },
     fit, print, simulating: () => !!tryIt.sim(), toggleSim, sim: tryIt.sim, partsChanged: () => { if (!destroyed) render(); },   // (partsChanged: its Parts panel drawn again, the project's modules' parts changed, #6839)
     select(ref) { if (!ref?.id || !itemOf(ref.id)) return; pick.set({ kind: ref.kind || 'part', id: ref.id }); render(); },
+    // (its Properties panel shown: unfolded, over the canvas on a narrow screen, #7568)
+    showProperties: () => showSidePanel(root, { fold, button: toolbar.querySelector('.circ-props-btn') }),
     // (several items, #7518: [{ kind, id }…], the first the one its Properties are of)
     selectItems(list) { const ok = (list ?? []).filter((x) => x?.id && itemOf(x.id)).map((x) => ({ kind: x.kind || 'part', id: x.id })); pick.set(ok[0] ?? null, ok.slice(1)); render(); }, selection: () => pick.items(),
     destroy() { destroyed = true; tryIt.stopTicks(); ro?.disconnect(); offLayout(); offSymbols(); container.innerHTML = ''; },

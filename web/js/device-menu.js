@@ -68,6 +68,7 @@ async function deviceProperties(node) {
   const isDevice = (p) => !!partNodeKind(p, partDef(p.type)) && partNodeKind(p, partDef(p.type)) !== 'circuit';
   const p = parts.find((x) => String(x.label || x.id) === id) ?? parts.find(isDevice);
   if (p) ed.select({ id: p.id });
+  ed.showProperties?.();   // (its Properties panel shown, folded or on a narrow screen, #7568)
 }
 
 // Implement's Program FPGA (its bar's before #5939: iMPACT's, opened beside; one opened before without its Program FPGA to
