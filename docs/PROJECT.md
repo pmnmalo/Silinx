@@ -132,7 +132,7 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   a multi-device project's and a processor board's are theirs (#6477, #6788). It is made with the project (an example's copy
   too), written when a project of before opens (its version `before-migrate` kept first; not an imported one, untrusted: its files are its own), and it decides what the
   project is (#6906, `core/bench-shape.js`: a board placed on a circuit's bench makes it a single device, a second
-  device a multi-device project, its bench the System's; a device taken off stays in the project, nothing deleted); another board in Design Properties puts the new board's part where the old one was, #6838). It is neither a module nor made into HDL.
+  device a multi-device project, its bench the System's; a device taken off leaves it what it is, nothing deleted: its folder's sources out of the project, asked first, one Undo, #7570, #7588); another board in Design Properties puts the new board's part where the old one was, #6838). It is neither a module nor made into HDL.
 * `topSourceType`: none since #5786 (a project of before saved its Top-Level Source Type there: it is dropped when the
   project is read and when it is saved). ISE's `.xise` export says the Top-Level Source Type from the top's file
   (Schematic for a schematic's, HDL otherwise).

@@ -1,6 +1,6 @@
 // UI: the bench decides what the project is (#6906's phase 1, core/bench-shape.js, web/js/bench-shape-ui.js): a board
-// placed on a circuit's bench makes the project its single device, the console saying so; a device taken off changes
-// nothing (it stays in the project, no file deleted).
+// placed on a circuit's bench makes the project its single device, the console saying so; a device taken off changes not
+// what the project is, no file deleted (its folder's sources out of the project, asked first, #7588).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -42,20 +42,51 @@ uiTest('#6906 a board placed on a circuit\'s bench: the project its single devic
   assert.deepEqual(await problems(page), []);
 });
 
-uiTest('#6906 a device taken off the bench changes nothing: no question, it stays in the project, no file deleted (Pedro\'s correction)', E, async (page) => {
+uiTest('#6906 #7588 a single device taken off the bench: still a single device, asked first, its sources out, no file deleted; one Undo; placed again: back', E, async (page) => {
   await makeProject(env, { name: 'ShapeB', template: 'blinky-fpga' });
   await openBench(page, 'ShapeB');
+  const pj = () => JSON.parse(fs.readFileSync(path.join(env.server.workspace, 'ShapeB', 'silinx.json'), 'utf8'));
+  const listed = () => pj().files.map((f) => f.path).sort(), SRC = listed();
+  // (its top its part's, #7191; silinx.json's once it is off the bench)
+  const top = () => JSON.parse(fs.readFileSync(path.join(env.server.workspace, 'ShapeB', 'bench.circ.json'), 'utf8')).parts.find((p) => p.type === 'fpga-basys2')?.module ?? pj().top;
+  assert.equal(top(), 'top');
+  assert.ok(SRC.length && SRC.every((f) => f.startsWith('basys2/')), SRC.join(', '));
   await page.eval(() => window.Silinx.active.circuitEditor.select({ kind: 'part', id: 'F1' }));
   await page.click(`${ED} svg`);
   await page.eval(() => window.Silinx.active.circuitEditor.select({ kind: 'part', id: 'F1' }));
   await page.key('Delete');
-  await page.waitFor(() => !window.Silinx.active.circuitEditor.getModel().parts.some((p) => p.id === 'F1'), [], { what: 'its board off the bench' });
-  await page.eval(async () => (await import('/js/app.js')).flushDoc(window.Silinx.active));
-  assert.equal(await page.dialogCount(), 0);
+  // (asked, naming its sources)
+  await page.waitFor(() => !!document.querySelector('.dlg-overlay .msg-text'), [], { what: 'the question' });
+  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .msg-text').textContent), /^basys2: its sources basys2\/.+ leave the project; its folder basys2\/ stays on the disk and in the Files view \(.+\)\.\n\nDelete basys2\? One Undo brings it back\.$/);
+  await page.click('.dlg-overlay button', { text: 'Delete' });
+  const until = async (f, what) => { for (let t0 = Date.now(); Date.now() - t0 < 15000; await new Promise((r) => setTimeout(r, 100))) if (f()) return; assert.fail(`timed out waiting for ${what}`); };
+  await until(() => !listed().length, 'its sources out');
+  assert.deepEqual([pj().board, top(), pj().simTop], ['basys2', '', '']);
+  await page.waitFor(() => window.Silinx.active?.circuitEditor && !window.Silinx.active.circuitEditor.getModel().parts.some((p) => p.id === 'F1'), [], { what: 'its board off the bench' });
   assert.deepEqual(await page.eval(() => [window.Silinx.project.board, window.Silinx.project.profile]), ['basys2', 'fpga']);
   const f = await files('ShapeB');
   assert.ok(f.includes('basys2/src/top.vhd') && f.includes('basys2/constraints/top.ucf'), f.join(', '));
   assert.ok(!(await lines(page)).some((l) => / now\b/.test(l)));
+  // one Undo: its board, its sources and its top back
+  await page.menu('Edit', 'Undo Delete basys2');
+  await until(() => listed().length === SRC.length && top() === 'top', 'undone');
+  // its row's Delete in the Design pane; placed again (its default label fpga: its board's folder): its sources back, its
+  // top found
+  await page.leftTab('design');
+  await page.treeRow('#hier', 'Basys2', { right: true, exact: true });
+  await page.waitForSelector('body > .menu-popup');
+  await page.click('body > .menu-popup .mi', { text: 'Delete' });
+  await page.waitFor(() => !!document.querySelector('.dlg-overlay .msg-text'), [], { what: 'the question again' });
+  await page.click('.dlg-overlay button', { text: 'Delete' });
+  await until(() => !listed().length, 'deleted again');
+  await page.waitFor(() => { const d = window.SilinxApp.findDoc('circ:bench.circ.json'); return !d?.dirty && d?.circuitEditor && !d.circuitEditor.getModel().parts.some((p) => p.id === 'F1'); }, [], { what: 'the bench shown as written' });
+  await page.eval(async () => {
+    const d = window.SilinxApp.findDoc('circ:bench.circ.json'), m = d.circuitEditor.getModel();
+    d.circuitEditor.applyModel({ ...m, parts: [...m.parts, { id: 'F1', type: 'fpga-basys2', x: 40, y: 0, label: 'fpga' }] }, { mine: true });
+    await (await import('/js/app.js')).flushDoc(d);
+  });
+  await until(() => listed().length === SRC.length && top() === 'top', 'its sources and its top back');
+  await page.waitConsole(/^basys2: its folder's sources basys2\/.+ back in the project, top its top module\.$/m);
   assert.deepEqual(await problems(page), []);
 });
 

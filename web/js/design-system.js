@@ -243,7 +243,7 @@ function systemRow(treeItem, select, project = null) {
   // the Processes pane is not shown in the Silinx interface, #6423)
   const nodeMenu = (e, n) => Promise.all([import('./device-menu.js'), import('./processes.js')]).then(async ([m, p]) => {
     const extra = p.rowMenuProcesses(nodeSel(f, n));
-    return single ? (await import('./ui.js')).popupMenu(m.deviceItems({ node: n, extra, pins: false }), e.clientX, e.clientY) : systemContextMenu(e, f, m.deviceItems({ node: n, extra, pins: false, remove: true }), { bench: false });
+    return single ? (await import('./ui.js')).popupMenu(m.deviceItems({ node: n, extra, pins: false, remove: true }), e.clientX, e.clientY) : systemContextMenu(e, f, m.deviceItems({ node: n, extra, pins: false, remove: true }), { bench: false });
   });
   // (its rows as every view's, #6537: core/project-nodes.js systemTree; a processor board's single device project, #5756: its one node the top
   // row, its board's, no System row, its shield's Bench its top, #5898, #6314; a bench, a circuit node holding boards, its

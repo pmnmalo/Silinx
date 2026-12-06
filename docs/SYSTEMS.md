@@ -815,7 +815,8 @@ device's folder (`basys2`), where its files are. The MCP's `project_info` gives 
   Properties or by the MCP's `edit_circuit`) renames its folder, its files' entries, the drawings' links and its cables'
   ends following (#6683); a part removed keeps its folder on the disk and in the Files view, its sources out of the
   project (#7570, the maintainer's decision: a question naming them first, one Undo; Add to Project, or a device of the
-  folder's name placed again, brings them back, its top its folder's one root; `core/device-remove.js`); the MCP's
+  folder's name placed again, brings them back, its top its folder's one root; `core/device-remove.js`; a single device's
+  the same, its folder its device's, its project's top and test bench unset with them, #7588); the MCP's
   `delete_folders` moves the folder to the workspace's `.trash` instead. A folder is a path's, in every store (git's and a zip's too): a new node has none
   until its first file. An FPGA node is built from its folder alone (`build/nodes/<id>/`).
 - **The Design pane** (#5488, #6537): the project's row on top, the **Bench** under it (its circuit's file beside it,

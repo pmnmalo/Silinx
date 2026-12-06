@@ -22,25 +22,53 @@ async function applyShape(name, r) {
   return [...benchChangeText(name, r).split('\n').map((l) => l.trim()).filter(Boolean), ...tops];
 }
 
+// the sources of the folder `id` back in the project, its top module its folder's one root made so by `setTop(top, file)` (none
+// when it throws); its line, or null (none back) (#7570, core/device-remove.js, as the interface's)
+async function addBack(name, id, setTop) {
+  const R = await import('../core/device-remove.js');
+  const r = R.addDeviceSourcesBack(await readProject(name), await P.fileTree(name), id);
+  if (!r.files.length) return null;
+  await P.updateProject(name, (pj) => ({ ...pj, files: r.pj.files, excluded: r.pj.excluded }));
+  const pj = await readProject(name), { compile } = await import('../core/compile.js'), { hierarchyRoots } = await import('../core/hier-order.js');
+  let lib = null;
+  try { lib = compile(await viewSourcesOf(name, pj, false)); } catch { /* none */ }
+  const roots = lib ? hierarchyRoots(lib, { top: '' }) : [], fileOf = (mod) => [...(lib?.modules.values() ?? [])].find((x) => String(x.name).toLowerCase() === String(mod).toLowerCase())?.file;
+  let top = setTop ? R.folderTop(roots, fileOf, id) : null;
+  if (top) { try { await setTop(top, fileOf(top)); } catch { top = null; } }
+  return R.addedBackText(id, r.files, top);
+}
+
 // the nodes of the bench `after` not on `before` (a node renamed not one): each one's folder's sources back in the project, its
-// top module its folder's one root (#7570, core/device-remove.js, as the interface's); their lines
+// top module its folder's one root (#7570); their lines
 async function placedBack(name, before, after, renames) {
-  const R = await import('../core/device-remove.js'), lines = [];
+  const lines = [];
   const was = new Set((before?.nodes ?? []).map((n) => n.id));
   for (const n of (after?.nodes ?? []).filter((x) => !was.has(x.id) && !renames.some((r) => r.to === x.id))) {
-    const r = R.addDeviceSourcesBack(await readProject(name), await P.fileTree(name), n.id);
-    if (!r.files.length) continue;
-    await P.updateProject(name, (pj) => ({ ...pj, files: r.pj.files, excluded: r.pj.excluded }));
-    const pj = await readProject(name), { compile } = await import('../core/compile.js'), { hierarchyRoots } = await import('../core/hier-order.js');
-    let lib = null;
-    try { lib = compile(await viewSourcesOf(name, pj, false)); } catch { /* none */ }
-    const roots = lib ? hierarchyRoots(lib, { top: '' }) : [], fileOf = (mod) => [...(lib?.modules.values() ?? [])].find((x) => String(x.name).toLowerCase() === String(mod).toLowerCase())?.file;
     // (a node with a top module, nodeTop's: an FPGA's; another's refused, no top said)
-    let top = n.module ? null : R.folderTop(roots, fileOf, n.id);
-    if (top) { try { await (await import('./mcp-system-top.js')).makeNodeTop(name, top, fileOf(top)); } catch { top = null; } }
-    lines.push(R.addedBackText(n.id, r.files, top));
+    const line = await addBack(name, n.id, n.module ? null : async (top, file) => (await import('./mcp-system-top.js')).makeNodeTop(name, top, file));
+    if (line) lines.push(line);
   }
   return lines;
+}
+
+// a single device's bench (`before`, `after`: its texts or models; #7570, the maintainer's, 2026-12-06): its device taken
+// off, its folder's sources out of the project, its top and test bench unset; a device placed on it empty, its folder's
+// sources back, its top found; their lines
+async function singleBench(name, before, after) {
+  const pj = await readProject(name);
+  if ((await import('../core/project-kind.js')).isSystemProject(pj)) return [];
+  const { benchDevices } = await import('../core/bench-shape.js'), R = await import('../core/device-remove.js');
+  const dev = (m) => benchDevices(m).filter((d) => d.kind !== 'instrument'), was = dev(before), now = dev(after);
+  const gone = was.filter((d) => !now.some((x) => x.id === d.id));
+  if (gone.length) {
+    const r = R.removeDeviceSources(pj, await P.fileTree(name), [R.singleFolder(pj, gone[0].label)], { single: true });
+    if (!r.removed.length) return [];
+    await P.updateProject(name, (x) => ({ ...x, files: r.pj.files, excluded: r.pj.excluded, constraints: r.pj.constraints, top: '', simTop: '' }));
+    return [R.removedText(r.removed[0])];
+  }
+  const id = !was.length && now.length === 1 ? R.placedFolder(pj, await P.fileTree(name), now[0]) : null;
+  const line = id && await addBack(name, id, async (top) => P.updateProject(name, (x) => ({ ...x, top })));
+  return line ? [line] : [];
 }
 
 // a multi-device project's System (its .sys.json read, #6328): { file, system }, or null (a Circuit or an FPGA project's bench
@@ -342,7 +370,7 @@ export const CIRCUIT_TOOLS = [
         }
       }
       // (the bench decides what the project is, #6906: a device placed makes a circuit a single device, a second one a
-      // multi-device project; one taken off stays in the project, nothing deleted)
+      // multi-device project; one taken off stays what it is, nothing deleted, its sources out of the project, #7570)
       const shape = rel === D.BENCH_PATH ? await benchShapeChange(name, text, m) : null;
       if (shape?.plan?.error) throw toolError(`${shape.plan.error} (nothing written)`);
       // (what the project is changed: a version of it kept first, as the interface's Make Single Device, #7536: `versions`
@@ -369,6 +397,7 @@ export const CIRCUIT_TOOLS = [
       }
       await P.writeFile(name, rel, JSON.stringify(m, null, 2));
       if (shape) lines.push(...await applyShape(name, shape));
+      else if (rel === D.BENCH_PATH && !benchOnly) lines.push(...await singleBench(name, text, m));
       // (a device placed again in a folder of its name: its sources back, its top its folder's one root, #7570)
       if (benchOnly) lines.push(...await placedBack(name, D.readSystem(text, { path: rel }).system, D.readSystem(JSON.stringify(m), { path: rel }).system, renames));
       // (a Zynq node's PS program named and not in the project: its starter, as the bench's save writes it, #6674, #6590)

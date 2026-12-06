@@ -239,7 +239,7 @@ columns numbered, a CP132's middle 8 by 8 empty, an FG320's corners. An Intel pa
 Quartus names them (`PIN_A8`…) and its kind in Part info (#6876); the MCP's `set_design_properties` takes such an ordering
 code as its part. Its pins are one step of the grid apart, so that a
 wire reaches each (the package's own pitch is not on the 0.1 inch grid). It is the bench's FPGA as a board is, on the bench alone:
-placed on a circuit's bench it makes the project a single device of its device (#6906); taken off, it stays in the project. Its pins are not simulated yet, and which are supplies is not said (the packages'
+placed on a circuit's bench it makes the project a single device of its device (#6906); taken off, the project stays a single device (its folder kept, its sources out of the project, asked first, #7588). Its pins are not simulated yet, and which are supplies is not said (the packages'
 pinouts are the makers' tables). The MCP's `circuit_parts` gives one by its type.
 
 ## KiCad parts

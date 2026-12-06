@@ -68,7 +68,7 @@ export function renderHierarchy() {
   // (the device's row: its own menu, #5878: Add Source… (#6417), I/O Pin Planning, Check Design, web/js/device-menu.js)
   // (a project is its bench, #6834: its bench's row the project's, named after it, its menu the project's)
   const project = { name: pj.name, mark, select: () => select({ type: 'project' }), as: s => select(s), menu: (e, extra) => projectContextMenu(e, extra) };
-  const top = topRow(treeItem, select, { dev, menu: e => deviceMenu(e, { pins: false }), project });
+  const top = topRow(treeItem, select, { dev, menu: e => deviceMenu(e, { pins: false, remove: true }), project });
   const sysRow = top.fill ? top : null, devItem = top.item;
   const root = top.project ? top.outer ?? top.item : treeItem({ label: pj.name, ico: 'project', open: true, mark, onSelect: project.select, key: 'project', onContext: e => projectContextMenu(e) });
   tree.append(root.li);
