@@ -18,8 +18,8 @@ async function openBench(page, name, components = false) {
   await page.openProject(name);
   await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   await page.waitFor((n) => window.Silinx.project?.name === n && !!window.Silinx.active?.circuitEditor, [name], { what: 'the bench open' });
-  // (a multi-device project's bench opens first as its components, #6590, once its module loads: Try it is the parts'
-  // view's; opened again, the view it was left in)
+  // (a multi-device project's bench opens as its components, #6590, once its module loads, each time it opens (drawn at
+  // once, #7630): Try it is the parts' view's)
   if (components) {
     await page.waitFor((ed) => document.querySelector(`${ed} .circ-comp-btn`)?.classList.contains('active'), [ED], { what: 'its components', timeout: 30000 });
     await page.click(`${ED} .circ-comp-btn`);
@@ -47,7 +47,7 @@ uiTest('#7550 Try it on a bench with boards: the console names them and says the
   assert.equal(await said(page, /its boards \(/), before);
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  await openBench(page, 'TryBoards');
+  await openBench(page, 'TryBoards', true);
   await tryIt(page);
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((x) => x.textContent.endsWith('Experimentar corre as peças do próprio circuito; as suas placas (pico, fpga) e os seus desenhos correm em Emular a Bancada (a tarefa Emular: Bancada ▸ Emular a Bancada)')), [], { what: 'the Portuguese line' });
   await page.click(`${ED} .circ-sim-btn`);
