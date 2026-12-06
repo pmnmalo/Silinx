@@ -28,6 +28,8 @@ import { CONSTRAINTS_FILE } from '/core/flow-files.js';
 import { following } from './collab-state.js';
 import { filesPageItems, openModuleSource, removeFile, removeModule, saveProjectJson, serialOp, setTop, topMenuItem, viewOfModule } from './design.js';
 import { removeItems } from './design-remove.js';   // (its two removals, #7399)
+import { inLibrary } from '/core/system-layout.js';
+import { deviceDir } from '/core/import-source.js';
 
 // the commands of a module's own drawing (its view, not a block of a drawing's HDL), or none
 function ownDrawingCommands(mod, file) {
@@ -44,6 +46,9 @@ export function moduleContextMenu(e, mod, file) {
     designState.hdlToSch?.[file] || designOnly() ? null : editorItem(file),
     { label: 'Rename…', action: () => renameDialog(file, mod) },
     { label: 'Duplicate…', action: () => import('./design-duplicate.js').then(m => m.duplicateDialog(file)) },   // (a copy of its module, #5862)
+    // (the moves between the two scopes, #7430: a device's or the bench's module into the Library; a Library module's use
+    // by a device a copy of its own)
+    ...scopeMoves(e, mod, designState.hdlToSch?.[file] || file),
     // (a drawing's HDL made a source of its own, #7193: web/js/eject-ui.js)
     designState.hdlToSch?.[file] && !designOnly() ? { label: 'Eject', action: () => import('./eject-ui.js').then(m => m.ejectFile(file)) } : null,
     ...removeItems((how) => removeModule(file, how)),   // (after Duplicate, #5897)
@@ -72,6 +77,28 @@ export function moduleContextMenu(e, mod, file) {
     versionsItem(designState.hdlToSch?.[file] || file),
     { label: 'Source Properties…', action: () => wiz.sourceProperties(file) },
   ].filter(Boolean), e.clientX, e.clientY);
+}
+// a module's moves between the two scopes (#7430): Move to Library, a module not the Library's (not a design project's);
+// Make Local Copy, a Library module's, for the device whose branch its row is in, else for one of the devices chosen
+function scopeMoves(e, mod, src) {
+  if (designOnly()) return [];
+  const moves = () => import('./library-moves-ui.js');
+  if (!inLibrary(src)) return [{ label: 'Move to Library', action: () => moves().then(m => m.moveToLibraryCmd(mod)) }];
+  const node = deviceOfRow(e?.target);
+  if (node) return [{ label: 'Make Local Copy', action: () => moves().then(m => m.makeLocalCopyCmd(mod, node)) }];
+  const devices = [...new Set((filesState.fileTree || []).map(f => f.split('/')).filter(s => s.length > 1 && !/^(src|sim|constraints|lib|labs|build)$/i.test(s[0])).map(s => s[0]))].sort();
+  return devices.length ? [{ label: 'Make Local Copy', submenu: devices.map(d => ({ label: d, raw: true, action: () => moves().then(m => m.makeLocalCopyCmd(mod, d)) })) }] : [];
+}
+// the device whose branch of the tree the element `el` is in: a System's node's id, a single device's folder; null (the
+// Library's row, the project's)
+function deviceOfRow(el) {
+  for (let li = el?.closest?.('li'); li; li = li.parentElement?.closest('li')) {
+    const key = li.querySelector(':scope > .row')?.dataset.key ?? '';
+    if (key === 'library') return null;
+    if (key.startsWith('node:')) return key.split(':').pop();
+    if (key === 'device') return deviceDir(S.project);
+  }
+  return null;
 }
 // a source's Versions… (#6529): the versions that changed its file (none on a follower's page: the owner keeps them)
 const versionsItem = file => (following() ? null : { label: 'Versions…', action: () => import('./versions.js').then(m => m.fileVersionsDialog(file)) });

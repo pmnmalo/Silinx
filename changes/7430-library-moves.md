@@ -1,0 +1,5 @@
+In short:
+- A module's menu moves it between a device and the Library: Move to Library, and Make Local Copy (a device's own copy of a Library module). One Undo takes either back.
+
+In detail:
+- The moves between the two scopes (#7430, phase E): core/library-moves.js. Move to Library: a device's or the bench's module moved into lib/, its drawing, HDL file and symbol, its tb_<module> test benches into lib/sim/, the drawing's link followed, its device listing it in its Modules; refused when it is the Library's already or lib/ has a file of its name. Make Local Copy: a Library module's use by one device made a copy of its own, <module>_<device> in its folder (its drawing linked to its own HDL), its instances in the device's HDL files and schematics renamed, its listing dropped. On a module's row's menu (Make Local Copy for the device whose branch the row is in, else a device chosen), one command with one Undo, the console saying what was done; the MCP's move_to_library and make_local_copy (the files set). Portuguese; the user guide and the MCP guide.
