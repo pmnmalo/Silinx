@@ -35,6 +35,7 @@ import { browserGit } from './git-browser.js';
 import { renamedMessage } from '../../core/project-rename.js';
 import { defaultUcf } from '../../core/import-source.js';
 import { backupKey, backupRecord, sawProject, recordProjectBackup, moveProjectBackup, forgetProjectBackup } from './backup-record.js';
+import { bitMadeTime, FIXED_BIT_TIME } from '../../core/bit-time.js';
 import { browserStore, folderStore, projectOps, copyProjects, emptyProjectJson, projectFromZip, bundleEntries, safePath, saveBuildResults, readBuildResults, BUILD_VIEW, DEV_SITE } from './project-store.js';
 
 const fail = msg => { throw new Error(msg); };
@@ -251,7 +252,8 @@ function keepModels(rep, earlier, b) {
 // build/reports.json's shape (server/open-flow.js openReports) from the flow's report
 function reportsOf(pj, r) {
   const out = { generatedAt: new Date().toISOString(), top: pj.top, device: pj.device || null, source: 'open', synthesis: r.synthesis, map: r.map, par: r.par, timing: r.timing, capture: r.capture,
-    bit: r.bit ? { ...r.bit, header: { design: `${pj.top}.ncd`, part: `${String(pj.device.part).replace(/^xc/i, '')}${pj.device.package}` } } : undefined,
+    // (its header's date the Silinx toolchain's fixed one: when it was made, now, #7538)
+    bit: r.bit ? { ...r.bit, mtime: new Date().toISOString(), header: { design: `${pj.top}.ncd`, part: `${String(pj.device.part).replace(/^xc/i, '')}${pj.device.package}`, ...FIXED_BIT_TIME } } : undefined,
     prom: r.prom, pinsUcf: r.pinsUcf, simModels: r.simModels || {}, files: r.files || {} };
   out.summary = { synthesized: !!out.synthesis, mapped: !!out.map, routed: out.par ? out.par.routed : null, timingMet: out.timing ? out.timing.met : null,
     maxFreqMHz: out.timing?.maxFreqMHz ?? null, utilization: out.map?.summary || null, bitstream: !!out.bit };
@@ -518,7 +520,8 @@ export const api = {
     const bit = top && await bitOf(name, `build/${top}.bit`), hd = bit && bitHeader(bit);
     // (an ECP5's .bit, ecppack's: no Xilinx header, its size, #2298)
     if (bit && !hd && openOnlyDevice((await projectJson(name)).device)) return { available: true, size: bit.length, ecp5: true };
-    return hd ? { available: true, designName: hd.design, part: `${hd.part}${hd.package}`, date: hd.date, time: hd.time } : { available: false, reason: 'no bitstream in this browser' };
+    // (the Silinx toolchain's fixed header date: when the build made it, #7538)
+    return hd ? { available: true, designName: hd.design, part: `${hd.part}${hd.package}`, ...bitMadeTime(hd, (await savedBuild(name))?.report?.bit?.mtime) } : { available: false, reason: 'no bitstream in this browser' };
   },
   // { project, bitfile, bitData? (a .bit chosen from the disk), board, force }: the board's USB driver by its board and the file
   // (core/usb-program.js: the Adept's, an iCE40's flash, an FT2232H's JTAG for the 7-series and the Gowin, #2298)
