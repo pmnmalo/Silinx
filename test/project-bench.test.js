@@ -212,7 +212,9 @@ test('#6838 the MCP\'s set_design_properties on another board: the bench\'s boar
   const r = await call('set_design_properties', { project: 'ToNexys', board: 'nexys2' });
   assert.equal(r.isError, false, r.text);
   assert.ok(r.text.split('\n').includes(`its bench ${BENCH_PATH}: its Digilent Basys2 the Digilent Nexys2 now, where it was`), r.text);
-  assert.deepEqual(parts(await P.readFile('ToNexys', BENCH_PATH)), ['F1 fpga-nexys2 basys2']);   // (its part named by its device's folder, #7013: basys2's still)
+  // (its part named by its device's folder, #7013, which follows its board, #7410, #7438: nexys2/)
+  assert.ok(r.text.split('\n').includes('Its device\'s folder basys2/ renamed nexys2/ with its board.'), r.text);
+  assert.deepEqual(parts(await P.readFile('ToNexys', BENCH_PATH)), ['F1 fpga-nexys2 nexys2']);
   // (the same board again: nothing said, nothing written)
   const again = await call('set_design_properties', { project: 'ToNexys', board: 'nexys2' });
   assert.doesNotMatch(again.text, /its bench/);
