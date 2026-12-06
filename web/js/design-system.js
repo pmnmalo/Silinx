@@ -66,7 +66,8 @@ const boardName = n => (n.kind === 'mcu' ? mcuBoard(n.board)?.name : S.devices?.
 export function fileDevices() {
   if (!systemProject()) { const k = designOnly() ? 'design' : 'fpga'; return () => k; }
   const { nodes } = shownNodes(), ids = nodes.map(n => n.id);
-  return path => { const id = nodeOfPath(path, ids); return id == null ? 'fpga' : deviceKind(nodes.find(n => n.id === id)); };
+  // (a node's circuit first: the bench's at the project's root, in no folder, #7426)
+  return path => { const id = nodes.find(n => n.circuit === path)?.id ?? nodeOfPath(path, ids); return id == null ? 'fpga' : deviceKind(nodes.find(n => n.id === id)); };
 }
 
 /** The folder of the open multi-device project's first microcontroller node (#5488: its id), or null. */
