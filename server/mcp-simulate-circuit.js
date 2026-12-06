@@ -33,7 +33,9 @@ export async function simulateCircuitFile(m0, steps, base, hdl = {}, { ngspice =
   const leds = () => sim.outputs();
   // (a modelled part whose module cannot run live: said, its pins driving nothing, #4284)
   const notLive = checked.filter((d) => d.severity === 'warning' && /cannot run in Try it/.test(d.message)).map((d) => d.message);
-  const lines = [`${base} from time 0, ${steps.length} step(s):`, ...notLive.map((w) => `WARNING: ${w}`)], rows = [], warnings = [...notLive];
+  // (its boards not run here, as Try it's console says, #7550: Emulate Bench's)
+  const boards = (await import('../core/circuit-parts.js')).boardsNote(m);
+  const lines = [`${base} from time 0, ${steps.length} step(s):`, ...(boards ? [boards] : []), ...notLive.map((w) => `WARNING: ${w}`)], rows = [], warnings = [...notLive];
   const first = sim.run();
   // (a device's own warnings too, once each, as Try it's console says them: a servo's pulses, a stepper's stalls, #5476)
   let said = 0;

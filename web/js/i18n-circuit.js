@@ -642,6 +642,8 @@ export const CIRCUIT_PT_PATTERNS = [
   [/^(.+) cannot be moved there: it would land on the leads of (.+), joining them$/, 'Não é possível mover $1 para aí: ficaria sobre os terminais de $2, ligando-os'],
   // (the editor's messages in the console: a wire, its properties, Try it's, #5164)
   [/^The circuit cannot be simulated: ([\s\S]+)$/, 'O circuito não pode ser simulado: $1'],
+  // (a bench's boards: Emulate Bench's, #7550)
+  [/^Try it runs the circuit's own parts; its boards \((.+)\) and their designs run in Emulate Bench \(the Emulate task: Bench ▸ Emulate Bench\)$/, 'Experimentar corre as peças do próprio circuito; as suas placas ($1) e os seus desenhos correm em Emular a Bancada (a tarefa Emular: Bancada ▸ Emular a Bancada)'],
   [/^Short circuit at (\S+) ns: (.+) driven to 0 and 1 at once$/, 'Curto-circuito aos $1 ns: $2 levado a 0 e a 1 ao mesmo tempo'],
   [/^The circuit oscillates: still changing (\S+) ns after (\S+) ns \((.*)\)$/, 'O circuito oscila: ainda a mudar $1 ns depois de $2 ns ($3)'],
   [/^(\S+): no clear orthogonal path \(the parts' pins and the other wires in the way\): drawn straight there$/, '$1: nenhum caminho ortogonal livre (os pinos das peças e os outros fios no caminho): desenhado a direito aí'],
