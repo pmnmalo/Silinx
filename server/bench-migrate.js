@@ -3,7 +3,7 @@
 // core/bench-migrate.js): its version kept first ('before-migrate'), its bench written, its System document removed. A
 // project not trusted (imported, cloned: the user's to open as it is) or one its migration refuses (a board with no bench
 // part) stays on its System document. A single device project's bench of before, shield/shield.circ.json, is renamed
-// bench/bench.circ.json the same way (#6788). A Circuit project or an FPGA single device project with no bench gets its bench
+// bench.circ.json the same way (#6788). A Circuit project or an FPGA single device project with no bench gets its bench
 // (#6834, core/project-bench.js: its version kept first, as a System's). A single device's project of before, its files
 // at its root, moved into its device's folder (#7013, core/device-folder.js singleDeviceLayout: its version kept first),
 // said by the project's opening (its `moved` line). The project's opening (GET /projects/:p) and the MCP's tools run it; its
@@ -30,12 +30,19 @@ async function migrate(P, name) {
   return openMigration({
     name, project: pj, files: await P.fileTree(name),
     deviceFolders: process.env.SILINX_DEVICE_FOLDERS === '1',   // (bin/silinx.js's: the tests of before run with it off)
-    read: (f) => P.readFile(name, f), older: () => olderDescription(P, name), keepVersion: versionBefore,
+    read: (f) => P.readFile(name, f), older: () => olderDescription(P, name), version: () => storedVersion(P, name), keepVersion: versionBefore,
     writeProject: (j) => P.writeProject(name, j), writeFile: (f, t) => P.writeFile(name, f, t),
     renameFile: (from, to) => P.renameFile(name, from, to), deleteFile: (f) => P.deleteFile(name, f),
     // (the document's name kept, out of the project's files: a tool given it reads the bench, mcp-util.js systemFileArg)
     migrated: (m) => writeOwn(P.projectDir(name), MIGRATED, JSON.stringify(m)),
   });
+}
+
+// the version of the project `name`'s silinx.json as stored (#7426: its layout's migration by it), 1 when none is said
+async function storedVersion(P, name) {
+  const { parseDescription } = await import('../core/project-json.js');
+  const { versionField } = await import('../core/doc-envelope.js');
+  try { return versionField(parseDescription(await fsp.readFile(path.join(P.projectDir(name), 'silinx.json'), 'utf8'), { migrate: false })) ?? 1; } catch { return 1; }
 }
 
 // whether the project `name`'s silinx.json is in an older format (its first write keeps a version of it, #5907)

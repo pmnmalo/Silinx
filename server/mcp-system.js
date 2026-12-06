@@ -65,7 +65,7 @@ async function checkSystemFile(name, file, text) {
 // a System document of the project read: { text, system }, or the tool's error (not a System, unreadable)
 async function readSystemFile(name, file) {
   if (!systemsOn()) throw toolError(SYSTEMS_OFF);   // (Systems not in a release yet, #5202)
-  if (!isSystemSource(file)) throw toolError(`'${file}' is not a System's bench (bench/bench.circ.json) nor a System document of before (.sys.json)`);
+  if (!isSystemSource(file)) throw toolError(`'${file}' is not a System's bench (bench.circ.json) nor a System document of before (.sys.json)`);
   file = await systemFileArg(name, file);   // (a multi-device project of before migrated onto its bench first, #6477)
   const text = await projectText(name, file, `no System '${file}' in the project '${name}'`);
   const r = readSystem(text, { path: file, project: name });
@@ -114,7 +114,7 @@ export async function systemCheck(name, file) {
 const CHECK_SYSTEM_GONE = 'WARNING: check_system is deprecated (#6590): check_drawing on the bench.';
 const SYS_FILE = STR('The System document (.sys.json).');
 /** edit_system's error (#6590): what replaced it. */
-export const EDIT_SYSTEM_GONE = 'gone (#6590): a multi-device project\'s nodes are its bench\'s parts (bench/bench.circ.json), edited by edit_circuit: add (a board or an instrument), set (a part\'s settings: firmware, module…; label renames its node), interface (a board\'s interfaces added, changed, removed), cable (a link), delete; a processor board\'s bench made by run_process add_bench';
+export const EDIT_SYSTEM_GONE = 'gone (#6590): a multi-device project\'s nodes are its bench\'s parts (bench.circ.json), edited by edit_circuit: add (a board or an instrument), set (a part\'s settings: firmware, module…; label renames its node), interface (a board\'s interfaces added, changed, removed), cable (a link), delete; a processor board\'s bench made by run_process add_bench';
 
 export const SYSTEM_TOOLS = [
   {

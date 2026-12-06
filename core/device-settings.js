@@ -31,7 +31,7 @@ export function settingsPart(m) {
 
 /**
  * The project `pj` (its silinx.json, read) as the project is in memory: the settings its silinx.json has not (format 3) read
- * from its bench's single device part (`benchText` the text of bench/bench.circ.json, or null); `pj` itself when there is
+ * from its bench's single device part (`benchText` the text of bench.circ.json, or null); `pj` itself when there is
  * nothing to fill (a project of before, no bench, no such part).
  */
 // whether the project `pj`'s settings may be its single device's part's: an FPGA project (not a circuit's, a System's nor a

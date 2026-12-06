@@ -711,8 +711,8 @@ export const CIRCUIT_PT_PATTERNS = [
     (m, p, x, k, i, max, r) => `${p}${x ? ` (o seu LED ${k})` : ''}: ${i} mA através dele, mais do que um LED aguenta (${max} mA): falta uma resistência limitadora de corrente em série (cerca de ${r} Ω a partir de 5 V)`],
   [/^(\S+) \((.+)\) joins nothing$/, (m, p, d) => `${p} (${CIRCUIT_PT[d] ?? title(d)}) não liga a nada`],
   // (a board, a shield or an instrument on a circuit other than the bench, #6809: the Check's warning, a placing refused)
-  [/^(?:(\S+) \((.+)\)|(.+)): only the project's bench \(bench\/bench\.circ\.json\) holds boards, shields and instruments, not another circuit \((.+)\)$/,
-    (m, p, d, t, c) => `${p ? `${p} (${d})` : t}: só a bancada do projeto (bench/bench.circ.json) tem placas, shields e instrumentos, não outro circuito (${c})`],
+  [/^(?:(\S+) \((.+)\)|(.+)): only the project's bench \(bench\.circ\.json\) holds boards, shields and instruments, not another circuit \((.+)\)$/,
+    (m, p, d, t, c) => `${p ? `${p} (${d})` : t}: só a bancada do projeto (bench.circ.json) tem placas, shields e instrumentos, não outro circuito (${c})`],
   [/^(\S+) never lights: its anode and its cathode are joined$/, '$1 nunca acende: o seu ânodo e o seu cátodo estão ligados'],
   [/^(\S+) never lights: it is the wrong way round \((.+)\)$/, (m, p, w) => `${p} nunca acende: está ao contrário (${w.replace("its anode on the supply's −", 'o seu ânodo no − da fonte').replace("its cathode on the supply's +", 'o seu cátodo no + da fonte')})`],
   [/^(\S+) never lights: its common cathode is on the supply's \+ \(a common anode display's place\)$/, '$1 nunca acende: o seu cátodo comum está no + da fonte (o lugar de um mostrador de ânodo comum)'],

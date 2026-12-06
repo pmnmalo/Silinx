@@ -47,7 +47,7 @@ const BOARDS = {
       ...inputs(['GPIO2', 'GPIO42', 'GPIO41', 'GPIO40'], ['GPIO39', 'GPIO21', 'GPIO47', 'GPIO48']),
       ...['GPIO9', 'GPIO10', 'GPIO11', 'GPIO12', 'GPIO13', 'GPIO14'].map((g, i) => [`B.${g}`, `LCD1.${LCD_PINS[i]}`, 'orange']),
     ],
-    shield: `# the shield (bench/bench.circ.json): LD0..LD7 on GPIO4, 5, 6, 7, 15, 18, 8, 1, BTN0..BTN3 on GPIO2, 42, 41, 40
+    shield: `# the shield (bench.circ.json): LD0..LD7 on GPIO4, 5, 6, 7, 15, 18, 8, 1, BTN0..BTN3 on GPIO2, 42, 41, 40
 # (1 while pressed: pull-downs on the shield), SW0..SW3 on GPIO39, 21, 47, 48 (1 when on), the LCD 16x2 on GPIO9 (RS),
 # GPIO10 (E), GPIO11, 12, 13 and 14 (D4..D7), its RW on GND
 LEDS = [Pin(n, Pin.OUT) for n in (4, 5, 6, 7, 15, 18, 8, 1)]
@@ -72,7 +72,7 @@ SWS = [Pin(n, Pin.IN, 0) for n in (39, 21, 47, 48)]
       ...inputs(['GPIO0', 'GPIO1', 'GPIO3', 'GPIO4'], ['GPIO5', 'GPIO6', 'GPIO7', 'GPIO8']),
       ...['QA', 'QB', 'QC', 'QD', 'QE', 'QF'].map((q, i) => [`U1.${q}`, `LCD1.${LCD_PINS[i]}`, 'orange']),
     ],
-    shield: `# the shield (bench/bench.circ.json): two 74HC595s in a chain, SER on GPIO2, SRCLK on GPIO10, RCLK on GPIO9: U2's
+    shield: `# the shield (bench.circ.json): two 74HC595s in a chain, SER on GPIO2, SRCLK on GPIO10, RCLK on GPIO9: U2's
 # QA..QH LD0..LD7, U1's QA..QF the LCD 16x2's RS, E and D4..D7 (its RW on GND); BTN0..BTN3 on GPIO0, 1, 3, 4 (1 while
 # pressed: pull-downs on the shield), SW0..SW3 on GPIO5, 6, 7, 8 (1 when on)
 SER, SRCLK, RCLK = Pin(2, Pin.OUT), Pin(10, Pin.OUT), Pin(9, Pin.OUT)
@@ -166,7 +166,7 @@ export function boardExamples(root = ROOT) {
       const dir = `examples/${n}-${k}`, pj = JSON.parse(read('silinx.json'));
       files[`${dir}/silinx.json`] = `${JSON.stringify({ ...pj, name: `${n}-${k}`, board: BOARDS[k].board }, null, 2)}\n`;
       files[`${dir}/${k}/main.py`] = program(read('esp32/main.py'), k);
-      files[`${dir}/bench/bench.circ.json`] = `${JSON.stringify(bench(n, k, JSON.parse(read('bench/bench.circ.json'))), null, 2)}\n`;
+      files[`${dir}/bench.circ.json`] = `${JSON.stringify(bench(n, k, JSON.parse(read('bench.circ.json'))), null, 2)}\n`;
       // (its stimulus: its node's console)
       if (pj.system?.simulate?.stimulus) {
         const s = pj.system.simulate.stimulus;

@@ -20,7 +20,7 @@ export async function makeSystemTop(file = null, title = what) {
   const why = systemTopRefusal(pj);
   if (why) return commandError(title, why);
   const sys = file || systemFileOf(filesState.fileTree || []) || null;
-  if (!sys) return commandError(title, `the multi-device project '${pj.name}' has no bench (bench/bench.circ.json)`);
+  if (!sys) return commandError(title, `the multi-device project '${pj.name}' has no bench (bench.circ.json)`);
   const r = toSystemTop(pj, sys);
   try {
     const saved = { ...r.pj };

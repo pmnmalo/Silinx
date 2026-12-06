@@ -67,10 +67,10 @@ export async function folderWithBoard(before) {
   const move = folderForTarget(before, S.project, filesState.fileTree || []);
   if (!move) return false;
   // (its bench's device named as its folder first: the project read again as the folder moves finds them together)
-  const had = (filesState.fileTree || []).includes('bench/bench.circ.json') ? await api.readFile(S.project.name, 'bench/bench.circ.json') : null;
+  const had = (filesState.fileTree || []).includes('bench.circ.json') ? await api.readFile(S.project.name, 'bench.circ.json') : null;
   const bench = had == null ? null : renamedBenchDevice(had, move.from, move.to);
-  if (bench) await api.writeFile(S.project.name, 'bench/bench.circ.json', bench);
-  if (!await moveFolder(move.from, move.to)) { if (bench) await api.writeFile(S.project.name, 'bench/bench.circ.json', had); return false; }
+  if (bench) await api.writeFile(S.project.name, 'bench.circ.json', bench);
+  if (!await moveFolder(move.from, move.to)) { if (bench) await api.writeFile(S.project.name, 'bench.circ.json', had); return false; }
   appLog(folderMovedLine(move, !!S.project.board), 'info');
   return true;
 }

@@ -1,5 +1,5 @@
 // Silinx - the document a new project made from an example opens on (#6786): its circuit. Its top's circuit (an FPGA
-// example's breadboard), else the bench (bench/bench.circ.json: every project's since #6834; shield/shield.circ.json, a
+// example's breadboard), else the bench (bench.circ.json: every project's since #6834; shield/shield.circ.json, a
 // single device project's of before till it opens, #6788), else in a Circuit project its first circuit; none for a project with
 // none (a processor board's program, as before). New Project's (web/js/wizards.js, web/js/processor-new.js) and the MCP's
 // new_project_from_example.

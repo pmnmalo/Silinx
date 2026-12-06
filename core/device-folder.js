@@ -67,7 +67,7 @@ export function singleDeviceLayout(pj, files = [], texts = {}) {
   // list among them, #7331: src/gcd.c of a test design whose list is empty)
   // (an exercise's own files with it, #7349: its reference, test benches and vectors where it names them)
   const theirs = new Set(files.filter((f) => EXERCISE_RE.test(f)).flatMap((f) => exerciseFiles(f, texts[f] ?? '')));
-  const owned = [...new Set([...ownedOf(pj, files), ...files.filter((f) => DEVICE_SUBS.test(String(f)))])].filter((f) => !relInNode(f, BENCH_PATH.split('/')[0]) && !theirs.has(f));
+  const owned = [...new Set([...ownedOf(pj, files), ...files.filter((f) => DEVICE_SUBS.test(String(f)))])].filter((f) => f !== BENCH_PATH && !relInNode(f, 'bench') && !theirs.has(f));   // (its bench's, at the root or in bench/ of format 3, #7426)
   const label = String(part.label ?? '');
   if (isName(label) && owned.every((f) => relInNode(f, label) != null)) return null;
   const roots = [...new Set(files.map((f) => String(f).split('/')[0]))];
