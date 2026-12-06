@@ -9,10 +9,10 @@ const P = 20;
 
 /** The cables `list` (circuit-cables-ui.js's: { cable, label, wires: [{ signal, from, to }] }) drawn, appended to g;
  *  `sel` the selection. */
-export function drawCables(g, list, sel) {
+export function drawCables(g, list, sel, many = null) {
   for (const c of list ?? []) {
     if (!c.wires.length) continue;
-    const e = sv('g', { class: `circ-cable${sel?.kind === 'cable' && sel.id === c.cable ? ' circ-sel' : ''}`, 'data-kind': 'cable', 'data-id': c.cable });
+    const e = sv('g', { class: `circ-cable${(sel?.kind === 'cable' && sel.id === c.cable) || many?.has(c.cable) ? ' circ-sel' : ''}`, 'data-kind': 'cable', 'data-id': c.cable });
     // (the bundle's bow: its wires' middles, pulled a little off the straight line, the same way for all)
     const pts = c.wires.map((w) => [[w.from.x * P, w.from.y * P], [w.to.x * P, w.to.y * P]]);
     const mid = pts.reduce(([x, y], [[ax, ay], [bx, by]]) => [x + (ax + bx) / 2 / pts.length, y + (ay + by) / 2 / pts.length], [0, 0]);

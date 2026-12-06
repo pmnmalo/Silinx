@@ -13,14 +13,14 @@ import { statusLine } from './status-line.js';
 export function mountCircuitToolbar(ctx) {
   const { root, btn, sep, setTool, deleteSelection, rotateSelection, check, toggleSim, toggleComponents, zoomBtn, fit, keepBox, insideBox, more, templates } = ctx;
   const tools = {
-    select: toolIcon('select', 'select', 'Select and move (drag the background to pan, wheel to zoom)', () => setTool('select'), 'circ-tool'),
+    select: toolIcon('select', 'select', 'Select and move (a box dragged on the background selects several items, Shift + click adds or takes off one; wheel to zoom)', () => setTool('select'), 'circ-tool'),
     // (a multi-device project's bench's communication cable, #6328: circuit-cables-ui.js; hidden on another circuit)
     cable: toolWide('wire', 'Cable', 'Join two boards by a communication cable: click a board and choose its interface (a UART, an SPI, an I²C, a GPIO), then another board and one of that kind (Esc: none)', () => setTool('cable'), 'circ-tool circ-cable-tool'),
     wire: toolWide('wire', 'Wire', 'Draw a wire: click its start on a pin or a hole, then its end (the points between: where it goes through); it is made in the ⋮ menu\'s wire style, routed when Orthogonal (double click or Esc: end it there)', () => setTool('wire'), 'circ-tool'),
   };
   // (a typical setup inserted, #7056: a breadboard and its supply, switches and LEDs, an assembly of ICs)
   const tplBtn = toolWide('template', 'Templates…', 'Insert a typical setup: a breadboard and its supply, switches and LEDs, a display, a counter…', () => templates(), 'circ-edit circ-templates-btn');
-  const rotBtn = toolIcon('rotate', 'rotate', 'Turn the selected part a quarter clockwise (R)', () => rotateSelection(), 'circ-edit');
+  const rotBtn = toolIcon('rotate', 'rotate', 'Turn the selection a quarter clockwise (R)', () => rotateSelection(), 'circ-edit');
   const delBtn = toolIcon('delete', 'del', 'Delete the selection (Del)', () => deleteSelection(), 'asm-danger');
   const checkBtn = toolWide('check', 'Check', 'Check the circuit: short circuits, unpowered ICs, floating inputs, parts and wires that join nothing', () => check(), 'circ-check');
   const simBtn = toolWide('sim', 'Try it', 'Try it: click a switch to flip it, press a button to hold it; the LEDs and each pin\'s level show the circuit working', () => toggleSim(), 'circ-sim-btn try-btn');

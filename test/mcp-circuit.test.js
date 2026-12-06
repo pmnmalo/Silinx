@@ -150,6 +150,31 @@ test('edit_circuit: a breadboard moved with its parts, its wires kept or not; a 
   await fails('edit_circuit', { project: 'c', path: P, operations: [{ op: 'wires', style: 'wavy' }] }, 'operation 0 (wires): style: direct, orthogonal, curved (nothing written)');
 });
 
+test('#7518 edit_circuit: several items moved, turned, copied and deleted together (ids), as the editor\'s selection; refusals, nothing written', async () => {
+  const P = 'xc3s250e/src/selection.circ.json', m = () => JSON.parse(read(P));
+  await ok('write_file', { project: 'c', path: P, text: JSON.stringify({ ...halfAdder(), name: 'selection' }, null, 2) });
+  const at = (id) => { const p = m().parts.find((x) => x.id === id); return [p.x, p.y, p.rot ?? 0]; };
+  // the switches moved together: their wires to the board follow their ends, nothing else changes
+  let r = await ok('edit_circuit', { project: 'c', path: P, operations: [{ op: 'move', ids: ['S1', 'S2'], by: [-3, 2] }] });
+  assert.deepEqual([r.text.split('\n')[0], r.data.errors, r.data.warnings], ['S1, S2 moved', [], []]);
+  assert.deepEqual([at('S1'), at('S2')], [[-9, 11, 0], [-9, 12, 0]]);
+  assert.deepEqual(m().wires.find((w) => w.id === 'wb1').points, [[-9, 12], [-5, 10], [-5, 11], [5, 11]]);
+  // the LEDs turned together about D1's pin 1, then copied with the wire between nothing (their own wires to the rail)
+  r = await ok('edit_circuit', { project: 'c', path: P, operations: [{ op: 'rotate', ids: ['D1', 'D2'] }, { op: 'copy', ids: ['S1', 'S2'], by: [0, 4] }] });
+  assert.deepEqual(r.text.split('\n').slice(0, 2), ['D1, D2 turned', 'S1, S2 copied: S3, S4']);
+  assert.deepEqual([at('D1'), at('D2'), at('S3'), at('S4')], [[24, 2, 1], [24, 4, 1], [-9, 15, 0], [-9, 16, 0]]);
+  // deleted together: the copies, one edit
+  r = await ok('edit_circuit', { project: 'c', path: P, operations: [{ op: 'delete', ids: ['S3', 'S4'] }] });
+  assert.equal(r.text.split('\n')[0], 'S3, S4 deleted');
+  assert.deepEqual(m().parts.map((p) => p.id), ['BB1', 'P1', 'U1', 'U2', 'S1', 'S2', 'D1', 'D2']);
+  // refused, nothing written: an unknown item, a part landing on another's leads, a move that is not [dx, dy]
+  const before = read(P);
+  await fails('edit_circuit', { project: 'c', path: P, operations: [{ op: 'delete', ids: ['S1', 'Q9'] }] }, 'operation 0 (delete): no part, wire or cable Q9 in the circuit (nothing written)');
+  await fails('edit_circuit', { project: 'c', path: P, operations: [{ op: 'move', ids: ['U1'], by: [9, 0] }] }, 'operation 0 (move): U1 cannot be moved there: it would land on the leads of U2, joining them (nothing written)');
+  await fails('edit_circuit', { project: 'c', path: P, operations: [{ op: 'move', ids: ['S1', 'S2'], at: [0, 0] }] }, 'operation 0 (move): by: a move [dx, dy] in grid steps (nothing written)');
+  assert.equal(read(P), before);
+});
+
 test('edit_circuit: a wire\'s colour set, as its Properties\' Colour (#4121); an unknown wire, colour or property refused, nothing written', async () => {
   const P = 'xc3s250e/src/colours.circ.json', m = () => JSON.parse(read(P));
   await ok('write_file', { project: 'c', path: P, text: JSON.stringify({ ...halfAdder(), name: 'colours' }, null, 2) });

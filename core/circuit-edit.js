@@ -30,8 +30,8 @@ export function pointOf(m, at) {
   return q ? [q.x, q.y] : { error: `'${s}': ${p.id} (${p.type}) has no pin ${r[2]} (its pins: ${partPins(p).map((x) => (String(x.n) === x.name ? x.name : `${x.n} ${x.name}`)).join(', ')})` };
 }
 
-const edit = (m, f) => { const c = clone(normalizeCircuit(m)); const e = f(c); return e ? { error: e } : { model: normalizeCircuit(c) }; };
-const partIn = (c, id) => c.parts.find((p) => p.id.toLowerCase() === String(id ?? '').toLowerCase());
+export const edit = (m, f) => { const c = clone(normalizeCircuit(m)); const e = f(c); return e ? { error: e } : { model: normalizeCircuit(c) }; };
+export const partIn = (c, id) => c.parts.find((p) => p.id.toLowerCase() === String(id ?? '').toLowerCase());
 // a shield's place (#6321): on the board it fits within SNAP steps of `pt`, turned as it is (its pins on the board's
 // header's), else `pt`
 function snapped(c, type, pt, rot = 0) {
@@ -64,20 +64,21 @@ export function addPart(m, { type, at, rot = 0, label, id, props = null } = {}) 
 
 // ------------------------------------------------------------------ moves that keep the connections (#4059, #4065)
 // a part and what it carries: a breadboard's, the parts with a pin in one of its holes; a board's, the shields on it (#6321)
-function carried(c, p) {
+export function carried(c, p) {
   if (partDefOf(p)?.kind === 'board') return [p, ...c.parts.filter((x) => shieldFits(partDefOf(x), partDefOf(p)) && x.x === p.x && x.y === p.y && (x.rot || 0) === (p.rot || 0))];
   if (partDefOf(p)?.kind !== 'breadboard') return [p];
   const holes = new Set(partHoles(p).map((q) => `${q.x},${q.y}`));
   return [p, ...c.parts.filter((x) => x !== p && partDefOf(x)?.kind !== 'breadboard' && partPins(x).some((q) => holes.has(`${q.x},${q.y}`)))];
 }
 // the parts `ps` moved by f (a grid point's new place), `rot` quarter turns more; the wires' ends on their pins and holes
-// follow when `keep` (a wire with both ends there moved whole, its bends too, kept or not: it goes with them)
-function carry(c, ps, f, rot, keep) {
+// follow when `keep` (a wire with both ends there moved whole, its bends too, kept or not: it goes with them; so is a wire
+// of `whole`, a selection's, #7518)
+export function carry(c, ps, f, rot, keep, whole = null) {
   const on = new Set(ps.flatMap((p) => [...partPins(p), ...partHoles(p)]).map((q) => `${q.x},${q.y}`));
   for (const p of ps) { [p.x, p.y] = f([p.x, p.y]); if (rot) p.rot = (((p.rot || 0) + rot) % 4 + 4) % 4; }
   for (const w of c.wires) {
     const ends = [w.points[0], w.points[w.points.length - 1]].map(([x, y]) => on.has(`${x},${y}`));
-    if (ends[0] && ends[1]) w.points = w.points.map(f);
+    if ((ends[0] && ends[1]) || whole?.has(w)) w.points = w.points.map(f);
     else if (keep && ends[0]) w.points[0] = f(w.points[0]);
     else if (keep && ends[1]) w.points[w.points.length - 1] = f(w.points[w.points.length - 1]);
   }
@@ -87,7 +88,7 @@ function carry(c, ps, f, rot, keep) {
 // moved breadboard's hole under it, a contact the move would make (a lead in a breadboard's hole not moved is how a part
 // goes on it); none when a lead stays where it was; a shield's pin on its board's header pin of the same name is how it
 // goes on the board (#6321)
-function landsOn(c, ps, f) {
+export function landsOn(c, ps, f) {
   const lead = (p) => partDefOf(p)?.kind === 'breadboard' ? partHoles(p) : partPins(p);
   const at = new Map();   // a moved lead's new point -> { part, pin }
   for (const p of ps) for (const q of lead(p)) { const n = f([q.x, q.y]); if (n[0] !== q.x || n[1] !== q.y) at.set(n.join(','), { p, q }); }
@@ -137,10 +138,10 @@ export function copyParts(m, id) {
 }
 
 /** A copy pasted, moved by [dx, dy] (default: 2 steps right and down), each part and wire a new id, a label taken left
- *  out: { model, ids }. */
+ *  out: { model, ids, wireIds } (the parts' new ids, the wires'). */
 export function pasteParts(m, clip, by = [2, 2]) {
   if (!Array.isArray(clip?.parts) || !clip.parts.length) return { error: 'nothing to paste' };
-  const ids = [];
+  const ids = [], wireIds = [];
   const r = edit(m, (c) => {
     if (!Array.isArray(by) || by.length !== 2 || !by.every(Number.isInteger)) return 'by: a move [dx, dy] in grid steps';
     for (const q of clip.parts) {
@@ -151,10 +152,10 @@ export function pasteParts(m, clip, by = [2, 2]) {
       c.parts.push(p);
       ids.push(p.id);
     }
-    for (const w of clip.wires || []) c.wires.push({ ...clone(w), id: newId(c, 'wire'), points: w.points.map(([x, y]) => [x + by[0], y + by[1]]) });
+    for (const w of clip.wires || []) { const id = newId(c, 'wire'); c.wires.push({ ...clone(w), id, points: w.points.map(([x, y]) => [x + by[0], y + by[1]]) }); wireIds.push(id); }
     return null;
   });
-  return r.error ? r : { ...r, ids };
+  return r.error ? r : { ...r, ids, wireIds };
 }
 
 /** A part, a wire, a cable (#6328) or an MQTT link (a broker part's, #6701) deleted (a part's wires and cables stay, as on

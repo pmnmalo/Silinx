@@ -43,6 +43,13 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   part turns a quarter clockwise (R), a breadboard too, drawn turned whole with its labels upright (#4114); there is no mirror. **Cut, Copy and Paste** (#4066) copy the
   selected part (a breadboard with the parts on it and the wires between them), pasted 2 steps right and down, new ids
   given, a label another part has left out.
+- **A selection of several items** (#7518, as the schematic's): with the Select tool a box dragged on the empty canvas
+  selects every part and wire all within it (the view panned by Space, the middle button, two fingers or the trackpad);
+  Shift, Ctrl or Cmd + click adds or takes off one item, a click on one of them selects it alone. Dragged by any of its
+  items, it moves together: the wires between its parts and the selected ones whole, a wire to a part not moved following
+  its end (Keep connections). Delete, R (a quarter about its first part's pin 1), Cut, Copy and Paste act on all of it,
+  one Undo each; the Properties say how many items are selected. The MCP's `edit_circuit` does the same with `ids`
+  (`move { ids, by: [dx, dy] }`, `rotate`, `copy`, `delete { ids }`).
 - **Templates…** (#7056, the toolbar's): a typical setup inserted into the circuit or the bench, below what it holds,
   each part a new id, undone as one edit: a breadboard and its supply with its rails joined (1 to 4 boards, half or
   full), switches and LEDs, or an assembly of ICs wired to its switches, LEDs and display (a 7-segment display, a counter,

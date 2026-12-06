@@ -46,7 +46,7 @@ function kicadRows(k, v, pkg = null) {
 
 /** { renderSide } of mountCircuitEditor (M(), sel(): its current values; setM(m) and commit() an edit; status(msg, err)). */
 export function mountCircuitSide(ctx) {
-  const { M, setM, sel, commit, status, selSection, circBody, readOnly, trying = () => false, cableLabel = () => null, cableWiring = () => null, benchPath = () => undefined, benchOwn = () => false, hdl = () => ({}) } = ctx;
+  const { M, setM, sel, count = () => 1, commit, status, selSection, circBody, readOnly, trying = () => false, cableLabel = () => null, cableWiring = () => null, benchPath = () => undefined, benchOwn = () => false, hdl = () => ({}) } = ctx;
   const field = (label, input) => h('label', { class: 'asm-field' }, h('span', {}, label), input);
   const apply = (r) => { if (r.error) { status(r.error, true); renderSide(); return; } setM(r.model); commit(); };
   // a node's settings set (#6433); its language changed (#7192): its sources written by hand checked, its drawings made again
@@ -69,6 +69,8 @@ export function mountCircuitSide(ctx) {
 
   function renderSelection() {
     const s = sel();
+    // (several items, #7518: how many, their ids; the one-item panel when one)
+    if (s && count() > 1) { selSection.replaceChildren(h('h3', {}, `${count()} objects selected`)); return; }
     const p = s && M().parts.find((x) => x.id === s.id), w = s && M().wires.find((x) => x.id === s.id), cable = s && M().cables?.find((x) => x.id === s.id);
     if (p) {
       const d = partDefOf(p);
