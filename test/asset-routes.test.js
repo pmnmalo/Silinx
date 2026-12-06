@@ -3,6 +3,8 @@
 // may download on its first request refuses another site's page.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
@@ -68,4 +70,23 @@ test('#6920 a route that may download: another site\'s request refused before an
   assert.equal(r.status, 404);
   // (the other folders as before)
   assert.equal((await fetch(`${origin}/core/zip.js`, { headers: { 'Sec-Fetch-Site': 'cross-site' } })).status, 200);
+});
+
+test('#7545 a downloaded file kept under a dot-folder (~/.silinx/…) is served, not a 404', async () => {
+  // (the JSPI MicroPython's route: its file kept is served as it is; the RP2040's and the micro:bit's send theirs the same way)
+  const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-7545-')), '.silinx', 'micropython-jspi');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'micropython.mjs'), 'export const kept = 1;');
+  process.env.SILINX_MICROPYTHON_JSPI_CACHE = dir;
+  try {
+    const r = await fetch(`${origin}/vendor/micropython-jspi/micropython.mjs`, { headers: { 'Sec-Fetch-Site': 'same-origin' } });
+    assert.equal(r.status, 200);
+    assert.equal(await r.text(), 'export const kept = 1;');
+    // (a name that is none still a 404 as JSON)
+    const n = await fetch(`${origin}/vendor/micropython-jspi/nothing.wasm`);
+    assert.deepEqual([n.status, await n.json()], [404, { error: 'no such file' }]);
+  } finally {
+    delete process.env.SILINX_MICROPYTHON_JSPI_CACHE;
+    fs.rmSync(path.dirname(path.dirname(dir)), { recursive: true, force: true });
+  }
 });

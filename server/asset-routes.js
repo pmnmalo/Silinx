@@ -9,6 +9,9 @@ export const ASSET_CSP = "default-src 'none'; sandbox";
 // (a document a browser would show: not one of the app's assets)
 const ASSET_DOCUMENT = /\.(x?html?|svg|xml|xsl|pdf)$/i;
 const decodedPath = req => { try { return decodeURIComponent(req.path); } catch { return req.path; } };
+// a downloaded file kept in Silinx's folder (~/.silinx/…, #7545): sent from its folder as the root, as res.sendFile of the
+// whole path refuses a path with a dot-folder in it (send's dotfiles: 'ignore', a 404)
+const sendKept = (res, file) => res.sendFile(path.basename(file), { root: path.dirname(file) });
 
 /** A package's folder served (asset(dir)'s middleware): the installed package's, else the copy downloaded on first use and
  *  kept (server/nextpnr-ice40-fetch.js ownFolder, #6244); a failed download a 502 that says why, tried again by the next request. */
@@ -67,18 +70,18 @@ export function mountAssets(app, root) {
   // (server/rp2040-firmware.js), not shipped
   app.get('/vendor/rp2040/:file', ownSite, async (req, res) => {
     const { rp2040Path } = await import('./rp2040-firmware.js');
-    try { res.sendFile(await rp2040Path(req.params.file)); } catch (e) { vendorError(res, e, /^no RP2040 firmware file/); }
+    try { sendKept(res, await rp2040Path(req.params.file)); } catch (e) { vendorError(res, e, /^no RP2040 firmware file/); }
   });
   // (the micro:bit's MicroPython, #6646: server/microbit-firmware.js, not shipped)
   app.get('/vendor/microbit/:file', ownSite, async (req, res) => {
     const { microbitFirmwarePath } = await import('./microbit-firmware.js');
-    try { res.sendFile(await microbitFirmwarePath(req.params.file)); } catch (e) { vendorError(res, e, /^no micro:bit firmware file/); }
+    try { sendKept(res, await microbitFirmwarePath(req.params.file)); } catch (e) { vendorError(res, e, /^no micro:bit firmware file/); }
   });
   // Silinx's MicroPython build for an ESP32 node's JSPI back end (#5658, server/micropython-jspi.js): downloaded once,
   // not shipped
   app.get('/vendor/micropython-jspi/:file', ownSite, async (req, res) => {
     const { micropythonJspiPath } = await import('./micropython-jspi.js');
-    try { res.sendFile(await micropythonJspiPath(req.params.file)); } catch (e) { vendorError(res, e, /^no file /); }
+    try { sendKept(res, await micropythonJspiPath(req.params.file)); } catch (e) { vendorError(res, e, /^no file /); }
   });
   // MicroPython's WebAssembly port (#5495): an ESP32 node's engine, its settrace build, in its Worker (web/js/esp32-worker.js)
   app.use('/vendor/micropython-wasm', asset(path.join(root, 'node_modules/@micropython/micropython-webassembly-pyscript')));
