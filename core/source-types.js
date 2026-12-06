@@ -72,7 +72,7 @@ const DEVICE_VIEWS = { fpga: { gates: true, hdl: true }, design: { gates: true, 
 export const deviceViews = kind => (Object.hasOwn(DEVICE_VIEWS, kind ?? '') ? DEVICE_VIEWS[kind] : { gates: false, hdl: false });
 
 // a kind of device in a sentence
-const DEVICE_TEXT = { library: 'the Library', fpga: 'an FPGA', design: 'a design and simulation project', avr: 'an AVR (Arduino)', rp2040: 'an RP2040 (Pico)', esp32: 'an ESP32', rp2350: 'an RP2350 (Pico 2)', nrf52: 'an nRF52 (micro:bit)', stm32: 'an STM32', msp430: 'an MSP430 (LaunchPad)', pic24: 'a PIC24' };
+const DEVICE_TEXT = { bench: 'the bench', library: 'the Library', fpga: 'an FPGA', design: 'a design and simulation project', avr: 'an AVR (Arduino)', rp2040: 'an RP2040 (Pico)', esp32: 'an ESP32', rp2350: 'an RP2350 (Pico 2)', nrf52: 'an nRF52 (micro:bit)', stm32: 'an STM32', msp430: 'an MSP430 (LaunchPad)', pic24: 'a PIC24' };
 
 /** The kind of device of a node (core/project-nodes.js's, a System's or a project's implicit one): fpga, design, or its
  *  microcontroller's architecture (avr, rp2040, rp2350, esp32, nrf52, pic24, stm32, msp430); null for a node with no sources of its own (a terminal, a
@@ -109,8 +109,10 @@ const what = kind => DEVICE_TEXT[kind] ?? 'this device';
 /** Why New Source makes no source of type `type` (its name `label`) for the kind of device `kind`, or null. */
 export function sourceTypeRefusal(kind, type, label = type) {
   if (sourceTypesOf(kind).includes(type)) return null;
-  return `${label}: not a source of ${what(kind)}`;
+  return `${label}: not a source of ${what(kind)}${TYPES_NOTE[kind] ?? ''}`;
 }
+// what a kind's refusal adds (#7484: the bench's types, agreed on #7189)
+const TYPES_NOTE = { bench: ': its drawings and HDL modules (virtual chips), sub-circuits and test benches; C, constraints and programs are a device\'s' };
 
 /** Why Import Source copies no file named `name` for the kind of device `kind` (an FPGA's `device`: importsOf's), or null. */
 export function importRefusal(kind, name, device = null) {

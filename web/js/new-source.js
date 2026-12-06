@@ -103,8 +103,9 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   const fname = h('input', { type: 'text', placeholder: 'file name', value: name });
   const dirOf = t => placeOf(t)?.location ?? (t?.dir ? deviceSub(S.project, t.dir) : '');   // (a single device's folder, #7013)
   const loc = h('input', { type: 'text', value: location ?? dirOf(st) });
-  // (the Location as written: one typed outside the single device's folder in it, #7341, as the MCP's new_source)
-  const where = () => inDeviceLocation(S.project, loc.value);
+  // (the Location as written: one typed outside the single device's folder in it, #7341, as the MCP's new_source; the
+  // bench's and the Library's at the project's root as written, #7484)
+  const where = () => (device === 'bench' || device === 'library' ? loc.value.trim().replace(/\/+$/, '') : inDeviceLocation(S.project, loc.value));
   const list = h('div', { class: 'src-types' });
   let refresh = () => {};   // the wizard's steps and buttons for the type now (bound by the wizard)
   const renderList = () => {
