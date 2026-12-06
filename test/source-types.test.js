@@ -13,7 +13,7 @@ import * as DEVICE_VIEWS_MODULE from '../core/source-types.js';
 const WIZARDS = ['clock_manager', 'block_memory', 'xadc'];   // (their own tools in the MCP server: New Source's Wizard >)
 
 test('the table: every kind of device, every type a source New Source makes (or a wizard of an FPGA), no constraints file', () => {
-  assert.deepEqual(Object.keys(DEVICE_SOURCES), ['fpga', 'design', 'bench', 'avr', 'rp2040', 'esp32', 'rp2350', 'nrf52', 'pic24', 'stm32', 'msp430']);   // (the bench's, #7427)
+  assert.deepEqual(Object.keys(DEVICE_SOURCES), ['fpga', 'design', 'bench', 'library', 'avr', 'rp2040', 'esp32', 'rp2350', 'nrf52', 'pic24', 'stm32', 'msp430']);   // (the bench's, #7427; the Library's, #7428)
   assert.deepEqual(Object.keys(DEVICE_IMPORTS), Object.keys(DEVICE_SOURCES));
   for (const [kind, types] of Object.entries(DEVICE_SOURCES)) {
     assert.equal(new Set(types).size, types.length, kind);

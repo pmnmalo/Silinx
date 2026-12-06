@@ -1,0 +1,5 @@
+In short:
+- The project's Library, lib/: modules shared by the devices and the bench, one file for all. A device's Modules list the Library modules it uses; a Library module's row says Library; a device's module cannot take a Library module's name.
+
+In detail:
+- The Library (#7428, phase C of the two scopes): modules in lib/ at the project's root, their test benches in lib/sim/ (both Test Bench wizards); its source kind HDL modules, test benches, packages and drawings; the MCP's new_source node lib, New Source's Location lib. A device's Modules (its bench part's) are Library modules alone: an FPGA's build takes their HDL files, a microcontroller's makes a drawing's code for its pins; a listed module elsewhere is said as no module of the Library. A new or renamed module with a Library module's name is refused, the message naming its file (New Source, the wizards, Rename, the MCP's new_source and rename_module). A Library module's row in the Design pane, and its uses, tagged Library (Biblioteca).

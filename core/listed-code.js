@@ -6,19 +6,20 @@
 // is written beside the drawing, as the code differs per device. Isomorphic module (browser + Node).
 import { drawingC, nodeCodeOpts, isCpuLang, pyBoardOf } from './drawing-code.js';
 import { mcuBoard } from './system-doc.js';
-import { baseLang, relInNode } from './system-layout.js';
+import { baseLang } from './system-layout.js';
 import { VIEW_RE } from './view-hdl.js';
 import { isPythonNode } from './python-build.js';
+import { inLibrary } from './system-layout.js';
 
 // a drawing's module by its file's name (traffic.fsm.json: traffic), as a module's drawing is named
 const moduleOf = (path) => String(path).split('/').pop().replace(VIEW_RE, '');
 
-/** The drawings of the modules the node `node` lists (its `modules`), outside its folder, among `files` (the project's
- *  paths): { drawings: [paths], missing: [the names of no drawing] }. A module in its folder is its own already. */
+/** The drawings of the Library modules the node `node` lists (its `modules`; the Library's alone, lib/, #7428), among
+ *  `files` (the project's paths): { drawings: [paths], missing: [the names of no Library drawing] }. */
 export function listedDrawings(node, files = []) {
   const drawings = [], missing = [];
   for (const name of node?.modules ?? []) {
-    const f = files.find((p) => VIEW_RE.test(p) && relInNode(p, node.id) == null && moduleOf(p).toLowerCase() === String(name).toLowerCase());
+    const f = files.find((p) => VIEW_RE.test(p) && inLibrary(p) && moduleOf(p).toLowerCase() === String(name).toLowerCase());
     if (f) { if (!drawings.includes(f)) drawings.push(f); } else missing.push(name);
   }
   return { drawings, missing };
@@ -36,7 +37,7 @@ export async function listedCode(node, files, read, preferred = null) {
   if (!isCpuLang(lang) || !node?.modules?.length) return { units: [], lines: [], errors: [] };
   const { drawings, missing } = listedDrawings(node, files);
   const units = [], lines = [], errors = [];
-  for (const m of missing) lines.push(`WARNING: System node ${node.id}: its module ${m} (its Modules) is no drawing of the project`);
+  for (const m of missing) lines.push(`WARNING: System node ${node.id}: its module ${m} (its Modules) is no drawing of the Library (lib/)`);
   // (CircuitPython's: a drawing's code for it not made yet, #7388)
   if (node.runtime === 'circuitpython') return { units, lines, errors: drawings.map((p) => `ERROR: System node ${node.id}: ${p}: a drawing's code for CircuitPython is not made yet: only MicroPython's is`) };
   // (a MicroPython board whose pins the generator does not know, a micro:bit's: not made, not the ESP32's code on its pins)
@@ -47,6 +48,6 @@ export async function listedCode(node, files, read, preferred = null) {
     units.push({ file: r.target.split('/').pop(), text: r.text, from: p });
     lines.push(...r.warnings.map((w) => `WARNING: ${w}`));
   }
-  if (units.length) lines.unshift(`System node ${node.id}: its modules from outside its folder, made for its pins: ${units.map((u) => `${u.file} (${u.from})`).join(', ')}`);
+  if (units.length) lines.unshift(`System node ${node.id}: its Library modules, made for its pins: ${units.map((u) => `${u.file} (${u.from})`).join(', ')}`);
   return { units, lines, errors };
 }

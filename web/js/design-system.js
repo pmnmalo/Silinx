@@ -11,6 +11,7 @@ import { filesState } from './state-files.js';
 import { isSystemProject } from '/core/project-kind.js';
 import { systemsOn } from '/core/build-channel.js';
 import { mcuBoard, BENCH_PATH, isSystemFile } from '/core/system-doc.js';
+import { inLibrary, LIBRARY_NODE } from '/core/system-layout.js';
 import { boardShortName } from '/core/devices.js';
 import { projectSystem } from '/core/project-system.js';
 import { nodeOfPath, nodeFilesOf, LANG_NAMES, relInNode } from '/core/system-layout.js';
@@ -67,7 +68,8 @@ export function fileDevices() {
   if (!systemProject()) { const k = designOnly() ? 'design' : 'fpga'; return () => k; }
   const { nodes } = shownNodes(), ids = nodes.map(n => n.id);
   // (a node's circuit, the bench's at the project's root among them: a drawing alone, no device's, #7426, #7427)
-  return path => { if (path === BENCH_PATH || nodes.some(n => n.circuit === path)) return null; const id = nodeOfPath(path, ids); return id == null ? 'fpga' : deviceKind(nodes.find(n => n.id === id)); };
+  // (a Library module's, lib/, the Library's own kind, #7428)
+  return path => { if (path === BENCH_PATH || nodes.some(n => n.circuit === path)) return null; if (inLibrary(path)) return 'library'; const id = nodeOfPath(path, ids); return id == null ? 'fpga' : deviceKind(nodes.find(n => n.id === id)); };
 }
 
 // the bench's node alone, its place's (#7427: its own modules at the root)
@@ -83,6 +85,8 @@ export const mcuFolder = () => (systemProject() ? shownNodes().nodes.find(n => n
 export function newSourcePlace(dir, node = null) {
   // (the bench's own modules, its row's [Add Source], any project's: at the root, its src/ and sim/, #7427)
   if (node === 'bench') return devicePlace(BENCH_NODE, { id: 'bench', dir, preferred: S.project?.preferredLanguage });
+  // (the Library's modules, any project's: lib/, a test bench lib/sim/, #7428)
+  if (node === LIBRARY_NODE.id) return devicePlace({ nodes: [LIBRARY_NODE] }, { id: LIBRARY_NODE.id, dir, preferred: S.project?.preferredLanguage });
   if (!systemProject()) return null;
   const { system: f, nodes } = shownNodes();
   const sys = f ? shownModel() : null;

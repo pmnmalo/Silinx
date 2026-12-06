@@ -252,8 +252,8 @@ test('#7193 a drawing the uno node lists from src/: its C made in its build for 
     const d = await project({});
     const fsm = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8'));
     delete fsm.generatedFile;
-    await P.writeFile(d, 'src/traffic.fsm.json', JSON.stringify(fsm, null, 2));
-    await P.writeFile(d, 'uno/uno.ino', nodeMain('uno', [{ module: 'traffic', file: 'src/traffic.fsm.json', code: '', cpp: false }]).code);
+    await P.writeFile(d, 'lib/traffic.fsm.json', JSON.stringify(fsm, null, 2));
+    await P.writeFile(d, 'uno/uno.ino', nodeMain('uno', [{ module: 'traffic', file: 'lib/traffic.fsm.json', code: '', cpp: false }]).code);
     const bench = JSON.parse(await P.readFile(d, 'bench.circ.json'));
     const uno = bench.parts.find((p) => /arduino-uno/.test(p.type));
     uno.modules = ['traffic', 'gone'];
@@ -261,8 +261,8 @@ test('#7193 a drawing the uno node lists from src/: its C made in its build for 
     const before = await P.fileTree(d);
     const g = await waitJob(jobs, (await startFirmwareCompile(d, { node: 'uno' })).id, { timeoutMs: 280000 });
     assert.equal(g.status, 'ok', g.lines.join('\n'));
-    assert.ok(g.lines.includes('System node uno: its modules from outside its folder, made for its pins: traffic.c (src/traffic.fsm.json)'), g.lines.join('\n'));
-    assert.deepEqual(g.lines.filter((l) => /^(ERROR|WARNING)/.test(l)), ['WARNING: System node uno: its module gone (its Modules) is no drawing of the project']);
+    assert.ok(g.lines.includes('System node uno: its Library modules, made for its pins: traffic.c (lib/traffic.fsm.json)'), g.lines.join('\n'));
+    assert.deepEqual(g.lines.filter((l) => /^(ERROR|WARNING)/.test(l)), ['WARNING: System node uno: its module gone (its Modules) is no drawing of the Library (lib/)']);
     assert.deepEqual((await P.fileTree(d)).filter((f) => !before.includes(f) && !/^build\//.test(f) && !/\.hex$/.test(f)), [], 'nothing beside the drawing');
   } finally { await writeConfig({ mode: 'silinx', paths: { 'arduino-cli': STUB } }); }
 });

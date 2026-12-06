@@ -184,6 +184,7 @@ async function fileDeviceKind(name, rel) {
   if (!model || implicit) return isDesignOnly(pj) ? 'design' : 'fpga';
   // (a node's circuit, the bench's at the project's root among them: a drawing alone, no device's, #7426, #7427)
   if (rel === BENCH_PATH || model.nodes.some(n => n.circuit === rel)) return null;
+  if (/^lib\//i.test(rel)) return 'library';   // (a Library module's, #7428: core/system-layout.js inLibrary)
   const id = nodeOfPath(rel, model.nodes.map(n => n.id));
   return id == null ? 'fpga' : deviceKind(model.nodes.find(n => n.id === id));
 }

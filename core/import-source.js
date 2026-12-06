@@ -91,9 +91,9 @@ export function deviceDir(pj) {
  *  stays at its root. */
 export const deviceSub = (pj, dir) => { const d = SUBS.test(String(dir)) ? deviceDir(pj) : null; return d ? `${d}/${dir}` : dir; };
 
-/** Where a test bench of the module in `file` goes (#7427): a bench's own module's (src/ at the project's root, a project in
- *  its device's folder) the root's sim/, the bench's; another's, its device's (deviceSub's). */
-export const simOf = (pj, file) => (deviceDir(pj) && /^src\//.test(String(file ?? '')) ? 'sim' : deviceSub(pj, 'sim'));
+/** Where a test bench of the module in `file` goes (#7427): a Library module's lib/sim/ (#7428); a bench's own module's (src/
+ *  at the project's root, a project in its device's folder) the root's sim/, the bench's; another's, its device's (deviceSub's). */
+export const simOf = (pj, file) => (/^lib\//i.test(String(file ?? '')) ? 'lib/sim' : deviceDir(pj) && /^src\//.test(String(file ?? '')) ? 'sim' : deviceSub(pj, 'sim'));
 
 /** A new file's path `path`, written for a project of before (sim/tb.vhd), in the project `pj`'s device's folder
  *  (basys2/sim/tb.vhd), else as it is. */

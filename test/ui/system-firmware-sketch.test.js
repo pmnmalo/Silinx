@@ -70,15 +70,15 @@ uiTest('#5934 an Arduino node\'s sketch built by Silinx\'s avr-gcc, no arduino-c
     const fsm = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8'));
     delete fsm.generatedFile;
     fs.mkdirSync(path.join(dir, 'src'), { recursive: true });
-    fs.writeFileSync(path.join(dir, 'src/traffic.fsm.json'), JSON.stringify(fsm, null, 2));
+    fs.writeFileSync(path.join(dir, 'lib/traffic.fsm.json'), JSON.stringify(fsm, null, 2));
     const bench = JSON.parse(fs.readFileSync(path.join(dir, 'bench.circ.json'), 'utf8'));
     bench.parts.find((x) => /arduino-uno/.test(x.type)).modules = ['traffic'];
     fs.writeFileSync(path.join(dir, 'bench.circ.json'), JSON.stringify(bench, null, 2));
-    fs.writeFileSync(path.join(dir, 'uno/hello.ino'), nodeMain('uno', [{ module: 'traffic', file: 'src/traffic.fsm.json', code: '', cpp: false }]).code);
+    fs.writeFileSync(path.join(dir, 'uno/hello.ino'), nodeMain('uno', [{ module: 'traffic', file: 'lib/traffic.fsm.json', code: '', cpp: false }]).code);
     await page.eval(async () => { await (await import('/js/project.js')).reloadProject(); });
     await compile(page);
     await nth(page, DONE, 3);
-    assert.ok((await lines(page)).includes('System node uno: its modules from outside its folder, made for its pins: traffic.c (src/traffic.fsm.json)'), (await lines(page)).join('\n'));
+    assert.ok((await lines(page)).includes('System node uno: its Library modules, made for its pins: traffic.c (lib/traffic.fsm.json)'), (await lines(page)).join('\n'));
     // (its C nowhere beside the drawing: the build's alone; its HDL the design's, as any drawing's)
     assert.deepEqual(fs.readdirSync(path.join(dir, 'src')).filter((f) => /\.(c|cpp|h)$/.test(f)), [], 'no C beside the drawing');
     // Portuguese

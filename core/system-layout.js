@@ -157,10 +157,34 @@ export function layoutPlan(before, after, renames = []) {
  *  the System has no such node. New Source's and the MCP's new_source's. */
 export function sourcePlace(sys, { id = null, dir = 'src', preferred = null } = {}) {
   const nodes = sys?.nodes ?? [];
-  const n = nodes.find(x => x.id === id && (nodeLangs(x.kind).length || x.bench === true)) ?? nodes.find(x => x.kind === 'fpga' || x.kind === 'design');
+  const n = nodes.find(x => x.id === id && (nodeLangs(x.kind).length || x.bench === true || x.library === true)) ?? nodes.find(x => x.kind === 'fpga' || x.kind === 'design');
   if (!n) return null;
   // (the bench's own modules at the project's root, its src/ and sim/, in a design's languages, #7427)
   if (n.bench === true) return { node: n.id, location: dir === 'labs' ? 'labs' : dir || 'src', lang: baseLang({ kind: 'design' }, preferred) };
+  // (the Library's, lib/ and its test benches lib/sim/, #7428)
+  if (n.library === true) return { node: n.id, location: dir === 'sim' ? 'lib/sim' : 'lib', lang: baseLang({ kind: 'design' }, preferred) };
   const location = dir === 'labs' ? 'labs' : !dir || dir === 'src' ? n.id : `${n.id}/${dir}`;
   return { node: n.id, location, lang: baseLang(n, preferred) };
 }
+
+// The project's Library (#7428, the maintainer's decision on #7189): the modules shared by reference, in lib/ at the
+// project's root (their test benches in lib/sim/), usable by any device and by the bench, one file changed for everyone.
+// A device uses one by listing it among its Modules (its bench part's `modules`); a device's or the bench's own module
+// cannot take a Library module's name. (Here, not a module of its own: the start-up's budget, test/boot-size.test.js.)
+
+/** The Library's folder and its test benches' (#7428). */
+export const LIB_DIR = 'lib';
+export const LIB_SIM = 'lib/sim';
+
+/** Whether the project path `path` is the Library's (lib/…, as the root's folders compare: in any case). */
+export const inLibrary = (path) => /^lib\//i.test(String(path ?? ''));
+
+/** The Library as a node (New Source's place, core/system-layout.js sourcePlace; core/source-types.js deviceKind's
+ *  library): its id lib, its modules a design's languages, HDL or drawn. */
+export const LIBRARY_NODE = { id: 'lib', kind: 'circuit', library: true };
+
+/** The refusal of the name `name` for a new or renamed module, taken by the module `m` ({ name, file }): a Library
+ *  module's says so (#7428); another's as before. */
+export const takenMessage = (name, m) => (inLibrary(m?.file)
+  ? `'${name}' is a Library module (${m.file}): a device's or the bench's module cannot have its name. Choose another name.`
+  : `A module named '${name}' already exists.`);
