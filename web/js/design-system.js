@@ -32,12 +32,12 @@ import { projectNodes, systemTree } from '/core/project-nodes.js';
 const openBench = f => (isSystemFile(f) ? openFile(f) : openCircuit(f));
 // the System's row's menu: Open (its bench), Check Bench (its lines in the Console), Emulate Bench; a node's row's
 // (`items`, its device's: web/js/device-menu.js, #5878) before them (its check and run, web/js/system-open.js, loaded
-// when first used, #5093)
-const systemContextMenu = async (e, file, items = []) => (await import('./ui.js')).popupMenu([
+// when first used, #5093); a node's row (`bench` false): Open alone, the bench's Check and Emulate its own row's (#7567)
+const systemContextMenu = async (e, file, items = [], { bench = true } = {}) => (await import('./ui.js')).popupMenu([
   ...items, ...(items.length ? ['-'] : []),
   { label: 'Open', action: () => openBench(file) },
-  { label: 'Check Bench', action: async () => (await import('./system-open.js')).checkBench(file) },
-  { label: 'Emulate Bench', action: async () => (await import('./system-emulate-ui.js')).emulateSystem() },
+  ...(bench ? [{ label: 'Check Bench', action: async () => (await import('./system-open.js')).checkBench(file) },
+    { label: 'Emulate Bench', action: async () => (await import('./system-emulate-ui.js')).emulateSystem() }] : []),
 ], e.clientX, e.clientY);
 // (a bench's circuit, #6314: drawings.js's, loaded when first used)
 const openCircuit = async f => (await import('./drawings.js')).openCircuit(f);
@@ -243,7 +243,7 @@ function systemRow(treeItem, select, project = null) {
   // the Processes pane is not shown in the Silinx interface, #6423)
   const nodeMenu = (e, n) => Promise.all([import('./device-menu.js'), import('./processes.js')]).then(async ([m, p]) => {
     const extra = p.rowMenuProcesses(nodeSel(f, n));
-    return single ? (await import('./ui.js')).popupMenu(m.deviceItems({ node: n, extra, pins: false }), e.clientX, e.clientY) : systemContextMenu(e, f, m.deviceItems({ node: n, extra, pins: false }));
+    return single ? (await import('./ui.js')).popupMenu(m.deviceItems({ node: n, extra, pins: false }), e.clientX, e.clientY) : systemContextMenu(e, f, m.deviceItems({ node: n, extra, pins: false }), { bench: false });
   });
   // (its rows as every view's, #6537: core/project-nodes.js systemTree; a processor board's single device project, #5756: its one node the top
   // row, its board's, no System row, its shield's Bench its top, #5898, #6314; a bench, a circuit node holding boards, its
