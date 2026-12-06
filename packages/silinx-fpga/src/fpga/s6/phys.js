@@ -169,8 +169,9 @@ export function physS6(nl, packed, { ucf = null } = {}) {
         o6thru: t6 !== null ? pinOfNet(t6) : null, o5thru: t5 !== null ? pinOfNet(t5) : null };
       const di = s.carry !== null ? cells[s.carry].pins[`DI<${POS.indexOf(p)}>`] ?? 0 : null;
       const thru = t6 !== null && di === t6;
-      // a constant DI: O5's (A6 high), or the bypass input's when the O6 LUT takes all six inputs
-      if (di !== null && isConst(di) && q.o5 === null) map[p].diConst = order.length > 5 ? 'x' : 'o5';
+      // a constant DI: O5's (A6 high), or the bypass input's when the O6 LUT takes all six inputs or O5 is taken (a LUT,
+      // a 5FF's route-through: uart's, pong's, #7515), as a load of the power net
+      if (di !== null && isConst(di)) map[p].diConst = q.o5 === null && order.length <= 5 ? 'o5' : 'x';
       if (o5 !== null || t5 !== null || thru || map[p].diConst === 'o5') vccA6.push([inst, `${p}6`]);
       if (map[p].diConst === 'x') constX.push([inst, `${p}X`, konst.get(di)]);
       if (thru) map[p].diThru = true;
