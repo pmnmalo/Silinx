@@ -50,7 +50,7 @@ export const PT = {
   'Projects are kept in a folder on the disk (File > Use Browser Storage to go back)': 'Os projetos ficam numa pasta no disco (Ficheiro > Usar o Armazenamento do Navegador para voltar)',
   'Projects are kept in the browser\'s storage (File > Open Workspace Folder… keeps them in a folder on the disk)': 'Os projetos ficam no armazenamento do navegador (Ficheiro > Abrir Pasta de Trabalho… guarda-os numa pasta no disco)',
   'This browser cannot give a page a folder on the disk (File System Access API: Chrome or Edge); the projects are kept in the browser\'s storage': 'Este navegador não dá a uma página acesso a uma pasta no disco (File System Access API: Chrome ou Edge); os projetos ficam no armazenamento do navegador',
-  'Add Source…': 'Adicionar Fonte…', 'Add Source': 'Adicionar Fonte', 'Add': 'Adicionar', 'Save': 'Guardar', 'Recent Projects': 'Projetos Recentes',
+  'More options': 'Mais opções', 'New folder…': 'Nova pasta…', 'New Folder': 'Nova Pasta', 'Add Source…': 'Adicionar Fonte…', 'Add Source': 'Adicionar Fonte', 'Add': 'Adicionar', 'Save': 'Guardar', 'Recent Projects': 'Projetos Recentes',
   'Undo': 'Anular', 'Redo': 'Refazer', 'Replace…': 'Substituir…', 'Go to Line…': 'Ir para a Linha…',
   'Implementation': 'Implementação', 'Simulation': 'Simulação',
   'Design Summary': 'Resumo do Projeto', 'Import Files': 'Importar Ficheiros', 'Select the files to copy into the project.': 'Selecione os ficheiros a copiar para o projeto.', 'Select the files to import.': 'Selecione os ficheiros a importar.',

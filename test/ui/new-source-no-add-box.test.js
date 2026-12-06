@@ -20,7 +20,8 @@ const TYPES = ['Boolean Algebra', 'Module (HDL)', 'Schematic', 'Finite State Mac
 // the File Name and Location page now: its checkboxes, its labels, its text
 const pageNow = (page) => page.eval(() => {
   const m = [...document.querySelectorAll('.dlg-overlay')].pop().querySelector('.wiz-main');
-  return { boxes: m.querySelectorAll('input[type=checkbox]').length, labels: [...m.querySelectorAll('label')].map((l) => l.textContent.trim()), text: m.textContent };
+  // (its labels the page's fields', not More options', #7592)
+  return { boxes: m.querySelectorAll('input[type=checkbox]').length, labels: [...m.querySelectorAll('.form-grid label')].map((l) => l.textContent.trim()), text: m.textContent };
 });
 
 uiTest('New Source: no Add to project checkbox on any type\'s File Name and Location page, in English and in Portuguese; the source made is in the project', E, async (page) => {
@@ -39,7 +40,7 @@ uiTest('New Source: no Add to project checkbox on any type\'s File Name and Loca
       await setLang(l);
       const s = await pageNow(page);
       assert.equal(s.boxes, 0, `${t} (${l}): no checkbox`);
-      if (l === 'en') assert.deepEqual(s.labels, ['Source type:', 'File name:', 'Location:', 'Language:'], `${t}: only the fields' labels`);
+      if (l === 'en') assert.deepEqual(s.labels, ['Source type:', 'File name:', 'Location:'], `${t}: only the fields' labels (no Language, #7592)`);
       assert.doesNotMatch(s.text, /Add to project|Adicionar ao projeto/i, `${t} (${l}): no Add to project`);
     }
     await setLang('en');

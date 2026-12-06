@@ -24,9 +24,9 @@ const portRows = (page) => page.eval(() => [...document.querySelectorAll('.dlg-o
 const logWarnings = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((t) => /^(WARNING|ERROR)/.test(t)));
 
 uiTest('#2180 Schematic Wizard templates: a register of 4 bits (its table filled in, N refused), a port renamed, then a port\'s width refused; the shift register instead; the schematic created, its Verilog compiling', E, async (page) => {
-  await makeProject(env, { name: 'StPj', top: '' });
+  await makeProject(env, { name: 'StPj', top: '', preferredLanguage: 'verilog' });   // (its Verilog the project's, none asked, #7592)
   await page.openProject('StPj');
-  await newSourceWizardOf(page, 'Schematic', 'regs', 'Schematic Wizard', { lang: 'verilog' });
+  await newSourceWizardOf(page, 'Schematic', 'regs', 'Schematic Wizard');
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main h3').textContent), 'Template');
   assert.deepEqual(await page.eval(() => [...document.querySelector('.dlg-overlay .tp-template').options].map((o) => o.value)), SCH_TEMPLATES.map((t) => t.id));
   await page.fill('.dlg-overlay .tp-template', 'register');
@@ -71,7 +71,7 @@ uiTest('#2180 Schematic Wizard templates: a register of 4 bits (its table filled
 uiTest('#2180 Schematic Wizard: a template\'s port removed is refused; going back to Empty empties the table', E, async (page) => {
   await makeProject(env, { name: 'SePj', top: '' });
   await page.openProject('SePj');
-  await newSourceWizardOf(page, 'Schematic', 'addr', 'Schematic Wizard', { lang: 'vhdl' });
+  await newSourceWizardOf(page, 'Schematic', 'addr', 'Schematic Wizard');
   await page.fill('.dlg-overlay .tp-template', 'accumulator');
   await go(page, 'Next >', 'Inputs and Outputs');
   await page.click('.dlg-overlay .mw-pdel');

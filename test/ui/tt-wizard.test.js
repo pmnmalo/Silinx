@@ -23,9 +23,9 @@ const refused = async (page, msg) => {
 };
 
 uiTest('#2140 Boolean Algebra Wizard: the inputs and outputs named (Verilog), bad names refused, < Back to New Source; the source opened, its HDL compiling', E, async (page) => {
-  await makeProject(env, { name: 'TwPj', top: '' });
+  await makeProject(env, { name: 'TwPj', top: '', preferredLanguage: 'verilog' });   // (its Verilog the project's, none asked, #7592)
   await page.openProject('TwPj');
-  await newSourceWizardOf(page, 'Boolean Algebra', 'logic1', 'Boolean Algebra Wizard', { lang: 'verilog' });
+  await newSourceWizardOf(page, 'Boolean Algebra', 'logic1', 'Boolean Algebra Wizard');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-side .step')].map((e) => e.textContent)), ['Inputs and Outputs', 'Summary']);
   assert.deepEqual(await page.eval(() => ['.tw-expr', '.tw-inputs', '.tw-outputs'].map((s) => document.querySelector(`.dlg-overlay ${s}`).value)), ['', 'a, b, c', 'f']);
   // an expression typed: the names fields greyed (it gives them)
@@ -44,11 +44,11 @@ uiTest('#2140 Boolean Algebra Wizard: the inputs and outputs named (Verilog), ba
   await page.fill('.dlg-overlay .tw-outputs', '');
   await refused(page, 'Outputs: at least one.');
   await page.fill('.dlg-overlay .tw-outputs', 'x, y');
-  // < Back: New Source again, the name and the language as left
+  // < Back: New Source again, the name and the Location as left (#7592: its list)
   await page.dialogButton('< Back');
   await page.waitDialog('Add Source');
   await waitNewSourcePage(page, 'File Name and Location');
-  assert.deepEqual(await page.eval(() => [document.querySelector('.dlg-overlay .wiz-main input[type=text]').value, document.querySelector('.dlg-overlay .wiz-main select').value]), ['logic1', 'verilog']);
+  assert.deepEqual(await page.eval(() => [document.querySelector('.dlg-overlay .wiz-main input[type=text]').value, document.querySelector('.dlg-overlay .wiz-main select').value]), ['logic1', 'xc3s250e/src']);
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'logic2');
   await page.dialogButton('Wizard >');
   await page.waitDialog('Boolean Algebra Wizard');

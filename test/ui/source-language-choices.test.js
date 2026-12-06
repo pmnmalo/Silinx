@@ -161,8 +161,10 @@ uiTest('#6801 the Schematic editor\'s Properties: Schematic sheet ▸ Language, 
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
 });
 
-uiTest('#6801 New Source and the wizards: the four choices; a module in VHDL-2008 of its own, its badge', E, async (page) => {
+uiTest('#6801 #7592 New Source asks no language: a module in the project\'s VHDL-2008, its badge; the wizards opened alone: the four choices', E, async (page) => {
   await makeProject(env, { name: 'Lang4New', board: 'basys2' });
+  // (its Preferred Language VHDL-2008: VHDL, its vhdlStandard 2008, #6147)
+  await writeWs(env, 'Lang4New', 'silinx.json', JSON.stringify({ ...JSON.parse(await readWs(env, 'Lang4New', 'silinx.json')), preferredLanguage: 'vhdl', vhdlStandard: '2008' }, null, 2));
   await page.openProject('Lang4New');
   // New Source's File Name and Location page
   await page.menu('Project', 'Add Source…');
@@ -170,9 +172,10 @@ uiTest('#6801 New Source and the wizards: the four choices; a module in VHDL-200
   await pickSourceType(page, 'Module (HDL)');
   await page.dialogButton('Next >');
   await waitNewSourcePage(page, 'File Name and Location');
+  // (no Language asked, #7592: More options', folded, the four choices, the project's Preferred Language preset)
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .more-options-body').hidden), true);
   assert.deepEqual(await langField(page), { value: '', options: FOUR, values: VALUES, disabled: [] });
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'm08');
-  await setLang(page, 'vhdl-2008');
   await page.dialogButton('Next >');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Define Module', [], { what: 'Define Module' });
   await page.dialogButton('Next >');
@@ -181,7 +184,6 @@ uiTest('#6801 New Source and the wizards: the four choices; a module in VHDL-200
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitConsole(/Created Module \(HDL\) \(VHDL-2008\) 'basys2\/src\/m08\.vhd'\./);
-  await page.waitFor(() => window.Silinx.project.files.find((f) => f.path === 'basys2/src/m08.vhd')?.vhdlStandard === '2008', [], { what: 'its own standard' });
   await waitBadges(page, 'm08', ['VHDL-2008']);
   await settle(page);
   // the wizards' first pages, opened alone: each its Language, the four

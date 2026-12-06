@@ -70,7 +70,7 @@ export function projectActions(page, env) {
       return summary;
     },
 
-    /** Project ▸ New Source…: the type, Next >, its file name (and language), Next > through its pages (a module's
+    /** Project ▸ New Source…: the type, Next >, its file name (another language: More options), Next > through its pages (a module's
      *  ports typed in the blank row; a test bench's unit under test clicked), Finish; the file in the project. */
     async newSource({ type, name, lang, ports = [], uut, file, wizard }) {
       const [projL, itemL, dlgL, nextL, finishL, fileL, typeL, uutL, wizL, wizardL] = await L(['Project', 'Add Source…', 'Add Source', 'Next >', 'Finish', 'File Name and Location', type, 'Associate Source', 'Wizard >', wizard || 'Wizard']);
@@ -80,8 +80,13 @@ export function projectActions(page, env) {
       await page.dialogButton(nextL);
       await waitNewSourcePage(page, fileL);
       await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
-      // (the four choices, #6801: vhdl the project's in a VHDL project, else VHDL-93; verilog, or a choice, as it is)
-      if (lang) await page.fill('.dlg-overlay .wiz-main select', lang === 'vhdl' ? await page.eval(() => (window.Silinx.project.preferredLanguage === 'verilog' ? 'vhdl-93' : '')) : lang);
+      // (no language asked by default, #7592: the place's; `lang` another: More options opened, its Language chosen, as a
+      // student would, "Mais opções"; vhdl the project's in a VHDL project, else VHDL-93)
+      if (lang && lang !== await page.eval(() => (window.Silinx.project.preferredLanguage === 'verilog' ? 'verilog' : 'vhdl'))) {
+        await page.click('.dlg-overlay .more-options');
+        await page.waitFor(() => !document.querySelector('.dlg-overlay .more-options-body')?.hidden, [], { what: 'More options' });
+        await page.fill('.dlg-overlay .more-options-body select', lang === 'vhdl' ? 'vhdl-93' : lang);
+      }
       // (a wizard's type: Wizard >, its own window, its pages as it proposes them)
       if (wizard) { await page.dialogButton(wizL); await page.waitDialog(wizardL); }
       for (let k = 0; k < 8; k++) {

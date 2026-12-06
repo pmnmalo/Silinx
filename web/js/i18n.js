@@ -491,6 +491,7 @@ PT_PATTERNS.push(
   [/^You are running (.+)\.$/, (m, v) => `Está a usar a ${ptLabel(v)}.`],
   [/^Latest release on GitHub: (.+) —$/, 'Última versão no GitHub: $1 —'],
   [/^Could not check for updates: no Silinx release found on GitHub\.$/, 'Não foi possível procurar atualizações: nenhuma versão do Silinx no GitHub.'],   // (#7537)
+  [/^New folder in (.+):$/, 'Nova pasta em $1:'],   // (Add Source's Location, #7592)
   [/^Could not check for updates: (.+)\.$/, 'Não foi possível procurar atualizações: $1.'],
 );
 Object.assign(PT, TT_PT); PT_PATTERNS.unshift(...TT_PT_PATTERNS);   // Boolean Algebra / Karnaugh Map tool

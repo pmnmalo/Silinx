@@ -1,6 +1,7 @@
-// UI (#7483): New Source's Language only for a device's source, its device's languages (an FPGA's: the project's
-// Preferred Language, VHDL-93, VHDL-2008, Verilog); none for the bench's (the project's row's Add Source, the root's src/)
-// nor for a Library source (lib/): a module there takes its device's language when it is part of one. In Portuguese.
+// UI (#7483, #7592): New Source asks no Language any more (#7592, the maintainer's): a device's source takes its device's
+// (else the project's Preferred Language, its VHDL standard), the bench's and a Library source none of their own (a module
+// there takes its device's when it is part of one); its Location, the list of the project's places, at the place of the row
+// whose Add Source opened it: the device's src/, the bench's root src/, the Library's lib/. In Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -10,7 +11,7 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
-// the row `key`'s Add Source, New Source's File Name and Location page: its fields' labels and its Language's choices; cancelled
+// the row `key`'s Add Source, New Source's File Name and Location page: its fields' labels and the Location chosen; cancelled
 async function page1(page, key, { next = 'Next >', cancel = 'Cancel' } = {}) {
   await page.eval((k) => document.querySelector(`#hier .row[data-key="${k}"] .row-tag[data-tag=add]`).click(), key);
   await page.waitDialog();
@@ -18,38 +19,34 @@ async function page1(page, key, { next = 'Next >', cancel = 'Cancel' } = {}) {
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .form-grid'), [], { what: 'the File Name and Location page' });
   const r = await page.eval(() => {
     const g = document.querySelector('.dlg-overlay .form-grid');
-    return { labels: [...g.querySelectorAll('label, .lbl, span')].map((x) => x.textContent.trim()).filter((t) => /:$/.test(t)), choices: [...g.querySelectorAll('select option')].map((o) => o.textContent) };
+    return { labels: [...g.querySelectorAll('label, .lbl, span')].map((x) => x.textContent.trim()).filter((t) => /:$/.test(t)), location: g.querySelector('select').value };
   });
   await page.dialogButton(cancel);
   await page.waitNoDialog();
   return r;
 }
 
-uiTest('#7483 New Source: a device\'s source its Language, its device\'s; the bench\'s and a Library source none; Portuguese', E, async (page) => {
+uiTest('#7483 #7592 New Source: no Language for a device\'s, the bench\'s or a Library source; the Location the row\'s place; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'NsLang', board: 'basys2', top: '' });
   await page.openProject('NsLang');
   await page.waitFor(() => document.querySelector('#hier .row[data-key="device"] .row-tag[data-tag=add]'), [], { what: 'the device\'s Add Source' });
-  const dev = await page1(page, 'device');
-  assert.ok(dev.labels.includes('Language:'), dev.labels.join(', '));
-  assert.equal(dev.choices.length, 4, dev.choices.join(', '));
-  const bench = await page1(page, 'project');
-  assert.ok(!bench.labels.includes('Language:'), bench.labels.join(', '));
-  assert.deepEqual(bench.choices, []);
-  // (a Library source: its Add Source's place lib/, no Language either)
+  const NO_LANG = ['Source type:', 'File name:', 'Location:'];
+  assert.deepEqual(await page1(page, 'device'), { labels: NO_LANG, location: 'basys2/src' });
+  assert.deepEqual(await page1(page, 'project'), { labels: NO_LANG, location: 'src' });
+  // (a Library source: its Add Source's place lib/)
   // (not waited for: the wizard's promise is its dialog's)
   await page.eval(async () => { (await import('/js/wizards.js')).newSourceWizard({ node: 'lib' }); });
   await page.waitDialog();
   await page.dialogButton('Next >');
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .form-grid'), [], { what: 'its page' });
-  assert.deepEqual(await page.eval(() => [document.querySelector('.dlg-overlay .form-grid').querySelectorAll('input')[1].value, !!document.querySelector('.dlg-overlay .form-grid select')]), ['lib', false]);
+  assert.deepEqual(await page.eval(() => [document.querySelector('.dlg-overlay .form-grid select').value, document.querySelectorAll('.dlg-overlay .form-grid select').length]), ['lib', 1]);
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-    const pt = await page1(page, 'device', { next: 'Seguinte >', cancel: 'Cancelar' });
-    assert.ok(pt.labels.includes('Linguagem:'), pt.labels.join(', '));
-    const ptBench = await page1(page, 'project', { next: 'Seguinte >', cancel: 'Cancelar' });
-    assert.ok(!ptBench.labels.includes('Linguagem:'), ptBench.labels.join(', '));
+    const PT = ['Tipo de fonte:', 'Nome do ficheiro:', 'Localização:'];
+    assert.deepEqual(await page1(page, 'device', { next: 'Seguinte >', cancel: 'Cancelar' }), { labels: PT, location: 'basys2/src' });
+    assert.deepEqual(await page1(page, 'project', { next: 'Seguinte >', cancel: 'Cancelar' }), { labels: PT, location: 'src' });
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

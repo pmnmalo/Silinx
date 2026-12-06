@@ -9,7 +9,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs, writeWs } from './harness.js';
 import { generateFsm } from '../../core/fsm-hdl.js';
-import { pickSourceType, waitNewSourcePage } from './new-source-helpers.js';
+import { pickSourceType, waitNewSourcePage, chooseLocation } from './new-source-helpers.js';
 
 let env;
 
@@ -333,9 +333,10 @@ uiTest('#3179 a teacher\'s lab: New Source ▸ Guided Lab (its template, in labs
     await pickSourceType(page, 'Guided Lab');
     await page.dialogButton('Next >');
     await waitNewSourcePage(page, 'File Name and Location');
-    assert.equal(await page.eval(() => document.querySelectorAll('.dlg-overlay .wiz-main input[type=text]')[1].value), 'labs', 'its folder');
+    // (its Location's list, #7592: labs/ alone, New folder… one in it)
+    assert.deepEqual(await page.eval(() => [...document.querySelector('.dlg-overlay .wiz-main select').options].map((o) => o.value).slice(0, -1)), ['labs'], 'its folder');
     await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
-    if (location !== null) await page.fill('.dlg-overlay .wiz-main input[type=text]', location, { index: 1 });
+    if (location !== null) await chooseLocation(page, location);
     await page.dialogButton('Next >');
   };
   // another folder: refused

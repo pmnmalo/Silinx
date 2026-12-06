@@ -14,12 +14,12 @@ import { CIRCUIT_TEMPLATES } from '../core/circuit-templates.js';
 import { FSM_TEMPLATES } from '../core/chart-templates.js';
 import { projectSystem } from '../core/project-system.js';
 import { systemFileOf, BENCH_PATH } from '../core/system-doc.js';
-import { nodeOfPath } from '../core/system-layout.js';
+import { nodeOfPath, inLibrary } from '../core/system-layout.js';
 import { deviceKind, devicePlace, sourceTypeRefusal, sourceExtOf } from '../core/source-types.js';
-import { isDesignOnly } from '../core/project-kind.js';
+import { isDesignOnly, isSystemProject } from '../core/project-kind.js';
 
 import { SOURCE_LANGUAGE_VALUES, asSourceChoice, hdlOf, languageName, sourceLanguageIn } from '../core/preferred-language.js';
-import { deviceSub, inDeviceLocation } from '../core/import-source.js';
+import { deviceSub, deviceDir, inDeviceLocation } from '../core/import-source.js';
 import { takenMessage, LIBRARY_NODE } from '../core/system-layout.js';
 /** The device a new or imported source goes to (#5873, core/source-types.js devicePlace): a multi-device project's node `node`,
  *  else the node whose folder `location` is in, else its first FPGA node (else its first with sources); a project with
@@ -27,6 +27,11 @@ import { takenMessage, LIBRARY_NODE } from '../core/system-layout.js';
  *  node's folder), kind (its kind of device), device (an FPGA's: silinx.json's, a System node's board's, #6096) }. New
  *  Source's and Import Source's. */
 export async function sourceDevice(name, pj, { node = null, dir = 'src', location = null } = {}) {
+  // (a location that names the Library's or the bench's place, as New Source's list of places does, #7592: lib/…, the
+  // root's src/ and sim/ in a project of device folders)
+  const at0 = location == null ? '' : String(location).trim().replace(/^\.\//, '');
+  if (node == null && at0 && inLibrary(`${at0}/`)) node = LIBRARY_NODE.id;
+  else if (node == null && /^(src|sim)(\/|$)/i.test(at0) && (deviceDir(pj) || isSystemProject(pj))) node = 'bench';
   const files = await P.fileTree(name), doc = systemFileOf(files);
   const texts = doc ? { [doc]: await P.readFile(name, doc).catch(() => '') } : {};
   const { model, implicit } = projectSystem(pj, { files, texts });

@@ -84,9 +84,11 @@ test('#7013 the MCP\'s new files in the device\'s folder: New Source, the wizard
   fs.writeFileSync(path.join(tmp, 'exchange', 'pins.ucf'), 'NET "led<0>" LOC = "M5";\n');
   const imp = await added('import_source', { files: ['inv.vhd', 'pins.ucf'] }, 'basys2/src/inv.vhd');
   assert.ok((await P.fileTree('C')).includes('basys2/constraints/pins.ucf'), imp.text);
-  // (a given location in the device's folder, #7341: lib, basys2/lib; one in it as it is)
-  await added('new_source', { type: 'module', name: 'here', language: 'vhdl', location: 'lib' }, 'basys2/lib/here.vhd');
-  await added('new_source', { type: 'module', name: 'there', language: 'vhdl', location: 'basys2/rtl' }, 'basys2/rtl/there.vhd');
+  // (a location names one of the project's places, as New Source's list, #7592: lib the Library's; one typed outside the
+  // device's folder in it, #7341; one in it as it is)
+  await added('new_source', { type: 'module', name: 'here', location: 'lib' }, 'lib/here.vhd');
+  await added('new_source', { type: 'module', name: 'there', language: 'vhdl', location: 'rtl' }, 'basys2/rtl/there.vhd');
+  await added('new_source', { type: 'module', name: 'deep', language: 'vhdl', location: 'basys2/rtl/x' }, 'basys2/rtl/x/deep.vhd');
   // (Verify's counterexample bench: in its sim/)
   await ok('write_file', { project: 'C', path: 'basys2/src/cnt.vhd', text: CNT });
   await ok('write_file', { project: 'C', path: 'basys2/sim/cnt_ref.v', text: REF });
@@ -205,6 +207,25 @@ test('#7530 add_to_project of a drawing removed: its HDL file back with it, in t
   await ok('remove_from_project', { project: 'A7530', path: 'lib/lamps.bool.json' });
   await ok('add_to_project', { project: 'A7530', path: 'lib/lamps.vhd' });
   assert.equal((await ok('add_to_project', { project: 'A7530', path: 'lib/lamps.bool.json' })).text, 'lib/lamps.bool.json added to the project.');
+});
+
+// #7592: new_source's location names one of the project's places, as New Source's list of them: the bench's (the root's
+// src/, sim/), the device's folder and its sub-folders, the Library's (lib/, lib/sim); no language asked: the place's
+test('#7592 new_source: the location one of the project\'s places, the bench\'s, the device\'s, the Library\'s; the place\'s language', async () => {
+  const { folder } = await movedExample('traffic-fpga', 'P7592');
+  const made = async (args, file) => { const r = await ok('new_source', { project: 'P7592', ...args }); assert.ok((await P.fileTree('P7592')).includes(file), `${file}: ${r.text}`); return r; };
+  await made({ type: 'module', name: 'glue', location: 'src' }, 'src/glue.vhd');
+  await made({ type: 'test_bench', name: 'tb_glue', module: 'glue', location: 'sim' }, 'sim/tb_glue.vhd');
+  await made({ type: 'boolean', name: 'common', location: 'lib' }, 'lib/common.bool.json');
+  await made({ type: 'module', name: 'dev', location: `${folder}/src` }, `${folder}/src/dev.vhd`);
+  await made({ type: 'module', name: 'sub', location: `${folder}/src/rtl` }, `${folder}/src/rtl/sub.vhd`);
+  // (no language: the project's Preferred Language, its VHDL standard, #6147)
+  assert.match(await P.readFile('P7592', `${folder}/src/dev.vhd`), /entity dev is/);
+  // (the bench's and the Library's: no language of their own, a module its device's)
+  const r = await call('new_source', { project: 'P7592', type: 'module', name: 'v', location: 'lib', language: 'verilog' });
+  assert.deepEqual([r.isError, r.text], [true, 'new_source: language: a Library source has no language: a module takes its device\'s when it is part of one']);
+  const c = await ok('check_syntax', { project: 'P7592' });
+  assert.deepEqual(c.data.warnings ?? [], [], c.text);
 });
 
 // #7427 (the two scopes' phase B): the bench's own modules at the project's root, src/ and sim/: new_source's node bench, in
