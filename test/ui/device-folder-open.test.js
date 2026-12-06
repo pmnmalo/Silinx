@@ -29,7 +29,8 @@ async function before0(name) {
   for (const f of fs.readdirSync(dir)) if (f !== 'silinx.json' && !f.startsWith('.')) fs.rmSync(path.join(dir, f), { recursive: true, force: true });
   const pj = JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8'));
   for (const [f, text] of Object.entries({ 'src/top.vhd': TOP, 'constraints/top.ucf': UCF })) { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), text); }
-  fs.writeFileSync(path.join(dir, 'silinx.json'), JSON.stringify({ ...pj, top: 'top', constraints: 'constraints/top.ucf', files: [{ path: 'src/top.vhd', lang: 'vhdl', role: 'design' }] }, null, 2));
+  // (format 3's: in format 4 a root src/ is the bench's and stays, #7426)
+  fs.writeFileSync(path.join(dir, 'silinx.json'), JSON.stringify({ ...pj, version: 3, top: 'top', constraints: 'constraints/top.ucf', files: [{ path: 'src/top.vhd', lang: 'vhdl', role: 'design' }] }, null, 2));
 }
 
 uiTest('A project of before opened: its files moved into basys2/, said once in the console, in English and in Portuguese (#7013)', E, async (page) => {
