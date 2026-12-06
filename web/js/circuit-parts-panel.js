@@ -153,23 +153,33 @@ function latchPreview(q = null) {
   return s;
 }
 
-// a part's drawing fitted to a preview, kept by key (unless `keep` is false)
+// a part's drawing fitted to a preview, kept by key (unless `keep` is false): measured by measure(), with the other
+// drawings of the same redraw (#7610)
+const unmeasured = [];
 function fitted(g, key, keep = true) {
   // (its name and tips left out, the row's name says it; its marks kept: the supply's +5V and GND, a pull's arrow; its
   // print left out, too small there: a DIP switch's numbers and ON, a module's, the servo's, #5367, a shield's, #6321)
   for (const x of g.querySelectorAll('text.circ-label, text.circ-ic-text, text.circ-dip-num, text.circ-dip-on, text.circ-silk, text.circ-servo-text, text.circ-key-text, text.circ-keypad-pin, text.circ-enc-pin, .circ-enc-turn, text.circ-buzz-plus, text.circ-step-pin, text.circ-step-chip-text, text.circ-step-angle, text.circ-sd-card-text, text.circ-sd-pin, text.circ-sonar-tx, text.circ-sonar-name, text.circ-sonar-pin, text.circ-pir-pin, text.circ-dht-name, text.circ-dht-val, .circ-dht-btn, .circ-sonar-btn, text.circ-sonar-cm, text.circ-meter-text, text.circ-an-val, .circ-an-btn, text.circ-scope-title, text.circ-scope-text, .circ-scope-btn, text.circ-scope-legend, text.circ-scope-unmeasured, text.circ-bench-text, text.circ-bench-legend, .circ-bench-btn, text.circ-pmod-name, text.circ-pmod-chip, text.circ-sh-silk, title')) x.remove();   // (a KiCad part's id and number too, #4281)
-  // (fitted to its drawing's box, measured off the page once: its body as drawn, not its pins', #4124; a small part not
-  // magnified past MAX)
-  const m = sv('svg', { width: 0, height: 0, style: 'position:absolute;visibility:hidden' }, g);
+  const s = sv('svg', { class: `circ-pv${keep ? '' : ' circ-pv-outline'}`, viewBox: `0 0 ${W} ${H}`, width: W, height: H });
+  unmeasured.push({ g, s, key: keep ? key : null });
+  return s;
+}
+// the drawings fitted since the last call measured off the page together, and each fitted to its preview and kept: one
+// layout of the page for them all, not one each, which took seconds with the panel's 290 parts on a page holding a bench
+// (#7610). (fitted to its drawing's box: its body as drawn, not its pins', #4124; a small part not magnified past MAX)
+function measure() {
+  if (!unmeasured.length) return;
+  const all = unmeasured.splice(0);
+  const m = sv('svg', { width: 0, height: 0, style: 'position:absolute;visibility:hidden' }, ...all.map((p) => p.g));
   document.body.append(m);
-  const b = g.getBBox();
+  const boxes = all.map((p) => p.g.getBBox());
   m.remove();
-  const k = Math.min((W - 6) / (b.width || 1), (H - 6) / (b.height || 1), MAX);
-  g.setAttribute('transform', `translate(${r2((W - b.width * k) / 2 - b.x * k)},${r2((H - b.height * k) / 2 - b.y * k)}) scale(${r2(k * 100) / 100})`);
-  const s = sv('svg', { class: 'circ-pv', viewBox: `0 0 ${W} ${H}`, width: W, height: H }, g);
-  if (!keep) { s.classList.add('circ-pv-outline'); return s; }
-  previews.set(key, s);
-  return s.cloneNode(true);
+  all.forEach(({ g, s, key }, i) => {
+    const b = boxes[i], k = Math.min((W - 6) / (b.width || 1), (H - 6) / (b.height || 1), MAX);
+    g.setAttribute('transform', `translate(${r2((W - b.width * k) / 2 - b.x * k)},${r2((H - b.height * k) / 2 - b.y * k)}) scale(${r2(k * 100) / 100})`);
+    s.append(g);
+    if (key) previews.set(key, s.cloneNode(true));
+  });
 }
 
 // a KiCad catalogue's part's preview (#4346): its IC's, or drawn as it will be once imported (its footprint's drawing
@@ -291,6 +301,7 @@ export function mountCircuitParts({ root, tool, setTool, importKicad = null, bro
       const t = row.closest('[data-part]').dataset.part;
       if (boardArtLoaded(partDef(t))) row.replaceWith(preview(t));
     }
+    measure();
   });
   const shownKey = () => JSON.stringify([search.value, [...folded].sort(), tool(), getSymbolStandard(), getLanguage(), systemsOn(),
     PART_ORDER.filter((t) => PARTS[t].kind === 'node').map((t) => nodeAllowed(PARTS[t].node)), MODAL.map((t) => partAllowed(t)),
@@ -355,6 +366,7 @@ export function mountCircuitParts({ root, tool, setTool, importKicad = null, bro
         cataloguePreview(e), numbered(e.value, catalogueFunction(e))), e.as && partDef(e.as)?.kind === 'ic' ? e.as : null, () => (e.as && partDef(e.as)?.kind === 'ic' ? partInfo(e.as) : {})));
       }
     }
+    measure();
     list.replaceChildren(...rows);
   }
   return { side, renderParts };

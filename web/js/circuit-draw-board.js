@@ -92,12 +92,18 @@ const loading = new Set(), waiting = new Set();
 /** Whether the board part `d`'s drawing is there (not one loaded when first drawn, or loaded): a thumbnail drawn before
  *  is its outline alone, kept no longer (#6815). */
 export const boardArtLoaded = (d) => { const id = d.art ?? d.board; return !LAZY[id] || !!FPGA[id]; };
-/** Called (`fn()`) each time a board's drawing has loaded, to draw again what showed its outline; returns its removal. */
+/** Called (`fn()`) each time boards' drawings have loaded, to draw again what showed their outline; returns its removal. */
 export function onBoardArt(fn) { waiting.add(fn); return () => waiting.delete(fn); }
+// (the drawings loaded within TELL_MS told once, #7610: the Parts panel draws every board's thumbnail, and the browser
+// edition's bundle has their drawings at once; each told apart had the panel and the editor draw again and the page laid
+// out some 40 times over, seconds in one task)
+const TELL_MS = 50;
+let telling = null;
+const tell = () => { telling ??= setTimeout(() => { telling = null; for (const fn of [...waiting]) fn(); }, TELL_MS); };
 function loadArt(id) {
   if (loading.has(id)) return;
   loading.add(id);
-  LAZY[id]().then((art) => { FPGA[id] = art; for (const fn of [...waiting]) fn(); });
+  LAZY[id]().then((art) => { FPGA[id] = art; tell(); });
 }
 
 /** The body of a board part, appended to g (its pins are circuit-draw.js's). */

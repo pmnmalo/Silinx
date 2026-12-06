@@ -47,3 +47,37 @@ uiTest('#6815 every board part\'s thumbnail its drawing, the FPGA boards\' once 
   assert.ok(await page.eval(() => { const s = document.querySelector('.sym-tip svg'); return !!s?.querySelector('g.circ-board-art') && s.getBoundingClientRect().width > 100; }));
   assert.deepEqual(await warnings(page), []);
 });
+
+// #7610: the thumbnails measured together, not each with a layout of the page of its own (a hidden SVG appended to the
+// page's body for each, which with a bench open took seconds: one pass of the panel's first draw, one for the boards'
+// drawings that load together); the boards' drawings loaded told together, not one by one (the panel and the editor
+// drawn again for each, some 40 times)
+uiTest('#7610 an open bench\'s Parts panel: its thumbnails measured together, the boards\' drawings loaded told together', E, async (page) => {
+  await makeProject(env, { name: 'Passes', template: 'adc-pmod' });
+  await page.openProject('Passes');
+  await page.eval(async () => {
+    window.__passes = [];
+    new MutationObserver((ms) => {
+      for (const m of ms) for (const n of m.addedNodes) if (n.tagName === 'svg' && /visibility:hidden/.test(n.getAttribute('style') ?? '')) window.__passes.push(n);
+    }).observe(document.body, { childList: true });
+    // (the boxes read: as many as before, in fewer passes)
+    window.__boxes = 0;
+    const box = SVGGraphicsElement.prototype.getBBox;
+    SVGGraphicsElement.prototype.getBBox = function getBBox(...a) { window.__boxes++; return box.apply(this, a); };
+    window.__told = 0;
+    (await import('/js/circuit-draw-board.js')).onBoardArt(() => { window.__told++; });
+  });
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  await page.waitFor(() => !!window.Silinx.active?.circuitEditor, [], { what: 'the bench open' });
+  const { PART_ORDER, PARTS } = await import('../../core/circuit-parts.js');
+  const boards = PART_ORDER.filter((t) => PARTS[t].kind === 'board');
+  await page.waitFor((q, n) => document.querySelectorAll(q).length === n && [...document.querySelectorAll(q)].every((r) => r.querySelector('svg g.circ-board-art')), [ROWS, boards.length],
+    { what: 'every board drawn', timeout: 60000 });
+  const { passes, boxes, told, rows } = await page.eval((ed) => ({ passes: window.__passes.length, boxes: window.__boxes, told: window.__told, rows: document.querySelectorAll(`${ed} .circ-lib-part`).length }), ED);
+  // (the first draw's pass, then one each time drawings were told; the old code: a pass for every box, some 150)
+  assert.ok(rows > 200, `${rows} rows`);
+  assert.ok(told >= 1 && told <= 10, `the boards' drawings told ${told} times (${boards.length} boards)`);
+  assert.ok(passes >= 2 && passes <= told + 1, `${passes} passes (told ${told} times)`);
+  assert.ok(boxes >= boards.length + 50, `${boxes} boxes`);
+  assert.deepEqual(await warnings(page), []);
+});
