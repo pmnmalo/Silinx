@@ -44,14 +44,19 @@ export const usesLine = (u) => `${u.name} ×${u.uses.length}${u.uses.length ? ` 
 /**
  * The Design pane's tree `tree` (core/project-nodes.js systemTree's rows) with its instances (the Hierarchy view): under each
  * device's row its top's instances (`topOf(nodeId)`: its top module, or null), on each bench's row its chips
- * (`chipsOf(circuitPath)`: [{ instance, module }]); a copy, rows { kind: 'instance' | 'chip', instance, module, children }.
+ * (`chipsOf(circuitPath)`: [{ instance, module }]), and the Library modules a device lists but its top does not instantiate
+ * (`listedOf(nodeId)`: their names, #7492: a microcontroller's drawn module, its row where it is used); a copy, rows
+ * { kind: 'instance' | 'chip' | 'listed', instance, module, children }.
  */
-export function withInstances(tree, lib, { topOf = () => null, chipsOf = () => [] } = {}) {
+export function withInstances(tree, lib, { topOf = () => null, chipsOf = () => [], listedOf = () => [] } = {}) {
   const inst = (r) => ({ kind: 'instance', instance: r.instance, module: r.module, children: r.children.map(inst) });
+  const has = (rows, m) => rows.some((r) => String(r.module).toLowerCase() === String(m).toLowerCase() || has(r.children, m));
   const walk = (row) => {
     const top = row.kind === 'node' ? topOf(row.node) : null;
     const chips = row.kind === 'bench' ? chipsOf(row.circuit).map((c) => ({ kind: 'chip', instance: c.instance, module: c.module, children: [] })) : [];
-    return { ...row, children: [...(top ? [{ kind: 'instance', instance: top, module: top, top: true, children: instanceTree(lib, top).map(inst) }] : []), ...row.children.map(walk), ...chips] };
+    const tops = top ? [{ kind: 'instance', instance: top, module: top, top: true, children: instanceTree(lib, top).map(inst) }] : [];
+    const listed = row.kind === 'node' ? listedOf(row.node).filter((m) => !has(tops, m)).map((m) => ({ kind: 'listed', instance: null, module: m, children: [] })) : [];
+    return { ...row, children: [...tops, ...listed, ...row.children.map(walk), ...chips] };
   };
   return walk(tree);
 }

@@ -159,3 +159,38 @@ test('#7429 the MCP\'s project_info: the Library\'s modules apart, with their us
     assert.deepEqual(r.data.modules.map((m) => [m.name, m.uses.length, !!m.library]), [['debounce', 4, true], ['pong', 0, false], ['sevenseg', 1, false]]);
   } finally { await fsp.rm(tmp, { recursive: true, force: true }); }
 });
+
+// #7492: a Library module where it is used, in the MCP's project_info's instances (the Design pane's tree): instantiated by
+// a device's top, its rows tagged [Library]; a virtual chip of it on the bench too; listed by a device whose top does not
+// instantiate it (a microcontroller's drawn module), a row of its own under that device
+test('#7492 project_info\'s instances: a Library module under the device and the bench that use it, tagged', async () => {
+  const fsp = await import('node:fs/promises');
+  const { scratchEnv } = await import('./server-helpers.js');
+  const tmp = await scratchEnv('silinx-module-uses-7492-');
+  try {
+    const { handle } = await import('../server/mcp.js');
+    const P = await import('../server/projects.js');
+    let id = 0;
+    const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result; assert.equal(r.isError, false, r.content[0].text); return { text: r.content[0].text, data: r.structuredContent }; };
+    const lines = async (p) => { const t = (await call('project_info', { project: p })).text.split('\n'); return t.slice(t.indexOf('  instances (the Design pane\'s Hierarchy):') + 1); };
+    // (pong's debounce in the Library: its four instances tagged; a chip of it on the bench too)
+    await call('new_project_from_example', { name: 'lu', example: 'pong-fpga' });
+    await P.renameFile('lu', 'basys2/src/debounce.v', 'lib/debounce.v');
+    const bench = JSON.parse(await P.readFile('lu', 'bench.circ.json'));
+    bench.parts.push({ id: 'U9', type: 'module:debounce', x: 0, y: 400 });
+    await P.writeFile('lu', 'bench.circ.json', JSON.stringify(bench, null, 2));
+    const l = await lines('lu');
+    assert.ok(l.includes('          db1 : debounce [Library]') && l.includes('          display : sevenseg'), l.join('\n'));
+    assert.ok(l.includes('      U9 : debounce [virtual] [Library]'), l.join('\n'));
+    // (uart-avr's Uno lists a Library drawing its program does not instantiate: its row under the Uno)
+    await call('new_project_from_example', { name: 'lv', example: 'uart-avr' });
+    const fs = await import('node:fs');
+    await P.writeFile('lv', 'lib/traffic.fsm.json', fs.readFileSync(new URL('../examples/traffic-fpga/src/traffic.fsm.json', import.meta.url), 'utf8'));
+    const b2 = JSON.parse(await P.readFile('lv', 'bench.circ.json'));
+    b2.parts.find((p) => p.label === 'uno').modules = ['traffic'];
+    await P.writeFile('lv', 'bench.circ.json', JSON.stringify(b2, null, 2));
+    const v = await lines('lv');
+    const at = v.findIndex((x) => /^ {6}uno\b/.test(x));
+    assert.ok(at >= 0 && v[at + 1] === '        traffic [Library]', v.join('\n'));
+  } finally { await fsp.rm(tmp, { recursive: true, force: true }); }
+});
