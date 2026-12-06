@@ -22,18 +22,18 @@ const E = () => env;
 
 // each type: its wizard's dialog, the file it makes, its kind of drawing (null: HDL), its drawing's check exactly
 const TYPES = [
-  { type: 'Module (HDL)', wizard: 'Module Wizard', name: 'm_hdl', file: 'src/m_hdl.vhd', kind: null, check: [] },
+  { type: 'Module (HDL)', wizard: 'Module Wizard', name: 'm_hdl', file: 'xc3s250e/src/m_hdl.vhd', kind: null, check: [] },
   // (an empty sheet with its three markers, still to be wired)
-  { type: 'Schematic', wizard: 'Schematic Wizard', name: 'm_sch', file: 'src/m_sch.sch.json', kind: 'sch',
+  { type: 'Schematic', wizard: 'Schematic Wizard', name: 'm_sch', file: 'xc3s250e/src/m_sch.sch.json', kind: 'sch',
     check: ["warning: I/O marker 'a' is not connected", "warning: I/O marker 'b' is not connected", "warning: I/O marker 'y' is not connected"] },
   // (two states and no transition yet: the States and Transitions page left as it proposes)
-  { type: 'Finite State Machine (FSM)', wizard: 'FSM Wizard', name: 'm_fsm', file: 'src/m_fsm.fsm.json', kind: 'fsm',
+  { type: 'Finite State Machine (FSM)', wizard: 'FSM Wizard', name: 'm_fsm', file: 'xc3s250e/src/m_fsm.fsm.json', kind: 'fsm',
     check: ['warning: State S1 cannot be reached from the initial state S0', 'warning: State S0 has no exit: once there, the machine stays in it until a reset',
       'warning: State S1 has no exit: once there, the machine stays in it until a reset', "warning: Output 'y' is never set: it always keeps its default value 0"] },
-  { type: 'Algorithmic State Machine (ASM)', wizard: 'ASM Wizard', name: 'm_asm', file: 'src/m_asm.asm.json', kind: 'asm', check: [] },
-  { type: 'Boolean Algebra', wizard: 'Boolean Algebra Wizard', name: 'm_tt', file: 'src/m_tt.bool.json', kind: 'tt', check: [] },
-  { type: 'Petri Net', wizard: 'Petri Net Wizard', name: 'm_pn', file: 'src/m_pn.pn.json', kind: 'pn', check: [] },
-  { type: 'Digital Electronic Circuit', wizard: 'Digital Electronic Circuit Wizard', name: 'm_circ', file: 'src/m_circ.circ.json', kind: 'circ', check: [] },
+  { type: 'Algorithmic State Machine (ASM)', wizard: 'ASM Wizard', name: 'm_asm', file: 'xc3s250e/src/m_asm.asm.json', kind: 'asm', check: [] },
+  { type: 'Boolean Algebra', wizard: 'Boolean Algebra Wizard', name: 'm_tt', file: 'xc3s250e/src/m_tt.bool.json', kind: 'tt', check: [] },
+  { type: 'Petri Net', wizard: 'Petri Net Wizard', name: 'm_pn', file: 'xc3s250e/src/m_pn.pn.json', kind: 'pn', check: [] },
+  { type: 'Digital Electronic Circuit', wizard: 'Digital Electronic Circuit Wizard', name: 'm_circ', file: 'xc3s250e/src/m_circ.circ.json', kind: 'circ', check: [] },
 ];
 
 const tr = (page, list) => page.eval(async (l) => { const { t } = await import('/js/i18n.js'); return l.map((x) => t(x)); }, list);

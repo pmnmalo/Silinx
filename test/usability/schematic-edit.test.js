@@ -19,7 +19,7 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 let n = 0;
 
-async function open(page, title, { template = 'gates', file = 'src/gates.sch.json', files } = {}) {
+async function open(page, title, { template = 'gates', file = 'basys2/src/gates.sch.json', files } = {}) {
   const name = `UsabEdit${++n}`;
   await makeProject(env, { name, template: files ? 'empty' : template, files });
   await page.openProject(name);
@@ -117,7 +117,7 @@ uiTest('usability: schematic: Rearrange Wires and Rearrange Schematic on the gat
 });
 
 uiTest('usability: schematic: a half adder drawn from the palette on an empty sheet, its markers named; its nets and HDL', E, async (page) => {
-  const s = await open(page, 'half adder', { file: 'src/ha.sch.json', files: { 'src/ha.sch.json': JSON.stringify(newDoc('ha', 'vhdl')) } });
+  const s = await open(page, 'half adder', { file: 'xc3s250e/src/ha.sch.json', files: { 'xc3s250e/src/ha.sch.json': JSON.stringify(newDoc('ha', 'vhdl')) } });
   const { a } = s;
   // XOR2 and AND2 one above the other; their inputs joined by two wires with T-junctions, a marker on each end
   await s.step('place', { symbol: 'XOR', x: 300, y: 200 }, () => a.place('XOR', 300, 200));

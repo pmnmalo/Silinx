@@ -57,7 +57,7 @@ async function openRow(page, T, label, id) {
 }
 
 // the uart's sources parsed (Check Syntax's lines: the bench's last, `tb`)
-const parsed = (tb) => [...['uart_rx', 'uart_tx', 'debounce', 'sevenseg', 'uart'].map((f) => `Parsing VHDL file "src/${f}.vhd" into library work`), ...(tb ? ['Parsing VHDL file "sim/tb_uart.vhd" into library work'] : [])];
+const parsed = (tb) => [...['uart_rx', 'uart_tx', 'debounce', 'sevenseg', 'uart'].map((f) => `Parsing VHDL file "basys2/src/${f}.vhd" into library work`), ...(tb ? ['Parsing VHDL file "basys2/sim/tb_uart.vhd" into library work'] : [])];
 // the bench simulated: its Check Syntax, the model built, SSim's first lines (the Silinx interface's Simulate: the
 // bench tapped its top first)
 const UART_SIM = ["Top-level simulation module set to 'tb_uart'.", 'Started : "Behavioral Check Syntax".', ...parsed(true), 'Elaborating top module <tb_uart>: 41 signals, 19 processes.', 'Process "Check Syntax" completed successfully',
@@ -78,7 +78,7 @@ const BIT = Math.floor(50e6 / 9600);
 uiTest('usability: phone: the uart: its module read only, its bench simulated and its waves by touch, its board emulated by touch (BTN0\'s message, a line typed); the console\'s lines exact', E, async (page) => {
   const { T, lines } = await phoneProject(page, 'uart', 'UsabPhoneUart');
   // the module opened by a double tap: read only, its notice; a tap in its text and a key change nothing
-  await openRow(page, T, 'uart', 'file:src/uart.vhd');
+  await openRow(page, T, 'uart', 'file:basys2/src/uart.vhd');
   const [notice] = await tr(page, ['Read-only on a phone']);
   assert.equal(await page.eval(() => document.querySelector('.doc:not([hidden]) [data-phone-notice]')?.textContent), notice);
   const text = await page.eval(() => window.Silinx.active.editor.getValue());
@@ -171,10 +171,10 @@ uiTest('usability: phone: the uart: its module read only, its bench simulated an
 
 // the lock's drawings: each one's Design row, document, editor, viewport (its transform the view) and canvas
 const DRAWINGS = [
-  { label: 'u_control', id: 'sch:src/control.sch.json', ed: 'schEditor', vp: '.sch-editor .se-vp', svg: '.sch-editor .se-canvas svg' },
-  { label: 'u_lock', id: 'fsm:src/lock.fsm.json', ed: 'fsmEditor', vp: '.fsm-editor .fsm-vp', svg: '.fsm-editor .fsm-canvas' },
-  { label: 'u_timer', id: 'asm:src/timer.asm.json', ed: 'asmEditor', vp: '.asm-editor .asm-vp', svg: '.asm-editor .asm-canvas' },
-  { label: 'u_alarm', id: 'pn:src/alarm.pn.json', ed: 'petriEditor', vp: '.petri-editor .pn-world', svg: '.petri-editor .pn-canvas' },
+  { label: 'u_control', id: 'sch:basys2/src/control.sch.json', ed: 'schEditor', vp: '.sch-editor .se-vp', svg: '.sch-editor .se-canvas svg' },
+  { label: 'u_lock', id: 'fsm:basys2/src/lock.fsm.json', ed: 'fsmEditor', vp: '.fsm-editor .fsm-vp', svg: '.fsm-editor .fsm-canvas' },
+  { label: 'u_timer', id: 'asm:basys2/src/timer.asm.json', ed: 'asmEditor', vp: '.asm-editor .asm-vp', svg: '.asm-editor .asm-canvas' },
+  { label: 'u_alarm', id: 'pn:basys2/src/alarm.pn.json', ed: 'petriEditor', vp: '.petri-editor .pn-world', svg: '.petri-editor .pn-canvas' },
 ];
 
 uiTest('usability: phone: the lock\'s drawings read by touch: each opened by a double tap, read only, panned by two fingers, zoomed by a pinch; a finger dragged on it changes nothing', E, async (page) => {

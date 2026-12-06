@@ -21,11 +21,11 @@ export function symActions(page, env) {
   return {
     getDoc,
     /** Edit Symbol of the module `name`: its row of the Design pane right-clicked (its own, or its first instance's,
-     *  'inst_1 - pick'), Edit Symbol; the Symbol Editor in front, its symbol fitted. */
+     *  'inst_1 : pick', #7429), Edit Symbol; the Symbol Editor in front, its symbol fitted. */
     async open(name) {
       await page.leftTab('design');
       const row = await page.waitFor((m) => [...document.querySelectorAll('#hier .row .lbl')].filter((l) => l.getClientRects().length)
-        .map((l) => l.textContent).find((t) => t === m || t.endsWith(` - ${m}`)), [name], { what: `a row of ${name}` });
+        .map((l) => l.textContent).find((t) => t === m || t.endsWith(` : ${m}`)), [name], { what: `a row of ${name}` });
       await projectActions(page, env).rowMenu(row, 'Edit Symbol');
       await page.waitFor((s, m) => window.Silinx.active?.symEditor?.getSymbol().module === m && document.querySelector(`${s} .sy-pin`), [SY, name], { what: `${name}'s symbol in the Symbol Editor` });
       await page.eval(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));

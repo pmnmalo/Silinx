@@ -36,7 +36,7 @@ const col = (out, v) => (d) => assert.equal(d.table[out], v, `${out}: ${d.table[
 const shown = (a) => async (d) => { for (const o of d.outputs) assert.equal(await a.cells(o), d.table[o], `${o}'s cells`); };
 
 uiTest('usability: truth table: a new table: an input and an output added, cells clicked (0, 1, X), an expression; the K-map; Undo, Redo', E, async (page) => {
-  const s = await table(page, 'new table', { file: 'src/maj.bool.json', files: { 'src/maj.bool.json': JSON.stringify(newTable('maj', ['a', 'b'], ['f']), null, 2) } });
+  const s = await table(page, 'new table', { file: 'xc3s250e/src/maj.bool.json', files: { 'xc3s250e/src/maj.bool.json': JSON.stringify(newTable('maj', ['a', 'b'], ['f']), null, 2) } });
   const { a } = s;
   await s.step('inputs', { names: 'a, b, c' }, () => a.inputs('a, b, c'), {
     expect: (d) => { assert.deepEqual(d.inputs, ['a', 'b', 'c']); col('f', '00000000')(d); },
@@ -64,7 +64,7 @@ uiTest('usability: truth table: a new table: an input and an output added, cells
 });
 
 uiTest('usability: truth table: the traffic lamps: a value changed and changed back, an output\'s NAND form, an input removed; Undo, Redo', E, async (page) => {
-  const s = await table(page, 'lamps', { template: 'traffic-fpga', file: 'src/lamps.bool.json' });
+  const s = await table(page, 'lamps', { template: 'traffic-fpga', file: 'basys2/src/lamps.bool.json' });
   const { a } = s;
   const car_r = s.doc.table.car_r;   // 00001111111100XX
   // car_r at CARS (row 0): 0 → 1 → X → 0, back as it was
@@ -89,7 +89,7 @@ uiTest('usability: truth table: the traffic lamps: a value changed and changed b
 });
 
 uiTest('usability: truth table: the lock\'s digit_ok (six inputs): an output added, filled from an expression, a cell clicked on its map; Undo, Redo', E, async (page) => {
-  const s = await table(page, 'digit_ok', { template: 'lock-fpga', file: 'src/digit_ok.bool.json' });
+  const s = await table(page, 'digit_ok', { template: 'lock-fpga', file: 'basys2/src/digit_ok.bool.json' });
   const { a } = s;
   await s.step('outputs', { names: 'ok, high' }, () => a.outputs('ok, high'), {
     expect: (d, b) => { assert.deepEqual(d.outputs, ['ok', 'high']); col('ok', b.table.ok)(d); col('high', '0'.repeat(64))(d); },
@@ -108,7 +108,7 @@ uiTest('usability: truth table: the lock\'s digit_ok (six inputs): an output add
 });
 
 uiTest('usability: truth table: an output renamed in the Outputs box keeps its column (#5165)', E, async (page) => {
-  const s = await table(page, 'output renamed', { template: 'lock-fpga', file: 'src/digit_ok.bool.json' });
+  const s = await table(page, 'output renamed', { template: 'lock-fpga', file: 'basys2/src/digit_ok.bool.json' });
   await s.step('outputs', { names: 'match' }, () => s.a.outputs('match'), {
     expect: (d, b) => { assert.deepEqual(d.outputs, ['match']); col('match', b.table.ok)(d); },
   });
@@ -116,7 +116,7 @@ uiTest('usability: truth table: an output renamed in the Outputs box keeps its c
 });
 
 uiTest('usability: truth table: an input renamed in the Inputs box keeps the table (#5165)', E, async (page) => {
-  const s = await table(page, 'input renamed', { template: 'traffic-fpga', file: 'src/lamps.bool.json' });
+  const s = await table(page, 'input renamed', { template: 'traffic-fpga', file: 'basys2/src/lamps.bool.json' });
   await s.step('inputs', { names: 'phase2, phase1, phase0, flash' }, () => s.a.inputs('phase2, phase1, phase0, flash'), {
     expect: (d, b) => { assert.deepEqual(d.inputs, ['phase2', 'phase1', 'phase0', 'flash']); assert.deepEqual(d.table, b.table); },
   });

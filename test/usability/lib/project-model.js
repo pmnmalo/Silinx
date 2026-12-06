@@ -5,26 +5,32 @@
 // module yet a row of its file's name), the project's files on disk (silinx.json's sources and their roles, every file
 // of the folder), the modules their HDL holds, the editors open and the one in front, the drawings' errors.
 
+import { BENCH_PATH } from '../../../core/system-doc.js';
+
 // each kind: its files (the first its own, `hdl` the HDL it has on disk), its role in silinx.json, its row's badges
 // (the project's language VHDL: a Verilog module's translation after its own), the rows of its instances, its editor's
 // document (none: a wizard's module, opened by no one), the errors its drawing's check gives while it is open
+// (a single device's files in its folder, #7200: the lifecycle's project on the Basys2, its folder basys2/; a guided lab's
+// at the project's root, labs/, #7299)
+export const DEVICE_FOLDER = 'basys2';
+const D = `${DEVICE_FOLDER}/`;
 const KINDS = {
-  vhdl: { file: (n) => `src/${n}.vhd`, hdl: true, badges: ['VHDL-93*'], doc: 'file' },
-  verilog: { file: (n) => `src/${n}.v`, hdl: true, badges: ['Verilog*', 'VHDL-93'], doc: 'file' },
-  sch: { file: (n) => `src/${n}.sch.json`, made: (n) => `src/${n}.vhd`, badges: ['Schematic*', 'VHDL-93'], doc: 'sch' },
-  tt: { file: (n) => `src/${n}.bool.json`, made: (n) => `src/${n}.vhd`, badges: ['Algebra*', 'Schematic', 'VHDL-93'], doc: 'tt' },
-  pn: { file: (n) => `src/${n}.pn.json`, made: (n) => `src/${n}.vhd`, badges: ['Petri*', 'FSM', 'VHDL-93'], doc: 'pn' },
-  circ: { file: (n) => `src/${n}.circ.json`, made: (n) => `src/${n}.vhd`, badges: ['Circuit*', 'Schematic', 'VHDL-93'], doc: 'circ' },
+  vhdl: { file: (n) => `${D}src/${n}.vhd`, hdl: true, badges: ['VHDL-93*'], doc: 'file' },
+  verilog: { file: (n) => `${D}src/${n}.v`, hdl: true, badges: ['Verilog*', 'VHDL-93'], doc: 'file' },
+  sch: { file: (n) => `${D}src/${n}.sch.json`, made: (n) => `${D}src/${n}.vhd`, badges: ['Schematic*', 'VHDL-93'], doc: 'sch' },
+  tt: { file: (n) => `${D}src/${n}.bool.json`, made: (n) => `${D}src/${n}.vhd`, badges: ['Algebra*', 'Schematic', 'VHDL-93'], doc: 'tt' },
+  pn: { file: (n) => `${D}src/${n}.pn.json`, made: (n) => `${D}src/${n}.vhd`, badges: ['Petri*', 'FSM', 'VHDL-93'], doc: 'pn' },
+  circ: { file: (n) => `${D}src/${n}.circ.json`, made: (n) => `${D}src/${n}.vhd`, badges: ['Circuit*', 'Schematic', 'VHDL-93'], doc: 'circ' },
   // (an empty state diagram or ASM chart: no module until a state is drawn)
-  fsm: { file: (n) => `src/${n}.fsm.json`, lone: 3, doc: 'fsm', errors: (f) => [[`ERROR:FSM - "${f}": `, 'The diagram has no states: double-click the drawing to add one']] },
-  asm: { file: (n) => `src/${n}.asm.json`, lone: 1, doc: 'asm', errors: (f) => [[`ERROR:ASM - "${f}": `, 'The chart has no states'], [`ERROR:ASM - "${f}": `, 'No initial (reset) state selected']] },
-  c: { file: (n) => `src/${n}.c`, badges: ['C*', 'VHDL-93'], doc: 'file' },
-  cpp: { file: (n) => `src/${n}.cpp`, badges: ['C++*', 'VHDL-93'], doc: 'file' },
-  clock: { file: (n) => `src/${n}.vhd`, hdl: true, badges: ['Clocking Wizard*', 'VHDL-93'], kids: ['u_bufg_clk0 - BUFG (primitive)', 'u_dcm - DCM_SP (primitive)', 'u_ibufg - IBUFG (primitive)'] },
-  bram: { file: (n) => `src/${n}.vhd`, hdl: true, badges: ['Block Memory*', 'VHDL-93'], kids: ['u_ram_0_0 - RAMB16_S9 (primitive)'] },
-  tb: { file: (n) => `sim/${n}.vhd`, hdl: true, role: 'sim', doc: 'file' },
-  ucf: { file: (n) => `constraints/${n}.ucf`, doc: 'file' },
-  mem: { file: (n) => `src/${n}.mem`, doc: 'file' },
+  fsm: { file: (n) => `${D}src/${n}.fsm.json`, lone: 3, doc: 'fsm', errors: (f) => [[`ERROR:FSM - "${f}": `, 'The diagram has no states: double-click the drawing to add one']] },
+  asm: { file: (n) => `${D}src/${n}.asm.json`, lone: 1, doc: 'asm', errors: (f) => [[`ERROR:ASM - "${f}": `, 'The chart has no states'], [`ERROR:ASM - "${f}": `, 'No initial (reset) state selected']] },
+  c: { file: (n) => `${D}src/${n}.c`, badges: ['C*', 'VHDL-93'], doc: 'file' },
+  cpp: { file: (n) => `${D}src/${n}.cpp`, badges: ['C++*', 'VHDL-93'], doc: 'file' },
+  clock: { file: (n) => `${D}src/${n}.vhd`, hdl: true, badges: ['Clocking Wizard*', 'VHDL-93'], kids: ['u_bufg_clk0 : BUFG (primitive)', 'u_dcm : DCM_SP (primitive)', 'u_ibufg : IBUFG (primitive)'] },
+  bram: { file: (n) => `${D}src/${n}.vhd`, hdl: true, badges: ['Block Memory*', 'VHDL-93'], kids: ['u_ram_0_0 : RAMB16_S9 (primitive)'] },
+  tb: { file: (n) => `${D}sim/${n}.vhd`, hdl: true, role: 'sim', doc: 'file' },
+  ucf: { file: (n) => `${D}constraints/${n}.ucf`, doc: 'file' },
+  mem: { file: (n) => `${D}src/${n}.mem`, doc: 'file' },
   lab: { file: (n) => `labs/${n}.lab.json`, doc: 'file' },
 };
 export const KIND_NAMES = Object.keys(KINDS);
@@ -34,11 +40,12 @@ const base = (p) => p.split('/').pop();
 
 export class ProjectModel {
   constructor(name) {
-    Object.assign(this, { name, top: '', simTop: '', constraints: 'constraints/top.ucf', sources: [], docs: [], active: null });
+    // (its bench: a new project's, its device on it, #6906, #7189; its file at the root, #7426)
+    Object.assign(this, { name, top: '', simTop: '', constraints: `${D}constraints/top.ucf`, bench: BENCH_PATH, sources: [], docs: [], active: null });
   }
   clone(name) {
     const m = new ProjectModel(name);
-    Object.assign(m, { top: this.top, simTop: this.simTop, constraints: this.constraints, sources: this.sources.map((s) => ({ ...s })), docs: [], active: null });
+    Object.assign(m, { top: this.top, simTop: this.simTop, constraints: this.constraints, bench: this.bench, sources: this.sources.map((s) => ({ ...s })), docs: [], active: null });
     return m;
   }
   source(name) {
@@ -89,8 +96,8 @@ export class ProjectModel {
   }
   setTop(name) { this.source(name); this.top = name; }
 
-  /** The project folder's files (the removed ones too), sorted. */
-  tree() { return this.sources.flatMap((s) => ProjectModel.filesOf(s)).sort(); }
+  /** The project folder's files (the removed ones too, its bench's), sorted. */
+  tree() { return [...(this.bench ? [this.bench] : []), ...this.sources.flatMap((s) => ProjectModel.filesOf(s))].sort(); }
   /** silinx.json's sources, "path:role", sorted: the HDL files of the sources in the project. */
   files() {
     return this.sources.filter((s) => !s.removed && ProjectModel.hdlOf(s)).map((s) => `${ProjectModel.hdlOf(s)}:${KINDS[s.kind].role || 'design'}`).sort();

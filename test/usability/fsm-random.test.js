@@ -26,7 +26,7 @@ async function session(page, title, seed, quiet = false) {
   await makeProject(env, { name, template: 'traffic-fpga' });
   await page.openProject(name);
   const s = new Session(page, env, { file: FILE, title, seed, quiet, tolerate: fsmTolerate, kit: KIT });
-  await s.open('src/traffic.fsm.json');
+  await s.open('basys2/src/traffic.fsm.json');
   return s;
 }
 

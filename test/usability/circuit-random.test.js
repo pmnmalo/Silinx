@@ -24,7 +24,7 @@ async function session(page, title, seed, quiet = false) {
   await makeProject(env, { name, template: 'breadboard-fpga' });
   await page.openProject(name);
   const s = new Session(page, env, { file: FILE, title, seed, quiet, tolerate: unpowered, kit: CIRC_KIT });
-  await s.open('src/breadboard.circ.json');
+  await s.open('basys2/src/breadboard.circ.json');
   return s;
 }
 

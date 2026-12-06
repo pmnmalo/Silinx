@@ -26,8 +26,8 @@ const VECTORS = 16;
 // each language: the bench's file, the counter's signal added (the VHDL's register r; the Verilog's q in the counter,
 // its port: the bench's q, the row's path), the radix given to q, the simulator's lines of the bench's end
 const SIM = {
-  vhdl: { tb: 'sim/tb_counter.vhd', inner: 'r', added: 'tb_counter.uut.r', radix: ['Binary', 'bin'], passed: [`at 360 ns: Note: TEST PASSED: ${VECTORS} vector(s) (tb_counter.vhd:127)`] },
-  verilog: { tb: 'sim/tb_counter.v', inner: 'q', added: 'tb_counter.q', radix: ['Decimal (Unsigned)', 'udec'], passed: [`TEST PASSED: ${VECTORS} vector(s)`, 'simulation finished ($finish) at 360 ns'] },
+  vhdl: { tb: 'xc3s250e/sim/tb_counter.vhd', inner: 'r', added: 'tb_counter.uut.r', radix: ['Binary', 'bin'], passed: [`at 360 ns: Note: TEST PASSED: ${VECTORS} vector(s) (tb_counter.vhd:127)`] },
+  verilog: { tb: 'xc3s250e/sim/tb_counter.v', inner: 'q', added: 'tb_counter.q', radix: ['Decimal (Unsigned)', 'udec'], passed: [`TEST PASSED: ${VECTORS} vector(s)`, 'simulation finished ($finish) at 360 ns'] },
 };
 const warningsOf = (text) => text.split('\n').filter((l) => /^(WARNING|AVISO)\b/.test(l.trim())).map((l) => l.trim());
 
@@ -41,8 +41,8 @@ async function testBenchWizard(page, lang) {
     await page.dialogButton(title ? nextL : finishL);
     if (title) await page.waitFor((t) => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === t, [title], { what: `the wizard's page ${title}` });
   };
-  // the unit under test: the counter, the bench in the module's language
-  await page.eval((l) => { const s = [...document.querySelectorAll('.dlg-overlay .wiz-main select')].find((x) => [...x.options].some((o) => o.value === l)); s.value = l; s.dispatchEvent(new Event('change', { bubbles: true })); }, lang);
+  // the unit under test: the counter, the bench in the module's language (VHDL: VHDL-93, the language's own choice, #6801)
+  await page.eval((l) => { const s = [...document.querySelectorAll('.dlg-overlay .wiz-main select')].find((x) => [...x.options].some((o) => o.value === l)); s.value = l; s.dispatchEvent(new Event('change', { bubbles: true })); }, lang === 'vhdl' ? 'vhdl-93' : lang);
   await next(clockL);
   // the clock and the reset it found: clk, rst
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay select')].slice(0, 2).map((s) => s.value)), ['clk', 'rst']);
@@ -115,16 +115,16 @@ for (const lang of ['vhdl', 'verilog']) {
     const saved = s.doc;
     await s.step('save the wave configuration', {}, () => a.saveConfig(), {
       changes: false,
-      expect: async () => assert.equal((await a.isimLines()).at(-1), (await tr(page, ['Wave configuration saved to sim/tb_counter.wcfg']))[0]),
+      expect: async () => assert.equal((await a.isimLines()).at(-1), (await tr(page, ['Wave configuration saved to xc3s250e/sim/tb_counter.wcfg']))[0]),
     });
-    assert.match(await readWs(env, name, 'sim/tb_counter.wcfg'), /^<\?xml version="1\.0" encoding="UTF-8"\?>\n<wave_config>/);
+    assert.match(await readWs(env, name, 'xc3s250e/sim/tb_counter.wcfg'), /^<\?xml version="1\.0" encoding="UTF-8"\?>\n<wave_config>/);
     // the simulation run again: the window as the bench has it
     await s.step('simulate again', {}, () => simulate(page), { expect: (d) => assert.deepEqual([d.rows, d.markers, d.cursor], [ROWS, [], ref.now]) });
     // the configuration loaded: the rows, their radixes and the marker as saved
     await s.step('load the wave configuration', {}, () => a.loadConfig(), {
       expect: async (d) => {
         assert.deepEqual([d.rows, d.markers], [saved.rows, saved.markers]);
-        assert.equal((await a.isimLines()).at(-1), (await tr(page, [`Wave configuration sim/tb_counter.wcfg loaded: ${saved.rows.length} signals, 1 marker`]))[0]);
+        assert.equal((await a.isimLines()).at(-1), (await tr(page, [`Wave configuration xc3s250e/sim/tb_counter.wcfg loaded: ${saved.rows.length} signals, 1 marker`]))[0]);
       },
     });
     // the cursor on the marker's change again: the values there, in the radixes loaded
@@ -148,21 +148,21 @@ uiTest('usability: hdl sim: the Test Bench Wizard\'s and the wave configuration\
   const a = waveActions(page);
   await a.addMarkerAtCursor();
   await a.saveConfig();
-  const SAVED = 'Configuração de formas de onda guardada em sim/tb_counter.wcfg';
+  const SAVED = 'Configuração de formas de onda guardada em xc3s250e/sim/tb_counter.wcfg';
   await page.waitFor((l) => [...document.querySelectorAll('.doc:not([hidden]) .isim-console .isim-ln')].pop()?.textContent === l, [SAVED], { what: 'the saved line' });
   await a.loadConfig();
   const n = await page.eval(() => window.Silinx.active.view.state.rows.filter((r) => r.kind === 'sig').length);
-  const LOADED = `Configuração de formas de onda sim/tb_counter.wcfg carregada: ${n} sinais, 1 marcador`;
+  const LOADED = `Configuração de formas de onda xc3s250e/sim/tb_counter.wcfg carregada: ${n} sinais, 1 marcador`;
   await page.waitFor((l) => [...document.querySelectorAll('.doc:not([hidden]) .isim-console .isim-ln')].pop()?.textContent === l, [LOADED], { what: 'the loaded line' })
     .catch(async (e) => { throw new Error(`${e.message}\n${(await a.isimLines()).slice(-4).join('\n')}`); });
   assert.deepEqual((await a.isimLines()).slice(-2), [SAVED, LOADED]);
   const text = await page.eval(() => window.__console());
   for (const l of [SAVED, LOADED]) assert.ok(text.split('\n').includes(l), `the Console's copy: ${l}`);
-  assert.ok(!/Test Bench Wizard: created|Wave configuration (saved|sim\/)/.test(text), 'no English line of theirs');
+  assert.ok(!/Test Bench Wizard: created|Wave configuration (saved|xc3s250e\/sim\/)/.test(text), 'no English line of theirs');
   assert.deepEqual(warningsOf(text), []);
   // the language changed: drawn again in English, then in Portuguese
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
-  assert.deepEqual((await a.isimLines()).slice(-2), ['Wave configuration saved to sim/tb_counter.wcfg', `Wave configuration sim/tb_counter.wcfg loaded: ${n} signals, 1 marker`]);
+  assert.deepEqual((await a.isimLines()).slice(-2), ['Wave configuration saved to xc3s250e/sim/tb_counter.wcfg', `Wave configuration xc3s250e/sim/tb_counter.wcfg loaded: ${n} signals, 1 marker`]);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   assert.deepEqual((await a.isimLines()).slice(-2), [SAVED, LOADED]);
 }, { skip: RUN.lang !== 'pt' && 'in Portuguese only (SILINX_USABILITY_LANG=pt)', timeout: 180000 });

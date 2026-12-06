@@ -32,23 +32,23 @@ const DEVICE = 'xc3s250e-4-cp132';
 // each New Source: its type, its kind (the model's), its name, what its pages are given, the console's lines it adds
 const made = (f, d) => `${f} generated from ${d} (every source has its HDL)`;
 const SOURCES = [
-  { type: 'Module (HDL)', kind: 'vhdl', name: 'alu', lang: 'vhdl', ports: [['a', 'in'], ['y', 'out']], lines: ["Created Module (HDL) (VHDL-93) 'src/alu.vhd'."] },
-  { type: 'Module (HDL)', kind: 'verilog', name: 'cnt', lang: 'verilog', ports: [['q', 'out']], lines: ["Created Module (HDL) (Verilog) 'src/cnt.v'."] },
-  { type: 'Schematic', kind: 'sch', name: 'sheet', lines: [made('src/sheet.vhd', 'src/sheet.sch.json'), "Created Schematic 'src/sheet.sch.json'."] },
-  { type: 'Finite State Machine (FSM)', kind: 'fsm', name: 'ctl', lines: ["Created Finite State Machine (FSM) 'src/ctl.fsm.json'."] },
-  { type: 'Algorithmic State Machine (ASM)', kind: 'asm', name: 'seq', lines: ["Created Algorithmic State Machine (ASM) 'src/seq.asm.json'."] },
-  { type: 'Boolean Algebra', kind: 'tt', name: 'dec', lines: [made('src/dec.vhd', 'src/dec.bool.json'), "Created Boolean Algebra 'src/dec.bool.json'."] },
-  { type: 'Petri Net', kind: 'pn', name: 'net', lines: [made('src/net.vhd', 'src/net.pn.json'), "Created Petri Net 'src/net.pn.json'."] },
-  { type: 'Digital Electronic Circuit', kind: 'circ', name: 'board', lines: [made('src/board.vhd', 'src/board.circ.json'), "Created Digital Electronic Circuit 'src/board.circ.json'."] },
+  { type: 'Module (HDL)', kind: 'vhdl', name: 'alu', lang: 'vhdl', ports: [['a', 'in'], ['y', 'out']], lines: ["Created Module (HDL) (VHDL-93) 'basys2/src/alu.vhd'."] },
+  { type: 'Module (HDL)', kind: 'verilog', name: 'cnt', lang: 'verilog', ports: [['q', 'out']], lines: ["Created Module (HDL) (Verilog) 'basys2/src/cnt.v'."] },
+  { type: 'Schematic', kind: 'sch', name: 'sheet', lines: [made('basys2/src/sheet.vhd', 'basys2/src/sheet.sch.json'), "Created Schematic 'basys2/src/sheet.sch.json'."] },
+  { type: 'Finite State Machine (FSM)', kind: 'fsm', name: 'ctl', lines: ["Created Finite State Machine (FSM) 'basys2/src/ctl.fsm.json'."] },
+  { type: 'Algorithmic State Machine (ASM)', kind: 'asm', name: 'seq', lines: ["Created Algorithmic State Machine (ASM) 'basys2/src/seq.asm.json'."] },
+  { type: 'Boolean Algebra', kind: 'tt', name: 'dec', lines: [made('basys2/src/dec.vhd', 'basys2/src/dec.bool.json'), "Created Boolean Algebra 'basys2/src/dec.bool.json'."] },
+  { type: 'Petri Net', kind: 'pn', name: 'net', lines: [made('basys2/src/net.vhd', 'basys2/src/net.pn.json'), "Created Petri Net 'basys2/src/net.pn.json'."] },
+  { type: 'Digital Electronic Circuit', kind: 'circ', name: 'board', lines: [made('basys2/src/board.vhd', 'basys2/src/board.circ.json'), "Created Digital Electronic Circuit 'basys2/src/board.circ.json'."] },
   // (the bench simulated)
-  { type: 'Test Bench', kind: 'tb', name: 'tb_alu', lang: 'vhdl', uut: 'alu', lines: ["Created Test Bench (VHDL-93) 'sim/tb_alu.vhd'.", "Top-level simulation module set to 'tb_alu'."] },
-  { type: 'Memory Initialization File (.mem)', kind: 'mem', name: 'rom', lines: ["Created Memory Initialization File (.mem) 'src/rom.mem'."] },
-  { type: 'C Function (HLS)', kind: 'c', name: 'add', lines: ["Created C Function (HLS) 'src/add.c'."] },
-  { type: 'C++ Function (HLS)', kind: 'cpp', name: 'mul', lines: ["Created C++ Function (HLS) 'src/mul.cpp'."] },
+  { type: 'Test Bench', kind: 'tb', name: 'tb_alu', lang: 'vhdl', uut: 'alu', lines: ["Created Test Bench (VHDL-93) 'basys2/sim/tb_alu.vhd'.", "Top-level simulation module set to 'tb_alu'."] },
+  { type: 'Memory Initialization File (.mem)', kind: 'mem', name: 'rom', lines: ["Created Memory Initialization File (.mem) 'basys2/src/rom.mem'."] },
+  { type: 'C Function (HLS)', kind: 'c', name: 'add', lines: ["Created C Function (HLS) 'basys2/src/add.c'."] },
+  { type: 'C++ Function (HLS)', kind: 'cpp', name: 'mul', lines: ["Created C++ Function (HLS) 'basys2/src/mul.cpp'."] },
   { type: 'Guided Lab', kind: 'lab', name: 'lab1', lines: ["Created Guided Lab 'labs/lab1.lab.json'."] },
   // (its wizard's pages as it proposes them: the board's 50 MHz in, CLK0 out; a 1024 x 8 memory)
-  { type: 'Clock Manager (DCM / PLL)', kind: 'clock', name: 'clkgen', wizard: 'Clocking Wizard', lines: ['Clocking Wizard: created src/clkgen.vhd, the module clkgen: clk0 50 MHz.'] },
-  { type: 'Block Memory', kind: 'bram', name: 'ram', wizard: 'Block Memory', lines: ['Block Memory: created src/ram.vhd, the module ram: 1024 x 8, 1 RAMB16_S9.'] },
+  { type: 'Clock Manager (DCM / PLL)', kind: 'clock', name: 'clkgen', wizard: 'Clocking Wizard', lines: ['Clocking Wizard: created basys2/src/clkgen.vhd, the module clkgen: clk0 50 MHz.'] },
+  { type: 'Block Memory', kind: 'bram', name: 'ram', wizard: 'Block Memory', lines: ['Block Memory: created basys2/src/ram.vhd, the module ram: 1024 x 8, 1 RAMB16_S9.'] },
 ];
 const opened = (name) => `Project "${name}" opened (${DEVICE}).`;
 const TRUST = (name) => `Project "${name}" came from outside (imported): it is edited, checked, simulated and implemented with the Silinx toolchain; AMD Vivado, Intel Quartus Prime and programming a board or a PROM run only once you trust it.`;
@@ -79,22 +79,22 @@ async function lifecycle(page, title) {
   // the Petri net removed (its drawing and its HDL out of the project, left in the folder), Undo, Redo
   await s.act('Remove from Project', { row: 'net' }, async () => {
     assert.equal(await s.a.remove('net'), 0, 'no question (#7399)');
-  }, { update: (m) => m.remove('net'), lines: ['Removed src/net.pn.json and its HDL file src/net.vhd from the project (the files are kept in the project folder).'] });
+  }, { update: (m) => m.remove('net'), lines: ['Removed basys2/src/net.pn.json and its HDL file basys2/src/net.vhd from the project (the files are kept in the project folder).'] });
   await s.act('Edit ▸ Undo', {}, () => s.a.editMenu('Undo'), { update: (m) => m.restore('net'), lines: ['Undo: Remove from Project.'] });
   await s.act('Edit ▸ Redo', {}, () => s.a.editMenu('Redo'), { update: (m) => m.remove('net'), lines: ['Redo: Remove from Project.'] });
   // the VHDL module renamed from its row (its editor open behind others): its file and the test bench that instantiates
   // it, their editors in their tabs' places, the one in front kept (#5250)
   await s.act('Rename…', { row: 'alu', to: 'alu2' }, () => s.a.rename('alu', 'alu2'), {
     update: (m) => m.rename('alu', 'alu2'),
-    lines: ["Rename: module 'alu' renamed to 'alu2' (2 file(s) updated); src/alu.vhd → src/alu2.vhd."],
+    lines: ["Rename: module 'alu' renamed to 'alu2' (2 file(s) updated); basys2/src/alu.vhd → basys2/src/alu2.vhd."],
     // (the bench elaborated with the renamed module: it instantiates alu2)
     expect: async () => {
       const t = await texts('UsabLife');
-      const lib = compile(['src/alu2.vhd', 'sim/tb_alu.vhd'].map((p) => ({ path: p, lang: 'vhdl', text: t[p] })));
+      const lib = compile(['basys2/src/alu2.vhd', 'basys2/sim/tb_alu.vhd'].map((p) => ({ path: p, lang: 'vhdl', text: t[p] })));
       const d = elaborate(lib, 'tb_alu');
       same([...lib.errors, ...d.diags].filter((x) => x.severity !== 'note').map((x) => x.message), [], 'the bench elaborated');
       // (its code: its header's comment names the module it was made for)
-      same(t['sim/tb_alu.vhd'].split('\n').filter((l) => /\balu\b/.test(l.replace(/--.*/, ''))), [], 'the bench\'s lines that name alu');
+      same(t['basys2/sim/tb_alu.vhd'].split('\n').filter((l) => /\balu\b/.test(l.replace(/--.*/, ''))), [], 'the bench\'s lines that name alu');
     },
   });
   await s.act('Set as Top Module', { row: 'sheet' }, () => s.a.setTop('sheet'), { update: (m) => m.setTop('sheet'), lines: ["Top-level module set to 'sheet'."] });
@@ -140,7 +140,7 @@ const ALU = 'library ieee;\nuse ieee.std_logic_1164.all;\n\nentity alu is\n  por
 const TB = 'library ieee;\nuse ieee.std_logic_1164.all;\n\nentity tb_alu is\nend tb_alu;\n\narchitecture sim of tb_alu is\n  signal a, y : std_logic := \'0\';\nbegin\n  uut : entity work.alu port map (a => a, y => y);\n  a <= \'1\' after 10 ns;\nend sim;\n';
 const OTHER = 'library ieee;\nuse ieee.std_logic_1164.all;\n\nentity other is\n  port (b : in std_logic; z : out std_logic);\nend other;\n\narchitecture rtl of other is\nbegin\n  z <= b;\nend rtl;\n';
 async function small(page, name) {
-  await makeProject(env, { name, board: 'basys2', top: 'other', files: { 'src/alu.vhd': ALU, 'sim/tb_alu.vhd': TB, 'src/other.vhd': OTHER }, roles: { 'sim/tb_alu.vhd': 'sim' } });
+  await makeProject(env, { name, board: 'basys2', top: 'other', files: { 'basys2/src/alu.vhd': ALU, 'basys2/sim/tb_alu.vhd': TB, 'basys2/src/other.vhd': OTHER }, roles: { 'basys2/sim/tb_alu.vhd': 'sim' } });
   await page.openProject(name);
   if (RUN.lang !== 'en') await page.eval(async (l) => { (await import('/js/i18n.js')).setLanguage(l); }, RUN.lang);
   return projectActions(page, env);
@@ -150,12 +150,12 @@ async function small(page, name) {
 // front kept in front
 uiTest('usability: project: Rename… of a module keeps the editors\' tabs in their places and the one in front (#5250)', E, async (page) => {
   const a = await small(page, 'UsabRenameTabs');
-  for (const f of ['src/alu.vhd', 'sim/tb_alu.vhd', 'src/other.vhd']) await page.eval((p) => window.SilinxApp.openFile(p), f);
-  await page.waitFor(() => window.Silinx.active?.id === 'file:src/other.vhd', [], { what: 'the three editors open' });
+  for (const f of ['basys2/src/alu.vhd', 'basys2/sim/tb_alu.vhd', 'basys2/src/other.vhd']) await page.eval((p) => window.SilinxApp.openFile(p), f);
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/other.vhd', [], { what: 'the three editors open' });
   await a.rename('alu', 'alu2');
-  await page.waitFor(() => window.Silinx.docs.some((d) => d.id === 'file:src/alu2.vhd'), [], { what: 'the renamed file\'s editor' });
+  await page.waitFor(() => window.Silinx.docs.some((d) => d.id === 'file:basys2/src/alu2.vhd'), [], { what: 'the renamed file\'s editor' });
   const { docs } = await pageState(page);
-  assert.deepEqual([docs.ids.filter((d) => d !== 'summary'), docs.active], [['file:src/alu2.vhd', 'file:sim/tb_alu.vhd', 'file:src/other.vhd'], 'file:src/other.vhd']);
+  assert.deepEqual([docs.ids.filter((d) => d !== 'summary'), docs.active], [['file:basys2/src/alu2.vhd', 'file:basys2/sim/tb_alu.vhd', 'file:basys2/src/other.vhd'], 'file:basys2/src/other.vhd']);
 });
 
 // Export Project (.zip)… gives the project its id (a copy's origin, #4205), a write of silinx.json of its own: no line
@@ -168,14 +168,15 @@ uiTest('usability: project: Export Project (.zip)…: no "Changed outside Silinx
   assert.deepEqual(await consoleLines(page, n), await tr(page, [`Exported UsabExportOutside-silinx.zip: the whole Silinx project (silinx.json + all project files, ${Math.round((await fsp.stat(zip)).size / 1024)} KB).`]));
 });
 
-// Import Project… of a Silinx zip: its line counts the sources and the other files apart
+// Import Project… of a Silinx zip: its line counts the sources and the other files apart (the bench's file one of them,
+// #7403)
 uiTest('usability: project: Import Project…\'s line counts the sources and the other files once (#5253)', E, async (page) => {
   const a = await small(page, 'UsabCount');
   const zip = await a.exportZip('UsabCount');
   const n = await consoleCount(page);
   await a.importZip(zip, 'UsabCount2');
   await page.waitFor((k) => document.querySelectorAll('#console-log .ln').length > k + 2, [n], { what: 'the import\'s lines' });
-  assert.equal((await consoleLines(page, n)).at(-1), (await tr(page, ["Imported Silinx project 'UsabCount2' (3 source file(s))."]))[0]);
+  assert.equal((await consoleLines(page, n)).at(-1), (await tr(page, ["Imported Silinx project 'UsabCount2' (3 source file(s), 1 other file(s))."]))[0]);
 });
 
 // in Portuguese the lifecycle's lines are Portuguese, as the simulation's (#5223), and English again in English
@@ -183,7 +184,7 @@ uiTest('usability: project: the console\'s lines of New Source, Remove from Proj
   const a = await small(page, 'UsabLinesPt');
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   const n = await consoleCount(page);
-  await a.newSource({ type: 'Schematic', name: 'sheet', file: 'src/sheet.sch.json' });
+  await a.newSource({ type: 'Schematic', name: 'sheet', file: 'basys2/src/sheet.sch.json' });
   await a.remove('sheet');
   // (Undo right after the removal, New Source's end may still be running: it waits for the removal, #5263; each one's
   // line written, the page settled, before the next)
@@ -194,13 +195,13 @@ uiTest('usability: project: the console\'s lines of New Source, Remove from Proj
   const zip = await a.exportZip('UsabLinesPt');
   const kb = Math.round((await fsp.stat(zip)).size / 1024);
   await sleep(500);
-  const english = ['src/sheet.vhd generated from src/sheet.sch.json (every source has its HDL)', "Created Schematic 'src/sheet.sch.json'.",
-    'Removed src/sheet.sch.json and its HDL file src/sheet.vhd from the project (the files are kept in the project folder).',
-    'Undo: Remove from Project.', 'Redo: Remove from Project.', "Rename: module 'alu' renamed to 'alu2' (2 file(s) updated); src/alu.vhd → src/alu2.vhd.",
+  const english = ['basys2/src/sheet.vhd generated from basys2/src/sheet.sch.json (every source has its HDL)', "Created Schematic 'basys2/src/sheet.sch.json'.",
+    'Removed basys2/src/sheet.sch.json and its HDL file basys2/src/sheet.vhd from the project (the files are kept in the project folder).',
+    'Undo: Remove from Project.', 'Redo: Remove from Project.', "Rename: module 'alu' renamed to 'alu2' (2 file(s) updated); basys2/src/alu.vhd → basys2/src/alu2.vhd.",
     `Exported UsabLinesPt-silinx.zip: the whole Silinx project (silinx.json + all project files, ${kb} KB).`];
-  assert.deepEqual(await consoleLines(page, n), ['src/sheet.vhd gerado a partir de src/sheet.sch.json (todas as fontes têm o seu HDL)',
-    "Nova fonte criada: Esquemático 'src/sheet.sch.json'.", 'Removidos do projeto src/sheet.sch.json e o seu ficheiro HDL src/sheet.vhd (os ficheiros ficam na pasta do projeto).',
-    'Anular: Remover do Projeto.', 'Refazer: Remover do Projeto.', "Mudar o Nome: módulo 'alu' passou a chamar-se 'alu2' (2 ficheiro(s) atualizado(s)); src/alu.vhd → src/alu2.vhd.",
+  assert.deepEqual(await consoleLines(page, n), ['basys2/src/sheet.vhd gerado a partir de basys2/src/sheet.sch.json (todas as fontes têm o seu HDL)',
+    "Nova fonte criada: Esquemático 'basys2/src/sheet.sch.json'.", 'Removidos do projeto basys2/src/sheet.sch.json e o seu ficheiro HDL basys2/src/sheet.vhd (os ficheiros ficam na pasta do projeto).',
+    'Anular: Remover do Projeto.', 'Refazer: Remover do Projeto.', "Mudar o Nome: módulo 'alu' passou a chamar-se 'alu2' (2 ficheiro(s) atualizado(s)); basys2/src/alu.vhd → basys2/src/alu2.vhd.",
     `Exportado UsabLinesPt-silinx.zip: o projeto Silinx inteiro (silinx.json + todos os ficheiros do projeto, ${kb} KB).`]);
   // drawn again in English when the language changes
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });

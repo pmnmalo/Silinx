@@ -24,30 +24,30 @@ const E = () => env;
 const CHECK = {
   vhdl: {
     failed: [
-      'Started : "Check Syntax" of src/counter.vhd.',
-      'Parsing VHDL file "src/counter.vhd" into library work',
-      'ERROR:HDLCompiler - "src/counter.vhd" Line 21: expected \';\' after \'1\'',
+      'Started : "Check Syntax" of xc3s250e/src/counter.vhd.',
+      'Parsing VHDL file "xc3s250e/src/counter.vhd" into library work',
+      'ERROR:HDLCompiler - "xc3s250e/src/counter.vhd" Line 21: expected \';\' after \'1\'',
       'Process "Check Syntax" failed (1 error(s), 0 warning(s))',
     ],
     line: 21,
     clean: [
-      'Started : "Check Syntax" of src/counter.vhd.',
-      'Parsing VHDL file "src/counter.vhd" into library work',
+      'Started : "Check Syntax" of xc3s250e/src/counter.vhd.',
+      'Parsing VHDL file "xc3s250e/src/counter.vhd" into library work',
       'Elaborating module <counter>: 5 signals, 2 processes.',
       'Process "Check Syntax" completed successfully',
     ],
   },
   verilog: {
     failed: [
-      'Started : "Check Syntax" of src/counter.v.',
-      'Analyzing Verilog file "src/counter.v" into library work',
-      'ERROR:HDLCompiler - "src/counter.v" Line 3: expected \';\' after \'4\'d0\'',
+      'Started : "Check Syntax" of xc3s250e/src/counter.v.',
+      'Analyzing Verilog file "xc3s250e/src/counter.v" into library work',
+      'ERROR:HDLCompiler - "xc3s250e/src/counter.v" Line 3: expected \';\' after \'4\'d0\'',
       'Process "Check Syntax" failed (1 error(s), 0 warning(s))',
     ],
     line: 3,
     clean: [
-      'Started : "Check Syntax" of src/counter.v.',
-      'Analyzing Verilog file "src/counter.v" into library work',
+      'Started : "Check Syntax" of xc3s250e/src/counter.v.',
+      'Analyzing Verilog file "xc3s250e/src/counter.v" into library work',
       'Elaborating module <counter>: 4 signals, 1 process.',
       'Process "Check Syntax" completed successfully',
     ],
