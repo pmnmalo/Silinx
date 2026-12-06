@@ -17,7 +17,7 @@ import { openWizardModule, wizardLabelOf } from './wizard-modules.js';
 import { cBadge, cBadges, cSequential, isC } from './c-source.js';
 import { translationBadge } from './translation.js';
 import { gitMark } from './git.js';
-import { designOnly, hdlBadge, withoutHdlBadges } from './design-only.js';
+import { designOnly, hdlBadge, isHdlBadge, withoutHdlBadges } from './design-only.js';
 import { topRefusal } from '/core/project-entries.js';
 import { fileKind } from './file-kind-icons.js';
 import { renderFlowFiles } from './tasks-flow-files.js';
@@ -92,7 +92,8 @@ export function renderHierarchy() {
   // (cpu: a CPU node's base language's name, #5488: its drawing's last badge that language's, not its HDL's, and no
   // hardware view of it, a schematic; its code is generated from it by #5486)
   // (above: the modules above it, #7195: no depth limit, a module that holds itself a leaf where it comes back)
-  // (inLib: a module's row in the Library's row, #7516: its own icon, never the top's, and its source's badge alone)
+  // (inLib: a module's row in the Library's row or a chip of the bench, #7516: its own icon, never the top's, and no target
+  // language's badge)
   const addModule = (parentUl, modName, instName, depth, path, cpu = null, above = [], inLib = false) => {
     const info = moduleInfo(modName);
     // a device primitive (#4188): the device's, a leaf, not a module missing from the project
@@ -138,7 +139,9 @@ export function renderHierarchy() {
       drawn || sch || wz ? null : translationBadge(file, rowMenu),
       drawn ? clashBadge(drawn) : null,
     ].filter(Boolean);
-    badges.splice(0, badges.length, ...withoutHdlBadges(badges).filter(b => !inLib || b.base));   // (no HDL in a design project, #3780; the Library's its source's alone, #7516)
+    // (no HDL in a design project, #3780; in the Library and on the bench no target language, its source's type and its
+    // drawing's views kept, #7516: a device's row its language)
+    badges.splice(0, badges.length, ...withoutHdlBadges(badges).filter(b => !inLib || b.base || !isHdlBadge(b.text)));
     const it = treeItem({
       label, meta: info ? `(${(sch || file).split('/').pop()})` : prim ? '(primitive)' : '(missing)', ico: isTop ? 'moduleTop' : sch ? viewIcon(sch) : cSrc ? 'file' : info ? (info.lang === 'vhdl' ? 'vhdl' : 'verilog') : prim ? 'chip' : 'err',
       cls: isTop ? 'top-mod' : !instName && depth === 0 && hasTops && !inLibrary(file) ? 'unused' : '', key: `m:${path}`, open: depth < 2, badges, tags: info && inLibrary(sch || file) ? [LIBRARY_TAG] : [], module: modName, mark: info ? gitMark([sch, file]) : null, source: info ? { file: drawn || file, pair: true } : null,
@@ -262,7 +265,7 @@ function libraryUses(lib, { ulOf, bench, add }) {
   const shown = (ul, name) => [...ul.querySelectorAll('.row[data-module]')].some(r => r.dataset.module.toLowerCase() === name.toLowerCase());
   for (const p of m?.parts ?? []) {
     const id = String(p.label || p.id), chip = /^module:(.+)$/.exec(String(p.type ?? ''))?.[1];
-    if (chip && lib.has(chip.toLowerCase())) { add(bench, chip, id, 1, `chip:${id}`); continue; }
+    if (chip && lib.has(chip.toLowerCase())) { add(bench, chip, id, 1, `chip:${id}`, null, [], true); continue; }   // (no target language: the bench has none, #7516)
     const ul = (p.modules ?? []).length ? ulOf(id) : null;
     for (const name of ul ? p.modules.filter(x => lib.has(String(x).toLowerCase()) && !shown(ul, x)) : []) add(ul, name, null, 1, `${id}:${name}`);
   }
