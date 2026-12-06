@@ -57,7 +57,7 @@ export function renderFlowFiles() {
     const rows = files.map(({ path, kind }) => {
       const k = fileKind(path, { memory: true });   // (its kind's icon and tip, as the Design pane's rows, #6126)
       const row = h('div', { class: 'row', 'data-file': path, 'data-kind': kind, title: k.tip }, h('span', { class: 'twisty' }), icon(k.icon),
-        h('span', { class: 'lbl', 'data-no-i18n': '' }, path.split('/').pop()), h('span', { class: 'meta', 'data-no-i18n': '' }, `(${path})`));
+        h('span', { class: 'lbl', 'data-no-i18n': '', title: path }, path.split('/').pop()));   // (its path its name's tip, not after it, #7586)
       pick(ul, row, () => open(path), e => menu(e, path));
       return h('li', {}, row);
     });
@@ -66,8 +66,8 @@ export function renderFlowFiles() {
     const tw = h('span', { class: 'twisty' }, '▾');
     tw.addEventListener('click', e => { e.stopPropagation(); sub.hidden = !sub.hidden; tw.textContent = sub.hidden ? '▸' : '▾'; });
     tw.addEventListener('dblclick', e => e.stopPropagation());
-    const row = h('div', { class: 'row top-mod', 'data-module': top }, tw, icon('moduleTop'), h('span', { class: 'lbl', 'data-no-i18n': '' }, top),
-      topFile ? h('span', { class: 'meta', 'data-no-i18n': '' }, `(${topFile.split('/').pop()})`) : null);
+    // (its file its tip, as the Design pane's module rows', #7576, #7586)
+    const row = h('div', { class: 'row top-mod', 'data-module': top, ...(topFile ? { title: topFile } : {}) }, tw, icon('moduleTop'), h('span', { class: 'lbl', 'data-no-i18n': '' }, top));
     pick(ul, row, () => (topFile ? open(topFile) : tw.click()), topFile ? e => menu(e, topFile) : null);
     ul.replaceChildren(h('li', {}, row, sub));
   }

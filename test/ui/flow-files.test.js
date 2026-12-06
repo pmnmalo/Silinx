@@ -43,15 +43,16 @@ async function noWarnings(page) {
   assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
 }
 
-// the Files tab's page: its rows "icon name (path)", indented by their depth
+// the Files tab's page: its rows "icon name — path", indented by their depth: no file named on a row, its path its tip
+// (the top's row's, a file's name's, #7586); a meta said after the name
 const filesRows = (page, sel) => page.eval((s) => [...document.querySelectorAll(`${s} .row`)].filter((r) => r.getClientRects().length)
-  .map((r) => `${'  '.repeat(r.parentElement.closest('ul').closest('li') ? 1 : 0)}${r.querySelector('.ico')?.dataset.ico} ${r.querySelector('.lbl').textContent} ${r.querySelector('.meta')?.textContent}`), sel);
+  .map((r) => `${'  '.repeat(r.parentElement.closest('ul').closest('li') ? 1 : 0)}${r.querySelector('.ico')?.dataset.ico} ${r.querySelector('.lbl').textContent}${r.querySelector('.meta') ? ` ${r.querySelector('.meta').textContent}` : ''} — ${r.title && r.classList.contains('top-mod') ? r.title : r.querySelector('.lbl').title}`), sel);
 const shownTabs = (page) => page.eval(() => [...document.querySelectorAll('#left-tabs .tab')].filter((t) => t.getClientRects().length)
   .map((t) => `${t.querySelector('.tab-lbl').textContent}${t.querySelector('.tab-lbl').getClientRects().length && getComputedStyle(t.querySelector('.tab-lbl')).position !== 'absolute' ? '' : ' (icon)'}`));
 // (the files of the flow only, not the design's sources: the Design page's, #4622; under the top module, #4651)
-const FILES = ['moduleTop top (top.vhd)', '  ucf top.ucf (basys2/constraints/top.ucf)', '  srcMem rom.mem (basys2/src/rom.mem)'];
+const FILES = ['moduleTop top — basys2/src/top.vhd', '  ucf top.ucf — basys2/constraints/top.ucf', '  srcMem rom.mem — basys2/src/rom.mem'];
 // (with no top module: on their own, #4651)
-const NO_TOP = ['ucf top.ucf (basys2/constraints/top.ucf)', 'srcMem rom.mem (basys2/src/rom.mem)'];
+const NO_TOP = ['ucf top.ucf — basys2/constraints/top.ucf', 'srcMem rom.mem — basys2/src/rom.mem'];
 
 uiTest('#4609 Silinx ▸ Implement and Emulate: a Files tab after theirs, the constraints and the memory images (not the sources, #4622), under the top module or on their own with no top (#4651), opened from there, the file\'s menu; the processes back under the task\'s tab; the Design page without the constraints; in Portuguese', E, async (page) => {
   await makeProject(env, { name: 'FF_tasks', template: 'blinky-fpga', files: { 'basys2/src/rom.mem': '00\n01\n' } });
@@ -118,7 +119,7 @@ uiTest('#4591 #4609 Silinx ▸ Implement: the constraints in the board\'s format
     await page.click('#task-flow-files-tab');
     // under the top, the only file
     await page.waitFor(() => !!document.querySelector('#task-impl-files .top-mod'), [], { what: `${board}'s top row` });
-    assert.deepEqual(await filesRows(page, '#task-impl-files'), ['moduleTop top (top.vhd)', `  ucf top.${ext} (${board}/constraints/top.${ext})`], board);
+    assert.deepEqual(await filesRows(page, '#task-impl-files'), [`moduleTop top — ${board}/src/top.vhd`, `  ucf top.${ext} — ${board}/constraints/top.${ext}`], board);
   }
   await noWarnings(page);
 });
