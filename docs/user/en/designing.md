@@ -76,7 +76,11 @@ or a Library module's onto a device's row of a multi-device project to add it to
 the Library modules it uses). An FPGA builds a listed module's HDL as it is; a microcontroller lists drawn modules, each
 drawing's code made for that device's pins in its build, beside its own sources, nothing written beside the drawing (an
 Arduino's and a PIC24's in C, an ESP32's and a Pico's in MicroPython; an STM32's, a micro:bit's and CircuitPython's are
-not made yet, said by the build). A device's or the bench's module cannot take a Library module's name. A project of
+not made yet, said by the build). A device's or the bench's module cannot take a Library module's name. A module's menu moves it between the two: **Move to
+Library** moves a device's or the bench's module into `lib/` (its drawing, its HDL file, its symbol, its `tb_` test bench into
+`lib/sim/`), its device listing it; **Make Local Copy**, on a Library module's row under a device, gives that device a copy
+of its own, `<module>_<device>` in its folder, its instances there renamed and its listing dropped. Each is one command: one
+Undo takes it back. A project of
 before whose devices listed modules from elsewhere has them moved into `lib/` as it opens. The MCP's `project_info`
 reports the same modules and uses.
 

@@ -14,6 +14,8 @@ const renamed = (p) => p.replace(/^module '(.+)' renamed to '(.+)' \((\d+) file\
 export const PROJECT_PT = {
   'Rename: nothing to rename.': 'Mudar o Nome: nada a mudar.',
   // Duplicate… (#5862, web/js/design-duplicate.js, core/duplicate-source.js)
+  // (the moves between the two scopes, #7430)
+  'Move to Library': 'Mover para a Biblioteca', 'Make Local Copy': 'Fazer Cópia Local',
   'Duplicate…': 'Duplicar…', 'The copy is a module of its own, with this name, added to the project.': 'A cópia é um módulo próprio, com este nome, acrescentado ao projeto.',
   'The copy is added to the project.': 'A cópia é acrescentada ao projeto.', 'Choose a file to duplicate.': 'Escolha um ficheiro a duplicar.',
   'build/ is written by Silinx itself.': 'build/ é escrita pelo próprio Silinx.',
@@ -27,6 +29,16 @@ export const PROJECT_PT_PATTERNS = [
   // (its files moved into its device's folder as it opened, #7013: core/device-folder.js deviceFolderLine)
   [/^Project "(.+)": its files moved into its device's folder, (\S+)\/ \((.+)\), its version before kept\.$/, 'Projeto "$1": os seus ficheiros foram movidos para a pasta do seu dispositivo, $2/ ($3), guardada antes a sua versão.'],
   // (its bench moved to its root, format 4's, #7426; the modules its devices list moved into its Library, #7428)
+  // (Move to Library, Make Local Copy: what was done, their refusals, #7430: core/library-moves.js)
+  [/^Move to Library: (\w+) \((.+)\); (\S+) lists it in its Modules\.$/, 'Mover para a Biblioteca: $1 ($2); $3 lista-o nos seus Módulos.'],
+  [/^Move to Library: (\w+) \((.+)\)\.$/, 'Mover para a Biblioteca: $1 ($2).'],
+  [/^Make Local Copy: (\w+) copied into (\S+) as (\w+) \((\S+)\); its instances there renamed \((.+)\); (\S+) no longer lists (\w+)\.$/, 'Fazer Cópia Local: $1 copiado para $2 como $3 ($4); as suas instâncias aí renomeadas ($5); $6 deixa de listar $7.'],
+  [/^Make Local Copy: (\w+) copied into (\S+) as (\w+) \((\S+)\); (\S+) no longer lists (\w+)\.$/, 'Fazer Cópia Local: $1 copiado para $2 como $3 ($4); $5 deixa de listar $6.'],
+  [/^(\w+) is a Library module already \((\S+)\)$/, '$1 já é um módulo da Biblioteca ($2)'],
+  [/^(\S+) already exists: the Library has a file of that name$/, '$1 já existe: a Biblioteca tem um ficheiro com esse nome'],
+  [/^(\w+) is no Library module: its file is (\S+)$/, '$1 não é um módulo da Biblioteca: o seu ficheiro é $2'],
+  [/^no device '(.*)' with a folder in the project$/, "nenhum dispositivo '$1' com uma pasta no projeto"],
+  [/^a module named '(\w+)' exists already: rename it first$/, "já existe um módulo chamado '$1': mude-lhe primeiro o nome"],
   [/^Project "(.+)": its bench moved to its root, (\S+) \((\S+) before\), its version before kept\.$/, 'Projeto "$1": a sua bancada foi movida para a sua raiz, $2 ($3 antes), guardada antes a sua versão.'],
   [/^Project "(.+)": the modules its devices list moved into its Library, lib\/ \((.+)\), its version before kept\.$/, 'Projeto "$1": os módulos que os seus dispositivos listam foram movidos para a sua Biblioteca, lib/ ($2), guardada antes a sua versão.'],
   // (its device's folder renamed with its board, #7410: core/device-folder.js folderMovedLine)
