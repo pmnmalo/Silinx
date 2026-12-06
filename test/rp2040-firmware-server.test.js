@@ -1,7 +1,8 @@
 // The RP2040 node's firmware on the local server (#5494, server/rp2040-firmware.js), never the real download: a fake
 // fetch and files of the test's own, pinned by their SHA-256. Downloaded once into the folder and served from it after; a
 // bootrom's TypeScript words written as their bytes; a download whose SHA-256 is not the pinned one refused, nothing kept;
-// an HTTP error and a network failure said; a file that is none refused; the page's route (/vendor/rp2040/<file>). #6922:
+// an HTTP error and a network failure said; a download refused for a while (HTTP 429, 5xx) tried again (#7461); a file
+// that is none refused; the page's route (/vendor/rp2040/<file>). #6922:
 // a kept file checked again by another process's first use, one changed downloaded again.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -65,4 +66,28 @@ test('#6922 a kept file checked again by another process: one changed (the bootr
     await next(file, { files: FILES, fetch });
     assert.equal(calls.length, 1, change);
   }
+});
+
+test('#7461 a download refused for a while (HTTP 429, 503) tried again after its Retry-After or 2 s, then 4 s; three tries at most; a 404 at once', async () => {
+  const answers = (...a) => { const calls = []; return { calls, fetch: async (url) => { calls.push(url); const x = a.shift(); return x === 'ok' ? { ok: true, arrayBuffer: async () => UF2.slice().buffer } : { ok: false, status: x.status, headers: new Map(x.after ? [['retry-after', x.after]] : []) }; } }; };
+  const waits = [], wait = async ms => { waits.push(ms); };
+  const one = name => [{ ...FILES[0], file: name }];
+  let a = answers({ status: 429, after: '7' }, { status: 503 }, 'ok');
+  assert.equal(await rp2040Path('r1.uf2', { files: one('r1.uf2'), fetch: a.fetch, wait }), path.join(dir, 'r1.uf2'));
+  assert.equal(a.calls.length, 3);
+  assert.deepEqual(waits, [7000, 4000]);
+  assert.deepEqual([...fs.readFileSync(path.join(dir, 'r1.uf2'))], [...UF2]);
+  // (three refusals: said with the last one's status, nothing kept; a Retry-After past 30 s waits 30 s)
+  waits.length = 0;
+  a = answers({ status: 429, after: '600' }, { status: 429 }, { status: 429 }, 'ok');
+  await assert.rejects(rp2040Path('r2.uf2', { files: one('r2.uf2'), fetch: a.fetch, wait }), { message: 'the test\'s uf2 could not be downloaded from https://example.test/mp.uf2 (HTTP 429): the RP2040 node needs it once' });
+  assert.equal(a.calls.length, 3);
+  assert.deepEqual(waits, [30000, 4000]);
+  assert.ok(!fs.existsSync(path.join(dir, 'r2.uf2')));
+  // (a 404 is no refusal for a while: said at once)
+  waits.length = 0;
+  a = answers({ status: 404 }, 'ok');
+  await assert.rejects(rp2040Path('r3.uf2', { files: one('r3.uf2'), fetch: a.fetch, wait }), { message: /\(HTTP 404\)/ });
+  assert.equal(a.calls.length, 1);
+  assert.deepEqual(waits, []);
 });
