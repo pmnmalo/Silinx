@@ -193,6 +193,29 @@ test('#7429 the MCP\'s project_info: the Library\'s modules apart, with their us
   } finally { await fsp.rm(tmp, { recursive: true, force: true }); }
 });
 
+// #7575: the bench's own modules (src/) apart in project_info, as the Design pane's bench row: on a line of their own, with
+// their uses (a virtual chip's), data's modules marked bench; its chip in the instances [virtual]; none of the device's
+test('#7575 the MCP\'s project_info: the bench\'s own modules apart, with their uses; its chip [virtual]', async () => {
+  const fsp = await import('node:fs/promises');
+  const { scratchEnv } = await import('./server-helpers.js');
+  const tmp = await scratchEnv('silinx-module-uses-7575-');
+  try {
+    const { handle } = await import('../server/mcp.js');
+    let id = 0;
+    const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result; assert.equal(r.isError, false, r.content[0].text); return { text: r.content[0].text, data: r.structuredContent }; };
+    await call('new_project_from_example', { name: 'bo', example: 'gates-fpga' });
+    await call('write_file', { project: 'bo', path: 'src/helper.v', text: 'module helper(input a, output y);\n  assign y = a;\nendmodule\n' });
+    await call('write_file', { project: 'bo', path: 'src/spare.v', text: 'module spare(input a, output y);\n  assign y = a;\nendmodule\n' });
+    await call('edit_circuit', { project: 'bo', path: 'bench.circ.json', operations: [{ op: 'add', type: 'module:helper', at: [0, 60] }] });
+    const r = await call('project_info', { project: 'bo' });
+    const lines = r.text.split('\n');
+    assert.ok(lines.includes('  bench (src/, its own modules\' uses): helper (helper.v) ×1; spare (spare.v) ×0'), lines.join('\n'));
+    assert.ok(lines.includes('  modules (their uses): gates (gates.sch.json) ×1'), lines.join('\n'));
+    assert.deepEqual(r.data.modules.map((m) => [m.name, !!m.bench]), [['gates', false], ['helper', true], ['spare', true]]);
+    assert.ok(lines.some((l) => /^ +U\d+ : helper \[virtual\]$/.test(l)), r.text);
+  } finally { await fsp.rm(tmp, { recursive: true, force: true }); }
+});
+
 // #7492: a Library module where it is used, in the MCP's project_info's instances (the Design pane's tree): instantiated by
 // a device's top, its rows tagged [Library]; a virtual chip of it on the bench too; listed by a device whose top does not
 // instantiate it (a microcontroller's drawn module), a row of its own under that device

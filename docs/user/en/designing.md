@@ -95,7 +95,9 @@ drawing, while the drawing and its own HDL stay as they were.
 The project's **Library**, `lib/` at its root (its test benches in `lib/sim/`), holds the modules its devices and its bench
 share: one file, changed for all. Its row's **[Add]** makes a Library module, and each of its modules says how many
 times it is used: `debounce ×4`. Hovering the count says where (`db1 in pong, db2 in pong…`); a Library module no top
-instantiates shows `×0`. A Library module's rows, and its uses under the devices, are tagged **Library**. Drag a
+instantiates shows `×0`. A Library module's rows, and its uses under the devices, are tagged **Library**. The bench's
+own rows follow the devices': each virtual chip on the bench, `U1 : helper`, tagged **Virtual**, then the bench's own
+modules (its `src/`) no chip uses; they show no device's language, as the bench builds none. Drag a
 module's row onto the project's (the bench's) row to place a chip of it on the bench (a double-click on that chip in the
 Circuit editor opens its module, its drawing or else its HDL file, its row selected in the Design pane), or a Library module's onto a
 device's row of a multi-device project to add it to that device's modules. An FPGA builds a listed module's HDL as it
