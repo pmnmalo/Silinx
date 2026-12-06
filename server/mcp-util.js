@@ -182,7 +182,8 @@ async function fileDeviceKind(name, rel) {
   const pj = await P.readProject(name), files = await P.fileTree(name), doc = systemFileOf(files);
   const { model, implicit } = projectSystem(pj, { files, texts: doc ? { [doc]: await P.readFile(name, doc).catch(() => '') } : {} });
   if (!model || implicit) return isDesignOnly(pj) ? 'design' : 'fpga';
-  const id = nodeOfPath(rel, model.nodes.map(n => n.id));
+  // (a node's circuit first: the bench's at the project's root, in no folder, #7426)
+  const id = model.nodes.find(n => n.circuit === rel)?.id ?? nodeOfPath(rel, model.nodes.map(n => n.id));
   return id == null ? 'fpga' : deviceKind(model.nodes.find(n => n.id === id));
 }
 
