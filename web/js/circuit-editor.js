@@ -100,12 +100,12 @@ export function mountCircuitEditor(container, opts = {}) {
 
   // (a multi-device project's bench: its cables drawn, the Cable tool, #6328: circuit-cables-ui.js)
   cables = mountCircuitCables({ M: () => M, bench: opts.bench, applyEdit: (...a) => applyEdit(...a), setTool: (...a) => setTool(...a), status });
-  tools.cable.hidden = readOnly || !cables.available();
-  // (the component view, #6590: a multi-device project's bench's, its default there; its module loaded on first use)
-  for (const e of [compBtn.parentElement, compBtn.parentElement.nextElementSibling]) e.hidden = !cables.available();
+  // (the Cable tool and the component view, #6590 (a multi-device project's bench's, its default there; its module loaded
+  // on first use): shown while the bench is a System's, known at each drawing, #7632)
+  const showCables = () => { const on = cables.available(); tools.cable.hidden = readOnly || !on; for (const e of [compBtn.parentElement, compBtn.parentElement.nextElementSibling]) e.hidden = !on; };
   async function toggleComponents(on = !comp, keep = false) {   // (keep, its default view's: the tool chosen while it loads, #6676)
     if (tryIt.sim()) stopSim();
-    comp = on ? comp ?? { mod: await import('./circuit-components.js'), box: null } : null; if (!keep) setTool('select'); fit();
+    comp = on ? comp ?? { mod: await import('./circuit-components.js'), box: null } : null; if (!keep) setTool('select'); render(); fit();   // (drawn as it is now, its default view's too, #7632)
   }
   const { renderSide } = mountCircuitSide({ M: () => M, setM: (m) => { M = m; }, sel: () => sel, count: () => pick.items().length, commit, status, selSection, circBody, readOnly, trying: () => trying(), cableLabel: (id) => cables?.cables()?.find((c) => c.cable === id)?.label ?? null, cableWiring: (id) => cables?.cables()?.find((c) => c.cable === id)?.wiring ?? null, benchPath: () => opts.bench?.()?.path, hdl: () => opts.hdl?.() ?? {}, benchOwn: () => !!opts.bench?.()?.own, deviceRename: () => opts.bench?.()?.deviceRename ?? null });
 
@@ -173,7 +173,7 @@ export function mountCircuitEditor(container, opts = {}) {
     simBar.querySelector('.circ-ngspice').hidden = !sim?.analog || !opts.ngspice;   // (an analog circuit, on the local server: #5386)
     root.classList.toggle('circ-simulating', !!sim);
     side.classList.toggle('try-it-body', !!sim);   // (tried out: its Properties the Try it's body, a lighter green, #3924)
-    compBtn.classList.toggle('active', !!cv);
+    showCables(); compBtn.classList.toggle('active', !!cv);
     tools.wire.disabled = simBtn.disabled = !!cv; if (cv) rotBtn.disabled = true;   // (the parts' tools: the parts view's)
     info.set(cv ? cv.counts : [circuitCounts(M), sim ? { text: `t = ${sim.time} ns`, cls: 'circ-time', noI18n: true } : null].filter(Boolean));
     renderSide();
