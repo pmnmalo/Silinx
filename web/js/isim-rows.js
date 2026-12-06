@@ -5,6 +5,7 @@
 import * as V from '/core/values.js';
 import { isBitsType } from './isim.js';
 import { t } from './i18n.js';
+import { promptDlg } from './ui.js';
 
 const RADIXES = [
   ['default', 'Default'], ['bin', 'Binary'], ['hex', 'Hexadecimal'], ['oct', 'Octal'],
@@ -28,6 +29,8 @@ function bitIndices(t) {
  *  removeSelectedRows, renameDivider, radixItems, waveRowMenu } of an SSim window (flat(): the lines shown). */
 export function mountRows(ctx) {
   const { st, sim, onOpenSource, updateVScroll, invalidate, renderObjects, forceDialog, isForced, removeForces, openSource } = ctx;
+  // (a name asked: the app's dialog, #6277; a unit test's own)
+  const askName = ctx.askName ?? promptDlg;
 
   let flat = [];
   const bitCache = new Map();
@@ -124,11 +127,11 @@ export function mountRows(ctx) {
     st.sel.clear(); rebuildFlat(); updateVScroll(); invalidate(); renderObjects();
   }
   // New Group: the selected rows (not groups) in a new group, where the first of them was; Ungroup: its rows back
-  function newGroup() {
+  // (the app's own dialog, as every name asked (#6277): themed, a phone's full screen, the keyboard's; its texts translated)
+  async function newGroup() {
     const its = selectedItems().filter(f => !f.bit && f.row.kind !== 'group');
     if (!its.length) return;
-    // (the browser's own prompt: its texts in the interface's language, #4748)
-    const n = prompt(t('Group name:'), t('New Group'));
+    const n = await askName('New Group', 'Group name:', t('New Group'));
     if (n == null) return;
     const g = { id: st.rowSeq++, kind: 'group', name: n.trim() || t('New Group'), expanded: true };
     // (where the first of them is, or its group; normalizeGroups puts the members after it, in the window's order)
@@ -138,8 +141,8 @@ export function mountRows(ctx) {
     st.sel.clear(); st.sel.add(String(g.id));
     rebuildFlat(); updateVScroll(); invalidate();
   }
-  function renameGroup(g) {
-    const n = prompt(t('Group name:'), g.name);
+  async function renameGroup(g) {
+    const n = await askName('Rename Group', 'Group name:', g.name);
     if (n != null && n.trim()) { g.name = n.trim(); invalidate(false); }
   }
   function ungroup(gs) {
@@ -150,8 +153,8 @@ export function mountRows(ctx) {
     }
     st.sel.clear(); rebuildFlat(); updateVScroll(); invalidate();
   }
-  function renameDivider(row) {
-    const n = prompt(t('Divider name:'), row.name);
+  async function renameDivider(row) {
+    const n = await askName('Rename Divider', 'Divider name:', row.name);
     if (n != null) { row.name = n; invalidate(false); }
   }
   function addDivider() {
@@ -159,7 +162,7 @@ export function mountRows(ctx) {
     const at = sel >= 0 ? st.rows.indexOf(flat[sel].row) : st.rows.length;
     const row = { id: st.rowSeq++, kind: 'div', name: t('New Divider') };
     st.rows.splice(at, 0, row); rebuildFlat(); invalidate();
-    renameDivider(row);
+    return renameDivider(row);
   }
   function radixItems() {
     const its = selectedItems().filter(f => f.row.kind === 'sig' && !f.bit);

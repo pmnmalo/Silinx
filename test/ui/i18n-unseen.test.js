@@ -1,6 +1,6 @@
 // UI: the texts the page's translation does not reach, in Portuguese (#4748): a schematic's title block (SVG, drawn
-// with t()), SSim's wave window's header (a canvas), the browser's prompt of New Group (its
-// question and its default name), a message written as a template literal (a command's console line). Both
+// with t()), SSim's wave window's header (a canvas), New Group's name asked (its dialog's
+// label and its default name, #6277: the app's dialog, no longer the browser's prompt), a message written as a template literal (a command's console line). Both
 // interfaces (SILINX_UI_INTERFACE).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -35,13 +35,15 @@ uiTest('#4748 Portuguese: a schematic\'s title block, SSim\'s drawn header and i
       return out;
     });
     assert.deepEqual(drawn.slice(0, 2), ['Nome', 'Valor']);
-    await page.eval(() => { window.__asked = []; window.__prompt = window.prompt; window.prompt = (m, d) => { window.__asked.push([m, d]); return d; }; });
     const nameAt = (row) => page.eval((r) => { const c = document.querySelector('.doc:not([hidden]) .isim-names').getBoundingClientRect(); return { x: c.left + 60, y: c.top + 30 + r * 20 + 10 }; }, row);
     await page.click(await nameAt(0));
     await page.rightClick(await nameAt(0));
     await page.click('.isim-menu-item', { text: 'Novo Grupo' });
-    const asked = await page.eval(() => { window.prompt = window.__prompt; return { asked: window.__asked, group: window.Silinx.active.view.state.rows.find((r) => r.kind === 'group')?.name }; });
-    assert.deepEqual(asked, { asked: [['Nome do grupo:', 'Novo Grupo']], group: 'Novo Grupo' });
+    await page.waitFor(() => !!document.querySelector('.dlg input'), [], { what: 'New Group\'s dialog' });
+    assert.deepEqual(await page.eval(() => { const d = document.querySelector('.dlg'); return [d.querySelector('.dlg-title span').textContent, d.querySelector('.dlg-body label').textContent, d.querySelector('input').value]; }), ['Novo Grupo', 'Nome do grupo:', 'Novo Grupo']);
+    await page.click('.dlg .btn.primary');
+    await page.waitFor(() => window.Silinx.active.view.state.rows.some((r) => r.kind === 'group'), [], { what: 'the group' });
+    assert.equal(await page.eval(() => window.Silinx.active.view.state.rows.find((r) => r.kind === 'group').name), 'Novo Grupo');
     // a command's error written as a template literal: its console line in Portuguese
     await page.eval(() => import('/js/console.js').then((c) => c.logError('cannot open basys2/src/none.sch.json: Select the top module first')));
     await page.waitConsole(/^ERROR: não foi possível abrir basys2\/src\/none\.sch\.json: Selecione primeiro o módulo de topo$/m);
