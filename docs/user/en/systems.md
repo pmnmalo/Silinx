@@ -93,8 +93,13 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   (a connector's, an LED's, a switch's), the others by Auto-assign from Board; the ports left with no pin are listed. Its
   toolchain is the new device's, and a new language makes its drawings' HDL again in it. The dialog says what will change; the console says what was
   done, a warning for what could not be kept. A version of the project is kept first, and one Undo brings it all back. A
-  single device project's board changes the same way (its folder renamed with its board, as Design Properties does). The
-  MCP's `change_device` does the same.
+  single device project's board changes the same way (its folder renamed with its board, as Design Properties does). A
+  **processor board** changes the same way, its dialog New Project's fields for one (Device Type, Evaluation Development
+  Board, a Pico's Python Firmware): another board of its type (an Arduino Uno a Nano, a Pico a Pico W or a Pico 2), or,
+  its program in MicroPython, a board of another type that runs it (an ESP32, a micro:bit), the console saying its pins
+  differ. Its program is kept; its UARTs, SPI and I²C buses become the new board's of their kind in order, their cables
+  following (a Pico's UART0 an ESP32's UART2); its name, when it is its board's default (uno), follows the new board (nano),
+  its folder with it. The MCP's `change_device` does the same.
 - **Check Bench** says its errors and warnings in the console (as it is edited too): a module's port that is no port of
   it, TX and RX crossed, different bauds at the two ends of a cable, a board that joins nothing, and a 5 V output on a
   3.3 V FPGA input (an Arduino's TX on an FPGA's RX: on the real boards, a level shifter or a divider).
