@@ -112,8 +112,8 @@ export async function implementOne(job, name, pj, node, steps) {
   // (the modules placed in it from outside its folder, #7197: their files with it, at their paths)
   const listed = node.modules?.length ? listedFiles(node, await (await import('../core/rename-module.js')).projectModules(P, name)) : { files: [], missing: [] };
   for (const f of listed.files) { const to = P.safeJoin(dir, f); await fs.mkdir(path.dirname(to), { recursive: true }); await fs.copyFile(P.safeJoin(src, f), to); }
-  for (const m of listed.missing) job.log(`WARNING: System node ${node.id}: its module ${m} (its Modules) is in no source of the project`);
-  if (listed.files.length) job.log(`System node ${node.id}: its modules from outside its folder: ${listed.files.join(', ')}`);
+  for (const m of listed.missing) job.log(`WARNING: System node ${node.id}: its module ${m} (its Modules) is no module of the Library (lib/)`);
+  if (listed.files.length) job.log(`System node ${node.id}: its Library modules: ${listed.files.join(', ')}`);
   const plain = nodeProject(pj, node, c.path, listed.files), ps = await psMapTop(name, pj, node, dir);
   const project = ps ? { ...plain, top: ps.top, files: [...plain.files, { path: ps.file, lang: ps.lang, role: 'design' }] } : plain;
   job.log(`System node ${node.id}: its module ${node.module} on ${node.board}${node.variant ? ` (${node.variant})` : ''}, its constraints ${c.path}${c.own ? '' : ' from its pins'}, built in build/nodes/${node.id}/.`);

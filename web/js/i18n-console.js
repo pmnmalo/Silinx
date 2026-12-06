@@ -61,8 +61,8 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(\w+): (\S+) lists drawn modules only \(their code made for its pins\): an HDL module goes in an FPGA$/, '$1: $2 só lista módulos desenhados (o seu código feito para os seus pinos): um módulo em HDL vai para uma FPGA'],
   [/^(\w+) is the device's already: instantiate it in its top$/, '$1 já é do dispositivo: instancie-o no seu topo'],
   [/^no device '(.+)' on the bench$/, "nenhum dispositivo '$1' na bancada"],
-  [/^System node (\S+): its modules from outside its folder: (.+)$/, 'Nó do Sistema $1: os seus módulos de fora da sua pasta: $2'],
-  [/^System node (\S+): its module (\w+) \(its Modules\) is in no source of the project$/, 'Nó do Sistema $1: o seu módulo $2 (os seus Módulos) não está em nenhuma fonte do projeto'],
+  [/^System node (\S+): its Library modules: (.+)$/, 'Nó do Sistema $1: os seus módulos da Biblioteca: $2'],
+  [/^System node (\S+): its module (\w+) \(its Modules\) is no module of the Library \(lib\/\)$/, 'Nó do Sistema $1: o seu módulo $2 (os seus Módulos) não é um módulo da Biblioteca (lib/)'],
   [/^(\w+) \((\S+)\): not built: (\S+)'s program calls neither (\w+)\(\) nor (\w+)\(\)$/, "$1 ($2): não construído: o programa de $3 não chama $4() nem $5()"],
   // (a module's uses, the Design pane's Modules' tip, #7198)
   [/^(\w+): this change affects (\d+) instances$/, '$1: esta alteração afeta $2 instâncias'],

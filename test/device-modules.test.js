@@ -31,14 +31,14 @@ test('#7197 a node\'s modules: names, once each whatever their case, a comma-sep
 
 test('#7197 listedFiles and nodeProject: the listed modules\' files outside the folder added; one in it, or unknown, not', () => {
   const node = { id: 'fpga', kind: 'fpga', board: 'basys2', module: 'uart', modules: ['debounce', 'uart_rx', 'nothere'] };
-  const mods = [{ name: 'debounce', file: 'src/debounce.vhd' }, { name: 'uart_rx', file: 'fpga/uart_rx.vhd' }, { name: 'uart', file: 'fpga/uart.vhd' }];
-  assert.deepEqual(listedFiles(node, mods), { files: ['src/debounce.vhd'], missing: ['nothere'] });
-  const pj = { files: [{ path: 'fpga/uart.vhd' }, { path: 'src/debounce.vhd' }, { path: 'src/other.vhd' }, { path: 'uno/hello.ino' }] };
+  const mods = [{ name: 'debounce', file: 'lib/debounce.vhd' }, { name: 'uart_rx', file: 'fpga/uart_rx.vhd' }, { name: 'uart', file: 'fpga/uart.vhd' }];
+  assert.deepEqual(listedFiles(node, mods), { files: ['lib/debounce.vhd'], missing: ['nothere'] });
+  const pj = { files: [{ path: 'fpga/uart.vhd' }, { path: 'lib/debounce.vhd' }, { path: 'src/other.vhd' }, { path: 'uno/hello.ino' }] };
   assert.deepEqual(nodeProject(pj, node, 'fpga/uart.ucf').files.map((f) => f.path), ['fpga/uart.vhd'], 'its folder alone, as before');
-  assert.deepEqual(nodeProject(pj, node, 'fpga/uart.ucf', ['src/debounce.vhd']).files.map((f) => f.path), ['fpga/uart.vhd', 'src/debounce.vhd']);
+  assert.deepEqual(nodeProject(pj, node, 'fpga/uart.ucf', ['lib/debounce.vhd']).files.map((f) => f.path), ['fpga/uart.vhd', 'lib/debounce.vhd']);
 });
 
-test('#7197 the uart-avr FPGA node with its debounce in src/: missing unlisted; listed by edit_circuit, synthesized from it', { timeout: 900000 }, async () => {
+test('#7197 the uart-avr FPGA node with its debounce in the Library (lib/, #7428): missing unlisted; listed by edit_circuit, synthesized from it', { timeout: 900000 }, async () => {
   const P = await import('../server/projects.js');
   const jobs = await import('../server/jobs.js');
   const { startNodeImplementation } = await import('../server/system-implement.js');
@@ -46,8 +46,8 @@ test('#7197 the uart-avr FPGA node with its debounce in src/: missing unlisted; 
   let id = 0;
   const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result; return { text: r.content[0].text, isError: r.isError }; };
   assert.equal((await call('new_project_from_example', { example: 'uart-avr', name: 'ua' })).isError, false);
-  // (its debounce moved out of the FPGA's folder: a module of the project, in no device's folder)
-  await P.renameFile('ua', 'fpga/debounce.vhd', 'src/debounce.vhd');
+  // (its debounce moved out of the FPGA's folder into the Library, lib/, #7428)
+  await P.renameFile('ua', 'fpga/debounce.vhd', 'lib/debounce.vhd');
   const synth = async () => waitJob(jobs, (await startNodeImplementation('ua', { node: 'fpga', steps: ['synth'] })).id, { timeoutMs: 600000 });
   const before = await synth();
   assert.equal(before.status, 'error', 'debounce missing from its build');
@@ -59,10 +59,10 @@ test('#7197 the uart-avr FPGA node with its debounce in src/: missing unlisted; 
   assert.deepEqual(bench.parts.find((p) => p.id === 'F1').modules, ['debounce', 'nothere']);
   const j = await synth();
   assert.equal(j.status, 'ok', j.lines.join('\n'));
-  assert.ok(j.lines.includes('WARNING: System node fpga: its module nothere (its Modules) is in no source of the project'), j.lines.join('\n'));
-  assert.ok(j.lines.includes('System node fpga: its modules from outside its folder: src/debounce.vhd'), j.lines.join('\n'));
-  assert.ok(fs.existsSync(path.join(P.projectDir('ua'), 'build/nodes/fpga/src/debounce.vhd')), 'copied into its build');
-  assert.ok(fs.existsSync(path.join(P.projectDir('ua'), 'src/debounce.vhd')) && !fs.existsSync(path.join(P.projectDir('ua'), 'fpga/debounce.vhd')), 'its source not moved');
+  assert.ok(j.lines.includes('WARNING: System node fpga: its module nothere (its Modules) is no module of the Library (lib/)'), j.lines.join('\n'));
+  assert.ok(j.lines.includes('System node fpga: its Library modules: lib/debounce.vhd'), j.lines.join('\n'));
+  assert.ok(fs.existsSync(path.join(P.projectDir('ua'), 'build/nodes/fpga/lib/debounce.vhd')), 'copied into its build');
+  assert.ok(fs.existsSync(path.join(P.projectDir('ua'), 'lib/debounce.vhd')) && !fs.existsSync(path.join(P.projectDir('ua'), 'fpga/debounce.vhd')), 'its source not moved');
 });
 
 // #7193 step 3: a microcontroller's Modules set by the MCP's edit_circuit as an FPGA's; a bad name refused, as the System's

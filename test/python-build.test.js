@@ -63,16 +63,16 @@ test('no .py, and MicroPython\'s compiler not here', async () => {
 // checked by MicroPython's compiler and measured as one of its files; CircuitPython's not made yet, the Build failed
 test('#7388 a drawing the node lists from src/: its MicroPython made, said, checked and measured; CircuitPython\'s refused', async () => {
   const FSM = (await import('node:fs')).readFileSync(new URL('../examples/traffic-fpga/src/traffic.fsm.json', import.meta.url), 'utf8');
-  const all = [...FILES, 'src/traffic.fsm.json'];
-  const rd = async f => (f === 'src/traffic.fsm.json' ? FSM : TEXTS[f]);
+  const all = [...FILES, 'lib/traffic.fsm.json'];
+  const rd = async f => (f === 'lib/traffic.fsm.json' ? FSM : TEXTS[f]);
   const r = await buildPythonNode({ ...pico, modules: ['traffic'], interfaces: [] }, all, rd, checkPython);
   assert.equal(r.ok, true, r.lines.join('\n'));
   assert.deepEqual(r.lines.slice(0, 2), [
     'System node pico: its MicroPython program (3 file(s) of pico/) for the Raspberry Pi Pico, checked by MicroPython\'s compiler (a Python program is not compiled: the board runs it as it is).',
-    'System node pico: its modules from outside its folder, made for its pins: traffic.py (src/traffic.fsm.json)']);
+    'System node pico: its Library modules, made for its pins: traffic.py (lib/traffic.fsm.json)']);
   assert.match(r.lines.find(l => /File system/.test(l)), /4 file\(s\) on MicroPython's file system$/);
   assert.deepEqual([r.errors, r.warnings], [0, 0]);
   const cp = await buildPythonNode({ ...pico, runtime: 'circuitpython', firmware: 'pico/code.py', modules: ['traffic'] }, [...all, 'pico/code.py'], async f => (f === 'pico/code.py' ? 'print(1)\n' : rd(f)), checkPython);
   assert.deepEqual([cp.ok, cp.error, cp.lines.at(-1)], [false, 'pico: a module it lists is not made (1 error(s))',
-    'ERROR: System node pico: src/traffic.fsm.json: a drawing\'s code for CircuitPython is not made yet: only MicroPython\'s is']);
+    'ERROR: System node pico: lib/traffic.fsm.json: a drawing\'s code for CircuitPython is not made yet: only MicroPython\'s is']);
 });

@@ -20,6 +20,7 @@ import { isDesignOnly } from '../core/project-kind.js';
 
 import { SOURCE_LANGUAGE_VALUES, asSourceChoice, hdlOf, languageName, sourceLanguageIn } from '../core/preferred-language.js';
 import { deviceSub, inDeviceLocation } from '../core/import-source.js';
+import { takenMessage, LIBRARY_NODE } from '../core/system-layout.js';
 /** The device a new or imported source goes to (#5873, core/source-types.js devicePlace): a multi-device project's node `node`,
  *  else the node whose folder `location` is in, else its first FPGA node (else its first with sources); a project with
  *  one device its own. { place (core/system-layout.js sourcePlace's; null: not a multi-device project, or a location in no
@@ -33,6 +34,11 @@ export async function sourceDevice(name, pj, { node = null, dir = 'src', locatio
   if (node === 'bench') {
     const place = devicePlace({ nodes: [{ id: 'bench', kind: 'circuit', circuit: BENCH_PATH, bench: true }] }, { id: 'bench', dir, preferred: pj.preferredLanguage });
     return { place: location != null ? { ...place, location: String(location).replace(/\/+$/, '') } : place, kind: 'bench', device: null };
+  }
+  // (the Library's modules, shared by the devices and the bench: lib/, a test bench lib/sim/, #7428)
+  if (node === LIBRARY_NODE.id) {
+    const place = devicePlace({ nodes: [LIBRARY_NODE] }, { id: LIBRARY_NODE.id, dir, preferred: pj.preferredLanguage });
+    return { place: location != null ? { ...place, location: String(location).replace(/\/+$/, '') } : place, kind: 'library', device: null };
   }
   if (!model || implicit) {
     if (node != null) throw toolError('node: a multi-device project\'s node');
@@ -104,7 +110,7 @@ export const NEW_SOURCE_TOOLS = [
       project: PROJECT, type: { type: 'string', enum: Object.keys(TYPES), description: 'The source\'s type.' },
       name: STR('Its file name, without the extension (letters, digits, _ and -; a letter first).'),
       location: STR('Its folder in the project (default: src, sim for a test bench).'),
-      node: STR('A System\'s node, the source in its folder (default: the location\'s, else the first FPGA node); bench: the bench\'s own module, at the project\'s root (src/, a test bench sim/), any project\'s.'),
+      node: STR('A System\'s node, the source in its folder (default: the location\'s, else the first FPGA node); bench: the bench\'s own module, at the project\'s root (src/, a test bench sim/), any project\'s; lib: a Library module, shared by every device and the bench (lib/, a test bench lib/sim/).'),
       language: { type: 'string', enum: SOURCE_LANGUAGE_VALUES, description: 'Its language (a module, a test bench, a drawing), as New Source\'s four (#6801): project (the Preferred Language, the default), vhdl-93, vhdl-2008 or verilog, kept as its own; vhdl and verilog as before (the project\'s when it is its HDL).' },
       module: STR('A module: its name (default: the file name). A test bench: the module it tests (default: the project\'s top).'),
       architecture: STR('A VHDL module: its architecture\'s name (default Behavioral).'),
@@ -126,7 +132,7 @@ export const NEW_SOURCE_TOOLS = [
       const refused = sourceTypeRefusal(kind, type, t.label);
       if (refused && !(DRAWN.includes(type) && !['fpga', 'design'].includes(kind))) throw toolError(refused);
       // (a device's folder, #7013; one typed outside it there, #7341; the bench's own at the root, #7427)
-      const loc = kind === 'bench' ? sourceLocation(location ?? place.location) : inDeviceLocation(pj, sourceLocation(location ?? place?.location ?? deviceSub(pj, t.dir)));
+      const loc = kind === 'bench' || kind === 'library' ? sourceLocation(location ?? place.location) : inDeviceLocation(pj, sourceLocation(location ?? place?.location ?? deviceSub(pj, t.dir)));
       const why = newSourceRefusal(file, loc, { lab: type === 'lab' });   // (the interface's check, #6271)
       if (why) throw toolError(why);
       // (a Zynq board's PS's program, #4686: a single device project's, in its device's folder's ps/, #7200)
@@ -156,7 +162,7 @@ export const NEW_SOURCE_TOOLS = [
       }
       // a drawing: its module (named as the file) and its HDL file free (#230)
       if (DRAWN.includes(type)) {
-        if (taken(ident(file))) throw toolError(`A module named '${ident(file)}' already exists.`);
+        if (taken(ident(file))) throw toolError(takenMessage(ident(file), taken(ident(file))));
         const { drawnHdlPath } = await import('../core/view-hdl.js');
         const hdl = drawnHdlPath(rel, ident(file), lang);
         if (tree.includes(hdl)) throw toolError(`${hdl} already exists: the HDL generated from the new source would be written there. Choose another name.`);
@@ -170,7 +176,7 @@ export const NEW_SOURCE_TOOLS = [
         if (r) throw toolError(`${r}: choose another name.`);
         for (const p of opts.ports) if (!NAME_RE.test(p.name)) throw toolError(`Invalid port name '${p.name}'.`);
         if (new Set(opts.ports.map(p => p.name.toLowerCase())).size !== opts.ports.length) throw toolError('Duplicate port names.');
-        if (taken(opts.entity)) throw toolError(`A module named '${opts.entity}' already exists.`);
+        if (taken(opts.entity)) throw toolError(takenMessage(opts.entity, taken(opts.entity)));
         opts.arch = String(architecture || 'Behavioral').trim();
         if (lang === 'vhdl' && !NAME_RE.test(opts.arch)) throw toolError('Invalid architecture name.');
       } else if (portList !== undefined || architecture !== undefined) throw toolError('ports and architecture: a module\'s');
@@ -178,7 +184,7 @@ export const NEW_SOURCE_TOOLS = [
         const uutName = module || pj.top;
         const m = mods.find(x => x.kind !== 'package' && x.name.toLowerCase() === String(uutName || '').toLowerCase());
         if (!m) throw toolError(uutName ? `no module '${uutName}' in the project's HDL files` : 'module: the module the test bench tests (the project has no top)');
-        if (taken(ident(file))) throw toolError(`A module named '${ident(file)}' already exists.`);
+        if (taken(ident(file))) throw toolError(takenMessage(ident(file), taken(ident(file))));
         const { uutInfo } = await import('../core/uut-info.js');
         opts.uut = uutInfo({ name: m.name, lang: m.lang, mod: m });
       } else if (module !== undefined && type !== 'module') throw toolError('module: a module\'s name, or the module a test bench tests');

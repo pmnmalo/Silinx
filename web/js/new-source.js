@@ -22,6 +22,7 @@ import { psOfBoard, boardPsRefusal, withBoardPs, PS_IMPORTS } from '/core/zynq-p
 import { sourceTypesOf, noSourcesText, sourceExtOf, importsOf, importAcceptOf } from '/core/source-types.js';
 import { languageName, sourceLanguageIn } from '/core/preferred-language.js';
 import { deviceSub, inDeviceLocation } from '/core/import-source.js';
+import { takenMessage } from '/core/system-layout.js';
 export { cTemplate, cppTemplate } from './c-templates.js';
 
 const SOURCE_TYPES = [
@@ -146,7 +147,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   // the same page for every type (#2140): its type, the file name, the location and the language (an HDL file's, the
   // extension follows it, or a drawing's HDL; the project's preferred language by default); the rest on the next
   // pages or in the type's wizard
-  const fileGrid = h('div', { class: 'form-grid' }, ...field('Source type:', typeShown), ...field('File name:', fname), ...field('Location:', loc), ...(['fpga', 'bench'].includes(device) ? field('Language:', langSel) : []));
+  const fileGrid = h('div', { class: 'form-grid' }, ...field('Source type:', typeShown), ...field('File name:', fname), ...field('Location:', loc), ...(['fpga', 'bench', 'library'].includes(device) ? field('Language:', langSel) : []));
   const typeShownAt = () => { typeShown.textContent = st.label; };
   const pFile = {
     title: 'File Name and Location',
@@ -168,7 +169,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
       // a drawing: its module (named as the file) and its HDL file must be free (#230)
       if (isView(p)) {
         const mod = n.split('/').pop().replace(/[^A-Za-z0-9_]/g, '_');
-        if (moduleElsewhere(mod, p)) return `A module named '${mod}' already exists.`;
+        if (moduleElsewhere(mod, p)) return takenMessage(mod, moduleElsewhere(mod, p));
         const taken = drawnHdlTaken(p, mod, L());
         if (taken) return taken;
       }
@@ -186,7 +187,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
     const r = reservedError(mod);
     if (r) return `${r}: choose another name.`;
     const p = `${where()}/${nameOf()}${extOf(st)}`;
-    if (moduleElsewhere(mod, p)) return `A module named '${mod}' already exists.`;
+    if (moduleElsewhere(mod, p)) return takenMessage(mod, moduleElsewhere(mod, p));
     return isView(p) ? drawnHdlTaken(p, mod, L()) : null;
   };
   // ports page (modules)
@@ -302,7 +303,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   await api.writeFile(pj.name, path, text);   // registers the new file in silinx.json
   // reload first: saving the project settings from the old copy would drop that registration
   await app.reloadProject();
-  if (['fpga', 'bench'].includes(device)) await (await import('./drawings-lang.js')).keepLanguage(path, langSel.value);   // (its Language's choice kept, #6801; the bench's HDL too, #7427)
+  if (['fpga', 'bench', 'library'].includes(device)) await (await import('./drawings-lang.js')).keepLanguage(path, langSel.value);   // (its Language's choice kept, #6801; the bench's HDL too, #7427)
   // (a Zynq board's PS program: the project's first its PS's, #4686)
   if (st.id === 'ps' && !S.project.ps) { Object.assign(S.project, withBoardPs(S.project, path)); await app.saveProjectJson(); await app.reloadProject(); }
   if (st.id === 'tb') app.showInSim(n);   // selected in the Simulation view, ready to simulate

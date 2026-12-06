@@ -11,6 +11,8 @@ import { isName } from './ident.js';
 import { nodeIdError } from './system-doc.js';
 import { relInNode } from './system-layout.js';
 import { isPsPath, psOfBoard } from './zynq-ps.js';
+import { inLibrary } from './system-layout.js';
+
 
 const same = (a, b) => String(a ?? '').toUpperCase() === String(b ?? '').toUpperCase();
 
@@ -60,14 +62,15 @@ export function nodeConstraints(node, ports) {
   return { path: `${node.id}${constraintsExtOf(d)}`, text };
 }
 
-/** The files of the modules placed in the node `node` from outside its folder (#7197: its `modules`), `modules` the
- *  project's ([{ name, file }]): their files, once each, none in its folder; and the names of those not in the project. */
+/** The files of the Library modules the node `node` lists (#7197: its `modules`; the Library's alone, lib/, #7428), `modules`
+ *  the project's ([{ name, file }]): their files, once each; and the names of those that are no Library module (one in its folder is its own). */
 export function listedFiles(node, modules) {
   const by = new Map(modules.map(m => [String(m.name).toLowerCase(), m.file])), files = [], missing = [];
   for (const name of node.modules || []) {
     const f = by.get(String(name).toLowerCase());
-    if (!f) missing.push(name);
-    else if (relInNode(f, node.id) == null && !files.includes(f)) files.push(f);
+    // (one in its folder its own already; one elsewhere but lib/ no Library module, #7428)
+    if (!f || (!inLibrary(f) && relInNode(f, node.id) == null)) missing.push(name);
+    else if (inLibrary(f) && !files.includes(f)) files.push(f);
   }
   return { files, missing };
 }

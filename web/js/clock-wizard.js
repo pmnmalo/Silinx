@@ -18,6 +18,7 @@ import { cleanLoc, namedPages } from './wizard-util.js';
 import { designState } from './state-design.js';
 
 import { hdlLanguageOf } from '/core/preferred-language.js';
+import { takenMessage } from '/core/system-layout.js';
 const mhzText = x => `${(+x).toFixed(3).replace(/\.?0+$/, '')} MHz`;
 
 // the board's oscillator (its Clock resource with a period), else 50 MHz
@@ -94,7 +95,7 @@ export async function clockWizard({ name = '', location = 'src', lang = null, ch
       const e = identError(n, hdl());
       if (e) return `Name: ${e}.`;
       if (!/^[A-Za-z0-9_/-]+$/.test(locIn.value.trim())) return 'Invalid location.';
-      if (moduleElsewhere(n, path())) return `A module named '${n}' already exists.`;
+      if (moduleElsewhere(n, path())) return takenMessage(n, moduleElsewhere(n, path()));
       return editPath ? null : guard(path());
     },
   };

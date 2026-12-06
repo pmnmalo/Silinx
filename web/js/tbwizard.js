@@ -18,6 +18,7 @@ import { NAME_RE } from '/core/ident.js';
 import { designOnly } from './design-only.js';
 import { designState } from './state-design.js';
 import { simOf } from '/core/import-source.js';
+import { takenMessage } from '/core/system-layout.js';
 
 
 export const designSources = () => designState.sources.filter(s => s.role === 'design' && (s.lang === 'vhdl' || s.lang === 'verilog'));
@@ -88,7 +89,7 @@ export async function testBenchWizard({ module, name = null, location = null, la
       if (!/^[A-Za-z0-9_/-]+$/.test(loc.value.trim())) return 'Invalid location.';
       const path = `${loc.value.trim().replace(/\/+$/, '')}/${tbName.value.trim()}.${lang.value === 'vhdl' ? 'vhd' : 'v'}`;
       // a module of that name in another file: refused; the file itself may be replaced
-      if (moduleElsewhere(tbName.value.trim(), path)) return `A module named '${tbName.value.trim()}' already exists.`;
+      if (moduleElsewhere(tbName.value.trim(), path)) return takenMessage(tbName.value.trim(), moduleElsewhere(tbName.value.trim(), path));
       const g = await guard(path);
       if (g) return g;
       try { analyse(); } catch (e) { return e.message; }

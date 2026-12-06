@@ -17,6 +17,8 @@ export const DEVICE_SOURCES = {
   design: ['boolean', 'circuit', 'schematic', 'fsm', 'asm', 'petri', 'lab'],
   // (the bench's own modules, #7427: a virtual chip's, HDL or drawn; their test benches; no constraints, IP nor C, a device's)
   bench: ['boolean', 'circuit', 'module', 'schematic', 'fsm', 'asm', 'petri', 'test_bench', 'package', 'lab'],
+  // (the Library's modules, #7428: shared by the devices and the bench, HDL or drawn; their test benches)
+  library: ['boolean', 'module', 'schematic', 'fsm', 'asm', 'petri', 'test_bench', 'package'],
   avr: ['sketch', 'c_source', 'cpp_source', 'assembly', ...CPU_DRAWINGS],
   rp2040: ['python', ...CPU_DRAWINGS],
   esp32: ['python', ...CPU_DRAWINGS],
@@ -41,6 +43,7 @@ export const DEVICE_IMPORTS = {
   fpga: [...HDL, ...CONSTRAINTS, '.mem', '.hex', '.c', '.cpp', '.h', '.hpp', ...DRAWING],
   design: DRAWING,
   bench: [...HDL, ...DRAWING],   // (#7427)
+  library: [...HDL, ...DRAWING],   // (#7428)
   // (what arduino-cli compiles of a sketch's folder, core/avr-compile.js firmwareSources, #6094)
   avr: ['.ino', '.c', '.cc', '.cpp', '.cxx', '.h', '.hh', '.hpp', '.S', '.asm', '.hex', ...DRAWING],
   // (CircuitPython's drive's files too, core/system-run.js: its settings.toml, #6095; MicroPython's file system's, #6098)
@@ -62,14 +65,14 @@ export const sourceExtOf = (kind, type, ext) => DEVICE_EXT[kind]?.[type] ?? ext;
 // the views a drawing of each kind of device shows beside it (#6157): its gate-level schematic (a truth table's, a
 // circuit's, a state diagram's) and its HDL an FPGA's, a design and simulation project's its schematic (no HDL, #3780);
 // a microcontroller's its program generated from it (its node's language, core/drawing-code.js), no hardware view
-const DEVICE_VIEWS = { fpga: { gates: true, hdl: true }, design: { gates: true, hdl: false }, bench: { gates: true, hdl: true } };
+const DEVICE_VIEWS = { fpga: { gates: true, hdl: true }, design: { gates: true, hdl: false }, bench: { gates: true, hdl: true }, library: { gates: true, hdl: true } };
 /** The views a drawing of the kind of device `kind` shows beside it: { gates (its gate-level schematic), hdl (its HDL) };
  *  none for a microcontroller (its program its own) nor for a node that is no device (a circuit, a processor board's
  *  shield, a terminal: its drawing only). */
 export const deviceViews = kind => (Object.hasOwn(DEVICE_VIEWS, kind ?? '') ? DEVICE_VIEWS[kind] : { gates: false, hdl: false });
 
 // a kind of device in a sentence
-const DEVICE_TEXT = { fpga: 'an FPGA', design: 'a design and simulation project', avr: 'an AVR (Arduino)', rp2040: 'an RP2040 (Pico)', esp32: 'an ESP32', rp2350: 'an RP2350 (Pico 2)', nrf52: 'an nRF52 (micro:bit)', stm32: 'an STM32', msp430: 'an MSP430 (LaunchPad)', pic24: 'a PIC24' };
+const DEVICE_TEXT = { library: 'the Library', fpga: 'an FPGA', design: 'a design and simulation project', avr: 'an AVR (Arduino)', rp2040: 'an RP2040 (Pico)', esp32: 'an ESP32', rp2350: 'an RP2350 (Pico 2)', nrf52: 'an nRF52 (micro:bit)', stm32: 'an STM32', msp430: 'an MSP430 (LaunchPad)', pic24: 'a PIC24' };
 
 /** The kind of device of a node (core/project-nodes.js's, a System's or a project's implicit one): fpga, design, or its
  *  microcontroller's architecture (avr, rp2040, rp2350, esp32, nrf52, pic24, stm32, msp430); null for a node with no sources of its own (a terminal, a
@@ -77,6 +80,8 @@ const DEVICE_TEXT = { fpga: 'an FPGA', design: 'a design and simulation project'
 export function deviceKind(node) {
   // (the bench's own modules: HDL and drawings, #7427)
   if (node?.bench === true) return 'bench';
+  // (the Library's modules, #7428)
+  if (node?.library === true) return 'library';
   if (node?.kind === 'fpga' || node?.kind === 'design') return node.kind;
   if (node?.kind !== 'mcu') return null;
   const arch = mcuBoard(node.board)?.arch;

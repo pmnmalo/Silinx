@@ -9,22 +9,22 @@ import path from 'node:path';
 import { listedDrawings, listedCode } from '../core/listed-code.js';
 
 const FSM = fs.readFileSync(path.join(import.meta.dirname, '..', 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8');
-const files = ['src/traffic.fsm.json', 'src/traffic.vhd', 'uno/clock.ino', 'uno/lamp.fsm.json', 'bench.circ.json'];
+const files = ['lib/traffic.fsm.json', 'lib/traffic.vhd', 'uno/clock.ino', 'uno/lamp.fsm.json', 'bench.circ.json'];
 const read = async (p) => (p.endsWith('.fsm.json') ? FSM : '');
 
 test('#7193 the drawings a node lists: outside its folder, by their module\'s name in any case; its own folder\'s and an unknown name apart', () => {
-  assert.deepEqual(listedDrawings({ id: 'uno', modules: ['Traffic', 'lamp', 'nope'] }, files), { drawings: ['src/traffic.fsm.json'], missing: ['lamp', 'nope'] });
+  assert.deepEqual(listedDrawings({ id: 'uno', modules: ['Traffic', 'lamp', 'nope'] }, files), { drawings: ['lib/traffic.fsm.json'], missing: ['lamp', 'nope'] });
   assert.deepEqual(listedDrawings({ id: 'uno' }, files), { drawings: [], missing: [] });
 });
 
 test('#7193 a microcontroller\'s listed drawing made in its language for its pins: its C for an Uno, its MicroPython for an ESP32; said', async () => {
   const uno = { id: 'uno', kind: 'mcu', board: 'arduino-uno', lang: 'c', modules: ['traffic', 'gone'], interfaces: [] };
   const r = await listedCode(uno, files, read);
-  assert.deepEqual(r.units.map((u) => [u.file, u.from]), [['traffic.c', 'src/traffic.fsm.json']]);
+  assert.deepEqual(r.units.map((u) => [u.file, u.from]), [['traffic.c', 'lib/traffic.fsm.json']]);
   assert.match(r.units[0].text, /\btraffic_tick\s*\(/);
   assert.deepEqual(r.errors, []);
-  assert.deepEqual(r.lines, ['System node uno: its modules from outside its folder, made for its pins: traffic.c (src/traffic.fsm.json)',
-    'WARNING: System node uno: its module gone (its Modules) is no drawing of the project']);
+  assert.deepEqual(r.lines, ['System node uno: its Library modules, made for its pins: traffic.c (lib/traffic.fsm.json)',
+    'WARNING: System node uno: its module gone (its Modules) is no drawing of the Library (lib/)']);
   const esp = await listedCode({ id: 'esp', kind: 'mcu', board: 'esp32-devkit', lang: 'micropython', modules: ['traffic'], interfaces: [] }, files, read);
   assert.deepEqual(esp.units.map((u) => u.file), ['traffic.py']);
 });
@@ -42,7 +42,7 @@ test('#7388 a MicroPython board\'s listed drawing made in MicroPython, its node\
   }
   // (a micro:bit's: its pins not the generator's, not made, said; not the ESP32's code)
   const mb = await listedCode({ id: 'mb', kind: 'mcu', board: 'microbit-v2', modules: ['traffic'], interfaces: [] }, files, read);
-  assert.deepEqual(mb, { units: [], lines: [], errors: ['ERROR: System node mb: src/traffic.fsm.json: a drawing\'s MicroPython for the BBC micro:bit v2 is not made yet: only an ESP32\'s and a Pico\'s are'] });
+  assert.deepEqual(mb, { units: [], lines: [], errors: ['ERROR: System node mb: lib/traffic.fsm.json: a drawing\'s MicroPython for the BBC micro:bit v2 is not made yet: only an ESP32\'s and a Pico\'s are'] });
   const cp = await listedCode({ id: 'cp', kind: 'mcu', board: 'pico', runtime: 'circuitpython', modules: ['traffic'], interfaces: [] }, files, read);
-  assert.deepEqual(cp, { units: [], lines: [], errors: ['ERROR: System node cp: src/traffic.fsm.json: a drawing\'s code for CircuitPython is not made yet: only MicroPython\'s is'] });
+  assert.deepEqual(cp, { units: [], lines: [], errors: ['ERROR: System node cp: lib/traffic.fsm.json: a drawing\'s code for CircuitPython is not made yet: only MicroPython\'s is'] });
 });

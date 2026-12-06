@@ -14,6 +14,7 @@ import { reservedError } from './reserved.js';
 import { syncDrawing } from './drawing-sync.js';
 import { isName } from './ident.js';
 import { isSymbolFile, renameSymbolFile } from './symbol-layout.js';
+import { takenMessage } from './system-layout.js';
 
 const VIEW = /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/i;
 const extOf = p => (VIEW.exec(p) || /\.[^./]+$/.exec(p) || [''])[0];
@@ -54,7 +55,7 @@ export async function renameModule(P, name, oldName, newName, { to = null, hidde
   if (!eq(newName, oldName)) {
     const r = reservedError(newName);
     if (r) throw fail(`${r}: choose another name.`);
-    if (taken.some(m => eq(m.name, newName))) throw fail(`A module named '${newName}' already exists.`);
+    if (taken.some(m => eq(m.name, newName))) throw fail(takenMessage(newName, taken.find(m => eq(m.name, newName))));
   }
   if (to) {
     if (to.startsWith('/') || to.split('/').includes('..')) throw fail('Enter a file path inside the project.');

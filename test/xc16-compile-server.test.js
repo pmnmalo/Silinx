@@ -102,21 +102,21 @@ test('#7388 a drawing the pic node lists from src/: its C made in its build, com
   const name = await project();
   const fsm = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8'));
   delete fsm.generatedFile;
-  await P.writeFile(name, 'src/traffic.fsm.json', JSON.stringify(fsm, null, 2));
+  await P.writeFile(name, 'lib/traffic.fsm.json', JSON.stringify(fsm, null, 2));
   const bench = JSON.parse(await P.readFile(name, 'bench.circ.json'));
   bench.parts.find((p) => p.type === 'explorer-1632').modules = ['traffic', 'gone'];
   await P.writeFile(name, 'bench.circ.json', JSON.stringify(bench, null, 2));
   const before = await P.fileTree(name);
   const j = await run(name);
   assert.equal(j.status, 'ok', j.lines.join('\n'));
-  assert.deepEqual(j.lines.slice(0, 3), ['System node pic: its modules from outside its folder, made for its pins: traffic.c (src/traffic.fsm.json)',
-    'WARNING: System node pic: its module gone (its Modules) is no drawing of the project', HEAD(1)]);
-  assert.deepEqual(j.lines.filter((l) => /^(ERROR|WARNING)/.test(l)), ['WARNING: System node pic: its module gone (its Modules) is no drawing of the project']);
+  assert.deepEqual(j.lines.slice(0, 3), ['System node pic: its Library modules, made for its pins: traffic.c (lib/traffic.fsm.json)',
+    'WARNING: System node pic: its module gone (its Modules) is no drawing of the Library (lib/)', HEAD(1)]);
+  assert.deepEqual(j.lines.filter((l) => /^(ERROR|WARNING)/.test(l)), ['WARNING: System node pic: its module gone (its Modules) is no drawing of the Library (lib/)']);
   const dir = path.join(P.projectDir(name), 'build/nodes/pic/firmware');
   const gcc = JSON.parse(fs.readFileSync(path.join(dir, 'xc16-gcc.json'), 'utf8'));
   assert.deepEqual(gcc.filter((a) => /^src\//.test(a)), ['src/main.c', 'src/traffic.c']);
   assert.match(fs.readFileSync(path.join(dir, 'src/traffic.c'), 'utf8'), /traffic/);
-  assert.ok(fileOf(name, 'build/nodes/pic/firmware/built-from.json').includes('src/traffic.fsm.json'), 'the build record takes the drawing');
+  assert.ok(fileOf(name, 'build/nodes/pic/firmware/built-from.json').includes('lib/traffic.fsm.json'), 'the build record takes the drawing');
   assert.deepEqual((await P.fileTree(name)).filter((f) => !before.includes(f) && !/^build\//.test(f) && !/\.hex$/.test(f)), [], 'nothing beside the drawing');
 });
 

@@ -23,6 +23,7 @@ import { cleanLoc, portText, namedPages } from './wizard-util.js';
 import { designOnly } from './design-only.js';
 
 import { hdlLanguageOf } from '/core/preferred-language.js';
+import { takenMessage } from '/core/system-layout.js';
 const extOf = (lang, sch) => (sch ? '.sch.json' : lang === 'verilog' ? '.v' : '.vhd');
 
 // ---------------------------------------------------------------- page 1: name, language, description
@@ -64,7 +65,7 @@ export function namePage({ title, name, lang, choice = null, loc, sch, withArch,
       if (!/^[A-Za-z0-9_/-]+$/.test(locIn.value.trim())) return 'Invalid location.';
       if (withArch && hdl() === 'vhdl') { const a = identError(archIn.value.trim(), 'vhdl'); if (a) return `Architecture name: ${a}.`; }
       const other = moduleElsewhere(n, path());
-      if (other) return `A module named '${n}' already exists.`;
+      if (other) return takenMessage(n, other);
       const taken = drawnHdlTaken(path(), n, hdl());   // (a drawing: its HDL file free, #230)
       if (taken) return taken;
       return guard(path());

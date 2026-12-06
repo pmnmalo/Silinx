@@ -34,6 +34,7 @@ import { systemProject, topRow, psBranch, fileDevices } from './design-system.js
 import { deviceViews } from '/core/source-types.js';
 import { deviceMenu } from './device-menu.js';
 import { cpuBadges, cpuModule } from './design-cpu.js';
+import { inLibrary } from '/core/system-layout.js';
 const $ = id => document.getElementById(id);
 // (the context menus, web/js/design-menus.js, #7198: loaded once the pane is drawn, not at the page's start-up)
 // (loaded once the Design pane is drawn, kept: a menu then opened in its right-click's own handler, as before, #7274)
@@ -133,7 +134,7 @@ export function renderHierarchy() {
     badges.splice(0, badges.length, ...withoutHdlBadges(badges));   // (no HDL in a design project, #3780)
     const it = treeItem({
       label, meta: info ? `(${(sch || file).split('/').pop()})` : prim ? '(primitive)' : '(missing)', ico: isTop ? 'moduleTop' : sch ? viewIcon(sch) : cSrc ? 'file' : info ? (info.lang === 'vhdl' ? 'vhdl' : 'verilog') : prim ? 'chip' : 'err',
-      cls: isTop ? 'top-mod' : '', key: `m:${path}`, open: depth < 2, badges, module: modName, mark: info ? gitMark([sch, file]) : null, source: info ? { file: drawn || file, pair: true } : null,
+      cls: isTop ? 'top-mod' : '', key: `m:${path}`, open: depth < 2, badges, tags: info && inLibrary(sch || file) ? [LIBRARY_TAG] : [], module: modName, mark: info ? gitMark([sch, file]) : null, source: info ? { file: drawn || file, pair: true } : null,
       onSelect: () => select(drawn ? { type: viewKind(drawn), file: drawn, module: modName, path, instName } : { type: 'module', module: modName, file, path, instName, sch, wizard: wz }),
       // (a design project's test bench, its HDL hidden: simulated, #3780)
       onOpen: () => info && (sch ? openView(sch) : wz ? openWizardModule(file) : designOnly() ? runSimulation(modName) : openFile(file, info.line)),
@@ -309,6 +310,9 @@ export function viewOfModule(name, file) {
 // mark: git's (#3195, web/js/git.js gitMark): M changed, N new, C in conflict since the last commit, at the row's end
 // source: the file a row stands for ({ file, pair }: Remove from Project's, a module's drawing with its HDL file when pair),
 // in a selection of several rows (#5720, design-select.js)
+// a Library module's tag, on its row and on each of its uses (#7428: lib/, shared by the devices and the bench that list it)
+const LIBRARY_TAG = { id: 'library', text: 'Library', title: 'A Library module (lib/): one file, shared by the devices and the bench that list it' };
+
 export function treeItem({ label, meta, ico, title = null, open = false, onSelect, onOpen, onContext, cls = '', key, badges = [], tags = [], module = null, mark = null, source = null }) {
   // (a tree's item, #4761: its row the selection, said by the tree's aria-activedescendant; expanded or not, when it has
   // items under it)
@@ -326,7 +330,7 @@ export function treeItem({ label, meta, ico, title = null, open = false, onSelec
   // (a device's row: its [Add Source], #5873, #6417: Add Source for that device)
   const acts = tags.map(t => {
     const el = h('button', { type: 'button', class: 'row-tag', tabindex: '-1', title: t.title, 'data-tag': t.id }, t.text);
-    el.addEventListener('click', e => { e.stopPropagation(); selectRow(row, key, onSelect); t.run(); });
+    el.addEventListener('click', e => { e.stopPropagation(); selectRow(row, key, onSelect); t.run?.(); });
     el.addEventListener('dblclick', e => e.stopPropagation());
     return el;
   });
