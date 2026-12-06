@@ -179,6 +179,10 @@ export const LIB_SIM = 'lib/sim';
 /** Whether the project path `path` is the Library's (lib/…, as the root's folders compare: in any case). */
 export const inLibrary = (path) => /^lib\//i.test(String(path ?? ''));
 
+/** Whether the project path `path` is one of the bench's own sources (#7427, #7429): the root's src/ and sim/ (a Circuit
+ *  project's, which has no device, its modules). */
+export const inBench = (path) => /^(src|sim)\//i.test(String(path ?? ''));
+
 /** The Library as a node (New Source's place, core/system-layout.js sourcePlace; core/source-types.js deviceKind's
  *  library): its id lib, its modules a design's languages, HDL or drawn. */
 export const LIBRARY_NODE = { id: 'lib', kind: 'circuit', library: true };

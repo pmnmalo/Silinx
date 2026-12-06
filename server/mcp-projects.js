@@ -118,9 +118,10 @@ async function moduleViews(name, pj, nodes, tree) {
   for (const f of [...files].filter((x) => VIEW_RE.test(x) && !/^build\//.test(x))) {
     try { const g = JSON.parse(await P.readFile(name, f))?.generatedFile; if (g) drawnOf[g] = f; } catch { /* not read */ }
   }
-  // (a Library module's said so, #7429: the Design pane's Library row's)
-  const { inLibrary } = await import('../core/system-layout.js');
-  const withSource = (u) => ({ ...u, source: VIEW_RE.test(u.file ?? '') ? u.file : drawnOf[u.file] ?? u.file ?? null, ...(inLibrary(u.file) ? { library: true } : {}) });
+  // (a Library module's said so, #7429: the Design pane's Library row's; the bench's own (src/), its bench row's)
+  const { inBench, inLibrary } = await import('../core/system-layout.js');
+  const benchOwn = (f) => !isDesignOnly(pj) && inBench(f);
+  const withSource = (u) => ({ ...u, source: VIEW_RE.test(u.file ?? '') ? u.file : drawnOf[u.file] ?? u.file ?? null, ...(inLibrary(u.file) ? { library: true } : benchOwn(u.file) ? { bench: true } : {}) });
   // (the Library modules a device lists, its row's where it uses them, #7492: the bench's parts' Modules)
   const { BENCH_PATH } = await import('../core/system-doc.js');
   const libNames = new Set([...lib.modules.values()].filter((m) => inLibrary(m.file)).map((m) => m.name.toLowerCase()));
@@ -369,7 +370,8 @@ export const PROJECT_TOOLS = [
         ...(tree ? ['  tree (the rows of the Design pane and of Simulate, Emulate and Implement):', ...treeLines(tree, name)] : []),
         // (the Library's modules apart, its row's in the Design pane, #7429; the devices' and the bench's own)
         ...(views.modules.some((u) => u.library) ? [`  library (lib/, its modules' uses): ${views.modules.filter((u) => u.library).map(usesLine).join('; ')}`] : []),
-        ...(views.modules.some((u) => !u.library) ? [`  modules (their uses): ${views.modules.filter((u) => !u.library).map(usesLine).join('; ')}`] : []),
+        ...(views.modules.some((u) => u.bench) ? [`  bench (src/, its own modules' uses): ${views.modules.filter((u) => u.bench).map(usesLine).join('; ')}`] : []),
+        ...(views.modules.some((u) => !u.library && !u.bench) ? [`  modules (their uses): ${views.modules.filter((u) => !u.library && !u.bench).map(usesLine).join('; ')}`] : []),
         ...(views.instances ? ['  instances (the Design pane\'s Hierarchy):', ...instanceLines(views.instances, name, views.libNames)] : [])].join('\n'), data,
       // (its silinx.json's fields and its files' names: the project's own text, #3528)
       untrusted: 'the project\'s settings and files\' names' });

@@ -34,7 +34,7 @@ import { systemProject, topRow, psBranch, fileDevices, isDeviceTop } from './des
 import { deviceViews } from '/core/source-types.js';
 import { deviceMenu } from './device-menu.js';
 import { cpuBadges, cpuModule } from './design-cpu.js';
-import { inLibrary } from '/core/system-layout.js';
+import { inBench, inLibrary } from '/core/system-layout.js';
 import { deviceDir } from '/core/import-source.js';
 import { BENCH_PATH } from '/core/system-doc.js';
 import { treeName } from './i18n.js';
@@ -85,7 +85,8 @@ export function renderHierarchy() {
   // (the bench none of them, its top row's, #6834)
   // (the Library's modules none of a device's, #7429: the Library's row's)
   // (a Library module the device's top: its row under the device, the top's, #7516)
-  const roots = sysRow ? [] : hierarchyOrder(viewRoots(false), topName).filter(r => !top.owned.includes(moduleInfo(r)?.file) && (!inLibrary(moduleInfo(r)?.file) || isTopName(r)));
+  // (the bench's own modules none of a device's either, #7429: the bench's row's)
+  const roots = sysRow ? [] : hierarchyOrder(viewRoots(false), topName).filter(r => !top.owned.includes(moduleInfo(r)?.file) && (!inLibrary(moduleInfo(r)?.file) || isTopName(r)) && (designOnly() || !inBench(moduleInfo(r)?.file)));
   // (a device's modules no top instantiates greyed, under its top's tree, #7429: a device with a top, not a design project's)
   const hasTops = !designOnly() && (!!topName || !!sysRow?.tops?.size);
   // (a source's kind of device, its node's: the views its drawing shows beside it, #6157)
@@ -95,7 +96,8 @@ export function renderHierarchy() {
   // (above: the modules above it, #7195: no depth limit, a module that holds itself a leaf where it comes back)
   // (inLib: a module's row in the Library's row or a chip of the bench, #7516: its own icon, never the top's, and no target
   // language's badge)
-  const addModule = (parentUl, modName, instName, depth, path, cpu = null, above = [], inLib = false) => {
+  // (tags: the row's own beside the Library's, a virtual chip's Virtual, #7429)
+  const addModule = (parentUl, modName, instName, depth, path, cpu = null, above = [], inLib = false, tags = []) => {
     const info = moduleInfo(modName);
     // a device primitive (#4188): the device's, a leaf, not a module missing from the project
     const prim = !info && isUnisimPrimitive(modName);
@@ -146,7 +148,7 @@ export function renderHierarchy() {
     const it = treeItem({
       // (its file in its tip, not on the row: its badges say what it is drawn as, #7576; a primitive's, a missing one's said)
       label, meta: info ? null : prim ? '(primitive)' : '(missing)', title: info ? (sch || file) : null, ico: isTop ? 'moduleTop' : sch ? viewIcon(sch) : cSrc ? 'file' : info ? (info.lang === 'vhdl' ? 'vhdl' : 'verilog') : prim ? 'chip' : 'err',
-      cls: isTop ? 'top-mod' : !instName && depth === 0 && hasTops && !inLibrary(file) ? 'unused' : '', key: `m:${path}`, open: depth < 2, badges, tags: info && inLibrary(sch || file) ? [LIBRARY_TAG] : [], module: modName, mark: info ? gitMark([sch, file]) : null, source: info ? { file: drawn || file, pair: true } : null,
+      cls: isTop ? 'top-mod' : !instName && depth === 0 && hasTops && !inLibrary(file) ? 'unused' : '', key: `m:${path}`, open: depth < 2, badges, tags: [...(info && inLibrary(sch || file) ? [LIBRARY_TAG] : []), ...tags], module: modName, mark: info ? gitMark([sch, file]) : null, source: info ? { file: drawn || file, pair: true } : null,
       onSelect: () => select(drawn ? { type: viewKind(drawn), file: drawn, module: modName, path, instName } : { type: 'module', module: modName, file, path, instName, sch, wizard: wz }),
       // (a design project's test bench, its HDL hidden: simulated, #3780)
       onOpen: () => info && (sch ? openView(sch) : wz ? openWizardModule(file) : designOnly() ? runSimulation(modName) : openFile(file, info.line)),
@@ -169,7 +171,9 @@ export function renderHierarchy() {
   if (ps) devItem.ul.append(ps.li);
   // (a multi-device project's nodes, each its branch: its module's rows, its files', #5414)
   // (grouped by node, #5488: each node's folder's root modules under it, the others' under the System)
-  sysRow?.fill(addModule, fileRow, f => designState.modules.find(m => m.file === f)?.name, sysRow ? hierarchyOrder(viewRoots(false), null).filter(r => !inLibrary(moduleInfo(r)?.file) || isTopName(r)) : [], cpuRow);
+  sysRow?.fill(addModule, fileRow, f => designState.modules.find(m => m.file === f)?.name, sysRow ? hierarchyOrder(viewRoots(false), null).filter(r => (!inLibrary(moduleInfo(r)?.file) || isTopName(r)) && !inBench(moduleInfo(r)?.file)) : [], cpuRow);
+  // (the bench's row, after the devices', #7429: its virtual chips, each its label : its module, then its own modules (src/) no chip uses)
+  if (!designOnly()) benchRows(root.ul, addModule, hierarchyOrder(viewRoots(false), null).filter(r => inBench(moduleInfo(r)?.file)));
   // (the Library's row, #7429: its modules, shared by the devices and the bench, each with its uses; its [Add] a Library
   // module's; last under the project's row, after the bench's and the devices' rows, #7516)
   const libMods = (designState.modules || []).filter(m => m.kind !== 'package' && inLibrary(m.file)).map(m => m.name);
@@ -179,7 +183,7 @@ export function renderHierarchy() {
       tags: [{ id: 'add', text: 'Add', title: 'Add Source…', run: () => wiz.newSourceWizard({ node: 'lib' }) }] });
     for (const m of hierarchyOrder(libMods, null)) addModule(libItem.ul, m, null, 0, m, null, [], true);
     libRow = libItem;
-    libraryUses(new Set(libMods.map(m => m.toLowerCase())), { ulOf: id => (sysRow ? sysRow.ulOf(`${id}/x`) : devItem.ul), bench: root.ul, add: addModule });
+    libraryUses(new Set(libMods.map(m => m.toLowerCase())), { ulOf: id => (sysRow ? sysRow.ulOf(`${id}/x`) : devItem.ul), add: addModule });
   }
   // (a row under its file's node in a multi-device project, #5488, else under the top row)
   const under = f => sysRow?.ulOf(f) ?? devItem.ul;
@@ -261,17 +265,15 @@ export function renderHierarchy() {
   if (!menusLoaded) menusModule().catch(() => {});   // (its menus ready before the first right-click, #7274)
 }
 
-// a Library module where it is used (#7492): one a device lists in its Modules and its top does not instantiate (a
-// microcontroller's drawn module) a row under the device; a virtual chip of one on the bench a row under the bench (its
-// label : its module); each its Library row's (tagged, its file lib/'s). `lib` the Library's modules (lower case);
-// ulOf(device's id) the device's branch, `bench` the bench's, add the tree's addModule
-function libraryUses(lib, { ulOf, bench, add }) {
+// a Library module where a device uses it (#7492): one a device lists in its Modules and its top does not instantiate (a
+// microcontroller's drawn module) a row under the device, its Library row's (tagged, its file lib/'s). `lib` the Library's
+// modules (lower case); ulOf(device's id) the device's branch, add the tree's addModule
+function libraryUses(lib, { ulOf, add }) {
   let m = null;
   try { m = JSON.parse(designState.viewTexts?.[BENCH_PATH] ?? ''); } catch { return; }
   const shown = (ul, name) => [...ul.querySelectorAll('.row[data-module]')].some(r => r.dataset.module.toLowerCase() === name.toLowerCase());
   for (const p of m?.parts ?? []) {
-    const id = String(p.label || p.id), chip = /^module:(.+)$/.exec(String(p.type ?? ''))?.[1];
-    if (chip && lib.has(chip.toLowerCase())) { add(bench, chip, id, 1, `chip:${id}`, null, [], true); continue; }   // (no target language: the bench has none, #7516)
+    const id = String(p.label || p.id);
     const ul = (p.modules ?? []).length ? ulOf(id) : null;
     for (const name of ul ? p.modules.filter(x => lib.has(String(x).toLowerCase()) && !shown(ul, x)) : []) add(ul, name, null, 1, `${id}:${name}`);
   }
@@ -290,6 +292,22 @@ function libraryUse(path, inLib, li) {
     if (key === 'device') return `node:${deviceDir(S.project)}`;
   }
   return '';
+}
+
+// the bench's rows (#7429) under `ul`: each virtual chip of a module on the bench (its label : its module, tagged Virtual;
+// a Library module's tagged Library too), then the bench's own modules `own` (its root modules of src/) no chip uses; no
+// target language, the bench has none (#7516). add the tree's addModule
+function benchRows(ul, add, own) {
+  let m = null;
+  try { m = JSON.parse(designState.viewTexts?.[BENCH_PATH] ?? ''); } catch { m = null; }
+  const used = new Set();
+  for (const p of m?.parts ?? []) {
+    const id = String(p.label || p.id), chip = /^module:(.+)$/.exec(String(p.type ?? ''))?.[1];
+    if (!chip) continue;
+    used.add(chip.toLowerCase());
+    add(ul, chip, id, 1, `chip:${id}`, null, [], true, [VIRTUAL_TAG]);
+  }
+  for (const r of own.filter(r => !used.has(String(r).toLowerCase()))) add(ul, r, null, 0, `bench:${r}`, null, [], true);
 }
 
 // a drawing without its HDL file because a file is in the way (#230): a warning badge, its tip says
@@ -357,6 +375,7 @@ export function viewOfModule(name, file) {
 // in a selection of several rows (#5720, design-select.js)
 // a Library module's tag, on its row and on each of its uses (#7428: lib/, shared by the devices and the bench that list it)
 const LIBRARY_TAG = { id: 'library', text: 'Library', title: 'A Library module (lib/): one file, shared by the devices and the bench that list it' };
+const VIRTUAL_TAG = { id: 'virtual', text: 'Virtual', title: 'A virtual chip of the bench: its module simulated on the bench, no device\'s' };
 
 export function treeItem({ label, meta, ico, title = null, open = false, onSelect, onOpen, onContext, cls = '', key, badges = [], tags = [], module = null, mark = null, source = null }) {
   // (a tree's item, #4761: its row the selection, said by the tree's aria-activedescendant; expanded or not, when it has
