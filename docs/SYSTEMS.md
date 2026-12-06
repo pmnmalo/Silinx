@@ -781,7 +781,7 @@ System document and no System editor any more (#6678). What the System is made o
 - **the nodes are the bench's board and instrument parts** (#6433): an FPGA board, an Arduino Uno or Nano, the
   Explorer 16/32, a Raspberry Pi Pico, Pico W or Pico 2, an ESP32 DevKitC, a Zynq board, the Terminal and the MQTT broker. A
   part's **label is its node's id** (`uno`, `fpga`, `term`), and its folder's name; its node's settings (an FPGA's top
-  module, variant, constraints file, a Zynq's PS program, a microcontroller's firmware, language and runtime, a board's
+  module, variant, constraints file (the first and the last not in its Properties since #7594), a Zynq's PS program, a microcontroller's firmware, language and runtime, a board's
   USB id) and its interfaces are the part's properties, edited in its Properties panel (`core/bench-node.js`, the MCP's
   `edit_circuit` `set` and `interface`);
 - **the links are the bench's cables** (#6328): a cable joins an interface of one part to one of the same kind on
@@ -922,7 +922,7 @@ are:
   - Its Table and Board views show its module's ports on its board, and write the file.
   - Its Text view is the file as text; with no file yet, the table's text, the file made when it is saved.
   - Its Check button checks the file against its module and its board (Check Constraints).
-  - The FPGA board part's Properties on the bench name the file (`Constraints file`).
+  - The FPGA board part on the bench names the file (its `constraints`; not in its Properties since #7594).
 - The System's check, Simulate, Emulate, Implement and Build All read each node's pins from its file. A node with no
   file is warned: `fpga: no constraints file fpga/uart.ucf yet: its module's ports are on no pin of its board (its I/O
   Pin Planning)`.
@@ -1015,8 +1015,8 @@ memory it changed (its stack's left out; by its `.dseg` / `.bss` label), the boa
 `try_routine` (the `verify` set; the `system` set before #6590) does the same.
 
 **Try it a node from the bench** (#6651, #6541's "On the bench", `core/node-try.js`, `web/js/node-try-ui.js`): a node's
-row in the Design pane has Try it among its processes (before Simulate Node and Emulate Node), its board part's
-Properties in the Circuit editor a Try it button (`web/js/node-try-button.js`). `nodeTry` picks the file: a processor's
+row in the Design pane has Try it among its processes (before Simulate Node and Emulate Node; its board part's
+Properties no Try it button since #7594). `nodeTry` picks the file: a processor's
 program (its firmware's .py, else main.py, code.py, the first .py; its assembly program as its build picks it; its
 sketch's main .ino; a PIC24's assembly, else its C), opened with the code editor's Try it panel; an FPGA or design node's
 top module's drawing (core/design-link.js tryDrawing among its folder's drawings) or a circuit node's circuit, opened with
@@ -1266,7 +1266,8 @@ node of its kind (`term`, `broker`, or its label when free), as a board is; the 
 join a board's UART to the Terminal's.
 
 **A board part's Properties are its node's** (#6433, #6656, #6675, `core/bench-node.js`): its node's settings (its id,
-the part's label; an FPGA's top module, variant, constraints file and base language; a Zynq's PS program, its PS clocks,
+the part's label, its **Name**; an FPGA's variant and base language (its top module, constraints file and modules no
+longer there, #7594: Set as Top Module, I/O Pin Planning, its folder and the Library; `edit_circuit` still sets them); a Zynq's PS program, its PS clocks,
 CPU clock and FCLK0 in MHz, and its register map; a microcontroller's firmware, language and runtime; a board's USB id
 and serial number), checked as the MCP's `edit_circuit` `set` checks them. Its interfaces are there too: an FPGA
 board's `+ UART`, `+ GPIO`, `+ SPI`, `+ I²C` (a Zynq's `+ PS UART`), a microcontroller board's `+ GPIO`, its board's
@@ -1995,7 +1996,7 @@ The local server does the same for the MCP's `serial_terminal` (`server/serial-m
 14. **`uart-two-fpga`** (#7431). Two FPGA boards joined by a UART cable: a Basys2 (`sender/`, uart-avr's FPGA module:
     BTN0 sends "Hello from Silinx!") and a Nexys2 (`receiver/show.vhd`: each byte received on its LEDs, the count and
     the byte on its display). The modules both use, the UART receiver and the display, are the project's Library
-    modules (`lib/uart_rx.vhd`, `lib/sevenseg.vhd`), each board listing them in its Modules: one file built into both.
+    modules (`lib/uart_rx.vhd`, `lib/sevenseg.vhd`), each board listing them in its modules: one file built into both.
     Simulate Bench carries the message from one board to the other. It teaches the two scopes of modules: a device's own
     and the Library's (docs/PROJECT.md).
 

@@ -1,6 +1,7 @@
 // UI (#7189): a device's own chip on the bench (an FPGA example with no board, #6898) is an FPGA's node: its Properties
-// show its node's settings as a board's (its top module, constraints file, language; no variant nor PS, which are a
-// board's), its top module set there onto its part, its bench checked with no warning; in Portuguese.
+// show its node's settings as a board's (its language; no variant nor PS, which are a board's; no top module, constraints
+// file nor modules since #7594), its top module set by Set as Top Module onto its part, its bench checked with no warning;
+// in Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -25,14 +26,16 @@ uiTest('#7189 a device\'s own chip: its Properties its node\'s settings, its top
   };
   const props = () => page.eval((e) => [...document.querySelectorAll(`${e} .circ-selection .circ-node-in[data-prop]`)].map((x) => x.dataset.prop), ED);
   await select('Node xc3s250e');
-  assert.deepEqual(await props(), ['module', 'constraints', 'lang', 'modules']);   // (its Modules, #7197)
-  await page.eval((e) => { const el = document.querySelector(`${e} .circ-selection .circ-node-in[data-prop=module]`); el.value = 'top'; el.dispatchEvent(new Event('change', { bubbles: true })); }, ED);
-  await page.waitFor(() => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.id === 'U1').module === 'top', [], { what: 'its top module on its part' });
+  assert.deepEqual(await props(), ['lang']);   // (#7594: its top by Set as Top Module, its constraints by I/O Pin Planning)
+  await page.eval(async () => (await import('/js/design.js')).setTop('top', false));
+  const fs = await import('node:fs'), path = await import('node:path');
+  for (let i = 0; i < 100 && JSON.parse(fs.readFileSync(path.join(env.server.workspace, 'ChipNode', BENCH_PATH), 'utf8')).parts.find((p) => p.id === 'U1').module !== 'top'; i++) await new Promise((r) => setTimeout(r, 100));
+  assert.equal(JSON.parse(fs.readFileSync(path.join(env.server.workspace, 'ChipNode', BENCH_PATH), 'utf8')).parts.find((p) => p.id === 'U1').module, 'top', 'its top module on its part');
   assert.ok(!/ERROR/.test(await page.eval(() => document.getElementById('console-log').textContent)), 'no error');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await select('Nó xc3s250e');
-    assert.deepEqual(await props(), ['module', 'constraints', 'lang', 'modules']);   // (its Modules, #7197)
+    assert.deepEqual(await props(), ['lang']);
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

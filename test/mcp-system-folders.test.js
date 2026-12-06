@@ -201,3 +201,15 @@ test('#7588 a single device\'s board deleted: its folder\'s sources out, its top
   const pj2 = await P.readProject('sd');
   assert.deepEqual([pj2.files.map((f) => f.path).sort(), pj2.top], [files0, 'top']);
 });
+
+test('#7594 edit_circuit\'s set still takes a device\'s top module, constraints file and modules (gone from its Properties: scripts keep working)', async () => {
+  await P.createProject({ name: 'np', template: 'uart-avr' });
+  await ok('project_info', { project: 'np' });
+  const r = await circ('np', [{ op: 'set', id: 'F1', module: 'uart_tx', constraints: 'fpga/uart.ucf', modules: ['debounce'] }]);
+  assert.equal(r.isError, false, r.text);
+  const f = (await bench('np')).parts.find((p) => p.id === 'F1');
+  assert.deepEqual([f.module, f.constraints, f.modules], ['uart_tx', 'fpga/uart.ucf', ['debounce']]);
+  const back = await circ('np', [{ op: 'set', id: 'F1', module: 'uart' }]);
+  assert.equal(back.isError, false, back.text);
+  assert.equal((await bench('np')).parts.find((p) => p.id === 'F1').module, 'uart');
+});

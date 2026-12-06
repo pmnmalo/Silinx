@@ -1,5 +1,5 @@
-// Try it a node from the bench (#6651, #6541's "On the bench"): a node's own Try it, from its row of the Design pane and
-// from its board part's Properties in the Circuit editor. A processor's program (core/node-try.js nodeTry: its
+// Try it a node from the bench (#6651, #6541's "On the bench"): a node's own Try it, from its row of the Design pane (its
+// board part's Properties none since #7594). A processor's program (core/node-try.js nodeTry: its
 // MicroPython file, its assembly program, its sketch) opened in the code editor with its Try it panel (web/js/try-routine-ui.js:
 // a routine or a function called, as the editor's own Try it); an FPGA node's top module's drawing, or a circuit node's
 // circuit, opened with its live simulation (web/js/try-drawing-open.js). What it opened, or why not, said in the console.
@@ -34,9 +34,3 @@ export async function tryNode(n) {
   return true;
 }
 
-/** The node `id` of the bench tried (its board part's Try it, web/js/node-try-button.js): the node as the project's System
- *  describes it, else as its part does now (`part`: its kind, board and settings; a bench not saved yet). */
-export async function tryPart(id, part) {
-  const { shownSystem } = await import('./design-system.js');
-  return tryNode(shownSystem()?.system?.nodes.find(n => n.id === id) ?? { id, ...part });
-}

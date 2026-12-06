@@ -45,10 +45,12 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
     holds the links of the boards it joins (drawn dashed in the component view). Its program uses `network` and
     `umqtt.simple` as on the real board. Simulate shows the broker's messages, and a line typed there, `topic message`,
     is published.
-- **A board's Properties** (select it) set its node: an FPGA's top module, variant, constraints file and language, a
+- **A board's Properties** (select it) set its node: its **Name** (its folder's), an FPGA's variant and language, a
   microcontroller's firmware (an Intel HEX, `.hex`, or avr-gcc's `.elf`; an `.elf` in the browser edition needs a
   workspace folder, its storage keeping text files only), and its **interfaces**: **+ UART**, **+ GPIO**, **+ SPI**,
   **+ I²C**, each with its fields (a UART's TX and RX, its baud and frame). **Remove Interface** removes one.
+  Its top module is set by Set as Top Module in the Design pane, its constraints by I/O Pin Planning, and its modules are
+  its folder's and the Library's (#7594).
 - **Cables join the boards.** The **Cable** tool: click a board, choose one of its interfaces in the menu, then click
   another board: the cable joins it to that board's interface of the same kind (Esc cancels). A cable is drawn as a
   bundle of wires between the two boards, labelled with its kind and settings (`serial · UART · 9600 8N1`).
