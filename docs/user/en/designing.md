@@ -3,12 +3,17 @@
 [User's guide](README.md)
 
 A Silinx project is made of modules, and each module is written or drawn the way that suits it best. A drawing is
-the module's source: Silinx generates its VHDL or Verilog from it, always up to date. *[Add]* on the device's
-row of the Design pane (or *Project ▸ Add Source…*) opens one dialog: its *New Source* tab adds a module of any kind the
-device takes, most of them with a wizard, and its *Import Files* tab copies files in, only those the device takes; on a
-System, each node's row has its own, its sources in its folder: an FPGA's HDL,
-drawings, wizards and C / C++ for Silinx HLS; an Arduino's sketch, C, C++ and assembly; a Pico's or an ESP32's Python;
-a PIC24's .hex, imported. A constraints file is not a new source: I/O Pin Planning makes it.
+the module's source: Silinx generates its VHDL or Verilog from it, always up to date.
+
+**Add Source**: the **[Add]** button on a row of the Design pane, the bench's (the project's row), a device's or the
+Library's, or *Add Source…* in that row's menu (or *Project ▸ Add Source…*). Its *New Source* tab lists the kinds of
+source the place takes; **Next >** asks the **File name** and the **Location**, a list of the project's places (the
+bench's `src/`, each device's folder, the Library's `lib/`, or *New folder…*), preset to the place whose [Add] was
+clicked. The source takes that place's language (its device's, else the project's Preferred Language); *More options*
+chooses another. **Next >** makes the plain source, **Wizard >** opens the kind's wizard (a module's ports, a state
+machine's states…). Its *Import Files* tab copies files in, only those the place takes: an FPGA's HDL, drawings, wizards
+and C / C++ for Silinx HLS; an Arduino's sketch, C, C++ and assembly; a Pico's or an ESP32's Python; a PIC24's .hex. A
+constraints file is not a new source: I/O Pin Planning makes it.
 
 ## VHDL and Verilog
 
@@ -54,35 +59,60 @@ forms, and the circuit each gives (its gates and delay). An expression can even 
 
 ## The Design pane
 
-One row per module: its drawing first, then the HDL generated from it. A design and simulation project (no FPGA, no
-board) shows only the drawings, for a course that does not reach the board. Implement and Emulate have a Files tab
-beside their processes' tab, with the constraints file and the memory images under the top module (on their own when
-the project has no top). The side panels of Implement, Emulate and Simulate start with the same
-hierarchy: the project, its device (none in a Circuit project), then Implement's and Emulate's top module with their
-processes under it, or Simulate's test benches, each with its objects (the unit under test, its submodules) under it.
+The Design pane shows the project as its bench holds it:
+
+- **the project's row**, on top, is its **bench** (`bench.circ.json`: hover the row to see its file). A double-click
+  opens it in the Circuit editor; its menu has a multi-device project's bench processes (**Implement Bench**, **Check
+  Bench**, **Emulate Bench**: on this row alone), Add Source…, the project's properties, versions, git and Rename
+  Project…;
+- **a row per device** under it (its name, its language, its board): a double-click opens the bench with that device
+  selected, in the middle of the view, its Properties shown. Its menu: **Open**, **Add Source…**, **Properties…**,
+  **Delete**, then its checks (**Check Syntax**, **View RTL Schematic**; a processor board's reports and **Add Bench**).
+  Under it come its modules: its top's tree, then the modules no top instantiates, greyed;
+- **the Library** (`lib/`), last, when the project has one: the modules the devices share.
+
+One row per module: its drawing is the base and its HDL is generated from it; the badges say what it is drawn as and its
+language. A module's row names no file: hover it to see its file. A design and simulation project (no FPGA, no board)
+shows only the drawings, for a course that does not reach the board. Selecting a module's row marks its instances in
+the tree; opening one used several times says in the console how many instances the change affects.
+
+A module's menu (right-click its row):
+
+- **Set as Top Module** makes it its device's top; on the top itself, **Unset as Top Module** leaves that device with
+  none, the other devices keeping theirs.
+- **Move to ▸** another device or the bench moves its files into that place's folder: its HDL file, its drawing, its
+  symbol and its `tb_` test benches, open tabs following them. **Move to Library** moves it into `lib/`, its device
+  listing it. Dragging its row onto a device's, the bench's or the Library's row does the same. When its place still
+  uses it (another of its files instantiates it, or it is the top), Silinx asks first, naming the users: leave a copy
+  there (`<module>_<place>`), or move it to the Library so that both use it. One Undo puts it all back.
+- **Remove from Project** takes it out of the project, its file kept; **Remove and Delete Files…** deletes them too.
+- **Rename…**, **Duplicate…**, **Versions…**, **Source Properties…**, and its checks and conversions.
 
 A drawing's HDL is made from the drawing and is not edited by hand. **Eject**, in its HDL file's menu, makes a copy of
 it a source of its own, `<module>_copy` (`_copy2`… when taken), beside it: a variant you edit, no longer tied to the
 drawing, while the drawing and its own HDL stay as they were.
 
 The project's **Library**, `lib/` at its root (its test benches in `lib/sim/`), holds the modules its devices and its bench
-share: one file, changed for all. Its row comes last under the project's row in the hierarchy, its **Add** making a
-Library module, each of its modules with how many times it is used: `debounce ×4`. Hovering the count says where (`db1 in
-pong, db2 in pong…`); a Library module no top instantiates shows `×0`. A Library module's rows, and its uses, are tagged
-**Library**. Under each device's row come its own modules: its top's tree, then the modules no top instantiates, greyed.
-Selecting a module's row marks its instances in the tree; opening one used several times says in the console how many
-instances the change affects. Drag a module's row onto the project's (the bench's) row to place a chip of it on the bench,
-or a Library module's onto a device's row of a multi-device project to add it to that device's **Modules** (its Properties:
-the Library modules it uses). An FPGA builds a listed module's HDL as it is; a microcontroller lists drawn modules, each
-drawing's code made for that device's pins in its build, beside its own sources, nothing written beside the drawing (an
-Arduino's and a PIC24's in C, an ESP32's and a Pico's in MicroPython; an STM32's, a micro:bit's and CircuitPython's are
-not made yet, said by the build). A device's or the bench's module cannot take a Library module's name. A module's menu moves it between the two: **Move to
-Library** moves a device's or the bench's module into `lib/` (its drawing, its HDL file, its symbol, its `tb_` test bench into
-`lib/sim/`), its device listing it; **Make Local Copy**, on a Library module's row under a device, gives that device a copy
-of its own, `<module>_<device>` in its folder, its instances there renamed and its listing dropped. Each is one command: one
-Undo takes it back. A project of
-before whose devices listed modules from elsewhere has them moved into `lib/` as it opens. The MCP's `project_info`
-reports the same modules and uses.
+share: one file, changed for all. Its row's **[Add]** makes a Library module, and each of its modules says how many
+times it is used: `debounce ×4`. Hovering the count says where (`db1 in pong, db2 in pong…`); a Library module no top
+instantiates shows `×0`. A Library module's rows, and its uses under the devices, are tagged **Library**. Drag a
+module's row onto the project's (the bench's) row to place a chip of it on the bench (a double-click on that chip in the
+Circuit editor opens its module, its drawing or else its HDL file, its row selected in the Design pane), or a Library module's onto a
+device's row of a multi-device project to add it to that device's modules. An FPGA builds a listed module's HDL as it
+is; a microcontroller lists drawn modules, each drawing's code made for that device's pins in its build, beside its own
+sources, nothing written beside the drawing (an Arduino's and a PIC24's in C, an ESP32's and a Pico's in MicroPython; an
+STM32's, a micro:bit's and CircuitPython's are not made yet, said by the build). A device's or the bench's module cannot
+take a Library module's name. **Make Local Copy**, on a Library module's row under a device, gives that device a copy
+of its own, `<module>_<device>` in its folder, its instances there renamed and its listing dropped. Each is one command:
+one Undo takes it back. A project of before whose devices listed modules from elsewhere has them moved into `lib/` as it
+opens. The MCP's `project_info` reports the same modules and uses, and `move_module`, `move_to_library` and
+`make_local_copy` move them.
+
+Implement and Emulate have a Files tab beside their processes' tab, with the constraints file and the memory images
+under the top module (on their own when the project has no top). The side panels of Implement, Emulate and Simulate
+start with the same hierarchy: the project, its device (none in a Circuit project), then Implement's and Emulate's top
+module with their processes under it, or Simulate's test benches, each with its objects (the unit under test, its
+submodules) under it.
 
 ## The four steps: Try it, Simulate, Emulate, Implement
 
