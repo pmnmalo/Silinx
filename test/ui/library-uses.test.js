@@ -22,22 +22,22 @@ uiTest('#7492 a Library module\'s rows where it is used: a chip on the bench, a 
   bench.parts.push({ id: 'U9', type: 'module:debounce', x: 0, y: 400 });
   fs.writeFileSync(path, JSON.stringify(bench, null, 2));
   await page.openProject('LibUse');
-  await page.waitFor(() => document.querySelector('#hier .row[data-key="chip:U9"]'), [], { what: 'the chip\'s row', timeout: 30000 });
-  assert.deepEqual(await tagged(page, '#hier .row[data-key="chip:U9"]'), [['U9 : debounce', 'Library']]);
+  await page.waitFor(() => document.querySelector('#hier .row[data-key="m:chip:U9"]'), [], { what: 'the chip\'s row', timeout: 30000 });
+  assert.deepEqual(await tagged(page, '#hier .row[data-key="m:chip:U9"]'), [['U9 : debounce', 'Library']]);
   // (uart-avr's Uno lists the Library's traffic drawing, its program not instantiating it: its row under the Uno)
   await makeProject(env, { name: 'LibUno', template: 'uart-avr', files: { 'lib/traffic.fsm.json': fs.readFileSync(`${ROOT}/examples/traffic-fpga/src/traffic.fsm.json`, 'utf8') } });
   const p2 = `${env.server.workspace}/LibUno/bench.circ.json`, b2 = JSON.parse(fs.readFileSync(p2, 'utf8'));
   b2.parts.find((p) => p.label === 'uno').modules = ['traffic'];
   fs.writeFileSync(p2, JSON.stringify(b2, null, 2));
   await page.openProject('LibUno');
-  await page.waitFor(() => document.querySelector('#hier .row[data-key="uno:traffic"]'), [], { what: 'the Uno\'s Library row', timeout: 30000 });
-  assert.deepEqual(await tagged(page, '#hier .row[data-key="uno:traffic"]'), [['traffic', 'Library']]);
-  assert.ok(await page.eval(() => !!document.querySelector('#hier .row[data-key$=":uno"]')?.closest('li').querySelector('.row[data-key="uno:traffic"]')), 'under the Uno');
-  await page.eval(() => document.querySelector('#hier .row[data-key="uno:traffic"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
+  await page.waitFor(() => document.querySelector('#hier .row[data-key="m:uno:traffic"]'), [], { what: 'the Uno\'s Library row', timeout: 30000 });
+  assert.deepEqual(await tagged(page, '#hier .row[data-key="m:uno:traffic"]'), [['traffic', 'Library']]);
+  assert.ok(await page.eval(() => !!document.querySelector('#hier .row[data-key$=":uno"]')?.closest('li').querySelector('.row[data-key="m:uno:traffic"]')), 'under the Uno');
+  await page.eval(() => document.querySelector('#hier .row[data-key="m:uno:traffic"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
   await page.waitFor(() => window.Silinx.active?.path === 'lib/traffic.fsm.json', [], { what: 'the Library file open' });
   try {
     await lang(page, 'pt');
-    await page.waitFor(() => document.querySelector('#hier .row[data-key="uno:traffic"] .row-tag[data-tag=library]')?.textContent === 'Biblioteca', [], { what: 'Biblioteca' });
+    await page.waitFor(() => document.querySelector('#hier .row[data-key="m:uno:traffic"] .row-tag[data-tag=library]')?.textContent === 'Biblioteca', [], { what: 'Biblioteca' });
   } finally {
     await lang(page, 'en');
   }
