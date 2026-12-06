@@ -18,6 +18,8 @@ const E = () => env;
 
 const FPGA = ['Boolean Algebra', 'Digital Electronic Circuit', 'Module (HDL)', 'Schematic', 'Finite State Machine (FSM)', 'Algorithmic State Machine (ASM)', 'Petri Net',
   'Register Map', 'Clock Manager (DCM / PLL)', 'Block Memory', 'Test Bench', 'Memory Initialization File (.mem)', 'Guided Lab', 'C Function (HLS)', 'C++ Function (HLS)'];
+// (the bench's own modules, #7427)
+const BENCH = ['Boolean Algebra', 'Digital Electronic Circuit', 'Module (HDL)', 'Schematic', 'Finite State Machine (FSM)', 'Algorithmic State Machine (ASM)', 'Petri Net', 'Test Bench', 'Guided Lab'];
 const CIRCUIT = ['Boolean Algebra', 'Digital Electronic Circuit', 'Schematic', 'Finite State Machine (FSM)', 'Algorithmic State Machine (ASM)', 'Petri Net', 'Guided Lab'];
 const AVR = ['Arduino Sketch', 'C Source', 'C++ Source', 'Assembly', 'Finite State Machine (FSM)', 'Algorithmic State Machine (ASM)', 'Petri Net', 'Boolean Algebra'];
 
@@ -69,9 +71,12 @@ uiTest('#5873 #6417 an FPGA project: [Add Source] on its device row, none above 
   await page.leftTab('design');
   await page.waitFor(() => !!document.querySelector('#hier .row-tags'), [], { what: 'the tags' });
   assert.equal(await page.eval(() => document.getElementById('task-src-bar')), null);
-  const [[device, texts, tips], ...others] = await tags(page);
-  assert.deepEqual([texts, tips, others], [['Add Source'], ['Add Source…'], []]);
-  assert.equal(await page.eval(() => document.querySelector('#hier .row-tags').closest('.row').dataset.key), 'device');
+  // (the project's row, its bench's: its own modules' [Add Source], #7427; the device's row its own)
+  const [[project, ptexts], [device, texts, tips], ...others] = await tags(page);
+  assert.deepEqual([ptexts, texts, tips, others], [['Add Source'], ['Add Source'], ['Add Source…'], []]);
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#hier .row-tags')].map((t) => t.closest('.row').dataset.key)), ['project', 'device']);
+  // (the bench's own modules: a design's types, HDL modules, test benches and packages too, at the project's root, #7427)
+  assert.deepEqual(await newSourceOf(page, project), { list: BENCH, at: ['src', true] });
   assert.deepEqual(await newSourceOf(page, device), { list: FPGA, at: ['basys2/src', true] });
   assert.deepEqual(await importOf(page, device), { title: 'Add Source', accept: '.v,.sv,.vh,.vhd,.vhdl,.ucf,.mem,.hex,.c,.cpp,.h,.hpp,.json' });
   // the menu's Add Source: the same types
@@ -93,7 +98,7 @@ uiTest('#5873 #6417 an FPGA project: [Add Source] on its device row, none above 
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await page.waitFor(() => document.querySelector('#hier .row-tag')?.textContent === 'Adicionar Fonte', [], { what: 'Portuguese' });
-    assert.deepEqual((await tags(page)).map(([, t, ti]) => [t, ti]), [[['Adicionar Fonte'], ['Adicionar Fonte…']]]);
+    assert.deepEqual((await tags(page)).map(([, t, ti]) => [t, ti]), [[['Adicionar Fonte'], ['Adicionar Fonte…']], [['Adicionar Fonte'], ['Adicionar Fonte…']]]);
     // (its tabs; the Import Files tab's)
     await clickTag(page, device, 'add');
     await page.waitDialog('Adicionar Fonte');
@@ -219,7 +224,7 @@ uiTest('#6096 #6095 #6112 #6417 Add Source\'s Import Files takes the device\'s f
   await page.openProject('TagsZybo');
   await page.leftTab('design');
   await page.waitFor(() => !!document.querySelector('#hier .row-tags'), [], { what: 'the tags' });
-  const [[device]] = await tags(page);
+  const [, [device]] = await tags(page);   // (the project's row first, the bench's, #7427)
   assert.equal((await importOf(page, device)).accept, '.v,.sv,.vh,.vhd,.vhdl,.xdc,.mem,.hex,.c,.cpp,.h,.hpp,.json');
   await makeProject(env, { name: 'TagsPico', template: 'blinky-pico' });
   await page.openProject('TagsPico');
@@ -256,7 +261,7 @@ uiTest('#6155 #6417 a device\'s [Add Source] set apart from the badges: in capit
       await setTheme(t);
       const [fg, panel] = await theme();
       assert.notEqual(fg, panel, t);
-      assert.deepEqual(await tagLook(page), [['ADD SOURCE', 'Add Source', fg, panel, '700']], t);
+      assert.deepEqual(await tagLook(page), [['ADD SOURCE', 'Add Source', fg, panel, '700'], ['ADD SOURCE', 'Add Source', fg, panel, '700']], t);   // (the bench's and the device's, #7427)
       // (a module's badge stays as it was: not filled)
       assert.notEqual(await page.eval(() => getComputedStyle(document.querySelector('#hier .badge')).backgroundColor), fg, t);
     }
@@ -267,7 +272,7 @@ uiTest('#6155 #6417 a device\'s [Add Source] set apart from the badges: in capit
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await page.waitFor(() => document.querySelector('#hier .row-tag')?.textContent === 'Adicionar Fonte', [], { what: 'Portuguese' });
-    assert.deepEqual((await tagLook(page)).map(([shown, label]) => [shown, label]), [['ADICIONAR FONTE', 'Adicionar Fonte']]);
+    assert.deepEqual((await tagLook(page)).map(([shown, label]) => [shown, label]), [['ADICIONAR FONTE', 'Adicionar Fonte'], ['ADICIONAR FONTE', 'Adicionar Fonte']]);   // (the bench's and the device's, #7427)
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }
