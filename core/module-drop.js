@@ -29,8 +29,9 @@ export function listModule(m, id, module, { drawn = false } = {}) {
   if (!p) return { error: `no device '${id}' on the bench` };
   const kind = partNodeKind(p, partDef(p.type));
   if (!NODE_FIELDS[kind]?.includes('modules')) return { error: `${module}: ${id} keeps no list of modules (an FPGA does): put the module in its folder` };
-  // (a microcontroller's: its drawn modules only, their code made for its pins in its build, #7193; an HDL module an FPGA's)
-  if (kind === 'mcu' && !drawn) return { error: `${module}: ${id} lists drawn modules only (their code made for its pins): an HDL module goes in an FPGA` };
+  // (a program's device, a microcontroller's: its drawn modules only, their code made for its pins in its build, #7193; an
+  // HDL module an FPGA's; by its fields, not its kind's name, #6051, #7435)
+  if (NODE_FIELDS[kind].includes('firmware') && !drawn) return { error: `${module}: ${id} lists drawn modules only (their code made for its pins): an HDL module goes in an FPGA` };
   const mods = p.modules ?? [];
   if (mods.some((x) => x.toLowerCase() === String(module).toLowerCase())) return { model: null, line: `${module} is in ${id}'s Modules already` };
   const r = setNodeProps(m, p.id, { modules: [...mods, module] });
