@@ -70,6 +70,9 @@ export function fileDevices() {
   return path => { const id = nodes.find(n => n.circuit === path)?.id ?? nodeOfPath(path, ids); return id == null ? 'fpga' : deviceKind(nodes.find(n => n.id === id)); };
 }
 
+// the bench's node alone, its place's (#7427: its own modules at the root)
+const BENCH_NODE = { nodes: [{ id: 'bench', kind: 'circuit', circuit: BENCH_PATH, bench: true }] };
+
 /** The folder of the open multi-device project's first microcontroller node (#5488: its id), or null. */
 export const mcuFolder = () => (systemProject() ? shownNodes().nodes.find(n => n.kind === 'mcu')?.id ?? null : null);
 
@@ -78,6 +81,8 @@ export const mcuFolder = () => (systemProject() ? shownNodes().nodes.find(n => n
  *  node's row, or a row of a file in its folder), else the first FPGA node's, else the first node with sources, with its
  *  base language and its kind of device: { node, location, lang, kind }, or null (not a multi-device project, no such node). */
 export function newSourcePlace(dir, node = null) {
+  // (the bench's own modules, its row's [Add Source], any project's: at the root, its src/ and sim/, #7427)
+  if (node === 'bench') return devicePlace(BENCH_NODE, { id: 'bench', dir, preferred: S.project?.preferredLanguage });
   if (!systemProject()) return null;
   const { system: f, nodes } = shownNodes();
   const sys = f ? shownModel() : null;
@@ -137,8 +142,10 @@ export function topRow(treeItem, select, { dev, menu, project = null }) {
   // under it, its menu and Add Source the device's were; an FPGA single device project's board's device row under it)
   const design = n?.kind === 'design', b = (filesState.fileTree || []).includes(BENCH_PATH) ? BENCH_PATH : null;
   // (the project is its bench, #6834: its row the project's, named after it, its menu the project's)
-  const bench = b && (project ? projectRow(treeItem, project, b, { tags: design ? sourceTags(n) : [], sel: design ? { type: 'device' } : { type: 'circ', file: b } })
-    : treeItem({ label: treeName('Bench'), meta: `(${b.split('/').pop()})`, ico: 'circuit', open: true, key: `asm:${b}`, tags: design ? sourceTags(n) : [],
+  // (its [Add Source]: a design project's, its device's; another's, the bench's own modules, #7427)
+  const benchTags = design ? sourceTags(n) : sourceTags({ bench: true }, 'bench');
+  const bench = b && (project ? projectRow(treeItem, project, b, { tags: benchTags, sel: design ? { type: 'device' } : { type: 'circ', file: b } })
+    : treeItem({ label: treeName('Bench'), meta: `(${b.split('/').pop()})`, ico: 'circuit', open: true, key: `asm:${b}`, tags: benchTags,
       badges: [{ text: 'Circuit', base: true, title: 'Open', open: () => openCircuit(b), context: design ? menu : e => circuitMenu(e, b) }], source: { file: b, pair: true },
       onSelect: () => select(design ? { type: 'device' } : { type: 'circ', file: b }), onOpen: () => openCircuit(b), onContext: design ? menu : e => circuitMenu(e, b) }));
   if (bench && design) return { item: bench, outer: bench, project: !!project, owned: [b], fill: null };

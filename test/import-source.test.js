@@ -65,3 +65,11 @@ test('#6100 a Zynq PS program\'s files: into ps/ (a single device project\'s, a 
   assert.equal(assignImported({ ps: 'ps/old.c', files: [] }, ['ps/main.c'], 'design', [], null, { ps: true }).ps, 'ps/old.c');
   assert.equal(assignImported({ files: [] }, ['zybo/ps/main.c'], 'design', [], 'zybo', { ps: true }).ps, undefined);   // (a node's: its Properties')
 });
+
+// #7427: a test bench of the bench's own module (src/ at the root of a project in its device's folder) in the root's sim/;
+// a device's module's in its device's sim/; a project of before's at its root's, as before
+test('#7427 simOf: the bench\'s module\'s test bench at the root\'s sim/, a device\'s in its folder', async () => {
+  const { simOf } = await import('../core/import-source.js');
+  const pj = { constraints: 'basys2/constraints/top.ucf', files: [{ path: 'basys2/src/top.vhd' }] };
+  assert.deepEqual([simOf(pj, 'src/blink.vhd'), simOf(pj, 'basys2/src/top.vhd'), simOf({ constraints: 'top.ucf', files: [{ path: 'src/top.vhd' }] }, 'src/top.vhd')], ['sim', 'basys2/sim', 'sim']);
+});
