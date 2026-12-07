@@ -1,0 +1,7 @@
+In short:
+- The Simulate, Emulate and Implement trees start with the bench, as the Design pane does: the project's name with its [Circuit] badge, which opens the bench. Their rows line up with the Design pane's, with the devices named the same way (Basys2 (xc3s250e-4-cp132), uno (Arduino Uno)).
+
+In detail:
+- The tasks' trees' top row is the bench (#7660, the maintainer's, after #7593): in a single FPGA project the project's row becomes the bench's (the circuit's icon, its [Circuit] badge opening bench.circ.json, its file the row's tip; a project of no bench keeps its own); in a multi-device project the bench is the top row itself, with the System's runs and menu, and no "Bench (bench.circ.json)" row under the project's any more (an inner bench's row: "Bench" with its badge). A device's or a node's row: its name, then its board or device as its meta, as the Design pane's.
+- Their rows drawn as the Design pane's: the badges and the meta by one function (web/js/tree-badges.js, the Design pane's treeItem and the tasks' process and hierarchy trees); a hierarchy's row (the bench, a device, a node, a top module) has no status slot before its icon (its icon and name where the Design pane's are), its build state, when it has one, after its name. The rows' height and indent were already the same.
+- Defaults chosen with the maintainer asleep: the tasks' trees have no [Add] tag (adding a source is the Design pane's) and no language badge on a device's row (the Design pane's [VHDL-2008] opens its Properties there).

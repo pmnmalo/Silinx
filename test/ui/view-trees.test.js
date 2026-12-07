@@ -1,9 +1,9 @@
 // UI (#6537): the Simulate, Emulate and Implement panels draw a project's hierarchy (core/project-nodes.js systemTree,
-// web/js/design-system.js shownTree and systemTaskTree, web/js/task-hierarchy.js): an FPGA project's project and device; a
-// Circuit project's project and Design; a processor board's single device project's project, its Bench (its shield) and its board,
-// no System row and no shield row; a multi-device project's project, its Bench (its top, no System row, #6633) and its boards on
-// it, in the System's order. Each task's own rows under them. The Design pane the same but the project is its bench (#6834):
-// the project's row the bench's (bench.circ.json), no Bench row nor Design row under it. In Portuguese too. No warnings.
+// web/js/design-system.js shownTree and systemTaskTree, web/js/task-hierarchy.js) as the Design pane does (#7660): the
+// project its bench (#6834), its device under it (an FPGA project's), its Design (a Circuit project's, in the tasks' trees),
+// its board (a processor board's single device project's: no shield row), its boards (a multi-device project's, in the
+// System's order, no System row, #6633); each row its name and its meta. Each task's own rows under them. In Portuguese
+// too. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -26,11 +26,11 @@ const designRows = (page) => page.eval(() => {
     });
 });
 // a task's tree's rows of the hierarchy (the project, its device or Design, its System, a Bench, a node: their ids), each
-// indented by its depth
+// 'label meta' indented by its depth, as the Design pane's (#7660)
 const taskRows = (page, sel) => page.eval((s) => {
   const depth = (li) => { let d = 0; for (let p = li.parentElement.closest('li'); p; p = p.parentElement.closest('li')) d++; return d; };
   return [...document.querySelectorAll(`${s} li`)].filter((li) => li.getClientRects().length && /^(sim|emu|impl)-(project|device|system|bench-.+|n-.+)$/.test(li.dataset.proc ?? ''))
-    .map((li) => `${'  '.repeat(depth(li))}${li.querySelector(':scope > .row .lbl').textContent.trim()}`);
+    .map((li) => { const r = li.querySelector(':scope > .row'), meta = r.querySelector('.meta')?.textContent.trim(); return `${'  '.repeat(depth(li))}${r.querySelector('.lbl').textContent.trim()}${meta ? ` ${meta}` : ''}`; });
 }, sel);
 const allLabels = (page) => page.eval(() => [...document.querySelectorAll('#hier .lbl, #task-sim-panel .lbl, #task-emu-panel .lbl, #procs .lbl')].map((l) => l.textContent.trim()));
 const warnings = async (page) => (await page.consoleText()).split('\n').filter((l) => /^(WARNING|ERROR|AVISO|ERRO)/.test(l.trim()));
@@ -59,16 +59,16 @@ async function everyMode(page, pt) {
   await page.waitFor(() => window.SilinxApp && window.Silinx?.startupChecked, [], { what: 'app boot' });
   if (pt) await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   // (Design a name, as the Design pane's row's: not translated)
-  const B = pt ? 'Bancada' : 'Bench', D = 'Design';
+  const D = 'Design';
   const p = (n) => `${n}${pt ? 'P' : ''}`;
-  const own = (n) => `${p(n)}`;   // (the project its bench in the Design pane, #6834; its file its tip, #7593: the tasks' trees still name it)
+  const own = (n) => `${p(n)}`;   // (the project its bench, #6834; its file its tip, #7593; the tasks' trees' too, #7660)
   await sameTrees(page, { name: p('VtFpga'), template: 'traffic-fpga', want: [own('VtFpga'), '  Basys2 (xc3s250e-4-cp132)'], tree: [p('VtFpga'), '  Basys2 (xc3s250e-4-cp132)'], tasks: ['sim', 'emu', 'impl'] });
   // (a Circuit project: its modules under the project's row, no Design row)
   await sameTrees(page, { name: p('VtCircuit'), template: 'traffic-circuit', want: [own('VtCircuit')], tree: [p('VtCircuit'), `  ${D}`], tasks: ['sim'] });
   // (a single device project: its shield its Bench, the board under it; no System row, no shield row)
-  await sameTrees(page, { name: p('VtBoard'), template: 'blinky-arduino', want: [own('VtBoard'), '  uno (Arduino Uno)'], tree: [p('VtBoard'), `  ${B} (bench.circ.json)`, '    uno (Arduino Uno)'], tasks: ['sim', 'emu', 'impl'] });
+  await sameTrees(page, { name: p('VtBoard'), template: 'blinky-arduino', want: [own('VtBoard'), '  uno (Arduino Uno)'], tree: [p('VtBoard'), '  uno (Arduino Uno)'], tasks: ['sim', 'emu', 'impl'] });
   // (a System: its Bench the top, no System row (#6633), its boards on it in its order, the Pico first)
-  await sameTrees(page, { name: p('VtSystem'), template: 'uart-fpga-pico', want: [own('VtSystem'), '  pico (Raspberry Pi Pico)', '  fpga (Digilent Basys2)'], tree: [p('VtSystem'), `  ${B} (bench.circ.json)`, '    pico (Raspberry Pi Pico)', '    fpga (Digilent Basys2)'], tasks: ['sim', 'emu', 'impl'] });
+  await sameTrees(page, { name: p('VtSystem'), template: 'uart-fpga-pico', want: [own('VtSystem'), '  pico (Raspberry Pi Pico)', '  fpga (Digilent Basys2)'], tree: [p('VtSystem'), '  pico (Raspberry Pi Pico)', '  fpga (Digilent Basys2)'], tasks: ['sim', 'emu', 'impl'] });
   assert.ok(!(await allLabels(page)).some((l) => /^shield\b/.test(l)), 'no shield row');
 }
 
@@ -77,7 +77,7 @@ uiTest('#6537 every mode\'s project: Simulate, Emulate and Implement draw the De
   assert.deepEqual(await warnings(page), []);
 });
 
-uiTest('#6537 in Portuguese: the same rows, the Bench translated in the tasks\' trees', E, async (page) => {
+uiTest('#6537 in Portuguese: the same rows', E, async (page) => {
   try { await everyMode(page, true); } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   assert.deepEqual(await warnings(page), []);
 });

@@ -217,7 +217,6 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(\S+) \(System\)$/, '$1 (Sistema)'],
   [/^(\S+) runs with the nodes it is linked to$/, '$1 corre com os nós a que está ligado'],
   // (a task's tree's rows as the Design pane's, #6537: a bench's, a node with nothing to run in that task)
-  [/^Bench \((\S+\.circ\.json)\)$/, 'Bancada ($1)'],
   [/^(\S+) has nothing to (simulate|emulate|implement)$/, (m, id, t) => `${id} não tem nada a ${{ simulate: 'simular', emulate: 'emular', implement: 'implementar' }[t]}`],
   // (the Implement task's tree, #5581's part 4: a firmware given, a node Silinx does not program yet)
   // (an STM32 board's, #6647: web/js/emulator-stm32.js)

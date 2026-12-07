@@ -1,5 +1,6 @@
 // The Processes panel (#405: out of app.js): the processes of the selected source and what runs them, Check Syntax
 // and the elaboration's diagnostics, and the processes' status kept in the project's build folder.
+import { rowBadges, rowMeta } from './tree-badges.js';
 import { openFlowDevice, openOnlyDevice, quartusDevice, vivadoDevice } from '/packages/silinx-fpga/src/parts.js';
 import { api } from './api.js';
 import { icons, icon } from './icons.js';
@@ -262,7 +263,12 @@ function renderProcessTree(host, defs) {
     const group = !!p.children?.length;
     const tw = h('span', { class: 'twisty' }, group ? (collapsed ? '▸' : '▾') : '');
     const isSel = panes.selProc?.id === p.id && panes.selProc?.label === p.label;
-    const row = h('div', { class: `row${p.disabled ? ' disabled' : ''}${isSel ? ' sel' : ''}${p.raw ? ' proc-hier' : ''}`, ...(p.title ? { title: p.title } : {}) }, tw, h('span', { class: 'status', 'data-status': st || null, html: st ? icons[STATUS_ICON[st]] : '' }), icon(p.ico || 'process'), h('span', { class: 'lbl', ...(p.raw ? { 'data-no-i18n': '' } : {}) }, p.label), rowTags(p.tags));   // (raw: a name, not translated)
+    // (a hierarchy's row, the project's bench, a device, a top module, #7660: as the Design pane's, no status before its
+    // icon, its state, if it has one, after its name; its badges and meta as the Design pane's, web/js/tree-badges.js)
+    const hier = !!(p.raw || p.hier);
+    const status = h('span', { class: 'status', 'data-status': st || null, html: st ? icons[STATUS_ICON[st]] : '' });
+    const row = h('div', { class: `row${p.disabled ? ' disabled' : ''}${isSel ? ' sel' : ''}${hier ? ' proc-hier' : ''}`, ...(p.title ? { title: p.title } : {}) }, tw, hier ? null : status, icon(p.ico || 'process'),
+      h('span', { class: 'lbl', ...(p.raw ? { 'data-no-i18n': '' } : {}) }, p.label), rowBadges(p.badges, { pick: () => row.click() }), rowMeta(p.meta), hier && st ? status : null, rowTags(p.tags));   // (raw: a name, not translated)
     const sub = h('ul');
     if (collapsed) sub.style.display = 'none';
     li.append(row, sub);
@@ -276,7 +282,7 @@ function renderProcessTree(host, defs) {
     tw.addEventListener('click', e => { e.stopPropagation(); toggle(); });
     tw.addEventListener('dblclick', e => e.stopPropagation());
     // the icon of a group also expands / collapses it (single click; double-click on the name runs it)
-    const ico = row.children[2];
+    const ico = row.querySelector('.ico');
     if (group && ico) { ico.style.cursor = 'pointer'; ico.addEventListener('click', e => { e.stopPropagation(); toggle(); }); ico.addEventListener('dblclick', e => e.stopPropagation()); }
     row.addEventListener('click', () => { host.querySelectorAll('.row.sel').forEach(r => r.classList.remove('sel')); row.classList.add('sel'); panes.selProc = p; });
     row.addEventListener('dblclick', () => { if (p.disabled && p.title) logInfo(p.title); else if (p.run && !p.disabled) runProcess(p); });

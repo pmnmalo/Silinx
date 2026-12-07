@@ -53,8 +53,6 @@ const EXAMPLES = {
   '${lone.id}: ${why}: program it from this browser?': 'nucleo: the local server does not see its board: program it from this browser?',   // (#6647)   // (the Nucleo-F401RE's, #6647)
   // (Run to Cursor's line past the program, #6609)
   'ERROR: ${NAME()}: Run to Cursor: ${r.error}': 'ERROR: Simulate Node uno: Run to Cursor: uno/blink.asm: no instruction at line 40 or after it',
-  // (a task's tree's Bench, #6537: its circuit's file)
-  "Bench (${r.circuit.split('/').pop()})": 'Bench (bench.circ.json)',
   // (part packages', #6394: a package's file, its id, its number)
   "${path.split('/').pop()}: not saved: ${r}": 'maj3.silinx-part.json: not saved: "name" is not a text of 1 to 60 characters on one line',
   '${f.name} exported: the part ${p.part.id} (${p.part.number}).': 'maj3.silinx-part.json exported: the part maj3 (MAJ3).',

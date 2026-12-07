@@ -25,13 +25,15 @@ async function tasksInterface(page) {
   await page.booted({ startup: true });
   await page.setViewport(1680, 1050);
 }
-// a side panel's rows, indented by their depth (shown ones)
+// a side panel's rows, indented by their depth (shown ones): a row's name, then its meta (a device's, #7660)
 const rows = (page, sel) => page.eval((s) => {
   const box = document.querySelector(s);
   const depth = (li) => { let d = 0; for (let p = li.parentElement.closest('li'); p && box.contains(p); p = p.parentElement.closest('li')) d++; return d; };
-  return [...box.querySelectorAll('li')].filter((li) => li.getClientRects().length).map((li) => `${'  '.repeat(depth(li))}${li.querySelector(':scope > .row .lbl, :scope > .row select option:checked')?.textContent ?? '?'}`);
+  return [...box.querySelectorAll('li')].filter((li) => li.getClientRects().length).map((li) => `${'  '.repeat(depth(li))}${li.querySelector(':scope > .row .lbl, :scope > .row select option:checked')?.textContent ?? '?'}${li.querySelector(':scope > .row > .meta') ? ` ${li.querySelector(':scope > .row > .meta').textContent}` : ''}`);
 }, sel);
-const badges = (page, sel) => page.eval((s) => document.querySelectorAll(`${s} .badges, ${s} .badge, ${s} .meta`).length, sel);
+// the badges and metas below the hierarchy's two rows (the bench's [Circuit], the device's meta, #7660: the top and its
+// processes have none)
+const badges = (page, sel) => page.eval((s) => [...document.querySelectorAll(`${s} .badge, ${s} .meta`)].filter((b) => !!b.closest('li').parentElement.closest('li')?.parentElement.closest('li')).length, sel);
 async function noWarnings(page) {
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()).filter((l) => /^(WARNING|ERROR)/.test(l))), []);

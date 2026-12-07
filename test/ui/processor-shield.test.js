@@ -132,8 +132,8 @@ uiTest('#6322 the Emulate page\'s Emulate Node of a board with its bench: the bo
   await page.treeRow('#procs', 'Add Bench', { exact: true, dbl: true });
   await page.waitConsole(/PicoE: a bench for its Raspberry Pi Pico/);
   await page.click('#task-switch .task-btn[data-task="emu"]');
-  await page.waitFor(() => [...document.querySelectorAll('.row')].some(r => r.querySelector('.lbl')?.textContent.trim() === 'pico (Raspberry Pi Pico)'), [], { what: 'the Emulate page' });
-  await page.eval(() => { const node = [...document.querySelectorAll('li')].find(li => li.querySelector(':scope > .row .lbl')?.textContent.trim() === 'pico (Raspberry Pi Pico)'); node.querySelector(':scope > ul .row').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); });
+  await page.waitFor(() => [...document.querySelectorAll('#task-emu-panel .row')].some(r => r.querySelector('.lbl')?.textContent.trim() === 'pico'), [], { what: 'the Emulate page' });
+  await page.eval(() => { const node = [...document.querySelectorAll('#task-emu-panel li')].find(li => li.querySelector(':scope > .row .lbl')?.textContent.trim() === 'pico'); node.querySelector(':scope > ul .row').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); });
   await page.waitFor(() => !!document.querySelector('.sys-emu-circuit[data-node="bench"]'), [], { what: 'the bench emulated', timeout: 60000 });
   assert.deepEqual(await warnings(page), []);
 });

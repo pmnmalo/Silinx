@@ -1626,7 +1626,7 @@ uiTest('#1398 #5939 Tasks ▸ Implement: I/O Pin Planning and Program FPGA in th
   await tasksInterface(page);
   await page.openProject('TasksImplBar');
   await page.click('#task-switch .task-btn[data-task="impl"]');
-  const dev = 'Basys2 (xc3s250e-4-cp132)';
+  const dev = 'Basys2';   // (its part its meta, as the Design pane's row's, #7660)
   await page.waitFor((d) => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent === d), [dev], { what: 'the device' });
   assert.equal(await page.eval(() => document.getElementById('task-impl-bar')), null);
   assert.deepEqual((await rowItems(page, '#procs', 'TasksImplBar')).slice(0, 2), ['I/O Pin Planning', 'Program FPGA']);

@@ -3,6 +3,7 @@
 // time. Its context menus (the project's, its modules' and files'): web/js/design-menus.js, loaded once the pane is drawn (#7198, #7274).
 import { api } from './api.js';
 import { icon } from './icons.js';
+import { rowBadges, rowMeta } from './tree-badges.js';
 import { h, longPressMenu } from './ui.js';
 import * as wiz from './wizards.js';
 import { drawnModule } from '/core/view-hdl.js';
@@ -386,13 +387,9 @@ export function treeItem({ label, meta, ico, title = null, open = false, onSelec
   // what the user collapsed / expanded is remembered across redraws
   if (key && panes.treeOpen.has(key)) open = panes.treeOpen.get(key);
   const tw = h('span', { class: 'twisty', 'aria-hidden': 'true' }, open ? '▾' : '▸');
-  const views = badges.map(b => {
-    const el = h('button', { type: 'button', class: `badge${b.base ? ' base' : ''}${b.warn ? ' warn' : ''}`, tabindex: '-1', title: b.title }, b.text);
-    el.addEventListener('click', e => { e.stopPropagation(); selectRow(row, key, onSelect); b.open(); });
-    el.addEventListener('dblclick', e => e.stopPropagation());
-    el.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); if (inSelection(row)) return selectionMenu(e, row); selectRow(row, key, onSelect); b.context(e); });
-    return el;
-  });
+  // (its badges and its meta: drawn as the tasks' trees draw theirs, #7660: web/js/tree-badges.js)
+  const views = rowBadges(badges, { pick: () => selectRow(row, key, onSelect),
+    context: (e, b) => { if (inSelection(row)) return selectionMenu(e, row); selectRow(row, key, onSelect); b.context(e); } });
   // (a device's row: its [Add Source], #5873, #6417: Add Source for that device)
   const acts = tags.map(t => {
     // (an informative tag, nothing to run, the Library's: a note, outlined, no button, #7516)
@@ -406,7 +403,7 @@ export function treeItem({ label, meta, ico, title = null, open = false, onSelec
   // (a module's row: its module's name, which a link's top= selects, #2871)
   // (title: the row's tip, a file's kind, #6126)
   const row = h('div', { class: `row ${cls}`, 'data-key': key, ...(module ? { 'data-module': module } : {}), ...(title ? { title } : {}) }, tw, icon(ico), h('span', { class: 'lbl' }, label),
-    views.length ? h('span', { class: 'badges' }, views) : null, meta ? h('span', { class: 'meta' }, meta) : null,
+    views, rowMeta(meta),
     acts.length ? h('span', { class: 'row-tags' }, acts) : null,
     mark ? h('span', { class: `git-mark git-${mark.state}`, title: mark.title }, mark.text) : null);
   const ul = h('ul', { role: 'group' });

@@ -7,7 +7,7 @@
 import { S, app } from './app.js';
 import { h, dialog } from './ui.js';
 import { logError, log, uiLog } from './console.js';
-import { nodeLabel, shownSystem, systemTaskTree } from './design-system.js';
+import { nodeNamed, shownSystem, systemTaskTree } from './design-system.js';
 import { saveProjectJson } from './design.js';
 import { designState } from './state-design.js';
 import { filesState } from './state-files.js';
@@ -52,7 +52,7 @@ function nodeProcesses(file, n) {
     { id: `sim-node-${n.id}`, label: 'Simulate Node', ico: 'sim', run: () => simulateNode(file, n.id) },
   ];
   // (its device's menu, an FPGA node's test benches its own: New Test Bench… and Import Test Bench… in its folder, #5939)
-  return { id: `sim-n-${n.id}`, label: nodeLabel(n), ico: n.kind === 'fpga' ? 'chip' : n.kind === 'circuit' ? 'circuit' : 'board', children: kids,
+  return { id: `sim-n-${n.id}`, ...nodeNamed(n), ico: n.kind === 'fpga' ? 'chip' : n.kind === 'circuit' ? 'circuit' : 'board', children: kids,
     menu: e => import('./device-menu.js').then(m => m.deviceMenu(e, { node: n, extra: n.kind === 'fpga' ? m.taskItems('sim', { node: n }) : [] })) };
 }
 
