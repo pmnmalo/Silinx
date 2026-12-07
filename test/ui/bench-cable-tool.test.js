@@ -11,9 +11,9 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const ED = '.doc:not([hidden]) .circuit-editor';
 const comps = (page) => page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-components .circ-comp`).length === 2 && document.querySelector(`${ed} .circ-comp-btn`).classList.contains('active'), [ED], { what: 'its components' });
-const pressPart = (page, id) => page.eval((ed, i) => { const g = document.querySelector(`${ed} .circ-canvas [data-id="${i}"]`), r = g.getBoundingClientRect(); g.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 })); }, ED, id);
+const pressPart = (page, id) => page.click(`${ED} .circ-canvas [data-id="${id}"]`);   // (a real mouse click: its mousedown closed the menu, #7795, #7799)
 const menu = (page) => page.waitFor(() => { const m = document.querySelector('body > .menu-popup'); return m && [...m.querySelectorAll('.mi')].map((x) => x.textContent.trim()); }, [], { what: 'the menu' });
-const choose = (page, label) => page.eval((l) => [...document.querySelectorAll('body > .menu-popup .mi')].find((x) => x.textContent.trim() === l).click(), label);
+const choose = (page, label) => page.click('body > .menu-popup .mi', { text: label });
 
 uiTest('#7632 a two-FPGA bench, fresh and after a refresh: its components drawn; its parts: the Cable tool, a cable drawn', () => env, async (page) => {
   await makeProject(env, { name: 'TwoCable', template: 'uart-two-fpga' });

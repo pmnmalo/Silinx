@@ -30,9 +30,9 @@ const checkRun = (page) => page.eval(() => { const ls = [...document.querySelect
 const model = (page) => page.eval(() => window.Silinx.active.circuitEditor.getModel());
 const partOf = (page, label) => page.eval((l) => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.label === l).id, label);
 // a pointer press on a part of the canvas (the Cable tool's click), its menu, a choice in it
-const pressPart = (page, id) => page.eval((ed, i) => { const g = document.querySelector(`${ed} .circ-canvas [data-id="${i}"]`), r = g.getBoundingClientRect(); g.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 })); }, CED, id);
+const pressPart = (page, id) => page.click(`${CED} .circ-canvas [data-id="${id}"]`);   // (a real mouse click: its mousedown closed the menu, #7795, #7799)
 const menu = (page) => page.waitFor(() => { const m = document.querySelector('body > .menu-popup'); return m && [...m.querySelectorAll('.mi')].map((x) => [x.textContent.trim(), x.classList.contains('disabled')]); }, [], { what: 'the menu' });
-const choose = (page, label) => page.eval((l) => [...document.querySelectorAll('body > .menu-popup .mi')].find((x) => x.textContent.trim() === l).click(), label);
+const choose = (page, label) => page.click('body > .menu-popup .mi', { text: label });
 
 uiTest('#5213 a GPIO link: the Uno\'s D2 and the FPGA\'s BTN0 joined by the Cable tool, saved, its 5 V warning; Simulate Bench: D2 presses BTN0, the message in the terminal; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'CoGpio', template: 'uart-fpga', files: { 'g.sys.json': SYS, 'fw/p.hex': intelHex(avrAssemble(PROG)) } });

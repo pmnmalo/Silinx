@@ -28,9 +28,9 @@ const BENCH = { format: 'silinx-circuit', version: 1, name: 'bench', lang: 'vhdl
 const problems = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR|AVISO|ERRO)/.test(l)));
 const model = (page) => page.eval(() => window.Silinx.active.circuitEditor.getModel());
 // a pointer press on a part of the canvas (the Cable tool's click)
-const pressPart = (page, id) => page.eval((ed, i) => { const g = document.querySelector(`${ed} .circ-canvas [data-id="${i}"]`), r = g.getBoundingClientRect(); g.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 })); }, ED, id);
+const pressPart = (page, id) => page.click(`${ED} .circ-canvas [data-id="${id}"]`);   // (a real mouse click: its mousedown closed the menu, #7795, #7799)
 const menu = (page) => page.waitFor(() => { const m = document.querySelector('body > .menu-popup'); return m && [...m.querySelectorAll('.mi')].map((x) => [x.textContent.trim(), x.classList.contains('disabled')]); }, [], { what: 'the menu' });
-const choose = (page, label) => page.eval((l) => [...document.querySelectorAll('body > .menu-popup .mi')].find((x) => x.textContent.trim() === l).click(), label);
+const choose = (page, label) => page.click('body > .menu-popup .mi', { text: label });
 
 async function openBench(page, name) {
   await makeProject(env, { name, template: 'uart-fpga-esp32', files: { 'uart_fpga_esp32.sys.json': JSON.stringify(SYS, null, 2), 'bench.circ.json': JSON.stringify(BENCH, null, 2) } });
