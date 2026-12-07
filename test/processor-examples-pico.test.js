@@ -1,7 +1,7 @@
 // The Raspberry Pi Pico's examples (#5874, core/examples.js PROCESSOR_EXAMPLES.rp2040): the FPGA examples' designs in
 // MicroPython on a shield (#5898: LD0..LD7, BTN0..BTN3, SW0..SW3, a 16x2 LCD), each a single device project of the Pico (a
 // System of its node and its shield's circuit node); made with the MCP server, checked (no warning) and run as the Board
-// Emulator runs it (simulate with controls: the shield's buttons and switches, set once MicroPython has started), its
+// Emulator runs it (try_it with controls: the shield's buttons and switches, set once MicroPython has started), its
 // LEDs, its LCD and its warnings asserted; uart-pico's echo on the Pico's console, by its stimulus file.
 // stopwatch-pico's, clock-pico's and lock-pico's in test/processor-examples-pico-stopwatch.test.js (#6991: each file within a
 // test file's 15 minutes); the helpers in test/processor-examples-pico-lib.mjs.
