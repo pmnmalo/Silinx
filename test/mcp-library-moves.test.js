@@ -66,3 +66,22 @@ test('#7430 a drawing moved to the Library, its HDL with it, its link followed; 
   await fails('move_to_library', { project: 'dr', module: 'timer' }, 'move_to_library: lib/timer.vhd already exists: the Library has a file of that name');
   assert.ok((await P.fileTree('dr')).includes('basys2/src/timer.vhd'));
 });
+
+test('#7736 Make Local Copy for the bench\'s use: <module>_bench in the root\'s src/, the bench\'s chips of it retargeted, the Library\'s kept; Check Syntax clean', async () => {
+  await ok('new_project_from_example', { name: 'bc', example: 'pong-fpga' });
+  await ok('move_to_library', { project: 'bc', module: 'debounce' });
+  // (two chips of debounce on the bench)
+  const b = bench('bc');
+  b.parts.push({ id: 'U8', type: 'module:debounce', x: 0, y: 900 }, { id: 'U9', type: 'module:Debounce', x: 0, y: 1000 });
+  fs.writeFileSync(path.join(P.projectDir('bc'), 'bench.circ.json'), JSON.stringify(b, null, 2));
+  const c = await ok('make_local_copy', { project: 'bc', module: 'debounce', node: 'bench' });
+  assert.equal(c.text, 'Make Local Copy: debounce copied into the bench as debounce_bench (src/debounce_bench.v); its 2 chip(s) on the bench now of debounce_bench.');
+  assert.deepEqual([c.data.module, c.data.files, c.data.chips], ['debounce_bench', ['src/debounce_bench.v'], 2]);
+  assert.match(read('bc', 'src/debounce_bench.v'), /module debounce_bench\b/);
+  assert.deepEqual(bench('bc').parts.filter((p) => /^module:/.test(p.type)).map((p) => [p.id, p.type]), [['U8', 'module:debounce_bench'], ['U9', 'module:debounce_bench']]);
+  // (the Library keeps debounce, basys2 still listing it)
+  assert.ok((await P.fileTree('bc')).includes('lib/debounce.v'));
+  assert.deepEqual(bench('bc').parts.find((p) => p.label === 'basys2').modules, ['debounce']);
+  await clean('bc');
+  await fails('make_local_copy', { project: 'bc', module: 'debounce', node: 'bench' }, "make_local_copy: a module named 'debounce_bench' exists already: rename it first");
+});

@@ -92,6 +92,8 @@ function scopeMoves(e, mod, src) {
     action: () => moves().then(m => m.moveModuleCmd(mod, p.id)) }));
   const out = [{ label: 'Move to', submenu: places }];
   if (!inLibrary(src)) return [...out, { label: 'Move to Library', action: () => moves().then(m => m.moveToLibraryCmd(mod)) }];
+  // (a chip of it on the bench: the bench's own copy, its chips retargeted, #7736)
+  if (e?.target?.closest?.('.row')?.dataset.key?.startsWith('m:chip:')) return [...out, { label: 'Make Local Copy', action: () => moves().then(m => m.makeLocalCopyCmd(mod, 'bench')) }];
   const node = deviceOfRow(e?.target);
   if (node) return [...out, { label: 'Make Local Copy', action: () => moves().then(m => m.makeLocalCopyCmd(mod, node)) }];
   const devices = [...new Set((filesState.fileTree || []).map(f => f.split('/')).filter(s => s.length > 1 && !/^(src|sim|constraints|lib|labs|build)$/i.test(s[0])).map(s => s[0]))].sort();
