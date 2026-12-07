@@ -57,6 +57,8 @@ const ALLOW = [
   [/./, 'git@github.com', 'GitHub\'s ssh login, in a repository\'s ssh address (#3195): no one\'s address'],
   [/^packages\/silinx-fpga\/test\/fixtures\/xc7\/[\w-]+\.bitstream(\.gz)?$/, 'Xilinx bitstream',
     'bitstreams Project X-Ray\'s xc7frames2bit made (ISC), no Xilinx tool\'s: the 7-series writer\'s references (#3144)'],
+  [/(^|\/)assets\/vendor\/micropython-jspi\/micropython-wasm-v[\d.]+-\d+\/micropython\.mjs$/, '/home/web_user',
+    'Emscripten\'s default home folder in its virtual file system, in the site\'s copy of Silinx\'s MicroPython build for JSPI (#7784): no one\'s computer (#7805)'],
   [/^test\/git(-core)?\.test\.js$/, /^(https:\/\/x:y@host\/a|ghp_secret@gitlab\.com|tok@github\.com|https:\/\/user:ghp_secret@gitlab\.com\/a\/b|https:\/\/ana:tok@github\.com\/a\/b\/\\?)$/,
     'made-up credentials in URLs, which git\'s messages lose (#3195)'],
   ['test/launcher-page.test.js', /^C:\\+Users\\+A&B\^%x%$/, 'a made-up Windows home folder whose name holds & ^ %, the characters cmd /c start re-read (#4743)'],
