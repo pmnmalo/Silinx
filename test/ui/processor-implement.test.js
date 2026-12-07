@@ -46,7 +46,7 @@ uiTest('#6542 a processor\'s Implement: Build, View Memory Report under it, Prog
   await run(page, 'Build');
   await page.waitConsole(/^Process "Build \(System node uno\)" completed successfully$/m, { timeout: 60000 });
   assert.deepEqual(await runLines(page, 'Build (System node uno)'), ['Started : "Build (System node uno)".',
-    'System node uno: its program uno/blink.asm for arduino-uno, by Silinx\'s AVR assembler.', 'System node uno: its firmware uno/blink.hex, 30 bytes of the flash.',
+    'System node uno: its program uno/blink.asm for arduino-uno, by Silinx\'s AVR assembler.', 'System node uno: its firmware uno/build/blink.hex, 30 bytes of the flash.',
     ...UNO_MEMORY, 'Process "Build (System node uno)" completed successfully']);
   // View Memory Report: its report opened
   await run(page, 'View Memory Report');

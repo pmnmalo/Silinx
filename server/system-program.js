@@ -140,10 +140,15 @@ const teed = (j, said) => new Proxy(j, { get: (t, k) => (k === 'log' ? (l, ...a)
  * result kept.
  */
 export async function startSystemProgram(name, { node = '*', chosen = {} } = {}) {
-  const { sys, steps } = await programPlan(name, { node, chosen });
+  let { sys, steps } = await programPlan(name, { node, chosen });
   const was = getJob(running.get(name.toLowerCase()));
   if (was?.status === 'running') throw new P.HttpError(409, `the boards of '${name}' are already being programmed (job ${was.id}); wait for it or cancel it`);
   const job = createJob('program', async j => {
+    // (its microcontrollers' firmware built first when not built or out of date, #7787: the plan then read again)
+    const first = await (await import('./firmware-first.js')).buildFirmwareFirst(name, sys.model, node === '*' ? null : [node]);
+    for (const l of first.lines) j.log(l);
+    if (first.error) throw new Error(first.error);
+    if (first.lines.length) ({ sys, steps } = await programPlan(name, { node, chosen }));
     j.log('Program plan (the FPGA nodes first, then the microcontrollers):');
     for (const s of steps) j.log(`  ${stepLine(s)}`);
     const programmed = [], failed = [], refused = [], nodes = [];

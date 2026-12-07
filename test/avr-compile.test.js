@@ -28,10 +28,10 @@ test('#5503 the node\'s sources: its folder\'s .ino, C and C++ (a subfolder\'s t
   assert.deepEqual(firmwareSources(FILES, 'fpga'), []);
 });
 
-test('#5503 the node\'s sketch: its main .ino, its .hex (the firmware\'s when a .hex, else <id>/<sketch>.hex); none, an error', () => {
-  assert.deepEqual(nodeSketch(UNO, FILES), { name: 'blink', main: 'uno/blink.ino', sources: firmwareSources(FILES, 'uno'), hex: 'uno/blink.hex' });
+test('#5503 the node\'s sketch: its main .ino, its .hex (the firmware\'s when a .hex, else <id>/build/<sketch>.hex, #7787); none, an error', () => {
+  assert.deepEqual(nodeSketch(UNO, FILES), { name: 'blink', main: 'uno/blink.ino', sources: firmwareSources(FILES, 'uno'), hex: 'uno/build/blink.hex' });
   assert.equal(nodeSketch({ ...UNO, firmware: 'uno/hello.hex' }, FILES).hex, 'uno/hello.hex', 'the node\'s firmware written over');
-  assert.equal(nodeSketch({ ...UNO, firmware: 'uno/hello.elf' }, FILES).hex, 'uno/blink.hex', 'an .elf firmware: a .hex of its own');
+  assert.equal(nodeSketch({ ...UNO, firmware: 'uno/hello.elf' }, FILES).hex, 'uno/build/blink.hex', 'an .elf firmware: a .hex of its own');
   // (several: the one named as its firmware, else the first)
   const two = [...FILES, 'uno/main.ino'];
   assert.equal(nodeSketch(UNO, two).main, 'uno/blink.ino');

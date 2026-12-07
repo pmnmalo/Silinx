@@ -11,7 +11,7 @@
 //
 // Isomorphic ES module, no DOM.
 import { mcuBoard } from './system-doc.js';
-import { relInNode } from './system-layout.js';
+import { relInNode, builtFirmwarePath } from './system-layout.js';
 import { firmwareRefusal, firmwareSources, nodeAssembly, nodeSketch } from './avr-compile.js';
 import { nodeProgram, pic24Sources } from './xc16-compile.js';
 import { nodePic24Assembly } from './pic24-asm-program.js';
@@ -92,21 +92,21 @@ function fpgaEntry(n, { files, hashes, records, exists }) {
 
 // an STM32 node's program (#6647, phase 5: the Nucleo-F401RE, the Blue Pill; MCU_BOARDS' build 'stm32'): the C and
 // assembly of its folder (its build/ left out) built by arm-none-eabi-gcc (server/stm32-node-build.js) or the browser's
-// clang (core/stm32-node-build.js) into its ELF, written as <id>/<id>.hex, the node's firmware (a project's files are
+// clang (core/stm32-node-build.js) into its ELF, written as <id>/build/<id>.hex (#7787), the node's firmware (a project's files are
 // text; the ELF kept for its debugger in build/nodes/<id>/firmware.elf.b64, as an Arduino's), or a firmware given
 const STM32_SOURCE = /\.(c|h|s|S|ld)$/;
 const STM32_UNIT = /\.(c|s|S)$/;
 
 // an MSP430 node's program (#6648, phase 4b: the MSP-EXP430G2ET, the MSP-EXP430FR2433; MCU_BOARDS' build 'msp430'): the
 // C, headers and assembly of its folder (its build/ left out) built by @silinx/msp430-gcc (core/msp430-node-build.js)
-// into its ELF and Intel HEX, written as <id>/<id>.hex, the node's firmware (the ELF kept for its debugger in
+// into its ELF and Intel HEX, written as <id>/build/<id>.hex (#7787), the node's firmware (the ELF kept for its debugger in
 // build/nodes/<id>/firmware.elf.b64, as an STM32's), or a firmware given
 const MSP430_SOURCE = /\.(c|h|s|S)$/;
 
 /** Whether the node (a System's) is on an MSP430 LaunchPad. */
 export const isMsp430 = node => mcuBoard(node?.board)?.build === 'msp430';
 
-/** The node's program: { device (the build's -mmcu), sources, hex (its firmware: <id>/<id>.hex, or the node's own .hex) }
+/** The node's program: { device (the build's -mmcu), sources, hex (its firmware: <id>/build/<id>.hex, #7787, or the node's own .hex) }
  *  or { error }. */
 export function nodeMsp430(node, files) {
   const b = mcuBoard(node?.board);
@@ -114,7 +114,7 @@ export function nodeMsp430(node, files) {
   const sources = files.filter(f => f.startsWith(`${node.id}/`) && MSP430_SOURCE.test(f) && !f.startsWith(`${node.id}/build/`)).sort();
   if (!sources.some(f => /\.(c|s|S)$/.test(f))) return { error: `${node.id}: no C or assembly in its folder ${node.id}/ (its main.c: write one)` };
   const fw = /\.hex$/i.test(node.firmware || '') ? node.firmware : null;
-  return { device: b.chip, sources, hex: fw || `${node.id}/${node.id}.hex` };
+  return { device: b.chip, sources, hex: fw || builtFirmwarePath(node.id, node.id) };
 }
 
 /** Whether the node (a System's) is on an STM32 board. */
@@ -123,14 +123,14 @@ export const isStm32 = node => mcuBoard(node?.board)?.build === 'stm32';
 /** The node's sources: its folder's C, headers, assembly and linker script, its build/ left out. */
 const stm32Sources = (files, id) => files.filter(f => f.startsWith(`${id}/`) && STM32_SOURCE.test(f) && !f.startsWith(`${id}/build/`)).sort();
 
-/** The node's program: { part, sources, hex (its firmware: <id>/<id>.hex, or the node's own .hex) } or { error }. */
+/** The node's program: { part, sources, hex (its firmware: <id>/build/<id>.hex, #7787, or the node's own .hex) } or { error }. */
 export function nodeStm32(node, files) {
   const b = mcuBoard(node?.board);
   if (b?.build !== 'stm32') return { error: `${node?.id}: its board ${node?.board} is not an STM32 board` };
   const sources = stm32Sources(files, node.id);
   if (!sources.some(f => STM32_UNIT.test(f) && /\.c$/.test(f))) return { error: `${node.id}: no C in its folder ${node.id}/ (its main.c: write one)` };
   const fw = /\.hex$/i.test(node.firmware || '') ? node.firmware : null;
-  return { part: b.chip, sources, hex: fw || `${node.id}/${node.id}.hex` };
+  return { part: b.chip, sources, hex: fw || builtFirmwarePath(node.id, node.id) };
 }
 
 // a built entry's state from its image and its record
@@ -164,7 +164,7 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
     return { ...e, programmer: 'repl', sources: py, state: 'nothing to build', reason: py.length ? 'a MicroPython program runs as it is' : `no .py in its folder ${n.id}/ yet` };
   }
   if (b.build === 'stm32') {
-    // (an STM32 board's C, #6647: built by arm-none-eabi-gcc or the browser's clang into <id>/<id>.hex; else an .elf or a
+    // (an STM32 board's C, #6647: built by arm-none-eabi-gcc or the browser's clang into <id>/build/<id>.hex (#7787); else an .elf or a
     // .hex made elsewhere)
     const prog = nodeStm32(n, files);
     if (!prog.error) return withState({ ...e, build: 'stm32', image: prog.hex, programmer: 'stlink', sources: prog.sources }, n, { hashes, records, exists });
@@ -173,7 +173,7 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
     return { ...e, programmer: 'stlink', state: 'not buildable', reason: fw ? `its firmware ${fw} is missing and there is no C to build` : prog.error.replace(new RegExp(`^${n.id}: `), '') };
   }
   if (b.build === 'msp430') {
-    // (an MSP430 LaunchPad's C and assembly, #6648: built by TI's msp430-elf-gcc in WebAssembly into <id>/<id>.hex, on the
+    // (an MSP430 LaunchPad's C and assembly, #6648: built by TI's msp430-elf-gcc in WebAssembly into <id>/build/<id>.hex (#7787), on the
     // local server and in the browser alike; else a .hex or an .elf made elsewhere)
     const prog = nodeMsp430(n, files);
     if (!prog.error) return withState({ ...e, build: 'msp430', image: prog.hex, programmer: 'mspdebug', sources: prog.sources }, n, { hashes, records, exists });

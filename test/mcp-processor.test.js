@@ -28,18 +28,22 @@ const ok = async (name, args) => { const r = await call(name, args); assert.equa
 const fails = async (name, args, message) => { const r = await call(name, args); assert.equal(r.isError, true, r.text); assert.equal(r.text, `${name}: ${message}`); };
 const lines = t => t.split('\n').filter(l => !/^\[End of untrusted/.test(l) && l);
 
-test('#5756 new_project with an Arduino Uno: a single device project of it alone, its blink firmware, checked and simulated', async () => {
+test('#5756 new_project with an Arduino Uno: a single device project of it alone, its blink program, checked and simulated, its .hex built first (#7787)', async () => {
   const r = await ok('new_project', { name: 'u1', board: 'arduino-uno' });
-  assert.deepEqual(lines(r.text), ['Single device project \'u1\' made for the Arduino Uno: its firmware uno/blink.hex, which blinks its LED.']);
-  assert.deepEqual(r.data, { project: 'u1', start: 'single', mode: 'board', board: 'arduino-uno', node: 'uno', firmware: 'uno/blink.hex', system: 'bench.circ.json', trusted: false });
-  assert.ok(['uno/blink.asm', 'uno/blink.hex', 'bench.circ.json'].every(f => fs.existsSync(path.join(P.projectDir('u1'), f))));
+  assert.deepEqual(lines(r.text), ['Single device project \'u1\' made for the Arduino Uno: its program uno/blink.asm, which blinks its LED: Implement\'s Build makes its firmware uno/build/blink.hex.']);
+  assert.deepEqual(r.data, { project: 'u1', start: 'single', mode: 'board', board: 'arduino-uno', node: 'uno', firmware: 'uno/build/blink.hex', system: 'bench.circ.json', trusted: false });
+  assert.ok(['uno/blink.asm', 'bench.circ.json'].every(f => fs.existsSync(path.join(P.projectDir('u1'), f))));
+  assert.ok(!fs.existsSync(path.join(P.projectDir('u1'), 'uno/build/blink.hex')), 'no .hex shipped');
   const info = (await ok('project_info', { project: 'u1' })).data;
-  assert.deepEqual([info.mode, info.board, info.nodes.map(n => [n.id, n.kind, n.board, n.files])], ['board', 'arduino-uno', [['uno', 'mcu', 'arduino-uno', ['uno/blink.hex']], ['bench', 'circuit', null, ['bench.circ.json']]]]);   // (its bench's node too, #7735)
+  assert.deepEqual([info.mode, info.board, info.nodes.map(n => [n.id, n.kind, n.board, n.files])], ['board', 'arduino-uno', [['uno', 'mcu', 'arduino-uno', ['uno/build/blink.hex']], ['bench', 'circuit', null, ['bench.circ.json']]]]);   // (its bench's node too, #7735)
   assert.equal((await ok('list_projects', {})).data.projects.find(p => p.name === 'u1').mode, 'board');
   const c = await ok('check_drawing', { project: 'u1', file: 'bench.circ.json' });
   assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], ['System u1: 2 nodes, 0 links', [], []]);
   const s = await ok('simulate', { project: 'u1', top: 'bench.circ.json', time_ns: 1e6 });
   assert.deepEqual([s.data.time, s.data.errors, s.data.warnings], ['1 ms', [], []]);
+  assert.deepEqual(lines(s.text).slice(0, 3), ['Building uno\'s firmware first (no uno/build/blink.hex yet)', 'System node uno: its program uno/blink.asm for arduino-uno, by Silinx\'s AVR assembler.',
+    'System node uno: its firmware uno/build/blink.hex, 30 bytes of the flash.']);
+  assert.ok(fs.existsSync(path.join(P.projectDir('u1'), 'uno/build/blink.hex')));
 });
 
 test('#5756 a Pico under CircuitPython; list_devices\' processor boards; refusals', async () => {

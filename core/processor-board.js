@@ -17,6 +17,7 @@ import { BOARD_SUFFIX } from './examples.js';
 import { migrateToBench } from './bench-migrate.js';
 import { partLanguage } from './device-languages.js';
 import { partDef } from './circuit-parts.js';
+import { builtFirmwarePath } from './system-layout.js';
 
 /** The processor boards a single device project can have: the microcontrollers' (core/system-doc.js MCU_BOARDS). */
 export const PROCESSOR_BOARDS = MCU_BOARDS;
@@ -75,7 +76,8 @@ inner:
     brne outer
     rjmp loop
 `;
-/** The AVR starter's program, as an Intel HEX (test/processor-board.test.js assembles AVR_ASM and runs it). */
+/** The AVR starter's program, as an Intel HEX: what its build makes of AVR_ASM (test/processor-board.test.js assembles it
+ *  and runs it; none shipped, #7787). */
 export const AVR_BLINK_HEX = ':1000000000E204B920E0202725B945E150E060E096\n:0E0010006A95F1F75A95D9F74A95C1F7F4CFE2\n:00000001FF\n';
 const MICROPYTHON = (board, pin) => `# main.py: the starter program of a ${board}'s project (MicroPython): its LED on and off every half second.
 from machine import Pin
@@ -183,7 +185,8 @@ int main(void) {
 /** A processor board's starter files ([{ path, text }]) and its firmware (its node's, or null), in its node's folder `id`. */
 export function starterFiles(board, id, runtime = null) {
   const b = mcuBoard(board);
-  if (b.arch === 'avr') return { firmware: `${id}/blink.hex`, files: [{ path: `${id}/blink.asm`, text: AVR_ASM }, { path: `${id}/blink.hex`, text: AVR_BLINK_HEX }] };
+  // (an AVR's assembly, its .hex built when it runs or by its Build into the project's build/, #7787: none shipped)
+  if (b.arch === 'avr') return { firmware: builtFirmwarePath(id, 'blink'), files: [{ path: `${id}/blink.asm`, text: AVR_ASM }] };
   if ((runtime ?? b.runtimes?.[0]) === 'circuitpython' && b.runtimes?.includes('circuitpython')) return { firmware: `${id}/code.py`, files: [{ path: `${id}/code.py`, text: CIRCUITPYTHON(b.name) }] };
   if (b.arch === 'rp2040') return { firmware: `${id}/main.py`, files: [{ path: `${id}/main.py`, text: MICROPYTHON(b.name, board === 'pico-w' ? '"LED"' : 25) }] };
   // (a Pico 2's, #6644: its MicroPython's port the RP2's, #7038 its own firmware's; its LED GP25, "LED" there)
@@ -191,9 +194,9 @@ export function starterFiles(board, id, runtime = null) {
   // (an ESP32's Pin has no toggle(), MicroPython's RP2040's only: its level kept by the program, #5875)
   if (b.arch === 'esp32') return { firmware: `${id}/main.py`, files: [{ path: `${id}/main.py`, text: MICROPYTHON(b.name, 2).replace('its LED on', 'an LED on GPIO2 on').replace('led = Pin(2, Pin.OUT)\n', 'led = Pin(2, Pin.OUT)\non = False\n').replace('    led.toggle()\n', '    on = not on\n    led.value(on)\n') }] };
   // (an STM32 board's C, #6647: its firmware the .hex its Build makes)
-  if (b.build === 'stm32') return { firmware: `${id}/${id}.hex`, files: [{ path: `${id}/main.c`, text: stm32Starter(board) }] };
+  if (b.build === 'stm32') return { firmware: builtFirmwarePath(id, id), files: [{ path: `${id}/main.c`, text: stm32Starter(board) }] };
   // (an MSP430 LaunchPad's C, #6648: its firmware the .hex its Build makes)
-  if (b.build === 'msp430') return { firmware: `${id}/${id}.hex`, files: [{ path: `${id}/main.c`, text: msp430Starter(board) }] };
+  if (b.build === 'msp430') return { firmware: builtFirmwarePath(id, id), files: [{ path: `${id}/main.c`, text: msp430Starter(board) }] };
   if (OWN_STARTERS[b.arch]) return { firmware: `${id}/main.py`, files: [{ path: `${id}/main.py`, text: OWN_STARTERS[b.arch].text }] };
   return { firmware: null, files: [] };
 }
@@ -226,8 +229,14 @@ export function processorProject(pj, board, { runtime = null, languages = null }
   return { project, node: id, firmware: start.firmware, writes: [...made.writes, ...start.files] };
 }
 
+// (the starter's program, its .hex built from it: Implement's Build, or a run's first, #7787)
+const programOf = board => {
+  const start = starterFiles(board, processorNodeId(board));
+  return /\.hex$/.test(start.firmware ?? '') ? start.files[0]?.path ?? null : null;
+};
+
 /** What a new processor board's project is, said (New Project's console line, the MCP's new_project's text). */
-export const processorProjectText = (name, board, firmware) => `Single device project '${name}' made for the ${mcuBoard(board).name}: ${['stm32', 'msp430'].includes(mcuBoard(board).build) ? `its program ${processorNodeId(board)}/main.c, which blinks its LED: Implement's Build makes its firmware ${firmware}` : firmware ? `its firmware ${firmware}, which ${OWN_STARTERS[mcuBoard(board).arch]?.does ?? 'blinks its LED'}` : `no firmware yet: its row's Add Source makes its program in ${processorNodeId(board)}/ (its main.c, XC16's starter), and Implement's Build its .hex (the MCP's new_source and run_process firmware)`}.`;
+export const processorProjectText = (name, board, firmware) => `Single device project '${name}' made for the ${mcuBoard(board).name}: ${programOf(board) ? `its program ${programOf(board)}, which blinks its LED: Implement's Build makes its firmware ${firmware}` : firmware ? `its firmware ${firmware}, which ${OWN_STARTERS[mcuBoard(board).arch]?.does ?? 'blinks its LED'}` : `no firmware yet: its row's Add Source makes its program in ${processorNodeId(board)}/ (its main.c, XC16's starter), and Implement's Build its .hex (the MCP's new_source and run_process firmware)`}.`;
 
 
 /** What a new project from a processor board's example is, said (New Project's console line, the MCP's

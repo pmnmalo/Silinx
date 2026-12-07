@@ -3,7 +3,7 @@
 // a hand-written sketch or the one a drawing generates, core/drawing-code.js), its board's FQBN, the .hex it makes, and
 // the compiler's messages as the console says them, by the project's file and line. Isomorphic ES module, no DOM.
 import { mcuBoard } from './system-doc.js';
-import { relInNode } from './system-layout.js';
+import { relInNode, builtFirmwarePath } from './system-layout.js';
 import { avrAssemble, avrMessage } from './avr-asm.js';
 
 /** The boards arduino-cli compiles for (a sketch), and Silinx's AVR assembler assembles for (an .asm, #5933): their Fully Qualified Board Name (the Arduino AVR core's, arduino:avr). */
@@ -31,7 +31,7 @@ export const firmwareSources = (files, id) => files.filter(f => SOURCE.test(f) &
 
 /**
  * The node's sketch: { name (its main .ino's, the sketch folder's name), sources, hex (the .hex it makes: its node's
- * firmware when that is a .hex, else `<id>/<name>.hex`) } or { error }. Its main .ino: the one named as its
+ * firmware when that is a .hex, else <id>/build/<name>.hex, #7787) } or { error }. Its main .ino: the one named as its
  * firmware, else the first; none, an error (arduino-cli compiles a sketch).
  */
 export function nodeSketch(node, files) {
@@ -43,7 +43,7 @@ export function nodeSketch(node, files) {
   const main = inos.find(f => fw && base(f) === base(fw)) || inos[0];
   const name = base(main);
   if (!/^[A-Za-z0-9_][A-Za-z0-9_.-]*$/.test(name)) return { error: `${main}: a sketch's name is letters, digits, _ . and - (arduino-cli's)` };
-  return { name, main, sources, hex: fw || `${node.id}/${name}.hex` };
+  return { name, main, sources, hex: fw || builtFirmwarePath(node.id, name) };
 }
 
 // gcc's `file:line:col: error: text` (a column or not); a note, its context ("In function …") and the source quoted are not
@@ -87,7 +87,7 @@ export function sketchFileOf(p, dir, id) {
 
 /**
  * The node's assembly program (#5933): { main (its .asm: the one named as its firmware, else the first), hex (the .hex it
- * makes: its node's firmware when that is a .hex, else `<id>/<name>.hex`) } when its folder has an .asm and no sketch
+ * makes: its node's firmware when that is a .hex, else <id>/build/<name>.hex, #7787) } when its folder has an .asm and no sketch
  * (an .ino, which arduino-cli compiles), else null.
  */
 export function nodeAssembly(node, files) {
@@ -98,7 +98,7 @@ export function nodeAssembly(node, files) {
   const base = f => f.split('/').pop().replace(/\.\w+$/, '');
   const fw = /\.hex$/i.test(node.firmware || '') ? node.firmware : null;
   const main = asms.find(f => fw && base(f) === base(fw)) || asms[0];
-  return { main, hex: fw || `${node.id}/${base(main)}.hex` };
+  return { main, hex: fw || builtFirmwarePath(node.id, base(main)) };
 }
 
 /**

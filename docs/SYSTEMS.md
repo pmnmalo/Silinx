@@ -591,7 +591,7 @@ is C (#6647). Its node kind is `mcu:stm32`.
   Pill's LED is PC13, on at 0, and it has no button. The MCP's `simulate` presses B1 with
   `{ node, control: 'B1', on: true }`.
 - **Its build** (`core/system-plan.js` nodeStm32): its folder's C, headers, assembly and linker script are compiled with Silinx's
-  `stm32.h` into its ELF, written as `<id>/<id>.hex` (the node's firmware) and kept for its debugger. The local server
+  `stm32.h` into its ELF, written as `<id>/build/<id>.hex` (the node's firmware) and kept for its debugger. The local server
   uses this computer's arm-none-eabi-gcc (`server/stm32-node-build.js`); the browser edition uses clang-arm in
   WebAssembly (`core/stm32-node-build.js`) with picolibc and compiler-rt for the part's core (#7037: floating point,
   `<math.h>`, `snprintf`; `printf` writes nothing, as gcc's build with nosys, unless the program gives its own `stdout`).
@@ -644,7 +644,7 @@ node whose program is C or assembly (#6648). Its node kind is `mcu:msp430`.
 - **Its build** (`core/system-plan.js` nodeMsp430): its folder's C, headers and assembly are compiled by TI's
   msp430-elf-gcc 9.3.1 in WebAssembly (@silinx/msp430-gcc, the version `core/msp430-gcc-pin.js` pins, downloaded from
   npm's registry by its first build and kept: `server/msp430-gcc.js` on the local server, `web/js/msp430-gcc-worker.js`
-  in the browser's Cache Storage) into its ELF, written as `<id>/<id>.hex` (the node's firmware) and kept for its
+  in the browser's Cache Storage) into its ELF, written as `<id>/build/<id>.hex` (the node's firmware) and kept for its
   debugger (`core/msp430-node-build.js`, the same on both). Nothing native runs. Check Bench warns while its .hex is not
   built yet.
 - **Its debugger** (#7071): its breakpoints, steps and call stack (`core/msp430-debug.js`: CALL, CALLA and the interrupts'
@@ -1413,14 +1413,16 @@ server uses it when config.json names it (`paths["arduino-cli"]`), its Arduino A
 - The compiler's errors and warnings go to the console as `ERROR: uno/blink.ino:12:3: …` lines, by the project's file
   and line, and the Errors and Warnings tabs' rows open the file there. gcc's notes and quoted lines are left out.
 - The `.hex` is written to the node's folder: over the node's firmware when that is a `.hex`, else to
-  `<id>/<sketch>.hex`, which becomes the node's firmware. Emulate Bench runs it on avr8js.
+  `<id>/build/<sketch>.hex`, which becomes the node's firmware. Emulate Bench runs it on avr8js.
 - **Built first** (#7787): Emulate Bench, Emulate Node, Simulate Bench and the MCP's `simulate` build a microcontroller
   node's firmware before they run it when it is not built yet, or out of date by the record of its last build
   (`build/nodes/<id>/firmware/built-from.json`, kept by the browser edition too), saying so first: `Building uno's
   firmware first (uno/blink.ino changed since its last build)`. A build that fails stops the run. A `.hex` with no record
   (written by hand, or made outside Silinx) runs as it is, never overwritten. Every microcontroller Silinx builds is
   built so: an Arduino's, an MSP430's, an STM32's (on the local server by clang-arm in WebAssembly when the computer has
-  no arm-none-eabi-gcc or the project is not trusted), a PIC24's assembly, and a PIC24's C where XC16 is.
+  no arm-none-eabi-gcc or the project is not trusted), a PIC24's assembly, and a PIC24's C where XC16 is. Program and
+  Program All build first too. A new project's starter ships no `.hex`: its firmware is `<id>/build/<name>.hex`, built
+  from its program (the node's folder's `build/`, which git ignores, as the `build/` of every project).
 - The MCP's `run_process` does the same, with process `firmware` and the node's id (`*`: every Arduino node).
 - A project imported from elsewhere compiles once it is trusted, as with ISE.
 - An **assembly program** (#5933: the node's folder has an `.asm` and no `.ino`) is assembled by Silinx's own AVR
@@ -1471,7 +1473,7 @@ image in this computer's own Docker (the ISE runner's nightly tests, #6019: its 
   `#pragma config JTAGEN = OFF`) while a source uses port A (`TRISA`, `LATA`, `PORTA`, `ODCA`, their bits) is warned
   of: RA0, RA1, RA4 and RA5, the LEDs D3, D4, D7 and D8, are then the JTAG port's, not the program's. The emulator
   drives none of them, as the board does, and says so once a pin.
-- The `.hex` is written over the node's firmware when that is a `.hex`, else to `<id>/<id>.hex`, which becomes the
+- The `.hex` is written over the node's firmware when that is a `.hex`, else to `<id>/build/<id>.hex`, which becomes the
   node's firmware; Emulate Bench runs it on silinx-pic24. The build plan's XC16 step is the same (Build All).
 - The MCP's `run_process` process `firmware` with the node's id; the browser edition says the `.hex` is MPLAB X's.
 - **A drawing's C** (#5552, `core/reactive-c-pic24.js`): a state diagram, an ASM chart, a Petri net or a truth table in

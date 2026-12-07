@@ -55,11 +55,11 @@ uiTest('#7068 an STM32\'s C: a breakpoint on its line; Simulate Node stops there
   await page.waitFor(() => window.SilinxApp && window.Silinx?.startupChecked, [], { what: 'app boot' });
   await page.eval(async (n, b) => (await import('/js/processor-new.js')).createProcessorProject(n, b), 'StmDbg', 'nucleo-f401re');
   // (its main.c built by clang here: its .hex, its ELF where its Build keeps it)
-  const node = { id: 'nucleo', kind: 'mcu', board: 'nucleo-f401re', firmware: 'nucleo/nucleo.hex' };
+  const node = { id: 'nucleo', kind: 'mcu', board: 'nucleo-f401re', firmware: 'nucleo/build/nucleo.hex' };
   const r = await buildStm32Node(node, nodeStm32(node, ['nucleo/main.c']), async () => MAIN, clangRun);
   assert.equal(r.ok, true, r.error);
   await writeWs(env, 'StmDbg', 'nucleo/main.c', MAIN);
-  await writeWs(env, 'StmDbg', 'nucleo/nucleo.hex', r.hex);
+  await writeWs(env, 'StmDbg', 'nucleo/build/nucleo.hex', r.hex);
   await writeWs(env, 'StmDbg', debugElfPath('nucleo'), elfText(r.elf));
   await page.eval(async () => {
     const d = window.SilinxApp.findDoc('file:nucleo/main.c');

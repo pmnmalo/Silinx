@@ -59,10 +59,10 @@ test('#7787 firmwareFirst: not built and out of date by its record built first; 
 
 test('#7787 a node with no firmware named: its default image, its record matched (its firmware the image its build made)', () => {
   const n = { id: 'uno', kind: 'mcu', board: 'arduino-uno', interfaces: [] };
-  const files = ['uno/a.asm', 'uno/a.hex'];
-  const records = { uno: buildRecord({ ...n, firmware: 'uno/a.hex' }, ['uno/a.asm'], { 'uno/a.asm': 'h' }) };
+  const files = ['uno/a.asm', 'uno/build/a.hex'];
+  const records = { uno: buildRecord({ ...n, firmware: 'uno/build/a.hex' }, ['uno/a.asm'], { 'uno/a.asm': 'h' }) };
   const plan = systemBuildPlan({ nodes: [n] }, { files, hashes: { 'uno/a.asm': 'h' }, records });
-  assert.deepEqual(plan.nodes.map(e => [e.state, e.image]), [['up to date', 'uno/a.hex']]);
+  assert.deepEqual(plan.nodes.map(e => [e.state, e.image]), [['up to date', 'uno/build/a.hex']]);
   assert.deepEqual(firmwareFirst(plan), []);
 });
 

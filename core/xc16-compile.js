@@ -9,7 +9,7 @@
 // (`<install>/support/<family>/gld/p<device>.gld`), and a heap (-Wl,--heap=<size>), which the standard C library's input
 // and output (printf) need. The free licence optimises at -O0, -O1 and -O2 (-O3, -Os and -mpa are PRO's): -O1.
 import { mcuBoard } from './system-doc.js';
-import { relInNode } from './system-layout.js';
+import { relInNode, builtFirmwarePath } from './system-layout.js';
 import { compilerMessages } from './avr-compile.js';
 
 /** Each PIC24 board's device for XC16: its -mcpu, its family (the folder of its linker script) and its script. */
@@ -32,7 +32,7 @@ export const pic24Sources = (files, id) => files.filter(f => SOURCE.test(f) && r
 
 /**
  * The node's program: { device (XC16_DEVICES'), sources (its C, headers and assembly), units (those compiled: its C and
- * assembly), hex (the .hex it makes: its firmware when that is a .hex, else `<id>/<id>.hex`) } or { error }.
+ * assembly), hex (the .hex it makes: its firmware when that is a .hex, else <id>/build/<id>.hex, #7787) } or { error }.
  */
 export function nodeProgram(node, files) {
   const device = XC16_DEVICES[node?.board];
@@ -41,7 +41,7 @@ export function nodeProgram(node, files) {
   const units = sources.filter(f => UNIT.test(f));
   if (!units.length) return { error: `${node.id}: no C or assembly in its folder ${node.id}/ (a .c or a .s: write one)` };
   const fw = /\.hex$/i.test(node.firmware || '') ? node.firmware : null;
-  return { device, sources, units, hex: fw || `${node.id}/${node.id}.hex` };
+  return { device, sources, units, hex: fw || builtFirmwarePath(node.id, node.id) };
 }
 
 /** Whether the node (a System's) is a PIC24's: its firmware XC16's. */

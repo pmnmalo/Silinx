@@ -15,12 +15,10 @@ import { api, followJob } from './api.js';
 import { logError, startRun } from './console.js';
 import { runState } from './state-run.js';
 import { procState } from './state-proc.js';
-import { filesState } from './state-files.js';
 import { dialog, h, downloadText } from './ui.js';
 import { deviceText } from '/core/system-usb.js';
 import { mcuBoard } from '/core/system-doc.js';
 import { programRefusal, summaryLines } from '/core/system-program.js';
-import { systemBuildPlan } from '/core/system-plan.js';
 import { shownSystem } from './design-system.js';
 import { hasWebSerial, programOverWebSerial } from './system-serial-program.js';
 import { isTrusted, untrustedMessage } from '/core/trust.js';
@@ -104,7 +102,8 @@ async function overWebSerial(name, ids, images, refused = {}) {
 async function inBrowser(name, node) {
   const sys = shownSystem()?.system;
   if (!sys) { logError(`${name}: the System is not open`); return false; }
-  const plan = systemBuildPlan(sys, { files: filesState.fileTree || [] });
+  // (its builds' records read, #7787)
+  const plan = await (await import('./firmware-first.js')).pagePlan(sys);
   const steps = plan.nodes.filter(e => node === '*' || e.id === node);
   if (!steps.length) { logError(`${name}: no node '${node}' to program in the System`); return false; }
   const refused = {}, ids = [], images = {};
@@ -127,6 +126,9 @@ export async function runProgramNodes(node = '*', label = 'Program Node') {
   if (procState.busy) { logError('A process is already running (use Stop to cancel it)'); return false; }
   // (an untrusted project's refused before any board or port is asked for, Web Serial's too, #6236: its Trust Project button)
   if (!isTrusted(S.project)) { logError(`${name}: ${untrustedMessage(S.project.name, 'programming the boards', S.project)}`); return false; }
+  // (its microcontrollers' firmware built first when not built or out of date, #7787)
+  const file = shownSystem()?.file;
+  if (file && !await (await import('./firmware-first.js')).buildFirmwareFirst(file, node === '*' ? null : [node])) return false;
   if (api.standalone) return inBrowser(name, node);
   let plan;
   try { plan = await api.programPlan(S.project.name, node); } catch (e) { logError(`${name}: ${e.message}`); return false; }
