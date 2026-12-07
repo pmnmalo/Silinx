@@ -1,0 +1,5 @@
+In short:
+- A new Circuit project opens on its bench: a full breadboard and its 5 V power supply wired to its rails, ready for your parts (it was a half breadboard, and nothing opened).
+
+In detail:
+- A new Circuit project's bench (#7745): the Parts panel's full breadboard and its supply, as the Circuit editor's Breadboards template makes it (the supply on the top rails, the rails' halves joined across their split, the top rails to the bottom ones), core/project-bench.js missingBench, New Project's and the MCP's new_project alike; New Project opens it. Ordinary content, edited or deleted as any. A new circuit drawing (Add Source ▸ Digital Electronic Circuit) keeps its half breadboard; the examples and the Single device and Multi-device starts are unchanged. The user guide (getting started, project starts) and docs/PROJECT.md. Tests: project-bench (its parts and wires, every rail's both halves on the supply's + or −, no warning; the MCP's bench checked), UI circuit-new-bench (Portuguese: New Project ▸ Circuit, the bench open, Try it: two voltmeters on the rails, one past the split, at 5 V).

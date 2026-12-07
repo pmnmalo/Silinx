@@ -15,7 +15,8 @@ no menu to change it.
 
 ## Starting a project
 
-- **Circuit**: an empty project (its top a drawing: a schematic, a state machine, a truth table, a circuit…), or one of
+- **Circuit**: an empty project, opened on its bench, a full breadboard and its 5 V supply wired to its rails, ready for
+  its parts (its top a drawing: a schematic, a state machine, a truth table, a circuit…), or one of
   the Circuit examples, made with no board, each opening on a breadboard ready to try: four circuits of 74xx chips alone,
   **gates-circuit** (a prime-number detector in NAND gates), **breadboard-circuit** (a counter of button presses),
   **blinky-circuit** (a knight rider: a counter, XOR gates and a decoder) and **stopwatch-circuit** (two decade counters
