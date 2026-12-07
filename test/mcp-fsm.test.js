@@ -246,7 +246,9 @@ test('#7707 edit_fsm delete_items and move_items: several states (by name) and t
   // (a transition by its id; refusals: none given, a state not there, no by)
   const t = m2.transitions[0].id;
   assert.match((await ok('edit_fsm', { project: 'tg', path: F, action: 'delete_items', items: [t] })).text, new RegExp(`^${t} deleted`));
-  for (const [args, msg] of [[{ action: 'delete_items', items: [] }, /give items/], [{ action: 'delete_items', items: ['NOPE'] }, /no state 'NOPE'/], [{ action: 'move_items', items: ['CARS'] }, /give by/]]) {
+  for (const [args, msg] of [[{ action: 'delete_items', items: [] }, /give items/], [{ action: 'delete_items', items: ['NOPE'] }, /no state 'NOPE'/], [{ action: 'move_items', items: ['CARS'] }, /give by/],
+    // (#7757: a by of one number, the tool's refusal; of three, the arguments' check)
+    [{ action: 'move_items', items: ['CARS'], by: [5] }, /move_items: give by, \[dx, dy\]/], [{ action: 'move_items', items: ['CARS'], by: [1, 2, 3] }, /by: at most 2/]]) {
     const r = await call('edit_fsm', { project: 'tg', path: F, ...args });
     assert.equal(r.isError, true, r.text);
     assert.match(r.text, msg);

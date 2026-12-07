@@ -181,7 +181,7 @@ const FSM_ACTIONS = [
       name: STR('add_state, rename_state: the state\'s (new) name; rename_signal: the signal\'s new name.'),
       signal: STR('rename_signal: an input, output, the clock or the reset, by its name (renamed everywhere: rename_signal\'s, #7644).'),
       items: { type: 'array', items: { type: 'string' }, description: 'delete_items, move_items: the states (by name) and transitions (by id).' },
-      by: { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2, description: 'move_items: [dx, dy], drawing units.' },
+      by: { type: 'array', items: { type: 'number' }, maxItems: 2, description: 'move_items: [dx, dy], drawing units.' },
     }, required: ['project', 'path', 'action'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
     async run({ project: name, path: rel, action, transition, state, to, condition, after, name: newName, signal, items, by }) {
