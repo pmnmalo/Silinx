@@ -417,6 +417,8 @@ PT_PATTERNS.push(
   [/^Virtual$/, 'Virtual'],
   [/^A virtual chip of the bench: its module simulated on the bench, no device's$/, 'Um chip virtual da bancada: o seu módulo simulado na bancada, de nenhum dispositivo'],
   [/^'(\w+)' is a Library module \((\S+)\): a device's or the bench's module cannot have its name\. Choose another name\.$/, "'$1' é um módulo da Biblioteca ($2): um módulo de um dispositivo ou da bancada não pode ter o seu nome. Escolha outro nome."],
+  // (an import declaring a Library module's name refused, #7732)
+  [/^(\S+): not imported: '(\w+)' is a Library module \((\S+)\): a device's or the bench's module cannot have its name\. Choose another name\.$/, "$1: não importado: '$2' é um módulo da Biblioteca ($3): um módulo de um dispositivo ou da bancada não pode ter o seu nome. Escolha outro nome."],
   [/^(\S+) already exists\.$/, '$1 já existe.'],
   [/^Open-source components \((\d+)\)$/, 'Componentes de código aberto ($1)'],
   [/^Copyright 2026 Pedro Maló\. Free software under the GNU Affero General Public License v3\.0 \($/, 'Copyright 2026 Pedro Maló. Software livre sob a GNU Affero General Public License v3.0 ('],

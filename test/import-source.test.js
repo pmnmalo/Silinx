@@ -73,3 +73,26 @@ test('#7427 simOf: the bench\'s module\'s test bench at the root\'s sim/, a devi
   const pj = { constraints: 'basys2/constraints/top.ucf', files: [{ path: 'basys2/src/top.vhd' }] };
   assert.deepEqual([simOf(pj, 'src/blink.vhd'), simOf(pj, 'basys2/src/top.vhd'), simOf({ constraints: 'top.ucf', files: [{ path: 'src/top.vhd' }] }, 'src/top.vhd')], ['sim', 'basys2/sim', 'sim']);
 });
+
+test('#7732 libraryModules: the Library\'s HDL files\' entities and modules (not in comments), its drawings\' names; none outside lib/', async () => {
+  const { libraryModules } = await import('../core/import-source.js');
+  assert.deepEqual(libraryModules([{ path: 'lib/bool.vhd', text: '-- entity old is\nentity Bool is end;' }, { path: 'lib/m.v', text: '/* module x */ module cnt(); endmodule\nmodule cnt2(); endmodule' },
+    { path: 'lib/t.fsm.json' }, { path: 'lib/pins.ucf', text: '' }, { path: 'u1/a.vhd', text: 'entity a is end;' }]),
+  [{ name: 'Bool', file: 'lib/bool.vhd' }, { name: 'cnt', file: 'lib/m.v' }, { name: 'cnt2', file: 'lib/m.v' }, { name: 't', file: 'lib/t.fsm.json' }]);
+});
+
+test('#7732 importSourceFile: a copy declaring a Library module\'s name refused (an HDL file\'s entity or module, a drawing\'s name), takenMessage\'s words; into lib/ and other names copied', async () => {
+  const { libraryModules } = await import('../core/import-source.js');
+  const library = libraryModules([{ path: 'lib/bool.vhd', text: 'entity bool is end;' }, { path: 'lib/traffic.fsm.json' }]);
+  const taken = (f, n, file) => ({ refused: 'taken', message: `${f}: not imported: '${n}' is a Library module (${file}): a device's or the bench's module cannot have its name. Choose another name.` });
+  const r = importSourceFile('x.vhd', enc('entity BOOL is port (a : in bit); end;'), 'design', 'u1', { library });
+  assert.deepEqual({ refused: r.refused, message: r.message }, taken('x.vhd', 'bool', 'lib/bool.vhd'));
+  const v = importSourceFile('y.v', enc('module bool(input a); endmodule'), 'design', null, { device: 'basys2', library });
+  assert.deepEqual([v.path, v.refused], ['basys2/src/y.v', 'taken']);
+  const d = importSourceFile('t2.fsm.json', enc(JSON.stringify({ name: 'traffic', states: [] })), 'design', 'u1', { library });
+  assert.deepEqual({ refused: d.refused, message: d.message }, taken('t2.fsm.json', 'traffic', 'lib/traffic.fsm.json'));
+  // (into the Library itself: its own file; another name; no Library: copied)
+  assert.equal(importSourceFile('b.vhd', enc('entity bool is end;'), 'design', 'lib', { library }).refused, undefined);
+  assert.equal(importSourceFile('c.vhd', enc('-- entity bool\nentity boolx is end;'), 'design', 'u1', { library }).refused, undefined);
+  assert.equal(importSourceFile('x.vhd', enc('entity bool is end;'), 'design', 'u1').refused, undefined);
+});
