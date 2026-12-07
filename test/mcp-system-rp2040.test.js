@@ -77,7 +77,7 @@ test('#5697 edit_circuit makes the Pico\'s firmware CircuitPython: check_drawing
 
 test('#5909 regression: a Pico emulated (simulate with controls, as Emulate Bench): its board, each of its pins\' level, its LED on GP25; its line says them', async () => {
   await ok('write_file', { project: 'p', path: 'pico/main.py', text: 'from machine import Pin\nimport time\nPin(25, Pin.OUT).value(1)\nPin(2, Pin.OUT).value(1)\nPin(3, Pin.OUT).value(0)\nwhile True:\n    time.sleep_ms(1)\n' });
-  const e = await ok('simulate', { project: 'p', top: BENCH, time_ns: 300e6, controls: [] });
+  const e = await ok('try_it', { project: 'p', bench: BENCH, time_ns: 300e6, controls: [] });
   const pico = e.data.boards.pico;
   assert.deepEqual(Object.keys(pico), ['pins', 'led'], 'its board (none on the old code)');
   assert.deepEqual(Object.keys(pico.pins), [...[...Array(23).keys()], 25, 26, 27, 28].map((n) => `GP${n}`));
@@ -111,7 +111,7 @@ test('#6072 regression: a Pico\'s input with its pull-up is a weak 1 in its shie
   await ok('write_file', { project: p, path: 'bench.circ.json', text: JSON.stringify(BUTTON_TO_GND) });
   await ok('write_file', { project: p, path: 'pico/main.py', text: 'from machine import Pin\nimport time\nb = Pin(14, Pin.IN, Pin.PULL_UP)\nled = Pin(0, Pin.OUT)\nwhile True:\n    led.value(1 - b.value())\n    time.sleep_ms(1)\n' });
   const run = async (controls) => {
-    const s = await ok('simulate', { project: p, top: 'bench.circ.json', time_ns: 900e6, controls });
+    const s = await ok('try_it', { project: p, bench: true, time_ns: 900e6, controls });
     assert.deepEqual([s.data.warnings, s.data.errors], [[], []], 'a short circuit on the old code');
     return s.data.boards.bench.leds.LD0;
   };

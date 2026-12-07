@@ -8,7 +8,7 @@
 // page's worker, as its Build (core/try-c-stm32.js tryStm32Function), and its assembly (#7288, core/try-asm-stm32.js); an MSP430's C or assembly (#7082) by msp430-elf-gcc
 // in the page's worker (core/try-c-msp430.js, core/try-asm-msp430.js). A Pico's, an ESP32's or a micro:bit's MicroPython
 // (.py, #6603, #6576): a function of the file, its arguments typed as Python's (3, [1, 2]), Call: run on its node alone in the page's
-// System worker (core/try-python.js tryPythonFunction, web/js/system-remote.js). The MCP's try_routine does the same; what
+// System worker (core/try-python.js tryPythonFunction, web/js/system-remote.js). The MCP's try_it does the same; what
 // it did shown in the panel, its line said in the console.
 import { h } from './ui.js';
 import { api } from './api.js';

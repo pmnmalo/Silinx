@@ -7,7 +7,7 @@
 // The program runs on the emulated PIC24 (silinx-pic24, as core/try-routine.js's routines) to the function's entry, then
 // to its return (its return address, the CALL's, from its stack): its result (XC16's registers: W0, W1:W0), the global
 // variables it changed (by their C names, the ELF's symbols of its data sections), the board's pins it changed, its
-// cycles from its entry to its return. The code editor's Try it (web/js/try-routine-ui.js) and the MCP's try_routine say
+// cycles from its entry to its return. The code editor's Try it (web/js/try-routine-ui.js) and the MCP's try_it say
 // the same lines (core/try-c.js cLines). Isomorphic module, no DOM.
 import { cFunctions, cLines, TYPES } from './try-c.js';
 import { mcuBoard } from './system-doc.js';

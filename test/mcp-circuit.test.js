@@ -1,6 +1,6 @@
 // The MCP server's tools of a digital circuit (#3897, server/mcp-circuit.js, server/mcp-simulate-circuit.js): its parts'
 // library (circuit_parts), a half adder built from New Source's circuit by edit_circuit (its HDL file made again, its
-// check's messages), a refused operation (nothing written), check_drawing's errors and warnings, simulate_drawing's
+// check's messages), a refused operation (nothing written), check_drawing's errors and warnings, try_it's
 // steps (the LEDs, the time, an oscillation, the shorts) and its refusals.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -218,8 +218,8 @@ test('edit_circuit: a wire\'s end reconnected, its bends reshaped, as the editor
   assert.equal(read(P), before);
 });
 
-test('simulate_drawing: a circuit\'s steps, its switches by their labels, its LEDs and time; a floating input; its refusals', async () => {
-  const sim = (cycles) => call('simulate_drawing', { project: 'c', file: 'xc3s250e/src/half_adder.circ.json', cycles });
+test('try_it: a circuit\'s steps, its switches by their labels, its LEDs and time; a floating input; its refusals', async () => {
+  const sim = (cycles) => call('try_it', { project: 'c', file: 'xc3s250e/src/half_adder.circ.json', cycles });
   const r = await sim([{ a: 1 }, { b: 1 }, { a: 0 }, { b: '0' }]);
   assert.equal(r.isError, false, r.text);
   assert.equal(r.text, ['half_adder.circ.json from time 0, 4 step(s):', 'start: t = 12 ns; LEDs s=0 c=0 D3=0',
@@ -227,18 +227,18 @@ test('simulate_drawing: a circuit\'s steps, its switches by their labels, its LE
     'step 2: inputs a=0 b=1; t = 48 ns; LEDs s=1 c=0 D3=0', 'step 3: inputs a=0 b=0; t = 60 ns; LEDs s=0 c=0 D3=0'].join('\n'), 'D3 off: its 7404\'s 1A floats (high), 1Y is 0');
   assert.deepEqual(r.data.steps[1], { step: 1, time: 36, quiet: true, inputs: { a: 1, b: 1 }, leds: { s: 0, c: 1, D3: 0 } });
   assert.deepEqual(r.data.warnings, []);
-  assert.equal((await sim([{ x: 1 }])).text, 'simulate_drawing: step 0: \'x\' is not an input of the circuit (its inputs: a, b)');
-  assert.equal((await sim([{ a: 2 }])).text, 'simulate_drawing: step 0: a = 2: 0 or 1');
-  assert.equal((await sim([[]])).text, 'simulate_drawing: cycles[0]: an object');
+  assert.equal((await sim([{ x: 1 }])).text, 'try_it: step 0: \'x\' is not an input of the circuit (its inputs: a, b)');
+  assert.equal((await sim([{ a: 2 }])).text, 'try_it: step 0: a = 2: 0 or 1');
+  assert.equal((await sim([[]])).text, 'try_it: cycles[0]: an object');
   // a circuit with errors is not simulated
   await ok('edit_circuit', { project: 'c', path: 'xc3s250e/src/half_adder.circ.json', operations: [{ op: 'add', type: '7400', at: [60, 60] }] });
-  assert.equal((await sim([{}])).text, ['simulate_drawing: ERROR: U4 (7400) is not powered: its VCC (pin 14) is not on the supply\'s + and its GND (pin 7) is not on the supply\'s −',
+  assert.equal((await sim([{}])).text, ['try_it: ERROR: U4 (7400) is not powered: its VCC (pin 14) is not on the supply\'s + and its GND (pin 7) is not on the supply\'s −',
     'Correct the errors of the circuit to simulate it.'].join('\n'));
-  assert.equal((await call('simulate_drawing', { project: 'c', file: 'xc3s250e/src/x.vhd', cycles: [{}] })).text,
-    'simulate_drawing: \'xc3s250e/src/x.vhd\' is not an ASM chart, a state diagram, a schematic or a circuit (.asm.json, .fsm.json, .sch.json, .circ.json)');
+  assert.equal((await call('try_it', { project: 'c', file: 'xc3s250e/src/x.vhd', cycles: [{}] })).text,
+    'try_it: file: \'xc3s250e/src/x.vhd\' has no Try it: a drawing (.asm.json, .fsm.json, .sch.json, .circ.json) or a processor\'s program (.asm, .s, .c, .ino, .cpp, .py)');
 });
 
-test('simulate_drawing: a gated ring oscillator says it oscillates; a short while a button is pressed', async () => {
+test('try_it: a gated ring oscillator says it oscillates; a short while a button is pressed', async () => {
   await ok('new_source', { project: 'c', type: 'circuit', name: 'ring', language: 'verilog' });
   const P = 'xc3s250e/src/ring.circ.json';
   // a 7400 on f5 and a 7404 on f14, powered; en → the NAND's 1A; its 1Y → the 7404's 1A; 1Y → 2A; 2Y → the NAND's 1B and the LED
@@ -249,7 +249,7 @@ test('simulate_drawing: a gated ring oscillator says it oscillates; a short whil
     { op: 'wire', from: 'BB1.h7', to: 'BB1.h14' }, { op: 'wire', from: 'BB1.i15', to: 'BB1.i16' }, { op: 'wire', from: 'BB1.i17', to: 'BB1.j6' },
     { op: 'add', type: 'led', at: 'BB1.a25', label: 'blink' }, { op: 'wire', from: 'BB1.j17', to: 'BB1.e25', via: [[16, 12], [24, 12]] }, { op: 'wire', from: 'BB1.a26', to: 'BB1.tn26' }] });
   assert.deepEqual([r.data.errors, r.data.warnings], [[], []], r.text);
-  const s = await ok('simulate_drawing', { project: 'c', file: P, cycles: [{ en: 1 }, { en: 0 }] });
+  const s = await ok('try_it', { project: 'c', file: P, cycles: [{ en: 1 }, { en: 0 }] });
   const lines = s.text.split('\n');
   assert.equal(lines[1], 'start: t = 30 ns; LEDs blink=1');
   assert.match(lines[2], /^step 0: inputs en=1; t = 1030 ns \(still changing\); LEDs blink=[01]$/);
@@ -260,7 +260,7 @@ test('simulate_drawing: a gated ring oscillator says it oscillates; a short whil
   assert.equal(s.data.steps[1].quiet, true);
 });
 
-test('edit_circuit and simulate_drawing with phase 2\'s parts (#3899): a DIP switch\'s levers by their ports, a clock\'s frequency, a display\'s segments', async () => {
+test('edit_circuit and try_it with phase 2\'s parts (#3899): a DIP switch\'s levers by their ports, a clock\'s frequency, a display\'s segments', async () => {
   await ok('new_source', { project: 'c', type: 'circuit', name: 'panel', language: 'vhdl' });
   const P = 'xc3s250e/src/panel.circ.json';
   // a DIP switch of 4 across the channel at f3 (its pins 1–4 on row f, columns 3–6; 8–5 on row e): levers 1 and 2 from
@@ -280,29 +280,29 @@ test('edit_circuit and simulate_drawing with phase 2\'s parts (#3899): a DIP swi
   assert.deepEqual(m.parts.find((p) => p.id === 'S1').on, [true, false, false, false]);
   assert.equal(m.parts.find((p) => p.id === 'CK1').hz, 4);
   await fails('edit_circuit', { project: 'c', path: P, operations: [{ op: 'set', id: 'CK1', hz: 100 }] }, 'operation 0 (set): hz: a frequency from 0.1 to 50 Hz (nothing written)');
-  const s = await ok('simulate_drawing', { project: 'c', file: P, cycles: [{ clk: 1 }, { sw_2: 1, clk: 0 }, { sw_1: 0 }] });
+  const s = await ok('try_it', { project: 'c', file: P, cycles: [{ clk: 1 }, { sw_2: 1, clk: 0 }, { sw_1: 0 }] });
   const lit = (row) => Object.entries(row.leds).filter(([, v]) => v).map(([k]) => k);
   assert.deepEqual(s.data.steps.map(lit), [['hex_a', 'tick'], ['hex_a', 'hex_b'], ['hex_b']]);
   assert.deepEqual(s.data.steps[1].inputs, { sw_1: 1, sw_2: 1, sw_3: 0, sw_4: 0, clk: 0 });
   assert.match(s.text, /^step 0: inputs sw_1=1 sw_2=0 sw_3=0 sw_4=0 clk=1; t = \d+ ns; LEDs hex_a=1 hex_b=0 hex_c=0 [^\n]* tick=1$/m);
-  assert.equal((await call('simulate_drawing', { project: 'c', file: P, cycles: [{ sw: 1 }] })).text,
-    'simulate_drawing: step 0: \'sw\' is not an input of the circuit (its inputs: sw_1, sw_2, sw_3, sw_4, clk)');
+  assert.equal((await call('try_it', { project: 'c', file: P, cycles: [{ sw: 1 }] })).text,
+    'try_it: step 0: \'sw\' is not an input of the circuit (its inputs: sw_1, sw_2, sw_3, sw_4, clk)');
 });
 
-test('simulate_drawing: a circuit\'s logic probes in each step (#3900); no waveforms of its own (#4068)', async () => {
+test('try_it: a circuit\'s logic probes in each step (#3900); no waveforms of its own (#4068)', async () => {
   await ok('new_source', { project: 'c', type: 'circuit', name: 'probed', language: 'verilog' });
   const P = 'xc3s250e/src/probed.circ.json';
   const r = await ok('edit_circuit', { project: 'c', path: P, operations: [{ op: 'add', type: '7404', at: 'BB1.f5' }, { op: 'wire', from: 'U1.14', to: 'BB1.tp5' }, { op: 'wire', from: 'U1.7', to: 'BB1.bn11' },
     { op: 'wire', from: 'BB1.tn2', to: 'BB1.bn2', via: [[-2, -3], [-2, 14]] }, { op: 'add', type: 'logic-switch', at: [-6, 9], label: 'a' }, { op: 'wire', from: 'S1.out', to: 'U1.1' },
     { op: 'add', type: 'probe', at: [6, 20], id: 'LP1' }, { op: 'set', id: 'LP1', label: 'y' }, { op: 'wire', from: 'U1.2', to: 'LP1.tip' }] });
   assert.deepEqual([r.data.errors, r.data.warnings], [[], []], r.text);
-  const s = await ok('simulate_drawing', { project: 'c', file: P, cycles: [{ a: 1 }, { a: 0 }] });
+  const s = await ok('try_it', { project: 'c', file: P, cycles: [{ a: 1 }, { a: 0 }] });
   assert.deepEqual(s.text.split('\n'), ['probed.circ.json from time 0, 2 step(s):', 'start: t = 10 ns; LEDs none; probes y=1', 'step 0: inputs a=1; t = 20 ns; LEDs none; probes y=0',
     'step 1: inputs a=0; t = 30 ns; LEDs none; probes y=1']);
   assert.deepEqual(s.data.steps[0].probes, { y: '0' });
   assert.equal(s.data.waves, undefined);
   // (the option gone, as the editor's Waveforms button: a circuit's waveforms are its test bench's simulation's)
-  assert.equal((await call('simulate_drawing', { project: 'c', file: P, cycles: [], waveforms: true })).isError, true);
+  assert.equal((await call('try_it', { project: 'c', file: P, cycles: [], waveforms: true })).isError, true);
 });
 
 test('a circuit as an FPGA top (#3901): the breadboard example synthesized and built by run_process, no warning; a bus label by edit_circuit, a vector port, a bit missing its error', async () => {
@@ -322,91 +322,91 @@ test('a circuit as an FPGA top (#3901): the breadboard example synthesized and b
   assert.equal(fs.readFileSync(path.join(tmp, 'ws', 'bb', 'basys2/src', 'breadboard.vhd'), 'utf8'), hdl);
 });
 
-test('#5342 simulate_drawing: a temperature sensor\'s temperature set in a step (by its id, °C), its OS; edit_circuit\'s temp; a wrong value refused', async () => {
+test('#5342 try_it: a temperature sensor\'s temperature set in a step (by its id, °C), its OS; edit_circuit\'s temp; a wrong value refused', async () => {
   // the LM75 powered, its OS pulled up: over TOS (80 °C) active, low
   await ok('write_file', { project: 'c', path: 'xc3s250e/src/temp.circ.json', text: JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'temp', lang: 'vhdl',
     parts: [{ id: 'P1', type: 'supply', x: -6, y: -10 }, { id: 'U1', type: 'lm75', x: 0, y: 0, temp: 25 }, { id: 'R1', type: 'pull-up', x: 6, y: -6 }],
     wires: [{ id: 'wg', points: [[3, 0], [-6, -9]], color: 'black' }, { id: 'wv', points: [[0, -3], [-6, -10]], color: 'red' }, { id: 'wo', points: [[6, -6], [2, 0]], color: 'blue' }] }, null, 2) });
-  const sim = (cycles) => call('simulate_drawing', { project: 'c', file: 'xc3s250e/src/temp.circ.json', cycles });
+  const sim = (cycles) => call('try_it', { project: 'c', file: 'xc3s250e/src/temp.circ.json', cycles });
   const r = await sim([{ U1: 85 }, { U1: 70 }]);
   assert.equal(r.isError, false, r.text);
   assert.deepEqual(r.text.split('\n').slice(1), ['start: t = 0 ns; LEDs none; U1 25.0 °C, OS inactive', 'step 0: inputs none; t = 0 ns; LEDs none; U1 85.0 °C, OS active', 'step 1: inputs none; t = 0 ns; LEDs none; U1 70.0 °C, OS inactive']);
-  assert.equal((await sim([{ U1: 'hot' }])).text, 'simulate_drawing: step 0: U1 = "hot": a temperature (°C)');
+  assert.equal((await sim([{ U1: 'hot' }])).text, 'try_it: step 0: U1 = "hot": a temperature (°C)');
   await ok('edit_circuit', { project: 'c', path: 'xc3s250e/src/temp.circ.json', operations: [{ op: 'set', id: 'U1', temp: 30 }] });
   assert.match((await sim([{}])).text, /start: t = 0 ns; LEDs none; U1 30\.0 °C, OS inactive/);
 });
 
-test('#5347 simulate_drawing: a servo\'s arm each step; check_drawing of a servo with no signal', async () => {
+test('#5347 try_it: a servo\'s arm each step; check_drawing of a servo with no signal', async () => {
   await ok('write_file', { project: 'c', path: 'xc3s250e/src/arm.circ.json', text: JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'arm', lang: 'vhdl',
     parts: [{ id: 'P1', type: 'supply', x: -4, y: -10 }, { id: 'M1', type: 'servo-sg90', x: 0, y: 0 }, { id: 'S1', type: 'logic-switch', x: 2, y: 4 }],
     wires: [{ id: 'wg', points: [[0, 0], [-4, -9]], color: 'black' }, { id: 'wv', points: [[1, 0], [-4, -10]], color: 'red' }, { id: 'ws', points: [[2, 4], [2, 0]], color: 'blue' }] }, null, 2) });
-  const r = await ok('simulate_drawing', { project: 'c', file: 'xc3s250e/src/arm.circ.json', cycles: [{ S1: 1 }, { S1: 0 }] });
+  const r = await ok('try_it', { project: 'c', file: 'xc3s250e/src/arm.circ.json', cycles: [{ S1: 1 }, { S1: 0 }] });
   assert.deepEqual(r.text.split('\n').slice(1), ['start: t = 0 ns; LEDs none; M1 at 90°', 'step 0: inputs S1=1; t = 0 ns; LEDs none; M1 at 90°', 'step 1: inputs S1=0; t = 0 ns; LEDs none; M1 at 90°']);
   await ok('edit_circuit', { project: 'c', path: 'xc3s250e/src/arm.circ.json', operations: [{ op: 'delete', id: 'S1' }] });
   assert.match((await ok('check_drawing', { project: 'c', file: 'xc3s250e/src/arm.circ.json' })).text, /WARNING: M1's signal \(pin 3\) is driven by nothing: its arm stays where it is/);
 });
 
-test('#5364 simulate_drawing: a keypad\'s keys by their ports (KP1_2, KP1_5); circuit_parts its pins and what it is', async () => {
+test('#5364 try_it: a keypad\'s keys by their ports (KP1_2, KP1_5); circuit_parts its pins and what it is', async () => {
   // (R1 on the supply's −; C2 pulled up, lighting D1: key 2, row 1's, darkens it)
   await ok('write_file', { project: 'c', path: 'xc3s250e/src/keys.circ.json', text: JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'keys', lang: 'vhdl',
     parts: [{ id: 'P1', type: 'supply', x: -4, y: 0 }, { id: 'KP1', type: 'keypad-4x4', x: 0, y: 10 }, { id: 'R1', type: 'pull-up', x: 5, y: 6 }, { id: 'D1', type: 'led', x: 5, y: 4 }],
     wires: [{ id: 'g', points: [[0, 10], [-4, 1]] }, { id: 'c', points: [[5, 10], [5, 6]] }, { id: 'a', points: [[5, 6], [5, 4]] }, { id: 'k', points: [[6, 4], [-4, 1]] }] }, null, 2) });
-  const r = await ok('simulate_drawing', { project: 'c', file: 'xc3s250e/src/keys.circ.json', cycles: [{ KP1_2: 1 }, { KP1_2: 0, KP1_5: 1 }] });
+  const r = await ok('try_it', { project: 'c', file: 'xc3s250e/src/keys.circ.json', cycles: [{ KP1_2: 1 }, { KP1_2: 0, KP1_5: 1 }] });
   const ins = (on) => 'KP1_1 KP1_2 KP1_3 KP1_A KP1_4 KP1_5 KP1_6 KP1_B KP1_7 KP1_8 KP1_9 KP1_C KP1_star KP1_0 KP1_hash KP1_D'.split(' ').map((k) => `${k}=${k === on ? 1 : 0}`).join(' ');
   assert.deepEqual(r.text.split('\n').slice(1), ['start: t = 0 ns; LEDs D1=1', `step 0: inputs ${ins('KP1_2')}; t = 0 ns; LEDs D1=0`, `step 1: inputs ${ins('KP1_5')}; t = 0 ns; LEDs D1=1`]);
   const info = await ok('circuit_parts', { type: 'keypad-4x4' });
   assert.match(info.text, /^keypad-4x4: Keypad 4×4 \(matrix\); pins 1 R1 pass, 2 R2 pass, 3 R3 pass, 4 R4 pass, 5 C1 pass, 6 C2 pass, 7 C3 pass, 8 C4 pass\nA membrane keypad, 16 keys/);
 });
 
-test('#5451 simulate_drawing: an encoder turned by its id (+1, -2), its quadrature on two probes, its switch by its port; circuit_parts', async () => {
+test('#5451 try_it: an encoder turned by its id (+1, -2), its quadrature on two probes, its switch by its port; circuit_parts', async () => {
   // (CLK and DT on the probes A and B; SW pulled up, on the probe S)
   await ok('write_file', { project: 'c', path: 'xc3s250e/src/enc.circ.json', text: JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'enc', lang: 'vhdl',
     parts: [{ id: 'P1', type: 'supply', x: -4, y: 0 }, { id: 'ENC1', type: 'rotary-encoder', x: 0, y: 10 }, { id: 'R1', type: 'pull-up', x: 2, y: 6 },
       { id: 'PA', type: 'probe', x: 0, y: 4, label: 'A' }, { id: 'PB', type: 'probe', x: 1, y: 4, label: 'B' }, { id: 'PS', type: 'probe', x: 2, y: 4, label: 'S' }],
     wires: [{ id: 'g', points: [[4, 10], [-4, 1]] }, { id: 'a', points: [[0, 10], [0, 4]] }, { id: 'b', points: [[1, 10], [1, 4]] }, { id: 's', points: [[2, 10], [2, 6]] }, { id: 't', points: [[2, 6], [2, 4]] }] }, null, 2) });
-  const r = await ok('simulate_drawing', { project: 'c', file: 'xc3s250e/src/enc.circ.json', cycles: [{ ENC1: 1 }, { ENC1: -2, ENC1_SW: 1 }] });
+  const r = await ok('try_it', { project: 'c', file: 'xc3s250e/src/enc.circ.json', cycles: [{ ENC1: 1 }, { ENC1: -2, ENC1_SW: 1 }] });
   const got = r.text.split('\n').slice(1);
   assert.equal(got[0], 'start: t = 0 ns; LEDs none; probes A=1 B=1 S=1');
   assert.equal(got[1], 'step 0: inputs ENC1_A=0 ENC1_B=0 ENC1_SW=0; t = 4000000 ns; LEDs none; probes A=1 B=1 S=1; ENC1 at detent 1');
   assert.equal(got[2], 'step 1: inputs ENC1_A=0 ENC1_B=0 ENC1_SW=1; t = 12000000 ns; LEDs none; probes A=1 B=1 S=0; ENC1 at detent -1');
-  await fails('simulate_drawing', { project: 'c', file: 'xc3s250e/src/enc.circ.json', cycles: [{ ENC1: 'x' }] }, 'step 0: ENC1 = "x": a turn, its detents (positive clockwise, negative anticlockwise)');
+  await fails('try_it', { project: 'c', file: 'xc3s250e/src/enc.circ.json', cycles: [{ ENC1: 'x' }] }, 'step 0: ENC1 = "x": a turn, its detents (positive clockwise, negative anticlockwise)');
   const info = await ok('circuit_parts', { type: 'rotary-encoder' });
   assert.match(info.text, /^rotary-encoder: Rotary encoder \(KY-040\); pins 1 CLK weak, 2 DT weak, 3 SW pass, 4 \+ pass, 5 GND pass\nA rotary encoder module \(KY-040\)/);
 });
 
-test('#5454 simulate_drawing: a buzzer on a switch, its tone said (on: its own); circuit_parts its pins and what it is', async () => {
+test('#5454 try_it: a buzzer on a switch, its tone said (on: its own); circuit_parts its pins and what it is', async () => {
   await ok('write_file', { project: 'c', path: 'xc3s250e/src/buzz.circ.json', text: JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'buzz', lang: 'vhdl',
     parts: [{ id: 'P1', type: 'supply', x: -4, y: -10 }, { id: 'BZ1', type: 'buzzer', x: 0, y: 0 }, { id: 'S1', type: 'logic-switch', x: 0, y: 4 }],
     wires: [{ id: 'ws', points: [[0, 4], [0, 0]] }, { id: 'wg', points: [[3, 0], [-4, -9]] }] }, null, 2) });
-  const r = await ok('simulate_drawing', { project: 'c', file: 'xc3s250e/src/buzz.circ.json', cycles: [{ S1: 1 }, { S1: 0 }] });
+  const r = await ok('try_it', { project: 'c', file: 'xc3s250e/src/buzz.circ.json', cycles: [{ S1: 1 }, { S1: 0 }] });
   assert.deepEqual(r.text.split('\n').slice(1), ['start: t = 0 ns; LEDs none; BZ1 silent', 'step 0: inputs S1=1; t = 0 ns; LEDs none; BZ1 2300 Hz', 'step 1: inputs S1=0; t = 0 ns; LEDs none; BZ1 silent']);
   const info = await ok('circuit_parts', { type: 'buzzer' });
   assert.match(info.text, /^buzzer: Buzzer \(active, 5 V\); pins 1 \+ in, 2 − gnd\nAn active buzzer/);
 });
 
-test('#5456 simulate_drawing: an HC-SR04 triggered from a switch, its distance by its id, after_us letting its echo come; circuit_parts its pins and what it is', async () => {
+test('#5456 try_it: an HC-SR04 triggered from a switch, its distance by its id, after_us letting its echo come; circuit_parts its pins and what it is', async () => {
   await ok('write_file', { project: 'c', path: 'xc3s250e/src/son.circ.json', text: JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'son', lang: 'vhdl',
     parts: [{ id: 'P1', type: 'supply', x: -10, y: -14 }, { id: 'US1', type: 'hc-sr04', x: 0, y: 0, cm: 50 }, { id: 'S1', type: 'logic-switch', x: 1, y: 6 }, { id: 'D1', type: 'led', x: 2, y: 4 }],
     wires: [{ id: 'wt', points: [[1, 6], [1, 0]] }, { id: 'we', points: [[2, 0], [2, 4]] }, { id: 'wk', points: [[3, 4], [3, 3], [-10, 3], [-10, -13]] },
       { id: 'wv', points: [[0, 0], [-12, 0], [-12, -14], [-10, -14]] }, { id: 'wg', points: [[3, 0], [4, 0], [4, 2], [-11, 2], [-11, -13], [-10, -13]] }] }, null, 2) });
-  const r = await ok('simulate_drawing', { project: 'c', file: 'xc3s250e/src/son.circ.json', cycles: [{ S1: 1 }, { after_us: 12, S1: 0 }, { after_us: 500 }, { after_us: 3000, US1: 120 }] });
+  const r = await ok('try_it', { project: 'c', file: 'xc3s250e/src/son.circ.json', cycles: [{ S1: 1 }, { after_us: 12, S1: 0 }, { after_us: 500 }, { after_us: 3000, US1: 120 }] });
   assert.deepEqual(r.text.split('\n').slice(1), ['start: t = 0 ns; LEDs D1=0; US1 50 cm', 'step 0: inputs S1=1; t = 0 ns; LEDs D1=0; US1 50 cm',
     'step 1: inputs S1=0; t = 12000 ns; LEDs D1=0; US1 50 cm, measuring', 'step 2: inputs S1=0; t = 512000 ns; LEDs D1=1; US1 50 cm, measuring',
     'step 3: inputs S1=0; t = 3512000 ns; LEDs D1=0; US1 120 cm, its last echo 2915.4 µs']);
-  await fails('simulate_drawing', { project: 'c', file: 'xc3s250e/src/son.circ.json', cycles: [{ US1: 500 }] }, 'step 0: US1 = 500: distance (cm) from 2 to 400');
-  await fails('simulate_drawing', { project: 'c', file: 'xc3s250e/src/son.circ.json', cycles: [{ after_us: -1 }] }, 'step 0: after_us = -1: the time let pass before its inputs, 0 to 1000000 µs');
+  await fails('try_it', { project: 'c', file: 'xc3s250e/src/son.circ.json', cycles: [{ US1: 500 }] }, 'step 0: US1 = 500: distance (cm) from 2 to 400');
+  await fails('try_it', { project: 'c', file: 'xc3s250e/src/son.circ.json', cycles: [{ after_us: -1 }] }, 'step 0: after_us = -1: the time let pass before its inputs, 0 to 1000000 µs');
   await ok('edit_circuit', { project: 'c', path: 'xc3s250e/src/son.circ.json', operations: [{ op: 'set', id: 'US1', cm: 75 }] });
   assert.equal(JSON.parse(read('xc3s250e/src/son.circ.json')).parts.find((p) => p.id === 'US1').cm, 75, 'edit_circuit\'s cm (#5463)');
   const info = await ok('circuit_parts', { type: 'hc-sr04' });
   assert.match(info.text, /^hc-sr04: Ultrasonic range sensor \(HC-SR04\); pins 1 VCC vcc, 2 Trig in, 3 Echo out, 4 GND gnd\nAn ultrasonic range sensor/);
 });
 
-test('#5463 simulate_drawing: a PIR, someone moving by its id, after_us letting its hold time pass; edit_circuit its hold time and jumper; circuit_parts', async () => {
+test('#5463 try_it: a PIR, someone moving by its id, after_us letting its hold time pass; edit_circuit its hold time and jumper; circuit_parts', async () => {
   await ok('write_file', { project: 'c', path: 'xc3s250e/src/pir.circ.json', text: JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'pir', lang: 'vhdl',
     parts: [{ id: 'P1', type: 'supply', x: -10, y: -14 }, { id: 'PIR1', type: 'hc-sr501', x: 0, y: 0 }, { id: 'D1', type: 'led', x: 1, y: 4 }],
     wires: [{ id: 'o', points: [[1, 0], [1, 4]] }, { id: 'k', points: [[2, 4], [3, 4], [3, 3], [-10, 3], [-10, -13]] },
       { id: 'v', points: [[0, 0], [-12, 0], [-12, -14], [-10, -14]] }, { id: 'g', points: [[2, 0], [4, 0], [4, 2], [-11, 2], [-11, -13], [-10, -13]] }] }, null, 2) });
-  const r = await ok('simulate_drawing', { project: 'c', file: 'xc3s250e/src/pir.circ.json', cycles: [{ PIR1: 1 }, { after_us: 1e6, PIR1: 0 }, { after_us: 1e6 }, { after_us: 1e6 }, { after_us: 1e6 }] });
+  const r = await ok('try_it', { project: 'c', file: 'xc3s250e/src/pir.circ.json', cycles: [{ PIR1: 1 }, { after_us: 1e6, PIR1: 0 }, { after_us: 1e6 }, { after_us: 1e6 }, { after_us: 1e6 }] });
   assert.deepEqual(r.text.split('\n').slice(1), ['start: t = 0 ns; LEDs D1=0; PIR1 OUT 0', 'step 0: inputs PIR1=1; t = 0 ns; LEDs D1=1; PIR1 OUT 1',
     'step 1: inputs PIR1=0; t = 1000000000 ns; LEDs D1=1; PIR1 OUT 1', 'step 2: inputs PIR1=0; t = 2000000000 ns; LEDs D1=1; PIR1 OUT 1',
     'step 3: inputs PIR1=0; t = 3000000000 ns; LEDs D1=1; PIR1 OUT 1', 'step 4: inputs PIR1=0; t = 4000000000 ns; LEDs D1=0; PIR1 OUT 0, blind']);
@@ -417,27 +417,27 @@ test('#5463 simulate_drawing: a PIR, someone moving by its id, after_us letting 
   assert.match(info.text, /^hc-sr501: Motion sensor \(PIR, HC-SR501\); pins 1 VCC vcc, 2 OUT out, 3 GND gnd\nA motion sensor \(PIR\)/);
 });
 
-test('#5470 simulate_drawing: a DHT11 read by a button\'s start after its power-on second, its temperature by DHT1.temp; edit_circuit its humidity; circuit_parts', async () => {
+test('#5470 try_it: a DHT11 read by a button\'s start after its power-on second, its temperature by DHT1.temp; edit_circuit its humidity; circuit_parts', async () => {
   await ok('write_file', { project: 'c', path: 'xc3s250e/src/dht.circ.json', text: JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'dht', lang: 'vhdl',
     parts: [{ id: 'P1', type: 'supply', x: -10, y: -14 }, { id: 'DHT1', type: 'dht11', x: 0, y: 0 }, { id: 'R1', type: 'pull-up', x: 1, y: 3 }, { id: 'B1', type: 'button', x: 1, y: 5 }, { id: 'D1', type: 'led', x: 6, y: 3 }],
     wires: [{ id: 'd', points: [[1, 0], [1, 3]] }, { id: 'b', points: [[1, 3], [1, 5]] }, { id: 'a', points: [[1, 3], [6, 3]] }, { id: 'k', points: [[7, 3], [-10, -13]] }, { id: 'bg', points: [[4, 5], [-10, -13]] },
       { id: 'v', points: [[0, 0], [-12, 0], [-12, -14], [-10, -14]] }, { id: 'g', points: [[3, 0], [-10, -13]] }] }, null, 2) });
-  const r = await ok('simulate_drawing', { project: 'c', file: 'xc3s250e/src/dht.circ.json', cycles: [{ 'DHT1.temp': 31 }, { after_us: 1e6, B1: 1 }, { after_us: 20000, B1: 0 }, { after_us: 10000 }] });
+  const r = await ok('try_it', { project: 'c', file: 'xc3s250e/src/dht.circ.json', cycles: [{ 'DHT1.temp': 31 }, { after_us: 1e6, B1: 1 }, { after_us: 20000, B1: 0 }, { after_us: 10000 }] });
   assert.deepEqual(r.text.split('\n').slice(1), ['start: t = 0 ns; LEDs D1=1; DHT1 25 °C, 50 %, 0 read(s) answered',
     'step 0: inputs B1=0; t = 0 ns; LEDs D1=1; DHT1 31 °C, 50 %, 0 read(s) answered', 'step 1: inputs B1=1; t = 1000000000 ns; LEDs D1=0; DHT1 31 °C, 50 %, 0 read(s) answered',
     'step 2: inputs B1=0; t = 1020000000 ns; LEDs D1=1; DHT1 31 °C, 50 %, 1 read(s) answered', 'step 3: inputs B1=0; t = 1030000000 ns; LEDs D1=1; DHT1 31 °C, 50 %, 1 read(s) answered']);
-  await fails('simulate_drawing', { project: 'c', file: 'xc3s250e/src/dht.circ.json', cycles: [{ 'DHT1.hum': 95 }] }, 'step 0: DHT1.hum = 95: humidity (%) from 20 to 90');
+  await fails('try_it', { project: 'c', file: 'xc3s250e/src/dht.circ.json', cycles: [{ 'DHT1.hum': 95 }] }, 'step 0: DHT1.hum = 95: humidity (%) from 20 to 90');
   await ok('edit_circuit', { project: 'c', path: 'xc3s250e/src/dht.circ.json', operations: [{ op: 'set', id: 'DHT1', temp: 30, hum: 65 }] });
   assert.deepEqual((({ temp, hum }) => ({ temp, hum }))(JSON.parse(read('xc3s250e/src/dht.circ.json')).parts.find((p) => p.id === 'DHT1')), { temp: 30, hum: 65 });
   const info = await ok('circuit_parts', { type: 'dht22' });
   assert.match(info.text, /^dht22: Temperature and humidity sensor \(DHT22\); pins 1 VCC vcc, 2 DATA oc, 3 NC nc, 4 GND gnd\nA temperature and humidity sensor on one wire \(AM2302\)/);
 });
 
-test('#5476 simulate_drawing: a stepper motor stepped by its switches, after_us between its steps; its steps and angle; circuit_parts', async () => {
+test('#5476 try_it: a stepper motor stepped by its switches, after_us between its steps; its steps and angle; circuit_parts', async () => {
   await ok('write_file', { project: 'c', path: 'xc3s250e/src/st.circ.json', text: JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'st', lang: 'vhdl',
     parts: [{ id: 'P1', type: 'supply', x: -10, y: -14 }, { id: 'M1', type: 'stepper-28byj48', x: 0, y: 0 }, ...[0, 1, 2, 3].map((k) => ({ id: `S${k + 1}`, type: 'logic-switch', x: k, y: 4 }))],
     wires: [...[0, 1, 2, 3].map((k) => ({ id: `w${k}`, points: [[k, 4], [k, 0]] })), { id: 'g', points: [[5, 0], [-10, -13]] }, { id: 'v', points: [[6, 0], [-10, -14]] }] }, null, 2) });
-  const r = await ok('simulate_drawing', { project: 'c', file: 'xc3s250e/src/st.circ.json', cycles: [{ S1: 1 }, { after_us: 2000, S2: 1 }, { after_us: 2000, S1: 0 }, { after_us: 500, S3: 1 }, { after_us: 2000, S1: 1, S2: 0, S3: 0 }] });
+  const r = await ok('try_it', { project: 'c', file: 'xc3s250e/src/st.circ.json', cycles: [{ S1: 1 }, { after_us: 2000, S2: 1 }, { after_us: 2000, S1: 0 }, { after_us: 500, S3: 1 }, { after_us: 2000, S1: 1, S2: 0, S3: 0 }] });
   assert.deepEqual(r.text.split('\n').slice(1), ['start: t = 0 ns; LEDs none; M1 at 0 half steps (0°)', 'step 0: inputs S1=1 S2=0 S3=0 S4=0; t = 0 ns; LEDs none; M1 at 0 half steps (0°)',
     'step 1: inputs S1=1 S2=1 S3=0 S4=0; t = 2000000 ns; LEDs none; M1 at 1 half steps (0.1°)', 'step 2: inputs S1=0 S2=1 S3=0 S4=0; t = 4000000 ns; LEDs none; M1 at 2 half steps (0.2°)',
     'step 3: inputs S1=0 S2=1 S3=1 S4=0; t = 4500000 ns; LEDs none; M1 at 2 half steps (0.2°)', 'WARNING: M1: steps 0.5 ms apart: a 28BYJ-48 follows one every 1 ms at most, it stalls',
@@ -446,7 +446,7 @@ test('#5476 simulate_drawing: a stepper motor stepped by its switches, after_us 
   assert.match(info.text, /^stepper-28byj48: Stepper motor \(28BYJ-48, ULN2003 board\); pins 1 IN1 in, 2 IN2 in, 3 IN3 in, 4 IN4 in, 5 GND gnd, 6 VCC vcc\nA geared stepper motor/);
 });
 
-test('#5477 simulate_drawing: an SD card powered up and sent CMD0 by switches, step by step: off, then idle (its R1 on its MISO\'s LED); circuit_parts', async () => {
+test('#5477 try_it: an SD card powered up and sent CMD0 by switches, step by step: off, then idle (its R1 on its MISO\'s LED); circuit_parts', async () => {
   await ok('write_file', { project: 'c', path: 'xc3s250e/src/sd.circ.json', text: JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'sd', lang: 'vhdl',
     parts: [{ id: 'P1', type: 'supply', x: -10, y: -14 }, { id: 'SD1', type: 'sd-card', x: 0, y: 0 }, { id: 'MOSI', type: 'logic-switch', x: 3, y: 4, on: true }, { id: 'SCK', type: 'logic-switch', x: 4, y: 6 },
       { id: 'CS', type: 'logic-switch', x: 5, y: 8, on: true }, { id: 'D1', type: 'led', x: -3, y: 3 }],
@@ -457,7 +457,7 @@ test('#5477 simulate_drawing: an SD card powered up and sent CMD0 by switches, s
   for (let i = 0; i < 80; i++) steps.push({ SCK: 1 }, { SCK: 0 });
   steps.push({ CS: 0 });
   for (const b of [0x40, 0, 0, 0, 0, 0x95, 0xff, 0xff]) for (let k = 7; k >= 0; k--) steps.push({ MOSI: (b >> k) & 1, SCK: 1 }, { SCK: 0 });
-  const r = await ok('simulate_drawing', { project: 'c', file: 'xc3s250e/src/sd.circ.json', cycles: steps });
+  const r = await ok('try_it', { project: 'c', file: 'xc3s250e/src/sd.circ.json', cycles: steps });
   const lines = r.text.split('\n');
   assert.equal(lines[1], 'start: t = 0 ns; LEDs D1=0; SD1 off');
   assert.match(lines.find((l) => /^step 160: /.test(l)), /; SD1 off$/, 'its 80 clocks: still off');
@@ -468,7 +468,7 @@ test('#5477 simulate_drawing: an SD card powered up and sent CMD0 by switches, s
   assert.match(info.text, /^sd-card: SD card module \(SPI, microSD\); pins 1 GND gnd, 2 VCC vcc, 3 MISO out, 4 MOSI in, 5 SCK in, 6 CS in\nA microSD card module/);
 });
 
-test('#5382 edit_circuit: an analog circuit\'s values set ("4k7"); simulate_drawing: its voltmeters, its LEDs\' currents, a potentiometer turned, a capacitor charging; circuit_parts their values', async () => {
+test('#5382 edit_circuit: an analog circuit\'s values set ("4k7"); try_it: its voltmeters, its LEDs\' currents, a potentiometer turned, a capacitor charging; circuit_parts their values', async () => {
   // the supply, RV1 (10 kΩ) its wiper to VM1 and through R1 (330 Ω) to D1; C1 from the wiper to GND
   const P = (id, n) => ({ RV1: [[0, 0], [1, 0], [2, 0]], R1: [[0, 4], [4, 4]], D1: [[8, 4], [9, 4]], VM1: [[0, 8], [1, 8]], C1: [[0, 12], [1, 12]] })[id][n - 1];
   await ok('write_file', { project: 'c', path: 'xc3s250e/src/an.circ.json', text: JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'an', lang: 'vhdl',
@@ -481,7 +481,7 @@ test('#5382 edit_circuit: an analog circuit\'s values set ("4k7"); simulate_draw
   assert.deepEqual(JSON.parse(read('xc3s250e/src/an.circ.json')).parts.map((p) => p.ohms ?? p.farads ?? null), [null, 10000, 4700, null, null, 1e-8]);
   await fails('edit_circuit', { project: 'c', path: 'xc3s250e/src/an.circ.json', operations: [{ op: 'set', id: 'R1', ohms: '20M' }] }, 'operation 0 (set): ohms: resistance from 1 Ω to 10 MΩ (a number, or as 4.7k, 100n) (nothing written)');
   // its wiper at end 1 (5 V): the capacitor charges in µs, the LED through 4.7 kΩ; turned to the middle, then to its end 3
-  const r = await ok('simulate_drawing', { project: 'c', file: 'xc3s250e/src/an.circ.json', cycles: [{ after_us: 1000 }, { RV1: 50 }, { after_us: 1000 }, { RV1: 100 }, { after_us: 1000 }] });
+  const r = await ok('try_it', { project: 'c', file: 'xc3s250e/src/an.circ.json', cycles: [{ after_us: 1000 }, { RV1: 50 }, { after_us: 1000 }, { RV1: 100 }, { after_us: 1000 }] });
   // (at time 0 the capacitor empty; a step's change read at once, the capacitor holding; its charge after after_us. At 50 %
   // by hand: the wiper 2.5 V through 2.5 kΩ, the LED's 1.45 V through 4.7 kΩ: 0.146 mA, 2.135 V)
   assert.deepEqual(r.text.split('\n').slice(1), ['start: t = 0 ns; LEDs D1=0; VM1 1 mV; D1 0 mA',
@@ -491,13 +491,13 @@ test('#5382 edit_circuit: an analog circuit\'s values set ("4k7"); simulate_draw
   assert.deepEqual(r.data.steps.at(-1).volts, { VM1: 0 });
   assert.deepEqual(r.data.steps[0].mA, { D1: 0.74 });
   assert.deepEqual(r.data.warnings, []);
-  await fails('simulate_drawing', { project: 'c', file: 'xc3s250e/src/an.circ.json', cycles: [{ RV1: 120 }] }, 'step 0: RV1 = 120: position (%) from 0 to 100');
+  await fails('try_it', { project: 'c', file: 'xc3s250e/src/an.circ.json', cycles: [{ RV1: 120 }] }, 'step 0: RV1 = 120: position (%) from 0 to 100');
   const parts = await ok('circuit_parts', {});
   assert.deepEqual(parts.data.parts.find((p) => p.type === 'potentiometer').values, [{ prop: 'ohms', unit: 'Ω', min: 1, max: 10e6, default: 10000 }]);
   assert.deepEqual(parts.data.parts.find((p) => p.type === 'ldr').sense, [{ prop: 'lux', unit: 'lux', min: 0, max: 1000, step: 1, default: 100 }]);
 });
 
-test('#5383 simulate_drawing: an oscilloscope\'s measurements each step (a 74LS14 RC oscillator\'s frequency, duty cycle, Vpp); edit_circuit its settings', async () => {
+test('#5383 try_it: an oscilloscope\'s measurements each step (a 74LS14 RC oscillator\'s frequency, duty cycle, Vpp); edit_circuit its settings', async () => {
   // the 7414 (pin 1 at (0, 0)): its 1Y (pin 2) through R1 1 kΩ to its 1A (pin 1), C1 1 µF from 1A to GND; OSC1's CH1 on 1Y, CH2 on 1A
   await ok('write_file', { project: 'c', path: 'xc3s250e/src/osc.circ.json', text: JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'osc', lang: 'vhdl',
     parts: [{ id: 'P1', type: 'supply', x: -20, y: -20 }, { id: 'U1', type: '7414', x: 0, y: 3 }, { id: 'R1', type: 'resistor', x: -10, y: 10, ohms: 1000 }, { id: 'C1', type: 'capacitor', x: -10, y: 20, farads: 1e-6 },
@@ -509,7 +509,7 @@ test('#5383 simulate_drawing: an oscilloscope\'s measurements each step (a 74LS1
   const W = (from, to) => ({ op: 'wire', from, to });
   await ok('edit_circuit', { project: 'c', path: 'xc3s250e/src/osc.circ.json', operations: [W([-20, -20], at(14)), W([-20, -19], at(7)), W(at(2), [-10, 10]), W([-6, 10], at(1)), W([-10, 20], at(1)), W([-9, 20], [-20, -19]),
     W([10, 30], at(2)), W([11, 30], at(1)), { op: 'set', id: 'OSC1', tdiv: 0.001, level: 1.2 }] });
-  const r = await ok('simulate_drawing', { project: 'c', file: 'xc3s250e/src/osc.circ.json', cycles: [{ after_us: 12000 }] });
+  const r = await ok('try_it', { project: 'c', file: 'xc3s250e/src/osc.circ.json', cycles: [{ after_us: 12000 }] });
   const [out, cap] = r.data.steps[0].scopes.OSC1;
   // (its half periods by its exponentials, core/circuit-analog's test: 381.8 µs high, 882.3 µs low)
   assert.ok(Math.abs(out.period - 1.2641e-3) < 1.5e-5, `period ${out.period}`);
@@ -531,7 +531,7 @@ test('#6803 edit_circuit: every key of an oscilloscope\'s front panel as its set
   await ok('edit_circuit', { project: 'c', path: 'xc3s250e/src/osc.circ.json', operations: [{ op: 'set', id: 'OSC1', tdiv: 0.001, vdiv: 1, source: 1, edge: 'rise', level: 1.2, mode: 'auto' }] });
 });
 
-test('#5384 edit_circuit: a function generator\'s PWM (its frequency, duty cycle, wave) through an RC; simulate_drawing: its duty turned, the capacitor\'s mean; circuit_parts its choices', async () => {
+test('#5384 edit_circuit: a function generator\'s PWM (its frequency, duty cycle, wave) through an RC; try_it: its duty turned, the capacitor\'s mean; circuit_parts its choices', async () => {
   // FG1 (OUT (0,0), COM (1,0)) through R1 10 kΩ ((0,4)-(4,4)) into C1 1 µF ((8,4)-(9,4)), VM1 on the capacitor
   await ok('write_file', { project: 'c', path: 'xc3s250e/src/pwm.circ.json', text: JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'pwm', lang: 'vhdl',
     parts: [{ id: 'FG1', type: 'function-generator', x: 0, y: 0 }, { id: 'R1', type: 'resistor', x: 0, y: 4, ohms: 10e3 }, { id: 'C1', type: 'capacitor', x: 8, y: 4, farads: 1e-6 }, { id: 'VM1', type: 'voltmeter', x: 8, y: 8 }],
@@ -541,7 +541,7 @@ test('#5384 edit_circuit: a function generator\'s PWM (its frequency, duty cycle
   assert.deepEqual(JSON.parse(read('xc3s250e/src/pwm.circ.json')).parts[0], { id: 'FG1', type: 'function-generator', x: 0, y: 0, hz: 2000, vhigh: 3.3, vlow: 0, duty: 20, wave: 'square' });
   await fails('edit_circuit', { project: 'c', path: 'xc3s250e/src/pwm.circ.json', operations: [{ op: 'set', id: 'FG1', wave: 'sawtooth' }] }, 'operation 0 (set): wave: square, sine, triangle (nothing written)');
   // 150 ms (15 τ): the capacitor at the PWM's mean, 20 % of 3.3 V (its ripple ±15 mV); turned to 60 %, 150 ms more
-  const r = await ok('simulate_drawing', { project: 'c', file: 'xc3s250e/src/pwm.circ.json', cycles: [{ after_us: 150000 }, { FG1: 60 }, { after_us: 150000 }] });
+  const r = await ok('try_it', { project: 'c', file: 'xc3s250e/src/pwm.circ.json', cycles: [{ after_us: 150000 }, { FG1: 60 }, { after_us: 150000 }] });
   const [a, , b] = r.data.steps.map((x) => x.volts.VM1);
   assert.ok(Math.abs(a - 0.2 * 3.3) < 0.03, `20 %: ${a} V`);
   assert.ok(Math.abs(b - 0.6 * 3.3) < 0.03, `60 %: ${b} V`);
@@ -550,8 +550,8 @@ test('#5384 edit_circuit: a function generator\'s PWM (its frequency, duty cycle
   assert.deepEqual(parts.data.parts.find((p) => p.type === 'oscilloscope').settings, ['tdiv', 'vdiv', 'source', 'level', 'edge', 'mode']);
 });
 
-test('#5386 simulate_drawing with ngspice: the 74LS14 oscillator\'s scope and the PWM\'s voltmeter by ngspice as by Silinx, one way, said; a circuit with no analog part refused', async () => {
-  const r = await ok('simulate_drawing', { project: 'c', file: 'xc3s250e/src/osc.circ.json', cycles: [{ after_us: 5000 }], ngspice: true });
+test('#5386 try_it with ngspice: the 74LS14 oscillator\'s scope and the PWM\'s voltmeter by ngspice as by Silinx, one way, said; a circuit with no analog part refused', async () => {
+  const r = await ok('try_it', { project: 'c', file: 'xc3s250e/src/osc.circ.json', cycles: [{ after_us: 5000 }], ngspice: true });
   const lines = r.text.split('\n'), at = lines.indexOf('ngspice: one way — the digital outputs, as Silinx simulated them, drive ngspice\'s analog circuit; ngspice\'s waveforms change nothing of the digital side');
   assert.ok(at > 0, lines.join('\n'));
   assert.deepEqual(r.data.warnings, []);
@@ -562,10 +562,10 @@ test('#5386 simulate_drawing with ngspice: the 74LS14 oscillator\'s scope and th
   assert.match(lines[at + 1], /^ngspice: OSC1 CH1 from [\d.]+ V to 3\.\d\d\d V, [\d.]+ V at the end$/);
   assert.match(lines[at + 2], /^ngspice: OSC1 CH2 from 0\.000 V to 1\.6\d\d V, [\d.]+ V at the end$/);
   // (the PWM through its RC: the capacitor's mean, 20 % of 3.3 V, by both)
-  const p = await ok('simulate_drawing', { project: 'c', file: 'xc3s250e/src/pwm.circ.json', cycles: [{ after_us: 100000 }], ngspice: true });
+  const p = await ok('try_it', { project: 'c', file: 'xc3s250e/src/pwm.circ.json', cycles: [{ after_us: 100000 }], ngspice: true });
   const vm = p.data.ngspice.meters.VM1;
   assert.ok(Math.abs(vm.ngspice - vm.silinx) < 0.02 && Math.abs(vm.ngspice - 0.66) < 0.03, JSON.stringify(vm));
   assert.match(p.text.split('\n').at(-1), /^ngspice: VM1 0\.6\d\d V \(Silinx: 0\.6\d\d V\)$/);
   await ok('write_file', { project: 'c', path: 'xc3s250e/src/plain.circ.json', text: JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'plain', lang: 'vhdl', parts: [{ id: 'P1', type: 'supply', x: -10, y: -10 }], wires: [] }) });
-  await fails('simulate_drawing', { project: 'c', file: 'xc3s250e/src/plain.circ.json', cycles: [{}], ngspice: true }, 'ngspice: the circuit has no analog part (a resistor, a capacitor, an LED…): nothing for it to simulate');
+  await fails('try_it', { project: 'c', file: 'xc3s250e/src/plain.circ.json', cycles: [{}], ngspice: true }, 'ngspice: the circuit has no analog part (a resistor, a capacitor, an LED…): nothing for it to simulate');
 });

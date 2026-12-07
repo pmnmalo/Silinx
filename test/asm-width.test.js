@@ -177,7 +177,7 @@ test('#4378 width expressions: VHDL and Verilog simulate as the reference at the
     const want = reference(n, enables);
     for (const lang of ['vhdl', 'verilog']) assert.deepEqual(runHdl(generate({ ...divider(), lang }, lang).code, lang, n), want, `${lang} N=${n}`);
   }
-  // the chart's simulator (Try it, simulate_drawing): the widths at the generics' default values (N = 5: cnt 3 bits, sh 6)
+  // the chart's simulator (Try it, try_it): the widths at the generics' default values (N = 5: cnt 3 bits, sh 6)
   const { sim } = prepareAsmSim(divider());
   assert.deepEqual(sim.regs.map((r) => [r.name, r.width]), [['cnt', 3], ['sh', 6]]);
   let st = asmSimReset(sim);

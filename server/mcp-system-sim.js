@@ -86,8 +86,8 @@ async function mapTexts(name) {
   return out;
 }
 
-export async function simulateSystem(name, top, { ms, type = {}, controls = null, pause = false, debug = [] } = {}) {
-  const r = await systemRun(name, top, { ms, controls, debug: pause || debug.length > 0 });   // (a Pico's program hooked to be paused, #6649)
+export async function simulateSystem(name, top, { ms, type = {}, controls = null, pause = false, debug = [], models = null, as = null, system = null } = {}) {
+  const r = await systemRun(name, top, { ms, controls, debug: pause || debug.length > 0, models, as, system });   // (a Pico's program hooked to be paused, #6649)
   const { file, sys, ready } = r;
   if (ready.error) throw toolError(`${file}: ${ready.error}`);
   try { return await runReady(name, file, sys, { ...r, type, controls, pause, debug }); } finally { disposeSystem(ready); }   // (an ESP32's Worker ended, #5495)
@@ -96,19 +96,21 @@ export async function simulateSystem(name, top, { ms, type = {}, controls = null
 /**
  * A System document of the project built to run, as Simulate Bench and Emulate Bench build it (its nodes, pins,
  * modules, firmware, stimulus; the boards emulated with controls): { file, sys, ready (prepareSystem's: { sim,
- * terminals… } or { error }), emu, stimulus, set, ms, said, ids }. The caller runs it, then disposeSystem(ready).
+ * terminals… } or { error }), emu, stimulus, set, ms, said, ids, run }. The caller runs it, then disposeSystem(ready).
+ * try_it's (#7785): `models` its FPGA nodes' models ({ id: model }, the Emulation Properties' else), `as` its messages'
+ * name (Try it: uno), `system` a single device project's own System ({ file, system }: its project file's, no bench).
  */
-export async function systemRun(name, top, { ms, controls = null, debug = false } = {}) {
+export async function systemRun(name, top, { ms, controls = null, debug = false, models: chosen = null, as = null, system = null } = {}) {
   if (!systemsOn()) throw toolError(SYSTEMS_OFF);   // (Systems not in a release yet, #5202)
   // (`<file>#a,b`: its nodes a and b alone, #5581; else with controls, Emulate Bench's: the Emulation Properties' nodes;
   // with none, Simulate Bench's: the Simulation Properties' nodes, time and stimulus file)
   const [file, only] = String(top).split('#');
-  if (!isSystemSource(file)) throw toolError(`'${file}' is not a System's bench (bench.circ.json) nor a System document of before (.sys.json)`);
-  const at = await systemFileArg(name, file);   // (a multi-device project of before migrated onto its bench first: its bench's, #6477)
-  const r = readSystem(await projectText(name, at, `no System '${file}' in the project '${name}'`), { path: at, project: name });
+  if (!system && !isSystemSource(file)) throw toolError(`'${file}' is not a System's bench (bench.circ.json) nor a System document of before (.sys.json)`);
+  const at = system ? system.file : await systemFileArg(name, file);   // (a multi-device project of before migrated onto its bench first: its bench's, #6477)
+  const r = system ?? readSystem(await projectText(name, at, `no System '${file}' in the project '${name}'`), { path: at, project: name });
   if (r.error) throw toolError(`${at}: ${r.error}`);
   const pj = await P.readProject(name), set = controls ? null : simulateSettingsOf(pj, r.system);
-  // (its circuit nodes' own parts, #6559: its part packages and KiCad parts, as simulate_drawing reads them)
+  // (its circuit nodes' own parts, #6559: its part packages and KiCad parts, as try_it reads them)
   await (await import('../core/circuit-kicad.js')).useProjectParts(P, name);
   ms ??= set?.ms ?? SIMULATE_MS;
   if (runTimeRefusal(ms)) throw toolError(`time_ns: ${runTimeRefusal(ms)}`);   // (Simulation Properties' check, #6257)
@@ -118,15 +120,16 @@ export async function systemRun(name, top, { ms, controls = null, debug = false 
   const pinned = withNodePins(r.system, await constraintsTexts(name, r.system, await P.fileTree(name)));
   const cut = runningSystem(pinned.system, ids, { circuits: await circuitsOf(name, r.system) });
   if (cut.error) throw toolError(`top: ${cut.error}`);
-  const said = [...pinned.problems.map(p => p.message), ...cut.warnings].map(w => `WARNING: ${runName(controls ? 'Emulate' : 'Simulate', ids)}: ${w}`);
+  const run = as ?? runName(controls ? 'Emulate' : 'Simulate', ids);
+  const said = [...pinned.problems.map(p => p.message), ...cut.warnings].map(w => `WARNING: ${run}: ${w}`);
   // (its microcontrollers' firmware built first when not built or out of date, #7787: the examples ship none)
   const first = await (await import('./firmware-first.js')).buildFirmwareFirst(name, cut.system, ids);
-  if (first.error) throw toolError(`${[...first.lines, ''].join('\n')}${runName(controls ? 'Emulate' : 'Simulate', ids)}: ${first.error}`);
+  if (first.error) throw toolError(`${[...first.lines, ''].join('\n')}${run}: ${first.error}`);
   said.unshift(...first.lines);
   const sys = { ...cut.system, nodes: cut.system.nodes.map(n => (first.firmware[n.id] && !n.firmware ? { ...n, firmware: first.firmware[n.id] } : n)) };
   const { ports, designs } = await modulesOf(name, sys);
   // (Emulate Bench's: each FPGA node's model, its Emulation Properties', #5612; read from its node's build)
-  const models = controls ? await modelNetlists(name, sys, emulateModelsOf(pj, sys)) : {};
+  const models = controls ? await modelNetlists(name, sys, chosen ?? emulateModelsOf(pj, sys)) : {};
   const { netlistOf } = await import('../core/compiled-sim.js');
   const { yosysNode } = await import('../packages/silinx-fpga/src/node.js');
   const how = {
@@ -153,11 +156,11 @@ export async function systemRun(name, top, { ms, controls = null, debug = false 
   // (a stimulus that sets a board's controls: the boards emulated, their steps set as the run goes, #5581)
   const emu = controls || setsControls(stimulus) ? await emulated(sys, how) : null;
   const ready = emu ? emu.ready : await prepareSystem(sys, { ...how, record: true });   // (its FPGA nodes' every output, #6651)
-  return { file: at, sys, ready, emu, stimulus, set, ms, said, ids };
+  return { file: at, sys, ready, emu, stimulus, set, ms, said, ids, run };
 }
 
 // the System built, run and said
-async function runReady(name, file, sys, { ready, emu, stimulus, set, type, controls, ms, said, ids, pause = false, debug = [] }) {
+async function runReady(name, file, sys, { ready, emu, stimulus, set, type, controls, ms, said, ids, run, pause = false, debug = [] }) {
   let steps = [];   // (a step after the run's end: not reached)
   try { steps = stimulus ? stimulusSteps(stimulus, { boards: emu?.boards ?? [], terminals: [...ready.terminals.keys()], nodes: ready.sim.nodes }) : []; }
   catch (e) { throw toolError(`${set.stimulus}: ${e.message}`); }
@@ -173,12 +176,12 @@ async function runReady(name, file, sys, { ready, emu, stimulus, set, type, cont
   // (a processor stopped at a breakpoint, #6565: the run ends there, said; paused at its end, then its steps, each stop
   // said with its call stack, #6609)
   // (an Emulate run's too, with controls, #6627: paused at its end, its steps then)
-  const dbg = await debugRun(ready, controls ? [] : steps, end, { pause, debug, ps: ms * 1e9, name: runName(controls ? 'Emulate' : 'Simulate', ids) });
+  const dbg = await debugRun(ready, controls ? [] : steps, end, { pause, debug, ps: ms * 1e9, name: run });
   end = dbg.end ?? end;
   said.push(...dbg.said);
   const stopped = end?.stopped ?? null;
   // (an assertion after the run's end: not checked, said, #6555)
-  for (const s of steps.filter(x => x.expect)) said.push(`WARNING: ${runName(controls ? 'Emulate' : 'Simulate', ids)}: stimulus: expect[${s.expect.i}] at ${nsText(s.expect.ns)}, after the run's end: not checked`);
+  for (const s of steps.filter(x => x.expect)) said.push(`WARNING: ${run}: stimulus: expect[${s.expect.i}] at ${nsText(s.expect.ns)}, after the run's end: not checked`);
   const rep = systemReport(ready);
   const vcd = `build/${sys.name}.vcd`;
   await P.writeFile(name, vcd, systemVcd(ready.sim, { name: sys.name, frames: wireFrames(ready.wires) }));

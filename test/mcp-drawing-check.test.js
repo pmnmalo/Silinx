@@ -29,7 +29,7 @@ const put = (name, f, text) => fs.writeFileSync(file(name, f), text);
 const EDITED = n => `WARNING: basys2/src/lamps.vhd was changed outside Silinx: made again from basys2/src/lamps.bool.json, the drawing being its source; the changed file is kept in version ${n} ("basys2/src/lamps.vhd changed outside Silinx").`;
 
 test('the flows checked: every tool that reads the sources to run something', () => {
-  assert.deepEqual([...FLOW_TOOLS].sort(), ['c_cosimulation', 'c_simulation', 'check_constraints', 'check_syntax', 'check_system', 'export_project', 'grade', 'run_process', 'simulate', 'simulate_drawing', 'timing_paths', 'verify']);
+  assert.deepEqual([...FLOW_TOOLS].sort(), ['c_cosimulation', 'c_simulation', 'check_constraints', 'check_syntax', 'check_system', 'export_project', 'grade', 'run_process', 'simulate', 'timing_paths', 'try_it', 'verify']);
 });
 
 test('Pedro\'s case: a state diagram replaced on disk with another port: check_syntax makes its HDL again, says so, and passes', async () => {

@@ -1,4 +1,4 @@
-// simulate_drawing of a schematic (server/mcp-simulate-drawing.js, #2674, #3827): the schematic simulated live as its
+// try_it of a schematic (server/mcp-simulate-drawing.js, #2674, #3827): the schematic simulated live as its
 // editor's Try it does (core/schlive.js buildLiveSim, with the project's modules and the HDL of its view): per cycle its
 // inputs set, then one cycle of its clock inputs; the outputs and every module instance's pins read (an arrayed
 // instance's, reg(3:0), its copies' values side by side). A schematic that cannot be simulated says why, as Try it does.

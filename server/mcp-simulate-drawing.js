@@ -1,13 +1,14 @@
-// The MCP server's simulate_drawing (server/mcp.js, #2674, #2880): a state machine's drawing stepped clock edge by clock
+// A drawing tried on the MCP server (try_it's `file`, #7785; simulate_drawing's before, #2674, #2880): a state machine's drawing stepped clock edge by clock
 // edge from its reset, as its editor's Try it panel steps it, through the same functions: an ASM chart's
 // (core/asm-sim.js: its state, the path taken through its decisions, its Moore and Mealy outputs, its registers, the
 // next state) and a state diagram's (core/fsm.js stepFsm: its state, the transition taken, its outputs, the next state);
 // a schematic's, Try it's live simulation (server/mcp-simulate-schematic.js, #3827); a circuit's, its Try it
 // (server/mcp-simulate-circuit.js, #3897). A drawing that cannot be simulated
 // says why, as the panel does in the console.
-import { clip, toolError, STR, PROJECT, projectText } from './mcp-util.js';
+import { clip, toolError, projectText } from './mcp-util.js';
 
-const MAX_CYCLES = 1000;
+/** The most cycles (a circuit's steps) a drawing is tried for. */
+export const MAX_CYCLES = 1000;
 
 /** The cycles' inputs checked against the drawing's: { name: BigInt } per cycle (an input not given: 0, as the panel's). */
 function inputsOf(cycles, ins) {
@@ -92,37 +93,28 @@ async function simulateFsmFile(m0, cycles, base) {
   return { lines, rows };
 }
 
-export const SIMULATE_DRAWING_TOOLS = [
-  {
-    name: 'simulate_drawing', title: 'Simulate a drawing (a state machine, a schematic, a circuit)',
-    description: 'Step a drawing as its Try it panel does. An ASM chart (.asm.json) or state diagram (.fsm.json): edge by edge from reset, one object of inputs per cycle (missing: 0; an ASM chart\'s reset inactive); per cycle the state, inputs, outputs (a don\'t care as bits, "1X0"), an ASM chart\'s registers and path, the next state. A schematic (.sch.json), with the project\'s modules: its input markers set (clocks not given cycled once), then its outputs and every instance\'s pins. A circuit (.circ.json), from time 0: per step its switches and buttons set by label, run until quiet (≤ 1 µs): time, LEDs, probes, voltmeters, LED mA, shorts, oscillation. With errors: its errors.',
-    inputSchema: { type: 'object', properties: {
-      project: PROJECT, file: STR('The drawing, a path in the project (src/ctl.asm.json).'),
-      cycles: { type: 'array', maxItems: MAX_CYCLES, items: { type: 'object', additionalProperties: { type: ['integer', 'string'] } }, description: 'Each clock cycle\'s inputs (a circuit: each step) from reset: { name: value }, an integer ≥ 0 or binary digits; a circuit\'s 0 or 1 (one not given kept); a sensor or a potentiometer by id (°C, cm, %, lux), after_us: µs waited.' },
-      ngspice: { type: 'boolean', description: 'A circuit with analog parts: its run simulated again by ngspice (downloaded on first use), one way (the digital outputs as Silinx simulated them); its voltmeters and oscilloscope channels by ngspice and by Silinx.' },
-    }, required: ['project', 'file', 'cycles'], additionalProperties: false },
-    annotations: { readOnlyHint: true },
-    async run({ project: name, file, cycles, ngspice = false }) {
-      const asm = /\.asm\.json$/i.test(file), fsm = /\.fsm\.json$/i.test(file), sch = /\.sch\.json$/i.test(file), circ = /\.circ\.json$/i.test(file);
-      if (!asm && !fsm && !sch && !circ) throw toolError(`'${file}' is not an ASM chart, a state diagram, a schematic or a circuit (.asm.json, .fsm.json, .sch.json, .circ.json)`);
-      if (sch) {
-        const { simulateSchematicFile } = await import('./mcp-simulate-schematic.js');
-        const { lines, rows, warnings } = await simulateSchematicFile(name, file, cycles, file.split('/').pop(), inputsOf);
-        return { text: clip([...warnings.map((w) => `WARNING: ${w}`), ...lines].join('\n')), data: { project: name, file, kind: 'schematic', warnings, cycles: rows }, isError: false };
-      }
-      let m;
-      const text = await projectText(name, file, `no drawing '${file}' in the project '${name}'`);
-      try { m = JSON.parse(text); } catch { throw toolError(`no drawing '${file}' in the project '${name}'`); }
-      const base = file.split('/').pop();
-      if (circ) {
-        await (await import('../core/circuit-kicad.js')).useProjectParts(await import('./projects.js'), name);   // (#4280)
-        const { simulateCircuitFile } = await import('./mcp-simulate-circuit.js');
-        // (its KiCad parts modelled by a module of the project run live, #4284)
-        const { lines, rows, warnings, spice } = await simulateCircuitFile(m, cycles, base, await (await import('./drawing-sync.js')).projectHdl(await import('./projects.js'), name), { ngspice: !!ngspice });
-        return { text: clip(lines.join('\n')), data: { project: name, file, kind: 'circuit', warnings, steps: rows, ...(spice ? { ngspice: spice } : {}) }, isError: false };
-      }
-      const { lines, rows } = asm ? await simulateAsmFile(m, cycles, base) : await simulateFsmFile(m, cycles, base);
-      return { text: clip(lines.join('\n')), data: { project: name, file, kind: asm ? 'asm' : 'fsm', cycles: rows }, isError: false };
-    },
-  },
-];
+/** A drawing of the project `name` tried (try_it's `file`, server/mcp-try-it.js, #7785), as its Try it steps it: an ASM chart's
+ *  or a state diagram's cycles, a schematic's, a circuit's steps (`ngspice`: its analog parts by ngspice too); the tool's
+ *  result. */
+export async function tryDrawing(name, file, cycles, { ngspice = false } = {}) {
+  const asm = /\.asm\.json$/i.test(file), fsm = /\.fsm\.json$/i.test(file), sch = /\.sch\.json$/i.test(file), circ = /\.circ\.json$/i.test(file);
+  if (!asm && !fsm && !sch && !circ) throw toolError(`'${file}' is not an ASM chart, a state diagram, a schematic or a circuit (.asm.json, .fsm.json, .sch.json, .circ.json)`);
+  if (sch) {
+    const { simulateSchematicFile } = await import('./mcp-simulate-schematic.js');
+    const { lines, rows, warnings } = await simulateSchematicFile(name, file, cycles, file.split('/').pop(), inputsOf);
+    return { text: clip([...warnings.map((w) => `WARNING: ${w}`), ...lines].join('\n')), data: { project: name, file, kind: 'schematic', warnings, cycles: rows }, isError: false };
+  }
+  let m;
+  const text = await projectText(name, file, `no drawing '${file}' in the project '${name}'`);
+  try { m = JSON.parse(text); } catch { throw toolError(`no drawing '${file}' in the project '${name}'`); }
+  const base = file.split('/').pop();
+  if (circ) {
+    await (await import('../core/circuit-kicad.js')).useProjectParts(await import('./projects.js'), name);   // (#4280)
+    const { simulateCircuitFile } = await import('./mcp-simulate-circuit.js');
+    // (its KiCad parts modelled by a module of the project run live, #4284)
+    const { lines, rows, warnings, spice } = await simulateCircuitFile(m, cycles, base, await (await import('./drawing-sync.js')).projectHdl(await import('./projects.js'), name), { ngspice: !!ngspice });
+    return { text: clip(lines.join('\n')), data: { project: name, file, kind: 'circuit', warnings, steps: rows, ...(spice ? { ngspice: spice } : {}) }, isError: false };
+  }
+  const { lines, rows } = asm ? await simulateAsmFile(m, cycles, base) : await simulateFsmFile(m, cycles, base);
+  return { text: clip(lines.join('\n')), data: { project: name, file, kind: asm ? 'asm' : 'fsm', cycles: rows }, isError: false };
+}

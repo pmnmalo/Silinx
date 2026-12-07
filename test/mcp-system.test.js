@@ -225,7 +225,7 @@ test('#5212 simulate of a System with controls (Emulate Bench): BTN0 pressed on 
   const m = system();
   m.nodes = m.nodes.map((n) => (n.id === 'fpga' ? { ...n, pins } : n));
   await write('emu.sys.json', m);
-  const r = await ok('simulate', { project: 'u', top: 'emu.sys.json', time_ns: 60e6, type: { term: 'A' }, controls: [{ node: 'fpga', control: 'btn0', on: true, at_ns: 5e6 }, { node: 'fpga', control: 'btn0', on: false, at_ns: 30e6 }] });
+  const r = await ok('try_it', { project: 'u', bench: 'emu.sys.json', time_ns: 60e6, type: { term: 'A' }, controls: [{ node: 'fpga', control: 'btn0', on: true, at_ns: 5e6 }, { node: 'fpga', control: 'btn0', on: false, at_ns: 30e6 }] });
   assert.equal(r.data.terminals.term, 'AHello from Silinx!\r\n');
   assert.deepEqual(r.data.boards.fpga.leds, [1, 0, 0, 0, 0, 0, 1, 0], 'the last byte received: A');
   const lines = r.text.split('\n');
@@ -233,7 +233,7 @@ test('#5212 simulate of a System with controls (Emulate Bench): BTN0 pressed on 
   assert.deepEqual([r.data.warnings, r.data.errors], [[], []]);
   // (with no controls: no board emulated, as before)
   assert.equal((await ok('simulate', { project: 'u', top: 'emu.sys.json', time_ns: 2e6 })).data.boards, undefined);
-  const bad = async (controls, message) => { const x = await call('simulate', { project: 'u', top: 'emu.sys.json', time_ns: 2e6, controls }); assert.deepEqual([x.isError, x.text], [true, `simulate: ${message}`]); };
+  const bad = async (controls, message) => { const x = await call('try_it', { project: 'u', bench: 'emu.sys.json', time_ns: 2e6, controls }); assert.deepEqual([x.isError, x.text], [true, `try_it: ${message}`]); };
   await bad([{ node: 'term', control: 'btn0', on: true }], 'controls[0]: no FPGA node \'term\' with a board, a circuit nor an Explorer 16/32, in the System');
   await bad([{ node: 'fpga', control: 'sw3', on: true }], 'controls[0]: no switch or button \'sw3\' of fpga\'s board linked to its module (btn0)');
   await bad([{ node: 'fpga', control: 'btn0', on: true, at_ns: 5e6 }], 'controls[0]: at_ns from 0 to the run\'s time');
@@ -292,15 +292,15 @@ test('#5322 simulate with controls on a circuit node: its switch S1 set at 5 ms 
   const m = system({ nodes: [{ id: 'bench', kind: 'circuit', circuit: 'src/emu.circ.json', interfaces: [] }] });
   m.nodes[0].pins = { clk: 'B8', rx: 'J3', tx: 'A3', 'btn<0>': 'C6', 'led<0>': 'C5' };
   await write('emuc.sys.json', m);
-  const r = await ok('simulate', { project: 'u', top: 'emuc.sys.json', time_ns: 60e6, type: { term: 'A' }, controls: [{ node: 'bench', control: 'S1', on: true, at_ns: 5e6 }] });
+  const r = await ok('try_it', { project: 'u', bench: 'emuc.sys.json', time_ns: 60e6, type: { term: 'A' }, controls: [{ node: 'bench', control: 'S1', on: true, at_ns: 5e6 }] });
   assert.equal(r.data.terminals.term, 'AHello from Silinx!\r\n');
   assert.deepEqual(r.data.boards.bench, { leds: { D2: 'on' }, lcds: {}, oleds: {}, sensors: {}, servos: {}, buzzers: {}, shields: {}, steppers: {}, sds: {}, sonars: {}, pirs: {}, dhts: {}, serials: {}, inputs: { S1: true }, lit: ['D2'] }, 'LD0: the last byte\'s bit 0 (no LCD, OLED, sensor, servo, buzzer, shield, stepper, SD card, ultrasonic, motion, DHT sensor nor serial display: #5345, #5371, #5454, #5456, #5463, #5470, #5476, #5477, #6321, #6504)');
   assert.deepEqual(r.text.split('\n').slice(-3, -1), ['fpga\'s board: LEDs off.', 'bench\'s circuit: lit D2.'], r.text);
   assert.deepEqual([r.data.warnings, r.data.errors], [[], []]);
-  const x = await call('simulate', { project: 'u', top: 'emuc.sys.json', time_ns: 2e6, controls: [{ node: 'bench', control: 'S9', on: true }] });
-  assert.deepEqual([x.isError, x.text], [true, 'simulate: controls[0]: no switch or button \'S9\' in the circuit bench (S1)']);
-  const y = await call('simulate', { project: 'u', top: 'emuc.sys.json', time_ns: 2e6, controls: [{ node: 'term', control: 'S1', on: true }] });
-  assert.deepEqual([y.isError, y.text], [true, 'simulate: controls[0]: no FPGA node \'term\' with a board, a circuit nor an Explorer 16/32, in the System']);
+  const x = await call('try_it', { project: 'u', bench: 'emuc.sys.json', time_ns: 2e6, controls: [{ node: 'bench', control: 'S9', on: true }] });
+  assert.deepEqual([x.isError, x.text], [true, 'try_it: controls[0]: no switch or button \'S9\' in the circuit bench (S1)']);
+  const y = await call('try_it', { project: 'u', bench: 'emuc.sys.json', time_ns: 2e6, controls: [{ node: 'term', control: 'S1', on: true }] });
+  assert.deepEqual([y.isError, y.text], [true, 'try_it: controls[0]: no FPGA node \'term\' with a board, a circuit nor an Explorer 16/32, in the System']);
 });
 
 test('#5342 simulate with a control on a circuit\'s temperature sensor: its value (°C) at its time, its OS; a value that is no temperature refused', async () => {
@@ -312,13 +312,13 @@ test('#5342 simulate with a control on a circuit\'s temperature sensor: its valu
   const m = { format: 'silinx-system', version: 2, name: 'temp', nodes: [{ id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'fw/d2.hex', interfaces: [] },
     { id: 'bench', kind: 'circuit', circuit: 'src/temp.circ.json', interfaces: [] }], links: [] };
   await write('temp.sys.json', m);
-  const r = await ok('simulate', { project: 'u', top: 'temp.sys.json', time_ns: 5e6, controls: [{ node: 'bench', control: 'U1', value: 90, at_ns: 1e6 }] });
+  const r = await ok('try_it', { project: 'u', bench: 'temp.sys.json', time_ns: 5e6, controls: [{ node: 'bench', control: 'U1', value: 90, at_ns: 1e6 }] });
   const lines = r.text.split('\n');
   assert.ok(lines.includes('circuit bench: U1 90.0 °C, OS active'), r.text);
   assert.equal(lines.at(-2), 'bench\'s circuit: lit none; U1 90.0 °C.');
   assert.deepEqual(r.data.boards.bench.sensors.U1.temp, 90);
-  const x = await call('simulate', { project: 'u', top: 'temp.sys.json', time_ns: 2e6, controls: [{ node: 'bench', control: 'U1', value: 'hot' }] });
-  assert.deepEqual([x.isError, x.text], [true, 'simulate: controls[0]: U1\'s value: a temperature (°C)']);
+  const x = await call('try_it', { project: 'u', bench: 'temp.sys.json', time_ns: 2e6, controls: [{ node: 'bench', control: 'U1', value: 'hot' }] });
+  assert.deepEqual([x.isError, x.text], [true, 'try_it: controls[0]: U1\'s value: a temperature (°C)']);
 });
 
 test('#5456 simulate with a control on a circuit\'s ultrasonic sensor: its distance (cm) at its time, an Uno measuring it; a distance out of its range refused', async () => {
@@ -332,13 +332,13 @@ test('#5456 simulate with a control on a circuit\'s ultrasonic sensor: its dista
     wires: [{ id: 'v', points: [uno('5V'), [30, 30]], color: 'red' }, { id: 't', points: [uno('D8'), [31, 30]], color: 'blue' }, { id: 'e', points: [uno('D7'), [32, 30]], color: 'blue' }, { id: 'g', points: [uno('GND'), [33, 30]], color: 'black' }] });
   await write('son.sys.json', { format: 'silinx-system', version: 2, name: 'son', nodes: [{ id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'fw/sonar.hex', interfaces: [] },
     { id: 'bench', kind: 'circuit', circuit: 'src/son.circ.json', interfaces: [] }], links: [] });
-  const r = await ok('simulate', { project: 'u', top: 'son.sys.json', time_ns: 12e6, controls: [{ node: 'bench', control: 'US1', value: 120, at_ns: 0 }] });
+  const r = await ok('try_it', { project: 'u', bench: 'son.sys.json', time_ns: 12e6, controls: [{ node: 'bench', control: 'US1', value: 120, at_ns: 0 }] });
   const lines = r.text.split('\n');
   assert.ok(lines.includes('circuit bench: US1 120 cm, its last echo 6997.1 µs'), r.text);
   assert.equal(lines.at(-2), 'bench\'s circuit: lit none; US1 120 cm.');
   assert.deepEqual(r.data.boards.bench.sonars.US1, { cm: 120, measuring: false, echo: 6997.1 });
-  const x = await call('simulate', { project: 'u', top: 'son.sys.json', time_ns: 2e6, controls: [{ node: 'bench', control: 'US1', value: 500 }] });
-  assert.deepEqual([x.isError, x.text], [true, 'simulate: controls[0]: US1\'s value: distance (cm) from 2 to 400']);
+  const x = await call('try_it', { project: 'u', bench: 'son.sys.json', time_ns: 2e6, controls: [{ node: 'bench', control: 'US1', value: 500 }] });
+  assert.deepEqual([x.isError, x.text], [true, 'try_it: controls[0]: US1\'s value: distance (cm) from 2 to 400']);
 });
 
 test('#5463 simulate with a control on a circuit\'s motion sensor: someone moving at its time (on, then off), an Uno copying its OUT to D13; its line', async () => {
@@ -350,7 +350,7 @@ test('#5463 simulate with a control on a circuit\'s motion sensor: someone movin
     wires: [{ id: 'v', points: [uno('5V'), [30, 30]], color: 'red' }, { id: 'o', points: [uno('D2'), [31, 30]], color: 'blue' }, { id: 'g', points: [uno('GND'), [32, 30]], color: 'black' }] });
   await write('pir.sys.json', { format: 'silinx-system', version: 2, name: 'pir', nodes: [{ id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'fw/pir.hex', interfaces: [] },
     { id: 'bench', kind: 'circuit', circuit: 'src/pir.circ.json', interfaces: [] }], links: [] });
-  const r = await ok('simulate', { project: 'u', top: 'pir.sys.json', time_ns: 2e9, controls: [{ node: 'bench', control: 'PIR1', on: true, at_ns: 1e6 }, { node: 'bench', control: 'PIR1', on: false, at_ns: 5e8 }] });
+  const r = await ok('try_it', { project: 'u', bench: 'pir.sys.json', time_ns: 2e9, controls: [{ node: 'bench', control: 'PIR1', on: true, at_ns: 1e6 }, { node: 'bench', control: 'PIR1', on: false, at_ns: 5e8 }] });
   const lines = r.text.split('\n');
   assert.ok(lines.includes('circuit bench: PIR1 sees movement (OUT 1)'), r.text);
   assert.equal(lines.at(-2), 'bench\'s circuit: lit none; PIR1 OUT 1.');
@@ -365,11 +365,11 @@ test('#5470 simulate with controls on a circuit\'s DHT22: its temperature and hu
     wires: [{ id: 'v', points: [uno('5V'), [30, 30]], color: 'red' }, { id: 'd', points: [uno('D2'), [31, 30]], color: 'blue' }, { id: 'r', points: [[31, 30], [31, 33]], color: 'blue' }, { id: 'g', points: [uno('GND'), [33, 30]], color: 'black' }] });
   await write('dht.sys.json', { format: 'silinx-system', version: 2, name: 'dht', nodes: [{ id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'fw/d2.hex', interfaces: [] },
     { id: 'bench', kind: 'circuit', circuit: 'src/dht.circ.json', interfaces: [] }], links: [] });
-  const r = await ok('simulate', { project: 'u', top: 'dht.sys.json', time_ns: 2e6, controls: [{ node: 'bench', control: 'DHT1.temp', value: -5.5, at_ns: 0 }, { node: 'bench', control: 'DHT1.hum', value: 72.4, at_ns: 1e6 }] });
+  const r = await ok('try_it', { project: 'u', bench: 'dht.sys.json', time_ns: 2e6, controls: [{ node: 'bench', control: 'DHT1.temp', value: -5.5, at_ns: 0 }, { node: 'bench', control: 'DHT1.hum', value: 72.4, at_ns: 1e6 }] });
   const lines = r.text.split('\n');
   assert.ok(lines.includes('circuit bench: DHT1 -5.5 °C, 72.4 %, 0 read(s) answered'), r.text);
   assert.equal(lines.at(-2), 'bench\'s circuit: lit none; DHT1 -5.5 °C 72.4 %.');
   assert.deepEqual(r.data.boards.bench.dhts.DHT1, { temp: -5.5, hum: 72.4, reads: 0 });
-  const x = await call('simulate', { project: 'u', top: 'dht.sys.json', time_ns: 2e6, controls: [{ node: 'bench', control: 'DHT1.hum', value: 120 }] });
-  assert.deepEqual([x.isError, x.text], [true, 'simulate: controls[0]: DHT1.hum\'s value: humidity (%) from 0 to 100']);
+  const x = await call('try_it', { project: 'u', bench: 'dht.sys.json', time_ns: 2e6, controls: [{ node: 'bench', control: 'DHT1.hum', value: 120 }] });
+  assert.deepEqual([x.isError, x.text], [true, 'try_it: controls[0]: DHT1.hum\'s value: humidity (%) from 0 to 100']);
 });

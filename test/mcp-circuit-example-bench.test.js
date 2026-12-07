@@ -66,7 +66,7 @@ test('#7044 new_project_from_example start circuit: each made, said, its bench c
 
 test('#7044 gates-circuit simulated: its LED prime lit for 2, 3, 5, 7, 11 and 13', async () => {
   const cycles = Array.from({ length: 16 }, (_, n) => Object.fromEntries([0, 1, 2, 3].map((k) => [`sw[${k}]`, (n >> k) & 1])));
-  const s = await ok('simulate_drawing', { project: 'gates_circuit', file: BENCH, cycles });
+  const s = await ok('try_it', { project: 'gates_circuit', file: BENCH, cycles });
   assert.equal(leds(s.text).map((l) => /prime=(\d)/.exec(l)[1]).join(''), '0011010100010100');
   assert.doesNotMatch(s.text, /WARNING/);
 });
@@ -74,7 +74,7 @@ test('#7044 gates-circuit simulated: its LED prime lit for 2, 3, 5, 7, 11 and 13
 test('#7044 blinky-circuit simulated: run on, one LED lit sweeping 0…7 then 7…0', async () => {
   const cycles = [{ run: 1 }];
   for (let i = 0; i < 16; i++) cycles.push({ clk: 1 }, { clk: 0 });
-  const s = await ok('simulate_drawing', { project: 'blinky_circuit', file: BENCH, cycles });
+  const s = await ok('try_it', { project: 'blinky_circuit', file: BENCH, cycles });
   const lit = leds(s.text).filter((_, i) => i % 2 === 0).slice(1).map((l) => [...l.matchAll(/led\[(\d)\]=1/g)].map((m) => +m[1]));
   assert.deepEqual(lit, [[1], [2], [3], [4], [5], [6], [7], [7], [6], [5], [4], [3], [2], [1], [0], [0]]);
 });
@@ -83,7 +83,7 @@ test('#7044 stopwatch-circuit simulated: clear, run, 23 tenths: 2.3 on its displ
   const cycles = [{ clear: 1 }, { clear: 0, run: 1 }];
   for (let i = 0; i < 23; i++) cycles.push({ clk: 1 }, { clk: 0 });
   cycles.push({ run: 0 }, { clk: 1 }, { clk: 0 });
-  const s = await ok('simulate_drawing', { project: 'stopwatch_circuit', file: BENCH, cycles });
+  const s = await ok('try_it', { project: 'stopwatch_circuit', file: BENCH, cycles });
   const shown = (l, d) => 'abcdefg'.split('').filter((g) => new RegExp(`${d}_${g}=1`).test(l)).join('');
   const last = leds(s.text).at(-1);
   assert.deepEqual([shown(last, 'secs'), shown(last, 'tenths')], ['abdeg', 'abcdg'], '2 and 3');

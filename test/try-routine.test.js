@@ -1,7 +1,7 @@
 // Try it an assembly routine (#6577, #6541's phase 3a: core/try-routine.js): an AVR's and a PIC24's routine called with
 // its input registers until it returns, what it did exactly (its cycles counted by hand, its registers, flags, memory by
 // its label, the pins); one that does not return, stopped at its limit; the program's routines (its code labels, not its
-// data's); the registers typed; the refusals. The MCP's try_routine on a single device project's program.
+// data's); the registers typed; the refusals. The MCP's try_it on a single device project's program.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -69,7 +69,7 @@ let tmp;
 before(async () => { tmp = await scratchEnv('silinx-try-routine-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-test('#6577 the MCP\'s try_routine: a single device project\'s program, its routine, its lines', async () => {
+test('#6577 the MCP\'s try_it: a single device project\'s program, its routine, its lines', async () => {
   const { handle } = await import('../server/mcp.js');
   const P = await import('../server/projects.js');
   let id = 0;
@@ -77,13 +77,13 @@ test('#6577 the MCP\'s try_routine: a single device project\'s program, its rout
   await call('tool_sets', { enable: ['verify'] });
   assert.equal((await call('new_project', { name: 'tr', board: 'arduino-uno' })).isError, false);
   await P.writeFile('tr', 'uno/blink.asm', AVR);
-  const r = await call('try_routine', { project: 'tr', file: 'uno/blink.asm', routine: 'add2', registers: { r24: 200, r22: 100 } });
+  const r = await call('try_it', { project: 'tr', file: 'uno/blink.asm', routine: 'add2', registers: { r24: 200, r22: 100 } });
   assert.equal(r.isError, false, r.content[0].text);
   assert.deepEqual(r.content[0].text.split('\n'), ['add2 returned after 11 cycle(s).', 'Registers changed: r24 0xC8 → 0x2C.', 'Flags: I=0 T=0 H=0 S=0 V=0 N=0 Z=0 C=1.', 'Memory changed: res 0x00 → 0x2C.', 'Pins changed: D13 z → 1.']);
   assert.deepEqual([r.structuredContent.node, r.structuredContent.cycles, r.structuredContent.returned], ['uno', 11, true]);
-  const bad = await call('try_routine', { project: 'tr', file: 'tr.sys.json', routine: 'x' });
+  const bad = await call('try_it', { project: 'tr', file: 'other/x.asm', routine: 'x' });
   assert.equal(bad.isError, true);
-  assert.equal(bad.content[0].text, 'try_routine: file: tr.sys.json is in no processor node\'s folder of the project \'tr\'');
-  const none = await call('try_routine', { project: 'tr', file: 'uno/blink.asm', routine: 'nope' });
-  assert.equal(none.content[0].text, 'try_routine: no routine \'nope\' in uno/blink.asm (its labels: main, add2)');
+  assert.equal(bad.content[0].text, 'try_it: file: other/x.asm is in no processor node\'s folder of the project \'tr\'');
+  const none = await call('try_it', { project: 'tr', file: 'uno/blink.asm', routine: 'nope' });
+  assert.equal(none.content[0].text, 'try_it: no routine \'nope\' in uno/blink.asm (its labels: main, add2)');
 });

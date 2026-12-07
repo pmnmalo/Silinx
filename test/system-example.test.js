@@ -87,7 +87,7 @@ test('#4702 uart-avr made with the MCP server: its System checked (the 5 V warni
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
   // emulated (Emulate Bench, #5212): the FPGA's LEDs the last byte it received (LF, 0x0A), the Uno's D8..D13 the last
   // byte the FPGA echoed (its PORTB: D9 and D11 high)
-  const e = await ok('simulate', { project: 'ua', time_ns: 50e6, controls: [] });   // (quiet in its last 10 ms)
+  const e = await ok('try_it', { bench: true, project: 'ua', time_ns: 50e6, controls: [] });   // (quiet in its last 10 ms)
   assert.deepEqual(e.data.boards.fpga.leds, [0, 1, 0, 1, 0, 0, 0, 0]);
   assert.deepEqual(['D8', 'D9', 'D10', 'D11', 'D12', 'D13'].map((p) => e.data.boards.uno.pins[p]), [0, 1, 0, 1, 0, 0]);
   // (not an FPGA project's example)
@@ -137,7 +137,7 @@ test('#5214 i2c-avr: its firmware i2c.asm assembled; made with the MCP server, i
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
   // emulated: SW1, SW3 and SW6 on from the start (0x4A): read back, on the Uno's D3 and D6 (its PORTD's bits 2..7); the
   // FPGA's LEDs the last count, 1
-  const e = await ok('simulate', { project: 'ia', time_ns: 60e6, controls: [1, 3, 6].map((k) => ({ node: 'fpga', control: `sw${k}`, on: true, at_ns: 0 })) });
+  const e = await ok('try_it', { bench: true, project: 'ia', time_ns: 60e6, controls: [1, 3, 6].map((k) => ({ node: 'fpga', control: `sw${k}`, on: true, at_ns: 0 })) });
   assert.deepEqual(['D2', 'D3', 'D4', 'D5', 'D6', 'D7'].map((p) => e.data.boards.uno.pins[p]), [0, 1, 0, 0, 1, 0]);
   assert.deepEqual(e.data.boards.fpga.leds, [1, 0, 0, 0, 0, 0, 0, 0]);
   // edited as the editor: the FPGA's I²C removed and added back (its board's pins), the bench's cable i2c on it again
@@ -175,7 +175,7 @@ test('#5288 regs-avr: its map\'s slave generated from it, its firmware regs.asm 
   assert.ok(s.text.includes(`spi (registers of pwm_regs): 7 access(es): write clear = 0x01; write duty = 0x00; read count → 0x${counts[0].toString(16).padStart(4, '0')}`), s.text);
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
   // emulated: LD7..LD1 the duty's bits (2 from 94 ms: LD1, in the last 10 ms), LD0 its PWM (2 of 256: dim)
-  const e = await ok('simulate', { project: 'ra', time_ns: 120e6, controls: [] });
+  const e = await ok('try_it', { bench: true, project: 'ra', time_ns: 120e6, controls: [] });
   assert.deepEqual(e.data.boards.fpga.leds.slice(1), [1, 0, 0, 0, 0, 0, 0]);
   assert.ok(e.data.boards.fpga.leds[0] > 0 && e.data.boards.fpga.leds[0] < 0.05, `LD0: ${e.data.boards.fpga.leds[0]}`);
 });
@@ -201,9 +201,9 @@ test('#5484 uart-fpga-pic24: its firmware lcd_uart.asm assembled, its FPGA modul
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
   // emulated: the LCD its title and the echo; BTN0 held from 40 to 70 ms (debounced): the FPGA's message on its second row (its first 16
   // characters), its last byte (LF, 0x0A) on the LEDs D4 and D6
-  const e = await ok('simulate', { project: 'up', time_ns: 35e6, controls: [] });
+  const e = await ok('try_it', { bench: true, project: 'up', time_ns: 35e6, controls: [] });
   assert.deepEqual(e.data.boards.pic.lcd, ['PIC24 + FPGA    ', 'Hi from PIC24!  ']);
-  const b = await ok('simulate', { project: 'up', time_ns: 120e6, controls: [{ node: 'fpga', control: 'btn0', on: true, at_ns: 40e6 }, { node: 'fpga', control: 'btn0', on: false, at_ns: 70e6 }] });
+  const b = await ok('try_it', { bench: true, project: 'up', time_ns: 120e6, controls: [{ node: 'fpga', control: 'btn0', on: true, at_ns: 40e6 }, { node: 'fpga', control: 'btn0', on: false, at_ns: 70e6 }] });
   assert.deepEqual(b.data.boards.pic.lcd, ['PIC24 + FPGA    ', 'Hello from Silin']);
   assert.deepEqual(Object.entries(b.data.boards.pic.leds).filter(([, v]) => v > 0.5).map(([d]) => d), ['D4', 'D6']);
   assert.deepEqual([b.data.warnings, b.data.errors], [[], []]);
@@ -225,7 +225,7 @@ test('#5495 uart-fpga-esp32: its FPGA module uart-avr\'s; made with the MCP serv
   assert.deepEqual(s.text.split('\n').slice(1, 5), ['serial_esp (esp.GPIO17 → fpga.rx, 9600 8N1): 19 byte(s), the first at 4.000 µs: "Hello from ESP32!\\r\\n"',
     'serial_fpga (fpga.tx → esp.GPIO16, 9600 8N1): 19 byte(s), the first at 1000.160 µs: "Hello from ESP32!\\r\\n"', 'terminal esp.repl: "Hello from ESP32!\\r\\n"', 'ESP32 esp: MicroPython in a Worker (Atomics)']);
   // emulated: BTN0 held from 40 to 70 ms (debounced): the FPGA's message in the ESP32's console too, its LEDs the last byte (LF)
-  const b = await ok('simulate', { project: 'ue', time_ns: 120e6, controls: [{ node: 'fpga', control: 'btn0', on: true, at_ns: 40e6 }, { node: 'fpga', control: 'btn0', on: false, at_ns: 70e6 }] });
+  const b = await ok('try_it', { bench: true, project: 'ue', time_ns: 120e6, controls: [{ node: 'fpga', control: 'btn0', on: true, at_ns: 40e6 }, { node: 'fpga', control: 'btn0', on: false, at_ns: 70e6 }] });
   assert.deepEqual([b.data.terminals, b.data.boards.fpga.leds, b.data.warnings, b.data.errors], [{ 'esp.repl': 'Hello from ESP32!\r\nHello from Silinx!\r\n' }, [0, 1, 0, 1, 0, 0, 0, 0], [], []]);
 });
 
@@ -245,7 +245,7 @@ test('#6646 uart-fpga-microbit: its FPGA module uart-avr\'s; made with the MCP s
   assert.deepEqual(s.text.split('\n').slice(1, 5), ['serial_microbit (microbit.P1 → fpga.rx, 9600 8N1): 27 byte(s), the first at 5.000 µs: "Hello from the micro:bit!\\r\\n"',
     'serial_fpga (fpga.tx → microbit.P2, 9600 8N1): 27 byte(s), the first at 1001.160 µs: "Hello from the micro:bit!\\r\\n"', 'terminal microbit.repl: ""', 'BBC micro:bit v2 microbit: MicroPython in a Worker (Atomics)']);
   // emulated: BTN0 held from 40 to 70 ms: the FPGA's message a second line, the heart small (the first), then big again; its LEDs the last byte (LF)
-  const b = await ok('simulate', { project: 'umb', time_ns: 120e6, controls: [{ node: 'fpga', control: 'btn0', on: true, at_ns: 40e6 }, { node: 'fpga', control: 'btn0', on: false, at_ns: 70e6 }] });
+  const b = await ok('try_it', { bench: true, project: 'umb', time_ns: 120e6, controls: [{ node: 'fpga', control: 'btn0', on: true, at_ns: 40e6 }, { node: 'fpga', control: 'btn0', on: false, at_ns: 70e6 }] });
   assert.deepEqual([heart(b), b.data.boards.fpga.leds, b.data.warnings, b.data.errors], ['0909099999999990999000900', [0, 1, 0, 1, 0, 0, 0, 0], [], []]);
 });
 
@@ -267,8 +267,8 @@ test('#5581 uart-avr\'s nodes run alone with the MCP server: the FPGA with a ter
   const p = await ok('set_process_properties', { project: 'un', emulate_nodes: ['fpga'] });
   assert.deepEqual([p.text, p.data], ['un: Emulate Bench runs fpga.', { project: 'un', emulateNodes: ['fpga'], emulateModels: {} }]);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(tmp, 'ws', 'un', 'silinx.json'), 'utf8')).system, { emulate: { nodes: ['fpga'] } });
-  const e = await ok('simulate', { project: 'un', time_ns: 20e6, controls: [] });
-  assert.deepEqual([e.data.nodes, Object.keys(e.data.boards), e.data.warnings], [['fpga', 'serial'], ['fpga'], [`WARNING: Emulate Node fpga: ${warnF}`]]);
+  const e = await ok('try_it', { bench: true, project: 'un', time_ns: 20e6, controls: [] });
+  assert.deepEqual([e.data.nodes, Object.keys(e.data.boards), e.data.warnings], [['fpga', 'serial'], ['fpga'], [`WARNING: Try it: bench: ${warnF}`]]);
   const s = await ok('simulate', { project: 'un', time_ns: 1e6 });
   assert.deepEqual([s.data.nodes, s.data.warnings], [undefined, []]);
   const all = await ok('set_process_properties', { project: 'un', emulate_nodes: [] });
@@ -314,7 +314,7 @@ test('#5581 Simulate Bench with the MCP server: the Simulation Properties (the F
   assert.deepEqual([s.data.nodes, s.data.time, s.data.stimulus, s.data.terminals, s.data.warnings], [['fpga', 'serial'], '60 ms', 'us.stim.json', { serial: 'A\nHello from Silinx!\r\n' }, [warn]]);
   // (time_ns given: its time; controls: Emulate Bench's, no stimulus)
   assert.equal((await ok('simulate', { project: 'us', time_ns: 5e6 })).data.time, '5 ms');
-  assert.equal((await ok('simulate', { project: 'us', time_ns: 5e6, controls: [] })).data.stimulus, undefined);
+  assert.equal((await ok('try_it', { bench: true, project: 'us', time_ns: 5e6, controls: [] })).data.stimulus, undefined);
   // refusals: a step that cannot be; a file that is not one; the properties' own
   await ok('write_file', { project: 'us', path: 'us.stim.json', text: JSON.stringify({ ...stim, type: [{ terminal: 'nope', text: 'x' }] }) });
   const r = await call('simulate', { project: 'us' });
@@ -336,12 +336,12 @@ test('#5612 an FPGA node emulated on its Post-Synthesis model with the MCP serve
   assert.deepEqual([p.text, p.data.emulateNodes, p.data.emulateModels], ['um: Emulate Bench runs fpga, fpga on its Post-Synthesis model.', ['fpga'], { fpga: 'postsynth' }]);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(tmp, 'ws', 'um', 'silinx.json'), 'utf8')).system, { emulate: { nodes: ['fpga'], models: { fpga: 'postsynth' } } });
   // (not made yet: refused, said how)
-  const no = await call('simulate', { project: 'um', time_ns: 20e6, type: { serial: 'A\n' }, controls: [] });
-  assert.deepEqual([no.isError, no.text], [true, 'simulate: fpga\'s post-synthesis model is not made yet: run_process post_synthesis_model with node fpga first']);
+  const no = await call('try_it', { bench: true, project: 'um', time_ns: 20e6, type: { serial: 'A\n' }, controls: [] });
+  assert.deepEqual([no.isError, no.text], [true, 'try_it: fpga\'s post-synthesis model is not made yet: run_process post_synthesis_model with node fpga first']);
   const m = await ok('run_process', { project: 'um', process: 'post_synthesis_model', node: 'fpga', toolchain: 'silinx' });
   assert.ok(m.text.includes('build/netgen/synthesis/uart_synthesis.vhd'), m.text);
   // (its LEDs the last byte it received, LF, as the RTL's)
-  const e = await ok('simulate', { project: 'um', time_ns: 20e6, type: { serial: 'A\n' }, controls: [] });
+  const e = await ok('try_it', { bench: true, project: 'um', time_ns: 20e6, type: { serial: 'A\n' }, controls: [] });
   assert.deepEqual([e.data.nodes, e.data.terminals, e.data.boards.fpga.leds, e.data.errors], [['fpga', 'serial'], { serial: 'A\n' }, [0, 1, 0, 1, 0, 0, 0, 0], []]);
   const bad = async (emulate_nodes, text) => { const x = await call('set_process_properties', { project: 'um', emulate_nodes }); assert.deepEqual([x.isError, x.text], [true, `set_process_properties: ${text}`]); };
   await bad(['fpga@nope'], 'emulate_nodes: fpga: no model \'nope\' (its board\'s toolchain makes rtl, postsynth, posttrans, postmap, postpar)');
@@ -371,7 +371,7 @@ test('#5697 uart-fpga-pico: uart-avr\'s System with a Pico on CircuitPython; mad
   assert.equal(s.data.terminals['pico.repl'], 'code.py output:\r\necho: Hello from the Pico!\r\n');
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
   // emulated: BTN0 held from 400 to 430 ms (debounced): the FPGA's message on the Pico's console
-  const b = await ok('simulate', { project: 'upi', time_ns: 480e6, controls: [{ node: 'fpga', control: 'btn0', on: true, at_ns: 400e6 }, { node: 'fpga', control: 'btn0', on: false, at_ns: 430e6 }] });
+  const b = await ok('try_it', { bench: true, project: 'upi', time_ns: 480e6, controls: [{ node: 'fpga', control: 'btn0', on: true, at_ns: 400e6 }, { node: 'fpga', control: 'btn0', on: false, at_ns: 430e6 }] });
   assert.equal(b.data.terminals['pico.repl'], 'code.py output:\r\necho: Hello from the Pico!\r\necho: Hello from Silinx!\r\n');
   assert.deepEqual([b.data.warnings, b.data.errors], [[], []]);
 });

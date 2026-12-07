@@ -1,4 +1,4 @@
-// The MCP server's simulate_drawing of a digital circuit (server/mcp-simulate-drawing.js, #3897, docs/CIRCUITS.md), as
+// The MCP server's try_it of a digital circuit (server/mcp-simulate-drawing.js, #3897, docs/CIRCUITS.md), as
 // its editor's Try it runs it (core/circuit-sim.js): from time 0, its switches as saved and its buttons released;
 // per step, its inputs set by their ports' names (a switch, a button, a DIP switch's lever <label>_<k>, a clock's level:
 // one not given keeps its place, as on the bench), then the circuit run until it is quiet (at most 1 µs); the lamps (an

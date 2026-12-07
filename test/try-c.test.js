@@ -2,7 +2,7 @@
 // offered (scalar parameters and result: setup, loop and the others left out), the arguments typed, the sketch built by
 // Silinx's avr-gcc (the real package, the tests' shared copy) with a caller in place of its setup() and loop(), the
 // function called after the core's init(): its result (an int, an unsigned long, a float, a negative char, none), the
-// globals and the pins it changed, its cycles, exactly; one that does not return; the refusals; the MCP's try_routine.
+// globals and the pins it changed, its cycles, exactly; one that does not return; the refusals; the MCP's try_it.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -66,7 +66,7 @@ let tmp;
 before(async () => { tmp = await scratchEnv('silinx-try-c-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-test('#6592 the MCP\'s try_routine with a sketch\'s C function and its arguments', { timeout: 300000 }, async () => {
+test('#6592 the MCP\'s try_it with a sketch\'s C function and its arguments', { timeout: 300000 }, async () => {
   const { handle } = await import('../server/mcp.js');
   const P = await import('../server/projects.js');
   let id = 0;
@@ -75,11 +75,11 @@ test('#6592 the MCP\'s try_routine with a sketch\'s C function and its arguments
   assert.equal((await call('new_project', { name: 'tc', board: 'arduino-uno' })).isError, false);
   await P.writeFile('tc', 'uno/m.ino', INO);
   // (a project not trusted: no compiler run on its text)
-  const no = await call('try_routine', { project: 'tc', file: 'uno/m.ino', routine: 'add', arguments: [200, 100] });
+  const no = await call('try_it', { project: 'tc', file: 'uno/m.ino', routine: 'add', arguments: [200, 100] });
   assert.equal(no.isError, true);
-  assert.equal(no.content[0].text, 'try_routine: project \'tc\' was made through the MCP server (by an assistant): avr-gcc runs only once you trust it (Trust Project, in the console when the project opens)');
+  assert.equal(no.content[0].text, 'try_it: project \'tc\' was made through the MCP server (by an assistant): avr-gcc runs only once you trust it (Trust Project, in the console when the project opens)');
   await P.trustProject('tc');
-  const r = await call('try_routine', { project: 'tc', file: 'uno/m.ino', routine: 'add', arguments: [200, 100] });
+  const r = await call('try_it', { project: 'tc', file: 'uno/m.ino', routine: 'add', arguments: [200, 100] });
   assert.equal(r.isError, false, r.content[0].text);
   assert.deepEqual(r.content[0].text.split('\n'), ['add(200, 100) returned 300 after 108 cycle(s).', 'Globals changed: count 0 → 1.', 'Pins changed: D13 z → 1.']);
   assert.deepEqual([r.structuredContent.result, r.structuredContent.node], [300, 'uno']);

@@ -4,7 +4,7 @@
 // (an int's, an int16_t's, a float's in r0, a double's in r1:r0, each against JavaScript's own arithmetic), the globals
 // it changed by their C names, the pins it changed (LD2's PA5), its cycles; a function that does not return stopped at
 // the limit; errors: no such function, the arguments' count, a program that does not build, not an STM32's board; the
-// node's Try it (core/node-try.js: its main.c); the MCP's try_routine with an STM32's .c and with its node.
+// node's Try it (core/node-try.js: its main.c); the MCP's try_it with an STM32's .c and with its node.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -95,25 +95,25 @@ let tmp;
 before(async () => { tmp = await scratchEnv('silinx-try-stm32-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-test('#7081 the MCP: try_routine with an STM32\'s .c, and with its node; built by clang here, no trust asked', { timeout: 300000 }, async () => {
+test('#7081 the MCP: try_it with an STM32\'s .c, and with its node; built by clang here, no trust asked', { timeout: 300000 }, async () => {
   const { handle } = await import('../server/mcp.js');
   const P = await import('../server/projects.js');
   let id = 0;
   const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result; return { text: r.content[0].text, data: r.structuredContent, isError: r.isError }; };
   assert.equal((await call('new_project', { name: 'st', board: 'nucleo-f401re' })).isError, false);
   await P.writeFile('st', 'nucleo/main.c', MAIN);
-  const r = await call('try_routine', { project: 'st', file: 'nucleo/main.c', routine: 'add', arguments: [200, 100] });
+  const r = await call('try_it', { project: 'st', file: 'nucleo/main.c', routine: 'add', arguments: [200, 100] });
   assert.equal(r.isError, false, r.text);
   assert.deepEqual(r.text.split('\n').filter(l => !/^\[End of untrusted/.test(l)), [`add(200, 100) returned 300 after ${r.data.cycles} cycle(s).`, 'Globals changed: total 0 → 200, hits 0 → 1.', 'Pins changed: none.']);
   assert.deepEqual([r.data.node, r.data.result, r.data.returned, r.data.warnings], ['nucleo', 300, true, []]);
-  const n = await call('try_routine', { project: 'st', node: 'nucleo', routine: 'led', arguments: [1] });
+  const n = await call('try_it', { project: 'st', file: 'nucleo/main.c', routine: 'led', arguments: [1] });
   assert.equal(n.isError, false, n.text);
   assert.equal(n.text.split('\n')[2], 'Pins changed: PA5 z → 1.');
-  const e = await call('try_routine', { project: 'st', file: 'nucleo/main.c', routine: 'add', arguments: [1] });
-  assert.deepEqual([e.isError, e.text], [true, 'try_routine: add takes 2 argument(s) (int a, int b), not 1']);
+  const e = await call('try_it', { project: 'st', file: 'nucleo/main.c', routine: 'add', arguments: [1] });
+  assert.deepEqual([e.isError, e.text], [true, 'try_it: add takes 2 argument(s) (int a, int b), not 1']);
   // (a warning of the compiler's: said after the lines)
   await P.writeFile('st', 'nucleo/main.c', `#warning check me\n${MAIN}`);
-  const w = await call('try_routine', { project: 'st', file: 'nucleo/main.c', routine: 'neg', arguments: [5] });
+  const w = await call('try_it', { project: 'st', file: 'nucleo/main.c', routine: 'neg', arguments: [5] });
   assert.equal(w.isError, false, w.text);
   assert.deepEqual(w.data.warnings, ['WARNING: nucleo/main.c:1:2: check me [-W#warnings]']);
   assert.equal(w.text.split('\n')[3], 'WARNING: nucleo/main.c:1:2: check me [-W#warnings]');

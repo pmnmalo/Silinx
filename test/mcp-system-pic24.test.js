@@ -71,13 +71,13 @@ test('#5484 simulate with controls on an Explorer 16/32: S3 pressed, R6 and the 
   await ok('write_file', { project: 'p', path: 'pic/explorer.hex', text: explorerHex() });
   await ok('write_file', { project: 'p', path: SYS, text: JSON.stringify({ format: 'silinx-system', version: 2, name: 'pic_board', nodes: [
     { id: 'pic', kind: 'mcu', board: 'explorer-1632', firmware: 'pic/explorer.hex', interfaces: [], x: 0, y: 0 }], links: [] }, null, 2) });
-  const s = await ok('simulate', { project: 'p', top: SYS, time_ns: 30e6, controls: [
+  const s = await ok('try_it', { project: 'p', bench: SYS, time_ns: 30e6, controls: [
     { node: 'pic', control: 'S3', on: true, at_ns: 5e6 }, { node: 'pic', control: 'R6', value: 0.25, at_ns: 5e6 }, { node: 'pic', control: 'TC1047A', value: 30, at_ns: 6e6 }] });
   assert.deepEqual(s.data.boards.pic.lcd, ['Silinx PIC24    ', 'Explorer 16/32  ']);
   assert.deepEqual([Object.entries(s.data.boards.pic.leds).filter(([, v]) => v > 0.5).map(([d]) => d), s.data.boards.pic.held, s.data.boards.pic.analog], [['D3', 'D4', 'D5'], { S3: true }, { R6: 0.25, TC1047A: 30 }]);
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
   assert.ok(s.text.split('\n').includes('pic\'s Explorer 16/32: LEDs D3 D4 D5; held S3; R6 at 25 %, 30 °C; LCD "Silinx PIC24" / "Explorer 16/32".'), s.text);
-  const bad = async (controls, message) => { const x = await call('simulate', { project: 'p', top: SYS, time_ns: 1e6, controls }); assert.deepEqual([x.isError, x.text], [true, `simulate: ${message}`]); };
+  const bad = async (controls, message) => { const x = await call('try_it', { project: 'p', bench: SYS, time_ns: 1e6, controls }); assert.deepEqual([x.isError, x.text], [true, `try_it: ${message}`]); };
   await bad([{ node: 'pic', control: 'S9', on: true }], 'controls[0]: no button, potentiometer nor temperature sensor \'S9\' nor a free port pin on pic\'s Explorer 16/32 (S3, S4, S5, S6, R6, TC1047A, RA0…)');
   await bad([{ node: 'pic', control: 'R6', value: 2 }], 'controls[0]: R6\'s value: its travel from 0 to 1');
   await bad([{ node: 'pic', control: 'TC1047A', value: 200 }], 'controls[0]: TC1047A\'s value: a temperature (°C) from -40 to 125');
@@ -88,12 +88,12 @@ test('#5880 regression: simulate with S5 held on an Explorer 16/32 whose program
   await ok('write_file', { project: 'p', path: 'pic/buttons.hex', text: buttonsHex() });
   await ok('write_file', { project: 'p', path: SYS, text: JSON.stringify({ format: 'silinx-system', version: 2, name: 'pic_buttons', nodes: [
     { id: 'pic', kind: 'mcu', board: 'explorer-1632', firmware: 'pic/buttons.hex', interfaces: [], x: 0, y: 0 }], links: [] }, null, 2) });
-  const held = await ok('simulate', { project: 'p', top: SYS, time_ns: 40e6, controls: [{ node: 'pic', control: 'S5', on: true, at_ns: 20e6 }] });
+  const held = await ok('try_it', { project: 'p', bench: SYS, time_ns: 40e6, controls: [{ node: 'pic', control: 'S5', on: true, at_ns: 20e6 }] });
   const lit = (r) => Object.entries(r.data.boards.pic.leds).filter(([, v]) => v > 0.5).map(([d]) => d);
   assert.deepEqual([lit(held), held.data.boards.pic.leds.D10, held.data.boards.pic.held], [['D7'], 0, { S5: true }]);
   assert.ok(held.text.split('\n').includes('pic\'s Explorer 16/32: LEDs D7; held S5; R6 at 50 %, 25 °C; LCD "" / "".'), held.text);
   assert.deepEqual([held.data.warnings, held.data.errors], [[], []]);
-  const free = await ok('simulate', { project: 'p', top: SYS, time_ns: 40e6, controls: [] });
+  const free = await ok('try_it', { project: 'p', bench: SYS, time_ns: 40e6, controls: [] });
   assert.deepEqual([lit(free), free.data.boards.pic.leds.D10], [['D10'], 1]);
 });
 

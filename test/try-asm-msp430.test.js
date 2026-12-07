@@ -3,7 +3,7 @@
 // start-up code (its program built by msp430-elf-gcc's as and ld, as its Build builds it): its registers and SR's flags,
 // the RAM it changed by its label, the pins, its cycles counted against TI's cycle tables; the registers' names in any
 // case; the errors (no such label, before any build; a register not an input; a program that does not build; a routine
-// that does not return); the node's Try it (its main.c, else its assembly); the MCP's try_routine with an MSP430's .s, .c
+// that does not return); the node's Try it (its main.c, else its assembly); the MCP's try_it with an MSP430's .s, .c
 // and node, built here, no trust asked, the compiler's warning said.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -138,7 +138,7 @@ void led(int on) { P1DIR |= BIT0; if (on) P1OUT |= BIT0; else P1OUT &= ~BIT0; }
 int main(void) { WDTCTL = WDTPW | WDTHOLD; for (;;) ; }
 `;
 
-test('#7082 the MCP: try_routine with an MSP430\'s .c, its node and its .s; built by msp430-elf-gcc here, no trust asked; the compiler\'s warning said', { timeout: 300000 }, async () => {
+test('#7082 the MCP: try_it with an MSP430\'s .c, its node and its .s; built by msp430-elf-gcc here, no trust asked; the compiler\'s warning said', { timeout: 300000 }, async () => {
   const { handle } = await import('../server/mcp.js');
   const P = await import('../server/projects.js');
   let id = 0;
@@ -146,25 +146,25 @@ test('#7082 the MCP: try_routine with an MSP430\'s .c, its node and its .s; buil
   const lines = t => t.split('\n').filter(l => !/^\[End of untrusted/.test(l));
   assert.equal((await call('new_project', { name: 'mt', board: 'msp-exp430g2et' })).isError, false);
   await P.writeFile('mt', 'g2et/main.c', C);
-  const r = await call('try_routine', { project: 'mt', file: 'g2et/main.c', routine: 'add', arguments: [200, 100] });
+  const r = await call('try_it', { project: 'mt', file: 'g2et/main.c', routine: 'add', arguments: [200, 100] });
   assert.equal(r.isError, false, r.text);
   assert.deepEqual(lines(r.text), [`add(200, 100) returned 300 after ${r.data.cycles} cycle(s).`, 'Globals changed: total 0 → 200.', 'Pins changed: none.']);
   assert.deepEqual([r.data.node, r.data.result, r.data.returned, r.data.warnings], ['g2et', 300, true, []]);
-  const n = await call('try_routine', { project: 'mt', node: 'g2et', routine: 'led', arguments: [1] });
+  const n = await call('try_it', { project: 'mt', file: 'g2et/main.c', routine: 'led', arguments: [1] });
   assert.equal(n.isError, false, n.text);
   assert.equal(lines(n.text)[2], 'Pins changed: P1.0 z → 1.');
-  const e = await call('try_routine', { project: 'mt', file: 'g2et/main.c', routine: 'add', arguments: [1] });
-  assert.deepEqual([e.isError, e.text], [true, 'try_routine: add takes 2 argument(s) (int a, int b), not 1']);
+  const e = await call('try_it', { project: 'mt', file: 'g2et/main.c', routine: 'add', arguments: [1] });
+  assert.deepEqual([e.isError, e.text], [true, 'try_it: add takes 2 argument(s) (int a, int b), not 1']);
   // (an assembly routine of the node's .s, built with its main.c as its Build builds them: no main of its own)
   await P.writeFile('mt', 'g2et/sub.s', ASM.replace(/\s+\.global main\nmain:.*\nspin:.*\n/, '\n'));
-  const a = await call('try_routine', { project: 'mt', file: 'g2et/sub.s', routine: 'add', registers: { R12: 2, R13: 3 } });
+  const a = await call('try_it', { project: 'mt', file: 'g2et/sub.s', routine: 'add', registers: { R12: 2, R13: 3 } });
   assert.equal(a.isError, false, a.text);
   assert.deepEqual(lines(a.text), ['add returned after 12 cycle(s).', 'Registers changed: R12 0x0002 → 0x0005.', 'Flags: V=0 N=0 Z=0 C=0.',
     'Memory changed: total+0 0x00 → 0x05, count+0 0x00 → 0x01.', 'Pins changed: none.']);
   assert.deepEqual([a.data.node, a.data.returned], ['g2et', true]);
   // (a warning of the compiler's: said after the lines)
   await P.writeFile('mt', 'g2et/main.c', `#warning check me\n${C}`);
-  const w = await call('try_routine', { project: 'mt', file: 'g2et/main.c', routine: 'add', arguments: [1, 2] });
+  const w = await call('try_it', { project: 'mt', file: 'g2et/main.c', routine: 'add', arguments: [1, 2] });
   assert.equal(w.isError, false, w.text);
   assert.deepEqual(w.data.warnings, ['WARNING: g2et/main.c:1:2: #warning check me [-Wcpp]']);
   assert.equal(lines(w.text)[3], 'WARNING: g2et/main.c:1:2: #warning check me [-Wcpp]');

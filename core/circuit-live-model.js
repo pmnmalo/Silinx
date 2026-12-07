@@ -134,7 +134,7 @@ export function coreModel(d) {
 }
 
 // A state diagram on the bench as a virtual chip (#7194, the project model #7189's phase 6): its module's part run by the
-// diagram's own engine (core/fsm.js stepFsm, the one simulate_drawing and Try it step), not by its generated HDL, with the
+// diagram's own engine (core/fsm.js stepFsm, the one try_it and Try it step), not by its generated HDL, with the
 // behaviour of that HDL (core/fsm-hdl.js), as a live model of core/circuit-live-model.js's shape: run(inputs) → outputs
 // ({ port: level }, a vector's bits port[i], the ports in lower case). Its state starts at its reset state (the HDL's
 // state_reg's initial value); on its clock's rising edge (its pin wired on the bench like any chip's: nothing drives it

@@ -1,0 +1,123 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// The MCP server's try_it (#7785, #2674): Try it runs whatever it is started on, as the interface's Try it does, through
+// the same functions. A drawing (`file`: an ASM chart, a state diagram, a schematic, a circuit) stepped as its Try it
+// steps it (server/mcp-simulate-drawing.js); a processor program's routine or function called (`file` and `routine`,
+// server/mcp-try-routine.js); a device (`device`: a bench's FPGA or microcontroller, a single device project's own) run
+// on its board, its controls set at their times, what its board shows said (server/mcp-system-sim.js, as the device's
+// Try it opens it: web/js/device-try.js, a processor board's with its bench); the whole bench (`bench`), every device the
+// Emulation Properties tick.
+import { toolError, PROJECT, STR } from './mcp-util.js';
+import * as P from './projects.js';
+import { MAX_CYCLES, tryDrawing } from './mcp-simulate-drawing.js';
+import { tryProgram } from './mcp-try-routine.js';
+import { TRY_CYCLES } from '../core/try-routine.js';
+import { TRY_PY_MS } from '../core/try-python.js';
+import { isSystemProject } from '../core/project-kind.js';
+import { systemFileOf } from '../core/system-doc.js';
+import { MODEL_NAMES, nodeModels } from '../core/system-models.js';
+
+// a drawing's file (its Try it steps it), else a program's (a routine called)
+const DRAWING = /\.(asm|fsm|sch|circ)\.json$/i;
+const PROGRAM = /\.(asm|s|S|c|ino|cpp|cc|cxx|py)$/;
+// the parameters of each target, those of another refused
+// the kinds of node that are devices, run on their boards
+const DEVICE_KINDS = ['fpga', 'mcu'];
+const OWN = {
+  drawing: ['cycles', 'ngspice'],
+  program: ['routine', 'arguments', 'registers', 'max_cycles', 'max_ms'],
+  board: ['controls', 'type', 'time_ns', 'pause', 'debug', 'model'],
+};
+
+// the project's System and the file it is read from: a multi-device project's bench, else a single device project's own
+// (its project file's, no bench: core/project-system.js)
+async function systemOfProject(name) {
+  const pj = await P.readProject(name);
+  if (isSystemProject(pj) && !pj.top) {
+    const file = systemFileOf(await P.fileTree(name));
+    if (!file) throw toolError(`the multi-device project '${name}' has no bench (bench.circ.json)`);
+    const { projectSystemOf } = await import('./system-plan.js');
+    let model;
+    try { ({ model } = await projectSystemOf(name)); } catch (e) { throw toolError(e.message); }
+    return { file, model, own: false };
+  }
+  const { projectSystem } = await import('../core/project-system.js');
+  const r = projectSystem(pj);
+  if (!DEVICE_KINDS.includes(r.model.nodes[0]?.kind)) throw toolError(`the project '${name}' has no device to try: its drawings are tried by their file`);
+  return { file: 'silinx.json', model: r.model, own: true };
+}
+
+// a device of the project run on its board (`id`), on its model `model` (an FPGA's of a bench); or the whole bench
+async function tryBoard(name, { device, bench, controls = [], type, time_ns: timeNs, pause = false, debug = [], model }) {
+  if (!Array.isArray(controls)) throw toolError('controls: a list of { node, control, on | value, at_ns }');
+  const ms = timeNs != null ? timeNs / 1e6 : undefined;
+  const { simulateSystem } = await import('./mcp-system-sim.js');
+  // (a System document of before, .sys.json, by its file: run as it is)
+  if (typeof bench === 'string') {
+    if (model != null) throw toolError('model: a device\'s (device), each bench\'s FPGA its Emulation Properties\' (set_process_properties emulate_nodes)');
+    return simulateSystem(name, bench, { ms, type, controls, pause, debug, as: 'Try it: bench' });
+  }
+  const s = await systemOfProject(name);
+  if (bench) {
+    if (model != null) throw toolError('model: a device\'s (device), each bench\'s FPGA its Emulation Properties\' (set_process_properties emulate_nodes)');
+    if (s.own) throw toolError(`bench: the project '${name}' is a single device's: try_it device ${s.model.nodes[0].id}`);
+    return simulateSystem(name, s.file, { ms, type, controls, pause, debug, as: 'Try it: bench' });
+  }
+  const n = s.model.nodes.find(x => x.id === device);
+  if (!n) throw toolError(`device: no device '${device}' in the project '${name}' (${s.model.nodes.filter(x => DEVICE_KINDS.includes(x.kind)).map(x => x.id).join(', ') || 'none'})`);
+  if (!DEVICE_KINDS.includes(n.kind)) throw toolError(`device: ${device} is a ${n.kind}, no device: its Try it is its file's (try_it file)`);
+  if (model != null) {
+    const ok = ['rtl', ...nodeModels(n)];
+    if (!ok.includes(model)) throw toolError(`model: ${device}'s models are ${ok.join(', ')}`);
+    if (s.own && model !== 'rtl') throw toolError(`model: a single device project's device is tried on its behavioral model (rtl); its ${MODEL_NAMES[model]} model by simulate's model`);
+  }
+  const as = `Try it: ${device}`;
+  if (s.own) return simulateSystem(name, `${s.file}#${device}`, { ms, type, controls, pause, debug, as, system: { file: s.file, system: s.model } });
+  // (a processor board's with its bench, as the interface's: core/processor-shield.js)
+  const { withShield } = await import('../core/processor-shield.js');
+  return simulateSystem(name, `${s.file}#${withShield(s.model, device).join(',')}`, { ms, type, controls, pause, debug, as, models: model == null ? null : model === 'rtl' ? {} : { [device]: model } });
+}
+
+export const TRY_IT_TOOLS = [
+  {
+    name: 'try_it', title: 'Try it',
+    description: 'Try it, as the interface\'s Try it. file: a drawing stepped (an ASM chart or state diagram edge by edge from reset: per cycle its state, outputs, path, next state; a schematic\'s inputs set: its outputs and pins; a circuit\'s steps: LEDs, probes, meters), or a processor program\'s routine or function called (registers or arguments: its result, what it changed, its cycles). device: a device on its board (a processor board with its bench), controls set at their times: what its board shows, its links\' bytes, its terminals. bench: every device of the bench (Emulation Properties).',
+    inputSchema: { type: 'object', properties: {
+      project: PROJECT,
+      file: STR('A drawing (.asm.json, .fsm.json, .sch.json, .circ.json) or a processor\'s program (.asm, .s, .c, .ino, .cpp, .py).'),
+      device: STR('A device\'s id (an FPGA, a microcontroller), run on its board.'),
+      bench: { type: ['boolean', 'string'], description: 'The whole bench (true; an old .sys.json by its file).' },
+      cycles: { type: 'array', maxItems: MAX_CYCLES, items: { type: 'object', additionalProperties: { type: ['integer', 'string'] } }, description: 'A drawing\'s inputs per clock cycle (a circuit: per step): { name: value }, an integer or binary digits; a circuit\'s 0 or 1, a sensor by id, after_us.' },
+      ngspice: { type: 'boolean', description: 'A circuit\'s analog parts run by ngspice too.' },
+      routine: STR('A program\'s routine label or function name.'),
+      arguments: { type: 'array', items: { type: ['number', 'string'] }, description: 'A function\'s arguments: numbers (C), Python\'s texts or numbers (.py).' },
+      registers: { type: 'object', description: 'A routine\'s input registers: { r24: 200 } (AVR), { W0: 5 } (PIC24), { R12: 5 } (MSP430), { r0: 5 } (STM32).' },
+      max_cycles: { type: 'integer', description: `Most cycles (default ${TRY_CYCLES}).` },
+      max_ms: { type: 'integer', description: `A .py function's most ms (default ${TRY_PY_MS}).` },
+      controls: { type: 'array', items: { type: 'object' }, description: '[{ node, control (btn0, sw3, S1, U1 °C, R6 0-1, D2 0|1|z, micro:bit ACCEL_X mg, MAG_X nT, SHAKE, LOGO, LIGHT, SOUND, TEMP), on | value, at_ns }].' },
+      type: { type: 'object', description: 'Terminals\' text typed at the start: { terminal: text }.' },
+      time_ns: { type: 'number', description: 'The run, in ns (default 100 ms).' },
+      pause: { type: 'boolean', description: 'Paused at the end: a processor\'s call stack, memory.' },
+      debug: { type: 'array', items: { type: 'string' }, description: 'Steps after the pause: into, over, out, continue, cursor:N.' },
+      model: { type: 'string', enum: Object.keys(MODEL_NAMES), description: 'An FPGA device\'s model (default: Emulation Properties\').' },
+    }, required: ['project'], additionalProperties: false },
+    annotations: { readOnlyHint: true },
+    async run(args) {
+      const { project: name, file, device, bench } = args;
+      const targets = [file !== undefined, device !== undefined, !!bench].filter(Boolean).length;
+      if (targets !== 1) throw toolError('file, device or bench: what is tried, one of them');
+      const kind = device !== undefined || bench ? 'board' : DRAWING.test(file) ? 'drawing' : PROGRAM.test(file) ? 'program' : null;
+      if (!kind) throw toolError(`file: '${file}' has no Try it: a drawing (.asm.json, .fsm.json, .sch.json, .circ.json) or a processor's program (.asm, .s, .c, .ino, .cpp, .py)`);
+      const wrong = Object.keys(args).filter(k => Object.entries(OWN).some(([t, ks]) => t !== kind && ks.includes(k)));
+      if (wrong.length) throw toolError(`${wrong.join(', ')}: not a ${kind === 'board' ? (bench ? 'bench' : 'device') : kind}'s`);
+      if (kind === 'drawing') {
+        if (!args.cycles) throw toolError('cycles: a drawing\'s inputs, one object per clock cycle (a circuit\'s per step)');
+        return tryDrawing(name, file, args.cycles, { ngspice: args.ngspice });
+      }
+      if (kind === 'program') {
+        if (!args.routine) throw toolError('routine: the label of the routine, or the name of the function, to call');
+        return tryProgram(name, args);
+      }
+      return tryBoard(name, args);
+    },
+  },
+];

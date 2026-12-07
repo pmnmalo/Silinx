@@ -7,7 +7,7 @@
 // STM32 (silinx-cortexm, core/system-sim-stm32.js) to the function's entry, then to its return (LR's return address):
 // its result (AAPCS, soft float: r0, r1:r0 for a double), the global variables it changed (by their C names, the ELF's
 // objects in the SRAM), the board's pins it changed, its cycles from its entry to its return. The code editor's Try it
-// (web/js/try-routine-ui.js) and the MCP's try_routine say the same lines (core/try-c.js cLines). Isomorphic module.
+// (web/js/try-routine-ui.js) and the MCP's try_it say the same lines (core/try-c.js cLines). Isomorphic module.
 import { cFunctions, cLines, TYPES } from './try-c.js';
 import { mcuBoard } from './system-doc.js';
 import { elfSymbols } from './elf-dwarf.js';

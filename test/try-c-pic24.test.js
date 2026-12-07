@@ -3,7 +3,7 @@
 // function called on the emulated PIC24 from its entry to its return: its result (an int, a long, a negative char, a
 // float, none), the globals and the pins it changed, its cycles, exactly; one that does not return; the refusals; built
 // on the local server by XC16 (its stand-in: test/fixtures/xc16-stub, whose program is try-stub.mjs's: XC16 is not in the
-// repository), its warnings said, a trusted project's only; the HTTP route the code editor calls, the MCP's try_routine.
+// repository), its warnings said, a trusted project's only; the HTTP route the code editor calls, the MCP's try_it.
 // With the real XC16 (this computer's, or its image: SILINX_TEST_COMPILERS, the ISE runner's nightly), the same C tried
 // (skipped, said why, when there is none and none was asked for).
 import { test, before, after } from 'node:test';
@@ -131,23 +131,23 @@ test('#6652 the code editor\'s route: POST /projects/:p/try-c, its body checked'
   } finally { await app.close(); }
 });
 
-test('#6652 the MCP\'s try_routine with a PIC24\'s C function: a trusted project\'s, its lines', { skip: WIN }, async () => {
+test('#6652 the MCP\'s try_it with a PIC24\'s C function: a trusted project\'s, its lines', { skip: WIN }, async () => {
   const { handle } = await import('../server/mcp.js');
   let id = 0;
   const call = async (n, args) => (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name: n, arguments: args } })).result;
   await call('tool_sets', { enable: ['verify'] });
   assert.equal((await call('new_project_from_example', { example: 'uart-fpga-pic24', name: 'tpm' })).isError, false);
   await P.writeFile('tpm', 'pic/main.c', `#warning check me\n${TRY_C}`);
-  const no = await call('try_routine', { project: 'tpm', file: 'pic/main.c', routine: 'add', arguments: [200, 100] });
+  const no = await call('try_it', { project: 'tpm', file: 'pic/main.c', routine: 'add', arguments: [200, 100] });
   assert.equal(no.isError, true);
-  assert.equal(no.content[0].text, 'try_routine: project \'tpm\' was made through the MCP server (by an assistant): XC16 runs only once you trust it (Trust Project, in the console when the project opens)');
+  assert.equal(no.content[0].text, 'try_it: project \'tpm\' was made through the MCP server (by an assistant): XC16 runs only once you trust it (Trust Project, in the console when the project opens)');
   await P.trustProject('tpm');
-  const r = await call('try_routine', { project: 'tpm', file: 'pic/main.c', routine: 'add', arguments: [200, 100] });
+  const r = await call('try_it', { project: 'tpm', file: 'pic/main.c', routine: 'add', arguments: [200, 100] });
   assert.equal(r.isError, false, r.content[0].text);
   assert.deepEqual(r.content[0].text.split('\n'), ['add(200, 100) returned 300 after 5 cycle(s).', 'Globals changed: count 0 → 1.', 'Pins changed: none.', 'WARNING: pic/main.c:1:2: #warning check me']);
   assert.deepEqual([r.structuredContent.result, r.structuredContent.node, r.structuredContent.cycles], [300, 'pic', 5]);
-  const wrong = await call('try_routine', { project: 'tpm', file: 'pic/main.c', routine: 'add', arguments: [1] });
-  assert.deepEqual([wrong.isError, wrong.content[0].text], [true, 'try_routine: add takes 2 argument(s) (int a, int b), not 1']);
+  const wrong = await call('try_it', { project: 'tpm', file: 'pic/main.c', routine: 'add', arguments: [1] });
+  assert.deepEqual([wrong.isError, wrong.content[0].text], [true, 'try_it: add takes 2 argument(s) (int a, int b), not 1']);
 });
 
 // ---- the real XC16: this computer's, or its image (SILINX_TEST_COMPILERS, test/compilers-lib.mjs) -----------------------

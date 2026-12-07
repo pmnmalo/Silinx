@@ -232,7 +232,7 @@ In the code editor of an Arduino's or a PIC24's assembly program, **Try it** (it
 panel under the code: choose a routine (one of the program's labels), type its input registers (`r24=200 r22=100`, a
 PIC24's `W0=5 W1=0x1F`) and **Call**. The routine is called on the emulated processor until it returns, nothing else to
 set up, and the panel says what it did: its cycles, the registers and flags it changed, the memory it wrote (by its
-label), the pins it changed. The AI assistant does the same with the MCP server's `try_routine`.
+label), the pins it changed. The AI assistant does the same with the MCP server's `try_it`.
 
 In an Arduino's sketch (.ino, .c, .cpp), **Try it** offers the file's functions instead (those whose parameters and result
 are numbers: char, int, long, their unsigned forms, bool, byte, float): type its arguments (`200, 100`) and **Call**. The
@@ -256,6 +256,8 @@ Processes: **Behavioral Model (RTL)** and those its board's toolchain makes (Pos
 Post-Place & Route), each made first when it is not made yet. A single device project's device has the same Try it in
 its row's menu. A program's routine or function is tried in its code editor, by the editor's own **Try it** (above); a
 drawing by its editor's.
+The AI assistant does the same with the MCP server's `try_it`: `device` the device on its board, its `controls` (a
+switch, a button, a pin) set at their times and what its board shows; `bench` the whole bench.
 
 ## Simulate: a stimulus and its assertions
 

@@ -5,7 +5,7 @@
 // a state or a transition not there, a file that is not a state diagram. set_fsm_look (#3883): a state's and a
 // transition's look set (the HDL unchanged), the same again (nothing written), a value refused (nothing written), back
 // to the default (no look in the file), Check's error on a look not valid written by write_file. A state diagram whose
-// conditions are in every notation of the logic operators (#3907), written by write_file: check_drawing, simulate_drawing.
+// conditions are in every notation of the logic operators (#3907), written by write_file: check_drawing, try_it.
 // A condition and an output's value kept as typed (#4888): oper == "000" not written again as 3'b000.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -141,7 +141,7 @@ test('#3907 a state diagram written in every notation of the logic operators: ch
   assert.deepEqual(JSON.parse((await ok('read_file', { project: 'nn', path: 'src/nn.fsm.json' })).text).transitions.map((t) => t.cond), typed);
   // simulated as the C-style form
   const cycles = [{ a: 1 }, { a: 1, b: 1 }, {}, { b: 1 }, {}, { a: 1 }, {}, { a: 1, b: 1 }, { b: 1 }];
-  const run = async (f) => (await ok('simulate_drawing', { project: 'nn', file: f, cycles })).data.cycles.map((c) => [c.state, c.outputs.z, c.next]);
+  const run = async (f) => (await ok('try_it', { project: 'nn', file: f, cycles })).data.cycles.map((c) => [c.state, c.outputs.z, c.next]);
   const want = await run('src/cs.fsm.json');
   assert.deepEqual(await run('src/nn.fsm.json'), want);
   assert.deepEqual(want.map((c) => c[0]), ['A', 'B', 'C', 'A', 'C', 'A', 'B', 'A', 'C']);

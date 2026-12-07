@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// Try it an MSP430 LaunchPad's C function or assembly routine on the local server (#7082): the MCP's try_routine with an
+// Try it an MSP430 LaunchPad's C function or assembly routine on the local server (#7082): the MCP's try_it with an
 // MSP430 node's .c or .s. Its program built by TI's msp430-elf-gcc in WebAssembly (@silinx/msp430-gcc, server/msp430-gcc.js),
 // as the browser edition's Build and Try it build it in the page's worker: a C function's with a caller in place of its
 // main (core/try-c-msp430.js buildMsp430Try, tryMsp430Function), an assembly routine's as its Build builds it

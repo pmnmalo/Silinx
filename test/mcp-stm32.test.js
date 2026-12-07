@@ -55,10 +55,10 @@ test('#6647 new_project with a Nucleo-F401RE: its starter; simulated once built,
   const c = await ok('check_drawing', { project: 'nu1', file: 'bench.circ.json' });
   assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings.map(w => w.message)], ['System nu1: 2 nodes, 0 links', [], []]);
   // (not built yet: built first, by clang-arm in WebAssembly, the project untrusted, #7787)
-  const none = await ok('simulate', { project: 'nu1', top: 'bench.circ.json', time_ns: 1e6, controls: [] });
+  const none = await ok('try_it', { project: 'nu1', bench: true, time_ns: 1e6, controls: [] });
   assert.equal(lines(none.text)[0], 'Building nucleo\'s firmware first (no nucleo/build/nucleo.hex yet)');
   const at = async (ms, controls = []) => {
-    const s = await ok('simulate', { project: 'nu1', top: 'bench.circ.json', time_ns: ms * 1e6, controls });
+    const s = await ok('try_it', { project: 'nu1', bench: true, time_ns: ms * 1e6, controls });
     assert.deepEqual([s.data.warnings, s.data.errors], [[], []], s.text);
     return s.data.boards.nucleo.pins.PA5;
   };

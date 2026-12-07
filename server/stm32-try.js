@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// Try it a C function of an STM32 node on the local server (#7081): the MCP's try_routine with an STM32's .c. Its program
+// Try it a C function of an STM32 node on the local server (#7081): the MCP's try_it with an STM32's .c. Its program
 // built by clang and ld.lld in WebAssembly (@silinx/clang-arm, in Node), as the browser edition's Build and Try it build
 // it in the page (core/stm32-clang.js), with a caller in place of its main (core/try-c-stm32.js buildStm32Try), and run on
 // the emulated STM32 (tryStm32Function); a routine of its .s (#7288) with its program built as its Build builds it

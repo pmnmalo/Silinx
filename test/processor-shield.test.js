@@ -112,7 +112,7 @@ async function wired(name, board, inPin, outPin, py) {
   return s;
 }
 const run = async (name, on) => {
-  const r = await ok('simulate', { project: name, top: BENCH_PATH, time_ns: 600e6, controls: on ? [{ node: 'bench', control: 'S1', on: true, at_ns: 100e6 }] : [] });
+  const r = await ok('try_it', { project: name, bench: BENCH_PATH, time_ns: 600e6, controls: on ? [{ node: 'bench', control: 'S1', on: true, at_ns: 100e6 }] : [] });
   assert.deepEqual([r.data.warnings, r.data.errors], [[], []], r.text);
   return [r.data.boards.bench.inputs, r.data.boards.bench.leds];
 };

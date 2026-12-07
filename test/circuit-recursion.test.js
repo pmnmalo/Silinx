@@ -1,7 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A circuit cannot hold itself through other circuits, at any depth (#7195, core/circuit-check.js circuitCycle,
 // circuitChipsOf): A holds B, B holds C, C holds A: A's Check says the cycle; a chain with no way back says nothing;
-// the server's projectHdl gives the project's circuits' chips (the MCP's check_drawing and simulate_drawing).
+// the server's projectHdl gives the project's circuits' chips (the MCP's check_drawing and try_it).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { circuitCycle, circuitChipsOf, checkCircuit } from '../core/circuit-check.js';

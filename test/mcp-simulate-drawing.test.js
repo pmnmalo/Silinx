@@ -1,4 +1,4 @@
-// The MCP server's simulate_drawing (server/mcp-simulate-drawing.js, #2880, #2674): an ASM chart and a state diagram
+// The MCP server's try_it (server/mcp-simulate-drawing.js, #2880, #2674): an ASM chart and a state diagram
 // stepped from their reset as their Try it panels step them (the same core functions: core/asm-sim.js, core/fsm.js),
 // its text and its data; a drawing with errors, inputs that are not the drawing's, a file that is not such a drawing.
 import { test, before, after } from 'node:test';
@@ -20,7 +20,7 @@ async function call(name, args = {}) {
   return { text: r.content[0].text, data: r.structuredContent, isError: r.isError };
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
-const fails = async (args, text) => { const r = await call('simulate_drawing', args); assert.equal(r.isError, true); assert.equal(r.text, `simulate_drawing: ${text}`); };
+const fails = async (args, text) => { const r = await call('try_it', args); assert.equal(r.isError, true); assert.equal(r.text, `try_it: ${text}`); };
 
 /** A small chart: a decision with a conditional output on each exit, a register, an active-low asynchronous reset. */
 const small = () => ({
@@ -37,10 +37,10 @@ const small = () => ({
   initial: 's1',
 });
 
-test('simulate_drawing: an ASM chart, cycle by cycle (its path, its Mealy outputs, its register, the reset)', async () => {
+test('try_it: an ASM chart, cycle by cycle (its path, its Mealy outputs, its register, the reset)', async () => {
   await ok('new_project', { name: 'a' });
   await ok('write_file', { project: 'a', path: 'xc3s250e/src/tiny.asm.json', text: JSON.stringify(small()) });
-  const r = await ok('simulate_drawing', { project: 'a', file: 'xc3s250e/src/tiny.asm.json', cycles: [{ go: 1, d: 2 }, {}, { go: 1 }, { d: '101' }, { rst_n: 0 }] });
+  const r = await ok('try_it', { project: 'a', file: 'xc3s250e/src/tiny.asm.json', cycles: [{ go: 1, d: 2 }, {}, { go: 1 }, { d: '101' }, { rst_n: 0 }] });
   assert.equal(r.text, [
     'tiny.asm.json from its reset, 5 clock cycle(s):',
     'cycle 0: state IDLE; inputs go=1 d=010 rst_n=1; outputs busy=0 y=01; registers n=000; path go → 1, [y = 1, n = d]; next state BUSY',
@@ -54,11 +54,11 @@ test('simulate_drawing: an ASM chart, cycle by cycle (its path, its Mealy output
   assert.equal(r.data.kind, 'asm');
 });
 
-test('simulate_drawing: the examples\' charts, as core/asm-sim.js and core/fsm.js simulate them', async () => {
+test('try_it: the examples\' charts, as core/asm-sim.js and core/fsm.js simulate them', async () => {
   await ok('new_project_from_example', { name: 'b', example: 'blinky-fpga' });
   const chart = JSON.parse((await ok('read_file', { project: 'b', path: 'basys2/src/speed_ctrl.asm.json' })).text);
   const cycles = Array.from({ length: 40 }, (_, k) => ({ faster: k % 7 < 4 ? 1 : 0, slower: k % 11 < 2 ? 1 : 0, tick: k % 3 === 0 ? 1 : 0 }));
-  const r = await ok('simulate_drawing', { project: 'b', file: 'basys2/src/speed_ctrl.asm.json', cycles });
+  const r = await ok('try_it', { project: 'b', file: 'basys2/src/speed_ctrl.asm.json', cycles });
   const json = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, asmSimValue(v)]));
   assert.deepEqual(r.data.cycles.map((c) => [c.state, c.outputs, c.registers, c.next]),
     simulateAsm(chart, cycles).map((c) => [c.state, json(c.outputs), json(c.registers), c.next]));
@@ -66,7 +66,7 @@ test('simulate_drawing: the examples\' charts, as core/asm-sim.js and core/fsm.j
   await ok('new_project_from_example', { name: 't', example: 'traffic-fpga' });
   const f = JSON.parse((await ok('read_file', { project: 't', path: 'basys2/src/traffic.fsm.json' })).text);
   const v = [{}, { req: 1, done: 1 }, { done: 1 }, { done: 1 }, { night: 1 }];
-  const t = await ok('simulate_drawing', { project: 't', file: 'basys2/src/traffic.fsm.json', cycles: v });
+  const t = await ok('try_it', { project: 't', file: 'basys2/src/traffic.fsm.json', cycles: v });
   assert.equal(t.data.kind, 'fsm');
   const name = (sid) => f.states.find((s) => s.id === sid).name;
   assert.deepEqual(t.data.cycles.map((c) => [c.state, c.outputs.phase, c.next]), simulateFsm(f, v).map((c) => [name(c.state), Number(c.outputs.phase), name(c.next)]));
@@ -74,7 +74,7 @@ test('simulate_drawing: the examples\' charts, as core/asm-sim.js and core/fsm.j
   assert.equal(t.text.split('\n')[1], 'cycle 0: state CARS; inputs req=0 done=0 night=0; outputs phase=000; no transition is true; next state CARS');
 });
 
-test('simulate_drawing: a drawing with errors is not simulated; inputs that are not its own; not such a drawing', async () => {
+test('try_it: a drawing with errors is not simulated; inputs that are not its own; not such a drawing', async () => {
   await ok('new_project', { name: 'e' });
   const m = small();
   m.edges = m.edges.filter((e) => !(e.from === 'd1' && e.port === 'false'));
@@ -86,18 +86,18 @@ test('simulate_drawing: a drawing with errors is not simulated; inputs that are 
   await fails({ ...f, cycles: [{ d: 8 }] }, 'cycle 0: d = 8 does not fit in 3 bit(s)');
   await fails({ ...f, cycles: [{ d: -1 }] }, 'cycle 0: d = -1: a non-negative integer or binary digits ("0101")');
   await fails({ ...f, cycles: [] }, 'cycles: one object of inputs per clock cycle, e.g. [{ "go": 1 }, { "go": 0 }]');
-  await fails({ project: 'e', file: 'xc3s250e/src/x.vhd', cycles: [{}] }, "'xc3s250e/src/x.vhd' is not an ASM chart, a state diagram, a schematic or a circuit (.asm.json, .fsm.json, .sch.json, .circ.json)");
+  await fails({ project: 'e', file: 'xc3s250e/src/x.vhd', cycles: [{}] }, "file: 'xc3s250e/src/x.vhd' has no Try it: a drawing (.asm.json, .fsm.json, .sch.json, .circ.json) or a processor's program (.asm, .s, .c, .ino, .cpp, .py)");
   await fails({ project: 'e', file: 'xc3s250e/src/none.asm.json', cycles: [{}] }, "no drawing 'xc3s250e/src/none.asm.json' in the project 'e'");
   const fsm = { name: 'z', inputs: [], outputs: [], states: [{ id: 's1', name: '', x: 0, y: 0, outputs: {} }], transitions: [], initial: 's1' };
   await ok('write_file', { project: 'e', path: 'xc3s250e/src/z.fsm.json', text: JSON.stringify(fsm) });
   await fails({ project: 'e', file: 'xc3s250e/src/z.fsm.json', cycles: [{}] }, 'ERROR: State has no name\nCorrect the errors of the diagram to simulate it.');
 });
 
-test('#7550 simulate_drawing of a bench with boards: its second line says they run in Emulate Bench, as Try it\'s console; none without', async () => {
+test('#7550 try_it of a bench with boards: its second line says they run in Emulate Bench, as Try it\'s console; none without', async () => {
   await ok('new_project_from_example', { example: 'uart-fpga-pico', name: 'try7550', start: 'multi' });
-  const s = await ok('simulate_drawing', { project: 'try7550', file: 'bench.circ.json', cycles: [{}] });
+  const s = await ok('try_it', { project: 'try7550', file: 'bench.circ.json', cycles: [{}] });
   assert.equal(s.text.split('\n')[1], 'Try it runs the circuit\'s own parts; its boards (pico, fpga) and their designs run in Emulate Bench (the Emulate task: Bench ▸ Emulate Bench)');
   await ok('new_project_from_example', { example: 'gates-circuit', name: 'try7550c', start: 'circuit' });
-  const c = await ok('simulate_drawing', { project: 'try7550c', file: 'bench.circ.json', cycles: [{}] });
+  const c = await ok('try_it', { project: 'try7550c', file: 'bench.circ.json', cycles: [{}] });
   assert.doesNotMatch(c.text, /Emulate Bench/);
 });

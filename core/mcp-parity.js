@@ -19,7 +19,6 @@ export const EXCEPTIONS = {
   updates: 'the check for a new release of Silinx is the interface\'s own (the MCP server runs the copy installed)',
   github: 'signing in to GitHub (its token, the user\'s credentials) is the user\'s, in the interface; the MCP server uses the account signed in',
   storage: 'where the browser edition keeps its projects (the browser\'s storage or a folder the user picks) is the user\'s choice; the MCP server\'s workspace is SILINX_WORKSPACE',
-  emulator: 'the Board Emulator is played by the user (its switches and buttons pressed live); its design\'s simulation: simulate, simulate_drawing',
 };
 
 /**
@@ -122,14 +121,15 @@ export const MENU_PARITY = {
   'Process > Run': ['run_process'],
   // (a call cancelled by its client: notifications/cancelled, #4734)
   'Process > Stop': { view: 'a run stopped: the MCP client cancels its call (notifications/cancelled)' },
-  'Tools > ASM State Machine Editor…': ['new_source', 'write_file', 'check_drawing', 'simulate_drawing'],
+  'Tools > ASM State Machine Editor…': ['new_source', 'write_file', 'check_drawing', 'try_it'],
   'Tools > FSM State Diagram Editor…': ['new_source', 'write_file', 'set_fsm outputs', 'set_fsm look', 'set_fsm condition'],
   'Tools > Boolean Algebra / Karnaugh Map…': ['new_source', 'write_file', 'related_view', 'set_output_logic'],
-  'Tools > Petri Net Editor…': ['new_source', 'write_file', 'simulate_drawing'],
+  'Tools > Petri Net Editor…': ['new_source', 'write_file', 'try_it'],
   'Tools > RTL Schematic': { view: VIEW },
   'Tools > I/O Pin Planning': ['pin_planning', 'check_constraints'],
   'Tools > Implemented Design (FPGA View)': { view: VIEW, tools: ['timing_paths'] },
-  'Tools > Board Emulator': { exception: EXCEPTIONS.emulator, tools: ['simulate', 'simulate_drawing'] },
+  // (a device tried on its board, its controls set at their times, #7785)
+  'Tools > Board Emulator': ['try_it'],
   'Tools > iMPACT (Configure Target Device)': ['program_board', 'program_prom', 'jtag_scan', 'bitstream_info'],
   // (its This project the project's device's, #6800: set_design_properties toolchain, set_process_properties programmer_tool
   // and cable, the same as Design Properties' and Process Properties')

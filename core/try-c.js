@@ -6,7 +6,7 @@
 // core/try-routine.js's routines) to the function's entry, then to its return (its return address, from its stack): its
 // result (avr-gcc's registers: r24, r25:r24, r25..r22), the global variables it changed (by their names, the ELF's
 // symbols), the board's pins it changed, its cycles from its entry to its return. The code editor's Try it
-// (web/js/try-routine-ui.js) and the MCP's try_routine say the same lines. Isomorphic module, no DOM.
+// (web/js/try-routine-ui.js) and the MCP's try_it say the same lines. Isomorphic module, no DOM.
 import { inoFunctions } from '../packages/silinx-avr-gcc/src/sketch.js';
 import { mcuBoard } from './system-doc.js';
 import { elfSymbols } from './elf-dwarf.js';

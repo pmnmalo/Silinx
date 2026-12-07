@@ -1,4 +1,4 @@
-// simulate_drawing of a schematic (server/mcp-simulate-schematic.js, #3827, #2674): Try it's live simulation through the
+// try_it of a schematic (server/mcp-simulate-schematic.js, #3827, #2674): Try it's live simulation through the
 // MCP server, a 4-bit register made from a 1-bit one (reg(3:0), place_instance) in VHDL and in Verilog: per cycle its
 // inputs set and its clock cycled, its output and the arrayed instance's pins (its copies' values side by side, the
 // clock and the enable ticked in its Shared pins) read, as core/schlive.js reads them; no warnings; not ticked, the
@@ -39,10 +39,10 @@ async function project(name, lang, shared = ['ce', 'c']) {
 }
 
 for (const lang of ['vhdl', 'verilog']) {
-  test(`#3827 simulate_drawing (${lang}): a schematic's reg(3:0) cycle by cycle, its pins its copies' values side by side`, async () => {
+  test(`#3827 try_it (${lang}): a schematic's reg(3:0) cycle by cycle, its pins its copies' values side by side`, async () => {
     const name = `s${lang}`;
     await project(name, lang);
-    const r = await ok('simulate_drawing', { project: name, file: 'src/top.sch.json', cycles: [{}, { d: 6, ce: 1 }, { d: '1001' }, { d: 3, ce: 1 }] });
+    const r = await ok('try_it', { project: name, file: 'src/top.sch.json', cycles: [{}, { d: 6, ce: 1 }, { d: '1001' }, { d: 3, ce: 1 }] });
     assert.deepEqual(r.text.split('\n'), [
       'top.sch.json: 4 clock cycle(s) of clk:',
       'cycle 0: inputs d=0000 ce=0; outputs q=xxxx; reg(3:0): d=0000 ce=0 c=0 q=xxxx',
@@ -58,9 +58,9 @@ for (const lang of ['vhdl', 'verilog']) {
 
 // Regression (#4486): the clock and the enable on 1-bit I/O markers, not ticked in Shared pins: shared by the copies all
 // the same (the simulation as when ticked), each said in a warning as Check says it (#4451)
-test('#4486 simulate_drawing: an arrayed instance\'s clock and enable on 1-bit markers, not ticked shared: shared, with a warning each', async () => {
+test('#4486 try_it: an arrayed instance\'s clock and enable on 1-bit markers, not ticked shared: shared, with a warning each', async () => {
   await project('w', 'vhdl', null);
-  const r = await ok('simulate_drawing', { project: 'w', file: 'src/top.sch.json', cycles: [{ d: 6, ce: 1 }] });
+  const r = await ok('try_it', { project: 'w', file: 'src/top.sch.json', cycles: [{ d: 6, ce: 1 }] });
   const warnings = [
     "reg(3:0): pin ce is shared by its 4 copies: its net 'ce' is 1 bit wide; tick it in Shared pins, or connect it to a 4-bit bus",
     "reg(3:0): pin c is shared by its 4 copies: its net 'clk' is 1 bit wide; tick it in Shared pins, or connect it to a 4-bit bus",
@@ -70,14 +70,14 @@ test('#4486 simulate_drawing: an arrayed instance\'s clock and enable on 1-bit m
     'cycle 0: inputs d=0110 ce=1; outputs q=0110; reg(3:0): d=0110 ce=1 c=0 q=0110']);
 });
 
-test('#3827 simulate_drawing of a schematic: its inputs checked, a schematic with an error not simulated', async () => {
+test('#3827 try_it of a schematic: its inputs checked, a schematic with an error not simulated', async () => {
   await project('e', 'vhdl');
-  const no = await call('simulate_drawing', { project: 'e', file: 'src/top.sch.json', cycles: [{ clk: 1 }] });
+  const no = await call('try_it', { project: 'e', file: 'src/top.sch.json', cycles: [{ clk: 1 }] });
   assert.equal(no.isError, true);
-  assert.equal(no.text, "simulate_drawing: cycle 0: 'clk' is not an input (the inputs: d, ce)");
+  assert.equal(no.text, "try_it: cycle 0: 'clk' is not an input (the inputs: d, ce)");
   // the register's source broken: why it cannot be simulated
   await ok('write_file', { project: 'e', path: 'src/reg1.vhd', text: REG.vhdl[1].replace('q <= d;', 'q <= ;') });
-  const bad = await call('simulate_drawing', { project: 'e', file: 'src/top.sch.json', cycles: [{}] });
+  const bad = await call('try_it', { project: 'e', file: 'src/top.sch.json', cycles: [{}] });
   assert.equal(bad.isError, true);
-  assert.match(bad.text, /^simulate_drawing: The schematic cannot be simulated:\nERROR: src\/reg1\.vhd:\d+: /);
+  assert.match(bad.text, /^try_it: The schematic cannot be simulated:\nERROR: src\/reg1\.vhd:\d+: /);
 });

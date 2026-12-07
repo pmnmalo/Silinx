@@ -1,7 +1,7 @@
 // Copyright 2026 Pedro Maló
 // SPDX-License-Identifier: AGPL-3.0-only
 // The MCP server and a state diagram's don't-care outputs (#4891): set_fsm_outputs takes X, "1X0", 3'b1x0 as written
-// (returned and saved so; its HDL made again, each language's don't care), Check has nothing to say, simulate_drawing
+// (returned and saved so; its HDL made again, each language's don't care), Check has nothing to say, try_it
 // shows X, and the diagram's ASM chart (convert_drawing, related_view) keeps them, and back (#4895). A hand-written
 // module's don't cares read by convert_module into its ASM chart and its state diagram (#5842).
 import { test, before, after } from 'node:test';
@@ -29,7 +29,7 @@ const machine = (lang) => ({
   transitions: [{ id: 't1', from: 'a', to: 'b', cond: 'go' }, { id: 't2', from: 'b', to: 'a', cond: '' }], initial: 'a',
 });
 
-test('#4891 set_fsm_outputs: a don\'t care as written (X, "1X0", 3\'b0x1), its HDL each language\'s; Check; simulate_drawing shows X; its ASM chart keeps it', async () => {
+test('#4891 set_fsm_outputs: a don\'t care as written (X, "1X0", 3\'b0x1), its HDL each language\'s; Check; try_it shows X; its ASM chart keeps it', async () => {
   for (const lang of ['vhdl', 'verilog']) {
     const pj = `dc${lang}`, F = 'src/dc.fsm.json', H = `src/dc.${lang === 'vhdl' ? 'vhd' : 'v'}`;
     await ok('new_project', { name: pj });
@@ -52,7 +52,7 @@ test('#4891 set_fsm_outputs: a don\'t care as written (X, "1X0", 3\'b0x1), its H
     // Check: no error, no warning
     assert.equal((await ok('check_drawing', { project: pj, file: F })).text, 'Process "Check State Diagram" of dc.fsm.json completed successfully.');
     // simulated: X
-    const s = await ok('simulate_drawing', { project: pj, file: F, cycles: [{ go: 0 }, { go: 1 }, {}] });
+    const s = await ok('try_it', { project: pj, file: F, cycles: [{ go: 0 }, { go: 1 }, {}] });
     assert.deepEqual(s.data.cycles.map((x) => [x.state, x.outputs]), [['A', { z: '1X0', y: 'X' }], ['A', { z: '0X1', y: 'X' }], ['B', { z: 0, y: 1 }]]);
     assert.match(s.text, /cycle 1: state A; inputs go=1; outputs z=0X1 y=X; transition t1; next state B/);
     // its ASM chart (#4895): the don't cares kept, Check clean, simulated as the diagram; and back
@@ -61,7 +61,7 @@ test('#4891 set_fsm_outputs: a don\'t care as written (X, "1X0", 3\'b0x1), its H
     const asm = JSON.parse((await ok('read_file', { project: pj, path: A })).text);
     assert.deepEqual(asm.nodes.filter((n) => n.actions?.length).map((n) => n.actions), [['z = "1X0"', 'y = X'], ['y = 1'], ["z = 3'b0x1"]]);
     assert.match((await ok('check_drawing', { project: pj, file: A })).text, /completed successfully\.$/);
-    const sa = await ok('simulate_drawing', { project: pj, file: A, cycles: [{ go: 0 }, { go: 1 }, {}] });
+    const sa = await ok('try_it', { project: pj, file: A, cycles: [{ go: 0 }, { go: 1 }, {}] });
     assert.deepEqual(sa.data.cycles.map((x) => [x.state, x.outputs]), [['A', { z: '1X0', y: 'X' }], ['A', { z: '0X1', y: 'X' }], ['B', { z: 0, y: 1 }]]);
     assert.match(sa.text, /cycle 1: state A; inputs go=1 rst=0; outputs z=0X1 y=X; path go → 1, \[z = 3'b0x1\]; next state B/);
     const v = await ok('related_view', { project: pj, path: F, view: 'asm' });
@@ -118,7 +118,7 @@ test('#5842 convert_module: a hand-written module\'s don\'t cares (\'-\', "1-0",
       if (to === 'asm') assert.deepEqual(d.nodes.filter((n) => n.actions?.length).map((n) => n.actions), [[`z = ${z}`], ['y = X']]);
       else assert.deepEqual(d.states.map((x) => x.outputs), [{ z }, { y: 'X' }]);
       assert.match((await ok('check_drawing', { project: pj, file: F })).text, /completed successfully\.$/);
-      const s = await ok('simulate_drawing', { project: pj, file: F, cycles: [{ go: 0 }, { go: 1 }, { go: 0 }] });
+      const s = await ok('try_it', { project: pj, file: F, cycles: [{ go: 0 }, { go: 1 }, { go: 0 }] });
       assert.deepEqual(s.data.cycles.map((x) => [x.state, x.outputs]), [['A', { z: '1X0', y: 0 }], ['A', { z: '1X0', y: 0 }], ['B', { z: 'XXX', y: 'X' }]]);
     }
   }
