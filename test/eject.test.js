@@ -62,3 +62,34 @@ test('#7193 the MCP: eject traffic\'s state diagram\'s VHDL, by the drawing then
   assert.equal(no.isError, true);
   assert.equal(no.text, "eject: basys2/src/top.vhd: no drawing's HDL to eject (give a drawing, or the HDL file made from it)");
 });
+
+test('#7725 a processor node\'s drawing\'s code ejected in its own language: C its names renamed, MicroPython its file\'s; no .vhd', async () => {
+  const { drawingC } = await import('../core/drawing-code.js');
+  const t = await fs.readFile(new URL('../examples/traffic-fpga/src/traffic.fsm.json', import.meta.url), 'utf8');
+  const c = drawingC('pic/traffic.fsm.json', t, { lang: 'c', board: 'explorer-1632' }).text;
+  const r = ejectHdl({ path: 'pic/traffic.c', text: `${c}// silinx-sync drawing:0123456789abcdef hdl:0123456789abcdef (generated from the drawing: edit it, not this file)\n`, lang: 'vhdl', module: 'traffic', drawing: 'pic/traffic.fsm.json', taken: ['traffic'], files: ['pic/traffic.c'] });
+  assert.deepEqual([r.path, r.module, r.code], ['pic/traffic_copy.c', 'traffic_copy', true]);
+  assert.equal(r.text.split('\n')[0], '// traffic_copy: ejected from pic/traffic.fsm.json\'s code (pic/traffic.c): a source of its own, no longer made from it');
+  assert.match(r.text, /\nvoid traffic_copy_init\(void\) \{/);
+  assert.match(r.text, /\nvoid traffic_copy_tick\(void\) \{/);
+  assert.doesNotMatch(r.text, /\bvoid traffic_(init|tick)\b|silinx-sync|^entity /m);
+  const py = drawingC('pico/traffic.fsm.json', t, { lang: 'micropython', board: 'pico' }).text;
+  const q = ejectHdl({ path: 'pico/traffic.py', text: py, lang: 'vhdl', module: 'traffic', drawing: 'pico/traffic.fsm.json' });
+  assert.deepEqual([q.path, q.text.split('\n')[0]], ['pico/traffic_copy.py', '# traffic_copy: ejected from pico/traffic.fsm.json\'s code (pico/traffic.py): a source of its own, no longer made from it']);
+  assert.equal(q.text.split('\n').slice(1).join('\n'), py);
+});
+
+test('#7725 the MCP: eject a PIC node\'s state diagram\'s C: pic/traffic_copy.c, its names renamed, no .vhd; the drawing and its C as they were', async () => {
+  await call('new_project_from_example', { example: 'uart-fpga-pic24', name: 'EjPic' });
+  const fsm = JSON.parse(await fs.readFile(new URL('../examples/traffic-fpga/src/traffic.fsm.json', import.meta.url), 'utf8'));
+  delete fsm.generatedFile;
+  assert.equal((await call('write_file', { project: 'EjPic', path: 'pic/traffic.fsm.json', text: JSON.stringify(fsm, null, 2) })).isError, false);
+  const c0 = await P.readFile('EjPic', 'pic/traffic.c');
+  const r = await call('eject', { project: 'EjPic', path: 'pic/traffic.fsm.json' });
+  assert.equal(r.isError, false, r.text);
+  assert.equal(r.text, 'pic/traffic.c ejected as pic/traffic_copy.c: a source of its own, no longer made from pic/traffic.fsm.json, its names traffic_copy_… so that both build.');
+  const tree = await P.fileTree('EjPic');
+  assert.ok(tree.includes('pic/traffic_copy.c') && !tree.some((f) => /traffic_copy\.vhd$/.test(f)), tree.join(', '));
+  assert.match(await P.readFile('EjPic', 'pic/traffic_copy.c'), /\nvoid traffic_copy_tick\(void\) \{/);
+  assert.equal(await P.readFile('EjPic', 'pic/traffic.c'), c0);
+});

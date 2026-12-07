@@ -7,7 +7,7 @@ import { designState } from './state-design.js';
 import { filesState } from './state-files.js';
 import { reloadProject } from './project.js';
 import { uiLog, commandError } from './console.js';
-import { ejectHdl } from '/core/eject.js';
+import { ejectHdl, ejectedText } from '/core/eject.js';
 
 /** Eject the HDL file `file` (made from a drawing). */
 export async function ejectFile(file) {
@@ -22,7 +22,7 @@ export async function ejectFile(file) {
     if (r.error) { commandError('Eject', r.error); return; }
     await api.writeFile(S.project.name, r.path, r.text);
     await reloadProject(false);
-    uiLog(`${file} ejected as ${r.path}: the module ${r.module}, a source of its own, no longer made from ${drawing} (Rename… names it).`, 'info');
+    uiLog(ejectedText(file, r, drawing, 'Rename… names it'), 'info');
     openFile(r.path);
   } catch (e) { commandError('Eject', e.message); }
 }
