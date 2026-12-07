@@ -53,14 +53,21 @@ export const sketchSources = (files, id) => [...new Set([...firmwareSources(file
 export const pic24PlanSources = (files, id) => [...new Set([...pic24Sources(files, id),
   ...files.filter(f => relInNode(f, id) != null && REACTIVE_KINDS.includes(drawingKind(f)))])].sort();
 
+/** Where a node's build record is (#7787: the local server's and the browser edition's): its build's folder, an FPGA
+ *  node's build/nodes/<id>/, a microcontroller's firmware/ in it. */
+export const buildRecordPath = node => `build/nodes/${node.id}/${mcuBoard(node.board) ? 'firmware/' : ''}built-from.json`;
+
 /** The record of a node's build (`hashes`: each source's hash): { node (describedNode's), sources: { path: hash } }. */
 export function buildRecord(node, sources, hashes = {}) {
   return { node: describedNode(node), sources: Object.fromEntries(sources.map(f => [f, hashes[f] ?? null])) };
 }
 
 // why a node built from `record` is out of date with `sources` (their hashes `hashes`), or null: up to date
+/** An image there with no record of what it was built from (made outside Silinx, or before its records): its reason. */
+export const NO_RECORD = 'its last build left no record of its sources';
+
 function staleness(node, record, sources, hashes) {
-  if (!record || typeof record !== 'object' || !record.sources) return 'its last build left no record of its sources';
+  if (!record || typeof record !== 'object' || !record.sources) return NO_RECORD;
   const was = record.sources;
   for (const f of sources) {
     if (!(f in was)) return `${f} is new since its last build`;
@@ -129,7 +136,8 @@ export function nodeStm32(node, files) {
 // a built entry's state from its image and its record
 function withState(e, n, { hashes, records, exists }) {
   if (!exists.has(e.image)) return { ...e, state: 'not built', reason: `no ${e.image} yet` };
-  const stale = staleness(n, records[n.id], e.sources, hashes);
+  // (its firmware the image its build makes when it names none, as its record says it, #7787)
+  const stale = staleness(!n.firmware && FIRMWARE_BUILDS.includes(e.build) ? { ...n, firmware: e.image } : n, records[n.id], e.sources, hashes);
   return stale ? { ...e, state: 'out of date', reason: stale } : { ...e, state: 'up to date', reason: null };
 }
 
@@ -219,6 +227,18 @@ export function systemBuildPlan(sys, { files = [], hashes = {}, records = {}, ex
 
 /** Whether Build builds the entry: it has a build and is not up to date (`force`: up to date too, a node's own Build). */
 export const needsBuild = (e, force = false) => !!e.build && (force || e.state !== 'up to date');
+
+/** The builds of a microcontroller's firmware made before it runs (#7787: Emulate, Simulate Bench, the MCP's simulate). */
+const FIRMWARE_BUILDS = ['avr-gcc', 'arduino-cli', 'avr-asm', 'pic24-asm', 'xc16', 'stm32', 'msp430'];
+
+/** The plan's microcontroller entries whose firmware is built before they run (#7787): Silinx builds it, and it is not
+ *  built, or out of date by the record of its last build (an image with no record, a .hex written by hand or made before
+ *  the records, runs as it is: never overwritten unasked); `ids`: the nodes that run, or null: every one. */
+export const firmwareFirst = (plan, ids = null) => plan.nodes.filter(e => FIRMWARE_BUILDS.includes(e.build)
+  && (!ids || ids.includes(e.id)) && needsBuild(e) && e.reason !== NO_RECORD);
+
+/** The console's line of a node's firmware built before it runs (#7787): `Building uno's firmware first (no uno/blinky.hex yet)`. */
+export const firmwareFirstLine = e => `Building ${e.id}'s firmware first (${e.reason})`;
 
 const BUILDS = { silinx: 'built by the Silinx toolchain', 'avr-gcc': 'compiled by Silinx\'s avr-gcc', 'arduino-cli': 'compiled by arduino-cli', 'avr-asm': 'assembled by Silinx\'s AVR assembler', xc16: 'compiled by XC16', 'pic24-asm': 'assembled by silinx-pic24\'s assembler', stm32: 'compiled by arm-none-eabi-gcc (in the browser, clang)', msp430: 'compiled by Silinx\'s msp430-elf-gcc' };
 

@@ -17,6 +17,8 @@ const docTitle = (sys, nodes) => (nodes?.length === 1 ? `Simulate (${sys.name}: 
 /** The System of `path` simulated, its nodes `nodes` (undefined: the Simulation Properties'); its view, or null. */
 export async function openSystemSimulation(path, { nodes } = {}) {
   if (!systemsOn()) { logError(`cannot simulate ${path}: ${SYSTEMS_OFF}`); return null; }
+  // (its microcontrollers' firmware built first when not built or out of date, #7787: the examples ship none)
+  if (!await (await import('./firmware-first.js')).buildFirmwareFirst(path, nodes ?? null)) return null;
   const id = `syssim:${path}`, pj = S.project.name;
   let r;
   try { r = readSystem(await api.readFile(pj, path), { path, project: pj }); } catch (e) { logError(`${runName('Simulate', nodes)}: ${path}: ${e.message}`); return null; }

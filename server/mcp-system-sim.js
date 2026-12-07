@@ -119,7 +119,11 @@ export async function systemRun(name, top, { ms, controls = null, debug = false 
   const cut = runningSystem(pinned.system, ids, { circuits: await circuitsOf(name, r.system) });
   if (cut.error) throw toolError(`top: ${cut.error}`);
   const said = [...pinned.problems.map(p => p.message), ...cut.warnings].map(w => `WARNING: ${runName(controls ? 'Emulate' : 'Simulate', ids)}: ${w}`);
-  const sys = cut.system;
+  // (its microcontrollers' firmware built first when not built or out of date, #7787: the examples ship none)
+  const first = await (await import('./firmware-first.js')).buildFirmwareFirst(name, cut.system, ids);
+  if (first.error) throw toolError(`${[...first.lines, ''].join('\n')}${runName(controls ? 'Emulate' : 'Simulate', ids)}: ${first.error}`);
+  said.unshift(...first.lines);
+  const sys = { ...cut.system, nodes: cut.system.nodes.map(n => (first.firmware[n.id] && !n.firmware ? { ...n, firmware: first.firmware[n.id] } : n)) };
   const { ports, designs } = await modulesOf(name, sys);
   // (Emulate Bench's: each FPGA node's model, its Emulation Properties', #5612; read from its node's build)
   const models = controls ? await modelNetlists(name, sys, emulateModelsOf(pj, sys)) : {};

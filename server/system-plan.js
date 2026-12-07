@@ -9,14 +9,13 @@ import * as P from './projects.js';
 import { projectSystem } from '../core/project-system.js';
 import { systemFileOf, isSystemFile, isNodePart } from '../core/system-doc.js';
 import { flattenBench } from '../core/bench-flatten.js';
-import { buildRecord, systemBuildPlan } from '../core/system-plan.js';
+import { buildRecord, buildRecordPath, systemBuildPlan } from '../core/system-plan.js';
 import { withNodePins } from '../core/system-constraints.js';
 import { constraintsTexts } from './system-constraints.js';
 import { systemTexts } from './system-texts.js';
 
-const RECORD = 'built-from.json';
-/** Where a node's record is: its build's folder (an FPGA node's build/nodes/<id>/, a microcontroller's firmware/ in it). */
-const recordPath = node => `build/nodes/${node.id}/${node.kind === 'fpga' ? '' : 'firmware/'}${RECORD}`;
+// where a node's record is (core/system-plan.js buildRecordPath: an FPGA node's build/nodes/<id>/, a microcontroller's firmware/ in it)
+const recordPath = buildRecordPath;
 
 /** The files' hashes (the project `name`'s paths `files`): { path: the first 16 hex digits of its SHA-256 }. */
 async function fileHashes(name, files) {

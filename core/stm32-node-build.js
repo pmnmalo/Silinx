@@ -16,14 +16,14 @@ import { writeHex } from '../packages/silinx-cortexm/src/image.js';
 
 /**
  * The node `node`'s program `prog` (nodeStm32's) built: `read(path)` a source's text, `run(tool, args, tree)` clang's or
- * ld.lld's step (stm32ClangBuild's runner). { ok, lines (the console's), hex (the firmware's text), elf (bytes), memory }
+ * ld.lld's step (stm32ClangBuild's runner); `where` the console's (#7787: the local server's, in WebAssembly). { ok, lines (the console's), hex (the firmware's text), elf (bytes), memory }
  * or { ok: false, lines, error }.
  */
-export async function buildStm32Node(node, prog, read, run) {
+export async function buildStm32Node(node, prog, read, run, { where = 'in this browser' } = {}) {
   const b = mcuBoard(node.board), lines = [];
   const build = stm32Program(prog.part, prog.sources, { dir: node.id, name: node.id });
   if (build.error) return { ok: false, lines, error: build.error };
-  lines.push(`System node ${node.id}: its program (${build.units.length} C and assembly file(s) of ${node.id}/) for the ${b.mcu} (${b.name}), by clang and lld in this browser.`);
+  lines.push(`System node ${node.id}: its program (${build.units.length} C and assembly file(s) of ${node.id}/) for the ${b.mcu} (${b.name}), by clang and lld ${where}.`);
   const texts = Object.fromEntries(await Promise.all(prog.sources.map(async f => [f, await read(f)])));
   const r = await stm32ClangBuild(build, texts, run);
   lines.push(...r.errors, ...r.warnings);

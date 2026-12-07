@@ -56,6 +56,8 @@ async function modelNetlists(sys, models, name) {
  *  nodes that run (null: every node); `as`: its title's process ('Try it': a device's Try it, #7785). */
 export async function openSystemEmulator(path, model = null, { nodes = null, models = null, as = 'Emulate' } = {}) {
   if (!systemsOn()) { logError(`cannot emulate ${path}: ${SYSTEMS_OFF}`); return; }
+  // (its microcontrollers' firmware built first when not built or out of date, #7787: the examples ship none)
+  if (!await (await import('./firmware-first.js')).buildFirmwareFirst(path, nodes)) return;
   const id = `sysemu:${path}`;
   const pj = S.project.name;
   let sys = model?.();

@@ -58,6 +58,13 @@ const serialPin = p => (p === 'not connected in the UCF' ? 'não ligado no UCF' 
 const DIGITS = 'Cada dígito do mostrador mantém o último padrão que mostrou entre os seus refrescamentos, como o seu olho faz na placa real.';
 
 export const CONSOLE_PT_PATTERNS = [
+  // (a microcontroller's firmware built before it runs, #7787: web/js/firmware-first.js; its plan's reason, core/system-plan.js)
+  [/^Building (\S+)'s firmware first \((.+)\)$/, (m, id, why) => `A construir primeiro o firmware de ${id} (${t(why)})`],
+  [/^no (\S+) yet$/, 'ainda não há $1'],
+  [/^its last build left no record of its sources$/, 'a sua última construção não deixou registo das suas fontes'],
+  [/^(\S+) (changed|is new|was removed) since its last build$/, (m, f, w) => `${f} ${{ changed: 'mudou', 'is new': 'é novo', 'was removed': 'foi removido' }[w]} desde a sua última construção`],
+  [/^its (\w+) changed since its last build$/, 'o seu $1 mudou desde a sua última construção'],
+  [/^(\S+): its firmware (\S+) did not build: the run does not start$/, '$1: o seu firmware $2 não foi construído: a execução não começa'],
   // (a drawing's missing code clicked, #7708: web/js/drawing-target-ui.js)
   [/^(\S+): its (\S+) not made: it has errors: (.+)$/, (m, p, l, why) => `${p}: o seu ${l} não gerado: tem erros: ${t(why)}`],
   [/^(\S+): its (\S+) not made$/, '$1: o seu $2 não gerado'],

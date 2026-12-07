@@ -11,20 +11,7 @@ import { nodeStm32 } from '../core/system-plan.js';
 import { isStm32Board, buildStm32Try, tryStm32Function, TRY_STM32_CYCLES } from '../core/try-c-stm32.js';
 import { buildStm32Asm } from '../core/try-asm-stm32.js';
 import { tryRoutine, TRY_CYCLES } from '../core/try-routine.js';
-
-const decoder = new TextDecoder();
-
-// @silinx/clang-arm's commands as core/stm32-clang.js's runner: { tree, output, ok }
-async function clangHere(tool, args, tree) {
-  const { commands } = await import('@silinx/clang-arm');
-  let output = '';
-  const o = { stdout: b => { if (b) output += decoder.decode(b); }, stderr: b => { if (b) output += decoder.decode(b); } };
-  try {
-    return { tree: await commands[tool](args, tree, o), output, ok: true };
-  } catch (e) {
-    return { tree, output: `${output}${e.code === undefined ? e.message : ''}`, ok: false };
-  }
-}
+import { clangHere } from './stm32-node-build.js';
 
 /**
  * The function `fn` of the STM32 node's C file `file` (a project's path) of the project `name` called with `args`
