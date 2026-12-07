@@ -15,7 +15,7 @@ const KINDS = [
   // a schematic's (#6854): its editor's Check, the netlist's problems and its HDL generation's (web/js/sch-check.js), in
   // its language, with the project's modules
   { re: /\.sch\.json$/i, what: 'Check Schematic', check: async (m, ctx) => { const S = await import('../core/schdoc.js'); const modules = ctx.modules ?? {}; const doc = S.normalizeDoc(m, { modules }); return S.generateHdl(doc, { lang: doc.lang, modules }).diagnostics; } },
-  { re: /\.circ\.json$/i, what: 'Check Circuit', check: async (m, ctx) => (await import('../core/circuit-check.js')).checkCircuit((await import('../core/circuit.js')).normalizeCircuit(m), undefined, { modules: ctx.modules ?? null, runner: ctx.runner ?? null, path: ctx.path ?? null }) },
+  { re: /\.circ\.json$/i, what: 'Check Circuit', check: async (m, ctx) => (await import('../core/circuit-check.js')).checkCircuit((await import('../core/circuit.js')).normalizeCircuit(m), undefined, { modules: ctx.modules ?? null, runner: ctx.runner ?? null, path: ctx.path ?? null, bench: ctx.bench ?? null }) },
 ];
 // the item a message is about (the editor selects it when the message is clicked)
 const itemOf = d => d.ref?.id ?? d.nodeId ?? d.state ?? d.transition ?? null;

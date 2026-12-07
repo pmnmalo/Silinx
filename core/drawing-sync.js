@@ -9,6 +9,7 @@
 import { systemFileOf } from './system-doc.js';
 import { compile } from './compile.js';
 import { circuitPartModules } from './circuit-modules.js';
+import { benchModule } from './bench-flatten.js';
 import { attachSymbols, isSymbolFile, modulesFromLibrary } from './schdoc.js';
 import { VIEW_RE, definesModule, drawingInLanguage, drawnHdlClash, drawnHdlPath, modelLanguage, viewHdl } from './view-hdl.js';
 import { isDesignOnly, isSystemProject, ownBench } from './project-kind.js';
@@ -55,7 +56,8 @@ export async function projectHdl(P, name) {
   const circs = {};
   for (const f of (await P.fileTree(name)).filter((x) => /\.circ\.json$/i.test(x))) circs[f] = await P.readFile(name, f).catch(() => '');
   // (a circuit's chip run by the circuit simulation, its sub-circuits to any depth, #7195)
-  return { modules: await projectModules(P, name), runner: withDrawingModels(modelRunners(lib), { ...fsms, ...circs }), circuitChips: circuitChipsOf(circs) };
+  // (the bench's module, #7780: a chip of it said by the Check)
+  return { modules: await projectModules(P, name), runner: withDrawingModels(modelRunners(lib), { ...fsms, ...circs }), circuitChips: circuitChipsOf(circs), bench: benchModule(circs) };
 }
 
 /** The project's symbol files: { path: text }. */

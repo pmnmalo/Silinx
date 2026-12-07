@@ -119,6 +119,9 @@ export const SYMBOL_TOOLS = [
     async run({ project: name, path: rel, module, name: iname, x, y, rot = 0, connect = {}, width, shared }) {
       const { doc, modules } = await openSchematic(name, rel);
       const [sd, { instName, renameError }, { arrayOf, withArrayWidth, sharedList }] = await Promise.all([import('../core/schdoc.js'), import('../core/schname.js'), import('../core/sch-array.js')]);
+      // (the project's bench: its root, never a module, #7780)
+      const { benchModule, BENCH_NOT_MODULE } = await import('../core/bench-flatten.js');
+      if (String(module).toLowerCase() === benchModule({ 'bench.circ.json': await P.readFile(name, 'bench.circ.json').catch(() => '') })) throw toolError(`${module}: ${BENCH_NOT_MODULE}`);
       const m = sd.findMod(modules, module);
       if (!m) throw toolError(`no module '${module}' in the project's sources`);
       if (m.name.toLowerCase() === String(doc.name).toLowerCase()) throw toolError(`'${m.name}' is the schematic's own module: it cannot hold an instance of itself`);

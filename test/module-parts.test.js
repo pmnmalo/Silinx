@@ -106,3 +106,25 @@ for (const lang of ['vhdl', 'verilog']) {
     } finally { setModuleParts([]); }
   });
 }
+
+test('#7780 the project\'s bench is no part: left out of the modules\' parts, refused placed, a chip of it the Check\'s error', async () => {
+  const { benchModule, BENCH_NOT_MODULE } = await import('../core/bench-flatten.js');
+  const { subCircuitRefusal } = await import('../core/bench-flatten.js');
+  const bench = { ...newCircuit('bench'), parts: [{ id: 'A1', type: 'arduino-uno', x: 0, y: 0, label: 'uno' }] };
+  assert.equal(BENCH_NOT_MODULE, "the project's bench is its root, not a module: no circuit nor schematic holds it");
+  assert.deepEqual([benchModule({ 'bench.circ.json': JSON.stringify(bench) }), benchModule({ 'bench.circ.json': bench }), benchModule({}), benchModule({ 'bench.circ.json': '{' })], ['bench', 'bench', null, null]);
+  // (its module, the interface's (its drawing its file) and its HDL at the root's: no part; a circuit named bench elsewhere one)
+  const text = generateCircuit(bench, 'vhdl', { source: 'bench.circ.json' }).code, other = generateCircuit({ ...bench, name: 'bench2' }, 'vhdl', { source: 'bench2.circ.json' }).code;
+  const mods = { bench: { name: 'bench', ports: [], file: 'bench.circ.json' }, benchv: { name: 'benchv', ports: [], file: 'bench.vhd' }, bench2: { name: 'bench2', ports: [], file: 'src/bench2.vhd' } };
+  const r = moduleParts(mods, { sources: { 'bench.circ.json': text, 'bench.vhd': text, 'src/bench2.vhd': other } });
+  assert.deepEqual([r.defs.map((d) => d.type), r.skipped], [['module:bench2'], [{ module: 'bench', reason: BENCH_NOT_MODULE }, { module: 'benchv', reason: BENCH_NOT_MODULE }]]);
+  // (placed in a circuit, on the bench itself: refused)
+  const texts = { 'bench.circ.json': JSON.stringify(bench) };
+  assert.equal(subCircuitRefusal('module:bench', newCircuit('xpto'), 'fpga/xpto.circ.json', texts, { inBench: false }), `bench: ${BENCH_NOT_MODULE}`);
+  assert.equal(subCircuitRefusal('module:Bench', bench, 'bench.circ.json', texts), `Bench: ${BENCH_NOT_MODULE}`);
+  // (a circuit holding one already: the Check's error, not a part missing)
+  const m = normalizeCircuit({ ...newCircuit('xpto'), parts: [{ id: 'U1', type: 'module:bench', x: 0, y: 0 }] });
+  const errs = checkCircuit(m, undefined, { bench: 'bench' }).filter((d) => d.severity === 'error').map((d) => d.message);
+  assert.deepEqual(errs, [`U1 (bench): ${BENCH_NOT_MODULE}`]);
+  assert.deepEqual(checkCircuit(m).filter((d) => d.severity === 'error').map((d) => d.message), ["U1: no part 'module:bench' in the library"]);
+});
