@@ -72,3 +72,16 @@ test('#7189 the MCP: an FPGA example with no board, its chip\'s settings set by 
   assert.equal(sim.isError, false, sim.text);
   assert.match(sim.text, /^Simulation of <tb_top> stopped at 1000 ns\./);
 });
+
+test('#7657 a multi-device project\'s System read from its bench keeps a device\'s own chip: its node, no board, its chip; shown with it', async () => {
+  const { benchPartDef, readSystem } = await import('../core/system-doc.js');
+  const { projectNodes } = await import('../core/project-nodes.js');
+  assert.deepEqual(benchPartDef(CHIP), { kind: 'chip' });
+  assert.equal(benchPartDef('chip:nonsense'), null);
+  const text = JSON.stringify(bench([{ id: 'U1', type: CHIP, x: 0, y: 0, label: 'fpga', module: 'uart', lang: 'vhdl' }, { id: 'X1', type: 'explorer-1632', x: 30, y: 0, label: 'pic' }]));
+  const sys = readSystem(text, { path: BENCH_PATH }).system;
+  assert.deepEqual(sys.nodes.map((n) => [n.id, n.kind, n.board ?? null, n.chip ?? null]), [['fpga', 'fpga', null, 'xc3s250e-cp132'], ['pic', 'mcu', 'explorer-1632', null], ['bench', 'circuit', null, null]]);
+  const pj = { name: 'p', kind: 'system', board: null, device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, files: [] };
+  const n = projectNodes(pj, { files: [BENCH_PATH, 'fpga/uart.vhd'], texts: { [BENCH_PATH]: text } }).nodes.find((x) => x.id === 'fpga');
+  assert.deepEqual([n.kind, n.board, n.chip, n.module, n.folder], ['fpga', null, 'xc3s250e-cp132', 'uart', 'fpga']);
+});

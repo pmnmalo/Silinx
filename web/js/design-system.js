@@ -78,7 +78,9 @@ const BENCH_NODE = { nodes: [{ id: 'bench', kind: 'circuit', circuit: BENCH_PATH
 
 /** The devices of the open multi-device project (#7547: the console's line as it opens): their ids, its bench's and
  *  instruments' left out (a node on a board, or a device's own chip); [] for another project. */
-export const systemDevices = () => (systemProject() ? shownNodes().nodes.filter(n => n.board || n.device).map(n => n.id) : []);
+// a device's own chip's meta (#7657): its part and package, XC3S250E CP132
+const chipMeta = (chip) => String(chip).toUpperCase().replace(/-([A-Z]+\d+[A-Z]*)$/, ' $1');
+export const systemDevices = () => (systemProject() ? shownNodes().nodes.filter(n => n.board || n.device || n.chip).map(n => n.id) : []);   // (a chip's too, #7657)
 
 /** The folder of the open multi-device project's first microcontroller node (#5488: its id), or null. */
 export const mcuFolder = () => (systemProject() ? shownNodes().nodes.find(n => n.kind === 'mcu')?.id ?? null : null);
@@ -256,7 +258,7 @@ function systemRow(treeItem, select, project = null) {
   const lone = rows.kind === 'node' ? nodes.filter(n => n.files?.includes(BENCH_PATH) && !assemblies.some(a => a.node === n.id)).flatMap(n => n.files) : [];
   const single = rows.board ? nodes.find(n => n.id === rows.board) : null;
   // (a single device project's board opens its program, not the System, #6314: its first row's, a source before its firmware)
-  const nodeRow = (n, cls) => { const it = treeItem({ label: n.id, meta: n.board ? `(${boardName(n)})` : '', ico: NODE_ICON[n.kind] || 'system', open: true, key: `node:${f}:${n.id}`, cls, tags: sourceTags(n, n.id), badges: langBadge(n, n.vhdlStandard, (e) => nodeMenu(e, n)),
+  const nodeRow = (n, cls) => { const it = treeItem({ label: n.id, meta: n.board ? `(${boardName(n)})` : n.chip ? `(${chipMeta(n.chip)})` : '', ico: NODE_ICON[n.kind] || 'system', open: true, key: `node:${f}:${n.id}`, cls, tags: sourceTags(n, n.id), badges: langBadge(n, n.vhdlStandard, (e) => nodeMenu(e, n)),
     onSelect: () => select(nodeSel(f, n)),
     // (its part on the bench, selected and shown, #7569)
     onOpen: () => import('./device-menu.js').then(m => m.deviceProperties(n)), onContext: e => nodeMenu(e, n) }); return it; };

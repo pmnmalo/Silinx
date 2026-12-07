@@ -20,7 +20,7 @@ const implicitNode = () => {
   return projectSystem(S.project, at).implicit ? projectNodes(S.project, at).nodes[0] ?? null : null;
 };
 // a device Change… changes (#7604): an FPGA's, on a board or on its own chip, a processor board (by its fields, #6051)
-const changeable = (n) => !!n && (!!n.board || !!n.device);
+const changeable = (n) => !!n && (!!n.board || !!n.device || !!n.chip);   // (a device's own chip's too, #7657)
 const wizard = (f, o) => () => import('./wizards.js').then(w => w[f](o));
 
 /** Check Design: the top module's Check Syntax (disabled with no top); `system` a multi-device project's: Check Bench. */
