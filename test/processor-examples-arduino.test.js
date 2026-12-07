@@ -1,6 +1,6 @@
 // The Arduino Uno's examples (#5874, core/examples.js PROCESSOR_EXAMPLES.avr): the FPGA examples' designs as Arduino
 // sketches (C++) on a shield (#5898: LD0..LD7 on a 74HC595, BTN0..BTN3, SW0..SW3, a 16x2 LCD), each a single device project of
-// the Uno (a System of its node and its shield's circuit node), its sketch uno/<name>.ino and the .hex arduino-cli made
+// the Uno (a System of its node and its shield's circuit node), its sketch uno/<name>.ino (its .hex built when it first runs, #7787; arduino-cli made the one it shipped)
 // of it; made with the MCP server, checked (no warning) and run as the Board Emulator runs it (simulate with controls:
 // the shield's buttons and switches), its LEDs, its LCD and its warnings asserted; with the real arduino-cli, each
 // sketch compiled by Compile Firmware with no warning (skipped, said why, without it), and by Silinx's avr-gcc (its
@@ -58,16 +58,14 @@ async function emulate(p, ms, controls = []) {
 // a button pressed at `at` (ms) and let go 100 ms later
 const press = (b, at) => [[b, at], [b, at + 100, false]];
 
-test('#5874 the Arduino\'s examples: single device projects of the Uno with its shield (the System\'s two nodes), its sketch and its .hex; the shield\'s parts, its 74HC595; checked, no warning', async () => {
+test('#5874 the Arduino\'s examples: single device projects of the Uno with its shield (the System\'s two nodes), its sketch, no .hex; the shield\'s parts, its 74HC595; checked, no warning', async () => {
   assert.deepEqual(UNO, ['blinky-arduino', 'traffic-arduino', 'stopwatch-arduino', 'clock-arduino', 'lock-arduino', 'uart-arduino']);
   for (const n of UNO) {
     const pj = JSON.parse(fs.readFileSync(path.join(EX(n), 'silinx.json'), 'utf8'));
     assert.deepEqual([pj.name, modeOf(pj), pj.board, pj.top], [n, 'board', 'arduino-uno', ''], n);
     const sys = readSystem(fs.readFileSync(path.join(EX(n), 'bench/bench.circ.json'), 'utf8'), { path: sysName(n) }).system;   // (the example's, format 3's, read as its copy's at the root, #7426)
-    assert.deepEqual(sys.nodes.map(x => [x.id, x.kind, x.board ?? x.circuit, x.firmware ?? null]), [['uno', 'mcu', 'arduino-uno', `uno/${design(n)}.hex`], ['bench', 'circuit', 'bench.circ.json', null]], n);
-    assert.deepEqual(fs.readdirSync(path.join(EX(n), 'uno')).sort(), [`${design(n)}.hex`, `${design(n)}.ino`], n);
-    const fw = readFirmware(`uno/${design(n)}.hex`, fs.readFileSync(path.join(EX(n), 'uno', `${design(n)}.hex`), 'utf8'));
-    assert.ok(!fw.error && fw.size > 2000 && fw.size < 32256, `${n}: a program of the flash (${fw.size} bytes)`);
+    assert.deepEqual(sys.nodes.map(x => [x.id, x.kind, x.board ?? x.circuit, x.firmware ?? null]), [['uno', 'mcu', 'arduino-uno', `uno/build/${design(n)}.hex`], ['bench', 'circuit', 'bench.circ.json', null]], n);
+    assert.deepEqual(fs.readdirSync(path.join(EX(n), 'uno')).sort(), [`${design(n)}.ino`], `${n}: its sketch, no .hex (#7787)`);
     const m = normalizeCircuit(JSON.parse(fs.readFileSync(path.join(EX(n), 'bench/bench.circ.json'), 'utf8')));
     assert.deepEqual(m.parts.map(p => p.id), ['A1', 'U1', ...[...Array(8).keys()].map(i => `LD${i}`), ...[0, 1, 2, 3].flatMap(i => [`BTN${i}`, `RB${i}`]), 'SW0', 'SW1', 'SW2', 'SW3', 'LCD1'], n);
     assert.deepEqual([m.parts[0].label, m.parts[1].type], ['uno', '74595'], n);
@@ -98,7 +96,7 @@ test('#5874 traffic-arduino: the cars\' green (LD5) and the pedestrians\' red (L
 test('#5874 stopwatch-arduino: BTN0 start / stop, BTN1 laps (LD0..LD7 their count), BTN3 recall, BTN2 clear', async () => {
   const p = await made('stopwatch-arduino');
   assert.deepEqual(await emulate(p, 1300, [...press('BTN0', 200), ...press('BTN1', 700), ['BTN1', 900]]), [['LD1'], ['Time    01.08   ', 'Laps 02  running']]);
-  assert.deepEqual(await emulate(p, 1500, [...press('BTN0', 200), ...press('BTN1', 700), ...press('BTN0', 900), ['BTN3', 1200]]), [['LD0'], ['Lap 01  00.49   ', 'Laps 01  stopped']]);
+  assert.deepEqual(await emulate(p, 1500, [...press('BTN0', 200), ...press('BTN1', 700), ...press('BTN0', 900), ['BTN3', 1200]]), [['LD0'], ['Lap 01  00.50   ', 'Laps 01  stopped']]);   // (BTN1 0.5 s after BTN0: its firmware Silinx's avr-gcc's since #7787, arduino-cli's 00.49 before)
   assert.deepEqual(await emulate(p, 1500, [...press('BTN0', 200), ...press('BTN0', 600), ['BTN2', 1100]]), [[], ['Time    00.00   ', 'Laps 00  stopped']]);
 });
 
@@ -138,7 +136,7 @@ const compile = async (n) => {
   return { p, j: await waitJob(jobs, (await startFirmwareCompile(p.name, { node: 'uno' })).id, { timeoutMs: 280000 }) };
 };
 const byCli = n => `System node uno: its sketch uno/${design(n)}.ino (1 file(s) of uno/) for arduino-uno (arduino:avr:uno), by arduino-cli, in build/nodes/uno/firmware/.`;
-const flash = (n, size) => `System node uno: its firmware uno/${design(n)}.hex, ${size} bytes of the flash.`;
+const flash = (n, size) => `System node uno: its firmware uno/build/${design(n)}.hex, ${size} bytes of the flash.`;
 // its memory report's lines (#6542): its flash, and the static data its build said (`ram`: checked against the report's
 // file and the ATmega328P's 2048 bytes by memoryOf)
 const memory = (size, ram) => ['Memory of System node uno (ATmega328P, Arduino Uno):', `  Flash: ${size} of 32256 bytes (${Math.round(100 * size / 32256)}%)`,
@@ -179,7 +177,7 @@ test('#5874 #6165 the real arduino-cli: each example\'s sketch compiled by Compi
     for (const n of UNO) {
       const { p, j } = await compile(n);
       assert.equal(j.status, 'ok', j.lines.join('\n'));
-      const fw = readFirmware('x.hex', await P.readFile(p.name, `uno/${design(n)}.hex`));
+      const fw = readFirmware('x.hex', await P.readFile(p.name, `uno/build/${design(n)}.hex`));
       assert.ok(!fw.error && fw.size > 2000, `${n}: a program of the flash (${fw.size} bytes)`);
       assert.deepEqual(j.lines, [byCli(n), flash(n, fw.size), ...memory(fw.size, await memoryOf(p, j))], n);
     }
@@ -192,19 +190,26 @@ test('#5934 #6165 Silinx\'s avr-gcc: each example\'s sketch compiled by Compile 
   const was = process.env.SILINX_AVR_GCC_DIR;
   process.env.SILINX_AVR_GCC_DIR = was ?? SHARED_GCC;
   try {
+    // (its download said by the first compile that needs it: here, or an earlier test's run building its firmware
+    // first, #7787, the package then kept in this process; once at most)
+    let said = 0;
     for (const n of UNO) {
       const first = !avrGccPresent();
       const { p, j } = await compile(n);
       assert.equal(j.status, 'ok', j.lines.join('\n'));
-      const fw = readFirmware('x.hex', await P.readFile(p.name, `uno/${design(n)}.hex`));
+      const fw = readFirmware('x.hex', await P.readFile(p.name, `uno/build/${design(n)}.hex`));
       assert.ok(!fw.error && fw.size > 2000, `${n}: a program of the flash (${fw.size} bytes)`);
+      const download = j.lines[0]?.startsWith('avr-gcc: ');
+      if (download) said++;
+      assert.ok(!download || first, `${n}: the download said only when the package was not kept`);
       assert.deepEqual(j.lines, [
-        ...first ? [`avr-gcc: downloading @silinx/avr-gcc ${AVR_GCC.version} (about ${AVR_GCC.mb} MB, once: Arduino's compiler for the sketches) from npm's registry…`,
+        ...download ? [`avr-gcc: downloading @silinx/avr-gcc ${AVR_GCC.version} (about ${AVR_GCC.mb} MB, once: Arduino's compiler for the sketches) from npm's registry…`,
           `avr-gcc: @silinx/avr-gcc ${AVR_GCC.version} kept in ${avrGccDir()}.`] : [],
         `System node uno: its sketch uno/${design(n)}.ino (1 file(s) of uno/) for arduino-uno, by ${AVR_GCC_NAME}.`,
         flash(n, fw.size),
         ...memory(fw.size, await memoryOf(p, j)),
       ], n);
     }
+    assert.ok(said <= 1, `the download said ${said} times`);
   } finally { if (was === undefined) delete process.env.SILINX_AVR_GCC_DIR; else process.env.SILINX_AVR_GCC_DIR = was; }
 });

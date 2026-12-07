@@ -255,7 +255,7 @@ uiTest('#7069 a PIC24\'s C: a breakpoint on its line; Simulate Node stops there,
   await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
   await page.reload();
   await page.waitFor(() => window.SilinxApp && window.Silinx?.startupChecked, [], { what: 'app boot' });
-  // (the blinky example's project, its firmware pic/blinky.hex; its assembly replaced by the C, its .hex by XC16's of it,
+  // (the blinky example's project, its firmware pic/build/blinky.hex; its assembly replaced by the C, its .hex by XC16's of it,
   // its ELF where its Build keeps it)
   await page.eval(async (n, b, ex) => (await import('/js/processor-new.js')).createProcessorProject(n, b, null, ex), 'PicC', 'explorer-1632', 'blinky-pic24');
   await page.eval(async (src, hex, elf) => {
@@ -268,7 +268,7 @@ uiTest('#7069 a PIC24\'s C: a breakpoint on its line; Simulate Node stops there,
       await api.deleteFile('PicC', f);
     }
     await api.writeFile('PicC', 'pic/main.c', src);
-    await api.writeFile('PicC', 'pic/blinky.hex', hex);
+    await api.writeFile('PicC', 'pic/build/blinky.hex', hex);
     await api.writeFile('PicC', 'build/nodes/pic/firmware.elf.b64', elf);
     await app.reloadProject();
   }, fs.readFileSync(path.join(XC16, 'main.c'), 'utf8'), fs.readFileSync(path.join(XC16, 'vars.hex'), 'utf8'), elfText(new Uint8Array(fs.readFileSync(path.join(XC16, 'vars.elf')))));

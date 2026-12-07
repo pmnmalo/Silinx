@@ -33,7 +33,7 @@ uiTest('#5934 an Arduino node\'s sketch built by Silinx\'s avr-gcc, no arduino-c
   await makeProject(env, { name: 'SketchFw', template: 'uart-avr' });
   const dir = path.join(env.server.workspace, 'SketchFw');
   fs.rmSync(path.join(dir, 'uno/hello.asm'));
-  fs.rmSync(path.join(dir, 'uno/hello.hex'));
+  fs.rmSync(path.join(dir, 'uno/build/hello.hex'), { force: true });
   fs.writeFileSync(path.join(dir, 'uno/hello.ino'), '#warning check the baud\nvoid setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  Serial.println("hello");\n  delay(1000);\n}\n');
   await page.openProject('SketchFw');
   await page.leftTab('design');
@@ -44,9 +44,9 @@ uiTest('#5934 an Arduino node\'s sketch built by Silinx\'s avr-gcc, no arduino-c
   await nth(page, DONE, 1);
   const all = await lines(page);
   assert.ok(all.includes(BY), all.join('\n'));
-  assert.ok(all.some((l) => /^System node uno: its firmware uno\/hello\.hex, \d{4} bytes of the flash\.$/.test(l)), all.join('\n'));
+  assert.ok(all.some((l) => /^System node uno: its firmware uno\/build\/hello\.hex, \d{4} bytes of the flash\.$/.test(l)), all.join('\n'));
   assert.deepEqual(await said(page), ['WARNING: uno/hello.ino:1:2: #warning check the baud [-Wcpp]']);
-  assert.match(fs.readFileSync(path.join(dir, 'uno/hello.hex'), 'utf8'), /^:100000000C94[\s\S]*:00000001FF\r?\n$/);
+  assert.match(fs.readFileSync(path.join(dir, 'uno/build/hello.hex'), 'utf8'), /^:100000000C94[\s\S]*:00000001FF\r?\n$/);
   // an error: its file and line, the Errors tab's row
   fs.writeFileSync(path.join(dir, 'uno/hello.ino'), 'void setup() {\n  digitalWrit(13, HIGH);\n}\nvoid loop() {}\n');
   await compile(page);
@@ -56,7 +56,7 @@ uiTest('#5934 an Arduino node\'s sketch built by Silinx\'s avr-gcc, no arduino-c
   assert.ok((await page.eval(() => window.Silinx.diags.filter((d) => d.file).map((d) => `${d.severity} ${d.file}:${d.line}`))).includes('error uno/hello.ino:2'));
   // the browser edition: built in the page, its .hex written
   fs.writeFileSync(path.join(dir, 'uno/hello.ino'), 'void setup() { pinMode(13, OUTPUT); }\nvoid loop() { digitalWrite(13, !digitalRead(13)); delay(500); }\n');
-  fs.rmSync(path.join(dir, 'uno/hello.hex'));
+  fs.rmSync(path.join(dir, 'uno/build/hello.hex'), { force: true });
   // (the project read again first: the file tree without the .hex; then the browser edition's api)
   // (and the Git panel's question the browser edition's api answers: signed in to GitHub, no)
   await page.eval(async () => { await (await import('/js/project.js')).reloadProject(); const { api } = await import('/js/api.js'); api.standalone = true; api.githubSignedIn = () => false; });
@@ -64,7 +64,7 @@ uiTest('#5934 an Arduino node\'s sketch built by Silinx\'s avr-gcc, no arduino-c
     await compile(page);
     await nth(page, DONE, 2);
     assert.ok((await lines(page)).filter((l) => l === BY).length >= 2);
-    assert.match(fs.readFileSync(path.join(dir, 'uno/hello.hex'), 'utf8'), /^:100000000C94[\s\S]*:00000001FF\r?\n$/);
+    assert.match(fs.readFileSync(path.join(dir, 'uno/build/hello.hex'), 'utf8'), /^:100000000C94[\s\S]*:00000001FF\r?\n$/);
     // a state diagram outside the node's folder its bench part lists (#7193, #7388): its C made in the page's build for
     // its pins, compiled with the sketch that calls it; nothing written beside the drawing
     const fsm = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8'));

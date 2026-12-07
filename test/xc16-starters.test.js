@@ -36,7 +36,7 @@ test('#6093 New Source\'s main.c and C Header for a PIC24 built by XC16 with no 
   const j = await build('st-c', { 'main.c': 'c_source', 'io.h': 'c_header' });
   assert.equal(j.status, 'ok', j.lines.join('\n'));
   assert.deepEqual(j.lines.filter((l) => /^(ERROR|WARNING)/.test(l)), []);
-  const node = new Pic24Node({ hex: fs.readFileSync(path.join(P.projectDir('st-c'), 'pic/lcd_uart.hex'), 'utf8') });
+  const node = new Pic24Node({ hex: fs.readFileSync(path.join(P.projectDir('st-c'), 'pic/build/lcd_uart.hex'), 'utf8') });
   const board = new Explorer1632(node.device);
   node.run(5e9);
   assert.deepEqual(Object.entries(board.leds()).filter(([, on]) => on).map(([d]) => d), ['D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9', 'D10']);

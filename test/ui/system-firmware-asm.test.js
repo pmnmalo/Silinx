@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { avrAssemble } from '../../core/avr-asm.js';
 
 let env;
 before(async () => {
@@ -27,8 +28,8 @@ const DONE = 'Process "Build (System node uno)" completed successfully';
 uiTest('#5933 an Arduino node\'s .asm assembled by Build, no arduino-cli: its .hex, its errors and warnings by line; the browser edition; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'AsmFw', template: 'uart-avr' });
   const dir = path.join(env.server.workspace, 'AsmFw');
-  const shipped = fs.readFileSync(path.join(dir, 'uno/hello.hex'), 'utf8');
-  fs.rmSync(path.join(dir, 'uno/hello.hex'));
+  const shipped = avrAssemble(fs.readFileSync(path.join(dir, 'uno/hello.asm'), 'utf8')).hex;   // (Silinx's assembler's, as the example shipped it until #7787)
+  fs.rmSync(path.join(dir, 'uno/build/hello.hex'), { force: true });
   await page.openProject('AsmFw');
   await page.leftTab('design');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'uno'), [], { what: 'the nodes' });
@@ -37,8 +38,8 @@ uiTest('#5933 an Arduino node\'s .asm assembled by Build, no arduino-cli: its .h
   await compile(page);
   await page.waitConsole(/^Process "Build \(System node uno\)" completed successfully$/m, { timeout: 60000 });
   const all = await lines(page);
-  for (const l of ['System node uno: its program uno/hello.asm for arduino-uno, by Silinx\'s AVR assembler.', 'System node uno: its firmware uno/hello.hex, 148 bytes of the flash.']) assert.ok(all.includes(l), all.join('\n'));
-  assert.equal(fs.readFileSync(path.join(dir, 'uno/hello.hex'), 'utf8'), shipped);
+  for (const l of ['System node uno: its program uno/hello.asm for arduino-uno, by Silinx\'s AVR assembler.', 'System node uno: its firmware uno/build/hello.hex, 148 bytes of the flash.']) assert.ok(all.includes(l), all.join('\n'));
+  assert.equal(fs.readFileSync(path.join(dir, 'uno/build/hello.hex'), 'utf8'), shipped);
   assert.deepEqual(await said(page), [], 'no warning');
   // an error and a warning: their lines, by file and line, the Errors and Warnings tabs' rows
   fs.writeFileSync(path.join(dir, 'uno/hello.asm'), 'ld r26, X+\nfrob r1\nrjmp PC\n');
@@ -59,8 +60,8 @@ uiTest('#5933 an Arduino node\'s .asm assembled by Build, no arduino-cli: its .h
     await page.eval(async () => { await (await import('/js/project.js')).reloadProject(); });
     await compile(page);
     await nth(page, DONE, 2);
-    assert.ok((await lines(page)).includes('System node uno: its firmware uno/hello.hex, 2 bytes of the flash.'));
-    assert.equal(fs.readFileSync(path.join(dir, 'uno/hello.hex'), 'utf8'), ':02000000FFCF30\n:00000001FF\n');
+    assert.ok((await lines(page)).includes('System node uno: its firmware uno/build/hello.hex, 2 bytes of the flash.'));
+    assert.equal(fs.readFileSync(path.join(dir, 'uno/build/hello.hex'), 'utf8'), ':02000000FFCF30\n:00000001FF\n');
     // neither a sketch nor an .asm: said; in Portuguese too (a sketch is built here too: test/ui/system-firmware-sketch, #5934)
     fs.rmSync(path.join(dir, 'uno/hello.asm'));
     await page.eval(async () => { await (await import('/js/project.js')).reloadProject(); });

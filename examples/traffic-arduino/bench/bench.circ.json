@@ -11,7 +11,7 @@
       "x": 0,
       "y": 0,
       "label": "uno",
-      "firmware": "uno/traffic.hex",
+      "firmware": "uno/build/traffic.hex",
       "lang": "c",
       "interfaces": [
         {

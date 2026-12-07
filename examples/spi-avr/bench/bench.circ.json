@@ -11,7 +11,7 @@
       "x": 0,
       "y": 0,
       "label": "uno",
-      "firmware": "uno/spi.hex",
+      "firmware": "uno/build/spi.hex",
       "lang": "c",
       "interfaces": [
         {

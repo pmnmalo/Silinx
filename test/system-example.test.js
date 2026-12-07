@@ -6,6 +6,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readStamp } from '../core/hdl-cache.js';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
@@ -40,7 +41,9 @@ test('#4702 uart-avr: its FPGA module the uart example\'s sources, its firmware 
     assert.equal(fs.readFileSync(path.join(EX, 'fpga', f), 'utf8'), fs.readFileSync(path.join(ROOT, 'examples/uart-fpga/src', f), 'utf8'), `fpga/${f} as the uart example's`);
   }
   const asm = fs.readFileSync(path.join(EX, 'uno/hello.asm'), 'utf8').split('\n');
-  assert.equal(fs.readFileSync(path.join(EX, 'uno/hello.hex'), 'utf8'), intelHex(avrAssemble(asm)));
+  // (no .hex shipped, #7787: the one built, as the one it shipped, its SHA-256)
+  assert.ok(!fs.existsSync(path.join(EX, 'uno/build/hello.hex')));
+  assert.equal(crypto.createHash('sha256').update(intelHex(avrAssemble(asm))).digest('hex'), '79662a4627f3c716c10880a92dd1043adf9d725f2f15b3f244e16e1ef8f72bed');
   const pj = JSON.parse(fs.readFileSync(path.join(EX, 'silinx.json'), 'utf8'));
   assert.deepEqual([pj.kind, pj.board, pj.constraints, pj.top], ['system', null, null, '']);   // (the example's own silinx.json: a kind of before #5440, read as the System profile)
   const sys = readSystem(exampleSystemText('uart-avr'));
@@ -76,7 +79,7 @@ test('#4702 uart-avr made with the MCP server: its System checked (the 5 V warni
   await ok('new_project_from_example', { name: 'ua', example: 'uart-avr' });
   const warn = "serial: uno's D1, a 5 V output, drives fpga's rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards";
   const c = await ok('check_drawing', { project: 'ua', file: 'bench.circ.json' });
-  assert.deepEqual(c.text.split('\n'), ['System uart_avr: 3 nodes, 1 link', 'node uno: Arduino Uno, firmware uno/hello.hex, in C', '  Serial: UART 9600 baud 8N1, TX D1, RX D0',
+  assert.deepEqual(c.text.split('\n'), ['System uart_avr: 3 nodes, 1 link', 'node uno: Arduino Uno, firmware uno/build/hello.hex, in C', '  Serial: UART 9600 baud 8N1, TX D1, RX D0',
     'node fpga: FPGA, module uart on basys2-250, in VHDL', '  uart: UART 9600 baud 8N1, TX tx (A3), RX rx (J3)', 'node bench: the bench, circuit bench.circ.json', 'link serial: UART uno.Serial ↔ fpga.uart',
     'serial TX: uno D1 → fpga rx (pin J3), 5 V → 3.3 V', 'serial TX: fpga tx (pin A3) → uno D0',   // (its wiring, #5216)
     `WARNING: ${warn}`, 'Process "Check Bench" of bench.circ.json completed successfully with 1 warning(s).']);
@@ -97,12 +100,14 @@ test('#4702 uart-avr made with the MCP server: its System checked (the 5 V warni
 
 test('#5214 spi-avr: its firmware spi.asm assembled; made with the MCP server, its System checked (its 5 V warnings) and simulated (the counts sent, each answered with the one before plus one)', async () => {
   const SPI = path.join(ROOT, 'examples/spi-avr');
-  assert.equal(fs.readFileSync(path.join(SPI, 'uno/spi.hex'), 'utf8'), intelHex(avrAssemble(fs.readFileSync(path.join(SPI, 'uno/spi.asm'), 'utf8').split('\n'))));
+  // (no .hex shipped, #7787: the one built, as the one it shipped, its SHA-256)
+  assert.ok(!fs.existsSync(path.join(SPI, 'uno/build/spi.hex')));
+  assert.equal(crypto.createHash('sha256').update(intelHex(avrAssemble(fs.readFileSync(path.join(SPI, 'uno/spi.asm'), 'utf8').split('\n')))).digest('hex'), '04a0785e856a6a149a84008a0b23dbe57f870fe3b21e40390c086721e54544b2');
   assert.deepEqual(linksOf(SPI, readSystem(exampleSystemText('spi-avr')).system), [{ id: 'spi', kind: 'spi', a: 'uno.SPI', b: 'fpga.bus' }]);
   await ok('new_project_from_example', { name: 'sa', example: 'spi-avr' });
   const W = (pin, port, loc) => `WARNING: spi: uno's ${pin}, a 5 V output, drives fpga's ${port} (pin ${loc}), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards`;
   const c = await ok('check_drawing', { project: 'sa', file: 'bench.circ.json' });
-  assert.deepEqual(c.text.split('\n'), ['System spi_avr: 3 nodes, 1 link', 'node uno: Arduino Uno, firmware uno/spi.hex, in C', '  Serial: UART 9600 baud 8N1, TX D1, RX D0',
+  assert.deepEqual(c.text.split('\n'), ['System spi_avr: 3 nodes, 1 link', 'node uno: Arduino Uno, firmware uno/build/spi.hex, in C', '  Serial: UART 9600 baud 8N1, TX D1, RX D0',
     '  SPI: SPI 125000 Hz mode 0, SCK D13, MOSI D11, MISO D12, SS D10', 'node fpga: FPGA, module spi_echo on basys2-250, in VHDL',
     '  bus: SPI 125000 Hz mode 0, SCK sck (B2), MOSI mosi (A3), MISO miso (J3), SS ss (B5)', 'node bench: the bench, circuit bench.circ.json', 'link spi: SPI uno.SPI ↔ fpga.bus',
     'spi SCK: uno D13 → fpga sck (pin B2), 5 V → 3.3 V', 'spi MOSI: uno D11 → fpga mosi (pin A3), 5 V → 3.3 V', 'spi MISO: fpga miso (pin J3) → uno D12',
@@ -122,12 +127,14 @@ test('#5214 spi-avr: its firmware spi.asm assembled; made with the MCP server, i
 
 test('#5214 i2c-avr: its firmware i2c.asm assembled; made with the MCP server, its System checked (its 5 V warnings), simulated (the counts written, the switches read) and emulated (SW1, SW3 and SW6 on: the Uno\'s D3 and D6)', async () => {
   const I2C = path.join(ROOT, 'examples/i2c-avr');
-  assert.equal(fs.readFileSync(path.join(I2C, 'uno/i2c.hex'), 'utf8'), intelHex(avrAssemble(fs.readFileSync(path.join(I2C, 'uno/i2c.asm'), 'utf8').split('\n'))));
+  // (no .hex shipped, #7787: the one built, as the one it shipped, its SHA-256)
+  assert.ok(!fs.existsSync(path.join(I2C, 'uno/build/i2c.hex')));
+  assert.equal(crypto.createHash('sha256').update(intelHex(avrAssemble(fs.readFileSync(path.join(I2C, 'uno/i2c.asm'), 'utf8').split('\n')))).digest('hex'), 'a00794e42fab6e278bf54405111afa0ed584b0ec622d65c97bab819f2f80fcc8');
   assert.deepEqual(linksOf(I2C, readSystem(exampleSystemText('i2c-avr')).system), [{ id: 'i2c', kind: 'i2c', a: 'uno.Wire', b: 'fpga.bus' }]);
   await ok('new_project_from_example', { name: 'ia', example: 'i2c-avr' });
   const W = (pin, port, loc) => `WARNING: i2c: uno's ${pin}, a 5 V output, drives fpga's ${port} (pin ${loc}), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards`;
   const c = await ok('check_drawing', { project: 'ia', file: 'bench.circ.json' });
-  assert.deepEqual(c.text.split('\n'), ['System i2c_avr: 3 nodes, 1 link', 'node uno: Arduino Uno, firmware uno/i2c.hex, in C', '  Wire: I²C 100000 Hz, SCL A5, SDA A4',
+  assert.deepEqual(c.text.split('\n'), ['System i2c_avr: 3 nodes, 1 link', 'node uno: Arduino Uno, firmware uno/build/i2c.hex, in C', '  Wire: I²C 100000 Hz, SCL A5, SDA A4',
     'node fpga: FPGA, module i2c_leds on basys2-250, in VHDL', '  bus: I²C 100000 Hz, SCL scl (B2), SDA sda (A3)', 'node bench: the bench, circuit bench.circ.json', 'link i2c: I²C uno.Wire ↔ fpga.bus',
     'i2c SCL: uno A5 → fpga scl (pin B2), 5 V → 3.3 V', 'i2c SDA: uno A4 → fpga sda (pin A3), 5 V → 3.3 V',   // (its wiring, #5216)
     W('A5', 'scl', 'B2'), W('A4', 'sda', 'A3'), 'Process "Check Bench" of bench.circ.json completed successfully with 2 warning(s).']);
@@ -154,11 +161,13 @@ test('#5288 regs-avr: its map\'s slave generated from it, its firmware regs.asm 
   const { generateRegmap } = await import('../core/regmap-hdl.js');
   const map = readRegmap(fs.readFileSync(path.join(RA, 'fpga/pwm_regs.regs.json'), 'utf8')).regmap;
   assert.equal(readStamp(fs.readFileSync(path.join(RA, 'fpga/pwm_regs.vhd'), 'utf8')).body, generateRegmap(map, { lang: 'vhdl' }).code, 'its slave as the map generates it');
-  assert.equal(fs.readFileSync(path.join(RA, 'uno/regs.hex'), 'utf8'), intelHex(avrAssemble(fs.readFileSync(path.join(RA, 'uno/regs.asm'), 'utf8').split('\n'))));
+  // (no .hex shipped, #7787: the one built, as the one it shipped, its SHA-256)
+  assert.ok(!fs.existsSync(path.join(RA, 'uno/build/regs.hex')));
+  assert.equal(crypto.createHash('sha256').update(intelHex(avrAssemble(fs.readFileSync(path.join(RA, 'uno/regs.asm'), 'utf8').split('\n')))).digest('hex'), 'b09fdc1bbd82d55cca96a08b65f3c164e78b31bf30e920736a7ac9e63215d412');
   await ok('new_project_from_example', { name: 'ra', example: 'regs-avr' });
   const W = (pin, port, loc) => `WARNING: spi: uno's ${pin}, a 5 V output, drives fpga's ${port} (pin ${loc}), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards`;
   const c = await ok('check_drawing', { project: 'ra', file: 'bench.circ.json' });
-  assert.deepEqual(c.text.split('\n'), ['System regs_avr: 3 nodes, 1 link', 'node uno: Arduino Uno, firmware uno/regs.hex, in C', '  SPI: SPI 125000 Hz mode 0, SCK D13, MOSI D11, MISO D12, SS D10',
+  assert.deepEqual(c.text.split('\n'), ['System regs_avr: 3 nodes, 1 link', 'node uno: Arduino Uno, firmware uno/build/regs.hex, in C', '  SPI: SPI 125000 Hz mode 0, SCK D13, MOSI D11, MISO D12, SS D10',
     'node fpga: FPGA, module pwm_top on basys2-250, in VHDL', '  bus: SPI 125000 Hz mode 0, SCK sck (B2), MOSI mosi (A3), MISO miso (J3), SS ss (B5)', 'node bench: the bench, circuit bench.circ.json', 'link spi: SPI uno.SPI ↔ fpga.bus',
     // (its wires, the Wiring view's, #5216, #5320)
     'spi SCK: uno D13 → fpga sck (pin B2), 5 V → 3.3 V', 'spi MOSI: uno D11 → fpga mosi (pin A3), 5 V → 3.3 V', 'spi MISO: fpga miso (pin J3) → uno D12', 'spi SS: uno D10 → fpga ss (pin B5), 5 V → 3.3 V',
@@ -186,13 +195,15 @@ test('#5484 uart-fpga-pic24: its firmware lcd_uart.asm assembled, its FPGA modul
   // (its .hex Silinx's PIC24 assembler's build of its xc16-as source, #5931, with no error or warning)
   const built = assembleProgram(fs.readFileSync(path.join(UP, 'pic/lcd_uart.asm'), 'utf8'), { file: 'lcd_uart.asm' });
   assert.deepEqual([built.errors, built.warnings, built.linked], [[], [], true]);
-  assert.equal(fs.readFileSync(path.join(UP, 'pic/lcd_uart.hex'), 'utf8'), built.hex);
+  // (no .hex shipped, #7787: the one built, as the one it shipped, its SHA-256)
+  assert.ok(!fs.existsSync(path.join(UP, 'pic/build/lcd_uart.hex')));
+  assert.equal(crypto.createHash('sha256').update(built.hex).digest('hex'), 'f6a826dc4c88971fa07365806f58941aa906f7420687b16b720f48bc4f3ff828');
   for (const f of fs.readdirSync(path.join(EX, 'fpga'))) assert.equal(fs.readFileSync(path.join(UP, 'fpga', f), 'utf8'), fs.readFileSync(path.join(EX, 'fpga', f), 'utf8'), f);
   const ex = await ok('list_examples', {});
   assert.equal(ex.text.split('\n').at(-8), 'uart-fpga-pic24: a System example (FPGA and microcontroller nodes in a System), 5 file(s)');
   await ok('new_project_from_example', { name: 'up', example: 'uart-fpga-pic24' });
   const c = await ok('check_drawing', { project: 'up', file: 'bench.circ.json' });
-  assert.deepEqual(c.text.split('\n'), ['System uart_fpga_pic24: 3 nodes, 1 link', 'node pic: Explorer 16/32, firmware pic/lcd_uart.hex, in C', '  UART: UART 9600 baud 8N1, TX RF5, RX RF4',
+  assert.deepEqual(c.text.split('\n'), ['System uart_fpga_pic24: 3 nodes, 1 link', 'node pic: Explorer 16/32, firmware pic/build/lcd_uart.hex, in C', '  UART: UART 9600 baud 8N1, TX RF5, RX RF4',
     'node fpga: FPGA, module uart on basys2-250, in VHDL', '  uart: UART 9600 baud 8N1, TX tx (A3), RX rx (J3)', 'node bench: the bench, circuit bench.circ.json', 'link serial: UART pic.UART ↔ fpga.uart',
     'serial TX: pic RF5 → fpga rx (pin J3)', 'serial TX: fpga tx (pin A3) → pic RF4', 'Process "Check Bench" of bench.circ.json completed successfully.']);
   const s = await ok('simulate', { project: 'up', time_ns: 40e6 });

@@ -111,7 +111,7 @@ test('#5755 #6590 set_design_properties mode: the uart-avr System down to Board 
   const d = await ok('set_design_properties', { project: 's1', mode: 'board', confirm: true });
   assert.deepEqual(lines(d.text).filter(l => l.startsWith('WARNING')), [
     'WARNING: lost: its bench bench.circ.json (it stays in the folder, out of the flow)']);
-  assert.deepEqual([d.data.kept, there('s1', 'uno/hello.hex'), (await P.readProject('s1')).board], ['fpga', true, 'basys2']);
+  assert.deepEqual([d.data.kept, there('s1', 'uno/hello.asm'), (await P.readProject('s1')).board], ['fpga', true, 'basys2']);
   await fails('set_design_properties', { project: 's1', mode: 'circuit' }, 'going down to a circuit loses, in \'s1\': its board, basys2; its constraints file fpga/uart.ucf (it stays on the disk); its HDL and C sources no drawing makes leave the project (they stay on the disk): fpga/uart_rx.vhd, fpga/uart_tx.vhd, fpga/debounce.vhd, fpga/sevenseg.vhd, fpga/uart.vhd; its implementation, emulation and programming; its board\'s part on its bench bench.circ.json (F1), and its wires\' ends there. Give confirm true to do it (nothing is deleted from the disk).');
   const c = await ok('set_design_properties', { project: 's1', mode: 'circuit', confirm: true });
   assert.equal(lines(c.text)[0], 's1: a circuit now (nothing deleted: what left the project stays on the disk).');

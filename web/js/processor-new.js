@@ -58,8 +58,9 @@ export function processorSummary(name, board, runtime, template = 'empty') {
     + (example ? '' : `\n\nFirmware:\n  ${['stm32', 'msp430'].includes(b.build) ? `Starter:      ${start.files[0].path} (its Build makes ${start.firmware})` : start.firmware ? `Starter:      ${start.firmware}` : 'Starter:      none (its .hex, MPLAB X\'s)'}${b.runtimes ? `\n  Python:       ${RUNTIME_NAMES[runtime]}` : ''}`);
 }
 
-// a node's program as the user reads it: a .hex's sketch or assembly beside it, else the firmware itself
-const sourceOf = (fw, files) => (/\.hex$/i.test(fw) ? ['.ino', '.asm'].map(x => fw.replace(/\.hex$/i, x)).find(f => files.includes(f)) ?? fw : fw);
+// a node's program as the user reads it: a .hex's sketch or assembly in its node's folder (a build's .hex in its build/,
+// #7787), else the firmware itself
+const sourceOf = (fw, files) => (/\.hex$/i.test(fw) ? ['.ino', '.asm'].map(x => fw.replace(/(^|\/)build\/(?=[^/]+$)/, '$1').replace(/\.hex$/i, x)).find(f => files.includes(f)) ?? fw : fw);
 
 // the single device project `name` made from the processor board's example `template` on `board` (one of its type's) and opened,
 // its program opened, its line in the console (#5874), its bench over it (#6786)

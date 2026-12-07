@@ -11,7 +11,7 @@
       "x": 44,
       "y": 40,
       "label": "pic",
-      "firmware": "pic/stopwatch.hex",
+      "firmware": "pic/build/stopwatch.hex",
       "lang": "c",
       "interfaces": [
         {

@@ -11,7 +11,7 @@
       "x": 0,
       "y": 0,
       "label": "fr2433",
-      "firmware": "fr2433/fr2433.hex",
+      "firmware": "fr2433/build/fr2433.hex",
       "lang": "c",
       "interfaces": [
         {

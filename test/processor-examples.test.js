@@ -8,6 +8,7 @@
 // refusals, each said.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, ROOT } from './server-helpers.js';
@@ -37,6 +38,15 @@ const lines = t => t.split('\n').filter(l => l && !/^\[End of untrusted/.test(l)
 const EX = name => path.join(ROOT, 'examples', name);
 const sysOf = () => 'bench.circ.json';   // (the examples bench-only, #6477: the System their bench's, at their copy's root, #7426)
 const EX_BENCH = 'bench/bench.circ.json';   // (the example's own, format 3's)
+// (its program, the source of its firmware pic/build/<name>.hex: no .hex shipped, #7787, built as a run builds it)
+const sourceOf = name => firmwareOf(name).replace('/build/', '/').replace(/\.hex$/, '.asm');
+// (the SHA-256 of each example's .hex as it shipped until #7787)
+const SHIPPED = {
+  'blinky-pic24': 'a7f76ea680f843a873ddc5035d4417049655ecdc4276422e12dc25f5ad214dd1',
+  'traffic-pic24': '86f462b49dd78ae743cf67fe84caac7cd2624e1cfcc71662402027b7aedb6731',
+  'stopwatch-pic24': '686a4efb3fbb9d8998c6d242b55a85940ada201ab1ed0803d3e16feb997e32d6',
+  'clock-pic24': '923a0bffe45cf71096298e8cd1db13faaa2cb3e1b69e785028b6327e3ce51e6a',
+  'lock-pic24': '6868438f250d617d46ebc6e6c1106073f17d9cd1778f35b10f7df383bc4327da',};
 const firmwareOf = name => readSystem(fs.readFileSync(path.join(EX(name), EX_BENCH), 'utf8'), { path: sysOf(name) }).system.nodes[0].firmware;
 // a project made from the example, its System's file
 async function made(example) {
@@ -58,7 +68,7 @@ const bits = (n, from = 0) => LEDS.filter((_, i) => i >= from && ((n >> (i - fro
 // the example's firmware on the PIC24 node and its board themselves, for a run of any length: at(ms) runs it to ms,
 // press / release a button, leds(), lcd()
 function onBoard(name) {
-  const node = new Pic24Node({ hex: fs.readFileSync(path.join(EX(name), firmwareOf(name)), 'utf8') });
+  const node = new Pic24Node({ hex: assembleProgram(fs.readFileSync(path.join(EX(name), sourceOf(name)), 'utf8')).hex });
   const board = new Explorer1632(node.device);
   let t = 0;
   const b = {
@@ -96,10 +106,11 @@ test('#5874 each example: a single device project of its board alone (its System
     const pj = JSON.parse(fs.readFileSync(path.join(EX(n), 'silinx.json'), 'utf8'));
     assert.deepEqual([pj.name, modeOf(pj), processorBoardOf(pj), boardType(pj.board), pj.top, pj.constraints], [n, 'board', 'explorer-1632', 'pic24', '', null], n);
     const r = readSystem(fs.readFileSync(path.join(EX(n), EX_BENCH), 'utf8'), { path: sysOf(n) });
-    assert.deepEqual([fs.readdirSync(EX(n)).filter(isSystemFile), r.system.name, r.system.links, r.system.nodes.map(x => [x.id, x.kind, x.board, x.firmware])], [[], n.replace(/-/g, '_'), [], [['pic', 'mcu', 'explorer-1632', `pic/${n.replace(/-pic24$/, '')}.hex`], ['bench', 'circuit', undefined, undefined]]], n);
-    const src = firmwareOf(n).replace(/\.hex$/, '.asm'), built = assembleProgram(fs.readFileSync(path.join(EX(n), src), 'utf8'), { file: src.split('/').pop() });
+    assert.deepEqual([fs.readdirSync(EX(n)).filter(isSystemFile), r.system.name, r.system.links, r.system.nodes.map(x => [x.id, x.kind, x.board, x.firmware])], [[], n.replace(/-/g, '_'), [], [['pic', 'mcu', 'explorer-1632', `pic/build/${n.replace(/-pic24$/, '')}.hex`], ['bench', 'circuit', undefined, undefined]]], n);
+    const src = sourceOf(n), built = assembleProgram(fs.readFileSync(path.join(EX(n), src), 'utf8'), { file: src.split('/').pop() });
     assert.deepEqual([built.errors, built.warnings, built.linked], [[], [], true], n);
-    assert.equal(fs.readFileSync(path.join(EX(n), firmwareOf(n)), 'utf8'), built.hex, n);
+    assert.ok(!fs.existsSync(path.join(EX(n), firmwareOf(n))), `${n}: no .hex shipped (#7787)`);
+    assert.equal(crypto.createHash('sha256').update(built.hex).digest('hex'), SHIPPED[n], `${n}: the .hex it shipped, byte for byte`);
   }
 });
 
@@ -112,27 +123,27 @@ test('#5874 exampleOnBoard: an example on another board of its type (its node\'s
   assert.deepEqual(exampleOnBoard(pj, sys, 'pico'), { error: '\'pico\' is not a board of its type, Arduino (arduino-uno, arduino-nano)' });
   assert.deepEqual(exampleOnBoard({ ...pj, board: 'explorer-1632' }, sys, 'basys2'), { error: '\'basys2\' is not a board of its type, PIC24 (explorer-1632)' });
   assert.deepEqual(exampleOnBoard({ name: 'f', board: 'basys2' }, sys, 'arduino-uno'), { error: 'f: not a processor board\'s project' });
-  assert.equal(processorExampleText('p', 'clock-pic24', 'explorer-1632', 'pic/clock.hex'), 'Single device project \'p\' made from the example clock-pic24 for the Explorer 16/32: its firmware pic/clock.hex.');
+  assert.equal(processorExampleText('p', 'clock-pic24', 'explorer-1632', 'pic/build/clock.hex'), 'Single device project \'p\' made from the example clock-pic24 for the Explorer 16/32: its firmware pic/build/clock.hex.');
 });
 
 test('#5874 list_examples: each one\'s Board Type; filtered by mode and Board Type as New Project\'s Start from; none, said', async () => {
   const all = await ok('list_examples', {});
   assert.deepEqual(all.data.examples.filter(e => PROCESSOR_ORDER.includes(e.name)).map(e => e.name), PROCESSOR_ORDER);
-  assert.deepEqual(all.data.examples.find(e => e.name === 'clock-pic24'), { name: 'clock-pic24', starts: ['single'], modes: ['board'], boardType: 'pic24', top: null, simTop: null, board: 'explorer-1632', device: null, files: 3 });
+  assert.deepEqual(all.data.examples.find(e => e.name === 'clock-pic24'), { name: 'clock-pic24', starts: ['single'], modes: ['board'], boardType: 'pic24', top: null, simTop: null, board: 'explorer-1632', device: null, files: 2 });
   assert.equal(all.data.examples.find(e => e.name === 'gates-fpga').boardType, 'fpga');
   const pic = await ok('list_examples', { start: 'single', board_type: 'pic24' });
-  assert.deepEqual(lines(pic.text), PIC.map(n => `${n}: a PIC24 example (Board Type pic24) for the Explorer 16/32, 3 file(s)`));
+  assert.deepEqual(lines(pic.text), PIC.map(n => `${n}: a PIC24 example (Board Type pic24) for the Explorer 16/32, 2 file(s)`));
   const by = async args => (await ok('list_examples', args)).data.examples.map(e => e.name);
   assert.deepEqual(await by({ board_type: 'fpga' }), ['gates-fpga', 'breadboard-fpga', 'traffic-fpga', 'blinky-fpga', 'pong-fpga', 'stopwatch-fpga', 'clock-fpga', 'vga-fpga', 'isqrt-fpga', 'uart-fpga', 'micro80-fpga', 'lock-fpga']);
   assert.deepEqual(await by({ mode: 'circuit' }), ['gates-circuit', 'breadboard-circuit', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit']);
-  assert.deepEqual(lines((await ok('list_examples', { board_type: 'avr' })).text), PROCESSOR_EXAMPLES.avr.map(n => `${n}: an Arduino example (Board Type avr) for the Arduino Uno, ${n === 'uart-arduino' ? 4 : 3} file(s)`));   // (uart's stimulus file too)
+  assert.deepEqual(lines((await ok('list_examples', { board_type: 'avr' })).text), PROCESSOR_EXAMPLES.avr.map(n => `${n}: an Arduino example (Board Type avr) for the Arduino Uno, ${n === 'uart-arduino' ? 3 : 2} file(s)`));   // (uart's stimulus file too)
   assert.deepEqual(lines((await ok('list_examples', { start: 'circuit', board_type: 'avr' })).text), ['No example of that start and Board Type.']);
 });
 
 test('#5874 new_project_from_example: a processor board\'s example made; the refusals, nothing made', async () => {
   const a = await ok('new_project_from_example', { name: 'n1', example: 'clock-pic24' });
-  assert.deepEqual(lines(a.text), ['Single device project \'n1\' made from the example clock-pic24 for the Explorer 16/32: its firmware pic/clock.hex.']);   // (its board alone on its bench: opened on its program, #6788)
-  assert.deepEqual(a.data, { project: 'n1', start: 'single', mode: 'board', board: 'explorer-1632', node: 'pic', firmware: 'pic/clock.hex', system: 'bench.circ.json', opens: null, trusted: false });
+  assert.deepEqual(lines(a.text), ['Single device project \'n1\' made from the example clock-pic24 for the Explorer 16/32: its firmware pic/build/clock.hex.']);   // (its board alone on its bench: opened on its program, #6788)
+  assert.deepEqual(a.data, { project: 'n1', start: 'single', mode: 'board', board: 'explorer-1632', node: 'pic', firmware: 'pic/build/clock.hex', system: 'bench.circ.json', opens: null, trusted: false });
   const info = (await ok('project_info', { project: 'n1' })).data;
   assert.deepEqual([info.mode, info.board, info.nodes.map(n => [n.id, n.board])], ['board', 'explorer-1632', [['pic', 'explorer-1632'], ['bench', null]]]);
   await fails('new_project_from_example', { name: 'r1', example: 'clock-pic24', board: 'pico' }, 'board: \'pico\' is not a board of its type, PIC24 (explorer-1632)');

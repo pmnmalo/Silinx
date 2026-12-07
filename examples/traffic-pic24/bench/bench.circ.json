@@ -11,7 +11,7 @@
       "x": 44,
       "y": 40,
       "label": "pic",
-      "firmware": "pic/traffic.hex",
+      "firmware": "pic/build/traffic.hex",
       "lang": "c",
       "interfaces": [
         {

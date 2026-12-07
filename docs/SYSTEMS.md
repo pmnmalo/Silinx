@@ -1481,6 +1481,10 @@ server uses it when config.json names it (`paths["arduino-cli"]`), its Arduino A
   no arm-none-eabi-gcc or the project is not trusted), a PIC24's assembly, and a PIC24's C where XC16 is. Program and
   Program All build first too. A new project's starter ships no `.hex`: its firmware is `<id>/build/<name>.hex`, built
   from its program (the node's folder's `build/`, which git ignores, as the `build/` of every project).
+  The examples ship none either: an Arduino's, an MSP430's and a PIC24's are built from their sources when they first
+  run (a PIC24's assembly by silinx-pic24's assembler, in both editions); the STM32 examples keep theirs until the local
+  server downloads clang-arm as the browser editions do (#7817). A PIC24's C needs XC16, which is not in the browser
+  (#5491): its firmware is built on a local server that has it.
 - The MCP's `run_process` does the same, with process `firmware` and the node's id (`*`: every Arduino node).
 - A project imported from elsewhere compiles once it is trusted, as with ISE.
 - An **assembly program** (#5933: the node's folder has an `.asm` and no `.ino`) is assembled by Silinx's own AVR
@@ -2045,8 +2049,8 @@ The local server does the same for the MCP's `serial_terminal` (`server/serial-m
    its LCD, sends "Hi from PIC24!" over UART (UART2 on the USB-UART's pins through PPS, 9600 baud), and shows on the
    LCD's second row each byte the FPGA echoes back or sends (its BTN0: "Hello from Silinx!"), the last one on its LEDs;
    the FPGA (the uart-fpga example's module) shows them on its LEDs. Both sides are at 3.3 V: no level shifter. Its firmware
-   is `pic/lcd_uart.asm`, assembled into `pic/lcd_uart.hex` by the tests' assembler (XC16 is #5482's). It teaches
-   PPS, a UART polled while it sends (its 4-byte receive buffer) and a character LCD through the PMP.
+   is `pic/lcd_uart.asm`, assembled into `pic/build/lcd_uart.hex` by silinx-pic24's assembler when it first runs
+   (#7787; XC16, #5482, builds a PIC24's C). It teaches PPS, a UART polled while it sends (its 4-byte receive buffer) and a character LCD through the PMP.
 8. **`adc-pmod`** (#5384). A Basys 2 reads a Digilent Pmod AD1 on its JA header over SPI and shows the 12-bit code in
    hexadecimal on its four displays, its top 8 bits on its LEDs. The AD1 and a potentiometer on its A0 are a circuit
    node, the board one of its parts; turn the potentiometer while it runs. A circuit with an SPI part makes its wires

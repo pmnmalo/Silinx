@@ -11,7 +11,7 @@
       "x": 44,
       "y": 40,
       "label": "pic",
-      "firmware": "pic/blinky.hex",
+      "firmware": "pic/build/blinky.hex",
       "lang": "c",
       "interfaces": [
         {

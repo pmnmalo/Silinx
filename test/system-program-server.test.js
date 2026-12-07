@@ -15,6 +15,9 @@ import { scratchEnv, makeFakes, isolatedPath, writeConfig, makeBit, waitJob, ROO
 import { setBuildChannel } from '../core/build-channel.js';
 import { fpgaSources } from '../core/system-plan.js';
 import { readSystem } from '../core/system-doc.js';
+import { avrAssemble } from '../core/avr-asm.js';
+import { assembleProgram } from '../packages/silinx-pic24/src/asm.js';
+const pic24Assemble = text => assembleProgram(text).hex;
 
 const USB = path.join(ROOT, 'test/fixtures/usb-devices-stub/usb-devices');
 const CLI = path.join(ROOT, 'test/fixtures/arduino-cli-stub/arduino-cli');
@@ -46,7 +49,9 @@ after(() => { process.env.PATH = oldPath; fs.rmSync(tmp, { recursive: true, forc
 // the uart-avr example with its FPGA node built (a bitstream of its device, its build's record)
 async function built(name, opts = {}) {
   await P.createProject({ name, template: 'uart-avr', ...opts });
-  // (its Uno's .hex given: no .asm to assemble, #5933, the programming these tests are about)
+  // (its Uno's .hex given: no .asm to assemble, #5933, the programming these tests are about; the example ships none,
+  // #7787: its .asm's, written as a .hex by hand would be)
+  await P.writeFile(name, 'uno/build/hello.hex', avrAssemble(await P.readFile(name, 'uno/hello.asm')).hex);
   await P.deleteFile(name, 'uno/hello.asm');
   const dir = path.join(P.projectDir(name), 'build/nodes/fpga/build');
   fs.mkdirSync(dir, { recursive: true });
@@ -68,28 +73,28 @@ test('#5489 Program All: the FPGA node by djtgcfg on its board by its serial num
   assert.deepEqual(own(j), [
     'Program plan (the FPGA nodes first, then the microcontrollers):',
     '  fpga: build/nodes/fpga/build/uart.bit on USB 1443:0007, serial D1 (Digilent USB Device), over JTAG',
-    '  uno: uno/hello.hex on USB 2341:0043, serial A1 (port /dev/cu.usbmodem101), by avrdude (arduino-cli upload)',
+    '  uno: uno/build/hello.hex on USB 2341:0043, serial A1 (port /dev/cu.usbmodem101), by avrdude (arduino-cli upload)',
     'System node fpga: programming build/nodes/fpga/build/uart.bit.',
     'System node fpga: programmed.',
-    'System node uno: programming uno/hello.hex.',
+    'System node uno: programming uno/build/hello.hex.',
     'System node uno: programmed.',
     // (the summary, a line a board, #6651)
     'Program summary (each board in turn):',
     '  fpga: programmed, build/nodes/fpga/build/uart.bit by djtgcfg on USB 1443:0007, serial D1 (Digilent USB Device)',
-    '  uno: programmed, uno/hello.hex by arduino-cli upload on USB 2341:0043, serial A1 (port /dev/cu.usbmodem101)',
+    '  uno: programmed, uno/build/hello.hex by arduino-cli upload on USB 2341:0043, serial A1 (port /dev/cu.usbmodem101)',
     'Program: 2 node(s) programmed (fpga, uno), 0 failed, 0 not programmed.',
   ]);
   // (what arduino-cli said, in the log as it said it, #6651)
   assert.ok(j.lines.includes('avrdude: 2 bytes of flash verified'), j.lines.join('\n'));
   assert.deepEqual(j.lines.filter(l => /^(WARNING|ERROR)/.test(l)), [], 'no warning');
   assert.match(progLog(), /^djtgcfg prog -d SN:D1 -i 0 -f .*build\/nodes\/fpga\/build\/uart\.bit$/m);
-  assert.deepEqual(uploads(), [['upload', '--fqbn', 'arduino:avr:uno', '--port', '/dev/cu.usbmodem101', '--input-file', path.join(P.projectDir('ua'), 'uno/hello.hex'), '--verify']]);
+  assert.deepEqual(uploads(), [['upload', '--fqbn', 'arduino:avr:uno', '--port', '/dev/cu.usbmodem101', '--input-file', path.join(P.projectDir('ua'), 'uno/build/hello.hex'), '--verify']]);
   // (each node's outcome, its board and what its programmer said, #6651)
   const { nodes, ...r } = j.result;
   assert.deepEqual(r, { programmed: ['fpga', 'uno'], failed: [], refused: [] });
   assert.deepEqual(nodes.map(({ said, ...x }) => x), [
     { id: 'fpga', status: 'programmed', image: 'build/nodes/fpga/build/uart.bit', programmer: 'djtgcfg', board: 'USB 1443:0007, serial D1 (Digilent USB Device)', error: null },
-    { id: 'uno', status: 'programmed', image: 'uno/hello.hex', programmer: 'arduino-cli upload', board: 'USB 2341:0043, serial A1 (port /dev/cu.usbmodem101)', error: null },
+    { id: 'uno', status: 'programmed', image: 'uno/build/hello.hex', programmer: 'arduino-cli upload', board: 'USB 2341:0043, serial A1 (port /dev/cu.usbmodem101)', error: null },
   ]);
   assert.deepEqual(nodes[1].said, ['avrdude: 2 bytes of flash verified']);
   assert.ok(nodes[0].said.some(l => /^Programming \(SRAM, volatile\) with djtgcfg/.test(l)), nodes[0].said.join('\n'));
@@ -154,7 +159,7 @@ test('#5489 the refusals: an untrusted project, no such node, a node not built; 
   assert.equal(r.text.split('\n')[0], 'Programmed the System node uno: 1 node(s) programmed (uno), 0 failed, 0 not programmed.');
   assert.deepEqual([r.data.programmed, r.data.warnings, r.data.errors], [['uno'], [], []]);
   // (its node's outcome and what avrdude said, #6651)
-  assert.deepEqual(r.data.nodes, [{ id: 'uno', status: 'programmed', image: 'uno/hello.hex', programmer: 'arduino-cli upload', board: 'USB 2341:0043, serial A1 (port /dev/cu.usbmodem101)', said: ['avrdude: 2 bytes of flash verified'], error: null }]);
+  assert.deepEqual(r.data.nodes, [{ id: 'uno', status: 'programmed', image: 'uno/build/hello.hex', programmer: 'arduino-cli upload', board: 'USB 2341:0043, serial A1 (port /dev/cu.usbmodem101)', said: ['avrdude: 2 bytes of flash verified'], error: null }]);
   const h = await tool.run({ project: 'mc', node: 'uno', connected: 'A1' });
   assert.deepEqual(h.data.warnings, ['System node uno: its board chosen by hand: USB 2341:0043, serial A1 (port /dev/cu.usbmodem101)']);
   const all = await tool.run({ project: 'mc', node: '*' });
@@ -181,14 +186,15 @@ test('#6236 programPlan refuses an untrusted project (the plan the browser\'s We
 
 test('#5581 the Implement tree\'s, by the MCP: each node\'s plan state (its mark) by check_system; the PIC24\'s Program Node refused, its tip\'s text', { skip: POSIX_ONLY }, async () => {
   await P.createProject({ name: 'pic', template: 'uart-fpga-pic24' });
-  // (its PIC24's .hex given: no .asm to assemble, #5932, the programming this test is about)
+  // (its PIC24's .hex given: no .asm to assemble, #5932, the programming this test is about; its .asm's, #7787)
+  await P.writeFile('pic', 'pic/build/lcd_uart.hex', pic24Assemble(await P.readFile('pic', 'pic/lcd_uart.asm')));
   await P.deleteFile('pic', 'pic/lcd_uart.asm');
   const sys = await TOOLS.find(t => t.name === 'check_drawing').run({ project: 'pic', file: 'bench.circ.json' });
   assert.deepEqual(sys.data.plan.nodes.map(e => [e.id, e.state]), [['fpga', 'not built'], ['pic', 'given']]);
   boards([ADEPT], []);
   const r = await TOOLS.find(t => t.name === 'program_board').run({ project: 'pic', node: 'pic' });
   assert.equal(r.isError, true);
-  assert.deepEqual(r.data.errors, ['System node pic: not programmed: a PIC24 is not programmed by Silinx yet: load its pic/lcd_uart.hex with MPLAB IPE', 'the System node(s) pic not programmed']);
+  assert.deepEqual(r.data.errors, ['System node pic: not programmed: a PIC24 is not programmed by Silinx yet: load its pic/build/lcd_uart.hex with MPLAB IPE', 'the System node(s) pic not programmed']);
   assert.deepEqual(r.data.warnings, []);
 });
 
@@ -221,12 +227,12 @@ test('#5697 a CircuitPython node: its program as code.py and its folder\'s other
 
 test('#7787 Program builds first: the Uno\'s assembly with no .hex built before it is programmed, said; built, the next Program builds nothing; a build that fails programs nothing', { skip: POSIX_ONLY }, async () => {
   await P.createProject({ name: 'ff', template: 'uart-avr' });
-  await P.deleteFile('ff', 'uno/hello.hex');
+  // (the example ships no .hex, #7787)
   boards([ADEPT], [port('A1', '/dev/cu.usbmodem101')]);
   const j = await run('ff', { node: 'uno' });
-  assert.deepEqual(j.lines.filter(l => /firmware first|^Program: /.test(l)), ['Building uno\'s firmware first (no uno/hello.hex yet)', 'Program: 1 node(s) programmed (uno), 0 failed, 0 not programmed.']);
-  assert.ok(fs.existsSync(path.join(P.projectDir('ff'), 'uno/hello.hex')));
-  assert.deepEqual(uploads().map(u => path.relative(P.projectDir('ff'), u[u.indexOf('--input-file') + 1])), ['uno/hello.hex']);
+  assert.deepEqual(j.lines.filter(l => /firmware first|^Program: /.test(l)), ['Building uno\'s firmware first (no uno/build/hello.hex yet)', 'Program: 1 node(s) programmed (uno), 0 failed, 0 not programmed.']);
+  assert.ok(fs.existsSync(path.join(P.projectDir('ff'), 'uno/build/hello.hex')));
+  assert.deepEqual(uploads().map(u => path.relative(P.projectDir('ff'), u[u.indexOf('--input-file') + 1])), ['uno/build/hello.hex']);
   const again = await run('ff', { node: 'uno' });
   assert.deepEqual(again.lines.filter(l => /firmware first/.test(l)), []);
   // (its source broken: the build's error, nothing programmed)
@@ -235,7 +241,7 @@ test('#7787 Program builds first: the Uno\'s assembly with no .hex built before 
   const bad = await run('ff', { node: 'uno' });
   assert.equal(bad.status, 'error');
   assert.ok(bad.lines.includes('Building uno\'s firmware first (uno/hello.asm changed since its last build)'), bad.lines.join('\n'));
-  assert.ok(bad.lines.some(l => /^ERROR: uno: its firmware uno\/hello\.hex did not build: /.test(l)), bad.lines.join('\n'));
+  assert.ok(bad.lines.some(l => /^ERROR: uno: its firmware uno\/build\/hello\.hex did not build: /.test(l)), bad.lines.join('\n'));
   assert.deepEqual(uploads(), []);
 });
 

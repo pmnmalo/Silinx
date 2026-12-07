@@ -32,7 +32,7 @@ uiTest('#7533 Unset as Top Module on a device\'s top: that board none, the other
   await page.leftTab('design');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'other'), [], { what: 'its modules' });
   const project = await page.eval(() => [window.Silinx.project.profile, window.Silinx.project.top]);
-  assert.deepEqual(tops(), [['uno', 'uno/hello.hex'], ['fpga', 'uart']]);
+  assert.deepEqual(tops(), [['uno', 'uno/build/hello.hex'], ['fpga', 'uart']]);
   assert.equal(await marked(page), 'uart');
   // the device's top: Unset; another module of its folder: Set
   assert.deepEqual(await rowMenu(page, 'other'), ['Set as Top Module']);
@@ -40,7 +40,7 @@ uiTest('#7533 Unset as Top Module on a device\'s top: that board none, the other
   assert.deepEqual(await rowMenu(page, 'uart'), ['Unset as Top Module']);
   await pick(page, 'Unset as Top Module');
   await page.waitConsole(/^Unset as Top Module: 'uart' is no longer fpga's top module: fpga has none \(Set as Top Module makes one; the System uart_avr stays the project's top\)\.$/m);
-  assert.deepEqual(tops(), [['uno', 'uno/hello.hex'], ['fpga', null]]);
+  assert.deepEqual(tops(), [['uno', 'uno/build/hello.hex'], ['fpga', null]]);
   await page.waitFor(() => !document.querySelector('#hier .row.top-mod[data-module]'), [], { what: 'no top marked' });
   assert.deepEqual(await page.eval(() => [window.Silinx.project.profile, window.Silinx.project.top]), project, 'the System still the project\'s top');
   assert.deepEqual(await rowMenu(page, 'uart'), ['Set as Top Module']);
@@ -48,7 +48,7 @@ uiTest('#7533 Unset as Top Module on a device\'s top: that board none, the other
   // one Undo: its top back
   await page.menu('Edit', 'Undo Unset as Top Module');
   for (let t0 = Date.now(); Date.now() - t0 < 10000 && tops()[1][1] !== 'uart'; await new Promise((r) => setTimeout(r, 100)));
-  assert.deepEqual(tops(), [['uno', 'uno/hello.hex'], ['fpga', 'uart']]);
+  assert.deepEqual(tops(), [['uno', 'uno/build/hello.hex'], ['fpga', 'uart']]);
   await page.waitFor(() => [...document.querySelectorAll('#hier .row.top-mod[data-module]')].map((r) => r.dataset.module).join() === 'uart', [], { what: 'uart marked again' });
   // in Portuguese: unset, then Set as Top Module makes it again
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
@@ -56,13 +56,13 @@ uiTest('#7533 Unset as Top Module on a device\'s top: that board none, the other
   await pick(page, 'Retirar como Módulo de Topo');
   // (the console's lines in Portuguese, the first one's too: this one the second)
   for (let t0 = Date.now(); Date.now() - t0 < 10000 && tops()[1][1] !== null; await new Promise((r) => setTimeout(r, 100)));
-  assert.deepEqual(tops(), [['uno', 'uno/hello.hex'], ['fpga', null]]);
+  assert.deepEqual(tops(), [['uno', 'uno/build/hello.hex'], ['fpga', null]]);
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].filter((l) => l.textContent === 'Retirar como Módulo de Topo: \'uart\' deixou de ser o módulo de topo de fpga: fpga não tem nenhum (Definir como Módulo de Topo define um; o Sistema uart_avr continua o topo do projeto).').length === 2, [], { what: 'its line in Portuguese' });
   assert.deepEqual(await rowMenu(page, 'uart'), ['Definir como Módulo de Topo']);
   await pick(page, 'Definir como Módulo de Topo');
   for (let t0 = Date.now(); Date.now() - t0 < 10000 && tops()[1][1] !== 'uart'; await new Promise((r) => setTimeout(r, 100)));
   await page.waitConsole(/^Definir como Módulo de Topo: 'uart' é agora o módulo de topo de fpga/m);
-  assert.deepEqual(tops(), [['uno', 'uno/hello.hex'], ['fpga', 'uart']]);
+  assert.deepEqual(tops(), [['uno', 'uno/build/hello.hex'], ['fpga', 'uart']]);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR|AVISO|ERRO)/.test(l))), []);

@@ -34,9 +34,9 @@ uiTest('#7426 a device named lib: renamed lib_2 as its project opens, its folder
   const dir = await withLib('LibDev');
   await page.openProject('LibDev');
   await page.waitConsole(new RegExp(`^${WARN.replace(/[()[\]/.]/g, '\\$&')}$`, 'm'));
-  assert.ok(fs.existsSync(path.join(dir, 'lib_2/hello.hex')) && !fs.existsSync(path.join(dir, 'lib')), 'its folder renamed');
+  assert.ok(fs.existsSync(path.join(dir, 'lib_2/hello.asm')) && !fs.existsSync(path.join(dir, 'lib')), 'its folder renamed');
   const b = JSON.parse(fs.readFileSync(path.join(dir, BENCH_PATH), 'utf8'));
-  assert.deepEqual(b.parts.filter((p) => p.label).map((p) => [p.label, p.firmware ?? null]), [['lib_2', 'lib_2/hello.hex'], ['fpga', null]]);
+  assert.deepEqual(b.parts.filter((p) => p.label).map((p) => [p.label, p.firmware ?? null]), [['lib_2', 'lib_2/build/hello.hex'], ['fpga', null]]);
   assert.deepEqual(b.cables.map((c) => `${c.a} ${c.b}`), ['lib_2.Serial fpga.uart']);
   assert.ok((await page.eval(() => [...document.querySelectorAll('#console-log .ln.warn, #console-log .ln')].map((l) => l.textContent))).includes(WARN));
   // in Portuguese

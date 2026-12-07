@@ -1,6 +1,6 @@
 // UI (#5489): a System built by its plan from the Design pane: the uart-avr example with a sketch in its Arduino's
 // folder (arduino-cli's stand-in, test/fixtures/arduino-cli-stub, config.json's path); the System's row's Build Plan (one
-// line a node, the FPGA node first: not built, out of date) and Build All (both built in that order, their lines),
+// line a node, the FPGA node first: both not built) and Build All (both built in that order, their lines),
 // Build Plan again (both up to date); in Portuguese; the browser edition says the local server builds it. With no
 // arduino-cli in config.json, Build Plan names Silinx's avr-gcc, the sketch's compiler then (#6123). No warnings. Both
 // interfaces.
@@ -21,7 +21,7 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const procs = (page) => page.eval(() => [...document.querySelectorAll('#procs .row .lbl')].map((l) => l.textContent.trim()).filter((t) => t !== 'Design Summary/Reports' && t !== 'Resumo do Projeto/Relatórios'));
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
-const UNO = 'compiled by arduino-cli to uno/hello.hex, programmed by avrdude (arduino-cli upload)';
+const UNO = 'compiled by arduino-cli to uno/build/hello.hex, programmed by avrdude (arduino-cli upload)';
 const CONFIG = cli => JSON.stringify({ mode: 'silinx', editor: 'off', ...(cli ? { paths: { 'arduino-cli': STUB } } : {}) });
 const FPGA = 'built by the Silinx toolchain to build/nodes/fpga/build/uart.bit, programmed over JTAG';
 
@@ -40,7 +40,7 @@ uiTest('#5489 the System\'s Build Plan and Build All from its row: the FPGA node
   await page.waitConsole(/^Process "Build Plan" completed successfully$/m);
   const plan = ['Build plan (the FPGA nodes first, then the microcontrollers):',
     `  fpga: not built (no build/nodes/fpga/build/uart.bit yet); ${FPGA}`,
-    `  uno: out of date (its last build left no record of its sources); ${UNO}`];
+    `  uno: not built (no uno/build/hello.hex yet); ${UNO}`];
   let all = await lines(page);
   assert.ok(plan.every((l) => all.includes(l)), all.join('\n'));
   // Build All: both, in that order
@@ -48,7 +48,7 @@ uiTest('#5489 the System\'s Build Plan and Build All from its row: the FPGA node
   await page.waitConsole(/^Process "Build All" completed successfully$/m, { timeout: 180000 });
   all = await lines(page);
   const order = ['System node fpga: building (not built).', 'System node fpga: built, build/nodes/fpga/build/uart.bit.',
-    'System node uno: building (out of date).', 'System node uno: built, uno/hello.hex.', 'Build: 2 node(s) built (fpga, uno), 0 failed, 0 left as they were.'];
+    'System node uno: building (not built).', 'System node uno: built, uno/build/hello.hex.', 'Build: 2 node(s) built (fpga, uno), 0 failed, 0 left as they were.'];
   assert.deepEqual(all.filter((l) => order.includes(l)), order, all.join('\n'));
   assert.ok(fs.existsSync(path.join(env.server.workspace, 'SysBuild/build/nodes/fpga/build/uart.bit')), 'the FPGA node\'s bitstream');
   // Build Plan again: up to date
@@ -85,7 +85,7 @@ uiTest('#6123 Build Plan with no arduino-cli in config.json: the Arduino\'s sket
     await page.treeRow('#procs', 'Build Plan', { exact: true, dbl: true });
     await page.waitConsole(/^Process "Build Plan" completed successfully$/m);
     const all = await lines(page);
-    const uno = 'uno: out of date (its last build left no record of its sources); compiled by Silinx\'s avr-gcc to uno/hello.hex, programmed by avrdude (arduino-cli upload)';
+    const uno = 'uno: not built (no uno/build/hello.hex yet); compiled by Silinx\'s avr-gcc to uno/build/hello.hex, programmed by avrdude (arduino-cli upload)';
     assert.deepEqual(all.filter((l) => /^ {2}uno: /.test(l)), [`  ${uno}`], all.join('\n'));
     assert.deepEqual(all.filter((l) => /^(WARNING|ERROR)/.test(l)), [], 'no warning');
     assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);

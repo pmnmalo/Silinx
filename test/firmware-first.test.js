@@ -68,14 +68,14 @@ test('#7787 a node with no firmware named: its default image, its record matched
 
 test('#7787 simulate regs-avr with no .hex: its assembly built first, run; again: nothing built; its .asm edited: built again; an error stops the run', async () => {
   await example('regs-avr');
-  const BUILT = ['Building uno\'s firmware first (no uno/regs.hex yet)', 'System node uno: its program uno/regs.asm for arduino-uno, by Silinx\'s AVR assembler.',
-    'System node uno: its firmware uno/regs.hex, 106 bytes of the flash.', 'Memory of System node uno (ATmega328P, Arduino Uno):', '  Flash: 106 of 32256 bytes (0%)',
+  const BUILT = ['Building uno\'s firmware first (no uno/build/regs.hex yet)', 'System node uno: its program uno/regs.asm for arduino-uno, by Silinx\'s AVR assembler.',
+    'System node uno: its firmware uno/build/regs.hex, 106 bytes of the flash.', 'Memory of System node uno (ATmega328P, Arduino Uno):', '  Flash: 106 of 32256 bytes (0%)',
     '  RAM: not known (2048 bytes): an assembly program\'s is what it uses at run time'];
   const s = await simulate('regs-avr');
   assert.deepEqual(lines(s.text).slice(0, 7), [...BUILT, 'Try it: bench: 10 ms simulated.']);
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
   assert.ok(lines(s.text).includes('spi (registers of pwm_regs): 3 access(es): write clear = 0x01; write duty = 0x00; read count → 0x0000'), s.text);
-  assert.ok((await P.fileTree('regs-avr')).includes('uno/regs.hex'));
+  assert.ok((await P.fileTree('regs-avr')).includes('uno/build/regs.hex'));
   // (up to date: run as it is)
   assert.equal(lines((await simulate('regs-avr')).text)[0], 'Try it: bench: 10 ms simulated.');
   // (its source edited since: built again)
@@ -87,7 +87,7 @@ test('#7787 simulate regs-avr with no .hex: its assembly built first, run; again
   assert.equal(bad.isError, true);
   const said = lines(bad.text);
   assert.equal(said[0], 'try_it: Building uno\'s firmware first (uno/regs.asm changed since its last build)');
-  assert.match(said.at(-1), /^Try it: bench: uno: its firmware uno\/regs\.hex did not build: its program did not assemble \(1 error\(s\), 0 warning\(s\)\)$/);
+  assert.match(said.at(-1), /^Try it: bench: uno: its firmware uno\/build\/regs\.hex did not build: its program did not assemble \(1 error\(s\), 0 warning\(s\)\)$/);
   assert.ok(said.some(l => /^ERROR: .*uno\/regs\.asm/.test(l)), bad.text);
 });
 
@@ -95,16 +95,16 @@ test('#7787 a .hex written by hand beside the sources, no record: run as it is, 
   await example('blinky-arduino');
   // (its assembly's .hex of another program: not the sketch's)
   const hex = ':00000001FF\n';
-  await P.writeFile('blinky-arduino', 'uno/blinky.hex', hex);
+  await P.writeFile('blinky-arduino', 'uno/build/blinky.hex', hex);
   await simulate('blinky-arduino');
-  assert.equal(await P.readFile('blinky-arduino', 'uno/blinky.hex'), hex);
+  assert.equal(await P.readFile('blinky-arduino', 'uno/build/blinky.hex'), hex);
 });
 
 test('#7787 simulate blinky-pic24 with no .hex: its assembly built first by silinx-pic24\'s assembler, run', async () => {
   await example('blinky-pic24');
   const s = await simulate('blinky-pic24');
-  assert.deepEqual(lines(s.text).slice(0, 3), ['Building pic\'s firmware first (no pic/blinky.hex yet)',
-    'System node pic: its program pic/blinky.asm for the PIC24FJ1024GB610 (Explorer 16/32), by silinx-pic24\'s assembler.', 'System node pic: its firmware pic/blinky.hex, 491 program word(s).']);
+  assert.deepEqual(lines(s.text).slice(0, 3), ['Building pic\'s firmware first (no pic/build/blinky.hex yet)',
+    'System node pic: its program pic/blinky.asm for the PIC24FJ1024GB610 (Explorer 16/32), by silinx-pic24\'s assembler.', 'System node pic: its firmware pic/build/blinky.hex, 491 program word(s).']);
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
   assert.ok(lines(s.text).some(l => /^pic's Explorer 16\/32: LEDs D3; .*LCD "Knight rider"/.test(l)), s.text);
 });
@@ -113,9 +113,9 @@ test('#7787 simulate blinky-g2et with no .hex: its C built first by msp430-elf-g
   await example('blinky-g2et');
   const s = await simulate('blinky-g2et');
   const said = lines(s.text).filter(l => !/^msp430-gcc: /.test(l));   // (its download's, once)
-  assert.equal(said[0], 'Building g2et\'s firmware first (no g2et/g2et.hex yet)');
+  assert.equal(said[0], 'Building g2et\'s firmware first (no g2et/build/g2et.hex yet)');
   assert.match(said[1], /^System node g2et: its program \(3 C and assembly file\(s\) of g2et\/\) for the MSP430G2553 \(MSP-EXP430G2ET\), by Silinx's msp430-elf-gcc /);
-  assert.match(said[2], /^System node g2et: its firmware g2et\/g2et\.hex, \d+ bytes of the flash\.$/);
+  assert.match(said[2], /^System node g2et: its firmware g2et\/build\/g2et\.hex, \d+ bytes of the flash\.$/);
   assert.ok(said.includes('Try it: bench: 10 ms simulated.'), s.text);
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
 });

@@ -11,7 +11,7 @@
       "x": 0,
       "y": 0,
       "label": "uno",
-      "firmware": "uno/hello.hex",
+      "firmware": "uno/build/hello.hex",
       "lang": "c",
       "interfaces": [
         {

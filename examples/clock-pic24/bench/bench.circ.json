@@ -11,7 +11,7 @@
       "x": 44,
       "y": 40,
       "label": "pic",
-      "firmware": "pic/clock.hex",
+      "firmware": "pic/build/clock.hex",
       "lang": "c",
       "interfaces": [
         {

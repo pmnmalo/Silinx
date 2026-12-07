@@ -19,7 +19,7 @@ const BENCH = 'bench.circ.json';
 // the example's System with no SPI link yet: the Uno, the FPGA node on spi_echo with its pins, their SPI interfaces (as
 // the System editor's + SPI made them)
 const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'spi_avr', nodes: [
-  { id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'uno/spi.hex', interfaces: [{ name: 'Serial', kind: 'uart', baud: 9600, frame: '8N1' }, { name: 'SPI', kind: 'spi', hz: 125000, mode: 0 }], x: 0, y: 0 },
+  { id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'uno/build/spi.hex', interfaces: [{ name: 'Serial', kind: 'uart', baud: 9600, frame: '8N1' }, { name: 'SPI', kind: 'spi', hz: 125000, mode: 0 }], x: 0, y: 0 },
   { id: 'fpga', kind: 'fpga', module: 'spi_echo', board: 'basys2', variant: '250', pins: { clk: 'B8', sck: 'B2', mosi: 'A3', miso: 'J3', ss: 'B5' }, interfaces: [{ name: 'spi1', kind: 'spi', sck: 'sck', mosi: 'mosi', miso: 'miso', ss: 'ss', hz: 125000, mode: 0 }], x: 320, y: 0 },
 ], links: [] }, null, 2);
 const W5 = (pin, port, loc) => `c1: uno's ${pin}, a 5 V output, drives fpga's ${port} (pin ${loc}), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards`;

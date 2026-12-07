@@ -14,7 +14,7 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { ROOT } from '../server-helpers.js';
 
 const STUB = path.join(ROOT, 'test/fixtures/xc16-stub/v2.10/bin');
-const LCD_HEX = fs.readFileSync(path.join(ROOT, 'examples/uart-fpga-pic24/pic/lcd_uart.hex'), 'utf8');
+const LCD_HEX = fs.readFileSync(path.join(ROOT, 'test/fixtures/xc16-stub/lcd_uart.hex'), 'utf8');
 let env;
 before(async () => {
   env = await setupUi();
@@ -31,7 +31,8 @@ uiTest('#5482 a PIC24 node\'s Build from its row: XC16, its .hex the node\'s fir
   await makeProject(env, { name: 'PicFw', template: 'uart-fpga-pic24' });
   const dir = path.join(env.server.workspace, 'PicFw');
   fs.writeFileSync(path.join(dir, 'pic/main.c'), '#include <xc.h>\n\nint main(void) {\n  for (;;);\n}\n');
-  fs.writeFileSync(path.join(dir, 'pic/lcd_uart.hex'), ':00000001FF\n');
+  fs.mkdirSync(path.join(dir, 'pic/build'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'pic/build/lcd_uart.hex'), ':00000001FF\n');
   await page.openProject('PicFw');
   await page.leftTab('design');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'pic'), [], { what: 'the nodes' });
@@ -42,8 +43,8 @@ uiTest('#5482 a PIC24 node\'s Build from its row: XC16, its .hex the node\'s fir
   await page.waitConsole(/^Process "Build \(System node pic\)" completed successfully$/m, { timeout: 60000 });
   const all = await lines(page);
   for (const l of ['System node pic: its program (1 C and assembly file(s) of pic/) for the PIC24FJ1024GB610 (Explorer 16/32), by XC16 2.10 on this computer, -O1 (XC16\'s free licence: -O0 to -O2), in build/nodes/pic/firmware/.',
-    'System node pic: its firmware pic/lcd_uart.hex, 394 program word(s).']) assert.ok(all.includes(l), all.join('\n'));
-  assert.equal(fs.readFileSync(path.join(dir, 'pic/lcd_uart.hex'), 'utf8'), LCD_HEX);
+    'System node pic: its firmware pic/build/lcd_uart.hex, 394 program word(s).']) assert.ok(all.includes(l), all.join('\n'));
+  assert.equal(fs.readFileSync(path.join(dir, 'pic/build/lcd_uart.hex'), 'utf8'), LCD_HEX);
   assert.deepEqual(await said(page), [], 'no warning');
   // a warning and an error: their lines, by file and line, the Errors and Warnings tabs' rows
   fs.writeFileSync(path.join(dir, 'pic/main.c'), '#warning check the baud\nint main(void) {\n  #error no main yet\n}\n');
@@ -73,13 +74,14 @@ uiTest('#5482 a PIC24 node\'s Build from its row: XC16, its .hex the node\'s fir
   // its assembly alone (#5932): assembled in the page by silinx-pic24's assembler, its .hex the example's, no warning
   await page.eval(async () => { delete (await import('/js/api.js')).api.standalone; });
   fs.rmSync(path.join(dir, 'pic/main.c'));
-  fs.writeFileSync(path.join(dir, 'pic/lcd_uart.hex'), ':00000001FF\n');
+  fs.mkdirSync(path.join(dir, 'pic/build'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'pic/build/lcd_uart.hex'), ':00000001FF\n');
   await page.eval(async () => { await (await import('/js/project.js')).reloadProject(); const { api } = await import('/js/api.js'); api.standalone = true; api.githubSignedIn = () => false; });
   const before = (await lines(page)).filter((l) => l === 'Process "Build (System node pic)" completed successfully').length;
   await page.treeRow('#procs', 'Build', { exact: true, dbl: true });
   await page.waitFor((k) => [...document.querySelectorAll('#console-log .ln')].filter((l) => l.textContent === 'Process "Build (System node pic)" completed successfully').length > k, [before], { what: 'assembled in the page', timeout: 60000 });
   assert.ok((await lines(page)).includes('System node pic: its program pic/lcd_uart.asm for the PIC24FJ1024GB610 (Explorer 16/32), by silinx-pic24\'s assembler.'));
-  assert.equal(fs.readFileSync(path.join(dir, 'pic/lcd_uart.hex'), 'utf8'), LCD_HEX);
+  assert.equal(fs.readFileSync(path.join(dir, 'pic/build/lcd_uart.hex'), 'utf8'), LCD_HEX);
   await page.eval(async () => { const { api } = await import('/js/api.js'); delete api.standalone; delete api.githubSignedIn; });
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });

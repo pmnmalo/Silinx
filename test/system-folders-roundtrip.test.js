@@ -47,11 +47,11 @@ async function call(name, args = {}) {
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 const tree = async p => (await P.fileTree(p)).filter(f => f !== 'silinx.json' && f !== '.gitignore').sort();
-const UA = ['bench.circ.json', 'fpga/debounce.vhd', 'fpga/sevenseg.vhd', 'fpga/uart.ucf', 'fpga/uart.vhd', 'fpga/uart_rx.vhd', 'fpga/uart_tx.vhd', 'uno/hello.asm', 'uno/hello.hex'];
+const UA = ['bench.circ.json', 'fpga/debounce.vhd', 'fpga/sevenseg.vhd', 'fpga/uart.ucf', 'fpga/uart.vhd', 'fpga/uart_rx.vhd', 'fpga/uart_tx.vhd', 'uno/hello.asm'];
 const WARN = "WARNING: serial: uno's D1, a 5 V output, drives fpga's rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards";
 const checked = async (project, file = 'bench.circ.json') => (await ok('check_drawing', { project, file })).text.split('\n').filter(l => /^(WARNING|ERROR)/.test(l));
 const nodes = async (project) => (await ok('project_info', { project })).data.nodes.map(n => [n.id, n.folder, n.inFolder]);
-const NODES = [['uno', 'uno', ['uno/hello.asm', 'uno/hello.hex']], ['fpga', 'fpga', ['fpga/debounce.vhd', 'fpga/sevenseg.vhd', 'fpga/uart.ucf', 'fpga/uart.vhd', 'fpga/uart_rx.vhd', 'fpga/uart_tx.vhd']], ['bench', undefined, undefined]];   // (the bench's at the root: no folder of its own, #7426)
+const NODES = [['uno', 'uno', ['uno/hello.asm']], ['fpga', 'fpga', ['fpga/debounce.vhd', 'fpga/sevenseg.vhd', 'fpga/uart.ucf', 'fpga/uart.vhd', 'fpga/uart_rx.vhd', 'fpga/uart_tx.vhd']], ['bench', undefined, undefined]];   // (the bench's at the root: no folder of its own, #7426)
 // (a clone of the example, format 3's: not trusted, left as it is, its bench in bench/, #7426)
 const OLD = (f) => (f === 'bench.circ.json' ? 'bench/bench.circ.json' : f);
 const UA_OLD = UA.map(OLD).sort(), NODES_OLD = NODES.map(([id, folder, files]) => (id === 'bench' ? [id, 'bench', ['bench/bench.circ.json']] : [id, folder, files.map(OLD)]));   // (a clone not trusted keeps its bench of format 3 in bench/)
@@ -102,7 +102,7 @@ test('#5488 a multi-device project shared and followed: the follower sees each n
   assert.deepEqual(f.data.files.filter(x => x !== 'silinx.json').sort(), UA);
   // (each node's text files read through the import gate, as the interface's follower reads them: the Arduino's program
   // too, an .asm a text file of the gate, #5535)
-  for (const p of ['uno/hello.asm', 'uno/hello.hex', 'fpga/uart.vhd']) assert.equal((await ok('follow_project', { link, path: p })).data.text, await P.readFile('ua', p), p);
+  for (const p of ['uno/hello.asm', 'fpga/uart.vhd']) assert.equal((await ok('follow_project', { link, path: p })).data.text, await P.readFile('ua', p), p);
   // (its System its bench's, #6477: a drawing, shared by its objects, read as the owner has it)
   const BENCH = 'bench.circ.json';
   assert.deepEqual(JSON.parse((await ok('follow_project', { link, path: BENCH })).data.text), JSON.parse(await P.readFile('ua', BENCH)));

@@ -50,7 +50,7 @@ test('#7731 changeProcessor: an Uno a Nano, its name and folder following, its p
   const calls = [], said = [];
   const out = await A.changeProcessor(P, 'Ap2', m, p, r, hooks(calls, said));
   assert.deepEqual(out, { device: 'nano', board: 'arduino-nano' });
-  assert.deepEqual(said, ['uno: its Arduino Uno the Arduino Nano now, where it was', 'moved uno nano', 'nano: its program nano/hello.hex kept']);
+  assert.deepEqual(said, ['uno: its Arduino Uno the Arduino Nano now, where it was', 'moved uno nano', 'nano: its program nano/build/hello.hex kept']);
   assert.deepEqual(calls, [['moveFolder', 'uno', 'nano']]);
   assert.deepEqual((await bench('Ap2')).cables, [{ id: 'serial', a: 'nano.Serial', b: 'fpga.uart' }]);
 });

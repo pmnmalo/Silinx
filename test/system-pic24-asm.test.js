@@ -1,11 +1,12 @@
 // A PIC24 node's assembly program built by silinx-pic24's assembler (#5932, core/pic24-asm-node.js, server/xc16-compile.js):
 // a folder of assembly and no C found, its .hex named; several files refused unless the firmware names one; the watchdog left
 // on warned; errors and warnings by file and line. On the local server with no XC16 anywhere (config.json's xc16 a missing
-// folder): the uart-fpga-pic24 example's program assembled to its shipped .hex, its exact lines; Build All; the build plan;
+// folder): the uart-fpga-pic24 example's program assembled to the .hex it shipped (none since #7787), its exact lines; Build All; the build plan;
 // the MCP's run_process firmware and toolchain_info. And each of the Explorer 16/32 examples (#5874, #5931) built by Compile
-// Firmware to its shipped .hex, byte for byte, with no warning.
+// Firmware to the .hex it shipped, byte for byte, with no warning.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, waitJob, writeConfig, ROOT } from './server-helpers.js';
@@ -23,6 +24,16 @@ const tool = (n) => TOOLS.find((t) => t.name === n);
 const NODE = { id: 'pic', board: 'explorer-1632', firmware: 'pic/blink.hex' };
 const XC16 = (body) => ['    .include "p24FJ1024GB610.inc"', '    config __FWDT, FWDTEN_OFF', '    .global __reset', '    .text', '__reset:', ...body].join('\n') + '\n';
 const hexOf = (name, f) => fs.readFileSync(path.join(P.projectDir(name), f), 'utf8');
+// (the SHA-256 of each example's .hex as it shipped until #7787, which ships none: built from its .asm)
+const SHIPPED = {
+  blinky: 'a7f76ea680f843a873ddc5035d4417049655ecdc4276422e12dc25f5ad214dd1',
+  traffic: '86f462b49dd78ae743cf67fe84caac7cd2624e1cfcc71662402027b7aedb6731',
+  stopwatch: '686a4efb3fbb9d8998c6d242b55a85940ada201ab1ed0803d3e16feb997e32d6',
+  clock: '923a0bffe45cf71096298e8cd1db13faaa2cb3e1b69e785028b6327e3ce51e6a',
+  lock: '6868438f250d617d46ebc6e6c1106073f17d9cd1778f35b10f7df383bc4327da',
+  lcd_uart: 'f6a826dc4c88971fa07365806f58941aa906f7420687b16b720f48bc4f3ff828',
+};
+const sha = text => crypto.createHash('sha256').update(text).digest('hex');
 
 test('#5932 a node\'s assembly program: its .s or .asm with no C; several refused unless its firmware names one', () => {
   assert.deepEqual(nodePic24Assembly(NODE, ['pic/blink.asm', 'pic/blink.hex', 'pic/build/x.s', 'fpga/x.vhd']), { main: 'pic/blink.asm', hex: 'pic/blink.hex', sources: ['pic/blink.asm'] });
@@ -52,17 +63,16 @@ test('#5932 assembled: its lines, its words; the watchdog left on warned; errors
 test('#5932 on the server, no XC16 anywhere: the example\'s program assembled to its .hex; Build All; the plan; the MCP', async () => {
   const name = 'asmpic';
   await P.createProject({ name, template: 'uart-fpga-pic24' });
-  const shipped = hexOf(name, 'pic/lcd_uart.hex');
-  fs.rmSync(path.join(P.projectDir(name), 'pic/lcd_uart.hex'));
+  assert.ok(!fs.existsSync(path.join(P.projectDir(name), 'pic/build/lcd_uart.hex')), 'no .hex shipped (#7787)');
   const j = await waitJob(jobs, (await startFirmwareCompile(name, { node: 'pic' })).id);
   assert.equal(j.status, 'ok', j.lines.join('\n'));
-  const words = assemblePic24Node(NODE, { main: 'pic/lcd_uart.asm', hex: 'pic/lcd_uart.hex' }, fs.readFileSync(path.join(ROOT, 'examples/uart-fpga-pic24/pic/lcd_uart.asm'), 'utf8')).words;
-  assert.deepEqual(j.lines, ['System node pic: its program pic/lcd_uart.asm for the PIC24FJ1024GB610 (Explorer 16/32), by silinx-pic24\'s assembler.', `System node pic: its firmware pic/lcd_uart.hex, ${words} program word(s).`,
+  const words = assemblePic24Node(NODE, { main: 'pic/lcd_uart.asm', hex: 'pic/build/lcd_uart.hex' }, fs.readFileSync(path.join(ROOT, 'examples/uart-fpga-pic24/pic/lcd_uart.asm'), 'utf8')).words;
+  assert.deepEqual(j.lines, ['System node pic: its program pic/lcd_uart.asm for the PIC24FJ1024GB610 (Explorer 16/32), by silinx-pic24\'s assembler.', `System node pic: its firmware pic/build/lcd_uart.hex, ${words} program word(s).`,
     'Memory of System node pic (PIC24FJ1024GB610, Explorer 16/32):', `  Flash: ${words} of 352256 program words (0%)`, '  RAM: not known (32768 bytes): an assembly program\'s is what it uses at run time']);
-  assert.equal(hexOf(name, 'pic/lcd_uart.hex'), shipped, 'the example\'s .hex, byte for byte');
+  assert.equal(sha(hexOf(name, 'pic/build/lcd_uart.hex')), SHIPPED.lcd_uart, 'the .hex the example shipped, byte for byte');
   // (the plan: up to date once built)
   const c = await tool('check_drawing').run({ project: name, file: 'bench.circ.json' });
-  assert.equal(c.data.plan.lines.find((l) => /^ {2}pic:/.test(l)), '  pic: up to date; assembled by silinx-pic24\'s assembler to pic/lcd_uart.hex, programmed by a PICkit (MPLAB IPE)');
+  assert.equal(c.data.plan.lines.find((l) => /^ {2}pic:/.test(l)), '  pic: up to date; assembled by silinx-pic24\'s assembler to pic/build/lcd_uart.hex, programmed by a PICkit (MPLAB IPE)');
   // (an error: by file and line; MCP run_process firmware, its toolchain, its locations)
   fs.writeFileSync(path.join(P.projectDir(name), 'pic/lcd_uart.asm'), XC16(['frob w0', 'loop: bra loop']));
   const r = await tool('run_process').run({ project: name, process: 'firmware', node: 'pic' });
@@ -74,23 +84,21 @@ test('#5932 on the server, no XC16 anywhere: the example\'s program assembled to
   // (Build All: the PIC24 node built with no XC16; the FPGA's left as it is)
   const b = await waitJob(jobs, (await startSystemBuild(name, { node: 'pic' })).id, { timeoutMs: 120000 });
   assert.equal(b.status, 'ok', b.lines.join('\n'));
-  assert.ok(b.lines.includes('System node pic: built, pic/lcd_uart.hex.'), b.lines.join('\n'));
+  assert.ok(b.lines.includes('System node pic: built, pic/build/lcd_uart.hex.'), b.lines.join('\n'));
   // (toolchain_info: built in)
   const t = await tool('toolchain_info').run({});
   assert.ok(t.text.split('\n').includes('PIC24 assembly (Build of a .s / .asm): available: silinx-pic24\'s assembler, built in.'), t.text);
   assert.deepEqual(t.data.pic24Asm, { available: true, builtin: true });
 });
 
-test('#5931 #5932 each Explorer 16/32 example built by Compile Firmware to its shipped .hex, byte for byte, no warning', async () => {
+test('#5931 #5932 each Explorer 16/32 example built by Compile Firmware to the .hex it shipped, byte for byte, no warning', async () => {
   for (const n of ['blinky', 'traffic', 'stopwatch', 'clock', 'lock']) {
     const name = `ex-${n}`;
     await P.createProject({ name, template: `${n}-pic24` });
-    const shipped = hexOf(name, `pic/${n}.hex`);
-    fs.rmSync(path.join(P.projectDir(name), `pic/${n}.hex`));
     const j = await waitJob(jobs, (await startFirmwareCompile(name, { node: 'pic' })).id);
     assert.equal(j.status, 'ok', `${n}: ${j.lines.join('\n')}`);
     assert.deepEqual(j.lines.filter((l) => /^(ERROR|WARNING)/.test(l)), [], `${n}: no warning`);
-    assert.equal(hexOf(name, `pic/${n}.hex`), shipped, `${n}: its .hex`);
+    assert.equal(sha(hexOf(name, `pic/build/${n}.hex`)), SHIPPED[n], `${n}: the .hex it shipped`);
   }
 });
 

@@ -37,17 +37,19 @@ async function check(page, want) {
 }
 
 const C = '#include <xc.h>\nint main(void) { return 0; }\n';
+// (a built firmware: the examples ship none since #7787, a node's build in its build/)
+const HEX = ':00000001FF\n';
 
 uiTest('#6125 #6126 a PIC24\'s single device project: its .hex, .asm, .c, .h and .s open on a double-click, each its icon and tip', E, async (page) => {
   const names = ['blinky.hex', 'blinky.asm', 'main.c', 'io.h', 'lcd.s'];
-  await open(page, { name: 'RowsPic', template: 'blinky-pic24', files: { 'pic/main.c': C, 'pic/io.h': '#define X 1\n', 'pic/lcd.s': '    .text\n' } }, names);
+  await open(page, { name: 'RowsPic', template: 'blinky-pic24', files: { 'pic/build/blinky.hex': HEX, 'pic/main.c': C, 'pic/io.h': '#define X 1\n', 'pic/lcd.s': '    .text\n' } }, names);
   await check(page, { 'blinky.hex': ['srcHex', 'Firmware (Intel HEX)'], 'blinky.asm': ['srcAsm', 'Assembly'], 'main.c': ['srcC', 'C Source'], 'io.h': ['srcH', 'C Header'], 'lcd.s': ['srcAsm', 'Assembly'] });
 });
 
 uiTest('#6125 #6126 #6316 a System\'s Arduino node (.ino, .c, .cpp, .h, .S, .asm, .hex) open on a double-click, each its icon and tip; its FPGA node\'s constraints on Implement\'s Files page, not the Design pane', E, async (page) => {
   const want = { 'hello.hex': ['srcHex', 'Firmware (Intel HEX)'], 'hello.asm': ['srcAsm', 'Assembly'], 'morse.ino': ['srcIno', 'Arduino Sketch'], 'util.c': ['srcC', 'C Source'], 'more.cpp': ['srcCpp', 'C++ Source'],
     'util.h': ['srcH', 'C Header'], 'fast.S': ['srcAsm', 'Assembly'] };
-  await open(page, { name: 'RowsAvr', template: 'uart-avr', files: { 'uno/morse.ino': 'void setup() {}\nvoid loop() {}\n', 'uno/util.c': 'int u(void) { return 1; }\n', 'uno/more.cpp': 'int m() { return 2; }\n', 'uno/util.h': 'int u(void);\n', 'uno/fast.S': '.global f\nf:\n  ret\n' } }, Object.keys(want));
+  await open(page, { name: 'RowsAvr', template: 'uart-avr', files: { 'uno/build/hello.hex': HEX, 'uno/morse.ino': 'void setup() {}\nvoid loop() {}\n', 'uno/util.c': 'int u(void) { return 1; }\n', 'uno/more.cpp': 'int m() { return 2; }\n', 'uno/util.h': 'int u(void);\n', 'uno/fast.S': '.global f\nf:\n  ret\n' } }, Object.keys(want));
   await check(page, want);
   // (its FPGA node's constraints: not a row of the Design pane, #6316; Implement's Files page's, its icon and tip, opened)
   assert.ok(!(await page.eval(() => [...document.querySelectorAll('#hier .row .lbl')].map((l) => l.textContent.trim()))).includes('uart.ucf'));
