@@ -33,6 +33,7 @@ const cls = line => (/^ERROR/.test(line) ? 'err' : /^WARNING/.test(line) ? 'warn
 export async function runNodeFirmware(node, file, board = null) {
   const name = 'Build';
   if (procState.busy) { logError('A process is already running (use Stop to cancel it)'); return false; }
+  await (await import('./drawing-check.js')).drawingsBeforeFlow();   // (its drawings' missing code made first, #7708)
   if (api.standalone) {
     // (an Arduino's assembly program assembled here, #5933: Silinx's AVR assembler, as the local server does)
     // (and its sketch built here, #5934: Arduino's avr-gcc in WebAssembly, web/js/avr-gcc-browser.js)

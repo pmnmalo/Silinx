@@ -15,7 +15,8 @@ import { runnableNodes, emulateNodesOf, withEmulateNodes, runRefusal } from '/co
 import { MODEL_NAMES, nodeModels, emulateModelsOf, withEmulateModels } from '/core/system-models.js';
 import { withShield } from '/core/processor-shield.js';
 
-const emulate = async (file, nodes, models) => (await import('./system-emu-open.js')).openSystemEmulator(file, null, { nodes, models });
+// (its drawings' missing code made first, #7708)
+const emulate = async (file, nodes, models) => { await (await import('./drawing-check.js')).drawingsBeforeFlow(); return (await import('./system-emu-open.js')).openSystemEmulator(file, null, { nodes, models }); };
 
 /** Emulate Bench: the nodes the Emulation Properties tick (every node when none is ticked off). */
 export function emulateSystem() {

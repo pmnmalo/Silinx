@@ -105,7 +105,10 @@ Every device has exactly one top:
 A drawing in a microcontroller's folder gets its C (or C++ or MicroPython) with two functions, `<module>_init()` and
 `<module>_tick()`; your program calls them, `setup()` the first and `loop()` the second every few milliseconds. Silinx
 writes no program from the drawings. A program it wrote before is yours when the project opens: its first line says
-so, the rest stays as it was, and it builds the same.
+so, the rest stays as it was, and it builds the same. A drawing's code you deleted (in the Files view, for example) stays
+deleted, its **[C]** badge marked not made: a click on it makes it again and opens it (or says the drawing's errors), and
+Simulate, Emulate, Build and Check Syntax make it first, said in the console. A drawing's code changed by hand is
+kept in a version of the project and made again from the drawing, said, as its HDL is.
 
 A module of the device's sources that its top does not instantiate is not built, and **Synthesize** says so in the
 console: *spare (src/spare.vhd): not built: the top module 'top' does not instantiate it*. A library of modules is
