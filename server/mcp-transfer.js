@@ -18,6 +18,7 @@ import { foldName } from '../core/fold-name.js';
 import { hiddenName, nativeRealOf, realOf } from './paths.js';
 import { configDir } from './toolchain.js';
 import { deviceDir } from '../core/import-source.js';
+import { systemTexts } from './system-texts.js';
 
 const KINDS = { xilinx: 'a Xilinx ISE project', silinx: 'a Silinx project' };
 const MAX_FILES = 5000;
@@ -87,7 +88,7 @@ async function psRefusal(name, pj, at, Z) {
   if (!at) return Z.boardPsRefusal(pj);
   const [{ projectNodes }, { systemFileOf }] = await Promise.all([import('../core/project-nodes.js'), import('../core/system-doc.js')]);
   const tree = await P.fileTree(name), doc = systemFileOf(tree);
-  const n = projectNodes(pj, { files: tree, texts: doc ? { [doc]: await P.readFile(name, doc).catch(() => '') } : {} }).nodes.find(x => x.id === at);
+  const n = projectNodes(pj, { files: tree, texts: await systemTexts(name, tree, doc) }).nodes.find(x => x.id === at);
   return Z.psOfBoard(n?.board, n?.variant) ? null : `${at} has no PS: a Zynq board's (the Zybo Z7, the Arty Z7)`;
 }
 

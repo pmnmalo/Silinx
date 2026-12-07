@@ -8,6 +8,7 @@ import * as P from './projects.js';
 import { diagLocation, makeMessage, messageData } from '../core/message.js';
 import { escRegExp } from '../core/escape.js';
 import { hiddenName, nativeRealOf, readWithin, realOf, within } from './paths.js';
+import { systemTexts } from './system-texts.js';
 
 // ------------------------------------------------------------------ helpers
 export const toolError = (message) => Object.assign(new Error(message), { toolError: true });
@@ -180,7 +181,7 @@ async function fileDeviceKind(name, rel) {
   const [{ projectSystem }, { systemFileOf, BENCH_PATH }, { nodeOfPath }, { deviceKind }, { isDesignOnly }] = await Promise.all([import('../core/project-system.js'),
     import('../core/system-doc.js'), import('../core/system-layout.js'), import('../core/source-types.js'), import('../core/project-kind.js')]);
   const pj = await P.readProject(name), files = await P.fileTree(name), doc = systemFileOf(files);
-  const { model, implicit } = projectSystem(pj, { files, texts: doc ? { [doc]: await P.readFile(name, doc).catch(() => '') } : {} });
+  const { model, implicit } = projectSystem(pj, { files, texts: await systemTexts(name, files, doc) });
   if (!model || implicit) return isDesignOnly(pj) ? 'design' : 'fpga';
   // (a node's circuit, the bench's at the project's root among them: a drawing alone, no device's, #7426, #7427)
   if (rel === BENCH_PATH || model.nodes.some(n => n.circuit === rel)) return null;

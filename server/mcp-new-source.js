@@ -22,6 +22,7 @@ import { isDesignOnly, isSystemProject } from '../core/project-kind.js';
 import { SOURCE_LANGUAGE_VALUES, asSourceChoice, hdlOf, languageName, languageOf, pathDeviceLanguage, sourceLanguageIn } from '../core/preferred-language.js';
 import { deviceSub, deviceDir, inDeviceLocation } from '../core/import-source.js';
 import { takenMessage, LIBRARY_NODE } from '../core/system-layout.js';
+import { systemTexts } from './system-texts.js';
 /** The device a new or imported source goes to (#5873, core/source-types.js devicePlace): a multi-device project's node `node`,
  *  else the node whose folder `location` is in, else its first FPGA node (else its first with sources); a project with
  *  one device its own. { place (core/system-layout.js sourcePlace's; null: not a multi-device project, or a location in no
@@ -34,7 +35,7 @@ export async function sourceDevice(name, pj, { node = null, dir = 'src', locatio
   if (node == null && at0 && inLibrary(`${at0}/`)) node = LIBRARY_NODE.id;
   else if (node == null && /^(src|sim)(\/|$)/i.test(at0) && (deviceDir(pj) || isSystemProject(pj))) node = 'bench';
   const files = await P.fileTree(name), doc = systemFileOf(files);
-  const texts = doc ? { [doc]: await P.readFile(name, doc).catch(() => '') } : {};
+  const texts = await systemTexts(name, files, doc);
   const { model, implicit } = projectSystem(pj, { files, texts });
   // (the bench's own modules, any project's: at the root, its src/ and sim/, #7427)
   if (node === 'bench') {

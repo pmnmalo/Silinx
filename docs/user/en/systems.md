@@ -25,6 +25,11 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   on it is a part of the System, a **node**, named by its part's label (`uno`, `fpga`, `term`): its files are in the
   folder of that name. The other parts on the bench (a breadboard, LEDs, switches, a level shifter, a sensor) are
   wired to the boards' pins as in any circuit.
+- **Devices in sub-circuits.** A circuit placed on the bench as a chip (a sub-circuit) may hold boards, chips and
+  instruments, at any depth: they are devices of the System as the bench's own are, its cables the System's. A Library
+  circuit (`lib/`) may be placed several times, each placement's devices named after it (`U1_uno`, `U2_uno`, each in its
+  folder); one of the project's own once only (a second placement is left out of the System, and Silinx says to move it to
+  the Library). A device's module circuit holds none.
 - **The Design pane**: the project's row on top is the bench, each board under it with its files (an FPGA board with
   its module's hierarchy, an Arduino with its firmware), and the Library, `lib/`, last. Right-click the project's row for
   **Implement Bench**, **Check Bench** and **Emulate Bench** (a device's row does not have them); double-click it to open

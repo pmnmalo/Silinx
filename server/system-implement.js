@@ -24,6 +24,7 @@ import { readRegmap } from '../core/regmap.js';
 import { zynqPlTop } from '../core/zynq-pl-top.js';
 import { baseLang } from '../core/system-layout.js';
 import { readOwn } from './own-files.js';
+import { systemTexts } from './system-texts.js';
 
 const running = new Map();   // project -> job id
 /** The implementation of the project `name` running, its job, or null (one build of a project at a time, #5489). */
@@ -42,7 +43,7 @@ async function systemOf(name) {
   const pj = await P.readProject(name);
   const files = await P.fileTree(name);
   const system = systemFileOf(files);
-  const texts = system ? { [system]: await P.readFile(name, system).catch(() => '') } : {};
+  const texts = await systemTexts(name, files, system);
   const r = projectSystem(pj, { files, texts });
   if (r.error) throw new P.HttpError(400, `${r.system}: ${r.error}`);
   if (!r.model || r.implicit) throw new P.HttpError(400, `the project '${name}' has no System as its top: implement it as an FPGA project`);

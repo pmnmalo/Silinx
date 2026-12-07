@@ -28,6 +28,7 @@ import { buildMicrobitHex, isMicrobitNode } from '../core/microbit-build.js';
 import { isTrusted, untrustedMessage } from '../core/trust.js';
 import { takeBuildRecord, writeBuildRecord } from './system-plan.js';
 import { asmSources, sketchSources, microbitSources } from '../core/system-plan.js';
+import { systemTexts } from './system-texts.js';
 
 const running = new Map();   // project -> job id
 /** The firmware compile of the project `name` running, its job, or null (one build of a project at a time, #5489). */
@@ -90,8 +91,8 @@ async function systemOf(name) {
   if (!isTrusted(pj)) throw new P.HttpError(403, untrustedMessage(name, 'arduino-cli', pj));
   const files = await P.fileTree(name);
   const file = systemFileOf(files);
-  const text = file ? await P.readFile(name, file).catch(() => '') : '';
-  const r = projectSystem(pj, { files, texts: file ? { [file]: text } : {} });
+  const texts = await systemTexts(name, files, file), text = file ? texts[file] : '';
+  const r = projectSystem(pj, { files, texts });
   if (r.error) throw new P.HttpError(400, `${r.system}: ${r.error}`);
   if (!r.model || r.implicit) throw new P.HttpError(400, `the project '${name}' has no System as its top: a firmware is compiled for a System's microcontroller node`);
   return { files, file, text, nodes: r.model.nodes, preferred: pj.preferredLanguage ?? null };
