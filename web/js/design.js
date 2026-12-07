@@ -173,7 +173,9 @@ export function renderHierarchy() {
   // (grouped by node, #5488: each node's folder's root modules under it, the others' under the System)
   sysRow?.fill(addModule, fileRow, f => designState.modules.find(m => m.file === f)?.name, sysRow ? hierarchyOrder(viewRoots(false), null).filter(r => (!inLibrary(moduleInfo(r)?.file) || isTopName(r)) && !inBench(moduleInfo(r)?.file)) : [], cpuRow);
   // (the bench's row, after the devices', #7429: its virtual chips, each its label : its module, then its own modules (src/) no chip uses)
-  if (!designOnly()) benchRows(root.ul, addModule, hierarchyOrder(viewRoots(false), null).filter(r => inBench(moduleInfo(r)?.file)));
+  // (none a node's own, #7666: a System's circuit node's drawing in src/ is its node's row, not the bench's too)
+  const nodeOwn = new Set((sysRow?.owned ?? []).flatMap(p => [designState.modules.find(m => m.file === p)?.name, designState.viewModule?.[p]]).filter(Boolean));
+  if (!designOnly()) benchRows(root.ul, addModule, hierarchyOrder(viewRoots(false), null).filter(r => inBench(moduleInfo(r)?.file) && !nodeOwn.has(r)));
   // (the Library's row, #7429: its modules, shared by the devices and the bench, each with its uses; its [Add] a Library
   // module's; last under the project's row, after the bench's and the devices' rows, #7516)
   const libMods = (designState.modules || []).filter(m => m.kind !== 'package' && inLibrary(m.file)).map(m => m.name);

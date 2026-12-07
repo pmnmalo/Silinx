@@ -47,7 +47,7 @@ uiTest('#5414 a multi-device project\'s nodes as the Design pane\'s branches, ea
   assert.equal(b[1][2][0], 'uart');
   assert.deepEqual(b[2][2], []);
   assert.deepEqual(b[3][2], ['bench']);   // (its drawing one row, by its module's name, #6158)
-  // (the circuit under its node only, not among the project's other rows too: the node's branch and its drawing's row, both
+  // (the circuit under its node only, not among the project's other rows too (nor the bench's own modules, #7666): the node's branch and its drawing's row, both
   // named bench since #6158)
   assert.equal(await page.eval(() => [...document.querySelectorAll('#hier .row .lbl')].filter((l) => l.textContent.trim() === 'bench').length), 2);
   // the processes: the System's, a microcontroller's, an FPGA node's
