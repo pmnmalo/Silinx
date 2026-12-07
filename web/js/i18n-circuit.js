@@ -712,6 +712,10 @@ export const CIRCUIT_PT_PATTERNS = [
   // (a board, a shield or an instrument on a circuit other than the bench, #6809: the Check's warning, a placing refused)
   [/^(?:(\S+) \((.+)\)|(.+)): only the project's bench \(bench\.circ\.json\) and its circuits hold boards, shields and instruments, not a device's circuit \((.+)\)$/,
     (m, p, d, t, c) => `${p ? `${p} (${d})` : t}: só a bancada do projeto (bench.circ.json) e os seus circuitos têm placas, shields e instrumentos, não o circuito de um dispositivo (${c})`],
+  // (the project's bench placed as a chip, #7780: core/circuit-modules.js BENCH_NOT_MODULE, alone (its row's tip), a placing
+  // refused, the Check's error)
+  [/^(?:(.+): )?the project's bench is its root, not a module: no circuit nor schematic holds it$/,
+    (m, who) => `${who ? `${who}: ` : ''}a bancada do projeto é a sua raiz, não um módulo: nenhum circuito nem esquemático a tem`],
   // (a circuit holding devices placed where it may not go, #7716: core/bench-flatten.js subCircuitRefusal)
   [/^(\S+): it holds devices, which a device's circuit holds none of \((.+)\)$/, '$1: tem dispositivos, e o circuito de um dispositivo não tem nenhum ($2)'],
   [/^(\S+): it holds devices and is not in the Library: a Library circuit places it once for each of its placements; move it to the Library first$/,

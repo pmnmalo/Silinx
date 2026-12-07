@@ -10,6 +10,7 @@ import { keypadKey } from './circuit-keypad.js';
 import { resistiveLinks } from './circuit-analog-parts.js';
 import { headerPins, shieldOffBoard } from './circuit-shields.js';
 import { benchOnlyWarnings } from './mode-parts.js';
+import { BENCH_NOT_MODULE } from './bench-flatten.js';
 
 // a name of the HDL: an identifier (core/ident.js), not a reserved word of VHDL or Verilog (core/reserved.js), nor a
 // name the generated VHDL uses itself
@@ -49,10 +50,11 @@ export function circuitChipsOf(circuits = {}) {
   return out;
 }
 
-export function checkCircuit(m, nets = circuitNets(m), { modules = null, runner = null, path = null, circuitChips = null } = {}) {
+export function checkCircuit(m, nets = circuitNets(m), { modules = null, runner = null, path = null, circuitChips = null, bench = null } = {}) {
   const out = [];
   const say = { err: (message, ref) => out.push({ severity: 'error', message, ref }), warn: (message, ref) => out.push({ severity: 'warning', message, ref }) };
-  const ids = checkNames(m, say);
+  // (`bench`: the project's bench's module, lower case, #7780: a chip of it said)
+  const ids = checkNames(m, say, bench);
   for (const w of m.wires) if (ids.has(w.id.toLowerCase())) say.err(`A wire and a part are both named ${w.id}`, { kind: 'wire', id: w.id });
   // two pins on one point (a hole holds one lead; a shield's pin on its board's header pin one, #6321)
   const defOf = (id) => partDef(m.parts.find((x) => x.id === id)?.type);
@@ -103,11 +105,13 @@ export function checkCircuit(m, nets = circuitNets(m), { modules = null, runner 
 }
 
 // the parts: their types, ids, labels and the HDL's names they make (a DIP switch's <label>_1…), each once
-function checkNames(m, { err }) {
+function checkNames(m, { err }, bench = null) {
   const ids = new Map(), names = new Map(), buses = new Map();
   if (badName(m.name)) err(`The circuit's name '${m.name}' is not a valid HDL name`, null);
   for (const p of m.parts) {
-    if (!partDefOf(p)) err(`${p.id}: no part '${p.type}' in the library`, part(p.id));
+    // (the project's bench placed as a chip, #7780: said as such, not as a part missing)
+    if (bench && /^module:/i.test(p.type) && String(p.type).slice(7).toLowerCase() === bench) err(`${p.id} (${String(p.type).slice(7)}): ${BENCH_NOT_MODULE}`, part(p.id));
+    else if (!partDefOf(p)) err(`${p.id}: no part '${p.type}' in the library`, part(p.id));
     if (!p.id) err(`A ${p.type} has no id`, part(p.id));
     else if (ids.has(p.id.toLowerCase())) err(`Two parts are named ${p.id}`, part(p.id));
     ids.set(p.id.toLowerCase(), p);

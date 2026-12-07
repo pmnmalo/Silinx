@@ -8,6 +8,10 @@
 import { dip } from './circuit-ics.js';
 import { blockMarkOf } from './schdoc-hdl.js';
 import { composition } from './symlib.js';
+import { BENCH_NOT_MODULE } from './bench-flatten.js';
+
+// the project's bench's circuit (#7780: core/system-doc.js BENCH_PATH's)
+const BENCH_FILE = 'bench.circ.json';
 
 // (a description of several lines, its others indented, #6315)
 const HEADER = /^(?:--|\/\/)=+\r?\n(?:--|\/\/) (?:Entity|Module) +: ([A-Za-z][A-Za-z0-9_]*)\r?\n(?:--|\/\/) Description : the digital circuit [^\n]*\r?\n(?:(?:--|\/\/) {2,}[^\n]*\r?\n)*(?:--|\/\/) Generator +: Silinx circuit editor\b/;
@@ -106,6 +110,8 @@ function blockComposition(name, text) {
 /** Why a C / C++ source's module is no part of a bench or a circuit (#7194, the project model #7189's Compatibility: it runs in a
  *  microcontroller, or in an FPGA through HLS). */
 export const C_ON_BENCH = 'a C / C++ source runs in a microcontroller, or in an FPGA through HLS: not on a bench nor in a circuit';
+
+const benchSource = (file, text) => file === BENCH_FILE || (!String(file ?? '').includes('/') && /^(?:--|\/\/) Description : the digital circuit bench\.circ\.json\s*$/m.test(String(text ?? '')));
 const C_SOURCE = /\.(c|cpp|cc|cxx)$/i;
 
 /** Why a palette block's module is no project module's part (#7488): its HDL Silinx's, made for a schematic's symbol. */
@@ -117,6 +123,8 @@ export function moduleParts(modules = {}, { exclude = [], sources = null } = {})
     if (out.has(name.toLowerCase())) continue;
     // (a C / C++ source's: not a chip of the bench, #7194)
     if (C_SOURCE.test(String(mod.file ?? ''))) { skipped.push({ module: name, reason: C_ON_BENCH }); continue; }
+    // (the bench's own: the project's root, no part, #7780)
+    if (benchSource(mod.file, sources?.[mod.file])) { skipped.push({ module: name, reason: BENCH_NOT_MODULE }); continue; }
     const r = modulePart({ ...mod, name: mod.name ?? name }, mod.file ?? '', { circuit: !!sources && holdsDevices(sources[mod.file]) });
     if (r.error) { skipped.push({ module: name, reason: r.error }); continue; }
     // (a palette block of a schematic, its HDL Silinx's: no part of the project's, nor its composition's levels, #7488: the

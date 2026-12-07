@@ -8,6 +8,18 @@
 import { benchPartDef, isNodePart, linkEnd, BENCH_PATH } from './system-doc.js';
 
 const lc = (s) => String(s ?? '').toLowerCase();
+
+/** Why the project's bench is no part (#7780): its root, never a module. */
+export const BENCH_NOT_MODULE = "the project's bench is its root, not a module: no circuit nor schematic holds it";
+/** The module of the project's bench (its circuit's name, lower case), from the project's texts ({ path: text or model }), or
+ *  null when it has none (#7780). */
+export function benchModule(texts = {}) {
+  const t = texts?.[BENCH_PATH];
+  if (t == null || t === '') return null;
+  try { const m = typeof t === 'string' ? JSON.parse(t) : t; return m?.name ? String(m.name).toLowerCase() : null; } catch { return null; }
+}
+// whether a module's source is the bench (the interface reads a drawing's module from the drawing itself) or the HDL made
+// from it at the project's root
 const MODULE = /^module:/i;
 
 // a circuit's model, from its text or as it is (null: unreadable)
@@ -90,6 +102,8 @@ export function flattenBench(m, circuits = {}, { defOf = benchPartDef } = {}) {
 export function subCircuitRefusal(type, m, path, circuits = {}, { inBench = true, defOf = benchPartDef } = {}) {
   if (!MODULE.test(String(type ?? ''))) return null;
   const all = { ...circuits, ...(path ? { [path]: m } : {}) }, byName = circuitsByName(all), name = lc(String(type).slice(7)), c = byName[name];
+  // (the bench itself: the project's root, never a module, #7780)
+  if (name && name === benchModule(all)) return `${String(type).slice(7)}: ${BENCH_NOT_MODULE}`;
   if (!c || !holdsDevices(c.model, byName, defOf)) return null;
   const who = c.model.name;
   if (!inBench) return `${who}: it holds devices, which a device's circuit holds none of (${String(path).split('/').pop()})`;

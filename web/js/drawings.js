@@ -12,7 +12,7 @@ import { fileDevices, shownSystem } from './design-system.js';
 import { modeOf } from '/core/project-mode.js';
 import { ownBench as isOwnBench } from '/core/project-kind.js';
 import { partModeRefusal, benchPlace } from '/core/mode-parts.js';
-import { subCircuitRefusal, benchDeviceCount } from '/core/bench-flatten.js';
+import { subCircuitRefusal, benchDeviceCount, benchModule } from '/core/bench-flatten.js';
 import { systemsOn } from '/core/build-channel.js';
 import { writeSystem, isSystemFile, readSystem, BENCH_PATH } from '/core/system-doc.js';
 import { deviceDir } from '/core/import-source.js';
@@ -428,7 +428,7 @@ function circuitModules() {
   if (designState.lib !== circuitHdlLib) {
     circuitHdlLib = designState.lib;
     try { circuitHdl = { modules: modulesFromLibrary(designState.lib, { sources: Object.fromEntries(designState.sources.map((s) => [s.path, s.text])) }), runner: withDrawingModels(modelRunners(designState.lib), designState.viewTexts || {}),
-      circuitChips: circuitChipsOf(Object.fromEntries(Object.entries(designState.viewTexts || {}).filter(([f]) => /\.circ\.json$/i.test(f)))) }; } catch { circuitHdl = {}; }   // (#7195: a circuit holding itself through others)
+      circuitChips: circuitChipsOf(Object.fromEntries(Object.entries(designState.viewTexts || {}).filter(([f]) => /\.circ\.json$/i.test(f)))), bench: benchModule(designState.viewTexts || {}) }; } catch { circuitHdl = {}; }   // (#7195: a circuit holding itself through others; #7780: the bench's module, a chip of it said)
     // (every module of the project a part of the Circuit editor's, #6839: not a circuit's ICs' entities, #4216)
     const own = Object.fromEntries(Object.entries(circuitHdl.modules ?? {}).filter(([n]) => !designState.partModules?.has(n.toLowerCase())));
     // (a schematic's palette blocks by their symbols, their compositions' levels parts too, #7052)
