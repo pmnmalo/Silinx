@@ -17,7 +17,7 @@ const PKG = path.join(ROOT, 'packages/silinx-xc16');
 const DIST = path.join(PKG, 'dist');
 const BUILT = fs.existsSync(path.join(DIST, 'manifest.json')) ? false : 'its dist/ is not built here (packages/silinx-xc16/build/build.sh, the workflow\'s)';
 const LEVELS = ['-O0', '-O1', '-O2', '-Os', '-O3'];
-const PROGRAMS = ['blink', 'data', 'math', 'multi', 'timer'];
+const PROGRAMS = ['blink', 'data', 'math', 'multi', 'structs', 'timer'];
 const sha = (b) => createHash('sha256').update(b).digest('hex');
 /** XC16's messages for a program with no warning: its free edition's notice where it limits the level (-Os, -O3: patch 07). */
 const messages = (O, sources = 1) => (['-Os', '-O3'].includes(O)
@@ -123,6 +123,13 @@ test('#7812 the oracle\'s programs run in the PIC24 emulator: their LEDs as the 
   assert.deepEqual((await run('multi', 45)).map(([, v]) => v), [0, 1, 2, 3, 4, 5]);
   // data: the initialised structures' LEDs, then a byte of the initialised array plus a zeroed one's index
   assert.deepEqual((await run('data', 135)).map(([, v]) => v), [0, 0x81, 0x42, 0x24, 0x18, 0xff, 1, 0x81]);
+  // structs (a structure's assignment crashed cc1 before patch 09): a copy's exponent (5 + 3), its fraction's high half
+  // shifted (0x1234 >> 4), its sign (1 & 0) on 0x40; a three-byte one swapped by value; a seven-byte one copied, its last
+  // byte + 3; two cleared (0x30 + 0, 0x50 + 0); the first copy's fraction's low byte
+  for (const O of LEVELS) {
+    // (the first round, then it starts again)
+    assert.deepEqual((await run('structs', 115, O)).map(([, v]) => v).slice(0, 12), [0, 8, 0x23, 0x40, 0x42, 3, 9, 6, 0x30, 0x50, 0x78, 8], `structs ${O}`);
+  }
   // math: each result's low byte, as C's arithmetic gives it (16-bit int, 32-bit long, two's complement)
   const lo = (x) => Number(BigInt.asUintN(8, BigInt(x)));
   const a = -1234, b = 37, u = 60000, v = 7, l = 123456n, m = -789n, ul = 0xdeadbeefn;
