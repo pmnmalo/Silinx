@@ -1,0 +1,24 @@
+--- gas/config/tc-pic30.c.orig	2026-12-07 19:20:14
++++ gas/config/tc-pic30.c	2026-12-07 19:20:21
+@@ -438,6 +438,12 @@
+  *   {"title", listing_title, 0},
+  *   {"end", s_end, 0},
+  */
++#ifdef OBJ_ELF
++/* #5491: .file's handler a void (int), as the table calls it: dwarf2_directive_file returns a char *, which a call
++   through the table's type traps in WebAssembly. */
++static void pic30_directive_file (int dummy) { dwarf2_directive_file (dummy); }
++#endif
++
+ const pseudo_typeS md_pseudo_table[] =
+ {
+ /* { pseudo-op,    function handler,    argument         } */
+@@ -474,7 +480,7 @@
+    { "error",      pic30_error,         0                },
+    { "warn",       pic30_warn,          0                },
+ #ifdef OBJ_ELF
+-   { "file",        (void (*) PARAMS ((int))) dwarf2_directive_file,0 },
++   { "file",        pic30_directive_file,0 },
+ #endif
+    { "fill",       pic30_fill,          0                },
+    { "fillupper",  pic30_fillupper,     0                },

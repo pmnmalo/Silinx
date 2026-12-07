@@ -1,0 +1,11 @@
+--- gcc/config/host-darwin.c.orig	2026-12-07 18:52:15
++++ gcc/config/host-darwin.c	2026-12-07 18:52:15
+@@ -25,7 +25,7 @@
+ #include "config/host-darwin.h"
+ 
+ /* Yes, this is really supposed to work.  */
+-static char pch_address_space[1024*1024*1024] __attribute__((aligned (4096)));
++static char pch_address_space[1024*1024*1024] __attribute__((aligned (16384)));
+ 
+ /* Return the address of the PCH address space, if the PCH will fit in it.  */
+ 

@@ -1,0 +1,1023 @@
+--- gcc/config/pic30/pic30.md.orig	2026-12-07 19:09:46
++++ gcc/config/pic30/pic30.md	2026-12-07 19:12:48
+@@ -3032,7 +3032,7 @@
+       char *label;
+ 
+       label = (char *)(INTVAL(operands[1]));
+-      sprintf(buffer,\".global %s\n%s:\n\tmov #%ld,%%0\",
++      sprintf(buffer,\".global %s\n%s:\n\tmov #%lld,%%0\",
+               label,label,INTVAL(operands[2]));
+       return buffer;
+    }
+@@ -3840,12 +3840,12 @@
+                   c += sprintf(c,\"add w%d,w%d,%%4\;\", REGNO(Wn), REGNO(X));
+                 else {
+                   if (CONST_OK_FOR_LETTER_P(INTVAL(X),'P')) {
+-                    c += sprintf(c,\"add w%d,#%ld,%%4\;\",REGNO(Wn),INTVAL(X));
++                    c += sprintf(c,\"add w%d,#%lld,%%4\;\",REGNO(Wn),INTVAL(X));
+                   } else if (CONST_OK_FOR_LETTER_P(INTVAL(X),'N')) {
+-                    c += sprintf(c,\"sub w%d,#%ld,%%4\;\",
++                    c += sprintf(c,\"sub w%d,#%lld,%%4\;\",
+                                    REGNO(Wn),-1*INTVAL(X));
+                   } else {
+-                    c += sprintf(c,\"mov #%ld,%%4\;\",INTVAL(X));
++                    c += sprintf(c,\"mov #%lld,%%4\;\",INTVAL(X));
+                     c += sprintf(c,\"add w%d,%%4,%%4\;\", REGNO(Wn));
+                   }
+                 }
+@@ -3872,12 +3872,12 @@
+                   c += sprintf(c,\"add w%d,w%d,%%4\;\", REGNO(Wn), REGNO(X));
+                 else {
+                   if (CONST_OK_FOR_LETTER_P(INTVAL(X),'P')) {
+-                    c += sprintf(c,\"add w%d,#%ld,%%4\;\",REGNO(Wn),INTVAL(X));
++                    c += sprintf(c,\"add w%d,#%lld,%%4\;\",REGNO(Wn),INTVAL(X));
+                   } else if (CONST_OK_FOR_LETTER_P(INTVAL(X),'N')) {
+-                    c += sprintf(c,\"sub w%d,#%ld,%%4\;\",
++                    c += sprintf(c,\"sub w%d,#%lld,%%4\;\",
+                                    REGNO(Wn),-1*INTVAL(X));
+                   } else {
+-                    c += sprintf(c,\"mov #%ld,%%4\;\",INTVAL(X));
++                    c += sprintf(c,\"mov #%lld,%%4\;\",INTVAL(X));
+                     c += sprintf(c,\"add w%d,%%4,%%4\;\", REGNO(Wn));
+                   }
+                 }
+@@ -3903,12 +3903,12 @@
+                   c += sprintf(c,\"add w%d,w%d,%%4\;\", REGNO(Wn), REGNO(X));
+                 else {
+                   if (CONST_OK_FOR_LETTER_P(INTVAL(X),'P')) {
+-                    c += sprintf(c,\"add w%d,#%ld,%%4\;\",REGNO(Wn),INTVAL(X));
++                    c += sprintf(c,\"add w%d,#%lld,%%4\;\",REGNO(Wn),INTVAL(X));
+                   } else if (CONST_OK_FOR_LETTER_P(INTVAL(X),'N')) {
+-                    c += sprintf(c,\"sub w%d,#%ld,%%4\;\",
++                    c += sprintf(c,\"sub w%d,#%lld,%%4\;\",
+                                    REGNO(Wn),-1*INTVAL(X));
+                   } else {
+-                    c += sprintf(c,\"mov #%ld,%%4\;\",INTVAL(X));
++                    c += sprintf(c,\"mov #%lld,%%4\;\",INTVAL(X));
+                     c += sprintf(c,\"add w%d,%%4,%%4\;\", REGNO(Wn));
+                   }
+                 }
+@@ -3931,12 +3931,12 @@
+                   c += sprintf(c,\"add w%d,w%d,%%5\;\", REGNO(Wn), REGNO(X));
+                 else {
+                   if (CONST_OK_FOR_LETTER_P(INTVAL(X),'P')) {
+-                    c += sprintf(c,\"add w%d,#%ld,%%5\;\",REGNO(Wn),INTVAL(X));
++                    c += sprintf(c,\"add w%d,#%lld,%%5\;\",REGNO(Wn),INTVAL(X));
+                   } else if (CONST_OK_FOR_LETTER_P(INTVAL(X),'N')) {
+-                    c += sprintf(c,\"sub w%d,#%ld,%%5\;\",
++                    c += sprintf(c,\"sub w%d,#%lld,%%5\;\",
+                                    REGNO(Wn),-1*INTVAL(X));
+                   } else {
+-                    c += sprintf(c,\"mov #%ld,%%5\;\",INTVAL(X));
++                    c += sprintf(c,\"mov #%lld,%%5\;\",INTVAL(X));
+                     c += sprintf(c,\"add w%d,%%5,%%5\;\", REGNO(Wn));
+                   }
+                 }
+@@ -3969,12 +3969,12 @@
+                   c += sprintf(c,\"add w%d,w%d,%%4\;\", REGNO(Wn), REGNO(X));
+                 else {
+                   if (CONST_OK_FOR_LETTER_P(INTVAL(X),'P')) {
+-                    c += sprintf(c,\"add w%d,#%ld,%%4\;\",REGNO(Wn),INTVAL(X));
++                    c += sprintf(c,\"add w%d,#%lld,%%4\;\",REGNO(Wn),INTVAL(X));
+                   } else if (CONST_OK_FOR_LETTER_P(INTVAL(X),'N')) {
+-                    c += sprintf(c,\"sub w%d,#%ld,%%4\;\",
++                    c += sprintf(c,\"sub w%d,#%lld,%%4\;\",
+                                    REGNO(Wn),-1*INTVAL(X));
+                   } else {
+-                    c += sprintf(c,\"mov #%ld,%%4\;\",INTVAL(X));
++                    c += sprintf(c,\"mov #%lld,%%4\;\",INTVAL(X));
+                     c += sprintf(c,\"add w%d,%%4,%%4\;\", REGNO(Wn));
+                   }
+                 }
+@@ -4003,12 +4003,12 @@
+                   c += sprintf(c,\"add w%d,w%d,%%4\;\", REGNO(Wn), REGNO(X));
+                 else {
+                   if (CONST_OK_FOR_LETTER_P(INTVAL(X),'P')) {
+-                    c += sprintf(c,\"add w%d,#%ld,%%4\;\",REGNO(Wn),INTVAL(X));
++                    c += sprintf(c,\"add w%d,#%lld,%%4\;\",REGNO(Wn),INTVAL(X));
+                   } else if (CONST_OK_FOR_LETTER_P(INTVAL(X),'N')) {
+-                    c += sprintf(c,\"sub w%d,#%ld,%%4\;\",
++                    c += sprintf(c,\"sub w%d,#%lld,%%4\;\",
+                                    REGNO(Wn),-1*INTVAL(X));
+                   } else {
+-                    c += sprintf(c,\"mov #%ld,%%4\;\",INTVAL(X));
++                    c += sprintf(c,\"mov #%lld,%%4\;\",INTVAL(X));
+                     c += sprintf(c,\"add w%d,%%4,%%4\;\", REGNO(Wn));
+                   }
+                 }
+@@ -4172,7 +4172,7 @@
+            byte = INTVAL(operands[2]) & 0xFF;
+            c += sprintf(c,\"mov #%ld,%%6\;\", (byte << 8) + byte);
+          } else {
+-           c += sprintf(c,\"mov #%ld,%%6\;\", INTVAL(operands[2]));
++           c += sprintf(c,\"mov #%lld,%%6\;\", INTVAL(operands[2]));
+          }
+          op1=\"%6,\";
+        }
+@@ -4215,15 +4215,15 @@
+                     c += sprintf(c,\"add w%d,w%d,%%4\;\", REGNO(Wn), REGNO(X));
+                   else {
+                     if (CONST_OK_FOR_LETTER_P(INTVAL(X),'P')) {
+-                      c += sprintf(c,\"add w%d,#%ld,%%4\;\",REGNO(Wn),INTVAL(X));
++                      c += sprintf(c,\"add w%d,#%lld,%%4\;\",REGNO(Wn),INTVAL(X));
+                     } else if (CONST_OK_FOR_LETTER_P(INTVAL(X),'N')) {
+-                      c += sprintf(c,\"sub w%d,#%ld,%%4\;\",
++                      c += sprintf(c,\"sub w%d,#%lld,%%4\;\",
+                                      REGNO(Wn),-1*INTVAL(X));
+                     } else {
+                       c += sprintf(c,\"mov w%d,%%4\;\", REGNO(Wn));
+                       if (INTVAL(X) < 0)
+-                        c += sprintf(c,\"sub #%ld,%%4\;\",-1*INTVAL(X));
+-                      else c += sprintf(c,\"add #%ld,%%4\;\",INTVAL(X));
++                        c += sprintf(c,\"sub #%lld,%%4\;\",-1*INTVAL(X));
++                      else c += sprintf(c,\"add #%lld,%%4\;\",INTVAL(X));
+                     }
+                   }
+                   op0 = \"[%4++]\";
+@@ -4256,15 +4256,15 @@
+                     c += sprintf(c,\"add w%d,w%d,%%4\;\", REGNO(Wn), REGNO(X));
+                   else {
+                     if (CONST_OK_FOR_LETTER_P(INTVAL(X),'P')) {
+-                      c += sprintf(c,\"add w%d,#%ld,%%4\;\",REGNO(Wn),INTVAL(X));
++                      c += sprintf(c,\"add w%d,#%lld,%%4\;\",REGNO(Wn),INTVAL(X));
+                     } else if (CONST_OK_FOR_LETTER_P(INTVAL(X),'N')) {
+-                      c += sprintf(c,\"sub w%d,#%ld,%%4\;\",
++                      c += sprintf(c,\"sub w%d,#%lld,%%4\;\",
+                                      REGNO(Wn),-1*INTVAL(X));
+                     } else {
+                       c += sprintf(c,\"mov w%d,%%4\;\", REGNO(Wn));
+                       if (INTVAL(X) < 0)
+-                        c += sprintf(c,\"sub #%ld,%%4\;\",-1*INTVAL(X));
+-                      else c += sprintf(c,\"add #%ld,%%4\;\",INTVAL(X));
++                        c += sprintf(c,\"sub #%lld,%%4\;\",-1*INTVAL(X));
++                      else c += sprintf(c,\"add #%lld,%%4\;\",INTVAL(X));
+                     }
+                   }
+                   op0 = \"[%4++]\";
+@@ -4378,7 +4378,7 @@
+            byte = INTVAL(operands[2]) & 0xFF;
+            c += sprintf(c,\"mov #%ld,%%6\;\", (byte << 8) + byte);
+          } else {
+-           c += sprintf(c,\"mov #%ld,%%6\;\", INTVAL(operands[2]));
++           c += sprintf(c,\"mov #%lld,%%6\;\", INTVAL(operands[2]));
+          }
+          op1=\"%6,\";
+        }
+@@ -4435,13 +4435,13 @@
+                   } else {
+                     c += sprintf(c,\"rrnc %%r0,%%4\;\");
+                     if (CONST_OK_FOR_LETTER_P(INTVAL(X),'P')) {
+-                      c += sprintf(c,\"add %%4,#%ld,%%4\;\",INTVAL(X));
++                      c += sprintf(c,\"add %%4,#%lld,%%4\;\",INTVAL(X));
+                     } else if (CONST_OK_FOR_LETTER_P(INTVAL(X),'N')) {
+-                      c += sprintf(c,\"sub %%4,#%ld,%%4\;\", -1*INTVAL(X));
++                      c += sprintf(c,\"sub %%4,#%lld,%%4\;\", -1*INTVAL(X));
+                     } else {
+                       if (INTVAL(X) < 0)
+-                        c += sprintf(c,\"sub #%ld,%%4\;\",-1*INTVAL(X));
+-                      else c += sprintf(c,\"add #%ld,%%4\;\",INTVAL(X));
++                        c += sprintf(c,\"sub #%lld,%%4\;\",-1*INTVAL(X));
++                      else c += sprintf(c,\"add #%lld,%%4\;\",INTVAL(X));
+                     }
+                   }
+                   op0 = \"[%4++]\";
+@@ -6787,7 +6787,7 @@
+      e += sprintf(result,\"mov #edspage(%s),%%0\", 
+                   pic30_strip_name_encoding_helper(o1));
+      if (INTVAL(operands[2]))
+-       sprintf(e,\"\;add %%0,#%ld,%%0\", INTVAL(operands[2]));
++       sprintf(e,\"\;add %%0,#%lld,%%0\", INTVAL(operands[2]));
+      return result;
+    }"
+   [
+@@ -17654,8 +17654,8 @@
+        sprintf(buffer, 
+                \"mov #%d,%%0\;\"
+                \"mov #%d,%%d0\", 
+-               ((INTVAL(operands[1]) << 1) & 0xFFFF),
+-               ((INTVAL(operands[1]) >> 15) & 0xFFFF));
++               (int)((INTVAL(operands[1]) << 1) & 0xFFFF),
++               (int)((INTVAL(operands[1]) >> 15) & 0xFFFF));
+        return buffer;
+      }
+    }
+@@ -35157,7 +35157,7 @@
+     results = 1+3;
+ 
+   f = buffer;
+-  f += sprintf(buffer,\".set ___BP___,0 ; (%ld,%d)\;\", 
++  f += sprintf(buffer,\".set ___BP___,0 ; (%lld,%d)\;\", 
+                INTVAL(operands[2]), results);
+   if (INTVAL(operands[2]) < 16) {
+     switch (results) {
+@@ -35165,13 +35165,13 @@
+         if (!optimize_size) {
+           f += sprintf(f,
+              \"sl %%q1,#%%2,%%q0\;\"
+-             \"lsr %%t1,#%ld,%%3\;\"
++             \"lsr %%t1,#%lld,%%3\;\"
+              \"ior %%3,%%q0,%%q0\;\"
+              \"sl %%t1,#%%2,%%t0\;\"
+-             \"lsr %%d1,#%ld,%%3\;\"
++             \"lsr %%d1,#%lld,%%3\;\"
+              \"ior %%3,%%t0,%%t0\;\"
+              \"sl %%d1,#%%2,%%d0\;\"
+-             \"lsr %%1,#%ld,%%3\;\"
++             \"lsr %%1,#%lld,%%3\;\"
+              \"ior %%3,%%d0,%%d0\;\"
+              \"sl %%1,#%%2,%%0\",
+              16 - INTVAL(operands[2]), 
+@@ -35194,10 +35194,10 @@
+       case 3:
+         f += sprintf(f,
+            \"sl %%t1,#%%2,%%t0\;\"
+-           \"lsr %%d1,#%ld,%%3\;\"
++           \"lsr %%d1,#%lld,%%3\;\"
+            \"ior %%3,%%t0,%%t0\;\"
+            \"sl %%d1,#%%2,%%d0\;\"
+-           \"lsr %%1,#%ld,%%3\;\"
++           \"lsr %%1,#%lld,%%3\;\"
+            \"ior %%3,%%d0,%%d0\;\"
+            \"sl %%1,#%%2,%%0\", 
+            16 - INTVAL(operands[2]), 
+@@ -35208,7 +35208,7 @@
+       case 2:
+         f += sprintf(f,
+            \"sl %%d1,#%%2,%%d0\;\"
+-           \"lsr %%1,#%ld,%%3\;\"
++           \"lsr %%1,#%lld,%%3\;\"
+            \"ior %%3,%%d0,%%d0\;\"
+            \"sl %%1,#%%2,%%0\", 
+            16 - INTVAL(operands[2]));
+@@ -35254,13 +35254,13 @@
+     switch (results) {
+       case 4:
+         f += sprintf(f,
+-           \"sl %%t1,#%ld,%%q0\;\"
+-           \"lsr %%d1,#%ld,%%3\;\"
++           \"sl %%t1,#%lld,%%q0\;\"
++           \"lsr %%d1,#%lld,%%3\;\"
+            \"ior %%3,%%q0,%%q0\;\"
+-           \"sl %%d1,#%ld,%%t0\;\"
+-           \"lsr %%1,#%ld,%%3\;\"
++           \"sl %%d1,#%lld,%%t0\;\"
++           \"lsr %%1,#%lld,%%3\;\"
+            \"ior %%3,%%t0,%%t0\;\"
+-           \"sl %%1,#%ld,%%d0\;\"
++           \"sl %%1,#%lld,%%d0\;\"
+            \"clr %%0\",
+            INTVAL(operands[2]) - 16,
+            32 - INTVAL(operands[2]),
+@@ -35272,10 +35272,10 @@
+         return buffer;
+       case 3:
+         f += sprintf(f,
+-           \"sl %%d1,#%ld,%%t0\;\"
+-           \"lsr %%1,#%ld,%%3\;\"
++           \"sl %%d1,#%lld,%%t0\;\"
++           \"lsr %%1,#%lld,%%3\;\"
+            \"ior %%3,%%t0,%%t0\;\"
+-           \"sl %%1,#%ld,%%d0\;\"
++           \"sl %%1,#%lld,%%d0\;\"
+            \"clr %%0\",
+            INTVAL(operands[2]) - 16,
+            32 - INTVAL(operands[2]),
+@@ -35285,7 +35285,7 @@
+         return buffer;
+       case 2:
+         f += sprintf(f,
+-           \"sl %%1,#%ld,%%d0\;\"
++           \"sl %%1,#%lld,%%d0\;\"
+            \"clr %%0\",
+            INTVAL(operands[2]) - 16);
+         if ((unsigned)f - (unsigned)buffer > 256) 
+@@ -35325,10 +35325,10 @@
+     switch (results) {
+       case 4:
+         f += sprintf(f,
+-           \"sl %%d1,#%ld,%%q0\;\"
+-           \"lsr %%1,#%ld,%%3\;\"
++           \"sl %%d1,#%lld,%%q0\;\"
++           \"lsr %%1,#%lld,%%3\;\"
+            \"ior %%3,%%q0,%%q0\;\"
+-           \"sl %%1,#%ld,%%t0\;\"
++           \"sl %%1,#%lld,%%t0\;\"
+            \"mul.uu %%0,#0,%%0\",
+            INTVAL(operands[2]) - 32,
+            48 - INTVAL(operands[2]),
+@@ -35338,7 +35338,7 @@
+         return buffer;
+       case 3:
+         f += sprintf(f,
+-           \"sl %%1,#%ld,%%t0\;\"
++           \"sl %%1,#%lld,%%t0\;\"
+            \"mul.uu %%0,#0,%%0\",
+            INTVAL(operands[2]) - 32);
+         if ((unsigned)f - (unsigned)buffer > 256) 
+@@ -35383,7 +35383,7 @@
+   } else if (INTVAL(operands[2]) < 64) {
+     switch (results) {
+       case 4: 
+-        f += sprintf(f, \"sl %%1,#%ld,%%q0\;\", INTVAL(operands[2])-48);
++        f += sprintf(f, \"sl %%1,#%lld,%%q0\;\", INTVAL(operands[2])-48);
+         /* FALLSTHROUGH */
+       case 3:
+         f += sprintf(f, \"clr %%t0\;\");
+@@ -35886,7 +35886,7 @@
+     results = 1+3;
+ 
+   f = buffer;
+-  f += sprintf(buffer,\".set ___BP___,0 ; (%ld,%d)\;\", 
++  f += sprintf(buffer,\".set ___BP___,0 ; (%lld,%d)\;\", 
+                INTVAL(operands[2]), results);
+   if (INTVAL(operands[2]) < 16) {
+     switch (results) {
+@@ -35894,13 +35894,13 @@
+         if (!optimize_size) {
+           f += sprintf(f,
+              \"lsr %%1,#%%2,%%0\;\"
+-             \"sl %%d1,#%ld,%%3\;\"
++             \"sl %%d1,#%lld,%%3\;\"
+              \"ior %%3,%%0,%%0\;\"
+              \"lsr %%d1,#%%2,%%d0\;\"
+-             \"sl %%t1,#%ld,%%3\;\"
++             \"sl %%t1,#%lld,%%3\;\"
+              \"ior %%3,%%d0,%%d0\;\"
+              \"lsr %%t1,#%%2,%%t0\;\"
+-             \"sl %%q1,#%ld,%%3\;\"
++             \"sl %%q1,#%lld,%%3\;\"
+              \"ior %%3,%%t0,%%t0\;\"
+              \"lsr %%q1,#%%2,%%q0\",
+              16 - INTVAL(operands[2]), 
+@@ -35923,13 +35923,13 @@
+       case 3:
+         f += sprintf(f,
+            \"lsr %%1,#%%2,%%0\;\"
+-           \"sl %%d1,#%ld,%%3\;\"
++           \"sl %%d1,#%lld,%%3\;\"
+            \"ior %%3,%%0,%%0\;\"
+            \"lsr %%d1,#%%2,%%d0\;\"
+-           \"sl %%t1,#%ld,%%3\;\"
++           \"sl %%t1,#%lld,%%3\;\"
+            \"ior %%3,%%d0,%%d0\;\"
+            \"lsr %%t1,#%%2,%%t0\;\"
+-           \"sl %%q1,#%ld,%%3\;\"
++           \"sl %%q1,#%lld,%%3\;\"
+            \"ior %%3,%%t0,%%t0\",
+            16 - INTVAL(operands[2]), 
+            16 - INTVAL(operands[2]),
+@@ -35940,10 +35940,10 @@
+       case 2:
+         f += sprintf(f,
+            \"lsr %%1,#%%2,%%0\;\"
+-           \"sl %%d1,#%ld,%%3\;\"
++           \"sl %%d1,#%lld,%%3\;\"
+            \"ior %%3,%%0,%%0\;\"
+            \"lsr %%d1,#%%2,%%d0\;\"
+-           \"sl %%t1,#%ld,%%3\;\"
++           \"sl %%t1,#%lld,%%3\;\"
+            \"ior %%3,%%d0,%%d0\",
+            16 - INTVAL(operands[2]), 
+            16 - INTVAL(operands[2]));
+@@ -35953,7 +35953,7 @@
+       case 1:
+         f += sprintf(f,
+           \"lsr %%1,#%%2,%%0\;\"
+-          \"sl %%d1,#%ld,%%3\;\"
++          \"sl %%d1,#%lld,%%3\;\"
+           \"ior %%3,%%0,%%0\",
+            16 - INTVAL(operands[2]));
+         if ((unsigned)f - (unsigned)buffer > 256) 
+@@ -35986,13 +35986,13 @@
+     switch (results) {
+       case 4:
+         f += sprintf(f,
+-           \"lsr %%d1,#%ld,%%0\;\"
+-           \"sl %%t1,#%ld,%%3\;\"
++           \"lsr %%d1,#%lld,%%0\;\"
++           \"sl %%t1,#%lld,%%3\;\"
+            \"ior %%3,%%0,%%0\;\"
+-           \"lsr %%t1,#%ld,%%d0\;\"
+-           \"sl %%q1,#%ld,%%3\;\"
++           \"lsr %%t1,#%lld,%%d0\;\"
++           \"sl %%q1,#%lld,%%3\;\"
+            \"ior %%3,%%d0,%%d0\;\"
+-           \"lsr %%q1,#%ld,%%t0\;\"
++           \"lsr %%q1,#%lld,%%t0\;\"
+            \"clr %%q0\",
+            INTVAL(operands[2]) - 16,
+            32 - INTVAL(operands[2]),
+@@ -36004,13 +36004,13 @@
+         return buffer;
+       case 3:
+         f += sprintf(f,
+-           \"lsr %%d1,#%ld,%%0\;\"
+-           \"sl %%t1,#%ld,%%3\;\"
++           \"lsr %%d1,#%lld,%%0\;\"
++           \"sl %%t1,#%lld,%%3\;\"
+            \"ior %%3,%%0,%%0\;\"
+-           \"lsr %%t1,#%ld,%%d0\;\"
+-           \"sl %%q1,#%ld,%%3\;\"
++           \"lsr %%t1,#%lld,%%d0\;\"
++           \"sl %%q1,#%lld,%%3\;\"
+            \"ior %%3,%%d0,%%d0\;\"
+-           \"lsr %%q1,#%ld,%%t0\",
++           \"lsr %%q1,#%lld,%%t0\",
+            INTVAL(operands[2]) - 16,
+            32 - INTVAL(operands[2]),
+            INTVAL(operands[2]) - 16,
+@@ -36021,11 +36021,11 @@
+         return buffer;
+       case 2:
+         f += sprintf(f,
+-           \"lsr %%d1,#%ld,%%0\;\"
+-           \"sl %%t1,#%ld,%%3\;\"
++           \"lsr %%d1,#%lld,%%0\;\"
++           \"sl %%t1,#%lld,%%3\;\"
+            \"ior %%3,%%0,%%0\;\"
+-           \"lsr %%t1,#%ld,%%d0\;\"
+-           \"sl %%q1,#%ld,%%3\;\"
++           \"lsr %%t1,#%lld,%%d0\;\"
++           \"sl %%q1,#%lld,%%3\;\"
+            \"ior %%3,%%d0,%%d0\;\",
+            INTVAL(operands[2]) - 16,
+            32 - INTVAL(operands[2]),
+@@ -36036,8 +36036,8 @@
+         return buffer;
+       case 1:
+         f += sprintf(f,
+-           \"lsr %%d1,#%ld,%%0\;\"
+-           \"sl %%t1,#%ld,%%3\;\"
++           \"lsr %%d1,#%lld,%%0\;\"
++           \"sl %%t1,#%lld,%%3\;\"
+            \"ior %%3,%%0,%%0\",
+            INTVAL(operands[2]) - 16,
+            32 - INTVAL(operands[2]));
+@@ -36073,10 +36073,10 @@
+     switch (results) {
+       case 4:
+         f += sprintf(f,
+-           \"lsr %%t1,#%ld,%%0\;\"
+-           \"sl %%q1,#%ld,%%3\;\"
++           \"lsr %%t1,#%lld,%%0\;\"
++           \"sl %%q1,#%lld,%%3\;\"
+            \"ior %%3,%%0,%%0\;\"
+-           \"lsr %%q1,#%ld,%%d0\;\"
++           \"lsr %%q1,#%lld,%%d0\;\"
+            \"mul.uu %%t0,#0,%%t0\",
+            INTVAL(operands[2]) - 32,
+            48 - INTVAL(operands[2]),
+@@ -36086,10 +36086,10 @@
+         return buffer;
+       case 3:
+         f += sprintf(f,
+-           \"lsr %%t1,#%ld,%%0\;\"
+-           \"sl %%q1,#%ld,%%3\;\"
++           \"lsr %%t1,#%lld,%%0\;\"
++           \"sl %%q1,#%lld,%%3\;\"
+            \"ior %%3,%%0,%%0\;\"
+-           \"lsr %%q1,#%ld,%%d0\;\"
++           \"lsr %%q1,#%lld,%%d0\;\"
+            \"clr %%t0\",
+            INTVAL(operands[2]) - 32,
+            48 - INTVAL(operands[2]),
+@@ -36099,10 +36099,10 @@
+         return buffer;
+       case 2:
+         f += sprintf(f,
+-           \"lsr %%t1,#%ld,%%0\;\"
+-           \"sl %%q1,#%ld,%%3\;\"
++           \"lsr %%t1,#%lld,%%0\;\"
++           \"sl %%q1,#%lld,%%3\;\"
+            \"ior %%3,%%0,%%0\;\"
+-           \"lsr %%q1,#%ld,%%d0\",
++           \"lsr %%q1,#%lld,%%d0\",
+            INTVAL(operands[2]) - 32,
+            48 - INTVAL(operands[2]),
+            INTVAL(operands[2]) - 32);
+@@ -36111,8 +36111,8 @@
+         return buffer;
+       case 1:
+         f += sprintf(f,
+-           \"lsr %%t1,#%ld,%%0\;\"
+-           \"sl %%q1,#%ld,%%3\;\"
++           \"lsr %%t1,#%lld,%%0\;\"
++           \"sl %%q1,#%lld,%%3\;\"
+            \"ior %%3,%%0,%%0\",
+            INTVAL(operands[2]) - 32,
+            48 - INTVAL(operands[2]));
+@@ -36141,7 +36141,7 @@
+       error(\"Unexpected error during assembly generation\");
+     return buffer;
+   } else if (INTVAL(operands[2]) < 64) {
+-    f += sprintf(f, \"lsr %%q1,#%ld,%%0\", INTVAL(operands[2])-48);
++    f += sprintf(f, \"lsr %%q1,#%lld,%%0\", INTVAL(operands[2])-48);
+     switch (results) {
+       case 4: 
+         f += sprintf(f,
+@@ -36695,7 +36695,7 @@
+     results = 1+3;
+ 
+   f = buffer;
+-  f += sprintf(buffer,\".set ___BP___,0 ; (%ld,%d)\;\", 
++  f += sprintf(buffer,\".set ___BP___,0 ; (%lld,%d)\;\", 
+                INTVAL(operands[2]), results);
+   if (INTVAL(operands[2]) < 16) {
+     switch (results) {
+@@ -36703,13 +36703,13 @@
+         if (!optimize_size) {
+           f += sprintf(f,
+              \"lsr %%1,#%%2,%%0\;\"
+-             \"sl %%d1,#%ld,%%3\;\"
++             \"sl %%d1,#%lld,%%3\;\"
+              \"ior %%3,%%0,%%0\;\"
+              \"lsr %%d1,#%%2,%%d0\;\"
+-             \"sl %%t1,#%ld,%%3\;\"
++             \"sl %%t1,#%lld,%%3\;\"
+              \"ior %%3,%%d0,%%d0\;\"
+              \"lsr %%t1,#%%2,%%t0\;\"
+-             \"sl %%q1,#%ld,%%3\;\"
++             \"sl %%q1,#%lld,%%3\;\"
+              \"ior %%3,%%t0,%%t0\;\"
+              \"asr %%q1,#%%2,%%q0\",
+              16 - INTVAL(operands[2]), 
+@@ -36732,13 +36732,13 @@
+       case 3:
+         f += sprintf(f,
+            \"lsr %%1,#%%2,%%0\;\"
+-           \"sl %%d1,#%ld,%%3\;\"
++           \"sl %%d1,#%lld,%%3\;\"
+            \"ior %%3,%%0,%%0\;\"
+            \"lsr %%d1,#%%2,%%d0\;\"
+-           \"sl %%t1,#%ld,%%3\;\"
++           \"sl %%t1,#%lld,%%3\;\"
+            \"ior %%3,%%d0,%%d0\;\"
+            \"lsr %%t1,#%%2,%%t0\;\"
+-           \"sl %%q1,#%ld,%%3\;\"
++           \"sl %%q1,#%lld,%%3\;\"
+            \"ior %%3,%%t0,%%t0\",
+            16 - INTVAL(operands[2]), 
+            16 - INTVAL(operands[2]), 
+@@ -36749,10 +36749,10 @@
+       case 2:
+         f += sprintf(f,
+            \"lsr %%1,#%%2,%%0\;\"
+-           \"sl %%d1,#%ld,%%3\;\"
++           \"sl %%d1,#%lld,%%3\;\"
+            \"ior %%3,%%0,%%0\;\"
+            \"lsr %%d1,#%%2,%%d0\;\"
+-           \"sl %%t1,#%ld,%%3\;\"
++           \"sl %%t1,#%lld,%%3\;\"
+            \"ior %%3,%%d0,%%d0\",
+            16 - INTVAL(operands[2]), 
+            16 - INTVAL(operands[2]));
+@@ -36762,7 +36762,7 @@
+       case 1:
+         f += sprintf(f,
+           \"lsr %%1,#%%2,%%0\;\"
+-          \"sl %%d1,#%ld,%%3\;\"
++          \"sl %%d1,#%lld,%%3\;\"
+           \"ior %%3,%%0, %%0\;\",
+            16 - INTVAL(operands[2]));
+         if ((unsigned)f - (unsigned)buffer > 256) 
+@@ -36795,13 +36795,13 @@
+     switch (results) {
+       case 4:
+         f += sprintf(f,
+-           \"lsr %%d1,#%ld,%%0\;\"
+-           \"sl %%t1,#%ld,%%3\;\"
++           \"lsr %%d1,#%lld,%%0\;\"
++           \"sl %%t1,#%lld,%%3\;\"
+            \"ior %%3,%%0,%%0\;\"
+-           \"lsr %%t1,#%ld,%%d0\;\"
+-           \"sl %%q1,#%ld,%%3\;\"
++           \"lsr %%t1,#%lld,%%d0\;\"
++           \"sl %%q1,#%lld,%%3\;\"
+            \"ior %%3,%%d0,%%d0\;\"
+-           \"asr %%q1,#%ld,%%t0\;\"
++           \"asr %%q1,#%lld,%%t0\;\"
+            \"asr %%q1,#15,%%q0\",
+            INTVAL(operands[2]) - 16,
+            32 - INTVAL(operands[2]),
+@@ -36813,13 +36813,13 @@
+         return buffer;
+       case 3:
+         f += sprintf(f,
+-           \"lsr %%d1,#%ld,%%0\;\"
+-           \"sl %%t1,#%ld,%%3\;\"
++           \"lsr %%d1,#%lld,%%0\;\"
++           \"sl %%t1,#%lld,%%3\;\"
+            \"ior %%3,%%0,%%0\;\"
+-           \"lsr %%t1,#%ld,%%d0\;\"
+-           \"sl %%q1,#%ld,%%3\;\"
++           \"lsr %%t1,#%lld,%%d0\;\"
++           \"sl %%q1,#%lld,%%3\;\"
+            \"ior %%3,%%d0,%%d0\;\"
+-           \"asr %%q1,#%ld,%%t0\",
++           \"asr %%q1,#%lld,%%t0\",
+            INTVAL(operands[2]) - 16,
+            32 - INTVAL(operands[2]),
+            INTVAL(operands[2]) - 16,
+@@ -36830,11 +36830,11 @@
+         return buffer;
+       case 2:
+         f += sprintf(f,
+-           \"lsr %%d1,#%ld,%%0\;\"
+-           \"sl %%t1,#%ld,%%3\;\"
++           \"lsr %%d1,#%lld,%%0\;\"
++           \"sl %%t1,#%lld,%%3\;\"
+            \"ior %%3,%%0,%%0\;\"
+-           \"lsr %%t1,#%ld,%%d0\;\"
+-           \"sl %%q1,#%ld,%%3\;\"
++           \"lsr %%t1,#%lld,%%d0\;\"
++           \"sl %%q1,#%lld,%%3\;\"
+            \"ior %%3,%%d0,%%d0\;\",
+            INTVAL(operands[2]) - 16,
+            32 - INTVAL(operands[2]),
+@@ -36845,8 +36845,8 @@
+         return buffer;
+       case 1:
+         f += sprintf(f,
+-           \"lsr %%d1,#%ld,%%0\;\"
+-           \"sl %%t1,#%ld,%%3\;\"
++           \"lsr %%d1,#%lld,%%0\;\"
++           \"sl %%t1,#%lld,%%3\;\"
+            \"ior %%3,%%0,%%0\",
+            INTVAL(operands[2]) - 16,
+            32 - INTVAL(operands[2]));
+@@ -36883,10 +36883,10 @@
+     switch (results) {
+       case 4:
+         f += sprintf(f,
+-           \"lsr %%t1,#%ld,%%0\;\"
+-           \"sl %%q1,#%ld,%%3\;\"
++           \"lsr %%t1,#%lld,%%0\;\"
++           \"sl %%q1,#%lld,%%3\;\"
+            \"ior %%3,%%0,%%0\;\"
+-           \"asr %%q1,#%ld,%%d0\;\"
++           \"asr %%q1,#%lld,%%d0\;\"
+            \"asr %%q1,#15,%%t0\;\"
+            \"asr %%q1,#15,%%q0\",
+            INTVAL(operands[2]) - 32,
+@@ -36897,10 +36897,10 @@
+         return buffer;
+       case 3:
+         f += sprintf(f,
+-           \"lsr %%t1,#%ld,%%0\;\"
+-           \"sl %%q1,#%ld,%%3\;\"
++           \"lsr %%t1,#%lld,%%0\;\"
++           \"sl %%q1,#%lld,%%3\;\"
+            \"ior %%3,%%0,%%0\;\"
+-           \"asr %%q1,#%ld,%%d0\;\"
++           \"asr %%q1,#%lld,%%d0\;\"
+            \"asr %%q1,#15,%%t0\",
+            INTVAL(operands[2]) - 32,
+            48 - INTVAL(operands[2]),
+@@ -36910,10 +36910,10 @@
+         return buffer;
+       case 2:
+         f += sprintf(f,
+-           \"lsr %%t1,#%ld,%%0\;\"
+-           \"sl %%q1,#%ld,%%3\;\"
++           \"lsr %%t1,#%lld,%%0\;\"
++           \"sl %%q1,#%lld,%%3\;\"
+            \"ior %%3,%%0,%%0\;\"
+-           \"asr %%q1,#%ld,%%d0\",
++           \"asr %%q1,#%lld,%%d0\",
+            INTVAL(operands[2]) - 32,
+            48 - INTVAL(operands[2]),
+            INTVAL(operands[2]) - 32);
+@@ -36922,8 +36922,8 @@
+         return buffer;
+       case 1:
+         f += sprintf(f,
+-           \"lsr %%t1,#%ld,%%0\;\"
+-           \"sl %%q1,#%ld,%%3\;\"
++           \"lsr %%t1,#%lld,%%0\;\"
++           \"sl %%q1,#%lld,%%3\;\"
+            \"ior %%3,%%0,%%0\",
+            INTVAL(operands[2]) - 32,
+            48 - INTVAL(operands[2]));
+@@ -36957,7 +36957,7 @@
+       error(\"Unexpected error during assembly generation\");
+     return buffer;
+   } else if (INTVAL(operands[2]) < 64) {
+-    f += sprintf(f, \"asr %%q1,#%ld,%%0\", INTVAL(operands[2])-48);
++    f += sprintf(f, \"asr %%q1,#%lld,%%0\", INTVAL(operands[2])-48);
+     switch (results) {
+       case 4: 
+         f += sprintf(f,
+--- gcc/config/pic30/pic30.c.orig	2026-12-07 19:10:14
++++ gcc/config/pic30/pic30.c	2026-12-07 19:10:42
+@@ -2678,7 +2678,7 @@
+         default_name = (char*)xcalloc(len,1);
+         maxlen= len;
+       }
+-      sprintf(default_name,"%s_%p%lx", pic30_default_section,
++      sprintf(default_name,"%s_%p%llx", pic30_default_section,
+               (void*)decl, current_time);
+     }
+   } else {
+@@ -2873,13 +2873,13 @@
+       }
+     } else if (r) {
+       if (!pszSectionName||(strcmp(pszSectionName,pic30_default_section) == 0)){
+-        sprintf(temp_buffer, "%s,%s(%ld)",
++        sprintf(temp_buffer, "%s,%s(%lld)",
+                               this_default_name,
+                               SECTION_ATTR_REVERSE,
+                               TREE_INT_CST_LOW(TREE_VALUE(TREE_VALUE(r))));
+         CHECK_SIZE_WITH_STRING(result, currentlen, maxlen, temp_buffer);
+       } else {
+-        sprintf(temp_buffer, "%s,%s(%ld)",
++        sprintf(temp_buffer, "%s,%s(%lld)",
+                               pszSectionName,
+                               SECTION_ATTR_REVERSE,
+                               TREE_INT_CST_LOW(TREE_VALUE(TREE_VALUE(r))));
+@@ -2903,11 +2903,11 @@
+       CHECK_SIZE_WITH_STRING(result, currentlen, maxlen, temp_buffer);
+     } else if (psv) {
+       if (TARGET_EDS) {
+-        if (b) sprintf(temp_buffer,"%s_%lx_%x",SECTION_NAME_BOOT_CONST,
++        if (b) sprintf(temp_buffer,"%s_%llx_%x",SECTION_NAME_BOOT_CONST,
+                        current_time, unified_version++);
+-        else if (s) sprintf(temp_buffer,"%s_%lx_%x",SECTION_NAME_SECURE_CONST,
++        else if (s) sprintf(temp_buffer,"%s_%llx_%x",SECTION_NAME_SECURE_CONST,
+                                         current_time, unified_version++);
+-        else  sprintf(temp_buffer,"%s_%lx_%x",SECTION_NAME_CONST,
++        else  sprintf(temp_buffer,"%s_%llx_%x",SECTION_NAME_CONST,
+                                   current_time, unified_version++);
+       } else {
+         if (b) sprintf(temp_buffer,"%s",SECTION_NAME_BOOT_CONST);
+@@ -3083,7 +3083,7 @@
+           char *txt = reserved_section_names[i].section_name;
+           char *retval = (char *)xmalloc(strlen(txt)+34);
+ 
+-          sprintf(retval, "%s_%lx_%x", txt, current_time, unified_version++);
++          sprintf(retval, "%s_%llx_%x", txt, current_time, unified_version++);
+           return retval;
+         } else 
+           return reserved_section_names[i].section_name;
+@@ -4115,7 +4115,7 @@
+ 
+     case 6:
+       if (pic30_fixed_point_mode(GET_MODE(x))) {
+-        fprintf(asm_out_file,"\t.word 0x%4.4lx, 0x%4.4lx, 0x%4.4lx\n",
++        fprintf(asm_out_file,"\t.word 0x%4.4llx, 0x%4.4llx, 0x%4.4llx\n",
+                 CONST_FIXED_VALUE_LOW(x) & 0xFFFF,
+                 (CONST_FIXED_VALUE_LOW(x) >> 16) & 0xFFFF,
+                 (CONST_FIXED_VALUE_HIGH(x) & 0xFF));
+@@ -5737,7 +5737,7 @@
+         error("__builtin_unique_id requires integer literal for argument 1");
+         return GEN_INT(0);
+       }
+-      sprintf(label_name,"%s_%ld", fmt, INTVAL(r1));
++      sprintf(label_name,"%s_%lld", fmt, INTVAL(r1));
+       if (!target || !register_operand(target, HImode)) {
+         target = gen_reg_rtx(HImode);
+       }
+@@ -12240,7 +12240,7 @@
+           }
+           else if (GET_CODE(inner) == CONST_INT)
+           {
+-            fprintf(file, "0x%x%+d", INTVAL(inner) & 0xFFFF, nDelta);
++            fprintf(file, "0x%x%+d", (unsigned int)(INTVAL(inner) & 0xFFFF), nDelta);
+           }
+           else if ((GET_CODE(inner) == SYMBOL_REF))
+           {
+@@ -12252,20 +12252,20 @@
+                    (GET_CODE(y) == CONST_INT))
+           {
+             output_addr_const(file, x);
+-            fprintf(file, "%+ld%+d", INTVAL(y), nDelta);
++            fprintf(file, "%+lld%+d", INTVAL(y), nDelta);
+           }
+           else if ((GET_CODE(inner) == PLUS) &&
+                    (GET_CODE(y) == SYMBOL_REF) &&
+                    (GET_CODE(x) == CONST_INT))
+           {
+             output_addr_const(file, y);
+-            fprintf(file, "%+ld%+d", INTVAL(x), nDelta);
++            fprintf(file, "%+lld%+d", INTVAL(x), nDelta);
+           }
+           else if ((GET_CODE(inner) == PLUS) &&
+                    (GET_CODE(x) == REG) &&
+                    (GET_CODE(y) == CONST_INT))
+           {
+-            fprintf(file, "[%s%+ld]", reg_names[REGNO(x)], INTVAL(y) + nDelta);
++            fprintf(file, "[%s%+lld]", reg_names[REGNO(x)], INTVAL(y) + nDelta);
+           }
+           else if (((GET_CODE(inner) == POST_INC) ||
+                     (GET_CODE(inner) == POST_DEC) ||
+@@ -12397,54 +12397,54 @@
+           fprintf(file, "%d", pic30_which_bit(~INTVAL(x)));
+           break;
+         case 'h':
+-          fprintf(file, "%ld", INTVAL(x) & 0xFF);
++          fprintf(file, "%lld", INTVAL(x) & 0xFF);
+           break;
+         case 'j':
+-          fprintf(file, "%ld", 65536-INTVAL(x));
++          fprintf(file, "%lld", 65536-INTVAL(x));
+           break;
+         case 'J':
+-          fprintf(file, "%ld", -INTVAL(x));
++          fprintf(file, "%lld", -INTVAL(x));
+           break;
+         case 'k':
+-          fprintf(file, "%ld", 16-INTVAL(x));
++          fprintf(file, "%lld", 16-INTVAL(x));
+           break;
+         case 'K':
+-          fprintf(file, "%ld", INTVAL(x)-16);
++          fprintf(file, "%lld", INTVAL(x)-16);
+           break;
+         case 'L':
+-          fprintf(file, "%ld", INTVAL(x)-1);
++          fprintf(file, "%lld", INTVAL(x)-1);
+           break;
+         case 'M':
+           fprintf(file, "%ld", (1<<(INTVAL(x)+1))-1);
+           break;
+         case 'o':
+-          fprintf(file, "%ld", INTVAL(x)<<1);
++          fprintf(file, "%lld", INTVAL(x)<<1);
+           break;
+         case 'O':
+-          fprintf(file, "%ld", -(INTVAL(x)<<1));
++          fprintf(file, "%lld", -(INTVAL(x)<<1));
+           break;
+         case 'w':
+           if (sizeof(HOST_WIDE_INT) == 4) {
+             fprintf(file, "%d", INTVAL(x) < 0 ? -1 : 0);
+           } else {
+-            fprintf(file, "%ld", INTVAL(x) >> 48 & 0xFFFF);
++            fprintf(file, "%lld", INTVAL(x) >> 48 & 0xFFFF);
+           }
+           break;
+         case 'x':
+           if (sizeof(HOST_WIDE_INT) == 4) {
+             fprintf(file, "%d", INTVAL(x) < 0 ? -1 : 0);
+           } else {
+-            fprintf(file, "%ld", INTVAL(x) >> 32 & 0xFFFF);
++            fprintf(file, "%lld", INTVAL(x) >> 32 & 0xFFFF);
+           }
+           break;
+         case 'y':
+-          fprintf(file, "%ld", INTVAL(x) >> 16 & 0xFFFF);
++          fprintf(file, "%lld", INTVAL(x) >> 16 & 0xFFFF);
+           break;
+         case 'z':
+-          fprintf(file, "%ld", INTVAL(x) & 0xFFFF);
++          fprintf(file, "%lld", INTVAL(x) & 0xFFFF);
+           break;
+         default:
+-          fprintf(file, "%ld", INTVAL(x));
++          fprintf(file, "%lld", INTVAL(x));
+           break;
+       }
+       break;
+@@ -12462,10 +12462,10 @@
+         switch (op0code)
+         {
+           case SYMBOL_REF:
+-            fprintf(file, "%ld+%s", INTVAL (op1), XSTR (op0, 0));
++            fprintf(file, "%lld+%s", INTVAL (op1), XSTR (op0, 0));
+             break;
+           default:
+-            fprintf(file, "p_o_PLUS UFO, code=%d, with CONST=%ld",
++            fprintf(file, "p_o_PLUS UFO, code=%d, with CONST=%lld",
+                     (int) op0code, INTVAL (op1));
+             break;
+         }
+@@ -12516,7 +12516,7 @@
+                 break;
+             case CONST_INT:
+                 {
+-                fprintf(file, "[%s%+ld]",
++                fprintf(file, "[%s%+lld]",
+                         reg_names[REGNO (x)],
+                         INTVAL(y));
+                 }
+@@ -12544,7 +12544,7 @@
+             {
+             case CONST_INT:
+                 output_addr_const(file, x);
+-                fprintf(file, "%+ld", INTVAL(y));
++                fprintf(file, "%+lld", INTVAL(y));
+                 break;
+             case REG:
+                 fprintf (file, "%s,r%d ;P_O_A sym + reg",
+@@ -12562,10 +12562,10 @@
+             {
+             case SYMBOL_REF:
+                 output_addr_const(file, y);
+-                fprintf(file, "%+ld", INTVAL(x));
++                fprintf(file, "%+lld", INTVAL(x));
+                 break;
+             default:
+-                fprintf(file, "P_O_A int+UFO[int=%ld,"
++                fprintf(file, "P_O_A int+UFO[int=%lld,"
+                         "code(y)=%s]",
+                         INTVAL(x), rtx_name[GET_CODE(y)]);
+                 break;
+@@ -12603,10 +12603,10 @@
+         fprintf(file, "[%s++]", reg_names[REGNO(XEXP(addr, 0))]);
+         break;
+     case CONST_INT:
+-        fprintf(file, "0x%lx", INTVAL(addr)  & ((1 << POINTER_SIZE)-1));
++        fprintf(file, "0x%llx", INTVAL(addr)  & ((1 << POINTER_SIZE)-1));
+         break;
+     default:
+-        fprintf(file, " p_o_a UFO, code=%d val=0x%lx",
++        fprintf(file, " p_o_a UFO, code=%d val=0x%llx",
+                 (int) GET_CODE (addr), INTVAL (addr));
+         break;
+     }
+@@ -16867,7 +16867,7 @@
+                   IDENT_AUXPSV(TREE_VALUE(TREE_VALUE(space_attr))));
+       if (psv || prog || auxpsv || auxflash) {
+         if (current_time == 0) current_time = time(0);
+-        sprintf(this_default_name,"*_%8.8x%lx", (unsigned) decl, current_time);
++        sprintf(this_default_name,"*_%8.8x%llx", (unsigned) decl, current_time);
+         force_named_section = xstrdup(this_default_name);
+       }
+     }
+@@ -21098,7 +21098,7 @@
+           sprintf(entry, "%s",
+                   pic30_register_extended_reloc(result,INTVAL(offset)));
+         } else {
+-          sprintf(entry,"_%s+%d",result,INTVAL(offset));
++          sprintf(entry,"_%s+%d",result,(int)INTVAL(offset));
+         }
+       } else sprintf(entry,"%c%s",underscore,result);
+       result = htab_find(table, entry);
+@@ -21131,7 +21131,7 @@
+           }
+           else error("Offset too large for relocation");
+         }
+-        sprintf(entry,"_%s+%d",result,INTVAL(offset));
++        sprintf(entry,"_%s+%d",result,(int)INTVAL(offset));
+         result = htab_find(table, entry);
+         if (!result) {
+           char **s = htab_find_slot(table, entry, 1);
+@@ -23116,7 +23116,7 @@
+   e->reloc = (char *)xmalloc(strlen(base)+24);
+   e->offset = offset;
+ 
+-  sprintf(e->reloc,"_%s_%lx%d", base, time(0), id++);
++  sprintf(e->reloc,"_%s_%llx%d", base, time(0), id++);
+  
+   pic30_extended_reloc_entries = e;
+ 
+@@ -23131,7 +23131,7 @@
+   for (e = pic30_extended_reloc_entries; e; e = e->next) {
+     fprintf(asm_out_file, "\t.global\t%s\n",  e->reloc);
+     fprintf(asm_out_file, "\t.equ\t%s, _%s+%d\n\n", 
+-            e->reloc, e->base, e->offset);
++            e->reloc, e->base, (int)e->offset);
+   }
+ }
+ 
+--- gcc/config/pic30/pic30-c.c.orig	2026-12-07 19:10:14
++++ gcc/config/pic30/pic30-c.c	2026-12-07 19:10:42
+@@ -252,7 +252,7 @@
+         error("Invalid address format");
+         return;
+       }
+-      sprintf(buffer,"%s,address(0x%6.6x)", pszScnName, TREE_INT_CST_LOW(x));
++      sprintf(buffer,"%s,address(0x%6.6x)", pszScnName, (unsigned int)TREE_INT_CST_LOW(x));
+       *pvalue = build_string(strlen(buffer), buffer);
+       return;
+     } else if (c != CPP_EOF) {
+--- gcc/config/pic30/pic30.h.orig	2026-12-07 19:12:48
++++ gcc/config/pic30/pic30.h	2026-12-07 19:12:48
+@@ -2709,7 +2709,7 @@
+ ** when loaded. SIZE will be a C expression of type int.
+ */
+ #define ASM_OUTPUT_SKIP(FILE, SIZE) \
+-   fprintf (FILE, "\t.skip\t%d\n", (SIZE))
++   fprintf (FILE, "\t.skip\t%d\n", (int) (SIZE))
+ 
+ /*
+ ** A C statement (sans semicolon) to output to the stdio stream FILE the
+@@ -2778,7 +2778,7 @@
+ */
+ #define ASM_FORMAT_PRIVATE_NAME(OUTPUT, NAME, LABELNO)   \
+ ( (OUTPUT) = (char *) alloca (strlen ((NAME)) + 10+1+1),   \
+-  sprintf ((OUTPUT), "%s.%u", (NAME), (LABELNO)))
++  sprintf ((OUTPUT), "%s.%u", (NAME), (unsigned int) (LABELNO)))
+ 
+ /*
+ ** Print operand X (an rtx) in assembler syntax to file FILE.
+--- gcc/config/mchp-cci/cci.c.orig	2026-12-07 19:10:15
++++ gcc/config/mchp-cci/cci.c	2026-12-07 19:10:42
+@@ -804,7 +804,7 @@
+             HOST_WIDE_INT i;
+             i = tree_low_cst (tok_value, 1 /* positive only */ );
+             value_name = (unsigned char*)xcalloc(MAX_VALUE_NAME_LENGTH,1);
+-            snprintf(value_name, MAX_VALUE_NAME_LENGTH, "%d", i);
++            snprintf(value_name, MAX_VALUE_NAME_LENGTH, "%d", (int)i);
+             #undef MAX_VALUE_NAME_LENGTH
+           }
+           else

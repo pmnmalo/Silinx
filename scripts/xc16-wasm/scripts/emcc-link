@@ -1,0 +1,4 @@
+#!/bin/bash
+# #5491: emcc with the link settings added on a link only (not to -c / -E / -M, whose stderr autoconf reads)
+for a in "$@"; do case "$a" in -c|-E|-M|-MM) exec emcc "$@";; esac; done
+exec emcc "$@" $EMLINK
