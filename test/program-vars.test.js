@@ -103,7 +103,7 @@ test('#6558 the MCP\'s simulate of an Arduino\'s single device project with its 
   assert.equal((await call('new_project', { name: 'vb', board: 'arduino-uno' })).isError, false);
   // (its starter replaced by the program, its .hex the one its Build makes)
   await P.writeFile('vb', 'uno/blink.asm', AVR.join('\n'));
-  await P.writeFile('vb', 'uno/blink.hex', avrAssemble(AVR).hex);
+  await P.writeFile('vb', 'uno/build/blink.hex', avrAssemble(AVR).hex);
   const r = await call('simulate', { project: 'vb', time_ns: 100 });
   assert.equal(r.isError, false, r.content[0].text);
   const d = r.structuredContent;
