@@ -157,7 +157,8 @@ const treeLabel = r => (r.kind === 'system' ? `${r.name} (System)` : r.kind === 
 // the tree `top` said, its top row the project's when it is a bench (#6834: a project is its bench, named after it)
 const treeLines = (top, name) => treeText(top, r => (r === top && r.kind === 'bench' ? `${name} (${r.circuit.split('/').pop()})` : treeLabel(r))).map(l => `    ${l}`);
 const benchText = a => `${a.circuit} (${a.node}): ${a.devices.join(', ')}`;
-const nodeText = n => `${n.id} (${[n.kind, n.board].filter(Boolean).join(', ')}${n.module ? `: module ${n.module}` : ''}${n.files.length ? `: ${n.files.join(', ')}` : ''}${n.folder ? `; ${n.folder}/: ${n.inFolder.length} file(s)` : ''})`;
+// (a sub-circuit's device: where it is, #7716, as its row's meta)
+const nodeText = n => `${n.id} (${[n.kind, n.board, n.within && `in ${n.within}`].filter(Boolean).join(', ')}${n.module ? `: module ${n.module}` : ''}${n.files.length ? `: ${n.files.join(', ')}` : ''}${n.folder ? `; ${n.folder}/: ${n.inFolder.length} file(s)` : ''})`;
 
 export const PROJECT_TOOLS = [
   {

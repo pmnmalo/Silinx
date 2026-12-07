@@ -31,7 +31,8 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   Library circuit (`lib/`) may be placed several times, each placement's devices named after it (`U1_uno`, `U2_uno`, each
   in its folder); one of the project's own once only (the Parts panel no longer offers it, a second one pasted is refused,
   saying to move it to the Library), nor in a Library circuit. A device's circuit (in its folder) holds none: no board, no
-  circuit holding devices.
+  circuit holding devices. In the Design pane, a sub-circuit's device's row says where it is: `U1_uno (Arduino Uno, in U1)`
+  (`project_info` the same).
 - **The Design pane**: the project's row on top is the bench, each board under it with its files (an FPGA board with
   its module's hierarchy, an Arduino with its firmware), and the Library, `lib/`, last. Right-click the project's row for
   **Implement Bench**, **Check Bench** and **Emulate Bench** (a device's row does not have them); double-click it to open
