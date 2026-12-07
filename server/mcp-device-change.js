@@ -83,7 +83,7 @@ async function changeNode(name, m, p, target, lang) {
   const label = String(p.label || p.id), lines = [...r.lines];
   // (its name its old board's default: the new board's, its folder with it, decision 3)
   const ids = (m.parts ?? []).filter((x) => x !== p).map((x) => String(x.label || x.id)), roots = (await P.fileTree(name)).map((f) => f.split('/')[0]);
-  const to = C.followName(label, C.partBoard(p), r.target.board?.id ?? r.target.device.part, [...ids, ...roots]);
+  const to = C.followName(label, C.nameBase(p), r.target.board?.id ?? r.target.device.part, [...ids, ...roots]);
   let model = r.model;
   if (to !== label) {
     const rn = (await import('../core/bench-node.js')).renameNode(model, p.id, to);
@@ -151,10 +151,12 @@ export const DEVICE_CHANGE_TOOLS = [
       const m = await benchOf(name), p = partOf(m, device, (x) => C.isFpgaDevice(x) || M.isProcessorDevice(x));
       // (a processor board: another board, its Python firmware, #7604's second part)
       if (M.isProcessorDevice(p)) {
-        const extra = Object.entries({ variant, part, package: pkg, speed, preferred_language: lang }).filter(([, v]) => v != null).map(([k]) => k);
-        if (extra.length) throw toolError(`${extra.join(', ')}: an FPGA's; ${p.label || p.id} is a processor board (board, runtime)`);
+        // (its bare chip, #7675: board none, its part and package, chip:atmega328p-pdip28)
+        const chip = board === 'none' && part && pkg ? `chip:${String(part).toLowerCase()}-${String(pkg).toLowerCase()}` : null;
+        const extra = Object.entries({ variant, ...(chip ? {} : { part, package: pkg }), speed, preferred_language: lang }).filter(([, v]) => v != null).map(([k]) => k);
+        if (extra.length) throw toolError(`${extra.join(', ')}: an FPGA's; ${p.label || p.id} is a processor board (board, runtime; none, part and package: its bare chip)`);
         if (!board && !runtime) throw toolError('give board (list_devices), or runtime');
-        const r = await changeProcessor(name, m, p, board ?? C.partBoard(p), runtime);
+        const r = await changeProcessor(name, m, p, chip ?? board ?? p.type, runtime);
         return { text: r.lines.join('\n'), data: { project: name, device: r.device, board: r.board, constraints: null, warnings: r.lines.filter((l) => /^WARNING/.test(l)) } };
       }
       if (!C.isFpgaDevice(p)) throw toolError(`${p.label || p.id} is no device: change_device changes an FPGA or a processor board for another`);

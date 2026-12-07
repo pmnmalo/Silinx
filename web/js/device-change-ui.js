@@ -62,7 +62,7 @@ const boardOf = (p) => (C.partBoard(p) ? C.resolveTarget({ board: C.partBoard(p)
 async function changeNode(p, r) {
   const label = named(p), m = r.model;
   const ids = m.parts.filter((x) => x.id !== p.id).map(named), roots = tree().map((f) => f.split('/')[0]);
-  const to = C.followName(label, C.partBoard(p), r.target.board?.id ?? r.target.device.part, [...ids, ...roots]);
+  const to = C.followName(label, C.nameBase(p), r.target.board?.id ?? r.target.device.part, [...ids, ...roots]);
   const model = to === label ? m : renameNode(m, p.id, to).model ?? m;
   const oldPath = nodeConstraintsPath({ id: label, kind: 'fpga', board: C.partBoard(p), variant: p.variant, module: p.module, constraints: p.constraints });
   const text = tree().includes(oldPath) ? await api.readFile(S.project.name, oldPath) : null;

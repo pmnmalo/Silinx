@@ -9,6 +9,8 @@ import fs from 'node:fs';
 import * as M from '../core/device-change-mcu.js';
 import { mcuBoard } from '../core/system-doc.js';
 import { normalizeCircuit } from '../core/circuit.js';
+import * as C from '../core/device-change.js';
+import { partPins } from '../core/circuit-parts.js';
 
 const bench = (ex) => normalizeCircuit(JSON.parse(fs.readFileSync(new URL(`../examples/${ex}/bench/bench.circ.json`, import.meta.url), 'utf8')));
 const part = (m, label) => m.parts.find((p) => p.label === label);
@@ -18,8 +20,8 @@ test('#7604 a processor board\'s targets: its type\'s; a MicroPython program\'s,
   assert.equal(M.isProcessorDevice(uno), true);
   assert.equal(M.isProcessorDevice(part(bench('uart-avr'), 'fpga')), false);
   assert.equal(M.processorLanguage(uno), 'c');
-  assert.deepEqual(M.processorTargets(uno, 'c').map((t) => [t.id, t.cross]), [['arduino-nano', false]]);
-  assert.deepEqual(M.processorTargets(pico, 'micropython').map((t) => t.id + (t.cross ? '*' : '')), ['pico-w', 'pico2', 'pico2-w', 'esp32-devkitc*', 'esp32-c3-devkitm*', 'esp32-s3-devkitc*', 'microbit-v2*']);
+  assert.deepEqual(M.processorTargets(uno, 'c').map((t) => [t.id, t.cross]), [['arduino-nano', false], ['chip:atmega328p-pdip28', false]]);   // (its bare chip too, #7675)
+  assert.deepEqual(M.processorTargets(pico, 'micropython').map((t) => t.id + (t.cross ? '*' : '')), ['pico-w', 'pico2', 'pico2-w', 'esp32-devkitc*', 'esp32-c3-devkitm*', 'esp32-s3-devkitc*', 'microbit-v2*', 'chip:rp2040-qfn56']);
 });
 
 test('#7604 its interfaces: the new board\'s of their kind, in order; MQTT on a network\'s; a GPIO\'s pins the new board\'s', () => {
@@ -60,8 +62,31 @@ test('#7604 a processor board\'s refusals', () => {
   const m = bench('uart-avr'), q = bench('uart-fpga-pico');
   assert.deepEqual(M.changedProcessorPart(m, 'F1', 'arduino-nano'), { error: 'fpga (Digilent Basys2) is no processor board' });
   assert.deepEqual(M.changedProcessorPart(m, 'M1', 'arduino-uno'), { error: 'uno is a Arduino Uno already' });
-  assert.deepEqual(M.changedProcessorPart(m, 'M1', 'pico'), { error: 'uno: its program in C does not run on the Raspberry Pi Pico (Raspberry Pi Pico): a board of its type, Arduino (arduino-nano), or a MicroPython program on another type' });
-  assert.deepEqual(M.changedProcessorPart(q, 'M1', 'arduino-uno'), { error: 'pico: its program in MicroPython does not run on the Arduino Uno (Arduino): a board of its type, Raspberry Pi Pico (pico-w, pico2, pico2-w)' });
+  assert.deepEqual(M.changedProcessorPart(m, 'M1', 'pico'), { error: 'uno: its program in C does not run on the Raspberry Pi Pico (Raspberry Pi Pico): a board of its type, Arduino (arduino-nano, chip:atmega328p-pdip28), or a MicroPython program on another type' });
+  assert.deepEqual(M.changedProcessorPart(q, 'M1', 'arduino-uno'), { error: 'pico: its program in MicroPython does not run on the Arduino Uno (Arduino): a board of its type, Raspberry Pi Pico (pico-w, pico2, pico2-w, chip:rp2040-qfn56)' });
   assert.deepEqual(M.changedProcessorPart(q, 'M1', 'pico-w', { runtime: 'circuitpython' }), { error: 'the Raspberry Pi Pico W\'s Python firmware is none to choose, not circuitpython' });
   assert.deepEqual(M.changedProcessorPart(q, 'M1', 'zz'), { error: '\'zz\' is no processor board of the bench (list_devices)' });
+});
+
+// (#7675) a microcontroller's bare chip a processor device: its board and back, its wire on the pin its board names the
+// same (its PB5 the Uno's D13), its name its part's following (atmega328p → uno; uno → atmega328p); an FPGA chip's name too
+test('#7675 a microcontroller chip changed: to its board and back, its wire, its name following', async () => {
+  await import('../core/mcu-chips.js');
+  const chip = { id: 'X1', type: 'chip:atmega328p-pdip28', x: 80, y: 30, label: 'atmega328p' };
+  const m = { parts: [chip, { id: 'D1', type: 'led', x: 89, y: 23 }], wires: [{ id: 'w', points: [[89, 27], [89, 23]] }] };
+  assert.equal(M.isProcessorDevice(chip), true);
+  assert.deepEqual(M.processorTargets(chip, 'c').map((t) => t.id), ['arduino-uno', 'arduino-nano']);
+  const r = M.changedProcessorPart(m, 'X1', 'arduino-uno');
+  assert.deepEqual([r.part.type, r.name, r.lines], ['arduino-uno', 'uno', ['atmega328p: its ATMEGA328P PDIP28 the Arduino Uno now, where it was', 'atmega328p: 1 wire(s) moved to the Arduino Uno\'s pins of the same names']]);
+  const d13 = partPins({ ...r.part }).find((q) => q.name === 'D13');
+  assert.deepEqual(r.model.wires[0].points[0], [d13.x, d13.y]);
+  const back = M.changedProcessorPart({ ...r.model, parts: r.model.parts.map((p) => (p.id === 'X1' ? { ...p, label: 'uno' } : p)) }, 'X1', 'chip:atmega328p-pdip28');
+  assert.deepEqual([back.part.type, back.name, back.model.wires[0].points[0]], ['chip:atmega328p-pdip28', 'atmega328p', [89, 27]]);
+  assert.deepEqual(M.changedProcessorPart(m, 'X1', 'chip:atmega328p-pdip28'), { error: 'atmega328p is a ATMEGA328P PDIP28 already' });
+  // (another name kept; an FPGA chip's default name, its part's, following its board)
+  assert.equal(M.changedProcessorPart({ ...m, parts: [{ ...chip, label: 'ctrl' }] }, 'X1', 'arduino-uno').name, 'ctrl');
+  assert.equal(C.followName('xc3s250e', C.nameBase({ type: 'chip:xc3s250e-cp132' }), 'nexys2'), 'nexys2');
+  assert.equal(C.followName('basys2', C.nameBase({ type: 'fpga-basys2' }), 'xc3s250e'), 'xc3s250e');
+  assert.equal(C.isFpgaDevice(chip), false);
+  assert.equal(C.isFpgaDevice({ type: 'chip:xc3s250e-cp132' }), true);
 });

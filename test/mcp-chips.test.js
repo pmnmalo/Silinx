@@ -56,3 +56,18 @@ test('#7662 edit_circuit places a microcontroller\'s chip: its board\'s node (an
   const info = await ok('project_info', { project: 'mc' });
   assert.match(info.text, /atmega328p \(mcu, arduino-uno/);
 });
+
+test('#7675 change_device on a microcontroller chip: its board (its name following, uno taken: uno_2), then its chip again (board none, part, package)', async () => {
+  await P.createProject({ name: 'cc', template: 'uart-avr' });
+  await ok('project_info', { project: 'cc' });
+  await ok('edit_circuit', { project: 'cc', path: 'bench.circ.json', operations: [{ op: 'add', type: 'chip:atmega328p-pdip28', at: [80, 30] }] });
+  const a = await ok('change_device', { project: 'cc', device: 'atmega328p', board: 'arduino-uno' });
+  assert.ok(a.text.split('\n').includes('atmega328p: its ATMEGA328P PDIP28 the Arduino Uno now, where it was'), a.text);
+  const p = () => JSON.parse(fs.readFileSync(`${P.projectDir('cc')}/bench.circ.json`, 'utf8')).parts.find((x) => x.id === 'X1');
+  assert.deepEqual([(await p()).type, (await p()).label], ['arduino-uno', 'uno_2']);
+  const b = await ok('change_device', { project: 'cc', device: 'uno_2', board: 'none', part: 'atmega328p', package: 'pdip28' });
+  assert.ok(b.text.split('\n').includes('uno_2: its Arduino Uno the ATMEGA328P PDIP28 now, where it was'), b.text);
+  assert.equal((await p()).type, 'chip:atmega328p-pdip28');
+  const bad = await call('change_device', { project: 'cc', device: 'uno_2', board: 'arduino-uno', speed: '-4' });
+  assert.equal(bad.isError, true, bad.text);
+});
