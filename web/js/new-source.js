@@ -1,5 +1,5 @@
 // The Add Source dialog (#6417: New Source and Import Source in one; moved from wizards.js, #405). Its New Source tab:
-// one panel (#7615): the source type and its file name under it, then the type's own pages (a module's, a test bench's);
+// one page (#7615; its steps list on the left again, #7794, as the wizards it opens): the source type and its file name under it, then the type's own pages (a module's, a test bench's);
 // Finish writes the skeleton source, in the place of the [Add] used, else the selected row's, else the default. The
 // Wizard > button opens the type's wizard instead (#958), at its own pages, with the name typed (#2082). Its Import Files tab: the files picked, the device's kinds only,
 // copied in through the import gate (wizards.js importSources).
@@ -258,7 +258,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
     render: () => { renderUut(); return h('div', {}, h('div', { class: 'hint' }, 'Select the source (Unit Under Test) to associate with the new test bench.'), uutList); },
     validate: () => (designState.modules.some(m => m.name === uutName) ? null : 'Select a module.'),
   };
-  // (one panel, #7615: no steps list, no Summary; a module's ports and a test bench's unit under test after it, a wizard's
+  // (one page, #7615: no Summary; its steps list on the left, #7794; a module's ports and a test bench's unit under test after it, a wizard's
   // own pages from its Wizard >)
   const pages = () => {
     if (mode === 'import') return [p1];   // (Finish imports them)
@@ -267,7 +267,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
     return [p1];
   };
   const ok = await wizard('Add Source', pages, {
-    width: 760, bind: r => { refresh = r; }, steps: false,
+    width: 760, bind: r => { refresh = r; },
     extra: { label: 'Wizard >', value: 'wizard', shown: p => p === p1 && mode === 'new', disabled: () => !st?.wiz, validate: wizardError },
   });
   if (!ok) return;

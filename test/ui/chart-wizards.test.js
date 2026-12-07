@@ -46,7 +46,7 @@ uiTest('#2082 FSM Wizard: inputs and outputs, no Moore / Mealy choice, states an
   await makeProject(env, { name: 'FwPj', top: '', preferredLanguage: 'verilog' });
   await page.openProject('FwPj');
   await newSourceWizardOf(page, 'Finite State Machine (FSM)', 'det', 'FSM Wizard');
-  assert.deepEqual(await steps(page), ['Template', 'Inputs and Outputs', 'States and Transitions', 'Summary']);
+  assert.deepEqual(await steps(page), ['Select Source Type', 'Template', 'Inputs and Outputs', 'States and Transitions', 'Summary']);   // (Add Source's step first, #7794)
   // the empty template (#2149: the others, chart-templates.test.js); the description at the end of the first page
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .tp-template').value), 'empty');
   await page.fill('.dlg-overlay .mw-desc', 'Detects 11.');
@@ -110,7 +110,7 @@ uiTest('#2082 ASM Wizard:inputs and outputs, the states chained; the chart opene
   await makeProject(env, { name: 'AwPj', top: '' });
   await page.openProject('AwPj');
   await newSourceWizardOf(page, 'Algorithmic State Machine (ASM)', 'ctl', 'ASM Wizard');
-  assert.deepEqual(await steps(page), ['Template', 'Inputs and Outputs', 'States', 'Summary']);
+  assert.deepEqual(await steps(page), ['Select Source Type', 'Template', 'Inputs and Outputs', 'States', 'Summary']);
   await next(page, 'Inputs and Outputs');
   await ports(page, [['start', 'in', 1], ['n', 'in', 4], ['busy', 'out', 1]]);
   await next(page, 'States');

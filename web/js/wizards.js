@@ -65,21 +65,21 @@ export const languageNow = (path, lang) => (lang === 'verilog' ? 'verilog' : `vh
 // back: < Back on the first page closes the wizard and calls it (a wizard opened by New Source goes back to it,
 // #2082); start: the page shown first; finish: () -> string|null, Finish's last check (#4747: what the wizard makes,
 // made; its error in the wizard, beside its fields, never a second box after it closed); className: the dialog's
-// class (New Project's: one height for its pages, #6143)
-export function wizard(title, pages, { width = 720, finishLabel = 'Finish', extra = null, bind = null, back = null, start = 0, finish = null, className = '', steps = true } = {}) {
+// class (New Project's: one height for its pages, #6143). The steps list on the left: the pages' titles, the one shown
+// highlighted; a wizard opened by Add Source (its back) has Add Source's step before its own, done (#7794: one flow)
+export function wizard(title, pages, { width = 720, finishLabel = 'Finish', extra = null, bind = null, back = null, start = 0, finish = null, className = '' } = {}) {
   const now = typeof pages === 'function' ? pages : () => pages;
   return new Promise(resolve => {
     let idx = start;
     const side = h('div', { class: 'wiz-side' });
     const main = h('div', { class: 'wiz-main' });
     const err = h('div', { style: { color: 'var(--danger)', minHeight: '16px', marginTop: '6px' } });
-    // (steps false: one panel, no steps list on the left, #7615: Add Source's)
-    const body = h('div', {}, h('div', { class: 'wiz' }, steps ? side : null, h('div', { style: { flex: 1, display: 'flex', flexDirection: 'column' } }, main, err)));
+    const body = h('div', {}, h('div', { class: 'wiz' }, side, h('div', { style: { flex: 1, display: 'flex', flexDirection: 'column' } }, main, err)));
     let ctl;
     // the steps and the buttons of the pages now
     const refresh = () => {
       const ps = now(), p = ps[idx];
-      side.replaceChildren(h('div', { class: 'logo' }, 'Silinx'), ...ps.map((q, i) => h('div', { class: `step${i === idx ? ' cur' : ''}` }, q.title)));
+      side.replaceChildren(h('div', { class: 'logo' }, 'Silinx'), ...(back ? [h('div', { class: 'step done' }, 'Select Source Type')] : []), ...ps.map((q, i) => h('div', { class: `step${i === idx ? ' cur' : ''}` }, q.title)));
       if (!ctl) return;
       const k = extra ? 1 : 0;
       if (extra) { const b = ctl.buttons[0].el; b.style.display = extra.shown(p) ? '' : 'none'; b.disabled = !!extra.disabled?.(); }

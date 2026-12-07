@@ -6,8 +6,9 @@ A Silinx project is made of modules, and each module is written or drawn the way
 the module's source: Silinx generates its VHDL or Verilog from it, always up to date.
 
 **Add Source**: the **[Add]** button on a row of the Design pane, the bench's (the project's row), a device's or the
-Library's, or *Add Source…* in that row's menu (or *Project ▸ Add Source…*). It is one panel: its *New Source* tab
-lists the kinds of source the place takes; pick one, type its **File name**, and **Finish**. The source goes where its
+Library's, or *Add Source…* in that row's menu (or *Project ▸ Add Source…*). It is one panel, its steps listed on the left as
+a wizard's (*Select Source Type*, then a module's or a test bench's own page; the wizard it opens lists that step first,
+then its own): its *New Source* tab lists the kinds of source the place takes; pick one, type its **File name**, and **Finish**. The source goes where its
 [Add] was clicked (else in the selected row's place), in that place's language (its device's, else the project's
 Preferred Language). A **Module (HDL)** and a **Test Bench** go on to a page of their own (**Next >**: a module's ports,
 the test bench's unit under test), and **Wizard >** opens the kind's wizard (a module's ports, a state machine's

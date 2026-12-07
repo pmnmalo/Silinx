@@ -42,8 +42,9 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   Machine (ASM)*, *Petri Net*, *Register Map*, *Clock Manager (DCM / PLL)*, *Block Memory*, *XADC (analog inputs)* (a 7-series device's: the XADC
   Wizard, #5385: the channels chosen, each one's last 12-bit code on an output), *Test Bench*, *Memory
   Initialization File (.mem)*, *Guided Lab*, *C Function (HLS)*, *C++ Function (HLS)* (a microcontroller's: its program,
-  C, assembly or Python). A constraints file is I/O Pin Planning's. It is one panel (#7615): the type, its *File name*
-  under the list, and the buttons *Wizard > | < Back | Finish | Cancel* (*Next >* for a Module (HDL), which goes on to
+  C, assembly or Python). A constraints file is I/O Pin Planning's. It is one panel (#7615), its steps listed on the left as a wizard's
+  (#7794: *Select Source Type*, a module's or a test bench's page after it; the wizard it opens lists that step before
+  its own): the type, its *File name* under the list, and the buttons *Wizard > | < Back | Finish | Cancel* (*Next >* for a Module (HDL), which goes on to
   its Define Module page, and a Test Bench, to its Associate Source page). The source goes in the place whose [Add] was
   clicked, else in the selected row's, in that place's language (its device's, else the project's Preferred Language;
   changed afterwards in Source Properties). *Wizard >* opens the type's wizard (Boolean Algebra, Module, Schematic, FSM,

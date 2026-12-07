@@ -27,7 +27,7 @@ const WIZARD = {
   'Algorithmic State Machine (ASM)': 'ASM Wizard', 'Petri Net': 'Petri Net Wizard', 'Digital Electronic Circuit': 'Digital Electronic Circuit Wizard',
   'Clock Manager (DCM / PLL)': 'Clocking Wizard', 'Block Memory': 'Block Memory', 'Test Bench': 'Test Bench Wizard',
 };
-// each wizard's pages opened from New Source: its own, no "Name and Language" (#2082)
+// each wizard's pages opened from New Source: its own, no "Name and Language" (#2082); Add Source's step before them (#7794)
 const STEPS = {
   'Boolean Algebra Wizard': ['Inputs and Outputs', 'Summary'],
   'Module Wizard': ['Inputs and Outputs', 'Kind of Logic', 'Summary'], 'Schematic Wizard': ['Template', 'Inputs and Outputs', 'Summary'],
@@ -114,7 +114,7 @@ uiTest('New Source (#958, #2082): Wizard > opens each type\'s wizard at its own 
   for (const [type, title] of Object.entries(WIZARD)) {
     await newSourceWizardOf(page, type, 'w_one', title);
     assert.equal(await page.eval(() => document.querySelectorAll('.dlg-overlay').length), 1, `${type}: New Source closed`);
-    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-side .step')].map((e) => e.textContent)), STEPS[title], type);
+    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-side .step')].map((e) => e.textContent)), [PANEL, ...STEPS[title]], type);   // (Add Source's step first, #7794)
     assert.equal(await h3(page), STEPS[title][0], type);
     // the Test Bench Wizard's own first page has the name and the location typed (the others': their summaries,
     // modwizard, petri, chart-wizards, clock-wizard and bram-wizard.test.js)
