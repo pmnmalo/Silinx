@@ -492,7 +492,8 @@ export async function openCircuit(path) {
             // System document was written, so the Design pane has it, #6477)
             if (isSystemFile(s.file)) await api.writeFile(S.project.name, s.file, writeSystem(sys));
             else if (s.file === path) { if (!await writeBench(JSON.stringify(ed.getModel(), null, 2))) return; setDirty(d, false); }
-            await (await import('./project.js')).reloadProject(); } }),
+            await (await import('./project.js')).reloadProject(); },
+          settled: () => import('./project.js').then((m) => m.currentProject()) }),   // (once the reloads asked are done, #7673)
         ngspice: api.standalone ? null : (netlist) => api.ngspice(netlist),   // (ngspice, #5386: the local server's)
         importKicad: K.importKicadDialog, browseKicad: KB.canBrowseKicad() ? KB.browseKicadDialog : null, importCatalogue: KC.importCatalogue, kicadExport: { ics: KX.exportIcsDialog, pkg: KX.exportPackageDialog },   // (Import KiCad Part…, #4281;
         // Browse KiCad Libraries…, #4285; the KiCad catalogue, #4305; the ⋮ menu's KiCad exports, #4282)

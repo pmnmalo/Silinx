@@ -104,6 +104,8 @@ uiTest('#4002 in Portuguese: the viewer follows the owner\'s selection; its own 
     await page.click(`#hier .row[data-key="${key}"] .lbl`);
     await fp.waitFor((k) => window.SilinxApp.S.selKey === k, [key], { what: 'the owner\'s selection followed' });
     assert.equal(await presence(fp), 'A seguir Ana');
+    // (its Design pane drawn first, #7670: the selection followed is S's, which a slow viewer has before its tree)
+    await fp.waitForSelector('#hier .row[data-key="project"] .lbl');
     await fp.click('#hier .row[data-key="project"] .lbl');
     await fp.waitFor(() => document.querySelector('.collab-presence .collab-btn')?.textContent === 'Seguir Ana', [], { what: 'browsing alone' });
     await fp.click('.collab-presence .collab-btn');
