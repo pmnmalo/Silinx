@@ -69,7 +69,8 @@ The Design pane shows the project as its bench holds it:
   opens it in the Circuit editor; its menu has a multi-device project's bench processes (**Implement Bench**, **Check
   Bench**, **Emulate Bench**: on this row alone), Add Source…, the project's properties, versions, git and Rename
   Project…;
-- **a row per device** under it (its name, its language, its board, or a bare chip's part and package): a double-click opens the bench with that device
+- **a row per device** under it (its name, its language, its board, or a bare chip's part and package; a device inside a
+  circuit the bench holds says where it is, `U1_uno (Arduino Uno, in U1)`): a double-click opens the bench with that device
   selected, in the middle of the view, its Properties shown. Its menu: **Open** (a multi-device project's), **Add
   Source…**, **Properties…**, **Change…** (another board, see [Systems](systems.md)), **Delete**, then
   its checks (**Check Syntax**, **View RTL Schematic**, a single device's **Design Properties…** and **Check Design**; a
