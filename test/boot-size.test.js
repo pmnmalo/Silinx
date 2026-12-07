@@ -17,6 +17,9 @@ import { bootSize, why } from '../scripts/boot-size.mjs';
 // print-view.js, print.js, highlight.js) loaded on the first print (found while checking #6389; npm ci's node_modules):
 // 701 → 697 modules, 3,775 → 3,760 KiB; on 2026-12-03, the primitives' simulation libraries (UNISIM's, the Gowin's, the
 // Lattice's, the GateMate's) loaded on first use (#7107, core/unisim-lazy.js): 700 → 679 modules, 3,800 → 3,608 KiB
+// then 682 modules, 3,644 KiB on 2026-12-07 (the budget's last module taken); the Collaboration tab's module (git's and
+// live sharing's pages, collab-tab.js) loaded as the app starts, not statically (#7728): 682 → 664 modules, 3,644 →
+// 3,594 KiB, the budget kept as it was
 const BUDGET = { modules: 682, eagerKiB: 3650 };
 
 const size = bootSize();
@@ -90,6 +93,13 @@ test('#5093 why: the static chain from app.js to a module', () => {
   assert.deepEqual(why(graph, 'web/js/app.js'), ['web/js/app.js']);
   assert.equal(why(graph, 'core/x.js'), null);   // (reached from no chain of the entry's)
   assert.equal(why(graph, 'core/none.js'), null);
+});
+
+test('#7728 the Collaboration tab\'s module loads as the app starts, not statically: its page\'s modules (git\'s, live sharing\'s, the relay\'s) none of the first paint\'s', async () => {
+  const r = await size;
+  for (const late of ['web/js/collab-tab.js', 'web/js/relay-setup.js', 'core/relay-setup.js', 'web/js/git-changes.js']) {
+    assert.equal(why(r.graph, late), null, `${late} loads at start-up: ${why(r.graph, late)?.join(' → ')}`);
+  }
 });
 
 test('#6347 the window\'s skin loads after start-up: View ▸ Skin\'s module and the skins\' layer, none at first paint', async () => {

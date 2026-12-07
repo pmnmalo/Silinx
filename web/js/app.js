@@ -37,7 +37,6 @@ import { watchStale } from './stale-page.js';
 import { isOwnFailure } from './own-error.js';
 import { renderTeachingPage, showTeachingTab } from './teaching-page.js';
 import { teachingOn } from '/core/build-channel.js';
-import { renderCollabPage } from './collab-tab.js';
 import { persistBrowserStorage } from './storage-persist.js';
 import { openProject, closeProject, projectRequested, reloadProject, updateTitle, renderStartPage, refreshBlackboxes } from './project.js';
 import { boardUcf, checkUcfFile, constraintsData, constraintsTargetOf, regenerateUcf, stepTracker, ucfDiagnostics } from './implement.js';
@@ -737,8 +736,13 @@ export function showLeftPage(page, { save = true } = {}) {
   document.querySelectorAll('.left-page').forEach(p => { p.hidden = p.dataset.page !== page; });
   if (page === 'start') renderStartPage();
   if (page === 'teaching') renderTeachingPage();
-  if (page === 'collab') renderCollabPage();
+  if (page === 'collab') collabPage();
 }
+
+// the Collaboration tab's module (#7728: 18 modules, git's and live sharing's, not the first screen's): loaded as the
+// app starts, its tab shown or hidden and its page drawn once it is in, then as before (its own events)
+let collabTab = null;
+const collabPage = () => (collabTab ??= import('./collab-tab.js')).then(m => m.renderCollabPage());
 
 import { renderFilesPage, moveFolder, dropFolder } from './files-page.js';
 export { renderFilesPage, moveFolder, dropFolder };   // (moved, #6281)
@@ -847,6 +851,7 @@ async function boot() {
   // them: when their answer comes after a project was opened (the last one, reopened while the checks run),
   // they are in the console only; they were in the tabs or not by which came first (#339)
   const cleared = procState.diagsCleared;
+  const collab0 = collabPage();   // (#7728)
   api.toolchain().then(tc => {
     S.toolchain = tc;
     const opts = { diag: procState.diagsCleared === cleared };
@@ -857,7 +862,7 @@ async function boot() {
     if (api.standalone || api.following) return;
     const progs = Object.entries(tc.programmers).filter(([, v]) => v.found).map(([k]) => k);
     uiLog(`Programmers found: ${progs.length ? progs.join(', ') : 'none (install openFPGALoader, xc3sprog, Digilent Adept or ISE iMPACT)'}`, progs.length ? 'ok' : 'warn', opts);
-  }).catch(() => {}).finally(() => { startState.startupChecked = true; });   // (the start-up lines all written: the UI tests wait for it)
+  }).catch(() => {}).finally(() => collab0.catch(e => console.error(e)).finally(() => { startState.startupChecked = true; }));   // (the start-up lines all written, the Collaboration tab's module in: the UI tests wait for it)
   import('./skins.js').then(m => m.startSkins()).catch(e => console.error(e));   // (the window's skin, after start-up: #6347)
   renderHierarchy();
   renderProcesses();
