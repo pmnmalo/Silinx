@@ -9,6 +9,7 @@ import { withBoardPs } from './zynq-ps.js';
 import { CONSTRAINTS_FORMATS } from '../packages/silinx-fpga/src/parts.js';
 import { isName } from './ident.js';
 import { inLibrary, takenMessage } from './system-layout.js';
+import { isSystemProject } from './project-kind.js';
 
 /** The associations of a copy: All, Implementation only, Simulation only (Import Test Bench's). */
 export const IMPORT_SOURCE_ROLES = [['design', 'All (Implementation + Simulation)'], ['impl', 'Implementation only'], ['sim', 'Simulation only']];
@@ -112,11 +113,12 @@ const SUBS = /^(src|sim|constraints|ps)$/;
 /** The folder of the device of the project `pj` (its silinx.json: a single device's, #7013): its constraints' when they
  *  are in one of its sub-folders (basys2/constraints/top.ucf; a file of the user's elsewhere, lib/x.vhd, does not change
  *  it), else, with no constraints, the first folder every file of its list is in, each in one of its sub-folders
- *  (basys2/src/top.vhd); else null (a project of before, its files at its root; one with no file nor constraints). */
+ *  (basys2/src/top.vhd), the Library's and the bench's own (lib/, the root's src/ and sim/) left out (#7733); else null (a project of before, its files at its root; one with no file nor constraints). */
 export function deviceDir(pj) {
   const of = (p) => { const s = String(p).split('/'); return s.length > 2 && isName(s[0]) && SUBS.test(s[1]) ? s[0] : null; };
   if (pj?.constraints) return of(pj.constraints);
-  const ds = (pj?.files ?? []).map((f) => of(f.path));
+  // (the Library's files and the bench's own, lib/ and the root's src/ and sim/, in no device's folder: not counted, #7733)
+  const ds = (pj?.files ?? []).filter((f) => !/^(lib|src|sim)\//i.test(String(f.path))).map((f) => of(f.path));
   return ds.length && ds.every((d) => d && d === ds[0]) ? ds[0] : null;
 }
 
@@ -151,18 +153,28 @@ export const defaultUcf = (files) => { const d = deviceDir({ files }); return `$
  *  rtl/alu) resolved in that folder (basys2/fsm), as the open-time move would take its file there (core/device-folder.js);
  *  its folder's own, a guided lab's labs/ (the project's, #7299), and build/ or one that leaves the project (refused by its check) as
  *  typed. A project with no device's folder (one of before, a System's) as typed. */
-export function inDeviceLocation(pj, loc) {
-  const d = deviceDir(pj), s = String(loc ?? '').trim().replace(/\/+$/, ''), first = s.split('/')[0].toLowerCase();
+export function inDeviceLocation(pj, loc) { return inFolder(deviceDir(pj), loc); }
+// `loc` in the folder `d` (null: as typed), as inDeviceLocation says
+function inFolder(d, loc) {
+  const s = String(loc ?? '').trim().replace(/\/+$/, ''), first = s.split('/')[0].toLowerCase();
   if (!d || first === d.toLowerCase() || ['labs', 'build', '..'].includes(first) || s.startsWith('/')) return s;
   return s ? `${d}/${s}` : d;
 }
 
+// a multi-device project's device folders, its files' (#7733): their first folder, neither the Library's nor the bench's
+const nodeDirs = (pj) => [...new Set((pj?.files ?? []).map((f) => String(f.path).split('/')).filter((s) => s.length > 1 && isName(s[0]) && !/^(lib|src|sim|constraints|labs|build)$/i.test(s[0])).map((s) => s[0]))];
+
 /** A file's or a folder's new path, `to` as typed, when `from` is renamed in the project `pj` (#7409, the maintainer's
- *  decision, 2026-12-06): one in its single device's folder renamed to a path outside it goes in that folder
+ *  decision, 2026-12-06): one in its single device's folder (a multi-device project's: its device's, its path's first
+ *  folder, #7733; one typed into another device's folder as typed) renamed to a path outside it goes in that folder
  *  (rtl/core/a.vhd: basys2/rtl/core/a.vhd), as inDeviceLocation's; one typed in lib/, the project's shared scope (#7428), as
  *  typed; another (its folder's own path, a file outside the device's folder) as typed. */
 export function renamedPath(pj, from, to) {
-  const d = deviceDir(pj), s = String(to ?? '').trim().replace(/^(\.\/)+/, '');
+  const s = String(to ?? '').trim().replace(/^(\.\/)+/, '');
+  // (a multi-device project's file, #7733: its device's folder its path's first, unless typed into another device's)
+  const dirs = isSystemProject(pj) ? nodeDirs(pj) : [];
+  const d = deviceDir(pj) ?? dirs.find((x) => String(from ?? '').toLowerCase().startsWith(`${x.toLowerCase()}/`)) ?? null;
   if (!d || !String(from ?? '').toLowerCase().startsWith(`${d.toLowerCase()}/`) || /^lib(\/|$)/i.test(s)) return s;
-  return inDeviceLocation(pj, s);
+  if (dirs.some((x) => x.toLowerCase() === s.split('/')[0].toLowerCase())) return s;
+  return inFolder(d, s);
 }
