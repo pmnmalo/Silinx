@@ -24,6 +24,8 @@ import { h, linkModel, linkSnapshot } from './ui.js';
 import { mountSideFold } from './side-fold.js';
 import { sv } from './dom.js';
 import { normalizePetri, newPetri, fire } from '/core/petri.js';
+import { graphItemsInBox, moveGraphItems, deleteGraphItems } from '/core/graph-group.js';
+import { mountDrawingSelect } from './drawing-select.js';
 import { copyDrawing, pasteDrawing, drawingClipEmpty } from '/core/drawclip.js';
 import { writeClip, readClip, hasClip } from './clipboard.js';
 import { mountPetriSim } from './petri-sim.js';
@@ -69,7 +71,7 @@ export function mountPetriEditor(container, opts = {}) {
 
   // ---------------------------------------------------------------- toolbar (petri-toolbar.js)
   const { tools, delBtn, tabBtns, linkHost, zoomLbl, info, toolbar } = mountPetriToolbar({
-    opts, root, btn, sep, M: () => M, setM: (m) => { M = m; }, setSel: (v) => { sel = v; }, setTool, deleteSelection,
+    opts, root, btn, sep, M: () => M, setM: (m) => { M = m; }, setSel: (v) => pick.set(v), setTool, deleteSelection,
     check: (...a) => check(...a), togglePanel: (...a) => togglePanel(...a), zoomBtn: (...a) => zoomBtn(...a), fit, commit, status: (...a) => status(...a)
   });
 
@@ -77,6 +79,9 @@ export function mountPetriEditor(container, opts = {}) {
   const defs = sv('defs', {},
     sv('marker', { id: `${uid}-arr`, viewBox: '0 0 10 10', refX: '9', refY: '5', markerWidth: '8', markerHeight: '8', orient: 'auto-start-reverse' }, sv('path', { d: 'M0,0 L10,5 L0,10 z', class: 'pn-arrowhead' })));
   const world = sv('g', { class: 'pn-world' });
+  // (a selection of several items, #7707: the drawing editors' web/js/drawing-select.js, core/graph-group.js's edits)
+  const pick = mountDrawingSelect({ sel: () => sel, setSel: (v) => { sel = v; }, world, min: 4,
+    inBox: (b) => graphItemsInBox('petri', M, b), moveBy: (base, ids, by) => moveGraphItems('petri', base, ids, by) });
   const svg = sv('svg', { class: 'asm-canvas pn-canvas' }, defs, world);
   const canvasWrap = h('div', { class: 'asm-canvas-wrap' }, svg);
   const panelTitle = h('span', { class: 'asm-code-title' });
@@ -112,15 +117,16 @@ export function mountPetriEditor(container, opts = {}) {
     if (sim) resetSim(false);
     render();
   }
-  const restore = i => { hi = i; M = normalizePetri(JSON.parse(hist[hi])); if (sel && !nodeOf(sel.id) && !M.arcs.some(a => a.id === sel.id)) sel = null; opts.onChange?.(clone(M)); if (sim) resetSim(false); render(); };
+  const exists = id => !!nodeOf(id) || M.arcs.some(a => a.id === id);
+  const restore = i => { hi = i; M = normalizePetri(JSON.parse(hist[hi])); pick.keep(exists); opts.onChange?.(clone(M)); if (sim) resetSim(false); render(); };
   const undo = () => { if (shared) shared.undo(); else if (hi > 0) restore(hi - 1); };
   const redo = () => { if (shared) shared.redo(); else if (hi < hist.length - 1) restore(hi + 1); };
 
   function setTool(t) { tool = t; arcFrom = null; pressTool(tools, t, svg, 'pn-adding'); render(); }
   function addNode(kind, at) {
     const p = { x: snap(at.x), y: snap(at.y) };
-    if (kind === 'place') { const id = newId('p'); M.places.push({ id, name: newName('p', M.places), ...p, tokens: 0, capacity: 1, outputs: {} }); sel = { kind, id }; }
-    else { const id = newId('t'); M.transitions.push({ id, name: newName('t', M.transitions), ...p, guard: '', outputs: {} }); sel = { kind, id }; }
+    if (kind === 'place') { const id = newId('p'); M.places.push({ id, name: newName('p', M.places), ...p, tokens: 0, capacity: 1, outputs: {} }); pick.set({ kind, id }); }
+    else { const id = newId('t'); M.transitions.push({ id, name: newName('t', M.transitions), ...p, guard: '', outputs: {} }); pick.set({ kind, id }); }
     commit();
   }
   function addArc(from, to, inhibitor) {
@@ -129,28 +135,32 @@ export function mountPetriEditor(container, opts = {}) {
     if (M.arcs.some(a => a.from === from && a.to === to)) { status('These two are joined already: change the weight of that arc', true); return; }
     const id = newId('a');
     M.arcs.push({ id, from, to, weight: 1, ...(inhibitor ? { inhibitor: true } : {}) });
-    sel = { kind: 'arc', id };
+    pick.set({ kind: 'arc', id });
     status('');
     commit();
   }
   function deleteSelection() {
     if (!sel) return;
+    // (several, #7707: with their arcs, one Undo)
+    if (pick.many()) { M = deleteGraphItems('petri', M, pick.ids()).model; pick.set(null); commit(); return; }
     if (sel.kind === 'arc') M.arcs = M.arcs.filter(a => a.id !== sel.id);
     else {
       M.places = M.places.filter(p => p.id !== sel.id);
       M.transitions = M.transitions.filter(t => t.id !== sel.id);
       M.arcs = M.arcs.filter(a => a.from !== sel.id && a.to !== sel.id);
     }
-    sel = null;
+    pick.set(null);
     commit();
   }
 
   // Cut / Copy / Paste (#677, core/drawclip.js): the place or transition selected, pasted offset and selected,
   // its name made new when it is used
   let pasteN = 0, pasteText = null;
+  // (the places and transitions selected, #7707: the arcs between them with them)
+  const copyIds = () => pick.items().filter(x => x.kind !== 'arc').map(x => x.id);
   function copySel(cut = false) {
-    if (!sel || sel.kind === 'arc') return;
-    const clip = copyDrawing('petri', M, [sel.id]);
+    if (!copyIds().length) return;
+    const clip = copyDrawing('petri', M, copyIds());
     writeClip('petri', clip);
     pasteText = JSON.stringify(clip); pasteN = 0;   // (pasted here: next to the original)
     if (cut) deleteSelection();
@@ -163,7 +173,8 @@ export function mountPetriEditor(container, opts = {}) {
     const d = 2 * GRID * ++pasteN;
     const { ids } = pasteDrawing('petri', M, clip, { dx: d, dy: d });
     M = normalizePetri(M);
-    if (ids.length) sel = { kind: M.places.some(p => p.id === ids[0]) ? 'place' : 'transition', id: ids[0] };
+    const its = ids.filter(id => nodeOf(id)).map(id => ({ kind: placeOf(id) ? 'place' : 'transition', id }));   // (every one pasted selected, #7707)
+    pick.set(its[0] ?? null, its.slice(1));
     commit();
     root.focus({ preventScroll: true });
   }
@@ -173,14 +184,14 @@ export function mountPetriEditor(container, opts = {}) {
     M: () => M, arcFrom: () => arcFrom, delBtn, destroyed: () => destroyed, drag: () => drag,
     envOf: (...a) => envOf(...a), nodeOf, placeOf,
     refreshLink: (...a) => refreshLink(...a), renderPanel: (...a) => renderPanel(...a),
-    renderSide: (...a) => { renderSide(...a); lockPetriSide(readOnly, side); }, sel: () => sel, sim: () => sim, info, svg, uid,
+    renderSide: (...a) => { renderSide(...a); lockPetriSide(readOnly, side); }, sel: () => sel, picked: (t) => pick.has(t), sim: () => sim, info, svg, uid,
     view: () => view, world, zoomLbl
   });
 
   // ---------------------------------------------------------------- side panel (petri-side.js)
   const { check, refreshLink, renderSide } = mountPetriSide({
     opts, M: () => M, btn, commit, linkHost, netBody, nodeOf, placeOf, render, sel: () => sel,
-    selSection, status, transOf, setSel: (v) => { sel = v; }
+    selSection, status, transOf, setSel: (v) => pick.set(v), count: () => pick.items().length
   });
 
   // ---------------------------------------------------------------- simulation and analysis panel (petri-sim.js)
@@ -191,20 +202,20 @@ export function mountPetriEditor(container, opts = {}) {
 
   // ---------------------------------------------------------------- mouse and keys (petri-pointer.js)
   const { zoomBtn } = mountPetriPointer({
-    M: () => M, sel: () => sel, setSel: (v) => { sel = v; }, tool: () => tool, arcFrom: () => arcFrom, setArcFrom: (v) => { arcFrom = v; },
+    M: () => M, setM: (m) => { M = m; }, sel: () => sel, setSel: (v) => { pick.set(v); }, pick, tool: () => tool, arcFrom: () => arcFrom, setArcFrom: (v) => { arcFrom = v; },
     drag: () => drag, setDrag: (v) => { drag = v; }, view: () => view, setFitted: (v) => { fitted = v; }, sim: () => sim, readOnly, root, svg,
     addNode, addArc, nodeOf, render, applyView, toWorld, commit, undo, redo, copySel, paste, deleteSelection, setTool, fireOne, fit: () => fit(),
   });
 
   // the whole net, its selection left out (#1509)
   function print() {
-    const saved = sel;
-    sel = null; render();
+    const saved = pick.items();
+    pick.set(null); render();
     let snap;
     try {
       const b = world.getBBox();
       snap = svgSnapshot(svg, world, { l: b.x - 20, t: b.y - 20, r: b.x + b.width + 20, b: b.y + b.height + 20 }, ['defs pattern', '.pn-arc-hit']);
-    } finally { sel = saved; render(); }
+    } finally { pick.set(saved[0] ?? null, saved.slice(1)); render(); }
     printDiagram({ title: `Petri net ${M.name}`, snapshot: snap, filename: `${M.name}_petri` });
   }
   function fit() {
@@ -233,30 +244,29 @@ export function mountPetriEditor(container, opts = {}) {
   return {
     getModel: () => clone(M), tryState, setTryState,   // (its Try it shared live, #4244)
     // (its selection, as live sharing's view sends it, #4192: core/collab-select.js)
-    sharedSelection: () => (sel ? { items: [`${sel.kind}:${sel.id}`] } : null),
-    setModel(m) { M = normalizePetri(m); hist.length = 0; hist.push(JSON.stringify(M)); hi = 0; sel = null; if (sim) resetSim(false); render(); },
+    sharedSelection: () => (sel ? { items: pick.items().map(x => `${x.kind}:${x.id}`) } : null),   // (every item, #7707)
+    setModel(m) { M = normalizePetri(m); hist.length = 0; hist.push(JSON.stringify(M)); hi = 0; pick.set(null); if (sim) resetSim(false); render(); },
     undo, redo, canUndo: () => (shared ? shared.canUndo() : hi > 0), canRedo: () => (shared ? shared.canRedo() : hi < hist.length - 1),
     setShared(s) { shared = s; hist.length = 0; hist.push(JSON.stringify(M)); hi = 0; },
     // the merged net in place: the view, the tool and the selection kept (its object's id renamed by the merge)
     applyModel(m, { renamed = null, mine = false } = {}) {
       M = normalizePetri(m); hist.length = 0; hist.push(JSON.stringify(M)); hi = 0;
-      if (sel && renamed?.has(sel.id)) sel = { ...sel, id: renamed.get(sel.id) };
-      if (sel && !nodeOf(sel.id) && !M.arcs.some(a => a.id === sel.id)) sel = null;
+      pick.keep(exists, renamed);
       if (arcFrom && !nodeOf(arcFrom)) { arcFrom = null; drag = null; }
       if (sim) resetSim(false);
       render(); if (mine) opts.onChange?.(clone(M));
     },
     // (a change under way the merge must wait for: a place or a transition moved, a field of the side panel being typed)
-    busy: () => drag?.kind === 'move' || side.contains(document.activeElement),
+    busy: () => drag?.kind === 'move' || drag?.kind === 'group' || side.contains(document.activeElement),
     // Edit ▸ Cut / Copy / Paste / Delete (#677): a place or a transition (an arc: Delete only)
     copy: () => copySel(), cut: () => copySel(true), paste: () => paste(), deleteSelection: () => deleteSelection(),
-    canCopy: () => !!sel && sel.kind !== 'arc', canDelete: () => !readOnly && !!sel, canPaste: () => !readOnly && hasClip('petri'),
+    canCopy: () => copyIds().length > 0, canDelete: () => !readOnly && !!sel, canPaste: () => !readOnly && hasClip('petri'),
     // its HDL file linked (generatedFile, #245): nothing else changes, Undo / Redo keep the link
     setLink(file) { linkModel(M, file); hist.forEach((s, i) => { hist[i] = linkSnapshot(s, file, normalizePetri); }); refreshLink(); },
     fit, refreshLink, print,
     showPanel: (p) => { if (panel !== p) togglePanel(p); }, get panel() { return panel; },   // ('sim': a link's view=try, #2869)
     // (a problem's item, from the console)
-    select(ref) { if (!nodeOf(ref.id) && !M.arcs.some(a => a.id === ref.id)) return; sel = { kind: ref.kind, id: ref.id }; render(); },
+    select(ref) { if (!nodeOf(ref.id) && !M.arcs.some(a => a.id === ref.id)) return; pick.set({ kind: ref.kind, id: ref.id }); render(); },
     destroy() { destroyed = true; dock.destroy(); ro?.disconnect(); offLayout(); sim?.timer?.stop(); container.innerHTML = ''; },
   };
 }

@@ -13,6 +13,8 @@ export function mountPetriDraw(ctx) {
     M, arcFrom, delBtn, destroyed, drag, envOf, nodeOf, refreshLink, renderPanel,
     renderSide, sel, sim, info, svg, uid, view, world, zoomLbl
   } = ctx;
+  // (an item selected: the selection's first or one of several, #7707)
+  const picked = ctx.picked ?? ((t) => sel()?.kind === t.kind && sel().id === t.id);
 
   // ---------------------------------------------------------------- drawing
   const toWorld = (cx, cy) => { const r = svg.getBoundingClientRect(); return { x: (cx - r.left - view().tx) / view().k, y: (cy - r.top - view().ty) / view().k }; };
@@ -38,7 +40,7 @@ export function mountPetriDraw(ctx) {
     for (const a of M().arcs) {
       const G = arcGeometry(M(), a);
       if (!G) continue;
-      const isSel = sel()?.kind === 'arc' && sel().id === a.id;
+      const isSel = picked({ kind: 'arc', id: a.id });
       const g = sv('g', { class: `pn-arc${isSel ? ' sel' : ''}${a.inhibitor ? ' inhibitor' : ''}`, 'data-kind': 'arc', 'data-id': a.id });
       // (two arcs each way between a place and a transition: each bent to its side, #5266)
       g.append(sv('path', { d: G.hit, class: 'pn-arc-hit' }), sv('path', { d: G.d, class: 'pn-arc-line', 'marker-end': a.inhibitor ? null : `url(#${uid}-arr)` }));
@@ -51,7 +53,7 @@ export function mountPetriDraw(ctx) {
       if (A) world.append(sv('line', { x1: A.x, y1: A.y, x2: drag().x, y2: drag().y, class: 'pn-arc-line pn-ghost' }));
     }
     for (const p of M().places) {
-      const isSel = sel()?.kind === 'place' && sel().id === p.id;
+      const isSel = picked({ kind: 'place', id: p.id });
       const g = sv('g', { class: `pn-place${isSel ? ' sel' : ''}${arcFrom() === p.id ? ' from' : ''}`, 'data-kind': 'place', 'data-id': p.id });
       g.append(sv('circle', { cx: p.x, cy: p.y, r: PLACE_R, class: 'pn-circle' }), tokensSvg(p, marking[p.id] || 0),
         sv('text', { x: p.x, y: p.y + PLACE_R + 14, 'text-anchor': 'middle', class: 'pn-name' }, p.name));
@@ -61,7 +63,7 @@ export function mountPetriDraw(ctx) {
       world.append(g);
     }
     for (const t of M().transitions) {
-      const isSel = sel()?.kind === 'transition' && sel().id === t.id;
+      const isSel = picked({ kind: 'transition', id: t.id });
       const cls = sim() ? (ready.has(t.id) ? ' ready' : enabled.has(t.id) ? ' enabled' : '') + (fired.has(t.id) ? ' fired' : '') : '';
       const g = sv('g', { class: `pn-trans${isSel ? ' sel' : ''}${cls}${arcFrom() === t.id ? ' from' : ''}`, 'data-kind': 'transition', 'data-id': t.id });
       g.append(sv('rect', { x: t.x - TRANS_W / 2, y: t.y - TRANS_H / 2, width: TRANS_W, height: TRANS_H, class: 'pn-bar' }),
