@@ -33,8 +33,8 @@ import {
 import { styleOf } from '/core/fsm-style.js';
 import { mountSide } from './fsm-side.js';
 import { mountRender } from './fsm-render.js';
-import { copyDrawing, pasteDrawing, drawingClipEmpty } from '/core/drawclip.js';
-import { writeClip, readClip, hasClip } from './clipboard.js';
+import { hasClip } from './clipboard.js';
+import { mountFsmOps } from './fsm-ops.js';
 import { mountFsmBottom } from './fsm-bottom.js';
 import { mountFsmPointer } from './fsm-pointer.js';
 import { mountFsmInline } from './fsm-inline.js';
@@ -48,7 +48,7 @@ import { drawnLength } from './notation.js';
 export { clone };   // (core/util.js's)
 
 const SVGNS = 'http://www.w3.org/2000/svg';
-const GRID = 20;
+export const GRID = 20;   // (the grid step: fsm-ops.js's paste too)
 let instances = 0;
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export { sv };   // (web/js/dom.js's)
@@ -226,40 +226,11 @@ export function mountFsmEditor(container, opts = {}) {
     renderSide();
     setTimeout(() => editLabel(t), 0);
   }
-  function deleteSelection() {
-    if (!sel || locked()) return;
-    if (sel.type === 'state') {
-      M.states = M.states.filter((s) => s.id !== sel.id);
-      M.transitions = M.transitions.filter((t) => t.from !== sel.id && t.to !== sel.id);
-      if (M.initial === sel.id) M.initial = M.states[0]?.id ?? '';
-    } else M.transitions = M.transitions.filter((t) => t.id !== sel.id);
-    sel = null;
-    commit();
-    renderSide();
-  }
-
-  // Cut / Copy / Paste (#677, core/drawclip.js): the state selected with its self-loops, pasted offset and
-  // selected, its name made new when it is used
-  let pasteN = 0, pasteText = null;
-  function copySel(cut = false) {
-    if (sel?.type !== 'state' || (cut && locked())) return;
-    const clip = copyDrawing('fsm', M, [sel.id]);
-    writeClip('fsm', clip);
-    pasteText = JSON.stringify(clip); pasteN = 0;   // (pasted here: next to the original)
-    if (cut) deleteSelection();
-  }
-  async function paste(clip) {
-    clip ??= await readClip('fsm');
-    if (drawingClipEmpty('fsm', clip) || destroyed || locked()) return;
-    const t = JSON.stringify(clip);
-    if (t !== pasteText) { pasteText = t; pasteN = clip.from === M.name ? 0 : -1; }
-    const d = 2 * GRID * ++pasteN;
-    const { ids } = pasteDrawing('fsm', M, clip, { dx: d, dy: d });
-    if (ids.length) sel = { type: 'state', id: ids[0] };
-    commit();
-    renderSide();
-    root.focus({ preventScroll: true });
-  }
+  // Delete, Cut / Copy / Paste (fsm-ops.js)
+  const { deleteSelection, copySel, paste } = mountFsmOps({
+    M: () => M, sel: () => sel, setSel: (v) => { sel = v; }, locked, commit: (...a) => commit(...a), renderSide: (...a) => renderSide(...a),
+    destroyed: () => destroyed, root,
+  });
 
   // ---------------------------------------------------------------------------- history (fsm-history.js)
   const { applyModel, commit, redo, setShared, undo, updateToolbar } = mountFsmHistory({
