@@ -303,7 +303,8 @@ export function mountFsmEditor(container, opts = {}) {
 
   // ---------------------------------------------------------------------------- side panel (fsm-side.js)
   const { renderSide } = mountSide({ M: () => M, sel: () => sel, setSel: (s) => { sel = s; }, selSection, machineBody, machineSection, btn, stateById, transById,
-    encOf, commit, readOnly, locked, render, updateToolbar, flash, destroyed: () => destroyed });
+    encOf, commit, readOnly, locked, render, updateToolbar, flash, destroyed: () => destroyed,
+    renameSignal: opts.renameSignal ?? null, say: (t) => opts.onMessage?.(t) });   // (a signal renamed everywhere, #7644)
 
   // ---------------------------------------------------------------------------- problems (to onProblems: the console, #2737)
   function validateSoon() { clearTimeout(timers.val); timers.val = setTimeout(runValidate, 120); }

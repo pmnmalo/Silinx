@@ -13,6 +13,7 @@ const renamed = (p) => p.replace(/^module '(.+)' renamed to '(.+)' \((\d+) file\
 
 export const PROJECT_PT = {
   'Rename: nothing to rename.': 'Mudar o Nome: nada a mudar.',
+  'Rename Signal': 'Mudar o Nome do Sinal',   // (a drawing's signal renamed everywhere: its command, its Undo, #7644)
   // Duplicate… (#5862, web/js/design-duplicate.js, core/duplicate-source.js)
   // (the moves between the two scopes, #7430)
   'Move to Library': 'Mover para a Biblioteca', 'Make Local Copy': 'Fazer Cópia Local',
@@ -26,6 +27,8 @@ export const PROJECT_PT = {
 
 // (Move to ▸'s words, #7603) a place: the bench, the Library, a device's id (`start`: a sentence's start); what uses a module;
 // what a move did besides
+// a signal's role, a rename's (#7644)
+const SIGNAL_ROLE = { Input: 'Entrada', Output: 'Saída', Register: 'Registo', Clock: 'Relógio', Reset: 'Reset' };
 const placePt = (p, start = false) => (p === 'the bench' ? `${start ? 'A' : 'a'} bancada` : p === 'the Library' ? `${start ? 'A' : 'a'} Biblioteca` : p);
 const userPt = (u) => u.replace(/^(\S+)'s top$/, 'o topo de $1').replace(/^(\S+)'s modules$/, 'os módulos de $1');
 // a use's words in a Remove's warning (#7625, core/module-remove.js useWords)
@@ -153,4 +156,14 @@ export const PROJECT_PT_PATTERNS = [
   [/^(\S+ Wizard): created (\S+) for '(.+)', (\d+) net\(s\) on pins\.$/, (m, w, p, top, n) => `${t(w)}: criou ${p} para '${top}', ${n} rede(s) em pinos.`],
   [/^Save as Test Bench: created (?:the test bench (\S+)|(\S+)) from the stimuli of '(.+)' \((\d+) cycle\(s\)\); run Simulate Behavioral Model on (\S+) to check the design\.$/,
     (m, name, p, mod, n, tb) => `Guardar como Bancada de Teste: criou ${name ? `a bancada de teste ${name}` : p} a partir dos estímulos de '${mod}' (${n} ciclo(s)); execute Simular Modelo Comportamental em ${tb} para verificar o projeto.`],
+  // (a drawing's signal renamed everywhere, #7644: core/signal-rename.js, core/rename-signal-project.js)
+  [/^(Input|Output|Register|Clock|Reset) (\w+) renamed (\w+)(?: \((\d+) uses? renamed\))?(?:; (\d+) other file\(s\) updated: (.+))?$/, (m, r, a, b, n, k, list) =>
+    `${SIGNAL_ROLE[r]} ${a} renomead${r === 'Input' || r === 'Output' ? 'a' : 'o'} ${b}${n ? ` (${n} ${n === '1' ? 'uso renomeado' : 'usos renomeados'})` : ''}${k ? `; ${k} outro(s) ficheiro(s) atualizado(s): ${list}` : ''}`],
+  [/^(\w+): a name is needed$/, '$1: é preciso um nome'],
+  [/^'(.*)' is not a valid name: letters, digits and _, starting with a letter \(no __, no _ at its end\)$/, "'$1' não é um nome válido: letras, dígitos e _, a começar por uma letra (sem __, sem _ no fim)"],
+  [/^'(.*)' is a reserved word of (.+): choose another name$/, (m, n, l) => `'${n}' é uma palavra reservada de ${l.replace(' and ', ' e ')}: escolha outro nome`],
+  [/^'(.*)' is already a name of (\w+): choose another name$/, "'$1' já é um nome de $2: escolha outro nome"],
+  [/^(\w+) has no signal '(.*)'$/, "$1 não tem nenhum sinal '$2'"],
+  [/^(\S+): (\S+) \((\w+)\) has no pin (\w+): its symbol is out of date \(Update Symbol\)$/, '$1: $2 ($3) não tem o pino $4: o seu símbolo está desatualizado (Atualizar Símbolo)'],
+  [/^(\S+): (\d+) instance\(s\) of (\w+) connected by \.\*: its port (\w+) is now (\w+), connect it by name$/, '$1: $2 instância(s) de $3 ligada(s) por .*: a sua porta $4 é agora $5, ligue-a pelo nome'],
 ];

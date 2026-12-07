@@ -37,6 +37,7 @@ export const REASONS = Object.freeze({
   'before-delete': 'before Delete', 'before-convert': 'before a conversion', 'before-import': 'before an import',
   'before-git': 'before a git pull or merge', 'before-mode': 'before Change Mode', 'before-change': 'before Change… a device', 'before-migrate': 'before a document\'s new format', 'before-restore': 'before a restore', restore: 'restored',
   'before-regenerate': 'before an HDL file changed outside Silinx was made again from its drawing',
+  'before-rename': 'before a signal renamed in the HDL sources and constraints',
 });
 const LABEL_MAX = 80, AUTHOR_MAX = 40;
 // (silinx.json's fields that are the project's own: never taken from a version, #5740)

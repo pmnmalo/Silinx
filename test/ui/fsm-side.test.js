@@ -118,7 +118,7 @@ uiTest('#3814 FSM side panel: a state\'s and a transition\'s outputs, a table of
     set(val('touts', 'y'), "3'b100"); set(val('touts', 'y'), "3'b100", 'change');
     r.transMsg = [msgs.splice(0), val('touts', 'y').value];
     set(val('touts', 'z'), '0'); set(val('touts', 'z'), ''); r.transCleared = { ...M.transitions.find((t) => t.id === 't3').outputs };
-    // y renamed w in the machine's Properties (its values follow), then z removed (its values gone)
+    // y renamed w in the machine's Properties when it is left (its values follow, #7644), then z removed (its values gone)
     select(null); side.renderSide();
     const name = [...B.querySelectorAll('.fsm-outputs .asm-table tr')][2].querySelector('input');
     set(name, 'w'); set(name, 'w', 'change');
@@ -145,7 +145,7 @@ uiTest('#3814 FSM side panel: a state\'s and a transition\'s outputs, a table of
   assert.deepEqual(out.transCleared, { y: '3' });
   assert.deepEqual(out.renamed, [[['Name', 'Width', 'Value'], ['w', '2', "[|2'b01]"]], {}, { w: '3' }]);
   assert.deepEqual(out.none, [null, 'The machine has no outputs']);
-  assert.deepEqual(out.commits, ['souts:s2:y', 'souts:s2:z', 'souts:s2:y', 'touts:t3:y', 'touts:t3:z', 'touts:t3:z', 'pout1', 'pout1', '']);
+  assert.deepEqual(out.commits, ['souts:s2:y', 'souts:s2:z', 'souts:s2:y', 'touts:t3:y', 'touts:t3:z', 'touts:t3:z', '', '']);   // (the name renamed once, when it is left, #7644; z removed)
   // in Portuguese: the headers, the label, the hints
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {

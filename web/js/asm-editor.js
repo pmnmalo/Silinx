@@ -160,7 +160,7 @@ function readOnlyChrome({ root, toolbar, hide, banner }) {
 const lockSide = (readOnly, side) => { if (readOnly) lockFields(side.querySelectorAll('input, textarea, select, button:not(.asm-fold)')); };
 /** The encodings' names, in the ⋮ menu's Encoding choice (#4055) and the status line (#2763). */
 export const ENCODING_NAMES = { binary: 'Binary', gray: 'Gray', onehot: 'One-hot', enum: 'Enum / auto' };
-export function mountAsmEditor(container, { model, onChange, onProblems, onValidate, onMessage, onVerify, readOnly = false, banner } = {}) {
+export function mountAsmEditor(container, { model, onChange, onProblems, onValidate, onMessage, onVerify, renameSignal = null, readOnly = false, banner } = {}) {
   const uid = `asm${++instanceCounter}`;
   let M = normalizeModel(model || newModel('fsm', 'vhdl'));
   let sel = { nodes: new Set(), edge: null };
@@ -367,7 +367,7 @@ export function mountAsmEditor(container, { model, onChange, onProblems, onValid
   }
   // ---------------------------------------------------------------------------- inspector (asm-inspector.js)
   const insp = mountInspector({ M: () => M, sel: () => sel, selSection, machineBody, btn, nodeById, caseExits,
-    caseWidth, commit, deleteSelection });
+    caseWidth, commit, deleteSelection, renameSignal, say: (t) => onMessage?.(t) });   // (a signal renamed everywhere, #7644)
   const renderInspector = (...a) => { insp.renderInspector(...a); lockSide(readOnly, side); };
   const renderMachine = (...a) => { insp.renderMachine(...a); lockSide(readOnly, side); };
 
