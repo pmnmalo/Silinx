@@ -87,7 +87,7 @@ export function changedProcessorPart(m, id, board, { runtime = null, taken = [] 
   const lang = processorLanguage(old);
   if (!to || !dTo || !['board', 'chip'].includes(dTo.kind)) return { error: `'${board}' is no processor board of the bench (list_devices)` };
   const toName = titleOf(dTo), fromName = titleOf(was);
-  if (dTo.type === old.type && (runtime == null || runtime === (old.runtime ?? from.runtimes?.[0] ?? null))) return { error: `${name} is a ${toName} already` };
+  if (dTo.type === old.type && (runtime == null || runtime === (old.runtime ?? from.runtimes?.[0] ?? null))) return { error: `${name} is already the ${toName}` };   // (no article to choose, #7685)
   if (mcuType(to) !== mcuType(from) && !(lang === 'micropython' && (to.langs ?? []).includes('micropython'))) {
     return { error: `${name}: its program in ${LANG_NAMES[lang] ?? lang} does not run on the ${to.name} (${typeName(to)}): a board of its type, ${typeName(from)} (${processorTargets(old, lang).filter((t) => !t.cross).map((t) => t.id).join(', ') || 'none'})${lang === 'micropython' ? '' : ', or a MicroPython program on another type'}` };
   }

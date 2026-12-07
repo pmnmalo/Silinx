@@ -61,7 +61,7 @@ test('#7604 the bench\'s processor board changed: in place, its program kept, it
 test('#7604 a processor board\'s refusals', () => {
   const m = bench('uart-avr'), q = bench('uart-fpga-pico');
   assert.deepEqual(M.changedProcessorPart(m, 'F1', 'arduino-nano'), { error: 'fpga (Digilent Basys2) is no processor board' });
-  assert.deepEqual(M.changedProcessorPart(m, 'M1', 'arduino-uno'), { error: 'uno is a Arduino Uno already' });
+  assert.deepEqual(M.changedProcessorPart(m, 'M1', 'arduino-uno'), { error: 'uno is already the Arduino Uno' });
   assert.deepEqual(M.changedProcessorPart(m, 'M1', 'pico'), { error: 'uno: its program in C does not run on the Raspberry Pi Pico (Raspberry Pi Pico): a board of its type, Arduino (arduino-nano, chip:atmega328p-pdip28), or a MicroPython program on another type' });
   assert.deepEqual(M.changedProcessorPart(q, 'M1', 'arduino-uno'), { error: 'pico: its program in MicroPython does not run on the Arduino Uno (Arduino): a board of its type, Raspberry Pi Pico (pico-w, pico2, pico2-w, chip:rp2040-qfn56)' });
   assert.deepEqual(M.changedProcessorPart(q, 'M1', 'pico-w', { runtime: 'circuitpython' }), { error: 'the Raspberry Pi Pico W\'s Python firmware is none to choose, not circuitpython' });
@@ -82,7 +82,7 @@ test('#7675 a microcontroller chip changed: to its board and back, its wire, its
   assert.deepEqual(r.model.wires[0].points[0], [d13.x, d13.y]);
   const back = M.changedProcessorPart({ ...r.model, parts: r.model.parts.map((p) => (p.id === 'X1' ? { ...p, label: 'uno' } : p)) }, 'X1', 'chip:atmega328p-pdip28');
   assert.deepEqual([back.part.type, back.name, back.model.wires[0].points[0]], ['chip:atmega328p-pdip28', 'atmega328p', [89, 27]]);
-  assert.deepEqual(M.changedProcessorPart(m, 'X1', 'chip:atmega328p-pdip28'), { error: 'atmega328p is a ATMEGA328P PDIP28 already' });
+  assert.deepEqual(M.changedProcessorPart(m, 'X1', 'chip:atmega328p-pdip28'), { error: 'atmega328p is already the ATMEGA328P PDIP28' });
   // (another name kept; an FPGA chip's default name, its part's, following its board)
   assert.equal(M.changedProcessorPart({ ...m, parts: [{ ...chip, label: 'ctrl' }] }, 'X1', 'arduino-uno').name, 'ctrl');
   assert.equal(C.followName('xc3s250e', C.nameBase({ type: 'chip:xc3s250e-cp132' }), 'nexys2'), 'nexys2');

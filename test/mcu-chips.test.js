@@ -52,3 +52,18 @@ test('#7662 a microcontroller chip\'s pin wired on a bench: its board\'s pin of 
   const r = circuitNodePins(sys, bench, m);
   assert.deepEqual([r.boards, r.pins.map((p) => [p.name, p.nodePin, p.node]), r.problems], [[{ part: 'X1', title: 'ATMEGA328P PDIP28', node: 'atmega328p' }], [['X1:PB5', 'D13', 'atmega328p']], []]);
 });
+
+// (#7685) its Part info: its package's form, it runs as its board; its node's language its board's (C), not an FPGA's default
+test('#7685 a microcontroller chip\'s Part info and its node\'s language', async () => {
+  const { partInfo } = await import('../core/circuit-part-info.js');
+  const { projectNodes } = await import('../core/project-nodes.js');
+  assert.equal(partInfo('chip:atmega328p-pdip28').about, 'The MICROCHIP ATMEGA328P in its PDIP28 package (its pins along its two long sides): it runs as the Arduino Uno does, each of its pins that board\'s pin (its PD0 the Arduino Uno\'s D0); its supply\'s, its crystal\'s and its reset\'s pins are not simulated.');
+  assert.match(partInfo('chip:rp2040-qfn56').about, /^The RASPBERRY PI RP2040 in its QFN56 package \(its pins on its four sides\): it runs as the Raspberry Pi Pico does/);
+  assert.match(partInfo('chip:xc3s250e-cp132').about, /its ball grid seen from above\): a device with no board on its bench; its pins are not simulated yet\.$/);
+  const bench = { format: 'silinx-circuit', version: 1, name: 'bench', parts: [{ id: 'X1', type: 'chip:atmega328p-pdip28', x: 0, y: 0, label: 'atmega328p' }, { id: 'F1', type: 'fpga-basys2', x: 30, y: 0, label: 'fpga' }], wires: [] };
+  const pj = { name: 'p', kind: 'system', profile: 'system', files: [], preferredLanguage: 'vhdl' };
+  const { nodes } = projectNodes(pj, { files: ['bench.circ.json'], texts: { 'bench.circ.json': JSON.stringify(bench) } });
+  const n = nodes.find((x) => x.id === 'atmega328p'), f = nodes.find((x) => x.id === 'fpga');
+  assert.deepEqual([n?.kind, n?.lang, n?.langDefault], ['mcu', 'c', undefined]);
+  assert.deepEqual([f?.lang, f?.langDefault], ['vhdl', true]);
+});

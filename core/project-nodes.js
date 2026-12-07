@@ -36,7 +36,7 @@ const benchParts = text => { try { return new Map((JSON.parse(text).parts ?? [])
 // said (a System's normal form gives every FPGA node one, VHDL's); by its part's fields, an FPGA board's or chip's
 function withDefaultLanguage(n, pj, parts) {
   const p = parts.get(n.id), d = p ? partDefOf(p) : null;
-  if (!p || p.lang != null || !(d?.kind === 'chip' || (d?.kind === 'board' && !mcuBoard(d.board)))) return n;
+  if (!p || p.lang != null || !((d?.kind === 'chip' || d?.kind === 'board') && !mcuBoard(d.board))) return n;   // (a microcontroller's chip its board's language, #7685)
   const { vhdlStandard, ...rest } = n, l = languageOf(pj);
   return { ...rest, lang: l === 'verilog' ? 'verilog' : 'vhdl', ...(l === 'vhdl-2008' ? { vhdlStandard: '2008' } : {}), langDefault: true };
 }
