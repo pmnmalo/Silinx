@@ -83,6 +83,8 @@ async function openProjectNow(name, { startup = false } = {}) {
   // (a project followed whose following ended, #4198: its changes kept or not, as the user says, before it closes)
   if (api.following && !await (await import('./collab-leave.js')).leaveFollowed()) return;
   if (!await closeAllDocs()) return;   // (the documents of the project left are kept as they were)
+  // (the reloads of the project left done first, #7677: one under way, an Undo's, would set it back over this one)
+  await filesState.reloadChain?.catch(() => {});
   resetProjectState();
   let moved = null;
   try {
@@ -191,7 +193,9 @@ async function reloadProjectNow(render = true, depth = 0) {
   if (!S.project) return null;
   // (the saves asked before it on the server first: read before, an older project would replace S.project, #2281)
   await projectSaved();
-  const pj = await api.project(S.project.name);
+  const name = S.project?.name, pj = name ? await api.project(name) : null;
+  // (another project opened meanwhile, #7677: this reload of the one left changes nothing)
+  if (!pj || S.project?.name !== name) return null;
   // the files on disk; the project ignores the ones removed from it (project.excluded, unregistered HDL)
   filesState.diskTree = pj.fileTree || [];
   const out = new Set(pj.excluded || []);
