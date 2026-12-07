@@ -3,7 +3,7 @@
 // generic map before them, a component declaration's ports; Verilog's .port(sig), a parameter list and an instance array
 // before them; positional instances, other modules' instances, comments and strings left alone; an instance by .* said),
 // and its net in a device's constraints, each format's own syntax (core/rename-signal-project.js renameNetInConstraints:
-// UCF, XDC, SDC, PCF, LPF, CST; a bus's bits; comment lines and longer names left alone).
+// UCF, XDC, SDC, PCF, LPF, CST, CCF, QSF; a bus's bits; comment lines and longer names left alone).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { renamePortInSource } from '../core/port-rename-hdl.js';
@@ -78,4 +78,14 @@ test('#7644 constraints: each format\'s own lines (UCF NET, XDC / SDC get_ports,
   for (const [ext, [text, want, n]] of Object.entries(cases)) assert.deepEqual(renameNetInConstraints(text, ext, 'enter', 'press'), { text: want, count: n }, ext);
   // (a format with no rule: nothing)
   assert.deepEqual(renameNetInConstraints('enter', 'txt', 'enter', 'press'), { text: 'enter', count: 0 });
+});
+
+test('#7695 constraints: GateMate\'s CCF (Net, Pin_in / Pin_out / Pin_inout) and Quartus\'s QSF (-to): a bus\'s bits, comments and longer names left', () => {
+  const cases = {
+    ccf: ['Net "enter" Loc = "IO_EB_A0";\nPin_in "enter[1]" Loc = "IO_EB_A1";\nPin_out "enterx" Loc = "IO_EB_A2";\nPin_inout "enter" Loc = "IO_EB_A3";\n# Net "enter" Loc = "x";',
+      'Net "press" Loc = "IO_EB_A0";\nPin_in "press[1]" Loc = "IO_EB_A1";\nPin_out "enterx" Loc = "IO_EB_A2";\nPin_inout "press" Loc = "IO_EB_A3";\n# Net "enter" Loc = "x";', 3],
+    qsf: ['set_location_assignment PIN_A1 -to enter\nset_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to enter[0]\nset_location_assignment PIN_A2 -to "enter"\nset_location_assignment PIN_A3 -to enterx\n# set_location_assignment PIN_A4 -to enter',
+      'set_location_assignment PIN_A1 -to press\nset_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to press[0]\nset_location_assignment PIN_A2 -to "press"\nset_location_assignment PIN_A3 -to enterx\n# set_location_assignment PIN_A4 -to enter', 3],
+  };
+  for (const [ext, [text, want, n]] of Object.entries(cases)) assert.deepEqual(renameNetInConstraints(text, ext, 'enter', 'press'), { text: want, count: n }, ext);
 });

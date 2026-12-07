@@ -20,27 +20,30 @@ import { systemFileOf } from './system-doc.js';
 import { escRegExp } from './escape.js';
 
 const KIND = [[/\.fsm\.json$/i, normalizeFsm], [/\.asm\.json$/i, normalizeModel], [/\.pn\.json$/i, normalizePetri]];
-const CONSTRAINTS = /\.(ucf|xdc|pcf|lpf|cst|sdc)$/i;
+const CONSTRAINTS = /\.(ucf|xdc|pcf|lpf|cst|ccf|qsf|sdc)$/i;   // (GateMate's CCF, Quartus's QSF too, #7695)
 /** The files a rename changes that are not drawings: the HDL sources and the constraints (a version kept before them). */
-export const HAND_WRITTEN = /\.(vhdl?|v|sv|vh|ucf|xdc|pcf|lpf|cst|sdc)$/i;
+export const HAND_WRITTEN = /\.(vhdl?|v|sv|vh|ucf|xdc|pcf|lpf|cst|ccf|qsf|sdc)$/i;
 const eq = (a, b) => String(a ?? '').toLowerCase() === String(b ?? '').toLowerCase();
 
 // a port's name in a constraints line: the name, a bus's bit after it ([0], <0>, (0)); `pre` the format's words before it
 const net = (pre, from, post = '') => new RegExp(`(${pre})${escRegExp(from)}(?=(?:<\\d+>|\\[\\d+\\]|\\(\\d+\\))?${post})`, 'gi');
 // each format's lines that name a port (#7644): UCF's NET "x" (or NET x), XDC's and SDC's get_ports (a list in braces
-// too), PCF's set_io (after its options), LPF's LOCATE COMP "x" and IOBUF PORT "x", CST's IO_LOC "x" and IO_PORT "x"
+// too), PCF's set_io (after its options), LPF's LOCATE COMP "x" and IOBUF PORT "x", CST's IO_LOC "x" and IO_PORT "x",
+// CCF's Net "x" and Pin_in / Pin_out / Pin_inout "x", QSF's -to x (#7695)
 const FORMATS = {
   ucf: (from) => [net('\\bNET\\s+"?', from, '(?:["\\s;]|$)')],
   pcf: (from) => [net('^\\s*set_io\\s+(?:-\\S+\\s+)*', from, '\\s')],
   lpf: (from) => [net('\\b(?:LOCATE\\s+COMP|IOBUF\\s+PORT)\\s+"', from, '"')],
   cst: (from) => [net('\\b(?:IO_LOC|IO_PORT)\\s+"', from, '"')],
+  ccf: (from) => [net('\\b(?:Net|Pin_in|Pin_out|Pin_inout)\\s+"', from, '"')],
+  qsf: (from) => [net('\\s-to\\s+"?', from, '(?:["\\s]|$)')],
 };
 // XDC's, SDC's: the names of a get_ports' argument (a name, or a list in braces)
 function getPorts(line, from, to, hit) {
   return line.replace(/(\bget_ports\s+)(\{[^}]*\}|[^\s\]}]+)/g, (m, pre, arg) => pre + arg.replace(new RegExp(`(?<![\\w$])${escRegExp(from)}(?=(?:\\[\\d+\\])?(?:[\\s}]|$))`, 'g'), () => { hit(); return to; }));
 }
 
-/** A constraints file's text, of the format `ext` (ucf, xdc, sdc, pcf, lpf, cst), with the port `from` renamed `to` where
+/** A constraints file's text, of the format `ext` (ucf, xdc, sdc, pcf, lpf, cst, ccf, qsf), with the port `from` renamed `to` where
  *  its format names a port (a bus's bits too), its comment lines left alone: { text, count }. */
 export function renameNetInConstraints(text, ext, from, to) {
   let count = 0;
