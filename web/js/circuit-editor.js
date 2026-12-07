@@ -207,7 +207,7 @@ export function mountCircuitEditor(container, opts = {}) {
     if (sim && t?.input) { const d = tryInput(t, e, { M, sim, tryIt }); if (d) drag = d; return; }
     if ((readOnly || sim) && tool !== 'select') setTool('select');
     if (tool.startsWith('place:')) { const type = tool.slice(6); const r = addPart(M, { type, at: g, props: placedLanguage(type) }); setTool('select'); if (applyEdit(r, r.id ? { kind: 'part', id: r.id } : null)) cables?.placed(r.id); return; }   // (a board on a bench: its node, #6328)
-    if (tool === 'cable') { cables.click(t, e); return; }   // (a board's interface, then the other's, #6328)
+    if (tool === 'cable') { e.preventDefault(); cables.click(t, e); return; }   // (a board's interface, then the other's, #6328; no mousedown, which closed its menu, #7795)
     if (tool === 'wire') {
       if (!draft) { draft = [g]; render(); return; }
       const last = draft[draft.length - 1];

@@ -20,7 +20,7 @@ async function place(page, type, fx, fy) {
 }
 const groupOf = (page, type) => page.eval((ed, t) => document.querySelector(`${ed} .circ-lib-part[data-part="${t}"]`)?.dataset.group, ED, type);
 const titles = (page) => page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-lib-title > span:first-child`)].map((s) => s.textContent), ED);
-const press = (page, id) => page.eval((ed, i) => { const g = document.querySelector(`${ed} .circ-canvas [data-id="${i}"]`), r = g.getBoundingClientRect(); g.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 })); }, ED, id);
+const press = (page, id) => page.click(`${ED} .circ-canvas [data-id="${id}"]`);   // (a real mouse click: its mousedown closed the menu, #7795)
 
 uiTest('#6433 a System\'s bench: the Terminal and the MQTT broker placed from the Instruments, each a node; a cable to the Terminal; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'Instr', kind: 'system' });
@@ -58,7 +58,7 @@ uiTest('#6433 a System\'s bench: the Terminal and the MQTT broker placed from th
   // pane: the Cable tool reads the System, #7776)
   await page.waitFor(() => ['uno', 'term'].every((id) => [...document.querySelectorAll('#hier .lbl')].some((e) => e.textContent === id)), [], { what: 'the Uno\'s and the terminal\'s nodes' });
   await page.click(`${ED} .circ-cable-tool`);
-  const choose = async (label) => { await page.waitFor((l) => [...document.querySelectorAll('body > .menu-popup .mi')].some((x) => x.textContent.trim() === l), [label], { what: label }); await page.eval((l) => [...document.querySelectorAll('body > .menu-popup .mi')].find((x) => x.textContent.trim() === l).click(), label); };
+  const choose = async (label) => { await page.waitFor((l) => [...document.querySelectorAll('body > .menu-popup .mi')].some((x) => x.textContent.trim() === l), [label], { what: label }); await page.click('body > .menu-popup .mi', { text: label }); };
   await press(page, 'A1'); await choose('Serial (UART)');
   await press(page, 'T1'); await choose('serial (UART)');
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=c1] .circ-cable-label`)?.textContent === 'c1 · UART · 9600 8N1', [ED], { what: 'the cable' });

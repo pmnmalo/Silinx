@@ -70,9 +70,9 @@ const setProp = (page, prop, value) => page.eval((ed, k, v) => { const el = docu
 const nodeProps = (page) => page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-node-in[data-prop=firmware], ${ed} .circ-selection .circ-node-in[data-prop=lang], ${ed} .circ-selection .circ-node-in[data-prop=runtime]`)].map((i) => [i.closest('.asm-field').querySelector('span').textContent, i.dataset.prop,
   i.tagName === 'SELECT' ? [i.value, [...i.options].map((o) => o.textContent)] : i.value]), ED);
 // a pointer press on a part of the canvas (the Cable tool's click), its menu, a choice in it
-const pressPart = (page, id) => page.eval((ed, i) => { const g = document.querySelector(`${ed} .circ-canvas [data-id="${i}"]`), r = g.getBoundingClientRect(); g.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 })); }, ED, id);
+const pressPart = (page, id) => page.click(`${ED} .circ-canvas [data-id="${id}"]`);   // (a real mouse click: its mousedown closed the menu, #7795)
 const menu = (page) => page.waitFor(() => { const m = document.querySelector('body > .menu-popup'); return m && [...m.querySelectorAll('.mi')].map((x) => [x.textContent.trim(), x.classList.contains('disabled')]); }, [], { what: 'the menu' });
-const choose = (page, label) => page.eval((l) => [...document.querySelectorAll('body > .menu-popup .mi')].find((x) => x.textContent.trim() === l).click(), label);
+const choose = (page, label) => page.click('body > .menu-popup .mi', { text: label });
 // Simulate Bench: its simulation in a document of its own (syssim:bench.circ.json), its state
 async function simulateBench(page) {
   await page.eval((f) => import('/js/system-sim-open.js').then((m) => { m.openSystemSimulation(f); }), FILE);
