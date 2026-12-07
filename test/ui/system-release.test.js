@@ -2,7 +2,8 @@
 // (SILINX_CHANNEL): New Project's System card disabled, the reason said under it (in Portuguese too), the FPGA kind's
 // Start from with no System example; a multi-device project made in a development build: no System row in the Design
 // pane, its bench simulated (Simulate Bench), emulated (Emulate Bench) or checked (Check Bench) says why in the console
-// (no simulation, no emulator); the Circuit editor's Parts panel without its Boards (#5215); About without the Systems
+// (no simulation, no emulator); the Circuit editor's Parts panel without its Boards in a device's circuit (#5215), a Circuit
+// project's bench offering its first board or chip, not a second (#7726); About without the Systems
 // (#6329). (In the development build:
 // test/ui/system-new-project.test.js.)
 import { before, after } from 'node:test';
@@ -47,6 +48,27 @@ uiTest('#5215 a release: the Circuit editor\'s Parts panel has no Boards (the Sy
   const ed = '.doc:not([hidden]) .circuit-editor';
   await page.waitFor((e) => document.querySelector(`${e} .circ-lib-part[data-part="supply"]`), [ed], { what: 'the Parts panel' });
   assert.deepEqual(await page.eval((e) => [document.querySelectorAll(`${e} .circ-lib-part[data-group="Boards"]`).length, [...document.querySelectorAll(`${e} .circ-lib-title > span:first-child`)].map((t) => t.textContent).includes('Boards')], ed), [0, false]);
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
+});
+
+uiTest('#7726 a release: a Circuit project\'s bench offers its first board or chip, not a second device', E, async (page) => {
+  const ed = '.doc:not([hidden]) .circuit-editor';
+  const groups = () => page.eval((e) => ['fpga-basys2', 'chip:xc3s250e-cp132'].map((t) => !!document.querySelector(`${e} .circ-lib-part[data-part="${t}"]`)), ed);
+  const open = async (name) => {
+    await page.openProject(name);
+    await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+    await page.waitFor((e) => document.querySelector(`${e} .circ-lib-part[data-part="supply"]`), [ed], { what: 'the Parts panel' });
+    // (the groups unfolded, as a search shows them)
+    await page.eval((e) => { for (const t of document.querySelectorAll(`${e} .circ-lib-title:not(.open)`)) t.click(); }, ed);
+  };
+  await makeProject(env, { name: 'CircFirst', template: 'breadboard-circuit' });
+  await open('CircFirst');
+  assert.deepEqual(await groups(), [true, true]);
+  // (a bench holding a board already: no other board nor chip)
+  const bench = { ...newCircuit('bench'), parts: [{ id: 'X1', type: 'fpga-basys2', x: 0, y: 0, label: 'basys2' }] };
+  await makeProject(env, { name: 'CircSecond', template: 'breadboard-circuit', files: { 'bench.circ.json': JSON.stringify(bench, null, 2) } });
+  await open('CircSecond');
+  assert.deepEqual(await groups(), [false, false]);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });
 
