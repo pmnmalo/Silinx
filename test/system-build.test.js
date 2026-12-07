@@ -30,6 +30,9 @@ test('#4701 an FPGA node\'s clock: the input on a clock pin of its board, else c
   assert.deepEqual(fpgaClock(fpgaNode({ board: 'nexys3' }), PORTS.uart).period, 10000);
   assert.equal(fpgaClock(fpgaNode(), [{ name: 'a', dir: 'in' }]), null);
   assert.equal(fpgaClock(fpgaNode(), [{ name: 'clk', dir: 'in', width: 2 }]), null);
+  // (#7808: a module with no clock, virtual: none to drive, its board's clock's steps)
+  assert.deepEqual(fpgaClock(fpgaNode(), [{ name: 'a', dir: 'in' }], { virtual: true }), { port: null, period: 20000, hz: 50e6 });
+  assert.deepEqual(fpgaClock(fpgaNode({ board: 'nexys3' }), [{ name: 'a', dir: 'in' }], { virtual: true }), { port: null, period: 10000, hz: 100e6 });
 });
 
 test('#4701 the plan: the FPGA node\'s module, clock and pins; a UART link\'s two wires; the RX no link drives idle; GPIO wires', () => {
@@ -49,9 +52,10 @@ test('#4701 the plan: the FPGA node\'s module, clock and pins; a UART link\'s tw
   assert.deepEqual(g.idle, [{ node: 'uno', pin: 'D0', value: 1 }]);
 });
 
-test('#4701 what cannot be simulated: a node with no module, no clock, no firmware', () => {
+test('#4701 what cannot be simulated: a node with no module, no firmware; #7808 a module with no clock simulated, at its board\'s clock\'s steps', () => {
   const p = systemPlan(system([fpgaNode({ module: null }), fpgaNode({ id: 'f2', module: 'noclk' }), { ...uno, firmware: null }], []), { ports: { noclk: [{ name: 'a', dir: 'in' }] } });
-  assert.deepEqual(p.errors, ['fpga: no module', 'f2: the module noclk has no clock input (clk)', 'uno: no firmware: a .hex or an .elf of the project']);
+  assert.deepEqual(p.errors, ['fpga: no module', 'uno: no firmware: a .hex or an .elf of the project']);
+  assert.deepEqual(p.fpga, [{ id: 'f2', module: 'noclk', clock: { port: null, period: 20000, hz: 50e6 }, pins: [] }]);
   assert.throws(() => buildSystem(system([], []), p), /^Error: fpga: no module$/);
 });
 

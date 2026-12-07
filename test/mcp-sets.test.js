@@ -94,20 +94,20 @@ test('#5520 SILINX_MCP_TOOLS: the sets a session starts with ("all", names by co
   assert.ok(fresh.sets.has(CORE));
 });
 
-test('#6590 the tool set system of before: gone, its tools in circuits (edit_system, check_system) and verify (try_routine); enabled or in SILINX_MCP_TOOLS, those two, with a warning', async () => {
-  assert.deepEqual(['edit_system', 'check_system', 'try_it'].map(setOf), ['circuits', 'circuits', 'verify']);
+test('#6590 the tool set system of before: gone, its tools in circuits (edit_system, check_system) and core (try_routine, try_it\'s since #7785); enabled or in SILINX_MCP_TOOLS, those two, with a warning', async () => {
+  assert.deepEqual(['edit_system', 'check_system', 'try_it'].map(setOf), ['circuits', 'circuits', 'core']);
   const s = session();
   const on = (await s.call('tool_sets', { enable: ['system'] })).result;
   assert.equal(on.isError, false);
-  assert.deepEqual(on.content[0].text.split('\n').slice(0, 2), ['Tool sets enabled: core, circuits, verify (the client told: tools/list changed).',
-    'WARNING: the tool set \'system\' is gone (#6590): its tools are in circuits and verify.']);
-  assert.deepEqual(on.structuredContent.sets.filter(x => x.enabled).map(x => x.name), ['core', 'circuits', 'verify']);
+  assert.deepEqual(on.content[0].text.split('\n').slice(0, 2), ['Tool sets enabled: core, circuits (the client told: tools/list changed).',
+    'WARNING: the tool set \'system\' is gone (#6590): its tools are in core and circuits.']);
+  assert.deepEqual(on.structuredContent.sets.filter(x => x.enabled).map(x => x.name), ['core', 'circuits']);
   assert.deepEqual(s.sent, [LIST_CHANGED]);
   const listed = await s.list();
   assert.deepEqual(['edit_circuit', 'edit_system', 'check_system', 'try_it', 'git'].map(n => listed.includes(n)), [true, true, true, true, false]);
   const warned = [];
-  assert.deepEqual([...initialSets({ SILINX_MCP_TOOLS: 'system,git' }, m => warned.push(m))], ['core', 'circuits', 'verify', 'git']);
-  assert.deepEqual(warned, ['SILINX_MCP_TOOLS: the tool set \'system\' is gone (#6590): its tools are in circuits and verify']);
+  assert.deepEqual([...initialSets({ SILINX_MCP_TOOLS: 'system,git' }, m => warned.push(m))], ['core', 'circuits', 'git']);
+  assert.deepEqual(warned, ['SILINX_MCP_TOOLS: the tool set \'system\' is gone (#6590): its tools are in core and circuits']);
 });
 
 test('#5520 a call with no session\'s state: every set', async () => {

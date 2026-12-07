@@ -183,6 +183,8 @@ async function runReady(name, file, sys, { ready, emu, stimulus, set, type, cont
   // (an assertion after the run's end: not checked, said, #6555)
   for (const s of steps.filter(x => x.expect)) said.push(`WARNING: ${run}: stimulus: expect[${s.expect.i}] at ${nsText(s.expect.ns)}, after the run's end: not checked`);
   const rep = systemReport(ready);
+  // (a Try it's run its own name: Try it: fpga, #7785)
+  if (/^Try it/.test(run)) rep.lines[0] = rep.lines[0].replace(/^Simulate Bench:/, `${run}:`);
   const vcd = `build/${sys.name}.vcd`;
   await P.writeFile(name, vcd, systemVcd(ready.sim, { name: sys.name, frames: wireFrames(ready.wires) }));
   const bytes = t => t.bytes.map(b => ({ t: b.t, byte: b.byte, ...(b.error ? { error: b.error } : {}) }));

@@ -11,8 +11,10 @@ import { SETS, initialSets } from '../server/mcp-sets.js';
 
 /** The budget of tools/list's JSON, in characters, and of one tool's description and one argument's (136 KB since #5449:
  *  the co-design's real boards, serial_terminal, when main was at 128 KB to a few characters; the default list's since
- *  #5520), and of one tool set's. */
-export const LIST_MAX = 136 * 1024, TOOL_MAX = 700, ARG_MAX = 250, SET_MAX = 24 * 1024;
+ *  #5520), and of one tool set's; the core set's its own, 28 KB since #7785: Try it (try_it) is one of the three steps
+ *  of a design (Try it, Simulate, Implement), in every session as simulate and run_process are (Pedro's, #7809), ~27 KB
+ *  with it. */
+export const LIST_MAX = 136 * 1024, TOOL_MAX = 700, ARG_MAX = 250, SET_MAX = 24 * 1024, CORE_MAX = 28 * 1024;
 const list = TOOLS.map(({ run, ...t }) => t);
 
 test('#4752 tools/list under its budget: a session\'s default list (#5520: the core set)', async () => {
@@ -24,8 +26,8 @@ test('#4752 tools/list under its budget: a session\'s default list (#5520: the c
 });
 
 test('#5520 each tool set under its budget', () => {
-  const over = SETS.map(s => [s.name, JSON.stringify({ tools: list.filter(t => s.tools.includes(t.name)) }).length]).filter(([, n]) => n > SET_MAX);
-  assert.deepEqual(over, [], `over ${SET_MAX} characters`);
+  const over = SETS.map(s => [s.name, JSON.stringify({ tools: list.filter(t => s.tools.includes(t.name)) }).length, s.name === 'core' ? CORE_MAX : SET_MAX]).filter(([, n, max]) => n > max);
+  assert.deepEqual(over, [], `over their budgets (${SET_MAX} characters, the core set ${CORE_MAX})`);
 });
 
 test('#4752 each tool\'s description and each argument\'s short', () => {

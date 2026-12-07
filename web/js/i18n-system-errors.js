@@ -44,7 +44,6 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^its stimulus file: ([\s\S]*)$/, (m, e) => `o seu ficheiro de estímulos: ${t(e)}`],
   // its run's warnings and refusals (core/system-build.js, system-alone.js, system-check.js, system-circuit.js: the tail of
   // "Emulate Bench: …", "Simulate Bench: …", Check Bench's lines, #6428)
-  [/^([A-Za-z]\w*): the module (\S+) has no clock input \(clk\)$/, '$1: o módulo $2 não tem entrada de relógio (clk)'],
   [/^([A-Za-z]\w*): no (firmware|program): a \.(hex|py)(?: or an \.elf)? of the project(?: \((.+)\))?$/, (m, id, w, ext, x) => `${id}: sem ${w === 'firmware' ? 'firmware' : 'programa'}: um .${ext}${m.includes(' or an .elf') ? ' ou um .elf' : ''} do projeto${x ? ` (${x.replace("XC16's", 'do XC16').replace(' or ', ' ou ')})` : ''}`],
   [/^([A-Za-z]\w*): no circuit: a \.circ\.json of the project$/, '$1: sem circuito: um .circ.json do projeto'],
   [/^([A-Za-z]\w*): its circuit (\S+) not read$/, '$1: o seu circuito $2 não lido'],

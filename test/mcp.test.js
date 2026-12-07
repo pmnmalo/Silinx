@@ -66,7 +66,7 @@ test('the handshake: the protocol version, the server, its tools with their sche
   srv.p.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n');   // (a notification: no answer)
   // (the core set first, #5520; every set once tool_sets enables them, the client told)
   assert.deepEqual((await srv.send('tools/list')).result.tools.map(t => t.name), ['tool_sets', 'list_examples', 'list_projects', 'new_project_from_example', 'new_project', 'set_top', 'project_info', 'read_file', 'write_file',
-    'list_devices', 'set_design_properties', 'new_source', 'check_drawing', 'check_syntax', 'simulate', 'run_process', 'get_report']);
+    'list_devices', 'set_design_properties', 'new_source', 'check_drawing', 'try_it', 'check_syntax', 'simulate', 'run_process', 'get_report']);
   assert.match((await srv.call('tool_sets', { enable: ['all'] })).content[0].text, /^Tool sets enabled: core, files, wizards, drawings, schematic, circuits, verify, board, git, sharing, versions, teaching \(the client told: tools\/list changed\)\.\n/);
   assert.ok(srv.lines.includes('{"jsonrpc":"2.0","method":"notifications/tools/list_changed"}'));
   const { tools } = (await srv.send('tools/list')).result;
