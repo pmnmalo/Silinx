@@ -17,7 +17,7 @@ import { designOnly } from './design-only.js';
 import { panes } from './state-panes.js';
 import { designState } from './state-design.js';
 import { systemsOn } from '/core/build-channel.js';
-import { newSourcePlace, shownSystem } from './design-system.js';
+import { newSourcePlace, shownDevices } from './design-system.js';
 import { psOfBoard, boardPsRefusal, withBoardPs, PS_IMPORTS } from '/core/zynq-ps.js';
 import { sourceTypesOf, noSourcesText, sourceExtOf, importsOf, importAcceptOf } from '/core/source-types.js';
 import { hdlOf, languageName, languageOf, pathDeviceLanguage, sourceLanguageIn } from '/core/preferred-language.js';
@@ -99,7 +99,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   // FPGA's, its own or the project's (core/preferred-language.js pathDeviceLanguage), else the project's Preferred
   // Language; resolved() the language it is in, L() its HDL)
   const langSel = languageSelect(choice ?? (lang || LEGACY[type]?.[1] || ''));
-  const placeLanguage = () => pathDeviceLanguage(S.project, shownSystem()?.system, `${where()}/x`);
+  const placeLanguage = () => pathDeviceLanguage(S.project, shownDevices(), `${where()}/x`);
   const resolved = () => (langSel.value ? sourceLanguageIn(S.project, langSel.value) : placeLanguage() ?? languageOf(S.project)), L = () => hdlOf(resolved());
   const extOf = t => sourceExtOf(kindNow(), KIND_OF[t.id], t.ext) ?? (L() === 'verilog' ? '.v' : '.vhd');
   const guard = replaceGuard('Add Source');

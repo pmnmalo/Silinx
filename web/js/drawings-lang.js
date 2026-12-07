@@ -87,7 +87,7 @@ export async function keepLanguage(path, choice) {
   // (a new drawing following its device's VHDL standard, a multi-device project's FPGA's (#7710), else the project's:
   // its model in it, VHDL-2008's process(all), VHDL-93's none)
   if (!choice) {
-    const lang = pathDeviceLanguage(S.project, (await import('./design-system.js')).shownSystem()?.system, path) ?? languageOf(S.project);
+    const lang = pathDeviceLanguage(S.project, (await import('./design-system.js')).shownDevices(), path) ?? languageOf(S.project);
     if (isView(path) && lang !== 'verilog' && await drawingToLanguage(path, lang)) await (await import('./project.js')).reloadProject();
     return;
   }

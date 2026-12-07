@@ -11,7 +11,7 @@ import { compile } from './compile.js';
 import { circuitPartModules } from './circuit-modules.js';
 import { attachSymbols, isSymbolFile, modulesFromLibrary } from './schdoc.js';
 import { VIEW_RE, definesModule, drawingInLanguage, drawnHdlClash, drawnHdlPath, modelLanguage, viewHdl } from './view-hdl.js';
-import { isDesignOnly, ownBench } from './project-kind.js';
+import { isDesignOnly, isSystemProject, ownBench } from './project-kind.js';
 import { useProjectParts } from './circuit-kicad.js';
 import { modelRunners, withDrawingModels } from './circuit-live-model.js';
 import { codeName, cpuDrawingRefusal, drawingC, drawingNode, isCodeFile, isCpuLang, nodeCodeOpts } from './drawing-code.js';
@@ -19,7 +19,8 @@ import { cacheState, drawingHash, readStamp, stampHdl } from './hdl-cache.js';
 import { deviceKind, deviceViews } from './source-types.js';
 import { checkSymbols } from './symbol-sync.js';
 
-import { hdlOf, ownLanguage, parseSourceLanguage, sourceLanguageIn, withFileChoice } from './preferred-language.js';
+import { drawingLanguageIn, hdlOf, pathDeviceLanguage, ownLanguage, parseSourceLanguage, sourceLanguageIn, withFileChoice } from './preferred-language.js';
+import { projectNodes } from './project-nodes.js';
 import { circuitChipsOf } from './circuit-check.js';
 const kindOf = path => VIEW_RE.exec(path)?.[1].toLowerCase();
 const indent = path => (kindOf(path) === 'sch' ? 1 : 2);
@@ -213,14 +214,23 @@ function readOnce(P) {
   return out;
 }
 
-// The drawings in VHDL-2008 (the project's standard or their own) whose model does not say it, from before #6820 (its
+// a multi-device project's devices, their languages resolved (core/project-nodes.js: an FPGA of none of its own the
+// project's, #7629) for core/preferred-language.js pathDeviceLanguage (a VHDL-93 FPGA's drawings in VHDL-93, #7723,
+// #7727): { nodes }, or null (a single device's language is the project's, #7191)
+async function devicesOf(P, name, pj) {
+  if (!isSystemProject(pj)) return null;
+  const tree = await P.fileTree(name), f = systemFileOf(tree);
+  return { nodes: projectNodes(pj, { files: tree, texts: f ? { [f]: await P.readFile(name, f).catch(() => '') } : {} }).nodes };
+}
+
+// The drawings in VHDL-2008 (their own, else their device's, #7723, else the project's) whose model does not say it, from before #6820 (its
 // HDL VHDL-93's, its combinational processes' lists): put in it, their HDL made again, process(all) (#6836); not those
 // in Verilog, made from their HDL, or in a processor's node (its C); said when their HDL changed (a truth table's has no
 // process). [{ path, ...syncDrawing's, messages }]
 async function toVhdl2008(P, name, drawings) {
-  const pj = await P.readProject(name), out = [];
+  const pj = await P.readProject(name), out = [], sys = await devicesOf(P, name, pj);
   for (const f of drawings) {
-    if (sourceLanguageIn(pj, ownLanguage(pj, f)) !== 'vhdl-2008') continue;
+    if (drawingLanguageIn(pj, sys, f) !== 'vhdl-2008') continue;
     let m;
     try { m = JSON.parse(await P.readFile(name, f)); } catch { continue; }
     if (m.base === 'hdl' || modelLanguage(m) !== 'vhdl' || m.vhdlStandard === '2008' || isCpuLang((await nodeOfDrawing(P, name, f))?.lang)) continue;
@@ -230,7 +240,7 @@ async function toVhdl2008(P, name, drawings) {
     await P.writeFile(name, f, JSON.stringify({ ...r.model, generatedFile: r.from || undefined }, null, indent(f)));
     const s = r.from ? await syncDrawing(P, name, f) : null;
     out.push({ target: s?.target ?? null, written: s?.written ?? null, removed: s?.removed ?? null, stale: s?.stale ?? null, path: f,
-      messages: s?.written ? [`${f} is in VHDL-2008, ${ownLanguage(pj, f) ? 'its own' : "its project's"}: its HDL made in it (process(all))`, ...s.messages] : s?.messages || [] });
+      messages: s?.written ? [`${f} is in VHDL-2008, ${ownLanguage(pj, f) ? 'its own' : pathDeviceLanguage(pj, sys, f) ? "its device's" : "its project's"}: its HDL made in it (process(all))`, ...s.messages] : s?.messages || [] });
   }
   return out;
 }
@@ -470,11 +480,13 @@ export async function setSourceLanguage(P, name, drawing, choice, hooks = {}) {
 }
 
 /** A new source's Language kept (New Source's and the wizards', #6801): a drawing's own language, a VHDL file's own
- *  standard; nothing for the project's (''); a VHDL-2008 drawing's model its standard. */
+ *  standard; nothing for its device's or the project's (''); a VHDL-2008 drawing's model its standard. */
 export async function keepSourceLanguage(P, name, path, choice) {
   if (choice) await P.updateProject(name, pj => (kindOf(path) ? { ...pj, sourceLanguage: { ...pj.sourceLanguage, [path]: choice } } : withFileChoice(pj, path, choice)));
-  // (a new drawing in VHDL-2008, its own or the project's: its model says so before its HDL is made, process(all))
-  if (!kindOf(path) || sourceLanguageIn(await P.readProject(name), choice) !== 'vhdl-2008') return;
+  // (a new drawing in VHDL-2008, its own, its device's (#7727) or the project's: its model says so before its HDL is made,
+  // process(all))
+  const pj = await P.readProject(name);
+  if (!kindOf(path) || drawingLanguageIn(pj, await devicesOf(P, name, pj), path) !== 'vhdl-2008') return;
   try {
     const m = JSON.parse(await P.readFile(name, path));
     if (m.lang !== 'verilog') await P.writeFile(name, path, JSON.stringify({ ...m, vhdlStandard: '2008' }, null, indent(path)));

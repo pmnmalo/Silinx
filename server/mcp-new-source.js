@@ -13,12 +13,13 @@ import { NAME_RE, sourceBase, fileNameRefusal, newSourceRefusal, sourceLocation 
 import { CIRCUIT_TEMPLATES } from '../core/circuit-templates.js';
 import { FSM_TEMPLATES } from '../core/chart-templates.js';
 import { projectSystem } from '../core/project-system.js';
+import { projectNodes } from '../core/project-nodes.js';
 import { systemFileOf, BENCH_PATH } from '../core/system-doc.js';
 import { nodeOfPath, inLibrary } from '../core/system-layout.js';
 import { deviceKind, devicePlace, sourceTypeRefusal, sourceExtOf } from '../core/source-types.js';
 import { isDesignOnly, isSystemProject } from '../core/project-kind.js';
 
-import { SOURCE_LANGUAGE_VALUES, asSourceChoice, hdlOf, languageName, sourceLanguageIn } from '../core/preferred-language.js';
+import { SOURCE_LANGUAGE_VALUES, asSourceChoice, hdlOf, languageName, languageOf, pathDeviceLanguage, sourceLanguageIn } from '../core/preferred-language.js';
 import { deviceSub, deviceDir, inDeviceLocation } from '../core/import-source.js';
 import { takenMessage, LIBRARY_NODE } from '../core/system-layout.js';
 /** The device a new or imported source goes to (#5873, core/source-types.js devicePlace): a multi-device project's node `node`,
@@ -57,7 +58,8 @@ export async function sourceDevice(name, pj, { node = null, dir = 'src', locatio
     if (location != null && at !== n.id) throw toolError(`location: not in the node ${n.id}'s folder`);
   }
   const place = devicePlace(model, { id: node ?? at, dir, preferred: pj.preferredLanguage });
-  return { place: location != null && !at ? null : place, kind: place?.kind ?? 'fpga', device: place ? place.device : pj.device ?? null };
+  // (sys: its devices, their languages resolved (an FPGA of none of its own the project's, #7629), #7727)
+  return { place: location != null && !at ? null : place, kind: place?.kind ?? 'fpga', device: place ? place.device : pj.device ?? null, sys: { nodes: projectNodes(pj, { files, texts }).nodes } };
 }
 
 const TYPES = {
@@ -132,7 +134,7 @@ export const NEW_SOURCE_TOOLS = [
       file = sourceBase(file);
       const bad = fileNameRefusal(file);
       if (bad) throw toolError(bad);
-      const { place, kind } = await sourceDevice(name, pj, { node, dir: t.dir, location });
+      const { place, kind, sys = null } = await sourceDevice(name, pj, { node, dir: t.dir, location });
       // (a schematic, a circuit, a register map in a microcontroller's folder: cpuRefusal's words below, #5486)
       const refused = sourceTypeRefusal(kind, type, t.label);
       if (refused && !(DRAWN.includes(type) && !['fpga', 'design'].includes(kind))) throw toolError(refused);
@@ -144,10 +146,13 @@ export const NEW_SOURCE_TOOLS = [
       if (type === 'ps') { const why = (await import('../core/zynq-ps.js')).boardPsRefusal(pj, `${loc}/${file}${t.ext}`); if (why) throw toolError(why); }
       // (the bench's and the Library's have no language: a module's comes when it is part of a device, #7483)
       if (language != null && (kind === 'bench' || kind === 'library')) throw toolError(`language: ${kind === 'bench' ? 'the bench\'s' : 'a Library'} source has no language: a module takes its device's when it is part of one`);
-      // (the four choices, #6801: what it is given, else its node's HDL, else the project's)
-      const choice = asSourceChoice(pj, language ?? (['vhdl', 'verilog'].includes(place?.lang) ? place.lang : ''));
-      if (type === 'package' && hdlOf(sourceLanguageIn(pj, choice)) === 'verilog') throw toolError('a package is VHDL\'s');
-      const lang = hdlOf(sourceLanguageIn(pj, choice));
+      // (the four choices, #6801: what it is given, else none of its own: its device's language, a multi-device project's
+      // FPGA's (#7727, as New Source's, #7710), else the project's; `resolved` the language it is in)
+      // (a language given is that language, the project's own included: asSourceChoice says it as none, '')
+      const choice = asSourceChoice(pj, language ?? ''), given = language != null && !['', 'project'].includes(String(language).trim().toLowerCase());
+      const resolved = choice || given ? sourceLanguageIn(pj, choice) : pathDeviceLanguage(pj, sys, `${loc}/x`) ?? languageOf(pj);
+      if (type === 'package' && hdlOf(resolved) === 'verilog') throw toolError('a package is VHDL\'s');
+      const lang = hdlOf(resolved);
       const ext = sourceExtOf(kind, type, t.ext) ?? (lang === 'verilog' ? '.v' : '.vhd');
       const rel = `${loc}/${file}${ext}`;
       const tree = await P.fileTree(name);
@@ -214,7 +219,7 @@ export const NEW_SOURCE_TOOLS = [
       // a drawing: its HDL file, as the interface gives it (#3184; an empty state diagram or ASM chart has none yet)
       const adopted = DRAWN.includes(type) ? await (await import('./drawing-sync.js')).adoptDrawing(P, name, rel) : null;
       const entry = (await P.readProject(name)).files.find(f => f.path === (adopted?.target || rel));
-      return { text: [`Created ${t.label}${t.ext ? '' : ` (${languageName(sourceLanguageIn(pj, choice))})`} '${rel}'.`, ...(adopted?.stale ? [] : adopted?.messages || [])].join('\n'),   // (a new drawing's errors, empty: none said, as the interface's)
+      return { text: [`Created ${t.label}${t.ext ? '' : ` (${languageName(resolved)})`} '${rel}'.`, ...(adopted?.stale ? [] : adopted?.messages || [])].join('\n'),   // (a new drawing's errors, empty: none said, as the interface's)
         data: { project: name, type, path: rel, language: lang, role: entry?.role || null, ...(adopted?.written ? { hdl: adopted.target } : {}) } };
     },
   },

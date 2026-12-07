@@ -130,6 +130,13 @@ export function pathDeviceLanguage(pj, sys, path) {
   return n && NODE_PROPS[n.kind]?.includes('vhdlStandard') ? deviceLanguage(n, pj) : null;
 }
 
+/** A drawing's language (LANGUAGE_IDS) in `pj`: its own (Source Properties), else its device's (pathDeviceLanguage: a
+ *  multi-device project's FPGA's, `sys` the System), else the project's (#7723: what its HDL is made in). */
+export function drawingLanguageIn(pj, sys, drawing) {
+  const own = ownLanguage(pj, drawing);
+  return own ? sourceLanguageIn(pj, own) : pathDeviceLanguage(pj, sys, drawing) ?? languageOf(pj);
+}
+
 /** A files entry with the choice `id`'s standard: a VHDL file's own ('vhdl-93', 'vhdl-2008'); none for '' or Verilog. */
 export function withFileLanguage(entry, id) {
   const out = { ...entry };
