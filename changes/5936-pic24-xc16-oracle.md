@@ -4,7 +4,7 @@ In detail:
   instruction form and directive (`test/fixtures/pic24-oracle/every-form.s`) are assembled and linked by XC16
   (`xc16-as`, `xc16-ld`, `xc16-bin2hex`) and by silinx-pic24's assembler, and must give the same program words, word for
   word, configuration words included. Each difference names its address, both words and the source line, and XC16's
-  only warnings are the config directive's (`test/pic24-xc16-oracle.test.js`, `test/pic24-oracle-lib.mjs`).
+  only warnings are the config directive's (`test/xc16-pic24-oracle.test.js`, `test/pic24-oracle-lib.mjs`).
 - **XC16, the oracle of the PIC24FJ1024GB610 symbol file (#5937):** every register, bit, bit field, vector,
   configuration word and setting of Silinx's own file must sit at XC16's address or bit position (its
   `p24FJ1024GB610.inc` and `.gld`). The names XC16 has and Silinx lacks are listed as coverage, not as failures. Both

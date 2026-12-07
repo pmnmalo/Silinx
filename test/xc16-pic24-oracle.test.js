@@ -10,6 +10,8 @@
 // XC16: this computer's, or its image (SILINX_TEST_COMPILERS, test/compilers-lib.mjs: the ISE runner's nightly runs it on
 // its own Docker); skipped, said why, without it, failed when asked for. Nothing of XC16 is committed: its outputs and
 // Microchip's files are read in a scratch folder at run time. The comparisons themselves are tested here without XC16.
+// The IDE's test (it finds XC16 through the IDE's server/xc16-compile.js), so named out of silinx-pic24's own set,
+// test/pic24-*.test.js, which its release workflow runs with the package alone (#7827).
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
