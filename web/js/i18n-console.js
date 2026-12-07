@@ -253,6 +253,7 @@ export const CONSOLE_PT_PATTERNS = [
   [/^Projects are kept in the folder '(.+)' on the disk \(the browser's permission came late\)\.$/, "Os projetos são guardados na pasta '$1' no disco (a permissão do navegador chegou tarde)."],
   // the project's (web/js/design.js, project.js, project-watch.js, processes.js, wizards.js)
   // (Eject, #7193)
+  [/^(.+) ejected as (.+): a source of its own, no longer made from (.+), its names (\w+)_… so that both build\.$/, '$1 ejetado como $2: uma fonte própria, já não feita a partir de $3, os seus nomes $4_… para que ambos se construam.'],   // (a CPU drawing's code, #7725)
   [/^(.+) ejected as (.+): the module (\w+), a source of its own, no longer made from (.+) \(Rename… names it\)\.$/, '$1 ejetado como $2: o módulo $3, uma fonte própria, já não feita a partir de $4 (Mudar o Nome… dá-lhe nome).'],
   // (a module its top does not instantiate, #7197)
   [/^(.+): not built: the top module '(.+)' does not instantiate (it|them)$/, (m, a, t, w) => `${a}: não construído${w === 'them' ? 's' : ''}: o módulo de topo '${t}' não ${w === 'them' ? 'os' : 'o'} instancia`],

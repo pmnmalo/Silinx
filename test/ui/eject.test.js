@@ -37,3 +37,29 @@ uiTest('#7193 Eject: a drawing\'s HDL a source of its own, said and opened; none
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }
 });
+
+// (#7725) a processor node's drawing's code ejected in its own language: pic/traffic_copy.c, its names renamed, said and
+// opened, no .vhd; in Portuguese, its line
+uiTest('#7725 Eject of a PIC node\'s state diagram\'s C: pic/traffic_copy.c, said and opened, no .vhd; Portuguese', E, async (page) => {
+  const fs = await import('node:fs');
+  const fsm = JSON.parse(fs.readFileSync(new URL('../../examples/traffic-fpga/src/traffic.fsm.json', import.meta.url), 'utf8'));
+  delete fsm.generatedFile;
+  await makeProject(env, { name: 'EjPicUi', template: 'uart-fpga-pic24', files: { 'pic/traffic.fsm.json': JSON.stringify(fsm, null, 2) } });
+  await page.openProject('EjPicUi');
+  await page.waitFor(() => window.Silinx.hdlToSch?.['pic/traffic.c'] === 'pic/traffic.fsm.json', [], { what: 'its C made, linked' });
+  await page.eval(() => import('/js/eject-ui.js').then((m) => m.ejectFile('pic/traffic.c')));
+  await page.waitConsole(/^pic\/traffic\.c ejected as pic\/traffic_copy\.c: a source of its own, no longer made from pic\/traffic\.fsm\.json, its names traffic_copy_… so that both build\.$/m);
+  await page.waitFor(() => window.Silinx.active?.path === 'pic/traffic_copy.c', [], { what: 'opened' });
+  const text = await readWs(env, 'EjPicUi', 'pic/traffic_copy.c');
+  assert.match(text, /^\/\/ traffic_copy: ejected from pic\/traffic\.fsm\.json's code/);
+  assert.match(text, /\nvoid traffic_copy_tick\(void\) \{/);
+  assert.equal(await page.eval(() => window.Silinx.fileTree?.some?.((f) => /traffic_copy\.vhd$/.test(f)) ?? false), false);
+  try {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+    await page.eval(() => import('/js/eject-ui.js').then((m) => m.ejectFile('pic/traffic.c')));
+    await page.waitConsole(/^pic\/traffic\.c ejetado como pic\/traffic_copy2\.c: uma fonte própria, já não feita a partir de pic\/traffic\.fsm\.json, os seus nomes traffic_copy2_… para que ambos se construam\.$/m);
+  } finally {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  }
+  assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+});
