@@ -39,7 +39,9 @@ const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf
 // 48.07 MB (2026-11-29)
 // zipMB 50 → 52 and appMB 156 → 160 (#7244, Pedro's decision): the XC6SLX9's device description (#7066, 1.17 MB of gzip,
 // which zip does not compress) took it from 49.0 MB to 50.4 MB, unzipped 156.7 MB (2026-12-05)
-const BUDGET = { zipMB: 52, appMB: 160 };
+// zipMB 52 → 54 (#7688, Pedro's decision): nextpnr-himbaechel-spartan6 0.7.1's XC6SLX9 chip database (#7066, the Mimas V2's
+// and the EDGE Spartan 6's, already compressed: +2.4 MB unpacked) took it to 52.3 MB (2026-12-07)
+const BUDGET = { zipMB: 54, appMB: 160 };
 
 const has = (cmd) => { try { execFileSync(cmd, ['-v'], { stdio: 'ignore' }); return true; } catch { return false; } };
 const SKIP = process.platform === 'win32' ? 'the release is packaged on Linux (zip): not on Windows'
