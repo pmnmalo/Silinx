@@ -3,6 +3,7 @@
 // x), u2 : m port map (old(0) => y)) and its component declarations' ports (component m port (old : in std_logic)),
 // in any letter case; Verilog's named connections (m u1 (.old(x))). Positional associations need nothing; an instance
 // connected by .* (SystemVerilog's) cannot follow: said (`wildcards`). Comments and strings are left alone. Isomorphic.
+import { escRegExp } from './escape.js';
 
 // the text with its comments and strings blanked (the same length: the positions found in it are the text's)
 function code(text, lang) {
@@ -18,7 +19,6 @@ function closing(c, open) {
   }
   return -1;
 }
-const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** `text` (an HDL source in `lang`, vhdl or verilog) with the port `from` of the module `module` renamed `to` in the
  *  instances of the module and its component declarations: { text, count, wildcards } (count: the associations renamed;
@@ -30,7 +30,7 @@ export function renamePortInSource(text, lang, module, from, to) {
   const flags = lang === 'vhdl' ? 'gi' : 'g';
   if (lang === 'vhdl') {
     // an instance (label : [entity lib.]m | label : component m) then its port map; a component declaration's port
-    const inst = new RegExp(`(:\\s*(?:entity\\s+\\w+\\s*\\.\\s*|component\\s+)?)${esc(module)}\\b(\\s*\\(\\s*\\w+\\s*\\))?`, 'gi');
+    const inst = new RegExp(`(:\\s*(?:entity\\s+\\w+\\s*\\.\\s*|component\\s+)?)${escRegExp(module)}\\b(\\s*\\(\\s*\\w+\\s*\\))?`, 'gi');
     for (let m; (m = inst.exec(c));) {
       const pm = /\bport\s+map\s*\(/i, rest = c.slice(m.index + m[0].length);
       const stop = rest.search(/;/);
@@ -40,7 +40,7 @@ export function renamePortInSource(text, lang, module, from, to) {
       const end = closing(c, open);
       if (end > 0) spans.push([open, end, 'map']);
     }
-    const comp = new RegExp(`\\bcomponent\\s+${esc(module)}\\b`, 'gi');
+    const comp = new RegExp(`\\bcomponent\\s+${escRegExp(module)}\\b`, 'gi');
     for (let m; (m = comp.exec(c));) {
       const rest = c.slice(m.index + m[0].length), endComp = rest.search(/\bend\s+component\b/i);
       const at = rest.search(/\bport\s*\(/i);
@@ -51,7 +51,7 @@ export function renamePortInSource(text, lang, module, from, to) {
     }
   } else {
     // m [#(…)] u1 [range] (…)
-    const inst = new RegExp(`\\b${esc(module)}\\s*(#\\s*\\()?`, 'g');
+    const inst = new RegExp(`\\b${escRegExp(module)}\\s*(#\\s*\\()?`, 'g');
     for (let m; (m = inst.exec(c));) {
       let i = m.index + m[0].length;
       if (m[1]) { const e = closing(c, i - 1); if (e < 0) continue; i = e; }
@@ -64,7 +64,7 @@ export function renamePortInSource(text, lang, module, from, to) {
   }
   if (!spans.length) return { text: src, count: 0, wildcards: 0 };
   const wildcards = spans.filter(([a, b, kind]) => kind === 'conn' && /\.\s*\*/.test(c.slice(a, b))).length;
-  const word = lang === 'vhdl' ? `(?<![\\w.])${esc(from)}(?![\\w])` : `\\.\\s*${esc(from)}(?![\\w])`;
+  const word = lang === 'vhdl' ? `(?<![\\w.])${escRegExp(from)}(?![\\w])` : `\\.\\s*${escRegExp(from)}(?![\\w])`;
   const RULE = {
     map: new RegExp(`${word}(?=\\s*(?:\\([^()]*\\)\\s*)?=>)`, flags),
     decl: new RegExp(`${word}(?=\\s*[,:])`, flags),
