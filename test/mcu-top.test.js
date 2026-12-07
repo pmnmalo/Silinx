@@ -38,9 +38,9 @@ test('#7197 set_top on a Pico\'s .py: its program, its firmware; again: already;
 
 test('#7197 set_top on an Arduino\'s sketch: its .hex named after it', async () => {
   await ok('new_project_from_example', { example: 'blinky-arduino', name: 'at' });
-  assert.equal(firmware('at'), 'uno/blinky.hex');
+  assert.equal(firmware('at'), 'uno/build/blinky.hex');
   assert.equal((await ok('set_top', { project: 'at', top: 'uno/blinky.ino' })).text, 'at: uno/blinky.ino is already uno\'s program.');
   await ok('write_file', { project: 'at', path: 'uno/other.ino', text: 'void setup() {}\nvoid loop() {}\n' });
-  assert.equal((await ok('set_top', { project: 'at', top: 'uno/other.ino' })).data.firmware, 'uno/other.hex');
-  assert.equal(firmware('at'), 'uno/other.hex');
+  assert.equal((await ok('set_top', { project: 'at', top: 'uno/other.ino' })).data.firmware, 'uno/build/other.hex');
+  assert.equal(firmware('at'), 'uno/build/other.hex');
 });

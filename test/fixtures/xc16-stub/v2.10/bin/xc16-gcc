@@ -3,9 +3,9 @@
 // the node's build folder: -mcpu=24FJ1024GB610, -omf=elf, -T an existing linker script and -o out/<id>.elf needed; each
 // `#error X` / `#warning X` line of a C file said as gcc says it (its path as given, line and column), each `.error "X"`
 // of an assembly file as the assembler does (file:line: Error: X), a `//stub-link-error` line as the linker's Link
-// Error; exit 1 on an error, else the .elf (a stand-in: the uart-fpga-pic24 example's .hex, for xc16-bin2hex; with a
-// `//stub-jtag-on` line, its FICD word left out, the JTAG port on, #6027; a `//stub-crash` line, two lines no parser
-// knows and exit 3, #6262; a `//stub-fixture <name>` line, a real XC16 ELF of test/fixtures/<name>, #7069); the linker's
+// Error; exit 1 on an error, else the .elf (a stand-in: ../../lcd_uart.hex, the uart-fpga-pic24 example's program as it
+// shipped until #7787, for xc16-bin2hex; with a `//stub-jtag-on` line, its FICD word left out, the JTAG port on, #6027;
+// a `//stub-crash` line, two lines no parser knows and exit 3, #6262; a `//stub-fixture <name>` line, a real XC16 ELF of test/fixtures/<name>, #7069); the linker's
 // map (-Map=, its data memory's total as xc16-ld writes it, #6542). Try it's build
 // (#6652): -c and the link of its objects (../try-stub.mjs). Its arguments are written to xc16-gcc.json in its folder
 // (Try it's: each run's, appended to xc16-gcc.runs, one a line).
@@ -50,7 +50,7 @@ if (objects.length) {
 }
 if (crash) { console.error('stub: first'); console.error('stub: second'); process.exit(3); }
 if (link) { console.error('/opt/microchip/xc16/v2.10/bin/bin/elf-ld: Link Error: Could not allocate section .nbss, size = 9000 bytes, attributes = bss near'); process.exit(255); }
-const hex = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../../../../examples/uart-fpga-pic24/pic/lcd_uart.hex');
+const hex = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../lcd_uart.hex');
 const text = fs.readFileSync(hex, 'utf8');
 fs.writeFileSync(opt('-o'), jtagOn ? text.replace(/^:047E5000[0-9A-F]+\n/m, '') : text);
 // (the linker's map: its memory usage's totals, as xc16-ld writes them)

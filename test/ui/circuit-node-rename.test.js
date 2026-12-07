@@ -38,7 +38,7 @@ uiTest('#6683 a board\'s node renamed in its Properties on the bench: its folder
   const onDisk = async (label) => {
     for (let t = Date.now(); Date.now() - t < 15000; await new Promise((r) => setTimeout(r, 100))) {
       const b = JSON.parse(await readWs(env, 'BenchRename', BENCH_PATH)), f = await tree();
-      if (b.parts.find((p) => p.id === 'M1').label === label && f.includes(`${label}/hello.hex`)) return b;
+      if (b.parts.find((p) => p.id === 'M1').label === label && f.includes(`${label}/hello.asm`)) return b;
     }
     assert.fail(`the bench and the folder saved as ${label}`);
   };
@@ -63,23 +63,23 @@ uiTest('#6683 a board\'s node renamed in its Properties on the bench: its folder
   // renamed: its label, its firmware's path, its cable's end; its folder moved when saved (on its own, then Save All)
   await setId('avr');
   await page.waitFor(() => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.id === 'M1').label === 'avr', [], { what: 'renamed' });
-  assert.equal((await uno()).firmware, 'avr/hello.hex');
+  assert.equal((await uno()).firmware, 'avr/build/hello.hex');
   assert.deepEqual(await cable(), ['avr.Serial fpga.uart']);
   await onDisk('avr');
   // Undo: uno again, its folder back when saved; Redo: avr
   await ed(() => window.Silinx.active.circuitEditor.undo());
   assert.equal((await uno()).label, 'uno');
-  assert.equal((await uno()).firmware, 'uno/hello.hex');
+  assert.equal((await uno()).firmware, 'uno/build/hello.hex');
   assert.deepEqual(await cable(), ['uno.Serial fpga.uart']);
   await onDisk('uno');
   await ed(() => window.Silinx.active.circuitEditor.redo());
   assert.equal((await uno()).label, 'avr');
   assert.equal(await ed(() => window.SilinxApp.saveAll()), true);
   const saved = await onDisk('avr');
-  assert.equal(saved.parts.find((p) => p.id === 'M1').firmware, 'avr/hello.hex');
+  assert.equal(saved.parts.find((p) => p.id === 'M1').firmware, 'avr/build/hello.hex');
   assert.deepEqual(saved.cables.map((c) => [c.a, c.b].join(' ')), ['avr.Serial fpga.uart']);
   const files = await tree();
-  for (const f of ['avr/hello.asm', 'avr/hello.hex']) assert.ok(files.includes(f), f);
+  for (const f of ['avr/hello.asm']) assert.ok(files.includes(f), f);
   assert.deepEqual(files.filter((f) => f.startsWith('uno/')), []);
   await page.waitFor(() => !document.querySelector('.doc-tab.dirty, .tab.dirty'), [], { what: 'saved' }).catch(() => null);
   assert.deepEqual(await ed(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /Folder|follow/.test(l))), [

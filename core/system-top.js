@@ -9,7 +9,7 @@
 import { systemsOn, SYSTEMS_OFF } from './build-channel.js';
 import { asSystemProject, isSystemProject, isDesignOnly } from './project-kind.js';
 import { changeNode, NODE_KIND_NAMES } from './system-edit.js';
-import { nodeOfPath } from './system-layout.js';
+import { nodeOfPath, builtFirmwarePath } from './system-layout.js';
 import { mcuBoard } from './system-doc.js';
 
 
@@ -45,7 +45,8 @@ const TOPS = {
   mcu: (sys, n, mod, file) => {
     const fw = programFirmware(n, file);
     if (fw.error) return fw;
-    if (n.firmware === fw.firmware) return { system: null, node: n.id, text: `${file} is already ${n.id}'s program` };
+    // (its firmware named so, in build/ or beside its sources as before #7787: its build picks the program by that name)
+    if (n.firmware === fw.firmware || String(n.firmware).split('/').pop() === fw.firmware.split('/').pop()) return { system: null, node: n.id, text: `${file} is already ${n.id}'s program` };
     const r = changeNode(sys, n.id, { firmware: fw.firmware });
     return r.error ? r : { system: r.system, node: n.id, firmware: fw.firmware, text: `${file} is now ${n.id}'s program, its top (its firmware ${fw.firmware})` };
   },
@@ -57,7 +58,9 @@ export function programFirmware(n, file) {
   const kinds = mcuBoard(n.board)?.firmwares ?? [];
   const py = kinds.includes('py'), name = String(file).split('/').pop();
   if (py ? !/\.py$/i.test(name) : !/\.(ino|c|cpp|s|asm)$/i.test(name)) return { error: `${file} is no program of ${n.id} (${py ? 'a MicroPython .py' : 'an .ino, a C or C++ source, or an assembly program'})` };
-  return { firmware: py ? file : `${file.slice(0, file.length - name.length)}${name.replace(/\.\w+$/, '')}.${kinds[0] || 'hex'}` };
+  // (a .hex in the node's build/, #7787, as its build names it: core/system-layout.js builtFirmwarePath)
+  const ext = kinds[0] || 'hex', base = name.replace(/\.\w+$/, '');
+  return { firmware: py ? file : ext === 'hex' ? builtFirmwarePath(n.id, base) : `${file.slice(0, file.length - name.length)}${base}.${ext}` };
 }
 
 /**

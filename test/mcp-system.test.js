@@ -122,7 +122,7 @@ test('#4700 #6590 a System edited on its bench by edit_circuit: operations in or
     'c1: a cable from mcu.Serial to fpga.uart', 'WARNING: M1 (Arduino Uno) joins nothing', 'Process "Check Circuit" of bench.circ.json completed successfully with 1 warning(s).']);
   const warn = "c1: mcu's D1, a 5 V output, drives fpga's rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards";
   const c = await ok('check_drawing', { project: 'eb', file: B });
-  assert.deepEqual(c.text.split('\n').filter(l => /^(node|link|WARNING|Process)/.test(l)), ['node uno: Arduino Uno, firmware uno/hello.hex, in C', 'node fpga: FPGA, module uart on basys2-250, in VHDL',
+  assert.deepEqual(c.text.split('\n').filter(l => /^(node|link|WARNING|Process)/.test(l)), ['node uno: Arduino Uno, firmware uno/build/hello.hex, in C', 'node fpga: FPGA, module uart on basys2-250, in VHDL',
     'node mcu: Arduino Uno, firmware (none), in C', 'node bench: the bench, circuit bench.circ.json', 'link c1: UART mcu.Serial ↔ fpga.uart', `WARNING: ${warn}`, 'Process "Check Bench" of bench.circ.json completed successfully with 1 warning(s).']);
   assert.deepEqual(c.data.warnings, [{ message: warn, item: 'c1' }]);
   // one refused: nothing written, and why

@@ -78,7 +78,7 @@ uiTest('#5874 New Project from clock-pic24: its summary, the project on the Expl
   assert.deepEqual([r.project.board, r.project.profile], ['explorer-1632', 'embedded']);
   // (its source before the firmware made from it, #6314)
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].map(e => e.textContent).join() === 'ClockEx,pic,clock.asm,clock.hex', [], { what: 'its rows' });   // (its board on its bench, #6477, holding it alone: no row of its own, #6569)
-  assert.ok((await page.consoleText()).includes('Single device project \'ClockEx\' made from the example clock-pic24 for the Explorer 16/32: its firmware pic/clock.hex.'));
+  assert.ok((await page.consoleText()).includes('Single device project \'ClockEx\' made from the example clock-pic24 for the Explorer 16/32: its firmware pic/build/clock.hex.'));
   assert.deepEqual(await warnings(page), []);
 });
 
@@ -86,7 +86,7 @@ uiTest('#5874 New Project from each of the Explorer 16/32\'s other examples: bli
   for (const d of ['blinky', 'traffic', 'stopwatch', 'lock']) {
     const r = await make(page, { name: `${d}Ex`, example: `${d}-pic24`, tab: `${d}.asm` });
     assert.equal(r.project.board, 'explorer-1632', d);
-    assert.ok((await page.consoleText()).includes(`Single device project '${d}Ex' made from the example ${d}-pic24 for the Explorer 16/32: its firmware pic/${d}.hex.`), d);
+    assert.ok((await page.consoleText()).includes(`Single device project '${d}Ex' made from the example ${d}-pic24 for the Explorer 16/32: its firmware pic/build/${d}.hex.`), d);
   }
   assert.deepEqual(await warnings(page), []);
 });
@@ -99,7 +99,7 @@ uiTest('#5874 in Portuguese: Start from\'s examples, the summary\'s template, th
     await cancel(page, L.pt);
     const r = await make(page, { name: 'LockPt', example: 'lock-pic24', tab: 'lock.asm', l: L.pt });
     assert.ok(r.summary.includes('lock-pic24'), r.summary);
-    await page.waitFor(() => /Projeto de dispositivo único 'LockPt' criado a partir do exemplo lock-pic24 para a Explorer 16\/32: o seu firmware pic\/lock\.hex\./.test(window.__console()), [], { what: 'its line' });
+    await page.waitFor(() => /Projeto de dispositivo único 'LockPt' criado a partir do exemplo lock-pic24 para a Explorer 16\/32: o seu firmware pic\/build\/lock\.hex\./.test(window.__console()), [], { what: 'its line' });
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

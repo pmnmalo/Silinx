@@ -11,7 +11,7 @@
       "x": 0,
       "y": 0,
       "label": "g2et",
-      "firmware": "g2et/g2et.hex",
+      "firmware": "g2et/build/g2et.hex",
       "lang": "c",
       "interfaces": [
         {

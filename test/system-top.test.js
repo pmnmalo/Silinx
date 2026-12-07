@@ -79,9 +79,9 @@ test('#7197 a microcontroller\'s program as its top: its firmware built from it 
     { id: 'pico', kind: 'mcu', board: 'pico', firmware: 'pico/main.py', lang: 'micropython', interfaces: [] },
     { id: 'term', kind: 'terminal', interfaces: [] }] };
   const a = nodeTop(sys, null, 'uno/lab.ino');
-  assert.deepEqual([a.node, a.firmware, a.text, a.system.nodes[0].firmware], ['uno', 'uno/lab.hex', 'uno/lab.ino is now uno\'s program, its top (its firmware uno/lab.hex)', 'uno/lab.hex']);
+  assert.deepEqual([a.node, a.firmware, a.text, a.system.nodes[0].firmware], ['uno', 'uno/build/lab.hex', 'uno/lab.ino is now uno\'s program, its top (its firmware uno/build/lab.hex)', 'uno/build/lab.hex']);
   assert.equal(sys.nodes[0].firmware, 'uno/blink.hex', 'the System given unchanged');
-  assert.equal(nodeTop(sys, null, 'uno/asm/blink.asm').firmware, 'uno/asm/blink.hex', 'in a folder of its own');
+  assert.equal(nodeTop(sys, null, 'uno/asm/fast.asm').firmware, 'uno/build/fast.hex', 'in a folder of its own: its .hex in the node\'s build/ (#7787)');
   assert.deepEqual(nodeTop(sys, null, 'uno/blink.asm'), { system: null, node: 'uno', text: 'uno/blink.asm is already uno\'s program' });
   assert.equal(nodeTop(sys, null, 'pico/app.py').system.nodes[1].firmware, 'pico/app.py');
   assert.deepEqual(nodeTop(sys, null, 'pico/main.py'), { system: null, node: 'pico', text: 'pico/main.py is already pico\'s program' });
@@ -89,6 +89,6 @@ test('#7197 a microcontroller\'s program as its top: its firmware built from it 
   assert.deepEqual(nodeTop(sys, null, 'uno/notes.txt'), { error: 'uno/notes.txt is no program of uno (an .ino, a C or C++ source, or an assembly program)' });
   assert.deepEqual(nodeTop(sys, null, 'term/x.py'), { error: '\'term/x.py\' is in the folder of term, a Serial terminal node: only an FPGA node has a top module, a microcontroller a program' });
   // (a PIC24's C, an STM32's: their .hex, their .elf)
-  assert.deepEqual(programFirmware({ id: 'pic', board: 'explorer-1632' }, 'pic/main.c'), { firmware: 'pic/main.hex' });
+  assert.deepEqual(programFirmware({ id: 'pic', board: 'explorer-1632' }, 'pic/main.c'), { firmware: 'pic/build/main.hex' });
   assert.deepEqual(programFirmware({ id: 'st', board: 'nucleo-f401re' }, 'st/main.c'), { firmware: 'st/main.elf' });
 });

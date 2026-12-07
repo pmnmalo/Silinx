@@ -125,12 +125,12 @@ test('#7604 change_device: its refusals', async () => {
 test('#7604 change_device: a processor board, another of its type; its name, folder and cable following; a single device project\'s board too', async () => {
   await ok('new_project_from_example', { example: 'uart-avr', name: 'Pa' });
   const r = await ok('change_device', { project: 'Pa', device: 'uno', board: 'arduino-nano' });
-  assert.equal(r.text, ['uno: its Arduino Uno the Arduino Nano now, where it was', 'folder uno/ renamed nano/', 'nano: its program nano/hello.hex kept'].join('\n'));
+  assert.equal(r.text, ['uno: its Arduino Uno the Arduino Nano now, where it was', 'folder uno/ renamed nano/', 'nano: its program nano/build/hello.hex kept'].join('\n'));
   assert.deepEqual([r.data.device, r.data.board, r.data.warnings], ['nano', 'arduino-nano', []]);
   const m = await bench('Pa');
   assert.deepEqual(m.parts.find((p) => p.label === 'nano').type, 'arduino-nano');
   assert.deepEqual(m.cables, [{ id: 'serial', a: 'nano.Serial', b: 'fpga.uart' }]);
-  assert.ok((await P.fileTree('Pa')).includes('nano/hello.hex'));
+  assert.ok((await P.fileTree('Pa')).includes('nano/hello.asm'));
   // (its bench checked: no new warning)
   assert.doesNotMatch((await ok('check_drawing', { project: 'Pa', file: 'bench.circ.json' })).text, /ERROR/);
   // (a single device project: its silinx.json's board the new one, its folder renamed)

@@ -18,6 +18,7 @@ import { readSystem, systemFileOf } from '../core/system-doc.js';
 import { psOfBoard } from '../core/zynq-ps.js';
 import { isPic24 } from '../core/xc16-compile.js';
 import { Explorer1632, Pic24Node } from '../packages/silinx-pic24/src/index.js';
+import { assemblePic24Node, nodePic24Assembly } from '../core/pic24-asm-node.js';
 import { localPsProgram } from '../web/js/api-local-ps.js';
 
 const tmp = await scratchEnv('silinx-examples-compilers-');
@@ -140,6 +141,14 @@ test('#5904 clang\'s and arm-none-eabi-gcc\'s ELF of every Zynq example: the sam
 
 // what the Explorer 16/32 shows of a .hex run: the USB-UART's text, the LCD, the LEDs at 40 ms, then at 120 ms with
 // characters typed on the terminal at 50 ms; the emulator's warnings (no XC16 needed: the examples' own .hex too, #6102)
+// (an example's own .hex: its .asm built by Silinx's PIC24 assembler, as a run builds it, #7787: none shipped)
+function ownHex(ex, n) {
+  const files = fs.readdirSync(path.join(EX, ex, n.id)).map(f => `${n.id}/${f}`);
+  const prog = nodePic24Assembly(n, files);
+  const r = assemblePic24Node(n, prog, fs.readFileSync(path.join(EX, ex, prog.main), 'utf8'));
+  assert.equal(r.ok, true, `${ex}: ${r.error}`);
+  return r.hex;
+}
 function board(hex) {
   const node = new Pic24Node({ hex });
   const b = new Explorer1632(node.device);
@@ -157,7 +166,7 @@ function board(hex) {
 
 test('#6102 every PIC24 example\'s own .hex runs on silinx-pic24 with no warning and shows something (with no XC16): the uart-fpga-pic24 example text, its LCD, its LEDs; the Explorer\'s own its LCD and LEDs, no text', () => {
   const seen = PIC24.map(([ex, n]) => {
-    const r = board(fs.readFileSync(path.join(EX, ex, n.firmware), 'utf8'));
+    const r = board(ownHex(ex, n));
     assert.deepEqual(r.said, [], `${ex}: no warning`);
     assert.ok(shows(r), `${ex}: it shows something`);
     return [ex, r.seen[1].text.length > 0, !!r.seen[1].lcd.join('').trim(), r.seen[1].leds.length > 0];
@@ -171,7 +180,7 @@ test('#6019 every PIC24 example\'s program built by XC16 with its exact warnings
   for (const [ex, n] of PIC24) {
     const name = `${ex}-fw`;
     await P.createProject({ name, template: ex });
-    const model = fs.readFileSync(path.join(P.projectDir(name), n.firmware), 'utf8');
+    const model = ownHex(ex, n);
     // (an assembly program in xc16-as's syntax, a .asm: XC16's assembly is a .s)
     const dir = path.join(P.projectDir(name), n.id);
     for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.asm'))) {

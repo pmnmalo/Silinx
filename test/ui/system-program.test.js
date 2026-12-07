@@ -14,6 +14,7 @@ import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { browserEdition } from './browser-edition.mjs';
 import { ROOT, makeBit } from '../server-helpers.js';
+import { avrAssemble } from '../../core/avr-asm.js';
 
 const USB = path.join(ROOT, 'test/fixtures/usb-devices-stub/usb-devices');
 const CLI = path.join(ROOT, 'test/fixtures/arduino-cli-stub/arduino-cli');
@@ -41,16 +42,25 @@ const press = (page, label) => page.eval((label) => [...document.querySelectorAl
 const FAKE_SERIAL = async () => {
   const { Optiboot, simulatedPort } = await import('/core/stk500-sim.js');
   const { readIntelHex } = await import('/core/avr-firmware.js');
-  const r = readIntelHex(await (await fetch(`/api/projects/${encodeURIComponent(window.SilinxApp.S.project.name)}/file?path=uno/hello.hex`)).text());
+  const r = readIntelHex(await (await fetch(`/api/projects/${encodeURIComponent(window.SilinxApp.S.project.name)}/file?path=uno/build/hello.hex`)).text());
   window.__fw = { bytes: r.bytes.subarray(0, r.size), size: r.size };
   window.__boot = new Optiboot();
   window.__port = simulatedPort(window.__boot);
   Object.defineProperty(navigator, 'serial', { configurable: true, value: { async requestPort(o) { window.__asked = o; return window.__port; } } });
 };
 
+// the uart-avr example's Uno built (the examples ship no .hex since #7787): its hello.asm assembled by Silinx's assembler,
+// written where its build writes it, with no build's record (a firmware given: Program builds nothing first)
+const built = (name) => {
+  const dir = path.join(env.server.workspace, name, 'uno');
+  fs.mkdirSync(path.join(dir, 'build'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'build/hello.hex'), avrAssemble(fs.readFileSync(path.join(dir, 'hello.asm'), 'utf8')).hex);
+};
+
 uiTest('#5489 Program All and Program Node: the FPGA, then the Uno on the board picked; Skip; Portuguese; the browser edition', E, async (page) => {
   if (process.platform === 'win32') return;   // (the stand-ins are scripts run by their #! line)
   await makeProject(env, { name: 'SysProg', template: 'uart-avr' });
+  built('SysProg');
   // (its Uno's .hex given: no .asm to assemble, #5933, as test/system-program-server.test.js's)
   await env.server.api('DELETE', `/api/projects/SysProg/file?path=${encodeURIComponent('uno/hello.asm')}`);
   const bit = path.join(env.server.workspace, 'SysProg/build/nodes/fpga/build');
@@ -76,9 +86,9 @@ uiTest('#5489 Program All and Program Node: the FPGA, then the Uno on the board 
   await page.waitConsole(/^Process "Program All" completed successfully$/m, { timeout: 60000 });
   let all = await lines(page);
   // (each board in turn, what its programmer said, arduino-cli's too, then the summary, #6651)
-  const order = ['System node fpga: programming build/nodes/fpga/build/uart.bit.', 'System node fpga: programmed.', 'System node uno: programming uno/hello.hex.', 'avrdude: 2 bytes of flash verified', 'System node uno: programmed.',
+  const order = ['System node fpga: programming build/nodes/fpga/build/uart.bit.', 'System node fpga: programmed.', 'System node uno: programming uno/build/hello.hex.', 'avrdude: 2 bytes of flash verified', 'System node uno: programmed.',
     'Program summary (each board in turn):', '  fpga: programmed, build/nodes/fpga/build/uart.bit by djtgcfg on USB 1443:0007, serial D1 (Digilent USB Device)',
-    '  uno: programmed, uno/hello.hex by arduino-cli upload on USB 2341:0043, serial B2 (port /dev/cu.usbmodem102)',
+    '  uno: programmed, uno/build/hello.hex by arduino-cli upload on USB 2341:0043, serial B2 (port /dev/cu.usbmodem102)',
     'Program: 2 node(s) programmed (fpga, uno), 0 failed, 0 not programmed.'];
   assert.deepEqual(all.filter((l) => order.includes(l)), order, all.join('\n'));
   assert.deepEqual(all.filter((l) => /^(WARNING|ERROR)/.test(l)), [
@@ -107,14 +117,14 @@ uiTest('#5489 Program All and Program Node: the FPGA, then the Uno on the board 
   await page.waitConsole(/^Process failed: the System node\(s\) fpga not programmed$/m, { timeout: 30000 });
   all = await lines(page);
   const web = ['ERROR: System node fpga: not programmed: an FPGA node of a System is programmed by the local server for now (the browser edition programs an FPGA project\'s board)',
-    'System node uno: loading uno/hello.hex (HEX bytes) on USB 2341:0043 through its bootloader (STK500, 115200 baud, Web Serial).'];
+    'System node uno: loading uno/build/hello.hex (HEX bytes) on USB 2341:0043 through its bootloader (STK500, 115200 baud, Web Serial).'];
   const n = await page.eval(() => window.__fw.size);
   assert.deepEqual(all.filter((l) => /^(ERROR: System node|System node uno: |Program: )/.test(l)).slice(-6), [web[0], web[1].replace('HEX', n),
     `System node uno: ${Math.ceil(n / 128)} page(s) written.`, `System node uno: ${Math.ceil(n / 128)} page(s) verified.`,
     `System node uno: programmed (${n} bytes, ${Math.ceil(n / 128)} page(s) of 128, verified); its program runs.`, 'Program: 1 node(s) programmed (uno), 0 failed, 1 not programmed (fpga).']);
   // (its summary, #6651)
   assert.deepEqual(all.slice(all.lastIndexOf('Program summary (each board in turn):'), all.lastIndexOf('Program summary (each board in turn):') + 3), ['Program summary (each board in turn):',
-    `  fpga: not programmed: ${web[0].replace(/^ERROR: System node fpga: not programmed: /, '')}`, '  uno: programmed, uno/hello.hex by Web Serial (its bootloader)']);
+    `  fpga: not programmed: ${web[0].replace(/^ERROR: System node fpga: not programmed: /, '')}`, '  uno: programmed, uno/build/hello.hex by Web Serial (its bootloader)']);
   assert.deepEqual(await page.eval(() => [window.__boot.started, [...window.__boot.flash.subarray(0, window.__fw.size)].join() === [...window.__fw.bytes].join(), window.__port.opens[0].baudRate]), [1, true, 115200]);
   await page.eval(browserEdition, false);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
@@ -125,6 +135,7 @@ uiTest('#5448 Program Node of an Uno the local server does not see: Web Serial c
   fs.writeFileSync(path.join(dir, 'arduino-ports.json'), '[]');
   fs.writeFileSync(path.join(dir, 'usb-devices.json'), '[]');
   await makeProject(env, { name: 'SysWeb', template: 'uart-avr' });
+  built('SysWeb');
   await page.openProject('SysWeb');
   await page.leftTab('design');
   // (the project its bench, its top row, #6834, #6877)
@@ -160,6 +171,7 @@ uiTest('#6236 an untrusted project\'s Program Node and Program All refused befor
   fs.writeFileSync(path.join(dir, 'arduino-ports.json'), '[]');
   fs.writeFileSync(path.join(dir, 'usb-devices.json'), '[]');
   await makeProject(env, { name: 'SysTrust', template: 'uart-avr' });
+  built('SysTrust');
   // (marked as from outside, as an import marks it)
   const file = path.join(env.server.workspace, 'SysTrust/silinx.json');
   fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, 'utf8')), trusted: false }, null, 2));

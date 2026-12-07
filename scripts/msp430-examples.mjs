@@ -10,7 +10,8 @@
 // are the MSP430's; board.c holds each LaunchPad's clock (8 MHz), inputs and UART. Each example: its silinx.json, its
 // bench (the board's part and the shield, each wire from a pin of its part down to a lane of its own below the shield,
 // along it, and up to the other pin), its node's folder (g2et/, fr2433/) with its C and its firmware, the .hex
-// msp430-elf-gcc builds (core/msp430-node-build.js, as the browser edition builds it).
+// msp430-elf-gcc builds (core/msp430-node-build.js, as the browser edition builds it), none shipped: built into <id>/build/
+// when it first runs or by its Build (#7787).
 // node scripts/msp430-examples.mjs writes them; test/processor-examples-msp430.test.js checks the files are what it makes.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -65,7 +66,7 @@ function at(parts, ref) {
 /** The bench of the example `n` on the board `k` (BOARDS' key). */
 function bench(n, k) {
   const b = BOARDS[k], size = partDef(b.board).size;
-  const parts = [{ id: b.id, type: b.board, x: 0, y: 0, label: k, firmware: `${k}/${k}.hex`, lang: 'c', interfaces: [{ name: b.uart, kind: 'uart', baud: 9600, frame: '8N1' }] },
+  const parts = [{ id: b.id, type: b.board, x: 0, y: 0, label: k, firmware: `${k}/build/${k}.hex`, lang: 'c', interfaces: [{ name: b.uart, kind: 'uart', baud: 9600, frame: '8N1' }] },
     ...shield(Math.ceil(size.y1) + 3)];
   // (each wire down from its first pin to a lane of its own, 5 below the lowest part, along it, up to its other pin)
   const lane0 = Math.max(...parts.slice(1).flatMap((p) => partPins(p).map((q) => q.y))) + 5;
@@ -142,7 +143,7 @@ export function msp430Examples() {
 export async function exampleHex(n, k, gcc) {
   const { nodeMsp430 } = await import('../core/system-plan.js');
   const { buildMsp430Node } = await import('../core/msp430-node-build.js');
-  const src = exampleSources(n, k), node = { id: k, kind: 'mcu', board: BOARDS[k].board, firmware: `${k}/${k}.hex` };
+  const src = exampleSources(n, k), node = { id: k, kind: 'mcu', board: BOARDS[k].board, firmware: `${k}/build/${k}.hex` };
   const prog = nodeMsp430(node, Object.keys(src).map((f) => `${k}/${f}`));
   const r = await buildMsp430Node(gcc, node, prog, async (f) => src[f.slice(k.length + 1)]);
   if (!r.ok || r.warnings) throw new Error(`${n}-${k}: ${r.error ?? 'warnings'}\n${r.lines.join('\n')}`);
@@ -159,6 +160,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { MSP430_GCC } = await import('../core/msp430-gcc-pin.js');
   process.env.SILINX_MSP430_GCC_DIR ??= path.join((await import('node:os')).tmpdir(), 'silinx-msp430-gcc-tests', MSP430_GCC.version);
   const gcc = await (await import('../server/msp430-gcc.js')).serverMsp430Gcc();
-  for (const k of Object.keys(BOARDS)) for (const n of NAMES) fs.writeFileSync(path.join(ROOT, `examples/${n}-${k}/${k}/${k}.hex`), (await exampleHex(n, k, gcc)).hex);
-  console.log(`${Object.keys(files).length} files and ${Object.keys(BOARDS).length * NAMES.length} firmwares written`);
+  // (each firmware built, its errors and warnings refused; none written: the examples ship no .hex, #7787)
+  for (const k of Object.keys(BOARDS)) for (const n of NAMES) await exampleHex(n, k, gcc);
+  console.log(`${Object.keys(files).length} files written, ${Object.keys(BOARDS).length * NAMES.length} firmwares built`);
 }

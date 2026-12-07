@@ -19,7 +19,7 @@ const BENCH = 'bench.circ.json';
 // the example's System with no I²C link yet: the Uno, the FPGA node on i2c_leds with its pins, their I²C interfaces (as
 // the System editor's + I²C made them)
 const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'i2c_avr', nodes: [
-  { id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'uno/i2c.hex', interfaces: [{ name: 'Wire', kind: 'i2c', hz: 100000 }], x: 0, y: 0 },
+  { id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'uno/build/i2c.hex', interfaces: [{ name: 'Wire', kind: 'i2c', hz: 100000 }], x: 0, y: 0 },
   { id: 'fpga', kind: 'fpga', module: 'i2c_leds', board: 'basys2', variant: '250', pins: { clk: 'B8', scl: 'B2', sda: 'A3' }, interfaces: [{ name: 'i2c1', kind: 'i2c', scl: 'scl', sda: 'sda', hz: 100000 }], x: 320, y: 0 },
 ], links: [] }, null, 2);
 const W5 = (pin, port, loc) => `c1: uno's ${pin}, a 5 V output, drives fpga's ${port} (pin ${loc}), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards`;

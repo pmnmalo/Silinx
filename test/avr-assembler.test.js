@@ -1,10 +1,11 @@
 // Silinx's AVR assembler (#5933, core/avr-asm.js) against an independent reference: every instruction form of the
 // ATmega328P assembled by GNU avr-as 2.26 (Arduino's avr-gcc 7.3.0-atmel3.6.1-arduino7, linked by avr-ld so that its
 // relative branches are resolved; jmp and call written there with byte addresses, branches with `.+n`: here their
-// avrasm2 forms) gives these words; the Arduino examples' programs assembled to their shipped .hex, byte for byte; the
+// avrasm2 forms) gives these words; the Arduino examples' programs assembled to the .hex they shipped until #7787, byte for byte; the
 // directives, the ATmega328P's names, the expressions; its errors and warnings by line.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -56,12 +57,19 @@ test('#5933 every instruction form gives avr-as\'s words', () => {
   for (const [alias, base] of Object.entries(BR)) assert.deepEqual(words([`${alias} PC-20`]), words([`${base}, PC-20`]), alias);
 });
 
-test('#5933 the Arduino examples\' programs assemble to their shipped .hex, byte for byte, with no warning', () => {
-  for (const ex of ['uart-avr/uno/hello', 'spi-avr/uno/spi', 'i2c-avr/uno/i2c', 'regs-avr/uno/regs']) {
+// (the SHA-256 of each example's .hex as it shipped until #7787, which ships none: built from its .asm)
+const SHIPPED = {
+  'uart-avr/uno/hello': '79662a4627f3c716c10880a92dd1043adf9d725f2f15b3f244e16e1ef8f72bed',
+  'spi-avr/uno/spi': '04a0785e856a6a149a84008a0b23dbe57f870fe3b21e40390c086721e54544b2',
+  'i2c-avr/uno/i2c': 'a00794e42fab6e278bf54405111afa0ed584b0ec622d65c97bab819f2f80fcc8',
+  'regs-avr/uno/regs': 'b09fdc1bbd82d55cca96a08b65f3c164e78b31bf30e920736a7ac9e63215d412',};
+
+test('#5933 the Arduino examples\' programs assemble to the .hex they shipped, byte for byte, with no warning', () => {
+  for (const ex of Object.keys(SHIPPED)) {
     const r = avrAssemble(fs.readFileSync(path.join(ROOT, 'examples', `${ex}.asm`), 'utf8'), { file: `${ex}.asm` });
     assert.deepEqual(r.errors, [], ex);
     assert.deepEqual(r.warnings, [], ex);   // no warnings
-    assert.equal(r.hex, fs.readFileSync(path.join(ROOT, 'examples', `${ex}.hex`), 'utf8'), ex);
+    assert.equal(crypto.createHash('sha256').update(r.hex).digest('hex'), SHIPPED[ex], ex);
   }
 });
 

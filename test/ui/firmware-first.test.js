@@ -24,13 +24,13 @@ const emulate = (page) => page.eval(async () => (await import('/js/system-emu-op
 const edit = (page, more) => page.eval(async (m) => { const { api } = await import('/js/api.js'); const { S } = await import('/js/app.js'); await api.writeFile(S.project.name, 'uno/hello.asm', `${await api.readFile(S.project.name, 'uno/hello.asm')}${m}`); }, more);
 // (uno alone: its serial link's other end, the FPGA, not run: the terminal here, the run's one warning)
 const WARNINGS = ['WARNING: Emulate Node uno: link serial: fpga is not run, its end uno.Serial is the terminal serial here (9600 baud, 8N1)'];
-const FIRST = 'Building uno\'s firmware first (no uno/hello.hex yet)';
+const FIRST = 'Building uno\'s firmware first (no uno/build/hello.hex yet)';
 const DONE = 'Process "Build (System node uno)" completed successfully';
 
 uiTest('#7787 Emulate Node builds a node\'s missing firmware first, then runs it, its one warning; the browser edition the same, an edited .asm built again; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'FwFirst', template: 'uart-avr' });
   const dir = path.join(env.server.workspace, 'FwFirst');
-  fs.rmSync(path.join(dir, 'uno/hello.hex'));
+  fs.rmSync(path.join(dir, 'uno/build/hello.hex'), { force: true });
   await page.openProject('FwFirst');
   // the local server's: built first by its Build, then emulated
   await emulate(page);
@@ -38,22 +38,22 @@ uiTest('#7787 Emulate Node builds a node\'s missing firmware first, then runs it
   const all = await lines(page);
   const at = all.indexOf(FIRST);
   assert.ok(at >= 0, all.join('\n'));
-  for (const l of ['System node uno: its program uno/hello.asm for arduino-uno, by Silinx\'s AVR assembler.', 'System node uno: its firmware uno/hello.hex, 148 bytes of the flash.', DONE]) assert.ok(all.indexOf(l) > at, `${l}\n${all.join('\n')}`);
-  assert.ok(fs.existsSync(path.join(dir, 'uno/hello.hex')));
+  for (const l of ['System node uno: its program uno/hello.asm for arduino-uno, by Silinx\'s AVR assembler.', 'System node uno: its firmware uno/build/hello.hex, 148 bytes of the flash.', DONE]) assert.ok(all.indexOf(l) > at, `${l}\n${all.join('\n')}`);
+  assert.ok(fs.existsSync(path.join(dir, 'uno/build/hello.hex')));
   // up to date: nothing built
   await emulate(page);
   await page.eval(() => new Promise((r) => setTimeout(r, 300)));
   assert.equal(await count(page, FIRST), 1);
   assert.equal(await count(page, DONE), 1);
   // the browser edition: its page's plan and build, the record of its build kept
-  fs.rmSync(path.join(dir, 'uno/hello.hex'));
+  fs.rmSync(path.join(dir, 'uno/build/hello.hex'), { force: true });
   await page.eval(browserEdition, true);
   try {
     await page.eval(async () => { await (await import('/js/project.js')).reloadProject(); });
     await emulate(page);
     await nth(page, FIRST, 2);
     await nth(page, DONE, 2);
-    assert.ok(fs.existsSync(path.join(dir, 'uno/hello.hex')));
+    assert.ok(fs.existsSync(path.join(dir, 'uno/build/hello.hex')));
     assert.ok(fs.existsSync(path.join(dir, 'build/nodes/uno/firmware/built-from.json')));
     // (its .asm edited since: built again, said why)
     await edit(page, '; edited\n');

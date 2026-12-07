@@ -330,8 +330,8 @@ now); with the local server, **Program** of an Arduino whose board it does not s
 ## Step by step: the uart-avr example
 
 1. New Project ▸ **Multi-device**, Example **Example: uart-avr**, Finish. Its bench opens in its component view: `uno` (an
-   Arduino Uno with `uno/hello.hex`) cabled by `serial` to `fpga` (the `uart` module on a Basys2). **Components** shows
-   the two boards as they are on the bench; select the cable for its wiring.
+   Arduino Uno with `uno/hello.asm`, assembled when it first runs) cabled by `serial` to `fpga` (the `uart` module on a
+   Basys2). **Components** shows the two boards as they are on the bench; select the cable for its wiring.
 2. In the **Simulate** task, **Simulate Bench**, then **Run 100 ms**. In the link inspector, `serial_uno` (the Arduino's
    TX to the FPGA's RX) shows `Hello from Arduino!` and `serial_fpga` (the FPGA's TX back) the same text: the FPGA echoes each byte.
 3. **Waves**: the Arduino's pins (D0 and D1, and D8 to D13, the port B its program writes), the FPGA's rx and tx, and the

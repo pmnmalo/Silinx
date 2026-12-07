@@ -140,10 +140,10 @@ test('#7533 unset_top of an FPGA board\'s top module in a multi-device project: 
   await ok('new_project_from_example', { name: 'u7533', example: 'uart-avr' });
   const sysText = () => readSystem(fs.readFileSync(path.join(P.projectDir('u7533'), BENCH), 'utf8'), { path: BENCH }).system;
   const tops = () => sysText().nodes.map(n => [n.id, n.module ?? n.firmware ?? null]);
-  assert.deepEqual(tops(), [['uno', 'uno/hello.hex'], ['fpga', 'uart'], ['bench', null]]);
+  assert.deepEqual(tops(), [['uno', 'uno/build/hello.hex'], ['fpga', 'uart'], ['bench', null]]);
   const r = await ok('unset_top', { project: 'u7533', top: 'UART' });
   assert.deepEqual([r.text, unlabelled(r.data)], ['u7533: \'UART\' is no longer fpga\'s top module: fpga has none (Set as Top Module makes one; the System uart_avr stays the project\'s top).', { project: 'u7533', top: BENCH, node: 'fpga', unset: 'UART' }]);
-  assert.deepEqual(tops(), [['uno', 'uno/hello.hex'], ['fpga', null], ['bench', null]]);
+  assert.deepEqual(tops(), [['uno', 'uno/build/hello.hex'], ['fpga', null], ['bench', null]]);
   const pj = await P.readProject('u7533');
   assert.deepEqual([pj.profile, pj.top || ''], ['system', '']);
   // refused, nothing written: no board's top now; another folder's file; a project with one top given another module

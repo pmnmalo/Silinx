@@ -7,6 +7,7 @@
 // avr-gcc's failed build leaves process.exitCode as it was (#7383).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -56,20 +57,20 @@ test('#5503 the uno node\'s sketch compiled: its .hex the node\'s firmware, its 
   assert.equal(j.status, 'ok', j.lines.join('\n'));
   assert.deepEqual(j.lines, [
     'System node uno: its sketch uno/hello.ino (1 file(s) of uno/) for arduino-uno (arduino:avr:uno), by arduino-cli, in build/nodes/uno/firmware/.',
-    'System node uno: its firmware uno/hello.hex, 2 bytes of the flash.',
+    'System node uno: its firmware uno/build/hello.hex, 2 bytes of the flash.',
     // (its memory report, #6542: the static data arduino-cli's compile says)
     'Memory of System node uno (ATmega328P, Arduino Uno):',
     '  Flash: 2 of 32256 bytes (0%)',
     '  RAM: 0 of 2048 bytes (0%), its static data (its global variables)',
   ]);
   assert.equal(hexOf(name, 'build/nodes/uno/memory.txt').split('\n')[3], 'Flash: 2 of 32256 bytes (0%)');
-  assert.equal(hexOf(name, 'uno/hello.hex'), ':02000000FFCF30\n:00000001FF\n', 'the example\'s hello.hex replaced by the sketch\'s');
-  assert.deepEqual([...readFirmware('uno/hello.hex', hexOf(name, 'uno/hello.hex')).program.slice(0, 1)], [0xcfff]);
+  assert.equal(hexOf(name, 'uno/build/hello.hex'), ':02000000FFCF30\n:00000001FF\n', 'the sketch\'s .hex');
+  assert.deepEqual([...readFirmware('uno/build/hello.hex', hexOf(name, 'uno/build/hello.hex')).program.slice(0, 1)], [0xcfff]);
   const dir = path.join(P.projectDir(name), 'build/nodes/uno/firmware');
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'args.json'), 'utf8')),
     ['compile', '--fqbn', 'arduino:avr:uno', '--warnings', 'default', '--build-path', path.join(dir, 'build'), '--output-dir', path.join(dir, 'out'), path.join(dir, 'hello')]);
   assert.equal(fs.readFileSync(path.join(dir, 'hello/hello.ino'), 'utf8'), SKETCH, 'the node\'s folder copied as a sketch');
-  assert.deepEqual(j.result, { nodes: [{ node: 'uno', hex: 'uno/hello.hex', size: 2, warnings: 0, set: false }] });
+  assert.deepEqual(j.result, { nodes: [{ node: 'uno', hex: 'uno/build/hello.hex', size: 2, warnings: 0, set: false }] });
 });
 
 test('#7197 a drawing\'s C the sketch does not call: said by the build, not built; called, nothing said', { skip: WIN }, async () => {
@@ -94,7 +95,7 @@ test('#7239 two drawings writing the same pins: said by the build', { skip: WIN 
 
 test('#5503 the compiler\'s errors and warnings: the job\'s ERROR and WARNING lines by the project\'s file, line and column; no .hex written', { skip: WIN }, async () => {
   const name = await project({ 'uno/hello.ino': '#warning check the baud\nvoid setup() {}\n', 'uno/lib/util.cpp': 'int f() {\n  #error no f yet\n}\n' });
-  const before = hexOf(name, 'uno/hello.hex');
+  const before = fs.existsSync(path.join(P.projectDir(name), 'uno/build/hello.hex'));   // (none: the example ships none, #7787)
   const j = await run(name);
   assert.equal(j.status, 'error');
   assert.deepEqual(j.lines, [
@@ -104,7 +105,7 @@ test('#5503 the compiler\'s errors and warnings: the job\'s ERROR and WARNING li
     'ERROR: System node uno: uno: its sketch did not compile (1 error(s), 1 warning(s))',
     'ERROR: the System node(s) uno failed',
   ]);
-  assert.equal(hexOf(name, 'uno/hello.hex'), before, 'the node\'s firmware as it was');
+  assert.equal(fs.existsSync(path.join(P.projectDir(name), 'uno/build/hello.hex')), before, 'no .hex written');
   // (warnings only: compiled, its warnings said)
   const w = await project({ 'uno/hello.ino': '#warning check the baud\nvoid setup() {}\n' });
   const jw = await run(w);
@@ -143,13 +144,14 @@ test('#5933 an assembly program (its folder\'s .asm, no sketch) assembled by Sil
   await writeConfig({ mode: 'silinx', paths: { 'arduino-cli': '/nowhere/arduino-cli' } });
   try {
     const name = await project({});
-    const shipped = hexOf(name, 'uno/hello.hex');
-    fs.rmSync(path.join(P.projectDir(name), 'uno/hello.hex'));
+    // (the example ships no .hex, #7787)
+    assert.ok(!fs.existsSync(path.join(P.projectDir(name), 'uno/build/hello.hex')));
     const j = await run(name);
     assert.equal(j.status, 'ok', j.lines.join('\n'));
-    assert.deepEqual(j.lines, ['System node uno: its program uno/hello.asm for arduino-uno, by Silinx\'s AVR assembler.', 'System node uno: its firmware uno/hello.hex, 148 bytes of the flash.',
+    assert.deepEqual(j.lines, ['System node uno: its program uno/hello.asm for arduino-uno, by Silinx\'s AVR assembler.', 'System node uno: its firmware uno/build/hello.hex, 148 bytes of the flash.',
       'Memory of System node uno (ATmega328P, Arduino Uno):', '  Flash: 148 of 32256 bytes (0%)', '  RAM: not known (2048 bytes): an assembly program\'s is what it uses at run time']);
-    assert.equal(hexOf(name, 'uno/hello.hex'), shipped);   // (the example's .hex, byte for byte)
+    // (the .hex the example shipped until #7787, byte for byte: its SHA-256)
+    assert.equal(crypto.createHash('sha256').update(hexOf(name, 'uno/build/hello.hex')).digest('hex'), '79662a4627f3c716c10880a92dd1043adf9d725f2f15b3f244e16e1ef8f72bed');
     // (what it was built from: the System's plan sees it up to date)
     const rec = JSON.parse(hexOf(name, 'build/nodes/uno/firmware/built-from.json'));
     assert.deepEqual(Object.keys(rec.sources), ['uno/hello.asm']);
@@ -170,7 +172,7 @@ test('#5933 an assembly program (its folder\'s .asm, no sketch) assembled by Sil
     const ok = await tool('run_process').run({ project: name, process: 'firmware', node: 'uno' });
     assert.ok(ok.text.includes('Process "firmware" of <node uno> completed successfully (Silinx\'s AVR assembler).'), ok.text);
     assert.deepEqual([ok.data.errors, ok.data.warnings], [[], []]);   // no warnings
-    assert.equal(hexOf(name, 'uno/hello.hex'), ':02000000FFCF30\n:00000001FF\n');
+    assert.equal(hexOf(name, 'uno/build/hello.hex'), ':02000000FFCF30\n:00000001FF\n');
   } finally { await writeConfig({ mode: 'silinx', paths: { 'arduino-cli': STUB } }); }
 });
 
@@ -207,7 +209,7 @@ test('#5934 no arduino-cli: Silinx\'s avr-gcc compiles a sketch, its .hex read a
     const j = await waitJob(jobs, (await startFirmwareCompile(name, { node: 'uno' })).id, { timeoutMs: 280000 });
     assert.equal(j.status, 'ok', j.lines.join('\n'));
     assert.deepEqual(j.lines.filter(l => /^(ERROR|WARNING)/.test(l)), [], 'no warning');
-    const fw = readFirmware('uno/hello.hex', hexOf(name, 'uno/hello.hex'));
+    const fw = readFirmware('uno/build/hello.hex', hexOf(name, 'uno/build/hello.hex'));
     assert.ok(!fw.error && fw.size > 1000, `a program of the flash (${fw.size} bytes)`);
     await P.writeFile(name, 'uno/hello.ino', 'void setup() {\n  int unused = 1;\n  digitalWrit(13, HIGH);\n}\nvoid loop() {}\n');
     const e = await waitJob(jobs, (await startFirmwareCompile(name, { node: 'uno' })).id, { timeoutMs: 280000 });
@@ -224,7 +226,7 @@ test('#5934 no arduino-cli: Silinx\'s avr-gcc compiles a sketch, its .hex read a
     assert.equal(g.status, 'ok', g.lines.join('\n'));
     assert.deepEqual(g.lines.filter(l => /^(ERROR|WARNING)/.test(l)), [], 'no warning');
     assert.equal(g.lines.find(l => /its sketch/.test(l)), 'System node uno: its sketch uno/uno.ino (2 file(s) of uno/) for arduino-uno, by Silinx\'s avr-gcc 7.3.0 (Arduino\'s toolchain in WebAssembly, @silinx/avr-gcc 0.1.0).');
-    assert.ok(!readFirmware('uno/hello.hex', hexOf(d, 'uno/hello.hex')).error);
+    assert.ok(!readFirmware('uno/build/hello.hex', hexOf(d, 'uno/build/hello.hex')).error);
   } finally { await writeConfig({ mode: 'silinx', paths: { 'arduino-cli': STUB } }); }
 });
 

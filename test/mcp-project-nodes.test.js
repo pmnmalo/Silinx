@@ -32,11 +32,11 @@ async function call(name, args = {}) {
 test('#5414 project_info of a multi-device project: its nodes, each with its board, module and files, its folder\'s (#5488), an FPGA\'s VHDL standard (#7544); a line of them', async () => {
   await P.createProject({ name: 'ua', template: 'uart-avr' });
   const r = await call('project_info', { project: 'ua' });
-  assert.deepEqual(r.data.nodes, [{ id: 'uno', kind: 'mcu', board: 'arduino-uno', module: null, lang: 'c', files: ['uno/hello.hex'], folder: 'uno', inFolder: ['uno/hello.asm', 'uno/hello.hex'] },
+  assert.deepEqual(r.data.nodes, [{ id: 'uno', kind: 'mcu', board: 'arduino-uno', module: null, lang: 'c', files: ['uno/build/hello.hex'], folder: 'uno', inFolder: ['uno/hello.asm'] },
     { id: 'fpga', kind: 'fpga', board: 'basys2', variant: '250', module: 'uart', lang: 'vhdl', vhdlStandard: '2008', files: ['fpga/uart.ucf'],
     folder: 'fpga', inFolder: ['fpga/debounce.vhd', 'fpga/sevenseg.vhd', 'fpga/uart.ucf', 'fpga/uart.vhd', 'fpga/uart_rx.vhd', 'fpga/uart_tx.vhd'] },
     { id: 'bench', kind: 'circuit', board: null, module: null, files: ['bench.circ.json'] }]);   // (the bench's at the root: no folder of its own, #7426)
-  assert.ok(r.text.split('\n').includes('  nodes: uno (mcu, arduino-uno: uno/hello.hex; uno/: 2 file(s)); fpga (fpga, basys2: module uart: fpga/uart.ucf; fpga/: 6 file(s)); bench (circuit: bench.circ.json)'), r.text);
+  assert.ok(r.text.split('\n').includes('  nodes: uno (mcu, arduino-uno: uno/build/hello.hex; uno/: 1 file(s)); fpga (fpga, basys2: module uart: fpga/uart.ucf; fpga/: 6 file(s)); bench (circuit: bench.circ.json)'), r.text);
 });
 
 test('#5414 project_info of an FPGA project and of a design project: its one node (no implicit one, #7200\'s step 3); no nodes line', async () => {

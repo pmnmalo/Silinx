@@ -64,13 +64,13 @@ test('#6648 the MSP430 examples: single device projects of the LaunchPad with it
     const pj = JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8'));
     assert.deepEqual([pj.name, modeOf(pj), pj.board, pj.top], [ex, 'board', BOARDS[k].board, ''], ex);
     const sys = readSystem(fs.readFileSync(path.join(dir, EX_SYS), 'utf8'), { path: SYS }).system;
-    assert.deepEqual(sys.nodes.map(x => [x.id, x.kind, x.board ?? x.circuit, x.firmware ?? null]), [[k, 'mcu', BOARDS[k].board, `${k}/${k}.hex`], ['bench', 'circuit', SYS, null]], ex);
+    assert.deepEqual(sys.nodes.map(x => [x.id, x.kind, x.board ?? x.circuit, x.firmware ?? null]), [[k, 'mcu', BOARDS[k].board, `${k}/build/${k}.hex`], ['bench', 'circuit', SYS, null]], ex);
     const m = normalizeCircuit(JSON.parse(fs.readFileSync(path.join(dir, EX_SYS), 'utf8')));
     assert.deepEqual(m.parts.map(p => p.id), [BOARDS[k].id, ...[...Array(8).keys()].map(i => `LD${i}`), ...[0, 1, 2, 3].flatMap(i => [`BTN${i}`, `RB${i}`]), 'SW0', 'SW1', 'SW2', 'SW3', 'LCD1', 'U1', 'U2'], ex);
     // (its firmware: msp430-elf-gcc's build of its C, no warning; its memory, the G2553's 512 bytes of RAM too)
     const n = ex.slice(0, ex.lastIndexOf('-'));
     const built = await exampleHex(n, k, gcc);
-    assert.equal(fs.readFileSync(path.join(dir, k, `${k}.hex`), 'utf8'), built.hex, `${ex}: its .hex msp430-elf-gcc's`);
+    assert.ok(!fs.existsSync(path.join(dir, k, `${k}.hex`)) && !fs.existsSync(path.join(dir, k, 'build')), `${ex}: no .hex shipped (#7787)`);
     assert.deepEqual(built.lines.filter(l => /^(ERROR|WARNING)/.test(l)), [], ex);
     const name = await made(ex);
     const c = await ok('check_drawing', { project: name, file: SYS });

@@ -156,7 +156,7 @@ test('#5552 XC16: each drawing with the node\'s main.c compiled with no warning,
     const j = await waitJob(jobs, (await startFirmwareCompile(name, { node: 'pic' })).id, { timeoutMs: 280000 });
     assert.equal(j.status, 'ok', j.lines.join('\n'));
     assert.deepEqual(j.lines.filter((l) => /^(ERROR|WARNING)/.test(l)), [], `${m.name}: no warning`);
-    const node = new Pic24Node({ hex: fs.readFileSync(path.join(P.projectDir(name), 'pic/lcd_uart.hex'), 'utf8') });
+    const node = new Pic24Node({ hex: fs.readFileSync(path.join(P.projectDir(name), 'pic/build/lcd_uart.hex'), 'utf8') });
     assert.equal(node.fcy, PIC24_FCY, 'its instruction clock the one main.c counts on');
     const vectors = randomVectors(m.inputs, 40, 61 + k), rows = [];
     for (let t = 0; t < vectors.length; t++) {
