@@ -236,8 +236,9 @@ The Spartan-7's XC7S50 (#6842, nextpnr-xc7 0.6.0: the Arty S7-50, the Boolean, t
 compared the same way: Silinx's open flow takes 1,185–1,258 LUTs against Vivado's 1,356–1,420, its netlist placed by
 Vivado 1,190–1,245; nextpnr's estimate is 0.75–0.93 times Vivado's timing of the same netlist on the -1 (0.83 and 0.78
 times Vivado's own flow's), slightly above it on the Arty S7's 12 MHz clock (Vivado's placement for 12 MHz), and
-0.64–0.75 times on the Urbana's -2 (0.62 times Vivado's own flow's): nextpnr seems to time the -2 with the -1's
-delays (#7111). On stopwatch Vivado advises only on its DSP48E1s' attributes (AVAL-4, REQP-31); RealDigital's XDC does
+0.74–0.89 times on the Urbana's -2 (0.72 times Vivado's own flow's), whose chip database's -2 delays are the -1's divided
+by 1.168, Vivado's -2 on the same netlists 1.168 times its -1 on the geometric mean (#7111, nextpnr-xc7 0.7.0: 0.64–0.75
+before, the -2 timed with the -1's delays). On stopwatch Vivado advises only on its DSP48E1s' attributes (AVAL-4, REQP-31); RealDigital's XDC does
 not compress the `.bit` (the part's whole, 2.2 MB, both flows').
 
 <!-- xc7-vivado-comparison: begin (scripts/xc7-vivado-compare.mjs --update) -->
@@ -290,17 +291,17 @@ not compress the `.bit` (the part's whole, 2.2 MB, both flows').
 | Boolean | micro80-fpga | 154 (+45) | 154 | 307 | 187 / 216 | 91 / 111 | 106 | 121 | 129 | RTSTAT-10 | ok |
 | Boolean | lock-fpga | 105 (+75) | 103 | 117 | 161 / 166 | 85 / 65 | 143 | 191 | 202 | RTSTAT-10 | ok |
 | Urbana | gates-fpga | 1 (+0) | 1 | 1 | 0 / 0 | 1 / 1 | – | – | – | clean | ok |
-| Urbana | breadboard-fpga | 4 (+3) | 3 | 4 | 8 / 10 | 8 / 4 | 250 | 335 | 567 | RTSTAT-10 | ok |
-| Urbana | traffic-fpga | 74 (+29) | 81 | 73 | 60 / 60 | 43 / 27 | 136 | 204 | 210 | RTSTAT-10 | ok |
-| Urbana | blinky-fpga | 79 (+53) | 85 | 86 | 96 / 96 | 53 / 42 | 193 | 262 | 307 | RTSTAT-10 | ok |
-| Urbana | pong-fpga | 243 (+127) | 228 | 240 | 266 / 266 | 139 / 122 | 121 | 184 | 217 | RTSTAT-10 | ok |
-| Urbana | stopwatch-fpga | 163 (+136) | 163 | 144 | 208 / 197 | 131 / 86 | 158 | 216 | 229 | RTSTAT-10, AVAL-4, REQP-31 | ok |
-| Urbana | clock-fpga | 147 (+133) | 135 | 118 | 164 / 164 | 104 / 78 | 141 | 202 | 256 | RTSTAT-10 | ok |
-| Urbana | vga-fpga | 116 (+44) | 110 | 135 | 58 / 63 | 63 / 50 | 137 | 192 | 211 | RTSTAT-10 | ok |
-| Urbana | isqrt-fpga | 66 (+27) | 65 | 57 | 87 / 88 | 53 / 28 | 179 | 252 | 308 | RTSTAT-10 | ok |
-| Urbana | uart-fpga | 104 (+39) | 115 | 135 | 142 / 150 | 61 / 57 | 150 | 232 | 273 | RTSTAT-10 | ok |
-| Urbana | micro80-fpga | 153 (+43) | 154 | 306 | 187 / 216 | 82 / 113 | 111 | 148 | 155 | RTSTAT-10 | ok |
-| Urbana | lock-fpga | 106 (+73) | 105 | 116 | 161 / 166 | 83 / 69 | 142 | 191 | 231 | RTSTAT-10 | ok |
+| Urbana | breadboard-fpga | 4 (+3) | 3 | 4 | 8 / 10 | 8 / 4 | 292 | 335 | 567 | RTSTAT-10 | ok |
+| Urbana | traffic-fpga | 74 (+29) | 81 | 73 | 60 / 60 | 43 / 27 | 157 | 204 | 210 | RTSTAT-10 | ok |
+| Urbana | blinky-fpga | 79 (+53) | 85 | 86 | 96 / 96 | 53 / 42 | 224 | 262 | 307 | RTSTAT-10 | ok |
+| Urbana | pong-fpga | 244 (+125) | 228 | 240 | 266 / 266 | 128 / 122 | 135 | 184 | 217 | RTSTAT-10 | ok |
+| Urbana | stopwatch-fpga | 163 (+135) | 163 | 144 | 208 / 197 | 114 / 86 | 192 | 216 | 229 | RTSTAT-10, AVAL-4, REQP-31 | ok |
+| Urbana | clock-fpga | 146 (+129) | 135 | 118 | 164 / 164 | 105 / 78 | 169 | 202 | 256 | RTSTAT-10 | ok |
+| Urbana | vga-fpga | 116 (+44) | 110 | 135 | 58 / 63 | 63 / 50 | 157 | 192 | 211 | RTSTAT-10 | ok |
+| Urbana | isqrt-fpga | 66 (+29) | 65 | 57 | 87 / 88 | 63 / 28 | 219 | 252 | 308 | RTSTAT-10 | ok |
+| Urbana | uart-fpga | 105 (+41) | 115 | 135 | 142 / 150 | 66 / 57 | 178 | 232 | 273 | RTSTAT-10 | ok |
+| Urbana | micro80-fpga | 153 (+34) | 154 | 306 | 187 / 216 | 95 / 113 | 129 | 148 | 155 | RTSTAT-10 | ok |
+| Urbana | lock-fpga | 106 (+76) | 105 | 116 | 161 / 166 | 79 / 69 | 164 | 191 | 231 | RTSTAT-10 | ok |
 <!-- xc7-vivado-comparison: end -->
 
 The MachXO2 and the MachXO3 are families of the Silinx toolchain (#6184, `src/open-flow-machxo2.js`): Yosys's `synth_lattice

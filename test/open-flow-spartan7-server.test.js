@@ -2,13 +2,17 @@
 // S7-50, RealDigital's Boolean Board (both the xc7s50csga324-1) and Urbana (the -2), from HDL to its .bit as on the Basys 3
 // (test/open-flow-xc7-server.test.js, test/xc7-examples-lib.mjs); a file of its own for its time. The Arty S7's examples'
 // display, LEDs and switches the board lacks are on its Pmods (#3709), its clock the 12 MHz oscillator; the Boolean's and the
-// Urbana's on their own (DISP1), their clock 100 MHz; the Urbana's switches, buttons and display at 2.5 V (bank 35).
+// Urbana's on their own (DISP1), their clock 100 MHz; the Urbana's switches, buttons and display at 2.5 V (bank 35). The
+// Urbana's -2 timed with the -2's delays (#7111, nextpnr-xc7 0.7.0), faster than the Boolean's -1.
 import test from 'node:test';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import assert from 'node:assert/strict';
 import { openStatus } from '../server/open-flow.js';
 import { openFlowDevice } from '../packages/silinx-fpga/src/parts.js';
-import { XC7_TARGETS, SPARTAN7_BOARDS, targetName } from './examples-lib.mjs';
-import { xc7ExampleTests } from './xc7-examples-lib.mjs';
+import { XC7_TARGETS, SPARTAN7_BOARDS, targetName, exampleProject } from './examples-lib.mjs';
+import { xc7ExampleTests, run } from './xc7-examples-lib.mjs';
 
 const TARGETS = XC7_TARGETS.filter(t => SPARTAN7_BOARDS.includes(t.board));
 // each board's part: its slices and their registers, its pins (the CSGA324's 210), its .bit's name and ID code, its frames
@@ -32,7 +36,7 @@ test('#6842 openStatus: the Spartan-7\'s XC7S50 in its CSGA324 (-1 and -2) has i
 });
 
 // each example's LUTs, registers and frequency (MHz, nextpnr's estimate, router2, seed 1) on each board, measured with
-// @silinx/nextpnr-himbaechel-xc7 0.6.0 (#6842), held as the Basys 3's are (#3147: 15 % more LUTs, the registers 10 % apart,
+// @silinx/nextpnr-himbaechel-xc7 0.6.0 (#6842; the Urbana's with 0.7.0, its -2's delays, #7111), held as the Basys 3's are (#3147: 15 % more LUTs, the registers 10 % apart,
 // the frequency 15 % lower at most, and the board's clock at least)
 const QUALITY = {
   'arty-s7-50': { 'gates-fpga': [1, 0, null], 'breadboard-fpga': [4, 8, 250.31], 'traffic-fpga': [69, 54, 127.98], 'blinky-fpga': [76, 90, 191.83],
@@ -41,9 +45,28 @@ const QUALITY = {
   boolean: { 'gates-fpga': [1, 0, null], 'breadboard-fpga': [4, 8, 259.4], 'traffic-fpga': [74, 60, 144.2], 'blinky-fpga': [79, 96, 186.92],
     'pong-fpga': [244, 266, 126.45], 'stopwatch-fpga': [163, 208, 156.91], 'clock-fpga': [146, 164, 140.88], 'vga-fpga': [117, 58, 131.68],
     'isqrt-fpga': [67, 87, 189.43], 'uart-fpga': [104, 142, 163.67], 'micro80-fpga': [154, 187, 106.11], 'lock-fpga': [105, 161, 143] },
-  urbana: { 'gates-fpga': [1, 0, null], 'breadboard-fpga': [4, 8, 250.31], 'traffic-fpga': [74, 60, 136.07], 'blinky-fpga': [79, 96, 193.27],
-    'pong-fpga': [243, 266, 120.69], 'stopwatch-fpga': [163, 208, 157.88], 'clock-fpga': [147, 164, 140.85], 'vga-fpga': [116, 58, 137.1],
-    'isqrt-fpga': [66, 87, 178.51], 'uart-fpga': [104, 142, 149.5], 'micro80-fpga': [153, 187, 111.11], 'lock-fpga': [106, 161, 141.66] },
+  urbana: { 'gates-fpga': [1, 0, null], 'breadboard-fpga': [4, 8, 291.97], 'traffic-fpga': [74, 60, 156.81], 'blinky-fpga': [79, 96, 223.86],
+    'pong-fpga': [244, 266, 135.45], 'stopwatch-fpga': [163, 208, 191.75], 'clock-fpga': [146, 164, 168.83], 'vga-fpga': [116, 58, 157.43],
+    'isqrt-fpga': [66, 87, 219.35], 'uart-fpga': [105, 142, 177.94], 'micro80-fpga': [153, 187, 128.63], 'lock-fpga': [106, 161, 164.26] },
 };
+
+// (#7111) the -2 timed as the -2: nextpnr-xc7 0.6.0 timed the Urbana's xc7s50csga324-2 with the -1's delays, blinky on it
+// 193.27 MHz and 186.92 on the Boolean's -1 (1.03 times); its chip database's -2 (the -1's delays / 1.168, Vivado's -2 on
+// the same netlists 1.168 times its -1 on the geometric mean) 223.86, 1.2 times. The same design (but its pins), seed 1.
+test('#7111 the Urbana\'s -2 timed with the -2\'s delays: blinky at least 1.1 times its frequency on the Boolean\'s -1', async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-xc7s50-speed-'));
+  try {
+    const mhz = {};
+    for (const board of ['boolean', 'urbana']) {
+      const { dir, project } = exampleProject('blinky-fpga', TARGETS.find(t => t.board === board), tmp);
+      const { lines, result, error } = await run(dir, project, ['synth', 'translate', 'par', 'trce']);
+      assert.equal(error, undefined, error?.message);
+      assert.deepEqual(lines.join('\n').split('\n').filter(l => /WARNING|ERROR/.test(l)), [], board);
+      assert.equal(result.reports.timing.met, true, board);
+      mhz[board] = result.reports.timing.maxFreqMHz;
+    }
+    assert.ok(mhz.urbana >= 1.1 * mhz.boolean, `the Urbana ${mhz.urbana} MHz, the Boolean ${mhz.boolean}`);
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});
 
 xc7ExampleTests(TARGETS, { parts: PARTS, quality: QUALITY });

@@ -191,10 +191,10 @@ const NETLIST_WARNINGS = Object.fromEntries(COMPARED.map(({ board }) => [`${boar
 // DSP48E1's arcs timed, #3875: nextpnr's estimate no longer above Vivado's, its placement less compact; 0.1.2's was 1.2 to
 // 2.2 times it)
 const LUTS = 1.6, SITES = 2.8, NETLIST_LUTS = 1.4, FMAX = 0.5, UNDER = 0.65, OVER = 1;
-// (#6842) the frequency's bounds by board: nextpnr seems to time the XC7S50's -2 (the Urbana) as its -1 (its estimate the
-// Boolean's), Vivado the -2's faster arcs (#7111: this exception goes when nextpnr has the -2's delays); on the Arty S7's 12 MHz clock Vivado places and
-// routes Silinx's netlist for 12 MHz, its timing of it a little below nextpnr's estimate
-const UNDER_OF = { urbana: 0.6 }, OVER_OF = { 'arty-s7': 1.05 };
+// (#6842) the frequency's bounds by board: on the Arty S7's 12 MHz clock Vivado places and routes Silinx's netlist for 12
+// MHz, its timing of it a little below nextpnr's estimate (the Urbana's -2 within the usual bounds since nextpnr-xc7 0.7.0
+// times it with the -2's delays, #7111: 0.6 before)
+const UNDER_OF = {}, OVER_OF = { 'arty-s7': 1.05 };
 // a design of 4 LUTs or fewer (breadboard): its frequency its pins' and its clock's routes alone, nothing to bound
 const TINY = 4;
 // the .bit's size: compressed (BITSTREAM.GENERAL.COMPRESS in the board's XDC), but RealDigital's boards' (their XDC as
