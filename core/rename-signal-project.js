@@ -17,16 +17,16 @@ import { syncDrawing } from './drawing-sync.js';
 import { projectNodes } from './project-nodes.js';
 import { isSystemProject } from './project-kind.js';
 import { systemFileOf } from './system-doc.js';
+import { escRegExp } from './escape.js';
 
 const KIND = [[/\.fsm\.json$/i, normalizeFsm], [/\.asm\.json$/i, normalizeModel], [/\.pn\.json$/i, normalizePetri]];
 const CONSTRAINTS = /\.(ucf|xdc|pcf|lpf|cst|sdc)$/i;
 /** The files a rename changes that are not drawings: the HDL sources and the constraints (a version kept before them). */
 export const HAND_WRITTEN = /\.(vhdl?|v|sv|vh|ucf|xdc|pcf|lpf|cst|sdc)$/i;
 const eq = (a, b) => String(a ?? '').toLowerCase() === String(b ?? '').toLowerCase();
-const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // a port's name in a constraints line: the name, a bus's bit after it ([0], <0>, (0)); `pre` the format's words before it
-const net = (pre, from, post = '') => new RegExp(`(${pre})${esc(from)}(?=(?:<\\d+>|\\[\\d+\\]|\\(\\d+\\))?${post})`, 'gi');
+const net = (pre, from, post = '') => new RegExp(`(${pre})${escRegExp(from)}(?=(?:<\\d+>|\\[\\d+\\]|\\(\\d+\\))?${post})`, 'gi');
 // each format's lines that name a port (#7644): UCF's NET "x" (or NET x), XDC's and SDC's get_ports (a list in braces
 // too), PCF's set_io (after its options), LPF's LOCATE COMP "x" and IOBUF PORT "x", CST's IO_LOC "x" and IO_PORT "x"
 const FORMATS = {
@@ -37,7 +37,7 @@ const FORMATS = {
 };
 // XDC's, SDC's: the names of a get_ports' argument (a name, or a list in braces)
 function getPorts(line, from, to, hit) {
-  return line.replace(/(\bget_ports\s+)(\{[^}]*\}|[^\s\]}]+)/g, (m, pre, arg) => pre + arg.replace(new RegExp(`(?<![\\w$])${esc(from)}(?=(?:\\[\\d+\\])?(?:[\\s}]|$))`, 'g'), () => { hit(); return to; }));
+  return line.replace(/(\bget_ports\s+)(\{[^}]*\}|[^\s\]}]+)/g, (m, pre, arg) => pre + arg.replace(new RegExp(`(?<![\\w$])${escRegExp(from)}(?=(?:\\[\\d+\\])?(?:[\\s}]|$))`, 'g'), () => { hit(); return to; }));
 }
 
 /** A constraints file's text, of the format `ext` (ucf, xdc, sdc, pcf, lpf, cst), with the port `from` renamed `to` where

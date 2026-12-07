@@ -6,6 +6,8 @@
 // renameSignal; the module's port, its symbol and its instances follow outside the drawing (the project's command).
 import { exprIdents } from './asm-expr.js';
 import { reservedError } from './reserved.js';
+import { isName } from './ident.js';
+import { escRegExp } from './escape.js';
 
 /** A drawing's kind from its model: 'fsm' (a state diagram), 'asm' (an ASM chart), 'petri' (a Petri net), or null. */
 export function drawingKindOf(m) {
@@ -33,7 +35,8 @@ export function drawingSignals(m) {
 export function signalNameRefusal(m, from, to) {
   const n = String(to ?? '').trim();
   if (!n) return `${from}: a name is needed`;
-  if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(n) || /__|_$/.test(n)) return `'${n}' is not a valid name: letters, digits and _, starting with a letter (no __, no _ at its end)`;
+  // (the project's identifier rule, core/ident.js; VHDL's __ and last _ after it, #7663)
+  if (!isName(n) || /__|_$/.test(n)) return `'${n}' is not a valid name: letters, digits and _, starting with a letter (no __, no _ at its end)`;
   const r = reservedError(n);
   if (r) return `${r}: choose another name`;
   const taken = [...drawingSignals(m).map((s) => s.name), ...(m.generics || []).map((g) => g.name)].filter((x) => x !== from);
@@ -47,7 +50,7 @@ function renamedIn(text, from, to, cond) {
   const s = String(text ?? '');
   if (!s.includes(from)) return s;
   const ids = exprIdents(s, cond);
-  if (!ids) return s.replace(new RegExp(`(?<![A-Za-z0-9_'"])${from}(?![A-Za-z0-9_"])`, 'g'), to);
+  if (!ids) return s.replace(new RegExp(`(?<![A-Za-z0-9_'"])${escRegExp(from)}(?![A-Za-z0-9_"])`, 'g'), to);
   let out = s;
   for (const { name, pos } of ids.reverse()) if (name === from) out = out.slice(0, pos) + to + out.slice(pos + from.length);
   return out;
