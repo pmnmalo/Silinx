@@ -72,12 +72,12 @@ test('#7787 simulate regs-avr with no .hex: its assembly built first, run; again
     'System node uno: its firmware uno/regs.hex, 106 bytes of the flash.', 'Memory of System node uno (ATmega328P, Arduino Uno):', '  Flash: 106 of 32256 bytes (0%)',
     '  RAM: not known (2048 bytes): an assembly program\'s is what it uses at run time'];
   const s = await simulate('regs-avr');
-  assert.deepEqual(lines(s.text).slice(0, 7), [...BUILT, 'Simulate Bench: 10 ms simulated.']);
+  assert.deepEqual(lines(s.text).slice(0, 7), [...BUILT, 'Try it: bench: 10 ms simulated.']);
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
   assert.ok(lines(s.text).includes('spi (registers of pwm_regs): 3 access(es): write clear = 0x01; write duty = 0x00; read count → 0x0000'), s.text);
   assert.ok((await P.fileTree('regs-avr')).includes('uno/regs.hex'));
   // (up to date: run as it is)
-  assert.equal(lines((await simulate('regs-avr')).text)[0], 'Simulate Bench: 10 ms simulated.');
+  assert.equal(lines((await simulate('regs-avr')).text)[0], 'Try it: bench: 10 ms simulated.');
   // (its source edited since: built again)
   await P.writeFile('regs-avr', 'uno/regs.asm', `${await P.readFile('regs-avr', 'uno/regs.asm')}; edited\n`);
   assert.equal(lines((await simulate('regs-avr')).text)[0], 'Building uno\'s firmware first (uno/regs.asm changed since its last build)');
@@ -116,7 +116,7 @@ test('#7787 simulate blinky-g2et with no .hex: its C built first by msp430-elf-g
   assert.equal(said[0], 'Building g2et\'s firmware first (no g2et/g2et.hex yet)');
   assert.match(said[1], /^System node g2et: its program \(3 C and assembly file\(s\) of g2et\/\) for the MSP430G2553 \(MSP-EXP430G2ET\), by Silinx's msp430-elf-gcc /);
   assert.match(said[2], /^System node g2et: its firmware g2et\/g2et\.hex, \d+ bytes of the flash\.$/);
-  assert.ok(said.includes('Simulate Bench: 10 ms simulated.'), s.text);
+  assert.ok(said.includes('Try it: bench: 10 ms simulated.'), s.text);
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
 });
 
@@ -126,6 +126,6 @@ test('#7787 simulate blinky-nucleo with no .hex, the project untrusted: its C bu
   assert.deepEqual(lines(s.text).slice(0, 2), ['Building nucleo\'s firmware first (no nucleo/nucleo.hex yet)',
     'System node nucleo: its program (3 C and assembly file(s) of nucleo/) for the STM32F401RE (Nucleo-F401RE), by clang and lld in WebAssembly on this computer.']);
   assert.match(lines(s.text)[2], /^System node nucleo: its firmware nucleo\/nucleo\.hex, \d+ byte\(s\) of flash\.$/);
-  assert.ok(lines(s.text).includes('Simulate Bench: 10 ms simulated.'), s.text);
+  assert.ok(lines(s.text).includes('Try it: bench: 10 ms simulated.'), s.text);
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
 });
