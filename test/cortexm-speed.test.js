@@ -151,12 +151,18 @@ test('#7099 the RP2350 at 150 MHz: the blocks told lazily, the same run as told 
   assert.ok(lazy.ticks * 20 < lazy.instructions, `told ${lazy.ticks} times for ${lazy.instructions} instructions`);
 });
 
+// (#7699: by the process's own CPU time, the best of three 0.1 s: a loaded runner's wall clock, another process's time in it,
+// measured 16 % on Windows where the emulator runs at 160 %)
+const cpuSeconds = () => { const u = process.cpuUsage(); return (u.user + u.system) / 1e6; };
 test('#7099 the Nucleo\'s 16 MHz program runs near real time (loosely: a fifth of it at least)', async () => {
   const soc = await runC('stm32f401re', NUCLEO);
   soc.runTo(5e9);   // (warmed up)
-  const t0 = performance.now();
-  soc.runTo(105e9);
-  const rate = 0.1 / ((performance.now() - t0) / 1000);
+  let rate = 0;
+  for (let k = 0; k < 3; k++) {
+    const t0 = cpuSeconds(), at = soc.time;
+    soc.runTo(at + 100e9);
+    rate = Math.max(rate, (soc.time - at) / 1e12 / Math.max(cpuSeconds() - t0, 1e-3));
+  }
   console.log(`# the Nucleo at 16 MHz: ${(100 * rate).toFixed(0)} % of real time`);
   assert.ok(rate > 0.2, `${(100 * rate).toFixed(0)} % of real time`);
 });
