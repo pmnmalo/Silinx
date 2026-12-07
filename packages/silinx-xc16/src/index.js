@@ -17,6 +17,7 @@ const NEEDS = {
   cc1: /^(xc16\/bin\/|sysroot\/include\/|sysroot\/silinx\/include\/)/,
   as: /^xc16\/bin\//,
   ld: /^(xc16\/bin\/|sysroot\/silinx\/[^/]+\.gld$|sysroot\/silinx\/lib\/)/,
+  ar: /^xc16\/bin\//,
   bin2hex: /^xc16\/bin\//,
 };
 const SOURCE = /\.(c|S|s)$/;

@@ -29,7 +29,7 @@ test('#7812 assembly: .s assembled (with -g, its lines), .S preprocessed by cc1 
 test('#7812 the link: Silinx\'s crt0 first, the objects, its linker script, the heap; bin2hex its program memory\'s addresses', () => {
   assert.deepEqual(linkSteps(['main.c.o', 'swap.s.o']), [
     { tool: 'ld', args: ['-p24FJ1024GB610', '-mdfp=/xc16', '--heap=512', '-L/sysroot/silinx/lib', '-T', '/sysroot/silinx/p24FJ1024GB610.gld',
-      '-Map', 'program.map', '-o', 'program.elf', '/sysroot/silinx/lib/silinx-crt0.o', 'main.c.o', 'swap.s.o'] },
+      '-Map', 'program.map', '-o', 'program.elf', '/sysroot/silinx/lib/silinx-crt0.o', 'main.c.o', 'swap.s.o', '-lgcc'] },
     { tool: 'bin2hex', args: ['program.elf', '-a', '-mdfp=/xc16'] },
   ]);
   assert.equal(HEAP, 512);

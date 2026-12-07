@@ -27,4 +27,13 @@ for d in oracle/*/; do p=$(basename "$d"); for O in O0 O1 O2 Os O3; do
     -Wl,--heap=512,-Map="$o/program.map" >> "$o/log.txt" 2>&1 || echo "$p $O: link failed"
   "$B/xc16-bin2hex" "$o/program.elf" -a -omf=elf >> "$o/log.txt" 2>&1 || echo "$p $O: bin2hex failed"
 done; done
+# (#7810) oracle-libs/'s programs, which call the runtime's helpers: linked with XC16's own libraries (its driver's
+# default ones), on Silinx's crt0 and linker script; their results (not their .hex, which holds Microchip's code) are
+# compared, run in the PIC24 emulator (build/oracle.mjs)
+for d in oracle-libs/*/; do [ -d "$d" ] || continue; p=$(basename "$d"); for O in O0 O1 O2 Os O3; do
+  o="out/libs/$p/$O"; mkdir -p "$o"
+  "$gcc" "${CPU[@]}" "${I[@]}" -DXC16_LIBS -g -"$O" -nostartfiles -o "$o/program.elf" out/crt0/silinx-crt0.o "$d"*.c -T sysroot/silinx/p24FJ1024GB610.gld \
+    -Wl,--heap=512,-Map="$o/program.map" >> "$o/log.txt" 2>&1 || echo "$p $O: build failed"
+  "$B/xc16-bin2hex" "$o/program.elf" -a -omf=elf >> "$o/log.txt" 2>&1 || echo "$p $O: bin2hex failed"
+done; done
 echo done

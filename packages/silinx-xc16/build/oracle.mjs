@@ -37,4 +37,28 @@ for (const p of programs) {
 }
 if (write) fs.writeFileSync(path.join(HERE, 'oracle.json'), `${JSON.stringify(oracle, null, 1)}\n`);
 console.log(diffs.length ? diffs.join('\n') : `the same .hex and messages: ${programs.length} programs × ${LEVELS.length} levels`);
+
+// (#7810) the helpers program: XC16's build (its libraries' helpers, without the bit counts they lack) and the package's,
+// each run in the PIC24 emulator, their results against JavaScript's (oracle-libs/helpers.mjs); XC16's differences from
+// them written to build/oracle-libs.json (its results, not its .hex: that holds Microchip's code)
+const { Pic24Node } = await import('../../silinx-pic24/src/index.js');
+const helpers = await import('./oracle-libs/helpers.mjs');
+const libs = { helpers: {} }, libDiffs = [];
+const source = { 'helpers.c': fs.readFileSync(path.join(HERE, 'oracle-libs/helpers/helpers.c'), 'utf8') };
+for (const O of LEVELS) {
+  const o = path.join(out, 'libs/helpers', O.slice(1));
+  const words = helpers.results(fs.readFileSync(path.join(o, 'program.hex'), 'utf8'), Pic24Node);
+  const log = fs.readFileSync(path.join(o, 'log.txt'), 'utf8').replaceAll('oracle-libs/helpers/', '').split('\n')
+    .filter((l) => l.trim() && !/^Info: Loading file: /.test(l)).join('\n');
+  if (!words) { libDiffs.push(`helpers ${O}: XC16's build never finished`); continue; }
+  libs.helpers[O] = { words: words.length, log, differences: helpers.compare(words, helpers.expected({ bits: false })) };
+  const r = await xc16.build({ files: source, optimize: O });
+  const mine = r.ok && helpers.results(r.hex, Pic24Node);
+  if (!mine) { libDiffs.push(`helpers ${O}: the package's build ${r.ok ? 'never finished' : `failed\n${r.log}`}`); continue; }
+  const d = helpers.compare(mine, helpers.expected());
+  if (Object.keys(d).length) libDiffs.push(`helpers ${O}: the package's results differ from JavaScript's at ${Object.keys(d).slice(0, 8).join(', ')}…`);
+  libDiffs.push(`helpers ${O}: XC16's differ from JavaScript's at ${Object.keys(libs.helpers[O].differences).length} words`);
+}
+if (write) fs.writeFileSync(path.join(HERE, 'oracle-libs.json'), `${JSON.stringify(libs, null, 1)}\n`);
+console.log(libDiffs.join('\n'));
 process.exitCode = diffs.length ? 1 : 0;

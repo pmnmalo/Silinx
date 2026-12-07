@@ -17,7 +17,7 @@ const PKG = path.join(ROOT, 'packages/silinx-xc16');
 const DIST = path.join(PKG, 'dist');
 const BUILT = fs.existsSync(path.join(DIST, 'manifest.json')) ? false : 'its dist/ is not built here (packages/silinx-xc16/build/build.sh, the workflow\'s)';
 const LEVELS = ['-O0', '-O1', '-O2', '-Os', '-O3'];
-const PROGRAMS = ['blink', 'data', 'math', 'multi', 'structs', 'timer'];
+const PROGRAMS = ['blink', 'data', 'init', 'math', 'multi', 'structs', 'timer'];
 const sha = (b) => createHash('sha256').update(b).digest('hex');
 /** XC16's messages for a program with no warning: its free edition's notice where it limits the level (-Os, -O3: patch 07). */
 const messages = (O, sources = 1) => (['-Os', '-O3'].includes(O)
@@ -54,7 +54,8 @@ test('#7812 @silinx/xc16\'s modules import one another only; its package.json; i
   // XC16 optimises -O3 as -O2 in its free edition (patch 07): the same .hex
   for (const p of PROGRAMS) assert.equal(oracle[p]['-O3'].hex, oracle[p]['-O2'].hex, p);
   // Microchip's files are never in the repository: the database and the libraries come from the source at build time
-  assert.deepEqual(fs.readdirSync(path.join(PKG, 'build')).sort(), ['SOURCES.md', 'assemble.mjs', 'build.sh', 'expat', 'gen-runtime.mjs', 'oracle', 'oracle.json', 'oracle.mjs', 'oracle.sh', 'patches']);
+  assert.deepEqual(fs.readdirSync(path.join(PKG, 'build')).sort(), ['SOURCES.md', 'assemble.mjs', 'build.sh', 'expat', 'gen-runtime.mjs', 'libgcc', 'libgcc.mjs', 'oracle', 'oracle-libs',
+    'oracle-libs.json', 'oracle.json', 'oracle.mjs', 'oracle.sh', 'patches']);
 });
 
 const mod = BUILT ? null : await import('../packages/silinx-xc16/src/index.js');
@@ -97,7 +98,7 @@ test('#7812 every oracle program at each level: XC16\'s own .hex, no warning; it
   assert.deepEqual(Object.keys(sums).sort(), [...files].sort());
   for (const f of ['tools/cc1.js', 'tools/cc1.wasm', 'tools/as.wasm', 'tools/ld.wasm', 'tools/ar.wasm', 'tools/bin2hex.wasm', 'xc16/bin/c30_device.info',
     'sysroot/include/stdint.h', 'sysroot/include/stdint-gcc.h', 'sysroot/include/limits.h', 'sysroot/silinx/include/xc.h', 'sysroot/silinx/include/p24FJ1024GB610.h',
-    'sysroot/silinx/p24FJ1024GB610.gld', 'sysroot/silinx/silinx-crt0.s', 'sysroot/silinx/lib/silinx-crt0.o',
+    'sysroot/silinx/p24FJ1024GB610.gld', 'sysroot/silinx/silinx-crt0.s', 'sysroot/silinx/lib/silinx-crt0.o', 'sysroot/silinx/lib/libgcc.a',
     'LICENSES/SOURCES.md', 'LICENSES/GPL-3.0-gcc.txt', 'LICENSES/GPL-2.0-binutils.txt', 'LICENSES/GCC-runtime-library-exception.txt', 'LICENSES/MIT-silinx-runtime.txt']) {
     assert.ok(files.includes(f), f);
     assert.equal(sha(fs.readFileSync(path.join(DIST, f))), sums[f], f);
@@ -123,6 +124,11 @@ test('#7812 the oracle\'s programs run in the PIC24 emulator: their LEDs as the 
   assert.deepEqual((await run('multi', 45)).map(([, v]) => v), [0, 1, 2, 3, 4, 5]);
   // data: the initialised structures' LEDs, then a byte of the initialised array plus a zeroed one's index
   assert.deepEqual((await run('data', 135)).map(([, v]) => v), [0, 0x81, 0x42, 0x24, 0x18, 0xff, 1, 0x81]);
+  // init (#7810: crt0's .dinit call records): the priority functions in their order (100, 200, 300: the last one's
+  // record past the first 64K words), their count, then the initialised value as the data's records left it after them
+  for (const O of LEVELS) {
+    assert.deepEqual((await run('init', 75, O)).map(([, v]) => v).slice(0, 7), [0, 0x11, 0x22, 0x33, 0x43, 0x34, 0x12], `init ${O}`);
+  }
   // structs (a structure's assignment crashed cc1 before patch 09): a copy's exponent (5 + 3), its fraction's high half
   // shifted (0x1234 >> 4), its sign (1 & 0) on 0x40; a three-byte one swapped by value; a seven-byte one copied, its last
   // byte + 3; two cleared (0x30 + 0, 0x50 + 0); the first copy's fraction's low byte

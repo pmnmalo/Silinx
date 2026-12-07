@@ -11,9 +11,12 @@ tool and no Microchip library.
   (`.S`, `.s`).
 - **Its runtime** is Silinx's own: the **PIC24FJ1024GB610**'s header (`<xc.h>`: its special function registers and their
   bits' numbers), linker script (its memory, the reset and interrupt vectors, the configuration words) and crt0 (the
-  stack, the C data's initial values, `main`), generated from the register map of Silinx's PIC24 emulator
-  (`silinx-pic24`); gcc's freestanding headers (`<stdint.h>`, `<stdbool.h>`, `<stddef.h>`, `<stdarg.h>`, `<limits.h>`). No C
-  library yet: no `printf`, no 32-bit division, no floating point.
+  stack, the C data's initial values, the `priority(N)` functions, `main`), generated from the register map of Silinx's PIC24
+  emulator (`silinx-pic24`); gcc's freestanding headers (`<stdint.h>`, `<stdbool.h>`, `<stddef.h>`, `<stdarg.h>`,
+  `<limits.h>`); the helpers the compiler calls (`libgcc.a`: 32-bit division, 64-bit integers, `float` and `long double`
+  arithmetic, comparisons and conversions, bit counts), GCC's own `libgcc2.c` and `fp-bit.c` built by the package's tools.
+  Their results are IEEE's, as XC16's own libraries' but for one: XC16 says `x != NaN` is false (`build/oracle-libs.json`).
+  No C library yet: no `printf`, no `<math.h>`.
 - A program built here is the `.hex` Microchip's `xc16-gcc -mcpu=24FJ1024GB610 -O<level>` builds on the same runtime,
   byte for byte, at each of the free edition's levels: the package's tests check it against the `.hex` files XC16 built
   (`build/oracle.json`).
@@ -33,7 +36,7 @@ console.log(r.ok, r.words, r.log);   // r.hex: its Intel HEX, r.elf: its ELF, r.
 `build({ files, device, debug, optimize, extra })`: `optimize` one of `-O0`, `-O1` (the default), `-O2`, `-Os`, `-O3`;
 `debug` (true) compiles with `-g`; `extra`, more compiler flags (`-Wall`, `-DNAME`).
 
-Licences: the compiler GPL-3.0-or-later, the binutils GPL-2.0-or-later, gcc's freestanding headers with the GCC Runtime
+Licences: the compiler GPL-3.0-or-later, the binutils GPL-2.0-or-later, gcc's freestanding headers and helpers with the GCC Runtime
 Library Exception, Silinx's runtime MIT (a program built with it may be under any licence), the package's JavaScript
 AGPL-3.0-only (`LICENSE`); the devices' database the tools read (`dist/xc16/bin/c30_device.info`) is Microchip's file from
 the same GPL source archive, with no licence of its own: it goes with the archive's terms, as the tools that read it. The
