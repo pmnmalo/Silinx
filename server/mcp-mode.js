@@ -1,7 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// The MCP's set_design_properties mode (#5755, roadmap #5753; a field of that tool, not a tool of its own: tools/list's
-// budget, #4752, #5520): a project's mode changed as Project ▸ Change Mode… does it, by the same plan
-// (core/mode-change.js) and the same messages. Up: Circuit → Board (its board, or its device), Board → System (its board
+// A project's mode changed by the plan of core/mode-change.js and its messages (#5755, roadmap #5753), the MCP's; since
+// #6906 no tool takes a mode (a project is what its bench holds, its start circuit, single or multi): set_design_properties
+// gives a Circuit project its board through it (server/mcp-settings.js), as placing a board on its bench does. Up: Circuit → Board (its board, or its device), Board → System (its board
 // the first node, its files moved into the node's folder, its bench bench.circ.json made with its board's part on
 // it, #6714: a board with no bench part its System document); Circuit → System, its board given: Board then System in one
 // step (#6730). Down: refused unless
@@ -9,7 +9,7 @@
 // is deleted. A version of the project is kept before it (#5740: server/mcp-versions.js).
 import * as P from './projects.js';
 import { toolError, readProject, boardDevice } from './mcp-util.js';
-import { modeOf } from '../core/project-mode.js';
+import { modeOf, modeStart } from '../core/project-mode.js';
 import { modeChange, modeChangeText, confirmText, relinked } from '../core/mode-change.js';
 import { systemFileOf } from '../core/system-doc.js';
 import { VIEW_RE } from '../core/view-hdl.js';
@@ -67,5 +67,5 @@ export async function setMode(args) {
   const { project: name, mode, board, variant, keep, confirm } = args;
   const { plan, text } = await changeMode(name, mode, { board, variant, keep, confirm });
   // (a Circuit or a single device project's bench written, #6834: no System's)
-  return { text, data: { project: name, mode, moved: plan.moves, system: plan.write && isSystemProject(plan.project) ? plan.write.path : null, kept: plan.kept, lost: plan.lost } };
+  return { text, data: { project: name, start: modeStart(mode), mode, moved: plan.moves, system: plan.write && isSystemProject(plan.project) ? plan.write.path : null, kept: plan.kept, lost: plan.lost } };
 }

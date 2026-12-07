@@ -3,8 +3,8 @@
 // 16/32 (PIC24), a Raspberry Pi Pico (W), an ESP32 or a BBC micro:bit (#6646), its firmware built, emulated and programmed as a System's node is
 // (core/system-*.js), with nothing else in the project. Kept as a System of that one microcontroller node (its System
 // document, `<project>.sys.json`, the machinery's: Implement's Build and Program, Emulate Node, the MCP's simulate) with
-// its board named in silinx.json's `board`, which no other multi-device project has (theirs is null): that makes it a Board
-// project (core/project-mode.js modeOf), its Design pane's top row the board (web/js/design-system.js), no System row.
+// its board named in silinx.json's `board`, which no other multi-device project has (theirs is null): that makes it a single
+// device project (core/project-mode.js modeOf, its start single), its Design pane's top row the board (web/js/design-system.js), no System row.
 // It starts with a firmware that blinks the board's LED (the micro:bit's beats a heart on its display; the PIC24 none: no compiler for it here; its .hex is MPLAB X's;
 // an STM32 board's a main.c, its .hex built by its Build, #6647; an MSP430 LaunchPad's too, #6648).
 // Isomorphic module (browser + Node).

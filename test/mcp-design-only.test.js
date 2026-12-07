@@ -40,8 +40,8 @@ async function designProject(name) {
 test('new_project design_only: no board, no device, no constraints; refused with a board', async () => {
   const r = await ok('new_project', { name: 'd0', design_only: true });
   // (design_only, kind's deprecated name: kind design, said, #4752)
-  assert.equal(r.text, 'WARNING: design_only is deprecated (#4103): give start (true is start circuit, false start single).\nEmpty Digital Logic project \'d0\' made (a design and simulation project). Add its drawings with new_source, then set_top.');
-  assert.deepEqual(r.data, { project: 'd0', kind: 'design', mode: 'circuit', board: null, device: null, bench: 'bench.circ.json', trusted: false });
+  assert.equal(r.text, 'WARNING: design_only is deprecated (#4103): give start (true is start circuit, false start single).\nEmpty Circuit project \'d0\' made (a design and simulation project). Add its drawings with new_source, then set_top.');
+  assert.deepEqual(r.data, { project: 'd0', kind: 'design', start: 'circuit', mode: 'circuit', board: null, device: null, bench: 'bench.circ.json', trusted: false });
   const pj = await P.readProject('d0');
   assert.deepEqual([pj.kind, pj.profile, pj.board, pj.constraints], [undefined, 'logic', null, null]);
   assert.equal(fs.existsSync(path.join(P.projectDir('d0'), 'constraints')), false, 'no constraints folder');
@@ -66,7 +66,7 @@ test('a design project: its drawings, Check Syntax, the Test Bench Wizard and th
   const info = await ok('project_info', { project: 'd1' });
   // (where it is stored and its last back-up, #4971)
   assert.equal(info.text, 'd1: a design and simulation project (no FPGA), top traffic, test bench tb_traffic\n  bench.circ.json\n  src/traffic.fsm.json\n  tree (the rows of the Design pane: its bench its top, #6834):\n    d1 (bench.circ.json)\n  stored in the folder <workspace>/d1 on the disk; last back-up: none recorded');
-  assert.deepEqual(info.data, { project: 'd1', kind: 'design', top: 'traffic', simTop: 'tb_traffic', device: null, board: null, constraints: null, files: ['bench.circ.json', 'src/traffic.fsm.json'], untrusted: info.data.untrusted, mode: 'circuit',   // (its mode, #5754)
+  assert.deepEqual(info.data, { project: 'd1', kind: 'design', top: 'traffic', simTop: 'tb_traffic', device: null, board: null, constraints: null, files: ['bench.circ.json', 'src/traffic.fsm.json'], untrusted: info.data.untrusted, start: 'circuit', mode: 'circuit',   // (its mode, #5754)
     nodes: [{ id: 'design', kind: 'design', board: null, module: 'traffic', lang: 'vhdl', files: [] }],   // (its one node, #5414: no implicit one, its files at its root no folder, #7200's step 3)
     system: { format: 'silinx-system', version: 2, name: 'd1', links: [], nodes: [{ id: 'design', kind: 'design', module: 'traffic', board: null, device: null, constraints: null, lang: 'vhdl', pins: {}, interfaces: [], x: 0, y: 0 }] },   // (its System, derived, #5416)
     benches: [],   // (none: no circuit holding boards, #6314, #6466)

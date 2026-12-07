@@ -26,7 +26,7 @@ export async function newProcessorProject(name, board, { runtime, variant, langu
   const r = processorProject(await P.readProject(name), board, { runtime });
   for (const w of r.writes) await P.writeFile(name, w.path, w.text);
   await P.updateProject(name, () => r.project);
-  return { text: processorProjectText(name, board, r.firmware), data: { project: name, mode: 'board', board, node: r.node, firmware: r.firmware, system: r.writes[0].path, trusted: false } };
+  return { text: processorProjectText(name, board, r.firmware), data: { project: name, start: 'single', mode: 'board', board, node: r.node, firmware: r.firmware, system: r.writes[0].path, trusted: false } };
 }
 
 /** run_process add_bench (#6590; edit_system's before, #5898, #6322, #6466: `action` the name said), as the
@@ -59,5 +59,5 @@ export async function newProcessorExampleProject(name, example, { board, variant
   const node = processorNodeOf(readSystem(await P.readFile(name, sys), { path: sys, project: name }).system);
   // (the document New Project opens it on, #6786: its bench, over its program; not the Explorer 16/32's, its board alone)
   const opens = shieldable(on.project.board) ? firstDocument(await P.fileTree(name), { top: ex.top }) : null;
-  return { text: processorExampleText(name, example, on.project.board, node.firmware) + opensText(opens), data: { project: name, mode: 'board', board: on.project.board, node: node.id, firmware: node.firmware, system: sys, opens, trusted: false } };
+  return { text: processorExampleText(name, example, on.project.board, node.firmware) + opensText(opens), data: { project: name, start: 'single', mode: 'board', board: on.project.board, node: node.id, firmware: node.firmware, system: sys, opens, trusted: false } };
 }

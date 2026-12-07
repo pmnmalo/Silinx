@@ -773,7 +773,7 @@ it needs the emulation.
 
 ## The System: the bench, its parts and its cables
 
-A **multi-device project** is a project kind of Silinx (#5041): New Project asks the mode first; its System choice makes one,
+A **multi-device project** is a project kind of Silinx (#5041): New Project's Start with asks what it starts with; its Multi-device card makes one,
 empty on its bench (#6328) or from a System example (`uart-avr`, #4702). Its System is its **bench**,
 `bench.circ.json`, a circuit of the project edited in the Circuit editor (the bench-only design, #6431; #6590): no
 System document and no System editor any more (#6678). What the System is made of:
@@ -1358,12 +1358,13 @@ own buttons and display, and no part for a circuit: no shield. A real shield tha
 Multi-function Shield, #6321) is a part of that circuit, placed on the board: its pins are the board's header's, joined
 with no wire ([circuits-reference.md](user/en/circuits-reference.md)).
 
-**The modes as what a project's circuits may hold** (#6590, step 2; Pedro: the modes are mainly what the user is able
-to see and use; `core/mode-parts.js`): a Circuit project's circuits hold no board, shield nor instrument; a Board
-project's one board (its shields and the parts around it), no instrument; a multi-device project's several boards, the Terminal
-and the MQTT broker, and the cables between them. The Parts panel offers what the mode allows; `edit_circuit` refuses the
-rest with the same words. Going up is always possible; going down from a System is refused while its bench holds what
-the lower mode hides, each thing said ("take them off its bench first"): nothing is deleted, nothing is changed.
+**What a project's circuits may hold** (#6590, step 2; Pedro: what the user is able to see and use;
+`core/mode-parts.js`; since #6906 a device placed on the bench changes the project): a Circuit project's circuits hold no
+board, shield nor instrument; a single device project's its one board (its shields and the parts around it), no
+instrument; a multi-device project's several boards, the Terminal and the MQTT broker, and the cables between them. The
+Parts panel offers what the project allows; `edit_circuit` refuses the rest with the same words. More devices are always
+possible; going back from several devices to one is refused while its bench holds what one device's project hides, each
+thing said ("take them off its bench first"): nothing is deleted, nothing is changed.
 
 
 ## The bench's actions
@@ -2186,7 +2187,7 @@ changelog fragment.
 ## Decided
 
 - The System is a multi-device project's top (#5041), its bench since #6590 (no System document, no System editor: Pedro,
-  2026-11-30); its FPGA nodes are modules of that project. A new multi-device project: New Project's System mode,
+  2026-11-30); its FPGA nodes are modules of that project. A new multi-device project: New Project's Start with Multi-device,
   `new_project start multi`. Set as Top Module on a System document of before (the MCP's `set_top`) still makes an FPGA
   project a multi-device project, its board kept in `fpga` (`core/system-top.js`, #5402). A top module is a device's, not the System's (Pedro, #5583): Set as Top Module (the MCP's `set_top`) on a
   module of an FPGA node's folder makes it that node's top module (its `module`, which Build Node, Implement and

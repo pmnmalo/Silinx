@@ -31,6 +31,9 @@ export const STARTS = MODES.map(m => m.start);
 export const startMode = start => MODES.find(m => m.start === start)?.id;
 /** What a project of the mode `id` starts with, the MCP's word for it. */
 export const modeStart = id => modeById(id)?.start ?? id;
+/** What the project `pj` (its silinx.json) starts with, its mode's start (#7734: the MCP's `start`, project_info's and
+ *  list_projects', its `mode` their deprecated name): circuit, single or multi. */
+export const startOf = pj => modeStart(modeOf(pj));
 /** A mode by its id, or null. */
 export const modeById = id => MODES.find(m => m.id === id) || null;
 /** The mode of the profile `id` (Board for an unknown one, as profileOf reads a project with none). */

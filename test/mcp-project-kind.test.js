@@ -138,7 +138,7 @@ test('#5754 new_project mode: circuit, board, system, each its profile and its k
   assert.equal(old.isError, false, old.text);
   assert.match(old.text, /^WARNING: mode is deprecated \(#6906\): give start \(board is start single, system start multi\)\.\n/);
   const c = await ok('new_project', { name: 'm1', start: 'circuit' });
-  assert.equal(c.text, 'Empty Digital Logic project \'m1\' made (a design and simulation project). Add its drawings with new_source, then set_top.');
+  assert.equal(c.text, 'Empty Circuit project \'m1\' made (a design and simulation project). Add its drawings with new_source, then set_top.');
   assert.deepEqual([c.data.mode, c.data.kind, (await P.readProject('m1')).profile, (await P.readProject('m1')).board], ['circuit', 'design', 'logic', null]);
   const b = await ok('new_project', { name: 'm2', start: 'single', board: 'nexys2' });
   assert.deepEqual([b.data.mode, (await P.readProject('m2')).kind, (await P.readProject('m2')).profile, (await P.readProject('m2')).board], ['board', undefined, 'fpga', 'nexys2']);

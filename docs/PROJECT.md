@@ -112,15 +112,18 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
 * `psClocks` (#5896): a single device project on a Zynq board's own PS clocks, `{ cpu, fclk0 }` in Hz (each optional: its
   board's when absent), as a System's FPGA node's `psClocks` (`core/zynq-ps-clocks.js`: the CPU's clock the ARM PLL / 1 to 63,
   at most 667 MHz; FCLK0 the IO PLL / two divisors of 1 to 63; another refused with the nearest ones).
-* The project's **mode** (roadmap #5753, `core/project-mode.js`): Circuit, Board or System, read from its profile (one
-  written field, #5907), never written itself: Circuit is the Digital Logic profile, Board the FPGA profile, System the Embedded / SoC and System
-  profiles, except a **processor board's single device project** (#5756, `core/processor-board.js`): a System of its one
+* **What the project is** (#6906: no project modes; roadmap #5753, `core/project-mode.js`): what its bench holds, a
+  circuit, a single device or a multi-device project, New Project's Start with and the MCP's `start` (`circuit`, `single`,
+  `multi`: `project_info`'s and `list_projects'`, `list_examples'` `starts`; their `mode` and `modes`, `circuit`, `board`
+  and `system`, the deprecated names, #7734). It is read from its profile (one written field, #5907), never written
+  itself: a circuit is the Digital Logic profile, a single device the FPGA profile, a multi-device project the Embedded /
+  SoC and System profiles, except a **processor board's single device project** (#5756, `core/processor-board.js`): a System of its one
   microcontroller node whose silinx.json names that board in `board` (an Arduino, the Explorer 16/32, a Pico, an
   ESP32: `core/system-doc.js` MCU_BOARDS), which no other multi-device project has (theirs is `null`). Since #6906 its bench
-  changes it, a device placed (`core/bench-shape.js`, by `core/mode-change.js`'s plans): up loses nothing (Board → System moves the project's files
-  into its node's folder, its board the System's first), down drops what the lower mode has not (said first), and
-  nothing is deleted from the disk.
-* The project's **bench** (#6834, `core/project-bench.js`): every mode has one, `bench.circ.json`, the circuit
+  changes it, a device placed or deleted (`core/bench-shape.js`, by `core/mode-change.js`'s plans): a second device
+  moves the project's files into its first device's folder, and a device deleted takes its sources out of the project
+  (said first); nothing is deleted from the disk.
+* The project's **bench** (#6834, `core/project-bench.js`): every project has one, `bench.circ.json`, the circuit
   that stands for the bench where the circuit is assembled, tested and experimented with. The project is its bench: the Design
   pane's top row is the project's, named after it, its bench's `[Circuit]` badge opening it. A Circuit project's (a full
   breadboard and its 5 V supply wired to its rails when it is made, the Breadboards template's board, opened by New Project,

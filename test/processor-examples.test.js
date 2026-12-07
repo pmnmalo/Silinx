@@ -118,7 +118,7 @@ test('#5874 exampleOnBoard: an example on another board of its type (its node\'s
 test('#5874 list_examples: each one\'s Board Type; filtered by mode and Board Type as New Project\'s Start from; none, said', async () => {
   const all = await ok('list_examples', {});
   assert.deepEqual(all.data.examples.filter(e => PROCESSOR_ORDER.includes(e.name)).map(e => e.name), PROCESSOR_ORDER);
-  assert.deepEqual(all.data.examples.find(e => e.name === 'clock-pic24'), { name: 'clock-pic24', modes: ['board'], boardType: 'pic24', top: null, simTop: null, board: 'explorer-1632', device: null, files: 3 });
+  assert.deepEqual(all.data.examples.find(e => e.name === 'clock-pic24'), { name: 'clock-pic24', starts: ['single'], modes: ['board'], boardType: 'pic24', top: null, simTop: null, board: 'explorer-1632', device: null, files: 3 });
   assert.equal(all.data.examples.find(e => e.name === 'gates-fpga').boardType, 'fpga');
   const pic = await ok('list_examples', { start: 'single', board_type: 'pic24' });
   assert.deepEqual(lines(pic.text), PIC.map(n => `${n}: a PIC24 example (Board Type pic24) for the Explorer 16/32, 3 file(s)`));
@@ -126,13 +126,13 @@ test('#5874 list_examples: each one\'s Board Type; filtered by mode and Board Ty
   assert.deepEqual(await by({ board_type: 'fpga' }), ['gates-fpga', 'breadboard-fpga', 'traffic-fpga', 'blinky-fpga', 'pong-fpga', 'stopwatch-fpga', 'clock-fpga', 'vga-fpga', 'isqrt-fpga', 'uart-fpga', 'micro80-fpga', 'lock-fpga']);
   assert.deepEqual(await by({ mode: 'circuit' }), ['gates-circuit', 'breadboard-circuit', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit']);
   assert.deepEqual(lines((await ok('list_examples', { board_type: 'avr' })).text), PROCESSOR_EXAMPLES.avr.map(n => `${n}: an Arduino example (Board Type avr) for the Arduino Uno, ${n === 'uart-arduino' ? 4 : 3} file(s)`));   // (uart's stimulus file too)
-  assert.deepEqual(lines((await ok('list_examples', { start: 'circuit', board_type: 'avr' })).text), ['No example of that mode and Board Type.']);
+  assert.deepEqual(lines((await ok('list_examples', { start: 'circuit', board_type: 'avr' })).text), ['No example of that start and Board Type.']);
 });
 
 test('#5874 new_project_from_example: a processor board\'s example made; the refusals, nothing made', async () => {
   const a = await ok('new_project_from_example', { name: 'n1', example: 'clock-pic24' });
   assert.deepEqual(lines(a.text), ['Single device project \'n1\' made from the example clock-pic24 for the Explorer 16/32: its firmware pic/clock.hex.']);   // (its board alone on its bench: opened on its program, #6788)
-  assert.deepEqual(a.data, { project: 'n1', mode: 'board', board: 'explorer-1632', node: 'pic', firmware: 'pic/clock.hex', system: 'bench.circ.json', opens: null, trusted: false });
+  assert.deepEqual(a.data, { project: 'n1', start: 'single', mode: 'board', board: 'explorer-1632', node: 'pic', firmware: 'pic/clock.hex', system: 'bench.circ.json', opens: null, trusted: false });
   const info = (await ok('project_info', { project: 'n1' })).data;
   assert.deepEqual([info.mode, info.board, info.nodes.map(n => [n.id, n.board])], ['board', 'explorer-1632', [['pic', 'explorer-1632'], ['bench', null]]]);
   await fails('new_project_from_example', { name: 'r1', example: 'clock-pic24', board: 'pico' }, 'board: \'pico\' is not a board of its type, PIC24 (explorer-1632)');

@@ -184,7 +184,7 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
       : { location: 'this browser: ', browser: true, hint: kept.supported ? "Projects are kept in this browser's storage (File ▸ Open Workspace Folder… keeps them in a folder on the disk)." : "Projects are kept in this browser's storage (a folder on the disk needs Chrome or Edge)." };
   const name = h('input', { type: 'text', value: st.name, placeholder: 'project name' });
   const tplSel = select([['empty', 'Empty project'], ...templates.map(t => [t, `Example: ${t}`])], template);
-  syncTemplates(tplSel, 'board');   // (the Board mode's first: no System example, #4702)
+  syncTemplates(tplSel, 'board');   // (a single device's first: no multi-device example, #4702)
   // the project's kind, asked first (#5041, #3780): with no FPGA (a design and simulation project: no board, no device, no
   // HDL), with an FPGA, or a System (not yet); an example's an FPGA project (Start from not shown with no FPGA)
   const kinds = kindStep('fpga', () => syncKind());
