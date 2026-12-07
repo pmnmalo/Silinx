@@ -23,8 +23,8 @@ test('#6328 #6477 a new multi-device project\'s files: its bench alone, its Syst
   assert.equal(error, undefined);
   assert.deepEqual(system.nodes.map((n) => [n.id, n.kind, n.circuit, n.bench]), [['bench', 'circuit', 'bench.circ.json', true]]);
   assert.deepEqual(system.links, []);
-  // (a processor board's single device project's first step: a System document alone)
-  assert.deepEqual(newSystemFiles('lab', 'vhdl', { bench: false }).map((x) => x.path), ['lab.sys.json']);
+  // (no System document alone any more, #7735: the `bench: false` of before, a processor board's project's first step, ignored)
+  assert.deepEqual(newSystemFiles('lab', 'vhdl', { bench: false }).map((x) => x.path), [BENCH_PATH]);
   const m = normalizeCircuit(JSON.parse(f[0].text));
   assert.deepEqual([m.name, m.lang, m.parts, m.wires], ['bench', 'verilog', [], []]);
   assert.deepEqual(checkSystem(system, { circuits: { [BENCH_PATH]: m } }), []);
