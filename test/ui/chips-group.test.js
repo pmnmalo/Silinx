@@ -61,3 +61,21 @@ uiTest('#7658 the Parts panel\'s Chips: folded, found by a search, placed on a b
   }
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 });
+
+// (#7680) the Chips group the bench's alone, as the Boards and the Shields (#6809): a chip placed is a device; a circuit that
+// is not the bench has none
+uiTest('#7680 the Chips group on the bench, not in another circuit', () => env, async (page) => {
+  const C = JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'c', parts: [], wires: [] });
+  await makeProject(env, { name: 'ChipsWhere', template: 'gates-circuit', files: { 'src/c.circ.json': C } });
+  await page.setViewport(1440, 900);
+  await page.openProject('ChipsWhere');
+  const groups = () => page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-lib-title`)].map((x) => x.firstChild.textContent), ED);
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-lib-title`)].some((x) => x.firstChild.textContent === 'Boards'), [ED], { what: 'the bench\'s parts' });
+  assert.ok((await groups()).includes('Chips'), (await groups()).join(', '));
+  await page.eval(() => window.SilinxApp.openFile('src/c.circ.json'));
+  await page.waitFor(() => window.Silinx.active?.path === 'src/c.circ.json', [], { what: 'the circuit' });
+  await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-lib-title`)].some((x) => x.firstChild.textContent === 'Inputs'), [ED], { what: 'its parts' });
+  const g = await groups();
+  assert.ok(!g.includes('Chips') && !g.includes('Boards'), g.join(', '));
+});

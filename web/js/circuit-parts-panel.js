@@ -330,7 +330,7 @@ export function mountCircuitParts({ root, tool, setTool, importKicad = null, bro
     }
   });
   const shownKey = () => JSON.stringify([search.value, [...folded].sort(), tool(), getSymbolStandard(), getLanguage(), systemsOn(),
-    PART_ORDER.filter((t) => PARTS[t].kind === 'node').map((t) => nodeAllowed(PARTS[t].node)), MODAL.map((t) => partAllowed(t)),
+    PART_ORDER.filter((t) => PARTS[t].kind === 'node').map((t) => nodeAllowed(PARTS[t].node)), MODAL.map((t) => partAllowed(t)), partAllowed(CHIP_TYPES[0]),
     projectParts().map((d) => [d.type, d.kind, d.title, d.behaves ?? null, d.kicad?.value ?? null, d.kicad?.description ?? null, d.pkg?.sha256 ?? null, d.pins.length]), keyOf(library)]);
   function renderParts() {
     const key = shownKey();
@@ -346,7 +346,7 @@ export function mountCircuitParts({ root, tool, setTool, importKicad = null, bro
       // (the boards, #5215: the Systems', not in a release yet, #5202; a System's instruments those its profile allows, #5910,
       // #6477: an Embedded / SoC project's none; the boards, shields and instruments its mode allows, #6590)
       const its = types.filter((t) => !['board', 'node', 'chip'].includes(partDef(t).kind) || systemsOn()).filter((t) => partDef(t).kind !== 'node' || nodeAllowed(partDef(t).node))
-        .filter((t) => !MODAL.includes(t) || partAllowed(t))
+        .filter((t) => (!MODAL.includes(t) && partDef(t).kind !== 'chip') || partAllowed(t))   // (the chips the bench's alone, as the boards, #7680)
         .filter((t) => !q || foldText(`${t} ${partDef(t).title} ${tr(partDef(t).title)} ${partDef(t).chip || ''} ${partDef(t).kicad?.value || ''} ${partDef(t).kicad?.description || ''} ${partDef(t).kicad ? functionTextOf(kicadFunction(partDef(t))) : ''}`).includes(q));
       if (!its.length && title !== MINE) continue;
       const open = !folded.has(title) || q;
