@@ -40,15 +40,14 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   Machine (ASM)*, *Petri Net*, *Register Map*, *Clock Manager (DCM / PLL)*, *Block Memory*, *XADC (analog inputs)* (a 7-series device's: the XADC
   Wizard, #5385: the channels chosen, each one's last 12-bit code on an output), *Test Bench*, *Memory
   Initialization File (.mem)*, *Guided Lab*, *C Function (HLS)*, *C++ Function (HLS)* (a microcontroller's: its program,
-  C, assembly or Python). A constraints file is I/O Pin Planning's. Page 2 is the same for every type: the file name and
-  the location, a list of the project's places (the bench's `src/`, each device's folder and its folders, the Library's
-  `lib/`, *New folder…*), preset to the place whose [Add] was clicked; the source takes that place's language (its
-  device's, else the project's Preferred Language), *More options* choosing another; with the buttons
-  *Wizard > | < Back | Next > | Cancel*: *Next >* makes the plain source, *Wizard >* opens the type's wizard (Boolean
-  Algebra, Module, Schematic, FSM, ASM, Petri Net, Test Bench, Clocking Wizard, Block Memory) at its own pages,
-  with that name, location and language, and its *< Back* on the first page goes back to Add Source to change them;
-  *Wizard >* is disabled for a type that has none, and *Next >* for a type that has only the wizard (Clock Manager,
-  Block Memory, XADC).
+  C, assembly or Python). A constraints file is I/O Pin Planning's. It is one panel (#7615): the type, its *File name*
+  under the list, and the buttons *Wizard > | < Back | Finish | Cancel* (*Next >* for a Module (HDL), which goes on to
+  its Define Module page, and a Test Bench, to its Associate Source page). The source goes in the place whose [Add] was
+  clicked, else in the selected row's, in that place's language (its device's, else the project's Preferred Language;
+  changed afterwards in Source Properties). *Wizard >* opens the type's wizard (Boolean Algebra, Module, Schematic, FSM,
+  ASM, Petri Net, Test Bench, Clocking Wizard, Block Memory) at its own pages, with that name, and its *< Back* on the
+  first page goes back to Add Source; *Wizard >* is disabled for a type that has none, and *Finish* for a type that has
+  only the wizard (Clock Manager, Block Memory, XADC).
 - **Templates** of the FSM, ASM and Petri net wizards (their first page, *Template*; `core/chart-templates.js`): they
   fill in the next pages, which can still be changed. FSM: a counter of N states (its count on q), up/down (`up`), with
   an enable (`en`), a ring (one-hot) and a Johnson counter, a sequence detector (a bit pattern or a regular
@@ -280,8 +279,8 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
 
 ## Wizards
 
-- **Module Wizard** (*Add Source ▸ Module (HDL) ▸ Wizard >*), for beginners: the name and the location chosen on Add
-  Source, in its place's language; the inputs, outputs and bidirectional ports
+- **Module Wizard** (*Add Source ▸ Module (HDL) ▸ Wizard >*), for beginners: the name typed on Add Source, in its place's
+  language; the inputs, outputs and bidirectional ports
   in a friendly table (name, input/output/bidirectional, width — 1 is a single bit, N a bus N-1
   downto 0 — and a description per port; only the user's own ports, added with *Add Port*) and checks (valid identifiers, no reserved word of the chosen language, no
   duplicates); the kind of logic: **combinational** (one assignment per output, or one process /
@@ -289,7 +288,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   **sequential** (clock, reset none / synchronous / asynchronous, active high or low, optional
   enable; the registered outputs reset to 0, a TODO comment where the next-state logic goes), and
   optional integer generics; a description (it goes into the header comment); a summary with a preview of the
-  code. The file is written to its location (its device's `src/` by default), added to the project and opened; it compiles as generated (VHDL: `ieee.numeric_std`, entity,
+  code. The file is written in its place (a device's `src/`), added to the project and opened; it compiles as generated (VHDL: `ieee.numeric_std`, entity,
   `architecture rtl`; Verilog: ANSI ports, `reg` for the registered outputs). A **bidirectional
   (inout) port** gets the tri-state pattern, commented: an output enable `<port>_oe` and a value
   `<port>_out` (internal signals, with a TODO for the condition; `'0'` = released until written),
