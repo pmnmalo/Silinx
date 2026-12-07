@@ -6,8 +6,9 @@
 // its pins that board's pin (`as`: PD0 the Uno's D0), as an Uno's SCL is its A5. Its supply pins and those its board does
 // not bring out (its crystal's, its reset, its flash's) not simulated. Drawn as the FPGAs' chips are (core/circuit-parts.js
 // chipPart, web/js/circuit-draw-chip.js): a DIP's two rows (pin 1 at its bottom row's left, numbered counter-clockwise), a
-// QFN's four sides. Isomorphic module.
+// QFN's four sides. Loaded when first used (core/mcu-chip-index.js: the index the bench's reader needs). Isomorphic module.
 import { mcuBoard } from './system-doc.js';
+import { MCU_CHIP_BOARDS, registerMcuChips } from './mcu-chip-index.js';
 
 // a DIP's pins, seen from above: 1…n/2 along its bottom row left to right, then back along its top row, `rows` steps apart
 const dip = (names, rows = 3) => names.map((name, i) => { const h = names.length / 2; return { name, dx: i < h ? i : names.length - 1 - i, dy: i < h ? 0 : -rows, side: i < h ? 'bottom' : 'top' }; });
@@ -38,9 +39,6 @@ const CHIPS = [
 ];
 const typeOf = (c) => `chip:${c.part.toLowerCase()}-${c.pkg.toLowerCase()}`;
 
-/** The microcontroller chips' part types, chip:<part>-<package> (the Parts panel's Chips group, after the FPGAs'). */
-export const MCU_CHIP_TYPES = Object.freeze(CHIPS.map(typeOf));
-
 const memo = new Map();
 /** A microcontroller chip's part description by its type (chip:atmega328p-pdip28), or null (no such chip). */
 export function mcuChipPart(type) {
@@ -56,3 +54,6 @@ export function mcuChipPart(type) {
   memo.set(t, def);
   return def;
 }
+registerMcuChips(mcuChipPart);
+// (the index and the tables one list)
+for (const c of CHIPS) if (MCU_CHIP_BOARDS[typeOf(c)] !== c.board) throw new Error(`core/mcu-chip-index.js: ${typeOf(c)} is ${c.board}'s`);

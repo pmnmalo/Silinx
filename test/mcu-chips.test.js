@@ -5,7 +5,8 @@
 // PB5: the node's D13); the Chips group lists them after the FPGAs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MCU_CHIP_TYPES, mcuChipPart } from '../core/mcu-chips.js';
+import { mcuChipPart } from '../core/mcu-chips.js';
+import { MCU_CHIP_TYPES } from '../core/mcu-chip-index.js';
 import { partDef } from '../core/circuit-parts.js';
 import { partNodeKind, benchPartDef, benchSystem } from '../core/system-doc.js';
 import { benchDevices } from '../core/bench-shape.js';

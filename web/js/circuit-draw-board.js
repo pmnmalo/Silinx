@@ -94,6 +94,8 @@ const loading = new Set(), waiting = new Set();
 export const boardArtLoaded = (d) => { const id = d.art ?? d.board; return !LAZY[id] || !!FPGA[id]; };
 /** Called (`fn()`) each time a board's drawing has loaded, to draw again what showed its outline; returns its removal. */
 export function onBoardArt(fn) { waiting.add(fn); return () => waiting.delete(fn); }
+/** What showed a part not loaded yet drawn again (a microcontroller chip's pins loaded, #7662), as a board's drawing. */
+export function drawnAgain() { for (const fn of [...waiting]) fn(); }
 function loadArt(id) {
   if (loading.has(id)) return;
   loading.add(id);

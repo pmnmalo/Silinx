@@ -6,6 +6,8 @@
 // sides, its body between its two rows. Drawn on the part's grid, turned whole as every part (web/js/circuit-draw.js).
 import { sv } from './dom.js';
 import { bgaRow, partDefOf } from '/core/circuit-parts.js';
+import { loadMcuChips } from '/core/mcu-chip-index.js';
+import { drawnAgain } from './circuit-draw-board.js';
 
 const P = 20;
 const txt = (x, y, s, cls) => sv('text', { x, y, 'text-anchor': 'middle', class: cls, 'data-no-i18n': 'true' }, s);
@@ -14,6 +16,8 @@ const txt = (x, y, s, cls) => sv('text', { x, y, 'text-anchor': 'middle', class:
 export function drawChip(g, p, box, pins) {
   const d = partDefOf(p);
   if (d?.kind !== 'chip') return false;
+  // (a microcontroller's chip whose pins are not loaded yet, #7662: its outline, drawn again once they are)
+  if (d.loading) { loadMcuChips().then(drawnAgain); g.append(sv('rect', { x: 0, y: -P, width: P * 4, height: P * 2, rx: 2, class: 'circ-chip-body' })); return true; }
   const qfp = d.form === 'qfp' || d.form === 'dip';
   // (a QFP's body inside its leads, half a step off them; a BGA's round its balls, a step out; a DIP's between its rows,
   // half a step past its ends)

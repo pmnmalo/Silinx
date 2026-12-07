@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import fsSync from 'node:fs';
 import path from 'node:path';
 import './build-channel.js';   // (the build's channel set, #5202: every server imports this module)
+import '../core/mcu-chips.js';   // (the microcontroller chips' pins, #7662: loaded when first used in the page, at once here)
 import os from 'node:os';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';

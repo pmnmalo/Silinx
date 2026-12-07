@@ -13,7 +13,7 @@ import { SHIFT_ICS } from './circuit-model-shift.js';
 import { DECODER_ICS } from './circuit-model-decoders.js';
 import { MUX_ICS } from './circuit-model-mux.js';
 import { MEMORY_ICS } from './circuit-model-memory.js';
-import { mcuChipPart } from './mcu-chips.js';
+import { mcuChipPart } from './mcu-chip-index.js';
 import { BOARD_PARTS, INSTRUMENTS } from './circuit-boards.js';
 import { SHIELDS } from './circuit-shields.js';
 import { LCD_1602 } from './circuit-lcd.js';
