@@ -242,7 +242,7 @@ async function findParts(all, query) {
 export const CIRCUIT_TOOLS = [
   {
     name: 'circuit_parts', title: 'The parts of a digital circuit',
-    description: 'The library of a circuit\'s parts (.circ.json): each part\'s type, title, kind (breadboard, supply, input, pull, output, probe, ic), pins (number, name, direction, place dx, dy from pin 1 in 0.1 inch steps, unturned), an IC\'s chip, gates and typical delay (ns); a KiCad part\'s function. query: parts by their words. One type: its details too (info: function, family, package, supply pins, logic, delay, open-collector outputs, open inputs, each pin\'s role), as Part info. A breadboard\'s holes: a1 to j30 (full: j63; a–e one strip per column, f–j another), rails tp, tn, bn, bp 1 to 30 (63).',
+    description: 'The library of a circuit\'s parts (.circ.json): each part\'s type, title, kind (breadboard, supply, input, pull, output, probe, ic), pins (number, name, direction, place dx, dy from pin 1 in 0.1 inch steps, unturned), an IC\'s chip, gates and typical delay (ns); a KiCad part\'s function. query: parts by their words. Chips (chip:<part>-<package>): by query or type. One type: its details too (info: function, family, package, supply pins, logic, delay, open-collector outputs, open inputs, each pin\'s role), as Part info. A breadboard\'s holes: a1 to j30 (full: j63; a–e one strip per column, f–j another), rails tp, tn, bn, bp 1 to 30 (63).',
     inputSchema: { type: 'object', properties: { type: STR('One part\'s type (7400, led…, a project\'s KiCad part parts/<library>.kicad_sym#<symbol>); default: every part.'),
       project: STR('A project whose own parts are listed too, after the library\'s: its KiCad parts (its parts/ folder, import_part) and its modules, each a part (module:<name>, #6839); default: the library\'s only.'),
       query: STR('Words to find in the parts\' types, titles, chips and functions (English or Portuguese: inverter, flip-flop, monoestável), as the Parts panel\'s search; default: every part.') }, additionalProperties: false },
@@ -253,9 +253,14 @@ export const CIRCUIT_TOOLS = [
       if (name != null) { await readProject(name); kicad = await (await import('../core/circuit-kicad.js')).useProjectParts(P, name); } else { setProjectParts([]); (await import('../core/circuit-parts.js')).setModuleParts([]); }
       const all = partsList();
       if (type != null && query != null) throw toolError('query: not with type');
-      // (a device's own chip, #6840: chip:<part>-<package>, made from its package, in no list)
-      const { partDef, partEntry } = await import('../core/circuit-parts.js'), chip = type != null && partDef(String(type))?.kind === 'chip' ? [partEntry(partDef(String(type)))] : [];
-      const list = type != null ? [...all.filter((p) => p.type === String(type)), ...chip] : query != null ? await findParts(all, query) : all;
+      // (a device's own chip, #6840, #7730: chip:<part>-<package>, made from its package, as the Parts panel's Chips group: a
+      // query finds them, the list names them in one line; a microcontroller's tables loaded first, #7662)
+      await (await import('../core/mcu-chip-index.js')).loadMcuChips();
+      const { partDef, partEntry } = await import('../core/circuit-parts.js');
+      const { CHIP_TYPES } = await import('../core/chip-parts.js');
+      const chip = type != null && partDef(String(type))?.kind === 'chip' ? [partEntry(partDef(String(type)))] : [];
+      const chips = () => CHIP_TYPES.map((t) => partEntry(partDef(t)));
+      const list = type != null ? [...all.filter((p) => p.type === String(type)), ...chip] : query != null ? await findParts([...all, ...chips()], query) : all;
       if (!list.length && query != null) return { text: `No part matches '${query}'.`, data: { parts: [] } };
       if (!list.length) throw toolError(`no part '${type}' (the parts: ${all.map((p) => p.type).join(', ')})`);
       // (a module of the project, #6839)
@@ -263,12 +268,17 @@ export const CIRCUIT_TOOLS = [
       const as = (p) => (p.level ? ` [a level of the ${p.level} symbol's composition]` : p.module ? ` [${p.symbol ? 'the palette\'s symbol, ' : ''}the project's module ${p.module}${p.file ? `, ${p.file}` : ''}]` : !p.kicad ? '' : p.behavesAs ? ` [KiCad ${p.kicad.value}, as the ${p.behavesAs}]` : ` [KiCad ${p.kicad.value}, drawn only]`);
       // (a KiCad part: what it is, #4495, when its title does not say it)
       const fn = (p) => (p.kicad && p.function && p.function.toLowerCase() !== p.title.toLowerCase() ? ` — ${p.function}` : '');
-      const text = list.map((p) => `${p.type}: ${p.title}${fn(p)}${as(p)}${p.chip ? ` (${p.chip}, ${p.tpd} ns)` : ''}${p.pins.length ? `; pins ${p.pins.map((q) => `${q.n} ${q.name} ${q.dir}`).join(', ')}` : ''}${p.gates ? `; gates ${p.gates.join('; ')}` : ''}`);
+      // (a chip found by a query: its pins' count, its pins asked by its type)
+      const pins = (p) => (p.kind === 'chip' && type == null ? `; ${p.pins.length} pins` : p.pins.length ? `; pins ${p.pins.map((q) => `${q.n} ${q.name} ${q.dir}`).join(', ')}` : '');
+      const text = list.map((p) => `${p.type}: ${p.title}${fn(p)}${as(p)}${p.chip ? ` (${p.chip}, ${p.tpd} ns)` : ''}${pins(p)}${p.gates ? `; gates ${p.gates.join('; ')}` : ''}`);
+      // (after the library's parts, before the project's own: its KiCad parts, its modules)
+      const own = list.findIndex((p) => /^(parts\/|module:)/.test(p.type));
+      if (type == null && query == null) text.splice(own < 0 ? text.length : own, 0, `chip:<part>-<package>: the ${CHIP_TYPES.length} chips (the FPGAs', the microcontrollers'), found by query (xc3s250e, atmega328p), their pins by type`);
       // (a project's symbols that are no part, and its libraries not read)
       const more = kicad && type == null ? [...kicad.skipped.map((x) => `${x.type}: not a part: ${x.reason}`), ...kicad.notes.map((x) => `WARNING: ${x}`), ...kicad.errors.map((x) => `ERROR: ${x}`)] : [];
       const extra = kicad ? { project: name, skipped: kicad.skipped, notes: kicad.notes, errors: kicad.errors } : {};
       const untrusted = kicad?.defs.length || more.length ? 'the project\'s KiCad parts: their names and texts' : undefined;
-      if (type == null) return { text: [...text, ...more].join('\n'), data: { parts: list, ...extra }, untrusted };
+      if (type == null) return { text: [...text, ...more].join('\n'), data: { parts: list, ...(query == null ? { chips: CHIP_TYPES } : {}), ...extra }, untrusted };
       // (one part: its details too, as the editor's Part info, #4126)
       const info = (await import('../core/circuit-part-info.js')).partInfo(String(type));
       const k = info.kicad, src = k && [k.source && `from ${k.source}`, k.author && `by ${k.author}`, k.licence && `licence ${k.licence}`].filter(Boolean).join(', ');
