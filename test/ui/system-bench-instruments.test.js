@@ -37,7 +37,8 @@ uiTest('#6433 a System\'s bench: the Terminal and the MQTT broker placed from th
   assert.equal(await groupOf(page, 'terminal'), 'Instruments');
   assert.equal(await groupOf(page, 'mqtt-broker'), 'Instruments');
   const t0 = await titles(page);
-  assert.equal(t0.indexOf('Instruments'), t0.indexOf('Boards') + 1, t0.join(', '));
+  // (after the Boards, by its name, not its place: the Chips between them since #7661, #7679)
+  assert.ok(t0.indexOf('Boards') >= 0 && t0.indexOf('Instruments') > t0.indexOf('Boards'), t0.join(', '));
   await place(page, 'arduino-uno', 0.25, 0.4);
   await page.waitConsole(/^bench\.circ\.json: uno: on the bench, its Arduino Uno \(A1, labelled uno\)$/m);
   await place(page, 'terminal', 0.6, 0.3);
