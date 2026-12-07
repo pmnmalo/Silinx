@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // A nextpnr update reviewed, not merged on green alone (#2935), as a Yosys update is (scripts/yosys-update-report.mjs):
 // .github/workflows/nextpnr-update.yml, on a pull request that changes a nextpnr package (@silinx/nextpnr-himbaechel-
-// spartan3e, -spartan6: Dependabot's, a release of pmnmalo/nextpnr-spartan pinned by hand, #2934), builds every example
+// spartan3e, -spartan6, -xc7 (#7760): Dependabot's, a release of pmnmalo/nextpnr-spartan pinned by hand, #2934), builds every example
 // through the application's flow (server/open-flow.js: nextpnr places and routes) on a board of each family with the
 // pull request's packages and with the base branch's (the same code, only the nextpnr packages installed over it
 // differ); this script tells whether the pull request changes them, measures a board's examples, and writes the table
@@ -31,7 +31,7 @@ import { QUALITY_TOLERANCE } from '../test/designs-corpus/lib.mjs';
 import { EXAMPLE_ORDER } from '../core/examples.js';
 import { qualityRows, postComment, VERSION_SHAPE, githubOutputLines } from './yosys-update-report.mjs';
 
-export const PACKAGES = ['@silinx/nextpnr-himbaechel-spartan3e', '@silinx/nextpnr-himbaechel-spartan6'];
+export const PACKAGES = ['@silinx/nextpnr-himbaechel-spartan3e', '@silinx/nextpnr-himbaechel-spartan6', '@silinx/nextpnr-himbaechel-xc7'];
 // the repository whose releases a package may be pinned by (the fork, #2131): a release's tarball, spartan6-vX.Y.Z
 export const FORK = 'pmnmalo/nextpnr-spartan';
 // The Silinx commit the fork's chip databases are built from (SILINX_REF of its spartan3e.yml and spartan6.yml, its branch
@@ -47,10 +47,12 @@ export const PINNED = [chipdbPin('spartan3e', 'nextpnr-s3e', 'packages/silinx-fp
 const RELEASE = /^https:\/\/github\.com\/pmnmalo\/nextpnr-spartan\/releases\/download\/[a-z0-9]+-v\d+\.\d+\.\d+\/[\w.-]+\.tgz$/;
 export const MARK = '<!-- silinx:nextpnr-update -->';
 // a board of each family's nextpnr, with the device of each and the package that places and routes it: the Spartan-3E's
-// (the examples' Basys2-250), the Spartan-6's four (the Mimas V2's, #7337; the EDGE Spartan 6's, #7364)
+// (the examples' Basys2-250), the Spartan-6's four (the Mimas V2's, #7337; the EDGE Spartan 6's, #7364), the 7-series' a
+// board of each speed grade (#7760: the Basys 3's xc7a35t, -1; the Urbana's xc7s50, -2)
 export const BOARDS = { 'basys2-250': { board: 'basys2', variant: '250', pkg: PACKAGES[0] }, nexys3: { board: 'nexys3', pkg: PACKAGES[1] },
   atlys: { board: 'atlys', pkg: PACKAGES[1] }, 'mimas-v2': { board: 'mimas-v2', pkg: PACKAGES[1] },
-  'edge-spartan6': { board: 'edge-spartan6', pkg: PACKAGES[1] } };
+  'edge-spartan6': { board: 'edge-spartan6', pkg: PACKAGES[1] }, basys3: { board: 'basys3', pkg: PACKAGES[2] },
+  urbana: { board: 'urbana', pkg: PACKAGES[2] } };
 // the jobs of a board (--shard k/SHARDS: its examples alternately), each measuring both sides within its time limit
 export const SHARDS = 2;
 const METRICS = [['slices', 'slices'], ['luts', 'LUTs'], ['ffs', 'FFs'], ['period', 'min. period (ns)'], ['seconds', 'run time (s)']];
@@ -129,7 +131,9 @@ export function runTimeCell(baseRuns, headRuns, tolerance = TOLERANCE.seconds) {
 export function measurementOf(job, part, seconds) {
   const r = job?.result?.reports;
   if (job?.status !== 'ok' || !r?.summary?.routed) return null;
-  const u = r.summary.utilization || {};
+  // (the 7-series' flow has no summary of its utilization, #7760: its map report's rows)
+  const row = name => r.map?.utilization?.find(x => x.name === name);
+  const u = r.summary.utilization || { slices: row('Number of occupied Slices'), luts: row('Number of Slice LUTs'), ffs: row('Number of Slice Registers') };
   return { part, slices: u.slices?.used ?? null, luts: u.luts?.used ?? null, ffs: u.ffs?.used ?? null,
     period: r.timing?.minPeriodNs ?? null, seconds: Math.round(seconds * 10) / 10 };
 }
@@ -139,10 +143,10 @@ export function measurementOf(job, part, seconds) {
 async function measure(boardKey, out, k = 1, n = 1) {
   const target = BOARDS[boardKey];
   if (!target) throw new Error(`not a board measured: ${boardKey} (${Object.keys(BOARDS).join(', ')})`);
-  const { exampleProject, silinxFlow, targetsOf, targetName } = await import('../test/examples-lib.mjs');
+  const { exampleProject, silinxFlow, targetsOf, targetsFor, XC7_TARGETS, targetName } = await import('../test/examples-lib.mjs');
   const dir = path.join(out, boardKey), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nextpnr-update-'));
   fs.mkdirSync(dir, { recursive: true });
-  for (const name of shardOf(EXAMPLE_ORDER.filter(e => targetsOf(e).some(t => targetName(t) === targetName(target))), k, n)) {
+  for (const name of shardOf(EXAMPLE_ORDER.filter(e => [...targetsOf(e), ...targetsFor(e, XC7_TARGETS)].some(t => targetName(t) === targetName(target))), k, n)) {
     const { dir: proj, project } = exampleProject(name, target, tmp);
     const t0 = performance.now();
     const job = await silinxFlow(proj, project, ['synth', 'translate', 'map', 'par', 'trce']);

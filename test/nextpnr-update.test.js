@@ -14,17 +14,17 @@ import { PACKAGES, FORK, MARK, BOARDS, SHARDS, TOLERANCE, packageVersion, instal
   measurementOf, readSide, nextpnrRows, reportMarkdown } from '../scripts/nextpnr-update-report.mjs';
 import { githubOutputLines } from '../scripts/yosys-update-report.mjs';
 import { EXAMPLE_ORDER } from '../core/examples.js';
-import { TARGETS, S3E_TARGETS, S6_TARGETS, targetName } from './examples-lib.mjs';
+import { TARGETS, S3E_TARGETS, S6_TARGETS, XC7_TARGETS, targetName } from './examples-lib.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const S3E = '@silinx/nextpnr-himbaechel-spartan3e', S6 = '@silinx/nextpnr-himbaechel-spartan6';
+const S3E = '@silinx/nextpnr-himbaechel-spartan3e', S6 = '@silinx/nextpnr-himbaechel-spartan6', XC7 = '@silinx/nextpnr-himbaechel-xc7';
 const url = v => `https://github.com/pmnmalo/nextpnr-spartan/releases/download/spartan6-v${v}/silinx-nextpnr-himbaechel-spartan6-${v}.tgz`;
 const side = (v3, v6) => [{ dependencies: { [S3E]: v3, [S6]: url(v6), other: '1.0.0' } },
   { packages: { [`node_modules/${S3E}`]: { version: v3 }, [`node_modules/${S6}`]: { version: v6 } } }];
 
 test('nextpnr update: the packages\' versions asked for and resolved; the repository\'s own unchanged', () => {
-  assert.deepEqual(PACKAGES, [S3E, S6]);
+  assert.deepEqual(PACKAGES, [S3E, S6, XC7]);
   const pkg = JSON.parse(read('package.json')), lock = JSON.parse(read('package-lock.json'));
   for (const name of PACKAGES) {
     const v = packageVersion(pkg, lock, name);
@@ -117,6 +117,11 @@ test('nextpnr update: an example\'s measurement from the flow\'s job; none when 
   assert.equal(measurementOf({ status: 'ok', result: { reports: { ...reports, summary: { ...reports.summary, routed: false } } } }, 'p', 1), null);
   assert.equal(measurementOf({ status: 'ok', result: {} }, 'p', 1), null);
   assert.equal(measurementOf(null, 'p', 1), null);
+  // (#7760) the 7-series' flow: no summary of its utilization, its map report's rows
+  const rows = [['Number of occupied Slices', 53], ['Number of Slice LUTs', 79], ['Number of Slice Registers', 96], ['LUTs as feed-throughs (nextpnr)', 53]];
+  const xc7 = { summary: { routed: true, utilization: null }, map: { utilization: rows.map(([name, used]) => ({ name, used, total: 1 })) }, timing: { minPeriodNs: 4.467 } };
+  assert.deepEqual(measurementOf({ status: 'ok', result: { reports: xc7 } }, 'xc7s50csga324-2', 51.27),
+    { part: 'xc7s50csga324-2', slices: 53, luts: 79, ffs: 96, period: 4.467, seconds: 51.3 });
 });
 
 test('nextpnr update: a measurement the pull request\'s nextpnr wrote goes into the comment as numbers and a part\'s name only (#4169)', () => {
@@ -133,7 +138,7 @@ test('nextpnr update: a measurement the pull request\'s nextpnr wrote goes into 
 test('nextpnr update: the boards measured, one of each family\'s nextpnr, boards of the examples', () => {
   const names = TARGETS.map(targetName);
   for (const [key, t] of Object.entries(BOARDS)) assert.equal(targetName(t), key);
-  for (const key of Object.keys(BOARDS)) assert.ok(names.includes(key), key);
+  for (const key of Object.keys(BOARDS)) assert.ok([...names, ...XC7_TARGETS.map(targetName)].includes(key), key);
   assert.ok(S3E_TARGETS.some(t => targetName(t) in BOARDS), 'a Spartan-3E board');
   for (const t of S6_TARGETS) assert.ok(targetName(t) in BOARDS, `the Spartan-6's ${targetName(t)}`);
   const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts/nextpnr-update-report.mjs'), 'boards'], { encoding: 'utf8' });
@@ -141,6 +146,8 @@ test('nextpnr update: the boards measured, one of each family\'s nextpnr, boards
   // each board's package: the Spartan-3E's for the Basys2-250, the Spartan-6's for the others
   for (const t of S3E_TARGETS) if (targetName(t) in BOARDS) assert.equal(BOARDS[targetName(t)].pkg, S3E);
   for (const t of S6_TARGETS) assert.equal(BOARDS[targetName(t)].pkg, S6);
+  // (#7760) the 7-series' package on a board of each speed grade: the Basys 3's xc7a35t (-1), the Urbana's xc7s50 (-2)
+  assert.deepEqual(Object.keys(BOARDS).filter(b => BOARDS[b].pkg === XC7), ['basys3', 'urbana']);
 });
 
 test('nextpnr update: the boards measured are those whose package changes (#3030)', () => {
@@ -149,7 +156,11 @@ test('nextpnr update: the boards measured are those whose package changes (#3030
   assert.deepEqual(boards('1.0.0', '0.1.3'), []);
   assert.deepEqual(boards('1.1.0', '0.1.3'), ['basys2-250']);
   assert.deepEqual(boards('1.0.0', '0.1.4'), ['nexys3', 'atlys', 'mimas-v2', 'edge-spartan6']);
-  assert.deepEqual(boards('1.1.0', '0.1.4'), Object.keys(BOARDS));
+  assert.deepEqual(boards('1.1.0', '0.1.4'), Object.keys(BOARDS).filter(b => BOARDS[b].pkg !== XC7));
+  // (#7760) the 7-series' package: the Basys 3 and the Urbana (it was not a nextpnr package: nothing measured)
+  const x = v => [{ dependencies: { ...bp.dependencies, [XC7]: v } }, { packages: { ...bl.packages, [`node_modules/${XC7}`]: { version: v } } }];
+  const changes = nextpnrChanges(...x('0.6.0'), ...x('0.7.0'));
+  assert.deepEqual([changedBoards(changes), changeSummary(changes), installSpec(XC7, '0.6.0')], [['basys3', 'urbana'], 'xc7 0.6.0 → 0.7.0', `${XC7}@0.6.0`]);
 });
 
 test('nextpnr update: a board\'s examples in shards, each example in one, in the examples\' order', () => {
@@ -281,7 +292,7 @@ test('nextpnr update: the report of a board\'s runs, both sides alternated in on
     const md = fs.readFileSync(out, 'utf8');
     assert.match(md, /\*\*Summary\*\*: 1 worse \(gates-fpga \(basys2-250\)\); none better\./);
     assert.match(md, /\| gates-fpga \(basys2-250\) \| 40 \| 70 \| 30 \| 5\.100 \| 8\.1 → 10 \(\+23\.5%, noise 2%\) \*\*worse\*\* \|  \|/);
-    assert.match(md, /\nNot measured \(unchanged package, the same code on both sides\): nexys3 \(spartan6\), atlys \(spartan6\), mimas-v2 \(spartan6\), edge-spartan6 \(spartan6\)\.\n/);
+    assert.match(md, /\nNot measured \(unchanged package, the same code on both sides\): nexys3 \(spartan6\), atlys \(spartan6\), mimas-v2 \(spartan6\), edge-spartan6 \(spartan6\), basys3 \(xc7\), urbana \(xc7\)\.\n/);
     // no --boards (or an empty one, the check job of a base without it): every board measured
     for (const extra of [[], ['--boards', '']]) {
       const r2 = spawnSync(process.execPath, [path.join(ROOT, 'scripts/nextpnr-update-report.mjs'), 'report', '--base', path.join(dir, 'base'), '--head', path.join(dir, 'head'), '--summary', 'x', ...extra], { encoding: 'utf8' });
