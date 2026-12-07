@@ -35,6 +35,15 @@ test('a module\'s part: a DIP, its inputs on the bottom row (pin 1 on its left),
   // (one with an inout port or none: no part, said)
   assert.deepEqual(modulePart({ name: 'bus', ports: [{ name: 'd', dir: 'inout', width: 1 }] }), { error: 'its port d is inout: a module part\'s pins are inputs or outputs' });
   assert.deepEqual(modulePart({ name: 'none', ports: [] }), { error: 'it has no port' });
+  // (a circuit's module with none, #7716: a sub-circuit of the bench holding devices alone, a box of no pin; another's still none)
+  assert.deepEqual(modulePart({ name: 'kit', ports: [] }, 'lib/kit.vhd', { circuit: true }).def.pins, []);
+  // (its generated HDL's header says its devices; a circuit of none, an HDL module of none: no part)
+  const text = generateCircuit({ ...newCircuit('kit'), parts: [{ id: 'A1', type: 'arduino-uno', x: 0, y: 0, label: 'uno' }] }, 'vhdl').code;
+  assert.match(text, /^-- Devices {5}: uno \(Arduino Uno\)$/m);
+  assert.doesNotMatch(generateCircuit(newCircuit('empty'), 'vhdl').code, /Devices/);
+  const mods = { kit: { name: 'kit', ports: [], file: 'lib/kit.vhd' }, empty: { name: 'empty', ports: [], file: 'src/empty.vhd' }, none: { name: 'none', ports: [], file: 'src/none.vhd' } };
+  const r = moduleParts(mods, { sources: { 'lib/kit.vhd': text, 'src/empty.vhd': generateCircuit(newCircuit('empty'), 'vhdl').code, 'src/none.vhd': 'entity none is end;' } });
+  assert.deepEqual([r.defs.map((d) => [d.type, d.pins.length]), r.skipped.map((x) => x.module)], [[['module:kit', 0]], ['empty', 'none']]);
   assert.deepEqual([modulePartType('Inc2'), isModulePart('module:inc2'), isModulePart('7400')], ['module:inc2', true, false]);
 });
 

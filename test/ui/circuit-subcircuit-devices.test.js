@@ -1,0 +1,63 @@
+// UI (#7716): the bench's circuits hold devices (core/mode-parts.js benchPlace, core/bench-flatten.js subCircuitRefusal):
+// a Library circuit's Parts panel offers the boards; a device's circuit offers neither the boards nor a circuit holding
+// devices (its other modules still); a circuit holding devices out of the Library, placed on the bench already, is not
+// offered again, and pasted there it is refused with its words in the console. In English and in Portuguese.
+import { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { setupUi, uiTest, makeProject } from './harness.js';
+import { newCircuit } from '../../core/circuit.js';
+import { generateCircuit } from '../../core/circuit-hdl.js';
+
+let env;
+before(async () => { env = await setupUi(); });
+after(async () => { await env?.teardown?.(); });
+const E = () => env;
+const ED = '.doc:not([hidden])';
+// a circuit holding an Arduino Uno, its generated HDL beside it
+const station = (name) => ({ ...newCircuit(name), parts: [{ id: 'A1', type: 'arduino-uno', x: 0, y: 0, label: 'uno' }] });
+const files = (dir, name) => ({ [`${dir}/${name}.circ.json`]: JSON.stringify({ ...station(name), generatedFile: `${dir}/${name}.vhd` }, null, 2), [`${dir}/${name}.vhd`]: generateCircuit(station(name), 'vhdl').code });
+const offered = (page, types) => page.eval((ed, ts) => ts.map((t) => !!document.querySelector(`${ed} .circ-lib-part[data-part="${t}"]`)), ED, types);
+const open = async (page, f) => {
+  await page.eval((p) => window.SilinxApp.openFile(p), f);
+  await page.waitFor((p) => window.Silinx.active?.path === p && !!window.Silinx.active?.circuitEditor, [f], { what: f });
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="supply"]`), [ED], { what: 'the Parts panel' });
+  // (every group unfolded)
+  await page.eval((ed) => { for (const t of document.querySelectorAll(`${ed} .circ-lib-title:not(.open)`)) t.click(); }, ED);
+};
+const PLACED = 'probe: it holds devices and is placed already (U3 in bench.circ.json): move it to the Library to place it again';
+const COLOCADO = 'probe: tem dispositivos e já está colocado (U3 em bench.circ.json): mova-o para a Biblioteca para o colocar de novo';
+
+for (const lang of ['en', 'pt']) {
+  uiTest(`#7716 the bench's circuits hold devices; a device's circuit none; a circuit holding devices out of the Library placed once (${lang})`, E, async (page) => {
+    const name = `SubDev${lang}`;
+    await makeProject(env, { name, template: 'uart-fpga-esp32', files: { ...files('lib', 'kit'), ...files('src', 'probe'), 'fpga/x.circ.json': JSON.stringify(newCircuit('x'), null, 2) } });
+    // (the project's own circuit holding devices on the bench already)
+    const bench = await env.server.api('GET', `/api/projects/${name}/file?path=bench.circ.json`);
+    const m = JSON.parse(typeof bench === 'string' ? bench : bench.text);
+    await env.server.api('PUT', `/api/projects/${name}/file?path=bench.circ.json`, JSON.stringify({ ...m, parts: [...m.parts, { id: 'U3', type: 'module:probe', x: 0, y: 200 }] }, null, 2));
+    await page.openProject(name);
+    if (lang === 'pt') await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
+    try {
+      // (a Library circuit: the boards and the chips)
+      await open(page, 'lib/kit.circ.json');
+      assert.deepEqual(await offered(page, ['arduino-uno', 'chip:atmega328p-pdip28']), [true, true]);
+      // (a device's circuit: no board, no circuit holding devices; its other modules)
+      await open(page, 'fpga/x.circ.json');
+      assert.deepEqual(await offered(page, ['arduino-uno', 'module:kit', 'module:probe', 'module:uart_rx']), [false, false, false, true]);
+      // (the bench: the Library's circuit again, not the project's own placed already; pasted, refused)
+      await open(page, 'bench.circ.json');
+      assert.deepEqual(await offered(page, ['module:kit', 'module:probe']), [true, false]);
+      const was = await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts.length);
+      await page.eval(async () => {
+        (await import('/js/clipboard.js')).writeClip('circuit', { from: 'other', parts: [{ id: 'U9', type: 'module:probe', x: 0, y: 0 }], wires: [] });
+        window.Silinx.active.circuitEditor.paste();
+      });
+      const said = lang === 'pt' ? COLOCADO : PLACED;
+      await page.waitFor((w) => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent.includes(w)), [said], { what: 'the refusal' });
+      assert.equal(await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts.length), was);
+      assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /WARNING|ERROR/.test(l)), [`WARNING: bench.circ.json: ${said}`]);
+    } finally {
+      if (lang === 'pt') await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
+    }
+  });
+}

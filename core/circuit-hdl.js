@@ -78,7 +78,11 @@ export function generateCircuit(model, lang, { source } = {}) {
   L.push(`${c} Generator   : Silinx circuit editor (edit the circuit, not this file)`,
     `${c} Parts       : ${m.parts.filter((p) => ['ic', 'drawn', 'model'].includes(partDefOf(p)?.kind)).map((p) => `${p.id} (${partLabel(partDefOf(p))})`).join(', ') || 'no ICs'}`,
     `${c} Inputs      : ${ports.inputs.map((x) => `${x.name} (${x.part}, '1' while ${WHILE[x.kind]})`).join(', ') || 'none'}`,
-    `${c} Outputs     : ${ports.outputs.map((x) => `${x.name} (${x.part}, '1' while lit)`).join(', ') || 'none'}`, rule, '');
+    `${c} Outputs     : ${ports.outputs.map((x) => `${x.name} (${x.part}, '1' while lit)`).join(', ') || 'none'}`);
+  // (its devices, #7716: a circuit of the bench holding boards, chips or instruments, a part of its own with no port)
+  const devices = m.parts.filter((p) => ['board', 'chip', 'node'].includes(partDefOf(p)?.kind));
+  if (devices.length) L.push(`${c} Devices     : ${devices.map((p) => `${p.label || p.id} (${partDefOf(p).title})`).join(', ')}`);
+  L.push(rule, '');
   // two models in one file (#3901): the simulation's (behind `synthesis translate_off`: the simulator reads it, a synthesis
   // tool does not) and the digital one a synthesis tool builds (core/circuit-digital.js); in VHDL two architectures,
   // the simulation's analysed last (its default), in Verilog a macro defined behind the fence

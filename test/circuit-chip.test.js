@@ -72,7 +72,7 @@ test('a single device project with a device and no board: its bench its chip, ch
   // (as a board: on the bench alone; no mode refuses it there, #6906, the bench deciding what the project is)
   assert.equal(partModeRefusal('circuit', 'chip:xc3s250e-pq208'), null);
   assert.equal(partModeRefusal('board', 'fpga-basys2', JSON.parse(b.text), 'bench.circ.json'), null);
-  assert.match(partModeRefusal('board', 'chip:xc3s250e-pq208', null, 'src/x.circ.json'), /^XC3S250E PQ208: only the project's bench/);
+  assert.match(partModeRefusal('board', 'chip:xc3s250e-pq208', null, 'fpga/src/x.circ.json'), /^XC3S250E PQ208: only the project's bench/);
   // (Change Mode: off the bench going down to Circuit; placed on it going up with a device and no board)
   assert.deepEqual(benchWithoutBoards(b.text).gone, ['U1']);
   const up = JSON.parse(benchWithBoard(missingBench(newProjectJson('c', { kind: 'design' }), []).text, null, PQ208)).parts.map((p) => [p.id, p.type]);
