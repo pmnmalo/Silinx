@@ -211,10 +211,13 @@ export const TRANSFER_TOOLS = [
       }
       const tree = await P.fileTree(name);
       const lines = [], written = [], refused = [];
+      // (the Library's modules: a copy declaring one's name refused, #7732, as the interface's)
+      const { libraryModules } = await import('../core/import-source.js');
+      const library = libraryModules(await Promise.all(tree.filter((f) => /^lib\//i.test(f)).map(async (f) => ({ path: f, text: /\.(vhdl?|v|sv)$/i.test(f) ? await P.readFile(name, f).catch(() => '') : '' }))));
       for (const full of srcs) {
         const base = path.basename(full);
         // (through the import gate, #2830; a drawing named with a reserved word refused, #679: core/import-source.js)
-        const c = importSourceFile(base, new Uint8Array(await fsp.readFile(full)), role, at, { ps, device: deviceDir(before) });
+        const c = importSourceFile(base, new Uint8Array(await fsp.readFile(full)), role, at, { ps, device: deviceDir(before), library });
         if (c.refused) { lines.push(`${c.refused === 'gate' ? 'WARNING' : 'ERROR'}: ${c.message}`); refused.push({ path: c.path, message: c.message }); continue; }
         if (c.warning) lines.push(`WARNING: ${c.warning}`);
         if (tree.includes(c.path) && !replace) {

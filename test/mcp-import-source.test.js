@@ -213,3 +213,17 @@ test('#6112 import_source on an ESP32: its data files (.txt, .csv, .toml) in its
   const s = await ok('simulate', { project: 'esp6112', time_ns: 300e6 });
   assert.deepEqual([s.data.terminals, s.data.warnings, s.data.errors], [{ 'esp32.repl': '1,2\n' }, [], []]);
 });
+
+test('#7732 import_source: a copy declaring a Library module\'s name refused with its words, nothing added; another name copied', async () => {
+  await ok('new_project', { name: 'lib7732', board: 'basys2' });
+  await P.writeFile('lib7732', 'lib/inv.vhd', INV);
+  put('dup/inv.vhd', INV);
+  const r = await call('import_source', { project: 'lib7732', files: ['dup/inv.vhd'] });
+  assert.equal(r.isError, true);
+  const why = "inv.vhd: not imported: 'inv' is a Library module (lib/inv.vhd): a device's or the bench's module cannot have its name. Choose another name.";
+  assert.equal(r.text, `ERROR: ${why}\nNo source file added.`);
+  assert.deepEqual(r.data.refused, [{ path: 'basys2/src/inv.vhd', message: why }]);
+  assert.ok(!(await P.fileTree('lib7732')).includes('basys2/src/inv.vhd'));
+  put('inv2.vhd', INV.replaceAll('inv', 'inv2'));
+  assert.equal((await ok('import_source', { project: 'lib7732', files: ['inv2.vhd'] })).text, 'Added 1 source file(s).');
+});
