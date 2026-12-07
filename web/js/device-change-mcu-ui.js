@@ -16,7 +16,8 @@ import { filesState } from './state-files.js';
 import { BENCH_PATH, mcuBoard, mcuType } from '/core/system-doc.js';
 import { BOARD_TYPES } from '/core/processor-board.js';
 import { RUNTIME_NAMES } from '/core/rp2040-firmware.js';
-import { partDefOf } from '/core/circuit-parts.js';
+import { partDef, partDefOf } from '/core/circuit-parts.js';
+import { loadMcuChips } from '/core/mcu-chip-index.js';
 import { renameNode } from '/core/bench-node.js';
 import * as M from '/core/device-change-mcu.js';
 
@@ -28,18 +29,19 @@ const taken = (m, p) => [...m.parts.filter((x) => x !== p).map(named), ...tree()
 
 // the dialog: { board, runtime }, or null
 async function choose(m, p) {
-  const now = mcuBoard(partDefOf(p).board), targets = [{ id: now.id, name: now.name, type: BOARD_TYPES.find((x) => x.id === mcuType(now))?.label }, ...M.processorTargets(p, M.processorLanguage(p))];
+  // (its own first: its board, or its bare chip, #7675)
+  const d0 = partDefOf(p), now = mcuBoard(d0.board), targets = [{ id: p.type, name: d0.kind === 'chip' ? d0.title : now.name, type: BOARD_TYPES.find((x) => x.id === mcuType(now))?.label }, ...M.processorTargets(p, M.processorLanguage(p))];
   const types = [...new Set(targets.map((x) => x.type))];
   const typeSel = h('select', { class: 'chg-type' }, ...types.map((x) => h('option', { value: x, 'data-no-i18n': 'true' }, x)));
   const boardSel = h('select', { class: 'chg-board' }), runtimeSel = h('select', { class: 'chg-runtime' });
   const runtimeRow = field('Python Firmware:', runtimeSel);
   const said = h('ul', { class: 'chg-lines' });
   const fill = () => {
-    boardSel.replaceChildren(...targets.filter((x) => x.type === typeSel.value).map((x) => h('option', { value: x.id, selected: x.id === now.id, 'data-no-i18n': 'true' }, x.name)));
+    boardSel.replaceChildren(...targets.filter((x) => x.type === typeSel.value).map((x) => h('option', { value: x.id, selected: x.id === p.type, 'data-no-i18n': 'true' }, x.name)));
     runtimes();
   };
   const runtimes = () => {
-    const rs = mcuBoard(boardSel.value)?.runtimes ?? [], own = p.runtime ?? now.runtimes?.[0];
+    const rs = mcuBoard(partDef(boardSel.value)?.board)?.runtimes ?? [], own = p.runtime ?? now.runtimes?.[0];
     runtimeSel.replaceChildren(...rs.map((r) => h('option', { value: r, selected: r === (rs.includes(own) ? own : rs[0]), 'data-no-i18n': 'true' }, RUNTIME_NAMES[r] ?? r)));
     for (const x of runtimeRow) x.style.display = rs.length ? '' : 'none';
     preview();
@@ -66,6 +68,7 @@ async function choose(m, p) {
 
 /** The bench `ed`'s processor board's part `p` changed for another (#7604): the dialog, then one command. */
 export async function changeProcessorPart(ed, p) {
+  await loadMcuChips();   // (its bare chips' pins, #7675: a target, or itself)
   const c = await choose(ed.getModel(), p);
   if (!c) return;
   await runAction(`Change Device ${named(p)}`, async () => {

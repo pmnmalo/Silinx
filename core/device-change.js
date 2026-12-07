@@ -26,12 +26,15 @@ const lc = (s) => String(s ?? '').toLowerCase();
 const UP = (s) => String(s ?? '').toUpperCase();
 
 // an FPGA's bench part (its definition `d`): a board of no microcontroller, or a device's own chip (#6840)
-const fpgaDef = (d) => d?.kind === 'chip' || (d?.kind === 'board' && !!d.board && !mcuBoard(d.board));
+const fpgaDef = (d) => (d?.kind === 'chip' && !mcuBoard(d.board)) || (d?.kind === 'board' && !!d.board && !mcuBoard(d.board));   // (a microcontroller's chip a processor device, #7675)
 /** Whether the part `p` of a bench is an FPGA device (a board, or a device's own chip, #6840) that Change… changes. */
 export const isFpgaDevice = (p) => !!p && fpgaDef(partDefOf(p));
 
 /** The board (its id) of an FPGA device's part, or null (a device's own chip). */
 export const partBoard = (p) => partDefOf(p)?.board ?? null;
+/** What an FPGA device's default name comes of (#7604, decision 3): its board's id, else its own chip's part (xc3s250e, its
+ *  name when placed, #7658, #7675), for followName. */
+export const nameBase = (p) => partBoard(p) ?? (partDefOf(p)?.kind === 'chip' ? String(partDefOf(p).device).toLowerCase() : null);
 
 /** A device's own target (its board and variant, or its chip's device): its language alone changed. */
 export const ownTarget = (p) => (partBoard(p) ? { board: partBoard(p), variant: p.variant ?? null } : { device: chipDevice(p.type) });
@@ -108,18 +111,20 @@ export function remapInterfaces(interfaces = [], from, to) {
 // ------------------------------------------------------------------ the bench
 
 // the wires of the bench `m` once its part `old` is `now` (the same id): a wire's end on a pin of `old` on the pin of
-// `now` of the same name (an elbow added to keep it square), else the wire removed (#7604, decision 5). { wires, moved,
-// removed } (their counts).
+// `now` of the same name (an elbow added to keep it square), else the wire removed (#7604, decision 5); a microcontroller
+// chip's pin by its board's pin's name (PB5 the Uno's D13, #7675). { wires, moved, removed } (their counts).
 export function movedWires(m, old, now) {
-  const at = (p) => new Map(partPins(p).map((q) => [`${q.x},${q.y}`, q.name]));
-  const byName = new Map(partPins(now).map((q) => [UP(q.name), [q.x, q.y]]));
+  const key = (p) => { const d = partDefOf(p); return d?.kind === 'chip' ? (q) => d.pins.find((x) => x.n === q.n)?.as ?? q.name : (q) => q.name; };
+  const at = (p) => new Map(partPins(p).map((q) => [`${q.x},${q.y}`, key(p)(q)]));
+  const byName = new Map(partPins(now).map((q) => [UP(key(now)(q)), [q.x, q.y]]));
   const before = at(old);
   let moved = 0, removed = 0;
   const wires = [];
   for (const w of m.wires ?? []) {
     const pts = w.points.map((q) => [...q]);
     let gone = false, changed = false;
-    for (const end of [0, pts.length - 1]) {
+    // (its last end first: an elbow added at its first end moves the points after it, #7675)
+    for (const end of [pts.length - 1, 0]) {
       const name = before.get(`${pts[end][0]},${pts[end][1]}`);
       if (name == null) continue;
       const to = byName.get(UP(name));

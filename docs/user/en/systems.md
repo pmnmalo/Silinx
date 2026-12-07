@@ -99,7 +99,10 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   its program in MicroPython, a board of another type that runs it (an ESP32, a micro:bit), the console saying its pins
   differ. Its program is kept; its UARTs, SPI and I²C buses become the new board's of their kind in order, their cables
   following (a Pico's UART0 an ESP32's UART2); its name, when it is its board's default (uno), follows the new board (nano),
-  its folder with it. The MCP's `change_device` does the same.
+  its folder with it. A microcontroller's bare chip (an ATmega328P) changes the same way: into a board of its type (an
+  Arduino Uno), and back, each wire on the pin its board names the same (its PB5 the Uno's D13); a chip's default name, its
+  part's (atmega328p, xc3s250e), follows the new board or chip as a board's does (#7675). The MCP's `change_device` does
+  the same (a chip: board none, its part and package).
 - **Check Bench** says its errors and warnings in the console (as it is edited too): a module's port that is no port of
   it, TX and RX crossed, different bauds at the two ends of a cable, a board that joins nothing, and a 5 V output on a
   3.3 V FPGA input (an Arduino's TX on an FPGA's RX: on the real boards, a level shifter or a divider).

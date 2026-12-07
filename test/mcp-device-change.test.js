@@ -151,7 +151,7 @@ test('#7604 change_device: a processor board\'s refusals', async () => {
   await ok('new_project_from_example', { example: 'uart-fpga-pico', name: 'Pr' });
   const no = async (args, msg) => { const r = await call('change_device', { project: 'Pr', ...args }); assert.equal(r.isError, true, r.text); assert.match(r.text, msg); };
   await no({ device: 'pico', board: 'arduino-uno' }, /pico: its program in MicroPython does not run on the Arduino Uno/);
-  await no({ device: 'pico', board: 'pico2', preferred_language: 'verilog' }, /preferred_language: an FPGA's; pico is a processor board \(board, runtime\)/);
+  await no({ device: 'pico', board: 'pico2', preferred_language: 'verilog' }, /preferred_language: an FPGA's; pico is a processor board \(board, runtime; none, part and package: its bare chip\)/);
   await no({ device: 'pico' }, /give board \(list_devices\), or runtime/);
   await no({ device: 'fpga', board: 'nexys2', runtime: 'micropython' }, /runtime: a processor board's; fpga is an FPGA/);
   await no({ board: 'nexys2' }, /device: the bench has 2 devices \(pico, fpga\): name one/);

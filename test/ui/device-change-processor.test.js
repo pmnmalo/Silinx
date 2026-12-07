@@ -47,7 +47,7 @@ uiTest('#7604 Change… a processor board: a Pico an ESP32 from its row, its nam
   const d = await choose(page, {});
   assert.deepEqual(d.labels, ['Device Type:', 'Evaluation Development Board:', 'Python Firmware:']);
   assert.deepEqual(d.types, ['Raspberry Pi Pico', 'ESP32', 'micro:bit']);
-  assert.deepEqual(d.boards, ['pico', 'pico-w', 'pico2', 'pico2-w']);
+  assert.deepEqual(d.boards, ['pico', 'pico-w', 'pico2', 'pico2-w', 'chip:rp2040-qfn56']);   // (its bare chip too, #7675)
   const e = await choose(page, { type: 'ESP32' });
   assert.deepEqual([e.labels, e.boards], [['Device Type:', 'Evaluation Development Board:'], ['esp32-devkitc', 'esp32-c3-devkitm', 'esp32-s3-devkitc']]);
   assert.deepEqual(e.said, ['pico: its Python firmware MicroPython now (the ESP32 DevKitC has no CircuitPython)', 'pico: its program\'s pins are the Raspberry Pi Pico\'s: check them on the ESP32 DevKitC (ESP32)',
@@ -93,3 +93,49 @@ uiTest('#7604 Change… a processor board: a Pico an ESP32 from its row, its nam
   }
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });
+
+// (#7675) a microcontroller's bare chip (an ATmega328P on uart-avr's bench): its row's Change… offers its own, its type's
+// boards; an Arduino Uno: its part the Uno's where it was, its LED's wire on the Uno's D13 (its PB5), its name its part's
+// default following (uno_2: uno taken), its folder with it; back to its chip from the Uno's row. In Portuguese: its fields.
+uiTest('#7675 Change… a microcontroller chip: an ATmega328P an Arduino Uno, its wire and name following; back to its chip; Portuguese', E, async (page) => {
+  await makeProject(env, { name: 'ChgChip', template: 'uart-avr' });
+  await page.openProject('ChgChip');
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  await page.waitFor(() => !!window.Silinx.active?.circuitEditor, [], { what: 'the bench' });
+  // (the chip at 80,30, its PB5 (pin 19) at 89,27, an LED wired to it)
+  await page.eval(async () => {
+    const ed = window.Silinx.active.circuitEditor, m = ed.getModel();
+    ed.applyModel({ ...m, parts: [...m.parts, { id: 'X1', type: 'chip:atmega328p-pdip28', x: 80, y: 30, label: 'atmega328p' }, { id: 'D9', type: 'led', x: 89, y: 23 }], wires: [...m.wires, { id: 'w9', points: [[89, 27], [89, 23]] }] }, { mine: true });
+    await (await import('/js/app.js')).flushDoc(window.Silinx.active);
+  });
+  await until(() => bench('ChgChip').parts.some((p) => p.label === 'atmega328p'), 'the chip saved');
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'atmega328p'), [], { what: 'its row' });
+  await rowMenu(page, 'atmega328p', 'Change…');
+  const d = await choose(page, {});
+  assert.deepEqual(d.boards, ['chip:atmega328p-pdip28', 'arduino-uno', 'arduino-nano']);
+  const u = await choose(page, { board: 'arduino-uno' });
+  assert.ok(u.said.includes('atmega328p: named uno_2, its folder with it'), u.said.join(' | '));
+  await page.click('.dlg-overlay button', { text: 'Change' });
+  await until(() => bench('ChgChip').parts.some((p) => p.id === 'X1' && p.type === 'arduino-uno' && p.label === 'uno_2'), 'the Uno');
+  // (its LED's wire on the Uno's D13)
+  const b = bench('ChgChip'), d13 = await page.eval(async () => (await import('/core/circuit-parts.js')).partPins({ id: 'X1', type: 'arduino-uno', x: 80, y: 30 }).find((q) => q.name === 'D13'));
+  assert.deepEqual(b.wires.find((w) => w.id === 'w9').points[0], [d13.x, d13.y]);
+  // back to its chip, from the Uno's row
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'uno_2'), [], { what: 'its row renamed' });
+  await rowMenu(page, 'uno_2', 'Change…');
+  await choose(page, { board: 'chip:atmega328p-pdip28' });
+  await page.click('.dlg-overlay button', { text: 'Change' });
+  await until(() => bench('ChgChip').parts.some((p) => p.id === 'X1' && p.type === 'chip:atmega328p-pdip28'), 'its chip again');
+  assert.deepEqual(bench('ChgChip').wires.find((w) => w.id === 'w9').points[0], [89, 27]);
+  // in Portuguese: its fields
+  try {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+    await rowMenu(page, 'uno_2', 'Alterar…');
+    const pt = await choose(page, {});
+    assert.deepEqual(pt.labels, ['Tipo de Dispositivo:', 'Placa de Desenvolvimento:']);
+    await page.click('.dlg-overlay button', { text: 'Cancelar' });
+  } finally {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  }
+  assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
+});

@@ -7,20 +7,26 @@
 // interfaces each the new board's of its kind in the same order (its first UART the new board's first UART), its MQTT kept
 // on a board with a network, its GPIO's pins those the new board has, else removed with the cables that reach it, the
 // cables' ends following their new names; its wires on the pins of the same names, else removed. A name that is its old
-// board's default (uno) follows the new board (nano). The interface's (web/js/device-change-ui.js) and the MCP server's
-// change_device (server/mcp-device-change.js); one set of messages. Isomorphic module.
+// board's default (uno) follows the new board (nano). A microcontroller's bare chip (#7662) the same (#7675): its board's
+// device, Change… makes it a board of its type, or its chip again from a board, each wire on the pin its board names the same
+// (PB5 the Uno's D13), its name its part's (atmega328p) following as a board's. The interface's (web/js/device-change-ui.js)
+// and the MCP server's change_device (server/mcp-device-change.js); one set of messages. Isomorphic module.
 import { MCU_BOARDS, mcuBoard, mcuType, benchSystem } from './system-doc.js';
 import { partDef, partDefOf } from './circuit-parts.js';
 import { BOARD_TYPES, processorNodeId } from './processor-board.js';
 import { RUNTIME_NAMES } from './rp2040-firmware.js';
 import { LANG_NAMES } from './system-layout.js';
 import { movedWires, followName } from './device-change.js';
+import { MCU_CHIP_TYPES, MCU_CHIP_BOARDS } from './mcu-chip-index.js';
 
 const lc = (s) => String(s ?? '').toLowerCase();
 const typeName = (b) => BOARD_TYPES.find((t) => t.id === mcuType(b))?.label ?? mcuType(b);
 
-/** Whether the part `p` of a bench is a processor board (a microcontroller's) that Change… changes. */
-export const isProcessorDevice = (p) => !!p && partDefOf(p)?.kind === 'board' && !!mcuBoard(partDefOf(p).board);
+/** Whether the part `p` of a bench is a processor board (a microcontroller's), or its bare chip (#7675), that Change… changes. */
+export const isProcessorDevice = (p) => !!p && ['board', 'chip'].includes(partDefOf(p)?.kind) && !!mcuBoard(partDefOf(p).board);
+// a processor device's title (its board's name, its chip's part and package) and its default name (uno, atmega328p)
+const titleOf = (d) => (d.kind === 'chip' ? d.title : mcuBoard(d.board).name);
+const defaultOf = (type) => { const d = partDef(type); return d?.kind === 'chip' ? lc(d.device) : processorNodeId(d?.board); };
 
 /** The processor boards the part `p` (its node's language `lang`) can become (#7604, decision 2): those of its type, and,
  *  its program in MicroPython, those of the other types that run it; its own left out. [{ id, name, type (its Board Type's
@@ -28,7 +34,9 @@ export const isProcessorDevice = (p) => !!p && partDefOf(p)?.kind === 'board' &&
 export function processorTargets(p, lang) {
   const now = mcuBoard(partDefOf(p)?.board);
   const fits = (b) => mcuType(b) === mcuType(now) || (lang === 'micropython' && (b.langs ?? []).includes('micropython'));
-  return (now ? MCU_BOARDS.filter((b) => partDef(b.id)) : []).filter((b) => b.id !== now.id && fits(b)).map((b) => ({ id: b.id, name: b.name, type: typeName(b), cross: mcuType(b) !== mcuType(now) }));
+  // (the bare chips of its type too, #7675: an Uno's ATmega328P)
+  const chips = now ? MCU_CHIP_TYPES.filter((t) => t !== p.type && mcuType(mcuBoard(MCU_CHIP_BOARDS[t])) === mcuType(now)).map((t) => ({ id: t, name: partDef(t).title, type: typeName(now), cross: false })) : [];
+  return [...(now ? MCU_BOARDS.filter((b) => partDef(b.id)) : []).filter((b) => b.id !== p.type && fits(b)).map((b) => ({ id: b.id, name: b.name, type: typeName(b), cross: mcuType(b) !== mcuType(now) })), ...chips];
 }
 
 // a node's interfaces as its part's (its own, else its board's default ones)
@@ -63,8 +71,6 @@ export function remapProcessorInterfaces(list, from, to) {
 /** A processor board's part's language (its node's: its own, else its board's first). */
 export const processorLanguage = (p) => benchSystem({ parts: [p] }, { defOf: partDef }).nodes[0]?.lang ?? null;
 
-/** The default name of a processor board's node (uno), the one its name follows. */
-const defaultName = (board) => processorNodeId(board);
 
 /**
  * The bench `m` with its processor board's part `id` the board `board` now (#7604), its Python firmware `runtime` (a
@@ -76,10 +82,12 @@ export function changedProcessorPart(m, id, board, { runtime = null, taken = [] 
   const old = (m.parts ?? []).find((p) => p.id === id);
   if (!old) return { error: `no part ${id} on the bench` };
   if (!isProcessorDevice(old)) return { error: `${old.label || old.id} (${partDefOf(old)?.title ?? old.type}) is no processor board` };
-  const from = mcuBoard(partDefOf(old).board), to = mcuBoard(board), name = String(old.label || old.id);
+  // (`board` a board's id, or a bare chip's type, #7675: chip:atmega328p-pdip28)
+  const dTo = partDef(board), was = partDefOf(old), from = mcuBoard(was.board), to = mcuBoard(dTo?.board), name = String(old.label || old.id);
   const lang = processorLanguage(old);
-  if (!to || !partDef(to.id)) return { error: `'${board}' is no processor board of the bench (list_devices)` };
-  if (to.id === from.id && (runtime == null || runtime === (old.runtime ?? from.runtimes?.[0] ?? null))) return { error: `${name} is a ${to.name} already` };
+  if (!to || !dTo || !['board', 'chip'].includes(dTo.kind)) return { error: `'${board}' is no processor board of the bench (list_devices)` };
+  const toName = titleOf(dTo), fromName = titleOf(was);
+  if (dTo.type === old.type && (runtime == null || runtime === (old.runtime ?? from.runtimes?.[0] ?? null))) return { error: `${name} is a ${toName} already` };
   if (mcuType(to) !== mcuType(from) && !(lang === 'micropython' && (to.langs ?? []).includes('micropython'))) {
     return { error: `${name}: its program in ${LANG_NAMES[lang] ?? lang} does not run on the ${to.name} (${typeName(to)}): a board of its type, ${typeName(from)} (${processorTargets(old, lang).filter((t) => !t.cross).map((t) => t.id).join(', ') || 'none'})${lang === 'micropython' ? '' : ', or a MicroPython program on another type'}` };
   }
@@ -94,21 +102,21 @@ export function changedProcessorPart(m, id, board, { runtime = null, taken = [] 
   // (its interfaces, its own or its board's: the new board's of their kind; written when they were its own)
   const f = remapProcessorInterfaces(interfacesOf(old), from, to);
   const { runtime: _r, usb, interfaces: own, ...keep } = old;
-  const part = { ...keep, type: to.id, ...(rt && rt !== to.runtimes?.[0] ? { runtime: rt } : {}), ...(own ? { interfaces: f.interfaces } : {}) };
-  // (its name its old board's default: the new board's, decision 3)
-  const to2 = followName(name, from.id, to.id, taken, defaultName);
+  const part = { ...keep, type: dTo.type, ...(rt && rt !== to.runtimes?.[0] ? { runtime: rt } : {}), ...(own ? { interfaces: f.interfaces } : {}) };
+  // (its name its old board's or chip's default: the new one's, decision 3; a chip's its part's, #7675)
+  const to2 = followName(name, old.type, dTo.type, taken, defaultOf);
   // (the cables: an end on a renamed interface following it, one on a removed interface removed with it)
   const end = (e) => { const [n, x] = String(e).split('.'); if (lc(n) !== lc(name)) return e; const r = f.renamed.find((y) => y.from === x); return `${n}.${r ? r.to : x}`; };
   const gone = new Set(f.removed.map((x) => lc(`${name}.${x}`)));
   const cut = (m.cables ?? []).filter((c) => gone.has(lc(c.a)) || gone.has(lc(c.b)));
   const w = movedWires(m, old, part);
   const model = { ...m, parts: m.parts.map((p) => (p === old ? part : p)), wires: w.wires, ...(m.cables ? { cables: m.cables.filter((c) => !cut.includes(c)).map((c) => ({ ...c, a: end(c.a), b: end(c.b) })) } : {}) };
-  if (to.id !== from.id) lines.unshift(`${name}: its ${from.name} the ${to.name} now, where it was`);
+  if (dTo.type !== old.type) lines.unshift(`${name}: its ${fromName} the ${toName} now, where it was`);
   if (mcuType(to) !== mcuType(from)) lines.push(`WARNING: ${name}: its program's pins are the ${from.name}'s: check them on the ${to.name} (${typeName(to)})`);
   for (const r of f.renamed) lines.push(`${name}: its ${r.from} the ${to.name}'s ${r.to} now`);
   for (const x of f.removed) lines.push(`WARNING: ${name}: its ${x} removed, the ${to.name} has none of its kind${cut.some((c) => [c.a, c.b].some((e) => lc(e) === lc(`${name}.${x}`))) ? `, and its cable ${cut.filter((c) => [c.a, c.b].some((e) => lc(e) === lc(`${name}.${x}`))).map((c) => c.id).join(', ')}` : ''}`);
   if (usb) lines.push(`${name}: its USB id taken off (the ${from.name}'s)`);
-  if (w.moved) lines.push(`${name}: ${w.moved} wire(s) moved to the ${to.name}'s pins of the same names`);
-  if (w.removed) lines.push(`WARNING: ${name}: ${w.removed} wire(s) removed, the ${to.name} has no pin of their names`);
+  if (w.moved) lines.push(`${name}: ${w.moved} wire(s) moved to the ${toName}'s pins of the same names`);
+  if (w.removed) lines.push(`WARNING: ${name}: ${w.removed} wire(s) removed, the ${toName} has no pin of their names`);
   return { model, part, was: old, board: to, name: to2, runtime: py(to, rt) !== had ? py(to, rt) : null, interfaces: f, cables: cut.map((c) => c.id), lines };
 }
