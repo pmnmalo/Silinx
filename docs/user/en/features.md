@@ -168,9 +168,9 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   `default` / `true` / `1` for the state's otherwise transition, taken when no other one is (its Properties' *Else
   (every other case)* box; drawn *else* on its arc, #4489),
   inputs and outputs (bits and buses, default values), clock, reset (sync/async, active level; renaming any of them in
-  the Properties, when the field is left, renames it everywhere: its conditions and outputs, the module's instances in
-  the schematics and the test benches, its symbol and its board's constraints, one Undo for all; ASM charts and Petri
-  nets the same),
+  the Properties, when the field is left or on Enter, renames it everywhere: its conditions and outputs, the module's
+  instances in the schematics (their wires kept) and the test benches, its symbol and its board's constraints, one Undo
+  for all; ASM charts and Petri nets the same),
   encoding (binary, gray, one-hot, enumerated, or User-defined: a code typed per state, of any width, the shorter
   ones zero-extended to the widest, each different), auto-layout, zoom/pan/fit, undo/redo, print / SVG.
   Plain-language checks: unreachable states, states with no exit, overlapping conditions (two
