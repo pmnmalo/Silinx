@@ -166,7 +166,7 @@ test('#5482 XC16\'s errors and warnings: gcc\'s, the assembler\'s, the linker\'s
   assert.deepEqual(jw.lines.filter(x => /^(ERROR|WARNING)/.test(x)), ['WARNING: pic/main.c:1:2: #warning check the baud']);
 });
 
-test('#5482 a node with no firmware gets the one made, <id>/<id>.hex: its System document written', { skip: WIN }, async () => {
+test('#5482 a node with no firmware gets the one made, <id>/build/<id>.hex: its System document written', { skip: WIN }, async () => {
   const name = await project();
   // (its System its bench's, #6477: the node's firmware its part's property)
   const file = 'bench.circ.json';
@@ -176,14 +176,14 @@ test('#5482 a node with no firmware gets the one made, <id>/<id>.hex: its System
   assert.equal(readSystem(await P.readFile(name, file), { path: file }).system.nodes.find(n => n.id === 'pic').firmware ?? null, null);
   const j = await run(name);
   assert.equal(j.status, 'ok', j.lines.join('\n'));
-  assert.deepEqual(j.lines.slice(-5), [`System node pic: its firmware pic/pic.hex, ${WORDS} program word(s).`, ...MEMORY, 'System node pic: its firmware set to pic/pic.hex in bench.circ.json.']);
+  assert.deepEqual(j.lines.slice(-5), [`System node pic: its firmware pic/build/pic.hex, ${WORDS} program word(s).`, ...MEMORY, 'System node pic: its firmware set to pic/build/pic.hex in bench.circ.json.']);
   const after = JSON.parse(await P.readFile(name, file));
   assert.equal(after.format, 'silinx-circuit', 'still a circuit');
-  assert.equal(after.parts.find(p => p.label === 'pic').firmware, 'pic/pic.hex');
-  assert.equal(readSystem(await P.readFile(name, file), { path: file }).system.nodes.find(n => n.id === 'pic').firmware, 'pic/pic.hex');
+  assert.equal(after.parts.find(p => p.label === 'pic').firmware, 'pic/build/pic.hex');
+  assert.equal(readSystem(await P.readFile(name, file), { path: file }).system.nodes.find(n => n.id === 'pic').firmware, 'pic/build/pic.hex');
   // (the build plan: up to date, compiled by XC16)
   const c = await tool('check_drawing').run({ project: name, file });
-  assert.equal(c.data.plan.lines.find(l => /^ {2}pic:/.test(l)), '  pic: up to date; compiled by XC16 to pic/pic.hex, programmed by a PICkit (MPLAB IPE)');
+  assert.equal(c.data.plan.lines.find(l => /^ {2}pic:/.test(l)), '  pic: up to date; compiled by XC16 to pic/build/pic.hex, programmed by a PICkit (MPLAB IPE)');
 });
 
 test('#5482 the refusals: no C nor assembly in the node\'s folder, no XC16 anywhere', { skip: WIN }, async () => {

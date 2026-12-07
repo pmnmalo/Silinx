@@ -27,7 +27,7 @@ const lines = t => t.split('\n').filter(l => !/^\[End of untrusted/.test(l) && l
 
 test('#5885 an Arduino Uno alone: its Serial the terminal uno.usb, a line typed echoed; D2 held at 0 by a control, copied on D7', async () => {
   await ok('new_project', { name: 'uio', board: 'arduino-uno' });
-  await ok('write_file', { project: 'uio', path: 'uno/blink.hex', text: intelHex(echoProgram()) });
+  await ok('write_file', { project: 'uio', path: 'uno/build/blink.hex', text: intelHex(echoProgram()) });
   const s = await ok('simulate', { project: 'uio', top: 'bench.circ.json', time_ns: 20e6, type: { 'uno.usb': 'ab' } });
   assert.deepEqual([s.data.terminals, s.data.warnings, s.data.errors], [{ 'uno.usb': 'Hibc' }, [], []]);
   assert.deepEqual(s.data.traffic.map(t => [t.wire, t.link, t.from, t.to, t.bytes.length]), [['uno_usb_rx', 'uno.usb', 'uno.D1', 'uno_usb.rx', 4], ['uno_usb_tx', 'uno.usb', 'uno_usb.tx', 'uno.D0', 2]]);
@@ -51,7 +51,7 @@ test('#5885 an Arduino Uno alone: its Serial the terminal uno.usb, a line typed 
 test('#6172 an Arduino Uno with its shield: its Serial the terminal uno.usb still, a line typed echoed; no warning', async () => {
   await ok('new_project', { name: 'usio', board: 'arduino-uno' });
   await ok('run_process', { project: 'usio', process: 'add_bench' });
-  await ok('write_file', { project: 'usio', path: 'uno/blink.hex', text: intelHex(echoProgram()) });
+  await ok('write_file', { project: 'usio', path: 'uno/build/blink.hex', text: intelHex(echoProgram()) });
   const s = await ok('simulate', { project: 'usio', top: 'bench.circ.json', time_ns: 20e6, type: { 'uno.usb': 'ab' } });
   assert.deepEqual([s.data.terminals, s.data.warnings, s.data.errors], [{ 'uno.usb': 'Hibc' }, [], []]);
   assert.deepEqual(s.data.traffic.map(t => [t.wire, t.from, t.to, t.bytes.length]), [['uno_usb_rx', 'uno.D1', 'uno_usb.rx', 4], ['uno_usb_tx', 'uno_usb.tx', 'uno.D0', 2]]);
