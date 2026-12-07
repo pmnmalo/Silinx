@@ -25,6 +25,7 @@ import { Esp32Buses } from './esp32-buses.js';
 import { engineOf } from './system-contract.js';
 import { esp32Chip } from './esp32-chips.js';
 import { pyVarValue } from './micropython-vars.js';
+import { micropythonJspiBase } from './micropython-jspi.js';
 
 /** The boards whose MicroPython runs behaviourally on this node (core/system-doc.js MCU_BOARDS' arch): an ESP32's, a
  *  Raspberry Pi Pico 2's RP2350 (#6644: no RP2350 emulator; its `machine` the RP2 port's, its pins GP<n>). */
@@ -44,10 +45,16 @@ export function setEsp32Spawner(fn) { spawn = fn; }
 
 // Silinx's MicroPython build for JSPI (scripts/micropython-wasm/): where this side loads it from (its module's exports
 // and the .wasm's URL); none: the Worker + Atomics back end only
-// (a computed address: the bundlers leave it to the page)
-const JSPI_DIR = '/vendor/micropython-jspi';
+// (a computed address: the bundlers leave it to the page; its folder the page's, given to the System's worker, #7784)
+let jspiBase = micropythonJspiBase();
+/** Where a page's or a worker's JSPI build is (#7784): the folder's absolute URL, which the page gives the System's worker
+ *  (a Blob's address resolves no path). */
+export function setEsp32JspiBase(url) { jspiBase = url || null; }
 let jspiLoad = typeof window !== 'undefined' || globalThis.WorkerGlobalScope
-  ? async () => ({ ...(await import(`${JSPI_DIR}/micropython.mjs`)), url: `${JSPI_DIR}/micropython.wasm` })
+  ? async () => {
+    if (!jspiBase) throw new Error('no address of it here');
+    return { ...(await import(new URL('micropython.mjs', jspiBase).href)), url: new URL('micropython.wasm', jspiBase).href };
+  }
   : null;
 /** Where an ESP32 node's JSPI build is loaded from in Node: `fn()` -> { loadMicroPython, runPythonSuspending, url }. */
 export function setEsp32JspiLoader(fn) { jspiLoad = fn; }
@@ -69,29 +76,42 @@ export function esp32Problem(g = globalThis, node = isNode) {
 /** The engines of the ESP32 nodes `ids` made, each its MicroPython loaded (before the System's run is built), on the
  *  back end esp32Backend chooses (`backend`: forced). */
 export async function prepareEsp32(ids, { backend = null } = {}) {
-  const which = esp32Backend(globalThis, backend);
-  const why = which === 'worker' ? esp32Problem() : null;
-  if (why) throw new Error(why);
+  let which = esp32Backend(globalThis, backend), note = null;
+  const drop = () => { for (const id of ids) { workers.get(id)?.terminate?.(); workers.delete(id); } };   // (one made for a run that was not built)
+  drop();
+  if (which === 'jspi') {
+    try {
+      const engines = await Promise.all(ids.map(() => esp32JspiEngine({ load: jspiLoad })));
+      ids.forEach((id, i) => workers.set(id, { jspi: engines[i] }));
+      return;
+    } catch (e) {
+      // (its build not loaded, JSPI not forced: the Worker + Atomics back end, said so, #7784)
+      if (backend === 'jspi') throw e;
+      note = `Silinx's MicroPython build for JSPI not loaded (${e.message})`;
+      which = 'worker';
+    }
+  }
+  const why = esp32Problem();
+  if (why) throw new Error(note ? `${note}; ${why}` : why);
   await Promise.all(ids.map(async id => {
-    workers.get(id)?.terminate?.();   // (one made for a run that was not built)
-    workers.delete(id);
-    if (which === 'jspi') { workers.set(id, { jspi: await esp32JspiEngine({ load: jspiLoad }) }); return; }
     const sab = esp32Buffer();
-    workers.set(id, { sab, ...(await spawn(sab)) });
+    workers.set(id, { sab, ...(await spawn(sab)), ...(note ? { note } : {}) });
   }));
 }
 
 /** What the console says of an ESP32 node's back end (#5658): the same run on both; `b` its back end ('jspi', 'worker'),
- *  or another board's on this engine { backend, name } (a Pico 2's, #6644). */
+ *  or another board's on this engine { backend, name } (a Pico 2's, #6644), with its `note` (#7784: its JSPI build not
+ *  loaded). */
 export function esp32EngineText(id, b) {
-  const { backend, name = 'ESP32' } = typeof b === 'string' ? { backend: b } : b ?? {};
-  return `${name} ${id}: MicroPython ${backend === 'jspi' ? 'on this thread (JSPI)' : 'in a Worker (Atomics)'}`;
+  const { backend, name = 'ESP32', note = null } = typeof b === 'string' ? { backend: b } : b ?? {};
+  return `${name} ${id}: MicroPython ${backend === 'jspi' ? 'on this thread (JSPI)' : 'in a Worker (Atomics)'}${note ? `: ${note}` : ''}`;
 }
 
 /** The back ends of a run's MicroPython nodes: { id: 'jspi' | 'worker' } (an ESP32's), { id: { backend, name } } (another
- *  board's, its name the board's less "Raspberry Pi ": Pico 2, #6644). */
+ *  board's, its name the board's less "Raspberry Pi ": Pico 2, #6644); `note`: why a node is in a Worker where JSPI is
+ *  (#7784). */
 export const esp32Engines = sim => Object.fromEntries([...sim.nodes].map(([id, a]) => [id, engineOf(a)]).filter(([, a]) => a instanceof Esp32Node)
-  .map(([id, a]) => [id, !a.board.port ? a.backend : { backend: a.backend, name: a.board.name.replace(/^Raspberry Pi /, '') }]));
+  .map(([id, a]) => [id, !a.board.port && !a.fallback ? a.backend : { backend: a.backend, ...(a.board.port ? { name: a.board.name.replace(/^Raspberry Pi /, '') } : {}), ...(a.fallback ? { note: a.fallback } : {}) }]));
 
 
 /** What the behavioural ESP32 models and what it does not (the node contract's fidelity notes, #5499). */
@@ -117,6 +137,7 @@ export class Esp32Node {
     workers.delete(id);
     this.worker = w;
     this.backend = w.jspi ? 'jspi' : 'worker';
+    this.fallback = w.note ?? null;   // (why not on JSPI where it would be: its build not loaded, #7784)
     this.async = !!w.jspi;   // (its advanceTo a promise: the scheduler's runAsync)
     this.link = w.jspi ?? hostLink(w.sab);
     this.board = b;

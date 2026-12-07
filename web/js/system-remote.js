@@ -6,6 +6,7 @@
 // bytes), set(node, pin, value) (a board's switch or button, the System Emulator's, #5212), waves() -> { design, now },
 // close() }, or { error }.
 import { mergeReport } from '/core/system-report-delta.js';
+import { micropythonJspiBase } from '/core/micropython-jspi.js';
 
 let workerUrl = null;
 
@@ -49,6 +50,8 @@ export function startSystemRun(system, inputs, { emulate = false, stimulus = nul
       waiting.delete(m.id);
       if (m.type === 'error') x.fail(new Error(m.message)); else x.ok(m);
     };
-    w.postMessage({ type: 'init', system, inputs, emulate, stimulus, esp32: esp32Forced() });
+    // (where an ESP32's JSPI build is, the page's address of it: the worker's, a Blob's in the browser edition, resolves no
+    // path, #7784)
+    w.postMessage({ type: 'init', system, inputs, emulate, stimulus, esp32: esp32Forced(), jspi: micropythonJspiBase() });
   });
 }

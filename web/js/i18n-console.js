@@ -299,7 +299,9 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(\S+): ([\s\S]+) \(a System's pins are in its FPGA nodes' constraints files now\)\.$/, (m, f, l) => `${f}: ${t(l)} (os pinos de um Sistema estão agora nos ficheiros de restrições dos seus nós FPGA).`],
   // the System's runs (web/js/system-emu-view.js, system-sim-view.js, system-serial-ui.js: their say(), the console's through
   // system-open.js's and system-emu-open.js's onMessage; the runs' names, paused and ready: i18n-system.js's)
-  [/^ESP32 (\S+): MicroPython (on this thread \(JSPI\)|in a Worker \(Atomics\))$/, (m, id, w) => `ESP32 ${id}: MicroPython ${w.startsWith('on') ? 'nesta thread (JSPI)' : 'num Worker (Atomics)'}`],
+  // (in a Worker where JSPI is: its build not loaded, #7784)
+  [/^ESP32 (\S+): MicroPython (on this thread \(JSPI\)|in a Worker \(Atomics\))(?:: Silinx's MicroPython build for JSPI not loaded \(([\s\S]*)\))?$/,
+    (m, id, w, e) => `ESP32 ${id}: MicroPython ${w.startsWith('on') ? 'nesta thread (JSPI)' : 'num Worker (Atomics)'}${e != null ? `: a compilação do MicroPython do Silinx para JSPI não foi carregada (${t(e)})` : ''}`],
   [/^Web Serial is not in this browser: a real board's serial port needs Chrome or Edge \(not Safari, nor the iPad\)(\.?)$/, 'O Web Serial não existe neste navegador: a porta série de uma placa real precisa do Chrome ou do Edge (não do Safari, nem do iPad)$1'],
   [/^the real board's serial port was lost \(([\s\S]*)\): the terminal shows the emulation again\.$/, (m, e) => `a porta série da placa real perdeu-se (${t(e)}): o terminal mostra de novo a emulação.`],
   [/^(.+) did not open: ([\s\S]*)$/, (m, p, e) => `${p} não abriu: ${t(e)}`],
