@@ -189,6 +189,9 @@ and the board's Platform Flash: in the browser over WebUSB, with Silinx's own JT
   `packages/silinx-fpga/bin/silinx-fpga.js`.
 - **An MCP server** for an AI assistant on the projects of the workspace (`server/mcp.js`); what it changes in a project open in the
   interface the local server tells the page (`server/project-watch.js`, `web/js/project-watch.js`, #2843).
+  Its parity with the interface (#2674) is checked: the menu bar's actions in `core/mcp-parity.js` (#4751), the context
+  menus' (the Design pane's rows, the bench's parts) and a device's Properties fields in `core/mcp-parity-context.js`
+  (#7729), each with its tools or why it has none; their UI tests walk the interface and fail on an item not there.
 - **A project shared live**: `core/collab-*.js`, the relay `server/collab-relay.js`, the page's `web/js/collab-*.js`.
 - **Git and GitHub**: `server/git.js` on the server, `core/git-rest.js` (GitHub's REST API) in the browser; short
   links as gists (`core/gist-link.js`).
