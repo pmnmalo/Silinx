@@ -232,6 +232,8 @@ test('check-pins: the pins declared in the repository, each read with what its k
     'avr-gcc-7.3.0-atmel3.6.1-arduino7-x86_64-pc-linux-gnu.tar.bz2', 'avr-1.8.8.tar.bz2',
     // (@silinx/msp430-gcc's sources, #6648: packages/silinx-msp430-gcc/build/build.sh, TI's MSP430-GCC 9.3.1.2)
     'msp430-gcc-9.3.1.11-source-full.tar.bz2', 'msp430-gcc-9.3.1.11-source-patches.tar.bz2', 'msp430-gcc-9.3.1.11_linux64.tar.bz2', 'msp430-gcc-support-files-1.212.zip',
+    // (XC16 v2.10's GPL source, #5491: scripts/xc16-wasm/scripts/fetch-source.sh, a feasibility study)
+    'v2.10.src.zip',
     'eecircuit-engine-1.9.0.tgz']);
   // ngspice's engine, downloaded on first use (#5386): its version on npm
   assert.deepEqual(pins.filter(p => p.kind === 'npm').map(p => [p.package, p.version, p.file]), [['@silinx/avr-gcc', '0.1.0', 'core/avr-gcc-pin.js'], ['@silinx/msp430-gcc', '0.1.0', 'core/msp430-gcc-pin.js'], ['eecircuit-engine', '1.9.0', 'server/ngspice.js']]);

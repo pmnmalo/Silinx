@@ -5,7 +5,7 @@
 eval "$(python3 -c "
 import json,os;c=json.load(open(os.path.expanduser('~/.silinx/config.json')))['ssh']
 print('U=%s H=%s P=%s'%(c.get('user',''),c['host'],c.get('port',22)))")"
-SSH=(ssh -o BatchMode=yes -o ConnectTimeout=10 -p "$P" -i ~/.ssh/id_ed25519_silinx_ise "$U@$H")
+SSH=(ssh -o BatchMode=yes -o ConnectTimeout=10 -p "$P" -i ~/.ssh/${XC16_SSH_KEY:-id_ed25519} "$U@$H")
 script=$(base64 < /dev/stdin | tr -d '\n')
 for i in $(seq 60); do n=$("${SSH[@]}" 'export PATH=$PATH:/usr/local/bin; docker ps --format {{.Image}} | grep -v -e socat -e tailscale | wc -l' 2>/dev/null | tr -d ' '); [ "${n:-9}" -le 1 ] && break; echo "waiting: $n jobs" >&2; sleep 30; done; [ "${n:-9}" -le 1 ] || { echo "the ISE machine is busy" >&2; exit 1; }
 mkdir -p "$2"
