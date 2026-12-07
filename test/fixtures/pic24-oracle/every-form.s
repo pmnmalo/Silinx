@@ -1,6 +1,6 @@
 ; every-form.s: every instruction form and directive of silinx-pic24's assembler (#5936), in xc16-as's syntax: assembled
 ; and linked by XC16 (xc16-as, xc16-ld, xc16-bin2hex) and by Silinx's assembler, the same program words, word for word
-; (test/pic24-xc16-oracle.test.js). Never run: its words are compared, not its behaviour.
+; (test/xc16-pic24-oracle.test.js). Never run: its words are compared, not its behaviour.
     .include "p24FJ1024GB610.inc"
     config __FWDT, FWDTEN_OFF
     config __FICD, JTAGEN_OFF
