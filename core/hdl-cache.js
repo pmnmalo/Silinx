@@ -3,13 +3,13 @@
 // export, git, the other tools, teaching) and carries, as its last line, the hash of the drawing it was made from and
 // the hash of its own text:
 //   -- silinx-sync drawing:<16 hex> hdl:<16 hex> (generated from the drawing: edit it, not this file)
-// (`//` in Verilog). The last line, not the first: the HDL's lines keep their numbers (the diagnostics', the
+// (`//` in Verilog; a CPU node's drawing's code, #7647, `//` in C and C++, `#` in MicroPython). The last line, not the first: the HDL's lines keep their numbers (the diagnostics', the
 // simulator's) and its first lines' marks (`silinx-symbol`) their place. core/drawing-sync.js reads it: the drawing
 // changed (its hash is not the line's) and the HDL as it was made: made again; the HDL changed (its text's hash is not
 // the line's): changed outside Silinx, kept in a version and made again, the drawing winning; no line (a project made
 // before): made again quietly, kept in a version only when its text is not the drawing's. Isomorphic ES module.
 
-const LINE_RE = /^(?:--|\/\/) silinx-sync drawing:([0-9a-f]{16}) hdl:([0-9a-f]{16})\b[^\n]*\n?$/;
+const LINE_RE = /^(?:--|\/\/|#) silinx-sync drawing:([0-9a-f]{16}) hdl:([0-9a-f]{16})\b[^\n]*\n?$/;
 
 const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
 /** A text's hash: SHA-256's first 16 hex digits. */
@@ -45,10 +45,11 @@ export function readStamp(text) {
   return m ? { body: t.slice(0, start), drawing: m[1], hdl: m[2] } : { body: ended(t), drawing: null, hdl: null };
 }
 
-/** The HDL `body` made from a drawing whose hash is `drawing`, with its line: the file's text. */
+/** The HDL `body` made from a drawing whose hash is `drawing`, with its line: the file's text. `lang` its language's
+ *  comment: vhdl's --, verilog's, c's and cpp's //, micropython's # (a CPU node's drawing's code, #7647). */
 export async function stampHdl(body, drawing, lang) {
   const b = readStamp(body).body;
-  const c = lang === 'verilog' ? '//' : '--';
+  const c = lang === 'micropython' ? '#' : ['verilog', 'c', 'cpp'].includes(lang) ? '//' : '--';
   return `${b}${c} silinx-sync drawing:${drawing} hdl:${await hashText(b)} (generated from the drawing: edit it, not this file)\n`;
 }
 

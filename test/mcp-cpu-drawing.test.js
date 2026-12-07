@@ -17,6 +17,7 @@ import { generateUnit } from '../core/reactive-c.js';
 import { generateMicroPython } from '../core/reactive-py.js';
 import { ROOT } from './reactive-lib.mjs';
 import { exampleSystemText } from './example-system.mjs';
+import { readStamp, cacheState } from '../core/hdl-cache.js';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-mcp-cpu-drawing-'); });
@@ -46,7 +47,9 @@ test('write_file: a drawing in a C node gets its C (<module>.c, its _init and _t
   assert.equal(w.isError, false, w.text);
   assert.equal(w.text, `Created uno/traffic.fsm.json (${TRAFFIC.length} characters).\nuno/traffic.c generated from uno/traffic.fsm.json`);
   assert.deepEqual(w.data.hdl, { file: 'uno/traffic.c', written: true, removed: null, stale: null });
-  assert.equal(await read('uno/traffic.c'), unit({ phase: ['A0', 'A1', 'A2'] }));
+  // (its C with its silinx-sync line, #7647: a change by hand found)
+  assert.equal(readStamp(await read('uno/traffic.c')).body, unit({ phase: ['A0', 'A1', 'A2'] }));
+  assert.equal(await cacheState(await read('uno/traffic.c'), JSON.parse(await read('uno/traffic.fsm.json'))), 'fresh');
   assert.equal(JSON.parse(await read('uno/traffic.fsm.json')).generatedFile, 'uno/traffic.c');
   // (no HDL made, no sketch (#7197), and nothing added to the FPGA's design's sources: the C is no source of its list)
   for (const p of ['uno/traffic.vhd', 'uno/traffic.v', 'uno/traffic.ino', 'uno/uno.ino']) assert.equal((await call('read_file', { project: 'r', path: p })).isError, true, p);
@@ -100,7 +103,8 @@ test('#5487 write_file: a drawing in a MicroPython node gets its program (<modul
   // (the node's sketch made from its drawings' C: removed, its node no longer of C)
   assert.equal(w.text.split('\n').slice(1).join('\n'), `uno/blink.py generated from uno/blink.fsm.json\nWARNING: uno/blink.fsm.json: ${ARDUINO_PY}`);
   assert.deepEqual(w.data.hdl, { file: 'uno/blink.py', written: true, removed: null, stale: null });
-  assert.equal(await read('uno/blink.py'), generateMicroPython(reactiveFromFile('uno/blink.fsm.json', BLINK).model).code);
+  assert.equal(readStamp(await read('uno/blink.py')).body, generateMicroPython(reactiveFromFile('uno/blink.fsm.json', BLINK).model).code);
+  assert.match(await read('uno/blink.py'), /\n# silinx-sync drawing:[0-9a-f]{16} hdl:[0-9a-f]{16} /);
   assert.equal(JSON.parse(await read('uno/blink.fsm.json')).generatedFile, 'uno/blink.py');
   for (const p of ['uno/blink.ino', 'uno/blink.c', 'uno/blink.vhd', 'uno/blink.v', 'uno/uno.ino']) assert.equal((await call('read_file', { project: 'r', path: p })).isError, true, p);
   const listed = (await (await import('../server/projects.js')).readProject('r')).files.map((f) => f.path ?? f);

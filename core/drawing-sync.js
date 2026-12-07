@@ -286,16 +286,27 @@ async function codeAgain(P, name, path, { m, target, tree }, at) {
     const why = r.errors.map(e => e.replace(`${path}: `, '')).join('; ');
     return { target, written: null, removed: null, stale: why, messages: [`WARNING: ${target} not updated: ${path} has errors: ${why}`] };
   }
+  // (its code with its silinx-sync line, as an HDL file's, #7647: a change by hand found, kept in a version)
+  const dh = await drawingHash(m), want = await stampHdl(r.text, dh, at.lang);
   if (!isCodeFile(target) || ext(target) !== ext(r.target)) {
     if (tree.includes(r.target)) return { target, written: null, removed: null, stale: null, messages: [`WARNING: the ${codeName(at.lang)} of ${path} is not made: ${r.target} exists already`] };
-    await P.writeFile(name, r.target, r.text);
+    await P.writeFile(name, r.target, want);
     await P.deleteFile(name, target);
     await P.writeFile(name, path, JSON.stringify({ ...m, generatedFile: r.target }, null, indent(path)));
     return { target: r.target, written: r.target, removed: target, stale: null, messages: [`${path}: its node's language is ${codeName(at.lang)}: its file is now ${r.target} (${target} removed)`, ...warn] };
   }
-  if (await P.readFile(name, target) === r.text) return { target, written: null, removed: null, stale: null, messages: warn };
-  await P.writeFile(name, target, r.text);
-  return { target, written: target, removed: null, stale: null, messages: [`${target} updated from ${path}`, ...warn] };
+  const had = await P.readFile(name, target).catch(() => null);
+  if (had === want) return { target, written: null, removed: null, stale: null, messages: warn };
+  const state = had === null ? null : await cacheState(had, m), body = had === null || readStamp(had).body !== readStamp(want).body;
+  // (the drawing's layout changed, its code the same: the file left as it is, as an HDL file, #5872)
+  if (!body && state === 'drawing') return { target, written: null, removed: null, stale: null, messages: warn };
+  // (its text changed outside Silinx, or one of before #7647 not the drawing's: kept in a version, then the drawing's)
+  const kept = had !== null && body && (state === 'edited' || state === 'unknown') ? await keepVersion(P, name, editedLabel(target, path)) : null;
+  await P.writeFile(name, target, want);
+  // (only its line new: a file of before, its text the drawing's)
+  if (!body) return { target, written: target, removed: null, stale: null, stamped: target, messages: warn };
+  if (state === 'edited') return { target, written: target, removed: null, stale: null, ...(kept?.id ? { kept: kept.id } : {}), messages: [editedWarning(target, path, kept, false), ...warn] };
+  return { target, written: target, removed: null, stale: null, ...(kept?.id ? { kept: kept.id } : {}), messages: [`${target} updated from ${path}`, ...warn] };
 }
 
 // a drawing with no file in a CPU node gets its C or its MicroPython (adoptDrawing's): a schematic, a circuit, a register
@@ -308,7 +319,7 @@ async function adoptCode(P, name, path, m, at) {
   if (r.notMade) return none(r.errors.map(e => `WARNING: ${e}`));   // (a PIC24's C, #5552)
   if (r.errors.length || !r.text) return null;
   if ((await P.fileTree(name)).includes(r.target)) return none([`WARNING: ${path} has no ${codeName(at.lang)} file: ${r.target} exists already`]);
-  await P.writeFile(name, r.target, r.text);
+  await P.writeFile(name, r.target, await stampHdl(r.text, await drawingHash(m), at.lang));   // (its silinx-sync line, #7647)
   await P.writeFile(name, path, JSON.stringify({ ...m, generatedFile: r.target }, null, indent(path)));
   return { target: r.target, written: r.target, removed: null, stale: null, messages: [`${r.target} generated from ${path}`, ...r.warnings.map(w => `WARNING: ${w}`)] };
 }
