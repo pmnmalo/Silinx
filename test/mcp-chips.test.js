@@ -46,3 +46,13 @@ test('#7658 edit_circuit places a chip on a multi-device bench: a device named a
   const bad = await add('chip:nothing-zz9', [160, 0]);
   assert.equal(bad.isError, true, bad.text);
 });
+
+test('#7662 edit_circuit places a microcontroller\'s chip: its board\'s node (an ATmega328P an Uno\'s), named after its part', async () => {
+  await P.createProject({ name: 'mc', template: 'uart-avr' });
+  await ok('project_info', { project: 'mc' });
+  const r = await call('edit_circuit', { project: 'mc', path: 'bench.circ.json', operations: [{ op: 'add', type: 'chip:atmega328p-pdip28', at: [80, 30] }] });
+  assert.equal(r.isError, false, r.text);
+  assert.ok(r.text.split('\n').includes('atmega328p: on the bench, its ATMEGA328P PDIP28 (X1, labelled atmega328p)'), r.text);
+  const info = await ok('project_info', { project: 'mc' });
+  assert.match(info.text, /atmega328p \(mcu, arduino-uno/);
+});

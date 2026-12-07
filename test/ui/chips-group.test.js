@@ -1,7 +1,7 @@
 // UI (#7658, the maintainer's): the Circuit editor's Parts panel's Chips group, every device the toolchains support in each
-// of its packages (277), folded at first, its previews drawn lazily (#7616); found by a search (xc3s250e cp132); placed on
+// of its packages (277), then the microcontrollers' (3, #7662), folded at first, its previews drawn lazily (#7616); found by a search (xc3s250e cp132); placed on
 // a multi-device project's bench (uart-avr): a device of its own, its part labelled after its part (xc3s250e), its row in
-// the Design pane; in Portuguese, the group. No warnings.
+// the Design pane; an ATmega328P's chip, its Uno's node, its row naming its chip; in Portuguese, the group. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -22,7 +22,7 @@ uiTest('#7658 the Parts panel\'s Chips: folded, found by a search, placed on a b
   await page.waitFor((ed) => !document.querySelector(`${ed} .circ-components`) && document.querySelector(`${ed} .circ-canvas [data-id=F1]`), [ED], { what: 'its parts' });
   // the group: folded at first, its count
   await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-lib-title`)].some((x) => x.firstChild.textContent === 'Chips'), [ED], { what: 'the Chips group' });
-  assert.deepEqual(await title(page, 'Chips'), ['Chips (277)', false]);
+  assert.deepEqual(await title(page, 'Chips'), ['Chips (280)', false]);
   // a search: the CP132 XC3S250E, its preview lazily drawn
   await page.fill(`${ED} .circ-search`, 'xc3s250e cp132');
   await page.eval((ed) => document.querySelector(`${ed} .circ-search`).dispatchEvent(new Event('input')), ED);
@@ -38,13 +38,24 @@ uiTest('#7658 the Parts panel\'s Chips: folded, found by a search, placed on a b
   await page.eval(() => window.SilinxApp.saveAll());
   await page.leftTab('design');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'xc3s250e'), [], { what: 'its Design row' });
+  // a microcontroller's chip (#7662): its board's node, its row's meta its chip
+  await page.fill(`${ED} .circ-search`, 'atmega');
+  await page.eval((ed) => document.querySelector(`${ed} .circ-search`).dispatchEvent(new Event('input')), ED);
+  await page.waitFor((ed) => !!document.querySelector(`${ed} .circ-lib-part[data-part="chip:atmega328p-pdip28"]`), [ED], { what: 'the ATmega328P found' });
+  await page.click(`${ED} .circ-lib-part[data-part="chip:atmega328p-pdip28"]`);
+  const at2 = await page.eval((ed) => { const r = document.querySelector(`${ed} .circ-canvas`).getBoundingClientRect(); return { x: r.left + 80, y: r.bottom - 60 }; }, ED);
+  await page.click(at2);
+  await page.waitFor(() => window.Silinx.active.circuitEditor.getModel().parts.some((p) => p.type === 'chip:atmega328p-pdip28' && p.label === 'atmega328p'), [], { what: 'the ATmega328P placed, its node atmega328p' });
+  await page.key('Escape');
+  await page.eval(() => window.SilinxApp.saveAll());
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((r) => r.querySelector('.lbl')?.textContent.trim() === 'atmega328p' && r.querySelector('.meta')?.textContent === '(ATMEGA328P PDIP28)'), [], { what: 'its Design row, its chip' });
   // in Portuguese: the group
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     await page.fill(`${ED} .circ-search`, '');
     await page.eval((ed) => document.querySelector(`${ed} .circ-search`).dispatchEvent(new Event('input')), ED);
     await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-lib-title`)].some((x) => x.firstChild.textContent === 'Placas'), [ED], { what: 'Portuguese' });
-    assert.deepEqual(await title(page, 'Chips'), ['Chips (277)', false]);
+    assert.deepEqual(await title(page, 'Chips'), ['Chips (280)', false]);
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

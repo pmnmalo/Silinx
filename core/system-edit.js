@@ -65,7 +65,7 @@ export function addNode(sys, { kind, id = null, board = null, chip = null, modul
     if (b.langs && lang == null) lang = b.langs[0];
     if (runtime && !b.runtimes?.includes(runtime)) return { error: b.runtimes ? `the ${b.name}'s firmware is ${b.runtimes.join(' or ')}, not ${runtime}` : `the ${b.name} has no Python firmware to choose` };
     // (a Pico W's network: its MQTT interface, #5500)
-    n = { id: nid, kind, board: b.id, firmware: null, ...(runtime && runtime !== b.runtimes[0] ? { runtime } : {}), interfaces: [...Object.keys(b.uarts).map(name => ({ name, kind: 'uart', ...UART_DEFAULTS })), ...(b.network ? [{ name: 'mqtt', kind: 'mqtt' }] : [])] };
+    n = { id: nid, kind, board: b.id, ...(chip ? { chip } : {}), firmware: null, ...(runtime && runtime !== b.runtimes[0] ? { runtime } : {}), interfaces: [...Object.keys(b.uarts).map(name => ({ name, kind: 'uart', ...UART_DEFAULTS })), ...(b.network ? [{ name: 'mqtt', kind: 'mqtt' }] : [])] };
   } else if (kind === 'circuit') {
     const why = outside(nid, 'circuit', circuit);
     if (why) return { error: why };

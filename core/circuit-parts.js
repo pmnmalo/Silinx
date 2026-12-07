@@ -13,6 +13,7 @@ import { SHIFT_ICS } from './circuit-model-shift.js';
 import { DECODER_ICS } from './circuit-model-decoders.js';
 import { MUX_ICS } from './circuit-model-mux.js';
 import { MEMORY_ICS } from './circuit-model-memory.js';
+import { mcuChipPart } from './mcu-chips.js';
 import { BOARD_PARTS, INSTRUMENTS } from './circuit-boards.js';
 import { SHIELDS } from './circuit-shields.js';
 import { LCD_1602 } from './circuit-lcd.js';
@@ -389,6 +390,9 @@ function chipPartDef(type) {
   // (a part's name may hold hyphens, lcmxo2-1200ze, lfe5u-25f: its package the last one's)
   const m = /^chip:([a-z0-9][a-z0-9-]*)-([a-z]+\d+[a-z]*)$/i.exec(String(type ?? ''));
   if (!m) return null;
+  // (a microcontroller's, #7662: its datasheet's pins, its board's node)
+  const mcu = mcuChipPart(type);
+  if (mcu) return mcu;
   const key = m[0].toLowerCase();
   if (!memo.has(key)) memo.set(key, chipPart(m[1], m[2]));
   return memo.get(key);

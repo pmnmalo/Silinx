@@ -33,6 +33,7 @@ import { isName } from './ident.js';
 import { nodeLangs, baseLang, langError } from './system-layout.js';
 import { normalUsb } from './usb-id.js';
 import { RP2040_RUNTIMES } from './rp2040-firmware.js';
+import { mcuChipPart } from './mcu-chips.js';
 
 export const SYSTEM_FORMAT = 'silinx-system';
 // (version 2, #5488: a node a folder of the project, its files in `<id>/`; version 1's projects, their files in src/ and
@@ -238,6 +239,7 @@ function normalNode(n) {
     if (mods.length) out.modules = mods;
   } else if (out.kind === 'mcu') {
     out.board = n.board ?? null; out.firmware = n.firmware ?? null;
+    if (n.chip) out.chip = String(n.chip);   // (its bare chip on the bench, its board's, #7662: core/mcu-chips.js)
     if (n.runtime) out.runtime = String(n.runtime);
     // (the modules placed in it from outside its folder, #7193: their drawings' code in its language, with its own)
     const mods = nodeModules(n.modules);
@@ -354,11 +356,12 @@ export const INSTRUMENT_PARTS = Object.fromEntries(Object.entries(PART_KINDS).fi
 
 /** The node kind a part of the bench is (`d` its definition, core/circuit-parts.js partDef's): 'fpga', 'mcu', 'terminal',
  *  'broker', or null (a part that is no node). A device's own chip (#6840, chip:<part>-<package>, no board) is an FPGA's
- *  node too (#7189: every device on the bench a node, its settings on its part), its board none. */
+ *  node too (#7189: every device on the bench a node, its settings on its part), its board none; a microcontroller's chip
+ *  (#7662, core/mcu-chips.js) its board's node, a microcontroller's. */
 export function partNodeKind(p, d) {
   if (d?.kind === 'node') return d.node;   // (a Terminal, an MQTT broker: core/circuit-boards.js INSTRUMENTS)
-  if (d?.kind === 'chip') return 'fpga';
-  if (d?.kind !== 'board') return null;
+  if (d?.kind === 'chip' && !mcuBoard(d.board)) return 'fpga';
+  if (d?.kind !== 'board' && d?.kind !== 'chip') return null;
   return Object.keys(PART_KINDS).find((k) => PART_KINDS[k].board && !PART_KINDS[k].mcu === !mcuBoard(d.board));
 }
 
@@ -475,7 +478,8 @@ export function benchFromSystem(sys, circuits = {}, { defOf, boardType, lang = '
 export function benchPartDef(type) {
   const t = String(type ?? '');
   if (mcuBoard(t)) return { kind: 'board', board: t };
-  if (/^chip:[a-z0-9][a-z0-9-]*-[a-z]+\d+[a-z]*$/i.test(t)) return { kind: 'chip' };
+  // (a microcontroller's chip, #7662: its board's)
+  if (/^chip:[a-z0-9][a-z0-9-]*-[a-z]+\d+[a-z]*$/i.test(t)) return { kind: 'chip', ...(mcuChipPart(t) ? { board: mcuChipPart(t).board } : {}) };
   const f = /^fpga-(.+)$/.exec(t);
   if (f) return { kind: 'board', board: f[1] };
   const node = Object.keys(INSTRUMENT_PARTS).find((k) => INSTRUMENT_PARTS[k] === t);

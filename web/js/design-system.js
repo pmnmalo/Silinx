@@ -258,7 +258,8 @@ function systemRow(treeItem, select, project = null) {
   const lone = rows.kind === 'node' ? nodes.filter(n => n.files?.includes(BENCH_PATH) && !assemblies.some(a => a.node === n.id)).flatMap(n => n.files) : [];
   const single = rows.board ? nodes.find(n => n.id === rows.board) : null;
   // (a single device project's board opens its program, not the System, #6314: its first row's, a source before its firmware)
-  const nodeRow = (n, cls) => { const it = treeItem({ label: n.id, meta: n.board ? `(${boardName(n)})` : n.chip ? `(${chipMeta(n.chip)})` : '', ico: NODE_ICON[n.kind] || 'system', open: true, key: `node:${f}:${n.id}`, cls, tags: sourceTags(n, n.id), badges: langBadge(n, n.vhdlStandard, (e) => nodeMenu(e, n)),
+  // (its meta its chip's first: a microcontroller's bare chip is its board's node, #7662)
+  const nodeRow = (n, cls) => { const it = treeItem({ label: n.id, meta: n.chip ? `(${chipMeta(n.chip)})` : n.board ? `(${boardName(n)})` : '', ico: NODE_ICON[n.kind] || 'system', open: true, key: `node:${f}:${n.id}`, cls, tags: sourceTags(n, n.id), badges: langBadge(n, n.vhdlStandard, (e) => nodeMenu(e, n)),
     onSelect: () => select(nodeSel(f, n)),
     // (its part on the bench, selected and shown, #7569)
     onOpen: () => import('./device-menu.js').then(m => m.deviceProperties(n)), onContext: e => nodeMenu(e, n) }); return it; };
