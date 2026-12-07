@@ -12,6 +12,7 @@ import { nodeIdError } from './system-doc.js';
 import { relInNode } from './system-layout.js';
 import { isPsPath, psOfBoard } from './zynq-ps.js';
 import { inLibrary } from './system-layout.js';
+import { deviceLanguage, withLanguage } from './preferred-language.js';
 
 
 const same = (a, b) => String(a ?? '').toUpperCase() === String(b ?? '').toUpperCase();
@@ -77,12 +78,13 @@ export function listedFiles(node, modules) {
 
 /** The project `pj` as the FPGA node `node` implements it: an FPGA project, its top the node's module, its board and
  *  device the node's, its constraints `constraints` (nodeConstraints's path), its files those of the node's folder
- *  (#5488) and those of the modules placed in it from outside it (`listed`: listedFiles's, #7197); nothing else changed. */
+ *  (#5488) and those of the modules placed in it from outside it (`listed`: listedFiles's, #7197), its language the node's
+ *  (its own, else the project's: deviceLanguage, #7718: Vivado's and ISE's VHDL standard its); nothing else changed. */
 export function nodeProject(pj, node, constraints, listed = []) {
   const board = nodeBoard(node);
   // (its PS's program not the PL's, #4686)
   const files = (pj.files || []).filter(f => (relInNode(f.path, node.id) != null && !isPsPath(relInNode(f.path, node.id))) || listed.includes(f.path));
   // (psDir: its PS's folder, whose C its build leaves to the Cortex-A9, not Silinx HLS: core/drawing-code.js inCpuNode, #4687)
-  return { ...withProfile(pj, 'fpga'), top: node.module, board: node.board, device: { ...board.device }, constraints, files,
+  return { ...withLanguage(withProfile(pj, 'fpga'), deviceLanguage(node, pj)), top: node.module, board: node.board, device: { ...board.device }, constraints, files,
     ...(psOfBoard(node.board, node.variant) ? { psDir: `${node.id}/ps` } : {}) };
 }
