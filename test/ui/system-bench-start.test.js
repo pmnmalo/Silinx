@@ -44,8 +44,14 @@ uiTest('#6328 a new multi-device project on its bench: an Uno placed on it adds 
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'uno2'), [], { what: 'uno2 in the Design pane' });
   // (the Cable tool joins them: uno's Serial, then uno2's)
   await page.click(`${ED} .circ-cable-tool`);
-  const press = (id) => page.eval((ed, i) => { const g = document.querySelector(`${ed} .circ-canvas [data-id="${i}"]`), r = g.getBoundingClientRect(); g.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 })); }, ED, id);
-  const choose = async (label) => { await page.waitFor((l) => [...document.querySelectorAll('body > .menu-popup .mi')].some((x) => x.textContent.trim() === l), [label], { what: label }); await page.eval((l) => [...document.querySelectorAll('body > .menu-popup .mi')].find((x) => x.textContent.trim() === l).click(), label); };
+  // (a real mouse click, #7799: its mousedown closed the menu, #7795; at a point of the board's box the mouse finds it, the
+  // two boxes of the component view, #6590, overlapping here)
+  const press = async (id) => page.click(await page.eval((ed, i) => {
+    const r = document.querySelector(`${ed} .circ-canvas [data-id="${i}"] .circ-comp-box`).getBoundingClientRect();
+    for (let fx = 0.1; fx < 1; fx += 0.1) for (let fy = 0.1; fy < 1; fy += 0.2) { const x = r.left + r.width * fx, y = r.top + r.height * fy; if (document.elementFromPoint(x, y)?.closest('[data-id]')?.dataset.id === i) return { x, y }; }
+    return null;
+  }, ED, id));
+  const choose = async (label) => { await page.waitFor((l) => [...document.querySelectorAll('body > .menu-popup .mi')].some((x) => x.textContent.trim() === l), [label], { what: label }); await page.click('body > .menu-popup .mi', { text: label }); };
   await press('A1'); await choose('Serial (UART)');
   await press('A2'); await choose('Serial (UART)');
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=c1] .circ-cable-label`)?.textContent === 'c1 · UART · 9600 8N1', [ED], { what: 'the cable' });
