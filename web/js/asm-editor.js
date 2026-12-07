@@ -258,14 +258,12 @@ export function mountAsmEditor(container, { model, onChange, onProblems, onValid
     <rect class="asm-bg" x="0" y="0" width="100%" height="100%" fill="url(#${uid}-grid)"/>
     <g class="asm-vp">
       <g class="asm-blocks"></g><g class="asm-edges"></g><g class="asm-nodes"></g><g class="asm-overlay"></g>
-    </g>
-    <rect class="asm-rubber" visibility="hidden"/>`;
+    </g>`;
   const vp = svg.querySelector('.asm-vp');
   const gBlocks = svg.querySelector('.asm-blocks');
   const gEdges = svg.querySelector('.asm-edges');
   const gNodes = svg.querySelector('.asm-nodes');
   const gOverlay = svg.querySelector('.asm-overlay');
-  const rubber = svg.querySelector('.asm-rubber');
   const pattern = svg.querySelector('pattern');
 
   const canvasWrap = h('div', { class: 'asm-canvas-wrap' }, svg);
@@ -380,7 +378,7 @@ export function mountAsmEditor(container, { model, onChange, onProblems, onValid
   const { ro, tryInitialFit } = mountAsmPointer({
     M: () => M, addNode, applyView, commit, connect, copySel, deleteSelection, drag: () => drag, drawTarget, fit,
     fitted: () => fitted, flash, gOverlay, nextCaseLabel, nodeById, paste, print, redo, render, renderInspector, root,
-    rubber, sel: () => sel, selSection, snapV, spaceDown: () => spaceDown, svg, toWorld, uid, undo, updateToolbar,
+    sel: () => sel, selSection, snapV, spaceDown: () => spaceDown, svg, toWorld, uid, undo, updateToolbar,
     view: () => view, zoomAt, zoomBy, readOnly, setDrag: (v) => { drag = v; }, setSel: (v) => { sel = v; },
     setFitted: (v) => { fitted = v; }, setSpaceDown: (v) => { spaceDown = v; }, tool: () => tool, setTool
   });

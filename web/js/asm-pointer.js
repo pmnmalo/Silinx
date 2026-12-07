@@ -1,21 +1,29 @@
 // The ASM chart editor's pointer and keys (#405: out of mountAsmEditor in asm-editor.js): a press on a box (select,
 // add to the selection, move the selection, snapped), on a port (an arrow drawn to a box), on an arrow (select, its
-// route), on the background (pan with Space or the middle button, a rubber band), the second finger's zoom (#674),
+// route), on the background (a box selecting the boxes all within it, #7707, the drawing editors' web/js/drawing-select.js,
+// Shift adding them; pan with Space or the middle button, two fingers, the trackpad), the second finger's zoom (#674),
 // the wheel, the double clicks, the context menu, and the editor's keys.
 import { pasteFromKey } from './clipboard.js';
 import { viewGestures } from './view-gestures.js';
-import { GRID, pathD, portGeom, routeEdge } from './asm-editor.js';
+import { GRID, pathD, portGeom, routeEdge, nodeSize } from './asm-editor.js';
+import { mountDrawingSelect } from './drawing-select.js';
 
 /** { ro, tryInitialFit } of mountAsmEditor (M(), drag(), fitted(), sel(), spaceDown(), view(): its current values). */
 export function mountAsmPointer(ctx) {
   const {
     M, addNode, applyView, commit, connect, copySel, deleteSelection, drag, drawTarget, fit, fitted, flash, gOverlay,
-    nextCaseLabel, nodeById, paste, print, redo, render, renderInspector, root, rubber, sel, selSection, snapV,
+    nextCaseLabel, nodeById, paste, print, redo, render, renderInspector, root, sel, selSection, snapV,
     spaceDown, svg, toWorld, uid, undo, updateToolbar, view, zoomAt, zoomBy, readOnly, setDrag, setSel, setFitted, setSpaceDown,
     tool = () => 'select', setTool = () => {}
   } = ctx;
   // (tool(): the toolbar's, #3971: 'select', or the type of box a press adds: on the background there, on a box on its
   // free exit; a port's press still draws an arrow, an arrow's selects it)
+
+  // the box (#7707): the boxes all within it, its items { kind: 'node', id }, the chart's selection made of them
+  let first = null;
+  const pick = mountDrawingSelect({ sel: () => first, setSel: (x) => { first = x; }, world: gOverlay, min: 4, moveBy: () => ({ error: 'none' }),
+    inBox: (b) => M().nodes.filter((n) => { const s = nodeSize(n); return n.x - s.w / 2 >= b.l && n.x + s.w / 2 <= b.r && n.y - s.h / 2 >= b.t && n.y + s.h / 2 <= b.b; }).map((n) => ({ kind: 'node', id: n.id })) });
+  const asItems = () => [...sel().nodes].map((id) => ({ kind: 'node', id }));
 
   // ---------------------------------------------------------------------------- pointer interaction
   // (what the last press was on: the pointer captured by the svg, the dblclick's target is the svg, #5168)
@@ -63,10 +71,12 @@ export function mountAsmPointer(ctx) {
       setSel({ nodes: new Set(), edge: edgeEl.dataset.edge });
       render(); renderInspector(); updateToolbar();
       setDrag(null);
-    } else if (ev.shiftKey) {
-      setDrag({ mode: 'rubber', start });
     } else {
-      setDrag({ mode: 'pan', start, tx: view().tx, ty: view().ty, click: true });
+      // (the background: a box, Shift / Ctrl adding to the selection; a click alone clears it, #7707)
+      const add = ev.shiftKey || ev.metaKey || ev.ctrlKey, now = asItems();
+      pick.set(now[0] ?? null, now.slice(1));
+      pick.bandStart(start.w, add);
+      setDrag({ mode: 'band', start });
     }
     if (drag()?.mode === 'pan') svg.classList.add('panning');
   }
@@ -99,13 +109,7 @@ export function mountAsmPointer(ctx) {
       if (over && validTarget(drag().from, over.dataset.node)) { over.classList.add('drop'); target = nodeById(over.dataset.node); }
       const pts = target ? routeEdge(a, drag().port, target, 0) : [p, { x: p.x + p.dx * 12, y: p.y + p.dy * 12 }, w];
       gOverlay.innerHTML = `<path class="asm-edge-temp" d="${pathD(pts)}" marker-end="url(#${uid}-arr-sel)"/>`;
-    } else if (drag().mode === 'rubber') {
-      const r = svg.getBoundingClientRect();
-      const x = Math.min(ev.clientX, drag().start.cx) - r.left, y = Math.min(ev.clientY, drag().start.cy) - r.top;
-      rubber.setAttribute('x', x); rubber.setAttribute('y', y);
-      rubber.setAttribute('width', Math.abs(dxs)); rubber.setAttribute('height', Math.abs(dys));
-      rubber.setAttribute('visibility', 'visible');
-    }
+    } else if (drag().mode === 'band') pick.bandTo(toWorld(ev.clientX, ev.clientY));
   }
 
   // a second finger (#674): what the first one started undone, the selection as it was
@@ -120,7 +124,7 @@ export function mountAsmPointer(ctx) {
     } else if (d?.mode === 'connect') {
       gOverlay.innerHTML = '';
       svg.querySelectorAll('.drop').forEach((el) => el.classList.remove('drop'));
-    } else if (d?.mode === 'rubber') rubber.setAttribute('visibility', 'hidden');
+    } else if (d?.mode === 'band') pick.cancel();
   }
 
   function validTarget(from, to) {
@@ -157,15 +161,11 @@ export function mountAsmPointer(ctx) {
       } else if (!over && Math.hypot(ev.clientX - d.start.cx, ev.clientY - d.start.cy) > 30) {
         flash('Drop the connection on a box (a state, decision or conditional output)');
       }
-    } else if (d.mode === 'rubber') {
-      rubber.setAttribute('visibility', 'hidden');
-      const a = d.start.w, b = toWorld(ev.clientX, ev.clientY);
-      const l = Math.min(a.x, b.x), r = Math.max(a.x, b.x), t = Math.min(a.y, b.y), bt = Math.max(a.y, b.y);
-      for (const n of M().nodes) if (n.x >= l && n.x <= r && n.y >= t && n.y <= bt) sel().nodes.add(n.id);
-      sel().edge = null;
+    } else if (d.mode === 'band') {
+      pick.bandTo(toWorld(ev.clientX, ev.clientY));
+      pick.bandEnd();
+      setSel({ nodes: new Set(pick.ids()), edge: null });
       render(); renderInspector(); updateToolbar();
-    } else if (d.mode === 'pan' && d.click) {
-      if (sel().nodes.size || sel().edge) { setSel({ nodes: new Set(), edge: null }); render(); renderInspector(); updateToolbar(); }
     }
   }
 
