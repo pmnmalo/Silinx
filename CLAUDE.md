@@ -26,9 +26,11 @@ the code and the lessons learnt.
 - **The examples are the test designs**: gates-fpga, breadboard-fpga, traffic-fpga, blinky-fpga, pong-fpga,
   stopwatch-fpga, clock-fpga, vga-fpga, isqrt-fpga, uart-fpga, micro80-fpga, lock-fpga (`examples/`, in that order; the
   FPGA boards' named with -fpga, as the processor boards' with their board's suffix, #6180). Each must run on every device of the Silinx toolchain
-  (Basys2-100/250, Nexys2-500/1200, Nexys3, Atlys: `TARGETS` in `test/examples-lib.mjs`; the iCE40's, ECP5's, Gowin's
-  and 7-series' boards: `ICE40_TARGETS`, `ECP5_TARGETS`, `GOWIN_TARGETS`, `XC7_TARGETS`, the Zynq-7000's `ZYNQ_TARGETS`; Vivado's:
-  `VIVADO_TARGETS`)
+  (Basys2-100/250, Nexys2-500/1200 and the Spartan-6's Nexys3, Atlys, Mimas V2, EDGE Spartan 6: `TARGETS` in
+  `test/examples-lib.mjs`, the latter `S6_TARGETS`; the iCE40's, ECP5's, Gowin's, GateMate's, MachXO's and 7-series' boards:
+  `ICE40_TARGETS`, `ECP5_TARGETS`, `GOWIN_TARGETS`, `GATEMATE_TARGETS`, `MACHXO_TARGETS`, `XC7_TARGETS`, the Zynq-7000's
+  `ZYNQ_TARGETS`; Vivado's: `VIVADO_TARGETS`; the Intel boards' with Quartus, `INTEL_TARGETS`, and the Cyclone V's with the
+  Silinx toolchain, `MISTRAL_TARGETS`)
   and build with ISE with no warnings (but micro80-fpga: XST's warnings on the light8080 core's unused parts, the core kept as it is, #2544). A new
   source style or
   feature should be exercised by an example where it fits.
