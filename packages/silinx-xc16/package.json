@@ -1,0 +1,26 @@
+{
+  "name": "@silinx/xc16",
+  "version": "0.1.0",
+  "description": "Microchip's XC16 v2.10 compiler (GCC 4.5.1's pic30 back end and the pic30 binutils, from its GPL source) compiled to WebAssembly, with Silinx's own runtime (crt0, linker script, device header) and no Microchip library: a PIC24 board's C program (the Explorer 16/32's PIC24FJ1024GB610) built to its .hex in the browser or in Node, the same .hex XC16 builds on the same runtime",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "src",
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://gh.ali360.cloudns.ch/pmnmalo/Silinx.git",
+    "directory": "packages/silinx-xc16"
+  },
+  "license": "AGPL-3.0-only AND GPL-3.0-or-later AND GPL-2.0-or-later AND MIT",
+  "author": "Pedro Maló"
+}

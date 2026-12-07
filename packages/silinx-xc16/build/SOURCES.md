@@ -1,0 +1,23 @@
+# @silinx/xc16's sources
+
+The package's WebAssembly tools (dist/tools/: cc1, as, ld, ar, bin2hex) are Microchip's MPLAB XC16 C compiler v2.10 as
+Microchip publishes its source (v2.10.src.zip: GCC 4.5.1 with Microchip's pic30 back end, under the GNU General Public
+License version 3 or later, LICENSES/GPL-3.0-gcc.txt; GNU binutils with Microchip's pic30 port, "acme", under the GNU
+General Public License version 2 or later, LICENSES/GPL-2.0-binutils.txt), with Silinx's patches
+(packages/silinx-xc16/build/patches/). They are built by Silinx's script packages/silinx-xc16/build/build.sh
+(https://gh.ali360.cloudns.ch/pmnmalo/Silinx), which downloads the source from the URL it names and checks its SHA-256; Microchip
+keeps the same source on its XC16 compiler's page (https://www.microchip.com/xc16). For three years from a release of the
+package, the corresponding source code is available on request from its author through Silinx's issues
+(https://gh.ali360.cloudns.ch/pmnmalo/Silinx/issues).
+
+dist/xc16/bin/c30_device.info is the devices' database the tools read (each device's memory, its registers, its
+features), Microchip's file as the same source archive holds it (src/c30_resource/src/c30/c30_device.info). It has no
+licence of its own: it is distributed as part of Microchip's GPL source archive, under that archive's terms, as the
+tools that read it (Silinx's decision, #7811, #5491).
+
+dist/sysroot/include/ holds GCC's freestanding headers from the same source (gcc/ginclude/, gcc/glimits.h: GPL-3.0-or-later
+with the GCC Runtime Library Exception 3.1, LICENSES/GCC-runtime-library-exception.txt: a program that includes them may
+be under any licence). dist/sysroot/silinx/ (the PIC24FJ1024GB610's header, linker script and crt0) is Silinx's own,
+generated from its PIC24 emulator's register map (packages/silinx-pic24), under the MIT licence as silinx-pic24 is
+(LICENSES/MIT-silinx-runtime.txt), so that a program built with it may be under any licence. The package's JavaScript
+(src/) is under the GNU Affero General Public License version 3 only.

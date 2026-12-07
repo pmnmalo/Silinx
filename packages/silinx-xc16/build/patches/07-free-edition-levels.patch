@@ -1,0 +1,15 @@
+--- gcc/config/pic30/pic30.c.orig	2026-12-07 19:27:49
++++ gcc/config/pic30/pic30.c	2026-12-07 19:27:49
+@@ -3917,6 +3917,12 @@
+     nullify_Os = 1;
+     nullify_O3 = 1;
+   }
++#elif !defined(SILINX_UNRESTRICTED)
++  /* #5491: built without a licence manager, the free edition's (XC16 2.10's with no key): -Os and -O3's own
++     options off, as LICENSE_MANAGER_XCLM's restricted licence does, so the same C gives the same code */
++  invalid = (char*) "restricted";
++  nullify_Os = 1;
++  nullify_O3 = 1;
+ #endif
+ 
+     #define NULLIFY(X) \
