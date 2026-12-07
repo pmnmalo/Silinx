@@ -155,12 +155,13 @@ export function refreshTtSchematic(ttPath, model) {
   ttSchT = setTimeout(async () => { const d = findDoc(`ttsch:${ttPath}`); if (d?.showTt) d.showTt(await ttSchematicDoc(model)); }, 150);
 }
 
-export function ttContextMenu(e, file) {
+export function ttContextMenu(e, file, moves = []) {
   popupMenu([
     { label: 'Open', action: () => openTt(file) },
     topMenuItem(drawnTop(file), () => setViewAsTop(file), file),
     { label: 'Rename…', action: () => renameDialog(file) },
-    { label: 'Duplicate…', action: () => import('./design-duplicate.js').then(m => m.duplicateDialog(file)) },   // (#5862)
+    { label: 'Duplicate…', action: () => import('./design-duplicate.js').then(m => m.duplicateDialog(file)) },   // (#5862; a microcontroller's drawing's moves after it, #7803)
+    ...moves,
     ...removeItems((how, use) => removeModule(file, how, use), e),   // (after Duplicate, #5897; its row's Library use, #7625)
     clashItem(file),
   ].filter(Boolean), e.clientX, e.clientY);

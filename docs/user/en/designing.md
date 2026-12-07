@@ -94,6 +94,9 @@ A module's menu (right-click its row):
   virtual chip of it on the bench instead, its files where they are. When its place still
   uses it (another of its files instantiates it, or it is the top), Silinx asks first, naming the users: leave a copy
   there (`<module>_<place>`), or move it to the Library so that both use it. One Undo puts it all back.
+  A microcontroller's drawing (a state diagram, an ASM chart, a Petri net, a truth table) moves the same way, by its
+  menu or dragged: its C, C++ or MicroPython is removed and the drawing's own code is made where it goes (an FPGA's, the
+  bench's or the Library's HDL, another microcontroller's code).
 - **Remove** takes it out of the project, asking whether to keep its files or delete them (below).
 - **Rename…**, **Duplicate…**, **Versions…**, **Source Properties…**, and its checks and conversions.
 

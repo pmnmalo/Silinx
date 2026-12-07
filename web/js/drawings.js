@@ -208,12 +208,13 @@ export async function convertToAsm(mod) {
   openAsm(target);
 }
 
-export function asmContextMenu(e, file) {
+export function asmContextMenu(e, file, moves = []) {
   popupMenu([
     { label: 'Open', action: () => openAsm(file) },
     topMenuItem(drawnTop(file), () => setViewAsTop(file), file),
     { label: 'Rename…', action: () => renameDialog(file) },
-    { label: 'Duplicate…', action: () => import('./design-duplicate.js').then(m => m.duplicateDialog(file)) },   // (#5862)
+    { label: 'Duplicate…', action: () => import('./design-duplicate.js').then(m => m.duplicateDialog(file)) },   // (#5862; a microcontroller's drawing's moves after it, #7803)
+    ...moves,
     ...removeItems((how, use) => removeModule(file, how, use), e),   // (after Duplicate, #5897; its row's Library use, #7625)
     { label: 'Convert to State Diagram (FSM)…', action: () => asmToFsmDiagram(file) },
     clashItem(file),
@@ -407,13 +408,14 @@ export async function openPetri(path) {
     },
   });
 }
-export function petriContextMenu(e, file) {
+export function petriContextMenu(e, file, moves = []) {
   popupMenu([
     { label: 'Open', action: () => openPetri(file) },
     { label: 'View State Machine (FSM)', action: () => openPetriFsm(file) },   // (its state space, #2696)
     topMenuItem(drawnTop(file), () => setViewAsTop(file), file),
     { label: 'Rename…', action: () => renameDialog(file) },
-    { label: 'Duplicate…', action: () => import('./design-duplicate.js').then(m => m.duplicateDialog(file)) },   // (#5862)
+    { label: 'Duplicate…', action: () => import('./design-duplicate.js').then(m => m.duplicateDialog(file)) },   // (#5862; a microcontroller's drawing's moves after it, #7803)
+    ...moves,
     ...removeItems((how, use) => removeModule(file, how, use), e),   // (after Duplicate, #5897; its row's Library use, #7625)
     clashItem(file),
   ].filter(Boolean), e.clientX, e.clientY);
@@ -573,12 +575,13 @@ export function circuitContextMenu(e, file) {
   ].filter(Boolean), e.clientX, e.clientY);
 }
 
-export function fsmContextMenu(e, file) {
+export function fsmContextMenu(e, file, moves = []) {
   popupMenu([
     { label: 'Open', action: () => openFsm(file) },
     topMenuItem(drawnTop(file), () => setViewAsTop(file), file),
     { label: 'Rename…', action: () => renameDialog(file) },
-    { label: 'Duplicate…', action: () => import('./design-duplicate.js').then(m => m.duplicateDialog(file)) },   // (#5862)
+    { label: 'Duplicate…', action: () => import('./design-duplicate.js').then(m => m.duplicateDialog(file)) },   // (#5862; a microcontroller's drawing's moves after it, #7803)
+    ...moves,
     ...removeItems((how, use) => removeModule(file, how, use), e),   // (after Duplicate, #5897; its row's Library use, #7625)
     { label: 'Convert to ASM chart', action: () => fsmToAsmChart(file) },
     clashItem(file),
@@ -660,7 +663,7 @@ export const viewNoun = p => (isAsm(p) ? 'state machine' : isTt(p) ? 'Boolean al
 export const viewTitle = p => (isAsm(p) ? 'State Machine' : isTt(p) ? 'Boolean Algebra' : isFsm(p) ? 'State Diagram' : isPn(p) ? 'Petri Net' : isCirc(p) ? 'Circuit' : isRegs(p) ? 'Register Map' : 'Schematic');
 export const viewIcon = p => (isAsm(p) ? 'asm' : isTt(p) ? 'algebra' : isFsm(p) ? 'fsm' : isPn(p) ? 'petri' : isCirc(p) ? 'circuit' : isRegs(p) ? 'regmap' : 'schematic');
 export const viewKind = p => (isAsm(p) ? 'asm' : isTt(p) ? 'tt' : isFsm(p) ? 'fsm' : isPn(p) ? 'pn' : isCirc(p) ? 'circ' : isRegs(p) ? 'regs' : 'sch');
-export const viewContextMenu = (e, f) => (isAsm(f) ? asmContextMenu : isTt(f) ? ttContextMenu : isFsm(f) ? fsmContextMenu : isPn(f) ? petriContextMenu : isCirc(f) ? circuitContextMenu : isRegs(f) ? regsMenu : schContextMenu)(e, f);
+export const viewContextMenu = (e, f, moves = []) => (isAsm(f) ? asmContextMenu : isTt(f) ? ttContextMenu : isFsm(f) ? fsmContextMenu : isPn(f) ? petriContextMenu : isCirc(f) ? circuitContextMenu : isRegs(f) ? regsMenu : schContextMenu)(e, f, moves);
 export function openView(p) { return isAsm(p) ? openAsm(p) : isTt(p) ? openTt(p) : isFsm(p) ? openFsm(p) : isPn(p) ? openPetri(p) : isCirc(p) ? openCircuit(p) : isRegs(p) ? openRegsLazy(p) : openSch(p); }
 // a view's badge in the Design tree (#207)
 export const viewBadge = p => (isAsm(p) ? 'ASM' : isTt(p) ? 'Algebra' : isFsm(p) ? 'FSM' : isPn(p) ? 'Petri' : isCirc(p) ? 'Circuit' : isRegs(p) ? 'Registers' : 'Schematic');

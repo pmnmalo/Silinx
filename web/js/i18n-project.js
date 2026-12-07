@@ -33,7 +33,10 @@ const placePt = (p, start = false) => (p === 'the bench' ? `${start ? 'A' : 'a'}
 const userPt = (u) => u.replace(/^(\S+)'s top$/, 'o topo de $1').replace(/^(\S+)'s modules$/, 'os módulos de $1').replace(/^(\S+) on the bench$/, '$1 na bancada');   // (another chip of it, Implement in's, #7724)
 // a use's words in a Remove's warning (#7625, core/module-remove.js useWords)
 const usePt = (u) => u.replace(/^as (\S+)'s top$/, 'como topo de $1').replace(/^listed in (\S+)$/, 'listado em $1').replace(/^as (\S+) on the bench$/, 'como $1 na bancada').replace(/^as (\S+) in (\S+)$/, 'como $1 em $2');
-const tailPt = (x) => x.replace(/^(\S+) no longer lists it in its Modules$/, '$1 deixa de o listar nos seus Módulos').replace(/^its HDL now in (VHDL|Verilog), (\S+)'s language$/, 'o seu HDL agora em $1, a linguagem de $2');
+const tailPt = (x) => x.replace(/^(\S+) no longer lists it in its Modules$/, '$1 deixa de o listar nos seus Módulos').replace(/^its HDL now in (VHDL|Verilog), (\S+)'s language$/, 'o seu HDL agora em $1, a linguagem de $2')
+  // (a microcontroller's drawing moved, #7803: its code removed, its HDL or code made where it goes)
+  .replace(/^(\S+) removed$/, '$1 removido').replace(/^(\S+) generated from (\S+)$/, '$1 gerado a partir de $2')
+  .replace(/^(\S+): its node's language is (C\+\+|C|MicroPython): its file is now (\S+) \((\S+) removed\)$/, '$1: a linguagem do seu nó é $2: o seu ficheiro é agora $3 ($4 removido)');
 
 export const PROJECT_PT_PATTERNS = [
   // a project opened (web/js/project.js)
@@ -48,7 +51,7 @@ export const PROJECT_PT_PATTERNS = [
   [/^Project "(.+)": its files moved into its device's folder, (\S+)\/ \((.+)\), its version before kept\.$/, 'Projeto "$1": os seus ficheiros foram movidos para a pasta do seu dispositivo, $2/ ($3), guardada antes a sua versão.'],
   // (its bench moved to its root, format 4's, #7426; the modules its devices list moved into its Library, #7428)
   // (Move to Library, Make Local Copy: what was done, their refusals, #7430: core/library-moves.js)
-  [/^Move to Library: (\w+) \((.+)\); (\S+) lists it in its Modules\.$/, 'Mover para a Biblioteca: $1 ($2); $3 lista-o nos seus Módulos.'],
+  [/^Move to Library: (\w+) \((.+?)\); (\S+) lists it in its Modules((?:; .+)?)\.$/, (m, mod, files, dev, tail) => `Mover para a Biblioteca: ${mod} (${files}); ${dev} lista-o nos seus Módulos${tail.split('; ').slice(1).map((x) => `; ${tailPt(x)}`).join('')}.`],
   [/^Move to Library: (\w+) \((.+)\)\.$/, 'Mover para a Biblioteca: $1 ($2).'],
   [/^Make Local Copy: (\w+) copied into (\S+) as (\w+) \((\S+)\); its instances there renamed \((.+)\); (\S+) no longer lists (\w+)\.$/, 'Fazer Cópia Local: $1 copiado para $2 como $3 ($4); as suas instâncias aí renomeadas ($5); $6 deixa de listar $7.'],
   // (the bench's use, #7736: its chips retargeted)

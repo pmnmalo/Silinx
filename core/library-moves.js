@@ -16,6 +16,7 @@ import { BENCH_PATH } from './system-doc.js';
 import { normalizeCircuit } from './circuit.js';
 import { listModule } from './module-drop.js';
 import { setNodeProps } from './bench-node.js';
+import { codeOf, codeAgain } from './moved-code.js';
 
 const eq = (a, b) => String(a ?? '').toLowerCase() === String(b ?? '').toLowerCase();
 const base = (p) => String(p).split('/').pop();
@@ -66,9 +67,12 @@ export async function moveToLibrary(P, name, module) {
   for (const [, to] of plan) if (tree.some((f) => eq(f, to))) throw fail(`${to} already exists: the Library has a file of that name`);
   // (its HDL file first, Rename's: the drawing's link and the symbol follow it; then the drawing and the test benches)
   if (hdl) await renameModule(P, name, mod, mod, { to: `lib/${base(hdl)}` });
+  const code = await codeOf(P, name, drawing);
   for (const [from, to] of plan) if (from !== hdl) await P.renameFile(name, from, to);
+  // (a microcontroller's drawing: its code removed, its HDL made in lib/, #7803)
+  const made = code ? await codeAgain(P, name, `lib/${base(drawing)}`, code) : [];
   const listed = dev ? await editBench(P, name, tree, (m) => listModule(m, dev, mod, { drawn: !hdl, library: true })) : null;
-  const message = `Move to Library: ${mod} (${plan.map(([a, b]) => `${a} → ${b}`).join(', ')})${listed ? `; ${dev} lists it in its Modules` : ''}.`;
+  const message = `Move to Library: ${mod} (${plan.map(([a, b]) => `${a} → ${b}`).join(', ')})${listed ? `; ${dev} lists it in its Modules` : ''}${made.length ? `; ${made.join('; ')}` : ''}.`;
   return { module: mod, moved: plan, listed: listed ? dev : null, message };
 }
 

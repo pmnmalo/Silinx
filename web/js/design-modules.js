@@ -106,15 +106,19 @@ function hierarchySide(hier) {
 
 // the module `name` dropped on the row `key` (at the event `e`'s place): on the bench's, a chip of it placed on the bench,
 // always (#7801, the maintainer's: no menu; Move to ▸ the bench is its row's menu's); on another, moved there (#7603) when
-// it is another place, the row's own drop (a Library module listed by a device) otherwise, or both offered in a menu
+// it is another place, the row's own drop (a Library module listed by a device) otherwise, or both offered in a menu; a
+// microcontroller's drawing, no chip possible, moved to the bench (#7803)
 async function dropped(name, key, e) {
-  if (key === 'project') return dropModule(name, key);
-  const [{ placeOfFile, placeText, LIBRARY }, { deviceDir }] = await Promise.all([import('/core/module-places.js'), import('/core/import-source.js')]);
+  const [{ placeOfFile, placeText, BENCH, LIBRARY }, { deviceDir }, { VIEW_RE }] = await Promise.all([import('/core/module-places.js'), import('/core/import-source.js'), import('/core/view-hdl.js')]);
   const m = (designState.modules || []).find((x) => lc(x.name) === lc(name));
-  const from = m ? placeOfFile(designState.hdlToSch?.[m.file] || m.file) : null;
-  const to = key === 'library' ? LIBRARY : key === 'device' ? deviceDir(S.project) : key.split(':').pop();
+  // (a microcontroller's drawing, a module with no HDL, #7803: its drawing's place, moved as Move to ▸ moves it; no chip of
+  // it, so dropped on the bench it moves there)
+  const drawn = m ? null : (filesState.fileTree || []).find((f) => VIEW_RE.test(f) && lc(f.split('/').pop().replace(VIEW_RE, '')) === lc(name));
+  if (key === 'project' && !drawn) return dropModule(name, key);
+  const from = m ? placeOfFile(designState.hdlToSch?.[m.file] || m.file) : drawn ? placeOfFile(drawn) : null;
+  const to = key === 'library' ? LIBRARY : key === 'project' ? BENCH : key === 'device' ? deviceDir(S.project) : key.split(':').pop();
   const move = from && to && from !== to ? { label: `Move to ${placeText(to)}`, action: () => moveTo(name, to) } : null;
-  if (key === 'library') return move ? runAction(move.label, move.action) : null;
+  if (key === 'library' || key === 'project') return move ? runAction(move.label, move.action) : null;
   // (the row's own drop: a Library module listed by a device; a single device's own, said)
   const own = from === LIBRARY || key === 'device' ? { label: 'List in Its Modules', action: () => dropModule(name, key) } : null;
   if (!move) return dropModule(name, key);
