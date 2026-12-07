@@ -21,12 +21,11 @@
 // a PNML not read, a transition not enabled) go to the console (drawings.js, editor-problems.js; #2718).
 
 import { h, linkModel, linkSnapshot } from './ui.js';
-import { viewGestures } from './view-gestures.js';
 import { mountSideFold } from './side-fold.js';
 import { sv } from './dom.js';
 import { normalizePetri, newPetri, fire } from '/core/petri.js';
 import { copyDrawing, pasteDrawing, drawingClipEmpty } from '/core/drawclip.js';
-import { writeClip, readClip, pasteFromKey, hasClip } from './clipboard.js';
+import { writeClip, readClip, hasClip } from './clipboard.js';
 import { mountPetriSim } from './petri-sim.js';
 import { mountPetriSide } from './petri-side.js';
 import { mountPetriDraw } from './petri-draw.js';
@@ -37,11 +36,13 @@ import { pressTool } from './editor-tools.js';
 import { petriReadOnlyChrome, lockPetriSide } from './petri-readonly.js';
 import { mountDockPanel } from './dock-panel.js';
 import { onLayoutToggled } from './layout-fit.js';
+import { mountPetriPointer } from './petri-pointer.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 const GRID = 20;
 let instances = 0;
-const snap = v => Math.round(v / (GRID / 2)) * (GRID / 2);
+/** A coordinate snapped to the half grid (petri-pointer.js's moves too). */
+export const snap = v => Math.round(v / (GRID / 2)) * (GRID / 2);
 export { sv };   // (web/js/dom.js's)
 
 export function mountPetriEditor(container, opts = {}) {
@@ -69,7 +70,7 @@ export function mountPetriEditor(container, opts = {}) {
   // ---------------------------------------------------------------- toolbar (petri-toolbar.js)
   const { tools, delBtn, tabBtns, linkHost, zoomLbl, info, toolbar } = mountPetriToolbar({
     opts, root, btn, sep, M: () => M, setM: (m) => { M = m; }, setSel: (v) => { sel = v; }, setTool, deleteSelection,
-    check: (...a) => check(...a), togglePanel: (...a) => togglePanel(...a), zoomBtn, fit, commit, status: (...a) => status(...a)
+    check: (...a) => check(...a), togglePanel: (...a) => togglePanel(...a), zoomBtn: (...a) => zoomBtn(...a), fit, commit, status: (...a) => status(...a)
   });
 
   // ---------------------------------------------------------------- canvas, panels
@@ -188,82 +189,11 @@ export function mountPetriEditor(container, opts = {}) {
     sim: () => sim, status, tabBtns, transOf, setSim: (v) => { sim = v; }, setPanel: (v) => { panel = v; }
   });
 
-  // ---------------------------------------------------------------- mouse and keys
-  const hit = e => { const g = e.target.closest?.('[data-kind]'); return g ? { kind: g.dataset.kind, id: g.dataset.id } : null; };
-  // the schematic's gestures (#4291: the wheel's and the pinch's smooth zoom, the trackpad's pan, Space or the middle
-  // button); a second finger (#674): what the first one started undone, the selection as it was
-  viewGestures(svg, {
-    cancel: () => {
-      const d = drag;
-      drag = null;
-      if (!d) return;
-      const n = d.kind === 'move' && nodeOf(d.id);
-      if (n) Object.assign(n, { x: d.x, y: d.y });
-      if ('sel0' in d) sel = d.sel0;
-      render();
-    },
-    pan: (dx, dy) => { fitted = true; view.tx += dx; view.ty += dy; applyView(); },
-    zoom: zoomAt, keyEl: root,
-  });
-  svg.addEventListener('pointerdown', e => {
-    root.focus({ preventScroll: true });
-    fitted = true;
-    const w = toWorld(e.clientX, e.clientY), t = hit(e), sel0 = sel;
-    if (sim && t?.kind === 'transition' && tool === 'select') { fireOne(t.id); return; }
-    if (tool === 'place' || tool === 'transition') { if (!t) addNode(tool, w); return; }
-    if (tool === 'arc' || tool === 'inhibitor') {
-      if (t && t.kind !== 'arc') {
-        if (!arcFrom) { arcFrom = t.id; drag = { kind: 'arcdraw', ...w }; render(); }
-        else { const f = arcFrom; arcFrom = null; drag = null; if (f !== t.id) addArc(f, t.id, tool === 'inhibitor'); else render(); }
-      } else { arcFrom = null; drag = null; render(); }
-      return;
-    }
-    if (t) {
-      sel = { kind: t.kind, id: t.id };
-      const n = nodeOf(t.id);
-      if (n && !readOnly) drag = { kind: 'move', sel0, id: n.id, x: n.x, y: n.y, dx: w.x - n.x, dy: w.y - n.y, moved: false };
-      render();
-    } else {
-      sel = null;
-      drag = { kind: 'pan', sel0, x: e.clientX, y: e.clientY, tx: view.tx, ty: view.ty };
-      render();
-    }
-    try { svg.setPointerCapture(e.pointerId); } catch { /* not an active pointer */ }
-  });
-  svg.addEventListener('pointermove', e => {
-    if (!drag) return;
-    const w = toWorld(e.clientX, e.clientY);
-    if (drag.kind === 'pan') { view.tx = drag.tx + e.clientX - drag.x; view.ty = drag.ty + e.clientY - drag.y; applyView(); }
-    else if (drag.kind === 'move') { const n = nodeOf(drag.id); if (n) { n.x = snap(w.x - drag.dx); n.y = snap(w.y - drag.dy); drag.moved = true; render(); } }
-    else if (drag.kind === 'arcdraw') { drag.x = w.x; drag.y = w.y; render(); }
-  });
-  svg.addEventListener('pointerup', () => {
-    if (drag?.kind === 'move' && drag.moved) { drag = null; commit(); return; }
-    if (drag?.kind !== 'arcdraw') drag = null;
-  });
-  function zoomAt(f, cx, cy) {
-    fitted = true;
-    const r = svg.getBoundingClientRect(), mx = cx - r.left, my = cy - r.top;
-    const k = Math.max(0.25, Math.min(4, view.k * f));
-    view.tx = mx - (mx - view.tx) * k / view.k; view.ty = my - (my - view.ty) * k / view.k; view.k = k;
-    applyView();
-  }
-  // (the toolbar's and the keys': about the middle of the canvas)
-  function zoomBtn(f) { const r = svg.getBoundingClientRect(); zoomAt(f, r.left + r.width / 2, r.top + r.height / 2); }
-  root.addEventListener('keydown', e => {
-    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
-    const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
-    if (readOnly && (mod ? /^[zyxv]$/.test(k) : /^(Delete|Backspace)$/.test(e.key))) return;   // (read only: Copy, the zoom and the view kept)
-    if (mod && k === 'z' && !e.shiftKey) { e.preventDefault(); e.stopPropagation(); undo(); }
-    else if (mod && (k === 'y' || (k === 'z' && e.shiftKey))) { e.preventDefault(); e.stopPropagation(); redo(); }
-    else if (mod && k === 'c') { e.preventDefault(); copySel(); }
-    else if (mod && k === 'x') { e.preventDefault(); copySel(true); }
-    else if (mod && k === 'v') pasteFromKey('petri', paste);
-    else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSelection(); }
-    else if (e.key === 'Escape') { setTool('select'); }
-    else if (!mod && (k === '+' || k === '=')) zoomBtn(1.25);
-    else if (!mod && k === '-') zoomBtn(0.8);
-    else if (!mod && k === 'f') fit();
+  // ---------------------------------------------------------------- mouse and keys (petri-pointer.js)
+  const { zoomBtn } = mountPetriPointer({
+    M: () => M, sel: () => sel, setSel: (v) => { sel = v; }, tool: () => tool, arcFrom: () => arcFrom, setArcFrom: (v) => { arcFrom = v; },
+    drag: () => drag, setDrag: (v) => { drag = v; }, view: () => view, setFitted: (v) => { fitted = v; }, sim: () => sim, readOnly, root, svg,
+    addNode, addArc, nodeOf, render, applyView, toWorld, commit, undo, redo, copySel, paste, deleteSelection, setTool, fireOne, fit: () => fit(),
   });
 
   // the whole net, its selection left out (#1509)
