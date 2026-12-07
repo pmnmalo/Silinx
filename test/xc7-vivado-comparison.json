@@ -2711,7 +2711,7 @@
           "carry4": 2,
           "bram": 0,
           "dsp": 0,
-          "fmaxMHz": 250.31,
+          "fmaxMHz": 291.97,
           "met": true,
           "warnings": [],
           "bit": 2192107
@@ -2768,7 +2768,7 @@
           "carry4": 14,
           "bram": 0,
           "dsp": 0,
-          "fmaxMHz": 136.07,
+          "fmaxMHz": 156.81,
           "met": true,
           "warnings": [],
           "bit": 2192100
@@ -2829,7 +2829,7 @@
           "carry4": 23,
           "bram": 0,
           "dsp": 0,
-          "fmaxMHz": 193.27,
+          "fmaxMHz": 223.86,
           "met": true,
           "warnings": [],
           "bit": 2192100
@@ -2878,15 +2878,15 @@
       },
       "pong-fpga": {
         "silinx": {
-          "luts": 243,
-          "feedthroughs": 127,
-          "lutSites": 370,
+          "luts": 244,
+          "feedthroughs": 125,
+          "lutSites": 369,
           "regs": 266,
-          "slices": 139,
+          "slices": 128,
           "carry4": 64,
           "bram": 0,
           "dsp": 0,
-          "fmaxMHz": 120.69,
+          "fmaxMHz": 135.45,
           "met": true,
           "warnings": [],
           "bit": 2192101
@@ -2938,14 +2938,14 @@
       "stopwatch-fpga": {
         "silinx": {
           "luts": 163,
-          "feedthroughs": 136,
-          "lutSites": 299,
+          "feedthroughs": 135,
+          "lutSites": 298,
           "regs": 208,
-          "slices": 131,
+          "slices": 114,
           "carry4": 50,
           "bram": 1,
           "dsp": 3,
-          "fmaxMHz": 157.88,
+          "fmaxMHz": 191.75,
           "met": true,
           "warnings": [],
           "bit": 2192106
@@ -3007,15 +3007,15 @@
       },
       "clock-fpga": {
         "silinx": {
-          "luts": 147,
-          "feedthroughs": 133,
-          "lutSites": 280,
+          "luts": 146,
+          "feedthroughs": 129,
+          "lutSites": 275,
           "regs": 164,
-          "slices": 104,
+          "slices": 105,
           "carry4": 59,
           "bram": 0,
           "dsp": 0,
-          "fmaxMHz": 140.85,
+          "fmaxMHz": 168.83,
           "met": true,
           "warnings": [],
           "bit": 2192110
@@ -3072,7 +3072,7 @@
           "carry4": 35,
           "bram": 0,
           "dsp": 0,
-          "fmaxMHz": 137.1,
+          "fmaxMHz": 157.43,
           "met": true,
           "warnings": [],
           "bit": 2192100
@@ -3122,14 +3122,14 @@
       "isqrt-fpga": {
         "silinx": {
           "luts": 66,
-          "feedthroughs": 27,
-          "lutSites": 93,
+          "feedthroughs": 29,
+          "lutSites": 95,
           "regs": 87,
-          "slices": 53,
+          "slices": 63,
           "carry4": 17,
           "bram": 0,
           "dsp": 0,
-          "fmaxMHz": 178.51,
+          "fmaxMHz": 219.35,
           "met": true,
           "warnings": [],
           "bit": 2192106
@@ -3178,15 +3178,15 @@
       },
       "uart-fpga": {
         "silinx": {
-          "luts": 104,
-          "feedthroughs": 39,
-          "lutSites": 143,
+          "luts": 105,
+          "feedthroughs": 41,
+          "lutSites": 146,
           "regs": 142,
-          "slices": 61,
+          "slices": 66,
           "carry4": 23,
           "bram": 0,
           "dsp": 0,
-          "fmaxMHz": 149.5,
+          "fmaxMHz": 177.94,
           "met": true,
           "warnings": [],
           "bit": 2192101
@@ -3236,14 +3236,14 @@
       "micro80-fpga": {
         "silinx": {
           "luts": 153,
-          "feedthroughs": 43,
-          "lutSites": 196,
+          "feedthroughs": 34,
+          "lutSites": 187,
           "regs": 187,
-          "slices": 82,
+          "slices": 95,
           "carry4": 22,
           "bram": 2,
           "dsp": 0,
-          "fmaxMHz": 111.11,
+          "fmaxMHz": 128.63,
           "met": true,
           "warnings": [],
           "bit": 2192108
@@ -3296,14 +3296,14 @@
       "lock-fpga": {
         "silinx": {
           "luts": 106,
-          "feedthroughs": 73,
-          "lutSites": 179,
+          "feedthroughs": 76,
+          "lutSites": 182,
           "regs": 161,
-          "slices": 83,
+          "slices": 79,
           "carry4": 31,
           "bram": 0,
           "dsp": 0,
-          "fmaxMHz": 141.66,
+          "fmaxMHz": 164.26,
           "met": true,
           "warnings": [],
           "bit": 2192100
