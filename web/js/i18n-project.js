@@ -19,7 +19,7 @@ export const PROJECT_PT = {
   'Move to Library': 'Mover para a Biblioteca', 'Make Local Copy': 'Fazer Cópia Local',
   // (Move to ▸, #7603: core/module-moves.js)
   'Move to': 'Mover para', 'Bench': 'Bancada', 'Leave a Copy': 'Deixar uma Cópia',
-  'Place on the Bench as a Chip': 'Colocar na Bancada como Chip', 'List in Its Modules': 'Listar nos Seus Módulos',
+  'List in Its Modules': 'Listar nos Seus Módulos',
   'Duplicate…': 'Duplicar…', 'The copy is a module of its own, with this name, added to the project.': 'A cópia é um módulo próprio, com este nome, acrescentado ao projeto.',
   'The copy is added to the project.': 'A cópia é acrescentada ao projeto.', 'Choose a file to duplicate.': 'Escolha um ficheiro a duplicar.',
   'build/ is written by Silinx itself.': 'build/ é escrita pelo próprio Silinx.',

@@ -90,7 +90,8 @@ A module's menu (right-click its row):
   none, the other devices keeping theirs.
 - **Move to ▸** another device or the bench moves its files into that place's folder: its HDL file, its drawing, its
   symbol and its `tb_` test benches, open tabs following them. **Move to Library** moves it into `lib/`, its device
-  listing it. Dragging its row onto a device's, the bench's or the Library's row does the same. When its place still
+  listing it. Dragging its row onto a device's or the Library's row does the same; onto the bench's row, it places a
+  virtual chip of it on the bench instead, its files where they are. When its place still
   uses it (another of its files instantiates it, or it is the top), Silinx asks first, naming the users: leave a copy
   there (`<module>_<place>`), or move it to the Library so that both use it. One Undo puts it all back.
 - **Remove** takes it out of the project, asking whether to keep its files or delete them (below).

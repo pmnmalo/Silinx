@@ -44,11 +44,12 @@ uiTest('#7516 the Library\'s row last, its module its own icon and badge though 
     to.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt }));
     to.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
   });
-  // (a drop that is a move too, #7603: its menu, the chip's)
-  await page.waitForSelector('body > .menu-popup');
-  await page.click('body > .menu-popup .mi', { text: 'Place on the Bench as a Chip' });
+  // (no menu, #7801: the chip placed at once, the module's file where it was)
   await page.waitConsole(/^common: its virtual chip U\d+ placed on the bench$/m);
   await page.waitFor(() => [...document.querySelectorAll('#hier .row[data-key^="m:chip:"]')].some((r) => r.dataset.module === 'common'), [], { what: 'the chip\'s row at once' });
+  assert.equal(await page.eval(() => document.querySelector('body > .menu-popup')), null);
+  assert.deepEqual(await page.eval(() => (window.Silinx.fileTree || []).filter((f) => /common\.vhd$/.test(f))), ['lib/common.vhd']);
+  assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);   // (no warnings)
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     await page.waitFor(() => document.querySelector('#hier .row[data-key="device"] .row-tag[data-tag=add]')?.textContent === 'Adicionar', [], { what: 'Adicionar' });

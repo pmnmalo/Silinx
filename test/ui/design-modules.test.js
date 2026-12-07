@@ -68,18 +68,19 @@ uiTest('#7429 one tree: the Library\'s row with its modules\' uses, the device\'
   await page.waitConsole(/^debounce: this change affects 4 instances$/m);
   // (dragged onto the bench's row: its virtual chip on the bench, #7418)
   await drop(page, 'sevenseg', '#hier .row[data-key="project"]');
-  await pick(page, 'Place on the Bench as a Chip');   // (or Move to the bench, #7603)
+  // (no menu, #7801: the chip at once, always; Move to ▸ the bench is the row's menu's)
   await page.waitConsole(/^sevenseg: its virtual chip U1 placed on the bench$/m);
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     await page.waitFor(() => document.querySelector('#hier .row[data-key="library"] .lbl')?.textContent === 'Biblioteca', [], { what: 'Biblioteca' });
     assert.equal(await page.eval(() => document.querySelector('#hier .row[data-key="library"] + ul .mod-uses').title), 'Usado 4 vez(es): dbR em pong, dbL em pong, db1 em pong, db2 em pong');
     await drop(page, 'sevenseg', '#hier .row[data-key="project"]');
-    await pick(page, 'Colocar na Bancada como Chip');
     await page.waitConsole(/^sevenseg: o seu chip virtual U2 colocado na bancada$/m);
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   const bench = JSON.parse(fs.readFileSync(path.join(env.server.workspace, 'OneTree', 'bench.circ.json'), 'utf8'));
   assert.deepEqual(bench.parts.filter((p) => p.type === 'module:sevenseg').map((p) => p.id), ['U1', 'U2']);
+  assert.ok(fs.existsSync(path.join(env.server.workspace, 'OneTree', 'basys2', 'src', 'sevenseg.v')) && !fs.existsSync(path.join(env.server.workspace, 'OneTree', 'src', 'sevenseg.v')), 'its source where it was');
+  assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);   // (no warnings)
   assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
 });
 

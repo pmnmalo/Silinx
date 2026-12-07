@@ -104,17 +104,19 @@ function hierarchySide(hier) {
   });
 }
 
-// the module `name` dropped on the row `key` (at the event `e`'s place): moved there (#7603) when it is another place, the
-// row's own drop (a chip on the bench, a Library module listed by a device) otherwise, or both offered in a menu
+// the module `name` dropped on the row `key` (at the event `e`'s place): on the bench's, a chip of it placed on the bench,
+// always (#7801, the maintainer's: no menu; Move to ▸ the bench is its row's menu's); on another, moved there (#7603) when
+// it is another place, the row's own drop (a Library module listed by a device) otherwise, or both offered in a menu
 async function dropped(name, key, e) {
-  const [{ placeOfFile, placeText, BENCH, LIBRARY }, { deviceDir }] = await Promise.all([import('/core/module-places.js'), import('/core/import-source.js')]);
+  if (key === 'project') return dropModule(name, key);
+  const [{ placeOfFile, placeText, LIBRARY }, { deviceDir }] = await Promise.all([import('/core/module-places.js'), import('/core/import-source.js')]);
   const m = (designState.modules || []).find((x) => lc(x.name) === lc(name));
   const from = m ? placeOfFile(designState.hdlToSch?.[m.file] || m.file) : null;
-  const to = key === 'library' ? LIBRARY : key === 'project' ? BENCH : key === 'device' ? deviceDir(S.project) : key.split(':').pop();
+  const to = key === 'library' ? LIBRARY : key === 'device' ? deviceDir(S.project) : key.split(':').pop();
   const move = from && to && from !== to ? { label: `Move to ${placeText(to)}`, action: () => moveTo(name, to) } : null;
   if (key === 'library') return move ? runAction(move.label, move.action) : null;
-  // (the row's own drop: a chip of it on the bench; a Library module listed by a device; a single device's own, said)
-  const own = key === 'project' || from === LIBRARY || key === 'device' ? { label: key === 'project' ? 'Place on the Bench as a Chip' : 'List in Its Modules', action: () => dropModule(name, key) } : null;
+  // (the row's own drop: a Library module listed by a device; a single device's own, said)
+  const own = from === LIBRARY || key === 'device' ? { label: 'List in Its Modules', action: () => dropModule(name, key) } : null;
   if (!move) return dropModule(name, key);
   if (!own || key === 'device') return runAction(move.label, move.action);
   popupMenu([move, own], e.clientX, e.clientY);
