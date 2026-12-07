@@ -1414,6 +1414,13 @@ server uses it when config.json names it (`paths["arduino-cli"]`), its Arduino A
   and line, and the Errors and Warnings tabs' rows open the file there. gcc's notes and quoted lines are left out.
 - The `.hex` is written to the node's folder: over the node's firmware when that is a `.hex`, else to
   `<id>/<sketch>.hex`, which becomes the node's firmware. Emulate Bench runs it on avr8js.
+- **Built first** (#7787): Emulate Bench, Emulate Node, Simulate Bench and the MCP's `simulate` build a microcontroller
+  node's firmware before they run it when it is not built yet, or out of date by the record of its last build
+  (`build/nodes/<id>/firmware/built-from.json`, kept by the browser edition too), saying so first: `Building uno's
+  firmware first (uno/blink.ino changed since its last build)`. A build that fails stops the run. A `.hex` with no record
+  (written by hand, or made outside Silinx) runs as it is, never overwritten. Every microcontroller Silinx builds is
+  built so: an Arduino's, an MSP430's, an STM32's (on the local server by clang-arm in WebAssembly when the computer has
+  no arm-none-eabi-gcc or the project is not trusted), a PIC24's assembly, and a PIC24's C where XC16 is.
 - The MCP's `run_process` does the same, with process `firmware` and the node's id (`*`: every Arduino node).
 - A project imported from elsewhere compiles once it is trusted, as with ISE.
 - An **assembly program** (#5933: the node's folder has an `.asm` and no `.ino`) is assembled by Silinx's own AVR

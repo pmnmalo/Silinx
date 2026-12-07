@@ -20,7 +20,7 @@ import { buildNodeSketch } from '/core/avr-sketch-build.js';
 import { debugElfPath, elfText } from '/core/c-debug.js';
 import { nodePic24Assembly } from '/core/pic24-asm-program.js';   // (its assembler loaded on first use, #6302)
 import { isPic24 } from '/core/xc16-compile.js';
-import { isStm32, nodeStm32, isMsp430, nodeMsp430 } from '/core/system-plan.js';
+import { isStm32, nodeStm32, isMsp430, nodeMsp430, systemBuildPlan } from '/core/system-plan.js';
 import { buildPythonNode, isPythonNode } from '/core/python-build.js';
 import { firmwareMemory, memoryReportPath, memoryReportText, withMemory } from '/core/mcu-memory.js';
 import { browserAvrGcc } from './avr-gcc-browser.js';
@@ -125,6 +125,10 @@ async function buildHere({ node, sys, asm, sketch, pic, py, stm32, msp430 }, fil
       if (listed.errors.length) throw new Error(`${node.id}: a module it lists is not made (${listed.errors.length} error(s))`);
       if (sketch) sketch.extra = listed.units;
     }
+    // (the record of what it is built from, as the local server's: Emulate's build first reads it, #7787)
+    const FF = await import('./firmware-first.js');
+    const entry = systemBuildPlan(sys, { files: filesState.diskTree || [] }).nodes.find(e => e.id === node.id);
+    const record = entry ? await FF.takePageRecord(node, (msp430 || stm32 || pic || asm || sketch).hex, entry.sources) : null;
     const r = msp430 ? await (await import('/core/msp430-node-build.js')).buildMsp430Node((await import('./msp430-gcc-browser.js')).browserMsp430Gcc({ log: l => R.log(l) }), node, msp430, read)
       : stm32 ? await (await import('/core/stm32-node-build.js')).buildStm32Node(node, stm32, read, clangRunner(R))
       : pic ? (await import('/core/pic24-asm-node.js')).assemblePic24Node(node, pic, await read(pic.main))
@@ -136,6 +140,7 @@ async function buildHere({ node, sys, asm, sketch, pic, py, stm32, msp430 }, fil
     await api.writeFile(S.project.name, hex, r.hex);
     if (r.elf) await api.writeFile(S.project.name, debugElfPath(node.id), elfText(r.elf));   // (a sketch's ELF, its debugger's, #6618; an STM32's, an MSP430's)
     await api.writeFile(S.project.name, memoryReportPath(node.id), memoryReportText(r.memory));
+    if (record) await FF.writePageRecord(node, record);
     if (!node.firmware) {
       const c = changeNode(sys, node.id, { firmware: hex });
       if (!c.error) { await api.writeFile(S.project.name, file, systemFileText(file, c.system, await api.readFile(S.project.name, file).catch(() => ''))); R.log(`System node ${node.id}: its firmware set to ${hex} in ${file}.`); }

@@ -1,0 +1,68 @@
+// A microcontroller's firmware built before it runs, from the interface (#7787): Emulate Bench, Emulate Node and Simulate
+// Bench run a node's .hex, a build's output, not a file of the project's (the examples ship none): each node that runs
+// whose firmware is not built or out of date (core/system-plan.js firmwareFirst, by the record of its last build) is built
+// first by its Build (web/js/system-firmware-ui.js runNodeFirmware: the local server's job, or the page's own build in
+// the browser edition), a console line saying so; a build that fails stops the run. The browser edition keeps the
+// record of each build as the local server does (build/nodes/<id>/firmware/built-from.json), so it knows a source edited
+// since.
+import { S } from './app.js';
+import { api } from './api.js';
+import { uiLog, logError } from './console.js';
+import { filesState } from './state-files.js';
+import { readSystem } from '/core/system-doc.js';
+import { systemBuildPlan, buildRecord, buildRecordPath, firmwareFirst, firmwareFirstLine } from '/core/system-plan.js';
+
+// a file's hash as the local server's (server/system-plan.js fileHashes: the first 16 hex digits of its SHA-256)
+async function hashOf(text) {
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+  return [...d].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
+}
+
+// the files' hashes ({ path: hash, or null when it cannot be read })
+async function hashesOf(files) {
+  const out = {};
+  for (const f of files) out[f] = await api.readFile(S.project.name, f).then(hashOf, () => null);
+  return out;
+}
+
+// the browser edition's plan of the System `sys`: its sources' hashes and each node's record read from the project
+async function pagePlan(sys) {
+  const files = filesState.diskTree || [];
+  const first = systemBuildPlan(sys, { files });
+  const records = {};
+  for (const n of sys.nodes.filter(x => first.nodes.some(e => e.id === x.id && e.build))) {
+    records[n.id] = await api.readFile(S.project.name, buildRecordPath(n)).then(t => JSON.parse(t), () => null);
+  }
+  return systemBuildPlan(sys, { files, records, hashes: await hashesOf([...new Set(first.nodes.flatMap(e => e.sources))]) });
+}
+
+/** The record of the node `node`'s build in the page (`sources` its plan's), taken before it starts: written by
+ *  writePageRecord once it succeeded (the browser edition's, as the local server's takeBuildRecord). */
+export async function takePageRecord(node, image, sources) {
+  return buildRecord({ ...node, firmware: node.firmware || image }, sources, await hashesOf(sources));
+}
+
+/** The node's record written (`record`: takePageRecord's). */
+export const writePageRecord = (node, record) => api.writeFile(S.project.name, buildRecordPath(node), JSON.stringify(record, null, 2) + '\n');
+
+/**
+ * Before a run of the System document `file`: its microcontroller nodes `ids` (null: every one) whose firmware is not
+ * built or out of date built first, a console line each (`Building uno's firmware first (no uno/blinky.hex yet)`);
+ * whether the run goes on (false: a build failed, said).
+ */
+export async function buildFirmwareFirst(file, ids = null) {
+  let plan;
+  try {
+    if (api.standalone) {
+      const sys = readSystem(await api.readFile(S.project.name, file), { path: file, project: S.project.name }).system;
+      if (!sys) return true;
+      plan = await pagePlan(sys);
+    } else plan = await api.buildPlan(S.project.name);
+  } catch { return true; }   // (no plan to read: the run says what it misses)
+  const { runNodeFirmware } = await import('./system-firmware-ui.js');
+  for (const e of firmwareFirst(plan, ids)) {
+    uiLog(firmwareFirstLine(e));   // (in the interface's language)
+    if (!await runNodeFirmware(e.id, file, e.board)) { logError(`${e.id}: its firmware ${e.image} did not build: the run does not start`); return false; }
+  }
+  return true;
+}
