@@ -439,7 +439,7 @@ async function copyDir(src, dst, { skipRoot = null } = {}) {
 // trusted project (#2956, core/trust.js); the user's own (neither an import's nor the MCP's) recorded as trusted (#4735)
 // madeBy 'mcp': a project the MCP server makes, untrusted too, its messages saying so (#2981)
 // kind 'design': a design and simulation project (#3780, core/project-kind.js): an empty one, no board, no constraints
-export async function createProject({ name, template: given = 'empty', device, board, kind = null, fromOutside = false, madeBy = null, bench = true }) {
+export async function createProject({ name, template: given = 'empty', device, board, kind = null, fromOutside = false, madeBy = null }) {
   const template = exampleName(given);   // (an example's old name, #5894)
   // (a design project starts empty, a System one empty or from a System example: core/project-kind.js, #4702)
   const refused = createRefusal(kind, template);
@@ -510,8 +510,7 @@ export async function createProject({ name, template: given = 'empty', device, b
   await recordMade(dir, { fromOutside, madeBy });
   // (a multi-device project: its System document, its top, #4702; inside its folder as every project path, #5344; its bench,
   // its one node, #6328)
-  // (`bench` false: a processor board's single device project's first step, its own System written next, #6328)
-  if (newSystemKind(kind)) for (const f of newSystemFiles(name, json.preferredLanguage, { bench: bench !== false })) { await fs.mkdir(path.dirname(safeJoin(dir, f.path)), { recursive: true }); await fs.writeFile(safeJoin(dir, f.path), f.text); }
+  if (newSystemKind(kind)) for (const f of newSystemFiles(name, json.preferredLanguage)) { await fs.mkdir(path.dirname(safeJoin(dir, f.path)), { recursive: true }); await fs.writeFile(safeJoin(dir, f.path), f.text); }
   await writeBench(dir, json, fromOutside);
   return writeProject(name, json);
 }

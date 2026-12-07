@@ -28,31 +28,31 @@ const lines = t => t.split('\n').filter(l => !/^\[End of untrusted/.test(l) && l
 test('#5885 an Arduino Uno alone: its Serial the terminal uno.usb, a line typed echoed; D2 held at 0 by a control, copied on D7', async () => {
   await ok('new_project', { name: 'uio', board: 'arduino-uno' });
   await ok('write_file', { project: 'uio', path: 'uno/blink.hex', text: intelHex(echoProgram()) });
-  const s = await ok('simulate', { project: 'uio', top: 'uio.sys.json', time_ns: 20e6, type: { 'uno.usb': 'ab' } });
+  const s = await ok('simulate', { project: 'uio', top: 'bench.circ.json', time_ns: 20e6, type: { 'uno.usb': 'ab' } });
   assert.deepEqual([s.data.terminals, s.data.warnings, s.data.errors], [{ 'uno.usb': 'Hibc' }, [], []]);
   assert.deepEqual(s.data.traffic.map(t => [t.wire, t.link, t.from, t.to, t.bytes.length]), [['uno_usb_rx', 'uno.usb', 'uno.D1', 'uno_usb.rx', 4], ['uno_usb_tx', 'uno.usb', 'uno_usb.tx', 'uno.D0', 2]]);
   assert.ok(lines(s.text).includes('terminal uno.usb: "Hibc"'), s.text);
   // (D2 held at 0 from 1 ms: the firmware's D7 low; let float again at 5 ms: its pull-up's 1, D7 high)
-  const c = await ok('simulate', { project: 'uio', top: 'uio.sys.json', time_ns: 20e6, controls: [{ node: 'uno', control: 'D2', value: 0, at_ns: 1e6 }] });
+  const c = await ok('simulate', { project: 'uio', top: 'bench.circ.json', time_ns: 20e6, controls: [{ node: 'uno', control: 'D2', value: 0, at_ns: 1e6 }] });
   assert.deepEqual([c.data.boards.uno.pinsIn, c.data.boards.uno.pins.D7, c.data.warnings, c.data.errors], [{ D2: 0 }, 0, [], []]);
   assert.ok(lines(c.text).includes('uno\'s board: LED L off; pins high D1; D2 held at 0.'), c.text);
-  const f = await ok('simulate', { project: 'uio', top: 'uio.sys.json', time_ns: 20e6, controls: [{ node: 'uno', control: 'd2', on: false, at_ns: 1e6 }, { node: 'uno', control: 'D2', value: 'z', at_ns: 5e6 }] });
+  const f = await ok('simulate', { project: 'uio', top: 'bench.circ.json', time_ns: 20e6, controls: [{ node: 'uno', control: 'd2', on: false, at_ns: 1e6 }, { node: 'uno', control: 'D2', value: 'z', at_ns: 5e6 }] });
   assert.deepEqual([f.data.boards.uno.pinsIn, f.data.boards.uno.pins.D7], [undefined, 1]);
   // (the refusals: D0 its USB serial port's, a level not 0, 1 nor z, a pin it has not)
   const free = 'D2, D3, D4, D5, D6, D7, D8, D9, D10, D11, D12, D13, A0, A1, A2, A3, A4, A5';
-  await fails('simulate', { project: 'uio', top: 'uio.sys.json', time_ns: 1e6, controls: [{ node: 'uno', control: 'D0', on: true }] },
+  await fails('simulate', { project: 'uio', top: 'bench.circ.json', time_ns: 1e6, controls: [{ node: 'uno', control: 'D0', on: true }] },
     `controls[0]: no header pin 'D0' of uno's Arduino Uno free to drive (${free}: a link's, a shield's or its USB serial port's are not)`);
-  await fails('simulate', { project: 'uio', top: 'uio.sys.json', time_ns: 1e6, controls: [{ node: 'uno', control: 'D2', value: 2 }] }, 'controls[0]: D2\'s value: 0, 1 or \'z\' (floating)');
-  await fails('simulate', { project: 'uio', top: 'uio.sys.json', time_ns: 1e6, controls: [{ node: 'uno', control: 'GP3', on: true }] },
+  await fails('simulate', { project: 'uio', top: 'bench.circ.json', time_ns: 1e6, controls: [{ node: 'uno', control: 'D2', value: 2 }] }, 'controls[0]: D2\'s value: 0, 1 or \'z\' (floating)');
+  await fails('simulate', { project: 'uio', top: 'bench.circ.json', time_ns: 1e6, controls: [{ node: 'uno', control: 'GP3', on: true }] },
     `controls[0]: no header pin 'GP3' of uno's Arduino Uno free to drive (${free}: a link's, a shield's or its USB serial port's are not)`);
-  await fails('simulate', { project: 'uio', top: 'uio.sys.json', time_ns: 1e6, type: { 'uno.repl': 'x' } }, 'type: no terminal \'uno.repl\' in the System');
+  await fails('simulate', { project: 'uio', top: 'bench.circ.json', time_ns: 1e6, type: { 'uno.repl': 'x' } }, 'type: no terminal \'uno.repl\' in the System');
 });
 
 test('#6172 an Arduino Uno with its shield: its Serial the terminal uno.usb still, a line typed echoed; no warning', async () => {
   await ok('new_project', { name: 'usio', board: 'arduino-uno' });
   await ok('run_process', { project: 'usio', process: 'add_bench' });
   await ok('write_file', { project: 'usio', path: 'uno/blink.hex', text: intelHex(echoProgram()) });
-  const s = await ok('simulate', { project: 'usio', top: 'usio.sys.json', time_ns: 20e6, type: { 'uno.usb': 'ab' } });
+  const s = await ok('simulate', { project: 'usio', top: 'bench.circ.json', time_ns: 20e6, type: { 'uno.usb': 'ab' } });
   assert.deepEqual([s.data.terminals, s.data.warnings, s.data.errors], [{ 'uno.usb': 'Hibc' }, [], []]);
   assert.deepEqual(s.data.traffic.map(t => [t.wire, t.from, t.to, t.bytes.length]), [['uno_usb_rx', 'uno.D1', 'uno_usb.rx', 4], ['uno_usb_tx', 'uno_usb.tx', 'uno.D0', 2]]);
   assert.ok(lines(s.text).includes('terminal uno.usb: "Hibc"'), s.text);

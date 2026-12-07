@@ -48,18 +48,18 @@ test('#6647 list_devices\' STM32 boards; list_examples\' Board Type stm32: each 
 test('#6647 new_project with a Nucleo-F401RE: its starter; simulated once built, LD2 blinking, B1 read by the program', async () => {
   const r = await ok('new_project', { name: 'nu1', board: 'nucleo-f401re' });
   assert.deepEqual(lines(r.text), ['Single device project \'nu1\' made for the Nucleo-F401RE: its program nucleo/main.c, which blinks its LED: Implement\'s Build makes its firmware nucleo/nucleo.hex.']);
-  assert.deepEqual(r.data, { project: 'nu1', start: 'single', mode: 'board', board: 'nucleo-f401re', node: 'nucleo', firmware: 'nucleo/nucleo.hex', system: 'nu1.sys.json', trusted: false });
+  assert.deepEqual(r.data, { project: 'nu1', start: 'single', mode: 'board', board: 'nucleo-f401re', node: 'nucleo', firmware: 'nucleo/nucleo.hex', system: 'bench.circ.json', trusted: false });
   const info = await ok('project_info', { project: 'nu1' });
   assert.equal(lines(info.text)[0], 'nu1: a single device project on the Nucleo-F401RE (STM32F401RE)');
-  assert.deepEqual(info.data.nodes.map(n => [n.id, n.kind, n.board, n.files, n.inFolder]), [['nucleo', 'mcu', 'nucleo-f401re', ['nucleo/nucleo.hex'], ['nucleo/main.c']]]);   // (its firmware, its folder's files)
-  const c = await ok('check_drawing', { project: 'nu1', file: 'nu1.sys.json' });
-  assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings.map(w => w.message)], ['System nu1: 1 node, 0 links', [], ['nucleo: its firmware nucleo/nucleo.hex is not built yet (Implement\'s Build makes it from its C)']]);
+  assert.deepEqual(info.data.nodes.map(n => [n.id, n.kind, n.board, n.files, n.inFolder]), [['nucleo', 'mcu', 'nucleo-f401re', ['nucleo/nucleo.hex'], ['nucleo/main.c']], ['bench', 'circuit', null, ['bench.circ.json'], undefined]]);   // (its firmware, its folder's files; its bench's node, #7735)
+  const c = await ok('check_drawing', { project: 'nu1', file: 'bench.circ.json' });
+  assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings.map(w => w.message)], ['System nu1: 2 nodes, 0 links', [], ['nucleo: its firmware nucleo/nucleo.hex is not built yet (Implement\'s Build makes it from its C)']]);
   // (not built yet: said)
-  const none = await call('simulate', { project: 'nu1', top: 'nu1.sys.json', time_ns: 10e6, controls: [] });
+  const none = await call('simulate', { project: 'nu1', top: 'bench.circ.json', time_ns: 10e6, controls: [] });
   assert.match(none.text, /nucleo\/nucleo\.hex/);
   await buildHere('nu1', 'nucleo', 'nucleo-f401re');
   const at = async (ms, controls = []) => {
-    const s = await ok('simulate', { project: 'nu1', top: 'nu1.sys.json', time_ns: ms * 1e6, controls });
+    const s = await ok('simulate', { project: 'nu1', top: 'bench.circ.json', time_ns: ms * 1e6, controls });
     assert.deepEqual([s.data.warnings, s.data.errors], [[], []], s.text);
     return s.data.boards.nucleo.pins.PA5;
   };

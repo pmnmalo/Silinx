@@ -55,7 +55,7 @@ test('#6648 the boards: their device, pins (Energia\'s names), LEDs, buttons, UA
   assert.deepEqual(BOARD_TYPES.at(-1), { id: 'msp430', label: 'MSP430 LaunchPad' });
   assert.equal(boardType('msp-exp430fr2433'), 'msp430');
   const p = processorProject({ name: 'lp', files: [] }, 'msp-exp430g2et');
-  assert.deepEqual([p.node, p.firmware, p.writes.map((w) => w.path)], ['g2et', 'g2et/g2et.hex', ['lp.sys.json', 'g2et/main.c']]);
+  assert.deepEqual([p.node, p.firmware, p.writes.map((w) => w.path)], ['g2et', 'g2et/g2et.hex', ['bench.circ.json', 'g2et/main.c']]);
   assert.match(p.writes[1].text, /^\/\* main\.c: the starter program of an MSP-EXP430G2ET project \(its MSP430G2553\)\. Its LED D1 \(P1\.0, green\)/);
   // (the Circuit editor's parts: J1, J2 and J3's pins, their port pins at 3.3 V)
   const part = BOARD_PARTS.find((x) => x.type === 'msp-exp430fr2433');

@@ -107,13 +107,14 @@ test('#6111 a new System (Embedded / SoC, a processor board\'s single device pro
     assert.deepEqual(under(await dump(root), name), sorted(server));
     assert.deepEqual(Object.keys(server).sort(), ['bench.circ.json', 'silinx.json'], kind);   // (its bench, #6328; its bench alone, its System, #6477)
   }
-  // (a processor board's single device project's first step: no bench, its own System written next, #6328)
+  // (a processor board's single device project's first step: its bench too, no System document, #7735: the `bench: false`
+  // of before, its System document alone, #6328, no longer an option, ignored)
   const { root, ops } = folder();
   await ops.create({ name: 'NoBench', kind: 'embedded', bench: false });
   await P.createProject({ name: 'NoBench', kind: 'embedded', bench: false });
   const server = diskTree(P.projectDir('NoBench'));
   assert.deepEqual(under(await dump(root), 'NoBench'), sorted(server));
-  assert.deepEqual(Object.keys(server).sort(), ['NoBench.sys.json', 'silinx.json']);
+  assert.deepEqual(Object.keys(server).sort(), ['bench.circ.json', 'silinx.json']);
 });
 
 test('folder: a project from each example is the server\'s, file for file', async () => {
