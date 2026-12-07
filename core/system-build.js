@@ -29,9 +29,11 @@ const periodPs = text => { const m = /^([\d.]+)\s*ns$/i.exec(String(text || ''))
 /**
  * An FPGA node's main clock: { port, period (ps), hz } (`ports`: its module's, [{ name, dir }]): the input on a pin of
  * a clock of its board (its period), else an input named clk (clock, mclk…) at the board's first clock's period;
- * 50 MHz when the board says none. null: the module has no such input.
+ * 50 MHz when the board says none. null: the module has no such input; with `virtual`, { port: null, … } at the board's
+ * first clock's period, the steps a combinational module is run at (#7808: gates-fpga on the bench, as the Board Emulator
+ * runs it).
  */
-export function fpgaClock(node, ports = []) {
+export function fpgaClock(node, ports = [], { virtual = false } = {}) {
   const r = node.board ? resolveBoard(node.board, { variant: node.variant }) : null;
   const clocks = (r?.resources || []).filter(x => x.group === 'Clock' && x.dir === 'in');
   const inputs = ports.filter(p => p.dir === 'in' && (p.width ?? 1) === 1);
@@ -42,7 +44,7 @@ export function fpgaClock(node, ports = []) {
     if (c) { port = p.name; res = c; break; }
   }
   if (!port) { port = inputs.find(p => CLOCK_NAME.test(p.name))?.name ?? null; res = clocks.find(c => periodPs(c.extra?.period)); }
-  if (!port) return null;
+  if (!port && !virtual) return null;
   const period = periodPs(res?.extra?.period) ?? 20000;
   return { port, period, hz: Math.round(1e12 / period) };
 }
@@ -87,8 +89,8 @@ export function systemPlan(sys, { ports = {}, circuits = {}, psMaps = {} } = {})
       // (its PS, a Zynq board's with a program, #4689)
       if (n.ps && nodePs(n)) ps.push({ id: psNodeId(n.id), node: n.id, program: n.ps });
       if (!n.module) { errors.push(`${n.id}: no module`); continue; }
-      let clock = fpgaClock(n, ports[n.module] || []);
-      if (!clock) { errors.push(`${n.id}: the module ${n.module} has no clock input (clk)`); continue; }
+      // (a module with no clock, combinational, run at its board's clock's steps, #7808)
+      let clock = fpgaClock(n, ports[n.module] || [], { virtual: true });
       outs.set(n.id, new Set());
       // (its PS–PL registers: the PS's slave's wires to the module and back, its clk FCLK_CLK0, #4689)
       const q = ps.find(x => x.node === n.id);
