@@ -24,6 +24,7 @@ import { THIRD_PARTY } from '../core/third-party.js';
 import { contentSecurityPolicy, inlineScriptHashes, inlineStyleHashes, withMetaCsp, relaySources, siteSource, WORKERS_SOURCES } from '../server/csp.js';
 import { withManifestLink, writePwa } from './pwa.mjs';
 import { relayList } from '../core/collab-link.js';
+import { MICROPYTHON_JSPI_FILES, MICROPYTHON_JSPI_RELEASE } from '../core/micropython-jspi.js';
 import { inlineScripts, safeJs, safeText } from './inline-scripts.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -64,6 +65,8 @@ const LAYOUT = {
   nextpnrMistralPackage: (({ resolved: url, integrity }) => ({ url, integrity }))(JSON.parse(rd('package-lock.json')).packages['node_modules/@silinx/nextpnr-mistral']),
   // (clang and lld for a Zynq's PS program, #5904: the same way)
   clangArmPackage: (({ resolved: url, integrity }) => ({ url, integrity }))(JSON.parse(rd('package-lock.json')).packages['node_modules/@silinx/clang-arm']),
+  // (Silinx's MicroPython build for an ESP32 node's JSPI back end, #7784: core/micropython-jspi.js micropythonJspiBase)
+  micropythonJspi: `vendor/micropython-jspi/${MICROPYTHON_JSPI_RELEASE}/`,
   site: new URL(arg('--assets-url') || (BUILD ? `${PUBLISHED}dev/` : PUBLISHED)).href,
 };
 // the assets this version publishes (writeAssets): their folder under assets/, where they come from, which files
@@ -120,8 +123,23 @@ function writeAssets(assets) {
   fs.copyFileSync(path.join(ROOT, 'node_modules/@silinx/nextpnr-himbaechel-xc7/package.json'), path.join(assets, 'vendor/nextpnr-xc7', NEXTPNR_XC7_VERSION, 'package.json'));
   for (const [k, { n, bytes }] of parts) console.log(`  assets/${k}: ${n} file(s), ${(bytes / 1024 / 1024).toFixed(1)} MB`);
 }
+/** Silinx's MicroPython build for an ESP32 node's JSPI back end in `assets` (#7784): not in node_modules, the files the
+ *  local server keeps (server/micropython-jspi.js: downloaded from its release once, checked by their SHA-256). */
+async function writeMicropythonJspi(assets) {
+  const { micropythonJspiPath } = await import('../server/micropython-jspi.js');
+  const to = path.join(assets, LAYOUT.micropythonJspi);
+  fs.mkdirSync(to, { recursive: true });
+  let bytes = 0;
+  for (const { file } of MICROPYTHON_JSPI_FILES) {
+    const from = await micropythonJspiPath(file);
+    fs.copyFileSync(from, path.join(to, file));
+    bytes += fs.statSync(from).size;
+  }
+  console.log(`  assets/${LAYOUT.micropythonJspi}: ${MICROPYTHON_JSPI_FILES.length} file(s), ${(bytes / 1024 / 1024).toFixed(1)} MB`);
+}
 if (arg('--assets-only')) {
   writeAssets(path.resolve(arg('--assets-only')));
+  await writeMicropythonJspi(path.resolve(arg('--assets-only')));
   process.exit(0);
 }
 const esbuild = await import('esbuild');
@@ -284,5 +302,6 @@ if (siteArg > 0) {
   // page open with it, not with GitHub's latest release (published minutes before the site is rebuilt)
   fs.writeFileSync(path.join(site, 'version.json'), `${JSON.stringify({ version: VERSION, build: BUILD && { commit: BUILD.commit, date: BUILD.date } })}\n`);
   writeAssets(path.join(site, 'assets'));
+  await writeMicropythonJspi(path.join(site, 'assets'));
   console.log(`wrote the site in ${path.relative(ROOT, site) || site}`);
 }

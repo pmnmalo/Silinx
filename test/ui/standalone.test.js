@@ -33,6 +33,7 @@ import { systemPlan } from '../../core/system-build.js';
 import { normalizeSystem } from '../../core/system-doc.js';
 import { intelHex, echoProgram } from '../avr-asm.mjs';
 import { echoHex } from '../pic24-node-lib.mjs';
+import { MICROPYTHON_JSPI_RELEASE } from '../../core/micropython-jspi.js';
 // (an AVR and a terminal linked by UART, as the System's worker takes them, #4701)
 const SYSTEM_RUN = (() => {
   const system = normalizeSystem({ format: 'silinx-system', version: 2, name: 'hi', links: [{ id: 'serial', kind: 'uart', a: 'uno.Serial', b: 'term.serial' }], nodes: [
@@ -1976,7 +1977,8 @@ uiTest('#487 static editions: a Content-Security-Policy with the inline scripts\
     assert.deepEqual(d['base-uri'], ["'none'"]);
     assert.equal(d['frame-ancestors'], undefined, 'not in a <meta> (the browser reports it as an error)');
     layout = JSON.parse(text.match(/window\.SILINX_ASSET_LAYOUT = (\{.*?\});\n/)[1]);
-    assert.deepEqual({ ...layout, integrity: undefined, sizes: undefined }, { dir, yosys: `../vendor/yowasp-yosys/${yosysVersion}/gen/bundle.js`, nextpnr: `../vendor/nextpnr-spartan/${nextpnrVersion}/gen/bundle.js`, nextpnrS6: `../vendor/nextpnr-spartan6/${nextpnrS6Version}/gen/bundle.js`, nextpnrXc7: `../vendor/nextpnr-xc7/${nextpnrXc7Version}/gen/bundle.js`, xc7Parts, nextpnrIce40Package: { url: ice40.resolved, integrity: ice40.integrity }, nextpnrEcp5Package: { url: ecp5.resolved, integrity: ecp5.integrity }, nextpnrGowinPackage: { url: gowin.resolved, integrity: gowin.integrity }, nextpnrGatematePackage: { url: gatemate.resolved, integrity: gatemate.integrity }, nextpnrMachxo2Package: { url: machxo2.resolved, integrity: machxo2.integrity }, nextpnrMistralPackage: { url: mistral.resolved, integrity: mistral.integrity }, clangArmPackage: { url: clang.resolved, integrity: clang.integrity }, site: siteUrl, integrity: undefined, sizes: undefined });
+    assert.deepEqual({ ...layout, integrity: undefined, sizes: undefined }, { dir, yosys: `../vendor/yowasp-yosys/${yosysVersion}/gen/bundle.js`, nextpnr: `../vendor/nextpnr-spartan/${nextpnrVersion}/gen/bundle.js`, nextpnrS6: `../vendor/nextpnr-spartan6/${nextpnrS6Version}/gen/bundle.js`, nextpnrXc7: `../vendor/nextpnr-xc7/${nextpnrXc7Version}/gen/bundle.js`, xc7Parts, nextpnrIce40Package: { url: ice40.resolved, integrity: ice40.integrity }, nextpnrEcp5Package: { url: ecp5.resolved, integrity: ecp5.integrity }, nextpnrGowinPackage: { url: gowin.resolved, integrity: gowin.integrity }, nextpnrGatematePackage: { url: gatemate.resolved, integrity: gatemate.integrity }, nextpnrMachxo2Package: { url: machxo2.resolved, integrity: machxo2.integrity }, nextpnrMistralPackage: { url: mistral.resolved, integrity: mistral.integrity }, clangArmPackage: { url: clang.resolved, integrity: clang.integrity },
+      micropythonJspi: `vendor/micropython-jspi/${MICROPYTHON_JSPI_RELEASE}/`, site: siteUrl, integrity: undefined, sizes: undefined });   // (an ESP32's JSPI build, #7784)
     // (each asset's size beside its SHA-256, the first Implement's download said with it, #4628)
     assert.deepEqual(Object.keys(layout.sizes).sort(), Object.keys(layout.integrity).sort());
     for (const p of [`${dir}devices/xc3s250ecp132-4.json.gz`, `vendor/yowasp-yosys/${yosysVersion}/gen/yosys.core.wasm`]) assert.equal(layout.sizes[p], (await fs.stat(path.join(site, 'assets', p))).size, p);

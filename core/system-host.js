@@ -4,7 +4,7 @@
 // netlists, the firmware) and drives the run by messages; the host builds it (systemFromInputs) and answers each with
 // the run as it is then (systemReport).
 //
-// The messages, page -> host: init { system, inputs, emulate, stimulus, esp32 } (esp32: an ESP32's back end forced, #5658) (its stimulus file's, #5581: core/system-stimulus.js), run { id, until } (ps), send { node, bytes } (a
+// The messages, page -> host: init { system, inputs, emulate, stimulus, esp32, jspi } (esp32: an ESP32's back end forced, #5658; jspi: where its JSPI build is, the page's address of it, #7784) (its stimulus file's, #5581: core/system-stimulus.js), run { id, until } (ps), send { node, bytes } (a
 // terminal's line), set { node, pin, value } (a board's switch or button, a circuit's, #5322, a processor board's header pin, #5885: the System Emulator's), resume { id, mode, step, line } (#6565, #6609: a step, Run to Cursor), pause { id } (#6609), waves { id }; host ->
 // page: ready { nodes, wires, terminals, boards, engines } (engines: an ESP32's back end, { id: 'jspi' | 'worker' }, #5658; a Pico 2's { backend, name }, #6644) or failed { error }, state { id, report (what is new since the last state, #6247: core/system-report-delta.js), finished, stopped (a processor at a breakpoint, #6565), boards }, waves
 // { id, design } (core/system-waves.js), error { id, message }. emulate: the boards emulated too (core/system-emu.js,
@@ -15,7 +15,7 @@ import { systemFromInputs, systemReport, loadEngines, disposeSystem } from './sy
 import { reportState } from './system-report-delta.js';
 import { recordNodes, systemWaves } from './system-waves.js';
 import { wireFrames } from './system-build.js';
-import { esp32Engines } from './system-sim-esp32.js';
+import { esp32Engines, setEsp32JspiBase } from './system-sim-esp32.js';
 import { engineOf } from './system-contract.js';
 import { emulationBoards, withBoards, watchBoards, boardStates, setBoardInput } from './system-emu.js';
 import { setsControls, stimulusSteps, runSteps } from './system-stimulus.js';
@@ -82,6 +82,7 @@ export function hostSystemRun(port) {
   let gate = null;
   const onMessage = e => {
     const m = e.data;
+    if (m.type === 'init' && m.jspi) setEsp32JspiBase(m.jspi);   // (#7784)
     if (m.type === 'init') gate = (gate || Promise.resolve()).then(() => loadEngines(m.system, { esp32: m.esp32 ?? null })).then(() => null, err => err.message);
     if (!gate) { const r = dispatch(m); if (r) gate = r.then(() => null); return; }
     gate = gate.then(async failed => {
