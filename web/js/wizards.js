@@ -345,6 +345,7 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
     const first = tplSel.value !== 'empty' && (await import('/core/first-document.js')).firstDocument((await api.project(pj.name)).fileTree || [], { top: pj.top, circuitProject: isDesignOnly(pj) });
     if (first) await app.openFile(first);
     else if (asSystem) await openNewSystem(pj.name);   // (its System, its top, #4702)
+    else if (design) await app.openFile('bench.circ.json');   // (an empty Circuit project's bench, its breadboard and supply ready, #7745)
     toast(`Project ${pj.name} created`, 'ok');
   } catch (e) { commandError('New Project', e.message); }
 }

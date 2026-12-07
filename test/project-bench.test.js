@@ -13,6 +13,8 @@ import { BENCH_PATH } from '../core/system-doc.js';
 import { newProjectJson } from '../core/project-defaults.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { checkCircuit } from '../core/circuit-check.js';
+import { addWire } from '../core/circuit-edit.js';
+import { circuitNets, netSupply } from '../core/circuit-net.js';
 import { modeChange } from '../core/mode-change.js';
 import { browserStore, projectOps } from '../web/js/project-store.js';
 import { memStorage } from './fixtures/mem-storage.js';
@@ -38,7 +40,7 @@ const warnings = (text) => checkCircuit(normalizeCircuit(JSON.parse(text)), unde
 test('a Circuit project\'s bench: a breadboard and its supply; an FPGA single device project\'s: its board, its variant the device\'s; none for a multi-device project, a processor board\'s, or one there already', () => {
   const c = missingBench(CIRCUIT, ['src/a.sch.json']);
   assert.equal(c.path, BENCH_PATH);
-  assert.deepEqual(parts(c.text), ['BB1 breadboard-half', 'P1 supply']);
+  assert.deepEqual(parts(c.text), ['P1 supply', 'BB1 breadboard-full']);
   assert.equal(JSON.parse(c.text).name, 'bench');
   const f = missingBench(FPGA, ['src/top.vhd']);
   assert.deepEqual(parts(f.text), ['F1 fpga-basys2 fpga']);
@@ -53,6 +55,17 @@ test('a Circuit project\'s bench: a breadboard and its supply; an FPGA single de
   assert.deepEqual([benchedProject(CIRCUIT), benchedProject(FPGA), benchedProject(null)], [true, true, false]);
   assert.equal(benchText(FPGA), `its bench ${BENCH_PATH}: its Digilent Basys2 on it, the parts around it placed and wired there`);
   assert.equal(benchText(CIRCUIT), `its bench ${BENCH_PATH}, its top: a breadboard and its supply, where its circuit is assembled and tested`);
+});
+
+test('#7745 a new Circuit project\'s bench: a full breadboard and its supply, every rail on it (both halves, + and −), no warning', () => {
+  const m = JSON.parse(missingBench(CIRCUIT, []).text);
+  assert.deepEqual([m.name, m.parts.map((p) => [p.id, p.type, p.x, p.y]), m.wires.length], ['bench', [['P1', 'supply', -4, -4], ['BB1', 'breadboard-full', 0, 0]], 8]);
+  assert.deepEqual(checkCircuit(normalizeCircuit(m)), []);
+  // (each rail, left of its split and right of it: its net the supply's + (tp, bp) or − (tn, bn))
+  for (const rail of ['tp', 'tn', 'bn', 'bp']) for (const col of [5, 40]) {
+    const net = circuitNets(addWire(normalizeCircuit(m), { from: `BB1.${rail}${col}`, to: [100, 100], id: 'probe' }).model).nets.find((x) => x.wires.includes('probe'));
+    assert.deepEqual(netSupply(net), { vcc: rail.endsWith('p'), gnd: rail.endsWith('n') }, `BB1.${rail}${col}`);
+  }
 });
 
 test('a new bench checks with no warning; a board alone on a bench neither (it works on its own); two boards unwired each said', () => {
@@ -74,7 +87,7 @@ test('Change Mode carries the bench: Circuit → Board its board placed below th
   const cb = missingBench(CIRCUIT, []).text;
   const up = modeChange(CIRCUIT, 'board', { files: [BENCH_PATH], texts: { [BENCH_PATH]: cb }, board: 'basys2', device: S3E });
   assert.equal(up.write.path, BENCH_PATH);
-  assert.deepEqual(parts(up.write.text), ['BB1 breadboard-half', 'P1 supply', 'F1 fpga-basys2 fpga']);
+  assert.deepEqual(parts(up.write.text), ['P1 supply', 'BB1 breadboard-full', 'F1 fpga-basys2 fpga']);
   assert.equal(JSON.parse(up.write.text).parts[2].y, 20);
   assert.deepEqual(up.done, ['its board basys2', `its board placed on its bench ${BENCH_PATH}`, 'its constraints file constraints/top.ucf, to be written']);
   // (a bench with a board already, or none: nothing written)
@@ -143,6 +156,11 @@ test('the MCP: new_project gives its bench (data.bench); project_info its tree, 
   assert.equal(c.isError, false, c.text);
   assert.equal(c.text, 'Empty Digital Logic project \'McpC\' made (a design and simulation project). Add its drawings with new_source, then set_top.');
   assert.equal(c.data.bench, BENCH_PATH);
+  // (its bench a full breadboard and its supply wired to its rails, #7745, checked with no warning)
+  const cb = JSON.parse((await call('read_file', { project: 'McpC', path: BENCH_PATH })).text.replace(/^[^{]*/, '').replace(/[^}]*$/, ''));
+  assert.deepEqual([cb.parts.map((p) => p.type), cb.wires.length], [['supply', 'breadboard-full'], 8]);
+  const kc = await call('check_drawing', { project: 'McpC', file: BENCH_PATH });
+  assert.deepEqual([kc.isError, /WARNING/.test(kc.text)], [false, false], kc.text);
   const f = await call('new_project', { name: 'McpF', board: 'basys2' });
   assert.match(f.text, /^Empty project 'McpF' made: basys2 \(.*\)\. Write its sources/);
   assert.equal(f.data.bench, BENCH_PATH);

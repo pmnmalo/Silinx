@@ -8,7 +8,8 @@
 import { BENCH_PATH, mcuBoard } from './system-doc.js';
 import { isSystemProject } from './project-kind.js';
 import { modeOf } from './project-mode.js';
-import { newCircuit, normalizeCircuit } from './circuit.js';
+import { normalizeCircuit } from './circuit.js';
+import { circuitTemplate } from './circuit-templates.js';
 import { BOARD_PARTS } from './circuit-boards.js';
 import { partDef, chipType, partPins, partDefOf } from './circuit-parts.js';
 import { hdlLanguageOf } from './preferred-language.js';
@@ -47,7 +48,9 @@ export function missingBench(pj, files = []) {
   const part = modeOf(pj) === 'board' ? fpgaBenchPart(pj.board, pj.device) : null;
   // (named by its device's folder when the project has one, #7013: renaming it renames its folder)
   const dir = deviceDir(pj), board = part && dir ? { ...part, label: dir } : part;
-  const m = board ? normalizeCircuit({ name: 'bench', lang, parts: [board], wires: [] }) : newCircuit('bench', lang);
+  // (a Circuit project's: a full breadboard and its supply wired to its rails, #7745, the Parts panel's standard board, as
+  // the Circuit editor's Breadboards template makes it: its rails' halves joined, its top rails to its bottom ones)
+  const m = board ? normalizeCircuit({ name: 'bench', lang, parts: [board], wires: [] }) : circuitTemplate('boards', { n: 1, size: 'full' }, { name: 'bench', lang });
   return { path: BENCH_PATH, text: `${JSON.stringify(m, null, 2)}\n` };
 }
 
