@@ -125,13 +125,22 @@ export function circuitCounts(m) {
 }
 
 /** A circuit's cables as they are written (a bench's communication cables, #6328: core/circuit-cables.js; here, the
- *  page's start-up loading no more of them, #6344): [{ id, a, b }], an entry with no id or ends left out, each id once. */
+ *  page's start-up loading no more of them, #6344): [{ id, a, b, bend? }], an entry with no id or ends left out, each id once;
+ *  its route's bend (#7818: its middle moved by [dx, dy] grid steps from its own, core/circuit-cables.js setCableBend) kept
+ *  when it is one (two whole numbers, not both 0). */
 export function normalCables(list) {
   const seen = new Set(), out = [];
   for (const c of Array.isArray(list) ? list : []) {
     if (!c || typeof c !== 'object' || !isName(String(c.id ?? '')) || !linkEnd(c.a) || !linkEnd(c.b) || seen.has(String(c.id).toLowerCase())) continue;
     seen.add(String(c.id).toLowerCase());
-    out.push({ id: String(c.id), a: String(c.a), b: String(c.b) });
+    const bend = cableBend(c.bend);
+    out.push({ id: String(c.id), a: String(c.a), b: String(c.b), ...(bend && (bend[0] || bend[1]) ? { bend } : {}) });
   }
   return out;
+}
+
+/** A cable's bend as it is written (#7818): [dx, dy], two whole numbers of grid steps within ±MAX_BEND, or null. */
+export const MAX_BEND = 400;
+export function cableBend(b) {
+  return Array.isArray(b) && b.length === 2 && b.every((v) => Number.isInteger(v) && Math.abs(v) <= MAX_BEND) ? [b[0], b[1]] : null;
 }

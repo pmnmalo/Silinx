@@ -3,13 +3,14 @@
 // as an object of the bench, as a ribbon or a bundle of jumpers on the real one. A cable joins an interface of one board
 // on the bench to an interface of the same kind on another (`uno.Serial` and `fpga.uart`: a UART), each end
 // `node.interface`, the board the part labelled with that node's id (core/system-circuit.js boardNodeId). It is stored in
-// the bench's circuit file (`cables: [{ id, a, b }]`); its kind and its settings (baud, frame, an SPI's mode) are its
+// the bench's circuit file (`cables: [{ id, a, b, bend? }]`: its route's bend, #7818); its kind and its settings (baud, frame, an SPI's mode) are its
 // interfaces', the System's. Its wires are the link's as the System's wiring resolves them (core/system-check.js
 // analyzeSystem: TX crossed with RX, an FPGA's port on its package pin), each from one board part's pin to the other's.
 // The bench is the one source of truth: its cables are the System's links (benchLinks), nothing kept in step elsewhere.
 // Isomorphic module.
 import { linkEnd, mcuBoard, NODE_PROPS } from './system-doc.js';
 import { isName } from './ident.js';
+import { cableBend, MAX_BEND } from './circuit.js';
 const lc = (s) => String(s ?? '').toLowerCase();
 
 /** A circuit's cables as they are written (core/circuit.js's, the circuit's normal form: #6344, out of the page's start-up). */
@@ -70,6 +71,18 @@ export function addCable(m, sys, { a, b, id = null } = {}, { isBoard }) {
   return { model: { ...m, cables: [...(m.cables ?? []), { id: cid, a, b }] }, id: cid };
 }
 
+/** The bench `m` with the cable `id`'s route moved (#7818, as the Circuit editor's drag of a cable): its middle `bend`
+ *  ([dx, dy], whole grid steps) off its own, the drawing's bow; it follows its boards as they move. [0, 0]: its own route.
+ *  { model } or { error }. */
+export function setCableBend(m, id, bend) {
+  const c = (m.cables ?? []).find((x) => lc(x.id) === lc(id));
+  if (!c) return { error: `no cable ${id} in the circuit` };
+  const b = cableBend(bend);
+  if (!b) return { error: `bend: [dx, dy], two whole numbers of grid steps (at most ${MAX_BEND} each way), the cable's middle moved by` };
+  const { bend: _, ...rest } = c;
+  return { model: { ...m, cables: m.cables.map((x) => (x === c ? (b[0] || b[1] ? { ...rest, bend: b } : rest) : x)) } };
+}
+
 /** The bench `m` with the cable `id` deleted: { model } or { error }. */
 export function deleteCable(m, id) {
   const left = (m.cables ?? []).filter((c) => lc(c.id) !== lc(id));
@@ -85,7 +98,7 @@ export function benchLinks(sys, m) {
 
 /**
  * Each cable's wires on the bench `m`: [{ cable, kind, wires: [{ signal, from: { part, n, x, y }, to }], missing: [the
- * signals whose pin is on no board part's pin] }], from the System's wiring (`wiring`: analyzeSystem's wires of `sys` with
+ * signals whose pin is on no board part's pin], bend: its route's (#7818, setCableBend's) or null }], from the System's wiring (`wiring`: analyzeSystem's wires of `sys` with
  * the bench's cables among its links). `pinsOf(part)`: a board part's pins on the grid ({ n, name, x, y, loc, as }).
  */
 export function cableWires(m, wiring, pinsOf, isBoard) {
@@ -104,7 +117,7 @@ export function cableWires(m, wiring, pinsOf, isBoard) {
       if (from && to) wires.push({ signal: w.signal, from, to });
       else missing.push(w.signal);
     }
-    return { cable: c.id, kind: mine[0]?.kind ?? null, wires, missing, warnings: mine.flatMap((w) => w.warnings ?? []) };
+    return { cable: c.id, kind: mine[0]?.kind ?? null, wires, missing, warnings: mine.flatMap((w) => w.warnings ?? []), bend: c.bend ?? null };
   });
 }
 

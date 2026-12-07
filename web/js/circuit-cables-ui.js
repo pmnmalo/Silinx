@@ -35,13 +35,15 @@ export function mountCircuitCables({ M, bench, applyEdit, setTool, status }) {
   function cables() {
     const b = ctx();
     if (!b || !M().cables?.length) return null;
-    const key = JSON.stringify([M().parts, M().cables]);
-    if (memo.key === key && memo.texts === b.texts && memo.system === b.system) return memo.list;
+    // (a route's bend left out of the key, #7818: a cable dragged, its wiring not worked out again at each step)
+    const bends = (list) => list.map((c) => ({ ...c, bend: M().cables.find((x) => x.id === c.cable)?.bend ?? null }));
+    const key = JSON.stringify([M().parts, M().cables.map(({ bend, ...c }) => c)]);
+    if (memo.key === key && memo.texts === b.texts && memo.system === b.system) return bends(memo.list);
     const constraints = Object.fromEntries(Object.entries(b.texts ?? {}).filter(([f]) => CONSTRAINTS.test(f)));
     const wiring = analyzeSystem(b.system, { circuits: { [b.path]: M() }, constraints }).wires;
     const list = cableWires(M(), wiring, pinsOf, isBoard).map((c) => ({ ...c, label: cableLabel(b.system, M().cables.find((x) => x.id === c.cable)), wiring: wiring.filter((w) => w.link === c.cable) }));
     memo = { key, texts: b.texts, system: b.system, list };
-    return list;
+    return bends(list);
   }
 
   // the Cable tool's click: a board's interfaces in a menu; the first end, then the other's of its kind

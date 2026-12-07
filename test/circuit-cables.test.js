@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { normalCables, cableRefusal, addCable, deleteCable, benchLinks, cableWires } from '../core/circuit-cables.js';
+import { normalCables, cableRefusal, addCable, deleteCable, benchLinks, cableWires, setCableBend } from '../core/circuit-cables.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { deleteItem } from '../core/circuit-edit.js';
 import { partDef, partPins } from '../core/circuit-parts.js';
@@ -88,9 +88,31 @@ test('#6328 its wires: the UART\'s TX crossed with RX, on the ESP32\'s and the B
   const [c] = cableWires(m, r.wires, pinsOf, isBoard);
   // (the reference: the board parts' own pins of those names and package pins)
   const pin = (id, f) => { const p = m.parts.find((x) => x.id === id), q = partDef(p.type).pins.find(f), g = partPins(p).find((x) => x.n === q.n); return { part: id, n: q.n, x: g.x, y: g.y }; };
-  assert.deepEqual(c, { cable: 'c1', kind: 'uart', missing: [], warnings: [], wires: [
+  assert.deepEqual(c, { cable: 'c1', kind: 'uart', missing: [], warnings: [], bend: null, wires: [
     { signal: 'TX', from: pin('E1', (q) => q.name === 'GPIO17'), to: pin('B1', (q) => q.loc === 'J3') },
     { signal: 'TX', from: pin('B1', (q) => q.loc === 'A3'), to: pin('E1', (q) => q.name === 'GPIO16') }] });
+});
+
+test('#7818 a cable\'s route moved: its bend kept as written, [0, 0] its own; refused; it follows its boards (its wires the same, its bend too)', () => {
+  const { sys, m } = setup([{ id: 'c1', a: 'esp.UART2', b: 'fpga.uart' }]);
+  const r = setCableBend(m, 'C1', [3, -2]);
+  assert.deepEqual(r.model.cables, [{ id: 'c1', a: 'esp.UART2', b: 'fpga.uart', bend: [3, -2] }]);
+  assert.deepEqual(normalizeCircuit(JSON.parse(JSON.stringify(r.model))).cables, r.model.cables, 'written and read back');
+  assert.deepEqual(setCableBend(r.model, 'c1', [0, 0]).model.cables, [{ id: 'c1', a: 'esp.UART2', b: 'fpga.uart' }], 'its own route: no bend written');
+  // (refused: no such cable; not two whole numbers within ±400)
+  const why = 'bend: [dx, dy], two whole numbers of grid steps (at most 400 each way), the cable\'s middle moved by';
+  assert.equal(setCableBend(m, 'c9', [1, 1]).error, 'no cable c9 in the circuit');
+  for (const b of [[1.5, 0], [1], [401, 0], 'x', null, [1, '2']]) assert.equal(setCableBend(m, 'c1', b).error, why, JSON.stringify(b));
+  // (as written: a bend not two whole numbers, or [0, 0], dropped)
+  assert.deepEqual(normalCables([{ id: 'c1', a: 'a.b', b: 'c.d', bend: [0, 0] }, { id: 'c2', a: 'a.b', b: 'c.d', bend: [1.5, 2] }, { id: 'c3', a: 'a.b', b: 'c.d', bend: [-4, 0] }]),
+    [{ id: 'c1', a: 'a.b', b: 'c.d' }, { id: 'c2', a: 'a.b', b: 'c.d' }, { id: 'c3', a: 'a.b', b: 'c.d', bend: [-4, 0] }]);
+  // (its boards moved: its wires on their pins where they are now, its bend the same, relative to them)
+  const pinsOf = (p) => partPins(p).map((q) => ({ ...q, ...partDef(p.type).pins.find((x) => x.n === q.n), x: q.x, y: q.y }));
+  const wiresOf = (mm) => cableWires(mm, analyzeSystem(sys, { circuits: { 'bench.circ.json': mm }, constraints: CONS }).wires, pinsOf, isBoard)[0];
+  const moved = { ...r.model, parts: r.model.parts.map((p) => ({ ...p, x: p.x + 5, y: p.y + 7 })) };
+  const [a, b] = [wiresOf(r.model), wiresOf(moved)];
+  assert.deepEqual([a.bend, b.bend], [[3, -2], [3, -2]]);
+  assert.deepEqual(b.wires.map((w) => [w.from.x - 5, w.from.y - 7, w.to.x - 5, w.to.y - 7]), a.wires.map((w) => [w.from.x, w.from.y, w.to.x, w.to.y]));
 });
 
 test('#6328 the System\'s check: a refused cable said as its bench\'s error, not a link', () => {
