@@ -10,14 +10,16 @@ import { benchPartDef, isNodePart, linkEnd } from './system-doc.js';
 const lc = (s) => String(s ?? '').toLowerCase();
 const MODULE = /^module:/i;
 
+// a circuit's model, from its text or as it is (null: unreadable)
+const modelOf = (x) => { if (typeof x !== 'string') return x ?? null; try { return JSON.parse(x); } catch { return null; } };
+
 /** The project's circuits by their module's name (lower case): { name: { path, model, lib } }; `circuits` { path: text or
  *  model } (its .circ.json files), one that cannot be read left out. */
 export function circuitsByName(circuits = {}) {
   const out = {};
   for (const [path, x] of Object.entries(circuits)) {
     if (!/\.circ\.json$/i.test(path)) continue;
-    let m = x;
-    if (typeof x === 'string') { try { m = JSON.parse(x); } catch { continue; } }
+    const m = modelOf(x);
     if (!m?.name || !Array.isArray(m.parts)) continue;
     const k = lc(m.name);
     if (!out[k]) out[k] = { path, model: m, lib: /^lib\//.test(path) };
@@ -76,4 +78,23 @@ export function flattenBench(m, circuits = {}, { defOf = benchPartDef } = {}) {
   for (const p of m?.parts ?? []) place(p, String(p.label || p.id), '', { x: p.x ?? 0, y: p.y ?? 0 }, new Set([lc(m.name)]));
   if (!Object.keys(within).length) return { model: m, within, warnings };
   return { model: { ...m, parts, ...(cables.length ? { cables } : {}) }, within, warnings };
+}
+
+/**
+ * Why a part of `type` cannot be placed in the circuit `m` at `path` (#7716), or null: a circuit holding devices
+ * (module:<its name>) placed in a device's circuit (`inBench` false, core/mode-parts.js benchPlace); one out of the
+ * Library placed in a Library circuit (each of its placements would place it again), or placed already in a circuit of
+ * the project (its placements said: move it to the Library to place it again). `circuits`: the project's ({ path: text or
+ * model }), `m` the one at `path` as it is now; `defOf(type)`: a part's definition.
+ */
+export function subCircuitRefusal(type, m, path, circuits = {}, { inBench = true, defOf = benchPartDef } = {}) {
+  if (!MODULE.test(String(type ?? ''))) return null;
+  const all = { ...circuits, ...(path ? { [path]: m } : {}) }, byName = circuitsByName(all), name = lc(String(type).slice(7)), c = byName[name];
+  if (!c || !holdsDevices(c.model, byName, defOf)) return null;
+  const who = c.model.name;
+  if (!inBench) return `${who}: it holds devices, which a device's circuit holds none of (${String(path).split('/').pop()})`;
+  if (c.lib) return null;
+  if (/^lib\//i.test(String(path ?? ''))) return `${who}: it holds devices and is not in the Library: a Library circuit places it once for each of its placements; move it to the Library first`;
+  const at = Object.entries(all).flatMap(([f, x]) => (modelOf(x)?.parts ?? []).filter((p) => lc(p.type) === `module:${name}`).map((p) => `${p.label || p.id} in ${f}`));
+  return at.length ? `${who}: it holds devices and is placed already (${at.join(', ')}): move it to the Library to place it again` : null;
 }

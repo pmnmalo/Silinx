@@ -7,6 +7,7 @@
 import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT, projectText, viewSourcesOf } from './mcp-util.js';
 import { isNodePart } from '../core/bench-system.js';
+import { systemTexts } from './system-texts.js';
 
 // the bench's change of the project `name` (#6906, core/bench-shape.js), its bench `before` its text, `after` its model
 async function benchShapeChange(name, before, after) {
@@ -77,9 +78,11 @@ async function singleBench(name, before, after) {
 async function projectSystemOf(name) {
   if (!(await import('../core/project-kind.js')).isSystemProject(await P.readProject(name))) return null;
   const { readSystem, systemFileOf } = await import('../core/system-doc.js');
-  const f = systemFileOf(await P.fileTree(name));
-  const system = f ? readSystem(await P.readFile(name, f).catch(() => ''), { path: f, project: name }).system ?? null : null;
-  return system ? { file: f, system } : null;
+  const files = await P.fileTree(name), f = systemFileOf(files);
+  // (its bench's sub-circuits' devices among its nodes, #7716: their circuits read with it)
+  const texts = await systemTexts(name, files, f);
+  const system = f ? readSystem(texts[f] ?? '', { path: f, project: name, circuits: texts }).system ?? null : null;
+  return system ? { file: f, system, texts } : null;
 }
 
 // a board added on a System's bench (#6328's third step): its node added to the System, the part labelled with it
@@ -316,6 +319,14 @@ export const CIRCUIT_TOOLS = [
       let sys = S?.system ?? null;
       const bench = !!sys?.nodes.some((n) => n.circuit === rel), before = sys;
       const D = await import('../core/system-doc.js');
+      const [MP, { modeOf }, { partDef }, { subCircuitRefusal }, { inLibrary }] = await Promise.all([import('../core/mode-parts.js'), import('../core/project-mode.js'),
+        import('../core/circuit-parts.js'), import('../core/bench-flatten.js'), import('../core/system-layout.js')]);
+      const pj = await P.readProject(name), inBench = MP.benchPlace(rel, pj);
+      // (a circuit of a multi-device project's bench, #7716: its devices the System's, named, cabled among themselves)
+      const sub = !!S && !bench && rel !== D.BENCH_PATH && inBench;
+      // (the project's circuits, read once when a circuit holding devices is placed)
+      let circs = null;
+      const circuitTexts = async () => (circs ??= S?.texts ?? await systemTexts(name, await P.fileTree(name), D.BENCH_PATH));
       // (a bench-only project's, #6477: a board's label its node's id, renamed with its folder; a board deleted, its node)
       const benchOnly = bench && S.file === rel && !D.isSystemFile(S.file), renames = [];
       // (a single device's renamed: its folder with it, #7529, as a node's)
@@ -323,7 +334,9 @@ export const CIRCUIT_TOOLS = [
       for (const [k, op] of operations.entries()) {
         // (a bench-only project's System its bench's as edited so far: an interface added or a node renamed by an operation
         // before, a cable's end, #6590)
-        if (benchOnly && k) sys = D.readSystem(JSON.stringify(m), { path: rel, project: name }).system ?? sys;
+        if (benchOnly && k) sys = D.readSystem(JSON.stringify(m), { path: rel, project: name, circuits: S.texts }).system ?? sys;
+        // (a circuit of the bench, #7716: its own devices its cables' ends, its board's interfaces)
+        if (sub) sys = D.benchSystem(m, { path: rel, defOf: partDef });
         const had = new Set(m.parts.map((p) => p.id));
         if (!benchOnly && rel === D.BENCH_PATH && op?.op === 'set' && 'label' in op) {
           const { deviceDir } = await import('../core/import-source.js');
@@ -366,9 +379,12 @@ export const CIRCUIT_TOOLS = [
         }
         for (const type of placed) {
           // (a board, a shield or an instrument not in this build, a release's: refused as such by apply, #5202)
-          if (!(await import('../core/build-channel.js')).systemsOn() && ['board', 'node', 'shield'].includes((await import('../core/circuit-parts.js')).partDef(type)?.kind)) continue;
-          const why = (await import('../core/mode-parts.js')).partModeRefusal((await import('../core/project-mode.js')).modeOf(await readProject(name)), type, m, rel);
+          if (!(await import('../core/build-channel.js')).systemsOn() && ['board', 'node', 'shield'].includes(partDef(type)?.kind)) continue;
+          const why = MP.partModeRefusal(modeOf(pj), type, m, rel, { inBench });
           if (why) throw toolError(`operation ${k} (${op.op}): ${why} (nothing written)`);
+          // (a circuit holding devices, #7716: never in a device's circuit; one out of the Library placed once)
+          const once = subCircuitRefusal(type, m, rel, await circuitTexts(), { inBench, defOf: partDef });
+          if (once) throw toolError(`operation ${k} (${op.op}): ${once} (nothing written)`);
         }
         // (a device's language changed, #7192: its node's sources written by hand checked; its drawings made again once written)
         const relang = op?.op === 'set' && (op.lang !== undefined || op.vhdlStandard !== undefined) ? await nodeSourcesOf(name, m, op.id) : null;
@@ -381,6 +397,14 @@ export const CIRCUIT_TOOLS = [
           const b = await boardNode(m, sys, p.id, sys.nodes.find((n) => n.circuit === rel)?.id ?? null);
           if (b?.error) throw toolError(`operation ${k} (add): ${b.error} (nothing written)`);
           if (b) { m = C.normalizeCircuit(b.model); sys = b.system; lines.push(b.line); }
+        }
+        // (a device in a circuit of the bench, #7716: named as a node, free among the circuit's own and, out of the Library
+        // (its placements' prefixed), the project's)
+        for (const p of sub && op.op === 'add' ? m.parts.filter((x) => !had.has(x.id)) : []) {
+          const names = inLibrary(rel) ? sys : { ...sys, nodes: [...sys.nodes, ...(S?.system?.nodes ?? [])] };
+          const b = await boardNode(m, names, p.id);
+          if (b?.error) throw toolError(`operation ${k} (add): ${b.error} (nothing written)`);
+          if (b) { m = C.normalizeCircuit(b.model); lines.push(b.line.replace(': on the bench,', `: in ${rel.split('/').pop()}, a circuit of the bench,`)); }
         }
       }
       // (the bench decides what the project is, #6906: a device placed makes a circuit a single device, a second one a

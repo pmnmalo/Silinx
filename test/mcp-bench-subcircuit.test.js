@@ -40,3 +40,30 @@ test('#7716 project_info: a bench\'s sub-circuits\' devices among the nodes, a L
   assert.deepEqual(nodes.map(([n]) => n), [...bench0, 'U1_uno', 'U1_term', 'U2_uno', 'U2_term', 'pi', 'bench']);
   assert.deepEqual(nodes.filter(([n]) => !bench0.includes(n)).map(([, k]) => k), ['mcu', 'terminal', 'mcu', 'terminal', 'mcu', 'circuit']);
 });
+
+test('#7716 edit_circuit in the bench\'s circuits: devices named and cabled; a circuit holding devices placed by its rules; project_info', async () => {
+  await P.createProject({ name: 'se', template: 'uart-fpga-esp32' });
+  await ok('new_source', { project: 'se', type: 'circuit', name: 'kit', location: 'lib' });
+  await ok('new_source', { project: 'se', type: 'circuit', name: 'probe', location: 'src' });
+  // (a Library circuit's devices: named among its own; cabled among themselves)
+  const kit = await ok('edit_circuit', { project: 'se', path: 'lib/kit.circ.json', operations: [{ op: 'add', type: 'arduino-uno', at: [0, 0] }, { op: 'add', type: 'terminal', at: [40, 0] }] });
+  assert.deepEqual(kit.text.split('\n').slice(0, 4), ['A1 (arduino-uno) added', 'uno: in kit.circ.json, a circuit of the bench, its Arduino Uno (A1, labelled uno)', 'T1 (terminal) added',
+    'term: in kit.circ.json, a circuit of the bench, its Terminal (T1, labelled term)']);
+  assert.equal((await ok('edit_circuit', { project: 'se', path: 'lib/kit.circ.json', operations: [{ op: 'cable', a: 'uno.Serial', b: 'term.serial' }] })).text.split('\n')[0], 'c1: a cable from uno.Serial to term.serial');
+  // (one of the project's own: named among the project's devices, esp taken)
+  const probe = await ok('edit_circuit', { project: 'se', path: 'src/probe.circ.json', operations: [{ op: 'add', type: 'esp32-devkitc', at: [0, 0] }] });
+  assert.equal(probe.text.split('\n')[1], 'esp32: in probe.circ.json, a circuit of the bench, its ESP32 DevKitC (E1, labelled esp32)');
+  // (on the bench: the Library's twice, the project's own once, a second refused; a device's circuit holds none)
+  await ok('edit_circuit', { project: 'se', path: 'bench.circ.json', operations: [{ op: 'add', type: 'module:kit', at: [0, 80] }, { op: 'add', type: 'module:kit', at: [0, 120] }, { op: 'add', type: 'module:probe', at: [0, 160] }] });
+  const bench = fs.readFileSync(path.join(P.projectDir('se'), 'bench.circ.json'), 'utf8');
+  const again = await call('edit_circuit', { project: 'se', path: 'bench.circ.json', operations: [{ op: 'add', type: 'module:probe', at: [0, 200] }] });
+  assert.deepEqual([again.error, again.text], [true, 'edit_circuit: operation 0 (add): probe: it holds devices and is placed already (U3 in bench.circ.json): move it to the Library to place it again (nothing written)']);
+  assert.equal(fs.readFileSync(path.join(P.projectDir('se'), 'bench.circ.json'), 'utf8'), bench);
+  write('se', 'fpga/x.circ.json', circ('x', []));
+  const dev = await call('edit_circuit', { project: 'se', path: 'fpga/x.circ.json', operations: [{ op: 'add', type: 'module:kit', at: [0, 0] }, { op: 'add', type: 'arduino-uno', at: [0, 0] }] });
+  assert.deepEqual([dev.error, dev.text], [true, "edit_circuit: operation 0 (add): kit: it holds devices, which a device's circuit holds none of (x.circ.json) (nothing written)"]);
+  const uno = await call('edit_circuit', { project: 'se', path: 'fpga/x.circ.json', operations: [{ op: 'add', type: 'arduino-uno', at: [0, 0] }] });
+  assert.deepEqual([uno.error, uno.text], [true, "edit_circuit: operation 0 (add): Arduino Uno: only the project's bench (bench.circ.json) and its circuits hold boards, shields and instruments, not a device's circuit (x.circ.json) (nothing written)"]);
+  // (the System: each placement's devices, the Library's named after it)
+  assert.deepEqual((await ok('project_info', { project: 'se' })).data.nodes.map((n) => n.id), ['esp', 'fpga', 'U1_uno', 'U1_term', 'U2_uno', 'U2_term', 'esp32', 'bench']);
+});

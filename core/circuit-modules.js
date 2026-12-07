@@ -12,6 +12,11 @@ import { composition } from './symlib.js';
 // (a description of several lines, its others indented, #6315)
 const HEADER = /^(?:--|\/\/)=+\r?\n(?:--|\/\/) (?:Entity|Module) +: ([A-Za-z][A-Za-z0-9_]*)\r?\n(?:--|\/\/) Description : the digital circuit [^\n]*\r?\n(?:(?:--|\/\/) {2,}[^\n]*\r?\n)*(?:--|\/\/) Generator +: Silinx circuit editor\b/;
 
+// (its devices' line, #7716: core/circuit-hdl.js's)
+const DEVICES = /^(?:--|\/\/) Devices +: \S/m;
+// whether a generated HDL text is a circuit's holding devices (its header's Devices line)
+const holdsDevices = (text) => circuitModuleOf(text) != null && DEVICES.test(String(text).split(/\r?\n(?:--|\/\/)=+\r?\n/)[0] ?? '');
+
 /** The circuit's module a generated HDL text is of (its header's), or null for any other text. */
 export function circuitModuleOf(text) {
   const r = HEADER.exec(String(text ?? ''));
@@ -61,13 +66,15 @@ function indexes({ width = 1, type = '' }) {
 
 /**
  * The part of the module `mod` ({ name, ports: [{ name, dir, width, type? }] }, core/schdoc-from-hdl.js
- * modulesFromLibrary's) from the file `file`: { def } or { error } (a port neither an input nor an output, no port).
+ * modulesFromLibrary's) from the file `file`: { def } or { error } (a port neither an input nor an output, no port but a
+ * circuit's holding devices, `circuit`, #7716).
  */
-export function modulePart(mod, file = '') {
+export function modulePart(mod, file = '', { circuit = false } = {}) {
   const ports = mod.ports ?? [];
   const odd = ports.find((p) => p.dir !== 'in' && p.dir !== 'out');
   if (odd) return { error: `its port ${odd.name} is ${odd.dir}: a module part's pins are inputs or outputs` };
-  if (!ports.length) return { error: 'it has no port' };
+  // (a circuit's holding devices may have none, #7716: a sub-circuit of the bench holding devices alone, a box of its own)
+  if (!ports.length && !circuit) return { error: 'it has no port' };
   const bits = (dir) => ports.filter((p) => p.dir === dir).flatMap((p) => ((p.width ?? 1) > 1
     ? indexes(p).map((i) => ({ name: `${p.name}[${i}]`, dir, port: p.name, bit: i }))
     : [{ name: p.name, dir, port: p.name }]));
@@ -110,7 +117,7 @@ export function moduleParts(modules = {}, { exclude = [], sources = null } = {})
     if (out.has(name.toLowerCase())) continue;
     // (a C / C++ source's: not a chip of the bench, #7194)
     if (C_SOURCE.test(String(mod.file ?? ''))) { skipped.push({ module: name, reason: C_ON_BENCH }); continue; }
-    const r = modulePart({ ...mod, name: mod.name ?? name }, mod.file ?? '');
+    const r = modulePart({ ...mod, name: mod.name ?? name }, mod.file ?? '', { circuit: !!sources && holdsDevices(sources[mod.file]) });
     if (r.error) { skipped.push({ module: name, reason: r.error }); continue; }
     // (a palette block of a schematic, its HDL Silinx's: no part of the project's, nor its composition's levels, #7488: the
     // Modules' rule, #7397)

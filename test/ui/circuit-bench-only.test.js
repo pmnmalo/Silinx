@@ -14,8 +14,8 @@ const ED = '.doc:not([hidden])';
 const F = 'basys2/src/breadboard.circ.json';
 const warnings = async (page) => (await page.consoleText()).split('\n').filter((l) => /WARNING|ERROR/.test(l));
 const groups = (page) => page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-parts-side .asm-cap, ${ed} .circ-lib-title > span:first-child`)].map((e) => e.textContent.replace(/\s*\(\d+\)$/, '')), ED);
-const ONLY = "only the project's bench (bench.circ.json) holds boards, shields and instruments, not another circuit (breadboard.circ.json)";
-const SO = 'só a bancada do projeto (bench.circ.json) tem placas, shields e instrumentos, não outro circuito (breadboard.circ.json)';
+const ONLY = "only the project's bench (bench.circ.json) and its circuits hold boards, shields and instruments, not a device's circuit (breadboard.circ.json)";
+const SO = 'só a bancada do projeto (bench.circ.json) e os seus circuitos têm placas, shields e instrumentos, não o circuito de um dispositivo (breadboard.circ.json)';
 // a board on the editor's clipboard, then Paste
 const pasteUno = (page) => page.eval(async () => {
   (await import('/js/clipboard.js')).writeClip('circuit', { from: 'other', parts: [{ id: 'A1', type: 'arduino-uno', x: 0, y: 0 }], wires: [] });

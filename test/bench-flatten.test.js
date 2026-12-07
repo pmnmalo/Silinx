@@ -86,3 +86,23 @@ test('a project\'s System: its bench\'s sub-circuits\' devices among its nodes w
   assert.deepEqual(projectSystem(pj, { files, texts }).model.nodes.map((n) => n.id), ['F1', 'bench']);
   assert.deepEqual(projectSystem(pj, { files, texts: { ...texts, 'src/station.circ.json': JSON.stringify(station()) } }).model.nodes.map((n) => n.id), ['F1', 'uno', 'term', 'bench']);
 });
+
+test('#7716 a circuit holding devices placed: never in a device\'s circuit; out of the Library once, in no Library circuit; a Library one anywhere on the bench', async () => {
+  const { subCircuitRefusal } = await import('../core/bench-flatten.js');
+  const circuits = { 'src/station.circ.json': station(), 'lib/kit.circ.json': station('kit'), 'src/logic.circ.json': circ('logic', [at('G1', 'and2')]) };
+  const empty = (name) => circ(name, []);
+  // (a device's circuit: none of them)
+  assert.equal(subCircuitRefusal('module:kit', empty('c'), 'basys2/src/c.circ.json', circuits, { inBench: false }), "kit: it holds devices, which a device's circuit holds none of (c.circ.json)");
+  // (out of the Library: once in the project, in no Library circuit)
+  assert.equal(subCircuitRefusal('module:station', empty('bench'), 'bench.circ.json', circuits), null);
+  assert.equal(subCircuitRefusal('module:station', bench(at('U1', 'module:station')), 'bench.circ.json', circuits),
+    'station: it holds devices and is placed already (U1 in bench.circ.json): move it to the Library to place it again');
+  assert.equal(subCircuitRefusal('module:station', empty('rack'), 'src/rack.circ.json', { ...circuits, 'bench.circ.json': bench(at('U1', 'module:station')) }),
+    'station: it holds devices and is placed already (U1 in bench.circ.json): move it to the Library to place it again');
+  assert.equal(subCircuitRefusal('module:station', empty('shelf'), 'lib/shelf.circ.json', circuits),
+    'station: it holds devices and is not in the Library: a Library circuit places it once for each of its placements; move it to the Library first');
+  // (a Library one: as many times as wanted, in a Library circuit too)
+  for (const p of ['bench.circ.json', 'src/rack.circ.json', 'lib/shelf.circ.json']) assert.equal(subCircuitRefusal('module:kit', bench(at('U1', 'module:kit')), p, circuits), null, p);
+  // (a circuit with no device, another module, another part: no rule)
+  assert.deepEqual(['module:logic', 'module:missing', 'led'].map((t) => subCircuitRefusal(t, bench(at('U1', t)), 'basys2/src/c.circ.json', circuits, { inBench: false })), [null, null, null]);
+});
