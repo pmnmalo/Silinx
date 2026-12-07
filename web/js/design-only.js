@@ -3,10 +3,11 @@
 // the interface hides there goes through these helpers: the menus' items of the flow, the HDL's badges and files, the
 // HDL languages, Check Syntax's name; and an HDL file brought in is refused, the MCP server's message in the console.
 import { DESIGN_ONLY_MESSAGES, addRefusal, hdlSideFile, isDesignOnly } from '/core/project-kind.js';
-import { fileStandard } from '/core/preferred-language.js';
+import { fileStandard, pathDeviceLanguage } from '/core/preferred-language.js';
 import { S } from './app.js';
 import { logError, logInfo } from './console.js';
 import { designState } from './state-design.js';
+import { shownSystem } from './design-system.js';
 
 /** Whether the open project is a design and simulation project. */
 export const designOnly = () => isDesignOnly(S.project);
@@ -15,8 +16,9 @@ export const flowOnly = (...items) => (designOnly() ? [] : items);
 // the badges of the HDL (a module's language, its translation; a VHDL one its project's standard, #6147)
 const HDL_BADGES = new Set(['VHDL-93', 'VHDL-2008', 'Verilog']);
 /** An HDL language's badge in the open project: VHDL-93 or VHDL-2008 (the project's VHDL standard, #6147; the file's
- *  `file` own, or its drawing's, #6801), Verilog. */
-export const hdlBadge = (lang, file = null) => (lang === 'verilog' ? 'Verilog' : `VHDL-${fileStandard(S.project, file, designState.hdlToSch?.[file] ?? null)}`);
+ *  `file` own, or its drawing's, #6801; else its device's, a multi-device project's FPGA's, #7710), Verilog. */
+export const hdlBadge = (lang, file = null) => (lang === 'verilog' ? 'Verilog'
+  : `VHDL-${fileStandard(S.project, file, designState.hdlToSch?.[file] ?? null, file ? pathDeviceLanguage(S.project, shownSystem()?.system, file) : null)}`);
 /** A Design row's badges, its HDL's left out in a design project. */
 export const withoutHdlBadges = badges => (designOnly() ? badges.filter(b => !isHdlBadge(b.text)) : badges);
 /** Whether a badge's text is an HDL language's (VHDL-93, VHDL-2008, Verilog). */

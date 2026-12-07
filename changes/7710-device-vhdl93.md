@@ -1,0 +1,6 @@
+In short:
+- In a multi-device project, an FPGA set to VHDL-93 makes its sources VHDL-93 even when the project's Preferred Language is VHDL-2008 (and the other way round): its modules' badges, and a new drawing under it, which then follows the FPGA's language when it changes.
+
+In detail:
+- A source's VHDL standard is its device's (#7710, the maintainer's): core/preferred-language.js pathDeviceLanguage gives the language of the FPGA whose folder holds a path in a multi-device project (its own, else the project's, #7629), and fileStandard takes it after the source's own and the file's own, before the project's. The Design pane's VHDL badges (web/js/design-only.js hdlBadge) read it: a VHDL-93 FPGA's modules said VHDL-93 in a VHDL-2008 project, not VHDL-2008.
+- A new source (Add Source, #7615) has no language of its own by default: it follows its place, the FPGA's language (resolved: VHDL-93, VHDL-2008, Verilog) or else the project's. A new drawing is made in it (its model VHDL-2008 only under a VHDL-2008 device: process(all)), and it follows the device when the device's language changes. Before, a new drawing under a VHDL-93 FPGA was made in the project's VHDL-2008, and a drawing under a Verilog FPGA in a VHDL project got Verilog as a language of its own, so it did not follow its device afterwards. The "Created …" line names the language it is in.

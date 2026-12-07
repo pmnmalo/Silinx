@@ -11,16 +11,16 @@ import { S, app } from './app.js';
 import { appLog, commandError } from './console.js';
 import { isView } from '/core/view-hdl.js';
 import { reservedError } from '/core/reserved.js';
-import { wizard, field, select, replaceGuard, closeBeforeReplace, moduleElsewhere, drawnHdlTaken, importSources, hdlOfChoice, languageSelect } from './wizards.js';
+import { wizard, field, select, replaceGuard, closeBeforeReplace, moduleElsewhere, drawnHdlTaken, importSources, languageSelect } from './wizards.js';
 import { NAME_RE, sourceBase, newSourceRefusal } from '/core/ident.js';
 import { designOnly } from './design-only.js';
 import { panes } from './state-panes.js';
 import { designState } from './state-design.js';
 import { systemsOn } from '/core/build-channel.js';
-import { newSourcePlace } from './design-system.js';
+import { newSourcePlace, shownSystem } from './design-system.js';
 import { psOfBoard, boardPsRefusal, withBoardPs, PS_IMPORTS } from '/core/zynq-ps.js';
 import { sourceTypesOf, noSourcesText, sourceExtOf, importsOf, importAcceptOf } from '/core/source-types.js';
-import { languageName, sourceLanguageIn } from '/core/preferred-language.js';
+import { hdlOf, languageName, languageOf, pathDeviceLanguage, sourceLanguageIn } from '/core/preferred-language.js';
 import { deviceSub } from '/core/import-source.js';
 import { takenMessage } from '/core/system-layout.js';
 export { cTemplate, cppTemplate } from './c-templates.js';
@@ -95,9 +95,12 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   // language of HDL modules and test benches (Define Module / Associate Source pages)
   // (a multi-device project's: in the node's folder, in its base language, #5488)
   const placeOf = t => (t ? newSourcePlace(t.dir, at?.node ?? null) : null);   // (none: an import only, #6417)
-  const hdl = l => (l === 'vhdl' || l === 'verilog' ? l : null);
-  // (the four choices, #6801: the project's Preferred Language by default; L() the HDL the choice writes)
-  const langSel = languageSelect(choice ?? (lang || LEGACY[type]?.[1] || hdl(placeOf(st)?.lang) || '')), L = () => hdlOfChoice(langSel.value);
+  // (the four choices, #6801: none by default, the source following its place's language, #7710: a multi-device project's
+  // FPGA's, its own or the project's (core/preferred-language.js pathDeviceLanguage), else the project's Preferred
+  // Language; resolved() the language it is in, L() its HDL)
+  const langSel = languageSelect(choice ?? (lang || LEGACY[type]?.[1] || ''));
+  const placeLanguage = () => pathDeviceLanguage(S.project, shownSystem()?.system, `${where()}/x`);
+  const resolved = () => (langSel.value ? sourceLanguageIn(S.project, langSel.value) : placeLanguage() ?? languageOf(S.project)), L = () => hdlOf(resolved());
   const extOf = t => sourceExtOf(kindNow(), KIND_OF[t.id], t.ext) ?? (L() === 'verilog' ? '.v' : '.vhd');
   const guard = replaceGuard('Add Source');
   const fname = h('input', { type: 'text', placeholder: 'file name', value: name });
@@ -292,7 +295,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   // (a Zynq board's PS program: the project's first its PS's, #4686)
   if (st.id === 'ps' && !S.project.ps) { Object.assign(S.project, withBoardPs(S.project, path)); await app.saveProjectJson(); await app.reloadProject(); }
   if (st.id === 'tb') app.showInSim(n);   // selected in the Simulation view, ready to simulate
-  appLog(`Created ${st.label}${st.ext ? '' : ` (${languageName(sourceLanguageIn(S.project, langSel.value))})`} '${path}'.`, 'ok');
+  appLog(`Created ${st.label}${st.ext ? '' : ` (${languageName(resolved())})`} '${path}'.`, 'ok');
   if (st.id === 'fsm') { app.openFsm(path); return; }
   if (st.id === 'petri') { app.openPetri(path); return; }
   if (st.id === 'asm') app.openAsm(path); else if (st.id === 'tt') app.openTt(path); else if (st.id === 'sch') app.openSch(path); else app.openFile(path);
