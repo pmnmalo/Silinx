@@ -99,9 +99,10 @@ uiTest('#5484 the Explorer 16/32 on the bench: placed, its .hex, linked to a ter
   await select(page, 'X1', 'pic');
   await firmware('pic/echo.hex');
   await page.waitFor(() => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.id === 'X1').firmware === 'pic/echo.hex', [], { what: 'its firmware' });
-  // linked to the terminal by the Cable tool: its UART, the USB-UART's pins (once the terminal's node is in the System, its
-  // row in the Design pane: the Cable tool reads the System, and a slow runner pressed the terminal before, #7149)
-  await page.waitFor(() => [...document.querySelectorAll('#hier .lbl')].some((e) => e.textContent === 'term'), [], { what: 'the terminal\'s node' });
+  // linked to the terminal by the Cable tool: its UART, the USB-UART's pins (once the board's and the terminal's nodes are in
+  // the System, their rows in the Design pane: the Cable tool reads the System, and a slow runner pressed the terminal before,
+  // #7149, and the board before, its menu never opened, #7776)
+  await page.waitFor(() => ['pic', 'term'].every((id) => [...document.querySelectorAll('#hier .lbl')].some((e) => e.textContent === id)), [], { what: 'the board\'s and the terminal\'s nodes' });
   await page.click(`${CED} .circ-cable-tool`);
   await pressPart(page, 'X1');
   assert.deepEqual(await menu(page), [['UART (UART)', false]]);

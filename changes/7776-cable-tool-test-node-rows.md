@@ -1,0 +1,2 @@
+In detail:
+- The UI tests system-pic24 and system-bench-instruments press the Cable tool on the bench's boards only once the boards' and the terminal's nodes are in the System (their rows in the Design pane): the Cable tool reads the System, and a slow runner pressed the Explorer 16/32 before its node was there, its menu never opened (#7776). system-pico sets that race up on purpose (#7673) and stays as it is.

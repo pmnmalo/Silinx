@@ -54,7 +54,9 @@ uiTest('#6433 a System\'s bench: the Terminal and the MQTT broker placed from th
   await press(page, 'T1');
   await page.waitFor((ed) => /^A computer's serial terminal/.test(document.querySelector(`${ed} .circ-selection .circ-info .circ-note`)?.textContent ?? ''), [ED], { what: 'the Terminal\'s Part info' });
   await page.key('Escape');
-  // (the Cable tool: the Uno's Serial to the Terminal's UART)
+  // (the Cable tool: the Uno's Serial to the Terminal's UART, once their nodes are in the System, their rows in the Design
+  // pane: the Cable tool reads the System, #7776)
+  await page.waitFor(() => ['uno', 'term'].every((id) => [...document.querySelectorAll('#hier .lbl')].some((e) => e.textContent === id)), [], { what: 'the Uno\'s and the terminal\'s nodes' });
   await page.click(`${ED} .circ-cable-tool`);
   const choose = async (label) => { await page.waitFor((l) => [...document.querySelectorAll('body > .menu-popup .mi')].some((x) => x.textContent.trim() === l), [label], { what: label }); await page.eval((l) => [...document.querySelectorAll('body > .menu-popup .mi')].find((x) => x.textContent.trim() === l).click(), label); };
   await press(page, 'A1'); await choose('Serial (UART)');
