@@ -130,6 +130,9 @@ printf '/* @silinx/xc16: <stdint.h>, gcc'"'"'s own (no C library behind it) */\n
 # Silinx's runtime: the device's header (and <xc.h>), its linker script, crt0 (assembled by the package's own as)
 node "$HERE/gen-runtime.mjs" "$ROOT" "$OUT/sysroot/silinx"
 node "$HERE/assemble.mjs" "$OUT"
+# the runtime's helpers (32-bit division, 64-bit integers, floats): GCC's libgcc2.c and fp-bit.c built by the package's
+# own cc1, as and ar, with Silinx's configuration (build/libgcc/), into sysroot/silinx/lib/libgcc.a (#7810)
+node "$HERE/libgcc.mjs" "$OUT" "$S/XC_GCC/gcc"
 
 # the licences
 cp "$S/XC_GCC/gcc/COPYING3" "$OUT/LICENSES/GPL-3.0-gcc.txt"

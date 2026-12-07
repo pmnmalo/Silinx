@@ -60,7 +60,8 @@ writeFileSync(`${out}/p24FJ1024GB610.gld`, [
 
 // crt0: the stack (from the linker's .stack: __SP_init, __SPLIM_init), the C data's initial values (the pic30
 // linker's .dinit records, bfd/elf32-pic30.c: three program words, the destination, the length in bytes and the format
-// (0 zeros, 1 two bytes a word, 2 three bytes a word, 3 a call; its EDS page from bit 7), a destination 0 the end),
+// (0 zeros, 1 two bytes a word, 2 three bytes a word, 3 a call: a priority(N) function, its address's low word the
+// destination and its high one the length (#7810); its EDS page from bit 7), a destination 0 the end),
 // the constants' page in the data space's upper half (C's const data, .const in the program memory, read through the PSV
 // window from 0x8000: DSRPAG its page, the linker's __const_psvpage), main, and a default handler that resets
 writeFileSync(`${out}/silinx-crt0.s`, [
@@ -77,7 +78,10 @@ writeFileSync(`${out}/silinx-crt0.s`, [
   '1:  tblrdl [w0], w2           ; the destination', '    add w0, #2, w0', '    cp0 w2', '    bra z, 9f',
   '    tblrdl [w0], w3           ; the length (bytes)', '    add w0, #2, w0',
   '    tblrdl [w0], w4           ; the format', '    add w0, #2, w0', '    and #0x7f, w4',
-  '    bra z, 2f', '    cp w4, #1', '    bra z, 4f', '    cp w4, #2', '    bra z, 6f', '    bra 1b                    ; a call (C++\'s): not here',
+  '    bra z, 2f', '    cp w4, #1', '    bra z, 4f', '    cp w4, #2', '    bra z, 6f', '    cp w4, #3', '    bra nz, 1b',
+  '    push w0                   ; a call (a priority(N) function): w3:w2 its address', '    push _TBLPAG',
+  '    rcall 8f', '    pop _TBLPAG', '    pop w0', '    bra 1b',
+  '8:  push w2                   ; (its address pushed as a call\'s, low word first: return goes there)', '    push w3', '    return',
   '2:  cp0 w3                    ; zeros', '    bra z, 1b', '    clr.b [w2++]', '    dec w3, w3', '    bra 2b',
   '4:  cp0 w3                    ; two bytes a program word', '    bra z, 1b',
   '    tblrdl.b [w0++], [w2++]', '    dec w3, w3', '    bra z, 5f', '    tblrdl.b [w0--], [w2++]', '    dec w3, w3',

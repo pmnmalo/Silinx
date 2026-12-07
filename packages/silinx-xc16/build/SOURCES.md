@@ -17,7 +17,11 @@ tools that read it (Silinx's decision, #7811, #5491).
 
 dist/sysroot/include/ holds GCC's freestanding headers from the same source (gcc/ginclude/, gcc/glimits.h: GPL-3.0-or-later
 with the GCC Runtime Library Exception 3.1, LICENSES/GCC-runtime-library-exception.txt: a program that includes them may
-be under any licence). dist/sysroot/silinx/ (the PIC24FJ1024GB610's header, linker script and crt0) is Silinx's own,
+be under any licence). dist/sysroot/silinx/lib/libgcc.a holds the runtime's helpers (32-bit division, 64-bit integers,
+float and long double arithmetic) built from GCC's libgcc2.c and config/fp-bit.c in the same source, with Silinx's
+configuration and wrappers (packages/silinx-xc16/build/libgcc/, build/libgcc.mjs): GPL-3.0-or-later with the same GCC
+Runtime Library Exception, so a program linked with them may be under any licence; Microchip's own (its libpic30) are not
+in the source and not used. dist/sysroot/silinx/ (the PIC24FJ1024GB610's header, linker script and crt0) is Silinx's own,
 generated from its PIC24 emulator's register map (packages/silinx-pic24), under the MIT licence as silinx-pic24 is
 (LICENSES/MIT-silinx-runtime.txt), so that a program built with it may be under any licence. The package's JavaScript
 (src/) is under the GNU Affero General Public License version 3 only.

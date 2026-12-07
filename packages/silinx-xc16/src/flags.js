@@ -53,7 +53,7 @@ export function linkSteps(objs, { device: name = '24FJ1024GB610', elf = 'program
   const d = device(name);
   return [
     { tool: 'ld', args: [`-p${name}`, DFP, `--heap=${heap}`, '-L/sysroot/silinx/lib', '-T', `/sysroot/silinx/${d.gld}`,
-      '-Map', elf.replace(/\.elf$/, '.map'), '-o', elf, '/sysroot/silinx/lib/silinx-crt0.o', ...objs] },
+      '-Map', elf.replace(/\.elf$/, '.map'), '-o', elf, '/sysroot/silinx/lib/silinx-crt0.o', ...objs, '-lgcc'] },
     { tool: 'bin2hex', args: [elf, '-a', DFP] },
   ];
 }
