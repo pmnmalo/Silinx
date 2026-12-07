@@ -124,6 +124,11 @@ Open the project's bench (double-click the project's row in the Design pane) and
   module and test bench unset with them), but its folder stays on the disk and in the Files view, nothing deleted; the
   Library's modules are not touched. One Undo brings it all back; later, a device placed again with the folder's name
   takes the folder back, its sources and its top module with it.
+- **Change a device** (**Change…** on its row in the Design pane or on its part in the Circuit editor): an FPGA board
+  becomes another FPGA board, of any family, or a device on its own chip, chosen with New Project's fields (Evaluation
+  Development Board, Family, Device, Package, Speed, Preferred Language). Its interfaces, cables, wires and constraints
+  follow it to the new board, the dialog says first what will change, and one Undo brings it all back
+  ([Systems](systems.md)).
 
 Each change is said in the console, line by line.
 

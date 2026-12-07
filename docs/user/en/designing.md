@@ -66,8 +66,10 @@ The Design pane shows the project as its bench holds it:
   Bench**, **Emulate Bench**: on this row alone), Add Source…, the project's properties, versions, git and Rename
   Project…;
 - **a row per device** under it (its name, its language, its board): a double-click opens the bench with that device
-  selected, in the middle of the view, its Properties shown. Its menu: **Open**, **Add Source…**, **Properties…**,
-  **Delete**, then its checks (**Check Syntax**, **View RTL Schematic**; a processor board's reports and **Add Bench**).
+  selected, in the middle of the view, its Properties shown. Its menu: **Open** (a multi-device project's), **Add
+  Source…**, **Properties…**, **Change…** (an FPGA board for another board, see [Systems](systems.md)), **Delete**, then
+  its checks (**Check Syntax**, **View RTL Schematic**, a single device's **Design Properties…** and **Check Design**; a
+  processor board's reports and **Add Bench**).
   Under it come its modules: its top's tree, then the modules no top instantiates, greyed;
 - **the Library** (`lib/`), last, when the project has one: the modules the devices share.
 
@@ -85,7 +87,7 @@ A module's menu (right-click its row):
   listing it. Dragging its row onto a device's, the bench's or the Library's row does the same. When its place still
   uses it (another of its files instantiates it, or it is the top), Silinx asks first, naming the users: leave a copy
   there (`<module>_<place>`), or move it to the Library so that both use it. One Undo puts it all back.
-- **Remove from Project** takes it out of the project, its file kept; **Remove and Delete Files…** deletes them too.
+- **Remove** takes it out of the project, asking whether to keep its files or delete them (below).
 - **Rename…**, **Duplicate…**, **Versions…**, **Source Properties…**, and its checks and conversions.
 
 A drawing's HDL is made from the drawing and is not edited by hand. **Eject**, in its HDL file's menu, makes a copy of
