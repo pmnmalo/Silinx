@@ -65,7 +65,7 @@ The Design pane shows the project as its bench holds it:
   opens it in the Circuit editor; its menu has a multi-device project's bench processes (**Implement Bench**, **Check
   Bench**, **Emulate Bench**: on this row alone), Add Source…, the project's properties, versions, git and Rename
   Project…;
-- **a row per device** under it (its name, its language, its board): a double-click opens the bench with that device
+- **a row per device** under it (its name, its language, its board, or a bare chip's part and package): a double-click opens the bench with that device
   selected, in the middle of the view, its Properties shown. Its menu: **Open** (a multi-device project's), **Add
   Source…**, **Properties…**, **Change…** (another board, see [Systems](systems.md)), **Delete**, then
   its checks (**Check Syntax**, **View RTL Schematic**, a single device's **Design Properties…** and **Check Design**; a
@@ -114,9 +114,11 @@ opens. The MCP's `project_info` reports the same modules and uses, and `move_mod
 
 Implement and Emulate have a Files tab beside their processes' tab, with the constraints file and the memory images
 under the top module (on their own when the project has no top). The side panels of Implement, Emulate and Simulate
-start with the same hierarchy: the project, its device (none in a Circuit project), then Implement's and Emulate's top
-module with their processes under it, or Simulate's test benches, each with its objects (the unit under test, its
-submodules) under it.
+start with the same hierarchy as the Design pane, their rows drawn as its rows: the bench (the project's name and its
+[Circuit] badge, which opens the bench; a multi-device project's runs and menu on it), its devices named as in the Design
+pane (`Basys2 (xc3s250e-4-cp132)`, `uno (Arduino Uno)`), then Implement's and Emulate's top module with their processes
+under it, or Simulate's test benches, each with its objects (the unit under test, its submodules) under it. Sources are
+added in the Design pane: these trees have no [Add].
 
 A module's **Remove** asks whether to keep its files in the project folder (**Remove from Project**: the Files view adds them
 back) or to delete them too (**Remove and Delete Files**: into the workspace's `.trash`); one Undo takes either back. On a

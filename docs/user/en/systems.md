@@ -34,7 +34,9 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   bench's own modules, a device's, the Library's ([Add Source](designing.md)).
 - **Place the boards** from the Parts panel's **Boards**: an FPGA board, an Arduino Uno or Nano, an Explorer 16/32, a
   Raspberry Pi **Pico** or **Pico W**, an **ESP32** DevKitC, a Zynq board; and from its **Instruments**, a **Terminal**
-  (a computer's serial terminal) or an **MQTT Broker**. Each placed board is labelled with its node's name, said in the
+  (a computer's serial terminal) or an **MQTT Broker**. Its **Chips** place a bare chip as a device of its own: an FPGA
+  in one of its packages, or an ATmega328P, an RP2040 or an MSP430G2553, which runs as its board's microcontroller (an
+  Arduino Uno's, a Pico's, an MSP-EXP430G2ET's), named after its part. Each placed board is labelled with its node's name, said in the
   console (`uno: a node of the System, its Arduino Uno (A1, labelled uno)`); change the label in its Properties to rename
   the node, and its folder with it.
   - An **ESP32** runs MicroPython, behavioural: its Python runs in a WebAssembly MicroPython with its `machine`'s Pin,

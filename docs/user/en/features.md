@@ -167,7 +167,10 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   `x + y`; comparisons `==`, `!=`, `<`, `>=`…) and `else` / `@else` (StateCAD's `@ELSE`) / `others` / `otherwise` /
   `default` / `true` / `1` for the state's otherwise transition, taken when no other one is (its Properties' *Else
   (every other case)* box; drawn *else* on its arc, #4489),
-  inputs and outputs (bits and buses, default values), clock, reset (sync/async, active level),
+  inputs and outputs (bits and buses, default values), clock, reset (sync/async, active level; renaming any of them in
+  the Properties, when the field is left, renames it everywhere: its conditions and outputs, the module's instances in
+  the schematics and the test benches, its symbol and its board's constraints, one Undo for all; ASM charts and Petri
+  nets the same),
   encoding (binary, gray, one-hot, enumerated, or User-defined: a code typed per state, of any width, the shorter
   ones zero-extended to the widest, each different), auto-layout, zoom/pan/fit, undo/redo, print / SVG.
   Plain-language checks: unreachable states, states with no exit, overlapping conditions (two
@@ -190,7 +193,8 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   in its editor, where the outputs and the decisions are drawn. Builder: `core/chart-wizard.js`.
 - **Petri nets** (*Tools ▸ Petri Net Editor…*, Add Source ▸ *Petri Net*, `.pn.json`, `core/petri.js`): places (their
   initial tokens, a capacity, outputs while marked), transitions (a guard over the inputs, a priority, pulses when they
-  fire) and arcs (a weight, or an inhibitor arc); *Try it* fires the transitions (the token game) or steps the clock, as
+  fire) and arcs (a weight, or an inhibitor arc); its inputs and outputs a table in its Properties, as a state diagram's
+  (Name, Width, ✕, **+ Input**, **+ Output**); *Try it* fires the transitions (the token game) or steps the clock, as
   the hardware does (every enabled transition whose guard is true, in priority order); its *Analysis* (bounded,
   deadlocks, live, reversible, conservative, the reachability graph) and PNML import and export in the ⋮ menu. Its HDL,
   VHDL or Verilog, is generated from it (a register per place, a counter where a place holds more than one token), and

@@ -73,7 +73,7 @@ no menu to change it.
 
 Systems, and with them the processor boards, are in the development build until they are stable.
 
-In every mode, boards, shields and instruments go on the project's bench (`bench.circ.json`) alone. A circuit
+In every mode, boards, chips, shields and instruments go on the project's bench (`bench.circ.json`) alone. A circuit
 inside a device, such as an FPGA design's module (breadboard-fpga's), offers none of them in its Parts panel and refuses
 one pasted into it. One already there stays, and its Check Circuit warns of it.
 
@@ -81,7 +81,10 @@ one pasted into it. One already there stays, and its Check Circuit warns of it.
 
 Each device on the bench carries its own settings on its part, in its **Properties** (double-click its row in the
 Design pane, or **Properties…** in its menu): its **Name** (its folder's: renaming it renames the folder), an FPGA's
-**Variant** and **HDL language**, a microcontroller's firmware, its USB and its interfaces. Its top module is set by Set as
+**Variant** and **HDL language** (its **(default)** first, as the Variant's: a multi-device project's FPGA on (default)
+follows the project's Preferred Language, its badge in the Design pane saying which; a single device's language is its
+project's), a
+microcontroller's firmware, its USB and its interfaces. Its top module is set by Set as
 Top Module, its constraints by I/O Pin Planning, and its modules are its folder's and the Library's. A single device
 project keeps them there too: the project's description holds what no device holds.
 
@@ -116,6 +119,11 @@ Open the project's bench (double-click the project's row in the Design pane) and
 
 - **Place a board or a chip on a circuit's bench** and the project becomes a single device: its board is the one
   placed (a chip: its device), and its constraints file is written from the board's pins.
+- **Place a bare chip**: the Parts panel's **Chips** group (the bench's alone, as the Boards) has every FPGA the
+  toolchains support, in each of its packages, and an ATmega328P, an RP2040 and an MSP430G2553. A chip is a device of
+  its own, named after its part (`xc3s250e`, `atmega328p`), its row in the Design pane naming its chip; a
+  microcontroller's runs as the board it is the microcontroller of (an Arduino Uno's, a Pico's, an MSP-EXP430G2ET's),
+  each of its pins that board's pin (the ATmega328P's PB5 the Uno's D13).
 - **Place a second device** and it becomes a multi-device project: its first device's files move into that device's
   folder (`fpga/`), and the bench is its System. Cable the devices there. (Multi-device projects are in the development
   build only.)
@@ -127,7 +135,9 @@ Open the project's bench (double-click the project's row in the Design pane) and
 - **Change a device** (**Change…** on its row in the Design pane or on its part in the Circuit editor), chosen with New
   Project's fields: an FPGA board becomes another FPGA board, of any family, or a device on its own chip; a processor
   board another of its type (an Arduino Uno a Nano, a Pico a Pico W), or, its program in MicroPython, a board of another
-  type that runs it (an ESP32, a micro:bit), its program kept. Its interfaces, cables, wires and constraints
+  type that runs it (an ESP32, a micro:bit), its program kept; a microcontroller's bare chip its board, and back (an
+  ATmega328P an Arduino Uno or a Nano). A device still named after its board or its chip takes the new one's name, its
+  folder with it. Its interfaces, cables, wires and constraints
   follow it to the new board, the dialog says first what will change, and one Undo brings it all back
   ([Systems](systems.md)).
 
