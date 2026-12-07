@@ -154,9 +154,14 @@ test('#7099 the RP2350 at 150 MHz: the blocks told lazily, the same run as told 
 test('#7099 the Nucleo\'s 16 MHz program runs near real time (loosely: a fifth of it at least)', async () => {
   const soc = await runC('stm32f401re', NUCLEO);
   soc.runTo(5e9);   // (warmed up)
-  const t0 = performance.now();
-  soc.runTo(105e9);
-  const rate = 0.1 / ((performance.now() - t0) / 1000);
+  // (the best of three tenths of a second, #7699: a shared runner's pause slowed one window to 16 % on Windows, where
+  // the program runs at about a third of real time)
+  let rate = 0;
+  for (let k = 0; k < 3; k++) {
+    const t0 = performance.now();
+    soc.runTo(5e9 + (k + 1) * 100e9);
+    rate = Math.max(rate, 0.1 / ((performance.now() - t0) / 1000));
+  }
   console.log(`# the Nucleo at 16 MHz: ${(100 * rate).toFixed(0)} % of real time`);
   assert.ok(rate > 0.2, `${(100 * rate).toFixed(0)} % of real time`);
 });
