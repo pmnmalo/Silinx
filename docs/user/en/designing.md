@@ -42,6 +42,10 @@ from a simulation.
 - **State diagrams (FSM)**: states and transitions, Moore or Mealy, drawn or made by the FSM Wizard.
 - **ASM charts**: state, decision and conditional output boxes, as the textbooks draw them.
 - A state diagram becomes an ASM chart and back; *Try it* runs either, step by step.
+- **Several items** in a state diagram, an ASM chart or a Petri net, as in the Schematic and Circuit editors: a box dragged
+  on the empty canvas selects every item within it, Shift (or Ctrl / Cmd) + click adds or removes one; the selection
+  moves, is deleted, copied and pasted together, each with one Undo. Space, the middle button, two fingers or the
+  trackpad pan the view.
 
 ## Boolean algebra and Karnaugh maps
 

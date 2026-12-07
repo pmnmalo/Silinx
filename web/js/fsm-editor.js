@@ -45,6 +45,8 @@ import { statusLine } from './status-line.js';
 import { designKind } from './project-kind-flag.js';
 import { mountDockPanel } from './dock-panel.js';
 import { drawnLength } from './notation.js';
+import { mountDrawingSelect } from './drawing-select.js';
+import { graphItemsInBox, moveGraphItems } from '/core/graph-group.js';
 export { clone };   // (core/util.js's)
 
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -197,6 +199,11 @@ export function mountFsmEditor(container, opts = {}) {
   // ---------------------------------------------------------------------------- model helpers
   const stateById = (id) => M.states.find((s) => s.id === id);
   const transById = (id) => M.transitions.find((t) => t.id === id);
+  // (a selection of several states and transitions, #7707: the drawing editors' web/js/drawing-select.js, core/graph-group.js's
+  // edits; its items { kind: 'state' | 'trans', id }, the editor's sel { type, id } its first)
+  const exists = (id) => !!stateById(id) || !!transById(id);
+  const pick = mountDrawingSelect({ sel: () => sel && { kind: sel.type, id: sel.id }, setSel: (x) => { sel = x && { type: x.kind, id: x.id }; }, world: gOverlay, min: 4,
+    inBox: (b) => graphItemsInBox('fsm', M, b), moveBy: (base, ids, by) => moveGraphItems('fsm', base, ids, by) });
   const newId = (p) => { const used = new Set([...M.states.map((s) => s.id), ...M.transitions.map((t) => t.id)]); let i = 1; while (used.has(`${p}${i}`)) i++; return `${p}${i}`; };
   const uniqueName = () => { const used = new Set(M.states.map((s) => s.name.toLowerCase())); let i = 0; while (used.has(`s${i}`)) i++; return `S${i}`; };
   const snapV = (v) => Math.round(v / (GRID / 2)) * (GRID / 2);
@@ -227,15 +234,15 @@ export function mountFsmEditor(container, opts = {}) {
     setTimeout(() => editLabel(t), 0);
   }
   // Delete, Cut / Copy / Paste (fsm-ops.js)
-  const { deleteSelection, copySel, paste } = mountFsmOps({
-    M: () => M, sel: () => sel, setSel: (v) => { sel = v; }, locked, commit: (...a) => commit(...a), renderSide: (...a) => renderSide(...a),
+  const { deleteSelection, copySel, paste, copyable } = mountFsmOps({
+    M: () => M, sel: () => sel, setSel: (v) => { sel = v; }, pick, locked, commit: (...a) => commit(...a), renderSide: (...a) => renderSide(...a),
     destroyed: () => destroyed, root,
   });
 
   // ---------------------------------------------------------------------------- history (fsm-history.js)
   const { applyModel, commit, redo, setShared, undo, updateToolbar } = mountFsmHistory({
     opts, M: () => M, delBtn, destroyed: () => destroyed, hi: () => hi, hist: () => hist,
-    lastKey: () => lastKey, lastT: () => lastT, panel: () => panel, render: (...a) => render(...a),
+    lastKey: () => lastKey, lastT: () => lastT, panel: () => panel, render: (...a) => { pick.keep(exists); render(...a); },   // (an undo's: the items still there, #7707)
     renderPanel: (...a) => renderPanel(...a), renderSide: (...a) => renderSide(...a), sel: () => sel, stateById,
     status, styleSel, tabBtns, timers, transById, validateSoon: (...a) => validateSoon(...a),
     setM: (v) => { M = v; }, setHist: (v) => { hist = v; }, setHi: (v) => { hi = v; },
@@ -255,7 +262,7 @@ export function mountFsmEditor(container, opts = {}) {
   });
 
   // ---------------------------------------------------------------------------- geometry, rendering (fsm-render.js)
-  const { encOf, geom, render } = mountRender({ state: () => ({ M, sel, diags, sim, destroyed }), uid, gEdges, gStates, stateById, updateToolbar });
+  const { encOf, geom, render } = mountRender({ state: () => ({ M, sel, diags, sim, destroyed, picked: (t) => pick.has(t) }), uid, gEdges, gStates, stateById, updateToolbar });
 
   // ---------------------------------------------------------------------------- inline editing (fsm-inline.js)
   const { closeInline, editLabel, editState } = mountFsmInline({
@@ -268,12 +275,12 @@ export function mountFsmEditor(container, opts = {}) {
     M: () => M, addState, addTransition, applyView, closeInline, commit, copySel, deleteSelection, drag: () => drag,
     editLabel, editState, fit, fitted: () => fitted, gOverlay, gStates, geom, paste, print, readOnly, redo, render,
     renderSide: (...a) => renderSide(...a), root, sel: () => sel, snapV, stateById, svg, toWorld, transById, uid, undo,
-    view: () => view, zoomAt, zoomBy, setFitted: (v) => { fitted = v; }, setSel: (v) => { sel = v; },
+    view: () => view, zoomAt, zoomBy, setFitted: (v) => { fitted = v; }, setSel: (v) => { sel = v; }, pick, setM: (m) => { M = m; },
     setDrag: (v) => { drag = v; }, locked, tool: () => (locked() ? 'select' : tool), setTool
   });
 
   // ---------------------------------------------------------------------------- side panel (fsm-side.js)
-  const { renderSide } = mountSide({ M: () => M, sel: () => sel, setSel: (s) => { sel = s; }, selSection, machineBody, machineSection, btn, stateById, transById,
+  const { renderSide } = mountSide({ M: () => M, sel: () => sel, setSel: (s) => { sel = s; }, count: () => pick.items().length, selSection, machineBody, machineSection, btn, stateById, transById,
     encOf, commit, readOnly, locked, render, updateToolbar, flash, destroyed: () => destroyed,
     renameSignal: opts.renameSignal ?? null, say: (t) => opts.onMessage?.(t) });   // (a signal renamed everywhere, #7644)
 
@@ -322,12 +329,12 @@ export function mountFsmEditor(container, opts = {}) {
   requestAnimationFrame(() => { if (!fitted) fitted = tryFit(); });
 
   return {
-    getModel: () => clone(M), sharedSelection: () => (sel ? { items: [`${sel.type}:${sel.id}`] } : null),   // (its selection, as live sharing sends it, #4192)
+    getModel: () => clone(M), sharedSelection: () => (sel ? { items: pick.items().map((x) => `${x.kind}:${x.id}`) } : null),   // (its selection, as live sharing sends it, #4192: every item, #7707)
     undo: () => undo(), redo: () => redo(), tryState, setTryState,   // (its Try it shared live, #4244)
     canUndo: () => !locked() && (shared ? shared.canUndo() : hi > 0), canRedo: () => !locked() && (shared ? shared.canRedo() : hi < hist.length - 1),
     // Edit ▸ Cut / Copy / Paste / Delete (#677): a state (a transition: Delete only)
     copy: () => copySel(), cut: () => copySel(true), paste: () => paste(), deleteSelection: () => deleteSelection(),
-    canCopy: () => sel?.type === 'state', canDelete: () => !locked() && !!sel, canPaste: () => !locked() && hasClip('fsm'),
+    canCopy: () => copyable(), canDelete: () => !locked() && !!sel, canPaste: () => !locked() && hasClip('fsm'),
     setModel(m) {
       closeInline(false);
       M = normalizeFsm(m);

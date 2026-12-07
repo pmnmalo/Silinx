@@ -13,7 +13,7 @@ export function mountFsmPointer(ctx) {
   const {
     M, addState, addTransition, applyView, closeInline, commit, copySel, deleteSelection, drag, editLabel, editState,
     fit, fitted, gOverlay, gStates, geom, paste, print, redo, render, renderSide, root, sel, snapV, stateById, svg,
-    toWorld, transById, uid, undo, view, zoomAt, zoomBy, setFitted, setSel, setDrag, readOnly = false,
+    toWorld, transById, uid, undo, view, zoomAt, zoomBy, setFitted, setSel, setDrag, readOnly = false, pick = null, setM = () => {},
     locked = () => readOnly, tool = () => 'select', setTool = () => {}
   } = ctx;
   // (locked: read-only, or while Try it is open, #3793: selected, panned, zoomed; nothing changed)
@@ -58,6 +58,18 @@ export function mountFsmPointer(ctx) {
       addState(toWorld(ev.clientX, ev.clientY));
       return;
     }
+    // (the background: a box selecting the states and transitions all within it, Shift / Ctrl adding them, #7707; the
+    // middle button pans, as Space, two fingers, the trackpad)
+    const add = ev.shiftKey || ev.ctrlKey || ev.metaKey;
+    if (ev.button === 0 && !onItem && pick) {
+      closeInline(true);
+      root.focus({ preventScroll: true });
+      pick.bandStart(toWorld(ev.clientX, ev.clientY), add);
+      setDrag({ kind: 'band', sel0 });
+      render(); renderSide();
+      capture(ev);
+      return;
+    }
     if (ev.button === 1 || (ev.button === 0 && !onItem)) {
       closeInline(true);
       if (sel()) { setSel(null); render(); renderSide(); }
@@ -72,6 +84,18 @@ export function mountFsmPointer(ctx) {
     // the mousedown to the removed element and moves the keyboard focus to the page (Delete did nothing)
     ev.preventDefault();
     const w = toWorld(ev.clientX, ev.clientY);
+    // (Shift / Ctrl / Cmd + click: one added or taken off, #7707)
+    const item = onItem && (transAt(ev) ? { kind: 'trans', id: transAt(ev).dataset.trans } : ev.target.closest('[data-state]') ? { kind: 'state', id: ev.target.closest('[data-state]').dataset.state } : null);
+    if (pick && item && add) { pick.toggle(item); render(); renderSide(); return; }
+    // (a state of several selected, dragged by its middle: the selection together; released unmoved, it alone)
+    if (pick && item?.kind === 'state' && pick.many() && pick.has(item) && !locked()) {
+      const s = stateById(item.id);
+      if (Math.hypot(w.x - s.x, w.y - s.y) <= radiusOf(s) - (ev.pointerType === 'mouse' ? 7 : 12)) {
+        setDrag({ ...pick.groupStart([0, 0], structuredClone(M())), sel0, w0: w, item });
+        capture(ev);
+        return;
+      }
+    }
     const tEl = transAt(ev);
     if (tEl) {
       const t = transById(tEl.dataset.trans);
@@ -117,7 +141,9 @@ export function mountFsmPointer(ctx) {
       return;
     }
     const w = toWorld(ev.clientX, ev.clientY);
-    if (drag().kind === 'pan') {
+    if (drag().kind === 'band') pick.bandTo(w);
+    else if (drag().kind === 'group') { const m = pick.groupTo(drag(), [snapV(w.x - drag().w0.x), snapV(w.y - drag().w0.y)]); if (m) { setM(m); render(); } }
+    else if (drag().kind === 'pan') {
       view().tx = drag().tx + ev.clientX - drag().x; view().ty = drag().ty + ev.clientY - drag().y; applyView();
     } else if (drag().kind === 'move') {
       drag().s.x = snapV(w.x - drag().dx); drag().s.y = snapV(w.y - drag().dy); drag().moved = true; render();
@@ -162,6 +188,8 @@ export function mountFsmPointer(ctx) {
     gOverlay.textContent = '';
     try { svg.releasePointerCapture(ev.pointerId); } catch { /* not captured */ }
     if (!d) return;
+    if (d.kind === 'band') { pick.bandEnd(); render(); renderSide(); return; }
+    if (d.kind === 'group') { if (d.moved) commit(); else { pick.set(d.item); render(); renderSide(); } return; }
     if ((d.kind === 'move' || d.kind === 'bend' || d.kind === 'entry') && d.moved) commit();
     else if (d.dbl && d.kind === 'move') editAt(ev, () => editState(d.s));
     else if (d.dbl && d.kind === 'bend') editAt(ev, () => editLabel(d.t));
@@ -189,6 +217,8 @@ export function mountFsmPointer(ctx) {
     if (d.kind === 'move') Object.assign(d.s, { x: d.x, y: d.y });
     else if (d.kind === 'bend') Object.assign(d.t, { bend: d.bend, angle: d.angle });
     else if (d.kind === 'entry') { if (d.angle == null) delete M().entryAngle; else M().entryAngle = d.angle; }
+    else if (d.kind === 'group') setM(d.base);   // (#7707)
+    else if (d.kind === 'band') pick.cancel();
     setSel(d.sel0);
     render(); renderSide();
   }

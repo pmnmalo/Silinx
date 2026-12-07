@@ -71,3 +71,16 @@ test('#7707 the selection dragged together; a refusal kept; after an undo or a m
   s.bandStart({ x: 0, y: 0 }, false); s.cancel();
   assert.equal(s.banding(), false);
 });
+
+test('#7707 the editor\'s own selection of another item (a click, an undo): that one alone, the others dropped', () => {
+  const sel = { v: null };
+  const s = mountDrawingSelect({ sel: () => sel.v, setSel: (x) => { sel.v = x; }, world: { append() {} }, inBox: () => [], moveBy: () => ({}) });
+  s.set({ kind: 'state', id: 'a' }, [{ kind: 'state', id: 'b' }]);
+  assert.deepEqual(s.ids(), ['a', 'b']);
+  sel.v = { kind: 'state', id: 'a' };   // (the same item, another object: kept)
+  assert.deepEqual(s.ids(), ['a', 'b']);
+  sel.v = { kind: 'trans', id: 't' };
+  assert.deepEqual(s.ids(), ['t']);
+  sel.v = null;
+  assert.deepEqual(s.ids(), []);
+});

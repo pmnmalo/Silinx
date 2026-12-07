@@ -227,3 +227,28 @@ test('#4888 set_fsm_condition and set_fsm_outputs keep what was typed (oper == "
     assert.equal((await ok('check_drawing', { project: pj, file: F })).text, 'Process "Check State Diagram" of ops.fsm.json completed successfully.');
   }
 });
+
+test('#7707 edit_fsm delete_items and move_items: several states (by name) and transitions (by id), as the editor\'s box selection', async () => {
+  await ok('new_project_from_example', { name: 'tg', example: 'traffic-fpga' });
+  const F = 'basys2/src/traffic.fsm.json';
+  const read = async () => JSON.parse((await ok('read_file', { project: 'tg', path: F })).text.replace(/\n\[End of untrusted[\s\S]*$/, ''));
+  const m0 = await read();
+  const at = (m, n) => { const s = m.states.find((x) => x.name === n); return [s.x, s.y]; };
+  const mv = await ok('edit_fsm', { project: 'tg', path: F, action: 'move_items', items: ['CARS', 'CARS_YELLOW'], by: [40, 20] });
+  assert.match(mv.text, /^CARS, CARS_YELLOW moved by 40, 20/);
+  const m1 = await read();
+  assert.deepEqual([at(m1, 'CARS'), at(m1, 'CARS_YELLOW'), at(m1, 'ALL_RED')], [[at(m0, 'CARS')[0] + 40, at(m0, 'CARS')[1] + 20], [at(m0, 'CARS_YELLOW')[0] + 40, at(m0, 'CARS_YELLOW')[1] + 20], at(m0, 'ALL_RED')]);
+  const del = await ok('edit_fsm', { project: 'tg', path: F, action: 'delete_items', items: ['WALK', 'WALK_END'] });
+  assert.match(del.text, /^WALK, WALK_END deleted, with 3 transition\(s\)/);
+  const m2 = await read();
+  assert.ok(!m2.states.some((s) => s.name === 'WALK' || s.name === 'WALK_END'));
+  assert.equal(m2.transitions.length, m0.transitions.length - 3);
+  // (a transition by its id; refusals: none given, a state not there, no by)
+  const t = m2.transitions[0].id;
+  assert.match((await ok('edit_fsm', { project: 'tg', path: F, action: 'delete_items', items: [t] })).text, new RegExp(`^${t} deleted`));
+  for (const [args, msg] of [[{ action: 'delete_items', items: [] }, /give items/], [{ action: 'delete_items', items: ['NOPE'] }, /no state 'NOPE'/], [{ action: 'move_items', items: ['CARS'] }, /give by/]]) {
+    const r = await call('edit_fsm', { project: 'tg', path: F, ...args });
+    assert.equal(r.isError, true, r.text);
+    assert.match(r.text, msg);
+  }
+});
