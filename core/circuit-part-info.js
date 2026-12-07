@@ -3,6 +3,7 @@
 // typical delay, its outputs (open collector) and how an input left open reads; each pin's role. From the parts'
 // descriptions (core/circuit-parts.js) and their simulation's rules (readInput). Isomorphic module.
 import { PARTS, partDef, readInput } from './circuit-parts.js';
+import { mcuBoard } from './system-doc.js';
 
 // what a part that is not an IC does
 const ABOUT = {
@@ -199,8 +200,15 @@ export function partInfo(type) {
   if (d.level) info.about = `A level of the ${d.level} symbol's composition: simulated by its own HDL, in Try it and in the circuit's HDL.`;
   else if (d.palette) info.about = `The palette's symbol ${d.palette.symbol}, the project's module ${d.module}${typeof d.fromModule === 'string' ? ` (${d.fromModule})` : ''}: simulated by it, in Try it and in the HDL.`;
   else if (d.fromModule) info.about = `The project's module ${d.module}${typeof d.fromModule === 'string' ? ` (${d.fromModule})` : ''}: simulated by it, in Try it and in the HDL.`;
-  // (a device's own chip, #6840: its package's pins, not simulated yet)
-  else if (d.kind === 'chip') info.about = `The ${d.maker ? `${d.maker} ` : ''}${d.device} in its ${d.package} package (${d.packageName ? `${d.packageName}, ` : ''}${d.form === 'qfp' ? 'its pins on its four sides' : 'its ball grid seen from above'}): a device with no board on its bench; its pins are not simulated yet.`;
+  // (a device's own chip, #6840: its package's pins, not simulated yet; a microcontroller's, #7662, #7685: run as its board,
+  // each pin its board's)
+  else if (d.kind === 'chip') {
+    const form = d.form === 'qfp' ? 'its pins on its four sides' : d.form === 'dip' ? 'its pins along its two long sides' : 'its ball grid seen from above';
+    const b = d.board ? mcuBoard(d.board) : null, eg = b && d.pins.find((q) => q.as && q.as !== q.name);
+    info.about = `The ${d.maker ? `${d.maker} ` : ''}${d.device} in its ${d.package} package (${d.packageName ? `${d.packageName}, ` : ''}${form}): ${b
+      ? `it runs as the ${b.name} does, each of its pins that board's pin${eg ? ` (its ${eg.name} the ${b.name}'s ${eg.as})` : ''}; its supply's, its crystal's and its reset's pins are not simulated.`
+      : 'a device with no board on its bench; its pins are not simulated yet.'}`;
+  }
   // (a project's KiCad part, #4280: its file, its symbol and its source; the library part it behaves as, or none)
   else if (d.kicad) {
     info.kicad = d.kicad;

@@ -49,6 +49,8 @@ uiTest('#7658 the Parts panel\'s Chips: folded, found by a search, placed on a b
   await page.key('Escape');
   await page.eval(() => window.SilinxApp.saveAll());
   await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((r) => r.querySelector('.lbl')?.textContent.trim() === 'atmega328p' && r.querySelector('.meta')?.textContent === '(ATMEGA328P PDIP28)'), [], { what: 'its Design row, its chip' });
+  // (its language badge its board's, C, not an FPGA's VHDL, #7685)
+  assert.deepEqual(await page.eval(() => [...[...document.querySelectorAll('#hier .row')].find((r) => r.querySelector('.lbl')?.textContent.trim() === 'atmega328p').querySelectorAll('.badge')].map((b) => b.textContent)), ['C']);
   // in Portuguese: the group
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));

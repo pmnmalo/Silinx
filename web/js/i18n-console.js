@@ -71,6 +71,7 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(\S+): (\S+) kept, no longer its constraints file$/, '$1: $2 mantido, já não é o seu ficheiro de restrições'],
   [/^(\S+): its constraints not written: (.+) \(I\/O Pin Planning\)$/, (m, id, why) => `${id}: as suas restrições não escritas: ${why.replace(/^no top module$/, 'sem módulo de topo').replace(/^the ports of (\S+) cannot be read$/, 'as portas de $1 não podem ser lidas')} (Planeamento de Pinos de E/S)`],
   [/^(\S+) is a (.+) already$/, '$1 já é uma $2'],
+  [/^(\S+) is already the (.+)$/, '$1 já é o $2'],   // (a processor board's Change…, #7685)
   // (a processor board changed, #7604's second part: core/device-change-mcu.js)
   [/^(\S+): its Python firmware (.+) now \(the (.+) has no (.+)\)$/, '$1: o seu firmware Python é agora $2 (a $3 não tem $4)'],
   [/^(\S+): its Python firmware (.+) now$/, '$1: o seu firmware Python é agora $2'],
