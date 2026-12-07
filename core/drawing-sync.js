@@ -156,12 +156,21 @@ export async function syncDrawing(P, name, path, modules = null, { fast = false,
  *  changes or before a flow runs: one made from the drawing as it is and not changed since left as it is (its
  *  silinx-sync line's hashes), the others made again (syncDrawing's: an HDL file changed outside Silinx kept in a
  *  version, the drawing winning; a drawing with errors leaves its file, stale, and the flows stop on it). A drawing with
- *  no HDL file in the project is left as it is (adoptDrawing's, as the interface's opening). only: these drawings. The
+ *  no HDL file in the project is left as it is (adoptDrawing's, as the interface's opening); `make` (a flow's, a badge's,
+ *  #7708): a CPU node's drawing's missing code made, deleted code too. only: these drawings. The
  *  schematics last (the modules they use made first). Then the modules' symbols put in step with their interfaces, and
  *  the schematics' instances of the modules made again flagged when out of date (core/symbol-sync.js). { results: [{
  *  path, ...syncDrawing's }] (those that did or said something; a symbol file's, a schematic's flagged instances:
  *  instances), written: [the files written], messages }. */
-export async function checkDrawings(store, name, { only = null } = {}) {
+// a CPU node's drawing's missing code made (adoptDrawing's, deleted code too), or null when it was not made; an FPGA's
+// HDL as before (#231: made as the interface reads the project; make_target)
+async function made(P, name, f) {
+  if (!isCpuLang((await nodeOfDrawing(P, name, f))?.lang)) return null;
+  const r = await adoptDrawing(P, name, f, { deleted: true });
+  return r?.written ? r : null;
+}
+
+export async function checkDrawings(store, name, { only = null, make = false } = {}) {
   const P = readOnce(store);
   const pj = await P.readProject(name);   // (not its bench: no HDL, #6834)
   const drawings = (await P.fileTree(name)).filter(f => kindOf(f) && (!only || only.includes(f)) && !ownBench(pj, f))
@@ -174,7 +183,9 @@ export async function checkDrawings(store, name, { only = null } = {}) {
     out.messages.push(...r.messages);
   }
   for (const f of drawings) {
-    const r = await syncDrawing(P, name, f, null, { fast: true, outside: true });
+    // (make: a flow's or a badge's, #7708: a CPU node's drawing whose code is missing, never made or deleted, gets it first;
+    // one that cannot be made, its errors or a file in the way, left to its editor and its row)
+    const r = await syncDrawing(P, name, f, null, { fast: true, outside: true }) ?? (make ? await made(P, name, f) : null);
     if (!r || (!r.written && !r.removed && !r.messages.length)) continue;
     out.results.push({ path: f, ...r });
     for (const w of [r.written, r.removed]) if (w && !out.written.includes(w)) out.written.push(w);
@@ -344,8 +355,9 @@ async function adoptCode(P, name, path, m, at) {
  *  drawing linked to it (generatedFile). Not when it has errors (a module by itself until it has none), nor for a
  *  drawing made from its HDL: null. Nor when that file is there already or another HDL file of the project defines its
  *  module (#230: resolved from its menu): said, as the interface says it (#4693), { target: null, written: null,
- *  clash: drawnHdlClash's, messages }. { target, written, removed: null, stale: null, messages } when it gets it. */
-export async function adoptDrawing(P, name, path) {
+ *  clash: drawnHdlClash's, messages }. { target, written, removed: null, stale: null, messages } when it gets it. A CPU
+ *  node's drawing whose code was deleted gets it only when `deleted` (a flow's, its badge's, #7708). */
+export async function adoptDrawing(P, name, path, { deleted = false } = {}) {
   if (!kindOf(path)) return null;
   let m;
   try { m = JSON.parse(await P.readFile(name, path)); } catch { return null; }
@@ -357,7 +369,9 @@ export async function adoptDrawing(P, name, path) {
   if (m.generatedFile) {
     // (its HDL file gone, never made or removed from the project, is one without it, as the interface's, #231, #5764)
     const pj = await P.readProject(name);
-    if (isCpuLang(at?.lang) || (tree.includes(m.generatedFile) && (isCodeFile(m.generatedFile) || (pj.files || []).some(f => f.path === m.generatedFile)))) return null;
+    // (a CPU node's code deleted (the Files view, delete_file, the disk): left so, its badge missing, unless `deleted`, a
+    // flow's or its badge's, #7708)
+    if (isCpuLang(at?.lang) ? tree.includes(m.generatedFile) || !deleted : tree.includes(m.generatedFile) && (isCodeFile(m.generatedFile) || (pj.files || []).some(f => f.path === m.generatedFile))) return null;
   }
   const lost = m.generatedFile || null;
   if (isCpuLang(at?.lang)) return withClashes(P, name, at, await adoptCode(P, name, path, m, at));   // (in a CPU node: its C, #5486)

@@ -16,14 +16,15 @@ const said = new Map();
 /** Every drawing of the open project checked (only: these drawings): the console told what was made again (warnings
  *  for the HDL files changed outside Silinx), the open editors of those files given their text. live: its folder changed
  *  while it is open, a drawing with errors said too (once). Returns checkDrawings' result (null: no project, or one
- *  followed), the files written. */
-export function checkProjectDrawings({ only = null, live = false } = {}) {
+ *  followed), the files written. make: a drawing's missing target made too (a flow's, a badge's, #7708: a CPU node's
+ *  deleted code too). */
+export function checkProjectDrawings({ only = null, live = false, make = false } = {}) {
   const name = S.project?.name;
   if (!name || api.following) return Promise.resolve(null);
   return serialDrawings(async () => {
     const { checkDrawings } = await import('/core/drawing-sync.js');
     let r;
-    try { r = await checkDrawings(pageStore(), name, { only }); } catch (e) { log(`WARNING: the drawings' HDL files not checked: ${e.message}`, 'warn'); return null; }
+    try { r = await checkDrawings(pageStore(), name, { only, make }); } catch (e) { log(`WARNING: the drawings' HDL files not checked: ${e.message}`, 'warn'); return null; }
     // (a drawing with errors: said where its HDL is used, Check Syntax and its editor, #303; changed on disk while the
     // project is open, here too, once: its HDL not made, never used)
     for (const x of r.results) {
@@ -57,4 +58,13 @@ export function checkWhenQuiet(ms = 600) {
     } finally { q.done(r); }
   }, ms);
   return q.p;
+}
+
+/** A flow's drawings first (#7708: Simulate Bench, Emulate Bench, a node's Build; Check Syntax's own, every FPGA run's):
+ *  checked, their missing targets made (a drawing's HDL, C or MicroPython), said, the project read again when one was
+ *  written. Returns checkProjectDrawings' result. */
+export async function drawingsBeforeFlow() {
+  const r = await checkProjectDrawings({ make: true });
+  if (r?.written.length) await (await import('./project.js')).reloadProject(false);
+  return r;
 }

@@ -21,6 +21,7 @@ import { withShield } from '/core/processor-shield.js';
 // the System `file` simulated in a document of its own (web/js/system-sim-open.js), for its time: the nodes `nodes`
 // (undefined: the Simulation Properties')
 async function simulate(file, nodes) {
+  await (await import('./drawing-check.js')).drawingsBeforeFlow();   // (its drawings' missing code made first, #7708)
   const view = await (await import('./system-sim-open.js')).openSystemSimulation(file, { nodes });
   const s = shownSystem();
   await view?.runFor(simulateSettingsOf(S.project, s?.system).ms * 1e9);

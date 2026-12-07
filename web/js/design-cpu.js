@@ -3,7 +3,7 @@
 // no module of the FPGA's design: its row is named after its module, its drawing's badge first (the base, Open), its
 // node's language's last ([C], [C++], [Py]), its generated code (core/drawing-code.js, `<module>.c`, `.cpp` or `.py`
 // next to it, #5487, linked by generatedFile), opened from it. Not made (errors) or not made again (errors since): the
-// badge marked, its tip why.
+// badge marked, its tip why; not made, a click makes it and opens it (#7708, web/js/drawing-target-ui.js).
 import { designState } from './state-design.js';
 import { filesState } from './state-files.js';
 import { syncState } from './state-sync.js';
@@ -39,5 +39,7 @@ export function cpuBadges(p, { lang, node, badge, noun, open, openCode, menu }) 
   return [{ text: badge, base: true, title: 'Open', open, context: menu },
     code && !stale ? { text: lang, title: `Generated from the ${noun}`, open: () => openCode(code), context: menu }
       : code ? { text: lang, warn: true, title: `Not updated: ${stale}`, open: () => openCode(code), context: menu }
-        : { text: lang, warn: true, title: why() ? `Not made: it has errors: ${why()}` : 'Not made: its file is not in the project folder', open, context: menu }];
+        // (not made: clicked, made and opened, or its errors said, #7708)
+        : { text: lang, warn: true, title: why() ? `Not made: it has errors: ${why()}` : 'Not made: its file is not in the project folder: a click makes it', context: menu,
+          open: () => import('./drawing-target-ui.js').then((m) => m.makeTarget(p, { why: why(), lang, open, openCode, codeOf: () => cpuCode(p) })) }];
 }

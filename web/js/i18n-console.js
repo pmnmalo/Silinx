@@ -58,6 +58,9 @@ const serialPin = p => (p === 'not connected in the UCF' ? 'não ligado no UCF' 
 const DIGITS = 'Cada dígito do mostrador mantém o último padrão que mostrou entre os seus refrescamentos, como o seu olho faz na placa real.';
 
 export const CONSOLE_PT_PATTERNS = [
+  // (a drawing's missing code clicked, #7708: web/js/drawing-target-ui.js)
+  [/^(\S+): its (\S+) not made: it has errors: (.+)$/, (m, p, l, why) => `${p}: o seu ${l} não gerado: tem erros: ${t(why)}`],
+  [/^(\S+): its (\S+) not made$/, '$1: o seu $2 não gerado'],
   // (a device changed for another board, #7604: core/device-change.js, its dialog's and the console's lines)
   [/^(\S+), its (.+), becomes:$/, '$1, a sua $2, passa a ser:'],
   [/^(\S+): its (.+) the (.+) now, where it was$/, '$1: a sua $2 é agora a $3, onde estava'],

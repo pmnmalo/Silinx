@@ -374,7 +374,8 @@ async function checkSyntaxInner(mod, sim, id, hierarchy) {
   await loadPrimitives();   // (the primitives' libraries, loaded on first use, #7107)
   if (!await saveAll()) { setStatus(id, 'err'); return false; }
   // (the drawings' HDL files checked against their drawings first, #5872: never a stale or hand-edited one)
-  if ((await (await import('./drawing-check.js')).checkProjectDrawings())?.written.length) await (await import('./project.js')).reloadProject(false);
+  // (a drawing's missing target made first, #7708)
+  await (await import('./drawing-check.js')).drawingsBeforeFlow();
   setStatus(id, 'running');
   const R = startRun({ process: checkLabel(sim ? 'Behavioral Check Syntax' : 'Check Syntax'), source: 'check' });   // (its lines its own, #4749)
   // (not the HDL of a drawing with errors: its errors said instead, #5799)
