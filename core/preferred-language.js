@@ -4,6 +4,7 @@
 // the project's standard: [VHDL-93] or [VHDL-2008].
 
 import { nodeOfPath } from './system-layout.js';
+import { NODE_PROPS } from './system-doc.js';
 
 /** The three choices, as New Project and Design Properties offer them, and the MCP takes them. */
 export const LANGUAGES = [['vhdl-93', 'VHDL-93'], ['vhdl-2008', 'VHDL-2008'], ['verilog', 'Verilog']];
@@ -125,7 +126,8 @@ export function fileStandard(pj, path, drawing = null, device = null) {
 export function pathDeviceLanguage(pj, sys, path) {
   const nodes = sys?.nodes ?? [], id = path ? nodeOfPath(path, nodes.map(n => n.id)) : null;
   const n = id ? nodes.find(x => x.id === id) : null;
-  return n?.kind === 'fpga' ? deviceLanguage(n, pj) : null;
+  // (a device of an HDL, its kind's properties a VHDL standard: an FPGA's, #6051: no kind tested by its name)
+  return n && NODE_PROPS[n.kind]?.includes('vhdlStandard') ? deviceLanguage(n, pj) : null;
 }
 
 /** A files entry with the choice `id`'s standard: a VHDL file's own ('vhdl-93', 'vhdl-2008'); none for '' or Verilog. */
