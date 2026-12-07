@@ -127,6 +127,13 @@ function tokenize(src, cond = false) {
   return toks;
 }
 
+/** The identifiers of an expression (a condition's when `cond`, an action's else): [{ name, pos }], its literals, word
+ *  operators (and, or, not, xor) and true / false not among them; null when it does not tokenize (#7644: a signal renamed
+ *  in it, core/signal-rename.js). */
+export function exprIdents(src, cond = false) {
+  try { return tokenize(String(src ?? ''), cond).filter((tk) => tk.t === 'id').map((tk) => ({ name: tk.v, pos: tk.pos })); } catch { return null; }
+}
+
 // A condition's `+` (#3907): OR (Boolean algebra's a + b), but addition in a comparison's or a shift's operand
 // (count + 1 >= max, (a + b) == c), as in the HDL. A token span between two logical operators (&&, ||, &, |, ^, AND's
 // point) adds when it holds a comparison or a shift, or lies in a parenthesis that does; an OR `+` is marked `or`.

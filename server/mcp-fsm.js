@@ -6,10 +6,11 @@
 // the same checks and messages); the HDL made from the diagram does not change. set_fsm_encoding: the state encoding
 // and the states' codes of the user's (#4908), as the machine's and a state's Properties set them (core/fsm-codes.js).
 // edit_fsm (#4974): a transition's next state, a transition added or removed, a state added or renamed, as the editor's
-// transition table does them (core/fsm-edit.js).
+// transition table does them (core/fsm-edit.js); a signal renamed everywhere (rename_signal, #7644: server/mcp-signal.js).
 import * as P from './projects.js';
 import { actionTool } from './mcp-actions.js';
 import { toolError, readProject, STR, PROJECT, projectText } from './mcp-util.js';
+import { RENAME_SIGNAL } from './mcp-signal.js';
 
 // a state diagram's settings, one tool's actions (#5520: FSM_TOOLS), and its edits
 const FSM_ACTIONS = [
@@ -168,19 +169,22 @@ const FSM_ACTIONS = [
   },
   {
     name: 'edit_fsm', title: 'Edit a state diagram as its transition table does (state diagram)',
-    description: 'Edit a state diagram (.fsm.json) as its transition table (the Tables panel) and its diagram do (core/fsm-edit.js): next_state (transition, to; or a state\'s otherwise row: state, to), add_transition (from state to to, default itself, with condition, empty: always; before the else or right after transition after), remove_transition, add_state (name, empty: S<n>), rename_state (state, name). A name used twice, a state or transition not there: refused, nothing written. Conditions, outputs: set_fsm. The diagram written, its HDL made again; its Check\'s errors and warnings returned.',
+    description: 'Edit a state diagram (.fsm.json) as its transition table (the Tables panel) and its diagram do (core/fsm-edit.js): next_state (transition, to; or a state\'s otherwise row: state, to), add_transition (from state to to, default itself, with condition, empty: always; before the else or right after transition after), remove_transition, add_state (name, empty: S<n>), rename_state (state, name), rename_signal (signal, name: an input, output, the clock or the reset renamed everywhere, as rename_signal does). A name used twice, a state or transition not there: refused, nothing written. Conditions, outputs: set_fsm. The diagram written, its HDL made again; its Check\'s errors and warnings returned.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT, path: STR('The state diagram: a .fsm.json file of the project.'),
-      action: { type: 'string', enum: ['next_state', 'add_transition', 'remove_transition', 'add_state', 'rename_state'], description: 'What to do.' },
+      action: { type: 'string', enum: ['next_state', 'add_transition', 'remove_transition', 'add_state', 'rename_state', 'rename_signal'], description: 'What to do.' },
       transition: STR('A transition, by its id (as read_file shows it): next_state, remove_transition.'),
       state: STR('A state, by its name: next_state (its otherwise), add_transition (its source), rename_state.'),
       to: STR('A state, by its name: next_state, add_transition (the target; default: state).'),
       condition: STR('add_transition: the new transition\'s condition (empty: always).'),
       after: STR('add_transition: the transition (an id) the new one is tried right after.'),
-      name: STR('add_state, rename_state: the state\'s (new) name.'),
+      name: STR('add_state, rename_state: the state\'s (new) name; rename_signal: the signal\'s new name.'),
+      signal: STR('rename_signal: an input, output, the clock or the reset, by its name (renamed everywhere: rename_signal\'s, #7644).'),
     }, required: ['project', 'path', 'action'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
-    async run({ project: name, path: rel, action, transition, state, to, condition, after, name: newName }) {
+    async run({ project: name, path: rel, action, transition, state, to, condition, after, name: newName, signal }) {
+      // (a signal renamed: rename_signal itself, #7644)
+      if (action === 'rename_signal') return RENAME_SIGNAL.run({ project: name, file: rel, from: signal ?? '', to: newName ?? '' });
       await readProject(name);
       if (!/\.fsm\.json$/i.test(rel)) throw toolError(`${rel}: not a state diagram (.fsm.json)`);
       const text = await projectText(name, rel, `no file '${rel}' in the project '${name}'`);
@@ -202,7 +206,7 @@ const FSM_ACTIONS = [
       } else if (action === 'remove_transition') r = X.removeTransition(m, tr(need(transition, 'transition')));
       else if (action === 'add_state') r = X.addState(m, newName ?? '');
       else if (action === 'rename_state') r = X.renameState(m, st(need(state, 'state')), need(newName, 'name'));
-      else throw toolError(`action: one of next_state, add_transition, remove_transition, add_state, rename_state`);
+      else throw toolError(`action: one of next_state, add_transition, remove_transition, add_state, rename_state, rename_signal`);
       if (r.error) throw toolError(`${r.error} (not applied)`);
       m = F.normalizeFsm(m);
       const changed = JSON.stringify(m) !== before;
