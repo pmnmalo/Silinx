@@ -62,12 +62,14 @@ uiTest('#7604 Change… a processor board: a Pico an ESP32 from its row, its nam
   await page.menu('Edit', 'Undo Change Device pico');
   await until(() => bench('ChgPico').parts.some((p) => p.label === 'pico' && p.type === 'pico') && !!read('ChgPico', 'pico/code.py'), 'undone');
   assert.deepEqual(bench('ChgPico').cables, [{ id: 'serial', a: 'pico.UART0', b: 'fpga.uart' }]);
+  // (the Undo done, its project opened again, before another project opens: on a slow machine its reload came after it)
+  await page.waitFor(() => window.SilinxApp.history.settled() && window.SilinxApp.history.redoLabel() === 'Change Device pico', [], { what: 'the Undo done', timeout: 30000 });
   // a single device project's Arduino, from its part's menu: a Nano, its board silinx.json's
   await makeProject(env, { name: 'ChgUno', template: 'blinky-arduino' });
   await page.openProject('ChgUno');
   await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   const sel = '.doc:not([hidden]) .circuit-editor [data-kind=part][data-id=A1]';
-  await page.waitFor((s) => !!document.querySelector(s), [sel], { what: 'the bench' });
+  await page.waitFor((s, n) => window.Silinx.project?.name === n && !!document.querySelector(s), [sel, 'ChgUno'], { what: 'the bench', timeout: 30000 });
   // (a point of the board no wire of its bench covers)
   const at = await page.eval((s) => {
     const r = document.querySelector(s).getBoundingClientRect();
