@@ -6,12 +6,12 @@ A Silinx project is made of modules, and each module is written or drawn the way
 the module's source: Silinx generates its VHDL or Verilog from it, always up to date.
 
 **Add Source**: the **[Add]** button on a row of the Design pane, the bench's (the project's row), a device's or the
-Library's, or *Add Source…* in that row's menu (or *Project ▸ Add Source…*). Its *New Source* tab lists the kinds of
-source the place takes; **Next >** asks the **File name** and the **Location**, a list of the project's places (the
-bench's `src/`, each device's folder, the Library's `lib/`, or *New folder…*), preset to the place whose [Add] was
-clicked. The source takes that place's language (its device's, else the project's Preferred Language); *More options*
-chooses another. **Next >** makes the plain source, **Wizard >** opens the kind's wizard (a module's ports, a state
-machine's states…). Its *Import Files* tab copies files in, only those the place takes: an FPGA's HDL, drawings, wizards
+Library's, or *Add Source…* in that row's menu (or *Project ▸ Add Source…*). It is one panel: its *New Source* tab
+lists the kinds of source the place takes; pick one, type its **File name**, and **Finish**. The source goes where its
+[Add] was clicked (else in the selected row's place), in that place's language (its device's, else the project's
+Preferred Language). A **Module (HDL)** and a **Test Bench** go on to a page of their own (**Next >**: a module's ports,
+the test bench's unit under test), and **Wizard >** opens the kind's wizard (a module's ports, a state machine's
+states…). Its *Import Files* tab copies files in, only those the place takes: an FPGA's HDL, drawings, wizards
 and C / C++ for Silinx HLS; an Arduino's sketch, C, C++ and assembly; a Pico's or an ESP32's Python; a PIC24's .hex. A
 constraints file is not a new source: I/O Pin Planning makes it.
 
@@ -67,7 +67,7 @@ The Design pane shows the project as its bench holds it:
   Project…;
 - **a row per device** under it (its name, its language, its board): a double-click opens the bench with that device
   selected, in the middle of the view, its Properties shown. Its menu: **Open** (a multi-device project's), **Add
-  Source…**, **Properties…**, **Change…** (an FPGA board for another board, see [Systems](systems.md)), **Delete**, then
+  Source…**, **Properties…**, **Change…** (another board, see [Systems](systems.md)), **Delete**, then
   its checks (**Check Syntax**, **View RTL Schematic**, a single device's **Design Properties…** and **Check Design**; a
   processor board's reports and **Add Bench**).
   Under it come its modules: its top's tree, then the modules no top instantiates, greyed;
