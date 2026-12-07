@@ -56,6 +56,10 @@ export const systemProject = () => isSystemProject(S.project) && systemsOn();
 
 /** The open project's nodes (core/project-nodes.js), its System document's text the view's. */
 const shownNodes = () => projectNodes(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} });
+/** The open multi-device project's devices, their languages resolved (an FPGA of none of its own the project's, #7629):
+ *  { nodes } for core/preferred-language.js pathDeviceLanguage (#7710, #7723), or null (a single device's language is the
+ *  project's). */
+export const shownDevices = () => (systemProject() ? { nodes: shownNodes().nodes } : null);
 // the open multi-device project's System, as its project reads it (a bench-only project's named after it, #6433), or null
 const shownModel = () => projectSystem(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} }).model;
 
