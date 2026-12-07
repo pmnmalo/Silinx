@@ -45,7 +45,7 @@ const $ = id => document.getElementById(id);
 let menusLoaded = null;
 const menusModule = () => import('./design-menus.js').then(m => (menusLoaded = m));
 const viaMenus = name => (...a) => (menusLoaded ? menusLoaded[name](...a) : menusModule().then(m => m[name](...a)));
-const moduleContextMenu = viaMenus('moduleContextMenu');
+const moduleContextMenu = viaMenus('moduleContextMenu'), cpuDrawingMenu = viaMenus('cpuDrawingMenu');
 export const fileContextMenu = viaMenus('fileContextMenu');
 export const projectContextMenu = viaMenus('projectContextMenu');
 export const addFromFolderDialog = viaMenus('addFromFolderDialog');
@@ -325,11 +325,13 @@ function fileRow(f) {
 }
 
 // a drawing in a System's CPU node (#5486, design-cpu.js): its module's name, its drawing's badge, its node's language's
+// (its module the name the moves know it by, its file's, #7803: dragged out of its node, Move to ▸ in its menu)
 function cpuRow(f, lang, node) {
-  const menu = e => viewContextMenu(e, f);
+  const mod = f.split('/').pop().replace(/\.\w+\.json$/i, '');
+  const menu = e => cpuDrawingMenu(e, f, mod);
   const badges = cpuBadges(f, { lang, node, badge: viewBadge(f), noun: viewNoun(f), open: () => openView(f), openCode: c => openFile(c), menu });
   const it = treeItem({ label: cpuModule(f), meta: null, title: f, ico: viewIcon(f),   // (its file its tip, #7576)
-    key: `cpu:${f}`, source: { file: f, pair: true }, badges, mark: gitMark([f]), onSelect: () => select({ type: viewKind(f), file: f }), onOpen: () => openView(f), onContext: menu });
+    key: `cpu:${f}`, module: mod, source: { file: f, pair: true }, badges, mark: gitMark([f]), onSelect: () => select({ type: viewKind(f), file: f }), onOpen: () => openView(f), onContext: menu });
   it.setLeaf();
   return it;
 }
