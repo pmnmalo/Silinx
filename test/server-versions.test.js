@@ -103,7 +103,7 @@ test('the routes: listed, one by hand (the page\'s reasons only), read, restored
     assert.equal(s.status, 200);
     assert.deepEqual([s.body.saved, s.body.version.id, s.body.version.reason, s.body.version.author], [true, '1', 'manual', 'Ana']);
     const bad = await app.call('POST', '/projects/rt/versions', { reason: 'restore' });
-    assert.deepEqual([bad.status, bad.body.error], [400, 'reason: manual, or before-remove, before-delete, before-convert, before-import, before-merge, before-git, before-mode, before-change, before-regenerate']);
+    assert.deepEqual([bad.status, bad.body.error], [400, 'reason: manual, or before-remove, before-delete, before-convert, before-import, before-merge, before-git, before-mode, before-change, before-regenerate, before-rename']);
     assert.equal((await app.call('POST', '/projects/rt/versions', { label: 3 })).status, 400);
     await P.writeFile('rt', T, '-- b\n');
     assert.equal((await app.call('POST', '/projects/rt/versions', { reason: 'before-remove' })).body.version.reason, 'before-remove');
@@ -197,5 +197,21 @@ test('#6933 the route: a version an editor asked for (`editor` true, the owner\'
     assert.equal((await app.call('POST', '/projects/red/versions', { label: 'not', editor: 'yes' })).body.version.id, '2');
     const ix = JSON.parse(fs.readFileSync(path.join(P.projectDir('red'), '.silinx', 'versions', 'index.json'), 'utf8'));
     assert.deepEqual(ix.versions.map(v => [v.id, v.editor ?? false]), [['1', true], ['2', false]]);
+  } finally { await app.close(); }
+});
+
+// #7691: a reason the page asks for (web/js/versions-risky.js, Rename Signal in HDL's before-rename) refused by the route: its
+// version not kept, a WARNING on every rename; every one of the page's reasons accepted
+test('#7691 the route takes every reason the page\'s commands ask a version for', async () => {
+  const app = await startApp();
+  try {
+    await P.createProject({ name: 'reasons', template: 'traffic-fpga' });
+    const page = fs.readFileSync(path.join(import.meta.dirname, '..', 'web', 'js', 'versions-risky.js'), 'utf8');
+    const reasons = [...new Set(page.match(/'before-[a-z]+'/g).map((r) => r.slice(1, -1)))];
+    assert.ok(reasons.includes('before-rename') && reasons.length >= 9, reasons.join(', '));
+    for (const reason of reasons) {
+      const r = await app.call('POST', '/projects/reasons/versions', { reason });
+      assert.equal(r.status, 200, `${reason}: ${r.body.error}`);   // (nothing changed since the last one: kept once, the others not again)
+    }
   } finally { await app.close(); }
 });

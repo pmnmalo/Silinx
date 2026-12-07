@@ -10,7 +10,8 @@ import express from 'express';
 import { serverVersions, saveVersion, restoreServerVersion, diffServerVersion, versionsWarning } from './versions.js';
 
 // (the reasons a page asks for: a version by hand, or before one of its own risky commands; the others are the server's)
-const PAGE_REASONS = /^(manual|before-(remove|delete|convert|import|merge|git|mode|change|regenerate))$/;
+// (each of web/js/versions-risky.js's reasons: a signal's rename too, #7644, which was missing, #7691)
+const PAGE_REASONS = /^(manual|before-(remove|delete|convert|import|merge|git|mode|change|regenerate|rename))$/;
 
 export function mountVersionRoutes({ P, api, wrap, bad }) {
   const json = express.json({ limit: '64kb' });
@@ -26,7 +27,7 @@ export function mountVersionRoutes({ P, api, wrap, bad }) {
   api.post('/projects/:p/versions', json, wrap(async req => {
     await P.readProject(req.params.p);
     const reason = str(req.body?.reason, 'reason') || 'manual';
-    if (!PAGE_REASONS.test(reason)) throw bad('reason: manual, or before-remove, before-delete, before-convert, before-import, before-merge, before-git, before-mode, before-change, before-regenerate');
+    if (!PAGE_REASONS.test(reason)) throw bad('reason: manual, or before-remove, before-delete, before-convert, before-import, before-merge, before-git, before-mode, before-change, before-regenerate, before-rename');
     try { return await saveVersion(P, req.params.p, { reason, label: str(req.body?.label, 'label'), author: str(req.body?.author, 'author'), editor: req.body?.editor === true }); } catch (e) { return rethrow(e); }
   }));
   api.get('/projects/:p/versions/:id', wrap(async req => {

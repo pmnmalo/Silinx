@@ -86,9 +86,10 @@ uiTest('#2729 FSM editor: no hint line; labelled selectors and the zoom in the t
   assert.deepEqual(await reset(), { state: 'CARS', text: 'rst', over: true, n: 1 });
   const rst = await page.eval((ed) => [...document.querySelectorAll(`${ed} .asm-side .asm-field`)].findIndex((f) => f.querySelector('.asm-label').textContent === 'Reset signal'), ED);
   assert.ok(rst >= 0);
-  await page.eval((ed, i) => { const x = document.querySelectorAll(`${ed} .asm-side .asm-field`)[i].querySelector('input'); x.value = 'reset_n'; x.dispatchEvent(new Event('input')); }, ED, rst);
+  await page.eval((ed, i) => { const x = document.querySelectorAll(`${ed} .asm-side .asm-field`)[i].querySelector('input'); x.value = 'reset_n'; x.dispatchEvent(new Event('input')); x.dispatchEvent(new Event('change')); }, ED, rst);   // (renamed when the field is left, #7644)
   await page.waitFor((ed) => document.querySelector(`${ed} .fsm-reset`).textContent === 'reset_n', [ED], { what: 'the reset renamed' });
-  await page.eval(() => window.Silinx.active.fsmEditor.undo());
+  // (a signal's rename a command of the project's, its Undo the Edit menu's, #7644)
+  await page.menu('Edit', 'Undo Rename Signal');
   await page.waitFor((ed) => document.querySelector(`${ed} .fsm-reset`).textContent === 'rst', [ED], { what: 'undone' });
   // a text typed in place that is not valid: not applied, a warning in the console
   const { parseOutputs } = await import('../../core/fsm.js');
