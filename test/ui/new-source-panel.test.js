@@ -1,4 +1,4 @@
-// UI (#7615, the maintainer's): Add Source's New Source one panel: no steps list, the type list and the File name under it,
+// UI (#7615, the maintainer's): Add Source's New Source one panel (its steps list on the left again, #7794: add-source-steps.test.js): the type list and the File name under it,
 // no Location, no language, no Summary; Finish makes the source where Add Source was asked from: the device's (the
 // selected row's, the project's default place: its src/), the bench's [Add Source] the root's src/, the Library's lib/;
 // a module's Define Module page and a test bench's unit under test after the panel. In Portuguese.
@@ -12,11 +12,11 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const setLang = (page, l) => page.eval(async (x) => (await import('/js/i18n.js')).setLanguage(x), l);
-// the dialog now: whether it has a steps list, its page's title, its fields' labels, its selects, its buttons
+// the dialog now: its steps list, its page's title, its fields' labels, its selects, its buttons
 const panel = (page) => page.eval(() => {
   const d = [...document.querySelectorAll('.dlg-overlay')].pop();
   return {
-    steps: !!d.querySelector('.wiz-side'), title: d.querySelector('.wiz-main h3')?.textContent,
+    steps: [...d.querySelectorAll('.wiz-side .step')].map((s) => s.textContent), title: d.querySelector('.wiz-main h3')?.textContent,
     labels: [...d.querySelectorAll('.wiz-main .add-source-name label')].map((l) => l.textContent), selects: d.querySelectorAll('.wiz-main select').length,
     buttons: [...d.querySelectorAll('.dlg-buttons .btn')].filter((b) => b.getClientRects().length).map((b) => `${b.textContent.trim()}${b.disabled ? ' (disabled)' : ''}`),
   };
@@ -36,7 +36,7 @@ uiTest('#7615 Add Source one panel: the type and its file name, Finish makes it 
   await page.menu('Project', 'Add Source…');
   await page.waitDialog('Add Source');
   await pickSourceType(page, 'Memory Initialization File (.mem)');
-  assert.deepEqual(await panel(page), { steps: false, title: 'Select Source Type', labels: ['File name:'], selects: 0, buttons: ['Wizard > (disabled)', '< Back (disabled)', 'Finish', 'Cancel'] });
+  assert.deepEqual(await panel(page), { steps: ['Select Source Type'], title: 'Select Source Type', labels: ['File name:'], selects: 0, buttons: ['Wizard > (disabled)', '< Back (disabled)', 'Finish', 'Cancel'] });
   // (an invalid name: said beside its fields, the panel kept)
   await page.dialogButton('Finish');
   await page.waitFor(() => /Enter a valid file name/.test(document.querySelector('.dlg-overlay').innerText), [], { what: 'the name refused' });
@@ -67,7 +67,7 @@ uiTest('#7615 Add Source one panel: the type and its file name, Finish makes it 
     await page.menu('Projeto', 'Adicionar Fonte…');
     await page.waitDialog('Adicionar Fonte');
     await pickSourceType(page, 'Ficheiro de Inicialização de Memória (.mem)');
-    assert.deepEqual(await panel(page), { steps: false, title: 'Selecionar Tipo de Fonte', labels: ['Nome do ficheiro:'], selects: 0, buttons: ['Assistente > (disabled)', '< Anterior (disabled)', 'Concluir', 'Cancelar'] });
+    assert.deepEqual(await panel(page), { steps: ['Selecionar Tipo de Fonte'], title: 'Selecionar Tipo de Fonte', labels: ['Nome do ficheiro:'], selects: 0, buttons: ['Assistente > (disabled)', '< Anterior (disabled)', 'Concluir', 'Cancelar'] });
     assert.match(await page.eval(() => document.querySelector('.dlg-overlay .add-source-new .hint').textContent), /^Selecione o tipo da nova fonte e dê nome ao seu ficheiro\.$/);
     await make(page, 'Ficheiro de Inicialização de Memória (.mem)', 'm2', { finish: 'Concluir' });
     await page.waitFor(() => (window.Silinx.fileTree || []).includes('basys2/src/m2.mem'), [], { what: 'basys2/src/m2.mem' });

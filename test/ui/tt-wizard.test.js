@@ -26,7 +26,7 @@ uiTest('#2140 Boolean Algebra Wizard: the inputs and outputs named (Verilog), ba
   await makeProject(env, { name: 'TwPj', top: '', preferredLanguage: 'verilog' });   // (its Verilog the project's, none asked, #7592)
   await page.openProject('TwPj');
   await newSourceWizardOf(page, 'Boolean Algebra', 'logic1', 'Boolean Algebra Wizard');
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-side .step')].map((e) => e.textContent)), ['Inputs and Outputs', 'Summary']);
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-side .step')].map((e) => e.textContent)), ['Select Source Type', 'Inputs and Outputs', 'Summary']);   // (Add Source's step first, #7794)
   assert.deepEqual(await page.eval(() => ['.tw-expr', '.tw-inputs', '.tw-outputs'].map((s) => document.querySelector(`.dlg-overlay ${s}`).value)), ['', 'a, b, c', 'f']);
   // an expression typed: the names fields greyed (it gives them)
   await page.fill('.dlg-overlay .tw-expr', 'y = a & b');

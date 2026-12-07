@@ -353,7 +353,7 @@ uiTest('Petri Net Wizard (#208): New Source ▸ Petri Net ▸ Wizard > (#958), t
   await newSourceWizardOf(page, 'Petri Net', 'ctl', 'Petri Net Wizard');   // (in its device's src/: no Location, #7615)
   // its first page: the template (#2149; the empty one), then the inputs and outputs (#2082), no quick-add buttons
   // (#2082: only the user's own ports)
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-side .step')].map((e) => e.textContent)), ['Template', 'Inputs and Outputs', 'Summary']);
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-side .step')].map((e) => e.textContent)), ['Select Source Type', 'Template', 'Inputs and Outputs', 'Summary']);   // (Add Source's step first, #7794)
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .tp-template').value), 'empty');
   assert.match(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main').innerText), /Description \(optional\):/);
   await page.dialogButton('Next >');

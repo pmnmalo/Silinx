@@ -1,5 +1,5 @@
 // UI: every path through New Source follows the type selected last (#974), on its one panel (#7615: the type list and the
-// File name, no steps list, no Location, no Summary): each type's buttons there (Finish, or Next > to a module's Define
+// File name, no Location, no Summary; its steps list on the left, #7794): each type's buttons there (Finish, or Next > to a module's Define
 // Module and a test bench's Associate Source; Wizard >); after another type, the type selected last's pages forward and
 // back and the source it makes; a name typed with its drawing's extension; Cancel and New Source again start afresh.
 import { before, after } from 'node:test';
@@ -32,11 +32,11 @@ const TYPES = {
 const NAMES = Object.keys(TYPES);
 const PANEL = 'Select Source Type';
 
-// the dialog now: its page, whether it has a steps list, the type selected, the buttons shown (disabled marked)
+// the dialog now: its page, its steps list (the current one in [ ]), the type selected, the buttons shown (disabled marked)
 const state = (page) => page.eval(() => {
   const d = [...document.querySelectorAll('.dlg-overlay')].pop();
   return {
-    page: d.querySelector('.wiz-main h3')?.textContent, steps: !!d.querySelector('.wiz-side'),
+    page: d.querySelector('.wiz-main h3')?.textContent, steps: [...d.querySelectorAll('.wiz-side .step')].map((s) => (s.classList.contains('cur') ? `[${s.textContent}]` : s.textContent)),
     selected: d.querySelector('.src-types .st.sel')?.lastChild.textContent.trim() ?? null,
     buttons: [...d.querySelectorAll('.dlg-buttons .btn')].filter((b) => b.getClientRects().length).map((b) => `${b.textContent.trim()}${b.disabled ? ' (disabled)' : ''}`),
   };
@@ -50,7 +50,7 @@ const expectButtons = (t, i) => {
 const expectPage = async (page, t, i, what) => {
   const s = await state(page);
   assert.equal(s.page, [PANEL, ...TYPES[t].pages][i], `${what}: the page`);
-  assert.equal(s.steps, false, `${what}: no steps list`);
+  assert.deepEqual(s.steps, [PANEL, ...TYPES[t].pages].map((q, k) => (k === i ? `[${q}]` : q)), `${what}: the steps list`);
   assert.deepEqual(s.buttons, expectButtons(t, i), `${what}: the buttons`);
   if (i === 0) assert.equal(s.selected, t, `${what}: the type selected`);
 };
@@ -64,7 +64,7 @@ const forward = async (page, title) => { await page.dialogButton('Next >'); awai
 const back = async (page, title) => { await page.dialogButton('< Back'); await waitNewSourcePage(page, title); };
 const close = async (page) => { await page.dialogButton('Cancel'); await page.waitNoDialog(); };
 
-uiTest('New Source one panel (#7615): each type its buttons there, no steps list; the type selected last\'s', E, async (page) => {
+uiTest('New Source one panel (#7615): each type its buttons and its steps list (#7794) there; the type selected last\'s', E, async (page) => {
   await makeProject(env, { name: 'NsPaths', top: 'adder', files: { 'xc3s250e/src/adder.vhd': ADDER } });
   await page.openProject('NsPaths');
   await openNewSource(page);

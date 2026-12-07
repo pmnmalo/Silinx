@@ -35,7 +35,7 @@ uiTest('Module (HDL) ▸ Wizard >: sequential VHDL module, asynchronous reset, e
   await makeProject(env, { name: 'MwPj' });
   await page.openProject('MwPj');
   await openWizard(page, 'Module (HDL)', 'counter8', 'Module Wizard');
-  assert.deepEqual(await steps(page), ['Inputs and Outputs', 'Kind of Logic', 'Summary']);
+  assert.deepEqual(await steps(page), ['Select Source Type', 'Inputs and Outputs', 'Kind of Logic', 'Summary']);   // (Add Source's step first, #7794)
   // the description (and the architecture's name) at the end of the first page (#2082)
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .mw-arch').value), 'rtl');
   await page.fill('.dlg-overlay .mw-desc', 'An 8-bit counter.\nCounts when enable is 1.');
@@ -93,7 +93,7 @@ uiTest('Schematic ▸ Wizard >: the port table starts empty (no suggested ports)
   await makeProject(env, { name: 'SwPj', preferredLanguage: 'verilog' });
   await page.openProject('SwPj');
   await openWizard(page, 'Schematic', 'board_io', 'Schematic Wizard');
-  assert.deepEqual(await steps(page), ['Template', 'Inputs and Outputs', 'Summary']);
+  assert.deepEqual(await steps(page), ['Select Source Type', 'Template', 'Inputs and Outputs', 'Summary']);
   await page.fill('.dlg-overlay .mw-desc', 'Switches to LEDs.');
   await next(page, 'Inputs and Outputs');
   // only the table: no rows, no quick-add buttons, no clock checkbox
