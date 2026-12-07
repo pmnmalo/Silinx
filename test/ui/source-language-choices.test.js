@@ -97,7 +97,7 @@ uiTest('#6801 Source Properties: the four choices; a drawing in VHDL-2008 of its
   await page.waitFor(() => window.Silinx.project.files.find((f) => f.path === 'basys2/sim/tb_gates.vhd')?.vhdlStandard === '2008', [], { what: 'its own standard' });
   await settle(page);
   // (its badge, the Simulation view's row's)
-  assert.equal(await page.eval(async () => (await import('/js/design-only.js')).hdlBadge('vhdl', 'basys2/sim/tb_gates.vhd')), 'VHDL-2008');
+  await page.waitFor(async () => (await import('/js/design-only.js')).hdlBadge('vhdl', 'basys2/sim/tb_gates.vhd') === 'VHDL-2008', [], { what: 'its badge VHDL-2008' });   // (#7654)
   // back to the project's, both
   await sourceProperties(page, 'basys2/sim/tb_gates.vhd');
   await setLang(page, '');
@@ -110,7 +110,7 @@ uiTest('#6801 Source Properties: the four choices; a drawing in VHDL-2008 of its
   await page.waitFor(() => !window.Silinx.project.sourceLanguage && !('vhdlStandard' in window.Silinx.project.files.find((f) => f.path === 'basys2/sim/tb_gates.vhd')), [], { what: 'the project\'s again' });
   await waitBadges(page, 'gates', ['Schematic', 'VHDL-93']);
   await settle(page);
-  assert.equal(await page.eval(async () => (await import('/js/design-only.js')).hdlBadge('vhdl', 'basys2/sim/tb_gates.vhd')), 'VHDL-93');
+  await page.waitFor(async () => (await import('/js/design-only.js')).hdlBadge('vhdl', 'basys2/sim/tb_gates.vhd') === 'VHDL-93', [], { what: 'its badge VHDL-93' });   // (#7654)
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
@@ -219,7 +219,8 @@ uiTest('#6801 a VHDL-2008 drawing generates process(all): Source Properties, Des
   await page.waitNoDialog();
   await waitProcs('basys2/src/traffic.vhd', ALL);
   await settle(page);
-  assert.equal(await page.eval(async () => (await import('/js/design-only.js')).hdlBadge('vhdl', 'basys2/src/traffic.vhd')), 'VHDL-2008');
+  // (its badge as the project is read again after the save: waited for, #7654)
+  await page.waitFor(async () => (await import('/js/design-only.js')).hdlBadge('vhdl', 'basys2/src/traffic.vhd') === 'VHDL-2008', [], { what: 'its badge VHDL-2008' });
   // back to the project's (VHDL-93): the lists again
   await sourceProperties(page, 'basys2/src/traffic.vhd');
   await setLang(page, '');
