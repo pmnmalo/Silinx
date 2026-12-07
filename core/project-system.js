@@ -31,10 +31,13 @@ function singleNode(pj) {
     device: pj.device ?? null, constraints: pj.constraints ?? null, ...(pj.ps ? { ps: String(pj.ps) } : {}), ...(pj.psClocks ? { psClocks: pj.psClocks } : {}), lang: baseLang({ kind: 'fpga' }, pj.preferredLanguage), ...at };
 }
 
+// the circuits among a project's texts (#7716), or null when there is none
+const circuitTexts = (texts) => { const c = Object.entries(texts).filter(([f]) => /\.circ\.json$/i.test(f)); return c.length ? Object.fromEntries(c) : null; };
+
 /** A project's System: { model ({ format, version, name, nodes, links }, or null when its System document is missing or
  *  cannot be read), implicit (derived from silinx.json, nothing written), system (its System document's path, or null),
  *  error (why it cannot be read, or null) }. `files` the project's paths (its file tree), `texts` their texts (its
- *  System document's at least). */
+ *  System document's at least; its circuits' for a bench's sub-circuits' devices, #7716). */
 export function projectSystem(pj, { files = [], texts = {} } = {}) {
   const p = pj || {};
   // (a System document the project's System when it is its top: a multi-device project's with no module as its top, #5440)
@@ -45,6 +48,7 @@ export function projectSystem(pj, { files = [], texts = {} } = {}) {
   const system = systemFileOf(files) || null;
   if (!system) return { model: null, implicit: false, system: null, error: null };
   // (a bench-only project's System, its bench's, #6433: named after the project)
-  const r = readSystem(texts[system] ?? '', { path: system, project: p.name });
+  // (its sub-circuits' devices its own, #7716: the circuits among `texts`)
+  const r = readSystem(texts[system] ?? '', { path: system, project: p.name, circuits: circuitTexts(texts) });
   return r.error ? { model: null, implicit: false, system, error: r.error } : { model: r.system, implicit: false, system, error: null };
 }

@@ -8,9 +8,11 @@ import crypto from 'node:crypto';
 import * as P from './projects.js';
 import { projectSystem } from '../core/project-system.js';
 import { systemFileOf, isSystemFile, isNodePart } from '../core/system-doc.js';
+import { flattenBench } from '../core/bench-flatten.js';
 import { buildRecord, systemBuildPlan } from '../core/system-plan.js';
 import { withNodePins } from '../core/system-constraints.js';
 import { constraintsTexts } from './system-constraints.js';
+import { systemTexts } from './system-texts.js';
 
 const RECORD = 'built-from.json';
 /** Where a node's record is: its build's folder (an FPGA node's build/nodes/<id>/, a microcontroller's firmware/ in it). */
@@ -46,8 +48,8 @@ export async function projectSystemOf(name) {
   const pj = await P.readProject(name);
   const files = await P.fileTree(name);
   const file = systemFileOf(files);
-  const text = file ? await P.readFile(name, file).catch(() => '') : '';
-  const r = projectSystem(pj, { files, texts: file ? { [file]: text } : {} });
+  const texts = await systemTexts(name, files, file), text = file ? texts[file] : '';
+  const r = projectSystem(pj, { files, texts });
   if (r.error) throw new P.HttpError(400, `${r.system}: ${r.error}`);
   if (!r.model || r.implicit) throw new P.HttpError(400, `the project '${name}' has no System as its top: a build plan is a System's`);
   // (each FPGA node's pins its constraints file's, #5581)
@@ -57,7 +59,8 @@ export async function projectSystemOf(name) {
   if (file && !isSystemFile(file)) {
     const [{ withCableLinks }, { normalizeCircuit }, { partDef }] = await Promise.all([import('../core/circuit-cables.js'), import('../core/circuit.js'), import('../core/circuit-parts.js')]);
     const bench = pinned.nodes.find(n => n.circuit === file);
-    if (bench) model = withCableLinks(pinned, { [bench.id]: normalizeCircuit(JSON.parse(text)) }, { isBoard: t => isNodePart(partDef(t)) });
+    // (its sub-circuits' cables too, #7716)
+    if (bench) model = withCableLinks(pinned, { [bench.id]: flattenBench(normalizeCircuit(JSON.parse(text)), texts).model }, { isBoard: t => isNodePart(partDef(t)) });
   }
   return { pj, files, file, text, model };
 }

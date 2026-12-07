@@ -31,6 +31,7 @@ import { toolError, clip, projectPath, readProject, cpuRefusal, viewSourcesOf, S
 import { backupOfDir } from './backup-store.js';
 import { lastBackup, BACKUP_HOW } from '../core/backup.js';
 import { documentNotices, formatVersion, newerProject } from '../core/doc-format.js';
+import { systemTexts } from './system-texts.js';
 
 // what list_projects holds from the projects themselves (#6929)
 const LISTED_UNTRUSTED = 'the projects\' tops, boards and devices as their silinx.json say them, and why a damaged one cannot be read';
@@ -77,7 +78,7 @@ async function hierarchyOf(name, pj, sim) {
 async function systemOf(name, pj) {
   const files = (await P.fileTree(name)).filter(f => !/^build\//.test(f));
   const system = isSystemProject(pj) ? systemFileOf(files) : null;
-  const texts = system ? { [system]: await P.readFile(name, system).catch(() => '') } : {};
+  const texts = await systemTexts(name, files, system);
   const nodes = projectNodes(pj, { files, texts }).nodes;
   // (its benches, #6314, #6466: its circuit nodes' circuits read, those holding boards)
   for (const f of nodes.flatMap(n => n.files).filter(f => /\.circ\.json$/i.test(f))) texts[f] = await P.readFile(name, f).catch(() => '');
