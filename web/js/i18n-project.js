@@ -49,6 +49,8 @@ export const PROJECT_PT_PATTERNS = [
   [/^Move to Library: (\w+) \((.+)\); (\S+) lists it in its Modules\.$/, 'Mover para a Biblioteca: $1 ($2); $3 lista-o nos seus Módulos.'],
   [/^Move to Library: (\w+) \((.+)\)\.$/, 'Mover para a Biblioteca: $1 ($2).'],
   [/^Make Local Copy: (\w+) copied into (\S+) as (\w+) \((\S+)\); its instances there renamed \((.+)\); (\S+) no longer lists (\w+)\.$/, 'Fazer Cópia Local: $1 copiado para $2 como $3 ($4); as suas instâncias aí renomeadas ($5); $6 deixa de listar $7.'],
+  // (the bench's use, #7736: its chips retargeted)
+  [/^Make Local Copy: (\w+) copied into the bench as (\w+) \((\S+)\)(?:; its (\d+) chip\(s\) on the bench now of \w+)?(?:; its instances there renamed \((.+)\))?\.$/, (m, mod, copy, path, n, inst) => `Fazer Cópia Local: ${mod} copiado para a bancada como ${copy} (${path})${n ? `; os seus ${n} chip(s) na bancada agora de ${copy}` : ''}${inst ? `; as suas instâncias aí renomeadas (${inst})` : ''}.`],
   [/^Make Local Copy: (\w+) copied into (\S+) as (\w+) \((\S+)\); (\S+) no longer lists (\w+)\.$/, 'Fazer Cópia Local: $1 copiado para $2 como $3 ($4); $5 deixa de listar $6.'],
   [/^(\w+) is a Library module already \((\S+)\)$/, '$1 já é um módulo da Biblioteca ($2)'],
   [/^(\S+) already exists: the Library has a file of that name$/, '$1 já existe: a Biblioteca tem um ficheiro com esse nome'],

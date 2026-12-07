@@ -75,20 +75,21 @@ export async function moveToLibrary(P, name, module) {
 /**
  * Make Local Copy: the Library module `module`'s use by the device `node` (its folder's id) made a module of its own, a copy
  * in its folder named <module>_<node> (its drawing and HDL file), its instances in the device's HDL files and schematics
- * renamed with it, its listing in the device's Modules dropped. Refused: no such module, not a Library module, no such
- * device, the copy's name taken. Returns { module (the copy's), files (written), changed (its instances' files), message }.
+ * renamed with it, its listing in the device's Modules dropped; `node` 'bench' (#7736): the bench's use, a copy
+ * <module>_bench in the root's src/, its instances in the bench's own files renamed, the bench's chips of it retargeted to
+ * the copy. Refused: no such module, not a Library module, no such device, the copy's name taken. Returns { module (the copy's), files (written), changed (its instances' files), message }.
  */
 export async function makeLocalCopy(P, name, module, node) {
   const { tree, module: mod, hdl, drawing } = await moduleFiles(P, name, module);
   const src = drawing || hdl;
   if (!src) throw fail(`no module '${module}' in the project`);
   if (!inLibrary(src)) throw fail(`${mod} is no Library module: its file is ${src}`);
-  const id = String(node ?? '');
-  if (!/^[A-Za-z]\w*$/.test(id) || !tree.some((f) => folderOf(f) === id)) throw fail(`no device '${id}' with a folder in the project`);
+  const id = String(node ?? ''), bench = id === 'bench';
+  if (!bench && (!/^[A-Za-z]\w*$/.test(id) || !tree.some((f) => folderOf(f) === id))) throw fail(`no device '${id}' with a folder in the project`);
   const copy = `${mod}_${id}`;
   if ((await projectModules(P, name, { parts: true })).some((x) => eq(x.name, copy))) throw fail(`a module named '${copy}' exists already: rename it first`);
-  // (in its folder's src/ when it has one, an FPGA's; else its folder, a microcontroller's)
-  const dir = tree.some((f) => f.startsWith(`${id}/src/`)) ? `${id}/src` : id;
+  // (in its folder's src/ when it has one, an FPGA's; else its folder, a microcontroller's; the bench's, the root's src/)
+  const dir = bench ? 'src' : tree.some((f) => f.startsWith(`${id}/src/`)) ? `${id}/src` : id;
   const to = `${dir}/${copy}${extOf(src)}`;
   const dup = await duplicateSource(P, name, src, { to, module: copy });
   // (a drawing's HDL copied beside the Library's: moved into the device's folder, the drawing's link with it)
@@ -96,7 +97,7 @@ export async function makeLocalCopy(P, name, module, node) {
   if (libHdl) await renameModule(P, name, copy, copy, { to: `${dir}/${base(libHdl)}` });
   // its instances in the device's files renamed: its HDL files', its schematics'
   const changed = [];
-  const mine = (await P.fileTree(name)).filter((f) => folderOf(f) === id);
+  const mine = (await P.fileTree(name)).filter((f) => (bench ? /^(src|sim)\//i.test(f) : folderOf(f) === id));
   for (const s of (await P.readSources(name)).filter((x) => !x.missing && (x.lang === 'vhdl' || x.lang === 'verilog') && mine.includes(x.path) && !eq(base(x.path).replace(/\.[^.]*$/, ''), copy))) {
     const t = renameModuleInSource(s.text, s.lang, mod, copy);
     if (t !== s.text) { await P.writeFile(name, s.path, t); changed.push(s.path); }
@@ -108,6 +109,16 @@ export async function makeLocalCopy(P, name, module, node) {
     await P.writeFile(name, f, JSON.stringify(d, null, indent(f)));
     changed.push(f);
     if (d.generatedFile) await syncDrawing(P, name, f, null, { own: true });
+  }
+  // (the bench's chips of it retargeted to the copy, #7736)
+  if (bench) {
+    let chips = 0;
+    await editBench(P, name, tree, (m) => {
+      const parts = m.parts.map((p) => (eq(p.type, `module:${mod}`) ? (chips++, { ...p, type: `module:${copy}` }) : p));
+      return chips ? { model: { ...m, parts } } : null;
+    });
+    const message = `Make Local Copy: ${mod} copied into the bench as ${copy} (${to})${chips ? `; its ${chips} chip(s) on the bench now of ${copy}` : ''}${changed.length ? `; its instances there renamed (${changed.join(', ')})` : ''}.`;
+    return { module: copy, files: dup.files.map((f) => (f === libHdl ? `${dir}/${base(libHdl)}` : f)), changed, chips, message };
   }
   // (its listing dropped: the device uses its own copy now)
   await editBench(P, name, tree, (m) => {
