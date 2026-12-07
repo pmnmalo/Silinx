@@ -19,6 +19,7 @@ import { buildRow, canBuild, programRow, unprogrammed, planEntry } from './syste
 import { psProcesses } from './zynq-ps-ui.js';
 import { nodeStepReports, nodeSummaryRow } from './system-node-reports.js';
 import { withShield } from '/core/processor-shield.js';
+import { MODEL_NAMES, nodeModels } from '/core/system-models.js';
 import { processorBoardOf } from '/core/processor-board.js';
 import { canAddShield, addShieldUi } from './processor-shield-ui.js';
 
@@ -38,11 +39,22 @@ const program = node => async () => (await import('./system-program-ui.js')).run
 const editSystem = file => ({ id: 'sys-open', label: 'View/Edit Bench', ico: 'circuit', run: () => (isSystemFile(file) ? openFile(file) : openView(file)) });
 // (a single device project's: none, #6322)
 const boardProject = () => !!processorBoardOf(S.project);
+// a device's Try it (#7785): the device on its board, on one of its models (an FPGA's: its RTL, those its board's
+// toolchain makes, #5612), as its menu's (web/js/device-try.js)
+const DEVICE_KINDS = ['fpga', 'mcu'];
+const tryIt = (sel, model) => async () => (await import('./device-try.js')).tryDevice(nodeOf(sel), { model });
+// (the models a device is tried on, by its kind: an FPGA's, #5612)
+const TRY_MODELS = { fpga: sel => ['rtl', ...nodeModels({ id: sel.node, kind: sel.kind, board: sel.board, variant: sel.variant })] };
+const deviceTry = sel => {
+  const models = TRY_MODELS[sel.kind]?.(sel) ?? [];
+  return { id: 'node-try', label: 'Try it', ico: 'board', run: tryIt(sel, null),
+    ...(models.length ? { children: models.map(m => ({ id: `node-try-${m}`, label: m === 'rtl' ? 'Behavioral Model (RTL)' : `${MODEL_NAMES[m]} Model`, ico: 'board', run: tryIt(sel, m) })) } : {}) };
+};
 // a node's Try it, Simulate Node and Emulate Node (`sel` its row's selection): the node with its bench, a processor board's
 const runProcs = sel => [
-  // (its Try it, #6651: its program's routine or function called, or its top module's drawing simulated live:
-  // web/js/node-try-ui.js)
-  ...(RUN_KINDS.includes(sel.kind) ? [{ id: 'node-try', label: 'Try it', ico: 'sim', run: async () => (await import('./node-try-ui.js')).tryNode(nodeOf(sel)) }] : []),
+  // (its Try it, #7785: a device's, the device on its board (web/js/device-try.js), an FPGA's models under it (#5612); a
+  // circuit's, its circuit's live simulation, #6651: web/js/node-try-ui.js)
+  ...(DEVICE_KINDS.includes(sel.kind) ? [deviceTry(sel)] : RUN_KINDS.includes(sel.kind) ? [{ id: 'node-try', label: 'Try it', ico: 'sim', run: async () => (await import('./node-try-ui.js')).tryNode(nodeOf(sel)) }] : []),
   // (the node alone in its Simulate document, #5581)
   ...(RUN_KINDS.includes(sel.kind) ? [{ id: 'node-simulate', label: 'Simulate Node', ico: 'sim', run: async () => (await import('./system-simulate-ui.js')).simulateNodes(sel.file, runIds(sel)) }] : []),
   // (an FPGA node's models under it, #5612: web/js/system-emulate-ui.js nodeModelProcs; a terminal runs with what it is

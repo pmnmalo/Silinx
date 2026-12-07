@@ -1,5 +1,5 @@
 // The menu of a device's row (#5878, #5939): the same in the Design pane and in the Tasks interface's Implement, Emulate
-// and Simulate trees, each action where it applies: New Source… and Import Source… for the device (core/source-types.js,
+// and Simulate trees, each action where it applies: Try it (#7785: the device on its board, web/js/device-try.js), New Source… and Import Source… for the device (core/source-types.js,
 // a System node's in its folder, #5873), its I/O Pin Planning (an FPGA's: the project's top on its board, a System's FPGA
 // node's), Check Design (the top module's Check Syntax, its whole hierarchy; a multi-device project's row: Check Bench),
 // Design Properties…; and its [I/O Pins] tag (Emulate's: the same I/O Pin Planning, beside the top's row's process).
@@ -11,6 +11,7 @@ import { isDesignOnly } from '/core/project-kind.js';
 import { BENCH_PATH } from '/core/system-doc.js';
 import { projectSystem } from '/core/project-system.js';
 import { designState } from './state-design.js';
+import { deviceTryItem } from './device-try.js';
 import { filesState } from './state-files.js';
 
 // the open project's one node when it is no multi-device System (an FPGA's, a design project's), or null
@@ -47,7 +48,8 @@ const groups = (...gs) => gs.map((g) => g.filter(Boolean)).filter((g) => g.lengt
 export function deviceItems({ node = null, task, extra = [], open = null, processes = [], pins = true, remove = false } = {}) {
   const n = node ?? implicitNode(), kind = deviceKind(n), at = node ? node.id : null;
   const bench = !isDesignOnly(S.project) && (filesState.fileTree || []).includes(BENCH_PATH);
-  return groups(extra, [open], [
+  // (its Try it, #7785: the device on its board, right after its Open)
+  return groups(extra, [open], [isDesignOnly(S.project) ? null : deviceTryItem(node)], [
     // (New Source… and Import Source… in one, #6417: its New Source tab first, else its Import Files')
     sourceTypesOf(kind).length || importsOf(kind).length ? { label: 'Add Source…', action: wizard('newSourceWizard', { node: at }) } : null,
     pins ? pinsItem({ node, task }) : null,

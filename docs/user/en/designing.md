@@ -138,7 +138,8 @@ F2's top, as U2 on the bench.`); an instance of it in another module stays there
 Every device, an FPGA board, a processor board or a System's bench, goes through the same four steps, and each answers
 one question:
 
-- **Try it**: does this piece do what I think? A drawing's component tried at once, its inputs set by hand.
+- **Try it**: does this piece do what I think? A drawing's component tried at once, its inputs set by hand; a device
+  tried on its board, from its row's menu (#7785: Emulate's, which Try it replaces).
 - **Simulate**: how does it behave over time, under a stimulus I wrote? An FPGA's test bench and its waves.
 - **Emulate**: what does it look like on the real board? The board drawn, running, its buttons and switches clicked.
 - **Implement**: put it on the hardware. An FPGA's Synthesize, Implement Design and Generate Programming File, then the
