@@ -34,103 +34,58 @@ function partOf(m, device, isDevice) {
   return devs[0];
 }
 
-// a processor board changed (#7604's second part, core/device-change-mcu.js): its lines. A single device project's board
-// its silinx.json's too (core/processor-board.js processorBoardOf)
+// what the MCP does its own way of a change (core/device-change-apply.js, #7731): its lines collected, its module's ports
+// read by I/O Pin Planning's, a node's folder renamed, a single device's target set by set_design_properties, its
+// drawings' HDL made again
+function hooks(name, lines) {
+  return {
+    say: (...l) => lines.push(...l),
+    async ports(top, label) {
+      if (!top) return { line: `${label}: no top module: its constraints not written (set_top, then pin_planning auto)` };
+      try { return { ports: await (await import('./mcp-pin-planning.js')).topPorts(name, await readProject(name), top) }; } catch (e) { return { line: `WARNING: ${label}: its constraints not written: ${e.message}` }; }
+    },
+    moveFolder: async (from, to) => (await import('./system-folders.js')).applyNodeFolders(name, { renames: [{ from, to }], removed: [] }),
+    afterLanguage: async (model, id) => (await import('./mcp-circuit.js')).drawingsAfterLanguage(name, model, id),
+    // (its board or device, toolchain and language as Design Properties sets them, its folder renamed with its board, #7410;
+    // its constraints' lines its own: Design Properties' of a file not converted left out)
+    async setSingle(r) {
+      const t = r.target, { SETTINGS_TOOLS } = await import('./mcp-settings.js');
+      const set = await SETTINGS_TOOLS.find((x) => x.name === 'set_design_properties').run({ project: name,
+        ...(r.same ? {} : t.board ? { board: t.board.id, ...(t.variant ? { variant: t.variant } : {}) } : { board: 'none', part: t.device.part, package: t.device.package, ...(t.device.speed ? { speed: t.device.speed } : {}) }),
+        ...(r.lang ? { preferred_language: r.lang } : {}) });
+      return set.text.split('\n').filter((l) => l && !(t.board && /was not converted\.$/.test(l)));
+    },
+  };
+}
+
+// a change applied (core/device-change-apply.js's `op`), its lines; a refusal the tool's error
+async function applied(op, name, ...args) {
+  const lines = [];
+  try { return { ...await op(P, name, ...args, hooks(name, lines)), lines }; } catch (e) { throw e.toolError ? e : toolError(e.message); }
+}
+
+// a processor board changed (#7604's second part, core/device-change-mcu.js)
 async function changeProcessor(name, m, p, board, runtime) {
-  const M = await import('../core/device-change-mcu.js'), D = await import('../core/system-doc.js');
-  const label = String(p.label || p.id), roots = (await P.fileTree(name)).map((f) => f.split('/')[0]);
+  const M = await import('../core/device-change-mcu.js');
+  const roots = (await P.fileTree(name)).map((f) => f.split('/')[0]);
   const r = M.changedProcessorPart(m, p.id, board, { runtime, taken: [...(m.parts ?? []).filter((x) => x !== p).map((x) => String(x.label || x.id)), ...roots] });
   if (r.error) throw toolError(r.error);
-  let model = r.model;
-  const lines = [...r.lines];
-  if (r.name !== label) {
-    const rn = (await import('../core/bench-node.js')).renameNode(model, p.id, r.name);
-    if (rn.error) throw toolError(rn.error);
-    model = rn.model;
-  }
-  await P.writeFile(name, D.BENCH_PATH, JSON.stringify(model, null, 2));
-  if (r.name !== label) lines.push(...await (await import('./system-folders.js')).applyNodeFolders(name, { renames: [{ from: label, to: r.name }], removed: [] }));
-  const pj = await readProject(name);
-  if (pj.board && pj.board === r.was.type) await P.updateProject(name, (x) => ({ ...x, board: r.board.id }));
-  const fw = model.parts.find((x) => x.id === p.id)?.firmware;
-  if (fw) lines.push(`${r.name}: its program ${fw} kept`);
-  return { lines, device: r.name, board: r.board.id, constraints: null };
+  return { ...await applied((await import('../core/device-change-apply.js')).changeProcessor, name, m, p, r), constraints: null };
 }
 
-// its constraints remapped onto its new board (`r` changedBenchPart's): the lines that say it. Its language alone changed:
-// none; a device on its own chip: kept, its pins to check (a board's names mean nothing there), as Design Properties says
-async function constraints(name, r, { text, fromDevice, from, top, path, oldPath, label }) {
-  const C = await import('../core/device-change.js');
-  if (r.same) return [];
-  if (!r.target.board) return text == null ? [] : [C.chipConstraintsLine(label, oldPath, path, r.target.device)];
-  if (!top) return [`${label}: no top module: its constraints not written (set_top, then pin_planning auto)`];
-  const pj = await readProject(name);
-  let ports;
-  try { ports = await (await import('./mcp-pin-planning.js')).topPorts(name, pj, top); } catch (e) { return [`WARNING: ${label}: its constraints not written: ${e.message}`]; }
-  const c = C.remapConstraints({ text, fromDevice, from, to: r.target.board, connectors: r.interfaces.connectors, top, ports });
-  await P.writeFile(name, path, c.text);
-  return [...C.constraintsLines(label, path, c, r.target.board.name), ...(text != null && oldPath !== path ? [`${label}: ${oldPath} kept, no longer its constraints file`] : [])];
-}
-
-// the board a part is on now, resolved (null: a device's own chip)
-const boardOf = (C, p) => (C.partBoard(p) ? C.resolveTarget({ board: C.partBoard(p), variant: p.variant ?? null }).board : null);
-
-// a multi-device project's device changed: its lines
+// a multi-device project's device changed
 async function changeNode(name, m, p, target, lang) {
-  const C = await import('../core/device-change.js'), D = await import('../core/system-doc.js'), SC = await import('../core/system-constraints.js');
-  const r = C.changedBenchPart(m, p.id, target, { lang });
+  const r = (await import('../core/device-change.js')).changedBenchPart(m, p.id, target, { lang });
   if (r.error) throw toolError(r.error);
-  const label = String(p.label || p.id), lines = [...r.lines];
-  // (its name its old board's default: the new board's, its folder with it, decision 3)
-  const ids = (m.parts ?? []).filter((x) => x !== p).map((x) => String(x.label || x.id)), roots = (await P.fileTree(name)).map((f) => f.split('/')[0]);
-  const to = C.followName(label, C.nameBase(p), r.target.board?.id ?? r.target.device.part, [...ids, ...roots]);
-  let model = r.model;
-  if (to !== label) {
-    const rn = (await import('../core/bench-node.js')).renameNode(model, p.id, to);
-    if (rn.error) throw toolError(rn.error);
-    model = rn.model;
-  }
-  // (its constraints: read where they were, written where its new board's format puts them)
-  const was = { id: label, kind: 'fpga', board: C.partBoard(p), variant: p.variant, module: p.module, constraints: p.constraints };
-  const oldPath = SC.nodeConstraintsPath(was), tree = await P.fileTree(name);
-  const text = tree.includes(oldPath) ? await P.readFile(name, oldPath) : null;
-  await P.writeFile(name, D.BENCH_PATH, JSON.stringify(model, null, 2));
-  if (to !== label) lines.push(...await (await import('./system-folders.js')).applyNodeFolders(name, { renames: [{ from: label, to }], removed: [] }));
-  const now = model.parts.find((x) => x.id === p.id);
-  const at = (f) => (to !== label && f.startsWith(`${label}/`) ? to + f.slice(label.length) : f);
-  const path = at(C.constraintsFor(now.constraints ?? oldPath, r.target.device));
-  const from = boardOf(C, p);
-  lines.push(...await constraints(name, r, { text, fromDevice: from?.device ?? null, from, top: now.module, path, oldPath: at(oldPath), label: to }));
-  // (its drawings' HDL in its new language, as its Properties' language does, #7192)
-  if (r.lang) lines.push(...await (await import('./mcp-circuit.js')).drawingsAfterLanguage(name, model, p.id));
-  return { lines, device: to, constraints: path };
+  return applied((await import('../core/device-change-apply.js')).changeNode, name, m, p, r);
 }
 
 // a single device's changed: its bench's part, then its target and language (set_design_properties'), its constraints
 async function changeSingle(name, m, p, target, lang) {
-  const C = await import('../core/device-change.js'), D = await import('../core/system-doc.js'), { languageOf } = await import('../core/preferred-language.js');
-  const pj = await readProject(name);
-  const r = C.changedBenchPart(m, p.id, target, { lang, wasLang: languageOf(pj) });
+  const { languageOf } = await import('../core/preferred-language.js');
+  const r = (await import('../core/device-change.js')).changedBenchPart(m, p.id, target, { lang, wasLang: languageOf(await readProject(name)) });
   if (r.error) throw toolError(r.error);
-  const tree = await P.fileTree(name);
-  const text = pj.constraints && tree.includes(pj.constraints) ? await P.readFile(name, pj.constraints) : null;
-  const from = boardOf(C, p);
-  // (its part's language the project's, #7191: set by set_design_properties below, which makes its drawings' HDL again)
-  await P.writeFile(name, D.BENCH_PATH, JSON.stringify(C.withOldLanguage(r), null, 2));
-  // (its board or device, toolchain and language as Design Properties sets them, its folder renamed with its board, #7410)
-  const { SETTINGS_TOOLS } = await import('./mcp-settings.js'), t = r.target;
-  const set = await SETTINGS_TOOLS.find((x) => x.name === 'set_design_properties').run({ project: name,
-    ...(r.same ? {} : t.board ? { board: t.board.id, ...(t.variant ? { variant: t.variant } : {}) } : { board: 'none', part: t.device.part, package: t.device.package, ...(t.device.speed ? { speed: t.device.speed } : {}) }),
-    ...(r.lang ? { preferred_language: r.lang } : {}) });
-  const after = await readProject(name), IS = await import('../core/import-source.js'), label = IS.deviceDir(after) ?? String(p.label || p.id);
-  // (its constraints' lines its own: Design Properties' of a file not converted left out; a device on its own chip: its)
-  const said = set.text.split('\n').filter((l) => l && !(t.board && /was not converted\.$/.test(l)));
-  const { constraintsExtOf } = await import('../packages/silinx-fpga/src/parts.js');
-  const path = after.constraints || `${IS.deviceSub(after, 'constraints')}/top${constraintsExtOf(after.device)}`;
-  const was = pj.constraints ? C.movedPath(pj.constraints, IS.deviceDir(pj), label) : path;
-  const lines = [...r.lines.filter((l) => !/: its language .+ now$/.test(l)), ...said, ...(t.board ? await constraints(name, r, { text, fromDevice: pj.device, from, top: after.top, path, oldPath: was, label }) : [])];
-  if (t.board && !r.same && !after.constraints && after.top) await P.updateProject(name, (x) => ({ ...x, constraints: path }));
-  return { lines, device: label, constraints: (await readProject(name)).constraints || null };
+  return applied((await import('../core/device-change-apply.js')).changeSingle, name, m, p, r);
 }
 
 export const DEVICE_CHANGE_TOOLS = [

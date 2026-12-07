@@ -1,0 +1,105 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// Change… a device applied over a project store `P` (#7731, moved from web/js/device-change-ui.js and
+// server/mcp-device-change.js, which wrote it twice; #7604's rules core/device-change.js's and core/device-change-mcu.js's):
+// the order of its steps, once. A multi-device project's FPGA: its name its old board's default following the new board,
+// the bench written, its folder renamed with it, its constraints remapped where its new board's format puts them, its
+// drawings' HDL in its new language. A single device's: its bench, then its target and language as Design Properties sets
+// them, then its constraints. A processor board: the bench, its folder, a single device project's board. What each side
+// does its own way comes in `H`: `say(...lines)` (the console's lines, the MCP's text), `ports(top)` (its module's ports:
+// { ports } or { line }, `label` its device's name), `moveFolder(from, to)`, `setSingle(r)` (Design Properties' or set_design_properties'),
+// `afterLanguage(model, id)` (its drawings' HDL), each returning the lines it did not say itself; `chipLine` (a single
+// device made its own chip: its pins' line said here, not by setSingle). The interface's
+// (web/js/device-change-ui.js, web/js/device-change-mcu-ui.js, through the page's store) and the MCP's change_device
+// alike. Isomorphic module.
+import * as C from './device-change.js';
+import { BENCH_PATH } from './system-doc.js';
+import { nodeConstraintsPath } from './system-constraints.js';
+import { renameNode } from './bench-node.js';
+import { deviceDir, deviceSub } from './import-source.js';
+import { constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';
+
+const named = (p) => String(p.label || p.id);
+// the board a part is on now, resolved (null: a device's own chip)
+const boardOf = (p) => (C.partBoard(p) ? C.resolveTarget({ board: C.partBoard(p), variant: p.variant ?? null }).board : null);
+
+// its constraints after the change (`r` changedBenchPart's), at `path`, said: remapped onto its new board; its language
+// alone changed, none; a device on its own chip, kept, its pins to check (a board's names mean nothing there)
+async function constraints(P, name, r, { text, fromDevice, from, top, path, oldPath, label }, H) {
+  if (r.same) return;
+  if (!r.target.board) { if (text != null) H.say(C.chipConstraintsLine(label, oldPath, path, r.target.device)); return; }
+  const q = await H.ports(top, label);
+  if (!q.ports) { H.say(q.line); return; }
+  const c = C.remapConstraints({ text, fromDevice, from, to: r.target.board, connectors: r.interfaces.connectors, top, ports: q.ports });
+  await P.writeFile(name, path, c.text);
+  H.say(...C.constraintsLines(label, path, c, r.target.board.name), ...(text != null && oldPath !== path ? [`${label}: ${oldPath} kept, no longer its constraints file`] : []));
+}
+
+/** A multi-device project's FPGA device's part `p` (on the bench `m`) changed as `r` (changedBenchPart's): { device (its
+ *  name now), constraints (its file's path) }; an Error when its new name is refused. */
+export async function changeNode(P, name, m, p, r, H) {
+  const label = named(p);
+  H.say(...r.lines);
+  // (its name its old board's default: the new board's, its folder with it, decision 3)
+  const ids = (m.parts ?? []).filter((x) => x !== p).map(named), roots = (await P.fileTree(name)).map((f) => f.split('/')[0]);
+  const to = C.followName(label, C.nameBase(p), r.target.board?.id ?? r.target.device.part, [...ids, ...roots]);
+  let model = r.model;
+  if (to !== label) {
+    const rn = renameNode(model, p.id, to);
+    if (rn.error) throw new Error(rn.error);
+    model = rn.model;
+  }
+  // (its constraints: read where they were, written where its new board's format puts them)
+  const oldPath = nodeConstraintsPath({ id: label, kind: 'fpga', board: C.partBoard(p), variant: p.variant, module: p.module, constraints: p.constraints });
+  const text = (await P.fileTree(name)).includes(oldPath) ? await P.readFile(name, oldPath) : null;
+  await P.writeFile(name, BENCH_PATH, JSON.stringify(model, null, 2));
+  if (to !== label) H.say(...await H.moveFolder(label, to));
+  const now = model.parts.find((x) => x.id === p.id), at = (f) => (to !== label && f.startsWith(`${label}/`) ? to + f.slice(label.length) : f);
+  const path = at(C.constraintsFor(now.constraints ?? oldPath, r.target.device)), from = boardOf(p);
+  await constraints(P, name, r, { text, fromDevice: from?.device ?? null, from, top: now.module, path, oldPath: at(oldPath), label: to }, H);
+  // (its drawings' HDL in its new language, as its Properties' language does, #7192)
+  if (r.lang) H.say(...await H.afterLanguage(model, p.id));
+  return { device: to, constraints: path };
+}
+
+/** A single device's part `p` (on the bench `m`) changed as `r` (changedBenchPart's, its language the project's `wasLang`):
+ *  its bench, its target and language (`H.setSingle(r)`: Design Properties', set_design_properties'), its constraints:
+ *  { device (its folder's name), constraints (the project's file now, or null) }. */
+export async function changeSingle(P, name, m, p, r, H) {
+  const pj = await P.readProject(name), t = r.target;
+  H.say(...r.lines.filter((l) => !/: its language .+ now$/.test(l)));
+  const text = pj.constraints && (await P.fileTree(name)).includes(pj.constraints) ? await P.readFile(name, pj.constraints) : null;
+  const from = boardOf(p);
+  // (its part's language the project's, #7191: set by setSingle, with its drawings' HDL)
+  await P.writeFile(name, BENCH_PATH, JSON.stringify(C.withOldLanguage(r), null, 2));
+  H.say(...await H.setSingle(r));
+  const after = await P.readProject(name), label = deviceDir(after) ?? named(p);
+  // (a device on its own chip: setSingle's to say its pins, unless `H.chipLine`, the interface's: said here)
+  if (!t.board && !H.chipLine) return { device: label, constraints: after.constraints || null };
+  const path = after.constraints || `${deviceSub(after, 'constraints')}/top${constraintsExtOf(after.device)}`;
+  const was = pj.constraints ? C.movedPath(pj.constraints, deviceDir(pj), label) : path;
+  await constraints(P, name, r, { text, fromDevice: pj.device, from, top: after.top, path, oldPath: was, label }, H);
+  if (t.board && !r.same && !after.constraints && after.top) await P.updateProject(name, (x) => ({ ...x, constraints: path }));
+  return { device: label, constraints: (await P.readProject(name)).constraints || null };
+}
+
+/** A processor board's part `p` (on the bench `m`) changed as `r` (core/device-change-mcu.js changedProcessorPart's): the
+ *  bench, its folder with its new name, a single device project's board: { device, board }; an Error when its new name is
+ *  refused. */
+export async function changeProcessor(P, name, m, p, r, H) {
+  const label = named(p);
+  H.say(...r.lines);
+  let model = r.model;
+  if (r.name !== label) {
+    const rn = renameNode(model, p.id, r.name);
+    if (rn.error) throw new Error(rn.error);
+    model = rn.model;
+  }
+  await P.writeFile(name, BENCH_PATH, JSON.stringify(model, null, 2));
+  if (r.name !== label) H.say(...await H.moveFolder(label, r.name));
+  // (a single device project's board, its silinx.json's, core/processor-board.js processorBoardOf)
+  const pj = await P.readProject(name);
+  if (pj.board && pj.board === r.was.type) await P.updateProject(name, (x) => ({ ...x, board: r.board.id }));
+  const fw = model.parts.find((x) => x.id === p.id)?.firmware;
+  if (fw) H.say(`${r.name}: its program ${fw} kept`);
+  return { device: r.name, board: r.board.id };
+}
