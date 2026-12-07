@@ -3,7 +3,7 @@
 // project's, per project, in vhdlStandard: '2008' (none: VHDL-93, every project made before). A VHDL source's badge says
 // the project's standard: [VHDL-93] or [VHDL-2008].
 
-import { nodeOfPath } from './system-layout.js';
+import { nodeOfPath, nodeLangs } from './system-layout.js';
 
 /** The three choices, as New Project and Design Properties offer them, and the MCP takes them. */
 export const LANGUAGES = [['vhdl-93', 'VHDL-93'], ['vhdl-2008', 'VHDL-2008'], ['verilog', 'Verilog']];
@@ -125,7 +125,8 @@ export function fileStandard(pj, path, drawing = null, device = null) {
 export function pathDeviceLanguage(pj, sys, path) {
   const nodes = sys?.nodes ?? [], id = path ? nodeOfPath(path, nodes.map(n => n.id)) : null;
   const n = id ? nodes.find(x => x.id === id) : null;
-  return n?.kind === 'fpga' ? deviceLanguage(n, pj) : null;
+  // (an HDL's device: its kind's languages, #7746, as #6051 asks)
+  return n && nodeLangs(n.kind).includes('vhdl') ? deviceLanguage(n, pj) : null;
 }
 
 /** A files entry with the choice `id`'s standard: a VHDL file's own ('vhdl-93', 'vhdl-2008'); none for '' or Verilog. */
