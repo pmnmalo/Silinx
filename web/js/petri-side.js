@@ -14,7 +14,7 @@ import { signalNameField } from './signal-field.js';
 export function mountPetriSide(ctx) {
   const {
     opts, M, btn, commit, linkHost, netBody, nodeOf, placeOf, render, sel, selSection, status,
-    transOf, setSel
+    transOf, setSel, count = null
   } = ctx;
 
   let said = null;   // (the problems last said)
@@ -53,6 +53,7 @@ export function mountPetriSide(ctx) {
     selSection.replaceChildren();
     selSection.hidden = !sel();   // (nothing selected: nothing said, #2735)
     if (!sel()) { /* the net's fields only */ }
+    else if (count?.() > 1) selSection.append(h('h3', {}, `${count()} objects selected`));   // (several, #7707)
     else if (sel().kind === 'place') {
       const p = placeOf(sel().id);
       if (p) selSection.append(h('h3', {}, `Place ${p.name}`),
