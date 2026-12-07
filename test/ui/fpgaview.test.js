@@ -33,8 +33,9 @@ begin
 end rtl;
 `;
 
+// (its sources in the device's folder: the root's src/ is the bench's own since #7429, #7690)
 async function routedProject(name) {
-  await makeProject(env, { name, files: { 'src/top.vhd': TOP, 'src/sub.vhd': SUB }, top: 'top' });
+  await makeProject(env, { name, files: { 'xc3s250e/src/top.vhd': TOP, 'xc3s250e/src/sub.vhd': SUB }, top: 'top' });
   const build = path.join(env.server.workspace, name, 'build');
   await fs.mkdir(build, { recursive: true });
   await fs.writeFile(path.join(build, 'top.ncd'), 'NCD');
@@ -179,7 +180,7 @@ uiTest('FPGA view: chip, modules, a site\'s logic and connections, nets, clock n
 });
 
 uiTest('FPGA view: not placed and routed yet asks to run Implement Design (No: nothing opens); Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'NoRoute', files: { 'src/top.vhd': TOP, 'src/sub.vhd': SUB }, top: 'top' });
+  await makeProject(env, { name: 'NoRoute', files: { 'xc3s250e/src/top.vhd': TOP, 'xc3s250e/src/sub.vhd': SUB }, top: 'top' });
   await page.openProject('NoRoute');
   await page.menu('Tools', 'Implemented Design (FPGA View)');
   await page.waitDialog('View Implemented Design (FPGA)');

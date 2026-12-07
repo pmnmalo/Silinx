@@ -76,6 +76,18 @@ test('#7644 constraints: each format\'s own lines (UCF NET, XDC / SDC get_ports,
       'IO_LOC "press" 12;\nIO_PORT "press" IO_TYPE=LVCMOS33;\nIO_LOC "press[2]" 4;\nIO_LOC "enterx" 3;\n// IO_LOC "enter" 1;', 3],
   };
   for (const [ext, [text, want, n]] of Object.entries(cases)) assert.deepEqual(renameNetInConstraints(text, ext, 'enter', 'press'), { text: want, count: n }, ext);
+});
+
+test('#7694 constraints: the GateMate\'s CCF (NET / Pin_in / Pin_out / Pin_inout) and Quartus\'s QSF (-to, quoted or not) renamed too, a bus\'s bits, comments and longer names left', async () => {
+  const cases = {
+    ccf: ['Pin_in "enter" Loc = "IO_EB_B0" | PULLUP=true;\nNET "enter[1]" Loc = "IO_EB_B1";\npin_inout "enter" Loc = "IO_EB_B2";\nPin_out "enterx" Loc = "IO_EB_B3";\n# Pin_in "enter" Loc = "IO_EB_B4";',
+      'Pin_in "press" Loc = "IO_EB_B0" | PULLUP=true;\nNET "press[1]" Loc = "IO_EB_B1";\npin_inout "press" Loc = "IO_EB_B2";\nPin_out "enterx" Loc = "IO_EB_B3";\n# Pin_in "enter" Loc = "IO_EB_B4";', 3],
+    qsf: ['set_location_assignment PIN_A8 -to enter\nset_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to "enter[0]"\nset_location_assignment PIN_B8 -to enterx\n# set_location_assignment PIN_C8 -to enter',
+      'set_location_assignment PIN_A8 -to press\nset_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to "press[0]"\nset_location_assignment PIN_B8 -to enterx\n# set_location_assignment PIN_C8 -to enter', 2],
+  };
+  for (const [ext, [text, want, n]] of Object.entries(cases)) assert.deepEqual(renameNetInConstraints(text, ext, 'enter', 'press'), { text: want, count: n }, ext);
+  const { HAND_WRITTEN } = await import('../core/rename-signal-project.js');
+  for (const f of ['a.ccf', 'a.qsf', 'a.ucf', 'a.cst']) assert.ok(HAND_WRITTEN.test(f), f);
   // (a format with no rule: nothing)
   assert.deepEqual(renameNetInConstraints('enter', 'txt', 'enter', 'press'), { text: 'enter', count: 0 });
 });
