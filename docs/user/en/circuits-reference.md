@@ -187,7 +187,9 @@ as VHDL's `after` and Verilog's `#` on a continuous assignment, so the live simu
 
 Every module of the project is a part of the Circuit editor (#6839, `core/circuit-modules.js`): its Parts panel's first
 group, **Project modules**, has a row for each module (an HDL file's, a state diagram's, an ASM chart's, a Petri net's, a
-truth table's, a schematic's, another circuit's), its tip naming its file. The part is a chip of its own, a DIP: its
+truth table's, a schematic's, another circuit's), its tip naming its file; never the project's bench, which is the
+project itself, not a module: no circuit nor schematic holds it (placing one is refused, and a circuit holding one
+already is Check Circuit's error, #7780). The part is a chip of its own, a DIP: its
 inputs on its bottom row (pin 1 on its left), its outputs on its top row, a pin a bit (a vector port's bits each a pin,
 `seg[6]` … `seg[0]`, its declaration's order), its name on its body. It is made again whenever the project's sources
 change, so that it follows its module's ports; a module with an `inout` port has none. It is modelled by its module, as a
@@ -239,7 +241,7 @@ columns numbered, a CP132's middle 8 by 8 empty, an FG320's corners. An Intel pa
 (the 5CEBA4F23C7's F23, a 484-ball FBGA 22 by 22; the 10M50DAF484C7G's F484), is a ball grid too, its balls named as
 Quartus names them (`PIN_A8`…) and its kind in Part info (#6876); the MCP's `set_design_properties` takes such an ordering
 code as its part. Its pins are one step of the grid apart, so that a
-wire reaches each (the package's own pitch is not on the 0.1 inch grid). It is the bench's FPGA as a board is, on the bench alone:
+wire reaches each (the package's own pitch is not on the 0.1 inch grid). It is the bench's FPGA as a board is, on the bench and its circuits alone (#7716):
 placed on a circuit's bench it makes the project a single device of its device (#6906); taken off, the project stays a single device (its folder kept, its sources out of the project, asked first, #7588). Its pins are not simulated yet, and which are supplies is not said (the packages'
 pinouts are the makers' tables). The MCP's `circuit_parts` gives one by its type.
 

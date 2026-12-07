@@ -20,7 +20,13 @@ network), any node to any node:
 `bench.circ.json`, edited in the Circuit editor. Its board and instrument parts are the nodes (a part's label its
 node's id), its **cables** the links, drawn with the Cable tool; a part's Properties hold its node's settings and
 interfaces, a cable's its wiring pin by pin; the editor's **component view** draws the bench as blocks and links. Its
-processes are Check Bench, Simulate Bench, Emulate Bench, Implement Bench, Build All and Program All. There is no System
+processes are Check Bench, Simulate Bench, Emulate Bench, Implement Bench, Build All and Program All. The circuits the
+bench holds as chips (sub-circuits, at the project's root, in its `src/` or in its Library) may hold boards, chips and
+instruments too (#7716, `core/bench-flatten.js`): at any depth, they are nodes of the System as the bench's own are,
+their cables its links; a Library circuit placed several times gives each placement its own devices, named after it
+(`U1_uno`, its folder `U1_uno/`; nested, `U1_U3_uno`), one of the project's own is placed once, and a device's circuit
+holds none. Each such node carries its placement (`within`: `U1`, `U1/U3`), which the Design pane's row and
+`project_info` say: `U1_uno (Arduino Uno, in U1)`. The bench itself is never a module (#7780): no circuit holds it. There is no System
 document and no System editor any more (#6678); an old project's System document (`.sys.json`) is migrated onto its
 bench when it opens (#6477). Where this document says "the System", it is the one made from the bench
 (`core/bench-system.js`), in the model `core/system-doc.js` describes.
@@ -2177,7 +2183,9 @@ Systems are off in a release until it is stable (#5202): the site's root, the re
 release's checkout, its tag's commit) hide New Project's System (its card disabled, the reason said), the System examples,
 the processor boards' Board Types, the Design pane's Bench row of a multi-device project and its runs, and the MCP
 server refuses `new_project` kind system, `check_drawing` and `simulate` of a System with the same
-message. The development build (the site's `dev/`) and a checkout's local server (`npm start` at any other commit) have
+message. A second device is refused counting every device of the flattened bench (#7716, `core/bench-flatten.js`
+benchDeviceCount: the bench's, its sub-circuits' at any depth, a Library circuit's at each placement), a circuit holding
+devices placed on it too (`core/mode-parts.js` partModeRefusal): the Parts panel, a paste and `edit_circuit` alike. The development build (the site's `dev/`) and a checkout's local server (`npm start` at any other commit) have
 it, and so do the tests (`node --test`: core/build-channel.js `channelFromEnv`; `SILINX_CHANNEL=release` tests a
 release, `SILINX_CHANNEL=dev` runs a release's server with it).
 

@@ -27,8 +27,10 @@ no menu to change it.
 - **Single device**: its card asks the **Device Type**, FPGA, Arduino, PIC24, Raspberry Pi Pico, ESP32, micro:bit, STM32 or MSP430
   LaunchPad, and the settings page
   lists that type's boards (the ESP32's: the ESP32 DevKitC, the ESP32-C3-DevKitM-1 and the ESP32-S3-DevKitC-1). An FPGA board makes the FPGA project of every release before (start it empty or from any
-  FPGA example, blinky, pong, uart…). A processor board needs no FPGA field, and the project starts with a firmware that
-  blinks the board's LED
+  FPGA example, blinky, pong, uart…). A processor board needs no FPGA field, its language is your **Device Languages**
+  default (an Arduino's C or C++, a Pico's MicroPython or CircuitPython), and the project starts with its board alone on
+  its bench and a firmware that blinks the board's LED, a template that is yours to
+  change or delete
   (an assembly program for an Arduino, a MicroPython or CircuitPython one for a Pico, MicroPython for an ESP32; the
   PIC24 starts with none: its row's **Add Source** makes its `main.c`, XC16's starter, an assembly `.s` or a header, or
   imports its `.c`, `.h`, `.s`, `.asm` or `.hex`), or from one of its Device Type's examples: the FPGA examples' designs, the same behaviour on the board's own LEDs,
@@ -74,9 +76,17 @@ no menu to change it.
 
 Systems, and with them the processor boards, are in the development build until they are stable.
 
-In every project, boards, chips, shields and instruments go on the project's bench (`bench.circ.json`) alone. A circuit
-inside a device, such as an FPGA design's module (breadboard-fpga's), offers none of them in its Parts panel and refuses
-one pasted into it. One already there stays, and its Check Circuit warns of it.
+In every project, boards, chips, shields and instruments go on the project's bench (`bench.circ.json`) and in the
+circuits it holds: a circuit at the project's root, in its `src/` or in its Library (`lib/`) offers them in its Parts
+panel too, and placed on the bench as a chip (a sub-circuit, at any depth), its devices are the project's, each with its
+row in the Design pane: `U1_uno (Arduino Uno, in U1)`. A Library circuit may be placed as many times as wanted, each
+placement's devices named after it (`U1_uno`, `U2_uno`); one of the project's own once only (the Parts panel no longer
+offers it, a second one pasted is refused, saying to move it to the Library) ([Systems](systems.md)). A circuit inside a
+device, such as an FPGA design's module (breadboard-fpga's), offers none of them in its Parts panel and refuses one
+pasted into it, nor a circuit holding devices. One already there stays, and its Check Circuit warns of it.
+
+The project's bench is the project itself, never a module: a circuit's Parts panel does not list it among the project's
+modules, and no circuit nor schematic can hold it.
 
 ## The bench's devices: their settings, languages and tops
 
@@ -123,14 +133,15 @@ Open the project's bench (double-click the project's row in the Design pane) and
 
 - **Place a board or a chip on a circuit's bench** and the project becomes a single device: its board is the one
   placed (a chip: its device), and its constraints file is written from the board's pins.
-- **Place a bare chip**: the Parts panel's **Chips** group (the bench's alone, as the Boards) has every FPGA the
+- **Place a bare chip**: the Parts panel's **Chips** group (the bench's and its circuits', as the Boards) has every FPGA the
   toolchains support, in each of its packages, and an ATmega328P, an RP2040 and an MSP430G2553. A chip is a device of
   its own, named after its part (`xc3s250e`, `atmega328p`), its row in the Design pane naming its chip; a
   microcontroller's runs as the board it is the microcontroller of (an Arduino Uno's, a Pico's, an MSP-EXP430G2ET's),
   each of its pins that board's pin (the ATmega328P's PB5 the Uno's D13).
 - **Place a second device** and it becomes a multi-device project: its first device's files move into that device's
   folder (`fpga/`), and the bench is its System. Cable the devices there. (Multi-device projects are in the development
-  build only.)
+  build only: in a release a second device is refused, counting every device of the bench, those inside the circuits it
+  holds too, and a circuit holding devices placed on it.)
 - **Delete a device** (**Delete** on its row in the Design pane or on its part in the Circuit editor, or the Delete
   key): when its folder holds sources, a question names them first. They leave the project (no longer compiled, its top
   module and test bench unset with them), but its folder stays on the disk and in the Files view, nothing deleted; the
