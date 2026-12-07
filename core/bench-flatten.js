@@ -5,7 +5,7 @@
 // its cables. A sub-circuit of the Library (lib/) may be placed several times, each placement's devices named after it
 // (U1's F1: U1_F1, its folder U1_F1/); one elsewhere once only, its devices keeping their names (a second placement
 // left out, said). Read by core/system-doc.js readSystem (the two import each other, neither at load time). Isomorphic module.
-import { benchPartDef, isNodePart, linkEnd } from './system-doc.js';
+import { benchPartDef, isNodePart, linkEnd, BENCH_PATH } from './system-doc.js';
 
 const lc = (s) => String(s ?? '').toLowerCase();
 const MODULE = /^module:/i;
@@ -97,4 +97,19 @@ export function subCircuitRefusal(type, m, path, circuits = {}, { inBench = true
   if (/^lib\//i.test(String(path ?? ''))) return `${who}: it holds devices and is not in the Library: a Library circuit places it once for each of its placements; move it to the Library first`;
   const at = Object.entries(all).flatMap(([f, x]) => (modelOf(x)?.parts ?? []).filter((p) => lc(p.type) === `module:${name}`).map((p) => `${p.label || p.id} in ${f}`));
   return at.length ? `${who}: it holds devices and is placed already (${at.join(', ')}): move it to the Library to place it again` : null;
+}
+
+/**
+ * The devices of the project's flattened bench once a part of `type` is placed in the circuit `m` at `path` (#7716, a
+ * release's single device, #5202): the bench's and its sub-circuits' at any depth, each placement's; a circuit not on the
+ * bench (yet) counted with the bench's own. `circuits`: the project's ({ path: text or model }, its bench's among them).
+ */
+export function benchDeviceCount(type, m, path, circuits = {}, { defOf = benchPartDef } = {}) {
+  const m2 = { name: 'circuit', ...m, parts: [...(m?.parts ?? []), { id: '\u0000new', type, x: 0, y: 0 }] }, all = { ...circuits, [path]: m2 };
+  const benchOf = (cs) => modelOf(cs[BENCH_PATH]) ?? { name: 'bench', parts: [] };
+  const devices = (x) => (x?.parts ?? []).filter((p) => isNodePart(defOf(p.type))).length;
+  const flat = (cs) => devices(flattenBench(benchOf(cs), cs, { defOf }).model);
+  // (the bench itself, or a circuit on it: the flattened bench's; one not on it, its own beside the bench's)
+  const after = flat(all), before = flat(circuits);
+  return path === BENCH_PATH || after > before ? after : before + devices(m2);
 }

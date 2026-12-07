@@ -12,7 +12,8 @@ import { fileDevices, shownSystem } from './design-system.js';
 import { modeOf } from '/core/project-mode.js';
 import { ownBench as isOwnBench } from '/core/project-kind.js';
 import { partModeRefusal, benchPlace } from '/core/mode-parts.js';
-import { subCircuitRefusal } from '/core/bench-flatten.js';
+import { subCircuitRefusal, benchDeviceCount } from '/core/bench-flatten.js';
+import { systemsOn } from '/core/build-channel.js';
 import { writeSystem, isSystemFile, readSystem, BENCH_PATH } from '/core/system-doc.js';
 import { deviceDir } from '/core/import-source.js';
 import { modulesFromLibrary } from '/core/schdoc.js';
@@ -475,7 +476,12 @@ export async function openCircuit(path) {
         // (a System's bench: its cables; a board placed on it, its node written in the System, #6328)
         // (the boards, shields and instruments its project's mode allows, #6590: core/mode-parts.js)
         // (the bench's and its circuits' alone hold a board, #6809, #7716; a circuit holding devices out of the Library placed once)
-        partRefusal: (type, m) => { const here = benchPlace(path, S.project); return partModeRefusal(modeOf(S.project), type, m, path, { inBench: here }) ?? subCircuitRefusal(type, m, path, designState.viewTexts || {}, { inBench: here }); },
+        partRefusal: (type, m) => {
+          const here = benchPlace(path, S.project), texts = designState.viewTexts || {};
+          // (a release's single device counted on the flattened bench, #5202, #7716)
+          const devices = systemsOn() ? null : benchDeviceCount(type, m, path, texts);
+          return partModeRefusal(modeOf(S.project), type, m, path, { inBench: here, devices }) ?? subCircuitRefusal(type, m, path, texts, { inBench: here });
+        },
         // (a device deleted from the bench: its sources asked about, one command, #7570)
         deleteDevices: path === BENCH_PATH ? (ids) => import('./device-remove-ui.js').then((r) => r.deleteDevices(ed, ids)) : null,
         openModule: (mod) => import('./module-open.js').then((r) => r.openModuleOfChip(mod)),   // (a module's chip double-clicked, #7621)

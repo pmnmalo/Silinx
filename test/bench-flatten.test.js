@@ -106,3 +106,31 @@ test('#7716 a circuit holding devices placed: never in a device\'s circuit; out 
   // (a circuit with no device, another module, another part: no rule)
   assert.deepEqual(['module:logic', 'module:missing', 'led'].map((t) => subCircuitRefusal(t, bench(at('U1', t)), 'basys2/src/c.circ.json', circuits, { inBench: false })), [null, null, null]);
 });
+
+test('#7716 #5202 a release\'s single device counted on the flattened bench: a sub-circuit\'s devices, a Library one\'s each placement', async () => {
+  const { benchDeviceCount } = await import('../core/bench-flatten.js');
+  const { partModeRefusal } = await import('../core/mode-parts.js');
+  const { setBuildChannel, buildChannel } = await import('../core/build-channel.js');
+  const one = (name) => circ(name, [at('X1', 'arduino-uno', 0, 0, 'uno')]);
+  const circuits = { 'bench.circ.json': bench(), 'src/station.circ.json': one('station'), 'lib/kit.circ.json': one('kit'), 'src/empty.circ.json': circ('empty', []) };
+  // (the bench empty: its first device anywhere; a circuit holding one placed once)
+  assert.equal(benchDeviceCount('arduino-uno', bench(), 'bench.circ.json', circuits), 1);
+  assert.equal(benchDeviceCount('module:station', bench(), 'bench.circ.json', circuits), 1);
+  assert.equal(benchDeviceCount('arduino-uno', circ('empty', []), 'src/empty.circ.json', circuits), 1);
+  // (a second: a board beside a placed station, a Library kit placed twice, a board in a placed circuit, one in a circuit
+  // not placed beside the bench's)
+  assert.equal(benchDeviceCount('arduino-uno', bench(at('U1', 'module:station')), 'bench.circ.json', circuits), 2);
+  assert.equal(benchDeviceCount('module:kit', bench(at('U1', 'module:kit')), 'bench.circ.json', circuits), 2);
+  const placed = { ...circuits, 'bench.circ.json': bench(at('U1', 'module:station')) };
+  assert.equal(benchDeviceCount('terminal', one('station'), 'src/station.circ.json', placed), 2);
+  assert.equal(benchDeviceCount('arduino-uno', circ('empty', []), 'src/empty.circ.json', placed), 2);
+  const was = buildChannel();
+  setBuildChannel('release');
+  try {
+    const why = (title) => `${title}: a second device makes a multi-device project: Systems are not in this release yet: it is in the development build (the site's dev/) until it is stable.`;
+    assert.equal(partModeRefusal('circuit', 'module:kit', bench(at('U1', 'module:kit')), 'bench.circ.json', { devices: 2 }), why('module:kit'));
+    assert.equal(partModeRefusal('circuit', 'chip:atmega328p-pdip28', bench(at('U1', 'module:station')), 'bench.circ.json', { devices: 2 }), why('ATMEGA328P PDIP28'));
+    assert.equal(partModeRefusal('circuit', 'module:station', bench(), 'bench.circ.json', { devices: 1 }), null);
+    assert.equal(partModeRefusal('circuit', 'led', bench(at('U1', 'module:station')), 'bench.circ.json', { devices: 1 }), null);
+  } finally { setBuildChannel(was); }
+});
