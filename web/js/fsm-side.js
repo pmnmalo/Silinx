@@ -20,7 +20,7 @@ import { lockFields } from './lock-fields.js';
 /** { renderSide } of an FSM editor (M(), sel(): its current model and selection; setSel(s) selects). */
 export function mountSide(ctx) {
   const { M, sel, setSel, selSection, machineBody, machineSection = machineBody, btn, stateById, transById, encOf, commit,
-    readOnly = false, locked = () => readOnly, render, updateToolbar, flash = () => {}, renameSignal = null, say = () => {} } = ctx;
+    readOnly = false, locked = () => readOnly, render, updateToolbar, flash = () => {}, renameSignal = null, say = () => {}, count = null } = ctx;
 
   const field = (label, input, hintText) => h('label', { class: 'asm-field' }, h('span', { class: 'asm-label' }, label), input, hintText ? h('span', { class: 'asm-fhint' }, hintText) : null);
   const input = (value, onchange, { cls = '', ph = '', key = null, title = null } = {}) => {
@@ -69,6 +69,7 @@ export function mountSide(ctx) {
     selSection.hidden = !sel();
     machineSection.hidden = !!sel();
     if (!sel()) return;
+    if (count?.() > 1) { selSection.append(h('h3', {}, `${count()} objects selected`)); return; }   // (several, #7707)
     // (each field writes to the object of the model as it is now: a commit makes the model anew, and an object read
     // when the panel was drawn is no longer in it after the first key, #3763)
     if (sel().type === 'state') {

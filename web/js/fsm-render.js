@@ -98,7 +98,7 @@ export function mountRender(ctx) {
 
   // ---------------------------------------------------------------------------- rendering
   function render() {
-    const { M, sel, diags, sim, destroyed } = state();
+    const { M, sel, diags, sim, destroyed } = state(), picked = state().picked ?? ((t) => sel?.type === t.kind && sel.id === t.id);   // (each item selected, #7707)
     if (destroyed) return;
     const bad = new Map();
     for (const d of diags) for (const id of [d.state, d.transition].filter(Boolean)) if (d.severity !== 'info' && bad.get(id) !== 'error') bad.set(id, d.severity);
@@ -108,7 +108,7 @@ export function mountRender(ctx) {
     for (const t of M.transitions) {
       const g = geom(t);
       if (!g) continue;
-      const isSel = sel?.type === 'trans' && sel.id === t.id;
+      const isSel = picked({ kind: 'trans', id: t.id });
       const cls = ['fsm-edge', isSel ? 'sel' : '', bad.get(t.id) ? (bad.get(t.id) === 'error' ? 'err' : 'warn') : '', hot === t.id ? 'hot' : ''].filter(Boolean).join(' ');
       const st = styleOf('trans', t), k = (st.fontSize ?? 12) / 12;
       const marker = isSel ? `${uid}-arr-sel` : hot === t.id ? `${uid}-arr-hot` : st.stroke && !bad.get(t.id) ? markerOf(st.stroke) : `${uid}-arr`;
@@ -130,7 +130,7 @@ export function mountRender(ctx) {
     drawSvgBarsIn(gEdges, '.fsm-label');   // (the Engineering notation's bars: lines over their letters, #4484)
     for (const s of M.states) {
       const r = radiusOf(s);
-      const isSel = sel?.type === 'state' && sel.id === s.id;
+      const isSel = picked({ kind: 'state', id: s.id });
       const cls = ['fsm-state', isSel ? 'sel' : '', s.id === M.initial ? 'initial' : '', bad.get(s.id) ? (bad.get(s.id) === 'error' ? 'err' : 'warn') : '', sim?.state === s.id ? 'current' : ''].filter(Boolean).join(' ');
       const st = styleOf('state', s);
       const grp = sv('g', { class: cls, 'data-state': s.id, transform: `translate(${s.x},${s.y})`,

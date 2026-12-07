@@ -17,9 +17,10 @@ const same = (a, b) => a.kind === b.kind && a.id === b.id;
  * selects (a click, else); `cls` the band's own class.
  */
 export function mountDrawingSelect({ sel, setSel, world, inBox, moveBy, scale = 1, min = 0.2, cls = '' }) {
-  let rest = [];   // (the items selected besides sel(), none when it is null)
-  const items = () => (sel() ? [sel(), ...rest] : []);
-  const set = (first, more = []) => { setSel(first); rest = first ? more.filter((x) => !same(x, first)) : []; };
+  let rest = [], first0 = null;   // (the items selected besides sel(), none when it is null; the first one set with them)
+  // (the editor's sel() set by itself to another item, a click's, an undo's: that one alone)
+  const items = () => { const s = sel(); if (!s || !first0 || !same(s, first0)) rest = []; return s ? [s, ...rest] : []; };
+  const set = (first, more = []) => { setSel(first); first0 = first; rest = first ? more.filter((x) => !same(x, first)) : []; };
   const toggle = (t) => {
     const all = items(), on = all.some((x) => same(x, t));
     const next = on ? all.filter((x) => !same(x, t)) : [...all, t];
