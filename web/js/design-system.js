@@ -85,6 +85,8 @@ const BENCH_NODE = { nodes: [{ id: 'bench', kind: 'circuit', circuit: BENCH_PATH
  *  instruments' left out (a node on a board, or a device's own chip); [] for another project. */
 // a device's own chip's meta (#7657): its part and package, XC3S250E CP132
 const chipMeta = (chip) => String(chip).toUpperCase().replace(/-([A-Z]+\d+[A-Z]*)$/, ' $1');
+// a row's meta from its words (its board's, its chip's) and its placement in a sub-circuit of the bench (in U1, #7716)
+const metaOf = (base, n) => { const t = [base, n.within ? `in ${n.within}` : ''].filter(Boolean).join(', '); return t ? `(${t})` : ''; };
 export const systemDevices = () => (systemProject() ? shownNodes().nodes.filter(n => n.board || n.device || n.chip).map(n => n.id) : []);   // (a chip's too, #7657)
 
 /** The folder of the open multi-device project's first microcontroller node (#5488: its id), or null. */
@@ -263,8 +265,8 @@ function systemRow(treeItem, select, project = null) {
   const lone = rows.kind === 'node' ? nodes.filter(n => n.files?.includes(BENCH_PATH) && !assemblies.some(a => a.node === n.id)).flatMap(n => n.files) : [];
   const single = rows.board ? nodes.find(n => n.id === rows.board) : null;
   // (a single device project's board opens its program, not the System, #6314: its first row's, a source before its firmware)
-  // (its meta its chip's first: a microcontroller's bare chip is its board's node, #7662)
-  const nodeRow = (n, cls) => { const it = treeItem({ label: n.id, meta: n.chip ? `(${chipMeta(n.chip)})` : n.board ? `(${boardName(n)})` : '', ico: NODE_ICON[n.kind] || 'system', open: true, key: `node:${f}:${n.id}`, cls, tags: sourceTags(n, n.id), badges: langBadge(n, n.vhdlStandard, (e) => nodeMenu(e, n)),
+  // (its meta its chip's first: a microcontroller's bare chip is its board's node, #7662; in a sub-circuit, where, #7716)
+  const nodeRow = (n, cls) => { const it = treeItem({ label: n.id, meta: metaOf(n.chip ? chipMeta(n.chip) : n.board ? boardName(n) : '', n), ico: NODE_ICON[n.kind] || 'system', open: true, key: `node:${f}:${n.id}`, cls, tags: sourceTags(n, n.id), badges: langBadge(n, n.vhdlStandard, (e) => nodeMenu(e, n)),
     onSelect: () => select(nodeSel(f, n)),
     // (its part on the bench, selected and shown, #7569)
     onOpen: () => import('./device-menu.js').then(m => m.deviceProperties(n)), onContext: e => nodeMenu(e, n) }); return it; };
@@ -354,7 +356,7 @@ const moduleFile = name => designState.modules?.find(m => m.name === name)?.file
 // disabled, its tip why. web/js/processes.js draws it.
 /** A node's row's name and meta in a task's tree, as the Design pane's row's (#7660): { label: uno, meta: (Arduino Uno),
  *  hier } (hier: a hierarchy's row, no status before its icon, web/js/processes.js). */
-export const nodeNamed = n => ({ label: n.id, ...(n.board ? { meta: `(${boardName(n)})` } : {}), hier: true });
+export const nodeNamed = n => ({ label: n.id, ...(n.board || n.within ? { meta: metaOf(n.board ? boardName(n) : '', n) } : {}), hier: true });
 
 /**
  * The tree of the task `task` ('sim', 'emu', 'impl') of the open project, or null (no System read): `runs` the System

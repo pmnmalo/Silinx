@@ -65,7 +65,11 @@ test('#7716 edit_circuit in the bench\'s circuits: devices named and cabled; a c
   const uno = await call('edit_circuit', { project: 'se', path: 'fpga/x.circ.json', operations: [{ op: 'add', type: 'arduino-uno', at: [0, 0] }] });
   assert.deepEqual([uno.error, uno.text], [true, "edit_circuit: operation 0 (add): Arduino Uno: only the project's bench (bench.circ.json) and its circuits hold boards, shields and instruments, not a device's circuit (x.circ.json) (nothing written)"]);
   // (the System: each placement's devices, the Library's named after it)
-  assert.deepEqual((await ok('project_info', { project: 'se' })).data.nodes.map((n) => n.id), ['esp', 'fpga', 'U1_uno', 'U1_term', 'U2_uno', 'U2_term', 'esp32', 'bench']);
+  const info = await ok('project_info', { project: 'se' });
+  assert.deepEqual(info.data.nodes.map((n) => [n.id, n.within ?? null]), [['esp', null], ['fpga', null], ['U1_uno', 'U1'], ['U1_term', 'U1'], ['U2_uno', 'U2'], ['U2_term', 'U2'], ['esp32', 'U3'], ['bench', null]]);
+  // (its text says where each is, as the Design pane's row's meta)
+  assert.match(info.text, /U1_uno \(mcu, arduino-uno, in U1; U1_uno\/: 0 file\(s\)\)/);
+  assert.match(info.text, /esp32 \(mcu, esp32-devkitc, in U3; esp32\/: 0 file\(s\)\)/);
 });
 
 test('#7716 #5202 a release: a circuit holding a device placed on a bench holding one already refused, the flattened bench counted', async () => {

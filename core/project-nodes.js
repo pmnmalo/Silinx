@@ -21,6 +21,7 @@ const shown = (n, tree) => {
   const inFolder = nodeFilesOf(tree, n.id);
   return { id: n.id, kind: n.kind, board: n.board ?? null, ...(n.variant != null ? { variant: n.variant } : {}), ...(n.device ? { device: n.device } : {}),
     ...(n.chip ? { chip: n.chip } : {}),   // (a device's own chip, #6840, #7657: its part and package, xc3s250e-cp132)
+    ...(n.within ? { within: n.within } : {}),   // (a sub-circuit's device, #7716: its placement on the bench, U1)
     module: n.kind === 'fpga' || n.kind === 'design' ? n.module ?? null : null, ...(n.lang != null ? { lang: n.lang } : {}),
     // (its language's details, which its badge says, #7544: an FPGA's VHDL standard, a Python board's runtime)
     ...(n.vhdlStandard != null ? { vhdlStandard: n.vhdlStandard } : {}), ...(n.runtime != null ? { runtime: n.runtime } : {}),
@@ -42,7 +43,7 @@ function withDefaultLanguage(n, pj, parts) {
 }
 
 /** A project's nodes: { system (its System document's path, or null), nodes: [{ id, kind, implicit?, board, variant?,
- *  device?, chip? (a device's own chip, #7657), module, lang, vhdlStandard?, runtime?, langDefault? (#7629: an FPGA's language the project's, none of its own), files, folder and inFolder (a System's node: its folder, the files in it, #5488) }], owned (the files a node uses, shown under it, not among the project's other rows), error
+ *  device?, chip? (a device's own chip, #7657), within? (a sub-circuit's device's placement, #7716), module, lang, vhdlStandard?, runtime?, langDefault? (#7629: an FPGA's language the project's, none of its own), files, folder and inFolder (a System's node: its folder, the files in it, #5488) }], owned (the files a node uses, shown under it, not among the project's other rows), error
  *  (its System document unreadable, or null) }. `files` the project's paths (its file tree), `texts` their texts (the
  *  System document's at least). A multi-device project with no System document, or one that cannot be read, has no node. */
 export function projectNodes(pj, { files = [], texts = {} } = {}) {

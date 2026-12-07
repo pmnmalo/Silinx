@@ -283,13 +283,17 @@ export const nodeIdError = id => `'${id}' is not a node's id: a letter, then let
 
 /** A System document's text read: { system } or { error } (not JSON, not a System, a newer version, a node's id that is
  *  no identifier). A bench's: `circuits` the project's circuits ({ path: text }), its sub-circuits' devices among its
- *  nodes (#7716, core/bench-flatten.js). */
+ *  nodes (#7716, core/bench-flatten.js), each with its placement on the bench (`within`: U1, U1/U3). */
 export function readSystem(text, { path = BENCH_PATH, project = null, circuits = null } = {}) {
   let m;
   try { m = JSON.parse(text); } catch (e) { return { error: `not a System document: ${e.message}` }; }
   // (a bench-only project's System: its bench's, #6433)
   // (its sub-circuits' devices its own, #7716: `circuits` the project's circuits, { path: text })
-  if (m?.format === 'silinx-circuit' && Array.isArray(m.parts)) return readBench(circuits ? flattenBench(m, circuits).model : m, path, project);
+  if (m?.format === 'silinx-circuit' && Array.isArray(m.parts)) {
+    const f = circuits ? flattenBench(m, circuits) : null, r = readBench(f?.model ?? m, path, project);
+    // (a sub-circuit's device: its placement on the bench, `within`, U1 or U1/U3, its row's meta, #7716)
+    return f && r.system ? { system: { ...r.system, nodes: r.system.nodes.map((n) => (f.within[lc(n.id)] ? { ...n, within: f.within[lc(n.id)] } : n)) } } : r;
+  }
   if (!m || typeof m !== 'object' || Array.isArray(m) || m.format !== SYSTEM_FORMAT) return { error: `not a System document (its format is not '${SYSTEM_FORMAT}')` };
   if (!Number.isInteger(m.version) || m.version < 1) return { error: 'not a System document (no version)' };
   if (m.version < SYSTEM_VERSION) return { error: OLD_SYSTEM };

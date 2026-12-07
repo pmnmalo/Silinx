@@ -1,7 +1,8 @@
 // UI (#7716): the bench's circuits hold devices (core/mode-parts.js benchPlace, core/bench-flatten.js subCircuitRefusal):
 // a Library circuit's Parts panel offers the boards; a device's circuit offers neither the boards nor a circuit holding
 // devices (its other modules still); a circuit holding devices out of the Library, placed on the bench already, is not
-// offered again, and pasted there it is refused with its words in the console. In English and in Portuguese.
+// offered again, and pasted there it is refused with its words in the console; the Design pane's row of a sub-circuit's
+// device says where it is ((Arduino Uno, in U1)). In English and in Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -56,6 +57,28 @@ for (const lang of ['en', 'pt']) {
       await page.waitFor((w) => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent.includes(w)), [said], { what: 'the refusal' });
       assert.equal(await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts.length), was);
       assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /WARNING|ERROR/.test(l)), [`WARNING: bench.circ.json: ${said}`]);
+    } finally {
+      if (lang === 'pt') await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
+    }
+  });
+}
+
+for (const lang of ['en', 'pt']) {
+  uiTest(`#7716 the Design pane: a sub-circuit's device's row says where it is, (Arduino Uno, in U1) (${lang})`, E, async (page) => {
+    const name = `SubRows${lang}`;
+    await makeProject(env, { name, template: 'uart-fpga-esp32', files: files('lib', 'kit') });
+    const bench = await env.server.api('GET', `/api/projects/${name}/file?path=bench.circ.json`);
+    const m = JSON.parse(typeof bench === 'string' ? bench : bench.text);
+    await env.server.api('PUT', `/api/projects/${name}/file?path=bench.circ.json`, JSON.stringify({ ...m, parts: [...m.parts, { id: 'U1', type: 'module:kit', x: 0, y: 200 }, { id: 'U2', type: 'module:kit', x: 0, y: 240 }] }, null, 2));
+    await page.openProject(name);
+    if (lang === 'pt') await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
+    try {
+      await page.leftTab('design');
+      const meta = (id) => page.eval((n) => [...document.querySelectorAll('#hier .row')].find((r) => r.textContent.startsWith(n))?.querySelector('.meta')?.textContent ?? null, id);
+      await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((r) => r.textContent.includes('U2_uno')), [], { what: 'the sub-circuits\' devices\' rows' });
+      const at = lang === 'pt' ? 'em' : 'in';
+      assert.deepEqual([await meta('U1_uno'), await meta('U2_uno')], [`(Arduino Uno, ${at} U1)`, `(Arduino Uno, ${at} U2)`]);
+      assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /WARNING|ERROR/.test(l)), []);
     } finally {
       if (lang === 'pt') await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
     }
