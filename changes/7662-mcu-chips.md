@@ -12,5 +12,6 @@ In detail:
   MSP430G2553 an MSP-EXP430G2ET's: its language, its firmware, its build, its emulator; core/system-doc.js partNodeKind,
   benchPartDef), each of its pins that board's pin (PB5 the Uno's D13, core/system-circuit.js), its supply's, crystal's
   and reset's not simulated. Placed on a bench, it is named after its part (atmega328p), its Design pane row naming its
-  chip. The MCP's `edit_circuit` adds one the same. The other microcontrollers' chips (a PIC24, an STM32, an nRF52, an
-  ESP32's module) are left for later. Tests: mcu-chips (unit), mcp-chips, the UI test chips-group.
+  chip. Their pins' tables are loaded when first used, a chip drawn or listed (core/mcu-chip-index.js, the small index the
+  bench's reader needs; the page's start-up as it was). The MCP's `edit_circuit` adds one the same. The other microcontrollers' chips (a PIC24, an STM32, an nRF52, an
+  ESP32's module) are left for later. Tests: mcu-chips and mcu-chip-index (unit), mcp-chips, the UI test chips-group.

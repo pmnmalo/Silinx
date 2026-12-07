@@ -21,6 +21,7 @@ import { attachSymbolTip, hideSymbolTip, TIP_W, TIP_H } from './symbol-tip.js';
 import { systemsOn } from '/core/build-channel.js';
 import { hasLibraryParts } from './part-library-key.js';
 import { CHIP_TYPES } from '/core/chip-parts.js';
+import { loadMcuChips } from '/core/mcu-chip-index.js';
 
 const CHIPS = 'Chips';
 const GROUPS = [['Breadboards', ['breadboard-half', 'breadboard-full']], ['Power', ['supply', 'pull-up', 'pull-down']],
@@ -264,7 +265,13 @@ export function mountCircuitParts({ root, tool, setTool, importKicad = null, bro
   // drawings, 22,000 elements of the page's 27,000, drawn at once as a circuit opened made the page's first layout a second
   // long; till then an empty preview of its size)
   const near = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver((es) => {
-    for (const e of es) if (e.isIntersecting) { near.unobserve(e.target); e.target.replaceWith(preview(e.target.dataset.part)); }
+    for (const e of es) {
+      if (!e.isIntersecting) continue;
+      near.unobserve(e.target);
+      // (a microcontroller chip's, its pins loaded first, #7662)
+      const t = e.target.dataset.part;
+      if (partDef(t).loading) loadMcuChips().then(() => e.target.replaceWith(preview(t))); else e.target.replaceWith(preview(t));
+    }
   }, { root: list, rootMargin: '400px 0px' });
   const thumbnail = (t) => {
     if (!near || !['board', 'node', 'chip'].includes(partDef(t).kind)) return preview(t);   // (a chip's too, #7658)

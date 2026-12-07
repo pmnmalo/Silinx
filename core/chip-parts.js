@@ -4,7 +4,7 @@
 // a QFN's, a BGA's), chip:<part>-<package>; the Circuit editor's Parts panel's Chips group. Isomorphic module.
 import { PARTS } from './devices.js';
 import { chipType, packageForm } from './circuit-parts.js';
-import { MCU_CHIP_TYPES } from './mcu-chips.js';
+import { MCU_CHIP_TYPES } from './mcu-chip-index.js';
 
 /** The chips' part types: the FPGAs', the devices' order, each one's packages in its order; then the microcontrollers'
  *  (#7662, core/mcu-chips.js). */

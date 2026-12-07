@@ -33,7 +33,7 @@ import { isName } from './ident.js';
 import { nodeLangs, baseLang, langError } from './system-layout.js';
 import { normalUsb } from './usb-id.js';
 import { RP2040_RUNTIMES } from './rp2040-firmware.js';
-import { mcuChipPart } from './mcu-chips.js';
+import { MCU_CHIP_BOARDS } from './mcu-chip-index.js';
 
 export const SYSTEM_FORMAT = 'silinx-system';
 // (version 2, #5488: a node a folder of the project, its files in `<id>/`; version 1's projects, their files in src/ and
@@ -479,7 +479,7 @@ export function benchPartDef(type) {
   const t = String(type ?? '');
   if (mcuBoard(t)) return { kind: 'board', board: t };
   // (a microcontroller's chip, #7662: its board's)
-  if (/^chip:[a-z0-9][a-z0-9-]*-[a-z]+\d+[a-z]*$/i.test(t)) return { kind: 'chip', ...(mcuChipPart(t) ? { board: mcuChipPart(t).board } : {}) };
+  if (/^chip:[a-z0-9][a-z0-9-]*-[a-z]+\d+[a-z]*$/i.test(t)) return { kind: 'chip', ...(MCU_CHIP_BOARDS[t.toLowerCase()] ? { board: MCU_CHIP_BOARDS[t.toLowerCase()] } : {}) };
   const f = /^fpga-(.+)$/.exec(t);
   if (f) return { kind: 'board', board: f[1] };
   const node = Object.keys(INSTRUMENT_PARTS).find((k) => INSTRUMENT_PARTS[k] === t);
