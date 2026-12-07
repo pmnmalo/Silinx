@@ -115,6 +115,14 @@ uiTest('#5494 the Pico on a System\'s bench: placed from the Parts panel, its .p
   await pressPart(page, pico.id);
   assert.deepEqual(await menu(page), [['UART0 (UART)', false], ['UART1 (UART)', false]]);
   await choose(page, 'UART0 (UART)');
+  // (#7673: the terminal pressed while its placement's reload is still to come, as on a slow machine: its node not yet the
+  // project's; the menu once the reload is done, not "T1 is no board of the bench")
+  await page.eval(async () => {
+    const [{ filesState }, { designState: ds }] = await Promise.all([import('/js/state-files.js'), import('/js/state-design.js')]);
+    const was = ds.viewTexts, m = JSON.parse(was['bench.circ.json']);
+    ds.viewTexts = { ...was, 'bench.circ.json': JSON.stringify({ ...m, parts: m.parts.filter((p) => p.id !== 'T1') }) };
+    filesState.reloadChain = new Promise((r) => setTimeout(() => { ds.viewTexts = was; r(); }, 300));
+  });
   await pressPart(page, tm.id);
   assert.deepEqual(await menu(page), [['serial (UART)', false]]);
   await choose(page, 'serial (UART)');

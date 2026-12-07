@@ -49,6 +49,8 @@ export function mountCircuitCables({ M, bench, applyEdit, setTool, status }) {
     const b = ctx(), p = t?.kind === 'part' ? M().parts.find((x) => x.id === t.id) : null;
     if (!b) return false;
     const n = p && isBoard(p.type) ? nodeOf(b, p) : null;
+    // (a board just placed: its node the project's once its reload is done, #7673: the menu then, not a refusal)
+    if (!n && p && isBoard(p.type) && b.settled && !e.settled) { b.settled().then(() => click(t, { clientX: e.clientX, clientY: e.clientY, settled: true })); return true; }
     if (!n) { status(p ? `${p.id} is no board of the bench: a cable joins two boards' interfaces` : 'Cable: click a board on the bench', true); return true; }
     const ifaces = n.interfaces ?? [];
     if (!ifaces.length) { status(`${n.id} has no interface to join: add one in its Properties`, true); return true; }
