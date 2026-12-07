@@ -37,12 +37,17 @@ export function benchPlace(path, pj = null) {
 /** Why a part of `type` cannot be placed on a circuit `m` (its model: its parts) of a project, or null (#6906: no mode
  *  refuses a part, the bench deciding what the project is, core/bench-shape.js; `mode` kept for its callers, read no
  *  more). `path`: the circuit's (#6809: its bench's alone holds a board), unknown when null. A second device, a
- *  multi-device project's, is refused in a release (#5202). */
-export function partModeRefusal(mode, type, m = null, path = null, { inBench = benchPlace(path), others = 0 } = {}) {
+ *  multi-device project's, is refused in a release (#5202): `devices` the project's flattened bench's once the part is
+ *  placed (#7716, core/bench-flatten.js benchDeviceCount: its sub-circuits' too), else the circuit's own counted. */
+export function partModeRefusal(mode, type, m = null, path = null, { inBench = benchPlace(path), devices = null } = {}) {
   const k = kindOf(type), title = partDef(type)?.title ?? type;
-  // (#7716: the bench's circuits too, `inBench` (benchPlace), and `others` the devices of the bench's other circuits)
+  // (#7716: the bench's circuits too, `inBench` (benchPlace))
   if (path != null && !inBench && BENCH_ONLY.includes(k)) return `${title}: ${benchOnlyText(path)}`;
-  if (!systemsOn() && DEVICES.includes(k) && (k === 'node' || others > 0 || (m?.parts ?? []).some((p) => DEVICES.includes(kindOf(p.type))))) return `${title}: a second device makes a multi-device project: ${SYSTEMS_OFF}`;
+  if (systemsOn()) return null;
+  // (a release's single device, #5202: `devices` the flattened bench's once it is placed, core/bench-flatten.js
+  // benchDeviceCount, a circuit holding devices too, #7716; else the circuit's own)
+  const more = devices != null ? devices > 1 : (m?.parts ?? []).some((p) => DEVICES.includes(kindOf(p.type)));
+  if ((DEVICES.includes(k) && (k === 'node' || more)) || (more && devices != null && /^module:/i.test(String(type)))) return `${title}: a second device makes a multi-device project: ${SYSTEMS_OFF}`;
   return null;
 }
 
