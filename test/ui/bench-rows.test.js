@@ -33,11 +33,14 @@ uiTest('#7575 the bench\'s row: its virtual chips tagged Virtual, its own module
   assert.deepEqual(await rows(page), ['BenchRows [Circuit, Add]', '  Basys2 [VHDL-2008, Add]', '    gates [Schematic, VHDL-2008]', '  helper [Verilog]', '  Library [Add]', '    shared [Verilog, Library]']);
   await drop(page, 'helper', '#hier .row[data-key="project"]');
   await page.waitConsole(/^helper: its virtual chip U1 placed on the bench$/m);
-  // (a Library module's: a menu, its chip or the module moved to the bench, #7603)
+  // (a Library module's: its chip at once too, no menu, #7801; its file left in lib/)
   await drop(page, 'shared', '#hier .row[data-key="project"]');
-  await page.waitForSelector('body > .menu-popup');
-  await page.click('body > .menu-popup .mi', { text: 'Place on the Bench as a Chip' });
   await page.waitConsole(/^shared: its virtual chip U2 placed on the bench$/m);
+  assert.equal(await page.eval(() => document.querySelector('body > .menu-popup')), null);
+  assert.deepEqual(await page.eval(() => (window.Silinx.fileTree || []).filter((f) => /\/(shared|helper)\.v$/.test(f)).sort()), ['lib/shared.v', 'src/helper.v']);
+  // (the warnings: the fixture's module named shared, a reserved word of VHDL; none of the drops)
+  assert.deepEqual([...new Set((await page.consoleText()).split('\n').filter((l) => /^(WARNING|ERROR)/.test(l)))],
+    ['WARNING:Silinx - "lib/shared.v" Line 1: The module name \'shared\' is a reserved word of VHDL: rename it (Rename in the Design pane), or its HDL may not compile.']);
   // (its chips, each its row; helper used by one, no row of its own then)
   await page.waitFor(() => document.querySelector('#hier .row[data-key="m:chip:U2"]') && !document.querySelector('#hier .row[data-key="m:bench:helper"]'), [], { what: 'the chips\' rows' });
   assert.deepEqual(await rows(page), ['BenchRows [Circuit, Add]', '  Basys2 [VHDL-2008, Add]', '    gates [Schematic, VHDL-2008]', '  U1 : helper [Verilog, Virtual]', '  U2 : shared [Verilog, Library, Virtual]', '  Library [Add]', '    shared [Verilog, Library]']);
