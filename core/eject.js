@@ -8,6 +8,7 @@
 // eject alike. Isomorphic.
 import { readStamp } from './hdl-cache.js';
 import { renameModuleInSource } from './rename.js';
+import { escRegExp } from './escape.js';
 
 /** The module name an ejected `module` takes: `<module>_copy`, else `_copy2`, `_copy3`… free of `taken` (the project's
  *  module names, any case). */
@@ -46,8 +47,8 @@ function ejectCode({ path, text, code, module, drawing, dir, taken, files }) {
   let name = ejectName(module, taken);
   while (lc.has(`${dir}${name}${ext}`.toLowerCase())) name = ejectName(module, [...taken, name]);
   const c = code === 'py' ? '#' : '//';
-  const esc = String(module).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const body = readStamp(text).body, renamed = code === 'py' ? body : body.replace(new RegExp(`\\b${esc}_`, 'g'), `${name}_`);
+  // (the project's RegExp escape, #4772, #7767)
+  const body = readStamp(text).body, renamed = code === 'py' ? body : body.replace(new RegExp(`\\b${escRegExp(module)}_`, 'g'), `${name}_`);
   return { path: `${dir}${name}${ext}`, module: name, code: true, text: `${c} ${name}: ejected from ${drawing}'s code (${path}): a source of its own, no longer made from it\n${renamed}` };
 }
 
