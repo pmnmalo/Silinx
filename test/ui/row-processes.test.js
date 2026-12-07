@@ -3,7 +3,8 @@
 // (web/js/processes.js rowMenuProcesses: a board's Add Bench, a Zynq's PS program's, an FPGA node's Check Syntax
 // and View RTL Schematic, a System's Implement Bench, a System's with no FPGA node Design Summary), or by the row's
 // double-click (its View/Edit … or Open Bench, #6466: the drawing, the System, the bench opened); the project's Design Summary, on every
-// row, by one of them. Swept over every row of an FPGA example,
+// row, by one of them; a device's Try it's models (#7785: an FPGA's, its Processes row's children) by the row's Try it,
+// its view's Model selector (#7785's decision 5; the Emulate task's models meanwhile). Swept over every row of an FPGA example,
 // the System examples (with an Arduino and an FPGA, with a Zynq and a terminal), the processor boards' examples and an
 // Arduino's new single device project. No warnings.
 import { before, after } from 'node:test';
@@ -38,13 +39,14 @@ async function unreachable(page, name) {
     const label = await page.eval((i) => document.querySelectorAll('#hier .row')[i].querySelector('.lbl').textContent.trim(), i);
     await page.eval((i) => document.querySelectorAll('#hier .row')[i].click(), i);
     await pause(300);
-    const procs = await page.eval(() => [...document.querySelectorAll('#procs .row .lbl')].map((l) => l.textContent.trim()));
+    // (each process with its parent's name: a Try it's models, #7785, reached by the row's Try it)
+    const procs = await page.eval(() => [...document.querySelectorAll('#procs .row .lbl')].map((l) => ({ p: l.textContent.trim(), of: l.closest('ul')?.closest('li')?.querySelector(':scope > .row .lbl')?.textContent.trim() ?? null })));
     await page.eval((i) => { const r = document.querySelectorAll('#hier .row')[i], b = r.getBoundingClientRect(); r.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: b.x + 20, clientY: b.y + 5 })); }, i);
     await pause(400);   // (a row's menu is made after its modules are loaded; a row may have none)
     const menu = await page.eval(() => [...document.querySelectorAll('body > .menu-popup .mi')].map((x) => x.textContent.trim()));
     await page.closeMenus();
     for (const m of menu) menus.add(m);
-    rows.push({ label, lost: procs.filter((p) => !tasks.has(p) && !menu.includes(p) && !/^(View\/Edit |Open Bench$)/.test(p)) });   // (the double-click's: a View/Edit …, the Bench's Open Bench, #6466)
+    rows.push({ label, lost: procs.filter(({ p, of }) => !tasks.has(p) && !menu.includes(p) && !/^(View\/Edit |Open Bench$)/.test(p) && !(of === 'Try it' && menu.includes(of))).map(({ p }) => p) });   // (the double-click's: a View/Edit …, the Bench's Open Bench, #6466)
   }
   // (the Design Summary is the project's, on every row: one row's menu offering it is enough)
   const PROJECT = 'Design Summary/Reports';
