@@ -38,7 +38,7 @@ async function made(example) {
 // the micro:bit and its shield emulated to `ms`, its controls [control, at ms, on] (A, B: pressed when on; LOGO; the
 // shield's SW0..SW3): the LEDs lit, the display's rows (brightness 0 to 9), the console; no warning nor error
 async function emulate(name, ms, controls = []) {
-  const s = await ok('simulate', { project: name, top: SYS, time_ns: ms * 1e6, controls: controls.map(([control, at, on = true]) => {
+  const s = await ok('try_it', { project: name, bench: SYS, time_ns: ms * 1e6, controls: controls.map(([control, at, on = true]) => {
     const pin = { A: 'P5', B: 'P11' }[control];
     return pin ? { node: 'microbit', control: pin, value: on ? 0 : 'z', at_ns: at * 1e6 }
       : { node: control === 'LOGO' ? 'microbit' : 'bench', control, on, at_ns: at * 1e6 };

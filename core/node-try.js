@@ -4,7 +4,7 @@
 // sketch's main .ino, a PIC24's C), whose Try it calls a routine or a function (core/try-routine.js, core/try-c.js,
 // core/try-python.js); an FPGA node's (or a design node's): its top module's drawing (a schematic, a state diagram, a
 // Petri net, an ASM chart, a circuit), whose Try it is its live simulation; a circuit node's: its circuit's. The Design
-// pane's node row, the bench part's Properties (web/js/node-try-ui.js) and the MCP's try_routine node say the same.
+// pane's node row, the bench part's Properties (web/js/node-try-ui.js) said the same as the MCP's try_routine node before #7785; a circuit node's now, a device's Try it its board's (web/js/device-try.js, the MCP's try_it device).
 //
 //   nodeTry(node, files, texts) -> { file, how: 'program' | 'drawing' } | { error }
 //

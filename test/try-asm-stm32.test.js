@@ -4,7 +4,7 @@
 // sections all kept): its registers r0..r12 and xPSR's flags against the ARM's arithmetic, the SRAM it changed by its label
 // (its stack's left out: a routine that pushes and pops), a pin (LD2's PA5), its cycles; the registers' names in any case;
 // the errors (no such label, before any build; a register not an input, or past 32 bits; a program that does not build; a
-// routine that does not return); the MCP's try_routine with an STM32's .s and a .S, built here, no trust asked.
+// routine that does not return); the MCP's try_it with an STM32's .s and a .S, built here, no trust asked.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -119,7 +119,7 @@ let tmp;
 before(async () => { tmp = await scratchEnv('silinx-try-asm-stm32-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-test('#7288 the MCP: try_routine with an STM32\'s .s and .S, built by clang here, no trust asked', { timeout: 300000 }, async () => {
+test('#7288 the MCP: try_it with an STM32\'s .s and .S, built by clang here, no trust asked', { timeout: 300000 }, async () => {
   const { handle } = await import('../server/mcp.js');
   const P = await import('../server/projects.js');
   let id = 0;
@@ -127,15 +127,15 @@ test('#7288 the MCP: try_routine with an STM32\'s .s and .S, built by clang here
   assert.equal((await call('new_project', { name: 'sa', board: 'nucleo-f401re' })).isError, false);
   await P.writeFile('sa', 'nucleo/main.c', MAIN);
   await P.writeFile('sa', 'nucleo/sub.s', ASM);
-  const r = await call('try_routine', { project: 'sa', file: 'nucleo/sub.s', routine: 'zero', registers: { r0: 5 } });
+  const r = await call('try_it', { project: 'sa', file: 'nucleo/sub.s', routine: 'zero', registers: { r0: 5 } });
   assert.equal(r.isError, false, r.text);
   assert.deepEqual(r.text.split('\n').slice(1), ['Registers changed: r0 0x00000005 → 0x00000000.', 'Flags: N=0 Z=1 C=1 V=0.', 'Memory changed: none.', 'Pins changed: none.']);
   assert.deepEqual([r.data.node, r.data.returned, r.data.warnings], ['nucleo', true, []]);
-  const e = await call('try_routine', { project: 'sa', file: 'nucleo/sub.s', routine: 'zero', registers: { r15: 5 } });
-  assert.deepEqual([e.isError, e.text], [true, 'try_routine: r15: not an input register (r0..r12)']);
+  const e = await call('try_it', { project: 'sa', file: 'nucleo/sub.s', routine: 'zero', registers: { r15: 5 } });
+  assert.deepEqual([e.isError, e.text], [true, 'try_it: r15: not an input register (r0..r12)']);
   // a .S: clang's preprocessor, its #defined names
   await P.writeFile('sa', 'nucleo/led.S', '#define BIT 5\n        .syntax unified\n        .thumb\n        .text\nbit:    movs r0, #(1 << BIT)\n        bx lr\n');
-  const s = await call('try_routine', { project: 'sa', file: 'nucleo/led.S', routine: 'bit' });
+  const s = await call('try_it', { project: 'sa', file: 'nucleo/led.S', routine: 'bit' });
   assert.equal(s.isError, false, s.text);
   assert.match(s.text.split('\n')[1], /^Registers changed: r0 0x[0-9A-F]{8} → 0x00000020\.$/);   // (r0 as main left it)
 });

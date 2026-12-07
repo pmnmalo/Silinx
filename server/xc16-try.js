@@ -1,6 +1,6 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // Try it a C function of a PIC24 on the local server (#6652, core/try-c-pic24.js): XC16 is not in the browser, so the
-// code editor's Try it (POST /projects/:p/try-c) and the MCP's try_routine build here, with the XC16 Compile Firmware
+// code editor's Try it (POST /projects/:p/try-c) and the MCP's try_it build here, with the XC16 Compile Firmware
 // uses (server/xc16-compile.js detectXc16: this computer's, or its image in Docker or on the ISE machine), a trusted
 // project's only (a compiler run on its text, #2830). The node's C and assembly (its file as the editor has it, when
 // given) copied into build/nodes/<id>/try/src/ (its firmware's build folder left as it is), the caller beside them,

@@ -78,7 +78,7 @@ test('#3286 write_file of a state diagram with a transition\'s bend and a self-l
 });
 
 // #3763: a transition added with its condition (the editor lost it when given in the Properties panel as it was drawn):
-// kept, its HDL made with it (compiled and elaborated, no warning), simulate_drawing takes it
+// kept, its HDL made with it (compiled and elaborated, no warning), try_it takes it
 test('#3763 write_file of a state diagram with a new transition and its condition: kept, in its HDL, simulated', async () => {
   const { compile, elaborate } = await import('../core/compile.js');
   await ok('new_project_from_example', { name: 'nt', example: 'traffic-fpga' });
@@ -94,7 +94,7 @@ test('#3763 write_file of a state diagram with a new transition and its conditio
   assert.deepEqual(elaborate(lib, 'traffic').diags.map(e => `${e.severity}: ${e.message}`), []);
   const c = await ok('check_drawing', { project: 'nt', file: 'basys2/src/traffic.fsm.json' });
   assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
-  const r = await ok('simulate_drawing', { project: 'nt', file: 'basys2/src/traffic.fsm.json', cycles: [{ req: 1, done: 1 }, { night: 1 }, {}] });
+  const r = await ok('try_it', { project: 'nt', file: 'basys2/src/traffic.fsm.json', cycles: [{ req: 1, done: 1 }, { night: 1 }, {}] });
   assert.deepEqual(r.data.cycles.map(x => [x.state, x.next]), [['CARS', 'CARS_YELLOW'], ['CARS_YELLOW', 'CARS'], ['CARS', 'CARS']]);
 });
 

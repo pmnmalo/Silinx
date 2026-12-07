@@ -55,7 +55,7 @@ test('#6648 new_project with an MSP-EXP430G2ET: its starter, no .hex (#7787); bu
   assert.ok(!out.some(l => /^(WARNING|ERROR)/.test(l)), out.join('\n'));
   assert.ok(await P.readFile('g2', 'build/nodes/g2et/firmware.elf.b64'), 'its ELF kept for its debugger');
   const at = async (ms, controls = []) => {
-    const s = await ok('simulate', { project: 'g2', top: 'bench.circ.json', time_ns: ms * 1e6, controls });
+    const s = await ok('try_it', { project: 'g2', bench: true, time_ns: ms * 1e6, controls });
     assert.deepEqual([s.data.warnings, s.data.errors], [[], []], s.text);
     return s.data.boards.g2et;
   };
@@ -73,7 +73,7 @@ test('#6648 new_project with an MSP-EXP430FR2433: its starter built, LED1 blinki
   const out = await build('fr', 'fr2433');
   assert.ok(out.some(l => /^System node fr2433: its firmware fr2433\/build\/fr2433\.hex, \d+ bytes of the FRAM\.$/.test(l)), out.join('\n'));
   const at = async (ms, controls = []) => {
-    const s = await ok('simulate', { project: 'fr', top: 'bench.circ.json', time_ns: ms * 1e6, controls });
+    const s = await ok('try_it', { project: 'fr', bench: true, time_ns: ms * 1e6, controls });
     assert.deepEqual([s.data.warnings, s.data.errors], [[], []], s.text);
     return s.data.boards.fr2433;
   };

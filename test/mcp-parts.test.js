@@ -150,7 +150,7 @@ test('#6394 phase 2: a state machine\'s and a module of HDL\'s package through n
   assert.match(v, /^ {2}assign y = ~a;$/m);
 });
 
-test('#6394 phase 3: a package with bits and tests through new_part and into the library; its bits the circuit\'s ports in simulate_drawing', async () => {
+test('#6394 phase 3: a package with bits and tests through new_part and into the library; its bits the circuit\'s ports in try_it', async () => {
   const board = { format: 'silinx-part', version: 1, id: 'sw_led', name: 'A switch and its LED', number: 'SWL', footprint: 'PinHeader_1x02_P2.54mm', behaviour: { kind: 'drawn' },
     pins: [{ n: 1, name: 'GND', dir: 'gnd' }, { n: 2, name: 'OUT', dir: 'out' }],
     bits: [{ kind: 'switch', name: 'sw', pin: 'OUT', at: [0, -1] }, { kind: 'led', name: 'on', anode: 'OUT', cathode: 'GND', color: 'red', at: [1, -1] }],
@@ -161,16 +161,16 @@ test('#6394 phase 3: a package with bits and tests through new_part and into the
   assert.equal(body(await ok('edit_part', { project: 'ph3', id: 'sw_led', package: { ...board, tests: [board.tests[0]] } })), 'parts/sw_led.silinx-part.json replaced: SWL, A switch and its LED: drawn only: not simulated; its 1 test step(s) pass');
   assert.equal(body(await ok('new_part', { into: 'library', package: board })).split('\n')[0], 'sw_led added to your library: SWL, A switch and its LED: drawn only: not simulated; 1 of its 2 test step(s) fail');
   await fails('new_part', { project: 'ph3', package: { ...board, id: 'x2', bits: [{ kind: 'switch', name: 'sw', pin: 'GND', at: [0, 0] }] } }, 'bit sw\'s pin GND is gnd, not out: a switch drives it');
-  // placed: its switch an input and its LED an output of the circuit, stepped by simulate_drawing
+  // placed: its switch an input and its LED an output of the circuit, stepped by try_it
   await ok('new_source', { project: 'ph3', type: 'circuit', name: 'c3', language: 'vhdl' });
   const added = await ok('edit_circuit', { project: 'ph3', path: 'xc3s250e/src/c3.circ.json', operations: [{ op: 'add', type: 'parts/sw_led.silinx-part.json', at: [40, 20], label: 'm' }] });
   const id = /^(\w+) \(parts\/sw_led/.exec(added.text)[1];
   await ok('edit_circuit', { project: 'ph3', path: 'xc3s250e/src/c3.circ.json', operations: [{ op: 'wire', from: `${id}.1`, to: 'BB1.tn29' }] });
-  const r = await ok('simulate_drawing', { project: 'ph3', file: 'xc3s250e/src/c3.circ.json', cycles: [{ m_sw: 1 }, { m_sw: 0 }] });
+  const r = await ok('try_it', { project: 'ph3', file: 'xc3s250e/src/c3.circ.json', cycles: [{ m_sw: 1 }, { m_sw: 0 }] });
   assert.deepEqual(r.data.steps.map((x) => [x.inputs.m_sw, x.leds.m_on]), [[1, 1], [0, 0]], 'its switch lights its LED');
 });
 
-test('#6503 a text display\'s text in simulate_drawing: its line and its data, as the switch changes it', async () => {
+test('#6503 a text display\'s text in try_it: its line and its data, as the switch changes it', async () => {
   const board = { format: 'silinx-part', version: 1, id: 'sw_text', name: 'A switch and its text', number: 'SWT', footprint: 'PinHeader_1x02_P2.54mm', behaviour: { kind: 'drawn' },
     pins: [{ n: 1, name: 'GND', dir: 'gnd' }, { n: 2, name: 'OUT', dir: 'out' }],
     bits: [{ kind: 'switch', name: 'sw', pin: 'OUT', at: [0, -1] }, { kind: 'text', name: 'st', pins: ['OUT'], texts: { 0: 'CLOSED', 1: 'OPEN' }, at: [1, -1] }] };
@@ -179,12 +179,12 @@ test('#6503 a text display\'s text in simulate_drawing: its line and its data, a
   await ok('new_source', { project: 'ph3t', type: 'circuit', name: 'ct', language: 'vhdl' });
   const added = await ok('edit_circuit', { project: 'ph3t', path: 'xc3s250e/src/ct.circ.json', operations: [{ op: 'add', type: 'parts/sw_text.silinx-part.json', at: [40, 20], label: 'm' }] });
   const id = /^(\w+) \(parts\/sw_text/.exec(added.text)[1];
-  const r = await ok('simulate_drawing', { project: 'ph3t', file: 'xc3s250e/src/ct.circ.json', cycles: [{ m_sw: 1 }, { m_sw: 0 }] });
+  const r = await ok('try_it', { project: 'ph3t', file: 'xc3s250e/src/ct.circ.json', cycles: [{ m_sw: 1 }, { m_sw: 0 }] });
   assert.deepEqual(r.data.steps.map((x) => x.texts), [{ [`${id}.st`]: 'OPEN' }, { [`${id}.st`]: 'CLOSED' }]);
   assert.match(r.text, new RegExp(`^step 0: inputs m_sw=1; .*; ${id}\\.st "OPEN"$`, 'm'));
 });
 
-test('#6504 a serial text display in simulate_drawing: the frames its switch sends, bit by bit (after_us), its lines and its data', async () => {
+test('#6504 a serial text display in try_it: the frames its switch sends, bit by bit (after_us), its lines and its data', async () => {
   const term = { format: 'silinx-part', version: 1, id: 'sw_term', name: 'A switch and a serial display', number: 'SWS', footprint: 'PinHeader_1x03_P2.54mm', behaviour: { kind: 'drawn' },
     pins: [{ n: 1, name: 'GND', dir: 'gnd' }, { n: 2, name: 'OUT', dir: 'out' }, { n: 3, name: 'RX', dir: 'in' }],
     bits: [{ kind: 'switch', name: 'sw', pin: 'OUT', at: [0, -1] }, { kind: 'serial', name: 'term', pin: 'RX', baud: 9600, rows: 1, cols: 8, at: [1, -2] }] };
@@ -198,7 +198,7 @@ test('#6504 a serial text display in simulate_drawing: the frames its switch sen
   // at 9600 baud: 0.2 % fast, as a sender may be)
   const bitUs = 104, frame = (c) => [0, ...Array.from({ length: 8 }, (_, k) => (c.charCodeAt(0) >> k) & 1), 1];
   const cycles = [{ m_sw: 1 }, ...[...'Hi'].flatMap(frame).map((v) => ({ after_us: bitUs, m_sw: v })), { after_us: 2 * bitUs }];
-  const r = await ok('simulate_drawing', { project: 'ph3s', file: 'xc3s250e/src/cs.circ.json', cycles });
+  const r = await ok('try_it', { project: 'ph3s', file: 'xc3s250e/src/cs.circ.json', cycles });
   assert.deepEqual(r.data.steps.at(-1).serials, { [`${id}.term`]: ['Hi'] });
   assert.deepEqual(r.data.steps[0].serials, { [`${id}.term`]: [''] }, 'nothing received yet');
   assert.match(r.text, new RegExp(`^step ${cycles.length - 1}: inputs m_sw=1; .*; ${id}\\.term \\|Hi\\|$`, 'm'));
@@ -212,13 +212,13 @@ test('#6504, #6559 a serial display on an Arduino\'s TX in a System: uart-arduin
   const added = await ok('edit_circuit', { project: 'ph3sys', path: 'bench.circ.json', operations: [{ op: 'add', type: 'parts/term.silinx-part.json', at: [60, 60] }] });
   const id = /^(\w+) \(parts\/term/.exec(added.text)[1];
   await ok('edit_circuit', { project: 'ph3sys', path: 'bench.circ.json', operations: [{ op: 'wire', from: `${id}.2`, to: 'A1.17' }] });
-  const s = await ok('simulate', { project: 'ph3sys', top: 'bench.circ.json', time_ns: 400e6, controls: [{ node: 'bench', control: 'BTN0', on: true, at_ns: 100e6 }, { node: 'bench', control: 'BTN0', on: false, at_ns: 200e6 }] });
+  const s = await ok('try_it', { project: 'ph3sys', bench: true, time_ns: 400e6, controls: [{ node: 'bench', control: 'BTN0', on: true, at_ns: 100e6 }, { node: 'bench', control: 'BTN0', on: false, at_ns: 200e6 }] });
   // (its CR LF: the line's start, then a new line, empty)
   assert.ok(s.text.split('\n').includes(`circuit bench: ${id}.term |Hello from Silinx!|||`), s.text);
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
 });
 
-test('#6513 a part package\'s potentiometer: its position set by simulate_drawing as a sensed value, the wiper\'s volts', async () => {
+test('#6513 a part package\'s potentiometer: its position set by try_it as a sensed value, the wiper\'s volts', async () => {
   const knob = { format: 'silinx-part', version: 1, id: 'knob', name: 'A knob', number: 'KNB', footprint: 'PinHeader_1x03_P2.54mm', behaviour: { kind: 'drawn' },
     pins: [{ n: 1, name: 'VCC', dir: 'vcc' }, { n: 2, name: 'OUT', dir: 'out' }, { n: 3, name: 'GND', dir: 'gnd' }],
     bits: [{ kind: 'pot', name: 'pos', ends: ['GND', 'VCC'], wiper: 'OUT', ohms: 10000, at: [1, -2] }] };
@@ -229,9 +229,9 @@ test('#6513 a part package\'s potentiometer: its position set by simulate_drawin
   const [id, vm] = [/^(\w+) \(parts\/knob/m.exec(added.text)[1], /^(\w+) \(voltmeter\)/m.exec(added.text)[1]];
   await ok('edit_circuit', { project: 'ph3p', path: 'xc3s250e/src/cp.circ.json', operations: [{ op: 'wire', from: `${id}.1`, to: 'BB1.tp30' }, { op: 'wire', from: `${id}.3`, to: 'BB1.tn29' },
     { op: 'wire', from: `${id}.2`, to: `${vm}.1` }, { op: 'wire', from: `${vm}.2`, to: 'BB1.tn28' }] });
-  const r = await ok('simulate_drawing', { project: 'ph3p', file: 'xc3s250e/src/cp.circ.json', cycles: [{ [id]: 0 }, { [id]: 100 }, { [id]: 30 }] });
+  const r = await ok('try_it', { project: 'ph3p', file: 'xc3s250e/src/cp.circ.json', cycles: [{ [id]: 0 }, { [id]: 100 }, { [id]: 30 }] });
   assert.deepEqual(r.data.steps.map((x) => Math.round(x.volts[vm] * 10) / 10), [0, 5, 1.5]);
-  await fails('simulate_drawing', { project: 'ph3p', file: 'xc3s250e/src/cp.circ.json', cycles: [{ [id]: 101 }] }, `step 0: ${id} = 101: position (%) from 0 to 100`);
+  await fails('try_it', { project: 'ph3p', file: 'xc3s250e/src/cp.circ.json', cycles: [{ [id]: 101 }] }, `step 0: ${id} = 101: position (%) from 0 to 100`);
 });
 
 test('#6394 phase 5: a part\'s link made by export_part (link), opened by import_part (link) into a project and the library; a hostile one refused', async () => {

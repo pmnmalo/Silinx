@@ -26,8 +26,7 @@ const { SCHEMATIC_TOOLS } = await import('../server/mcp-schematic.js');
 const { FSM_TOOLS } = await import('../server/mcp-fsm.js');
 const { SIGNAL_TOOLS } = await import('../server/mcp-signal.js');   // (a drawing's signal renamed, #7644)
 const { SET_TOOLS } = await import('../server/mcp-sets.js');   // (the tool sets, #5520)
-const { SIMULATE_DRAWING_TOOLS } = await import('../server/mcp-simulate-drawing.js');
-const { TRY_TOOLS } = await import('../server/mcp-try-routine.js');
+const { TRY_IT_TOOLS } = await import('../server/mcp-try-it.js');
 const { SOURCE_TOOLS } = await import('../server/mcp-sources.js');
 const { LIBRARY_MOVE_TOOLS } = await import('../server/mcp-library-moves.js');
 const { FORMAT_TOOLS } = await import('../server/mcp-format.js');   // (Format Document, #6536)
@@ -92,8 +91,7 @@ test('the tools: those of the areas, the ones of before the split in their order
   assert.deepEqual(names(SCHEMATIC_TOOLS), ['rearrange_wires', 'rearrange_schematic', 'move_junction', 'add_markers', 'set_wire_style']);
   assert.deepEqual(names(SYMBOL_TOOLS), ['read_symbol', 'edit_symbol', 'update_symbols', 'place_instance', 'set_instance_width']);   // (a module's symbol, #3755; its instances' Width, #3950)
   assert.deepEqual(names(SYMBOL_INFO_TOOLS), ['symbol_info', 'symbol_composition']);   // (a symbol's datasheet, Symbol Info; its composition, #4807)
-  assert.deepEqual(names(SIMULATE_DRAWING_TOOLS), ['simulate_drawing']);
-  assert.deepEqual(names(TRY_TOOLS), ['try_routine']);   // (a processor's assembly routine tried, #6577)
+  assert.deepEqual(names(TRY_IT_TOOLS), ['try_it']);   // (Try it: a drawing, a routine, a device, the bench, #7785)
   assert.deepEqual(names(SOURCE_TOOLS), ['unset_top', 'remove_from_project', 'add_to_project', 'rename_file', 'rename_module', 'delete_file', 'delete_project', 'rename_project']);
   assert.deepEqual(names(LIBRARY_MOVE_TOOLS), ['move_to_library', 'make_local_copy', 'move_module']);   // (the moves between the two scopes, #7430; Move to ▸, #7603)
   assert.deepEqual(names(FORMAT_TOOLS), ['format_file']);
@@ -121,7 +119,7 @@ test('the tools: those of the areas, the ones of before the split in their order
   assert.deepEqual(names(TIMING_TOOLS), ['timing_paths']);
   assert.deepEqual(names(LAB_TOOLS), ['lab']);   // (the guided labs, #3179)
   assert.deepEqual(names(GRADE_TOOLS), ['grade']);   // (automatic grading, #3192)
-  assert.deepEqual(mcp.TOOLS, [...SET_TOOLS, ...PROJECT_TOOLS, ...SETTINGS_TOOLS, ...NEW_SOURCE_TOOLS, ...WIZARD_TOOLS, ...PIN_PLANNING_TOOLS, ...CONSTRAINTS_TOOLS, ...TEST_BENCH_TOOLS, ...CONVERT_TOOLS, ...DRAWING_TARGET_TOOLS, ...VIEW_TOOLS, ...TABLE_TOOLS, ...NOTATION_TOOLS, ...CHECK_TOOLS, ...SYSTEM_TOOLS, ...FSM_TOOLS, ...SIGNAL_TOOLS, ...CIRCUIT_TOOLS, ...DEVICE_CHANGE_TOOLS, ...KICAD_TOOLS, ...PART_TOOLS, ...SCHEMATIC_TOOLS, ...SYMBOL_TOOLS, ...SYMBOL_INFO_TOOLS, ...SIMULATE_DRAWING_TOOLS, ...TRY_TOOLS, ...SOURCE_TOOLS, ...LIBRARY_MOVE_TOOLS, ...FORMAT_TOOLS, ...FIND_TOOLS, ...EDITOR_TOOLS, ...TRANSFER_TOOLS, ...MERGE_TOOLS, ...VERSION_TOOLS, ...LINK_TOOLS, ...GIT_TOOLS, ...COLLAB_TOOLS, ...RELAY_TOOLS, ...HDL_TOOLS, ...VERIFY_TOOLS, ...WCFG_TOOLS, ...HLS_TOOLS, ...PROCESS_TOOLS, ...BOARD_TOOLS, ...CAPTURE_TOOLS, ...TIMING_TOOLS, ...LAB_TOOLS, ...GRADE_TOOLS]);
+  assert.deepEqual(mcp.TOOLS, [...SET_TOOLS, ...PROJECT_TOOLS, ...SETTINGS_TOOLS, ...NEW_SOURCE_TOOLS, ...WIZARD_TOOLS, ...PIN_PLANNING_TOOLS, ...CONSTRAINTS_TOOLS, ...TEST_BENCH_TOOLS, ...CONVERT_TOOLS, ...DRAWING_TARGET_TOOLS, ...VIEW_TOOLS, ...TABLE_TOOLS, ...NOTATION_TOOLS, ...CHECK_TOOLS, ...SYSTEM_TOOLS, ...FSM_TOOLS, ...SIGNAL_TOOLS, ...CIRCUIT_TOOLS, ...DEVICE_CHANGE_TOOLS, ...KICAD_TOOLS, ...PART_TOOLS, ...SCHEMATIC_TOOLS, ...SYMBOL_TOOLS, ...SYMBOL_INFO_TOOLS, ...TRY_IT_TOOLS, ...SOURCE_TOOLS, ...LIBRARY_MOVE_TOOLS, ...FORMAT_TOOLS, ...FIND_TOOLS, ...EDITOR_TOOLS, ...TRANSFER_TOOLS, ...MERGE_TOOLS, ...VERSION_TOOLS, ...LINK_TOOLS, ...GIT_TOOLS, ...COLLAB_TOOLS, ...RELAY_TOOLS, ...HDL_TOOLS, ...VERIFY_TOOLS, ...WCFG_TOOLS, ...HLS_TOOLS, ...PROCESS_TOOLS, ...BOARD_TOOLS, ...CAPTURE_TOOLS, ...TIMING_TOOLS, ...LAB_TOOLS, ...GRADE_TOOLS]);
   assert.equal(new Set(names(mcp.TOOLS)).size, mcp.TOOLS.length);
   for (const t of mcp.TOOLS) {
     assert.equal(typeof t.run, 'function', t.name);

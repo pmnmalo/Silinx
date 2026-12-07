@@ -70,7 +70,7 @@ test('#7195 a circuit with errors: its HDL runs it, as before', () => {
   assert.ok(circuitChipModel(bad).reason);
 });
 
-test('#7195 the MCP: simulate_drawing of a circuit holding a circuit holding an HDL module, the sub-circuit run by the circuit simulation; check_drawing with no errors nor warnings', async () => {
+test('#7195 the MCP: try_it of a circuit holding a circuit holding an HDL module, the sub-circuit run by the circuit simulation; check_drawing with no errors nor warnings', async () => {
   const fs = await import('node:fs/promises');
   const { scratchEnv } = await import('./server-helpers.js');
   const tmp = await scratchEnv('silinx-nested-');
@@ -92,7 +92,7 @@ test('#7195 the MCP: simulate_drawing of a circuit holding a circuit holding an 
     }
     const chk = await call('check_drawing', { project: 'n', file: 'src/mid.circ.json' });
     assert.deepEqual([chk.data.errors, chk.data.warnings], [[], []]);
-    const r = await call('simulate_drawing', { project: 'n', file: 'src/mid.circ.json', cycles: [{ a: 1 }, { b: 1 }, { a: 0 }] });
+    const r = await call('try_it', { project: 'n', file: 'src/mid.circ.json', cycles: [{ a: 1 }, { b: 1 }, { a: 0 }] });
     assert.deepEqual(r.data.steps.map((x) => x.leds), [{ y: 0, z: 0 }, { y: 0, z: 1 }, { y: 1, z: 0 }]);
     // (leaf's chip run by the circuit simulation, not by its generated HDL: the server's runners)
     const P = await import('../server/projects.js');

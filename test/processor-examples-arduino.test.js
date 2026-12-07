@@ -50,7 +50,7 @@ const design = n => n.replace(/-arduino$/, '');
 // the Uno and its shield emulated to `ms`, [control, at ms, on (default true)] each: the LEDs lit, the LCD's rows; no
 // warning nor error
 async function emulate(p, ms, controls = []) {
-  const s = await ok('simulate', { project: p.name, top: p.sys, time_ns: ms * 1e6, controls: controls.map(([control, at, on = true]) => ({ node: 'bench', control, on, at_ns: at * 1e6 })) });
+  const s = await ok('try_it', { project: p.name, bench: p.sys, time_ns: ms * 1e6, controls: controls.map(([control, at, on = true]) => ({ node: 'bench', control, on, at_ns: at * 1e6 })) });
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []], s.text);
   const b = s.data.boards.bench;
   return [Object.entries(b.leds).filter(([, v]) => v === 'on').map(([k]) => k), b.lcds.LCD1.lines];

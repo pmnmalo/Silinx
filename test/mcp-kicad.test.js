@@ -1,7 +1,7 @@
 // The MCP server's KiCad parts (#4280, server/mcp-kicad.js, server/mcp-circuit.js): import_part copies a library and a
 // footprint of the exchange folder into parts/ (the Silinx properties written in its symbols, the rest as it was), each
 // symbol said; circuit_parts with the project lists them; edit_circuit places them, check_drawing and the HDL file take
-// them; simulate_drawing runs them; what import_part refuses
+// them; try_it runs them; what import_part refuses
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -89,7 +89,7 @@ test('import_part: a footprint, then a library and its symbols said, its Silinx 
   await fails('circuit_parts', { type: T('74HC00') }, `no part '${T('74HC00')}' (the parts: ${lib0.data.parts.map((p) => p.type).join(', ')})`);
 });
 
-test('edit_circuit places the project\'s KiCad parts; its check, its HDL file, simulate_drawing', async () => {
+test('edit_circuit places the project\'s KiCad parts; its check, its HDL file, try_it', async () => {
   const e = await ok('edit_circuit', { project: 'k', path: 'xc3s250e/src/kc.circ.json', operations: [{ op: 'add', type: T('74HC00'), at: [40, 20] }, { op: 'wire', from: 'U1.14', to: 'BB1.tp30' },
     { op: 'wire', from: 'U1.7', to: 'BB1.tn29' }, { op: 'add', type: T('SENSOR'), at: [40, 30] }] });
   // (w5, w6: a new circuit has w1 to w4 already, its supply's two wires and its rails' jumpers, #4929)
@@ -101,7 +101,7 @@ test('edit_circuit places the project\'s KiCad parts; its check, its HDL file, s
   assert.equal(JSON.parse(read('xc3s250e/src/kc.circ.json')).parts.find((p) => p.id === 'U1').type, T('74HC00'), 'the file names the part by its library and symbol');
   assert.equal((await ok('check_drawing', { project: 'k', file: 'xc3s250e/src/kc.circ.json' })).text,
     'WARNING: U2 (TEST-SENSOR) is drawn only: it is not simulated and its pins drive nothing\nProcess "Check Circuit" of kc.circ.json completed successfully with 1 warning(s).');
-  assert.equal((await ok('simulate_drawing', { project: 'k', file: 'xc3s250e/src/kc.circ.json', cycles: [{}] })).text, 'kc.circ.json from time 0, 1 step(s):\nstart: t = 10 ns; LEDs none\nstep 0: inputs none; t = 10 ns; LEDs none');
+  assert.equal((await ok('try_it', { project: 'k', file: 'xc3s250e/src/kc.circ.json', cycles: [{}] })).text, 'kc.circ.json from time 0, 1 step(s):\nstart: t = 10 ns; LEDs none\nstep 0: inputs none; t = 10 ns; LEDs none');
   // its library removed: the part is no more, the check says it
   fs.rmSync(path.join(tmp, 'ws', 'k', 'parts', 'ttl.kicad_sym'));
   const gone = await ok('check_drawing', { project: 'k', file: 'xc3s250e/src/kc.circ.json' });

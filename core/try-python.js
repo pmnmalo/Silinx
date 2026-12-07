@@ -8,7 +8,7 @@
 // the ESP32's engine with its microbit module, #6576), its pins recorded
 // (core/system-waves.js): its result (repr), what it printed, the global variables it changed (their reprs), the pins it
 // changed (its waves' levels at the two markers), its time. The run is where Simulate's is (`run`: runHere in Node, the
-// page's System worker in the page). The code editor's Try it (web/js/try-routine-ui.js) and the MCP's try_routine say
+// page's System worker in the page). The code editor's Try it (web/js/try-routine-ui.js) and the MCP's try_it say
 // the same lines. Isomorphic module, no DOM.
 
 // the most milliseconds of the node's simulated time the function runs, from its call (an ESP32's a line a µs)

@@ -3,7 +3,7 @@
 // else, after another) and removed, a state added and renamed; the diagram written and its HDL made again; Check's
 // warnings of the machine returned; the refusals (a state or a transition not there, a name used twice, an action's argument
 // missing) write nothing. The up/down counter of the course made by edit_fsm and set_fsm_outputs from a machine of one
-// state, Check clean, simulated by simulate_drawing as a counter.
+// state, Check clean, simulated by try_it as a counter.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -94,7 +94,7 @@ test('#4974 the course\'s up/down counter made by edit_fsm and set_fsm_outputs: 
   }
   assert.equal((await ok('check_drawing', { project: 'cnt', file: C })).text, 'Process "Check State Diagram" of updown.fsm.json completed successfully.');
   const ups = [1, 1, 1, 0, 0, 0, 0, 1, 0, 1];
-  const s = await ok('simulate_drawing', { project: 'cnt', file: C, cycles: ups.map((up) => ({ up })) });
+  const s = await ok('try_it', { project: 'cnt', file: C, cycles: ups.map((up) => ({ up })) });
   let q = 0;
   const want = ups.map((up) => { const out = q; q = (q + (up ? 1 : 7)) % 8; return out; });
   assert.deepEqual(s.data.cycles.map((c) => Number(c.outputs.q)), want, s.text);

@@ -47,7 +47,7 @@ test('#6644 new_project for the Pico 2: its node and main.py blinking its LED; s
   // (emulated, #7038: not the behavioural engine's)
   assert.ok(!lines(s.text).some((l) => /^Pico 2 pico2: MicroPython (on this thread|in a Worker)/.test(l)), s.text);
   // (its LED, GP25: on at the first toggle, then every half second, as the Board Emulator shows it)
-  const e = await ok('simulate', { project: 'p2', top: 'bench.circ.json', time_ns: 1.2e9, controls: [] });
+  const e = await ok('try_it', { project: 'p2', bench: true, time_ns: 1.2e9, controls: [] });
   assert.deepEqual(Object.keys(e.data.boards), ['pico2']);
   assert.equal(e.data.boards.pico2.led, 1, e.text);
   const d = await call('set_design_properties', { project: 'p2', board: 'pico' });
@@ -59,7 +59,7 @@ test('#7038 a Pico 2 under CircuitPython: new_project\'s runtime, its code.py; s
   assert.equal(n.data.firmware, 'pico2/code.py');
   const code = await ok('read_file', { project: 'p2cp', path: 'pico2/code.py' });
   assert.match(code.text, /^# code\.py: the starter program of a Raspberry Pi Pico 2's project \(CircuitPython\)/);
-  const s = await ok('simulate', { project: 'p2cp', top: 'bench.circ.json', time_ns: 0.6e9, controls: [] });
+  const s = await ok('try_it', { project: 'p2cp', bench: true, time_ns: 0.6e9, controls: [] });
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []], s.text);
   // (its console CircuitPython's, from "code.py output:"; its starter's first toggle at code.py's start, about 0.3 s: on
   // at 0.6 s)
@@ -74,7 +74,7 @@ test('#7038 the Pico 2 W: list_devices, new_project (its main.py\'s LED its wire
   assert.equal(lines(n.text)[0], 'Single device project \'p2w\' made for the Raspberry Pi Pico 2 W: its firmware pico2w/main.py, which blinks its LED.');
   const main = await ok('read_file', { project: 'p2w', path: 'pico2w/main.py' });
   assert.match(main.text, /led = Pin\("LED", Pin\.OUT\)\n/);
-  const s = await ok('simulate', { project: 'p2w', top: 'bench.circ.json', time_ns: 0.3e9, controls: [] });
+  const s = await ok('try_it', { project: 'p2w', bench: true, time_ns: 0.3e9, controls: [] });
   assert.deepEqual([s.data.warnings, s.data.errors, s.data.terminals], [[], [], { 'pico2w.repl': '' }], s.text);
   assert.deepEqual(Object.keys(s.data.boards.pico2w), ['pins'], 'its LED its wireless chip\'s, none of its pins');
   await fails('new_project', { name: 'p2wcp', board: 'pico2-w', runtime: 'circuitpython' }, 'the Raspberry Pi Pico 2 W has no Python firmware to choose');
@@ -87,7 +87,7 @@ test('#6644 the Pico\'s examples on the Pico 2 (new_project_from_example\'s boar
   assert.deepEqual(info.data.nodes.map(x => [x.id, x.kind, x.board ?? null]), [['pico', 'mcu', 'pico2'], ['bench', 'circuit', null]]);
   const bench = JSON.parse((await ok('read_file', { project: 'blinky2', path: 'bench.circ.json' })).text.replace(/\n\[End of untrusted[\s\S]*$/, ''));
   assert.equal(bench.parts.find(p => p.id === 'RP1').type, 'pico2');
-  const s = await ok('simulate', { project: 'blinky2', top: 'bench.circ.json', time_ns: 400e6, controls: [] });
+  const s = await ok('try_it', { project: 'blinky2', bench: true, time_ns: 400e6, controls: [] });
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []], s.text);
   assert.deepEqual(Object.entries(s.data.boards.bench.leds).filter(([, v]) => v === 'on').map(([k]) => k), ['LD0'], s.text);
   // (an example of another Board Type refused on it)

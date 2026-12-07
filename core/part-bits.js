@@ -3,7 +3,7 @@
 // A part package's interactive bits as the library's parts are made (#6394, phase 3; core/part-check-bits.js checks
 // them): an LED's and a display's segments are lamps (lit while their anode is 1 and their cathode 0), a switch and a
 // button are inputs whose level drives their pin (a source): Try it, the Board Emulator, the circuit's ports in its HDL
-// and the MCP's simulate_drawing take them as the library's (core/circuit-sim.js, core/circuit-io.js). And its test
+// and the MCP's try_it take them as the library's (core/circuit-sim.js, core/circuit-io.js). And its test
 // vectors run, before it is used: its steps one after another, on its table, its state machine's or module's core
 // (within its budget) or its switches; their outcome is said, and shown in its info. Isomorphic module.
 import { tableOutputs } from './part-check.js';

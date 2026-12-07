@@ -40,7 +40,7 @@ test('#7431 uart-two-fpga made with the MCP server: checked (no warning), simula
   assert.match(c.text, /^serial TX: sender tx \(pin A3\) → receiver rx \(pin L17\)$/m);
   assert.match(c.text, /^Process "Check Bench" of bench\.circ\.json completed successfully\.$/m);
   assert.doesNotMatch(c.text, /WARNING|ERROR/);
-  const s = await ok('simulate', { project: 'tw', top: 'bench.circ.json', time_ns: 60e6, controls: [{ node: 'sender', control: 'BTN0', on: true, at_ns: 1e6 }] });
+  const s = await ok('try_it', { project: 'tw', bench: true, time_ns: 60e6, controls: [{ node: 'sender', control: 'BTN0', on: true, at_ns: 1e6 }] });
   assert.match(s.text, /^serial_sender \(sender\.tx → receiver\.rx, 9600 8N1\): 20 byte\(s\), the first at [\d.]+ µs: "Hello from Silinx!\\r\\n"$/m);
   assert.doesNotMatch(s.text, /WARNING|ERROR/);
   for (const node of ['sender', 'receiver']) {

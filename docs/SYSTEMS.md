@@ -514,7 +514,7 @@ MicroPython, **behavioural and said so**, as the ESP32 is: no Cortex-M4 instruct
   lights each LED at its brightness, shows each pin's level, holds buttons A and B (their pins at 0) and the touch logo
   by a press, and has under the board its sensors' controls: the accelerometer's three sliders and the gesture they make,
   Shake held, the compass's three sliders and its heading, the light and the temperature. The circuit editor's part `microbit-v2` plugs the board into an edge
-  connector's breakout, its pins a row 0.1 inch apart under it. The MCP's `simulate` sets the sensors by its `controls`
+  connector's breakout, its pins a row 0.1 inch apart under it. The MCP's `try_it` sets the sensors by its `controls`
   (`{ node, control: 'ACCEL_X', value: -1000 }`) and says the board's display, pins, sensors, gesture and heading on its line.
 - **Its input and output** (#6646's phase 3, `core/microbit-python-io.js`):
   - **`uart`**: USB, its console, by default (written to it, a line typed there read back); on pins with
@@ -552,7 +552,7 @@ MicroPython, **behavioural and said so**, as the ESP32 is: no Cortex-M4 instruct
     the MCP's `simulate` the sound playing and how many were played on the board's line. An `AudioFrame` is refused
     with its reason.
   - **The emulator** has, under the board, the sound level's slider and the speaker's tone, and the radio's channel,
-    group and packets sent and received. The MCP's `simulate` says them on the board's line (`controls`: `SOUND`).
+    group and packets sent and received. The MCP's `try_it` says them on the board's line (`controls`: `SOUND`).
 - **Its `.hex` for its USB drive** (#6646's phase 4):
   - **Build** (Implement's, the MCP's `run_process firmware`; Build All too) checks its program as any MicroPython
     node's. It then makes `<id>/build/<id>.hex` (`core/microbit-build.js`, `core/microbit-hex.js`).
@@ -743,7 +743,7 @@ it needs the emulation.
   board (Silinx's own drawing, `web/js/emulator-explorer.js`; `core/system-emu-explorer.js`): its LCD's two rows, its
   LEDs D3 to D10 (RA0 to RA7), its buttons S3 to S6 held down while pressed (their pins the node's inputs; a button
   whose pin a link drives is not one), its potentiometer R6 and its temperature sensor set on the board's model; the
-  MCP's `simulate` with `controls` sets them (`S3` on, `R6` a value from 0 to 1, `TC1047A` in °C) and says what the
+  MCP's `try_it` with `controls` sets them (`S3` on, `R6` a value from 0 to 1, `TC1047A` in °C) and says what the
   board shows. The static editions bundle silinx-pic24 in the System's worker. The board is a circuit's part
   too (#5484, `core/circuit-boards.js`): its I/O pin access headers J46 and J48, each hole a PIM's pin and so a device's
   (P17 RA0), drawn as the emulator draws it; a pin its board or its port pulls up a weak level in the circuit (its
@@ -1022,13 +1022,14 @@ assembled as it is in the editor and the routine called on the emulated CPU as a
 address a branch to itself past the program; an AVR's stack at the RAM's end, a PIC24's at 0x7000), run until it returns
 there or for 1 000 000 cycles: its cycles (the RET's or RETURN's in), the registers it changed, its flags, the data
 memory it changed (its stack's left out; by its `.dseg` / `.bss` label), the board's pins it changed. The MCP's
-`try_routine` (the `verify` set; the `system` set before #6590) does the same.
+`try_it` (the core set, #7785; `try_routine` before, in the `verify` set) does the same.
 
 **A device's Try it** (#7785, `web/js/device-try.js`): a device's row's Try it (its menu, and the Processes of a bench's
 device, an FPGA's models under it) runs the device on its board, as Emulate Node did: the bench's emulator with the node
 alone (a processor board's with its bench, `withShield`), titled Try it; a single device project's device, its top on
-the Board Emulator's view. What follows (`nodeTry`) is a circuit node's Try it now, and the MCP's `try_routine` `node`
-until the MCP's `try_it` replaces it.
+the Board Emulator's view. The MCP's `try_it` with `device` runs it the same (`server/mcp-try-it.js`: the bench's
+emulation with that device alone, `controls` set at their times; a single device project's own System), `bench` the
+whole bench. What follows (`nodeTry`) is a circuit node's Try it now.
 
 **Try it a node from the bench** (#6651, #6541's "On the bench", `core/node-try.js`, `web/js/node-try-ui.js`): a node's
 row in the Design pane has Try it among its processes (before Simulate Node and Emulate Node; its board part's
@@ -1037,8 +1038,7 @@ program (its firmware's .py, else main.py, code.py, the first .py; its assembly 
 sketch's main .ino; a PIC24's assembly, else its C), opened with the code editor's Try it panel; an FPGA or design node's
 top module's drawing (core/design-link.js tryDrawing among its folder's drawings) or a circuit node's circuit, opened with
 its live simulation (`web/js/try-drawing-open.js`, a link's view=try's). An HDL top is refused, said: Simulate Node runs
-it. The MCP's `try_routine` takes `node` (its program's file when `file` is not given); an FPGA's or a circuit's Try it
-names `simulate_drawing` and its drawing.
+it. (The MCP's `try_routine` took `node` before #7785; `try_it` takes the program's `file`.)
 
 **Try it a C function of an Arduino's sketch** (#6592, #6541's phase 3b, `core/try-c.js`, `core/try-c-build.js`): the
 editor of a sketch's `.ino`, `.c` or `.cpp` offers its file's functions of scalar parameters and result, their arguments
@@ -1047,7 +1047,7 @@ for the MCP), its objects' `setup` and `loop` renamed (objcopy) and a generated 
 function after the core's `init()`; the ELF's symbols give the function's address and the globals'. The program runs on
 the emulated ATmega328P to the function's entry, then to its return (its return address from the stack): its result
 (avr-gcc's registers: r24, r25:r24, r25..r22; a float's), the globals it changed by their names, the pins, its cycles from
-entry to return. `try_routine` with a C file and `arguments` does the same (a trusted project's).
+entry to return. `try_it` with a C file and `arguments` does the same (a trusted project's).
 
 **Try it a C function of a PIC24** (#6652, #6541's phase 3, `core/try-c-pic24.js`, `server/xc16-try.js`): the editor of a
 PIC24 node's `.c` offers its functions the same way. XC16 is not in the browser: the program is built on the local server
@@ -1058,7 +1058,7 @@ generated caller's `main()` calls the function, and they are linked as Build lin
 `-O1`); XC16's start-up code runs as on the board. The program runs on the emulated PIC24 (silinx-pic24) to the
 function's entry, then to its return (the CALL's return address from the stack): its result (XC16's registers: W0, W1:W0;
 a float's), the globals it changed by their C names (the ELF's objects of data memory), the pins, its cycles from entry to
-return, and XC16's warnings. The page calls `POST /api/projects/<name>/try-c`; `try_routine` with a PIC24's `.c` and
+return, and XC16's warnings. The page calls `POST /api/projects/<name>/try-c`; `try_it` with a PIC24's `.c` and
 `arguments` does the same.
 
 **Try it a C function of an STM32** (#7081, #6576 for the STM32 boards, `core/try-c-stm32.js`, `server/stm32-try.js`): the
@@ -1069,7 +1069,7 @@ trust is asked): each of the node's C units compiled with its `main` renamed (`-
 caller's `main()` calling the function, Silinx's start-up code run as on the board. The program runs on the emulated STM32
 (silinx-cortexm) to the function's entry, then to its return (LR's address at its entry): its result (AAPCS with soft
 float: r0; a double's r1:r0), the globals it changed by their C names (the ELF's objects in the SRAM), the pins, its
-cycles from entry to return, and clang's warnings. `try_routine` with an STM32's `.c` (or its `node`) and `arguments`
+cycles from entry to return, and clang's warnings. `try_it` with an STM32's `.c` (or its `node`) and `arguments`
 does the same.
 
 **Try it an STM32's assembly routine** (#7288, `core/try-asm-stm32.js`): the editor of an STM32 node's `.s` or `.S` (clang's
@@ -1077,7 +1077,7 @@ preprocessed assembly) offers its routines, its code's labels, and takes its inp
 The node's program is built as its Build builds it, by clang and lld as above, every section kept (a routine no C calls is
 in it too); it runs from its reset to its `main` (the start-up code's `.data`, `.bss` and clock done), then the routine is
 called as a `BL` calls it (LR `main`'s address, its stack `main`'s) until it returns to LR: its registers, xPSR's flags
-(N, Z, C, V), the SRAM it changed by its labels (its stack left out), the pins, its cycles. `try_routine` with an STM32's
+(N, Z, C, V), the SRAM it changed by its labels (its stack left out), the pins, its cycles. `try_it` with an STM32's
 `.s` and `registers` does the same.
 
 **Try it an MSP430's C function or assembly routine** (#7082, #6576 for the MSP430 LaunchPads, `core/try-c-msp430.js`,
@@ -1093,7 +1093,7 @@ its cycles, the compiler's warnings. The editor of its `.s` or `.S` (#7432: prep
 bodies left out) and its input registers R4..R15 (`R12=5 R13=0x1F`): the node's program is built as its Build builds it (as's assembly with
 its C), run from its reset to its `main` (the start-up code's `.data` and `.bss` done), then the routine called as a CALL
 calls it, until its RET: its registers and SR's flags (V, N, Z, C), the RAM it changed by its labels, the pins, its cycles.
-The node's Try it is its `main.c`, else its first `.c`, else its assembly. `try_routine` with an MSP430's `.c` (with
+The node's Try it is its `main.c`, else its first `.c`, else its assembly. `try_it` with an MSP430's `.c` (with
 `arguments`), its `.s` or `.S` (with `registers`) or its `node` does the same.
 
 **Try it a MicroPython function** (#6603, #6541's phase 3c, `core/try-python.js`): the editor of a Pico's, an ESP32's or a
@@ -1103,7 +1103,7 @@ own functions, then the call between two markers it prints with their times (`ti
 `monotonic_ns`), its globals' reprs compared. It runs on its node alone, as Simulate runs it (an ESP32's MicroPython, a
 Pico's rp2040js, a micro:bit's the ESP32's engine with its `microbit` module, #6576; its folder's other files on its file system), its pins recorded: its result (repr) or its exception, what
 it printed, the globals and the pins it changed (its waves' levels at the two markers), its time. The page runs it in the
-System's worker (`web/js/system-remote.js`), the MCP's `try_routine` with a `.py` and its `arguments` (numbers or Python's
+System's worker (`web/js/system-remote.js`), the MCP's `try_it` with a `.py` and its `arguments` (numbers or Python's
 texts; `max_ms`, 50 by default) in the server.
 
 **The Simulate task** of a multi-device project (#5581's part 3, `web/js/system-simulate-ui.js`) shows the System's tree in
@@ -1125,7 +1125,7 @@ its tab says which (`Simulate (uart_avr: fpga)`), its status line its time. The 
 - **The stimulus file** (`<name>.stim.json`, `core/system-stimulus.js`) makes a run repeatable:
   `{ "format": "silinx-stimulus", "version": 1, "controls": [{ "node", "control", "on" | "value", "at_ns" }], "type": [{
   "terminal", "text", "at_ns" }], "expect": [{ "node", "pin", "value", "at_ns" } | { "terminal", "text", "at_ns" }] }`.
-  - Its controls are the MCP simulate's: a board's switch or button, a circuit's part, an Explorer 16/32's button or R6
+  - Its controls are the MCP try_it's: a board's switch or button, a circuit's part, an Explorer 16/32's button or R6
     (`core/system-controls.js`), a processor board's free header pin (0, 1 or `"z"`).
   - Its typed text goes into a terminal at its time.
   - **Its assertions** (`expect`, #6555, `core/system-expect.js`) are checked at their times, after the controls and the
@@ -1137,7 +1137,7 @@ its tab says which (`Simulate (uart_avr: fpga)`), its status line its time. The 
     simulate warns).
   - The run sets each step as it reaches it (`runSteps`, in the worker's host too).
   - Simulation Properties… makes a new one (`New: <name>.stim.json`) and opens it.
-- **The MCP:** `simulate` of a System with no `controls` runs its Simulation Properties: the nodes (unless `#a,b`), the
+- **The MCP:** `simulate` of a System (no `controls`: they are `try_it`'s, #7785) runs its Simulation Properties: the nodes (unless `#a,b`), the
   time (unless `time_ns`) and the stimulus file. `set_process_properties` takes `simulation: { nodes, ms, stimulus }`.
 
 **One co-simulation scheduler**, a new core module (system-sim, #4696). It is isomorphic and runs in one Web Worker; it needs no
@@ -1328,7 +1328,7 @@ lamps (lit at the end, the times each lit) and a short. Its clocks tick at their
 Simulate Node, Emulate Node nor a row in the Simulation and Emulation Properties' nodes: `core/system-alone.js`
 `runnableNodes`): it runs with its boards. The System Emulator draws it beside the boards as the Circuit editor draws it
 (#5322): its LEDs lit from the run, a click on a switch or a DIP switch's lever turning it, a button held down while
-pressed; the MCP's `simulate` takes its switches and buttons as controls (`S1`, a lever `DIP1:2`) and says which of its
+pressed; the MCP's `try_it` takes its switches and buttons as controls (`S1`, a lever `DIP1:2`) and says which of its
 lamps are lit. Its SPI parts' clock (`spiHz`, #5384) is the bench's own setting, in its Properties (SPI clock).
 
 **A multi-device project starts on a bench** (#6328's third step): a new multi-device project's one node is its bench (its circuit
@@ -1861,7 +1861,7 @@ The Board Emulator gets a **system** mode.
   call stack in the console and shows its **Debugger** in the side panel (its registers, its call stack, its memory or
   its variables) with its steps (Step Into, Step Over, Step Out, Run to Cursor), each run in real time until it stops
   again; **Run** goes on. An Emulate run keeps no calls while it runs (at full speed): its call stack is what was called
-  since its Pause (an ESP32's whole, from its frames). The MCP: `simulate` with `controls` takes `pause` and `debug` too.
+  since its Pause (an ESP32's whole, from its frames). The MCP: `try_it` with `device` or `bench` takes `pause` and `debug` too.
 
 **Its core** (#5212, `core/system-emu.js`): each FPGA node's board is the Board Emulator's (`boardWiring`: its module's
 ports on its board's pins, the node's `pins`), each node its own engine in the scheduler. Its switches and buttons are
@@ -1926,7 +1926,7 @@ Board is.
 - The Emulation Properties choose each FPGA node's model for Emulate Bench (`silinx.json`'s `system.emulate.models`).
 - A model is read from its node's build (`build/nodes/<id>/build/reports.json`), made first by the node's flow when it is
   not there. Its netlist runs with the device's primitives in place of the node's RTL.
-- The MCP: `set_process_properties`' `emulate_nodes` takes `fpga@postsynth`; `simulate` with `controls` runs the
+- The MCP: `set_process_properties`' `emulate_nodes` takes `fpga@postsynth`; `try_it` with `device` or `bench` runs the
   models; `run_process`' models take a `node`.
 
 **Its view** (#5212, `web/js/system-emu-view.js`): a document of its own, `sysemu:<file>`, opened by Emulate Bench (the
@@ -1934,7 +1934,7 @@ Bench row's menu, the Emulate task's tree). An FPGA board is mounted with the Bo
 (`mountBoardParts`), a button held down until the design saw a real press (`pressHolds`). An Arduino is drawn by
 `web/js/emulator-arduino.js`, Silinx's own, an Explorer 16/32 by `web/js/emulator-explorer.js`. The terminals are in the side panel. The run follows real time, at most 50
 ms a run, the backlog dropped when it falls behind; the status line has the time and the rate. The MCP server's
-`simulate` of a System takes `controls` (`[{ node, control: btn0, on, at_ns }]`) and says what the boards show at the
+`try_it` with `bench` (`simulate` before #7785) takes `controls` (`[{ node, control: btn0, on, at_ns }]`) and says what the boards show at the
 end, through the same functions.
 
 ## Real boards

@@ -2,7 +2,7 @@
 // library: each part's pins, its logic and its delay, core/circuit-parts.js) and edit_circuit (parts added, moved,
 // turned, deleted, wired, their properties set, as the editor does: core/circuit-edit.js, the same checks and messages);
 // the circuit written as its editor saves it, its HDL file made again, its check's messages returned. Its Check is
-// check_drawing's, its simulation simulate_drawing's (server/mcp-simulate-circuit.js). A project's KiCad parts (#4280,
+// check_drawing's, its simulation try_it's (server/mcp-simulate-circuit.js). A project's KiCad parts (#4280,
 // core/circuit-kicad.js): import_part (server/mcp-kicad.js), and circuit_parts and edit_circuit with them.
 import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT, projectText, viewSourcesOf } from './mcp-util.js';

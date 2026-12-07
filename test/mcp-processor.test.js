@@ -81,7 +81,7 @@ test('#5875 the ESP32\'s starter: no Pin.toggle (the ESP32\'s MicroPython has no
   await ok('new_project', { name: 'e2', board: 'esp32-devkitc' });
   const py = fs.readFileSync(path.join(P.projectDir('e2'), 'esp32/main.py'), 'utf8');
   assert.ok(!py.includes('toggle') && py.includes('    on = not on\n    led.value(on)\n'), py);
-  const at = async ms => { const s = await ok('simulate', { project: 'e2', top: 'bench.circ.json', time_ns: ms * 1e6, controls: [] }); assert.deepEqual([s.data.warnings, s.data.errors], [[], []], s.text); return s.data.boards.esp32.pins.GPIO2; };
+  const at = async ms => { const s = await ok('try_it', { project: 'e2', bench: true, time_ns: ms * 1e6, controls: [] }); assert.deepEqual([s.data.warnings, s.data.errors], [[], []], s.text); return s.data.boards.esp32.pins.GPIO2; };
   assert.deepEqual([await at(300), await at(800)], [1, 0]);
 });
 

@@ -41,15 +41,15 @@ test('a part modelled by a module: imported, placed, checked, in the circuit\'s 
   assert.match(read('xc3s250e/src/mc.vhd'), /^ {2}u_U1 : entity work\.test_inv port map \(a => \w+, y => \w+\);$/m);
   assert.match(read('xc3s250e/src/mc.vhd'), /Parts {7}: U1 \(TEST-INV, by its module test_inv\)/);
   // the module removed from the project: its error
-  // simulate_drawing first, the module there: run live (#4284)
-  assert.deepEqual((await ok('simulate_drawing', { project: 'H', file: 'xc3s250e/src/mc.circ.json', cycles: [{ a: 1 }, { a: 0 }] })).text.split('\n').slice(1).map((l) => l.replace(/t = \d+ ns; /, '')),
+  // try_it first, the module there: run live (#4284)
+  assert.deepEqual((await ok('try_it', { project: 'H', file: 'xc3s250e/src/mc.circ.json', cycles: [{ a: 1 }, { a: 0 }] })).text.split('\n').slice(1).map((l) => l.replace(/t = \d+ ns; /, '')),
     ['start: LEDs y=1', 'step 0: inputs a=1; LEDs y=0', 'step 1: inputs a=0; LEDs y=1']);
   await ok('remove_from_project', { project: 'H', path: 'xc3s250e/src/test_inv.vhd' });
   assert.deepEqual((await ok('check_drawing', { project: 'H', file: 'xc3s250e/src/mc.circ.json' })).text.split('\n'), ['ERROR: U1 (TEST-INV): no module \'test_inv\' in the project',
     'Process "Check Circuit" of mc.circ.json failed (1 error(s), 0 warning(s)).']);
 });
 
-test('a module that cannot run live: simulate_drawing and check_drawing say it, its pins driving nothing (#4284)', async () => {
+test('a module that cannot run live: try_it and check_drawing say it, its pins driving nothing (#4284)', async () => {
   await ok('new_project', { name: 'F' });
   await ok('write_file', { project: 'F', path: 'xc3s250e/src/test_inv.v', text: 'module test_inv (input a, output y);\n  assign y = ~a;\n  initial $finish;\nendmodule\n' });
   await ok('add_to_project', { project: 'F', path: 'xc3s250e/src/test_inv.v' });
@@ -59,7 +59,7 @@ test('a module that cannot run live: simulate_drawing and check_drawing say it, 
     { op: 'add', type: 'led', at: [45, 25], id: 'D1', label: 'y' }, { op: 'wire', from: 'S1.out', to: 'U1.1' }, { op: 'wire', from: 'U1.2', to: 'D1.A' }, { op: 'wire', from: 'D1.K', to: 'BB1.tn5' }] });
   const WARN = 'WARNING: U1 (TEST-INV): its module test_inv cannot run in Try it: its simulation stopped (finish)';
   assert.deepEqual((await ok('check_drawing', { project: 'F', file: 'xc3s250e/src/fc.circ.json' })).text.split('\n'), [WARN, 'Process "Check Circuit" of fc.circ.json completed successfully with 1 warning(s).']);
-  const s = await ok('simulate_drawing', { project: 'F', file: 'xc3s250e/src/fc.circ.json', cycles: [{ a: 1 }] });
+  const s = await ok('try_it', { project: 'F', file: 'xc3s250e/src/fc.circ.json', cycles: [{ a: 1 }] });
   assert.deepEqual(s.text.split('\n').slice(0, 2), ['fc.circ.json from time 0, 1 step(s):', WARN]);
   assert.deepEqual(s.data.steps.map((r) => r.leds.y), [0], 'its output drives nothing: y off');
 });

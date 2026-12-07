@@ -134,7 +134,7 @@ export function mountCircuitTry({ M, opts, root, status, render, destroyed }) {
 
 
   // the run so far simulated again by ngspice (#5386, the local server's: server/ngspice-routes.js), one way: its lines in
-  // the console, as simulate_drawing's (core/circuit-spice.js spiceReadings)
+  // the console, as try_it's (core/circuit-spice.js spiceReadings)
   let spicing = false;
   async function ngspice() {
     if (!sim?.analog || !opts.ngspice || spicing) return;

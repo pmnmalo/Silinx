@@ -5,7 +5,7 @@
 // to itself past the program), its input registers set; run until it returns there, or to a limit of cycles. What it
 // did: its registers and flags after (those it changed), the data memory's bytes it changed (its stack's left out; by
 // their label where one names them), the board's pins it changed, its cycles (the RET's or RETURN's in). The editor's Try
-// it panel (web/js/try-routine-ui.js) and the MCP's try_routine say the same lines. Isomorphic module, no DOM.
+// it panel (web/js/try-routine-ui.js) and the MCP's try_it say the same lines. Isomorphic module, no DOM.
 import { mcuBoard } from './system-doc.js';
 
 /** The most cycles a routine runs before the harness stops it (it did not return). */

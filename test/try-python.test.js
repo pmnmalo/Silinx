@@ -3,7 +3,7 @@
 // without its loops, its main and its own functions' bare calls; the call between its markers); on an ESP32 (MicroPython's
 // WebAssembly port in a Node Worker), on a Pico (rp2040js on MicroPython's firmware) and on a micro:bit (#6576: the ESP32's
 // engine with its microbit module), its node alone: its result, what it printed, the globals and the pins it changed, its
-// time, exactly; an exception; one that does not return; the refusals; the MCP's try_routine.
+// time, exactly; an exception; one that does not return; the refusals; the MCP's try_it.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -97,7 +97,7 @@ let tmp;
 before(async () => { tmp = await scratchEnv('silinx-try-py-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-test('#6603 the MCP\'s try_routine with a MicroPython function and its arguments (Python\'s texts, numbers)', { timeout: 120000 }, async () => {
+test('#6603 the MCP\'s try_it with a MicroPython function and its arguments (Python\'s texts, numbers)', { timeout: 120000 }, async () => {
   const { handle } = await import('../server/mcp.js');
   const P = await import('../server/projects.js');
   let id = 0;
@@ -106,12 +106,12 @@ test('#6603 the MCP\'s try_routine with a MicroPython function and its arguments
   assert.equal((await call('new_project', { name: 'tp', board: 'esp32-devkitc' })).isError, false);
   const main = (await P.fileTree('tp')).find(f => /\.py$/.test(f));
   await P.writeFile('tp', main, PY(2));
-  const r = await call('try_routine', { project: 'tp', file: main, routine: 'add', arguments: [200, '100'] });
+  const r = await call('try_it', { project: 'tp', file: main, routine: 'add', arguments: [200, '100'] });
   assert.equal(r.isError, false, r.content[0].text);
   assert.deepEqual(r.content[0].text.split('\n').slice(0, 4), ['add(200, 100) returned 300 after 7 µs.', 'Printed: adding 200 100', 'Globals changed: count 0 → 1.', 'Pins changed: GPIO2 z → 1.']);
   assert.deepEqual([r.structuredContent.result, r.structuredContent.us, r.structuredContent.untrusted.content], ['300', 7, 'what its program printed and its values\' text']);
-  const no = await call('try_routine', { project: 'tp', file: main, routine: 'add', arguments: [{}] });
-  assert.deepEqual([no.isError, no.content[0].text], [true, 'try_routine: arguments[0]: a number or a string']);
-  const ms = await call('try_routine', { project: 'tp', file: main, routine: 'forever', max_ms: 3 });
+  const no = await call('try_it', { project: 'tp', file: main, routine: 'add', arguments: [{}] });
+  assert.deepEqual([no.isError, no.content[0].text], [true, 'try_it: arguments[0]: a number or a string']);
+  const ms = await call('try_it', { project: 'tp', file: main, routine: 'forever', max_ms: 3 });
   assert.equal(ms.content[0].text.split('\n')[0], 'forever() did not return within 3 ms: stopped.');
 });

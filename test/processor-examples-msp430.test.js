@@ -47,7 +47,7 @@ async function made(example) {
 // the board and its shield emulated to `ms`, the shield's controls [control, at ms, on] (BTN0..BTN3: pressed while on;
 // SW0..SW3): the LEDs lit, the LCD's rows, its terminal; no warning nor error
 async function emulate(name, k, ms, controls = []) {
-  const s = await ok('simulate', { project: name, top: SYS, time_ns: ms * 1e6, controls: controls.map(([control, at, on = true]) => ({ node: 'bench', control, on, at_ns: at * 1e6 })) });
+  const s = await ok('try_it', { project: name, bench: SYS, time_ns: ms * 1e6, controls: controls.map(([control, at, on = true]) => ({ node: 'bench', control, on, at_ns: at * 1e6 })) });
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []], s.text);
   const b = s.data.boards.bench;
   return [Object.entries(b.leds).filter(([, v]) => v === 'on').map(([x]) => x), b.lcds.LCD1.lines.map(l => l.trimEnd()), s.data.terminals[`${k}.usb`]];

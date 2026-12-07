@@ -48,7 +48,7 @@ test('#6645 new_project on each: its node and starter, project_info, checked; si
     assert.equal(lines((await ok('project_info', { project: name })).text)[0], `${name}: a single device project on the ${title} (${mcu})`);
     const c = await ok('check_drawing', { project: name, file: 'bench.circ.json' });
     assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], [`System ${name}: 2 nodes, 0 links`, [], []]);   // (its bench's node too, #7735)
-    const at = async ms => { const s = await ok('simulate', { project: name, top: 'bench.circ.json', time_ns: ms * 1e6, controls: [] }); assert.deepEqual([s.data.warnings, s.data.errors], [[], []], s.text); return s.data.boards[node].pins.GPIO2; };
+    const at = async ms => { const s = await ok('try_it', { project: name, bench: true, time_ns: ms * 1e6, controls: [] }); assert.deepEqual([s.data.warnings, s.data.errors], [[], []], s.text); return s.data.boards[node].pins.GPIO2; };
     assert.deepEqual([await at(300), await at(800)], [1, 0], board);
   }
 });

@@ -33,7 +33,7 @@ async function example(ex) {
   await ok('new_project_from_example', { example: ex, name: ex });
   for (const f of (await P.fileTree(ex)).filter(x => /\.hex$/.test(x))) await P.deleteFile(ex, f);
 }
-const simulate = project => ok('simulate', { project, top: 'bench.circ.json', time_ns: 10e6, controls: [] });
+const simulate = project => ok('try_it', { project, bench: true, time_ns: 10e6, controls: [] });
 
 const UNO = { id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'uno/a.hex', interfaces: [] };
 const FPGA = { id: 'fpga', kind: 'fpga', board: 'basys2', variant: '250', module: 'top', interfaces: [] };
@@ -83,11 +83,11 @@ test('#7787 simulate regs-avr with no .hex: its assembly built first, run; again
   assert.equal(lines((await simulate('regs-avr')).text)[0], 'Building uno\'s firmware first (uno/regs.asm changed since its last build)');
   // (an error in it: the run does not start, its lines said)
   await P.writeFile('regs-avr', 'uno/regs.asm', `${await P.readFile('regs-avr', 'uno/regs.asm')}  bogus r1\n`);
-  const bad = await call('simulate', { project: 'regs-avr', top: 'bench.circ.json', time_ns: 10e6, controls: [] });
+  const bad = await call('try_it', { project: 'regs-avr', bench: true, time_ns: 10e6, controls: [] });
   assert.equal(bad.isError, true);
   const said = lines(bad.text);
-  assert.equal(said[0], 'simulate: Building uno\'s firmware first (uno/regs.asm changed since its last build)');
-  assert.match(said.at(-1), /^Emulate Bench: uno: its firmware uno\/regs\.hex did not build: its program did not assemble \(1 error\(s\), 0 warning\(s\)\)$/);
+  assert.equal(said[0], 'try_it: Building uno\'s firmware first (uno/regs.asm changed since its last build)');
+  assert.match(said.at(-1), /^Try it: bench: uno: its firmware uno\/regs\.hex did not build: its program did not assemble \(1 error\(s\), 0 warning\(s\)\)$/);
   assert.ok(said.some(l => /^ERROR: .*uno\/regs\.asm/.test(l)), bad.text);
 });
 

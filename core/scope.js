@@ -3,7 +3,7 @@
 // its trigger (a channel's edge through a level: auto, normal or single) over its time base (seconds a division, ten
 // divisions), its cursors, and its measurements of a channel: its period and frequency, its duty cycle, its minimum,
 // maximum and peak-to-peak, its mean, its rise and fall times (10 % to 90 %). Isomorphic module: the circuit editor's
-// Try it (web/js/circuit-scope.js) and the MCP server's simulate_drawing use it.
+// Try it (web/js/circuit-scope.js) and the MCP server's try_it use it.
 
 export const DIVS = 10;                                  // (divisions across its screen)
 /** Its time bases (s a division): 1-2-5 from 10 ns (an FPGA's signals in the Board Emulator, #5383) to 1 s. */

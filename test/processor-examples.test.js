@@ -47,7 +47,7 @@ async function made(example) {
 // the Explorer 16/32 emulated to `ms` (the Board Emulator's run: simulate with controls), [control, at ms, on | value]
 // each: its LEDs lit, its LCD's rows; no warning nor error
 async function emulate(p, ms, controls = []) {
-  const s = await ok('simulate', { project: p.name, top: p.sys, time_ns: ms * 1e6, controls: controls.map(([control, at, v = true]) => ({ node: 'pic', control, at_ns: at * 1e6, ...(typeof v === 'number' ? { value: v } : { on: v }) })) });
+  const s = await ok('try_it', { project: p.name, bench: p.sys, time_ns: ms * 1e6, controls: controls.map(([control, at, v = true]) => ({ node: 'pic', control, at_ns: at * 1e6, ...(typeof v === 'number' ? { value: v } : { on: v }) })) });
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []], s.text);
   const b = s.data.boards.pic;
   return { leds: Object.entries(b.leds).filter(([, v]) => v > 0.5).map(([d]) => d), lcd: b.lcd };
