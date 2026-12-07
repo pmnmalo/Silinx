@@ -28,7 +28,7 @@ export function benchDevices(m) {
   const out = [];
   for (const p of modelOf(m)?.parts ?? []) {
     const d = partDefOf(p);
-    const kind = d?.kind === 'chip' ? 'chip' : d?.kind === 'node' ? 'instrument' : d?.kind === 'board' ? (mcuBoard(d.board) ? 'mcu' : 'fpga') : null;
+    const kind = d?.kind === 'chip' ? (mcuBoard(d.board) ? 'mcu' : 'chip') : d?.kind === 'node' ? 'instrument' : d?.kind === 'board' ? (mcuBoard(d.board) ? 'mcu' : 'fpga') : null;
     if (kind) out.push({ id: p.id, type: p.type, label: p.label ?? null, kind, board: d.board ?? null });
   }
   return out;

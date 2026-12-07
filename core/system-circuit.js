@@ -28,7 +28,7 @@ export function circuitNodePins(sys, n, m, { ports = null } = {}) {
   const nets = circuitNets(m), seen = new Set();
   for (const p of m.parts) {
     const d = partDefOf(p);
-    if (d?.kind !== 'board') continue;
+    if (d?.kind !== 'board' && !(d?.kind === 'chip' && mcuBoard(d.board))) continue;   // (a microcontroller's chip its board's, #7662)
     const id = boardNodeId(p), T = sys.nodes.find((x) => x.id === id);
     if (!T) { err(`${n.id}: its circuit's ${p.id} (${d.title}) names no node: its label, ${id}, is to be a node's id`); continue; }
     // (a microcontroller's board: an Arduino's, an ESP32's, a Pico's, #5898)
