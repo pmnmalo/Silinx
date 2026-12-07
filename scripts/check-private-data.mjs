@@ -92,6 +92,9 @@ const ALLOW = [
   ['scripts/measure-power.mjs', /^3\.3\.1\.[12]$/, "XPower's section numbers (in the history only)"],
   [/^(packages\/silinx-msp430-gcc\/|test\/(silinx-msp430-gcc-[\w-]+|check-pins)\.test\.js$|\.github\/workflows\/silinx-msp430-gcc\.yml$|scripts\/licences\/@silinx__msp430-gcc\.txt$|THIRD-PARTY-NOTICES\.md$|\(message of \w+\)$)/, /^9\.3\.1\.(2|11)$/,
     "TI's MSP430-GCC versions: its release 9.3.1.2 and its GCC 9.3.1.11 (@silinx/msp430-gcc, #6648), in its commits' messages too (any commit: a rebase merge changes their hashes); its SOURCES.md in Silinx's notices (#6648's pin)"],
+  [/^(site\/(dev\/)?)?assets\/vendor\/micropython-jspi\/[^/]+\/micropython\.mjs$/, '/home/web_user',
+    "Emscripten's virtual file system's home folder, the same in every Emscripten build, no one's: Silinx's MicroPython build "
+    + 'for JSPI, published by the site under assets/vendor/micropython-jspi/<release>/ (#7784), any release (#7800)'],
   ['test/static-editions.test.js', '/Users/x', 'a made-up file:// path of a downloaded edition (in the history only, #555)'],
   ['research/ink-models/serve.mjs', /^(10\.0\.0\.0|172\.16\.0\.0|192\.168\.0\.0|255\.(0|240|255)\.0\.0)$/, 'the private networks\' ranges and masks: the name constraints of the spike\'s local certificate authority (#1060)'],
   [/^\(message of (fda526c|dc20cc0)\)$/, '3.3.1.1', "XPower's section number in two commit messages"],

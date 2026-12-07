@@ -218,6 +218,18 @@ test("the allow-list (#6648): TI's MSP430-GCC versions, read as addresses, in it
   assert.deepEqual(kinds('(message of 0000000)', `see ${dot(9, 3, 1, 3)}`), [`IP address: ${dot(9, 3, 1, 3)}`]);
 });
 
+test("the allow-list (#7800): Emscripten's virtual home folder in the site's MicroPython build, any release, and nowhere else", () => {
+  const home = '/' + 'home/web_user';   // the scan reads this file too
+  const line = `var ENV = { USER: 'web_user', HOME: '${home}' };`;
+  for (const f of ['site/dev/assets/vendor/micropython-jspi/micropython-wasm-v1.29.0-1/micropython.mjs',
+    'site/assets/vendor/micropython-jspi/micropython-wasm-v1.30.0-2/micropython.mjs']) assert.deepEqual(kinds(f, line), [], f);
+  // (another file, another folder, another of its files: still reported; a real home folder in that file too)
+  for (const f of ['site/dev/assets/vendor/other/micropython.mjs', 'site/dev/assets/vendor/micropython-jspi/micropython-wasm-v1.29.0-1/other.mjs',
+    'site/dev/assets/vendor/micropython-jspi/micropython.mjs', 'core/micropython-jspi.js']) assert.deepEqual(kinds(f, line), [`home folder with a user name: ${home}`], f);
+  const alice = '/' + 'home/alice';
+  assert.deepEqual(kinds('site/dev/assets/vendor/micropython-jspi/micropython-wasm-v1.29.0-1/micropython.mjs', `HOME: '${alice}'`), [`home folder with a user name: ${alice}`]);
+});
+
 test('the allow-list (#498): XPower\'s section numbers in the history, read as addresses, and nowhere else', () => {
   const sections = `sections ${dot(3, 3, 1, 1)} and ${dot(3, 3, 1, 2)} of the report`;
   assert.deepEqual(kinds('scripts/measure-power.mjs', sections), []);
