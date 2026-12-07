@@ -2,7 +2,7 @@
 // cable of a bench (its stored link removed, a bench node with the ESP32 DevKitC and the Basys2 as parts): edit_circuit's
 // cable added (its line), refused (an interface on it already, a project with no System: nothing written); check_system
 // says its wires as the System's, TX crossed with RX on their pins, no error; edit_system gone (#6590); deleted, its wires
-// gone.
+// gone; its route moved by reshape's bend (#7818).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -39,6 +39,15 @@ test('#6328 edit_circuit\'s cable on a System\'s bench; check_system says its wi
   assert.equal(r.text.split('\n')[0], 'c1: a cable from esp.UART2 to fpga.uart');
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(P.projectDir('cb'), BENCH), 'utf8')).cables, [{ id: 'c1', a: 'esp.UART2', b: 'fpga.uart' }]);
   assert.equal(r.data.cables, 1);
+  // (its route moved, #7818: reshape's bend, as the editor's drag; [0, 0] its own; refused, nothing written)
+  const bend = await ok('edit_circuit', { project: 'cb', path: BENCH, operations: [{ op: 'reshape', id: 'c1', bend: [4, -3] }] });
+  assert.equal(bend.text.split('\n')[0], 'c1: its route\'s middle moved by [4, -3]');
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(P.projectDir('cb'), BENCH), 'utf8')).cables, [{ id: 'c1', a: 'esp.UART2', b: 'fpga.uart', bend: [4, -3] }]);
+  assert.deepEqual([bend.data.errors, bend.data.warnings], [[], []]);
+  const bad = await call('edit_circuit', { project: 'cb', path: BENCH, operations: [{ op: 'reshape', id: 'c1', bend: [401, 1] }] });
+  assert.deepEqual([bad.error, bad.text], [true, 'edit_circuit: operation 0 (reshape): bend: [dx, dy], two whole numbers of grid steps (at most 400 each way), the cable\'s middle moved by (nothing written)']);
+  assert.equal((await ok('edit_circuit', { project: 'cb', path: BENCH, operations: [{ op: 'reshape', id: 'c1', bend: [0, 0] }] })).text.split('\n')[0], 'c1: its own route');
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(P.projectDir('cb'), BENCH), 'utf8')).cables, [{ id: 'c1', a: 'esp.UART2', b: 'fpga.uart' }]);
   // (the example bench-only, #6477: its System its bench's)
   const c = await ok('check_drawing', { project: 'cb', file: BENCH });
   assert.deepEqual(c.data.errors, []);

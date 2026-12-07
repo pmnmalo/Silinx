@@ -1,6 +1,6 @@
 // The circuit editor's wire handles (web/js/circuit-wire-drag.js, #4930, #4931): a drag started on the selected wire's
 // handle (not another wire's, nor with no wire selected), moved over grid points (one edit from the circuit it started
-// on; a refused point left out), a bend removed by its point.
+// on; a refused point left out), a bend removed by its point; a bench's cable's route dragged (#7818).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import './ui/core-hooks.js';
@@ -40,4 +40,24 @@ test('a bend removed by its point (a double click there); none elsewhere or with
   assert.equal(bendRemoved([10, 10], sel, m), null);
   assert.equal(bendRemoved([24, 12], { kind: 'part', id: 'U1' }, m), null);
   assert.equal(bendRemoved([24, 12], null, m), null);
+});
+
+test('#7818 a cable\'s route dragged: started on the selected cable (parts view), its bend from where it started; else none', () => {
+  const m = { parts: [], wires: [], cables: [{ id: 'c1', a: 'a.x', b: 'b.y' }, { id: 'c2', a: 'a.z', b: 'b.z', bend: [1, 1] }] };
+  // a press on a cable's group: the parts view's (.circ-cable) or the component view's link (no route of its own)
+  const on = (id, parts = true) => ({ target: { closest: (s) => (s === '.circ-cable[data-kind=cable]' && parts ? { dataset: { id, kind: 'cable' } } : null) } });
+  const d = wireDragStart(on('c1'), { kind: 'cable', id: 'c1' }, m, [10, 10]);
+  assert.deepEqual({ ...d, base: d.base === m }, { kind: 'wire', cable: 'c1', from: [10, 10], bend: [0, 0], base: true, at: null, moved: false });
+  assert.deepEqual(wireDragTo(d, [12, 7]).cables[0], { id: 'c1', a: 'a.x', b: 'b.y', bend: [2, -3] });
+  assert.equal(wireDragTo(d, [12, 7]), null, 'the same point: no change');
+  assert.deepEqual(wireDragTo(d, [10, 10]).cables[0], { id: 'c1', a: 'a.x', b: 'b.y' }, 'back where it started: its own route');
+  assert.equal(d.moved, true);
+  // (a bend already: added to)
+  const e = wireDragStart(on('c2'), { kind: 'cable', id: 'c2' }, m, [0, 0]);
+  assert.deepEqual(wireDragTo(e, [-2, 0]).cables[1].bend, [-1, 1]);
+  // no drag: another cable pressed, the component view's link, no point, a wire selected
+  assert.equal(wireDragStart(on('c2'), { kind: 'cable', id: 'c1' }, m, [0, 0]), null);
+  assert.equal(wireDragStart(on('c1', false), { kind: 'cable', id: 'c1' }, m, [0, 0]), null);
+  assert.equal(wireDragStart(on('c1'), { kind: 'cable', id: 'c1' }, m), null);
+  assert.equal(wireDragStart(on('c1'), { kind: 'wire', id: 'c1' }, m, [0, 0]), null);
 });

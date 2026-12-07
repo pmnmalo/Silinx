@@ -420,6 +420,9 @@ html[data-theme="dark"] .circuit-editor .circ-sim-badge { color: var(--m-success
 .circuit-editor .circ-cable-3 { stroke: #229954; }
 .circuit-editor .circ-cable-hit { fill: none; stroke: transparent; stroke-width: 12; cursor: pointer; }
 .circuit-editor .circ-cable.circ-sel .circ-cable-hit { stroke: var(--asm-accent); stroke-opacity: .35; }
+/* (a selected cable: every wire outlined and thicker; its route dragged, #7818) */
+.circuit-editor .circ-cable.circ-sel .circ-cable-wire { stroke-width: 3.4; }
+.circuit-editor .circ-cable.circ-sel .circ-cable-hit { cursor: move; }
 .circuit-editor .circ-cable-label { font: 600 11px var(--mono, monospace); fill: var(--fg, #222); paint-order: stroke; stroke: var(--bg, #fff); stroke-width: 3px; }
 
 /* the Part editor (#6394 phase 4, web/js/part-editor.js): the footprint seen from above, its pins by their direction */

@@ -224,8 +224,8 @@ export function mountCircuitEditor(container, opts = {}) {
     } else if (t) {
       pick.set({ kind: t.kind, id: t.id });
       const p = M.parts.find((x) => x.id === t.id);
-      // (the selected wire's end or bend dragged, #4930, #4931: circuit-wire-drag.js)
-      drag = (!readOnly && !sim && wireDragStart(e, sel, M)) || (p && !readOnly && !sim ? { kind: 'move', id: p.id, dx: g[0] - p.x, dy: g[1] - p.y, at: [p.x, p.y], base: M, moved: false } : null);
+      // (the selected wire's end or bend dragged, #4930, #4931, a cable's route, #7818: circuit-wire-drag.js)
+      drag = (!readOnly && !sim && wireDragStart(e, sel, M, g)) || (p && !readOnly && !sim ? { kind: 'move', id: p.id, dx: g[0] - p.x, dy: g[1] - p.y, at: [p.x, p.y], base: M, moved: false } : null);
     } else if (!comp && !sim) {
       // (the empty canvas: a box selecting the items all within it, #7518, as the schematic's; the view panned by Space, the
       // middle button, two fingers, the trackpad)
