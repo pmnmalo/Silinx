@@ -30,7 +30,7 @@ export const PROJECT_PT = {
 // a signal's role, a rename's (#7644)
 const SIGNAL_ROLE = { Input: 'Entrada', Output: 'Saída', Register: 'Registo', Clock: 'Relógio', Reset: 'Reset' };
 const placePt = (p, start = false) => (p === 'the bench' ? `${start ? 'A' : 'a'} bancada` : p === 'the Library' ? `${start ? 'A' : 'a'} Biblioteca` : p);
-const userPt = (u) => u.replace(/^(\S+)'s top$/, 'o topo de $1').replace(/^(\S+)'s modules$/, 'os módulos de $1');
+const userPt = (u) => u.replace(/^(\S+)'s top$/, 'o topo de $1').replace(/^(\S+)'s modules$/, 'os módulos de $1').replace(/^(\S+) on the bench$/, '$1 na bancada');   // (another chip of it, Implement in's, #7724)
 // a use's words in a Remove's warning (#7625, core/module-remove.js useWords)
 const usePt = (u) => u.replace(/^as (\S+)'s top$/, 'como topo de $1').replace(/^listed in (\S+)$/, 'listado em $1').replace(/^as (\S+) on the bench$/, 'como $1 na bancada').replace(/^as (\S+) in (\S+)$/, 'como $1 em $2');
 const tailPt = (x) => x.replace(/^(\S+) no longer lists it in its Modules$/, '$1 deixa de o listar nos seus Módulos').replace(/^its HDL now in (VHDL|Verilog), (\S+)'s language$/, 'o seu HDL agora em $1, a linguagem de $2');

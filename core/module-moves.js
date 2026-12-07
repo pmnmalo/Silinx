@@ -72,7 +72,7 @@ async function moduleUsers(P, name, { mod, own, from, to, tree, devices }) {
 }
 
 /** The message of a module still used where it is (`inUse`): what uses it, what can be done. */
-const inUseText = (mod, from, users) => `${mod} is still used in ${placeText(from)} (${users.join(', ')}): leave a copy there, or move it to the Library`;
+export const inUseText = (mod, from, users) => `${mod} is still used in ${placeText(from)} (${users.join(', ')}): leave a copy there, or move it to the Library`;
 
 // the folder a place's sources go in (its src/; a device's sources at its folder's top, uart-avr's: there; a
 // microcontroller's, its folder), and its test benches'

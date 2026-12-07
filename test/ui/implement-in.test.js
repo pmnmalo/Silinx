@@ -50,3 +50,45 @@ uiTest('#7196 Implement in…: a chip of the bench into the Basys2, its ports on
   assert.match(ucf, /NET "y"\s+LOC = "A3"/);
   assert.deepEqual(await problems(page), []);
 });
+
+// #7724: a bench module (the root's src/) the bench still uses (another chip of it): Move to ▸'s question; Cancel changes
+// nothing; Leave a Copy: the device a copy of its own, g_basys2 in its folder, the bench keeping g and its other chip
+uiTest('#7724 Implement in… of a module the bench still uses: Move to ▸\'s question (Cancel: nothing; Leave a Copy: the device\'s own copy); Portuguese', () => env, async (page) => {
+  await makeProject(env, { name: 'ImplUse', board: 'basys2', files: { 'src/g.vhd': G } });
+  const file = path.join(env.server.workspace, 'ImplUse', 'bench.circ.json');
+  setModuleParts([modulePart({ name: 'g', ports: [{ name: 'a', dir: 'in', width: 1 }, { name: 'y', dir: 'out', width: 1 }] }, 'src/g.vhd').def]);
+  let m = addPart(JSON.parse(fs.readFileSync(file, 'utf8')), { type: 'module:g', at: [10, 40], id: 'U1' }).model;
+  m = addPart(m, { type: 'module:g', at: [10, 80], id: 'U2' }).model;
+  m = addWire(m, { from: 'U1.1', to: 'F1.JA1' }).model;
+  m = addWire(m, { from: 'U1.4', to: 'F1.JA2' }).model;
+  fs.writeFileSync(file, JSON.stringify(m, null, 2));
+  await page.openProject('ImplUse');
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  const implement = async () => {
+    await page.waitFor((ed) => document.querySelector(`${ed} [data-id=U1]`), [ED], { what: 'the chip drawn' });
+    await page.eval(() => window.Silinx.active.circuitEditor.select({ id: 'U1' }));
+    await page.waitFor((ed) => document.querySelector(`${ed} .circ-implement-in`), [ED], { what: 'its Implement in' });
+    await page.click(`${ED} .circ-implement-go`);
+  };
+  await implement();
+  await page.waitDialog('Implement in');
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .msg-text').textContent), 'g is still used in the bench (U2 on the bench): leave a copy there, or move it to the Library.');
+  await page.dialogButton('Cancel');
+  await page.waitNoDialog();
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).parts.map((p) => p.id), ['F1', 'U1', 'U2'], 'nothing written');
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    await implement();
+    await page.waitDialog('Implementar em');
+    assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .msg-text').textContent), 'g ainda é usado na bancada (U2 na bancada): deixe lá uma cópia, ou mova-o para a Biblioteca.');
+    await page.dialogButton('Deixar uma Cópia');
+    await page.waitNoDialog();
+    await page.waitFor((ed) => !document.querySelector(`${ed} [data-id=U1]`), [ED], { what: 'the chip gone' });
+  } finally {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  }
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).parts.map((p) => p.id), ['F1', 'U2']);
+  assert.match(fs.readFileSync(path.join(env.server.workspace, 'ImplUse', 'basys2', 'src', 'g_basys2.vhd'), 'utf8'), /entity g_basys2 is/);
+  assert.ok(fs.existsSync(path.join(env.server.workspace, 'ImplUse', 'src', 'g.vhd')), 'the bench keeps g');
+  assert.deepEqual(await problems(page), []);
+});

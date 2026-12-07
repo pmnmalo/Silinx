@@ -421,13 +421,13 @@ export const CIRCUIT_TOOLS = [
   },
   {
     name: 'implement_in', title: 'Implement a virtual chip of the bench in a device',
-    description: 'Implement in…, as the Circuit editor\'s: a virtual chip of the project\'s bench (a module of the project) moved into a device of the bench (an FPGA or a microcontroller, its node\'s id): the chip and the wires on its pins leave the bench; an FPGA\'s constraints get each port on the package pin of the board\'s pin its wire reaches (wire each pin to one of the board\'s pins first); in a multi-device project the module\'s file moves into the device\'s folder, a drawing\'s code made again in the device\'s language. Drawings go in any device; a hand-written VHDL or Verilog module in an FPGA. The device\'s top is not changed: instantiate the module in it.',
-    inputSchema: { type: 'object', properties: { project: PROJECT, chip: STR('The virtual chip on the bench (its part\'s id or label).'), device: STR('The device on the bench (its node\'s id, or its part\'s id).') }, required: ['project', 'chip', 'device'], additionalProperties: false },
+    description: 'Implement in…, as the Circuit editor\'s: a virtual chip of the project\'s bench (a module of the project) moved into a device of the bench (an FPGA or a microcontroller, its node\'s id): the chip and the wires on its pins leave the bench; an FPGA\'s constraints get each port on the package pin of the board\'s pin its wire reaches (wire each pin to one of the board\'s pins first); the module moves into the device as move_module does (a Library module listed; one the bench still uses: keep), a drawing\'s code made in the device\'s language. Drawings go in any device; a hand-written VHDL or Verilog module in an FPGA. The device\'s top is not changed: instantiate the module in it.',
+    inputSchema: { type: 'object', properties: { project: PROJECT, chip: STR('The virtual chip on the bench (its part\'s id or label).'), device: STR('The device on the bench (its node\'s id, or its part\'s id).'), keep: { type: 'string', enum: ['copy', 'library'], description: 'A module the bench still uses (another chip of it, #7724), as move_module: copy (a copy <module>_<device> for the device) or library (the module into the Library, the device listing it).' } }, required: ['project', 'chip', 'device'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true },
-    async run({ project: name, chip, device }) {
+    async run({ project: name, chip, device, keep = null }) {
       await readProject(name);
       let r;
-      try { r = await (await import('../core/implement-in-apply.js')).implementIn(P, name, chip, device); } catch (e) { throw toolError(e.message); }
+      try { r = await (await import('../core/implement-in-apply.js')).implementIn(P, name, chip, device, { keep }); } catch (e) { throw toolError(e.message); }
       return { text: r.lines.join('\n'), data: { project: name, chip, device: r.device, module: r.module, moved: r.moved, constraints: r.constraints } };
     },
   },
