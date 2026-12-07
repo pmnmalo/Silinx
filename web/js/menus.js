@@ -177,9 +177,8 @@ export function setupMenus() {
         ? { label: 'Unset as Top Module', action: () => unsetTop(panes.sel?.module || topOfView(viewSel()), panes.sel?.file || viewSel() || null) }
         : { label: 'Set as Top Module', action: () => (panes.sel?.module ? setTop(panes.sel.module, false) : viewSel() && setViewAsTop(viewSel())), disabled: () => !panes.sel?.module && !viewSel() }),
       { label: 'Design Properties…', action: () => wiz.projectProperties(), disabled: hasPj },
-      // (the project's name and mode, #6808)
+      // (the project's name, #6808)
       { label: 'Project Properties…', action: () => import('./project-properties.js').then(m => m.projectPropertiesDialog()), disabled: hasPj },
-      // (the project's mode: Circuit, Board, System, up or down, #5755)
       '-',
       // (step-by-step tutorials on the project, each step checked on it, #3179)
       { label: 'Guided Labs…', icon: icon('help'), action: async () => (await import('./lab-view.js')).guidedLabsDialog(), disabled: hasPj },

@@ -44,7 +44,7 @@ test('#6648 list_devices\' MSP430 LaunchPads (Board Type msp430)', async () => {
 test('#6648 new_project with an MSP-EXP430G2ET: its starter, not built yet; built by run_process firmware; D1 blinking; S1 read by the program', async () => {
   const r = await ok('new_project', { name: 'g2', board: 'msp-exp430g2et' });
   assert.deepEqual(lines(r.text), ['Single device project \'g2\' made for the MSP-EXP430G2ET: its program g2et/main.c, which blinks its LED: Implement\'s Build makes its firmware g2et/g2et.hex.']);
-  assert.deepEqual(r.data, { project: 'g2', mode: 'board', board: 'msp-exp430g2et', node: 'g2et', firmware: 'g2et/g2et.hex', system: 'g2.sys.json', trusted: false });
+  assert.deepEqual(r.data, { project: 'g2', start: 'single', mode: 'board', board: 'msp-exp430g2et', node: 'g2et', firmware: 'g2et/g2et.hex', system: 'g2.sys.json', trusted: false });
   const info = await ok('project_info', { project: 'g2' });
   assert.equal(lines(info.text)[0], 'g2: a single device project on the MSP-EXP430G2ET (MSP430G2553)');
   const c = await ok('check_drawing', { project: 'g2', file: 'g2.sys.json' });

@@ -9,7 +9,7 @@ no menu to change it.
 
 | Start with | What it is for | What it shows |
 |---|---|---|
-| **Circuit** | Elementary components with no board: gates, flip-flops, circuits on a breadboard, schematics, truth tables, state machines, ASM charts, Petri nets, drawn and simulated. | Its drawings and their simulation. No board, no constraints, no synthesis or implementation, and no HDL shown (each drawing still makes its HDL, hidden). Its circuits hold parts and wires: no board, no shield, no instrument. |
+| **Circuit** | Elementary components with no board: gates, flip-flops, circuits on a breadboard, schematics, truth tables, state machines, ASM charts, Petri nets, drawn and simulated. | Its drawings and their simulation. No board, no constraints, no synthesis or implementation, and no HDL shown (each drawing still makes its HDL, hidden). Its circuits hold parts and wires; a board or a chip placed on its bench makes it a single device project. |
 | **Single device** | Exactly one device, with its own flow, emulator and programming. The board is an FPGA board (its design synthesized, implemented and programmed as a bitstream) or a processor board: an Arduino Uno or Nano, the Explorer 16/32 (PIC24), a Raspberry Pi Pico or Pico W, an ESP32 DevKitC (its firmware built and run). | An FPGA board: the sources, the constraints and the whole flow, the Board Emulator. A processor board: its firmware, its bench (the board, its shields and the parts around it), and its board's Emulate, Simulate and Program. |
 | **Multi-device** | Several devices cabled by UART, SPI, I²C or GPIO: FPGA boards, microcontrollers, a serial terminal, an MQTT broker, the parts between them. | Its bench (several boards, the Terminal and the MQTT broker, the cables between them) with its component view, each board's files in its folder, and the bench's simulation, emulation, builds and programming (see [Systems](systems.md)). |
 
@@ -74,7 +74,7 @@ no menu to change it.
 
 Systems, and with them the processor boards, are in the development build until they are stable.
 
-In every mode, boards, chips, shields and instruments go on the project's bench (`bench.circ.json`) alone. A circuit
+In every project, boards, chips, shields and instruments go on the project's bench (`bench.circ.json`) alone. A circuit
 inside a device, such as an FPGA design's module (breadboard-fpga's), offers none of them in its Parts panel and refuses
 one pasted into it. One already there stays, and its Check Circuit warns of it.
 
@@ -157,6 +157,6 @@ profile limits what a bench holds (its Terminal and MQTT broker too).
 
 The MCP server does the same ([Silinx for an AI assistant](ai-mcp.md)): `new_project` takes `start` (`circuit`,
 `single`, `multi`; `mode`, its deprecated alias, `board` and `system`) and a processor board as its `board`; `new_project_from_example` takes `start circuit` for a Circuit
-example; `list_examples` gives each example's starts (its `modes`) and Board Type (its `start` and `board_type` list only those),
-and `new_project_from_example` makes a processor board's example on another board of its type (`board`); `edit_circuit` on the bench places a device as the Parts panel does, the project changed with it; `project_info` and `list_projects` give each project's
-mode.
+example; `list_examples` gives each example's `starts` (`modes`, their deprecated names: `circuit`, `board`, `system`) and Board Type (its `start` and `board_type` list only those),
+and `new_project_from_example` makes a processor board's example on another board of its type (`board`); `edit_circuit` on the bench places a device as the Parts panel does, the project changed with it; `project_info` and `list_projects` give what each project is, its
+`start` (`circuit`, `single` or `multi`; `mode`, its deprecated name, `circuit`, `board` or `system`).
