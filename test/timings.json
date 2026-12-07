@@ -1715,7 +1715,6 @@
   "test/ui/new-project-opens-circuit.test.js": 29.1,
   "test/ui/new-project-optimization.test.js": 6.4,
   "test/ui/new-source-empty.test.js": 9.9,
-  "test/ui/new-source-location.test.js": 5.8,
   "test/ui/new-source-no-add-box.test.js": 9.2,
   "test/ui/new-source-paths.test.js": 37.4,
   "test/ui/new-source.test.js": 24.5,
