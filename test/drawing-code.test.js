@@ -88,7 +88,7 @@ test('#5487 a drawing in a MicroPython node: its program, the model\'s generateM
   // (its errors and its warnings, the generator's, each with its path)
   assert.deepEqual(drawingC('esp/t.fsm.json', TRAFFIC, { lang: 'micropython', board: 'esp32', pins: { req: 'GPIO7' } }).errors, ["esp/t.fsm.json: GPIO7 is the ESP32 DevKit's flash memory's: 'req' cannot use it"]);
   assert.deepEqual(drawingC('esp/t.fsm.json', TRAFFIC.replace(/\bdone\b/g, 'pass'), { lang: 'micropython' }).warnings, ["esp/t.fsm.json: 'pass' is a word of Python or of MicroPython, or a name of the program's: it is pass_v in the program"]);
-  assert.deepEqual([codeExt('micropython'), codeExt('c'), codeExt('cpp'), codeName('micropython'), codeName('cpp')], ['py', 'c', 'cpp', 'MicroPython', 'C']);
+  assert.deepEqual([codeExt('micropython'), codeExt('c'), codeExt('cpp'), codeName('micropython'), codeName('cpp'), codeName('c')], ['py', 'c', 'cpp', 'MicroPython', 'C++', 'C']);   // (C++ its own name, #7645)
   assert.deepEqual([drawnCodePath('esp/a.fsm.json', 'traffic', 'py'), isCodeFile('esp/x.py'), isCodeFile('esp/x.pyc')], ['esp/traffic.py', true, false]);
 });
 

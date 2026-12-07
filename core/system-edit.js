@@ -130,6 +130,9 @@ export function changeNode(sys, id, fields = {}) {
   if (fields.lang !== undefined) {
     const why = langError(n.kind, fields.lang);
     if (why) return { error: `${id}: ${why}` };
+    // (one its board runs, #7645: an Explorer 16/32's PIC24 C alone, XC16's)
+    const takes = mcuBoard(n.board)?.langs;
+    if (takes && !takes.includes(fields.lang)) return { error: `${id}: the ${mcuBoard(n.board).name} runs ${takes.map((l) => LANG_NAMES[l] ?? l).join(' or ')}, not ${LANG_NAMES[fields.lang] ?? fields.lang}` };
     n.lang = fields.lang;
   }
   // (an FPGA's VHDL standard, #7191: '2008', else VHDL-93, '93' or none)

@@ -317,7 +317,12 @@ async function adoptCode(P, name, path, m, at) {
   if (refusal) return none([`WARNING: ${refusal}`]);
   const r = drawingC(path, JSON.stringify(m), { lang: at.lang, ...nodeCodeOpts(at.node) });
   if (r.notMade) return none(r.errors.map(e => `WARNING: ${e}`));   // (a PIC24's C, #5552)
-  if (r.errors.length || !r.text) return null;
+  // (with errors: no code until it has none, said as an FPGA's drawing's, #7645)
+  if (r.errors.length) {
+    const why = r.errors.map(e => e.replace(`${path}: `, '')).join('; ');
+    return { target: null, written: null, removed: null, stale: why, messages: [`WARNING: ${path} has no ${codeName(at.lang)} file yet: it has errors: ${why}`] };
+  }
+  if (!r.text) return null;
   if ((await P.fileTree(name)).includes(r.target)) return none([`WARNING: ${path} has no ${codeName(at.lang)} file: ${r.target} exists already`]);
   await P.writeFile(name, r.target, await stampHdl(r.text, await drawingHash(m), at.lang));   // (its silinx-sync line, #7647)
   await P.writeFile(name, path, JSON.stringify({ ...m, generatedFile: r.target }, null, indent(path)));

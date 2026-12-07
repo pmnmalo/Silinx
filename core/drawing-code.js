@@ -28,8 +28,8 @@ export const CPU_LANGS = ['c', 'cpp', 'micropython'];
 export const isCpuLang = (lang) => CPU_LANGS.includes(lang);
 /** The extension of a drawing's code in a node of base language `lang`: py for MicroPython, cpp for C++, else c. */
 export const codeExt = (lang) => (lang === 'micropython' ? 'py' : lang === 'cpp' ? 'cpp' : 'c');
-/** The name of a drawing's code in a node of base language `lang` in the messages: MicroPython, else C. */
-export const codeName = (lang) => (lang === 'micropython' ? 'MicroPython' : 'C');
+/** The name of a drawing's code in a node of base language `lang` in the messages: MicroPython, C++ or C (#7645). */
+export const codeName = (lang) => (lang === 'micropython' ? 'MicroPython' : lang === 'cpp' ? 'C++' : 'C');
 /** The file a drawing's code is written to: next to it, named after its module (its extension `ext`, codeExt's). */
 export const drawnCodePath = (path, module, ext = 'c') => `${String(path).includes('/') ? String(path).replace(/\/[^/]*$/, '') : 'src'}/${module}.${ext}`;
 /** Whether a drawing's generated file is its code (an Arduino sketch, a MicroPython program). */

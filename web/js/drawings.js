@@ -687,8 +687,10 @@ export async function adoptDrawnHdl() {
   const cpu = inCpuNode(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} });
   for (const f of Object.keys(designState.viewTexts || {}).filter(f => cpu(f) && !/"generatedFile"/.test(designState.viewTexts[f]))) {
     const r = await (await import('/core/drawing-sync.js')).adoptDrawing(pageStore(), S.project.name, f);
-    for (const m of r?.messages ?? []) log(m, /^WARNING: /.test(m) ? 'warn' : 'info');
-    if (r?.written) n++;
+    // (with errors, nothing said here: the editor's problems say them, as an FPGA's drawing's, #7645)
+    if (!r?.stale) for (const m of r?.messages ?? []) log(m, /^WARNING: /.test(m) ? 'warn' : 'info');
+    // (its open editor linked to its code, as an FPGA's drawing's to its HDL: its next save keeps the link, #7645)
+    if (r?.written) { linkOpenEditor(f, r.target); n++; }
   }
   return n;
 }
