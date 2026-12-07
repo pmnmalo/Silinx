@@ -5,6 +5,7 @@
 // module's) and its folder's other modules and drawings, a microcontroller its firmware and its folder's sources, a
 // circuit its drawing, a terminal none; the rows in no node's folder under the System. A project with one node (an FPGA or a design project) is drawn as before: its node implicit, no branch.
 // Its text is read with the project's drawings (project.js's viewTexts).
+import { benchBadge } from './task-hierarchy.js';
 import { S, openFile } from './app.js';
 import { designState } from './state-design.js';
 import { filesState } from './state-files.js';
@@ -347,8 +348,9 @@ const moduleFile = name => designState.modules?.find(m => m.name === name)?.file
 // project's, those that are not the whole System's, under its top: its board's own run it with its bench), a node's under
 // its row, a bench's circuit's under its Bench in a multi-device project. A node with nothing to run in the task keeps its row,
 // disabled, its tip why. web/js/processes.js draws it.
-/** A node's label in a task's tree: its id, then its board's name (the Design pane's row's name and meta). */
-export const nodeLabel = n => (n.board ? `${n.id} (${boardName(n)})` : n.id);
+/** A node's row's name and meta in a task's tree, as the Design pane's row's (#7660): { label: uno, meta: (Arduino Uno),
+ *  hier } (hier: a hierarchy's row, no status before its icon, web/js/processes.js). */
+export const nodeNamed = n => ({ label: n.id, ...(n.board ? { meta: `(${boardName(n)})` } : {}), hier: true });
 
 /**
  * The tree of the task `task` ('sim', 'emu', 'impl') of the open project, or null (no System read): `runs` the System
@@ -367,11 +369,16 @@ export function systemTaskTree(task, { runs = [], boardRuns = [], menu = null, n
     // (a bench's circuit's own runs in a multi-device project; a single device project's bench runs with its board's)
     const d = nodeDef(byId.get(r.node)), mine = r.kind === 'bench' && !tree.board && typeof d === 'object' ? d.children || [] : [];
     // (a multi-device project's bench, its top, #6633: the System's runs and menu)
-    if (r.kind === 'bench' && r.system) return { id: `${task}-system`, label: `Bench (${r.circuit.split('/').pop()})`, ico: 'circuit', ...(menu ? { menu } : {}), children: [...runs, ...mine, ...kids] };
-    if (r.kind === 'bench') return { id: `${task}-bench-${r.node}`, label: `Bench (${r.circuit.split('/').pop()})`, ico: 'circuit', children: [...own, ...mine, ...kids] };
-    const n = byId.get(r.node), base = { id: `${task}-n-${r.node}`, label: n ? nodeLabel(n) : r.node, ico: NODE_ICON[n?.kind] || 'system' };
+    // (its row the project's, as the Design pane's top row, #7593, #7660: the project's name, its [Circuit] badge)
+    if (r.kind === 'bench' && r.system) return { id: `${task}-system`, label: S.project.name, raw: true, ico: 'circuit', badges: [benchBadge(r.circuit)], title: r.circuit, ...(menu ? { menu } : {}), children: [...runs, ...mine, ...kids] };
+    if (r.kind === 'bench') return { id: `${task}-bench-${r.node}`, label: 'Bench', hier: true, ico: 'circuit', badges: [benchBadge(r.circuit)], title: r.circuit, children: [...own, ...mine, ...kids] };
+    const n = byId.get(r.node), base = { id: `${task}-n-${r.node}`, ...(n ? nodeNamed(n) : { label: r.node, hier: true }), ico: NODE_ICON[n?.kind] || 'system' };
     if (typeof d === 'string') return { ...base, disabled: !own.length && !kids.length, title: `${r.node} ${d}`, children: [...own, ...kids] };
     return { ...base, ...d, children: [...own, ...(d.children || []), ...kids] };
   };
+  // (a bench at the top, a multi-device project's or a processor board's single device project's: the tree's top row
+  // itself, the project's name and its [Circuit] badge, as the Design pane's, #7660; a board's, the project's menu)
+  if (tree.kind === 'bench' && tree.system) return withMenus([def(tree)], task);
+  if (tree.kind === 'bench') return withMenus([{ ...def(tree), id: `${task}-project`, label: S.project.name, raw: true }], task);
   return withMenus([{ id: `${task}-project`, label: S.project.name, ico: 'project', raw: true, children: [def(tree)] }], task);
 }

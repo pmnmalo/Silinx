@@ -18,9 +18,10 @@ const DEV = { commit: 'abc1234', date: '2026-10-24 12:00' };
 const TREE = '.task-sim-system';
 const DOC = '.doc:not([hidden]) .sys-sim-doc';
 const WARN = 'WARNING: Simulate Node fpga: link serial: uno is not run, its end fpga.uart is the terminal serial here (9600 baud, 8N1)';
+// the tree's rows, indented by their depth: each its name and its meta, as the Design pane's (#7660)
 const rows = (page) => page.eval((b) => {
   const depth = (li) => { let d = 0; for (let p = li.parentElement.closest('li'); p; p = p.parentElement.closest('li')) d++; return d; };
-  return [...document.querySelectorAll(`${b} li`)].map((li) => `${'  '.repeat(depth(li))}${li.querySelector(':scope > .row .lbl').textContent}`);
+  return [...document.querySelectorAll(`${b} li`)].map((li) => `${'  '.repeat(depth(li))}${((r) => `${r.querySelector('.lbl').textContent}${r.querySelector(':scope > .meta') ? ` ${r.querySelector(':scope > .meta').textContent}` : ''}`)(li.querySelector(':scope > .row'))}`);
 }, TREE);
 const run = (page, label, k = 0) => page.eval((b, l, i) => [...document.querySelectorAll(`${b} .row`)].filter((x) => x.querySelector('.lbl').textContent === l)[i]
   .dispatchEvent(new MouseEvent('dblclick', { bubbles: true })), TREE, label, k);
@@ -29,7 +30,7 @@ const problems = async (page) => (await lines(page)).filter((l) => /^(WARNING|ER
 const status = (page) => page.eval((d) => document.querySelector(`${d} .doc-status`)?.textContent ?? null, DOC);
 const term = (page) => page.eval((d) => document.querySelector(`${d} .sys-term-out`)?.textContent ?? null, DOC);
 // (the Design pane's rows, #6537: the project, its System, its Bench, its boards on it)
-const EN = ['SysSim', '  Bench (bench.circ.json)', '    Simulation Properties…', '    Simulate Bench', '    uno (Arduino Uno)', '      Try it', '      Simulate Node', '    fpga (Digilent Basys2)', '      Try it', '      Simulate Node'];
+const EN = ['SysSim', '  Simulation Properties…', '  Simulate Bench', '  uno (Arduino Uno)', '    Try it', '    Simulate Node', '  fpga (Digilent Basys2)', '    Try it', '    Simulate Node'];
 
 uiTest('#5581 a System\'s Simulate: its tree, a node simulated alone in a document of its own, the Simulation Properties (the nodes, the time, a stimulus file); Portuguese', E, async (page) => {
   await makeProject(env, { name: 'SysSim', template: 'uart-avr' });
@@ -39,7 +40,7 @@ uiTest('#5581 a System\'s Simulate: its tree, a node simulated alone in a docume
   await page.waitFor(() => window.SilinxApp && window.Silinx?.startupChecked, [], { what: 'app boot' });
   await page.openProject('SysSim');
   await page.click('#task-switch .task-btn[data-task="sim"]');
-  await page.waitFor((b) => [...document.querySelectorAll(`${b} .lbl`)].some((l) => l.textContent === 'Bench (bench.circ.json)'), [TREE], { what: 'the tree, its Bench' });
+  await page.waitFor((b) => [...document.querySelectorAll(`${b} .lbl`)].some((l) => l.textContent === 'uno'), [TREE], { what: 'the tree, its nodes' });
   assert.deepEqual(await rows(page), EN);
   assert.equal(await page.eval(() => document.querySelector('#task-empty p').textContent), 'Simulate the bench: Simulate Bench runs its nodes together, a node\'s Simulate Node that node alone; the run opens here.');
   await run(page, 'Simulate Node', 1);   // (the FPGA's)
@@ -87,8 +88,8 @@ uiTest('#5581 a System\'s Simulate: its tree, a node simulated alone in a docume
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.click('#task-switch .task-btn[data-task="sim"]');
-  await page.waitFor((b) => [...document.querySelectorAll(`${b} .lbl`)].some((l) => l.textContent === 'Bancada (bench.circ.json)'), [TREE], { what: 'Portuguese' });
-  assert.deepEqual(await rows(page), ['SysSim', '  Bancada (bench.circ.json)', '    Propriedades da Simulação…', '    Simular a Bancada', '    uno (Arduino Uno)', '      Experimentar', '      Simular o Nó', '    fpga (Digilent Basys2)', '      Experimentar', '      Simular o Nó']);
+  await page.waitFor((b) => [...document.querySelectorAll(`${b} .lbl`)].some((l) => l.textContent === 'Propriedades da Simulação…'), [TREE], { what: 'Portuguese' });
+  assert.deepEqual(await rows(page), ['SysSim', '  Propriedades da Simulação…', '  Simular a Bancada', '  uno (Arduino Uno)', '    Experimentar', '    Simular o Nó', '  fpga (Digilent Basys2)', '    Experimentar', '    Simular o Nó']);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { build: DEV, timeout: 240000 });

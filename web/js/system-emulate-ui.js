@@ -7,7 +7,7 @@
 import { S } from './app.js';
 import { h, dialog } from './ui.js';
 import { logError, log } from './console.js';
-import { nodeLabel, shownSystem, systemTaskTree } from './design-system.js';
+import { nodeNamed, shownSystem, systemTaskTree } from './design-system.js';
 import { saveProjectJson } from './design.js';
 import { nodeConstraintsProcs } from './system-constraints-ui.js';
 import { deviceMenu, pinsTags } from './device-menu.js';
@@ -37,7 +37,7 @@ function nodeProcesses(file, n) {
   const models = n.kind === 'fpga' ? nodeModelProcs(file, n) : [];
   const kids = [...(n.kind === 'fpga' ? [nodeConstraintsProcs(n, 'emu')] : []), { id: `emu-node-${n.id}`, label: 'Emulate Node', ico: 'emulate', run: () => emulate(file, withShield(shownSystem()?.system ?? { nodes: [] }, n.id)), ...(models.length ? { children: models } : {}) }];
   // (its device's menu and its [I/O Pins], as an FPGA project's device's row, #5878)
-  return { id: `emu-n-${n.id}`, label: nodeLabel(n), ico: n.kind === 'fpga' ? 'chip' : n.kind === 'circuit' ? 'circuit' : 'board', children: kids,
+  return { id: `emu-n-${n.id}`, ...nodeNamed(n), ico: n.kind === 'fpga' ? 'chip' : n.kind === 'circuit' ? 'circuit' : 'board', children: kids,
     menu: e => deviceMenu(e, { node: n, task: 'emu' }), tags: pinsTags({ node: n, task: 'emu' }) };
 }
 

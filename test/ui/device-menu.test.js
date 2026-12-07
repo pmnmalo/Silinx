@@ -54,8 +54,8 @@ uiTest('#5878 #5939 #7606 an FPGA project: the device\'s menu in Design, Impleme
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   // the tasks' trees: the same device's menu, each task's own items first (its bar's before #5939: the project's its I/O Pin
   // Planning too), the project's with its Check Design; Emulate's device its [I/O Pins]
-  // (the tasks' trees name it as the Design pane's row and its meta: Basys2 (xc3s250e-4-cp132), #6895)
-  const tdev = await page.eval(() => { const r = document.querySelector('#hier .row[data-key="device"]'); return `${r.querySelector('.lbl').textContent} ${r.querySelector('.meta')?.textContent ?? ''}`.trim(); });
+  // (the tasks' trees name it as the Design pane's row: its name, its part its meta, #6895, #7660)
+  const tdev = dev;
   const OWN = { impl: ['Program FPGA'], emu: ['Emulate'], sim: ['New Test Bench…', 'Import Test Bench…'] };
   for (const [t, host] of [['impl', '#procs'], ['emu', '#task-emu-panel'], ['sim', '#task-sim-panel']]) {
     await go(page, t);
@@ -123,7 +123,7 @@ uiTest('#5878 #5939 #7606 a System: each node\'s device items in its menu (an FP
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   assert.ok((await rowMenu(page, '#hier', 'DevSys')).includes('Check Bench'), 'the project\'s Check Bench');
   await go(page, 'emu');
-  await page.waitFor(() => [...document.querySelectorAll('#task-emu-panel .row .lbl')].some((l) => /^fpga /.test(l.textContent)), [], { what: 'Emulate\'s nodes' });
+  await page.waitFor(() => [...document.querySelectorAll('#task-emu-panel .row .lbl')].some((l) => l.textContent === 'fpga'), [], { what: 'Emulate\'s nodes' });
   const tags = await tagsOf(page, '#task-emu-panel');
   assert.deepEqual(tags.map(([l, t]) => [l.split(' ')[0], t]), [['fpga', ['I/O Pins']]]);
   const fpga = tags[0][0];
@@ -131,10 +131,11 @@ uiTest('#5878 #5939 #7606 a System: each node\'s device items in its menu (an FP
   // the FPGA node's I/O Pin Planning: its own
   await runItem(page, '#task-emu-panel', fpga, 'I/O Pin Planning');
   await page.waitFor(() => window.Silinx.active?.id === 'pins:fpga', [], { what: 'the node\'s I/O Pin Planning' });
-  // (the System's row: Emulate Bench; Simulate's FPGA node its test benches', in its folder)
-  assert.deepEqual(await rowMenu(page, '#task-emu-panel', 'Bench (bench.circ.json)'), ['Emulate Bench']);
+  // (the System's row, the bench's, named as the Design pane's top row, #7660: Emulate Bench; Simulate's FPGA node its test
+  // benches', in its folder)
+  assert.deepEqual(await rowMenu(page, '#task-emu-panel', 'DevSys'), ['Emulate Bench']);
   await go(page, 'sim');
-  await page.waitFor(() => [...document.querySelectorAll('#task-sim-panel .row .lbl')].some((l) => /^fpga /.test(l.textContent) && l.getClientRects().length), [], { what: 'Simulate\'s nodes' });
+  await page.waitFor(() => [...document.querySelectorAll('#task-sim-panel .row .lbl')].some((l) => l.textContent === 'fpga' && l.getClientRects().length), [], { what: 'Simulate\'s nodes' });
   assert.deepEqual(await rowMenu(page, '#task-sim-panel', fpga), ['New Test Bench…', 'Import Test Bench…', 'Add Source…', 'I/O Pin Planning', 'Properties…']);
   await runItem(page, '#task-sim-panel', fpga, 'Import Test Bench…');
   await page.waitFor(() => document.querySelector('.dlg-overlay .dlg-title span')?.textContent === 'Import Test Bench', [], { what: 'Import Test Bench' });

@@ -45,7 +45,7 @@ uiTest('#5489 Connected Boards: the System\'s nodes and their boards by USB id; 
   await page.waitFor(() => window.SilinxApp && window.Silinx?.startupChecked, [], { what: 'app boot' });
   await page.openProject('SysBoards');
   await implement(page);
-  assert.deepEqual((await procs(page)).slice(0, 5), ['SysBoards', 'Bench (bench.circ.json)', 'Build Plan', 'Connected Boards', 'Build All']);
+  assert.deepEqual((await procs(page)).slice(0, 4), ['SysBoards', 'Build Plan', 'Connected Boards', 'Build All']);   // (the project its bench, #7660)
   await runBoards(page);
   await page.waitConsole(/^Process "Connected Boards" completed successfully$/m);
   let all = await lines(page);

@@ -8,7 +8,7 @@
 // The plan is the local server's (GET /projects/:p/build-plan), asked again once the design or a build changed it.
 import { S, app } from './app.js';
 import { api } from './api.js';
-import { nodeLabel, shownSystem, systemTaskTree } from './design-system.js';
+import { nodeNamed, shownSystem, systemTaskTree } from './design-system.js';
 import { nodeConstraintsProcs } from './system-constraints-ui.js';
 import { mcuBoard } from '/core/system-doc.js';
 import { PLAN_KINDS, planLine } from '/core/system-plan.js';
@@ -92,7 +92,7 @@ function nodeProcesses(file, n, e) {
       : { id: `impl-program-${id}`, label: 'Program Node', ico: 'board', ...(refused ? { disabled: true, title: refused } : { run: program(id) }) },
   ];
   // (its device's menu, as an FPGA project's device's row, #5878: web/js/device-menu.js)
-  return { id: `impl-n-${id}`, label: nodeLabel(n), ico: n.kind === 'fpga' ? 'chip' : 'board', children: kids,
+  return { id: `impl-n-${id}`, ...nodeNamed(n), ico: n.kind === 'fpga' ? 'chip' : 'board', children: kids,
     menu: ev => import('./device-menu.js').then(m => m.deviceMenu(ev, { node: n })),
     ...(e ? { status: MARK[e.state] || null, title: planLine(e) } : {}) };
 }

@@ -14,10 +14,10 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const DEV = { commit: 'abc1234', date: '2026-10-24 12:00' };
 
-// the tree's rows, indented by their depth, (off) when disabled
+// the tree's rows, indented by their depth (each its name and its meta, as the Design pane's, #7660), (off) when disabled
 const rows = (page, sel = '#procs') => page.eval((s) => {
   const depth = (li) => { let d = 0; for (let p = li.parentElement.closest('li'); p; p = p.parentElement.closest('li')) d++; return d; };
-  return [...document.querySelectorAll(`${s} li`)].map((li) => { const r = li.querySelector(':scope > .row'); return `${'  '.repeat(depth(li))}${r.querySelector('.lbl').textContent}${r.classList.contains('disabled') ? ' (off)' : ''}`; });
+  return [...document.querySelectorAll(`${s} li`)].map((li) => { const r = li.querySelector(':scope > .row'), meta = r.querySelector(':scope > .meta')?.textContent; return `${'  '.repeat(depth(li))}${r.querySelector('.lbl').textContent}${meta ? ` ${meta}` : ''}${r.classList.contains('disabled') ? ' (off)' : ''}`; });
 }, sel);
 const tip = (page, label) => page.eval((l) => [...document.querySelectorAll('#procs .row')].find((r) => r.querySelector('.lbl').textContent === l)?.title ?? null, label);
 const run = (page, label) => page.eval((l) => [...document.querySelectorAll('#procs .row')].find((r) => r.querySelector('.lbl').textContent === l).dispatchEvent(new MouseEvent('dblclick', { bubbles: true })), label);
@@ -61,7 +61,7 @@ uiTest('#6542 a processor\'s Implement: Build, View Memory Report under it, Prog
   // a Pico's: its MicroPython program checked and measured; its Program off, said why
   await create(page, 'PicoImpl', 'pico');
   await page.click('#task-switch .task-btn[data-task="impl"]');
-  await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((l) => l.textContent === 'pico (Raspberry Pi Pico)'), [], { what: 'the Pico\'s Implement' });
+  await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((l) => l.textContent === 'pico'), [], { what: 'the Pico\'s Implement' });
   assert.deepEqual((await rows(page)).slice(4), ['    Build', '      View Memory Report', '    Program (off)']);
   assert.equal(await tip(page, 'Program'), 'pico: a MicroPython node is not programmed by Silinx yet: copy its .py files with mpremote');
   await run(page, 'Build');
@@ -78,7 +78,7 @@ uiTest('#6542 a processor\'s Implement: Build, View Memory Report under it, Prog
   assert.deepEqual((await rows(page)).slice(4), ['    Construir', '      Ver Relatório de Memória', '    Programar (off)']);
   await page.openProject('UnoImpl');
   await page.click('#task-switch .task-btn[data-task="impl"]');
-  await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((l) => l.textContent === 'uno (Arduino Uno)'), [], { what: 'the Uno again' });
+  await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((l) => l.textContent === 'uno'), [], { what: 'the Uno again' });
   assert.deepEqual(await rows(page), ['UnoImpl', '  uno (Arduino Uno)', '    Plano de Construção', '    Placas Ligadas', '    Construir', '      Ver Relatório de Memória', '    Programar']);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual(await warnings(page), ['ERROR: View Memory Report: no report yet for System node uno: run its Build first']);
