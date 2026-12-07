@@ -16,7 +16,10 @@ test('#7013 a project\'s device folder: its constraints\' folder, else the one e
   assert.equal(deviceDir(before), null, 'a project of before');
   assert.equal(deviceDir({ ...moved, files: [...moved.files, { path: 'lib/x.vhd' }, { path: 'src/other.vhd' }] }), 'basys2', 'its constraints\' folder: a file of the user\'s elsewhere');
   assert.equal(deviceDir({ files: [{ path: 'lib/src/x.vhd' }], constraints: 'constraints/top.ucf' }), null, 'its constraints at the root');
-  assert.equal(deviceDir({ files: [{ path: 'basys2/src/top.vhd' }, { path: 'src/other.vhd' }] }), null, 'no constraints: a file outside it');
+  assert.equal(deviceDir({ files: [{ path: 'basys2/src/top.vhd' }, { path: 'rtl/other.vhd' }] }), null, 'no constraints: a file outside it');
+  // (#7733: the Library's and the bench's own files, lib/ and the root's src/ and sim/, do not change it)
+  assert.equal(deviceDir({ files: [{ path: 'basys2/src/top.vhd' }, { path: 'src/other.vhd' }, { path: 'sim/tb.vhd' }, { path: 'lib/x.vhd' }] }), 'basys2', 'no constraints: lib/ and the bench\'s');
+  assert.equal(deviceDir({ files: [{ path: 'lib/x.vhd' }, { path: 'src/y.vhd' }] }), null, 'no device\'s file');
   assert.equal(deviceDir({ files: [{ path: 'basys2/src/top.vhd' }, { path: 'nexys2/src/x.vhd' }] }), null, 'no constraints: two folders');
   assert.equal(deviceDir({ files: [{ path: 'basys2/src/top.vhd' }, { path: 'basys2/lib/x.vhd' }] }), null, 'no constraints: a file in no sub-folder of its');
   assert.equal(deviceDir({ files: [{ path: 'basys2/src/top.vhd' }, { path: 'basys2/sim/tb.vhd' }] }), 'basys2');
@@ -86,4 +89,13 @@ test('#7409 a rename\'s new path: a file of the device\'s folder typed outside i
   // (its folder itself, a file outside it (the Library's, the bench's), a project of before: as typed)
   assert.deepEqual([renamedPath(pj, 'basys2', 'lab3'), renamedPath(pj, 'lib/m.vhd', 'rtl/m.vhd'), renamedPath(pj, 'bench.circ.json', 'x.circ.json'),
     renamedPath({ constraints: 'constraints/top.ucf', files: [{ path: 'src/top.vhd' }] }, 'src/a.vhd', 'rtl/a.vhd')], ['lab3', 'rtl/m.vhd', 'x.circ.json', 'rtl/a.vhd']);
+});
+
+test('#7733 a rename\'s new path in a multi-device project: a device\'s file typed outside its folder in it; into another device\'s, lib/, its own path as typed; another file as typed', () => {
+  const pj = { kind: 'system', files: [{ path: 'u1/a.vhd' }, { path: 'u1/sim/tb.vhd' }, { path: 'f2/b.vhd' }, { path: 'lib/c.vhd' }, { path: 'src/d.vhd' }] };
+  assert.deepEqual(['rtl/a.vhd', ' a2.vhd ', 'U1/x/a.vhd', 'f2/a.vhd', 'lib/a.vhd', 'labs/a.vhd'].map((t) => renamedPath(pj, 'u1/a.vhd', t)),
+    ['u1/rtl/a.vhd', 'u1/a2.vhd', 'U1/x/a.vhd', 'f2/a.vhd', 'lib/a.vhd', 'labs/a.vhd']);
+  assert.equal(renamedPath(pj, 'u1/sim/tb.vhd', 'sim/tb2.vhd'), 'u1/sim/tb2.vhd');
+  // (the Library's, the bench's own, a folder itself: as typed)
+  assert.deepEqual([renamedPath(pj, 'lib/c.vhd', 'rtl/c.vhd'), renamedPath(pj, 'src/d.vhd', 'rtl/d.vhd'), renamedPath(pj, 'u1', 'u3')], ['rtl/c.vhd', 'rtl/d.vhd', 'u3']);
 });

@@ -372,3 +372,12 @@ test('#4733 set_top: a module with errors set, an HLS module not made set, anoth
   await ok('set_top', { project: 'hlstop', top: 'msum' });
   assert.equal((await ok('set_top', { project: 'hlstop', top: 'top' })).data.top, 'top');
 });
+
+test('#7733 rename_file in a multi-device project: a device\'s file typed outside its folder in it; typed into lib/ as typed', async () => {
+  await ok('new_project_from_example', { name: 'md7733', example: 'uart-avr' });
+  const r = await ok('rename_file', { project: 'md7733', from: 'fpga/debounce.vhd', to: 'rtl/debounce.vhd' });
+  assert.equal(r.text, 'Rename: fpga/debounce.vhd → fpga/rtl/debounce.vhd.');
+  const tree = await P.fileTree('md7733');
+  assert.ok(tree.includes('fpga/rtl/debounce.vhd') && !tree.includes('rtl/debounce.vhd'), tree.join(', '));
+  assert.equal((await ok('rename_file', { project: 'md7733', from: 'fpga/sevenseg.vhd', to: 'lib/sevenseg.vhd' })).text, 'Rename: fpga/sevenseg.vhd → lib/sevenseg.vhd.');
+});
