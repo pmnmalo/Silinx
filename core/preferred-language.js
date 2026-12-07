@@ -3,6 +3,8 @@
 // project's, per project, in vhdlStandard: '2008' (none: VHDL-93, every project made before). A VHDL source's badge says
 // the project's standard: [VHDL-93] or [VHDL-2008].
 
+import { nodeOfPath } from './system-layout.js';
+
 /** The three choices, as New Project and Design Properties offer them, and the MCP takes them. */
 export const LANGUAGES = [['vhdl-93', 'VHDL-93'], ['vhdl-2008', 'VHDL-2008'], ['verilog', 'Verilog']];
 export const LANGUAGE_IDS = LANGUAGES.map(([id]) => id);
@@ -107,12 +109,23 @@ export function fileLanguage(pj, path) {
 }
 
 /** An HDL file's VHDL standard, '93' or '2008': its drawing's (`drawing`: the drawing it is generated from) own, else the
- *  file's own, else the project's. */
-export function fileStandard(pj, path, drawing = null) {
+ *  file's own, else its device's (`device`: the language of the device whose folder holds it, pathDeviceLanguage's, #7710),
+ *  else the project's. */
+export function fileStandard(pj, path, drawing = null, device = null) {
   const own = ownLanguage(pj, drawing);
   if (own && own !== 'verilog') return own.slice(5);
   const f = fileLanguage(pj, path);
-  return f ? f.slice(5) : vhdlStandard(pj);
+  if (f) return f.slice(5);
+  return device === 'vhdl-93' || device === 'vhdl-2008' ? device.slice(5) : vhdlStandard(pj);
+}
+
+/** The language (LANGUAGE_IDS) of the FPGA device whose folder holds `path` in a multi-device project, its System `sys`
+ *  (its nodes): its own, else the project's (deviceLanguage, #7629); null for a path in no FPGA's folder (#7710: a source's
+ *  standard its device's, not the project's). */
+export function pathDeviceLanguage(pj, sys, path) {
+  const nodes = sys?.nodes ?? [], id = path ? nodeOfPath(path, nodes.map(n => n.id)) : null;
+  const n = id ? nodes.find(x => x.id === id) : null;
+  return n?.kind === 'fpga' ? deviceLanguage(n, pj) : null;
 }
 
 /** A files entry with the choice `id`'s standard: a VHDL file's own ('vhdl-93', 'vhdl-2008'); none for '' or Verilog. */
