@@ -469,11 +469,13 @@ export function benchFromSystem(sys, circuits = {}, { defOf, boardType, lang = '
 
 // ------------------------------------------------------------------ a bench-only project's System (#6433)
 /** A bench part's definition as a System reads it, without the parts' library (core/circuit-parts.js, out of the page's
- *  start-up): a microcontroller's board part (its type its board's id), an FPGA board's (`fpga-<board>`), an instrument's
- *  (a Terminal, an MQTT broker); null for any other part. */
+ *  start-up): a microcontroller's board part (its type its board's id), an FPGA board's (`fpga-<board>`), a device's own
+ *  chip (`chip:<part>-<package>`, #6840, #7657: an FPGA node, not dropped), an instrument's (a Terminal, an MQTT broker);
+ *  null for any other part. */
 export function benchPartDef(type) {
   const t = String(type ?? '');
   if (mcuBoard(t)) return { kind: 'board', board: t };
+  if (/^chip:[a-z0-9][a-z0-9-]*-[a-z]+\d+[a-z]*$/i.test(t)) return { kind: 'chip' };
   const f = /^fpga-(.+)$/.exec(t);
   if (f) return { kind: 'board', board: f[1] };
   const node = Object.keys(INSTRUMENT_PARTS).find((k) => INSTRUMENT_PARTS[k] === t);
