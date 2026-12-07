@@ -28,8 +28,11 @@ test('#7644 rename_signal: a state diagram\'s input, an ASM chart\'s register, a
   const hdl = (f) => f.replace(/\.(fsm|asm|pn)\.json$/, '.vhd');
   // the state diagram's input enter: its conditions, its HDL's port
   let r = await ok('rename_signal', { project: 'lk', file: fsm, from: 'enter', to: 'press' });
-  assert.match(r.text, /^Input enter renamed press \(\d+ uses renamed\)\n/);
-  assert.deepEqual([r.data.changed, r.data.hdl], [true, { file: hdl(fsm), written: true }]);
+  assert.match(r.text.split('\n')[0], /^Input enter renamed press \(\d+ uses renamed\); 1 other file\(s\) updated: basys2\/src\/control\.sch\.json$/);
+  assert.deepEqual([r.data.changed, r.data.warnings], [[fsm, 'basys2/src/control.sch.json'], []]);
+  // (outside the drawing: its instance in the control schematic, its pin renamed; the schematic's HDL made again)
+  assert.ok(JSON.parse(await read('basys2/src/control.sch.json')).symbols.find((x) => x.name === 'u_lock').params.ports.some((p) => p.name === 'press'));
+  assert.match(await read('basys2/src/control.vhd'), /\bpress => enter\b/);
   const m = JSON.parse(await read(fsm));
   assert.ok(m.inputs.some((p) => p.name === 'press') && !JSON.stringify(m.transitions).match(/\benter\b/));
   assert.ok(m.transitions.some((t) => /\bpress\b/.test(t.cond)));
@@ -37,6 +40,7 @@ test('#7644 rename_signal: a state diagram\'s input, an ASM chart\'s register, a
   // the ASM chart's register cnt: its actions
   r = await ok('rename_signal', { project: 'lk', file: asm, from: 'cnt', to: 'elapsed' });
   assert.match(r.text, /^Register cnt renamed elapsed \(\d+ uses renamed\)/);
+  assert.deepEqual(r.data.changed, [asm]);
   assert.ok(!/\bcnt\b/.test(JSON.stringify(JSON.parse(await read(asm)).nodes)));
   // the Petri net's input fail: its guards
   r = await ok('rename_signal', { project: 'lk', file: pn, from: 'fail', to: 'failed' });
@@ -44,7 +48,7 @@ test('#7644 rename_signal: a state diagram\'s input, an ASM chart\'s register, a
   assert.deepEqual(JSON.parse(await read(pn)).transitions.filter((t) => /fail/.test(t.guard)).map((t) => t.guard), ['failed', 'failed', 'failed']);
   // edit_fsm's rename_signal: the same tool
   r = await ok('edit_fsm', { project: 'lk', path: fsm, action: 'rename_signal', signal: 'press', name: 'enter' });
-  assert.match(r.text, /^Input press renamed enter \(\d+ uses renamed\)\n/);
+  assert.match(r.text, /^Input press renamed enter \(\d+ uses renamed\); 1 other file\(s\) updated: basys2\/src\/control\.sch\.json/);
   assert.ok(JSON.parse(await read(fsm)).inputs.some((p) => p.name === 'enter'));
 });
 
@@ -61,4 +65,22 @@ test('#7644 rename_signal\'s refusals write nothing: a signal it lacks, a name t
   const e = await call('rename_signal', { project: 'lk2', file: fsm.replace('lock.fsm.json', 'lock.vhd'), from: 'enter', to: 'x' });
   assert.equal(e.isError, true);
   assert.match(e.text, /not a state diagram, an ASM chart or a Petri net/);
+});
+
+test('#7644 rename_signal on a port a test bench names: its named association renamed, a version of the project kept before (none for the drawings alone)', async () => {
+  await ok('new_project_from_example', { name: 'tb', example: 'lock-fpga' });
+  await ok('tool_sets', { enable: ['all'] });
+  const versions = async () => JSON.parse(JSON.stringify((await ok('versions', { action: 'list', project: 'tb' })).data));
+  const n0 = (await versions()).versions?.length ?? 0;
+  // (the lock's alone: drawings changed, no version)
+  await ok('rename_signal', { project: 'tb', file: 'basys2/src/lock.fsm.json', from: 'clear', to: 'reset_code' });
+  assert.equal((await versions()).versions?.length ?? 0, n0);
+  // (a test bench of the lock naming its port enter: changed, a version first)
+  await ok('write_file', { project: 'tb', path: 'basys2/sim/tb_lk.vhd', text: 'library ieee; use ieee.std_logic_1164.all;\nentity tb_lk is end tb_lk;\narchitecture t of tb_lk is\n  signal e : std_logic;\nbegin\n  u : entity work.lock port map (enter => e, clk => e, rst => e, reset_code => e, ok => e, done => e, alarm => e);\nend t;\n' });
+  const r = await ok('rename_signal', { project: 'tb', file: 'basys2/src/lock.fsm.json', from: 'enter', to: 'press' });
+  assert.ok(r.data.changed.includes('basys2/sim/tb_lk.vhd'));
+  assert.match(await (await ok('read_file', { project: 'tb', path: 'basys2/sim/tb_lk.vhd' })).text, /port map \(press => e, /);
+  const v = (await versions()).versions;
+  assert.equal(v.length, n0 + 1);
+  assert.match(JSON.stringify(v[0]), /before-rename|before a signal renamed/);
 });

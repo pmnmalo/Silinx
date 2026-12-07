@@ -6,6 +6,8 @@ const RISKY = [[/^Remove( from Project)?$/, 'before-remove'], [/^Delete (File|Fo
   // (a device placed on the bench changing what the project is, #7536: Change Mode's reason, gone since #6906)
   [/^Make (Single Device|Multi-Device Project)/, 'before-mode'],
   // (a device changed for another, #7604: its bench, its constraints, its folder)
-  [/^Change Device/, 'before-change']];
+  [/^Change Device/, 'before-change'],
+  // (a drawing's signal renamed in the HDL sources and constraints that name its port, #7644: web/js/signal-rename-ui.js)
+  [/^Rename Signal in HDL/, 'before-rename']];
 
 export const riskyReason = label => RISKY.find(([re]) => re.test(String(label || '')))?.[1] ?? null;

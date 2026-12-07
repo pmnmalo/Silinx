@@ -59,6 +59,8 @@ export { openPetriFsm };
 // a drawing a newer Silinx saved (#4756, core/doc-format.js): read only too, its notice at the end of its toolbar and
 // why in the console's warnings, so that it is not saved in the older format, losing what that Silinx added
 // (on a phone, #5121: read only, its Try it kept, the phone's notice; a newer Silinx's notice first)
+// a drawing's signal renamed everywhere from its Properties: one project command (#7644, web/js/signal-rename-ui.js)
+const renameSignalOf = (path, from, to) => import('./signal-rename-ui.js').then((r) => r.renameSignalCommand(path, from, to));
 const followOnly = (path = null, model = null) => {
   if (following() && !(path && editsDrawingHere(path))) return { readOnly: true, simulate: true, banner: followNotice() };
   return { ...phoneOnly(), ...newerOnly(path, model) };
@@ -98,6 +100,7 @@ export async function openAsm(path) {
         onProblems: (diags) => problems.set(diags),
         onValidate: (diags) => problems.log(diags),
         onMessage: (text) => log(`${path.split('/').pop()}: ${t(text)}`, 'info'),
+        renameSignal: (from, to) => renameSignalOf(path, from, to),
         onVerify: (m) => import('./verify-props.js').then(v => v.propertyProcess(m)),
       });
       d.asmEditor = ed;
@@ -245,6 +248,7 @@ export async function openFsm(path) {
         onOpenFile: f => openFile(f),
         onTruthTables: () => fsmTruthTables(path),
         onToAsm: () => fsmToAsmChart(path),
+        renameSignal: (from, to) => renameSignalOf(path, from, to),   // (its Properties' signal renamed everywhere, #7644)
         onVerify: (m) => import('./verify-props.js').then(v => v.propertyProcess(m)),
         onMessage: msg => log(`WARNING: ${path}: ${t(msg)} ${t('(not applied)')}`, 'warn'),   // (in the page's language, #5164)
         onProblems: (diags) => problems.set(diags),
@@ -384,6 +388,7 @@ export async function openPetri(path) {
         linkInfo: () => { const f = designState.schOwners?.[path]; return f ? { file: f } : null; },
         onOpenFile: f => openFile(f),
         onProblems: (diags) => problems.set(diags),
+        renameSignal: (from, to) => renameSignalOf(path, from, to),
         onCheck: (diags) => problems.log(diags),   // (Check: in the Console too, #2803)
         onMessage: (text, err) => log(err ? `WARNING: ${path.split('/').pop()}: ${t(text)}` : `${path.split('/').pop()}: ${t(text)}`, err ? 'warn' : 'info'),   // (in the page's language, #5164)
         ...followOnly(path, model),

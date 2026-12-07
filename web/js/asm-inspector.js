@@ -7,10 +7,11 @@ import { moduleNameInput } from './module-name-field.js';
 import { designKind } from './project-kind-flag.js';
 import { condAsText } from '/core/cond-notation.js';
 import { widthValue } from '/core/asm-width.js';
+import { signalNameField } from './signal-field.js';
 
 /** { renderInspector, renderMachine } of an ASM chart editor (M(), sel(): its current model and selection). */
 export function mountInspector(ctx) {
-  const { M, sel, selSection, machineBody, btn, nodeById, caseExits, caseWidth, commit, deleteSelection } = ctx;
+  const { M, sel, selSection, machineBody, btn, nodeById, caseExits, caseWidth, commit, deleteSelection, renameSignal = null, say = () => {} } = ctx;
 
   function field(label, input, hintText) {
     return h('label', { class: 'asm-field' }, h('span', { class: 'asm-label' }, label), input, hintText ? h('small', { class: 'asm-fhint' }, hintText) : null);
@@ -105,12 +106,13 @@ export function mountInspector(ctx) {
 
   function renderMachine() {
     machineBody.innerHTML = '';
-    const txt = (label, get, set, key, hintText) => field(label, h('input', { class: 'asm-input', value: get(), spellcheck: 'false',
-      oninput: (ev) => { set(ev.target.value.trim()); commit(key); } }), hintText);
     machineBody.append(field('Module / entity name', moduleNameInput(M().name, 'asm-input')));   // (renamed by the Design pane's Rename… only, #5718)
+    // (a signal's name: an input's, an output's, a register's, the clock's, the reset's: renamed everywhere when it is
+    // left, #7644: web/js/signal-field.js)
+    const named = (name, key, cls = 'asm-input mono') => signalNameField(name, { rename: renameSignal, M, commit: () => commit(), say, done: () => renderMachine(), key, cls }).el;
     const row = h('div', { class: 'asm-grid2' },
-      txt('Clock', () => M().clock, (v) => { M().clock = v; }, 'm-clk'),
-      txt('Reset', () => M().reset.name, (v) => { M().reset.name = v; }, 'm-rst'));
+      field('Clock', named(() => M().clock, 'm-clk', 'asm-input')),
+      field('Reset', named(() => M().reset.name, 'm-rst', 'asm-input')));
     machineBody.append(row);
     machineBody.append(h('div', { class: 'asm-grid2' },
       field('Reset level', h('select', { class: 'asm-input', onchange: (ev) => { M().reset.active = ev.target.value; commit(); } },
@@ -129,6 +131,7 @@ export function mountInspector(ctx) {
     const freshName = (base, start) => { let k = start; const used = usedNames(); while (used.has(`${base}${k}`)) k++; return `${base}${k}`; };
     const nameCell = (p, key) => h('td', {}, h('input', { class: 'asm-input mono', value: p.name, spellcheck: 'false', placeholder: 'name',
       oninput: (ev) => { p.name = ev.target.value.trim(); commit(key); } }));
+    const signalCell = (list, i, key) => h('td', {}, named(() => list()[i]?.name ?? '', key));
     const widthCell = (p, key) => h('td', {}, h('input', { class: 'asm-input mono w', type: 'number', min: '1', max: '256', value: String(p.width),
       oninput: (ev) => { p.width = parseInt(ev.target.value, 10) || 0; commit(key); } }));
     // a register's: a number or an expression of the generics (#4378: clog2(N), N + 1; core/asm-width.js)
@@ -157,13 +160,13 @@ export function mountInspector(ctx) {
         h('table', { class: `asm-table ${cls}` }, h('thead', {}, h('tr', {}, ...heads.map(([t, tt]) => h('th', tt ? { title: tt } : {}, t)), h('th', {}))), tb));
     };
     machineBody.append(table('Inputs', 'ins', [['Name'], ['Width'], ['Sync', 'Synchronise with 2 flip-flops (conditions see the synchronised value)']], M().inputs,
-      (p, i) => [nameCell(p, `p-n:in:${i}`), widthCell(p, `p-w:in:${i}`),
+      (p, i) => [signalCell(() => M().inputs, i, `p-n:in:${i}`), widthCell(p, `p-w:in:${i}`),
         h('td', { class: 'c' }, h('input', { type: 'checkbox', checked: !!p.sync, title: 'Synchronise with 2 flip-flops (asynchronous input, e.g. a button)',
           onchange: (ev) => { if (ev.target.checked) p.sync = true; else delete p.sync; commit(); } })),
         removeCell(M().inputs, i)],
       '+ input', 'Add an input port', () => ({ name: freshName('in', M().inputs.length), width: 1 })));
     machineBody.append(table('Outputs', 'outs', [['Name'], ['Width'], ['Default'], ['Reg', 'Registered']], M().outputs,
-      (p, i) => [nameCell(p, `p-n:out:${i}`), widthCell(p, `p-w:out:${i}`),
+      (p, i) => [signalCell(() => M().outputs, i, `p-n:out:${i}`), widthCell(p, `p-w:out:${i}`),
         h('td', {}, h('input', { class: 'asm-input mono d', value: p.default, spellcheck: 'false', title: 'Default (combinational) or reset value (registered)',
           oninput: (ev) => { p.default = ev.target.value.trim() || '0'; commit(`p-d:${i}`); } })),
         h('td', { class: 'c' }, h('input', { type: 'checkbox', checked: p.registered, title: 'Registered output (holds its value, readable in conditions)',
@@ -173,7 +176,7 @@ export function mountInspector(ctx) {
     machineBody.append(h('small', { class: 'asm-fhint' }, 'Combinational outputs take their default unless assigned. Registered outputs (Reg) hold their value, reset to the default and can be read in conditions, e.g. cnt = cnt + 1.'));
     const regs = M().registers || [];
     machineBody.append(table('Registers', 'regs', [['Name'], ['Width'], ['Reset', 'Reset (initial) value']], regs,
-      (r, i) => [nameCell(r, `r-n:${i}`), regWidthCell(r, `r-w:${i}`),
+      (r, i) => [signalCell(() => M().registers, i, `r-n:${i}`), regWidthCell(r, `r-w:${i}`),
         h('td', {}, h('input', { class: 'asm-input mono d', value: r.init, spellcheck: 'false', title: 'Reset value',
           oninput: (ev) => { r.init = ev.target.value.trim() || '0'; commit(`r-i:${i}`); } })),
         removeCell(regs, i)],

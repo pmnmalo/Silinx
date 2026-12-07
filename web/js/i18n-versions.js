@@ -15,6 +15,7 @@ export const VERSIONS_PT = {
   'before Remove from Project': 'antes de Remover do Projeto', 'before Delete': 'antes de Apagar', 'before a conversion': 'antes de uma conversão',
   'before an import': 'antes de uma importação', 'before a git pull or merge': 'antes de um pull ou merge do git', 'before Change Mode': 'antes de Mudar o Modo', 'before Change… a device': 'antes de Mudar… um dispositivo', 'before a document\'s new format': 'antes do novo formato de um documento', 'before a restore': 'antes de um restauro',
   'before an HDL file changed outside Silinx was made again from its drawing': 'antes de um ficheiro HDL alterado fora do Silinx ser gerado de novo a partir do seu desenho',
+  'before a signal renamed in the HDL sources and constraints': 'antes de um sinal renomeado nas fontes HDL e nas restrições',
 };
 
 export const VERSIONS_PT_PATTERNS = [

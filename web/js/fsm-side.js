@@ -12,14 +12,15 @@ import { FSM_ENCODING_NAMES } from './fsm-editor.js';
 import { condAsText } from '/core/cond-notation.js';
 import { drawnCond, onNotation } from './notation.js';
 import { drawBarsIn } from './overbar.js';
-import { dropOutputValues, outputRows, outputsWhere, renameOutputValues, setOutputValue } from '/core/fsm-outputs.js';
+import { dropOutputValues, outputRows, outputsWhere, setOutputValue } from '/core/fsm-outputs.js';
+import { signalNameField } from './signal-field.js';
 import { designKind } from './project-kind-flag.js';
 import { lockFields } from './lock-fields.js';
 
 /** { renderSide } of an FSM editor (M(), sel(): its current model and selection; setSel(s) selects). */
 export function mountSide(ctx) {
   const { M, sel, setSel, selSection, machineBody, machineSection = machineBody, btn, stateById, transById, encOf, commit,
-    readOnly = false, locked = () => readOnly, render, updateToolbar, flash = () => {} } = ctx;
+    readOnly = false, locked = () => readOnly, render, updateToolbar, flash = () => {}, renameSignal = null, say = () => {} } = ctx;
 
   const field = (label, input, hintText) => h('label', { class: 'asm-field' }, h('span', { class: 'asm-label' }, label), input, hintText ? h('span', { class: 'asm-fhint' }, hintText) : null);
   const input = (value, onchange, { cls = '', ph = '', key = null, title = null } = {}) => {
@@ -155,8 +156,10 @@ export function mountSide(ctx) {
   function renderMachine() {
     machineBody.textContent = '';
     const name = moduleNameInput(M().name, 'asm-input mono fsm-mname');   // (renamed by the Design pane's Rename… only, #5718)
-    const clk = input(M().clock, (v) => { M().clock = v.trim(); commit('clk'); }, { cls: 'mono', key: 'clk' });
-    const rst = input(M().reset.name, (v) => { M().reset.name = v.trim(); commit('rst'); }, { cls: 'mono', key: 'rst' });
+    // (a signal's name, the clock's and the reset's too: renamed everywhere when it is left, #7644: web/js/signal-field.js)
+    const named = (name, key) => signalNameField(name, { rename: renameSignal, M, commit: () => commit(), say, done: () => renderMachine(), key }).el;
+    const clk = named(() => M().clock, 'clk');
+    const rst = named(() => M().reset.name, 'rst');
     const act = h('select', { class: 'asm-select' }, h('option', { value: 'high', selected: M().reset.active === 'high' }, 'active high'), h('option', { value: 'low', selected: M().reset.active === 'low' }, 'active low'));
     act.addEventListener('change', () => { M().reset.active = act.value; commit(); });
     const sync = h('input', { type: 'checkbox', checked: M().reset.sync });
@@ -165,14 +168,8 @@ export function mountSide(ctx) {
       const L = () => (kind === 'out' ? M().outputs : M().inputs);
       const tbl = h('table', { class: 'asm-table' }, h('tr', {}, h('th', {}, 'Name'), h('th', {}, 'Width'), kind === 'out' ? h('th', {}, 'Default') : null, h('th', {})));
       list.forEach((p, i) => {
-        // (an output renamed: its values in the states and transitions given the new name when it is left, #3814)
-        let was = p.name;
-        const nm = input(p.name, (v, done) => {
-          if (!L()[i]) return;
-          L()[i].name = v.trim();
-          if (done && kind === 'out') { renameOutputValues(M(), was, v.trim()); was = v.trim(); }
-          commit(`p${kind}${i}`);
-        }, { cls: 'mono', key: `p${kind}${i}` });
+        // (renamed everywhere when it is left: its conditions, its values in the states and transitions, #3814, #7644)
+        const nm = named(() => L()[i]?.name ?? p.name, `p${kind}${i}`);
         const w = input(String(p.width), (v) => { const n = parseInt(v, 10); if (Number.isFinite(n) && L()[i]) { L()[i].width = n; commit(`w${kind}${i}`); } }, { cls: 'w', key: `w${kind}${i}` });
         const df = kind === 'out' ? input(p.default, (v) => { if (!L()[i]) return; L()[i].default = v.trim() || '0'; commit(`d${i}`); }, { cls: 'mono d', key: `d${i}` }) : null;
         const x = h('button', { type: 'button', class: 'asm-x', title: 'Remove', onclick: () => { const [gone] = L().splice(i, 1); if (kind === 'out' && gone && !L().some((o) => o.name === gone.name)) dropOutputValues(M(), gone.name); commit(); renderMachine(); } }, '✕');

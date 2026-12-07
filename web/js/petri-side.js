@@ -1,18 +1,14 @@
 // The Petri net editor's side panel (#405: out of mountPetriEditor in petri-editor.js): the selection's fields (a
 // place's name, tokens, capacity and outputs; a transition's name, guard, pulses and priority; an arc's weight and
-// inhibitor), the net's (its name, inputs, outputs, clock, reset, description) and the link to its HDL; its problems go to
-// the console (opts.onProblems, #2718).
+// inhibitor), the net's (its name, inputs and outputs in a table as the state diagram's, clock, reset, description; a
+// signal's name renamed everywhere when it is left, #7644) and the link to its HDL; its problems go to the console
+// (opts.onProblems, #2718).
 import { formatOutputs, parseOutputs } from '/core/fsm.js';
 import { h } from './ui.js';
 import { moduleNameInput } from './module-name-field.js';
 import { validatePetri } from '/core/petri.js';
 import { checkPetri } from '/core/petri-analysis.js';
-
-const ioText = list => list.map(p => (p.width > 1 ? `${p.name}[${p.width}]` : p.name)).join(', ');
-const parseIo = text => String(text || '').split(/[,;\s]+/).map(s => s.trim()).filter(Boolean).map(s => {
-  const m = /^([A-Za-z][A-Za-z0-9_]*)(?:\[(\d+)\])?$/.exec(s);
-  return m ? { name: m[1], width: Math.max(1, Math.min(32, +(m[2] || 1))) } : null;
-}).filter(Boolean);
+import { signalNameField } from './signal-field.js';
 
 /** { check, refreshLink, renderSide } of mountPetriEditor (M(), sel(): its current values). */
 export function mountPetriSide(ctx) {
@@ -27,6 +23,32 @@ export function mountPetriSide(ctx) {
   const field = (label, input, hintText) => h('label', { class: 'asm-field' }, h('span', { class: 'asm-label' }, label), input, hintText ? h('span', { class: 'asm-fhint' }, hintText) : null);
   const text = (value, onChange, cls = '') => { const i = h('input', { type: 'text', class: `asm-input ${cls}`, value: value ?? '', spellcheck: 'false' }); i.addEventListener('change', () => onChange(i.value)); return i; };
   const number = (value, min, max, onChange) => { const i = h('input', { type: 'number', class: 'asm-input', value: String(value), min: String(min), max: String(max) }); i.addEventListener('change', () => onChange(Math.max(min, Math.min(max, Math.round(+i.value || min))))); return i; };
+  // a signal's name (an input's, an output's, the clock's, the reset's): renamed everywhere when it is left (#7644)
+  const named = (name, key) => signalNameField(name, { rename: opts.renameSignal ?? null, M, commit, say: (t) => opts.onMessage?.(t, true), done: () => renderSide(), key }).el;
+  // the net's inputs or outputs (`kind` in, out): a table as the state diagram's (#7644), Name, Width and ✕, + Input / + Output
+  const ports = (kind) => {
+    const L = () => (kind === 'out' ? M().outputs : M().inputs);
+    const tbl = h('table', { class: 'asm-table pn-ports' }, h('tr', {}, h('th', {}, 'Name'), h('th', {}, 'Width'), h('th', {})));
+    L().forEach((p, i) => {
+      const w = number(p.width, 1, 32, v => { if (L()[i]) { L()[i].width = v; commit(); } });
+      // (an output removed: its values in the places and the transitions too)
+      const x = h('button', { type: 'button', class: 'asm-x', title: 'Remove', onclick: () => {
+        const [gone] = L().splice(i, 1);
+        if (kind === 'out' && gone) for (const o of [...M().places, ...M().transitions]) delete o.outputs?.[gone.name];
+        commit(); renderSide();
+      } }, '✕');
+      tbl.append(h('tr', {}, h('td', {}, named(() => L()[i]?.name ?? '', `pn-${kind}${i}`)), h('td', { class: 'c' }, w), h('td', { class: 'c' }, x)));
+    });
+    const add = () => {
+      const used = new Set([...M().inputs, ...M().outputs].map(q => q.name.toLowerCase()));
+      let k = L().length, n;
+      do n = `${kind === 'out' ? 'z' : 'x'}${k++}`; while (used.has(n));
+      L().push({ name: n, width: 1 }); commit(); renderSide();
+    };
+    const out = kind === 'out';
+    return h('div', { class: `asm-ports pn-${out ? 'outputs' : 'inputs'}` }, h('div', { class: 'asm-ports-head' }, h('span', { class: 'asm-label' }, out ? 'Outputs' : 'Inputs'),
+      btn(out ? '+ Output' : '+ Input', out ? 'Add an output' : 'Add an input', add, `asm-small pn-add-${kind}`)), tbl);
+  };
   function renderSide() {
     selSection.replaceChildren();
     selSection.hidden = !sel();   // (nothing selected: nothing said, #2735)
@@ -57,10 +79,9 @@ export function mountPetriSide(ctx) {
     // the net
     netBody.replaceChildren(
       field('Module name', moduleNameInput(M().name, 'asm-input mono')),   // (renamed by the Design pane's Rename… only, #5718)
-      field('Inputs', text(ioText(M().inputs), v => { M().inputs = parseIo(v); commit(); }, 'mono'), 'names, a width in brackets: go, sel[2]'),
-      field('Outputs', text(ioText(M().outputs), v => { M().outputs = parseIo(v); commit(); }, 'mono'), 'e.g. busy, st[2]'),
-      field('Clock', text(M().clock, v => { M().clock = v.trim() || 'clk'; commit(); }, 'mono')),
-      field('Reset (synchronous, to the initial marking)', text(M().reset.name, v => { M().reset.name = v.trim() || 'rst'; commit(); }, 'mono')),
+      ports('in'), ports('out'),
+      field('Clock', named(() => M().clock, 'pn-clk')),
+      field('Reset (synchronous, to the initial marking)', named(() => M().reset.name, 'pn-rst')),
       field('Description', (() => { const ta = h('textarea', { class: 'asm-input', rows: 2 }, M().description || ''); ta.addEventListener('change', () => { M().description = ta.value; commit(); }); return ta; })()));
     // its problems: to the console (#2718), when they changed
     if (checked && checked.net !== JSON.stringify(M())) checked = null;
