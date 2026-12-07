@@ -110,8 +110,11 @@ test('#7070 a Pico\'s globals through its line hooks: in order, each before its 
   assert.equal(plain.sim.vars.size, 0);
   // (its turns as long, but for a few µs: the watch's own garbage, collected in the program's time; a hundred turns'
   // mean, a collection's turn among them)
+  // (a turn its sleep's 1 ms and its loop's own time, about 0.12 ms here with its line hooks, a sleep cut short now and
+  // then where the turns cross MicroPython's millisecond ticks; rp2040js 1.4.3, #7687: before it, an idle USB serial's
+  // flood of interrupts hid the loop's time, its turns 1.00 ms whatever the loop did)
   const turn = t => (t[102] - t[2]) / 100, watched = turn(led), not = turn(wave(plain, 'GP25').t);
-  assert.ok(Math.abs(watched - not) < 10e6 && not > 0.98e9 && not < 1.02e9, `${watched} vs ${not}`);
+  assert.ok(Math.abs(watched - not) < 10e6 && not > 1.05e9 && not < 1.2e9, `${watched} vs ${not}`);
 });
 
 let tmp;
