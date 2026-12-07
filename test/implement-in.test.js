@@ -83,7 +83,7 @@ test('#7196 the MCP\'s implement_in: a chip of a Basys2 project\'s bench into it
   } finally { await fs.rm(tmp, { recursive: true, force: true }); }
 });
 
-test('#7196 #7197 the MCP\'s implement_in in a multi-device project: the module in the FPGA\'s Modules, its source where it is; its constraints file named on its part; a hand-written module refused by the Arduino', async () => {
+test('#7196 #7724 the MCP\'s implement_in in a multi-device project: the bench\'s module moved into the FPGA\'s folder (Move to ▸\'s), not listed; its constraints file named on its part; a hand-written module refused by the Arduino', async () => {
   const fs = await import('node:fs/promises');
   const { scratchEnv } = await import('./server-helpers.js');
   const tmp = await scratchEnv('silinx-implement-in-multi-');
@@ -101,11 +101,59 @@ test('#7196 #7197 the MCP\'s implement_in in a multi-device project: the module 
     assert.deepEqual([uno.isError, uno.text], [true, 'implement_in: U1 (g): a hand-written VHDL or Verilog module cannot be implemented in a microcontroller (uno)']);
     const r = await ok('implement_in', { project: 'mm', chip: 'U1', device: 'fpga' });
     assert.deepEqual(r.text.split('\n'), ['U1 (g) implemented in fpga: removed from the bench with 2 wire(s); instantiate g in fpga\'s top to use it',
-      'g placed in fpga: its Modules now g (its source src/g.vhd where it is)', 'fpga/fpga.ucf: a on B2, y on A3']);
-    assert.deepEqual(r.data.moved, [], 'its source not moved (#7197)');
+      'Move to fpga: g (src/g.vhd → fpga/src/g.vhd).', 'fpga/fpga.ucf: a on B2, y on A3']);
+    assert.deepEqual(r.data.moved, [['src/g.vhd', 'fpga/src/g.vhd']], 'moved into the device (#7724): no listing of a module the build leaves out');
     const bench = JSON.parse((await fs.readFile(`${tmp}/ws/mm/${B}`, 'utf8')));
-    assert.deepEqual(bench.parts.map((p) => [p.id, p.constraints ?? null, p.modules ?? null]), [['F1', 'fpga/fpga.ucf', ['g']], ['A1', null, null]]);
-    await fs.access(`${tmp}/ws/mm/src/g.vhd`);
+    assert.deepEqual(bench.parts.map((p) => [p.id, p.constraints ?? null, p.modules ?? null]), [['F1', 'fpga/fpga.ucf', null], ['A1', null, null]]);
+    await fs.access(`${tmp}/ws/mm/fpga/src/g.vhd`);
+    await assert.rejects(fs.access(`${tmp}/ws/mm/src/g.vhd`));
     assert.match(await fs.readFile(`${tmp}/ws/mm/fpga/fpga.ucf`, 'utf8'), /NET "y"\s+LOC = "A3"/);
+  } finally { await fs.rm(tmp, { recursive: true, force: true }); }
+});
+
+// #7724: a module the bench still uses (another chip of it): Move to ▸'s question, nothing written; a copy for the FPGA, or the
+// module into the Library and listed; a drawing into a microcontroller moved as into an FPGA; a single device's alike
+test('#7724 the MCP\'s implement_in of a module the bench still uses: refused with Move to ▸\'s words, nothing written; keep copy or library', async () => {
+  const fs = await import('node:fs/promises');
+  const { scratchEnv } = await import('./server-helpers.js');
+  const tmp = await scratchEnv('silinx-implement-in-7724-');
+  try {
+    const { handle } = await import('../server/mcp.js');
+    let id = 0;
+    const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result; return { text: r.content[0].text, data: r.structuredContent, isError: r.isError }; };
+    const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
+    const B = 'bench.circ.json', G = 'library ieee;\nuse ieee.std_logic_1164.all;\nentity g is port (a : in std_logic; y : out std_logic); end g;\narchitecture r of g is begin y <= not a; end r;\n';
+    const made = async (pj) => {
+      await ok('new_project', { name: pj, start: 'multi' });
+      await ok('edit_circuit', { project: pj, path: B, operations: [{ op: 'add', type: 'fpga-basys2', at: [0, 0], label: 'fpga' }] });
+      await ok('write_file', { project: pj, path: 'src/g.vhd', text: G });
+      await ok('edit_circuit', { project: pj, path: B, operations: [{ op: 'add', type: 'module:g', at: [10, 40] }, { op: 'add', type: 'module:g', at: [10, 70] }, { op: 'wire', from: 'U1.1', to: 'F1.JA1' }, { op: 'wire', from: 'U1.4', to: 'F1.JA2' }] });
+    };
+    const bench = async (pj) => JSON.parse(await fs.readFile(`${tmp}/ws/${pj}/${B}`, 'utf8'));
+    await made('cp');
+    const before = await fs.readFile(`${tmp}/ws/cp/${B}`, 'utf8');
+    const no = await call('implement_in', { project: 'cp', chip: 'U1', device: 'fpga' });
+    assert.deepEqual([no.isError, no.text], [true, 'implement_in: g is still used in the bench (U2 on the bench): leave a copy there, or move it to the Library.']);
+    assert.equal(await fs.readFile(`${tmp}/ws/cp/${B}`, 'utf8'), before, 'nothing written');
+    const c = await ok('implement_in', { project: 'cp', chip: 'U1', device: 'fpga', keep: 'copy' });
+    assert.equal(c.text.split('\n')[1], 'Move to fpga: g copied into fpga as g_fpga (fpga/src/g_fpga.vhd); the bench keeps g.');
+    assert.deepEqual((await bench('cp')).parts.map((p) => [p.id, p.modules ?? null]), [['F1', null], ['U2', null]]);
+    await fs.access(`${tmp}/ws/cp/src/g.vhd`);
+    assert.match(await fs.readFile(`${tmp}/ws/cp/fpga/src/g_fpga.vhd`, 'utf8'), /entity g_fpga is/);
+    await made('lb');
+    const l = await ok('implement_in', { project: 'lb', chip: 'U1', device: 'fpga', keep: 'library' });
+    assert.equal(l.text.split('\n')[1], 'Move to Library: g (src/g.vhd → lib/g.vhd); fpga lists it in its Modules.');
+    assert.deepEqual((await bench('lb')).parts.map((p) => [p.id, p.modules ?? null]), [['F1', ['g']], ['U2', null]]);
+    await fs.access(`${tmp}/ws/lb/lib/g.vhd`);
+    // (a single device project: the bench's module, the root's src/, moved into its device's folder as well)
+    await ok('new_project', { name: 'sd', board: 'basys2' });
+    await ok('write_file', { project: 'sd', path: 'src/g.vhd', text: G });
+    await ok('edit_circuit', { project: 'sd', path: B, operations: [{ op: 'add', type: 'module:g', at: [10, 40] }, { op: 'wire', from: 'U1.1', to: 'F1.JA1' }, { op: 'wire', from: 'U1.4', to: 'F1.JA2' }] });
+    const sd = await ok('implement_in', { project: 'sd', chip: 'U1', device: 'basys2' });
+    assert.equal(sd.text.split('\n')[1], 'Move to basys2: g (src/g.vhd → basys2/src/g.vhd).');
+    await fs.access(`${tmp}/ws/sd/basys2/src/g.vhd`);
+    // (keep refused when not one of its words)
+    const bad = await call('implement_in', { project: 'lb', chip: 'U2', device: 'fpga', keep: 'both' });
+    assert.equal(bad.isError, true);
   } finally { await fs.rm(tmp, { recursive: true, force: true }); }
 });

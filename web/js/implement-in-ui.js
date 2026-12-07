@@ -1,7 +1,8 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // Implement in… in the interface (#7196, core/implement-in-apply.js, the MCP's implement_in): a chip of the project's bench
-// moved into a device of it, from the chip's side panel in the Circuit editor; the bench saved first; what was done in the
-// console, the project read again and its bench opened again on what was written.
+// moved into a device of it, from the chip's side panel in the Circuit editor; the bench saved first; a module the bench
+// still uses asked about as Move to ▸ asks (#7724); what was done in the console, the project read again and its bench
+// opened again on what was written.
 import { S } from './app.js';
 import { appLog, commandError } from './console.js';
 import { reloadProject } from './project.js';
@@ -16,7 +17,14 @@ export async function implementInUi(chip, device) {
   if (systemDocOf(BENCH_PATH)?.dirty) return commandError(what, `${BENCH_PATH} has unsaved changes: save it first`);
   const { implementIn } = await import('/core/implement-in-apply.js');
   let r;
-  try { r = await serialDrawings(() => implementIn(pageStore(), S.project.name, chip, device)); } catch (e) { return commandError(what, e.message); }
+  const go = (keep) => serialDrawings(() => implementIn(pageStore(), S.project.name, chip, device, { keep }));
+  try { r = await go(null); } catch (e) {
+    // (a module the bench still uses, another chip of it: Move to ▸'s question, #7724)
+    if (!e.inUse) return commandError(what, e.message);
+    const keep = await (await import('./library-moves-ui.js')).inUseQuestion(what)(e);
+    if (!keep) return;
+    try { r = await go(keep); } catch (x) { return commandError(what, x.message); }
+  }
   for (const l of r.lines) appLog(l, /^WARNING/.test(l) ? 'warn' : 'info');
   await reloadProject(false);
   await reopenSystemDoc(BENCH_PATH);

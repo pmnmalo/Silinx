@@ -64,9 +64,15 @@ export async function makeLocalCopyCmd(mod, node) {
 export async function moveModuleCmd(mod, to) {
   const { moveModule } = await import('/core/module-moves.js');
   const { placeText } = await import('/core/module-places.js');
-  const { dialog, h } = await import('./ui.js');
   const what = `Move to ${placeText(to)}`;
-  const ask = (e) => dialog({ title: what, width: 460, body: h('div', { class: 'msg msg-question' }, h('div', { class: 'msg-icon' }, '?'), h('div', { class: 'msg-text' }, e.message)), buttons: [{ label: 'Leave a Copy', value: 'copy', primary: true }, { label: 'Move to Library', value: 'library' }, { label: 'Cancel', value: null }] });
+  const ask = inUseQuestion(what);
   const keep = await closeOf(mod);
   await run(what, (choice) => moveModule(pageStore(), S.project.name, mod, to, { keep: choice }), keep, ask);
 }
+
+/** Move to ▸'s question of a module its place still uses (`e` the refusal, its message; #7724: Implement in…'s too): 'copy',
+ *  'library', or null (Cancel). */
+export const inUseQuestion = (what) => async (e) => {
+  const { dialog, h } = await import('./ui.js');
+  return dialog({ title: what, width: 460, body: h('div', { class: 'msg msg-question' }, h('div', { class: 'msg-icon' }, '?'), h('div', { class: 'msg-text' }, e.message)), buttons: [{ label: 'Leave a Copy', value: 'copy', primary: true }, { label: 'Move to Library', value: 'library' }, { label: 'Cancel', value: null }] });
+};
