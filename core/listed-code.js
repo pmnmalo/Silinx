@@ -1,7 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The code of the drawn modules a microcontroller node lists (#7193's step 3, the maintainer's decision, 2026-12-06): a
-// module used by several devices, each listing it on its bench part (`modules`, #7197), its drawing where it is (src/,
-// outside every device's folder). A microcontroller's build makes each listed drawing's code for its own pins (its node's
+// module used by several devices, each listing it on its bench part (`modules`, #7197), its drawing in the project's Library
+// (lib/, #7428), outside every device's folder. A microcontroller's build makes each listed drawing's code for its own pins (its node's
 // interfaces, its board: core/drawing-code.js drawingC, nodeCodeOpts) in its build folder, beside its own sources; nothing
 // is written beside the drawing, as the code differs per device. Isomorphic module (browser + Node).
 import { drawingC, nodeCodeOpts, isCpuLang, pyBoardOf } from './drawing-code.js';

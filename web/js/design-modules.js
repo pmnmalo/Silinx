@@ -1,6 +1,6 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The Design pane's one tree's modules (#7429, the two scopes' phase D; the Modules panel of #7198 gone): each Library
-// module's row says its uses (`common ×2`: its tip says where; an unused one ×0), from core/module-uses.js as the MCP's
+// module's row says its uses (`debounce ×2`: its tip says where; an unused one ×0), from core/module-uses.js as the MCP's
 // project_info says them. A module's row selected marks its instances in the tree; opened, the console says how many
 // instances its change affects. A module's row dragged onto the bench's row: a virtual chip of it placed on the bench
 // (core/module-drop.js); onto a device's: the Library module in its Modules (#7197, #7428). Onto another place's row (a

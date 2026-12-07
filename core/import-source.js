@@ -123,7 +123,7 @@ export function deviceDir(pj) {
 }
 
 /** Where a new file of the sub-folder `dir` (src, sim, constraints, ps) goes in the project `pj`: its device's folder's
- *  (basys2/src), else at its root as before (src). Another folder, the project's own (a guided lab's labs/, #7299),
+ *  (basys2/src), else at its root (src: a project of before; in format 4 the root's src/ is the bench's own, #7427). Another folder, the project's own (a guided lab's labs/, #7299),
  *  stays at its root. */
 export const deviceSub = (pj, dir) => { const d = SUBS.test(String(dir)) ? deviceDir(pj) : null; return d ? `${d}/${dir}` : dir; };
 

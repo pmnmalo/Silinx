@@ -14,6 +14,10 @@ test('#7200 the instructions: each device one top, implement_in, eject; every to
   assert.match(instructions, /set_top \(each device one top: an FPGA's module, a microcontroller's program file, main\.py, a sketch's \.ino, main\.c\)/);
   assert.match(instructions, /a chip of the bench moved into one of its devices: implement_in/);
   assert.match(instructions, /eject \(a drawing's generated HDL made a source of its own\)/);
+  // (#7737: the device and signal operations of #7604, #7192 and #7644 named)
+  assert.match(instructions, /change_device \(a device of the bench changed for another board or chip, as Change… does\)/);
+  assert.match(instructions, /set_device_languages \(the language each kind of device takes when it is placed\)/);
+  assert.match(instructions, /rename_signal \(a drawing's signal renamed everywhere/);
   const names = new Set(TOOLS.map((t) => t.name));
-  for (const n of ['set_top', 'implement_in', 'eject', 'edit_circuit', 'circuit_parts']) assert.ok(names.has(n), n);
+  for (const n of ['set_top', 'implement_in', 'eject', 'edit_circuit', 'circuit_parts', 'change_device', 'set_device_languages', 'rename_signal']) assert.ok(names.has(n), n);
 });
