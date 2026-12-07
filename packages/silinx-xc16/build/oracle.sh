@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# @silinx/xc16's oracle (#7812): the oracle's programs (build/oracle/) built by Microchip's own XC16 v2.10 (xc16-gcc,
+# xc16-bin2hex: the Docker image silinx/xc16:2.10 of core/xc16-compile.js, built from Microchip's Linux installer, which no
+# GitHub runner has) on Silinx's runtime (the package's dist/sysroot/: its headers, its linker script, its crt0's source
+# assembled by XC16's own assembler), at each of the free edition's levels, as the package's driver builds them (src/flags.js).
+# Their .hex files' SHA-256 and the compiler's messages are build/oracle.json's (node build/oracle.mjs), which the package's
+# test (test/silinx-xc16-package.test.js) checks its own builds against. Run in the image, from a folder holding oracle/ and
+# sysroot/; writes out/<program>/<level>/program.hex and log.txt.
+set -uo pipefail
+gcc=$(command -v xc16-gcc || ls -d /opt/microchip/xc16/*/bin/xc16-gcc | sort -V | tail -n 1); B=$(dirname "$gcc")
+"$gcc" --version | head -1
+I=(-nostdinc -isystem sysroot/silinx/include -isystem sysroot/include)
+CPU=(-mcpu=24FJ1024GB610 -omf=elf)
+mkdir -p out/crt0 && "$B/xc16-as" -p24FJ1024GB610 -omf=elf sysroot/silinx/silinx-crt0.s -o out/crt0/silinx-crt0.o || exit 1
+for d in oracle/*/; do p=$(basename "$d"); for O in O0 O1 O2 Os O3; do
+  o="out/$p/$O"; mkdir -p "$o"; objs=()
+  for s in "$d"*.c "$d"*.s; do
+    [ -f "$s" ] || continue
+    b=$(basename "$s"); b=${b//[^A-Za-z0-9_.-]/_}
+    case "$s" in
+      *.c) "$gcc" "${CPU[@]}" "${I[@]}" -I "$d" -g -"$O" -c "$s" -o "$o/$b.o" >> "$o/log.txt" 2>&1 || echo "$p $O: $s failed";;
+      *.s) "$B/xc16-as" --relax -p24FJ1024GB610 -omf=elf -g "$s" -o "$o/$b.o" >> "$o/log.txt" 2>&1 || echo "$p $O: $s failed";;
+    esac
+    objs+=("$o/$b.o")
+  done
+  "$gcc" "${CPU[@]}" -nostartfiles -nodefaultlibs -o "$o/program.elf" out/crt0/silinx-crt0.o "${objs[@]}" -T sysroot/silinx/p24FJ1024GB610.gld \
+    -Wl,--heap=512,-Map="$o/program.map" >> "$o/log.txt" 2>&1 || echo "$p $O: link failed"
+  "$B/xc16-bin2hex" "$o/program.elf" -a -omf=elf >> "$o/log.txt" 2>&1 || echo "$p $O: bin2hex failed"
+done; done
+echo done

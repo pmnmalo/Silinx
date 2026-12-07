@@ -1,0 +1,15 @@
+--- gas/dwarf2dbg.c.orig	2026-12-07 20:11:22
++++ gas/dwarf2dbg.c	2026-12-07 20:11:33
+@@ -66,6 +66,12 @@
+ #include "subsegs.h"
+ 
+ #include "elf/dwarf2.h"
++
++#if defined(TC_PIC30)
++/* Silinx (@silinx/xc16): tc-pic30.c's, declared as it is defined (implicitly an int function here: WebAssembly's
++   linker makes such a call a trap) */
++extern void number_to_chars_with_phantom_bytes (char *, bfd_signed_vma, int);
++#endif
+ 
+ /* Since we can't generate the prolog until the body is complete, we
+    use three different subsegments for .debug_line: one holding the

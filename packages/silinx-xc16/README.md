@@ -1,0 +1,40 @@
+# @silinx/xc16
+
+Microchip's XC16 compiler built from its GPL source to WebAssembly, for [Silinx](https://gh.ali360.cloudns.ch/pmnmalo/Silinx)
+(#7812, after the study of #5491): a PIC24 board's C program built to its `.hex` in the browser or in Node, with no native
+tool and no Microchip library.
+
+- **The compiler** is XC16 v2.10's own: GCC 4.5.1's pic30 back end and the pic30 binutils (as, ld, ar, bin2hex), from
+  Microchip's GPL source of XC16 v2.10, with Silinx's patches (`build/patches/`): a 64-bit `HOST_WIDE_INT` on WebAssembly's
+  32-bit host and printf's formats for it, function pointers called as they are declared, the free edition's
+  optimisation levels with no licence manager (`-O3` as `-O2`, `-Os` without its size optimisation). C and assembly
+  (`.S`, `.s`).
+- **Its runtime** is Silinx's own: the **PIC24FJ1024GB610**'s header (`<xc.h>`: its special function registers and their
+  bits' numbers), linker script (its memory, the reset and interrupt vectors, the configuration words) and crt0 (the
+  stack, the C data's initial values, `main`), generated from the register map of Silinx's PIC24 emulator
+  (`silinx-pic24`); gcc's freestanding headers (`<stdint.h>`, `<stdbool.h>`, `<stddef.h>`, `<stdarg.h>`, `<limits.h>`). No C
+  library yet: no `printf`, no 32-bit division, no floating point.
+- A program built here is the `.hex` Microchip's `xc16-gcc -mcpu=24FJ1024GB610 -O<level>` builds on the same runtime,
+  byte for byte, at each of the free edition's levels: the package's tests check it against the `.hex` files XC16 built
+  (`build/oracle.json`).
+
+```js
+import fs from 'node:fs';
+import { createXc16 } from '@silinx/xc16';
+
+const xc16 = await createXc16({ read: (p) => fs.readFileSync(new URL(`./node_modules/@silinx/xc16/dist/${p}`, import.meta.url)) });
+const r = await xc16.build({
+  files: { 'main.c': '#include <xc.h>\nint main(void) { ANSA = 0; TRISA = 0xff00; LATA = 0x55; for (;;); }\n' },
+});
+console.log(r.ok, r.words, r.log);   // r.hex: its Intel HEX, r.elf: its ELF, r.map: the linker's map
+```
+
+`read(path)` gives a file of the package's `dist/` (its `manifest.json` lists them), so a page can keep them where it likes.
+`build({ files, device, debug, optimize, extra })`: `optimize` one of `-O0`, `-O1` (the default), `-O2`, `-Os`, `-O3`;
+`debug` (true) compiles with `-g`; `extra`, more compiler flags (`-Wall`, `-DNAME`).
+
+Licences: the compiler GPL-3.0-or-later, the binutils GPL-2.0-or-later, gcc's freestanding headers with the GCC Runtime
+Library Exception, Silinx's runtime MIT (a program built with it may be under any licence), the package's JavaScript
+AGPL-3.0-only (`LICENSE`); the devices' database the tools read (`dist/xc16/bin/c30_device.info`) is Microchip's file from
+the same GPL source archive, with no licence of its own: it goes with the archive's terms, as the tools that read it. The
+texts and sources are in `dist/LICENSES/` and `dist/LICENSES/SOURCES.md`.

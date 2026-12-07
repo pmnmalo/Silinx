@@ -1,0 +1,13 @@
+--- gcc/recog.h.orig	2026-12-07 19:05:45
++++ gcc/recog.h	2026-12-07 19:05:45
+@@ -248,7 +248,9 @@
+ 
+ typedef int (*insn_operand_predicate_fn) (rtx, enum machine_mode);
+ typedef const char * (*insn_output_fn) (rtx *, rtx);
+-typedef rtx (*insn_gen_fn) (rtx, ...);
++/* #5491: unprototyped, not variadic: the gen_* functions take fixed parameters, which a variadic call passes
++   elsewhere on arm64 (Apple) and WebAssembly; on x86-64 the two agree. */
++typedef rtx (*insn_gen_fn) ();
+ 
+ struct insn_operand_data
+ {

@@ -1,0 +1,59 @@
+// @silinx/xc16 - the commands xc16-gcc's driver would run (#7812): XC16 v2.10's, as its driver gives them for
+// `xc16-gcc -mcpu=<device> -O1 [-g]` (its -v: cc1's options, as's --relax and -p<device>, ld's -p<device> and --heap),
+// but -omf=elf (the GPL source's cc1 refuses it: ELF is its only object format) and the devices' database's path given
+// (cc1's -mresource, the binutils' -mdfp=<folder>, which read <folder>/bin/c30_device.info). The runtime is Silinx's own
+// (no Microchip library): its crt0, its linker script, its headers. The paths are the tools' virtual file system's: the
+// database in /xc16/bin, gcc's freestanding headers in /sysroot/include, Silinx's runtime in /sysroot/silinx, the build in /w.
+
+/** The devices: the program memory's instruction words (the configuration words' page excluded), the RAM's bytes. */
+export const DEVICES = {
+  '24FJ1024GB610': { words: 0x0abf00 / 2, ram: 0x8000, gld: 'p24FJ1024GB610.gld' },
+};
+/** The optimisation levels XC16's free edition has (-O3 is -O2 there, -Os without its size optimisation: patch 07). */
+export const LEVELS = ['-O0', '-O1', '-O2', '-Os', '-O3'];
+/** The heap's bytes, XC16's guide's (the C library's input and output need one). */
+export const HEAP = 512;
+const RESOURCE = '/xc16/bin/c30_device.info';
+const DFP = '-mdfp=/xc16';
+
+const device = (name) => {
+  const d = DEVICES[name];
+  if (!d) throw new Error(`@silinx/xc16: no device '${name}' (${Object.keys(DEVICES).join(', ')})`);
+  return d;
+};
+const level = (o) => {
+  if (!LEVELS.includes(o)) throw new Error(`@silinx/xc16: no optimisation level '${o}' (${LEVELS.join(', ')})`);
+  return o;
+};
+/** The include folders: Silinx's device headers (<xc.h>), then gcc's freestanding ones. */
+const includes = ['-nostdinc', '-isystem', '/sysroot/silinx/include', '-isystem', '/sysroot/include'];
+
+/**
+ * A source's compile: [{ tool, args }] (cc1 to its assembly, then as; a .S preprocessed by cc1, then as; a .s
+ * assembled). `src` its path in /w, `obj` its object's; device; debug (-g); optimize ('-O1'); extra: more flags for the
+ * compiler (-Dname, -Wall).
+ */
+export function compileSteps(src, obj, { device: name = '24FJ1024GB610', debug = true, optimize = '-O1', extra = [] } = {}) {
+  device(name);
+  const s = obj.replace(/\.o$/, '.s'), base = src.split('/').pop();
+  const as = (input, g = false) => ({ tool: 'as', args: ['--relax', `-p${name}`, DFP, ...(g ? ['-g'] : []), '-o', obj, input] });
+  if (/\.s$/.test(src)) return [as(src, debug)];
+  if (/\.S$/.test(src)) {
+    return [{ tool: 'cc1', args: ['-E', '-lang-asm', '-quiet', ...includes, ...extra, src, `-mresource=${RESOURCE}`, `-mcpu=${name}`, '-o', s] }, as(s, debug)];
+  }
+  return [{ tool: 'cc1', args: ['-quiet', ...includes, ...extra, src, `-mresource=${RESOURCE}`, '-quiet', '-dumpbase', base, `-mcpu=${name}`,
+    '-auxbase-strip', obj, ...(debug ? ['-g'] : []), level(optimize), '-o', s] }, as(s)];
+}
+
+/**
+ * The link (crt0, the objects, Silinx's linker script for the device; the heap XC16's guide's) and the .hex (bin2hex,
+ * its addresses the program memory's, -a): [{ tool, args }]. bin2hex writes the ELF's name with .hex.
+ */
+export function linkSteps(objs, { device: name = '24FJ1024GB610', elf = 'program.elf', heap = HEAP } = {}) {
+  const d = device(name);
+  return [
+    { tool: 'ld', args: [`-p${name}`, DFP, `--heap=${heap}`, '-L/sysroot/silinx/lib', '-T', `/sysroot/silinx/${d.gld}`,
+      '-Map', elf.replace(/\.elf$/, '.map'), '-o', elf, '/sysroot/silinx/lib/silinx-crt0.o', ...objs] },
+    { tool: 'bin2hex', args: [elf, '-a', DFP] },
+  ];
+}
