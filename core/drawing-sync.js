@@ -3,8 +3,8 @@
 // truth table, Petri net) is the base of its HDL file (its generatedFile, in the project), which is made from it
 // again (core/view-hdl.js viewHdl, the editors' generators) when it changes; a drawing with errors leaves its file as
 // it was, stale (#303), and Check Syntax stops on it. A drawing in another language than its file's gets its HDL file
-// in that language and the other one removed (drawings.js drawnHdlLanguage); the project's Preferred Language and a
-// drawing's own (Source Properties) put the drawings in it (drawings-lang.js, #1477, #2254). A drawing made from its
+// in that language and the other one removed (drawings.js drawnHdlLanguage); its device's language (else the project's
+// Preferred Language, #7191) and a drawing's own (Source Properties) put the drawings in it (drawings-lang.js, #1477, #2254). A drawing made from its
 // HDL (base 'hdl') is a view of it, not its base: none of this.
 import { systemFileOf } from './system-doc.js';
 import { compile } from './compile.js';

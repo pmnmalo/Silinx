@@ -7,7 +7,7 @@
 // named (`inUse`), unless `keep` says what to do instead: 'copy', the place keeping its module and the target getting a
 // copy named <module>_<target> (module names are the project's, one each; a Library module's, Make Local Copy); 'library',
 // the module into the Library, the target device listing it. Into a microcontroller a drawing alone (its code made in its
-// language). The Design pane's Move to ▸ and a row dragged (web/js/module-moves-ui.js) and the MCP's move_module run it on
+// language). The Design pane's Move to ▸ and a row dragged (web/js/library-moves-ui.js) and the MCP's move_module run it on
 // the store `P`: one command, one Undo in the interface. Isomorphic module (browser + Node).
 import { projectModules, renameModule } from './rename-module.js';
 import { duplicateSource } from './duplicate-source.js';

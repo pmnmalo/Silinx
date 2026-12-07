@@ -69,9 +69,9 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
     bench that use them. A device's **Modules** (its bench part's `modules`, #7197) are the Library modules it uses: an
     FPGA's build takes their HDL as it is, a microcontroller's makes a drawing's code for its pins (`core/system-node.js`
     listedFiles, `core/listed-code.js`); a module listed from elsewhere is said as no Library module, and a project of
-    before has its listed modules moved into `lib/` as it opens (`core/library-migrate.js`). A device's or the bench's
-    module cannot take a Library module's name (`core/system-layout.js` takenMessage: New Source, the wizards, Rename,
-    the MCP).
+    before has its listed modules moved into `lib/` as it opens (`core/library-migrate.js`). A module's name is unique in
+    the whole project for now, not per device (#7428's comment): a name taken anywhere is refused, a Library module's
+    with its own words (`core/system-layout.js` takenMessage: New Source, the wizards, Rename, the MCP).
   - **Moves** (#7430, `core/library-moves.js`): Move to Library (a module, its drawing, HDL file, symbol and `tb_` test
     benches into `lib/`, its device listing it) and Make Local Copy (a device's own copy of a Library module,
     `<module>_<device>`, its instances renamed, its listing dropped), each one command with one Undo; the MCP's
@@ -80,8 +80,15 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
     row dragged onto the place's row; a module its place still uses (instantiated there, its top, listed by another
     device) is asked about first: a copy left there (`<module>_<target>`), or the Library instead; a microcontroller
     takes a drawing alone. One command, one Undo; the MCP's `move_module`.
-  - **The Design pane** (#7429) shows one tree: the project's row, the Library's (its modules' uses, ×N), each device's
-    (its top's tree, then its modules no top instantiates, greyed); a Library module's rows tagged Library.
+  - **The Design pane** (#7429) shows one tree: the project's row, which is the bench's (#7642: its `[Circuit]` badge,
+    a double-click opening `bench.circ.json`, a multi-device project's Implement / Check / Emulate Bench in its menu),
+    each device's row (its top's tree, then its modules no top instantiates, greyed), the bench's own rows (its virtual
+    chips, its modules in `src/` no chip uses, #7575), and the Library's row last, shown only when the Library has
+    modules (#7516: its modules' uses, ×N); a Library module's rows tagged Library. A module's menu has one **Remove**
+    (#7625: Remove from Project, its files kept, or Remove and Delete Files, into `.trash`; on a Library module's use,
+    that place's alone; the MCP's `remove_from_project` `place`, `files`), and a drawing's signal renamed in its
+    Properties is renamed everywhere: its conditions, the module's instances in the schematics and HDL sources, its
+    symbol and its devices' constraints, one Undo (#7644, `core/rename-signal-project.js`; the MCP's `rename_signal`).
 * `synthTool`: `'silinx'` (the Silinx toolchain: Yosys, nextpnr's place & route, Silinx's bitstream),
   `'quartus'` (Intel Quartus Prime, the Intel FPGAs of the local server, #5378) or `'vivado'` (AMD Vivado, the 7-series devices of the local server: the Artix-7's and the
   Zynq-7000's XC7Z010 / XC7Z020's and the Spartan-7's XC7S50's default, #4680, #6842, the Kintex-7's and the other Spartan-7 and Zynq-7000 parts' only one, #3895); without it, its device's default. `'xst'` (Xilinx ISE's XST), a project's before #6940, is read
@@ -178,7 +185,7 @@ reload (#4754).
 | Method | Path | Description |
 |---|---|---|
 | GET | /projects | list `[{ name, device, top, board, modified }]` |
-| POST | /projects | `{ name, template?: 'empty' or an example (GET /templates: gates, breadboard, traffic, blinky, pong, stopwatch, clock, vga, isqrt, uart, micro80, lock), device?, board? }` create |
+| POST | /projects | `{ name, template?: 'empty' or an example (GET /templates: the examples' folders, gates-fpga … lock-fpga, the Circuit, processor board and, where Systems are on, multi-device ones; the bare names of before, gates…, still taken, `core/examples.js` exampleName), device?, board? }` create |
 | GET | /projects/:p | project json + `fileTree` |
 | PUT | /projects/:p | replace project json |
 | DELETE | /projects/:p | move project to `.trash` inside workspace |
