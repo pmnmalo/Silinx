@@ -29,7 +29,7 @@ const unmatched = (page, id) => page.eval((ed, pid) => {
 
 /** The project's node's main.c `c` built by clang, its .hex written, as the browser edition's Build does. */
 async function buildHex(project, id, board, c) {
-  const n = { id, kind: 'mcu', board, firmware: `${id}/${id}.hex` }, prog = nodeStm32(n, [`${id}/main.c`]);
+  const n = { id, kind: 'mcu', board, firmware: `${id}/build/${id}.hex` }, prog = nodeStm32(n, [`${id}/main.c`]);
   const r = await buildStm32Node(n, prog, async () => c, clangRun);
   assert.equal(r.ok, true, r.error);
   await writeWs(env, project, `${id}/main.c`, c);
@@ -55,13 +55,13 @@ uiTest('#6647 New Project: the STM32 Board Type, its two boards, its summary; th
   await page.dialogButton('Next >');
   await page.waitFor(() => !!document.querySelector('.dlg-overlay pre'), [], { what: 'the summary' });
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay pre').textContent), 'Project Navigator will create a new project with the following specifications.\n\n'
-    + 'Project:\n  Project Name: NuB\n  Start with:   Single device\n\nBoard:\n  Board:        Nucleo-F401RE\n  Processor:    STM32F401RE\n\nFirmware:\n  Starter:      nucleo/main.c (its Build makes nucleo/nucleo.hex)');
+    + 'Project:\n  Project Name: NuB\n  Start with:   Single device\n\nBoard:\n  Board:        Nucleo-F401RE\n  Processor:    STM32F401RE\n\nFirmware:\n  Starter:      nucleo/main.c (its Build makes nucleo/build/nucleo.hex)');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'NuB' && [...document.querySelectorAll('#hier .row .lbl')].some((e) => e.textContent === 'main.c'), [], { what: 'NuB open, its main.c' });
   assert.deepEqual(await page.eval(() => [window.Silinx.project.board, window.Silinx.project.profile]), ['nucleo-f401re', 'embedded']);
   await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /main\.c/.test(t.textContent)), [], { what: 'its main.c open' });
-  assert.ok((await page.consoleText()).includes('Single device project \'NuB\' made for the Nucleo-F401RE: its program nucleo/main.c, which blinks its LED: Implement\'s Build makes its firmware nucleo/nucleo.hex.'));
+  assert.ok((await page.consoleText()).includes('Single device project \'NuB\' made for the Nucleo-F401RE: its program nucleo/main.c, which blinks its LED: Implement\'s Build makes its firmware nucleo/build/nucleo.hex.'));
   assert.deepEqual(await warnings(page), []);
 });
 
@@ -75,7 +75,7 @@ uiTest('#6647 New Project in Portuguese: a Blue Pill\'s Board project, its line'
     await page.dialogButton('Concluir');
     await page.waitNoDialog();
     await page.waitFor(() => window.Silinx.project?.name === 'BpPt', [], { what: 'BpPt open' });
-    await page.waitFor(() => /Projeto de dispositivo único 'BpPt' criado para a Blue Pill: o seu programa bluepill\/main\.c, que faz piscar o seu LED: o Construir da Implementação faz o seu firmware bluepill\/bluepill\.hex\./.test(window.__console()), [], { what: 'its line' });
+    await page.waitFor(() => /Projeto de dispositivo único 'BpPt' criado para a Blue Pill: o seu programa bluepill\/main\.c, que faz piscar o seu LED: o Construir da Implementação faz o seu firmware bluepill\/build\/bluepill\.hex\./.test(window.__console()), [], { what: 'its line' });
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

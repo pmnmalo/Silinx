@@ -33,8 +33,8 @@ test('#5756 each processor board\'s project: a System of its one node (its bench
     return [b.id, modeOf(r.project), processorBoardOf(r.project), r.node, r.firmware, r.writes.map(w => w.path), sys.nodes.filter(n => n.kind === 'mcu').map(n => [n.id, n.kind, n.board, n.firmware]), sys.links.length];
   });
   assert.deepEqual(made, [
-    ['arduino-uno', 'board', 'arduino-uno', 'uno', 'uno/blink.hex', ['bench.circ.json', 'uno/blink.asm', 'uno/blink.hex'], [['uno', 'mcu', 'arduino-uno', 'uno/blink.hex']], 0],
-    ['arduino-nano', 'board', 'arduino-nano', 'nano', 'nano/blink.hex', ['bench.circ.json', 'nano/blink.asm', 'nano/blink.hex'], [['nano', 'mcu', 'arduino-nano', 'nano/blink.hex']], 0],
+    ['arduino-uno', 'board', 'arduino-uno', 'uno', 'uno/build/blink.hex', ['bench.circ.json', 'uno/blink.asm'], [['uno', 'mcu', 'arduino-uno', 'uno/build/blink.hex']], 0],
+    ['arduino-nano', 'board', 'arduino-nano', 'nano', 'nano/build/blink.hex', ['bench.circ.json', 'nano/blink.asm'], [['nano', 'mcu', 'arduino-nano', 'nano/build/blink.hex']], 0],
     ['explorer-1632', 'board', 'explorer-1632', 'pic', null, ['bench.circ.json'], [['pic', 'mcu', 'explorer-1632', null]], 0],
     ['pico', 'board', 'pico', 'pico', 'pico/main.py', ['bench.circ.json', 'pico/main.py'], [['pico', 'mcu', 'pico', 'pico/main.py']], 0],
     ['pico-w', 'board', 'pico-w', 'picow', 'picow/main.py', ['bench.circ.json', 'picow/main.py'], [['picow', 'mcu', 'pico-w', 'picow/main.py']], 0],
@@ -44,16 +44,17 @@ test('#5756 each processor board\'s project: a System of its one node (its bench
     ['esp32-c3-devkitm', 'board', 'esp32-c3-devkitm', 'esp32c3', 'esp32c3/main.py', ['bench.circ.json', 'esp32c3/main.py'], [['esp32c3', 'mcu', 'esp32-c3-devkitm', 'esp32c3/main.py']], 0],
     ['esp32-s3-devkitc', 'board', 'esp32-s3-devkitc', 'esp32s3', 'esp32s3/main.py', ['bench.circ.json', 'esp32s3/main.py'], [['esp32s3', 'mcu', 'esp32-s3-devkitc', 'esp32s3/main.py']], 0],
     ['microbit-v2', 'board', 'microbit-v2', 'microbit', 'microbit/main.py', ['bench.circ.json', 'microbit/main.py'], [['microbit', 'mcu', 'microbit-v2', 'microbit/main.py']], 0],
-    ['nucleo-f401re', 'board', 'nucleo-f401re', 'nucleo', 'nucleo/nucleo.hex', ['bench.circ.json', 'nucleo/main.c'], [['nucleo', 'mcu', 'nucleo-f401re', 'nucleo/nucleo.hex']], 0],
-    ['bluepill', 'board', 'bluepill', 'bluepill', 'bluepill/bluepill.hex', ['bench.circ.json', 'bluepill/main.c'], [['bluepill', 'mcu', 'bluepill', 'bluepill/bluepill.hex']], 0],
-    ['msp-exp430g2et', 'board', 'msp-exp430g2et', 'g2et', 'g2et/g2et.hex', ['bench.circ.json', 'g2et/main.c'], [['g2et', 'mcu', 'msp-exp430g2et', 'g2et/g2et.hex']], 0],
-    ['msp-exp430fr2433', 'board', 'msp-exp430fr2433', 'fr2433', 'fr2433/fr2433.hex', ['bench.circ.json', 'fr2433/main.c'], [['fr2433', 'mcu', 'msp-exp430fr2433', 'fr2433/fr2433.hex']], 0],
+    ['nucleo-f401re', 'board', 'nucleo-f401re', 'nucleo', 'nucleo/build/nucleo.hex', ['bench.circ.json', 'nucleo/main.c'], [['nucleo', 'mcu', 'nucleo-f401re', 'nucleo/build/nucleo.hex']], 0],
+    ['bluepill', 'board', 'bluepill', 'bluepill', 'bluepill/build/bluepill.hex', ['bench.circ.json', 'bluepill/main.c'], [['bluepill', 'mcu', 'bluepill', 'bluepill/build/bluepill.hex']], 0],
+    ['msp-exp430g2et', 'board', 'msp-exp430g2et', 'g2et', 'g2et/build/g2et.hex', ['bench.circ.json', 'g2et/main.c'], [['g2et', 'mcu', 'msp-exp430g2et', 'g2et/build/g2et.hex']], 0],
+    ['msp-exp430fr2433', 'board', 'msp-exp430fr2433', 'fr2433', 'fr2433/build/fr2433.hex', ['bench.circ.json', 'fr2433/main.c'], [['fr2433', 'mcu', 'msp-exp430fr2433', 'fr2433/build/fr2433.hex']], 0],
   ]);
   // (an STM32 board's starter, #6647: its main.c blinking its LED by SysTick; its .hex its Build's, not there yet)
   const nu = processorProject(fresh('p'), 'nucleo-f401re'), bp = processorProject(fresh('p'), 'bluepill');
   assert.match(nu.writes[1].text, /^\/\* main\.c: the starter program of a Nucleo-F401RE project \(its STM32F401RE\)\. Its LED \(PA5\) blinks\n/);
   assert.match(nu.writes[1].text, /RCC->AHB1ENR \|= RCC_AHB1ENR_GPIOAEN;[\s\S]*SysTick_Config\(16000000 \/ 1000\);[\s\S]*GPIOA->ODR \^= 1UL << 5;/);
   assert.match(bp.writes[1].text, /Its LED \(PC13, on at 0\)[\s\S]*RCC->APB2ENR \|= RCC_APB2ENR_IOPCEN;[\s\S]*GPIOC->CRH = [\s\S]*SysTick_Config\(8000000 \/ 1000\);/);
+  assert.equal(processorProjectText('p', 'arduino-uno', 'uno/build/blink.hex'), 'Single device project \'p\' made for the Arduino Uno: its program uno/blink.asm, which blinks its LED: Implement\'s Build makes its firmware uno/build/blink.hex.');   // (#7787: no .hex shipped)
   assert.equal(processorProjectText('p', 'bluepill', 'bluepill/bluepill.hex'), 'Single device project \'p\' made for the Blue Pill: its program bluepill/main.c, which blinks its LED: Implement\'s Build makes its firmware bluepill/bluepill.hex.');
   // (a micro:bit's starter, #6646: a heart beating on its display)
   const mb = processorProject(fresh('p'), 'microbit-v2');
@@ -91,9 +92,9 @@ test('#7735 a new processor project bench only: no System document, its bench it
   // CircuitPython where it runs it, its starter code.py; a runtime chosen wins)
   const langs = { c: 'cpp', python: 'circuitpython' };
   const part = (board, o = {}) => { const r = processorProject(fresh('p'), board, { languages: langs, ...o }); const p = JSON.parse(r.writes[0].text).parts[0]; return [p.lang ?? null, p.runtime ?? null, r.firmware]; };
-  assert.deepEqual(part('arduino-uno'), ['cpp', null, 'uno/blink.hex']);
-  assert.deepEqual(part('nucleo-f401re'), ['c', null, 'nucleo/nucleo.hex']);
-  assert.deepEqual(part('msp-exp430g2et'), ['c', null, 'g2et/g2et.hex']);
+  assert.deepEqual(part('arduino-uno'), ['cpp', null, 'uno/build/blink.hex']);
+  assert.deepEqual(part('nucleo-f401re'), ['c', null, 'nucleo/build/nucleo.hex']);
+  assert.deepEqual(part('msp-exp430g2et'), ['c', null, 'g2et/build/g2et.hex']);
   assert.deepEqual(part('pico'), ['micropython', 'circuitpython', 'pico/code.py']);
   assert.deepEqual(part('pico', { runtime: 'micropython' }), ['micropython', null, 'pico/main.py']);
   assert.deepEqual(part('esp32-devkitc'), ['micropython', null, 'esp32/main.py']);   // (no CircuitPython of its own here)

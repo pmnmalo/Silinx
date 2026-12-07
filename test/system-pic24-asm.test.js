@@ -26,7 +26,7 @@ const hexOf = (name, f) => fs.readFileSync(path.join(P.projectDir(name), f), 'ut
 
 test('#5932 a node\'s assembly program: its .s or .asm with no C; several refused unless its firmware names one', () => {
   assert.deepEqual(nodePic24Assembly(NODE, ['pic/blink.asm', 'pic/blink.hex', 'pic/build/x.s', 'fpga/x.vhd']), { main: 'pic/blink.asm', hex: 'pic/blink.hex', sources: ['pic/blink.asm'] });
-  assert.deepEqual(nodePic24Assembly({ ...NODE, firmware: undefined }, ['pic/led.s']), { main: 'pic/led.s', hex: 'pic/led.hex', sources: ['pic/led.s'] });
+  assert.deepEqual(nodePic24Assembly({ ...NODE, firmware: undefined }, ['pic/led.s']), { main: 'pic/led.s', hex: 'pic/build/led.hex', sources: ['pic/led.s'] });
   assert.equal(nodePic24Assembly(NODE, ['pic/blink.asm', 'pic/main.c']), null, 'C: XC16\'s');
   assert.equal(nodePic24Assembly(NODE, ['pic/start.S']), null, 'a .S: XC16 preprocesses it');
   assert.equal(nodePic24Assembly(NODE, ['pic/blink.hex']), null);
@@ -97,6 +97,6 @@ test('#5931 #5932 each Explorer 16/32 example built by Compile Firmware to its s
 test('#6302 nodePic24Assembly, its own module\'s (no assembler), re-exported by pic24-asm-node.js as it was', async () => {
   const own = await import('../core/pic24-asm-program.js');
   assert.equal(nodePic24Assembly, own.nodePic24Assembly);
-  assert.deepEqual(own.nodePic24Assembly({ id: 'pic', firmware: '' }, ['pic/main.s', 'pic/notes.txt', 'pic/build/x.s']), { main: 'pic/main.s', hex: 'pic/main.hex', sources: ['pic/main.s'] });
+  assert.deepEqual(own.nodePic24Assembly({ id: 'pic', firmware: '' }, ['pic/main.s', 'pic/notes.txt', 'pic/build/x.s']), { main: 'pic/main.s', hex: 'pic/build/main.hex', sources: ['pic/main.s'] });
   assert.equal(own.nodePic24Assembly({ id: 'pic', firmware: '' }, ['pic/main.s', 'pic/main.c']), null);
 });

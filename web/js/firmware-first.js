@@ -25,8 +25,9 @@ async function hashesOf(files) {
   return out;
 }
 
-// the browser edition's plan of the System `sys`: its sources' hashes and each node's record read from the project
-async function pagePlan(sys) {
+/** The browser edition's plan of the System `sys`: its sources' hashes and each node's record read from the project
+ *  (Program's too, #7787). */
+export async function pagePlan(sys) {
   const files = filesState.diskTree || [];
   const first = systemBuildPlan(sys, { files });
   const records = {};

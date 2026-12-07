@@ -135,15 +135,15 @@ test('#6647 the local server\'s build: arm-none-eabi-gcc (a stand-in) makes its 
     const n = readSystem(r.writes[0].text).system.nodes[0];
     const log = [], job = { log: (l) => log.push(l), checkCancelled() {} };
     const made = await compileStm32Node(job, 'nu', { files: await P.fileTree('nu') }, n, { path: path.join(ROOT, 'test/fixtures/arm-gcc-stub/arm-none-eabi-gcc'), version: '13.2' });
-    assert.deepEqual(made, { node: 'nucleo', hex: 'nucleo/nucleo.hex', size: 8, warnings: 0, set: false });
+    assert.deepEqual(made, { node: 'nucleo', hex: 'nucleo/build/nucleo.hex', size: 8, warnings: 0, set: false });
     assert.deepEqual(log, [
       'System node nucleo: its program (1 C and assembly file(s) of nucleo/) for the STM32F401RE (Nucleo-F401RE), by arm-none-eabi-gcc 13.2 on this computer, in build/nodes/nucleo/firmware/.',
-      'System node nucleo: its firmware nucleo/nucleo.hex, 8 byte(s) of flash.',
+      'System node nucleo: its firmware nucleo/build/nucleo.hex, 8 byte(s) of flash.',
       'Memory of System node nucleo (STM32F401RE, Nucleo-F401RE):',
       '  Flash: 8 of 524288 bytes (0%)',
       '  RAM: not known (98304 bytes): not reported by its build',   // (the stand-in\'s ELF has no _ebss)
     ]);
-    const hex = readHex(await P.readFile('nu', 'nucleo/nucleo.hex'));
+    const hex = readHex(await P.readFile('nu', 'nucleo/build/nucleo.hex'));
     assert.deepEqual(hex.segments.map((s) => [s.address, s.bytes.length]), [[0x08000000, 8]]);
     assert.match(await P.readFile('nu', 'build/nodes/nucleo/firmware.elf.b64'), /^f0VMR/, 'the ELF, base64');
     // (a Library drawing it lists, #7388, #7428: a drawing's C for an STM32 not made yet, said, the build refused)

@@ -52,10 +52,10 @@ const run = async (name, o = {}) => waitJob(jobs, (await startSystemProgram(name
 const scriptOf = name => JSON.parse(fs.readFileSync(path.join(P.projectDir(name), 'build/nodes/nucleo/openocd/args.json'), 'utf8'));
 
 test('#6647 OpenOCD\'s script: the ST-Link by its serial number, the part\'s target, a Blue Pill\'s IDCODE not checked; its lines read back', () => {
-  assert.equal(stm32OpenocdScript({ board: 'nucleo-f401re', image: '/w/p/nucleo/nucleo.hex', serial: '066DFF555' }), [
+  assert.equal(stm32OpenocdScript({ board: 'nucleo-f401re', image: '/w/p/nucleo/build/nucleo.hex', serial: '066DFF555' }), [
     '# Silinx: a Nucleo-F401RE\'s STM32F401RE programmed through its ST-Link (#6647)',
     'source [find interface/stlink.cfg]', 'transport select hla_swd', 'adapter serial 066DFF555', 'source [find target/stm32f4x.cfg]',
-    'program {/w/p/nucleo/nucleo.hex} verify reset exit', ''].join('\n'));
+    'program {/w/p/nucleo/build/nucleo.hex} verify reset exit', ''].join('\n'));
   assert.deepEqual(stm32OpenocdScript({ board: 'bluepill', image: '/w/p/bp/bp.elf' }).split('\n').slice(2, 6),
     ['transport select hla_swd', 'set CPUTAPID 0', 'source [find target/stm32f1x.cfg]', 'program {/w/p/bp/bp.elf} verify reset exit']);
   assert.throws(() => stm32OpenocdScript({ board: 'arduino-uno', image: '/a.hex' }), { message: 'no OpenOCD target for the board arduino-uno' });
@@ -70,10 +70,10 @@ test('#6647 OpenOCD\'s script: the ST-Link by its serial number, the part\'s tar
 
 test('#6647 the program\'s steps: an STM32\'s board matched by its ST-Link\'s USB id, no serial port needed; by OpenOCD over its ST-Link', () => {
   const sys = { nodes: [{ id: 'nucleo', kind: 'mcu', board: 'nucleo-f401re', interfaces: [] }], links: [] };
-  const plan = { nodes: [{ id: 'nucleo', kind: 'mcu', programmer: 'stlink', image: 'nucleo/nucleo.hex', state: 'up to date' }] };
+  const plan = { nodes: [{ id: 'nucleo', kind: 'mcu', programmer: 'stlink', image: 'nucleo/build/nucleo.hex', state: 'up to date' }] };
   const [s] = programSteps(plan, matchBoards(sys, [STLINK]), [STLINK]);
   assert.deepEqual([s.refused, s.device.serial], [null, '066DFF555']);
-  assert.equal(stepLine(s), 'nucleo: nucleo/nucleo.hex on USB 0483:374b, serial 066DFF555 (STM32 STLink), by OpenOCD over its ST-Link');
+  assert.equal(stepLine(s), 'nucleo: nucleo/build/nucleo.hex on USB 0483:374b, serial 066DFF555 (STM32 STLink), by OpenOCD over its ST-Link');
   const [none] = programSteps(plan, matchBoards(sys, []), []);
   assert.deepEqual([none.refused, none.choose], ['no board connected for it (Nucleo-F401RE, USB 0483:374b or 0483:3752)', true]);
 });
@@ -85,17 +85,17 @@ test('#6647 a Nucleo\'s Program: its ST-Link by its USB id, OpenOCD programs its
   assert.equal(j.status, 'ok', j.error);
   assert.deepEqual(own(j), [
     'Program plan (the FPGA nodes first, then the microcontrollers):',
-    '  nucleo: nucleo/nucleo.hex on USB 0483:374b, serial 066DFF555 (STM32 STLink), by OpenOCD over its ST-Link',
+    '  nucleo: nucleo/build/nucleo.hex on USB 0483:374b, serial 066DFF555 (STM32 STLink), by OpenOCD over its ST-Link',
     'WARNING: System node nucleo: out of date (its last build left no record of its sources): its last build is programmed',   // (its .hex written here, not built)
-    'System node nucleo: programming nucleo/nucleo.hex.',
+    'System node nucleo: programming nucleo/build/nucleo.hex.',
     'Info : STLINK V2J37M26 (API v2) VID:PID 0483:374B', 'Info : Target voltage: 3.250000', '** Programming Started **',
-    `Info : wrote ${fs.statSync(path.join(P.projectDir('nu1'), 'nucleo/nucleo.hex')).size} bytes from file ${path.join(P.projectDir('nu1'), 'nucleo/nucleo.hex')}`,
+    `Info : wrote ${fs.statSync(path.join(P.projectDir('nu1'), 'nucleo/build/nucleo.hex')).size} bytes from file ${path.join(P.projectDir('nu1'), 'nucleo/build/nucleo.hex')}`,
     '** Programming Finished **', '** Verify Started **', '** Verified OK **', '** Resetting Target **',
     'System node nucleo: programmed.',
-    'Program summary (each board in turn):', '  nucleo: programmed, nucleo/nucleo.hex by OpenOCD (ST-Link) on USB 0483:374b, serial 066DFF555 (STM32 STLink)',
+    'Program summary (each board in turn):', '  nucleo: programmed, nucleo/build/nucleo.hex by OpenOCD (ST-Link) on USB 0483:374b, serial 066DFF555 (STM32 STLink)',
     'Program: 1 node(s) programmed (nucleo), 0 failed, 0 not programmed.']);
   const s = scriptOf('nu1');
-  assert.deepEqual([s.args, s.programs.map(p => p.file)], [['-f', 'program.tcl'], [path.join(P.projectDir('nu1'), 'nucleo/nucleo.hex')]]);
+  assert.deepEqual([s.args, s.programs.map(p => p.file)], [['-f', 'program.tcl'], [path.join(P.projectDir('nu1'), 'nucleo/build/nucleo.hex')]]);
   assert.match(s.tcl, /^adapter serial 066DFF555$/m);
   assert.deepEqual(j.result.nodes.map(n => [n.id, n.status, n.programmer]), [['nucleo', 'programmed', 'OpenOCD (ST-Link)']]);
 });

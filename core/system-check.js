@@ -27,6 +27,7 @@ import { nodeStm32, nodeMsp430 } from './system-plan.js';
 import { psProblems, psOfBoard } from './zynq-ps.js';
 import { psMapProblems } from './zynq-ps-map.js';
 import { chipNotRun } from './system-node.js';
+import { relInNode } from './system-layout.js';
 
 const node = id => ({ kind: 'node', id });
 const link = id => ({ kind: 'link', id });
@@ -260,6 +261,8 @@ function checkMcu(n, at, { files }, { err, warn }) {
   if (n.firmware) {
     const exts = b?.firmwares ?? ['hex', 'elf'], ext = /\.([a-z0-9]+)$/i.exec(n.firmware)?.[1]?.toLowerCase();
     if (!exts.includes(ext)) err(`${n.id}: its firmware ${n.firmware} is not ${exts.map(e => (e === 'elf' ? 'an .elf' : `a .${e}`)).join(' or ')}${b?.arch === 'pic24' ? ' (XC16\'s Intel HEX)' : ''}`, ref);
+    // (its build's output, in its folder's build/: made when it runs or is programmed, #7787)
+    else if (/^build\//.test(relInNode(n.firmware, n.id) ?? '')) { /* nothing to check */ }
     // (an STM32's .hex its Build makes from its folder's C, #6647: not built yet, a warning)
     // (an MSP430's the same, #6648)
     else if (files && !files.includes(n.firmware) && b?.build === 'msp430' && nodeMsp430(n, files).hex === n.firmware) warn(`${n.id}: its firmware ${n.firmware} is not built yet (Implement's Build makes it from its C)`, ref);

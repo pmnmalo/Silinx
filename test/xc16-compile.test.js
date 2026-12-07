@@ -28,8 +28,8 @@ test('#5482 the node\'s sources: its folder\'s C, headers and assembly (.s, .S),
   const p = nodeProgram(PIC, FILES);
   assert.deepEqual(p, { device: XC16_DEVICES['explorer-1632'], sources: ['pic/lcd.h', 'pic/lib/delay.s', 'pic/lib/start.S', 'pic/main.c'],
     units: ['pic/lib/delay.s', 'pic/lib/start.S', 'pic/main.c'], hex: 'pic/lcd_uart.hex' });
-  assert.equal(nodeProgram({ ...PIC, firmware: null }, FILES).hex, 'pic/pic.hex', 'no firmware: <id>/<id>.hex');
-  assert.equal(nodeProgram({ ...PIC, firmware: 'pic/x.elf' }, FILES).hex, 'pic/pic.hex', 'an .elf given: its .hex <id>/<id>.hex');
+  assert.equal(nodeProgram({ ...PIC, firmware: null }, FILES).hex, 'pic/build/pic.hex', 'no firmware: <id>/<id>.hex');
+  assert.equal(nodeProgram({ ...PIC, firmware: 'pic/x.elf' }, FILES).hex, 'pic/build/pic.hex', 'an .elf given: its .hex <id>/<id>.hex');
   assert.deepEqual(nodeProgram(PIC, ['pic/lcd_uart.asm', 'pic/lcd.h']), { error: 'pic: no C or assembly in its folder pic/ (a .c or a .s: write one)' });
   assert.deepEqual(nodeProgram({ ...PIC, board: 'arduino-uno' }, FILES), { error: 'pic: XC16 has no device for its board arduino-uno' });
 });

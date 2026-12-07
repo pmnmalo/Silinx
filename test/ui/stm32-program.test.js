@@ -75,9 +75,9 @@ uiTest('#6647 a Nucleo\'s Program: its ST-Link connected, the local server\'s Op
   await program();
   await page.waitConsole(/^Process "Program \(System node nucleo\)" completed successfully$/m, { timeout: 30000 });
   let all = await lines(page);
-  assert.ok(all.includes('  nucleo: nucleo/nucleo.hex on USB 0483:374b, serial 066DFF555 (STM32 STLink), by OpenOCD over its ST-Link'), all.join('\n'));
+  assert.ok(all.includes('  nucleo: nucleo/build/nucleo.hex on USB 0483:374b, serial 066DFF555 (STM32 STLink), by OpenOCD over its ST-Link'), all.join('\n'));
   assert.ok(all.includes('** Verified OK **'));
-  assert.ok(all.includes('  nucleo: programmed, nucleo/nucleo.hex by OpenOCD (ST-Link) on USB 0483:374b, serial 066DFF555 (STM32 STLink)'));
+  assert.ok(all.includes('  nucleo: programmed, nucleo/build/nucleo.hex by OpenOCD (ST-Link) on USB 0483:374b, serial 066DFF555 (STM32 STLink)'));
   // (its ST-Link not seen by the local server: this browser offered, ST-Link (WebUSB) chosen, a simulated part programmed)
   fs.writeFileSync(path.join(dir, 'usb-devices.json'), '[]');
   await page.eval(FAKE_USB, 'stm32f401re');
@@ -90,15 +90,15 @@ uiTest('#6647 a Nucleo\'s Program: its ST-Link connected, the local server\'s Op
   await run;
   await page.waitConsole(/^Process "Program \(System node nucleo\)" completed successfully$/m, { timeout: 30000 });
   all = await lines(page);
-  const said = all.slice(all.lastIndexOf('System node nucleo: programming nucleo/nucleo.hex on the Nucleo-F401RE\'s STM32F401RE through its ST-Link (WebUSB).'));
+  const said = all.slice(all.lastIndexOf('System node nucleo: programming nucleo/build/nucleo.hex on the Nucleo-F401RE\'s STM32F401RE through its ST-Link (WebUSB).'));
   assert.deepEqual(said.filter((l) => /^(System node nucleo|Program:|  nucleo:)/.test(l)), [
-    'System node nucleo: programming nucleo/nucleo.hex on the Nucleo-F401RE\'s STM32F401RE through its ST-Link (WebUSB).',
+    'System node nucleo: programming nucleo/build/nucleo.hex on the Nucleo-F401RE\'s STM32F401RE through its ST-Link (WebUSB).',
     'System node nucleo: ST-Link/V2-1 (firmware V2J37)',
     'System node nucleo: STM32F401RE found (DP IDCODE 0x2BA01477, DEV_ID 0x433, revision 0x1001), 512 KB of flash',
     'System node nucleo: erased.', 'System node nucleo: written.', 'System node nucleo: verified.',
     'System node nucleo: 16 bytes programmed and verified (1 sector erased)',
     'System node nucleo: programmed (16 bytes, verified); its program runs.',
-    '  nucleo: programmed, nucleo/nucleo.hex by ST-Link (WebUSB)',
+    '  nucleo: programmed, nucleo/build/nucleo.hex by ST-Link (WebUSB)',
     'Program: 1 node(s) programmed (nucleo), 0 failed, 0 not programmed.']);
   assert.deepEqual(await flashed(page), BYTES, 'the part\'s flash: the .hex\'s bytes');
   assert.equal(await page.eval(() => window.__usbAsked), 7, 'the ST-Links\' USB ids offered');
@@ -131,12 +131,12 @@ uiTest('#6647 the browser edition: a Blue Pill through its serial bootloader (We
     await page.waitConsole(/^Process "Program \(System node bluepill\)" completed successfully$/m, { timeout: 30000 });
     const all = await lines(page);
     assert.deepEqual(all.filter((l) => /^(System node bluepill|  bluepill:|Program:)/.test(l)), [
-      'System node bluepill: programming bluepill/bluepill.hex on the Blue Pill\'s STM32F103C8 through its bootloader on USART1 (USB 1a86:7523, 115200 baud 8E1, Web Serial): its BOOT0 at 1, its reset pressed.',
+      'System node bluepill: programming bluepill/build/bluepill.hex on the Blue Pill\'s STM32F103C8 through its bootloader on USART1 (USB 1a86:7523, 115200 baud 8E1, Web Serial): its BOOT0 at 1, its reset pressed.',
       'System node bluepill: the STM32 bootloader 2.2 answered (PID 0x410)',
       'System node bluepill: erased.', 'System node bluepill: written.', 'System node bluepill: verified.',
       'System node bluepill: 16 bytes loaded and verified (1 page erased), the program started: set BOOT0 back to 0 for it to start at the next reset',
       'System node bluepill: programmed (16 bytes, verified); its program runs.',
-      '  bluepill: programmed, bluepill/bluepill.hex by its serial bootloader (Web Serial)',
+      '  bluepill: programmed, bluepill/build/bluepill.hex by its serial bootloader (Web Serial)',
       'Program: 1 node(s) programmed (bluepill), 0 failed, 0 not programmed.']);
     assert.deepEqual(await flashed(page), BYTES);
     assert.deepEqual(await page.eval(() => window.__port.opens[0]), { baudRate: 115200, dataBits: 8, parity: 'even', stopBits: 1 });

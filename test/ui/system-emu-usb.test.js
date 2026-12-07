@@ -27,7 +27,7 @@ async function emulated(page, name, board, node, hex = null) {
   await page.eval(async (n, b) => (await import('/js/processor-new.js')).createProcessorProject(n, b, 'micropython'), name, board);
   await page.leftTab('design');
   await page.waitFor(n => window.Silinx.project?.name === n && document.querySelector('#hier .row'), [name], { what: `${name} open` });
-  if (hex) await env.server.api('PUT', `/api/projects/${name}/file?path=${encodeURIComponent(`${node}/blink.hex`)}`, hex);
+  if (hex) await env.server.api('PUT', `/api/projects/${name}/file?path=${encodeURIComponent(`${node}/build/blink.hex`)}`, hex);
   await page.treeRow('#hier', node, { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(l => ['Emulate Node', 'Emular Nó'].includes(l.textContent.trim())), [], { what: 'its processes' });
   await page.eval(() => [...document.querySelectorAll('#procs .row')].find(r => ['Emulate Node', 'Emular Nó'].includes(r.querySelector('.lbl')?.textContent.trim())).dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
@@ -81,7 +81,7 @@ uiTest('#6172 an Arduino Uno on its bench, Add Bench completing it (#6322, #6539
   await page.eval(async (n, b) => (await import('/js/processor-new.js')).createProcessorProject(n, b, 'micropython'), 'UnoShield', 'arduino-uno');
   await page.leftTab('design');
   await page.waitFor(n => window.Silinx.project?.name === n && document.querySelector('#hier .row'), ['UnoShield'], { what: 'UnoShield open' });
-  await env.server.api('PUT', `/api/projects/UnoShield/file?path=${encodeURIComponent('uno/blink.hex')}`, intelHex(echoProgram()));
+  await env.server.api('PUT', `/api/projects/UnoShield/file?path=${encodeURIComponent('uno/build/blink.hex')}`, intelHex(echoProgram()));
   // (its board alone on its bench: the project's row not its bench, #6569, #6834; Add Bench completes it, #6539)
   assert.equal(await page.eval(() => document.querySelector('#hier .row[data-key="project"]')?.title === 'bench.circ.json'), false);
   await page.treeRow('#hier', 'uno', { exact: true });

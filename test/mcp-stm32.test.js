@@ -27,7 +27,7 @@ const lines = t => t.split('\n').filter(l => !/^\[End of untrusted/.test(l) && l
 
 /** The project's node's main.c built by clang and its .hex written, as the browser edition's Build does. */
 async function buildHere(project, node, board) {
-  const n = { id: node, kind: 'mcu', board, firmware: `${node}/${node}.hex` };
+  const n = { id: node, kind: 'mcu', board, firmware: `${node}/build/${node}.hex` };
   const prog = nodeStm32(n, await P.fileTree(project));
   const r = await buildStm32Node(n, prog, f => P.readFile(project, f), clangRun);
   assert.equal(r.ok, true, r.error);
@@ -47,17 +47,16 @@ test('#6647 list_devices\' STM32 boards; list_examples\' Board Type stm32: each 
 
 test('#6647 new_project with a Nucleo-F401RE: its starter; simulated once built, LD2 blinking, B1 read by the program', async () => {
   const r = await ok('new_project', { name: 'nu1', board: 'nucleo-f401re' });
-  assert.deepEqual(lines(r.text), ['Single device project \'nu1\' made for the Nucleo-F401RE: its program nucleo/main.c, which blinks its LED: Implement\'s Build makes its firmware nucleo/nucleo.hex.']);
-  assert.deepEqual(r.data, { project: 'nu1', start: 'single', mode: 'board', board: 'nucleo-f401re', node: 'nucleo', firmware: 'nucleo/nucleo.hex', system: 'bench.circ.json', trusted: false });
+  assert.deepEqual(lines(r.text), ['Single device project \'nu1\' made for the Nucleo-F401RE: its program nucleo/main.c, which blinks its LED: Implement\'s Build makes its firmware nucleo/build/nucleo.hex.']);
+  assert.deepEqual(r.data, { project: 'nu1', start: 'single', mode: 'board', board: 'nucleo-f401re', node: 'nucleo', firmware: 'nucleo/build/nucleo.hex', system: 'bench.circ.json', trusted: false });
   const info = await ok('project_info', { project: 'nu1' });
   assert.equal(lines(info.text)[0], 'nu1: a single device project on the Nucleo-F401RE (STM32F401RE)');
-  assert.deepEqual(info.data.nodes.map(n => [n.id, n.kind, n.board, n.files, n.inFolder]), [['nucleo', 'mcu', 'nucleo-f401re', ['nucleo/nucleo.hex'], ['nucleo/main.c']], ['bench', 'circuit', null, ['bench.circ.json'], undefined]]);   // (its firmware, its folder's files; its bench's node, #7735)
+  assert.deepEqual(info.data.nodes.map(n => [n.id, n.kind, n.board, n.files, n.inFolder]), [['nucleo', 'mcu', 'nucleo-f401re', ['nucleo/build/nucleo.hex'], ['nucleo/main.c']], ['bench', 'circuit', null, ['bench.circ.json'], undefined]]);   // (its firmware, its folder's files; its bench's node, #7735)
   const c = await ok('check_drawing', { project: 'nu1', file: 'bench.circ.json' });
-  assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings.map(w => w.message)], ['System nu1: 2 nodes, 0 links', [], ['nucleo: its firmware nucleo/nucleo.hex is not built yet (Implement\'s Build makes it from its C)']]);
-  // (not built yet: said)
-  const none = await call('simulate', { project: 'nu1', top: 'bench.circ.json', time_ns: 10e6, controls: [] });
-  assert.match(none.text, /nucleo\/nucleo\.hex/);
-  await buildHere('nu1', 'nucleo', 'nucleo-f401re');
+  assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings.map(w => w.message)], ['System nu1: 2 nodes, 0 links', [], []]);
+  // (not built yet: built first, by clang-arm in WebAssembly, the project untrusted, #7787)
+  const none = await ok('simulate', { project: 'nu1', top: 'bench.circ.json', time_ns: 1e6, controls: [] });
+  assert.equal(lines(none.text)[0], 'Building nucleo\'s firmware first (no nucleo/build/nucleo.hex yet)');
   const at = async (ms, controls = []) => {
     const s = await ok('simulate', { project: 'nu1', top: 'bench.circ.json', time_ns: ms * 1e6, controls });
     assert.deepEqual([s.data.warnings, s.data.errors], [[], []], s.text);
@@ -73,7 +72,7 @@ test('#6647 new_project with a Nucleo-F401RE: its starter; simulated once built,
 
 test('#6647 new_project with a Blue Pill; new_source\'s C and assembly for an STM32', async () => {
   const r = await ok('new_project', { name: 'bp1', board: 'bluepill' });
-  assert.deepEqual([r.data.node, r.data.firmware], ['bluepill', 'bluepill/bluepill.hex']);
+  assert.deepEqual([r.data.node, r.data.firmware], ['bluepill', 'bluepill/build/bluepill.hex']);
   await ok('new_source', { project: 'bp1', type: 'c_source', name: 'led', node: 'bluepill' });
   await ok('new_source', { project: 'bp1', type: 'assembly', name: 'fast', node: 'bluepill' });
   assert.equal(await P.readFile('bp1', 'bluepill/led.c'), '/* led.c: a C source of the program (Silinx\'s stm32.h: the part\'s registers). */\n#include "stm32.h"\n');
@@ -88,7 +87,7 @@ test('#6647 run_process firmware: this computer\'s arm-none-eabi-gcc builds it, 
   const b = await call('run_process', { project: 'bp2', process: 'firmware', node: 'bluepill' });
   if (g.via === 'local') {
     assert.equal(b.isError, false, b.text);
-    assert.ok(lines(b.text).some(l => l === 'System node bluepill: its firmware bluepill/bluepill.hex, 528 byte(s) of flash.' || /^System node bluepill: its firmware bluepill\/bluepill\.hex, \d+ byte\(s\) of flash\.$/.test(l)), b.text);
+    assert.ok(lines(b.text).some(l => l === 'System node bluepill: its firmware bluepill/build/bluepill.hex, 528 byte(s) of flash.' || /^System node bluepill: its firmware bluepill\/build\/bluepill\.hex, \d+ byte\(s\) of flash\.$/.test(l)), b.text);
   } else {
     assert.equal(b.isError, true);
     assert.match(b.text, /^run_process: Build: an STM32 node's Build needs arm-none-eabi-gcc on this computer \(the Arm GNU Toolchain\): arm-none-eabi-gcc not found/);

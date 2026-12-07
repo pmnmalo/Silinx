@@ -68,10 +68,10 @@ uiTest('#6648 a G2ET\'s Program: the local server\'s mspdebug; with neither tool
   await page.waitConsole(/^Process "Program \(System node g2et\)" completed successfully$/m, { timeout: 30000 });
   let all = await lines(page);
   assert.deepEqual(all.filter((l) => /^(  g2et:|NOTE|Found FET|Done|Program:)/.test(l)), [
-    '  g2et: g2et/g2et.hex on USB 2047:0013, serial 9A6F1E2B (MSP Tools Driver), by mspdebug or MSP430Flasher over its eZ-FET',
+    '  g2et: g2et/build/g2et.hex on USB 2047:0013, serial 9A6F1E2B (MSP Tools Driver), by mspdebug or MSP430Flasher over its eZ-FET',
     'NOTE: g2et: mspdebug cannot pick a LaunchPad by its serial number: it programs the first one it finds.',
     'Found FET: ttyACM0', 'Done, 160 bytes total',
-    '  g2et: programmed, g2et/g2et.hex by mspdebug (eZ-FET) on USB 2047:0013, serial 9A6F1E2B (MSP Tools Driver)',
+    '  g2et: programmed, g2et/build/g2et.hex by mspdebug (eZ-FET) on USB 2047:0013, serial 9A6F1E2B (MSP Tools Driver)',
     'Program: 1 node(s) programmed (g2et), 0 failed, 0 not programmed.']);
   assert.deepEqual(all.filter((l) => /^(ERROR|WARNING)/.test(l)), ['WARNING: System node g2et: out of date (its last build left no record of its sources): its last build is programmed']);
   // (neither mspdebug nor MSP430Flasher here: said, its .hex offered and downloaded)
@@ -79,7 +79,7 @@ uiTest('#6648 a G2ET\'s Program: the local server\'s mspdebug; with neither tool
   try {
     const run = program(page);
     await dialogTitled(page, 'Program the MSP430 LaunchPad');
-    assert.deepEqual(await dialogText(page), ['g2et: download its g2et/g2et.hex to load it with UniFlash?', ['Download .hex', 'Cancel']]);
+    assert.deepEqual(await dialogText(page), ['g2et: download its g2et/build/g2et.hex to load it with UniFlash?', ['Download .hex', 'Cancel']]);
     await press(page, 'Download .hex');
     assert.equal(await run, false);
     assert.deepEqual(await downloads(page), [{ name: 'g2et.hex', text: hex }]);
@@ -90,7 +90,7 @@ uiTest('#6648 a G2ET\'s Program: the local server\'s mspdebug; with neither tool
     try {
       const again = program(page);
       await dialogTitled(page, 'Programar a LaunchPad MSP430');
-      assert.deepEqual(await dialogText(page), ['g2et: descarregar o seu g2et/g2et.hex para o carregar com o UniFlash?', ['Descarregar .hex', 'Cancelar']]);
+      assert.deepEqual(await dialogText(page), ['g2et: descarregar o seu g2et/build/g2et.hex para o carregar com o UniFlash?', ['Descarregar .hex', 'Cancelar']]);
       await press(page, 'Cancelar');
       await again;
     } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
@@ -107,14 +107,14 @@ uiTest('#6648 the browser edition: a G2ET\'s Program refused (no eZ-FET from a b
   try {
     const run = program(page);
     await dialogTitled(page, 'Program the MSP430 LaunchPad');
-    assert.deepEqual(await dialogText(page), ['g2et: download its g2et/g2et.hex to load it with UniFlash?', ['Download .hex', 'Cancel']]);
+    assert.deepEqual(await dialogText(page), ['g2et: download its g2et/build/g2et.hex to load it with UniFlash?', ['Download .hex', 'Cancel']]);
     await press(page, 'Download .hex');
     assert.equal(await run, false);
     assert.deepEqual(await downloads(page), [{ name: 'g2et.hex', text: hex }]);
     const all = await lines(page);
     assert.deepEqual(all.filter((l) => /^(ERROR|  g2et:|Program:)/.test(l)), [
-      'ERROR: System node g2et: not programmed: the browser edition reaches no eZ-FET: load its g2et/g2et.hex with UniFlash, or program it from the local server',
-      '  g2et: not programmed: the browser edition reaches no eZ-FET: load its g2et/g2et.hex with UniFlash, or program it from the local server',
+      'ERROR: System node g2et: not programmed: the browser edition reaches no eZ-FET: load its g2et/build/g2et.hex with UniFlash, or program it from the local server',
+      '  g2et: not programmed: the browser edition reaches no eZ-FET: load its g2et/build/g2et.hex with UniFlash, or program it from the local server',
       'Program: 0 node(s) programmed, 0 failed, 1 not programmed (g2et).']);
   } finally { await page.eval(browserEdition, false); }
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);

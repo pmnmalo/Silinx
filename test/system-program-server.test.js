@@ -219,6 +219,26 @@ test('#5697 a CircuitPython node: its program as code.py and its folder\'s other
   } finally { delete process.env.SILINX_CIRCUITPY; }
 });
 
+test('#7787 Program builds first: the Uno\'s assembly with no .hex built before it is programmed, said; built, the next Program builds nothing; a build that fails programs nothing', { skip: POSIX_ONLY }, async () => {
+  await P.createProject({ name: 'ff', template: 'uart-avr' });
+  await P.deleteFile('ff', 'uno/hello.hex');
+  boards([ADEPT], [port('A1', '/dev/cu.usbmodem101')]);
+  const j = await run('ff', { node: 'uno' });
+  assert.deepEqual(j.lines.filter(l => /firmware first|^Program: /.test(l)), ['Building uno\'s firmware first (no uno/hello.hex yet)', 'Program: 1 node(s) programmed (uno), 0 failed, 0 not programmed.']);
+  assert.ok(fs.existsSync(path.join(P.projectDir('ff'), 'uno/hello.hex')));
+  assert.deepEqual(uploads().map(u => path.relative(P.projectDir('ff'), u[u.indexOf('--input-file') + 1])), ['uno/hello.hex']);
+  const again = await run('ff', { node: 'uno' });
+  assert.deepEqual(again.lines.filter(l => /firmware first/.test(l)), []);
+  // (its source broken: the build's error, nothing programmed)
+  await P.writeFile('ff', 'uno/hello.asm', 'nonsense r99\n');
+  fs.rmSync(cfgFile('uploads.json'), { force: true });
+  const bad = await run('ff', { node: 'uno' });
+  assert.equal(bad.status, 'error');
+  assert.ok(bad.lines.includes('Building uno\'s firmware first (uno/hello.asm changed since its last build)'), bad.lines.join('\n'));
+  assert.ok(bad.lines.some(l => /^ERROR: uno: its firmware uno\/hello\.hex did not build: /.test(l)), bad.lines.join('\n'));
+  assert.deepEqual(uploads(), []);
+});
+
 test('#5489 openFPGALoader\'s board by its FTDI serial number; one that is no value refused', async () => {
   const prog = await import('../server/programmer.js');
   assert.deepEqual(prog.buildCommands('program', { tool: 'openFPGALoader', cable: 'digilent_hs2', ftdiSerial: '210183A', position: 0, bitfile: '/w/a.bit' }),

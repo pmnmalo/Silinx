@@ -104,7 +104,8 @@ export async function createProcessorProject(name, board, runtime, template = 'e
   const program = r.writes.find(w => /\/main\.c$/.test(w.path))?.path;
   if (program) await app.openFile(program);
   else if (r.firmware && !/\.hex$/.test(r.firmware)) await app.openFile(r.firmware);
-  else if (r.firmware) await app.openFile(r.firmware.replace(/\.hex$/, '.asm'));
+  // (an AVR's starter its .asm, its .hex built in the project's build/, #7787)
+  else if (r.firmware) await app.openFile(r.writes.find(w => /\.asm$/.test(w.path))?.path ?? r.firmware);
   appLog(processorProjectText(name, board, r.firmware), 'info');
   return r;
 }

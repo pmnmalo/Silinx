@@ -72,7 +72,7 @@ test('#5489 an Arduino node with a sketch: compiled by Silinx\'s avr-gcc (#6123)
   assert.equal(planLine(plan([UNO], { files: [...FILES, 'uno/traffic.fsm.json'] }).nodes[0]), 'uno: out of date (uno/traffic.fsm.json is new since its last build); compiled by Silinx\'s avr-gcc to uno/hello.hex, programmed by avrdude (arduino-cli upload)');
   // (no firmware yet: the .hex its sketch makes, not built)
   const none = plan([{ ...UNO, firmware: undefined }], { exists: new Set(FILES.filter(f => f !== 'uno/hello.hex')), records: {} }).nodes[0];
-  assert.equal(planLine(none), 'uno: not built (no uno/hello.hex yet); compiled by Silinx\'s avr-gcc to uno/hello.hex, programmed by avrdude (arduino-cli upload)');
+  assert.equal(planLine(none), 'uno: not built (no uno/build/hello.hex yet); compiled by Silinx\'s avr-gcc to uno/build/hello.hex, programmed by avrdude (arduino-cli upload)');
 });
 
 test('#6123 an Arduino node\'s sketch: compiled by the compiler the plan is given, Silinx\'s avr-gcc (the default) or arduino-cli', () => {
@@ -95,7 +95,7 @@ test('#5933 an Arduino node with an .asm and no sketch: assembled by Silinx\'s A
   assert.equal(systemBuildPlan(sys(UNO), { files, exists: new Set(files), hashes: { 'uno/hello.asm': 'h1' }, records: record }).nodes[0].state, 'up to date');
   assert.equal(planLine(systemBuildPlan(sys(UNO), { files, exists: new Set(files), hashes: { 'uno/hello.asm': 'h2' }, records: record }).nodes[0]), 'uno: out of date (uno/hello.asm changed since its last build); assembled by Silinx\'s AVR assembler to uno/hello.hex, programmed by avrdude (arduino-cli upload)');
   // (no firmware yet: the .hex named as its .asm, not built; an .ino beside it: arduino-cli's sketch)
-  assert.equal(planLine(systemBuildPlan(sys({ ...UNO, firmware: undefined }), { files: ['uno/blink.asm'] }).nodes[0]), 'uno: not built (no uno/blink.hex yet); assembled by Silinx\'s AVR assembler to uno/blink.hex, programmed by avrdude (arduino-cli upload)');
+  assert.equal(planLine(systemBuildPlan(sys({ ...UNO, firmware: undefined }), { files: ['uno/blink.asm'] }).nodes[0]), 'uno: not built (no uno/build/blink.hex yet); assembled by Silinx\'s AVR assembler to uno/build/blink.hex, programmed by avrdude (arduino-cli upload)');
   assert.equal(systemBuildPlan(sys(UNO), { files: [...files, 'uno/hello.ino'] }).nodes[0].build, 'avr-gcc');
 });
 
@@ -124,7 +124,7 @@ test('#5489 a PIC24 node: its .hex given, programmed by a PICkit; #5482 its C an
   const c = systemBuildPlan(sys(PIC), { files: ['pic/blink.hex', 'pic/main.c', 'pic/lcd.h', 'pic/delay.s', 'pic/build/nodes/x.c', 'pic/notes.txt'] }).nodes[0];
   assert.deepEqual([c.build, c.image, c.programmer, c.sources], ['xc16', 'pic/blink.hex', 'pickit', ['pic/delay.s', 'pic/lcd.h', 'pic/main.c']]);
   assert.equal(planLine(c), 'pic: out of date (its last build left no record of its sources); compiled by XC16 to pic/blink.hex, programmed by a PICkit (MPLAB IPE)');
-  assert.equal(planLine(systemBuildPlan(sys({ ...PIC, firmware: undefined }), { files: ['pic/main.c'] }).nodes[0]), 'pic: not built (no pic/pic.hex yet); compiled by XC16 to pic/pic.hex, programmed by a PICkit (MPLAB IPE)');
+  assert.equal(planLine(systemBuildPlan(sys({ ...PIC, firmware: undefined }), { files: ['pic/main.c'] }).nodes[0]), 'pic: not built (no pic/build/pic.hex yet); compiled by XC16 to pic/build/pic.hex, programmed by a PICkit (MPLAB IPE)');
   assert.equal(planLine(systemBuildPlan(sys({ ...PIC, firmware: undefined }), { files: [] }).nodes[0]), 'pic: not buildable (no C or assembly in its folder pic/ and no .hex for its firmware: write its C, or give it the .hex XC16 made); programmed by a PICkit (MPLAB IPE)');
   assert.equal(planLine(systemBuildPlan(sys(PIC), { files: [] }).nodes[0]), 'pic: not buildable (no C or assembly in its folder pic/ and no .hex for its firmware (pic/blink.hex is missing): write its C, or give it the .hex XC16 made); programmed by a PICkit (MPLAB IPE)');
 });
