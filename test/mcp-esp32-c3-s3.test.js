@@ -42,13 +42,13 @@ test('#6645 new_project on each: its node and starter, project_info, checked; si
     const name = `p_${node}`;
     const r = await ok('new_project', { name, board });
     assert.deepEqual(lines(r.text), [`Single device project '${name}' made for the ${title}: its firmware ${node}/main.py, which blinks its LED.`]);
-    assert.deepEqual(r.data, { project: name, start: 'single', mode: 'board', board, node, firmware: `${node}/main.py`, system: `${name}.sys.json`, trusted: false });
+    assert.deepEqual(r.data, { project: name, start: 'single', mode: 'board', board, node, firmware: `${node}/main.py`, system: 'bench.circ.json', trusted: false });
     const py = fs.readFileSync(path.join(P.projectDir(name), `${node}/main.py`), 'utf8');
     assert.ok(py.startsWith(`# main.py: the starter program of a ${title}'s project (MicroPython): an LED on GPIO2 on and off every half second.\n`) && py.includes('led = Pin(2, Pin.OUT)\non = False\n'), py);
     assert.equal(lines((await ok('project_info', { project: name })).text)[0], `${name}: a single device project on the ${title} (${mcu})`);
-    const c = await ok('check_drawing', { project: name, file: `${name}.sys.json` });
-    assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], [`System ${name}: 1 node, 0 links`, [], []]);
-    const at = async ms => { const s = await ok('simulate', { project: name, top: `${name}.sys.json`, time_ns: ms * 1e6, controls: [] }); assert.deepEqual([s.data.warnings, s.data.errors], [[], []], s.text); return s.data.boards[node].pins.GPIO2; };
+    const c = await ok('check_drawing', { project: name, file: 'bench.circ.json' });
+    assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], [`System ${name}: 2 nodes, 0 links`, [], []]);   // (its bench's node too, #7735)
+    const at = async ms => { const s = await ok('simulate', { project: name, top: 'bench.circ.json', time_ns: ms * 1e6, controls: [] }); assert.deepEqual([s.data.warnings, s.data.errors], [[], []], s.text); return s.data.boards[node].pins.GPIO2; };
     assert.deepEqual([await at(300), await at(800)], [1, 0], board);
   }
 });

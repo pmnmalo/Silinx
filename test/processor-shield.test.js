@@ -16,7 +16,8 @@ import { unlabelled } from './mcp-label.js';
 import { addShield, bareBench, shieldOf, shieldRefusal, shieldable, shieldText, withShield, SHIELD_PATH } from '../core/processor-shield.js';
 import { processorProject } from '../core/processor-board.js';
 import { newProjectJson } from '../core/project-defaults.js';
-import { readSystem, systemFileText, BENCH_PATH } from '../core/system-doc.js';
+import { readSystem, BENCH_PATH, newSystem, writeSystem } from '../core/system-doc.js';
+import { addNode } from '../core/system-edit.js';
 import { checkSystem } from '../core/system-check.js';
 import { partDef } from '../core/circuit-parts.js';
 import { circuitNodePins } from '../core/system-circuit.js';
@@ -40,8 +41,12 @@ async function call(name, args = {}) {
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 const lines = t => t.split('\n').filter(l => l && !/^\[End of untrusted/.test(l));
-// a new single device project of `board` (its silinx.json and its System document), as New Project makes it
-const fresh = board => { const r = processorProject(newProjectJson('t', { kind: 'embedded' }), board); return { pj: r.project, sys: r.writes[0] }; };
+// a single device project of `board` of before (its silinx.json and its System document, as New Project made it till #7735)
+const fresh = board => {
+  const r = processorProject(newProjectJson('t', { kind: 'embedded' }), board), n = readSystem(r.writes[0].text, { path: BENCH_PATH }).system.nodes[0];
+  const a = addNode(newSystem('t'), { kind: 'mcu', id: n.id, board, runtime: n.runtime ?? null });
+  return { pj: r.project, sys: { path: 't.sys.json', text: writeSystem({ ...a.system, nodes: a.system.nodes.map(x => ({ ...x, firmware: r.firmware })) }) } };
+};
 
 test('#5898 a shield for each processor board with a part: its circuit (a half breadboard, its supply, the board labelled with its node), its System\'s circuit node; checked, no problem', () => {
   for (const [board, node, part] of [['arduino-uno', 'uno', 'A1'], ['arduino-nano', 'nano', 'A1'], ['pico', 'pico', 'RP1'], ['pico-w', 'picow', 'RP1'], ['pico2', 'pico2', 'RP1'], ['esp32-devkitc', 'esp32', 'E1']]) {
@@ -107,14 +112,15 @@ async function wired(name, board, inPin, outPin, py) {
   return s;
 }
 const run = async (name, on) => {
-  const r = await ok('simulate', { project: name, top: `${name}.sys.json`, time_ns: 600e6, controls: on ? [{ node: 'bench', control: 'S1', on: true, at_ns: 100e6 }] : [] });
+  const r = await ok('simulate', { project: name, top: BENCH_PATH, time_ns: 600e6, controls: on ? [{ node: 'bench', control: 'S1', on: true, at_ns: 100e6 }] : [] });
   assert.deepEqual([r.data.warnings, r.data.errors], [[], []], r.text);
   return [r.data.boards.bench.inputs, r.data.boards.bench.leds];
 };
 
 // a new single device project of `board` moved onto its bench (#6494: a bench-only project, its System its bench's), its board alone
 // on it: { pj, sys ({ path, text }: the bench) }
-const onBench = board => { const { pj, sys } = fresh(board); return { pj, sys: { path: BENCH_PATH, text: systemFileText(BENCH_PATH, readSystem(sys.text).system) } }; };
+// (a new one, bench only, #7735: its board alone on its bench, as New Project makes it)
+const onBench = board => { const r = processorProject(newProjectJson('t', { kind: 'embedded' }), board); return { pj: r.project, sys: r.writes[0] }; };
 
 test('#6539 a bench-only single device project\'s bench holding its board alone: Add Bench completes it (its breadboard and supply, the board below, its node\'s settings kept); then refused', () => {
   for (const board of ['arduino-uno', 'pico', 'esp32-devkitc']) {
@@ -150,11 +156,8 @@ test('#6539 a bench-only single device project\'s bench holding its board alone:
 });
 
 test('#6539 run_process add_bench on a bench-only single device project (its board alone on its bench): its bench completed, the one file; a second refused', async () => {
+  // (a new one: bench only, its board alone on its bench, #7735; one of before is moved onto it as it opens, #6494)
   await ok('new_project', { name: 'bo', board: 'arduino-uno' });
-  // (moved onto its bench as the interface moves it when it opens, #6494: its System document gone)
-  const doc = await P.readFile('bo', 'bo.sys.json');
-  await P.writeFile('bo', BENCH_PATH, systemFileText(BENCH_PATH, readSystem(doc).system));
-  await P.deleteFile('bo', 'bo.sys.json');
   const r = await ok('run_process', { project: 'bo', process: 'add_bench' });
   assert.ok(lines(r.text).includes('bo: a bench for its Arduino Uno, bench.circ.json: place parts and shields on it and wire them to the board\'s pins; Emulate Node runs the board with it.'), r.text);
   assert.deepEqual(JSON.parse(await P.readFile('bo', BENCH_PATH)).parts.map(p => p.type), ['breadboard-half', 'supply', 'arduino-uno']);
@@ -193,10 +196,10 @@ test('#6590 run_process add_bench: the bench made, its text the bench\'s line th
   assert.deepEqual(await P.fileTree('ak'), before, 'nothing written');
   const r = await ok('run_process', { project: 'ak', process: 'add_bench' });
   assert.deepEqual(lines(r.text), ['ak: a bench for its Arduino Uno, bench.circ.json: place parts and shields on it and wire them to the board\'s pins; Emulate Node runs the board with it.',
-    'Process "Check Bench" of ak.sys.json completed successfully.']);
+    'Process "Check Bench" of bench.circ.json completed successfully.']);
   const { untrusted, ...data } = r.data;
   assert.deepEqual([data, untrusted.content], [{ project: 'ak', process: 'add_bench', ok: true, errors: [], warnings: [] }, 'the System\'s names and its problems, which quote them']);
-  assert.equal(shieldOf(readSystem(await P.readFile('ak', 'ak.sys.json')).system)?.circuit, SHIELD_PATH);
+  assert.equal(shieldOf(readSystem(await P.readFile('ak', BENCH_PATH), { path: BENCH_PATH }).system)?.circuit, SHIELD_PATH);
   const again = await call('run_process', { project: 'ak', process: 'add_bench' });
   assert.deepEqual([again.isError, lines(again.text)], [true, ['run_process: add_bench: ak has a bench already: bench.circ.json (nothing written)']]);
   // (a project not a processor board's: an FPGA's, with no System; a multi-device project's, its bench of its own)
@@ -222,6 +225,8 @@ test('#5898 the mode changes keep the shield: up to System, its circuit node; do
   assert.deepEqual(lines((await ok('set_design_properties', { project: 'mk', mode: 'system' })).text), ['mk: a multi-device project now (nothing lost).', '  its board the System\'s first node, uno (arduino-uno), its files in its folder already']);
   assert.deepEqual([(await ok('project_info', { project: 'mk' })).data.mode, await nodes()], ['system', [['uno', 'mcu'], ['bench', 'circuit']]]);
   const down = await ok('set_design_properties', { project: 'mk', mode: 'board', keep: 'uno', confirm: true });
-  assert.deepEqual(lines(down.text), ['mk: a single device now (nothing deleted: what left the project stays on the disk).', '  the node uno the project\'s (arduino-uno)', 'WARNING: lost: its System document mk.sys.json rewritten with the node alone and its shield']);
+  // (bench only, #7735: its bench is its System's, rewritten with the board's node alone, its breadboard and supply kept)
+  assert.deepEqual(lines(down.text), ['mk: a single device now (nothing deleted: what left the project stays on the disk).', '  the node uno the project\'s (arduino-uno)', 'WARNING: lost: its bench bench.circ.json rewritten with the node alone']);
+  assert.deepEqual(JSON.parse(await P.readFile('mk', BENCH_PATH)).parts.map(p => p.type), ['breadboard-half', 'supply', 'arduino-uno']);
   assert.deepEqual([(await ok('project_info', { project: 'mk' })).data.mode, await nodes()], ['board', [['uno', 'mcu'], ['bench', 'circuit']]]);
 });

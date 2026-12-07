@@ -1,5 +1,6 @@
 // A single device project for a processor board alone (#5756, roadmap #5753: core/processor-board.js): for each processor board its
-// silinx.json (a System of its one node with its board named: Board mode), its System document and its starter files; the
+// silinx.json (a System of its one node with its board named: Board mode), its bench holding its board alone (no System
+// document, #7735) and its starter files, its language the preferences' default (#7192); the
 // AVR starter's .hex its .asm assembled, run on the AVR node: its LED L (D13) toggled every ~4 million cycles; its mode
 // changes: up to System (its board's name dropped, nothing moved), a System down to its Arduino node (its System rewritten
 // with it alone), down to Circuit refused, a processor board refused to a Circuit project.
@@ -24,29 +25,29 @@ after(() => setBuildChannel('dev'));
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const fresh = name => newProjectJson(name);
 
-test('#5756 each processor board\'s project: a System of its one node, its board named, Board mode; its starter', () => {
+test('#5756 each processor board\'s project: a System of its one node (its bench\'s, #7735), its board named, Board mode; its starter', () => {
   const made = PROCESSOR_BOARDS.map(b => {
     const r = processorProject(fresh('p'), b.id);
     assert.equal(r.error, undefined, b.id);
-    const sys = readSystem(r.writes[0].text).system;
-    return [b.id, modeOf(r.project), processorBoardOf(r.project), r.node, r.firmware, r.writes.map(w => w.path), sys.nodes.map(n => [n.id, n.kind, n.board, n.firmware]), sys.links.length];
+    const sys = readSystem(r.writes[0].text, { path: BENCH_PATH }).system;
+    return [b.id, modeOf(r.project), processorBoardOf(r.project), r.node, r.firmware, r.writes.map(w => w.path), sys.nodes.filter(n => n.kind === 'mcu').map(n => [n.id, n.kind, n.board, n.firmware]), sys.links.length];
   });
   assert.deepEqual(made, [
-    ['arduino-uno', 'board', 'arduino-uno', 'uno', 'uno/blink.hex', ['p.sys.json', 'uno/blink.asm', 'uno/blink.hex'], [['uno', 'mcu', 'arduino-uno', 'uno/blink.hex']], 0],
-    ['arduino-nano', 'board', 'arduino-nano', 'nano', 'nano/blink.hex', ['p.sys.json', 'nano/blink.asm', 'nano/blink.hex'], [['nano', 'mcu', 'arduino-nano', 'nano/blink.hex']], 0],
-    ['explorer-1632', 'board', 'explorer-1632', 'pic', null, ['p.sys.json'], [['pic', 'mcu', 'explorer-1632', null]], 0],
-    ['pico', 'board', 'pico', 'pico', 'pico/main.py', ['p.sys.json', 'pico/main.py'], [['pico', 'mcu', 'pico', 'pico/main.py']], 0],
-    ['pico-w', 'board', 'pico-w', 'picow', 'picow/main.py', ['p.sys.json', 'picow/main.py'], [['picow', 'mcu', 'pico-w', 'picow/main.py']], 0],
-    ['pico2', 'board', 'pico2', 'pico2', 'pico2/main.py', ['p.sys.json', 'pico2/main.py'], [['pico2', 'mcu', 'pico2', 'pico2/main.py']], 0],
-    ['pico2-w', 'board', 'pico2-w', 'pico2w', 'pico2w/main.py', ['p.sys.json', 'pico2w/main.py'], [['pico2w', 'mcu', 'pico2-w', 'pico2w/main.py']], 0],
-    ['esp32-devkitc', 'board', 'esp32-devkitc', 'esp32', 'esp32/main.py', ['p.sys.json', 'esp32/main.py'], [['esp32', 'mcu', 'esp32-devkitc', 'esp32/main.py']], 0],
-    ['esp32-c3-devkitm', 'board', 'esp32-c3-devkitm', 'esp32c3', 'esp32c3/main.py', ['p.sys.json', 'esp32c3/main.py'], [['esp32c3', 'mcu', 'esp32-c3-devkitm', 'esp32c3/main.py']], 0],
-    ['esp32-s3-devkitc', 'board', 'esp32-s3-devkitc', 'esp32s3', 'esp32s3/main.py', ['p.sys.json', 'esp32s3/main.py'], [['esp32s3', 'mcu', 'esp32-s3-devkitc', 'esp32s3/main.py']], 0],
-    ['microbit-v2', 'board', 'microbit-v2', 'microbit', 'microbit/main.py', ['p.sys.json', 'microbit/main.py'], [['microbit', 'mcu', 'microbit-v2', 'microbit/main.py']], 0],
-    ['nucleo-f401re', 'board', 'nucleo-f401re', 'nucleo', 'nucleo/nucleo.hex', ['p.sys.json', 'nucleo/main.c'], [['nucleo', 'mcu', 'nucleo-f401re', 'nucleo/nucleo.hex']], 0],
-    ['bluepill', 'board', 'bluepill', 'bluepill', 'bluepill/bluepill.hex', ['p.sys.json', 'bluepill/main.c'], [['bluepill', 'mcu', 'bluepill', 'bluepill/bluepill.hex']], 0],
-    ['msp-exp430g2et', 'board', 'msp-exp430g2et', 'g2et', 'g2et/g2et.hex', ['p.sys.json', 'g2et/main.c'], [['g2et', 'mcu', 'msp-exp430g2et', 'g2et/g2et.hex']], 0],
-    ['msp-exp430fr2433', 'board', 'msp-exp430fr2433', 'fr2433', 'fr2433/fr2433.hex', ['p.sys.json', 'fr2433/main.c'], [['fr2433', 'mcu', 'msp-exp430fr2433', 'fr2433/fr2433.hex']], 0],
+    ['arduino-uno', 'board', 'arduino-uno', 'uno', 'uno/blink.hex', ['bench.circ.json', 'uno/blink.asm', 'uno/blink.hex'], [['uno', 'mcu', 'arduino-uno', 'uno/blink.hex']], 0],
+    ['arduino-nano', 'board', 'arduino-nano', 'nano', 'nano/blink.hex', ['bench.circ.json', 'nano/blink.asm', 'nano/blink.hex'], [['nano', 'mcu', 'arduino-nano', 'nano/blink.hex']], 0],
+    ['explorer-1632', 'board', 'explorer-1632', 'pic', null, ['bench.circ.json'], [['pic', 'mcu', 'explorer-1632', null]], 0],
+    ['pico', 'board', 'pico', 'pico', 'pico/main.py', ['bench.circ.json', 'pico/main.py'], [['pico', 'mcu', 'pico', 'pico/main.py']], 0],
+    ['pico-w', 'board', 'pico-w', 'picow', 'picow/main.py', ['bench.circ.json', 'picow/main.py'], [['picow', 'mcu', 'pico-w', 'picow/main.py']], 0],
+    ['pico2', 'board', 'pico2', 'pico2', 'pico2/main.py', ['bench.circ.json', 'pico2/main.py'], [['pico2', 'mcu', 'pico2', 'pico2/main.py']], 0],
+    ['pico2-w', 'board', 'pico2-w', 'pico2w', 'pico2w/main.py', ['bench.circ.json', 'pico2w/main.py'], [['pico2w', 'mcu', 'pico2-w', 'pico2w/main.py']], 0],
+    ['esp32-devkitc', 'board', 'esp32-devkitc', 'esp32', 'esp32/main.py', ['bench.circ.json', 'esp32/main.py'], [['esp32', 'mcu', 'esp32-devkitc', 'esp32/main.py']], 0],
+    ['esp32-c3-devkitm', 'board', 'esp32-c3-devkitm', 'esp32c3', 'esp32c3/main.py', ['bench.circ.json', 'esp32c3/main.py'], [['esp32c3', 'mcu', 'esp32-c3-devkitm', 'esp32c3/main.py']], 0],
+    ['esp32-s3-devkitc', 'board', 'esp32-s3-devkitc', 'esp32s3', 'esp32s3/main.py', ['bench.circ.json', 'esp32s3/main.py'], [['esp32s3', 'mcu', 'esp32-s3-devkitc', 'esp32s3/main.py']], 0],
+    ['microbit-v2', 'board', 'microbit-v2', 'microbit', 'microbit/main.py', ['bench.circ.json', 'microbit/main.py'], [['microbit', 'mcu', 'microbit-v2', 'microbit/main.py']], 0],
+    ['nucleo-f401re', 'board', 'nucleo-f401re', 'nucleo', 'nucleo/nucleo.hex', ['bench.circ.json', 'nucleo/main.c'], [['nucleo', 'mcu', 'nucleo-f401re', 'nucleo/nucleo.hex']], 0],
+    ['bluepill', 'board', 'bluepill', 'bluepill', 'bluepill/bluepill.hex', ['bench.circ.json', 'bluepill/main.c'], [['bluepill', 'mcu', 'bluepill', 'bluepill/bluepill.hex']], 0],
+    ['msp-exp430g2et', 'board', 'msp-exp430g2et', 'g2et', 'g2et/g2et.hex', ['bench.circ.json', 'g2et/main.c'], [['g2et', 'mcu', 'msp-exp430g2et', 'g2et/g2et.hex']], 0],
+    ['msp-exp430fr2433', 'board', 'msp-exp430fr2433', 'fr2433', 'fr2433/fr2433.hex', ['bench.circ.json', 'fr2433/main.c'], [['fr2433', 'mcu', 'msp-exp430fr2433', 'fr2433/fr2433.hex']], 0],
   ]);
   // (an STM32 board's starter, #6647: its main.c blinking its LED by SysTick; its .hex its Build's, not there yet)
   const nu = processorProject(fresh('p'), 'nucleo-f401re'), bp = processorProject(fresh('p'), 'bluepill');
@@ -60,18 +61,45 @@ test('#5756 each processor board\'s project: a System of its one node, its board
   assert.equal(processorProjectText('p', 'microbit-v2', 'microbit/main.py'), 'Single device project \'p\' made for the BBC micro:bit v2: its firmware microbit/main.py, which beats a heart on its display.');
   // (a Pico under CircuitPython: its code.py; the runtime written on its node)
   const cp = processorProject(fresh('p'), 'pico', { runtime: 'circuitpython' });
-  assert.deepEqual([cp.firmware, readSystem(cp.writes[0].text).system.nodes[0].runtime], ['pico/code.py', 'circuitpython']);
+  assert.deepEqual([cp.firmware, readSystem(cp.writes[0].text, { path: BENCH_PATH }).system.nodes[0].runtime], ['pico/code.py', 'circuitpython']);
   assert.match(cp.writes[1].text, /digitalio\.DigitalInOut\(board\.LED\)/);
   // (its silinx.json: Embedded / SoC's profile, its System its top, no constraints)
   const r = processorProject(fresh('p'), 'pico');
   assert.deepEqual([r.project.profile, r.project.top, 'topSourceType' in r.project, r.project.constraints, r.project.kind], ['embedded', '', false, null, undefined]);
   // (its nodes, as the Design pane and project_info read them)
-  assert.deepEqual(projectNodes(r.project, { files: ['p.sys.json', 'pico/main.py'], texts: { 'p.sys.json': r.writes[0].text } }).nodes.map(n => [n.id, n.kind, n.files]), [['pico', 'mcu', ['pico/main.py']]]);
+  assert.deepEqual(projectNodes(r.project, { files: [BENCH_PATH, 'pico/main.py'], texts: { [BENCH_PATH]: r.writes[0].text } }).nodes.map(n => [n.id, n.kind, n.files]), [['pico', 'mcu', ['pico/main.py']], ['bench', 'circuit', [BENCH_PATH]]]);
   // (refused: no such board, an FPGA board, another board's runtime)
   assert.deepEqual(processorProject(fresh('p'), 'basys2'), { error: 'no processor board \'basys2\' (the processor boards: arduino-uno, arduino-nano, explorer-1632, pico, pico-w, pico2, pico2-w, esp32-devkitc, esp32-c3-devkitm, esp32-s3-devkitc, microbit-v2, nucleo-f401re, bluepill, msp-exp430g2et, msp-exp430fr2433)' });
   assert.deepEqual(processorProject(fresh('p'), 'arduino-uno', { runtime: 'circuitpython' }), { error: 'the Arduino Uno has no Python firmware to choose' });
   assert.equal(processorProjectText('p', 'pico', 'pico/main.py'), 'Single device project \'p\' made for the Raspberry Pi Pico: its firmware pico/main.py, which blinks its LED.');
   assert.equal(processorProjectText('p', 'explorer-1632', null), 'Single device project \'p\' made for the Explorer 16/32: no firmware yet: its row\'s Add Source makes its program in pic/ (its main.c, XC16\'s starter), and Implement\'s Build its .hex (the MCP\'s new_source and run_process firmware).');
+});
+
+test('#7735 a new processor project bench only: no System document, its bench its board\'s part alone (its node), its starter a template; its language the preferences\' default', () => {
+  for (const b of PROCESSOR_BOARDS) {
+    const r = processorProject(fresh('p'), b.id), paths = r.writes.map(w => w.path);
+    assert.ok(!paths.some(f => /\.sys\.json$/.test(f)), `${b.id}: ${paths}`);
+    const m = JSON.parse(r.writes[0].text);
+    assert.deepEqual([paths[0], m.parts.map(p => [p.type, p.label, p.firmware ?? null]), m.wires], [BENCH_PATH, [[b.id, r.node, r.firmware]], []], b.id);
+    // (its starter there but for the PIC24, which has none: its sources in its node's folder)
+    assert.equal(paths.length > 1, b.id !== 'explorer-1632', b.id);
+    assert.ok(paths.slice(1).every(f => f.startsWith(`${r.node}/`)), `${b.id}: ${paths}`);
+    // (its System, as the machinery reads it: its node, and the bench's)
+    assert.deepEqual(readSystem(r.writes[0].text, { path: BENCH_PATH }).system.nodes.map(n => [n.id, n.kind]), [[r.node, 'mcu'], ['bench', 'circuit']], b.id);
+  }
+  // (the preferences' defaults, #7192: a C board C++ where it takes it, an STM32's and an MSP430's C alone; a Python board
+  // CircuitPython where it runs it, its starter code.py; a runtime chosen wins)
+  const langs = { c: 'cpp', python: 'circuitpython' };
+  const part = (board, o = {}) => { const r = processorProject(fresh('p'), board, { languages: langs, ...o }); const p = JSON.parse(r.writes[0].text).parts[0]; return [p.lang ?? null, p.runtime ?? null, r.firmware]; };
+  assert.deepEqual(part('arduino-uno'), ['cpp', null, 'uno/blink.hex']);
+  assert.deepEqual(part('nucleo-f401re'), ['c', null, 'nucleo/nucleo.hex']);
+  assert.deepEqual(part('msp-exp430g2et'), ['c', null, 'g2et/g2et.hex']);
+  assert.deepEqual(part('pico'), ['micropython', 'circuitpython', 'pico/code.py']);
+  assert.deepEqual(part('pico', { runtime: 'micropython' }), ['micropython', null, 'pico/main.py']);
+  assert.deepEqual(part('esp32-devkitc'), ['micropython', null, 'esp32/main.py']);   // (no CircuitPython of its own here)
+  // (none set: C, MicroPython)
+  const plain = processorProject(fresh('p'), 'arduino-uno');
+  assert.equal(JSON.parse(plain.writes[0].text).parts[0].lang, 'c');
 });
 
 test('#6086 a single device project\'s processor node: its node on a processor board, by the board, not by the kind\'s name', () => {
@@ -105,7 +133,7 @@ test('#5756 the AVR starter: its .hex its .asm assembled; run, its LED L (D13) t
 
 test('#5756 a processor board\'s mode changes: up to System, a System down to its Arduino, down to Circuit refused', () => {
   const r = processorProject(fresh('p'), 'pico');
-  const files = r.writes.map(w => w.path), texts = { 'p.sys.json': r.writes[0].text };
+  const files = r.writes.map(w => w.path), texts = { [BENCH_PATH]: r.writes[0].text };
   const up = modeChange(r.project, 'system', { files, texts });
   assert.deepEqual([modeOf(up.project), up.project.board, up.moves, up.write, up.lost, up.done], ['system', null, [], null, [], ['its board the System\'s first node, pico (pico), its files in its folder already']]);
   assert.deepEqual(modeChange(r.project, 'circuit', { files, texts }), { error: 'the project \'p\' is a processor board\'s (Raspberry Pi Pico): its firmware is no drawing, so it cannot be a Circuit project' });

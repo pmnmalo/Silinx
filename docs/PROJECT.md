@@ -126,7 +126,10 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   itself: a circuit is the Digital Logic profile, a single device the FPGA profile, a multi-device project the Embedded /
   SoC and System profiles, except a **processor board's single device project** (#5756, `core/processor-board.js`): a System of its one
   microcontroller node whose silinx.json names that board in `board` (an Arduino, the Explorer 16/32, a Pico, an
-  ESP32: `core/system-doc.js` MCU_BOARDS), which no other multi-device project has (theirs is `null`). Since #6906 its bench
+  ESP32: `core/system-doc.js` MCU_BOARDS), which no other multi-device project has (theirs is `null`). A new one is bench
+  only (#7735): its bench holds the board's part, its node, with its language the preferences' default (#7192), and no
+  `<name>.sys.json` is written; it starts with a starter program (a blinking LED), a template that is the user's from
+  then on, not a top a wizard keeps making (#7189 §5 as amended, #7735). Since #6906 its bench
   changes it, a device placed or deleted (`core/bench-shape.js`, by `core/mode-change.js`'s plans): a second device
   moves the project's files into its first device's folder, and a device deleted takes its sources out of the project
   (said first); nothing is deleted from the disk.

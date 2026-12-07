@@ -2,9 +2,12 @@
 // New Project's Board card, its board list's processor boards; a Pico chosen, the FPGA's fields hidden, its Python firmware
 // shown; the summary; Finish: the project made and opened, its starter firmware open, the Design pane's top row its board
 // (no System row), the board's processes (Emulate Node…), the console's line; an Arduino, its blink's source opened; in
-// Portuguese. Both interfaces, no warnings.
+// Portuguese; a new one bench only (#7735: its board alone on its bench, no System document), its starter a template, its
+// Python firmware the preferences' default. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
@@ -122,6 +125,31 @@ uiTest('#5756 in Portuguese: the Board Type, the Python firmware\'s label, the c
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }
+  assert.deepEqual(await warnings(page), []);
+});
+
+uiTest('#7735 em português: a new Pico project bench only, no System document; its starter there; its Python firmware the preferences\' default (CircuitPython)', E, async (page) => {
+  await env.server.api('PUT', '/api/toolchain', { languages: { fpga: 'vhdl-93', python: 'circuitpython', c: 'c' } });
+  await page.reload();   // (the preferences read again)
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    await toSettings(page, 'PicoBench', L.pt, 'rp2040');
+    // (its Python firmware the default's, CircuitPython, the user's to change)
+    await page.waitFor(() => [...document.querySelectorAll('.dlg-overlay .wiz-main select')].some((s) => s.value === 'circuitpython'), [], { what: 'CircuitPython chosen' });
+    await page.dialogButton(L.pt.next);
+    await page.dialogButton(L.pt.finish);
+    await page.waitNoDialog();
+    await page.waitFor(() => window.Silinx.project?.name === 'PicoBench', [], { what: 'PicoBench open' });
+    await page.waitFor(() => /Projeto de dispositivo único 'PicoBench' criado para a Raspberry Pi Pico: o seu firmware pico\/code\.py/.test(window.__console()), [], { what: 'its line' });
+  } finally {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+    await env.server.api('PUT', '/api/toolchain', { languages: { fpga: 'vhdl-93', python: 'micropython', c: 'c' } });
+  }
+  // (on the disk: its bench, its board's part alone, its node; its starter; no .sys.json)
+  const dir = path.join(env.server.workspace, 'PicoBench'), files = fs.readdirSync(dir, { recursive: true }).map(String).sort();
+  assert.deepEqual(files.filter((f) => !f.startsWith('.')), ['bench.circ.json', 'pico', 'pico/code.py', 'silinx.json']);
+  const m = JSON.parse(fs.readFileSync(path.join(dir, 'bench.circ.json'), 'utf8'));
+  assert.deepEqual(m.parts.map((p) => [p.type, p.label, p.runtime, p.firmware]), [['pico', 'pico', 'circuitpython', 'pico/code.py']]);
   assert.deepEqual(await warnings(page), []);
 });
 

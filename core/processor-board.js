@@ -1,11 +1,12 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A single device project for a processor board alone (roadmap #5753, its phase 3 #5756): an Arduino (Uno, Nano), the Explorer
 // 16/32 (PIC24), a Raspberry Pi Pico (W), an ESP32 or a BBC micro:bit (#6646), its firmware built, emulated and programmed as a System's node is
-// (core/system-*.js), with nothing else in the project. Kept as a System of that one microcontroller node (its System
-// document, `<project>.sys.json`, the machinery's: Implement's Build and Program, Emulate Node, the MCP's simulate) with
-// its board named in silinx.json's `board`, which no other multi-device project has (theirs is null): that makes it a single
-// device project (core/project-mode.js modeOf, its start single), its Design pane's top row the board (web/js/design-system.js), no System row.
-// It starts with a firmware that blinks the board's LED (the micro:bit's beats a heart on its display; the PIC24 none: no compiler for it here; its .hex is MPLAB X's;
+// (core/system-*.js), with nothing else in the project. Its System that one microcontroller node, read from its bench
+// (bench.circ.json, holding the board's part alone till Add Bench, #6539; no System document since #7735: the machinery's,
+// Implement's Build and Program, Emulate Node, the MCP's simulate, read it there) with its board named in silinx.json's
+// `board`, which no other multi-device project has (theirs is null): that makes it a single device project (core/project-mode.js
+// modeOf, its start single), its Design pane's top row the board (web/js/design-system.js), no System row.
+// It starts with a starter program, a template that is the user's from then on (#7735, #7189 §5 as amended), that blinks the board's LED (the micro:bit's beats a heart on its display; the PIC24 none: no compiler for it here; its .hex is MPLAB X's;
 // an STM32 board's a main.c, its .hex built by its Build, #6647; an MSP430 LaunchPad's too, #6648).
 // Isomorphic module (browser + Node).
 import { MCU_BOARDS, mcuBoard, mcuType, newSystem, writeSystem } from './system-doc.js';
@@ -13,6 +14,9 @@ import { addNode } from './system-edit.js';
 import { withProfile } from './project-profile.js';
 import { isSystemProject } from './project-kind.js';
 import { BOARD_SUFFIX } from './examples.js';
+import { migrateToBench } from './bench-migrate.js';
+import { partLanguage } from './device-languages.js';
+import { partDef } from './circuit-parts.js';
 
 /** The processor boards a single device project can have: the microcontrollers' (core/system-doc.js MCU_BOARDS). */
 export const PROCESSOR_BOARDS = MCU_BOARDS;
@@ -196,20 +200,30 @@ export function starterFiles(board, id, runtime = null) {
 
 /**
  * A new project `pj` (its silinx.json, as a new empty project's) made a single device project for the processor board `board`:
- * { project (its silinx.json), node (its node's id), writes ([{ path, text }]: its System document, then its starter
- * files), firmware (its path, or null) } or { error }. `runtime`: a Pico's Python firmware (micropython, its default, or
- * circuitpython).
+ * { project (its silinx.json), node (its node's id), writes ([{ path, text }]: its bench, holding its board alone, then
+ * its starter files), firmware (its path, or null) } or { error }. Bench only (#7735): no System document, its board's
+ * part its node; its starter a template, the user's from then on (#7189 §5 as amended). `runtime`: a Pico's Python
+ * firmware (micropython or circuitpython); none: `languages`' (the preferences' devices' default languages, #7192:
+ * core/device-languages.js), as a C board's C or C++.
  */
-export function processorProject(pj, board, { runtime = null } = {}) {
+export function processorProject(pj, board, { runtime = null, languages = null } = {}) {
   const b = mcuBoard(board);
   if (!b) return { error: `no processor board '${board}' (the processor boards: ${MCU_BOARDS.map(x => x.id).join(', ')})` };
   const id = processorNodeId(board);
-  const r = addNode(newSystem(pj.name), { kind: 'mcu', id, board, runtime });
+  // (its language the preferences' default for its kind, as a board placed on a bench, #7192: a C board's C or C++, a
+  // Python board's firmware; one chosen, `runtime`, wins)
+  const def = partLanguage(languages, { type: board }, partDef(board) ?? { board });
+  // (a default its board does not take left out: C++ on a board of C alone, an STM32's, an MSP430's)
+  const rt = runtime ?? def.runtime ?? null, lang = def.lang && (!b.langs || b.langs.includes(def.lang)) ? def.lang : null;
+  const r = addNode(newSystem(pj.name), { kind: 'mcu', id, board, runtime: rt, ...(lang ? { lang } : {}) });
   if (r.error) return { error: r.error };
-  const start = starterFiles(board, id, runtime);
+  const start = starterFiles(board, id, rt);
   const system = { ...r.system, nodes: r.system.nodes.map(n => ({ ...n, firmware: start.firmware })) };
+  // (its System written as its bench at once, #7735, as a project of before is when it opens: no .sys.json)
+  const doc = `${pj.name}.sys.json`, made = migrateToBench([doc], { [doc]: writeSystem(system) });
+  if (made?.error || !made?.writes?.length) return { error: `the ${b.name}: ${made?.error ?? 'no bench made'}` };
   const project = { ...withProfile(pj, 'embedded'), board, constraints: null, top: '' };
-  return { project, node: id, firmware: start.firmware, writes: [{ path: `${pj.name}.sys.json`, text: writeSystem(system) }, ...start.files] };
+  return { project, node: id, firmware: start.firmware, writes: [...made.writes, ...start.files] };
 }
 
 /** What a new processor board's project is, said (New Project's console line, the MCP's new_project's text). */

@@ -1,8 +1,8 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The MCP's new_project for a processor board (#5756, roadmap #5753: core/processor-board.js), as New Project's Board card
-// with one: a single device project of that board alone, kept as a System of its one microcontroller node (its System document and
-// its starter firmware written), its firmware built, emulated (simulate) and programmed as a System's node is. Systems'
-// machinery: off in a release (#5202).
+// with one: a single device project of that board alone, its bench holding its board's part, its node (no System document,
+// #7735), and its starter firmware, a template; its language the preferences' default (#7192); its firmware built, emulated
+// (simulate) and programmed as a System's node is. Systems' machinery: off in a release (#5202).
 import fs from 'node:fs';
 import path from 'node:path';
 import * as P from './projects.js';
@@ -22,8 +22,10 @@ export async function newProcessorProject(name, board, { runtime, variant, langu
   // (checked before anything is made: the board, the runtime)
   const check = processorProject({ name, files: [] }, board, { runtime });
   if (check.error) throw toolError(check.error);
-  try { await P.createProject({ name, kind: 'embedded', madeBy: 'mcp', bench: false }); } catch (e) { throw toolError(e.message); }   // (its System its own, no bench, #6328)
-  const r = processorProject(await P.readProject(name), board, { runtime });
+  try { await P.createProject({ name, kind: 'embedded', madeBy: 'mcp' }); } catch (e) { throw toolError(e.message); }   // (its bench its board's alone, written below, #7735)
+  // (its language the preferences' default, #7735, #7192: a C board's C or C++, a Python board's firmware unless `runtime`)
+  const languages = (await (await import('./toolchain.js')).loadConfig()).languages;
+  const r = processorProject(await P.readProject(name), board, { runtime, languages });
   for (const w of r.writes) await P.writeFile(name, w.path, w.text);
   await P.updateProject(name, () => r.project);
   return { text: processorProjectText(name, board, r.firmware), data: { project: name, start: 'single', mode: 'board', board, node: r.node, firmware: r.firmware, system: r.writes[0].path, trusted: false } };

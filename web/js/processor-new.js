@@ -29,6 +29,8 @@ export function addProcessorBoards(boardSel) {
  */
 export function processorFields(boardSel) {
   const runtimeSel = h('select', {}, ...['micropython', 'circuitpython'].map(r => h('option', { value: r, 'data-no-i18n': true }, RUNTIME_NAMES[r])));
+  // (its default the preferences' for a MicroPython board, #7735, #7192: Settings ▸ Device Languages)
+  import('./device-languages.js').then(m => m.deviceLanguages()).then(l => { runtimeSel.value = l.python; }, () => {});
   const label = h('label', {}, 'Python Firmware:');
   const chosen = () => (isProcessorBoard(boardSel.value) ? boardSel.value : null);
   const sync = (fpga, type, example = false) => {
@@ -83,15 +85,17 @@ async function createFromExample(name, board, template) {
   return r;
 }
 
-/** The single device project `name` of the processor board `board` made (its System of one node, its starter firmware; or the
+/** The single device project `name` of the processor board `board` made (its bench holding its board alone, its starter firmware; or the
  *  example `template`, #5874) and opened, its firmware opened, its line in the console. */
 export async function createProcessorProject(name, board, runtime, template = 'empty') {
   if (template && template !== 'empty') return createFromExample(name, board, template);
   const rt = mcuBoard(board).runtimes ? runtime : null;
-  await api.createProject({ name, template: 'empty', kind: 'embedded', bench: false });   // (its System its own, no bench, #6328)
+  await api.createProject({ name, template: 'empty', kind: 'embedded' });   // (its bench its board's alone, written below, #7735)
   const pj = await api.project(name);
   delete pj.fileTree;
-  const r = processorProject(pj, board, { runtime: rt });
+  // (a C board's language the preferences' default, #7735, #7192: C or C++, where its board takes it)
+  const languages = await import('./device-languages.js').then(m => m.deviceLanguages(), () => null);
+  const r = processorProject(pj, board, { runtime: rt, languages });
   if (r.error) throw new Error(r.error);
   for (const w of r.writes) await api.writeFile(name, w.path, w.text);
   await api.saveProject(name, r.project);

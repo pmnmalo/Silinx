@@ -686,7 +686,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null, devi
       return { name: j.name, device: j.device, top: j.top, board: j.board, modified: j0.modified || 0 };
     })),
     load: name => loaded(name),
-    create: async ({ name, template: given = 'empty', device, board, kind = null, bench = true }) => {
+    create: async ({ name, template: given = 'empty', device, board, kind = null }) => {
       const template = exampleName(given);   // (an example's old name, #5894)
       if (projectNameError(name)) fail(projectNameError(name));
       // (a design and simulation project, #3780: empty, no board, no constraints; the server's rule and messages)
@@ -747,7 +747,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null, devi
       const json = newProjectJson(name, { device, board, kind, folder });   // (core/project-defaults.js, as the server's, #4766)
       await recordOwn(name);
       // (a multi-device project: its System document and its bench, its one node, #6328)
-      const sysFiles = newSystemKind(kind) ? Object.fromEntries(newSystemFiles(name, json.preferredLanguage, { bench: bench !== false }).map((f) => [f.path, f.text])) : {};
+      const sysFiles = newSystemKind(kind) ? Object.fromEntries(newSystemFiles(name, json.preferredLanguage).map((f) => [f.path, f.text])) : {};
       await create(name, json, await withBench(json, sysFiles), { dirs: newProjectDirs(kind, folder) });   // (none for a multi-device project, #6111)
       return clone(json);
     },

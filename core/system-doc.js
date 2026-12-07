@@ -324,10 +324,9 @@ export const BENCH_PATH = 'bench.circ.json';
 export const FOLDER_BENCH_PATH = 'bench/bench.circ.json';
 const BENCH_ID = 'bench';
 /** A new multi-device project's files (#6328, #6477): its bench, `bench.circ.json`, empty, its System its bench's (no
- *  System document), its boards placed on it by the user (each a node of the System);
- *  `bench` false: the System document alone, no node (a processor board's single device project's first step). */
-export function newSystemFiles(name, lang = 'vhdl', { bench: withBench = true } = {}) {
-  if (!withBench) return [newSystemFile(name)];
+ *  System document), its boards placed on it by the user (each a node of the System); a processor board's single device
+ *  project's too, its board's part placed then (core/processor-board.js processorProject: no System document, #7735). */
+export function newSystemFiles(name, lang = 'vhdl') {
   // (its bench alone, #6477: a bench-only project, its System its bench's)
   const bench = { format: 'silinx-circuit', version: 1, name: BENCH_ID, lang: lang === 'verilog' ? 'verilog' : 'vhdl', parts: [], wires: [] };
   return [{ path: BENCH_PATH, text: `${JSON.stringify(bench, null, 2)}\n` }];

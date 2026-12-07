@@ -44,10 +44,10 @@ test('#6648 list_devices\' MSP430 LaunchPads (Board Type msp430)', async () => {
 test('#6648 new_project with an MSP-EXP430G2ET: its starter, not built yet; built by run_process firmware; D1 blinking; S1 read by the program', async () => {
   const r = await ok('new_project', { name: 'g2', board: 'msp-exp430g2et' });
   assert.deepEqual(lines(r.text), ['Single device project \'g2\' made for the MSP-EXP430G2ET: its program g2et/main.c, which blinks its LED: Implement\'s Build makes its firmware g2et/g2et.hex.']);
-  assert.deepEqual(r.data, { project: 'g2', start: 'single', mode: 'board', board: 'msp-exp430g2et', node: 'g2et', firmware: 'g2et/g2et.hex', system: 'g2.sys.json', trusted: false });
+  assert.deepEqual(r.data, { project: 'g2', start: 'single', mode: 'board', board: 'msp-exp430g2et', node: 'g2et', firmware: 'g2et/g2et.hex', system: 'bench.circ.json', trusted: false });
   const info = await ok('project_info', { project: 'g2' });
   assert.equal(lines(info.text)[0], 'g2: a single device project on the MSP-EXP430G2ET (MSP430G2553)');
-  const c = await ok('check_drawing', { project: 'g2', file: 'g2.sys.json' });
+  const c = await ok('check_drawing', { project: 'g2', file: 'bench.circ.json' });
   assert.deepEqual([c.data.errors, c.data.warnings.map(w => w.message)], [[], ['g2et: its firmware g2et/g2et.hex is not built yet (Implement\'s Build makes it from its C)']]);
   const out = await build('g2', 'g2et');
   assert.ok(out.includes('System node g2et: its program (1 C and assembly file(s) of g2et/) for the MSP430G2553 (MSP-EXP430G2ET), by Silinx\'s msp430-elf-gcc 9.3.1 (TI\'s MSP430 toolchain in WebAssembly, @silinx/msp430-gcc 0.1.0).'), out.join('\n'));
@@ -55,7 +55,7 @@ test('#6648 new_project with an MSP-EXP430G2ET: its starter, not built yet; buil
   assert.ok(!out.some(l => /^(WARNING|ERROR)/.test(l)), out.join('\n'));
   assert.ok(await P.readFile('g2', 'build/nodes/g2et/firmware.elf.b64'), 'its ELF kept for its debugger');
   const at = async (ms, controls = []) => {
-    const s = await ok('simulate', { project: 'g2', top: 'g2.sys.json', time_ns: ms * 1e6, controls });
+    const s = await ok('simulate', { project: 'g2', top: 'bench.circ.json', time_ns: ms * 1e6, controls });
     assert.deepEqual([s.data.warnings, s.data.errors], [[], []], s.text);
     return s.data.boards.g2et;
   };
@@ -73,7 +73,7 @@ test('#6648 new_project with an MSP-EXP430FR2433: its starter built, LED1 blinki
   const out = await build('fr', 'fr2433');
   assert.ok(out.some(l => /^System node fr2433: its firmware fr2433\/fr2433\.hex, \d+ bytes of the FRAM\.$/.test(l)), out.join('\n'));
   const at = async (ms, controls = []) => {
-    const s = await ok('simulate', { project: 'fr', top: 'fr.sys.json', time_ns: ms * 1e6, controls });
+    const s = await ok('simulate', { project: 'fr', top: 'bench.circ.json', time_ns: ms * 1e6, controls });
     assert.deepEqual([s.data.warnings, s.data.errors], [[], []], s.text);
     return s.data.boards.fr2433;
   };

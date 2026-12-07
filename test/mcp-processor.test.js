@@ -31,14 +31,14 @@ const lines = t => t.split('\n').filter(l => !/^\[End of untrusted/.test(l) && l
 test('#5756 new_project with an Arduino Uno: a single device project of it alone, its blink firmware, checked and simulated', async () => {
   const r = await ok('new_project', { name: 'u1', board: 'arduino-uno' });
   assert.deepEqual(lines(r.text), ['Single device project \'u1\' made for the Arduino Uno: its firmware uno/blink.hex, which blinks its LED.']);
-  assert.deepEqual(r.data, { project: 'u1', start: 'single', mode: 'board', board: 'arduino-uno', node: 'uno', firmware: 'uno/blink.hex', system: 'u1.sys.json', trusted: false });
-  assert.ok(['uno/blink.asm', 'uno/blink.hex', 'u1.sys.json'].every(f => fs.existsSync(path.join(P.projectDir('u1'), f))));
+  assert.deepEqual(r.data, { project: 'u1', start: 'single', mode: 'board', board: 'arduino-uno', node: 'uno', firmware: 'uno/blink.hex', system: 'bench.circ.json', trusted: false });
+  assert.ok(['uno/blink.asm', 'uno/blink.hex', 'bench.circ.json'].every(f => fs.existsSync(path.join(P.projectDir('u1'), f))));
   const info = (await ok('project_info', { project: 'u1' })).data;
-  assert.deepEqual([info.mode, info.board, info.nodes.map(n => [n.id, n.kind, n.board, n.files])], ['board', 'arduino-uno', [['uno', 'mcu', 'arduino-uno', ['uno/blink.hex']]]]);
+  assert.deepEqual([info.mode, info.board, info.nodes.map(n => [n.id, n.kind, n.board, n.files])], ['board', 'arduino-uno', [['uno', 'mcu', 'arduino-uno', ['uno/blink.hex']], ['bench', 'circuit', null, ['bench.circ.json']]]]);   // (its bench's node too, #7735)
   assert.equal((await ok('list_projects', {})).data.projects.find(p => p.name === 'u1').mode, 'board');
-  const c = await ok('check_drawing', { project: 'u1', file: 'u1.sys.json' });
-  assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], ['System u1: 1 node, 0 links', [], []]);
-  const s = await ok('simulate', { project: 'u1', top: 'u1.sys.json', time_ns: 1e6 });
+  const c = await ok('check_drawing', { project: 'u1', file: 'bench.circ.json' });
+  assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], ['System u1: 2 nodes, 0 links', [], []]);
+  const s = await ok('simulate', { project: 'u1', top: 'bench.circ.json', time_ns: 1e6 });
   assert.deepEqual([s.data.time, s.data.errors, s.data.warnings], ['1 ms', [], []]);
 });
 
@@ -66,9 +66,9 @@ test('#5756 set_design_properties mode: a processor board\'s project up to Syste
   const up = await ok('set_design_properties', { project: 'e1', mode: 'system' });
   assert.deepEqual(lines(up.text), ['e1: a multi-device project now (nothing lost).', '  its board the System\'s first node, esp32 (esp32-devkitc), its files in its folder already']);
   assert.deepEqual([(await P.readProject('e1')).board, (await ok('project_info', { project: 'e1' })).data.mode], [null, 'system']);
-  await fails('set_design_properties', { project: 'e1', mode: 'board', confirm: true }, 'the System of \'e1\' has no FPGA nor design node to keep: its nodes are esp32 (mcu)');
+  await fails('set_design_properties', { project: 'e1', mode: 'board', confirm: true }, 'the System of \'e1\' has no FPGA nor design node to keep: its nodes are esp32 (mcu), bench (circuit)');
   const down = await ok('set_design_properties', { project: 'e1', mode: 'board', keep: 'esp32', confirm: true });
-  assert.deepEqual(lines(down.text), ['e1: a single device now (nothing deleted: what left the project stays on the disk).', '  the node esp32 the project\'s (esp32-devkitc)', 'WARNING: lost: its System document e1.sys.json rewritten with the node alone']);
+  assert.deepEqual(lines(down.text), ['e1: a single device now (nothing deleted: what left the project stays on the disk).', '  the node esp32 the project\'s (esp32-devkitc)', 'WARNING: lost: its bench bench.circ.json rewritten with the node alone']);
   assert.deepEqual([(await P.readProject('e1')).board, (await ok('project_info', { project: 'e1' })).data.mode], ['esp32-devkitc', 'board']);
   await fails('set_design_properties', { project: 'e1', mode: 'circuit', confirm: true }, 'the project \'e1\' is a processor board\'s (ESP32 DevKitC): its firmware is no drawing, so it cannot be a Circuit project');
 });
@@ -77,7 +77,7 @@ test('#5875 the ESP32\'s starter: no Pin.toggle (the ESP32\'s MicroPython has no
   await ok('new_project', { name: 'e2', board: 'esp32-devkitc' });
   const py = fs.readFileSync(path.join(P.projectDir('e2'), 'esp32/main.py'), 'utf8');
   assert.ok(!py.includes('toggle') && py.includes('    on = not on\n    led.value(on)\n'), py);
-  const at = async ms => { const s = await ok('simulate', { project: 'e2', top: 'e2.sys.json', time_ns: ms * 1e6, controls: [] }); assert.deepEqual([s.data.warnings, s.data.errors], [[], []], s.text); return s.data.boards.esp32.pins.GPIO2; };
+  const at = async ms => { const s = await ok('simulate', { project: 'e2', top: 'bench.circ.json', time_ns: ms * 1e6, controls: [] }); assert.deepEqual([s.data.warnings, s.data.errors], [[], []], s.text); return s.data.boards.esp32.pins.GPIO2; };
   assert.deepEqual([await at(300), await at(800)], [1, 0]);
 });
 
@@ -110,6 +110,6 @@ test('#6111 regression: a processor board\'s single device project, and a new mu
   await ok('new_project', { name: 'd6111_circ', start: 'circuit' });
   assert.deepEqual(dirs('d6111_circ'), ['sim', 'src']);   // (its bench at its root, #7426)
   // (the Uno's project still made, compiled and simulated: its files in its node's folder)
-  const s = await ok('simulate', { project: 'd6111_uno', top: 'd6111_uno.sys.json', time_ns: 1e6 });
+  const s = await ok('simulate', { project: 'd6111_uno', top: 'bench.circ.json', time_ns: 1e6 });
   assert.deepEqual([s.data.errors, s.data.warnings], [[], []]);
 });
