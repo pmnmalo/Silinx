@@ -13,14 +13,15 @@ const leaf = n => `module ${n}(input a, output y); assign y = a; endmodule\n`;
 // (its instances written in the order u_10, u_2, u_1: listed by their names)
 const TOP = 'module top(input a, output y); wire w1, w2; x_10 u_10(.a(a), .y(w1)); x_2 u_2(.a(w1), .y(w2)); x_1 u_1(.a(w2), .y(y)); endmodule\n';
 const bench = n => `module ${n}; reg a; wire y; top uut(.a(a), .y(y)); endmodule\n`;
-// the modules written in the files' order 10, 2, 1: the order is the names'
+// the modules written in the files' order 10, 2, 1: the order is the names' (in the device's folder: src/ is the bench's since
+// #7429's bench row, f4772ba78, #7690)
 const FILES = {
-  'src/x_10.v': leaf('x_10'), 'src/x_2.v': leaf('x_2'), 'src/x_1.v': leaf('x_1'),
-  'src/y_10.v': leaf('y_10'), 'src/y_2.v': leaf('y_2'), 'src/y_1.v': leaf('y_1'),
-  'src/top.v': TOP,
-  'sim/tb_10.v': bench('tb_10'), 'sim/tb_2.v': bench('tb_2'), 'sim/tb_1.v': bench('tb_1'),
+  'xc3s250e/src/x_10.v': leaf('x_10'), 'xc3s250e/src/x_2.v': leaf('x_2'), 'xc3s250e/src/x_1.v': leaf('x_1'),
+  'xc3s250e/src/y_10.v': leaf('y_10'), 'xc3s250e/src/y_2.v': leaf('y_2'), 'xc3s250e/src/y_1.v': leaf('y_1'),
+  'xc3s250e/src/top.v': TOP,
+  'xc3s250e/sim/tb_10.v': bench('tb_10'), 'xc3s250e/sim/tb_2.v': bench('tb_2'), 'xc3s250e/sim/tb_1.v': bench('tb_1'),
 };
-const ROLES = { 'sim/tb_10.v': 'sim', 'sim/tb_2.v': 'sim', 'sim/tb_1.v': 'sim' };
+const ROLES = { 'xc3s250e/sim/tb_10.v': 'sim', 'xc3s250e/sim/tb_2.v': 'sim', 'xc3s250e/sim/tb_1.v': 'sim' };
 // the modules' rows of the tree, in their order, indented by their depth under the roots (the interfaces' trees nest
 // them at depths of their own)
 const rows = async (page) => {
