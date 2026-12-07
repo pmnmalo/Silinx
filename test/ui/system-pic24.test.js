@@ -47,9 +47,9 @@ const select = async (page, id, node) => {
 // (a button in the middle of the panel, not under its sticky titles)
 const press = async (page, sel) => { await page.eval((s) => document.querySelector(s).scrollIntoView({ block: 'center' }), `${CED} .circ-selection ${sel}`); await page.click(`${CED} .circ-selection ${sel}`); };
 // the Cable tool's press on a part, its menu, a choice in it (test/ui/system-gpio.test.js's)
-const pressPart = (page, id) => page.eval((ed, i) => { const g = document.querySelector(`${ed} .circ-canvas [data-id="${i}"]`), r = g.getBoundingClientRect(); g.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 })); }, CED, id);
+const pressPart = (page, id) => page.click(`${CED} .circ-canvas [data-id="${id}"]`);   // (a real mouse click: its mousedown closed the menu, #7795)
 const menu = (page) => page.waitFor(() => { const m = document.querySelector('body > .menu-popup'); return m && [...m.querySelectorAll('.mi')].map((x) => [x.textContent.trim(), x.classList.contains('disabled')]); }, [], { what: 'the menu' });
-const choose = (page, label) => page.eval((l) => [...document.querySelectorAll('body > .menu-popup .mi')].find((x) => x.textContent.trim() === l).click(), label);
+const choose = (page, label) => page.click('body > .menu-popup .mi', { text: label });
 const simState = (page) => page.eval((id) => window.SilinxApp.findDoc(id)?.sim?.state() ?? null, SIMDOC);
 
 uiTest('#5484 the Explorer 16/32 on the bench: placed, its .hex, linked to a terminal; Simulate Bench echoes what is typed; Portuguese', E, async (page) => {
@@ -103,6 +103,8 @@ uiTest('#5484 the Explorer 16/32 on the bench: placed, its .hex, linked to a ter
   // the System, their rows in the Design pane: the Cable tool reads the System, and a slow runner pressed the terminal before,
   // #7149, and the board before, its menu never opened, #7776)
   await page.waitFor(() => ['pic', 'term'].every((id) => [...document.querySelectorAll('#hier .lbl')].some((e) => e.textContent === id)), [], { what: 'the board\'s and the terminal\'s nodes' });
+  // (both in sight: the Properties beside the canvas covered the terminal, which a real click then missed, #7795)
+  await page.eval(() => window.Silinx.active.circuitEditor.fit());
   await page.click(`${CED} .circ-cable-tool`);
   await pressPart(page, 'X1');
   assert.deepEqual(await menu(page), [['UART (UART)', false]]);
