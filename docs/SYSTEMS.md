@@ -592,10 +592,17 @@ is C (#6647). Its node kind is `mcu:stm32`.
   `{ node, control: 'B1', on: true }`.
 - **Its build** (`core/system-plan.js` nodeStm32): its folder's C, headers, assembly and linker script are compiled with Silinx's
   `stm32.h` into its ELF, written as `<id>/build/<id>.hex` (the node's firmware) and kept for its debugger. The local server
-  uses this computer's arm-none-eabi-gcc (`server/stm32-node-build.js`); the browser edition uses clang-arm in
-  WebAssembly (`core/stm32-node-build.js`) with picolibc and compiler-rt for the part's core (#7037: floating point,
+  uses this computer's arm-none-eabi-gcc (`server/stm32-node-build.js`), else (none, or the project not trusted) clang-arm
+  in WebAssembly, as the browser edition does (`core/stm32-node-build.js`), with picolibc and compiler-rt for the part's core (#7037: floating point,
   `<math.h>`, `snprintf`; `printf` writes nothing, as gcc's build with nosys, unless the program gives its own `stdout`).
   Check Bench warns while its .hex is not built yet.
+- **clang-arm on the local server** (#7817, `server/clang-arm.js`): `@silinx/clang-arm` is a development dependency, not
+  in a release's zip; a local server without it downloads it from npm's registry on its first STM32 build (about 30 MB,
+  once), at package-lock.json's version and SHA-512, and keeps its `gen/` in `~/.silinx/clang-arm/clang-arm-<version>`
+  (`SILINX_CLANG_ARM_DIR` elsewhere) with the SHA-256 of its files, checked by every process that uses it (a file
+  changed: downloaded again), as avr-gcc's and msp430-gcc's (`server/pinned-package.js`). Its console lines:
+  `clang-arm: downloading @silinx/clang-arm 22.1.0-5 (about 30 MB, once: clang and lld for the STM32s' C programs) from
+  npm's registry…`, then `… kept in <folder>.`; offline the first time, the build says so (connect to the Internet once).
 - **Its single device project** (New Project's Board Type STM32; the MCP's `new_project` with `board: nucleo-f401re` or
   `bluepill`) starts with a `main.c` that blinks the board's LED every half second, timed by SysTick.
 - **Its drawing** (`web/js/emulator-stm32.js`, #5636) is the board seen from above:

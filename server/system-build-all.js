@@ -76,11 +76,12 @@ async function compileFirmware(j, name, sys, n) {
     return;
   }
   if (isStm32(n)) {
-    // (an STM32's C by this computer's arm-none-eabi-gcc, #6647)
-    if (!isTrusted(sys.pj)) throw new Error(untrustedMessage(name, 'arm-none-eabi-gcc', sys.pj));
+    // (an STM32's C by this computer's arm-none-eabi-gcc for a trusted project, #6647; else by clang-arm in WebAssembly, in
+    // its sandbox, installed or downloaded by its first use, #7817)
     const S = await import('./stm32-node-build.js');
     const { setMadeFirmwares } = await import('./avr-compile.js');
-    await setMadeFirmwares(j, name, sys, [await S.compileStm32Node(j, name, sys, n, await S.stm32Gcc())]);
+    const gcc = isTrusted(sys.pj) ? await S.stm32Gcc().catch(() => null) : null;
+    await setMadeFirmwares(j, name, sys, [await (gcc ? S.compileStm32Node(j, name, sys, n, gcc) : S.compileStm32NodeClang(j, name, sys, n))]);
     return;
   }
   const pic = isPic24(n);
