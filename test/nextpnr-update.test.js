@@ -378,6 +378,8 @@ test('nextpnr update: the steps with a writing token run the base\'s code; the b
   // bash's pattern accepts and refuses as installSpec does (bash's =~ is an extended regular expression, as JavaScript's here)
   const re = new RegExp(/\[\[ "\$s" =~ (\S+) \]\]/.exec(step)[1]);
   for (const s of [`${S3E}@1.0.0`, `${S6}@${url('0.1.3')}`]) assert.ok(re.test(s), s);
+  // every nextpnr package's version (#7764: the xc7's refused, its measure jobs failed)
+  for (const name of PACKAGES) assert.ok(re.test(`${name}@0.6.0`), name);
   for (const s of [`${S3E}@^1.0.0`, `${S3E}@latest`, `${S3E}@npm:evil@1`, `${S6}@${url('0.1.3').replace('pmnmalo', 'x')}`, `@yowasp/yosys@0.70.1258`, `${S6}@${url('0.1.3').replace('.tgz', '.sh')}`])
     assert.ok(!re.test(s), s);
   // the base's packages into the toolchain's workspace too, and the versions it resolves checked on both sides (#3156):

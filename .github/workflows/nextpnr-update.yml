@@ -83,13 +83,13 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       # a package and a version, or a release of the fork, and nothing else, before it reaches npm install: the check
-      # job's output, this file's own check (#1440)
+      # job's output, this file's own check (#1440; the xc7's too, #7764)
       - name: The base's packages checked
         env:
           BASE_INSTALL: ${{ needs.check.outputs.base }}
         run: |
           for s in $BASE_INSTALL; do
-            [[ "$s" =~ ^@silinx/nextpnr-himbaechel-spartan(3e|6)@([0-9]+\.[0-9]+\.[0-9]+|https://github\.com/pmnmalo/nextpnr-spartan/releases/download/[a-z0-9]+-v[0-9]+\.[0-9]+\.[0-9]+/[A-Za-z0-9._-]+\.tgz)$ ]] || { echo "::error::not a nextpnr package's version: $s"; exit 1; }
+            [[ "$s" =~ ^@silinx/nextpnr-himbaechel-(spartan3e|spartan6|xc7)@([0-9]+\.[0-9]+\.[0-9]+|https://github\.com/pmnmalo/nextpnr-spartan/releases/download/[a-z0-9]+-v[0-9]+\.[0-9]+\.[0-9]+/[A-Za-z0-9._-]+\.tgz)$ ]] || { echo "::error::not a nextpnr package's version: $s"; exit 1; }
           done
       # the base's side: the same checkout and dependencies, copied
       - name: The base's side
