@@ -379,13 +379,14 @@ test('workflows: a workflow_run trigger runs after the repository\'s own workflo
   }
 });
 
-test('workflows: the ISE runner\'s nightly runs the real compilers\' tests on its own Docker\'s images, after the ISE tests, no host in it; an image missing fails them (#6019)', async () => {
+test('workflows: the ISE runner\'s nightly runs the real compilers\' tests on its own Docker\'s images (XC16 as the PIC24 assembler\'s oracle too, #5936, #5937), after the ISE tests, no host in it; an image missing fails them (#6019)', async () => {
   const yml = read('ise.yml');
   const body = jobs(yml).ise.join('\n');
   const { XC16_IMAGE } = await import('../core/xc16-compile.js');
   const { ARM_GCC_IMAGE } = await import('../core/zynq-ps-compile.js');
   const images = `      - name: The compilers' images\n        if: \${{ !cancelled() }}\n        run: docker image inspect --format '{{.Id}} {{.Size}}' ${XC16_IMAGE} ${ARM_GCC_IMAGE}\n`;
-  const FILES6019 = ['test/reactive-pic24.test.js', 'test/try-c-pic24.test.js', 'test/zynq-ps-compile.test.js', 'test/examples-compilers.test.js'];
+  // (XC16 as the oracle of silinx-pic24's assembler and symbol file too, #5936, #5937)
+  const FILES6019 = ['test/reactive-pic24.test.js', 'test/try-c-pic24.test.js', 'test/zynq-ps-compile.test.js', 'test/examples-compilers.test.js', 'test/pic24-xc16-oracle.test.js'];
   const tests = `      - name: Compiler tests\n        if: \${{ !cancelled() }}\n        env:\n          SILINX_TEST_COMPILERS: docker\n        run: node --test --test-reporter=spec ${FILES6019.join(' ')}`;
   assert.ok(body.includes(images), 'the images checked');
   assert.ok(body.includes(tests), 'the tests run on this computer\'s Docker');
@@ -402,7 +403,7 @@ test('workflows: the ISE runner\'s nightly runs the real compilers\' tests on it
     assert.ok(src.includes("from './compilers-lib.mjs'") && src.includes('assertThere(') && src.includes('skipWithout('), f);
     assert.ok(only.includes(f), `${f} among the workflow's inputs`);
   }
-  assert.ok(only.includes('test/compilers-lib.mjs'));
+  assert.ok(only.includes('test/compilers-lib.mjs') && only.includes('test/pic24-oracle-lib.mjs'));
 });
 
 test('workflows: usability.yml\'s plan takes an interface, a language, test/usability\'s test files and whole numbers only, its matrix made by jq (#6927)', { skip: !HAS_JQ && 'no jq (GitHub\'s runners have it)' }, async () => {
